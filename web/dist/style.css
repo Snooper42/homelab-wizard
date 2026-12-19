@@ -4055,3 +4055,7 @@ table.copies td.go .iconbtn { color:var(--muted); font-size:16px; width:20px; mi
   .storetips > div { grid-template-columns:minmax(0, 1fr); row-gap:2px; }
 }
 @container (max-width: 520px) { .storereplaces .how { display:none; } }
+/* A part that failed to draw (parts/guard.tsx): one line in its place, with Try again. */
+.guardnote { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:12px 0; font-size:13px; }
+.screen > div > .guardnote:only-child { margin:28px 0; font-size:14px; }
+.guardnote .bad { color:var(--bad); font-weight:600; }

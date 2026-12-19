@@ -2,7 +2,7 @@
 import { CardBody } from './Box';
 // welcome page (homelab person). Adding someone needs Pocket ID running.
 import { AppMark } from '../parts/AppMark';
-import { render } from 'preact';
+import { render } from '../parts/guard';
 import { useState } from 'preact/hooks';
 import { CardHead } from '../parts/Card';
 import { Row, Rows } from '../parts/Row';

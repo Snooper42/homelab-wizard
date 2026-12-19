@@ -1,4 +1,4 @@
-import { render } from 'preact';
+import { render } from '../parts/guard';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Hover } from '../parts/Hover';
 import { Sheet } from '../parts/Sheet';

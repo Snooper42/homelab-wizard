@@ -1,5 +1,5 @@
 // The sheet Finances' forms open in: one form per file in ./forms, and what they share in ./forms/shared.tsx.
-import { render } from 'preact';
+import { render } from '../parts/guard';
 import { Sheet } from '../parts/Sheet';
 import { AccountForm } from './forms/Account';
 import { BalancesForm } from './forms/Balances';

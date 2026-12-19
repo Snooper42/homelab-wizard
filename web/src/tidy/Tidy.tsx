@@ -1,5 +1,5 @@
 // The Library screen: its header, tabs, the job cards, and Overview or a library's tab; its mounts for screens/tidy.ts.
-import { render } from 'preact';
+import { render } from '../parts/guard';
 import { useEffect, useState } from 'preact/hooks';
 import { thisMachine } from '../core';
 import { never, startedText } from '../format';

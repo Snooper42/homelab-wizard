@@ -1,7 +1,7 @@
 // Connect apps, in a sheet of its own (the owner, Dec 18): New stack's shape, with a pinned head and foot. What needs
 // you first, one row an app, the cause and the links it blocks under it; then what was connected, one row an app
 // with its count, opened for its rules in a few words. What `homelab wire` does is unchanged: this only shows it.
-import { render } from 'preact';
+import { render } from '../parts/guard';
 import { useState } from 'preact/hooks';
 import { AppMark } from '../parts/AppMark';
 import { Sheet } from '../parts/Sheet';

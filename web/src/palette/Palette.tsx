@@ -1,4 +1,4 @@
-import { render } from 'preact';
+import { render } from '../parts/guard';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { type Command, commands, match } from './commands';
 import { focusScreen } from '../app';

@@ -1,4 +1,4 @@
-import { render } from 'preact';
+import { render } from './guard';
 import { useEffect, useRef, useState } from 'preact/hooks';
 
 export interface SideItem {

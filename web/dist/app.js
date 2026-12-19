@@ -553,6 +553,44 @@
     return (a4 || i3) && (s3.__source = a4, s3.__self = i3), n.vnode && n.vnode(s3), s3;
   }
 
+  // web/src/parts/guard.tsx
+  function Broken({ error, again }) {
+    const [copied, setCopied] = s2(false);
+    const copy = async () => {
+      try {
+        if (window.runtime?.ClipboardSetText) await window.runtime.ClipboardSetText(error);
+        else await navigator.clipboard.writeText(error);
+        setCopied(true);
+      } catch {
+      }
+    };
+    return /* @__PURE__ */ a3("p", { class: "guardnote", role: "alert", children: [
+      /* @__PURE__ */ a3("span", { class: "bad", title: error, children: "Couldn’t show this" }),
+      /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: again, children: "Try again" }),
+      /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn", onClick: copy, children: copied ? "Copied" : "Copy details" })
+    ] });
+  }
+  var Guard = class extends x {
+    state = { error: "" };
+    // The drawing that failed: only another one tries again, so a part that keeps throwing can't loop.
+    failed = void 0;
+    componentDidCatch(e3) {
+      this.failed = this.props.children;
+      const err = e3 instanceof Error ? e3 : new Error(String(e3));
+      this.setState({ error: `${err.name}: ${err.message}${err.stack ? "\n" + err.stack.split("\n").slice(0, 6).join("\n") : ""}` });
+    }
+    // New props from outside (a screen drawing again: another tab, fresh data) try once more.
+    componentDidUpdate() {
+      if (this.state.error && this.props.children !== this.failed) this.setState({ error: "" });
+    }
+    render() {
+      return this.state.error ? /* @__PURE__ */ a3(Broken, { error: this.state.error, again: () => this.setState({ error: "" }) }) : this.props.children;
+    }
+  };
+  function render(v3, el3) {
+    J(v3 ? /* @__PURE__ */ a3(Guard, { children: v3 }) : null, el3);
+  }
+
   // web/src/status/UndoNote.tsx
   var undoFor = 1e4;
   function UndoNote({ words: words6, undo, close: close3, label = "Undo" }) {
@@ -584,7 +622,7 @@
   var shown = null;
   var mountUndoNote = (el3, p3) => {
     if (!p3 || p3.undo !== shown) shown = null;
-    J(p3 && /* @__PURE__ */ a3(UndoNote, { ...p3 }), el3);
+    render(p3 && /* @__PURE__ */ a3(UndoNote, { ...p3 }), el3);
   };
   function showUndo(words6, undo) {
     const el3 = document.getElementById("undoNote");
@@ -769,7 +807,7 @@
       showDone && done.map((s3, i3) => row(s3, i3 + 1))
     ] });
   }
-  var mountChecklist = (el3, props) => J(/* @__PURE__ */ a3(Checklist, { ...props }), el3);
+  var mountChecklist = (el3, props) => render(/* @__PURE__ */ a3(Checklist, { ...props }), el3);
 
   // web/src/format.ts
   var monthFirst = /^12/.test(new Date(2e3, 11, 31).toLocaleDateString());
@@ -976,7 +1014,7 @@
     ] });
   }
   function mountAppearance(el3, props) {
-    J(/* @__PURE__ */ a3(Appearance, { ...props }), el3);
+    render(/* @__PURE__ */ a3(Appearance, { ...props }), el3);
   }
 
   // web/src/job/done.ts
@@ -1348,9 +1386,9 @@
       ] })
     ] });
   }
-  var mountHost = (el3, props) => J(/* @__PURE__ */ a3(Host, { ...props }), el3);
-  var mountRuntime = (el3, props) => J(/* @__PURE__ */ a3(Runtime, { ...props }), el3);
-  var mountNewHomelab = (el3, props) => J(/* @__PURE__ */ a3(NewHomelab, { ...props }), el3);
+  var mountHost = (el3, props) => render(/* @__PURE__ */ a3(Host, { ...props }), el3);
+  var mountRuntime = (el3, props) => render(/* @__PURE__ */ a3(Runtime, { ...props }), el3);
+  var mountNewHomelab = (el3, props) => render(/* @__PURE__ */ a3(NewHomelab, { ...props }), el3);
 
   // web/src/setup/OnStatus.tsx
   function SetupOnStatus({ steps, open: open4 }) {
@@ -1366,7 +1404,7 @@
       /* @__PURE__ */ a3("ul", { class: "setupnext", children: next.map((s3) => /* @__PURE__ */ a3("li", { children: s3.title }, s3.id)) })
     ] });
   }
-  var mountSetupOnStatus = (el3, props) => J(props.steps?.length ? /* @__PURE__ */ a3(SetupOnStatus, { steps: props.steps, open: props.open }) : null, el3);
+  var mountSetupOnStatus = (el3, props) => render(props.steps?.length ? /* @__PURE__ */ a3(SetupOnStatus, { steps: props.steps, open: props.open }) : null, el3);
 
   // web/src/parts/place.ts
   function putAt(el3, left, top) {
@@ -2076,11 +2114,11 @@
       /* @__PURE__ */ a3("div", { class: "actions", children: /* @__PURE__ */ a3("button", { class: "btn", onClick: test, children: "Test Kopia's restore" }) })
     ] });
   }
-  var mountKopia = (el3, props) => J(props && /* @__PURE__ */ a3(KopiaLine, { ...props }), el3);
-  var mountBackupTiles = (el3, props) => J(/* @__PURE__ */ a3(BackupTiles, { ...props }), el3);
-  var mountCopyRows = (el3, props) => J(props && /* @__PURE__ */ a3(CopyRows, { ...props }), el3);
-  var mountVault = (el3, props) => J(/* @__PURE__ */ a3(Vault, { ...props }), el3);
-  var mountJobs = (el3, props) => J(/* @__PURE__ */ a3(Jobs, { ...props }), el3);
+  var mountKopia = (el3, props) => render(props && /* @__PURE__ */ a3(KopiaLine, { ...props }), el3);
+  var mountBackupTiles = (el3, props) => render(/* @__PURE__ */ a3(BackupTiles, { ...props }), el3);
+  var mountCopyRows = (el3, props) => render(props && /* @__PURE__ */ a3(CopyRows, { ...props }), el3);
+  var mountVault = (el3, props) => render(/* @__PURE__ */ a3(Vault, { ...props }), el3);
+  var mountJobs = (el3, props) => render(/* @__PURE__ */ a3(Jobs, { ...props }), el3);
   function Gaps({ gaps, add }) {
     if (!gaps.length) return null;
     return /* @__PURE__ */ a3("details", { class: "gapsfold", children: [
@@ -2104,7 +2142,7 @@
       )) })
     ] });
   }
-  var mountGaps = (el3, props) => J(props && props.gaps.length ? /* @__PURE__ */ a3(Gaps, { ...props }) : null, el3);
+  var mountGaps = (el3, props) => render(props && props.gaps.length ? /* @__PURE__ */ a3(Gaps, { ...props }) : null, el3);
 
   // web/src/status/Tiles.tsx
   function Square({ tone, words: words6 }) {
@@ -2374,7 +2412,7 @@
     ] });
   }
   function mountTiles(el3, props) {
-    J(/* @__PURE__ */ a3(Tiles, { ...props }), el3);
+    render(/* @__PURE__ */ a3(Tiles, { ...props }), el3);
   }
 
   // web/src/setup/Health.tsx
@@ -2441,7 +2479,7 @@
       f4.key
     )) });
   }
-  var mountHealthTiles = (el3, props) => J(props && /* @__PURE__ */ a3(HealthTiles, { ...props }), el3);
+  var mountHealthTiles = (el3, props) => render(props && /* @__PURE__ */ a3(HealthTiles, { ...props }), el3);
 
   // web/src/status/machine.ts
   var now = null;
@@ -2528,7 +2566,7 @@
     ] });
   }
   function mountFoot(el3, props) {
-    J(/* @__PURE__ */ a3(Foot, { ...props }), el3);
+    render(/* @__PURE__ */ a3(Foot, { ...props }), el3);
   }
 
   // web/src/parts/Notes.tsx
@@ -2565,10 +2603,10 @@
     ] });
   }
   function mountStatusNote(el3, props) {
-    J(/* @__PURE__ */ a3(StatusNote, { ...props }), el3);
+    render(/* @__PURE__ */ a3(StatusNote, { ...props }), el3);
   }
   function mountReportActions(el3, props) {
-    J(props === "hostOnly" ? /* @__PURE__ */ a3("div", { class: "actions reveal", children: /* @__PURE__ */ a3("span", { id: "reportHostOnly", class: "muted", children: "Only on the Mac" }) }) : props ? /* @__PURE__ */ a3(ReportActions, { ...props }) : null, el3);
+    render(props === "hostOnly" ? /* @__PURE__ */ a3("div", { class: "actions reveal", children: /* @__PURE__ */ a3("span", { id: "reportHostOnly", class: "muted", children: "Only on the Mac" }) }) : props ? /* @__PURE__ */ a3(ReportActions, { ...props }) : null, el3);
   }
 
   // web/src/job/queue.ts
@@ -2753,10 +2791,10 @@
     ] }, pg.name)) });
   }
   function mountForm(el3, props, version) {
-    J(/* @__PURE__ */ a3(Form, { ...props }, version), el3);
+    render(/* @__PURE__ */ a3(Form, { ...props }, version), el3);
   }
   function formProblem(el3, problem) {
-    J(/* @__PURE__ */ a3("p", { class: "bad", children: problem }), el3);
+    render(/* @__PURE__ */ a3("p", { class: "bad", children: problem }), el3);
   }
 
   // web/src/settings/General.tsx
@@ -2823,7 +2861,7 @@
       ] })
     ] });
   }
-  var mountGeneral = (el3, props) => J(props && /* @__PURE__ */ a3(General, { ...props }), el3);
+  var mountGeneral = (el3, props) => render(props && /* @__PURE__ */ a3(General, { ...props }), el3);
 
   // web/src/settings/People.tsx
   var active = (p3) => !p3.removed || p3.removed.startsWith("0001");
@@ -2980,7 +3018,7 @@
       ] })
     ] });
   }
-  var mountPeople = (el3, props) => J(/* @__PURE__ */ a3(People, { ...props }), el3);
+  var mountPeople = (el3, props) => render(/* @__PURE__ */ a3(People, { ...props }), el3);
 
   // web/src/settings/Phones.tsx
   var financesChoices = [["", "No Finances"], ["view", "Sees Finances"], ["edit", "Changes Finances"]];
@@ -3128,7 +3166,7 @@
       ] })
     ] });
   }
-  var mountPhones = (el3, props) => J(/* @__PURE__ */ a3(Phones, { ...props }), el3);
+  var mountPhones = (el3, props) => render(/* @__PURE__ */ a3(Phones, { ...props }), el3);
 
   // web/src/settings/TailnetDevices.tsx
   var awayFor = 30 * 864e5;
@@ -3156,7 +3194,7 @@
       )) }) })
     ] });
   }
-  var mountTailnetDevices = (el3, props) => J(/* @__PURE__ */ a3(TailnetDevices, { ...props }), el3);
+  var mountTailnetDevices = (el3, props) => render(/* @__PURE__ */ a3(TailnetDevices, { ...props }), el3);
 
   // web/src/settings/AlertHistory.tsx
   var topicName = { watchtower: "Updates", "duplicati-alerts": "Backups", "uptime-kuma": "Uptime Kuma", "tunnel-watchdog": "Watchdog" };
@@ -3226,7 +3264,7 @@
       ] })
     ] });
   }
-  var mountAlertHistory = (el3, p3) => J(p3 && /* @__PURE__ */ a3(AlertHistory, { ...p3 }), el3);
+  var mountAlertHistory = (el3, p3) => render(p3 && /* @__PURE__ */ a3(AlertHistory, { ...p3 }), el3);
 
   // web/src/parts/Sheet.tsx
   var field = "input:not([disabled]):not([type=hidden]):not([type=checkbox]):not([type=file]):not([hidden]), select:not([disabled]), textarea:not([disabled])";
@@ -3429,7 +3467,7 @@
       ] }) }) })
     ] });
   }
-  var mountUninstall = (el3, props) => J(/* @__PURE__ */ a3(Uninstall, { ...props }), el3);
+  var mountUninstall = (el3, props) => render(/* @__PURE__ */ a3(Uninstall, { ...props }), el3);
 
   // web/src/settings/Nav.tsx
   var pageIcons = {
@@ -3521,10 +3559,10 @@
     ] });
   }
   function mountNav(el3, props) {
-    J(/* @__PURE__ */ a3(Nav, { ...props }), el3);
+    render(/* @__PURE__ */ a3(Nav, { ...props }), el3);
   }
   function mountPagePicker(el3, props) {
-    J(/* @__PURE__ */ a3(PagePicker, { ...props }), el3);
+    render(/* @__PURE__ */ a3(PagePicker, { ...props }), el3);
   }
 
   // web/src/parts/Empty.tsx
@@ -3829,19 +3867,19 @@
       w2.link && open4 && /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => open4(w2.link.url), children: w2.link.label })
     ] });
   }
-  var mountStarters = (el3, props) => J(/* @__PURE__ */ a3(Starters, { ...props }), el3);
-  var mountBundles = (el3, props) => J(/* @__PURE__ */ a3(Bundles, { ...props }), el3);
-  var mountGroups = (el3, props) => J(/* @__PURE__ */ a3(Groups, { ...props }), el3);
+  var mountStarters = (el3, props) => render(/* @__PURE__ */ a3(Starters, { ...props }), el3);
+  var mountBundles = (el3, props) => render(/* @__PURE__ */ a3(Bundles, { ...props }), el3);
+  var mountGroups = (el3, props) => render(/* @__PURE__ */ a3(Groups, { ...props }), el3);
   var planned = /* @__PURE__ */ new WeakSet();
   var mountPlan = (el3, props) => {
     if (!planned.has(el3)) {
       el3.replaceChildren();
       planned.add(el3);
     }
-    J(/* @__PURE__ */ a3(Plan, { ...props }), el3);
+    render(/* @__PURE__ */ a3(Plan, { ...props }), el3);
   };
-  var mountInputs = (el3, props) => J(/* @__PURE__ */ a3(Inputs, { ...props }), el3);
-  var catalogProblem = (el3, problem) => J(/* @__PURE__ */ a3("p", { class: "bad", children: problem }), el3);
+  var mountInputs = (el3, props) => render(/* @__PURE__ */ a3(Inputs, { ...props }), el3);
+  var catalogProblem = (el3, problem) => render(/* @__PURE__ */ a3("p", { class: "bad", children: problem }), el3);
 
   // web/src/job/Apps.tsx
   var reached = {
@@ -3893,7 +3931,7 @@
     ] }, u3.app)) });
   }
   function mountJobApps(el3, apps2) {
-    J(/* @__PURE__ */ a3(JobApps, { apps: apps2 }), el3);
+    render(/* @__PURE__ */ a3(JobApps, { apps: apps2 }), el3);
   }
 
   // web/src/choose/Started.tsx
@@ -3966,13 +4004,13 @@
     ] });
   }
   function mountStarted(el3, props) {
-    J(props && /* @__PURE__ */ a3(Started, { ...props }), el3);
+    render(props && /* @__PURE__ */ a3(Started, { ...props }), el3);
   }
   function mountWiring(el3, props) {
-    J(props && /* @__PURE__ */ a3(Wiring, { ...props }), el3);
+    render(props && /* @__PURE__ */ a3(Wiring, { ...props }), el3);
   }
   function mountCategories(el3, categories3) {
-    J(/* @__PURE__ */ a3($2, { children: categories3.map((c4) => /* @__PURE__ */ a3("option", { value: c4.id, children: c4.label }, c4.id)) }), el3);
+    render(/* @__PURE__ */ a3($2, { children: categories3.map((c4) => /* @__PURE__ */ a3("option", { value: c4.id, children: c4.label }, c4.id)) }), el3);
   }
 
   // web/src/choose/ConnectSheet.tsx
@@ -4108,7 +4146,7 @@
   function ConnectSheet(p3) {
     return /* @__PURE__ */ a3(Sheet, { id: "connectSheet", titleId: "connectTitle", onClose: p3.close, children: /* @__PURE__ */ a3(Body, { ...p3 }, p3.opened) });
   }
-  var mountConnectSheet = (el3, p3) => J(/* @__PURE__ */ a3(ConnectSheet, { ...p3 }), el3);
+  var mountConnectSheet = (el3, p3) => render(/* @__PURE__ */ a3(ConnectSheet, { ...p3 }), el3);
 
   // web/src/status/moreMenu.ts
   var menuItems = () => [...$("statusMenu").querySelectorAll("[role=menuitem]")].filter((b) => !b.hidden && !b.disabled);
@@ -4234,7 +4272,7 @@
   });
   function draw() {
     const el3 = $("bgJob");
-    if (el3) J(hidden && bg ? /* @__PURE__ */ a3(Chip2, { b: bg }) : null, el3);
+    if (el3) render(hidden && bg ? /* @__PURE__ */ a3(Chip2, { b: bg }) : null, el3);
   }
 
   // web/src/jobs.ts
@@ -4475,7 +4513,7 @@
       ] }) })
     );
   }
-  var mountShellNav = (el3) => J(/* @__PURE__ */ a3(ShellNav, {}), el3);
+  var mountShellNav = (el3) => render(/* @__PURE__ */ a3(ShellNav, {}), el3);
 
   // web/src/choose/InstallSheet.tsx
   function CustomSheet({ close: close3 }) {
@@ -4638,11 +4676,11 @@
       ] })
     ] });
   }
-  var mountCustomSheet = (el3, close3) => J(/* @__PURE__ */ a3(CustomSheet, { close: close3 }), el3);
+  var mountCustomSheet = (el3, close3) => render(/* @__PURE__ */ a3(CustomSheet, { close: close3 }), el3);
   function mountStore(head, facts3, notes, p3) {
-    J(p3 && /* @__PURE__ */ a3(StoreHead, { ...p3 }, p3.app?.id || p3.set?.id), head);
-    J(p3 && /* @__PURE__ */ a3(StoreFacts, { ...p3 }, p3.app?.id || p3.set?.id), facts3);
-    J(p3 && /* @__PURE__ */ a3(StoreNotes, { ...p3 }, p3.app?.id || p3.set?.id), notes);
+    render(p3 && /* @__PURE__ */ a3(StoreHead, { ...p3 }, p3.app?.id || p3.set?.id), head);
+    render(p3 && /* @__PURE__ */ a3(StoreFacts, { ...p3 }, p3.app?.id || p3.set?.id), facts3);
+    render(p3 && /* @__PURE__ */ a3(StoreNotes, { ...p3 }, p3.app?.id || p3.set?.id), notes);
   }
 
   // web/src/choose/StackSheet.tsx
@@ -4764,7 +4802,7 @@
   function StackSheet(p3) {
     return /* @__PURE__ */ a3(Sheet, { id: "stackSheet", titleId: "stackTitle", onClose: p3.close, children: /* @__PURE__ */ a3(Body2, { ...p3 }, p3.opened) });
   }
-  var mountStackSheet = (el3, p3) => J(/* @__PURE__ */ a3(StackSheet, { ...p3 }), el3);
+  var mountStackSheet = (el3, p3) => render(/* @__PURE__ */ a3(StackSheet, { ...p3 }), el3);
 
   // web/src/status/appIcons.ts
   var icons2 = {};
@@ -6063,7 +6101,7 @@
       ] })
     ] });
   }
-  var mountWelcome = (el3, props) => J(/* @__PURE__ */ a3(Welcome, { ...props }), el3);
+  var mountWelcome = (el3, props) => render(/* @__PURE__ */ a3(Welcome, { ...props }), el3);
 
   // web/src/screens/welcome.ts
   var selected2 = /* @__PURE__ */ new Set();
@@ -6286,8 +6324,8 @@
       )
     ] });
   }
-  var mountUpdateLine = (el3, props) => J(props && /* @__PURE__ */ a3(UpdateLine, { ...props }), el3);
-  var mountUpdateSettings = (el3, props) => J(props && /* @__PURE__ */ a3(UpdateSettings, { ...props }), el3);
+  var mountUpdateLine = (el3, props) => render(props && /* @__PURE__ */ a3(UpdateLine, { ...props }), el3);
+  var mountUpdateSettings = (el3, props) => render(props && /* @__PURE__ */ a3(UpdateSettings, { ...props }), el3);
 
   // web/src/screens/updates.ts
   var state = null;
@@ -6558,7 +6596,7 @@
   function draw4() {
     const el3 = document.getElementById("mirrorOpen");
     if (!el3 || !actions) return;
-    J(/* @__PURE__ */ a3(Sheet, { id: "mirrorSheet", titleId: "mirrorTitle", children: /* @__PURE__ */ a3(OpenHomelab, { on: actions, found: state2.found, looking: state2.looking, look }) }), el3);
+    render(/* @__PURE__ */ a3(Sheet, { id: "mirrorSheet", titleId: "mirrorTitle", children: /* @__PURE__ */ a3(OpenHomelab, { on: actions, found: state2.found, looking: state2.looking, look }) }), el3);
   }
   async function look() {
     if (!actions) return;
@@ -6684,8 +6722,8 @@
       } })
     ] });
   }
-  var mountSideDropdown = (el3, props) => J(props && /* @__PURE__ */ a3(SideDropdown, { ...props }), el3);
-  var mountSideMenu = (el3, props) => J(props && /* @__PURE__ */ a3(SideMenu, { ...props }), el3);
+  var mountSideDropdown = (el3, props) => render(props && /* @__PURE__ */ a3(SideDropdown, { ...props }), el3);
+  var mountSideMenu = (el3, props) => render(props && /* @__PURE__ */ a3(SideMenu, { ...props }), el3);
   function goToPart(screen, el3) {
     if (el3) el3.scrollIntoView({ block: "start" });
     else document.getElementById(screen)?.closest("main")?.scrollTo({ top: 0 });
@@ -8576,7 +8614,7 @@
     ] });
   }
   function mountWallCard(el3, w2) {
-    J(w2 ? /* @__PURE__ */ a3(WallCard, { w: w2 }) : null, el3);
+    render(w2 ? /* @__PURE__ */ a3(WallCard, { w: w2 }) : null, el3);
   }
 
   // web/src/status/AppList.tsx
@@ -8730,7 +8768,7 @@
       ] }, r3.id);
     }) }) });
   }
-  var mountCategoryPanel = (el3, p3) => J(p3 && /* @__PURE__ */ a3(CategoryPanel, { ...p3 }), el3);
+  var mountCategoryPanel = (el3, p3) => render(p3 && /* @__PURE__ */ a3(CategoryPanel, { ...p3 }), el3);
 
   // web/src/sheets/Sheet.tsx
   function CommandSheet({ onClose }) {
@@ -8750,7 +8788,7 @@
     ] });
   }
   function mountSheets(el3, closed) {
-    J(/* @__PURE__ */ a3(CommandSheet, { onClose: closed }), el3);
+    render(/* @__PURE__ */ a3(CommandSheet, { onClose: closed }), el3);
   }
   function Buttons({ buttons }) {
     const [running5, setRunning] = s2(-1);
@@ -8861,7 +8899,7 @@
   }
   var errorWords = (e3) => String(e3?.message ?? e3).replace(/^Error: /, "");
   function mountSheet(el3, node) {
-    J(/* @__PURE__ */ a3($2, { children: node }), el3);
+    render(/* @__PURE__ */ a3($2, { children: node }), el3);
   }
 
   // web/src/status/CrashNote.tsx
@@ -8896,7 +8934,7 @@
   }
   function mountCrashNote(el3, props) {
     el3.hidden = !props.crash;
-    J(/* @__PURE__ */ a3(CrashNote, { ...props }), el3);
+    render(/* @__PURE__ */ a3(CrashNote, { ...props }), el3);
   }
 
   // web/src/status/checkNow.ts
@@ -9164,7 +9202,7 @@
   if (mirrored()) {
     const actions2 = $("moveOut").parentElement;
     actions2.replaceChildren();
-    J(k("span", { id: "moveHostOnly", class: "muted" }, hostOnlyWords), actions2);
+    render(k("span", { id: "moveHostOnly", class: "muted" }, hostOnlyWords), actions2);
   } else $("moveOut").onclick = (e3) => moveTask("out", e3.target);
   if (!mirrored()) $("moveIn").onclick = (e3) => moveTask("in", e3.target);
   $("backupNow").onclick = () => backupTask("backup", "Backing up…", "Backup done", "The backup failed: the log says which step");
@@ -9980,7 +10018,7 @@
       ] })
     ] });
   }
-  var mountAnalytics = (el3, props) => J(props && /* @__PURE__ */ a3(Analytics, { ...props }), el3);
+  var mountAnalytics = (el3, props) => render(props && /* @__PURE__ */ a3(Analytics, { ...props }), el3);
 
   // web/src/status/Usage.tsx
   var keep = 30;
@@ -10335,7 +10373,7 @@
       ] })
     ] });
   }
-  var mountCategoryPage = (el3, props) => J(props && /* @__PURE__ */ a3(CategoryPage, { ...props }, props.label), el3);
+  var mountCategoryPage = (el3, props) => render(props && /* @__PURE__ */ a3(CategoryPage, { ...props }, props.label), el3);
 
   // web/src/status/subsMath.ts
   var serviceOf = (o4) => o4.replaces.replace(/\s*\(.*\)$/, "").trim().toLowerCase();
@@ -10582,7 +10620,7 @@
       ] })
     ] });
   }
-  var mountSubscriptions = (el3, p3) => J(p3 && /* @__PURE__ */ a3(Subscriptions, { ...p3 }), el3);
+  var mountSubscriptions = (el3, p3) => render(p3 && /* @__PURE__ */ a3(Subscriptions, { ...p3 }), el3);
 
   // web/src/status/subscriptionsData.ts
   var offers = null;
@@ -12433,7 +12471,7 @@
     ] });
   }
   function mountAppPage(el3, props) {
-    J(props ? /* @__PURE__ */ a3(AppPage, { ...props }, props.a.id) : null, el3);
+    render(props ? /* @__PURE__ */ a3(AppPage, { ...props }, props.a.id) : null, el3);
   }
 
   // web/src/screens/apppage.ts
@@ -16670,7 +16708,7 @@
     ] });
   }
   function mountFinanceSheet(el3, edit) {
-    J(/* @__PURE__ */ a3(FinanceSheet, { edit }), el3);
+    render(/* @__PURE__ */ a3(FinanceSheet, { edit }), el3);
   }
 
   // web/src/finances/ui/charts.tsx
@@ -20722,7 +20760,7 @@ ${pays}
     ] });
   }
   function mountBalances(el3, v3, go3, toggle2) {
-    J(v3 ? /* @__PURE__ */ a3(Balances, { v: v3, go: go3, toggle: toggle2 }) : null, el3);
+    render(v3 ? /* @__PURE__ */ a3(Balances, { v: v3, go: go3, toggle: toggle2 }) : null, el3);
   }
 
   // web/src/finances/Accounts.tsx
@@ -22388,11 +22426,11 @@ ${pays}
   function TopPeriod({ bar }) {
     y2(() => {
       const slot = document.getElementById("finTopPeriod");
-      if (slot) J(bar ? /* @__PURE__ */ a3(PeriodBar, { ...bar, bare: true }) : null, slot);
+      if (slot) render(bar ? /* @__PURE__ */ a3(PeriodBar, { ...bar, bare: true }) : null, slot);
     });
     y2(() => () => {
       const slot = document.getElementById("finTopPeriod");
-      if (slot) J(null, slot);
+      if (slot) render(null, slot);
     }, []);
     return null;
   }
@@ -22797,7 +22835,7 @@ ${pays}
     ] }) });
   }
   function mountFinances(el3, props) {
-    J(/* @__PURE__ */ a3(FinancesScreen, { ...props }), el3);
+    render(/* @__PURE__ */ a3(FinancesScreen, { ...props }), el3);
   }
   var menuIcons = {
     overview: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
@@ -22849,7 +22887,7 @@ ${pays}
     }) });
   }
   function mountFinMenu(el3, props) {
-    J(/* @__PURE__ */ a3(FinMenu, { ...props }), el3);
+    render(/* @__PURE__ */ a3(FinMenu, { ...props }), el3);
   }
 
   // web/src/finances/seal.ts
@@ -23905,7 +23943,7 @@ ${pays}
     return null;
   }
   function mountPrivate(el3) {
-    J(/* @__PURE__ */ a3(PrivateCard, {}), el3);
+    render(/* @__PURE__ */ a3(PrivateCard, {}), el3);
   }
 
   // web/src/finances/Shared.tsx
@@ -23949,7 +23987,7 @@ ${pays}
     ] });
   }
   function mountShared(el3, s3) {
-    J(s3 && (s3.bills?.length || s3.subscriptions?.length || s3.budgets?.length) ? /* @__PURE__ */ a3(Household, { s: s3 }) : null, el3);
+    render(s3 && (s3.bills?.length || s3.subscriptions?.length || s3.budgets?.length) ? /* @__PURE__ */ a3(Household, { s: s3 }) : null, el3);
   }
 
   // web/src/finances/logoService.ts
@@ -25996,13 +26034,13 @@ ${pays}
     ] });
   }
   function mountTidyMenu(el3, props) {
-    J(/* @__PURE__ */ a3(TidyMenu, { ...props }), el3);
+    render(/* @__PURE__ */ a3(TidyMenu, { ...props }), el3);
   }
   function mountTidy(el3, props) {
-    J(/* @__PURE__ */ a3(TidyScreen, { ...props }), el3);
+    render(/* @__PURE__ */ a3(TidyScreen, { ...props }), el3);
   }
   function mountTidySheet(el3, c4, close3) {
-    J(/* @__PURE__ */ a3(ConfirmSheet, { c: c4, close: close3 }), el3);
+    render(/* @__PURE__ */ a3(ConfirmSheet, { c: c4, close: close3 }), el3);
   }
 
   // web/src/screens/tidy.ts
@@ -26414,7 +26452,7 @@ ${pays}
     el ||= document.getElementById("keys");
     if (!el) return false;
     const screen = document.querySelector(".screen.active")?.id || "";
-    J(/* @__PURE__ */ a3(Shortcuts, { screen }), el);
+    render(/* @__PURE__ */ a3(Shortcuts, { screen }), el);
     document.body.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
     sheet().hidden = false;
     return true;
@@ -26668,7 +26706,7 @@ ${pays}
   var isOpen = () => !!el2?.firstChild;
   function shut(focus) {
     if (!el2) return;
-    J(null, el2);
+    render(null, el2);
     document.documentElement.classList.remove("palette-open");
     if (focus === "none") return;
     requestAnimationFrame(() => {
@@ -26692,7 +26730,7 @@ ${pays}
     before = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
     document.body.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
     html2.add("palette-open");
-    J(/* @__PURE__ */ a3(Palette, { list: commands, close: shut }), el2);
+    render(/* @__PURE__ */ a3(Palette, { list: commands, close: shut }), el2);
   }
 
   // web/src/place.ts
@@ -26832,11 +26870,11 @@ ${pays}
     const host3 = $("contextMenu");
     from = document.activeElement;
     const close3 = (refocus) => {
-      J(null, host3);
+      render(null, host3);
       if (refocus && from?.isConnected && from !== document.body) from.focus();
     };
-    J(null, host3);
-    J(/* @__PURE__ */ a3(ContextMenu, { label, x: x3, y: y3, items, close: close3 }), host3);
+    render(null, host3);
+    render(/* @__PURE__ */ a3(ContextMenu, { label, x: x3, y: y3, items, close: close3 }), host3);
   }
 
   // web/src/palette/navMenu.tsx
@@ -26964,7 +27002,7 @@ ${pays}
   }
   function mountSideGrip(box, side) {
     apply(keptSide());
-    J(/* @__PURE__ */ a3(SideGrip, { side }), box);
+    render(/* @__PURE__ */ a3(SideGrip, { side }), box);
   }
 
   // web/src/swipe.ts
@@ -27255,8 +27293,8 @@ ${pays}
     const box = document.getElementById("swipeHint");
     if (!box) return;
     window.clearTimeout(hintGone);
-    J(k("div", { key: Date.now(), class: "swipehint " + way }, way === "back" ? "‹" : "›"), box);
-    hintGone = window.setTimeout(() => J(null, box), 500);
+    render(k("div", { key: Date.now(), class: "swipehint " + way }, way === "back" ? "‹" : "›"), box);
+    hintGone = window.setTimeout(() => render(null, box), 500);
   }
   var swipe = new Swipe();
   function scrollsSideways(t3, dx) {

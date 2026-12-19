@@ -1,4 +1,5 @@
-import { type ComponentChildren, render } from 'preact';
+import type { ComponentChildren } from 'preact';
+import { render } from '../parts/guard';
 import { AppMark } from '../parts/AppMark';
 import { type Crumb, Crumbs } from '../parts/Crumbs';
 import { Sheet } from '../parts/Sheet';

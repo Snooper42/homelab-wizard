@@ -1,4 +1,5 @@
-import { render, type ComponentChildren } from 'preact';
+import { type ComponentChildren } from 'preact';
+import { render } from './guard';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { nav } from '../history';
 
