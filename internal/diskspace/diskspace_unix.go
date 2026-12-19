@@ -14,7 +14,14 @@ func usage(path string) (free, total uint64, err error) {
 		return 0, 0, err
 	}
 	// Bavail: what an ordinary user may still write (root keeps a reserve).
-	return uint64(st.Bavail) * uint64(st.Bsize), uint64(st.Blocks) * uint64(st.Bsize), nil // #nosec G115 -- block counts and sizes are never negative
+	free, total = uint64(st.Bavail)*uint64(st.Bsize), uint64(st.Blocks)*uint64(st.Bsize) // #nosec G115 -- block counts and sizes are never negative
+	// On a Mac, what Finder calls available counts the space the system
+	// frees as soon as something needs it (local snapshots, caches): the
+	// owner's Mac read 47 GB free here and 191 GB in System Settings.
+	if more := available(path); more > free && more <= total {
+		free = more
+	}
+	return free, total, nil
 }
 
 // volumeID is the device the folder is on.

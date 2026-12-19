@@ -67,6 +67,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0058 | Fix it and Prowlarr's 502 in Gluetun's network not yet tried on the real Mac | High | MERGED |
 | ISSUE-0060 | Analytics' sort keeping its place not yet tried in the real Mac app | Low | MERGED |
 | ISSUE-0057 | An app to add's new page not yet looked at in the real Mac app | Low | MERGED |
+| ISSUE-0059 | Free space with what macOS purges, and the Mac's memory in use, not yet read on the real Mac | Medium | MERGED |
 | ISSUE-0062 | Homelab Wizard's own memory: the smaller logos not yet measured on the real Mac | Low | MERGED |
 | ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | MERGED |
 
@@ -101,6 +102,14 @@ The owner's Mac (Dec 19): Home said *Fix 2 apps* and Prowlarr and qBittorrent *I
 An app to add (Dec 19). Every app you haven't installed opens on one page: Install beside its name when it installs alone with nothing to fill in, what it replaces as one green strip with the year's price (the monthly plan on hover), its note's words in one column (Day to day as rows, each tip's subject on its left) and short facts beside them. Checked in Chromium against the fake backend, light and dark, at 1280×800, 1024×720 and a phone's width (`An app to add: …` and `Find an app: …` smokes, the layout checks). Not yet seen: the page in the Mac app's own WebKit, with the real catalog's notes.
 
 **Verify on the Mac (MERGED; the steps come once a release has it):** All apps › Vikunja: Install sits at the right of its name, *Replaces Todoist Pro* shows *$60 a year*, and Day to day lists *Add a task fast*, *Views*, *Today* on the left. Then Immich: the Plan card stays in the side column, with Install in it.
+
+---
+
+## ISSUE-0059: Free space with what macOS purges, and the Mac's memory in use, not yet read on the real Mac
+
+The owner's Mac (Dec 19): Analytics, Home and Settings said *47 GB free* and *Getting full* while System Settings said 191 GB available; Analytics said *1.6 GB in use* of 16 GB (the apps' containers added up) while the Mac used 12.5 GB, 7 of them OrbStack's. Free space now counts macOS's available for important use (Foundation's `NSURLVolumeAvailableCapacityForImportantUsageKey`: through cgo in the app, `osascript` in the CLI and the nightly jobs; `TestUsageCountsWhatTheMacFreesOnDemand`, `TestImportantUsageOnThisMac` on CI's Mac), and memory in use is `vm_stat`'s app memory, wired and compressed (`TestParseVMStat`), Linux's MemTotal less MemAvailable, Windows' total less available. Not yet seen: the figures against the Mac's own, and the watchdog's low-disk check no longer warning at 47 GB.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** Analytics' Drives says about what System Settings › General › Storage leaves free, without *Getting full*; Memory says about what Activity Monitor's *Memory Used* says, and hovering its bar shows *Apps · 1.6 GB*.
 
 ---
 

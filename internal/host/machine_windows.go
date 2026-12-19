@@ -29,6 +29,14 @@ func memory() uint64 {
 	return m.TotalPhys
 }
 
+func memoryUsed() uint64 {
+	m := memoryStatusEx{Length: uint32(unsafe.Sizeof(memoryStatusEx{}))}
+	if r, _, _ := kernel32.NewProc("GlobalMemoryStatusEx").Call(uintptr(unsafe.Pointer(&m))); r == 0 || m.AvailPhys > m.TotalPhys {
+		return 0
+	}
+	return m.TotalPhys - m.AvailPhys
+}
+
 func booted() time.Time {
 	ms, _, _ := kernel32.NewProc("GetTickCount64").Call()
 	if ms == 0 {

@@ -26,6 +26,10 @@ type MachineFacts struct {
 	// Memory is the machine's memory in bytes, 0 where it can't be told
 	// (lane D, D5: the machine card's "Memory · 11 of 32 GB").
 	Memory uint64 `json:"memory,omitempty"`
+	// MemoryUsed is how much of it the machine uses now, as its own monitor
+	// says (Activity Monitor on a Mac), 0 where it can't be told: not the
+	// apps' alone, which Analytics adds up from their containers.
+	MemoryUsed uint64 `json:"memoryUsed,omitempty"`
 	// Booted is when the machine last started, absent where it can't be
 	// told ("Up 23 days").
 	Booted time.Time `json:"booted,omitzero"`
@@ -34,7 +38,7 @@ type MachineFacts struct {
 // Machine reads the facts for the homelab at root.
 func Machine(root string) MachineFacts {
 	env := Env(root)
-	m := MachineFacts{KeptAwake: !strings.EqualFold(strings.TrimSpace(env["KEEP_AWAKE"]), "false"), Memory: host.Memory(), Booted: host.Booted()}
+	m := MachineFacts{KeptAwake: !strings.EqualFold(strings.TrimSpace(env["KEEP_AWAKE"]), "false"), Memory: host.Memory(), MemoryUsed: host.MemoryUsed(), Booted: host.Booted()}
 	home, _ := os.UserHomeDir()
 	if vols := diskspace.Check(diskspace.Locations(root, home, env)); len(vols) > 0 {
 		m.Free, m.Total, m.Low = vols[0].Free, vols[0].Total, vols[0].Low()
