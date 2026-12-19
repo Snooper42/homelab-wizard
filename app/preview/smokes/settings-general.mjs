@@ -279,14 +279,14 @@ export const settingsGeneralSmokes = [
     if (await page.evaluate(() => window.__MOCK.saved?.HOMELAB_DOMAIN) !== 'example.org') throw new Error('Test did not save the typed Domain first');
   } },
   { name: 'Save typed settings, a switch too; a search keeps what was typed', screen: 'settings', run: async (page) => {
-    await page.click('#settingsNav .pagebtn[data-page="This Mac"]', { timeout: 5000 });
-    await page.fill('#setting-TZ input', 'Europe/Berlin');
+    await page.click('#settingsNav .pagebtn[data-page="Storage"]', { timeout: 5000 });
+    await page.fill('#setting-SYNC_ROOT input', '/Volumes/Media/sync');
     await page.waitForSelector('#saveSettings:text-is("Save 1 change")');
     // Searching and coming back keeps the typed value.
     await page.fill('#settingsSearch', 'zzzz-nothing');
     await page.waitForSelector('#settingsNone:not([hidden])');
     await page.fill('#settingsSearch', '');
-    if (await page.inputValue('#setting-TZ input') !== 'Europe/Berlin') throw new Error('the typed value was lost');
+    if (await page.inputValue('#setting-SYNC_ROOT input') !== '/Volumes/Media/sync') throw new Error('the typed value was lost');
     // The first switch on the page shown (a page's switches are in the form while it's hidden too).
     const sw = await page.$('#settingsForm input.switch >> visible=true');
     if (sw) {
@@ -296,7 +296,7 @@ export const settingsGeneralSmokes = [
     await page.click('#saveSettings');
     await page.waitForSelector('#saveSettings', { state: 'hidden', timeout: 5000 });
     const saved = await page.evaluate(() => window.__MOCK.saved || {});
-    if (saved.TZ !== 'Europe/Berlin') throw new Error('not saved: ' + JSON.stringify(saved));
+    if (saved.SYNC_ROOT !== '/Volumes/Media/sync') throw new Error('not saved: ' + JSON.stringify(saved));
   } },
   { name: 'Search settings', screen: 'settings', run: async (page) => {
     await page.click('#settingsNav .pagebtn[data-page="Storage"]', { timeout: 5000 }); 
