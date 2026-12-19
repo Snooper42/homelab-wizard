@@ -522,7 +522,9 @@ export const homeAddSmokes = [
   // and its install starts it alone.
   { name: 'DroppedNeedle installs without asking anything', screen: 'status', run: async (page) => {
     await pick(page, 'droppedneedle');
-    await page.waitForSelector('#plan .planLead:has-text("Installs 1 app")', { timeout: 5000 });
+    // It alone, nothing to fill in: Install by its name, the Plan card's "Installs 1 app" not shown (Dec 19).
+    await page.waitForSelector('#storePlan #installBtn:not([disabled])', { timeout: 5000 });
+    if (await page.isVisible('#storePlan .planLead')) throw new Error('a Plan card for the one app');
     if (await page.locator('#inputs .fieldName').count()) throw new Error(`asks for: ${(await page.locator('#inputs .fieldName').allTextContents()).join(' | ')}`);
     if (/DROPPEDNEEDLE_|SLSKD_/.test(await page.textContent('main'))) throw new Error('a setting named by its code');
   } },
