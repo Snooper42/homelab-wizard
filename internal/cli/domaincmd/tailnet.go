@@ -54,6 +54,11 @@ func (h *Cmd) tailnetSetup(ctx context.Context, auto bool) error {
 		return err
 	}
 	report := detect.Analyze(h.Catalog, containers)
+	// Without a domain and without the container, this machine's own
+	// Tailscale (the Mac app) serves the addresses (DEV-11).
+	if st, _ := report.State(tailnet.App); tailnet.ServeOnHost(h.EnvMap(), st != detect.NotInstalled, func() bool { return HostConnected(ctx) }) {
+		return h.tailnetOnHost(ctx, client, report, auto)
+	}
 	ctr, ok := cli.RunningContainer(report, tailnet.App)
 	if !ok {
 		if auto {
@@ -78,6 +83,38 @@ func (h *Cmd) tailnetSetup(ctx context.Context, auto bool) error {
 	}
 
 	env := h.EnvMap()
+	running := h.tailnetApps(ctx, report, env)
+	routes := tailnet.Routes(running, compose.MapLookup(env))
+	forwards := tailnet.Forwards(running, compose.MapLookup(env))
+	cfg := tailnet.ServeConfig(routes, forwards...)
+	path := appdata.Path(h.Root, "tailscale", "serve.json")
+	old, _ := os.ReadFile(path)
+	if !bytes.Equal(old, cfg) {
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			return err
+		}
+		if err := os.WriteFile(path, cfg, 0o644); err != nil {
+			return err
+		}
+	}
+	if err := h.tailnetAddresses(ctx, client, report, routes, self.Host, nil); err != nil {
+		return err
+	}
+	if env["HOMELAB_DOMAIN"] != "" && !auto {
+		u.Info("apps keep their %s addresses", env["HOMELAB_DOMAIN"])
+	}
+	if !self.HTTPS {
+		u.Warn("the tailnet gives out no certificates yet, so the addresses do not open: Tailscale admin console › DNS › turn on MagicDNS and HTTPS Certificates")
+	}
+	if auto && bytes.Equal(old, cfg) {
+		return nil
+	}
+	h.tailnetTable(routes, forwards, self.Host)
+	return nil
+}
+
+// tailnetApps are the running apps that go on the tailnet.
+func (h *Cmd) tailnetApps(ctx context.Context, report *detect.Report, env map[string]string) []*catalog.App {
 	var running []*catalog.App
 	for _, a := range h.Catalog.Apps {
 		// TAILNET_ADMIN_APPS=false keeps the homelab's own admin pages
@@ -93,28 +130,26 @@ func (h *Cmd) tailnetSetup(ctx context.Context, auto bool) error {
 			running = append(running, a)
 		}
 	}
-	routes := tailnet.Routes(running, compose.MapLookup(env))
-	forwards := tailnet.Forwards(running, compose.MapLookup(env))
-	cfg := tailnet.ServeConfig(routes, forwards...)
-	path := appdata.Path(h.Root, "tailscale", "serve.json")
-	old, _ := os.ReadFile(path)
-	if !bytes.Equal(old, cfg) {
-		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-			return err
-		}
-		if err := os.WriteFile(path, cfg, 0o644); err != nil {
-			return err
-		}
-	}
+	return running
+}
+
+// tailnetAddresses writes the tailnet's name (TAILSCALE_HOST) and, without
+// a domain, each app's own address setting, into .env, with extra settings
+// (who serves them), and recreates the running apps whose setting changed.
+func (h *Cmd) tailnetAddresses(ctx context.Context, client *docker.Client, report *detect.Report, routes []tailnet.Route, host string, extra map[string]string) error {
+	env := h.EnvMap()
 	// Without a domain, the apps that need their own address (sign-in,
 	// links) get the tailnet one in their URL setting; the ones running are
 	// recreated. With a domain, their https://<name>.<domain> addresses win
 	// (clearTailnetURLs), so their settings and containers are left alone.
-	want := map[string]string{"TAILSCALE_HOST": self.Host}
+	want := map[string]string{"TAILSCALE_HOST": host}
+	for k, v := range extra {
+		want[k] = v
+	}
 	dom := env["HOMELAB_DOMAIN"]
 	for _, r := range routes {
 		if v := r.App.Meta.URL; v != "" && dom == "" {
-			want[v] = "https://" + tailnet.Address(self.Host, r.Port)
+			want[v] = "https://" + tailnet.Address(host, r.Port)
 		}
 	}
 	changed := map[*compose.File]bool{}
@@ -142,19 +177,16 @@ func (h *Cmd) tailnetSetup(ctx context.Context, auto bool) error {
 	if err := h.recreate(ctx, client, report, changed, "with its tailnet address"); err != nil {
 		return err
 	}
-	if dom != "" && !auto {
-		u.Info("apps keep their %s addresses", dom)
-	}
-	if !self.HTTPS {
-		u.Warn("the tailnet gives out no certificates yet, so the addresses do not open: Tailscale admin console › DNS › turn on MagicDNS and HTTPS Certificates")
-	}
-	if auto && bytes.Equal(old, cfg) {
-		return nil
-	}
+	return nil
+}
+
+// tailnetTable lists the apps' tailnet addresses.
+func (h *Cmd) tailnetTable(routes []tailnet.Route, forwards []tailnet.Forward, host string) {
+	u := h.UI
 	u.Title("On your tailnet")
 	var rows [][]string
 	for _, r := range routes {
-		rows = append(rows, []string{u.Cyan("https://" + tailnet.Address(self.Host, r.Port)), r.App.Name()})
+		rows = append(rows, []string{u.Cyan("https://" + tailnet.Address(host, r.Port)), r.App.Name()})
 	}
 	web := map[int]bool{}
 	for _, r := range routes {
@@ -164,11 +196,10 @@ func (h *Cmd) tailnetSetup(ctx context.Context, auto bool) error {
 		if web[f.Port] {
 			continue // the page keeps the port (ServeConfig)
 		}
-		rows = append(rows, []string{u.Cyan("tcp://" + tailnet.Address(self.Host, f.Port)), f.App.Name() + " devices"})
+		rows = append(rows, []string{u.Cyan("tcp://" + tailnet.Address(host, f.Port)), f.App.Name() + " devices"})
 	}
 	u.Table(nil, rows)
 	u.Printf("\n  %s\n", u.Dim("Open these on any device signed in to your Tailscale account, at home or away."))
-	return nil
 }
 
 // recreate brings up the running apps of each changed Compose file again,

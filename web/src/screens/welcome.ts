@@ -4,7 +4,7 @@ import { mountWelcome, type WelcomePhase } from '../welcome/Welcome';
 import { catalog } from './choose';
 import { loadStatus } from './status';
 import { settingsData } from './settings';
-import { loadSetup, stepsData } from './setup';
+import { installRuntime, loadSetup, stepsData } from './setup';
 import { cliProgress, endJob, startJob } from '../jobs';
 import { inTurn } from '../job/queue';
 import { $, go, showError } from '../core';
@@ -30,6 +30,7 @@ function draw() {
     skip: () => navigate('status'),
     setup: () => navigate('setup'),
     startRuntime: () => { go().StartRuntime().catch(showError); },
+    installRuntime,
     open: (url) => { go().Open(url); },
   });
 }
