@@ -11,6 +11,38 @@ import { assertCleanLayout, popupsWhole } from '../fixtures/layout.mjs';
 import { mirrorSmokes } from '../fixtures/mirror.mjs';
 
 export const shellSmokes = [
+  // The owner (Dec 19, 0.63.3): "jumpy kinda all over when navigating". On the Mac, Settings drew the sidebar's three and
+  // the page about 35px higher than Home did: the window's frame itself had scrolled (WebKit gave the sidebar a little
+  // more than the window, and a focus or scrollIntoView scrolled it). Only the page and the sidebar's list scroll now.
+  { name: "The window's frame stays put from screen to screen, a Mac", screen: 'status', run: async (page) => {
+    const frame = () => page.evaluate(() => {
+      const r = (sel) => { const b = document.querySelector(sel).getBoundingClientRect(); return [b.left, b.top, b.width].map(Math.round).join(','); };
+      const se = document.scrollingElement, nav = document.querySelector('nav[aria-label="Screens"]');
+      return { three: r('nav > button[data-screen="status"]') + ' ' + r('nav > button[data-screen="finances"]'), main: r('main'), scrolled: [se.scrollTop, document.body.scrollTop, nav.scrollTop].join(',') };
+    });
+    if (!(await page.evaluate(() => document.documentElement.classList.contains('os-mac')))) throw new Error('not drawn as a Mac');
+    const first = await frame();
+    const visit = [['Library', 'nav > button[data-screen="tidy"]'], ['Finances', 'nav > button[data-screen="finances"]'], ['Settings', 'nav > button[data-screen="settings"]'],
+      ['Settings › Storage', '#settingsNav .pagebtn[data-page="Storage"]'], ['Settings › Setup', '#settingsNav .pagebtn[data-page="Setup"]'], ['Home', 'nav > button[data-screen="status"]']];
+    for (const [name, sel] of visit) {
+      await page.click(sel, { timeout: 5000 });
+      await page.waitForTimeout(400);
+      const now = await frame();
+      if (JSON.stringify(now) !== JSON.stringify(first)) throw new Error(`${name} moved the frame: ${JSON.stringify(now)}, Home ${JSON.stringify(first)}`);
+    }
+    // Whatever a browser engine makes of the sidebar's height, its frame can't be scrolled: grown taller than the window,
+    // and asked to scroll by a focus and by script, the three stay where they were.
+    await page.click('nav > button[data-screen="settings"]');
+    await page.evaluate(() => {
+      const tall = (into) => { const d = document.createElement('div'); d.className = 'zz-tall'; d.tabIndex = -1; d.style.cssText = 'height:2000px;flex:none'; into.append(d); return d; };
+      const nav = document.querySelector('nav[aria-label="Screens"]');
+      const a = tall(nav), b = tall(document.body);
+      nav.scrollTop = 40; document.body.scrollTop = 40; document.scrollingElement.scrollTop = 40; window.scrollTo(0, 40);
+      a.scrollIntoView(); b.focus();
+    });
+    const pushed = await page.evaluate(() => [document.scrollingElement.scrollTop, document.body.scrollTop, document.querySelector('nav[aria-label="Screens"]').scrollTop].join(','));
+    if (pushed !== '0,0,0') throw new Error(`the frame scrolled (page, body, sidebar): ${pushed}`);
+  } },
   ...mirrorSmokes,
   // A part that throws while drawing shows one line with Try again, never a blank page that stays so (the owner, Dec 19:
   // Library went black after a resize and wouldn't come back). Here Library's record has a broken entry; the rest of

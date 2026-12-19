@@ -4149,3 +4149,12 @@ html #settings #phonesCard .alertlist > li:has(> .deviceicon) > .grow { flex-bas
 .checklist .actions a.notneeded:hover { color:var(--text); }
 .checklist li.skipped .title { color:var(--muted); }
 .checklist li.skipped .mark { color:var(--muted); }
+
+/* The window's frame never scrolls, whatever an engine makes of its heights (the owner, Dec 19: "jumpy kinda all over"):
+ * on the Mac, Settings drew the sidebar and the page about 35px higher than Home, the sidebar's box scrolled by a focus or
+ * a scrollIntoView. Only the page (main) and the sidebar's list (.navbody) scroll; clip, unlike hidden, can't be scrolled. */
+html:not(.companion) { overflow:hidden; overscroll-behavior:none; }
+html:not(.companion) body { overflow:clip; }
+html:not(.companion) nav[aria-label="Screens"] { overflow:clip; }
+/* Home › Backups' Each app: a time, a size and a count each on one line (Last backup wrapped over three in a 1100px window). */
+table.copies tr.copy :is(td.when, td.size, td.kept), table.copies tr.colhead th { white-space:nowrap; }
