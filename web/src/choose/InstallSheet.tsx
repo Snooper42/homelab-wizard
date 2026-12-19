@@ -1,4 +1,4 @@
-import { render } from 'preact';
+import { render } from '../parts/guard';
 import { AppMark } from '../parts/AppMark';
 import { Card, CardHead } from '../parts/Card';
 import { type Crumb, Crumbs } from '../parts/Crumbs';

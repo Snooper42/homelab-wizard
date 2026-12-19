@@ -1,4 +1,4 @@
-import { render } from 'preact';
+import { render } from '../parts/guard';
 import { Card } from '../parts/Card';
 import { dayShort, moneyIn } from './money';
 import type { Shared, SharedPayment } from './privacy';

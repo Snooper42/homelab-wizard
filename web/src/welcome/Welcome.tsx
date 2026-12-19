@@ -1,5 +1,5 @@
 // The first run: the starter picks, then one bar for the homelab's own apps and the picked ones (DEV-10).
-import { render } from 'preact';
+import { render } from '../parts/guard';
 import { Card } from '../parts/Card';
 import { Starters } from '../choose/Choose';
 import { Runtime } from '../setup/Host';

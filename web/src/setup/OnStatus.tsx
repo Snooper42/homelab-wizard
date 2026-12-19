@@ -1,4 +1,4 @@
-import { render } from 'preact';
+import { render } from '../parts/guard';
 import { Card, CardHead } from '../parts/Card';
 import { progress, waits } from './Checklist';
 

@@ -1,5 +1,5 @@
 import { CardBody } from './Box';
-import { render } from 'preact';
+import { render } from '../parts/guard';
 import { CardHead } from '../parts/Card';
 import { Segmented } from '../parts/Segmented';
 

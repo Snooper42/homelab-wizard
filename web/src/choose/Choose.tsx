@@ -1,4 +1,5 @@
-import { Fragment, render, type TargetedInputEvent } from 'preact';
+import { Fragment, type TargetedInputEvent } from 'preact';
+import { render } from '../parts/guard';
 import { useState } from 'preact/hooks';
 import { Icon } from '../Icon';
 import { Empty } from '../parts/Empty';

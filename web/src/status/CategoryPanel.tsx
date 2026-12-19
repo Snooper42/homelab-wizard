@@ -1,4 +1,4 @@
-import { render } from 'preact';
+import { render } from '../parts/guard';
 import { AppMark } from '../parts/AppMark';
 import { Card } from '../parts/Card';
 import { Icon } from '../Icon';

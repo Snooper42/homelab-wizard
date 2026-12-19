@@ -1,6 +1,6 @@
 // After an install on Choose apps: the apps ready to open, and the links
 // the wiring made between them; and the categories a custom app can take.
-import { render } from 'preact';
+import { render } from '../parts/guard';
 import { useState } from 'preact/hooks';
 import { ActionLink } from '../ActionLink';
 import { CardHead } from '../parts/Card';

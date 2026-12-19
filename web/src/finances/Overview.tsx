@@ -19,7 +19,7 @@ import { monthPeriods, pastPeriods } from './model';
 import { dayLong, dayShort, isoDay, parseDay } from './money';
 import { dayText } from '../format';
 import { useEffect, useState } from 'preact/hooks';
-import { render } from 'preact';
+import { render } from '../parts/guard';
 import { RenewingWidget } from './widgets/Subscriptions';
 import { BudgetsWidget, toWatch } from './widgets/Budgets';
 import { NetWorthWidget } from './widgets/Worth';

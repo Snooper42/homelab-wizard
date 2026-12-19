@@ -1,4 +1,4 @@
-import { render } from 'preact';
+import { render } from '../parts/guard';
 import { Card } from '../parts/Card';
 import { Mark, brandOf } from '../finances/Mark';
 import { dayLong, money, setCurrency, setHidden } from '../finances/money';
