@@ -60,7 +60,7 @@ export function BalancesForm(props: EditProps) {
         {pulled.said && <span class="muted" role="status">{pulled.said}</span>}
         {pulled.problem && <span class="formerr bad" role="alert">{pulled.problem}</span>}
       </div>}
-      {/* Under each group's heading, in its colour (Cash, Credit cards, Investments, Home & Car, Loans), as the sidebar has them. */}
+      {/* Under each group's heading, in its colour (Cash, Credit cards, Investments, Home & car, Loans), as the sidebar has them. */}
       {groups.map((g) => ({ g, list: accounts.filter((a) => g.kinds.includes(a.kind)) })).filter((x) => x.list.length).map(({ g, list }) => (
       <section key={g.key} class="balgroup" aria-labelledby={'balg-' + g.key}>
       <h3 id={'balg-' + g.key} class="balgrouphead"><Dot color={g.color} />{g.name}</h3>

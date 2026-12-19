@@ -1,10 +1,11 @@
-import { render } from 'preact';
+import { type ComponentChildren, render } from 'preact';
 import { useState } from 'preact/hooks';
 import { Amount, Delta, Stat } from '../ui/Amount';
 import { AreaChart } from '../ui/charts';
 import { Dot } from '../ui/Legend';
 import { Widget } from '../ui/Widget';
-import { HideAmounts } from '../ui/HideAmounts';
+import { hideKeys } from '../ui/HideAmounts';
+import { Icon } from '../../Icon';
 import { grouped, netWorth, worthOf, worthByMonth } from '../model';
 import { compact, daysBetween, dayShort, money, tick } from '../money';
 import { ago } from '../Worth';
@@ -49,19 +50,44 @@ export interface BalancesGo {
   all: () => void;
 }
 
+/** An icon button in the tree's header, its words in a card under it, kept inside the sidebar (no title of the system's,
+ * which opens where the pointer is and over the header). */
+function HeadButton({ label, cls, pressed, expanded, onClick, children }: { label: string; cls: string; pressed?: boolean; expanded?: boolean; onClick: () => void; children: ComponentChildren }) {
+  const { on, card } = useHoverCard<HTMLButtonElement>(label);
+  return (
+    <>
+      <button type="button" class={'iconbtn ' + cls} aria-label={label} aria-pressed={pressed} aria-expanded={expanded} {...on} onClick={onClick}>{children}</button>
+      {card}
+    </>
+  );
+}
+
 function Balances({ v, go, toggle }: { v: finance.View; go: BalancesGo; toggle?: () => void }) {
   const open = go.group;
   const [folded, setFolded] = useState(readFolded);
   const list = grouped(v);
   if (!list.length) return null;
-  const fold = (key: string) => {
-    const next = folded.includes(key) ? folded.filter((k) => k !== key) : [...folded, key];
+  const keep = (next: string[]) => {
     setFolded(next);
     try { localStorage.setItem(foldedKey, JSON.stringify(next)); } catch { /* not kept: open again next time */ }
   };
+  const fold = (key: string) => keep(folded.includes(key) ? folded.filter((k) => k !== key) : [...folded, key]);
+  // Every group open: the button folds them all; any folded: it opens them all.
+  const allOpen = list.every((g) => !folded.includes(g.key));
+  const hidden = !!v.plan.hideAmounts;
   return (
     <div class="fx-balances" role="group" aria-label="Balances">
-      <div class="fx-balheadrow"><button type="button" class="fx-caption fx-balhead" title="Open Accounts" onClick={go.all}>Accounts</button>{toggle && <HideAmounts small hidden={!!v.plan.hideAmounts} toggle={toggle} />}</div>
+      <div class="fx-balheadrow">
+        <button type="button" class="fx-balhead" onClick={go.all}>Accounts</button>
+        <span class="fx-balicons">
+          <HeadButton label={allOpen ? 'Collapse all' : 'Expand all'} cls="fx-balall" expanded={allOpen} onClick={() => keep(allOpen ? list.map((g) => g.key) : [])}>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={allOpen ? 'M7 14l5-5 5 5M7 20l5-5 5 5' : 'M7 4l5 5 5-5M7 10l5 5 5-5'} /></svg>
+          </HeadButton>
+          {toggle && <HeadButton label={`${hidden ? 'Show amounts' : 'Hide amounts'} (${hideKeys()})`} cls="fx-eye" pressed={hidden} onClick={toggle}>
+            <Icon name={hidden ? 'eye-off' : 'eye'} />
+          </HeadButton>}
+        </span>
+      </div>
       {list.map((g) => {
         const shut = folded.includes(g.key);
         const stale = (a: finance.Account) => { const d = updatedOn(a); return !!d && daysBetween(d, v.today) > staleDays; };
@@ -87,7 +113,8 @@ function Balances({ v, go, toggle }: { v: finance.View; go: BalancesGo; toggle?:
           </div>
         );
       })}
-      <div class="fx-balance total"><span class="fx-legendlabel">Net worth</span><span class="fx-amount">{compact(netWorth(v))}</span></div>
+      <div class="fx-balrow fx-baltotal"><span class="fx-balfold" aria-hidden="true" />
+        <div class="fx-balance total"><span class="fx-dotspace" aria-hidden="true" /><span class="fx-legendlabel">Net worth</span><span class={'fx-amount' + (hidden ? ' fx-masked' : '')}>{compact(netWorth(v))}</span></div></div>
     </div>
   );
 }

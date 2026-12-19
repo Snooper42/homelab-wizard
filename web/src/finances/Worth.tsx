@@ -80,7 +80,7 @@ export function NetWorth({ v, L, edit, open, keep, group, setGroup }: NetWorthPr
     return { up, down: m.owes - m.secured + (homeToo ? Math.max(-equity, 0) : 0), net: homeToo ? m.net : m.net - equity };
   };
   const owedName = netted ? 'Other debts' : 'Owed';
-  const netName = homeToo ? 'Net worth' : 'Net worth without Home & Car';
+  const netName = homeToo ? 'Net worth' : 'Net worth without Home & car';
   const sorted = (list: finance.Account[]) => [...list].sort((a, b) => Math.abs(worthOf(v, b)) - Math.abs(worthOf(v, a)));
   const row = (a: finance.Account) => {
     const w = worthOf(v, a), d = w - worthOn(v, a, start.date);
@@ -118,7 +118,7 @@ export function NetWorth({ v, L, edit, open, keep, group, setGroup }: NetWorthPr
         {focus && <GroupCard v={v} focus={focus} months={months} range={range} setRange={setRange} clear={() => setGroup?.('')} />}
         <Widget title="Net worth by month" span="all" kind="fx-worthchart"
           actions={<>
-            {hasHome && <Segmented label="What it counts" value={counted} pick={setCounted} options={[['all', 'Everything'], ['liquid', 'Without Home & Car']]} />}
+            {hasHome && <Segmented label="What it counts" value={counted} pick={setCounted} options={[['all', 'Everything'], ['liquid', 'Without Home & car']]} />}
             <Segmented label="How far back" value={range} pick={setRange} options={ranges.map(([k, t]) => [k, t])} />
           </>}>
           <StackedBars format={tick} height={280}

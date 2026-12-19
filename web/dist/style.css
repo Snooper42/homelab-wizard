@@ -3793,6 +3793,24 @@ html.companion #sideGrip { display:none; }
   html:not(.companion) nav[aria-label="Screens"] { grid-template-rows:auto auto minmax(0, 1fr) auto auto auto; }
   html:not(.companion) nav[aria-label="Screens"] > .navbody { align-self:stretch; }
 }
+/* Finances' sidebar tree (UI PR 7): Accounts in sentence case with Expand all and Hide amounts beside it; a group's name on
+ * one line (an ellipsis only in a sidebar dragged narrow); less space between chevron, dot, name and amount; Net worth
+ * under a hairline, its name in line with the groups'; every amount in figures of one width. */
+.fx-balances > .fx-balheadrow { padding:0 6px 6px 10px; }
+.fx-balances button.fx-balhead { font-size:12px; font-weight:600; letter-spacing:0; text-transform:none; color:var(--muted); }
+.fx-balicons { display:flex; align-items:center; gap:2px; }
+.fx-balances .fx-balheadrow .iconbtn.fx-balall svg, .fx-balances .fx-balheadrow .iconbtn.fx-balall svg path { fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.fx-balheadrow .iconbtn[aria-pressed="true"] { color:var(--fin-accent); }
+.fx-balances .fx-balfold { width:14px; margin-left:0; }
+.fx-balances .fx-balrow > .fx-balance { gap:6px; padding-left:2px; padding-right:8px; }
+.fx-balances .fx-balrow .fx-legendlabel { display:block; flex:1 1 auto; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; -webkit-line-clamp:unset; line-clamp:unset; }
+.fx-balances .fx-amount { font-variant-numeric:tabular-nums; }
+.fx-balances .fx-baltotal { margin-top:6px; padding-top:6px; border-top:1px solid var(--nav-line); }
+.fx-balances .fx-baltotal .fx-balfold { height:auto; }
+.fx-balances .fx-balrow > .fx-balance.total { margin-top:0; padding-top:4px; padding-bottom:4px; font-weight:600; }
+.fx-balance.total .fx-legendlabel { padding-left:0; }
+.fx-dotspace { flex:none; width:12px; }
+.fx-balances .fx-balheadrow .iconbtn svg { flex:none; width:14px; height:14px; }
 
 /* An app to add (UI PR 2): the plan grows with the page, no box of its own that scrolls, and not held at the top, so all
    of it can be reached; Install sits under the plan's summary, above the settings, in view as the page opens. */
