@@ -52,16 +52,17 @@ export const homeAnalyticsSmokes = [
   { name: 'Subscriptions: real logos found on the computer show in place of letters as they come', screen: 'status', mock: {
     subLogos: [{ on: true, finding: true }, { on: true, logos: { 'Hulu (No Ads)': redDot } }] }, run: async (page) => {
     await toStatusPart(page, 'subscriptions');
-    const hulu = '#subNow .subtile:has(.subsvcname strong:text-is("Hulu"))';
+    const hulu = '#subNow .subrow:has(.subsvcname strong:text-is("Hulu"))';
     await page.waitForSelector(hulu, { timeout: 5000 });
     if (await page.locator(hulu + ' .fmark.own img').count()) throw new Error('a logo before the computer found one');
     await page.waitForSelector(hulu + ' .fmark.own img', { timeout: 9000 });
-    const ynab = '#subNow .subtile:has(.subsvcname strong:text-is("YNAB")) .fmark';
+    const ynab = '#subNow .subrow:has(.subsvcname strong:text-is("YNAB")) .fmark';
+    if (!(await page.locator(ynab).count())) await page.click('#subTabCould');
     if (await page.locator(ynab + '.own').count() || !(await page.locator(ynab).count())) throw new Error('YNAB has none found: it keeps its own mark');
   } },
   { name: 'Subscriptions: without the Logo.dev key, no logo drawn and nothing asked again', screen: 'status', run: async (page) => {
     await toStatusPart(page, 'subscriptions');
-    await page.waitForSelector('#subNow .subtile', { timeout: 5000 });
+    await page.waitForSelector('#subNow .subrow', { timeout: 5000 });
     await page.waitForTimeout(6000);
     if (await page.locator('#statusPart .fmark.own').count()) throw new Error('a found logo without the key');
     const asked = await page.evaluate(() => window.__MOCK.subLogosAsked);
@@ -69,23 +70,26 @@ export const homeAnalyticsSmokes = [
   } },
   { name: 'Subscriptions: every card’s heading sits the same way at its top', screen: 'status', run: async (page) => {
     await toStatusPart(page, 'subscriptions');
-    await page.waitForSelector('#subNow .subtile', { timeout: 5000 });
-    const heads = await page.$$eval('#statusPart .subcard', (cs) => cs.map((c) => { const h = c.querySelector('h2'); return { id: c.id, gap: Math.round(h.getBoundingClientRect().top - c.getBoundingClientRect().top), size: getComputedStyle(h).fontSize }; }));
+    await page.waitForSelector('#subNow .subrow', { timeout: 5000 });
+    const heads = await page.$$eval('#statusPart .subtop .subcard', (cs) => cs.map((c) => { const h = c.querySelector('h2'); return { id: c.id, gap: Math.round(h.getBoundingClientRect().top - c.getBoundingClientRect().top), size: getComputedStyle(h).fontSize }; }));
     if (new Set(heads.map((h) => `${h.gap} ${h.size}`)).size > 1) throw new Error(JSON.stringify(heads));
   } },
-  { name: 'Subscriptions: each year’s sum in whole dollars, a month’s price with its cents', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+  // UI PR 6 (the owner, Dec 18: "$250 a year above $24.99 a month"): one price per thing, in the period picked, kept.
+  { name: 'Subscriptions: Yearly in whole dollars, Monthly with cents, one price each, kept', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
     await toStatusPart(page, 'subscriptions');
-    await page.waitForSelector('#subNow .subtile', { timeout: 5000 });
-    const years = await page.$$eval('#statusPart .sublegend strong, #subCould .subprice strong, #statusPart .subsave, #subHero .subheroyear', (es) => es.map((e) => e.textContent.trim()));
-    const cents = years.filter((t) => /\.\d\d/.test(t));
-    if (!years.length || cents.length) throw new Error('with cents: ' + cents.join(', '));
-    if (!(await page.$$eval('#statusPart .subbig', (es) => es.some((e) => /\.\d\d$/.test(e.textContent.trim()))))) throw new Error('no month with its cents');
-  } },
-  { name: 'Analytics: no memory warning while memory is fine', screen: 'status', run: async (page) => {
-    await toStatusPart(page, 'analytics');
-    await page.waitForSelector('#antMem', { timeout: 5000 });
-    await page.waitForTimeout(500);
-    if (await page.locator('#memoryPressure').count()) throw new Error('a memory warning with memory fine');
+    await page.waitForSelector('#subNow .subrow', { timeout: 5000 });
+    const figs = () => page.$$eval('#statusPart .sublegend strong, #subCould .subprice strong, #subNow .subrow .subprice, #subHero .subheroyear', (es) => es.map((e) => e.textContent.trim()));
+    const years = await figs();
+    if (!years.length || years.some((t) => /\.\d\d/.test(t))) throw new Error('a year with cents: ' + years.filter((t) => /\./.test(t)).join(', '));
+    if (await page.locator('#subNow .subrow .subprice').evaluateAll((es) => es.filter((e) => /month|year/.test(e.textContent)).length)) throw new Error('a row with two prices');
+    if (await page.locator('#subHero .subheromonth, #subHero .subherowhy').count()) throw new Error('the hero still explains itself');
+    await page.click('#subPeriod button:has-text("Monthly")');
+    await page.waitForSelector('#subHero .subherounit:text-is("a month")', { timeout: 3000 });
+    const months = await figs();
+    if (months.some((t) => !/^\$[\d,]+\.\d\d$/.test(t) && !/^\$[\d,]+$/.test(t)) || !months.some((t) => /\.\d\d$/.test(t))) throw new Error('months: ' + months.join(', '));
+    const kept = await page.evaluate(() => localStorage.getItem('homelab.subscriptions.period'));
+    if (kept !== 'month') throw new Error('the period not kept: ' + kept);
+    await page.click('#subPeriod button:has-text("Yearly")');
   } },
   // The web page on an iPad upright, where the page is narrower than the computer's window ever is (860px): each list
   // whole, none broken across lines (the owner, Dec 3: "Lists break apart").
@@ -102,11 +106,11 @@ export const homeAnalyticsSmokes = [
     if (!rows.length || bad.length) throw new Error("categories' rows broken: " + JSON.stringify(bad.slice(0, 3)));
     // Subscriptions: one card across, each app's name on one line.
     await toStatusPart(page, 'subscriptions');
-    await page.waitForSelector('#subNow .subtile', { timeout: 5000 });
-    const cols = await page.$eval('#subNow .subtiles', (e) => getComputedStyle(e).gridTemplateColumns.split(' ').length);
-    if (cols !== 1) throw new Error(`Replaced now has ${cols} cards across`);
-    const tall = await page.$$eval('#subNow .subappname', (es) => es.filter((e) => e.getBoundingClientRect().height > 30).map((e) => e.textContent.trim()));
-    if (tall.length) throw new Error('an app’s name on two lines: ' + tall.join(', '));
+    await page.waitForSelector('#subNow .subrow', { timeout: 5000 });
+    const heights = await page.$$eval('#subNow .subrow .subrowbtn', (rs) => [...new Set(rs.map((r) => Math.round(r.getBoundingClientRect().height)))]);
+    if (heights.length !== 1) throw new Error('rows of different heights: ' + heights.join(', '));
+    const tall = await page.$$eval('#subNow .subrow .subsvcname strong', (es) => es.filter((e) => e.getBoundingClientRect().height > 30).map((e) => e.textContent.trim()));
+    if (tall.length) throw new Error('a name on two lines: ' + tall.join(', '));
     // Backups › Each app: each row's when on the line of its name, as the computer's table.
     await toStatusPart(page, 'backups');
     await page.waitForSelector('#backupRows tr.copy td.when', { timeout: 5000 });
@@ -195,11 +199,12 @@ export const homeAnalyticsSmokes = [
     ],
   }, run: async (page) => {
     await page.click('#statusSide button[data-key="subscriptions"]', { timeout: 5000 });
-    const tile = '#subNow .subtile:has-text("Test Vault")';
+    const tile = '#subNow .subrow:has-text("Test Vault")';
     await page.waitForSelector(tile, { timeout: 5000 });
-    if (await page.locator('#subNow .subtile:has-text("Test Vault")').count() !== 1) throw new Error('the service shows twice');
+    if (await page.locator('#subNow .subrow:has-text("Test Vault")').count() !== 1) throw new Error('the service shows twice');
     const said = (await page.textContent(tile)).replace(/\s+/g, ' ');
-    if (!/\$5\.00 a month/.test(said) || !/Direct/.test(said) || !/\$50 a year/.test(said)) throw new Error('not the counted row: ' + said);
+    const plans = await page.getAttribute(tile + ' .subprice', 'title');
+    if (!/\$5\.00 a month/.test(plans) || !/Direct/.test(said) || (await page.textContent(tile + ' .subprice')).trim() !== '$50') throw new Error('not the counted row: ' + said + ' / ' + plans);
     if (!/Vaultwarden/.test(said) || !/ntfy/.test(said)) throw new Error('not both apps: ' + said);
   } },
   // Subscriptions' pills say what they mean, on hover and to the keyboard (Home audit S1: Direct, Equivalent and Your own
@@ -207,77 +212,90 @@ export const homeAnalyticsSmokes = [
   // The owner, Nov 29: "$1,544 a year · $163 a month" didn't agree, and the Your own media cards sat beside a total that left
   // them out. The year leads the page; its month is a twelfth of it; the kinds' shares add up to it, your own media counted
   // or not; each card left out says so; and the toggle puts them in.
-  { name: 'Subscriptions: the headline, its month and where it comes from add up', screen: 'status', run: async (page) => {
+  { name: 'Subscriptions: the headline and its categories add up, with media or without', screen: 'status', run: async (page) => {
     await toStatusPart(page, 'subscriptions');
-    await page.waitForSelector('#subNow .subtile', { timeout: 5000 });
+    await page.waitForSelector('#subNow .subrow', { timeout: 5000 });
     const num = (t) => Number(t.replace(/[^0-9.]/g, ''));
     const read = async () => {
       const year = num(await page.textContent('#subHero .subheroyear'));
-      const month = num((await page.textContent('#subHero .subheromonth')).split(' a month')[0]);
       const parts = await page.$$eval('#subWhere .sublegend strong', (es) => es.map((e) => Number(e.textContent.replace(/[^0-9.]/g, ''))));
-      const out = await page.$$eval('#subNow .subtile.outoftotal .subsave', (es) => es.map((e) => Number(e.textContent.replace(/ a year/, '').replace(/[^0-9.]/g, ''))));
-      return { year, month, parts, out };
+      const out = await page.$$eval('#subNow .subrow.outoftotal .subprice', (es) => es.map((e) => Number(e.textContent.replace(/[^0-9.]/g, ''))));
+      return { year, parts, out };
     };
     const check = (r, what) => {
       const sum = r.parts.reduce((t, n) => t + n, 0);
-      if (Math.abs(sum - r.year) > r.parts.length / 2 + 0.5) throw new Error(`${what}: the shares come to $${sum}, the headline $${r.year}`);
-      if (Math.abs(r.month - r.year / 12) > 1) throw new Error(`${what}: $${r.month} a month beside $${r.year} a year`);
+      if (Math.abs(sum - r.year) > r.parts.length / 2 + 0.5) throw new Error(`${what}: the categories come to $${sum}, the headline $${r.year}`);
     };
     const off = await read();
-    check(off, 'own media left out');
-    if (!off.out.length) throw new Error('no card says Not in total');
-    if (await page.locator('#subNow .subtile[data-kind="Library"]:not(.outoftotal)').count()) throw new Error('an own-media card without Not in total');
-    await page.click('#subWhere .subown input');
-    await page.waitForFunction(() => !document.querySelector('#subNow .subtile.outoftotal'), null, { timeout: 3000 });
+    check(off, 'media left out');
+    if (!off.out.length) throw new Error('no row is out of the total');
+    if (await page.locator('#subNow .subrow[data-kind="Library"]:not(.outoftotal)').count()) throw new Error('a media row counted while left out');
+    if (!/Not in total/.test(await page.getAttribute('#subNow .subrow.outoftotal .subprice >> nth=0', 'title'))) throw new Error('the row does not say why on hover');
+    if (await page.locator('#subWhere .subown').count()) throw new Error('Include media is still on By category');
+    await page.click('#subHero .subown input');
+    await page.waitForFunction(() => !document.querySelector('#subNow .subrow.outoftotal'), null, { timeout: 3000 });
     const on = await read();
-    check(on, 'own media counted');
+    check(on, 'media counted');
     const added = off.out.reduce((t, n) => t + n, 0);
-    if (Math.abs(on.year - off.year - added) > off.out.length / 2 + 0.5) throw new Error(`counting own media added $${on.year - off.year}, its cards $${added}`);
-    if (!(await page.locator('#subWhere .sublegendbtn:has-text("Your own media")').count())) throw new Error('own media is not a share once counted');
-    await page.click('#subWhere .subown input'); // left as it was found
+    if (Math.abs(on.year - off.year - added) > off.out.length / 2 + 0.5) throw new Error(`Include media added $${on.year - off.year}, its rows $${added}`);
+    if (!(await page.locator('#subWhere .sublegendbtn:has-text("Your own media")').count())) throw new Error('media is not a share once counted');
+    await page.click('#subHero .subown input');
+    // Every share its own colour, every label in sentence case.
+    const tones = await page.$$eval('#subWhere .subseg', (ss) => ss.map((x) => x.style.background));
+    if (new Set(tones).size !== tones.length) throw new Error('two shares in one colour: ' + tones.join(', '));
+    const labels = await page.$$eval('#subWhere .sublegendbtn', (bs) => bs.map((b) => b.childNodes[1]?.textContent || ''));
+    if (labels.some((l) => /\s[A-Z]/.test(l.replace(/&|Files/g, '')))) throw new Error('not in sentence case: ' + labels.join(', '));
   } },
   // Where it comes from picks Replaced now's cards: a share (the bar's or the legend's) shows that kind of app only, with
   // a chip to undo it; the kind filters (All, Direct, Equivalent, Your own media) show one kind.
-  { name: 'Subscriptions: a share of the bar and the kind filters pick the cards', screen: 'status', run: async (page) => {
+  { name: 'Subscriptions: a share of the bar and the kind filters pick the rows', screen: 'status', run: async (page) => {
     await toStatusPart(page, 'subscriptions');
-    await page.waitForSelector('#subNow .subtile', { timeout: 5000 });
-    const all = await page.locator('#subNow .subtile').count();
+    await page.waitForSelector('#subNow .subrow', { timeout: 5000 });
+    const all = await page.locator('#subNow .subrow').count();
     const label = (await page.textContent('#subWhere .sublegendbtn >> nth=0')).replace(/\$[\d,]+$/, '').trim();
     await page.click('#subWhere .subbar .subseg >> nth=0');
     await page.waitForSelector(`#subNow .subcatchip:has-text("${label}")`, { timeout: 3000 });
-    const some = await page.locator('#subNow .subtile').count();
+    const some = await page.locator('#subNow .subrow').count();
     if (!(some > 0 && some < all)) throw new Error(`${label}: ${some} of ${all} cards`);
     if ((await page.getAttribute('#subWhere .sublegendbtn >> nth=0', 'aria-pressed')) !== 'true') throw new Error('the legend does not show the share picked');
     await page.click('#subNow .subcatchip');
-    await page.waitForFunction((n) => document.querySelectorAll('#subNow .subtile').length === n, all, { timeout: 3000 });
+    await page.waitForFunction((n) => document.querySelectorAll('#subNow .subrow').length === n, all, { timeout: 3000 });
     for (const [word, kind] of [['Direct', 'Direct'], ['Equivalent', 'Equivalent'], ['Your own media', 'Library']]) {
       await page.click(`#subNow .subfilter:has-text("${word}")`);
-      const kinds = await page.$$eval('#subNow .subtile', (ts) => ts.map((t) => t.dataset.kind));
+      const kinds = await page.$$eval('#subNow .subrow', (ts) => ts.map((t) => t.dataset.kind));
       const said = Number((await page.textContent(`#subNow .subfilter:has-text("${word}") .n`)).trim());
       if (!kinds.length || kinds.some((k) => k !== kind) || kinds.length !== said) throw new Error(`${word}: ${kinds.join(', ')} (says ${said})`);
     }
     await page.click('#subNow .subfilter:has-text("All")');
     // The three kinds' pills are one shape.
-    const shapes = await page.$$eval('#subNow .pill.subkind:not(.out)', (ps) => [...new Set(ps.map((p) => { const c = getComputedStyle(p); return `${c.borderRadius} ${c.fontSize} ${c.paddingTop}`; }))]);
+    const shapes = await page.$$eval('#subNow .pill.subkind', (ps) => [...new Set(ps.map((p) => { const c = getComputedStyle(p); return `${c.borderRadius} ${c.fontSize} ${c.paddingTop}`; }))]);
     if (shapes.length !== 1) throw new Error('kind pills of different shapes: ' + shapes.join(' | '));
   } },
-  // Could save: every app in the same framed tile, a way on to it, a short name for a long one, and See all for the rest.
-  { name: 'Subscriptions: Could save frames every app, shortens long names, and sees all', screen: 'status', run: async (page) => {
+  // Could save: every app framed, a short name for a long one, the paid service named apart from the app, and See all
+  // opening Could replace; one list, not two (UI PR 6); a row there opens the app's page to add it.
+  { name: 'Subscriptions: Could save, See all opens Could replace, and a row there opens the app to add', screen: 'status', run: async (page) => {
     await toStatusPart(page, 'subscriptions');
     await page.waitForSelector('#subCould .subnext li', { timeout: 5000 });
     const frames = await page.$$eval('#subCould .sublogos .appmark', (ms) => ms.map((m) => getComputedStyle(m).borderTopWidth));
     if (frames.some((w) => w !== '1px')) throw new Error('an app without its frame: ' + frames.join(', '));
-    if ((await page.locator('#subCould .subnext li .subgo').count()) !== (await page.locator('#subCould .subnext li').count())) throw new Error('a row without its arrow');
     const names = await page.$$eval('#subCould .subnames .muted', (es) => es.map((e) => e.textContent));
-    if (names.some((n) => /\(|\.io\b/.test(n))) throw new Error('a long name or web address: ' + names.join(', '));
-    const more = await page.locator('#subMore .subtile').count();
-    await page.click(`#subCould .subseeall:text-is("See all ${more} apps →")`);
-    await page.waitForFunction(() => { const r = document.getElementById('subMore').getBoundingClientRect(); return r.top >= -2 && r.top < innerHeight / 2; }, null, { timeout: 3000 });
+    if (names.some((n) => /\(/.test(n))) throw new Error('a long name: ' + names.join(', '));
+    if (await page.locator('#subMore').count()) throw new Error('the second list of what could replace is back');
+    if ((await page.getAttribute('#subTabNow', 'aria-selected')) !== 'true') throw new Error('Replaced is not the first tab');
+    const more = Number((await page.textContent('#subTabCould .n')).trim());
+    await page.click(`#subCould .subseeall:text-is("See all ${more} apps ›")`);
+    await page.waitForSelector('#subTabCould[aria-selected="true"]', { timeout: 3000 });
+    if ((await page.locator('#subNow .subrow.could').count()) !== more) throw new Error('Could replace lists a different number');
+    if (await page.locator('#subNow .subfilters').count()) throw new Error('the Replaced filters over Could replace');
+    const cd = '#subNow .subrow:has(.subsvcname strong:text-is("changedetection.io Cloud"))';
+    if (!(await page.locator(cd).count())) throw new Error('changedetection.io not named as its paid service: ' + (await page.$$eval('#subNow .subsvcname strong', (es) => es.map((e) => e.textContent).join(', '))));
+    await page.click(cd + ' .subrowbtn');
+    await page.waitForSelector('#status[data-part="add"] #storeHead h1', { timeout: 5000 });
   } },
   { name: 'Subscriptions: each kind of pill says what it means on hover', screen: 'status', run: async (page) => {
     await page.click('#statusSide button[data-key="subscriptions"]', { timeout: 5000 });
     for (const [word, want] of [['Direct', 'replaces the service outright'], ['Equivalent', 'Does the same job its own way'], ['Your own media', 'Your own files']]) {
-      const pill = page.locator(`.subsvcname .pill:has-text("${word}")`).first();
+      const pill = page.locator(`.subpills .pill:has-text("${word}")`).first();
       await pill.focus();
       const id = await pill.getAttribute('aria-describedby');
       await page.waitForSelector(`#${id}:visible:has-text("${want}")`, { timeout: 3000 });

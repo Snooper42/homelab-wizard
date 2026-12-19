@@ -10327,8 +10327,8 @@
   var shortNames = {
     "google home premium standard (formerly nest aware)": "Nest Aware / Google Home",
     "google home premium standard": "Nest Aware / Google Home",
-    "changedetection.io (hosted)": "Page change alerts",
-    "changedetection.io": "Page change alerts"
+    "changedetection.io (hosted)": "changedetection.io Cloud",
+    "changedetection.io": "changedetection.io Cloud"
   };
   var shortName = (replaces) => shortNames[replaces.trim().toLowerCase()] || replaces.replace(/\s*\(.*\)$/, "");
 
@@ -10336,7 +10336,7 @@
   var money3 = (n4) => "$" + (n4 >= 100 ? Math.round(n4).toLocaleString("en-US") : n4.toFixed(2));
   var dollars = (n4) => "$" + Math.round(n4).toLocaleString("en-US");
   var kindWords = (kind) => kind === "Library" ? "Your own media" : kind;
-  var kindWhy = (kind) => kind === "Direct" ? "The same thing, run at home: it replaces the service outright." : kind === "Library" ? "Your own files instead of a streaming catalogue: what you own, or add to it." : "Does the same job its own way: a feature or two may differ.";
+  var kindWhy = (kind) => kind === "Direct" ? "The same thing, at home: replaces the service outright" : kind === "Library" ? "Your own files instead of a streaming catalogue" : "Does the same job its own way";
   var kindClass = (kind) => "pill subkind " + (kind === "Direct" ? "direct" : kind === "Library" ? "own" : "equivalent");
   var kinds2 = [["", "All"], ["Direct", "Direct"], ["Equivalent", "Equivalent"], ["Library", "Your own media"]];
   var ownKey2 = "homelab.subscriptions.countOwn";
@@ -10347,54 +10347,59 @@
       return false;
     }
   };
-  function Tile3({ o: o4, p: p3, faded, outOfTotal }) {
+  var periodKey = "homelab.subscriptions.period";
+  var readPeriod = () => {
+    try {
+      return localStorage.getItem(periodKey) === "month" ? "month" : "year";
+    } catch {
+      return "year";
+    }
+  };
+  var tones = ["var(--cat-1)", "var(--cat-2)", "var(--cat-3)", "var(--cat-4)", "var(--cat-5)", "var(--cat-6)", "var(--cat-7)", "var(--cat-8)", "var(--cyan)", "var(--sky)", "var(--slate)", "var(--yellow)"];
+  function Row3({ o: o4, p: p3, rate, could, outOfTotal }) {
     const name = (id2) => p3.catalog?.apps.find((a4) => a4.id === id2)?.name || id2;
-    const service = o4.replaces.replace(/\s*\(.*\)$/, "");
-    return /* @__PURE__ */ a3("li", { class: "subtile" + (faded ? " faded" : "") + (outOfTotal ? " outoftotal" : ""), "data-kind": o4.kind, children: [
-      /* @__PURE__ */ a3("div", { class: "subsvc", children: [
-        /* @__PURE__ */ a3(Mark2, { brand: brandOf(void 0, o4.replaces), name: service, size: "lg", auto: true, img: p3.logos?.[o4.replaces] }),
-        /* @__PURE__ */ a3("span", { class: "subsvcname", children: [
-          /* @__PURE__ */ a3("strong", { title: o4.replaces, children: service }),
-          /* @__PURE__ */ a3("span", { class: "subpills", children: [
-            /* @__PURE__ */ a3(Hover, { cls: kindClass(o4.kind), label: kindWords(o4.kind), tip: kindWhy(o4.kind) }),
-            outOfTotal && /* @__PURE__ */ a3(Hover, { cls: "pill subkind out", label: "Not in total", tip: "Your own media is left out of the total unless Count your own media is on: what you'd pay for the catalogue, not what you pay now." })
-          ] })
-        ] })
-      ] }),
-      /* @__PURE__ */ a3("div", { class: "subfoot", children: [
-        /* @__PURE__ */ a3("button", { type: "button", class: "subby", onClick: () => p3.open(o4.apps[0]), children: [
-          /* @__PURE__ */ a3("span", { class: "muted", children: faded ? "Could be" : "Replaced by" }),
-          /* @__PURE__ */ a3("span", { class: "subapps", children: o4.apps.map((id2) => /* @__PURE__ */ a3("span", { class: "subappname", children: [
-            /* @__PURE__ */ a3(AppMark, { id: id2, name: name(id2), icon: p3.icons?.[id2] || "", small: true }),
-            name(id2)
-          ] }, id2)) })
-        ] }),
-        /* @__PURE__ */ a3("span", { class: "subcost", children: [
-          /* @__PURE__ */ a3("span", { class: "subsave" + (outOfTotal ? " out" : ""), children: [
-            dollars(o4.annual),
-            /* @__PURE__ */ a3("span", { children: " a year" })
-          ] }),
-          /* @__PURE__ */ a3("span", { class: "subpermonth", children: [
-            /* @__PURE__ */ a3("span", { class: "subbig", children: money3(o4.monthly) }),
-            /* @__PURE__ */ a3("span", { class: "muted", children: " a month" })
-          ] })
-        ] })
-      ] })
-    ] });
+    const service = shortName(o4.replaces);
+    const plans = `${money3(o4.monthly)} a month · ${dollars(o4.annual)} a year`;
+    return /* @__PURE__ */ a3("li", { class: "subrow" + (could ? " could" : "") + (outOfTotal ? " outoftotal" : ""), "data-kind": o4.kind, children: /* @__PURE__ */ a3("button", { type: "button", class: "subrowbtn", onClick: () => p3.open(o4.apps[0]), "aria-label": `${service}: ${could ? "add" : "open"} ${o4.apps.map(name).join(" and ")}`, children: [
+      /* @__PURE__ */ a3(Mark2, { brand: brandOf(void 0, o4.replaces), name: service, size: "sm", auto: true, img: p3.logos?.[o4.replaces] }),
+      /* @__PURE__ */ a3("span", { class: "subsvcname", children: /* @__PURE__ */ a3("strong", { title: o4.replaces, children: service }) }),
+      /* @__PURE__ */ a3("span", { class: "subpills", onClick: (e3) => e3.stopPropagation(), children: /* @__PURE__ */ a3(Hover, { cls: kindClass(o4.kind), label: kindWords(o4.kind), tip: kindWhy(o4.kind) }) }),
+      /* @__PURE__ */ a3("span", { class: "subapps", children: o4.apps.map((id2) => /* @__PURE__ */ a3("span", { class: "subappname", children: [
+        /* @__PURE__ */ a3(AppMark, { id: id2, name: name(id2), icon: p3.icons?.[id2] || "", small: true }),
+        name(id2)
+      ] }, id2)) }),
+      /* @__PURE__ */ a3("span", { class: "subprice" + (outOfTotal ? " out" : ""), title: outOfTotal ? `Not in total: only with Include media · ${plans}` : plans, children: rate(o4) }),
+      /* @__PURE__ */ a3("svg", { class: "subgo", viewBox: "0 0 24 24", "aria-hidden": "true", children: /* @__PURE__ */ a3("path", { d: "M9 6l6 6-6 6" }) })
+    ] }) });
   }
   function Subscriptions(p3) {
     const [countOwn, setCountOwn] = s2(readOwn);
+    const [period, setPeriodNow] = s2(readPeriod);
+    const [tab3, setTab] = s2("now");
     const [kind, setKind] = s2("");
     const [cat, setCat] = s2("");
     const s3 = summarize(p3.offers, p3.running, p3.catalog, countOwn);
     const appName3 = (id2) => p3.catalog?.apps.find((a4) => a4.id === id2)?.name || id2;
-    const tones = new Map(s3.parts.map((x3, i3) => [x3.id, `var(--cat-${i3 % 8 + 1})`]));
+    const tone = new Map(s3.parts.map((x3, i3) => [x3.id, tones[i3 % tones.length]]));
+    const label = (x3) => catLabel(x3.id, x3.label);
     const catOf = (o4) => isLibrary(o4) ? ownMedia.id : p3.catalog?.apps.find((a4) => a4.id === o4.apps[0])?.category || "other";
     const own2 = s3.now.filter(isLibrary);
-    const ownYear = own2.reduce((t3, o4) => t3 + o4.annual, 0);
     const shown10 = s3.now.filter((o4) => (!kind || o4.kind === kind) && (!cat || catOf(o4) === cat));
-    const catLabel2 = s3.parts.find((x3) => x3.id === cat)?.label;
-    const pickCat = (id2) => setCat((c4) => c4 === id2 ? "" : id2);
+    const picked = s3.parts.find((x3) => x3.id === cat);
+    const pickCat = (id2) => {
+      setTab("now");
+      setCat((c4) => c4 === id2 ? "" : id2);
+    };
+    const amount = (year) => period === "year" ? dollars(year) : money3(year / 12);
+    const unit2 = period === "year" ? "a year" : "a month";
+    const rate = (o4) => amount(o4.annual);
+    const setPeriod = (v3) => {
+      setPeriodNow(v3);
+      try {
+        localStorage.setItem(periodKey, v3);
+      } catch {
+      }
+    };
     const toggleOwn = () => {
       const next = !countOwn;
       setCountOwn(next);
@@ -10406,93 +10411,107 @@
     };
     const top = s3.couldList.slice(0, 3);
     return /* @__PURE__ */ a3("div", { class: "subpage", children: [
-      /* @__PURE__ */ a3("div", { class: "row header", children: /* @__PURE__ */ a3("div", { children: /* @__PURE__ */ a3("h1", { children: "Subscriptions" }) }) }),
-      /* @__PURE__ */ a3(Card, { kind: "subhero", id: "subHero", children: p3.offers ? /* @__PURE__ */ a3($2, { children: [
-        /* @__PURE__ */ a3("div", { class: "subherofig", children: [
-          /* @__PURE__ */ a3("span", { class: "subheroyear", children: dollars(s3.year) }),
-          /* @__PURE__ */ a3("span", { class: "subherounit", children: " a year" })
-        ] }),
-        /* @__PURE__ */ a3("div", { class: "subheromonth", children: [
-          money3(s3.month),
-          " a month, a year's worth over 12"
-        ] }),
-        /* @__PURE__ */ a3("p", { class: "muted subherowhy", children: s3.year > 0 ? `Saved by ${s3.counted.length} of your apps running at home instead of paid subscriptions${countOwn || !own2.length ? "" : `; your own media (${dollars(ownYear)} a year) isn't counted`}.` : "None of your apps replaces a paid service yet." })
-      ] }) : /* @__PURE__ */ a3("p", { class: "muted", children: "Reading the prices…" }) }),
+      /* @__PURE__ */ a3("div", { class: "row header", children: [
+        /* @__PURE__ */ a3("div", { children: /* @__PURE__ */ a3("h1", { children: "Subscriptions" }) }),
+        /* @__PURE__ */ a3("span", { id: "subPeriod", children: /* @__PURE__ */ a3(Segmented, { label: "Show each price", value: period, pick: (v3) => setPeriod(v3), options: [["year", "Yearly"], ["month", "Monthly"]] }) })
+      ] }),
       /* @__PURE__ */ a3("div", { class: "subtop", children: [
-        /* @__PURE__ */ a3(Card, { kind: "subcard", id: "subWhere", children: [
+        /* @__PURE__ */ a3(Card, { kind: "subcard subhero", id: "subHero", children: p3.offers ? /* @__PURE__ */ a3($2, { children: [
           /* @__PURE__ */ a3("div", { class: "anthead", children: [
-            /* @__PURE__ */ a3("h2", { children: "Where it comes from" }),
-            own2.length > 0 && /* @__PURE__ */ a3("label", { class: "subown", children: [
-              /* @__PURE__ */ a3("input", { type: "checkbox", checked: countOwn, onChange: toggleOwn }),
-              "Count your own media"
+            /* @__PURE__ */ a3("h2", { children: "Saved" }),
+            /* @__PURE__ */ a3("span", { class: "muted", children: [
+              s3.counted.length,
+              " ",
+              s3.counted.length === 1 ? "app" : "apps"
             ] })
           ] }),
+          /* @__PURE__ */ a3("div", { class: "subherofig", children: [
+            /* @__PURE__ */ a3("span", { class: "subheroyear", children: amount(s3.year) }),
+            /* @__PURE__ */ a3("span", { class: "subherounit", children: [
+              " ",
+              unit2
+            ] })
+          ] }),
+          own2.length > 0 && /* @__PURE__ */ a3("label", { class: "subown", children: [
+            /* @__PURE__ */ a3("input", { type: "checkbox", checked: countOwn, onChange: toggleOwn }),
+            "Include media"
+          ] })
+        ] }) : /* @__PURE__ */ a3("p", { class: "muted", children: "Reading the prices…" }) }),
+        /* @__PURE__ */ a3(Card, { kind: "subcard", id: "subWhere", children: [
+          /* @__PURE__ */ a3("div", { class: "anthead", children: /* @__PURE__ */ a3("h2", { children: "By category" }) }),
           s3.year > 0 ? /* @__PURE__ */ a3($2, { children: [
-            /* @__PURE__ */ a3("div", { class: "subbar", role: "group", "aria-label": "Where the saving comes from: each kind of app's share", children: s3.parts.map((x3) => /* @__PURE__ */ a3(
+            /* @__PURE__ */ a3("div", { class: "subbar", role: "group", "aria-label": "Each category's share", children: s3.parts.map((x3) => /* @__PURE__ */ a3(
               "button",
               {
                 type: "button",
                 class: "subseg" + (cat === x3.id ? " on" : ""),
                 "aria-pressed": cat === x3.id,
-                style: { width: `${100 * x3.n / s3.year}%`, background: tones.get(x3.id) },
-                "aria-label": `${x3.label}: ${dollars(x3.n)} a year`,
-                title: `${x3.label}: ${dollars(x3.n)} a year`,
+                style: { width: `${100 * x3.n / s3.year}%`, background: tone.get(x3.id) },
+                "aria-label": `${label(x3)}: ${amount(x3.n)} ${unit2}`,
+                title: `${label(x3)}: ${amount(x3.n)} ${unit2}`,
                 onClick: () => pickCat(x3.id)
               },
               x3.id
             )) }),
             /* @__PURE__ */ a3("ul", { class: "sublegend", children: s3.parts.map((x3) => /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3("button", { type: "button", class: "sublegendbtn" + (cat === x3.id ? " on" : ""), "aria-pressed": cat === x3.id, onClick: () => pickCat(x3.id), children: [
-              /* @__PURE__ */ a3("i", { style: { background: tones.get(x3.id) } }),
-              x3.label,
-              /* @__PURE__ */ a3("strong", { children: dollars(x3.n) })
+              /* @__PURE__ */ a3("i", { style: { background: tone.get(x3.id) } }),
+              label(x3),
+              /* @__PURE__ */ a3("strong", { children: amount(x3.n) })
             ] }) }, x3.id)) })
-          ] }) : /* @__PURE__ */ a3("p", { class: "muted", children: "None of your apps replaces a paid service yet." })
+          ] }) : /* @__PURE__ */ a3("p", { class: "muted", children: "None yet" })
         ] }),
-        /* @__PURE__ */ a3(Card, { kind: "subcard", id: "subCould", children: [
-          /* @__PURE__ */ a3("div", { class: "anthead", children: /* @__PURE__ */ a3("h2", { children: [
-            "Could save ",
-            dollars(s3.could),
-            " more a year"
-          ] }) }),
-          /* @__PURE__ */ a3("ul", { class: "subnext", children: top.map((o4) => /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3("button", { type: "button", class: "subapp", onClick: () => p3.open(o4.apps[0]), title: `${o4.replaces}: ${o4.apps.map(appName3).join(" + ")} would replace it`, children: [
+        s3.couldList.length > 0 && /* @__PURE__ */ a3(Card, { kind: "subcard", id: "subCould", children: [
+          /* @__PURE__ */ a3("div", { class: "anthead", children: [
+            /* @__PURE__ */ a3("h2", { children: "Could save" }),
+            /* @__PURE__ */ a3("span", { class: "muted", children: [
+              amount(s3.could),
+              " ",
+              unit2
+            ] })
+          ] }),
+          /* @__PURE__ */ a3("ul", { class: "subnext", children: top.map((o4) => /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3("button", { type: "button", class: "subapp", onClick: () => p3.open(o4.apps[0]), title: o4.replaces, children: [
             /* @__PURE__ */ a3("span", { class: "sublogos", "aria-hidden": "true", children: /* @__PURE__ */ a3(AppMark, { id: o4.apps[0], name: appName3(o4.apps[0]), icon: p3.icons?.[o4.apps[0]] || "", small: true }) }),
             /* @__PURE__ */ a3("span", { class: "subnames", children: [
               /* @__PURE__ */ a3("strong", { children: o4.apps.map(appName3).join(" + ") }),
               /* @__PURE__ */ a3("span", { class: "muted", children: shortName(o4.replaces) })
             ] }),
-            /* @__PURE__ */ a3("span", { class: "subprice", children: /* @__PURE__ */ a3("strong", { children: dollars(o4.annual) }) }),
+            /* @__PURE__ */ a3("span", { class: "subprice", children: /* @__PURE__ */ a3("strong", { children: rate(o4) }) }),
             /* @__PURE__ */ a3("svg", { class: "subgo", viewBox: "0 0 24 24", "aria-hidden": "true", children: /* @__PURE__ */ a3("path", { d: "M9 6l6 6-6 6" }) })
           ] }) }, o4.replaces + o4.apps.join())) }),
-          s3.more.length > top.length && /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn subseeall", onClick: () => document.getElementById("subMore")?.scrollIntoView({ block: "start", behavior: "smooth" }), children: [
+          s3.more.length > top.length && /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn subseeall", onClick: () => {
+            setTab("could");
+            document.getElementById("subNow")?.scrollIntoView({ block: "start", behavior: "smooth" });
+          }, children: [
             "See all ",
             s3.more.length,
-            " apps →"
+            " apps ›"
           ] })
         ] })
       ] }),
       /* @__PURE__ */ a3(Card, { kind: "subcard", id: "subNow", children: [
-        /* @__PURE__ */ a3("div", { class: "anthead", children: /* @__PURE__ */ a3("h2", { children: [
-          "Replaced now ",
-          /* @__PURE__ */ a3("span", { class: "n", children: s3.now.length })
-        ] }) }),
-        s3.now.length > 0 && /* @__PURE__ */ a3("div", { class: "subfilters", role: "group", "aria-label": "Show", children: [
-          kinds2.filter(([k3]) => !k3 || s3.now.some((o4) => o4.kind === k3)).map(([k3, label]) => /* @__PURE__ */ a3("button", { type: "button", class: "subfilter" + (kind === k3 ? " on" : ""), "aria-pressed": kind === k3, onClick: () => setKind(k3), children: [
-            label,
-            /* @__PURE__ */ a3("span", { class: "n", children: k3 ? s3.now.filter((o4) => o4.kind === k3).length : s3.now.length })
-          ] }, k3 || "all")),
-          catLabel2 && /* @__PURE__ */ a3("button", { type: "button", class: "subfilter on subcatchip", "aria-label": `Showing ${catLabel2} only: show every kind of app`, onClick: () => setCat(""), children: [
-            catLabel2,
-            " ×"
+        /* @__PURE__ */ a3("div", { class: "anthead", children: [
+          /* @__PURE__ */ a3("div", { class: "subtabs", role: "tablist", "aria-label": "Services", children: [
+            /* @__PURE__ */ a3("button", { type: "button", role: "tab", id: "subTabNow", "aria-selected": tab3 === "now", class: "subtab" + (tab3 === "now" ? " on" : ""), onClick: () => setTab("now"), children: [
+              "Replaced ",
+              /* @__PURE__ */ a3("span", { class: "n", children: s3.now.length })
+            ] }),
+            s3.more.length > 0 && /* @__PURE__ */ a3("button", { type: "button", role: "tab", id: "subTabCould", "aria-selected": tab3 === "could", class: "subtab" + (tab3 === "could" ? " on" : ""), onClick: () => setTab("could"), children: [
+              "Could replace ",
+              /* @__PURE__ */ a3("span", { class: "n", children: s3.more.length })
+            ] })
+          ] }),
+          tab3 === "now" && s3.now.length > 0 && /* @__PURE__ */ a3("div", { class: "subfilters", role: "group", "aria-label": "Show", children: [
+            kinds2.filter(([k3]) => !k3 || s3.now.some((o4) => o4.kind === k3)).map(([k3, word]) => /* @__PURE__ */ a3("button", { type: "button", class: "subfilter" + (kind === k3 ? " on" : ""), "aria-pressed": kind === k3, onClick: () => setKind(k3), children: [
+              word,
+              /* @__PURE__ */ a3("span", { class: "n", children: k3 ? s3.now.filter((o4) => o4.kind === k3).length : s3.now.length })
+            ] }, k3 || "all")),
+            picked && /* @__PURE__ */ a3("button", { type: "button", class: "subfilter on subcatchip", "aria-label": `Showing ${label(picked)} only: show all`, onClick: () => setCat(""), children: [
+              label(picked),
+              " ×"
+            ] })
           ] })
         ] }),
-        s3.now.length ? shown10.length ? /* @__PURE__ */ a3("ul", { class: "subtiles", children: shown10.map((o4) => /* @__PURE__ */ a3(Tile3, { o: o4, p: p3, outOfTotal: !countOwn && isLibrary(o4) }, o4.replaces + o4.apps.join())) }) : /* @__PURE__ */ a3("p", { class: "muted", children: "None of these." }) : /* @__PURE__ */ a3("p", { class: "muted", children: "None of your apps replaces a paid service yet." })
-      ] }),
-      s3.more.length > 0 && /* @__PURE__ */ a3(Card, { kind: "subcard", id: "subMore", children: [
-        /* @__PURE__ */ a3("h2", { children: [
-          "Could replace too ",
-          /* @__PURE__ */ a3("span", { class: "n", children: s3.more.length })
-        ] }),
-        /* @__PURE__ */ a3("ul", { class: "subtiles", children: s3.more.map((o4) => /* @__PURE__ */ a3(Tile3, { o: o4, p: p3, faded: true }, o4.replaces + o4.apps.join())) })
+        tab3 === "now" ? s3.now.length ? shown10.length ? /* @__PURE__ */ a3("ul", { class: "subrows", role: "tabpanel", "aria-labelledby": "subTabNow", children: shown10.map((o4) => /* @__PURE__ */ a3(Row3, { o: o4, p: p3, rate, outOfTotal: !countOwn && isLibrary(o4) }, o4.replaces + o4.apps.join())) }) : /* @__PURE__ */ a3("p", { class: "muted", children: "None" }) : /* @__PURE__ */ a3("p", { class: "muted", children: "None yet" }) : /* @__PURE__ */ a3("ul", { class: "subrows", role: "tabpanel", "aria-labelledby": "subTabCould", children: s3.more.map((o4) => /* @__PURE__ */ a3(Row3, { o: o4, p: p3, rate, could: true }, o4.replaces + o4.apps.join())) })
       ] })
     ] });
   }
