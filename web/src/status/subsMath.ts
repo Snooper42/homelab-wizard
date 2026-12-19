@@ -106,7 +106,7 @@ export function summarize(offers: Offer[] | null, running: Set<string>, catalog:
 const shortNames: Record<string, string> = {
   'google home premium standard (formerly nest aware)': 'Nest Aware / Google Home',
   'google home premium standard': 'Nest Aware / Google Home',
-  'changedetection.io (hosted)': 'Page change alerts',
-  'changedetection.io': 'Page change alerts',
+  'changedetection.io (hosted)': 'changedetection.io Cloud',
+  'changedetection.io': 'changedetection.io Cloud',
 };
 export const shortName = (replaces: string): string => shortNames[replaces.trim().toLowerCase()] || replaces.replace(/\s*\(.*\)$/, '');

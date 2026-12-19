@@ -53,6 +53,6 @@ near(off.now.find((x) => x.replaces === 'A yearly-only plan').monthly, 10, 'a ye
 eq(off.couldList.map((x) => x.replaces), ['Adobe Acrobat Pro', 'Google Home Premium Standard (formerly Nest Aware)'], 'could save, dearest first');
 eq(m.summarize(null, running, catalog).year, 0, 'nothing read yet');
 eq(m.shortName('Google Home Premium Standard (formerly Nest Aware)'), 'Nest Aware / Google Home', 'a long name shortened');
-eq(m.shortName('changedetection.io (hosted)'), 'Page change alerts', 'a web address made words');
+eq(m.shortName('changedetection.io (hosted)'), 'changedetection.io Cloud', 'the paid service named apart from the app');
 eq(m.shortName('Dropbox Plus (2 TB)'), 'Dropbox Plus', 'the bracket dropped');
 console.log('subsMath.ts: ok');
