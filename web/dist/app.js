@@ -2309,7 +2309,7 @@
   function Machine({ id: id2, name, free, total, purgeable, low, filling, line, u: u3, extra, memory: memory2, appsMemory }) {
     const used = total ? Math.min(100, Math.max(1, Math.round(100 * (1 - free / total)))) : 0;
     const share4 = memory2 && appsMemory ? Math.min(1, appsMemory / memory2) : 0;
-    const pct2 = Math.round(share4 * 100);
+    const pct = Math.round(share4 * 100);
     return /* @__PURE__ */ a3(Card, { kind: "tile ovcard", id: id2, children: [
       /* @__PURE__ */ a3("div", { class: "anthead", children: [
         /* @__PURE__ */ a3("h2", { children: name }),
@@ -2340,7 +2340,7 @@
         ] }) : null,
         memory2 ? /* @__PURE__ */ a3("span", { class: "ovbar memline" + (share4 > 0.85 ? " warn" : ""), children: [
           /* @__PURE__ */ a3("small", { class: "muted barlabel", children: "Memory" }),
-          /* @__PURE__ */ a3("span", { class: "antbar", role: "meter", "aria-label": "Memory the apps use", "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": pct2, children: /* @__PURE__ */ a3("span", { style: { width: `${Math.max(appsMemory ? 2 : 0, pct2)}%` } }) }),
+          /* @__PURE__ */ a3("span", { class: "antbar", role: "meter", "aria-label": "Memory the apps use", "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": pct, children: /* @__PURE__ */ a3("span", { style: { width: `${Math.max(appsMemory ? 2 : 0, pct)}%` } }) }),
           /* @__PURE__ */ a3("small", { class: "muted", children: appsMemory ? `${gb(appsMemory)} of ${gb(memory2)} GB` : `${gb(memory2)} GB` })
         ] }) : null,
         !total && !memory2 && /* @__PURE__ */ a3("span", { class: "antempty" })
@@ -4153,9 +4153,9 @@
       draw();
     }
   }
-  function bgProgress(pct2, step3) {
+  function bgProgress(pct, step3) {
     if (!bg || bg.state !== "running") return;
-    bg.pct = pct2;
+    bg.pct = pct;
     bg.step = step3;
     if (hidden) draw();
   }
@@ -8908,21 +8908,30 @@
     if (bytes5 >= 1e6) return `${Math.round(bytes5 / 1e6)} MB`;
     return bytes5 > 0 ? "<1 MB" : "0 MB";
   }
-  function memoryByApp(stats, catalog2) {
-    const bytes5 = new Map(stats.map((s3) => [s3.name, parseMem(s3.mem)]));
-    const kind = new Map((catalog2?.apps || []).map((a4) => [a4.id, a4.kind]));
+  function helperOwners(catalog2) {
+    const apps2 = catalog2?.apps || [];
+    const helper = new Set(apps2.filter((a4) => a4.kind === "helper").map((a4) => a4.id));
     const out = {};
-    const claimed = /* @__PURE__ */ new Set();
-    for (const a4 of catalog2?.apps || []) {
-      if (a4.kind === "helper") continue;
-      let n4 = bytes5.get(a4.id) || 0;
-      for (const d3 of a4.dependsOn || []) {
-        if (kind.get(d3) === "helper" && !claimed.has(d3)) {
-          n4 += bytes5.get(d3) || 0;
-          claimed.add(d3);
-        }
-      }
-      if (bytes5.has(a4.id) || n4) out[a4.id] = n4;
+    for (const a4 of apps2) {
+      if (helper.has(a4.id)) continue;
+      for (const d3 of a4.dependsOn || []) if (helper.has(d3) && !out[d3]) out[d3] = a4.id;
+    }
+    for (const h3 of helper) {
+      if (out[h3]) continue;
+      const stem = h3.split("-")[0];
+      const main2 = apps2.find((a4) => !helper.has(a4.id) && a4.id.split("-")[0] === stem);
+      if (main2) out[h3] = main2.id;
+    }
+    return out;
+  }
+  function memoryByApp(stats, catalog2) {
+    const owners = helperOwners(catalog2);
+    const helper = new Set((catalog2?.apps || []).filter((a4) => a4.kind === "helper").map((a4) => a4.id));
+    const apps2 = new Set((catalog2?.apps || []).filter((a4) => a4.kind !== "helper").map((a4) => a4.id));
+    const out = {};
+    for (const s3 of stats) {
+      const id2 = helper.has(s3.name) ? owners[s3.name] : s3.name;
+      if (id2 && apps2.has(id2)) out[id2] = (out[id2] || 0) + parseMem(s3.mem);
     }
     return out;
   }
@@ -9226,11 +9235,11 @@
   }
   function when(t3, now2 = /* @__PURE__ */ new Date()) {
     const d3 = new Date(t3);
-    const clock2 = clockText(d3);
+    const clock3 = clockText(d3);
     const day4 = (x3) => new Date(x3.getFullYear(), x3.getMonth(), x3.getDate()).getTime();
     const days = Math.round((day4(now2) - day4(d3)) / 864e5);
-    if (days === 0) return `Today, ${clock2}`;
-    if (days === 1) return `Yesterday, ${clock2}`;
+    if (days === 0) return `Today, ${clock3}`;
+    if (days === 1) return `Yesterday, ${clock3}`;
     return dayText(d3, { weekday: "short", day: "numeric", month: "short" });
   }
   var dayTone = (d3) => !d3.all ? "" : d3.ok === d3.all ? "ok" : d3.ok ? "warn" : "bad";
@@ -9621,13 +9630,6 @@
     appList: null
   };
 
-  // web/src/Spark.tsx
-  function Spark({ values, w: w2 = 96, h: h3 = 24, title }) {
-    const lo = Math.min(...values), hi = Math.max(...values), span = hi - lo || 1;
-    const points = values.map((v3, i3) => `${(i3 / Math.max(1, values.length - 1) * w2).toFixed(1)},${(h3 - 2 - (v3 - lo) / span * (h3 - 4)).toFixed(1)}`).join(" ");
-    return /* @__PURE__ */ a3("svg", { class: "spark", viewBox: `0 0 ${w2} ${h3}`, role: title ? "img" : void 0, "aria-label": title, children: /* @__PURE__ */ a3("polyline", { points, fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linejoin": "round", "stroke-linecap": "round" }) });
-  }
-
   // web/src/status/Analytics.tsx
   var keepTotals = 360;
   function recordTotals(t3, stats, catalog2, now2 = Date.now()) {
@@ -9647,11 +9649,9 @@
         /* @__PURE__ */ a3("span", { class: "muted", children: m3.since ? `since ${ago(m3.since)}` : "" })
       ] }),
       /* @__PURE__ */ a3("p", { class: "muted", children: [
-        "The apps use ",
         share4,
-        "% of the ",
-        memText(m3.total),
-        " Docker has. Stop one you don't need now."
+        "% of ",
+        memText(m3.total)
       ] }),
       /* @__PURE__ */ a3(Rows, { children: (m3.biggest || []).map((a4) => /* @__PURE__ */ a3(Row, { dot: "warn", title: a4.name, end: /* @__PURE__ */ a3($2, { children: [
         /* @__PURE__ */ a3("span", { class: "muted", children: memText(a4.bytes) }),
@@ -9660,58 +9660,152 @@
     ] });
   }
   var formatDisk = (b) => diskBytes(Math.max(0, b));
-  var pct = (n4) => n4 >= 10 ? Math.round(n4) : Math.round(n4 * 10) / 10;
+  var ramText = (n4) => {
+    const g3 = n4 / 2 ** 30;
+    return `${g3 >= 10 ? Math.round(g3) : g3.toFixed(1).replace(/\.0$/, "")} GB`;
+  };
+  var cpuText = (n4) => `${(Math.round(n4 * 10) / 10).toFixed(1)}%`;
   var minutesOf = (t3) => t3.at.length > 1 ? Math.max(1, Math.round((t3.at[t3.at.length - 1] - t3.at[0]) / 6e4)) : 0;
-  function Chart({ values, kind, label, mark }) {
+  var clock = (ms) => new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  function Chart({ values, at: at2, kind, label, mark }) {
+    const [hover, setHover] = s2(-1);
     const w2 = 600, h3 = 110;
     const top = Math.max(...values, kind === "cpu" ? 10 : 1) * 1.15;
     const x3 = (i3) => i3 / Math.max(1, values.length - 1) * w2, y3 = (v3) => h3 - v3 / top * h3;
     const line = values.map((v3, i3) => `${x3(i3).toFixed(1)},${y3(v3).toFixed(1)}`).join(" ");
+    const move = (e3) => {
+      const r3 = e3.currentTarget.getBoundingClientRect();
+      setHover(Math.max(0, Math.min(values.length - 1, Math.round((e3.clientX - r3.left) / Math.max(1, r3.width) * (values.length - 1)))));
+    };
+    const ticks2 = at2.length > 1 ? [at2[0], at2[Math.floor((at2.length - 1) / 2)], at2[at2.length - 1]] : [];
     return /* @__PURE__ */ a3("figure", { class: "antimeline " + kind, children: [
-      /* @__PURE__ */ a3("figcaption", { children: label }),
+      /* @__PURE__ */ a3("figcaption", { children: [
+        label,
+        hover >= 0 && /* @__PURE__ */ a3("span", { class: "antread", children: [
+          clock(at2[hover]),
+          " · ",
+          mark(values[hover])
+        ] })
+      ] }),
       /* @__PURE__ */ a3("div", { class: "antplot", children: [
-        /* @__PURE__ */ a3("svg", { viewBox: `0 0 ${w2} ${h3}`, preserveAspectRatio: "none", role: "img", "aria-label": `${label}: ${mark(values[values.length - 1])} now, ${mark(Math.max(...values))} at most`, children: [
-          [0.25, 0.5, 0.75].map((f4) => /* @__PURE__ */ a3("line", { class: "grid", x1: "0", x2: w2, y1: h3 * f4, y2: h3 * f4 }, f4)),
-          /* @__PURE__ */ a3("polygon", { class: "area", points: `0,${h3} ${line} ${w2},${h3}` }),
-          /* @__PURE__ */ a3("polyline", { class: "line", points: line, "vector-effect": "non-scaling-stroke" })
-        ] }),
+        /* @__PURE__ */ a3(
+          "svg",
+          {
+            viewBox: `0 0 ${w2} ${h3}`,
+            preserveAspectRatio: "none",
+            role: "img",
+            "aria-label": `${label}: ${mark(values[values.length - 1])} now, ${mark(Math.max(...values))} at most`,
+            onMouseMove: move,
+            onMouseLeave: () => setHover(-1),
+            children: [
+              [0.25, 0.5, 0.75].map((f4) => /* @__PURE__ */ a3("line", { class: "grid", x1: "0", x2: w2, y1: h3 * f4, y2: h3 * f4 }, f4)),
+              /* @__PURE__ */ a3("polygon", { class: "area", points: `0,${h3} ${line} ${w2},${h3}` }),
+              /* @__PURE__ */ a3("polyline", { class: "line", points: line, "vector-effect": "non-scaling-stroke" }),
+              hover >= 0 && /* @__PURE__ */ a3("line", { class: "cursor", x1: x3(hover), x2: x3(hover), y1: "0", y2: h3, "vector-effect": "non-scaling-stroke" })
+            ]
+          }
+        ),
         /* @__PURE__ */ a3("span", { class: "antmarks", "aria-hidden": "true", children: [0.75, 0.5, 0.25].map((f4) => /* @__PURE__ */ a3("span", { children: mark(top * f4) }, f4)) })
-      ] })
+      ] }),
+      ticks2.length > 0 && /* @__PURE__ */ a3("div", { class: "antticks", "aria-hidden": "true", children: ticks2.map((t3, i3) => /* @__PURE__ */ a3("span", { children: i3 === 2 ? "Now" : clock(t3) }, i3)) })
     ] });
   }
-  function Analytics({ stats, history: history2, totals: totals3, cores, disk: disk2, storage, apps: apps2, catalog: catalog2, icons: icons4, page, pressure, stop: stop2 }) {
+  function Meter({ parts: parts3, label, tone }) {
+    return /* @__PURE__ */ a3("div", { class: "antbar antmeter" + (tone ? " " + tone : ""), role: "img", "aria-label": label, children: parts3.filter((p3) => p3.share > 0).map((p3) => /* @__PURE__ */ a3("span", { class: p3.kind, title: p3.title, style: { width: `${Math.min(100, Math.max(1, p3.share))}%` } }, p3.kind)) });
+  }
+  var sortStore = "homelab.analyticsSort";
+  function keptSort() {
+    try {
+      const v3 = JSON.parse(localStorage.getItem(sortStore) || "null");
+      if (v3 && ["app", "mem", "cpu", "disk"].includes(v3.key)) return { key: v3.key, down: !!v3.down };
+    } catch {
+    }
+    return { key: "mem", down: true };
+  }
+  function sortRows(rows, value, down) {
+    return [...rows].sort((a4, b) => {
+      const x3 = value(a4), y3 = value(b);
+      if (x3 === null || y3 === null) return x3 === null && y3 === null ? 0 : x3 === null ? 1 : -1;
+      const c4 = typeof x3 === "string" ? x3.localeCompare(String(y3)) : x3 - y3;
+      return down ? -c4 : c4;
+    });
+  }
+  function diskByApp(storage, catalog2, helpers) {
+    const apps2 = catalog2?.apps || [];
+    const owner = (name) => {
+      if (apps2.some((a4) => a4.id === name)) return helpers[name] || name;
+      const stem = name.split("-")[0];
+      const main2 = apps2.find((a4) => a4.kind !== "helper" && a4.id.split("-")[0] === stem);
+      return main2 ? main2.id : name;
+    };
+    const out = {};
+    for (const f4 of [...storage?.apps || [], ...storage?.volumes || []]) out[owner(f4.app)] = (out[owner(f4.app)] || 0) + f4.bytes;
+    const photos = (storage?.photos || []).reduce((s3, p3) => s3 + p3.bytes, 0);
+    if (photos && apps2.some((a4) => a4.id === "immich-server")) out["immich-server"] = (out["immich-server"] || 0) + photos;
+    return out;
+  }
+  function Analytics({ stats, totals: totals3, cores, ram, disk: disk2, storage, apps: apps2, catalog: catalog2, icons: icons4, page, pressure, stop: stop2 }) {
     const [all, setAll] = s2(false);
+    const [sort, setSortNow] = s2(keptSort);
+    const [cat, setCat] = s2("");
+    const [stack, setStack] = s2("");
+    const [find2, setFind] = s2("");
     const byId = Object.fromEntries(apps2.map((a4) => [a4.id, a4]));
-    const nameOf = (id2) => byId[id2]?.name || catalog2?.apps.find((a4) => a4.id === id2)?.name || id2;
+    const info = (id2) => catalog2?.apps.find((a4) => a4.id === id2);
+    const nameOf = (id2) => byId[id2]?.name || info(id2)?.name || id2;
     const mem = memoryByApp(stats, catalog2);
-    const helpers = Object.fromEntries((catalog2?.apps || []).filter((a4) => a4.kind !== "helper").flatMap((a4) => (a4.dependsOn || []).filter((d3) => catalog2?.apps.find((x3) => x3.id === d3)?.kind === "helper").map((d3) => [d3, a4.id])));
+    const helpers = helperOwners(catalog2);
     const cpu = {};
-    const past = {};
     for (const s3 of stats) {
       const id2 = helpers[s3.name] || s3.name;
       cpu[id2] = (cpu[id2] || 0) + s3.cpu;
-      if (!helpers[s3.name]) past[id2] = history2.get(s3.name) || [];
     }
-    const disked = Object.fromEntries((storage?.apps || []).map((f4) => [f4.app, f4.bytes]));
+    const disked = diskByApp(storage, catalog2, helpers);
     const ids = [.../* @__PURE__ */ new Set([...Object.keys(mem), ...Object.keys(cpu)])].filter((id2) => byId[id2] || catalog2?.apps.some((a4) => a4.id === id2));
-    const rows = ids.sort((a4, b) => (mem[b] || 0) - (mem[a4] || 0) || (cpu[b] || 0) - (cpu[a4] || 0));
-    const sparks = rows.some((id2) => (past[id2]?.length || 0) > 2);
-    const most2 = Math.max(1, ...rows.map((id2) => mem[id2] || 0));
     const totalCpu = stats.reduce((s3, x3) => s3 + x3.cpu, 0), totalMem = Object.values(mem).reduce((s3, n4) => s3 + n4, 0);
-    const busiest = [...rows].sort((a4, b) => (cpu[b] || 0) - (cpu[a4] || 0))[0];
-    const heaviest = rows[0];
+    const share4 = (v3) => cores ? v3 / cores : v3;
+    const busiest = [...ids].sort((a4, b) => (cpu[b] || 0) - (cpu[a4] || 0))[0];
+    const heaviest = [...ids].sort((a4, b) => (mem[b] || 0) - (mem[a4] || 0))[0];
     const read = stats.length > 0;
     const mins = minutesOf(totals3);
-    const share4 = (v3) => cores ? v3 / cores : v3;
-    const span = mins ? mins === 1 ? "The last minute" : `The last ${mins} minutes` : "Now";
-    const who = (id2, words6) => id2 ? /* @__PURE__ */ a3("span", { class: "antwho", children: [
-      /* @__PURE__ */ a3(AppMark, { id: id2, name: nameOf(id2), icon: icons4?.[id2] || "", small: true }),
+    const span = mins >= 59 ? "Last hour" : "Since launch";
+    const top = (id2, words6) => id2 ? /* @__PURE__ */ a3("span", { class: "antwho", children: [
+      "Top app: ",
       /* @__PURE__ */ a3("span", { class: "antname", children: nameOf(id2) }),
-      /* @__PURE__ */ a3("span", { class: "antfigs", children: words6 })
+      /* @__PURE__ */ a3("span", { class: "antfigs", children: [
+        " · ",
+        words6
+      ] })
     ] }) : /* @__PURE__ */ a3("span", { class: "antwho", children: "Not read yet" });
-    const used = disk2 && disk2.total ? Math.min(100, Math.max(1, Math.round(100 * (1 - disk2.free / disk2.total)))) : 0;
-    const folders = (storage?.apps || []).reduce((s3, f4) => s3 + f4.bytes, 0);
+    const used = disk2 && disk2.total ? Math.max(0, disk2.total - disk2.free) : 0;
+    const folders = Object.values(disked).reduce((s3, n4) => s3 + n4, 0) - (storage?.photos || []).reduce((s3, p3) => s3 + p3.bytes, 0);
     const photos = (storage?.photos || []).reduce((s3, p3) => s3 + p3.bytes, 0);
+    const other = Math.max(0, used - folders - photos);
+    const of = (n4) => disk2?.total ? n4 / disk2.total * 100 : 0;
+    const diskTone = disk2?.low ? "bad" : disk2?.filling ? "warn" : "";
+    const cats = (catalog2?.categories || []).filter((c4) => ids.some((id2) => info(id2)?.category === c4.id));
+    const stacks = (catalog2?.presets || []).filter((p3) => p3.id.startsWith("stack:") && p3.apps.some((a4) => ids.includes(a4)));
+    const q = find2.trim().toLowerCase();
+    const shown10 = ids.filter((id2) => (!cat || info(id2)?.category === cat) && (!stack || stacks.find((s3) => s3.id === stack)?.apps.includes(id2)) && (!q || nameOf(id2).toLowerCase().includes(q)));
+    const value = (id2) => sort.key === "app" ? nameOf(id2).toLowerCase() : sort.key === "mem" ? id2 in mem ? mem[id2] : null : sort.key === "cpu" ? id2 in cpu ? cpu[id2] : null : disked[id2] || null;
+    const rows = sortRows(shown10, value, sort.key === "app" ? !sort.down : sort.down);
+    const filtered = !!(cat || stack || q);
+    const many = !filtered && !all && rows.length > 10;
+    const most2 = Math.max(1, ...ids.map((id2) => mem[id2] || 0));
+    const setSort = (key8) => {
+      const next = { key: key8, down: sort.key === key8 ? !sort.down : key8 !== "app" };
+      setSortNow(next);
+      try {
+        localStorage.setItem(sortStore, JSON.stringify(next));
+      } catch {
+      }
+    };
+    const head = (key8, label, num3 = true) => /* @__PURE__ */ a3("th", { class: num3 ? "num" : void 0, "aria-sort": sort.key === key8 ? sort.down ? "descending" : "ascending" : "none", children: /* @__PURE__ */ a3("button", { type: "button", class: "antsort", onClick: () => setSort(key8), children: [
+      label,
+      sort.key === key8 ? sort.down ? " ↓" : " ↑" : ""
+    ] }) });
+    const sum = (xs) => shown10.reduce((s3, id2) => s3 + (xs[id2] || 0), 0);
+    const what2 = [cats.find((c4) => c4.id === cat), stacks.find((s3) => s3.id === stack)].filter(Boolean).map((x3) => "label" in x3 ? catLabel(x3.id, x3.label) : x3.name);
     return /* @__PURE__ */ a3("div", { class: "antpage", children: [
       /* @__PURE__ */ a3("div", { class: "row header", children: /* @__PURE__ */ a3("div", { children: /* @__PURE__ */ a3("h1", { children: "Analytics" }) }) }),
       /* @__PURE__ */ a3("div", { class: "anttiles", children: [
@@ -9721,18 +9815,18 @@
             /* @__PURE__ */ a3("span", { class: "muted", children: cores ? `${cores} cores` : "" })
           ] }),
           /* @__PURE__ */ a3("div", { class: "antfig", children: read ? /* @__PURE__ */ a3($2, { children: [
-            cores ? pct(totalCpu / cores) : pct(totalCpu),
+            cpuText(share4(totalCpu)).replace("%", ""),
             /* @__PURE__ */ a3("small", { children: "%" }),
             " ",
             /* @__PURE__ */ a3("span", { class: "muted", children: cores ? "in use" : "of a core" })
           ] }) : "—" }),
-          /* @__PURE__ */ a3("div", { class: "antline muted", children: read && busiest && cpu[busiest] >= 0.1 ? who(busiest, `· ${pct(share4(cpu[busiest]))}%`) : read ? /* @__PURE__ */ a3("span", { class: "antwho", children: "Every app idle" }) : who(void 0, "") }),
-          /* @__PURE__ */ a3("div", { class: "antfoot", children: totals3.cpu.length > 2 ? /* @__PURE__ */ a3(Spark, { values: totals3.cpu, w: 240, h: 36, title: `The apps' processor, ${span.toLowerCase()}` }) : /* @__PURE__ */ a3("span", { class: "antempty" }) })
+          /* @__PURE__ */ a3("div", { class: "antline muted", children: read && busiest && cpu[busiest] >= 0.05 ? top(busiest, cpuText(share4(cpu[busiest]))) : read ? /* @__PURE__ */ a3("span", { class: "antwho", children: "Every app idle" }) : top(void 0, "") }),
+          /* @__PURE__ */ a3("div", { class: "antfoot", children: read ? /* @__PURE__ */ a3(Meter, { parts: [{ share: share4(totalCpu), kind: "cpu" }], label: `${cpuText(share4(totalCpu))} in use` }) : /* @__PURE__ */ a3("span", { class: "antempty" }) })
         ] }),
         /* @__PURE__ */ a3(Card, { kind: "anttile", id: "antMem", children: [
           /* @__PURE__ */ a3("div", { class: "anthead", children: [
             /* @__PURE__ */ a3("h2", { children: "Memory" }),
-            /* @__PURE__ */ a3("span", { class: "muted" })
+            /* @__PURE__ */ a3("span", { class: "muted", children: ram ? ramText(ram) : "" })
           ] }),
           /* @__PURE__ */ a3("div", { class: "antfig", children: read ? /* @__PURE__ */ a3($2, { children: [
             formatMem(totalMem).replace(/ (\w+)$/, ""),
@@ -9740,22 +9834,29 @@
             " ",
             /* @__PURE__ */ a3("span", { class: "muted", children: "in use" })
           ] }) : "—" }),
-          /* @__PURE__ */ a3("div", { class: "antline muted", children: read && heaviest ? who(heaviest, `· ${formatMem(mem[heaviest] || 0)}`) : who(void 0, "") }),
-          /* @__PURE__ */ a3("div", { class: "antfoot", children: totals3.mem.length > 2 ? /* @__PURE__ */ a3(Spark, { values: totals3.mem, w: 240, h: 36, title: `The apps' memory, ${span.toLowerCase()}` }) : /* @__PURE__ */ a3("span", { class: "antempty" }) })
+          /* @__PURE__ */ a3("div", { class: "antline muted", children: read && heaviest ? top(heaviest, formatMem(mem[heaviest] || 0)) : top(void 0, "") }),
+          /* @__PURE__ */ a3("div", { class: "antfoot", children: read && ram ? /* @__PURE__ */ a3(Meter, { parts: [{ share: totalMem / ram * 100, kind: "mem" }], label: `${Math.round(totalMem / ram * 100)}% of memory in use` }) : /* @__PURE__ */ a3("span", { class: "antempty" }) })
         ] }),
         /* @__PURE__ */ a3(Card, { kind: "anttile", id: "antDisk", children: [
           /* @__PURE__ */ a3("div", { class: "anthead", children: [
             /* @__PURE__ */ a3("h2", { children: "Drives" }),
             /* @__PURE__ */ a3("span", { class: "muted", children: disk2?.total ? formatDisk(disk2.total) : "" })
           ] }),
-          /* @__PURE__ */ a3("div", { class: "antfig" + (disk2?.low ? " bad" : ""), children: disk2 ? /* @__PURE__ */ a3($2, { children: [
+          /* @__PURE__ */ a3("div", { class: "antfig" + (diskTone ? " " + diskTone : ""), children: disk2 ? /* @__PURE__ */ a3($2, { children: [
             formatDisk(disk2.free).replace(/ (\w+)$/, ""),
             /* @__PURE__ */ a3("small", { children: formatDisk(disk2.free).replace(/^[^ ]+/, "") }),
             " ",
             /* @__PURE__ */ a3("span", { class: "muted", children: "free" })
           ] }) : "—" }),
-          /* @__PURE__ */ a3("div", { class: "antline muted", children: /* @__PURE__ */ a3("span", { class: "antwho", children: folders ? `The apps' data ${formatDisk(folders)}${photos ? ` · photos ${formatDisk(photos)}` : ""}` : disk2 ? `${formatDisk(disk2.total - disk2.free)} used` : "Not read yet" }) }),
-          /* @__PURE__ */ a3("div", { class: "antfoot", children: disk2?.total ? /* @__PURE__ */ a3("div", { class: "antbar", role: "img", "aria-label": `${used}% used`, children: /* @__PURE__ */ a3("span", { style: { width: `${used}%` } }) }) : /* @__PURE__ */ a3("span", { class: "antempty" }) })
+          /* @__PURE__ */ a3("div", { class: "antline muted", children: /* @__PURE__ */ a3("span", { class: "antwho", children: [
+            diskTone ? /* @__PURE__ */ a3("span", { class: diskTone + " diskfull", children: disk2?.low ? "Nearly full" : "Getting full" }) : null,
+            disk2 ? /* @__PURE__ */ a3("span", { class: "antlegend" + (diskTone ? " " + diskTone : ""), children: [["apps", "Apps", folders], ["photos", "Photos", photos], ["other", "Other", other]].filter(([, , n4]) => n4 > 0).map(([k3, l3, n4]) => /* @__PURE__ */ a3("span", { class: "key " + k3, title: formatDisk(n4), children: l3 }, k3)) }) : "Not read yet"
+          ] }) }),
+          /* @__PURE__ */ a3("div", { class: "antfoot", children: disk2?.total ? /* @__PURE__ */ a3(Meter, { tone: diskTone, label: `${Math.round(of(used))}% used`, parts: [
+            { share: of(Math.max(0, folders)), kind: "apps", title: `Apps · ${formatDisk(Math.max(0, folders))}` },
+            { share: of(photos), kind: "photos", title: `Photos · ${formatDisk(photos)}` },
+            { share: of(other), kind: "other", title: `Other · ${formatDisk(other)}` }
+          ] }) : /* @__PURE__ */ a3("span", { class: "antempty" }) })
         ] })
       ] }),
       pressure && pressure.total > 0 && /* @__PURE__ */ a3(Pressure, { m: pressure, stop: stop2 }),
@@ -9764,40 +9865,51 @@
           /* @__PURE__ */ a3("h2", { children: span }),
           /* @__PURE__ */ a3("span", { class: "muted" })
         ] }),
-        /* @__PURE__ */ a3(Chart, { values: totals3.cpu, kind: "cpu", label: "Processor", mark: (v3) => `${Math.round(cores ? v3 / cores : v3)}%` }),
-        /* @__PURE__ */ a3(Chart, { values: totals3.mem, kind: "mem", label: "Memory", mark: (v3) => formatMem(v3) })
+        /* @__PURE__ */ a3(Chart, { values: totals3.cpu, at: totals3.at, kind: "cpu", label: "Processor", mark: (v3) => `${Math.round(cores ? v3 / cores : v3)}%` }),
+        /* @__PURE__ */ a3(Chart, { values: totals3.mem, at: totals3.at, kind: "mem", label: "Memory", mark: (v3) => formatMem(v3) })
       ] }),
       /* @__PURE__ */ a3(Card, { kind: "antapps", id: "antApps", children: [
         /* @__PURE__ */ a3("div", { class: "anthead", children: [
-          /* @__PURE__ */ a3("h2", { children: "What each app uses" }),
-          /* @__PURE__ */ a3("span", { class: "muted" })
+          /* @__PURE__ */ a3("h2", { children: "Apps" }),
+          /* @__PURE__ */ a3("span", { class: "antfilters", children: [
+            cats.length > 1 && /* @__PURE__ */ a3("select", { id: "antCat", "aria-label": "Category", value: cat, onChange: (e3) => setCat(e3.target.value), children: [
+              /* @__PURE__ */ a3("option", { value: "", children: "Category" }),
+              cats.map((c4) => /* @__PURE__ */ a3("option", { value: c4.id, children: catLabel(c4.id, c4.label) }, c4.id))
+            ] }),
+            stacks.length > 0 && /* @__PURE__ */ a3("select", { id: "antStack", "aria-label": "Stack", value: stack, onChange: (e3) => setStack(e3.target.value), children: [
+              /* @__PURE__ */ a3("option", { value: "", children: "Stack" }),
+              stacks.map((s3) => /* @__PURE__ */ a3("option", { value: s3.id, children: s3.name }, s3.id))
+            ] }),
+            /* @__PURE__ */ a3("input", { type: "search", id: "antFind", placeholder: "Search", "aria-label": "Search apps", value: find2, onInput: (e3) => setFind(e3.target.value) })
+          ] })
         ] }),
+        filtered && /* @__PURE__ */ a3("p", { class: "antsub muted", id: "antSubtotal", children: [...what2, `${shown10.length} ${shown10.length === 1 ? "app" : "apps"}`, formatMem(sum(mem)), sum(disked) ? formatDisk(sum(disked)) : ""].filter(Boolean).join(" · ") }),
         rows.length ? /* @__PURE__ */ a3("table", { class: "anttable", children: [
           /* @__PURE__ */ a3("thead", { children: /* @__PURE__ */ a3("tr", { children: [
-            /* @__PURE__ */ a3("th", { children: "App" }),
-            /* @__PURE__ */ a3("th", { children: "Memory now" }),
-            sparks && /* @__PURE__ */ a3("th", { class: "antspark", children: "Recent" }),
-            /* @__PURE__ */ a3("th", { class: "num", children: "Processor" }),
-            /* @__PURE__ */ a3("th", { class: "num", children: "On disk" })
+            head("app", "App", false),
+            head("mem", "Memory"),
+            head("cpu", "CPU"),
+            head("disk", "Disk"),
+            /* @__PURE__ */ a3("th", { class: "go", children: /* @__PURE__ */ a3("span", { class: "sr", children: "Open" }) })
           ] }) }),
-          /* @__PURE__ */ a3("tbody", { children: (all ? rows : rows.slice(0, 8)).map((id2) => /* @__PURE__ */ a3("tr", { class: byId[id2] ? "topage" : void 0, onClick: byId[id2] ? () => page(byId[id2]) : void 0, children: [
+          /* @__PURE__ */ a3("tbody", { children: (many ? rows.slice(0, 10) : rows).map((id2) => /* @__PURE__ */ a3("tr", { class: byId[id2] ? "topage" : void 0, "data-app": id2, onClick: byId[id2] ? () => page(byId[id2]) : void 0, children: [
             /* @__PURE__ */ a3("td", { children: /* @__PURE__ */ a3("span", { class: "antapp", children: [
               /* @__PURE__ */ a3(AppMark, { id: id2, name: nameOf(id2), icon: icons4?.[id2] || "", small: true }),
               nameOf(id2)
             ] }) }),
-            /* @__PURE__ */ a3("td", { children: /* @__PURE__ */ a3("span", { class: "antmem", children: [
+            /* @__PURE__ */ a3("td", { class: "num", children: /* @__PURE__ */ a3("span", { class: "antmem", children: [
               /* @__PURE__ */ a3("span", { class: "antbar", children: /* @__PURE__ */ a3("span", { style: { width: `${mem[id2] ? Math.max(2, Math.round(mem[id2] / most2 * 100)) : 0}%` } }) }),
-              formatMem(mem[id2] || 0)
+              id2 in mem ? formatMem(mem[id2]) : "—"
             ] }) }),
-            sparks && /* @__PURE__ */ a3("td", { class: "antspark", children: (past[id2]?.length || 0) > 2 ? /* @__PURE__ */ a3(Spark, { values: past[id2], w: 120, h: 18, title: `${nameOf(id2)}'s processor, ${span.toLowerCase()}` }) : null }),
-            /* @__PURE__ */ a3("td", { class: "num", children: [
-              pct(share4(cpu[id2] || 0)),
-              "%"
-            ] }),
-            /* @__PURE__ */ a3("td", { class: "num", children: disked[id2] ? formatDisk(disked[id2]) : "—" })
+            /* @__PURE__ */ a3("td", { class: "num", children: id2 in cpu ? cpuText(share4(cpu[id2])) : "—" }),
+            /* @__PURE__ */ a3("td", { class: "num", children: disked[id2] ? formatDisk(disked[id2]) : "—" }),
+            /* @__PURE__ */ a3("td", { class: "go", children: byId[id2] && /* @__PURE__ */ a3("button", { type: "button", class: "iconbtn", "aria-label": `Open ${nameOf(id2)}`, onClick: (e3) => {
+              e3.stopPropagation();
+              page(byId[id2]);
+            }, children: "›" }) })
           ] }, id2)) })
-        ] }) : /* @__PURE__ */ a3("p", { class: "muted antwait", children: "Not read yet" }),
-        rows.length > 8 && /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn antall", onClick: () => setAll(!all), children: all ? "Show fewer" : `Show all ${rows.length}` })
+        ] }) : /* @__PURE__ */ a3("p", { class: "muted antwait", children: read ? "No match" : "Not read yet" }),
+        !filtered && rows.length > 10 && /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn antall", onClick: () => setAll(!all), children: all ? "Show top 10" : "Show all" })
       ] })
     ] });
   }
@@ -10504,10 +10616,10 @@
       const disk2 = remote() ? state3.phoneMachine : machineNow()?.i.disks?.[0] || null;
       mountAnalytics($("statusPart"), {
         stats: state3.lastStats,
-        history: usageHistory,
         totals,
         cores: remote() ? void 0 : navigator.hardwareConcurrency || void 0,
-        disk: disk2 && disk2.total ? { free: disk2.free, total: disk2.total, low: disk2.low } : null,
+        ram: remote() ? void 0 : state3.phoneMachine?.memory || void 0,
+        disk: disk2 && disk2.total ? { free: disk2.free, total: disk2.total, low: disk2.low, filling: "filling" in disk2 ? !!disk2.filling : false } : null,
         storage: state3.lastStorage,
         apps: state3.lastStatus?.apps || [],
         catalog,
@@ -13890,7 +14002,7 @@
     });
     const submit = (e3) => {
       e3.preventDefault();
-      const list = Object.entries(shares2).map(([account, pct2]) => ({ account, percent: num(pct2) }));
+      const list = Object.entries(shares2).map(([account, pct]) => ({ account, percent: num(pct) }));
       const over = list.find((s3) => s3.percent + taken(s3.account) > 100.0001);
       const wrong2 = !name.trim() ? "Give it a name." : !(num(target) > 0) ? "Type how much it needs." : list.some((s3) => !(s3.percent > 0) || s3.percent > 100) ? "Each share is more than nothing and at most 100%." : over ? `${accounts.find((a4) => a4.id === over.account)?.name}: the other goals have ${taken(over.account)}% of it, so this one can have ${Math.max(0, 100 - taken(over.account))}% at most.` : "";
       setProblem(wrong2);
@@ -14776,19 +14888,19 @@
     const good = flat4 ? null : value > 0 !== !!downIsGood;
     const tone = good === null ? "muted" : good ? "in" : "out";
     if (amountsHidden()) return look4 === "badge" ? null : /* @__PURE__ */ a3("span", { class: "fx-delta", children: label && /* @__PURE__ */ a3("span", { class: "fx-sub", children: label }) });
-    const pct2 = base && Math.abs(base) > 5e-3 ? `${value < 0 ? "−" : "+"}${Math.abs(value / Math.abs(base) * 100).toFixed(1)}%` : "";
-    if (look4 === "badge") return /* @__PURE__ */ a3("span", { class: "fx-badge fx-" + tone, children: shareOnly ? pct2 : /* @__PURE__ */ a3($2, { children: [
+    const pct = base && Math.abs(base) > 5e-3 ? `${value < 0 ? "−" : "+"}${Math.abs(value / Math.abs(base) * 100).toFixed(1)}%` : "";
+    if (look4 === "badge") return /* @__PURE__ */ a3("span", { class: "fx-badge fx-" + tone, children: shareOnly ? pct : /* @__PURE__ */ a3($2, { children: [
       signed(value),
-      pct2 && /* @__PURE__ */ a3($2, { children: [
+      pct && /* @__PURE__ */ a3($2, { children: [
         " ",
-        pct2
+        pct
       ] })
     ] }) });
     return /* @__PURE__ */ a3("span", { class: "fx-delta", children: [
       /* @__PURE__ */ a3("span", { class: "fx-" + tone, children: flat4 ? "No change" : /* @__PURE__ */ a3($2, { children: [
         /* @__PURE__ */ a3("span", { "aria-hidden": "true", children: value < 0 ? "↓ " : "↑ " }),
         signed(value),
-        pct2 && ` (${pct2})`
+        pct && ` (${pct})`
       ] }) }),
       label && /* @__PURE__ */ a3("span", { class: "fx-sub", children: [
         " ",
@@ -16506,7 +16618,7 @@
     const axis = zero ? ticks(lo, hi * 1.08) : ticks(lo - (hi - lo) * 0.1, hi + (hi - lo) * 0.1);
     const y3 = (v3) => (axis.top - v3) / (axis.top - axis.bottom || 1) * tall;
     const x3 = (i3) => i3 / (n4 - 1) * 1e3;
-    const pct2 = (i3) => i3 / (n4 - 1) * 100;
+    const pct = (i3) => i3 / (n4 - 1) * 100;
     const cut = aheadFrom === void 0 ? n4 - 1 : Math.min(n4 - 1, aheadFrom);
     const path = (from2, to) => values.slice(from2, to + 1).map((v3, k3) => k3 ? stepped ? `H${x3(from2 + k3).toFixed(1)} V${y3(v3).toFixed(1)}` : `L${x3(from2 + k3).toFixed(1)} ${y3(v3).toFixed(1)}` : `M${x3(from2).toFixed(1)} ${y3(v3).toFixed(1)}`).join(" ");
     const behind = behindTo === void 0 ? 0 : Math.max(0, Math.min(cut, behindTo));
@@ -16532,7 +16644,7 @@
             }),
             children: [
               showAxis && axis.ticks.map((t3) => /* @__PURE__ */ a3("span", { class: "fx-grid" + (t3 === 0 ? " zero" : ""), style: { top: `${y3(t3)}px` } }, t3)),
-              band && /* @__PURE__ */ a3("span", { class: "fx-band", style: { left: `${pct2(band.from)}%`, width: `${pct2(band.to) - pct2(band.from)}%` } }),
+              band && /* @__PURE__ */ a3("span", { class: "fx-band", style: { left: `${pct(band.from)}%`, width: `${pct(band.to) - pct(band.from)}%` } }),
               threshold !== void 0 && /* @__PURE__ */ a3("span", { class: "fx-threshold", style: { top: `${y3(threshold)}px` } }),
               /* @__PURE__ */ a3("svg", { viewBox: `0 0 1000 ${tall}`, preserveAspectRatio: "none", "aria-hidden": "true", children: [
                 /* @__PURE__ */ a3("path", { class: "fx-areafill", d: `${solid} L${x3(cut).toFixed(1)} ${tall} L${x3(behind).toFixed(1)} ${tall} Z` }),
@@ -16540,17 +16652,17 @@
                 /* @__PURE__ */ a3("path", { class: "fx-line", d: solid, "vector-effect": "non-scaling-stroke" }),
                 cut < n4 - 1 && /* @__PURE__ */ a3("path", { class: "fx-line ahead", d: path(cut, n4 - 1), "vector-effect": "non-scaling-stroke" })
               ] }),
-              marks2.map((m3, k3) => /* @__PURE__ */ a3("span", { class: "fx-mark fx-h-" + m3.tone, style: { left: `${pct2(m3.i)}%`, top: `${y3(values[m3.i])}px` } }, k3)),
+              marks2.map((m3, k3) => /* @__PURE__ */ a3("span", { class: "fx-mark fx-h-" + m3.tone, style: { left: `${pct(m3.i)}%`, top: `${y3(values[m3.i])}px` } }, k3)),
               at2 >= 0 && /* @__PURE__ */ a3($2, { children: [
-                /* @__PURE__ */ a3("span", { class: "fx-cross", style: { left: `${pct2(at2)}%` } }),
-                /* @__PURE__ */ a3("span", { class: "fx-pin", style: { left: `${pct2(at2)}%`, top: `${y3(values[at2])}px` } }),
-                tip && /* @__PURE__ */ a3("div", { class: "fx-tip", style: tipSide(pct2(at2)), children: tip(at2) })
+                /* @__PURE__ */ a3("span", { class: "fx-cross", style: { left: `${pct(at2)}%` } }),
+                /* @__PURE__ */ a3("span", { class: "fx-pin", style: { left: `${pct(at2)}%`, top: `${y3(values[at2])}px` } }),
+                tip && /* @__PURE__ */ a3("div", { class: "fx-tip", style: tipSide(pct(at2)), children: tip(at2) })
               ] })
             ]
           }
         )
       ] }),
-      /* @__PURE__ */ a3("div", { class: "fx-xlabels" + (showAxis ? "" : " bare"), "aria-hidden": "true", children: xLabels.map((l3) => /* @__PURE__ */ a3("span", { style: { left: `${pct2(l3.i)}%` }, children: l3.label }, l3.i)) })
+      /* @__PURE__ */ a3("div", { class: "fx-xlabels" + (showAxis ? "" : " bare"), "aria-hidden": "true", children: xLabels.map((l3) => /* @__PURE__ */ a3("span", { style: { left: `${pct(l3.i)}%` }, children: l3.label }, l3.i)) })
     ] });
   }
   function StackedBars({ columns: columns2, height = 260, format: format2, tip, label, lineless, onPick }) {
@@ -16789,8 +16901,8 @@
     });
     const lit2 = (from2, to) => !on2 || (on2.node ? on2.node === from2 || on2.node === to : false);
     const litNode = (id2) => !on2 || (on2.node ? on2.node === id2 || ls.some((l3) => l3.from === on2.node && l3.to === id2 || l3.to === on2.node && l3.from === id2) : on2.link !== void 0 && (bands[on2.link].l.from === id2 || bands[on2.link].l.to === id2));
-    const pct2 = (n4) => `${Math.round(n4 * 100)}%`;
-    const said2 = (p3) => `${p3.label}, ${money4(p3.value)}${p3.share < 0.9995 ? `, ${pct2(p3.share)}` : ""}`;
+    const pct = (n4) => `${Math.round(n4 * 100)}%`;
+    const said2 = (p3) => `${p3.label}, ${money4(p3.value)}${p3.share < 0.9995 ? `, ${pct(p3.share)}` : ""}`;
     const tip = on2?.link !== void 0 ? bands[on2.link] : null;
     return /* @__PURE__ */ a3(
       "figure",
@@ -16837,7 +16949,7 @@
                     money4(p3.value),
                     p3.share < 0.9995 && /* @__PURE__ */ a3("span", { class: "fx-spct", children: [
                       " (",
-                      pct2(p3.share),
+                      pct(p3.share),
                       ")"
                     ] })
                   ] })
@@ -19267,6 +19379,13 @@
     ] });
   }
 
+  // web/src/Spark.tsx
+  function Spark({ values, w: w2 = 96, h: h3 = 24, title }) {
+    const lo = Math.min(...values), hi = Math.max(...values), span = hi - lo || 1;
+    const points = values.map((v3, i3) => `${(i3 / Math.max(1, values.length - 1) * w2).toFixed(1)},${(h3 - 2 - (v3 - lo) / span * (h3 - 4)).toFixed(1)}`).join(" ");
+    return /* @__PURE__ */ a3("svg", { class: "spark", viewBox: `0 0 ${w2} ${h3}`, role: title ? "img" : void 0, "aria-label": title, children: /* @__PURE__ */ a3("polyline", { points, fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linejoin": "round", "stroke-linecap": "round" }) });
+  }
+
   // web/src/finances/tickers.ts
   var funds = {
     vanguard: ["VTI", "VOO", "VXUS", "BND", "BNDX", "VT", "VUG", "VTV", "VIG", "VYM", "VNQ", "VGT", "VB", "VO", "VEA", "VWO", "VTEB", "VGIT", "VGSH", "VTSAX", "VFIAX", "VTIAX", "VBTLX", "VTWAX", "VFFVX", "VTTSX", "VTHRX", "VTTVX", "VTIVX", "VFIFX"],
@@ -20073,14 +20192,14 @@
   }
   function Gain({ worth, paid }) {
     if (!(paid > 5e-3)) return null;
-    const pct2 = Math.round((worth - paid) / paid * 100);
+    const pct = Math.round((worth - paid) / paid * 100);
     return /* @__PURE__ */ a3("span", { class: "fx-cardgain", children: [
       /* @__PURE__ */ a3(Amount, { value: worth - paid, sign: true, tone: "auto", form: "full" }),
       " ",
-      /* @__PURE__ */ a3("span", { class: pct2 < 0 ? "fx-out" : pct2 > 0 ? "fx-in" : "", children: [
+      /* @__PURE__ */ a3("span", { class: pct < 0 ? "fx-out" : pct > 0 ? "fx-in" : "", children: [
         "(",
-        pct2 > 0 ? "+" : "",
-        pct2,
+        pct > 0 ? "+" : "",
+        pct,
         "%)"
       ] })
     ] });
@@ -24285,8 +24404,8 @@ ${pays}
   }
   function howFar(p3) {
     if (!p3 || !p3.total) return "";
-    const pct2 = Math.min(100, Math.floor(p3.done / p3.total * 100));
-    return `${p3.done.toLocaleString("en-US")} of ${p3.total.toLocaleString("en-US")} · ${pct2}%`;
+    const pct = Math.min(100, Math.floor(p3.done / p3.total * 100));
+    return `${p3.done.toLocaleString("en-US")} of ${p3.total.toLocaleString("en-US")} · ${pct}%`;
   }
   var needsFirst = (cause) => /no backup of your originals|nothing to compare/i.test(cause);
 
@@ -24383,11 +24502,11 @@ ${pays}
   }
   var toneWords = { ok: "Done", warn: "To look at", bad: "Failed" };
   function Bar({ title, p: p3, idle: idle2 }) {
-    const pct2 = p3 && p3.total ? Math.min(100, Math.round(p3.done / p3.total * 100)) : void 0;
+    const pct = p3 && p3.total ? Math.min(100, Math.round(p3.done / p3.total * 100)) : void 0;
     const left = p3?.eta ? p3.eta > 3600 ? `~${Math.floor(p3.eta / 3600)}h ${Math.round(p3.eta % 3600 / 60)}m left` : `~${Math.max(1, Math.round(p3.eta / 60))}m left` : "";
     return /* @__PURE__ */ a3("div", { class: "progress", children: [
-      /* @__PURE__ */ a3("div", { class: "track", role: "progressbar", "aria-label": title, "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": pct2, children: /* @__PURE__ */ a3("span", { class: "fill", style: { width: `${pct2 ?? 0}%` } }) }),
-      /* @__PURE__ */ a3("p", { class: "step", children: p3 ? `${p3.label} ${p3.done.toLocaleString()} of ${p3.total.toLocaleString()}${pct2 !== void 0 ? ` · ${pct2}%` : ""}${left ? " · " + left : ""}` : idle2 })
+      /* @__PURE__ */ a3("div", { class: "track", role: "progressbar", "aria-label": title, "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": pct, children: /* @__PURE__ */ a3("span", { class: "fill", style: { width: `${pct ?? 0}%` } }) }),
+      /* @__PURE__ */ a3("p", { class: "step", children: p3 ? `${p3.label} ${p3.done.toLocaleString()} of ${p3.total.toLocaleString()}${pct !== void 0 ? ` · ${pct}%` : ""}${left ? " · " + left : ""}` : idle2 })
     ] });
   }
   function JobPanel({ job: job2, stop: stop2, done, fix, again, settings: settings2, copy: copyText }) {
@@ -25159,7 +25278,7 @@ ${pays}
       ] })
     ] });
   }
-  var clock = (at2) => new Date(at2).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  var clock2 = (at2) => new Date(at2).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
   var showIn = osName === "mac" ? "Show in Finder" : osName === "windows" ? "Show in Explorer" : "Show the folder";
   function NeedsLookWidget({ d: d3, job: job2, act, wide: wide2 }) {
     const needs = d3.needs || [];
@@ -25274,7 +25393,7 @@ ${pays}
           sub: f4.undone ? "Put back where it came from" : `${f4.where} · ${(f4.did || []).join(" · ")}`,
           end: /* @__PURE__ */ a3($2, { children: [
             f4.undo && !f4.undone && !hostOnlyJob("inbox", "undo") && /* @__PURE__ */ a3(Go, { label: "Undo", job: job2, title: `Put ${f4.title} back where it came from`, onClick: () => act.run("inbox", "undo", [f4.id]) }),
-            /* @__PURE__ */ a3("span", { class: "muted tidywhen", children: clock(f4.at) })
+            /* @__PURE__ */ a3("span", { class: "muted tidywhen", children: clock2(f4.at) })
           ] })
         },
         f4.id
@@ -25408,16 +25527,16 @@ ${pays}
         const next = todos.find((t3) => t3.go && !t3.go.risky) || todos[0];
         const m3 = l3.found ? meterOf(l3) : void 0;
         const facts3 = l3.found ? factsOf(l3) : "";
-        const pct2 = m3 ? Math.round(m3.share * 100) : 0;
+        const pct = m3 ? Math.round(m3.share * 100) : 0;
         const never3 = k3 === "comics" && !l3.found && !Object.keys(l3.last || {}).length && awayBecause(d3, l3) !== "drive";
         return /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3("button", { type: "button", class: "tidytile " + hue(looks[k3].hue) + (l3.found ? "" : " away"), onClick: () => pick(k3), children: [
           /* @__PURE__ */ a3(LibIcon, { kind: k3 }),
           /* @__PURE__ */ a3("span", { class: "tidytilename", children: names3[k3] }),
           /* @__PURE__ */ a3("span", { class: "tidytilefacts", children: l3.found ? facts3 || "Not looked at yet" : never3 ? "No folder yet" : awayBecause(d3, l3) === "drive" ? "Drive not plugged in" : "Folder not found" }),
-          m3 && /* @__PURE__ */ a3("span", { class: "tidymeter", "aria-hidden": "true", children: /* @__PURE__ */ a3("span", { style: { width: `${pct2}%` } }) }),
+          m3 && /* @__PURE__ */ a3("span", { class: "tidymeter", "aria-hidden": "true", children: /* @__PURE__ */ a3("span", { style: { width: `${pct}%` } }) }),
           /* @__PURE__ */ a3("span", { class: "tidytilenext", children: [
             m3 && /* @__PURE__ */ a3("strong", { children: [
-              pct2,
+              pct,
               "% ",
               m3.words
             ] }),

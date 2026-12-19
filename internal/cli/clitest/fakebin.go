@@ -421,7 +421,10 @@ func FakeDockerMain(d string, args []string) int {
 		fmt.Println("Starting server")
 		fmt.Fprintln(os.Stderr, "Error: could not open the database at postgres://immich:"+os.Getenv("FAKE_LOG_SECRET")+"@db/immich")
 	case "system":
-		if arg(1) == "df" {
+		if arg(1) == "df" && arg(2) == "-v" {
+			// Each volume's size: one a compose project made, and an anonymous one.
+			fmt.Println(`{"Images":[],"Volumes":[{"Name":"homelab_budget_tracker_moneymatter-db","Labels":"com.docker.compose.project=homelab_budget_tracker,com.docker.compose.volume=moneymatter-db","Size":"212.4MB"},{"Name":"` + strings.Repeat("ab", 32) + `","Labels":"","Size":"1.1GB"}]}`)
+		} else if arg(1) == "df" {
 			fmt.Println(`{"Type":"Images","Size":"24.1GB","Reclaimable":"12.3GB (51%)"}`)
 			fmt.Println(`{"Type":"Build Cache","Size":"0B","Reclaimable":"0B"}`)
 		}

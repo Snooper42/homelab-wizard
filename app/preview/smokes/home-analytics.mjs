@@ -1,6 +1,6 @@
 // Home's smokes: Analytics, Subscriptions and the machine: memory, processor, free space.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
-import { memoryHigh, redDot, usageSeries, watchdog } from '../fixtures/home.mjs';
+import { fillingDisks, host, memoryHigh, redDot, usageSeries, watchdog } from '../fixtures/home.mjs';
 import { homeRows, openAppPage, toStatusPart } from '../fixtures/steps.mjs';
 
 export const homeAnalyticsSmokes = [
@@ -8,7 +8,7 @@ export const homeAnalyticsSmokes = [
   // (none on a container the catalog doesn't know, none on a phone that only looks); nothing when memory is fine.
   { name: 'Analytics: memory nearly full, the biggest apps each with Stop', screen: 'status', mock: { watchdog: { ...watchdog, memory: memoryHigh } }, run: async (page) => {
     await toStatusPart(page, 'analytics');
-    await page.waitForSelector('#memoryPressure:has-text("The apps use 94% of the 8.0 GB Docker has")', { timeout: 5000 });
+    await page.waitForSelector('#memoryPressure p:text-is("94% of 8.0 GB")', { timeout: 5000 });
     const rows = await page.locator('#memoryPressure li').allInnerTexts();
     if (rows.length !== 3 || !/Immich/.test(rows[0]) || !/2\.5 GB/.test(rows[0]) || !/900 MB/.test(rows[2])) throw new Error(`rows: ${JSON.stringify(rows)}`);
     if (await page.locator('#memoryPressure li:has-text("someones-own") button').count()) throw new Error('Stop on a container the catalog does not know');
@@ -286,20 +286,87 @@ export const homeAnalyticsSmokes = [
   } },
   // Analytics' Recent (Home audit A1): no column of nothing before any app has a line to draw; once they have, each row
   // has its line. An app using no memory has no sliver of a bar (A3).
-  { name: 'Analytics: Recent shows once there is a line to draw, and no memory is no bar', screen: 'status', mock: { usageSeries }, run: async (page) => {
-    // The page's clock, from a fresh load: Home samples every 10 seconds.
+  // UI PR 5 (the owner, Dec 18): no unlabelled Recent line in the table, at first or after readings; no memory is no bar.
+  { name: 'Analytics: no Recent column, and no memory is no bar', screen: 'status', mock: { usageSeries, machine: { free: 412e9, total: 994e9, low: false, power: 'plugged', keptAwake: true, memory: 16 * 2 ** 30 } }, run: async (page) => {
     await page.clock.install();
     await page.reload();
     await page.click('#statusSide button[data-key="analytics"]', { timeout: 5000 });
     await page.waitForSelector('#antApps .anttable tbody tr', { timeout: 5000 });
-    const heads = () => page.$$eval('#antApps thead th', (ths) => ths.map((t) => t.textContent));
-    if ((await heads()).includes('Recent')) throw new Error('Recent shows before any reading to draw: ' + (await heads()).join(', '));
     const zero = await page.$$eval('#antApps tbody tr', (rs) => rs.filter((r) => /\b0 MB\b/.test(r.textContent)).map((r) => r.querySelector('.antbar span').style.width));
     if (zero.some((w) => w !== '0%')) throw new Error('a bar for no memory: ' + zero.join(', '));
     await page.clock.runFor(65000);
     await page.waitForSelector('#statusPart .antimeline.cpu svg', { timeout: 5000 });
-    if (!(await heads()).includes('Recent')) throw new Error('no Recent once there are readings');
-    if (!(await page.locator('#antApps td.antspark svg').count())) throw new Error('no line in Recent');
+    const heads = await page.$$eval('#antApps thead th', (ths) => ths.map((t) => t.textContent.replace(/[↓↑]/g, '').trim()).filter(Boolean));
+    if (heads.join() !== 'App,Memory,CPU,Disk,Open') throw new Error('the columns: ' + heads.join(', '));
+    if (await page.locator('#antApps .spark, #antCpu .spark, #antMem .spark').count()) throw new Error('a sparkline left in a card or the table');
+    for (const id of ['antCpu', 'antMem']) if (!(await page.locator(`#${id} .antmeter`).count())) throw new Error(`no bar in ${id}`);
+    if ((await page.textContent('#antMem .anthead .muted')).trim() !== '16 GB') throw new Error('the memory it has: ' + await page.textContent('#antMem .anthead'));
+    if ((await page.textContent('#antTime h2')).trim() !== 'Since launch') throw new Error('the chart says ' + await page.textContent('#antTime h2'));
+    if (!/^\d+\.\d%$/.test((await page.textContent('#antApps tbody tr td:nth-child(3)')).trim())) throw new Error('CPU not to a tenth');
+  } },
+  // A helper no app lists (Immich's machine learning) is Immich's, in its memory and its processor alike, and Immich's
+  // disk is its photos and its database's volume, not a dash.
+  { name: 'Analytics: Immich is one row, with its helper, its photos and its volumes', screen: 'status', mock: { usageSeries }, run: async (page) => {
+    await toStatusPart(page, 'analytics');
+    await page.waitForSelector('#antApps tbody tr[data-app="immich-server"]', { timeout: 8000 });
+    if (await page.locator('#antApps tbody tr[data-app="immich-machine-learning"]').count()) throw new Error('Immich machine learning is its own row');
+    const disk = (await page.textContent('#antApps tbody tr[data-app="immich-server"] td:nth-child(4)')).trim();
+    if (disk !== '584 GB') throw new Error('Immich on disk: ' + disk);
+    if (!/Immich/.test(await page.textContent('#antMem .antwho'))) throw new Error('the top app for memory: ' + await page.textContent('#antMem .antwho'));
+  } },
+  // Sort by any column, a dash last either way, kept for the next visit (in the window, never .env).
+  { name: 'Analytics: the Apps table sorts by each column, dashes last, and keeps it', screen: 'status', mock: { usageSeries }, run: async (page) => {
+    await toStatusPart(page, 'analytics');
+    await page.waitForSelector('#antApps tbody tr', { timeout: 8000 });
+    const col = (n) => page.$$eval(`#antApps tbody td:nth-child(${n})`, (ts) => ts.map((t) => t.textContent.trim()));
+    const bytes = (t) => t === '—' ? null : parseFloat(t) * (/TB/.test(t) ? 1e6 : /GB/.test(t) ? 1e3 : /KB/.test(t) ? 1e-3 : 1);
+    await page.click('#antApps th button:has-text("Disk")');
+    let d = await col(4);
+    if (d.at(-1) !== '—' || d.indexOf('—') !== d.length - d.filter((x) => x === '—').length) throw new Error('a dash before a figure, heaviest first: ' + d.join(', '));
+    const nums = d.filter((x) => x !== '—').map(bytes);
+    if (nums.some((n, i) => i && n > nums[i - 1])) throw new Error('Disk not heaviest first: ' + d.join(', '));
+    await page.click('#antApps th button:has-text("Disk")');
+    d = await col(4);
+    if (d.at(-1) !== '—') throw new Error('lightest first puts a dash ahead: ' + d.join(', '));
+    if ((await page.getAttribute('#antApps th:nth-child(4)', 'aria-sort')) !== 'ascending') throw new Error('the header does not say the order');
+    await page.click('#antApps th button:has-text("CPU")');
+    const c = (await col(3)).map(parseFloat);
+    if (c.some((n, i) => i && n > c[i - 1])) throw new Error('CPU not busiest first: ' + c.join(', '));
+    const kept = await page.evaluate(() => localStorage.getItem('homelab.analyticsSort'));
+    if (!/"cpu"/.test(kept || '')) throw new Error('the order is not kept: ' + kept);
+    await page.click('#statusSide button[data-key="overview"]');
+    await toStatusPart(page, 'analytics');
+    await page.waitForSelector('#antApps th[aria-sort="descending"] button:has-text("CPU")', { timeout: 5000 });
+    const env = await page.evaluate(() => JSON.stringify(window.__MOCK.saved || {}));
+    if (/analyticsSort|cpu/.test(env)) throw new Error('the order went into Settings: ' + env);
+  } },
+  // Category and search narrow the table to every match (no top 10), with what they add up to.
+  { name: 'Analytics: Category and Search narrow the table and say what it adds up to', screen: 'status', mock: { usageSeries }, run: async (page) => {
+    await toStatusPart(page, 'analytics');
+    await page.waitForSelector('#antApps tbody tr', { timeout: 8000 });
+    if (await page.locator('#antSubtotal').count()) throw new Error('a subtotal with nothing picked');
+    const media = await page.$eval('#antCat', (s) => [...s.options].find((o) => /^Media$/.test(o.textContent))?.value);
+    if (!media) throw new Error('no Media in Category: ' + await page.$eval('#antCat', (s) => [...s.options].map((o) => o.textContent).join(', ')));
+    await page.selectOption('#antCat', media);
+    const apps = await page.$$eval('#antApps tbody tr', (rs) => rs.map((r) => r.dataset.app));
+    if (!apps.length || apps.some((a) => !['jellyfin', 'immich-server', 'navidrome'].includes(a))) throw new Error('Media shows ' + apps.join(', '));
+    const sub = await page.textContent('#antSubtotal');
+    if (!new RegExp(`^Media · ${apps.length} apps? · [\\d.]+ (MB|GB)( · [\\d.]+ (MB|GB|TB))?$`).test(sub)) throw new Error('the subtotal: ' + sub);
+    await page.selectOption('#antCat', '');
+    await page.fill('#antFind', 'vault');
+    await page.waitForFunction(() => document.querySelectorAll('#antApps tbody tr').length === 1, null, { timeout: 3000 });
+    if (!/^1 app · /.test(await page.textContent('#antSubtotal'))) throw new Error('the subtotal for a search: ' + await page.textContent('#antSubtotal'));
+    await page.fill('#antFind', 'zzz');
+    await page.waitForSelector('#antApps .antwait:text-is("No match")', { timeout: 3000 });
+    if (await page.locator('#antApps .antall').count()) throw new Error('Show all with a search');
+  } },
+  // A drive getting full is in its colour on Analytics as on Home: the figure, the word and the bar.
+  { name: 'Analytics: Drives getting full in yellow, as Home says it', screen: 'status', mock: { host: { ...host, disks: fillingDisks } }, run: async (page) => {
+    await toStatusPart(page, 'analytics');
+    await page.waitForSelector('#antDisk .antfig.warn', { timeout: 8000 });
+    if ((await page.textContent('#antDisk .diskfull')).trim() !== 'Getting full') throw new Error('the word: ' + await page.textContent('#antDisk .antline'));
+    if (!(await page.locator('#antDisk .antmeter.warn').count())) throw new Error('the bar is not in its warning colour');
+    for (const k of ['apps', 'photos']) if (!(await page.locator(`#antDisk .antlegend .${k}`).count())) throw new Error('no ' + k + ' in the bar');
   } },
   // Analytics (the owner, Nov 25): second in Status' menu; Processor, Memory and Drives drawn in every state (a dash before
   // the first read), the timeline once samples come, and each app's use heaviest first, 8 then Show all.

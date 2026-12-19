@@ -9,7 +9,7 @@ import { shellNavChanged } from '../parts/Crumbs';
 import { goToPart, mountSideDropdown, mountSideMenu, sideIcons } from '../parts/SideMenu';
 import { catalog, leaveStore, openCustom, openInstall, openStack, showStore } from '../screens/choose';
 import { drawPanel, pageOpener } from '../screens/status';
-import { totals, usageHistory } from './appUsage';
+import { totals } from './appUsage';
 import { keepsTabs, tabChanged } from '../tabs';
 import { mountAnalytics } from './Analytics';
 import { icons, wantIcons } from './appIcons';
@@ -81,8 +81,8 @@ export function drawStatusPart() {
     usePart('analytics');
     const disk = remote() ? state.phoneMachine : machineNow()?.i.disks?.[0] || null;
     mountAnalytics($('statusPart'), {
-      stats: state.lastStats, history: usageHistory, totals, cores: remote() ? undefined : navigator.hardwareConcurrency || undefined,
-      disk: disk && disk.total ? { free: disk.free, total: disk.total, low: disk.low } : null, storage: state.lastStorage,
+      stats: state.lastStats, totals, cores: remote() ? undefined : navigator.hardwareConcurrency || undefined, ram: remote() ? undefined : state.phoneMachine?.memory || undefined,
+      disk: disk && disk.total ? { free: disk.free, total: disk.total, low: disk.low, filling: 'filling' in disk ? !!disk.filling : false } : null, storage: state.lastStorage,
       apps: state.lastStatus?.apps || [], catalog, icons, page: (a) => pageOpener.open(a.id),
       // Memory nearly full (the watchdog's): Stop on one of the biggest, as its row's Stop.
       pressure: state.lastWatch?.memory || null,

@@ -194,6 +194,46 @@ func ParseDiskUsage(out []byte) ([]Usage, error) {
 	return usage, nil
 }
 
+// Volume is one named volume and what it takes on disk, as `docker system
+// df -v` reads it ("1.2GB").
+type Volume struct {
+	Name   string `json:"Name"`
+	Labels string `json:"Labels"` // "com.docker.compose.project=…,com.docker.compose.volume=moneymatter-db"
+	Size   string `json:"Size"`
+}
+
+// ComposeName is the volume's name in its compose file ("moneymatter-db"),
+// from the label compose gives it; its full name for one compose didn't make.
+func (v Volume) ComposeName() string {
+	for _, l := range strings.Split(v.Labels, ",") {
+		if name, ok := strings.CutPrefix(l, "com.docker.compose.volume="); ok && name != "" {
+			return name
+		}
+	}
+	return v.Name
+}
+
+// Volumes reads each volume's size with `docker system df -v`. It walks every
+// volume, so it is for the nightly run, not a page's poll.
+func (c *Client) Volumes(ctx context.Context) ([]Volume, error) {
+	out, err := c.Runner.Output(ctx, c.Bin, "system", "df", "-v", "--format", "{{json .}}")
+	if err != nil {
+		return nil, err
+	}
+	return ParseVolumes(out)
+}
+
+// ParseVolumes reads the Volumes of `docker system df -v --format {{json .}}`.
+func ParseVolumes(out []byte) ([]Volume, error) {
+	var df struct {
+		Volumes []Volume `json:"Volumes"`
+	}
+	if err := json.Unmarshal(bytes.TrimSpace(out), &df); err != nil {
+		return nil, fmt.Errorf("docker system df -v: %w", err)
+	}
+	return df.Volumes, nil
+}
+
 // ComposeVersion returns the compose plugin version.
 func (c *Client) ComposeVersion(ctx context.Context) (string, error) {
 	out, err := c.Runner.Output(ctx, c.Bin, "compose", "version", "--short")

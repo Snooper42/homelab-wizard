@@ -9,6 +9,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/backup"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
+	"github.com/Snooper42/homelab-wizard/internal/storage"
 )
 
 func TestBackupWritesVerifiedFiles(t *testing.T) {
@@ -54,6 +55,10 @@ func TestBackupWritesVerifiedFiles(t *testing.T) {
 	}
 	if _, ok := nights[0].Apps["immich-database"]; ok {
 		t.Errorf("an app not installed has a result: %+v", nights[0].Apps)
+	}
+	// MoneyMatter's database lives in a named volume, not data/appdata: the night measures it for Analytics.
+	if vols := storage.Load(storage.Path(root)).Volumes; len(vols) != 1 || vols[0].App != "moneymatter-db" || vols[0].Bytes != 212400000 {
+		t.Errorf("the volumes measured: %+v", vols)
 	}
 }
 
