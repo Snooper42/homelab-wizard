@@ -242,6 +242,18 @@ const alertLog = [
   { id: 2, at: hoursAgo(14), topic: 'tunnel-watchdog', title: 'Homelab: something is down', body: 'vikunja: not answering', priority: 4, checks: ['vikunja'], clearedAt: hoursAgo(13.6) },
   { id: 1, at: hoursAgo(50), topic: 'watchtower', title: 'Homelab: an update was rolled back', body: 'Navidrome' },
 ];
+// Alerts as the homelab words them, for Settings › Alerts' history: a watchdog failure naming an app with the
+// CLI's hint, a crash with its output, a night that updated many apps, a recovery, and a reminder.
+const alertLogRich = [
+  { id: 16, at: hoursAgo(0.3), topic: 'tunnel-watchdog', title: 'Homelab: something is down', body: 'mealie: keeps restarting (homelab logs mealie says why)', priority: 4, checks: ['mealie'] },
+  { id: 15, at: hoursAgo(1), topic: 'tunnel-watchdog', title: 'Homelab: recovered', body: 'photos.example.com answering again', priority: 3 },
+  { id: 14, at: hoursAgo(3), topic: 'tunnel-watchdog', title: 'Homelab: the background agent stopped', body: 'The background agent crashed while watching the apps.\npanic: runtime error: index out of range [3] with length 3\n\ngoroutine 1 [running]:\n  main.(*homelab).watchdog(0xc000120000)\n  \t/build/cmd/homelab/watchdog.go:212 +0x1f4', priority: 4 },
+  { id: 13, at: hoursAgo(20), topic: 'watchtower', title: 'Homelab: apps updated tonight', body: "Updated: Immich, Jellyfin, Navidrome, Sonarr, Radarr. Each one's data was copied first; homelab rollback <app> goes back for a week." },
+  { id: 12, at: hoursAgo(30), topic: 'tunnel-watchdog', title: 'Homelab: something is down', body: 'vikunja: not answering', priority: 4, checks: ['vikunja'], clearedAt: hoursAgo(29.5) },
+  { id: 11, at: hoursAgo(50), topic: 'watchtower', title: 'Homelab: an update was rolled back', body: 'Navidrome' },
+  { id: 10, at: hoursAgo(60), topic: 'tunnel-watchdog', title: 'A Finances reminder', priority: 3 },
+  ...Array.from({ length: 6 }, (_, i) => ({ id: 9 - i, at: hoursAgo(70 + i * 12), topic: 'duplicati-alerts', title: 'Homelab: backup finished', body: 'Photos' })),
+];
 // Clicks through the buttons that run commands, against the fake backend
 // (node app/preview/shoot.mjs --smoke, or make app-smoke): each must finish
 // with its success text and no script error.
@@ -309,4 +321,4 @@ const noEngineSteps = [
 ];
 // The first run's steps (DEV-10): the homelab not started yet, the one step the Welcome runs itself.
 const firstSteps = [{ id: 'started', title: 'The homelab is started', why: "Your homelab's own apps start.", state: 'todo', run: [['up', '--apply']], runLabel: 'Start the homelab' }];
-export { firstSteps, noEngineSteps, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, notesAsked, notesNone, notesView, actionLog, alertLog, alerts, apps, backups, blocked, cliLog, cliPreview, cliSteps, crashed, dnsOnMac, dnsReached, dnsUnreached, done, dumped, duplicatiJobs, envFor, fillingDisks, health, help, history, host, installed, logs, longWeek, memoryHigh, navidromeLog, ownStack, pageMock, pastedRead, people, phones, protection, qbit, redDot, runningToo, sampleIcon, savingsHistory, savingsRows, section, settings, setup, status, stoppedByItself, tests, tinyIcon, update, upgrade, usage, usageSeries, watchdog, withOwnStack, withWallos };
+export { alertLogRich, firstSteps, noEngineSteps, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, notesAsked, notesNone, notesView, actionLog, alertLog, alerts, apps, backups, blocked, cliLog, cliPreview, cliSteps, crashed, dnsOnMac, dnsReached, dnsUnreached, done, dumped, duplicatiJobs, envFor, fillingDisks, health, help, history, host, installed, logs, longWeek, memoryHigh, navidromeLog, ownStack, pageMock, pastedRead, people, phones, protection, qbit, redDot, runningToo, sampleIcon, savingsHistory, savingsRows, section, settings, setup, status, stoppedByItself, tests, tinyIcon, update, upgrade, usage, usageSeries, watchdog, withOwnStack, withWallos };
