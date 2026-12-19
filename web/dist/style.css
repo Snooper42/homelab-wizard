@@ -3365,7 +3365,7 @@ html.companion #phoneReport { order:1; }
 .storesaves .what { display:flex; flex-direction:column; } .storesaves .what strong { color:var(--text); } .storesaves .what .muted, .storesaves .cond { font-size:13px; }
 .storesaves .price { color:var(--text); font-variant-numeric:tabular-nums; text-align:right; } .storesaves .price .muted { font-size:13px; }
 .storesaves .cond { grid-column:1 / -1; }
-.storeworks .storeapps { padding:0; margin:0 -12px; } .storeworks .storeapp .muted { white-space:normal; }
+.storeworks .storeapps { padding:0; margin:0 -12px; } .storeworks .storeapp .muted { white-space:normal; } .storeworks .storeapp { align-items:flex-start; } .storeworks .storeapp > :first-child { margin-top:2px; }
 .storedocs { display:grid; gap:10px; }
 .storedocs summary { list-style:none; display:flex; align-items:center; gap:8px; cursor:default; } .storedocs summary::-webkit-details-marker { display:none; }
 .storedocs summary::before { content:'›'; display:inline-block; width:10px; color:var(--muted); transition:transform .15s; } .storedocs details[open] > summary::before { transform:rotate(90deg); }
@@ -3824,6 +3824,8 @@ aside.plan .inputshead .pill { font-size:11px; }
 #inputs .setstate { display:inline-flex; align-items:center; gap:4px; font-size:13px; }
 #inputs .setstate .icon { width:14px; height:14px; }
 .planRunning { color:var(--text); }
+/* In the narrow Plan card, an app with its state (Immich · Running) takes the row; a bare name keeps two to a row. */
+#storePlan .planRunning { grid-template-columns:minmax(0, 1fr); } #storePlan .planApps li { min-width:0; }
 
 /* An installed app's page (UI PR 3): Stop's ▾ (Stop for a while) joined to it, as one control. */
 .btngroup > .menuwrap > .btn.caret { border-radius:0 8px 8px 0; margin-left:-1px; padding-left:8px; padding-right:8px; }
@@ -4004,6 +4006,55 @@ table.copies td.go .iconbtn { color:var(--muted); font-size:16px; width:20px; mi
   #copiesCard #backupRows > tr > :is(th, td).go { width:20px; min-width:20px; padding:0; }
   #copiesCard #backupRows > tr.copy > td.when { padding-right:8px; white-space:normal; }
 }
+/* An app to add, as the owner's picked mock-up (Dec 19): its name with its kind and Install, what it replaces as one
+ * strip with its price, then its words in a column a reader can follow, short facts in a column beside them. */
+#statusStore { grid-template-columns:minmax(0, 1fr) 300px; grid-template-rows:auto auto 1fr; grid-template-areas:"head head" "notes plan" "notes facts"; column-gap:40px; }
+#storeFacts, #storePlan { align-self:start; }
+#storeFacts { margin-bottom:0; }
+#storePlan { margin-bottom:22px; }
+.storehead .titlerow { align-items:center; }
+.storehead .titlerow .pill.storecat { background:var(--sunken); color:var(--muted); }
+/* Just this app, nothing waiting and nothing to fill in: Install at the header's right, over its name's row, the Plan
+ * card's words and its Details gone (what an install writes is the CLI's to show); the strip under the name stays whole. */
+/* No guide text: the plan and facts sit side by side instead of beside an empty column. */
+#statusStore:has(.storeapphead):has(#storeNotes:empty) { grid-template-rows:auto 1fr; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); grid-template-areas:"head head" "plan facts"; max-width:900px; }
+#statusStore:has(.storeapphead):has(#plan .plansimple):not(:has(#inputs .field, #inputs .setrow)) { grid-template-rows:auto 1fr; grid-template-areas:"head head" "notes facts"; }
+#statusStore:has(.storeapphead):has(#plan .plansimple):not(:has(#inputs .field, #inputs .setrow)) #storePlan { grid-area:head; justify-self:end; align-self:start; z-index:1; width:auto; margin:30px 0 0; background:none; border:0; box-shadow:none; padding:0; }
+#statusStore:has(.storeapphead):has(#plan .plansimple):not(:has(#inputs .field, #inputs .setrow)) #storePlan :is(h2, .planLead, .planApps, #plan details, #installDetails:not([open])) { display:none; }
+#statusStore:has(.storeapphead):has(#plan .plansimple):not(:has(#inputs .field, #inputs .setrow)) #storePlan #installBtn { width:auto; min-width:140px; margin:0; display:block; }
+#statusStore:has(.storeapphead):has(#plan .plansimple):not(:has(#inputs .field, #inputs .setrow)) .storehead .who { padding-right:170px; }
+.storereplaces { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; margin:16px 0 0; padding:11px 16px; border-radius:10px; font-size:14px;
+  background:linear-gradient(90deg, color-mix(in srgb, var(--ok) 12%, transparent), color-mix(in srgb, var(--ok) 3%, transparent)); border:1px solid color-mix(in srgb, var(--ok) 24%, transparent); }
+.storereplaces strong { color:var(--text); }
+.storereplaces .price { margin-left:auto; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.storereplaces .price b { color:var(--ok); }
+#storeNotes { gap:28px; max-width:720px; align-content:start; }
+#storeNotes .storesection h2 { margin:0 0 8px; font-size:17px; font-weight:650; color:var(--text); }
+.storesection p, .storesection li { line-height:1.55; }
+.storesection p { margin:0; }
+.storetips { margin:0; display:grid; }
+.storetips > div { display:grid; grid-template-columns:170px minmax(0, 1fr); column-gap:16px; padding:10px 0; border-top:1px solid var(--line); }
+.storetips > div:first-child { border-top:0; padding-top:2px; }
+.storetips > div.plain { grid-template-columns:minmax(0, 1fr); }
+.storetips dt { font-weight:600; color:var(--text); }
+.storetips dd { margin:0; color:var(--muted); }
+.storesection code, .storefactlist code { font:12.5px ui-monospace, "SF Mono", Menlo, monospace; background:var(--sunken); border:1px solid var(--line); padding:1px 6px; border-radius:6px; color:var(--text); }
+.storefactlist { margin:0; display:grid; gap:14px; font-size:14px; }
+.storefactlist .goes { display:block; }
+.storefact dt { font-size:13px; font-weight:600; color:var(--muted); margin-bottom:2px; }
+.storefact dd { margin:0; color:var(--text); overflow-wrap:anywhere; }
+.storefact.warn dd { color:var(--warn); }
+.storedocs details + details { margin-top:14px; }
+.storedocs summary h2 { display:inline; margin:0; }
+@container (max-width: 760px) {
+  #statusStore, #statusStore:has(.storeapphead):has(#storeNotes:empty), #statusStore:has(.storeapphead):has(#plan .plansimple):not(:has(#inputs .field, #inputs .setrow)) { grid-template-columns:minmax(0, 1fr); grid-template-areas:"head" "plan" "facts" "notes"; }
+  #statusStore:has(.storeapphead):has(#plan .plansimple):not(:has(#inputs .field, #inputs .setrow)) #storePlan { grid-area:plan; justify-self:stretch; margin:0 0 22px; }
+  #statusStore:has(.storeapphead):has(#plan .plansimple):not(:has(#inputs .field, #inputs .setrow)) .storehead .who { padding-right:0; }
+  #statusStore:has(.storeapphead):has(#plan .plansimple):not(:has(#inputs .field, #inputs .setrow)) #storePlan #installBtn { width:100%; margin:0; }
+  #storeFacts { margin-bottom:22px; }
+  .storetips > div { grid-template-columns:minmax(0, 1fr); row-gap:2px; }
+}
+@container (max-width: 520px) { .storereplaces .how { display:none; } }
 /* Fix it's rows (status/FixRows.tsx): the app, why, and what Fix it does or did. */
 .fixrows { list-style:none; margin:4px 0 0; padding:0; border:1px solid var(--line); border-radius:12px; overflow:hidden; }
 .fixrows li { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:12px; align-items:center; padding:10px 12px; border-top:1px solid var(--line); font-size:13px; }

@@ -240,18 +240,42 @@ export const homeAddSmokes = [
     if (goes.includes('navidrome')) throw new Error('an app you run is suggested');
     await page.click('#statusPart .cattiles:first-of-type > li[data-app="beets"] .catname');
     await page.waitForSelector('#status[data-part="add"] #storeHead h1:text-is("beets")', { timeout: 5000 });
-    await page.waitForSelector('#storeNotes .aboutnote:has-text("Goes with Navidrome, which you run: Tags and sorts the music")', { timeout: 5000 });
-    await page.waitForSelector('#storePlan #plan:has-text("beets")', { timeout: 5000 });
+    // What it goes with is one row: Navidrome marked as running, why on hover, and no note that says it again.
+    const nav = page.locator('#storeFacts .storefact:has(dt:text-is("Goes with")) .goes[data-app="navidrome"]');
+    await nav.locator('.ok:text-is("· Running")').waitFor({ timeout: 5000 });
+    if (!/^Tags and sorts the music/.test(await nav.getAttribute('title') || '')) throw new Error('why beets goes with Navidrome is not on hover');
+    if (await page.locator('#storeFacts .storefact dt:text-is("Goes with")').count() !== 1) throw new Error('Goes with said in more than one row');
+    if (await page.locator('#storeFacts .aboutnote', { hasText: 'which you run' }).count()) throw new Error('a note repeats what Goes with says');
+    // beets alone: its Install by its name, no list of one under a Plan heading (the owner's picked mock-up, Dec 19).
+    await page.waitForSelector('#storePlan #installBtn:not([disabled])', { timeout: 5000 });
+    if (await page.isVisible('#storePlan .planLead') || await page.isVisible('#storePlan h2')) throw new Error('a Plan card for the page\'s one app');
     await closeSheet(page);
     await findApp(page, 'paperless');
     const ai = await page.$$eval('#statusPart .cattile.toadd', (ls) => ls.map((l) => l.dataset.app));
     let found = false;
     for (const id of ai) {
       await installSheet(page, id);
-      if (await page.locator('#storeNotes .aboutnote').filter({ hasText: 'Goes with Paperless-ngx, which you run: Titles, tags, and correspondents' }).count()) found = true;
+      const pl = page.locator('#storeFacts .goes[data-app="paperless"]');
+      if (await pl.count() && /^Titles, tags, and correspondents/.test(await pl.getAttribute('title') || '') && await pl.locator('.ok').count()) found = true;
       await closeSheet(page);
     }
     if (!found) throw new Error('no app says it goes with Paperless-ngx');
+  } },
+  // Day to day: a tip that names its subject, bold or a short plain "Phone app:", is a row with that name on the
+  // left; a tip that only starts in bold, or a long lead-in, stays one sentence across the whole row.
+  { name: 'An app to add: Day to day names each tip by its subject', screen: 'status', mock: { guides: { ...guides, kopia: { ...guides.kopia, everyday: [
+    '**Snapshots:** each one is a whole copy you can browse.',
+    'Phone app: none; the web page works on a phone.',
+    '**Policies** (on the left) say how long copies are kept.',
+    'When a snapshot fails to finish: open its log from the list.',
+  ] } } }, run: async (page) => {
+    await findApp(page, 'kopia');
+    await installSheet(page, 'kopia');
+    // Its note is read after the page opens: wait for its tips before reading them.
+    await page.waitForSelector('#storeNotes .storetips > div', { timeout: 5000 });
+    const tips = await page.$$eval('#storeNotes .storetips > div', (ds) => ds.map((d) => [d.querySelector('dt')?.textContent || '', d.querySelector('dd')?.textContent || d.textContent]));
+    const want = [['Snapshots', 'Each one is a whole copy you can browse.'], ['Phone app', 'None; the web page works on a phone.'], ['', 'Policies (on the left) say how long copies are kept.'], ['', 'When a snapshot fails to finish: open its log from the list.']];
+    if (JSON.stringify(tips.map(([k, v]) => [k, v.trim()])) !== JSON.stringify(want)) throw new Error('tips read ' + JSON.stringify(tips));
   } },
   // An app's page before it's installed reads its note: what it does, the day to day, what it works with (each opening
   // its own page), setting it up, and where to read more; and what it can replace, at its price, from Subscriptions.
@@ -259,13 +283,14 @@ export const homeAddSmokes = [
     await findApp(page, 'kopia');
     await installSheet(page, 'kopia');
     await page.waitForSelector('#storeNotes .storeabout:has-text("A second backup of the homelab, made by different software")', { timeout: 5000 });
-    await page.waitForSelector('#storeNotes .guidefact:has-text("Uses about 300 MB of memory")', { timeout: 3000 });
+    await page.waitForSelector('#storeFacts .guidefact:has(dt:text-is("Memory")) dd:text-is("About 300 MB when busy")', { timeout: 3000 });
     // Setting it up, with its Terminal commands, folded until opened (the owner, Dec 18).
     if (await page.isVisible('#storeNotes .storedocs ol > li')) throw new Error('Setting it up shows its steps before it is opened');
     await page.click('#storeNotes .storedocs summary:has-text("Setting it up")');
     await page.waitForSelector('#storeNotes .storedocs ol > li code:text-is("./homelab install kopia")', { timeout: 3000 });
-    await page.waitForSelector('#storeNotes .storeuse li strong:text-is("Snapshots:")', { timeout: 3000 });
-    if (await page.locator('#storeNotes .storesaves').count()) throw new Error('Kopia is not counted against a subscription, yet its page lists one');
+    // Day to day as rows, each tip's name to its left (the owner's picked mock-up, Dec 19).
+    await page.waitForSelector('#storeNotes .storeuse .storetips dt:text-is("Snapshots")', { timeout: 3000 });
+    if (await page.locator('#storeHead .storereplaces').count()) throw new Error('Kopia is not counted against a subscription, yet its page lists one');
     await page.click('#storeNotes .storelearn a:text-is("kopia.io")');
     await page.waitForFunction(() => window.__MOCK.opened === 'https://kopia.io', null, { timeout: 3000 })
       .catch(async () => { throw new Error('Learn more opened ' + (await page.evaluate(() => window.__MOCK.opened))); });
@@ -273,26 +298,43 @@ export const homeAddSmokes = [
     await page.waitForSelector('#statusStore', { state: 'hidden', timeout: 5000 });
     await findApp(page, 'tandoor');
     await installSheet(page, 'tandoor');
-    await page.waitForSelector('#storeNotes .storesaves li:has-text("Plan to Eat"):has-text("$5.95 a month")', { timeout: 5000 });
-    await page.waitForSelector('#storeNotes .storesaves .pill:text-is("Up to $49 a year")', { timeout: 3000 });
+    // What it replaces, once, under its name: one price, the year's; the monthly plan on hover (Dec 19).
+    const strip = '#storeHead .storereplaces:has(strong:text-is("Plan to Eat"))';
+    await page.waitForSelector(strip, { timeout: 5000 });
+    if (!/^\$\d+ a year$/.test((await page.textContent(strip + ' .price')).trim())) throw new Error('its price: ' + await page.textContent(strip + ' .price'));
+    if (!/\$5\.95 a month/.test(await page.getAttribute(strip, 'title') || '')) throw new Error('its monthly plan is not on hover');
+    if (await page.locator('#storeNotes .storesaves, #storeNotes .storereplaces').count()) throw new Error('what it replaces is said twice');
     await closeSheet(page);
   } },
+  // On a phone, the strip keeps Replaces, the service and its price on one line: how it replaces it, which would wrap
+  // to a line of its own starting "·", is on hover only there, and still shown at the desktop's width.
+  ...[[undefined, true], [['companion', 'can-change'], false]].map(([phone, shown]) => ({ name: `An app to add: what it replaces fits its strip${phone ? ', on the phone' : ''}`, screen: 'status', phone, run: async (page) => {
+    await findApp(page, 'tandoor');
+    await installSheet(page, 'tandoor');
+    const strip = '#storeHead .storereplaces:has(strong:text-is("Plan to Eat"))';
+    await page.waitForSelector(strip, { timeout: 5000 });
+    if ((await page.isVisible(strip + ' .how')) !== shown) throw new Error(`how it replaces it is ${shown ? 'hidden' : 'shown'}`);
+    if (!/does the same job|the same thing, at home|your own media instead/.test(await page.getAttribute(strip, 'title') || '')) throw new Error('how it replaces it is not on hover');
+    // Its parts' tops within a few pixels of each other (baseline-aligned, of different sizes): one line.
+    const spread = await page.$eval(strip, (e) => { const tops = [...e.children].filter((c) => c.checkVisibility()).map((c) => c.getBoundingClientRect().top); return Math.max(...tops) - Math.min(...tops); });
+    if (spread > 8) throw new Error(`the strip wraps: its parts' tops ${Math.round(spread)}px apart`);
+  } })),
   // Two apps that do the same job: an app's page says which one you already run and why one might keep one or both,
   // from whichever side the pair is written; an app you run is a tile of its own, not one to add.
   { name: 'Find an app: an app that does what one you run does says so', screen: 'status', run: async (page) => {
     await findApp(page, 'kavita');
     await installSheet(page, 'kavita');
-    await page.locator('#storeNotes .aboutnote').filter({ hasText: 'You already run Komga: Both read comics and manga from the same folders' }).waitFor({ timeout: 5000 });
-    await page.locator('#storeNotes .aboutnote').filter({ hasText: 'You already run Calibre-Web: Both serve your e-books' }).waitFor({ timeout: 3000 });
+    await page.locator('#storeFacts .aboutnote').filter({ hasText: 'You already run Komga: Both read comics and manga from the same folders' }).waitFor({ timeout: 5000 });
+    await page.locator('#storeFacts .aboutnote').filter({ hasText: 'You already run Calibre-Web: Both serve your e-books' }).waitFor({ timeout: 3000 });
     await closeSheet(page);
     // Written on Mealie's side, said on Tandoor's; Mealie is installed though stopped.
     await findApp(page, 'tandoor');
     await installSheet(page, 'tandoor');
-    await page.locator('#storeNotes .aboutnote').filter({ hasText: 'You already run Mealie: Both keep recipes' }).waitFor({ timeout: 3000 });
+    await page.locator('#storeFacts .aboutnote').filter({ hasText: 'You already run Mealie: Both keep recipes' }).waitFor({ timeout: 3000 });
     await closeSheet(page);
     await findApp(page, 'kopia');
     await installSheet(page, 'kopia');
-    await page.locator('#storeNotes .aboutnote').filter({ hasText: 'You already run Duplicati: Meant to run beside it' }).waitFor({ timeout: 3000 });
+    await page.locator('#storeFacts .aboutnote').filter({ hasText: 'You already run Duplicati: Meant to run beside it' }).waitFor({ timeout: 3000 });
     await closeSheet(page);
     // Komga runs: its tile is its own, with no page to add it.
     await findApp(page, 'komga');
@@ -301,28 +343,28 @@ export const homeAddSmokes = [
   } },
   { name: 'Find an app as a Mac: Beszel sees the VM, Frigate the processor', screen: 'status', run: async (page) => {
     await pick(page, 'beszel');
-    await page.waitForSelector('#storeNotes .aboutnote:has-text("OrbStack\'s Linux VM")', { timeout: 5000 });
+    await page.waitForSelector('#storeFacts .aboutnote:has-text("OrbStack\'s Linux VM")', { timeout: 5000 });
     await closeSheet(page);
     await pick(page, 'frigate');
-    await page.waitForSelector('#storeNotes .aboutnote:has-text("containers reach no Coral")', { timeout: 5000 });
+    await page.waitForSelector('#storeFacts .aboutnote:has-text("containers reach no Coral")', { timeout: 5000 });
   } },
   { name: 'Find an app as Windows: what Beszel and Frigate do there', screen: 'status', mock: { platform: 'Win32', host: { ...host, os: 'Windows 11 24H2', machine: 'this PC' } }, run: async (page) => {
     await pick(page, 'beszel');
-    await page.waitForSelector('#storeNotes .aboutnote:has-text("Docker Desktop\'s WSL VM")', { timeout: 5000 });
+    await page.waitForSelector('#storeFacts .aboutnote:has-text("Docker Desktop\'s WSL VM")', { timeout: 5000 });
     await closeSheet(page);
     await pick(page, 'frigate');
-    await page.waitForSelector('#storeNotes .aboutnote:has-text("NVIDIA card")', { timeout: 5000 });
+    await page.waitForSelector('#storeFacts .aboutnote:has-text("NVIDIA card")', { timeout: 5000 });
   } },
   { name: 'Find an app as Linux: Beszel as everywhere, Frigate by hand', screen: 'status', mock: { platform: 'Linux x86_64', host: { ...host, os: 'Ubuntu 24.04', machine: 'this machine' } }, run: async (page) => {
     await pick(page, 'frigate');
-    await page.waitForSelector('#storeNotes .aboutnote:has-text("a Coral or the graphics")', { timeout: 5000 });
+    await page.waitForSelector('#storeFacts .aboutnote:has-text("a Coral or the graphics")', { timeout: 5000 });
     await closeSheet(page);
     await pick(page, 'beszel');
-    if (await page.locator('#storeNotes .aboutnote').count()) throw new Error('Beszel has a note on Linux, where it sees the machine itself');
+    if (await page.locator('#storeFacts .aboutnote').count()) throw new Error('Beszel has a note on Linux, where it sees the machine itself');
   } },
   { name: 'Find an app as SteamOS: Frigate with its AMD graphics', screen: 'status', mock: { platform: 'Linux x86_64', host: { ...host, os: 'Linux (SteamOS 3.7)', machine: 'Steam Machine', desktop: 'kde' } }, run: async (page) => {
     await pick(page, 'frigate');
-    await page.waitForSelector('#storeNotes .aboutnote:has-text("AMD graphics")', { timeout: 5000 });
+    await page.waitForSelector('#storeFacts .aboutnote:has-text("AMD graphics")', { timeout: 5000 });
   } },
   // A key .env holds already (the owner, Dec 18): one row, Set and Change, nothing in a field; installing sends
   // nothing for it, so .env keeps it; Change opens an empty field, and only what is typed there is sent.
@@ -352,14 +394,15 @@ export const homeAddSmokes = [
   // needs with its state now, the category as the sidebar names it.
   { name: 'An app to add: no empty Replaces, what it needs and its state now', screen: 'status', run: async (page) => {
     await pick(page, 'slskd');
-    await page.waitForSelector('#storeFacts .tile:has-text("Needs") :text-is("Gluetun")', { timeout: 5000 });
+    await page.waitForSelector('#storeFacts .storefact:has(dt:text-is("Needs")) dd:has-text("Gluetun")', { timeout: 5000 });
     if ((await page.textContent('#storeDep')).trim() !== 'Installs with it') throw new Error(`Gluetun's state: ${await page.textContent('#storeDep')}`);
-    if (await page.locator('#storeFacts .tile:has-text("Replaces")').count()) throw new Error('Replaces shows with nothing in it');
-    if (await page.locator('#storeFacts .tile:has-text("Asks you")').count()) throw new Error('Asks you is back');
-    if (!(await page.locator('#storeFacts .tile:has-text("Kind") :text-is("Media automation")').count())) throw new Error('the kind is not in sentence case');
+    if (await page.locator('#storeHead .storereplaces').count()) throw new Error('Replaces shows with nothing in it');
+    if (await page.locator('#statusStore :is(.tile, dt):text-is("Asks you")').count()) throw new Error('Asks you is back');
+    if (!(await page.locator('#storeHead .pill.storecat:text-is("Media automation")').count())) throw new Error('the kind is not in sentence case');
+    if (await page.locator('#storeFacts .tile').count()) throw new Error('the old Kind and Replaces tiles are back');
     await closeSheet(page);
     await pick(page, 'freshrss');
-    await page.waitForSelector('#storeFacts .tile:has-text("Replaces") :text-is("Feedly Pro")', { timeout: 5000 });
+    await page.waitForSelector('#storeHead .storereplaces strong:text-is("Feedly Pro")', { timeout: 5000 });
   } },
   { name: 'Install sees Gluetun running', screen: 'status', mock: { status: { ...status, apps: [...status.apps, { ...status.apps[0], id: 'gluetun', name: 'Gluetun', state: 'running' }] } }, run: async (page) => {
     await pick(page, 'slskd');
@@ -479,7 +522,9 @@ export const homeAddSmokes = [
   // and its install starts it alone.
   { name: 'DroppedNeedle installs without asking anything', screen: 'status', run: async (page) => {
     await pick(page, 'droppedneedle');
-    await page.waitForSelector('#plan .planLead:has-text("Installs 1 app")', { timeout: 5000 });
+    // It alone, nothing to fill in: Install by its name, the Plan card's "Installs 1 app" not shown (Dec 19).
+    await page.waitForSelector('#storePlan #installBtn:not([disabled])', { timeout: 5000 });
+    if (await page.isVisible('#storePlan .planLead')) throw new Error('a Plan card for the one app');
     if (await page.locator('#inputs .fieldName').count()) throw new Error(`asks for: ${(await page.locator('#inputs .fieldName').allTextContents()).join(' | ')}`);
     if (/DROPPEDNEEDLE_|SLSKD_/.test(await page.textContent('main'))) throw new Error('a setting named by its code');
   } },
@@ -847,7 +892,10 @@ export const homeAddSmokes = [
       await page.fill('#statusPart .catfind input', '');
       // Install: its sheet, with its page atop the plan.
       await page.click(`#statusPart .cattile.toadd[data-app="${first.id}"] button:has-text("Install")`);
-      await page.waitForSelector(`#storePlan #plan:has-text("${first.name}")`, { timeout: 5000 });
+      // Its own page, its Install by its name (Dec 19): the plan's list of one is hidden there, so the page is the app.
+      await page.waitForSelector(`#storeHead h1:text-is("${first.name}")`, { timeout: 5000 });
+      await page.waitForSelector('#storePlan #installBtn', { state: 'visible', timeout: 5000 });
+      await page.waitForSelector(`#storePlan #plan:has-text("${first.name}")`, { state: 'attached', timeout: 5000 });
       await closeSheet(page);
       await page.click('nav > button[data-screen="status"]');
     }

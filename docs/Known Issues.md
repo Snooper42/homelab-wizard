@@ -67,6 +67,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0063 | Fix it's new sheet not yet run on the real Mac | Medium | MERGED |
 | ISSUE-0058 | Fix it and Prowlarr's 502 in Gluetun's network not yet tried on the real Mac | High | MERGED |
 | ISSUE-0060 | Analytics' sort keeping its place not yet tried in the real Mac app | Low | MERGED |
+| ISSUE-0057 | An app to add's new page not yet looked at in the real Mac app | Low | MERGED |
 | ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | MERGED |
 
 ---
@@ -84,6 +85,14 @@ The owner's Mac (Dec 19): a click on a column of Analytics' Apps table jumped th
 The owner's Mac (Dec 19): Home said *Fix 2 apps* and Prowlarr and qBittorrent *Its settings changed: Fix applies them*, Prowlarr's address answered *502 Bad Gateway*, and Fix it said *nothing to fix* before and after **Fix these**. Two causes, both fixed against fakes: the app kept each project's hashes until its compose file or `.env` changed, so a Gluetun made again left hashes with its old ID (now kept only while the project's running containers are the same: `TestChangedAsksAgainWhenAContainerIsMadeAgain`); and the hash of an app in Gluetun's network could be taken with an old, stopped Gluetun's ID, so one left in that dead network read as well (now only the running container: `TestConfigHashesUseTheRunningContainersNetwork`). Not yet seen: that this is what the Mac had (the second cause is the likely one for a 502), and Fix it's recreate bringing Prowlarr back.
 
 **Verify on the Mac (MERGED; the steps come once a release has it):** before updating, `docker ps -a --filter name=gluetun --format '{{.ID}} {{.Names}} {{.Status}}'` and `docker inspect -f '{{.Name}} {{.HostConfig.NetworkMode}}' $(docker ps -q --filter name=prowlarr --filter name=qbittorrent)`. After it, Home › **Fix 2 apps** › **Fix these**: Prowlarr's address opens its page, and *Apply new settings* is gone from both.
+
+---
+
+## ISSUE-0057: An app to add's new page not yet looked at in the real Mac app
+
+An app to add (Dec 19). Every app you haven't installed opens on one page: Install beside its name when it installs alone with nothing to fill in, what it replaces as one green strip with the year's price (the monthly plan on hover), its note's words in one column (Day to day as rows, each tip's subject on its left) and short facts beside them. Checked in Chromium against the fake backend, light and dark, at 1280×800, 1024×720 and a phone's width (`An app to add: …` and `Find an app: …` smokes, the layout checks). Not yet seen: the page in the Mac app's own WebKit, with the real catalog's notes.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** All apps › Vikunja: Install sits at the right of its name, *Replaces Todoist Pro* shows *$60 a year*, and Day to day lists *Add a task fast*, *Views*, *Today* on the left. Then Immich: the Plan card stays in the side column, with Install in it.
 
 ---
 
@@ -378,6 +387,8 @@ Found on the owner's machine (Nov 30, 2026): with the devices pointed at the Mac
 
 **The relay no longer offered on a Mac (Dec 17, 2026; `MERGED` once merged, not `VERIFIED`):** Home, AdGuard Home's page, Settings, `homelab adguard check` and the watchdog's words point to the Mac's own Tailscale (`homelab adguard names tailnet`) instead; `homelab adguard relay on` refuses on a Mac and changes nothing. **Verify:** `./homelab adguard relay on` ends with *homelab adguard names tailnet* and exit 1; `./homelab adguard check | grep 'DNS relay'` says *not on a Mac*.
 
+---
+
 ## ISSUE-0031: The iPad loses all internet while Tailscale is connected
 
 Found at the owner's home (Dec 2, 2026): with Tailscale connected, the iPad opens the homelab's addresses and reaches the Mac over SSH, but nothing on the internet: Safari, other apps, on home Wi-Fi and on a phone's hotspot, with Tailscale's DNS on or off. With Tailscale off it works. The iPhone and the Windows PC, with the same tailnet settings, work.
@@ -388,6 +399,8 @@ Found at the owner's home (Dec 2, 2026): with Tailscale connected, the iPad open
 
 **Meanwhile:** Tailscale off on the iPad at home (the homelab's addresses still open there); on away from home only to reach the homelab.
 
+---
+
 ## ISSUE-0030: Phones reached the homelab's Tailscale only through a relay, even at home
 
 Found on the owner's machine (Dec 1, 2026): with the tailnet's DNS on the homelab's Tailscale container (`100.64.0.7`), `tailscale ping` from the container reached the iPhone only `via DERP(mia)`, a relay in Miami, at home on the same Wi-Fi and on mobile data, 90 to 340 ms a ping. The Tailscale app installed on the Mac itself reached the same iPhone on the same Wi-Fi directly (`via 192.168.1.23:41641`). `tailscale netcheck` on the Mac: UDP yes, `MappingVariesByDestIP: false`, no port mapping on the router. On mobile data both still go through the relay (the carrier's network, and nothing on the router opens a path).
@@ -397,6 +410,8 @@ Found on the owner's machine (Dec 1, 2026): with the tailnet's DNS on the homela
 **Fixed (Dec 1, 2026; `MERGED` once merged, not `VERIFIED`):** the homelab reads the Mac's own Tailscale (`internal/tailnet` `HostCLI`, `cmd/homelab/hosttailnet.go`). AdGuard Home's page and `homelab adguard check` give its address for the tailnet's DNS when AdGuard Home listens on every address. `homelab adguard names tailnet` points the rewrite at it (`NAMES_ON_TAILNET`), domain setup and the watchdog keep it there, and `homelab doctor` warns when the Mac itself uses Tailscale's DNS. Set by hand on the owner's Mac the same evening, it worked at home and on mobile data.
 
 **Verify:** in the homelab folder, `./homelab adguard names tailnet` says `AdGuard Home: *.example.com → <the Mac's Tailscale address> (unchanged)` with no warning about this machine's own DNS; `./homelab adguard check | tail -6` gives the same address under *Devices with Tailscale on*; `./homelab doctor | grep -i -E 'tailscale|home dns'` has no *uses Tailscale's DNS for itself* warning. On the phone, on mobile data, the passwords address opens and a news site has no ads.
+
+---
 
 ## ISSUE-0028: AdGuard Home's one upstream dropped lookups (`unexpected EOF`)
 
@@ -411,6 +426,8 @@ Found on the owner's machine (Nov 29, 2026): AdGuard Home's log repeated `unexpe
 **Verify:** `./homelab doctor` says nothing about AdGuard's upstream. If it warns *asks one upstream DNS server* and no upstream was chosen by hand, `./homelab adguard setup` gives it Cloudflare and Quad9 over TLS, asked in parallel (keeping a copy of the settings first).
 
 **Verified on the Mac (Dec 11, 2026, v0.58.9, macOS 27.0.1 on Apple silicon with OrbStack; the owner's pasted output, over SSH):** `./homelab doctor` printed *✓ AdGuard Home asks 2 upstream DNS servers*, with no upstream warning.
+
+---
 
 ## ISSUE-0027: Every device lost DNS when the Mac's address moved, while every check passed
 
@@ -427,6 +444,8 @@ Found on the owner's machine (Nov 29, 2026): every device in the house was point
 
 **Verified on the Mac (Dec 11, 2026, v0.58.9, macOS 27.0.1 on Apple silicon with OrbStack; the owner's pasted output, over SSH):** `./homelab adguard check` printed the Mac's home-network and Tailscale addresses, *its DNS is published on 0.0.0.0:53/tcp, 0.0.0.0:53/udp*, its `bind_hosts` and upstreams, a fresh lookup answering on 127.0.0.1:53 and at the home-network address, and *✓ nothing moved: the devices' address is this machine's*; the watchdog printed *✓ home dns*; and `data/adguard-dns.json` names the home-network address the devices use.
 
+---
+
 ## ISSUE-0026: AdGuard Home's DNS could stop while its page answered, unnoticed
 
 On Nov 28, 2026, AdGuard Home on the Mac stopped reaching its upstream (Quad9) for about 35 minutes. Its web page kept answering, which is all the watchdog checked, so nothing alerted or restarted it, and every device that used it lost the internet.
@@ -436,6 +455,8 @@ On Nov 28, 2026, AdGuard Home on the Mac stopped reaching its upstream (Quad9) f
 **Verify:** `./homelab watchdog | grep adguard-home` prints `✓ adguard-home`. Then, at a quiet time (the house's DNS is down for about 5 minutes): in AdGuard Home, Settings › DNS settings, set the only upstream to `https://192.0.2.1/dns-query` (an address that never answers), Apply, and wait. Within about 5 minutes `./homelab history` (or the alert) says AdGuard Home was restarted for *not answering DNS*. Put your upstreams back and Apply.
 
 **Progress (Dec 11, 2026, v0.58.9, the owner's pasted output):** the watchdog half matched: it printed *✓ adguard-home*. Still to do at home: the 5-minute outage test above (READY FOR MAC VERIFICATION).
+
+---
 
 ## ISSUE-0025: A home-only app could stay on the internet, unnoticed
 
@@ -455,6 +476,8 @@ A name that can't be looked up (no network) gives no verdict, rather than a pass
 
 **Verified on the Mac (Dec 11, 2026, v0.58.9, macOS 27.0.1 on Apple silicon with OrbStack; the owner's pasted output, over SSH):** `./homelab doctor` has no *answers from the internet* line; `./homelab domain status` printed *public apps: none (TUNNEL_TOKEN is empty)* and *home only: Vaultwarden, ntfy, Navidrome, Feishin, Audiobookshelf, Calibre-Web, Komga, Immich*, with no warning under it.
 
+---
+
 ## ISSUE-0001: Custom proxy image not yet built on the Mac
 
 The image in `dockerfiles/npm-crowdsec` follows CrowdSec's OpenResty reference build, but has not been built and run on Apple Silicon yet.
@@ -469,6 +492,8 @@ The image in `dockerfiles/npm-crowdsec` follows CrowdSec's OpenResty reference b
 
 **If it fails:** the proxy still serves traffic with the bouncer off (empty `CROWDSEC_BOUNCER_KEY`). Detection keeps working; only enforcement is missing. A bouncer that worked and then stopped (stale or revoked, often after CrowdSec restarted) is a different case: Protection's **Fix** (`./homelab fix`) reconnects it.
 
+---
+
 ## ISSUE-0002: Client addresses for LAN requests through OrbStack
 
 Requests from other LAN devices reach the proxy through OrbStack's port forwarding. Whether the proxy logs the device's real address or OrbStack's gateway address is to be confirmed.
@@ -480,6 +505,8 @@ Requests from other LAN devices reach the proxy through OrbStack's port forwardi
 ```bash
 ./homelab compose nginx-proxy-manager exec nginx-proxy-manager sh -c 'tail -n 1 /data/logs/proxy-host-*_access.log'
 ```
+
+---
 
 ## ISSUE-0003: Duplicati writing into the Proton Drive folder
 
@@ -504,6 +531,8 @@ Phase 4's live runner (`scripts/verify-mac-live.sh`) does steps 1 and 3 in a tem
 
 **Verified on the Mac (Dec 11, 2026, v0.58.9, macOS 27.0.1 on Apple silicon with OrbStack; the owner's pasted output, over SSH):** `./homelab duplicati jobs` lists all eight jobs *ok* with no error; the Proton Drive folder (`~/Library/CloudStorage/ProtonDrive-…-folder/Homelab Backups`) holds a new `duplicati-*.dlist.zip.aes` in `databases`, `secrets`, `appdata` and `photos` for each night from Dec 9 to Dec 11; the Proton Drive app on the owner's phone shows this morning's `databases/duplicati-20261211T090000Z.dlist.zip.aes`, so it reached Proton's cloud; and `./homelab doctor --live --cloud` (17 passed, 0 failed) passed its Proton Drive round trip: a backup written into the Proton Drive folder, its placeholders fetched back, and restored from its files alone.
 
+---
+
 ## ISSUE-0004: Domain automation not yet run against the live services
 
 Only with a domain; Home mode does not use it. `./homelab domain setup` is tested against fakes of the Nginx Proxy Manager, AdGuard Home, and Cloudflare APIs.
@@ -511,6 +540,8 @@ Only with a domain; Home mode does not use it. `./homelab domain setup` is teste
 **Verify:** run `./homelab domain setup --dry-run`, then for real, and check each proxy host, the AdGuard rewrite, the tunnel's public hostnames, and the CNAME records in Cloudflare.
 
 **Progress (October 2026):** the nightly workflow's `domain` job runs `domain setup example.test --dns adguard --ip 127.0.0.1 --no-tunnel` against the real Nginx Proxy Manager (the homelab's own image) and AdGuard Home. It reads each proxy host and the `*.example.test` rewrite back through their APIs, asks AdGuard's DNS for ntfy's name, and gets ntfy's health through the proxy by that name. Still to verify: everything through Cloudflare (the certificate, the tunnel's public hostnames, the CNAME records), which needs a real account.
+
+---
 
 ## ISSUE-0005: Scheduled jobs not yet run under launchd
 
@@ -527,11 +558,15 @@ Phase 4's live runner checks steps 1 and 2 and the job's `PATH`.
 
 **Verified on the Mac (Dec 11, 2026, v0.58.9, macOS 27.0.1 on Apple silicon with OrbStack; the owner's pasted output, over SSH):** `plutil -lint` printed *…/com.homelab.agent.plist: OK*; `./homelab schedule status` printed *com.homelab.agent always installed*; the last lines of `scripts/logs/agent.log` have no *not found*; `ls -lt recovery-staging/databases/*/` shows a dump every night at 03:30 and 04:00 from Dec 8 to Dec 11; and the live check printed *PASS The scheduled agent (launchd): the plist parses, only you can change it, it runs, and its PATH finds …/.orbstack/bin/docker*.
 
+---
+
 ## ISSUE-0006: No alert when OrbStack itself is down
 
 The watchdog notices that OrbStack is down, but ntfy runs inside OrbStack, so the alert cannot be delivered. The failure is written to `scripts/logs/watchdog.log`.
 
 **Fix (0.3.0):** the watchdog pings `HEARTBEAT_URL` (healthchecks.io) every run, and `/fail` when something is down; the outside monitor alerts when the pings stop ([Monitoring](<Monitoring.md>)). **Verify:** set it up, then quit OrbStack and wait for the alert.
+
+---
 
 ## ISSUE-0007: Nothing starts after a restart until someone logs in
 
@@ -551,9 +586,13 @@ FileVault prevents automatic login. OrbStack and the jobs run in the login sessi
 
 **Verify on the Mac (READY FOR MAC VERIFICATION):** run `./homelab doctor` and paste its *After a restart* section. Its lines should match System Settings › Privacy & Security › FileVault, Users & Groups › Automatically log in, and Energy › Start up automatically after a power failure.
 
+---
+
 ## ISSUE-0008: With a domain, each device's DNS is set by hand
 
 Home mode (the default) is not affected: devices find the apps through Tailscale. With a domain, many ISP gateways cannot hand out a custom DNS server, so devices that do not use 192.168.1.10 cannot resolve `*.example.com` on the LAN; public apps still work through Cloudflare. On the Mac itself, Setup › **This Mac finds its apps by name** (`./homelab domain resolver --apply`) covers it, also with a VPN on.
+
+---
 
 ## ISSUE-0009: MoneyMatter runs Intel-only images under Rosetta
 
@@ -561,9 +600,13 @@ The first start takes several minutes (the health checks allow 300 seconds). The
 
 **Native option:** the frontend and backend build for arm64 from MoneyMatter's own Dockerfiles at the pinned commit; [its note](<../services/finance/MoneyMatter.md>) has the two build commands and the three settings that switch to them (and back). The exchange-rate service stays on Intel because its source is not public. Not yet tried on the Mac. The lasting fix is upstream publishing multi-arch images, which its release workflow already anticipates.
 
+---
+
 ## ISSUE-0010: Immich machine learning runs on the CPU
 
 Containers on macOS have no GPU. The first face and smart-search indexing of a large library takes hours; afterwards new photos are processed quickly.
+
+---
 
 ## ISSUE-0011: Alerts reach the phone only on the home network
 
@@ -629,6 +672,7 @@ Still unproven: opening each on its real machine (step 2 of [Testing](<Testing.m
 
 **On the Mac (Dec 11–12, 2026, `VERIFIED` for the wiring):** on Dec 11 (v0.58.10) every link of `./homelab wire --apply` read ✓ (already), but SABnzbd's Usenet server, which has no `USENET_*` settings yet: the owner decides about Usenet later, and until then Sonarr and Radarr wait 60 minutes for Usenet before taking a torrent. On Dec 12 (v0.59.3, with #1198), SABnzbd as the download client for Sonarr, Radarr and Lidarr, and Sonarr's 60-minute wait, all read ✓ (already), with no key rewritten: a saved key the apps show as `********` is now checked with the app's own test, not set again each run. Still to verify: the menu bar item (it appears once, its links open, Back up now writes a new dump).
 
+---
 
 ## ISSUE-0016: Duplicati jobs, restores, and repairs through its API not yet run against the real image
 
@@ -643,6 +687,8 @@ Still unproven: opening each on its real machine (step 2 of [Testing](<Testing.m
 **Verify on the Mac (READY FOR MAC VERIFICATION):** Phase 4's live runner rebuilds into a temporary folder from a fresh backup, with nothing of the household's touched. Paste its output back. **Proven against real Docker (Nov 28, Linux):** the live check's database and Duplicati rows pass against real PostgreSQL 17 and the real `linuxserver/duplicati` image, a dump loaded through the checked loader and a backup restored from its files alone. The nightly workflow's `live` job runs them every night; the Mac run confirms the same with OrbStack.
 
 **Verified on the Mac (Dec 11, 2026, v0.58.9, macOS 27.0.1 on Apple silicon with OrbStack; the owner's pasted output, over SSH):** `./homelab doctor --live --cloud` (17 passed, 0 failed) printed PASS for *A database dumped and restored* (PostgreSQL 18), *A database put back after a schema change*, *Immich's database dumped and restored*, and *Duplicati: a blind restore*.
+
+---
 
 ## ISSUE-0017: Updates from the app not yet run on the Mac
 
@@ -659,6 +705,8 @@ Still unproven: opening each on its real machine (step 2 of [Testing](<Testing.m
 
 Paste the outputs of steps 2 and 3 back.
 
+---
+
 ## ISSUE-0018: Disk space readings not yet compared on the Mac
 
 Settings › This Mac › Storage, `homelab doctor`, and the watchdog read free space with `statfs`, as `df` does: the space free right now. Finder's *Available* also counts purgeable space (caches and iCloud copies macOS deletes when room is needed), so on the Mac the homelab's number can be lower than Finder's, and a disk could read low while Finder still shows room. That errs on the side of warning early. On Windows the reading comes from `GetDiskFreeSpaceEx`. Disks are grouped by device, so folders on the Mac's disk (the homelab folder, the Proton Drive folder) share one line, and the media drive gets its own.
@@ -671,11 +719,15 @@ Settings › This Mac › Storage, `homelab doctor`, and the watchdog read free 
 
 **Verified on the Mac (Dec 11, 2026, v0.58.9, macOS 27.0.1 on Apple silicon with OrbStack; the owner's pasted output, over SSH):** the live check printed *Disk space: homelab folder… 74 GB free of 494 GB (14%); not filling* and *photos, media, downloads 78 GB free of 1.0 TB (7%); full in about 748 days at the rate it fills*; `df -h` shows 69Gi and 73Gi available, which are the same 74 GB and 78 GB.
 
+---
+
 ## ISSUE-0019: A cloud drive's own quota cannot be read
 
 The watchdog, `doctor`, and Settings › This Mac › Storage read the free space on the disk that holds `BACKUP_DESTINATION`. A cloud drive's folder (Proton Drive, iCloud Drive, and the like) sits on the Mac's own disk, and the account's storage limit is not visible from the Mac, so a full cloud account is not warned about ahead of time. The off-site jobs then fail, and the watchdog alerts once a job fails or has not succeeded for a week.
 
 **Mitigation:** check the space left in the cloud drive's own app or website now and then (the monthly checks in [Monitoring](<Monitoring.md#daily-and-weekly-checks>)).
+
+---
 
 ## ISSUE-0020: Vaultwarden web vault shows a black screen in LibreWolf
 
@@ -714,6 +766,8 @@ Found by the nightly run against real Docker (October 2026). `homelab rollback` 
 `NEXTCLOUD_PORT` defaulted to 8099, the port the phone companion (`homelab serve`) always listens on, so Nextcloud could take it while the companion was not running.
 
 **Fixed (October 2026):** the install plan never hands a container the fixed port of an app that runs on the machine itself (the phone companion's 8099, Jellyfin's 8096), whether or not that app runs now; a `.env` that still says 8099 gets Nextcloud moved to a free port, and says why. A new `.env` starts Nextcloud on 8089. Jellyfin in a container still takes 8096, the port it stands in for.
+
+---
 
 ## ISSUE-0024: The homelab's own records in `data/` were not in the off-site backup
 
