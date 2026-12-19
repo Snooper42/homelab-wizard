@@ -13,7 +13,7 @@ export const financesAccountsSmokes = [
     const list = page.locator('#finRoot .fx-accounts');
     await list.waitFor({ timeout: 5000 });
     const heads = (await list.locator('.fx-acctgroup h2').allTextContents()).map((t) => t.replace(/\s+/g, ' ').trim());
-    const order = ['Cash', 'Credit cards', 'Investments', 'Home & Car', 'Loans'];
+    const order = ['Cash', 'Credit cards', 'Investments', 'Home & car', 'Loans'];
     if (heads.length !== order.length || heads.some((h, i) => !h.startsWith(order[i]))) throw new Error(`the groups: ${heads.join(' | ')}`);
     const row = (name) => list.locator(`li:has(strong:text-is("${name}"))`);
     if ((await row('Chase Checking').locator('.muted').textContent()).trim() !== 'Updated today') throw new Error(`checking: ${await row('Chase Checking').textContent()}`);
@@ -286,9 +286,9 @@ export const financesAccountsSmokes = [
     const all = await cash();
     if (all < 8) throw new Error(`cash is ${all.toFixed(1)}px tall with everything`);
     const said = await tip();
-    for (const want of ['Home & Car, less their loans$129,860.00', 'Other debts−$1,710.85', 'Net worth$198,461.55']) if (!said.replace(/ /g, '').includes(want.replace(/ /g, ''))) throw new Error(`the month's card: ${said}`);
+    for (const want of ['Home & car, less their loans$129,860.00', 'Other debts−$1,710.85', 'Net worth$198,461.55']) if (!said.replace(/ /g, '').includes(want.replace(/ /g, ''))) throw new Error(`the month's card: ${said}`);
     await page.mouse.move(0, 0);
-    await page.click('.fx-worthchart [role=radio]:text-is("Without Home & Car")');
+    await page.click('.fx-worthchart [role=radio]:text-is("Without Home & car")');
     const liquid = await cash();
     if (liquid < all * 2.5) throw new Error(`cash is ${liquid.toFixed(1)}px without the home and car, ${all.toFixed(1)}px with`);
     const without = (await tip()).replace(/ /g, '');
@@ -451,7 +451,7 @@ export const financesAccountsSmokes = [
     await finTab(page, 'Net worth');
     await page.waitForSelector('.fx-ownlist li:has-text("Pokémon cards"):has-text("$2,400.00")', { timeout: 5000 });
     await page.waitForSelector('.fx-worthchart .fx-legend li:has-text("Collectibles")', { timeout: 5000 });
-    await page.click('.fx-worthchart [role=radio]:text-is("Without Home & Car")');
+    await page.click('.fx-worthchart [role=radio]:text-is("Without Home & car")');
     await page.waitForSelector('.fx-worthchart .fx-legend li:has-text("Collectibles")', { timeout: 5000 });
     // A payment neither comes out of collectibles nor goes into them.
     await finTab(page, 'Recurring');
@@ -578,11 +578,17 @@ export const financesAccountsSmokes = [
       const lh = parseFloat(getComputedStyle(e).lineHeight);
       return { text: e.textContent, cut: e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1, lines: Math.round(e.getBoundingClientRect().height / lh), ellipsis: getComputedStyle(e).textOverflow === 'ellipsis' };
     }));
-    for (const want of ['Chase Checking', 'BofA Savings', 'Chase Freedom', 'Credit cards', 'Investments']) {
+    for (const want of ['Chase Checking', 'BofA Savings', 'Chase Freedom']) {
       const n = names.find((x) => x.text === want);
       if (!n) throw new Error(`no ${want} in the sidebar: ${names.map((x) => x.text).join(', ')}`);
       if (n.cut || n.ellipsis) throw new Error(`${want} is cut off`);
       if (n.lines > 2) throw new Error(`${want} takes ${n.lines} lines`);
+    }
+    // A group's name on one line, whole at the sidebar's own width (UI PR 7: an ellipsis only once it is dragged narrow).
+    for (const want of ['Credit cards', 'Investments', 'Home & car']) {
+      const n = names.find((x) => x.text === want);
+      if (!n) throw new Error(`no ${want} in the sidebar: ${names.map((x) => x.text).join(', ')}`);
+      if (n.cut || n.lines !== 1) throw new Error(`${want}: ${n.lines} lines, cut ${n.cut}`);
     }
     if (!names.some((x) => x.lines === 2)) throw new Error('no long name wrapped: the sidebar is wider than the case means');
     const indent = await page.$eval('.fx-balaccts', (e) => getComputedStyle(e).paddingLeft);
@@ -593,6 +599,76 @@ export const financesAccountsSmokes = [
       return Math.abs(a.right - (b.right - parseFloat(getComputedStyle(r).paddingRight))) < 2;
     }));
     if (!level) throw new Error('a balance is not at its row\'s right');
+  } },
+  // UI PR 7: the tree's header is Accounts, with Expand all or Collapse all beside Hide amounts; the button says which it
+  // does and does it to every group; it is kept on this device, never in .env; each button's words open under it, inside
+  // the sidebar; Net worth sits under a hairline, its name in line with the groups'.
+  { name: 'Finances: the sidebar tree expands and collapses all, kept, its words inside the sidebar', screen: 'finances', run: async (page) => {
+    await page.waitForSelector('#finNav .fx-balances .fx-balall', { timeout: 5000 });
+    const head = (await page.textContent('#finNav .fx-balhead')).trim();
+    if (head !== 'Accounts' || (await page.$eval('#finNav .fx-balhead', (e) => getComputedStyle(e).textTransform)) === 'uppercase') throw new Error('the header: ' + head);
+    const icons = await page.$$eval('#finNav .fx-balicons > button', (bs) => bs.map((b) => b.className));
+    if (icons.length !== 2 || !/fx-balall/.test(icons[0]) || !/fx-eye/.test(icons[1])) throw new Error('the header buttons: ' + icons.join(' | '));
+    const all = '#finNav .fx-balall';
+    if ((await page.getAttribute(all, 'aria-label')) !== 'Collapse all') throw new Error('every group open, yet it says ' + await page.getAttribute(all, 'aria-label'));
+    await page.click(all);
+    await page.waitForFunction(() => !document.querySelector('#finNav .fx-balacct'), null, { timeout: 3000 });
+    const open = await page.$$eval('#finNav .fx-balfold[aria-expanded]', (bs) => bs.filter((b) => b.getAttribute('aria-expanded') === 'true').length);
+    if (open) throw new Error(`${open} groups still open`);
+    if ((await page.getAttribute(all, 'aria-label')) !== 'Expand all') throw new Error('folded, it says ' + await page.getAttribute(all, 'aria-label'));
+    // One group opened by hand: not every group is open, so the button still expands all.
+    await page.click('#finNav .fx-balgroup:has-text("Cash") .fx-balfold');
+    if ((await page.getAttribute(all, 'aria-label')) !== 'Expand all') throw new Error('one open, it says ' + await page.getAttribute(all, 'aria-label'));
+    await page.click(all);
+    await page.waitForSelector('#finNav .fx-balacct:has-text("Robinhood")', { timeout: 3000 });
+    await page.click(all);
+    const kept = await page.evaluate(() => JSON.stringify({ ...localStorage }));
+    if (JSON.parse(JSON.parse(kept)['homelab.finances.foldedGroups'] || '[]').length < 5) throw new Error('Collapse all is not kept');
+    await page.addInitScript((k) => { for (const [key, value] of Object.entries(JSON.parse(k))) localStorage.setItem(key, value); }, kept);
+    await page.reload();
+    await page.waitForSelector('#finNav .fx-balall[aria-label="Expand all"]', { timeout: 5000 });
+    if (await page.locator('#finNav .fx-balacct').count()) throw new Error('reopened, a group is open again');
+    const sent = await page.evaluate(() => JSON.stringify(window.__MOCK.saved || {}));
+    if (/folded|Expand|Collapse/.test(sent)) throw new Error('the fold went into Settings: ' + sent);
+    // Each button's words: under it, at its right, inside the sidebar, not over the header.
+    for (const b of ['.fx-balall', '.fx-eye']) {
+      await page.hover('#finNav ' + b);
+      const id = await page.getAttribute('#finNav ' + b, 'aria-describedby');
+      await page.waitForSelector(`#${id}:visible`, { timeout: 3000 });
+      const [t, btn, nav] = await Promise.all([page.locator('#' + id).boundingBox(), page.locator('#finNav ' + b).boundingBox(), page.locator('nav[aria-label="Screens"]').boundingBox()]);
+      if (t.y < btn.y + btn.height) throw new Error(`${b}'s words cover its header`);
+      if (t.x < nav.x || t.x + t.width > nav.x + nav.width + 1) throw new Error(`${b}'s words run out of the sidebar: ${JSON.stringify([t, nav])}`);
+      if (await page.getAttribute('#finNav ' + b, 'title')) throw new Error(`${b} has the system's tooltip too`);
+      await page.mouse.move(600, 400);
+    }
+    await page.click('#finNav .fx-balall');
+    // Net worth: under a hairline, its name where the groups' names start, its figure in even digits.
+    const line = await page.$eval('#finNav .fx-baltotal', (e) => getComputedStyle(e).borderTopWidth);
+    if (line !== '1px') throw new Error('no hairline over Net worth: ' + line);
+    const xs = await page.$$eval('#finNav .fx-balrow .fx-legendlabel', (ls) => [...new Set(ls.map((l) => Math.round(l.getBoundingClientRect().left)))]);
+    if (xs.length !== 1) throw new Error('Net worth not in line with the groups: ' + xs.join(', '));
+    const nums = await page.$$eval('#finNav .fx-amount', (as) => [...new Set(as.map((a) => getComputedStyle(a).fontVariantNumeric))]);
+    if (nums.some((n) => !/tabular-nums/.test(n))) throw new Error('amounts not in even digits: ' + nums.join(', '));
+  } },
+  // Hidden amounts stay hidden as Expand all opens every group: every account's balance and Net worth masked as drawn.
+  { name: 'Finances: Expand all with amounts hidden shows no balance, not for a moment', screen: 'finances', run: async (page) => {
+    await page.waitForSelector('#finNav .fx-balall', { timeout: 5000 });
+    await page.click('#finNav .fx-balall');
+    await page.waitForFunction(() => !document.querySelector('#finNav .fx-balacct'), null, { timeout: 3000 });
+    await page.click('#finNav .fx-eye');
+    await page.waitForSelector('#finNav .fx-eye[aria-pressed="true"]', { timeout: 3000 });
+    // Every amount the tree draws from the click on, read as each row arrives.
+    await page.evaluate(() => {
+      window.__seen = [];
+      new MutationObserver(() => { for (const a of document.querySelectorAll('#finNav .fx-amount')) window.__seen.push(a.textContent); }).observe(document.getElementById('finNav'), { subtree: true, childList: true, characterData: true });
+    });
+    await page.click('#finNav .fx-balall');
+    await page.waitForSelector('#finNav .fx-balacct:has-text("Robinhood")', { timeout: 3000 });
+    const seen = await page.evaluate(() => window.__seen);
+    if (!seen.length) throw new Error('nothing drawn');
+    const shown = seen.filter((t) => /\d/.test(t));
+    if (shown.length) throw new Error('a balance showed: ' + [...new Set(shown)].slice(0, 5).join(', '));
+    await page.click('#finNav .fx-eye');
   } },
   // Transactions' filters wrapped into a ragged second row. The search has the top row; the pickers share the next
   // row in equal widths, at a narrow window as at a wide one; what is in use is a row of chips under them, Clear last.
