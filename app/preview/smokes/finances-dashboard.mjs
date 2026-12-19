@@ -64,6 +64,29 @@ export const financesDashboardSmokes = [
     await page.waitForSelector('#finRoot .fx-board:not(.arranged) .fx-widget', { timeout: 3000 });
     if (await page.evaluate(() => localStorage.getItem('homelab.finances.layout'))) throw new Error('Reset kept the layout');
   } },
+  // The owner's split window (Dec 19): three cards picked a third wide stayed three across at ~570px of page, each name a
+  // letter a line. Now a third takes half the row in a middling window and the whole row in a narrow one.
+  { name: 'Finances: cards picked a third wide go two across, then one, as the window narrows; no name a letter a line', screen: 'finances', run: async (page) => {
+    await page.evaluate(() => localStorage.setItem('homelab.finances.layout', JSON.stringify({ order: ['now', 'networth', 'latest', 'cashflow'], hidden: [], widths: { networth: 'third', latest: 'third', cashflow: 'third' } })));
+    await page.reload();
+    for (const [w, across] of [[1440, 3], [1024, 2], [780, 1]]) {
+      await page.setViewportSize({ width: w, height: 800 });
+      await page.waitForSelector('#finRoot .fx-board.arranged .fx-slot[data-card="cashflow"] .card', { timeout: 5000 });
+      await page.waitForTimeout(300);
+      const seen = await page.evaluate(() => {
+        const top = (id) => Math.round(document.querySelector(`#finRoot .fx-slot[data-card="${id}"]`).getBoundingClientRect().top);
+        const row = ['networth', 'latest', 'cashflow'].filter((id) => top(id) === top('networth')).length;
+        // A word broken a letter a line: a run of text taller than three lines in a box narrower than three letters.
+        const crushed = [...document.querySelectorAll('#finRoot .fx-slot *')].filter((e) => e.checkVisibility() && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim().length > 3)).filter((e) => {
+          const r = e.getBoundingClientRect(), line = parseFloat(getComputedStyle(e).lineHeight) || 18;
+          return r.width < 3 * parseFloat(getComputedStyle(e).fontSize) && r.height > 3 * line;
+        }).map((e) => e.textContent.trim().slice(0, 20));
+        return { row, crushed };
+      });
+      if (seen.row !== across) throw new Error(`at ${w}px ${seen.row} of the three cards share a row, not ${across}`);
+      if (seen.crushed.length) throw new Error(`at ${w}px a name broken a letter a line: ${seen.crushed.join(', ')}`);
+    }
+  } },
   { name: 'The phone: the Dashboard has no Arrange, and stacks as before', screen: 'finances', phone: ['companion', 'finances'], run: async (page) => {
     await page.waitForSelector('#finances.active .fx-board .fx-widget', { timeout: 5000 });
     if (await page.locator('#finRoot button[aria-label="Arrange the Dashboard"], #finRoot .fx-board.arranged').count()) throw new Error('the phone offers Arrange');
