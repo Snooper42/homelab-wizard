@@ -95,11 +95,27 @@ export const homeBackupsSmokes = [
     await page.click('#needsYou li:has-text("Mealie") button:text-is("Start")');
     await page.waitForFunction(() => window.__MOCK.calls.AppAction >= 1, null, { timeout: 5000 });
   } },
-  { name: 'Backups: nothing skipped, the card says every copy is up to date', screen: 'backups', mock: { backups: { ...backups, copies: backups.copies.filter((c) => c.state === 'fresh') } }, run: async (page) => {
-    await page.waitForSelector('#needsYou:has-text("Every copy is up to date")', { timeout: 5000 });
-    if (/needs you/i.test(await page.textContent('#backups'))) throw new Error('Backups says "needs you"');
+  // Nothing skipped (the owner, Dec 18): no card saying so, the three others in one row.
+  { name: 'Backups: nothing skipped, no Skipped card, three cards in a row', screen: 'backups', mock: { backups: { ...backups, copies: backups.copies.filter((c) => c.state === 'fresh') } }, run: async (page) => {
+    await page.waitForSelector('#copiesTile .value', { timeout: 5000 });
+    await page.waitForTimeout(200);
+    if (await page.locator('#needsYou').count()) throw new Error('a Skipped card with nothing skipped');
+    if (/Every copy is up to date|needs you/i.test(await page.textContent('#backups'))) throw new Error('Backups says all is well in words');
     const v = (await page.textContent('#copiesTile .value')).replace(/\s+/g, ' ').trim();
     if (!/^(\d+) of \1 copied$/.test(v)) throw new Error(`Last night: ${v}`);
+    const tops = await page.evaluate(() => ['copiesTile', 'restoreTile', 'offsiteTile'].map((id) => Math.round(document.getElementById(id).getBoundingClientRect().top)));
+    if (new Set(tops).size !== 1) throw new Error(`not one row: ${tops}`);
+  } },
+  // The 18th of "17 of 18 copied" (the owner, Dec 18): an app not copied yet is named, on Backups and on Home, never
+  // beside a card saying every copy is up to date.
+  { name: 'Backups: an app not copied yet is named where it is counted', screen: 'backups', mock: { backups: { ...backups, copies: backups.copies.filter((c) => c.state === 'fresh').map((c, i) => (i === 0 ? { ...c, state: 'none', newest: '0001-01-01T00:00:00Z' } : c)) } }, run: async (page) => {
+    const name = await page.evaluate(() => window.__MOCK.backups.copies.find((c) => c.state === 'none').name);
+    await page.waitForSelector(`#copiesTile .bkskipped:text-is("${name} not copied yet")`, { timeout: 5000 });
+    await page.waitForSelector(`#needsYou li:has-text("${name}"):has-text("Not copied yet")`, { timeout: 5000 });
+    if ((await page.textContent('#needsYou .bkcount')).trim() !== '1') throw new Error('Skipped does not count it');
+    await page.click('nav button[data-screen="status"]');
+    await page.click('#statusSide button[data-key="overview"]');
+    await page.waitForSelector(`#statusBackups .antline .warn:has-text("${name} not copied yet")`, { timeout: 5000 });
   } },
   { name: 'Backups: copies paused while their apps wait for a drive, the place named, one line a copy', screen: 'backups', run: async (page) => {
     await page.waitForSelector('#needsYou li:has-text("Komga"):has-text("Waiting for the Hobbies drive")', { timeout: 5000 });
@@ -121,7 +137,12 @@ export const homeBackupsSmokes = [
     // One line a copy: no cell wraps, nor says "database" under the name. A copy with a note under its name (why it is
     // stale, or that it shrank) is that one line and the note: its other cells stay on one line each.
     const tall = await page.$$eval('tr.copy', (rows) => rows.filter((r) => (r.querySelector('.note')
-      ? [...r.querySelectorAll('td:not(.name)')].some((td) => { const g = document.createRange(); g.selectNodeContents(td); return new Set([...g.getClientRects()].map((x) => Math.round(x.top))).size > 1; })
+      // Each cell's words, line by line: its text alone, as a button's box beside its glyph (the › of UI PR 4) is no line.
+      ? [...r.querySelectorAll('td:not(.name)')].some((td) => {
+        const tops = new Set(), walk = document.createTreeWalker(td, NodeFilter.SHOW_TEXT);
+        for (let t = walk.nextNode(); t; t = walk.nextNode()) { if (!t.textContent.trim()) continue; const g = document.createRange(); g.selectNodeContents(t); for (const x of g.getClientRects()) tops.add(Math.round(x.top)); }
+        return tops.size > 1;
+      })
       : r.getBoundingClientRect().height > 44)).map((r) => r.textContent));
     if (tall.length) throw new Error(`copies on more than one line: ${tall.join(' | ')}`);
     if (await page.isVisible('#copiesCard .local')) throw new Error('"database" under each name');
@@ -148,26 +169,42 @@ export const homeBackupsSmokes = [
     await page.click('#dupCard button:has-text("Create the backup jobs")');
     await page.waitForSelector('#backupTitle:has-text("Backup jobs created")', { timeout: 5000 });
   } },
-  // Quality-loop D1: Not in any backup lists the folders no job copies, where they are and why; Add for the synced Files
-  // makes the job (duplicati setup), and the media library, left out on purpose, has no Add.
-  { name: 'Backups: Not in any backup, with Add for the synced Files', screen: 'backups', mock: { backupGaps: [
+  // What no backup copies (the owner, Dec 18): one folded row, Excluded folders, under each app's, opened for where
+  // and why; Add for the synced Files makes the job (duplicati setup), and the media library, left out on purpose, has no Add.
+  { name: 'Backups: Excluded folders, folded under each app, with Add for the synced Files', screen: 'backups', mock: { backupGaps: [
     { name: 'The synced Files (Syncthing)', path: '/Users/you/Homelab/data/sync', job: 'Homelab Files', why: 'No backup job yet' },
-    { name: 'Films, shows and music', path: '/Volumes/Hobbies/media', why: 'Too big for a nightly copy: keep a copy of your own' },
+    { name: 'Films, shows and music', path: '/Volumes/Hobbies/media', why: 'Too big for a nightly copy' },
   ] }, run: async (page) => {
-    // In Backups' top, a card of its own after Needs you, across the whole width (R7).
-    const card = page.locator('#backupTiles #gapsTile');
-    await card.locator('li:has-text("The synced Files (Syncthing)"):has-text("No backup job yet")').waitFor({ timeout: 5000 });
-    const [gap, board, needs] = await page.evaluate(() => ['gapsTile', 'backupTiles', 'needsYou'].map((id) => document.getElementById(id)?.getBoundingClientRect()));
-    if (Math.abs(gap.width - board.width) > 2) throw new Error(`Not in any backup is ${gap.width} wide in a board ${board.width} wide`);
-    if (needs && gap.top < needs.bottom) throw new Error('Not in any backup comes before Needs you');
-    if (await card.locator('li:has-text("Films, shows and music") button').count()) throw new Error('the media library offers Add');
-    if (!(await card.locator('li:has-text("Films, shows and music")').textContent()).includes('Too big')) throw new Error('the media library says no why');
-    await card.locator('li:has-text("The synced Files") button:text-is("Add")').click();
+    const fold = page.locator('#copiesCard #gapsCard details.gapsfold');
+    await fold.waitFor({ timeout: 5000 });
+    if (await page.locator('#backupTiles #gapsTile, #backupTiles :text("Not in any backup")').count()) throw new Error('Not in any backup is still in the top');
+    if (!/Excluded folders\s*2/.test(await fold.locator('summary').textContent())) throw new Error(`its row: ${await fold.locator('summary').textContent()}`);
+    if (await fold.locator('li').first().isVisible()) throw new Error('the folders show before it is opened');
+    const [gap, rows] = await page.evaluate(() => [document.getElementById('gapsCard').getBoundingClientRect().top, document.getElementById('backupRows').getBoundingClientRect().bottom]);
+    if (gap < rows) throw new Error('Excluded folders is not under each app');
+    await fold.locator('summary').click();
+    await fold.locator('li:has-text("The synced Files (Syncthing)"):has-text("No backup job yet")').waitFor({ timeout: 3000 });
+    if (await fold.locator('li:has-text("Films, shows and music") button').count()) throw new Error('the media library offers Add');
+    if (!(await fold.locator('li:has-text("Films, shows and music")').textContent()).includes('Too big')) throw new Error('the media library says no why');
+    await fold.locator('li:has-text("The synced Files") button:text-is("Add")').click();
     await page.waitForSelector('#backupTitle:has-text("Backup job added")', { timeout: 5000 });
     if (!(await page.evaluate(() => (window.__MOCK.homelabRan || []).includes('duplicati-setup')))) {
       const ran = await page.evaluate(() => JSON.stringify(window.__MOCK.homelabRan));
       throw new Error('Add ran no duplicati setup: ' + ran);
     }
+  } },
+  // Each app's columns named, its rows opening the app's page (a database of no app's own opens nothing), no dot
+  // before the name; one time format on the screen.
+  { name: 'Backups: each app\'s columns named, a row opens its app, one time format', screen: 'backups', run: async (page) => {
+    await page.waitForSelector('#backupRows tr.colhead', { timeout: 5000 });
+    const heads = await page.$$eval('#backupRows tr.colhead:not(.colhead2) th', (t) => t.map((x) => x.textContent.trim()).filter(Boolean));
+    if (heads.join('|') !== 'App|Last backup|Size|Kept|History') throw new Error(`its columns: ${heads.join('|')}`);
+    if (await page.locator('#backupRows tr.copy:not(.shrank) td.name .dot').count()) throw new Error('a dot before the names (only a copy that shrank keeps its red one)');
+    if (await page.locator('#backupRows tr.copy:has-text("Immich database") td.go button').count()) throw new Error('a database of no app\'s own opens something');
+    const facts = await page.textContent('#copiesTile .bkfacts');
+    if (/\b0\d:\d\d\b/.test(facts) || !/\d:\d\d [AP]M/.test(facts)) throw new Error(`a 24-hour time beside 12-hour ones: ${facts}`);
+    await page.click('#backupRows tr.copy:has-text("Vikunja")');
+    await page.waitForSelector('#app.active h1:text-is("Vikunja")', { timeout: 5000 });
   } },
   // R7 with quality-loop Q4 (a): the last fourteen nights as squares under Last night, the last three amber (Mealie
   // stopped) and the rest green, each its weekday's letter; each app's last seven as dots, Mealie's last three amber.
@@ -190,10 +227,10 @@ export const homeBackupsSmokes = [
     await page.waitForTimeout(300);
     if (await page.locator('.bknights, td.nights').count()) throw new Error('nights drawn with none kept');
   } },
-  { name: 'Backups: Not in any backup hides while nothing is left out', screen: 'backups', run: async (page) => {
+  { name: 'Backups: Excluded folders hides while nothing is left out', screen: 'backups', run: async (page) => {
     await page.waitForSelector('#copiesTile', { timeout: 5000 });
     await page.waitForTimeout(300);
-    if (await page.isVisible('#gapsTile')) throw new Error('an empty Not in any backup shows');
+    if (await page.locator('#gapsCard .gapsfold').count()) throw new Error('an empty Excluded folders shows');
     // The restore test and off-site keep half the row each.
     const [r, o] = await page.evaluate(() => ['restoreTile', 'offsiteTile'].map((id) => Math.round(document.getElementById(id).getBoundingClientRect().width)));
     if (Math.abs(r - o) > 2) throw new Error(`restore test ${r} and off-site ${o} differ`);
@@ -287,7 +324,7 @@ export const homeBackupsSmokes = [
   } },
   // Usability task 5, item 23: Backups in plain words: a copy days old says how old, not "Stale"; the restore test
   // says what it checked, not "sampled"; the engine's page is Browse the backups, not Open Duplicati.
-  { name: 'Backups in plain words: out of date by how old, files checked, Browse the backups', screen: 'backups', run: async (page) => {
+  { name: 'Backups in plain words: out of date by how old, files checked, Browse', screen: 'backups', run: async (page) => {
     await page.waitForSelector('#copiesTile', { timeout: 5000 });
     await page.waitForTimeout(300);
     const text = await page.$eval('#backups', (e) => e.innerText);

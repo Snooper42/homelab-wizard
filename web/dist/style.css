@@ -3840,9 +3840,60 @@ aside.plan .inputshead .pill { font-size:11px; }
 .notes .notesfacts dt { font-size:12px; color:var(--muted); }
 .notes .notesfacts dd { margin:2px 0 0; font-size:17px; font-weight:600; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
 .notes .notesfacts dd[title] { cursor:help; }
+
+/* Backups (UI PR 4): with nothing skipped, the three cards share one row; Each app's columns named, its rows opening
+   the app's page; what no backup copies folded under it. */
+#backupTiles:not(:has(> .bkneeds)) > .bkcard.bklast { flex-basis:300px; }
+#backupTiles:not(:has(> .bkneeds)) > .bkcard:not(.bklast) { flex-basis:170px; }
+table.copies tr.colhead th { font-size:11px; font-weight:600; color:var(--muted); text-align:left; padding:2px 8px 6px; border:0; background:none; white-space:nowrap; }
+table.copies tr.colhead th.name { padding-left:32px; }
+table.copies tr.colhead th:is(.size, .kept, .nights) { text-align:right; }
+#copiesCard #backupRows > tr.colhead2 { display:none; }
+@container (max-width: 760px) { #copiesCard table.copies th.nights { display:none; } }
+@container (max-width: 560px) { #copiesCard table.copies th.kept { display:none; } }
+@container (min-width: 1240px) {
+  #copiesCard #backupRows > tr.copy { grid-template-columns:minmax(0, 1fr) 7.5em 5em 4.5em 2em; }
+  #copiesCard #backupRows > tr.copy:has(> td.nights) { grid-template-columns:minmax(0, 1fr) 7.5em 5em 4.5em max-content 2em; }
+  #copiesCard #backupRows > tr.colhead, #copiesCard #backupRows > tr.colhead2 { display:grid; min-width:0; grid-template-columns:minmax(0, 1fr) 7.5em 5em 4.5em 2em; align-items:baseline; }
+  #copiesCard #backupRows > tr:is(.colhead, .colhead2):has(> th.nights) { grid-template-columns:minmax(0, 1fr) 7.5em 5em 4.5em max-content 2em; }
+  #copiesCard #backupRows > tr:is(.colhead, .colhead2) > th { display:block; }
+  #copiesCard #backupRows > tr:is(.colhead, .colhead2) > th:is(.when, .size, .kept) { text-align:right; }
+  #copiesCard #backupRows > tr:is(.colhead, .colhead2) > th.name { padding-left:14px; }
+  #copiesCard #backupRows > tr:is(.colhead, .colhead2) > th.nights { min-width:7.5em; }
+}
+table.copies tr.copy.opens { cursor:default; }
+table.copies tr.copy.opens:hover td { background:var(--sunken); }
+table.copies td.go { width:28px; padding-left:0; padding-right:4px; text-align:center; }
+#copiesCard #backupRows > tr.copy > td.go { padding-left:0; padding-right:4px; text-align:center; }
+table.copies td.go .iconbtn { color:var(--muted); font-size:16px; width:20px; min-width:0; height:20px; padding:0; background:none; border:0; }
+#gapsCard:empty { display:none; }
+.gapsfold { margin-top:12px; border-top:1px solid var(--line); padding:10px 18px 4px; }
+.gapsfold > summary { list-style:none; display:flex; align-items:center; gap:8px; cursor:default; }
+.gapsfold > summary::-webkit-details-marker { display:none; }
+.gapsfold > summary .chev { width:10px; color:var(--muted); }
+.gapsfold[open] > summary .chev { transform:rotate(90deg); }
+.gapsfold > summary .n { color:var(--muted); font-size:12px; }
+/* Home (UI PR 4): the storage bar in the warning's colour; the other containers a link at the right; ⌘K in the search. */
+.ovbar.diskline.warn .antbar span { background:var(--warn); }
+.ovbar.diskline.bad .antbar span { background:var(--bad); }
+.statusbar .statusothers { margin-left:auto; font-size:13px; white-space:nowrap; }
+.statusfind { position:relative; }
+.statusfind .findkey { position:absolute; right:8px; top:50%; transform:translateY(-50%); font:500 11px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color:var(--muted); padding:3px 5px; border:1px solid var(--line); border-radius:5px; background:var(--panel); cursor:default; }
+.statusfind input:not(:placeholder-shown) + .findkey { display:none; }
+.statusfind input { padding-right:44px; }
 /* A phone zoomed in (a page near 213 px): the Schedule switch goes under its label, its choices wrapping, never past the card. */
 @container (max-width: 360px) {
   #appUpdates li:has(.updwhen) { flex-wrap:wrap; }
   #appUpdates .updwhen { flex:1 1 100%; min-width:0; }
   #appUpdates .updwhen .seg { display:flex; flex-wrap:wrap; max-width:100%; }
+}
+/* Each app's column names at big text in the smallest window: they wrap and shed padding rather than push the table past
+ * its card (the smoke at text size 2 in 860 px). */
+@container (max-width: 640px) {
+  table.copies tr.colhead th { white-space:normal; padding:2px 4px 6px; }
+  table.copies tr.colhead th.name { padding-left:18px; }
+}
+@container (max-width: 640px) {
+  #copiesCard #backupRows > tr > :is(th, td).go { width:20px; min-width:20px; padding:0; }
+  #copiesCard #backupRows > tr.copy > td.when { padding-right:8px; white-space:normal; }
 }

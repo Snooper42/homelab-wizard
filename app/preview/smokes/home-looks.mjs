@@ -610,12 +610,34 @@ export const homeLooksSmokes = [
     await page.waitForSelector('#statusPart .cattile', { timeout: 5000 });
     if (!(await page.$$eval('#statusPart .cattile:not(.toadd) .catline', (ls) => ls.filter((l) => /Stopped/.test(l.textContent)).length >= 16))) throw new Error('the sixteen stopped apps are not on All apps');
   } })),
-  // Counts in words: "1 of the homelab's own apps is down", "7 other containers … aren't".
-  ...[[1, 1, "1 of the homelab's own apps is down", '1 other container on this machine isn’t a catalog app.'], [3, 7, "3 of the homelab's own apps are down", '7 other containers on this machine aren’t catalog apps.']].map(([missing, unmatched, down, other]) => ({ name: `Status counts in words: ${down}, ${unmatched} other container${unmatched === 1 ? '' : 's'}`, screen: 'status', mock: { status: { ...status, missing, unmatched } }, run: async (page) => {
+  // Counts in words: "1 of the homelab's own apps is down"; the other containers a link at the right of Your apps, not a
+  // sentence (the owner, Dec 18), to Your own apps.
+  ...[[1, 1, "1 of the homelab's own apps is down", '1 other container ›'], [3, 7, "3 of the homelab's own apps are down", '7 other containers ›']].map(([missing, unmatched, down, other]) => ({ name: `Status counts in words: ${down}, ${unmatched} other container${unmatched === 1 ? '' : 's'}`, screen: 'status', mock: { status: { ...status, missing, unmatched } }, run: async (page) => {
     await page.waitForSelector('#tiles .tile', { timeout: 5000 });
     const text = await page.$eval('#status', (e) => e.innerText);
-    for (const want of [down, other]) if (!text.includes(want)) throw new Error(`no "${want}" (${(text.match(/[^\n]*(\(s\)|own apps? (is|are)|other container)[^\n]*/g) || []).join(' | ')})`);
+    if (!text.includes(down)) throw new Error(`no "${down}"`);
+    if (/catalog apps?\./.test(text)) throw new Error('the other containers are still a sentence');
+    if ((await page.textContent('#statusOthers')).trim() !== other) throw new Error(`the link: ${await page.textContent('#statusOthers')}`);
+    const [link, bar] = await page.evaluate(() => [document.getElementById('statusOthers').getBoundingClientRect().right, document.querySelector('.statusbar').getBoundingClientRect().right]);
+    if (Math.abs(link - bar) > 2) throw new Error('the link is not at the right');
+    await page.click('#statusOthers');
+    await page.waitForSelector('#statusSide [aria-current="page"][data-key="own"]', { timeout: 5000 });
   } })),
+  // Home's This Mac (the owner, Dec 18): the storage bar in the warning's colour when it is getting full; Find an app
+  // says ⌘K; a hover card goes when the page scrolls under it.
+  { name: 'Home: the storage bar in the warning\'s colour, ⌘K in Find an app, no hover card left behind', screen: 'status', mock: { host: { ...host, disks: host.disks.map((d, i) => (i ? d : { ...d, filling: true })) } }, run: async (page) => {
+    await page.waitForSelector('#statusMac .diskline', { timeout: 5000 });
+    if (!(await page.$eval('#statusMac .diskline', (e) => e.classList.contains('warn')))) throw new Error('the bar is not in the warning\'s colour');
+    const [bar, warn] = await page.evaluate(() => [getComputedStyle(document.querySelector('#statusMac .diskline .antbar span')).backgroundColor, getComputedStyle(document.querySelector('#statusMac .warn')).color]);
+    if (bar !== warn) throw new Error(`the bar is ${bar}, the warning ${warn}`);
+    if ((await page.textContent('#statusFindKey')).trim() !== '⌘K') throw new Error(`the hint: ${await page.textContent('#statusFindKey')}`);
+    await page.hover('#statusBackups .ovdays i:last-child');
+    await page.waitForSelector('#statusBackups .hovercard:not([hidden])', { timeout: 3000 });
+    await page.evaluate(() => document.querySelector('main').dispatchEvent(new Event('scroll')));
+    await page.waitForSelector('#statusBackups .hovercard:not([hidden])', { state: 'detached', timeout: 2000 }).catch(async () => {
+      if (await page.locator('#statusBackups .hovercard:not([hidden])').count()) throw new Error('the hover card stayed after a scroll');
+    });
+  } },
   // Settings › Appearance › Motion and Transparency, on every screen.
   { name: 'Motion None: nothing moves on any screen, a running job and an open sheet included', screen: 'status', mock: { look: { motion: 'none' }, actionDelay: 1500 }, run: async (page) => {
     await findApp(page, '');

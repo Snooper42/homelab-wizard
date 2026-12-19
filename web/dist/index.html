@@ -97,7 +97,7 @@
     <div id="statusStore"><div id="storeHead"></div><div id="storeFacts"></div><div id="storeNotes"></div><div id="storePlan" class="card"></div></div>
     <div class="row header">
       <div><h1>Home</h1><p class="lead statuslead"><span id="statusAge" hidden></span></p></div>
-      <div class="toolbar"><label class="catfind statusfind"><svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input id="statusFind" type="search" placeholder="Find an app" aria-label="Find an app" autocomplete="off" spellcheck="false"></label><button id="phoneReport" class="btn companion-only">Send a report</button>
+      <div class="toolbar"><label class="catfind statusfind"><svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input id="statusFind" type="search" placeholder="Find an app" aria-label="Find an app" autocomplete="off" spellcheck="false"><kbd id="statusFindKey" class="findkey" title="Find anything" aria-hidden="true"></kbd></label><button id="phoneReport" class="btn companion-only">Send a report</button>
         <button id="fixIt" class="btn primary" hidden>Fix it</button>
         <button id="checkNow" class="iconbtn" title="Check now" aria-label="Check now"><svg class="icon" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></button>
         <button id="updateAll" class="btn">Update apps</button>
@@ -113,7 +113,7 @@
     <div id="tiles" class="tiles"></div>
     <div id="setupOnStatus" class="companion-only"></div>
     <div id="statusWiring"></div>
-    <div class="statusbar"><h2 id="statusAppsHead" class="statushead" hidden>Your apps</h2><div id="statusNote" class="muted statusline" aria-live="polite"></div></div>
+    <div class="statusbar"><h2 id="statusAppsHead" class="statushead" hidden>Your apps</h2><div id="statusNote" class="muted statusline" aria-live="polite"></div><button type="button" id="statusOthers" class="linkbtn statusothers" title="Containers no catalog app knows: add one as your own app" hidden></button></div>
     <div id="statusPanel"></div>
     <p id="statusAloud" class="sr" role="status" aria-live="polite"></p>
   </section>
@@ -126,13 +126,14 @@
   <section id="backups" class="screen">
     <div class="row header">
       <div><h1>Backups</h1></div>
-      <div class="toolbar"><button id="recoveryKit" class="btn">Recovery kit</button> <button id="openDuplicati" class="btn" hidden>Browse the backups</button> <button id="backupNow" class="primary small">Back up now</button></div>
+      <div class="toolbar"><button id="recoveryKit" class="btn">Recovery kit</button> <button id="openDuplicati" class="btn" hidden title="Browse the backups in Duplicati">Browse</button> <button id="backupNow" class="primary small">Back up now</button></div>
     </div>
     <div id="backupTiles" class="bkboard"></div>
     <div id="backupPanel" class="panel" hidden><div class="row"><h2 id="backupTitle" aria-live="polite"></h2><button id="backupDone" class="btn" hidden title="Takes the finished job off this screen">Done</button></div><div id="backupProgress" class="progress" hidden><div class="track"><span class="fill"></span></div><p class="step" aria-live="polite"></p></div><div id="backupApps" aria-live="polite"></div><details id="backupDetails" class="jobdetails" open><summary>Show details</summary><pre id="backupLog" role="log"></pre></details></div>
     <div id="copiesCard" class="card">
       <div class="row"><h2>Each app</h2></div>
       <table class="grouped copies"><tbody id="backupRows"></tbody></table>
+      <div id="gapsCard"></div>
     </div>
     <div id="dupCard" class="card alerts"></div>
     <div id="kopiaCard" class="card alerts" hidden></div>
