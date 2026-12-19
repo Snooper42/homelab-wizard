@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 
@@ -98,7 +99,8 @@ func TestSkipOptionalStep(t *testing.T) {
 	if env, _ := os.ReadFile(filepath.Join(root, ".env")); string(env) != "TUNNEL_TOKEN=\n" {
 		t.Fatalf(".env changed: %q", env)
 	}
-	if fi, err := os.Stat(filepath.Join(root, "data", "setup.json")); err != nil || fi.Mode().Perm() != 0o600 {
+	// Windows keeps no Unix mode; there the file need only exist, as the other 0600 files' tests have it.
+	if fi, err := os.Stat(filepath.Join(root, "data", "setup.json")); err != nil || (runtime.GOOS != "windows" && fi.Mode().Perm() != 0o600) {
 		t.Fatalf("data/setup.json: %v %v", fi, err)
 	}
 	steps := staged([]Step{{ID: "tunnel", State: "todo"}, {ID: "alerts", State: "todo"}, {ID: "kopia", State: "done"}, {ID: "runtime", State: "todo"}}, false,

@@ -480,6 +480,19 @@ export const settingsGeneralSmokes = [
   } },
   // The Settings handoff, PR 3: Access heads its domain box Addresses, not Domain over a row named Domain; and an
   // optional step's setting (the tunnel's token, the heartbeat) is no warning, so it says no To do.
+  // Backups are optional (DEV-12) but keep the household's data: their setting still says To do, until marked Not needed.
+  { name: 'Settings › Storage: Backups go to says To do though optional, none once marked Not needed', screen: 'settings', run: async (page) => {
+    await settingsPage(page, 'Storage');
+    const word = page.locator('#setting-BACKUP_DESTINATION .rowword');
+    await word.waitFor({ timeout: 5000 });
+    if ((await word.innerText()) !== 'To do') throw new Error(`Backups go to: ${await word.innerText()}`);
+    await page.click('#settingsNav .pagebtn[data-page="Setup"]', { timeout: 5000 });
+    await page.click('#toggleLater', { timeout: 5000 });
+    await page.locator('#checklist li.todo', { has: page.locator('.title:text-is("Backups leave this machine")') }).locator('a.notneeded').click({ timeout: 3000 });
+    await page.waitForFunction(() => window.__MOCK.skippedSteps?.backups === true, null, { timeout: 3000 });
+    await settingsPage(page, 'Storage');
+    await page.waitForFunction(() => !document.querySelector('#setting-BACKUP_DESTINATION .rowword'), null, { timeout: 5000 });
+  } },
   { name: 'Settings › Access: no Domain over Domain, Add subdomain automatically, no To do for the optional tunnel', screen: 'settings', run: async (page) => {
     await settingsPage(page, 'Access');
     await page.waitForSelector('#setting-HOMELAB_DOMAIN:not([hidden])', { timeout: 5000 });

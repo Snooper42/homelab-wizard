@@ -2768,6 +2768,7 @@
     if (!toggle2) return words6;
     return words6.split(new RegExp("(?<=\\.)\\s+")).filter((t3) => !/^(true|false)\b/i.test(t3)).join(" ");
   }
+  var keepsData = /* @__PURE__ */ new Set(["backups", "duplicati", "kopia"]);
   var namedByKey = (query3, key8) => query3.split(/\s+/).some((w2) => w2.length >= 2 && /[_A-Z]/.test(w2) && key8.toLowerCase().includes(w2.toLowerCase()));
   function Row2({ s: s3, p: p3, value, hidden: hidden3, edit }) {
     const [result, setResult] = s2(null);
@@ -2822,7 +2823,7 @@
         /* @__PURE__ */ a3("div", { class: "key", children: [
           /* @__PURE__ */ a3("span", { class: "label", children: label }),
           s3.help && /* @__PURE__ */ a3(Hover, { label: "i", cls: "helptip", tip: plainHelp(s3.help, toggle2) }),
-          step3 && step3.state !== "waiting" && step3.state !== "done" && (step3.stage || 1) < 3 && /* @__PURE__ */ a3(Hover, { label: "To do", cls: "rowword warn", tip: `${step3.title}: ${step3.detail || "to do"}` }),
+          step3 && step3.state !== "waiting" && step3.state !== "done" && !step3.skipped && ((step3.stage || 1) < 3 || keepsData.has(step3.id)) && /* @__PURE__ */ a3(Hover, { label: "To do", cls: "rowword warn", tip: `${step3.title}: ${step3.detail || "to do"}` }),
           namedByKey(p3.view.query, s3.key) && /* @__PURE__ */ a3("code", { children: s3.key })
         ] }),
         buttons.length ? /* @__PURE__ */ a3("div", { class: "inputrow", children: [
