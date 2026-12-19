@@ -271,6 +271,36 @@ export const settingsGeneralSmokes = [
     if ((await row.locator('.label').textContent()) !== 'Quiet hours') throw new Error(`its name: ${await row.locator('.label').textContent()}`);
     if ((await row.locator('input').inputValue()) !== '22-7') throw new Error(`its value: ${await row.locator('input').inputValue()}`);
   } },
+  // The Settings handoff, PR 3: Library showed one row and hid 23 behind Show all. Its everyday settings now sit in boxes,
+  // named for people, their values as .env has them; where it watches, where beets runs, Plex and the keys stay under Show all.
+  { name: 'Settings › Library shows filing, video, downloads and music up front, the rest under Show all, and changes nothing by itself', screen: 'settings', run: async (page) => {
+    await page.click('#settingsNav .pagebtn[data-page="Library"]', { timeout: 5000 });
+    await page.waitForSelector('#setting-TIDY_UP', { state: 'visible', timeout: 5000 });
+    const heads = await page.$$eval('#settingsForm .group:not([hidden]) .setgroup:not([hidden]) .boxhead', (h) => h.filter((x) => x.offsetParent).map((x) => x.textContent));
+    if (heads.join('|') !== 'Filing|Video|Downloads|Music') throw new Error(`boxes: ${heads.join('|')}`);
+    const rows = await page.$$eval('#settingsForm .setting:not([hidden])', (r) => r.filter((x) => x.offsetParent).map((x) => x.querySelector('.label').textContent));
+    if (rows.length !== 11) throw new Error(`rows up front: ${rows.join(', ')}`);
+    if (rows.some((t) => /[A-Z]{2,}_/.test(t))) throw new Error(`a .env name as a label: ${rows.join(', ')}`);
+    for (const key of ['PLEX_URL', 'PLEX_TOKEN', 'TIDY_MUSIC_ENGINE', 'TIDY_INBOX_FOLDERS', 'TDARR_API_KEY', 'COMICVINE_API_KEY']) {
+      if (await page.isVisible(`#setting-${key}`)) throw new Error(`${key} up front`);
+    }
+    if ((await page.locator('#settingsAll').innerText()).trim() !== 'Show all settings (13 more)') throw new Error(`the fold: ${await page.locator('#settingsAll').innerText()}`);
+    // The values .env has: Trash for leftovers on, lyrics in the file, HEVC, filing as things arrive. Nothing saved by opening.
+    if (!(await page.locator('#setting-TIDY_SCRUB input').isChecked())) throw new Error('Clear leftovers off');
+    for (const [key, want] of [['TIDY_INBOX_WHEN', 'arrive'], ['TIDY_LYRICS', 'embed'], ['TIDY_VIDEO_CODEC', 'hevc'], ['TIDY_TDARR_PACE', 'fast']]) {
+      const v = await page.locator(`#setting-${key} select`).inputValue();
+      if (v !== want) throw new Error(`${key} reads ${v}`);
+    }
+    if (await page.evaluate(() => window.__MOCK.saved)) throw new Error('something saved by opening Library');
+    await page.locator('#setting-TIDY_INBOX_WHEN select').selectOption('daily');
+    await page.click('#saveSettings:text-is("Save 1 change")', { timeout: 3000 });
+    await page.waitForFunction(() => window.__MOCK.saved?.TIDY_INBOX_WHEN === 'daily', null, { timeout: 5000 });
+    if (Object.keys(await page.evaluate(() => window.__MOCK.saved)).join(',') !== 'TIDY_INBOX_WHEN') throw new Error('more saved than When to file');
+    await page.click('#settingsAll');
+    await page.waitForSelector('#setting-PLEX_URL', { state: 'visible', timeout: 3000 });
+    if ((await page.locator('#setting-TIDY_MUSIC_ENGINE select').inputValue()) !== '') throw new Error('Where beets runs not left automatic');
+    if (!(await page.locator('#setting-PLEX_URL').evaluate((r) => r.closest('.setgroup')?.querySelector('.boxhead')?.textContent === 'Connected apps'))) throw new Error('Plex not under Connected apps');
+  } },
   { name: 'Testing the Cloudflare token saves the Domain typed above it', screen: 'settings', run: async (page) => {
     await page.click('#settingsNav .pagebtn[data-page="Access"]', { timeout: 5000 });
     await page.fill('#setting-HOMELAB_DOMAIN input', 'example.org');

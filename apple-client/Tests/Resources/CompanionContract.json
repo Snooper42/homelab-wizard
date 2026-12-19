@@ -74,6 +74,7 @@
         "StopUntil",
         "SubscriptionLogos",
         "UnsealFinances",
+        "UpdatePlan",
         "Usage",
         "UsageHistory",
         "Watchdog"

@@ -4137,6 +4137,13 @@ html #settings #versionRows:not(:empty) + #updatesSettings > .alertlist > li:fir
 html #settings #versionRows .alertlist > li > button + button, html #settings #versionRows .alertlist > li > button { margin-left:6px; }
 /* A device's icon in place of the dot: its name keeps the first line beside it. */
 html #settings #phonesCard .alertlist > li:has(> .deviceicon) > .grow { flex-basis:calc(100% - 48px); }
+/* Update apps' rows (status/UpdateRows.tsx): Fix it's rows, then the rest folded in a count, the held in a line. */
+.updrows .updrest { margin-top:10px; font-size:13px; }
+.updrows .updrest summary { cursor:pointer; color:var(--muted); }
+.updrows .updrest p { margin:6px 0 0; line-height:1.45; }
+.updrows .updheld { margin:8px 0 0; font-size:13px; }
+#cliPanel:has(.updrows) #cliActions { justify-content:flex-end; }
+#cliPanel:has(.updrows .fixrows:not(.ran)) #cliDetails, #cliPanel:has(.updrows > .fixclear) #cliDetails { display:none; }
 /* Setup's Not needed and Undo: a quiet word after the step's own buttons, not one more button. */
 .checklist .actions a.notneeded { color:var(--muted); font-size:12px; }
 .checklist .actions a.notneeded:hover { color:var(--text); }

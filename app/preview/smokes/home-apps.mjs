@@ -438,11 +438,11 @@ export const homeAppsSmokes = [
     await page.keyboard.type('update all');
     await page.keyboard.press('Enter');
     await page.waitForSelector('#status.active', { timeout: 5000 });
-    await page.waitForSelector('#cliPanel:not([hidden]) #cliTitle:text-is("Update all apps now")', { timeout: 5000 });
-    await page.waitForSelector('#cliActions button:text-is("Update them")', { timeout: 5000 });
-    // Its list, once: nothing applied until Update them.
+    await page.waitForSelector('#cliPanel:not([hidden]) #cliTitle:text-is("Update apps")', { timeout: 5000 });
+    await page.waitForSelector('#cliActions button:text-is("Update all")', { timeout: 5000 });
+    // Its list, read once as data: nothing run until Update all.
     const ran = (await page.evaluate(() => window.__MOCK.homelabRan || [])).filter((r) => r !== 'backup');
-    if (ran.join() !== 'update-all') throw new Error('ran: ' + ran.join());
+    if (ran.length || (await page.evaluate(() => window.__MOCK.calls.UpdatePlan)) !== 1) throw new Error('ran: ' + ran.join());
     // A sheet owns the window: ⌘K leaves it be.
     await page.keyboard.press(mac ? 'Meta+k' : 'Control+k');
     await page.waitForTimeout(200);
@@ -486,7 +486,7 @@ export const homeAppsSmokes = [
   } },
   { name: 'An app’s Restart waits its turn behind a running command, saying so, and the other rows stay usable', screen: 'status', mock: { homelabDelay: 2500, jobApps: { 'update-all': ['navidrome', 'vikunja', 'mealie'] } }, run: async (page) => {
     await page.click('#updateAll', { timeout: 5000 });
-    await page.click('#cliActions button:has-text("Update them")', { timeout: 5000 });
+    await page.click('#cliActions button:has-text("Update all")', { timeout: 5000 });
     await page.click('#cliActions button:text-is("Hide")', { timeout: 5000 });
     await page.waitForSelector('#cliPanel', { state: 'hidden', timeout: 3000 });
     await findApp(page, '');
@@ -505,14 +505,14 @@ export const homeAppsSmokes = [
     // Fourteen apps, as an update of a whole homelab gives.
     await page.evaluate(() => { window.__MOCK.jobApps = { 'update-all': window.__MOCK.catalog.apps.slice(0, 14).map((a) => a.id) }; });
     await page.click('#updateAll');
-    await page.waitForSelector('#cliActions button:has-text("Update them")', { timeout: 5000 });
+    await page.waitForSelector('#cliActions button:has-text("Update all")', { timeout: 5000 });
     const top = () => page.evaluate(() => Math.round(document.getElementById('cliPanel').getBoundingClientRect().top));
     // The window slides in (sheet-in, .18s): measured before it settled, a slow runner read it a pixel off (73px, then
     // 72px; #631's CI, Nov 12). Its own animations finish first; then it must not move at all.
     await page.evaluate(() => Promise.all(document.getElementById('cliPanel').getAnimations().map((a) => a.finished)));
     const before = await top();
     const calls = await backendCalls(page);
-    await page.click('#cliActions button:has-text("Update them")');
+    await page.click('#cliActions button:has-text("Update all")');
     // Nothing cancels it while it runs: Hide alone, which lets it carry on behind.
     const buttons = await page.$$eval('#cliActions button', (b) => b.map((x) => x.textContent));
     if (buttons.join() !== 'Hide') throw new Error(`buttons while it runs: ${buttons.join(', ')}`);
@@ -526,9 +526,9 @@ export const homeAppsSmokes = [
     if (read.length) throw new Error(`Status was read behind the open sheet: ${read.join(', ')}`);
     const rows = await page.evaluate(() => { const l = document.querySelector('#cliApps .jobapps'); return l.scrollHeight > l.clientHeight && getComputedStyle(l).overflowY === 'auto'; });
     if (!rows) throw new Error('the rows do not scroll in a box of their own');
-    await page.waitForSelector('#cliActions button:has-text("Close")', { timeout: 10000 });
+    await page.waitForSelector('#cliActions button:text-is("Done")', { timeout: 10000 });
     const after = await backendCalls(page);
-    await page.click('#cliActions button:has-text("Close")');
+    await page.click('#cliActions button:text-is("Done")');
     // Closed, Status catches up on what it missed.
     await page.waitForFunction((n) => (window.__MOCK.calls.StatusBoard || 0) > n, after.StatusBoard || 0, { timeout: 3000 });
   } })),

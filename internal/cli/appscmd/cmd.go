@@ -16,6 +16,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/cli/mediacmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/servecmd"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
+	"github.com/Snooper42/homelab-wizard/internal/releases"
 )
 
 // Cmd runs the app commands on a homelab. The hooks are what they call in
@@ -32,4 +33,6 @@ type Cmd struct {
 	// cmd/homelab): homelab logs --explain, and what an update brings.
 	ExplainLogs func(ctx context.Context, client *docker.Client, a *catalog.App, logArgs []string) error
 	WhatsNew    func(ctx context.Context, ids []string)
+	// Previews are what updating each of ids brings, from their projects' releases (update --all --json).
+	Previews func(ctx context.Context, ids []string) []releases.Preview
 }

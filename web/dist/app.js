@@ -3331,7 +3331,7 @@
   var field = "input:not([disabled]):not([type=hidden]):not([type=checkbox]):not([type=file]):not([hidden]), select:not([disabled]), textarea:not([disabled])";
   var openSheets = () => [...document.querySelectorAll(".panel.sheet:not([hidden])")];
   var stops = (sheet2) => [...sheet2.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])')].filter((e3) => e3.getClientRects().length > 0);
-  var closer = (sheet2) => sheet2.querySelector("button[data-closes]:not([disabled])") || [...sheet2.querySelectorAll("button:not([disabled])")].find((b) => /^(Close|Cancel|Hide)$/.test(b.textContent.trim()));
+  var closer = (sheet2) => sheet2.querySelector("button[data-closes]:not([disabled])") || [...sheet2.querySelectorAll("button:not([disabled])")].find((b) => /^(Close|Cancel|Hide|Done)$/.test(b.textContent.trim()));
   var listening = false;
   function keys() {
     if (listening) return;
@@ -7344,7 +7344,19 @@
     "ROMM_IGDB_CLIENT_ID",
     "ROMM_IGDB_CLIENT_SECRET",
     "ROMM_SCREENSCRAPER_USER",
-    "ROMM_SCREENSCRAPER_PASSWORD"
+    "ROMM_SCREENSCRAPER_PASSWORD",
+    // Library's everyday ones (the Settings handoff, PR 3): filing, music, video and downloads; the folders it watches, where
+    // beets runs, Plex and the apps' keys stay under Show all.
+    "TIDY_UP",
+    "TIDY_INBOX",
+    "TIDY_INBOX_WHEN",
+    "TIDY_SCRUB",
+    "TIDY_SHRINK_LOSSLESS",
+    "TIDY_LYRICS",
+    "TIDY_KEEP_LANGUAGES",
+    "TIDY_VIDEO_CODEC",
+    "TIDY_TDARR_PACE",
+    "TIDY_ARR_REST"
   ]);
   var everydayCount = 0;
   var moreCount = 0;
@@ -7426,6 +7438,26 @@
     COMICVINE_API_KEY: "Comic Vine API key",
     KOMGA_API_KEY: "Komga API key",
     KAVITA_API_KEY: "Kavita API key",
+    TIDY_UP: "Tidy Up in the background",
+    TIDY_INBOX: "File finished downloads",
+    TIDY_INBOX_FOLDERS: "Other folders to watch",
+    TIDY_INBOX_WHEN: "When to file",
+    TIDY_SCRUB: "Clear leftovers nightly",
+    TIDY_TDARR_REST: "Rest Tdarr when idle",
+    TIDY_ARR_REST: "Rest download apps when idle",
+    TIDY_TDARR_PACE: "Shrinking pace",
+    TIDY_KEEP_LANGUAGES: "Languages to keep",
+    TIDY_VIDEO_CODEC: "Shrink video to",
+    TIDY_SHRINK_LOSSLESS: "Shrink lossless music",
+    TIDY_LYRICS: "Lyrics",
+    TIDY_MUSIC_ENGINE: "Where beets runs",
+    PLEX_URL: "Plex address",
+    PLEX_TOKEN: "Plex token",
+    PLEX_PATH_MAP: "Plex folder map",
+    AUDIOBOOKSHELF_API_KEY: "Audiobookshelf API key",
+    TDARR_API_KEY: "Tdarr API key",
+    TDARR_USER: "Tdarr user name",
+    TDARR_PASSWORD: "Tdarr password",
     NTFY_PUBLISH_AUTH: "ntfy publish token",
     NTFY_READ_TOKEN: "ntfy read-only token",
     MONEYMATTER_FRONTEND_IMAGE: "MoneyMatter frontend image"
@@ -7445,7 +7477,12 @@
     "On your phones": ["NTFY_PHONE_PASSWORD", "NTFY_PORT", "NTFY_PUBLISH_TOKEN", "NTFY_PUBLISH_AUTH", "NTFY_READ_TOKEN"],
     "When something breaks": ["HELPER_EMAIL", "HEARTBEAT_URL", "OLLAMA_MODEL"],
     Updates: ["UPDATES_PAUSED", "WATCHTOWER_SCHEDULE", "UPDATE_CHANNEL", "UPDATE_COPY_LIMIT", "UPDATES_HELD"],
-    "When an app breaks": ["AUTO_HEAL", "AUTO_ROLLBACK"]
+    "When an app breaks": ["AUTO_HEAL", "AUTO_ROLLBACK"],
+    Filing: ["TIDY_UP", "TIDY_INBOX", "TIDY_INBOX_WHEN", "TIDY_INBOX_FOLDERS", "TIDY_SCRUB"],
+    Video: ["TIDY_KEEP_LANGUAGES", "TIDY_VIDEO_CODEC", "TIDY_TDARR_PACE", "TIDY_TDARR_REST", "TDARR_API_KEY", "TDARR_USER", "TDARR_PASSWORD"],
+    Downloads: ["STALL_RESCUE_HOURS", "TIDY_ARR_REST"],
+    Music: ["TIDY_SHRINK_LOSSLESS", "TIDY_LYRICS", "TIDY_MUSIC_ENGINE"],
+    "Connected apps": ["PLEX_URL", "PLEX_TOKEN", "PLEX_PATH_MAP", "AUDIOBOOKSHELF_API_KEY", "COMICVINE_API_KEY", "KOMGA_API_KEY", "KAVITA_API_KEY"]
   };
   var boxOf = Object.fromEntries(Object.entries(settingBoxes).flatMap(([head, keys2]) => keys2.map((k3) => [k3, head])));
   var settingBox = (key8) => boxOf[key8] || "";
@@ -7454,7 +7491,12 @@
   var settingChoices = {
     MEDIA_QUALITY: [["save-space", "Save space"], ["hd", "HD"], ["4k", "4K"]],
     SEARCH_THROUGH_VPN: [["on", "On"], ["off", "Off"]],
-    UPDATE_CHANNEL: [["testing", "Every release"], ["stable", "Stable only"]]
+    UPDATE_CHANNEL: [["testing", "Every release"], ["stable", "Stable only"]],
+    TIDY_INBOX_WHEN: [["arrive", "As they arrive"], ["daily", "Once a day"], ["manual", "Only when asked"]],
+    TIDY_LYRICS: [["embed", "In the song file"], ["lrc", "Beside it (.lrc)"]],
+    TIDY_VIDEO_CODEC: [["hevc", "HEVC"], ["av1", "AV1"]],
+    TIDY_TDARR_PACE: [["gentle", "Gentle"], ["fast", "Fast"]],
+    TIDY_MUSIC_ENGINE: [["", "Automatic"], ["local", "Local"], ["container", "Container"]]
   };
   var settingChoice = (key8) => key8 === "TZ" ? zones("").map((z3) => [z3, zoneName(z3)]) : settingChoices[key8];
   var upper = /* @__PURE__ */ new Set(["API", "URL", "DNS", "IP", "HTTP", "HTTPS", "ID", "PDF", "AI", "IGDB", "SSL", "UI", "OCR", "JWT", "SSO", "VPN"]);
@@ -9497,6 +9539,56 @@
     ] }, r3.key)) });
   }
 
+  // web/src/status/UpdateRows.tsx
+  function updateView(p3) {
+    const v3 = { rows: [], current: [], unknown: [], held: (p3.held || []).map((h3) => h3.name), total: (p3.apps || []).length };
+    for (const a4 of p3.apps || []) {
+      if (a4.news === "new" || a4.news === "newer") v3.rows.push({ id: a4.id, name: a4.name, from: a4.news === "new" ? a4.running : void 0, to: a4.newest || "", page: a4.page });
+      else if (a4.news === "current") v3.current.push(a4.name);
+      else v3.unknown.push(a4.name);
+    }
+    v3.rows.sort((a4, b) => Number(!a4.from) - Number(!b.from));
+    return v3;
+  }
+  function UpdateRows({ view: view2, open: open4, logs }) {
+    const ran = view2.rows.some((r3) => r3.state);
+    const rest = [view2.current.length ? `${view2.current.length} up to date` : "", view2.unknown.length ? `${view2.unknown.length} not known` : ""].filter(Boolean).join(" · ");
+    return /* @__PURE__ */ a3("div", { class: "updrows", children: [
+      view2.rows.length ? /* @__PURE__ */ a3("ul", { class: "fixrows" + (ran ? " ran" : ""), children: view2.rows.map((r3) => /* @__PURE__ */ a3("li", { "data-key": r3.id, children: [
+        /* @__PURE__ */ a3(AppMark, { id: r3.id, name: r3.name, icon: "", small: true }),
+        /* @__PURE__ */ a3("span", { class: "fixname", children: [
+          /* @__PURE__ */ a3("strong", { children: r3.name }),
+          /* @__PURE__ */ a3("span", { class: "muted", children: r3.from ? `${r3.from} → ${r3.to}` : `Newest ${r3.to}` })
+        ] }),
+        /* @__PURE__ */ a3("span", { class: "fixdo", children: r3.state === "updated" ? /* @__PURE__ */ a3("span", { class: "ok", children: "Updated ✓" }) : r3.state === "same" ? r3.from ? /* @__PURE__ */ a3($2, { children: [
+          /* @__PURE__ */ a3("span", { class: "muted", children: "Not updated" }),
+          " · ",
+          /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn", onClick: () => logs(r3.id), children: "Logs" })
+        ] }) : /* @__PURE__ */ a3("span", { class: "muted", children: "No newer image" }) : r3.state === "working" ? /* @__PURE__ */ a3("span", { class: "muted", children: "Updating…" }) : r3.page ? /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn", onClick: () => open4(r3.page), children: "What’s new" }) : null })
+      ] }, r3.id)) }) : /* @__PURE__ */ a3("div", { class: "fixclear", children: [
+        /* @__PURE__ */ a3("span", { class: "fixtick", "aria-hidden": "true", children: "✓" }),
+        "Every app on its newest release"
+      ] }),
+      rest && /* @__PURE__ */ a3("details", { class: "updrest", children: [
+        /* @__PURE__ */ a3("summary", { children: rest }),
+        view2.current.length > 0 && /* @__PURE__ */ a3("p", { children: [
+          /* @__PURE__ */ a3("span", { class: "muted", children: "Up to date:" }),
+          " ",
+          view2.current.join(", ")
+        ] }),
+        view2.unknown.length > 0 && /* @__PURE__ */ a3("p", { children: [
+          /* @__PURE__ */ a3("span", { class: "muted", children: "Not known:" }),
+          " ",
+          view2.unknown.join(", ")
+        ] })
+      ] }),
+      view2.held.length > 0 && /* @__PURE__ */ a3("p", { class: "updheld muted", children: [
+        "Held: ",
+        view2.held.join(", ")
+      ] })
+    ] });
+  }
+
   // web/src/status/Analytics.tsx
   var keepTotals = 360;
   function recordTotals(t3, stats, catalog2, now2 = Date.now()) {
@@ -11291,6 +11383,99 @@
       } }
     ]);
   }
+  function updatedNames(log2) {
+    const line = log2.split("\n").map((l3) => l3.trim()).find((l3) => l3.startsWith("Updated: ") && !l3.includes("homelab rollback"));
+    if (!line) return [];
+    return line.slice("Updated: ".length).replace(/\.$/, "").split(", ").map((e3) => e3.replace(/ \(a newer build\)$/, "").replace(/ \S+ → \S+$/, ""));
+  }
+  async function updateFlow() {
+    if (sheetBusy()) return;
+    const panel = $("cliPanel"), log2 = $("cliLog"), details2 = $("cliDetails"), plan = $("cliPlan");
+    if (cliStop) cliStop();
+    clearJob("cli");
+    cliProgress(null);
+    panel.hidden = false;
+    log2.hidden = false;
+    log2.textContent = "";
+    details2.open = false;
+    $("cliTitle").textContent = "Update apps";
+    let open4 = true;
+    const close3 = () => {
+      open4 = false;
+      panel.hidden = true;
+    };
+    const logs = (id2) => {
+      close3();
+      pageOpener.open(id2);
+      requestAnimationFrame(() => document.getElementById("appLog")?.scrollIntoView({ block: "start" }));
+    };
+    const draw8 = (view3) => mountSheet($("cliApps"), k(UpdateRows, { view: view3, open: (url) => {
+      go().Open(url);
+    }, logs }));
+    mountSheet($("cliApps"), null);
+    plan.textContent = "Looking…";
+    plan.hidden = false;
+    cliButtons([{ label: "Cancel", onClick: close3 }]);
+    let view2;
+    try {
+      view2 = updateView(await go().UpdatePlan());
+    } catch (e3) {
+      showError(e3);
+      close3();
+      return;
+    }
+    if (!open4) return;
+    plan.hidden = true;
+    plan.textContent = "";
+    if (!view2.total) {
+      $("cliTitle").textContent = "Nothing to update";
+      draw8(view2);
+      cliButtons([{ label: "Close", primary: true, onClick: close3 }]);
+      return;
+    }
+    const n4 = view2.rows.length;
+    draw8(view2);
+    const run2 = async () => {
+      const title = "Update all apps now";
+      clearJob("cli");
+      details2.open = true;
+      runInSheet(title);
+      cliButtons([hideButton]);
+      const off2 = window.runtime.EventsOn("cli:log", (line) => {
+        log2.textContent += line + "\n";
+        log2.scrollTop = log2.scrollHeight;
+      });
+      let failed = false;
+      try {
+        await inTurn(title, async () => {
+          startJob("cli");
+          try {
+            await go().Homelab("update-all", "", true);
+          } catch (err) {
+            failed = true;
+            throw err;
+          } finally {
+            bgEnd(failed);
+          }
+        }, (behind) => {
+          log2.textContent += waitWords(behind) + "…\n";
+          bgProgress(0, waitWords(behind));
+        });
+      } catch (err) {
+        log2.textContent += errorText(err) + "\n";
+      }
+      if (typeof off2 === "function") off2();
+      details2.open = false;
+      cliProgress(failed ? "failed" : null);
+      const moved = updatedNames(log2.textContent || "");
+      const done = { ...view2, rows: view2.rows.map((r3) => ({ ...r3, state: moved.includes(r3.name) ? "updated" : "same" })) };
+      draw8(done);
+      $("cliTitle").textContent = moved.length ? `Updated ${moved.length} ${moved.length === 1 ? "app" : "apps"}` : "Nothing updated";
+      cliButtons([{ label: "Done", primary: true, onClick: close3 }]);
+      loadStatus();
+    };
+    cliButtons(n4 ? [{ label: "Cancel", onClick: close3 }, { label: "Update all", primary: true, onClick: run2 }] : [{ label: "Update all", onClick: run2 }, { label: "Close", primary: true, onClick: close3 }]);
+  }
 
   // web/src/status/board.ts
   var boardNo = 0;
@@ -11752,7 +11937,7 @@
     cliFlow("Remove old containers whose apps now run in the homelab", "cleanup", "", "Remove them");
   };
   $("fixIt").onclick = () => fixFlow();
-  $("updateAll").onclick = () => cliFlow("Update all apps now", "update-all", "", "Update them", true);
+  $("updateAll").onclick = () => updateFlow();
   wireCheckNow();
   $("pauseUpdates").onclick = async () => {
     closeMenu();
