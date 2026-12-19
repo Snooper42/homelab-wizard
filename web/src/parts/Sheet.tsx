@@ -10,7 +10,9 @@ const stops = (sheet: HTMLElement) => [...sheet.querySelectorAll<HTMLElement>('b
 
 // The sheet's own Close or Cancel (or Hide, for a command that carries on
 // behind it), which Escape and the dimmed screen press.
-const closer = (sheet: HTMLElement) => [...sheet.querySelectorAll<HTMLButtonElement>('button:not([disabled])')].find((b) => /^(Close|Cancel|Hide)$/.test(b.textContent!.trim()));
+// A sheet whose way out has another word (Connect apps' Done) marks it data-closes.
+const closer = (sheet: HTMLElement) => sheet.querySelector<HTMLButtonElement>('button[data-closes]:not([disabled])')
+  || [...sheet.querySelectorAll<HTMLButtonElement>('button:not([disabled])')].find((b) => /^(Close|Cancel|Hide)$/.test(b.textContent!.trim()));
 
 let listening = false;
 function keys() {

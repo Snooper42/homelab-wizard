@@ -3881,6 +3881,38 @@ table.copies td.go .iconbtn { color:var(--muted); font-size:16px; width:20px; mi
 .statusfind .findkey { position:absolute; right:8px; top:50%; transform:translateY(-50%); font:500 11px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color:var(--muted); padding:3px 5px; border:1px solid var(--line); border-radius:5px; background:var(--panel); cursor:default; }
 .statusfind input:not(:placeholder-shown) + .findkey { display:none; }
 .statusfind input { padding-right:44px; }
+
+/* Connect apps' sheet (choose/ConnectSheet.tsx): its head and foot pinned, the rows between scrolling; New stack's look. */
+#connectSheet:not([hidden]) { display:flex; flex-direction:column; overflow:hidden; padding:0; }
+#connectSheet .connecthead { display:flex; align-items:baseline; gap:12px; padding:16px 20px 10px; border-bottom:1px solid var(--line); }
+#connectSheet .connecthead h2 { margin:0; font-size:17px; }
+#connectSheet .connecthead #connectSummary { margin-left:auto; font-size:13px; font-variant-numeric:tabular-nums; }
+#connectSheet .connectbody { flex:1 1 auto; min-height:0; overflow:auto; overscroll-behavior:contain; padding:6px 20px 12px; }
+#connectSheet h3 { font-size:12px; font-weight:600; color:var(--muted); margin:12px 0 6px; }
+#connectSheet .connectfold { color:var(--muted); font-weight:600; font-size:12px; padding:0; }
+#connectSheet .connectlist { list-style:none; margin:0; padding:0; border:1px solid var(--line); border-radius:10px; }
+#connectSheet .connectrow + .connectrow { border-top:1px solid var(--line); }
+#connectSheet .connectmain { display:flex; align-items:center; gap:10px; width:100%; padding:8px 10px; min-width:0; box-sizing:border-box; }
+#connectSheet button.connectmain { all:unset; box-sizing:border-box; display:flex; align-items:center; gap:10px; width:100%; padding:8px 10px; cursor:default; }
+#connectSheet button.connectmain:hover { background:var(--sunken); }
+#connectSheet button.connectmain:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+#connectSheet .connectname { display:flex; flex-direction:column; flex:1 1 auto; min-width:0; }
+#connectSheet .connectname > span { font-size:12px; }
+#connectSheet .connectacts { display:flex; align-items:center; gap:6px; flex:none; }
+#connectSheet .connectmore { width:24px; height:24px; padding:0; border:0; background:none; color:var(--muted); }
+#connectSheet .connectmain .chev { color:var(--muted); width:12px; }
+#connectSheet .connectmain .pill { font-variant-numeric:tabular-nums; }
+#connectSheet .connectdot { width:8px; height:8px; border-radius:50%; background:var(--warn); flex:none; }
+#connectSheet .connectdot.ok { background:var(--ok); }
+#connectSheet .connectrules { list-style:none; margin:0; padding:0 10px 8px 44px; display:grid; gap:4px; font-size:13px; }
+#connectSheet .connectrules li { display:flex; flex-wrap:wrap; gap:4px 10px; }
+#connectSheet .connectrules .rule { color:var(--text); }
+#connectSheet .connectrules .muted { font-size:12px; overflow-wrap:anywhere; }
+#connectSheet .connectform { display:flex; flex-wrap:wrap; gap:6px; padding:0 10px 10px 44px; }
+#connectSheet .connectform input { flex:1 1 140px; min-width:0; }
+#connectSheet .connectfoot { display:flex; align-items:center; gap:8px; padding:12px 20px; border-top:1px solid var(--line); }
+#connectSheet .connectfoot .grow { flex:1; }
+#connectSheet .connectwait { margin:10px 0; }
 /* A phone zoomed in (a page near 213 px): the Schedule switch goes under its label, its choices wrapping, never past the card. */
 @container (max-width: 360px) {
   #appUpdates li:has(.updwhen) { flex-wrap:wrap; }

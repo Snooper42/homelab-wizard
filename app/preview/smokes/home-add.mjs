@@ -7,6 +7,24 @@ import { closeSheet, findApp, homeRows, installSheet, newStack, pick, stackPage,
 
 // Update all apps now, running 13 apps in two steps, the second naming them all; held open after.
 const updateAllApps = ['sonarr', 'radarr', 'lidarr', 'prowlarr', 'bazarr', 'qbittorrent', 'sabnzbd', 'seerr', 'flaresolverr', 'gluetun', 'decypharr', 'slskd', 'droppedneedle'];
+// What Connect apps answers on a homelab like the owner's (Dec 18), as wiring.Link with its app and label: DroppedNeedle
+// signed in by hand (its sign-in to do, three links blocked by it), LazyLibrarian's step done in it, and the rest connected.
+export const wiredLinks = [
+  { state: 'done', text: 'Prowlarr sends indexers to Sonarr', app: 'prowlarr', label: 'Indexers to Sonarr' },
+  { state: 'done', text: 'Prowlarr sends indexers to Radarr', app: 'prowlarr', label: 'Indexers to Radarr' },
+  { state: 'already', text: 'Sonarr keeps its library in /tv', app: 'sonarr', label: 'Library: /tv' },
+  { state: 'already', text: 'Sonarr stops importing with under 50 GB free on the drive', app: 'sonarr', label: 'Min free space: 50 GB' },
+  { state: 'done', text: 'Sonarr skips foreign dubs with no English', app: 'sonarr', label: 'Foreign dubs: skipped' },
+  { state: 'already', text: 'Radarr keeps its library in /movies', app: 'radarr', label: 'Library: /movies' },
+  { state: 'manual', text: 'DroppedNeedle signs in with the login in Sign-in details', app: 'droppedneedle', label: 'Sign-in', settings: ['DROPPEDNEEDLE_PASSWORD', 'DROPPEDNEEDLE_USER'],
+    detail: "its first account was made by hand: put that account's password in Settings (DROPPEDNEEDLE_PASSWORD, and DROPPEDNEEDLE_USER if it isn't admin), then connect again" },
+  { state: 'failed', text: 'DroppedNeedle files into its folder in downloads, and only reads Music', app: 'droppedneedle', label: 'Files into its folder in downloads, and only reads Music', blocked: true, detail: "DroppedNeedle couldn't be signed in to (see its first link)" },
+  { state: 'failed', text: 'DroppedNeedle never upgrades, and fetches what Library keeps', app: 'droppedneedle', label: 'Never upgrades, and fetches what Library keeps', blocked: true, detail: "DroppedNeedle couldn't be signed in to (see its first link)" },
+  { state: 'failed', text: 'DroppedNeedle asks slskd for songs', app: 'droppedneedle', label: 'Asks slskd for songs', blocked: true, detail: "DroppedNeedle couldn't be signed in to (see its first link)" },
+  { state: 'manual', text: 'LazyLibrarian leaves finished downloads for Library', app: 'lazylibrarian', label: 'Finished downloads: Library', open: 'http://localhost:5299',
+    detail: 'In LazyLibrarian › Settings › Searching, set Post-Processing Interval to 0; Library picks its books up from the download folder' },
+];
+
 export const updateAllRunning = { cliSteps: { 'update-all': ['Updating navidrome', 'Updating ' + updateAllApps.join(', ')] }, jobApps: { 'update-all': updateAllApps }, homelabDelay: 60000 };
 export async function openUpdateAllRunning(page) {
   await page.click('#updateAll', { timeout: 5000 });
@@ -183,6 +201,8 @@ export const homeAddSmokes = [
     await page.click('#statusMore', { timeout: 5000 });
     await page.click('#connect', { timeout: 3000 });
     await page.waitForFunction(() => (window.__MOCK.calls.Wire || 0) >= 1, null, { timeout: 5000 });
+    await page.click('#connectDoneBtn', { timeout: 3000 });
+    await page.waitForSelector('#connectSheet', { state: 'hidden', timeout: 3000 });
     await pick(page, 'qbittorrent');
     await page.waitForSelector('#inputs .fieldName:has-text("ProtonVPN WireGuard key")', { timeout: 5000 });
     await page.fill('#inputs input', 'wg-key-test');
@@ -645,80 +665,111 @@ export const homeAddSmokes = [
     const ran = await page.evaluate(() => (window.__MOCK.homelabRan || []).length);
     if (ran !== 2) throw new Error(`expected two previews and no run, the CLI ran ${ran} times`);
   } },
-  // Arr: when Tidy Up's inbox waits for Tidy up now, the apps that keep filing are one line, and its button lets Tidy Up
+  // Connect apps opens its own sheet (the owner, Dec 18): More… closed at once, nothing written onto Home, the links in
+  // rows by app. What needs you first, one row an app: DroppedNeedle's sign-in with the three links it blocks under it, no
+  // setting named by its .env key, Open Settings straight to them; LazyLibrarian's step with Open LazyLibrarian. Then
+  // Connected, folded while something needs you, an app a row with its count, opened for its rules in a few words.
+  { name: 'Connect apps: a sheet of rows by app, the cause and what it blocks, Open Settings and Open the app', screen: 'status', mock: { wireLinks: wiredLinks }, run: async (page) => {
+    await page.click('#statusMore');
+    if (await page.locator('#statusMenu [role=menuitem][title]').count()) throw new Error('a menu item still has a tooltip of its own');
+    await page.click('#connect');
+    if (await page.isVisible('#statusMenu')) throw new Error('More… stayed open after a pick');
+    const sheet = page.locator('#connectSheet');
+    await sheet.waitFor({ timeout: 3000 });
+    if (await page.locator('#statusWiring').count()) throw new Error('Connect apps still writes onto Home');
+    await page.waitForSelector('#connectSummary:text-is("6 connected · 2 need attention")', { timeout: 5000 });
+    const needle = sheet.locator('.trouble[data-app="droppedneedle"]');
+    if ((await sheet.locator('.trouble[data-app="droppedneedle"]').count()) !== 1) throw new Error('DroppedNeedle is not one row');
+    if (!/Sign-in needed · 3 links blocked/.test(await needle.textContent())) throw new Error(`DroppedNeedle says: ${await needle.textContent()}`);
+    if (!(await needle.locator('.appmark').count())) throw new Error('no logo on its row');
+    await needle.locator('button.connectmore').click();
+    const rules = await needle.locator('.connectrules li').allTextContents();
+    if (rules.length !== 4 || !rules.slice(1).every((r) => /Blocked/.test(r))) throw new Error(`under it: ${rules.join(' | ')}`);
+    if (/[A-Z]+_[A-Z_]+/.test(await sheet.textContent())) throw new Error('a setting named by its .env key: ' + (await sheet.textContent()).match(/[A-Z]+_[A-Z_]+/)[0]);
+    // Connected, folded while something needs you; opened, an app a row with its count.
+    if (await sheet.locator('.connectrow[data-app="sonarr"]').count()) throw new Error('Connected is open while something needs you');
+    await sheet.locator('button.connectfold').click();
+    const sonarr = sheet.locator('.connectrow[data-app="sonarr"]');
+    if ((await sonarr.locator('.pill').textContent()).trim() !== '3') throw new Error('Sonarr\'s count');
+    await sonarr.locator('button.connectmain').click();
+    if ((await sonarr.locator('.connectrules li').allTextContents()).join('|') !== 'Library: /tv|Min free space: 50 GB|Foreign dubs: skipped') throw new Error(`Sonarr's rules: ${(await sonarr.locator('.connectrules li').allTextContents()).join('|')}`);
+    // LazyLibrarian's step is done in it: its page opens.
+    await sheet.locator('.trouble[data-app="lazylibrarian"] button:text-is("Open LazyLibrarian")').click();
+    if ((await page.evaluate(() => window.__MOCK.opened)) !== 'http://localhost:5299') throw new Error('LazyLibrarian did not open');
+    // Connect again runs it again; Open Settings goes to DroppedNeedle's settings, the sheet put away.
+    await sheet.locator('#connectAgain').click();
+    await page.waitForFunction(() => window.__MOCK.calls.Wire === 2, null, { timeout: 3000 });
+    await page.waitForSelector('#connectSummary:text-is("6 connected · 2 need attention")', { timeout: 5000 });
+    await sheet.locator('.trouble[data-app="droppedneedle"] button:text-is("Open Settings")').click();
+    await page.waitForSelector('#settings.active', { timeout: 5000 });
+    if (await sheet.isVisible()) throw new Error('the sheet stayed over Settings');
+    if (await page.evaluate(() => window.__MOCK.saved)) throw new Error('something was saved on the way to Settings');
+  } },
+  // Arr: when Library's inbox waits for Tidy up now, the apps that keep filing are one row, and its button lets Library
   // file downloads as they arrive, then connects again.
-  { name: 'Connect apps: one line for the apps that file their own downloads, and a button to hand them over', screen: 'status', mock: { wireLinks: [{ state: 'manual', text: 'Sonarr, Radarr and Lidarr file their own downloads', detail: 'Tidy Up files downloads only when you press Tidy up now, so they file what they download themselves', fix: 'inbox-arrive' }] }, run: async (page) => {
+  { name: 'Connect apps: one row for the apps that file their own downloads, and a button to hand them over', screen: 'status', mock: { wireLinks: [{ state: 'manual', text: 'Sonarr, Radarr and Lidarr file their own downloads', app: 'sonarr', label: ', Radarr and Lidarr file their own downloads', detail: 'Library files downloads only when you press Tidy up now, so they file what they download themselves', fix: 'inbox-arrive' }] }, run: async (page) => {
     await page.click('#statusMore');
     await page.click('#connect');
-    const btn = page.locator('#statusWiring button:has-text("File downloads in Library as they arrive")');
+    const btn = page.locator('#connectSheet button:has-text("File downloads as they arrive")');
     await btn.waitFor({ timeout: 3000 });
-    if (await page.locator('#statusWiring li').count() !== 1) throw new Error('more than one line');
+    if (await page.locator('#connectSheet .trouble').count() !== 1) throw new Error('more than one row');
     await btn.click();
     await page.waitForFunction(() => (window.__MOCK.saved || {}).TIDY_INBOX_WHEN === 'arrive', null, { timeout: 3000 });
     await page.waitForFunction(() => window.__MOCK.calls.Wire === 2, null, { timeout: 3000 });
   } },
   // The owner, Nov 21: "qBittorrent refused the sign-in" on both qBittorrent links. A qBittorrent whose own password isn't
-  // the one in Settings says so, with one button (shown once for both links) that gives it Settings' password and connects again.
-  { name: "Connect apps gives qBittorrent the password in Settings with one button", screen: 'status', mock: { wireLinks: [{ state: 'failed', text: 'qBittorrent stops sharing once a download is finished', detail: "qBittorrent keeps its own password, set before the homelab made one, so the one in Settings doesn't open it.", fix: 'qbit-password' }, { state: 'failed', text: "qBittorrent takes the VPN's forwarded port by itself", detail: "qBittorrent keeps its own password, set before the homelab made one, so the one in Settings doesn't open it.", fix: 'qbit-password' }], wireAfterQbitPassword: [{ state: 'done', text: 'qBittorrent stops sharing once a download is finished' }, { state: 'done', text: "qBittorrent takes the VPN's forwarded port by itself" }] }, run: async (page) => {
+  // the one in Settings is one row, with one button that gives it Settings' password and connects again.
+  { name: "Connect apps gives qBittorrent the password in Settings with one button", screen: 'status', mock: { wireLinks: [{ state: 'failed', text: 'qBittorrent stops sharing once a download is finished', app: 'qbittorrent', label: 'Sharing: stops when done', detail: "qBittorrent keeps its own password, set before the homelab made one, so the one in Settings doesn't open it.", fix: 'qbit-password' }, { state: 'failed', text: "qBittorrent takes the VPN's forwarded port by itself", app: 'qbittorrent', label: "Port: the VPN's", blocked: true, detail: "qBittorrent keeps its own password, set before the homelab made one, so the one in Settings doesn't open it.", fix: 'qbit-password' }], wireAfterQbitPassword: [{ state: 'done', text: 'qBittorrent stops sharing once a download is finished', app: 'qbittorrent', label: 'Sharing: stops when done' }, { state: 'done', text: "qBittorrent takes the VPN's forwarded port by itself", app: 'qbittorrent', label: "Port: the VPN's" }] }, run: async (page) => {
     await page.click('#statusMore');
     await page.click('#connect');
-    const btn = page.locator('#statusWiring button:has-text("Give qBittorrent the password in Settings")');
+    const btn = page.locator('#connectSheet button:has-text("Give qBittorrent its password")');
     await btn.first().waitFor({ timeout: 3000 });
+    await page.waitForSelector('#connectAgain:not([disabled])', { timeout: 3000 });
     if (await btn.count() !== 1) throw new Error(`${await btn.count()} buttons for one fix`);
+    if (!/Failed · 1 link blocked/.test(await page.textContent('#connectSheet .trouble'))) throw new Error(await page.textContent('#connectSheet .trouble'));
     await btn.click();
     await page.waitForFunction(() => window.__MOCK.qbitPasswordGiven && window.__MOCK.calls.Wire === 2, null, { timeout: 3000 });
-    await page.waitForSelector('#statusWiring :text("2 connected")', { timeout: 3000 });
+    await page.waitForSelector('#connectSummary:text-is("2 connected")', { timeout: 3000 });
+    if (await page.locator('#connectSheet .trouble').count()) throw new Error('still needs attention');
   } },
   // Arr item 3: Seerr waiting for its first sign-in asks a Jellyfin administrator's name and password in Connect apps,
   // sends them with one run (WireSeerr), empties the password field, and shows that run's links.
-  { name: 'Connect apps signs Seerr in to Jellyfin from a name and password', screen: 'status', mock: { wireLinks: [{ state: 'manual', text: 'Seerr signs in to Jellyfin', detail: "it needs a Jellyfin administrator's name and password once", fix: 'seerr-signin' }], wireAfterSignIn: [{ state: 'done', text: 'Seerr signs in to Jellyfin', detail: 'as alex; Seerr sees Films and Shows' }, { state: 'done', text: 'Seerr sends requests to Sonarr' }] }, run: async (page) => {
+  { name: 'Connect apps signs Seerr in to Jellyfin from a name and password', screen: 'status', mock: { wireLinks: [{ state: 'manual', text: 'Seerr signs in to Jellyfin', app: 'seerr', label: 'Signs in to Jellyfin', detail: "it needs a Jellyfin administrator's name and password once", fix: 'seerr-signin' }], wireAfterSignIn: [{ state: 'done', text: 'Seerr signs in to Jellyfin', app: 'seerr', label: 'Signs in to Jellyfin', detail: 'as alex; Seerr sees Films and Shows' }, { state: 'done', text: 'Seerr sends requests to Sonarr', app: 'seerr', label: 'Requests to Sonarr' }] }, run: async (page) => {
     await page.click('#statusMore');
     await page.click('#connect');
-    const form = page.locator('#statusWiring form.wireForm');
+    const form = page.locator('#connectSheet form.connectform');
     await form.waitFor({ timeout: 3000 });
     if (!(await form.locator('button').isDisabled())) throw new Error('Sign Seerr in works with no name');
     await form.locator('input[type=text]').fill('alex');
     await form.locator('input[type=password]').fill('s3cret');
     await form.locator('button:has-text("Sign Seerr in")').click();
-    // The run's links: once it ends, the ones that went fine fold into "2 connected" (the owner, Nov 20), so the link is
-    // looked for in the page, not on screen, and the fold must say both.
-    await page.waitForSelector('#statusWiring li:has-text("Seerr sends requests to Sonarr")', { state: 'attached', timeout: 3000 });
-    await page.waitForSelector('#statusWiring li:has-text("Seerr signs in to Jellyfin"):has-text("as alex")', { state: 'attached', timeout: 3000 });
-    const fold = page.locator('#statusWiring details.okLinks > summary');
-    if ((await fold.count()) && !/2 connected/.test(await fold.textContent())) throw new Error(`the fold: ${await fold.textContent()}`);
+    await page.waitForSelector('#connectSummary:text-is("2 connected")', { timeout: 3000 });
+    await page.waitForSelector('#connectAgain:not([disabled])', { timeout: 3000 });
+    await page.locator('#connectSheet .connectrow[data-app="seerr"] button.connectmain').click();
+    await page.waitForSelector('#connectSheet .connectrules .rule:text-is("Requests to Sonarr")', { timeout: 3000 });
     const m = await page.evaluate(() => ({ user: window.__MOCK.seerrUser, given: window.__MOCK.seerrPasswordGiven }));
     if (m.user !== 'alex' || !m.given) throw new Error(`sent ${JSON.stringify(m)}`);
-    if (await page.locator('#statusWiring input[type=password]').count()) throw new Error('the password field stays after the sign-in');
-    if (/s3cret/.test(await page.textContent('#statusWiring'))) throw new Error('the password shows');
+    if (await page.locator('#connectSheet input[type=password]').count()) throw new Error('the password field stays after the sign-in');
+    if (/s3cret/.test(await page.textContent('#connectSheet'))) throw new Error('the password shows');
   } },
-  // The owner, Nov 20: finished results stay on the page. Once Connect apps ends, the links that went fine fold into one
-  // line (open to see them), what needs you stays out, and Done takes the card away.
-  { name: 'Connect apps folds what went fine, keeps what needs you, and Done closes it', screen: 'status', mock: { wireLinks: [{ state: 'done', text: 'Prowlarr sends indexers to Sonarr' }, { state: 'already', text: 'Sonarr keeps its library in /tv' }, { state: 'already', text: 'Radarr keeps its library in /movies' }, { state: 'manual', text: 'Bazarr → Sonarr', detail: 'set its API key in Bazarr' }] }, run: async (page) => {
+  // Nothing needing you: Connected is open at once; Done (and Escape) put the sheet away.
+  { name: 'Connect apps with all connected opens Connected, and Done closes it', screen: 'status', mock: { wireLinks: wiredLinks.filter((l) => l.state === 'done' || l.state === 'already') }, run: async (page) => {
     await page.click('#statusMore');
     await page.click('#connect');
-    const sum = page.locator('#statusWiring details.okLinks > summary');
-    await sum.waitFor({ timeout: 4000 });
-    if (!/3 connected/.test(await sum.textContent())) throw new Error(`summary: ${await sum.textContent()}`);
-    if (await page.isVisible('#statusWiring li:has-text("Sonarr keeps its library")')) throw new Error('a link that went fine is still listed');
-    await page.waitForSelector('#statusWiring li:has-text("Bazarr → Sonarr")', { timeout: 1000 });
-    await sum.click();
-    await page.waitForSelector('#statusWiring li:has-text("Sonarr keeps its library")', { timeout: 1000 });
-    await page.click('#statusWiring button:has-text("Done")');
-    await page.waitForFunction(() => !document.querySelector('#statusWiring').textContent.trim(), null, { timeout: 2000 });
-  } },
-  { name: 'Connect apps lists each link as it finishes', screen: 'status', mock: { wireLinks: [{ state: 'done', text: 'Sonarr → Prowlarr' }, { state: 'manual', text: 'Bazarr → Sonarr', detail: 'set its API key in Bazarr' }] }, run: async (page) => {
+    await page.waitForSelector('#connectSummary:text-is("6 connected")', { timeout: 5000 });
+    await page.waitForSelector('#connectSheet .connectrow[data-app="sonarr"]', { timeout: 2000 });
+    await page.click('#connectDoneBtn');
+    await page.waitForSelector('#connectSheet', { state: 'hidden', timeout: 2000 });
     await page.click('#statusMore');
     await page.click('#connect');
-    await page.waitForSelector('#statusWiring h2:text-is("Connected for you")', { timeout: 2000 });
-    await page.waitForSelector('#statusWiring li:has(.warn:has-text("!")):has-text("Bazarr → Sonarr") .detail:has-text("set its API key")', { timeout: 3000 });
-    await page.waitForSelector('#statusWiring p.muted:empty', { state: 'attached', timeout: 3000 });
-    await page.click('#statusWiring details.okLinks > summary');
-    await page.waitForSelector('#statusWiring li:has(.ok:has-text("✓")):has-text("Sonarr → Prowlarr")', { timeout: 3000 });
+    await page.waitForSelector('#connectSummary:text-is("6 connected")', { timeout: 5000 });
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#connectSheet', { state: 'hidden', timeout: 2000 });
   } },
   { name: 'Connect apps with nothing to connect says so', screen: 'status', run: async (page) => {
     await page.click('#statusMore');
     await page.click('#connect');
-    await page.waitForSelector('#statusWiring p:has-text("Nothing to connect")', { timeout: 3000 });
+    await page.waitForSelector('#connectSheet p:has-text("Nothing to connect")', { timeout: 3000 });
   } },
   { name: 'Add your own app offers every category, Documents first picked', screen: 'status', run: async (page) => {
     await page.click('#statusSide button[data-key="own"]', { timeout: 5000 });

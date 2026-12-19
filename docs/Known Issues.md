@@ -62,7 +62,16 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0051 | An app to add's shorter page not yet tried with a key already in the real `.env` | Medium | MERGED |
 | ISSUE-0052 | An app's page: the version from its image and the Updates schedule not yet tried on the real Mac | Low | MERGED |
 | ISSUE-0053 | Backups' count and Skipped not yet checked against the real Mac's 18 apps | Medium | MERGED |
+| ISSUE-0054 | Connect apps' sheet not yet checked against the real Mac's DroppedNeedle and LazyLibrarian links | Low | MERGED |
 | ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | MERGED |
+
+---
+
+## ISSUE-0054: Connect apps' sheet not yet checked against the real Mac's DroppedNeedle and LazyLibrarian links
+
+Connect apps (Dec 18). `homelab wire --json` now says each link's app, a short label, whether an earlier failure on that app blocked it (`blocked`), the settings that fix it (`settings`) and the app to open for a step done by hand (`open`); what it configures is unchanged (`TestDescribe`, `TestDroppedNeedleBlockedLinks`, `TestManualLinkOpensItsApp`). The sheet groups by those fields, and More… closes as soon as an item is picked.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** Home › More… › Connect apps: the menu closes, and DroppedNeedle is one row, *Sign-in needed · 3 links blocked*. **Open Settings** opens Settings at DroppedNeedle's password; put it in, then **Connect again**: the row goes.
 
 ---
 

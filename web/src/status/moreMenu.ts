@@ -29,7 +29,11 @@ export function wireMoreMenu() {
     e.preventDefault();
     items[(to + items.length) % items.length].focus();
   });
-  $('statusMenu').addEventListener('click', closeMenu);
+  // A pick closes it before its action runs, on the press itself: a click whose action opened a sheet left it open over
+  // This Mac in the Mac's window (the owner, Dec 18).
+  $('statusMenu').addEventListener('pointerdown', (e) => { if ((e.target as Element).closest('[role=menuitem]')) setTimeout(closeMenu); });
+  $('statusMenu').addEventListener('click', closeMenu, true);
+  addEventListener('blur', () => { if (!$('statusMenu').hidden) closeMenu(); });
   document.addEventListener('click', (e) => { if (!$('statusMenu').hidden && !(e.target as Element).closest('.menuwrap')) closeMenu(); });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || $('statusMenu').hidden) return;
