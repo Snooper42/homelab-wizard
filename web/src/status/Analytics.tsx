@@ -38,6 +38,8 @@ export interface AnalyticsProps {
   page: (a: api.AppStatus) => void;
   /** The watchdog's word that memory is nearly full, with the biggest apps; none while it isn't. */
   pressure?: health.Memory | null;
+  /** The machine's memory in use, as its own monitor says (Activity Monitor), in bytes; none where it can't be told. */
+  memUsed?: number;
   /** Stops an app by its id: Stop beside each of the biggest. */
   stop?: (id: string) => void;
 }
@@ -69,6 +71,8 @@ export const formatDisk = (b: number): string => diskBytes(Math.max(0, b));
 
 /** The machine's memory as its spec says it, in 1024s: 16 GB, 8 GB. */
 const ramText = (n: number) => { const g = n / 2 ** 30; return `${g >= 10 ? Math.round(g) : g.toFixed(1).replace(/\.0$/, '')} GB`; };
+/** The machine's memory in use as Activity Monitor says it, in the same binary units as what it has: 12.5 GB of 16 GB. */
+const usedText = (n: number) => { const g = n / 2 ** 30; return `${g >= 100 ? Math.round(g) : g.toFixed(1)} GB`; };
 
 /** A share of the processor, to a tenth: 0.0%, 1.5%, 12.3%. */
 const cpuText = (n: number) => `${(Math.round(n * 10) / 10).toFixed(1)}%`;
@@ -153,7 +157,7 @@ export function diskByApp(storage: storage.Record | null, catalog: api.Catalog |
   return out;
 }
 
-export function Analytics({ stats, totals, cores, ram, disk, storage, apps, catalog, icons, page, pressure, stop }: AnalyticsProps) {
+export function Analytics({ stats, totals, cores, ram, disk, storage, apps, catalog, icons, page, pressure, stop, memUsed }: AnalyticsProps) {
   const [all, setAll] = useState(false);
   const [sort, setSortNow] = useState(keptSort);
   const [cat, setCat] = useState('');
@@ -173,6 +177,9 @@ export function Analytics({ stats, totals, cores, ram, disk, storage, apps, cata
   const disked = diskByApp(storage, catalog, helpers);
   const ids = [...new Set([...Object.keys(mem), ...Object.keys(cpu)])].filter((id) => byId[id] || catalog?.apps.some((a) => a.id === id));
   const totalCpu = stats.reduce((s, x) => s + x.cpu, 0), totalMem = Object.values(mem).reduce((s, n) => s + n, 0);
+  // The machine's own figure once it is read and holds the apps' (it always should); the apps' sum before that.
+  const inUse = memUsed && memUsed >= totalMem ? memUsed : totalMem;
+  const inUseText = inUse === memUsed ? usedText(inUse) : formatMem(inUse);
   // An app's processor as a share of the whole machine, as the card's figure and the chart are.
   const share = (v: number) => (cores ? v / cores : v);
   const busiest = [...ids].sort((a, b) => (cpu[b] || 0) - (cpu[a] || 0))[0];
@@ -224,9 +231,13 @@ export function Analytics({ stats, totals, cores, ram, disk, storage, apps, cata
         </Card>
         <Card kind="anttile" id="antMem">
           <div class="anthead"><h2>Memory</h2><span class="muted">{ram ? ramText(ram) : ''}</span></div>
-          <div class="antfig">{read ? <>{formatMem(totalMem).replace(/ (\w+)$/, '')}<small>{formatMem(totalMem).replace(/^[^ ]+/, '')}</small> <span class="muted">in use</span></> : '—'}</div>
+          {/* The machine's memory in use, as Activity Monitor says it, the apps' part of it in the bar: the apps' sum alone
+              read 1.6 GB of 16 GB on a Mac using 12.5 GB (the owner, Dec 19). */}
+          <div class="antfig">{read ? <>{inUseText.replace(/ (\w+)$/, '')}<small>{inUseText.replace(/^[^ ]+/, '')}</small> <span class="muted">in use</span></> : '—'}</div>
           <div class="antline muted">{read && heaviest ? top(heaviest, formatMem(mem[heaviest] || 0)) : top(undefined, '')}</div>
-          <div class="antfoot">{read && ram ? <Meter parts={[{ share: (totalMem / ram) * 100, kind: 'mem' }]} label={`${Math.round((totalMem / ram) * 100)}% of memory in use`} /> : <span class="antempty" />}</div>
+          <div class="antfoot">{read && ram ? <Meter label={`${Math.round((inUse / ram) * 100)}% of memory in use`} parts={[
+            { share: (totalMem / ram) * 100, kind: 'mem', title: `Apps · ${formatMem(totalMem)}` },
+            { share: ((inUse - totalMem) / ram) * 100, kind: 'other', title: `Everything else · ${formatMem(inUse - totalMem)}` }]} /> : <span class="antempty" />}</div>
         </Card>
         <Card kind="anttile" id="antDisk">
           <div class="anthead"><h2>Drives</h2><span class="muted">{disk?.total ? formatDisk(disk.total) : ''}</span></div>
