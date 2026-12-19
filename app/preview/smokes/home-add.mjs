@@ -710,6 +710,25 @@ export const homeAddSmokes = [
     const ran = await page.evaluate(() => (window.__MOCK.homelabRan || []).length);
     if (ran !== 2) throw new Error(`expected two previews and no run, the CLI ran ${ran} times`);
   } },
+  // A held click, as a hand gives one (the owner, Dec 19): the button down on an item, up a moment later. The menu
+  // hid on the press, so WebKit dropped the click and none of the three did anything; each now does its job, and
+  // More… is closed once it has.
+  { name: 'More…: a held click on each item does its job', screen: 'status', run: async (page) => {
+    for (const [id, did] of [['connect', () => window.__MOCK.calls.Wire >= 1 && !document.getElementById('connectSheet')?.hidden],
+      ['cleanup', () => !document.getElementById('cliPanel').hidden],
+      ['pauseUpdates', () => window.__MOCK.calls.SetUpdatesPaused >= 1]]) {
+      await page.keyboard.press('Escape');
+      await page.evaluate(() => { for (const id of ['cliPanel', 'connectSheet']) { const e = document.getElementById(id); if (e) e.hidden = true; } });
+      await page.click('#statusMore', { timeout: 5000 });
+      const b = await page.locator('#' + id).boundingBox();
+      await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+      await page.mouse.down();
+      await page.waitForTimeout(120);
+      await page.mouse.up();
+      await page.waitForFunction(did, null, { timeout: 3000 }).catch(() => { throw new Error(`a held click on #${id} did nothing`); });
+      if (await page.isVisible('#statusMenu')) throw new Error(`More… stayed open after #${id}`);
+    }
+  } },
   // Connect apps opens its own sheet (the owner, Dec 18): More… closed at once, nothing written onto Home, the links in
   // rows by app. What needs you first, one row an app: DroppedNeedle's sign-in with the three links it blocks under it, no
   // setting named by its .env key, Open Settings straight to them; LazyLibrarian's step with Open LazyLibrarian. Then

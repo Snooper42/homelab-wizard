@@ -68,6 +68,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0058 | Fix it and Prowlarr's 502 in Gluetun's network not yet tried on the real Mac | High | MERGED |
 | ISSUE-0060 | Analytics' sort keeping its place not yet tried in the real Mac app | Low | MERGED |
 | ISSUE-0064 | Settings' sidebar corner, pinned search and Apps not yet seen on the real Mac | Low | MERGED |
+| ISSUE-0066 | Home's More… items doing nothing in the real Mac app | Medium | MERGED |
 | ISSUE-0065 | Settings' General, This Mac, Appearance and the disk colours not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0057 | An app to add's new page not yet looked at in the real Mac app | Low | MERGED |
 | ISSUE-0059 | Free space with what macOS purges, and the Mac's memory in use, not yet read on the real Mac | Medium | MERGED |
@@ -75,6 +76,14 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0062 | Homelab Wizard's own memory: the smaller logos not yet measured on the real Mac | Low | MERGED |
 | ISSUE-0056 | Setup's three stages and Worth doing not yet seen on the real Mac's steps | Low | MERGED |
 | ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | MERGED |
+
+---
+
+## ISSUE-0066: Home's More… items doing nothing in the real Mac app
+
+Reported by the owner (Dec 19): *Connect apps*, *Clean up old containers* and *Pause updates* in Home's More… menu did nothing. Since #1240 the menu hid itself the moment the mouse button went down on an item, so by the time the button came up the item was gone and WebKit sent no click. The menu now closes on the click itself, before the item's action runs. Proved against the preview only (`More…: a held click on each item does its job`, which fails on the code before this fix).
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** on Home open More… and click *Connect apps*: its sheet opens and the menu is closed. Again with *Clean up old containers* (a sheet with what it would remove; Cancel) and *Pause updates* (the item then reads *Resume updates*; click it again).
 
 ---
 

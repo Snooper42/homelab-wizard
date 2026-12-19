@@ -5797,9 +5797,6 @@
       e3.preventDefault();
       items[(to + items.length) % items.length].focus();
     });
-    $("statusMenu").addEventListener("pointerdown", (e3) => {
-      if (e3.target.closest("[role=menuitem]")) setTimeout(closeMenu);
-    });
     $("statusMenu").addEventListener("click", closeMenu, true);
     addEventListener("blur", () => {
       if (!$("statusMenu").hidden) closeMenu();

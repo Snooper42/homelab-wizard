@@ -130,6 +130,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 <!-- The iPhone and iPad app (lane 4): add a line just below this one. -->
 - **This Month on the Homelab app's Transactions reads the computer's month:** it took the phone's own date where the rest of Finances takes the computer's, said *-$0* when nothing had gone out, and showed three zeros on a month with nothing in it yet. Now it follows the computer's today, nothing out is $0, and an empty month says *Nothing yet this month.* At the largest text its heading no longer fills the screen.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **Home's More… items work again:** *Connect apps*, *Clean up old containers* and *Pause updates* did nothing when clicked in the Mac's window; each now opens its sheet or pauses the updates.
 - **No stuck tooltip over Settings:** a setting's `.env` name no longer shows on hover, where the window could leave it stuck over the bar (*IMPORT_MIN_FREE_GB* over Storage); it shows under the row only when you search by that name.
 - **Sorting Analytics' Apps table keeps your place:** the page no longer jumps to the middle on a sort, and the columns no longer move sideways with the rows shown.
 - **A page that fails to draw says so:** a part of the app that hits an error while drawing shows *Couldn’t show this* with **Try again**, and comes back when it draws again, where Library could stay black until the app was quit.
