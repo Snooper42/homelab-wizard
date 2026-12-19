@@ -1,4 +1,4 @@
-import { render } from 'preact';
+import { render } from '../parts/guard';
 import { useEffect, useRef, useState } from 'preact/hooks';
 
 export interface UndoNoteProps {

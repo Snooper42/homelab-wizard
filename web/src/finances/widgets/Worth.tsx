@@ -1,4 +1,5 @@
-import { type ComponentChildren, render } from 'preact';
+import { type ComponentChildren } from 'preact';
+import { render } from '../../parts/guard';
 import { useState } from 'preact/hooks';
 import { Amount, Delta, Stat } from '../ui/Amount';
 import { AreaChart } from '../ui/charts';

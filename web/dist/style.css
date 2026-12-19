@@ -4055,6 +4055,10 @@ table.copies td.go .iconbtn { color:var(--muted); font-size:16px; width:20px; mi
   .storetips > div { grid-template-columns:minmax(0, 1fr); row-gap:2px; }
 }
 @container (max-width: 520px) { .storereplaces .how { display:none; } }
+/* A part that failed to draw (parts/guard.tsx): one line in its place, with Try again. */
+.guardnote { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:12px 0; font-size:13px; }
+.screen > div > .guardnote:only-child { margin:28px 0; font-size:14px; }
+.guardnote .bad { color:var(--bad); font-weight:600; }
 /* Fix it's rows (status/FixRows.tsx): the app, why, and what Fix it does or did. */
 .fixrows { list-style:none; margin:4px 0 0; padding:0; border:1px solid var(--line); border-radius:12px; overflow:hidden; }
 .fixrows li { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:12px; align-items:center; padding:10px 12px; border-top:1px solid var(--line); font-size:13px; }

@@ -4,7 +4,8 @@ import { mountBackupTiles, mountCopyRows, mountGaps, mountJobs, mountKopia, moun
 import { jobFinished, jobStarted } from '../job/done';
 import { store } from '../store';
 import { appActions, pageOpener, pickStatusPart, setBackupProblems, statusById, statusData } from './status';
-import { h, render } from 'preact';
+import { h } from 'preact';
+import { render } from '../parts/guard';
 import { cliProgress, endJob, startJob } from '../jobs';
 import { inTurn, waitWords } from '../job/queue';
 import { $, go, osName, showError } from '../core';
