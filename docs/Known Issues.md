@@ -86,6 +86,9 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 Reported by the owner (Dec 19, DEV-20): showing the amounts on Finances › Transactions failed with a red *403 Forbidden*, on the Windows app connected to the Mac and on the web page at the homelab's own address from any device. The web page read only the homelab's own JSON answers; a refusal in plain text (the homelab turning away what came from outside the home and the tailnet) or a page from the proxy in front of it (CrowdSec, Nginx Proxy Manager) left it a bare *Forbidden*. It now says whose refusal it was, as the computer's mirror has since #1223. Proved against a stand-in only (`app/preview/companion.mjs`, which fails on the code before this fix). The refusal itself is not fixed here: which one it is shows in the new message, and in `./homelab compose crowdsec exec crowdsec cscli alerts list --limit 10` right after it happens.
 
 **Verify on the Mac (MERGED; the steps come once a release has it):** on the web page at the homelab's address, open Finances › Transactions and click the eye. Either the amounts show, or the red message says who refused (for example *the homelab's proxy blocked it (CrowdSec)*); never a bare *Forbidden*. Paste that message and the `cscli alerts list` output back.
+
+---
+
 ## ISSUE-0067: Update apps' rows not yet seen on the real Mac
 
 The owner's screenshot (Dec 19): Update apps listed every app's *is the newest release* line. Its sheet now reads `homelab update --all --json` (`api.UpdatePlan`, add-only) and draws a row per app with a newer release, the rest folded, the held in a line; after *Update all*, each row says *Updated ✓* or *No newer image* (from the run's *Updated:* line). The web page reads it through `homelab serve` (`UpdatePlan`). Proved against fakes only (`TestUpdatePlanJSON` with a fake GitHub, the preview's `Update apps: a row per app…`, `Update apps, once done…`, layout entries *Update apps, …*).
