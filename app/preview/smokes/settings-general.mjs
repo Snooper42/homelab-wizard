@@ -341,8 +341,12 @@ export const settingsGeneralSmokes = [
   { name: 'Settings name each app as the app spells it', screen: 'settings', run: async (page) => {
     await page.fill('#settingsSearch', 'webui port');
     await page.waitForSelector('#setting-OPEN_WEBUI_PORT:not([hidden])', { timeout: 5000 });
-    const labels = await page.evaluate(() => ['OPEN_WEBUI_PORT', 'QBITTORRENT_PORT', 'ADGUARD_PORT', 'IMMICH_DB_PASSWORD'].map((k) => document.querySelector(`#setting-${k} .label`)?.textContent));
+    // The full name, for a screen reader (the row shows it without the app's name, which its page heads: the
+    // Settings handoff, PR 3).
+    const labels = await page.evaluate(() => ['OPEN_WEBUI_PORT', 'QBITTORRENT_PORT', 'ADGUARD_PORT', 'IMMICH_DB_PASSWORD'].map((k) => document.querySelector(`#setting-${k} input`)?.getAttribute('aria-label')));
     if (labels.join('|') !== 'Open WebUI port|qBittorrent port|AdGuard Home port|Immich database password') throw new Error(labels.join('|'));
+    const rows = await page.evaluate(() => ['OPEN_WEBUI_PORT', 'IMMICH_DB_PASSWORD'].map((k) => document.querySelector(`#setting-${k} .label`)?.textContent));
+    if (rows.join('|') !== 'Port|Database password') throw new Error('on the row: ' + rows.join('|'));
   } },
   // In a contrast theme the current screen's mark and the keyboard's focus must not look alike.
   ...[['Windows', 'Win32'], ['Mac', 'MacIntel']].map(([os, platform]) => ({ name: `${os} high contrast: the current screen and the focus look different in the sidebar`, screen: 'settings', mock: { platform }, run: async (page) => {
@@ -508,6 +512,68 @@ export const settingsGeneralSmokes = [
     if (await page.inputValue('#setting-HOMELAB_DOMAIN input') !== 'home.example.org') throw new Error('what was typed is gone');
     if (await page.isHidden('#saveSettings')) throw new Error('Save went away');
   } },
+  // The Settings handoff, PR 3: one column for every field, a slot after it for its buttons, on every page with a form.
+  ...['Storage', 'Access', 'Alerts', 'Duplicati'].map((name) => ({ name: `Settings › ${name}: every field starts and ends in one column, its buttons after it`, screen: 'settings', run: async (page) => {
+    await settingsPage(page, name);
+    await page.waitForSelector('#settingsForm .setting:not([hidden]) .rowbtns', { timeout: 5000 });
+    const bad = await page.evaluate(() => {
+      const rows = [...document.querySelectorAll('#settingsForm .setting:not([hidden])')].filter((r) => r.checkVisibility());
+      if (document.querySelector('#settingsForm .inputrow')) return 'a field and its buttons still share one box (.inputrow)';
+      const fields = rows.map((r) => [r.querySelector('.label').textContent, r.querySelector(':scope > input:not(.switch), :scope > select, :scope > .unitfield')]).filter(([, f]) => f);
+      const lefts = new Set(fields.map(([, f]) => Math.round(f.getBoundingClientRect().left)));
+      if (lefts.size !== 1) return 'fields start at ' + fields.map(([l, f]) => `${l} ${Math.round(f.getBoundingClientRect().left)}`).join(', ');
+      const wide = fields.filter(([, f]) => !f.matches('.unitfield'));
+      const rights = new Set(wide.map(([, f]) => Math.round(f.getBoundingClientRect().right)));
+      if (rights.size !== 1) return 'fields end at ' + wide.map(([l, f]) => `${l} ${Math.round(f.getBoundingClientRect().right)}`).join(', ');
+      const right = [...rights][0];
+      const early = rows.flatMap((r) => [...r.querySelectorAll('.rowbtns > button')]).find((b) => b.getBoundingClientRect().left < right);
+      if (early) return `${early.textContent} overlaps its field`;
+      const out = rows.find((r) => [...r.querySelectorAll('input, select, button')].some((e) => e.getBoundingClientRect().right > r.getBoundingClientRect().right - 8));
+      return out ? out.querySelector('.label').textContent + ' sticks out of its row' : '';
+    });
+    if (bad) throw new Error(bad);
+  } })),
+  { name: "An app's own settings page names its settings without the app's name; the search still finds them by it", screen: 'settings', run: async (page) => {
+    await settingsPage(page, 'Duplicati');
+    await page.waitForSelector('#setting-DUPLICATI_PORT .label', { timeout: 5000 });
+    const labels = await page.$$eval('#settingsForm .group[data-page="Duplicati"] .setting:not([hidden]) .label', (ls) => ls.map((l) => l.textContent));
+    if (labels.some((l) => /^Duplicati\b/.test(l))) throw new Error('still named with the app: ' + labels.join(', '));
+    for (const want of ['Port', 'Secrets backup passphrase', 'App data backup passphrase']) if (!labels.includes(want)) throw new Error(`no ${want}: ${labels.join(', ')}`);
+    if ((await page.getAttribute('#setting-DUPLICATI_PORT input', 'aria-label')) !== 'Duplicati port') throw new Error('a screen reader lost whose port it is');
+    await page.fill('#settingsSearch', 'duplicati port');
+    await page.waitForSelector('#setting-DUPLICATI_PORT:not([hidden])', { timeout: 3000 });
+    // A secret is never shown back, a placeholder in .env.example included (the handoff: never pre-filled as plain text).
+    await page.fill('#settingsSearch', 'passphrase');
+    await page.waitForSelector('#setting-DUPLICATI_SECRETS_PASSPHRASE:not([hidden])', { timeout: 3000 });
+    const shown = await page.$$eval('#settingsForm .setting:not([hidden]) input', (is) => is.filter((i) => i.value && /PASSPHRASE|PASSWORD|TOKEN/.test(i.closest('.setting').id)).map((i) => i.closest('.setting').id));
+    if (shown.length) throw new Error('a secret shown in its field: ' + shown.join(', '));
+    if (await page.locator('#settingsForm input[type="text"]:visible').evaluateAll((is) => is.some((i) => i.value === '__REPLACE_ME__'))) throw new Error('a placeholder secret shown as text');
+  } },
+  { name: 'Saving one setting sends it alone, says Saved, and offers to restart the app running with the old one', screen: 'settings', run: async (page) => {
+    await settingsPage(page, 'Duplicati');
+    await page.fill('#setting-DUPLICATI_PORT input', '8201');
+    if (await page.isVisible('#settingsSaved')) throw new Error('Saved shows before anything was saved');
+    await page.click('#saveSettings');
+    await page.waitForSelector('#settingsSaved:not([hidden])', { timeout: 3000 });
+    const saved = await page.evaluate(() => window.__MOCK.saved);
+    if (JSON.stringify(saved) !== '{"DUPLICATI_PORT":"8201"}') throw new Error('saved more than the one change, untouched secrets included: ' + JSON.stringify(saved));
+    if (await page.isVisible('#saveSettings')) throw new Error('Save still shows after saving');
+    if ((await page.textContent('#settingsRestart')) !== 'Restart Duplicati') throw new Error('no Restart Duplicati: ' + await page.textContent('#settingsRestart'));
+    // Saved and Restart end where the page's column ends.
+    const [bar, col] = await page.evaluate(() => [document.getElementById('settingsRestart').getBoundingClientRect().right, [...document.querySelectorAll('#settingsForm .setbox')].find((b) => b.offsetParent).getBoundingClientRect().right]);
+    if (Math.abs(bar - col) > 2) throw new Error(`Restart ends at ${bar}, the page at ${col}`);
+    await page.click('#settingsRestart');
+    await page.waitForFunction(() => (window.__MOCK.acted || []).some(([id, a]) => id === 'duplicati' && a === 'restart'), null, { timeout: 5000 });
+    if (await page.isVisible('#settingsSaved') || await page.isVisible('#settingsRestart')) throw new Error('Saved and Restart stayed after restarting');
+    // A change somewhere else says nothing of a restart.
+    await settingsPage(page, 'Storage');
+    await page.fill('#setting-SYNC_ROOT input', '/Volumes/Media/sync');
+    await page.click('#saveSettings');
+    await page.waitForSelector('#settingsSaved:not([hidden])', { timeout: 3000 });
+    if (await page.isVisible('#settingsRestart')) throw new Error('Restart offered for a folder no one app owns');
+    await page.fill('#setting-SYNC_ROOT input', '/Volumes/Media/sync2');
+    if (await page.isVisible('#settingsSaved')) throw new Error('Saved stayed once something else changed');
+  } },
   // The Settings handoff, PR 3: Access heads its domain box Addresses, not Domain over a row named Domain; and an
   // optional step's setting (the tunnel's token, the heartbeat) is no warning, so it says no To do.
   // Backups are optional (DEV-12) but keep the household's data: their setting still says To do, until marked Not needed.
@@ -543,12 +609,12 @@ export const settingsGeneralSmokes = [
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.evaluate(() => document.documentElement.style.setProperty('--zoom', '1.5'));
     await page.click('#settingsNav .pagebtn[data-page="Storage"]', { timeout: 5000 });
-    await page.waitForSelector('#settingsForm .setting .inputrow', { timeout: 5000 });
+    await page.waitForSelector('#settingsForm .setting .rowbtns', { timeout: 5000 });
     const bad = await page.evaluate(() => {
       const m = document.querySelector('main');
       if (m.scrollWidth > m.clientWidth + 1) return `the screen scrolls sideways (${m.scrollWidth}px in ${m.clientWidth}px)`;
-      const row = [...document.querySelectorAll('#settingsForm .setting')].find((s) => [...s.querySelectorAll('.inputrow > *')].some((e) => e.getBoundingClientRect().right > s.getBoundingClientRect().right + 1));
-      const narrow = [...document.querySelectorAll('#settingsForm .setting .inputrow input')].find((i) => i.checkVisibility() && i.getBoundingClientRect().width < 120);
+      const row = [...document.querySelectorAll('#settingsForm .setting')].find((s) => [...s.querySelectorAll('input, .rowbtns > *')].some((e) => e.getBoundingClientRect().right > s.getBoundingClientRect().right + 1));
+      const narrow = [...document.querySelectorAll('#settingsForm .setting:has(.rowbtns) input')].find((i) => i.checkVisibility() && i.getBoundingClientRect().width < 120);
       return row ? `${row.querySelector('.key')?.textContent.trim()} sticks out of its card` : narrow ? 'a field is too narrow to read' : '';
     });
     if (bad) throw new Error(bad);

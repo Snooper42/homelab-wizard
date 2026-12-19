@@ -72,7 +72,9 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0066 | Home's More… items doing nothing in the real Mac app | Medium | MERGED |
 | ISSUE-0068 | Finances' eye on the web page: a bare *403 Forbidden* | Medium | MERGED |
 | ISSUE-0074 | The window's frame shifting between Settings and the other screens: the fix not yet seen on the real Mac | Medium | MERGED |
+| ISSUE-0073 | Finances' third-wide cards in a split window not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0072 | Settings › Library's grouped settings not yet seen against the real Mac's `.env` | Low | MERGED |
+| ISSUE-0069 | Settings' fields in one column, Saved and Restart, not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0070 | Setup's Not needed and Access's tidier rows not yet tried on the real Mac | Low | MERGED |
 | ISSUE-0065 | Settings' General, This Mac, Appearance and the disk colours not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0057 | An app to add's new page not yet looked at in the real Mac app | Low | MERGED |
@@ -89,6 +91,14 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 The owner's screenshots (Dec 19, 0.63.3): Settings drew the sidebar's three and the page title about 35px higher than Home › Backups, so every switch jumped. Chromium draws both alike, so the cause is read from the pictures: the sidebar's own box (overflow hidden, which script and focus can still scroll) and the page's root scrolled in WebKit. The window's frame now can't scroll at all (`overflow:clip` on the body and the sidebar, the root `hidden`, no overscroll bounce); only the page and the sidebar's list scroll. A smoke grows the sidebar past the window and asks it to scroll: it stays put.
 
 **Verify on the Mac (MERGED; the steps come once a release has it):** click Home, Library, Finances, Settings, then Settings › Storage and Setup: Home, Library and Finances in the sidebar, and the page's title, stay at the same height on every one.
+
+---
+
+## ISSUE-0073: Finances' third-wide cards in a split window not yet seen on the real Mac
+
+The owner's screenshot (Dec 19): with Net worth, Latest transactions and Cash flow picked a third wide on the Dashboard, a split window kept them three across, merchant names a letter a line. The board's narrow rule lost to the third's own; now a third (or a half) takes half the row below 860px of page and the whole row below 620px.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** with those three cards a third wide, drag the window to half the screen, in light and dark: the three stack one under the other, every name on whole words; at about 1000px wide, two share a row.
 
 ---
 
@@ -113,6 +123,14 @@ Reported by the owner (Dec 19, DEV-20): showing the amounts on Finances › Tran
 The owner's screenshot (Dec 19): Update apps listed every app's *is the newest release* line. Its sheet now reads `homelab update --all --json` (`api.UpdatePlan`, add-only) and draws a row per app with a newer release, the rest folded, the held in a line; after *Update all*, each row says *Updated ✓* or *No newer image* (from the run's *Updated:* line). The web page reads it through `homelab serve` (`UpdatePlan`). Proved against fakes only (`TestUpdatePlanJSON` with a fake GitHub, the preview's `Update apps: a row per app…`, `Update apps, once done…`, layout entries *Update apps, …*).
 
 **Verify on the Mac (MERGED; the steps come once a release has it):** on Home click *Update apps*: Immich's row (or whichever has a newer release) shows its versions and *What’s new* opens its releases page; *N up to date* opens to the list. Click *Update all*: the per-app bars while it runs, then *Updated N apps* and *Updated ✓* on each row it moved.
+
+---
+
+## ISSUE-0069: Settings' fields in one column, Saved and Restart, not yet seen on the real Mac
+
+The Settings handoff, PR 3 (forms; Dec 19). Every field on a Settings page starts and ends in one column, with a slot after it for *Choose…*, *Copy* and *Test* that every row keeps once one has any. An app's own page drops the app's name from its settings (*Port*), Duplicati's passphrases are *Secrets backup passphrase* and *App data backup passphrase*, and a save says *✓ Saved*, with *Restart <app>* for an app that runs with the old value. Save still sends only what was changed, never an untouched secret. Proved against the preview only (`Settings › Storage: every field starts and ends in one column…` and the same for Access, Alerts and Duplicati; `An app's own settings page names its settings without the app's name…`; `Saving one setting sends it alone, says Saved…`).
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** open Settings › Storage, Access, and Apps › Duplicati, in light and dark, wide and narrow: every field's left edge is on one line, the buttons after them. On Duplicati change *Port*, Save: *✓ Saved* and *Restart Duplicati* show; click it and Duplicati restarts; `grep DUPLICATI_ .env` shows the new port and the passphrases as they were.
 
 ---
 
