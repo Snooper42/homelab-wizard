@@ -1534,6 +1534,7 @@ declare namespace setup {
     later?: boolean;
     stage: number;
     home?: boolean;
+    skipped?: boolean;
   }
 }
 
@@ -1826,6 +1827,7 @@ interface Backend {
     SettingTests(): Promise<string[]>;
     Settings(): Promise<settings.Setting[]>;
     Setup(): Promise<setup.Step[]>;
+    SkipSetupStep(arg1: string, arg2: boolean): Promise<setup.Step[]>;
     SnoozeCheck(arg1: string, arg2: number): Promise<void>;
     StartAgent(): Promise<void>;
     StartRuntime(): Promise<void>;

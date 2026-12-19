@@ -2,6 +2,7 @@ package setup
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"time"
@@ -12,11 +13,13 @@ import (
 // donePath keeps the manual steps marked done, next to the homelab's data.
 func donePath(root string) string { return filepath.Join(root, "data", "setup.json") }
 
-// saved is data/setup.json: the manual steps marked done, and when Setup
-// was first opened.
+// saved is data/setup.json: the manual steps marked done, the optional
+// ones marked not needed, and when Setup was first opened. Nothing of it is
+// in .env, so marking a step never touches a setting.
 type saved struct {
-	Done  map[string]bool `json:"done"`
-	Since time.Time       `json:"since,omitzero"`
+	Done    map[string]bool `json:"done"`
+	Skipped map[string]bool `json:"skipped,omitempty"`
+	Since   time.Time       `json:"since,omitzero"`
 }
 
 func load(root string) saved {
@@ -29,6 +32,9 @@ func parseSaved(data []byte) saved {
 	_ = json.Unmarshal(data, &f)
 	if f.Done == nil {
 		f.Done = map[string]bool{}
+	}
+	if f.Skipped == nil {
+		f.Skipped = map[string]bool{}
 	}
 	return f
 }
@@ -57,6 +63,32 @@ func MarkDone(root, id string, done bool) error {
 			f.Done[id] = true
 		} else {
 			delete(f.Done, id)
+		}
+		return true
+	})
+}
+
+// LoadSkipped reads the optional steps marked not needed.
+func LoadSkipped(root string) map[string]bool { return load(root).Skipped }
+
+// ErrNotOptional is Skip's answer for a step Setup needs: only an optional
+// one (stage 3: the tunnel, the backups, the alerts) can be not needed.
+var ErrNotOptional = errors.New("only an optional step can be marked not needed")
+
+// Skip records an optional step as not needed (or needed again): it is
+// then neither counted nor asked for, on Setup, Home or Settings.
+func Skip(root, id string, skip bool) error {
+	if stages[id] != StageMore {
+		return ErrNotOptional
+	}
+	return change(root, func(f *saved) bool {
+		if skip == f.Skipped[id] {
+			return false
+		}
+		if skip {
+			f.Skipped[id] = true
+		} else {
+			delete(f.Skipped, id)
 		}
 		return true
 	})

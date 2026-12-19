@@ -71,6 +71,20 @@ func (h *Cmd) mirrorMethods() map[string]companion.Method {
 			defer cancel()
 			return core.Setup(ctx, root), nil, nil
 		}},
+		// An optional Setup step marked not needed (or needed again), and the checklist checked again, as App.SkipSetupStep.
+		"SkipSetupStep": {Change: true, Call: func(ctx context.Context, args []json.RawMessage) (any, []string, error) {
+			var id string
+			var skip bool
+			if len(args) < 2 || json.Unmarshal(args[0], &id) != nil || json.Unmarshal(args[1], &skip) != nil {
+				return nil, nil, errors.New("which step, and whether it's needed")
+			}
+			if err := setup.Skip(root, id, skip); err != nil {
+				return nil, nil, err
+			}
+			ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+			defer cancel()
+			return core.Setup(ctx, root), nil, nil
+		}},
 		// The background agent started again (homelab resume), as App.StartAgent; it waits its turn.
 		"StartAgent": {Change: true, Call: func(ctx context.Context, _ []json.RawMessage) (any, []string, error) {
 			lines, err := h.runSelfFor(ctx, 2*time.Minute, "resume")

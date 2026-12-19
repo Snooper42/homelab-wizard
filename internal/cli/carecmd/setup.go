@@ -35,10 +35,16 @@ func (h *Cmd) SetupChecklist(ctx context.Context, args []string) error {
 	done, counted, later := 0, 0, 0
 	for i, s := range steps {
 		// A step that can wait, or an optional one (stage 3), counts once it is done.
-		if (!s.Later && s.Stage < setup.StageMore) || s.State == "done" {
+		switch {
+		case s.Skipped:
+		case (!s.Later && s.Stage < setup.StageMore) || s.State == "done":
 			counted++
-		} else {
+		default:
 			later++
+		}
+		if s.Skipped { // optional, and marked not needed on the app's Setup screen
+			u.Printf("  %s %2d. %s %s\n", u.Dim("–"), i+1, s.Title, u.Dim("(not needed)"))
+			continue
 		}
 		mark := u.Yellow("•")
 		switch s.State {
@@ -93,7 +99,7 @@ func (h *Cmd) SetupChecklist(ctx context.Context, args []string) error {
 // missing scheduler just leaves those steps to do.
 func (h *Cmd) setupInputs(ctx context.Context) setup.Inputs {
 	env := h.EnvMap()
-	in := setup.Inputs{Env: env, Host: h.Host, Done: setup.LoadDone(h.Root), Since: setup.FirstSeen(h.Root), Probe: setup.NetProbe{}, Backups: setup.DuplicatiJobs(ctx, env), Power: battery.Power,
+	in := setup.Inputs{Env: env, Host: h.Host, Done: setup.LoadDone(h.Root), Skipped: setup.LoadSkipped(h.Root), Since: setup.FirstSeen(h.Root), Probe: setup.NetProbe{}, Backups: setup.DuplicatiJobs(ctx, env), Power: battery.Power,
 		Ollama: func() bool { return explain.Up(ctx) }, AwakeRefused: func() bool { return awake.Refused(ctx) }}
 	in.ThisMac = domain.FindsByName
 	in.Brew, in.HostTailscale = host.BrewHere(), func() bool { return tailnet.HostConnected(ctx) }

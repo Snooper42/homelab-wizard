@@ -72,6 +72,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0066 | Home's More… items doing nothing in the real Mac app | Medium | MERGED |
 | ISSUE-0068 | Finances' eye on the web page: a bare *403 Forbidden* | Medium | MERGED |
 | ISSUE-0072 | Settings › Library's grouped settings not yet seen against the real Mac's `.env` | Low | MERGED |
+| ISSUE-0070 | Setup's Not needed and Access's tidier rows not yet tried on the real Mac | Low | MERGED |
 | ISSUE-0065 | Settings' General, This Mac, Appearance and the disk colours not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0057 | An app to add's new page not yet looked at in the real Mac app | Low | MERGED |
 | ISSUE-0059 | Free space with what macOS purges, and the Mac's memory in use, not yet read on the real Mac | Medium | MERGED |
@@ -106,11 +107,22 @@ The owner's screenshot (Dec 19): Update apps listed every app's *is the newest r
 
 ---
 
+## ISSUE-0070: Setup's Not needed and Access's tidier rows not yet tried on the real Mac
+
+The Settings handoff, PR 3 (Setup and Access; Dec 19). An optional step (stage 3) has *Not needed*; it is kept in `data/setup.json` (`skipped`), never `.env`, leaves the count and Home's *Worth doing* card, and waits under *Not needed* with *Undo*. A step that can run shows that one button, its settings as a link; the tunnel's step offers Cloudflare's page until `TUNNEL_TOKEN` is set, then *Start the tunnel*. An optional step's setting says no *To do* on Settings. Access: *Addresses* over *Domain* and *Add subdomain automatically*. Setup's tiles: *Checked … ago*, *Kept awake*, the rest on hover, the nightly time as the app writes times. `homelab setup` lists a step not needed as *(not needed)* and doesn't count it. The `--json` step adds `skipped`. Proved against fakes and the preview only (`TestSkipOptionalStep`, `TestTunnelOneThingAtATime`, `TestMirrorMethodsFlags`, `Setup: an optional step marked Not needed…`, `Setup: a step that can run has one button…`, `Settings › Access: no Domain over Domain…`).
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** on Setup open *Optional*, click *Not needed* on *Access away from home (Cloudflare Tunnel)*: it moves under *Not needed · 1* and the count drops. Quit and reopen the app: still there. `grep TUNNEL .env` is as it was, and `cat data/setup.json` shows `"skipped": {"tunnel": true}`. Settings › Access: no *To do* on the tunnel token. *Undo* brings the step back.
+
+---
+
 ## ISSUE-0066: Home's More… items doing nothing in the real Mac app
 
 Reported by the owner (Dec 19): *Connect apps*, *Clean up old containers* and *Pause updates* in Home's More… menu did nothing. Since #1240 the menu hid itself the moment the mouse button went down on an item, so by the time the button came up the item was gone and WebKit sent no click. The menu now closes on the click itself, before the item's action runs. Proved against the preview only (`More…: a held click on each item does its job`, which fails on the code before this fix).
 
 **Verify on the Mac (MERGED; the steps come once a release has it):** on Home open More… and click *Connect apps*: its sheet opens and the menu is closed. Again with *Clean up old containers* (a sheet with what it would remove; Cancel) and *Pause updates* (the item then reads *Resume updates*; click it again).
+
+---
+
 ## ISSUE-0065: Settings' General, This Mac, Appearance and the disk colours not yet seen on the real Mac
 
 The Settings handoff, PR 2 (Dec 19). General holds only the time zone, *Start at login* and Appearance (the owner's pick). This Mac: one *Updates* card (version with the build on ⓘ, *Roll back…*, *Check for updates*, *Checked … ago*, *Check now*), *Background jobs* as *Running · N jobs*, no disks (they're on Storage), and *Remove homelab…* on its own row below Help, mounted on the computer only. Appearance's rows end in their controls, the chosen choice in the accent. One helper (`web/src/parts/diskState.ts`) colours a disk on Setup, Storage, Home and Analytics. Proved against the preview only (`Settings opens on General…`, `Start at login, a switch in General`, `Version says up to date once, in the Updates card`, `Roll back, from Settings › This Mac`, `Settings › Appearance…`, `Setup says a disk getting full in yellow, as Home does`).

@@ -52,6 +52,10 @@ type Step struct {
 	// is done, rather than in Setup's first run (the alerts, the password
 	// manager, and a backup still not done after the first week).
 	Home bool `json:"home,omitempty"`
+	// Skipped: an optional step marked not needed (Setup's Not needed, kept
+	// in data/setup.json): not counted, not on Home's card, and its settings
+	// no longer say To do. Its State stays what its check found.
+	Skipped bool `json:"skipped,omitempty"`
 }
 
 // Stage names, as Setup heads each part.
@@ -77,15 +81,17 @@ var homeSteps = map[string]bool{"alerts": true, "password-manager": true}
 // still not done: the nudge, after Setup has left the sidebar.
 var backupSteps = map[string]bool{"backups": true, "duplicati": true, "kopia": true}
 
-// staged gives each step its stage, and marks the ones for Home's card.
-func staged(steps []Step, later bool) []Step {
+// staged gives each step its stage, marks the optional ones not needed,
+// and the ones for Home's card.
+func staged(steps []Step, later bool, skipped map[string]bool) []Step {
 	for i := range steps {
 		s := &steps[i]
 		s.Stage = StageMachine
 		if n, ok := stages[s.ID]; ok {
 			s.Stage = n
 		}
-		s.Home = homeSteps[s.ID] || (backupSteps[s.ID] && !later && s.State != "done")
+		s.Skipped = skipped[s.ID] && s.Stage == StageMore && s.State != "done"
+		s.Home = !s.Skipped && (homeSteps[s.ID] || (backupSteps[s.ID] && !later && s.State != "done"))
 	}
 	return steps
 }
@@ -144,7 +150,9 @@ type Inputs struct {
 	NoFolder bool
 	Jobs     func() (installed, total int)
 	Done     map[string]bool // manual steps marked done
-	Probe    Probe
+	// Skipped are the optional steps marked not needed (LoadSkipped).
+	Skipped map[string]bool
+	Probe   Probe
 	// ThisMac reports whether this Mac finds the domain's names at ip (its
 	// resolver file, or its DNS); nil skips the step (not a Mac).
 	ThisMac func(domain, ip string) bool
@@ -269,7 +277,7 @@ func Steps(ctx context.Context, in Inputs) []Step {
 	b.media()
 	b.upkeep(awakeRefused, later)
 	b.devices(ip, dom)
-	return staged(b.steps, later)
+	return staged(b.steps, later, in.Skipped)
 }
 
 // stepList is the steps found so far, and which are done, as Steps adds them.
@@ -570,10 +578,16 @@ func (b *stepList) tunnel() {
 			tunnelUp = tunnelUp || a.ID == "cloudflared" && a.State == "running"
 		}
 	}
-	b.add(Step{ID: "tunnel", Title: "Access away from home (Cloudflare Tunnel)", Why: "Publishes the public apps without opening ports on the router.",
-		Detail:   "Create a tunnel in Cloudflare Zero Trust › Networks › Tunnels, put its token in TUNNEL_TOKEN, then start it.",
-		Settings: []string{"TUNNEL_TOKEN"}, Run: [][]string{{"up", "--apply"}, {"domain", "setup", "--apply"}}, RunLabel: "Start the tunnel",
-		Open: "https://one.dash.cloudflare.com/"}, env["TUNNEL_TOKEN"] != "" && tunnelUp, "vaultwarden")
+	// One thing to do at a time (the Settings handoff, PR 3): Cloudflare's dashboard and the token until
+	// there is one, then starting the tunnel.
+	tunnel := Step{ID: "tunnel", Title: "Access away from home (Cloudflare Tunnel)", Why: "Publishes the public apps without opening ports on the router.",
+		Detail: "Create a tunnel in Cloudflare Zero Trust › Networks › Tunnels, put its token in TUNNEL_TOKEN, then start it.", Settings: []string{"TUNNEL_TOKEN"}}
+	if env["TUNNEL_TOKEN"] == "" {
+		tunnel.Open = "https://one.dash.cloudflare.com/"
+	} else {
+		tunnel.Run, tunnel.RunLabel = [][]string{{"up", "--apply"}, {"domain", "setup", "--apply"}}, "Start the tunnel"
+	}
+	b.add(tunnel, env["TUNNEL_TOKEN"] != "" && tunnelUp, "vaultwarden")
 	// Immich's share links carry the address Immich is told is its
 	// own; without it they point at this machine and open nowhere else.
 	if photos := address(st, "immich-server"); photos != "" {

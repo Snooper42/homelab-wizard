@@ -107,6 +107,9 @@ interface RowProps {
 }
 
 /** The search names this setting by its .env name (a word of it, like IMPORT_MIN): someone who knows the file. */
+// Setup's backup steps: optional (DEV-12, Stage 3), yet their settings still say To do until a backup leaves the machine.
+const keepsData = new Set(['backups', 'duplicati', 'kopia']);
+
 export const namedByKey = (query: string, key: string) => query.split(/\s+/).some((w) => w.length >= 2 && /[_A-Z]/.test(w) && key.toLowerCase().includes(w.toLowerCase()));
 
 function Row({ s, p, value, hidden, edit }: RowProps) {
@@ -154,7 +157,9 @@ function Row({ s, p, value, hidden, edit }: RowProps) {
       {/* A name and its control, as System Settings has (the owner, Dec 2): how it works is behind ⓘ, on hover or a tap,
           and a Setup step still to do is a word on the row, its why on hover. */}
       <div class="key"><span class="label">{label}</span>{s.help && <Hover label="i" cls="helptip" tip={plainHelp(s.help, toggle)} />}
-        {step && step.state !== 'waiting' && step.state !== 'done' && <Hover label="To do" cls="rowword warn" tip={`${step.title}: ${step.detail || 'to do'}`} />}{namedByKey(p.view.query, s.key) && <code>{s.key}</code>}</div>
+        {/* An optional step's setting (the tunnel's token, the heartbeat) is no warning: To do only for what Setup needs, and
+            for backups, which keep the household's data though they are optional; never for a step marked Not needed. */}
+        {step && step.state !== 'waiting' && step.state !== 'done' && !step.skipped && ((step.stage || 1) < 3 || keepsData.has(step.id)) && <Hover label="To do" cls="rowword warn" tip={`${step.title}: ${step.detail || 'to do'}`} />}{namedByKey(p.view.query, s.key) && <code>{s.key}</code>}</div>
       {buttons.length ? <div class="inputrow">{input}{buttons}</div> : input}
       <div class={'test' + (result ? ' ' + result.tone : '')} hidden={!result}>{result?.text}</div>
     </div>

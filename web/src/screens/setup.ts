@@ -345,6 +345,7 @@ const checklistActions: ChecklistActions = {
     } catch (e) { showError(e); }
   },
   markDone: async (s, done) => { try { stepsData.set(await go().MarkSetupDone(s.id, done)); } catch (err) { showError(err); } },
+  skip: async (s, skip) => { try { stepsData.set(await go().SkipSetupStep(s.id, skip)); } catch (err) { showError(err); } },
   toggleDone: () => { showDoneSteps = !showDoneSteps; renderSetup(lastSteps); },
   toggleLater: () => { showLaterSteps = !showLaterSteps; renderSetup(lastSteps); },
 };

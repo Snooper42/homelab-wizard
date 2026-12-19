@@ -73,6 +73,8 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     Open: (url) => { M.opened = url; },
     SetAttention: (n) => { M.attention = n; },
     MarkSetupDone: () => later(M.setup),
+    // An optional step marked not needed (or needed again): kept on the step, as data/setup.json keeps it.
+    SkipSetupStep: (id, skip) => { M.setup = M.setup.map((s) => (s.id === id ? { ...s, skipped: skip || undefined, home: skip ? false : s.home } : s)); M.skippedSteps = { ...(M.skippedSteps || {}), [id]: skip }; return later(M.setup); },
     SetUpdatesPaused: (p) => { M.status.updates.paused = p; return later(M.status.updates); },
     SaveSettings: (values) => { M.saved = { ...(M.saved || {}), ...values }; return later(M.settings); },
     ChooseRoot: () => later(M.host),
