@@ -3,7 +3,6 @@ import { useState } from 'preact/hooks';
 import { AppMark } from '../parts/AppMark';
 import { Hover } from '../parts/Hover';
 import { Card } from '../parts/Card';
-import { type Crumb, Crumbs } from '../parts/Crumbs';
 import { brandOf, Mark } from '../finances/Mark';
 import { isLibrary, type Offer, ownMedia, shortName, summarize } from './subsMath';
 
@@ -11,7 +10,6 @@ export type { Offer } from './subsMath';
 
 export interface SubscriptionsProps {
   /** Its breadcrumbs: Home, and back to it. */
-  trail?: Crumb[];
   offers: Offer[] | null;
   /** The apps running now, by ID. */
   running: Set<string>;
@@ -91,7 +89,6 @@ export function Subscriptions(p: SubscriptionsProps) {
   const top = s.couldList.slice(0, 3);
   return (
     <div class="subpage">
-      {p.trail && <Crumbs trail={p.trail} here="Subscriptions" />}
       <div class="row header"><div><h1>Subscriptions</h1></div></div>
       <Card kind="subhero" id="subHero">
         {p.offers ? <>

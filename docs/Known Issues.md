@@ -58,7 +58,16 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0046 | DroppedNeedle and its wiring not yet run against the real app, slskd and the Mac's Music | High | MERGED |
 | ISSUE-0048 | The first run's Welcome not yet run on a fresh folder on a real Mac | Medium | MERGED |
 | ISSUE-0049 | Install OrbStack with Homebrew, and Home mode on the Mac's own Tailscale, not yet run on a real Mac | Medium | MERGED |
+| ISSUE-0050 | The sidebar's resizing, Categories fold and the back bar not yet tried in the real Mac app | Low | MERGED |
 | ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | MERGED |
+
+---
+
+## ISSUE-0050: The sidebar's resizing, Categories fold and the back bar not yet tried in the real Mac app
+
+UI PR 1 (Dec 18). The shell's breadcrumb bar is gone: a page from the sidebar has none, and a page opened from another has one *‹ Parent* back to it. The bar used to show the trail of a hidden page still mounted on the active screen (an app to add, left for Analytics), now asked by whether its part is drawn (`web/src/parts/Crumbs.tsx`). The sidebar's right edge drags between 180 and 360 px and a double-click resets it (`web/src/parts/SideGrip.tsx`); Home's categories fold under *Categories* (`web/src/status/side.ts`); both kept in the window's localStorage, never `.env`. Settings is pinned at the sidebar's foot. Checked in Chromium against the fake backend only, not in the Mac's WebKit window.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** open an uninstalled app from Media automation, then Analytics: no bar over it. Drag the sidebar's edge wider, fold Categories, quit and reopen: both kept. Double-click the edge: the default width.
 
 ---
 
@@ -67,6 +76,9 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 DEV-11. On a Mac with Homebrew and no OrbStack, Setup's engine card (and the Welcome's) has **Install OrbStack**: `homelab runtime install --apply` runs `brew install --cask orbstack`, then opens OrbStack (`TestInstallOrbStack`, `TestRuntimeStepInstallsOrbStackWithHomebrew`). Without a domain, when the homelab's Tailscale container isn't installed and the Mac's own Tailscale app is connected, `homelab tailnet setup` puts each running app on it with `tailscale serve --bg --https=<port> http://127.0.0.1:<port>` (Syncthing's sync port as `--tcp`), takes off only the ports it served before, and writes `TAILNET_SERVE=host` (`TestTailnetSetupOnTheMacsOwnTailscale`, `TestServeOnHost`). Proven against fakes only. Not yet seen: Homebrew's cask install asking for a password in the app (it can for `/Applications`); the Mac app's `serve` on the same port number an app publishes on the Mac; the addresses opening on a phone.
 
 **Verify on the Mac (MERGED; the steps come once a release has it):** on a Mac with Homebrew and without OrbStack, press Install OrbStack; in a homelab with no domain and no Tailscale container, with the Mac app signed in, run `homelab tailnet setup` and open one app's address on a phone.
+
+---
+
 ## ISSUE-0048: The first run's Welcome not yet run on a fresh folder on a real Mac
 
 DEV-10: a homelab with no app yet opens on the Welcome (five starter cards, Start, then Home), no longer on Setup. Start runs `homelab up --apply` (Setup's *Start the homelab* step, through `RunSetup`) and then installs the picked starters (`Install`), under one bar; a stop shows *Try again* and *Open Setup*. Proven against the preview's fake backend (`app/preview/smokes/shell.mjs`, the Welcome's checks). Not yet seen: a real fresh folder on a Mac going from launch to running apps on Home.

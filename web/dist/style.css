@@ -3622,7 +3622,6 @@ html nav #settingsNav .pagebtn { padding-top:3px; padding-bottom:3px; }
   #settings > .savebar > #settingsTools { flex:1 1 100%; margin-left:0; display:flex; gap:8px; }
   #settings > .savebar #settingsSearch { flex:1; width:auto; }
 }
-#settingsCrumbs:empty { display:none; }
 /* The column of boxes, as wide as System Settings' pane. */
 html #settings .settingsmain { width:100%; max-width:700px; justify-self:center; }
 #settings .setgroup { display:flex; flex-direction:column; gap:6px; margin:0 0 22px; min-width:0; }
@@ -3752,3 +3751,45 @@ nav #statusCount.bad { background:var(--bad-soft); color:var(--bad); box-shadow:
 nav #statusCount.mild { background:var(--warn-soft); color:var(--warn); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--warn) 18%, transparent); }
 /* Library › Comics: Comic Vine's link back, under the tab's cards. */
 .tidycredit { grid-column:1 / -1; margin:0; font-size:12px; }
+
+/* The shell's back bar (parts/Crumbs.tsx): one button back to the page this one was reached from, "‹ Media automation";
+   nothing on a page from the sidebar, where the bar stays only as the top margin (and, on a Mac, where the window drags). */
+.shellnav:empty { padding-bottom:0; min-height:0; }
+.shellnav .crumbs .back.up { width:auto; height:28px; padding:0 10px 0 4px; gap:2px; border:0; background:none; color:var(--link); font:inherit; font-size:13px; border-radius:6px; }
+.shellnav .crumbs .back.up:hover { background:var(--shade-04); }
+.shellnav .crumbs .back.up .backlabel { display:inline; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:40ch; }
+
+/* The sidebar: Settings pinned at its foot, the pages between scrolling on their own; each name on one line. */
+html:not(.companion) nav[aria-label="Screens"] { position:relative; overflow:hidden; }
+html:not(.companion) nav[aria-label="Screens"] > .navbody { flex:1 1 auto; min-height:0; overflow:hidden auto; }
+nav .finmenuitem .sidelabel, nav .sidefoldhead .sidelabel { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+nav .finmenuitem :is(.count, .total, .sidedot) { flex:none; }
+/* Home's categories, under a heading whose chevron folds them (status/side.ts). */
+nav .sidefold { list-style:none; }
+nav .sidefold > ul { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:2px; }
+html nav[aria-label="Screens"] button.sidefoldhead { width:100%; margin-top:10px; padding:4px 10px; gap:6px; font-size:12px; font-weight:600; color:var(--muted); background:none; box-shadow:none; }
+html nav[aria-label="Screens"] button.sidefoldhead:hover { background:none; color:var(--text); }
+html nav[aria-label="Screens"] button.sidefoldhead.holds { color:var(--text); }
+html nav[aria-label="Screens"] button.sidefoldhead .chev { width:12px; height:12px; margin-left:auto; }
+html nav[aria-label="Screens"] button.sidefoldhead[aria-expanded="true"] .chev { transform:rotate(90deg); }
+/* The sidebar's width, dragged at its right edge (parts/SideGrip.ts). */
+html:not(.companion).side-sized nav[aria-label="Screens"] { width:var(--side-w); }
+#sideGrip { position:absolute; top:0; bottom:0; right:0; width:6px; z-index:5; }
+/* Placed by no grid line, so it sits on the sidebar's own edge, not inside its padding. */
+html nav > #sideGrip { grid-column:auto; grid-row:auto; }
+.sidegrip { position:absolute; inset:0; cursor:col-resize; z-index:5; touch-action:none; --wails-draggable:no-drag; }
+.sidegrip::after { content:""; position:absolute; top:0; bottom:0; right:0; width:2px; background:transparent; }
+.sidegrip:is(:hover, :focus-visible)::after, html.side-dragging .sidegrip::after { background:color-mix(in srgb, var(--accent) 55%, transparent); }
+.sidegrip:focus-visible { outline:none; }
+html.side-dragging, html.side-dragging * { cursor:col-resize !important; -webkit-user-select:none; user-select:none; }
+html.companion #sideGrip { display:none; }
+@media (pointer: coarse) { #sideGrip { display:none; } }
+@container window (max-width: 700px) {
+  html:not(.companion).side-sized nav[aria-label="Screens"] { width:60px; }
+  #sideGrip { display:none; }
+}
+@container window (min-width: 701px) {
+  /* The sidebar's grid: the pages' row may shrink below its content (it scrolls), so Settings and the foot keep their place. */
+  html:not(.companion) nav[aria-label="Screens"] { grid-template-rows:auto auto minmax(0, 1fr) auto auto auto; }
+  html:not(.companion) nav[aria-label="Screens"] > .navbody { align-self:stretch; }
+}

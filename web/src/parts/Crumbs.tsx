@@ -8,22 +8,28 @@ export interface Crumb {
   go?: () => void;
 }
 
-// One bar for every screen (the owner, Nov 29): < > and where you are, drawn once in the shell (index.html's
-// #shellNav, ShellNav below) at the same place on every route, root screens included, rather than by each page,
-// where it moved from one to the next and was missing on Home, Library and Finances. A page names its trail with
-// <Crumbs>, which draws nothing itself: it hands the trail to the bar while the page shows.
+// The shell's back bar (#shellNav, ShellNav below): only on a page reached from another (an app's page, an app to
+// add, an account), as one button back to that page, "‹ Media automation". A page from the sidebar (Home's pages,
+// Backups, Settings) has none. A page names where it was reached from with <Crumbs>, which draws nothing itself: it
+// hands its trail to the bar while the page shows.
 
 interface Shown { trail: Crumb[]; here: ComponentChildren; at: Element | null }
-/** Each page's place, by the page: a screen hidden keeps its page drawn, so the bar shows the active screen's. */
+/** Each page's place, by the page: a page hidden keeps its place here, so the bar asks which one shows. */
 const pages = new Map<object, Shown>();
 const listeners = new Set<() => void>();
 const changed = () => listeners.forEach((f) => f());
+/** Whether a page's marker is on screen: its screen active and the part holding it drawn. Home's pages share one
+ * screen, so an app to add, hidden as Analytics shows, kept its trail in the bar (Home › Media automation › slskd
+ * on Analytics) while only the screen was asked. */
+const onScreen = (at: Element | null) => !!at?.closest('.screen')?.classList.contains('active') && !!at.parentElement?.getClientRects().length;
 const showing = (): Shown | null => {
-  for (const p of pages.values()) if (p.at?.closest('.screen')?.classList.contains('active')) return p;
+  for (const p of pages.values()) if (onScreen(p.at)) return p;
   return null;
 };
+/** The page a trail leads back to: its last step that opens. */
+export const parentOf = (trail: Crumb[]): Crumb | undefined => [...trail].reverse().find((c) => c.go);
 
-/** A page's place: its trail and its own name, for the shell's bar. It draws only a hidden marker of where it is. */
+/** A page's place: the trail to it and its own name. It draws only a hidden marker of where it is. */
 export function Crumbs({ trail, here }: { trail: Crumb[]; here: ComponentChildren }) {
   const me = useRef({}).current, at = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => { pages.set(me, { trail, here, at: at.current }); changed(); });
@@ -31,13 +37,13 @@ export function Crumbs({ trail, here }: { trail: Crumb[]; here: ComponentChildre
   return <span ref={at} class="crumbsmark" hidden />;
 }
 
-/** The screen changed (app.ts calls it as it shows one): the bar follows. */
+/** The page shown changed (a screen, or one of Home's pages): the bar follows. */
 export const shellNavChanged = changed;
 
 const chevron = (d: string) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
 
-/** The shell's bar: Back and Forward through where the window has been (as a browser's, dimmed at either end, with
- * their shortcuts), then where you are. A screen without its own trail says its name. */
+/** The shell's bar: one button back to the page this one was reached from, or nothing. Back and Forward through
+ * where the window has been stay on their keys, the mouse's buttons and the trackpad's swipe. */
 export function ShellNav() {
   const [, redraw] = useState(0);
   useEffect(() => {
@@ -46,25 +52,12 @@ export function ShellNav() {
     const off = nav.trail.subscribe(again);
     return () => { listeners.delete(again); off(); };
   }, []);
-  const back = nav.trail.peekBack(), fwd = nav.trail.peekForward();
-  const backName = back ? `Back to ${nav.label(back)} (${nav.keys.back})` : `Back (${nav.keys.back})`;
-  const fwdName = fwd ? `Forward to ${nav.label(fwd)} (${nav.keys.forward})` : `Forward (${nav.keys.forward})`;
-  const shown = showing();
-  const here = shown ? shown.here : nav.trail.current ? nav.label(nav.trail.current) : '';
+  const parent = parentOf(showing()?.trail || []);
+  if (!parent) return null;
   return (
     // A div, not a <nav>: style.css draws every nav as the sidebar.
-    <div class="crumbs shellcrumbs" role="navigation" aria-label="Where you are">
-      <button type="button" class="back" title={backName} aria-label={backName} disabled={!back} onClick={() => nav.back()}>{chevron('M15 18l-6-6 6-6')}{back && <span class="backlabel" aria-hidden="true">{nav.label(back)}</span>}</button>
-      <button type="button" class="fwd" title={fwdName} aria-label={fwdName} disabled={!fwd} onClick={() => nav.forward()}>{chevron('M9 18l6-6-6-6')}</button>
-      <ol>
-        {(shown?.trail || []).map((c) => (
-          <li key={c.label}>
-            {c.go ? <button type="button" class="crumb" onClick={c.go}>{c.label}</button> : <span class="crumb">{c.label}</span>}
-            <span class="crumbsep" aria-hidden="true">›</span>
-          </li>
-        ))}
-        {here && <li aria-current="page"><span class="crumb here">{here}</span></li>}
-      </ol>
+    <div class="crumbs shellcrumbs" role="navigation" aria-label="Back">
+      <button type="button" class="back up" title={`Back to ${parent.label}`} onClick={parent.go}>{chevron('M15 18l-6-6 6-6')}<span class="backlabel">{parent.label}</span></button>
     </div>
   );
 }

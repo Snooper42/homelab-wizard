@@ -17,8 +17,6 @@ import { statusById } from './status';
 import { navigate, show } from '../app';
 import { $, $1, errorText, go, onPhone, remote, showError, thisMachine } from '../core';
 import { mirrorHost, mirrored } from '../mirror';
-import { h, render } from 'preact';
-import { Crumbs } from '../parts/Crumbs';
 
 export const changed: Record<string, string> = {};
 let testable: Set<string> | null = null;
@@ -488,8 +486,6 @@ function filterSettings() {
   const nav = { groups: navGroups, active: onSetup() ? setupPage : settingsPage, counts: searching ? sh.counts : null, pick: pickSettingsPage };
   mountNav($('settingsNav'), nav);
   mountPagePicker($('settingsPick'), nav);
-  // The page's name in the bar beside ‹ ›, as System Settings has it (the owner's pick, Dec 3); Settings while searching.
-  render(h(Crumbs, { trail: [], here: searching || !settingsPage ? 'Settings' : settingsPage }), $('settingsCrumbs'));
   placeSearch();
   renderGeneral();
   $('settingsForm').classList.toggle('searching', searching);

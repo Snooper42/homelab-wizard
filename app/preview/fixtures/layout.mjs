@@ -136,6 +136,19 @@ async function assertCleanLayout(page, opts = {}) {
 }
 
 const layoutScreens = [
+  // The sidebar dragged to its widest (the owner, Dec 18): each page reflows in what is left, nothing clipped.
+  ...[['Home', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusApps', { timeout: 8000 }); }],
+    ['Install slskd', 'status', async (page) => { await pick(page, 'slskd'); await page.waitForSelector('#inputs .walk', { timeout: 5000 }); }],
+    ["Vikunja's page", 'app:vikunja', async (page) => { await page.waitForSelector('.pagehead', { timeout: 5000 }); }],
+    ['Analytics', 'status', async (page) => { await toStatusPart(page, 'analytics'); await page.waitForTimeout(500); }],
+    ['Settings', 'settings', async (page) => { await page.waitForSelector('#settingsNav .pagebtn', { timeout: 5000 }); }],
+  ].map(([label, screen, go]) => [`${label}, the sidebar dragged wide`, screen, async (page) => {
+    // As the grip leaves it, dragged to its widest (a reload to read it back raced the page's own storage).
+    await page.evaluate(() => { document.documentElement.style.setProperty('--side-w', '360px'); document.documentElement.classList.add('side-sized'); });
+    await go(page);
+    const side = await page.$eval('nav[aria-label="Screens"]', (n) => Math.round(n.getBoundingClientRect().width));
+    if (side !== 360) throw new Error(`the sidebar is ${side}px wide, not 360`);
+  }]),
   // DEV-11: Setup on a Mac with Homebrew and no OrbStack yet.
   ['Setup, Install OrbStack with Homebrew', 'setup', async (page) => { await page.waitForSelector('#runtimeCard #installRuntime', { timeout: 5000 }); },
     { mock: { host: { ...host, runtimeOK: false, runtimeInstalled: false, brew: true, runtimeDownload: 'https://orbstack.dev/download' }, setup: noEngineSteps } }],

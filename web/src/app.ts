@@ -20,7 +20,8 @@ import { $, $$, $1, go, isMac, minute, mod, onPhone, remote, showError } from '.
 import { h as vnode, render } from 'preact';
 import { onTabChange, tabbed } from './tabs';
 import { nav, settle, Trail, type Place } from './history';
-import { mountShellNav } from './parts/Crumbs';
+import { mountShellNav, shellNavChanged } from './parts/Crumbs';
+import { mountSideGrip } from './parts/SideGrip';
 import { closeSheets } from './parts/Sheet';
 import { Swipe } from './swipe';
 
@@ -43,6 +44,7 @@ export function show(name) {
   placed = true;
   setupNav();
   statusSideChanged();
+  shellNavChanged();
   freshen(name);
 }
 function freshen(name) {
@@ -177,6 +179,8 @@ nav.label = (p: Place) => {
 };
 // One bar of < > and where you are, in the shell, the same on every screen (parts/Crumbs.tsx).
 { const box = document.getElementById('shellNav'); if (box) mountShellNav(box); }
+// The sidebar's edge, to drag it wider or narrower (parts/SideGrip.ts).
+{ const side = document.querySelector<HTMLElement>('nav[aria-label="Screens"]'), box = document.getElementById('sideGrip'); if (side && box) mountSideGrip(box, side); }
 /** A small arrow at that edge for a moment: where Back or Forward went. */
 let hintGone: number | undefined;
 function swipeHint(way: 'back' | 'forward') {

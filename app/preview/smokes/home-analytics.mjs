@@ -1,7 +1,7 @@
 // Home's smokes: Analytics, Subscriptions and the machine: memory, processor, free space.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { memoryHigh, redDot, usageSeries, watchdog } from '../fixtures/home.mjs';
-import { homeRows, toStatusPart } from '../fixtures/steps.mjs';
+import { homeRows, openAppPage, toStatusPart } from '../fixtures/steps.mjs';
 
 export const homeAnalyticsSmokes = [
   // Memory nearly full, from the watchdog: on Analytics, how much of what Docker has, and the biggest apps, each with Stop
@@ -127,18 +127,23 @@ export const homeAnalyticsSmokes = [
     if (strip.shown !== want.length || strip.cols !== want.length || strip.names.join() !== want.join()) throw new Error(`the strip: ${JSON.stringify(strip)}`);
     if (strip.names.some((x) => !x)) throw new Error('a section with no name under its icon: ' + JSON.stringify(strip));
   } })),
-  // The bar: on an iPhone, iOS's ‹ and where Back goes, with no › beside it and nothing dimmed at Home; on an iPad,
-  // the computer's ‹ › and the page's name.
+  // The bar (the owner, Dec 18): nothing on a page of the sidebar, Home and Settings, on an iPhone and an iPad alike; on
+  // an app's page, one ‹ back to where it was opened from, with no › beside it.
   ...[[390, 844], [820, 1180]].map(([w, h]) => ({ name: `The web page's bar at ${w}×${h}`, screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
     await page.setViewportSize({ width: w, height: h });
     await page.waitForSelector('#statusApps', { timeout: 8000 });
-    const bar = () => page.evaluate(() => ({ back: !!document.querySelector('.shellcrumbs .back')?.checkVisibility(), fwd: !!document.querySelector('.shellcrumbs .fwd')?.checkVisibility(), here: [...document.querySelectorAll('.shellcrumbs .crumb.here')].find((e) => e.checkVisibility())?.textContent.trim() || '' }));
+    const bar = () => page.evaluate(() => ({ back: !!document.querySelector('.shellcrumbs .back')?.checkVisibility(), fwd: !!document.querySelector('.shellcrumbs .fwd'), shown: document.getElementById('shellNav').childElementCount }));
     const home = await bar();
-    if (w <= 700 ? home.back || home.fwd : !home.back || !home.fwd || home.here !== 'Home') throw new Error('at Home: ' + JSON.stringify(home));
+    if (home.shown || home.back || home.fwd) throw new Error('at Home: ' + JSON.stringify(home));
     await page.click('nav button[data-screen="settings"]');
     await page.waitForSelector('#settings.active #generalCard .genboard', { timeout: 5000 });
     const set = await bar();
-    if (w <= 700 ? !set.back || set.fwd : set.here !== 'General') throw new Error('on Settings: ' + JSON.stringify(set));
+    if (set.shown || set.back || set.fwd) throw new Error('on Settings: ' + JSON.stringify(set));
+    await page.click('nav button[data-screen="status"]');
+    await openAppPage(page, 'Vikunja');
+    await page.waitForSelector('#shellNav button.back', { timeout: 5000 });
+    const app = await bar();
+    if (!app.back || app.fwd) throw new Error("on an app's page: " + JSON.stringify(app));
   } })),
   // A backup's contents: hover (or Tab to) an off-site job's time for its last run, how long it took, what it holds, the
   // versions kept, its folders, and its next run; a job Duplicati says little about says only that.
