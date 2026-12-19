@@ -69,6 +69,19 @@ declare namespace api {
     secret: boolean;
     value?: string;
   }
+  interface FixApp {
+    id: string;
+    name: string;
+  }
+  interface FixItem {
+    kind: string;
+    apps?: api.FixApp[];
+    jobs?: string[];
+  }
+  interface FixPlan {
+    runtime: boolean;
+    items: api.FixItem[];
+  }
   interface Pasted {
     apps: custom.Spec[];
     left: string[];
@@ -1725,6 +1738,7 @@ interface Backend {
     FinancesTurnOffBank(): Promise<app.BankState>;
     FinancesUpdatePrices(): Promise<cardprice.Result>;
     FinancesWall(): Promise<finance.Wall>;
+    FixPlan(): Promise<api.FixPlan>;
     FixQbitPassword(): Promise<void>;
     Health(): Promise<app.HealthInfo>;
     History(arg1: string, arg2: string, arg3: number): Promise<history.Entry[]>;

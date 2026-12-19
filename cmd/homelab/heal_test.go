@@ -1,9 +1,11 @@
 package main
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/api"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/started"
@@ -179,4 +181,65 @@ func TestFixCopiesBeforeNewSettings(t *testing.T) {
 	if dump < 0 || up < 0 || dump > up || !strings.Contains(out, "dumping karakeep first, before they start on their new settings") {
 		t.Errorf("no dump before the recreate (dump at %d, recreate at %d):\n%s\n%s", dump, up, out, log)
 	}
+}
+
+// homelab fix --json says what Fix it would do, one item per kind with its apps (the Fix it sheet's rows), and changes
+// nothing even if --apply is not given: no compose call. Read again after a fix, an app fixed is no longer in it.
+func TestFixJSONSaysThePlanAndChangesNothing(t *testing.T) {
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
+		{Name: "homelab_security-ntfy-1", Image: "binwiederhier/ntfy:latest", Running: true, Health: "healthy", Project: "homelab_security", Service: "ntfy", ConfigHash: "old"},
+		{Name: "homelab_security-vaultwarden-1", Image: "vaultwarden/server:latest", Running: true, Health: "healthy", Project: "homelab_security", Service: "vaultwarden", ConfigHash: "same"},
+	})
+	t.Setenv("FAKE_CONFIG_HASHES", "ntfy new\\nvaultwarden same\\n")
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	out, code := homelabCmd(t, root, "", "--json", "fix")
+	plan := fixPlanOf(t, out)
+	if code != 0 || !plan.Runtime {
+		t.Fatalf("exit %d, runtime %v:\n%s", code, plan.Runtime, out)
+	}
+	var changed *api.FixItem
+	for i := range plan.Items {
+		if plan.Items[i].Kind == "changed" {
+			changed = &plan.Items[i]
+		}
+	}
+	if changed == nil || len(changed.Apps) != 1 || changed.Apps[0].ID != "ntfy" || changed.Apps[0].Name == "" {
+		t.Fatalf("changed: %+v\n%s", plan.Items, out)
+	}
+	// Vaultwarden's settings didn't change (the fake serves no page, so it may read as unwell: not this test's).
+	for _, a := range changed.Apps {
+		if a.ID == "vaultwarden" {
+			t.Errorf("vaultwarden, unchanged, among the changed")
+		}
+	}
+	if log := clitest.ReadCalls(t, calls); strings.Contains(log, "compose") && (strings.Contains(log, " up ") || strings.Contains(log, " restart ")) {
+		t.Errorf("--json changed something:\n%s", log)
+	}
+
+	// Its settings applied (the container made again on them), it's no longer in the plan.
+	clitest.FakeDocker(t, []docker.FakeContainer{
+		{Name: "homelab_security-ntfy-1", Image: "binwiederhier/ntfy:latest", Running: true, Health: "healthy", Project: "homelab_security", Service: "ntfy", ConfigHash: "new"},
+		{Name: "homelab_security-vaultwarden-1", Image: "vaultwarden/server:latest", Running: true, Health: "healthy", Project: "homelab_security", Service: "vaultwarden", ConfigHash: "same"},
+	})
+	out, _ = homelabCmd(t, root, "", "--json", "fix")
+	for _, it := range fixPlanOf(t, out).Items {
+		if it.Kind == "changed" {
+			t.Errorf("still changed after it was made again: %+v", it)
+		}
+	}
+}
+
+func fixPlanOf(t *testing.T, out string) api.FixPlan {
+	t.Helper()
+	for _, line := range strings.Split(out, "\n") {
+		var l struct {
+			Type string      `json:"type"`
+			Data api.FixPlan `json:"data"`
+		}
+		if json.Unmarshal([]byte(line), &l) == nil && l.Type == "fix" {
+			return l.Data
+		}
+	}
+	t.Fatalf("no fix line:\n%s", out)
+	return api.FixPlan{}
 }

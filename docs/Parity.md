@@ -55,7 +55,7 @@ What a phone may do also depends on how it was paired, on every phone (the phone
 | Pin to the top | yes | yes, from the app's page | yes, from the app's page | yes | `SetAppSetting` |
 | Update all, and an update's notes | yes | on purpose: no notes for the page yet, so no blind update | yes: **Update…** in an app's Actions shows what it brings first, as the computer's (one line, the newest five releases with the start of each one's notes and Full Notes, then Update after Face ID, through `AppAction`'s `update`); and **Update All Apps** (Setup, beside Look for Problems): which apps have an update and which wait or are held, then **Update Them** after Face ID, one at a time, running to the end on the computer even if the phone goes; on a phone that can make changes, never a wall screen or a member's phone | yes, as the iPhone | `ReleaseNotes`, `AppAction`, `Homelab` |
 | Updates held, and holding them | yes | yes, from the app's page | yes, from the app's page | yes | `SetUpdatesPaused` |
-| Check again, Fix it (Look for problems) | yes | yes (allowed changes) | yes, in Setup (allowed changes) | yes | `Homelab` |
+| Check again, Fix it (Look for problems) | yes | yes (allowed changes) | yes, in Setup (allowed changes) | yes | `Homelab`, `FixPlan` (its rows: what Fix it would do, read before and after) |
 | Health in one line atop each screen | yes | yes | yes | yes | |
 | What happened overnight | yes | yes | yes | yes | |
 | The money card | yes | yes, where the phone may see Finances (a wall screen if allowed) | yes | yes | `FinancesWall` |

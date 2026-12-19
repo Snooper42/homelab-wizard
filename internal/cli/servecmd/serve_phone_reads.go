@@ -125,6 +125,26 @@ func (h *Cmd) phoneReads() map[string]companion.Method {
 			}
 			return c, err
 		}),
+		// What Fix it would do (homelab fix --json), for its sheet's rows on a phone that may run it: it only reads.
+		"FixPlan": read(func(ctx context.Context, _ []json.RawMessage) (any, error) {
+			lines, err := h.runSelfFor(ctx, 2*time.Minute, "--json", "fix")
+			for _, line := range lines {
+				var l struct {
+					Type string      `json:"type"`
+					Data api.FixPlan `json:"data"`
+				}
+				if json.Unmarshal([]byte(line), &l) == nil && l.Type == "fix" {
+					if l.Data.Items == nil {
+						l.Data.Items = []api.FixItem{}
+					}
+					return l.Data, nil
+				}
+			}
+			if err == nil {
+				err = errors.New("Fix it said nothing")
+			}
+			return nil, err
+		}),
 		"Backups":       read(func(ctx context.Context, _ []json.RawMessage) (any, error) { return core.Backups(ctx, root) }),
 		"DuplicatiJobs": read(func(ctx context.Context, _ []json.RawMessage) (any, error) { return core.DuplicatiJobs(ctx, root) }),
 		"Alerts":        read(func(ctx context.Context, _ []json.RawMessage) (any, error) { return core.RecentAlerts(ctx, root) }),
