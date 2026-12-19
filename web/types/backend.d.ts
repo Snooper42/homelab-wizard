@@ -1654,6 +1654,11 @@ declare namespace wiring {
     state: string;
     detail?: string;
     fix?: string;
+    app?: string;
+    label?: string;
+    blocked?: boolean;
+    settings?: string[];
+    open?: string;
   }
   interface Privacy {
     private: boolean;
