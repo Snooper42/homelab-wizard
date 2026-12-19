@@ -450,4 +450,23 @@ export const homeAnalyticsSmokes = [
     const refused = await page.evaluate(() => window.__MOCK.refused || []);
     if (refused.includes('Usage')) throw new Error('the phone was refused Usage');
   } },
+  // Memory as the machine's own monitor says it (the owner, Dec 19: Analytics said 1.6 GB of 16 GB in use, the apps'
+  // alone, while the Mac used 12.5 GB): the figure is the machine's, the apps' part of it in the bar, the rest beside it;
+  // Home's card says the same. A machine that can't tell keeps the apps' sum (the cases above).
+  { name: "Analytics: Memory says what the machine uses, the apps' part in its bar", screen: 'status', mock: { usageSeries, machine: { free: 412e9, total: 994e9, low: false, power: 'plugged', keptAwake: true, memory: 16 * 2 ** 30, memoryUsed: 12.5 * 2 ** 30 } }, run: async (page) => {
+    await toStatusPart(page, 'analytics');
+    await page.waitForSelector('#antMem .antfig:has-text("12.5")', { timeout: 8000 });
+    const fig = (await page.textContent('#antMem .antfig')).replace(/\s+/g, ' ').trim();
+    if (fig !== '12.5 GB in use') throw new Error('the figure: ' + fig);
+    const apps = await page.getAttribute('#antMem .antmeter > .mem', 'title');
+    const rest = await page.getAttribute('#antMem .antmeter > .other', 'title');
+    if (!/^Apps · /.test(apps || '') || !/^Everything else · /.test(rest || '')) throw new Error(`the bar's parts: ${apps} | ${rest}`);
+    if (!/^78% of memory in use$/.test(await page.getAttribute('#antMem .antmeter', 'aria-label') || '')) throw new Error('its label: ' + await page.getAttribute('#antMem .antmeter', 'aria-label'));
+    await toStatusPart(page, 'overview');
+    const card = page.locator('#statusMac .memline, #statusMachine .memline').first();
+    await card.waitFor({ timeout: 5000 });
+    const said = (await card.locator('small.muted:not(.barlabel)').textContent()).trim();
+    if (said !== '13 of 16 GB') throw new Error("Home's memory line: " + said);
+    if (!/^Apps: /.test(await card.locator('.antbar').getAttribute('title') || '')) throw new Error("the apps' part is not on hover");
+  } },
 ];

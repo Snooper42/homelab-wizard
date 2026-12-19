@@ -137,7 +137,7 @@ export interface TilesProps {
   appsMemory?: number;
 }
 
-export interface MachineFacts { free: number; total: number; low: boolean; power?: string; keptAwake: boolean; memory?: number; booted?: string }
+export interface MachineFacts { free: number; total: number; low: boolean; power?: string; keptAwake: boolean; memory?: number; memoryUsed?: number; booted?: string }
 
 /** Memory in GB as the machine's own spec says it (powers of 1024: 32 GB, not 34.4): whole from 10 up, else to a tenth. */
 function gb(n: number): string {
@@ -259,7 +259,7 @@ export function Tiles({ status: st, history, onChoose, words, start, logs, open,
 function MachineCard({ m, appsMemory, updates: u }: { m: MachineFacts; appsMemory?: number; updates: api.Status['updates'] }) {
   const power = m.power === 'battery' ? { words: 'On battery', tone: 'warn' } : m.power === 'plugged' && !m.keptAwake ? { words: 'May sleep', tone: 'warn' } : null;
   // A mirror names the Mac as the Mac's own window does (This Mac); the phone's page, the computer.
-  return <Machine id="statusMachine" name={mirrored() ? thisMachine : 'This machine'} free={m.free} total={m.total} low={m.low} line={power ? <span class={power.tone}>{power.words}</span> : null} u={u} memory={m.memory} appsMemory={appsMemory} />;
+  return <Machine id="statusMachine" name={mirrored() ? thisMachine : 'This machine'} free={m.free} total={m.total} low={m.low} line={power ? <span class={power.tone}>{power.words}</span> : null} u={u} memory={m.memory} memoryUsed={m.memoryUsed} appsMemory={appsMemory} />;
 }
 
 function MacCard({ mac, facts: m, appsMemory, updates: u }: { mac: HealthProps; facts?: MachineFacts | null; appsMemory?: number; updates: api.Status['updates'] }) {
@@ -276,13 +276,16 @@ function MacCard({ mac, facts: m, appsMemory, updates: u }: { mac: HealthProps; 
     <Machine id="statusMac" name={name} free={d?.free || 0} total={d?.total || 0} purgeable={d?.purgeable} low={!!d?.low} filling={!!d?.filling} u={u}
       line={<>{[...filling.map((x) => <span key={x.label} class="warn diskfull" title={hover(x)}>{x === d ? 'Getting full' : `${x.name || 'Drive'} getting full`}</span>),
         ...wrong.map((f) => <span key={f.key} class={f.tone}>{f.short}</span>)].map((el, i) => <Fragment key={i}>{i ? ' · ' : ''}{el}</Fragment>)}</>}
-      memory={m?.memory} appsMemory={appsMemory} />
+      memory={m?.memory} memoryUsed={m?.memoryUsed} appsMemory={appsMemory} />
   );
 }
 
-function Machine({ id, name, free, total, purgeable, low, filling, line, u, extra, memory, appsMemory }: { id: string; name: string; free: number; total: number; purgeable?: number; low: boolean; filling?: boolean; line: ComponentChildren; u: api.Status['updates']; extra?: ComponentChildren; memory?: number; appsMemory?: number }) {
+function Machine({ id, name, free, total, purgeable, low, filling, line, u, extra, memory, memoryUsed, appsMemory }: { id: string; name: string; free: number; total: number; purgeable?: number; low: boolean; filling?: boolean; line: ComponentChildren; u: api.Status['updates']; extra?: ComponentChildren; memory?: number; memoryUsed?: number; appsMemory?: number }) {
   const used = total ? Math.min(100, Math.max(1, Math.round(100 * (1 - free / total)))) : 0;
-  const share = memory && appsMemory ? Math.min(1, appsMemory / memory) : 0;
+  // The machine's memory in use, as its own monitor says (the apps' alone read 1.7 of 16 GB on a Mac using 12.5, the
+  // owner, Dec 19); the apps' sum where the machine's can't be told, and the apps' part on hover.
+  const inUse = memoryUsed && memoryUsed >= (appsMemory || 0) ? memoryUsed : appsMemory;
+  const share = memory && inUse ? Math.min(1, inUse / memory) : 0;
   const pct = Math.round(share * 100);
   return (
     <Card kind="tile ovcard" id={id}>
@@ -294,7 +297,7 @@ function Machine({ id, name, free, total, purgeable, low, filling, line, u, extr
             (the owner, Nov 29: "49 GB free" over the memory bar read as the memory's). Pause updates is beside Update
             apps, in More…, on every screen that can change things (a phone's page included). */}
         {total ? <span class={'ovbar diskline' + (low ? ' bad' : filling ? ' warn' : '')}><small class="muted barlabel">Storage</small><span class="antbar" role="img" aria-label={`Storage ${used}% used`}><span style={{ width: `${used}%` }} /></span><small class="muted">{diskBytes(total - free)} of {diskBytes(total)} used</small></span> : null}
-        {memory ? <span class={'ovbar memline' + (share > 0.85 ? ' warn' : '')}><small class="muted barlabel">Memory</small><span class="antbar" role="meter" aria-label="Memory the apps use" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}><span style={{ width: `${Math.max(appsMemory ? 2 : 0, pct)}%` }} /></span><small class="muted">{appsMemory ? `${gb(appsMemory)} of ${gb(memory)} GB` : `${gb(memory)} GB`}</small></span> : null}
+        {memory ? <span class={'ovbar memline' + (share > 0.85 ? ' warn' : '')}><small class="muted barlabel">Memory</small><span class="antbar" role="meter" aria-label={inUse === appsMemory ? 'Memory the apps use' : 'Memory in use'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} title={appsMemory && inUse !== appsMemory ? `Apps: ${gb(appsMemory)} GB` : undefined}><span style={{ width: `${Math.max(inUse ? 2 : 0, pct)}%` }} /></span><small class="muted">{inUse ? `${gb(inUse)} of ${gb(memory)} GB` : `${gb(memory)} GB`}</small></span> : null}
         {!total && !memory && <span class="antempty" />}
       </div>
     </Card>
