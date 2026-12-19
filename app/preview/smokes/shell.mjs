@@ -549,10 +549,10 @@ export const shellSmokes = [
     await rightClick('status');
     await menu.locator('[role=menuitem]:text-is("Update all apps…")').click();
     await page.waitForSelector('#status.active', { timeout: 3000 });
-    await page.waitForSelector('#cliPanel:not([hidden]) #cliTitle:text-is("Update all apps now")', { timeout: 5000 });
-    await page.waitForSelector('#cliActions button:text-is("Update them")', { timeout: 5000 });
+    await page.waitForSelector('#cliPanel:not([hidden]) #cliTitle:text-is("Update apps")', { timeout: 5000 });
+    await page.waitForSelector('#cliActions button:text-is("Update all")', { timeout: 5000 });
     const ran = await page.evaluate(() => window.__MOCK.homelabRan || []);
-    if (ran.join() !== 'update-all') throw new Error('ran: ' + ran.join());
+    if (ran.length || (await page.evaluate(() => window.__MOCK.calls.UpdatePlan)) !== 1) throw new Error('ran: ' + ran.join());
   } },
   ...[['Mac', { platform: 'MacIntel' }], ['Windows', { platform: 'Win32' }], ['GNOME', { platform: 'Linux x86_64', host: { ...host, os: 'Ubuntu 24.04', machine: 'this machine', desktop: 'gnome' } }], ['KDE', { platform: 'Linux x86_64', host: { ...host, os: 'Linux (SteamOS 3.7)', machine: 'Steam Machine', desktop: 'kde' } }]]
     .flatMap(([sys, m]) => ['status', 'backups', 'setup', 'settings', 'finances', 'tidy', 'app:vikunja'].map((screen) => ({ name: `Nothing scrolls sideways in the smallest window, ${screen.replace('app:vikunja', 'an app’s page')}, ${sys}`, screen, mock: { ...m, weekly: longWeek,

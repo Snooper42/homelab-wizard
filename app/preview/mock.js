@@ -450,6 +450,13 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     TestSetting: (key) => later(M.tests?.[key] || { key, ok: true, message: 'Accepted.' }, 300),
     // What Fix it would do (homelab fix --json): fixPlan, else nothing.
     FixPlan: () => later(M.fixPlan || { runtime: true, items: [] }),
+    // What Update apps would update (homelab update --all --json): updatePlan, else the three apps cliLog's update-all
+    // names, Navidrome with a newer release.
+    UpdatePlan: () => later(M.updatePlan || { apps: [
+      { id: 'navidrome', name: 'Navidrome', news: 'new', running: '0.53.3', newest: '0.54.0', releases: 1, page: 'https://github.com/navidrome/navidrome/releases' },
+      { id: 'vikunja', name: 'Vikunja', news: 'current', running: 'v0.24.6' },
+      { id: 'mealie', name: 'Mealie', news: 'current', running: 'v2.8.0' },
+    ], held: [] }, 150),
     async Homelab(action, target, apply) {
       (M.homelabRan ||= []).push(action);
       emit('cli:log', `$ homelab ${action}`);

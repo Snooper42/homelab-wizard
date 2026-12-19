@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/api"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
@@ -34,6 +35,10 @@ func (h *Cmd) Lifecycle(action string) func(context.Context, []string) error {
 			}
 			if tokens, err = h.updatable(ctx); err != nil {
 				return err
+			}
+			// The page's Update apps sheet: what each brings, as data, before anything is pulled.
+			if h.UI.JSON && !o.apply {
+				return h.emitUpdatePlan(ctx, tokens)
 			}
 			if len(tokens) == 0 {
 				h.UI.Printf("Nothing to update now: no running app takes image updates today.\n")
@@ -204,6 +209,38 @@ func (h *Cmd) sayUpdateAll(ctx context.Context, tokens []string, o lifecycleOpts
 		h.WhatsNew(ctx, tokens)
 	}
 	return h.GoAhead(o.apply, fmt.Sprintf("Update these %d apps now?", len(tokens)))
+}
+
+// emitUpdatePlan says, as JSON, what update --all would update and what each update brings (api.UpdatePlan).
+func (h *Cmd) emitUpdatePlan(ctx context.Context, ids []string) error {
+	plan := api.UpdatePlan{Apps: []api.UpdateApp{}, Held: []api.FixApp{}}
+	known := map[string]releases.Preview{}
+	if h.Previews != nil && len(ids) > 0 {
+		for _, p := range h.Previews(ctx, ids) {
+			known[p.App] = p
+		}
+	}
+	for _, id := range ids {
+		u := api.UpdateApp{ID: id, Name: h.AppName(id)}
+		if p, ok := known[id]; ok {
+			u.Running, u.Page = p.Running, p.Page
+			switch {
+			case p.Current():
+				u.News = "current"
+			case len(p.Releases) == 0:
+			case p.Placed:
+				u.News, u.Newest, u.Releases = "new", p.Releases[0].Tag, len(p.Releases)
+			default:
+				u.News, u.Newest = "newer", p.Releases[0].Tag
+			}
+		}
+		plan.Apps = append(plan.Apps, u)
+	}
+	for _, id := range updates.Held(h.EnvMap()) {
+		plan.Held = append(plan.Held, api.FixApp{ID: id, Name: h.AppName(id)})
+	}
+	cli.Emit(h.UI, "update-plan", plan)
+	return nil
 }
 
 // lifecycleApps resolves the names asked for to the container apps to act

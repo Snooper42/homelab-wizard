@@ -148,7 +148,7 @@ export const homeReadingSmokes = [
   } },
   { name: 'A long command can be hidden: it carries on, its bar in the sidebar, and comes back from there', screen: 'status', mock: { homelabDelay: 2500, jobApps: { 'update-all': ['navidrome', 'vikunja', 'mealie'] } }, run: async (page) => {
     await page.click('#updateAll', { timeout: 5000 });
-    await page.click('#cliActions button:has-text("Update them")', { timeout: 5000 });
+    await page.click('#cliActions button:has-text("Update all")', { timeout: 5000 });
     // Running, the sheet offers Hide, and Escape presses it.
     await page.waitForSelector('#cliActions button:text-is("Hide")', { timeout: 5000 });
     await page.keyboard.press('Escape');
@@ -171,10 +171,10 @@ export const homeReadingSmokes = [
     // Then the backup runs, in its turn.
     await page.waitForSelector('#backupTitle:text-is("Backup done")', { timeout: 10000 });
     await page.click('#bgJob .bgopen');
-    await page.waitForSelector('#cliPanel:not([hidden]) #cliActions button:text-is("Close")', { timeout: 3000 });
+    await page.waitForSelector('#cliPanel:not([hidden]) #cliActions button:text-is("Done")', { timeout: 3000 });
     if (await page.$('#bgJob .bgjob')) throw new Error('the chip stayed with its sheet open');
     const ran = await page.evaluate(() => window.__MOCK.homelabRan || []);
-    if (ran.join() !== 'update-all,update-all,backup') throw new Error('ran, in order: ' + ran.join());
+    if (ran.join() !== 'update-all,backup') throw new Error('ran, in order: ' + ran.join());
   } },
   // Home audit F6 and F7: before the first reading Home says it's reading, not a blank page; once read, Show every app is
   // the right end of the categories' heading, not a link alone between the cards and the list.
