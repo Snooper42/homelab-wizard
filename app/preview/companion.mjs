@@ -54,6 +54,22 @@ globalThis.fetch = async (url) => new Response(JSON.stringify({ error: url.endsW
 await window.go.main.App.Setup().then(() => fail('answered a 404'), (e) => { if (e.name !== 'NotOnPhone') fail('a 404 is named ' + e.name); });
 await window.go.main.App.Status().then(() => fail('answered a 500'), (e) => { if (e.name === 'NotOnPhone') fail('a 500 named NotOnPhone'); });
 
+// Refused by something other than the homelab's own answer (DEV-20): said
+// plainly, never a bare "Forbidden".
+const refusals = [
+  [new Response('the phone companion answers only at home and on the tailnet\n', { status: 403, statusText: 'Forbidden', headers: { 'Content-Type': 'text/plain; charset=utf-8' } }), 'the phone companion answers only at home and on the tailnet'],
+  [new Response('<html><body><h1>Access Forbidden</h1><p>This request was blocked by CrowdSec.</p></body></html>', { status: 403, statusText: 'Forbidden', headers: { 'Content-Type': 'text/html' } }), "the homelab's proxy blocked it (CrowdSec)"],
+  [new Response('<html><center><h1>403 Forbidden</h1></center><hr><center>openresty</center></html>', { status: 403, statusText: 'Forbidden', headers: { 'Content-Type': 'text/html', Server: 'openresty' } }), "the homelab's proxy turned it down (403)"],
+  [new Response('', { status: 403, statusText: 'Forbidden' }), 'the homelab turned it down (403)'],
+  [new Response('<html>413 Request Entity Too Large</html>', { status: 413, headers: { 'Content-Type': 'text/html' } }), "too large for the homelab's proxy"],
+  [new Response('<html>502 Bad Gateway</html>', { status: 502, headers: { 'Content-Type': 'text/html' } }), "Homelab Wizard isn't answering"],
+  [new Response(JSON.stringify({ error: 'this phone can see Finances but not change them: on the computer, Settings › Devices, or homelab phone finances p1 edit' }), { status: 403, headers: { 'Content-Type': 'application/json' } }), 'this phone can see Finances but not change them: on the computer, Settings › Devices, or homelab phone finances p1 edit'],
+];
+for (const [res, want] of refusals) {
+  globalThis.fetch = async () => res;
+  await window.go.main.App.FinancesSave({}).then(() => fail('answered a refusal'), (e) => { if (e.message !== want) fail(`refused with ${JSON.stringify(e.message)}, not ${JSON.stringify(want)}`); if (/^forbidden$/i.test(e.message)) fail('a bare Forbidden'); });
+}
+
 // The computer that draws Status is kept too (Host, Catalog, Appearance), and nothing else.
 globalThis.fetch = async (url) => new Response(JSON.stringify({ result: url.endsWith('/Host') ? { os: 'macOS', rootOK: true } : { jobs: [] } }), { status: 200, headers: { 'Content-Type': 'application/json' } });
 await window.go.main.App.Host();
@@ -84,5 +100,5 @@ await window.go.main.App.Status().catch(() => {});
 await tick();
 if (stored.has('homelab.companion.lastStatus')) fail('the kept Status stayed after the phone was unpaired');
 clearInterval(keep);
-console.log('companion.js: an answer in lines is read as it comes, a method not served is named, and the last Status is kept for when the computer is away');
+console.log('companion.js: an answer in lines is read as it comes, a method not served is named, a refusal is said plainly, and the last Status is kept for when the computer is away');
 process.exit(0);
