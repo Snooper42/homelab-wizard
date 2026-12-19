@@ -1,4 +1,4 @@
-import { render } from 'preact';
+import { render } from '../parts/guard';
 import { $, showError } from '../core';
 import { jobsWaiting, watchJobs } from './queue';
 

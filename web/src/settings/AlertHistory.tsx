@@ -1,4 +1,4 @@
-import { render } from 'preact';
+import { render } from '../parts/guard';
 import { CardBody } from './Box';
 import { useState } from 'preact/hooks';
 import { ago, clockText, dayText } from '../format';

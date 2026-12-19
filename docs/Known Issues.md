@@ -68,6 +68,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0060 | Analytics' sort keeping its place not yet tried in the real Mac app | Low | MERGED |
 | ISSUE-0057 | An app to add's new page not yet looked at in the real Mac app | Low | MERGED |
 | ISSUE-0059 | Free space with what macOS purges, and the Mac's memory in use, not yet read on the real Mac | Medium | MERGED |
+| ISSUE-0061 | Library went black after a resize: what failed to draw not yet seen | Medium | MERGED |
 | ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | MERGED |
 
 ---
@@ -77,6 +78,14 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 The owner's Mac (Dec 19): a click on a column of Analytics' Apps table jumped the page to its middle, and the columns moved sideways. Chromium in the preview never jumped, so the cause in the Mac's WebKit is not seen; the fix keeps the table's header where it was on the screen after the rows reorder and again on the next frame, whatever scrolled, and fixes the columns' widths (`Analytics: a sort keeps the table where it was`, which scrolls the page to the top as the rows move and fails without the fix).
 
 **Verify on the Mac (MERGED; the steps come once a release has it):** Home › Analytics, scroll so the Apps table is halfway down the window, click Memory, then CPU, then App: the table stays where it is and its columns don't move.
+
+---
+
+## ISSUE-0061: Library went black after a resize: what failed to draw not yet seen
+
+The owner's Mac (Dec 19): after moving around the app and resizing the window to half, Library showed its title and nothing under it, on every section, until the app was quit. The preview never failed so, at any width. No page had a guard: a part that throws while drawing leaves Preact's page half drawn for good. Every mount now draws through one (`web/src/parts/guard.tsx`): the part shows *Couldn’t show this* with **Try again** and **Copy details**, the rest of the app keeps working, and the next drawing (another section, Check again) tries again (`A page that fails to draw says so, and comes back`, which fails without it). The cause in Library itself is not yet known.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** if Library or any page shows *Couldn’t show this*, click **Copy details** and paste it back: that names the cause. **Try again** or ⌘R brings the page back without quitting.
 
 ---
 

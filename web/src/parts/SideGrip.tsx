@@ -1,7 +1,7 @@
 // The sidebar's right edge, dragged to make it wider or narrower (the owner, Dec 18). Its width is this computer's own
 // (localStorage), never .env; a double-click puts the default back. A phone, a touch screen and the narrow window's
 // icon rail have no grip (style.css).
-import { render } from 'preact';
+import { render } from './guard';
 import { useEffect, useRef, useState } from 'preact/hooks';
 
 const key = 'homelab.sideWidth';

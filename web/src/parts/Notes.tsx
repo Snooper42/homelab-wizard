@@ -1,6 +1,6 @@
 // Small notes the screens show: Status's line (or why Status is not
 // available), and what to do with a report once it is made.
-import { render } from 'preact';
+import { render } from './guard';
 import { useState } from 'preact/hooks';
 import { Card } from './Card';
 

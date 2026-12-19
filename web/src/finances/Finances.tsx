@@ -12,7 +12,7 @@ import { GoalsWidget } from './widgets/Goals';
 import { InvestmentsWidget, type InvestmentsProps } from './widgets/Investments';
 import { Card } from '../parts/Card';
 import { CardPage, CollectionPage } from './Collection';
-import { render } from 'preact';
+import { render } from '../parts/guard';
 import { HideAmounts } from './ui/HideAmounts';
 import { useEffect, useState } from 'preact/hooks';
 import { MenuButton, type MenuItem } from '../parts/MenuButton';

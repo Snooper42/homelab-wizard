@@ -1,4 +1,5 @@
-import { render, type ComponentChildren } from 'preact';
+import { type ComponentChildren } from 'preact';
+import { render } from '../parts/guard';
 import { useEffect, useState } from 'preact/hooks';
 import { Sheet } from '../parts/Sheet';
 import { copiedFor } from '../page/controls';

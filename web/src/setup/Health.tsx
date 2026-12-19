@@ -1,4 +1,4 @@
-import { render } from 'preact';
+import { render } from '../parts/guard';
 import { useState } from 'preact/hooks';
 import { ago, never } from '../format';
 import { Tile } from '../status/Tiles';
