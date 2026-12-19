@@ -325,10 +325,15 @@ export const homeAppsSmokes = [
     await page.waitForSelector('.palette .palfield', { timeout: 3000 });
     await page.keyboard.type('vault');
     await page.waitForFunction(() => [...document.querySelectorAll('.palette [role=option] .brandicon img')].some((i) => i.complete && i.naturalWidth > 0), null, { timeout: 5000 });
-    const marks = await page.$$eval('.palette [role=option] .brandicon', (bs) => bs.map((b) => {
+    // With a srcset, naturalWidth is scaled to the size the page asked for, so
+    // read the chosen file's own pixels.
+    const marks = await page.$$eval('.palette [role=option] .brandicon', (bs) => Promise.all(bs.map(async (b) => {
       const img = b.querySelector('img'), box = b.getBoundingClientRect();
-      return { src: img?.getAttribute('src') || '', natural: img?.naturalWidth || 0, shown: Math.round(box.width) };
-    }));
+      const file = new Image();
+      file.src = img?.currentSrc || img?.src || '';
+      await file.decode().catch(() => {});
+      return { src: img?.getAttribute('src') || '', natural: file.naturalWidth || 0, shown: Math.round(box.width) };
+    })));
     if (!marks.length) throw new Error('no logo beside the app');
     for (const x of marks) {
       if (/^https?:/.test(x.src)) throw new Error('a logo fetched from ' + x.src);
