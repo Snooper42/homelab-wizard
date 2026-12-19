@@ -7335,7 +7335,19 @@
     "ROMM_IGDB_CLIENT_ID",
     "ROMM_IGDB_CLIENT_SECRET",
     "ROMM_SCREENSCRAPER_USER",
-    "ROMM_SCREENSCRAPER_PASSWORD"
+    "ROMM_SCREENSCRAPER_PASSWORD",
+    // Library's everyday ones (the Settings handoff, PR 3): filing, music, video and downloads; the folders it watches, where
+    // beets runs, Plex and the apps' keys stay under Show all.
+    "TIDY_UP",
+    "TIDY_INBOX",
+    "TIDY_INBOX_WHEN",
+    "TIDY_SCRUB",
+    "TIDY_SHRINK_LOSSLESS",
+    "TIDY_LYRICS",
+    "TIDY_KEEP_LANGUAGES",
+    "TIDY_VIDEO_CODEC",
+    "TIDY_TDARR_PACE",
+    "TIDY_ARR_REST"
   ]);
   var everydayCount = 0;
   var moreCount = 0;
@@ -7417,6 +7429,26 @@
     COMICVINE_API_KEY: "Comic Vine API key",
     KOMGA_API_KEY: "Komga API key",
     KAVITA_API_KEY: "Kavita API key",
+    TIDY_UP: "Tidy Up in the background",
+    TIDY_INBOX: "File finished downloads",
+    TIDY_INBOX_FOLDERS: "Other folders to watch",
+    TIDY_INBOX_WHEN: "When to file",
+    TIDY_SCRUB: "Clear leftovers nightly",
+    TIDY_TDARR_REST: "Rest Tdarr when idle",
+    TIDY_ARR_REST: "Rest download apps when idle",
+    TIDY_TDARR_PACE: "Shrinking pace",
+    TIDY_KEEP_LANGUAGES: "Languages to keep",
+    TIDY_VIDEO_CODEC: "Shrink video to",
+    TIDY_SHRINK_LOSSLESS: "Shrink lossless music",
+    TIDY_LYRICS: "Lyrics",
+    TIDY_MUSIC_ENGINE: "Where beets runs",
+    PLEX_URL: "Plex address",
+    PLEX_TOKEN: "Plex token",
+    PLEX_PATH_MAP: "Plex folder map",
+    AUDIOBOOKSHELF_API_KEY: "Audiobookshelf API key",
+    TDARR_API_KEY: "Tdarr API key",
+    TDARR_USER: "Tdarr user name",
+    TDARR_PASSWORD: "Tdarr password",
     NTFY_PUBLISH_AUTH: "ntfy publish token",
     NTFY_READ_TOKEN: "ntfy read-only token",
     MONEYMATTER_FRONTEND_IMAGE: "MoneyMatter frontend image"
@@ -7435,7 +7467,12 @@
     "On your phones": ["NTFY_PHONE_PASSWORD", "NTFY_PORT", "NTFY_PUBLISH_TOKEN", "NTFY_PUBLISH_AUTH", "NTFY_READ_TOKEN"],
     "When something breaks": ["HELPER_EMAIL", "HEARTBEAT_URL", "OLLAMA_MODEL"],
     Updates: ["UPDATES_PAUSED", "WATCHTOWER_SCHEDULE", "UPDATE_CHANNEL", "UPDATE_COPY_LIMIT", "UPDATES_HELD"],
-    "When an app breaks": ["AUTO_HEAL", "AUTO_ROLLBACK"]
+    "When an app breaks": ["AUTO_HEAL", "AUTO_ROLLBACK"],
+    Filing: ["TIDY_UP", "TIDY_INBOX", "TIDY_INBOX_WHEN", "TIDY_INBOX_FOLDERS", "TIDY_SCRUB"],
+    Video: ["TIDY_KEEP_LANGUAGES", "TIDY_VIDEO_CODEC", "TIDY_TDARR_PACE", "TIDY_TDARR_REST", "TDARR_API_KEY", "TDARR_USER", "TDARR_PASSWORD"],
+    Downloads: ["STALL_RESCUE_HOURS", "TIDY_ARR_REST"],
+    Music: ["TIDY_SHRINK_LOSSLESS", "TIDY_LYRICS", "TIDY_MUSIC_ENGINE"],
+    "Connected apps": ["PLEX_URL", "PLEX_TOKEN", "PLEX_PATH_MAP", "AUDIOBOOKSHELF_API_KEY", "COMICVINE_API_KEY", "KOMGA_API_KEY", "KAVITA_API_KEY"]
   };
   var boxOf = Object.fromEntries(Object.entries(settingBoxes).flatMap(([head, keys2]) => keys2.map((k3) => [k3, head])));
   var settingBox = (key8) => boxOf[key8] || "";
@@ -7444,7 +7481,12 @@
   var settingChoices = {
     MEDIA_QUALITY: [["save-space", "Save space"], ["hd", "HD"], ["4k", "4K"]],
     SEARCH_THROUGH_VPN: [["on", "On"], ["off", "Off"]],
-    UPDATE_CHANNEL: [["testing", "Every release"], ["stable", "Stable only"]]
+    UPDATE_CHANNEL: [["testing", "Every release"], ["stable", "Stable only"]],
+    TIDY_INBOX_WHEN: [["arrive", "As they arrive"], ["daily", "Once a day"], ["manual", "Only when asked"]],
+    TIDY_LYRICS: [["embed", "In the song file"], ["lrc", "Beside it (.lrc)"]],
+    TIDY_VIDEO_CODEC: [["hevc", "HEVC"], ["av1", "AV1"]],
+    TIDY_TDARR_PACE: [["gentle", "Gentle"], ["fast", "Fast"]],
+    TIDY_MUSIC_ENGINE: [["", "Automatic"], ["local", "Local"], ["container", "Container"]]
   };
   var settingChoice = (key8) => key8 === "TZ" ? zones("").map((z3) => [z3, zoneName(z3)]) : settingChoices[key8];
   var upper = /* @__PURE__ */ new Set(["API", "URL", "DNS", "IP", "HTTP", "HTTPS", "ID", "PDF", "AI", "IGDB", "SSL", "UI", "OCR", "JWT", "SSO", "VPN"]);
