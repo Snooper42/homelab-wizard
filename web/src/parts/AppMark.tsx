@@ -16,6 +16,9 @@ export function logoId(id?: string): string {
 
 /** The logo shipped for an app (web/dist/applogos, made by web/logos.py), or '' when there's none. */
 export const shippedLogo = (id?: string) => { const l = logoId(id); return l ? `applogos/${l}.png` : ''; };
+/** Its smaller copies (web/logos.py's SMALLER), for the page to decode no more than it draws: a 512 px logo is a
+ * megabyte once decoded, and All apps shows every one. */
+const shippedSizes = (src: string) => src.replace(/^applogos\/(.+)$/, 'applogos/96/$1 96w, applogos/192/$1 192w, applogos/$1 512w');
 
 export function AppMark({ name, icon: own, small, id, quiet }: { name: string; icon: string; small?: boolean; id?: string;
   /** Its letter drawn by the stylesheet, out of the text (an app's row on Status, whose words the row's text is). */
@@ -33,6 +36,8 @@ export function AppMark({ name, icon: own, small, id, quiet }: { name: string; i
     // A shipped logo is a whole rounded tile already (as the iPhone's): it fills the mark.
     <span class={'appmark icon' + (size === 'fill' || (shipped && icon === shipped) ? ' fill' : '') + (small ? ' mini' : '')} aria-hidden="true">
       <img src={icon} alt="" class={size === 'small' ? 'small' : ''} onError={() => setBroken(icon)}
+        // The largest a mark is drawn: 34 pt small (Overview's logos), 88 pt else (an app to add's head).
+        {...(shipped && icon === shipped ? { srcset: shippedSizes(shipped), sizes: small ? '34px' : '88px' } : {})}
         onLoad={(e) => measure((e.currentTarget as HTMLImageElement).naturalWidth)} />
     </span>
   );

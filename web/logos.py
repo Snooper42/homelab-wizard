@@ -11,6 +11,7 @@ web/src/status/appLogos.ts, so a page asks only for the ones that are there.
     pip install cairosvg pillow
     python3 web/logos.py            # every app in appLogos.ts, and docker-socket-proxy
     python3 web/logos.py vaultwarden
+    python3 web/logos.py --sizes    # only the smaller copies, from the 512 px ones already made
 
 The iPhone app's set (apple-client/, on hold) is made by its own scripts and
 stays as it is. web/logos_test.go measures each logo made here.
@@ -30,6 +31,9 @@ ICON = ROOT / "apple-client" / "scripts" / "make-app-icon.py"  # the app's own m
 SOURCE = "https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/{kind}/{name}.{kind}"
 
 SIZE = 512
+# Smaller copies beside each, in applogos/<size>/, for the page to pick by how big it draws the mark (AppMark's
+# srcset): a 512 px logo is a megabyte of memory once the page decodes it, and All apps shows every one at 64 pt.
+SMALLER = (96, 192)
 FILL = 0.80  # of the square, the drawing's longer side
 # A pixel is the drawing when it differs from the background by more than this (out of 255), as the test measures.
 EDGE = 24
@@ -178,8 +182,19 @@ def ids_now():
     return re.findall(r"'([a-z0-9-]+)'", IDS.read_text())
 
 
+def smaller(app):
+    big = Image.open(OUT / f"{app}.png").convert("RGBA")
+    for s in SMALLER:
+        (OUT / str(s)).mkdir(exist_ok=True)
+        big.resize((s, s), Image.LANCZOS).save(OUT / str(s) / f"{app}.png", optimize=True)
+
+
 def main():
     asked = [a for a in sys.argv[1:] if not a.startswith("-")]
+    if "--sizes" in sys.argv:
+        for app in asked or sorted(p.stem for p in OUT.glob("*.png")):
+            smaller(app)
+        return
     every = sorted(set(ids_now()) | {"docker-socket-proxy"})
     OUT.mkdir(parents=True, exist_ok=True)
     missing = []
@@ -192,6 +207,7 @@ def main():
             missing.append(app)
             continue
         remaster(image).save(OUT / f"{app}.png", optimize=True)
+        smaller(app)
         print(f"{app}: {name}")
     made = sorted(p.stem for p in OUT.glob("*.png"))
     IDS.write_text(
