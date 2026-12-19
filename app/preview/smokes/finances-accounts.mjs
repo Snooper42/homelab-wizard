@@ -292,7 +292,7 @@ export const financesAccountsSmokes = [
     const liquid = await cash();
     if (liquid < all * 2.5) throw new Error(`cash is ${liquid.toFixed(1)}px without the home and car, ${all.toFixed(1)}px with`);
     const without = (await tip()).replace(/ /g, '');
-    if (!without.includes('NetworthwithoutHome&Car$68,601.55') || without.includes('Home&Car,less')) throw new Error(`the month's card: ${without}`);
+    if (!without.includes('NetworthwithoutHome&car$68,601.55') || without.includes('Home&car,less')) throw new Error(`the month's card: ${without}`);
   } },
   // The small Net worth card stretches to its row; its chart takes the room, not a gap above Owned and Owed.
   { name: 'Finances: the Net worth card\'s chart fills its card', screen: 'finances', run: async (page) => {
