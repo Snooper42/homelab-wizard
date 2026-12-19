@@ -26,6 +26,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/kept"
 	"github.com/Snooper42/homelab-wizard/internal/schedule"
 	"github.com/Snooper42/homelab-wizard/internal/setup"
+	"github.com/Snooper42/homelab-wizard/internal/tailnet"
 	"github.com/Snooper42/homelab-wizard/internal/updates"
 )
 
@@ -139,6 +140,7 @@ func Setup(ctx context.Context, root string) []setup.Step {
 	in := setup.Inputs{Env: env, Host: p, Done: setup.LoadDone(root), Since: setup.FirstSeen(root), Probe: setup.NetProbe{}, Backups: setup.DuplicatiJobs(ctx, env), Power: battery.Power,
 		Ollama: func() bool { return explain.Up(ctx) }, AwakeRefused: func() bool { return awake.Refused(ctx) }}
 	in.ThisMac = domain.FindsByName
+	in.Brew, in.HostTailscale = host.BrewHere(), func() bool { return tailnet.HostConnected(ctx) }
 	restore := backup.LoadRestoreLog(filepath.Join(root, "scripts", "logs", "restore-test.json"))
 	in.Restore = &restore
 	in.OnTailnet = func(name string) bool {

@@ -3,6 +3,8 @@ package carecmd
 import (
 	"context"
 	"fmt"
+	"github.com/Snooper42/homelab-wizard/internal/host"
+	"github.com/Snooper42/homelab-wizard/internal/tailnet"
 	"runtime"
 	"strings"
 
@@ -91,6 +93,7 @@ func (h *Cmd) setupInputs(ctx context.Context) setup.Inputs {
 	in := setup.Inputs{Env: env, Host: h.Host, Done: setup.LoadDone(h.Root), Since: setup.FirstSeen(h.Root), Probe: setup.NetProbe{}, Backups: setup.DuplicatiJobs(ctx, env), Power: battery.Power,
 		Ollama: func() bool { return explain.Up(ctx) }, AwakeRefused: func() bool { return awake.Refused(ctx) }}
 	in.ThisMac = domain.FindsByName
+	in.Brew, in.HostTailscale = host.BrewHere(), func() bool { return tailnet.HostConnected(ctx) }
 	restore := backup.LoadRestoreLog(h.Backup().RestoreLogPath())
 	in.Restore = &restore
 	if runtime.GOOS == "darwin" {

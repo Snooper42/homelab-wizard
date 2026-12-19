@@ -633,7 +633,10 @@ export const homeLooksSmokes = [
     if ((await page.textContent('#statusFindKey')).trim() !== '⌘K') throw new Error(`the hint: ${await page.textContent('#statusFindKey')}`);
     await page.hover('#statusBackups .ovdays i:last-child');
     await page.waitForSelector('#statusBackups .hovercard:not([hidden])', { timeout: 3000 });
-    await page.evaluate(() => document.querySelector('main').dispatchEvent(new Event('scroll')));
+    // A real scroll, its trigger carried away from under the pointer (a scroll that moves nothing leaves it: a tap's).
+    await page.setViewportSize({ width: 1280, height: 560 });
+    const moved = await page.evaluate(() => { const m = document.querySelector('main'), t = document.querySelector('#statusBackups .ovdays i:last-child'), y = t.getBoundingClientRect().top; m.scrollTop += 160; return Math.round(y - t.getBoundingClientRect().top); });
+    if (moved < 20) throw new Error(`the page did not scroll (${moved}px)`);
     await page.waitForSelector('#statusBackups .hovercard:not([hidden])', { state: 'detached', timeout: 2000 }).catch(async () => {
       if (await page.locator('#statusBackups .hovercard:not([hidden])').count()) throw new Error('the hover card stayed after a scroll');
     });

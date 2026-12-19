@@ -137,7 +137,12 @@ export const homeBackupsSmokes = [
     // One line a copy: no cell wraps, nor says "database" under the name. A copy with a note under its name (why it is
     // stale, or that it shrank) is that one line and the note: its other cells stay on one line each.
     const tall = await page.$$eval('tr.copy', (rows) => rows.filter((r) => (r.querySelector('.note')
-      ? [...r.querySelectorAll('td:not(.name)')].some((td) => { const g = document.createRange(); g.selectNodeContents(td); return new Set([...g.getClientRects()].map((x) => Math.round(x.top))).size > 1; })
+      // Each cell's words, line by line: its text alone, as a button's box beside its glyph (the › of UI PR 4) is no line.
+      ? [...r.querySelectorAll('td:not(.name)')].some((td) => {
+        const tops = new Set(), walk = document.createTreeWalker(td, NodeFilter.SHOW_TEXT);
+        for (let t = walk.nextNode(); t; t = walk.nextNode()) { if (!t.textContent.trim()) continue; const g = document.createRange(); g.selectNodeContents(t); for (const x of g.getClientRects()) tops.add(Math.round(x.top)); }
+        return tops.size > 1;
+      })
       : r.getBoundingClientRect().height > 44)).map((r) => r.textContent));
     if (tall.length) throw new Error(`copies on more than one line: ${tall.join(' | ')}`);
     if (await page.isVisible('#copiesCard .local')) throw new Error('"database" under each name');

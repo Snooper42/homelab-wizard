@@ -156,6 +156,11 @@ const hostActions: HostActions = {
   },
 };
 
+/** Install OrbStack (DEV-11): brew install --cask orbstack, then OrbStack opens; the watch above moves on once it answers. */
+export async function installRuntime() {
+  try { await go().InstallRuntime(); } catch (e) { showError(e); }
+}
+
 // The container runtime, walked through: download it, open it, and this
 // screen notices on its own once it answers.
 let runtimeWatch = null;
@@ -168,7 +173,7 @@ function renderRuntime(i: app.HostInfo) {
     const now = await go().Host().catch(() => null);
     if (now && now.runtimeOK) { clearInterval(runtimeWatch); await loadHost(); loadSetup(); }
   }, 5000);
-  mountRuntime(card, { i, start: () => { go().StartRuntime().catch(showError); }, open: (url) => go().Open(url) });
+  mountRuntime(card, { i, start: () => { go().StartRuntime().catch(showError); }, open: (url) => go().Open(url), install: installRuntime });
 }
 
 // Open a homelab (mirror/Open.tsx): another computer's, mirrored here, or This computer's own.
@@ -276,10 +281,14 @@ function renderSetup(steps: setup.Step[]) {
   $('setupMeter').parentElement!.hidden = all;
   $('setupMeter').style.width = total ? `${Math.round((100 * done) / total)}%` : '0';
   setupBadge(noHomelab ? 0 : left);
-  const ready = runnable(steps);
+  // The engine's card above has its own button where Homebrew installs it (Install OrbStack, DEV-11): the step's
+  // isn't shown twice. Elsewhere (SteamOS's Set up Docker for me) the step keeps its button: the card has none.
+  const ownButton = hostData.value?.i.runtimeOK === false && !!hostData.value.i.brew;
+  const shown = ownButton ? steps.map((s) => (s.id === 'runtime' ? { ...s, run: undefined, runLabel: undefined } : s)) : steps;
+  const ready = runnable(shown);
   $('runAll').hidden = runningAll || ready.length < 2;
   if (!runningAll) $('runAll').textContent = `Do the ${ready.length} I can do for you`;
-  mountChecklist($('checklist'), { steps, showDone: showDoneSteps, showLater: showLaterSteps, running: runningStep, failed: failedSteps, on: checklistActions });
+  mountChecklist($('checklist'), { steps: shown, showDone: showDoneSteps, showLater: showLaterSteps, running: runningStep, failed: failedSteps, on: checklistActions });
   setupNav();
 }
 

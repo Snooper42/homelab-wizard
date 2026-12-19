@@ -259,6 +259,11 @@ func TestRuntimeInstall(t *testing.T) {
 	err := carecmd.RuntimeCmd(context.Background(), u, []string{"install"})
 	me, _ := user.Current()
 	switch {
+	case runtime.GOOS == "darwin":
+		// OrbStack (DEV-11): with Docker answering, nothing to install.
+		if err != nil || !strings.Contains(out.String(), "OrbStack is already running here") {
+			t.Fatalf("darwin with Docker answering: %v\n%s", err, out.String())
+		}
 	case runtime.GOOS != "linux":
 		if err == nil || !strings.Contains(err.Error(), "only on Linux") {
 			t.Fatalf("%s: %v", runtime.GOOS, err)
