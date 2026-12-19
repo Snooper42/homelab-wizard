@@ -2,6 +2,7 @@ package host
 
 import (
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -54,5 +55,37 @@ func TestKeepAwakeItem(t *testing.T) {
 		if p := For(goos); p.KeepAwakeItem() != want[0] || p.TrayMenu() != want[1] {
 			t.Errorf("%s: %q, %q", goos, p.KeepAwakeItem(), p.TrayMenu())
 		}
+	}
+}
+
+// DEV-11: Homebrew where its installer puts it (Apple silicon first), else
+// on the PATH, and only on a Mac; with it, OrbStack's cask.
+func TestBrew(t *testing.T) {
+	noPath := func(string) (string, error) { return "", errors.New("not found") }
+	at := func(have ...string) func(string) bool {
+		return func(p string) bool { return slices.Contains(have, p) }
+	}
+	cases := []struct {
+		goos, want string
+		path       func(string) (string, error)
+		exists     func(string) bool
+	}{
+		{"darwin", "/opt/homebrew/bin/brew", noPath, at("/opt/homebrew/bin/brew", "/usr/local/bin/brew")},
+		{"darwin", "/usr/local/bin/brew", noPath, at("/usr/local/bin/brew")},
+		{"darwin", "/Users/you/brew/bin/brew", func(string) (string, error) { return "/Users/you/brew/bin/brew", nil }, at()},
+		{"darwin", "", noPath, at()},
+		{"linux", "", func(string) (string, error) { return "/home/linuxbrew/.linuxbrew/bin/brew", nil }, at("/opt/homebrew/bin/brew")},
+		{"windows", "", noPath, at()},
+	}
+	for _, c := range cases {
+		if got := Brew(c.goos, c.path, c.exists); got != c.want {
+			t.Errorf("%s: %q, want %q", c.goos, got, c.want)
+		}
+	}
+	if got := For("darwin").InstallRuntimeArgs("/opt/homebrew/bin/brew"); strings.Join(got, " ") != "/opt/homebrew/bin/brew install --cask orbstack" {
+		t.Errorf("the Mac's install: %v", got)
+	}
+	if For("darwin").InstallRuntimeArgs("") != nil || For("linux").InstallRuntimeArgs("/usr/bin/brew") != nil {
+		t.Error("an install without Homebrew, or off a Mac")
 	}
 }

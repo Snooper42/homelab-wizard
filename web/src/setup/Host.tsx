@@ -156,13 +156,17 @@ export interface RuntimeProps {
   i: app.HostInfo;
   start: () => void;
   open: (url: string) => void;
+  /** Installs the runtime with one click, where the machine can (a Mac with Homebrew: i.brew). */
+  install?: () => Promise<void>;
 }
 
 /** When an account starts its session, in the system's own word: Windows signs in, the others log in. */
 const signIn = (os: string) => (os.startsWith('Windows') ? 'sign-in' : 'login');
 
 /** The container runtime, walked through: download it, open it, and this screen notices on its own once it answers. */
-export function Runtime({ i, start, open }: RuntimeProps) {
+export function Runtime({ i, start, open, install }: RuntimeProps) {
+  const [installing, setInstalling] = useState(false);
+  const oneClick = async () => { setInstalling(true); try { await install!(); } finally { setInstalling(false); } };
   // On Linux the engine is a system service: started, not opened, and
   // installed from the system's packages rather than downloaded.
   const service = (i.os || '').startsWith('Linux');
@@ -184,6 +188,12 @@ export function Runtime({ i, start, open }: RuntimeProps) {
       </> : service ? <>
         <ol><li>{`Install ${i.runtime} and its compose plugin from your system's packages (the guide has the commands).`}</li><li>Add yourself to the docker group, then log out and back in.</li></ol>
         <div class="actions">{i.runtimeDownload && <button id="getRuntime" class="primary" onClick={() => open(i.runtimeDownload!)}>Open the install guide</button>}<span class="muted">{moves}</span></div>
+      </> : i.brew && install ? <>
+        <p>{`The engine every app runs in. Installs with Homebrew.`}</p>
+        <div class="actions">
+          <button id="installRuntime" class="primary" disabled={installing} onClick={oneClick}>{installing ? 'Installing…' : `Install ${i.runtime}`}</button>
+          {i.runtimeDownload && <ActionLink id="getRuntime" onClick={() => open(i.runtimeDownload!)}>Download instead</ActionLink>}
+        </div>
       </> : <>
         <ol><li>{`Download ${i.runtime}, the engine every app runs in.`}</li><li>{(i.os || '').startsWith('macOS') ? 'Open the downloaded file and drag it to Applications.' : 'Run the downloaded installer.'}</li><li>Open it once and accept what it asks.</li></ol>
         <div class="actions">{i.runtimeDownload && <button id="getRuntime" class="primary" onClick={() => open(i.runtimeDownload!)}>{`Download ${i.runtime}`}</button>}<span class="muted">{`Or in Terminal: ${i.runtimeHint}. ${moves}`}</span></div>

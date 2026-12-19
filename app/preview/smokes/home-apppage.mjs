@@ -149,8 +149,11 @@ export const homeAppPageSmokes = [
   // A stopped app's week, with the watchdog running (Status's header says checks are on): not "once Setup turns it on",
   // but that the watchdog doesn't check it while it's stopped (Account 3's tester, task 2).
   { name: "A stopped app's week says it isn't checked while stopped, not to turn Setup on", screen: 'app:mealie', mock: { ...pageMock, watchdog }, run: async (page) => {
-    await page.waitForSelector('.tile:has-text("This week"):has-text("The watchdog doesn\'t check it while it\'s stopped")', { timeout: 5000 });
-    if (await page.isVisible('.tile:has-text("This week"):has-text("once Setup turns it on")')) throw new Error('it says to turn on what is on');
+    // UI PR 3: the word on the tile, the why on its hover (details on demand).
+    const tile = '.tile:has-text("This week")';
+    await page.waitForSelector(`${tile}:has-text("Not checked")`, { timeout: 5000 });
+    if ((await page.getAttribute(tile, 'title')) !== "The watchdog doesn't check it while it's stopped") throw new Error('the why on hover: ' + await page.getAttribute(tile, 'title'));
+    if (await page.isVisible(`${tile}:has-text("once Setup turns it on")`) || /Setup/.test(await page.getAttribute(tile, 'title') || '')) throw new Error('it says to turn on what is on');
   } },
   // An app's own page: the pill says New settings with Apply, which restarts it with them, and ×.
   { name: "An app's page: New settings, with Apply and ×", screen: 'app:vikunja', mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'vikunja' ? { ...a, state: 'running', health: 'healthy', notAnswering: '', settingsChanged: true } : a)) } }, run: async (page) => {
@@ -347,6 +350,23 @@ export const homeAppPageSmokes = [
   } },
   // Its updates in one card (the owner, Dec 18): Nightly, Sundays only or Off, said at once; Tell me if it stops in
   // Settings, which no longer holds the updates or the backup.
+  // UI PR 3 (the owner, Dec 18: 11:32 PM on the strip and 11:26 PM in Settings): one backup time and one Backups ›, on
+  // the tile; the version it runs from its image's tag, in Updates; one gear-like button in the header, named.
+  { name: "An app's page: one backup time, the version it runs, one settings button", screen: 'app:vikunja', run: async (page) => {
+    await page.waitForSelector('#appBackup', { timeout: 5000 });
+    const links = await page.locator('#app a:text-is("Backups ›"), #app button:text-is("Backups ›")').count();
+    if (links !== 1) throw new Error(`${links} Backups › links`);
+    if (await page.locator('#appSettings :text("backup")').count()) throw new Error('a backup time still in Settings');
+    const times = await page.$$eval('#app', (as) => (as[0].textContent.match(/\b\d{1,2}:\d\d\s?(AM|PM)\b/g) || []).filter((t, i, all) => all.indexOf(t) === i));
+    if (times.length > 1) throw new Error('two backup times on the page: ' + times.join(', '));
+    await page.waitForSelector('#appUpdates .version', { timeout: 5000 });
+    const v = (await page.textContent('#appUpdates .version')).trim();
+    if (v !== '0.24.6' || (await page.getAttribute('#appUpdates .version', 'title')) !== 'vikunja/vikunja:0.24.6') throw new Error(`the version: ${v}`);
+    for (const label of ['Check for an update', 'Roll back']) if (!(await page.locator(`#appUpdates :is(button, a):has-text("${label}")`).count())) throw new Error(`no ${label} in Updates`);
+    const gears = await page.$$eval('.pagehead .iconbtn.gear', (bs) => bs.map((b) => b.getAttribute('aria-label') || ''));
+    if (gears.length !== 1 || !gears[0]) throw new Error('the header’s settings buttons: ' + JSON.stringify(gears));
+    if (await page.locator('.pagehead button[aria-label="Settings"]').count()) throw new Error('a second Settings button in the header');
+  } },
   { name: "An app's updates and alerts change at once, and say so", screen: 'app:vikunja', mock: { settingDelay: 600 }, run: async (page) => {
     const when = (label) => `#appUpdates .seg button[aria-checked="true"]:text-is("${label}")`;
     const sw = (label) => `#appSettings input.switch[aria-label="${label}"]`;
