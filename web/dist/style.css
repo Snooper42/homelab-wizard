@@ -4183,7 +4183,17 @@ html #settings > .savebar > #settingsTools { display:flex; align-items:center; j
 .checklist li.skipped .mark { color:var(--muted); }
 
 /* Home › Backups' Each app: a column's name sorts by it (the owner, Dec 19); it looks like the name it was, an arrow when on. */
-table.copies tr.colhead th .sorthead { all:unset; cursor:pointer; display:inline-flex; align-items:baseline; gap:3px; font:inherit; color:inherit; white-space:nowrap; }
+table.copies tr.colhead th .sorthead { all:unset; cursor:pointer; display:inline; font:inherit; color:inherit; white-space:inherit; }
 table.copies tr.colhead th .sorthead:hover, table.copies tr.colhead th .sorthead.on { color:var(--text); }
 table.copies tr.colhead th .sorthead:focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:3px; }
-table.copies tr.colhead th .sortarrow { font-size:10px; }
+table.copies tr.colhead th .sortarrow { font-size:10px; margin-left:3px; }
+
+/* The window's frame never scrolls, whatever an engine makes of its heights (the owner, Dec 19: "jumpy kinda all over"):
+ * on the Mac, Settings drew the sidebar and the page about 35px higher than Home, the sidebar's box scrolled by a focus or
+ * a scrollIntoView. Only the page (main) and the sidebar's list (.navbody) scroll; clip, unlike hidden, can't be scrolled. */
+html:not(.companion) { overflow:hidden; overscroll-behavior:none; }
+html:not(.companion) body { overflow:clip; }
+html:not(.companion) nav[aria-label="Screens"] { overflow:clip; }
+/* Home › Backups' Each app: a time, a size and a count each on one line (Last backup wrapped over three in a 1100px window),
+ * while the page has room; big text in the smallest window wraps them rather than push the table sideways. */
+@container (min-width: 560px) { table.copies tr.copy :is(td.when, td.size, td.kept) { white-space:nowrap; } }
