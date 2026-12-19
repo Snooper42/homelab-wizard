@@ -9362,413 +9362,50 @@
     ] });
   }
 
-  // web/src/page/words.ts
-  function uptime(since) {
-    if (!since) return "";
-    const mins = Math.max(0, Math.round((Date.now() - new Date(since).getTime()) / 6e4)), hours = Math.round(mins / 60);
-    return mins < 60 ? mins <= 1 ? "up a minute" : `up ${mins} minutes` : hours < 48 ? hours === 1 ? "up an hour" : `up ${hours} hours` : `up ${Math.round(hours / 24)} days`;
-  }
-  function memory(mem) {
-    const m3 = /^([\d.]+)\s*([KMGT]?)i?B$/i.exec(mem.trim());
-    if (!m3) return mem;
-    return bytes(Number(m3[1]) * 1024 ** " KMGT".indexOf((m3[2] || " ").toUpperCase()));
-  }
-  function when(t3, now2 = /* @__PURE__ */ new Date()) {
-    const d3 = new Date(t3);
-    const clock3 = clockText(d3);
-    const day4 = (x3) => new Date(x3.getFullYear(), x3.getMonth(), x3.getDate()).getTime();
-    const days = Math.round((day4(now2) - day4(d3)) / 864e5);
-    if (days === 0) return `Today, ${clock3}`;
-    if (days === 1) return `Yesterday, ${clock3}`;
-    return dayText(d3, { weekday: "short", day: "numeric", month: "short" });
-  }
-  var dayTone = (d3) => !d3.all ? "" : d3.ok === d3.all ? "ok" : d3.ok ? "warn" : "bad";
-  function weekShare(days) {
-    const ok = days.reduce((n4, d3) => n4 + d3.ok, 0), all = days.reduce((n4, d3) => n4 + d3.all, 0);
-    return all ? ok / all : 1;
-  }
-  function lastDown(outages2, weekFrom, now2 = Date.now()) {
-    const shown10 = outages2.filter((o5) => (o5.to ? new Date(o5.to).getTime() : now2) > weekFrom);
-    if (!shown10.length) return "";
-    const o4 = shown10.reduce((a4, b) => new Date(b.from) > new Date(a4.from) ? b : a4);
-    const from2 = new Date(o4.from), at2 = `${dayText(from2, { weekday: "short" })} at ${clockText(from2)}`;
-    const line = o4.to ? `Down ${at2} for ${lasted(new Date(o4.to).getTime() - from2.getTime())}` : `Down since ${at2}`;
-    return shown10.length > 1 ? `${line} · ${shown10.length} outages` : line;
-  }
-  function weekWords(days, outages2, now2 = Date.now(), seen2 = {}) {
-    const ok = days.reduce((n5, d3) => n5 + d3.ok, 0), all = days.reduce((n5, d3) => n5 + d3.all, 0);
-    if (!all) {
-      if (seen2.watching && seen2.stopped) return ["Not checked", "The watchdog doesn't check it while it's stopped"];
-      if (seen2.watching) return ["Not checked yet", "The watchdog checks it every 15 minutes, from its next run"];
-      return ["Not checked yet", "The watchdog checks it every 15 minutes once Setup turns it on"];
-    }
-    const missed2 = days.filter((d3) => d3.all && d3.ok < d3.all);
-    if (!missed2.length) return ["Up all week", ""];
-    const share4 = Math.floor(ok / all * 1e3) / 10;
-    const first2 = new Date(now2);
-    const weekFrom = new Date(first2.getFullYear(), first2.getMonth(), first2.getDate() - 6).getTime();
-    if (outages2) return [`Up ${share4}%`, lastDown(outages2, weekFrom, now2)];
-    const n4 = missed2.reduce((k3, d3) => k3 + d3.all - d3.ok, 0);
-    return [`Up ${share4}%`, `It didn't answer ${n4} of its checks on ${missed2.map((d3) => d3.weekday).join(", ")}`];
-  }
-  function onInternet(a4, entry2) {
-    return a4.reach ? a4.reach === "away" : !!entry2?.public;
-  }
-  function doneSub(e3) {
-    const when3 = ago(e3.at);
-    return `${when3.charAt(0).toUpperCase()}${when3.slice(1)}, by ${e3.who}`;
-  }
-  var dayWords = { mon: "Mondays", tue: "Tuesdays", wed: "Wednesdays", thu: "Thursdays", fri: "Fridays", sat: "Saturdays", sun: "Sundays" };
-  function weekdaysText(days) {
-    const w2 = days.map((d3) => dayWords[d3] || d3);
-    return w2.length < 2 ? w2.join("") : `${w2.slice(0, -1).join(", ")} and ${w2[w2.length - 1]}`;
-  }
-  function versionOf(image, id2) {
-    if (!image) return "";
-    const tail = image.slice(image.lastIndexOf("/") + 1);
-    const at2 = tail.indexOf("@");
-    const tag = at2 >= 0 ? "" : tail.includes(":") ? tail.slice(tail.lastIndexOf(":") + 1) : "latest";
-    const loose2 = !tag || /^(latest|stable|release|main|develop|nightly|\d+)$/.test(tag);
-    return [tag, loose2 && id2 ? id2 : ""].filter(Boolean).join(" · ");
-  }
-
-  // web/src/status/commandSheet.ts
-  async function showQR(a4) {
-    if (sheetBusy()) return;
-    const panel = $("cliPanel"), url = "https://" + a4.address;
-    if (cliStop) cliStop();
-    let img;
-    try {
-      img = await go().QR(url);
-    } catch (e3) {
-      return showError(e3);
-    }
-    panel.hidden = false;
-    $("cliTitle").textContent = `Open ${a4.name} on a phone`;
-    $("cliLog").hidden = true;
-    mountSheet($("cliActions"), k(PhoneCode, { url, img, tailnet: /\.ts\.net(:|$)/.test(a4.address), phoneApp: catalog?.apps.find((c4) => c4.id === a4.id)?.phone, close: closeCli }));
-    panel.scrollIntoView({ block: "nearest" });
-  }
-  function closeCli() {
-    $("cliPanel").hidden = true;
-    $("cliLog").hidden = false;
-  }
-  function cliButtons(buttons) {
-    const row = $("cliActions"), had = row.contains(document.activeElement);
-    mountSheet(row, k(Buttons, { buttons, key: buttons.map((b) => b.label).join("|") }));
-    if (had && !row.contains(document.activeElement)) (row.querySelector("button") || $("cliPanel")).focus();
-  }
-  var hideButton = { label: "Hide", title: "It carries on, its bar in the sidebar", onClick: () => {
-    bgHide();
-    $("cliPanel").hidden = true;
-  } };
-  var runInSheet = (title) => bgStart(title, () => {
-    $("cliPanel").hidden = false;
-  });
-  var sheetBusy = waitForBg;
-  async function showSignIn(a4) {
-    if (sheetBusy()) return;
-    const panel = $("cliPanel");
-    if (cliStop) cliStop();
-    const entry2 = catalog?.apps.find((x3) => x3.id === a4.id);
-    const wanted = [...entry2?.login || [], ...entry2?.keys || [], ...entry2?.recovery || []];
-    let list = [];
-    if (wanted.length) {
-      try {
-        list = await go().Settings();
-      } catch (e3) {
-        return showError(e3);
-      }
-    }
-    let keptNow = {};
-    try {
-      keptNow = await go().Kept() || {};
-    } catch {
-    }
-    const keep3 = (name) => async (on2) => {
-      await go().MarkKept(name, on2);
-      keptNow[name] = on2;
-      refreshUnkept();
-    };
-    const byKey2 = Object.fromEntries(list.map((s3) => [s3.key, s3]));
-    const plain4 = async (text3) => {
-      if (window.runtime.ClipboardSetText) await window.runtime.ClipboardSetText(text3);
-      else await navigator.clipboard.writeText(text3);
-    };
-    const label = (k3) => /PASSWORD$/.test(k3) ? "Password" : /EMAIL$/.test(k3) ? "Email" : /USER$/.test(k3) ? "User name" : settingLabel(k3);
-    const row = (k3, _3, group2) => {
-      const s3 = byKey2[k3] || {};
-      const shared = group2.filter((o4) => label(o4) === label(k3)).length > 1;
-      return {
-        label: shared ? settingLabel(k3) : label(k3),
-        shown: s3.secret ? s3.set ? "••••••••" : "not set" : s3.value || "not set",
-        copy: s3.set ? s3.secret ? () => go().CopySetting(k3) : () => plain4(s3.value) : void 0,
-        ...s3.secret && s3.set ? { kept: !!keptNow[k3], keep: keep3(k3) } : {}
-      };
-    };
-    const groups4 = [];
-    if (entry2?.login?.length) groups4.push({ title: "Sign in", rows: entry2.login.map(row) });
-    const paste = (entry2?.keys || []).map(row);
-    if (entry2?.keyFile) paste.unshift({ label: "API key", shown: "••••••••", copy: () => go().CopyAppKey(a4.id), kept: !!keptNow["app:" + a4.id], keep: keep3("app:" + a4.id) });
-    if (paste.length) groups4.push({ title: "Paste into another app", rows: paste });
-    if (entry2?.recovery?.length) groups4.push({ title: "Keep safe", note: "Without this the backups can’t be opened.", rows: entry2.recovery.map(row) });
-    const url = a4.address ? "https://" + a4.address : a4.url || "";
-    panel.hidden = false;
-    $("cliTitle").textContent = `${a4.name}: sign-in details`;
-    $("cliLog").textContent = "";
-    $("cliLog").hidden = true;
-    mountSheet($("cliActions"), k(SignIns, {
-      address: url ? { label: "Address", shown: url.replace(/^https?:\/\//, ""), copy: () => plain4(url) } : void 0,
-      groups: groups4,
-      empty: groups4.length ? void 0 : "Nothing to sign in with here: the app asks you to make a login the first time you open it, or needs none.",
-      close: closeCli
-    }));
-    panel.scrollIntoView({ block: "nearest" });
-  }
-  var actionTitle = { start: "Starting", stop: "Stopping", restart: "Restarting", update: "Updating", rollback: "Rolling back" };
-  var quiet = /* @__PURE__ */ new Set(["start", "stop", "restart"]);
-  var lastLog = {};
-  var downloading = /\b(Pulling|Downloading|Download complete|Extracting|Pull complete)\b/;
-  async function runAppAction(a4, action, until) {
-    if (quiet.has(action)) return runQuietly(a4, action, until);
-    if (sheetBusy()) return;
-    const panel = $("cliPanel"), log2 = $("cliLog");
-    log2.hidden = false;
-    if (cliStop) cliStop();
-    panel.hidden = false;
-    $("cliTitle").textContent = `${actionTitle[action]} ${a4.name}…`;
-    log2.textContent = "";
-    clearJob("cli");
-    const title = `${actionTitle[action]} ${a4.name}`;
-    runInSheet(title);
-    cliButtons([hideButton]);
-    setPending(a4.id, { action });
-    panel.scrollIntoView({ block: "nearest" });
-    let failed = "";
-    await inTurn(title, async () => {
-      setPending(a4.id, { action });
-      startJob("cli");
-      const off2 = window.runtime.EventsOn("cli:log", (line) => {
-        log2.textContent += line + "\n";
-        log2.scrollTop = log2.scrollHeight;
-      });
-      try {
-        await (until ? go().StopUntil(a4.id, until) : go().AppAction(a4.id, action));
-      } catch (e3) {
-        failed = errorText(e3);
-        showError(e3);
-      } finally {
-        if (typeof off2 === "function") off2();
-        cliProgress(failed ? "failed" : "done");
-        bgEnd(!!failed);
-      }
-    }, (behind) => {
-      setPending(a4.id, { action, note: waitWords(behind) });
-      log2.textContent = waitWords(behind) + "…\n";
-      bgProgress(0, waitWords(behind));
-    });
-    if (failed) setPending(a4.id, { action, failed });
-    if (!failed && action === "stop") offerUndo([a4], until);
-    $("cliTitle").textContent = failed ? `${actionTitle[action]} ${a4.name} failed` : `${a4.name}: ${action} done`;
-    cliButtons([{ label: "Close", onClick: () => {
-      panel.hidden = true;
-    } }]);
-    await loadStatus();
-    if (!failed) setPending(a4.id, null);
-  }
-  async function runQuietly(a4, action, until) {
-    let log2 = `$ homelab ${action} ${a4.id}${until ? " --until " + until : ""}
-`;
-    setPending(a4.id, { action });
-    let failed = "";
-    await inTurn(`${actionTitle[action]} ${a4.name}`, async () => {
-      setPending(a4.id, { action });
-      const off2 = window.runtime.EventsOn("cli:log", (line) => {
-        log2 += line + "\n";
-        if (downloading.test(line) && !pending[a4.id]?.note) setPending(a4.id, { action, note: "Downloading the app…" });
-      });
-      try {
-        await (until ? go().StopUntil(a4.id, until) : go().AppAction(a4.id, action));
-      } catch (e3) {
-        failed = errorText(e3);
-      } finally {
-        if (typeof off2 === "function") off2();
-      }
-    }, (behind) => setPending(a4.id, { action, note: waitWords(behind) }));
-    lastLog[a4.id] = log2;
-    if (failed) setPending(a4.id, { action, failed, log: true });
-    if (!failed && action === "stop") offerUndo([a4], until);
-    await loadStatus();
-    if (!failed) setPending(a4.id, null);
-  }
-  function showDetails(a4) {
-    if (sheetBusy()) return;
-    const panel = $("cliPanel"), log2 = $("cliLog");
-    if (cliStop) cliStop();
-    panel.hidden = false;
-    $("cliTitle").textContent = `${a4.name}: what happened`;
-    log2.hidden = false;
-    log2.textContent = lastLog[a4.id] || "Nothing was kept.";
-    cliButtons([{ label: "Close", onClick: () => {
-      panel.hidden = true;
-    } }]);
-    panel.scrollIntoView({ block: "nearest" });
-  }
-  function showUpdate(a4) {
-    if (sheetBusy()) return;
-    const panel = $("cliPanel");
-    if (cliStop) cliStop();
-    panel.hidden = false;
-    $("cliTitle").textContent = `Update ${a4.name}`;
-    $("cliLog").hidden = true;
-    cliProgress(null);
-    mountSheet($("cliActions"), k(ReleaseNotes, {
-      key: a4.id,
-      name: a4.name,
-      version: versionOf(a4.image, a4.imageId),
-      load: () => go().ReleaseNotes(a4.id),
-      onUpdate: () => runAppAction(a4, "update"),
-      onCancel: closeCli,
-      open: (url) => go().Open(url)
-    }));
-    panel.scrollIntoView({ block: "nearest" });
-  }
-  var cliStop = null;
-  async function cliFlow(title, action, target, confirmLabel, plain4 = false) {
-    if (sheetBusy()) return;
-    const panel = $("cliPanel"), log2 = $("cliLog"), plan = $("cliPlan"), details2 = $("cliDetails");
-    log2.hidden = false;
-    plan.textContent = "";
-    plan.hidden = !plain4;
-    details2.open = !plain4;
-    if (cliStop) cliStop();
-    panel.hidden = false;
-    $("cliTitle").textContent = title;
-    log2.textContent = "";
-    clearJob("cli");
-    let off2 = null, cancelled = false;
-    const listen = () => {
-      off2 = window.runtime.EventsOn("cli:log", (line) => {
-        if (/^Preview only: nothing was changed/.test(line.trim())) return;
-        log2.textContent += line + "\n";
-        log2.scrollTop = log2.scrollHeight;
-        const said2 = line.trim();
-        if (plain4 && said2 && !/^[$→✓•✗]/.test(said2) && (!plan.hidden || /^(Updated|Already up to date):/.test(said2))) plan.textContent += said2 + "\n";
-      });
-    };
-    const unlisten = () => {
-      if (typeof off2 === "function") off2();
-      off2 = null;
-    };
-    const stop2 = () => {
-      cancelled = true;
-      unlisten();
-      if (cliStop === stop2) cliStop = null;
-    };
-    cliStop = stop2;
-    cliButtons([{ label: "Cancel", onClick: () => {
-      stop2();
-      panel.hidden = true;
-    } }]);
-    try {
-      await inTurn(title, async () => {
-        if (cancelled) return;
-        log2.textContent = "";
-        startJob("cli");
-        if (plain4) details2.open = false;
-        listen();
-        try {
-          await go().Homelab(action, target, false);
-        } finally {
-          unlisten();
-        }
-      }, (behind) => {
-        log2.textContent = waitWords(behind) + ", then this shows what it would do…\n";
-      });
-    } catch (e3) {
-      showError(e3);
-      stop2();
-      return;
-    }
-    if (cancelled) return;
-    cliButtons([
-      { label: confirmLabel, primary: true, onClick: async () => {
-        log2.textContent += "\n";
-        plan.hidden = true;
-        plan.textContent = "";
-        details2.open = true;
-        runInSheet(title);
-        cliButtons([hideButton]);
-        let failed = false;
-        try {
-          await inTurn(title, async () => {
-            startJob("cli");
-            listen();
-            try {
-              await go().Homelab(action, target, true);
-            } catch (err) {
-              failed = true;
-              throw err;
-            } finally {
-              unlisten();
-              cliProgress(failed ? "failed" : "done");
-              bgEnd(failed);
-            }
-          }, (behind) => {
-            log2.textContent += waitWords(behind) + "…\n";
-            bgProgress(0, waitWords(behind));
-          });
-        } catch (err) {
-          showError(err);
-        }
-        stop2();
-        if (plain4 && plan.textContent) plan.hidden = false;
-        cliButtons([{ label: "Close", onClick: () => {
-          panel.hidden = true;
-        } }]);
-        loadStatus();
-      } },
-      { label: "Cancel", onClick: () => {
-        stop2();
-        panel.hidden = true;
-      } }
-    ]);
-  }
-
-  // web/src/status/state.ts
-  var statusById = {};
-  function setStatusById(byId) {
-    statusById = byId;
-  }
-  var state3 = {
-    // The apps the battery saver paused, and those stopped on purpose, from the last Status.
-    batteryPaused: /* @__PURE__ */ new Set(),
-    held: {},
-    savingsHistory: [],
-    // The app list from the status last loaded; opening or folding a category
-    // is the list's own (AppList.tsx), so it never asks the runtime.
-    lastStatus: null,
-    statusParts: [],
-    statusSide: [],
-    statusHere: "overview",
-    /** The computer's free space and power, on a phone (the machine card), for This machine; null until read, or from a computer that doesn't send it. */
-    phoneMachine: null,
-    boardStatus: null,
-    // its Status, once in
-    boardAnswers: null,
-    // its pages' answers, once in
-    // The watchdog's summary: the failing checks that are no app's, for the line on the other screens, and each app's
-    // week and outages, for its row.
-    lastWatch: null,
-    // What each person keeps in Immich, as the nightly backup last read it (Analytics' drives).
-    lastStorage: null,
-    // Each running app's processor and memory now (docker stats), read at most every 9 seconds, for Analytics.
-    usageAt: 0,
-    memory: void 0,
-    /** The latest stats, and the whole machine's since Status opened (Analytics). */
-    lastStats: [],
-    appList: null
+  // web/src/status/FixRows.tsx
+  var kinds2 = {
+    down: { why: "Not running", what: "Start" },
+    unwell: { why: "Not answering", what: "Restart" },
+    changed: { why: "Settings changed", what: "Restart with new settings" }
   };
+  function fixRows(p3) {
+    if (!p3.runtime) return [{ key: "runtime", name: "Containers", why: "Not running", what: "Start them" }];
+    const rows = [];
+    for (const it of p3.items || []) {
+      const k3 = kinds2[it.kind];
+      if (k3) for (const a4 of it.apps || []) rows.push({ key: `${it.kind}:${a4.id}`, id: a4.id, name: a4.name, ...k3 });
+      else if (it.kind === "bouncer") rows.push({ key: "bouncer", name: "CrowdSec", why: "Bans not enforced", what: "Reconnect the proxy" });
+      else if (it.kind === "space") rows.push({ key: "space", name: "Disk space", why: "Getting full", what: "Remove unused images" });
+      else if (it.kind === "jobs") rows.push({ key: "jobs", name: "Scheduled jobs", why: `${(it.jobs || []).length} missing`, what: "Install" });
+    }
+    return rows;
+  }
+  function fixLabel(rows) {
+    const n4 = rows.length, apps2 = rows.every((r3) => r3.id);
+    return `Fix ${n4} ${apps2 ? n4 === 1 ? "app" : "apps" : n4 === 1 ? "thing" : "things"}`;
+  }
+  function FixRows({ rows, logs }) {
+    if (!rows.length) {
+      return /* @__PURE__ */ a3("div", { class: "fixclear", children: [
+        /* @__PURE__ */ a3("span", { class: "fixtick", "aria-hidden": "true", children: "✓" }),
+        "All apps running"
+      ] });
+    }
+    return /* @__PURE__ */ a3("ul", { class: "fixrows" + (rows.some((r3) => r3.state) ? " ran" : ""), children: rows.map((r3) => /* @__PURE__ */ a3("li", { "data-key": r3.key, children: [
+      r3.id ? /* @__PURE__ */ a3(AppMark, { id: r3.id, name: r3.name, icon: "", small: true }) : /* @__PURE__ */ a3("span", { class: "appmark mini", "aria-hidden": "true", children: r3.name.slice(0, 1) }),
+      /* @__PURE__ */ a3("span", { class: "fixname", children: [
+        /* @__PURE__ */ a3("strong", { children: r3.name }),
+        /* @__PURE__ */ a3("span", { class: "muted", children: r3.why })
+      ] }),
+      /* @__PURE__ */ a3("span", { class: "fixdo", children: r3.state === "fixed" ? /* @__PURE__ */ a3("span", { class: "ok", children: "Fixed ✓" }) : r3.state === "failed" ? /* @__PURE__ */ a3($2, { children: [
+        /* @__PURE__ */ a3("span", { class: "bad", children: "Didn’t work" }),
+        r3.id && /* @__PURE__ */ a3($2, { children: [
+          " · ",
+          /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn", onClick: () => logs(r3.id), children: "Logs" })
+        ] })
+      ] }) : r3.state === "working" ? /* @__PURE__ */ a3("span", { class: "muted", children: "Fixing…" }) : /* @__PURE__ */ a3("span", { class: "muted", children: r3.what }) })
+    ] }, r3.key)) });
+  }
 
   // web/src/status/Analytics.tsx
   var keepTotals = 360;
@@ -10077,6 +9714,41 @@
     ] });
   }
   var mountAnalytics = (el3, props) => render(props && /* @__PURE__ */ a3(Analytics, { ...props }), el3);
+
+  // web/src/status/state.ts
+  var statusById = {};
+  function setStatusById(byId) {
+    statusById = byId;
+  }
+  var state3 = {
+    // The apps the battery saver paused, and those stopped on purpose, from the last Status.
+    batteryPaused: /* @__PURE__ */ new Set(),
+    held: {},
+    savingsHistory: [],
+    // The app list from the status last loaded; opening or folding a category
+    // is the list's own (AppList.tsx), so it never asks the runtime.
+    lastStatus: null,
+    statusParts: [],
+    statusSide: [],
+    statusHere: "overview",
+    /** The computer's free space and power, on a phone (the machine card), for This machine; null until read, or from a computer that doesn't send it. */
+    phoneMachine: null,
+    boardStatus: null,
+    // its Status, once in
+    boardAnswers: null,
+    // its pages' answers, once in
+    // The watchdog's summary: the failing checks that are no app's, for the line on the other screens, and each app's
+    // week and outages, for its row.
+    lastWatch: null,
+    // What each person keeps in Immich, as the nightly backup last read it (Analytics' drives).
+    lastStorage: null,
+    // Each running app's processor and memory now (docker stats), read at most every 9 seconds, for Analytics.
+    usageAt: 0,
+    memory: void 0,
+    /** The latest stats, and the whole machine's since Status opened (Analytics). */
+    lastStats: [],
+    appList: null
+  };
 
   // web/src/status/Usage.tsx
   var keep = 30;
@@ -10501,7 +10173,7 @@
   var kindWords = (kind) => kind === "Library" ? "Your own media" : kind;
   var kindWhy = (kind) => kind === "Direct" ? "The same thing, at home: replaces the service outright" : kind === "Library" ? "Your own files instead of a streaming catalogue" : "Does the same job its own way";
   var kindClass = (kind) => "pill subkind " + (kind === "Direct" ? "direct" : kind === "Library" ? "own" : "equivalent");
-  var kinds2 = [["", "All"], ["Direct", "Direct"], ["Equivalent", "Equivalent"], ["Library", "Your own media"]];
+  var kinds3 = [["", "All"], ["Direct", "Direct"], ["Equivalent", "Equivalent"], ["Library", "Your own media"]];
   var ownKey2 = "homelab.subscriptions.countOwn";
   var readOwn = () => {
     try {
@@ -10664,7 +10336,7 @@
             ] })
           ] }),
           tab3 === "now" && s3.now.length > 0 && /* @__PURE__ */ a3("div", { class: "subfilters", role: "group", "aria-label": "Show", children: [
-            kinds2.filter(([k3]) => !k3 || s3.now.some((o4) => o4.kind === k3)).map(([k3, word]) => /* @__PURE__ */ a3("button", { type: "button", class: "subfilter" + (kind === k3 ? " on" : ""), "aria-pressed": kind === k3, onClick: () => setKind(k3), children: [
+            kinds3.filter(([k3]) => !k3 || s3.now.some((o4) => o4.kind === k3)).map(([k3, word]) => /* @__PURE__ */ a3("button", { type: "button", class: "subfilter" + (kind === k3 ? " on" : ""), "aria-pressed": kind === k3, onClick: () => setKind(k3), children: [
               word,
               /* @__PURE__ */ a3("span", { class: "n", children: k3 ? s3.now.filter((o4) => o4.kind === k3).length : s3.now.length })
             ] }, k3 || "all")),
@@ -10936,87 +10608,6 @@
     });
   }
 
-  // web/src/status/board.ts
-  var boardNo = 0;
-  var machineAt = 0;
-  var boardFailed = false;
-  async function readStatus() {
-    const want = ["watchdog", "crash", "storage"];
-    if (remote() || Date.now() - machineAt > 6e4) {
-      machineAt = Date.now();
-      want.push("machine");
-    }
-    if (!state3.savingsHistory.length) want.push("savings");
-    if (Date.now() - state3.usageAt >= 9e3) {
-      state3.usageAt = Date.now();
-      want.push("usage");
-    }
-    const n4 = ++boardNo;
-    state3.boardStatus = state3.boardAnswers = null;
-    boardFailed = false;
-    try {
-      const st = boardServed ? await go().StatusBoard(n4, want).catch((e3) => {
-        if (!notOnPhone(e3)) throw e3;
-        boardServed = false;
-        return statusAlone(n4, want);
-      }) : await statusAlone(n4, want);
-      if (n4 === boardNo) state3.boardStatus = st;
-      return st;
-    } catch (e3) {
-      if (n4 === boardNo) boardFailed = true;
-      if (want.includes("usage")) state3.usageAt = 0;
-      throw e3;
-    }
-  }
-  var boardServed = true;
-  var singly = { watchdog: "Watchdog", savings: "SavingsHistory" };
-  async function statusAlone(n4, want) {
-    const st = await go().Status();
-    for (const name of want.filter((w2) => singly[w2])) {
-      go()[singly[name]]().then((data2) => showCard({ board: n4, name, data: data2 }), (e3) => showCard({ board: n4, name, data: null, error: errorText(e3) }));
-    }
-    return st;
-  }
-  function showCard(c4) {
-    if (c4.board === boardNo && boardFailed && c4.name !== "crash") return;
-    const err = c4.error ? new Error(c4.error) : null;
-    const data2 = c4.data;
-    switch (c4.name) {
-      case "watchdog":
-        showWatchdog(err ? null : data2);
-        break;
-      case "crash":
-        showCrash(err ? null : data2);
-        break;
-      case "savings":
-        state3.savingsHistory = !err && data2 || [];
-        if (state3.lastStatus) renderTiles(state3.lastStatus);
-        break;
-      case "storage":
-        state3.lastStorage = err ? null : data2;
-        if (state3.statusHere === "analytics") drawStatusPart();
-        break;
-      case "machine":
-        state3.phoneMachine = err ? null : data2;
-        if (onPhone() && state3.phoneMachine?.total) {
-          const m3 = state3.phoneMachine;
-          drawFoot({ machine: { words: `${diskBytes(m3.free)} free${m3.power === "battery" ? " · on battery" : m3.power === "plugged" ? " · plugged in" : ""}`, tone: m3.low ? "bad" : m3.power === "battery" ? "warn" : "ok" } });
-        }
-        if (state3.lastStatus) renderTiles(state3.lastStatus);
-        break;
-      case "usage":
-        showUsage(!err && data2 || []);
-        break;
-      case "answers":
-        if (c4.board !== boardNo) return;
-        state3.boardAnswers = data2 || {};
-        if (state3.boardStatus) applyAnswers(state3.boardStatus, state3.boardAnswers);
-    }
-  }
-  function wireBoard() {
-    window.runtime?.EventsOn?.("status:card", showCard);
-  }
-
   // web/src/status/actions.ts
   var appListActions = {
     act: (a4, action) => action === "update" ? showUpdate(a4) : runAppAction(a4, action),
@@ -11145,6 +10736,551 @@
       redrawApps();
     }
     rowWatchers.forEach((fn) => fn());
+  }
+
+  // web/src/page/words.ts
+  function uptime(since) {
+    if (!since) return "";
+    const mins = Math.max(0, Math.round((Date.now() - new Date(since).getTime()) / 6e4)), hours = Math.round(mins / 60);
+    return mins < 60 ? mins <= 1 ? "up a minute" : `up ${mins} minutes` : hours < 48 ? hours === 1 ? "up an hour" : `up ${hours} hours` : `up ${Math.round(hours / 24)} days`;
+  }
+  function memory(mem) {
+    const m3 = /^([\d.]+)\s*([KMGT]?)i?B$/i.exec(mem.trim());
+    if (!m3) return mem;
+    return bytes(Number(m3[1]) * 1024 ** " KMGT".indexOf((m3[2] || " ").toUpperCase()));
+  }
+  function when(t3, now2 = /* @__PURE__ */ new Date()) {
+    const d3 = new Date(t3);
+    const clock3 = clockText(d3);
+    const day4 = (x3) => new Date(x3.getFullYear(), x3.getMonth(), x3.getDate()).getTime();
+    const days = Math.round((day4(now2) - day4(d3)) / 864e5);
+    if (days === 0) return `Today, ${clock3}`;
+    if (days === 1) return `Yesterday, ${clock3}`;
+    return dayText(d3, { weekday: "short", day: "numeric", month: "short" });
+  }
+  var dayTone = (d3) => !d3.all ? "" : d3.ok === d3.all ? "ok" : d3.ok ? "warn" : "bad";
+  function weekShare(days) {
+    const ok = days.reduce((n4, d3) => n4 + d3.ok, 0), all = days.reduce((n4, d3) => n4 + d3.all, 0);
+    return all ? ok / all : 1;
+  }
+  function lastDown(outages2, weekFrom, now2 = Date.now()) {
+    const shown10 = outages2.filter((o5) => (o5.to ? new Date(o5.to).getTime() : now2) > weekFrom);
+    if (!shown10.length) return "";
+    const o4 = shown10.reduce((a4, b) => new Date(b.from) > new Date(a4.from) ? b : a4);
+    const from2 = new Date(o4.from), at2 = `${dayText(from2, { weekday: "short" })} at ${clockText(from2)}`;
+    const line = o4.to ? `Down ${at2} for ${lasted(new Date(o4.to).getTime() - from2.getTime())}` : `Down since ${at2}`;
+    return shown10.length > 1 ? `${line} · ${shown10.length} outages` : line;
+  }
+  function weekWords(days, outages2, now2 = Date.now(), seen2 = {}) {
+    const ok = days.reduce((n5, d3) => n5 + d3.ok, 0), all = days.reduce((n5, d3) => n5 + d3.all, 0);
+    if (!all) {
+      if (seen2.watching && seen2.stopped) return ["Not checked", "The watchdog doesn't check it while it's stopped"];
+      if (seen2.watching) return ["Not checked yet", "The watchdog checks it every 15 minutes, from its next run"];
+      return ["Not checked yet", "The watchdog checks it every 15 minutes once Setup turns it on"];
+    }
+    const missed2 = days.filter((d3) => d3.all && d3.ok < d3.all);
+    if (!missed2.length) return ["Up all week", ""];
+    const share4 = Math.floor(ok / all * 1e3) / 10;
+    const first2 = new Date(now2);
+    const weekFrom = new Date(first2.getFullYear(), first2.getMonth(), first2.getDate() - 6).getTime();
+    if (outages2) return [`Up ${share4}%`, lastDown(outages2, weekFrom, now2)];
+    const n4 = missed2.reduce((k3, d3) => k3 + d3.all - d3.ok, 0);
+    return [`Up ${share4}%`, `It didn't answer ${n4} of its checks on ${missed2.map((d3) => d3.weekday).join(", ")}`];
+  }
+  function onInternet(a4, entry2) {
+    return a4.reach ? a4.reach === "away" : !!entry2?.public;
+  }
+  function doneSub(e3) {
+    const when3 = ago(e3.at);
+    return `${when3.charAt(0).toUpperCase()}${when3.slice(1)}, by ${e3.who}`;
+  }
+  var dayWords = { mon: "Mondays", tue: "Tuesdays", wed: "Wednesdays", thu: "Thursdays", fri: "Fridays", sat: "Saturdays", sun: "Sundays" };
+  function weekdaysText(days) {
+    const w2 = days.map((d3) => dayWords[d3] || d3);
+    return w2.length < 2 ? w2.join("") : `${w2.slice(0, -1).join(", ")} and ${w2[w2.length - 1]}`;
+  }
+  function versionOf(image, id2) {
+    if (!image) return "";
+    const tail = image.slice(image.lastIndexOf("/") + 1);
+    const at2 = tail.indexOf("@");
+    const tag = at2 >= 0 ? "" : tail.includes(":") ? tail.slice(tail.lastIndexOf(":") + 1) : "latest";
+    const loose2 = !tag || /^(latest|stable|release|main|develop|nightly|\d+)$/.test(tag);
+    return [tag, loose2 && id2 ? id2 : ""].filter(Boolean).join(" · ");
+  }
+
+  // web/src/status/commandSheet.ts
+  async function showQR(a4) {
+    if (sheetBusy()) return;
+    const panel = $("cliPanel"), url = "https://" + a4.address;
+    if (cliStop) cliStop();
+    let img;
+    try {
+      img = await go().QR(url);
+    } catch (e3) {
+      return showError(e3);
+    }
+    panel.hidden = false;
+    $("cliTitle").textContent = `Open ${a4.name} on a phone`;
+    $("cliLog").hidden = true;
+    mountSheet($("cliActions"), k(PhoneCode, { url, img, tailnet: /\.ts\.net(:|$)/.test(a4.address), phoneApp: catalog?.apps.find((c4) => c4.id === a4.id)?.phone, close: closeCli }));
+    panel.scrollIntoView({ block: "nearest" });
+  }
+  function closeCli() {
+    $("cliPanel").hidden = true;
+    $("cliLog").hidden = false;
+  }
+  function cliButtons(buttons) {
+    const row = $("cliActions"), had = row.contains(document.activeElement);
+    mountSheet(row, k(Buttons, { buttons, key: buttons.map((b) => b.label).join("|") }));
+    if (had && !row.contains(document.activeElement)) (row.querySelector("button") || $("cliPanel")).focus();
+  }
+  var hideButton = { label: "Hide", title: "It carries on, its bar in the sidebar", onClick: () => {
+    bgHide();
+    $("cliPanel").hidden = true;
+  } };
+  var runInSheet = (title) => bgStart(title, () => {
+    $("cliPanel").hidden = false;
+  });
+  var sheetBusy = waitForBg;
+  async function showSignIn(a4) {
+    if (sheetBusy()) return;
+    const panel = $("cliPanel");
+    if (cliStop) cliStop();
+    const entry2 = catalog?.apps.find((x3) => x3.id === a4.id);
+    const wanted = [...entry2?.login || [], ...entry2?.keys || [], ...entry2?.recovery || []];
+    let list = [];
+    if (wanted.length) {
+      try {
+        list = await go().Settings();
+      } catch (e3) {
+        return showError(e3);
+      }
+    }
+    let keptNow = {};
+    try {
+      keptNow = await go().Kept() || {};
+    } catch {
+    }
+    const keep3 = (name) => async (on2) => {
+      await go().MarkKept(name, on2);
+      keptNow[name] = on2;
+      refreshUnkept();
+    };
+    const byKey2 = Object.fromEntries(list.map((s3) => [s3.key, s3]));
+    const plain4 = async (text3) => {
+      if (window.runtime.ClipboardSetText) await window.runtime.ClipboardSetText(text3);
+      else await navigator.clipboard.writeText(text3);
+    };
+    const label = (k3) => /PASSWORD$/.test(k3) ? "Password" : /EMAIL$/.test(k3) ? "Email" : /USER$/.test(k3) ? "User name" : settingLabel(k3);
+    const row = (k3, _3, group2) => {
+      const s3 = byKey2[k3] || {};
+      const shared = group2.filter((o4) => label(o4) === label(k3)).length > 1;
+      return {
+        label: shared ? settingLabel(k3) : label(k3),
+        shown: s3.secret ? s3.set ? "••••••••" : "not set" : s3.value || "not set",
+        copy: s3.set ? s3.secret ? () => go().CopySetting(k3) : () => plain4(s3.value) : void 0,
+        ...s3.secret && s3.set ? { kept: !!keptNow[k3], keep: keep3(k3) } : {}
+      };
+    };
+    const groups4 = [];
+    if (entry2?.login?.length) groups4.push({ title: "Sign in", rows: entry2.login.map(row) });
+    const paste = (entry2?.keys || []).map(row);
+    if (entry2?.keyFile) paste.unshift({ label: "API key", shown: "••••••••", copy: () => go().CopyAppKey(a4.id), kept: !!keptNow["app:" + a4.id], keep: keep3("app:" + a4.id) });
+    if (paste.length) groups4.push({ title: "Paste into another app", rows: paste });
+    if (entry2?.recovery?.length) groups4.push({ title: "Keep safe", note: "Without this the backups can’t be opened.", rows: entry2.recovery.map(row) });
+    const url = a4.address ? "https://" + a4.address : a4.url || "";
+    panel.hidden = false;
+    $("cliTitle").textContent = `${a4.name}: sign-in details`;
+    $("cliLog").textContent = "";
+    $("cliLog").hidden = true;
+    mountSheet($("cliActions"), k(SignIns, {
+      address: url ? { label: "Address", shown: url.replace(/^https?:\/\//, ""), copy: () => plain4(url) } : void 0,
+      groups: groups4,
+      empty: groups4.length ? void 0 : "Nothing to sign in with here: the app asks you to make a login the first time you open it, or needs none.",
+      close: closeCli
+    }));
+    panel.scrollIntoView({ block: "nearest" });
+  }
+  var actionTitle = { start: "Starting", stop: "Stopping", restart: "Restarting", update: "Updating", rollback: "Rolling back" };
+  var quiet = /* @__PURE__ */ new Set(["start", "stop", "restart"]);
+  var lastLog = {};
+  var downloading = /\b(Pulling|Downloading|Download complete|Extracting|Pull complete)\b/;
+  async function runAppAction(a4, action, until) {
+    if (quiet.has(action)) return runQuietly(a4, action, until);
+    if (sheetBusy()) return;
+    const panel = $("cliPanel"), log2 = $("cliLog");
+    log2.hidden = false;
+    if (cliStop) cliStop();
+    panel.hidden = false;
+    $("cliTitle").textContent = `${actionTitle[action]} ${a4.name}…`;
+    log2.textContent = "";
+    clearJob("cli");
+    const title = `${actionTitle[action]} ${a4.name}`;
+    runInSheet(title);
+    cliButtons([hideButton]);
+    setPending(a4.id, { action });
+    panel.scrollIntoView({ block: "nearest" });
+    let failed = "";
+    await inTurn(title, async () => {
+      setPending(a4.id, { action });
+      startJob("cli");
+      const off2 = window.runtime.EventsOn("cli:log", (line) => {
+        log2.textContent += line + "\n";
+        log2.scrollTop = log2.scrollHeight;
+      });
+      try {
+        await (until ? go().StopUntil(a4.id, until) : go().AppAction(a4.id, action));
+      } catch (e3) {
+        failed = errorText(e3);
+        showError(e3);
+      } finally {
+        if (typeof off2 === "function") off2();
+        cliProgress(failed ? "failed" : "done");
+        bgEnd(!!failed);
+      }
+    }, (behind) => {
+      setPending(a4.id, { action, note: waitWords(behind) });
+      log2.textContent = waitWords(behind) + "…\n";
+      bgProgress(0, waitWords(behind));
+    });
+    if (failed) setPending(a4.id, { action, failed });
+    if (!failed && action === "stop") offerUndo([a4], until);
+    $("cliTitle").textContent = failed ? `${actionTitle[action]} ${a4.name} failed` : `${a4.name}: ${action} done`;
+    cliButtons([{ label: "Close", onClick: () => {
+      panel.hidden = true;
+    } }]);
+    await loadStatus();
+    if (!failed) setPending(a4.id, null);
+  }
+  async function runQuietly(a4, action, until) {
+    let log2 = `$ homelab ${action} ${a4.id}${until ? " --until " + until : ""}
+`;
+    setPending(a4.id, { action });
+    let failed = "";
+    await inTurn(`${actionTitle[action]} ${a4.name}`, async () => {
+      setPending(a4.id, { action });
+      const off2 = window.runtime.EventsOn("cli:log", (line) => {
+        log2 += line + "\n";
+        if (downloading.test(line) && !pending[a4.id]?.note) setPending(a4.id, { action, note: "Downloading the app…" });
+      });
+      try {
+        await (until ? go().StopUntil(a4.id, until) : go().AppAction(a4.id, action));
+      } catch (e3) {
+        failed = errorText(e3);
+      } finally {
+        if (typeof off2 === "function") off2();
+      }
+    }, (behind) => setPending(a4.id, { action, note: waitWords(behind) }));
+    lastLog[a4.id] = log2;
+    if (failed) setPending(a4.id, { action, failed, log: true });
+    if (!failed && action === "stop") offerUndo([a4], until);
+    await loadStatus();
+    if (!failed) setPending(a4.id, null);
+  }
+  function showDetails(a4) {
+    if (sheetBusy()) return;
+    const panel = $("cliPanel"), log2 = $("cliLog");
+    if (cliStop) cliStop();
+    panel.hidden = false;
+    $("cliTitle").textContent = `${a4.name}: what happened`;
+    log2.hidden = false;
+    log2.textContent = lastLog[a4.id] || "Nothing was kept.";
+    cliButtons([{ label: "Close", onClick: () => {
+      panel.hidden = true;
+    } }]);
+    panel.scrollIntoView({ block: "nearest" });
+  }
+  function showUpdate(a4) {
+    if (sheetBusy()) return;
+    const panel = $("cliPanel");
+    if (cliStop) cliStop();
+    panel.hidden = false;
+    $("cliTitle").textContent = `Update ${a4.name}`;
+    $("cliLog").hidden = true;
+    cliProgress(null);
+    mountSheet($("cliActions"), k(ReleaseNotes, {
+      key: a4.id,
+      name: a4.name,
+      version: versionOf(a4.image, a4.imageId),
+      load: () => go().ReleaseNotes(a4.id),
+      onUpdate: () => runAppAction(a4, "update"),
+      onCancel: closeCli,
+      open: (url) => go().Open(url)
+    }));
+    panel.scrollIntoView({ block: "nearest" });
+  }
+  var cliStop = null;
+  async function cliFlow(title, action, target, confirmLabel, plain4 = false) {
+    if (sheetBusy()) return;
+    const panel = $("cliPanel"), log2 = $("cliLog"), plan = $("cliPlan"), details2 = $("cliDetails");
+    log2.hidden = false;
+    plan.textContent = "";
+    plan.hidden = !plain4;
+    details2.open = !plain4;
+    if (cliStop) cliStop();
+    panel.hidden = false;
+    $("cliTitle").textContent = title;
+    log2.textContent = "";
+    clearJob("cli");
+    let off2 = null, cancelled = false;
+    const listen = () => {
+      off2 = window.runtime.EventsOn("cli:log", (line) => {
+        if (/^Preview only: nothing was changed/.test(line.trim())) return;
+        log2.textContent += line + "\n";
+        log2.scrollTop = log2.scrollHeight;
+        const said2 = line.trim();
+        if (plain4 && said2 && !/^[$→✓•✗]/.test(said2) && (!plan.hidden || /^(Updated|Already up to date):/.test(said2))) plan.textContent += said2 + "\n";
+      });
+    };
+    const unlisten = () => {
+      if (typeof off2 === "function") off2();
+      off2 = null;
+    };
+    const stop2 = () => {
+      cancelled = true;
+      unlisten();
+      if (cliStop === stop2) cliStop = null;
+    };
+    cliStop = stop2;
+    cliButtons([{ label: "Cancel", onClick: () => {
+      stop2();
+      panel.hidden = true;
+    } }]);
+    try {
+      await inTurn(title, async () => {
+        if (cancelled) return;
+        log2.textContent = "";
+        startJob("cli");
+        if (plain4) details2.open = false;
+        listen();
+        try {
+          await go().Homelab(action, target, false);
+        } finally {
+          unlisten();
+        }
+      }, (behind) => {
+        log2.textContent = waitWords(behind) + ", then this shows what it would do…\n";
+      });
+    } catch (e3) {
+      showError(e3);
+      stop2();
+      return;
+    }
+    if (cancelled) return;
+    cliButtons([
+      { label: confirmLabel, primary: true, onClick: async () => {
+        log2.textContent += "\n";
+        plan.hidden = true;
+        plan.textContent = "";
+        details2.open = true;
+        runInSheet(title);
+        cliButtons([hideButton]);
+        let failed = false;
+        try {
+          await inTurn(title, async () => {
+            startJob("cli");
+            listen();
+            try {
+              await go().Homelab(action, target, true);
+            } catch (err) {
+              failed = true;
+              throw err;
+            } finally {
+              unlisten();
+              cliProgress(failed ? "failed" : "done");
+              bgEnd(failed);
+            }
+          }, (behind) => {
+            log2.textContent += waitWords(behind) + "…\n";
+            bgProgress(0, waitWords(behind));
+          });
+        } catch (err) {
+          showError(err);
+        }
+        stop2();
+        if (plain4 && plan.textContent) plan.hidden = false;
+        cliButtons([{ label: "Close", onClick: () => {
+          panel.hidden = true;
+        } }]);
+        loadStatus();
+      } },
+      { label: "Cancel", onClick: () => {
+        stop2();
+        panel.hidden = true;
+      } }
+    ]);
+  }
+  async function fixFlow() {
+    if (sheetBusy()) return;
+    const panel = $("cliPanel"), log2 = $("cliLog"), details2 = $("cliDetails"), plan = $("cliPlan");
+    if (cliStop) cliStop();
+    clearJob("cli");
+    cliProgress(null);
+    panel.hidden = false;
+    plan.hidden = true;
+    log2.hidden = false;
+    log2.textContent = "";
+    details2.open = false;
+    $("cliTitle").textContent = "Fix it";
+    let open4 = true;
+    const close3 = () => {
+      open4 = false;
+      panel.hidden = true;
+    };
+    const logs = (id2) => {
+      close3();
+      pageOpener.open(id2);
+      requestAnimationFrame(() => document.getElementById("appLog")?.scrollIntoView({ block: "start" }));
+    };
+    const draw8 = (rows2) => mountSheet($("cliApps"), k(FixRows, { rows: rows2, logs }));
+    plan.textContent = "Looking…";
+    plan.hidden = false;
+    cliButtons([{ label: "Cancel", onClick: close3 }]);
+    let rows;
+    try {
+      rows = fixRows(await go().FixPlan());
+    } catch (e3) {
+      showError(e3);
+      close3();
+      return;
+    }
+    if (!open4) return;
+    plan.hidden = true;
+    if (!rows.length) {
+      $("cliTitle").textContent = "Nothing to fix";
+      draw8(rows);
+      cliButtons([{ label: "Close", primary: true, onClick: close3 }]);
+      return;
+    }
+    const label = fixLabel(rows);
+    $("cliTitle").textContent = label;
+    draw8(rows);
+    cliButtons([
+      { label: "Cancel", onClick: close3 },
+      { label, primary: true, onClick: async () => {
+        const title = label;
+        draw8(rows.map((r3) => ({ ...r3, state: "working" })));
+        runInSheet(title);
+        cliButtons([hideButton]);
+        const off2 = window.runtime.EventsOn("cli:log", (line) => {
+          log2.textContent += line + "\n";
+          log2.scrollTop = log2.scrollHeight;
+        });
+        let failed = false;
+        try {
+          await inTurn(title, async () => {
+            try {
+              await go().Homelab("fix", "", true);
+            } catch (err) {
+              failed = true;
+              throw err;
+            } finally {
+              bgEnd(failed);
+            }
+          }, (behind) => {
+            log2.textContent += waitWords(behind) + "…\n";
+            bgProgress(0, waitWords(behind));
+          });
+        } catch (err) {
+          log2.textContent += errorText(err) + "\n";
+        }
+        if (typeof off2 === "function") off2();
+        let still = /* @__PURE__ */ new Set();
+        try {
+          still = new Set(fixRows(await go().FixPlan()).map((r3) => r3.key));
+        } catch {
+          still = new Set(rows.map((r3) => r3.key));
+        }
+        const done = rows.map((r3) => ({ ...r3, state: still.has(r3.key) ? "failed" : "fixed" }));
+        draw8(done);
+        const bad = done.some((r3) => r3.state === "failed");
+        cliButtons(bad ? [{ label: "Try again", onClick: () => {
+          void fixFlow();
+        } }, { label: "Done", primary: true, onClick: close3 }] : [{ label: "Done", primary: true, onClick: close3 }]);
+        loadStatus();
+      } }
+    ]);
+  }
+
+  // web/src/status/board.ts
+  var boardNo = 0;
+  var machineAt = 0;
+  var boardFailed = false;
+  async function readStatus() {
+    const want = ["watchdog", "crash", "storage"];
+    if (remote() || Date.now() - machineAt > 6e4) {
+      machineAt = Date.now();
+      want.push("machine");
+    }
+    if (!state3.savingsHistory.length) want.push("savings");
+    if (Date.now() - state3.usageAt >= 9e3) {
+      state3.usageAt = Date.now();
+      want.push("usage");
+    }
+    const n4 = ++boardNo;
+    state3.boardStatus = state3.boardAnswers = null;
+    boardFailed = false;
+    try {
+      const st = boardServed ? await go().StatusBoard(n4, want).catch((e3) => {
+        if (!notOnPhone(e3)) throw e3;
+        boardServed = false;
+        return statusAlone(n4, want);
+      }) : await statusAlone(n4, want);
+      if (n4 === boardNo) state3.boardStatus = st;
+      return st;
+    } catch (e3) {
+      if (n4 === boardNo) boardFailed = true;
+      if (want.includes("usage")) state3.usageAt = 0;
+      throw e3;
+    }
+  }
+  var boardServed = true;
+  var singly = { watchdog: "Watchdog", savings: "SavingsHistory" };
+  async function statusAlone(n4, want) {
+    const st = await go().Status();
+    for (const name of want.filter((w2) => singly[w2])) {
+      go()[singly[name]]().then((data2) => showCard({ board: n4, name, data: data2 }), (e3) => showCard({ board: n4, name, data: null, error: errorText(e3) }));
+    }
+    return st;
+  }
+  function showCard(c4) {
+    if (c4.board === boardNo && boardFailed && c4.name !== "crash") return;
+    const err = c4.error ? new Error(c4.error) : null;
+    const data2 = c4.data;
+    switch (c4.name) {
+      case "watchdog":
+        showWatchdog(err ? null : data2);
+        break;
+      case "crash":
+        showCrash(err ? null : data2);
+        break;
+      case "savings":
+        state3.savingsHistory = !err && data2 || [];
+        if (state3.lastStatus) renderTiles(state3.lastStatus);
+        break;
+      case "storage":
+        state3.lastStorage = err ? null : data2;
+        if (state3.statusHere === "analytics") drawStatusPart();
+        break;
+      case "machine":
+        state3.phoneMachine = err ? null : data2;
+        if (onPhone() && state3.phoneMachine?.total) {
+          const m3 = state3.phoneMachine;
+          drawFoot({ machine: { words: `${diskBytes(m3.free)} free${m3.power === "battery" ? " · on battery" : m3.power === "plugged" ? " · plugged in" : ""}`, tone: m3.low ? "bad" : m3.power === "battery" ? "warn" : "ok" } });
+        }
+        if (state3.lastStatus) renderTiles(state3.lastStatus);
+        break;
+      case "usage":
+        showUsage(!err && data2 || []);
+        break;
+      case "answers":
+        if (c4.board !== boardNo) return;
+        state3.boardAnswers = data2 || {};
+        if (state3.boardStatus) applyAnswers(state3.boardStatus, state3.boardAnswers);
+    }
+  }
+  function wireBoard() {
+    window.runtime?.EventsOn?.("status:card", showCard);
   }
 
   // web/src/screens/status.ts
@@ -11525,7 +11661,7 @@
     closeMenu();
     cliFlow("Remove old containers whose apps now run in the homelab", "cleanup", "", "Remove them");
   };
-  $("fixIt").onclick = () => cliFlow("Fix it", "fix", "", "Fix these");
+  $("fixIt").onclick = () => fixFlow();
   $("updateAll").onclick = () => cliFlow("Update all apps now", "update-all", "", "Update them", true);
   wireCheckNow();
   $("pauseUpdates").onclick = async () => {
@@ -13035,9 +13171,9 @@
     const spent = spentList.reduce((t3, x3) => t3 + each(x3), 0);
     const saved = [...fromPay, ...fromOthers].filter((x3) => kept5(x3.to)).reduce((t3, x3) => t3 + each(x3), 0);
     const viaPay = people.reduce((t3, e3) => t3 + (e3.deductions || []).filter((d3) => kept5(d3.account)).reduce((u3, d3) => u3 + d3.amount, 0) * perMonth(e3.schedule), 0);
-    const kinds4 = {};
-    for (const x3 of spentList) kinds4[x3.kind || "other"] = (kinds4[x3.kind || "other"] || 0) + each(x3);
-    const byKind = Object.entries(kinds4).map(([kind, amount]) => ({ kind, amount })).filter((k3) => k3.amount > 5e-3).sort((a4, b) => b.amount - a4.amount);
+    const kinds5 = {};
+    for (const x3 of spentList) kinds5[x3.kind || "other"] = (kinds5[x3.kind || "other"] || 0) + each(x3);
+    const byKind = Object.entries(kinds5).map(([kind, amount]) => ({ kind, amount })).filter((k3) => k3.amount > 5e-3).sort((a4, b) => b.amount - a4.amount);
     const all = income + others2.reduce((t3, o4) => t3 + o4.amount, 0);
     return { in: all, spent, saved, left: all - spent - saved, viaPay, byKind, others: others2 };
   }
@@ -17181,11 +17317,11 @@
       nodes.push(taxes);
       links.push({ from: "total", to: taxes.id, value: tax });
     }
-    const kinds4 = topOf(spend.filter((n4) => n4.value > 5e-3), top, "cat:other", 6);
+    const kinds5 = topOf(spend.filter((n4) => n4.value > 5e-3), top, "cat:other", 6);
     if (expenses > 5e-3) {
-      nodes.push({ id: "expenses", label: "Expenses", value: expenses, col: 2, hue: "out", items: kinds4.flatMap((n4) => n4.items) });
+      nodes.push({ id: "expenses", label: "Expenses", value: expenses, col: 2, hue: "out", items: kinds5.flatMap((n4) => n4.items) });
       links.push({ from: "total", to: "expenses", value: expenses });
-      for (const k3 of kinds4) {
+      for (const k3 of kinds5) {
         nodes.push(k3);
         links.push({ from: "expenses", to: k3.id, value: k3.value });
       }
@@ -21703,11 +21839,11 @@ ${pays}
   }
 
   // web/src/finances/widgets/InvestSummary.tsx
-  var kinds3 = ["investment", "retirement"];
+  var kinds4 = ["investment", "retirement"];
   var share3 = (was, now2) => Math.abs(was) < 5e-3 ? "" : `${now2 >= was ? "+" : "−"}${Math.abs((now2 - was) / Math.abs(was) * 100).toFixed(1)}%`;
   function InvestSummaryWidget({ v: v3, open: open4, openAccount }) {
     const first2 = v3.today.slice(0, 8) + "01";
-    const accounts = (v3.plan.accounts || []).filter((a4) => kinds3.includes(a4.kind)).map((a4) => ({ a: a4, now: todayOf(v3, a4), was: worthOn(v3, a4, first2) })).sort((x3, y3) => y3.now - x3.now);
+    const accounts = (v3.plan.accounts || []).filter((a4) => kinds4.includes(a4.kind)).map((a4) => ({ a: a4, now: todayOf(v3, a4), was: worthOn(v3, a4, first2) })).sort((x3, y3) => y3.now - x3.now);
     if (!accounts.length) return null;
     const total = accounts.reduce((t3, x3) => t3 + x3.now, 0), before2 = accounts.reduce((t3, x3) => t3 + x3.was, 0);
     const month3 = share3(before2, total);
@@ -25262,14 +25398,14 @@ ${pays}
   var hues2 = [7, 1, 8, 2, 3, 5, 6, 4];
   function GenresWidget({ d: d3, job: job2, act, only, span = 1 }) {
     const all = genresOf(d3);
-    const kinds4 = only ? [only] : GENRED.filter((k4) => all[k4]);
-    const [picked, setPicked] = s2(kinds4[0] || "music");
-    const k3 = kinds4.includes(picked) ? picked : kinds4[0] || "music";
+    const kinds5 = only ? [only] : GENRED.filter((k4) => all[k4]);
+    const [picked, setPicked] = s2(kinds5[0] || "music");
+    const k3 = kinds5.includes(picked) ? picked : kinds5[0] || "music";
     const g3 = all[k3];
     const top = g3 ? g3.genres.slice(0, 6) : [];
     const rest = g3 ? g3.genres.slice(6).reduce((t3, [, v3]) => t3 + v3, 0) : 0;
     const slices = [...top.map(([label, value], i3) => ({ label, value, color: hues2[i3] })), ...rest ? [{ label: `${g3.genres.length - 6} more`, value: rest, color: "muted" }] : []];
-    const picker = kinds4.length > 1 && /* @__PURE__ */ a3(Segmented, { label: "Genres of", value: k3, pick: setPicked, options: kinds4.map((x3) => [x3, names3[x3]]) });
+    const picker = kinds5.length > 1 && /* @__PURE__ */ a3(Segmented, { label: "Genres of", value: k3, pick: setPicked, options: kinds5.map((x3) => [x3, names3[x3]]) });
     if (!g3) {
       const ask = only || GENRED.find((x3) => lib(d3, x3)?.found);
       if (!ask || !genreAsk[ask] || !lib(d3, ask)?.found) return null;

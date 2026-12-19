@@ -44,6 +44,9 @@ func (h *Cmd) Fix(ctx context.Context, args []string) error {
 		return err
 	}
 	f := &fixRun{h: h, u: h.UI, apply: *apply}
+	if f.u.JSON && !f.apply {
+		return f.emitPlan(ctx)
+	}
 	f.u.Title("Fix it")
 	if err := f.startRuntime(ctx); err != nil {
 		return err
@@ -93,6 +96,49 @@ type fixRun struct {
 	plan      []string
 	client    *docker.Client
 	n, failed int // steps taken, and fixes that did not work
+}
+
+func fixApps(apps []*catalog.App) []api.FixApp {
+	out := make([]api.FixApp, 0, len(apps))
+	for _, a := range apps {
+		out = append(out, api.FixApp{ID: a.ID, Name: a.Name()})
+	}
+	return out
+}
+
+// emitPlan reads what Fix it would do and says it as JSON: the runtime not started, nothing found yet.
+func (f *fixRun) emitPlan(ctx context.Context) error {
+	plan := api.FixPlan{Runtime: true, Items: []api.FixItem{}}
+	if _, err := f.h.Docker(ctx); err != nil {
+		if docker.NoAccess(err) {
+			return errors.New(f.h.Host.Unreachable(err))
+		}
+		plan.Runtime = false
+		cli.Emit(f.u, "fix", plan)
+		return nil
+	}
+	if err := f.find(ctx); err != nil {
+		return err
+	}
+	add := func(kind string, apps []*catalog.App) {
+		if len(apps) > 0 {
+			plan.Items = append(plan.Items, api.FixItem{Kind: kind, Apps: fixApps(apps)})
+		}
+	}
+	add("down", f.down)
+	add("unwell", f.unwell)
+	add("changed", f.changed)
+	if f.bouncer {
+		plan.Items = append(plan.Items, api.FixItem{Kind: "bouncer"})
+	}
+	if f.low {
+		plan.Items = append(plan.Items, api.FixItem{Kind: "space"})
+	}
+	if len(f.jobsMissing) > 0 {
+		plan.Items = append(plan.Items, api.FixItem{Kind: "jobs", Jobs: f.jobsMissing})
+	}
+	cli.Emit(f.u, "fix", plan)
+	return nil
 }
 
 func (f *fixRun) warn(format string, args ...any) { f.failed++; f.u.Warn(format, args...) }
