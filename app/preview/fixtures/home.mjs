@@ -20,6 +20,8 @@ const apps = catalog.apps
     // Updated last night (the image before it is kept a week), or held after a rollback.
     updatedAt: ['vikunja', 'speedtest-tracker'].includes(a.id) ? new Date(Date.now() - 7.6 * 36e5).toISOString() : undefined,
     held: a.id === 'dozzle' || undefined,
+    // The image it runs: a pinned tag says its version; "latest" says it with the image's short ID.
+    ...(a.kind === 'native' ? {} : a.id === 'vikunja' ? { image: 'vikunja/vikunja:0.24.6', imageId: '3f2a91c0d8e4' } : { image: `example/${a.id}:latest`, imageId: '0c1d2e3f4a5b' }),
     // A public app, reached away from home through the tunnel (its switch shows).
     reach: a.id === 'paperless' ? 'away' : undefined,
   }));

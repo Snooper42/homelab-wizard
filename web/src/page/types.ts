@@ -68,6 +68,8 @@ export interface Day {
   ok: number;
   all: number;
   today: boolean;
+  /** The day itself: the bar of the day it was last down says why. */
+  date?: Date;
 }
 
 export interface AppPageProps {

@@ -4325,7 +4325,7 @@
     const mine = offers2.filter((o4) => o4.apps.includes(app.id));
     const yearly = mine.filter((o4) => o4.counted && priced(o4.annual)).reduce((t3, o4) => t3 + o4.annual, 0);
     const g3 = guide || {};
-    const facts2 = [
+    const facts3 = [
       g3.memory ? `Uses about ${g3.memory >= 1e3 ? (g3.memory / 1e3).toFixed(1).replace(/\.0$/, "") + " GB" : g3.memory + " MB"} of memory when busy.` : "",
       g3.updates ? `Updates: ${g3.updates}` : ""
     ].filter(Boolean);
@@ -4352,7 +4352,7 @@
           o4.condition && /* @__PURE__ */ a3("span", { class: "cond muted", children: o4.condition })
         ] }, o4.replaces + o4.kind)) })
       ] }),
-      (notes.length > 0 || app.warning || goes.length > 1 || facts2.length > 0) && /* @__PURE__ */ a3(Card, { kind: "storenotes", children: [
+      (notes.length > 0 || app.warning || goes.length > 1 || facts3.length > 0) && /* @__PURE__ */ a3(Card, { kind: "storenotes", children: [
         /* @__PURE__ */ a3("h2", { children: "To know" }),
         /* @__PURE__ */ a3("ul", { children: [
           app.warning && /* @__PURE__ */ a3("li", { class: "warn", children: app.warning }),
@@ -4363,7 +4363,7 @@
             ": ",
             why
           ] }, id2)),
-          facts2.map((f4) => /* @__PURE__ */ a3("li", { class: "guidefact", children: /* @__PURE__ */ a3(Rich, { text: f4 }) }, f4))
+          facts3.map((f4) => /* @__PURE__ */ a3("li", { class: "guidefact", children: /* @__PURE__ */ a3(Rich, { text: f4 }) }, f4))
         ] })
       ] }),
       g3.everyday && g3.everyday.length > 0 && /* @__PURE__ */ a3(Card, { kind: "storenotes storeuse", children: [
@@ -4400,9 +4400,9 @@
     ] });
   }
   var mountCustomSheet = (el3, close3) => J(/* @__PURE__ */ a3(CustomSheet, { close: close3 }), el3);
-  function mountStore(head, facts2, notes, p3) {
+  function mountStore(head, facts3, notes, p3) {
     J(p3 && /* @__PURE__ */ a3(StoreHead, { ...p3 }, p3.app?.id || p3.set?.id), head);
-    J(p3 && /* @__PURE__ */ a3(StoreFacts, { ...p3 }, p3.app?.id || p3.set?.id), facts2);
+    J(p3 && /* @__PURE__ */ a3(StoreFacts, { ...p3 }, p3.app?.id || p3.set?.id), facts3);
     J(p3 && /* @__PURE__ */ a3(StoreNotes, { ...p3 }, p3.app?.id || p3.set?.id), notes);
   }
 
@@ -8358,10 +8358,10 @@
       el3.textContent = text3;
     });
   }
-  function GearButton({ name, unsaved, open: open4 }) {
+  function GearButton({ name, unsaved, open: open4, icon = "gear" }) {
     const said2 = unsaved ? `${name}: sign-in details, ${unsaved === 1 ? "1 not" : unsaved + " not"} in your password manager yet` : `${name}: sign-in details`;
     return /* @__PURE__ */ a3("button", { class: "iconbtn gear" + (unsaved ? " unsaved" : ""), title: said2, "aria-label": said2, onClick: open4, children: [
-      /* @__PURE__ */ a3(Icon, { name: "gear" }),
+      /* @__PURE__ */ a3(Icon, { name: icon }),
       unsaved > 0 && /* @__PURE__ */ a3("span", { class: "gearDot", "aria-hidden": "true" })
     ] });
   }
@@ -8921,19 +8921,19 @@
   }
 
   // web/src/status/ReleaseNotes.tsx
-  function summary(name, p3) {
-    const n4 = p3.releases.length;
-    if (!p3.repo) return `${name}'s image does not say where its releases are published. Updating pulls its newest image.`;
-    if (p3.placed && n4 === 0) return `${name} runs ${p3.running}, the newest release. Updating pulls that release's newest build.`;
-    if (n4 === 0) return `${name}'s project has published no releases.`;
-    if (!p3.placed) return p3.running ? `${name} runs ${p3.running}; the newest release is ${p3.releases[0].tag}.` : `The newest release of ${name} is ${p3.releases[0].tag}. Its image does not say which version it runs now.`;
-    return `${name} runs ${p3.running}; updating brings ${n4 === 1 ? p3.releases[0].tag : `${n4} releases, up to ${p3.releases[0].tag}`}.`;
+  function facts2(p3, version = "") {
+    const n4 = p3.releases.length, now2 = p3.running || version || "Unknown";
+    if (!p3.repo) return { now: now2, label: "Release notes", newest: "None published", tone: "", why: "Its image does not say where its releases are published: Update pulls its newest image." };
+    if (p3.placed && n4 === 0) return { now: now2, label: "Newest", newest: "Up to date", tone: "ok", why: "Update pulls this release's newest build." };
+    if (n4 === 0) return { now: now2, label: "Newest", newest: "No releases published", tone: "", why: "" };
+    if (!p3.placed) return { now: now2, label: "Newest", newest: p3.releases[0].tag, tone: "", why: p3.running ? "" : "Its image does not say which version it runs now." };
+    return { now: now2, label: "Newest", newest: p3.releases[0].tag + (n4 > 1 ? ` · ${n4} releases` : ""), tone: "warn", why: "" };
   }
   var day2 = (when3) => {
     const d3 = new Date(when3);
     return isNaN(d3.getTime()) || d3.getFullYear() < 2e3 ? "" : dayText(d3, { day: "numeric", month: "short", year: "numeric" });
   };
-  function ReleaseNotes({ name, load: load2, onUpdate, onCancel, open: open4 }) {
+  function ReleaseNotes({ version, load: load2, onUpdate, onCancel, open: open4 }) {
     const [preview, setPreview] = s2(null);
     const [problem, setProblem] = s2("");
     y2(() => {
@@ -8944,14 +8944,21 @@
       };
     }, []);
     const shown10 = preview?.releases.slice(0, 5) || [];
+    const f4 = preview ? facts2(preview, version) : null;
     return /* @__PURE__ */ a3("div", { class: "notes", children: [
-      !preview && !problem && /* @__PURE__ */ a3("p", { class: "muted", children: "Reading what is new…" }),
-      problem && /* @__PURE__ */ a3("p", { class: "muted", children: [
-        "Its release notes could not be read (",
-        problem,
-        "). Updating still works."
+      /* @__PURE__ */ a3("dl", { class: "notesfacts", children: [
+        /* @__PURE__ */ a3("div", { children: [
+          /* @__PURE__ */ a3("dt", { children: "Now" }),
+          /* @__PURE__ */ a3("dd", { id: "notesNow", children: f4 ? f4.now : version || "…" })
+        ] }),
+        problem ? /* @__PURE__ */ a3("div", { children: [
+          /* @__PURE__ */ a3("dt", { children: "Release notes" }),
+          /* @__PURE__ */ a3("dd", { id: "notesNewest", class: "muted", title: problem, children: "Unavailable" })
+        ] }) : /* @__PURE__ */ a3("div", { children: [
+          /* @__PURE__ */ a3("dt", { children: f4?.label || "Newest" }),
+          /* @__PURE__ */ a3("dd", { id: "notesNewest", class: f4?.tone || "muted", title: f4?.why || void 0, children: f4 ? f4.newest : "Checking…" })
+        ] })
       ] }),
-      preview && /* @__PURE__ */ a3("p", { children: summary(name, preview) }),
       shown10.map((r3) => /* @__PURE__ */ a3("section", { class: "release", children: [
         /* @__PURE__ */ a3("div", { class: "row", children: [
           /* @__PURE__ */ a3("strong", { children: [
@@ -8967,20 +8974,89 @@
         }, children: "Full notes" })
       ] }, r3.tag)),
       preview && preview.releases.length > shown10.length && preview.page && /* @__PURE__ */ a3("p", { class: "muted", children: [
-        "And ",
-        preview.releases.length - shown10.length,
-        " older ones: ",
         /* @__PURE__ */ a3("a", { href: "#", onClick: (e3) => {
           e3.preventDefault();
           open4(preview.page);
-        }, children: "all releases" }),
-        "."
+        }, children: "All releases" }),
+        " · ",
+        preview.releases.length - shown10.length,
+        " more"
       ] }),
       /* @__PURE__ */ a3("div", { class: "actions", children: [
         /* @__PURE__ */ a3("button", { class: "primary small", onClick: onUpdate, children: "Update" }),
         /* @__PURE__ */ a3("button", { class: "small", onClick: onCancel, children: "Cancel" })
       ] })
     ] });
+  }
+
+  // web/src/page/words.ts
+  function uptime(since) {
+    if (!since) return "";
+    const mins = Math.max(0, Math.round((Date.now() - new Date(since).getTime()) / 6e4)), hours = Math.round(mins / 60);
+    return mins < 60 ? mins <= 1 ? "up a minute" : `up ${mins} minutes` : hours < 48 ? hours === 1 ? "up an hour" : `up ${hours} hours` : `up ${Math.round(hours / 24)} days`;
+  }
+  function memory(mem) {
+    const m3 = /^([\d.]+)\s*([KMGT]?)i?B$/i.exec(mem.trim());
+    if (!m3) return mem;
+    return bytes(Number(m3[1]) * 1024 ** " KMGT".indexOf((m3[2] || " ").toUpperCase()));
+  }
+  function when(t3, now2 = /* @__PURE__ */ new Date()) {
+    const d3 = new Date(t3);
+    const clock2 = clockText(d3);
+    const day4 = (x3) => new Date(x3.getFullYear(), x3.getMonth(), x3.getDate()).getTime();
+    const days = Math.round((day4(now2) - day4(d3)) / 864e5);
+    if (days === 0) return `Today, ${clock2}`;
+    if (days === 1) return `Yesterday, ${clock2}`;
+    return dayText(d3, { weekday: "short", day: "numeric", month: "short" });
+  }
+  var dayTone = (d3) => !d3.all ? "" : d3.ok === d3.all ? "ok" : d3.ok ? "warn" : "bad";
+  function weekShare(days) {
+    const ok = days.reduce((n4, d3) => n4 + d3.ok, 0), all = days.reduce((n4, d3) => n4 + d3.all, 0);
+    return all ? ok / all : 1;
+  }
+  function lastDown(outages2, weekFrom, now2 = Date.now()) {
+    const shown10 = outages2.filter((o5) => (o5.to ? new Date(o5.to).getTime() : now2) > weekFrom);
+    if (!shown10.length) return "";
+    const o4 = shown10.reduce((a4, b) => new Date(b.from) > new Date(a4.from) ? b : a4);
+    const from2 = new Date(o4.from), at2 = `${dayText(from2, { weekday: "short" })} at ${clockText(from2)}`;
+    const line = o4.to ? `Down ${at2} for ${lasted(new Date(o4.to).getTime() - from2.getTime())}` : `Down since ${at2}`;
+    return shown10.length > 1 ? `${line} · ${shown10.length} outages` : line;
+  }
+  function weekWords(days, outages2, now2 = Date.now(), seen2 = {}) {
+    const ok = days.reduce((n5, d3) => n5 + d3.ok, 0), all = days.reduce((n5, d3) => n5 + d3.all, 0);
+    if (!all) {
+      if (seen2.watching && seen2.stopped) return ["Not checked", "The watchdog doesn't check it while it's stopped"];
+      if (seen2.watching) return ["Not checked yet", "The watchdog checks it every 15 minutes, from its next run"];
+      return ["Not checked yet", "The watchdog checks it every 15 minutes once Setup turns it on"];
+    }
+    const missed2 = days.filter((d3) => d3.all && d3.ok < d3.all);
+    if (!missed2.length) return ["Up all week", ""];
+    const share4 = Math.floor(ok / all * 1e3) / 10;
+    const first2 = new Date(now2);
+    const weekFrom = new Date(first2.getFullYear(), first2.getMonth(), first2.getDate() - 6).getTime();
+    if (outages2) return [`Up ${share4}%`, lastDown(outages2, weekFrom, now2)];
+    const n4 = missed2.reduce((k3, d3) => k3 + d3.all - d3.ok, 0);
+    return [`Up ${share4}%`, `It didn't answer ${n4} of its checks on ${missed2.map((d3) => d3.weekday).join(", ")}`];
+  }
+  function onInternet(a4, entry2) {
+    return a4.reach ? a4.reach === "away" : !!entry2?.public;
+  }
+  function doneSub(e3) {
+    const when3 = ago(e3.at);
+    return `${when3.charAt(0).toUpperCase()}${when3.slice(1)}, by ${e3.who}`;
+  }
+  var dayWords = { mon: "Mondays", tue: "Tuesdays", wed: "Wednesdays", thu: "Thursdays", fri: "Fridays", sat: "Saturdays", sun: "Sundays" };
+  function weekdaysText(days) {
+    const w2 = days.map((d3) => dayWords[d3] || d3);
+    return w2.length < 2 ? w2.join("") : `${w2.slice(0, -1).join(", ")} and ${w2[w2.length - 1]}`;
+  }
+  function versionOf(image, id2) {
+    if (!image) return "";
+    const tail = image.slice(image.lastIndexOf("/") + 1);
+    const at2 = tail.indexOf("@");
+    const tag = at2 >= 0 ? "" : tail.includes(":") ? tail.slice(tail.lastIndexOf(":") + 1) : "latest";
+    const loose2 = !tag || /^(latest|stable|release|main|develop|nightly|\d+)$/.test(tag);
+    return [tag, loose2 && id2 ? id2 : ""].filter(Boolean).join(" · ");
   }
 
   // web/src/status/commandSheet.ts
@@ -9176,6 +9252,7 @@
     mountSheet($("cliActions"), k(ReleaseNotes, {
       key: a4.id,
       name: a4.name,
+      version: versionOf(a4.image, a4.imageId),
       load: () => go().ReleaseNotes(a4.id),
       onUpdate: () => runAppAction(a4, "update"),
       onCancel: closeCli,
@@ -9787,12 +9864,12 @@
     const toAdd = find2 ? add.filter((x3) => words6(x3).includes(plain4(find2))) : add;
     const setsShown = find2 ? sets.filter((x3) => plain4(x3.name + " " + (x3.description || "")).includes(plain4(find2))) : sets;
     const change = !list.companion || document.documentElement.classList.contains("can-change") && !document.documentElement.classList.contains("kiosk");
-    const facts2 = [`${apps2.length} ${here3.replace(/^On /, "on ")}`, apps2.length ? `${running5} running` : "", add.length ? `${add.length} to add` : ""].filter(Boolean).join(" · ");
+    const facts3 = [`${apps2.length} ${here3.replace(/^On /, "on ")}`, apps2.length ? `${running5} running` : "", add.length ? `${add.length} to add` : ""].filter(Boolean).join(" · ");
     return /* @__PURE__ */ a3("div", { class: "catpage", children: [
       /* @__PURE__ */ a3("div", { class: "row header", children: [
         /* @__PURE__ */ a3("div", { children: [
           /* @__PURE__ */ a3("h1", { children: label }),
-          /* @__PURE__ */ a3("p", { class: "lead", children: facts2 })
+          /* @__PURE__ */ a3("p", { class: "lead", children: facts3 })
         ] }),
         /* @__PURE__ */ a3("label", { class: "catfind", children: [
           /* @__PURE__ */ a3(Icon, { name: "search" }),
@@ -11578,7 +11655,7 @@
     };
     return /* @__PURE__ */ a3(Card, { kind: "alerts pagecard", id: "appLog", children: [
       /* @__PURE__ */ a3(CardHead, { title: "Log", children: /* @__PURE__ */ a3("span", { class: "actions", children: [
-        lines < 2e3 && /* @__PURE__ */ a3(ActionLink, { onClick: () => read(2e3), children: "Show more of it" }),
+        lines < 2e3 && /* @__PURE__ */ a3(ActionLink, { onClick: () => read(2e3), children: "Expand" }),
         dozzle && /* @__PURE__ */ a3(ActionLink, { title: "Follow every log live in Dozzle", onClick: () => on2.open(dozzle), children: "Dozzle" }),
         /* @__PURE__ */ a3("button", { class: "iconbtn", title: "Read it again", "aria-label": "Read it again", onClick: () => read(lines), children: /* @__PURE__ */ a3(Icon, { name: "restart" }) }),
         explainer2 && /* @__PURE__ */ a3("button", { class: "small tint", disabled: asking, onClick: ask, children: asking ? "Reading the log…" : "Explain this" })
@@ -11607,80 +11684,21 @@
     ] });
   }
 
-  // web/src/page/words.ts
-  function uptime(since) {
-    if (!since) return "";
-    const mins = Math.max(0, Math.round((Date.now() - new Date(since).getTime()) / 6e4)), hours = Math.round(mins / 60);
-    return mins < 60 ? mins <= 1 ? "up a minute" : `up ${mins} minutes` : hours < 48 ? hours === 1 ? "up an hour" : `up ${hours} hours` : `up ${Math.round(hours / 24)} days`;
-  }
-  function memory(mem) {
-    const m3 = /^([\d.]+)\s*([KMGT]?)i?B$/i.exec(mem.trim());
-    if (!m3) return mem;
-    return bytes(Number(m3[1]) * 1024 ** " KMGT".indexOf((m3[2] || " ").toUpperCase()));
-  }
-  function when(t3, now2 = /* @__PURE__ */ new Date()) {
-    const d3 = new Date(t3);
-    const clock2 = clockText(d3);
-    const day4 = (x3) => new Date(x3.getFullYear(), x3.getMonth(), x3.getDate()).getTime();
-    const days = Math.round((day4(now2) - day4(d3)) / 864e5);
-    if (days === 0) return `Today, ${clock2}`;
-    if (days === 1) return `Yesterday, ${clock2}`;
-    return dayText(d3, { weekday: "short", day: "numeric", month: "short" });
-  }
-  var dayTone = (d3) => !d3.all ? "" : d3.ok === d3.all ? "ok" : d3.ok ? "warn" : "bad";
-  function weekShare(days) {
-    const ok = days.reduce((n4, d3) => n4 + d3.ok, 0), all = days.reduce((n4, d3) => n4 + d3.all, 0);
-    return all ? ok / all : 1;
-  }
-  function lastDown(outages2, weekFrom, now2 = Date.now()) {
-    const shown10 = outages2.filter((o5) => (o5.to ? new Date(o5.to).getTime() : now2) > weekFrom);
-    if (!shown10.length) return "";
-    const o4 = shown10.reduce((a4, b) => new Date(b.from) > new Date(a4.from) ? b : a4);
-    const from2 = new Date(o4.from), at2 = `${dayText(from2, { weekday: "short" })} at ${clockText(from2)}`;
-    const line = o4.to ? `Down ${at2} for ${lasted(new Date(o4.to).getTime() - from2.getTime())}` : `Down since ${at2}`;
-    return shown10.length > 1 ? `${line} · ${shown10.length} outages` : line;
-  }
-  function weekWords(days, outages2, now2 = Date.now(), seen2 = {}) {
-    const ok = days.reduce((n5, d3) => n5 + d3.ok, 0), all = days.reduce((n5, d3) => n5 + d3.all, 0);
-    if (!all) {
-      if (seen2.watching && seen2.stopped) return ["Not checked", "The watchdog doesn't check it while it's stopped"];
-      if (seen2.watching) return ["Not checked yet", "The watchdog checks it every 15 minutes, from its next run"];
-      return ["Not checked yet", "The watchdog checks it every 15 minutes once Setup turns it on"];
-    }
-    const missed2 = days.filter((d3) => d3.all && d3.ok < d3.all);
-    if (!missed2.length) return ["Up all week", ""];
-    const share4 = Math.floor(ok / all * 1e3) / 10;
-    const first2 = new Date(now2);
-    const weekFrom = new Date(first2.getFullYear(), first2.getMonth(), first2.getDate() - 6).getTime();
-    if (outages2) return [`Up ${share4}%`, lastDown(outages2, weekFrom, now2)];
-    const n4 = missed2.reduce((k3, d3) => k3 + d3.all - d3.ok, 0);
-    return [`Up ${share4}%`, `It didn't answer ${n4} of its checks on ${missed2.map((d3) => d3.weekday).join(", ")}`];
-  }
-  function onInternet(a4, entry2) {
-    return a4.reach ? a4.reach === "away" : !!entry2?.public;
-  }
-  function doneSub(e3) {
-    const when3 = ago(e3.at);
-    return `${when3.charAt(0).toUpperCase()}${when3.slice(1)}, by ${e3.who}`;
-  }
-  var dayWords = { mon: "Mondays", tue: "Tuesdays", wed: "Wednesdays", thu: "Thursdays", fri: "Fridays", sat: "Saturdays", sun: "Sundays" };
-  function weekdaysText(days) {
-    const w2 = days.map((d3) => dayWords[d3] || d3);
-    return w2.length < 2 ? w2.join("") : `${w2.slice(0, -1).join(", ")} and ${w2[w2.length - 1]}`;
-  }
-
   // web/src/page/AppPage.tsx
   var doing3 = { start: "Starting…", stop: "Stopping…", restart: "Restarting…", update: "Updating…", rollback: "Rolling back…" };
-  function Week({ days, outages: outages2, seen: seen2 }) {
-    const [, line] = weekWords(days, outages2, Date.now(), seen2);
-    const said2 = days.map((d3) => `${d3.name}: ${!d3.all ? "not checked" : d3.ok === d3.all ? "up" : `${d3.ok} of ${d3.all} checks passed`}`).join("; ");
-    return /* @__PURE__ */ a3($2, { children: [
-      /* @__PURE__ */ a3("div", { class: "weekbars", role: "img", "aria-label": said2, children: days.map((d3) => /* @__PURE__ */ a3("span", { class: "day" + (d3.today ? " today" : ""), title: said2.split("; ")[days.indexOf(d3)], children: [
-        /* @__PURE__ */ a3("span", { class: "bar " + dayTone(d3) }),
-        d3.letter
-      ] }, d3.name)) }),
-      /* @__PURE__ */ a3("span", { title: outages2?.length ? outages2.reduce((x3, y3) => new Date(y3.from) > new Date(x3.from) ? y3 : x3).problem : void 0, children: line })
-    ] });
+  function dayWords2(d3, why = "") {
+    if (!d3.all) return `${d3.name}: not checked`;
+    if (d3.ok === d3.all) return `${d3.name}: up`;
+    return `${d3.name}: missed ${d3.all - d3.ok} of ${d3.all} checks` + (why ? ` · ${why}` : "");
+  }
+  function Week({ days, outages: outages2 }) {
+    const last2 = outages2?.length ? outages2.reduce((x3, y3) => new Date(y3.from) > new Date(x3.from) ? y3 : x3) : void 0;
+    const lastDay = last2 ? new Date(last2.from).toDateString() : "";
+    const said2 = days.map((d3) => dayWords2(d3, d3.date && d3.date.toDateString() === lastDay ? last2.problem : ""));
+    return /* @__PURE__ */ a3("div", { class: "weekbars", role: "img", "aria-label": said2.join("; "), children: days.map((d3, i3) => /* @__PURE__ */ a3("span", { class: "day" + (d3.today ? " today" : ""), title: said2[i3], children: [
+      /* @__PURE__ */ a3("span", { class: "bar " + dayTone(d3) }),
+      d3.letter
+    ] }, d3.name)) });
   }
   function Header({ p: p3 }) {
     const { a: a4, entry: entry2, pending: pending2, busy: busy2, on: on2 } = p3;
@@ -11754,33 +11772,28 @@
         ] })
       ] }),
       /* @__PURE__ */ a3("div", { class: "toolbar", children: [
-        container && (a4.state === "running" ? /* @__PURE__ */ a3($2, { children: [
-          /* @__PURE__ */ a3("span", { class: "btngroup", role: "group", "aria-label": "Run", children: [
-            run2("restart", "Restart", "Restart it"),
-            stop2
-          ] }),
+        container && (a4.state === "running" ? /* @__PURE__ */ a3($2, { children: /* @__PURE__ */ a3("span", { class: "btngroup", role: "group", "aria-label": "Run", children: [
+          run2("restart", "Restart", "Restart it"),
+          stop2,
           /* @__PURE__ */ a3(
             MenuButton,
             {
-              label: /* @__PURE__ */ a3($2, { children: [
-                /* @__PURE__ */ a3(Icon, { name: "clock" }),
-                /* @__PURE__ */ a3("span", { class: "sr", children: "Stop for a while" })
-              ] }),
-              title: "Stop for a while: it starts again by itself later",
+              label: /* @__PURE__ */ a3("span", { class: "sr", children: "Stop for a while" }),
+              title: "Stop for a while",
               menuLabel: `Stop ${a4.name} for a while`,
               disabled: busy2,
-              cls: "btn change iconish",
+              cls: "btn change caret",
               items: stopChoices().map((c4) => ({ label: c4.label, onClick: () => on2.stopFor(c4.until) })),
               foot: "It starts again by itself then."
             }
           )
-        ] }) : run2("start", "Start", "Start it")),
+        ] }) }) : run2("start", "Start", "Start it")),
         a4.state === "running" && a4.address && /* @__PURE__ */ a3("button", { class: "btn openphone iconish", title: "Open on a phone", disabled: busy2, onClick: on2.phone, children: [
           /* @__PURE__ */ a3(Icon, { name: "phone" }),
           /* @__PURE__ */ a3("span", { class: "sr", children: "Open on a phone" })
         ] }),
         a4.state === "running" && url && /* @__PURE__ */ a3("button", { class: "primary small", onClick: () => on2.open(url), children: "Open" }),
-        /* @__PURE__ */ a3(GearButton, { name: a4.name, unsaved: p3.unkept || 0, open: on2.signIn })
+        /* @__PURE__ */ a3(GearButton, { name: a4.name, unsaved: p3.unkept || 0, open: on2.signIn, icon: "key" })
       ] })
     ] });
   }
@@ -11788,8 +11801,12 @@
     const { a: a4, entry: entry2, usage: usage2, disk: disk2, days, backup: o4, on: on2 } = p3;
     const url = a4.address ? "https://" + a4.address : a4.url || "";
     const seen2 = { watching: p3.watching, stopped: a4.state === "stopped" };
-    const [weekValue] = weekWords(days, p3.outages, Date.now(), seen2);
-    const late = o4 && !never(o4.lastRun) && Date.now() - new Date(o4.lastRun).getTime() > (o4.staleAfterHours || 30) * 36e5;
+    const [weekValue, weekWhy] = weekWords(days, p3.outages, Date.now(), seen2);
+    const container = entry2?.kind !== "native" && a4.state !== "missing" && a4.state !== "elsewhere";
+    const ids = [a4.id, ...entry2?.dependsOn || []];
+    const copy = o4?.copies?.find((c4) => ids.includes(c4.id) && !c4.volume && !never(c4.newest));
+    const last2 = copy ? copy.newest : o4?.lastRun || "";
+    const late = !!o4 && !never(last2) && Date.now() - new Date(last2).getTime() > (o4.staleAfterHours || 30) * 36e5;
     return /* @__PURE__ */ a3("div", { class: "tiles facts", children: [
       /* @__PURE__ */ a3(
         Tile,
@@ -11813,14 +11830,15 @@
           sub: a4.state !== "running" ? "Not running" : ""
         }
       ),
-      /* @__PURE__ */ a3(Tile, { label: "This week", value: weekValue, tone: weekShare(days) < 0.99 ? "warn" : "", sub: /* @__PURE__ */ a3(Week, { days, outages: p3.outages, seen: seen2 }) }),
+      /* @__PURE__ */ a3(Tile, { label: "This week", value: weekValue, tone: weekShare(days) < 0.99 ? "warn" : "", title: weekWhy || void 0, sub: /* @__PURE__ */ a3(Week, { days, outages: p3.outages }) }),
       /* @__PURE__ */ a3(
         Tile,
         {
           label: "Last backup",
           tone: late ? "warn" : "",
-          value: !o4 ? /* @__PURE__ */ a3("span", { class: "muted", children: "…" }) : never(o4.lastRun) ? /* @__PURE__ */ a3("span", { class: "muted", children: "Not yet" }) : /* @__PURE__ */ a3($2, { children: [
-            when(o4.lastRun),
+          id: "appBackup",
+          value: !container ? /* @__PURE__ */ a3("span", { class: "muted", children: "Outside the homelab" }) : !o4 ? /* @__PURE__ */ a3("span", { class: "muted", children: "…" }) : never(last2) ? /* @__PURE__ */ a3("span", { class: "muted", children: "Not yet" }) : /* @__PURE__ */ a3($2, { children: [
+            when(last2),
             !late && /* @__PURE__ */ a3("span", { class: "ok", children: [
               " ",
               /* @__PURE__ */ a3(Icon, { name: "check" })
@@ -11835,21 +11853,38 @@
     ] });
   }
   function Updates({ p: p3 }) {
-    const { a: a4, busy: busy2, on: on2 } = p3;
+    const { a: a4, entry: entry2, busy: busy2, switching: switching2, on: on2 } = p3;
+    const container = entry2?.kind !== "native" && a4.state !== "missing" && a4.state !== "elsewhere";
+    const updates = switching2.updates ?? !a4.held;
+    const days = a4.updateDays || [], ownDays = switching2.sundays ?? days.length > 0;
+    const daysText = switching2.sundays || !days.length ? "Sundays" : weekdaysText(days);
+    const when3 = !updates ? "off" : ownDays ? "days" : "nightly";
+    const pick = (v3) => {
+      if (v3 === when3) return;
+      if (v3 === "off") {
+        on2.setting("updates", false);
+        return;
+      }
+      if (!updates) on2.setting("updates", true);
+      if (v3 === "days" !== ownDays) on2.setting("sundays", v3 === "days");
+    };
+    const version = versionOf(a4.image, a4.imageId);
     const rows = [];
+    if (version) rows.push(/* @__PURE__ */ a3(Row, { title: "Version", end: /* @__PURE__ */ a3("span", { class: "version", title: a4.image, children: version }) }, "version"));
+    if (container) {
+      rows.push(/* @__PURE__ */ a3(Row, { title: "Schedule", end: /* @__PURE__ */ a3("span", { class: "updwhen" + (busy2 || "updates" in switching2 || "sundays" in switching2 ? " busy" : ""), children: /* @__PURE__ */ a3(Segmented, { label: "When it updates", value: when3, pick, options: [["nightly", "Nightly"], ["days", `${daysText} only`], ["off", "Off"]] }) }) }, "when"));
+    }
     if (a4.updatedAt) {
       rows.push(/* @__PURE__ */ a3(
         Row,
         {
-          dot: "ok",
-          title: "The version it runs now",
-          sub: `Updated ${ago(a4.updatedAt)}`,
+          title: "Last update",
+          sub: ago(a4.updatedAt),
           end: /* @__PURE__ */ a3("button", { class: "small change", disabled: busy2, title: "Go back to the version it ran before, and hold its updates", onClick: () => on2.act("rollback"), children: "Roll back" })
         },
         "now"
       ));
     }
-    if (a4.held) rows.push(/* @__PURE__ */ a3(Row, { dot: "warn", title: "Its updates are held" }, "held"));
     return /* @__PURE__ */ a3(Card, { kind: "alerts pagecard", id: "appUpdates", children: [
       /* @__PURE__ */ a3(CardHead, { title: "Updates", children: a4.state === "running" && /* @__PURE__ */ a3("button", { class: "small change", disabled: busy2, title: "Shows what it brings first: its newer releases' notes", onClick: on2.update, children: "Check for an update" }) }),
       rows.length ? /* @__PURE__ */ a3(Rows, { children: rows }) : /* @__PURE__ */ a3(Empty, { children: "No update since it last started." })
@@ -11879,10 +11914,10 @@
     };
     const shown10 = (rows || []).slice(0, 6);
     return /* @__PURE__ */ a3(Card, { kind: "alerts pagecard", id: "appDone", children: [
-      /* @__PURE__ */ a3(CardHead, { title: "Recently done", children: /* @__PURE__ */ a3("button", { class: "small change", onClick: open4, children: "Everything that was done…" }) }),
+      /* @__PURE__ */ a3(CardHead, { title: "Activity", children: /* @__PURE__ */ a3("button", { class: "small change", onClick: open4, children: "All activity…" }) }),
       problem ? /* @__PURE__ */ a3(Empty, { children: problem }) : rows === null ? /* @__PURE__ */ a3(Empty, { children: "Reading…" }) : shown10.length ? /* @__PURE__ */ a3(Rows, { children: shown10.map((e3) => /* @__PURE__ */ a3(Row, { title: e3.text, sub: doneSub(e3) }, e3.id)) }) : /* @__PURE__ */ a3(Empty, { children: "Nothing yet." }),
       /* @__PURE__ */ a3(Sheet, { id: "doneSheet", titleId: "doneTitle", children: [
-        /* @__PURE__ */ a3("h2", { id: "doneTitle", children: "Everything that was done" }),
+        /* @__PURE__ */ a3("h2", { id: "doneTitle", children: "All activity" }),
         /* @__PURE__ */ a3("input", { type: "search", class: "donesearch", value: q, onInput: (e3) => setQ(e3.target.value), placeholder: "Search: an app, a phone, restarted…", "aria-label": "Search what was done", autocomplete: "off", spellcheck: false }),
         all === null ? /* @__PURE__ */ a3(Empty, { children: "Reading…" }) : all.length ? /* @__PURE__ */ a3(Rows, { children: all.map((e3) => /* @__PURE__ */ a3(Row, { title: e3.text, sub: doneSub(e3) }, e3.id)) }) : /* @__PURE__ */ a3(Empty, { children: q.trim() ? `Nothing done matches “${q.trim()}”.` : "Nothing done yet that's kept here." }),
         /* @__PURE__ */ a3("div", { class: "actions", children: /* @__PURE__ */ a3("button", { class: "small", onClick: close3, children: "Close" }) })
@@ -11902,29 +11937,12 @@
     ] });
   }
   function Settings({ p: p3 }) {
-    const { a: a4, entry: entry2, busy: busy2, backup: o4, switching: switching2, on: on2 } = p3;
-    const container = entry2?.kind !== "native" && a4.state !== "missing" && a4.state !== "elsewhere";
-    const updates = switching2.updates ?? !a4.held, alerts = switching2.alerts ?? !a4.quiet;
+    const { a: a4, busy: busy2, switching: switching2, on: on2 } = p3;
+    const alerts = switching2.alerts ?? !a4.quiet;
     const away2 = switching2.away ?? a4.reach === "away";
-    const days = a4.updateDays || [], ownDays = switching2.sundays ?? days.length > 0;
-    const daysText = switching2.sundays || !days.length ? "Sundays" : weekdaysText(days);
-    const ids = [a4.id, ...entry2?.dependsOn || []];
-    const copy = o4?.copies?.find((c4) => ids.includes(c4.id) && !c4.volume && !never(c4.newest));
-    const kept5 = container ? copy ? when(copy.newest) : void 0 : "Outside the homelab";
     return /* @__PURE__ */ a3(Card, { kind: "alerts pagecard", id: "appSettings", children: [
       /* @__PURE__ */ a3(CardHead, { title: "Settings", children: null }),
       /* @__PURE__ */ a3(Rows, { children: [
-        container && /* @__PURE__ */ a3(
-          Switch,
-          {
-            label: "Nightly updates",
-            disabled: busy2 || "updates" in switching2,
-            on: updates,
-            set: (v3) => on2.setting("updates", v3),
-            sub: !updates ? "Held" : ownDays ? `On ${daysText} only` : void 0
-          }
-        ),
-        container && updates && /* @__PURE__ */ a3(Switch, { label: `Only on ${daysText}`, disabled: busy2 || "sundays" in switching2, on: ownDays, set: (v3) => on2.setting("sundays", v3) }),
         /* @__PURE__ */ a3(
           Switch,
           {
@@ -11942,10 +11960,9 @@
             disabled: busy2 || "away" in switching2,
             on: away2,
             set: (v3) => on2.setting("away", v3),
-            sub: away2 ? "Opens anywhere through your Cloudflare tunnel; away from home, Cloudflare can see what passes" : "Home only: it opens on your home Wi-Fi, and nobody outside can reach it"
+            sub: away2 ? "Through Cloudflare, which can see what passes" : "Home Wi-Fi only"
           }
-        ),
-        /* @__PURE__ */ a3(Row, { title: "In the nightly backup", sub: kept5, end: /* @__PURE__ */ a3(ActionLink, { onClick: on2.openBackups, children: "Backups ›" }) })
+        )
       ] })
     ] });
   }
@@ -11953,18 +11970,12 @@
     const container = p3.entry?.kind !== "native" && p3.a.state !== "missing" && p3.a.state !== "elsewhere";
     return /* @__PURE__ */ a3(Card, { kind: "alerts pagecard", id: "appMore", children: [
       /* @__PURE__ */ a3(CardHead, { title: "More", children: null }),
-      /* @__PURE__ */ a3("div", { class: "actions", children: [
-        /* @__PURE__ */ a3("button", { class: "small change", disabled: p3.busy, title: "Dumps every database and copies the settings now, as the nightly backup does", onClick: p3.on.backupNow, children: "Back up now" }),
-        /* @__PURE__ */ a3("button", { class: "small", onClick: p3.on.openBackups, children: "Open Backups" })
-      ] }),
-      container && /* @__PURE__ */ a3("div", { class: "remove", children: [
-        /* @__PURE__ */ a3("button", { class: "small danger change", disabled: p3.busy, title: "Backs it up first; its container goes, its data stays in the homelab folder", onClick: p3.on.remove, children: [
-          "Remove ",
-          p3.a.name,
-          "…"
-        ] }),
-        /* @__PURE__ */ a3("span", { class: "muted", children: "A backup first; its data stays, so Choose apps can bring it back." })
-      ] })
+      /* @__PURE__ */ a3("div", { class: "actions", children: /* @__PURE__ */ a3("button", { class: "small change", disabled: p3.busy, title: "Dumps every database and copies the settings now, as the nightly backup does", onClick: p3.on.backupNow, children: "Back up now" }) }),
+      container && /* @__PURE__ */ a3("div", { class: "remove", children: /* @__PURE__ */ a3("button", { class: "small danger change", disabled: p3.busy, title: "Backs it up first; its container goes, its data stays in the homelab folder", onClick: p3.on.remove, children: [
+        "Remove ",
+        p3.a.name,
+        "…"
+      ] }) })
     ] });
   }
   function AppPage(p3) {
@@ -12105,7 +12116,7 @@
       d3.setDate(d3.getDate() - i3);
       const key8 = `${d3.getFullYear()}-${String(d3.getMonth() + 1).padStart(2, "0")}-${String(d3.getDate()).padStart(2, "0")}`;
       const [ok, all] = runs2[key8] || [0, 0];
-      out.push({ letter: dayText(d3, { weekday: "narrow" }), name: dayText(d3, { weekday: "long", day: "numeric", month: "short" }), weekday: dayText(d3, { weekday: "long" }), ok, all, today: i3 === 0 });
+      out.push({ letter: dayText(d3, { weekday: "narrow" }), name: dayText(d3, { weekday: "long", day: "numeric", month: "short" }), weekday: dayText(d3, { weekday: "long" }), ok, all, today: i3 === 0, date: d3 });
     }
     return out;
   }
@@ -15262,7 +15273,7 @@
   var showTransactions = (f4) => {
     opening = f4;
   };
-  function Transactions({ v: v3, L: L2, ledger, edit, readReceipt, saveLedger: saveLedger2, keep: keep3, logos, bank: bank2, back: back3, summary: summary3 = true }) {
+  function Transactions({ v: v3, L: L2, ledger, edit, readReceipt, saveLedger: saveLedger2, keep: keep3, logos, bank: bank2, back: back3, summary: summary2 = true }) {
     const [first2] = s2(() => {
       const f4 = opening;
       opening = {};
@@ -15505,10 +15516,10 @@
     return /* @__PURE__ */ a3("div", { class: "fin", children: [
       back3 && /* @__PURE__ */ a3(Crumbs, { trail: [{ label: back3.label, go: back3.go }], here: "Transactions" }),
       /* @__PURE__ */ a3("div", { class: "fx-board", children: [
-        summary3 && /* @__PURE__ */ a3(ThisMonthWidget, { v: v3, ledger }),
+        summary2 && /* @__PURE__ */ a3(ThisMonthWidget, { v: v3, ledger }),
         saveLedger2 && /* @__PURE__ */ a3(ReviewWidget, { v: v3, L: L2, ledger, save: saveLedger2, keep: keep3 }),
         saveLedger2 && /* @__PURE__ */ a3(ToCheckBar, { v: v3, L: L2, ledger, save: saveLedger2 }),
-        summary3 && /* @__PURE__ */ a3(BudgetsWidget, { v: v3, edit: edit ? () => edit("budgets") : void 0, show: (c4, m3) => {
+        summary2 && /* @__PURE__ */ a3(BudgetsWidget, { v: v3, edit: edit ? () => edit("budgets") : void 0, show: (c4, m3) => {
           setCategory(c4);
           setMonthPick(m3 || "");
           setQ("");
@@ -19416,7 +19427,7 @@
   function HoldingHistory({ v: v3, h: h3, cur }) {
     const pts = h3.history || [];
     const each = (n4) => h3.shares > 0 ? amountsHidden() ? money2(0) : moneyIn(n4 / h3.shares, cur) : "";
-    const facts2 = h3.shares > 0 ? /* @__PURE__ */ a3($2, { children: [
+    const facts3 = h3.shares > 0 ? /* @__PURE__ */ a3($2, { children: [
       /* @__PURE__ */ a3("p", { class: "fx-sub", children: [
         "A share is worth ",
         each(h3.value),
@@ -19438,7 +19449,7 @@
     ] }) : null;
     if (pts.length < 2) {
       return /* @__PURE__ */ a3("div", { class: "fx-holdhist", children: [
-        facts2,
+        facts3,
         /* @__PURE__ */ a3("p", { class: "fx-sub", children: [
           pts.length ? `Read once so far, on ${dayShort(pts[0].date)}.` : "Not read yet.",
           " Each read from now on adds its day here."
@@ -19446,7 +19457,7 @@
       ] });
     }
     return /* @__PURE__ */ a3("div", { class: "fx-holdhist", children: [
-      facts2,
+      facts3,
       /* @__PURE__ */ a3(
         AreaChart,
         {
@@ -24003,7 +24014,7 @@ ${pays}
   }
   var num2 = (v3) => typeof v3 === "number" && Number.isFinite(v3) ? v3 : 0;
   var count2 = (n4, one, many = one + "s") => `${n4.toLocaleString("en-US")} ${n4 === 1 ? one : many}`;
-  function summary2(j2) {
+  function summary(j2) {
     const r3 = j2.result || {};
     if (j2.action === "lyrics" && !r3.check && !r3.tidy && typeof r3.songs === "number") {
       const upgraded = num2(r3.upgraded), added = num2(r3.added);
@@ -24172,7 +24183,7 @@ ${pays}
     const p3 = job2.progress;
     const cause = st === "failed" ? causeOf(job2) : "";
     const calm = !!cause && needsFirst(cause);
-    const sum = st === "done" ? summary2(job2) : null;
+    const sum = st === "done" ? summary(job2) : null;
     const trouble = st === "done" || st === "failed" ? problems(job2) : [];
     const close3 = /* @__PURE__ */ a3("button", { type: "button", class: "iconbtn jobclose", "aria-label": "Close", title: "Close", onClick: done, children: /* @__PURE__ */ a3("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", children: /* @__PURE__ */ a3("path", { d: "M6 6l12 12M18 6 6 18" }) }) });
     const icon = (k3) => /* @__PURE__ */ a3("span", { class: "jobicon " + k3, "aria-hidden": "true", children: /* @__PURE__ */ a3("svg", { viewBox: "0 0 24 24", children: /* @__PURE__ */ a3("path", { d: k3 === "ok" ? "M20 6 9 17l-5-5" : k3 === "bad" ? "M12 8v5M12 16.5v.5" : "M9 6v12M15 6v12" }) }) });
@@ -25181,13 +25192,13 @@ ${pays}
         const todos = l3.found ? todosFor(l3, d3, act, review2, pick) : [];
         const next = todos.find((t3) => t3.go && !t3.go.risky) || todos[0];
         const m3 = l3.found ? meterOf(l3) : void 0;
-        const facts2 = l3.found ? factsOf(l3) : "";
+        const facts3 = l3.found ? factsOf(l3) : "";
         const pct2 = m3 ? Math.round(m3.share * 100) : 0;
         const never3 = k3 === "comics" && !l3.found && !Object.keys(l3.last || {}).length && awayBecause(d3, l3) !== "drive";
         return /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3("button", { type: "button", class: "tidytile " + hue(looks[k3].hue) + (l3.found ? "" : " away"), onClick: () => pick(k3), children: [
           /* @__PURE__ */ a3(LibIcon, { kind: k3 }),
           /* @__PURE__ */ a3("span", { class: "tidytilename", children: names3[k3] }),
-          /* @__PURE__ */ a3("span", { class: "tidytilefacts", children: l3.found ? facts2 || "Not looked at yet" : never3 ? "No folder yet" : awayBecause(d3, l3) === "drive" ? "Drive not plugged in" : "Folder not found" }),
+          /* @__PURE__ */ a3("span", { class: "tidytilefacts", children: l3.found ? facts3 || "Not looked at yet" : never3 ? "No folder yet" : awayBecause(d3, l3) === "drive" ? "Drive not plugged in" : "Folder not found" }),
           m3 && /* @__PURE__ */ a3("span", { class: "tidymeter", "aria-hidden": "true", children: /* @__PURE__ */ a3("span", { style: { width: `${pct2}%` } }) }),
           /* @__PURE__ */ a3("span", { class: "tidytilenext", children: [
             m3 && /* @__PURE__ */ a3("strong", { children: [
@@ -25274,7 +25285,7 @@ ${pays}
     const c4 = l3.counts || {};
     const many = l3.kind === "music" ? n3(last(l3, "run")?.result?.in_library) || n3(last(l3, "scan")?.result?.files) : l3.kind === "movies" || l3.kind === "tv" ? n3(c4.lean) + n3(c4.bloated) + n3(c4.queued) + n3(l3.waiting) : l3.kind === "books" ? n3(last(l3, "review")?.result?.books) || n3(l3.loose) : 0;
     const m3 = meterOf(l3);
-    const facts2 = [
+    const facts3 = [
       ...many ? [[lead(unit[l3.kind][1]), many.toLocaleString()]] : [],
       ...l3.size ? [["On the drive", size(l3.size)]] : [],
       ...m3 ? [[lead(m3.words), `${Math.round(m3.share * 100)}%`]] : [],
@@ -25286,7 +25297,7 @@ ${pays}
     ] }), span: "all", kind: "tidyhero " + hue(looks[l3.kind].hue), children: [
       /* @__PURE__ */ a3("div", { class: "tidyherorow", children: [
         /* @__PURE__ */ a3("span", { class: "muted tidyfolder", children: l3.folder }),
-        !!facts2.length && /* @__PURE__ */ a3("dl", { class: "tidyfacts", children: facts2.map(([k3, v3]) => /* @__PURE__ */ a3("div", { children: [
+        !!facts3.length && /* @__PURE__ */ a3("dl", { class: "tidyfacts", children: facts3.map(([k3, v3]) => /* @__PURE__ */ a3("div", { children: [
           /* @__PURE__ */ a3("dt", { children: k3 }),
           /* @__PURE__ */ a3("dd", { children: v3 })
         ] }, k3)) })

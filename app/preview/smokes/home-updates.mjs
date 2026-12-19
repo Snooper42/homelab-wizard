@@ -166,12 +166,25 @@ export const homeUpdatesSmokes = [
     const fold = await page.$eval('#cliDetails > summary', (s) => getComputedStyle(s, '::after').content);
     if (/Docker/.test(fold) || !/as it ran/.test(fold)) throw new Error(`Show details reads ${fold}`);
   } },
+  // An image that names no releases' page (Nginx Proxy Manager's, the owner's picture, Dec 18): the version it runs, from
+  // its image, and Newest image; why, on hover, not a sentence.
+  { name: 'Update of an image with no releases named: its version, and none published', screen: 'app:vikunja', mock: { releaseNotes: { vikunja: { app: 'vikunja', placed: false, releases: [] } } }, run: async (page) => {
+    await page.click('#appUpdates button:has-text("Check for an update")', { timeout: 5000 });
+    await page.waitForSelector('#cliActions dt:text-is("Release notes") + #notesNewest:text-is("None published")', { timeout: 5000 });
+    if ((await page.textContent('#cliActions #notesNow')).trim() !== '0.24.6') throw new Error(`Now: ${await page.textContent('#cliActions #notesNow')}`);
+    if (!/does not say where its releases are published/.test(await page.getAttribute('#cliActions #notesNewest', 'title'))) throw new Error('why is not on hover');
+    if (/does not say where/.test(await page.textContent('#cliActions'))) throw new Error('the sentence is still on the sheet');
+    await page.waitForSelector('#cliActions button:text-is("Update")');
+  } },
   { name: 'Update shows what is new first', screen: 'app:vikunja', mock: { releaseNotes: { vikunja: { app: 'vikunja', repo: 'go-vikunja/vikunja', running: 'v0.24.4', placed: true, page: 'https://github.com/go-vikunja/vikunja/releases', releases: [
     { tag: 'v0.24.6', when: '2026-10-12T09:00:00Z', url: 'https://github.com/go-vikunja/vikunja/releases/tag/v0.24.6', notes: 'Fixes\n- Reminders are sent once again' },
     { tag: 'v0.24.5', name: 'Security release', when: '2026-09-30T09:00:00Z', url: 'https://github.com/go-vikunja/vikunja/releases/tag/v0.24.5', notes: '- Link shares respect their expiry' },
   ] } } }, run: async (page) => {
     await page.click('#appUpdates button:has-text("Check for an update")', { timeout: 5000 });
-    await page.waitForSelector('#cliActions .notes p:has-text("runs v0.24.4; updating brings 2 releases, up to v0.24.6")', { timeout: 5000 });
+    await page.waitForSelector('#cliActions #notesNow:text-is("v0.24.4")', { timeout: 5000 });
+    await page.waitForSelector('#cliActions #notesNewest:text-is("v0.24.6 · 2 releases")');
+    // Values, not a sentence (the owner, Dec 18).
+    if (await page.locator('#cliActions .notes > p:has-text("updating brings")').count()) throw new Error('the old sentence is still there');
     await page.waitForSelector('#cliActions .release strong:has-text("v0.24.5 — Security release")');
     if (await page.isVisible('#cliLog')) throw new Error('the empty log shows above the notes');
     await page.click('#cliActions button:has-text("Update")');
@@ -181,7 +194,8 @@ export const homeUpdatesSmokes = [
     await page.click('#shellNav button.back');
     await openAppPage(page, 'Navidrome');
     await page.click('#appUpdates button:has-text("Check for an update")', { timeout: 5000 });
-    await page.waitForSelector('#cliActions .notes p:has-text("could not be read")', { timeout: 5000 });
+    await page.waitForSelector('#cliActions #notesNewest:text-is("Unavailable")', { timeout: 5000 });
+    if (!/503/.test(await page.getAttribute('#cliActions #notesNewest', 'title'))) throw new Error('why the notes are unavailable is not on its hover');
     await page.click('#cliActions button:has-text("Cancel")');
     await page.waitForSelector('#cliPanel', { state: 'hidden' });
   } },

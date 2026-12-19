@@ -4,22 +4,22 @@ import { dayText } from '../format';
 
 export interface ReleaseNotesProps {
   name: string;
+  /** The version it runs, as its image says (versionOf), for when the releases can't say. */
+  version?: string;
   load: () => Promise<releases.Preview>;
   onUpdate: () => void;
   onCancel: () => void;
   open: (url: string) => void;
 }
 
-/** One line on what the update brings. */
-export function summary(name: string, p: releases.Preview): string {
-  const n = p.releases.length;
-  if (!p.repo) return `${name}'s image does not say where its releases are published. Updating pulls its newest image.`;
-  if (p.placed && n === 0) return `${name} runs ${p.running}, the newest release. Updating pulls that release's newest build.`;
-  if (n === 0) return `${name}'s project has published no releases.`;
-  if (!p.placed) return p.running
-    ? `${name} runs ${p.running}; the newest release is ${p.releases[0].tag}.`
-    : `The newest release of ${name} is ${p.releases[0].tag}. Its image does not say which version it runs now.`;
-  return `${name} runs ${p.running}; updating brings ${n === 1 ? p.releases[0].tag : `${n} releases, up to ${p.releases[0].tag}`}.`;
+/** What it runs and what updating brings, as values (the owner, Dec 18: no sentences), and why, for its hover. */
+export function facts(p: releases.Preview, version = ''): { now: string; label: string; newest: string; tone: string; why: string } {
+  const n = p.releases.length, now = p.running || version || 'Unknown';
+  if (!p.repo) return { now, label: 'Release notes', newest: 'None published', tone: '', why: 'Its image does not say where its releases are published: Update pulls its newest image.' };
+  if (p.placed && n === 0) return { now, label: 'Newest', newest: 'Up to date', tone: 'ok', why: "Update pulls this release's newest build." };
+  if (n === 0) return { now, label: 'Newest', newest: 'No releases published', tone: '', why: '' };
+  if (!p.placed) return { now, label: 'Newest', newest: p.releases[0].tag, tone: '', why: p.running ? '' : 'Its image does not say which version it runs now.' };
+  return { now, label: 'Newest', newest: p.releases[0].tag + (n > 1 ? ` · ${n} releases` : ''), tone: 'warn', why: '' };
 }
 
 const day = (when: string) => {
@@ -27,7 +27,7 @@ const day = (when: string) => {
   return isNaN(d.getTime()) || d.getFullYear() < 2000 ? '' : dayText(d, { day: 'numeric', month: 'short', year: 'numeric' });
 };
 
-export function ReleaseNotes({ name, load, onUpdate, onCancel, open }: ReleaseNotesProps) {
+export function ReleaseNotes({ version, load, onUpdate, onCancel, open }: ReleaseNotesProps) {
   const [preview, setPreview] = useState<releases.Preview | null>(null);
   const [problem, setProblem] = useState('');
   useEffect(() => {
@@ -36,11 +36,15 @@ export function ReleaseNotes({ name, load, onUpdate, onCancel, open }: ReleaseNo
     return () => { live = false; };
   }, []);
   const shown = preview?.releases.slice(0, 5) || [];
+  const f = preview ? facts(preview, version) : null;
   return (
     <div class="notes">
-      {!preview && !problem && <p class="muted">Reading what is new…</p>}
-      {problem && <p class="muted">Its release notes could not be read ({problem}). Updating still works.</p>}
-      {preview && <p>{summary(name, preview)}</p>}
+      <dl class="notesfacts">
+        <div><dt>Now</dt><dd id="notesNow">{f ? f.now : version || '…'}</dd></div>
+        {problem
+          ? <div><dt>Release notes</dt><dd id="notesNewest" class="muted" title={problem}>Unavailable</dd></div>
+          : <div><dt>{f?.label || 'Newest'}</dt><dd id="notesNewest" class={f?.tone || 'muted'} title={f?.why || undefined}>{f ? f.newest : 'Checking…'}</dd></div>}
+      </dl>
       {shown.map((r) => (
         <section class="release" key={r.tag}>
           <div class="row">
@@ -52,7 +56,7 @@ export function ReleaseNotes({ name, load, onUpdate, onCancel, open }: ReleaseNo
         </section>
       ))}
       {preview && preview.releases.length > shown.length && preview.page && (
-        <p class="muted">And {preview.releases.length - shown.length} older ones: <a href="#" onClick={(e) => { e.preventDefault(); open(preview.page!); }}>all releases</a>.</p>
+        <p class="muted"><a href="#" onClick={(e) => { e.preventDefault(); open(preview.page!); }}>All releases</a> · {preview.releases.length - shown.length} more</p>
       )}
       <div class="actions">
         <button class="primary small" onClick={onUpdate}>Update</button>

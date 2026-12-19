@@ -40,7 +40,7 @@ export function Log({ explainer, machine, dozzle, on }: { explainer: string; mac
     <Card kind="alerts pagecard" id="appLog">
       <CardHead title="Log">
         <span class="actions">
-          {lines < 2000 && <ActionLink onClick={() => read(2000)}>Show more of it</ActionLink>}
+          {lines < 2000 && <ActionLink onClick={() => read(2000)}>Expand</ActionLink>}
           {dozzle && <ActionLink title="Follow every log live in Dozzle" onClick={() => on.open(dozzle)}>Dozzle</ActionLink>}
           <button class="iconbtn" title="Read it again" aria-label="Read it again" onClick={() => read(lines)}><Icon name="restart" /></button>
           {explainer && <button class="small tint" disabled={asking} onClick={ask}>{asking ? 'Reading the log…' : 'Explain this'}</button>}

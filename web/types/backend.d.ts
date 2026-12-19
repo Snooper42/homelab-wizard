@@ -39,6 +39,8 @@ declare namespace api {
     since?: string;
     restarts?: number;
     startedBy?: string;
+    image?: string;
+    imageId?: string;
     updatedAt?: string;
     held?: boolean;
     updateDays?: string[];
