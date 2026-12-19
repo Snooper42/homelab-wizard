@@ -3,6 +3,8 @@ package api
 import (
 	"context"
 	"os"
+	"sort"
+	"strings"
 	"sync"
 	"time"
 
@@ -18,10 +20,15 @@ type Hasher interface {
 	ConfigHashes(ctx context.Context, p docker.Project) (map[string]string, error)
 }
 
-// hashCache keeps each project's hashes while its compose file and .env
-// are unchanged: asking Compose takes a tenth of a second a project. Kept
-// by both paths: the same compose file read with another .env (another
-// homelab folder, a test's) has other hashes.
+// hashCache keeps each project's hashes while its compose file, its .env
+// and its running containers are unchanged: asking Compose takes a tenth of
+// a second a project. Kept by both paths: the same compose file read with
+// another .env (another homelab folder, a test's) has other hashes. The
+// containers count because a service in another's network is hashed with
+// that container's ID (sharedNetworkHashes): once Gluetun was made again,
+// a kept hash still had the old ID, and the app said qBittorrent's settings
+// had changed while `homelab fix`, asking afresh, found nothing (the
+// owner's Mac, Dec 19).
 var hashCache = struct {
 	sync.Mutex
 	seen map[string]hashes
@@ -29,6 +36,7 @@ var hashCache = struct {
 
 type hashes struct {
 	file, env time.Time
+	made      string // the project's running containers' IDs, sorted
 	bySvc     map[string]string
 }
 
@@ -51,6 +59,7 @@ func Changed(ctx context.Context, c *catalog.Catalog, h Hasher, envFile string, 
 	}
 	var apps []running
 	projects := map[string]docker.Project{}
+	names := map[string]string{} // each project's name, by its compose file
 	for _, a := range c.Apps {
 		if a.Native() != nil || a.File == nil {
 			continue
@@ -62,6 +71,15 @@ func Changed(ctx context.Context, c *catalog.Catalog, h Hasher, envFile string, 
 		if made := m.Container.Labels[docker.ConfigHashLabel]; made != "" {
 			apps = append(apps, running{a, made})
 			projects[a.File.Path] = install.ProjectFor(a.File, envFile)
+			names[a.File.Path] = a.Project()
+		}
+	}
+	// Each project's running containers, whichever service they are (a
+	// helper such as Gluetun among them): one made again asks Compose afresh.
+	made := map[string][]string{}
+	for _, ct := range containers {
+		if ct.Running {
+			made[ct.Project()] = append(made[ct.Project()], ct.ID)
 		}
 	}
 	// Each project's hashes at once: Compose takes a moment for each.
@@ -72,7 +90,9 @@ func Changed(ctx context.Context, c *catalog.Catalog, h Hasher, envFile string, 
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			now := projectHashes(ctx, h, p)
+			ids := made[names[path]]
+			sort.Strings(ids)
+			now := projectHashes(ctx, h, p, strings.Join(ids, ","))
 			mu.Lock()
 			byProject[path] = now
 			mu.Unlock()
@@ -88,13 +108,13 @@ func Changed(ctx context.Context, c *catalog.Catalog, h Hasher, envFile string, 
 	return changed
 }
 
-func projectHashes(ctx context.Context, h Hasher, p docker.Project) map[string]string {
+func projectHashes(ctx context.Context, h Hasher, p docker.Project, made string) map[string]string {
 	file, env := modTime(p.ComposeFile), modTime(p.EnvFile)
 	hashCache.Lock()
 	key := p.ComposeFile + "\x00" + p.EnvFile
 	kept, ok := hashCache.seen[key]
 	hashCache.Unlock()
-	if ok && kept.file.Equal(file) && kept.env.Equal(env) {
+	if ok && kept.file.Equal(file) && kept.env.Equal(env) && kept.made == made {
 		return kept.bySvc
 	}
 	bySvc, err := h.ConfigHashes(ctx, p)
@@ -102,7 +122,7 @@ func projectHashes(ctx context.Context, h Hasher, p docker.Project) map[string]s
 		return nil
 	}
 	hashCache.Lock()
-	hashCache.seen[key] = hashes{file: file, env: env, bySvc: bySvc}
+	hashCache.seen[key] = hashes{file: file, env: env, made: made, bySvc: bySvc}
 	hashCache.Unlock()
 	return bySvc
 }
