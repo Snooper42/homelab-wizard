@@ -69,6 +69,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0057 | An app to add's new page not yet looked at in the real Mac app | Low | MERGED |
 | ISSUE-0059 | Free space with what macOS purges, and the Mac's memory in use, not yet read on the real Mac | Medium | MERGED |
 | ISSUE-0061 | Library went black after a resize: what failed to draw not yet seen | Medium | MERGED |
+| ISSUE-0062 | Homelab Wizard's own memory: the smaller logos not yet measured on the real Mac | Low | MERGED |
 | ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | MERGED |
 
 ---
@@ -86,6 +87,14 @@ The owner's Mac (Dec 19): a click on a column of Analytics' Apps table jumped th
 The owner's Mac (Dec 19): after moving around the app and resizing the window to half, Library showed its title and nothing under it, on every section, until the app was quit. The preview never failed so, at any width. No page had a guard: a part that throws while drawing leaves Preact's page half drawn for good. Every mount now draws through one (`web/src/parts/guard.tsx`): the part shows *Couldn’t show this* with **Try again** and **Copy details**, the rest of the app keeps working, and the next drawing (another section, Check again) tries again (`A page that fails to draw says so, and comes back`, which fails without it). The cause in Library itself is not yet known.
 
 **Verify on the Mac (MERGED; the steps come once a release has it):** if Library or any page shows *Couldn’t show this*, click **Copy details** and paste it back: that names the cause. **Try again** or ⌘R brings the page back without quitting.
+
+---
+
+## ISSUE-0062: Homelab Wizard's own memory: the smaller logos not yet measured on the real Mac
+
+The owner's Mac (Dec 19): Activity Monitor showed Homelab Wizard at 430 MB. Every app logo was a 512 px PNG, a megabyte each once decoded, and All apps shows all 78: about 78 MB in the page for pictures drawn at 20 to 88 pt. Pages now load a 96 or 192 px copy by how big they draw it (`srcset` in `AppMark`, copies made by `web/logos.py`): `TestEveryLogoHasItsSmallerCopies`, and the smoke `All apps decodes each logo no bigger than it draws it` at 1x and 2x. Not yet seen: how much of the 430 MB this was (the page runs in WebKit's own process, which Activity Monitor may list apart), and what the rest is.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** open All apps, then run `footprint -p "Homelab Wizard"` and `footprint -p "Homelab Wizard Web Content"` (or `ps -axo rss,comm | grep -i homelab`), and paste the output, before and after the update.
 
 ---
 
