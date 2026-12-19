@@ -185,7 +185,7 @@ export function Plan({ plan: p, appName, reason }: PlanProps) {
   // Apps that run on the computer itself (Jellyfin): installed by hand, or there already.
   const outside = p.skips.filter((s) => /^(runs natively|is installed on)/.test(s.reason));
   const needs = p.skips.filter((s) => !running.includes(s) && !quiet.includes(s) && !outside.includes(s));
-  const lead = picked.length ? `Installs ${plural(picked.length, 'app', 'apps')}` + (helpers.length ? `, with ${plural(helpers.length, 'more app', 'more apps')} they need` : '') + '.' : '';
+  const lead = picked.length ? `Installs ${plural(picked.length, 'app', 'apps')}` + (helpers.length ? `, with ${plural(helpers.length, 'more app', 'more apps')} ${picked.length === 1 ? 'it needs' : 'they need'}` : '') : '';
   const details = [
     { title: 'Also started, as they need them', items: helpers.map((id) => `${appName(id)} (for ${appName(p.added[id])})`) },
     { title: 'Port changes', items: p.portChanges.map((c) => `${c.var}: ${c.from} → ${c.to} (${c.reason})`) },
@@ -193,6 +193,9 @@ export function Plan({ plan: p, appName, reason }: PlanProps) {
   ].filter((d) => d.items.length);
   return (
     <>
+      {/* Just this app and nothing waiting: the page's Install moves up beside its name (the owner, Dec 19), its Details
+          a click away there; a plan with more to say keeps its card. */}
+      {picked.length === 1 && !helpers.length && !needs.length && !outside.length && <span class="plansimple" hidden />}
       {lead && <p class="planLead">{lead}</p>}
       {!!picked.length && <ul class="ok planApps">{picked.map((id) => <li key={id}><AppMark id={id} name={appName(id)} icon="" small />{appName(id)}</li>)}</ul>}
       {/* A wait for a setting is the settings' own count below; the plan names only what waits on another app. */}
