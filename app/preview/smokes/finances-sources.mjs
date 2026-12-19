@@ -214,7 +214,7 @@ export const financesSourcesSmokes = [
   { name: 'Finances: Update balances lists the accounts by group', screen: 'finances', run: async (page) => {
     await finAdd(page, 'Update balances', { timeout: 5000 });
     const heads = await page.$$eval('#finSheet .balgrouphead', (h) => h.map((x) => x.textContent.trim()), { timeout: 5000 });
-    if (JSON.stringify(heads) !== JSON.stringify(['Cash', 'Credit cards', 'Investments', 'Home & Car', 'Loans'])) throw new Error(`groups: ${heads}`);
+    if (JSON.stringify(heads) !== JSON.stringify(['Cash', 'Credit cards', 'Investments', 'Home & car', 'Loans'])) throw new Error(`groups: ${heads}`);
     const cards = await page.$$eval('#finSheet .balgroup:has(.balgrouphead:text-is("Credit cards")) li strong', (s) => s.map((x) => x.textContent));
     if (JSON.stringify(cards) !== JSON.stringify(['Chase Freedom', 'Amex Gold'])) throw new Error(`cards: ${cards}`);
     await page.waitForSelector('#finSheet input#bal-chk:focus', { timeout: 5000 });

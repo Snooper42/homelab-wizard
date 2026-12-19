@@ -421,10 +421,10 @@ export const financesInvestmentsSmokes = [
     await page.waitForSelector('#finRoot .fx-invest', { timeout: 5000 });
     if ((await finAt(page)) !== 'Investments') throw new Error(`its ↗ opened ${await finAt(page)}`);
   } },
-  // A brokerage, a Roth IRA, and a 401(k) are one group, Investments; the home and car are Home & Car.
+  // A brokerage, a Roth IRA, and a 401(k) are one group, Investments; the home and car are Home & car.
   { name: 'Finances: Investments holds the brokerage, the IRA, and the 401(k)', screen: 'finances', run: async (page) => {
     const groups = await page.$$eval('#finNav .fx-balance', (ls) => ls.map((l) => l.textContent.replace(/\s+/g, ' ').trim()));
     if (!groups.some((g) => g.includes('Investments') && g.includes('$61.3k')) || groups.some((g) => g.includes('Retirement'))) throw new Error(`the groups: ${groups}`);
-    if (!groups.some((g) => g.includes('Home & Car'))) throw new Error(`the groups: ${groups}`);
+    if (!groups.some((g) => g.includes('Home & car'))) throw new Error(`the groups: ${groups}`);
   } },
 ];
