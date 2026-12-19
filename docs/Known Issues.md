@@ -65,7 +65,16 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0054 | Connect apps' sheet not yet checked against the real Mac's DroppedNeedle and LazyLibrarian links | Low | MERGED |
 | ISSUE-0055 | Analytics' disk per app, from the volumes' sizes, not yet read on the real Mac | Low | MERGED |
 | ISSUE-0058 | Fix it and Prowlarr's 502 in Gluetun's network not yet tried on the real Mac | High | MERGED |
+| ISSUE-0062 | Homelab Wizard's own memory: the smaller logos not yet measured on the real Mac | Low | MERGED |
 | ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | MERGED |
+
+---
+
+## ISSUE-0062: Homelab Wizard's own memory: the smaller logos not yet measured on the real Mac
+
+The owner's Mac (Dec 19): Activity Monitor showed Homelab Wizard at 430 MB. Every app logo was a 512 px PNG, a megabyte each once decoded, and All apps shows all 78: about 78 MB in the page for pictures drawn at 20 to 88 pt. Pages now load a 96 or 192 px copy by how big they draw it (`srcset` in `AppMark`, copies made by `web/logos.py`): `TestEveryLogoHasItsSmallerCopies`, and the smoke `All apps decodes each logo no bigger than it draws it` at 1x and 2x. Not yet seen: how much of the 430 MB this was (the page runs in WebKit's own process, which Activity Monitor may list apart), and what the rest is.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** open All apps, then run `footprint -p "Homelab Wizard"` and `footprint -p "Homelab Wizard Web Content"` (or `ps -axo rss,comm | grep -i homelab`), and paste the output, before and after the update.
 
 ---
 
