@@ -89,13 +89,21 @@ async function dnsShot(page, name) {
   const theme = await page.evaluate(() => document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
   await page.locator('#appDNS').screenshot({ path: join(process.env.SMOKE_SHOTS, `dns-${name}-${theme}.png`) });
 }
-/** Opens a page of Settings by its name in the list on the left (an app's page in its fold opens with it). */
+/** Opens a page of Settings by its name in the list on the left; an app's page from Apps, by its row there (with Show
+ * uninstalled for an app not installed). */
 async function settingsPage(page, name) {
-  await page.waitForSelector('#settingsNav', { timeout: 5000 });
+  await page.waitForSelector('#settingsNav .pagebtn', { timeout: 5000 });
   const btn = page.locator(`#settingsNav .pagebtn[data-page="${name}"]`);
-  // An app's page sits in its category's fold, opened first.
-  while (!(await btn.count()) && (await page.locator('#settingsNav .navfold[aria-expanded="false"]').count())) await page.locator('#settingsNav .navfold[aria-expanded="false"]').first().click();
-  await btn.first().click({ timeout: 5000 });
+  if (await btn.count()) {
+    await btn.first().click({ timeout: 5000 });
+    await page.waitForTimeout(150);
+    return;
+  }
+  await page.locator('#settingsNav .pagebtn[data-page="Apps"]').click({ timeout: 5000 });
+  await page.waitForSelector('#appsListCard:not(.offpage) .boxrow', { timeout: 5000 });
+  const row = page.locator('#appsListCard .boxrow.open', { has: page.locator(`.boxname:text-is("${name}")`) });
+  if (!(await row.count())) await page.locator('#appsListCard .appslistall input').check();
+  await row.first().click({ timeout: 5000 });
   await page.waitForTimeout(150);
 }
 /** All apps, scrolled to its stacks. */

@@ -81,11 +81,11 @@ export function General(p: GeneralProps) {
         <BoxRow name={<Named name={`On ${p.machine}'s screen`} tip="A notification in the corner, as well as on your phones" />} end={<Switch locked={p.readOnly} label={`Alerts on ${p.machine}'s screen`} on={onUnlessFalse(v.DESKTOP_ALERTS)} set={(on) => p.set('DESKTOP_ALERTS', on ? 'true' : 'false')} />} />
         <BoxRow name="Quiet hours" end={<span class="muted">{quietWords(v.QUIET_HOURS)}</span>} onOpen={() => p.open('Alerts')} />
       </Box>
-      <Box head="Reaching the apps" id="genReach">
+      <Box head="Access" id="genReach">
         {domain
-          ? <BoxRow name="Your own domain" end={<span class="muted">{domain}</span>} onOpen={() => p.open('Reaching the apps')} />
+          ? <BoxRow name="Your own domain" end={<span class="muted">{domain}</span>} onOpen={() => p.open('Access')} />
           : <BoxRow name={<Named name="Home only" tip="Your phones and computers reach the apps through Tailscale, at home and away. Nothing is on the internet." />} />}
-        {!domain && !p.readOnly && <BoxRow name={<Named name="Use your own domain" tip="Addresses like photos.yourname.com" />} end={<button type="button" class="small" onClick={() => p.open('Reaching the apps')}>Set it up…</button>} />}
+        {!domain && !p.readOnly && <BoxRow name={<Named name="Use your own domain" tip="Addresses like photos.yourname.com" />} end={<button type="button" class="small" onClick={() => p.open('Access')}>Set it up…</button>} />}
       </Box>
       <Box head={p.machine} id="genMac">
         <BoxRow name="Storage" end={p.storage && <span class="muted">{p.storage}</span>} onOpen={() => p.open(p.machine)} />

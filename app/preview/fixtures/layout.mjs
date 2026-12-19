@@ -224,7 +224,12 @@ const layoutScreens = [
   ['The web page › Home', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusApps', { timeout: 8000 }); }, { phone: ['companion', 'can-change'] }],
   ['Settings › Storage', 'settings', async (page) => { await page.click('#settingsNav .pagebtn[data-page="Storage"]', { timeout: 5000 }); await page.waitForSelector('#setting-DISK_CLEANUP', { state: 'visible', timeout: 5000 }); }],
   // Every page of Settings (the owner, Dec 2: said little, as System Settings does).
-  ...['Automatic care', 'Alerts', 'Reaching the apps', 'This Mac', 'Appearance', 'People', 'Devices', 'Library', 'Vaultwarden', 'Immich', 'Other apps'].map((name) => [`Settings › ${name}`, 'settings', async (page) => { await settingsPage(page, name); }]),
+  // Settings › Apps (the Settings handoff, PR 1): the installed apps, then every app with Show uninstalled.
+  ['Settings › Apps', 'settings', async (page) => { await settingsPage(page, 'Apps'); await page.waitForSelector('#appsListCard .boxrow.open', { timeout: 5000 }); }],
+  ['Settings › Apps, uninstalled shown', 'settings', async (page) => { await settingsPage(page, 'Apps'); await page.locator('#appsListCard .appslistall input').check(); }],
+  // The sidebar scrolled to its end in Settings: the search stays put over the list.
+  ['Settings, the list scrolled', 'settings', async (page) => { await page.waitForSelector('#settingsNav .pagebtn', { timeout: 5000 }); await page.evaluate(() => { const b = document.querySelector('nav .navbody'); b.scrollTop = b.scrollHeight; }); }],
+  ...['Automatic care', 'Alerts', 'Access', 'This Mac', 'Appearance', 'People', 'Devices', 'Library', 'Vaultwarden', 'Immich', 'Other apps'].map((name) => [`Settings › ${name}`, 'settings', async (page) => { await settingsPage(page, name); }]),
   // Every Library setting: Komga's and Kavita's optional keys beside Comic Vine's.
   ['Settings › Library, every setting', 'settings', async (page) => { await settingsPage(page, 'Library'); await page.click('#settingsAll'); await page.waitForSelector('#setting-KAVITA_API_KEY', { state: 'visible', timeout: 5000 }); await page.waitForSelector('#setting-KOMGA_API_KEY', { state: 'visible', timeout: 3000 }); }],
   ['Settings › Devices, pairing', 'settings', async (page) => { await settingsPage(page, 'Devices'); await page.click('#pairPhone'); await page.waitForSelector('#pairing img', { timeout: 5000 }); }],
