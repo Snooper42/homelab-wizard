@@ -3822,3 +3822,9 @@ aside.plan .inputshead .pill { font-size:11px; }
 .notes .notesfacts dt { font-size:12px; color:var(--muted); }
 .notes .notesfacts dd { margin:2px 0 0; font-size:17px; font-weight:600; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
 .notes .notesfacts dd[title] { cursor:help; }
+/* A phone zoomed in (a page near 213 px): the Schedule switch goes under its label, its choices wrapping, never past the card. */
+@container (max-width: 360px) {
+  #appUpdates li:has(.updwhen) { flex-wrap:wrap; }
+  #appUpdates .updwhen { flex:1 1 100%; min-width:0; }
+  #appUpdates .updwhen .seg { display:flex; flex-wrap:wrap; max-width:100%; }
+}

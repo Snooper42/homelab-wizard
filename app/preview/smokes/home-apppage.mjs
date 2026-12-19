@@ -149,8 +149,11 @@ export const homeAppPageSmokes = [
   // A stopped app's week, with the watchdog running (Status's header says checks are on): not "once Setup turns it on",
   // but that the watchdog doesn't check it while it's stopped (Account 3's tester, task 2).
   { name: "A stopped app's week says it isn't checked while stopped, not to turn Setup on", screen: 'app:mealie', mock: { ...pageMock, watchdog }, run: async (page) => {
-    await page.waitForSelector('.tile:has-text("This week"):has-text("The watchdog doesn\'t check it while it\'s stopped")', { timeout: 5000 });
-    if (await page.isVisible('.tile:has-text("This week"):has-text("once Setup turns it on")')) throw new Error('it says to turn on what is on');
+    // UI PR 3: the word on the tile, the why on its hover (details on demand).
+    const tile = '.tile:has-text("This week")';
+    await page.waitForSelector(`${tile}:has-text("Not checked")`, { timeout: 5000 });
+    if ((await page.getAttribute(tile, 'title')) !== "The watchdog doesn't check it while it's stopped") throw new Error('the why on hover: ' + await page.getAttribute(tile, 'title'));
+    if (await page.isVisible(`${tile}:has-text("once Setup turns it on")`) || /Setup/.test(await page.getAttribute(tile, 'title') || '')) throw new Error('it says to turn on what is on');
   } },
   // An app's own page: the pill says New settings with Apply, which restarts it with them, and ×.
   { name: "An app's page: New settings, with Apply and ×", screen: 'app:vikunja', mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'vikunja' ? { ...a, state: 'running', health: 'healthy', notAnswering: '', settingsChanged: true } : a)) } }, run: async (page) => {
