@@ -64,6 +64,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0053 | Backups' count and Skipped not yet checked against the real Mac's 18 apps | Medium | MERGED |
 | ISSUE-0054 | Connect apps' sheet not yet checked against the real Mac's DroppedNeedle and LazyLibrarian links | Low | MERGED |
 | ISSUE-0055 | Analytics' disk per app, from the volumes' sizes, not yet read on the real Mac | Low | MERGED |
+| ISSUE-0063 | Fix it's new sheet not yet run on the real Mac | Medium | MERGED |
 | ISSUE-0058 | Fix it and Prowlarr's 502 in Gluetun's network not yet tried on the real Mac | High | MERGED |
 | ISSUE-0060 | Analytics' sort keeping its place not yet tried in the real Mac app | Low | MERGED |
 | ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | MERGED |
@@ -83,6 +84,14 @@ The owner's Mac (Dec 19): a click on a column of Analytics' Apps table jumped th
 The owner's Mac (Dec 19): Home said *Fix 2 apps* and Prowlarr and qBittorrent *Its settings changed: Fix applies them*, Prowlarr's address answered *502 Bad Gateway*, and Fix it said *nothing to fix* before and after **Fix these**. Two causes, both fixed against fakes: the app kept each project's hashes until its compose file or `.env` changed, so a Gluetun made again left hashes with its old ID (now kept only while the project's running containers are the same: `TestChangedAsksAgainWhenAContainerIsMadeAgain`); and the hash of an app in Gluetun's network could be taken with an old, stopped Gluetun's ID, so one left in that dead network read as well (now only the running container: `TestConfigHashesUseTheRunningContainersNetwork`). Not yet seen: that this is what the Mac had (the second cause is the likely one for a 502), and Fix it's recreate bringing Prowlarr back.
 
 **Verify on the Mac (MERGED; the steps come once a release has it):** before updating, `docker ps -a --filter name=gluetun --format '{{.ID}} {{.Names}} {{.Status}}'` and `docker inspect -f '{{.Name}} {{.HostConfig.NetworkMode}}' $(docker ps -q --filter name=prowlarr --filter name=qbittorrent)`. After it, Home › **Fix 2 apps** › **Fix these**: Prowlarr's address opens its page, and *Apply new settings* is gone from both.
+
+---
+
+## ISSUE-0063: Fix it's new sheet not yet run on the real Mac
+
+The owner's mock-up (Dec 19). Fix it's sheet now reads `homelab fix --json` (new, versioned, read-only: `TestFixJSONSaysThePlanAndChangesNothing`) for a row per app, and reads it again after **Fix N apps**: an app still in it says *Didn’t work* with its Logs, the rest *Fixed* (smokes `Fix it shows a row per app, then Fixed`, `Fix it says which app it couldn't fix, with its logs`, `Fix it with nothing to fix says so, Close alone`). Not yet seen: on the Mac, how long the plan takes to read with 36 apps, and the rows against what Home's Fix button counts.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** with an app showing *Its settings changed*, click **Fix 1 app** on Home: a row for it says *Settings changed · Restart with new settings*; **Fix 1 app** in the sheet ends with *Fixed ✓*. `homelab --json fix` in Terminal prints the same plan and changes nothing.
 
 ---
 

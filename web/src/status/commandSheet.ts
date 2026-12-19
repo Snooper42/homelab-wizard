@@ -11,6 +11,8 @@ import { settingLabel } from '../screens/settings';
 import { loadStatus, offerUndo, pending, refreshUnkept, setPending } from '../screens/status';
 import { Buttons, mountSheet, PhoneCode, type SheetButton, type SignInGroup, type SignInRow, SignIns } from '../sheets/Sheet';
 import { ReleaseNotes } from './ReleaseNotes';
+import { type FixRow, FixRows, fixLabel, fixRows } from './FixRows';
+import { pageOpener } from './actions';
 import { versionOf } from '../page/words';
 
 // Open on a phone: the app's address as a QR code for the phone's camera.
@@ -261,5 +263,67 @@ export async function cliFlow(title, action, target, confirmLabel, plain = false
       loadStatus();
     } },
     { label: 'Cancel', onClick: () => { stop(); panel.hidden = true; } },
+  ]);
+}
+
+// Fix it (the owner's mock-up, Dec 19): a row per app it would fix, from what homelab fix --json says, so the sheet
+// and Fix it never disagree; Nothing to fix with Close alone when there's none. Fix N apps runs it, its log under
+// Show details; then the plan is read again, and each row says Fixed, or Didn't work with its app's Logs.
+export async function fixFlow() {
+  if (sheetBusy()) return;
+  const panel = $('cliPanel'), log = $('cliLog'), details = $('cliDetails') as HTMLDetailsElement, plan = $('cliPlan');
+  if (cliStop) cliStop();
+  clearJob('cli');
+  cliProgress(null);
+  panel.hidden = false;
+  plan.hidden = true;
+  log.hidden = false;
+  log.textContent = '';
+  details.open = false;
+  $('cliTitle').textContent = 'Fix it';
+  let open = true;
+  const close = () => { open = false; panel.hidden = true; };
+  const logs = (id: string) => { close(); pageOpener.open(id); requestAnimationFrame(() => document.getElementById('appLog')?.scrollIntoView({ block: 'start' })); };
+  const draw = (rows: FixRow[]) => mountSheet($('cliApps'), vnode(FixRows, { rows, logs }));
+  plan.textContent = 'Looking…';
+  plan.hidden = false;
+  cliButtons([{ label: 'Cancel', onClick: close }]);
+  let rows: FixRow[];
+  try { rows = fixRows(await go().FixPlan()); } catch (e) { showError(e); close(); return; }
+  if (!open) return;
+  plan.hidden = true;
+  if (!rows.length) {
+    $('cliTitle').textContent = 'Nothing to fix';
+    draw(rows);
+    cliButtons([{ label: 'Close', primary: true, onClick: close }]);
+    return;
+  }
+  const label = fixLabel(rows);
+  $('cliTitle').textContent = label;
+  draw(rows);
+  cliButtons([
+    { label: 'Cancel', onClick: close },
+    { label, primary: true, onClick: async () => {
+      const title = label;
+      draw(rows.map((r) => ({ ...r, state: 'working' })));
+      runInSheet(title);
+      cliButtons([hideButton]);
+      const off = window.runtime.EventsOn('cli:log', (line) => { log.textContent += line + '\n'; log.scrollTop = log.scrollHeight; });
+      let failed = false;
+      try {
+        await inTurn(title, async () => {
+          try { await go().Homelab('fix', '', true); } catch (err) { failed = true; throw err; } finally { bgEnd(failed); }
+        }, (behind) => { log.textContent += waitWords(behind) + '…\n'; bgProgress(0, waitWords(behind)); });
+      } catch (err) { log.textContent += errorText(err) + '\n'; }
+      if (typeof off === 'function') off();
+      // What's still in the plan didn't work; what's gone was fixed.
+      let still = new Set<string>();
+      try { still = new Set(fixRows(await go().FixPlan()).map((r) => r.key)); } catch { still = new Set(rows.map((r) => r.key)); }
+      const done = rows.map((r): FixRow => ({ ...r, state: still.has(r.key) ? 'failed' : 'fixed' }));
+      draw(done);
+      const bad = done.some((r) => r.state === 'failed');
+      cliButtons(bad ? [{ label: 'Try again', onClick: () => { void fixFlow(); } }, { label: 'Done', primary: true, onClick: close }] : [{ label: 'Done', primary: true, onClick: close }]);
+      loadStatus();
+    } },
   ]);
 }

@@ -55,11 +55,46 @@ export const homeOverviewSmokes = [
     await page.waitForSelector(homeRows, { timeout: 5000 });
     if (await page.isVisible('#crashNote')) throw new Error('a note without a crash');
   } },
-  { name: 'Fix it for an unwell app', screen: 'status', mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'navidrome' ? { ...a, health: 'restarting', restarts: 7 } : a)) } }, run: async (page) => {
+  // Fix it (the owner's mock-up, Dec 19): a row per app from what Fix it would do (homelab fix --json), why and what;
+  // Fix N apps runs it and each row says Fixed. No raw log on show (it's under Show details, closed), no "Fix these".
+  { name: 'Fix it shows a row per app, then Fixed', screen: 'status', mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'navidrome' ? { ...a, health: 'restarting', restarts: 7 } : a)) },
+    fixPlan: { runtime: true, items: [{ kind: 'unwell', apps: [{ id: 'navidrome', name: 'Navidrome' }] }, { kind: 'changed', apps: [{ id: 'prowlarr', name: 'Prowlarr' }] }] } }, run: async (page) => {
     await page.click('#fixIt');
-    await page.waitForSelector('#cliLog:has-text("restart the apps that are unwell")', { timeout: 5000 });
-    await page.click('#cliActions button:has-text("Fix these")');
-    await page.waitForSelector('#cliLog:has-text("done; homelab doctor")', { timeout: 5000 });
+    await page.waitForSelector('#cliPanel .fixrows li[data-key="unwell:navidrome"]', { timeout: 5000 });
+    if ((await page.textContent('#cliTitle')).trim() !== 'Fix 2 apps') throw new Error('title: ' + await page.textContent('#cliTitle'));
+    const rows = await page.$$eval('#cliPanel .fixrows li', (ls) => ls.map((l) => l.textContent.trim()));
+    if (!/Navidrome.*Not answering.*Restart$/.test(rows[0]) || !/Prowlarr.*Settings changed.*Restart with new settings$/.test(rows[1])) throw new Error('rows: ' + JSON.stringify(rows));
+    if (await page.locator('#cliActions button:has-text("Fix these")').count()) throw new Error('the old Fix these button');
+    if (await page.isVisible('#cliLog')) throw new Error('the raw log on show before anything ran');
+    const buttons = await page.$$eval('#cliActions button', (bs) => bs.map((b) => b.textContent.trim()));
+    if (buttons.join('|') !== 'Cancel|Fix 2 apps') throw new Error('buttons: ' + buttons.join(', '));
+    await page.click('#cliActions button:has-text("Fix 2 apps")');
+    await page.waitForSelector('#cliPanel .fixrows li[data-key="changed:prowlarr"] .ok:has-text("Fixed")', { timeout: 8000 });
+    if (await page.locator('#cliPanel .fixrows .bad').count()) throw new Error('a row said it didn\'t work');
+    if ((await page.$$eval('#cliActions button', (bs) => bs.map((b) => b.textContent.trim()))).join('|') !== 'Done') throw new Error('not Done alone');
+    await page.click('#cliActions button:has-text("Done")');
+    await page.waitForSelector('#cliPanel', { state: 'hidden', timeout: 3000 });
+  } },
+  // A fix that didn't take: still in the plan read after, its row says Didn't work, with its app's Logs; Try again.
+  { name: 'Fix it says which app it couldn\'t fix, with its logs', screen: 'status', mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'navidrome' ? { ...a, health: 'restarting', restarts: 7 } : a)) },
+    fixPlan: { runtime: true, items: [{ kind: 'unwell', apps: [{ id: 'navidrome', name: 'Navidrome' }] }, { kind: 'changed', apps: [{ id: 'prowlarr', name: 'Prowlarr' }] }] },
+    fixPlanAfter: { runtime: true, items: [{ kind: 'unwell', apps: [{ id: 'navidrome', name: 'Navidrome' }] }] } }, run: async (page) => {
+    await page.click('#fixIt');
+    await page.click('#cliActions button:has-text("Fix 2 apps")', { timeout: 5000 });
+    await page.waitForSelector('#cliPanel .fixrows li[data-key="unwell:navidrome"] .bad:has-text("Didn’t work")', { timeout: 8000 });
+    await page.waitForSelector('#cliPanel .fixrows li[data-key="changed:prowlarr"] .ok', { timeout: 3000 });
+    if ((await page.$$eval('#cliActions button', (bs) => bs.map((b) => b.textContent.trim()))).join('|') !== 'Try again|Done') throw new Error('no Try again');
+    await page.click('#cliPanel .fixrows li[data-key="unwell:navidrome"] button:has-text("Logs")');
+    await page.waitForSelector('#cliPanel', { state: 'hidden', timeout: 3000 });
+    await page.waitForSelector('#appLog', { timeout: 5000 });
+  } },
+  // Nothing to fix: says so, with Close alone (it offered Fix these over "nothing to fix" before).
+  { name: 'Fix it with nothing to fix says so, Close alone', screen: 'status', mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'navidrome' ? { ...a, health: 'restarting', restarts: 7 } : a)) } }, run: async (page) => {
+    await page.click('#fixIt');
+    await page.waitForSelector('#cliPanel .fixclear:has-text("All apps running")', { timeout: 5000 });
+    if ((await page.textContent('#cliTitle')).trim() !== 'Nothing to fix') throw new Error('title: ' + await page.textContent('#cliTitle'));
+    if ((await page.$$eval('#cliActions button', (bs) => bs.map((b) => b.textContent.trim()))).join('|') !== 'Close') throw new Error('more than Close');
+    if (await page.locator('#cliPanel .fixrows').count()) throw new Error('rows with nothing to fix');
   } },
   { name: 'No Fix it when all is well', screen: 'status', run: async (page) => {
     await page.waitForSelector('#tiles .tile', { timeout: 5000 });
