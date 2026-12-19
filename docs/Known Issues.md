@@ -72,6 +72,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0066 | Home's More… items doing nothing in the real Mac app | Medium | MERGED |
 | ISSUE-0068 | Finances' eye on the web page: a bare *403 Forbidden* | Medium | MERGED |
 | ISSUE-0074 | The window's frame shifting between Settings and the other screens: the fix not yet seen on the real Mac | Medium | MERGED |
+| ISSUE-0075 | Home steady while Update all runs, not yet watched on the real Mac | Low | MERGED |
 | ISSUE-0073 | Finances' third-wide cards in a split window not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0072 | Settings › Library's grouped settings not yet seen against the real Mac's `.env` | Low | MERGED |
 | ISSUE-0069 | Settings' fields in one column, Saved and Restart, not yet seen on the real Mac | Low | MERGED |
@@ -91,6 +92,14 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 The owner's screenshots (Dec 19, 0.63.3): Settings drew the sidebar's three and the page title about 35px higher than Home › Backups, so every switch jumped. Chromium draws both alike, so the cause is read from the pictures: the sidebar's own box (overflow hidden, which script and focus can still scroll) and the page's root scrolled in WebKit. The window's frame now can't scroll at all (`overflow:clip` on the body and the sidebar, the root `hidden`, no overscroll bounce); only the page and the sidebar's list scroll. A smoke grows the sidebar past the window and asks it to scroll: it stays put.
 
 **Verify on the Mac (MERGED; the steps come once a release has it):** click Home, Library, Finances, Settings, then Settings › Storage and Setup: Home, Library and Finances in the sidebar, and the page's title, stay at the same height on every one.
+
+---
+
+## ISSUE-0075: Home steady while Update all runs, not yet watched on the real Mac
+
+The owner (Dec 19, 0.63.3): Home was jumpy while Update all ran in the background. Each app restarts as it is updated, so its category grew a stopped line, an amber *3 of 4* and a *Fix* pill, then took them back. Now an app the running job is building, replacing or starting (or started in the last two minutes, not failed) counts as running on Home and says *Updating* on its tile (`web/src/job/busy.ts`); an app stopped outside the job still shows stopped, amber, with *Fix*.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** on Home click *Update apps* › *Update all*, hide the sheet, and watch Home's categories while it runs: no row grows a second line or turns amber, and an app being restarted says *Updating* in its category.
 
 ---
 

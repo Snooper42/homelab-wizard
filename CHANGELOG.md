@@ -133,6 +133,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 
 <!-- The iPhone and iPad app (lane 4): add a line just below this one. -->
 - **Steady from screen to screen:** on the Mac, Settings no longer draws the sidebar's Home, Library and Finances and the page higher than the other screens do; Home › Backups' *Last backup* stays on one line.
+- **Home holds still while apps update:** an app being updated in the background says *Updating*; its category no longer flashes a stopped line, an amber count and *Fix* while it restarts.
 - **Finances' cards in a narrow window:** cards picked a third wide go two across, then one, as the window narrows, instead of staying three across with each name a letter a line.
 - **This Month on the Homelab app's Transactions reads the computer's month:** it took the phone's own date where the rest of Finances takes the computer's, said *-$0* when nothing had gone out, and showed three zeros on a month with nothing in it yet. Now it follows the computer's today, nothing out is $0, and an empty month says *Nothing yet this month.* At the largest text its heading no longer fills the screen.
 <!-- Lane A (the system side): add a line just below this one. -->
