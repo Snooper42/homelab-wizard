@@ -26,7 +26,22 @@ static long long importantFree(const char *path, char *why, int size) {
 */
 import "C"
 
-import "unsafe"
+import (
+	"unsafe"
+
+	"github.com/Snooper42/homelab-wizard/internal/diskspace"
+)
+
+// Every free figure the app shows (Home, Analytics, Storage, Setup) is
+// macOS's own available, read here through Foundation rather than by the
+// CLI's osascript: the owner's Mac said 47 GB free in the app and 191 GB in
+// System Settings (Dec 19).
+func init() {
+	diskspace.ImportantUsage = func(path string) (uint64, bool) {
+		n, _ := importantFree(path)
+		return uint64(max(n, 0)), n > 0 // #nosec G115 -- not negative
+	}
+}
 
 // purgeable is what macOS could free on the volume holding path beyond
 // free (the bytes the homelab can write now, statfs's): the part of
