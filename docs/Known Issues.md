@@ -71,6 +71,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0067 | Update apps' rows not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0066 | Home's More… items doing nothing in the real Mac app | Medium | MERGED |
 | ISSUE-0068 | Finances' eye on the web page: a bare *403 Forbidden* | Medium | MERGED |
+| ISSUE-0072 | Settings › Library's grouped settings not yet seen against the real Mac's `.env` | Low | MERGED |
 | ISSUE-0065 | Settings' General, This Mac, Appearance and the disk colours not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0057 | An app to add's new page not yet looked at in the real Mac app | Low | MERGED |
 | ISSUE-0059 | Free space with what macOS purges, and the Mac's memory in use, not yet read on the real Mac | Medium | MERGED |
@@ -78,6 +79,14 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0062 | Homelab Wizard's own memory: the smaller logos not yet measured on the real Mac | Low | MERGED |
 | ISSUE-0056 | Setup's three stages and Worth doing not yet seen on the real Mac's steps | Low | MERGED |
 | ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | MERGED |
+
+---
+
+## ISSUE-0072: Settings › Library's grouped settings not yet seen against the real Mac's `.env`
+
+The Settings handoff, PR 3: Library's page shows its everyday settings in four boxes, with pop-ups for the ones that take a few known words (`TIDY_INBOX_WHEN`, `TIDY_LYRICS`, `TIDY_VIDEO_CODEC`, `TIDY_TDARR_PACE`, `TIDY_MUSIC_ENGINE`). A value the pop-up doesn't know stays shown as it is. No default changed. Proved against the preview's `.env.example` only.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** open Settings › Library. Each pop-up shows what `grep -E 'TIDY_(INBOX_WHEN|LYRICS|VIDEO_CODEC|TDARR_PACE)' .env` says, and *Clear leftovers nightly* matches `TIDY_SCRUB`. Opening the page shows no *Save* button.
 
 ---
 
