@@ -85,3 +85,25 @@ func TestConfigHashesOfAServiceInAnothersNetwork(t *testing.T) {
 		t.Errorf("without Compose's JSON: %v %v", h, err)
 	}
 }
+
+// An old Gluetun left stopped beside the running one (a recreate that stopped
+// half-way): the apps in its network are hashed with the running one's ID,
+// so one still in the dead network reads as changed and Fix makes it again
+// (the owner's Mac, Dec 19: Prowlarr answered 502 and Fix found nothing).
+func TestConfigHashesUseTheRunningContainersNetwork(t *testing.T) {
+	ctx := context.Background()
+	fake := &FakeRunner{Containers: []FakeContainer{
+		{Name: "homelab_media_automation-gluetun-1", Image: "qmcgaw/gluetun", Running: true, Project: "homelab_media_automation", Service: "gluetun"},
+		{Name: "homelab_media_automation-qbittorrent-1", Image: "qbittorrent", Running: true, Project: "homelab_media_automation", Service: "qbittorrent", NetworkMode: "container:id2"},
+		{Name: "id2_homelab_media_automation-gluetun-1", Image: "qmcgaw/gluetun", Running: false, Project: "homelab_media_automation", Service: "gluetun"},
+	}}
+	r := &hashRunner{FakeRunner: fake}
+	c := &Client{Runner: r, Bin: "docker"}
+	p := Project{Dir: "/h", ComposeFile: "/h/media-automation.yaml", EnvFile: "/none", Name: "homelab_media_automation"}
+	if _, err := c.ConfigHashes(ctx, p); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(r.overlay, "qbittorrent:\n    network_mode: \"container:id0\"") || strings.Contains(r.overlay, "id2") {
+		t.Errorf("hashed with the stopped Gluetun, not the running one:\n%s", r.overlay)
+	}
+}
