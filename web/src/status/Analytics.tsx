@@ -1,5 +1,5 @@
 import { render } from 'preact';
-import { useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { catLabel } from '../choose/InstallSheet';
 import { AppMark } from '../parts/AppMark';
 import { Card } from '../parts/Card';
@@ -156,6 +156,20 @@ export function diskByApp(storage: storage.Record | null, catalog: api.Catalog |
 export function Analytics({ stats, totals, cores, ram, disk, storage, apps, catalog, icons, page, pressure, stop }: AnalyticsProps) {
   const [all, setAll] = useState(false);
   const [sort, setSortNow] = useState(keptSort);
+  // The header picked stays where it was on the screen as the rows reorder: WebKit has no scroll anchoring, and the
+  // page jumped to the middle on a sort (the owner, Dec 19).
+  const held = useRef<{ el: Element; top: number } | null>(null);
+  useLayoutEffect(() => {
+    const h = held.current;
+    held.current = null;
+    const m = h?.el.closest('main');
+    if (!h || !m) return;
+    const keep = () => { if (h.el.isConnected) m.scrollTop += h.el.getBoundingClientRect().top - h.top; };
+    keep();
+    // And once more on the next frame, for a scroll the engine makes after the rows are moved.
+    const f = requestAnimationFrame(keep);
+    return () => cancelAnimationFrame(f);
+  }, [sort]);
   const [cat, setCat] = useState('');
   const [stack, setStack] = useState('');
   const [find, setFind] = useState('');
@@ -200,14 +214,15 @@ export function Analytics({ stats, totals, cores, ram, disk, storage, apps, cata
   const filtered = !!(cat || stack || q);
   const many = !filtered && !all && rows.length > 10;
   const most = Math.max(1, ...ids.map((id) => mem[id] || 0));
-  const setSort = (key: SortKey) => {
+  const setSort = (key: SortKey, from?: Element) => {
+    if (from) held.current = { el: from, top: from.getBoundingClientRect().top };
     const next = { key, down: sort.key === key ? !sort.down : key !== 'app' };
     setSortNow(next);
     try { localStorage.setItem(sortStore, JSON.stringify(next)); } catch { /* kept for now only */ }
   };
   const head = (key: SortKey, label: string, num = true) => (
     <th class={num ? 'num' : undefined} aria-sort={sort.key === key ? (sort.down ? 'descending' : 'ascending') : 'none'}>
-      <button type="button" class="antsort" onClick={() => setSort(key)}>{label}{sort.key === key ? (sort.down ? ' ↓' : ' ↑') : ''}</button>
+      <button type="button" class="antsort" onClick={(e) => setSort(key, (e.currentTarget as Element).closest('thead') || undefined)}>{label}{sort.key === key ? (sort.down ? ' ↓' : ' ↑') : ''}</button>
     </th>
   );
   const sum = (xs: Record<string, number>) => shown.reduce((s, id) => s + (xs[id] || 0), 0);
@@ -262,8 +277,8 @@ export function Analytics({ stats, totals, cores, ram, disk, storage, apps, cata
           <tbody>
             {(many ? rows.slice(0, 10) : rows).map((id) => (
               <tr key={id} class={byId[id] ? 'topage' : undefined} data-app={id} onClick={byId[id] ? () => page(byId[id]) : undefined}>
-                <td><span class="antapp"><AppMark id={id} name={nameOf(id)} icon={icons?.[id] || ''} small />{nameOf(id)}</span></td>
-                <td class="num"><span class="antmem"><span class="antbar"><span style={{ width: `${mem[id] ? Math.max(2, Math.round((mem[id] / most) * 100)) : 0}%` }} /></span>{id in mem ? formatMem(mem[id]) : '—'}</span></td>
+                <td><span class="antapp"><AppMark id={id} name={nameOf(id)} icon={icons?.[id] || ''} small /><span class="antappname">{nameOf(id)}</span></span></td>
+                <td class="num"><span class="antmem"><span class="antbar"><span style={{ width: `${mem[id] ? Math.max(2, Math.round((mem[id] / most) * 100)) : 0}%` }} /></span><span class="antmemfig">{id in mem ? formatMem(mem[id]) : '—'}</span></span></td>
                 <td class="num">{id in cpu ? cpuText(share(cpu[id])) : '—'}</td>
                 <td class="num">{disked[id] ? formatDisk(disked[id]) : '—'}</td>
                 <td class="go">{byId[id] && <button type="button" class="iconbtn" aria-label={`Open ${nameOf(id)}`} onClick={(e) => { e.stopPropagation(); page(byId[id]); }}>›</button>}</td>
