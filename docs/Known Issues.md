@@ -66,6 +66,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0055 | Analytics' disk per app, from the volumes' sizes, not yet read on the real Mac | Low | MERGED |
 | ISSUE-0058 | Fix it and Prowlarr's 502 in Gluetun's network not yet tried on the real Mac | High | MERGED |
 | ISSUE-0060 | Analytics' sort keeping its place not yet tried in the real Mac app | Low | MERGED |
+| ISSUE-0057 | An app to add's new page not yet looked at in the real Mac app | Low | MERGED |
 | ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | MERGED |
 
 ---
@@ -83,6 +84,14 @@ The owner's Mac (Dec 19): a click on a column of Analytics' Apps table jumped th
 The owner's Mac (Dec 19): Home said *Fix 2 apps* and Prowlarr and qBittorrent *Its settings changed: Fix applies them*, Prowlarr's address answered *502 Bad Gateway*, and Fix it said *nothing to fix* before and after **Fix these**. Two causes, both fixed against fakes: the app kept each project's hashes until its compose file or `.env` changed, so a Gluetun made again left hashes with its old ID (now kept only while the project's running containers are the same: `TestChangedAsksAgainWhenAContainerIsMadeAgain`); and the hash of an app in Gluetun's network could be taken with an old, stopped Gluetun's ID, so one left in that dead network read as well (now only the running container: `TestConfigHashesUseTheRunningContainersNetwork`). Not yet seen: that this is what the Mac had (the second cause is the likely one for a 502), and Fix it's recreate bringing Prowlarr back.
 
 **Verify on the Mac (MERGED; the steps come once a release has it):** before updating, `docker ps -a --filter name=gluetun --format '{{.ID}} {{.Names}} {{.Status}}'` and `docker inspect -f '{{.Name}} {{.HostConfig.NetworkMode}}' $(docker ps -q --filter name=prowlarr --filter name=qbittorrent)`. After it, Home › **Fix 2 apps** › **Fix these**: Prowlarr's address opens its page, and *Apply new settings* is gone from both.
+
+---
+
+## ISSUE-0057: An app to add's new page not yet looked at in the real Mac app
+
+An app to add (Dec 19). Every app you haven't installed opens on one page: Install beside its name when it installs alone with nothing to fill in, what it replaces as one green strip with the year's price (the monthly plan on hover), its note's words in one column (Day to day as rows, each tip's subject on its left) and short facts beside them. Checked in Chromium against the fake backend, light and dark, at 1280×800, 1024×720 and a phone's width (`An app to add: …` and `Find an app: …` smokes, the layout checks). Not yet seen: the page in the Mac app's own WebKit, with the real catalog's notes.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** All apps › Vikunja: Install sits at the right of its name, *Replaces Todoist Pro* shows *$60 a year*, and Day to day lists *Add a task fast*, *Views*, *Today* on the left. Then Immich: the Plan card stays in the side column, with Install in it.
 
 ---
 

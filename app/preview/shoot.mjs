@@ -42,7 +42,7 @@ const screens = [
   { name: 'Status, Analytics', screen: 'status', before: async (page) => { await page.click('#statusSide button[data-key="analytics"]', { timeout: 5000 }); await page.waitForSelector('#statusPart .antpage', { timeout: 5000 }); } },
   { name: "Status, a category's page", screen: 'status', before: async (page) => { await page.click('#statusSide button[data-key="media"]', { timeout: 5000 }); await page.waitForSelector('#statusPart .cattile', { timeout: 5000 }); } },
   { name: 'Find an app', screen: 'status', before: async (page) => { await page.evaluate(() => window.__emit('navigate', 'choose')); await page.waitForSelector('#statusPart .catpage', { timeout: 5000 }); } },
-  { name: 'An app’s page to add', screen: 'status', before: async (page) => { await page.evaluate(() => window.__emit('navigate', 'choose')); await page.click('#statusPart .cattile.toadd[data-app="kavita"] .catname', { timeout: 5000 }); await page.waitForSelector('#storePlan #plan .planLead', { timeout: 5000 }); } },
+  { name: 'An app’s page to add', screen: 'status', before: async (page) => { await page.evaluate(() => window.__emit('navigate', 'choose')); await page.click('#statusPart .cattile.toadd[data-app="kavita"] .catname', { timeout: 5000 }); await page.waitForSelector('#storePlan #installBtn', { timeout: 5000 }); } },
   { name: 'Backups', screen: 'backups' },
   { name: 'Setup', screen: 'setup' },
   // The runtime down and no folder yet; each system's hint and folder are its own (systems).
