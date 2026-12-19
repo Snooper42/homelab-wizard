@@ -1,0 +1,28 @@
+package api
+
+// UpdatePlan is homelab update --all --json (versioned; add fields only): the apps Update apps would update, each
+// with what its update brings as far as its project's releases say, and the apps held back. A page shows a row per
+// app with a newer release; it changes nothing.
+type UpdatePlan struct {
+	Apps []UpdateApp `json:"apps"`
+	// Held are the apps the owner held (Hold updates on its page): update --all leaves them alone.
+	Held []FixApp `json:"held"`
+}
+
+// UpdateApp is one app update --all would update.
+type UpdateApp struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	// News is what its releases say: "new" (a release newer than the one it runs), "current" (it runs the newest),
+	// "newer" (a newest release is known, but the version it runs is not labelled or not among them), or "" (nothing
+	// known: no releases page, or GitHub didn't answer in time).
+	News string `json:"news"`
+	// Running is the version it runs, when its image says.
+	Running string `json:"running,omitempty"`
+	// Newest is the newest release's tag, when one is known.
+	Newest string `json:"newest,omitempty"`
+	// Releases counts the releases newer than Running (News "new").
+	Releases int `json:"releases,omitempty"`
+	// Page is its project's releases page.
+	Page string `json:"page,omitempty"`
+}

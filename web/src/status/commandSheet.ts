@@ -12,6 +12,7 @@ import { loadStatus, offerUndo, pending, refreshUnkept, setPending } from '../sc
 import { Buttons, mountSheet, PhoneCode, type SheetButton, type SignInGroup, type SignInRow, SignIns } from '../sheets/Sheet';
 import { ReleaseNotes } from './ReleaseNotes';
 import { type FixRow, FixRows, fixLabel, fixRows } from './FixRows';
+import { type UpdateView, UpdateRows, updateView } from './UpdateRows';
 import { pageOpener } from './actions';
 import { versionOf } from '../page/words';
 
@@ -326,4 +327,78 @@ export async function fixFlow() {
       loadStatus();
     } },
   ]);
+}
+
+/** The apps an update's log says moved to a new image (SayUpdated's "Updated: Immich v3.4.3 → v4.0.0, ntfy (a newer build)."). */
+export function updatedNames(log: string): string[] {
+  const line = log.split('\n').map((l) => l.trim()).find((l) => l.startsWith('Updated: ') && !l.includes('homelab rollback'));
+  if (!line) return [];
+  return line.slice('Updated: '.length).replace(/\.$/, '').split(', ').map((e) => e.replace(/ \(a newer build\)$/, '').replace(/ \S+ → \S+$/, ''));
+}
+
+// Update apps (the owner, Dec 19: "Hideous"; the Fix it sheet's way): a row per app with a newer release, what it
+// runs → the newest, What's new on its right; the rest folded in a count; the held in a line. Update all runs
+// homelab update --all --apply, its log under Show details; then each row says Updated or Not updated · Logs.
+export async function updateFlow() {
+  if (sheetBusy()) return;
+  const panel = $('cliPanel'), log = $('cliLog'), details = $('cliDetails') as HTMLDetailsElement, plan = $('cliPlan');
+  if (cliStop) cliStop();
+  clearJob('cli');
+  cliProgress(null);
+  panel.hidden = false;
+  log.hidden = false;
+  log.textContent = '';
+  details.open = false;
+  $('cliTitle').textContent = 'Update apps';
+  let open = true;
+  const close = () => { open = false; panel.hidden = true; };
+  const logs = (id: string) => { close(); pageOpener.open(id); requestAnimationFrame(() => document.getElementById('appLog')?.scrollIntoView({ block: 'start' })); };
+  const draw = (view: UpdateView) => mountSheet($('cliApps'), vnode(UpdateRows, { view, open: (url: string) => { go().Open(url); }, logs }));
+  mountSheet($('cliApps'), null);
+  plan.textContent = 'Looking…';
+  plan.hidden = false;
+  cliButtons([{ label: 'Cancel', onClick: close }]);
+  let view: UpdateView;
+  try { view = updateView(await go().UpdatePlan()); } catch (e) { showError(e); close(); return; }
+  if (!open) return;
+  plan.hidden = true;
+  plan.textContent = '';
+  if (!view.total) {
+    $('cliTitle').textContent = 'Nothing to update';
+    draw(view);
+    cliButtons([{ label: 'Close', primary: true, onClick: close }]);
+    return;
+  }
+  const n = view.rows.length;
+  draw(view);
+  const run = async () => {
+    const title = 'Update all apps now';
+    // Running: the job's own rows (a logo and a bar per app, jobs.ts) in the rows' place, its log under Show details.
+    clearJob('cli');
+    details.open = true;
+    runInSheet(title);
+    cliButtons([hideButton]);
+    const off = window.runtime.EventsOn('cli:log', (line) => { log.textContent += line + '\n'; log.scrollTop = log.scrollHeight; });
+    let failed = false;
+    try {
+      await inTurn(title, async () => {
+        startJob('cli');
+        try { await go().Homelab('update-all', '', true); } catch (err) { failed = true; throw err; } finally { bgEnd(failed); }
+      }, (behind) => { log.textContent += waitWords(behind) + '…\n'; bgProgress(0, waitWords(behind)); });
+    } catch (err) { log.textContent += errorText(err) + '\n'; }
+    if (typeof off === 'function') off();
+    details.open = false;
+    // Done, the bar goes (the title and rows say it); a failure keeps it, red, with where to look.
+    cliProgress(failed ? 'failed' : null);
+    const moved = updatedNames(log.textContent || '');
+    const done = { ...view, rows: view.rows.map((r) => ({ ...r, state: moved.includes(r.name) ? 'updated' as const : 'same' as const })) };
+    draw(done);
+    $('cliTitle').textContent = moved.length ? `Updated ${moved.length} ${moved.length === 1 ? 'app' : 'apps'}` : 'Nothing updated';
+    cliButtons([{ label: 'Done', primary: true, onClick: close }]);
+    loadStatus();
+  };
+  // Every app's image is pulled, whatever its releases say (a rebuilt image keeps its version): Update all either way.
+  cliButtons(n
+    ? [{ label: 'Cancel', onClick: close }, { label: 'Update all', primary: true, onClick: run }]
+    : [{ label: 'Update all', onClick: run }, { label: 'Close', primary: true, onClick: close }]);
 }

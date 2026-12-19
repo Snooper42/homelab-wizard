@@ -68,6 +68,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0058 | Fix it and Prowlarr's 502 in Gluetun's network not yet tried on the real Mac | High | MERGED |
 | ISSUE-0060 | Analytics' sort keeping its place not yet tried in the real Mac app | Low | MERGED |
 | ISSUE-0064 | Settings' sidebar corner, pinned search and Apps not yet seen on the real Mac | Low | MERGED |
+| ISSUE-0067 | Update apps' rows not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0065 | Settings' General, This Mac, Appearance and the disk colours not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0057 | An app to add's new page not yet looked at in the real Mac app | Low | MERGED |
 | ISSUE-0059 | Free space with what macOS purges, and the Mac's memory in use, not yet read on the real Mac | Medium | MERGED |
@@ -75,6 +76,14 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0062 | Homelab Wizard's own memory: the smaller logos not yet measured on the real Mac | Low | MERGED |
 | ISSUE-0056 | Setup's three stages and Worth doing not yet seen on the real Mac's steps | Low | MERGED |
 | ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | MERGED |
+
+---
+
+## ISSUE-0067: Update apps' rows not yet seen on the real Mac
+
+The owner's screenshot (Dec 19): Update apps listed every app's *is the newest release* line. Its sheet now reads `homelab update --all --json` (`api.UpdatePlan`, add-only) and draws a row per app with a newer release, the rest folded, the held in a line; after *Update all*, each row says *Updated ✓* or *No newer image* (from the run's *Updated:* line). The web page reads it through `homelab serve` (`UpdatePlan`). Proved against fakes only (`TestUpdatePlanJSON` with a fake GitHub, the preview's `Update apps: a row per app…`, `Update apps, once done…`, layout entries *Update apps, …*).
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** on Home click *Update apps*: Immich's row (or whichever has a newer release) shows its versions and *What’s new* opens its releases page; *N up to date* opens to the list. Click *Update all*: the per-app bars while it runs, then *Updated N apps* and *Updated ✓* on each row it moved.
 
 ---
 

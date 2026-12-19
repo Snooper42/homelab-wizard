@@ -519,7 +519,7 @@ export const homeLooksSmokes = [
   } },
   { name: 'Keyboard: Tab and Shift+Tab stay inside an open sheet, before and after its job', screen: 'status', mock: { jobApps: { 'update-all': ['navidrome', 'vikunja', 'mealie'] } }, run: async (page) => {
     await page.click('#updateAll', { timeout: 5000 });
-    await page.waitForSelector('#cliActions button:has-text("Update them")', { timeout: 5000 });
+    await page.waitForSelector('#cliActions button:has-text("Update all")', { timeout: 5000 });
     const walk = async (key) => {
       const out = [];
       for (let i = 0; i < 8; i++) {
@@ -530,8 +530,8 @@ export const homeLooksSmokes = [
     };
     let out = [...await walk('Tab'), ...await walk('Shift+Tab')];
     if (out.length) throw new Error(`the focus left the sheet for ${out.join(', ')}`);
-    await page.click('#cliActions button:has-text("Update them")');
-    await page.waitForSelector('#cliActions button:has-text("Close")', { timeout: 8000 });
+    await page.click('#cliActions button:has-text("Update all")');
+    await page.waitForSelector('#cliActions button:text-is("Done")', { timeout: 8000 });
     out = [...await walk('Tab'), ...await walk('Shift+Tab')];
     if (out.length) throw new Error(`after the job, the focus left the sheet for ${out.join(', ')}`);
     await page.keyboard.press('Escape');
@@ -542,7 +542,7 @@ export const homeLooksSmokes = [
     await page.setViewportSize({ width: 860, height: 560 });
     await page.evaluate(() => document.documentElement.style.setProperty('--zoom', '2'));
     await page.click('#updateAll', { timeout: 5000 });
-    await page.click('#cliActions button:has-text("Update them")', { timeout: 5000 });
+    await page.click('#cliActions button:has-text("Update all")', { timeout: 5000 });
     await page.waitForSelector('#cliApps .jobwords', { timeout: 5000 });
     const cut = await page.$$eval('#cliApps .jobwords', (w) => w.filter((e) => e.textContent.trim() && e.scrollWidth > e.clientWidth + 1 && e.clientWidth < 120).map((e) => e.textContent.trim()));
     if (cut.length) throw new Error(`cut to a few letters: ${cut.join(', ')}`);
@@ -591,7 +591,7 @@ export const homeLooksSmokes = [
   } })),
   { name: 'Keyboard: a command sheet still takes the focus, not a field', screen: 'status', mock: { jobApps: { 'update-all': ['navidrome', 'vikunja', 'mealie'] } }, run: async (page) => {
     await page.click('#updateAll', { timeout: 5000 });
-    await page.waitForSelector('#cliActions button:has-text("Update them")', { timeout: 5000 });
+    await page.waitForSelector('#cliActions button:has-text("Update all")', { timeout: 5000 });
     await page.waitForTimeout(300);
     const f = await page.evaluate(() => { const e = document.activeElement; return e.closest('.panel.sheet') && !e.matches('input, select, textarea') ? '' : `${e.tagName.toLowerCase()} "${(e.textContent || '').trim().slice(0, 20)}"`; });
     if (f) throw new Error(`the focus is on ${f}`);

@@ -8,6 +8,14 @@ import { newStack, pick, settingsPage, stackPage, toStacks, toStatusPart, webSet
 import { finTab } from './steps-finances.mjs';
 import { tidyTab } from './steps-library.mjs';
 import { mirrorMock, noHomelab } from './mirror.mjs';
+// Update apps' layout plan: Immich with a known newer release, Tailscale whose version isn't labelled, the rest up to
+// date or not known, one held.
+const layoutUpdatePlan = { apps: [
+  { id: 'immich', name: 'Immich', news: 'new', running: 'v3.4.3', newest: 'v4.0.0', releases: 1, page: 'https://github.com/immich-app/immich/releases' },
+  { id: 'tailscale', name: 'Tailscale', news: 'newer', newest: 'v1.106.7', page: 'https://github.com/tailscale/tailscale/releases' },
+  ...['vikunja', 'mealie', 'navidrome', 'jellyfin', 'vaultwarden', 'paperless', 'ntfy', 'audiobookshelf', 'calibre-web', 'komga'].map((id) => ({ id, name: id, news: 'current' })),
+  { id: 'couchdb', name: 'CouchDB', news: '' },
+], held: [{ id: 'sonarr', name: 'Sonarr' }] };
 // Opens every pop-up it finds on the screen and says which is cut off, out of the window, covered, or far from what opened it.
 const popupsWhole = async () => {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -179,6 +187,10 @@ const layoutScreens = [
   // Fix it (the owner's mock-up, Dec 19): a row per app, then each one's result.
   ['Fix it, three apps', 'status', async (page) => { await page.click('#fixIt', { timeout: 5000 }); await page.waitForSelector('#cliPanel .fixrows li', { timeout: 5000 }); }, { mock: { status: { ...status, missing: 0, apps: status.apps.filter((a) => a.state === 'running').map((a) => (a.id === 'navidrome' ? { ...a, health: 'restarting', restarts: 7 } : a)) }, fixPlan: { runtime: true, items: [{ kind: 'unwell', apps: [{ id: 'navidrome', name: 'Navidrome' }] }, { kind: 'changed', apps: [{ id: 'prowlarr', name: 'Prowlarr' }, { id: 'qbittorrent', name: 'qBittorrent' }] }] }, fixPlanAfter: { runtime: true, items: [{ kind: 'unwell', apps: [{ id: 'navidrome', name: 'Navidrome' }] }] } } }],
   ['Fix it, one that didn’t work', 'status', async (page) => { await page.click('#fixIt', { timeout: 5000 }); await page.click('#cliActions button.primary', { timeout: 5000 }); await page.waitForSelector('#cliPanel .fixrows .bad', { timeout: 8000 }); }, { mock: { status: { ...status, missing: 0, apps: status.apps.filter((a) => a.state === 'running').map((a) => (a.id === 'navidrome' ? { ...a, health: 'restarting', restarts: 7 } : a)) }, fixPlan: { runtime: true, items: [{ kind: 'unwell', apps: [{ id: 'navidrome', name: 'Navidrome' }] }, { kind: 'changed', apps: [{ id: 'prowlarr', name: 'Prowlarr' }, { id: 'qbittorrent', name: 'qBittorrent' }] }] }, fixPlanAfter: { runtime: true, items: [{ kind: 'unwell', apps: [{ id: 'navidrome', name: 'Navidrome' }] }] } } }],
+  // Update apps as Fix it (the owner, Dec 19): a row per newer release, the rest folded; done, each row's result.
+  ['Update apps, two updates and the rest folded open', 'status', async (page) => { await page.click('#updateAll', { timeout: 5000 }); await page.click('#cliPanel .updrest summary', { timeout: 5000 }); }, { mock: { updatePlan: layoutUpdatePlan } }],
+  ['Update apps, done', 'status', async (page) => { await page.click('#updateAll', { timeout: 5000 }); await page.click('#cliActions button:text-is("Update all")', { timeout: 5000 }); await page.waitForSelector('#cliActions button:text-is("Done")', { timeout: 10000 }); }, { mock: { updatePlan: layoutUpdatePlan, cliLog: { 'update-all': ['Updated: Immich v3.4.3 → v4.0.0.', 'Already up to date: Vikunja.'] } } }],
+  ['Update apps, every app on its newest release', 'status', async (page) => { await page.click('#updateAll', { timeout: 5000 }); await page.waitForSelector('#cliPanel .fixclear', { timeout: 5000 }); }, { mock: { updatePlan: { apps: [{ id: 'vikunja', name: 'Vikunja', news: 'current' }], held: [] } } }],
   // Connect apps as a sheet (the owner, Dec 18): what needs attention by app, what connected folded below it.
   ['Connect apps, two apps need attention', 'status', async (page) => { await page.click('#statusMore', { timeout: 5000 }); await page.click('#connect'); await page.waitForSelector('#connectAgain:not([disabled])', { timeout: 8000 }); await page.click('#connectSheet .trouble[data-app="droppedneedle"] .connectmore'); },
     { mock: { wireLinks: wiredLinks } }],
