@@ -59,7 +59,16 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0048 | The first run's Welcome not yet run on a fresh folder on a real Mac | Medium | MERGED |
 | ISSUE-0049 | Install OrbStack with Homebrew, and Home mode on the Mac's own Tailscale, not yet run on a real Mac | Medium | MERGED |
 | ISSUE-0050 | The sidebar's resizing, Categories fold and the back bar not yet tried in the real Mac app | Low | MERGED |
+| ISSUE-0051 | An app to add's shorter page not yet tried with a key already in the real `.env` | Medium | MERGED |
 | ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | MERGED |
+
+---
+
+## ISSUE-0051: An app to add's shorter page not yet tried with a key already in the real `.env`
+
+UI PR 2 (Dec 18). On an app to add, a setting `.env` holds already is one row, *Set · Change*, with no field: nothing is sent for it, so `homelab install` keeps the saved value (the preview's fake install is checked to receive no value for it). *Change* opens an empty, hidden field, and only what is typed there is sent. Install sits under the plan, above the settings, and the plan no longer scrolls inside itself. Checked in Chromium against the fake backend only.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** with the ProtonVPN key already in `.env`, open qBittorrent or SABnzbd from Media automation: the key is one row, *Set*. Install it, then compare the key in `.env` with what it was before: unchanged.
 
 ---
 

@@ -80,7 +80,7 @@ export function showStore(key: string, trail: Crumb[]) {
   ].filter(Boolean) as string[] : [];
   if (app) askGuide(app.id);
   mountStore($('storeHead'), $('storeFacts'), $('storeNotes'), {
-    app, set, catalog, icons: appIcons, notes, trail,
+    app, set, catalog, icons: appIcons, notes, trail, states: Object.fromEntries(Object.values(statusById || {}).map((a) => [a.id, a.state])),
     guide: app ? guides[app.id] : undefined, offers: offerRows,
     openURL: (url) => { Promise.resolve(go().Open(url)).catch(showError); },
     here: set ? set.apps.filter((id) => ['running', 'stopped'].includes(statusById[id]?.state || '')) : [],

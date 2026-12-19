@@ -80,6 +80,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     StartRuntime() { M.host = { ...M.host, runtimeOK: true, runtimeFound: 'OrbStack, engine 28.3.0' }; return later(null); },
     CreateHomelab() { M.host = { ...M.host, rootOK: true, kit: false, root: M.host.newRoot }; return later(M.host); },
     Plan(tokens, filled = {}) {
+      M.planSent = { ...filled };
       const running = new Set(M.status.apps.filter((a) => a.state === 'running').map((a) => a.id));
       const start = [];
       const added = {};
@@ -87,7 +88,8 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       for (const id of tokens) {
         const preset = M.catalog.presets.find((p) => p.id === id || p.token === id);
         for (const a of preset ? preset.apps : [id]) {
-          const needs = (x) => (appByID(x).inputs || []).filter((k) => !filled[k]);
+          // As homelab plan does: a setting .env holds already is not asked for again.
+          const needs = (x) => (appByID(x).inputs || []).filter((k) => !filled[k] && !(M.settings || []).some((s) => s.key === k && s.set));
           const dep = (appByID(a).dependsOn || []).find((d) => needs(d).length);
           if (dep) { waiting.push({ app: dep, reason: `set ${needs(dep).join(', ')} in .env first` }, { app: a, reason: `needs ${appByID(dep).name}` }); continue; }
           if (needs(a).length) { waiting.push({ app: a, reason: `set ${needs(a).join(', ')} in .env first` }); continue; }
@@ -116,8 +118,10 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       for (const id of ids) { u(id, 'starting', 'Starting'); await later(null, 90); }
       for (const id of ids) { u(id, 'running', 'Running', -1, true); await later(null, 60); }
     },
-    async Install(tokens) {
+    async Install(tokens, filled = {}) {
       (M.installed ||= []).push(...tokens);
+      // What the install was sent to write into .env: a key left as it was is never in it.
+      M.installSent = { ...filled };
       const steps = [['env'], ['folders'], ['start', tokens]];
       for (const [i, [name, apps]] of steps.entries()) {
         emit('progress', { step: i + 1, steps: steps.length, name, apps, done: false });
