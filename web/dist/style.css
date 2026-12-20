@@ -4267,3 +4267,5 @@ html:not(.companion) nav[aria-label="Screens"] { overflow:clip; }
 #antDisk .antline .dlegend { margin:0; display:inline-flex; gap:2px 14px; }
 #antDisk .antline .dlegend li { gap:5px; }
 #antDisk .antline .dlegend .dot { margin:0; }
+/* Fix it, Update apps and Remove old containers: the buttons stand clear of the rows above them (the owner, Dec 20: 2px). */
+#cliPanel:has(.fixrows, .fixclear, .updrows) #cliActions { margin-top:14px; }

@@ -73,6 +73,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0068 | Finances' eye on the web page: a bare *403 Forbidden* | Medium | MERGED |
 | ISSUE-0079 | Storage's split bar and Measure now not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0076 | Remove old containers' rows not yet seen against the real Mac's old containers | Low | MERGED |
+| ISSUE-0077 | Updating left on Home's tiles after the updates finished | Medium | MERGED |
 | ISSUE-0074 | The window's frame shifting between Settings and the other screens: the fix not yet seen on the real Mac | Medium | MERGED |
 | ISSUE-0075 | Home steady while Update all runs, not yet watched on the real Mac | Low | MERGED |
 | ISSUE-0073 | Finances' third-wide cards in a split window not yet seen on the real Mac | Low | MERGED |
@@ -95,6 +96,12 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 The owner (Dec 20): "improve the storage UI with like a legend and stacked chart with the different media types", and the folder fields ended at different places in a narrow window. Each disk's bar is now split by what takes it (`app.Disk.parts`, new and add-only, from `diskspace.Parts`): the libraries, and now the photos, downloads and backups folders too, measured nightly with each app's folder, by the space they take on disk (a Proton Drive file that is only online counts nothing). *Measure now* measures them again on the spot (`MeasureStorage`); it only reads. A disk getting full keeps its yellow or red fill, the legend still saying what takes it. In a narrow window the buttons keep their slot, so every field ends at the same place.
 
 **Verify on the Mac (MERGED; the steps come once a release has it):** Settings › Storage, click *Measure now* (a few minutes with a big media drive): *Measuring…*, then each disk's bar in colours with a legend (Movies, TV, Music… with sizes) whose sizes are near what Finder's *Get Info* say; Home's This Mac and Analytics' Drives show the same colours (sizes on hover), and Home's *Check now* refreshes them a minute laters for those folders. Narrow the window to half the screen: every field under Folders ends at the same place.
+
+## ISSUE-0077: Updating left on Home's tiles after the updates finished
+
+The owner's picture (Dec 20, v0.64.x): Network's four tiles said *Updating* after Update all had finished. Home counted an app as updating for 2 minutes after the job's last word about it, the *done* word included, and nothing drew Home again once those 2 minutes were up, so the word stayed until Docker's status next changed. Now an app is *Updating* only while the job works on it; the job's *done* reads the status again at once, and Home reads it again once the 2 minutes for a restart to show are over (`job/busy.ts`; the smoke `Updating goes from an app once the job is done with it`, which fails without the fix). The same pull request leaves a clear gap between the rows and the buttons of Fix it, Update apps and Remove old containers (the owner's picture of *Fix 1 app*: 2px; the smoke `… keep a clear gap above their buttons`).
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** on Home click *Update apps* › *Update all*, and once it says *Updated N apps*, open a category it updated: no tile says *Updating*. Open *Fix 1 app* (or Update apps): the buttons stand clear of the row above them.
 
 ---
 
