@@ -8,11 +8,10 @@ import { Row, Rows } from '../parts/Row';
 import { Segmented } from '../parts/Segmented';
 import { Widget } from '../finances/ui/Widget';
 import { Stat } from '../finances/ui/Amount';
-import type { TidyActions, TidyJob } from './types';
-import { busy, count, size } from './words';
+import type { TidyActions, TidyJob, TidyTab } from './types';
+import { busy, count, names, SECTIONS, size } from './words';
 import { Elsewhere, Go, LibIcon, OnHost } from './shared';
-import { BoxRow } from '../settings/Box';
-import { Fold } from './Fold';
+import { Fold, FoldRow } from './Fold';
 import type { Todo } from './todos';
 
 /** When Tidy Up files what's in the watched folders (TIDY_INBOX_WHEN). */
@@ -63,11 +62,12 @@ export const showIn = osName === 'mac' ? 'Show in Finder' : osName === 'windows'
 
 /** Needs a look: the downloads Tidy Up couldn't place (or Undo put back), each with why, and what the person can
  * say: it's a film, it's an episode, or leave it. Nothing else waits on them. */
-export function NeedsLookWidget({ d, job, act, wide, todos }: { d: library.TidyUp; job: TidyJob | null; act: TidyActions; wide?: boolean;
+export function NeedsLookWidget({ d, job, act, wide, todos, pick }: { d: library.TidyUp; job: TidyJob | null; act: TidyActions; wide?: boolean;
   /** Library's front page: what couldn't be placed, then these chores, in one box of rows (five, then Show all). */
-  todos?: Todo[] }) {
+  todos?: Todo[];
+  /** A chore's name opens its library (its button still does the thing, and opens nothing). */
+  pick?: (t: TidyTab) => void }) {
   const needs = d.needs || [];
-  const [all, setAll] = useState(false);
   if (!needs.length && !todos?.length) return null;
   const opt = (v: string) => v ? [v] : [];
   // What Look it up found, as the choice's id: the name and year it files under.
@@ -118,19 +118,22 @@ export function NeedsLookWidget({ d, job, act, wide, todos }: { d: library.TidyU
     </>}
   </>;
   if (todos) {
-    // The first chore to do (never one that throws things away) has the main button.
+    // What throws things away comes after the rest; the first chore to do then has the main button.
+    todos = [...todos.filter((t) => !t.go?.risky), ...todos.filter((t) => t.go?.risky)];
     const main = todos.find((t) => t.go && !t.go.quiet && !t.go.risky && !t.go.onHost);
     const rows = [
-      ...needs.map((x) => <BoxRow key={x.path} lead={<LibIcon kind="inbox" />} name={x.name} sub={<span class="warn">{x.why}</span>}
+      ...needs.map((x) => <FoldRow key={x.path} lead={<LibIcon kind="inbox" />} name={x.name} sub={<span class="warn">{x.why}</span>}
         end={<span class="tidyneedsgo">{buttons(x)}{act.reveal && <button class="small" onClick={() => act.reveal!(x.path)}>{showIn}</button>}<Go label="Leave it" job={job} title={`Leave ${x.name} where it is: it won't be filed`} onClick={() => act.run('inbox', 'leave', [x.path])} /></span>} />),
-      ...todos.map((t, i) => <BoxRow key={t.kind + t.title + i} lead={<LibIcon kind={t.kind} />} name={t.hint ? <>{t.title}<Hover label="" cls="helptip tidyhint" lazy tip={t.hint} /></> : t.title}
+      ...todos.map((t, i) => <FoldRow key={t.kind + t.title + i} lead={<LibIcon kind={t.kind} />} open={pick && (SECTIONS as readonly string[]).includes(t.kind) ? { label: `Open ${names[t.kind]}`, go: () => pick(t.kind as TidyTab) } : undefined}
+        name={t.hint ? <>{t.title}<Hover label="" cls="helptip tidyhint" lazy tip={t.hint} /></> : t.title}
         sub={t.sub ? <span class={t.warn ? 'warn' : undefined}>{t.sub}</span> : undefined}
         end={<>{!!t.gain && <span class="tidygain">{size(t.gain)}</span>}{t.go && (t.go.onHost ? <OnHost /> : <Go label={t.go.label} primary={t === main} job={job} onClick={t.go.run} />)}</>} />),
     ];
-    const cap = 5;
+    // Opened, the whole list: the fold is the one step (a second Show all inside it was one too many).
+    const waiting = needs.length + todos.filter((t) => t.go && !t.away).length;
     return (
-      <Fold id="tidyNeeds" head="Needs you" sub={count(rows.length, 'thing')} foot={rows.length > cap ? <button type="button" class="small" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${rows.length}`}</button> : undefined}>
-        {all ? rows : rows.slice(0, cap)}
+      <Fold id="tidyNeeds" kind="tidyneeds tidyneedslook" head="Needs you" sub={waiting ? count(waiting, 'thing') : rows.length ? 'Nothing to OK' : ''}>
+        {rows}
       </Fold>
     );
   }
@@ -165,8 +168,8 @@ export function TodayWidget({ d, job, act, wide, boxed }: { d: library.TidyUp; j
   if (boxed) {
     if (!today.length) return null;
     return (
-      <Fold id="tidyToday" head="Today" sub={`${today.filter((f) => !f.undone).length} filed · ${today.slice(0, 3).map((f) => f.title).join(', ')}`}>
-        {today.map((f) => <BoxRow key={f.id} lead={<LibIcon kind={f.kind} />} name={f.title} sub={f.undone ? 'Put back where it came from' : f.where}
+      <Fold id="tidyToday" kind="tidytoday" head="Today" sub={`${today.filter((f) => !f.undone).length} filed · ${today.slice(0, 3).map((f) => f.title).join(', ')}`}>
+        {today.map((f) => <FoldRow key={f.id} lead={<LibIcon kind={f.kind} />} name={f.title} sub={f.undone ? 'Put back where it came from' : f.where}
           end={<>{clock(f.at)}{f.undo && !f.undone && !hostOnlyJob('inbox', 'undo') && <Go label="Undo" job={job} title={`Put ${f.title} back where it came from`} onClick={() => act.run('inbox', 'undo', [f.id])} />}</>} />)}
       </Fold>
     );

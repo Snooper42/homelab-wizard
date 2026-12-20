@@ -4416,3 +4416,14 @@ html:not(.companion) nav[aria-label="Screens"] { overflow:clip; }
 #tidy .tidyshrinkline strong { color:var(--text); }
 @media (prefers-reduced-motion: reduce) { #tidy .tidyfoldarrow { transition:none; } }
 @media (max-width: 760px) { #tidy .tidylibs .ovrows { grid-template-columns:minmax(0, 1fr); } #tidy .tidylibs .ovrows li:nth-last-child(2):nth-child(odd) { border-bottom:1px solid var(--line); } }
+#tidy .tidyfoldrows { list-style:none; margin:0; padding:0; }
+#tidy .tidyfoldrows > li + li { border-top:1px solid var(--line); }
+#tidy .tidyfoldrows .boxname strong { font-weight:inherit; }
+.tidyth > button { all:unset; cursor:pointer; color:inherit; font:inherit; }
+.tidyth > button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:3px; }
+.tidyth.r > button { display:block; text-align:right; }
+.tidycovercell { display:flex; align-items:center; }
+.tidytable .tidyempty { padding:12px; }
+#tidy .tidyname { cursor:default; }
+#tidy .tidyname:hover { color:var(--link); }
+#tidy .tidyname:focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:3px; }

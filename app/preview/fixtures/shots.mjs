@@ -54,13 +54,14 @@ const shots = [
     await page.click('#appLog button:has-text("Explain this")', { timeout: 5000 });
     await page.waitForSelector('#appLog .explained .answer', { timeout: 5000 });
   } },
-  // Tidy Up: what to do next beside the drive, the shelf of libraries, and Music's own tab with its steps.
+  // Library's front page: the libraries as Home lists its apps, the drive split by library, the folded lines.
   { name: 'tidy', screen: 'tidy' },
   // Movies' tab: its Space card beside Genres, the two-up row Tidy Up's look lines up with Finances' (L4).
   { name: 'tidy-movies', screen: 'tidy', before: async (page) => { await tidyTab(page, 'Movies'); await page.waitForSelector('#tidy .tidyspace', { timeout: 5000 }); await underBar(page, '#tidy .tidyshrink'); } },
-  // Overview's Genres, its library picked with Finances' switch (L4).
-  { name: 'tidy-genres', screen: 'tidy', before: async (page) => { await tidyTab(page, 'Inbox'); await page.waitForSelector('#tidy .tidybottom .tidygenres', { timeout: 5000 }); await underBar(page, '#tidy .tidyshelf'); } },
-  { name: 'tidy-music', screen: 'tidy', before: async (page) => { await tidyTab(page, 'Music'); await page.waitForSelector('#tidy .tidytrack', { timeout: 5000 }); } },
+  // A library's Genres on its own page (the front page has no chart).
+  { name: 'tidy-genres', screen: 'tidy', before: async (page) => { await tidyTab(page, 'Books'); await page.waitForSelector('#tidy .tidygenres', { timeout: 5000 }); } },
+  // Music: its five steps in one bar, its folds, and its albums.
+  { name: 'tidy-music', screen: 'tidy', before: async (page) => { await tidyTab(page, 'Music'); await page.waitForSelector('#tidy .tidyswap', { timeout: 5000 }); } },
 ];
 
 export { shots };

@@ -11,7 +11,7 @@ export const libraryJobsSmokes = [
   // Arr item 2c: stall rescue's line in Recently done, in words, with the inbox's mark (not the computer's).
   { name: 'Tidy Up: Recently done says when a stuck download was swapped for another', screen: 'tidy', mock: { tidy: { ...tidy, activity: [...tidy.activity,
     { at: tidyAt(0.2), kind: 'downloads', text: 'Nobody was sharing “A Film (2024)” for 6 hours, so Radarr is looking for another.' }] } }, run: async (page) => {
-    const row = page.locator('#tidy .tidydone .fx-rows li:has-text("Nobody was sharing")');
+    const row = page.locator('#tidyDone li:has-text("Nobody was sharing")');
     await row.waitFor({ timeout: 5000 });
     if (!(await row.textContent()).includes('Radarr is looking for another')) throw new Error('the words');
   } },
@@ -19,10 +19,10 @@ export const libraryJobsSmokes = [
   // amount, and its words no longer repeat it; a line from before, its size in its words, reads as it did.
   { name: 'Tidy Up: Recently done puts what a job freed on the right, as Finances does an amount', screen: 'tidy', mock: { tidy: { ...tidy, activity: [...tidy.activity,
     { at: tidyAt(0.5), kind: 'tv', text: 'Extra copies in the Trash', sub: '3 copies · 13 GB freed' }] } }, run: async (page) => {
-    const row = page.locator('#tidy .tidydone .fx-rows li:has-text("Movies shrunk")');
+    const row = page.locator('#tidyDone li:has-text("Movies shrunk")');
     await row.waitFor({ timeout: 5000 });
     const got = await row.evaluate((li) => {
-      const fig = li.querySelector('.tidygain'), sub = li.querySelector('.grow > .muted, .grow > .line'), when = li.querySelector('.tidywhen');
+      const fig = li.querySelector('.tidygain'), sub = li.querySelector('.boxsub'), when = li.querySelector('.tidywhen');
       if (!fig) return { none: true, text: li.textContent };
       const f = fig.getBoundingClientRect(), w = when.getBoundingClientRect(), r = li.getBoundingClientRect();
       return { fig: fig.textContent, also: fig.nextElementSibling?.textContent, sub: sub?.textContent, cls: fig.className, weight: getComputedStyle(fig).fontWeight, right: f.right <= w.left + 1 && f.left > r.left + r.width / 2 };
@@ -30,7 +30,7 @@ export const libraryJobsSmokes = [
     if (got.none) throw new Error(`no figure on the right: ${got.text}`);
     if (got.fig !== '412 GB' || got.also !== ' freed' || got.sub !== '12 files replaced') throw new Error(JSON.stringify(got));
     if (!got.cls.includes('fx-amount') || Number(got.weight) < 600 || !got.right) throw new Error(`not as Finances' amounts: ${JSON.stringify(got)}`);
-    const old = page.locator('#tidy .tidydone .fx-rows li:has-text("Extra copies in the Trash")');
+    const old = page.locator('#tidyDone li:has-text("Extra copies in the Trash")');
     if (await old.locator('.tidygain').count() || !(await old.textContent()).includes('3 copies · 13 GB freed')) throw new Error(`a line from before: ${await old.textContent()}`);
   } },
   // Whatever a run put in the Trash, its line can put back: it asks, then runs the restore with that run.
@@ -96,7 +96,8 @@ export const libraryJobsSmokes = [
     if (!(await page.isDisabled('#tidy .tidyneeds button:text-is("Scan")'))) throw new Error('a second job could start');
     await tidyTab(page, 'Inbox');
     // Every button that does something waits; a switch's choices (Genres' library) only pick what a card shows.
-    if (await page.$('#tidy .fx-board button:enabled:not([role="radio"])')) throw new Error('a button on Overview could start a second job');
+    await page.waitForSelector('#tidyNeeds li button', { timeout: 3000 });
+    if (await page.$('#tidy .tidyfront .boxend button:enabled')) throw new Error('a button on Overview could start a second job');
     await page.click('#tidyJob button:text-is("Stop")');
     await page.waitForFunction(() => window.__MOCK.tidyStopped === true, null, { timeout: 5000 });
     await page.waitForSelector('#tidyJob .jobclose', { timeout: 5000 });

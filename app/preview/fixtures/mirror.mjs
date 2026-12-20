@@ -89,9 +89,9 @@ const mirrorSmokes = [
   { name: 'The mirror: Library is the Mac\'s, its jobs run there, its removals and Undo stay there; General has Disconnect', screen: 'tidy', mock: mirrorMock, run: async (page) => {
     await page.waitForSelector('#tidyRoot h1:text-is("Library")', { timeout: 5000 });
     if (await page.locator('#mirrorTidy').count()) throw new Error('the Only on the Mac stand-in is still there');
-    await page.waitForSelector('#tidyRoot .tidytodo', { timeout: 5000 });
+    await page.waitForSelector('#tidyRoot .tidyneeds li', { timeout: 5000 });
     // Free the old music library removes the old one: Only on the Mac where Free it… was.
-    const free = page.locator('#tidyRoot .tidytodo li', { hasText: 'Free the old music library' });
+    const free = page.locator('#tidyRoot .tidyneeds li', { hasText: 'Free the old music library' });
     if ((await free.locator('.hostonly').textContent()) !== 'Only on the Mac') throw new Error('Free the old music library on the mirror: ' + await free.textContent());
     if (await page.locator('#tidyRoot button:text-is("Free it…")').count()) throw new Error('Free it… is on the mirror');
     // Recently done keeps its lines, without Undo.
@@ -117,13 +117,14 @@ const mirrorSmokes = [
     await page.waitForFunction(() => window.__MOCK.forgot, null, { timeout: 3000 });
     if (await page.isVisible('#error')) throw new Error('a failure: ' + await page.textContent('#error'));
   } },
-  // A figure and its unit on one line in each library's tile (12 GB, never 12 / GB), at the window's narrowest size.
-  { name: 'Library\'s tiles keep each figure with its unit at 1024', screen: 'tidy', run: async (page) => {
+  // A figure and its unit on one line in each library's row and the drive's legend (12 GB, never 12 / GB), at the window's
+  // narrowest size.
+  { name: 'Library\'s rows keep each figure with its unit at 1024', screen: 'tidy', run: async (page) => {
     await page.setViewportSize({ width: 1024, height: 720 });
-    await page.waitForSelector('#tidyRoot .tidytilefacts', { timeout: 5000 });
+    await page.waitForSelector('#tidyRoot .tidylibs .ovname .muted', { timeout: 5000 });
     const split = await page.evaluate(() => {
       const out = [];
-      for (const el of document.querySelectorAll('#tidyRoot .tidytilefacts')) {
+      for (const el of document.querySelectorAll('#tidyRoot .tidylibs .ovname .muted, #tidyRoot .tidydrivecard .dsize, #tidyRoot .tidydrivehead .muted')) {
         const node = el.firstChild;
         if (!node || node.nodeType !== 3) continue;
         for (const m of node.data.matchAll(/(\d[\d.,]*)[\s\u00a0]+([A-Za-z]+)/g)) {
@@ -148,7 +149,7 @@ const mirrorSmokes = [
     if (await page.locator('#tidyReview button:text-is("Undo the last apply")').count()) throw new Error('Undo the last apply on the mirror');
   } },
   { name: 'Library on the Mac itself keeps Free it…, Undo, Add… and Choose files…', screen: 'tidy', run: async (page) => {
-    await page.waitForSelector('#tidyRoot .tidytodo', { timeout: 5000 });
+    await page.waitForSelector('#tidyRoot .tidyneeds li', { timeout: 5000 });
     if (!(await page.locator('#tidyRoot button:text-is("Free it…")').count())) throw new Error('Free it… is gone on the Mac');
     if (!(await page.locator('#tidyRoot .tidydone button:text-is("Undo")').count())) throw new Error('Undo is gone on the Mac');
     if (!(await page.locator('#tidy button:text-is("Choose files…")').count())) throw new Error('Choose files… is gone on the Mac');

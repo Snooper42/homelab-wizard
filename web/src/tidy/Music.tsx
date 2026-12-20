@@ -7,8 +7,7 @@ import { ago } from '../format';
 import type { TidyActions, TidyJob } from './types';
 import { count, factsOf, last, size } from './words';
 import { Go, LibIcon, OnHost } from './shared';
-import { BoxRow } from '../settings/Box';
-import { Fold } from './Fold';
+import { Fold, FoldRow } from './Fold';
 import { Hover } from '../parts/Hover';
 import type { Todo } from './todos';
 import { DoneWidget } from './widgets';
@@ -85,8 +84,8 @@ export function AlbumTable({ act }: { act: TidyActions }) {
   if (!act.items) return null;
   const items = got?.items || [], total = got?.total || 0;
   const col = (key: Sort, label: string, cls = '') => (
-    <button type="button" class={'tidyth ' + cls + (sort === key ? ' on' : '')} aria-sort={sort === key ? (desc ? 'descending' : 'ascending') : undefined}
-      onClick={() => { if (sort === key) setDesc(!desc); else { setSort(key); setDesc(false); } }}>{label}{sort === key ? (desc ? ' ▴' : ' ▾') : ''}</button>
+    <span role="columnheader" class={'tidyth ' + cls + (sort === key ? ' on' : '')} aria-sort={sort === key ? (desc ? 'descending' : 'ascending') : 'none'}>
+      <button type="button" onClick={() => { if (sort === key) setDesc(!desc); else { setSort(key); setDesc(false); } }}>{label}{sort === key ? (desc ? ' ▴' : ' ▾') : ''}</button></span>
   );
   return (
     <section class="tidyalbums" aria-label="Albums">
@@ -96,18 +95,18 @@ export function AlbumTable({ act }: { act: TidyActions }) {
       </div>
       {why && <p class="warn" role="alert">Music couldn't be read: {why}</p>}
       <div class="tidytable" role="table" aria-rowcount={total} ref={box}>
-        <div class="tidytr tidythead" role="row"><span />{col('title', 'Album')}{col('artist', 'Artist')}{col('year', 'Year', 'r')}<span class="tidyth r">Lyrics</span>{col('size', 'Size', 'r')}</div>
+        <div class="tidytr tidythead" role="row"><span role="columnheader"><span class="sr">Cover</span></span>{col('title', 'Album')}{col('artist', 'Artist')}{col('year', 'Year', 'r')}<span role="columnheader" class="tidyth r">Lyrics</span>{col('size', 'Size', 'r')}</div>
         {items.map((it) => (
           <div key={it.id} class="tidytr" role="row" title={it.id}>
-            <Cover it={it} />
-            <span class="t">{it.title}</span>
-            <span class="muted">{it.artist || it.sub}</span>
-            <span class="r muted">{it.year || ''}</span>
-            <span class={'r ' + (it.tracks && !it.lyrics ? 'warn' : 'muted')}>{it.tracks ? `${it.lyrics || 0}/${it.tracks}` : '—'}</span>
-            <span class="r muted">{it.size ? size(it.size) : ''}</span>
+            <span role="cell" class="tidycovercell"><Cover it={it} /></span>
+            <span role="cell" class="t">{it.title}</span>
+            <span role="cell" class="muted">{it.artist || it.sub}</span>
+            <span role="cell" class="r muted">{it.year || ''}</span>
+            <span role="cell" class={'r ' + (it.tracks && !it.lyrics ? 'warn' : 'muted')}>{it.tracks ? `${it.lyrics || 0}/${it.tracks}` : '—'}</span>
+            <span role="cell" class="r muted">{it.size ? size(it.size) : ''}</span>
           </div>
         ))}
-        {got && !items.length && <p class="muted tidyempty">{query ? `No album matches “${query}”.` : 'No albums here yet.'}</p>}
+        {got && !items.length && <div role="row" class="tidyempty"><span role="cell" class="muted">{query ? `No album matches “${query}”.` : 'No albums here yet.'}</span></div>}
       </div>
       {total > PAGE && (
         <div class="tidypager">
@@ -130,8 +129,8 @@ export function MusicPage({ l, d, job, act, rows }: { l: library.TidyLibrary; d:
       {/* Its chores and what was done, each folded to one line until opened: the albums start high. */}
       <div class="tidyfolds">
         {!!chores.length && (
-          <Fold id="tidyTodo" head="To do" sub={count(chores.length, 'thing')}>
-            {chores.map((t, i) => <BoxRow key={t.kind + t.title + i} lead={<LibIcon kind={t.kind} />} name={t.hint ? <>{t.title}<Hover label="" cls="helptip tidyhint" lazy tip={t.hint} /></> : t.title}
+          <Fold id="tidyTodo" kind="tidyneeds tidytodo" head="To do" sub={count(chores.length, 'thing')}>
+            {chores.map((t, i) => <FoldRow key={t.kind + t.title + i} lead={<LibIcon kind={t.kind} />} name={t.hint ? <>{t.title}<Hover label="" cls="helptip tidyhint" lazy tip={t.hint} /></> : t.title}
               sub={t.sub ? <span class={t.warn ? 'warn' : undefined}>{t.sub}</span> : undefined}
               end={t.go && (t.go.onHost ? <OnHost /> : <Go label={t.go.label} primary={t === main} job={job} onClick={t.go.run} />)} />)}
           </Fold>

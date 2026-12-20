@@ -1,6 +1,6 @@
 // Library's front page, as Home's overview is drawn (the owner's pick, Dec 20): the libraries as Home's two-column list,
 // each with its covers and how many files it holds, opening its own page; the drive as one bar split by library; then
-// what needs you, today's filing and Undo, each folded to one line until opened. A running shrink is the line under the title.
+// what needs you, today's filing, Undo and what was done, each folded to one line until opened. A running shrink is the line under the title.
 import type { TidyActions, TidyJob, TidyTab } from './types';
 import { about, factsOf, hiddenOf, lib, names, shown, standing, things } from './words';
 import { LibIcon } from './shared';
@@ -10,6 +10,7 @@ import { DoneWidget } from './widgets';
 import { InboxWidget, NeedsLookWidget, TodayWidget } from './Inbox';
 import { PlacesWidget } from './Places';
 import { diskBytes } from '../format';
+import { Card, CardHead } from '../parts/Card';
 import { segments, StorageLegend, StorageParts } from '../parts/storage';
 
 export function Overview({ d, job, act, review, pick, placing, folders }: { d: library.TidyUp; job: TidyJob | null; act: TidyActions; review: library.TidyBook[] | null; pick: (t: TidyTab) => void; placing?: boolean; folders?: boolean }) {
@@ -21,9 +22,11 @@ export function Overview({ d, job, act, review, pick, placing, folders }: { d: l
       {folders && <div class="fx-board"><InboxWidget d={d} job={job} act={act} /></div>}
       <Libraries d={d} act={act} pick={pick} />
       <Drive d={d} />
-      <NeedsLookWidget d={d} job={job} act={act} todos={needsFor(d, act, review, pick)} />
+      <NeedsLookWidget d={d} job={job} act={act} todos={needsFor(d, act, review, pick)} pick={pick} />
       <TodayWidget d={d} job={job} act={act} boxed />
       <DoneWidget d={d} job={job} act={act} only="undo" boxed />
+      {/* What was done that can't be put back (the download apps' lines among them): one quiet line, last. */}
+      <DoneWidget d={d} job={job} act={act} only="rest" boxed />
     </div>
   );
 }
@@ -37,8 +40,8 @@ function held(d: library.TidyUp, k: string): string {
 /** The libraries as Home lists its kinds of app: covers, the name, how many files, and ›. One that's away says so instead. */
 function Libraries({ d, act, pick }: { d: library.TidyUp; act: TidyActions; pick: (t: TidyTab) => void }) {
   return (
-    <section class="card tidylibs" id="tidyLibraries">
-      <h2>Your libraries</h2>
+    <Card kind="tidylibs" id="tidyLibraries">
+      <CardHead title="Your libraries" />
       <ul class="ovrows">
         {shown(d).map((k) => {
           const away = standing(d, k);
@@ -57,23 +60,24 @@ function Libraries({ d, act, pick }: { d: library.TidyUp; act: TidyActions; pick
         })}
       </ul>
       {!!hiddenOf(d).length && <p class="muted tidyhidden">Hidden: {hiddenOf(d).map((k) => <button key={k} type="button" class="small" title={`Show ${names[k]} in Library again`} onClick={() => act.hide(k, false)}>Show {names[k]}</button>)}</p>}
-    </section>
+    </Card>
   );
 }
 
 /** The drive the libraries are on: one bar split by library, its sizes under it, the rest as Other. */
 function Drive({ d }: { d: library.TidyUp }) {
   const dr = d.drive;
-  if (!dr?.total) return null;
+  // Unplugged, there's nothing to measure: the libraries' rows say Drive not plugged in.
+  if (!dr?.total || d.checks.some((c) => c.id === 'drive' && !c.ok)) return null;
   const parts = shown(d).filter((k) => k !== 'games' && lib(d, k)?.size).map((k) => ({ kind: k, name: names[k], bytes: lib(d, k).size! }));
-  const segs = segments({ total: dr.total, free: dr.free, name: dr.name || 'Drive', parts });
-  const name = dr.name || 'This Mac';
+  const name = dr.name || 'Drive';
+  const segs = segments({ total: dr.total, free: dr.free, name, parts });
   return (
-    <section class="card tidydrivecard" id="tidyDrive">
+    <Card kind="tidydrivecard" id="tidyDrive">
       <div class="tidydrivehead"><h2>{name}</h2><span class="muted">{diskBytes(dr.total - dr.free)} of {diskBytes(dr.total)} used</span></div>
       <StorageParts total={dr.total} free={dr.free} segs={segs} label={`${name}: ${diskBytes(dr.free)} free`} showFree />
       {!!segs.length && <StorageLegend segs={segs} sizes />}
-    </section>
+    </Card>
   );
 }
 

@@ -1334,13 +1334,13 @@
     return /* @__PURE__ */ a3("ul", { class: "alertlist" + (kind ? " " + kind : ""), children });
   }
   function Row({ dot, lead: lead2, title, sub, subTone, children, end, when: when3, whenTitle, whenPlain, onOpen, openLabel, pressed }) {
-    const Box4 = onOpen ? "span" : "div";
+    const Box3 = onOpen ? "span" : "div";
     const body = /* @__PURE__ */ a3($2, { children: [
       dot !== void 0 && /* @__PURE__ */ a3("span", { class: "dot " + dot }),
       lead2,
-      /* @__PURE__ */ a3(Box4, { class: "grow", children: [
+      /* @__PURE__ */ a3(Box3, { class: "grow", children: [
         title !== void 0 && /* @__PURE__ */ a3("strong", { children: title }),
-        !!sub && /* @__PURE__ */ a3(Box4, { class: (subTone || "muted") + (onOpen ? " line" : ""), children: sub }),
+        !!sub && /* @__PURE__ */ a3(Box3, { class: (subTone || "muted") + (onOpen ? " line" : ""), children: sub }),
         children
       ] }),
       end,
@@ -26277,13 +26277,13 @@ ${pays}
     } catch {
     }
   }
-  function Fold2({ id: id2, head, sub, foot: foot2, children }) {
+  function Fold2({ id: id2, kind, head, sub, foot: foot2, children }) {
     const [open4, setOpen] = s2(() => read(id2));
     const flip = () => {
       keep2(id2, !open4);
       setOpen(!open4);
     };
-    return /* @__PURE__ */ a3("section", { class: "setgroup tidyfold" + (open4 ? " open" : ""), id: id2, children: [
+    return /* @__PURE__ */ a3("section", { class: "setgroup tidyfold" + (kind ? " " + kind : "") + (open4 ? " open" : ""), id: id2, children: [
       /* @__PURE__ */ a3("div", { class: "setbox", children: [
         /* @__PURE__ */ a3("button", { type: "button", class: "boxrow tidyfoldhead", "aria-expanded": open4, "aria-controls": id2 + "Rows", onClick: flip, children: [
           /* @__PURE__ */ a3("svg", { class: "tidyfoldarrow", viewBox: "0 0 24 24", "aria-hidden": "true", children: /* @__PURE__ */ a3("path", { d: "m9 18 6-6-6-6" }) }),
@@ -26293,11 +26293,17 @@ ${pays}
           ] }),
           /* @__PURE__ */ a3("span", { class: "boxend tidyfoldshow", children: open4 ? "Hide" : "Show" })
         ] }),
-        open4 && /* @__PURE__ */ a3("div", { id: id2 + "Rows", class: "tidyfoldrows", children })
+        open4 && /* @__PURE__ */ a3("ul", { id: id2 + "Rows", class: "tidyfoldrows", children })
       ] }),
       open4 && foot2 && /* @__PURE__ */ a3("div", { class: "boxfoot", children: foot2 })
     ] });
   }
+  var FoldRow = ({ name, open: open4, ...p3 }) => /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3(BoxRow, { ...p3, name: open4 ? /* @__PURE__ */ a3("strong", { class: "tidyname", role: "link", tabIndex: 0, title: open4.label, onClick: open4.go, onKeyDown: (e3) => {
+    if (e3.key === "Enter") {
+      e3.preventDefault();
+      open4.go();
+    }
+  }, children: name }) : /* @__PURE__ */ a3("strong", { children: name }) }) });
 
   // web/src/tidy/widgets.tsx
   function PodcastsWidget({ d: d3 }) {
@@ -26463,20 +26469,24 @@ ${pays}
       const rows2 = items.slice(0, max || items.length).map(({ a: a4, i: i3 }) => {
         const u3 = onHost ? null : undo(i3);
         return /* @__PURE__ */ a3(
-          BoxRow,
+          FoldRow,
           {
             lead: mark(a4),
             name: a4.text,
             sub: a4.sub ? /* @__PURE__ */ a3("span", { class: worrying(a4.text) ? "warn" : void 0, children: a4.sub }) : void 0,
             end: /* @__PURE__ */ a3($2, { children: [
-              ago(a4.at),
+              !!a4.freed && /* @__PURE__ */ a3($2, { children: [
+                /* @__PURE__ */ a3("span", { class: "fx-amount fx-in tidygain", children: size(a4.freed) }),
+                /* @__PURE__ */ a3("span", { class: "sr", children: " freed" })
+              ] }),
+              /* @__PURE__ */ a3("span", { class: "muted tidywhen", children: ago(a4.at) }),
               only === "undo" && onHost ? /* @__PURE__ */ a3(OnHost, {}) : u3 && /* @__PURE__ */ a3(Go, { label: "Undo", job: job2, onClick: u3 })
             ] })
           },
           i3
         );
       });
-      return only === "undo" ? /* @__PURE__ */ a3(Fold2, { id: "tidyUndo", head: "Undo", sub: count(items.length, "thing"), children: rows2 }) : /* @__PURE__ */ a3(Fold2, { id: "tidyDone", head: "Recently done", sub: items[0].a.text, children: rows2 });
+      return only === "undo" ? /* @__PURE__ */ a3(Fold2, { id: "tidyUndo", kind: "tidydone tidyundo", head: "Undo", sub: count(items.length, "thing"), children: rows2 }) : /* @__PURE__ */ a3(Fold2, { id: "tidyDone", kind: "tidydone", head: "Recently done", sub: items[0].a.text, children: rows2 });
     }
     if (only === "undo") return /* @__PURE__ */ a3(Widget, { title: "Undo", span, kind: "fx-renewing tidydone tidyundo", actions: items.length ? /* @__PURE__ */ a3("span", { class: "muted", children: items.length }) : void 0, children: items.length ? /* @__PURE__ */ a3(Rows, { kind: "fx-rows tidydone", children: items.map(({ a: a4, i: i3 }) => /* @__PURE__ */ a3(
       Row,
@@ -26558,9 +26568,8 @@ ${pays}
   }
   var clock2 = (at2) => new Date(at2).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
   var showIn = osName === "mac" ? "Show in Finder" : osName === "windows" ? "Show in Explorer" : "Show the folder";
-  function NeedsLookWidget({ d: d3, job: job2, act, wide: wide2, todos }) {
+  function NeedsLookWidget({ d: d3, job: job2, act, wide: wide2, todos, pick }) {
     const needs = d3.needs || [];
-    const [all, setAll] = s2(false);
     if (!needs.length && !todos?.length) return null;
     const opt = (v3) => v3 ? [v3] : [];
     const titleChoices = (kind) => (v3) => act.titles(kind, kind === "movie" ? v3.title : v3.show).then((list) => list.map((t3) => ({
@@ -26638,10 +26647,11 @@ ${pays}
       ] })
     ] });
     if (todos) {
+      todos = [...todos.filter((t3) => !t3.go?.risky), ...todos.filter((t3) => t3.go?.risky)];
       const main2 = todos.find((t3) => t3.go && !t3.go.quiet && !t3.go.risky && !t3.go.onHost);
       const rows2 = [
         ...needs.map((x3) => /* @__PURE__ */ a3(
-          BoxRow,
+          FoldRow,
           {
             lead: /* @__PURE__ */ a3(LibIcon, { kind: "inbox" }),
             name: x3.name,
@@ -26655,9 +26665,10 @@ ${pays}
           x3.path
         )),
         ...todos.map((t3, i3) => /* @__PURE__ */ a3(
-          BoxRow,
+          FoldRow,
           {
             lead: /* @__PURE__ */ a3(LibIcon, { kind: t3.kind }),
+            open: pick && SECTIONS.includes(t3.kind) ? { label: `Open ${names3[t3.kind]}`, go: () => pick(t3.kind) } : void 0,
             name: t3.hint ? /* @__PURE__ */ a3($2, { children: [
               t3.title,
               /* @__PURE__ */ a3(Hover, { label: "", cls: "helptip tidyhint", lazy: true, tip: t3.hint })
@@ -26671,8 +26682,8 @@ ${pays}
           t3.kind + t3.title + i3
         ))
       ];
-      const cap2 = 5;
-      return /* @__PURE__ */ a3(Fold2, { id: "tidyNeeds", head: "Needs you", sub: count(rows2.length, "thing"), foot: rows2.length > cap2 ? /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => setAll(!all), children: all ? "Show fewer" : `Show all ${rows2.length}` }) : void 0, children: all ? rows2 : rows2.slice(0, cap2) });
+      const waiting2 = needs.length + todos.filter((t3) => t3.go && !t3.away).length;
+      return /* @__PURE__ */ a3(Fold2, { id: "tidyNeeds", kind: "tidyneeds tidyneedslook", head: "Needs you", sub: waiting2 ? count(waiting2, "thing") : rows2.length ? "Nothing to OK" : "", children: rows2 });
     }
     return /* @__PURE__ */ a3(Widget, { title: "Needs a look", span: wide2 ? "all" : 1, kind: "tidyneedslook", actions: /* @__PURE__ */ a3("span", { class: "tidycount", title: count(needs.length, "thing"), children: needs.length }), children: [
       /* @__PURE__ */ a3("p", { class: "muted tidyneedslead", children: needs.length === 1 ? "It couldn't be placed; nothing else waits on it." : "These couldn't be placed; nothing else waits on them." }),
@@ -26704,8 +26715,8 @@ ${pays}
     const today = d3.today || [];
     if (boxed) {
       if (!today.length) return null;
-      return /* @__PURE__ */ a3(Fold2, { id: "tidyToday", head: "Today", sub: `${today.filter((f4) => !f4.undone).length} filed · ${today.slice(0, 3).map((f4) => f4.title).join(", ")}`, children: today.map((f4) => /* @__PURE__ */ a3(
-        BoxRow,
+      return /* @__PURE__ */ a3(Fold2, { id: "tidyToday", kind: "tidytoday", head: "Today", sub: `${today.filter((f4) => !f4.undone).length} filed · ${today.slice(0, 3).map((f4) => f4.title).join(", ")}`, children: today.map((f4) => /* @__PURE__ */ a3(
+        FoldRow,
         {
           lead: /* @__PURE__ */ a3(LibIcon, { kind: f4.kind }),
           name: f4.title,
@@ -26831,9 +26842,10 @@ ${pays}
       folders && /* @__PURE__ */ a3("div", { class: "fx-board", children: /* @__PURE__ */ a3(InboxWidget, { d: d3, job: job2, act }) }),
       /* @__PURE__ */ a3(Libraries, { d: d3, act, pick }),
       /* @__PURE__ */ a3(Drive, { d: d3 }),
-      /* @__PURE__ */ a3(NeedsLookWidget, { d: d3, job: job2, act, todos: needsFor(d3, act, review2, pick) }),
+      /* @__PURE__ */ a3(NeedsLookWidget, { d: d3, job: job2, act, todos: needsFor(d3, act, review2, pick), pick }),
       /* @__PURE__ */ a3(TodayWidget, { d: d3, job: job2, act, boxed: true }),
-      /* @__PURE__ */ a3(DoneWidget, { d: d3, job: job2, act, only: "undo", boxed: true })
+      /* @__PURE__ */ a3(DoneWidget, { d: d3, job: job2, act, only: "undo", boxed: true }),
+      /* @__PURE__ */ a3(DoneWidget, { d: d3, job: job2, act, only: "rest", boxed: true })
     ] });
   }
   function held2(d3, k3) {
@@ -26841,8 +26853,8 @@ ${pays}
     return (factsOf(lib(d3, k3)).split(" · ")[0] || "").replace(/\u00a0/g, " ").replace(/^\d.*\b(GB|MB|TB|KB|bytes)$/, "");
   }
   function Libraries({ d: d3, act, pick }) {
-    return /* @__PURE__ */ a3("section", { class: "card tidylibs", id: "tidyLibraries", children: [
-      /* @__PURE__ */ a3("h2", { children: "Your libraries" }),
+    return /* @__PURE__ */ a3(Card, { kind: "tidylibs", id: "tidyLibraries", children: [
+      /* @__PURE__ */ a3(CardHead, { title: "Your libraries" }),
       /* @__PURE__ */ a3("ul", { class: "ovrows", children: shown10(d3).map((k3) => {
         const away2 = standing(d3, k3);
         const what2 = away2 ? "" : held2(d3, k3);
@@ -26870,11 +26882,11 @@ ${pays}
   }
   function Drive({ d: d3 }) {
     const dr = d3.drive;
-    if (!dr?.total) return null;
+    if (!dr?.total || d3.checks.some((c4) => c4.id === "drive" && !c4.ok)) return null;
     const parts3 = shown10(d3).filter((k3) => k3 !== "games" && lib(d3, k3)?.size).map((k3) => ({ kind: k3, name: names3[k3], bytes: lib(d3, k3).size }));
-    const segs = segments({ total: dr.total, free: dr.free, name: dr.name || "Drive", parts: parts3 });
-    const name = dr.name || "This Mac";
-    return /* @__PURE__ */ a3("section", { class: "card tidydrivecard", id: "tidyDrive", children: [
+    const name = dr.name || "Drive";
+    const segs = segments({ total: dr.total, free: dr.free, name, parts: parts3 });
+    return /* @__PURE__ */ a3(Card, { kind: "tidydrivecard", id: "tidyDrive", children: [
       /* @__PURE__ */ a3("div", { class: "tidydrivehead", children: [
         /* @__PURE__ */ a3("h2", { children: name }),
         /* @__PURE__ */ a3("span", { class: "muted", children: [
@@ -27013,25 +27025,16 @@ ${pays}
     }, [query3, sort, desc, page2]);
     if (!act.items) return null;
     const items = got?.items || [], total = got?.total || 0;
-    const col = (key9, label, cls = "") => /* @__PURE__ */ a3(
-      "button",
-      {
-        type: "button",
-        class: "tidyth " + cls + (sort === key9 ? " on" : ""),
-        "aria-sort": sort === key9 ? desc ? "descending" : "ascending" : void 0,
-        onClick: () => {
-          if (sort === key9) setDesc(!desc);
-          else {
-            setSort(key9);
-            setDesc(false);
-          }
-        },
-        children: [
-          label,
-          sort === key9 ? desc ? " ▴" : " ▾" : ""
-        ]
+    const col = (key9, label, cls = "") => /* @__PURE__ */ a3("span", { role: "columnheader", class: "tidyth " + cls + (sort === key9 ? " on" : ""), "aria-sort": sort === key9 ? desc ? "descending" : "ascending" : "none", children: /* @__PURE__ */ a3("button", { type: "button", onClick: () => {
+      if (sort === key9) setDesc(!desc);
+      else {
+        setSort(key9);
+        setDesc(false);
       }
-    );
+    }, children: [
+      label,
+      sort === key9 ? desc ? " ▴" : " ▾" : ""
+    ] }) });
     return /* @__PURE__ */ a3("section", { class: "tidyalbums", "aria-label": "Albums", children: [
       /* @__PURE__ */ a3("div", { class: "tidyalbumsbar", children: /* @__PURE__ */ a3("label", { class: "catfind", children: [
         /* @__PURE__ */ a3("svg", { class: "icon", viewBox: "0 0 24 24", "aria-hidden": "true", children: [
@@ -27046,22 +27049,22 @@ ${pays}
       ] }),
       /* @__PURE__ */ a3("div", { class: "tidytable", role: "table", "aria-rowcount": total, ref: box, children: [
         /* @__PURE__ */ a3("div", { class: "tidytr tidythead", role: "row", children: [
-          /* @__PURE__ */ a3("span", {}),
+          /* @__PURE__ */ a3("span", { role: "columnheader", children: /* @__PURE__ */ a3("span", { class: "sr", children: "Cover" }) }),
           col("title", "Album"),
           col("artist", "Artist"),
           col("year", "Year", "r"),
-          /* @__PURE__ */ a3("span", { class: "tidyth r", children: "Lyrics" }),
+          /* @__PURE__ */ a3("span", { role: "columnheader", class: "tidyth r", children: "Lyrics" }),
           col("size", "Size", "r")
         ] }),
         items.map((it) => /* @__PURE__ */ a3("div", { class: "tidytr", role: "row", title: it.id, children: [
-          /* @__PURE__ */ a3(Cover, { it }),
-          /* @__PURE__ */ a3("span", { class: "t", children: it.title }),
-          /* @__PURE__ */ a3("span", { class: "muted", children: it.artist || it.sub }),
-          /* @__PURE__ */ a3("span", { class: "r muted", children: it.year || "" }),
-          /* @__PURE__ */ a3("span", { class: "r " + (it.tracks && !it.lyrics ? "warn" : "muted"), children: it.tracks ? `${it.lyrics || 0}/${it.tracks}` : "—" }),
-          /* @__PURE__ */ a3("span", { class: "r muted", children: it.size ? size(it.size) : "" })
+          /* @__PURE__ */ a3("span", { role: "cell", class: "tidycovercell", children: /* @__PURE__ */ a3(Cover, { it }) }),
+          /* @__PURE__ */ a3("span", { role: "cell", class: "t", children: it.title }),
+          /* @__PURE__ */ a3("span", { role: "cell", class: "muted", children: it.artist || it.sub }),
+          /* @__PURE__ */ a3("span", { role: "cell", class: "r muted", children: it.year || "" }),
+          /* @__PURE__ */ a3("span", { role: "cell", class: "r " + (it.tracks && !it.lyrics ? "warn" : "muted"), children: it.tracks ? `${it.lyrics || 0}/${it.tracks}` : "—" }),
+          /* @__PURE__ */ a3("span", { role: "cell", class: "r muted", children: it.size ? size(it.size) : "" })
         ] }, it.id)),
-        got && !items.length && /* @__PURE__ */ a3("p", { class: "muted tidyempty", children: query3 ? `No album matches “${query3}”.` : "No albums here yet." })
+        got && !items.length && /* @__PURE__ */ a3("div", { role: "row", class: "tidyempty", children: /* @__PURE__ */ a3("span", { role: "cell", class: "muted", children: query3 ? `No album matches “${query3}”.` : "No albums here yet." }) })
       ] }),
       total > PAGE && /* @__PURE__ */ a3("div", { class: "tidypager", children: [
         /* @__PURE__ */ a3("span", { class: "muted", children: [
@@ -27085,8 +27088,8 @@ ${pays}
     return /* @__PURE__ */ a3("div", { class: "tidymusic", children: [
       l3.stage !== "freed" && /* @__PURE__ */ a3(SwapBar, { l: l3, step: step3, job: job2 }),
       /* @__PURE__ */ a3("div", { class: "tidyfolds", children: [
-        !!chores.length && /* @__PURE__ */ a3(Fold2, { id: "tidyTodo", head: "To do", sub: count(chores.length, "thing"), children: chores.map((t3, i3) => /* @__PURE__ */ a3(
-          BoxRow,
+        !!chores.length && /* @__PURE__ */ a3(Fold2, { id: "tidyTodo", kind: "tidyneeds tidytodo", head: "To do", sub: count(chores.length, "thing"), children: chores.map((t3, i3) => /* @__PURE__ */ a3(
+          FoldRow,
           {
             lead: /* @__PURE__ */ a3(LibIcon, { kind: t3.kind }),
             name: t3.hint ? /* @__PURE__ */ a3($2, { children: [

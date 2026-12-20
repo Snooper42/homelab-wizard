@@ -97,8 +97,15 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0085 | Library Overview's covers not yet read from the real Mac's libraries | Low | MERGED |
 | ISSUE-0086 | Library's pages on one shell not yet seen in the real Mac app | Low | MERGED |
 | ISSUE-0087 | Games' box art not yet read from the real Mac's RomM | Low | MERGED |
+| ISSUE-0088 | Library's new front page, folds and Music's album table not yet seen with the real Mac's libraries | Medium | MERGED |
 
 ---
+
+## ISSUE-0088: Library's new front page, folds and Music's album table not yet seen with the real Mac's libraries
+
+The owner's Library redesign (Dec 20): the front page is drawn as Home's overview (`web/src/tidy/Overview.tsx`): the libraries as Home's two-column list, each with up to three covers (`TidyArtwork`) and its media file count only; the media drive as one bar split by library (each library's measured size, the rest as Other; none while the drive is unplugged); *Needs you*, *Today*, *Undo* and *Recently done* folded to one line each (`Fold.tsx`, remembered per Mac in the window's own storage). Music's page (`Music.tsx`) is the swap bar until Step 5, *To do* and *Recently done* folded, and the album table: `TidyItems` reads Artist/Album folders (read only, `internal/library/collection.go`), counting tracks, `.lrc` lyrics files and size per album; covers are 240-pixel copies cached in `~/Library/Caches/Homelab Wizard/covers` (500 MB at most, the least viewed dropped first) and served at `/covers/music/…` by the Mac's own window only. The engines, the swap, shrinking, the books review, the Comic Vine check and every Undo are unchanged; only where their buttons sit moved.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** open Library: seven rows (or six without Comics) with covers and counts, the Hobbies bar with Music, Movies, TV and Books sizes; *Needs you* is one line until *Show*. Open Library › Music: Step 5 in the bar, the albums listed newest first with covers; click *Album* to sort A–Z, type an artist to find. In Finder the album folders' modified dates are unchanged, and `~/Library/Caches/Homelab Wizard/covers` holds the small copies. Activity Monitor: Homelab Wizard's memory after scrolling through a few hundred albums stays within about 50 MB of where it started.
 
 ## ISSUE-0087: Games' box art not yet read from the real Mac's RomM
 

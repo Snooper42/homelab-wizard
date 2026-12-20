@@ -13,8 +13,7 @@ import { Donut } from '../finances/ui/charts';
 import type { TidyActions, TidyJob } from './types';
 import { about, count, languages, last, lib, n, names, size, tdarrAway, things, worrying } from './words';
 import { Go, LibIcon, looks, OnHost } from './shared';
-import { Box, BoxRow } from '../settings/Box';
-import { Fold } from './Fold';
+import { Fold, FoldRow } from './Fold';
 import { ours } from './todos';
 
 /** Audiobookshelf's podcasts, as Library's last look (every half hour) left them: a few words while all keep up, and
@@ -221,11 +220,11 @@ export function DoneWidget({ d, job, act, kind, span = 'all', only, boxed, max }
     // Folded to one line, as Needs you, Today and To do are (the owner: nothing that just hangs around).
     const rows = items.slice(0, max || items.length).map(({ a, i }) => {
           const u = onHost ? null : undo(i);
-          return <BoxRow key={i} lead={mark(a)} name={a.text} sub={a.sub ? <span class={worrying(a.text) ? 'warn' : undefined}>{a.sub}</span> : undefined}
-            end={<>{ago(a.at)}{only === 'undo' && onHost ? <OnHost /> : u && <Go label="Undo" job={job} onClick={u} />}</>} />;
+          return <FoldRow key={i} lead={mark(a)} name={a.text} sub={a.sub ? <span class={worrying(a.text) ? 'warn' : undefined}>{a.sub}</span> : undefined}
+            end={<>{!!a.freed && <><span class="fx-amount fx-in tidygain">{size(a.freed)}</span><span class="sr"> freed</span></>}<span class="muted tidywhen">{ago(a.at)}</span>{only === 'undo' && onHost ? <OnHost /> : u && <Go label="Undo" job={job} onClick={u} />}</>} />;
     });
-    return only === 'undo' ? <Fold id="tidyUndo" head="Undo" sub={count(items.length, 'thing')}>{rows}</Fold>
-      : <Fold id="tidyDone" head="Recently done" sub={items[0].a.text}>{rows}</Fold>;
+    return only === 'undo' ? <Fold id="tidyUndo" kind="tidydone tidyundo" head="Undo" sub={count(items.length, 'thing')}>{rows}</Fold>
+      : <Fold id="tidyDone" kind="tidydone" head="Recently done" sub={items[0].a.text}>{rows}</Fold>;
   }
   if (only === 'undo') return (
     <Widget title="Undo" span={span} kind="fx-renewing tidydone tidyundo" actions={items.length ? <span class="muted">{items.length}</span> : undefined}>
