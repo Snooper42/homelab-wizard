@@ -26951,7 +26951,7 @@ ${pays}
     if (!it.cover || broken || remote()) return /* @__PURE__ */ a3("span", { class: "tidythumb none", "aria-hidden": "true" });
     return /* @__PURE__ */ a3("img", { class: "tidythumb", src: coverURL(kind, it.id), alt: "", loading: "lazy", decoding: "async", onError: () => setBroken(true) });
   }
-  function ItemTable({ act, kind, cols, find: find2, empty, filters: filters2, label, cls }) {
+  function ItemTable({ act, kind, cols, find: find2, empty, one, filters: filters2, label, cls }) {
     const [query3, setQuery] = s2("");
     const [sort, setSort] = s2("added");
     const [desc, setDesc] = s2(false);
@@ -27056,7 +27056,7 @@ ${pays}
           /* @__PURE__ */ a3("span", { role: "cell", class: "tidycovercell", children: /* @__PURE__ */ a3(Cover, { kind, it }) }),
           cols.map((c4, i3) => /* @__PURE__ */ a3("span", { role: "cell", class: i3 === 0 ? "t" : (c4.r ? "r " : "") + (c4.cls?.(it) || "muted"), children: c4.cell(it) }, i3))
         ] }, it.id)),
-        got && !items.length && /* @__PURE__ */ a3("div", { role: "row", class: "tidyempty", children: /* @__PURE__ */ a3("span", { role: "cell", class: "muted", children: query3 ? `Nothing matches “${query3}”.` : empty }) })
+        got && !items.length && /* @__PURE__ */ a3("div", { role: "row", class: "tidyempty", children: /* @__PURE__ */ a3("span", { role: "cell", class: "muted", children: query3 ? `No ${one} matches “${query3}”.` : empty }) })
       ] }),
       total > PAGE && /* @__PURE__ */ a3("div", { class: "tidypager", children: [
         /* @__PURE__ */ a3("span", { class: "muted", children: [
@@ -27103,7 +27103,7 @@ ${pays}
     ] });
   }
   function AlbumTable({ act }) {
-    return /* @__PURE__ */ a3(ItemTable, { act, kind: "music", label: "Albums", cls: "tidymusictable", find: "Find an album or artist", empty: "No albums here yet.", cols: [
+    return /* @__PURE__ */ a3(ItemTable, { act, kind: "music", one: "album", label: "Albums", cls: "tidymusictable", find: "Find an album or artist", empty: "No albums here yet.", cols: [
       { sort: "title", label: "Album", cell: (it) => it.title },
       { sort: "artist", label: "Artist", cell: (it) => it.artist || it.sub },
       { sort: "year", label: "Year", r: true, cell: (it) => it.year || "" },
@@ -27170,14 +27170,19 @@ ${pays}
   var musicLead = (l3) => [factsOf(l3).replace(/\u00a0/g, " "), l3.folder].filter(Boolean).join(" · ");
 
   // web/src/tidy/Video.tsx
-  function ShrinkStrip({ l: l3, job: job2, act, pace }) {
+  function ShrinkStrip({ l: l3, d: d3, job: job2, act, pace }) {
     const c4 = l3.counts || {}, sh = l3.shrinking;
     const left = sh ? sh.left : n3(c4.queued) + n3(l3.waiting);
     if (!left) return null;
     const away2 = tdarrAway(l3), now2 = Date.now() / 1e3, on2 = sh?.on[0];
-    return /* @__PURE__ */ a3("div", { class: "tidyswap tidyshrinkstrip", role: "group", "aria-label": "Shrinking", children: [
+    const more2 = [
+      !away2 && on2 && sh?.doneAt ? `All done in ${about(sh.doneAt - now2)}` : "",
+      !away2 && sh?.each ? `About ${about(sh.each).replace(/^about /, "")} each` : "",
+      d3.tdarr?.[l3.kind] ? `Tdarr: ${(d3.settings.TIDY_VIDEO_CODEC || "hevc").toUpperCase()}, ${languages(d3.settings.TIDY_KEEP_LANGUAGES || "eng")} only` : ""
+    ].filter(Boolean).join(" · ");
+    return /* @__PURE__ */ a3("div", { class: "tidyswap tidyshrinkstrip tidyshrink", role: "group", "aria-label": "Shrinking", children: [
       /* @__PURE__ */ a3("i", { class: "tidyshrinkdot", "aria-hidden": "true" }),
-      /* @__PURE__ */ a3("span", { class: "grow", children: away2 ? /* @__PURE__ */ a3("strong", { class: "warn", title: "It's paused on battery until this computer is plugged in, or stopped: start it from Home", children: "Tdarr isn't answering" }) : on2 ? /* @__PURE__ */ a3($2, { children: [
+      /* @__PURE__ */ a3("span", { class: "grow", title: more2 || void 0, children: away2 ? /* @__PURE__ */ a3("strong", { class: "warn", title: "It's paused on battery until this computer is plugged in, or stopped: start it from Home", children: "Tdarr isn't answering" }) : on2 ? /* @__PURE__ */ a3($2, { children: [
         /* @__PURE__ */ a3("strong", { children: [
           "Shrinking ",
           on2.name
@@ -27211,7 +27216,7 @@ ${pays}
     const missing = gaps.reduce((t3, x3) => t3 + x3.episodes.length, 0);
     const tv = l3.kind === "tv";
     return /* @__PURE__ */ a3("div", { class: "tidymusic tidyvideo", children: [
-      /* @__PURE__ */ a3(ShrinkStrip, { l: l3, job: job2, act, pace }),
+      /* @__PURE__ */ a3(ShrinkStrip, { l: l3, d: d3, job: job2, act, pace }),
       /* @__PURE__ */ a3("div", { class: "tidyfolds", children: [
         !!rows2.length && /* @__PURE__ */ a3(Fold2, { id: "tidyTodo", kind: "tidyneeds tidytodo", head: "To do", sub: count(rows2.length, "thing"), children: rows2.map((t3, i3) => /* @__PURE__ */ a3(
           FoldRow,
@@ -27224,6 +27229,7 @@ ${pays}
             sub: t3.sub ? /* @__PURE__ */ a3("span", { class: t3.warn ? "warn" : void 0, children: t3.sub }) : void 0,
             end: /* @__PURE__ */ a3($2, { children: [
               !!t3.gain && /* @__PURE__ */ a3("span", { class: "tidygain", children: size(t3.gain) }),
+              t3.also && /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: t3.also.run, children: t3.also.label }),
               t3.go && (t3.go.onHost ? /* @__PURE__ */ a3(OnHost, {}) : /* @__PURE__ */ a3(Go, { label: t3.go.label, primary: t3 === main2, job: job2, onClick: t3.go.run }))
             ] })
           },
@@ -27236,15 +27242,28 @@ ${pays}
             "%"
           ] })
         ] }) }, name)) }),
-        !!missing && /* @__PURE__ */ a3(Fold2, { id: "tidyMissing", kind: "tidymissing", head: "Missing episodes", sub: `${missing.toLocaleString()}, in ${count(new Set(gaps.map((x3) => x3.show)).size, "show")}`, children: gaps.map((x3, i3) => /* @__PURE__ */ a3(
-          FoldRow,
+        !!missing && /* @__PURE__ */ a3(
+          Fold2,
           {
-            lead: /* @__PURE__ */ a3(LibIcon, { kind: "tv" }),
-            name: x3.show,
-            sub: `${x3.season === 0 ? "Specials" : x3.season ? `Season ${x3.season}` : ""}${x3.season !== null ? ": " : ""}${x3.episodes.join(", ")}`
-          },
-          x3.show + i3
-        )) }),
+            id: "tidyMissing",
+            kind: "tidymissing",
+            head: "Missing episodes",
+            sub: /* @__PURE__ */ a3("span", { title: scan?.missing_from === "sonarr" ? "From Sonarr: monitored, aired, no file" : "From gaps in the file names", children: [
+              missing.toLocaleString(),
+              ", in ",
+              count(new Set(gaps.map((x3) => x3.show)).size, "show")
+            ] }),
+            children: gaps.map((x3, i3) => /* @__PURE__ */ a3(
+              FoldRow,
+              {
+                lead: /* @__PURE__ */ a3(LibIcon, { kind: "tv" }),
+                name: x3.show,
+                sub: `${x3.season === 0 ? "Specials" : x3.season ? `Season ${x3.season}` : x3.episodes.length > 1 ? "Episodes" : "Episode"}: ${x3.episodes.join(", ")}`
+              },
+              x3.show + i3
+            ))
+          }
+        ),
         /* @__PURE__ */ a3(DoneWidget, { d: d3, job: job2, act, kind: l3.kind, boxed: true, max: 6 })
       ] }),
       /* @__PURE__ */ a3(
@@ -27252,6 +27271,7 @@ ${pays}
         {
           act,
           kind: l3.kind,
+          one: tv ? "show" : "film",
           label: tv ? "Shows" : "Films",
           cls: tv ? "tidytvtable" : "tidyfilmtable",
           find: tv ? "Find a show" : "Find a film",
@@ -27438,12 +27458,15 @@ ${pays}
     ].filter(Boolean);
     if (kind === "movies" || kind === "tv") {
       const counted2 = last2(l3, "genre-counts");
+      const why = counted2 && counted2.result?.why ? String(counted2.result.why) : "";
+      const read2 = counted2 ? n3(counted2.result?.items) : 0;
       const genreRow = !l3.found || genresOf(d3)[kind] ? [] : [{
         kind,
-        title: counted2 ? "No genres found yet" : "Count genres",
-        hint: genreAsk[kind],
-        sub: counted2 && counted2.result?.why ? String(counted2.result.why) : "",
-        go: { label: counted2 ? "Count again" : "Count genres", run: () => act.run(kind, "genre-counts"), quiet: true }
+        title: counted2 ? read2 ? `No genres in ${kind === "tv" ? count(read2, "show") : things(kind, read2)}` : "No genres found yet" : "Count genres",
+        hint: why ? why.charAt(0).toUpperCase() + why.slice(1) : genreAsk[kind],
+        sub: "",
+        go: { label: counted2 ? "Count again" : "Count genres", run: () => act.run(kind, "genre-counts"), quiet: true },
+        also: /API key isn't set/.test(why) ? { label: "Add Jellyfin’s API key", run: () => act.settings(["JELLYFIN_API_KEY"]) } : void 0
       }];
       return /* @__PURE__ */ a3(FolderGone.Provider, { value: !l3.found, children: [
         /* @__PURE__ */ a3(Standing, { d: d3, kind, act }),

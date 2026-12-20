@@ -114,10 +114,15 @@ export const libraryTabsSmokes = [
     tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'movies' ? { ...l, last: { ...l.last, 'genre-counts': tidyRun('genre-counts', 1, { items: 4, genres: {}, unplaced: 4, source: 'nowhere yet',
       why: "Jellyfin's API key isn't set: make one in Jellyfin › Dashboard › API Keys, and put it in Settings › Jellyfin (Jellyfin API key); and none has an .nfo file beside it" }) } } : l)) } }, run: async (page) => {
     await tidyTab(page, 'Movies');
-    const box = '#tidy .tidygenres';
+    // A row in To do: how many were read, why behind ⓘ (not a paragraph), Count again and the key's field a click away.
+    const box = '#tidyTodo li:has(strong:has-text("No genres in 4 films"))';
     await page.waitForSelector(`${box} button:text-is("Count again")`, { timeout: 5000 });
-    const text = await page.textContent(box);
-    if (!text.includes('Counted 4 films: none has a genre yet.') || !text.includes('Jellyfin › Dashboard › API Keys')) throw new Error('the box says ' + text);
+    await page.hover(`${box} .tidyhint`);
+    const tip = page.locator(`${box} .tidyhint [role=tooltip]`);
+    await tip.waitFor({ state: 'visible', timeout: 3000 });
+    if (!(await tip.textContent()).includes('Jellyfin › Dashboard › API Keys')) throw new Error('ⓘ says ' + await tip.textContent());
+    if (await page.locator(`${box} .boxsub`).count()) throw new Error('the why is a line under the row');
+    await page.mouse.move(0, 0);
     await page.click(`${box} button:text-is("Count again")`);
     await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).some((r) => r[0] === 'movies' && r[1] === 'genre-counts'), null, { timeout: 5000 });
     // The key's own field, one click away: Settings opens on Jellyfin's page at it.
@@ -149,20 +154,20 @@ export const libraryTabsSmokes = [
   } },
   // One genre chart: the music library's genres by share; with none counted yet, a button counts them.
   // The genre chart is on the library's own page (Overview has none: the owner, Dec 20, no charts on the front page).
-  { name: 'Tidy Up: the genre chart shows a library’s genres by share, on its page only', screen: 'tidy', run: async (page) => {
+  { name: 'Tidy Up: a library’s genres by share, on its page only', screen: 'tidy', run: async (page) => {
     await page.waitForSelector('#tidy .tidylibs', { timeout: 5000 });
-    if (await page.locator('#tidy .tidygenres').count()) throw new Error('a genre chart on the front page');
+    if (await page.locator('#tidy .tidygenres, #tidyGenres').count()) throw new Error('genres on the front page');
     await tidyTab(page, 'Movies');
-    await page.waitForSelector('#tidy .tidygenres svg', { timeout: 5000 });
-    const legend = await page.textContent('#tidy .tidygenres');
-    for (const w of ['352', 'films', 'Drama', '25%', '2 more']) if (!legend.includes(w)) throw new Error(`the chart has no “${w}”: ${legend}`);
+    await page.waitForSelector('#tidyGenres li', { timeout: 5000 });
+    const rows = await page.$$eval('#tidyGenres li', (ls) => ls.map((l) => l.textContent.replace(/\s+/g, '')));
+    if (rows.length !== 8 || rows[0] !== 'Drama8825%' || rows[7] !== 'Documentary72%') throw new Error('genres: ' + JSON.stringify(rows));
   } },
-  { name: 'Tidy Up: with no genres counted, the chart’s button counts them', screen: 'tidy', mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'music' ? { ...l, last: Object.fromEntries(Object.entries(l.last).filter(([k]) => k !== 'genre-counts')) } : l)) } }, run: async (page) => {
-    // Movies keeps its counted chart; TV, never counted, offers its own count on its page.
+  { name: 'Tidy Up: with no genres counted, a library’s To do counts them', screen: 'tidy', mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'music' ? { ...l, last: Object.fromEntries(Object.entries(l.last).filter(([k]) => k !== 'genre-counts')) } : l)) } }, run: async (page) => {
+    // Movies keeps its counted genres; TV, never counted, offers its own count in its To do.
     await tidyTab(page, 'Movies');
-    await page.waitForSelector('#tidy .tidygenres:has-text("Drama")', { timeout: 3000 });
+    await page.waitForSelector('#tidyGenres li:has-text("Drama")', { timeout: 3000 });
     await tidyTab(page, 'TV');
-    await page.click('#tidy .tidygenres button:text-is("Count genres")', { timeout: 5000 });
+    await page.click('#tidyTodo li:has(strong:has-text("Count genres")) button:text-is("Count genres")', { timeout: 5000 });
     await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).length === 1, null, { timeout: 5000 });
     const runs = await page.evaluate(() => window.__MOCK.tidyRuns);
     if (JSON.stringify(runs[0]) !== JSON.stringify(['tv', 'genre-counts', [], false])) throw new Error(JSON.stringify(runs));
@@ -173,25 +178,27 @@ export const libraryTabsSmokes = [
   } },
   // With more than one library counted, a switch picks whose genres the chart shows, as Finances' cards switch
   // (Tidy Up's look, L4: not a system select box).
-  // On a library's page its chart is that library's alone: no switch to another library, and no system select box.
-  { name: 'Tidy Up: a library’s genre chart is its own, with no switch', screen: 'tidy', run: async (page) => {
+  // On a library's page its genres are that library's alone: no switch to another library, no system select box, no chart.
+  { name: 'Tidy Up: a library’s genres are its own, with no switch and no chart', screen: 'tidy', run: async (page) => {
     await tidyTab(page, 'Movies');
-    await page.waitForSelector('#tidy .tidygenres:has-text("By genre")', { timeout: 5000 });
-    if (await page.locator('#tidy .tidygenres [role="radiogroup"], #tidy .tidygenres select').count()) throw new Error('a switch on a library’s own chart');
+    await page.waitForSelector('#tidyGenres li', { timeout: 5000 });
+    if (await page.locator('#tidyGenres [role="radiogroup"], #tidyGenres select, #tidy .tidygenres svg').count()) throw new Error('a switch or a chart on a library’s own genres');
   } },
   // Two cards in a row line up as Finances' do (L4): the same height, the same padding, the figure on the same line.
   // On the library page's shell they stand one above the other in its right column: one width, one edge, the same padding.
-  { name: 'Tidy Up: Movies’ Genres and Space line up, as Finances’ cards do', screen: 'tidy', run: async (page) => {
+  // Movies in Music's shape: the shrink line, then To do, Genres and Recently done folded, one under another at one width,
+  // then the films; Genres opened is each genre with its count and share, no chart; no Space card.
+  { name: 'Tidy Up: Movies’ folds line up, Genres is a list with no chart, and there is no Space card', screen: 'tidy', run: async (page) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await tidyTab(page, 'Movies');
-    await page.waitForSelector('#tidy .tidyspace', { timeout: 5000 });
-    const [a, b] = await page.$$eval('#tidy .tidygenres, #tidy .tidyspace', (els) => els.map((e) => {
-      const r = e.getBoundingClientRect(), cs = getComputedStyle(e), f = e.querySelector('.fx-stat');
-      return { top: Math.round(r.top), left: Math.round(r.left), w: Math.round(r.width), bottom: Math.round(r.bottom), pad: cs.padding, fig: f ? Math.round(f.getBoundingClientRect().top - r.top) : -1 };
-    }));
-    if (a.left !== b.left || a.w !== b.w) throw new Error(`not one column: ${a.left}/${a.w}, ${b.left}/${b.w}`);
-    if (!(b.top > a.bottom)) throw new Error(`Space doesn't sit under Genres: ${a.bottom}, ${b.top}`);
-    if (a.pad !== b.pad || a.fig !== b.fig) throw new Error(`padding ${a.pad} / ${b.pad}, figure at ${a.fig} / ${b.fig}`);
+    await page.waitForSelector('#tidyGenres li', { timeout: 5000 });
+    const boxes = await page.$$eval('#tidy .tidyshrink, #tidyTodo, #tidyGenres, #tidyDone, #tidy .tidyfilmtable', (es) => es.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width), Math.round(r.top), Math.round(r.bottom)]; }));
+    if (boxes.length !== 5 || boxes.some(([l, w]) => l !== boxes[0][0] || w !== boxes[0][1])) throw new Error('not one column: ' + JSON.stringify(boxes));
+    if (boxes.some(([, , t], i) => i && t < boxes[i - 1][3])) throw new Error('not one under another: ' + JSON.stringify(boxes));
+    const first = (await page.textContent('#tidyGenres li')).replace(/\s+/g, '');
+    if (first !== 'Drama8825%') throw new Error('Genres starts with ' + first);
+    if ((await page.textContent('#tidyGenres .tidyfoldsub')).trim() !== 'Drama, Action, Comedy and 5 more') throw new Error('the folded line: ' + await page.textContent('#tidyGenres .tidyfoldsub'));
+    if (await page.locator('#tidy .tidyspace, #tidy .tidygenres svg, #tidy .tidyhero').count()) throw new Error('a Space card, a chart or the old header on Movies');
   } },
   // Merging audiobooks wins space back too: its row says how much, as films' Shrink does, and Needs your OK counts it.
   { name: 'Tidy Up: Merge says what it wins back, as Shrink does', screen: 'tidy', mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'audiobooks' ? { ...l, found: true, last: { scan: tidyRun('scan', 1, { books: 4, files: 96, bytes: 20e9, saving: 7e9, whole: 170 }) } } : l)) } }, run: async (page) => {
@@ -206,8 +213,10 @@ export const libraryTabsSmokes = [
   // A library not counted yet offers it on its own tab, and runs its own count.
   { name: 'Tidy Up: TV’s genres are counted from its tab', screen: 'tidy', run: async (page) => {
     await tidyTab(page, 'TV');
-    await page.waitForSelector('#tidy .tidygenres .empty:text-is("Not counted yet")', { timeout: 3000 });
-    await page.click('#tidy .tidygenres button:text-is("Count genres")');
+    const row = '#tidyTodo li:has(strong:has-text("Count genres"))';
+    await page.waitForSelector(row, { timeout: 3000 });
+    if (await page.locator('#tidyGenres').count()) throw new Error('a Genres line with nothing counted');
+    await page.click(`${row} button:text-is("Count genres")`);
     await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).length === 1, null, { timeout: 5000 });
     const runs = await page.evaluate(() => window.__MOCK.tidyRuns);
     if (JSON.stringify(runs[0]) !== JSON.stringify(['tv', 'genre-counts', [], false])) throw new Error(JSON.stringify(runs));
@@ -248,30 +257,59 @@ export const libraryTabsSmokes = [
     if (await page.$('#tidy .tidyneeds li:has-text("in the library twice")')) throw new Error('the row stayed after the extras went');
   } },
   // Episodes missing from a season, said on TV's tab with where, and nothing to press.
-  { name: 'Tidy Up: TV says which episodes are missing', screen: 'tidy', mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'tv' ? { ...l, stage: 'scanned', last: { scan: tidyRun('scan', 2, { files: 800, bloated: 0, missing: 3, missing_list: [{ show: 'Frieren', season: null, episodes: [2] }, { show: 'The Office (US)', season: 2, episodes: [3, 4] }] }) } } : l)) } }, run: async (page) => {
+  // TV's missing episodes: a fold of their own (not a row in To do), each show with its season and episodes, where the list
+  // came from on hover; the Missing filter shows those shows alone.
+  { name: 'Tidy Up: TV says which episodes are missing', screen: 'tidy', mock: { folded: true, tidyItems: { tv: [
+    { id: 'Frieren', title: 'Frieren', sub: '1 season', seasons: 1, episodes: 27, size: 20e9, added: 3 },
+    { id: 'The Office (US)', title: 'The Office (US)', sub: '9 seasons', seasons: 9, episodes: 199, size: 140e9, added: 2 },
+    { id: 'Bluey', title: 'Bluey', sub: '3 seasons', seasons: 3, episodes: 151, size: 38e9, added: 1 }] },
+    tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'tv' ? { ...l, stage: 'scanned', last: { scan: tidyRun('scan', 2, { files: 800, bloated: 0, missing: 3, missing_list: [{ show: 'Frieren', season: null, episodes: [2] }, { show: 'The Office (US)', season: 2, episodes: [3, 4] }] }) } } : l)) } }, run: async (page) => {
     await tidyTab(page, 'TV');
-    const row = '#tidy .tidyneeds li:has-text("3 episodes are missing from 2 shows")';
-    const t = await page.textContent(row, { timeout: 3000 });
-    if (!t.includes('Frieren: 2 · The Office (US) season 2: 3, 4')) throw new Error('the row says ' + t);
-    if (await page.$(`${row} button`)) throw new Error('a button on a row with nothing to do');
-    await page.hover(`${row} .tidyhint`);
-    const tip = page.locator(`${row} .tidyhint [role=tooltip]`);
-    await tip.waitFor({ state: 'visible', timeout: 3000 });
-    if ((await tip.textContent()) !== 'From gaps in the file names') throw new Error('ⓘ says ' + (await tip.textContent()));
+    await page.waitForSelector('#tidyMissing .tidyfoldhead', { timeout: 5000 });
+    if ((await page.textContent('#tidyMissing .tidyfoldsub')).trim() !== '3, in 2 shows') throw new Error('the folded line: ' + await page.textContent('#tidyMissing .tidyfoldsub'));
+    if ((await page.getAttribute('#tidyMissing .tidyfoldsub span', 'title')) !== 'From gaps in the file names') throw new Error('where from: ' + await page.getAttribute('#tidyMissing .tidyfoldsub span', 'title'));
+    await page.click('#tidyMissing .tidyfoldhead');
+    const rows = await page.$$eval('#tidyMissing li', (ls) => ls.map((l) => l.textContent.replace(/\s+/g, ' ').trim()));
+    if (JSON.stringify(rows) !== JSON.stringify(['FrierenEpisode: 2', 'The Office (US)Season 2: 3, 4'])) throw new Error('rows: ' + JSON.stringify(rows));
+    if (await page.locator('#tidyMissing button:not(.tidyfoldhead)').count()) throw new Error('a button on a list with nothing to do');
+    if (await page.locator('#tidyTodo li:has-text("missing")').count()) throw new Error('the missing episodes are a row in To do too');
+    await page.click('#tidy .tidytvtable [role=radio]:has-text("Missing")');
+    await page.waitForFunction(() => [...document.querySelectorAll('#tidy .tidytvtable .tidytr[title] .t')].map((t) => t.textContent).join() === 'Frieren,The Office (US)', null, { timeout: 3000 })
+      .catch(async () => { throw new Error('Missing shows ' + await page.$$eval('#tidy .tidytvtable .tidytr[title] .t', (ts) => ts.map((t) => t.textContent).join())); });
   } },
-  // Sonarr's list where it answered (L1): a missing finale and a special, said as specials, and the ⓘ names Sonarr.
   { name: 'Tidy Up: TV says which episodes Sonarr counts missing, a finale and a special', screen: 'tidy', mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'tv' ? { ...l, stage: 'scanned', last: { scan: tidyRun('scan', 2, { files: 800, bloated: 0, missing: 2, missing_from: 'sonarr', missing_list: [{ show: 'The Office (US)', season: 0, episodes: [3] }, { show: 'The Office (US)', season: 2, episodes: [22] }] }) } } : l)) } }, run: async (page) => {
     await tidyTab(page, 'TV');
-    const row = '#tidy .tidyneeds li:has-text("2 episodes are missing from 1 show")';
-    const t = await page.textContent(row, { timeout: 3000 });
-    if (!t.includes('The Office (US) specials: 3 · The Office (US) season 2: 22')) throw new Error('the row says ' + t);
-    if (t.includes('From Sonarr')) throw new Error('where the list came from is on the row, not behind the ⓘ');
-    await page.hover(`${row} .tidyhint`);
-    const tip = page.locator(`${row} .tidyhint [role=tooltip]`);
-    await tip.waitFor({ state: 'visible', timeout: 3000 });
-    if ((await tip.textContent()) !== 'From Sonarr: monitored, aired, no file') throw new Error('ⓘ says ' + (await tip.textContent()));
+    await page.waitForSelector('#tidyMissing li', { timeout: 5000 });
+    const rows = await page.$$eval('#tidyMissing li', (ls) => ls.map((l) => l.textContent.replace(/\s+/g, ' ').trim()));
+    if (JSON.stringify(rows) !== JSON.stringify(['The Office (US)Specials: 3', 'The Office (US)Season 2: 22'])) throw new Error('rows: ' + JSON.stringify(rows));
+    if ((await page.textContent('#tidyMissing .tidyfoldsub')).trim() !== '2, in 1 show') throw new Error('the folded line: ' + await page.textContent('#tidyMissing .tidyfoldsub'));
+    if ((await page.getAttribute('#tidyMissing .tidyfoldsub span', 'title')) !== 'From Sonarr: monitored, aired, no file') throw new Error('where from: ' + await page.getAttribute('#tidyMissing .tidyfoldsub span', 'title'));
   } },
-  // What Jellyfin shows with no poster: named, and one button asks it to look again.
+  // Movies' films and TV's shows: no state column (the owner, Dec 20); the filters say how many each holds and narrow the
+  // table to them; TV's columns are its seasons, episodes and size.
+  { name: 'Library: Movies’ and TV’s tables have no state column, and their filters narrow them', screen: 'tidy', mock: { folded: true }, run: async (page) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await tidyTab(page, 'Movies');
+    await page.waitForSelector('#tidy .tidyfilmtable .tidytr[title]', { timeout: 5000 });
+    const heads = await page.$$eval('#tidy .tidyfilmtable .tidythead [role=columnheader]', (hs) => hs.map((h) => h.textContent.replace(/[▾▴]/g, '').trim()));
+    if (JSON.stringify(heads) !== JSON.stringify(['Cover', 'Film', 'Year', 'Size'])) throw new Error('columns: ' + JSON.stringify(heads));
+    if (await page.locator('#tidy .tidyfilmtable :text("Could shrink") >> visible=true').count() > 1) throw new Error('a state in the rows');
+    await page.waitForFunction(() => [...document.querySelectorAll('#tidy .tidyfilmtable [role=radio]')].map((b) => b.textContent).join('|') === 'All 40|Could shrink 14|Shrinking 7', null, { timeout: 3000 })
+      .catch(async () => { throw new Error('filters: ' + await page.$$eval('#tidy .tidyfilmtable [role=radio]', (bs) => bs.map((b) => b.textContent).join('|'))); });
+    await page.click('#tidy .tidyfilmtable [role=radio]:has-text("Shrinking")');
+    await page.waitForFunction(() => { const t = [...document.querySelectorAll('#tidy .tidyfilmtable .tidytr[title] .t')].map((x) => x.textContent); return t.length === 7 && t.every((x) => /^(Heat|The Thing)/.test(x)); }, null, { timeout: 3000 })
+      .catch(async () => { throw new Error('Shrinking shows ' + await page.$$eval('#tidy .tidyfilmtable .tidytr[title] .t', (ts) => ts.map((t) => t.textContent).join())); });
+    const fit = await page.evaluate(() => { const m = document.querySelector('main'); return m.scrollHeight - m.clientHeight; });
+    if (fit > 1) throw new Error(`Movies scrolls ${fit}px at 1280×800`);
+    await tidyTab(page, 'TV');
+    await page.waitForSelector('#tidy .tidytvtable .tidytr[title]', { timeout: 5000 });
+    const tv = await page.$$eval('#tidy .tidytvtable .tidythead [role=columnheader]', (hs) => hs.map((h) => h.textContent.replace(/[▾▴]/g, '').trim()));
+    if (JSON.stringify(tv) !== JSON.stringify(['Cover', 'Show', 'Seasons', 'Episodes', 'Size'])) throw new Error('TV columns: ' + JSON.stringify(tv));
+    const sev = (await page.textContent('#tidy .tidytvtable .tidytr[title="Severance"]')).replace(/\s+/g, ' ').trim();
+    if (sev !== 'Severance2 seasons19 episodes61 GB') throw new Error('Severance reads ' + sev);
+    // No scan's missing list: no Missing filter.
+    if (await page.locator('#tidy .tidytvtable [role=radio]:has-text("Missing")').count()) throw new Error('a Missing filter with nothing missing');
+  } },
   { name: 'Tidy Up: shows with no poster in Jellyfin can fetch them', screen: 'tidy', mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'tv' ? { ...l, stage: 'scanned', last: { scan: tidyRun('scan', 2, { files: 800, bloated: 0, posterless: 2, posterless_list: ['Frieren', 'Severance'] }) } } : l)) } }, run: async (page) => {
     await tidyTab(page, 'TV');
     const row = '#tidy .tidyneeds li:has-text("2 shows have no poster in Jellyfin")';
@@ -289,9 +327,10 @@ export const libraryTabsSmokes = [
     await page.waitForSelector('#tidy .tidydone li:has-text("Nothing went missing")', { timeout: 3000 });
     if (await page.$('#tidy .tidydone li:has-text("Nothing went missing") .warn')) throw new Error('Nothing went missing reads as a warning');
     await tidyTab(page, 'Movies');
-    await page.waitForSelector('#tidy .tidyshrink .fx-figure:has-text("1 left")', { timeout: 3000 });
-    if (!(await page.textContent('#tidy .tidyspace')).includes('Tdarr: HEVC, English only')) throw new Error('the language is not named: ' + (await page.textContent('#tidy .tidyspace')));
-    if (!(await page.textContent('#tidy .tidyneeds')).includes('H.264')) throw new Error('the reason is not given');
+    await page.waitForSelector('#tidy .tidyshrink strong:text-is("1 to shrink")', { timeout: 3000 });
+    // What Tdarr makes is said on the shrink line's hover, the language by name.
+    if (!(await page.getAttribute('#tidy .tidyshrink .grow', 'title') || '').includes('Tdarr: HEVC, English only')) throw new Error('the language is not named: ' + await page.getAttribute('#tidy .tidyshrink .grow', 'title'));
+    if (!(await page.textContent('#tidyTodo')).includes('H.264')) throw new Error('the reason is not given');
     if (await page.$('#tidy li:has-text("H264")')) throw new Error('H264 is written without its dot');
   } },
   { name: 'Tidy Up: a book left alone in the review goes to apply as --skip', screen: 'tidy', run: async (page) => {
@@ -339,10 +378,8 @@ export const libraryTabsSmokes = [
       .catch(async () => { throw new Error('Music’s first line: ' + await page.textContent('#tidy .header .lead')); });
     if (await page.locator('#tidy .tidyspace, #tidy .tidyhero, #tidy .tidyfacts').count()) throw new Error('a card repeats the first line’s figures');
     await tidyTab(page, 'Movies');
-    await page.waitForSelector('#tidy .tidyshrink', { timeout: 5000 });
-    // The Space card's notes sit at the card's own gap.
-    const gaps = await page.$$eval('#tidy .tidyspace > p.fx-sub', (ps) => ps.map((p) => parseFloat(getComputedStyle(p).marginTop) + parseFloat(getComputedStyle(p).marginBottom)));
-    if (gaps.some((g) => g > 0)) throw new Error(`margins on the Space card's notes: ${gaps}`);
+    await page.waitForSelector('#tidy .tidyshrink strong:text-is("Shrinking Heat (1995)")', { timeout: 5000 });
+    if (await page.locator('#tidy .tidyspace').count()) throw new Error('a Space card on Movies');
   } },
   // Books said "isn't a Calibre library": a folder of books with no metadata.db. Books offers Make a
   // Calibre library (and no review, which can't read them yet), asks first, then runs it with its yes.
@@ -376,8 +413,8 @@ export const libraryTabsSmokes = [
     await page.waitForSelector(`${row}:has-text("Tdarr isn't answering, so nothing is shrinking")`, { timeout: 5000 });
     await tidyTab(page, 'Movies');
     await page.waitForSelector('#tidy .tidyshrink .warn:text-is("Tdarr isn\'t answering")', { timeout: 5000 });
-    if (await page.locator('#tidy .tidyshrink .tidyon').count()) throw new Error('a film is shown as on while Tdarr is away');
-    if (await page.locator('#tidy .tidyshrink :text("All done in")').count()) throw new Error('a time is given while Tdarr is away');
+    if (await page.locator('#tidy .tidyshrink :text("Shrinking ")').count()) throw new Error('a film is shown as on while Tdarr is away');
+    if (/All done|each/.test(await page.getAttribute('#tidy .tidyshrink .grow', 'title') || '') || await page.locator('#tidy .tidyshrink :text("all done in")').count()) throw new Error('a time is given while Tdarr is away');
     await shrinkShot(page, 'away');
   } },
   // Movies has a card of what Tdarr is shrinking,
@@ -389,20 +426,21 @@ export const libraryTabsSmokes = [
     await shrinkShot(page, 'overview');
     await tidyTab(page, 'Movies');
     const card = '#tidy .tidyshrink';
-    await page.waitForSelector(`${card} h2:text-is("Shrinking")`, { timeout: 5000 });
-    if ((await page.textContent(`${card} .fx-figure`)).trim() !== '4 left') throw new Error('left: ' + await page.textContent(`${card} .fx-figure`));
-    await page.waitForSelector(`${card} .fx-caption span[title="About 50 min each"]:text-is("All done in about 3 hours")`, { timeout: 2000 });
-    await page.waitForSelector(`${card} .tidyon li:has(strong:text-is("Heat (1995)")):has-text("40% · 30 min left")`, { timeout: 2000 });
-    if (await page.locator('#tidy .tidyneeds li:has-text("Making 4 films smaller")').count() !== 0) throw new Error('the tab still has the Making… row beside its card');
+    // One line: the film on, how far, how long, how many after it; when all are done and how long each, on hover.
+    await page.waitForSelector(`${card} strong:text-is("Shrinking Heat (1995)")`, { timeout: 5000 });
+    const line = (await page.textContent(`${card} .grow`)).trim();
+    if (line !== 'Shrinking Heat (1995) · 40% · about 30 min · 3 after it') throw new Error('the line: ' + line);
+    if ((await page.getAttribute(`${card} .grow`, 'title') || '').split(' · ').slice(0, 2).join(' · ') !== 'All done in about 3 hours · About 50 min each') throw new Error('hover: ' + await page.getAttribute(`${card} .grow`, 'title'));
+    if (await page.locator('#tidy .tidyneeds li:has-text("Making 4 films smaller")').count() !== 0) throw new Error('the tab still has the Making… row beside its line');
     await shrinkShot(page, 'on');
     await page.click(`${card} button:text-is("Apply smaller files")`);
     await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).length === 1, null, { timeout: 5000 });
     const runs = await page.evaluate(() => window.__MOCK.tidyRuns);
     if (JSON.stringify(runs[0]) !== JSON.stringify(['movies', 'collect', [], false])) throw new Error(JSON.stringify(runs));
-    // TV has nothing with Tdarr: no card.
+    // TV has nothing with Tdarr: no line.
     await tidyTab(page, 'TV');
-    await page.waitForSelector('#tidy .tidyneeds', { timeout: 5000 });
-    if (await page.locator(card).count()) throw new Error('a Shrinking card with nothing with Tdarr');
+    await page.waitForSelector('#tidy .tidytvtable', { timeout: 5000 });
+    if (await page.locator(card).count()) throw new Error('a shrink line with nothing with Tdarr');
   } },
   // Gentle or Fast on the Shrinking card in place of
   // Tdarr's worker numbers. Fast until chosen (two workers); Gentle is kept (TidySetPace) and shown at
@@ -425,8 +463,8 @@ export const libraryTabsSmokes = [
   // Between two videos, or before Tdarr's pace is known: how many left, and nothing made up.
   { name: 'Tidy Up: the Shrinking card between videos says how many are left alone', screen: 'tidy', mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'movies' ? { ...l, shrinking: { ...shrinking, on: [], each: undefined, doneAt: undefined } } : l)) } }, run: async (page) => {
     await tidyTab(page, 'Movies');
-    await page.waitForSelector('#tidy .tidyshrink .fx-figure:has-text("4 left")', { timeout: 5000 });
-    if (await page.locator('#tidy .tidyshrink .tidyon, #tidy .tidyshrink .fx-caption').count()) throw new Error('a film or a time made up between videos');
+    await page.waitForSelector('#tidy .tidyshrink strong:text-is("4 to shrink")', { timeout: 5000 });
+    if (await page.locator('#tidy .tidyshrink :text("Shrinking "), #tidy .tidyshrink :text("all done in")').count()) throw new Error('a film or a time made up between videos');
     await shrinkShot(page, 'between');
   } },
   { name: 'Tidy Up: a music check that found songs missing says so, with Put it back and Check again', screen: 'tidy', mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'music' ? { ...l, stage: 'swapped', last: { ...l.last, verify: tidyRun('verify', 1, { original: 14000, new: 13929, set_aside: 68, missing: 3, artists_with_fewer: [{ artist: 'Radiohead', fewer: 2 }, { artist: 'Björk', fewer: 1, folder_missing: true }] }, false) } } : l)) } }, run: async (page) => {
@@ -549,8 +587,10 @@ export const libraryTabsSmokes = [
     // Its name once: the first line under it says where the library lives.
     if (!(await page.textContent('#tidy .header .lead')).endsWith('/Volumes/Hobbies/music')) throw new Error('the first line: ' + await page.textContent('#tidy .header .lead'));
     await tidyTab(page, 'Movies');
+    await page.waitForFunction(() => document.querySelector('#tidy .header .lead')?.textContent.endsWith('/Volumes/Hobbies/movies'), null, { timeout: 5000 });
+    await tidyTab(page, 'Books');
     await page.waitForSelector('#tidy .tidyhero', { timeout: 5000 });
-    if ((await page.textContent('#tidy .tidyhero h2')).trim() !== '/Volumes/Hobbies/movies') throw new Error('the card repeats the name: ' + await page.textContent('#tidy .tidyhero h2'));
+    if ((await page.textContent('#tidy .tidyhero h2')).trim() !== '/Volumes/Hobbies/Books') throw new Error('the card repeats the name: ' + await page.textContent('#tidy .tidyhero h2'));
   } },
   // The sidebar: how many things wait in each library, as Overview counts them (a plain number, never a badge); a library
   // whose folder isn't there is dimmed with its words, and has no count.
@@ -615,17 +655,18 @@ export const libraryTabsSmokes = [
   // genres and what was done on the right, side by side in a wide window.
   { name: 'Library: every library page puts what could be tidier beside its genres', screen: 'tidy', run: async (page) => {
     await page.setViewportSize({ width: 1280, height: 900 });
-    // Music is done the new way (steps, folds, albums); the others keep this shape until they are too.
-    for (const t of ['Movies', 'TV', 'Books']) {
+    // Music, Movies and TV are done the new way (a line, folds, a table); Books keeps this shape until it is too.
+    for (const t of ['Books']) {
       await tidyTab(page, t);
       await page.waitForSelector('#tidy .tidydash .tidymain .tidyneeds', { timeout: 5000 });
       const [m, g] = await page.$$eval('#tidy .tidydash .tidymain .tidyneeds, #tidy .tidydash .tidyside .tidygenres', (e) => e.map((x) => x.getBoundingClientRect()).map((r) => ({ top: Math.round(r.top), left: Math.round(r.left), right: Math.round(r.right) })));
       if (!g || m.top !== g.top || !(g.left > m.right)) throw new Error(`${t}: ${JSON.stringify([m, g])}`);
       if (await page.locator('#tidy .tidydash .tidyside .tidyneeds, #tidy .tidydash .tidymain .tidygenres').count()) throw new Error(`${t}: a card on the wrong side`);
     }
-    // Movies' Shrinking is work under way: on the left, under what could be tidier.
+    // Movies' shrinking is its line across the top, above its folds, not a card in a column.
     await tidyTab(page, 'Movies');
-    await page.waitForSelector('#tidy .tidydash .tidymain .tidyshrink', { timeout: 3000 });
+    await page.waitForSelector('#tidy .tidyvideo > .tidyshrink:first-child', { timeout: 3000 });
+    if (await page.locator('#tidy .tidydash').count()) throw new Error('Movies still has the two-column page');
   } },
   // The swap's five steps stay in sight until Step 5 (the old library freed), then go; at Step 4 (verified, the owner's
   // swap) they show, as 'Music opens on its steps' checks.

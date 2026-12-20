@@ -3,7 +3,7 @@
 // show in a table with no state column (the owner: no status column): the filters across its top say which could shrink,
 // are shrinking, or (TV) miss episodes. Decypharr's links and .strm streams are never listed or counted.
 import type { TidyActions, TidyJob } from './types';
-import { about, count, factsOf, last, n, size, tdarrAway } from './words';
+import { about, count, factsOf, languages, last, n, size, tdarrAway } from './words';
 import { Go, LibIcon, OnHost } from './shared';
 import { Fold, FoldRow } from './Fold';
 import { Hover } from '../parts/Hover';
@@ -13,15 +13,18 @@ import { DoneWidget, genresOf, PACES } from './widgets';
 import { ItemTable } from './Table';
 
 /** What Tdarr is shrinking, in one line: the video, how far, how long, how many after it; how fast it goes; Apply. */
-function ShrinkStrip({ l, job, act, pace }: { l: library.TidyLibrary; job: TidyJob | null; act: TidyActions; pace?: string }) {
+function ShrinkStrip({ l, d, job, act, pace }: { l: library.TidyLibrary; d: library.TidyUp; job: TidyJob | null; act: TidyActions; pace?: string }) {
   const c = l.counts || {}, sh = l.shrinking;
   const left = sh ? sh.left : n(c.queued) + n(l.waiting);
   if (!left) return null;
   const away = tdarrAway(l), now = Date.now() / 1000, on = sh?.on[0];
+  // Details on demand (the Shrinking and Space cards said them): when all are done, how long each takes, what Tdarr makes.
+  const more = [!away && on && sh?.doneAt ? `All done in ${about(sh.doneAt - now)}` : '', !away && sh?.each ? `About ${about(sh.each).replace(/^about /, '')} each` : '',
+    d.tdarr?.[l.kind] ? `Tdarr: ${(d.settings.TIDY_VIDEO_CODEC || 'hevc').toUpperCase()}, ${languages(d.settings.TIDY_KEEP_LANGUAGES || 'eng')} only` : ''].filter(Boolean).join(' · ');
   return (
-    <div class="tidyswap tidyshrinkstrip" role="group" aria-label="Shrinking">
+    <div class="tidyswap tidyshrinkstrip tidyshrink" role="group" aria-label="Shrinking">
       <i class="tidyshrinkdot" aria-hidden="true" />
-      <span class="grow">
+      <span class="grow" title={more || undefined}>
         {away ? <strong class="warn" title="It's paused on battery until this computer is plugged in, or stopped: start it from Home">Tdarr isn't answering</strong>
           : on ? <><strong>Shrinking {on.name}</strong><span class="muted"> · {on.percent}%{on.doneAt ? ` · ${about(on.doneAt - now)}` : ''}{left > 1 ? ` · ${left - 1} after it` : ''}</span></>
             : <><strong>{left.toLocaleString()} to shrink</strong>{sh?.doneAt && <span class="muted"> · all done in {about(sh.doneAt - now)}</span>}</>}
@@ -43,13 +46,13 @@ export function VideoPage({ l, d, job, act, rows, pace }: { l: library.TidyLibra
   const tv = l.kind === 'tv';
   return (
     <div class="tidymusic tidyvideo">
-      <ShrinkStrip l={l} job={job} act={act} pace={pace} />
+      <ShrinkStrip l={l} d={d} job={job} act={act} pace={pace} />
       <div class="tidyfolds">
         {!!rows.length && (
           <Fold id="tidyTodo" kind="tidyneeds tidytodo" head="To do" sub={count(rows.length, 'thing')}>
             {rows.map((t, i) => <FoldRow key={t.kind + t.title + i} lead={<LibIcon kind={t.kind} />} name={t.hint ? <>{t.title}<Hover label="" cls="helptip tidyhint" lazy tip={t.hint} /></> : t.title}
               sub={t.sub ? <span class={t.warn ? 'warn' : undefined}>{t.sub}</span> : undefined}
-              end={<>{!!t.gain && <span class="tidygain">{size(t.gain)}</span>}{t.go && (t.go.onHost ? <OnHost /> : <Go label={t.go.label} primary={t === main} job={job} onClick={t.go.run} />)}</>} />)}
+              end={<>{!!t.gain && <span class="tidygain">{size(t.gain)}</span>}{t.also && <button type="button" class="small" onClick={t.also.run}>{t.also.label}</button>}{t.go && (t.go.onHost ? <OnHost /> : <Go label={t.go.label} primary={t === main} job={job} onClick={t.go.run} />)}</>} />)}
           </Fold>
         )}
         {g && (
@@ -58,14 +61,15 @@ export function VideoPage({ l, d, job, act, rows, pace }: { l: library.TidyLibra
           </Fold>
         )}
         {!!missing && (
-          <Fold id="tidyMissing" kind="tidymissing" head="Missing episodes" sub={`${missing.toLocaleString()}, in ${count(new Set(gaps.map((x) => x.show)).size, 'show')}`}>
+          <Fold id="tidyMissing" kind="tidymissing" head="Missing episodes"
+            sub={<span title={scan?.missing_from === 'sonarr' ? 'From Sonarr: monitored, aired, no file' : 'From gaps in the file names'}>{missing.toLocaleString()}, in {count(new Set(gaps.map((x) => x.show)).size, 'show')}</span>}>
             {gaps.map((x, i) => <FoldRow key={x.show + i} lead={<LibIcon kind="tv" />} name={x.show}
-              sub={`${x.season === 0 ? 'Specials' : x.season ? `Season ${x.season}` : ''}${x.season !== null ? ': ' : ''}${x.episodes.join(', ')}`} />)}
+              sub={`${x.season === 0 ? 'Specials' : x.season ? `Season ${x.season}` : x.episodes.length > 1 ? 'Episodes' : 'Episode'}: ${x.episodes.join(', ')}`} />)}
           </Fold>
         )}
         <DoneWidget d={d} job={job} act={act} kind={l.kind} boxed max={6} />
       </div>
-      <ItemTable act={act} kind={l.kind} label={tv ? 'Shows' : 'Films'} cls={tv ? 'tidytvtable' : 'tidyfilmtable'}
+      <ItemTable act={act} kind={l.kind} one={tv ? 'show' : 'film'} label={tv ? 'Shows' : 'Films'} cls={tv ? 'tidytvtable' : 'tidyfilmtable'}
         find={tv ? 'Find a show' : 'Find a film'} empty={tv ? 'No shows here yet.' : 'No films here yet.'}
         filters={[['All', ''], ['Could shrink', 'could'], ['Shrinking', 'shrinking'], ...(tv && missing ? [['Missing', 'missing'] as [string, string]] : [])]}
         cols={tv ? [

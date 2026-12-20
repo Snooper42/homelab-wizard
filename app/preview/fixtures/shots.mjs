@@ -1,7 +1,7 @@
 // The screenshots (node app/preview/shoot.mjs): each screen in its example state.
 import { hoursAgo } from './base.mjs';
 import { alertLog, backups, host, logs, navidromeLog, pageMock, stoppedByItself, update, usageSeries, watchdog } from './home.mjs';
-import { findApp, toStatusPart, underBar } from './steps.mjs';
+import { findApp, toStatusPart } from './steps.mjs';
 import { finTab } from './steps-finances.mjs';
 import { tidyTab } from './steps-library.mjs';
 const shots = [
@@ -56,8 +56,8 @@ const shots = [
   } },
   // Library's front page: the libraries as Home lists its apps, the drive split by library, the folded lines.
   { name: 'tidy', screen: 'tidy' },
-  // Movies' tab: its Space card beside Genres, the two-up row Tidy Up's look lines up with Finances' (L4).
-  { name: 'tidy-movies', screen: 'tidy', before: async (page) => { await tidyTab(page, 'Movies'); await page.waitForSelector('#tidy .tidyspace', { timeout: 5000 }); await underBar(page, '#tidy .tidyshrink'); } },
+  // Movies: its shrink line, its folds, and its films.
+  { name: 'tidy-movies', screen: 'tidy', before: async (page) => { await tidyTab(page, 'Movies'); await page.waitForSelector('#tidy .tidyfilmtable .tidytr[title]', { timeout: 5000 }); } },
   // A library's Genres on its own page (the front page has no chart).
   { name: 'tidy-genres', screen: 'tidy', before: async (page) => { await tidyTab(page, 'Books'); await page.waitForSelector('#tidy .tidygenres', { timeout: 5000 }); } },
   // Music: its five steps in one bar, its folds, and its albums.

@@ -7,7 +7,7 @@ import { Row, Rows } from '../parts/Row';
 import { Widget } from '../finances/ui/Widget';
 import { hue } from '../finances/ui/Legend';
 import type { TidyActions, TidyJob, TidyTab } from './types';
-import { count, last, lead, lib, meterOf, n, names, reviewApplied, size, unit } from './words';
+import { count, last, lead, lib, meterOf, n, names, reviewApplied, size, things, unit } from './words';
 import { FolderGone, Go, HideButton, LibIcon, looks, OnHost } from './shared';
 import { Standing } from './Standing';
 import { MusicPage } from './Music';
@@ -183,8 +183,13 @@ export function LibraryTab({ kind, d, job, act, review, reviewError, reloadRevie
   // Movies and TV in Music's shape (the owner's pick, Dec 20): genres not counted yet are a row in To do, not an empty card.
   if (kind === 'movies' || kind === 'tv') {
     const counted = last(l, 'genre-counts');
-    const genreRow: Todo[] = !l.found || genresOf(d)[kind] ? [] : [{ kind, title: counted ? 'No genres found yet' : 'Count genres', hint: genreAsk[kind],
-      sub: counted && counted.result?.why ? String(counted.result.why) : '', go: { label: counted ? 'Count again' : 'Count genres', run: () => act.run(kind, 'genre-counts'), quiet: true } }];
+    // Counted, and nothing had a genre: how many were read, why behind ⓘ, and the key's own field a click away.
+    const why = counted && counted.result?.why ? String(counted.result.why) : '';
+    const read = counted ? n(counted.result?.items) : 0;
+    const genreRow: Todo[] = !l.found || genresOf(d)[kind] ? [] : [{ kind, title: counted ? (read ? `No genres in ${kind === 'tv' ? count(read, 'show') : things(kind, read)}` : 'No genres found yet') : 'Count genres',
+      hint: why ? why.charAt(0).toUpperCase() + why.slice(1) : genreAsk[kind], sub: '',
+      go: { label: counted ? 'Count again' : 'Count genres', run: () => act.run(kind, 'genre-counts'), quiet: true },
+      also: /API key isn't set/.test(why) ? { label: 'Add Jellyfin’s API key', run: () => act.settings(['JELLYFIN_API_KEY']) } : undefined }];
     return (
       <FolderGone.Provider value={!l.found}>
         <Standing d={d} kind={kind} act={act} />

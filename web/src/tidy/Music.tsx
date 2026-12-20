@@ -34,7 +34,7 @@ function SwapBar({ l, step, job }: { l: library.TidyLibrary; step?: Todo; job: T
 
 /** Every album: cover, album, artist, year, lyrics (amber with none for any song), size. */
 export function AlbumTable({ act }: { act: TidyActions }) {
-  return <ItemTable act={act} kind="music" label="Albums" cls="tidymusictable" find="Find an album or artist" empty="No albums here yet." cols={[
+  return <ItemTable act={act} kind="music" one="album" label="Albums" cls="tidymusictable" find="Find an album or artist" empty="No albums here yet." cols={[
     { sort: 'title', label: 'Album', cell: (it) => it.title },
     { sort: 'artist', label: 'Artist', cell: (it) => it.artist || it.sub },
     { sort: 'year', label: 'Year', r: true, cell: (it) => it.year || '' },

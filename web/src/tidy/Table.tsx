@@ -33,7 +33,9 @@ export interface Column {
   cls?: (it: library.TidyItem) => string;
 }
 
-export function ItemTable({ act, kind, cols, find, empty, filters, label, cls }: { act: TidyActions; kind: string; cols: Column[];
+export function ItemTable({ act, kind, cols, find, empty, one, filters, label, cls }: { act: TidyActions; kind: string; cols: Column[];
+  /** One of what it lists, for "No album matches…": album, film, show. */
+  one: string;
   /** The search box's words: "Find an album or artist". */
   find: string;
   /** With nothing in it: "No albums here yet." */
@@ -109,7 +111,7 @@ export function ItemTable({ act, kind, cols, find, empty, filters, label, cls }:
             {cols.map((c, i) => <span key={i} role="cell" class={(i === 0 ? 't' : (c.r ? 'r ' : '') + (c.cls?.(it) || 'muted'))}>{c.cell(it)}</span>)}
           </div>
         ))}
-        {got && !items.length && <div role="row" class="tidyempty"><span role="cell" class="muted">{query ? `Nothing matches “${query}”.` : empty}</span></div>}
+        {got && !items.length && <div role="row" class="tidyempty"><span role="cell" class="muted">{query ? `No ${one} matches “${query}”.` : empty}</span></div>}
       </div>
       {total > PAGE && (
         <div class="tidypager">
