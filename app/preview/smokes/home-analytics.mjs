@@ -24,6 +24,22 @@ export const homeAnalyticsSmokes = [
     }
     if (asked.length) throw new Error('Subscriptions asked the network: ' + asked.slice(0, 3).join(', '));
   } },
+  // The owner (Dec 19, a 16 GB Mac over weeks): an app holding well over its usual memory says so where its state is, in
+  // amber, its ⋯ menu offering Restart and Stop; one at a few hundred MB, or under 1 GB, is never called heavy.
+  { name: 'Home: an app using well over its usual memory says Using 2.8 GB on its tile; a modest one says nothing', screen: 'status',
+    mock: { usage: [{ name: 'paperless', cpu: 3.1, mem: '2.6GiB' }, { name: 'vaultwarden', cpu: 0.2, mem: '900MiB' }, { name: 'vikunja', cpu: 0.4, mem: '182MiB' }] }, run: async (page) => {
+    await page.click('#statusPanelCard .ovrow[title*="Paperless"]', { timeout: 8000 });
+    const line = page.locator('#statusPart .cattile:has(.catname:text-is("Paperless-ngx")) .catline');
+    await page.waitForFunction(() => /Using 2\.8 GB/.test(document.querySelector('#statusPart .cattile .catline')?.textContent || '') || [...document.querySelectorAll('#statusPart .cattile .catline')].some((l) => /Using 2\.8 GB/.test(l.textContent)), null, { timeout: 15000 });
+    if (!/Using 2\.8 GB/.test(await line.textContent())) throw new Error("Paperless's tile: " + await line.textContent());
+    const dot = await page.locator('#statusPart .cattile:has(.catname:text-is("Paperless-ngx")) .dot').first().getAttribute('class');
+    if (!/warn/.test(dot || '')) throw new Error('not amber: ' + dot);
+    // Vaultwarden at 900 MB (nine times its usual 100 MB, but under 1 GB) is no heavy app.
+    await page.click('#statusSide :text("Security")', { timeout: 5000 });
+    const vw = page.locator('#statusPart .cattile:has(.catname:text-is("Vaultwarden")) .catline');
+    await vw.waitFor({ timeout: 5000 });
+    if (/Using/.test(await vw.textContent())) throw new Error('Vaultwarden called heavy at 900 MB: ' + await vw.textContent());
+  } },
   // Memory nearly full, from the watchdog: on Analytics, how much of what Docker has, and the biggest apps, each with Stop
   // (none on a container the catalog doesn't know, none on a phone that only looks); nothing when memory is fine.
   { name: 'Analytics: memory nearly full, the biggest apps each with Stop', screen: 'status', mock: { watchdog: { ...watchdog, memory: memoryHigh } }, run: async (page) => {

@@ -79,6 +79,9 @@ type App struct {
 	Phone string `json:"phone,omitempty"`
 	// Replaces are the subscriptions it stands in for (docs/Savings.md).
 	Replaces []string `json:"replaces,omitempty"`
+	// Memory is about what it uses in MB on a busy day (x-homelab memory, else a typical figure for its kind): Home says
+	// an app using well over it is heavy.
+	Memory int `json:"memory,omitempty"`
 }
 
 // Preset is a ready-made selection: a bundle or a whole stack. Token is
@@ -153,6 +156,7 @@ func appOf(c *catalog.Catalog, a *catalog.App) App {
 		Inputs: a.Meta.Requires, Login: a.Meta.Login, Keys: a.Meta.Keys, Recovery: a.Meta.Recovery, KeyFile: a.Meta.KeyFile != "", Phone: a.Phone(), Public: a.Public(), Warning: a.Meta.Warning, Next: a.Meta.Next,
 	}
 	out.Stack = a.Stack()
+	out.Memory = a.Memory()
 	if n := a.Native(); n != nil {
 		out.MacApp = strings.Contains(n.Install, "--cask")
 	}

@@ -8991,6 +8991,52 @@
     render(w2 ? /* @__PURE__ */ a3(WallCard, { w: w2 }) : null, el3);
   }
 
+  // web/src/status/memory.ts
+  var units = { b: 1, kb: 1e3, mb: 1e6, gb: 1e9, tb: 1e12, kib: 1024, mib: 1024 ** 2, gib: 1024 ** 3, tib: 1024 ** 4 };
+  function parseMem(s3) {
+    const m3 = /^\s*([\d.]+)\s*([a-z]+)?\s*$/i.exec(s3 || "");
+    if (!m3) return 0;
+    return parseFloat(m3[1]) * (units[(m3[2] || "b").toLowerCase()] ?? 0);
+  }
+  function formatMem(bytes5) {
+    if (bytes5 >= 1e9) return `${(bytes5 / 1e9).toFixed(bytes5 >= 1e10 ? 0 : 1)} GB`;
+    if (bytes5 >= 1e6) return `${Math.round(bytes5 / 1e6)} MB`;
+    return bytes5 > 0 ? "<1 MB" : "0 MB";
+  }
+  function helperOwners(catalog2) {
+    const apps2 = catalog2?.apps || [];
+    const helper = new Set(apps2.filter((a4) => a4.kind === "helper").map((a4) => a4.id));
+    const out = {};
+    for (const a4 of apps2) {
+      if (helper.has(a4.id)) continue;
+      for (const d3 of a4.dependsOn || []) if (helper.has(d3) && !out[d3]) out[d3] = a4.id;
+    }
+    for (const h3 of helper) {
+      if (out[h3]) continue;
+      const stem = h3.split("-")[0];
+      const main2 = apps2.find((a4) => !helper.has(a4.id) && a4.id.split("-")[0] === stem);
+      if (main2) out[h3] = main2.id;
+    }
+    return out;
+  }
+  function memoryByApp(stats, catalog2) {
+    const owners = helperOwners(catalog2);
+    const helper = new Set((catalog2?.apps || []).filter((a4) => a4.kind === "helper").map((a4) => a4.id));
+    const apps2 = new Set((catalog2?.apps || []).filter((a4) => a4.kind !== "helper").map((a4) => a4.id));
+    const out = {};
+    for (const s3 of stats) {
+      const id2 = helper.has(s3.name) ? owners[s3.name] : s3.name;
+      if (id2 && apps2.has(id2)) out[id2] = (out[id2] || 0) + parseMem(s3.mem);
+    }
+    return out;
+  }
+  var heavyAt = (usualMB) => Math.max(2 * usualMB * 1e6, 1e9);
+  function heavyWords(a4, memory2, catalog2) {
+    const held2 = memory2?.[a4.id] || 0;
+    const usual = catalog2?.apps.find((c4) => c4.id === a4.id)?.memory || 0;
+    return a4.state === "running" && usual > 0 && held2 > heavyAt(usual) ? `Using ${formatMem(held2)}` : "";
+  }
+
   // web/src/status/AppList.tsx
   function stateOf(a4, batteryPaused, held2 = {}) {
     if (busy(a4.id)) return ["", "Updating"];
@@ -9013,7 +9059,10 @@
   var doing = { start: "Starting…", stop: "Stopping…", restart: "Restarting…", update: "Updating…", rollback: "Rolling back…" };
   var rowWords = (a4, p3) => {
     const pend = p3.pending[a4.id];
-    return pend && !pend.failed ? ["warn", pend.note || doing[pend.action] || "Working…"] : stateOf(a4, p3.batteryPaused, p3.held);
+    if (pend && !pend.failed) return ["warn", pend.note || doing[pend.action] || "Working…"];
+    const [cls, words6] = stateOf(a4, p3.batteryPaused, p3.held);
+    const heavy = cls === "ok" ? heavyWords(a4, p3.memory, p3.catalog) : "";
+    return heavy ? ["warn", heavy] : [cls, words6];
   };
   var shift = (os) => os === "mac" ? "⇧" : "Shift-";
   function lasted(ms) {
@@ -9351,46 +9400,6 @@
       loadHost().catch(() => {
       });
     }, 6e4);
-  }
-
-  // web/src/status/memory.ts
-  var units = { b: 1, kb: 1e3, mb: 1e6, gb: 1e9, tb: 1e12, kib: 1024, mib: 1024 ** 2, gib: 1024 ** 3, tib: 1024 ** 4 };
-  function parseMem(s3) {
-    const m3 = /^\s*([\d.]+)\s*([a-z]+)?\s*$/i.exec(s3 || "");
-    if (!m3) return 0;
-    return parseFloat(m3[1]) * (units[(m3[2] || "b").toLowerCase()] ?? 0);
-  }
-  function formatMem(bytes5) {
-    if (bytes5 >= 1e9) return `${(bytes5 / 1e9).toFixed(bytes5 >= 1e10 ? 0 : 1)} GB`;
-    if (bytes5 >= 1e6) return `${Math.round(bytes5 / 1e6)} MB`;
-    return bytes5 > 0 ? "<1 MB" : "0 MB";
-  }
-  function helperOwners(catalog2) {
-    const apps2 = catalog2?.apps || [];
-    const helper = new Set(apps2.filter((a4) => a4.kind === "helper").map((a4) => a4.id));
-    const out = {};
-    for (const a4 of apps2) {
-      if (helper.has(a4.id)) continue;
-      for (const d3 of a4.dependsOn || []) if (helper.has(d3) && !out[d3]) out[d3] = a4.id;
-    }
-    for (const h3 of helper) {
-      if (out[h3]) continue;
-      const stem = h3.split("-")[0];
-      const main2 = apps2.find((a4) => !helper.has(a4.id) && a4.id.split("-")[0] === stem);
-      if (main2) out[h3] = main2.id;
-    }
-    return out;
-  }
-  function memoryByApp(stats, catalog2) {
-    const owners = helperOwners(catalog2);
-    const helper = new Set((catalog2?.apps || []).filter((a4) => a4.kind === "helper").map((a4) => a4.id));
-    const apps2 = new Set((catalog2?.apps || []).filter((a4) => a4.kind !== "helper").map((a4) => a4.id));
-    const out = {};
-    for (const s3 of stats) {
-      const id2 = helper.has(s3.name) ? owners[s3.name] : s3.name;
-      if (id2 && apps2.has(id2)) out[id2] = (out[id2] || 0) + parseMem(s3.mem);
-    }
-    return out;
   }
 
   // web/src/status/healthCount.ts
@@ -10334,6 +10343,8 @@
     if (pend && !pend.failed) return ["warn", pend.note || doing2[pend.action] || "Working…"];
     const [cls, words6] = stateOf(a4, p3.batteryPaused, p3.held);
     if (pend?.failed) return ["bad", `Could not ${pend.action}`];
+    const heavy = cls === "ok" ? heavyWords(a4, p3.memory, p3.catalog || null) : "";
+    if (heavy) return ["warn", heavy];
     if (cls === "ok" && a4.health === "native" && !a4.since) return [cls, "Running"];
     return [cls, cls === "ok" && a4.since ? upFor(a4.since, now2) : words6];
   }
