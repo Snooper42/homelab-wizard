@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"image"
+	"image/png"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -742,5 +744,47 @@ func TestTidyArtwork(t *testing.T) {
 	}
 	if got := a.TidyArtwork("music"); got == nil {
 		t.Error("music with no folder: nil, not an empty list")
+	}
+}
+
+// Library's collection: a page of a library's items, an item's page, and its cover served as a
+// small file from the cache (/covers/{kind}/{id}); nothing for a path leading out of the library.
+func TestTidyItemsAndCovers(t *testing.T) {
+	a, _ := testApp(t)
+	home, _ := os.UserHomeDir()
+	media := filepath.Join(home, "Hobbies")
+	f, _ := os.OpenFile(filepath.Join(a.root, ".env"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
+	f.WriteString("MEDIA_ROOT=" + media + "\n")
+	f.Close()
+	film := filepath.Join(media, "movies", "Heat (1995)")
+	_ = os.MkdirAll(film, 0o755)
+	_ = os.WriteFile(filepath.Join(film, "Heat (1995).mkv"), []byte("video"), 0o644)
+	img := image.NewRGBA(image.Rect(0, 0, 60, 90))
+	pf, _ := os.Create(filepath.Join(film, "poster.png"))
+	_ = png.Encode(pf, img)
+	pf.Close()
+	got, err := a.TidyItems("movies", "", 0, 20)
+	if err != nil || got.Total != 1 || got.Items[0].Title != "Heat" || !got.Items[0].Cover {
+		t.Fatalf("%+v %v", got, err)
+	}
+	if d, err := a.TidyItem("movies", "Heat (1995)"); err != nil || d.Format != "MKV" || len(d.Files) != 1 {
+		t.Errorf("%+v %v", d, err)
+	}
+	h := coverFiles(a, http.NotFoundHandler())
+	get := func(path string) *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
+		return w
+	}
+	if w := get("/covers/movies/Heat%20(1995)"); w.Code != 200 || w.Header().Get("Content-Type") != "image/jpeg" || w.Body.Len() == 0 {
+		t.Errorf("cover: %d %q %d bytes", w.Code, w.Header().Get("Content-Type"), w.Body.Len())
+	}
+	for _, bad := range []string{"/covers/movies/..%2F..%2F.env", "/covers/photos/x", "/covers/movies/Heat%20(1995)/Heat%20(1995).mkv"} {
+		if w := get(bad); w.Code != 404 {
+			t.Errorf("%s: %d", bad, w.Code)
+		}
+	}
+	if w := get("/index.html"); w.Code != 404 {
+		t.Errorf("a page that isn't a cover wasn't passed on: %d", w.Code)
 	}
 }

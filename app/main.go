@@ -7,6 +7,7 @@ import (
 	_ "embed"
 	"io/fs"
 	"log"
+	"net/http"
 
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/web"
@@ -31,7 +32,9 @@ func main() {
 	opts := &options.App{
 		Title: "Homelab Wizard",
 		// A mirror of another computer's homelab (mirror.go) opens its page marked so.
-		AssetServer:   &assetserver.Options{Assets: web.Files(), Middleware: mirrorPage(func() ([]byte, error) { return fs.ReadFile(web.Files(), "index.html") })},
+		AssetServer: &assetserver.Options{Assets: web.Files(), Middleware: func(next http.Handler) http.Handler {
+			return coverFiles(app, mirrorPage(func() ([]byte, error) { return fs.ReadFile(web.Files(), "index.html") })(next))
+		}},
 		OnStartup:     app.startup,
 		OnDomReady:    app.domReady,
 		OnBeforeClose: app.beforeClose,

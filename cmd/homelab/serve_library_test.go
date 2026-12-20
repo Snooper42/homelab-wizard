@@ -170,6 +170,8 @@ func TestLibraryWorksFromTheMirror(t *testing.T) {
 	// Its settings, kept in the host's .env.
 	l.call(t, "TidySetPace", "fast").served(t, "TidySetPace")
 	l.call(t, "TidySetHidden", []string{"games"}).served(t, "TidySetHidden")
+	// The collection's pages read from the host (covers stay the host window's own).
+	l.call(t, "TidyItems", "movies", "", 0, 20).served(t, "TidyItems")
 	downloads := filepath.Join(l.home, "Downloads")
 	_ = os.MkdirAll(downloads, 0o755)
 	l.call(t, "TidySetInbox", []string{downloads}, "daily").served(t, "TidySetInbox")

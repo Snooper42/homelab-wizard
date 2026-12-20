@@ -5,6 +5,8 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/library"
 	"github.com/Snooper42/homelab-wizard/internal/media"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
+	"net/http"
+	"strings"
 )
 
 // Tidy Up (Library): the screen's data and its jobs, from internal/library, which homelab serve
@@ -139,6 +141,41 @@ func (a *App) TidyReview() ([]library.TidyBook, error) {
 // stacks: read, never written.
 func (a *App) TidyArtwork(kind string) []string {
 	return library.Artwork(a.root, kind)
+}
+
+// TidyItems is a page of a library's items (albums, films, books…), newest first, matching query.
+func (a *App) TidyItems(kind, query string, offset, limit int) (library.TidyItems, error) {
+	return library.Items(a.root, kind, query, offset, limit)
+}
+
+// TidyItem is one item's page: its files, size and format.
+func (a *App) TidyItem(kind, id string) (library.TidyItemDetail, error) {
+	return library.Item(a.root, kind, id)
+}
+
+// coverFiles serves an item's cover as a small file (/covers/{kind}/{id}), made once into the
+// cache folder and read from there, so the window holds only the covers it shows. A mirror (this
+// window showing another computer) has none: the host's files aren't here.
+func coverFiles(a *App, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		rest, ok := strings.CutPrefix(r.URL.Path, "/covers/")
+		if !ok {
+			next.ServeHTTP(w, r)
+			return
+		}
+		kind, id, _ := strings.Cut(rest, "/")
+		p := ""
+		if a.root != "" && hostMirror.get() == nil {
+			p = library.ItemCover(a.root, kind, id)
+		}
+		if p == "" {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "image/jpeg")
+		w.Header().Set("Cache-Control", "max-age=86400")
+		http.ServeFile(w, r, p)
+	})
 }
 
 // TidyCover is a book's cover from the review as a data: URL.

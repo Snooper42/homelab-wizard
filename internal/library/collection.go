@@ -1,0 +1,507 @@
+// What each library holds, item by item (albums, films, shows, books, audiobooks, comics' series,
+// games), for Library's collection pages: read from the folders, never written. Each library's
+// list is kept in memory (names, folders, dates: no images) and read again when its folder
+// changes; covers are small JPEG copies in a cache folder on disk, made once and served as files.
+
+package library
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"image/jpeg"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/Snooper42/homelab-wizard/internal/core"
+	"github.com/Snooper42/homelab-wizard/internal/media"
+)
+
+// TidyItem is one thing a library holds: an album, a film, a show, a book, an audiobook, a comics
+// series, or a game. ID is its path inside the library (slash-separated), which every other call
+// takes back; Title and Sub are its words ("OK Computer", "Radiohead · 1997").
+type TidyItem struct {
+	ID    string `json:"id"`
+	Title string `json:"title"`
+	Sub   string `json:"sub,omitempty"`
+	// Added is when its folder last changed (Unix seconds): newest first.
+	Added int64 `json:"added"`
+	// Cover: it keeps a cover file Library can show.
+	Cover bool `json:"cover,omitempty"`
+}
+
+// TidyItems is a page of a library's items, newest first, and how many match in all.
+type TidyItems struct {
+	Kind  string     `json:"kind"`
+	Total int        `json:"total"`
+	Items []TidyItem `json:"items"`
+}
+
+// TidyItemFile is one file of an item: a track, a film's video, a book's format.
+type TidyItemFile struct {
+	Name string `json:"name"`
+	Size int64  `json:"size"`
+}
+
+// TidyItemDetail is an item's page: its files (the first 500), their size, and what they are.
+type TidyItemDetail struct {
+	TidyItem
+	Folder string         `json:"folder"`
+	Files  []TidyItemFile `json:"files"`
+	More   int            `json:"more,omitempty"` // files past the first 500
+	Size   int64          `json:"size"`
+	// Format is the kind of file most of them are ("FLAC", "MKV", "EPUB").
+	Format string `json:"format,omitempty"`
+	// Lyrics is how many tracks have lyrics beside them (.lrc); music only.
+	Lyrics int `json:"lyrics,omitempty"`
+}
+
+var (
+	audioExts = []string{".mp3", ".m4a", ".m4b", ".flac", ".ogg", ".opus", ".wav", ".aac", ".alac", ".aiff", ".wma"}
+	videoExts = []string{".mkv", ".mp4", ".m4v", ".avi", ".mov", ".wmv", ".ts", ".webm"}
+	yearRe    = regexp.MustCompile(`^(.*?)\s*[\(\[](\d{4})[\)\]]\s*$`)
+	calibreID = regexp.MustCompile(`^(.*?)\s*\(\d+\)$`)
+)
+
+// collectionKeep is how long a library's list is trusted without looking again; a change to its
+// top folder (something added or removed) reads it again at once.
+const collectionKeep = 10 * time.Minute
+
+type collected struct {
+	at    time.Time
+	mod   time.Time
+	items []TidyItem
+}
+
+var collections = struct {
+	sync.Mutex
+	by map[string]collected
+}{by: map[string]collected{}}
+
+// collectionFolder is where a library's items are: its folder, or for games RomM's roms/.
+func collectionFolder(root, kind string) (string, error) {
+	env := core.Env(root)
+	home, _ := os.UserHomeDir()
+	switch {
+	case kind == Games:
+		return filepath.Join(mediaRoot(env, home), Games, "roms"), nil
+	case slices.Contains(media.Kinds, kind):
+		return media.Library(env, home, kind), nil
+	}
+	return "", fmt.Errorf("there is no library called %q", kind)
+}
+
+// Items is a page of a library's items, newest first, those whose title or sub has query in it
+// (any case); offset and limit page through them (limit at most 200).
+func Items(root, kind, query string, offset, limit int) (TidyItems, error) {
+	folder, err := collectionFolder(root, kind)
+	if err != nil {
+		return TidyItems{}, err
+	}
+	all, err := collection(folder, kind)
+	if err != nil {
+		return TidyItems{Kind: kind, Items: []TidyItem{}}, err
+	}
+	q := strings.ToLower(strings.TrimSpace(query))
+	var match []TidyItem
+	for _, it := range all {
+		if q == "" || strings.Contains(strings.ToLower(it.Title+" "+it.Sub), q) {
+			match = append(match, it)
+		}
+	}
+	limit = max(1, min(limit, 200))
+	offset = max(0, offset)
+	out := TidyItems{Kind: kind, Total: len(match), Items: []TidyItem{}}
+	if offset < len(match) {
+		out.Items = match[offset:min(len(match), offset+limit)]
+	}
+	return out, nil
+}
+
+// collection is a library's whole list, from memory while its folder hasn't changed.
+func collection(folder, kind string) ([]TidyItem, error) {
+	fi, err := os.Stat(folder)
+	if err != nil {
+		return nil, err
+	}
+	key := kind + "\x00" + folder
+	collections.Lock()
+	c, ok := collections.by[key]
+	collections.Unlock()
+	if ok && fi.ModTime().Equal(c.mod) && time.Since(c.at) < collectionKeep {
+		return c.items, nil
+	}
+	items := readCollection(folder, kind)
+	sort.SliceStable(items, func(i, j int) bool {
+		if items[i].Added != items[j].Added {
+			return items[i].Added > items[j].Added
+		}
+		return items[i].ID < items[j].ID
+	})
+	collections.Lock()
+	collections.by[key] = collected{at: time.Now(), mod: fi.ModTime(), items: items}
+	collections.Unlock()
+	return items, nil
+}
+
+// dirs lists a folder's visible subfolders and files.
+func dirs(dir string) (sub, files []os.DirEntry) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return nil, nil
+	}
+	for _, e := range entries {
+		if strings.HasPrefix(e.Name(), ".") || strings.HasPrefix(e.Name(), "@") {
+			continue
+		}
+		if e.IsDir() {
+			sub = append(sub, e)
+		} else if e.Type().IsRegular() {
+			files = append(files, e)
+		}
+	}
+	return sub, files
+}
+
+func modOf(e os.DirEntry) int64 {
+	if fi, err := e.Info(); err == nil {
+		return fi.ModTime().Unix()
+	}
+	return 0
+}
+
+func hasExt(files []os.DirEntry, exts []string) bool {
+	for _, f := range files {
+		if slices.Contains(exts, strings.ToLower(filepath.Ext(f.Name()))) {
+			return true
+		}
+	}
+	return false
+}
+
+// titleYear splits "Heat (1995)" into "Heat" and "1995".
+func titleYear(name string) (string, string) {
+	if m := yearRe.FindStringSubmatch(name); m != nil && m[1] != "" {
+		return m[1], m[2]
+	}
+	return name, ""
+}
+
+func join(parts ...string) string {
+	var keep []string
+	for _, p := range parts {
+		if p != "" {
+			keep = append(keep, p)
+		}
+	}
+	return strings.Join(keep, " · ")
+}
+
+// readCollection reads a library's items by how its folder is laid out.
+func readCollection(folder, kind string) []TidyItem {
+	items := []TidyItem{}
+	add := func(id, title, sub string, added int64, dir string) {
+		items = append(items, TidyItem{ID: id, Title: title, Sub: sub, Added: added, Cover: dir != "" && hasCover(dir)})
+	}
+	top, loose := dirs(folder)
+	switch kind {
+	case "music", "audiobooks":
+		// Artist/Album (Author/Book); a folder of tracks at the top is an item of its own.
+		exts := audioExts
+		for _, a := range top {
+			adir := filepath.Join(folder, a.Name())
+			subs, files := dirs(adir)
+			if hasExt(files, exts) {
+				t, y := titleYear(a.Name())
+				add(a.Name(), t, y, modOf(a), adir)
+			}
+			for _, b := range subs {
+				bdir := filepath.Join(adir, b.Name())
+				if _, tracks := dirs(bdir); hasExt(tracks, exts) || kind == "audiobooks" {
+					t, y := titleYear(b.Name())
+					add(a.Name()+"/"+b.Name(), t, join(a.Name(), y), modOf(b), bdir)
+				}
+			}
+		}
+		for _, f := range loose {
+			if slices.Contains(exts, strings.ToLower(filepath.Ext(f.Name()))) {
+				add(f.Name(), strings.TrimSuffix(f.Name(), filepath.Ext(f.Name())), "", modOf(f), "")
+			}
+		}
+	case "movies", "tv":
+		for _, d := range top {
+			dir := filepath.Join(folder, d.Name())
+			t, y := titleYear(d.Name())
+			sub := y
+			if kind == "tv" {
+				seasons, _ := dirs(dir)
+				if n := len(seasons); n > 0 {
+					sub = join(y, plural(n, "season"))
+				}
+			}
+			add(d.Name(), t, sub, modOf(d), dir)
+		}
+		for _, f := range loose {
+			if slices.Contains(videoExts, strings.ToLower(filepath.Ext(f.Name()))) {
+				t, y := titleYear(strings.TrimSuffix(f.Name(), filepath.Ext(f.Name())))
+				add(f.Name(), t, y, modOf(f), "")
+			}
+		}
+	case "books":
+		// Calibre's own layout: Author/Title (id)/.
+		for _, a := range top {
+			adir := filepath.Join(folder, a.Name())
+			books, _ := dirs(adir)
+			for _, b := range books {
+				t := b.Name()
+				if m := calibreID.FindStringSubmatch(t); m != nil {
+					t = m[1]
+				}
+				add(a.Name()+"/"+b.Name(), t, a.Name(), modOf(b), filepath.Join(adir, b.Name()))
+			}
+		}
+	case "comics":
+		for _, d := range top {
+			dir := filepath.Join(folder, d.Name())
+			_, files := dirs(dir)
+			add(d.Name(), d.Name(), plural(len(files), "issue"), modOf(d), dir)
+		}
+	case Games:
+		// roms/{platform}/: each game once (countGames' rule), never BIOS or saves.
+		for _, p := range top {
+			pdir := filepath.Join(folder, p.Name())
+			subs, files := dirs(pdir)
+			sheets := false
+			for _, f := range files {
+				if x := strings.ToLower(filepath.Ext(f.Name())); x == ".cue" || x == ".gdi" {
+					sheets = true
+				}
+			}
+			seen := map[string]bool{}
+			for _, f := range files {
+				x := strings.ToLower(filepath.Ext(f.Name()))
+				stem := strings.TrimSuffix(f.Name(), filepath.Ext(f.Name()))
+				if (sheets && slices.Contains(trackExts, x)) || seen[stem] {
+					continue
+				}
+				seen[stem] = true
+				add(p.Name()+"/"+f.Name(), stem, p.Name(), modOf(f), "")
+			}
+			for _, d := range subs {
+				add(p.Name()+"/"+d.Name(), d.Name(), p.Name(), modOf(d), "")
+			}
+		}
+	}
+	return items
+}
+
+func plural(n int, one string) string {
+	if n == 1 {
+		return "1 " + one
+	}
+	return fmt.Sprintf("%d %ss", n, one)
+}
+
+// hasCover is whether a folder keeps a cover file (cover.jpg, poster.jpg, folder.jpg…).
+func hasCover(dir string) bool {
+	entries, err := os.ReadDir(dir)
+	return err == nil && coverIn(dir, entries, artNames) != ""
+}
+
+// itemPath is an item's file or folder inside its library, refusing an ID that leads out of it
+// (.., an absolute path, a link pointing elsewhere).
+func itemPath(root, kind, id string) (string, error) {
+	folder, err := collectionFolder(root, kind)
+	if err != nil {
+		return "", err
+	}
+	clean := filepath.Clean(filepath.FromSlash(id))
+	if id == "" || filepath.IsAbs(clean) || clean == "." || clean == ".." || strings.HasPrefix(clean, ".."+string(filepath.Separator)) {
+		return "", errors.New("that isn't something in this library")
+	}
+	p := filepath.Join(folder, clean)
+	real, err := filepath.EvalSymlinks(p)
+	if err != nil {
+		return "", errors.New("that isn't there any more")
+	}
+	base, err := filepath.EvalSymlinks(folder)
+	if err != nil || !under(real, base) {
+		return "", errors.New("that isn't something in this library")
+	}
+	return p, nil
+}
+
+// Item is one item's page: its files, size and format, read from its folder.
+func Item(root, kind, id string) (TidyItemDetail, error) {
+	p, err := itemPath(root, kind, id)
+	if err != nil {
+		return TidyItemDetail{}, err
+	}
+	fi, err := os.Stat(p)
+	if err != nil {
+		return TidyItemDetail{}, errors.New("that isn't there any more")
+	}
+	d := TidyItemDetail{Folder: p, Files: []TidyItemFile{}}
+	d.ID, d.Added = id, fi.ModTime().Unix()
+	d.Title, d.Sub = titleYear(strings.TrimSuffix(filepath.Base(p), filepath.Ext(p)))
+	if !fi.IsDir() {
+		d.Files = append(d.Files, TidyItemFile{Name: fi.Name(), Size: fi.Size()})
+		d.Size, d.Format = fi.Size(), strings.ToUpper(strings.TrimPrefix(filepath.Ext(p), "."))
+		return d, nil
+	}
+	d.Cover = hasCover(p)
+	exts := map[string]int{}
+	lrc := map[string]bool{}
+	_ = filepath.WalkDir(p, func(path string, e os.DirEntry, err error) error {
+		if err != nil {
+			return nil
+		}
+		if path != p && strings.HasPrefix(e.Name(), ".") {
+			if e.IsDir() {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if !e.Type().IsRegular() {
+			return nil
+		}
+		info, err := e.Info()
+		if err != nil {
+			return nil
+		}
+		x := strings.ToLower(filepath.Ext(e.Name()))
+		// The cover is the page's own picture, not one of its files.
+		if slices.Contains(artExts, x) && slices.Contains(artNames, strings.ToLower(strings.TrimSuffix(e.Name(), filepath.Ext(e.Name())))) {
+			return nil
+		}
+		if x == ".lrc" {
+			lrc[strings.TrimSuffix(path, filepath.Ext(path))] = true
+			return nil
+		}
+		d.Size += info.Size()
+		rel, _ := filepath.Rel(p, path)
+		if len(d.Files) < 500 {
+			d.Files = append(d.Files, TidyItemFile{Name: filepath.ToSlash(rel), Size: info.Size()})
+		} else {
+			d.More++
+		}
+		if slices.Contains(audioExts, x) || slices.Contains(videoExts, x) || x == ".epub" || x == ".pdf" || x == ".mobi" || x == ".azw3" || x == ".cbz" || x == ".cbr" {
+			exts[x]++
+		}
+		return nil
+	})
+	if kind == "music" {
+		// Counted once every file is read: a track's .lrc can come before or after it.
+		for _, f := range d.Files {
+			if slices.Contains(audioExts, strings.ToLower(filepath.Ext(f.Name))) && lrc[filepath.Join(p, strings.TrimSuffix(filepath.FromSlash(f.Name), filepath.Ext(f.Name)))] {
+				d.Lyrics++
+			}
+		}
+	}
+	best := 0
+	for x, n := range exts {
+		if n > best || (n == best && strings.ToUpper(strings.TrimPrefix(x, ".")) < d.Format) {
+			best, d.Format = n, strings.ToUpper(strings.TrimPrefix(x, "."))
+		}
+	}
+	return d, nil
+}
+
+// coverCacheLimit bounds the covers' cache folder; the covers least recently used go first.
+const coverCacheLimit = 500 << 20
+
+// CoverDir is where the covers' small copies are kept (the system's cache folder).
+var CoverDir = func() string {
+	d, err := os.UserCacheDir()
+	if err != nil {
+		d = os.TempDir()
+	}
+	return filepath.Join(d, "Homelab Wizard", "covers")
+}
+
+// ItemCover is the path of a small copy (240 pixels on its long side) of an item's cover, made
+// on first ask and kept in CoverDir; "" when the item keeps no cover. The cover itself is only read.
+func ItemCover(root, kind, id string) string {
+	p, err := itemPath(root, kind, id)
+	if err != nil {
+		return ""
+	}
+	entries, err := os.ReadDir(p)
+	if err != nil {
+		return ""
+	}
+	src := coverIn(p, entries, artNames)
+	if src == "" {
+		return ""
+	}
+	fi, err := os.Stat(src)
+	if err != nil {
+		return ""
+	}
+	sum := sha256.Sum256([]byte(fmt.Sprintf("%s\x00%d\x00%d", src, fi.Size(), fi.ModTime().UnixNano())))
+	out := filepath.Join(CoverDir(), hex.EncodeToString(sum[:12])+".jpg")
+	if _, err := os.Stat(out); err == nil {
+		now := time.Now()
+		_ = os.Chtimes(out, now, now) // used: kept longest
+		return out
+	}
+	img := shrink(src, artEdge)
+	if img == nil {
+		return ""
+	}
+	if err := os.MkdirAll(CoverDir(), 0o755); err != nil {
+		return ""
+	}
+	tmp := out + ".part"
+	f, err := os.Create(tmp) // #nosec G304 -- a file in the app's own cache folder, named by a hash
+	if err != nil {
+		return ""
+	}
+	err = jpeg.Encode(f, img, &jpeg.Options{Quality: 80})
+	if cerr := f.Close(); err != nil || cerr != nil || os.Rename(tmp, out) != nil {
+		_ = os.Remove(tmp)
+		return ""
+	}
+	trimCovers(CoverDir(), coverCacheLimit)
+	return out
+}
+
+// trimCovers keeps the cache folder under limit bytes, the covers least recently used going first.
+func trimCovers(dir string, limit int64) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return
+	}
+	type c struct {
+		path string
+		size int64
+		mod  time.Time
+	}
+	var all []c
+	var total int64
+	for _, e := range entries {
+		if info, err := e.Info(); err == nil && strings.HasSuffix(e.Name(), ".jpg") {
+			all = append(all, c{filepath.Join(dir, e.Name()), info.Size(), info.ModTime()})
+			total += info.Size()
+		}
+	}
+	if total <= limit {
+		return
+	}
+	sort.Slice(all, func(i, j int) bool { return all[i].mod.Before(all[j].mod) })
+	for _, x := range all {
+		if total <= limit {
+			return
+		}
+		if os.Remove(x.path) == nil {
+			total -= x.size
+		}
+	}
+}
