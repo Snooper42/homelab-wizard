@@ -7,6 +7,7 @@ import { Card } from '../parts/Card';
 import { Row, Rows } from '../parts/Row';
 import { ago, bytes, diskBytes } from '../format';
 import { formatMem, helperOwners, memoryByApp } from './memory';
+import { segments, StorageLegend, StorageParts } from '../parts/storage';
 
 /** The whole machine's samples, oldest first: the apps' processor (percent of one core) and memory (bytes). */
 export interface Totals { at: number[]; cpu: number[]; mem: number[] }
@@ -28,7 +29,7 @@ export interface AnalyticsProps {
   /** This computer's processor cores; none on a phone (the phone's own would mislead). */
   cores?: number;
   /** The drive the apps keep their data on: free and total bytes. */
-  disk: { free: number; total: number; low?: boolean; filling?: boolean } | null;
+  disk: { free: number; total: number; low?: boolean; filling?: boolean; name?: string; parts?: { kind: string; name: string; bytes: number }[] } | null;
   /** This computer's memory in bytes; none on a phone. */
   ram?: number;
   /** Each app's folder, as the nightly backup measured it. */
@@ -218,6 +219,8 @@ export function Analytics({ stats, totals, cores, ram, disk, storage, apps, cata
   const other = Math.max(0, used - folders - photos);
   const of = (n: number) => (disk?.total ? (n / disk.total) * 100 : 0);
   const diskTone = toneOfDisk(disk);
+  // Measured (Settings › Storage): split by every kind, as there; until then Apps, Photos and Other from Home's own reading.
+  const segs = diskTone ? [] : segments(disk);
   // The table: by category, stack and name, then in the order picked; the top 10 until Show all, or every match.
   const cats = (catalog?.categories || []).filter((c) => ids.some((id) => info(id)?.category === c.id));
   const stacks = (catalog?.presets || []).filter((p) => p.id.startsWith('stack:') && p.apps.some((a) => ids.includes(a)));
@@ -267,8 +270,8 @@ export function Analytics({ stats, totals, cores, ram, disk, storage, apps, cata
           <div class="anthead"><h2>Drives</h2><span class="muted">{disk?.total ? formatDisk(disk.total) : ''}</span></div>
           <div class={'antfig' + (diskTone ? ' ' + diskTone : '')}>{disk ? <>{formatDisk(disk.free).replace(/ (\w+)$/, '')}<small>{formatDisk(disk.free).replace(/^[^ ]+/, '')}</small> <span class="muted">free</span></> : '—'}</div>
           <div class="antline muted"><span class="antwho">{diskTone ? <span class={diskTone + ' diskfull'}>{diskWord(disk)}</span> : null}
-            {disk ? <span class={'antlegend' + (diskTone ? ' ' + diskTone : '')}>{[['apps', 'Apps', folders], ['photos', 'Photos', photos], ['other', 'Other', other]].filter(([, , n]) => (n as number) > 0).map(([k, l, n]) => <span key={k as string} class={'key ' + k} title={formatDisk(n as number)}>{l}</span>)}</span> : 'Not read yet'}</span></div>
-          <div class="antfoot">{disk?.total ? <Meter tone={diskTone} label={`${Math.round(of(used))}% used`} parts={[
+            {disk && segs.length ? <StorageLegend segs={segs} /> : disk ? <span class={'antlegend' + (diskTone ? ' ' + diskTone : '')}>{[['apps', 'Apps', folders], ['photos', 'Photos', photos], ['other', 'Other', other]].filter(([, , n]) => (n as number) > 0).map(([k, l, n]) => <span key={k as string} class={'key ' + k} title={formatDisk(n as number)}>{l}</span>)}</span> : 'Not read yet'}</span></div>
+          <div class="antfoot">{disk?.total && segs.length ? <StorageParts thin total={disk.total} free={disk.free} segs={segs} label={`${Math.round(of(used))}% used`} /> : disk?.total ? <Meter tone={diskTone} label={`${Math.round(of(used))}% used`} parts={[
             { share: of(Math.max(0, folders)), kind: 'apps', title: `Apps · ${formatDisk(Math.max(0, folders))}` }, { share: of(photos), kind: 'photos', title: `Photos · ${formatDisk(photos)}` }, { share: of(other), kind: 'other', title: `Other · ${formatDisk(other)}` }]} /> : <span class="antempty" />}</div>
         </Card>
       </div>
