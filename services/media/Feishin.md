@@ -32,7 +32,7 @@ Open it and sign in with your Navidrome account. The server is preset to Navidro
 - Feishin is a React music player. This container only serves its web build on port 9180; it keeps no data on the server.
 - Your browser talks to Navidrome directly at its address (`SERVER_URL`, from `NAVIDROME_URL`), so Navidrome has to be reachable from wherever you play.
 - Settings, the play queue, and the sign-in are stored in the browser's local storage, separately in each browser.
-- `SERVER_LOCK: "false"` lets you add other servers in the app; Feishin also works with Jellyfin and other OpenSubsonic servers.
+- `SERVER_LOCK: "true"` keeps Feishin on this one Navidrome server: signing in again reuses it, and any other saved servers are removed.
 
 ## Everyday use
 

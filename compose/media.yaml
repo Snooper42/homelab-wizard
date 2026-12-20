@@ -67,7 +67,7 @@ services:
       SERVER_NAME: Navidrome
       SERVER_TYPE: navidrome
       SERVER_URL: ${NAVIDROME_URL:-https://navidrome.${HOMELAB_DOMAIN:-example.com}}
-      SERVER_LOCK: "false"
+      SERVER_LOCK: "true"
       ANALYTICS_DISABLED: "true"
     ports:
       - ${BIND_IP:-127.0.0.1}:${FEISHIN_PORT:-9180}:9180
