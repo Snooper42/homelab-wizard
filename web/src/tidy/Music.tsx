@@ -97,6 +97,6 @@ export function MoreMenu({ l, job, act }: { l: library.TidyLibrary; job: TidyJob
     </span>
   );
 }
-
+/** Music's first line: what it holds and its size (the folder is in More › Show in Finder; no figures of space won back: the owner, Dec 20). */
 /** Music's first line: what it holds, its size, and where it is (no figures of space won back: the owner, Dec 20). */
-export const musicLead = (l: library.TidyLibrary) => [factsOf(l).replace(/\u00a0/g, ' '), l.folder].filter(Boolean).join(' · ');
+export const musicLead = (l: library.TidyLibrary) => factsOf(l).replace(/\u00a0/g, ' ');

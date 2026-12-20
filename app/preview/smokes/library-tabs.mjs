@@ -374,7 +374,7 @@ export const libraryTabsSmokes = [
   // finished it.
   { name: 'Tidy Up: Music’s space is in its first line, with no card repeating it, and Tdarr’s row says what it is shrinking', screen: 'tidy', run: async (page) => {
     await tidyTab(page, 'Music');
-    await page.waitForFunction(() => document.querySelector('#tidy .header .lead')?.textContent === '13,932 songs · 520 GB · /Volumes/Hobbies/music', null, { timeout: 5000 })
+    await page.waitForFunction(() => document.querySelector('#tidy .header .lead')?.textContent === '13,932 songs · 520 GB', null, { timeout: 5000 })
       .catch(async () => { throw new Error('Music’s first line: ' + await page.textContent('#tidy .header .lead')); });
     if (await page.locator('#tidy .tidyspace, #tidy .tidyhero, #tidy .tidyfacts').count()) throw new Error('a card repeats the first line’s figures');
     await tidyTab(page, 'Movies');
@@ -585,9 +585,11 @@ export const libraryTabsSmokes = [
     if (await page.locator('#tidy .tidycrumbs, #tidy .tidycrumb').count()) throw new Error('a trail on a library page');
     if (await page.locator('.shellcrumbs').count()) throw new Error('a back bar on a page from the sidebar');
     // Its name once: the first line under it says where the library lives.
-    if (!(await page.textContent('#tidy .header .lead')).endsWith('/Volumes/Hobbies/music')) throw new Error('the first line: ' + await page.textContent('#tidy .header .lead'));
+    // Its name once, and no folder path under it (the owner, Dec 20: no need for it; it's in More › Show in Finder).
+    if ((await page.textContent('#tidy .header .lead')).trim() !== '13,932 songs · 520 GB') throw new Error('the first line: ' + await page.textContent('#tidy .header .lead'));
     await tidyTab(page, 'Movies');
-    await page.waitForFunction(() => document.querySelector('#tidy .header .lead')?.textContent.endsWith('/Volumes/Hobbies/movies'), null, { timeout: 5000 });
+    await page.waitForFunction(() => document.querySelector('#tidy .header .lead')?.textContent === '356 films · 1.4 TB', null, { timeout: 5000 })
+      .catch(async () => { throw new Error('Movies’ first line: ' + await page.textContent('#tidy .header .lead')); });
     await tidyTab(page, 'Books');
     await page.waitForSelector('#tidy .tidyhero', { timeout: 5000 });
     if ((await page.textContent('#tidy .tidyhero h2')).trim() !== '/Volumes/Hobbies/Books') throw new Error('the card repeats the name: ' + await page.textContent('#tidy .tidyhero h2'));
@@ -678,7 +680,7 @@ export const libraryTabsSmokes = [
   // Games' box art comes from RomM's own data, whole (contain) whatever its shape, on Overview's tile and Games' header;
   // a platform with BIOS files says how many. Still nothing that files, renames or moves.
   { name: 'Library: Games shows box art whole and counts each platform’s BIOS files', screen: 'tidy', run: async (page) => {
-    await page.waitForSelector('#tidy .tidylibs .ovli[data-kind="games"] .tidyart.contain img', { timeout: 5000 });
+    // Box art is on Games' own page (the front page shows each library's icon).
     await tidyTab(page, 'Games');
     await page.waitForSelector('#tidy .tidyhero .tidyart.contain img', { timeout: 5000 });
     const fit = await page.$$eval('#tidy .tidyhero .tidyart img', (is) => is.map((i) => getComputedStyle(i).objectFit));
@@ -738,5 +740,15 @@ export const libraryTabsSmokes = [
     if (await page.locator('#tidy .tidyempty:has-text("No albums here yet")').count()) throw new Error('No albums here yet while it reads');
     await page.waitForSelector('#tidy .tidytr[title]', { timeout: 5000 });
     if (await page.locator('#tidy .tidyreading').count()) throw new Error('Reading… stayed with the albums in');
+  } },
+  // The owner's TV (Dec 20): 4 of 26 shows had a genre to read, and Genres said Comedy 100%. What had none is its own
+  // row, and the shares are of every show counted.
+  { name: 'Library: Genres counts what had no genre, so a few read never say 100%', screen: 'tidy', mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'tv'
+    ? { ...l, last: { ...(l.last || {}), 'genre-counts': tidyRun('genre-counts', 1, { items: 26, unplaced: 22, source: 'nfo', genres: { Comedy: 4 } }) } } : l)) } }, run: async (page) => {
+    await tidyTab(page, 'TV');
+    await page.waitForSelector('#tidyGenres li', { timeout: 5000 });
+    if ((await page.textContent('#tidyGenres .tidyfoldsub')).trim() !== 'Comedy · 22 with none') throw new Error('the folded line: ' + await page.textContent('#tidyGenres .tidyfoldsub'));
+    const rows = await page.$$eval('#tidyGenres li', (ls) => ls.map((l) => l.textContent.replace(/\s+/g, '')));
+    if (JSON.stringify(rows) !== JSON.stringify(['Comedy415%', 'Nogenre2285%'])) throw new Error('rows: ' + JSON.stringify(rows));
   } },
 ];
