@@ -71,6 +71,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0067 | Update apps' rows not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0066 | Home's More… items doing nothing in the real Mac app | Medium | MERGED |
 | ISSUE-0068 | Finances' eye on the web page: a bare *403 Forbidden* | Medium | MERGED |
+| ISSUE-0078 | Saving Finances through the proxy refused by CrowdSec (too_many_args) | High | MERGED |
 | ISSUE-0079 | Storage's split bar and Measure now not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0076 | Remove old containers' rows not yet seen against the real Mac's old containers | Low | MERGED |
 | ISSUE-0083 | Job panels opened onto a raw command log | Low | MERGED |
@@ -101,6 +102,13 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 The owner's Library hand-off (PR 1): a library's tab says *Library › Music*, the sidebar counts what waits in each library (a plain number, no badge), and each library (Games too) says *Not set up*, *Folder not found* or *Drive not plugged in*. *Not set up* is only a library that never had a folder, a run or a size, with no folder of its own in `.env` and the folder above it there (`internal/library`'s `notSetUp`): with `/Volumes/Hobbies` unplugged every library reads *Drive not plugged in*, and nothing on it is taken as gone. *Hide* keeps `TIDY_HIDDEN` in `.env` (`TidySetHidden`; *Show* under Your libraries brings one back); the Mac refuses to hide a library with work under way (Music mid-swap, films or TV shrinking, a books review or a comics check waiting), so the swap's steps, the shrinking, the review and the Comic Vine check can't drop out of sight. Games is RomM's `games/roms/{platform}/`, counted and never written (a `.cue` with its `.bin` tracks, or a folder dump, counts once).
 
 **Verify on the Mac (MERGED; the steps come once a release has it):** open Library › Games: each platform folder under `/Volumes/Hobbies/games/roms` with a count near Finder's. Eject the Hobbies drive and open Library: every tile reads *Drive not plugged in*, none *Not set up*; plug it back in and they come back as they were. Hide Comics (if never used): it leaves the sidebar; *Show Comics* under Your libraries brings it back; Music has no *Hide* while its swap is at Step 4.
+## ISSUE-0078: Saving Finances through the proxy refused by CrowdSec (too_many_args)
+
+The owner (Dec 20): the Finances eye said *the homelab's proxy blocked it (CrowdSec)*; `cscli alerts list` showed `protocol error: too_many_args` (kind `waf`) from `192.168.107.1`, OrbStack's address for the Mac itself. CrowdSec 1.8.3, which the compose's `:latest` pulls, drops a request with more fields than `SecArgumentsLimit` (1,000 by default) instead of passing on what it couldn't inspect; a save of Finances sends the whole plan in one JSON body, over 1,000 keys and values. `config/crowdsec/appsec-big-uploads.yaml` now raises the limit to 100,000 (`SetArgumentsLimit`), so such a body is inspected in full and let through; no rule is turned off. The nightly proxy test sends a 5,000-field JSON body through the real proxy: it reaches ntfy, with no `too_many_args` alert.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** run `./homelab restart crowdsec`, then click the eye in Finances: amounts hide, no error. Then `docker exec $(docker ps -qf name=crowdsec | head -1) cscli alerts list -l 5` lists no new `too_many_args`.
+
+---
 
 ## ISSUE-0083: Job panels opened onto a raw command log
 
