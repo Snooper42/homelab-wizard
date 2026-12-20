@@ -172,6 +172,11 @@ const readSort = (): TxSort => {
 };
 const keepSort = (x: TxSort) => { try { localStorage.setItem(sortKey, JSON.stringify(x)); } catch { /* not kept */ } };
 /** The columns a wide screen heads the rows with, and which way each sorts first: a date newest first, words A to Z, amounts most out first. */
+/** The sort as a pop-up's choices, for a narrow page whose column names (which sort) aren't shown: each by its usual way. */
+export const sortChoices: [string, string][] = [['date:false', 'Newest first'], ['date:true', 'Oldest first'], ['amount:true', 'Amount, most out first'], ['amount:false', 'Amount, most in first'],
+  ['payee:true', 'Payee, A to Z'], ['category:true', 'Category, A to Z'], ['account:true', 'Account, A to Z']];
+const sortValue = (x: TxSort) => (sortChoices.some(([k]) => k === `${x.by}:${x.up}`) ? `${x.by}:${x.up}` : `${x.by}:true`);
+const sortOf = (k: string): TxSort => { const [by, up] = k.split(':'); return { by: by as TxSort['by'], up: up === 'true' }; };
 const columns: [TxSort['by'], string, boolean][] = [['date', 'Date', false], ['payee', 'Payee', true], ['category', 'Category', true], ['account', 'Account', true], ['amount', 'Amount', true]];
 
 /** What Transactions opens filtered to next (a Reports row picked it): a category or group, a month, words. Then everything again. */
@@ -436,7 +441,11 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
           {!!shown.length && <p class="fx-sub fx-txsummary"><span><strong>{shown.length.toLocaleString('en-US')}</strong> {shown.length === 1 ? 'transaction' : 'transactions'}</span>
             <span>In <Amount value={shown.filter((t) => !t.to && amt(t) > 0).reduce((s, t) => s + amt(t), 0)} form="full" tone="in" /></span>
             <span>Out <Amount value={shown.filter((t) => !t.to && amt(t) < 0).reduce((s, t) => s + amt(t), 0)} form="full" /></span>
-            {filtered && <span class="fx-txtotal">Together <Amount value={shown.filter((t) => !t.to || account).reduce((s, t) => s + (account && t.to === account ? -amt(t) : amt(t)), 0)} form="full" sign /></span>}</p>}
+            {filtered && <span class="fx-txtotal">Together <Amount value={shown.filter((t) => !t.to || account).reduce((s, t) => s + (account && t.to === account ? -amt(t) : amt(t)), 0)} form="full" sign /></span>}
+            {/* Shown only where the column names that sort are not (a narrower page): the same sort, as a pop-up. */}
+            <select class="fx-txsortpick" aria-label="Sort" value={sortValue(sort)} onChange={(e) => setSort(sortOf((e.target as HTMLSelectElement).value))}>
+              {sortChoices.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+            </select></p>}
           {!!shown.length && <div class="fx-txhead" role="group" aria-label="Sort the transactions by">
             {columns.map(([by, label, up]) => {
               const on = sort.by === by;
