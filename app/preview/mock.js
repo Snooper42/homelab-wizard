@@ -16,6 +16,18 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     const title = i < tidyAlbums.length ? t : `${t} (Deluxe ${Math.floor(i / tidyAlbums.length) + 1})`;
     return { id: `${artist}/${title} (${year})`, title, sub: `${artist} · ${year}`, artist, year, tracks, lyrics, size: tracks * 31e6 + i * 1e6, added: Math.floor(Date.now() / 1000) - i * 3600, cover: i % 9 !== 8 };
   });
+  // Films and shows (Movies' and TV's tables): their year or seasons and episodes, size, and the engine's word on them.
+  const tidyFilms = [['Heat', '1995', 42.1e9, 'shrinking'], ['Dune: Part Two', '2024', 18.4e9, 'could'], ['Arrival', '2016', 9.2e9, ''], ['Blade Runner 2049', '2017', 31.7e9, 'could'], ['Spirited Away', '2001', 6.8e9, ''], ['The Thing', '1982', 24e9, 'shrinking'], ['Paddington 2', '2017', 7.1e9, ''], ['Parasite', '2019', 8.9e9, ''], ['Mad Max: Fury Road', '2015', 27.5e9, 'could'], ['Past Lives', '2023', 5.4e9, ''], ['Ronin', '1998', 12.2e9, ''], ['Alien', '1979', 22.8e9, 'could']];
+  const tidyShows = [['Severance', 2, 19, 61e9, 'shrinking'], ['The Bear', 3, 28, 44e9, ''], ['Slow Horses', 4, 24, 52e9, ''], ['Bluey', 3, 151, 38e9, ''], ['The Wire', 5, 60, 210e9, 'could'], ['Andor', 2, 24, 96e9, 'could'], ['Shōgun', 1, 10, 31e9, ''], ['Taskmaster', 17, 170, 88e9, '']];
+  const tidyVideos = (kind, n) => Array.from({ length: n }, (_, i) => {
+    const added = Math.floor(Date.now() / 1000) - i * 3600;
+    if (kind === 'tv') {
+      const [title, seasons, episodes, size, shrink] = tidyShows[i % tidyShows.length], t = i < tidyShows.length ? title : `${title} ${Math.floor(i / tidyShows.length) + 1}`;
+      return { id: t, title: t, sub: `${seasons} season${seasons === 1 ? '' : 's'}`, seasons, episodes, size, shrink, added, cover: true };
+    }
+    const [title, year, size, shrink] = tidyFilms[i % tidyFilms.length], t = i < tidyFilms.length ? title : `${title} ${Math.floor(i / tidyFilms.length) + 1}`;
+    return { id: `${t} (${year})`, title: t, sub: year, year, size, shrink, added, cover: i % 7 !== 6 };
+  });
   window.__tidyCover = (kind, id) => {
     const c = ([...id].reduce((t, ch) => t + ch.charCodeAt(0), 0) * 47) % 360;
     return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${c},45%,55%)"/><stop offset="1" stop-color="hsl(${c + 30},45%,32%)"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#g)"/></svg>`);
@@ -587,14 +599,16 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     TidyCover: () => later(''),
     // A library's items (app/tidy.go's TidyItems): made-up albums (or films, books…), M.tidyItemCount of them (60 unless
     // set: the memory check sets 2,000), M.tidyItems[kind] when a smoke sets its own; found, sorted and paged as the Mac does.
-    TidyItems: (kind, query, sortBy, offset, limit) => {
-      const all = (M.tidyItems?.[kind] || tidyMadeUp(kind, M.tidyItemCount ?? 60)).slice();
+    TidyItems: (kind, query, sortBy, offset, limit, only) => {
+      const all = (M.tidyItems?.[kind] || (kind === 'movies' || kind === 'tv' ? tidyVideos(kind, M.tidyItemCount ?? 40) : tidyMadeUp(kind, M.tidyItemCount ?? 60))).slice();
       const q = (query || '').toLowerCase().trim();
-      const match = q ? all.filter((it) => (it.title + ' ' + (it.sub || '')).toLowerCase().includes(q)) : all;
+      // Missing: the shows the last TV scan listed (missing_list).
+      const missing = new Set((M.tidy?.libraries?.find((l) => l.kind === kind)?.last?.scan?.result?.missing_list || []).map((g) => g.show));
+      const match = all.filter((it) => (!only || (only === 'missing' ? missing.has(it.title) : it.shrink === only)) && (!q || (it.title + ' ' + (it.sub || '')).toLowerCase().includes(q)));
       const desc = (sortBy || '').startsWith('-'), by = (sortBy || 'added').replace(/^-/, '');
       const key = (it) => (by === 'title' ? it.title.toLowerCase() : by === 'artist' ? (it.artist || it.sub || '').toLowerCase() : by === 'year' ? it.year || '' : by === 'size' ? it.size || 0 : -it.added);
       match.sort((a, b) => { const x = key(a), y = key(b); const c = x < y ? -1 : x > y ? 1 : a.id < b.id ? -1 : 1; return desc ? -c : c; });
-      (M.tidyItemCalls ??= []).push([kind, query, sortBy, offset, limit]);
+      (M.tidyItemCalls ??= []).push([kind, query, sortBy, offset, limit, only || '']);
       return later({ kind, total: match.length, items: match.slice(offset, offset + limit) });
     },
     // Overview's covers: M.tidyArt[kind] when set, else three made-up covers in the library's shape (none for comics).

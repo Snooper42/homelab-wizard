@@ -8,6 +8,7 @@ package library
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"image/jpeg"
@@ -42,6 +43,14 @@ type TidyItem struct {
 	Tracks int    `json:"tracks,omitempty"`
 	Lyrics int    `json:"lyrics,omitempty"`
 	Size   int64  `json:"size,omitempty"`
+	// Films and shows: a show's seasons and episodes (its video files; links and .strm streams are
+	// never counted), and whether the film or TV engine's own record has any of its videos to shrink
+	// ("could") or with Tdarr now ("shrinking"). Read only, from ~/.homelab-media/{kind}.json.
+	Seasons  int    `json:"seasons,omitempty"`
+	Episodes int    `json:"episodes,omitempty"`
+	Shrink   string `json:"shrink,omitempty"`
+	// videos are its video files' paths, as the engine's record keys them.
+	videos []string
 }
 
 // TidyItems is a page of a library's items, newest first, and how many match in all.
@@ -107,8 +116,10 @@ func collectionFolder(root, kind string) (string, error) {
 
 // Items is a page of a library's items, those whose title or sub has query in it (any case),
 // sorted by sortBy ("added", the default, newest first; "title", "artist", "year", "size"; a
-// leading "-" turns it round); offset and limit page through them (limit at most 200).
-func Items(root, kind, query, sortBy string, offset, limit int) (TidyItems, error) {
+// leading "-" turns it round); offset and limit page through them (limit at most 200). only
+// narrows films and shows: "could" (some video could shrink), "shrinking" (with Tdarr now),
+// "missing" (a show the last TV scan found episodes missing from); "" is all.
+func Items(root, kind, query, sortBy, only string, offset, limit int) (TidyItems, error) {
 	folder, err := collectionFolder(root, kind)
 	if err != nil {
 		return TidyItems{}, err
@@ -118,8 +129,23 @@ func Items(root, kind, query, sortBy string, offset, limit int) (TidyItems, erro
 		return TidyItems{Kind: kind, Items: []TidyItem{}}, err
 	}
 	q := strings.ToLower(strings.TrimSpace(query))
+	var states map[string]string
+	var missing map[string]bool
+	if kind == "movies" || kind == "tv" {
+		home, _ := os.UserHomeDir()
+		states = videoStates(home, kind)
+		if only == "missing" {
+			missing = missingShows(media.LoadRecord(root).Last[kind]["scan"].Result)
+		}
+	}
 	var match []TidyItem
 	for _, it := range all {
+		if states != nil {
+			it.Shrink = shrinkOf(it.videos, states)
+		}
+		if only != "" && !(only == it.Shrink || only == "missing" && (missing[it.ID] || missing[it.Title])) {
+			continue
+		}
 		if q == "" || strings.Contains(strings.ToLower(it.Title+" "+it.Sub), q) {
 			match = append(match, it)
 		}
@@ -235,6 +261,80 @@ func hasExt(files []os.DirEntry, exts []string) bool {
 	return false
 }
 
+// videoFiles is a film's or show's video files (a show's seasons a level down), never a link or
+// a .strm stream (dirs keeps regular files only), nor a sample; and their size.
+func videoFiles(dir string, depth int) (paths []string, size int64) {
+	subs, files := dirs(dir)
+	for _, f := range files {
+		x := strings.ToLower(filepath.Ext(f.Name()))
+		if !slices.Contains(videoExts, x) || strings.Contains(strings.ToLower(f.Name()), "sample") {
+			continue
+		}
+		paths = append(paths, filepath.Join(dir, f.Name()))
+		if info, err := f.Info(); err == nil {
+			size += info.Size()
+		}
+	}
+	if depth > 1 {
+		for _, d := range subs {
+			p, n := videoFiles(filepath.Join(dir, d.Name()), depth-1)
+			paths, size = append(paths, p...), size+n
+		}
+	}
+	return paths, size
+}
+
+// videoStates is the film or TV engine's word on each video it has read (lean, bloated, queued,
+// failed), by path: its own record, read only.
+func videoStates(home, kind string) map[string]string {
+	out := map[string]string{}
+	data, err := os.ReadFile(filepath.Join(home, ".homelab-media", kind+".json"))
+	if err != nil {
+		return out
+	}
+	var st struct {
+		Files map[string]struct{ Status string } `json:"files"`
+	}
+	if json.Unmarshal(data, &st) == nil {
+		for p, f := range st.Files {
+			out[p] = f.Status
+		}
+	}
+	return out
+}
+
+// shrinkOf is a film's or show's state from its videos': shrinking if any is with Tdarr, could if
+// any could shrink, else nothing to say.
+func shrinkOf(videos []string, states map[string]string) string {
+	could := false
+	for _, v := range videos {
+		switch states[v] {
+		case "queued":
+			return "shrinking"
+		case "bloated":
+			could = true
+		}
+	}
+	if could {
+		return "could"
+	}
+	return ""
+}
+
+// missingShows is the shows the last TV scan found episodes missing from (its missing_list).
+func missingShows(result map[string]any) map[string]bool {
+	out := map[string]bool{}
+	list, _ := result["missing_list"].([]any)
+	for _, g := range list {
+		if m, ok := g.(map[string]any); ok {
+			if show, ok := m["show"].(string); ok {
+				out[show] = true
+			}
+		}
+	}
+	return out
+}
+
 // trackFigures counts an album's tracks, those with lyrics beside them (.lrc), and its size.
 func trackFigures(files []os.DirEntry) (tracks, lyrics int, size int64) {
 	lrc := map[string]bool{}
@@ -314,18 +414,28 @@ func readCollection(folder, kind string) []TidyItem {
 			dir := filepath.Join(folder, d.Name())
 			t, y := titleYear(d.Name())
 			sub := y
-			if kind == "tv" {
-				seasons, _ := dirs(dir)
-				if n := len(seasons); n > 0 {
-					sub = join(y, plural(n, "season"))
-				}
+			seasons, _ := dirs(dir)
+			if kind == "tv" && len(seasons) > 0 {
+				sub = join(y, plural(len(seasons), "season"))
 			}
 			add(d.Name(), t, sub, modOf(d), dir)
+			it := &items[len(items)-1]
+			it.Year = y
+			it.videos, it.Size = videoFiles(dir, 3)
+			if kind == "tv" {
+				it.Seasons, it.Episodes = len(seasons), len(it.videos)
+			}
 		}
 		for _, f := range loose {
 			if slices.Contains(videoExts, strings.ToLower(filepath.Ext(f.Name()))) {
 				t, y := titleYear(strings.TrimSuffix(f.Name(), filepath.Ext(f.Name())))
 				add(f.Name(), t, y, modOf(f), "")
+				it := &items[len(items)-1]
+				it.Year = y
+				if info, err := f.Info(); err == nil {
+					it.Size = info.Size()
+				}
+				it.videos = []string{filepath.Join(folder, f.Name())}
 			}
 		}
 	case "books":

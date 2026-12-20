@@ -763,7 +763,7 @@ func TestTidyItemsAndCovers(t *testing.T) {
 	pf, _ := os.Create(filepath.Join(film, "poster.png"))
 	_ = png.Encode(pf, img)
 	pf.Close()
-	got, err := a.TidyItems("movies", "", "", 0, 20)
+	got, err := a.TidyItems("movies", "", "", 0, 20, "")
 	if err != nil || got.Total != 1 || got.Items[0].Title != "Heat" || !got.Items[0].Cover {
 		t.Fatalf("%+v %v", got, err)
 	}

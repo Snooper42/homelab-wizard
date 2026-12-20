@@ -51,7 +51,7 @@ export interface TidyActions {
   review: () => void;
   cover: (id: number, which: 'current' | 'new') => Promise<string>;
   /** A page of a library's items matching query, sorted by sortBy (read, never written). */
-  items?: (kind: string, query: string, sortBy: string, offset: number, limit: number) => Promise<library.TidyItems>;
+  items?: (kind: string, query: string, sortBy: string, offset: number, limit: number, only?: string) => Promise<library.TidyItems>;
   /** Up to three small covers from a library, for its stack on Overview (read, never written). */
   artwork?: (kind: string) => Promise<string[]>;
   /** Fetches ffmpeg (the check's Install); after: the job to run again once it's in. */

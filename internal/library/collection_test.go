@@ -57,7 +57,7 @@ func TestItemsReadEachLayout(t *testing.T) {
 		"games":  {"Final Fantasy VII (USA) (Disc 1)|psx|", "Super Metroid (USA)|snes|"},
 	}
 	for kind, w := range want {
-		got, err := Items(root, kind, "", "", 0, 50)
+		got, err := Items(root, kind, "", "", "", 0, 50)
 		if err != nil {
 			t.Fatalf("%s: %v", kind, err)
 		}
@@ -80,7 +80,7 @@ func TestItemsReadEachLayout(t *testing.T) {
 			t.Errorf("%s: %v (total %d)", kind, said, got.Total)
 		}
 	}
-	if _, err := Items(root, "photos", "", "", 0, 10); err == nil {
+	if _, err := Items(root, "photos", "", "", "", 0, 10); err == nil {
 		t.Error("a library that doesn't exist")
 	}
 }
@@ -91,19 +91,19 @@ func TestItemsFindAndPage(t *testing.T) {
 	for i, a := range []string{"Alpha", "Bravo", "Charlie", "Delta"} {
 		touch(t, filepath.Join(media, "movies", a+" (2001)", "f.mkv"), time.Duration(i+1)*time.Hour)
 	}
-	if got, _ := Items(root, "movies", "rav", "", 0, 10); got.Total != 1 || got.Items[0].Title != "Bravo" {
+	if got, _ := Items(root, "movies", "rav", "", "", 0, 10); got.Total != 1 || got.Items[0].Title != "Bravo" {
 		t.Errorf("find: %+v", got)
 	}
-	if got, _ := Items(root, "movies", "2001", "", 1, 2); got.Total != 4 || len(got.Items) != 2 || got.Items[0].Title != "Bravo" {
+	if got, _ := Items(root, "movies", "2001", "", "", 1, 2); got.Total != 4 || len(got.Items) != 2 || got.Items[0].Title != "Bravo" {
 		t.Errorf("page: %+v", got)
 	}
-	if got, _ := Items(root, "movies", "", "", 10, 2); len(got.Items) != 0 || got.Items == nil {
+	if got, _ := Items(root, "movies", "", "", "", 10, 2); len(got.Items) != 0 || got.Items == nil {
 		t.Errorf("past the end: %+v", got)
 	}
 	// Something new in the folder is seen at once.
 	touch(t, filepath.Join(media, "movies", "Echo (2002)", "f.mkv"), 0)
 	_ = os.Chtimes(filepath.Join(media, "movies"), time.Now(), time.Now())
-	if got, _ := Items(root, "movies", "", "", 0, 10); got.Total != 5 || got.Items[0].Title != "Echo" {
+	if got, _ := Items(root, "movies", "", "", "", 0, 10); got.Total != 5 || got.Items[0].Title != "Echo" {
 		t.Errorf("after a film came: %+v", got)
 	}
 }
@@ -178,7 +178,7 @@ func TestItemsMusicFiguresAndSort(t *testing.T) {
 	touch(t, filepath.Join(ok, "01 Airbag.lrc"), time.Hour)
 	touch(t, filepath.Join(ok, "02 Paranoid Android.flac"), time.Hour)
 	touch(t, filepath.Join(media, "music", "Abba", "Gold (1992)", "01 Dancing Queen.mp3"), 2*time.Hour)
-	got, err := Items(root, "music", "", "", 0, 10)
+	got, err := Items(root, "music", "", "", "", 0, 10)
 	if err != nil || got.Total != 2 {
 		t.Fatalf("%+v %v", got, err)
 	}
@@ -187,7 +187,7 @@ func TestItemsMusicFiguresAndSort(t *testing.T) {
 		t.Errorf("%+v", a)
 	}
 	order := func(by string) string {
-		g, _ := Items(root, "music", "", by, 0, 10)
+		g, _ := Items(root, "music", "", by, "", 0, 10)
 		var s []string
 		for _, it := range g.Items {
 			s = append(s, it.Title)
@@ -198,5 +198,93 @@ func TestItemsMusicFiguresAndSort(t *testing.T) {
 		if got := order(by); got != want {
 			t.Errorf("sort %q: %s, want %s", by, got, want)
 		}
+	}
+}
+
+// Films and shows: each one's size, a show's seasons and episodes (a link and a .strm stream
+// never counted), and its state from the engine's own record, read only; the filters narrow by it,
+// and Missing by the last TV scan's list.
+func TestItemsVideoFiguresStatesAndFilters(t *testing.T) {
+	root, media := collectionHome(t)
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	heat := filepath.Join(media, "movies", "Heat (1995)", "Heat (1995).mkv")
+	dune := filepath.Join(media, "movies", "Dune (2021)", "Dune (2021).mkv")
+	touch(t, heat, time.Hour)
+	touch(t, dune, 2*time.Hour)
+	touch(t, filepath.Join(media, "movies", "Dune (2021)", "Dune-sample.mkv"), 2*time.Hour)
+	touch(t, filepath.Join(media, "movies", "Arrival (2016)", "Arrival (2016).strm"), 3*time.Hour)
+	if err := os.Symlink(dune, filepath.Join(media, "movies", "Arrival (2016)", "Arrival (2016).mkv")); err != nil {
+		t.Fatal(err)
+	}
+	ep := func(show, s, e string) string { return filepath.Join(media, "tv", show, s, show+" "+e+".mkv") }
+	touch(t, ep("Severance", "Season 01", "S01E01"), time.Hour)
+	touch(t, ep("Severance", "Season 01", "S01E02"), time.Hour)
+	touch(t, ep("Severance", "Season 02", "S02E01"), time.Hour)
+	touch(t, ep("Bluey", "Season 01", "S01E01"), 2*time.Hour)
+	write := func(p, s string) {
+		t.Helper()
+		_ = os.MkdirAll(filepath.Dir(p), 0o755)
+		if err := os.WriteFile(p, []byte(s), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(filepath.Join(home, ".homelab-media", "movies.json"), `{"files":{"`+heat+`":{"status":"queued"},"`+dune+`":{"status":"bloated"}}}`)
+	write(filepath.Join(home, ".homelab-media", "tv.json"), `{"files":{"`+ep("Bluey", "Season 01", "S01E01")+`":{"status":"bloated"}}}`)
+	before, _ := os.ReadFile(filepath.Join(home, ".homelab-media", "movies.json"))
+
+	got, err := Items(root, "movies", "", "", "", 0, 10)
+	if err != nil || got.Total != 3 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	by := map[string]TidyItem{}
+	for _, it := range got.Items {
+		by[it.Title] = it
+	}
+	if by["Heat"].Shrink != "shrinking" || by["Heat"].Year != "1995" || by["Heat"].Size != 1 {
+		t.Errorf("Heat: %+v", by["Heat"])
+	}
+	if by["Dune"].Shrink != "could" || by["Dune"].Size != 1 {
+		t.Errorf("Dune (its sample left out): %+v", by["Dune"])
+	}
+	if a := by["Arrival"]; a.Size != 0 || a.Shrink != "" {
+		t.Errorf("Arrival, a stream and a link: %+v", a)
+	}
+	titles := func(kind, only string) string {
+		g, _ := Items(root, kind, "", "title", only, 0, 10)
+		var s []string
+		for _, it := range g.Items {
+			s = append(s, it.Title)
+		}
+		return strings.Join(s, ",")
+	}
+	if g := titles("movies", "could"); g != "Dune" {
+		t.Errorf("could: %s", g)
+	}
+	if g := titles("movies", "shrinking"); g != "Heat" {
+		t.Errorf("shrinking: %s", g)
+	}
+	tv, _ := Items(root, "tv", "", "title", "", 0, 10)
+	if len(tv.Items) != 2 || tv.Items[1].Title != "Severance" || tv.Items[1].Seasons != 2 || tv.Items[1].Episodes != 3 || tv.Items[1].Size != 3 {
+		t.Errorf("Severance: %+v", tv.Items)
+	}
+	if g := titles("tv", "could"); g != "Bluey" {
+		t.Errorf("tv could: %s", g)
+	}
+	if g := titles("tv", "missing"); g != "" {
+		t.Errorf("missing with no scan: %s", g)
+	}
+	if after, _ := os.ReadFile(filepath.Join(home, ".homelab-media", "movies.json")); string(after) != string(before) {
+		t.Error("the engine's record was written")
+	}
+}
+
+func TestMissingShows(t *testing.T) {
+	got := missingShows(map[string]any{"missing_list": []any{map[string]any{"show": "Slow Horses"}, map[string]any{"show": 3}, "x"}})
+	if len(got) != 1 || !got["Slow Horses"] {
+		t.Errorf("%v", got)
+	}
+	if len(missingShows(nil)) != 0 {
+		t.Error("nil result")
 	}
 }

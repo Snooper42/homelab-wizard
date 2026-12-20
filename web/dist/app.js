@@ -26940,6 +26940,140 @@ ${pays}
     ] });
   }
 
+  // web/src/tidy/Table.tsx
+  var PAGE = 100;
+  var coverURL = (kind, id2) => {
+    const stand = window.__tidyCover;
+    return stand ? stand(kind, id2) : `/covers/${kind}/${id2.split("/").map(encodeURIComponent).join("/")}`;
+  };
+  function Cover({ kind, it }) {
+    const [broken, setBroken] = s2(false);
+    if (!it.cover || broken || remote()) return /* @__PURE__ */ a3("span", { class: "tidythumb none", "aria-hidden": "true" });
+    return /* @__PURE__ */ a3("img", { class: "tidythumb", src: coverURL(kind, it.id), alt: "", loading: "lazy", decoding: "async", onError: () => setBroken(true) });
+  }
+  function ItemTable({ act, kind, cols, find: find2, empty, filters: filters2, label, cls }) {
+    const [query3, setQuery] = s2("");
+    const [sort, setSort] = s2("added");
+    const [desc, setDesc] = s2(false);
+    const [page2, setPage] = s2(0);
+    const [only, setOnly] = s2("");
+    const [counts, setCounts] = s2({});
+    const [got, setGot] = s2(null);
+    const [why, setWhy] = s2("");
+    const box = _2(null);
+    y2(() => {
+      const fit = () => {
+        const el3 = box.current, main2 = el3?.closest("main");
+        if (!el3 || !main2) return;
+        const top = el3.getBoundingClientRect().top - main2.getBoundingClientRect().top + main2.scrollTop;
+        let h3 = Math.max(240, main2.clientHeight - top - 24);
+        el3.style.maxHeight = `${h3}px`;
+        const over = main2.scrollHeight - main2.clientHeight;
+        if (over > 0) {
+          h3 = Math.max(240, h3 - over);
+          el3.style.maxHeight = `${h3}px`;
+        }
+      };
+      fit();
+      window.addEventListener("resize", fit);
+      return () => window.removeEventListener("resize", fit);
+    });
+    y2(() => {
+      if (!filters2 || !act.items) return;
+      let on2 = true;
+      Promise.all(filters2.map(([, o4]) => act.items(kind, "", "", 0, 1, o4).then((r3) => [o4, r3.total], () => [o4, 0]))).then((all) => {
+        if (on2) setCounts(Object.fromEntries(all));
+      });
+      return () => {
+        on2 = false;
+      };
+    }, [kind]);
+    y2(() => {
+      setPage(0);
+    }, [query3, sort, desc, only]);
+    y2(() => {
+      let on2 = true;
+      const t3 = window.setTimeout(() => {
+        act.items?.(kind, query3, (desc ? "-" : "") + sort, page2 * PAGE, PAGE, only).then((r3) => {
+          if (on2) {
+            setGot(r3);
+            setWhy("");
+          }
+        }, (e3) => {
+          if (on2) setWhy(String(e3?.message || e3));
+        });
+      }, query3 ? 200 : 0);
+      return () => {
+        on2 = false;
+        window.clearTimeout(t3);
+      };
+    }, [kind, query3, sort, desc, page2, only]);
+    if (!act.items) return null;
+    const items = got?.items || [], total = got?.total || 0;
+    const head = (c4, i3) => {
+      if (!c4.sort) return /* @__PURE__ */ a3("span", { role: "columnheader", class: "tidyth" + (c4.r ? " r" : ""), children: c4.label }, i3);
+      const on2 = sort === c4.sort;
+      return /* @__PURE__ */ a3("span", { role: "columnheader", class: "tidyth" + (c4.r ? " r" : "") + (on2 ? " on" : ""), "aria-sort": on2 ? desc ? "descending" : "ascending" : "none", children: /* @__PURE__ */ a3("button", { type: "button", onClick: () => {
+        if (on2) setDesc(!desc);
+        else {
+          setSort(c4.sort);
+          setDesc(false);
+        }
+      }, children: [
+        c4.label,
+        on2 ? desc ? " ▴" : " ▾" : ""
+      ] }) }, i3);
+    };
+    return /* @__PURE__ */ a3("section", { class: "tidyalbums " + cls, "aria-label": label, children: [
+      /* @__PURE__ */ a3("div", { class: "tidyalbumsbar", children: [
+        filters2 && /* @__PURE__ */ a3(
+          Segmented,
+          {
+            label: `Which ${label.toLowerCase()}`,
+            value: only,
+            pick: setOnly,
+            options: filters2.map(([words6, o4]) => [o4, counts[o4] !== void 0 ? `${words6} ${counts[o4].toLocaleString()}` : words6])
+          }
+        ),
+        /* @__PURE__ */ a3("label", { class: "catfind", children: [
+          /* @__PURE__ */ a3("svg", { class: "icon", viewBox: "0 0 24 24", "aria-hidden": "true", children: [
+            /* @__PURE__ */ a3("circle", { cx: "11", cy: "11", r: "8" }),
+            /* @__PURE__ */ a3("line", { x1: "21", y1: "21", x2: "16.65", y2: "16.65" })
+          ] }),
+          /* @__PURE__ */ a3("input", { type: "search", placeholder: find2, "aria-label": find2, value: query3, onInput: (e3) => setQuery(e3.target.value) })
+        ] })
+      ] }),
+      why && /* @__PURE__ */ a3("p", { class: "warn", role: "alert", children: [
+        "This library couldn't be read: ",
+        why
+      ] }),
+      /* @__PURE__ */ a3("div", { class: "tidytable", role: "table", "aria-label": label, "aria-rowcount": total, ref: box, children: [
+        /* @__PURE__ */ a3("div", { class: "tidytr tidythead", role: "row", children: [
+          /* @__PURE__ */ a3("span", { role: "columnheader", children: /* @__PURE__ */ a3("span", { class: "sr", children: "Cover" }) }),
+          cols.map(head)
+        ] }),
+        items.map((it) => /* @__PURE__ */ a3("div", { class: "tidytr", role: "row", title: it.id, children: [
+          /* @__PURE__ */ a3("span", { role: "cell", class: "tidycovercell", children: /* @__PURE__ */ a3(Cover, { kind, it }) }),
+          cols.map((c4, i3) => /* @__PURE__ */ a3("span", { role: "cell", class: i3 === 0 ? "t" : (c4.r ? "r " : "") + (c4.cls?.(it) || "muted"), children: c4.cell(it) }, i3))
+        ] }, it.id)),
+        got && !items.length && /* @__PURE__ */ a3("div", { role: "row", class: "tidyempty", children: /* @__PURE__ */ a3("span", { role: "cell", class: "muted", children: query3 ? `Nothing matches “${query3}”.` : empty }) })
+      ] }),
+      total > PAGE && /* @__PURE__ */ a3("div", { class: "tidypager", children: [
+        /* @__PURE__ */ a3("span", { class: "muted", children: [
+          page2 * PAGE + 1,
+          "–",
+          Math.min(total, (page2 + 1) * PAGE),
+          " of ",
+          total.toLocaleString()
+        ] }),
+        /* @__PURE__ */ a3("span", { children: [
+          /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: !page2, onClick: () => setPage(page2 - 1), children: "Previous" }),
+          /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: (page2 + 1) * PAGE >= total, onClick: () => setPage(page2 + 1), children: "Next" })
+        ] })
+      ] })
+    ] });
+  }
+
   // web/src/tidy/Music.tsx
   var STEPS = [["scan", "Scanned"], ["run", "Built"], ["finalize", "Swapped"], ["verify", "Checked"], ["free-space", "Freed"]];
   var STAGES = ["new", "scanned", "built", "swapped", "verified", "freed"];
@@ -26968,117 +27102,13 @@ ${pays}
       step3?.go && /* @__PURE__ */ a3("span", { class: "tidyswapgo", children: step3.go.onHost ? /* @__PURE__ */ a3(OnHost, {}) : /* @__PURE__ */ a3(Go, { label: step3.go.label, job: job2, onClick: step3.go.run }) })
     ] });
   }
-  var PAGE = 100;
-  var coverURL = (id2) => {
-    const stand = window.__tidyCover;
-    return stand ? stand("music", id2) : `/covers/music/${id2.split("/").map(encodeURIComponent).join("/")}`;
-  };
-  function Cover({ it }) {
-    const [broken, setBroken] = s2(false);
-    if (!it.cover || broken || remote()) return /* @__PURE__ */ a3("span", { class: "tidythumb none", "aria-hidden": "true" });
-    return /* @__PURE__ */ a3("img", { class: "tidythumb", src: coverURL(it.id), alt: "", loading: "lazy", decoding: "async", onError: () => setBroken(true) });
-  }
   function AlbumTable({ act }) {
-    const [query3, setQuery] = s2("");
-    const [sort, setSort] = s2("added");
-    const [desc, setDesc] = s2(false);
-    const [page2, setPage] = s2(0);
-    const [got, setGot] = s2(null);
-    const [why, setWhy] = s2("");
-    const box = _2(null);
-    y2(() => {
-      const fit = () => {
-        const el3 = box.current, main2 = el3?.closest("main");
-        if (!el3 || !main2) return;
-        const top = el3.getBoundingClientRect().top - main2.getBoundingClientRect().top + main2.scrollTop;
-        let h3 = Math.max(240, main2.clientHeight - top - 24);
-        el3.style.maxHeight = `${h3}px`;
-        const over = main2.scrollHeight - main2.clientHeight;
-        if (over > 0) {
-          h3 = Math.max(240, h3 - over);
-          el3.style.maxHeight = `${h3}px`;
-        }
-      };
-      fit();
-      window.addEventListener("resize", fit);
-      return () => window.removeEventListener("resize", fit);
-    });
-    y2(() => {
-      setPage(0);
-    }, [query3, sort, desc]);
-    y2(() => {
-      let on2 = true;
-      const t3 = window.setTimeout(() => {
-        act.items?.("music", query3, (desc ? "-" : "") + sort, page2 * PAGE, PAGE).then((r3) => {
-          if (on2) {
-            setGot(r3);
-            setWhy("");
-          }
-        }, (e3) => {
-          if (on2) setWhy(String(e3?.message || e3));
-        });
-      }, query3 ? 200 : 0);
-      return () => {
-        on2 = false;
-        window.clearTimeout(t3);
-      };
-    }, [query3, sort, desc, page2]);
-    if (!act.items) return null;
-    const items = got?.items || [], total = got?.total || 0;
-    const col = (key9, label, cls = "") => /* @__PURE__ */ a3("span", { role: "columnheader", class: "tidyth " + cls + (sort === key9 ? " on" : ""), "aria-sort": sort === key9 ? desc ? "descending" : "ascending" : "none", children: /* @__PURE__ */ a3("button", { type: "button", onClick: () => {
-      if (sort === key9) setDesc(!desc);
-      else {
-        setSort(key9);
-        setDesc(false);
-      }
-    }, children: [
-      label,
-      sort === key9 ? desc ? " ▴" : " ▾" : ""
-    ] }) });
-    return /* @__PURE__ */ a3("section", { class: "tidyalbums", "aria-label": "Albums", children: [
-      /* @__PURE__ */ a3("div", { class: "tidyalbumsbar", children: /* @__PURE__ */ a3("label", { class: "catfind", children: [
-        /* @__PURE__ */ a3("svg", { class: "icon", viewBox: "0 0 24 24", "aria-hidden": "true", children: [
-          /* @__PURE__ */ a3("circle", { cx: "11", cy: "11", r: "8" }),
-          /* @__PURE__ */ a3("line", { x1: "21", y1: "21", x2: "16.65", y2: "16.65" })
-        ] }),
-        /* @__PURE__ */ a3("input", { type: "search", placeholder: "Find an album or artist", "aria-label": "Find an album or artist", value: query3, onInput: (e3) => setQuery(e3.target.value) })
-      ] }) }),
-      why && /* @__PURE__ */ a3("p", { class: "warn", role: "alert", children: [
-        "Music couldn't be read: ",
-        why
-      ] }),
-      /* @__PURE__ */ a3("div", { class: "tidytable", role: "table", "aria-rowcount": total, ref: box, children: [
-        /* @__PURE__ */ a3("div", { class: "tidytr tidythead", role: "row", children: [
-          /* @__PURE__ */ a3("span", { role: "columnheader", children: /* @__PURE__ */ a3("span", { class: "sr", children: "Cover" }) }),
-          col("title", "Album"),
-          col("artist", "Artist"),
-          col("year", "Year", "r"),
-          /* @__PURE__ */ a3("span", { role: "columnheader", class: "tidyth r", children: "Lyrics" }),
-          col("size", "Size", "r")
-        ] }),
-        items.map((it) => /* @__PURE__ */ a3("div", { class: "tidytr", role: "row", title: it.id, children: [
-          /* @__PURE__ */ a3("span", { role: "cell", class: "tidycovercell", children: /* @__PURE__ */ a3(Cover, { it }) }),
-          /* @__PURE__ */ a3("span", { role: "cell", class: "t", children: it.title }),
-          /* @__PURE__ */ a3("span", { role: "cell", class: "muted", children: it.artist || it.sub }),
-          /* @__PURE__ */ a3("span", { role: "cell", class: "r muted", children: it.year || "" }),
-          /* @__PURE__ */ a3("span", { role: "cell", class: "r " + (it.tracks && !it.lyrics ? "warn" : "muted"), children: it.tracks ? `${it.lyrics || 0}/${it.tracks}` : "—" }),
-          /* @__PURE__ */ a3("span", { role: "cell", class: "r muted", children: it.size ? size(it.size) : "" })
-        ] }, it.id)),
-        got && !items.length && /* @__PURE__ */ a3("div", { role: "row", class: "tidyempty", children: /* @__PURE__ */ a3("span", { role: "cell", class: "muted", children: query3 ? `No album matches “${query3}”.` : "No albums here yet." }) })
-      ] }),
-      total > PAGE && /* @__PURE__ */ a3("div", { class: "tidypager", children: [
-        /* @__PURE__ */ a3("span", { class: "muted", children: [
-          page2 * PAGE + 1,
-          "–",
-          Math.min(total, (page2 + 1) * PAGE),
-          " of ",
-          total.toLocaleString()
-        ] }),
-        /* @__PURE__ */ a3("span", { children: [
-          /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: !page2, onClick: () => setPage(page2 - 1), children: "Previous" }),
-          /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: (page2 + 1) * PAGE >= total, onClick: () => setPage(page2 + 1), children: "Next" })
-        ] })
-      ] })
+    return /* @__PURE__ */ a3(ItemTable, { act, kind: "music", label: "Albums", cls: "tidymusictable", find: "Find an album or artist", empty: "No albums here yet.", cols: [
+      { sort: "title", label: "Album", cell: (it) => it.title },
+      { sort: "artist", label: "Artist", cell: (it) => it.artist || it.sub },
+      { sort: "year", label: "Year", r: true, cell: (it) => it.year || "" },
+      { label: "Lyrics", r: true, cell: (it) => it.tracks ? `${it.lyrics || 0}/${it.tracks}` : "—", cls: (it) => it.tracks && !it.lyrics ? "warn" : "muted" },
+      { sort: "size", label: "Size", r: true, cell: (it) => it.size ? size(it.size) : "" }
     ] });
   }
   function MusicPage({ l: l3, d: d3, job: job2, act, rows: rows2 }) {
@@ -27138,6 +27168,110 @@ ${pays}
     ] });
   }
   var musicLead = (l3) => [factsOf(l3).replace(/\u00a0/g, " "), l3.folder].filter(Boolean).join(" · ");
+
+  // web/src/tidy/Video.tsx
+  function ShrinkStrip({ l: l3, job: job2, act, pace }) {
+    const c4 = l3.counts || {}, sh = l3.shrinking;
+    const left = sh ? sh.left : n3(c4.queued) + n3(l3.waiting);
+    if (!left) return null;
+    const away2 = tdarrAway(l3), now2 = Date.now() / 1e3, on2 = sh?.on[0];
+    return /* @__PURE__ */ a3("div", { class: "tidyswap tidyshrinkstrip", role: "group", "aria-label": "Shrinking", children: [
+      /* @__PURE__ */ a3("i", { class: "tidyshrinkdot", "aria-hidden": "true" }),
+      /* @__PURE__ */ a3("span", { class: "grow", children: away2 ? /* @__PURE__ */ a3("strong", { class: "warn", title: "It's paused on battery until this computer is plugged in, or stopped: start it from Home", children: "Tdarr isn't answering" }) : on2 ? /* @__PURE__ */ a3($2, { children: [
+        /* @__PURE__ */ a3("strong", { children: [
+          "Shrinking ",
+          on2.name
+        ] }),
+        /* @__PURE__ */ a3("span", { class: "muted", children: [
+          " · ",
+          on2.percent,
+          "%",
+          on2.doneAt ? ` · ${about(on2.doneAt - now2)}` : "",
+          left > 1 ? ` · ${left - 1} after it` : ""
+        ] })
+      ] }) : /* @__PURE__ */ a3($2, { children: [
+        /* @__PURE__ */ a3("strong", { children: [
+          left.toLocaleString(),
+          " to shrink"
+        ] }),
+        sh?.doneAt && /* @__PURE__ */ a3("span", { class: "muted", children: [
+          " · all done in ",
+          about(sh.doneAt - now2)
+        ] })
+      ] }) }),
+      /* @__PURE__ */ a3("span", { class: "tidypace", title: "Gentle: one at a time. Fast: two at a time, with more memory and heat.", children: /* @__PURE__ */ a3(Segmented, { label: "How fast Tdarr shrinks", value: pace === "gentle" ? "gentle" : "fast", pick: act.pace, options: PACES }) }),
+      /* @__PURE__ */ a3(Go, { label: "Apply smaller files", job: job2, title: "Puts the smaller ones Tdarr has finished in place now", onClick: () => act.run(l3.kind, "collect") })
+    ] });
+  }
+  function VideoPage({ l: l3, d: d3, job: job2, act, rows: rows2, pace }) {
+    const main2 = rows2.find((t3) => t3.go && !t3.go.quiet && !t3.go.risky && !t3.go.onHost);
+    const g3 = genresOf(d3)[l3.kind];
+    const scan = last2(l3, "scan")?.result;
+    const gaps = l3.kind === "tv" ? scan?.missing_list || [] : [];
+    const missing = gaps.reduce((t3, x3) => t3 + x3.episodes.length, 0);
+    const tv = l3.kind === "tv";
+    return /* @__PURE__ */ a3("div", { class: "tidymusic tidyvideo", children: [
+      /* @__PURE__ */ a3(ShrinkStrip, { l: l3, job: job2, act, pace }),
+      /* @__PURE__ */ a3("div", { class: "tidyfolds", children: [
+        !!rows2.length && /* @__PURE__ */ a3(Fold2, { id: "tidyTodo", kind: "tidyneeds tidytodo", head: "To do", sub: count(rows2.length, "thing"), children: rows2.map((t3, i3) => /* @__PURE__ */ a3(
+          FoldRow,
+          {
+            lead: /* @__PURE__ */ a3(LibIcon, { kind: t3.kind }),
+            name: t3.hint ? /* @__PURE__ */ a3($2, { children: [
+              t3.title,
+              /* @__PURE__ */ a3(Hover, { label: "", cls: "helptip tidyhint", lazy: true, tip: t3.hint })
+            ] }) : t3.title,
+            sub: t3.sub ? /* @__PURE__ */ a3("span", { class: t3.warn ? "warn" : void 0, children: t3.sub }) : void 0,
+            end: /* @__PURE__ */ a3($2, { children: [
+              !!t3.gain && /* @__PURE__ */ a3("span", { class: "tidygain", children: size(t3.gain) }),
+              t3.go && (t3.go.onHost ? /* @__PURE__ */ a3(OnHost, {}) : /* @__PURE__ */ a3(Go, { label: t3.go.label, primary: t3 === main2, job: job2, onClick: t3.go.run }))
+            ] })
+          },
+          t3.kind + t3.title + i3
+        )) }),
+        g3 && /* @__PURE__ */ a3(Fold2, { id: "tidyGenres", kind: "tidygenrelist", head: "Genres", sub: g3.genres.length > 3 ? `${g3.genres.slice(0, 3).map(([k3]) => k3).join(", ")} and ${g3.genres.length - 3} more` : g3.genres.map(([k3]) => k3).join(", "), children: g3.genres.map(([name, v3]) => /* @__PURE__ */ a3(FoldRow, { name, end: /* @__PURE__ */ a3($2, { children: [
+          /* @__PURE__ */ a3("span", { class: "muted", children: v3.toLocaleString() }),
+          /* @__PURE__ */ a3("span", { class: "tidyshare", children: [
+            Math.round(v3 / g3.total * 100),
+            "%"
+          ] })
+        ] }) }, name)) }),
+        !!missing && /* @__PURE__ */ a3(Fold2, { id: "tidyMissing", kind: "tidymissing", head: "Missing episodes", sub: `${missing.toLocaleString()}, in ${count(new Set(gaps.map((x3) => x3.show)).size, "show")}`, children: gaps.map((x3, i3) => /* @__PURE__ */ a3(
+          FoldRow,
+          {
+            lead: /* @__PURE__ */ a3(LibIcon, { kind: "tv" }),
+            name: x3.show,
+            sub: `${x3.season === 0 ? "Specials" : x3.season ? `Season ${x3.season}` : ""}${x3.season !== null ? ": " : ""}${x3.episodes.join(", ")}`
+          },
+          x3.show + i3
+        )) }),
+        /* @__PURE__ */ a3(DoneWidget, { d: d3, job: job2, act, kind: l3.kind, boxed: true, max: 6 })
+      ] }),
+      /* @__PURE__ */ a3(
+        ItemTable,
+        {
+          act,
+          kind: l3.kind,
+          label: tv ? "Shows" : "Films",
+          cls: tv ? "tidytvtable" : "tidyfilmtable",
+          find: tv ? "Find a show" : "Find a film",
+          empty: tv ? "No shows here yet." : "No films here yet.",
+          filters: [["All", ""], ["Could shrink", "could"], ["Shrinking", "shrinking"], ...tv && missing ? [["Missing", "missing"]] : []],
+          cols: tv ? [
+            { sort: "title", label: "Show", cell: (it) => it.title },
+            { label: "Seasons", r: true, cell: (it) => it.seasons ? count(it.seasons, "season") : "" },
+            { label: "Episodes", r: true, cell: (it) => it.episodes ? count(it.episodes, "episode") : "" },
+            { sort: "size", label: "Size", r: true, cell: (it) => it.size ? size(it.size) : "" }
+          ] : [
+            { sort: "title", label: "Film", cell: (it) => it.title },
+            { sort: "year", label: "Year", r: true, cell: (it) => it.year || "" },
+            { sort: "size", label: "Size", r: true, cell: (it) => it.size ? size(it.size) : "" }
+          ]
+        }
+      )
+    ] });
+  }
+  var videoLead = (l3) => [factsOf(l3).replace(/\u00a0/g, " "), l3.folder].filter(Boolean).join(" · ");
 
   // web/src/tidy/LibraryTab.tsx
   var fieldNames = { title: "Title", series: "Series", series_index: "Number", publisher: "Publisher", tags: "Genre" };
@@ -27236,7 +27370,7 @@ ${pays}
     }
     const scan = last2(l3, "scan")?.result;
     const gaps = kind === "tv" && l3.found ? n3(scan?.missing) : 0;
-    if (gaps) {
+    if (gaps && kind !== "tv") {
       const list = scan?.missing_list || [];
       const where = list.slice(0, 3).map((g3) => `${g3.show}${g3.season === 0 ? " specials" : g3.season ? " season " + g3.season : ""}: ${g3.episodes.slice(0, 6).join(", ")}${g3.episodes.length > 6 ? "…" : ""}`).join(" · ");
       extra.push({
@@ -27302,6 +27436,20 @@ ${pays}
       /* Only with something in it: no card of "Nothing yet" (Library audit L13). */
       !allClear && recent2 && /* @__PURE__ */ a3(DoneWidget, { d: d3, job: job2, act, kind, span: 1 }, "done")
     ].filter(Boolean);
+    if (kind === "movies" || kind === "tv") {
+      const counted2 = last2(l3, "genre-counts");
+      const genreRow = !l3.found || genresOf(d3)[kind] ? [] : [{
+        kind,
+        title: counted2 ? "No genres found yet" : "Count genres",
+        hint: genreAsk[kind],
+        sub: counted2 && counted2.result?.why ? String(counted2.result.why) : "",
+        go: { label: counted2 ? "Count again" : "Count genres", run: () => act.run(kind, "genre-counts"), quiet: true }
+      }];
+      return /* @__PURE__ */ a3(FolderGone.Provider, { value: !l3.found, children: [
+        /* @__PURE__ */ a3(Standing, { d: d3, kind, act }),
+        l3.found && /* @__PURE__ */ a3(VideoPage, { l: l3, d: d3, job: job2, act, pace: d3.settings.TIDY_TDARR_PACE, rows: [...tools, ...todos.filter((t3) => !t3.shrink), ...extra, ...genreRow] })
+      ] });
+    }
     if (kind === "music") return /* @__PURE__ */ a3(FolderGone.Provider, { value: !l3.found, children: [
       /* @__PURE__ */ a3(Standing, { d: d3, kind, act }),
       l3.found && /* @__PURE__ */ a3(MusicPage, { l: l3, d: d3, job: job2, act, rows: [...tools, ...todos.filter((t3) => !t3.shrink), ...extra] })
@@ -27463,10 +27611,11 @@ ${pays}
           /* @__PURE__ */ a3("h1", { children: tab3 === "overview" ? "Library" : names3[tab3] }),
           d3 && tab3 === "overview" && frontLead(d3) && /* @__PURE__ */ a3("p", { class: "lead", children: frontLead(d3) }),
           d3 && tab3 === "music" && lib(d3, "music")?.found && /* @__PURE__ */ a3("p", { class: "lead", children: musicLead(lib(d3, "music")) }),
-          d3 && tab3 !== "overview" && !(tab3 === "music" && lib(d3, "music")?.found) && /* @__PURE__ */ a3("p", { class: "lead", children: say })
+          d3 && (tab3 === "movies" || tab3 === "tv") && lib(d3, tab3)?.found && /* @__PURE__ */ a3("p", { class: "lead", children: videoLead(lib(d3, tab3)) }),
+          d3 && tab3 !== "overview" && !((tab3 === "music" || tab3 === "movies" || tab3 === "tv") && lib(d3, tab3)?.found) && /* @__PURE__ */ a3("p", { class: "lead", children: say })
         ] }),
         /* @__PURE__ */ a3("div", { class: "toolbar tidytools", children: [
-          d3 && tab3 === "music" && lib(d3, "music")?.found && /* @__PURE__ */ a3(MoreMenu, { l: lib(d3, "music"), job: job2, act }),
+          d3 && (tab3 === "music" || tab3 === "movies" || tab3 === "tv") && lib(d3, tab3)?.found && /* @__PURE__ */ a3(MoreMenu, { l: lib(d3, tab3), job: job2, act }),
           act.choose && !organizing && /* @__PURE__ */ a3("button", { type: "button", class: "btn", title: "Or drop files on Library", onClick: act.choose, children: "Choose files…" }),
           /* @__PURE__ */ a3("button", { type: "button", class: "btn tidyfoldersbtn" + (folders ? " on" : ""), "aria-expanded": folders, title: "The folders watched, and when they're tidied", onClick: () => setFolders(!folders), children: "Folders and when…" }),
           d3 && /* @__PURE__ */ a3(Elsewhere.Provider, { value: other ? jobTitle(other.kind, other.action, other.flags || []) : "", children: /* @__PURE__ */ a3(Go, { label: "Tidy up now", job: job2, onClick: () => act.run("inbox", "scan", ["--apply"]) }) })
@@ -27719,7 +27868,7 @@ ${pays}
           tabChanged();
         },
         cover: (id2, which) => go().TidyCover(id2, which),
-        items: (kind, query3, sortBy, offset, limit) => Promise.resolve(go().TidyItems(kind, query3, sortBy, offset, limit)),
+        items: (kind, query3, sortBy, offset, limit, only) => Promise.resolve(go().TidyItems(kind, query3, sortBy, offset, limit, only || "")),
         artwork: (kind) => Promise.resolve(go().TidyArtwork(kind)).then((a4) => a4 || [], () => []),
         // Fetches ffmpeg; once it's in, the job that wanted it runs again.
         install: async (after2) => {

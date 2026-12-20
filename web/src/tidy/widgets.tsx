@@ -51,7 +51,7 @@ export const genreAsk: Record<string, string> = {
 };
 
 /** What each library's genre chart reads: its last genre count. */
-function genresOf(d: library.TidyUp): Record<string, { total: number; genres: [string, number][]; source: string }> {
+export function genresOf(d: library.TidyUp): Record<string, { total: number; genres: [string, number][]; source: string }> {
   const out: Record<string, { total: number; genres: [string, number][]; source: string }> = {};
   for (const k of GENRED) {
     const r = last(lib(d, k), 'genre-counts')?.result;
@@ -125,7 +125,7 @@ export function DriveWidget({ d }: { d: library.TidyUp }) {
 }
 
 /** How fast Tdarr shrinks (TIDY_TDARR_PACE): gentle, one video at a time, or fast, two; Library sets Tdarr's nodes to it. */
-const PACES: [string, string][] = [['gentle', 'Gentle'], ['fast', 'Fast']];
+export const PACES: [string, string][] = [['gentle', 'Gentle'], ['fast', 'Fast']];
 
 /** A film or TV library's videos with Tdarr: how
  * many are left, the one it is on and how far, and roughly when all are done, as Collect last read Tdarr's workers. The

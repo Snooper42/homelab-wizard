@@ -4428,3 +4428,17 @@ html:not(.companion) nav[aria-label="Screens"] { overflow:clip; }
 #tidy .tidyname:hover { color:var(--link); }
 #tidy .tidyname:focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:3px; }
 #tidy .tidyfold .tidyfoldrows .boxrow { padding-left:16px; padding-right:16px; }
+
+/* Movies and TV in Music's shape (Dec 20): one shrink line, folds, and a table of films or shows with no state column. */
+#tidy .tidyshrinkstrip { gap:12px; }
+#tidy .tidyshrinkstrip .grow { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#tidy .tidyshrinkdot { width:8px; height:8px; border-radius:50%; background:var(--cat-7); flex:none; margin-left:4px; }
+#tidy .tidyshrinkstrip .tidypace .seg { margin:0; }
+#tidy .tidyalbums:has(.seg) .tidyalbumsbar { justify-content:space-between; align-items:center; gap:12px; }
+#tidy .tidyfilmtable .tidytr { grid-template-columns:28px minmax(0, 1fr) 64px 84px; }
+#tidy .tidytvtable .tidytr { grid-template-columns:28px minmax(0, 1fr) 96px 110px 84px; }
+#tidy :is(.tidyfilmtable, .tidytvtable) .tidytr:not(.tidythead) { height:38px; }
+#tidy :is(.tidyfilmtable, .tidytvtable) .tidythumb { width:20px; height:30px; border-radius:3px; object-fit:cover; }
+#tidy .tidygenrelist .boxend { gap:14px; font-variant-numeric:tabular-nums; }
+#tidy .tidyshare { min-width:36px; text-align:right; color:var(--text); }
+#tidy .tidyalbumsbar .seg { margin:0; }
