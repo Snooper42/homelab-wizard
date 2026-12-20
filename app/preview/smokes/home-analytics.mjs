@@ -4,6 +4,26 @@ import { fillingDisks, host, memoryHigh, redDot, usageSeries, watchdog } from '.
 import { homeRows, openAppPage, toStatusPart } from '../fixtures/steps.mjs';
 
 export const homeAnalyticsSmokes = [
+  // The owner (Dec 19): more services drawn by their own marks, bundled with the app (simple-icons, CC0), never fetched by
+  // name; a monogram names the service, not its plan ("UptimeRobot Solo" is U, not US).
+  { name: 'Subscriptions: more services drawn by their own marks, monograms without the plan, nothing fetched', screen: 'status', run: async (page) => {
+    const asked = [];
+    page.on('request', (r) => { if (!/^(file|data|blob):/.test(r.url())) asked.push(r.url()); });
+    await toStatusPart(page, 'subscriptions');
+    await page.waitForSelector('.subrow', { timeout: 5000 });
+    const marks = () => page.$$eval('.subrow', (rs) => Object.fromEntries(rs.map((r) => { const m = r.querySelector('.subrowbtn > span'); return [r.querySelector('.subsvcname strong').getAttribute('title'), m.querySelector('svg path') ? 'mark' : m.querySelector('img') ? 'img' : m.textContent.trim()]; })));
+    const now = await marks();
+    await page.click('button:text-is("Could replace"), [role=tab]:has-text("Could")');
+    await page.waitForTimeout(300);
+    const all = { ...now, ...(await marks()) };
+    for (const s of ['ngrok Hobbyist', 'Pocket Casts Plus', 'Pushbullet Pro', 'Feedly Pro', 'Trakt VIP', 'WeTransfer Starter', 'Ghostfolio Premium', 'DC Universe Infinite', 'changedetection.io (hosted)']) {
+      if (all[s] !== 'mark') throw new Error(`${s}: ${all[s]}, not its mark`);
+    }
+    for (const [s, want] of [['UptimeRobot Solo', 'U'], ['Raindrop.io Pro', 'R'], ['Homey Premium', 'H'], ['AnyList Complete (household)', 'A'], ['Monarch Money Core', 'MM']]) {
+      if (all[s] !== want) throw new Error(`${s}: ${all[s]}, not ${want}`);
+    }
+    if (asked.length) throw new Error('Subscriptions asked the network: ' + asked.slice(0, 3).join(', '));
+  } },
   // The owner (Dec 19, a 16 GB Mac over weeks): an app holding well over its usual memory says so where its state is, in
   // amber, its ⋯ menu offering Restart and Stop; one at a few hundred MB, or under 1 GB, is never called heavy.
   { name: 'Home: an app using well over its usual memory says Using 2.8 GB on its tile; a modest one says nothing', screen: 'status',

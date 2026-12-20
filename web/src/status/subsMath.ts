@@ -109,4 +109,12 @@ const shortNames: Record<string, string> = {
   'changedetection.io (hosted)': 'changedetection.io Cloud',
   'changedetection.io': 'changedetection.io Cloud',
 };
+/** A plan's words after a service's name ("UptimeRobot Solo", "ngrok Hobbyist"): left off its monogram, which names the service. */
+const planWords = new Set(['solo', 'hobbyist', 'starter', 'core', 'vip', 'complete', 'premium', 'plus', 'pro', 'household', 'hosted', 'paid', 'plan']);
+/** The service alone, for its mark's letters: no "(No Ads)" and no plan words at its end, never empty ("Pro" stays). */
+export const markName = (replaces: string): string => {
+  const w = replaces.replace(/\s*\([^)]*\)/g, '').trim().split(/\s+/);
+  while (w.length > 1 && planWords.has(w[w.length - 1].toLowerCase())) w.pop();
+  return w.join(' ');
+};
 export const shortName = (replaces: string): string => shortNames[replaces.trim().toLowerCase()] || replaces.replace(/\s*\(.*\)$/, '');

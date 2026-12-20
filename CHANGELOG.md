@@ -68,6 +68,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 ### Improved
 
 <!-- The iPhone and iPad app (lane 4): add a line just below this one. -->
+- **Subscriptions' logos:** ngrok, Pocket Casts, Pushbullet, Feedly, Trakt, WeTransfer, Ghostfolio, DC Universe and changedetection.io drawn by their own marks, UptimeRobot, Marvel, Adobe Acrobat and Raindrop.io in their colours; a monogram names the service, not its plan (*U*, not *US*). All bundled with the app, nothing looked up by name.
 - **Heavy apps, said in place:** an app holding over twice its usual memory (and over 1 GB) says *Using 2.8 GB* in amber on its tile, where Restart and Stop are a click away in its ⋯ menu.
 - **Transactions in a narrow window:** a *Sort* pop-up (newest, oldest, amount, payee, category, account) where the column names that sort are hidden; the filters stay whole and the buttons sit in a row from the left.
 - **Backups' Each app sorts:** click *App*, *Last backup* or *Size* to sort within each group (biggest or newest first, then the other way, then back).
