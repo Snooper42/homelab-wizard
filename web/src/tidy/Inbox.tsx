@@ -132,7 +132,7 @@ export function NeedsLookWidget({ d, job, act, wide, todos, pick }: { d: library
     // Opened, the whole list: the fold is the one step (a second Show all inside it was one too many).
     const waiting = needs.length + todos.filter((t) => t.go && !t.away).length;
     return (
-      <Fold id="tidyNeeds" kind="tidyneeds tidyneedslook" head="Needs you" sub={waiting ? count(waiting, 'thing') : rows.length ? 'Nothing to OK' : ''}>
+      <Fold id="tidyNeeds" kind="tidyneeds tidyneedslook" head="Needs you" sub={waiting ? count(waiting, 'thing') : todos[0]?.title}>
         {rows}
       </Fold>
     );

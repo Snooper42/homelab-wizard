@@ -83,7 +83,7 @@ function Drive({ d }: { d: library.TidyUp }) {
 
 /** The line under the title: what Tdarr is shrinking now (the film or episode, how far, how long, how many after it). */
 export function frontLead(d: library.TidyUp) {
-  const l = d.libraries.find((x) => x.shrinking?.on.length && !x.hidden);
+  const l = d.libraries.find((x) => x.shrinking?.on.length && !x.hidden && x.found);
   if (!l?.shrinking) return null;
   const on = l.shrinking.on[0], now = Date.now() / 1000;
   const after = l.shrinking.left - 1;

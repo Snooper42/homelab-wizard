@@ -26683,7 +26683,7 @@ ${pays}
         ))
       ];
       const waiting2 = needs.length + todos.filter((t3) => t3.go && !t3.away).length;
-      return /* @__PURE__ */ a3(Fold2, { id: "tidyNeeds", kind: "tidyneeds tidyneedslook", head: "Needs you", sub: waiting2 ? count(waiting2, "thing") : rows2.length ? "Nothing to OK" : "", children: rows2 });
+      return /* @__PURE__ */ a3(Fold2, { id: "tidyNeeds", kind: "tidyneeds tidyneedslook", head: "Needs you", sub: waiting2 ? count(waiting2, "thing") : todos[0]?.title, children: rows2 });
     }
     return /* @__PURE__ */ a3(Widget, { title: "Needs a look", span: wide2 ? "all" : 1, kind: "tidyneedslook", actions: /* @__PURE__ */ a3("span", { class: "tidycount", title: count(needs.length, "thing"), children: needs.length }), children: [
       /* @__PURE__ */ a3("p", { class: "muted tidyneedslead", children: needs.length === 1 ? "It couldn't be placed; nothing else waits on it." : "These couldn't be placed; nothing else waits on them." }),
@@ -26901,7 +26901,7 @@ ${pays}
     ] });
   }
   function frontLead(d3) {
-    const l3 = d3.libraries.find((x3) => x3.shrinking?.on.length && !x3.hidden);
+    const l3 = d3.libraries.find((x3) => x3.shrinking?.on.length && !x3.hidden && x3.found);
     if (!l3?.shrinking) return null;
     const on2 = l3.shrinking.on[0], now2 = Date.now() / 1e3;
     const after2 = l3.shrinking.left - 1;

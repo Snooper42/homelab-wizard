@@ -4421,9 +4421,10 @@ html:not(.companion) nav[aria-label="Screens"] { overflow:clip; }
 #tidy .tidyfoldrows .boxname strong { font-weight:inherit; }
 .tidyth > button { all:unset; cursor:pointer; color:inherit; font:inherit; }
 .tidyth > button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:3px; }
-.tidyth.r > button { display:block; text-align:right; }
+.tidyth.r > button { display:block; width:100%; box-sizing:border-box; text-align:right; }
 .tidycovercell { display:flex; align-items:center; }
 .tidytable .tidyempty { padding:12px; }
 #tidy .tidyname { cursor:default; }
 #tidy .tidyname:hover { color:var(--link); }
 #tidy .tidyname:focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:3px; }
+#tidy .tidyfold .tidyfoldrows .boxrow { padding-left:16px; padding-right:16px; }

@@ -644,4 +644,43 @@ export const libraryTabsSmokes = [
     await page.waitForSelector('#tidy .tidyplatforms li:has-text("PlayStation"):has-text("3 BIOS files")', { timeout: 3000 });
     if (await page.locator('#tidy .tidyplatforms li:has-text("Super Nintendo"):has-text("BIOS")').count()) throw new Error('BIOS said for a platform with none');
   } },
+  // Music's albums as Finder lists files: newest first; a column's heading sorts by it (again turns it round); typing finds;
+  // 100 to a page; the number columns' headings line up with their figures; the page itself never scrolls at 1280×800
+  // (the albums scroll inside the table, its headings fixed); an album with lyrics files for none of its songs is amber.
+  { name: 'Library: Music’s albums sort by a heading, find by typing, page by 100, and fit the window', screen: 'tidy', mock: { folded: true, tidyItemCount: 250 }, run: async (page) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await tidyTab(page, 'Music');
+    await page.waitForSelector('#tidy .tidytr[title]', { timeout: 5000 });
+    if ((await page.textContent('#tidy .tidypager .muted')).trim() !== '1–100 of 250') throw new Error('the pager says ' + await page.textContent('#tidy .tidypager .muted'));
+    const titles = () => page.$$eval('#tidy .tidytr[title] .t', (ts) => ts.map((t) => t.textContent));
+    await page.click('#tidy .tidyth button:text-is("Album")');
+    // A–Z as the Mac sorts (by the lower-cased title), once the page has come back.
+    const sorted = (desc) => page.waitForFunction((desc) => {
+      const t = [...document.querySelectorAll('#tidy .tidytr[title] .t')].map((x) => x.textContent.toLowerCase());
+      return t.length > 1 && t.every((x, i) => !i || (desc ? t[i - 1] >= x : t[i - 1] <= x));
+    }, desc, { timeout: 3000 }).catch(async () => { throw new Error(`not ${desc ? 'Z–A' : 'A–Z'}: ` + (await titles()).slice(0, 4).join(', ')); });
+    await page.waitForSelector('#tidy .tidyth[aria-sort="ascending"]:has-text("Album")', { timeout: 3000 });
+    await sorted(false);
+    await page.click('#tidy .tidyth button:has-text("Album")');
+    await page.waitForSelector('#tidy .tidyth[aria-sort="descending"]:has-text("Album")', { timeout: 3000 });
+    await sorted(true);
+    await page.click('#tidy .tidypager button:text-is("Next")');
+    await page.waitForFunction(() => document.querySelector('#tidy .tidypager .muted')?.textContent.trim() === '101–200 of 250', null, { timeout: 3000 });
+    // The number columns: each heading's right edge is its figures' right edge.
+    const edges = await page.evaluate(() => {
+      const head = [...document.querySelectorAll('#tidy .tidythead > *')], row = [...document.querySelector('#tidy .tidytr[title]').children];
+      return [3, 4, 5].map((i) => { const b = head[i].querySelector('button') || head[i]; const r = document.createRange(); r.selectNodeContents(b); const c = row[i]; const rc = document.createRange(); rc.selectNodeContents(c); return [Math.round(r.getBoundingClientRect().right), Math.round(rc.getBoundingClientRect().right)]; });
+    });
+    if (edges.some(([h, c]) => Math.abs(h - c) > 12)) throw new Error('a number heading off its figures: ' + JSON.stringify(edges));
+    // The page fits: the table scrolls, not the window.
+    const fit = await page.evaluate(() => { const m = document.querySelector('main'); return m.scrollHeight - m.clientHeight; });
+    if (fit > 1) throw new Error(`the page scrolls ${fit}px at 1280×800`);
+    await page.fill('#tidy .tidyalbums input[type=search]', 'Radiohead');
+    await page.waitForFunction(() => { const r = [...document.querySelectorAll('#tidy .tidytr[title]')]; return r.length && r.every((x) => x.textContent.includes('Radiohead')); }, null, { timeout: 3000 })
+      .catch(async () => { throw new Error('finding Radiohead shows ' + (await titles()).slice(0, 4).join(', ')); });
+    await page.fill('#tidy .tidyalbums input[type=search]', 'no such album anywhere');
+    await page.waitForSelector('#tidy .tidyempty:has-text("No album matches")', { timeout: 3000 });
+    await page.fill('#tidy .tidyalbums input[type=search]', 'Rumours');
+    await page.waitForSelector('#tidy .tidytr[title]:has-text("Rumours") .warn:text-is("0/11")', { timeout: 3000 });
+  } },
 ];
