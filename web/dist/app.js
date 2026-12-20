@@ -1157,11 +1157,14 @@
 
   // web/src/job/done.ts
   function jobStarted(details2, done) {
-    if (details2) details2.open = true;
+    if (details2) {
+      details2.open = false;
+      details2.querySelector("summary").textContent = "Show details";
+    }
     done.hidden = true;
   }
   function jobFinished(details2, done, ok) {
-    if (details2) details2.open = !ok;
+    if (details2 && !ok) details2.querySelector("summary").textContent = "Show what happened";
     done.hidden = false;
   }
 
@@ -3126,7 +3129,10 @@
         justAdded2 && /* @__PURE__ */ a3(Added, { who: justAdded2, on: on2 }),
         !!here3.length && /* @__PURE__ */ a3(Rows, { kind: "people", children: here3.map((p3) => /* @__PURE__ */ a3(Person, { p: p3, on: on2, sealed: privateFinances?.[p3.username] }, p3.username)) }),
         /* @__PURE__ */ a3(AddPerson, { apps: apps2, open: !here3.length, on: on2 }),
-        /* @__PURE__ */ a3("pre", { id: "peopleLog", hidden: !log2, children: log2 })
+        !!log2 && /* @__PURE__ */ a3("details", { class: "jobdetails", children: [
+          /* @__PURE__ */ a3("summary", { children: "Show details" }),
+          /* @__PURE__ */ a3("pre", { id: "peopleLog", role: "log", children: log2 })
+        ] })
       ] })
     ] });
   }
@@ -3644,9 +3650,12 @@
             }, children: "Cancel" })
           ] })
         ] }),
-        log2 && /* @__PURE__ */ a3("pre", { id: "uninstallLog", role: "log", ref: logRef, children: log2 }),
-        result === "done" && /* @__PURE__ */ a3("p", { id: "uninstallDone", class: "ok", children: o4.app ? "Done. Homelab Wizard quits now." : "Done: the log’s last lines say what is left for you." }),
-        result === "failed" && /* @__PURE__ */ a3("p", { id: "uninstallFailed", class: "bad", children: "Some of it could not be removed: the log says which." }),
+        result === "done" && /* @__PURE__ */ a3("p", { id: "uninstallDone", class: "ok", children: o4.app ? "Done. Homelab Wizard quits now." : "Done. What is left for you is under Show details." }),
+        log2 && /* @__PURE__ */ a3("details", { class: "jobdetails", children: [
+          /* @__PURE__ */ a3("summary", { children: "Show details" }),
+          /* @__PURE__ */ a3("pre", { id: "uninstallLog", role: "log", ref: logRef, children: log2 })
+        ] }),
+        result === "failed" && /* @__PURE__ */ a3("p", { id: "uninstallFailed", class: "bad", children: "Some of it could not be removed." }),
         /* @__PURE__ */ a3("div", { class: "actions", children: /* @__PURE__ */ a3("button", { id: "uninstallClose", class: "small", disabled: busy3, onClick: close3, children: "Close" }) })
       ] }) }) })
     ] });
@@ -6093,16 +6102,27 @@
     resetBusy();
     jobSteps = false;
     clearJob(box);
+    const p3 = $(box + "Progress");
+    if (p3) {
+      p3.hidden = false;
+      p3.classList.remove("failed");
+      p3.classList.add("busy");
+      p3.querySelector(".step").textContent = "Working…";
+    }
   }
   function clearJob(box) {
     mountJobApps($(box + "Apps"), []);
     const d3 = $(box + "Details");
     if (d3) {
-      d3.open = true;
+      d3.open = false;
       delete d3.dataset.touched;
+      d3.querySelector("summary").textContent = "Show details";
     }
     const p3 = $(box + "Progress");
-    if (p3) p3.hidden = true;
+    if (p3) {
+      p3.hidden = true;
+      p3.classList.remove("busy", "failed");
+    }
   }
   function jobApp(u3) {
     const fresh = !jobRows[u3.app];
@@ -6117,7 +6137,7 @@
     if (!box) return;
     const ready2 = rows2.filter((r3) => r3.done && !r3.failed).length;
     box.hidden = false;
-    box.classList.remove("failed");
+    box.classList.remove("failed", "busy");
     box.querySelector(".fill").style.width = `${Math.round(overall(rows2) * 100)}%`;
     box.querySelector(".step").textContent = rows2.length === 1 ? rows2[0].words : `${ready2} of ${rows2.length} apps ready`;
     mirror();
@@ -6146,14 +6166,15 @@
     if (s3 === "done" || s3 === "failed") {
       if (box.hidden) return;
       fill.style.width = "100%";
+      box.classList.remove("busy");
       box.classList.toggle("failed", s3 === "failed");
-      step3.textContent = s3 === "done" ? "Done" : "Stopped with a problem: Show details says where";
+      step3.textContent = s3 === "done" ? "Done" : "Didn't finish";
       return;
     }
     if (s3.total < 2) return;
     jobSteps = true;
     box.hidden = false;
-    box.classList.remove("failed");
+    box.classList.remove("failed", "busy");
     const within = s3.percent ? s3.percent / 100 : 0.5;
     fill.style.width = `${Math.round((s3.n - 1 + within) / s3.total * 100)}%`;
     const { words: words6, names: names5 } = stepWords(namesFor(s3.text));
@@ -9241,7 +9262,7 @@
       ] }),
       /* @__PURE__ */ a3("div", { id: "cliApps", "aria-live": "polite" }),
       /* @__PURE__ */ a3("p", { id: "cliPlan", class: "jobplan", "aria-live": "polite", hidden: true }),
-      /* @__PURE__ */ a3("details", { id: "cliDetails", class: "jobdetails", open: true, children: [
+      /* @__PURE__ */ a3("details", { id: "cliDetails", class: "jobdetails", children: [
         /* @__PURE__ */ a3("summary", { children: "Show details" }),
         /* @__PURE__ */ a3("pre", { id: "cliLog", role: "log" })
       ] }),
@@ -9510,13 +9531,13 @@
     const testable2 = (jobsData.value || []).some((j2) => j2.name.toLowerCase() === "homelab appdata" && j2.state !== "never");
     const test = () => backupTask("restore-test", "Testing a restore (a few minutes)…", "Restore test passed", "Restore test failed", true);
     const gaps = gapsData.error ? [] : gapsData.value || [];
-    const addGap = () => backupTask("duplicati-setup", "Adding the backup job…", "Backup job added", "Adding the job stopped: the log says why");
+    const addGap = () => backupTask("duplicati-setup", "Adding the backup job…", "Backup job added", "Adding the job stopped");
     mountBackupTiles($("backupTiles"), { o: o4, os: osName, test: testable2 ? test : void 0, apps: statusData.value ? statusById : void 0, start: (a4) => appActions.act(a4, "start") });
     mountGaps($("gapsCard"), { gaps: gaps || [], add: addGap });
     mountCopyRows($("backupRows"), { o: o4, apps: statusData.value ? statusById : void 0, openApp: (app) => pageOpener.open(app) });
     mountVault($("vaultCard"), { o: o4 });
     $("kopiaCard").hidden = !o4.kopia;
-    mountKopia($("kopiaCard"), o4.kopia ? { k: o4.kopia, test: () => backupTask("restore-test-kopia", "Testing Kopia's restore (a few minutes)…", "Kopia's restore test passed", "Kopia's restore test failed: the log says why") } : null);
+    mountKopia($("kopiaCard"), o4.kopia ? { k: o4.kopia, test: () => backupTask("restore-test-kopia", "Testing Kopia's restore (a few minutes)…", "Kopia's restore test passed", "Kopia's restore test failed") } : null);
     const appDown = (c4) => !!c4.app && !!statusById[c4.app] && statusById[c4.app].state !== "running";
     const problems2 = (o4.copies || []).filter((c4) => c4.state === "stale" && !appDown(c4)).length + (o4.plainExports || []).length + (o4.kopia?.failed ? 1 : 0);
     $("backupsCount").textContent = problems2 ? String(problems2) : "";
@@ -9527,7 +9548,7 @@
   }
   function drawJobs() {
     const card = $("dupCard");
-    const create = () => backupTask("duplicati-setup", "Creating the backup jobs…", "Backup jobs created", "Creating the jobs stopped: the log says why");
+    const create = () => backupTask("duplicati-setup", "Creating the backup jobs…", "Backup jobs created", "Creating the jobs stopped");
     if (!jobsData.value && !jobsData.error) return;
     const o4 = backupsData.value;
     const place2 = o4?.destinationOK ? placeName(o4.destination) : "";
@@ -9634,7 +9655,7 @@
       return;
     }
     jobFinished($("backupDetails"), $("backupDone"), ok);
-    $("backupTitle").textContent = !ok ? "The move stopped: the log says why" : direction === "out" ? "Packed. This machine is stopped: take the file and the media drive to the new one" : "Moved in: the apps that ran before are starting";
+    $("backupTitle").textContent = !ok ? "The move stopped" : direction === "out" ? "Packed. This machine is stopped: take the file and the media drive to the new one" : "Moved in: the apps that ran before are starting";
   }
   $("backupDone").onclick = () => {
     $("backupPanel").hidden = true;
@@ -9645,7 +9666,7 @@
     render(k("span", { id: "moveHostOnly", class: "muted" }, hostOnlyWords), actions2);
   } else $("moveOut").onclick = (e3) => moveTask("out", e3.target);
   if (!mirrored()) $("moveIn").onclick = (e3) => moveTask("in", e3.target);
-  $("backupNow").onclick = () => backupTask("backup", "Backing up…", "Backup done", "The backup failed: the log says which step");
+  $("backupNow").onclick = () => backupTask("backup", "Backing up…", "Backup done", "The backup failed");
   $("recoveryKit").onclick = async () => {
     const btn = $("recoveryKit");
     btn.disabled = true;
