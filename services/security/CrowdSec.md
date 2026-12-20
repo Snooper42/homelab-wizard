@@ -53,7 +53,7 @@ If the bouncer stopped pulling: Home › **Fix it** (or `./homelab fix`) reconne
 ## How it works
 
 - One Go program with two halves. The agent tails logs, parses each line, and runs scenarios (for example, "too many 404s from one address in a short time"). The Local API (LAPI, port 8080 on the `homelab` network) stores the resulting alerts and decisions and serves them to bouncers.
-- Acquisition files say what to read: `acquis.yaml` (the proxy's logs in `/var/log/npm`) and `appsec.yaml` (the AppSec listener on port 7422, which the proxy's bouncer asks about each request). AppSec loads only the `crowdsecurity/virtual-patching` rules (exploits of known vulnerabilities), which rarely touch normal traffic; if it is down, requests go through.
+- Acquisition files say what to read: `acquis.yaml` (the proxy's logs in `/var/log/npm`) and `appsec.yaml` (the AppSec listener on port 7422, which the proxy's bouncer asks about each request). `appsec-big-uploads.yaml` checks a body over 10 MB as far as the limit, and a request with up to 100,000 fields in full, rather than refusing either. AppSec loads only the `crowdsecurity/virtual-patching` rules (exploits of known vulnerabilities), which rarely touch normal traffic; if it is down, requests go through.
 - Hub collections installed at start (`COLLECTIONS`) say what to detect: `crowdsecurity/nginx-proxy-manager` (log parsers and HTTP scenarios) and `crowdsecurity/appsec-virtual-patching` (rules for known vulnerabilities).
 - When a scenario fires, `profiles.yaml` turns the alert into a decision, by default a 4-hour ban of the address.
 - It shares its alerts (address and scenario) with CrowdSec's central API and gets the community blocklist back.
