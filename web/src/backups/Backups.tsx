@@ -193,6 +193,23 @@ export function copyGroups(o: backup.Overview): CopyGroup[] {
   ].filter((g) => g.copies.length);
 }
 
+export type CopySort = { by: 'name' | 'when' | 'size'; down: boolean } | null;
+
+/** A group's copies in the order picked by a column's name (the owner, Dec 19): by name A to Z, newest backup first, or
+ * biggest first, each turned around by a second click; none picked keeps the usual order. One never backed up sorts
+ * as the oldest. The groups stay as they are: the order is within each. */
+export function sortCopies(copies: backup.Copy[], sort: CopySort): backup.Copy[] {
+  if (!sort) return copies;
+  const t = (c: backup.Copy) => (never(c.newest) ? -Infinity : new Date(c.newest).getTime());
+  const cmp: Record<string, (a: backup.Copy, b: backup.Copy) => number> = {
+    name: (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }),
+    when: (a, b) => t(b) - t(a),
+    size: (a, b) => b.size - a.size,
+  };
+  const out = copies.slice().sort(cmp[sort.by]);
+  return sort.down ? out.reverse() : out;
+}
+
 /** Whether a copy's size moved by a tenth or more since the night before's: then both are shown. */
 const changed = (c: backup.Copy) => !!c.before && Math.abs(c.size - c.before) >= c.before / 10;
 
@@ -206,9 +223,26 @@ export function staleWhy(c: backup.Copy, apps?: Record<string, api.AppStatus>): 
   return '';
 }
 
+/** A column's name that sorts by it: a first click by its usual way (A to Z, newest, biggest), a second the other way,
+ * a third back to the usual order. Its arrow says which. The second header row (a wide window's other column of rows)
+ * is the same buttons, kept from screen readers. */
+function SortHead({ cls, label, by, sort, set, hidden }: { cls: string; label: string; by: 'name' | 'when' | 'size'; sort: CopySort; set: (s: CopySort) => void; hidden: boolean }) {
+  const on = sort?.by === by;
+  const next = (): CopySort => (!on ? { by, down: false } : !sort!.down ? { by, down: true } : null);
+  const usual = by === 'name' ? 'ascending' : 'descending', other = by === 'name' ? 'descending' : 'ascending';
+  return (
+    <th class={cls} aria-sort={on ? (sort!.down ? other : usual) : 'none'} aria-hidden={hidden || undefined}>
+      <button type="button" class={'sorthead' + (on ? ' on' : '')} tabIndex={hidden ? -1 : undefined} onClick={() => set(next())}>
+        {label}{on && <span class="sortarrow" aria-hidden="true">{sort!.down ? '↑' : '↓'}</span>}
+      </button>
+    </th>
+  );
+}
+
 /** Each database copy or volume archive, in groups; stale and up to date open, the rest folded with their names. */
 export function CopyRows({ o, apps, openApp }: { o: backup.Overview; apps?: Record<string, api.AppStatus>; openApp?: (app: string) => void }) {
   const [picked, setPicked] = useState<Record<string, boolean>>({});
+  const [sort, setSort] = useState<CopySort>(null);
   const groups = copyGroups(o);
   const nights = o.nights || [];
   const cols = (nights.length ? 5 : 4) + 1;
@@ -219,7 +253,7 @@ export function CopyRows({ o, apps, openApp }: { o: backup.Overview; apps?: Reco
     <>
       {/* Its columns named; twice, for the two columns of rows a wide window has (one hidden otherwise). */}
       {['colhead', 'colhead colhead2'].map((cls) => (
-        <tr key={cls} class={cls} aria-hidden="true"><th class="name">App</th><th class="when">Last backup</th><th class="size">Size</th><th class="kept">Kept</th>{!!nights.length && <th class="nights">History</th>}<th class="go" /></tr>
+        <tr key={cls} class={cls}><SortHead cls="name" label="App" by="name" sort={sort} set={setSort} hidden={cls !== 'colhead'} /><SortHead cls="when" label="Last backup" by="when" sort={sort} set={setSort} hidden={cls !== 'colhead'} /><SortHead cls="size" label="Size" by="size" sort={sort} set={setSort} hidden={cls !== 'colhead'} /><th class="kept" aria-hidden="true">Kept</th>{!!nights.length && <th class="nights">History</th>}<th class="go" /></tr>
       ))}
       {groups.map((g) => {
         const open = picked[g.key] ?? (g.key === 'stale' || g.key === 'fresh');
@@ -234,7 +268,7 @@ export function CopyRows({ o, apps, openApp }: { o: backup.Overview; apps?: Reco
               {!open && g.note && <span class="names">{g.note}</span>}
             </th>
           </tr>,
-          ...(open ? g.copies.map((c) => (
+          ...(open ? sortCopies(g.copies, sort).map((c) => (
             <tr key={c.id} class={'copy ' + c.state + (c.shrank ? ' shrank' : '') + (opens(c) ? ' opens' : '')} onClick={opens(c) ? () => openApp!(c.app!) : undefined}>
               <td class="name">{c.shrank && <span class="dot bad" title="Under half the night before's" />}<AppMark id={c.app} name={c.name} icon="" small />{c.name}
                 {c.shrank && <span class="note bad">Under half the night before's {bytes(c.before || 0)}</span>}

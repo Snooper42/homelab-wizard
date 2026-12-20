@@ -5,6 +5,38 @@ import { backups, duplicatiJobs, pageMock, status, watchdog } from '../fixtures/
 import { findApp } from '../fixtures/steps.mjs';
 
 export const homeBackupsSmokes = [
+  // Each app sorts by a column's name (the owner, Dec 19), within its groups: biggest first, then smallest; A to Z; newest
+  // backup first; a third click back to the usual order. The groups stay.
+  { name: 'Backups › Each app: sorts by App, Last backup or Size within its groups, a third click undoes it', screen: 'backups', run: async (page) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.waitForSelector('#backupRows tr.copy.fresh', { timeout: 5000 });
+    const fresh = () => page.$$eval('#backupRows tr.copy.fresh', (rs) => rs.map((r) => r.querySelector('td.name').textContent.trim()));
+    const sizes = () => page.evaluate(() => [...document.querySelectorAll('#backupRows tr.copy.fresh')].map((r) => r.querySelector('td.size').textContent.trim()));
+    const toBytes = (t) => { const m = t.match(/([\d.]+)\s*(B|KB|MB|GB|TB)/); return m ? Number(m[1]) * 1024 ** ['B', 'KB', 'MB', 'GB', 'TB'].indexOf(m[2]) : 0; };
+    const usual = await fresh();
+    const head = (label) => page.click(`#backupRows tr.colhead th .sorthead:has-text("${label}")`);
+    await head('Size');
+    let b = (await sizes()).map(toBytes);
+    if (b.some((x, i) => i && x > b[i - 1])) throw new Error('Size: not biggest first: ' + (await sizes()).join(', '));
+    if ((await page.getAttribute('#backupRows tr.colhead th.size', 'aria-sort')) !== 'descending') throw new Error('Size does not say it sorts');
+    await head('Size');
+    b = (await sizes()).map(toBytes);
+    if (b.some((x, i) => i && x < b[i - 1])) throw new Error('Size again: not smallest first: ' + (await sizes()).join(', '));
+    await head('Size');
+    if ((await fresh()).join('|') !== usual.join('|')) throw new Error('a third click left it sorted');
+    if ((await page.getAttribute('#backupRows tr.colhead th.size', 'aria-sort')) !== 'none') throw new Error('Size still says it sorts');
+    await head('App');
+    const names = await fresh();
+    if (names.join('|') !== names.slice().sort((x, y) => x.localeCompare(y, undefined, { sensitivity: 'base' })).join('|')) throw new Error('App: not A to Z: ' + names.join(', '));
+    // The groups stay: Out of date still heads its rows, apart from Up to date.
+    const groups = await page.$$eval('#backupRows tr.grouphead .foldbtn', (bs) => bs.map((b) => b.textContent.replace(/[▾▸]/g, '').trim()));
+    if (!groups.includes('Out of date') || !groups.includes('Up to date')) throw new Error('the groups went: ' + groups.join(', '));
+    const staleAfterFresh = await page.evaluate(() => { const rows = [...document.querySelectorAll('#backupRows tr.copy')]; const f = rows.findIndex((r) => r.classList.contains('fresh')); return rows.some((r, i) => i > f && r.classList.contains('stale')); });
+    if (staleAfterFresh) throw new Error('an out-of-date app sorted in among the up-to-date ones');
+    await head('Last backup');
+    if ((await page.getAttribute('#backupRows tr.colhead th.when', 'aria-sort')) !== 'descending') throw new Error('Last backup does not say newest first');
+    if ((await page.getAttribute('#backupRows tr.colhead th.name', 'aria-sort')) !== 'none') throw new Error('App still says it sorts');
+  } },
   { name: 'Backups on a phone: each skipped app’s name beside its logo, and the cards padded', screen: 'backups', phone: ['companion', 'can-change'], run: async (page) => {
     await page.waitForSelector('#needsYou .bkneedlist li', { timeout: 5000 });
     const rows = await page.$$eval('#needsYou .bkneedlist li', (ls) => ls.map((l) => { const m = l.querySelector('.appmark').getBoundingClientRect(); const n = l.querySelector('.grow strong').getBoundingClientRect(); return { name: l.querySelector('.grow strong').textContent, beside: n.top < m.bottom && n.left > m.right }; }));

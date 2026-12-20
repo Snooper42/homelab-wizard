@@ -4207,6 +4207,12 @@ html #settings .setbox > .setting > .quietpick > .switch { margin:0 4px 0 0; }
   .fx-txselects > select { flex:1 1 150px; }
 }
 
+/* Home › Backups' Each app: a column's name sorts by it (the owner, Dec 19); it looks like the name it was, an arrow when on. */
+table.copies tr.colhead th .sorthead { all:unset; cursor:pointer; display:inline; font:inherit; color:inherit; white-space:inherit; }
+table.copies tr.colhead th .sorthead:hover, table.copies tr.colhead th .sorthead.on { color:var(--text); }
+table.copies tr.colhead th .sorthead:focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:3px; }
+table.copies tr.colhead th .sortarrow { font-size:10px; margin-left:3px; }
+
 /* Finances › Collection: "15 cards," and "prices from Dec 13" each kept whole, so a narrow title wraps between them, never
  * a date's number alone (the owner, Dec 19). */
 .fx-collcount > span { white-space:nowrap; }
