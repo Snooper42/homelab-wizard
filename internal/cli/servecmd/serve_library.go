@@ -68,6 +68,13 @@ func (h *Cmd) libraryMethods() map[string]companion.Method {
 			}
 			return library.Cover(root, id, which), nil
 		}),
+		"TidyArtwork": read(func(_ context.Context, args []json.RawMessage) (any, error) {
+			var kind string
+			if arg(args, 0, &kind) != nil {
+				return []string{}, nil
+			}
+			return library.Artwork(root, kind), nil
+		}),
 		"TidyDrives": read(func(context.Context, []json.RawMessage) (any, error) { return library.Drives(root), nil }),
 		"TidyPlace": read(func(_ context.Context, args []json.RawMessage) (any, error) {
 			var at string

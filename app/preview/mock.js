@@ -567,6 +567,12 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     TidyUp: () => later(M.tidy),
     TidyReview: () => later(M.tidyReview || []),
     TidyCover: () => later(''),
+    // Overview's covers: M.tidyArt[kind] when set, else three made-up covers in the library's shape (none for comics).
+    TidyArtwork: (kind) => later(M.tidyArt?.[kind] ?? (kind === 'comics' ? [] : [0, 1, 2].map((i) => {
+      const sq = kind === 'music' || kind === 'audiobooks', w = 200, h = sq ? 200 : 300, hues = [12, 205, 140, 280, 45, 330];
+      const c = hues[(i + kind.length) % hues.length];
+      return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${c},70%,62%)"/><stop offset="1" stop-color="hsl(${c + 40},65%,32%)"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#g)"/><circle cx="${w * 0.7}" cy="${h * 0.3}" r="${w * 0.18}" fill="rgba(255,255,255,.35)"/></svg>`);
+    }))),
     TidyReveal: (path) => { M.revealed = path; return later(null); },
     // The Inbox card: what it keeps (M.tidyInbox, each call) and the folder picker's answer (M.pickFolder, '' for cancelled).
     TidySetInbox: (folders, when) => {

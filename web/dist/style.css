@@ -2568,8 +2568,24 @@ tr.menued > td { background:var(--accent-soft); }
 .tidyshelf { margin:var(--fin-gap) 0; }
 #tidyRoot .tidyshelf > h2 { margin:0 0 12px; font-size:18px; font-weight:700; letter-spacing:-.01em; }
 /* Six libraries: one row where they fit, else two rows of three, else three of two: never one left alone on a row. */
-.tidyshelf > ul { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(var(--tiles, 6), minmax(0, 1fr)); gap:12px; }
-@media (max-width: 1240px) { .tidyshelf > ul { grid-template-columns:repeat(var(--tiles-narrow, 3), minmax(0, 1fr)); } }
+.tidyshelf > ul { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; }
+/* A tile's covers, fanned at its right: albums and audiobooks square, posters and books 2:3 (the owner's Library hand-off). */
+.tidyshelf .tidytile { position:relative; min-height:150px; }
+/* An odd one out (seven sections) takes the whole last row, not half of it beside a gap. */
+.tidyshelf > ul > li:last-child:nth-child(odd) { grid-column:1 / -1; }
+/* Overview's right column: what can be undone, then the drive. */
+.tidyside { display:flex; flex-direction:column; gap:var(--fin-gap); min-width:0; }
+.tidyside > .card { margin:0; }
+.tidyshelf .tidytile:has(.tidyart) { padding-right:152px; }
+.tidyart { position:absolute; top:16px; right:16px; width:124px; height:118px; pointer-events:none; }
+.tidyart img { position:absolute; top:0; right:calc(var(--i) * 26px); width:68px; aspect-ratio:2 / 3; object-fit:cover; border-radius:6px; box-shadow:0 2px 8px var(--shade-18); outline:1px solid var(--shade-08); outline-offset:-1px; z-index:calc(3 - var(--i)); transform:rotate(calc((var(--i) - 1) * -4deg)); }
+.tidyart.square img { width:84px; aspect-ratio:1; top:10px; right:calc(var(--i) * 20px); }
+/* Three figures across Overview's top. */
+.fx-board.tidykpis { grid-template-columns:repeat(3, minmax(0, 1fr)); margin:0 0 var(--fin-gap); }
+@container (max-width: 640px) { .fx-board.tidykpis { grid-template-columns:minmax(0, 1fr); } }
+/* Needs your OK's names open their library, and read as the row's name until hovered. */
+.tidyqueue .tidytodo li .grow > strong { cursor:pointer; }
+.tidyqueue .tidytodo li .grow > strong:hover { color:var(--link); text-decoration:underline; }
 /* Show, for a section hidden from Library: under the tiles, a few quiet buttons. */
 .tidyshelf .tidyhidden { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:12px 0 0; }
 /* A library's tab: Library › Music, Library going back to Overview. */
@@ -2583,7 +2599,7 @@ nav .tidymenuitem.away:not(.on) { color:var(--muted); }
 nav .tidymenuitem .total { margin-left:auto; font-size:12px; color:var(--nav-muted); font-variant-numeric:tabular-nums; }
 nav .tidymenuitem.on .total { color:inherit; }
 .tidystanding .tidystandingacts { display:flex; flex-wrap:wrap; gap:8px; }
-@media (max-width: 600px) { .tidyshelf > ul { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .tidyshelf > ul { grid-template-columns:minmax(0, 1fr); } }
 .tidyshelf > ul > li .muted, .tidyshelf > ul > li small { overflow-wrap:normal; word-break:keep-all; }
 .tidyshelf > ul > li { display:flex; min-width:0; }
 .tidytile { flex:1; min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:4px; margin:0; padding:16px; border:0; border-radius:var(--fin-radius); background:color-mix(in srgb, var(--fx-hue) 12%, var(--panel)); color:var(--text); font:inherit; text-align:left; box-shadow:none; }

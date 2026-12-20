@@ -76,7 +76,7 @@ export function TidyScreen(p: TidyProps) {
       <div class="row header">
         <div>{tab === 'overview' ? <h1>Library</h1> : (
           <h1 class="tidycrumbs"><button type="button" class="tidycrumb" onClick={() => p.pick('overview')}>Library</button><span class="tidycrumbsep" aria-hidden="true">›</span><span aria-current="page">{names[tab]}</span></h1>
-        )}<p class="lead">{say || 'Your music, films, TV, books, audiobooks, and comics: sorted, tagged, and lean'}</p></div>
+        )}{tab !== 'overview' && <p class="lead">{say}</p>}</div>
         <div class="toolbar tidytools">
           {act.choose && !organizing && <button type="button" class="btn" title="Or drop files on Library" onClick={act.choose}>Choose files…</button>}
           <button type="button" class={'btn tidyfoldersbtn' + (folders ? ' on' : '')} aria-expanded={folders} title="The folders watched, and when they're tidied" onClick={() => setFolders(!folders)}>Folders and when…</button>

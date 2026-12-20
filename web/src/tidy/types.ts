@@ -50,6 +50,8 @@ export interface TidyActions {
   settings: (keys?: string[]) => void;
   review: () => void;
   cover: (id: number, which: 'current' | 'new') => Promise<string>;
+  /** Up to three small covers from a library, for its stack on Overview (read, never written). */
+  artwork?: (kind: string) => Promise<string[]>;
   /** Fetches ffmpeg (the check's Install); after: the job to run again once it's in. */
   install: (after?: { kind: string; action: string }) => void;
   /** Keeps the folders Tidy Up watches and when it files what's in them (arrive, daily, manual). */

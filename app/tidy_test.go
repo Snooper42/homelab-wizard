@@ -733,3 +733,14 @@ func TestTidySetHidden(t *testing.T) {
 		t.Errorf("show: %v %q", err, core.Env(a.root)["TIDY_HIDDEN"])
 	}
 }
+
+// Overview's artwork stacks: the covers a library keeps, as small images; none for Games.
+func TestTidyArtwork(t *testing.T) {
+	a, _ := testApp(t)
+	if got := a.TidyArtwork("games"); got == nil || len(got) != 0 {
+		t.Errorf("games: %v", got)
+	}
+	if got := a.TidyArtwork("music"); got == nil {
+		t.Error("music with no folder: nil, not an empty list")
+	}
+}

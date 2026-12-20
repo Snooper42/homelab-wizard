@@ -135,6 +135,12 @@ func (a *App) TidyReview() ([]library.TidyBook, error) {
 	return library.Review(a.root)
 }
 
+// TidyArtwork is up to three small covers from a library (data: URLs), for Overview's artwork
+// stacks: read, never written.
+func (a *App) TidyArtwork(kind string) []string {
+	return library.Artwork(a.root, kind)
+}
+
 // TidyCover is a book's cover from the review as a data: URL.
 func (a *App) TidyCover(id int, which string) string {
 	return library.Cover(a.root, id, which)

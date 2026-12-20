@@ -122,7 +122,8 @@ export const libraryInboxSmokes = [
     await tidyTab(page, 'Inbox');
     const card = '#tidy .tidyneedslook';
     await page.waitForSelector(`${card} h2:text-is("Needs a look")`, { timeout: 5000 });
-    const order = await page.$$eval('#tidy .tidybody .fx-board:first-child > .fx-widget h2', (e) => e.map((x) => x.firstChild.textContent.trim()));
+    // The first row of cards under Overview's figures.
+    const order = await page.$eval('#tidy .tidybody .fx-board.tidynow', (b) => [...b.querySelectorAll(':scope > .fx-widget h2')].map((x) => x.firstChild.textContent.trim()));
     // Nothing filed today in this preview: Needs a look has the top to itself, and What I did today waits below Needs your
     // OK (Library audit L8; beside it, an empty card took two thirds of the top).
     if (JSON.stringify(order) !== JSON.stringify(['Needs a look'])) throw new Error(JSON.stringify(order));

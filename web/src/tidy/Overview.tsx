@@ -1,5 +1,8 @@
-// Overview: what needs your OK, the drive, the shelf of libraries, genres, and what was done.
+// Overview: three figures, what needs your OK beside what can be undone, the libraries with their covers, genres, the
+// drive, and what was done.
+import { useEffect, useState } from 'preact/hooks';
 import { Widget } from '../finances/ui/Widget';
+import { Stat } from '../finances/ui/Amount';
 import { hue } from '../finances/ui/Legend';
 import type { TidyActions, TidyJob, TidyTab } from './types';
 import { count, factsOf, hiddenOf, lib, meterOf, names, shown, size, standing, things } from './words';
@@ -26,28 +29,70 @@ export function Overview({ d, job, act, review, pick, placing, folders }: { d: l
   const now = <div class="fx-board tidynow"><TodayWidget d={d} job={job} act={act} wide={!needsLook} /><NeedsLookWidget d={d} job={job} act={act} /></div>;
   const look = <div class="fx-board tidynow"><NeedsLookWidget d={d} job={job} act={act} wide /></div>;
   const later = <div class="fx-board tidynow"><TodayWidget d={d} job={job} act={act} wide /></div>;
-  // Three questions, in order: what to do now (the list, its first thing larger, beside the drive), how each library is
-  // doing (the shelf), and what was done (beside the genres).
+  // In order: three figures; what came in and what couldn't be placed; what to do now beside what can be undone; how each
+  // library is doing (its covers, how far, what it waits on); genres beside the drive; and the rest of what was done.
   return (
     <>
       {folders && <div class="fx-board"><InboxWidget d={d} job={job} act={act} /></div>}
+      <Kpis d={d} waiting={waiting} gain={gain} />
       {!quiet ? now : needsLook && look}
       <div class="fx-board tidytop">
         <Widget title="Needs your OK" kind="fx-paycheck tidyneeds" actions={waiting ? <span class="muted">{count(waiting, 'thing')}{gain ? ' · ' + size(gain) + ' to win back' : ''}</span> : undefined}>
-          {todos.length ? <TodoRows todos={todos} job={job} /> : (
+          {todos.length ? <TodoRows todos={todos} job={job} pick={pick} /> : (
             <div class="tidyclear"><span class="fmark logo tidyicon fx-h-in" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg></span>
               <div><strong>Everything's tidy</strong></div></div>
           )}
         </Widget>
-        <DriveWidget d={d} />
+        <div class="tidyside"><DoneWidget d={d} job={job} act={act} span={1} only="undo" /><DriveWidget d={d} /></div>
       </div>
       {quiet && later}
       <Shelf d={d} act={act} review={review} pick={pick} />
       <div class="fx-board tidybottom">
         <GenresWidget d={d} job={job} act={act} />
-        <DoneWidget d={d} job={job} act={act} span={1} />
+        <DoneWidget d={d} job={job} act={act} span={1} only="rest" />
       </div>
     </>
+  );
+}
+
+/** Three figures across the top: what waits on you, what was won back, and the drive's room. */
+function Kpis({ d, waiting, gain }: { d: library.TidyUp; waiting: number; gain: number }) {
+  const most = [...d.libraries].sort((a, b) => b.freed - a.freed)[0];
+  const dr = d.drive;
+  const found = d.libraries.filter((l) => l.found).length;
+  return (
+    <div class="fx-board tidykpis">
+      <Widget title="Needs your OK" kind="tidykpi">
+        <Stat value={<span class="fx-amount">{waiting ? count(waiting, 'thing') : 'Nothing'}</span>} caption={gain ? `${size(gain)} to win back` : waiting ? undefined : 'Everything is tidy'} />
+      </Widget>
+      <Widget title="Won back" kind="tidykpi">
+        <Stat value={<span class="fx-amount">{d.freed ? size(d.freed) : 'None yet'}</span>} caption={d.freed && most?.freed ? `Most from ${names[most.kind]}` : undefined} />
+      </Widget>
+      {dr ? (
+        <Widget title={dr.name ? `Free on ${dr.name}` : 'Free on this machine'} kind="tidykpi">
+          <Stat value={<span class="fx-amount">{size(dr.free)}</span>} caption={`Of ${size(dr.total)}`} />
+        </Widget>
+      ) : (
+        <Widget title="Libraries found" kind="tidykpi">
+          <Stat value={<span class="fx-amount">{found} of {d.libraries.length}</span>} />
+        </Widget>
+      )}
+    </div>
+  );
+}
+
+/** Each library's shape of cover: square for albums and audiobooks, a poster or a book's for the rest. */
+const square = (k: string) => k === 'music' || k === 'audiobooks';
+
+/** Up to three of a library's covers, fanned out: read once the tile shows (the Mac's own small copies). */
+function Art({ kind, act }: { kind: string; act: TidyActions }) {
+  const [art, setArt] = useState<string[]>([]);
+  useEffect(() => { let on = true; act.artwork?.(kind).then((a) => { if (on) setArt(a.slice(0, 3)); }); return () => { on = false; }; }, [kind]);
+  if (!art.length) return null;
+  return (
+    <span class={'tidyart' + (square(kind) ? ' square' : '')} aria-hidden="true">
+      {art.map((src, i) => <img key={i} src={src} alt="" style={{ '--i': String(i) }} />)}
+    </span>
   );
 }
 
@@ -57,7 +102,7 @@ function Shelf({ d, act, review, pick }: { d: library.TidyUp; act: TidyActions; 
   return (
     <section class="tidyshelf" aria-labelledby="tidyShelfTitle">
       <h2 id="tidyShelfTitle">Your libraries</h2>
-      <ul style={{ '--tiles': String(shown(d).length), '--tiles-narrow': shown(d).length > 6 ? '4' : '3' }}>
+      <ul>
         {shown(d).map((k) => {
           if (k === 'games') return <GamesTile key={k} d={d} pick={pick} />;
           const l = lib(d, k);
@@ -72,6 +117,7 @@ function Shelf({ d, act, review, pick }: { d: library.TidyUp; act: TidyActions; 
             <li key={k}>
               <button type="button" class={'tidytile ' + hue(looks[k].hue) + (l.found ? '' : ' away')} onClick={() => pick(k)}>
                 <LibIcon kind={k} />
+                {l.found && <Art kind={k} act={act} />}
                 <span class="tidytilename">{names[k]}</span>
                 <span class="tidytilefacts">{l.found ? facts || 'Not looked at yet' : word}</span>
                 {m && <span class="tidymeter" aria-hidden="true"><span style={{ width: `${pct}%` }} /></span>}

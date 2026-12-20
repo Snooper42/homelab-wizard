@@ -74,6 +74,7 @@ function draw() {
       settings: (keys) => (keys?.length ? showSettings(keys) : navigate('settings')),
       review: () => { tab = 'books'; try { localStorage.setItem('homelab.tidyTab', tab); } catch { /* none */ } showReview = true; draw(); if (!review) loadReview(); tabChanged(); },
       cover: (id, which) => go().TidyCover(id, which),
+      artwork: (kind) => Promise.resolve(go().TidyArtwork(kind)).then((a) => a || [], () => []),
       // Fetches ffmpeg; once it's in, the job that wanted it runs again.
       install: async (after) => {
         await run('install', 'ffmpeg', [], true);

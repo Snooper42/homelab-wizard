@@ -12,7 +12,7 @@ import { Legend, SplitBar, type Hue } from '../finances/ui/Legend';
 import { Donut } from '../finances/ui/charts';
 import type { TidyActions, TidyJob } from './types';
 import { about, count, languages, last, lib, n, names, size, tdarrAway, things, worrying } from './words';
-import { Go, LibIcon, looks } from './shared';
+import { Go, LibIcon, looks, OnHost } from './shared';
 import { ours } from './todos';
 
 /** Audiobookshelf's podcasts, as Library's last look (every half hour) left them: a few words while all keep up, and
@@ -170,8 +170,10 @@ export function SpaceWidget({ l, d }: { l: library.TidyLibrary; d: library.TidyU
 }
 
 /** What was done lately, newest first; Undo where an undo exists (the music swap, the books' apply, the audiobooks' match). */
-export function DoneWidget({ d, job, act, kind, span = 'all' }: { d: library.TidyUp; job: TidyJob | null; act: TidyActions; kind?: string; span?: 1 | 'all' }) {
-  const items = d.activity.map((a, i) => ({ a, i })).filter(({ a }) => !kind || ours(kind, a.kind)).reverse().slice(0, 6);
+export function DoneWidget({ d, job, act, kind, span = 'all', only }: { d: library.TidyUp; job: TidyJob | null; act: TidyActions; kind?: string; span?: 1 | 'all';
+  /** Overview's two cards: undo, every run that can still be put back (each its own Undo); rest, everything else (the
+   * download apps' lines among them), the last six. */
+  only?: 'undo' | 'rest' }) {
   const music = lib(d, 'music'), books = lib(d, 'books');
   // Each line by what it was (its action); a line kept before lines said so, by its words.
   const was = (kind: string, action: string, words: string) => d.activity.map((a) => a.kind === kind && (a.action ? a.action === action : a.text.startsWith(words))).lastIndexOf(true);
@@ -180,8 +182,6 @@ export function DoneWidget({ d, job, act, kind, span = 'all' }: { d: library.Tid
   const matchIdx = was('audiobooks', 'match', 'Audiobooks matched');
   const comicsIdx = was('comics', 'file', 'Comics filed');
   const undo = (i: number) => {
-    // Every Undo is the host's (rule 6): on the mirror and the web page the lines show, without it.
-    if (remote()) return null;
     if (i === swapIdx && (music.stage === 'swapped' || music.stage === 'verified')) {
       return () => act.ask({ title: 'Put the old library back?', action: 'Put it back', lead: 'Navidrome is paused while the folders swap back, exactly as they were.', go: () => act.run('music', 'undo', [], true) });
     }
@@ -205,12 +205,26 @@ export function DoneWidget({ d, job, act, kind, span = 'all' }: { d: library.Tid
     }
     return null;
   };
+  // Every Undo is the host's (rule 6): on the mirror and the web page, Only on the Mac in its place.
+  const onHost = remote();
+  const all = d.activity.map((a, i) => ({ a, i })).filter(({ a }) => !kind || ours(kind, a.kind)).reverse();
+  const items = only === 'undo' ? all.filter(({ i }) => undo(i)) : (only === 'rest' ? all.filter(({ i }) => !undo(i)) : all).slice(0, 6);
+  if (only === 'undo') return (
+    <Widget title="Undo" span={span} kind="fx-renewing tidydone tidyundo" actions={items.length ? <span class="muted">{items.length}</span> : undefined}>
+      {items.length ? (
+        <Rows kind="fx-rows tidydone">
+          {items.map(({ a, i }) => <Row key={i} lead={<LibIcon kind={a.kind === 'inbox' || a.kind === 'scrubber' || a.kind === 'downloads' ? 'inbox' : a.kind} />} title={a.text} sub={ago(a.at)}
+            end={onHost ? <OnHost /> : <Go label="Undo" job={job} onClick={undo(i)!} />} />)}
+        </Rows>
+      ) : <Empty>Nothing to undo.</Empty>}
+    </Widget>
+  );
   return (
     <Widget title="Recently done" span={span} kind="fx-renewing tidydone">
       {items.length ? (
         <Rows kind="fx-rows tidydone">
           {items.map(({ a, i }) => {
-            const u = undo(i);
+            const u = onHost ? null : undo(i);
             return <Row key={i} lead={<LibIcon kind={a.kind === 'inbox' || a.kind === 'scrubber' || a.kind === 'downloads' ? 'inbox' : a.kind} />} title={a.text} sub={a.sub} subTone={worrying(a.text) ? 'warn' : undefined}
               end={<>{!!a.freed && <><span class="fx-amount fx-in tidygain">{size(a.freed)}</span><span class="sr"> freed</span></>}<span class="muted tidywhen">{ago(a.at)}</span>{u && <Go label="Undo" job={job} onClick={u} />}</>} />;
           })}
