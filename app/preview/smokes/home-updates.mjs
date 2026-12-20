@@ -76,6 +76,23 @@ export const homeUpdatesSmokes = [
     await stop(['navidrome']);
     await page.waitForFunction(() => [...document.querySelectorAll('#statusPanelCard .ovrow')].some((r) => /Navidrome[^·]*stopped/.test(r.textContent)), null, { timeout: 5000 });
   } },
+  // The owner (Dec 20, a picture of Network): the updates had finished and every tile still said Updating. Once the job
+  // says an app is done, its tile says how it is, at once, with no new status from Docker to draw it again.
+  { name: 'Updating goes from an app once the job is done with it', screen: 'status', run: async (page) => {
+    await page.waitForSelector('#statusPanelCard .ovrow', { timeout: 8000 });
+    await page.click('#statusPanelCard .ovrow[title*="Navidrome"]', { timeout: 5000 });
+    const line = page.locator('#statusPart .cattile:has(.catname:text-is("Navidrome")) .catline');
+    await line.waitFor({ timeout: 5000 });
+    const was = (await line.textContent()).trim();
+    await page.evaluate(() => window.__emit('job:app', { app: 'navidrome', name: 'Navidrome', stage: 'replacing', words: 'Replacing', percent: -1, done: false }));
+    await page.evaluate(() => window.__emit('status:changed', { apps: ['navidrome'], status: window.__MOCK.status }));
+    await page.waitForFunction(() => /Updating/.test(document.querySelector('#statusPart .cattile .catline') && [...document.querySelectorAll('#statusPart .cattile')].find((t) => t.querySelector('.catname')?.textContent === 'Navidrome')?.querySelector('.catline')?.textContent || ''), null, { timeout: 5000 });
+    // Done: started again. Docker's status is the same as before, so nothing but the job's word can draw it again.
+    await page.evaluate(() => window.__emit('job:app', { app: 'navidrome', name: 'Navidrome', stage: 'running', words: 'Running', percent: 100, done: true }));
+    await page.waitForFunction(() => !/Updating/.test([...document.querySelectorAll('#statusPart .cattile')].find((t) => t.querySelector('.catname')?.textContent === 'Navidrome')?.querySelector('.catline')?.textContent || 'Updating'), null, { timeout: 5000 });
+    const now = (await line.textContent()).trim();
+    if (now !== was) throw new Error(`Navidrome's tile says ${JSON.stringify(now)}, was ${JSON.stringify(was)} before the update`);
+  } },
   { name: 'Update now: the homelab files, then Updated to, without leaving the screen', screen: 'backups', mock: { update: { ...update, app: false } }, run: async (page) => {
     await page.waitForSelector('#updateLine:not([hidden]) .head:text-is("Homelab Wizard 0.15.0 is ready")', { timeout: 5000 });
     await page.click('#updateNow');

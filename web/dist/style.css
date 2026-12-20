@@ -4240,3 +4240,5 @@ html:not(.companion) nav[aria-label="Screens"] { overflow:clip; }
 }
 #bgJob .bgjob button.bgopen:hover { background:color-mix(in srgb, var(--panel) 94%, var(--text)); }
 #bgJob .bgjob button.bgopen .bgtitle { font-size:12px; font-weight:600; }
+/* Fix it, Update apps and Remove old containers: the buttons stand clear of the rows above them (the owner, Dec 20: 2px). */
+#cliPanel:has(.fixrows, .fixclear, .updrows) #cliActions { margin-top:14px; }

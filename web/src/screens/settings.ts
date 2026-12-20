@@ -595,7 +595,7 @@ $('saveSettings').onclick = async () => {
   try {
     await go().SaveSettings(values);
     if (!onPhone()) stepsData.set(await go().Setup()); // check the new values (Setup is the computer's)
-    await loadSettings(Object.keys(values));
+    await loadSettings(); // "Saved" says it; the Setup-step outline is only for a step's own settings (the owner, Dec 20)
     saySaved(Object.keys(values));
   } catch (e) { showError(e); }
 };

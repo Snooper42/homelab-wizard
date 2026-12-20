@@ -34,7 +34,7 @@ import { drawStatusPart, drawStatusSide, pickStatusPart, redrawApps, wireStatusS
 export { pickStatusPart, redrawStatusPart, setBackupProblems, statusCrumb, statusSideChanged } from '../status/side';
 import { readStatus, wireBoard } from '../status/board';
 import { wireUsage } from '../status/appUsage';
-import { steady } from '../job/busy';
+import { onBusyChange, steady } from '../job/busy';
 import { appActions, appListActions, appsBusy, dnsRelayer, groupAct, pageOpener, pending } from '../status/actions';
 // The rows' actions (status/actions.ts): the other screens take these from here, as before.
 export { appActions, appsBusyNow, batteryPausedNow, dnsRelayer, heldNow, offerUndo, pageOpener, pending, pendingOf, rowActions, setPending, undoNow, watchRows } from '../status/actions';
@@ -284,6 +284,8 @@ export async function drawRemembered(last: Promise<api.Reading | null>) {
   statusData.stale(); // read when Status shows
 }
 statusData.watch(drawStatus);
+// An app's update ending, or its settling time over: its tile says how it is now, read afresh.
+onBusyChange(() => { if (statusData.value) void statusData.load(); });
 // Backups says why a stale copy is stale from its app's state: drawn again as it changes.
 statusData.watch(() => redrawBackups());
 export function loadStatus() { return statusData.load(); }
