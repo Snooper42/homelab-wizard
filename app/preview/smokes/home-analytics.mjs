@@ -1,3 +1,4 @@
+import { assertCleanLayout } from '../fixtures/layout.mjs';
 // Home's smokes: Analytics, Subscriptions and the machine: memory, processor, free space.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { fillingDisks, host, memoryHigh, redDot, usageSeries, watchdog } from '../fixtures/home.mjs';
@@ -504,6 +505,29 @@ export const homeAnalyticsSmokes = [
     const said = (await card.locator('small.muted:not(.barlabel)').textContent()).trim();
     if (said !== '13 of 16 GB') throw new Error("Home's memory line: " + said);
     if (!/^Apps: /.test(await card.locator('.antbar').getAttribute('title') || '')) throw new Error("the apps' part is not on hover");
+  } },
+  { name: "Home's Mac and Analytics' Drives split the disk by what takes it, as Settings › Storage", screen: 'status', run: async (page) => {
+    await page.waitForSelector('#statusMac .diskline .storagebar.parts', { timeout: 5000 });
+    if (await page.locator('#statusMac .diskline .antbar').count()) throw new Error("Home's disk still has its one-fill bar");
+    const tips = await page.$$eval('#statusMac .diskline .storagebar.parts > span:not(.free)', (s) => s.map((e) => e.title));
+    if (tips.join('|') !== 'Backups · 35 GB|Apps · 44 GB|macOS and other · 503 GB') throw new Error("Home's parts: " + tips.join('|'));
+    const h = await page.$eval('#statusMac .diskline .storagebar.parts', (e) => e.getBoundingClientRect().height);
+    if (h !== 8) throw new Error("Home's bar is not as thin as the memory one: " + h);
+    await toStatusPart(page, 'analytics');
+    await page.waitForSelector('#antDisk .dlegend', { timeout: 5000 });
+    if (await page.locator('#antDisk .antlegend, #antDisk .antmeter').count()) throw new Error('Drives keeps its Apps · Photos · Other bar');
+    const names = await page.$$eval('#antDisk .dlegend .dname', (s) => s.map((e) => e.textContent));
+    if (names.join('|') !== 'Backups|Apps|macOS and other') throw new Error('Drives legend: ' + names.join('|'));
+    if ((await page.$$('#antDisk .storagebar.parts > span:not(.free)')).length !== 3) throw new Error("Drives' parts don't match its legend");
+    await assertCleanLayout(page);
+  } },
+  { name: 'Check now measures what takes each disk too, once, without waiting on it', screen: 'status', run: async (page) => {
+    await page.waitForSelector('#statusMac .diskline');
+    await page.evaluate(() => { window.__MOCK.measuredCount = 0; window.__MOCK.measured = window.__MOCK.host.disks.map((d) => ({ ...d, parts: [{ kind: 'apps', name: 'Apps', bytes: 300e9 }] })); });
+    await page.click('#checkNow');
+    await page.waitForFunction(() => window.__MOCK.measuredCount === 1, null, { timeout: 5000 });
+    await page.waitForFunction(() => !document.querySelector('#checkNow').disabled, null, { timeout: 5000 });
+    if (await page.evaluate(() => window.__MOCK.measuredCount) !== 1) throw new Error('measured more than once');
   } },
   { name: "Analytics: Processor says how busy the machine is, the apps' part in its bar", screen: 'status', mock: { usageSeries, machine: { free: 412e9, total: 994e9, low: false, power: 'plugged', keptAwake: true, cpuUsed: 61 } }, run: async (page) => {
     await toStatusPart(page, 'analytics');

@@ -114,7 +114,8 @@
         "Notes",
         "AcceptNotesDevice",
         "AddNotesVault",
-        "Links"
+        "Links",
+        "MeasureStorage"
       ],
       "hostOnlyJobs": [
         "music free-space",

@@ -213,6 +213,7 @@ declare namespace app {
     filling?: boolean;
     grew?: string;
     purgeable?: number;
+    parts?: diskspace.Part[];
   }
   interface Download {
     done: number;
@@ -556,6 +557,14 @@ declare namespace custom {
     description: string;
     volumes: string[];
     env: Record<string, string>;
+  }
+}
+
+declare namespace diskspace {
+  interface Part {
+    kind: string;
+    name: string;
+    bytes: number;
   }
 }
 
@@ -1783,6 +1792,7 @@ interface Backend {
     LookForUpdates(arg1: boolean): Promise<app.UpdateState>;
     MarkKept(arg1: string, arg2: boolean): Promise<void>;
     MarkSetupDone(arg1: string, arg2: boolean): Promise<setup.Step[]>;
+    MeasureStorage(): Promise<app.Disk[]>;
     MenuEntry(): Promise<app.MenuEntry>;
     MirrorCall(arg1: string, arg2: unknown[]): Promise<unknown>;
     MirrorFind(): Promise<app.MirrorFound[]>;
