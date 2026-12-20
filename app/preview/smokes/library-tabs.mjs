@@ -473,24 +473,25 @@ export const libraryTabsSmokes = [
   // Music says little (CLAUDE.md, Say little, as System Settings does): a row is its name, a state of two or three words,
   // and its button; how it works is behind ⓘ beside the name, not a line under it.
   { name: 'Music says little: how each thing works is behind ⓘ, not a line under it', screen: 'tidy', run: async (page) => {
-    await tidyTab(page, 'Music');
     const row = (t) => `#tidy .tidyneeds li:has(strong:text-is("${t}"))`;
-    await page.waitForSelector(row('Free the old music library'), { timeout: 5000 });
-    const want = [['Free the old music library', 'Every song made it', '68 copies set aside go with it, to the Trash'],
-      ['Tidy Navidrome after the swap', '', 'A full scan, and the old paths it still lists removed'],
-      ['A smart playlist for each genre', '', 'Navidrome fills them by itself as music is added']];
-    for (const [title, sub, hint] of want) {
-      const got = await page.locator(`${row(title)} .grow > :not(strong)`).allTextContents();
+    const check = async (title, sub, hint) => {
+      await page.waitForSelector(row(title), { timeout: 5000 });
+      const got = await page.locator(`${row(title)} .boxsub`).allTextContents();
       if (got.join('|') !== sub) throw new Error(`${title}: the line under it says ${JSON.stringify(got)}`);
       await page.hover(`${row(title)} .tidyhint`);
       const tip = page.locator(`${row(title)} .tidyhint [role=tooltip]`);
       await tip.waitFor({ state: 'visible', timeout: 3000 });
       if ((await tip.textContent()) !== hint) throw new Error(`${title}: ⓘ says ${await tip.textContent()}`);
       await page.mouse.move(0, 0);
-    }
+    };
+    // The swap's next step is Needs you's on the front page (Music shows it in its steps' bar).
+    await check('Free the old music library', 'Every song made it', '68 copies set aside go with it, to the Trash');
+    await tidyTab(page, 'Music');
+    await check('Tidy Navidrome after the swap', '', 'A full scan, and the old paths it still lists removed');
+    await check('A smart playlist for each genre', '', 'Navidrome fills them by itself as music is added');
     // Gone from under the names: the how, and the lyrics counts.
     for (const gone of ['A full scan, and the old paths', 'Navidrome fills them by itself', 'set aside go with it', 'time-synced']) {
-      if (await page.locator(`#tidy .tidyneeds li .grow > .muted:has-text("${gone}")`).count()) throw new Error(`"${gone}" is still a line under a row`);
+      if (await page.locator(`#tidy .tidyneeds li .boxsub:has-text("${gone}")`).count()) throw new Error(`"${gone}" is still a line under a row`);
     }
   } },
   // Library audit L10: with the review open on Books, its Apply is the one main button; Look…, which opens that review, is
