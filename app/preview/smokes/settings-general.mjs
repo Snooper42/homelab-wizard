@@ -1,7 +1,7 @@
 // Settings' smokes: its pages, the settings themselves, search, Appearance and how it looks.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { hoursAgo } from '../fixtures/base.mjs';
-import { alertLog, host, watchdog } from '../fixtures/home.mjs';
+import { alertLog, alertLogRich, host, watchdog } from '../fixtures/home.mjs';
 import { homeCount, pickScreen, settingsPage, thisMachinePage } from '../fixtures/steps.mjs';
 
 export const settingsGeneralSmokes = [
@@ -269,7 +269,63 @@ export const settingsGeneralSmokes = [
     const row = page.locator('#setting-QUIET_HOURS');
     await row.waitFor({ state: 'visible', timeout: 5000 });
     if ((await row.locator('.label').textContent()) !== 'Quiet hours') throw new Error(`its name: ${await row.locator('.label').textContent()}`);
-    if ((await row.locator('input').inputValue()) !== '22-7') throw new Error(`its value: ${await row.locator('input').inputValue()}`);
+    if (!(await row.locator('input.switch').isChecked())) throw new Error('quiet hours off out of the box');
+    const hours = await row.locator('select').evaluateAll((s) => s.map((x) => x.value + ' ' + x.selectedOptions[0].textContent));
+    if (!/^22 10:00\s?PM\|7 7:00\s?AM$/.test(hours.join('|'))) throw new Error(`its hours: ${hours.join('|')}`);
+  } },
+  // The Settings handoff, PR 4: a time picker in place of typing 22-7. It writes what .env always held, and only that key.
+  { name: 'Settings › Alerts: Quiet hours picks its hours, writes 23-6 or off, and nothing else', screen: 'settings', run: async (page) => {
+    await page.click('#settingsNav .pagebtn[data-page="Alerts"]', { timeout: 5000 });
+    const row = page.locator('#setting-QUIET_HOURS');
+    await row.waitFor({ state: 'visible', timeout: 5000 });
+    if (await row.locator('input:not(.switch)').count()) throw new Error('a box to type the hours in');
+    await row.locator('select[aria-label="Quiet from"]').selectOption('23');
+    await row.locator('select[aria-label="Quiet until"]').selectOption('6');
+    if (await row.locator('select[aria-label="Quiet until"] option[value="23"]').count()) throw new Error('until the same hour it starts');
+    await page.click('#saveSettings:text-is("Save 1 change")', { timeout: 3000 });
+    await page.waitForFunction(() => window.__MOCK.saved?.QUIET_HOURS === '23-6', null, { timeout: 5000 });
+    // Saved shows once the form has read its settings again: an edit before then is drawn over by that read.
+    await page.waitForSelector('#settingsSaved:not([hidden])', { timeout: 5000 });
+    const saved = await page.evaluate(() => window.__MOCK.saved);
+    if (Object.keys(saved).join(',') !== 'QUIET_HOURS') throw new Error(`more than quiet hours saved: ${Object.keys(saved).join(',')}`);
+    await row.locator('input.switch').uncheck();
+    if (await row.locator('select').count()) throw new Error('hours to pick with quiet hours off');
+    await page.click('#saveSettings:text-is("Save 1 change")', { timeout: 3000 });
+    await page.waitForFunction(() => window.__MOCK.saved?.QUIET_HOURS === 'off', null, { timeout: 5000 });
+    if (Object.keys(await page.evaluate(() => window.__MOCK.saved)).some((k) => /HEARTBEAT|PASSWORD|TOKEN/.test(k))) throw new Error('a secret written with quiet hours');
+  } },
+  // Alerts sent, as the handoff asks: no "Homelab:", a dot as bad as the alert (red for down, even once it cleared), the app a
+  // link to its log in place of a homelab logs line, a crash folded, many updated apps folded, filters, and more by the page.
+  { name: 'Settings › Alerts sent: plain titles, honest dots, apps as links, output and long lists folded, filters', screen: 'settings', mock: { alertLog: alertLogRich }, run: async (page) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.click('#settingsNav .pagebtn[data-page="Alerts"]', { timeout: 5000 });
+    const card = page.locator('#alertHistoryCard');
+    await card.locator('li').nth(7).waitFor({ timeout: 5000 });
+    const text = await card.innerText();
+    if (/Homelab:/.test(text)) throw new Error('a title still says Homelab:');
+    if (/homelab (logs|rollback|update)/.test(text)) throw new Error('a command to type in an alert');
+    const vikunja = card.locator('li', { hasText: 'Vikunja' });
+    if ((await vikunja.locator('.dot').getAttribute('class')) !== 'dot bad') throw new Error(`a down alert, cleared, marked ${await vikunja.locator('.dot').getAttribute('class')}`);
+    if ((await card.locator('li', { hasText: 'answering again' }).locator('.dot').getAttribute('class')) !== 'dot ok') throw new Error('a recovery not marked green');
+    const out = card.locator('details.alertout');
+    if (await out.locator('pre').isVisible()) throw new Error('crash output open by default');
+    await out.locator('summary').click();
+    if (!/panic: runtime error/.test(await out.locator('pre').innerText())) throw new Error('no crash output in its fold');
+    const fold = card.locator('details.alertfold');
+    if ((await fold.locator('summary').innerText()).trim() !== 'Updated 5 apps') throw new Error(`the update fold: ${await fold.locator('summary').innerText()}`);
+    if (await fold.locator('summary + *').isVisible()) throw new Error('every updated app listed before the fold opens');
+    const chips = await card.locator('.seg [role=radio]').allInnerTexts();
+    if (!/^All \d+$/.test(chips[0]?.trim()) || !chips.some((c) => /^Errors \d+$/.test(c.trim())) || !chips.some((c) => /^Watchdog \d+$/.test(c.trim())) || !chips.some((c) => /^Updates \d+$/.test(c.trim()))) throw new Error(`filters: ${chips.join('|')}`);
+    await card.locator('.seg [role=radio]').filter({ hasText: /^Updates/ }).click();
+    const tags = await card.locator('li .badge').allInnerTexts();
+    if (!tags.length || tags.some((t) => t.trim() !== 'Updates')) throw new Error(`Updates shows others: ${tags.join(',')}`);
+    if (await card.locator('button.more').count()) throw new Error('Show more with every update shown');
+    await card.locator('.seg [role=radio]').filter({ hasText: /^All/ }).click();
+    const before = await card.locator('li').count();
+    await card.locator('button.more').click();
+    if ((await card.locator('li').count()) <= before) throw new Error('Show more shows no more');
+    await card.locator('li .applink:text-is("Vikunja")').first().click();
+    await page.waitForSelector('#appLog', { timeout: 5000 });
   } },
   // The Settings handoff, PR 3: Library showed one row and hid 23 behind Show all. Its everyday settings now sit in boxes,
   // named for people, their values as .env has them; where it watches, where beets runs, Plex and the keys stay under Show all.
