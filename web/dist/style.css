@@ -4376,3 +4376,43 @@ html:not(.companion) nav[aria-label="Screens"] { overflow:clip; }
 .storeappstate { font-size:12px; font-weight:500; }
 .storehead .who > div { min-width:0; flex:1 1 auto; }
 .storehead .lead { overflow-wrap:anywhere; }
+
+/* Library's front page as Home's overview (Dec 20): the libraries as Home's two-column list, the drive as one bar split
+   by library, and the rest folded to one line each. */
+#tidy .tidyfront > .card { padding:10px 20px 6px; margin:0 0 16px; }
+#tidy .tidyfront > .card h2 { font-size:15px; font-weight:600; margin:4px 0 0; }
+#tidy .tidylibs .ovrows li:last-child, #tidy .tidylibs .ovrows li:nth-last-child(2):nth-child(odd) { border-bottom:0; }
+#tidy .tidylibs .ovrow { padding:12px 0; }
+#tidy .tidylibs .ovlogos { width:84px; align-items:center; }
+#tidy .tidylibs .ovlogos .tidyicon { width:34px; height:34px; border-radius:10px; margin:0; }
+#tidy .tidylibs .ovlogos .tidyicon svg { width:18px; height:18px; }
+#tidy .tidylibs .ovname .muted { font-size:12px; }
+#tidy .tidylibs .tidyart { position:relative; top:auto; right:auto; display:flex; width:auto; height:44px; align-items:center; }
+#tidy .tidylibs .tidyart img { position:static; width:30px; height:44px; aspect-ratio:auto; margin-right:-8px; transform:none; border-radius:5px; outline:none; box-shadow:0 0 0 2px var(--panel); }
+#tidy .tidylibs .tidyart.square img { width:34px; height:34px; }
+#tidy .tidylibs .tidyart.contain img { object-fit:contain; background:var(--sunken); }
+#tidy .tidyaway { flex:none; font-size:12px; }
+#tidy .tidyhidden { margin:4px 0 8px; display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+#tidy .tidydrivecard { padding-bottom:14px !important; }
+#tidy .tidydrivehead { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:8px; }
+#tidy .tidydrivehead .muted { font-size:12px; font-variant-numeric:tabular-nums; }
+#tidy .tidydrivecard .storagebar { height:18px; border-radius:5px; }
+#tidy .tidydrivecard .storagebar .free { display:flex; align-items:center; justify-content:center; flex:1; font-size:11px; color:var(--text); background:none; }
+#tidy .tidydrivecard .storagebar.parts { display:flex; }
+#tidy .tidydrivecard .dlegend { display:flex; flex-wrap:wrap; gap:4px 18px; margin:8px 0 0; padding:0; list-style:none; font-size:12px; }
+#tidy .tidydrivecard .dlegend li { display:flex; align-items:center; gap:6px; white-space:nowrap; }
+#tidy .tidydrivecard .dsize { font-variant-numeric:tabular-nums; }
+#tidy .tidyfold { margin:0 0 12px !important; }
+#tidy .tidyfold .tidyfoldhead { width:100%; min-height:44px; padding:6px 16px; gap:10px; font-size:13px; }
+#tidy .tidyfold .tidyfoldhead .boxname { display:flex; align-items:baseline; gap:10px; flex-direction:row; min-width:0; }
+#tidy .tidyfold .tidyfoldsub { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+#tidy .tidyfoldarrow { width:12px; height:12px; flex:none; fill:none; stroke:var(--muted); stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round; transition:transform .15s; }
+#tidy .tidyfold.open .tidyfoldarrow { transform:rotate(90deg); }
+#tidy .tidyfoldshow { color:var(--link); font-size:13px; }
+#tidy .tidyfold.open .tidyfoldhead { border-bottom:1px solid var(--line); }
+#tidy .tidyfolds { display:flex; flex-direction:column; }
+#tidy .tidyshrinkline { display:inline-flex; align-items:center; gap:4px; flex-wrap:wrap; }
+#tidy .tidyshrinkline .dot { width:7px; height:7px; border-radius:50%; background:var(--cat-7); margin-right:6px; }
+#tidy .tidyshrinkline strong { color:var(--text); }
+@media (prefers-reduced-motion: reduce) { #tidy .tidyfoldarrow { transition:none; } }
+@media (max-width: 760px) { #tidy .tidylibs .ovrows { grid-template-columns:minmax(0, 1fr); } #tidy .tidylibs .ovrows li:nth-last-child(2):nth-child(odd) { border-bottom:1px solid var(--line); } }

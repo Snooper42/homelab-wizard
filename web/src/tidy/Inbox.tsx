@@ -11,7 +11,8 @@ import { Stat } from '../finances/ui/Amount';
 import type { TidyActions, TidyJob } from './types';
 import { busy, count, size } from './words';
 import { Elsewhere, Go, LibIcon, OnHost } from './shared';
-import { Box, BoxRow } from '../settings/Box';
+import { BoxRow } from '../settings/Box';
+import { Fold } from './Fold';
 import type { Todo } from './todos';
 
 /** When Tidy Up files what's in the watched folders (TIDY_INBOX_WHEN). */
@@ -128,9 +129,9 @@ export function NeedsLookWidget({ d, job, act, wide, todos }: { d: library.TidyU
     ];
     const cap = 5;
     return (
-      <Box head="Needs you" id="tidyNeeds" foot={rows.length > cap ? <button type="button" class="small" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${rows.length}`}</button> : undefined}>
+      <Fold id="tidyNeeds" head="Needs you" sub={count(rows.length, 'thing')} foot={rows.length > cap ? <button type="button" class="small" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${rows.length}`}</button> : undefined}>
         {all ? rows : rows.slice(0, cap)}
-      </Box>
+      </Fold>
     );
   }
   return (
@@ -164,10 +165,10 @@ export function TodayWidget({ d, job, act, wide, boxed }: { d: library.TidyUp; j
   if (boxed) {
     if (!today.length) return null;
     return (
-      <Box head="Today" id="tidyToday">
+      <Fold id="tidyToday" head="Today" sub={`${today.filter((f) => !f.undone).length} filed · ${today.slice(0, 3).map((f) => f.title).join(', ')}`}>
         {today.map((f) => <BoxRow key={f.id} lead={<LibIcon kind={f.kind} />} name={f.title} sub={f.undone ? 'Put back where it came from' : f.where}
           end={<>{clock(f.at)}{f.undo && !f.undone && !hostOnlyJob('inbox', 'undo') && <Go label="Undo" job={job} title={`Put ${f.title} back where it came from`} onClick={() => act.run('inbox', 'undo', [f.id])} />}</>} />)}
-      </Box>
+      </Fold>
     );
   }
   return (

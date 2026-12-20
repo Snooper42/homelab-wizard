@@ -66,7 +66,7 @@ export function TidyScreen(p: TidyProps) {
   const waiting = d ? needsFor(d, act, p.review, p.pick).filter((t) => t.go && !t.away).length : 0;
   // A job this window didn't start holds the lock: followed as it goes (screens/tidy.ts asks every few seconds).
   const other = job && !job.ended ? null : (p.running ? p.running.lock : d?.lock) || null;
-  const say = !d ? '' : (d.freed ? `${size(d.freed)} won back so far · ` : '') + (waiting ? `${count(waiting, 'thing')} ${waiting === 1 ? 'needs' : 'need'} your OK` : 'Everything is tidy');
+  const say = !d ? '' : (waiting ? `${count(waiting, 'thing')} ${waiting === 1 ? 'needs' : 'need'} your OK` : 'Everything is tidy');
   const staged = p.staged || [];
   // One main button on the page: Organize N files while files wait, else the tab's next step.
   // Tidy up now, the screen's standing action, is a secondary button beside Folders and when….
@@ -76,7 +76,7 @@ export function TidyScreen(p: TidyProps) {
     <>
       <div class="row header">
         {/* A section from the sidebar is titled with its name alone, as Home's pages are: no trail (parts/Crumbs.tsx). */}
-        <div><h1>{tab === 'overview' ? 'Library' : names[tab]}</h1>{d && tab === 'overview' && <p class="lead">{frontLead(d, waiting + (d.needs || []).length)}</p>}{d && tab === 'music' && lib(d, 'music')?.found && <p class="lead">{musicLead(lib(d, 'music'))}</p>}{d && tab !== 'overview' && !(tab === 'music' && lib(d, 'music')?.found) && <p class="lead">{say}</p>}</div>
+        <div><h1>{tab === 'overview' ? 'Library' : names[tab]}</h1>{d && tab === 'overview' && frontLead(d) && <p class="lead">{frontLead(d)}</p>}{d && tab === 'music' && lib(d, 'music')?.found && <p class="lead">{musicLead(lib(d, 'music'))}</p>}{d && tab !== 'overview' && !(tab === 'music' && lib(d, 'music')?.found) && <p class="lead">{say}</p>}</div>
         <div class="toolbar tidytools">
           {d && tab === 'music' && lib(d, 'music')?.found && <MoreMenu l={lib(d, 'music')} job={job} act={act} />}
           {act.choose && !organizing && <button type="button" class="btn" title="Or drop files on Library" onClick={act.choose}>Choose files…</button>}

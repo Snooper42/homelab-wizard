@@ -5,9 +5,10 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { remote } from '../core';
 import { ago } from '../format';
 import type { TidyActions, TidyJob } from './types';
-import { factsOf, last, size } from './words';
+import { count, factsOf, last, size } from './words';
 import { Go, LibIcon, OnHost } from './shared';
-import { Box, BoxRow } from '../settings/Box';
+import { BoxRow } from '../settings/Box';
+import { Fold } from './Fold';
 import { Hover } from '../parts/Hover';
 import type { Todo } from './todos';
 import { DoneWidget } from './widgets';
@@ -126,14 +127,14 @@ export function MusicPage({ l, d, job, act, rows }: { l: library.TidyLibrary; d:
     <div class="tidymusic">
       {/* The swap's five steps stay in sight until the old library is freed (Step 5). */}
       {l.stage !== 'freed' && <SwapBar l={l} step={step} job={job} />}
-      {/* Its chores beside what was done: one band, so the albums start high and the page fits one screen. */}
-      <div class="tidypair">
+      {/* Its chores and what was done, each folded to one line until opened: the albums start high. */}
+      <div class="tidyfolds">
         {!!chores.length && (
-          <Box head="To do" id="tidyTodo">
+          <Fold id="tidyTodo" head="To do" sub={count(chores.length, 'thing')}>
             {chores.map((t, i) => <BoxRow key={t.kind + t.title + i} lead={<LibIcon kind={t.kind} />} name={t.hint ? <>{t.title}<Hover label="" cls="helptip tidyhint" lazy tip={t.hint} /></> : t.title}
               sub={t.sub ? <span class={t.warn ? 'warn' : undefined}>{t.sub}</span> : undefined}
               end={t.go && (t.go.onHost ? <OnHost /> : <Go label={t.go.label} primary={t === main} job={job} onClick={t.go.run} />)} />)}
-          </Box>
+          </Fold>
         )}
         <DoneWidget d={d} job={job} act={act} kind="music" boxed max={3} />
       </div>
