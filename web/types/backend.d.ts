@@ -456,6 +456,8 @@ declare namespace backup {
     lastKopiaReminder?: string;
     lastVaultReminder?: string;
     history?: backup.RestoreRun[];
+    lastSkipped?: string;
+    skipReason?: string;
   }
   interface RestoreRun {
     when: string;

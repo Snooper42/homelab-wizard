@@ -39,21 +39,39 @@ export function sizeText(s: string): string {
   return bytes(parseFloat(m[1].replace(',', '.')) * 1024 ** power);
 }
 
-/** The restore test tile: when one last passed and how long it took, a failure since, and the drills on record when hovered; Test a restore once there is a backup to test. */
-function RestoreTile({ t, due, test }: { t: backup.RestoreLog; due: boolean; test?: () => void }) {
-  const runs = t.history || [];
+/** The restore test tile: when one last passed and how long it took, a failure since, a test with nothing to test yet
+ * (Not ready, never Failed: the owner, Dec 20), and the drills on record when hovered; Test a restore once there is a
+ * backup to test. Duplicati's tests only: Kopia's are its own card's. */
+export function RestoreTile({ t, due, test }: { t: backup.RestoreLog; due: boolean; test?: () => void }) {
+  const runs = (t.history || []).filter((r) => !r.engine);
   const newest = runs[runs.length - 1];
   const failed = !!newest && !newest.passed;
-  const sub = failed ? <span class="bad">{newest.summary}</span> : due ? <span class="warn">Due</span> : null;
+  const skipped = !never(t.lastSkipped || '') && (!newest || new Date(t.lastSkipped!) > new Date(newest.when));
+  const sub = skipped ? <span class="warn">Not ready yet<Hover label="i" cls="helptip" tip={`${t.skipReason || 'Too few settled files yet'}. Nothing failed; it runs once there are.`} /></span>
+    : failed ? <span class="bad">{newest.summary.length <= 32 ? newest.summary : <>{newest.summary.split(':')[0]}<Hover label="i" cls="helptip" tip={newest.summary} /></>}</span> : due ? <span class="warn">Due</span> : null;
   const record = runs.slice(-6).reverse().map((r) => `${dayText(new Date(r.when), { day: 'numeric', month: 'short' })}: ${r.passed ? 'passed' : 'failed'}${r.seconds ? ' in ' + tookText(r.seconds) : ''}`);
+  const figure = failed ? 'Failed' : !never(t.lastTest) ? 'Passed' : skipped ? 'Not ready' : 'Never';
+  const when = failed ? newest.when : never(t.lastTest) ? '' : t.lastTest;
   return (
     <Card kind="bkcard" id="restoreTile" title={record.length ? `Restore drills on record (${runs.length}):\n` + record.join('\n') : undefined}>
       <CardHead title="Restore test" />
-      <CardFigure figure={<span class={'value' + (failed ? ' bad' : '')}>{never(t.lastTest) ? 'Never' : failed ? 'Failed' : 'Passed'}</span>} label={never(t.lastTest) ? undefined : ago(t.lastTest)} />
+      <CardFigure figure={<span class={'value' + (failed ? ' bad' : '')}>{figure}</span>} label={when ? ago(when) : undefined} />
       {sub && <p class="bksub">{sub}</p>}
       {test && <div class="bkactions"><button id="restoreTest" class="small" onClick={test}>Test a restore</button></div>}
     </Card>
   );
+}
+
+/** The copies tile's title and time: Last night for the nightly run (it starts at 3:30), else Last backup with the day,
+ * so a backup run at 11:07 in the morning isn't called last night's (the owner, Dec 20). */
+export function lastRunWords(lastRun: string, now = new Date()): { title: string; label?: string } {
+  if (never(lastRun)) return { title: 'Last night' };
+  const at = new Date(lastRun);
+  const hours = (now.getTime() - at.getTime()) / 3600e3;
+  const nightly = at.getHours() < 9 || at.getHours() >= 20;
+  if (hours < 30 && nightly) return { title: 'Last night', label: clockText(at) };
+  if (at.toDateString() === now.toDateString()) return { title: 'Last backup', label: `Today, ${clockText(at)}` };
+  return { title: 'Last backup', label: ago(lastRun) };
 }
 
 /** A job's folders, by name: /source/appdata/immich/ is "immich". */
@@ -131,7 +149,8 @@ export function BackupTiles({ o, os, test, apps, start }: BackupTilesProps) {
   const paused = copies.filter((c) => c.state === 'paused');
   const kept = Math.max(0, ...copies.map((c) => c.count));
   const size = fresh.reduce((t, c) => t + c.size, 0);
-  const lastNight = !never(o.lastRun) && Date.now() - new Date(o.lastRun).getTime() < 30 * 3600e3;
+  const run = lastRunWords(o.lastRun);
+  const lastNight = run.title === 'Last night' && !never(o.lastRun);
   // Every copy that isn't in last night's count as copied (the owner, Dec 18: "17 of 18 copied" beside "Every copy is
   // up to date"): skipped, waiting for a drive, or not copied yet (an app added since), each named in Skipped.
   const none = copies.filter((c) => c.state === 'none');
@@ -140,10 +159,10 @@ export function BackupTiles({ o, os, test, apps, start }: BackupTilesProps) {
   return (
     <>
       <Card kind="bkcard bklast" id="copiesTile">
-        <CardHead title={lastNight || never(o.lastRun) ? 'Last night' : 'Last backup'} />
+        <CardHead title={run.title} />
         <CardFigure
           figure={<span class="value">{copies.length ? <>{fresh.length}<small> of {copies.length - paused.length} copied</small></> : 'None yet'}</span>}
-          label={never(o.lastRun) ? undefined : lastNight ? clockText(new Date(o.lastRun)) : ago(o.lastRun)}
+          label={run.label}
           chip={missed.length ? <span class="bkskipped">{missed.length === 1 ? `${missed[0].name} ${missed[0].state === 'none' ? 'not copied yet' : 'skipped'}` : `${missed.length} not copied`}</span> : undefined} />
         {!!o.nights?.length && <Nights nights={o.nights} name={(id) => copies.find((c) => c.app === id)?.name || apps?.[id]?.name || id} />}
         {!copies.length && <p class="bksub">None yet</p>}

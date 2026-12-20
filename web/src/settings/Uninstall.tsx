@@ -113,9 +113,9 @@ export function Uninstall({ machine, on, hostOnly }: { machine: string; on: Unin
           </div>
         </div>
       )}
-      {log && <pre id="uninstallLog" role="log" ref={logRef}>{log}</pre>}
-      {result === 'done' && <p id="uninstallDone" class="ok">{o.app ? 'Done. Homelab Wizard quits now.' : 'Done: the log’s last lines say what is left for you.'}</p>}
-      {result === 'failed' && <p id="uninstallFailed" class="bad">Some of it could not be removed: the log says which.</p>}
+      {result === 'done' && <p id="uninstallDone" class="ok">{o.app ? 'Done. Homelab Wizard quits now.' : 'Done. What is left for you is under Show details.'}</p>}
+      {log && <details class="jobdetails"><summary>Show details</summary><pre id="uninstallLog" role="log" ref={logRef}>{log}</pre></details>}
+      {result === 'failed' && <p id="uninstallFailed" class="bad">Some of it could not be removed.</p>}
       <div class="actions"><button id="uninstallClose" class="small" disabled={busy} onClick={close}>Close</button></div>
     </div>
     </Sheet>
