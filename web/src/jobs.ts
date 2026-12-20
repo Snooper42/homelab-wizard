@@ -1,5 +1,7 @@
 // The window running a job: its bar, a row per app, and Docker's lines
-// under Show details.
+// folded under Show details, never on show by themselves (the owner, Dec 20:
+// "no more log looking UI"): a moving bar says it works until steps or app
+// rows say how far.
 import { mountJobApps, overall } from './job/Apps';
 import { catalog } from './screens/choose';
 import { $ } from './core';
@@ -17,14 +19,21 @@ export function startJob(box: string) {
   resetBusy();
   jobSteps = false;
   clearJob(box);
+  const p = $(box + 'Progress');
+  if (p) {
+    p.hidden = false;
+    p.classList.remove('failed');
+    p.classList.add('busy');
+    p.querySelector('.step').textContent = 'Working…';
+  }
 }
 /** A job window drawn empty (its rows, bar, and details) without taking the bar from the job that has it: a job waiting its turn (job/queue.ts). */
 export function clearJob(box: string) {
   mountJobApps($(box + 'Apps'), []);
   const d = $(box + 'Details');
-  if (d) { d.open = true; delete d.dataset.touched; }
+  if (d) { d.open = false; delete d.dataset.touched; d.querySelector('summary')!.textContent = 'Show details'; }
   const p = $(box + 'Progress');
-  if (p) p.hidden = true;
+  if (p) { p.hidden = true; p.classList.remove('busy', 'failed'); }
 }
 export function jobApp(u: progress.Update) {
   const fresh = !jobRows[u.app];
@@ -39,7 +48,7 @@ export function jobApp(u: progress.Update) {
   if (!box) return;
   const ready = rows.filter((r) => r.done && !r.failed).length;
   box.hidden = false;
-  box.classList.remove('failed');
+  box.classList.remove('failed', 'busy');
   box.querySelector('.fill').style.width = `${Math.round(overall(rows) * 100)}%`;
   box.querySelector('.step').textContent = rows.length === 1 ? rows[0].words : `${ready} of ${rows.length} apps ready`;
   mirror();
@@ -73,14 +82,15 @@ export function cliProgress(s) {
   if (s === 'done' || s === 'failed') {
     if (box.hidden) return;
     fill.style.width = '100%';
+    box.classList.remove('busy');
     box.classList.toggle('failed', s === 'failed');
-    step.textContent = s === 'done' ? 'Done' : 'Stopped with a problem: Show details says where';
+    step.textContent = s === 'done' ? 'Done' : "Didn't finish";
     return;
   }
   if (s.total < 2) return;
   jobSteps = true;
   box.hidden = false;
-  box.classList.remove('failed');
+  box.classList.remove('failed', 'busy');
   // A step that says how far it is (a download) moves the bar within it.
   const within = s.percent ? s.percent / 100 : 0.5;
   fill.style.width = `${Math.round(((s.n - 1 + within) / s.total) * 100)}%`;

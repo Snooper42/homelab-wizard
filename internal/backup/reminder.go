@@ -25,6 +25,11 @@ type RestoreLog struct {
 	LastVaultReminder time.Time `json:"lastVaultReminder,omitempty"`
 	// History is the restore tests on record, oldest first: the drills.
 	History []RestoreRun `json:"history,omitempty"`
+	// LastSkipped is when a restore test last found nothing it could test
+	// yet (every job with too few settled files), and SkipReason why: not a
+	// drill, so not in History, and never a failure.
+	LastSkipped time.Time `json:"lastSkipped,omitempty"`
+	SkipReason  string    `json:"skipReason,omitempty"`
 }
 
 // RestoreRun is one restore test: when it started, how long the restore and
@@ -56,6 +61,11 @@ func (l *RestoreLog) Record(r RestoreRun) {
 	case r.Passed:
 		l.LastTest, l.LastSummary = r.When, r.Summary
 	}
+}
+
+// Skip notes a restore test that found nothing to test yet.
+func (l *RestoreLog) Skip(when time.Time, reason string) {
+	l.LastSkipped, l.SkipReason = when, reason
 }
 
 // LastFailed is the newest test when it failed after the last pass (or with

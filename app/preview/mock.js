@@ -489,6 +489,13 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
         if (M.cleanupFails) throw new Error(M.cleanupFails);
         M.cleanupPlan = M.cleanupAfter || { containers: [] };
       }
+      // homelabFails: a command that stops with that error. restoreSkip: the restore test had nothing to test yet.
+      if (M.homelabFails?.[action]) {
+        // As homelab restore-test does: a test that stops is on record as failed.
+        if (action === 'restore-test') M.backups = { ...M.backups, restoreTest: { ...M.backups.restoreTest, history: [...(M.backups.restoreTest.history || []), { when: new Date().toISOString(), passed: false, summary: 'The test stopped: ' + M.homelabFails[action] }] } };
+        throw new Error(M.homelabFails[action]);
+      }
+      if (action === 'restore-test' && M.restoreSkip) M.backups = { ...M.backups, restoreTest: { ...M.backups.restoreTest, lastSkipped: new Date().toISOString(), skipReason: M.restoreSkip } };
       if (apply && action === 'fix') M.fixPlan = M.fixPlanAfter || { runtime: true, items: [] };
       if (apply && action === 'remove') M.status = { ...M.status, apps: M.status.apps.map((a) => (a.id === target ? { ...a, state: 'missing', health: undefined, since: undefined } : a)) };
     },
