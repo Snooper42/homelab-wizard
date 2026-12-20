@@ -225,7 +225,7 @@ dl { margin:0; }
 .setting .unitfield { display:flex; align-items:center; gap:8px; }
 .setting .unitfield input { width:7em; flex:none; }
 .setting .unit { color:var(--muted); font-size:13px; white-space:nowrap; }
-.setting > select { justify-self:start; min-width:12em; max-width:100%; padding:6px 8px; border:1px solid var(--line-strong); border-radius:7px; background:var(--sunken); color:var(--text); font:inherit; }
+.setting > select, .setting .quietpick > select { justify-self:start; min-width:12em; max-width:100%; padding:6px 8px; border:1px solid var(--line-strong); border-radius:7px; background:var(--sunken); color:var(--text); font:inherit; }
 .setting .inputrow { display:flex; gap:8px; align-items:center; }
 .setting .inputrow input { flex:1; }
 .setting .test { grid-column:2; font-size:12px; overflow-wrap:anywhere; }
@@ -741,12 +741,12 @@ html.os-mac input.switch { width:32px; height:19px; border:0; border-radius:10px
 html.os-mac input.switch::after { top:2px; left:2px; width:15px; height:15px; box-shadow:0 .5px 2px var(--shade-3); }
 html.os-mac input.switch:checked { background:var(--accent); }
 html.os-mac input.switch:checked::after { left:15px; }
-html.os-mac .setting input:not(.switch), html.os-mac .setting > select, html.os-mac label.field input, html.os-mac .customForm select { padding:5px 8px; border:0; border-radius:6px; background:var(--panel); box-shadow:inset 0 0 0 .5px var(--shade-2), 0 .5px 1px var(--shade-05); font-size:13px; }
+html.os-mac .setting input:not(.switch), html.os-mac .setting > select, html.os-mac .setting .quietpick > select, html.os-mac label.field input, html.os-mac .customForm select { padding:5px 8px; border:0; border-radius:6px; background:var(--panel); box-shadow:inset 0 0 0 .5px var(--shade-2), 0 .5px 1px var(--shade-05); font-size:13px; }
 html.os-mac .setting input:not(.switch):focus, html.os-mac label.field input:focus, html.os-mac .customForm select:focus, html.os-mac .search:focus { outline:3px solid color-mix(in srgb, var(--accent) 40%, transparent); outline-offset:0; }
 @media (prefers-color-scheme: dark) {
   html.os-mac input.switch { background:var(--glow-16); }
   html.os-mac input.switch:checked { background:var(--accent); }
-  html.os-mac .setting input:not(.switch), html.os-mac .setting > select, html.os-mac label.field input, html.os-mac .customForm select { background:var(--glow-06); box-shadow:inset 0 0 0 .5px var(--glow-18); }
+  html.os-mac .setting input:not(.switch), html.os-mac .setting > select, html.os-mac .setting .quietpick > select, html.os-mac label.field input, html.os-mac .customForm select { background:var(--glow-06); box-shadow:inset 0 0 0 .5px var(--glow-18); }
 }
 html:is(.os-mac, .os-windows, .os-linux) .meter { height:5px; border-radius:3px; background:var(--shade-08); }
 html:is(.os-mac, .os-windows, .os-linux) .meter > div { background:var(--accent); border-radius:3px; }
@@ -4176,8 +4176,39 @@ html #settings > .savebar > #settingsTools { display:flex; align-items:center; j
   html #settings .setbox > .setting.toggle .key { grid-column:1; }
   html #settings .setbox > .setting.toggle > input.switch { grid-column:2; grid-row:1; }
 }
+/* Alerts sent: output and long lists folded, an app a link to its log (the Settings handoff, PR 4). */
+#alertHistoryCard .alertout > pre { margin:4px 0 0; padding:8px 10px; max-height:240px; overflow:auto; border-radius:6px; background:var(--sunken); font:11.5px/1.45 var(--mono); white-space:pre-wrap; overflow-wrap:anywhere; }
+#alertHistoryCard :is(.alertout, .alertfold) > summary { cursor:pointer; color:var(--accent); width:max-content; }
+#alertHistoryCard .alertfold > div { margin-top:2px; }
+#alertHistoryCard .applink { padding:0; font:inherit; }
+/* Quiet hours: its switch, then from and until, in the field's column and past it. */
+html #settings .setbox > .setting > .quietpick { grid-column:2 / -1; grid-row:1; display:flex; align-items:center; gap:8px; justify-self:start; margin:0; min-width:0; }
+html #settings .setbox > .setting > .quietpick > select { width:auto; min-width:0; }
+html #settings .setbox > .setting > .quietpick > .switch { margin:0 4px 0 0; }
 /* Setup's Not needed and Undo: a quiet word after the step's own buttons, not one more button. */
 .checklist .actions a.notneeded { color:var(--muted); font-size:12px; }
 .checklist .actions a.notneeded:hover { color:var(--text); }
 .checklist li.skipped .title { color:var(--muted); }
 .checklist li.skipped .mark { color:var(--muted); }
+
+/* The window's frame never scrolls, whatever an engine makes of its heights (the owner, Dec 19: "jumpy kinda all over"):
+ * on the Mac, Settings drew the sidebar and the page about 35px higher than Home, the sidebar's box scrolled by a focus or
+ * a scrollIntoView. Only the page (main) and the sidebar's list (.navbody) scroll; clip, unlike hidden, can't be scrolled. */
+html:not(.companion) { overflow:hidden; overscroll-behavior:none; }
+html:not(.companion) body { overflow:clip; }
+html:not(.companion) nav[aria-label="Screens"] { overflow:clip; }
+/* Home › Backups' Each app: a time, a size and a count each on one line (Last backup wrapped over three in a 1100px window),
+ * while the page has room; big text in the smallest window wraps them rather than push the table sideways. */
+@container (min-width: 560px) { table.copies tr.copy :is(td.when, td.size, td.kept) { white-space:nowrap; } }
+
+/* The background job's card in the sidebar keeps one look (the owner, Dec 19: it flipped between a big white card and a
+ * small grey one while Update all ran). The Mac sidebar's button rules (html.os-mac:not(.companion) nav button, its
+ * :hover) tied with the card's and came later, so hovering, or the pointer resting near it as it redrew, swapped its
+ * padding, size, border and background. Scoped to #bgJob, the card's own win in every state; a hover only tints it. */
+#bgJob .bgjob button.bgopen, #bgJob .bgjob button.bgopen:hover, #bgJob .bgjob button.bgopen:active {
+  display:flex; flex-direction:column; align-items:stretch; gap:5px; width:100%; margin:0; padding:9px 10px;
+  border:1px solid var(--line); border-radius:10px; background:var(--panel); color:var(--text);
+  font-size:12px; font-weight:400; line-height:1.35; text-align:left; box-shadow:none; transition:background-color .12s;
+}
+#bgJob .bgjob button.bgopen:hover { background:color-mix(in srgb, var(--panel) 94%, var(--text)); }
+#bgJob .bgjob button.bgopen .bgtitle { font-size:12px; font-weight:600; }

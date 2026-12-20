@@ -64,6 +64,15 @@ declare namespace api {
     id: string;
     label: string;
   }
+  interface CleanupContainer {
+    name: string;
+    image: string;
+    app: string;
+    appName: string;
+  }
+  interface CleanupPlan {
+    containers: api.CleanupContainer[];
+  }
   interface EnvChange {
     key: string;
     reason: string;
@@ -1718,6 +1727,7 @@ interface Backend {
     CheckNow(): Promise<health.Summary>;
     ChooseFolder(arg1: string): Promise<string>;
     ChooseRoot(): Promise<app.HostInfo>;
+    CleanupPlan(): Promise<api.CleanupPlan>;
     ClearStopped(): Promise<crowdsec.Protection>;
     ClearUpdated(): Promise<void>;
     CopyAppKey(arg1: string): Promise<void>;

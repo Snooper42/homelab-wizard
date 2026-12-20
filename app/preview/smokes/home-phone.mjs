@@ -53,7 +53,8 @@ export const homePhoneSmokes = [
     const pages = await page.$$eval('#settingsPick option', (o) => o.map((x) => x.value));
     if (pages.includes('Appearance')) throw new Error("the computer's own Appearance on the phone: " + pages.join(', '));
     for (const want of ['General', 'People', 'Devices']) if (!pages.includes(want)) throw new Error(`no ${want} on a phone that may change things: ${pages.join(', ')}`);
-    await page.fill('#setting-QUIET_HOURS input', '23-6');
+    await page.selectOption('#setting-QUIET_HOURS select[aria-label="Quiet from"]', '23');
+    await page.selectOption('#setting-QUIET_HOURS select[aria-label="Quiet until"]', '6');
     await page.click('#saveSettings:text-is("Save 1 change")', { timeout: 3000 });
     await page.waitForSelector('#saveSettings', { state: 'hidden', timeout: 5000 });
     if ((await page.evaluate(() => window.__MOCK.saved || {})).QUIET_HOURS !== '23-6') throw new Error('not saved');
@@ -69,7 +70,8 @@ export const homePhoneSmokes = [
     await page.click('nav button[data-screen="settings"]', { timeout: 5000 });
     await page.selectOption('#settingsPick select', 'Alerts', { timeout: 5000 });
     await page.waitForSelector('#setting-QUIET_HOURS', { timeout: 3000 });
-    if (await page.isEnabled('#setting-QUIET_HOURS input')) throw new Error('a field to type in, on a phone that only looks');
+    if (await page.isEnabled('#setting-QUIET_HOURS input')) throw new Error('a switch to flip, on a phone that only looks');
+    if (await page.isEnabled('#setting-QUIET_HOURS select >> nth=0')) throw new Error('an hour to pick, on a phone that only looks');
     if (await page.isVisible('#saveSettings')) throw new Error('Save on a phone that only looks');
   } },
   { name: 'Settings is not on a wall screen', screen: 'status', phone: ['companion', 'kiosk'], run: async (page) => {

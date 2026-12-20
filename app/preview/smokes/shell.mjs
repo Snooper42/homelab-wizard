@@ -11,6 +11,66 @@ import { assertCleanLayout, popupsWhole } from '../fixtures/layout.mjs';
 import { mirrorSmokes } from '../fixtures/mirror.mjs';
 
 export const shellSmokes = [
+  // The owner (Dec 19): the background job's card flipped between a big white card and a small grey one while Update all
+  // ran, hidden. One look and size now, hovered or not, ticking or done; a hover only tints it; no "Show it" tooltip.
+  { name: "The background job's card keeps one size and look while it runs, hovered or not, and once done", screen: 'status',
+    mock: { homelabDelay: 6000, jobApps: { 'update-all': ['navidrome', 'vikunja'] } }, run: async (page) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.click('button:text-is("Update apps")');
+    await page.click('#cliActions button:text-is("Update all")', { timeout: 8000 });
+    await page.click('#cliActions button:text-is("Hide")', { timeout: 5000 });
+    await page.waitForSelector('#bgJob .bgopen', { timeout: 5000 });
+    const look = () => page.$eval('#bgJob .bgopen', (b) => { const r = b.getBoundingClientRect(), c = getComputedStyle(b), t = getComputedStyle(b.querySelector('.bgtitle'));
+      return { box: `${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.width)}x${Math.round(r.height)}`, style: `${c.padding} ${c.fontSize} ${t.fontSize}/${t.fontWeight} ${c.borderTopWidth} ${c.borderTopColor} ${c.borderRadius}`, bg: c.backgroundColor }; });
+    if (await page.getAttribute('#bgJob .bgopen', 'title')) throw new Error('the card still has a tooltip');
+    const first = await look();
+    const seen = [first];
+    for (let i = 0; i < 4; i++) {
+      await page.hover('#bgJob .bgopen'); await page.waitForTimeout(250); seen.push(await look());
+      await page.mouse.move(700, 400); await page.waitForTimeout(250); seen.push(await look());
+    }
+    await page.waitForSelector('#bgJob .bgjob.done', { timeout: 20000 });
+    seen.push(await look());
+    for (const s of seen) {
+      if (s.box !== first.box) throw new Error(`the card moved or changed size: ${s.box}, was ${first.box}`);
+      if (s.style !== first.style) throw new Error(`the card changed its look: ${s.style}, was ${first.style}`);
+    }
+    // A hover tints it, a little; it never turns another colour family (the sidebar's grey).
+    const tints = new Set(seen.map((s) => s.bg));
+    if (tints.size > 2) throw new Error('more than one hover tint: ' + [...tints].join(' | '));
+  } },
+  // The owner (Dec 19, 0.63.3): "jumpy kinda all over when navigating". On the Mac, Settings drew the sidebar's three and
+  // the page about 35px higher than Home did: the window's frame itself had scrolled (WebKit gave the sidebar a little
+  // more than the window, and a focus or scrollIntoView scrolled it). Only the page and the sidebar's list scroll now.
+  { name: "The window's frame stays put from screen to screen, a Mac", screen: 'status', run: async (page) => {
+    const frame = () => page.evaluate(() => {
+      const r = (sel) => { const b = document.querySelector(sel).getBoundingClientRect(); return [b.left, b.top, b.width].map(Math.round).join(','); };
+      const se = document.scrollingElement, nav = document.querySelector('nav[aria-label="Screens"]');
+      return { three: r('nav > button[data-screen="status"]') + ' ' + r('nav > button[data-screen="finances"]'), main: r('main'), scrolled: [se.scrollTop, document.body.scrollTop, nav.scrollTop].join(',') };
+    });
+    if (!(await page.evaluate(() => document.documentElement.classList.contains('os-mac')))) throw new Error('not drawn as a Mac');
+    const first = await frame();
+    const visit = [['Library', 'nav > button[data-screen="tidy"]'], ['Finances', 'nav > button[data-screen="finances"]'], ['Settings', 'nav > button[data-screen="settings"]'],
+      ['Settings › Storage', '#settingsNav .pagebtn[data-page="Storage"]'], ['Settings › Setup', '#settingsNav .pagebtn[data-page="Setup"]'], ['Home', 'nav > button[data-screen="status"]']];
+    for (const [name, sel] of visit) {
+      await page.click(sel, { timeout: 5000 });
+      await page.waitForTimeout(400);
+      const now = await frame();
+      if (JSON.stringify(now) !== JSON.stringify(first)) throw new Error(`${name} moved the frame: ${JSON.stringify(now)}, Home ${JSON.stringify(first)}`);
+    }
+    // Whatever a browser engine makes of the sidebar's height, its frame can't be scrolled: grown taller than the window,
+    // and asked to scroll by a focus and by script, the three stay where they were.
+    await page.click('nav > button[data-screen="settings"]');
+    await page.evaluate(() => {
+      const tall = (into) => { const d = document.createElement('div'); d.className = 'zz-tall'; d.tabIndex = -1; d.style.cssText = 'height:2000px;flex:none'; into.append(d); return d; };
+      const nav = document.querySelector('nav[aria-label="Screens"]');
+      const a = tall(nav), b = tall(document.body);
+      nav.scrollTop = 40; document.body.scrollTop = 40; document.scrollingElement.scrollTop = 40; window.scrollTo(0, 40);
+      a.scrollIntoView(); b.focus();
+    });
+    const pushed = await page.evaluate(() => [document.scrollingElement.scrollTop, document.body.scrollTop, document.querySelector('nav[aria-label="Screens"]').scrollTop].join(','));
+    if (pushed !== '0,0,0') throw new Error(`the frame scrolled (page, body, sidebar): ${pushed}`);
+  } },
   ...mirrorSmokes,
   // A part that throws while drawing shows one line with Try again, never a blank page that stays so (the owner, Dec 19:
   // Library went black after a resize and wouldn't come back). Here Library's record has a broken entry; the rest of
