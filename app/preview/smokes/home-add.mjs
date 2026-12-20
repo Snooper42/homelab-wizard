@@ -9,6 +9,16 @@ import { closeSheet, findApp, homeRows, installSheet, newStack, pick, stackPage,
 const updateAllApps = ['sonarr', 'radarr', 'lidarr', 'prowlarr', 'bazarr', 'qbittorrent', 'sabnzbd', 'seerr', 'flaresolverr', 'gluetun', 'decypharr', 'slskd', 'droppedneedle'];
 // What Connect apps answers on a homelab like the owner's (Dec 18), as wiring.Link with its app and label: DroppedNeedle
 // signed in by hand (its sign-in to do, three links blocked by it), LazyLibrarian's step done in it, and the rest connected.
+
+// Open WebUI's note as services/documents/Open WebUI.md has it (the parts the Store reads).
+export const storeGuide = {
+  purpose: ['A private ChatGPT-style chat whose models run on this Mac through Ollama. Prompts and answers never leave the house.'],
+  everyday: ['**Chat:** **New Chat**, pick a model at the top, and type.', '**Phone:** open `https://<TAILSCALE_HOST>:3080` in Home mode, or `https://ai.example.com` with a domain, and add it to the home screen; it works as an app.'],
+  connects: [{ id: 'karakeep', label: 'Karakeep', text: 'Karakeep can use the same Ollama for automatic tags.' },
+    { id: 'pocket-id', label: 'Pocket ID', text: 'Pocket ID is its sign-in once `./homelab sso setup` has run (`OPENID_PROVIDER_URL`, `OAUTH_CLIENT_ID`, `OAUTH_CLIENT_SECRET`, `ENABLE_OAUTH_SIGNUP`, and the rest in `data/sso/open-webui.env`); accounts with the same email are merged.' },
+    { id: 'home-assistant', label: 'Home Assistant', text: 'Home Assistant has its own Ollama integration if you want a local model behind its voice assistant.' }],
+};
+
 export const wiredLinks = [
   { state: 'done', text: 'Prowlarr sends indexers to Sonarr', app: 'prowlarr', label: 'Indexers to Sonarr' },
   { state: 'done', text: 'Prowlarr sends indexers to Radarr', app: 'prowlarr', label: 'Indexers to Radarr' },
@@ -276,6 +286,30 @@ export const homeAddSmokes = [
     const tips = await page.$$eval('#storeNotes .storetips > div', (ds) => ds.map((d) => [d.querySelector('dt')?.textContent || '', d.querySelector('dd')?.textContent || d.textContent]));
     const want = [['Snapshots', 'Each one is a whole copy you can browse.'], ['Phone app', 'None; the web page works on a phone.'], ['', 'Policies (on the left) say how long copies are kept.'], ['', 'When a snapshot fails to finish: open its log from the list.']];
     if (JSON.stringify(tips.map(([k, v]) => [k, v.trim()])) !== JSON.stringify(want)) throw new Error('tips read ' + JSON.stringify(tips));
+  } },
+  // Open WebUI's page (the owner, Dec 20): a household storefront, not a README. Works with rows alike, each one short
+  // line with the commands and settings on hover and a running partner's state; no placeholder address or example
+  // domain; Before you install in sentence case without the CLI's aside.
+  { name: 'Store: Open WebUI reads as a storefront, Works with rows alike, no plumbing in the way', screen: 'status', mock: {
+    status: { ...status, apps: [...status.apps.filter((a) => a.id !== 'open-webui' && a.id !== 'pocket-id'), { ...status.apps[0], id: 'pocket-id', name: 'Pocket ID', state: 'running' }] },
+    guides: { 'open-webui': storeGuide } }, run: async (page) => {
+    await findApp(page, 'Open WebUI');
+    await installSheet(page, 'open-webui');
+    await page.waitForSelector('#storeNotes .storeworks .storeapp', { timeout: 5000 });
+    const notes = await page.textContent('#storeNotes');
+    if (/<[A-Z_]+>|example\.com/.test(notes)) throw new Error('a placeholder address shows: ' + notes.match(/.{30}(<[A-Z_]+>|example\.com).{10}/)?.[0]);
+    if (/OAUTH_CLIENT_ID|homelab sso setup|data\/sso/.test(notes)) throw new Error('Works with shows the plumbing');
+    const pocket = page.locator('#storeNotes .storeapp:has(strong:text-is("Pocket ID"))');
+    if ((await pocket.locator('.muted').last().textContent()).trim() !== 'Pocket ID is its sign-in.') throw new Error('Pocket ID line: ' + await pocket.locator('.muted').last().textContent());
+    if (!(await pocket.getAttribute('title')).includes('./homelab sso setup')) throw new Error('the whole line is not on hover');
+    await page.waitForSelector('#storeNotes .storeapp:has(strong:text-is("Pocket ID")) .storeappstate:text-is("Running")', { timeout: 2000 });
+    if (await page.locator('#storeNotes .storeapp:has(strong:text-is("Karakeep")) .storeappstate').count()) throw new Error('a partner not installed shows a state');
+    await page.waitForSelector('#storeNotes .storetips dd:text-is("Open its address in Home mode, and add it to the home screen; it works as an app.")', { timeout: 2000 });
+    const warn = (await page.textContent('#storeFacts .storefact.warn dd')).trim();
+    if (!/^Needs Ollama/.test(warn) || /homelab doctor/.test(warn)) throw new Error('Before you install: ' + warn);
+    // Each Works with row the same box: the same padding and no border or background at rest.
+    const looks = await page.$$eval('#storeNotes .storeapp', (bs) => bs.map((b) => { const c = getComputedStyle(b); return [c.paddingLeft, c.borderTopWidth, c.backgroundColor].join(' '); }));
+    if (new Set(looks).size !== 1) throw new Error('Works with rows differ: ' + looks.join(' | '));
   } },
   // An app's page before it's installed reads its note: what it does, the day to day, what it works with (each opening
   // its own page), setting it up, and where to read more; and what it can replace, at its price, from Subscriptions.
