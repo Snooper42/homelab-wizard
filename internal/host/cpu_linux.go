@@ -9,6 +9,10 @@ import (
 var (
 	statMu              sync.Mutex
 	lastBusy, lastTotal uint64
+	// procStat and pause are the file read and the wait before a first
+	// second reading; tests swap them.
+	procStat = "/proc/stat"
+	pause    = time.Sleep
 )
 
 // cpuUsed is how busy the processor was since the last reading (a fifth of a
@@ -17,7 +21,7 @@ func cpuUsed() float64 {
 	statMu.Lock()
 	defer statMu.Unlock()
 	read := func() (uint64, uint64, bool) {
-		data, err := os.ReadFile("/proc/stat")
+		data, err := os.ReadFile(procStat)
 		if err != nil {
 			return 0, 0, false
 		}
@@ -29,7 +33,7 @@ func cpuUsed() float64 {
 			return 0
 		}
 		lastBusy, lastTotal = b, t
-		time.Sleep(200 * time.Millisecond)
+		pause(200 * time.Millisecond)
 	}
 	b, t, ok := read()
 	if !ok || t <= lastTotal || b < lastBusy {
