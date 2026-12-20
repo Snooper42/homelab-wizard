@@ -3,6 +3,7 @@ import { render } from '../parts/guard';
 import { useState } from 'preact/hooks';
 import { Hover } from '../parts/Hover';
 import { copiedFor } from '../page/controls';
+import { clockText } from '../format';
 
 /** A setting's text field: hidden as it's typed when it's a secret (Preact 11 types a password field apart from a text one). */
 function textField(secret: boolean, field: Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'role' | 'list'>) {
@@ -116,6 +117,35 @@ export function ownLabel(label: string, page: Pick<Page, 'name' | 'kind'>): stri
   return rest.charAt(0).toUpperCase() + rest.slice(1);
 }
 
+/** Quiet hours as .env keeps them ("22-7", or "off"): on or off, from and until which hour; the night it ships with
+ * when it can't be read. */
+export function quietParts(v: string): { on: boolean; from: number; to: number } {
+  const t = v.trim().toLowerCase();
+  if (t === '') return { on: true, from: 22, to: 7 };
+  // Off, or a value notify.QuietHours can't read: the watchdog keeps no quiet hours then, so the switch says off.
+  const m = t.match(/^(\d{1,2})\s*-\s*(\d{1,2})$/);
+  const from = m ? Number(m[1]) : 22, to = m ? Number(m[2]) : 7;
+  return m && from <= 23 && to <= 23 && from !== to ? { on: true, from, to } : { on: false, from: 22, to: 7 };
+}
+
+/** Quiet hours: a switch, then from and until which hour, each in the app's own time (the Settings handoff, PR 4). It
+ * writes what .env has always held: "22-7", or "off". */
+function QuietHours({ value, label, disabled, edit }: { value: string; label: string; disabled?: boolean; edit: (v: string) => void }) {
+  const q = quietParts(value);
+  const hour = (h: number) => clockText(new Date(2000, 0, 1, h));
+  const hours = (skip: number) => Array.from({ length: 24 }, (_, h) => h).filter((h) => h !== skip).map((h) => <option key={h} value={h}>{hour(h)}</option>);
+  return (
+    <span class="quietpick">
+      <input type="checkbox" class="switch" role="switch" aria-label={label} disabled={disabled} checked={q.on} onChange={(e) => edit(e.currentTarget.checked ? `${q.from}-${q.to}` : 'off')} />
+      {q.on && <>
+        <select aria-label="Quiet from" disabled={disabled} value={q.from} onChange={(e) => edit(`${e.currentTarget.value}-${q.to}`)}>{hours(q.to)}</select>
+        <span class="unit">to</span>
+        <select aria-label="Quiet until" disabled={disabled} value={q.to} onChange={(e) => edit(`${q.from}-${e.currentTarget.value}`)}>{hours(q.from)}</select>
+      </>}
+    </span>
+  );
+}
+
 // Setup's backup steps: optional (DEV-12, Stage 3), yet their settings still say To do until a backup leaves the machine.
 const keepsData = new Set(['backups', 'duplicati', 'kopia']);
 
@@ -135,7 +165,9 @@ function Row({ s, page, p, value, hidden, edit }: RowProps) {
   const choices = !s.secret && p.choices?.(s.key);
   const current = value ?? kept ?? s.value ?? '';
   const unit = !s.secret && !toggle && !choices ? p.unit?.(s.key) || '' : '';
-  const field = toggle
+  const field = s.key === 'QUIET_HOURS'
+    ? <QuietHours value={current} label={label} disabled={p.readOnly} edit={(v) => edit(s.key, v)} />
+    : toggle
     ? <input type="checkbox" class="switch" role="switch" aria-label={label} disabled={p.readOnly} checked={/^true$/i.test(value ?? kept ?? s.value)} onChange={(e) => edit(s.key, e.currentTarget.checked ? 'true' : 'false')} />
     : choices
       // A value the list doesn't know (typed in .env by hand) stays a choice, as it is.

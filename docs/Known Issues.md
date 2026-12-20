@@ -71,11 +71,13 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0067 | Update apps' rows not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0066 | Home's More… items doing nothing in the real Mac app | Medium | MERGED |
 | ISSUE-0068 | Finances' eye on the web page: a bare *403 Forbidden* | Medium | MERGED |
+| ISSUE-0076 | Remove old containers' rows not yet seen against the real Mac's old containers | Low | MERGED |
 | ISSUE-0074 | The window's frame shifting between Settings and the other screens: the fix not yet seen on the real Mac | Medium | MERGED |
 | ISSUE-0075 | Home steady while Update all runs, not yet watched on the real Mac | Low | MERGED |
 | ISSUE-0073 | Finances' third-wide cards in a split window not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0072 | Settings › Library's grouped settings not yet seen against the real Mac's `.env` | Low | MERGED |
 | ISSUE-0069 | Settings' fields in one column, Saved and Restart, not yet seen on the real Mac | Low | MERGED |
+| ISSUE-0071 | Settings › Alerts' Quiet hours picker and Alerts sent not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0070 | Setup's Not needed and Access's tidier rows not yet tried on the real Mac | Low | MERGED |
 | ISSUE-0065 | Settings' General, This Mac, Appearance and the disk colours not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0057 | An app to add's new page not yet looked at in the real Mac app | Low | MERGED |
@@ -84,6 +86,14 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0062 | Homelab Wizard's own memory: the smaller logos not yet measured on the real Mac | Low | MERGED |
 | ISSUE-0056 | Setup's three stages and Worth doing not yet seen on the real Mac's steps | Low | MERGED |
 | ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | MERGED |
+
+---
+
+## ISSUE-0076: Remove old containers' rows not yet seen against the real Mac's old containers
+
+The owner's screenshot (Dec 19): *Clean up old containers* showed `homelab cleanup`'s terminal words. It now reads `homelab cleanup --json` (`cleanup-plan`, new and add-only; the web page reads it as `CleanupPlan`) and draws a row per container, *Volumes and folders stay* with the why behind ⓘ, *Remove N*; after, the plan is read again and each row says *Removed ✓* or *Not removed*. Volumes still go only from the CLI on the computer (`--volumes`).
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** run `./homelab --json cleanup` and expect a line like `{"schema":1,"type":"cleanup-plan","data":{"containers":[{"name":"decypharr","image":"cy01/blackhole:latest","app":"decypharr","appName":"Decypharr"}]}}`. Then on Home open *More… › Clean up old containers*: Decypharr's row with its logo and `cy01/blackhole:latest`; *Remove 1* turns it to *Removed ✓*; opened again it says *Nothing to remove*.
 
 ---
 
@@ -116,6 +126,14 @@ The owner's screenshot (Dec 19): with Net worth, Latest transactions and Cash fl
 The Settings handoff, PR 3: Library's page shows its everyday settings in four boxes, with pop-ups for the ones that take a few known words (`TIDY_INBOX_WHEN`, `TIDY_LYRICS`, `TIDY_VIDEO_CODEC`, `TIDY_TDARR_PACE`, `TIDY_MUSIC_ENGINE`). A value the pop-up doesn't know stays shown as it is. No default changed. Proved against the preview's `.env.example` only.
 
 **Verify on the Mac (MERGED; the steps come once a release has it):** open Settings › Library. Each pop-up shows what `grep -E 'TIDY_(INBOX_WHEN|LYRICS|VIDEO_CODEC|TDARR_PACE)' .env` says, and *Clear leftovers nightly* matches `TIDY_SCRUB`. Opening the page shows no *Save* button.
+
+---
+
+## ISSUE-0071: Settings › Alerts' Quiet hours picker and Alerts sent not yet seen on the real Mac
+
+The Settings handoff, PR 4: *Quiet hours* became a switch and two hour pickers writing what `.env` has always held (`22-7`, or `off`; a value the watchdog can't read shows as off). *Alerts sent* lost its *Homelab:* prefixes and its `homelab logs …` lines, marks a down alert red even once it cleared, names each app as a link to its log, folds crash output and long update lists, and filters by kind. Proved against the preview only.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** open Settings › Alerts. Set Quiet hours from 11 PM to 6 AM, Save, and run `grep QUIET_HOURS .env`: it reads `QUIET_HOURS=23-6`, and `HEARTBEAT_URL` and the ntfy password lines are unchanged. In *Alerts sent*, click an app's name in a watchdog alert: its page opens at its log. Click *Errors*: only red ones show.
 
 ---
 

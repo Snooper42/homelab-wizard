@@ -169,6 +169,27 @@ func (h *Cmd) phoneReads() map[string]companion.Method {
 			}
 			return nil, err
 		}),
+		// Which old containers Remove old containers would remove (homelab cleanup --json), for its sheet's rows: it
+		// only reads. Volumes are never in it (deleting data stays on the computer).
+		"CleanupPlan": read(func(ctx context.Context, _ []json.RawMessage) (any, error) {
+			lines, err := h.runSelfFor(ctx, time.Minute, "--json", "cleanup")
+			for _, line := range lines {
+				var l struct {
+					Type string          `json:"type"`
+					Data api.CleanupPlan `json:"data"`
+				}
+				if json.Unmarshal([]byte(line), &l) == nil && l.Type == "cleanup-plan" {
+					if l.Data.Containers == nil {
+						l.Data.Containers = []api.CleanupContainer{}
+					}
+					return l.Data, nil
+				}
+			}
+			if err == nil {
+				err = errors.New("Remove old containers said nothing")
+			}
+			return nil, err
+		}),
 		"Backups":       read(func(ctx context.Context, _ []json.RawMessage) (any, error) { return core.Backups(ctx, root) }),
 		"DuplicatiJobs": read(func(ctx context.Context, _ []json.RawMessage) (any, error) { return core.DuplicatiJobs(ctx, root) }),
 		"Alerts":        read(func(ctx context.Context, _ []json.RawMessage) (any, error) { return core.RecentAlerts(ctx, root) }),

@@ -11,6 +11,34 @@ import { assertCleanLayout, popupsWhole } from '../fixtures/layout.mjs';
 import { mirrorSmokes } from '../fixtures/mirror.mjs';
 
 export const shellSmokes = [
+  // The owner (Dec 19): the background job's card flipped between a big white card and a small grey one while Update all
+  // ran, hidden. One look and size now, hovered or not, ticking or done; a hover only tints it; no "Show it" tooltip.
+  { name: "The background job's card keeps one size and look while it runs, hovered or not, and once done", screen: 'status',
+    mock: { homelabDelay: 6000, jobApps: { 'update-all': ['navidrome', 'vikunja'] } }, run: async (page) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.click('button:text-is("Update apps")');
+    await page.click('#cliActions button:text-is("Update all")', { timeout: 8000 });
+    await page.click('#cliActions button:text-is("Hide")', { timeout: 5000 });
+    await page.waitForSelector('#bgJob .bgopen', { timeout: 5000 });
+    const look = () => page.$eval('#bgJob .bgopen', (b) => { const r = b.getBoundingClientRect(), c = getComputedStyle(b), t = getComputedStyle(b.querySelector('.bgtitle'));
+      return { box: `${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.width)}x${Math.round(r.height)}`, style: `${c.padding} ${c.fontSize} ${t.fontSize}/${t.fontWeight} ${c.borderTopWidth} ${c.borderTopColor} ${c.borderRadius}`, bg: c.backgroundColor }; });
+    if (await page.getAttribute('#bgJob .bgopen', 'title')) throw new Error('the card still has a tooltip');
+    const first = await look();
+    const seen = [first];
+    for (let i = 0; i < 4; i++) {
+      await page.hover('#bgJob .bgopen'); await page.waitForTimeout(250); seen.push(await look());
+      await page.mouse.move(700, 400); await page.waitForTimeout(250); seen.push(await look());
+    }
+    await page.waitForSelector('#bgJob .bgjob.done', { timeout: 20000 });
+    seen.push(await look());
+    for (const s of seen) {
+      if (s.box !== first.box) throw new Error(`the card moved or changed size: ${s.box}, was ${first.box}`);
+      if (s.style !== first.style) throw new Error(`the card changed its look: ${s.style}, was ${first.style}`);
+    }
+    // A hover tints it, a little; it never turns another colour family (the sidebar's grey).
+    const tints = new Set(seen.map((s) => s.bg));
+    if (tints.size > 2) throw new Error('more than one hover tint: ' + [...tints].join(' | '));
+  } },
   // The owner (Dec 19, 0.63.3): "jumpy kinda all over when navigating". On the Mac, Settings drew the sidebar's three and
   // the page about 35px higher than Home did: the window's frame itself had scrolled (WebKit gave the sidebar a little
   // more than the window, and a focus or scrollIntoView scrolled it). Only the page and the sidebar's list scroll now.

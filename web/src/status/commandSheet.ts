@@ -13,6 +13,7 @@ import { Buttons, mountSheet, PhoneCode, type SheetButton, type SignInGroup, typ
 import { ReleaseNotes } from './ReleaseNotes';
 import { type FixRow, FixRows, fixLabel, fixRows } from './FixRows';
 import { type UpdateView, UpdateRows, updateView } from './UpdateRows';
+import { afterCleanup, type CleanupRow, CleanupRows, cleanupRows } from './CleanupRows';
 import { pageOpener } from './actions';
 import { versionOf } from '../page/words';
 
@@ -401,4 +402,64 @@ export async function updateFlow() {
   cliButtons(n
     ? [{ label: 'Cancel', onClick: close }, { label: 'Update all', primary: true, onClick: run }]
     : [{ label: 'Update all', onClick: run }, { label: 'Close', primary: true, onClick: close }]);
+}
+
+// Remove old containers (the owner's yes to the mock-up, Dec 19): a row per old container from homelab cleanup --json,
+// Nothing to remove with Close alone when there's none. Remove N runs homelab cleanup --apply (the containers only:
+// volumes never go from here), its log under Show details; then the plan is read again, and each row says Removed.
+export async function cleanupFlow() {
+  if (sheetBusy()) return;
+  const panel = $('cliPanel'), log = $('cliLog'), details = $('cliDetails') as HTMLDetailsElement, plan = $('cliPlan');
+  if (cliStop) cliStop();
+  clearJob('cli');
+  cliProgress(null);
+  panel.hidden = false;
+  log.hidden = false;
+  log.textContent = '';
+  details.open = false;
+  $('cliTitle').textContent = 'Remove old containers';
+  let open = true;
+  const close = () => { open = false; panel.hidden = true; };
+  const draw = (rows: CleanupRow[]) => mountSheet($('cliApps'), vnode(CleanupRows, { rows, logs: () => { details.open = true; } }));
+  mountSheet($('cliApps'), null);
+  plan.textContent = 'Looking…';
+  plan.hidden = false;
+  cliButtons([{ label: 'Cancel', onClick: close }]);
+  let rows: CleanupRow[];
+  try { rows = cleanupRows(await go().CleanupPlan()); } catch (e) { showError(e); close(); return; }
+  if (!open) return;
+  plan.hidden = true;
+  plan.textContent = '';
+  draw(rows);
+  if (!rows.length) {
+    $('cliTitle').textContent = 'Nothing to remove';
+    cliButtons([{ label: 'Close', primary: true, onClick: close }]);
+    return;
+  }
+  const run = async () => {
+    const title = 'Remove old containers';
+    clearJob('cli');
+    runInSheet(title);
+    cliButtons([hideButton]);
+    const off = window.runtime.EventsOn('cli:log', (line) => { log.textContent += line + '\n'; log.scrollTop = log.scrollHeight; });
+    let failed = false;
+    try {
+      await inTurn(title, async () => {
+        startJob('cli');
+        try { await go().Homelab('cleanup', '', true); } catch (err) { failed = true; throw err; } finally { bgEnd(failed); }
+      }, (behind) => { log.textContent += waitWords(behind) + '…\n'; bgProgress(0, waitWords(behind)); });
+    } catch (err) { log.textContent += errorText(err) + '\n'; }
+    if (typeof off === 'function') off();
+    details.open = false;
+    cliProgress(failed ? 'failed' : null);
+    let again: api.CleanupPlan | null = null;
+    try { again = await go().CleanupPlan(); } catch { /* not read: every row says Not removed, its log under Show details */ }
+    const done = afterCleanup(rows, again);
+    draw(done);
+    const gone = done.filter((r) => r.state === 'removed').length;
+    $('cliTitle').textContent = gone ? `Removed ${gone} ${gone === 1 ? 'container' : 'containers'}` : 'Nothing removed';
+    cliButtons([{ label: 'Done', primary: true, onClick: close }]);
+    loadStatus();
+  };
+  cliButtons([{ label: 'Cancel', onClick: close }, { label: `Remove ${rows.length}`, primary: true, onClick: run }]);
 }
