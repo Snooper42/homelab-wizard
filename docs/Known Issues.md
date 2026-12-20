@@ -72,6 +72,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0066 | Home's More… items doing nothing in the real Mac app | Medium | MERGED |
 | ISSUE-0068 | Finances' eye on the web page: a bare *403 Forbidden* | Medium | MERGED |
 | ISSUE-0076 | Remove old containers' rows not yet seen against the real Mac's old containers | Low | MERGED |
+| ISSUE-0081 | Restore test Passed on the card above a failed log (too few settled files) | Medium | MERGED |
 | ISSUE-0080 | Analytics' Processor counting only the apps (3.6% on a Mac at 61%) | Medium | MERGED |
 | ISSUE-0077 | Updating left on Home's tiles after the updates finished | Medium | MERGED |
 | ISSUE-0074 | The window's frame shifting between Settings and the other screens: the fix not yet seen on the real Mac | Medium | MERGED |
@@ -90,6 +91,12 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | MERGED |
 
 ---
+
+## ISSUE-0081: Restore test Passed on the card above a failed log (too few settled files)
+
+The owner's picture (Dec 20): Backups' Restore test said *Passed, 5 minutes ago* while the panel under it said the test failed, its log open: `appdata has too few settled files to test a restore with yet`. That wasn't a failed restore: the job picked (the one tested longest ago) had too few files older than a day. Now `homelab restore-test --auto` gives such a job's turn to the next (`RestoreJobs`), and when none has enough it says *Not ready yet*, exits 0, and notes it (`RestoreLog.lastSkipped` and `skipReason`, new and add-only), never as a drill or a failure. A test that stops before it can record itself (Duplicati unreachable) is recorded as failed, so the card says *Failed* beside it. The panel says the outcome in a few words, its log folded with *Copy log* on a failure, and no red bar. The copies card calls a backup run in the day *Last backup, Today 11:07 AM*, not *Last night*. Tests: `TestRestoreTestSkipsAJobNotReadyYet`, `TestRestoreTestThatStopsIsRecordedFailed`, and the Backups smokes for each outcome.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** Backups › *Test a restore*: the panel says *Restore test passed* (or *Not ready yet*, with its ⓘ on the card), and the card agrees; *Show details* is folded.
 
 ## ISSUE-0080: Analytics' Processor counting only the apps (3.6% on a Mac at 61%)
 

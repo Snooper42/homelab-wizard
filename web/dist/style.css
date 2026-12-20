@@ -4242,3 +4242,7 @@ html:not(.companion) nav[aria-label="Screens"] { overflow:clip; }
 #bgJob .bgjob button.bgopen .bgtitle { font-size:12px; font-weight:600; }
 /* Fix it, Update apps and Remove old containers: the buttons stand clear of the rows above them (the owner, Dec 20: 2px). */
 #cliPanel:has(.fixrows, .fixclear, .updrows) #cliActions { margin-top:14px; }
+
+/* The restore test's Copy log beside Done, not in the middle of the row. */
+#backupCopy { margin-left:auto; }
+#backupCopy + #backupDone { margin-left:-4px; }
