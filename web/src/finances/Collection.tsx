@@ -15,6 +15,30 @@ const cardPaid = (c: finance.Collected) => (c.paid || 0) * Math.max(1, c.count |
 /** Its printing, condition and how many, as one line: "Set A · 4/102 · Near mint · ×2". */
 const cardLine = (c: finance.Collected) => [c.set, c.number, c.grade, (c.count || 1) > 1 ? `×${c.count}` : ''].filter(Boolean).join(' · ') || 'A card';
 
+export type CardSort = 'added' | 'value' | 'change' | 'paid' | 'name' | 'set';
+export const cardSorts: [CardSort, string][] = [['added', 'As added'], ['value', 'Value'], ['change', 'Change'], ['paid', 'Paid'], ['name', 'Name'], ['set', 'Set and grade']];
+const sortKey = 'homelab.finances.cardSort';
+const readCardSort = (): CardSort => { try { const k = localStorage.getItem(sortKey); return cardSorts.some(([s]) => s === k) ? k as CardSort : 'added'; } catch { return 'added'; } };
+const keepCardSort = (k: CardSort) => { try { localStorage.setItem(sortKey, k); } catch { /* not kept: this visit still sorts */ } };
+
+/** The cards in the order picked (the owner, Dec 19): worth, change and paid biggest first, name and set A to Z; a card
+ * with no price or nothing paid after those with one. Read from the plan in memory, never from what the page shows, so
+ * hidden amounts ($•••) sort the same. */
+export function sortCards(cards: finance.Collected[], by: CardSort): finance.Collected[] {
+  if (by === 'added') return cards;
+  const words = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true });
+  const last = (x: number | null, y: number | null) => (x === null ? (y === null ? 0 : 1) : y === null ? -1 : y - x);
+  const change = (c: finance.Collected) => (c.paid && c.price ? (cardWorth(c) - cardPaid(c)) / cardPaid(c) : null);
+  const cmp: Record<Exclude<CardSort, 'added'>, (a: finance.Collected, b: finance.Collected) => number> = {
+    value: (a, b) => last(a.price ? cardWorth(a) : null, b.price ? cardWorth(b) : null),
+    change: (a, b) => last(change(a), change(b)),
+    paid: (a, b) => last(a.paid ? cardPaid(a) : null, b.paid ? cardPaid(b) : null),
+    name: (a, b) => words(a.name, b.name),
+    set: (a, b) => (!a.set !== !b.set ? (a.set ? -1 : 1) : words(a.set || '', b.set || '') || words(a.number || '', b.number || '') || words(a.grade || '', b.grade || '')),
+  };
+  return cards.map((c, i) => ({ c, i })).sort((x, y) => cmp[by](x.c, y.c) || words(x.c.name, y.c.name) || x.i - y.i).map((x) => x.c);
+}
+
 const pictures = new Map<string, Promise<string>>();
 
 const pictureOf = (name: string, read: (name: string) => Promise<string>) => {
@@ -73,6 +97,7 @@ export function updateWords(r: cardprice.Result): string {
 export function CollectionPage({ v, open, edit, read, update }: CollectionProps) {
   const [said, setSaid] = useState('');
   const [busy, setBusy] = useState(false);
+  const [order, setOrder] = useState<CardSort>(readCardSort);
   const run = async () => {
     setBusy(true);
     setSaid('Reading prices from TCGdex…');
@@ -89,7 +114,7 @@ export function CollectionPage({ v, open, edit, read, update }: CollectionProps)
   return (
     <div class="fin">
       <div class="fx-board">
-        <Widget title={<>Collection{cards.length ? <span class="fx-sub"> {cards.length === 1 ? '1 card' : `${cards.length} cards`}{latest ? `, prices from ${dayShort(latest)}` : ''}</span> : null}</>} span="all" kind="fx-collection"
+        <Widget title={<>Collection{cards.length ? <span class="fx-sub fx-collcount"> <span>{cards.length === 1 ? '1 card' : `${cards.length} cards`}{latest ? ',' : ''}</span>{latest && <span> prices from {dayShort(latest)}</span>}</span> : null}</>} span="all" kind="fx-collection"
           actions={<>
             {update && cards.length > 0 && <button type="button" class="small" disabled={busy} onClick={run}>Update prices</button>}
             {edit && <button type="button" class="small" onClick={() => edit()}>Add a card</button>}
@@ -103,9 +128,12 @@ export function CollectionPage({ v, open, edit, read, update }: CollectionProps)
               tip={(i) => <><strong>{dayShort(days[i])}</strong><br />{money(values[i])}</>} />}
           </> : <Empty>{edit ? 'No cards yet: add one with what it says on it, what you paid and what it is worth now. Your cards are kept in their own account, so they count in your net worth.' : 'No cards yet.'}</Empty>}
         </Widget>
-        {!!cards.length && <Widget title="Cards" span="all" kind="fx-cards">
+        {!!cards.length && <Widget title="Cards" span="all" kind="fx-cards"
+          actions={cards.length > 1 ? <select class="fx-cardsort" aria-label="Sort cards" value={order} onChange={(e) => { const k = (e.target as HTMLSelectElement).value as CardSort; keepCardSort(k); setOrder(k); }}>
+            {cardSorts.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+          </select> : undefined}>
           <Rows kind="fx-rows">
-            {cards.map((c) => (
+            {sortCards(cards, order).map((c) => (
               <Row key={c.id} lead={<CardPicture c={c} read={read} />} title={c.name} sub={cardLine(c)}
                 end={c.paid ? <span class="fx-cardpaid muted">paid {money(cardPaid(c))}</span> : undefined}
                 when={<span class="fx-cardworth"><Amount value={cardWorth(c)} form="full" /><Gain worth={cardWorth(c)} paid={cardPaid(c)} /></span>} whenPlain
