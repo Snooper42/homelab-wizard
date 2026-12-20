@@ -505,4 +505,19 @@ export const homeAnalyticsSmokes = [
     if (said !== '13 of 16 GB') throw new Error("Home's memory line: " + said);
     if (!/^Apps: /.test(await card.locator('.antbar').getAttribute('title') || '')) throw new Error("the apps' part is not on hover");
   } },
+  { name: "Analytics: Processor says how busy the machine is, the apps' part in its bar", screen: 'status', mock: { usageSeries, machine: { free: 412e9, total: 994e9, low: false, power: 'plugged', keptAwake: true, cpuUsed: 61 } }, run: async (page) => {
+    await toStatusPart(page, 'analytics');
+    await page.waitForSelector('#antCpu .antfig:has-text("61")', { timeout: 8000 });
+    const fig = (await page.textContent('#antCpu .antfig')).replace(/\s+/g, ' ').trim();
+    if (fig !== '61.0% in use') throw new Error('the figure: ' + fig);
+    const apps = await page.getAttribute('#antCpu .antmeter > .cpu', 'title');
+    const rest = await page.getAttribute('#antCpu .antmeter > .other', 'title');
+    if (!/^Apps · /.test(apps || '') || !/^Everything else · /.test(rest || '')) throw new Error(`the bar's parts: ${apps} | ${rest}`);
+    if ((await page.getAttribute('#antCpu .antmeter', 'aria-label')) !== '61.0% in use') throw new Error('its label: ' + await page.getAttribute('#antCpu .antmeter', 'aria-label'));
+  } },
+  { name: "Analytics: Processor gives the apps' sum where the machine's can't be told", screen: 'status', mock: { usageSeries }, run: async (page) => {
+    await toStatusPart(page, 'analytics');
+    await page.waitForSelector('#antCpu .antmeter > .cpu', { timeout: 8000 });
+    if (await page.locator('#antCpu .antmeter > .other').count()) throw new Error('an Everything else part with no machine figure');
+  } },
 ];
