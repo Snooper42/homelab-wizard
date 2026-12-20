@@ -609,7 +609,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       const key = (it) => (by === 'title' ? it.title.toLowerCase() : by === 'artist' ? (it.artist || it.sub || '').toLowerCase() : by === 'year' ? it.year || '' : by === 'size' ? it.size || 0 : -it.added);
       match.sort((a, b) => { const x = key(a), y = key(b); const c = x < y ? -1 : x > y ? 1 : a.id < b.id ? -1 : 1; return desc ? -c : c; });
       (M.tidyItemCalls ??= []).push([kind, query, sortBy, offset, limit, only || '']);
-      return later({ kind, total: match.length, items: match.slice(offset, offset + limit) });
+      return later({ kind, total: match.length, items: match.slice(offset, offset + limit) }, M.tidyItemsDelay ?? 40); // a slow first read: M.tidyItemsDelay
     },
     // Overview's covers: M.tidyArt[kind] when set, else three made-up covers in the library's shape (none for comics).
     TidyArtwork: (kind) => later(M.tidyArt?.[kind] ?? (kind === 'comics' ? [] : [0, 1, 2].map((i) => {

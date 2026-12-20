@@ -27056,6 +27056,11 @@ ${pays}
           /* @__PURE__ */ a3("span", { role: "cell", class: "tidycovercell", children: /* @__PURE__ */ a3(Cover, { kind, it }) }),
           cols.map((c4, i3) => /* @__PURE__ */ a3("span", { role: "cell", class: i3 === 0 ? "t" : (c4.r ? "r " : "") + (c4.cls?.(it) || "muted"), children: c4.cell(it) }, i3))
         ] }, it.id)),
+        !got && !why && /* @__PURE__ */ a3("div", { role: "row", class: "tidyempty tidyreading", children: /* @__PURE__ */ a3("span", { role: "cell", class: "muted", children: [
+          "Reading your ",
+          label.toLowerCase(),
+          "…"
+        ] }) }),
         got && !items.length && /* @__PURE__ */ a3("div", { role: "row", class: "tidyempty", children: /* @__PURE__ */ a3("span", { role: "cell", class: "muted", children: query3 ? `No ${one} matches “${query3}”.` : empty }) })
       ] }),
       total > PAGE && /* @__PURE__ */ a3("div", { class: "tidypager", children: [

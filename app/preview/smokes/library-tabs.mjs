@@ -725,4 +725,13 @@ export const libraryTabsSmokes = [
     await page.fill('#tidy .tidyalbums input[type=search]', 'Rumours');
     await page.waitForSelector('#tidy .tidytr[title]:has-text("Rumours") .warn:text-is("0/11")', { timeout: 3000 });
   } },
+  // The first read of a big library on a USB drive takes a while (the owner, Dec 20: "it just took a bit to index"): the
+  // table says it is reading, not an empty table, then the albums.
+  { name: 'Library: a slow first read says Reading your albums…, then shows them', screen: 'tidy', mock: { folded: true, tidyItemsDelay: 1500 }, run: async (page) => {
+    await tidyTab(page, 'Music');
+    await page.waitForSelector('#tidy .tidyreading:has-text("Reading your albums…")', { timeout: 1200 });
+    if (await page.locator('#tidy .tidyempty:has-text("No albums here yet")').count()) throw new Error('No albums here yet while it reads');
+    await page.waitForSelector('#tidy .tidytr[title]', { timeout: 5000 });
+    if (await page.locator('#tidy .tidyreading').count()) throw new Error('Reading… stayed with the albums in');
+  } },
 ];

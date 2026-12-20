@@ -1,7 +1,7 @@
 // Movies' and TV's pages in Music's shape (the owner's pick, Dec 20): one line for what Tdarr is shrinking (how fast, and
 // Apply smaller files), To do, Genres, TV's missing episodes and Recently done folded to a line each, then every film or
 // show in a table with no state column (the owner: no status column): the filters across its top say which could shrink,
-// are shrinking, or (TV) miss episodes. Decypharr's links and .strm streams are never listed or counted.
+// are shrinking, or (TV) miss episodes. Decypharr's links and .strm streams are never counted in a size or shrunk.
 import type { TidyActions, TidyJob } from './types';
 import { about, count, factsOf, languages, last, n, size, tdarrAway } from './words';
 import { Go, LibIcon, OnHost } from './shared';

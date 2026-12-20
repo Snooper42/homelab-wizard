@@ -111,6 +111,8 @@ export function ItemTable({ act, kind, cols, find, empty, one, filters, label, c
             {cols.map((c, i) => <span key={i} role="cell" class={(i === 0 ? 't' : (c.r ? 'r ' : '') + (c.cls?.(it) || 'muted'))}>{c.cell(it)}</span>)}
           </div>
         ))}
+        {/* The first read of a big library on a USB drive takes a while: say so, rather than an empty table. */}
+        {!got && !why && <div role="row" class="tidyempty tidyreading"><span role="cell" class="muted">Reading your {label.toLowerCase()}…</span></div>}
         {got && !items.length && <div role="row" class="tidyempty"><span role="cell" class="muted">{query ? `No ${one} matches “${query}”.` : empty}</span></div>}
       </div>
       {total > PAGE && (
