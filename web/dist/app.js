@@ -16504,6 +16504,20 @@
     } catch {
     }
   };
+  var sortChoices = [
+    ["date:false", "Newest first"],
+    ["date:true", "Oldest first"],
+    ["amount:true", "Amount, most out first"],
+    ["amount:false", "Amount, most in first"],
+    ["payee:true", "Payee, A to Z"],
+    ["category:true", "Category, A to Z"],
+    ["account:true", "Account, A to Z"]
+  ];
+  var sortValue = (x3) => sortChoices.some(([k3]) => k3 === `${x3.by}:${x3.up}`) ? `${x3.by}:${x3.up}` : `${x3.by}:true`;
+  var sortOf = (k3) => {
+    const [by, up] = k3.split(":");
+    return { by, up: up === "true" };
+  };
   var columns = [["date", "Date", false], ["payee", "Payee", true], ["category", "Category", true], ["account", "Account", true], ["amount", "Amount", true]];
   var opening = {};
   var showTransactions = (f4) => {
@@ -16880,7 +16894,8 @@
                 filtered && /* @__PURE__ */ a3("span", { class: "fx-txtotal", children: [
                   "Together ",
                   /* @__PURE__ */ a3(Amount, { value: shown10.filter((t3) => !t3.to || account).reduce((s3, t3) => s3 + (account && t3.to === account ? -amt(t3) : amt(t3)), 0), form: "full", sign: true })
-                ] })
+                ] }),
+                /* @__PURE__ */ a3("select", { class: "fx-txsortpick", "aria-label": "Sort", value: sortValue(sort), onChange: (e3) => setSort(sortOf(e3.target.value)), children: sortChoices.map(([k3, label]) => /* @__PURE__ */ a3("option", { value: k3, children: label }, k3)) })
               ] }),
               !!shown10.length && /* @__PURE__ */ a3("div", { class: "fx-txhead", role: "group", "aria-label": "Sort the transactions by", children: [
                 columns.map(([by, label, up]) => {

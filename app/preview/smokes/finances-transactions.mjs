@@ -4,6 +4,37 @@ import { finances, ledger, reviewLedger } from '../fixtures/finances.mjs';
 import { finAdd, finCardPage, finMore, finTab } from '../fixtures/steps-finances.mjs';
 
 export const financesTransactionsSmokes = [
+  // The owner (Dec 19), at a split window's width: the buttons wrapped raggedly, the filters cut to "Every a…", and the
+  // column names that sort were hidden, so nothing sorted. A Sort pop-up there, the filters whole, the buttons from the left.
+  { name: 'Finances › Transactions, narrow: a Sort pop-up, filters whole, buttons from the left; wide: the columns sort, no pop-up', screen: 'finances', run: async (page) => {
+    await page.setViewportSize({ width: 780, height: 800 });
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    const pick = page.locator('.fx-transactions .fx-txsortpick');
+    await pick.waitFor({ state: 'visible', timeout: 5000 });
+    if (await page.locator('.fx-transactions .fx-txhead').isVisible()) throw new Error('the column names show at 780 as well as the pop-up');
+    const first = () => page.$$eval('.fx-transactions .fx-rows li', (ls) => ls.slice(0, 1).map((l) => l.querySelector('.grow strong, strong')?.textContent.trim())[0]);
+    await pick.selectOption('amount:true');
+    if ((await first()) !== 'Roth IRA') throw new Error('most out first: ' + await first());
+    await pick.selectOption('amount:false');
+    if ((await first()) !== "Jordan's paycheck") throw new Error('most in first: ' + await first());
+    // The same order with the amounts hidden: sorted from the ledger, not the page's words.
+    await page.click('button[aria-label="Hide amounts"]', { timeout: 5000 });
+    await page.waitForFunction(() => /•••/.test(document.querySelector('.fx-transactions .fx-rows li')?.textContent || ''), null, { timeout: 3000 });
+    if ((await first()) !== "Jordan's paycheck") throw new Error('hidden, most in first: ' + await first());
+    await pick.selectOption('payee:true');
+    const payees = await page.$$eval('.fx-transactions .fx-rows li', (ls) => ls.map((l) => l.querySelector('.grow strong, strong')?.textContent.trim()));
+    if (payees.join('|') !== payees.slice().sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' })).join('|')) throw new Error('payee A to Z: ' + payees.join(', '));
+    // The filters each at least 150px, none cut; the buttons on a row of their own, starting under the title.
+    const narrow = await page.$$eval('.fx-txselects > select', (ss) => ss.filter((x) => x.checkVisibility()).map((x) => Math.round(x.getBoundingClientRect().width)).filter((w) => w < 150));
+    if (narrow.length) throw new Error('a filter cut narrow: ' + narrow.join(', '));
+    const [title, btn] = await page.evaluate(() => [document.querySelector('.fx-transactions > .row > h2'), document.querySelector('.fx-transactions > .row > .fx-actions > button')].map((e) => Math.round(e.getBoundingClientRect().left)));
+    if (btn !== title) throw new Error(`the buttons start at ${btn}, the title at ${title}`);
+    // Wide: the column names sort; the pop-up goes, the choice kept.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.waitForSelector('.fx-transactions .fx-txhead', { state: 'visible', timeout: 5000 });
+    if (await pick.isVisible()) throw new Error('the Sort pop-up shows beside the column names');
+    if ((await page.getAttribute('.fx-txcol-payee', 'aria-pressed')) !== 'true') throw new Error('the payee sort was not kept for the columns');
+  } },
   // Quick add: N from anywhere in
   // Finances, who and how much, what it guessed on one line (the payee's last category and account, today), Enter saves.
   { name: 'Finances: quick add, two fields and Enter', screen: 'finances', run: async (page) => {

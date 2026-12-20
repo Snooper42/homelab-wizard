@@ -69,6 +69,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 
 <!-- The iPhone and iPad app (lane 4): add a line just below this one. -->
 - **Heavy apps, said in place:** an app holding over twice its usual memory (and over 1 GB) says *Using 2.8 GB* in amber on its tile, where Restart and Stop are a click away in its ⋯ menu.
+- **Transactions in a narrow window:** a *Sort* pop-up (newest, oldest, amount, payee, category, account) where the column names that sort are hidden; the filters stay whole and the buttons sit in a row from the left.
 - **Backups' Each app sorts:** click *App*, *Last backup* or *Size* to sort within each group (biggest or newest first, then the other way, then back).
 - **Collection sorts its cards:** by value, change, what you paid, name, or set and grade; the title keeps *prices from Dec 13* whole in a narrow window.
 - **Remove old containers, as a list:** Home's *More… › Clean up old containers* shows a row per old container (its app's logo, name and old image) with *Remove N*, then *Removed ✓* on each; the command's words wait under *Show details*.
