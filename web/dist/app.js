@@ -21035,6 +21035,36 @@
   var cardWorth = (c4) => (c4.price || 0) * Math.max(1, c4.count || 1);
   var cardPaid = (c4) => (c4.paid || 0) * Math.max(1, c4.count || 1);
   var cardLine = (c4) => [c4.set, c4.number, c4.grade, (c4.count || 1) > 1 ? `×${c4.count}` : ""].filter(Boolean).join(" · ") || "A card";
+  var cardSorts = [["added", "As added"], ["value", "Value"], ["change", "Change"], ["paid", "Paid"], ["name", "Name"], ["set", "Set and grade"]];
+  var sortKey2 = "homelab.finances.cardSort";
+  var readCardSort = () => {
+    try {
+      const k3 = localStorage.getItem(sortKey2);
+      return cardSorts.some(([s3]) => s3 === k3) ? k3 : "added";
+    } catch {
+      return "added";
+    }
+  };
+  var keepCardSort = (k3) => {
+    try {
+      localStorage.setItem(sortKey2, k3);
+    } catch {
+    }
+  };
+  function sortCards(cards, by) {
+    if (by === "added") return cards;
+    const words6 = (a4, b) => a4.localeCompare(b, void 0, { sensitivity: "base", numeric: true });
+    const last3 = (x3, y3) => x3 === null ? y3 === null ? 0 : 1 : y3 === null ? -1 : y3 - x3;
+    const change = (c4) => c4.paid && c4.price ? (cardWorth(c4) - cardPaid(c4)) / cardPaid(c4) : null;
+    const cmp = {
+      value: (a4, b) => last3(a4.price ? cardWorth(a4) : null, b.price ? cardWorth(b) : null),
+      change: (a4, b) => last3(change(a4), change(b)),
+      paid: (a4, b) => last3(a4.paid ? cardPaid(a4) : null, b.paid ? cardPaid(b) : null),
+      name: (a4, b) => words6(a4.name, b.name),
+      set: (a4, b) => !a4.set !== !b.set ? a4.set ? -1 : 1 : words6(a4.set || "", b.set || "") || words6(a4.number || "", b.number || "") || words6(a4.grade || "", b.grade || "")
+    };
+    return cards.map((c4, i3) => ({ c: c4, i: i3 })).sort((x3, y3) => cmp[by](x3.c, y3.c) || words6(x3.c.name, y3.c.name) || x3.i - y3.i).map((x3) => x3.c);
+  }
   var pictures = /* @__PURE__ */ new Map();
   var pictureOf = (name, read) => {
     if (!pictures.has(name)) pictures.set(name, read(name).catch((e3) => {
@@ -21093,6 +21123,7 @@
   function CollectionPage({ v: v3, open: open4, edit, read, update }) {
     const [said2, setSaid] = s2("");
     const [busy3, setBusy] = s2(false);
+    const [order2, setOrder] = s2(readCardSort);
     const run2 = async () => {
       setBusy(true);
       setSaid("Reading prices from TCGdex…");
@@ -21117,10 +21148,16 @@
         {
           title: /* @__PURE__ */ a3($2, { children: [
             "Collection",
-            cards.length ? /* @__PURE__ */ a3("span", { class: "fx-sub", children: [
+            cards.length ? /* @__PURE__ */ a3("span", { class: "fx-sub fx-collcount", children: [
               " ",
-              cards.length === 1 ? "1 card" : `${cards.length} cards`,
-              latest2 ? `, prices from ${dayShort(latest2)}` : ""
+              /* @__PURE__ */ a3("span", { children: [
+                cards.length === 1 ? "1 card" : `${cards.length} cards`,
+                latest2 ? "," : ""
+              ] }),
+              latest2 && /* @__PURE__ */ a3("span", { children: [
+                " prices from ",
+                dayShort(latest2)
+              ] })
             ] }) : null
           ] }),
           span: "all",
@@ -21168,29 +21205,42 @@
           ]
         }
       ),
-      !!cards.length && /* @__PURE__ */ a3(Widget, { title: "Cards", span: "all", kind: "fx-cards", children: [
-        /* @__PURE__ */ a3(Rows, { kind: "fx-rows", children: cards.map((c4) => /* @__PURE__ */ a3(
-          Row,
-          {
-            lead: /* @__PURE__ */ a3(CardPicture, { c: c4, read }),
-            title: c4.name,
-            sub: cardLine(c4),
-            end: c4.paid ? /* @__PURE__ */ a3("span", { class: "fx-cardpaid muted", children: [
-              "paid ",
-              money(cardPaid(c4))
-            ] }) : void 0,
-            when: /* @__PURE__ */ a3("span", { class: "fx-cardworth", children: [
-              /* @__PURE__ */ a3(Amount, { value: cardWorth(c4), form: "full" }),
-              /* @__PURE__ */ a3(Gain, { worth: cardWorth(c4), paid: cardPaid(c4) })
-            ] }),
-            whenPlain: true,
-            onOpen: () => open4(c4.id),
-            openLabel: "its page"
-          },
-          c4.id
-        )) }),
-        /* @__PURE__ */ a3("p", { class: "fx-sub", children: update ? "Update prices reads TCGplayer's prices from TCGdex, sending only each card's name: never what you paid or how many. A card kept at your own price is never looked up." : "Each card is worth the price set for it." })
-      ] })
+      !!cards.length && /* @__PURE__ */ a3(
+        Widget,
+        {
+          title: "Cards",
+          span: "all",
+          kind: "fx-cards",
+          actions: cards.length > 1 ? /* @__PURE__ */ a3("select", { class: "fx-cardsort", "aria-label": "Sort cards", value: order2, onChange: (e3) => {
+            const k3 = e3.target.value;
+            keepCardSort(k3);
+            setOrder(k3);
+          }, children: cardSorts.map(([k3, label]) => /* @__PURE__ */ a3("option", { value: k3, children: label }, k3)) }) : void 0,
+          children: [
+            /* @__PURE__ */ a3(Rows, { kind: "fx-rows", children: sortCards(cards, order2).map((c4) => /* @__PURE__ */ a3(
+              Row,
+              {
+                lead: /* @__PURE__ */ a3(CardPicture, { c: c4, read }),
+                title: c4.name,
+                sub: cardLine(c4),
+                end: c4.paid ? /* @__PURE__ */ a3("span", { class: "fx-cardpaid muted", children: [
+                  "paid ",
+                  money(cardPaid(c4))
+                ] }) : void 0,
+                when: /* @__PURE__ */ a3("span", { class: "fx-cardworth", children: [
+                  /* @__PURE__ */ a3(Amount, { value: cardWorth(c4), form: "full" }),
+                  /* @__PURE__ */ a3(Gain, { worth: cardWorth(c4), paid: cardPaid(c4) })
+                ] }),
+                whenPlain: true,
+                onOpen: () => open4(c4.id),
+                openLabel: "its page"
+              },
+              c4.id
+            )) }),
+            /* @__PURE__ */ a3("p", { class: "fx-sub", children: update ? "Update prices reads TCGplayer's prices from TCGdex, sending only each card's name: never what you paid or how many. A card kept at your own price is never looked up." : "Each card is worth the price set for it." })
+          ]
+        }
+      )
     ] }) });
   }
   function CardPage({ v: v3, id: id2, done, edit, read, prices }) {

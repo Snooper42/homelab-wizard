@@ -4207,6 +4207,12 @@ html #settings .setbox > .setting > .quietpick > .switch { margin:0 4px 0 0; }
   .fx-txselects > select { flex:1 1 150px; }
 }
 
+/* Finances › Collection: "15 cards," and "prices from Dec 13" each kept whole, so a narrow title wraps between them, never
+ * a date's number alone (the owner, Dec 19). */
+.fx-collcount > span { white-space:nowrap; }
+.fx-cardsort { font:inherit; font-size:13px; min-height:30px; padding:4px 8px; border:1px solid var(--line-strong); border-radius:8px; background:var(--panel); color:var(--text); }
+.fx-cardsort:focus { outline:2px solid var(--fin-accent); outline-offset:0; border-color:var(--fin-accent); }
+
 /* The window's frame never scrolls, whatever an engine makes of its heights (the owner, Dec 19: "jumpy kinda all over"):
  * on the Mac, Settings drew the sidebar and the page about 35px higher than Home, the sidebar's box scrolled by a focus or
  * a scrollIntoView. Only the page (main) and the sidebar's list (.navbody) scroll; clip, unlike hidden, can't be scrolled. */
