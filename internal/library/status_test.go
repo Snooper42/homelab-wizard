@@ -71,6 +71,13 @@ func TestReadGamesCountsSetsOnce(t *testing.T) {
 	for _, p := range g.Platforms {
 		got[p.Slug] = p.Games
 	}
+	bios := map[string]int{}
+	for _, p := range g.Platforms {
+		bios[p.Slug] = p.Bios
+	}
+	if bios["psx"] != 1 || bios["snes"] != 0 {
+		t.Errorf("bios: %v", bios)
+	}
 	if !g.Found || g.NotSetUp || got["snes"] != 2 || got["psx"] != 1 || got["ps3"] != 1 || len(got) != 3 || g.Games != 4 || g.Platforms[0].Slug != "snes" {
 		t.Errorf("%+v", g)
 	}

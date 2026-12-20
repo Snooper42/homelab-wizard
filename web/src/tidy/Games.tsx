@@ -7,6 +7,7 @@ import type { TidyActions } from './types';
 import { count, lead, unit } from './words';
 import { HideButton, LibIcon, looks } from './shared';
 import { Standing } from './Standing';
+import { Art } from './Overview';
 
 /** RomM's platform folders by name (its slugs); one not here reads as its folder, upper-cased. */
 const PLATFORMS: Record<string, string> = {
@@ -32,13 +33,14 @@ export function GamesTab({ d, act }: { d: library.TidyUp; act: TidyActions }) {
         <Widget title={<><LibIcon kind="games" />Games</>} span="all" kind={'tidyhero ' + hue(looks.games.hue)} actions={<HideButton kind="games" act={act} />}>
           <div class="tidyherorow">
             <span class="muted tidyfolder">{g.folder}</span>
+            <Art kind="games" act={act} />
             <dl class="tidyfacts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
           </div>
         </Widget>
         <Widget title="Platforms" span="all" kind="fx-renewing tidyplatforms">
           {platforms.length ? (
             <Rows kind="tidyplatformrows">
-              {platforms.map((p) => <Row key={p.slug} title={platformName(p.slug)} sub={`roms/${p.slug}`} end={<span class="fx-amount">{count(p.games, 'game')}</span>} />)}
+              {platforms.map((p) => <Row key={p.slug} title={platformName(p.slug)} sub={`roms/${p.slug}${p.bios ? ' · ' + count(p.bios, 'BIOS file') : ''}`} end={<span class="fx-amount">{count(p.games, 'game')}</span>} />)}
             </Rows>
           ) : <Empty>No platform folders in roms yet.</Empty>}
         </Widget>

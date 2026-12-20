@@ -94,8 +94,29 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0056 | Setup's three stages and Worth doing not yet seen on the real Mac's steps | Low | MERGED |
 | ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | MERGED |
 | ISSUE-0084 | Library's Not set up, Folder not found, Hide and Games not yet seen against the real Mac's drive | Medium | MERGED |
+| ISSUE-0085 | Library Overview's covers not yet read from the real Mac's libraries | Low | MERGED |
+| ISSUE-0086 | Library's pages on one shell not yet seen in the real Mac app | Low | MERGED |
+| ISSUE-0087 | Games' box art not yet read from the real Mac's RomM | Low | MERGED |
 
 ---
+
+## ISSUE-0087: Games' box art not yet read from the real Mac's RomM
+
+The owner's Library hand-off (PR 5, read-only part): Games' tile and page show up to three box art images from RomM's own data (`appdata/romm/resources/roms/{platform}/{rom}/cover/big.png` in the homelab folder, as `stacks/romm` mounts it), shown whole (`object-fit: contain`); each platform says how many files its `bios/{platform}` folder holds. Both are read only (`TidyArtwork`, `TidyUp.games`); the ROMs' folder is only listed. Filing Inbox downloads into `roms/{platform}/` and a duplicate check with Trash and Undo are not in this release: they wait for the next session, which must keep multi-file sets together, never touch saves or BIOS, and never strip a filename's tags.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** with RomM's scan done, open Library › Games: three box art images beside the counts, none cropped; PlayStation (or another platform with BIOS) says *N BIOS files*, matching Finder's count of `/Volumes/Hobbies/games/bios/psx`.
+
+## ISSUE-0086: Library's pages on one shell not yet seen in the real Mac app
+
+The owner's Library hand-off (PR 3 and PR 4): every library's page has one shape (`LibraryTab.tsx`, `.tidydash`): the header across, with Music's five steps until Step 5 (the old library freed); *Can be tidier*, *Shrinking* and the books review on the left; *Genres*, *Space* and *Recently done* on the right, one column in a narrow window. Books opens on *N books could look tidier · Look…*; the review opens on *Look…* (or *Review again*), and stays open once applied, with its *Undo the last apply*. TV's shrinking and *Remove extras…*, and Comics' Comic Vine check, are the same rows and cards as before. Decypharr and TorBox streams aren't shown or touched.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** open Library › Music: the five steps with Step 5 next, *Can be tidier* on the left and *Genres* on the right. Library › Books: *104 books could look tidier* with *Look…*, and no empty review box; *Look…* opens the review. Library › TV while Tdarr shrinks: *Shrinking* on the left with the episode on and how long.
+
+## ISSUE-0085: Library Overview's covers not yet read from the real Mac's libraries
+
+The owner's Library hand-off (PR 2): Overview opens on three figures, its *Needs your OK* names open their library, *Undo* is its own card (every run that can still be put back, not only the last six lines), and each library's tile fans out up to three covers. The covers come from `TidyArtwork` (`internal/library/artwork.go`): a bounded look (at most 80 folders, three deep, newest first) for the cover files the apps keep beside the media (`cover`, `poster`, `folder`, `front`, `album` as .jpg or .png), each opened read only and shrunk to a 240-pixel JPEG in memory, kept an hour. Nothing in a library is written; Games and comics show none (RomM keeps its box art in its own data; comics keep theirs inside the .cbz).
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** open Library: Music's tile shows three album covers from the albums changed most recently, Movies and TV posters, Books Calibre covers. On a slow drive the tiles show at once and the covers a moment later. In Finder, the cover files' modified dates are unchanged.
 
 ## ISSUE-0084: Library's Not set up, Folder not found, Hide and Games not yet seen against the real Mac's drive
 

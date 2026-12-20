@@ -2125,7 +2125,7 @@
     const nights = o4.nights || [];
     const cols = (nights.length ? 5 : 4) + 1;
     if (!groups4.length) return /* @__PURE__ */ a3("tr", { children: /* @__PURE__ */ a3("td", { colSpan: cols, class: "muted", children: "No installed app has a database to dump yet." }) });
-    const opens = (c4) => !!(openApp2 && c4.app && apps2?.[c4.app] && apps2[c4.app].state !== "missing");
+    const opens2 = (c4) => !!(openApp2 && c4.app && apps2?.[c4.app] && apps2[c4.app].state !== "missing");
     return /* @__PURE__ */ a3($2, { children: [
       ["colhead", "colhead colhead2"].map((cls) => /* @__PURE__ */ a3("tr", { class: cls, children: [
         /* @__PURE__ */ a3(SortHead, { cls: "name", label: "App", by: "name", sort, set: setSort, hidden: cls !== "colhead" }),
@@ -2150,7 +2150,7 @@
             /* @__PURE__ */ a3("span", { class: "n", children: String(g3.copies.length) }),
             !open4 && g3.note && /* @__PURE__ */ a3("span", { class: "names", children: g3.note })
           ] }) }, "g:" + g3.key),
-          ...open4 ? sortCopies(g3.copies, sort).map((c4) => /* @__PURE__ */ a3("tr", { class: "copy " + c4.state + (c4.shrank ? " shrank" : "") + (opens(c4) ? " opens" : ""), onClick: opens(c4) ? () => openApp2(c4.app) : void 0, children: [
+          ...open4 ? sortCopies(g3.copies, sort).map((c4) => /* @__PURE__ */ a3("tr", { class: "copy " + c4.state + (c4.shrank ? " shrank" : "") + (opens2(c4) ? " opens" : ""), onClick: opens2(c4) ? () => openApp2(c4.app) : void 0, children: [
             /* @__PURE__ */ a3("td", { class: "name", children: [
               c4.shrank && /* @__PURE__ */ a3("span", { class: "dot bad", title: "Under half the night before's" }),
               /* @__PURE__ */ a3(AppMark, { id: c4.app, name: c4.name, icon: "", small: true }),
@@ -2172,7 +2172,7 @@
             ] }),
             /* @__PURE__ */ a3("td", { class: "kept muted", children: c4.count ? `${c4.count} kept` : "—" }),
             !!nights.length && /* @__PURE__ */ a3("td", { class: "nights", "aria-label": `The last ${Math.min(7, nights.length)} nights`, children: appNights(nights, c4.app || c4.id).map((n4) => /* @__PURE__ */ a3("span", { class: "dot " + resultTone(n4.result), title: `${nightDate(n4.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}: ${n4.result || "not copied yet"}` }, n4.date)) }),
-            /* @__PURE__ */ a3("td", { class: "go", children: opens(c4) && /* @__PURE__ */ a3("button", { type: "button", class: "iconbtn", "aria-label": `Open ${c4.name}`, onClick: (e3) => {
+            /* @__PURE__ */ a3("td", { class: "go", children: opens2(c4) && /* @__PURE__ */ a3("button", { type: "button", class: "iconbtn", "aria-label": `Open ${c4.name}`, onClick: (e3) => {
               e3.stopPropagation();
               openApp2(c4.app);
             }, children: "›" }) })
@@ -16910,7 +16910,7 @@
       const what2 = catOf(t3);
       const catHue = t3.category || t3.splits?.length ? categoryHue(t3.splits?.length ? t3.splits[0].category : t3.category, v3.categories) : 0;
       const on2 = picking && picked.has(t3.id);
-      const opens = picking ? (e3) => toggle2(t3.id, e3.shiftKey) : edit ? () => edit("transaction", t3.id) : t3.receipt && readReceipt ? () => look4(t3) : void 0;
+      const opens2 = picking ? (e3) => toggle2(t3.id, e3.shiftKey) : edit ? () => edit("transaction", t3.id) : t3.receipt && readReceipt ? () => look4(t3) : void 0;
       const open4 = !picking && seen2?.id === t3.id ? seen2 : null;
       return /* @__PURE__ */ a3($2, { children: [
         /* @__PURE__ */ a3(
@@ -16958,9 +16958,9 @@
             ] }),
             when: /* @__PURE__ */ a3(Amount, { value: t3.amount, sign: t3.amount > 0, tone: t3.amount > 0 && !t3.to ? "in" : "", form: "full", currency: a4?.currency }),
             whenPlain: true,
-            onOpen: opens,
+            onOpen: opens2,
             pressed: picking ? on2 : void 0,
-            openLabel: picking ? void 0 : edit ? "edit" : opens ? open4 ? "hide the receipt" : "see the receipt" : void 0
+            openLabel: picking ? void 0 : edit ? "edit" : opens2 ? open4 ? "hide the receipt" : "see the receipt" : void 0
           }
         ),
         open4 && /* @__PURE__ */ a3("li", { class: "fx-receiptshown", children: open4.url ? /* @__PURE__ */ a3(ReceiptView, { url: open4.url }) : open4.problem ? /* @__PURE__ */ a3("span", { class: "formerr bad", role: "alert", children: open4.problem }) : /* @__PURE__ */ a3("span", { class: "muted", role: "status", children: "Reading the receipt…" }) })
@@ -21875,7 +21875,7 @@ ${pays}
     const most2 = groups4[0]?.amount || 1;
     const spent = groups4.reduce((s3, g3) => s3 + g3.amount, 0);
     const inMonth = key8 === "month" || key8 === "last" ? r3.from.slice(0, 7) : void 0;
-    const opens = (f4) => open4 ? () => open4({ ...f4, month: inMonth }) : void 0;
+    const opens2 = (f4) => open4 ? () => open4({ ...f4, month: inMonth }) : void 0;
     return /* @__PURE__ */ a3("div", { class: "fin", children: /* @__PURE__ */ a3("div", { class: "fx-board", children: [
       /* @__PURE__ */ a3(Widget, { title: picked ? `Reports, tagged ${picked}` : "Reports", span: "all", kind: "fx-reportsum", actions: /* @__PURE__ */ a3($2, { children: [
         !!tags.length && /* @__PURE__ */ a3("select", { class: "fx-reporttag", "aria-label": "Tag", value: picked, onChange: (e3) => setTag(e3.target.value), children: [
@@ -21904,7 +21904,7 @@ ${pays}
               sub: [`${Math.round(g3.amount / (spent || 1) * 100)}% of the spending`, ...g3.children.map((c4) => `${c4.name} ${money(c4.amount)}`)].join(" · "),
               when: /* @__PURE__ */ a3(Amount, { value: g3.amount, form: "full" }),
               whenPlain: true,
-              onOpen: g3.name === "No category" ? void 0 : opens({ category: g3.name }),
+              onOpen: g3.name === "No category" ? void 0 : opens2({ category: g3.name }),
               openLabel: "see its transactions",
               children: /* @__PURE__ */ a3("span", { class: "fx-budgetbar fx-catbar" + (hue2 ? " fx-h" + hue2 : ""), "aria-hidden": "true", children: /* @__PURE__ */ a3("span", { style: { width: `${Math.max(1, g3.amount / most2 * 100)}%` } }) })
             },
@@ -21919,7 +21919,7 @@ ${pays}
             sub: plural(p3.count, "time"),
             when: /* @__PURE__ */ a3(Amount, { value: p3.amount, form: "full" }),
             whenPlain: true,
-            onOpen: opens({ q: p3.payee }),
+            onOpen: opens2({ q: p3.payee }),
             openLabel: "see its transactions"
           },
           p3.payee
@@ -25843,7 +25843,7 @@ ${pays}
     const flags = staleFlags(s3);
     const title = jobTitle(s3.kind, s3.action, flags), what2 = `${s3.kind} ${s3.action}`;
     if (!flags) return { say: "Start Add lyrics or Tidy lyrics again from Music: it picks up where it left off." };
-    if (what2 === "books apply") return { label: "Open the review", run: () => pick("books") };
+    if (what2 === "books apply") return { label: "Open the review", run: () => act.review() };
     if (what2 === "trash restore") return { say: "Press Undo beside it in Recently done again: what's back stays back." };
     const asks = {
       "music finalize": "Navidrome is paused again while the swap finishes.",
@@ -26142,13 +26142,22 @@ ${pays}
     return out;
   }
   var ours = (tab3, kind) => kind === tab3 || tab3 === "music" && kind === "lyrics" || tab3 === "audiobooks" && kind === "podcasts";
-  function TodoRows({ todos, job: job2 }) {
+  var opens = (kind) => kind === "lyrics" ? "music" : LIBRARIES.includes(kind) ? kind : void 0;
+  function TodoRows({ todos, job: job2, pick }) {
     const first = todos.findIndex((t3) => t3.go && !t3.go.quiet && !t3.go.risky && !t3.go.onHost);
     let warned = 0;
     while (warned < todos.length && todos[warned].warn) warned++;
     const order2 = first > warned ? [...todos.slice(0, warned), todos[first], ...todos.slice(warned, first), ...todos.slice(first + 1)] : todos;
     const main2 = first >= 0 ? todos[first] : void 0;
-    return /* @__PURE__ */ a3(Rows, { kind: "fx-rows tidytodo", children: order2.map((t3, i3) => /* @__PURE__ */ a3(
+    const open4 = (e3) => {
+      const at2 = e3.target;
+      const name = at2.closest(".grow > strong");
+      if (!pick || !name || at2.closest("button, .helptip")) return;
+      const li = name.closest("li");
+      const k3 = li?.parentElement ? opens(order2[[...li.parentElement.children].indexOf(li)]?.kind || "") : void 0;
+      if (k3) pick(k3);
+    };
+    const rows2 = /* @__PURE__ */ a3(Rows, { kind: "fx-rows tidytodo", children: order2.map((t3, i3) => /* @__PURE__ */ a3(
       Row,
       {
         lead: /* @__PURE__ */ a3(LibIcon, { kind: t3.kind }),
@@ -26168,6 +26177,7 @@ ${pays}
       },
       t3.kind + t3.title + i3
     )) });
+    return pick ? /* @__PURE__ */ a3("div", { class: "tidyqueue", onClick: open4, children: rows2 }) : rows2;
   }
   var toolFor = { all: [...LIBRARIES], video: ["movies", "tv"], books: ["books"] };
   var TOOLS = /* @__PURE__ */ new Set(["python", "ffmpeg", "calibredb"]);
@@ -26373,8 +26383,7 @@ ${pays}
       ] })
     ] });
   }
-  function DoneWidget({ d: d3, job: job2, act, kind, span = "all" }) {
-    const items = d3.activity.map((a4, i3) => ({ a: a4, i: i3 })).filter(({ a: a4 }) => !kind || ours(kind, a4.kind)).reverse().slice(0, 6);
+  function DoneWidget({ d: d3, job: job2, act, kind, span = "all", only }) {
     const music = lib(d3, "music"), books = lib(d3, "books");
     const was = (kind2, action, words6) => d3.activity.map((a4) => a4.kind === kind2 && (a4.action ? a4.action === action : a4.text.startsWith(words6))).lastIndexOf(true);
     const swapIdx = was("music", "finalize", "Cleaned library swapped in");
@@ -26382,7 +26391,6 @@ ${pays}
     const matchIdx = was("audiobooks", "match", "Audiobooks matched");
     const comicsIdx = was("comics", "file", "Comics filed");
     const undo = (i3) => {
-      if (remote()) return null;
       if (i3 === swapIdx && (music.stage === "swapped" || music.stage === "verified")) {
         return () => act.ask({ title: "Put the old library back?", action: "Put it back", lead: "Navidrome is paused while the folders swap back, exactly as they were.", go: () => act.run("music", "undo", [], true) });
       }
@@ -26403,8 +26411,21 @@ ${pays}
       }
       return null;
     };
+    const onHost = remote();
+    const all = d3.activity.map((a4, i3) => ({ a: a4, i: i3 })).filter(({ a: a4 }) => !kind || ours(kind, a4.kind)).reverse();
+    const items = only === "undo" ? all.filter(({ i: i3 }) => undo(i3)) : (only === "rest" ? all.filter(({ i: i3 }) => !undo(i3)) : all).slice(0, 6);
+    if (only === "undo") return /* @__PURE__ */ a3(Widget, { title: "Undo", span, kind: "fx-renewing tidydone tidyundo", actions: items.length ? /* @__PURE__ */ a3("span", { class: "muted", children: items.length }) : void 0, children: items.length ? /* @__PURE__ */ a3(Rows, { kind: "fx-rows tidydone", children: items.map(({ a: a4, i: i3 }) => /* @__PURE__ */ a3(
+      Row,
+      {
+        lead: /* @__PURE__ */ a3(LibIcon, { kind: a4.kind === "inbox" || a4.kind === "scrubber" || a4.kind === "downloads" ? "inbox" : a4.kind }),
+        title: a4.text,
+        sub: ago(a4.at),
+        end: onHost ? /* @__PURE__ */ a3(OnHost, {}) : /* @__PURE__ */ a3(Go, { label: "Undo", job: job2, onClick: undo(i3) })
+      },
+      i3
+    )) }) : /* @__PURE__ */ a3(Empty, { children: "Nothing to undo." }) });
     return /* @__PURE__ */ a3(Widget, { title: "Recently done", span, kind: "fx-renewing tidydone", children: items.length ? /* @__PURE__ */ a3(Rows, { kind: "fx-rows tidydone", children: items.map(({ a: a4, i: i3 }) => {
-      const u3 = undo(i3);
+      const u3 = onHost ? null : undo(i3);
       return /* @__PURE__ */ a3(
         Row,
         {
@@ -26691,30 +26712,63 @@ ${pays}
     const later2 = /* @__PURE__ */ a3("div", { class: "fx-board tidynow", children: /* @__PURE__ */ a3(TodayWidget, { d: d3, job: job2, act, wide: true }) });
     return /* @__PURE__ */ a3($2, { children: [
       folders && /* @__PURE__ */ a3("div", { class: "fx-board", children: /* @__PURE__ */ a3(InboxWidget, { d: d3, job: job2, act }) }),
+      /* @__PURE__ */ a3(Kpis, { d: d3, waiting: waiting2, gain }),
       !quiet2 ? now2 : needsLook && look4,
       /* @__PURE__ */ a3("div", { class: "fx-board tidytop", children: [
         /* @__PURE__ */ a3(Widget, { title: "Needs your OK", kind: "fx-paycheck tidyneeds", actions: waiting2 ? /* @__PURE__ */ a3("span", { class: "muted", children: [
           count(waiting2, "thing"),
           gain ? " · " + size(gain) + " to win back" : ""
-        ] }) : void 0, children: todos.length ? /* @__PURE__ */ a3(TodoRows, { todos, job: job2 }) : /* @__PURE__ */ a3("div", { class: "tidyclear", children: [
+        ] }) : void 0, children: todos.length ? /* @__PURE__ */ a3(TodoRows, { todos, job: job2, pick }) : /* @__PURE__ */ a3("div", { class: "tidyclear", children: [
           /* @__PURE__ */ a3("span", { class: "fmark logo tidyicon fx-h-in", "aria-hidden": "true", children: /* @__PURE__ */ a3("svg", { viewBox: "0 0 24 24", children: /* @__PURE__ */ a3("path", { d: "M20 6 9 17l-5-5" }) }) }),
           /* @__PURE__ */ a3("div", { children: /* @__PURE__ */ a3("strong", { children: "Everything's tidy" }) })
         ] }) }),
-        /* @__PURE__ */ a3(DriveWidget, { d: d3 })
+        /* @__PURE__ */ a3("div", { class: "tidyside", children: [
+          /* @__PURE__ */ a3(DoneWidget, { d: d3, job: job2, act, span: 1, only: "undo" }),
+          /* @__PURE__ */ a3(DriveWidget, { d: d3 })
+        ] })
       ] }),
       quiet2 && later2,
       /* @__PURE__ */ a3(Shelf2, { d: d3, act, review: review2, pick }),
       /* @__PURE__ */ a3("div", { class: "fx-board tidybottom", children: [
         /* @__PURE__ */ a3(GenresWidget, { d: d3, job: job2, act }),
-        /* @__PURE__ */ a3(DoneWidget, { d: d3, job: job2, act, span: 1 })
+        /* @__PURE__ */ a3(DoneWidget, { d: d3, job: job2, act, span: 1, only: "rest" })
       ] })
     ] });
+  }
+  function Kpis({ d: d3, waiting: waiting2, gain }) {
+    const most2 = [...d3.libraries].sort((a4, b) => b.freed - a4.freed)[0];
+    const dr = d3.drive;
+    const found2 = d3.libraries.filter((l3) => l3.found).length;
+    return /* @__PURE__ */ a3("div", { class: "fx-board tidykpis", children: [
+      /* @__PURE__ */ a3(Widget, { title: "Needs your OK", kind: "tidykpi", children: /* @__PURE__ */ a3(Stat, { value: /* @__PURE__ */ a3("span", { class: "fx-amount", children: waiting2 ? count(waiting2, "thing") : "Nothing" }), caption: gain ? `${size(gain)} to win back` : waiting2 ? void 0 : "Everything is tidy" }) }),
+      /* @__PURE__ */ a3(Widget, { title: "Won back", kind: "tidykpi", children: /* @__PURE__ */ a3(Stat, { value: /* @__PURE__ */ a3("span", { class: "fx-amount", children: d3.freed ? size(d3.freed) : "None yet" }), caption: d3.freed && most2?.freed ? `Most from ${names3[most2.kind]}` : void 0 }) }),
+      dr ? /* @__PURE__ */ a3(Widget, { title: dr.name ? `Free on ${dr.name}` : "Free on this machine", kind: "tidykpi", children: /* @__PURE__ */ a3(Stat, { value: /* @__PURE__ */ a3("span", { class: "fx-amount", children: size(dr.free) }), caption: `Of ${size(dr.total)}` }) }) : /* @__PURE__ */ a3(Widget, { title: "Libraries found", kind: "tidykpi", children: /* @__PURE__ */ a3(Stat, { value: /* @__PURE__ */ a3("span", { class: "fx-amount", children: [
+        found2,
+        " of ",
+        d3.libraries.length
+      ] }) }) })
+    ] });
+  }
+  var square = (k3) => k3 === "music" || k3 === "audiobooks";
+  function Art({ kind, act }) {
+    const [art, setArt] = s2([]);
+    y2(() => {
+      let on2 = true;
+      act.artwork?.(kind).then((a4) => {
+        if (on2) setArt(a4.slice(0, 3));
+      });
+      return () => {
+        on2 = false;
+      };
+    }, [kind]);
+    if (!art.length) return null;
+    return /* @__PURE__ */ a3("span", { class: "tidyart" + (square(kind) ? " square" : kind === "games" ? " contain" : ""), "aria-hidden": "true", children: art.map((src, i3) => /* @__PURE__ */ a3("img", { src, alt: "", style: { "--i": String(i3) } }, i3)) });
   }
   function Shelf2({ d: d3, act, review: review2, pick }) {
     return /* @__PURE__ */ a3("section", { class: "tidyshelf", "aria-labelledby": "tidyShelfTitle", children: [
       /* @__PURE__ */ a3("h2", { id: "tidyShelfTitle", children: "Your libraries" }),
-      /* @__PURE__ */ a3("ul", { style: { "--tiles": String(shown10(d3).length), "--tiles-narrow": shown10(d3).length > 6 ? "4" : "3" }, children: shown10(d3).map((k3) => {
-        if (k3 === "games") return /* @__PURE__ */ a3(GamesTile, { d: d3, pick }, k3);
+      /* @__PURE__ */ a3("ul", { children: shown10(d3).map((k3) => {
+        if (k3 === "games") return /* @__PURE__ */ a3(GamesTile, { d: d3, act, pick }, k3);
         const l3 = lib(d3, k3);
         if (!l3) return null;
         const todos = l3.found ? todosFor(l3, d3, act, review2, pick) : [];
@@ -26725,6 +26779,7 @@ ${pays}
         const word = standing(d3, k3);
         return /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3("button", { type: "button", class: "tidytile " + hue(looks[k3].hue) + (l3.found ? "" : " away"), onClick: () => pick(k3), children: [
           /* @__PURE__ */ a3(LibIcon, { kind: k3 }),
+          l3.found && /* @__PURE__ */ a3(Art, { kind: k3, act }),
           /* @__PURE__ */ a3("span", { class: "tidytilename", children: names3[k3] }),
           /* @__PURE__ */ a3("span", { class: "tidytilefacts", children: l3.found ? facts3 || "Not looked at yet" : word }),
           m3 && /* @__PURE__ */ a3("span", { class: "tidymeter", "aria-hidden": "true", children: /* @__PURE__ */ a3("span", { style: { width: `${pct}%` } }) }),
@@ -26748,11 +26803,12 @@ ${pays}
       ] })
     ] });
   }
-  function GamesTile({ d: d3, pick }) {
+  function GamesTile({ d: d3, act, pick }) {
     const g3 = d3.games;
     const word = standing(d3, "games"), n4 = (g3.platforms || []).length;
     return /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3("button", { type: "button", class: "tidytile " + hue(looks.games.hue) + (g3.found ? "" : " away"), onClick: () => pick("games"), children: [
       /* @__PURE__ */ a3(LibIcon, { kind: "games" }),
+      g3.found && /* @__PURE__ */ a3(Art, { kind: "games", act }),
       /* @__PURE__ */ a3("span", { class: "tidytilename", children: "Games" }),
       /* @__PURE__ */ a3("span", { class: "tidytilefacts", children: g3.found ? g3.games ? things("games", g3.games).replace(/ /g, " ") : "No games yet" : word }),
       /* @__PURE__ */ a3("span", { class: "tidytilenext", children: g3.found ? n4 ? count(n4, "platform") : "Nothing to tidy" : word === "Not set up" ? "Comes with RomM" : "Shows up again once it is back" })
@@ -26848,10 +26904,10 @@ ${pays}
           /* @__PURE__ */ a3("dd", { children: v3 })
         ] }, k3)) })
       ] }),
-      l3.kind === "music" && /* @__PURE__ */ a3(MusicSteps, { l: l3 })
+      l3.kind === "music" && l3.stage !== "freed" && /* @__PURE__ */ a3(MusicSteps, { l: l3 })
     ] });
   }
-  function LibraryTab({ kind, d: d3, job: job2, act, review: review2, reviewError: reviewError2, reloadReview, skip: skip2, toggle: toggle2, pick }) {
+  function LibraryTab({ kind, d: d3, job: job2, act, review: review2, reviewError: reviewError2, reloadReview, skip: skip2, toggle: toggle2, pick, reviewing: reviewing2 }) {
     const l3 = lib(d3, kind);
     const todos = todosFor(l3, d3, act, review2, pick);
     const scanned = !!last2(l3, "scan") || !!last2(l3, "review");
@@ -26891,7 +26947,8 @@ ${pays}
       extra.push({ kind: "inbox", title: kind === "tv" ? "Auto-file new TV downloads" : "Auto-file new movie downloads", sub: "They find and download; it's renamed and filed here", go: { label: "Turn on…", quiet: true, run: () => act.ask({ title: "File the downloads in Library?", action: "Turn on", lead: "Sonarr, Radarr, and Lidarr keep finding and downloading; they stop renaming files and stop moving finished downloads into the libraries. They're filed here instead, so the two never rename each other's files.", go: () => act.run("arr", "apply") }) } });
     }
     const tools = l3.found ? toolsRow(d3, act, (needs) => needs === "all" || (toolFor[needs] || []).includes(kind)) : [];
-    const reviewOpen = kind === "books" && !l3.noCalibre && !!review2;
+    const listing = kind === "books" && !l3.noCalibre && (!!reviewing2 || reviewApplied(l3));
+    const reviewOpen = listing && !!review2;
     const rows2 = [...tools, ...todos.filter((t3) => !t3.shrink).map((t3) => reviewOpen && t3.go && t3.go.label === "Look…" ? { ...t3, go: { ...t3.go, quiet: true } } : t3), ...extra];
     const changing = (review2 || []).filter((b) => !b.held && !skip2.has(b.id));
     const apply2 = () => act.ask({
@@ -26902,42 +26959,52 @@ ${pays}
     });
     const recent2 = d3.activity.some((a4) => ours(kind, a4.kind));
     const allClear = l3.found && !rows2.length && !recent2 && kind !== "books" && !todos.some((t3) => t3.shrink);
+    const tidyWords = `Your ${names3[kind].toLowerCase()} ${kind === "music" ? "is" : "are"} tidy`;
+    const main2 = [
+      /* A library that's away has its notice above: no card of "Plug in its drive…" or "Nothing yet" below it (Library audit L5). */
+      (l3.found || !!rows2.length) && !(allClear && !rows2.length) && /* @__PURE__ */ a3(Widget, { title: "Can be tidier", span: "all", kind: "fx-paycheck tidyneeds", actions: again || void 0, children: rows2.length ? /* @__PURE__ */ a3(TodoRows, { todos: rows2, job: job2 }) : /* @__PURE__ */ a3(Empty, { children: l3.found ? `${tidyWords}. Anything new shows up here.` : "Plug in its drive to see what could be tidier." }) }, "tidier"),
+      allClear && /* @__PURE__ */ a3(Widget, { title: "All clear", span: "all", kind: "fx-renewing tidyclear", children: /* @__PURE__ */ a3(Empty, { children: `${tidyWords}, and nothing was done lately. Anything new shows up here.` }) }, "clear"),
+      (kind === "movies" || kind === "tv") && l3.found && /* @__PURE__ */ a3(ShrinkWidget, { l: l3, job: job2, act, pace: d3.settings.TIDY_TDARR_PACE }, "shrink"),
+      listing && !review2 && reviewError2 && /* @__PURE__ */ a3(Widget, { title: "The review", id: "tidyReviewError", span: "all", kind: "fx-renewing tidyreview", children: [
+        /* @__PURE__ */ a3("p", { class: "warn", role: "alert", children: [
+          "Couldn't read the last review: ",
+          reviewError2
+        ] }),
+        /* @__PURE__ */ a3("div", { class: "actions", children: /* @__PURE__ */ a3("button", { class: "small", onClick: reloadReview, children: "Try again" }) })
+      ] }, "reviewerror"),
+      listing && !review2 && !reviewError2 && last2(l3, "review") && /* @__PURE__ */ a3(Widget, { title: "The review", span: "all", kind: "fx-renewing tidyreview", children: /* @__PURE__ */ a3(Empty, { children: "Reading the last review…" }) }, "reviewreading"),
+      listing && review2 && /* @__PURE__ */ a3(Widget, { title: "The review", id: "tidyReview", span: "all", kind: "fx-renewing tidyreview", actions: !!changing.length && !reviewApplied(l3) && /* @__PURE__ */ a3(Go, { primary: true, label: `Apply to ${count(changing.length, "book")}…`, job: job2, onClick: apply2 }), children: [
+        reviewApplied(l3) ? /* @__PURE__ */ a3(Empty, { children: [
+          "Applied ",
+          ago(last2(l3, "apply").at),
+          ": the books in it were changed. ",
+          /* @__PURE__ */ a3("strong", { children: "Review again" }),
+          " to see whether anything is left."
+        ] }) : review2.length ? /* @__PURE__ */ a3(Rows, { kind: "tidybooks", children: review2.map((b) => /* @__PURE__ */ a3(BookRow, { b, on: !b.held && !skip2.has(b.id), toggle: () => toggle2(b.id), cover: act.cover }, b.id)) }) : /* @__PURE__ */ a3(Empty, { children: "Every book already looks tidy." }),
+        reviewApplied(l3) && /* @__PURE__ */ a3("div", { class: "actions", children: hostOnlyJob("books", "undo") ? /* @__PURE__ */ a3(OnHost, { what: "Undo the last apply" }) : /* @__PURE__ */ a3(Go, { label: "Undo the last apply", job: job2, onClick: () => act.ask({ title: "Undo the last apply?", action: "Undo", lead: "Puts back the titles, series, tags, and covers it changed.", go: () => act.run("books", "undo", [], true) }) }) })
+      ] }, "review"),
+      kind === "audiobooks" && /* @__PURE__ */ a3(PodcastsWidget, { d: d3 }, "podcasts"),
+      /* Comic Vine asks for a link back wherever its data shows: under what the check found. */
+      kind === "comics" && l3.found && last2(l3, "scan") && !last2(l3, "scan").result?.skipped && /* @__PURE__ */ a3("p", { class: "muted tidycredit", children: [
+        "Series and issues from ",
+        /* @__PURE__ */ a3("a", { href: "https://comicvine.gamespot.com", onClick: (e3) => {
+          e3.preventDefault();
+          act.open("https://comicvine.gamespot.com");
+        }, children: "Comic Vine" })
+      ] }, "credit")
+    ].filter(Boolean);
+    const side = [
+      kind in genreAsk && !l3.noCalibre && /* @__PURE__ */ a3(GenresWidget, { d: d3, job: job2, act, only: kind }, "genres"),
+      (kind === "movies" || kind === "tv") && /* @__PURE__ */ a3(SpaceWidget, { l: l3, d: d3 }, "space"),
+      /* Only with something in it: no card of "Nothing yet" (Library audit L13). */
+      !allClear && recent2 && /* @__PURE__ */ a3(DoneWidget, { d: d3, job: job2, act, kind, span: 1 }, "done")
+    ].filter(Boolean);
     return /* @__PURE__ */ a3(FolderGone.Provider, { value: !l3.found, children: [
       /* @__PURE__ */ a3(Standing, { d: d3, kind, act }),
-      /* @__PURE__ */ a3("div", { class: "fx-board", children: [
-        l3.found && /* @__PURE__ */ a3(LibHero, { l: l3, act }),
-        (l3.found || !!rows2.length) && !(allClear && !rows2.length) && /* @__PURE__ */ a3(Widget, { title: "Can be tidier", span: "all", kind: "fx-paycheck tidyneeds", actions: again || void 0, children: rows2.length ? /* @__PURE__ */ a3(TodoRows, { todos: rows2, job: job2 }) : /* @__PURE__ */ a3(Empty, { children: l3.found ? `Your ${names3[kind].toLowerCase()} ${kind === "music" ? "is" : "are"} tidy. Anything new shows up here.` : "Plug in its drive to see what could be tidier." }) }),
-        kind === "audiobooks" && /* @__PURE__ */ a3(PodcastsWidget, { d: d3 }),
-        kind === "comics" && l3.found && last2(l3, "scan") && !last2(l3, "scan").result?.skipped && /* @__PURE__ */ a3("p", { class: "muted tidycredit", children: [
-          "Series and issues from ",
-          /* @__PURE__ */ a3("a", { href: "https://comicvine.gamespot.com", onClick: (e3) => {
-            e3.preventDefault();
-            act.open("https://comicvine.gamespot.com");
-          }, children: "Comic Vine" })
-        ] }),
-        (kind === "movies" || kind === "tv") && l3.found && /* @__PURE__ */ a3(ShrinkWidget, { l: l3, job: job2, act, pace: d3.settings.TIDY_TDARR_PACE }),
-        kind === "books" && !l3.noCalibre && !review2 && reviewError2 && /* @__PURE__ */ a3(Widget, { title: "The review", id: "tidyReviewError", span: "all", kind: "fx-renewing tidyreview", children: [
-          /* @__PURE__ */ a3("p", { class: "warn", role: "alert", children: [
-            "Couldn't read the last review: ",
-            reviewError2
-          ] }),
-          /* @__PURE__ */ a3("div", { class: "actions", children: /* @__PURE__ */ a3("button", { class: "small", onClick: reloadReview, children: "Try again" }) })
-        ] }),
-        kind === "books" && !l3.noCalibre && !review2 && !reviewError2 && last2(l3, "review") && /* @__PURE__ */ a3(Widget, { title: "The review", span: "all", kind: "fx-renewing tidyreview", children: /* @__PURE__ */ a3(Empty, { children: "Reading the last review…" }) }),
-        kind === "books" && !l3.noCalibre && review2 && /* @__PURE__ */ a3(Widget, { title: "The review", id: "tidyReview", span: "all", kind: "fx-renewing tidyreview", actions: !!changing.length && !reviewApplied(l3) && /* @__PURE__ */ a3(Go, { primary: true, label: `Apply to ${count(changing.length, "book")}…`, job: job2, onClick: apply2 }), children: [
-          reviewApplied(l3) ? /* @__PURE__ */ a3(Empty, { children: [
-            "Applied ",
-            ago(last2(l3, "apply").at),
-            ": the books in it were changed. ",
-            /* @__PURE__ */ a3("strong", { children: "Review again" }),
-            " to see whether anything is left."
-          ] }) : review2.length ? /* @__PURE__ */ a3(Rows, { kind: "tidybooks", children: review2.map((b) => /* @__PURE__ */ a3(BookRow, { b, on: !b.held && !skip2.has(b.id), toggle: () => toggle2(b.id), cover: act.cover }, b.id)) }) : /* @__PURE__ */ a3(Empty, { children: "Every book already looks tidy." }),
-          reviewApplied(l3) && /* @__PURE__ */ a3("div", { class: "actions", children: hostOnlyJob("books", "undo") ? /* @__PURE__ */ a3(OnHost, { what: "Undo the last apply" }) : /* @__PURE__ */ a3(Go, { label: "Undo the last apply", job: job2, onClick: () => act.ask({ title: "Undo the last apply?", action: "Undo", lead: "Puts back the titles, series, tags, and covers it changed.", go: () => act.run("books", "undo", [], true) }) }) })
-        ] }),
-        kind in genreAsk && !l3.noCalibre && /* @__PURE__ */ a3(GenresWidget, { d: d3, job: job2, act, only: kind, span: kind === "movies" || kind === "tv" ? 1 : "all" }),
-        (kind === "movies" || kind === "tv") && /* @__PURE__ */ a3(SpaceWidget, { l: l3, d: d3 }),
-        !allClear && recent2 && /* @__PURE__ */ a3(DoneWidget, { d: d3, job: job2, act, kind }),
-        allClear && /* @__PURE__ */ a3(Widget, { title: "All clear", span: "all", kind: "fx-renewing tidyclear", children: /* @__PURE__ */ a3(Empty, { children: `Your ${names3[kind].toLowerCase()} ${kind === "music" ? "is" : "are"} tidy, and nothing was done lately. Anything new shows up here.` }) })
+      l3.found && /* @__PURE__ */ a3("div", { class: "fx-board tidyherorowboard", children: /* @__PURE__ */ a3(LibHero, { l: l3, act }) }),
+      !!(main2.length || side.length) && /* @__PURE__ */ a3("div", { class: "tidydash" + (side.length ? "" : " solo") + (main2.length ? "" : " sideonly"), children: [
+        !!main2.length && /* @__PURE__ */ a3("div", { class: "tidymain", children: main2 }),
+        !!side.length && /* @__PURE__ */ a3("div", { class: "tidyside", children: side })
       ] })
     ] });
   }
@@ -27007,12 +27074,13 @@ ${pays}
           "Games"
         ] }), span: "all", kind: "tidyhero " + hue(looks.games.hue), actions: /* @__PURE__ */ a3(HideButton, { kind: "games", act }), children: /* @__PURE__ */ a3("div", { class: "tidyherorow", children: [
           /* @__PURE__ */ a3("span", { class: "muted tidyfolder", children: g3.folder }),
+          /* @__PURE__ */ a3(Art, { kind: "games", act }),
           /* @__PURE__ */ a3("dl", { class: "tidyfacts", children: facts3.map(([k3, v3]) => /* @__PURE__ */ a3("div", { children: [
             /* @__PURE__ */ a3("dt", { children: k3 }),
             /* @__PURE__ */ a3("dd", { children: v3 })
           ] }, k3)) })
         ] }) }),
-        /* @__PURE__ */ a3(Widget, { title: "Platforms", span: "all", kind: "fx-renewing tidyplatforms", children: platforms.length ? /* @__PURE__ */ a3(Rows, { kind: "tidyplatformrows", children: platforms.map((p3) => /* @__PURE__ */ a3(Row, { title: platformName(p3.slug), sub: `roms/${p3.slug}`, end: /* @__PURE__ */ a3("span", { class: "fx-amount", children: count(p3.games, "game") }) }, p3.slug)) }) : /* @__PURE__ */ a3(Empty, { children: "No platform folders in roms yet." }) })
+        /* @__PURE__ */ a3(Widget, { title: "Platforms", span: "all", kind: "fx-renewing tidyplatforms", children: platforms.length ? /* @__PURE__ */ a3(Rows, { kind: "tidyplatformrows", children: platforms.map((p3) => /* @__PURE__ */ a3(Row, { title: platformName(p3.slug), sub: `roms/${p3.slug}${p3.bios ? " · " + count(p3.bios, "BIOS file") : ""}`, end: /* @__PURE__ */ a3("span", { class: "fx-amount", children: count(p3.games, "game") }) }, p3.slug)) }) : /* @__PURE__ */ a3(Empty, { children: "No platform folders in roms yet." }) })
       ] })
     ] });
   }
@@ -27091,7 +27159,7 @@ ${pays}
             /* @__PURE__ */ a3("span", { class: "tidycrumbsep", "aria-hidden": "true", children: "›" }),
             /* @__PURE__ */ a3("span", { "aria-current": "page", children: names3[tab3] })
           ] }),
-          /* @__PURE__ */ a3("p", { class: "lead", children: say || "Your music, films, TV, books, audiobooks, and comics: sorted, tagged, and lean" })
+          tab3 !== "overview" && /* @__PURE__ */ a3("p", { class: "lead", children: say })
         ] }),
         /* @__PURE__ */ a3("div", { class: "toolbar tidytools", children: [
           act.choose && !organizing && /* @__PURE__ */ a3("button", { type: "button", class: "btn", title: "Or drop files on Library", onClick: act.choose, children: "Choose files…" }),
@@ -27152,7 +27220,7 @@ ${pays}
           /* @__PURE__ */ a3("button", { class: "small", onClick: p3.reload, children: "Try again" })
         ] })
       ] }),
-      !d3 ? !p3.error && /* @__PURE__ */ a3(Empty, { children: "Reading…" }) : /* @__PURE__ */ a3(Elsewhere.Provider, { value: other ? jobTitle(other.kind, other.action, other.flags || []) : "", children: /* @__PURE__ */ a3(Demoted.Provider, { value: organizing || !!job2 && stateOf2(job2) === "paused", children: /* @__PURE__ */ a3("div", { class: "finbody tidybody tidydrop", children: tab3 === "games" ? /* @__PURE__ */ a3(GamesTab, { d: d3, act }) : tab3 === "overview" || !lib(d3, tab3) ? /* @__PURE__ */ a3(Overview2, { d: d3, job: job2, act, review: p3.review, pick: p3.pick, placing: p3.placing, folders }) : /* @__PURE__ */ a3(LibraryTab, { kind: tab3, d: d3, job: job2, act, review: p3.review, reviewError: p3.reviewError, reloadReview: p3.reloadReview, skip: p3.skip, toggle: p3.toggle, pick: p3.pick }) }) }) }),
+      !d3 ? !p3.error && /* @__PURE__ */ a3(Empty, { children: "Reading…" }) : /* @__PURE__ */ a3(Elsewhere.Provider, { value: other ? jobTitle(other.kind, other.action, other.flags || []) : "", children: /* @__PURE__ */ a3(Demoted.Provider, { value: organizing || !!job2 && stateOf2(job2) === "paused", children: /* @__PURE__ */ a3("div", { class: "finbody tidybody tidydrop", children: tab3 === "games" ? /* @__PURE__ */ a3(GamesTab, { d: d3, act }) : tab3 === "overview" || !lib(d3, tab3) ? /* @__PURE__ */ a3(Overview2, { d: d3, job: job2, act, review: p3.review, pick: p3.pick, placing: p3.placing, folders }) : /* @__PURE__ */ a3(LibraryTab, { kind: tab3, d: d3, job: job2, act, review: p3.review, reviewError: p3.reviewError, reloadReview: p3.reloadReview, skip: p3.skip, toggle: p3.toggle, pick: p3.pick, reviewing: p3.reviewing }) }) }) }),
       job2 && !job2.ended && !jobHere && /* @__PURE__ */ a3(JobBar, { job: job2, stop: act.stop, open: () => p3.pick(mediaTypeOf(job2) === "inbox" ? "overview" : mediaTypeOf(job2)) })
     ] });
   }
@@ -27223,6 +27291,7 @@ ${pays}
   var review = null;
   var reviewError = "";
   var showReview = false;
+  var reviewing = false;
   var skip = /* @__PURE__ */ new Set();
   var confirm = null;
   var running4 = null;
@@ -27245,6 +27314,7 @@ ${pays}
   }
   var FOLLOW_MS = 3e3;
   function pickTab(t3) {
+    if (t3 !== "books") reviewing = false;
     tab2 = t3;
     try {
       localStorage.setItem("homelab.tidyTab", t3);
@@ -27270,6 +27340,7 @@ ${pays}
       placing,
       stoppingElsewhere,
       staged,
+      reviewing,
       reload: () => {
         tidyData.load();
       },
@@ -27331,6 +27402,7 @@ ${pays}
         },
         settings: (keys2) => keys2?.length ? showSettings(keys2) : navigate("settings"),
         review: () => {
+          reviewing = true;
           tab2 = "books";
           try {
             localStorage.setItem("homelab.tidyTab", tab2);
@@ -27342,6 +27414,7 @@ ${pays}
           tabChanged();
         },
         cover: (id2, which) => go().TidyCover(id2, which),
+        artwork: (kind) => Promise.resolve(go().TidyArtwork(kind)).then((a4) => a4 || [], () => []),
         // Fetches ffmpeg; once it's in, the job that wanted it runs again.
         install: async (after2) => {
           await run("install", "ffmpeg", [], true);
@@ -27521,6 +27594,7 @@ ${pays}
     }
     if (kind === "books" && action === "review") {
       skip.clear();
+      reviewing = true;
       await loadReview();
     }
     if (job.stopping && !job.pause && !job.ended.ok) job = null;

@@ -29,7 +29,7 @@ const tidy = {
     { kind: 'comics', folder: '/Volumes/Hobbies/comics', found: false, stage: 'new', freed: 0, notSetUp: true },
   ],
   // Games: RomM's ROMs, counted by platform (read only).
-  games: { folder: '/Volumes/Hobbies/games', found: true, games: 1342, platforms: [{ slug: 'snes', games: 412 }, { slug: 'psx', games: 288 }, { slug: 'gba', games: 251 }, { slug: 'n64', games: 140 }, { slug: 'genesis', games: 133 }, { slug: 'ps2', games: 76 }, { slug: 'dc', games: 42 }] },
+  games: { folder: '/Volumes/Hobbies/games', found: true, games: 1342, platforms: [{ slug: 'snes', games: 412 }, { slug: 'psx', games: 288, bios: 3 }, { slug: 'gba', games: 251 }, { slug: 'n64', games: 140 }, { slug: 'genesis', games: 133 }, { slug: 'ps2', games: 76 }, { slug: 'dc', games: 42 }] },
   activity: [
     { at: tidyAt(30), kind: 'music', text: 'Cleaned library swapped in', sub: 'Navidrome paused and backed up' },
     { at: tidyAt(28), kind: 'music', text: 'Navidrome tidied', sub: '558 missing entries removed, full scan' },
@@ -76,7 +76,9 @@ const comicsNeeds = [{ file: 'Watchman 001 (1986).cbz', series: 'Watchman', issu
   { file: 'Batman 404.cbz', series: 'Batman', issue: '404', why: 'Several series', found: 'Batman (1940), Batman (2011), Batman (2016)' },
   { file: 'Untitled scan.cbz', series: 'Untitled scan', issue: '', why: 'No issue number', found: '' }];
 const comicsScan = (more = {}, h = 2) => tidyRun('scan', h, { files: 240, matched: 212, to_move: 188, to_file: 196, known: 9, waiting: 4, left: 0, needs: comicsNeeds, calls: 140, ...more });
-const comicsTidy = (lib = {}, extra = {}) => ({ ...tidy, ...extra, libraries: tidy.libraries.map((l) => (l.kind === 'comics' ? { ...l, found: true, size: 96e9, comicVineKey: true, ...lib } : l)) });
+// A check waiting, or comics filed (Undo), are work under way: the Mac sends why it can't be hidden (internal/library's inUse).
+const comicsTidy = (lib = {}, extra = {}) => ({ ...tidy, ...extra, libraries: tidy.libraries.map((l) => (l.kind === 'comics' ? { ...l, found: true, size: 96e9, comicVineKey: true, notSetUp: false,
+  ...(lib.stage === 'scanned' || lib.stage === 'filed' ? { inUse: 'its Comic Vine check waits on you' } : {}), ...lib } : l)) });
 const comicsNoKey = comicsTidy({ comicVineKey: false });
 const comicsUnchecked = comicsTidy();
 const comicsChecked = comicsTidy({ stage: 'scanned', last: { scan: comicsScan() } });

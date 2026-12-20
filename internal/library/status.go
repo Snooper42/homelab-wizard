@@ -39,6 +39,8 @@ type TidyGames struct {
 type TidyPlatform struct {
 	Slug  string `json:"slug"`
 	Games int    `json:"games"`
+	// Bios is how many files bios/{platform} holds (counted, never opened or moved).
+	Bios int `json:"bios,omitempty"`
 }
 
 // hiddenSections reads TIDY_HIDDEN: the sections Library leaves out, by name, comma separated.
@@ -119,7 +121,7 @@ func readGames(root string) TidyGames {
 			continue
 		}
 		n := countGames(filepath.Join(g.Folder, "roms", e.Name()))
-		g.Platforms = append(g.Platforms, TidyPlatform{Slug: e.Name(), Games: n})
+		g.Platforms = append(g.Platforms, TidyPlatform{Slug: e.Name(), Games: n, Bios: countFiles(filepath.Join(g.Folder, "bios", e.Name()))})
 		g.Games += n
 	}
 	sort.SliceStable(g.Platforms, func(i, j int) bool {
@@ -129,6 +131,21 @@ func readGames(root string) TidyGames {
 		return g.Platforms[i].Slug < g.Platforms[j].Slug
 	})
 	return g
+}
+
+// countFiles counts the files (not hidden) directly in dir: 0 when it isn't there.
+func countFiles(dir string) int {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return 0
+	}
+	n := 0
+	for _, e := range entries {
+		if !e.IsDir() && !strings.HasPrefix(e.Name(), ".") {
+			n++
+		}
+	}
+	return n
 }
 
 // trackExts are the files a .cue or .gdi points at: part of a game, never one of their own.

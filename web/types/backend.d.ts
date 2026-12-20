@@ -1282,6 +1282,7 @@ declare namespace library {
   interface TidyPlatform {
     slug: string;
     games: number;
+    bios?: number;
   }
   interface TidyRunning {
     lock?: media.Lock | null;
@@ -1878,6 +1879,7 @@ interface Backend {
     SubscriptionLogos(): Promise<servicelogo.Logos>;
     TailnetDevices(): Promise<tailnet.Device[]>;
     TestSetting(arg1: string): Promise<setup.Result>;
+    TidyArtwork(arg1: string): Promise<string[]>;
     TidyChooseFiles(): Promise<app.TidyStaged[]>;
     TidyCover(arg1: number, arg2: string): Promise<string>;
     TidyDrives(): Promise<library.TidyDriveChoice[]>;

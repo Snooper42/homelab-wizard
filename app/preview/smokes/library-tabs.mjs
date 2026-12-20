@@ -180,16 +180,17 @@ export const libraryTabsSmokes = [
     for (const w of ['352', 'films', 'Drama', '25%', '2 more']) if (!t.includes(w)) throw new Error(`no “${w}”: ${t}`);
   } },
   // Two cards in a row line up as Finances' do (L4): the same height, the same padding, the figure on the same line.
+  // On the library page's shell they stand one above the other in its right column: one width, one edge, the same padding.
   { name: 'Tidy Up: Movies’ Genres and Space line up, as Finances’ cards do', screen: 'tidy', run: async (page) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await tidyTab(page, 'Movies');
     await page.waitForSelector('#tidy .tidyspace', { timeout: 5000 });
     const [a, b] = await page.$$eval('#tidy .tidygenres, #tidy .tidyspace', (els) => els.map((e) => {
       const r = e.getBoundingClientRect(), cs = getComputedStyle(e), f = e.querySelector('.fx-stat');
-      return { top: Math.round(r.top), h: Math.round(r.height), pad: cs.padding, fig: f ? Math.round(f.getBoundingClientRect().top - r.top) : -1 };
+      return { top: Math.round(r.top), left: Math.round(r.left), w: Math.round(r.width), bottom: Math.round(r.bottom), pad: cs.padding, fig: f ? Math.round(f.getBoundingClientRect().top - r.top) : -1 };
     }));
-    if (a.top !== b.top) throw new Error(`not in one row: ${a.top}, ${b.top}`);
-    if (Math.abs(a.h - b.h) > 1) throw new Error(`heights ${a.h} and ${b.h}`);
+    if (a.left !== b.left || a.w !== b.w) throw new Error(`not one column: ${a.left}/${a.w}, ${b.left}/${b.w}`);
+    if (!(b.top > a.bottom)) throw new Error(`Space doesn't sit under Genres: ${a.bottom}, ${b.top}`);
     if (a.pad !== b.pad || a.fig !== b.fig) throw new Error(`padding ${a.pad} / ${b.pad}, figure at ${a.fig} / ${b.fig}`);
   } },
   // Merging audiobooks wins space back too: its row says how much, as films' Shrink does, and Needs your OK counts it.
@@ -293,6 +294,7 @@ export const libraryTabsSmokes = [
   } },
   { name: 'Tidy Up: a book left alone in the review goes to apply as --skip', screen: 'tidy', run: async (page) => {
     await tidyTab(page, 'Books');
+    await page.click('#tidy .tidyneeds button:text-is("Look…")');
     await page.waitForSelector('#tidyReview li:has-text("Project Hail Mary")', { timeout: 5000 });
     if (!(await page.isVisible('#tidyReview li:has-text("Untitled scan"):has-text("Looks misfiled")'))) throw new Error('the held book says why');
     await page.click('#tidy button:text-is("Apply to 2 books…")');
@@ -305,8 +307,10 @@ export const libraryTabsSmokes = [
     if (JSON.stringify(runs[0]) !== JSON.stringify(['books', 'apply', ['--skip', '12'], true])) throw new Error(JSON.stringify(runs));
   } },
   // A review that can't be read says so, with Try again; it never says every book looks tidy.
-  { name: 'Tidy Up: a books review that can’t be read says why, with Try again', screen: 'tidy', mock: { tidyReviewFails: 1 }, run: async (page) => {
+  // Read when Books opens, and again on Look…: both fail here, so Try again is the one that reads it.
+  { name: 'Tidy Up: a books review that can’t be read says why, with Try again', screen: 'tidy', mock: { tidyReviewFails: 2 }, run: async (page) => {
     await tidyTab(page, 'Books');
+    await page.click('#tidy .tidyneeds button:text-is("Look…")');
     await page.waitForSelector('#tidyReviewError [role=alert]:text-is("Couldn\'t read the last review: Calibre\'s database is locked")', { timeout: 5000 });
     if (await page.locator('#tidy :text("Every book already looks tidy"), #tidy :text("Your books are tidy")').count()) throw new Error('it says the books are tidy');
     const lead = await page.textContent('#tidy .header .lead');
@@ -315,9 +319,11 @@ export const libraryTabsSmokes = [
     await page.waitForSelector('#tidyReview :text-is("Project Hail Mary (Unabridged)")', { timeout: 5000 });
   } },
   // Look… on the Books tab used to open the tab it was on: it shows the review and takes the keyboard there.
+  // Books opens on its row (how many could look tidier, Look…), not a box of the review: Look… opens it there.
   { name: 'Tidy Up: Look… on Books shows the review and moves the keyboard to it', screen: 'tidy', run: async (page) => {
     await tidyTab(page, 'Books');
-    await page.waitForSelector('#tidyReview', { timeout: 5000 });
+    await page.waitForSelector('#tidy .tidyneeds li:has-text("2 books could look tidier") button:text-is("Look…")', { timeout: 5000 });
+    if (await page.locator('#tidy .tidyreview').count()) throw new Error('the review is open before Look…');
     await page.focus('#tidy .tidyneeds button:text-is("Look…")');
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => !!document.activeElement?.closest('#tidyReview'), null, { timeout: 5000 });
@@ -449,6 +455,7 @@ export const libraryTabsSmokes = [
   { name: 'Tidy Up: after an apply is undone, the review is offered again', screen: 'tidy', mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'books' ? { ...l, last: { ...l.last, apply: tidyRun('apply', 0.5, { changed: 2 }), undo: tidyRun('undo', 0.2, {}) } } : l)) } }, run: async (page) => {
     await page.waitForSelector('#tidy .tidyneeds li:has-text("2 books could look tidier")', { timeout: 5000 });
     await tidyTab(page, 'Books');
+    await page.click('#tidy .tidyneeds button:text-is("Look…")');
     await page.waitForSelector('#tidyReview button:text-is("Apply to 2 books…")', { timeout: 5000 });
   } },
   { name: 'Tidy Up: Music opens on its steps, each done one with when, and freeing the space next', screen: 'tidy', run: async (page) => {
@@ -486,6 +493,7 @@ export const libraryTabsSmokes = [
   // quiet there. On Overview, where no review shows, Look… stays the main button of its row.
   { name: 'Library: Books has one main button, Apply, with the review open', screen: 'tidy', run: async (page) => {
     await tidyTab(page, 'Books');
+    await page.click('#tidy .tidyneeds button:text-is("Look…")');
     await page.waitForSelector('#tidyReview button.primary:has-text("Apply to")', { timeout: 5000 });
     const mains = await page.$$eval('#tidy .tidybody button.primary, #tidy .tidybody .btn.primary', (bs) => bs.filter((b) => b.checkVisibility()).map((b) => b.textContent.trim()));
     if (mains.length !== 1 || !/^Apply to/.test(mains[0])) throw new Error('main buttons: ' + mains.join(' | '));
@@ -589,5 +597,38 @@ export const libraryTabsSmokes = [
     if (rows.length !== 7 || !rows[0].includes('Super Nintendo') || !rows[0].includes('412 games')) throw new Error(JSON.stringify(rows));
     const buttons = await page.$$eval('#tidy .fx-board button', (bs) => bs.map((b) => b.textContent.trim()));
     if (JSON.stringify(buttons) !== JSON.stringify(['Hide'])) throw new Error('buttons on Games: ' + JSON.stringify(buttons));
+  } },
+  // One shape for every library's page: its header across, what could be tidier (and the work under way) on the left,
+  // genres and what was done on the right, side by side in a wide window.
+  { name: 'Library: every library page puts what could be tidier beside its genres', screen: 'tidy', run: async (page) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    for (const t of ['Music', 'Movies', 'TV', 'Books']) {
+      await tidyTab(page, t);
+      await page.waitForSelector('#tidy .tidydash .tidymain .tidyneeds', { timeout: 5000 });
+      const [m, g] = await page.$$eval('#tidy .tidydash .tidymain .tidyneeds, #tidy .tidydash .tidyside .tidygenres', (e) => e.map((x) => x.getBoundingClientRect()).map((r) => ({ top: Math.round(r.top), left: Math.round(r.left), right: Math.round(r.right) })));
+      if (!g || m.top !== g.top || !(g.left > m.right)) throw new Error(`${t}: ${JSON.stringify([m, g])}`);
+      if (await page.locator('#tidy .tidydash .tidyside .tidyneeds, #tidy .tidydash .tidymain .tidygenres').count()) throw new Error(`${t}: a card on the wrong side`);
+    }
+    // Movies' Shrinking is work under way: on the left, under what could be tidier.
+    await tidyTab(page, 'Movies');
+    await page.waitForSelector('#tidy .tidydash .tidymain .tidyshrink', { timeout: 3000 });
+  } },
+  // The swap's five steps stay in sight until Step 5 (the old library freed), then go; at Step 4 (verified, the owner's
+  // swap) they show, as 'Music opens on its steps' checks.
+  { name: 'Library: Music keeps its five steps until the old library is freed', screen: 'tidy', mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'music' ? { ...l, stage: 'freed', inUse: undefined } : l)) } }, run: async (page) => {
+    await tidyTab(page, 'Music');
+    await page.waitForSelector('#tidy .tidyhero', { timeout: 5000 });
+    if (await page.locator('#tidy .tidytrack').count()) throw new Error('the steps stay once the old library is freed');
+  } },
+  // Games' box art comes from RomM's own data, whole (contain) whatever its shape, on Overview's tile and Games' header;
+  // a platform with BIOS files says how many. Still nothing that files, renames or moves.
+  { name: 'Library: Games shows box art whole and counts each platform’s BIOS files', screen: 'tidy', run: async (page) => {
+    await page.waitForSelector('#tidy .tidytile:has(.tidytilename:text-is("Games")) .tidyart.contain img', { timeout: 5000 });
+    await tidyTab(page, 'Games');
+    await page.waitForSelector('#tidy .tidyhero .tidyart.contain img', { timeout: 5000 });
+    const fit = await page.$$eval('#tidy .tidyhero .tidyart img', (is) => is.map((i) => getComputedStyle(i).objectFit));
+    if (!fit.length || fit.some((f) => f !== 'contain')) throw new Error('box art fit: ' + fit.join(', '));
+    await page.waitForSelector('#tidy .tidyplatforms li:has-text("PlayStation"):has-text("3 BIOS files")', { timeout: 3000 });
+    if (await page.locator('#tidy .tidyplatforms li:has-text("Super Nintendo"):has-text("BIOS")').count()) throw new Error('BIOS said for a platform with none');
   } },
 ];
