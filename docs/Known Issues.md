@@ -74,6 +74,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0078 | Saving Finances through the proxy refused by CrowdSec (too_many_args) | High | MERGED |
 | ISSUE-0079 | Storage's split bar and Measure now not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0076 | Remove old containers' rows not yet seen against the real Mac's old containers | Low | MERGED |
+| ISSUE-0083 | Job panels opened onto a raw command log | Low | MERGED |
 | ISSUE-0081 | Restore test Passed on the card above a failed log (too few settled files) | Medium | MERGED |
 | ISSUE-0082 | Store page overlap on Open WebUI not reproduced in the preview | Low | MERGED |
 | ISSUE-0080 | Analytics' Processor counting only the apps (3.6% on a Mac at 61%) | Medium | MERGED |
@@ -100,6 +101,14 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 The owner (Dec 20): the Finances eye said *the homelab's proxy blocked it (CrowdSec)*; `cscli alerts list` showed `protocol error: too_many_args` (kind `waf`) from `192.168.107.1`, OrbStack's address for the Mac itself. CrowdSec 1.8.3, which the compose's `:latest` pulls, drops a request with more fields than `SecArgumentsLimit` (1,000 by default) instead of passing on what it couldn't inspect; a save of Finances sends the whole plan in one JSON body, over 1,000 keys and values. `config/crowdsec/appsec-big-uploads.yaml` now raises the limit to 100,000 (`SetArgumentsLimit`), so such a body is inspected in full and let through; no rule is turned off. The nightly proxy test sends a 5,000-field JSON body through the real proxy: it reaches ntfy, with no `too_many_args` alert.
 
 **Verify on the Mac (MERGED; the steps come once a release has it):** run `./homelab restart crowdsec`, then click the eye in Finances: amounts hide, no error. Then `docker exec $(docker ps -qf name=crowdsec | head -1) cscli alerts list -l 5` lists no new `too_many_args`.
+
+---
+
+## ISSUE-0083: Job panels opened onto a raw command log
+
+The owner (Dec 20): "No more log looking ui globally please." Every job panel (updates, app removal, setup, backups, people, cleanup) now shows a moving bar while it works and the outcome in words when done; the command log stays folded under *Show details* (*Show what happened* after a failure), with *Copy log* where it helps.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** run *Update apps*, remove an app, and *Back up now*: each shows a bar, then a few words; no log opens by itself.
 
 ---
 

@@ -68,6 +68,8 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 
 ### Improved
 
+- **Jobs without the log:** every job panel shows a moving bar and how it went in a few words; the command log stays folded under Show details.
+
 <!-- The iPhone and iPad app (lane 4): add a line just below this one. -->
 - **Subscriptions' logos:** ngrok, Pocket Casts, Pushbullet, Feedly, Trakt, WeTransfer, Ghostfolio, DC Universe and changedetection.io drawn by their own marks, UptimeRobot, Marvel, Adobe Acrobat and Raindrop.io in their colours; a monogram names the service, not its plan (*U*, not *US*). All bundled with the app, nothing looked up by name.
 - **Heavy apps, said in place:** an app holding over twice its usual memory (and over 1 GB) says *Using 2.8 GB* in amber on its tile, where Restart and Stop are a click away in its ⋯ menu.
