@@ -35,15 +35,15 @@ function drawBackups() {
   const o = backupsData.value!;
   // The restore test needs the Homelab AppData job to have run once.
   const testable = (jobsData.value || []).some((j) => j.name.toLowerCase() === 'homelab appdata' && j.state !== 'never');
-  const test = () => backupTask('restore-test', 'Testing a restore (a few minutes)…', 'Restore test passed', 'The restore test failed: the log says why');
+  const test = () => backupTask('restore-test', 'Testing a restore (a few minutes)…', 'Restore test passed', 'Restore test failed', true);
   const gaps = gapsData.error ? [] : gapsData.value || [];
-  const addGap = () => backupTask('duplicati-setup', 'Adding the backup job…', 'Backup job added', 'Adding the job stopped: the log says why');
+  const addGap = () => backupTask('duplicati-setup', 'Adding the backup job…', 'Backup job added', 'Adding the job stopped');
   mountBackupTiles($('backupTiles'), { o, os: osName, test: testable ? test : undefined, apps: statusData.value ? statusById : undefined, start: (a) => appActions.act(a, 'start') });
   mountGaps($('gapsCard'), { gaps: gaps || [], add: addGap });
   mountCopyRows($('backupRows'), { o, apps: statusData.value ? statusById : undefined, openApp: (app) => pageOpener.open(app) });
   mountVault($('vaultCard'), { o });
   $('kopiaCard').hidden = !o.kopia;
-  mountKopia($('kopiaCard'), o.kopia ? { k: o.kopia, test: () => backupTask('restore-test-kopia', "Testing Kopia's restore (a few minutes)…", "Kopia's restore test passed", "Kopia's restore test failed: the log says why") } : null);
+  mountKopia($('kopiaCard'), o.kopia ? { k: o.kopia, test: () => backupTask('restore-test-kopia', "Testing Kopia's restore (a few minutes)…", "Kopia's restore test passed", "Kopia's restore test failed") } : null);
   const appDown = (c: backup.Copy) => !!c.app && !!statusById[c.app] && statusById[c.app].state !== 'running';
   const problems = (o.copies || []).filter((c) => c.state === 'stale' && !appDown(c)).length + (o.plainExports || []).length + (o.kopia?.failed ? 1 : 0);
   $('backupsCount').textContent = problems ? String(problems) : '';
@@ -56,7 +56,7 @@ function drawBackups() {
 // The encrypted off-site jobs: each Duplicati job's last run.
 function drawJobs() {
   const card = $('dupCard');
-  const create = () => backupTask('duplicati-setup', 'Creating the backup jobs…', 'Backup jobs created', 'Creating the jobs stopped: the log says why');
+  const create = () => backupTask('duplicati-setup', 'Creating the backup jobs…', 'Backup jobs created', 'Creating the jobs stopped');
   if (!jobsData.value && !jobsData.error) return;
   const o = backupsData.value;
   const place = o?.destinationOK ? placeName(o.destination) : '';
@@ -68,8 +68,12 @@ function drawJobs() {
   mountJobs(card, { jobs: jobsData.value!, place, create });
 }
 
-// Runs a backup-screen command, streaming its output into the panel.
-async function backupTask(action, busy, done, failed) {
+// Runs a backup-screen command, streaming its output into the panel. quiet (the restore test): the outcome in a few
+// words, its log folded away with Copy log on a failure, no red bar, and Not ready yet when there was nothing to test
+// yet, never Passed or Failed for it (the owner, Dec 20).
+async function backupTask(action, busy, done, failed, quiet = false) {
+  const started = Date.now();
+  $('backupCopy').hidden = true;
   // Test a restore is in its tile, drawn again while this runs: look it up each time.
   const panel = $('backupPanel'), log = $('backupLog');
   const btns = () => [$('backupNow'), document.getElementById('restoreTest')].filter(Boolean) as HTMLButtonElement[];
@@ -84,16 +88,24 @@ async function backupTask(action, busy, done, failed) {
     $('backupTitle').textContent = busy;
     startJob('backup');
     const off = window.runtime.EventsOn('cli:log', (line) => { log.textContent += line + '\n'; log.scrollTop = log.scrollHeight; });
-    try { await go().Homelab(action, '', action === 'backup'); } catch (e) { ok = false; showError(e); } finally {
+    try { await go().Homelab(action, '', action === 'backup'); } catch (e) { ok = false; if (!quiet) showError(e); } finally {
       cliProgress(ok ? 'done' : 'failed');
       endJob();
       if (typeof off === 'function') off();
     }
   }, (behind) => { $('backupTitle').textContent = `${waitWords(behind)}, then: ${busy}`; });
   $('backupTitle').textContent = ok ? done : failed;
-  jobFinished($('backupDetails') as HTMLDetailsElement, $('backupDone'), ok);
+  jobFinished($('backupDetails') as HTMLDetailsElement, $('backupDone'), ok || quiet);
   btns().forEach((b) => { b.disabled = false; });
-  loadBackups();
+  if (!quiet) { loadBackups(); return; }
+  $('backupProgress').hidden = true;
+  const copy = $('backupCopy');
+  copy.hidden = ok;
+  copy.onclick = async () => { const text = log.textContent || ''; if (window.runtime.ClipboardSetText) await window.runtime.ClipboardSetText(text); else await navigator.clipboard.writeText(text); copy.textContent = 'Copied'; };
+  copy.textContent = 'Copy log';
+  await loadBackups().catch(() => {});
+  const t = backupsData.value?.restoreTest;
+  if (ok && t?.lastSkipped && new Date(t.lastSkipped).getTime() >= started - 1000) $('backupTitle').textContent = 'Not ready yet';
 }
 // Moving: out packs this homelab into one file and stops it; in unpacks one here.
 async function moveTask(direction, button) {
@@ -120,7 +132,7 @@ async function moveTask(direction, button) {
   button.textContent = direction === 'out' ? 'Move out…' : 'Move in…';
   if (ok && !file) { panel.hidden = true; return; }
   jobFinished($('backupDetails') as HTMLDetailsElement, $('backupDone'), ok);
-  $('backupTitle').textContent = !ok ? 'The move stopped: the log says why'
+  $('backupTitle').textContent = !ok ? 'The move stopped'
     : direction === 'out' ? 'Packed. This machine is stopped: take the file and the media drive to the new one' : 'Moved in: the apps that ran before are starting';
 }
 $('backupDone').onclick = () => { $('backupPanel').hidden = true; };
@@ -128,7 +140,7 @@ $('backupDone').onclick = () => { $('backupPanel').hidden = true; };
 if (mirrored()) { const actions = $('moveOut').parentElement; actions.replaceChildren(); render(h('span', { id: 'moveHostOnly', class: 'muted' }, hostOnlyWords), actions); }
 else $('moveOut').onclick = (e) => moveTask('out', e.target);
 if (!mirrored()) $('moveIn').onclick = (e) => moveTask('in', e.target);
-$('backupNow').onclick = () => backupTask('backup', 'Backing up…', 'Backup done', 'The backup failed: the log says which step');
+$('backupNow').onclick = () => backupTask('backup', 'Backing up…', 'Backup done', 'The backup failed');
 $('recoveryKit').onclick = async () => {
   const btn = $('recoveryKit');
   btn.disabled = true;

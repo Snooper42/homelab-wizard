@@ -4310,6 +4310,17 @@ html:not(.companion) nav[aria-label="Screens"] { overflow:clip; }
 /* Fix it, Update apps and Remove old containers: the buttons stand clear of the rows above them (the owner, Dec 20: 2px). */
 #cliPanel:has(.fixrows, .fixclear, .updrows) #cliActions { margin-top:14px; }
 
+/* The restore test's Copy log beside Done, not in the middle of the row. */
+#backupCopy { margin-left:auto; }
+#backupCopy + #backupDone { margin-left:-4px; }
+
+/* A job at work before it can say how far: a moving bar, not its log (the owner, Dec 20). A job that didn't finish says
+ * so in words, without a red rule across the panel. */
+.progress.busy .fill { width:30% !important; animation:job-busy 1.4s ease-in-out infinite; }
+@keyframes job-busy { 0% { transform:translateX(-100%); } 100% { transform:translateX(340%); } }
+@media (prefers-reduced-motion: reduce) { .progress.busy .fill { animation:none; width:100% !important; opacity:.45; } }
+.progress.failed .track { display:none; }
+.progress.failed .step { color:var(--bad); margin-top:0; }
 /* Store: a Works with row keeps its look after a click (no box left round it once its page is back), its name with a
  * running partner's state; the head's words wrap in their own column, never under Install (the owner, Dec 20). */
 .storeapp:focus:not(:focus-visible) { outline:none; }

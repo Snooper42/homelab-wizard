@@ -229,6 +229,6 @@ export const settingsMachineSmokes = [
     const [backInk, redInk] = await page.evaluate(() => { const probe = document.createElement('span'); probe.style.color = 'var(--bad)'; document.body.append(probe); const bad = getComputedStyle(probe).color; probe.remove(); return [getComputedStyle(document.getElementById('upgradeBack')).color, bad]; });
     if (backInk !== redInk) throw new Error(`Roll back to 0.13.0 is not in red: ${backInk}, red is ${redInk}`);
     await page.click('#upgradeBack');
-    await page.waitForSelector('#setupLog:not([hidden])');
+    await page.waitForSelector('#setupLog:not([hidden])', { state: 'attached' });
   } },
 ];
