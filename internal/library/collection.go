@@ -48,9 +48,9 @@ type TidyItem struct {
 	// Films and shows: a show's seasons and episodes (its video files; links and .strm streams are
 	// never counted), and whether the film or TV engine's own record has any of its videos to shrink
 	// ("could") or with Tdarr now ("shrinking"). Read only, from ~/.homelab-media/{kind}.json.
-	Seasons  int    `json:"seasons,omitempty"`
+	Seasons int `json:"seasons,omitempty"`
 	// Books: the formats its Calibre folder keeps ("EPUB, PDF").
-	Formats string `json:"formats,omitempty"`
+	Formats  string `json:"formats,omitempty"`
 	Episodes int    `json:"episodes,omitempty"`
 	Shrink   string `json:"shrink,omitempty"`
 	// LyricsKnown: the lyrics check has read its songs (or each has a .lrc beside it), so Lyrics is a count, not
