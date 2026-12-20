@@ -45,3 +45,15 @@ export function memoryByApp(stats: docker.Stat[], catalog: api.Catalog | null): 
   }
   return out;
 }
+
+/** What an app holding more than this is said to be heavy at, in bytes: twice what it usually uses on a busy day (the
+ * catalog's figure), and never under 1 GB, so a small app at a few hundred MB is never called heavy. */
+export const heavyAt = (usualMB: number): number => Math.max(2 * usualMB * 1e6, 1e9);
+
+/** "Using 2.4 GB" for a running app holding well over its usual memory (the owner, Dec 19: a 16 GB Mac over weeks), else
+ * none. Restart frees it; Stop if it isn't needed now: both in its ⋯ menu. */
+export function heavyWords(a: api.AppStatus, memory: Record<string, number> | undefined, catalog: api.Catalog | null): string {
+  const held = memory?.[a.id] || 0;
+  const usual = catalog?.apps.find((c) => c.id === a.id)?.memory || 0;
+  return a.state === 'running' && usual > 0 && held > heavyAt(usual) ? `Using ${formatMem(held)}` : '';
+}
