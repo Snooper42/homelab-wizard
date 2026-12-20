@@ -75,6 +75,21 @@ func (h *Cmd) libraryMethods() map[string]companion.Method {
 			}
 			return library.Artwork(root, kind), nil
 		}),
+		"TidyItems": read(func(_ context.Context, args []json.RawMessage) (any, error) {
+			var kind, query, sortBy string
+			var offset, limit int
+			if arg(args, 0, &kind) != nil || arg(args, 1, &query) != nil || arg(args, 2, &sortBy) != nil || arg(args, 3, &offset) != nil || arg(args, 4, &limit) != nil {
+				return nil, errors.New("Library didn't get what it needs for that")
+			}
+			return library.Items(root, kind, query, sortBy, offset, limit)
+		}),
+		"TidyItem": read(func(_ context.Context, args []json.RawMessage) (any, error) {
+			var kind, id string
+			if arg(args, 0, &kind) != nil || arg(args, 1, &id) != nil {
+				return nil, errors.New("Library didn't get what it needs for that")
+			}
+			return library.Item(root, kind, id)
+		}),
 		"TidyDrives": read(func(context.Context, []json.RawMessage) (any, error) { return library.Drives(root), nil }),
 		"TidyPlace": read(func(_ context.Context, args []json.RawMessage) (any, error) {
 			var at string

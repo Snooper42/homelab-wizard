@@ -10,6 +10,7 @@ import type { TidyActions, TidyJob, TidyTab } from './types';
 import { count, last, lead, lib, meterOf, n, names, reviewApplied, size, unit } from './words';
 import { FolderGone, Go, HideButton, LibIcon, looks, OnHost } from './shared';
 import { Standing } from './Standing';
+import { MusicPage } from './Music';
 import { ours, type Todo, TodoRows, todosFor, toolFor, toolsRow } from './todos';
 import { DoneWidget, genreAsk, GenresWidget, PodcastsWidget, ShrinkWidget, SpaceWidget } from './widgets';
 
@@ -64,9 +65,9 @@ function LibHero({ l, act }: { l: library.TidyLibrary; act: TidyActions }) {
     ...(l.freed ? [['Won back', size(l.freed)] as [string, string]] : []),
   ];
   return (
-    <Widget title={<><LibIcon kind={l.kind} />{names[l.kind]}</>} span="all" kind={'tidyhero ' + hue(looks[l.kind].hue)} actions={<HideButton kind={l.kind} inUse={l.inUse} act={act} />}>
+    // The page's title already names it: the card's heading is where it lives.
+    <Widget title={<><LibIcon kind={l.kind} /><span class="tidyfolder">{l.folder}</span></>} span="all" kind={'tidyhero ' + hue(looks[l.kind].hue)} actions={<HideButton kind={l.kind} inUse={l.inUse} act={act} />}>
       <div class="tidyherorow">
-        <span class="muted tidyfolder">{l.folder}</span>
         {!!facts.length && <dl class="tidyfacts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
       </div>
       {/* The swap's five steps stay in sight until the old library is freed (Step 5). */}
@@ -177,6 +178,13 @@ export function LibraryTab({ kind, d, job, act, review, reviewError, reloadRevie
     /* Only with something in it: no card of "Nothing yet" (Library audit L13). */
     !allClear && recent && <DoneWidget key="done" d={d} job={job} act={act} kind={kind} span={1} />,
   ].filter(Boolean);
+  // Music's page, as the owner picked it (Gemini's brief, Dec 20); the other libraries keep theirs until they're done the same way.
+  if (kind === 'music') return (
+    <FolderGone.Provider value={!l.found}>
+      <Standing d={d} kind={kind} act={act} />
+      {l.found && <MusicPage l={l} d={d} job={job} act={act} rows={[...tools, ...todos.filter((t) => !t.shrink), ...extra]} />}
+    </FolderGone.Provider>
+  );
   return (
     <FolderGone.Provider value={!l.found}>
       <Standing d={d} kind={kind} act={act} />

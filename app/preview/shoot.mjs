@@ -96,7 +96,7 @@ const screens = [
   // system and accent; the other tabs through each platform's look (Mac, Windows, Linux).
   ...['Music', 'Movies', 'TV', 'Books', 'Audiobooks'].map((tab) => ({ name: `Tidy Up, ${tab}`, screen: 'tidy', ...(tab === 'Music' ? {} : { systems: ['Mac', 'Windows', 'Linux'] }), before: async (page) => { await tidyTab(page, tab); await page.waitForTimeout(150); } })),
   { name: 'Tidy Up, a job running', screen: 'tidy', mock: { tidyEvents: { 'music run': [{ type: 'step', n: 2, total: 5, text: 'Matching albums with MusicBrainz' }, { type: 'progress', label: 'Albums', done: 4812, total: 7233, note: "Taylor Swift — Fearless (Taylor's Version)", eta: 3900 }, { type: 'ok', text: 'Read 13,990 songs' }] }, tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'music' ? { ...l, stage: 'scanned' } : l)) } },
-    before: async (page) => { await page.evaluate(() => { window.__MOCK.tidyHold = true; }); await tidyTab(page, 'Music'); await page.click('#tidy .tidyneeds button:text-is("Build")'); await page.waitForSelector('#tidyJob .jobnow', { timeout: 5000 }); } },
+    before: async (page) => { await page.evaluate(() => { window.__MOCK.tidyHold = true; }); await tidyTab(page, 'Music'); await page.click('#tidy .tidyswap button:text-is("Build")'); await page.waitForSelector('#tidyJob .jobnow', { timeout: 5000 }); } },
   { name: 'An app’s page', screen: 'app:vikunja', mock: { ...pageMock, explainer: 'llama3.2:latest' } },
   { name: 'The phone', screen: 'status', phone: ['companion'] },
   { name: 'The phone, an app’s page', screen: 'app:vikunja', mock: pageMock, phone: ['companion'] },

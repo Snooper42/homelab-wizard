@@ -221,17 +221,17 @@ const layoutScreens = [
   ['The mirror › Settings › General', 'settings', async (page) => { await settingsPage(page, 'General'); await page.waitForSelector('#genMirror', { timeout: 3000 }); }, { mock: mirrorMock }],
   ['The mirror › Settings › This Mac', 'settings', async (page) => { await settingsPage(page, 'This Mac'); await page.waitForSelector('#uninstallHostOnly', { timeout: 3000 }); }, { mock: mirrorMock }],
   ['The mirror › Home › Backups, moving', 'status', async (page) => { await toStatusPart(page, 'backups'); await page.click('#moveCard summary', { timeout: 5000 }); await page.waitForSelector('#moveHostOnly', { timeout: 5000 }); }, { mock: mirrorMock }],
-  ['The mirror › Library', 'tidy', async (page) => { await page.waitForSelector('#tidyRoot .tidytodo .hostonly', { timeout: 5000 }); }, { mock: mirrorMock }],
+  ['The mirror › Library', 'tidy', async (page) => { await page.waitForSelector('#tidyRoot .tidyneeds .hostonly', { timeout: 5000 }); }, { mock: mirrorMock }],
   ['Library › Needs a look, downloads Radarr or Sonarr read otherwise', 'tidy', async (page) => { await page.waitForSelector('#tidy .tidyneedslook li:has-text("Sonarr says")', { timeout: 5000 }); }, { mock: { tidy: arrNeeds } }],
   ['The web page › Library › Needs a look, downloads Radarr or Sonarr read otherwise', 'tidy', async (page) => { await page.waitForSelector('#tidy .tidyneedslook li:has-text("Sonarr says")', { timeout: 5000 }); }, { mock: { tidy: arrNeeds }, phone: ['companion', 'can-change'] }],
   ['The mirror › Library, with what is Mac-only in its lists', 'tidy', async (page) => { await page.waitForSelector('#tidy .tidyneedslook li', { timeout: 5000 }); }, { mock: mirrorTidyBusy }],
   ['The mirror › Library › Books, applied', 'tidy', async (page) => { await tidyTab(page, 'Books'); await page.waitForSelector('#tidyReview .hostonly', { timeout: 5000 }); }, { mock: mirrorTidyBusy }],
-  ['The mirror › Library › Folders and when', 'tidy', async (page) => { await page.waitForSelector('#tidyRoot .tidytodo', { timeout: 5000 }); await page.click('#tidy .tidyfoldersbtn'); await page.waitForSelector('#tidy .tidyinbox .hostonly', { timeout: 3000 }); }, { mock: mirrorMock }],
+  ['The mirror › Library › Folders and when', 'tidy', async (page) => { await page.waitForSelector('#tidyRoot .tidyneeds li', { timeout: 5000 }); await page.click('#tidy .tidyfoldersbtn'); await page.waitForSelector('#tidy .tidyinbox .hostonly', { timeout: 3000 }); }, { mock: mirrorMock }],
   ['Home › Overview, disks getting full', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusMac .diskfull', { timeout: 5000 }); }, { mock: { host: { ...host, disks: fillingDisks } } }],
   // The web page on a laptop's browser: Finances as the desktop app draws it (its menu in the sidebar).
   ...['Dashboard', 'Transactions', 'Net worth'].map((t) => [`The web page › Finances › ${t}`, 'finances', async (page) => { await finTab(page, t, { timeout: 5000 }); await page.waitForTimeout(300); }, { phone: ['companion', 'finances', 'can-change'] }]),
   // Library on the web page (the owner, Dec 10), as the desktop app draws it, with Only on the Mac in place of what removes media.
-  ...['Overview', 'Music', 'Inbox'].map((t) => [`The web page › Library › ${t}`, 'tidy', async (page) => { if (t !== 'Overview') await tidyTab(page, t); await page.waitForSelector('#tidy.active .card', { timeout: 5000 }); await page.waitForTimeout(300); }, { phone: ['companion', 'can-change'] }]),
+  ...['Overview', 'Music', 'Inbox'].map((t) => [`The web page › Library › ${t}`, 'tidy', async (page) => { if (t !== 'Overview') await tidyTab(page, t); await page.waitForSelector('#tidy.active :is(.card, .setgroup)', { timeout: 5000 }); await page.waitForTimeout(300); }, { phone: ['companion', 'can-change'] }]),
   // Home on the web page, as the desktop app draws it: Pause updates in More… only.
   ['The web page › Home', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusApps', { timeout: 8000 }); }, { phone: ['companion', 'can-change'] }],
   ['Settings › Storage', 'settings', async (page) => { await page.click('#settingsNav .pagebtn[data-page="Storage"]', { timeout: 5000 }); await page.waitForSelector('#setting-DISK_CLEANUP', { state: 'visible', timeout: 5000 }); }],
@@ -280,6 +280,9 @@ const layoutScreens = [
   ['Library › Movies, Tdarr not answering', 'tidy', async (page) => { await tidyTab(page, 'Movies'); await page.waitForSelector('#tidy .tidyshrink .warn', { timeout: 5000 }); }, { mock: { tidy: tidyAway } }],
   ...['Music', 'Movies', 'TV', 'Books', 'Audiobooks', 'Comics', 'Games'].map((t) => [`Library › ${t}`, 'tidy', async (page) => { await tidyTab(page, t); }]),
   // A library hidden: Show under the shelf; and Games with its drive away (Drive not plugged in, never Not set up).
+  // Folded, as a first visit draws them: Needs you, Today, Undo and Recently done on the front page; To do on Music.
+  ['Library, folded', 'tidy', async (page) => { await page.waitForSelector('#tidyNeeds .tidyfoldhead[aria-expanded="false"]', { timeout: 5000 }); }, { mock: { folded: true } }],
+  ['Library › Music, folded', 'tidy', async (page) => { await tidyTab(page, 'Music'); await page.waitForSelector('#tidyTodo .tidyfoldhead[aria-expanded="false"]', { timeout: 5000 }); }, { mock: { folded: true } }],
   ['Library, a library hidden', 'tidy', async (page) => { await page.waitForSelector('#tidy .tidyhidden', { timeout: 5000 }); },
     { mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'comics' ? { ...l, hidden: true } : l)) } } }],
   ['Library › Games, drive not plugged in', 'tidy', async (page) => { await tidyTab(page, 'Games'); await page.waitForSelector('#tidy .tidystanding', { timeout: 5000 }); },
@@ -456,7 +459,7 @@ const webLayoutScreens = [
   ...['analytics', 'subscriptions', 'backups', 'network'].map((part) => [`Home › ${part}`, 'status', async (page) => { await toStatusPart(page, part); await page.waitForTimeout(500); }]),
   ["An app's page", 'app:vikunja', async (page) => { await page.waitForSelector('.pagehead', { timeout: 5000 }); }],
   ...['General', 'This Mac', 'Storage', 'Devices', 'Alerts'].map((name) => [`Settings › ${name}`, 'settings', async (page) => { await webSettingsPage(page, name); }]),
-  ...['Overview', 'Music', 'Inbox'].map((t) => [`Library › ${t}`, 'tidy', async (page) => { if (t !== 'Overview') await tidyTab(page, t); await page.waitForSelector('#tidy.active .card', { timeout: 5000 }); await page.waitForTimeout(300); }]),
+  ...['Overview', 'Music', 'Inbox'].map((t) => [`Library › ${t}`, 'tidy', async (page) => { if (t !== 'Overview') await tidyTab(page, t); await page.waitForSelector('#tidy.active :is(.card, .setgroup)', { timeout: 5000 }); await page.waitForTimeout(300); }]),
   ['Library › Needs a look, downloads Radarr or Sonarr read otherwise', 'tidy', async (page) => { await page.waitForSelector('#tidy .tidyneedslook li:has-text("Sonarr says")', { timeout: 5000 }); }, { mock: { tidy: arrNeeds } }],
   // F12: Goals joined Plan, Investments Net worth; four in each row of the phone's tabs.
   // An iPad or a laptop draws Finances as the desktop app does (its menu in the sidebar); a phone keeps the tabs.

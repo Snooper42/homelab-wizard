@@ -2590,7 +2590,7 @@ tr.menued > td { background:var(--accent-soft); }
 .tidyart.contain img { width:72px; aspect-ratio:3 / 4; object-fit:contain; background:var(--panel); }
 /* On Games' own header, the box art sits in the row with the facts, not over them. */
 .tidyherorow .tidyart { position:relative; top:auto; right:auto; flex:none; height:104px; order:2; }
-.tidyherorow:has(.tidyart) .tidyfacts { margin-left:auto; }
+.tidyherorow .tidyfacts { margin-left:auto; }
 /* Three figures across Overview's top. */
 .fx-board.tidykpis { grid-template-columns:repeat(3, minmax(0, 1fr)); margin:0 0 var(--fin-gap); }
 @container (max-width: 640px) { .fx-board.tidykpis { grid-template-columns:minmax(0, 1fr); } }
@@ -2599,13 +2599,59 @@ tr.menued > td { background:var(--accent-soft); }
 .tidyqueue .tidytodo li .grow > strong:hover { color:var(--link); text-decoration:underline; }
 /* Show, for a section hidden from Library: under the tiles, a few quiet buttons. */
 .tidyshelf .tidyhidden { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:12px 0 0; }
-/* A library's tab: Library › Music, Library going back to Overview. */
-.tidycrumbs { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
-.tidycrumbs .tidycrumb { background:none; border:0; box-shadow:none; padding:0; min-height:0; font:inherit; color:var(--link); cursor:pointer; }
-.tidycrumbs .tidycrumb:hover { text-decoration:underline; }
-.tidycrumbs .tidycrumbsep { color:var(--muted); font-weight:400; }
 /* A section whose folder isn't there, in the sidebar: dimmed, its words on hover and for VoiceOver. */
 nav .tidymenuitem.away:not(.on) { color:var(--muted); }
+/* Library's front page and Music (the owner's pick from Gemini's brief, Dec 20): Settings' boxes, a little denser, and
+   slim one-line bars for the work under way. */
+#tidy .tidyfront, #tidy .tidymusic { display:flex; flex-direction:column; min-width:0; }
+#tidy :is(.tidyfront, .tidymusic) .setgroup { margin:0 0 18px; }
+#tidy :is(.tidyfront, .tidymusic) .boxrow { min-height:38px; padding:5px 12px; font-size:13px; }
+#tidy :is(.tidyfront, .tidymusic) .boxrow .tidyicon { width:22px; height:22px; border-radius:6px; margin:0; flex:none; }
+#tidy :is(.tidyfront, .tidymusic) .boxrow .tidyicon svg { width:13px; height:13px; }
+#tidy :is(.tidyfront, .tidymusic) .boxend { gap:10px; font-variant-numeric:tabular-nums; }
+#tidy .tidyneedsgo { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:6px; }
+#tidy .tidywaiting { min-width:16px; text-align:right; color:var(--text); font-weight:600; }
+#tidy .tidyhidden { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:-8px 0 18px 12px; }
+.tidystrip, .tidyswap { display:flex; align-items:center; gap:10px; min-height:38px; padding:5px 12px; margin:0 0 18px; border-radius:10px; background:var(--panel); box-shadow:0 0 0 .5px var(--shade-1), 0 1px 2px var(--shade-04); font-size:13px; box-sizing:border-box; }
+.tidystrip .tidyicon { width:22px; height:22px; border-radius:6px; margin:0; flex:none; }
+.tidystrip .tidyicon svg { width:13px; height:13px; }
+.tidystrip .small, .tidyswap .small { width:auto; margin:0; }
+.tidystrip > .grow { flex:1; min-width:0; }
+.tidyswap { gap:16px; flex-wrap:wrap; font-size:12px; }
+.tidyswapstep { display:inline-flex; align-items:center; gap:7px; font-weight:600; }
+.tidyswapstep.now { font-weight:400; }
+.tidyswapnum { display:inline-grid; place-items:center; width:18px; height:18px; border-radius:50%; background:var(--ok); color:var(--white); font-size:11px; font-weight:700; flex:none; }
+.tidyswapstep.now .tidyswapnum { background:var(--accent); }
+.tidyswapgo { margin-left:auto; }
+/* Every album: a table of 34-pixel rows, a small cover first; figures right-aligned in tabular numbers. */
+.tidypair { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap:0 18px; align-items:start; }
+.tidyalbumsbar { display:flex; justify-content:flex-end; margin:0 0 8px; }
+.tidytable { background:var(--panel); border-radius:10px; box-shadow:0 0 0 .5px var(--shade-1), 0 1px 2px var(--shade-04); font-size:13px;
+  /* The albums scroll inside the table, sized to the window, its headings staying put: the page itself fits one screen. */
+  overflow:auto; }
+.tidythead { position:sticky; top:0; z-index:1; background:var(--panel); }
+.tidytr { display:grid; grid-template-columns:28px minmax(0, 2fr) minmax(0, 1.5fr) 56px 64px 76px; gap:12px; align-items:center; height:34px; padding:0 12px; }
+.tidytr > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tidytr .t { font-weight:500; }
+.tidytr .r { text-align:right; font-variant-numeric:tabular-nums; }
+.tidytr:not(.tidythead):nth-child(even) { background:color-mix(in srgb, var(--muted) 5%, transparent); }
+.tidythead { height:28px; border-bottom:.5px solid var(--line); }
+.tidyth { all:unset; font-size:11px; font-weight:600; color:var(--muted); cursor:pointer; white-space:nowrap; }
+.tidyth.r { text-align:right; } span.tidyth { cursor:default; }
+.tidyth.on { color:var(--text); }
+.tidyth:focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:3px; }
+.tidythumb { display:block; width:26px; height:26px; border-radius:4px; object-fit:cover; background:var(--sunken); }
+.tidyempty { margin:0; padding:12px; }
+.tidypager { display:flex; justify-content:space-between; align-items:center; gap:8px; margin:8px 2px 18px; font-size:12px; }
+.tidypager .small { width:auto; margin:0 0 0 6px; }
+.tidyalbums { margin:0 0 18px; }
+.tidyalbums:has(.tidypager) { margin-bottom:0; }
+/* A library's More menu, under its button in the toolbar. */
+.tidymore { position:relative; display:inline-flex; }
+.tidymoremenu { position:absolute; top:calc(100% + 4px); right:0; z-index:20; min-width:180px; margin:0; padding:4px; list-style:none; border-radius:8px; background:var(--panel); box-shadow:0 0 0 .5px var(--shade-14), 0 8px 24px var(--shade-14); }
+.tidymoremenu button { all:unset; display:block; box-sizing:border-box; width:100%; padding:6px 10px; border-radius:5px; font-size:13px; color:var(--text); cursor:pointer; }
+.tidymoremenu button:hover, .tidymoremenu button:focus-visible { background:var(--accent); color:var(--white); }
+.tidymoremenu button:disabled { color:var(--muted); background:none; cursor:default; }
 /* How many things wait in each library: a plain number, not a badge (the owner, Nov 28: no excess badges). */
 nav .tidymenuitem .total { margin-left:auto; font-size:12px; color:var(--nav-muted); font-variant-numeric:tabular-nums; }
 nav .tidymenuitem.on .total { color:inherit; }
@@ -2629,6 +2675,8 @@ nav .tidymenuitem.on .total { color:inherit; }
 .tidyhero h2 .tidyicon { width:36px; height:36px; border-radius:10px; }
 .tidyherorow { display:flex; justify-content:space-between; align-items:flex-end; gap:12px 24px; flex-wrap:wrap; }
 .tidyhero .tidyfolder { color:var(--text); font-size:13px; }
+/* The header card's heading is the library's folder (the page's title names it). */
+.tidyhero h2 .tidyfolder { font-size:15px; font-weight:600; min-width:0; overflow-wrap:anywhere; }
 .tidyfacts { display:flex; gap:12px 28px; flex-wrap:wrap; margin:0; }
 .tidyfacts dt { font-size:12px; }
 .tidyfacts dd { margin:2px 0 0; font-size:22px; font-weight:700; font-variant-numeric:tabular-nums; }
@@ -3663,12 +3711,12 @@ html nav #settingsNav .pagebtn { padding-top:3px; padding-bottom:3px; }
 }
 /* The column of boxes, as wide as System Settings' pane. */
 html #settings .settingsmain { width:100%; max-width:700px; justify-self:center; }
-#settings .setgroup { display:flex; flex-direction:column; gap:6px; margin:0 0 22px; min-width:0; }
-#settings .setgroup[hidden] { display:none; }
-#settings .boxhead { margin:0 12px; font-size:12px; font-weight:600; color:var(--muted); text-transform:none; letter-spacing:0; }
-#settings .setbox { background:var(--panel); border-radius:10px; box-shadow:0 0 0 .5px var(--shade-1), 0 1px 2px var(--shade-04); min-width:0; }
-#settings .boxfoot { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:8px; }
-#settings .boxfoot .small, #settings .boxend .small { width:auto; margin:0; }
+:is(#settings, #tidy) .setgroup { display:flex; flex-direction:column; gap:6px; margin:0 0 22px; min-width:0; }
+:is(#settings, #tidy) .setgroup[hidden] { display:none; }
+:is(#settings, #tidy) .boxhead { margin:0 12px; font-size:12px; font-weight:600; color:var(--muted); text-transform:none; letter-spacing:0; }
+:is(#settings, #tidy) .setbox { background:var(--panel); border-radius:10px; box-shadow:0 0 0 .5px var(--shade-1), 0 1px 2px var(--shade-04); min-width:0; }
+:is(#settings, #tidy) .boxfoot { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:8px; }
+:is(#settings, #tidy) .boxfoot .small, :is(#settings, #tidy) .boxend .small { width:auto; margin:0; }
 /* The .env form: its page is boxes, no card of its own. */
 html #settings #settingsForm .group { background:none; border:0; box-shadow:none; padding:0; margin:0; border-radius:0; }
 html #settings #settingsForm .group > h2 { margin:0 12px 8px; font-size:13px; }
@@ -3685,16 +3733,16 @@ html #settings .setbox > .setting .unitfield .unit { min-width:3.5em; }
 html #settings .setbox > .setting > input.switch { margin-left:auto; flex:none; }
 html #settings .setbox > .setting .test { flex-basis:100%; text-align:right; grid-column:auto; }
 /* A row of the other pages: General's, This Mac's (settings/Box.tsx). */
-#settings .boxrow { display:flex; align-items:center; gap:10px; width:100%; min-height:44px; margin:0; padding:7px 14px; box-sizing:border-box; border:0; border-radius:0; background:none; color:var(--text); font:inherit; text-align:left; }
-#settings .setbox > .boxrow + .boxrow, #settings .setbox > * + #uninstallCard > .boxrow { border-top:.5px solid var(--line); }
-#settings .boxrow.open:hover { background:color-mix(in srgb, var(--muted) 8%, transparent); }
-#settings .setbox > .boxrow.open:first-child { border-radius:10px 10px 0 0; } #settings .setbox > .boxrow.open:last-child { border-radius:0 0 10px 10px; }
-#settings .setbox > .boxrow.open:only-child { border-radius:10px; }
-#settings .boxrow.open:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
-#settings .boxname { flex:1; min-width:6em; overflow-wrap:break-word; }
-#settings .boxsub { display:block; font-size:12px; color:var(--muted); }
-#settings .boxend { display:flex; align-items:center; gap:8px; flex:none; max-width:60%; margin-left:auto; color:var(--muted); text-align:right; }
-#settings .boxchev { width:14px; height:14px; flex:none; fill:none; stroke:var(--muted); stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+:is(#settings, #tidy) .boxrow { display:flex; align-items:center; gap:10px; width:100%; min-height:44px; margin:0; padding:7px 14px; box-sizing:border-box; border:0; border-radius:0; background:none; color:var(--text); font:inherit; text-align:left; }
+:is(#settings, #tidy) .setbox > .boxrow + .boxrow, :is(#settings, #tidy) .setbox > * + #uninstallCard > .boxrow { border-top:.5px solid var(--line); }
+:is(#settings, #tidy) .boxrow.open:hover { background:color-mix(in srgb, var(--muted) 8%, transparent); }
+:is(#settings, #tidy) .setbox > .boxrow.open:first-child { border-radius:10px 10px 0 0; } :is(#settings, #tidy) .setbox > .boxrow.open:last-child { border-radius:0 0 10px 10px; }
+:is(#settings, #tidy) .setbox > .boxrow.open:only-child { border-radius:10px; }
+:is(#settings, #tidy) .boxrow.open:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+:is(#settings, #tidy) .boxname { flex:1; min-width:6em; overflow-wrap:break-word; }
+:is(#settings, #tidy) .boxsub { display:block; font-size:12px; color:var(--muted); }
+:is(#settings, #tidy) .boxend { display:flex; align-items:center; gap:8px; flex:none; max-width:60%; margin-left:auto; color:var(--muted); text-align:right; }
+:is(#settings, #tidy) .boxchev { width:14px; height:14px; flex:none; fill:none; stroke:var(--muted); stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
 #settings .genboard { display:block; margin:0; }
 /* This Mac: its facts, Updates, Help and Take off, each a box. */
 html #settings .thismac .hostcard { margin:0; padding:0; border:0; background:none; box-shadow:none; }
@@ -4328,3 +4376,55 @@ html:not(.companion) nav[aria-label="Screens"] { overflow:clip; }
 .storeappstate { font-size:12px; font-weight:500; }
 .storehead .who > div { min-width:0; flex:1 1 auto; }
 .storehead .lead { overflow-wrap:anywhere; }
+
+/* Library's front page as Home's overview (Dec 20): the libraries as Home's two-column list, the drive as one bar split
+   by library, and the rest folded to one line each. */
+#tidy .tidyfront > .card { padding:10px 20px 6px; margin:0 0 16px; }
+#tidy .tidyfront > .card h2 { font-size:15px; font-weight:600; margin:4px 0 0; }
+#tidy .tidylibs .ovrows li:last-child, #tidy .tidylibs .ovrows li:nth-last-child(2):nth-child(odd) { border-bottom:0; }
+#tidy .tidylibs .ovrow { padding:12px 0; }
+#tidy .tidylibs .ovlogos { width:84px; align-items:center; }
+#tidy .tidylibs .ovlogos .tidyicon { width:34px; height:34px; border-radius:10px; margin:0; }
+#tidy .tidylibs .ovlogos .tidyicon svg { width:18px; height:18px; }
+#tidy .tidylibs .ovname .muted { font-size:12px; }
+#tidy .tidylibs .tidyart { position:relative; top:auto; right:auto; display:flex; width:auto; height:44px; align-items:center; }
+#tidy .tidylibs .tidyart img { position:static; width:30px; height:44px; aspect-ratio:auto; margin-right:-8px; transform:none; border-radius:5px; outline:none; box-shadow:0 0 0 2px var(--panel); }
+#tidy .tidylibs .tidyart.square img { width:34px; height:34px; }
+#tidy .tidylibs .tidyart.contain img { object-fit:contain; background:var(--sunken); }
+#tidy .tidyaway { flex:none; font-size:12px; }
+#tidy .tidyhidden { margin:4px 0 8px; display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+#tidy .tidydrivecard { padding-bottom:14px !important; }
+#tidy .tidydrivehead { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:8px; }
+#tidy .tidydrivehead .muted { font-size:12px; font-variant-numeric:tabular-nums; }
+#tidy .tidydrivecard .storagebar { height:18px; border-radius:5px; }
+#tidy .tidydrivecard .storagebar .free { display:flex; align-items:center; justify-content:center; flex:1; font-size:11px; color:var(--text); background:none; }
+#tidy .tidydrivecard .storagebar.parts { display:flex; }
+#tidy .tidydrivecard .dlegend { display:flex; flex-wrap:wrap; gap:4px 18px; margin:8px 0 0; padding:0; list-style:none; font-size:12px; }
+#tidy .tidydrivecard .dlegend li { display:flex; align-items:center; gap:6px; white-space:nowrap; }
+#tidy .tidydrivecard .dsize { font-variant-numeric:tabular-nums; }
+#tidy .tidyfold { margin:0 0 12px !important; }
+#tidy .tidyfold .tidyfoldhead { width:100%; min-height:44px; padding:6px 16px; gap:10px; font-size:13px; }
+#tidy .tidyfold .tidyfoldhead .boxname { display:flex; align-items:baseline; gap:10px; flex-direction:row; min-width:0; }
+#tidy .tidyfold .tidyfoldsub { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+#tidy .tidyfoldarrow { width:12px; height:12px; flex:none; fill:none; stroke:var(--muted); stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round; transition:transform .15s; }
+#tidy .tidyfold.open .tidyfoldarrow { transform:rotate(90deg); }
+#tidy .tidyfoldshow { color:var(--link); font-size:13px; }
+#tidy .tidyfold.open .tidyfoldhead { border-bottom:1px solid var(--line); }
+#tidy .tidyfolds { display:flex; flex-direction:column; }
+#tidy .tidyshrinkline { display:inline-flex; align-items:center; gap:4px; flex-wrap:wrap; }
+#tidy .tidyshrinkline .dot { width:7px; height:7px; border-radius:50%; background:var(--cat-7); margin-right:6px; }
+#tidy .tidyshrinkline strong { color:var(--text); }
+@media (prefers-reduced-motion: reduce) { #tidy .tidyfoldarrow { transition:none; } }
+@media (max-width: 760px) { #tidy .tidylibs .ovrows { grid-template-columns:minmax(0, 1fr); } #tidy .tidylibs .ovrows li:nth-last-child(2):nth-child(odd) { border-bottom:1px solid var(--line); } }
+#tidy .tidyfoldrows { list-style:none; margin:0; padding:0; }
+#tidy .tidyfoldrows > li + li { border-top:1px solid var(--line); }
+#tidy .tidyfoldrows .boxname strong { font-weight:inherit; }
+.tidyth > button { all:unset; cursor:pointer; color:inherit; font:inherit; }
+.tidyth > button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:3px; }
+.tidyth.r > button { display:block; width:100%; box-sizing:border-box; text-align:right; }
+.tidycovercell { display:flex; align-items:center; }
+.tidytable .tidyempty { padding:12px; }
+#tidy .tidyname { cursor:default; }
+#tidy .tidyname:hover { color:var(--link); }
+#tidy .tidyname:focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:3px; }
+#tidy .tidyfold .tidyfoldrows .boxrow { padding-left:16px; padding-right:16px; }

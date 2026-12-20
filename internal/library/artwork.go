@@ -155,28 +155,39 @@ func coverIn(dir string, entries []os.DirEntry, names []string) string {
 // thumbnail opens an image read only and gives it back at most edge pixels on its long side, as
 // a JPEG data: URL; "" for a file too big or not an image.
 func thumbnail(path string, edge int) string {
+	dst := shrink(path, edge)
+	if dst == nil {
+		return ""
+	}
+	var buf bytes.Buffer
+	if jpeg.Encode(&buf, dst, &jpeg.Options{Quality: 80}) != nil {
+		return ""
+	}
+	return "data:image/jpeg;base64," + base64.StdEncoding.EncodeToString(buf.Bytes())
+}
+
+// shrink opens an image read only and gives it back at most edge pixels on its long side; nil for
+// a file too big or not an image.
+func shrink(path string, edge int) image.Image {
 	fi, err := os.Stat(path)
 	if err != nil || fi.Size() > artMaxBytes {
-		return ""
+		return nil
 	}
 	f, err := os.Open(path) // #nosec G304 -- a cover file found inside a library folder, opened read only
 	if err != nil {
-		return ""
+		return nil
 	}
 	defer f.Close()
 	src, _, err := image.Decode(f)
 	if err != nil {
-		return ""
+		return nil
 	}
 	b := src.Bounds()
 	w, h := b.Dx(), b.Dy()
 	if w == 0 || h == 0 {
-		return ""
+		return nil
 	}
-	scale := float64(edge) / float64(max(w, h))
-	if scale > 1 {
-		scale = 1
-	}
+	scale := min(1, float64(edge)/float64(max(w, h)))
 	tw, th := max(1, int(float64(w)*scale)), max(1, int(float64(h)*scale))
 	dst := image.NewRGBA(image.Rect(0, 0, tw, th))
 	for y := range th {
@@ -185,9 +196,5 @@ func thumbnail(path string, edge int) string {
 			dst.Set(x, y, src.At(b.Min.X+x*w/tw, sy))
 		}
 	}
-	var buf bytes.Buffer
-	if jpeg.Encode(&buf, dst, &jpeg.Options{Quality: 80}) != nil {
-		return ""
-	}
-	return "data:image/jpeg;base64," + base64.StdEncoding.EncodeToString(buf.Bytes())
+	return dst
 }

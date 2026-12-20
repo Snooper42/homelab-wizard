@@ -5,11 +5,12 @@ import { tidy } from '../fixtures/library.mjs';
 import { tidyTab } from '../fixtures/steps-library.mjs';
 
 export const libraryPlacesSmokes = [
-  // The drive: its name, what is free, and each library's size.
+  // The drive: its name, how much is used of how much, what is free in the bar, and each library's size under it.
   { name: 'Tidy Up: the drive card names the drive and what each library takes', screen: 'tidy', run: async (page) => {
     await tidyTab(page, 'Inbox');
-    const t = await page.textContent('#tidy .tidydrive', { timeout: 5000 });
-    for (const w of ['On the Hobbies drive', '1.2 TB free', 'Of 4 TB', 'Movies1.4 TB', 'Music520 GB', 'Free1.2 TB']) if (!t.includes(w)) throw new Error(`the drive card has no “${w}”: ${t}`);
+    const t = await page.textContent('#tidyDrive', { timeout: 5000 });
+    for (const w of ['Hobbies', '2.8 TB of 4.0 TB used', '1.2 TB', 'Movies1.4 TB', 'Music520 GB']) if (!t.includes(w)) throw new Error(`the drive card has no “${w}”: ${t}`);
+    if ((await page.getAttribute('#tidyDrive [role=meter]', 'aria-label')) !== 'Hobbies: 1.2 TB free') throw new Error('the bar reads ' + await page.getAttribute('#tidyDrive [role=meter]', 'aria-label'));
   } },
   // A library whose folder is not there (the fixture's audiobooks) says so on its tab, and runs nothing until it is back.
   { name: 'Tidy Up: a library whose folder is gone says so, and runs nothing', screen: 'tidy', run: async (page) => {
@@ -102,9 +103,12 @@ export const libraryPlacesSmokes = [
   { name: "Library: a library whose drive is unplugged says its drive, not its folder", screen: 'tidy', mock: { tidy: { ...tidy, checks: tidy.checks.map((c) => (c.id === 'drive' ? { ...c, ok: false, note: "/Volumes/Hobbies isn't there" } : c)), libraries: tidy.libraries.map((l) => ({ ...l, found: false, notSetUp: false })),
     // The Mac never says Not set up of a library, or Games, on a drive that's away (internal/library's notSetUp).
     games: { ...tidy.games, found: false, platforms: [], games: 0 } } }, run: async (page) => {
-    await page.waitForSelector('#tidy .tidyshelf .tidytile', { timeout: 5000 });
-    const facts = await page.$$eval('#tidy .tidyshelf .tidytilefacts', (fs) => fs.map((f) => f.textContent));
-    if (facts.some((f) => f !== 'Drive not plugged in')) throw new Error('the shelf: ' + facts.join(' | '));
+    await page.waitForSelector('#tidy .tidylibs .ovli', { timeout: 5000 });
+    const facts = await page.$$eval('#tidy .tidylibs .ovli', (ls) => ls.map((l) => l.querySelector('.tidyaway')?.textContent || '(none)'));
+    if (facts.some((f) => f !== 'Drive not plugged in')) throw new Error('the libraries: ' + facts.join(' | '));
+    // An unplugged drive has no bar (nothing to measure), and no count stands in for files it can't see.
+    if (await page.locator('#tidyDrive').count()) throw new Error('a drive bar for a drive that is away');
+    if (await page.locator('#tidy .tidylibs .ovname .muted').count()) throw new Error('a file count for a library that is away');
     await tidyTab(page, 'Movies');
     await page.waitForSelector('#tidy .notice:has(strong:has-text("Movies: drive not plugged in")) .muted:text-is("/Volumes/Hobbies/movies")', { timeout: 5000 });
   } },

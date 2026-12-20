@@ -1,7 +1,9 @@
 import { diskBytes } from '../format';
 
 /** Each kind's colour from the categorical palette (style.css .c1–.c8); what isn't measured is grey. */
-export const colour: Record<string, string> = { apps: 'c1', movies: 'c2', photos: 'c3', books: 'c4', backups: 'c5', downloads: 'c6', tv: 'c7', music: 'c8' };
+export const colour: Record<string, string> = { apps: 'c1', movies: 'c2', photos: 'c3', books: 'c4', backups: 'c5', downloads: 'c6', tv: 'c7', music: 'c8',
+  // Library's own kinds (its drive bar): never shown beside apps, photos or backups.
+  audiobooks: 'c3', comics: 'c5' };
 
 export interface Segment { kind: string; name: string; bytes: number }
 
@@ -20,9 +22,9 @@ export function segments(d: { total: number; free: number; name?: string; parts?
   return out;
 }
 
-/** The kinds' names with their colours, sizes on hover. */
-export function StorageLegend({ segs }: { segs: Segment[] }) {
-  return <ul class="dlegend">{segs.map((s) => <li key={s.kind} title={diskBytes(s.bytes)}><i class={'dot ' + (colour[s.kind] || 'other')} /><span class="dname">{s.name}</span></li>)}</ul>;
+/** The kinds' names with their colours, sizes on hover (or beside each name, with `sizes`). */
+export function StorageLegend({ segs, sizes }: { segs: Segment[]; sizes?: boolean }) {
+  return <ul class="dlegend">{segs.map((s) => <li key={s.kind} title={diskBytes(s.bytes)}><i class={'dot ' + (colour[s.kind] || 'other')} /><span class="dname">{s.name}</span>{sizes && <span class="muted dsize">{diskBytes(s.bytes)}</span>}</li>)}</ul>;
 }
 
 /** The used part split by kind, side by side; what's free is the bar's own ground (written in it when `free` is). */

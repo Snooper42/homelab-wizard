@@ -78,10 +78,12 @@ export const libraryInboxSmokes = [
   ] } }, run: async (page) => {
     await tidyTab(page, 'Inbox');
     const card = '#tidy .tidytoday';
-    await page.waitForSelector(`${card} h2:text-is("What I did today")`, { timeout: 5000 });
+    // Folded to one line until opened: how many were filed (one put back isn't counted) and the first few names.
+    const sub = (await page.textContent('#tidyToday .tidyfoldsub', { timeout: 5000 })).trim();
+    if (sub !== '2 filed · Show · 10 episodes, Album · Artist, Heat (1995)') throw new Error('the folded line says ' + sub);
     const titles = await page.$$eval(`${card} li strong`, (e) => e.map((x) => x.textContent));
     if (JSON.stringify(titles) !== JSON.stringify(['Show · 10 episodes', 'Album · Artist', 'Heat (1995)'])) throw new Error(JSON.stringify(titles));
-    await page.waitForSelector(`${card} li:has(strong:text-is("Heat (1995)")):has-text("Movies › Heat (1995) · too big, so Tdarr is shrinking it first")`, { timeout: 2000 });
+    await page.waitForSelector(`${card} li:has(strong:text-is("Heat (1995)")):has-text("Movies › Heat (1995)")`, { timeout: 2000 });
     const album = `${card} li:has(strong:text-is("Album · Artist"))`;
     await page.waitForSelector(`${album}:has-text("Put back where it came from")`, { timeout: 2000 });
     if (await page.$(`${album} button:text-is("Undo")`)) throw new Error('Undo on one put back already');
@@ -90,12 +92,11 @@ export const libraryInboxSmokes = [
     const runs = await page.evaluate(() => window.__MOCK.tidyRuns);
     if (JSON.stringify(runs[0].slice(0, 3)) !== JSON.stringify(['inbox', 'undo', ['a1']])) throw new Error(JSON.stringify(runs));
   } },
-  { name: 'Tidy Up: What I did today with nothing yet says how to start', screen: 'tidy', mock: { tidy: { ...tidy, today: [] } }, run: async (page) => {
+  // Nothing filed yet today: no Today line at all (quiet by default), not an empty box.
+  { name: 'Tidy Up: with nothing filed yet today, there is no Today line', screen: 'tidy', mock: { tidy: { ...tidy, today: [] } }, run: async (page) => {
     await tidyTab(page, 'Inbox');
-    await page.waitForSelector('#tidy .tidytoday:has-text("Nothing yet today.")', { timeout: 5000 });
-    // A quiet day's card comes after Needs your OK, not first (Library audit L2).
-    const [today, ok] = await Promise.all([page.locator('#tidy .tidytoday').first().boundingBox(), page.locator('#tidy .tidyneeds').first().boundingBox()]);
-    if (!(today.y > ok.y)) throw new Error('Nothing yet today sits above Needs your OK');
+    await page.waitForSelector('#tidyNeeds', { timeout: 5000 });
+    if (await page.locator('#tidyToday, #tidy .tidytoday').count()) throw new Error('a Today line with nothing filed');
   } },
   // Needs a look (beside What I did today): what Tidy Up couldn't place,
   // with why. A video can be named a film or an episode in a sheet (File it waits for what it needs; a number box takes
@@ -121,14 +122,11 @@ export const libraryInboxSmokes = [
   ] } }, run: async (page) => {
     await tidyTab(page, 'Inbox');
     const card = '#tidy .tidyneedslook';
-    await page.waitForSelector(`${card} h2:text-is("Needs a look")`, { timeout: 5000 });
-    // The first row of cards under Overview's figures.
-    const order = await page.$eval('#tidy .tidybody .fx-board.tidynow', (b) => [...b.querySelectorAll(':scope > .fx-widget h2')].map((x) => x.firstChild.textContent.trim()));
-    // Nothing filed today in this preview: Needs a look has the top to itself, and What I did today waits below Needs your
-    // OK (Library audit L8; beside it, an empty card took two thirds of the top).
-    if (JSON.stringify(order) !== JSON.stringify(['Needs a look'])) throw new Error(JSON.stringify(order));
-    const [look, ok, today] = await Promise.all(['.tidyneedslook', '.tidyneeds', '.tidytoday'].map((c) => page.locator('#tidy ' + c).first().boundingBox()));
-    if (!(look.y < ok.y && ok.y < today.y)) throw new Error('not Needs a look, then Needs your OK, then What I did today');
+    await page.waitForSelector(`${card} li:has(strong:text-is("IMG_2041.mov"))`, { timeout: 5000 });
+    // What couldn't be placed leads Needs you, before the chores, and is counted with them.
+    const firsts = await page.$$eval('#tidyNeeds li strong', (ss) => ss.slice(0, 3).map((x) => x.textContent));
+    if (JSON.stringify(firsts) !== JSON.stringify(['IMG_2041.mov', 'stuff', 'track01.mp3'])) throw new Error('Needs you starts with ' + JSON.stringify(firsts));
+    if ((await page.textContent('#tidyNeeds .tidyfoldsub')).trim() !== '9 things') throw new Error('the count leaves out the downloads: ' + (await page.textContent('#tidyNeeds .tidyfoldsub')));
     await page.waitForSelector(`${card} li:has(strong:text-is("IMG_2041.mov")) .warn:has-text("Couldn't tell which film it is from its name.")`, { timeout: 2000 });
     const song = `${card} li:has(strong:text-is("track01.mp3"))`;
     if (await page.$(`${song} button:text-is("It's a film…")`)) throw new Error('a song offered as a film');
@@ -294,8 +292,9 @@ export const libraryInboxSmokes = [
   } },
   { name: 'Tidy Up: with nothing to look at, Needs a look is not there', screen: 'tidy', mock: { tidy: { ...tidy, needs: [] } }, run: async (page) => {
     await tidyTab(page, 'Inbox');
-    await page.waitForSelector('#tidy .tidytoday', { timeout: 5000 });
-    if (await page.$('#tidy .tidyneedslook')) throw new Error('an empty Needs a look');
+    await page.waitForSelector('#tidyNeeds li', { timeout: 5000 });
+    // The chores only: no download row (none has its Leave it), and nothing counted for them.
+    if (await page.locator('#tidyNeeds .tidyneedsgo').count()) throw new Error('a download row with nothing to look at');
   } },
   // Drag and drop: files dropped on another library's tab say so, with Switch to; Organize N files
   // is the page's one main button while they wait (Tidy up now steps back); Organize files the IDs, × takes one off.
@@ -323,10 +322,15 @@ export const libraryInboxSmokes = [
     // Organized: the tab's own next step is its one main button again (Tidy up now stays secondary).
     await assertCleanLayout(page);
   } },
-  // Library audit L15: an empty What I did today, below Needs your OK, touched it (no gap between the two boards).
-  { name: 'Library: What I did today keeps the gap below Needs your OK', screen: 'tidy', run: async (page) => {
-    await page.waitForSelector('#tidy .tidytop .tidyneeds', { timeout: 5000 });
-    const gap = await page.evaluate(() => document.querySelector('#tidy .tidytoday').getBoundingClientRect().top - document.querySelector('#tidy .tidytop').getBoundingClientRect().bottom);
-    if (gap < 12) throw new Error(`What I did today sits ${gap}px below Needs your OK`);
+  // Library audit L15: the front page's boxes never touch (a gap between each, folded or open).
+  { name: 'Library: the front page keeps a gap between each box, folded or open', screen: 'tidy', mock: { folded: true, tidy: { ...tidy, today: [
+    { id: 'a1', kind: 'movies', title: 'Heat (1995)', where: 'Movies › Heat (1995)', did: [], from: '/Users/you/Downloads/Heat.1995.mkv', undo: true, at: tidyAt(2) }] } }, run: async (page) => {
+    await page.waitForSelector('#tidyToday', { timeout: 5000 });
+    const gaps = () => page.$$eval('#tidy .tidyfront > *', (es) => es.slice(1).map((e, i) => Math.round(e.getBoundingClientRect().top - es[i].getBoundingClientRect().bottom)));
+    let g = await gaps();
+    if (g.some((x) => x < 8)) throw new Error('folded, boxes touch: ' + JSON.stringify(g));
+    await page.click('#tidyNeeds .tidyfoldhead');
+    g = await gaps();
+    if (g.some((x) => x < 8)) throw new Error('opened, boxes touch: ' + JSON.stringify(g));
   } },
 ];
