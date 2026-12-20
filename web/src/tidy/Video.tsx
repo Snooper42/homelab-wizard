@@ -40,6 +40,9 @@ function ShrinkStrip({ l, d, job, act, pace }: { l: library.TidyLibrary; d: libr
 export function VideoPage({ l, d, job, act, rows, pace }: { l: library.TidyLibrary; d: library.TidyUp; job: TidyJob | null; act: TidyActions; rows: Todo[]; pace?: string }) {
   const main = rows.find((t) => t.go && !t.go.quiet && !t.go.risky && !t.go.onHost);
   const g = genresOf(d)[l.kind];
+  // Films or shows the genre count found no genre for (no Jellyfin key, no .nfo): their own row, in the whole.
+  const unplaced = n(last(l, 'genre-counts')?.result?.unplaced);
+  const counted = (g?.total || 0) + unplaced;
   const scan = last(l, 'scan')?.result;
   const gaps = l.kind === 'tv' ? (scan?.missing_list || []) as { show: string; season: number | null; episodes: number[] }[] : [];
   const missing = gaps.reduce((t, x) => t + x.episodes.length, 0);
@@ -56,8 +59,10 @@ export function VideoPage({ l, d, job, act, rows, pace }: { l: library.TidyLibra
           </Fold>
         )}
         {g && (
-          <Fold id="tidyGenres" kind="tidygenrelist" head="Genres" sub={g.genres.length > 3 ? `${g.genres.slice(0, 3).map(([k]) => k).join(', ')} and ${g.genres.length - 3} more` : g.genres.map(([k]) => k).join(', ')}>
-            {g.genres.map(([name, v]) => <FoldRow key={name} name={name} end={<><span class="muted">{v.toLocaleString()}</span><span class="tidyshare">{Math.round((v / g.total) * 100)}%</span></>} />)}
+          <Fold id="tidyGenres" kind="tidygenrelist" head="Genres" sub={`${g.genres.length > 3 ? `${g.genres.slice(0, 3).map(([k]) => k).join(', ')} and ${g.genres.length - 3} more` : g.genres.map(([k]) => k).join(', ')}${unplaced ? ` · ${unplaced.toLocaleString()} with none` : ''}`}>
+            {g.genres.map(([name, v]) => <FoldRow key={name} name={name} end={<><span class="muted">{v.toLocaleString()}</span><span class="tidyshare">{Math.round((v / counted) * 100)}%</span></>} />)}
+            {/* What had no genre to read is counted too, so the shares are of the whole library, not of the few read. */}
+            {!!unplaced && <FoldRow name={<span class="muted">No genre</span>} end={<><span class="muted">{unplaced.toLocaleString()}</span><span class="tidyshare muted">{Math.round((unplaced / counted) * 100)}%</span></>} />}
           </Fold>
         )}
         {!!missing && (
@@ -86,5 +91,5 @@ export function VideoPage({ l, d, job, act, rows, pace }: { l: library.TidyLibra
   );
 }
 
-/** Movies' and TV's first line: what it holds, its size, where it is. */
-export const videoLead = (l: library.TidyLibrary) => [factsOf(l).replace(/\u00a0/g, ' '), l.folder].filter(Boolean).join(' · ');
+/** Movies' and TV's first line: what it holds and its size (the folder is a click away, in More › Show in Finder). */
+export const videoLead = (l: library.TidyLibrary) => factsOf(l).replace(/\u00a0/g, ' ');

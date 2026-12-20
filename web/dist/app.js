@@ -27174,7 +27174,7 @@ ${pays}
       ] })
     ] });
   }
-  var musicLead = (l3) => [factsOf(l3).replace(/\u00a0/g, " "), l3.folder].filter(Boolean).join(" · ");
+  var musicLead = (l3) => factsOf(l3).replace(/\u00a0/g, " ");
 
   // web/src/tidy/Video.tsx
   function ShrinkStrip({ l: l3, d: d3, job: job2, act, pace }) {
@@ -27218,6 +27218,8 @@ ${pays}
   function VideoPage({ l: l3, d: d3, job: job2, act, rows: rows2, pace }) {
     const main2 = rows2.find((t3) => t3.go && !t3.go.quiet && !t3.go.risky && !t3.go.onHost);
     const g3 = genresOf(d3)[l3.kind];
+    const unplaced = n3(last2(l3, "genre-counts")?.result?.unplaced);
+    const counted2 = (g3?.total || 0) + unplaced;
     const scan = last2(l3, "scan")?.result;
     const gaps = l3.kind === "tv" ? scan?.missing_list || [] : [];
     const missing = gaps.reduce((t3, x3) => t3 + x3.episodes.length, 0);
@@ -27242,13 +27244,22 @@ ${pays}
           },
           t3.kind + t3.title + i3
         )) }),
-        g3 && /* @__PURE__ */ a3(Fold2, { id: "tidyGenres", kind: "tidygenrelist", head: "Genres", sub: g3.genres.length > 3 ? `${g3.genres.slice(0, 3).map(([k3]) => k3).join(", ")} and ${g3.genres.length - 3} more` : g3.genres.map(([k3]) => k3).join(", "), children: g3.genres.map(([name, v3]) => /* @__PURE__ */ a3(FoldRow, { name, end: /* @__PURE__ */ a3($2, { children: [
-          /* @__PURE__ */ a3("span", { class: "muted", children: v3.toLocaleString() }),
-          /* @__PURE__ */ a3("span", { class: "tidyshare", children: [
-            Math.round(v3 / g3.total * 100),
-            "%"
-          ] })
-        ] }) }, name)) }),
+        g3 && /* @__PURE__ */ a3(Fold2, { id: "tidyGenres", kind: "tidygenrelist", head: "Genres", sub: `${g3.genres.length > 3 ? `${g3.genres.slice(0, 3).map(([k3]) => k3).join(", ")} and ${g3.genres.length - 3} more` : g3.genres.map(([k3]) => k3).join(", ")}${unplaced ? ` · ${unplaced.toLocaleString()} with none` : ""}`, children: [
+          g3.genres.map(([name, v3]) => /* @__PURE__ */ a3(FoldRow, { name, end: /* @__PURE__ */ a3($2, { children: [
+            /* @__PURE__ */ a3("span", { class: "muted", children: v3.toLocaleString() }),
+            /* @__PURE__ */ a3("span", { class: "tidyshare", children: [
+              Math.round(v3 / counted2 * 100),
+              "%"
+            ] })
+          ] }) }, name)),
+          !!unplaced && /* @__PURE__ */ a3(FoldRow, { name: /* @__PURE__ */ a3("span", { class: "muted", children: "No genre" }), end: /* @__PURE__ */ a3($2, { children: [
+            /* @__PURE__ */ a3("span", { class: "muted", children: unplaced.toLocaleString() }),
+            /* @__PURE__ */ a3("span", { class: "tidyshare muted", children: [
+              Math.round(unplaced / counted2 * 100),
+              "%"
+            ] })
+          ] }) })
+        ] }),
         !!missing && /* @__PURE__ */ a3(
           Fold2,
           {
@@ -27298,7 +27309,7 @@ ${pays}
       )
     ] });
   }
-  var videoLead = (l3) => [factsOf(l3).replace(/\u00a0/g, " "), l3.folder].filter(Boolean).join(" · ");
+  var videoLead = (l3) => factsOf(l3).replace(/\u00a0/g, " ");
 
   // web/src/tidy/LibraryTab.tsx
   var fieldNames = { title: "Title", series: "Series", series_index: "Number", publisher: "Publisher", tags: "Genre" };
