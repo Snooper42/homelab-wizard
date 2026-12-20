@@ -985,14 +985,14 @@
     const [id2] = s2(() => `hover-${++made}`);
     const at2 = _2(null);
     const box = _2(null);
-    const timer = _2(0);
+    const timer2 = _2(0);
     const show3 = (soon2) => {
-      clearTimeout(timer.current);
+      clearTimeout(timer2.current);
       if (soon2) setOpen(true);
-      else timer.current = window.setTimeout(() => setOpen(true), 250);
+      else timer2.current = window.setTimeout(() => setOpen(true), 250);
     };
     const hide = () => {
-      clearTimeout(timer.current);
+      clearTimeout(timer2.current);
       setOpen(false);
     };
     d2(() => {
@@ -2587,10 +2587,10 @@
 
   // web/src/store.ts
   function store(read) {
-    const watchers3 = [];
+    const watchers4 = [];
     let running5 = null;
     let again = null;
-    const tell3 = () => watchers3.forEach((fn) => fn());
+    const tell4 = () => watchers4.forEach((fn) => fn());
     const s3 = {
       value: void 0,
       error: void 0,
@@ -2610,7 +2610,7 @@
             s3.at = 0;
           }
           running5 = null;
-          tell3();
+          tell4();
         })();
         return running5;
       },
@@ -2622,7 +2622,7 @@
         s3.value = v3;
         s3.error = void 0;
         s3.at = Date.now();
-        tell3();
+        tell4();
       },
       stale() {
         s3.at = 0;
@@ -2633,7 +2633,7 @@
         s3.at = 0;
       },
       watch(fn) {
-        watchers3.push(fn);
+        watchers4.push(fn);
       }
     };
     return s3;
@@ -6021,18 +6021,36 @@
   var building = /* @__PURE__ */ new Set(["waiting", "downloading", "downloaded", "building", "setting-up", "replacing", "starting", "running"]);
   var busyFor = 2 * 60 * 1e3;
   var rows = {};
+  var watchers2 = [];
+  var timer;
+  var tell2 = () => watchers2.forEach((fn) => fn());
+  function onBusyChange(fn) {
+    watchers2.push(fn);
+  }
   function noteBusy(u3, now2 = Date.now()) {
-    rows[u3.app] = { stage: u3.stage, failed: !!u3.failed, at: now2 };
+    const was = rows[u3.app];
+    rows[u3.app] = { stage: u3.stage, failed: !!u3.failed, done: !!u3.done, at: now2 };
+    if ((u3.done || u3.failed) && !(was && (was.done || was.failed))) {
+      tell2();
+      clearTimeout(timer);
+      timer = setTimeout(tell2, busyFor + 1e3);
+    }
   }
   function resetBusy() {
+    const had = Object.keys(rows).length > 0;
     rows = {};
+    if (had) tell2();
   }
   function busy(id2, now2 = Date.now()) {
     const r3 = rows[id2];
-    return !!r3 && !r3.failed && building.has(r3.stage) && now2 - r3.at < busyFor;
+    return !!r3 && !r3.done && !r3.failed && building.has(r3.stage) && now2 - r3.at < busyFor;
+  }
+  function settling(id2, now2 = Date.now()) {
+    const r3 = rows[id2];
+    return !!r3 && !r3.failed && (r3.done || building.has(r3.stage)) && now2 - r3.at < busyFor;
   }
   function steady(st, now2 = Date.now()) {
-    const ids = st.apps.filter((a4) => busy(a4.id, now2) && unsteady(a4)).map((a4) => a4.id);
+    const ids = st.apps.filter((a4) => settling(a4.id, now2) && unsteady(a4)).map((a4) => a4.id);
     if (!ids.length) return st;
     const key8 = ids.join(" ");
     if (last && last.from === st && last.key === key8) return last.to;
@@ -7766,7 +7784,7 @@
     try {
       await go().SaveSettings(values);
       if (!onPhone()) stepsData.set(await go().Setup());
-      await loadSettings(Object.keys(values));
+      await loadSettings();
       saySaved(Object.keys(values));
     } catch (e3) {
       showError(e3);
@@ -12153,6 +12171,9 @@
     statusData.stale();
   }
   statusData.watch(drawStatus);
+  onBusyChange(() => {
+    if (statusData.value) void statusData.load();
+  });
   statusData.watch(() => redrawBackups());
   function loadStatus() {
     return statusData.load();
@@ -20961,18 +20982,18 @@
     const [day4, setDay] = s2(todayISO());
     const [busy3, setBusy] = s2(false);
     const [problem, setProblem] = s2("");
-    const timer = _2(0);
+    const timer2 = _2(0);
     const asked3 = _2(0);
     const why = (e3) => String(e3?.message || e3);
     const type = (q) => {
       setQuery(q);
       setPicked(null);
-      clearTimeout(timer.current);
+      clearTimeout(timer2.current);
       if (!q.trim()) {
         setFound([]);
         return;
       }
-      timer.current = window.setTimeout(async () => {
+      timer2.current = window.setTimeout(async () => {
         const n4 = ++asked3.current;
         setLooking(true);
         try {
@@ -24184,8 +24205,8 @@ ${pays}
   var key5 = null;
   var data = null;
   var real;
-  var watchers2 = [];
-  var tell2 = () => watchers2.forEach((fn) => fn());
+  var watchers3 = [];
+  var tell3 = () => watchers3.forEach((fn) => fn());
   var kept3 = null;
   var offlineAt = "";
   var notice = "";
@@ -24227,7 +24248,7 @@ ${pays}
   var keptNewest = (k3) => k3.pending ? { ...k3.pending.envelope, rev: k3.pending.was } : k3.envelope;
   var isAway = (e3) => e3?.name === "Away" || e3 instanceof TypeError;
   var watchPrivate = (fn) => {
-    watchers2.push(fn);
+    watchers3.push(fn);
   };
   var privateState = () => state4;
   var byPasskey = () => !!envelope?.kdf.passkey;
@@ -24291,7 +24312,7 @@ ${pays}
         data = null;
         envelope = null;
         state4 = "plain";
-        tell2();
+        tell3();
         return;
       }
       const p3 = kept3?.pending;
@@ -24312,7 +24333,7 @@ ${pays}
       envelope = latest2;
       if (key5) data = await openSealed(key5, latest2, me.person);
       await remember(latest2);
-      tell2();
+      tell3();
     })().finally(() => {
       homing = null;
     });
@@ -24344,7 +24365,7 @@ ${pays}
         if (state4 === "plain" && /Finances are private/.test(String(e3?.message))) {
           known2 = null;
           await find();
-          tell2();
+          tell3();
           if (state4 === "locked") throw new Locked();
         }
         throw e3;
@@ -24415,7 +24436,7 @@ ${pays}
         await keptWrite();
         envelope = { ...sealed, rev: base };
         data = next;
-        tell2();
+        tell3();
         return;
       }
       if (!/changed on another device/.test(String(e3?.message))) throw e3;
@@ -24442,7 +24463,7 @@ ${pays}
       state4 = "plain";
       envelope = null;
       await keptForget();
-      tell2();
+      tell3();
       return;
     }
     data = await openSealed(k3, latest2, me.person);
@@ -24451,7 +24472,7 @@ ${pays}
     state4 = "open";
     await view();
     touched();
-    tell2();
+    tell3();
   }
   async function unlockWithPasskey2() {
     await opened(await unlockWithPasskey(envelope, me.person, await passkeySecret(envelope.kdf.passkey)));
@@ -24470,7 +24491,7 @@ ${pays}
     data = null;
     state4 = "locked";
     clearTimeout(idle);
-    tell2();
+    tell3();
   }
   var idle = 0;
   function touched() {
@@ -24535,7 +24556,7 @@ ${pays}
     key5 = k0.key;
     state4 = "open";
     touched();
-    tell2();
+    tell3();
   }
   async function turnOff() {
     if (state4 !== "open" || !key5 || !data || !envelope) throw new Locked();
@@ -24560,7 +24581,7 @@ ${pays}
         await real.SaveFinancesLedger({ ...l3, transactions: (l3.transactions || []).map((t3) => names5.has(t3.id) ? { ...t3, receipt: names5.get(t3.id) } : t3) });
       }
     } finally {
-      tell2();
+      tell3();
     }
   }
 
@@ -27628,7 +27649,7 @@ ${pays}
     const moved = () => {
       if (Math.abs(m3.scrollTop - set2) > 1) stop();
     };
-    const timer = setInterval(() => {
+    const timer2 = setInterval(() => {
       m3.scrollTop = want;
       set2 = m3.scrollTop;
       if (set2 >= want - 1 || ++tries >= 20) stop();
@@ -27638,7 +27659,7 @@ ${pays}
     m3.addEventListener("scroll", moved, { passive: true });
     stop = () => {
       aiming = { screen: "", top: 0 };
-      clearInterval(timer);
+      clearInterval(timer2);
       for (const e3 of input7) m3.removeEventListener(e3, yours);
       m3.removeEventListener("scroll", moved);
       stop = () => {

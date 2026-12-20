@@ -72,6 +72,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0066 | Home's More… items doing nothing in the real Mac app | Medium | MERGED |
 | ISSUE-0068 | Finances' eye on the web page: a bare *403 Forbidden* | Medium | MERGED |
 | ISSUE-0076 | Remove old containers' rows not yet seen against the real Mac's old containers | Low | MERGED |
+| ISSUE-0077 | Updating left on Home's tiles after the updates finished | Medium | MERGED |
 | ISSUE-0074 | The window's frame shifting between Settings and the other screens: the fix not yet seen on the real Mac | Medium | MERGED |
 | ISSUE-0075 | Home steady while Update all runs, not yet watched on the real Mac | Low | MERGED |
 | ISSUE-0073 | Finances' third-wide cards in a split window not yet seen on the real Mac | Low | MERGED |
@@ -86,6 +87,14 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0062 | Homelab Wizard's own memory: the smaller logos not yet measured on the real Mac | Low | MERGED |
 | ISSUE-0056 | Setup's three stages and Worth doing not yet seen on the real Mac's steps | Low | MERGED |
 | ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | MERGED |
+
+---
+
+## ISSUE-0077: Updating left on Home's tiles after the updates finished
+
+The owner's picture (Dec 20, v0.64.x): Network's four tiles said *Updating* after Update all had finished. Home counted an app as updating for 2 minutes after the job's last word about it, the *done* word included, and nothing drew Home again once those 2 minutes were up, so the word stayed until Docker's status next changed. Now an app is *Updating* only while the job works on it; the job's *done* reads the status again at once, and Home reads it again once the 2 minutes for a restart to show are over (`job/busy.ts`; the smoke `Updating goes from an app once the job is done with it`, which fails without the fix). The same pull request leaves a clear gap between the rows and the buttons of Fix it, Update apps and Remove old containers (the owner's picture of *Fix 1 app*: 2px; the smoke `… keep a clear gap above their buttons`).
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** on Home click *Update apps* › *Update all*, and once it says *Updated N apps*, open a category it updated: no tile says *Updating*. Open *Fix 1 app* (or Update apps): the buttons stand clear of the row above them.
 
 ---
 
