@@ -663,20 +663,17 @@ export const libraryTabsSmokes = [
   } },
   // One shape for every library's page: its header across, what could be tidier (and the work under way) on the left,
   // genres and what was done on the right, side by side in a wide window.
-  { name: 'Library: every library page puts what could be tidier beside its genres', screen: 'tidy', run: async (page) => {
+  { name: 'Library: no library page keeps the old two-column shape', screen: 'tidy', run: async (page) => {
     await page.setViewportSize({ width: 1280, height: 900 });
-    // Music, Movies and TV are done the new way (a line, folds, a table); Books keeps this shape until it is too.
-    for (const t of ['Books']) {
+    // Music, Movies, TV and Books are done the new way (a line, folds, a table): no two columns, no Can be tidier card.
+    for (const t of ['Music', 'Movies', 'TV', 'Books']) {
       await tidyTab(page, t);
-      await page.waitForSelector('#tidy .tidydash .tidymain .tidyneeds', { timeout: 5000 });
-      const [m, g] = await page.$$eval('#tidy .tidydash .tidymain .tidyneeds, #tidy .tidydash .tidyside .tidygenres', (e) => e.map((x) => x.getBoundingClientRect()).map((r) => ({ top: Math.round(r.top), left: Math.round(r.left), right: Math.round(r.right) })));
-      if (!g || m.top !== g.top || !(g.left > m.right)) throw new Error(`${t}: ${JSON.stringify([m, g])}`);
-      if (await page.locator('#tidy .tidydash .tidyside .tidyneeds, #tidy .tidydash .tidymain .tidygenres').count()) throw new Error(`${t}: a card on the wrong side`);
+      await page.waitForSelector('#tidy .tidymusic .tidyfolds', { timeout: 5000 });
+      if (await page.locator('#tidy .tidydash, #tidy .fx-widget.tidyneeds').count()) throw new Error(`${t} still has the two-column page`);
     }
     // Movies' shrinking is its line across the top, above its folds, not a card in a column.
     await tidyTab(page, 'Movies');
     await page.waitForSelector('#tidy .tidyvideo > .tidyshrink:first-child', { timeout: 3000 });
-    if (await page.locator('#tidy .tidydash').count()) throw new Error('Movies still has the two-column page');
   } },
   // The swap's five steps stay in sight until Step 5 (the old library freed), then go; at Step 4 (verified, the owner's
   // swap) they show, as 'Music opens on its steps' checks.
