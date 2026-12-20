@@ -49,6 +49,8 @@ type TidyItem struct {
 	// never counted), and whether the film or TV engine's own record has any of its videos to shrink
 	// ("could") or with Tdarr now ("shrinking"). Read only, from ~/.homelab-media/{kind}.json.
 	Seasons  int    `json:"seasons,omitempty"`
+	// Books: the formats its Calibre folder keeps ("EPUB, PDF").
+	Formats string `json:"formats,omitempty"`
 	Episodes int    `json:"episodes,omitempty"`
 	Shrink   string `json:"shrink,omitempty"`
 	// LyricsKnown: the lyrics check has read its songs (or each has a .lrc beside it), so Lyrics is a count, not
@@ -370,6 +372,33 @@ func trackFigures(dir string, files []os.DirEntry) (tracks int, paths map[string
 	return tracks, paths, size
 }
 
+// bookExts are the book formats Calibre keeps in a book's folder (its cover, opf and the like aren't books).
+var bookExts = []string{".epub", ".pdf", ".mobi", ".azw3", ".azw", ".kepub", ".kfx", ".fb2", ".djvu", ".cbz", ".cbr", ".txt", ".rtf", ".docx", ".lit"}
+
+// bookFiles is a book's formats, in a set order, and the size of its books (not its cover).
+func bookFiles(dir string) (string, int64) {
+	_, files := dirs(dir)
+	have := map[string]bool{}
+	var size int64
+	for _, f := range files {
+		x := strings.ToLower(filepath.Ext(f.Name()))
+		if !slices.Contains(bookExts, x) {
+			continue
+		}
+		have[x] = true
+		if info, err := f.Info(); err == nil {
+			size += info.Size()
+		}
+	}
+	var out []string
+	for _, x := range bookExts {
+		if have[x] {
+			out = append(out, strings.ToUpper(strings.TrimPrefix(x, ".")))
+		}
+	}
+	return strings.Join(out, ", "), size
+}
+
 // lyricWords is the lyrics check's word on each song it has read (synced, plain, instrumental, none), by
 // path: its own record (~/.homelab-media/lyrics-songs.json), read only. Most lyrics are written into the
 // songs, so a .lrc count alone says almost every album has none.
@@ -494,7 +523,11 @@ func readCollection(folder, kind string) []TidyItem {
 				if m := calibreID.FindStringSubmatch(t); m != nil {
 					t = m[1]
 				}
-				add(a.Name()+"/"+b.Name(), t, a.Name(), modOf(b), filepath.Join(adir, b.Name()))
+				bdir := filepath.Join(adir, b.Name())
+				add(a.Name()+"/"+b.Name(), t, a.Name(), modOf(b), bdir)
+				it := &items[len(items)-1]
+				it.Artist = a.Name()
+				it.Formats, it.Size = bookFiles(bdir)
 			}
 		}
 	case "comics":

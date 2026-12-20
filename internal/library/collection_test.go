@@ -347,3 +347,21 @@ func TestLyricsOf(t *testing.T) {
 		t.Errorf("checked: %d %v", n, known)
 	}
 }
+
+// A book's formats (in a set order) and the size of its books, from its Calibre folder; its cover and metadata aren't books.
+func TestItemsBookFormatsAndSize(t *testing.T) {
+	root, media := collectionHome(t)
+	dir := filepath.Join(media, "Books", "Andy Weir", "Project Hail Mary (12)")
+	touch(t, filepath.Join(dir, "Project Hail Mary - Andy Weir.pdf"), time.Hour)
+	touch(t, filepath.Join(dir, "Project Hail Mary - Andy Weir.epub"), time.Hour)
+	touch(t, filepath.Join(dir, "cover.jpg"), time.Hour)
+	touch(t, filepath.Join(dir, "metadata.opf"), time.Hour)
+	got, err := Items(root, "books", "", "", "", 0, 10)
+	if err != nil || len(got.Items) != 1 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	b := got.Items[0]
+	if b.Title != "Project Hail Mary" || b.Artist != "Andy Weir" || b.Formats != "EPUB, PDF" || b.Size != 2 || !b.Cover {
+		t.Errorf("%+v", b)
+	}
+}

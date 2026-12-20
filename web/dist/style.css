@@ -4442,3 +4442,16 @@ html:not(.companion) nav[aria-label="Screens"] { overflow:clip; }
 #tidy .tidygenrelist .boxend { gap:14px; font-variant-numeric:tabular-nums; }
 #tidy .tidyshare { min-width:36px; text-align:right; color:var(--text); }
 #tidy .tidyalbumsbar .seg { margin:0; }
+
+/* Books in Music's shape (Dec 20): the review as one line that opens into its changes, folds, and a table of books. */
+#tidy .tidyreviewline { gap:12px; }
+#tidy .tidyreviewline .grow { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#tidy .tidyreviewdot { width:8px; height:8px; border-radius:50%; background:var(--cat-4); flex:none; margin-left:4px; }
+#tidy .tidyreview .tidyreviewline { margin-bottom:8px; }
+#tidy .tidychanges { margin:0 0 12px; }
+#tidy .tidychanges .setbox > ul { list-style:none; margin:0; padding:0; }
+#tidy .tidychanges li { padding:8px 16px; }
+#tidy .tidychanges li + li { border-top:1px solid var(--line); }
+#tidy .tidybooktable .tidytr { grid-template-columns:28px minmax(0, 1.6fr) minmax(0, 1.2fr) 96px 84px; }
+#tidy .tidybooktable .tidytr:not(.tidythead) { height:38px; }
+#tidy .tidybooktable .tidythumb { width:20px; height:30px; border-radius:3px; object-fit:cover; }

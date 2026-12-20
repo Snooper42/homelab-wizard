@@ -116,7 +116,7 @@ function draw() {
     showReview = false;
     const box = document.getElementById('tidyReview') || document.getElementById('tidyReviewError');
     box?.scrollIntoView({ block: 'start' });
-    (box?.querySelector('input, button') as HTMLElement | null)?.focus({ preventScroll: true });
+    ((box?.querySelector('input') || box?.querySelector('button')) as HTMLElement | null)?.focus({ preventScroll: true }); // its first switch, else its button
   }
   // The sidebar's count: what needs a look (a check that blocks, or a library swapped and not checked).
   const looks = (d?.checks || []).filter((c) => !c.ok && c.needs === 'all').length + (d?.libraries || []).filter((l) => l.stage === 'swapped').length;

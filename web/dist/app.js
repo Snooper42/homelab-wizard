@@ -27169,7 +27169,7 @@ ${pays}
       /* @__PURE__ */ a3("button", { type: "button", class: "btn", "aria-haspopup": "menu", "aria-expanded": open4, onClick: () => setOpen(!open4), children: "More ▾" }),
       open4 && /* @__PURE__ */ a3("ul", { class: "menu tidymoremenu", role: "menu", "aria-label": `More for this library`, children: [
         act.reveal && item(showIn, () => act.reveal(l3.folder)),
-        item("Scan again", () => act.run(l3.kind, "scan"), running5),
+        l3.kind === "books" ? item("Review again", () => act.run("books", "review"), running5) : item("Scan again", () => act.run(l3.kind, "scan"), running5),
         !l3.inUse && item("Hide", () => act.hide(l3.kind, true))
       ] })
     ] });
@@ -27242,13 +27242,7 @@ ${pays}
           },
           t3.kind + t3.title + i3
         )) }),
-        g3 && /* @__PURE__ */ a3(Fold2, { id: "tidyGenres", kind: "tidygenrelist", head: "Genres", sub: g3.genres.length > 3 ? `${g3.genres.slice(0, 3).map(([k3]) => k3).join(", ")} and ${g3.genres.length - 3} more` : g3.genres.map(([k3]) => k3).join(", "), children: g3.genres.map(([name, v3]) => /* @__PURE__ */ a3(FoldRow, { name, end: /* @__PURE__ */ a3($2, { children: [
-          /* @__PURE__ */ a3("span", { class: "muted", children: v3.toLocaleString() }),
-          /* @__PURE__ */ a3("span", { class: "tidyshare", children: [
-            Math.round(v3 / g3.total * 100),
-            "%"
-          ] })
-        ] }) }, name)) }),
+        /* @__PURE__ */ a3(GenresFold, { l: l3, d: d3 }),
         !!missing && /* @__PURE__ */ a3(
           Fold2,
           {
@@ -27299,8 +27293,30 @@ ${pays}
     ] });
   }
   var videoLead = (l3) => [factsOf(l3).replace(/\u00a0/g, " "), l3.folder].filter(Boolean).join(" · ");
+  function GenresFold({ l: l3, d: d3 }) {
+    const g3 = genresOf(d3)[l3.kind];
+    if (!g3) return null;
+    const unplaced = n3(last2(l3, "genre-counts")?.result?.unplaced);
+    const counted2 = g3.total + unplaced;
+    return /* @__PURE__ */ a3(Fold2, { id: "tidyGenres", kind: "tidygenrelist", head: "Genres", sub: `${g3.genres.length > 3 ? `${g3.genres.slice(0, 3).map(([k3]) => k3).join(", ")} and ${g3.genres.length - 3} more` : g3.genres.map(([k3]) => k3).join(", ")}${unplaced ? ` · ${unplaced.toLocaleString()} with none` : ""}`, children: [
+      g3.genres.map(([name, v3]) => /* @__PURE__ */ a3(FoldRow, { name, end: /* @__PURE__ */ a3($2, { children: [
+        /* @__PURE__ */ a3("span", { class: "muted", children: v3.toLocaleString() }),
+        /* @__PURE__ */ a3("span", { class: "tidyshare", children: [
+          Math.round(v3 / counted2 * 100),
+          "%"
+        ] })
+      ] }) }, name)),
+      !!unplaced && /* @__PURE__ */ a3(FoldRow, { name: /* @__PURE__ */ a3("span", { class: "muted", children: "No genre" }), end: /* @__PURE__ */ a3($2, { children: [
+        /* @__PURE__ */ a3("span", { class: "muted", children: unplaced.toLocaleString() }),
+        /* @__PURE__ */ a3("span", { class: "tidyshare muted", children: [
+          Math.round(unplaced / counted2 * 100),
+          "%"
+        ] })
+      ] }) })
+    ] });
+  }
 
-  // web/src/tidy/LibraryTab.tsx
+  // web/src/tidy/Books.tsx
   var fieldNames = { title: "Title", series: "Series", series_index: "Number", publisher: "Publisher", tags: "Genre" };
   function BookRow({ b, on: on2, toggle: toggle2, cover }) {
     const [art, setArt] = s2(null);
@@ -27332,6 +27348,83 @@ ${pays}
       }
     );
   }
+  function BooksPage({ l: l3, d: d3, job: job2, act, rows: rows2, look: look4, listing, applied, review: review2, reviewError: reviewError2, reloadReview, skip: skip2, toggle: toggle2 }) {
+    const main2 = rows2.find((t3) => t3.go && !t3.go.quiet && !t3.go.risky && !t3.go.onHost);
+    const changing = (review2 || []).filter((b) => !b.held && !skip2.has(b.id));
+    const held3 = (review2 || []).filter((b) => b.held).length;
+    const apply2 = () => act.ask({
+      title: `Apply the changes to ${count(changing.length, "book")}?`,
+      action: "Apply",
+      lead: `Calibre-Web is paused while Calibre's database is written, and started again after. ${skip2.size ? count(skip2.size, "book") + " you left alone stay as they are. " : ""}Undo puts back what this changes.`,
+      go: () => act.run("books", "apply", skip2.size ? ["--skip", [...skip2].join(",")] : [], true)
+    });
+    const undo = () => act.ask({ title: "Undo the last apply?", action: "Undo", lead: "Puts back the titles, series, tags, and covers it changed.", go: () => act.run("books", "undo", [], true) });
+    const open4 = listing && (!!review2 || !!reviewError2 || !!last2(l3, "review"));
+    const line = (words6, note, end) => /* @__PURE__ */ a3("div", { class: "tidyswap tidyreviewline", role: "group", "aria-label": "The review", children: [
+      /* @__PURE__ */ a3("i", { class: "tidyreviewdot", "aria-hidden": "true" }),
+      /* @__PURE__ */ a3("span", { class: "grow", children: [
+        /* @__PURE__ */ a3("strong", { children: words6 }),
+        note && /* @__PURE__ */ a3("span", { class: "muted", children: [
+          " · ",
+          note
+        ] })
+      ] }),
+      end
+    ] });
+    return /* @__PURE__ */ a3("div", { class: "tidymusic tidybooks", children: [
+      !open4 && look4?.go && line(look4.title, "Calibre-Web pauses while they change", look4.go.onHost ? /* @__PURE__ */ a3(OnHost, {}) : /* @__PURE__ */ a3(Go, { label: look4.go.label, job: job2, onClick: look4.go.run })),
+      open4 && reviewError2 && !review2 && /* @__PURE__ */ a3("div", { id: "tidyReviewError", children: line("Couldn't read the last review", /* @__PURE__ */ a3("span", { class: "warn", role: "alert", children: reviewError2 }), /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: reloadReview, children: "Try again" })) }),
+      open4 && !review2 && !reviewError2 && line("Reading the last review…", "", null),
+      open4 && review2 && /* @__PURE__ */ a3("div", { id: "tidyReview", class: "tidyreview", children: [
+        applied ? line(`Applied ${ago(last2(l3, "apply").at)}`, "the books in it were changed", hostOnlyJob("books", "undo") ? /* @__PURE__ */ a3(OnHost, { what: "Undo the last apply" }) : /* @__PURE__ */ a3(Go, { label: "Undo the last apply", job: job2, onClick: undo })) : line(
+          "The review",
+          review2.length ? `${changing.length} of ${review2.length - held3} to change${held3 ? ` · ${held3} left alone, ${held3 === 1 ? "it looks" : "they look"} misfiled` : ""}` : "every book already looks tidy",
+          !!changing.length && /* @__PURE__ */ a3(Go, { primary: true, label: `Apply to ${count(changing.length, "book")}…`, job: job2, onClick: apply2 })
+        ),
+        !applied && !!review2.length && /* @__PURE__ */ a3("section", { class: "setgroup tidychanges", children: /* @__PURE__ */ a3("div", { class: "setbox", children: /* @__PURE__ */ a3(Rows, { kind: "tidybooks", children: review2.map((b) => /* @__PURE__ */ a3(BookRow, { b, on: !b.held && !skip2.has(b.id), toggle: () => toggle2(b.id), cover: act.cover }, b.id)) }) }) })
+      ] }),
+      /* @__PURE__ */ a3("div", { class: "tidyfolds", children: [
+        !!rows2.length && /* @__PURE__ */ a3(Fold2, { id: "tidyTodo", kind: "tidyneeds tidytodo", head: "To do", sub: count(rows2.length, "thing"), children: rows2.map((t3, i3) => /* @__PURE__ */ a3(
+          FoldRow,
+          {
+            lead: /* @__PURE__ */ a3(LibIcon, { kind: t3.kind }),
+            name: t3.hint ? /* @__PURE__ */ a3($2, { children: [
+              t3.title,
+              /* @__PURE__ */ a3(Hover, { label: "", cls: "helptip tidyhint", lazy: true, tip: t3.hint })
+            ] }) : t3.title,
+            sub: t3.sub ? /* @__PURE__ */ a3("span", { class: t3.warn ? "warn" : void 0, children: t3.sub }) : void 0,
+            end: /* @__PURE__ */ a3($2, { children: [
+              t3.also && /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: t3.also.run, children: t3.also.label }),
+              t3.go && (t3.go.onHost ? /* @__PURE__ */ a3(OnHost, {}) : /* @__PURE__ */ a3(Go, { label: t3.go.label, primary: !open4 && t3 === main2, job: job2, onClick: t3.go.run }))
+            ] })
+          },
+          t3.kind + t3.title + i3
+        )) }),
+        /* @__PURE__ */ a3(GenresFold, { l: l3, d: d3 }),
+        /* @__PURE__ */ a3(DoneWidget, { d: d3, job: job2, act, kind: "books", boxed: true, max: 6 })
+      ] }),
+      !(open4 && review2 && !applied && review2.length) && /* @__PURE__ */ a3(
+        ItemTable,
+        {
+          act,
+          kind: "books",
+          one: "book",
+          label: "Books",
+          cls: "tidybooktable",
+          find: "Find a book or author",
+          empty: "No books here yet.",
+          cols: [
+            { sort: "title", label: "Title", cell: (it) => it.title },
+            { sort: "artist", label: "Author", cell: (it) => it.artist || it.sub },
+            { label: "Format", r: true, cell: (it) => it.formats || "" },
+            { sort: "size", label: "Size", r: true, cell: (it) => it.size ? size(it.size) : "" }
+          ]
+        }
+      )
+    ] });
+  }
+
+  // web/src/tidy/LibraryTab.tsx
   var MUSIC_STEPS = [["scanned", "scan", "Scanned"], ["built", "run", "Tidy copy built"], ["swapped", "finalize", "Swapped in"], ["verified", "verify", "Every song checked"], ["freed", "free-space", "Old library freed"]];
   var STAGES2 = ["new", "scanned", "built", "swapped", "verified", "freed"];
   function MusicSteps({ l: l3 }) {
@@ -27463,7 +27556,7 @@ ${pays}
       /* Only with something in it: no card of "Nothing yet" (Library audit L13). */
       !allClear && recent2 && /* @__PURE__ */ a3(DoneWidget, { d: d3, job: job2, act, kind, span: 1 }, "done")
     ].filter(Boolean);
-    if (kind === "movies" || kind === "tv") {
+    if (kind === "movies" || kind === "tv" || kind === "books") {
       const counted2 = last2(l3, "genre-counts");
       const why = counted2 && counted2.result?.why ? String(counted2.result.why) : "";
       const read2 = counted2 ? n3(counted2.result?.items) : 0;
@@ -27475,6 +27568,30 @@ ${pays}
         go: { label: counted2 ? "Count again" : "Count genres", run: () => act.run(kind, "genre-counts"), quiet: true },
         also: /API key isn't set/.test(why) ? { label: "Add Jellyfin’s API key", run: () => act.settings(["JELLYFIN_API_KEY"]) } : void 0
       }];
+      if (kind === "books") {
+        const look4 = l3.noCalibre ? void 0 : todos.find((t3) => t3.go?.label === "Look…");
+        return /* @__PURE__ */ a3(FolderGone.Provider, { value: !l3.found, children: [
+          /* @__PURE__ */ a3(Standing, { d: d3, kind, act }),
+          l3.found && /* @__PURE__ */ a3(
+            BooksPage,
+            {
+              l: l3,
+              d: d3,
+              job: job2,
+              act,
+              look: look4,
+              listing,
+              applied: reviewApplied(l3),
+              review: review2,
+              reviewError: reviewError2,
+              reloadReview,
+              skip: skip2,
+              toggle: toggle2,
+              rows: [...tools, ...todos.filter((t3) => !t3.shrink && t3 !== look4), ...extra, ...l3.noCalibre ? [] : genreRow]
+            }
+          )
+        ] });
+      }
       return /* @__PURE__ */ a3(FolderGone.Provider, { value: !l3.found, children: [
         /* @__PURE__ */ a3(Standing, { d: d3, kind, act }),
         l3.found && /* @__PURE__ */ a3(VideoPage, { l: l3, d: d3, job: job2, act, pace: d3.settings.TIDY_TDARR_PACE, rows: [...tools, ...todos.filter((t3) => !t3.shrink), ...extra, ...genreRow] })
@@ -27641,11 +27758,11 @@ ${pays}
           /* @__PURE__ */ a3("h1", { children: tab3 === "overview" ? "Library" : names3[tab3] }),
           d3 && tab3 === "overview" && frontLead(d3) && /* @__PURE__ */ a3("p", { class: "lead", children: frontLead(d3) }),
           d3 && tab3 === "music" && lib(d3, "music")?.found && /* @__PURE__ */ a3("p", { class: "lead", children: musicLead(lib(d3, "music")) }),
-          d3 && (tab3 === "movies" || tab3 === "tv") && lib(d3, tab3)?.found && /* @__PURE__ */ a3("p", { class: "lead", children: videoLead(lib(d3, tab3)) }),
-          d3 && tab3 !== "overview" && !((tab3 === "music" || tab3 === "movies" || tab3 === "tv") && lib(d3, tab3)?.found) && /* @__PURE__ */ a3("p", { class: "lead", children: say })
+          d3 && (tab3 === "movies" || tab3 === "tv" || tab3 === "books") && lib(d3, tab3)?.found && /* @__PURE__ */ a3("p", { class: "lead", children: videoLead(lib(d3, tab3)) }),
+          d3 && tab3 !== "overview" && !((tab3 === "music" || tab3 === "movies" || tab3 === "tv" || tab3 === "books") && lib(d3, tab3)?.found) && /* @__PURE__ */ a3("p", { class: "lead", children: say })
         ] }),
         /* @__PURE__ */ a3("div", { class: "toolbar tidytools", children: [
-          d3 && (tab3 === "music" || tab3 === "movies" || tab3 === "tv") && lib(d3, tab3)?.found && /* @__PURE__ */ a3(MoreMenu, { l: lib(d3, tab3), job: job2, act }),
+          d3 && (tab3 === "music" || tab3 === "movies" || tab3 === "tv" || tab3 === "books") && lib(d3, tab3)?.found && /* @__PURE__ */ a3(MoreMenu, { l: lib(d3, tab3), job: job2, act }),
           act.choose && !organizing && /* @__PURE__ */ a3("button", { type: "button", class: "btn", title: "Or drop files on Library", onClick: act.choose, children: "Choose files…" }),
           /* @__PURE__ */ a3("button", { type: "button", class: "btn tidyfoldersbtn" + (folders ? " on" : ""), "aria-expanded": folders, title: "The folders watched, and when they're tidied", onClick: () => setFolders(!folders), children: "Folders and when…" }),
           d3 && /* @__PURE__ */ a3(Elsewhere.Provider, { value: other ? jobTitle(other.kind, other.action, other.flags || []) : "", children: /* @__PURE__ */ a3(Go, { label: "Tidy up now", job: job2, onClick: () => act.run("inbox", "scan", ["--apply"]) }) })
@@ -27967,7 +28084,7 @@ ${pays}
       showReview = false;
       const box = document.getElementById("tidyReview") || document.getElementById("tidyReviewError");
       box?.scrollIntoView({ block: "start" });
-      box?.querySelector("input, button")?.focus({ preventScroll: true });
+      (box?.querySelector("input") || box?.querySelector("button"))?.focus({ preventScroll: true });
     }
     const looks2 = (d3?.checks || []).filter((c4) => !c4.ok && c4.needs === "all").length + (d3?.libraries || []).filter((l3) => l3.stage === "swapped").length;
     $("tidyCount").textContent = looks2 ? String(looks2) : "";
