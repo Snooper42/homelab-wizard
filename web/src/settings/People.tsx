@@ -141,7 +141,7 @@ export function People({ people, pocket, apps, log, on, privateFinances, justAdd
       {justAdded && <Added who={justAdded} on={on} />}
       {!!here.length && <Rows kind="people">{here.map((p) => <Person key={p.username} p={p} on={on} sealed={privateFinances?.[p.username]} />)}</Rows>}
       <AddPerson apps={apps} open={!here.length} on={on} />
-      <pre id="peopleLog" hidden={!log}>{log}</pre>
+      {!!log && <details class="jobdetails"><summary>Show details</summary><pre id="peopleLog" role="log">{log}</pre></details>}
       </CardBody>
     </>
   );

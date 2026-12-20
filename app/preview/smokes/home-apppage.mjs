@@ -451,7 +451,7 @@ export const homeAppPageSmokes = [
   { name: "Remove an app: what it does first, a backup, then it goes", screen: 'app:vikunja', run: async (page) => {
     await page.click('#appMore button:has-text("Remove Vikunja…")', { timeout: 5000 });
     await page.waitForSelector('#cliTitle:has-text("Remove Vikunja")', { timeout: 5000 });
-    await page.waitForSelector('#cliLog:has-text("App data on disk is kept")', { timeout: 5000 });
+    await page.waitForSelector('#cliLog:has-text("App data on disk is kept")', { state: 'attached', timeout: 5000 });
     if ((await page.evaluate(() => window.__MOCK.homelabRan)).length !== 1) throw new Error('it ran before the confirm');
     await page.click('#cliActions button:has-text("Back up and remove")');
     await page.waitForSelector('#cliActions button:has-text("Close")', { timeout: 5000 });

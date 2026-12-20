@@ -197,6 +197,41 @@ export const homeBackupsSmokes = [
     await page.click('#restoreTest');
     await page.waitForSelector('#backupTitle:has-text("Restore test passed")', { timeout: 5000 });
   } },
+  // A restore test with nothing to test yet (every job too few settled files) is Not ready yet, in the panel and on the
+  // card, never Passed above a failure (the owner, Dec 20); the log folded away, no red bar, no Copy log.
+  { name: 'Test a restore with nothing to test yet: Not ready yet, the card agrees, the log folded', screen: 'backups', mock: { restoreSkip: 'Homelab Stack Data: too few settled files yet' }, run: async (page) => {
+    await page.click('#restoreTest');
+    await page.waitForSelector('#backupTitle:text-is("Not ready yet")', { timeout: 5000 });
+    await page.waitForSelector('#restoreTile .bksub .warn:has-text("Not ready yet")', { timeout: 5000 });
+    if (await page.isVisible('#restoreTile .value.bad')) throw new Error('a skip reads as Failed on the card');
+    if (await page.isVisible('#backupProgress')) throw new Error('the progress bar stays after the test');
+    if (await page.$eval('#backupDetails', (d) => d.open)) throw new Error('the log is open after a skip');
+    if (await page.isVisible('#backupCopy')) throw new Error('Copy log shows when nothing failed');
+    if (!(await page.isVisible('#restoreTile .bksub .helptip'))) throw new Error('no ⓘ for why');
+  } },
+  // A test that stops (Duplicati unreachable): Restore test failed in the panel and Failed on the card, the log folded
+  // with Copy log beside Done, and no red bar.
+  { name: 'A restore test that stops: Failed on the card and the panel, log folded, Copy log', screen: 'backups', mock: { homelabFails: { 'restore-test': 'Duplicati is not answering' } }, run: async (page) => {
+    await page.click('#restoreTest');
+    await page.waitForSelector('#backupTitle:text-is("Restore test failed")', { timeout: 5000 });
+    await page.waitForSelector('#restoreTile .value.bad:text-is("Failed")', { timeout: 5000 });
+    if (await page.isVisible('#restoreTile .value:text-is("Passed")')) throw new Error('Passed shows beside a failed test');
+    if (await page.$eval('#backupDetails', (d) => d.open)) throw new Error('the log is open: details on a click');
+    if (await page.isVisible('#backupProgress')) throw new Error('the red bar stays');
+    await page.waitForSelector('#backupCopy:visible:text-is("Copy log")', { timeout: 2000 });
+    // Beside Done, not floating mid-row; the card says why on ⓘ, not a toast over the page.
+    const [c, d] = await page.evaluate(() => ['backupCopy', 'backupDone'].map((id) => document.getElementById(id).getBoundingClientRect()));
+    if (d.left - c.right > 16) throw new Error(`Copy log is ${Math.round(d.left - c.right)}px from Done`);
+    if (await page.isVisible('#error:not([hidden])')) throw new Error('a toast repeats the failure');
+    await page.waitForSelector('#restoreTile .bad:has-text("The test stopped") .helptip', { timeout: 2000 });
+  } },
+  // A backup run in the day isn't called last night's (the owner, Dec 20: Last night 11:07 AM).
+  { name: 'A backup run in the afternoon is Last backup, not Last night', screen: 'backups', mock: { backups: { ...backups, lastRun: (() => { const d = new Date(); d.setDate(d.getDate() - 1); d.setHours(14, 7, 0, 0); return d.toISOString(); })() } }, run: async (page) => {
+    await page.waitForSelector('#copiesTile h2', { timeout: 5000 });
+    const head = await page.$eval('#copiesTile h2', (c) => c.textContent);
+    if (/Last night/.test(head)) throw new Error('a 2:07 PM backup is called Last night: ' + head.slice(0, 80));
+    if (!/Last backup/.test(head)) throw new Error('no Last backup: ' + head.slice(0, 80));
+  } },
   { name: 'Create the backup jobs', screen: 'backups', mock: { duplicatiJobs: [] }, run: async (page) => {
     await page.click('#dupCard button:has-text("Create the backup jobs")');
     await page.waitForSelector('#backupTitle:has-text("Backup jobs created")', { timeout: 5000 });

@@ -71,6 +71,8 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 
 ### Improved
 
+- **Jobs without the log:** every job panel shows a moving bar and how it went in a few words; the command log stays folded under Show details.
+
 <!-- The iPhone and iPad app (lane 4): add a line just below this one. -->
 - **Subscriptions' logos:** ngrok, Pocket Casts, Pushbullet, Feedly, Trakt, WeTransfer, Ghostfolio, DC Universe and changedetection.io drawn by their own marks, UptimeRobot, Marvel, Adobe Acrobat and Raindrop.io in their colours; a monogram names the service, not its plan (*U*, not *US*). All bundled with the app, nothing looked up by name.
 - **Heavy apps, said in place:** an app holding over twice its usual memory (and over 1 GB) says *Using 2.8 GB* in amber on its tile, where Restart and Stop are a click away in its ⋯ menu.
@@ -149,6 +151,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Finances' cards in a narrow window:** cards picked a third wide go two across, then one, as the window narrows, instead of staying three across with each name a letter a line.
 - **This Month on the Homelab app's Transactions reads the computer's month:** it took the phone's own date where the rest of Finances takes the computer's, said *-$0* when nothing had gone out, and showed three zeros on a month with nothing in it yet. Now it follows the computer's today, nothing out is $0, and an empty month says *Nothing yet this month.* At the largest text its heading no longer fills the screen.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **Restore test says Not ready yet, never Failed under Passed:** a job with too few settled files gives its turn to the next; when none has enough, the card and the panel say *Not ready yet* (why on ⓘ). A test that stops is *Failed* on the card too. The log stays folded, with *Copy log* on a failure, and a backup run in the day is *Last backup*, not *Last night*.
 - **An app's Store page reads as a storefront:** *Works with* rows look alike, each one line with a running partner's state (commands and settings on hover); no placeholder address or example domain in *Day to day*; *Before you install* in sentence case, without the CLI's aside; the head's words keep their column beside *Install*.
 - **Analytics' Processor counts the whole Mac:** it said *3.6% in use* while the Mac said 61%, counting the apps alone; it now gives the Mac's own figure, the apps' part inside its bar (*Apps* and *Everything else* on hover), as Memory does.
 - **Updating goes once an update is done:** Home's tiles no longer keep saying *Updating* after the updates have finished; Fix it, Update apps and Remove old containers leave a clear gap above their buttons; and a saved setting is no longer outlined in blue.
