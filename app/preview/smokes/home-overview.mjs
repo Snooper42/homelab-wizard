@@ -57,6 +57,27 @@ export const homeOverviewSmokes = [
   } },
   // Fix it (the owner's mock-up, Dec 19): a row per app from what Fix it would do (homelab fix --json), why and what;
   // Fix N apps runs it and each row says Fixed. No raw log on show (it's under Show details, closed), no "Fix these".
+  // The owner (Dec 20, a picture of Fix 1 app): the sheet's buttons sat 2px under its rows. Fix it, Update apps and
+  // Remove old containers leave the same clear gap between their rows and their buttons as at the sheet's sides.
+  { name: 'Fix it, Update apps and Remove old containers keep a clear gap above their buttons', screen: 'status', mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'navidrome' ? { ...a, health: 'restarting', restarts: 7 } : a)) },
+    fixPlan: { runtime: true, items: [{ kind: 'changed', apps: [{ id: 'prowlarr', name: 'Prowlarr' }] }] },
+    updatePlan: { apps: [{ id: 'navidrome', name: 'Navidrome', news: 'new', running: '0.53.3', newest: '0.54.0', releases: 1, page: 'https://github.com/navidrome/navidrome/releases' }, { id: 'mealie', name: 'Mealie', news: 'current' }], held: [] } }, run: async (page) => {
+    const gap = (rows) => page.evaluate((sel) => { const l = document.querySelector(sel).getBoundingClientRect(), b = document.querySelector('#cliActions button').getBoundingClientRect(); return Math.round(b.top - l.bottom); }, rows);
+    const sheets = [
+      ['Fix it', async () => page.click('#fixIt'), '#cliPanel .fixrows'],
+      ['Update apps', async () => page.click('#updateAll'), '#cliApps .updrows'],
+      ['Remove old containers', async () => { await page.click('#statusMore'); await page.click('#cleanup'); }, '#cliApps .cleanrows'],
+    ];
+    for (const [what, open, rows] of sheets) {
+      await open();
+      await page.waitForSelector(rows + ' li', { timeout: 5000 });
+      await page.waitForTimeout(250);
+      const g = await gap(rows);
+      if (g < 12 || g > 24) throw new Error(`${what}: ${g}px between its rows and its buttons`);
+      await page.click('#cliActions button:text-is("Cancel")');
+      await page.waitForSelector('#cliPanel', { state: 'hidden', timeout: 5000 });
+    }
+  } },
   { name: 'Fix it shows a row per app, then Fixed', screen: 'status', mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'navidrome' ? { ...a, health: 'restarting', restarts: 7 } : a)) },
     fixPlan: { runtime: true, items: [{ kind: 'unwell', apps: [{ id: 'navidrome', name: 'Navidrome' }] }, { kind: 'changed', apps: [{ id: 'prowlarr', name: 'Prowlarr' }] }] } }, run: async (page) => {
     await page.click('#fixIt');

@@ -58,6 +58,8 @@ export const homePhoneSmokes = [
     await page.click('#saveSettings:text-is("Save 1 change")', { timeout: 3000 });
     await page.waitForSelector('#saveSettings', { state: 'hidden', timeout: 5000 });
     if ((await page.evaluate(() => window.__MOCK.saved || {})).QUIET_HOURS !== '23-6') throw new Error('not saved');
+    // Saved rows aren't outlined as a Setup step's are (the owner, Dec 20: "this weird wrapper").
+    if (await page.$('.setting.focus')) throw new Error('a saved row outlined after Save');
     // Nothing a phone can't change or use: no secret, no setting it connects through; Phones, People and Uninstall only
     // on their own pages, not on Alerts.
     for (const sel of ['#setting-CLOUDFLARE_API_TOKEN', '#setting-PHONE_COMPANION', '#phonesCard', '#peopleCard', '#uninstallCard', '#report']) {
