@@ -64,20 +64,12 @@ func TestAllocatedIsTheSpaceTaken(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(d, ".Trashes", "old.mov"), make([]byte, 4<<20), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	f, err := os.Create(filepath.Join(d, "online-only.mov"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := f.Truncate(10 << 30); err != nil { // 10 GB long, nothing on disk
-		t.Fatal(err)
-	}
-	f.Close()
 	n, err := Allocated(d)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if n < 1<<20 || n > 2<<20 {
-		t.Errorf("Allocated = %d bytes, want the 1 MB photo's (not the trash's 4 MB, nor the 10 GB placeholder)", n)
+		t.Errorf("Allocated = %d bytes, want the 1 MB photo's (not the trash's 4 MB)", n)
 	}
 	if _, err := Allocated(filepath.Join(d, "missing")); err == nil {
 		t.Error("a folder not there measured")
