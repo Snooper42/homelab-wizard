@@ -71,6 +71,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0067 | Update apps' rows not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0066 | Home's More… items doing nothing in the real Mac app | Medium | MERGED |
 | ISSUE-0068 | Finances' eye on the web page: a bare *403 Forbidden* | Medium | MERGED |
+| ISSUE-0078 | Saving Finances through the proxy refused by CrowdSec (too_many_args) | High | MERGED |
 | ISSUE-0076 | Remove old containers' rows not yet seen against the real Mac's old containers | Low | MERGED |
 | ISSUE-0074 | The window's frame shifting between Settings and the other screens: the fix not yet seen on the real Mac | Medium | MERGED |
 | ISSUE-0075 | Home steady while Update all runs, not yet watched on the real Mac | Low | MERGED |
@@ -86,6 +87,14 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0062 | Homelab Wizard's own memory: the smaller logos not yet measured on the real Mac | Low | MERGED |
 | ISSUE-0056 | Setup's three stages and Worth doing not yet seen on the real Mac's steps | Low | MERGED |
 | ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | MERGED |
+
+---
+
+## ISSUE-0078: Saving Finances through the proxy refused by CrowdSec (too_many_args)
+
+The owner (Dec 20): the Finances eye said *the homelab's proxy blocked it (CrowdSec)*; `cscli alerts list` showed `protocol error: too_many_args` (kind `waf`) from `192.168.107.1`, OrbStack's address for the Mac itself. CrowdSec 1.8.3, which the compose's `:latest` pulls, drops a request with more fields than `SecArgumentsLimit` (1,000 by default) instead of passing on what it couldn't inspect; a save of Finances sends the whole plan in one JSON body, over 1,000 keys and values. `config/crowdsec/appsec-big-uploads.yaml` now raises the limit to 100,000 (`SetArgumentsLimit`), so such a body is inspected in full and let through; no rule is turned off. The nightly proxy test sends a 5,000-field JSON body through the real proxy: it reaches ntfy, with no `too_many_args` alert.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** run `./homelab restart crowdsec`, then click the eye in Finances: amounts hide, no error. Then `docker exec $(docker ps -qf name=crowdsec | head -1) cscli alerts list -l 5` lists no new `too_many_args`.
 
 ---
 
