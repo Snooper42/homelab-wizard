@@ -73,6 +73,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0068 | Finances' eye on the web page: a bare *403 Forbidden* | Medium | MERGED |
 | ISSUE-0078 | Saving Finances through the proxy refused by CrowdSec (too_many_args) | High | MERGED |
 | ISSUE-0076 | Remove old containers' rows not yet seen against the real Mac's old containers | Low | MERGED |
+| ISSUE-0080 | Analytics' Processor counting only the apps (3.6% on a Mac at 61%) | Medium | MERGED |
 | ISSUE-0077 | Updating left on Home's tiles after the updates finished | Medium | MERGED |
 | ISSUE-0074 | The window's frame shifting between Settings and the other screens: the fix not yet seen on the real Mac | Medium | MERGED |
 | ISSUE-0075 | Home steady while Update all runs, not yet watched on the real Mac | Low | MERGED |
@@ -96,6 +97,12 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 The owner (Dec 20): the Finances eye said *the homelab's proxy blocked it (CrowdSec)*; `cscli alerts list` showed `protocol error: too_many_args` (kind `waf`) from `192.168.107.1`, OrbStack's address for the Mac itself. CrowdSec 1.8.3, which the compose's `:latest` pulls, drops a request with more fields than `SecArgumentsLimit` (1,000 by default) instead of passing on what it couldn't inspect; a save of Finances sends the whole plan in one JSON body, over 1,000 keys and values. `config/crowdsec/appsec-big-uploads.yaml` now raises the limit to 100,000 (`SetArgumentsLimit`), so such a body is inspected in full and let through; no rule is turned off. The nightly proxy test sends a 5,000-field JSON body through the real proxy: it reaches ntfy, with no `too_many_args` alert.
 
 **Verify on the Mac (MERGED; the steps come once a release has it):** run `./homelab restart crowdsec`, then click the eye in Finances: amounts hide, no error. Then `docker exec $(docker ps -qf name=crowdsec | head -1) cscli alerts list -l 5` lists no new `too_many_args`.
+
+## ISSUE-0080: Analytics' Processor counting only the apps (3.6% on a Mac at 61%)
+
+The owner's pictures (Dec 20): the Mac's monitor said 61% CPU while Analytics' Processor said 3.6%. The tile added up the apps' containers (docker stats) and divided by the cores, so everything else the Mac ran was left out. The machine's own figure is now read with the machine facts (`core.MachineFacts.cpuUsed`, new and add-only: on a Mac every process's %CPU from `ps` over the cores, on Linux `/proc/stat` between readings), and the tile shows it with the apps' part inside the bar, as Memory does. Where it can't be read (a phone, Windows), the apps' sum as before.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** open Activity Monitor › CPU beside Home › Analytics while something is busy: Processor's figure within a few points of Activity Monitor's *% User* plus *% System*; hover the bar's two parts: *Apps · …* and *Everything else · …*.
 
 ## ISSUE-0077: Updating left on Home's tiles after the updates finished
 
