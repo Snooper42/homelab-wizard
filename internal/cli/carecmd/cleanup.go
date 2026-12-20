@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/Snooper42/homelab-wizard/internal/api"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 )
@@ -53,6 +54,15 @@ func (h *Cmd) Cleanup(ctx context.Context, args []string) error {
 				olds = append(olds, old{c.Name, c.Image, a.ID})
 			}
 		}
+	}
+	// --json without --apply: the old containers as a plan (Home's Remove old containers sheet), nothing removed.
+	if h.UI.JSON && !*apply {
+		plan := api.CleanupPlan{Containers: []api.CleanupContainer{}}
+		for _, o := range olds {
+			plan.Containers = append(plan.Containers, api.CleanupContainer{Name: o.name, Image: o.image, App: o.app, AppName: h.AppName(o.app)})
+		}
+		cli.Emit(h.UI, "cleanup-plan", plan)
+		return nil
 	}
 	var volumes, kept []string
 	if *withVolumes {

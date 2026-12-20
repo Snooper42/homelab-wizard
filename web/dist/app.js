@@ -9738,6 +9738,39 @@
     ] });
   }
 
+  // web/src/status/CleanupRows.tsx
+  function cleanupRows(p3) {
+    return (p3.containers || []).map((c4) => ({ name: c4.name, app: c4.app, appName: c4.appName || c4.name, image: c4.image }));
+  }
+  function afterCleanup(rows2, again) {
+    const left = new Set((again?.containers || []).map((c4) => c4.name));
+    return rows2.map((r3) => ({ ...r3, state: again && !left.has(r3.name) ? "removed" : "kept" }));
+  }
+  function CleanupRows({ rows: rows2, logs }) {
+    const ran = rows2.some((r3) => r3.state);
+    return /* @__PURE__ */ a3("div", { class: "updrows cleanrows", children: [
+      rows2.length ? /* @__PURE__ */ a3("ul", { class: "fixrows" + (ran ? " ran" : ""), children: rows2.map((r3) => /* @__PURE__ */ a3("li", { "data-key": r3.name, children: [
+        /* @__PURE__ */ a3(AppMark, { id: r3.app, name: r3.appName, icon: "", small: true }),
+        /* @__PURE__ */ a3("span", { class: "fixname", children: [
+          /* @__PURE__ */ a3("strong", { children: r3.appName }),
+          /* @__PURE__ */ a3("span", { class: "muted", children: r3.image })
+        ] }),
+        /* @__PURE__ */ a3("span", { class: "fixdo", children: r3.state === "removed" ? /* @__PURE__ */ a3("span", { class: "ok", children: "Removed ✓" }) : r3.state === "kept" ? /* @__PURE__ */ a3($2, { children: [
+          /* @__PURE__ */ a3("span", { class: "muted", children: "Not removed" }),
+          " · ",
+          /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn", onClick: logs, children: "Details" })
+        ] }) : /* @__PURE__ */ a3("span", { class: "muted", children: "Stopped" }) })
+      ] }, r3.name)) }) : /* @__PURE__ */ a3("div", { class: "fixclear", children: [
+        /* @__PURE__ */ a3("span", { class: "fixtick", "aria-hidden": "true", children: "✓" }),
+        "No old containers left behind"
+      ] }),
+      rows2.length > 0 && !ran && /* @__PURE__ */ a3("p", { class: "updheld muted", children: [
+        "Volumes and folders stay ",
+        /* @__PURE__ */ a3(Hover, { label: "i", cls: "helptip", tip: "Only the stopped containers go. Their volumes stay unless you run homelab cleanup --volumes on this computer; the folders they used are never touched." })
+      ] })
+    ] });
+  }
+
   // web/src/status/Analytics.tsx
   var keepTotals = 360;
   function recordTotals(t3, stats, catalog2, now2 = Date.now()) {
@@ -11625,6 +11658,91 @@
     };
     cliButtons(n4 ? [{ label: "Cancel", onClick: close3 }, { label: "Update all", primary: true, onClick: run2 }] : [{ label: "Update all", onClick: run2 }, { label: "Close", primary: true, onClick: close3 }]);
   }
+  async function cleanupFlow() {
+    if (sheetBusy()) return;
+    const panel = $("cliPanel"), log2 = $("cliLog"), details2 = $("cliDetails"), plan = $("cliPlan");
+    if (cliStop) cliStop();
+    clearJob("cli");
+    cliProgress(null);
+    panel.hidden = false;
+    log2.hidden = false;
+    log2.textContent = "";
+    details2.open = false;
+    $("cliTitle").textContent = "Remove old containers";
+    let open4 = true;
+    const close3 = () => {
+      open4 = false;
+      panel.hidden = true;
+    };
+    const draw8 = (rows3) => mountSheet($("cliApps"), k(CleanupRows, { rows: rows3, logs: () => {
+      details2.open = true;
+    } }));
+    mountSheet($("cliApps"), null);
+    plan.textContent = "Looking…";
+    plan.hidden = false;
+    cliButtons([{ label: "Cancel", onClick: close3 }]);
+    let rows2;
+    try {
+      rows2 = cleanupRows(await go().CleanupPlan());
+    } catch (e3) {
+      showError(e3);
+      close3();
+      return;
+    }
+    if (!open4) return;
+    plan.hidden = true;
+    plan.textContent = "";
+    draw8(rows2);
+    if (!rows2.length) {
+      $("cliTitle").textContent = "Nothing to remove";
+      cliButtons([{ label: "Close", primary: true, onClick: close3 }]);
+      return;
+    }
+    const run2 = async () => {
+      const title = "Remove old containers";
+      clearJob("cli");
+      runInSheet(title);
+      cliButtons([hideButton]);
+      const off2 = window.runtime.EventsOn("cli:log", (line) => {
+        log2.textContent += line + "\n";
+        log2.scrollTop = log2.scrollHeight;
+      });
+      let failed = false;
+      try {
+        await inTurn(title, async () => {
+          startJob("cli");
+          try {
+            await go().Homelab("cleanup", "", true);
+          } catch (err) {
+            failed = true;
+            throw err;
+          } finally {
+            bgEnd(failed);
+          }
+        }, (behind) => {
+          log2.textContent += waitWords(behind) + "…\n";
+          bgProgress(0, waitWords(behind));
+        });
+      } catch (err) {
+        log2.textContent += errorText(err) + "\n";
+      }
+      if (typeof off2 === "function") off2();
+      details2.open = false;
+      cliProgress(failed ? "failed" : null);
+      let again = null;
+      try {
+        again = await go().CleanupPlan();
+      } catch {
+      }
+      const done = afterCleanup(rows2, again);
+      draw8(done);
+      const gone = done.filter((r3) => r3.state === "removed").length;
+      $("cliTitle").textContent = gone ? `Removed ${gone} ${gone === 1 ? "container" : "containers"}` : "Nothing removed";
+      cliButtons([{ label: "Done", primary: true, onClick: close3 }]);
+      loadStatus();
+    };
+    cliButtons([{ label: "Cancel", onClick: close3 }, { label: `Remove ${rows2.length}`, primary: true, onClick: run2 }]);
+  }
 
   // web/src/status/board.ts
   var boardNo = 0;
@@ -12083,7 +12201,7 @@
   });
   $("cleanup").onclick = () => {
     closeMenu();
-    cliFlow("Remove old containers whose apps now run in the homelab", "cleanup", "", "Remove them");
+    cleanupFlow();
   };
   $("fixIt").onclick = () => fixFlow();
   $("updateAll").onclick = () => updateFlow();
