@@ -187,7 +187,7 @@ export function carryOn(s: { kind: string; action: string; flags?: string[] | nu
   // A lock that can't say how its job ran: start it again from its page, as it was meant.
   if (!flags) return { say: 'Start Add lyrics or Tidy lyrics again from Music: it picks up where it left off.' };
   // Which books were left alone isn't kept with the job: Apply again from the review, where they're chosen.
-  if (what === 'books apply') return { label: 'Open the review', run: () => pick('books') };
+  if (what === 'books apply') return { label: 'Open the review', run: () => act.review() };
   // Which run to put back isn't kept either: its Undo is still in Recently done.
   if (what === 'trash restore') return { say: "Press Undo beside it in Recently done again: what's back stays back." };
   // A step that asks first asks again, then carries on with that OK.

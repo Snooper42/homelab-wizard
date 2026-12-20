@@ -25784,7 +25784,7 @@ ${pays}
     const flags = staleFlags(s3);
     const title = jobTitle(s3.kind, s3.action, flags), what2 = `${s3.kind} ${s3.action}`;
     if (!flags) return { say: "Start Add lyrics or Tidy lyrics again from Music: it picks up where it left off." };
-    if (what2 === "books apply") return { label: "Open the review", run: () => pick("books") };
+    if (what2 === "books apply") return { label: "Open the review", run: () => act.review() };
     if (what2 === "trash restore") return { say: "Press Undo beside it in Recently done again: what's back stays back." };
     const asks = {
       "music finalize": "Navidrome is paused again while the swap finishes.",
@@ -26844,10 +26844,10 @@ ${pays}
           /* @__PURE__ */ a3("dd", { children: v3 })
         ] }, k3)) })
       ] }),
-      l3.kind === "music" && /* @__PURE__ */ a3(MusicSteps, { l: l3 })
+      l3.kind === "music" && l3.stage !== "freed" && /* @__PURE__ */ a3(MusicSteps, { l: l3 })
     ] });
   }
-  function LibraryTab({ kind, d: d3, job: job2, act, review: review2, reviewError: reviewError2, reloadReview, skip: skip2, toggle: toggle2, pick }) {
+  function LibraryTab({ kind, d: d3, job: job2, act, review: review2, reviewError: reviewError2, reloadReview, skip: skip2, toggle: toggle2, pick, reviewing: reviewing2 }) {
     const l3 = lib(d3, kind);
     const todos = todosFor(l3, d3, act, review2, pick);
     const scanned = !!last2(l3, "scan") || !!last2(l3, "review");
@@ -26887,7 +26887,8 @@ ${pays}
       extra.push({ kind: "inbox", title: kind === "tv" ? "Auto-file new TV downloads" : "Auto-file new movie downloads", sub: "They find and download; it's renamed and filed here", go: { label: "Turn on…", quiet: true, run: () => act.ask({ title: "File the downloads in Library?", action: "Turn on", lead: "Sonarr, Radarr, and Lidarr keep finding and downloading; they stop renaming files and stop moving finished downloads into the libraries. They're filed here instead, so the two never rename each other's files.", go: () => act.run("arr", "apply") }) } });
     }
     const tools = l3.found ? toolsRow(d3, act, (needs) => needs === "all" || (toolFor[needs] || []).includes(kind)) : [];
-    const reviewOpen = kind === "books" && !l3.noCalibre && !!review2;
+    const listing = kind === "books" && !l3.noCalibre && (!!reviewing2 || reviewApplied(l3));
+    const reviewOpen = listing && !!review2;
     const rows2 = [...tools, ...todos.filter((t3) => !t3.shrink).map((t3) => reviewOpen && t3.go && t3.go.label === "Look…" ? { ...t3, go: { ...t3.go, quiet: true } } : t3), ...extra];
     const changing = (review2 || []).filter((b) => !b.held && !skip2.has(b.id));
     const apply2 = () => act.ask({
@@ -26898,42 +26899,52 @@ ${pays}
     });
     const recent2 = d3.activity.some((a4) => ours(kind, a4.kind));
     const allClear = l3.found && !rows2.length && !recent2 && kind !== "books" && !todos.some((t3) => t3.shrink);
+    const tidyWords = `Your ${names3[kind].toLowerCase()} ${kind === "music" ? "is" : "are"} tidy`;
+    const main2 = [
+      /* A library that's away has its notice above: no card of "Plug in its drive…" or "Nothing yet" below it (Library audit L5). */
+      (l3.found || !!rows2.length) && !(allClear && !rows2.length) && /* @__PURE__ */ a3(Widget, { title: "Can be tidier", span: "all", kind: "fx-paycheck tidyneeds", actions: again || void 0, children: rows2.length ? /* @__PURE__ */ a3(TodoRows, { todos: rows2, job: job2 }) : /* @__PURE__ */ a3(Empty, { children: l3.found ? `${tidyWords}. Anything new shows up here.` : "Plug in its drive to see what could be tidier." }) }, "tidier"),
+      allClear && /* @__PURE__ */ a3(Widget, { title: "All clear", span: "all", kind: "fx-renewing tidyclear", children: /* @__PURE__ */ a3(Empty, { children: `${tidyWords}, and nothing was done lately. Anything new shows up here.` }) }, "clear"),
+      (kind === "movies" || kind === "tv") && l3.found && /* @__PURE__ */ a3(ShrinkWidget, { l: l3, job: job2, act, pace: d3.settings.TIDY_TDARR_PACE }, "shrink"),
+      listing && !review2 && reviewError2 && /* @__PURE__ */ a3(Widget, { title: "The review", id: "tidyReviewError", span: "all", kind: "fx-renewing tidyreview", children: [
+        /* @__PURE__ */ a3("p", { class: "warn", role: "alert", children: [
+          "Couldn't read the last review: ",
+          reviewError2
+        ] }),
+        /* @__PURE__ */ a3("div", { class: "actions", children: /* @__PURE__ */ a3("button", { class: "small", onClick: reloadReview, children: "Try again" }) })
+      ] }, "reviewerror"),
+      listing && !review2 && !reviewError2 && last2(l3, "review") && /* @__PURE__ */ a3(Widget, { title: "The review", span: "all", kind: "fx-renewing tidyreview", children: /* @__PURE__ */ a3(Empty, { children: "Reading the last review…" }) }, "reviewreading"),
+      listing && review2 && /* @__PURE__ */ a3(Widget, { title: "The review", id: "tidyReview", span: "all", kind: "fx-renewing tidyreview", actions: !!changing.length && !reviewApplied(l3) && /* @__PURE__ */ a3(Go, { primary: true, label: `Apply to ${count(changing.length, "book")}…`, job: job2, onClick: apply2 }), children: [
+        reviewApplied(l3) ? /* @__PURE__ */ a3(Empty, { children: [
+          "Applied ",
+          ago(last2(l3, "apply").at),
+          ": the books in it were changed. ",
+          /* @__PURE__ */ a3("strong", { children: "Review again" }),
+          " to see whether anything is left."
+        ] }) : review2.length ? /* @__PURE__ */ a3(Rows, { kind: "tidybooks", children: review2.map((b) => /* @__PURE__ */ a3(BookRow, { b, on: !b.held && !skip2.has(b.id), toggle: () => toggle2(b.id), cover: act.cover }, b.id)) }) : /* @__PURE__ */ a3(Empty, { children: "Every book already looks tidy." }),
+        reviewApplied(l3) && /* @__PURE__ */ a3("div", { class: "actions", children: hostOnlyJob("books", "undo") ? /* @__PURE__ */ a3(OnHost, { what: "Undo the last apply" }) : /* @__PURE__ */ a3(Go, { label: "Undo the last apply", job: job2, onClick: () => act.ask({ title: "Undo the last apply?", action: "Undo", lead: "Puts back the titles, series, tags, and covers it changed.", go: () => act.run("books", "undo", [], true) }) }) })
+      ] }, "review"),
+      kind === "audiobooks" && /* @__PURE__ */ a3(PodcastsWidget, { d: d3 }, "podcasts"),
+      /* Comic Vine asks for a link back wherever its data shows: under what the check found. */
+      kind === "comics" && l3.found && last2(l3, "scan") && !last2(l3, "scan").result?.skipped && /* @__PURE__ */ a3("p", { class: "muted tidycredit", children: [
+        "Series and issues from ",
+        /* @__PURE__ */ a3("a", { href: "https://comicvine.gamespot.com", onClick: (e3) => {
+          e3.preventDefault();
+          act.open("https://comicvine.gamespot.com");
+        }, children: "Comic Vine" })
+      ] }, "credit")
+    ].filter(Boolean);
+    const side = [
+      kind in genreAsk && !l3.noCalibre && /* @__PURE__ */ a3(GenresWidget, { d: d3, job: job2, act, only: kind }, "genres"),
+      (kind === "movies" || kind === "tv") && /* @__PURE__ */ a3(SpaceWidget, { l: l3, d: d3 }, "space"),
+      /* Only with something in it: no card of "Nothing yet" (Library audit L13). */
+      !allClear && recent2 && /* @__PURE__ */ a3(DoneWidget, { d: d3, job: job2, act, kind, span: 1 }, "done")
+    ].filter(Boolean);
     return /* @__PURE__ */ a3(FolderGone.Provider, { value: !l3.found, children: [
       /* @__PURE__ */ a3(Standing, { d: d3, kind, act }),
-      /* @__PURE__ */ a3("div", { class: "fx-board", children: [
-        l3.found && /* @__PURE__ */ a3(LibHero, { l: l3, act }),
-        (l3.found || !!rows2.length) && !(allClear && !rows2.length) && /* @__PURE__ */ a3(Widget, { title: "Can be tidier", span: "all", kind: "fx-paycheck tidyneeds", actions: again || void 0, children: rows2.length ? /* @__PURE__ */ a3(TodoRows, { todos: rows2, job: job2 }) : /* @__PURE__ */ a3(Empty, { children: l3.found ? `Your ${names3[kind].toLowerCase()} ${kind === "music" ? "is" : "are"} tidy. Anything new shows up here.` : "Plug in its drive to see what could be tidier." }) }),
-        kind === "audiobooks" && /* @__PURE__ */ a3(PodcastsWidget, { d: d3 }),
-        kind === "comics" && l3.found && last2(l3, "scan") && !last2(l3, "scan").result?.skipped && /* @__PURE__ */ a3("p", { class: "muted tidycredit", children: [
-          "Series and issues from ",
-          /* @__PURE__ */ a3("a", { href: "https://comicvine.gamespot.com", onClick: (e3) => {
-            e3.preventDefault();
-            act.open("https://comicvine.gamespot.com");
-          }, children: "Comic Vine" })
-        ] }),
-        (kind === "movies" || kind === "tv") && l3.found && /* @__PURE__ */ a3(ShrinkWidget, { l: l3, job: job2, act, pace: d3.settings.TIDY_TDARR_PACE }),
-        kind === "books" && !l3.noCalibre && !review2 && reviewError2 && /* @__PURE__ */ a3(Widget, { title: "The review", id: "tidyReviewError", span: "all", kind: "fx-renewing tidyreview", children: [
-          /* @__PURE__ */ a3("p", { class: "warn", role: "alert", children: [
-            "Couldn't read the last review: ",
-            reviewError2
-          ] }),
-          /* @__PURE__ */ a3("div", { class: "actions", children: /* @__PURE__ */ a3("button", { class: "small", onClick: reloadReview, children: "Try again" }) })
-        ] }),
-        kind === "books" && !l3.noCalibre && !review2 && !reviewError2 && last2(l3, "review") && /* @__PURE__ */ a3(Widget, { title: "The review", span: "all", kind: "fx-renewing tidyreview", children: /* @__PURE__ */ a3(Empty, { children: "Reading the last review…" }) }),
-        kind === "books" && !l3.noCalibre && review2 && /* @__PURE__ */ a3(Widget, { title: "The review", id: "tidyReview", span: "all", kind: "fx-renewing tidyreview", actions: !!changing.length && !reviewApplied(l3) && /* @__PURE__ */ a3(Go, { primary: true, label: `Apply to ${count(changing.length, "book")}…`, job: job2, onClick: apply2 }), children: [
-          reviewApplied(l3) ? /* @__PURE__ */ a3(Empty, { children: [
-            "Applied ",
-            ago(last2(l3, "apply").at),
-            ": the books in it were changed. ",
-            /* @__PURE__ */ a3("strong", { children: "Review again" }),
-            " to see whether anything is left."
-          ] }) : review2.length ? /* @__PURE__ */ a3(Rows, { kind: "tidybooks", children: review2.map((b) => /* @__PURE__ */ a3(BookRow, { b, on: !b.held && !skip2.has(b.id), toggle: () => toggle2(b.id), cover: act.cover }, b.id)) }) : /* @__PURE__ */ a3(Empty, { children: "Every book already looks tidy." }),
-          reviewApplied(l3) && /* @__PURE__ */ a3("div", { class: "actions", children: hostOnlyJob("books", "undo") ? /* @__PURE__ */ a3(OnHost, { what: "Undo the last apply" }) : /* @__PURE__ */ a3(Go, { label: "Undo the last apply", job: job2, onClick: () => act.ask({ title: "Undo the last apply?", action: "Undo", lead: "Puts back the titles, series, tags, and covers it changed.", go: () => act.run("books", "undo", [], true) }) }) })
-        ] }),
-        kind in genreAsk && !l3.noCalibre && /* @__PURE__ */ a3(GenresWidget, { d: d3, job: job2, act, only: kind, span: kind === "movies" || kind === "tv" ? 1 : "all" }),
-        (kind === "movies" || kind === "tv") && /* @__PURE__ */ a3(SpaceWidget, { l: l3, d: d3 }),
-        !allClear && recent2 && /* @__PURE__ */ a3(DoneWidget, { d: d3, job: job2, act, kind }),
-        allClear && /* @__PURE__ */ a3(Widget, { title: "All clear", span: "all", kind: "fx-renewing tidyclear", children: /* @__PURE__ */ a3(Empty, { children: `Your ${names3[kind].toLowerCase()} ${kind === "music" ? "is" : "are"} tidy, and nothing was done lately. Anything new shows up here.` }) })
+      l3.found && /* @__PURE__ */ a3("div", { class: "fx-board tidyherorowboard", children: /* @__PURE__ */ a3(LibHero, { l: l3, act }) }),
+      !!(main2.length || side.length) && /* @__PURE__ */ a3("div", { class: "tidydash" + (side.length ? "" : " solo") + (main2.length ? "" : " sideonly"), children: [
+        !!main2.length && /* @__PURE__ */ a3("div", { class: "tidymain", children: main2 }),
+        !!side.length && /* @__PURE__ */ a3("div", { class: "tidyside", children: side })
       ] })
     ] });
   }
@@ -27148,7 +27159,7 @@ ${pays}
           /* @__PURE__ */ a3("button", { class: "small", onClick: p3.reload, children: "Try again" })
         ] })
       ] }),
-      !d3 ? !p3.error && /* @__PURE__ */ a3(Empty, { children: "Reading…" }) : /* @__PURE__ */ a3(Elsewhere.Provider, { value: other ? jobTitle(other.kind, other.action, other.flags || []) : "", children: /* @__PURE__ */ a3(Demoted.Provider, { value: organizing || !!job2 && stateOf2(job2) === "paused", children: /* @__PURE__ */ a3("div", { class: "finbody tidybody tidydrop", children: tab3 === "games" ? /* @__PURE__ */ a3(GamesTab, { d: d3, act }) : tab3 === "overview" || !lib(d3, tab3) ? /* @__PURE__ */ a3(Overview2, { d: d3, job: job2, act, review: p3.review, pick: p3.pick, placing: p3.placing, folders }) : /* @__PURE__ */ a3(LibraryTab, { kind: tab3, d: d3, job: job2, act, review: p3.review, reviewError: p3.reviewError, reloadReview: p3.reloadReview, skip: p3.skip, toggle: p3.toggle, pick: p3.pick }) }) }) }),
+      !d3 ? !p3.error && /* @__PURE__ */ a3(Empty, { children: "Reading…" }) : /* @__PURE__ */ a3(Elsewhere.Provider, { value: other ? jobTitle(other.kind, other.action, other.flags || []) : "", children: /* @__PURE__ */ a3(Demoted.Provider, { value: organizing || !!job2 && stateOf2(job2) === "paused", children: /* @__PURE__ */ a3("div", { class: "finbody tidybody tidydrop", children: tab3 === "games" ? /* @__PURE__ */ a3(GamesTab, { d: d3, act }) : tab3 === "overview" || !lib(d3, tab3) ? /* @__PURE__ */ a3(Overview2, { d: d3, job: job2, act, review: p3.review, pick: p3.pick, placing: p3.placing, folders }) : /* @__PURE__ */ a3(LibraryTab, { kind: tab3, d: d3, job: job2, act, review: p3.review, reviewError: p3.reviewError, reloadReview: p3.reloadReview, skip: p3.skip, toggle: p3.toggle, pick: p3.pick, reviewing: p3.reviewing }) }) }) }),
       job2 && !job2.ended && !jobHere && /* @__PURE__ */ a3(JobBar, { job: job2, stop: act.stop, open: () => p3.pick(mediaTypeOf(job2) === "inbox" ? "overview" : mediaTypeOf(job2)) })
     ] });
   }
@@ -27219,6 +27230,7 @@ ${pays}
   var review = null;
   var reviewError = "";
   var showReview = false;
+  var reviewing = false;
   var skip = /* @__PURE__ */ new Set();
   var confirm = null;
   var running4 = null;
@@ -27241,6 +27253,7 @@ ${pays}
   }
   var FOLLOW_MS = 3e3;
   function pickTab(t3) {
+    if (t3 !== "books") reviewing = false;
     tab2 = t3;
     try {
       localStorage.setItem("homelab.tidyTab", t3);
@@ -27266,6 +27279,7 @@ ${pays}
       placing,
       stoppingElsewhere,
       staged,
+      reviewing,
       reload: () => {
         tidyData.load();
       },
@@ -27327,6 +27341,7 @@ ${pays}
         },
         settings: (keys2) => keys2?.length ? showSettings(keys2) : navigate("settings"),
         review: () => {
+          reviewing = true;
           tab2 = "books";
           try {
             localStorage.setItem("homelab.tidyTab", tab2);
@@ -27518,6 +27533,7 @@ ${pays}
     }
     if (kind === "books" && action === "review") {
       skip.clear();
+      reviewing = true;
       await loadReview();
     }
     if (job.stopping && !job.pause && !job.ended.ok) job = null;

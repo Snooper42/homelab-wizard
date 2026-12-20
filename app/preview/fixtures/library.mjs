@@ -76,7 +76,9 @@ const comicsNeeds = [{ file: 'Watchman 001 (1986).cbz', series: 'Watchman', issu
   { file: 'Batman 404.cbz', series: 'Batman', issue: '404', why: 'Several series', found: 'Batman (1940), Batman (2011), Batman (2016)' },
   { file: 'Untitled scan.cbz', series: 'Untitled scan', issue: '', why: 'No issue number', found: '' }];
 const comicsScan = (more = {}, h = 2) => tidyRun('scan', h, { files: 240, matched: 212, to_move: 188, to_file: 196, known: 9, waiting: 4, left: 0, needs: comicsNeeds, calls: 140, ...more });
-const comicsTidy = (lib = {}, extra = {}) => ({ ...tidy, ...extra, libraries: tidy.libraries.map((l) => (l.kind === 'comics' ? { ...l, found: true, size: 96e9, comicVineKey: true, ...lib } : l)) });
+// A check waiting, or comics filed (Undo), are work under way: the Mac sends why it can't be hidden (internal/library's inUse).
+const comicsTidy = (lib = {}, extra = {}) => ({ ...tidy, ...extra, libraries: tidy.libraries.map((l) => (l.kind === 'comics' ? { ...l, found: true, size: 96e9, comicVineKey: true, notSetUp: false,
+  ...(lib.stage === 'scanned' || lib.stage === 'filed' ? { inUse: 'its Comic Vine check waits on you' } : {}), ...lib } : l)) });
 const comicsNoKey = comicsTidy({ comicVineKey: false });
 const comicsUnchecked = comicsTidy();
 const comicsChecked = comicsTidy({ stage: 'scanned', last: { scan: comicsScan() } });

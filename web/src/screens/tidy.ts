@@ -24,6 +24,8 @@ let review: library.TidyBook[] | null = null;
 let reviewError = '';
 // Look… was pressed: the review is shown, and the keyboard taken to it, once it's there.
 let showReview = false;
+// Look… (or Review) was pressed: Books shows its review until another section opens.
+let reviewing = false;
 const skip = new Set<number>();
 let confirm: TidyConfirm | null = null;
 // A job this window didn't start (the agent's Collect, a terminal's run): followed every few seconds while it holds the lock.
@@ -43,13 +45,13 @@ function hearStaged() {
 }
 const FOLLOW_MS = 3000;
 
-function pickTab(t: TidyTab) { tab = t; try { localStorage.setItem('homelab.tidyTab', t); } catch { /* none */ } if (t === 'books' && !review) loadReview(); draw(); tabChanged(); }
+function pickTab(t: TidyTab) { if (t !== 'books') reviewing = false; tab = t; try { localStorage.setItem('homelab.tidyTab', t); } catch { /* none */ } if (t === 'books' && !review) loadReview(); draw(); tabChanged(); }
 function draw() {
   hearStaged();
   const d = tidyData.value || null;
   const onHost = remote();
   const props: Parameters<typeof mountTidy>[1] = {
-    d, error: tidyData.error ? errorText(tidyData.error) : undefined, tab, job, review, reviewError, skip, running, placing, stoppingElsewhere, staged,
+    d, error: tidyData.error ? errorText(tidyData.error) : undefined, tab, job, review, reviewError, skip, running, placing, stoppingElsewhere, staged, reviewing,
     reload: () => { tidyData.load(); },
     reloadReview: () => { loadReview(); },
     pick: (t) => pickTab(t),
@@ -72,7 +74,7 @@ function draw() {
       reveal: onHost ? undefined : (path) => { Promise.resolve(go().TidyReveal(path)).catch(showError); },
       copy: (text) => { Promise.resolve(window.runtime.ClipboardSetText ? window.runtime.ClipboardSetText(text) : navigator.clipboard.writeText(text)).catch(showError); },
       settings: (keys) => (keys?.length ? showSettings(keys) : navigate('settings')),
-      review: () => { tab = 'books'; try { localStorage.setItem('homelab.tidyTab', tab); } catch { /* none */ } showReview = true; draw(); if (!review) loadReview(); tabChanged(); },
+      review: () => { reviewing = true; tab = 'books'; try { localStorage.setItem('homelab.tidyTab', tab); } catch { /* none */ } showReview = true; draw(); if (!review) loadReview(); tabChanged(); },
       cover: (id, which) => go().TidyCover(id, which),
       artwork: (kind) => Promise.resolve(go().TidyArtwork(kind)).then((a) => a || [], () => []),
       // Fetches ffmpeg; once it's in, the job that wanted it runs again.
@@ -189,7 +191,7 @@ async function run(kind: string, action: string, args: string[] = [], yes = fals
   } catch (e) {
     job.ended = { ok: false, why: errorText(e) };
   }
-  if (kind === 'books' && action === 'review') { skip.clear(); await loadReview(); }
+  if (kind === 'books' && action === 'review') { skip.clear(); reviewing = true; await loadReview(); }
   // Stop (not Pause): stopped where it was safe, and the card put away.
   if (job.stopping && !job.pause && !job.ended.ok) job = null;
   draw();

@@ -69,12 +69,15 @@ function LibHero({ l, act }: { l: library.TidyLibrary; act: TidyActions }) {
         <span class="muted tidyfolder">{l.folder}</span>
         {!!facts.length && <dl class="tidyfacts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
       </div>
-      {l.kind === 'music' && <MusicSteps l={l} />}
+      {/* The swap's five steps stay in sight until the old library is freed (Step 5). */}
+      {l.kind === 'music' && l.stage !== 'freed' && <MusicSteps l={l} />}
     </Widget>
   );
 }
 
-export function LibraryTab({ kind, d, job, act, review, reviewError, reloadReview, skip, toggle, pick }: { kind: string; d: library.TidyUp; job: TidyJob | null; act: TidyActions; review: library.TidyBook[] | null; reviewError?: string; reloadReview?: () => void; skip: Set<number>; toggle: (id: number) => void; pick: (t: TidyTab) => void }) {
+export function LibraryTab({ kind, d, job, act, review, reviewError, reloadReview, skip, toggle, pick, reviewing }: { kind: string; d: library.TidyUp; job: TidyJob | null; act: TidyActions; review: library.TidyBook[] | null; reviewError?: string; reloadReview?: () => void; skip: Set<number>; toggle: (id: number) => void; pick: (t: TidyTab) => void;
+  /** Look… or Review was pressed on Books: its review is open. */
+  reviewing?: boolean }) {
   const l = lib(d, kind);
   const todos = todosFor(l, d, act, review, pick);
   const scanned = !!last(l, 'scan') || !!last(l, 'review');
@@ -117,7 +120,10 @@ export function LibraryTab({ kind, d, job, act, review, reviewError, reloadRevie
   const tools = l.found ? toolsRow(d, act, (needs) => needs === 'all' || (toolFor[needs] || []).includes(kind)) : [];
   // With the review open below, its Apply is the one main button: Look… (which opens that review) is the quiet one here
   // (Library audit L10: two main buttons, one opening what was already open).
-  const reviewOpen = kind === 'books' && !l.noCalibre && !!review;
+  // The review shows once Look… (or Review) is pressed, or once applied (its Undo); else its row says how many could look
+  // tidier, with Look… (the owner: no empty box of a review on Books).
+  const listing = kind === 'books' && !l.noCalibre && (!!reviewing || reviewApplied(l));
+  const reviewOpen = listing && !!review;
   const rows = [...tools, ...todos.filter((t) => !t.shrink).map((t) => (reviewOpen && t.go && t.go.label === 'Look…' ? { ...t, go: { ...t.go, quiet: true } } : t)), ...extra];
   const changing = (review || []).filter((b) => !b.held && !skip.has(b.id));
   const apply = () => act.ask({
@@ -128,50 +134,60 @@ export function LibraryTab({ kind, d, job, act, review, reviewError, reloadRevie
   const recent = d.activity.some((a) => ours(kind, a.kind));
   // Tidy, with nothing done lately: one card that says so, not "Can be tidier" and "Recently done" both empty.
   const allClear = l.found && !rows.length && !recent && kind !== 'books' && !todos.some((t) => t.shrink);
+  const tidyWords = `Your ${names[kind].toLowerCase()} ${kind === 'music' ? 'is' : 'are'} tidy`;
+  // Every library's page, one shape: its header (and Music's steps) across; what could be tidier and the work under way on
+  // the left; genres, space and what was done on the right.
+  const main = [
+    /* A library that's away has its notice above: no card of "Plug in its drive…" or "Nothing yet" below it (Library audit L5). */
+    (l.found || !!rows.length) && !(allClear && !rows.length) && <Widget key="tidier" title="Can be tidier" span="all" kind="fx-paycheck tidyneeds" actions={again || undefined}>
+      {rows.length ? <TodoRows todos={rows} job={job} /> : <Empty>{l.found ? `${tidyWords}. Anything new shows up here.` : 'Plug in its drive to see what could be tidier.'}</Empty>}
+    </Widget>,
+    allClear && <Widget key="clear" title="All clear" span="all" kind="fx-renewing tidyclear"><Empty>{`${tidyWords}, and nothing was done lately. Anything new shows up here.`}</Empty></Widget>,
+    (kind === 'movies' || kind === 'tv') && l.found && <ShrinkWidget key="shrink" l={l} job={job} act={act} pace={d.settings.TIDY_TDARR_PACE} />,
+    listing && !review && reviewError && (
+      <Widget key="reviewerror" title="The review" id="tidyReviewError" span="all" kind="fx-renewing tidyreview">
+        <p class="warn" role="alert">Couldn't read the last review: {reviewError}</p>
+        <div class="actions"><button class="small" onClick={reloadReview}>Try again</button></div>
+      </Widget>
+    ),
+    listing && !review && !reviewError && last(l, 'review') && (
+      <Widget key="reviewreading" title="The review" span="all" kind="fx-renewing tidyreview"><Empty>Reading the last review…</Empty></Widget>
+    ),
+    listing && review && (
+      <Widget key="review" title="The review" id="tidyReview" span="all" kind="fx-renewing tidyreview" actions={!!changing.length && !reviewApplied(l) && <Go primary label={`Apply to ${count(changing.length, 'book')}…`} job={job} onClick={apply} />}>
+        {reviewApplied(l) ? (
+          <Empty>Applied {ago(last(l, 'apply')!.at)}: the books in it were changed. <strong>Review again</strong> to see whether anything is left.</Empty>
+        ) : review.length ? (
+          <Rows kind="tidybooks">
+            {review.map((b) => <BookRow key={b.id} b={b} on={!b.held && !skip.has(b.id)} toggle={() => toggle(b.id)} cover={act.cover} />)}
+          </Rows>
+        ) : <Empty>Every book already looks tidy.</Empty>}
+        {reviewApplied(l) && <div class="actions">{hostOnlyJob('books', 'undo') ? <OnHost what="Undo the last apply" /> : <Go label="Undo the last apply" job={job} onClick={() => act.ask({ title: 'Undo the last apply?', action: 'Undo', lead: 'Puts back the titles, series, tags, and covers it changed.', go: () => act.run('books', 'undo', [], true) })} />}</div>}
+      </Widget>
+    ),
+    kind === 'audiobooks' && <PodcastsWidget key="podcasts" d={d} />,
+    /* Comic Vine asks for a link back wherever its data shows: under what the check found. */
+    kind === 'comics' && l.found && last(l, 'scan') && !last(l, 'scan')!.result?.skipped && (
+      <p key="credit" class="muted tidycredit">Series and issues from <a href="https://comicvine.gamespot.com" onClick={(e) => { e.preventDefault(); act.open('https://comicvine.gamespot.com'); }}>Comic Vine</a></p>
+    ),
+  ].filter(Boolean);
+  const side = [
+    kind in genreAsk && !l.noCalibre && <GenresWidget key="genres" d={d} job={job} act={act} only={kind} />,
+    (kind === 'movies' || kind === 'tv') && <SpaceWidget key="space" l={l} d={d} />,
+    /* Only with something in it: no card of "Nothing yet" (Library audit L13). */
+    !allClear && recent && <DoneWidget key="done" d={d} job={job} act={act} kind={kind} span={1} />,
+  ].filter(Boolean);
   return (
     <FolderGone.Provider value={!l.found}>
       <Standing d={d} kind={kind} act={act} />
-      <div class="fx-board">
-        {l.found && <LibHero l={l} act={act} />}
-        {/* A library that's away has its notice above: no card of "Plug in its drive…" or "Nothing yet" below it (Library audit L5). */}
-        {(l.found || !!rows.length) && !(allClear && !rows.length) && <Widget title="Can be tidier" span="all" kind="fx-paycheck tidyneeds" actions={again || undefined}>
-          {rows.length ? <TodoRows todos={rows} job={job} /> : <Empty>{l.found ? `Your ${names[kind].toLowerCase()} ${kind === 'music' ? 'is' : 'are'} tidy. Anything new shows up here.` : 'Plug in its drive to see what could be tidier.'}</Empty>}
-        </Widget>}
-        {kind === 'audiobooks' && <PodcastsWidget d={d} />}
-        {/* Comic Vine asks for a link back wherever its data shows: under what the check found. */}
-        {kind === 'comics' && l.found && last(l, 'scan') && !last(l, 'scan')!.result?.skipped && (
-          <p class="muted tidycredit">Series and issues from <a href="https://comicvine.gamespot.com" onClick={(e) => { e.preventDefault(); act.open('https://comicvine.gamespot.com'); }}>Comic Vine</a></p>
-        )}
-        {(kind === 'movies' || kind === 'tv') && l.found && <ShrinkWidget l={l} job={job} act={act} pace={d.settings.TIDY_TDARR_PACE} />}
-        {kind === 'books' && !l.noCalibre && !review && reviewError && (
-          <Widget title="The review" id="tidyReviewError" span="all" kind="fx-renewing tidyreview">
-            <p class="warn" role="alert">Couldn't read the last review: {reviewError}</p>
-            <div class="actions"><button class="small" onClick={reloadReview}>Try again</button></div>
-          </Widget>
-        )}
-        {kind === 'books' && !l.noCalibre && !review && !reviewError && last(l, 'review') && (
-          <Widget title="The review" span="all" kind="fx-renewing tidyreview"><Empty>Reading the last review…</Empty></Widget>
-        )}
-        {kind === 'books' && !l.noCalibre && review && (
-          <Widget title="The review" id="tidyReview" span="all" kind="fx-renewing tidyreview" actions={!!changing.length && !reviewApplied(l) && <Go primary label={`Apply to ${count(changing.length, 'book')}…`} job={job} onClick={apply} />}>
-            {reviewApplied(l) ? (
-              <Empty>Applied {ago(last(l, 'apply')!.at)}: the books in it were changed. <strong>Review again</strong> to see whether anything is left.</Empty>
-            ) : review.length ? (
-              <Rows kind="tidybooks">
-                {review.map((b) => <BookRow key={b.id} b={b} on={!b.held && !skip.has(b.id)} toggle={() => toggle(b.id)} cover={act.cover} />)}
-              </Rows>
-            ) : <Empty>Every book already looks tidy.</Empty>}
-            {reviewApplied(l) && <div class="actions">{hostOnlyJob('books', 'undo') ? <OnHost what="Undo the last apply" /> : <Go label="Undo the last apply" job={job} onClick={() => act.ask({ title: 'Undo the last apply?', action: 'Undo', lead: 'Puts back the titles, series, tags, and covers it changed.', go: () => act.run('books', 'undo', [], true) })} />}</div>}
-          </Widget>
-        )}
-        {/* Films and TV pair Genres with Space (lean, could shrink, with Tdarr); elsewhere the space is the header's
-            (On the drive, Won back), so Genres takes the row rather than sit beside a card of one figure. */}
-        {kind in genreAsk && !l.noCalibre && <GenresWidget d={d} job={job} act={act} only={kind} span={kind === 'movies' || kind === 'tv' ? 1 : 'all'} />}
-        {(kind === 'movies' || kind === 'tv') && <SpaceWidget l={l} d={d} />}
-        {/* Only with something in it: no card of "Nothing yet" (Library audit L13). */}
-        {!allClear && recent && <DoneWidget d={d} job={job} act={act} kind={kind} />}
-        {allClear && <Widget title="All clear" span="all" kind="fx-renewing tidyclear"><Empty>{`Your ${names[kind].toLowerCase()} ${kind === 'music' ? 'is' : 'are'} tidy, and nothing was done lately. Anything new shows up here.`}</Empty></Widget>}
-      </div>
+      {l.found && <div class="fx-board tidyherorowboard"><LibHero l={l} act={act} /></div>}
+      {!!(main.length || side.length) && (
+        <div class={'tidydash' + (side.length ? '' : ' solo') + (main.length ? '' : ' sideonly')}>
+          {!!main.length && <div class="tidymain">{main}</div>}
+          {!!side.length && <div class="tidyside">{side}</div>}
+        </div>
+      )}
     </FolderGone.Provider>
   );
 }
+

@@ -2573,6 +2573,12 @@ tr.menued > td { background:var(--accent-soft); }
 .tidyshelf .tidytile { position:relative; min-height:150px; }
 /* An odd one out (seven sections) takes the whole last row, not half of it beside a gap. */
 .tidyshelf > ul > li:last-child:nth-child(odd) { grid-column:1 / -1; }
+/* A library's page: what could be tidier and the work under way on the left, genres, space and what was done on the right. */
+.tidydash { display:grid; grid-template-columns:minmax(0, 1.6fr) minmax(0, 1fr); gap:var(--fin-gap); align-items:start; margin-top:var(--fin-gap); }
+.tidydash.solo, .tidydash.sideonly { grid-template-columns:minmax(0, 1fr); }
+.tidydash > .tidymain { display:flex; flex-direction:column; gap:var(--fin-gap); min-width:0; }
+.tidydash > .tidymain > .card { margin:0; }
+@container (max-width: 1040px) { .tidydash { grid-template-columns:minmax(0, 1fr); } }
 /* Overview's right column: what can be undone, then the drive. */
 .tidyside { display:flex; flex-direction:column; gap:var(--fin-gap); min-width:0; }
 .tidyside > .card { margin:0; }

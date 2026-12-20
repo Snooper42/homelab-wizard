@@ -141,6 +141,8 @@ export interface TidyProps {
   closeJob: () => void;
   act: TidyActions;
   review: library.TidyBook[] | null;
+  /** Look… or Review was pressed: Books shows its review. */
+  reviewing?: boolean;
   /** Why the review couldn't be read, when it couldn't. */
   reviewError?: string;
   skip: Set<number>;
