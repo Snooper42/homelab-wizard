@@ -1502,11 +1502,11 @@ label.field.cushion input { width:7em; margin:0; }
 .splitlist li { display:flex; align-items:center; gap:10px; padding:4px 0; font-size:14px; }
 .splitlist .dot { width:9px; height:9px; border-radius:50%; flex:none; }
 .splitlist .grow { flex:1; min-width:0; }
-:is(.splitbar > span, .splitlist .dot).c1 { background:var(--cat-1); } :is(.splitbar > span, .splitlist .dot).c2 { background:var(--cat-2); }
-:is(.splitbar > span, .splitlist .dot).c3 { background:var(--cat-3); } :is(.splitbar > span, .splitlist .dot).c4 { background:var(--cat-4); }
-:is(.splitbar > span, .splitlist .dot).c5 { background:var(--cat-5); } :is(.splitbar > span, .splitlist .dot).c6 { background:var(--cat-6); }
-:is(.splitbar > span, .splitlist .dot).c7 { background:var(--cat-7); } :is(.splitbar > span, .splitlist .dot).c8 { background:var(--cat-8); }
-@media (forced-colors: active) { .splitbar > span, .splitlist .dot { forced-color-adjust:none; } }
+:is(.splitbar > span, .splitlist .dot, .storagebar.parts > span, .dlegend .dot).c1 { background:var(--cat-1); } :is(.splitbar > span, .splitlist .dot, .storagebar.parts > span, .dlegend .dot).c2 { background:var(--cat-2); }
+:is(.splitbar > span, .splitlist .dot, .storagebar.parts > span, .dlegend .dot).c3 { background:var(--cat-3); } :is(.splitbar > span, .splitlist .dot, .storagebar.parts > span, .dlegend .dot).c4 { background:var(--cat-4); }
+:is(.splitbar > span, .splitlist .dot, .storagebar.parts > span, .dlegend .dot).c5 { background:var(--cat-5); } :is(.splitbar > span, .splitlist .dot, .storagebar.parts > span, .dlegend .dot).c6 { background:var(--cat-6); }
+:is(.splitbar > span, .splitlist .dot, .storagebar.parts > span, .dlegend .dot).c7 { background:var(--cat-7); } :is(.splitbar > span, .splitlist .dot, .storagebar.parts > span, .dlegend .dot).c8 { background:var(--cat-8); }
+@media (forced-colors: active) { .splitbar > span, .splitlist .dot, .storagebar.parts > span, .dlegend .dot { forced-color-adjust:none; } }
 .finchart .paymarks > span { position:absolute; transform:translateX(-50%); }
 .card.finworth { display:flex; flex-wrap:wrap; align-items:center; gap:16px 40px; padding:20px 24px; }
 .finworth .label { margin:0; }
@@ -4240,6 +4240,33 @@ html:not(.companion) nav[aria-label="Screens"] { overflow:clip; }
 }
 #bgJob .bgjob button.bgopen:hover { background:color-mix(in srgb, var(--panel) 94%, var(--text)); }
 #bgJob .bgjob button.bgopen .bgtitle { font-size:12px; font-weight:600; }
+
+/* Settings › Storage (the owner, Dec 20: "a legend and stacked chart with the different media types"): each disk's used
+   part split by what takes it, a legend under it; the card padded as the others; Measure now above it. */
+.storagebar.parts { display:flex; gap:1px; height:20px; margin:8px 0 7px; border-radius:5px; background:var(--sunken); }
+.storagebar.parts > span { flex:none; min-width:2px; border-radius:0; background:var(--mac-grey); }
+.storagebar.parts > span.free { flex:1; min-width:0; background:none; display:flex; align-items:center; justify-content:center; font-size:12px; color:var(--text); font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; }
+.storagebar.parts > span.other { background:color-mix(in srgb, var(--muted) 55%, transparent); }
+.dlegend { display:flex; flex-wrap:wrap; gap:4px 14px; margin:0; padding:0; list-style:none; font-size:12px; }
+.dlegend li { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
+.dlegend .dot { width:8px; height:8px; border-radius:50%; flex:none; }
+.dlegend .dot.other { background:color-mix(in srgb, var(--muted) 55%, transparent); }
+.dlegend .dname { color:var(--text); }
+#storageDisks .setbox > .disks { padding:12px 16px; }
+#storageDisks .disks > .disk + .disk { margin-top:12px; padding-top:12px; border-top:1px solid var(--line); }
+#storageDisks .disksbar { display:flex; justify-content:flex-end; margin:0 0 8px; }
+/* A narrow page keeps the buttons' slot too, so every field ends where the others do (the owner, Dec 20: fields with
+   Choose… and Test ended short of those with Choose… alone). */
+@container (max-width: 560px) {
+  html #settings .setbox > .setting:not(.toggle) { grid-template-columns:minmax(0,1fr) var(--slot); }
+}
+/* The split storage bar at Home's and Analytics' size: as thin as the other bars there, ends rounded, the legend on one line in Analytics. */
+.storagebar.parts.thin { height:8px; margin:0; gap:1px; border-radius:999px; overflow:hidden; }
+.ovmachine .ovbar .storagebar.parts.thin { flex:1; min-width:40px; }
+#antDisk .antfoot .storagebar.parts.thin { flex:1; }
+#antDisk .antline .dlegend { margin:0; display:inline-flex; gap:2px 14px; }
+#antDisk .antline .dlegend li { gap:5px; }
+#antDisk .antline .dlegend .dot { margin:0; }
 /* Fix it, Update apps and Remove old containers: the buttons stand clear of the rows above them (the owner, Dec 20: 2px). */
 #cliPanel:has(.fixrows, .fixclear, .updrows) #cliActions { margin-top:14px; }
 

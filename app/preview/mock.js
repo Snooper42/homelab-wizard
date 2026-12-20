@@ -54,6 +54,8 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
 
   window.go = { main: { App: {
     Host: () => later(M.host),
+    // Measure now: the disks measured again (M.measured, else as they were), counted for the smokes.
+    MeasureStorage: () => { M.measuredCount = (M.measuredCount || 0) + 1; if (M.measured) M.host = { ...M.host, disks: M.measured }; return later(M.host.disks); },
     // health: how this machine looks after the homelab (Setup's tiles, Status' line).
     // M.healthFails: Setup's facts not read (the agent not answering yet), so Home draws This machine.
     Health: () => (M.healthFails ? Promise.reject(new Error('the agent is not answering')) : later(M.health || { agent: 'running', lastCheck: new Date(Date.now() - 4 * 60000).toISOString(), power: 'plugged', keptAwake: true })),
