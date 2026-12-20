@@ -26893,19 +26893,19 @@ ${pays}
       ...m3 ? [[lead(m3.words), `${Math.round(m3.share * 100)}%`]] : [],
       ...l3.freed ? [["Won back", size(l3.freed)]] : []
     ];
-    return /* @__PURE__ */ a3(Widget, { title: /* @__PURE__ */ a3($2, { children: [
-      /* @__PURE__ */ a3(LibIcon, { kind: l3.kind }),
-      names3[l3.kind]
-    ] }), span: "all", kind: "tidyhero " + hue(looks[l3.kind].hue), actions: /* @__PURE__ */ a3(HideButton, { kind: l3.kind, inUse: l3.inUse, act }), children: [
-      /* @__PURE__ */ a3("div", { class: "tidyherorow", children: [
-        /* @__PURE__ */ a3("span", { class: "muted tidyfolder", children: l3.folder }),
-        !!facts3.length && /* @__PURE__ */ a3("dl", { class: "tidyfacts", children: facts3.map(([k3, v3]) => /* @__PURE__ */ a3("div", { children: [
+    return (
+      // The page's title already names it: the card's heading is where it lives.
+      /* @__PURE__ */ a3(Widget, { title: /* @__PURE__ */ a3($2, { children: [
+        /* @__PURE__ */ a3(LibIcon, { kind: l3.kind }),
+        /* @__PURE__ */ a3("span", { class: "tidyfolder", children: l3.folder })
+      ] }), span: "all", kind: "tidyhero " + hue(looks[l3.kind].hue), actions: /* @__PURE__ */ a3(HideButton, { kind: l3.kind, inUse: l3.inUse, act }), children: [
+        /* @__PURE__ */ a3("div", { class: "tidyherorow", children: !!facts3.length && /* @__PURE__ */ a3("dl", { class: "tidyfacts", children: facts3.map(([k3, v3]) => /* @__PURE__ */ a3("div", { children: [
           /* @__PURE__ */ a3("dt", { children: k3 }),
           /* @__PURE__ */ a3("dd", { children: v3 })
-        ] }, k3)) })
-      ] }),
-      l3.kind === "music" && l3.stage !== "freed" && /* @__PURE__ */ a3(MusicSteps, { l: l3 })
-    ] });
+        ] }, k3)) }) }),
+        l3.kind === "music" && l3.stage !== "freed" && /* @__PURE__ */ a3(MusicSteps, { l: l3 })
+      ] })
+    );
   }
   function LibraryTab({ kind, d: d3, job: job2, act, review: review2, reviewError: reviewError2, reloadReview, skip: skip2, toggle: toggle2, pick, reviewing: reviewing2 }) {
     const l3 = lib(d3, kind);
@@ -27071,9 +27071,8 @@ ${pays}
       g3.found && /* @__PURE__ */ a3("div", { class: "fx-board", children: [
         /* @__PURE__ */ a3(Widget, { title: /* @__PURE__ */ a3($2, { children: [
           /* @__PURE__ */ a3(LibIcon, { kind: "games" }),
-          "Games"
+          /* @__PURE__ */ a3("span", { class: "tidyfolder", children: g3.folder })
         ] }), span: "all", kind: "tidyhero " + hue(looks.games.hue), actions: /* @__PURE__ */ a3(HideButton, { kind: "games", act }), children: /* @__PURE__ */ a3("div", { class: "tidyherorow", children: [
-          /* @__PURE__ */ a3("span", { class: "muted tidyfolder", children: g3.folder }),
           /* @__PURE__ */ a3(Art, { kind: "games", act }),
           /* @__PURE__ */ a3("dl", { class: "tidyfacts", children: facts3.map(([k3, v3]) => /* @__PURE__ */ a3("div", { children: [
             /* @__PURE__ */ a3("dt", { children: k3 }),
@@ -27154,11 +27153,7 @@ ${pays}
     return /* @__PURE__ */ a3($2, { children: [
       /* @__PURE__ */ a3("div", { class: "row header", children: [
         /* @__PURE__ */ a3("div", { children: [
-          tab3 === "overview" ? /* @__PURE__ */ a3("h1", { children: "Library" }) : /* @__PURE__ */ a3("h1", { class: "tidycrumbs", children: [
-            /* @__PURE__ */ a3("button", { type: "button", class: "tidycrumb", onClick: () => p3.pick("overview"), children: "Library" }),
-            /* @__PURE__ */ a3("span", { class: "tidycrumbsep", "aria-hidden": "true", children: "›" }),
-            /* @__PURE__ */ a3("span", { "aria-current": "page", children: names3[tab3] })
-          ] }),
+          /* @__PURE__ */ a3("h1", { children: tab3 === "overview" ? "Library" : names3[tab3] }),
           tab3 !== "overview" && /* @__PURE__ */ a3("p", { class: "lead", children: say })
         ] }),
         /* @__PURE__ */ a3("div", { class: "toolbar tidytools", children: [

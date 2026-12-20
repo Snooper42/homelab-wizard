@@ -64,9 +64,9 @@ function LibHero({ l, act }: { l: library.TidyLibrary; act: TidyActions }) {
     ...(l.freed ? [['Won back', size(l.freed)] as [string, string]] : []),
   ];
   return (
-    <Widget title={<><LibIcon kind={l.kind} />{names[l.kind]}</>} span="all" kind={'tidyhero ' + hue(looks[l.kind].hue)} actions={<HideButton kind={l.kind} inUse={l.inUse} act={act} />}>
+    // The page's title already names it: the card's heading is where it lives.
+    <Widget title={<><LibIcon kind={l.kind} /><span class="tidyfolder">{l.folder}</span></>} span="all" kind={'tidyhero ' + hue(looks[l.kind].hue)} actions={<HideButton kind={l.kind} inUse={l.inUse} act={act} />}>
       <div class="tidyherorow">
-        <span class="muted tidyfolder">{l.folder}</span>
         {!!facts.length && <dl class="tidyfacts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
       </div>
       {/* The swap's five steps stay in sight until the old library is freed (Step 5). */}

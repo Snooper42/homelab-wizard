@@ -2590,7 +2590,7 @@ tr.menued > td { background:var(--accent-soft); }
 .tidyart.contain img { width:72px; aspect-ratio:3 / 4; object-fit:contain; background:var(--panel); }
 /* On Games' own header, the box art sits in the row with the facts, not over them. */
 .tidyherorow .tidyart { position:relative; top:auto; right:auto; flex:none; height:104px; order:2; }
-.tidyherorow:has(.tidyart) .tidyfacts { margin-left:auto; }
+.tidyherorow .tidyfacts { margin-left:auto; }
 /* Three figures across Overview's top. */
 .fx-board.tidykpis { grid-template-columns:repeat(3, minmax(0, 1fr)); margin:0 0 var(--fin-gap); }
 @container (max-width: 640px) { .fx-board.tidykpis { grid-template-columns:minmax(0, 1fr); } }
@@ -2599,11 +2599,6 @@ tr.menued > td { background:var(--accent-soft); }
 .tidyqueue .tidytodo li .grow > strong:hover { color:var(--link); text-decoration:underline; }
 /* Show, for a section hidden from Library: under the tiles, a few quiet buttons. */
 .tidyshelf .tidyhidden { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:12px 0 0; }
-/* A library's tab: Library › Music, Library going back to Overview. */
-.tidycrumbs { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
-.tidycrumbs .tidycrumb { background:none; border:0; box-shadow:none; padding:0; min-height:0; font:inherit; color:var(--link); cursor:pointer; }
-.tidycrumbs .tidycrumb:hover { text-decoration:underline; }
-.tidycrumbs .tidycrumbsep { color:var(--muted); font-weight:400; }
 /* A section whose folder isn't there, in the sidebar: dimmed, its words on hover and for VoiceOver. */
 nav .tidymenuitem.away:not(.on) { color:var(--muted); }
 /* How many things wait in each library: a plain number, not a badge (the owner, Nov 28: no excess badges). */
@@ -2629,6 +2624,8 @@ nav .tidymenuitem.on .total { color:inherit; }
 .tidyhero h2 .tidyicon { width:36px; height:36px; border-radius:10px; }
 .tidyherorow { display:flex; justify-content:space-between; align-items:flex-end; gap:12px 24px; flex-wrap:wrap; }
 .tidyhero .tidyfolder { color:var(--text); font-size:13px; }
+/* The header card's heading is the library's folder (the page's title names it). */
+.tidyhero h2 .tidyfolder { font-size:15px; font-weight:600; min-width:0; overflow-wrap:anywhere; }
 .tidyfacts { display:flex; gap:12px 28px; flex-wrap:wrap; margin:0; }
 .tidyfacts dt { font-size:12px; }
 .tidyfacts dd { margin:2px 0 0; font-size:22px; font-weight:700; font-variant-numeric:tabular-nums; }

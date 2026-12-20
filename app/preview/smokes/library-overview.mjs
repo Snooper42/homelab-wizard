@@ -278,7 +278,7 @@ export const libraryOverviewSmokes = [
     if (!tiles[0].includes('2,402 songs could get lyrics') || !tiles[1].includes('Shrink 42 films')) throw new Error(`the tiles don't say what waits: ${JSON.stringify(tiles)}`);
     await page.click('#tidy .tidyshelf .tidytile:has-text("Movies")');
     await page.waitForSelector(tidyItem('Movies') + '.on', { timeout: 3000 });
-    await page.waitForSelector('#tidy .tidyhero h2:has-text("Movies")', { timeout: 3000 });
+    await page.waitForSelector('#tidy .header h1:text-is("Movies")', { timeout: 3000 });
   } },
   // A new Mac with the media drive unplugged and no Python, ffmpeg, or Calibre had nine rows under
   // Needs your OK. Now two: plug in the drive (the libraries on it named, Choose another… for media elsewhere), and the
@@ -407,7 +407,7 @@ export const libraryOverviewSmokes = [
     await page.click('#tidyJob button:text-is("Done")', { timeout: 5000 }).catch(() => {});
     await page.click('#tidy .tidyneeds li strong:text-is("Shrink 42 films")');
     await page.waitForSelector('#tidyMenu .tidymenuitem[data-tab="movies"].on', { timeout: 3000 });
-    await page.waitForSelector('#tidy .tidyhero h2:has-text("Movies")', { timeout: 3000 });
+    await page.waitForSelector('#tidy .header h1:text-is("Movies")', { timeout: 3000 });
   } },
   // Undo stands apart: every run that can still be put back, each with Undo, in its own card; Recently done keeps the
   // rest, the download apps' lines among them, and no Undo of its own on Overview.

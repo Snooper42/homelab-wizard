@@ -30,9 +30,8 @@ export function GamesTab({ d, act }: { d: library.TidyUp; act: TidyActions }) {
     <>
       <Standing d={d} kind="games" act={act} />
       {g.found && <div class="fx-board">
-        <Widget title={<><LibIcon kind="games" />Games</>} span="all" kind={'tidyhero ' + hue(looks.games.hue)} actions={<HideButton kind="games" act={act} />}>
+        <Widget title={<><LibIcon kind="games" /><span class="tidyfolder">{g.folder}</span></>} span="all" kind={'tidyhero ' + hue(looks.games.hue)} actions={<HideButton kind="games" act={act} />}>
           <div class="tidyherorow">
-            <span class="muted tidyfolder">{g.folder}</span>
             <Art kind="games" act={act} />
             <dl class="tidyfacts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
           </div>

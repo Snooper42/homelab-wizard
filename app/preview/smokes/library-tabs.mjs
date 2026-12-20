@@ -530,17 +530,19 @@ export const libraryTabsSmokes = [
     await page.waitForSelector('#tidy .tidyhero, #tidy .fx-board .fx-widget', { timeout: 5000 });
     if (await page.locator('#tidy .tidypodcasts').count()) throw new Error('a Podcasts card with nothing looked at');
   } },
-  // Library › Music on a library's tab, Library going back to Overview; Overview has no trail.
-  { name: 'Library: a tab says Library › its name, and Library goes back to Overview', screen: 'tidy', run: async (page) => {
+  // A section from the sidebar is titled with its name alone, as Home's pages are (the owner, Dec 20: no trail on Library):
+  // no Library › Music, no back bar.
+  { name: 'Library: a section is titled with its name alone, with no trail', screen: 'tidy', run: async (page) => {
     await page.waitForSelector('#tidy .fx-board', { timeout: 5000 });
-    if (await page.locator('#tidy .tidycrumbs').count()) throw new Error('Overview has a trail');
+    if ((await page.textContent('#tidy .header h1')).trim() !== 'Library') throw new Error('Overview is not titled Library');
     await tidyTab(page, 'Music');
-    const h1 = (await page.textContent('#tidy .header h1')).replace(/\s+/g, ' ').trim();
-    if (h1 !== 'Library›Music' && h1 !== 'Library › Music') throw new Error('the heading reads ' + h1);
-    if (await page.locator('#tidy .tidycrumbs [aria-current="page"]').textContent() !== 'Music') throw new Error('Music is not the page');
-    await page.click('#tidy .tidycrumbs .tidycrumb:text-is("Library")');
-    await page.waitForSelector('#tidyMenu .tidymenuitem[data-tab="overview"].on', { timeout: 3000 });
-    if (await page.locator('#tidy .tidycrumbs').count()) throw new Error('the trail stayed on Overview');
+    await page.waitForSelector('#tidy .tidyhero', { timeout: 5000 });
+    const h1 = (await page.textContent('#tidy .header h1')).trim();
+    if (h1 !== 'Music') throw new Error('the title reads ' + h1);
+    if (await page.locator('#tidy .tidycrumbs, #tidy .tidycrumb').count()) throw new Error('a trail on a library page');
+    if (await page.locator('.shellcrumbs').count()) throw new Error('a back bar on a page from the sidebar');
+    // Its name once: the header card is headed by where the library lives.
+    if ((await page.textContent('#tidy .tidyhero h2')).trim() !== '/Volumes/Hobbies/music') throw new Error('the card repeats the name: ' + await page.textContent('#tidy .tidyhero h2'));
   } },
   // The sidebar: how many things wait in each library, as Overview counts them (a plain number, never a badge); a library
   // whose folder isn't there is dimmed with its words, and has no count.
