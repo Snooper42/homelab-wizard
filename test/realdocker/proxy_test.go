@@ -151,6 +151,34 @@ func TestTheProxyBlocksABannedAddress(t *testing.T) {
 	}
 	t.Logf("an 11 MB upload through the proxy reached ntfy (its own %d), CrowdSec checked its first 10 MB", uploaded.StatusCode)
 
+	// A JSON body of 5,000 fields (a Finances plan, saved through the proxy, Dec 20) is checked and let through, not
+	// refused as "too_many_args" (CrowdSec 1.8.3 drops a request over 1,000; appsec-big-uploads.yaml raises the limit).
+	var fields strings.Builder
+	fields.WriteString("{")
+	for i := range 5000 {
+		if i > 0 {
+			fields.WriteString(",")
+		}
+		fmt.Fprintf(&fields, `"payee%d":"Smoker's Goods"`, i)
+	}
+	fields.WriteString("}")
+	many, _ := http.NewRequest(http.MethodPost, proxy+"/nightly-many-fields", strings.NewReader(fields.String()))
+	many.Host = proxyTestHost
+	many.Header.Set("Content-Type", "application/json")
+	answered, err := web.Do(many)
+	if err != nil {
+		t.Fatalf("a 5,000-field JSON body through the proxy: %v", err)
+	}
+	reply, _ := io.ReadAll(answered.Body)
+	answered.Body.Close()
+	if !strings.HasPrefix(strings.TrimSpace(string(reply)), "{") {
+		t.Errorf("a 5,000-field JSON body got the ban page (%d): %s", answered.StatusCode, tail(string(reply), 5))
+	}
+	if out := docker(t, "exec", crowdsec, "cscli", "alerts", "list", "-l", "20"); strings.Contains(out, "too_many_args") {
+		t.Errorf("CrowdSec refused a 5,000-field JSON body:\n%s", tail(out, 10))
+	}
+	t.Logf("a 5,000-field JSON body through the proxy reached ntfy (its own %d)", answered.StatusCode)
+
 	// N21: the visitor's address in CF-Connecting-IP is taken from the
 	// tunnel's own address alone (cloudflared's fixed place on its own
 	// network), never from a device at home or another container.
