@@ -10023,7 +10023,7 @@
     if (photos && apps2.some((a4) => a4.id === "immich-server")) out["immich-server"] = (out["immich-server"] || 0) + photos;
     return out;
   }
-  function Analytics({ stats, totals: totals3, cores, ram, disk: disk2, storage, apps: apps2, catalog: catalog2, icons: icons4, page: page2, pressure, stop: stop2, memUsed }) {
+  function Analytics({ stats, totals: totals3, cores, ram, disk: disk2, storage, apps: apps2, catalog: catalog2, icons: icons4, page: page2, pressure, stop: stop2, memUsed, cpuUsed }) {
     const [all, setAll] = s2(false);
     const [sort, setSortNow] = s2(keptSort);
     const held2 = _2(null);
@@ -10059,6 +10059,8 @@
     const inUseText = inUse === memUsed ? usedText(inUse) : formatMem(inUse);
     const share4 = (v3) => cores ? v3 / cores : v3;
     const busiest = [...ids].sort((a4, b) => (cpu[b] || 0) - (cpu[a4] || 0))[0];
+    const appsCpu = share4(totalCpu);
+    const cpuNow = cores && cpuUsed && cpuUsed >= appsCpu ? cpuUsed : appsCpu;
     const heaviest = [...ids].sort((a4, b) => (mem[b] || 0) - (mem[a4] || 0))[0];
     const read = stats.length > 0;
     const mins = minutesOf(totals3);
@@ -10111,13 +10113,16 @@
             /* @__PURE__ */ a3("span", { class: "muted", children: cores ? `${cores} cores` : "" })
           ] }),
           /* @__PURE__ */ a3("div", { class: "antfig", children: read ? /* @__PURE__ */ a3($2, { children: [
-            cpuText(share4(totalCpu)).replace("%", ""),
+            cpuText(cpuNow).replace("%", ""),
             /* @__PURE__ */ a3("small", { children: "%" }),
             " ",
             /* @__PURE__ */ a3("span", { class: "muted", children: cores ? "in use" : "of a core" })
           ] }) : "—" }),
           /* @__PURE__ */ a3("div", { class: "antline muted", children: read && busiest && cpu[busiest] >= 0.05 ? top(busiest, cpuText(share4(cpu[busiest]))) : read ? /* @__PURE__ */ a3("span", { class: "antwho", children: "Every app idle" }) : top(void 0, "") }),
-          /* @__PURE__ */ a3("div", { class: "antfoot", children: read ? /* @__PURE__ */ a3(Meter, { parts: [{ share: share4(totalCpu), kind: "cpu" }], label: `${cpuText(share4(totalCpu))} in use` }) : /* @__PURE__ */ a3("span", { class: "antempty" }) })
+          /* @__PURE__ */ a3("div", { class: "antfoot", children: read ? /* @__PURE__ */ a3(Meter, { label: `${cpuText(cpuNow)} in use`, parts: [
+            { share: appsCpu, kind: "cpu", title: `Apps · ${cpuText(appsCpu)}` },
+            { share: cpuNow - appsCpu, kind: "other", title: `Everything else · ${cpuText(cpuNow - appsCpu)}` }
+          ] }) : /* @__PURE__ */ a3("span", { class: "antempty" }) })
         ] }),
         /* @__PURE__ */ a3(Card, { kind: "anttile", id: "antMem", children: [
           /* @__PURE__ */ a3("div", { class: "anthead", children: [
@@ -10981,6 +10986,7 @@
         cores: remote() ? void 0 : navigator.hardwareConcurrency || void 0,
         ram: remote() ? void 0 : state3.phoneMachine?.memory || void 0,
         memUsed: remote() ? void 0 : state3.phoneMachine?.memoryUsed || void 0,
+        cpuUsed: remote() ? void 0 : state3.phoneMachine?.cpuUsed || void 0,
         disk: disk2 && disk2.total ? { free: disk2.free, total: disk2.total, low: disk2.low, filling: "filling" in disk2 ? !!disk2.filling : false, ..."parts" in disk2 ? { name: disk2.name, parts: disk2.parts } : {} } : null,
         storage: state3.lastStorage,
         apps: state3.lastStatus?.apps || [],

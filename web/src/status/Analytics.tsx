@@ -42,6 +42,8 @@ export interface AnalyticsProps {
   pressure?: health.Memory | null;
   /** The machine's memory in use, as its own monitor says (Activity Monitor), in bytes; none where it can't be told. */
   memUsed?: number;
+  /** The machine's processor in use, 0 to 100, as its own monitor says (every process, not the apps' alone). */
+  cpuUsed?: number;
   /** Stops an app by its id: Stop beside each of the biggest. */
   stop?: (id: string) => void;
 }
@@ -159,7 +161,7 @@ export function diskByApp(storage: storage.Record | null, catalog: api.Catalog |
   return out;
 }
 
-export function Analytics({ stats, totals, cores, ram, disk, storage, apps, catalog, icons, page, pressure, stop, memUsed }: AnalyticsProps) {
+export function Analytics({ stats, totals, cores, ram, disk, storage, apps, catalog, icons, page, pressure, stop, memUsed, cpuUsed }: AnalyticsProps) {
   const [all, setAll] = useState(false);
   const [sort, setSortNow] = useState(keptSort);
   // The header picked stays where it was on the screen as the rows reorder: WebKit has no scroll anchoring, and the
@@ -199,6 +201,10 @@ export function Analytics({ stats, totals, cores, ram, disk, storage, apps, cata
   // An app's processor as a share of the whole machine, as the card's figure and the chart are.
   const share = (v: number) => (cores ? v / cores : v);
   const busiest = [...ids].sort((a, b) => (cpu[b] || 0) - (cpu[a] || 0))[0];
+  // The machine's processor, as Activity Monitor says it, the apps' part of it in the bar, as Memory: the apps' alone read
+  // 3.6% on a Mac at 61% (the owner, Dec 20). The apps' sum where the machine's can't be told.
+  const appsCpu = share(totalCpu);
+  const cpuNow = cores && cpuUsed && cpuUsed >= appsCpu ? cpuUsed : appsCpu;
   const heaviest = [...ids].sort((a, b) => (mem[b] || 0) - (mem[a] || 0))[0];
   const read = stats.length > 0;
   const mins = minutesOf(totals);
@@ -244,9 +250,11 @@ export function Analytics({ stats, totals, cores, ram, disk, storage, apps, cata
       <div class="anttiles">
         <Card kind="anttile" id="antCpu">
           <div class="anthead"><h2>Processor</h2><span class="muted">{cores ? `${cores} cores` : ''}</span></div>
-          <div class="antfig">{read ? <>{cpuText(share(totalCpu)).replace('%', '')}<small>%</small> <span class="muted">{cores ? 'in use' : 'of a core'}</span></> : '—'}</div>
+          <div class="antfig">{read ? <>{cpuText(cpuNow).replace('%', '')}<small>%</small> <span class="muted">{cores ? 'in use' : 'of a core'}</span></> : '—'}</div>
           <div class="antline muted">{read && busiest && cpu[busiest] >= 0.05 ? top(busiest, cpuText(share(cpu[busiest]))) : read ? <span class="antwho">Every app idle</span> : top(undefined, '')}</div>
-          <div class="antfoot">{read ? <Meter parts={[{ share: share(totalCpu), kind: 'cpu' }]} label={`${cpuText(share(totalCpu))} in use`} /> : <span class="antempty" />}</div>
+          <div class="antfoot">{read ? <Meter label={`${cpuText(cpuNow)} in use`} parts={[
+            { share: appsCpu, kind: 'cpu', title: `Apps · ${cpuText(appsCpu)}` },
+            { share: cpuNow - appsCpu, kind: 'other', title: `Everything else · ${cpuText(cpuNow - appsCpu)}` }]} /> : <span class="antempty" />}</div>
         </Card>
         <Card kind="anttile" id="antMem">
           <div class="anthead"><h2>Memory</h2><span class="muted">{ram ? ramText(ram) : ''}</span></div>

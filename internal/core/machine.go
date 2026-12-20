@@ -30,6 +30,10 @@ type MachineFacts struct {
 	// says (Activity Monitor on a Mac), 0 where it can't be told: not the
 	// apps' alone, which Analytics adds up from their containers.
 	MemoryUsed uint64 `json:"memoryUsed,omitempty"`
+	// CPUUsed is how busy the machine's processor is now, 0 to 100, as its
+	// own monitor says (every process, not the apps' alone), 0 where it
+	// can't be told.
+	CPUUsed float64 `json:"cpuUsed,omitempty"`
 	// Booted is when the machine last started, absent where it can't be
 	// told ("Up 23 days").
 	Booted time.Time `json:"booted,omitzero"`
@@ -38,7 +42,7 @@ type MachineFacts struct {
 // Machine reads the facts for the homelab at root.
 func Machine(root string) MachineFacts {
 	env := Env(root)
-	m := MachineFacts{KeptAwake: !strings.EqualFold(strings.TrimSpace(env["KEEP_AWAKE"]), "false"), Memory: host.Memory(), MemoryUsed: host.MemoryUsed(), Booted: host.Booted()}
+	m := MachineFacts{KeptAwake: !strings.EqualFold(strings.TrimSpace(env["KEEP_AWAKE"]), "false"), Memory: host.Memory(), MemoryUsed: host.MemoryUsed(), CPUUsed: host.CPUUsed(), Booted: host.Booted()}
 	home, _ := os.UserHomeDir()
 	if vols := diskspace.Check(diskspace.Locations(root, home, env)); len(vols) > 0 {
 		m.Free, m.Total, m.Low = vols[0].Free, vols[0].Total, vols[0].Low()
