@@ -3,7 +3,7 @@ import { guides, hoursAgo } from './base.mjs';
 import { alertLogRich, firstSteps, setup, noEngineSteps, dnsOnMac, dnsReached, dnsUnreached, fillingDisks, host, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, notesAsked, notesNone, notesView, pastedRead, runningToo, status, upgrade, usageSeries, watchdog, withOwnStack } from './home.mjs';
 import { finances, insightLedger, ledger as ledgerData, reviewLedger } from './finances.mjs';
 import { openUpdateAllRunning, storeGuide, updateAllRunning, wiredLinks } from '../smokes/home-add.mjs';
-import { absMatched, absTidy, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, comicsNoTagger, comicsUnchecked, arrNeeds, mirrorTidyBusy, podsBehind, podsDown, podsUp, tidyAway } from './library.mjs';
+import { tidy, absMatched, absTidy, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, comicsNoTagger, comicsUnchecked, arrNeeds, mirrorTidyBusy, podsBehind, podsDown, podsUp, tidyAway } from './library.mjs';
 import { findApp, installSheet, newStack, pick, settingsPage, stackPage, toStacks, toStatusPart, webSettingsPage } from './steps.mjs';
 import { finTab } from './steps-finances.mjs';
 import { tidyTab } from './steps-library.mjs';
@@ -278,7 +278,12 @@ const layoutScreens = [
   }, { mock: { usageSeries } }],
   ['Library › Inbox', 'tidy', async (page) => { await tidyTab(page, 'Inbox'); }],
   ['Library › Movies, Tdarr not answering', 'tidy', async (page) => { await tidyTab(page, 'Movies'); await page.waitForSelector('#tidy .tidyshrink .warn', { timeout: 5000 }); }, { mock: { tidy: tidyAway } }],
-  ...['Music', 'Movies', 'TV', 'Books', 'Audiobooks', 'Comics'].map((t) => [`Library › ${t}`, 'tidy', async (page) => { await tidyTab(page, t); }]),
+  ...['Music', 'Movies', 'TV', 'Books', 'Audiobooks', 'Comics', 'Games'].map((t) => [`Library › ${t}`, 'tidy', async (page) => { await tidyTab(page, t); }]),
+  // A library hidden: Show under the shelf; and Games with its drive away (Drive not plugged in, never Not set up).
+  ['Library, a library hidden', 'tidy', async (page) => { await page.waitForSelector('#tidy .tidyhidden', { timeout: 5000 }); },
+    { mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'comics' ? { ...l, hidden: true } : l)) } } }],
+  ['Library › Games, drive not plugged in', 'tidy', async (page) => { await tidyTab(page, 'Games'); await page.waitForSelector('#tidy .tidystanding', { timeout: 5000 }); },
+    { mock: { tidy: { ...tidy, checks: tidy.checks.map((c) => (c.id === 'drive' ? { ...c, ok: false, note: "/Volumes/Hobbies isn't there" } : c)), games: { ...tidy.games, found: false, platforms: [], games: 0 } } } }],
   // Comics (L4): each step, its one row in place; Comic Vine's link back once a check matched something.
   ...[['no Comic Vine key', comicsNoKey, 'Add a Comic Vine key'], ['not checked yet', comicsUnchecked, 'Check your comics against Comic Vine'],
     ['checked', comicsChecked, 'File 196 comics'], ['some left for the next hour', comicsLeft, '60 comics left to check'],

@@ -34,6 +34,19 @@ func (a *App) TidySetPace(pace string) (library.TidyUp, error) {
 	return a.TidyUp()
 }
 
+// TidySetHidden keeps which sections Library leaves out (a library's Hide and Show): never one
+// with work under way.
+func (a *App) TidySetHidden(sections []string) (library.TidyUp, error) {
+	d, err := a.TidyUp()
+	if err != nil {
+		return library.TidyUp{}, err
+	}
+	if err := library.SetHidden(d, sections, a.save); err != nil {
+		return library.TidyUp{}, err
+	}
+	return a.TidyUp()
+}
+
 // TidyPickFolder opens the system's folder picker for a folder to watch;
 // "" when cancelled.
 func (a *App) TidyPickFolder() (string, error) {

@@ -2,30 +2,16 @@
 import { useEffect, useState } from 'preact/hooks';
 import { hostOnlyJob } from '../mirror';
 import { ago } from '../format';
-import { Card } from '../parts/Card';
 import { Empty } from '../parts/Empty';
-import { Hover } from '../parts/Hover';
 import { Row, Rows } from '../parts/Row';
 import { Widget } from '../finances/ui/Widget';
 import { hue } from '../finances/ui/Legend';
 import type { TidyActions, TidyJob, TidyTab } from './types';
-import { awayBecause, count, last, lead, lib, meterOf, n, names, reviewApplied, size, unit } from './words';
-import { FolderGone, Go, LibIcon, looks, OnHost } from './shared';
+import { count, last, lead, lib, meterOf, n, names, reviewApplied, size, unit } from './words';
+import { FolderGone, Go, HideButton, LibIcon, looks, OnHost } from './shared';
+import { Standing } from './Standing';
 import { ours, type Todo, TodoRows, todosFor, toolFor, toolsRow } from './todos';
 import { DoneWidget, genreAsk, GenresWidget, PodcastsWidget, ShrinkWidget, SpaceWidget } from './widgets';
-
-/** What a tab says while its library's folder is not there, above everything else. */
-function Gone({ l, d, act }: { l: library.TidyLibrary; d: library.TidyUp; act: TidyActions }) {
-  if (l.found) return null;
-  // A few words and the folder; the why behind ⓘ (CLAUDE.md, Say little; Library audit L14).
-  if (awayBecause(d, l) === 'drive') return <Card kind="notice" role="status"><strong>{names[l.kind]}: drive not plugged in<Hover label="" cls="helptip tidyhint" lazy tip="Nothing here runs until it's back." /></strong><span class="muted">{l.folder}</span></Card>;
-  return (
-    <Card kind="notice" role="status"><strong>{names[l.kind]}: folder not found<Hover label="" cls="helptip tidyhint" lazy tip="Its drive is plugged in: moved or renamed? Nothing here runs until it's found." /></strong>
-      <span class="muted">{l.folder}</span>
-      <span><button type="button" class="btn small" onClick={() => act.places(true)}>Choose another…</button></span>
-    </Card>
-  );
-}
 
 // ------------------------------------------------------------ a book in the review
 
@@ -65,7 +51,7 @@ function MusicSteps({ l }: { l: library.TidyLibrary }) {
 }
 
 /** A library's tab opens on it: its mark and colour, where it is, what it holds, and (music) how far its clean-up is. */
-function LibHero({ l }: { l: library.TidyLibrary }) {
+function LibHero({ l, act }: { l: library.TidyLibrary; act: TidyActions }) {
   const c = l.counts || {};
   const many = l.kind === 'music' ? n(last(l, 'run')?.result?.in_library) || n(last(l, 'scan')?.result?.files)
     : l.kind === 'movies' || l.kind === 'tv' ? n(c.lean) + n(c.bloated) + n(c.queued) + n(l.waiting)
@@ -78,7 +64,7 @@ function LibHero({ l }: { l: library.TidyLibrary }) {
     ...(l.freed ? [['Won back', size(l.freed)] as [string, string]] : []),
   ];
   return (
-    <Widget title={<><LibIcon kind={l.kind} />{names[l.kind]}</>} span="all" kind={'tidyhero ' + hue(looks[l.kind].hue)}>
+    <Widget title={<><LibIcon kind={l.kind} />{names[l.kind]}</>} span="all" kind={'tidyhero ' + hue(looks[l.kind].hue)} actions={<HideButton kind={l.kind} inUse={l.inUse} act={act} />}>
       <div class="tidyherorow">
         <span class="muted tidyfolder">{l.folder}</span>
         {!!facts.length && <dl class="tidyfacts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
@@ -144,9 +130,9 @@ export function LibraryTab({ kind, d, job, act, review, reviewError, reloadRevie
   const allClear = l.found && !rows.length && !recent && kind !== 'books' && !todos.some((t) => t.shrink);
   return (
     <FolderGone.Provider value={!l.found}>
-      <Gone l={l} d={d} act={act} />
+      <Standing d={d} kind={kind} act={act} />
       <div class="fx-board">
-        {l.found && <LibHero l={l} />}
+        {l.found && <LibHero l={l} act={act} />}
         {/* A library that's away has its notice above: no card of "Plug in its drive…" or "Nothing yet" below it (Library audit L5). */}
         {(l.found || !!rows.length) && !(allClear && !rows.length) && <Widget title="Can be tidier" span="all" kind="fx-paycheck tidyneeds" actions={again || undefined}>
           {rows.length ? <TodoRows todos={rows} job={job} /> : <Empty>{l.found ? `Your ${names[kind].toLowerCase()} ${kind === 'music' ? 'is' : 'are'} tidy. Anything new shows up here.` : 'Plug in its drive to see what could be tidier.'}</Empty>}

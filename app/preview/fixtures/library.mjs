@@ -13,21 +13,23 @@ const shrinking = { get at() { return tidyNow() - 60; }, left: 4, each: 3000, ge
   on: [{ name: 'Heat (1995)', percent: 40, get doneAt() { return tidyNow() + 1800; } }] };
 const tidy = {
   libraries: [
-    { kind: 'music', folder: '/Volumes/Hobbies/music', found: true, stage: 'verified', freed: 0, last: {
+    { kind: 'music', folder: '/Volumes/Hobbies/music', found: true, stage: 'verified', freed: 0, inUse: 'its clean-up is part-way', last: {
       scan: tidyRun('scan', 60, { files: 13990 }), run: tidyRun('run', 40, { in_library: 13932, set_aside: 68, needs_attention: '/Users/you/Homelab/reports/media/Music - Needs Attention' }),
       finalize: tidyRun('finalize', 30, {}), verify: tidyRun('verify', 2, { original: 14000, new: 13932, set_aside: 68, missing: 0 }), genres: tidyRun('genres', 2, { applied: 27 }),
       lyrics: tidyRun('lyrics', 5, { check: true, synced: 9120, plain: 2210, none: 2402, instrumental: 200 }),
       'genre-counts': tidyRun('genre-counts', 2, { songs: 13932, unplaced: 0, genres: { Rock: 3120, 'Hip-Hop': 2480, Pop: 2010, Electronic: 1650, Jazz: 1390, 'Soul & R&B': 1120, Classical: 640, Folk: 520, Metal: 410, Country: 300, Reggae: 160, Blues: 80, Latin: 40, World: 12 } }) },
       size: 520e9 },
-    { kind: 'books', folder: '/Volumes/Hobbies/Books', found: true, stage: 'reviewed', freed: 0, size: 12e9, last: { review: tidyRun('review', 1, { books: 412, changes: 3, held: [77] }) } },
-    { kind: 'movies', folder: '/Volumes/Hobbies/movies', found: true, stage: 'scanned', freed: 412e9, counts: { lean: 310, bloated: 42, queued: 3 }, waiting: 1, size: 1.4e12, shrinking,
+    { kind: 'books', folder: '/Volumes/Hobbies/Books', found: true, stage: 'reviewed', freed: 0, inUse: 'its review waits on you', size: 12e9, last: { review: tidyRun('review', 1, { books: 412, changes: 3, held: [77] }) } },
+    { kind: 'movies', folder: '/Volumes/Hobbies/movies', found: true, stage: 'scanned', freed: 412e9, counts: { lean: 310, bloated: 42, queued: 3 }, waiting: 1, size: 1.4e12, shrinking, inUse: 'it is being shrunk',
       last: { scan: tidyRun('scan', 3, { files: 355, bloated: 45, saving: 380e9, reasons: { 'video is H264': 41, 'uncompressed or lossless audio': 12, '2 extra audio tracks': 9 } }),
         'genre-counts': tidyRun('genre-counts', 3, { items: 352, unplaced: 0, source: 'Jellyfin', genres: { Drama: 88, Action: 71, Comedy: 60, Thriller: 52, 'Science Fiction': 38, Animation: 24, Horror: 12, Documentary: 7 } }) } },
     { kind: 'tv', folder: '/Volumes/Hobbies/tv', found: true, stage: 'new', freed: 0, size: 820e9 },
     { kind: 'audiobooks', folder: '/Volumes/Hobbies/audiobooks', found: false, stage: 'new', freed: 0 },
     // Comics: no folder yet (it comes with Komga or Kavita), never used, so nothing asks about it.
-    { kind: 'comics', folder: '/Volumes/Hobbies/comics', found: false, stage: 'new', freed: 0 },
+    { kind: 'comics', folder: '/Volumes/Hobbies/comics', found: false, stage: 'new', freed: 0, notSetUp: true },
   ],
+  // Games: RomM's ROMs, counted by platform (read only).
+  games: { folder: '/Volumes/Hobbies/games', found: true, games: 1342, platforms: [{ slug: 'snes', games: 412 }, { slug: 'psx', games: 288 }, { slug: 'gba', games: 251 }, { slug: 'n64', games: 140 }, { slug: 'genesis', games: 133 }, { slug: 'ps2', games: 76 }, { slug: 'dc', games: 42 }] },
   activity: [
     { at: tidyAt(30), kind: 'music', text: 'Cleaned library swapped in', sub: 'Navidrome paused and backed up' },
     { at: tidyAt(28), kind: 'music', text: 'Navidrome tidied', sub: '558 missing entries removed, full scan' },

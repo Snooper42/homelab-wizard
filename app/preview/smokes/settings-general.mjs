@@ -340,7 +340,7 @@ export const settingsGeneralSmokes = [
     for (const key of ['PLEX_URL', 'PLEX_TOKEN', 'TIDY_MUSIC_ENGINE', 'TIDY_INBOX_FOLDERS', 'TDARR_API_KEY', 'COMICVINE_API_KEY']) {
       if (await page.isVisible(`#setting-${key}`)) throw new Error(`${key} up front`);
     }
-    if ((await page.locator('#settingsAll').innerText()).trim() !== 'Show all settings (13 more)') throw new Error(`the fold: ${await page.locator('#settingsAll').innerText()}`);
+    if ((await page.locator('#settingsAll').innerText()).trim() !== 'Show all settings (14 more)') throw new Error(`the fold: ${await page.locator('#settingsAll').innerText()}`);
     // The values .env has: Trash for leftovers on, lyrics in the file, HEVC, filing as things arrive. Nothing saved by opening.
     if (!(await page.locator('#setting-TIDY_SCRUB input').isChecked())) throw new Error('Clear leftovers off');
     for (const [key, want] of [['TIDY_INBOX_WHEN', 'arrive'], ['TIDY_LYRICS', 'embed'], ['TIDY_VIDEO_CODEC', 'hevc'], ['TIDY_TDARR_PACE', 'fast']]) {

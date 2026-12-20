@@ -1,7 +1,7 @@
 // What the Library screen's parts share: the tabs, a job as its events said, what a click asks for, and the question sheet's shape.
 import { type Tone } from '../parts/Row';
 
-export type TidyTab = 'overview' | 'music' | 'movies' | 'tv' | 'books' | 'audiobooks' | 'comics';
+export type TidyTab = 'overview' | 'music' | 'movies' | 'tv' | 'books' | 'audiobooks' | 'comics' | 'games';
 
 /** A running (or just finished) job, as its events said. */
 export interface TidyJob {
@@ -56,6 +56,8 @@ export interface TidyActions {
   inbox: (folders: string[], when: string) => void;
   /** Keeps how fast Tdarr shrinks films and episodes: gentle (one at a time) or fast (two). */
   pace: (pace: string) => void;
+  /** Hides a section from Library, or shows it again (TIDY_HIDDEN); the Mac refuses one with work under way. */
+  hide: (section: string, hidden: boolean) => void;
   /** The system's folder picker, for a folder to watch: '' when cancelled; none on the mirror. */
   pickFolder?: () => Promise<string>;
   /** Opens a page in the browser (Calibre's download). */

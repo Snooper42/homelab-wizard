@@ -1234,6 +1234,14 @@ declare namespace library {
     backups?: boolean;
     current?: boolean;
   }
+  interface TidyGames {
+    folder: string;
+    found: boolean;
+    notSetUp?: boolean;
+    hidden?: boolean;
+    platforms: library.TidyPlatform[];
+    games: number;
+  }
   interface TidyInbox {
     folders: string[];
     gone?: string[];
@@ -1255,6 +1263,9 @@ declare namespace library {
     loose?: number;
     shrinking?: library.TidyShrinking | null;
     comicVineKey?: boolean;
+    notSetUp?: boolean;
+    hidden?: boolean;
+    inUse?: string;
   }
   interface TidyPlace {
     root: string;
@@ -1267,6 +1278,10 @@ declare namespace library {
     items: number;
     calibre?: boolean;
     own?: boolean;
+  }
+  interface TidyPlatform {
+    slug: string;
+    games: number;
   }
   interface TidyRunning {
     lock?: media.Lock | null;
@@ -1296,6 +1311,7 @@ declare namespace library {
     tdarr?: Record<string, string>;
     drive?: library.TidyDrive | null;
     podcasts?: media.Run | null;
+    games?: library.TidyGames | null;
   }
   interface TidyVideoOn {
     name: string;
@@ -1874,6 +1890,7 @@ interface Backend {
     TidyReveal(arg1: string): Promise<void>;
     TidyReview(): Promise<library.TidyBook[]>;
     TidyRun(arg1: string, arg2: string, arg3: string[], arg4: boolean): Promise<void>;
+    TidySetHidden(arg1: string[]): Promise<library.TidyUp>;
     TidySetInbox(arg1: string[], arg2: string): Promise<library.TidyUp>;
     TidySetMediaRoot(arg1: string): Promise<library.TidyUp>;
     TidySetPace(arg1: string): Promise<library.TidyUp>;

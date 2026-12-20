@@ -1,6 +1,6 @@
 // Tidy Up: reads TidyUp, runs the screen's jobs through TidyRun, and keeps
 // the running job's events (media:event) for the job panel.
-import { jobTitle, tabNow } from '../tidy/words';
+import { hiddenOf, jobTitle, tabNow } from '../tidy/words';
 import { mountTidy, mountTidyMenu, mountTidySheet } from '../tidy/Tidy';
 import type { TidyConfirm, TidyJob, TidyTab } from '../tidy/types';
 import { store } from '../store';
@@ -48,8 +48,7 @@ function draw() {
   hearStaged();
   const d = tidyData.value || null;
   const onHost = remote();
-  mountTidyMenu($('tidyMenu'), { tab, d, pick: (t) => pickTab(t) });
-  mountTidy($('tidyRoot'), {
+  const props: Parameters<typeof mountTidy>[1] = {
     d, error: tidyData.error ? errorText(tidyData.error) : undefined, tab, job, review, reviewError, skip, running, placing, stoppingElsewhere, staged,
     reload: () => { tidyData.load(); },
     reloadReview: () => { loadReview(); },
@@ -83,6 +82,11 @@ function draw() {
       open: (url) => { Promise.resolve(go().Open(url)).catch(showError); },
       inbox: (folders, when) => { Promise.resolve(go().TidySetInbox(folders, when)).then((d) => { tidyData.set(d); draw(); }).catch(showError); },
       pace: (pace) => { Promise.resolve(go().TidySetPace(pace)).then((d) => { tidyData.set(d); draw(); }).catch(showError); },
+      // Hide goes back to Overview; the Mac refuses one with work under way, and says why.
+      hide: (section, hidden) => {
+        const keep = hiddenOf(d).filter((k) => k !== section).concat(hidden ? [section] : []);
+        Promise.resolve(go().TidySetHidden(keep)).then((nd) => { tidyData.set(nd); if (hidden && tab === section) pickTab('overview'); else draw(); }).catch(showError);
+      },
       pickFolder: onHost ? undefined : () => Promise.resolve(go().TidyPickFolder()).catch((e) => { showError(e); return ''; }),
       places: (open) => { placing = open; if (open) { tab = 'overview'; } draw(); if (open) document.querySelector('#tidy .tidyplaces')?.scrollIntoView({ block: 'start' }); },
       drives: () => Promise.resolve(go().TidyDrives()),
@@ -98,7 +102,9 @@ function draw() {
         }).catch(showError);
       },
     },
-  });
+  };
+  mountTidyMenu($('tidyMenu'), { tab, d, pick: (t) => pickTab(t), act: props.act, review });
+  mountTidy($('tidyRoot'), props);
   // The button that started a job waits while it runs, which takes the keyboard's place with it: it goes to the job's own button.
   if (job && (!document.activeElement || document.activeElement === document.body) && $('tidy').classList.contains('active')) (document.querySelector('#tidyJob button:not([disabled])') as HTMLElement | null)?.focus();
   // Look…: once the review is there, it's scrolled to and its first switch (or its Apply) takes the keyboard.

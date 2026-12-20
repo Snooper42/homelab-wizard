@@ -118,6 +118,21 @@ func (h *Cmd) libraryMethods() map[string]companion.Method {
 			}
 			return library.Read(ctx, root)
 		}),
+		// Hide and Show only change what Library lists, never a file in a library.
+		"TidySetHidden": change(func(ctx context.Context, args []json.RawMessage) (any, error) {
+			var sections []string
+			if err := arg(args, 0, &sections); err != nil {
+				return nil, err
+			}
+			d, err := library.Read(ctx, root)
+			if err != nil {
+				return nil, err
+			}
+			if err := library.SetHidden(d, sections, save(ctx)); err != nil {
+				return nil, err
+			}
+			return library.Read(ctx, root)
+		}),
 		"TidySetMediaRoot": change(func(ctx context.Context, args []json.RawMessage) (any, error) {
 			var at string
 			if err := arg(args, 0, &at); err != nil {
