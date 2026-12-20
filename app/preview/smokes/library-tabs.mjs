@@ -597,8 +597,10 @@ export const libraryTabsSmokes = [
     await page.waitForFunction(() => document.querySelector('#tidy .header .lead')?.textContent === '356 films · 1.4 TB', null, { timeout: 5000 })
       .catch(async () => { throw new Error('Movies’ first line: ' + await page.textContent('#tidy .header .lead')); });
     await tidyTab(page, 'Books');
-    await page.waitForSelector('#tidy .tidyhero', { timeout: 5000 });
-    if ((await page.textContent('#tidy .tidyhero h2')).trim() !== '/Volumes/Hobbies/Books') throw new Error('the card repeats the name: ' + await page.textContent('#tidy .tidyhero h2'));
+    await page.waitForFunction(() => document.querySelector('#tidy .header .lead')?.textContent === '412 books · 12 GB', null, { timeout: 5000 })
+      .catch(async () => { throw new Error('Books’ first line: ' + await page.textContent('#tidy .header .lead')); });
+    // Books in Music's shape: the old header card (its folder as a heading) is gone.
+    if (await page.locator('#tidy .tidyhero').count()) throw new Error('the old header card on Books');
   } },
   // The sidebar: how many things wait in each library, as Overview counts them (a plain number, never a badge); a library
   // whose folder isn't there is dimmed with its words, and has no count.
