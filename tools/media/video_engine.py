@@ -19,14 +19,14 @@ import time
 
 import media_common as mc
 # What the organizers and the tests use from the engine, kept here by name (video_common holds them).
-from video_common import JUNK_RE, OUTPUT_DIR, RETRY_COPY_AFTER, SAMPLE_RE, eta_seconds, human, nfo_genres, tidy_title
+from video_common import EXTRA_DIRS, EXTRA_RE, JUNK_RE, OUTPUT_DIR, RETRY_COPY_AFTER, SAMPLE_RE, WORK_RE, eta_seconds, human, nfo_genres, tidy_title
 from video_file import VideoFile
 from video_genres import VideoGenres
 from video_run import VideoRun
 from video_scan import VideoScan
 
 ui = mc.ui
-__all__ = ["VideoEngine", "JUNK_RE", "OUTPUT_DIR", "RETRY_COPY_AFTER", "SAMPLE_RE", "eta_seconds", "human", "nfo_genres", "tidy_title"]
+__all__ = ["VideoEngine", "EXTRA_DIRS", "EXTRA_RE", "WORK_RE", "JUNK_RE", "OUTPUT_DIR", "RETRY_COPY_AFTER", "SAMPLE_RE", "eta_seconds", "human", "nfo_genres", "tidy_title"]
 
 
 class VideoEngine(VideoGenres, VideoScan, VideoRun, VideoFile):

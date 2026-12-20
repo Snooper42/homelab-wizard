@@ -4,6 +4,15 @@ import re
 import media_common as mc
 
 SAMPLE_RE = re.compile(r"(?i)(^|[\W_])(sample|trailer|featurette|behind[\W_]the[\W_]scenes)([\W_]|$)")
+# An extra, not the film or episode itself (Jellyfin's own kinds of extra, by name or by its folder): two deleted
+# scenes filed under one episode's number are never the same episode twice.
+EXTRA_RE = re.compile(r"(?i)(^|[\W_])(deleted[\W_]scenes?|interviews?|bloopers?|gag[\W_]reel|outtakes?|extras?|bonus|"
+                      r"making[\W_]of|commentary|featurettes?|behind[\W_]the[\W_]scenes|trailers?|shorts?|sample)([\W_]|$)")
+EXTRA_DIRS = {"extras", "extra", "featurettes", "deleted scenes", "behind the scenes", "interviews", "scenes", "shorts",
+              "trailers", "other", "bonus", "specials features", "special features"}
+# The shrink's or the filing's work file: the new copy put in place a moment before the old one goes to the Trash.
+# One left behind means that step was cut short; it is never a copy to keep or to throw away.
+WORK_RE = re.compile(r"(?i)\.tidy-new(\.|$)")
 OUTPUT_DIR = ".tdarr-output"
 STAGING_DIR = ".tidy-staging"
 # Tdarr records a file it was handed within seconds (it reads it first). One it still has no record of
