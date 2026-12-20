@@ -680,7 +680,7 @@ export const libraryTabsSmokes = [
   // Games' box art comes from RomM's own data, whole (contain) whatever its shape, on Overview's tile and Games' header;
   // a platform with BIOS files says how many. Still nothing that files, renames or moves.
   { name: 'Library: Games shows box art whole and counts each platform’s BIOS files', screen: 'tidy', run: async (page) => {
-    await page.waitForSelector('#tidy .tidylibs .ovli[data-kind="games"] .tidyart.contain img', { timeout: 5000 });
+    // Box art is on Games' own page (the front page shows each library's icon).
     await tidyTab(page, 'Games');
     await page.waitForSelector('#tidy .tidyhero .tidyart.contain img', { timeout: 5000 });
     const fit = await page.$$eval('#tidy .tidyhero .tidyart img', (is) => is.map((i) => getComputedStyle(i).objectFit));

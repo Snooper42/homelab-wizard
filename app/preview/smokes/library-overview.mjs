@@ -440,19 +440,16 @@ export const libraryOverviewSmokes = [
     await tidyTab(page, 'Music');
     await page.waitForSelector('#tidy .tidydone li:has-text("Cleaned library swapped in") button:text-is("Undo")', { timeout: 3000 });
   } },
-  // The libraries two by two, each with its covers fanned: square for albums, 2:3 for films; none for a library away.
-  { name: 'Library: the libraries sit two a row, as Home lists its apps, with covers in their shape', screen: 'tidy', run: async (page) => {
-    await page.waitForSelector('#tidy .tidylibs .tidyart img', { timeout: 5000 });
+  // The libraries two by two, as Home lists its apps, each with its own icon: every row alike, no covers on the front page
+  // (the owner, Dec 20: Audiobooks' covers alone broke the rows' uniformity). Covers are on each library's page.
+  { name: 'Library: the libraries sit two a row, as Home lists its apps, each with its icon and no covers', screen: 'tidy', run: async (page) => {
+    await page.waitForSelector('#tidy .tidylibs .ovli .tidyicon', { timeout: 5000 });
     await page.waitForTimeout(300);
     const tops = await page.$$eval('#tidy .tidylibs .ovli', (ls) => ls.map((l) => Math.round(l.getBoundingClientRect().top)));
     if (tops[0] !== tops[1] || tops[1] === tops[2] || tops[2] !== tops[3]) throw new Error('not two a row: ' + JSON.stringify(tops));
-    const shape = (k) => page.$eval(`#tidy .tidylibs .ovli[data-kind="${k}"] .tidyart img`, (i) => Math.round((i.offsetHeight / i.offsetWidth) * 10) / 10);
-    if (await shape('music') !== 1 || await shape('movies') !== 1.5) throw new Error(`music ${await shape('music')}, movies ${await shape('movies')}`);
-    // Away or not set up: its icon, never covers.
-    for (const k of ['audiobooks', 'comics']) {
-      if (await page.locator(`#tidy .tidylibs .ovli[data-kind="${k}"] .tidyart`).count()) throw new Error(`covers for ${k}, which is away`);
-      if (!await page.locator(`#tidy .tidylibs .ovli[data-kind="${k}"] .ovlogos .tidyicon`).count()) throw new Error(`no icon for ${k}`);
-    }
+    const rows = await page.$$eval('#tidy .tidylibs .ovli', (ls) => ls.map((l) => [l.dataset.kind, !!l.querySelector('.ovlogos .tidyicon'), !!l.querySelector('.tidyart, .ovlogos img')]));
+    const odd = rows.filter(([, icon, art]) => !icon || art);
+    if (odd.length) throw new Error('a row without its icon, or with covers: ' + JSON.stringify(odd));
   } },
   // Folded by default (the owner, Dec 20: To do "would just always hang around"): Needs you, Undo and Recently done are one
   // line each, with Show; opened, the rows sit under the line; how each was left is kept (a reload opens it the same way).

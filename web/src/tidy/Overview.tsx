@@ -1,10 +1,9 @@
 // Library's front page, as Home's overview is drawn (the owner's pick, Dec 20): the libraries as Home's two-column list,
-// each with its covers and how many files it holds, opening its own page; the drive as one bar split by library; then
+// each with its icon and how many files it holds, opening its own page; the drive as one bar split by library; then
 // what needs you, today's filing, Undo and what was done, each folded to one line until opened. A running shrink is the line under the title.
 import type { TidyActions, TidyJob, TidyTab } from './types';
 import { about, factsOf, hiddenOf, lib, names, shown, standing, things } from './words';
 import { LibIcon } from './shared';
-import { Art } from './Art';
 import { needsFor } from './todos';
 import { DoneWidget } from './widgets';
 import { InboxWidget, NeedsLookWidget, TodayWidget } from './Inbox';
@@ -50,7 +49,9 @@ function Libraries({ d, act, pick }: { d: library.TidyUp; act: TidyActions; pick
           return (
             <li key={k} class="ovli" data-kind={k}>
               <button type="button" class="ovrow" onClick={open}>
-                <span class="ovlogos">{away ? <LibIcon kind={k} /> : <Art kind={k} act={act} fallback={<LibIcon kind={k} />} />}</span>
+                {/* Each library's own icon, every row alike (the owner, Dec 20: Audiobooks' covers alone broke the rows'
+                    uniformity, since the other libraries keep their art inside the files or in Jellyfin). Covers are on each page. */}
+                <span class="ovlogos"><LibIcon kind={k} /></span>
                 <span class="ovname"><strong>{names[k]}</strong>{what && <span class="muted">{what}</span>}</span>
                 {away && <span class={'tidyaway' + (away === 'Not set up' ? ' muted' : ' warn')}>{away === 'Folder not found' ? 'Folder missing' : away}</span>}
               </button>

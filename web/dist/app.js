@@ -26245,23 +26245,6 @@ ${pays}
     return [...plug, ...tools, ...machine, ...present(d3).flatMap((k3) => todosFor(lib(d3, k3), d3, act, review2, pick)), ...gone];
   }
 
-  // web/src/tidy/Art.tsx
-  var square = (k3) => k3 === "music" || k3 === "audiobooks";
-  function Art({ kind, act, fallback }) {
-    const [art, setArt] = s2([]);
-    y2(() => {
-      let on2 = true;
-      act.artwork?.(kind).then((a4) => {
-        if (on2) setArt(a4.slice(0, 3));
-      });
-      return () => {
-        on2 = false;
-      };
-    }, [kind]);
-    if (!art.length) return /* @__PURE__ */ a3($2, { children: fallback ?? null });
-    return /* @__PURE__ */ a3("span", { class: "tidyart" + (square(kind) ? " square" : kind === "games" ? " contain" : ""), "aria-hidden": "true", children: art.map((src, i3) => /* @__PURE__ */ a3("img", { src, alt: "", style: { "--i": String(i3) } }, i3)) });
-  }
-
   // web/src/tidy/Fold.tsx
   var key6 = (id2) => "tidy.fold." + id2;
   function read(id2) {
@@ -26861,7 +26844,7 @@ ${pays}
         const open4 = () => pick(k3);
         return /* @__PURE__ */ a3("li", { class: "ovli", "data-kind": k3, children: [
           /* @__PURE__ */ a3("button", { type: "button", class: "ovrow", onClick: open4, children: [
-            /* @__PURE__ */ a3("span", { class: "ovlogos", children: away2 ? /* @__PURE__ */ a3(LibIcon, { kind: k3 }) : /* @__PURE__ */ a3(Art, { kind: k3, act, fallback: /* @__PURE__ */ a3(LibIcon, { kind: k3 }) }) }),
+            /* @__PURE__ */ a3("span", { class: "ovlogos", children: /* @__PURE__ */ a3(LibIcon, { kind: k3 }) }),
             /* @__PURE__ */ a3("span", { class: "ovname", children: [
               /* @__PURE__ */ a3("strong", { children: names3[k3] }),
               what2 && /* @__PURE__ */ a3("span", { class: "muted", children: what2 })
@@ -27503,6 +27486,23 @@ ${pays}
         !!side.length && /* @__PURE__ */ a3("div", { class: "tidyside", children: side })
       ] })
     ] });
+  }
+
+  // web/src/tidy/Art.tsx
+  var square = (k3) => k3 === "music" || k3 === "audiobooks";
+  function Art({ kind, act, fallback }) {
+    const [art, setArt] = s2([]);
+    y2(() => {
+      let on2 = true;
+      act.artwork?.(kind).then((a4) => {
+        if (on2) setArt(a4.slice(0, 3));
+      });
+      return () => {
+        on2 = false;
+      };
+    }, [kind]);
+    if (!art.length) return /* @__PURE__ */ a3($2, { children: fallback ?? null });
+    return /* @__PURE__ */ a3("span", { class: "tidyart" + (square(kind) ? " square" : kind === "games" ? " contain" : ""), "aria-hidden": "true", children: art.map((src, i3) => /* @__PURE__ */ a3("img", { src, alt: "", style: { "--i": String(i3) } }, i3)) });
   }
 
   // web/src/tidy/Games.tsx
