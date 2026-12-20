@@ -57,7 +57,7 @@ func TestItemsReadEachLayout(t *testing.T) {
 		"games":  {"Final Fantasy VII (USA) (Disc 1)|psx|", "Super Metroid (USA)|snes|"},
 	}
 	for kind, w := range want {
-		got, err := Items(root, kind, "", 0, 50)
+		got, err := Items(root, kind, "", "", 0, 50)
 		if err != nil {
 			t.Fatalf("%s: %v", kind, err)
 		}
@@ -80,7 +80,7 @@ func TestItemsReadEachLayout(t *testing.T) {
 			t.Errorf("%s: %v (total %d)", kind, said, got.Total)
 		}
 	}
-	if _, err := Items(root, "photos", "", 0, 10); err == nil {
+	if _, err := Items(root, "photos", "", "", 0, 10); err == nil {
 		t.Error("a library that doesn't exist")
 	}
 }
@@ -91,19 +91,19 @@ func TestItemsFindAndPage(t *testing.T) {
 	for i, a := range []string{"Alpha", "Bravo", "Charlie", "Delta"} {
 		touch(t, filepath.Join(media, "movies", a+" (2001)", "f.mkv"), time.Duration(i+1)*time.Hour)
 	}
-	if got, _ := Items(root, "movies", "rav", 0, 10); got.Total != 1 || got.Items[0].Title != "Bravo" {
+	if got, _ := Items(root, "movies", "rav", "", 0, 10); got.Total != 1 || got.Items[0].Title != "Bravo" {
 		t.Errorf("find: %+v", got)
 	}
-	if got, _ := Items(root, "movies", "2001", 1, 2); got.Total != 4 || len(got.Items) != 2 || got.Items[0].Title != "Bravo" {
+	if got, _ := Items(root, "movies", "2001", "", 1, 2); got.Total != 4 || len(got.Items) != 2 || got.Items[0].Title != "Bravo" {
 		t.Errorf("page: %+v", got)
 	}
-	if got, _ := Items(root, "movies", "", 10, 2); len(got.Items) != 0 || got.Items == nil {
+	if got, _ := Items(root, "movies", "", "", 10, 2); len(got.Items) != 0 || got.Items == nil {
 		t.Errorf("past the end: %+v", got)
 	}
 	// Something new in the folder is seen at once.
 	touch(t, filepath.Join(media, "movies", "Echo (2002)", "f.mkv"), 0)
 	_ = os.Chtimes(filepath.Join(media, "movies"), time.Now(), time.Now())
-	if got, _ := Items(root, "movies", "", 0, 10); got.Total != 5 || got.Items[0].Title != "Echo" {
+	if got, _ := Items(root, "movies", "", "", 0, 10); got.Total != 5 || got.Items[0].Title != "Echo" {
 		t.Errorf("after a film came: %+v", got)
 	}
 }
@@ -167,5 +167,36 @@ func TestItemCoverCachesASmallCopy(t *testing.T) {
 	left, _ := os.ReadDir(cache)
 	if len(left) != 1 || left[0].Name() != "c.jpg" {
 		t.Errorf("left after trimming: %v", left)
+	}
+}
+
+// Music's table: each album's artist, year, tracks, lyrics and size; and every column sorts, either way.
+func TestItemsMusicFiguresAndSort(t *testing.T) {
+	root, media := collectionHome(t)
+	ok := filepath.Join(media, "music", "Radiohead", "OK Computer (1997)")
+	touch(t, filepath.Join(ok, "01 Airbag.flac"), time.Hour)
+	touch(t, filepath.Join(ok, "01 Airbag.lrc"), time.Hour)
+	touch(t, filepath.Join(ok, "02 Paranoid Android.flac"), time.Hour)
+	touch(t, filepath.Join(media, "music", "Abba", "Gold (1992)", "01 Dancing Queen.mp3"), 2*time.Hour)
+	got, err := Items(root, "music", "", "", 0, 10)
+	if err != nil || got.Total != 2 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	a := got.Items[0]
+	if a.Title != "OK Computer" || a.Artist != "Radiohead" || a.Year != "1997" || a.Tracks != 2 || a.Lyrics != 1 || a.Size != 3 {
+		t.Errorf("%+v", a)
+	}
+	order := func(by string) string {
+		g, _ := Items(root, "music", "", by, 0, 10)
+		var s []string
+		for _, it := range g.Items {
+			s = append(s, it.Title)
+		}
+		return strings.Join(s, ",")
+	}
+	for by, want := range map[string]string{"": "OK Computer,Gold", "-added": "Gold,OK Computer", "title": "Gold,OK Computer", "-title": "OK Computer,Gold", "artist": "Gold,OK Computer", "year": "Gold,OK Computer", "-year": "OK Computer,Gold", "size": "Gold,OK Computer"} {
+		if got := order(by); got != want {
+			t.Errorf("sort %q: %s, want %s", by, got, want)
+		}
 	}
 }

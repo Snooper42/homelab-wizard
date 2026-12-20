@@ -10,6 +10,7 @@ import type { TidyActions, TidyJob, TidyTab } from './types';
 import { count, last, lead, lib, meterOf, n, names, reviewApplied, size, unit } from './words';
 import { FolderGone, Go, HideButton, LibIcon, looks, OnHost } from './shared';
 import { Standing } from './Standing';
+import { MusicPage } from './Music';
 import { ours, type Todo, TodoRows, todosFor, toolFor, toolsRow } from './todos';
 import { DoneWidget, genreAsk, GenresWidget, PodcastsWidget, ShrinkWidget, SpaceWidget } from './widgets';
 
@@ -177,6 +178,13 @@ export function LibraryTab({ kind, d, job, act, review, reviewError, reloadRevie
     /* Only with something in it: no card of "Nothing yet" (Library audit L13). */
     !allClear && recent && <DoneWidget key="done" d={d} job={job} act={act} kind={kind} span={1} />,
   ].filter(Boolean);
+  // Music's page, as the owner picked it (Gemini's brief, Dec 20); the other libraries keep theirs until they're done the same way.
+  if (kind === 'music') return (
+    <FolderGone.Provider value={!l.found}>
+      <Standing d={d} kind={kind} act={act} />
+      {l.found && <MusicPage l={l} d={d} job={job} act={act} rows={[...tools, ...todos.filter((t) => !t.shrink), ...extra]} />}
+    </FolderGone.Provider>
+  );
   return (
     <FolderGone.Provider value={!l.found}>
       <Standing d={d} kind={kind} act={act} />

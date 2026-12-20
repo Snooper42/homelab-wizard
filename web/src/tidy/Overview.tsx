@@ -1,151 +1,78 @@
-// Overview: three figures, what needs your OK beside what can be undone, the libraries with their covers, genres, the
-// drive, and what was done.
-import { useEffect, useState } from 'preact/hooks';
-import { Widget } from '../finances/ui/Widget';
-import { Stat } from '../finances/ui/Amount';
-import { hue } from '../finances/ui/Legend';
+// Library's front page, as Settings draws its pages (the owner's pick from Gemini's brief, Dec 20): one slim line for the
+// work under way, then boxes of rows: what needs you, the libraries, what came in today, and what can be undone. It fits
+// a 1280×800 window; no figures, charts or tints.
 import type { TidyActions, TidyJob, TidyTab } from './types';
-import { count, factsOf, hiddenOf, lib, meterOf, names, shown, size, standing, things } from './words';
-import { LibIcon, looks } from './shared';
-import { needsFor, TodoRows, todosFor } from './todos';
-import { DoneWidget, DriveWidget, GenresWidget } from './widgets';
+import { about, count, factsOf, hiddenOf, lib, names, shown, standing, things } from './words';
+import { LibIcon } from './shared';
+import { needsFor, todosFor } from './todos';
+import { DoneWidget } from './widgets';
 import { InboxWidget, NeedsLookWidget, TodayWidget } from './Inbox';
 import { PlacesWidget } from './Places';
+import { Box, BoxRow } from '../settings/Box';
 
 export function Overview({ d, job, act, review, pick, placing, folders }: { d: library.TidyUp; job: TidyJob | null; act: TidyActions; review: library.TidyBook[] | null; pick: (t: TidyTab) => void; placing?: boolean; folders?: boolean }) {
   // The first time (no library anywhere, and no drive Tidy Up waits for), or when asked: where the libraries live, first.
   const first = d.libraries.every((l) => !l.found) && !d.checks.some((c) => c.id === 'drive' && !c.ok);
   if (first || placing) return <div class="fx-board"><PlacesWidget d={d} job={job} act={act} first={first && !placing} /></div>;
-  const todos = needsFor(d, act, review, pick);
-  // What waits on you: the things with a button (a drive away or a tool missing is said, not counted), as the heading counts.
-  const waiting = todos.filter((t) => t.go && !t.away).length;
-  const gain = todos.reduce((t, x) => t + (x.gain || 0), 0);
-  // What came in today, and what couldn't be placed: first when there's any; on a quiet day (nothing filed, nothing to look
-  // at) after what needs your OK, not a card of "Nothing yet today" across the top (Library audit L2).
-  // With nothing filed today, Needs a look (if anything waits there) has the top to itself, across the page; the empty
-  // today card waits below too (Library audit L8: it took two thirds of the top beside what needed a look).
-  const quiet = !(d.today || []).length;
-  const needsLook = !!(d.needs || []).length;
-  const now = <div class="fx-board tidynow"><TodayWidget d={d} job={job} act={act} wide={!needsLook} /><NeedsLookWidget d={d} job={job} act={act} /></div>;
-  const look = <div class="fx-board tidynow"><NeedsLookWidget d={d} job={job} act={act} wide /></div>;
-  const later = <div class="fx-board tidynow"><TodayWidget d={d} job={job} act={act} wide /></div>;
-  // In order: three figures; what came in and what couldn't be placed; what to do now beside what can be undone; how each
-  // library is doing (its covers, how far, what it waits on); genres beside the drive; and the rest of what was done.
   return (
-    <>
+    <div class="tidyfront">
       {folders && <div class="fx-board"><InboxWidget d={d} job={job} act={act} /></div>}
-      <Kpis d={d} waiting={waiting} gain={gain} />
-      {!quiet ? now : needsLook && look}
-      <div class="fx-board tidytop">
-        <Widget title="Needs your OK" kind="fx-paycheck tidyneeds" actions={waiting ? <span class="muted">{count(waiting, 'thing')}{gain ? ' · ' + size(gain) + ' to win back' : ''}</span> : undefined}>
-          {todos.length ? <TodoRows todos={todos} job={job} pick={pick} /> : (
-            <div class="tidyclear"><span class="fmark logo tidyicon fx-h-in" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg></span>
-              <div><strong>Everything's tidy</strong></div></div>
-          )}
-        </Widget>
-        <div class="tidyside"><DoneWidget d={d} job={job} act={act} span={1} only="undo" /><DriveWidget d={d} /></div>
-      </div>
-      {quiet && later}
-      <Shelf d={d} act={act} review={review} pick={pick} />
-      <div class="fx-board tidybottom">
-        <GenresWidget d={d} job={job} act={act} />
-        <DoneWidget d={d} job={job} act={act} span={1} only="rest" />
-      </div>
-    </>
-  );
-}
-
-/** Three figures across the top: what waits on you, what was won back, and the drive's room. */
-function Kpis({ d, waiting, gain }: { d: library.TidyUp; waiting: number; gain: number }) {
-  const most = [...d.libraries].sort((a, b) => b.freed - a.freed)[0];
-  const dr = d.drive;
-  const found = d.libraries.filter((l) => l.found).length;
-  return (
-    <div class="fx-board tidykpis">
-      <Widget title="Needs your OK" kind="tidykpi">
-        <Stat value={<span class="fx-amount">{waiting ? count(waiting, 'thing') : 'Nothing'}</span>} caption={gain ? `${size(gain)} to win back` : waiting ? undefined : 'Everything is tidy'} />
-      </Widget>
-      <Widget title="Won back" kind="tidykpi">
-        <Stat value={<span class="fx-amount">{d.freed ? size(d.freed) : 'None yet'}</span>} caption={d.freed && most?.freed ? `Most from ${names[most.kind]}` : undefined} />
-      </Widget>
-      {dr ? (
-        <Widget title={dr.name ? `Free on ${dr.name}` : 'Free on this machine'} kind="tidykpi">
-          <Stat value={<span class="fx-amount">{size(dr.free)}</span>} caption={`Of ${size(dr.total)}`} />
-        </Widget>
-      ) : (
-        <Widget title="Libraries found" kind="tidykpi">
-          <Stat value={<span class="fx-amount">{found} of {d.libraries.length}</span>} />
-        </Widget>
-      )}
+      <Shrinking d={d} pick={pick} />
+      <NeedsLookWidget d={d} job={job} act={act} todos={needsFor(d, act, review, pick)} />
+      <Libraries d={d} act={act} review={review} pick={pick} />
+      <TodayWidget d={d} job={job} act={act} boxed />
+      <DoneWidget d={d} job={job} act={act} only="undo" boxed />
     </div>
   );
 }
 
-/** Each library's shape of cover: square for albums and audiobooks, a poster or a book's for the rest. */
-const square = (k: string) => k === 'music' || k === 'audiobooks';
-
-/** Up to three of a library's covers, fanned out: read once the tile shows (the Mac's own small copies). Games' box art
- * is shown whole (contain): boxes come in every shape. */
-export function Art({ kind, act }: { kind: string; act: TidyActions }) {
-  const [art, setArt] = useState<string[]>([]);
-  useEffect(() => { let on = true; act.artwork?.(kind).then((a) => { if (on) setArt(a.slice(0, 3)); }); return () => { on = false; }; }, [kind]);
-  if (!art.length) return null;
+/** What Tdarr is shrinking now, in one line: the film or episode, how far, how long, how many after it. */
+function Shrinking({ d, pick }: { d: library.TidyUp; pick: (t: TidyTab) => void }) {
+  const l = d.libraries.find((x) => x.shrinking?.on.length && !x.hidden);
+  if (!l?.shrinking) return null;
+  const on = l.shrinking.on[0], now = Date.now() / 1000;
+  const after = l.shrinking.left - 1;
   return (
-    <span class={'tidyart' + (square(kind) ? ' square' : kind === 'games' ? ' contain' : '')} aria-hidden="true">
-      {art.map((src, i) => <img key={i} src={src} alt="" style={{ '--i': String(i) }} />)}
-    </span>
+    <div class="tidystrip" role="status">
+      <LibIcon kind={l.kind} />
+      <span class="grow"><strong>Shrinking {on.name}</strong><span class="muted"> · {on.percent}%{on.doneAt ? ` · ${about(on.doneAt - now)}` : ''}{after > 0 ? ` · ${after} after it` : ''}</span></span>
+      <button type="button" class="small" onClick={() => pick(l.kind as TidyTab)}>{names[l.kind]}</button>
+    </div>
   );
 }
 
-/** The libraries side by side, each in its colour: what it holds, how far along it is, and what it waits on. A tile
- * opens its tab. It sits outside the boards: it starts no job, so it never waits on one. */
-function Shelf({ d, act, review, pick }: { d: library.TidyUp; act: TidyActions; review: library.TidyBook[] | null; pick: (t: TidyTab) => void }) {
+/** Music's clean-up in two words: how many of its five steps are done, until the old library is freed. */
+const STAGE_DONE: Record<string, number> = { scanned: 1, built: 2, swapped: 3, verified: 4 };
+
+/** The libraries, one row each: what it holds, a word on where it stands, how many things wait there, and ›. */
+function Libraries({ d, act, review, pick }: { d: library.TidyUp; act: TidyActions; review: library.TidyBook[] | null; pick: (t: TidyTab) => void }) {
   return (
-    <section class="tidyshelf" aria-labelledby="tidyShelfTitle">
-      <h2 id="tidyShelfTitle">Your libraries</h2>
-      <ul>
+    <>
+      <Box head="Libraries" id="tidyLibraries">
         {shown(d).map((k) => {
-          if (k === 'games') return <GamesTile key={k} d={d} act={act} pick={pick} />;
-          const l = lib(d, k);
-          if (!l) return null;
-          const todos = l.found ? todosFor(l, d, act, review, pick) : [];
-          const next = todos.find((t) => t.go && !t.go.risky) || todos[0];
-          const m = l.found ? meterOf(l) : undefined;
-          const facts = l.found ? factsOf(l) : '';
-          const pct = m ? Math.round(m.share * 100) : 0;
-          const word = standing(d, k);
+          const away = standing(d, k);
+          const l = k === 'games' ? undefined : lib(d, k);
+          const what = away ? '' : k === 'games' ? (d.games?.games ? things('games', d.games.games) : '') : (factsOf(l!).split(' · ')[0] || '').replace(/\u00a0/g, ' ');
+          const word = away ? '' : l?.kind === 'music' && STAGE_DONE[l.stage] ? `Swap ${STAGE_DONE[l.stage]}/5`
+            : l?.shrinking ? `${l.shrinking.left} shrinking` : '';
+          const waiting = l && !away ? todosFor(l, d, act, review, pick).filter((t) => t.go && !t.away).length : 0;
           return (
-            <li key={k}>
-              <button type="button" class={'tidytile ' + hue(looks[k].hue) + (l.found ? '' : ' away')} onClick={() => pick(k)}>
-                <LibIcon kind={k} />
-                {l.found && <Art kind={k} act={act} />}
-                <span class="tidytilename">{names[k]}</span>
-                <span class="tidytilefacts">{l.found ? facts || 'Not looked at yet' : word}</span>
-                {m && <span class="tidymeter" aria-hidden="true"><span style={{ width: `${pct}%` }} /></span>}
-                <span class="tidytilenext">{m && <strong>{pct}% {m.words}</strong>}{m && next && <br />}{l.found ? next ? next.title : 'Nothing to tidy' : word === 'Not set up' ? (k === 'comics' ? 'Comes with Komga or Kavita' : 'Choose its folder') : 'Shows up again once it is back'}</span>
-              </button>
-            </li>
+            <BoxRow key={k} lead={<LibIcon kind={k} />} name={names[k]} onOpen={() => pick(k)}
+              end={<>
+                {what && <span class="tidywhat">{what}</span>}
+                {word && <span class="tidyword">{word}</span>}
+                {away && <span class={away === 'Not set up' ? 'tidyword' : 'warn'}>{away === 'Folder not found' ? 'Folder missing' : away}</span>}
+                <span class="tidywaiting" aria-label={waiting ? `${count(waiting, 'thing')} waiting` : undefined}>{waiting || ''}</span>
+              </>} />
           );
         })}
-      </ul>
+      </Box>
       {!!hiddenOf(d).length && <p class="muted tidyhidden">Hidden: {hiddenOf(d).map((k) => <button key={k} type="button" class="small" title={`Show ${names[k]} in Library again`} onClick={() => act.hide(k, false)}>Show {names[k]}</button>)}</p>}
-    </section>
+    </>
   );
 }
 
-/** Games' tile: how many, on how many platforms; or where its folder stands. */
-function GamesTile({ d, act, pick }: { d: library.TidyUp; act: TidyActions; pick: (t: TidyTab) => void }) {
-  const g = d.games!;
-  const word = standing(d, 'games'), n = (g.platforms || []).length;
-  return (
-    <li>
-      <button type="button" class={'tidytile ' + hue(looks.games.hue) + (g.found ? '' : ' away')} onClick={() => pick('games')}>
-        <LibIcon kind="games" />
-        {g.found && <Art kind="games" act={act} />}
-        <span class="tidytilename">Games</span>
-        <span class="tidytilefacts">{g.found ? (g.games ? things('games', g.games).replace(/ /g, '\u00a0') : 'No games yet') : word}</span>
-        <span class="tidytilenext">{g.found ? (n ? count(n, 'platform') : 'Nothing to tidy') : word === 'Not set up' ? 'Comes with RomM' : 'Shows up again once it is back'}</span>
-      </button>
-    </li>
-  );
+/** The front page's first line: how many libraries, and how many things need you. */
+export function frontLead(d: library.TidyUp, waiting: number) {
+  return `${count(shown(d).length, 'library', 'libraries')} · ${waiting ? `${waiting} need you` : 'Nothing needs you'}`;
 }

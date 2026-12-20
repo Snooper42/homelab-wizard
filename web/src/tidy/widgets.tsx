@@ -13,6 +13,7 @@ import { Donut } from '../finances/ui/charts';
 import type { TidyActions, TidyJob } from './types';
 import { about, count, languages, last, lib, n, names, size, tdarrAway, things, worrying } from './words';
 import { Go, LibIcon, looks, OnHost } from './shared';
+import { Box, BoxRow } from '../settings/Box';
 import { ours } from './todos';
 
 /** Audiobookshelf's podcasts, as Library's last look (every half hour) left them: a few words while all keep up, and
@@ -170,10 +171,14 @@ export function SpaceWidget({ l, d }: { l: library.TidyLibrary; d: library.TidyU
 }
 
 /** What was done lately, newest first; Undo where an undo exists (the music swap, the books' apply, the audiobooks' match). */
-export function DoneWidget({ d, job, act, kind, span = 'all', only }: { d: library.TidyUp; job: TidyJob | null; act: TidyActions; kind?: string; span?: 1 | 'all';
+export function DoneWidget({ d, job, act, kind, span = 'all', only, boxed, max }: { d: library.TidyUp; job: TidyJob | null; act: TidyActions; kind?: string; span?: 1 | 'all';
   /** Overview's two cards: undo, every run that can still be put back (each its own Undo); rest, everything else (the
    * download apps' lines among them), the last six. */
-  only?: 'undo' | 'rest' }) {
+  only?: 'undo' | 'rest';
+  /** A box of rows, as Settings has (Library's front page and Music), not a card; nothing when there's nothing. */
+  boxed?: boolean;
+  /** At most this many rows (Music's page: three, above its albums). */
+  max?: number }) {
   const music = lib(d, 'music'), books = lib(d, 'books');
   // Each line by what it was (its action); a line kept before lines said so, by its words.
   const was = (kind: string, action: string, words: string) => d.activity.map((a) => a.kind === kind && (a.action ? a.action === action : a.text.startsWith(words))).lastIndexOf(true);
@@ -209,6 +214,19 @@ export function DoneWidget({ d, job, act, kind, span = 'all', only }: { d: libra
   const onHost = remote();
   const all = d.activity.map((a, i) => ({ a, i })).filter(({ a }) => !kind || ours(kind, a.kind)).reverse();
   const items = only === 'undo' ? all.filter(({ i }) => undo(i)) : (only === 'rest' ? all.filter(({ i }) => !undo(i)) : all).slice(0, 6);
+  const mark = (a: media.Activity) => <LibIcon kind={a.kind === 'inbox' || a.kind === 'scrubber' || a.kind === 'downloads' ? 'inbox' : a.kind} />;
+  if (boxed) {
+    if (!items.length) return null;
+    return (
+      <Box head={only === 'undo' ? 'Undo' : 'Recently done'} id={only === 'undo' ? 'tidyUndo' : 'tidyDone'}>
+        {items.slice(0, max || items.length).map(({ a, i }) => {
+          const u = onHost ? null : undo(i);
+          return <BoxRow key={i} lead={mark(a)} name={a.text} sub={a.sub ? <span class={worrying(a.text) ? 'warn' : undefined}>{a.sub}</span> : undefined}
+            end={<>{ago(a.at)}{only === 'undo' && onHost ? <OnHost /> : u && <Go label="Undo" job={job} onClick={u} />}</>} />;
+        })}
+      </Box>
+    );
+  }
   if (only === 'undo') return (
     <Widget title="Undo" span={span} kind="fx-renewing tidydone tidyundo" actions={items.length ? <span class="muted">{items.length}</span> : undefined}>
       {items.length ? (

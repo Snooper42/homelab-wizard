@@ -7,7 +7,7 @@ import type { TidyActions } from './types';
 import { count, lead, unit } from './words';
 import { HideButton, LibIcon, looks } from './shared';
 import { Standing } from './Standing';
-import { Art } from './Overview';
+import { Art } from './Art';
 
 /** RomM's platform folders by name (its slugs); one not here reads as its folder, upper-cased. */
 const PLATFORMS: Record<string, string> = {

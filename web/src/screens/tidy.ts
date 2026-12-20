@@ -76,6 +76,7 @@ function draw() {
       settings: (keys) => (keys?.length ? showSettings(keys) : navigate('settings')),
       review: () => { reviewing = true; tab = 'books'; try { localStorage.setItem('homelab.tidyTab', tab); } catch { /* none */ } showReview = true; draw(); if (!review) loadReview(); tabChanged(); },
       cover: (id, which) => go().TidyCover(id, which),
+      items: (kind, query, sortBy, offset, limit) => Promise.resolve(go().TidyItems(kind, query, sortBy, offset, limit)),
       artwork: (kind) => Promise.resolve(go().TidyArtwork(kind)).then((a) => a || [], () => []),
       // Fetches ffmpeg; once it's in, the job that wanted it runs again.
       install: async (after) => {

@@ -143,9 +143,9 @@ func (a *App) TidyArtwork(kind string) []string {
 	return library.Artwork(a.root, kind)
 }
 
-// TidyItems is a page of a library's items (albums, films, books…), newest first, matching query.
-func (a *App) TidyItems(kind, query string, offset, limit int) (library.TidyItems, error) {
-	return library.Items(a.root, kind, query, offset, limit)
+// TidyItems is a page of a library's items (albums, films, books…) matching query, sorted by sortBy.
+func (a *App) TidyItems(kind, query, sortBy string, offset, limit int) (library.TidyItems, error) {
+	return library.Items(a.root, kind, query, sortBy, offset, limit)
 }
 
 // TidyItem is one item's page: its files, size and format.

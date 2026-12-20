@@ -9,6 +9,17 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
 // app.go binds is answered here from that data.
 (() => {
   const M = window.__MOCK;
+  // Made-up albums (and films, books…) for a library's page, and their covers (the Mac serves real ones at /covers/…).
+  const tidyAlbums = [['OK Computer', 'Radiohead', '1997', 12, 12], ['Blue', 'Joni Mitchell', '1971', 10, 10], ['Rumours', 'Fleetwood Mac', '1977', 11, 0], ['Illmatic', 'Nas', '1994', 10, 10], ['Kind of Blue', 'Miles Davis', '1959', 5, 0], ['Discovery', 'Daft Punk', '2001', 14, 14], ['Abbey Road', 'The Beatles', '1969', 17, 17], ['Ctrl', 'SZA', '2017', 14, 6], ['In Rainbows', 'Radiohead', '2007', 10, 10], ['Lemonade', 'Beyoncé', '2016', 12, 12], ['Grace', 'Jeff Buckley', '1994', 10, 10], ['Hounds of Love', 'Kate Bush', '1985', 12, 0], ['Remain in Light', 'Talking Heads', '1980', 8, 8], ['Blonde', 'Frank Ocean', '2016', 17, 17], ['Horses', 'Patti Smith', '1975', 8, 8], ['Pet Sounds', 'The Beach Boys', '1966', 13, 13]];
+  const tidyMadeUp = (kind, n) => Array.from({ length: n }, (_, i) => {
+    const [t, artist, year, tracks, lyrics] = tidyAlbums[i % tidyAlbums.length];
+    const title = i < tidyAlbums.length ? t : `${t} (Deluxe ${Math.floor(i / tidyAlbums.length) + 1})`;
+    return { id: `${artist}/${title} (${year})`, title, sub: `${artist} · ${year}`, artist, year, tracks, lyrics, size: tracks * 31e6 + i * 1e6, added: Math.floor(Date.now() / 1000) - i * 3600, cover: i % 9 !== 8 };
+  });
+  window.__tidyCover = (kind, id) => {
+    const c = ([...id].reduce((t, ch) => t + ch.charCodeAt(0), 0) * 47) % 360;
+    return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${c},45%,55%)"/><stop offset="1" stop-color="hsl(${c + 30},45%,32%)"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#g)"/></svg>`);
+  };
   // The platform the page believes it runs on (os-mac and ⌘ shortcuts, or not).
   if (M.platform) Object.defineProperty(Navigator.prototype, 'platform', { get: () => M.platform });
   const listeners = {};
@@ -574,6 +585,18 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     TidyUp: () => later(M.tidy),
     TidyReview: () => later(M.tidyReview || []),
     TidyCover: () => later(''),
+    // A library's items (app/tidy.go's TidyItems): made-up albums (or films, books…), M.tidyItemCount of them (60 unless
+    // set: the memory check sets 2,000), M.tidyItems[kind] when a smoke sets its own; found, sorted and paged as the Mac does.
+    TidyItems: (kind, query, sortBy, offset, limit) => {
+      const all = (M.tidyItems?.[kind] || tidyMadeUp(kind, M.tidyItemCount ?? 60)).slice();
+      const q = (query || '').toLowerCase().trim();
+      const match = q ? all.filter((it) => (it.title + ' ' + (it.sub || '')).toLowerCase().includes(q)) : all;
+      const desc = (sortBy || '').startsWith('-'), by = (sortBy || 'added').replace(/^-/, '');
+      const key = (it) => (by === 'title' ? it.title.toLowerCase() : by === 'artist' ? (it.artist || it.sub || '').toLowerCase() : by === 'year' ? it.year || '' : by === 'size' ? it.size || 0 : -it.added);
+      match.sort((a, b) => { const x = key(a), y = key(b); const c = x < y ? -1 : x > y ? 1 : a.id < b.id ? -1 : 1; return desc ? -c : c; });
+      (M.tidyItemCalls ??= []).push([kind, query, sortBy, offset, limit]);
+      return later({ kind, total: match.length, items: match.slice(offset, offset + limit) });
+    },
     // Overview's covers: M.tidyArt[kind] when set, else three made-up covers in the library's shape (none for comics).
     TidyArtwork: (kind) => later(M.tidyArt?.[kind] ?? (kind === 'comics' ? [] : [0, 1, 2].map((i) => {
       const sq = kind === 'music' || kind === 'audiobooks', w = 200, h = sq ? 200 : kind === 'games' ? (i === 1 ? 140 : 266) : 300, hues = [12, 205, 140, 280, 45, 330];

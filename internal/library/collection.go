@@ -35,6 +35,13 @@ type TidyItem struct {
 	Added int64 `json:"added"`
 	// Cover: it keeps a cover file Library can show.
 	Cover bool `json:"cover,omitempty"`
+	// Music's table: the album's artist and year, its tracks, how many have lyrics beside them
+	// (.lrc), and its size in bytes.
+	Artist string `json:"artist,omitempty"`
+	Year   string `json:"year,omitempty"`
+	Tracks int    `json:"tracks,omitempty"`
+	Lyrics int    `json:"lyrics,omitempty"`
+	Size   int64  `json:"size,omitempty"`
 }
 
 // TidyItems is a page of a library's items, newest first, and how many match in all.
@@ -98,9 +105,10 @@ func collectionFolder(root, kind string) (string, error) {
 	return "", fmt.Errorf("there is no library called %q", kind)
 }
 
-// Items is a page of a library's items, newest first, those whose title or sub has query in it
-// (any case); offset and limit page through them (limit at most 200).
-func Items(root, kind, query string, offset, limit int) (TidyItems, error) {
+// Items is a page of a library's items, those whose title or sub has query in it (any case),
+// sorted by sortBy ("added", the default, newest first; "title", "artist", "year", "size"; a
+// leading "-" turns it round); offset and limit page through them (limit at most 200).
+func Items(root, kind, query, sortBy string, offset, limit int) (TidyItems, error) {
 	folder, err := collectionFolder(root, kind)
 	if err != nil {
 		return TidyItems{}, err
@@ -116,6 +124,7 @@ func Items(root, kind, query string, offset, limit int) (TidyItems, error) {
 			match = append(match, it)
 		}
 	}
+	sortItems(match, sortBy)
 	limit = max(1, min(limit, 200))
 	offset = max(0, offset)
 	out := TidyItems{Kind: kind, Total: len(match), Items: []TidyItem{}}
@@ -123,6 +132,46 @@ func Items(root, kind, query string, offset, limit int) (TidyItems, error) {
 		out.Items = match[offset:min(len(match), offset+limit)]
 	}
 	return out, nil
+}
+
+// sortItems puts a page's matches in the order asked; the same order every time (ties by ID).
+func sortItems(items []TidyItem, by string) {
+	desc := strings.HasPrefix(by, "-")
+	by = strings.TrimPrefix(by, "-")
+	less := func(a, b TidyItem) int {
+		switch by {
+		case "title":
+			return strings.Compare(strings.ToLower(a.Title), strings.ToLower(b.Title))
+		case "artist":
+			return strings.Compare(strings.ToLower(a.Artist+a.Sub), strings.ToLower(b.Artist+b.Sub))
+		case "year":
+			return strings.Compare(a.Year, b.Year)
+		case "size":
+			return cmpInt(a.Size, b.Size)
+		default: // added: newest first unless turned round
+			return -cmpInt(a.Added, b.Added)
+		}
+	}
+	sort.SliceStable(items, func(i, j int) bool {
+		c := less(items[i], items[j])
+		if desc {
+			c = -c
+		}
+		if c == 0 {
+			return items[i].ID < items[j].ID
+		}
+		return c < 0
+	})
+}
+
+func cmpInt(a, b int64) int {
+	switch {
+	case a < b:
+		return -1
+	case a > b:
+		return 1
+	}
+	return 0
 }
 
 // collection is a library's whole list, from memory while its folder hasn't changed.
@@ -186,6 +235,28 @@ func hasExt(files []os.DirEntry, exts []string) bool {
 	return false
 }
 
+// trackFigures counts an album's tracks, those with lyrics beside them (.lrc), and its size.
+func trackFigures(files []os.DirEntry) (tracks, lyrics int, size int64) {
+	lrc := map[string]bool{}
+	for _, f := range files {
+		if strings.EqualFold(filepath.Ext(f.Name()), ".lrc") {
+			lrc[strings.TrimSuffix(f.Name(), filepath.Ext(f.Name()))] = true
+		}
+	}
+	for _, f := range files {
+		if info, err := f.Info(); err == nil {
+			size += info.Size()
+		}
+		if slices.Contains(audioExts, strings.ToLower(filepath.Ext(f.Name()))) {
+			tracks++
+			if lrc[strings.TrimSuffix(f.Name(), filepath.Ext(f.Name()))] {
+				lyrics++
+			}
+		}
+	}
+	return tracks, lyrics, size
+}
+
 // titleYear splits "Heat (1995)" into "Heat" and "1995".
 func titleYear(name string) (string, string) {
 	if m := yearRe.FindStringSubmatch(name); m != nil && m[1] != "" {
@@ -227,6 +298,9 @@ func readCollection(folder, kind string) []TidyItem {
 				if _, tracks := dirs(bdir); hasExt(tracks, exts) || kind == "audiobooks" {
 					t, y := titleYear(b.Name())
 					add(a.Name()+"/"+b.Name(), t, join(a.Name(), y), modOf(b), bdir)
+					it := &items[len(items)-1]
+					it.Artist, it.Year = a.Name(), y
+					it.Tracks, it.Lyrics, it.Size = trackFigures(tracks)
 				}
 			}
 		}

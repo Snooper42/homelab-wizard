@@ -1,15 +1,18 @@
 // The Downloads side of Overview: the watched folders, what needs a look, and what was filed today.
-import { useContext } from 'preact/hooks';
+import { useContext, useState } from 'preact/hooks';
 import { osName } from '../core';
 import { hostOnlyJob } from '../mirror';
 import { Empty } from '../parts/Empty';
+import { Hover } from '../parts/Hover';
 import { Row, Rows } from '../parts/Row';
 import { Segmented } from '../parts/Segmented';
 import { Widget } from '../finances/ui/Widget';
 import { Stat } from '../finances/ui/Amount';
 import type { TidyActions, TidyJob } from './types';
-import { busy, count } from './words';
+import { busy, count, size } from './words';
 import { Elsewhere, Go, LibIcon, OnHost } from './shared';
+import { Box, BoxRow } from '../settings/Box';
+import type { Todo } from './todos';
 
 /** When Tidy Up files what's in the watched folders (TIDY_INBOX_WHEN). */
 const WHENS: [string, string][] = [['arrive', 'As things arrive'], ['daily', 'Once a day, 3 AM'], ['manual', 'Only when I press it']];
@@ -55,13 +58,16 @@ export function InboxWidget({ d, job, act }: { d: library.TidyUp; job: TidyJob |
 const clock = (at: string) => new Date(at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 
 /** The file manager's name, for its button. */
-const showIn = osName === 'mac' ? 'Show in Finder' : osName === 'windows' ? 'Show in Explorer' : 'Show the folder';
+export const showIn = osName === 'mac' ? 'Show in Finder' : osName === 'windows' ? 'Show in Explorer' : 'Show the folder';
 
 /** Needs a look: the downloads Tidy Up couldn't place (or Undo put back), each with why, and what the person can
  * say: it's a film, it's an episode, or leave it. Nothing else waits on them. */
-export function NeedsLookWidget({ d, job, act, wide }: { d: library.TidyUp; job: TidyJob | null; act: TidyActions; wide?: boolean }) {
+export function NeedsLookWidget({ d, job, act, wide, todos }: { d: library.TidyUp; job: TidyJob | null; act: TidyActions; wide?: boolean;
+  /** Library's front page: what couldn't be placed, then these chores, in one box of rows (five, then Show all). */
+  todos?: Todo[] }) {
   const needs = d.needs || [];
-  if (!needs.length) return null;
+  const [all, setAll] = useState(false);
+  if (!needs.length && !todos?.length) return null;
   const opt = (v: string) => v ? [v] : [];
   // What Look it up found, as the choice's id: the name and year it files under.
   const titleChoices = (kind: 'movie' | 'show') => (v: Record<string, string>) => act.titles(kind, kind === 'movie' ? v.title : v.show).then((list) => list.map((t) => ({
@@ -100,6 +106,33 @@ export function NeedsLookWidget({ d, job, act, wide }: { d: library.TidyUp; job:
   });
   // Songs the library has already (music_tidy's DUPE): Keep both, or Trash it, rather than naming them.
   const dupe = (x: media.Need) => /^(Still couldn't file it: )?Already in your library/.test(x.why);
+  const buttons = (x: media.Need) => <>
+    {x.kind === 'music' && (dupe(x) ? <>
+      <Go label="Keep both" job={job} title={`File ${x.name} beside the copy you have`} onClick={() => act.run('inbox', 'keep', [x.path])} />
+      {!hostOnlyJob('inbox', 'discard') && <Go label="Trash it" job={job} title={`${x.name} goes to the Trash: the copy in your library stays`} onClick={() => act.run('inbox', 'discard', [x.path])} />}
+    </> : <Go label="Name these songs…" job={job} onClick={() => album(x)} />)}
+    {(x.kind === 'movies' || x.kind === 'tv') && <>
+      <Go label="It's a film…" job={job} onClick={() => film(x)} />
+      <Go label="It's an episode…" job={job} onClick={() => episode(x)} />
+    </>}
+  </>;
+  if (todos) {
+    // The first chore to do (never one that throws things away) has the main button.
+    const main = todos.find((t) => t.go && !t.go.quiet && !t.go.risky && !t.go.onHost);
+    const rows = [
+      ...needs.map((x) => <BoxRow key={x.path} lead={<LibIcon kind="inbox" />} name={x.name} sub={<span class="warn">{x.why}</span>}
+        end={<span class="tidyneedsgo">{buttons(x)}{act.reveal && <button class="small" onClick={() => act.reveal!(x.path)}>{showIn}</button>}<Go label="Leave it" job={job} title={`Leave ${x.name} where it is: it won't be filed`} onClick={() => act.run('inbox', 'leave', [x.path])} /></span>} />),
+      ...todos.map((t, i) => <BoxRow key={t.kind + t.title + i} lead={<LibIcon kind={t.kind} />} name={t.hint ? <>{t.title}<Hover label="" cls="helptip tidyhint" lazy tip={t.hint} /></> : t.title}
+        sub={t.sub ? <span class={t.warn ? 'warn' : undefined}>{t.sub}</span> : undefined}
+        end={<>{!!t.gain && <span class="tidygain">{size(t.gain)}</span>}{t.go && (t.go.onHost ? <OnHost /> : <Go label={t.go.label} primary={t === main} job={job} onClick={t.go.run} />)}</>} />),
+    ];
+    const cap = 5;
+    return (
+      <Box head="Needs you" id="tidyNeeds" foot={rows.length > cap ? <button type="button" class="small" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${rows.length}`}</button> : undefined}>
+        {all ? rows : rows.slice(0, cap)}
+      </Box>
+    );
+  }
   return (
     <Widget title="Needs a look" span={wide ? 'all' : 1} kind="tidyneedslook" actions={<span class="tidycount" title={count(needs.length, 'thing')}>{needs.length}</span>}>
       <p class="muted tidyneedslead">{needs.length === 1 ? "It couldn't be placed; nothing else waits on it." : "These couldn't be placed; nothing else waits on them."}</p>
@@ -124,8 +157,19 @@ export function NeedsLookWidget({ d, job, act, wide }: { d: library.TidyUp; job:
   );
 }
 
-export function TodayWidget({ d, job, act, wide }: { d: library.TidyUp; job: TidyJob | null; act: TidyActions; wide?: boolean }) {
+export function TodayWidget({ d, job, act, wide, boxed }: { d: library.TidyUp; job: TidyJob | null; act: TidyActions; wide?: boolean;
+  /** Library's front page: a box of rows, as Settings has, each with Undo. */
+  boxed?: boolean }) {
   const today = d.today || [];
+  if (boxed) {
+    if (!today.length) return null;
+    return (
+      <Box head="Today" id="tidyToday">
+        {today.map((f) => <BoxRow key={f.id} lead={<LibIcon kind={f.kind} />} name={f.title} sub={f.undone ? 'Put back where it came from' : f.where}
+          end={<>{clock(f.at)}{f.undo && !f.undone && !hostOnlyJob('inbox', 'undo') && <Go label="Undo" job={job} title={`Put ${f.title} back where it came from`} onClick={() => act.run('inbox', 'undo', [f.id])} />}</>} />)}
+      </Box>
+    );
+  }
   return (
     <Widget title="What I did today" span={wide ? 'all' : 1} kind="tidytoday">
       {!!today.length && <Stat value={<span class="fx-amount">{today.filter((f) => !f.undone).length}<small> {today.filter((f) => !f.undone).length === 1 ? 'download' : 'downloads'} filed</small></span>} caption="Since midnight" />}
