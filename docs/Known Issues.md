@@ -101,8 +101,15 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0089 | Movies' and TV's tables and shrink filters not yet seen with the real Mac's libraries and Tdarr | Medium | MERGED |
 | ISSUE-0090 | Remove extras… offered extras and a shrink's work file as copies (fixed); the .tidy-new files left on the Mac not yet looked at | High | MERGED |
 | ISSUE-0091 | Measure now's time on the real Hobbies drive not yet seen after the parallel walk | Low | MERGED |
+| ISSUE-0092 | Books' review line and table not yet seen with the real Mac's Calibre library | Medium | MERGED |
 
 ---
+
+## ISSUE-0092: Books' review line and table not yet seen with the real Mac's Calibre library
+
+The owner's pick (Dec 20): Books (`web/src/tidy/Books.tsx`) opens on the review's line (*N books could look tidier · Look…*); Look… turns it into *The review · X of Y to change*, with *Apply to X books…*, and opens the changes under it (each book's change, its covers before and after, Change or Leave; a misfiled one left alone) while the table steps aside; once applied, the line says when, with *Undo the last apply* (*Only on the Mac* elsewhere). The review, Apply, its confirmation and Undo are the same calls as before. The table lists each Calibre book folder (`Author/Title (id)`) with its formats and size (`bookFiles`, books only, never the cover or metadata), read only.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** open Library › Books: the line says *104 books could look tidier*; Look… opens the review with Apply; the table lists your books with *EPUB* (and others) and sizes near Finder's. After an Apply, the line says *Applied … ago* with *Undo the last apply*; More › Review again runs a new review.
 
 ## ISSUE-0091: Measure now's time on the real Hobbies drive not yet seen after the parallel walk
 
