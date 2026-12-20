@@ -477,6 +477,12 @@ export const libraryOverviewSmokes = [
     await page.waitForSelector('#tidyTodo .tidyfoldhead[aria-expanded="false"]', { timeout: 3000 });
     if (await page.locator('#tidyTodo li').count()) throw new Error("Music's To do is open on a first visit");
     if ((await page.textContent('#tidyTodo .tidyfoldsub')).trim() !== '4 things') throw new Error("To do's line says " + await page.textContent('#tidyTodo .tidyfoldsub'));
+    // Movies folds the same way: To do, Genres and Recently done, each one line on a first visit.
+    await tidyTab(page, 'Movies');
+    await page.waitForSelector('#tidyGenres .tidyfoldhead[aria-expanded="false"]', { timeout: 3000 });
+    if (await page.locator('#tidyTodo li, #tidyGenres li, #tidyDone li').count()) throw new Error("Movies' folds are open on a first visit");
+    await tidyTab(page, 'Music');
+    await page.waitForSelector('#tidyTodo .tidyfoldhead', { timeout: 3000 });
     // The albums start right under the folded lines.
     const [todo, albums] = await page.$$eval('#tidyTodo, #tidy .tidyalbums', (es) => es.map((e) => e.getBoundingClientRect()));
     if (albums.top - todo.bottom > 90) throw new Error(`the albums start ${Math.round(albums.top - todo.bottom)}px under To do`);

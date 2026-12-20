@@ -1,8 +1,7 @@
 // Music's page (the owner's pick from Gemini's brief, Dec 20): the swap's five steps in one slim bar until Step 5, its
 // chores in one box, every album in a table (cover, album, artist, year, lyrics, size) that sorts, finds and pages, and
 // what was done with Undo. Covers are small copies the Mac caches, loaded as rows come into view; none on another computer.
-import { useEffect, useRef, useState } from 'preact/hooks';
-import { remote } from '../core';
+import { useEffect, useState } from 'preact/hooks';
 import { ago } from '../format';
 import type { TidyActions, TidyJob } from './types';
 import { count, factsOf, last, size } from './words';
@@ -11,6 +10,7 @@ import { Fold, FoldRow } from './Fold';
 import { Hover } from '../parts/Hover';
 import type { Todo } from './todos';
 import { DoneWidget } from './widgets';
+import { ItemTable } from './Table';
 import { showIn as showInWords } from './Inbox';
 
 const STEPS: [string, string][] = [['scan', 'Scanned'], ['run', 'Built'], ['finalize', 'Swapped'], ['verify', 'Checked'], ['free-space', 'Freed']];
@@ -32,90 +32,17 @@ function SwapBar({ l, step, job }: { l: library.TidyLibrary; step?: Todo; job: T
   );
 }
 
-const PAGE = 100;
-type Sort = 'added' | 'title' | 'artist' | 'year' | 'size';
-
-/** An album's cover file: the Mac's own window serves it (app/tidy.go, coverFiles); the preview stands one in. */
-const coverURL = (id: string) => {
-  const stand = (window as unknown as { __tidyCover?: (k: string, i: string) => string }).__tidyCover;
-  return stand ? stand('music', id) : `/covers/music/${id.split('/').map(encodeURIComponent).join('/')}`;
-};
-
-function Cover({ it }: { it: library.TidyItem }) {
-  const [broken, setBroken] = useState(false);
-  if (!it.cover || broken || remote()) return <span class="tidythumb none" aria-hidden="true" />;
-  return <img class="tidythumb" src={coverURL(it.id)} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} />;
-}
-
-/** Every album, 50 to a page: click a column to sort by it (again to turn it round), type to find. */
+/** Every album: cover, album, artist, year, lyrics (amber with none for any song), size. */
 export function AlbumTable({ act }: { act: TidyActions }) {
-  const [query, setQuery] = useState('');
-  const [sort, setSort] = useState<Sort>('added');
-  const [desc, setDesc] = useState(false);
-  const [page, setPage] = useState(0);
-  const [got, setGot] = useState<library.TidyItems | null>(null);
-  const [why, setWhy] = useState('');
-  const box = useRef<HTMLDivElement>(null);
-  // The table takes the window's height left below it (at least 240 pixels, about six albums): the albums scroll inside it, so the page
-  // itself fits one screen, as a Finder list does.
-  useEffect(() => {
-    const fit = () => {
-      const el = box.current, main = el?.closest('main');
-      if (!el || !main) return;
-      const top = el.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop;
-      let h = Math.max(240, main.clientHeight - top - 24);
-      el.style.maxHeight = `${h}px`;
-      // Whatever still spills (the page's own padding below) comes off the table too, down to its least.
-      const over = main.scrollHeight - main.clientHeight;
-      if (over > 0) { h = Math.max(240, h - over); el.style.maxHeight = `${h}px`; }
-    };
-    fit();
-    window.addEventListener('resize', fit);
-    return () => window.removeEventListener('resize', fit);
-  });
-  useEffect(() => { setPage(0); }, [query, sort, desc]);
-  useEffect(() => {
-    let on = true;
-    const t = window.setTimeout(() => {
-      act.items?.('music', query, (desc ? '-' : '') + sort, page * PAGE, PAGE).then((r) => { if (on) { setGot(r); setWhy(''); } }, (e) => { if (on) setWhy(String(e?.message || e)); });
-    }, query ? 200 : 0);
-    return () => { on = false; window.clearTimeout(t); };
-  }, [query, sort, desc, page]);
-  if (!act.items) return null;
-  const items = got?.items || [], total = got?.total || 0;
-  const col = (key: Sort, label: string, cls = '') => (
-    <span role="columnheader" class={'tidyth ' + cls + (sort === key ? ' on' : '')} aria-sort={sort === key ? (desc ? 'descending' : 'ascending') : 'none'}>
-      <button type="button" onClick={() => { if (sort === key) setDesc(!desc); else { setSort(key); setDesc(false); } }}>{label}{sort === key ? (desc ? ' ▴' : ' ▾') : ''}</button></span>
-  );
-  return (
-    <section class="tidyalbums" aria-label="Albums">
-      <div class="tidyalbumsbar">
-        <label class="catfind"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
-          <input type="search" placeholder="Find an album or artist" aria-label="Find an album or artist" value={query} onInput={(e) => setQuery((e.target as HTMLInputElement).value)} /></label>
-      </div>
-      {why && <p class="warn" role="alert">Music couldn't be read: {why}</p>}
-      <div class="tidytable" role="table" aria-rowcount={total} ref={box}>
-        <div class="tidytr tidythead" role="row"><span role="columnheader"><span class="sr">Cover</span></span>{col('title', 'Album')}{col('artist', 'Artist')}{col('year', 'Year', 'r')}<span role="columnheader" class="tidyth r">Lyrics</span>{col('size', 'Size', 'r')}</div>
-        {items.map((it) => (
-          <div key={it.id} class="tidytr" role="row" title={it.id}>
-            <span role="cell" class="tidycovercell"><Cover it={it} /></span>
-            <span role="cell" class="t">{it.title}</span>
-            <span role="cell" class="muted">{it.artist || it.sub}</span>
-            <span role="cell" class="r muted">{it.year || ''}</span>
-            <span role="cell" class={'r ' + (it.tracks && !it.lyrics ? 'warn' : 'muted')}>{it.tracks ? `${it.lyrics || 0}/${it.tracks}` : '—'}</span>
-            <span role="cell" class="r muted">{it.size ? size(it.size) : ''}</span>
-          </div>
-        ))}
-        {got && !items.length && <div role="row" class="tidyempty"><span role="cell" class="muted">{query ? `No album matches “${query}”.` : 'No albums here yet.'}</span></div>}
-      </div>
-      {total > PAGE && (
-        <div class="tidypager">
-          <span class="muted">{page * PAGE + 1}–{Math.min(total, (page + 1) * PAGE)} of {total.toLocaleString()}</span>
-          <span><button type="button" class="small" disabled={!page} onClick={() => setPage(page - 1)}>Previous</button><button type="button" class="small" disabled={(page + 1) * PAGE >= total} onClick={() => setPage(page + 1)}>Next</button></span>
-        </div>
-      )}
-    </section>
-  );
+  return <ItemTable act={act} kind="music" one="album" label="Albums" cls="tidymusictable" find="Find an album or artist" empty="No albums here yet." cols={[
+    { sort: 'title', label: 'Album', cell: (it) => it.title },
+    { sort: 'artist', label: 'Artist', cell: (it) => it.artist || it.sub },
+    { sort: 'year', label: 'Year', r: true, cell: (it) => it.year || '' },
+    // How many songs have lyrics, from the lyrics check's record (most are written into the songs): a dash
+    // until a check has read the album, amber with none.
+    { label: 'Lyrics', r: true, cell: (it) => (it.tracks && it.lyricsKnown ? `${it.lyrics || 0}/${it.tracks}` : '—'), cls: (it) => (it.tracks && it.lyricsKnown && !it.lyrics ? 'warn' : 'muted') },
+    { sort: 'size', label: 'Size', r: true, cell: (it) => (it.size ? size(it.size) : '') },
+  ]} />;
 }
 
 export function MusicPage({ l, d, job, act, rows }: { l: library.TidyLibrary; d: library.TidyUp; job: TidyJob | null; act: TidyActions; rows: Todo[] }) {

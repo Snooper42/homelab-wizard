@@ -16,6 +16,7 @@ import { needsFor, todosFor } from './todos';
 import { frontLead, Overview } from './Overview';
 import { LibraryTab } from './LibraryTab';
 import { MoreMenu, musicLead } from './Music';
+import { videoLead } from './Video';
 import { GamesTab } from './Games';
 
 const kindName = (k: string) => (k === 'auto' ? 'Each where it belongs' : names[k] || k);
@@ -76,9 +77,9 @@ export function TidyScreen(p: TidyProps) {
     <>
       <div class="row header">
         {/* A section from the sidebar is titled with its name alone, as Home's pages are: no trail (parts/Crumbs.tsx). */}
-        <div><h1>{tab === 'overview' ? 'Library' : names[tab]}</h1>{d && tab === 'overview' && frontLead(d) && <p class="lead">{frontLead(d)}</p>}{d && tab === 'music' && lib(d, 'music')?.found && <p class="lead">{musicLead(lib(d, 'music'))}</p>}{d && tab !== 'overview' && !(tab === 'music' && lib(d, 'music')?.found) && <p class="lead">{say}</p>}</div>
+        <div><h1>{tab === 'overview' ? 'Library' : names[tab]}</h1>{d && tab === 'overview' && frontLead(d) && <p class="lead">{frontLead(d)}</p>}{d && tab === 'music' && lib(d, 'music')?.found && <p class="lead">{musicLead(lib(d, 'music'))}</p>}{d && (tab === 'movies' || tab === 'tv') && lib(d, tab)?.found && <p class="lead">{videoLead(lib(d, tab))}</p>}{d && tab !== 'overview' && !((tab === 'music' || tab === 'movies' || tab === 'tv') && lib(d, tab)?.found) && <p class="lead">{say}</p>}</div>
         <div class="toolbar tidytools">
-          {d && tab === 'music' && lib(d, 'music')?.found && <MoreMenu l={lib(d, 'music')} job={job} act={act} />}
+          {d && (tab === 'music' || tab === 'movies' || tab === 'tv') && lib(d, tab)?.found && <MoreMenu l={lib(d, tab)} job={job} act={act} />}
           {act.choose && !organizing && <button type="button" class="btn" title="Or drop files on Library" onClick={act.choose}>Choose files…</button>}
           <button type="button" class={'btn tidyfoldersbtn' + (folders ? ' on' : '')} aria-expanded={folders} title="The folders watched, and when they're tidied" onClick={() => setFolders(!folders)}>Folders and when…</button>
           {d && <Elsewhere.Provider value={other ? jobTitle(other.kind, other.action, other.flags || []) : ''}><Go label="Tidy up now" job={job} onClick={() => act.run('inbox', 'scan', ['--apply'])} /></Elsewhere.Provider>}

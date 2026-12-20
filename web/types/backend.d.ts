@@ -1260,6 +1260,10 @@ declare namespace library {
     tracks?: number;
     lyrics?: number;
     size?: number;
+    seasons?: number;
+    episodes?: number;
+    shrink?: string;
+    lyricsKnown?: boolean;
   }
   interface TidyItemDetail {
     id: string;
@@ -1272,6 +1276,10 @@ declare namespace library {
     tracks?: number;
     lyrics?: number;
     size?: number;
+    seasons?: number;
+    episodes?: number;
+    shrink?: string;
+    lyricsKnown?: boolean;
     folder: string;
     files: library.TidyItemFile[];
     more?: number;
@@ -1925,7 +1933,7 @@ interface Backend {
     TidyFindAlbums(arg1: string, arg2: string): Promise<media.Album[]>;
     TidyFindTitles(arg1: string, arg2: string): Promise<media.Title[]>;
     TidyItem(arg1: string, arg2: string): Promise<library.TidyItemDetail>;
-    TidyItems(arg1: string, arg2: string, arg3: string, arg4: number, arg5: number): Promise<library.TidyItems>;
+    TidyItems(arg1: string, arg2: string, arg3: string, arg4: number, arg5: number, arg6: string): Promise<library.TidyItems>;
     TidyLock(): Promise<library.TidyRunning>;
     TidyPickFolder(): Promise<string>;
     TidyPickMediaFolder(): Promise<string>;

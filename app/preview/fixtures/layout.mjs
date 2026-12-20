@@ -282,6 +282,8 @@ const layoutScreens = [
   // A library hidden: Show under the shelf; and Games with its drive away (Drive not plugged in, never Not set up).
   // Folded, as a first visit draws them: Needs you, Today, Undo and Recently done on the front page; To do on Music.
   ['Library, folded', 'tidy', async (page) => { await page.waitForSelector('#tidyNeeds .tidyfoldhead[aria-expanded="false"]', { timeout: 5000 }); }, { mock: { folded: true } }],
+  ['Library › Movies, folded', 'tidy', async (page) => { await tidyTab(page, 'Movies'); await page.waitForSelector('#tidyGenres .tidyfoldhead[aria-expanded="false"]', { timeout: 5000 }); }, { mock: { folded: true } }],
+  ['Library › TV, folded', 'tidy', async (page) => { await tidyTab(page, 'TV'); await page.waitForSelector('#tidy .tidytvtable .tidytr[title]', { timeout: 5000 }); }, { mock: { folded: true } }],
   ['Library › Music, folded', 'tidy', async (page) => { await tidyTab(page, 'Music'); await page.waitForSelector('#tidyTodo .tidyfoldhead[aria-expanded="false"]', { timeout: 5000 }); }, { mock: { folded: true } }],
   ['Library, a library hidden', 'tidy', async (page) => { await page.waitForSelector('#tidy .tidyhidden', { timeout: 5000 }); },
     { mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'comics' ? { ...l, hidden: true } : l)) } } }],

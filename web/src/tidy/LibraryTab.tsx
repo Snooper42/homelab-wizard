@@ -7,12 +7,13 @@ import { Row, Rows } from '../parts/Row';
 import { Widget } from '../finances/ui/Widget';
 import { hue } from '../finances/ui/Legend';
 import type { TidyActions, TidyJob, TidyTab } from './types';
-import { count, last, lead, lib, meterOf, n, names, reviewApplied, size, unit } from './words';
+import { count, last, lead, lib, meterOf, n, names, reviewApplied, size, things, unit } from './words';
 import { FolderGone, Go, HideButton, LibIcon, looks, OnHost } from './shared';
 import { Standing } from './Standing';
 import { MusicPage } from './Music';
 import { ours, type Todo, TodoRows, todosFor, toolFor, toolsRow } from './todos';
-import { DoneWidget, genreAsk, GenresWidget, PodcastsWidget, ShrinkWidget, SpaceWidget } from './widgets';
+import { DoneWidget, genreAsk, genresOf, GenresWidget, PodcastsWidget, ShrinkWidget, SpaceWidget } from './widgets';
+import { VideoPage } from './Video';
 
 // ------------------------------------------------------------ a book in the review
 
@@ -107,7 +108,8 @@ export function LibraryTab({ kind, d, job, act, review, reviewError, reloadRevie
   // press; where the list came from behind the ⓘ.
   const scan = last(l, 'scan')?.result;
   const gaps = kind === 'tv' && l.found ? n(scan?.missing) : 0;
-  if (gaps) {
+  // TV's page has a fold of its own for them (Missing episodes); the row is for a page without one.
+  if (gaps && kind !== 'tv') {
     const list = (scan?.missing_list || []) as { show: string; season: number | null; episodes: number[] }[];
     const where = list.slice(0, 3).map((g) => `${g.show}${g.season === 0 ? ' specials' : g.season ? ' season ' + g.season : ''}: ${g.episodes.slice(0, 6).join(', ')}${g.episodes.length > 6 ? '…' : ''}`).join(' · ');
     extra.push({ kind: 'tv', title: `${count(gaps, 'episode')} ${gaps === 1 ? 'is' : 'are'} missing from ${count(new Set(list.map((g) => g.show)).size, 'show')}`, sub: where + (list.length > 3 ? ` · and ${count(list.length - 3, 'season')} more` : ''),
@@ -178,6 +180,23 @@ export function LibraryTab({ kind, d, job, act, review, reviewError, reloadRevie
     /* Only with something in it: no card of "Nothing yet" (Library audit L13). */
     !allClear && recent && <DoneWidget key="done" d={d} job={job} act={act} kind={kind} span={1} />,
   ].filter(Boolean);
+  // Movies and TV in Music's shape (the owner's pick, Dec 20): genres not counted yet are a row in To do, not an empty card.
+  if (kind === 'movies' || kind === 'tv') {
+    const counted = last(l, 'genre-counts');
+    // Counted, and nothing had a genre: how many were read, why behind ⓘ, and the key's own field a click away.
+    const why = counted && counted.result?.why ? String(counted.result.why) : '';
+    const read = counted ? n(counted.result?.items) : 0;
+    const genreRow: Todo[] = !l.found || genresOf(d)[kind] ? [] : [{ kind, title: counted ? (read ? `No genres in ${kind === 'tv' ? count(read, 'show') : things(kind, read)}` : 'No genres found yet') : 'Count genres',
+      hint: why ? why.charAt(0).toUpperCase() + why.slice(1) : genreAsk[kind], sub: '',
+      go: { label: counted ? 'Count again' : 'Count genres', run: () => act.run(kind, 'genre-counts'), quiet: true },
+      also: /API key isn't set/.test(why) ? { label: 'Add Jellyfin’s API key', run: () => act.settings(['JELLYFIN_API_KEY']) } : undefined }];
+    return (
+      <FolderGone.Provider value={!l.found}>
+        <Standing d={d} kind={kind} act={act} />
+        {l.found && <VideoPage l={l} d={d} job={job} act={act} pace={d.settings.TIDY_TDARR_PACE} rows={[...tools, ...todos.filter((t) => !t.shrink), ...extra, ...genreRow]} />}
+      </FolderGone.Provider>
+    );
+  }
   // Music's page, as the owner picked it (Gemini's brief, Dec 20); the other libraries keep theirs until they're done the same way.
   if (kind === 'music') return (
     <FolderGone.Provider value={!l.found}>

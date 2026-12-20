@@ -6,10 +6,13 @@
 package library
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"image"
 	"image/jpeg"
 	"os"
 	"path/filepath"
@@ -42,6 +45,19 @@ type TidyItem struct {
 	Tracks int    `json:"tracks,omitempty"`
 	Lyrics int    `json:"lyrics,omitempty"`
 	Size   int64  `json:"size,omitempty"`
+	// Films and shows: a show's seasons and episodes (its video files; links and .strm streams are
+	// never counted), and whether the film or TV engine's own record has any of its videos to shrink
+	// ("could") or with Tdarr now ("shrinking"). Read only, from ~/.homelab-media/{kind}.json.
+	Seasons  int    `json:"seasons,omitempty"`
+	Episodes int    `json:"episodes,omitempty"`
+	Shrink   string `json:"shrink,omitempty"`
+	// LyricsKnown: the lyrics check has read its songs (or each has a .lrc beside it), so Lyrics is a count, not
+	// a guess; before, the table says nothing.
+	LyricsKnown bool `json:"lyricsKnown,omitempty"`
+	// videos are its video files' paths, as the engine's record keys them; tracks an album's songs, each with
+	// whether a .lrc sits beside it.
+	videos []string
+	tracks map[string]bool
 }
 
 // TidyItems is a page of a library's items, newest first, and how many match in all.
@@ -107,8 +123,10 @@ func collectionFolder(root, kind string) (string, error) {
 
 // Items is a page of a library's items, those whose title or sub has query in it (any case),
 // sorted by sortBy ("added", the default, newest first; "title", "artist", "year", "size"; a
-// leading "-" turns it round); offset and limit page through them (limit at most 200).
-func Items(root, kind, query, sortBy string, offset, limit int) (TidyItems, error) {
+// leading "-" turns it round); offset and limit page through them (limit at most 200). only
+// narrows films and shows: "could" (some video could shrink), "shrinking" (with Tdarr now),
+// "missing" (a show the last TV scan found episodes missing from); "" is all.
+func Items(root, kind, query, sortBy, only string, offset, limit int) (TidyItems, error) {
 	folder, err := collectionFolder(root, kind)
 	if err != nil {
 		return TidyItems{}, err
@@ -118,8 +136,30 @@ func Items(root, kind, query, sortBy string, offset, limit int) (TidyItems, erro
 		return TidyItems{Kind: kind, Items: []TidyItem{}}, err
 	}
 	q := strings.ToLower(strings.TrimSpace(query))
+	var states, words map[string]string
+	var missing map[string]bool
+	if kind == "music" {
+		home, _ := os.UserHomeDir()
+		words = lyricWords(home)
+	}
+	if kind == "movies" || kind == "tv" {
+		home, _ := os.UserHomeDir()
+		states = videoStates(home, kind)
+		if only == "missing" {
+			missing = missingShows(media.LoadRecord(root).Last[kind]["scan"].Result)
+		}
+	}
 	var match []TidyItem
 	for _, it := range all {
+		if states != nil {
+			it.Shrink = shrinkOf(it.videos, states)
+		}
+		if kind == "music" && len(it.tracks) > 0 {
+			it.Lyrics, it.LyricsKnown = lyricsOf(it.tracks, words)
+		}
+		if only != "" && !(only == it.Shrink || only == "missing" && (missing[it.ID] || missing[it.Title])) {
+			continue
+		}
 		if q == "" || strings.Contains(strings.ToLower(it.Title+" "+it.Sub), q) {
 			match = append(match, it)
 		}
@@ -235,26 +275,129 @@ func hasExt(files []os.DirEntry, exts []string) bool {
 	return false
 }
 
-// trackFigures counts an album's tracks, those with lyrics beside them (.lrc), and its size.
-func trackFigures(files []os.DirEntry) (tracks, lyrics int, size int64) {
+// videoFiles is a film's or show's video files (a show's seasons a level down), never a link or
+// a .strm stream (dirs keeps regular files only), nor a sample; and their size.
+func videoFiles(dir string, depth int) (paths []string, size int64) {
+	subs, files := dirs(dir)
+	for _, f := range files {
+		x := strings.ToLower(filepath.Ext(f.Name()))
+		if !slices.Contains(videoExts, x) || strings.Contains(strings.ToLower(f.Name()), "sample") {
+			continue
+		}
+		paths = append(paths, filepath.Join(dir, f.Name()))
+		if info, err := f.Info(); err == nil {
+			size += info.Size()
+		}
+	}
+	if depth > 1 {
+		for _, d := range subs {
+			p, n := videoFiles(filepath.Join(dir, d.Name()), depth-1)
+			paths, size = append(paths, p...), size+n
+		}
+	}
+	return paths, size
+}
+
+// videoStates is the film or TV engine's word on each video it has read (lean, bloated, queued,
+// failed), by path: its own record, read only.
+func videoStates(home, kind string) map[string]string {
+	out := map[string]string{}
+	data, err := os.ReadFile(filepath.Join(home, ".homelab-media", kind+".json"))
+	if err != nil {
+		return out
+	}
+	var st struct {
+		Files map[string]struct{ Status string } `json:"files"`
+	}
+	if json.Unmarshal(data, &st) == nil {
+		for p, f := range st.Files {
+			out[p] = f.Status
+		}
+	}
+	return out
+}
+
+// shrinkOf is a film's or show's state from its videos': shrinking if any is with Tdarr, could if
+// any could shrink, else nothing to say.
+func shrinkOf(videos []string, states map[string]string) string {
+	could := false
+	for _, v := range videos {
+		switch states[v] {
+		case "queued":
+			return "shrinking"
+		case "bloated":
+			could = true
+		}
+	}
+	if could {
+		return "could"
+	}
+	return ""
+}
+
+// missingShows is the shows the last TV scan found episodes missing from (its missing_list).
+func missingShows(result map[string]any) map[string]bool {
+	out := map[string]bool{}
+	list, _ := result["missing_list"].([]any)
+	for _, g := range list {
+		if m, ok := g.(map[string]any); ok {
+			if show, ok := m["show"].(string); ok {
+				out[show] = true
+			}
+		}
+	}
+	return out
+}
+
+// trackFigures counts an album's tracks, and its size; and each track's path, with whether a .lrc sits beside it.
+func trackFigures(dir string, files []os.DirEntry) (tracks int, paths map[string]bool, size int64) {
 	lrc := map[string]bool{}
 	for _, f := range files {
 		if strings.EqualFold(filepath.Ext(f.Name()), ".lrc") {
 			lrc[strings.TrimSuffix(f.Name(), filepath.Ext(f.Name()))] = true
 		}
 	}
+	paths = map[string]bool{}
 	for _, f := range files {
 		if info, err := f.Info(); err == nil {
 			size += info.Size()
 		}
 		if slices.Contains(audioExts, strings.ToLower(filepath.Ext(f.Name()))) {
 			tracks++
-			if lrc[strings.TrimSuffix(f.Name(), filepath.Ext(f.Name()))] {
-				lyrics++
-			}
+			paths[filepath.Join(dir, f.Name())] = lrc[strings.TrimSuffix(f.Name(), filepath.Ext(f.Name()))]
 		}
 	}
-	return tracks, lyrics, size
+	return tracks, paths, size
+}
+
+// lyricWords is the lyrics check's word on each song it has read (synced, plain, instrumental, none), by
+// path: its own record (~/.homelab-media/lyrics-songs.json), read only. Most lyrics are written into the
+// songs, so a .lrc count alone says almost every album has none.
+func lyricWords(home string) map[string]string {
+	data, err := os.ReadFile(filepath.Join(home, ".homelab-media", "lyrics-songs.json"))
+	if err != nil {
+		return nil
+	}
+	var out map[string]string
+	if json.Unmarshal(data, &out) != nil {
+		return nil
+	}
+	return out
+}
+
+// lyricsOf is how many of an album's songs have lyrics (a .lrc beside it, or the check's synced, plain or
+// instrumental), and whether that's known: the check read one of them, or every one has a .lrc.
+func lyricsOf(tracks map[string]bool, words map[string]string) (n int, known bool) {
+	lrcAll := true
+	for p, lrc := range tracks {
+		w, read := words[p]
+		known = known || read
+		lrcAll = lrcAll && lrc
+		if lrc || w == "synced" || w == "plain" || w == "instrumental" {
+			n++
+		}
+	}
+	return n, known || lrcAll
 }
 
 // titleYear splits "Heat (1995)" into "Heat" and "1995".
@@ -278,8 +421,11 @@ func join(parts ...string) string {
 // readCollection reads a library's items by how its folder is laid out.
 func readCollection(folder, kind string) []TidyItem {
 	items := []TidyItem{}
+	// An album or audiobook may keep its cover inside its first track: offered, and looked for only when its row
+	// shows (ItemCover); a row with none keeps its blank square.
+	inside := kind == "music" || kind == "audiobooks"
 	add := func(id, title, sub string, added int64, dir string) {
-		items = append(items, TidyItem{ID: id, Title: title, Sub: sub, Added: added, Cover: dir != "" && hasCover(dir)})
+		items = append(items, TidyItem{ID: id, Title: title, Sub: sub, Added: added, Cover: dir != "" && (inside || hasCover(dir))})
 	}
 	top, loose := dirs(folder)
 	switch kind {
@@ -300,7 +446,7 @@ func readCollection(folder, kind string) []TidyItem {
 					add(a.Name()+"/"+b.Name(), t, join(a.Name(), y), modOf(b), bdir)
 					it := &items[len(items)-1]
 					it.Artist, it.Year = a.Name(), y
-					it.Tracks, it.Lyrics, it.Size = trackFigures(tracks)
+					it.Tracks, it.tracks, it.Size = trackFigures(bdir, tracks)
 				}
 			}
 		}
@@ -314,18 +460,28 @@ func readCollection(folder, kind string) []TidyItem {
 			dir := filepath.Join(folder, d.Name())
 			t, y := titleYear(d.Name())
 			sub := y
-			if kind == "tv" {
-				seasons, _ := dirs(dir)
-				if n := len(seasons); n > 0 {
-					sub = join(y, plural(n, "season"))
-				}
+			seasons, _ := dirs(dir)
+			if kind == "tv" && len(seasons) > 0 {
+				sub = join(y, plural(len(seasons), "season"))
 			}
 			add(d.Name(), t, sub, modOf(d), dir)
+			it := &items[len(items)-1]
+			it.Year = y
+			it.videos, it.Size = videoFiles(dir, 3)
+			if kind == "tv" {
+				it.Seasons, it.Episodes = len(seasons), len(it.videos)
+			}
 		}
 		for _, f := range loose {
 			if slices.Contains(videoExts, strings.ToLower(filepath.Ext(f.Name()))) {
 				t, y := titleYear(strings.TrimSuffix(f.Name(), filepath.Ext(f.Name())))
 				add(f.Name(), t, y, modOf(f), "")
+				it := &items[len(items)-1]
+				it.Year = y
+				if info, err := f.Info(); err == nil {
+					it.Size = info.Size()
+				}
+				it.videos = []string{filepath.Join(folder, f.Name())}
 			}
 		}
 	case "books":
@@ -512,6 +668,11 @@ func ItemCover(root, kind, id string) string {
 		return ""
 	}
 	src := coverIn(p, entries, artNames)
+	// No cover file: the picture inside the album's first track (the music clean-up embeds the art).
+	embedded := false
+	if src == "" && (kind == "music" || kind == "audiobooks") {
+		src, embedded = firstTrack(p, entries), true
+	}
 	if src == "" {
 		return ""
 	}
@@ -519,14 +680,21 @@ func ItemCover(root, kind, id string) string {
 	if err != nil {
 		return ""
 	}
-	sum := sha256.Sum256([]byte(fmt.Sprintf("%s\x00%d\x00%d", src, fi.Size(), fi.ModTime().UnixNano())))
+	sum := sha256.Sum256([]byte(fmt.Sprintf("%s\x00%d\x00%d\x00%v", src, fi.Size(), fi.ModTime().UnixNano(), embedded)))
 	out := filepath.Join(CoverDir(), hex.EncodeToString(sum[:12])+".jpg")
 	if _, err := os.Stat(out); err == nil {
 		now := time.Now()
 		_ = os.Chtimes(out, now, now) // used: kept longest
 		return out
 	}
-	img := shrink(src, artEdge)
+	var img image.Image
+	if embedded {
+		if art := embeddedArt(src); art != nil {
+			img = shrinkFrom(bytes.NewReader(art), artEdge)
+		}
+	} else {
+		img = shrink(src, artEdge)
+	}
 	if img == nil {
 		return ""
 	}

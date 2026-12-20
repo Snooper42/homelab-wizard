@@ -100,6 +100,28 @@ class Lyrics(Base):
         self.assertEqual((res["cleaned"], res["synced"], res["added"]), (1, 1, 0))
         self.assertIn("each is on its own line under its original now", self.out.getvalue())
 
+    def test_each_songs_word_is_kept_for_librarys_albums_table(self):
+        # Most lyrics are written into the songs, so Library can't count .lrc files: the check keeps each song's
+        # word (synced, plain, instrumental, none) in its own folder, merged with an earlier run's, gone songs dropped.
+        a = self.touch(self.lib["music"] / "A" / "B" / "01 Synced.mp3")
+        b = self.touch(self.lib["music"] / "A" / "B" / "02 Plain.mp3")
+        c = self.touch(self.lib["music"] / "A" / "B" / "03 None.mp3")
+        d = self.touch(self.lib["music"] / "A" / "B" / "04 Song (Instrumental).mp3")
+        have = {a: ("[00:01.00] x", True), b: ("words", False), c: ("", False), d: ("", False)}
+        mock.patch.object(music_tidy_lyrics, "need").start()
+        mock.patch.object(music_tidy_lyrics, "song_info", side_effect=lambda p: {"title": p.stem[3:], "artist": "A", "album": "B", "duration": 200}).start()
+        mock.patch.object(music_tidy_lyrics, "read_lyrics", side_effect=lambda p: have[p]).start()
+        writes = []
+        mock.patch.object(music_tidy_lyrics, "write_lyrics", side_effect=lambda p, t, w: writes.append(p)).start()
+        gone = str(self.lib["music"] / "A" / "B" / "05 Gone.mp3")
+        path = music_tidy_lyrics._songs_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({gone: "synced", str(c): "plain"}), encoding="utf-8")
+        music_tidy_lyrics.lyrics(mock.Mock(library=None, check=True), files=[a, b, c, d])
+        kept = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(kept, {str(a): "synced", str(b): "plain", str(c): "none", str(d): "instrumental"})
+        self.assertEqual(writes, [], "a check writes nothing to the songs")
+
     def test_the_check_counts_songs_with_two_languages_on_a_line(self):
         # The check changes nothing, but says how many songs a run would set apart, so Tidy Up's Overview
         # can offer it even when every song has lyrics already.

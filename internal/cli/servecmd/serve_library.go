@@ -76,12 +76,16 @@ func (h *Cmd) libraryMethods() map[string]companion.Method {
 			return library.Artwork(root, kind), nil
 		}),
 		"TidyItems": read(func(_ context.Context, args []json.RawMessage) (any, error) {
-			var kind, query, sortBy string
+			var kind, query, sortBy, only string
 			var offset, limit int
 			if arg(args, 0, &kind) != nil || arg(args, 1, &query) != nil || arg(args, 2, &sortBy) != nil || arg(args, 3, &offset) != nil || arg(args, 4, &limit) != nil {
 				return nil, errors.New("Library didn't get what it needs for that")
 			}
-			return library.Items(root, kind, query, sortBy, offset, limit)
+			// Films' and shows' filter (Could shrink, Shrinking, Missing): a window from before it sends none.
+			if len(args) > 5 && arg(args, 5, &only) != nil {
+				return nil, errors.New("Library didn't get what it needs for that")
+			}
+			return library.Items(root, kind, query, sortBy, only, offset, limit)
 		}),
 		"TidyItem": read(func(_ context.Context, args []json.RawMessage) (any, error) {
 			var kind, id string

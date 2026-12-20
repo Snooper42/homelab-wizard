@@ -98,8 +98,15 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0086 | Library's pages on one shell not yet seen in the real Mac app | Low | MERGED |
 | ISSUE-0087 | Games' box art not yet read from the real Mac's RomM | Low | MERGED |
 | ISSUE-0088 | Library's new front page, folds and Music's album table not yet seen with the real Mac's libraries | Medium | MERGED |
+| ISSUE-0089 | Movies' and TV's tables and shrink filters not yet seen with the real Mac's libraries and Tdarr | Medium | MERGED |
 
 ---
+
+## ISSUE-0089: Movies' and TV's tables and shrink filters not yet seen with the real Mac's libraries and Tdarr
+
+The owner's pick (Dec 20, with no state column): Movies and TV (`web/src/tidy/Video.tsx`, `Table.tsx`) open on one line for Tdarr's shrinking (the Shrinking card's figures; when all are done, how long each and Tdarr's codec and languages on hover), then *To do*, *Genres* (a list: each genre, its count and share), TV's *Missing episodes* (from the last scan's list; Sonarr or file-name gaps on hover) and *Recently done*, folded, then a table. `TidyItems` lists each film or show folder with its year, size, and a show's seasons and episodes, counting regular video files only (no links, no `.strm`, no samples), and narrows it by `only`: *could* or *shrinking* from the film or TV engine's own record (`~/.homelab-media/movies.json` or `tv.json`, each video's `status`, read and never written), *missing* from the last TV scan's `missing_list`. The Space card is gone; nothing that shrinks, collects or removes changed.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** open Library › Movies while Tdarr shrinks: the line names the film and how far; *Could shrink N* shows only the films the last scan marked, *Shrinking N* those with Tdarr; sizes near Finder's. Library › TV after a scan with gaps: *Missing episodes* lists them, and *Missing* shows those shows. A Decypharr film (a link) is listed with no size, and is never under *Could shrink*. Library › Music: after **Lyrics › Check again**, albums read like *14/16* (not *0/16*), and covers show for albums whose art is inside the songs; Finder shows the songs' modified dates unchanged.
 
 ## ISSUE-0088: Library's new front page, folds and Music's album table not yet seen with the real Mac's libraries
 

@@ -10,6 +10,7 @@ import (
 	"image"
 	"image/jpeg"
 	_ "image/png" // covers saved as PNG
+	"io"
 	"os"
 	"path/filepath"
 	"slices"
@@ -178,7 +179,13 @@ func shrink(path string, edge int) image.Image {
 		return nil
 	}
 	defer f.Close()
-	src, _, err := image.Decode(f)
+	return shrinkFrom(f, edge)
+}
+
+// shrinkFrom decodes a picture (a file, or one a song keeps inside itself) and shrinks it to edge pixels on
+// its long side.
+func shrinkFrom(r io.Reader, edge int) image.Image {
+	src, _, err := image.Decode(r)
 	if err != nil {
 		return nil
 	}

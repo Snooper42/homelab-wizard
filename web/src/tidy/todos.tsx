@@ -27,6 +27,8 @@ export interface Todo {
   warn?: boolean;
   /** A drive or a folder away: fixed (plugged in, or chosen), not OK'd, so not in the count of things that need your OK. */
   away?: boolean;
+  /** A second, quieter button beside go (Add Jellyfin's API key beside Count again). */
+  also?: { label: string; run: () => void };
   /** Music's next swap step: Music's page shows it in the steps' bar, not its To do. */
   step?: boolean;
 }

@@ -18,9 +18,10 @@ export const libraryPlacesSmokes = [
     await page.waitForSelector('#tidy .notice:has-text("Audiobooks: folder not found")', { timeout: 3000 });
     if (await page.$('#tidy .fx-board button:enabled')) throw new Error('something can run on a folder that is not there');
     await tidyTab(page, 'Movies');
-    await page.waitForSelector('#tidy .tidyneeds', { timeout: 3000 });
+    await page.waitForSelector('#tidy .tidyfilmtable', { timeout: 3000 });
     if (await page.$('#tidy .notice:has-text("folder isn\'t there")')) throw new Error('a library that is there says it is not');
-    if (await page.isDisabled('#tidy .tidyneeds button:text-is("Scan again")')) throw new Error('Movies cannot scan');
+    await page.click('#tidy .tidymore > button');
+    if (await page.isDisabled('#tidy .tidymoremenu [role=menuitem]:text-is("Scan again")')) throw new Error('Movies cannot scan');
   } },
   // Piece 4, Where should your libraries live?: the first time it comes first;
   // after, the Inbox's Change where your libraries live… opens it. Each drive with its space and what's on it (the
