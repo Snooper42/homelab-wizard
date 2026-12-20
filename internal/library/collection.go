@@ -6,11 +6,13 @@
 package library
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"image"
 	"image/jpeg"
 	"os"
 	"path/filepath"
@@ -49,8 +51,13 @@ type TidyItem struct {
 	Seasons  int    `json:"seasons,omitempty"`
 	Episodes int    `json:"episodes,omitempty"`
 	Shrink   string `json:"shrink,omitempty"`
-	// videos are its video files' paths, as the engine's record keys them.
+	// LyricsKnown: the lyrics check has read its songs (or each has a .lrc beside it), so Lyrics is a count, not
+	// a guess; before, the table says nothing.
+	LyricsKnown bool `json:"lyricsKnown,omitempty"`
+	// videos are its video files' paths, as the engine's record keys them; tracks an album's songs, each with
+	// whether a .lrc sits beside it.
 	videos []string
+	tracks map[string]bool
 }
 
 // TidyItems is a page of a library's items, newest first, and how many match in all.
@@ -129,8 +136,12 @@ func Items(root, kind, query, sortBy, only string, offset, limit int) (TidyItems
 		return TidyItems{Kind: kind, Items: []TidyItem{}}, err
 	}
 	q := strings.ToLower(strings.TrimSpace(query))
-	var states map[string]string
+	var states, words map[string]string
 	var missing map[string]bool
+	if kind == "music" {
+		home, _ := os.UserHomeDir()
+		words = lyricWords(home)
+	}
 	if kind == "movies" || kind == "tv" {
 		home, _ := os.UserHomeDir()
 		states = videoStates(home, kind)
@@ -142,6 +153,9 @@ func Items(root, kind, query, sortBy, only string, offset, limit int) (TidyItems
 	for _, it := range all {
 		if states != nil {
 			it.Shrink = shrinkOf(it.videos, states)
+		}
+		if kind == "music" && len(it.tracks) > 0 {
+			it.Lyrics, it.LyricsKnown = lyricsOf(it.tracks, words)
 		}
 		if only != "" && !(only == it.Shrink || only == "missing" && (missing[it.ID] || missing[it.Title])) {
 			continue
@@ -335,26 +349,55 @@ func missingShows(result map[string]any) map[string]bool {
 	return out
 }
 
-// trackFigures counts an album's tracks, those with lyrics beside them (.lrc), and its size.
-func trackFigures(files []os.DirEntry) (tracks, lyrics int, size int64) {
+// trackFigures counts an album's tracks, and its size; and each track's path, with whether a .lrc sits beside it.
+func trackFigures(dir string, files []os.DirEntry) (tracks int, paths map[string]bool, size int64) {
 	lrc := map[string]bool{}
 	for _, f := range files {
 		if strings.EqualFold(filepath.Ext(f.Name()), ".lrc") {
 			lrc[strings.TrimSuffix(f.Name(), filepath.Ext(f.Name()))] = true
 		}
 	}
+	paths = map[string]bool{}
 	for _, f := range files {
 		if info, err := f.Info(); err == nil {
 			size += info.Size()
 		}
 		if slices.Contains(audioExts, strings.ToLower(filepath.Ext(f.Name()))) {
 			tracks++
-			if lrc[strings.TrimSuffix(f.Name(), filepath.Ext(f.Name()))] {
-				lyrics++
-			}
+			paths[filepath.Join(dir, f.Name())] = lrc[strings.TrimSuffix(f.Name(), filepath.Ext(f.Name()))]
 		}
 	}
-	return tracks, lyrics, size
+	return tracks, paths, size
+}
+
+// lyricWords is the lyrics check's word on each song it has read (synced, plain, instrumental, none), by
+// path: its own record (~/.homelab-media/lyrics-songs.json), read only. Most lyrics are written into the
+// songs, so a .lrc count alone says almost every album has none.
+func lyricWords(home string) map[string]string {
+	data, err := os.ReadFile(filepath.Join(home, ".homelab-media", "lyrics-songs.json"))
+	if err != nil {
+		return nil
+	}
+	var out map[string]string
+	if json.Unmarshal(data, &out) != nil {
+		return nil
+	}
+	return out
+}
+
+// lyricsOf is how many of an album's songs have lyrics (a .lrc beside it, or the check's synced, plain or
+// instrumental), and whether that's known: the check read one of them, or every one has a .lrc.
+func lyricsOf(tracks map[string]bool, words map[string]string) (n int, known bool) {
+	lrcAll := true
+	for p, lrc := range tracks {
+		w, read := words[p]
+		known = known || read
+		lrcAll = lrcAll && lrc
+		if lrc || w == "synced" || w == "plain" || w == "instrumental" {
+			n++
+		}
+	}
+	return n, known || lrcAll
 }
 
 // titleYear splits "Heat (1995)" into "Heat" and "1995".
@@ -378,8 +421,11 @@ func join(parts ...string) string {
 // readCollection reads a library's items by how its folder is laid out.
 func readCollection(folder, kind string) []TidyItem {
 	items := []TidyItem{}
+	// An album or audiobook may keep its cover inside its first track: offered, and looked for only when its row
+	// shows (ItemCover); a row with none keeps its blank square.
+	inside := kind == "music" || kind == "audiobooks"
 	add := func(id, title, sub string, added int64, dir string) {
-		items = append(items, TidyItem{ID: id, Title: title, Sub: sub, Added: added, Cover: dir != "" && hasCover(dir)})
+		items = append(items, TidyItem{ID: id, Title: title, Sub: sub, Added: added, Cover: dir != "" && (inside || hasCover(dir))})
 	}
 	top, loose := dirs(folder)
 	switch kind {
@@ -400,7 +446,7 @@ func readCollection(folder, kind string) []TidyItem {
 					add(a.Name()+"/"+b.Name(), t, join(a.Name(), y), modOf(b), bdir)
 					it := &items[len(items)-1]
 					it.Artist, it.Year = a.Name(), y
-					it.Tracks, it.Lyrics, it.Size = trackFigures(tracks)
+					it.Tracks, it.tracks, it.Size = trackFigures(bdir, tracks)
 				}
 			}
 		}
@@ -622,6 +668,11 @@ func ItemCover(root, kind, id string) string {
 		return ""
 	}
 	src := coverIn(p, entries, artNames)
+	// No cover file: the picture inside the album's first track (the music clean-up embeds the art).
+	embedded := false
+	if src == "" && (kind == "music" || kind == "audiobooks") {
+		src, embedded = firstTrack(p, entries), true
+	}
 	if src == "" {
 		return ""
 	}
@@ -629,14 +680,21 @@ func ItemCover(root, kind, id string) string {
 	if err != nil {
 		return ""
 	}
-	sum := sha256.Sum256([]byte(fmt.Sprintf("%s\x00%d\x00%d", src, fi.Size(), fi.ModTime().UnixNano())))
+	sum := sha256.Sum256([]byte(fmt.Sprintf("%s\x00%d\x00%d\x00%v", src, fi.Size(), fi.ModTime().UnixNano(), embedded)))
 	out := filepath.Join(CoverDir(), hex.EncodeToString(sum[:12])+".jpg")
 	if _, err := os.Stat(out); err == nil {
 		now := time.Now()
 		_ = os.Chtimes(out, now, now) // used: kept longest
 		return out
 	}
-	img := shrink(src, artEdge)
+	var img image.Image
+	if embedded {
+		if art := embeddedArt(src); art != nil {
+			img = shrinkFrom(bytes.NewReader(art), artEdge)
+		}
+	} else {
+		img = shrink(src, artEdge)
+	}
 	if img == nil {
 		return ""
 	}

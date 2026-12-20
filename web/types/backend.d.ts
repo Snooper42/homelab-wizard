@@ -1263,6 +1263,7 @@ declare namespace library {
     seasons?: number;
     episodes?: number;
     shrink?: string;
+    lyricsKnown?: boolean;
   }
   interface TidyItemDetail {
     id: string;
@@ -1278,6 +1279,7 @@ declare namespace library {
     seasons?: number;
     episodes?: number;
     shrink?: string;
+    lyricsKnown?: boolean;
     folder: string;
     files: library.TidyItemFile[];
     more?: number;

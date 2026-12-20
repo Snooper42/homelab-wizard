@@ -14,7 +14,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
   const tidyMadeUp = (kind, n) => Array.from({ length: n }, (_, i) => {
     const [t, artist, year, tracks, lyrics] = tidyAlbums[i % tidyAlbums.length];
     const title = i < tidyAlbums.length ? t : `${t} (Deluxe ${Math.floor(i / tidyAlbums.length) + 1})`;
-    return { id: `${artist}/${title} (${year})`, title, sub: `${artist} · ${year}`, artist, year, tracks, lyrics, size: tracks * 31e6 + i * 1e6, added: Math.floor(Date.now() / 1000) - i * 3600, cover: i % 9 !== 8 };
+    return { id: `${artist}/${title} (${year})`, title, sub: `${artist} · ${year}`, artist, year, tracks, lyrics, lyricsKnown: i % 10 !== 9, size: tracks * 31e6 + i * 1e6, added: Math.floor(Date.now() / 1000) - i * 3600, cover: i % 9 !== 8 };
   });
   // Films and shows (Movies' and TV's tables): their year or seasons and episodes, size, and the engine's word on them.
   const tidyFilms = [['Heat', '1995', 42.1e9, 'shrinking'], ['Dune: Part Two', '2024', 18.4e9, 'could'], ['Arrival', '2016', 9.2e9, ''], ['Blade Runner 2049', '2017', 31.7e9, 'could'], ['Spirited Away', '2001', 6.8e9, ''], ['The Thing', '1982', 24e9, 'shrinking'], ['Paddington 2', '2017', 7.1e9, ''], ['Parasite', '2019', 8.9e9, ''], ['Mad Max: Fury Road', '2015', 27.5e9, 'could'], ['Past Lives', '2023', 5.4e9, ''], ['Ronin', '1998', 12.2e9, ''], ['Alien', '1979', 22.8e9, 'could']];

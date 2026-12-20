@@ -724,6 +724,11 @@ export const libraryTabsSmokes = [
     await page.waitForSelector('#tidy .tidyempty:has-text("No album matches")', { timeout: 3000 });
     await page.fill('#tidy .tidyalbums input[type=search]', 'Rumours');
     await page.waitForSelector('#tidy .tidytr[title]:has-text("Rumours") .warn:text-is("0/11")', { timeout: 3000 });
+    // An album the lyrics check hasn't read yet: a dash, not a made-up 0 in amber (the owner, Dec 20: "the lyrics
+    // counter is incorrect"; most lyrics are written into the songs, so .lrc files alone said 0 everywhere).
+    await page.fill('#tidy .tidyalbums input[type=search]', 'Lemonade');
+    await page.waitForFunction(() => { const r = document.querySelector('#tidy .tidytr[title="Beyoncé/Lemonade (2016)"]'); return r && r.children[4].textContent === '—' && !r.children[4].classList.contains('warn'); }, null, { timeout: 3000 })
+      .catch(async () => { throw new Error('Lemonade, never checked: ' + await page.textContent('#tidy .tidytr[title="Beyoncé/Lemonade (2016)"]')); });
   } },
   // The first read of a big library on a USB drive takes a while (the owner, Dec 20: "it just took a bit to index"): the
   // table says it is reading, not an empty table, then the albums.

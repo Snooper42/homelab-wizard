@@ -240,6 +240,30 @@ def _save_not_found(seen):
         ui.to_log("NOTE   couldn't keep the songs LRCLIB has no lyrics for: %s" % e)
 
 
+def _songs_path():
+    """Each song's lyrics word, by path, for Library's albums table (~/.homelab-media/lyrics-songs.json)."""
+    return mo.state_dir() / "lyrics-songs.json"
+
+
+def _save_songs(songs, lib):
+    """Merged into what an earlier run kept (a run over a few files keeps the rest); songs gone from the
+    library dropped. Written whole to a new file, then put in place."""
+    p = _songs_path()
+    try:
+        old = json.loads(p.read_text(encoding="utf-8"))
+        old = old if isinstance(old, dict) else {}
+    except (OSError, ValueError):
+        old = {}
+    old.update(songs)
+    keep = {k: v for k, v in old.items() if Path(k).exists()}
+    tmp = p.with_suffix(".tmp")
+    try:
+        tmp.write_text(json.dumps(keep, sort_keys=True), encoding="utf-8")
+        tmp.replace(p)
+    except OSError as e:
+        ui.to_log("NOTE   couldn't keep each song's lyrics word: %s" % e)
+
+
 def lyrics(args, files=None):
     need(["mutagen"])
     lib = music_lib(args)
@@ -258,6 +282,9 @@ def lyrics(args, files=None):
     # to_clean: songs a check found with a translation after a caret on each line, which a run sets apart.
     added = upgraded = failed = already = cleaned = to_clean = 0
     seen = _load_not_found()
+    # Each song's word, for Library's albums table (how many of an album's songs have lyrics): synced, plain,
+    # instrumental, or none. Kept in this engine's own folder, never beside the music.
+    songs = {}
 
     def tidy(p, text):
         """The song's own lyrics, each translation after a caret on a line of its own. Whether it was."""
@@ -284,11 +311,14 @@ def lyrics(args, files=None):
             info = song_info(p)
             if not info or not info["title"]:
                 counts["untagged"] += 1
+                songs[str(p)] = "none"
                 continue
             if skip_instr and INSTRUMENTAL_RE.search(info["title"]):
                 counts["instrumental"] += 1
+                songs[str(p)] = "instrumental"
                 continue
             text, synced = read_lyrics(p)
+            songs[str(p)] = "synced" if synced else "plain" if text.strip() else "none"
             # The song's own lyrics are set right first, whatever LRCLIB answers, or if it doesn't (a check
             # only counts them).
             if tidy(p, text):
@@ -313,6 +343,7 @@ def lyrics(args, files=None):
             time.sleep(0.2)  # LRCLIB is free: one question at a time
             if found and found.get("instrumental"):
                 counts["instrumental"] += 1
+                songs[str(p)] = "instrumental"
                 continue
             new = (found or {}).get("syncedLyrics") if prefer_synced else None
             new = new or (None if text.strip() else (found or {}).get("plainLyrics"))
@@ -327,11 +358,13 @@ def lyrics(args, files=None):
                 failed += 1
                 continue
             seen.pop(str(p), None)
+            songs[str(p)] = "synced" if is_synced(new) else "plain"
             counts["synced" if is_synced(new) else "plain"] += 1
             if text.strip():
                 upgraded += 1  # plain lyrics replaced by time-synced ones
             else:
                 added += 1
+    _save_songs(songs, lib)
     if tidy_only:
         ui.ok("Two languages on one line set apart in %s songs" % mc.fmt_n(cleaned))
         if failed:

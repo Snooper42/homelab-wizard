@@ -27112,7 +27112,9 @@ ${pays}
       { sort: "title", label: "Album", cell: (it) => it.title },
       { sort: "artist", label: "Artist", cell: (it) => it.artist || it.sub },
       { sort: "year", label: "Year", r: true, cell: (it) => it.year || "" },
-      { label: "Lyrics", r: true, cell: (it) => it.tracks ? `${it.lyrics || 0}/${it.tracks}` : "—", cls: (it) => it.tracks && !it.lyrics ? "warn" : "muted" },
+      // How many songs have lyrics, from the lyrics check's record (most are written into the songs): a dash
+      // until a check has read the album, amber with none.
+      { label: "Lyrics", r: true, cell: (it) => it.tracks && it.lyricsKnown ? `${it.lyrics || 0}/${it.tracks}` : "—", cls: (it) => it.tracks && it.lyricsKnown && !it.lyrics ? "warn" : "muted" },
       { sort: "size", label: "Size", r: true, cell: (it) => it.size ? size(it.size) : "" }
     ] });
   }

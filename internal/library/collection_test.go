@@ -1,6 +1,7 @@
 package library
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -50,7 +51,8 @@ func TestItemsReadEachLayout(t *testing.T) {
 	touch(t, filepath.Join(media, "games", "roms", "psx", "Final Fantasy VII (USA) (Disc 1) (Track 1).bin"), time.Hour)
 	touch(t, filepath.Join(media, "games", "roms", "snes", "Super Metroid (USA).sfc"), time.Hour)
 	want := map[string][]string{
-		"music":  {"OK Computer|Radiohead · 1997|cover", "Illmatic|Nas · 1994|"},
+		// Every album is offered a cover: one with no cover file may keep it inside its first track (ItemCover).
+		"music":  {"OK Computer|Radiohead · 1997|cover", "Illmatic|Nas · 1994|cover"},
 		"movies": {"Heat|1995|"},
 		"tv":     {"Severance|2 seasons|"},
 		"books":  {"Project Hail Mary|Andy Weir|"},
@@ -286,5 +288,48 @@ func TestMissingShows(t *testing.T) {
 	}
 	if len(missingShows(nil)) != 0 {
 		t.Error("nil result")
+	}
+}
+
+// Lyrics written into the songs (the usual way) are counted from the lyrics check's own record, not .lrc files
+// alone; before a check has read an album, its count is unknown rather than 0.
+func TestItemsLyricsFromTheChecksRecord(t *testing.T) {
+	root, media := collectionHome(t)
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	ok := filepath.Join(media, "music", "Radiohead", "OK Computer (1997)")
+	a, b, c := filepath.Join(ok, "01 Airbag.flac"), filepath.Join(ok, "02 Paranoid Android.flac"), filepath.Join(ok, "03 Fitter Happier.flac")
+	for _, p := range []string{a, b, c} {
+		touch(t, p, time.Hour)
+	}
+	touch(t, filepath.Join(media, "music", "Abba", "Gold (1992)", "01 Dancing Queen.mp3"), 2*time.Hour)
+	_ = os.MkdirAll(filepath.Join(home, ".homelab-media"), 0o755)
+	rec := map[string]string{a: "synced", b: "plain", c: "instrumental"}
+	data, _ := json.Marshal(rec)
+	if err := os.WriteFile(filepath.Join(home, ".homelab-media", "lyrics-songs.json"), data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	got, err := Items(root, "music", "", "title", "", 0, 10)
+	if err != nil || got.Total != 2 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	gold, okc := got.Items[0], got.Items[1]
+	if okc.Lyrics != 3 || !okc.LyricsKnown || okc.Tracks != 3 {
+		t.Errorf("OK Computer: %+v", okc)
+	}
+	if gold.LyricsKnown || gold.Lyrics != 0 {
+		t.Errorf("Gold, never checked, has a count: %+v", gold)
+	}
+}
+
+func TestLyricsOf(t *testing.T) {
+	if n, known := lyricsOf(map[string]bool{"a": true, "b": true}, nil); n != 2 || !known {
+		t.Errorf("every song with a .lrc: %d %v", n, known)
+	}
+	if n, known := lyricsOf(map[string]bool{"a": false, "b": true}, nil); n != 1 || known {
+		t.Errorf("one .lrc, never checked: %d %v", n, known)
+	}
+	if n, known := lyricsOf(map[string]bool{"a": false, "b": false}, map[string]string{"a": "none", "b": "plain"}); n != 1 || !known {
+		t.Errorf("checked: %d %v", n, known)
 	}
 }
