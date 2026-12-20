@@ -4200,3 +4200,15 @@ html:not(.companion) nav[aria-label="Screens"] { overflow:clip; }
 /* Home › Backups' Each app: a time, a size and a count each on one line (Last backup wrapped over three in a 1100px window),
  * while the page has room; big text in the smallest window wraps them rather than push the table sideways. */
 @container (min-width: 560px) { table.copies tr.copy :is(td.when, td.size, td.kept) { white-space:nowrap; } }
+
+/* The background job's card in the sidebar keeps one look (the owner, Dec 19: it flipped between a big white card and a
+ * small grey one while Update all ran). The Mac sidebar's button rules (html.os-mac:not(.companion) nav button, its
+ * :hover) tied with the card's and came later, so hovering, or the pointer resting near it as it redrew, swapped its
+ * padding, size, border and background. Scoped to #bgJob, the card's own win in every state; a hover only tints it. */
+#bgJob .bgjob button.bgopen, #bgJob .bgjob button.bgopen:hover, #bgJob .bgjob button.bgopen:active {
+  display:flex; flex-direction:column; align-items:stretch; gap:5px; width:100%; margin:0; padding:9px 10px;
+  border:1px solid var(--line); border-radius:10px; background:var(--panel); color:var(--text);
+  font-size:12px; font-weight:400; line-height:1.35; text-align:left; box-shadow:none; transition:background-color .12s;
+}
+#bgJob .bgjob button.bgopen:hover { background:color-mix(in srgb, var(--panel) 94%, var(--text)); }
+#bgJob .bgjob button.bgopen .bgtitle { font-size:12px; font-weight:600; }

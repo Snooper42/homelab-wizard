@@ -134,6 +134,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 ### Fixed
 
 <!-- The iPhone and iPad app (lane 4): add a line just below this one. -->
+- **The background job's card holds still:** while an update runs with its sheet hidden, the card in the sidebar keeps one size and look, hovered or not, and once done; its tooltip is gone.
 - **Steady from screen to screen:** on the Mac, Settings no longer draws the sidebar's Home, Library and Finances and the page higher than the other screens do; Home › Backups' *Last backup* stays on one line.
 - **Home holds still while apps update:** an app being updated in the background says *Updating*; its category no longer flashes a stopped line, an amber count and *Fix* while it restarts.
 - **Finances' cards in a narrow window:** cards picked a third wide go two across, then one, as the window narrows, instead of staying three across with each name a letter a line.
