@@ -73,6 +73,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0068 | Finances' eye on the web page: a bare *403 Forbidden* | Medium | MERGED |
 | ISSUE-0079 | Storage's split bar and Measure now not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0076 | Remove old containers' rows not yet seen against the real Mac's old containers | Low | MERGED |
+| ISSUE-0083 | Job panels opened onto a raw command log | Low | MERGED |
 | ISSUE-0081 | Restore test Passed on the card above a failed log (too few settled files) | Medium | MERGED |
 | ISSUE-0080 | Analytics' Processor counting only the apps (3.6% on a Mac at 61%) | Medium | MERGED |
 | ISSUE-0077 | Updating left on Home's tiles after the updates finished | Medium | MERGED |
@@ -90,6 +91,14 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0062 | Homelab Wizard's own memory: the smaller logos not yet measured on the real Mac | Low | MERGED |
 | ISSUE-0056 | Setup's three stages and Worth doing not yet seen on the real Mac's steps | Low | MERGED |
 | ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | MERGED |
+
+---
+
+## ISSUE-0083: Job panels opened onto a raw command log
+
+The owner (Dec 20): "No more log looking ui globally please." Every job panel (updates, app removal, setup, backups, people, cleanup) now shows a moving bar while it works and the outcome in words when done; the command log stays folded under *Show details* (*Show what happened* after a failure), with *Copy log* where it helps.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** run *Update apps*, remove an app, and *Back up now*: each shows a bar, then a few words; no log opens by itself.
 
 ---
 
