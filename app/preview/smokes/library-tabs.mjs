@@ -769,6 +769,7 @@ export const libraryTabsSmokes = [
     await page.click('#tidy .tidymore > button');
     await page.click('#tidy .tidymoremenu [role=menuitem]:text-is("Review again")');
     await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).some((r) => r[0] === 'books' && r[1] === 'review'), null, { timeout: 5000 });
+  } },
   // The owner's TV (Dec 20): 4 of 26 shows had a genre to read, and Genres said Comedy 100%. What had none is its own
   // row, and the shares are of every show counted.
   { name: 'Library: Genres counts what had no genre, so a few read never say 100%', screen: 'tidy', mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'tv'
