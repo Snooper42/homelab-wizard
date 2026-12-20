@@ -138,8 +138,11 @@ func Items(root, kind, query, sortBy, only string, offset, limit int) (TidyItems
 		return TidyItems{Kind: kind, Items: []TidyItem{}}, err
 	}
 	q := strings.ToLower(strings.TrimSpace(query))
-	var states, words map[string]string
+	var states, words, jelly map[string]string
 	var missing map[string]bool
+	if kind == "movies" || kind == "tv" {
+		jelly = knownPosters(root)
+	}
 	if kind == "music" {
 		home, _ := os.UserHomeDir()
 		words = lyricWords(home)
@@ -155,6 +158,9 @@ func Items(root, kind, query, sortBy, only string, offset, limit int) (TidyItems
 	for _, it := range all {
 		if states != nil {
 			it.Shrink = shrinkOf(it.videos, states)
+		}
+		if !it.Cover && jelly[strings.ToLower(strings.SplitN(it.ID, "/", 2)[0])] != "" {
+			it.Cover = true
 		}
 		if kind == "music" && len(it.tracks) > 0 {
 			it.Lyrics, it.LyricsKnown = lyricsOf(it.tracks, words)
@@ -277,27 +283,36 @@ func hasExt(files []os.DirEntry, exts []string) bool {
 	return false
 }
 
-// videoFiles is a film's or show's video files (a show's seasons a level down), never a link or
-// a .strm stream (dirs keeps regular files only), nor a sample; and their size.
-func videoFiles(dir string, depth int) (paths []string, size int64) {
-	subs, files := dirs(dir)
-	for _, f := range files {
-		x := strings.ToLower(filepath.Ext(f.Name()))
-		if !slices.Contains(videoExts, x) || strings.Contains(strings.ToLower(f.Name()), "sample") {
+// videoFiles is a film's or show's video files (a show's seasons a level down), never a link or a .strm stream (dirs
+// keeps regular files only), nor a sample; their size; and how many links to a video it holds (Decypharr's).
+func videoFiles(dir string, depth int) (paths []string, size int64, links int) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return nil, 0, 0
+	}
+	for _, e := range entries {
+		n := e.Name()
+		if strings.HasPrefix(n, ".") || strings.HasPrefix(n, "@") {
 			continue
 		}
-		paths = append(paths, filepath.Join(dir, f.Name()))
-		if info, err := f.Info(); err == nil {
-			size += info.Size()
+		x := strings.ToLower(filepath.Ext(n))
+		video := slices.Contains(videoExts, x) && !strings.Contains(strings.ToLower(n), "sample")
+		switch {
+		case e.Type()&os.ModeSymlink != 0:
+			if video {
+				links++
+			}
+		case e.IsDir() && depth > 1:
+			p, sz, l := videoFiles(filepath.Join(dir, n), depth-1)
+			paths, size, links = append(paths, p...), size+sz, links+l
+		case e.Type().IsRegular() && video:
+			paths = append(paths, filepath.Join(dir, n))
+			if info, err := e.Info(); err == nil {
+				size += info.Size()
+			}
 		}
 	}
-	if depth > 1 {
-		for _, d := range subs {
-			p, n := videoFiles(filepath.Join(dir, d.Name()), depth-1)
-			paths, size = append(paths, p...), size+n
-		}
-	}
-	return paths, size
+	return paths, size, links
 }
 
 // videoStates is the film or TV engine's word on each video it has read (lean, bloated, queued,
@@ -403,7 +418,18 @@ func bookFiles(dir string) (string, int64) {
 // path: its own record (~/.homelab-media/lyrics-songs.json), read only. Most lyrics are written into the
 // songs, so a .lrc count alone says almost every album has none.
 func lyricWords(home string) map[string]string {
-	data, err := os.ReadFile(filepath.Join(home, ".homelab-media", "lyrics-songs.json"))
+	p := filepath.Join(home, ".homelab-media", "lyrics-songs.json")
+	fi, err := os.Stat(p)
+	if err != nil {
+		return nil
+	}
+	// Read once, and again only when the check writes it anew: not on every page of the table.
+	lyricsRead.Lock()
+	defer lyricsRead.Unlock()
+	if lyricsRead.path == p && lyricsRead.mod.Equal(fi.ModTime()) && lyricsRead.size == fi.Size() {
+		return lyricsRead.words
+	}
+	data, err := os.ReadFile(p) // #nosec G304 -- the lyrics check's own record in ~/.homelab-media
 	if err != nil {
 		return nil
 	}
@@ -411,7 +437,16 @@ func lyricWords(home string) map[string]string {
 	if json.Unmarshal(data, &out) != nil {
 		return nil
 	}
+	lyricsRead.path, lyricsRead.mod, lyricsRead.size, lyricsRead.words = p, fi.ModTime(), fi.Size(), out
 	return out
+}
+
+var lyricsRead struct {
+	sync.Mutex
+	path  string
+	mod   time.Time
+	size  int64
+	words map[string]string
 }
 
 // lyricsOf is how many of an album's songs have lyrics (a .lrc beside it, or the check's synced, plain or
@@ -496,9 +531,12 @@ func readCollection(folder, kind string) []TidyItem {
 			add(d.Name(), t, sub, modOf(d), dir)
 			it := &items[len(items)-1]
 			it.Year = y
-			it.videos, it.Size = videoFiles(dir, 3)
+			var links int
+			it.videos, it.Size, links = videoFiles(dir, 3)
 			if kind == "tv" {
-				it.Seasons, it.Episodes = len(seasons), len(it.videos)
+				// Every episode, a Decypharr link included (it's in the library), as the engine counts them;
+				// the size and the shrinking are the real files' alone.
+				it.Seasons, it.Episodes = len(seasons), len(it.videos)+links
 			}
 		}
 		for _, f := range loose {
@@ -677,6 +715,10 @@ func Item(root, kind, id string) (TidyItemDetail, error) {
 	return d, nil
 }
 
+// itemEdge is a table cover's long side in pixels: drawn about 26 wide, so 96 is sharp on a Retina screen and a
+// sixth of a 240-pixel copy's memory once WebKit has drawn it (the owner, Dec 20: memory creeping to 550 MB).
+const itemEdge = 96
+
 // coverCacheLimit bounds the covers' cache folder; the covers least recently used go first.
 const coverCacheLimit = 500 << 20
 
@@ -706,6 +748,9 @@ func ItemCover(root, kind, id string) string {
 	if src == "" && (kind == "music" || kind == "audiobooks") {
 		src, embedded = firstTrack(p, entries), true
 	}
+	if src == "" && (kind == "movies" || kind == "tv") {
+		return jellyfinCover(root, strings.SplitN(filepath.ToSlash(id), "/", 2)[0])
+	}
 	if src == "" {
 		return ""
 	}
@@ -713,21 +758,42 @@ func ItemCover(root, kind, id string) string {
 	if err != nil {
 		return ""
 	}
-	sum := sha256.Sum256([]byte(fmt.Sprintf("%s\x00%d\x00%d\x00%v", src, fi.Size(), fi.ModTime().UnixNano(), embedded)))
+	key := fmt.Sprintf("%s\x00%d\x00%d\x00%v\x00%d", src, fi.Size(), fi.ModTime().UnixNano(), embedded, itemEdge)
+	return smallCover(key, func() image.Image {
+		if embedded {
+			if art := embeddedArt(src); art != nil {
+				return shrinkFrom(bytes.NewReader(art), itemEdge)
+			}
+			return nil
+		}
+		return shrink(src, itemEdge)
+	})
+}
+
+// jellyfinCover is a film's or show's small poster from Jellyfin (by its folder's name), made once into CoverDir.
+func jellyfinCover(root, folder string) string {
+	id := posterIDs(root)[strings.ToLower(folder)]
+	if id == "" {
+		return ""
+	}
+	return smallCover(fmt.Sprintf("jellyfin\x00%s\x00%d", id, itemEdge), func() image.Image {
+		if img := posterOf(root, folder); img != nil {
+			return shrinkFrom(bytes.NewReader(img), itemEdge)
+		}
+		return nil
+	})
+}
+
+// smallCover is the cached small copy named by key, made by draw on first ask; "" when there's none to make.
+func smallCover(key string, draw func() image.Image) string {
+	sum := sha256.Sum256([]byte(key))
 	out := filepath.Join(CoverDir(), hex.EncodeToString(sum[:12])+".jpg")
 	if _, err := os.Stat(out); err == nil {
 		now := time.Now()
 		_ = os.Chtimes(out, now, now) // used: kept longest
 		return out
 	}
-	var img image.Image
-	if embedded {
-		if art := embeddedArt(src); art != nil {
-			img = shrinkFrom(bytes.NewReader(art), artEdge)
-		}
-	} else {
-		img = shrink(src, artEdge)
-	}
+	img := draw()
 	if img == nil {
 		return ""
 	}

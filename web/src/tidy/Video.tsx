@@ -39,7 +39,6 @@ function ShrinkStrip({ l, d, job, act, pace }: { l: library.TidyLibrary; d: libr
 
 export function VideoPage({ l, d, job, act, rows, pace }: { l: library.TidyLibrary; d: library.TidyUp; job: TidyJob | null; act: TidyActions; rows: Todo[]; pace?: string }) {
   const main = rows.find((t) => t.go && !t.go.quiet && !t.go.risky && !t.go.onHost);
-  const g = genresOf(d)[l.kind];
   const scan = last(l, 'scan')?.result;
   const gaps = l.kind === 'tv' ? (scan?.missing_list || []) as { show: string; season: number | null; episodes: number[] }[] : [];
   const missing = gaps.reduce((t, x) => t + x.episodes.length, 0);
@@ -82,8 +81,8 @@ export function VideoPage({ l, d, job, act, rows, pace }: { l: library.TidyLibra
   );
 }
 
-/** Movies' and TV's first line: what it holds, its size, where it is. */
-export const videoLead = (l: library.TidyLibrary) => [factsOf(l).replace(/\u00a0/g, ' '), l.folder].filter(Boolean).join(' · ');
+/** Movies' and TV's first line: what it holds and its size (the folder is a click away, in More › Show in Finder). */
+export const videoLead = (l: library.TidyLibrary) => factsOf(l).replace(/\u00a0/g, ' ');
 
 /** A library's genres, folded: each with its count and share, and (counted in the whole) what had none. */
 export function GenresFold({ l, d }: { l: library.TidyLibrary; d: library.TidyUp }) {

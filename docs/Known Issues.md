@@ -100,8 +100,15 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0088 | Library's new front page, folds and Music's album table not yet seen with the real Mac's libraries | Medium | MERGED |
 | ISSUE-0089 | Movies' and TV's tables and shrink filters not yet seen with the real Mac's libraries and Tdarr | Medium | MERGED |
 | ISSUE-0090 | Remove extras… offered extras and a shrink's work file as copies (fixed); the .tidy-new files left on the Mac not yet looked at | High | MERGED |
+| ISSUE-0091 | Measure now's time on the real Hobbies drive not yet seen after the parallel walk | Low | MERGED |
 
 ---
+
+## ISSUE-0091: Measure now's time on the real Hobbies drive not yet seen after the parallel walk
+
+The owner (Dec 20): Settings › Storage's **Measure now** "takes forever and doesn't seem to actually update it". It walked every file of each library on the USB drive one after another, even one Library had measured minutes before, and never kept what it measured, so Library's drive card went on showing its older figure. `diskspace.Folders` now reuses a library measure under 10 minutes old (`LibraryMeasureFresh`), walks the rest three at a time, and keeps each new one (`media.KeepSize`, the record Library reads). Settings still counts Audiobooks and Comics within its *Books* part (`partOf`, by design: its bar has eight colours); Library's drive card shows them apart.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** open Library (it measures what's stale), then Settings › Storage › Measure now: it finishes in seconds, not minutes. Copy a large file into the Hobbies drive's TV folder, wait 10 minutes, press Measure now: TV grows on Settings' bar and on Library's drive card alike.
 
 ## ISSUE-0090: Remove extras… offered extras and a shrink's work file as copies
 
@@ -113,7 +120,7 @@ The owner (Dec 20) was offered, on TV: *S06E15 New Slogan Deleted Scenes.mkv goe
 
 The owner's pick (Dec 20, with no state column): Movies and TV (`web/src/tidy/Video.tsx`, `Table.tsx`) open on one line for Tdarr's shrinking (the Shrinking card's figures; when all are done, how long each and Tdarr's codec and languages on hover), then *To do*, *Genres* (a list: each genre, its count and share), TV's *Missing episodes* (from the last scan's list; Sonarr or file-name gaps on hover) and *Recently done*, folded, then a table. `TidyItems` lists each film or show folder with its year, size, and a show's seasons and episodes, counting regular video files only (no links, no `.strm`, no samples), and narrows it by `only`: *could* or *shrinking* from the film or TV engine's own record (`~/.homelab-media/movies.json` or `tv.json`, each video's `status`, read and never written), *missing* from the last TV scan's `missing_list`. The Space card is gone; nothing that shrinks, collects or removes changed.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** open Library › Movies while Tdarr shrinks: the line names the film and how far; *Could shrink N* shows only the films the last scan marked, *Shrinking N* those with Tdarr; sizes near Finder's. Library › TV after a scan with gaps: *Missing episodes* lists them, and *Missing* shows those shows. A Decypharr film (a link) is listed with no size, and is never under *Could shrink*. Library › Music: after **Lyrics › Check again**, albums read like *14/16* (not *0/16*), and covers show for albums whose art is inside the songs; Finder shows the songs' modified dates unchanged.
+**Verify on the Mac (MERGED; the steps come once a release has it):** open Library › Movies while Tdarr shrinks: the line names the film and how far; *Could shrink N* shows only the films the last scan marked, *Shrinking N* those with Tdarr; sizes near Finder's. Library › TV after a scan with gaps: *Missing episodes* lists them, and *Missing* shows those shows. A Decypharr film (a link) is listed with no size, and is never under *Could shrink*. Library › TV: each show's episodes match its Season folders' count (Decypharr's links included); posters show when Settings has Jellyfin's API key; Genres has a *No genre* row when some shows had none. Library › Music: after **Lyrics › Check again**, albums read like *14/16* (not *0/16*), and covers show for albums whose art is inside the songs; Finder shows the songs' modified dates unchanged.
 
 ## ISSUE-0088: Library's new front page, folds and Music's album table not yet seen with the real Mac's libraries
 

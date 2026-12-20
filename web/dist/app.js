@@ -26245,23 +26245,6 @@ ${pays}
     return [...plug, ...tools, ...machine, ...present(d3).flatMap((k3) => todosFor(lib(d3, k3), d3, act, review2, pick)), ...gone];
   }
 
-  // web/src/tidy/Art.tsx
-  var square = (k3) => k3 === "music" || k3 === "audiobooks";
-  function Art({ kind, act, fallback }) {
-    const [art, setArt] = s2([]);
-    y2(() => {
-      let on2 = true;
-      act.artwork?.(kind).then((a4) => {
-        if (on2) setArt(a4.slice(0, 3));
-      });
-      return () => {
-        on2 = false;
-      };
-    }, [kind]);
-    if (!art.length) return /* @__PURE__ */ a3($2, { children: fallback ?? null });
-    return /* @__PURE__ */ a3("span", { class: "tidyart" + (square(kind) ? " square" : kind === "games" ? " contain" : ""), "aria-hidden": "true", children: art.map((src, i3) => /* @__PURE__ */ a3("img", { src, alt: "", style: { "--i": String(i3) } }, i3)) });
-  }
-
   // web/src/tidy/Fold.tsx
   var key6 = (id2) => "tidy.fold." + id2;
   function read(id2) {
@@ -26861,7 +26844,7 @@ ${pays}
         const open4 = () => pick(k3);
         return /* @__PURE__ */ a3("li", { class: "ovli", "data-kind": k3, children: [
           /* @__PURE__ */ a3("button", { type: "button", class: "ovrow", onClick: open4, children: [
-            /* @__PURE__ */ a3("span", { class: "ovlogos", children: away2 ? /* @__PURE__ */ a3(LibIcon, { kind: k3 }) : /* @__PURE__ */ a3(Art, { kind: k3, act, fallback: /* @__PURE__ */ a3(LibIcon, { kind: k3 }) }) }),
+            /* @__PURE__ */ a3("span", { class: "ovlogos", children: /* @__PURE__ */ a3(LibIcon, { kind: k3 }) }),
             /* @__PURE__ */ a3("span", { class: "ovname", children: [
               /* @__PURE__ */ a3("strong", { children: names3[k3] }),
               what2 && /* @__PURE__ */ a3("span", { class: "muted", children: what2 })
@@ -27174,7 +27157,7 @@ ${pays}
       ] })
     ] });
   }
-  var musicLead = (l3) => [factsOf(l3).replace(/\u00a0/g, " "), l3.folder].filter(Boolean).join(" · ");
+  var musicLead = (l3) => factsOf(l3).replace(/\u00a0/g, " ");
 
   // web/src/tidy/Video.tsx
   function ShrinkStrip({ l: l3, d: d3, job: job2, act, pace }) {
@@ -27217,7 +27200,6 @@ ${pays}
   }
   function VideoPage({ l: l3, d: d3, job: job2, act, rows: rows2, pace }) {
     const main2 = rows2.find((t3) => t3.go && !t3.go.quiet && !t3.go.risky && !t3.go.onHost);
-    const g3 = genresOf(d3)[l3.kind];
     const scan = last2(l3, "scan")?.result;
     const gaps = l3.kind === "tv" ? scan?.missing_list || [] : [];
     const missing = gaps.reduce((t3, x3) => t3 + x3.episodes.length, 0);
@@ -27292,7 +27274,7 @@ ${pays}
       )
     ] });
   }
-  var videoLead = (l3) => [factsOf(l3).replace(/\u00a0/g, " "), l3.folder].filter(Boolean).join(" · ");
+  var videoLead = (l3) => factsOf(l3).replace(/\u00a0/g, " ");
   function GenresFold({ l: l3, d: d3 }) {
     const g3 = genresOf(d3)[l3.kind];
     if (!g3) return null;
@@ -27609,6 +27591,23 @@ ${pays}
         !!side.length && /* @__PURE__ */ a3("div", { class: "tidyside", children: side })
       ] })
     ] });
+  }
+
+  // web/src/tidy/Art.tsx
+  var square = (k3) => k3 === "music" || k3 === "audiobooks";
+  function Art({ kind, act, fallback }) {
+    const [art, setArt] = s2([]);
+    y2(() => {
+      let on2 = true;
+      act.artwork?.(kind).then((a4) => {
+        if (on2) setArt(a4.slice(0, 3));
+      });
+      return () => {
+        on2 = false;
+      };
+    }, [kind]);
+    if (!art.length) return /* @__PURE__ */ a3($2, { children: fallback ?? null });
+    return /* @__PURE__ */ a3("span", { class: "tidyart" + (square(kind) ? " square" : kind === "games" ? " contain" : ""), "aria-hidden": "true", children: art.map((src, i3) => /* @__PURE__ */ a3("img", { src, alt: "", style: { "--i": String(i3) } }, i3)) });
   }
 
   // web/src/tidy/Games.tsx
