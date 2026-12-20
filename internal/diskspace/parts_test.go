@@ -118,3 +118,46 @@ func TestFoldersMeasured(t *testing.T) {
 		t.Errorf("music asked fresh: %d bytes, want the folder measured now (3000)", fresh["music"].Bytes)
 	}
 }
+
+// Measure now (the owner, Dec 20: "takes forever and doesn't seem to actually update"): a library Library measured
+// minutes ago isn't walked again, an older one is, and each new measure is kept for Library's drive card and the next
+// Measure now; the measures come back in their order, however the walks finish.
+func TestFoldersFreshReusesAMinutesOldMeasureAndKeepsTheNew(t *testing.T) {
+	home, root := t.TempDir(), t.TempDir()
+	mediaRoot := filepath.Join(home, "Media")
+	for _, k := range []string{"music", "movies", "tv", "Books"} { // Calibre's folder is Books
+		mkdirs(t, filepath.Join(mediaRoot, k))
+		if err := os.WriteFile(filepath.Join(mediaRoot, k, "file"), make([]byte, 1000), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	now := time.Date(2026, 12, 20, 23, 0, 0, 0, time.Local)
+	sizes, _ := json.Marshal(map[string]media.LibrarySize{
+		"music": {Bytes: 95 * gb, At: now.Add(-5 * time.Minute)}, // minutes old: used as it is
+		"tv":    {Bytes: 7, At: now.Add(-2 * time.Hour)},         // older: walked again
+	})
+	mkdirs(t, filepath.Dir(media.SizesPath(home)))
+	if err := os.WriteFile(media.SizesPath(home), sizes, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	got := Folders(map[string]string{"MEDIA_ROOT": mediaRoot}, root, home, now, true)
+	var kinds []string
+	by := map[string]int64{}
+	for _, m := range got {
+		kinds = append(kinds, m.Kind)
+		by[m.Kind] = m.Bytes
+	}
+	if want := []string{"music", "books", "movies", "tv"}; len(kinds) != 4 || kinds[0] != want[0] || kinds[1] != want[1] || kinds[2] != want[2] || kinds[3] != want[3] {
+		t.Errorf("order %v, want %v", kinds, want)
+	}
+	if by["music"] != 95*gb {
+		t.Errorf("music walked again though measured 5 minutes ago: %d", by["music"])
+	}
+	if by["tv"] != 1000 || by["movies"] != 1000 || by["books"] != 1000 {
+		t.Errorf("tv %d, movies %d, books %d: want each walked now (1000)", by["tv"], by["movies"], by["books"])
+	}
+	kept := media.LoadSizes(home)
+	if kept["tv"].Bytes != 1000 || !kept["tv"].At.Equal(now) || kept["movies"].Bytes != 1000 || kept["music"].Bytes != 95*gb {
+		t.Errorf("not kept for Library: %+v", kept)
+	}
+}

@@ -100,8 +100,15 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0088 | Library's new front page, folds and Music's album table not yet seen with the real Mac's libraries | Medium | MERGED |
 | ISSUE-0089 | Movies' and TV's tables and shrink filters not yet seen with the real Mac's libraries and Tdarr | Medium | MERGED |
 | ISSUE-0090 | Remove extras… offered extras and a shrink's work file as copies (fixed); the .tidy-new files left on the Mac not yet looked at | High | MERGED |
+| ISSUE-0091 | Measure now's time on the real Hobbies drive not yet seen after the parallel walk | Low | MERGED |
 
 ---
+
+## ISSUE-0091: Measure now's time on the real Hobbies drive not yet seen after the parallel walk
+
+The owner (Dec 20): Settings › Storage's **Measure now** "takes forever and doesn't seem to actually update it". It walked every file of each library on the USB drive one after another, even one Library had measured minutes before, and never kept what it measured, so Library's drive card went on showing its older figure. `diskspace.Folders` now reuses a library measure under 10 minutes old (`LibraryMeasureFresh`), walks the rest three at a time, and keeps each new one (`media.KeepSize`, the record Library reads). Settings still counts Audiobooks and Comics within its *Books* part (`partOf`, by design: its bar has eight colours); Library's drive card shows them apart.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** open Library (it measures what's stale), then Settings › Storage › Measure now: it finishes in seconds, not minutes. Copy a large file into the Hobbies drive's TV folder, wait 10 minutes, press Measure now: TV grows on Settings' bar and on Library's drive card alike.
 
 ## ISSUE-0090: Remove extras… offered extras and a shrink's work file as copies
 
