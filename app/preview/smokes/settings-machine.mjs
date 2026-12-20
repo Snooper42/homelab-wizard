@@ -14,7 +14,8 @@ export const settingsMachineSmokes = [
     const row = page.locator('#storageDisks #diskSpace .disk').first();
     await row.waitFor({ timeout: 5000 });
     if ((await row.getAttribute('title')) !== 'About 46 GB more macOS can free') throw new Error('the hover: ' + await row.getAttribute('title'));
-    if (!(await row.textContent()).includes('53 GB free of 494 GB')) throw new Error('the row: ' + await row.textContent());
+    // What's used of what, as the owner's iPad says it (Dec 20), and what's free beside it when its part is too narrow to hold it.
+    if (!(await row.locator('.dhead').textContent()).includes('441 GB of 494 GB used · 53 GB free')) throw new Error('the row: ' + await row.textContent());
     if ((await page.locator('#diskSpace .disk').nth(1).getAttribute('title')) !== '') throw new Error('a disk macOS purges nothing on has a hover');
     if (await page.locator('#settings :text("purge"), #settings :text("more macOS can free")').count()) throw new Error('the purgeable space is said on the page, not on hover');
     await page.evaluate(() => window.__emit('navigate', 'status'));

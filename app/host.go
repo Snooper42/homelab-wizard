@@ -8,7 +8,9 @@ import (
 	"path/filepath"
 	goruntime "runtime"
 	"strings"
+	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/appdata"
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
 	"github.com/Snooper42/homelab-wizard/internal/host"
@@ -73,6 +75,10 @@ type Disk struct {
 	// Purgeable is what macOS could free on it beyond Free (iCloud copies,
 	// caches), which macOS's Storage counts as available; bytes, 0 elsewhere.
 	Purgeable uint64 `json:"purgeable,omitempty"`
+	// Parts: what takes it, by kind (Movies, Photos, Apps…), from the
+	// latest measure of the homelab's folders (diskspace.Parts), for the
+	// storage bar's colours and legend; none before the first measure.
+	Parts []diskspace.Part `json:"parts,omitempty"`
 }
 
 // disks reads the disks under the homelab folder and its folder settings.
@@ -81,9 +87,10 @@ func disks(root string) []Disk {
 	var out []Disk
 	env := core.Env(root)
 	warnAt := diskspace.WarnPercent(env)
-	grew := diskspace.Grown(diskspace.LoadGrowth(diskspace.GrowthPath(root)))
+	readings := diskspace.LoadGrowth(diskspace.GrowthPath(root))
+	grew := diskspace.Grown(readings)
 	for _, v := range diskspace.Check(diskspace.Locations(root, home, env)) {
-		d := Disk{Label: v.Label(), Space: v.Describe(), Low: v.Low(), Free: v.Free, Total: v.Total, Filling: v.Filling(warnAt), Purgeable: purgeable(v.Path, v.Free)}
+		d := Disk{Label: v.Label(), Space: v.Describe(), Low: v.Low(), Free: v.Free, Total: v.Total, Filling: v.Filling(warnAt), Purgeable: purgeable(v.Path, v.Free), Parts: diskspace.Parts(readings, v)}
 		if d.Filling {
 			d.Grew = diskspace.GrowthWords(diskspace.OnDisk(grew, v), 3)
 		}
@@ -99,6 +106,31 @@ func disks(root string) []Disk {
 		out = append(out, d)
 	}
 	return out
+}
+
+// MeasureStorage measures the libraries and the photos, downloads and
+// backups folders now (Settings › Storage's Measure now; the nightly backup
+// measures them too), the apps' folders as the last backup measured them,
+// and gives the disks with their new parts. It only reads.
+func (a *App) MeasureStorage() ([]Disk, error) {
+	if !core.IsRoot(a.root) {
+		return nil, errors.New("no homelab folder")
+	}
+	home, _ := os.UserHomeDir()
+	path := diskspace.GrowthPath(a.root)
+	var ms []diskspace.Measure
+	if rs := diskspace.LoadGrowth(path); len(rs) > 0 {
+		for _, m := range rs[len(rs)-1].Measures {
+			if m.Kind == "app" || (m.Kind == "" && strings.HasPrefix(m.Path, appdata.Dir(a.root)+string(filepath.Separator))) {
+				ms = append(ms, m)
+			}
+		}
+	}
+	ms = append(ms, diskspace.Folders(core.Env(a.root), a.root, home, time.Now(), true)...)
+	if err := diskspace.RecordGrowth(path, time.Now(), ms); err != nil {
+		return nil, err
+	}
+	return disks(a.root), nil
 }
 
 // OpenNativeApp opens or starts a native app (Jellyfin) that is installed

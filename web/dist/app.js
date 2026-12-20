@@ -101,7 +101,7 @@
   var minute = 6e4;
   var errorText = (e3) => String(e3 && e3.message || e3);
 
-  // node_modules/preact/dist/preact.mjs
+  // ../homelab-wizard/node_modules/preact/dist/preact.mjs
   var n;
   var t;
   var r;
@@ -390,7 +390,7 @@
     return n4.__v.__b - t3.__v.__b;
   }, e = /* @__PURE__ */ Symbol(), l = /(PointerCapture)$|Capture$/i, c = 0, a = {}, s = 0;
 
-  // node_modules/preact/hooks/dist/hooks.mjs
+  // ../homelab-wizard/node_modules/preact/hooks/dist/hooks.mjs
   var t2;
   var r2;
   var u2;
@@ -542,7 +542,7 @@
     return "function" == typeof t3 ? t3(n4) : t3;
   }
 
-  // node_modules/preact/jsx-runtime/dist/jsxRuntime.mjs
+  // ../homelab-wizard/node_modules/preact/jsx-runtime/dist/jsxRuntime.mjs
   var f3 = /* @__PURE__ */ Symbol.for("pv");
   var o3 = 0;
   function a3(t3, e3, n4, u3, a4, i3) {
@@ -1555,24 +1555,71 @@
   var diskTone = (d3) => d3?.low ? "bad" : d3?.filling ? "warn" : "";
   var diskWord = (d3) => d3?.low ? "Nearly full" : d3?.filling ? "Getting full" : "";
 
+  // web/src/parts/storage.tsx
+  var colour = { apps: "c1", movies: "c2", photos: "c3", books: "c4", backups: "c5", downloads: "c6", tv: "c7", music: "c8" };
+  function segments(d3) {
+    if (!d3) return [];
+    const used = Math.max(0, d3.total - d3.free);
+    const parts3 = d3.parts || [];
+    if (!used || !parts3.length) return [];
+    const sum = parts3.reduce((s3, p3) => s3 + p3.bytes, 0);
+    const scale2 = sum > used ? used / sum : 1;
+    const out = parts3.map((p3) => ({ kind: p3.kind, name: p3.name, bytes: p3.bytes * scale2 }));
+    const rest = used - sum * scale2;
+    if (rest >= d3.total * 5e-3) out.push({ kind: "other", name: d3.name ? "Other" : "macOS and other", bytes: rest });
+    return out;
+  }
+  function StorageLegend({ segs }) {
+    return /* @__PURE__ */ a3("ul", { class: "dlegend", children: segs.map((s3) => /* @__PURE__ */ a3("li", { title: diskBytes(s3.bytes), children: [
+      /* @__PURE__ */ a3("i", { class: "dot " + (colour[s3.kind] || "other") }),
+      /* @__PURE__ */ a3("span", { class: "dname", children: s3.name })
+    ] }, s3.kind)) });
+  }
+  function StorageParts({ total, free, segs, label, showFree, thin }) {
+    const pct = (b) => `${Math.max(0.4, 100 * b / total)}%`;
+    const used = Math.min(100, Math.max(1, Math.round(100 * (1 - free / total))));
+    return /* @__PURE__ */ a3("div", { class: "storagebar parts" + (thin ? " thin" : ""), role: "meter", "aria-valuenow": used, "aria-valuemin": 0, "aria-valuemax": 100, "aria-label": label, children: [
+      segs.map((s3) => /* @__PURE__ */ a3("span", { class: colour[s3.kind] || "other", style: `width:${pct(s3.bytes)}`, title: `${s3.name} · ${diskBytes(s3.bytes)}` }, s3.kind)),
+      /* @__PURE__ */ a3("span", { class: "free", children: showFree && free / total >= 0.12 ? diskBytes(free) : "" })
+    ] });
+  }
+
   // web/src/settings/Disks.tsx
   function DiskBar({ d: d3 }) {
     const used = d3.total ? Math.min(100, Math.max(1, Math.round(100 * (1 - d3.free / d3.total)))) : 0;
     const tone = diskTone(d3);
+    const segs = segments(d3);
+    const split2 = !!d3.total && segs.length > 0 && !tone;
     return /* @__PURE__ */ a3("div", { class: "disk" + (tone ? " " + tone : ""), title: [d3.hint, purgeableWords(d3.purgeable)].filter(Boolean).join(". "), children: [
       /* @__PURE__ */ a3("div", { class: "dhead", children: [
         /* @__PURE__ */ a3("strong", { children: d3.name || "Internal disk" }),
-        /* @__PURE__ */ a3("span", { class: tone || "muted", children: [diskWord(d3), d3.space.replace(/\s*\(\d+%\)$/, "")].filter(Boolean).join(" · ") })
+        /* @__PURE__ */ a3("span", { class: tone || "muted", children: split2 ? `${diskBytes(d3.total - d3.free)} of ${diskBytes(d3.total)} used${d3.free / d3.total < 0.12 ? ` · ${diskBytes(d3.free)} free` : ""}` : [diskWord(d3), d3.space.replace(/\s*\(\d+%\)$/, "")].filter(Boolean).join(" · ") })
       ] }),
-      !!d3.total && /* @__PURE__ */ a3("div", { class: "storagebar", role: "meter", "aria-valuenow": used, "aria-valuemin": 0, "aria-valuemax": 100, "aria-label": `${used}% used`, children: /* @__PURE__ */ a3("span", { style: `width:${used}%` }) }),
-      /* @__PURE__ */ a3("div", { class: "muted small", children: d3.label })
+      !!d3.total && (split2 ? /* @__PURE__ */ a3(StorageParts, { total: d3.total, free: d3.free, segs, label: `${used}% used`, showFree: true }) : /* @__PURE__ */ a3("div", { class: "storagebar", role: "meter", "aria-valuenow": used, "aria-valuemin": 0, "aria-valuemax": 100, "aria-label": `${used}% used`, children: /* @__PURE__ */ a3("span", { style: `width:${used}%` }) })),
+      segs.length ? /* @__PURE__ */ a3(StorageLegend, { segs }) : /* @__PURE__ */ a3("div", { class: "muted small", children: d3.label })
     ] });
   }
-  function Disks({ disks }) {
-    if (!disks.length) return null;
-    return /* @__PURE__ */ a3("section", { class: "setgroup", children: /* @__PURE__ */ a3("div", { class: "setbox", children: /* @__PURE__ */ a3("div", { id: "diskSpace", class: "disks", children: disks.map((d3) => /* @__PURE__ */ a3(DiskBar, { d: d3 }, d3.label + d3.name)) }) }) });
+  function Disks({ disks, measure }) {
+    const [shown10, setShown] = s2(null);
+    const [busy3, setBusy] = s2(false);
+    y2(() => setShown(null), [disks]);
+    const list = shown10 || disks;
+    if (!list.length) return null;
+    const now2 = async () => {
+      setBusy(true);
+      try {
+        setShown(await measure());
+      } catch {
+      } finally {
+        setBusy(false);
+      }
+    };
+    return /* @__PURE__ */ a3("section", { class: "setgroup", children: [
+      measure && /* @__PURE__ */ a3("div", { class: "disksbar", children: /* @__PURE__ */ a3("button", { class: "small", id: "measureNow", disabled: busy3, onClick: now2, children: busy3 ? "Measuring…" : "Measure now" }) }),
+      /* @__PURE__ */ a3("div", { class: "setbox", children: /* @__PURE__ */ a3("div", { id: "diskSpace", class: "disks", children: list.map((d3) => /* @__PURE__ */ a3(DiskBar, { d: d3 }, d3.label + d3.name)) }) })
+    ] });
   }
-  var mountDisks = (el3, disks) => render(/* @__PURE__ */ a3(Disks, { disks }), el3);
+  var mountDisks = (el3, disks, measure) => render(/* @__PURE__ */ a3(Disks, { disks, measure }), el3);
 
   // web/src/setup/OnStatus.tsx
   function SetupOnStatus({ steps, open: open4 }) {
@@ -2454,12 +2501,14 @@
         ] }, i3)) }),
         memory: m3?.memory,
         memoryUsed: m3?.memoryUsed,
-        appsMemory
+        appsMemory,
+        disk: d3
       }
     );
   }
-  function Machine({ id: id2, name, free, total, purgeable, low, filling, line, u: u3, extra, memory: memory2, memoryUsed, appsMemory }) {
+  function Machine({ id: id2, name, free, total, purgeable, low, filling, line, u: u3, extra, memory: memory2, memoryUsed, appsMemory, disk: disk2 }) {
     const used = total ? Math.min(100, Math.max(1, Math.round(100 * (1 - free / total)))) : 0;
+    const segs = segments(disk2);
     const inUse = memoryUsed && memoryUsed >= (appsMemory || 0) ? memoryUsed : appsMemory;
     const share4 = memory2 && inUse ? Math.min(1, inUse / memory2) : 0;
     const pct = Math.round(share4 * 100);
@@ -2483,7 +2532,7 @@
       /* @__PURE__ */ a3("div", { class: "antfoot ovmachine", children: [
         total ? /* @__PURE__ */ a3("span", { class: "ovbar diskline" + (diskTone({ low, filling }) ? " " + diskTone({ low, filling }) : ""), children: [
           /* @__PURE__ */ a3("small", { class: "muted barlabel", children: "Storage" }),
-          /* @__PURE__ */ a3("span", { class: "antbar", role: "img", "aria-label": `Storage ${used}% used`, children: /* @__PURE__ */ a3("span", { style: { width: `${used}%` } }) }),
+          segs.length && !diskTone({ low, filling }) ? /* @__PURE__ */ a3(StorageParts, { thin: true, total, free, segs, label: `Storage ${used}% used` }) : /* @__PURE__ */ a3("span", { class: "antbar", role: "img", "aria-label": `Storage ${used}% used`, children: /* @__PURE__ */ a3("span", { style: { width: `${used}%` } }) }),
           /* @__PURE__ */ a3("small", { class: "muted", children: [
             diskBytes(total - free),
             " of ",
@@ -8536,7 +8585,14 @@
     if (!host2) return;
     mountHost($("hostInfo"), { ...host2, remote: remote() });
     mountVersion($("versionRows"), { i: host2.i, upgrade: host2.upgrade, goBack: hostActions.goBack });
-    mountDisks($("storageDisks"), host2.i.disks || []);
+    mountDisks($("storageDisks"), host2.i.disks || [], remote() || onPhone() ? void 0 : async () => {
+      try {
+        return await measureStorage();
+      } catch (e3) {
+        showError(e3);
+        throw e3;
+      }
+    });
     renderGeneral();
   };
   async function setTrayAtLogin(on2) {
@@ -8959,6 +9015,19 @@
 `;
     });
   }
+  var measuring = null;
+  function measureStorage() {
+    measuring ||= (async () => {
+      try {
+        const d3 = await go().MeasureStorage() || [];
+        await hostData.load();
+        return d3;
+      } finally {
+        measuring = null;
+      }
+    })();
+    return measuring;
+  }
 
   // web/src/status/WallCard.tsx
   function WallCard({ w: w2 }) {
@@ -9374,6 +9443,8 @@
       checkFailed = "";
       disksAt = Date.now();
       await Promise.all([loadStatus(), ...remote() ? [] : [hostData.load(), healthData.load()]]);
+      if (!remote()) measureStorage().catch(() => {
+      });
     } catch (err) {
       checkFailed = errorText(err) || "The checks couldn’t run";
     } finally {
@@ -9988,6 +10059,7 @@
     const other = Math.max(0, used - folders - photos);
     const of = (n4) => disk2?.total ? n4 / disk2.total * 100 : 0;
     const diskTone2 = diskTone(disk2);
+    const segs = diskTone2 ? [] : segments(disk2);
     const cats = (catalog2?.categories || []).filter((c4) => ids.some((id2) => info(id2)?.category === c4.id));
     const stacks = (catalog2?.presets || []).filter((p3) => p3.id.startsWith("stack:") && p3.apps.some((a4) => ids.includes(a4)));
     const q = find2.trim().toLowerCase();
@@ -10059,9 +10131,9 @@
           ] }) : "—" }),
           /* @__PURE__ */ a3("div", { class: "antline muted", children: /* @__PURE__ */ a3("span", { class: "antwho", children: [
             diskTone2 ? /* @__PURE__ */ a3("span", { class: diskTone2 + " diskfull", children: diskWord(disk2) }) : null,
-            disk2 ? /* @__PURE__ */ a3("span", { class: "antlegend" + (diskTone2 ? " " + diskTone2 : ""), children: [["apps", "Apps", folders], ["photos", "Photos", photos], ["other", "Other", other]].filter(([, , n4]) => n4 > 0).map(([k3, l3, n4]) => /* @__PURE__ */ a3("span", { class: "key " + k3, title: formatDisk(n4), children: l3 }, k3)) }) : "Not read yet"
+            disk2 && segs.length ? /* @__PURE__ */ a3(StorageLegend, { segs }) : disk2 ? /* @__PURE__ */ a3("span", { class: "antlegend" + (diskTone2 ? " " + diskTone2 : ""), children: [["apps", "Apps", folders], ["photos", "Photos", photos], ["other", "Other", other]].filter(([, , n4]) => n4 > 0).map(([k3, l3, n4]) => /* @__PURE__ */ a3("span", { class: "key " + k3, title: formatDisk(n4), children: l3 }, k3)) }) : "Not read yet"
           ] }) }),
-          /* @__PURE__ */ a3("div", { class: "antfoot", children: disk2?.total ? /* @__PURE__ */ a3(Meter, { tone: diskTone2, label: `${Math.round(of(used))}% used`, parts: [
+          /* @__PURE__ */ a3("div", { class: "antfoot", children: disk2?.total && segs.length ? /* @__PURE__ */ a3(StorageParts, { thin: true, total: disk2.total, free: disk2.free, segs, label: `${Math.round(of(used))}% used` }) : disk2?.total ? /* @__PURE__ */ a3(Meter, { tone: diskTone2, label: `${Math.round(of(used))}% used`, parts: [
             { share: of(Math.max(0, folders)), kind: "apps", title: `Apps · ${formatDisk(Math.max(0, folders))}` },
             { share: of(photos), kind: "photos", title: `Photos · ${formatDisk(photos)}` },
             { share: of(other), kind: "other", title: `Other · ${formatDisk(other)}` }
@@ -10891,7 +10963,7 @@
         cores: remote() ? void 0 : navigator.hardwareConcurrency || void 0,
         ram: remote() ? void 0 : state3.phoneMachine?.memory || void 0,
         memUsed: remote() ? void 0 : state3.phoneMachine?.memoryUsed || void 0,
-        disk: disk2 && disk2.total ? { free: disk2.free, total: disk2.total, low: disk2.low, filling: "filling" in disk2 ? !!disk2.filling : false } : null,
+        disk: disk2 && disk2.total ? { free: disk2.free, total: disk2.total, low: disk2.low, filling: "filling" in disk2 ? !!disk2.filling : false, ..."parts" in disk2 ? { name: disk2.name, parts: disk2.parts } : {} } : null,
         storage: state3.lastStorage,
         apps: state3.lastStatus?.apps || [],
         catalog,
@@ -26103,7 +26175,7 @@ ${pays}
     const dr = d3.drive;
     if (!dr) return null;
     const parts3 = d3.libraries.filter((l3) => l3.size).map((l3) => ({ label: names3[l3.kind], value: l3.size || 0, color: looks[l3.kind].hue }));
-    const measuring = d3.libraries.some((l3) => l3.found && !l3.size);
+    const measuring2 = d3.libraries.some((l3) => l3.found && !l3.size);
     const slices = [...parts3, { label: "Free", value: dr.free, color: "track" }];
     return /* @__PURE__ */ a3(Widget, { title: dr.name ? `On the ${dr.name} drive` : "On this machine", kind: "fx-flow tidydrive", children: [
       /* @__PURE__ */ a3(Stat, { value: /* @__PURE__ */ a3("span", { class: "fx-amount", children: [
@@ -26120,7 +26192,7 @@ ${pays}
         ] }) }),
         /* @__PURE__ */ a3(Legend, { items: slices.map((p3) => ({ label: p3.label, color: p3.color, value: size(p3.value) })) })
       ] }),
-      measuring && /* @__PURE__ */ a3("p", { class: "fx-sub", children: "Measuring the rest: it takes a few minutes on a big drive." })
+      measuring2 && /* @__PURE__ */ a3("p", { class: "fx-sub", children: "Measuring the rest: it takes a few minutes on a big drive." })
     ] });
   }
   var PACES = [["gentle", "Gentle"], ["fast", "Fast"]];

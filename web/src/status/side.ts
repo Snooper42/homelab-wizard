@@ -83,7 +83,7 @@ export function drawStatusPart() {
     mountAnalytics($('statusPart'), {
       stats: state.lastStats, totals, cores: remote() ? undefined : navigator.hardwareConcurrency || undefined, ram: remote() ? undefined : state.phoneMachine?.memory || undefined,
       memUsed: remote() ? undefined : state.phoneMachine?.memoryUsed || undefined,
-      disk: disk && disk.total ? { free: disk.free, total: disk.total, low: disk.low, filling: 'filling' in disk ? !!disk.filling : false } : null, storage: state.lastStorage,
+      disk: disk && disk.total ? { free: disk.free, total: disk.total, low: disk.low, filling: 'filling' in disk ? !!disk.filling : false, ...('parts' in disk ? { name: disk.name, parts: disk.parts } : {}) } : null, storage: state.lastStorage,
       apps: state.lastStatus?.apps || [], catalog, icons, page: (a) => pageOpener.open(a.id),
       // Memory nearly full (the watchdog's): Stop on one of the biggest, as its row's Stop.
       pressure: state.lastWatch?.memory || null,

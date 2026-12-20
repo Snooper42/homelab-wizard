@@ -49,6 +49,9 @@ var OnlyOnHost = []string{
 	"Notes", "AcceptNotesDevice", "AddNotesVault",
 	// Decypharr's Links card (homelab links): read from the host's Decypharr, beside its page.
 	"Links",
+	// Storage's Measure now (and Home's Check now): a walk of the host's own drives, which a phone
+	// sees as the bar the host last measured.
+	"MeasureStorage",
 }
 
 // OnlyOnHostJobs are Library's jobs (TidyRun's kind and action) that need someone at the host

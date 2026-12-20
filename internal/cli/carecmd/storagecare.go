@@ -8,7 +8,6 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/appdata"
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
-	"github.com/Snooper42/homelab-wizard/internal/media"
 	"github.com/Snooper42/homelab-wizard/internal/notify"
 	"github.com/Snooper42/homelab-wizard/internal/storage"
 )
@@ -19,41 +18,18 @@ import (
 // (selfclean.go); and what grew in the Sunday summary. Each has its switch
 // in Settings › Storage.
 
-// libraryNames are Library's libraries as people say them.
-var libraryNames = map[string]string{"music": "Music", "books": "Books", "movies": "Movies", "tv": "TV", "audiobooks": "Audiobooks", "comics": "Comics"}
-
-// libraryMeasureAge is how old Library's own measure of a library may be
-// for the nightly reading; an older one is measured again (Library
-// measures when its screen is open, which may not be every week).
-const libraryMeasureAge = 6 * 24 * time.Hour
-
 // GrowthMeasures are the sizes the homelab already has: each app's folder,
-// as the nightly backup just measured it, and each library, as Library
-// last measured it (again, when that is older than six days).
+// as the nightly backup just measured it, then each library (Library's own
+// measure, again when older than six days) and the photos, downloads and
+// backups folders (diskspace.Folders).
 func (h *Cmd) GrowthMeasures(rec storage.Record, env map[string]string, now time.Time) []diskspace.Measure {
 	var out []diskspace.Measure
 	dir := appdata.Dir(h.Root)
 	for _, f := range rec.Apps {
-		out = append(out, diskspace.Measure{Name: h.AppName(f.App), Path: filepath.Join(dir, f.App), Bytes: f.Bytes})
+		out = append(out, diskspace.Measure{Name: h.AppName(f.App), Kind: "app", Path: filepath.Join(dir, f.App), Bytes: f.Bytes})
 	}
 	home, _ := os.UserHomeDir()
-	sizes := media.LoadSizes(home)
-	for _, kind := range media.Kinds {
-		folder := media.Library(env, home, kind)
-		if fi, err := os.Stat(folder); err != nil || !fi.IsDir() {
-			continue // not set up, or its drive unplugged
-		}
-		n := sizes[kind].Bytes
-		if s, ok := sizes[kind]; !ok || now.Sub(s.At) > libraryMeasureAge {
-			m, err := media.MeasureFolder(folder)
-			if err != nil {
-				continue
-			}
-			n = m
-		}
-		out = append(out, diskspace.Measure{Name: libraryNames[kind], Path: folder, Bytes: n})
-	}
-	return out
+	return append(out, diskspace.Folders(env, h.Root, home, now, false)...)
 }
 
 // RecordGrowth keeps tonight's sizes, for what grew this week.

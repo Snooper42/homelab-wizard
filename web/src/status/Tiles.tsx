@@ -10,6 +10,7 @@ import { keptRestarting } from './stopFor';
 import { dismiss, isDismissed, reason } from './dismissed';
 import { AppMark } from '../parts/AppMark';
 import { Icon } from '../Icon';
+import { segments, StorageParts } from '../parts/storage';
 import { nightTone, nightWords } from '../backups/Backups';
 import { facts, type HealthProps, StartAgent } from '../setup/Health';
 
@@ -278,12 +279,14 @@ function MacCard({ mac, facts: m, appsMemory, updates: u }: { mac: HealthProps; 
     <Machine id="statusMac" name={name} free={d?.free || 0} total={d?.total || 0} purgeable={d?.purgeable} low={!!d?.low} filling={!!d?.filling} u={u}
       line={<>{[...filling.map((x) => <span key={x.label} class={diskTone(x) + ' diskfull'} title={hover(x)}>{x === d ? diskWord(x) : `${x.name || 'Drive'} ${diskWord(x).toLowerCase()}`}</span>),
         ...wrong.map((f) => <span key={f.key} class={f.tone}>{f.short}</span>)].map((el, i) => <Fragment key={i}>{i ? ' · ' : ''}{el}</Fragment>)}</>}
-      memory={m?.memory} memoryUsed={m?.memoryUsed} appsMemory={appsMemory} />
+      memory={m?.memory} memoryUsed={m?.memoryUsed} appsMemory={appsMemory} disk={d} />
   );
 }
 
-function Machine({ id, name, free, total, purgeable, low, filling, line, u, extra, memory, memoryUsed, appsMemory }: { id: string; name: string; free: number; total: number; purgeable?: number; low: boolean; filling?: boolean; line: ComponentChildren; u: api.Status['updates']; extra?: ComponentChildren; memory?: number; memoryUsed?: number; appsMemory?: number }) {
+function Machine({ id, name, free, total, purgeable, low, filling, line, u, extra, memory, memoryUsed, appsMemory, disk }: { disk?: app.Disk; id: string; name: string; free: number; total: number; purgeable?: number; low: boolean; filling?: boolean; line: ComponentChildren; u: api.Status['updates']; extra?: ComponentChildren; memory?: number; memoryUsed?: number; appsMemory?: number }) {
   const used = total ? Math.min(100, Math.max(1, Math.round(100 * (1 - free / total)))) : 0;
+  // Split by what takes it, as Settings › Storage draws it (sizes on hover); one fill until measured or while it's full.
+  const segs = segments(disk);
   // The machine's memory in use, as its own monitor says (the apps' alone read 1.7 of 16 GB on a Mac using 12.5, the
   // owner, Dec 19); the apps' sum where the machine's can't be told, and the apps' part on hover.
   const inUse = memoryUsed && memoryUsed >= (appsMemory || 0) ? memoryUsed : appsMemory;
@@ -298,7 +301,7 @@ function Machine({ id, name, free, total, purgeable, low, filling, line, u, extr
         {/* Each figure with its own bar and its own label: the disk under "49 GB free", then memory on a row of its own
             (the owner, Nov 29: "49 GB free" over the memory bar read as the memory's). Pause updates is beside Update
             apps, in More…, on every screen that can change things (a phone's page included). */}
-        {total ? <span class={'ovbar diskline' + (diskTone({ low, filling }) ? ' ' + diskTone({ low, filling }) : '')}><small class="muted barlabel">Storage</small><span class="antbar" role="img" aria-label={`Storage ${used}% used`}><span style={{ width: `${used}%` }} /></span><small class="muted">{diskBytes(total - free)} of {diskBytes(total)} used</small></span> : null}
+        {total ? <span class={'ovbar diskline' + (diskTone({ low, filling }) ? ' ' + diskTone({ low, filling }) : '')}><small class="muted barlabel">Storage</small>{segs.length && !diskTone({ low, filling }) ? <StorageParts thin total={total} free={free} segs={segs} label={`Storage ${used}% used`} /> : <span class="antbar" role="img" aria-label={`Storage ${used}% used`}><span style={{ width: `${used}%` }} /></span>}<small class="muted">{diskBytes(total - free)} of {diskBytes(total)} used</small></span> : null}
         {memory ? <span class={'ovbar memline' + (share > 0.85 ? ' warn' : '')}><small class="muted barlabel">Memory</small><span class="antbar" role="meter" aria-label={inUse === appsMemory ? 'Memory the apps use' : 'Memory in use'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} title={appsMemory && inUse !== appsMemory ? `Apps: ${gb(appsMemory)} GB` : undefined}><span style={{ width: `${Math.max(inUse ? 2 : 0, pct)}%` }} /></span><small class="muted">{inUse ? `${gb(inUse)} of ${gb(memory)} GB` : `${gb(memory)} GB`}</small></span> : null}
         {!total && !memory && <span class="antempty" />}
       </div>
