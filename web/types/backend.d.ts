@@ -1280,6 +1280,7 @@ declare namespace library {
   interface TidyPlatform {
     slug: string;
     games: number;
+    bios?: number;
   }
   interface TidyRunning {
     lock?: media.Lock | null;

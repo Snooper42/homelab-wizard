@@ -2586,6 +2586,11 @@ tr.menued > td { background:var(--accent-soft); }
 .tidyart { position:absolute; top:16px; right:16px; width:124px; height:118px; pointer-events:none; }
 .tidyart img { position:absolute; top:0; right:calc(var(--i) * 26px); width:68px; aspect-ratio:2 / 3; object-fit:cover; border-radius:6px; box-shadow:0 2px 8px var(--shade-18); outline:1px solid var(--shade-08); outline-offset:-1px; z-index:calc(3 - var(--i)); transform:rotate(calc((var(--i) - 1) * -4deg)); }
 .tidyart.square img { width:84px; aspect-ratio:1; top:10px; right:calc(var(--i) * 20px); }
+/* Games' box art whole, whatever its shape, on a quiet card. */
+.tidyart.contain img { width:72px; aspect-ratio:3 / 4; object-fit:contain; background:var(--panel); }
+/* On Games' own header, the box art sits in the row with the facts, not over them. */
+.tidyherorow .tidyart { position:relative; top:auto; right:auto; flex:none; height:104px; order:2; }
+.tidyherorow:has(.tidyart) .tidyfacts { margin-left:auto; }
 /* Three figures across Overview's top. */
 .fx-board.tidykpis { grid-template-columns:repeat(3, minmax(0, 1fr)); margin:0 0 var(--fin-gap); }
 @container (max-width: 640px) { .fx-board.tidykpis { grid-template-columns:minmax(0, 1fr); } }

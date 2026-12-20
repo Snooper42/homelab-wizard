@@ -26703,13 +26703,13 @@ ${pays}
       };
     }, [kind]);
     if (!art.length) return null;
-    return /* @__PURE__ */ a3("span", { class: "tidyart" + (square(kind) ? " square" : ""), "aria-hidden": "true", children: art.map((src, i3) => /* @__PURE__ */ a3("img", { src, alt: "", style: { "--i": String(i3) } }, i3)) });
+    return /* @__PURE__ */ a3("span", { class: "tidyart" + (square(kind) ? " square" : kind === "games" ? " contain" : ""), "aria-hidden": "true", children: art.map((src, i3) => /* @__PURE__ */ a3("img", { src, alt: "", style: { "--i": String(i3) } }, i3)) });
   }
   function Shelf2({ d: d3, act, review: review2, pick }) {
     return /* @__PURE__ */ a3("section", { class: "tidyshelf", "aria-labelledby": "tidyShelfTitle", children: [
       /* @__PURE__ */ a3("h2", { id: "tidyShelfTitle", children: "Your libraries" }),
       /* @__PURE__ */ a3("ul", { children: shown10(d3).map((k3) => {
-        if (k3 === "games") return /* @__PURE__ */ a3(GamesTile, { d: d3, pick }, k3);
+        if (k3 === "games") return /* @__PURE__ */ a3(GamesTile, { d: d3, act, pick }, k3);
         const l3 = lib(d3, k3);
         if (!l3) return null;
         const todos = l3.found ? todosFor(l3, d3, act, review2, pick) : [];
@@ -26744,11 +26744,12 @@ ${pays}
       ] })
     ] });
   }
-  function GamesTile({ d: d3, pick }) {
+  function GamesTile({ d: d3, act, pick }) {
     const g3 = d3.games;
     const word = standing(d3, "games"), n4 = (g3.platforms || []).length;
     return /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3("button", { type: "button", class: "tidytile " + hue(looks.games.hue) + (g3.found ? "" : " away"), onClick: () => pick("games"), children: [
       /* @__PURE__ */ a3(LibIcon, { kind: "games" }),
+      g3.found && /* @__PURE__ */ a3(Art, { kind: "games", act }),
       /* @__PURE__ */ a3("span", { class: "tidytilename", children: "Games" }),
       /* @__PURE__ */ a3("span", { class: "tidytilefacts", children: g3.found ? g3.games ? things("games", g3.games).replace(/ /g, " ") : "No games yet" : word }),
       /* @__PURE__ */ a3("span", { class: "tidytilenext", children: g3.found ? n4 ? count(n4, "platform") : "Nothing to tidy" : word === "Not set up" ? "Comes with RomM" : "Shows up again once it is back" })
@@ -27014,12 +27015,13 @@ ${pays}
           "Games"
         ] }), span: "all", kind: "tidyhero " + hue(looks.games.hue), actions: /* @__PURE__ */ a3(HideButton, { kind: "games", act }), children: /* @__PURE__ */ a3("div", { class: "tidyherorow", children: [
           /* @__PURE__ */ a3("span", { class: "muted tidyfolder", children: g3.folder }),
+          /* @__PURE__ */ a3(Art, { kind: "games", act }),
           /* @__PURE__ */ a3("dl", { class: "tidyfacts", children: facts3.map(([k3, v3]) => /* @__PURE__ */ a3("div", { children: [
             /* @__PURE__ */ a3("dt", { children: k3 }),
             /* @__PURE__ */ a3("dd", { children: v3 })
           ] }, k3)) })
         ] }) }),
-        /* @__PURE__ */ a3(Widget, { title: "Platforms", span: "all", kind: "fx-renewing tidyplatforms", children: platforms.length ? /* @__PURE__ */ a3(Rows, { kind: "tidyplatformrows", children: platforms.map((p3) => /* @__PURE__ */ a3(Row, { title: platformName(p3.slug), sub: `roms/${p3.slug}`, end: /* @__PURE__ */ a3("span", { class: "fx-amount", children: count(p3.games, "game") }) }, p3.slug)) }) : /* @__PURE__ */ a3(Empty, { children: "No platform folders in roms yet." }) })
+        /* @__PURE__ */ a3(Widget, { title: "Platforms", span: "all", kind: "fx-renewing tidyplatforms", children: platforms.length ? /* @__PURE__ */ a3(Rows, { kind: "tidyplatformrows", children: platforms.map((p3) => /* @__PURE__ */ a3(Row, { title: platformName(p3.slug), sub: `roms/${p3.slug}${p3.bios ? " · " + count(p3.bios, "BIOS file") : ""}`, end: /* @__PURE__ */ a3("span", { class: "fx-amount", children: count(p3.games, "game") }) }, p3.slug)) }) : /* @__PURE__ */ a3(Empty, { children: "No platform folders in roms yet." }) })
       ] })
     ] });
   }

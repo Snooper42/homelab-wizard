@@ -620,4 +620,15 @@ export const libraryTabsSmokes = [
     await page.waitForSelector('#tidy .tidyhero', { timeout: 5000 });
     if (await page.locator('#tidy .tidytrack').count()) throw new Error('the steps stay once the old library is freed');
   } },
+  // Games' box art comes from RomM's own data, whole (contain) whatever its shape, on Overview's tile and Games' header;
+  // a platform with BIOS files says how many. Still nothing that files, renames or moves.
+  { name: 'Library: Games shows box art whole and counts each platform’s BIOS files', screen: 'tidy', run: async (page) => {
+    await page.waitForSelector('#tidy .tidytile:has(.tidytilename:text-is("Games")) .tidyart.contain img', { timeout: 5000 });
+    await tidyTab(page, 'Games');
+    await page.waitForSelector('#tidy .tidyhero .tidyart.contain img', { timeout: 5000 });
+    const fit = await page.$$eval('#tidy .tidyhero .tidyart img', (is) => is.map((i) => getComputedStyle(i).objectFit));
+    if (!fit.length || fit.some((f) => f !== 'contain')) throw new Error('box art fit: ' + fit.join(', '));
+    await page.waitForSelector('#tidy .tidyplatforms li:has-text("PlayStation"):has-text("3 BIOS files")', { timeout: 3000 });
+    if (await page.locator('#tidy .tidyplatforms li:has-text("Super Nintendo"):has-text("BIOS")').count()) throw new Error('BIOS said for a platform with none');
+  } },
 ];

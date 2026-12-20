@@ -84,13 +84,14 @@ function Kpis({ d, waiting, gain }: { d: library.TidyUp; waiting: number; gain: 
 /** Each library's shape of cover: square for albums and audiobooks, a poster or a book's for the rest. */
 const square = (k: string) => k === 'music' || k === 'audiobooks';
 
-/** Up to three of a library's covers, fanned out: read once the tile shows (the Mac's own small copies). */
-function Art({ kind, act }: { kind: string; act: TidyActions }) {
+/** Up to three of a library's covers, fanned out: read once the tile shows (the Mac's own small copies). Games' box art
+ * is shown whole (contain): boxes come in every shape. */
+export function Art({ kind, act }: { kind: string; act: TidyActions }) {
   const [art, setArt] = useState<string[]>([]);
   useEffect(() => { let on = true; act.artwork?.(kind).then((a) => { if (on) setArt(a.slice(0, 3)); }); return () => { on = false; }; }, [kind]);
   if (!art.length) return null;
   return (
-    <span class={'tidyart' + (square(kind) ? ' square' : '')} aria-hidden="true">
+    <span class={'tidyart' + (square(kind) ? ' square' : kind === 'games' ? ' contain' : '')} aria-hidden="true">
       {art.map((src, i) => <img key={i} src={src} alt="" style={{ '--i': String(i) }} />)}
     </span>
   );
@@ -104,7 +105,7 @@ function Shelf({ d, act, review, pick }: { d: library.TidyUp; act: TidyActions; 
       <h2 id="tidyShelfTitle">Your libraries</h2>
       <ul>
         {shown(d).map((k) => {
-          if (k === 'games') return <GamesTile key={k} d={d} pick={pick} />;
+          if (k === 'games') return <GamesTile key={k} d={d} act={act} pick={pick} />;
           const l = lib(d, k);
           if (!l) return null;
           const todos = l.found ? todosFor(l, d, act, review, pick) : [];
@@ -133,13 +134,14 @@ function Shelf({ d, act, review, pick }: { d: library.TidyUp; act: TidyActions; 
 }
 
 /** Games' tile: how many, on how many platforms; or where its folder stands. */
-function GamesTile({ d, pick }: { d: library.TidyUp; pick: (t: TidyTab) => void }) {
+function GamesTile({ d, act, pick }: { d: library.TidyUp; act: TidyActions; pick: (t: TidyTab) => void }) {
   const g = d.games!;
   const word = standing(d, 'games'), n = (g.platforms || []).length;
   return (
     <li>
       <button type="button" class={'tidytile ' + hue(looks.games.hue) + (g.found ? '' : ' away')} onClick={() => pick('games')}>
         <LibIcon kind="games" />
+        {g.found && <Art kind="games" act={act} />}
         <span class="tidytilename">Games</span>
         <span class="tidytilefacts">{g.found ? (g.games ? things('games', g.games).replace(/ /g, '\u00a0') : 'No games yet') : word}</span>
         <span class="tidytilenext">{g.found ? (n ? count(n, 'platform') : 'Nothing to tidy') : word === 'Not set up' ? 'Comes with RomM' : 'Shows up again once it is back'}</span>

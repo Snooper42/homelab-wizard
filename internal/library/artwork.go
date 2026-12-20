@@ -38,6 +38,9 @@ var artNames = []string{"cover", "poster", "folder", "front", "album"}
 
 var artExts = []string{".jpg", ".jpeg", ".png"}
 
+// gameArtNames are RomM's box art files, the big one first.
+var gameArtNames = []string{"big", "small"}
+
 var artCache = struct {
 	sync.Mutex
 	at  map[string]time.Time
@@ -48,11 +51,19 @@ var artCache = struct {
 // folders first; none for a library that isn't there or keeps no cover files (Games: RomM keeps
 // its box art in its own data).
 func Artwork(root, kind string) []string {
-	if !slices.Contains(media.Kinds, kind) {
+	names, depth := artNames, 3
+	var folder string
+	switch {
+	case kind == Games:
+		// RomM's own box art, beside the homelab (stacks/romm: ./appdata/romm/resources), never the ROMs' folder:
+		// resources/roms/{platform}/{rom}/cover/big.png.
+		folder, names, depth = filepath.Join(root, "appdata", "romm", "resources", "roms"), gameArtNames, 4
+	case slices.Contains(media.Kinds, kind):
+		home, _ := os.UserHomeDir()
+		folder = media.Library(core.Env(root), home, kind)
+	default:
 		return []string{}
 	}
-	home, _ := os.UserHomeDir()
-	folder := media.Library(core.Env(root), home, kind)
 	artCache.Lock()
 	if at, ok := artCache.at[folder]; ok && time.Since(at) < artKeep {
 		got := artCache.got[folder]
@@ -61,7 +72,7 @@ func Artwork(root, kind string) []string {
 	}
 	artCache.Unlock()
 	got := []string{}
-	for _, p := range findCovers(folder, artPerLibrary, artVisits) {
+	for _, p := range findCovers(folder, names, depth, artPerLibrary, artVisits) {
 		if u := thumbnail(p, artEdge); u != "" {
 			got = append(got, u)
 		}
@@ -72,9 +83,9 @@ func Artwork(root, kind string) []string {
 	return got
 }
 
-// findCovers looks for cover files up to three folders down (Artist/Album, Movie, Author/Book),
-// newest folders first, visiting at most visits folders; hidden folders are skipped.
-func findCovers(folder string, want, visits int) []string {
+// findCovers looks for cover files (by names) up to depth folders down (Artist/Album, Movie,
+// Author/Book), newest folders first, visiting at most visits folders; hidden folders are skipped.
+func findCovers(folder string, names []string, depth, want, visits int) []string {
 	var out []string
 	queue := []struct {
 		dir   string
@@ -89,12 +100,12 @@ func findCovers(folder string, want, visits int) []string {
 			continue
 		}
 		if at.depth > 0 {
-			if p := coverIn(at.dir, entries); p != "" {
+			if p := coverIn(at.dir, entries, names); p != "" {
 				out = append(out, p)
 				continue
 			}
 		}
-		if at.depth >= 3 {
+		if at.depth >= depth {
 			continue
 		}
 		type sub struct {
@@ -124,14 +135,14 @@ func findCovers(folder string, want, visits int) []string {
 }
 
 // coverIn is the cover file in one folder's entries, or "".
-func coverIn(dir string, entries []os.DirEntry) string {
+func coverIn(dir string, entries []os.DirEntry, names []string) string {
 	files := map[string]string{}
 	for _, e := range entries {
 		if e.Type().IsRegular() {
 			files[strings.ToLower(e.Name())] = e.Name()
 		}
 	}
-	for _, n := range artNames {
+	for _, n := range names {
 		for _, x := range artExts {
 			if name, ok := files[n+x]; ok {
 				return filepath.Join(dir, name)

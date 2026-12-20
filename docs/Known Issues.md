@@ -93,8 +93,15 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0084 | Library's Not set up, Folder not found, Hide and Games not yet seen against the real Mac's drive | Medium | MERGED |
 | ISSUE-0085 | Library Overview's covers not yet read from the real Mac's libraries | Low | MERGED |
 | ISSUE-0086 | Library's pages on one shell not yet seen in the real Mac app | Low | MERGED |
+| ISSUE-0087 | Games' box art not yet read from the real Mac's RomM | Low | MERGED |
 
 ---
+
+## ISSUE-0087: Games' box art not yet read from the real Mac's RomM
+
+The owner's Library hand-off (PR 5, read-only part): Games' tile and page show up to three box art images from RomM's own data (`appdata/romm/resources/roms/{platform}/{rom}/cover/big.png` in the homelab folder, as `stacks/romm` mounts it), shown whole (`object-fit: contain`); each platform says how many files its `bios/{platform}` folder holds. Both are read only (`TidyArtwork`, `TidyUp.games`); the ROMs' folder is only listed. Filing Inbox downloads into `roms/{platform}/` and a duplicate check with Trash and Undo are not in this release: they wait for the next session, which must keep multi-file sets together, never touch saves or BIOS, and never strip a filename's tags.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** with RomM's scan done, open Library › Games: three box art images beside the counts, none cropped; PlayStation (or another platform with BIOS) says *N BIOS files*, matching Finder's count of `/Volumes/Hobbies/games/bios/psx`.
 
 ## ISSUE-0086: Library's pages on one shell not yet seen in the real Mac app
 

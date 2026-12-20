@@ -43,11 +43,11 @@ func TestArtworkFindsCoversAndLeavesThemAlone(t *testing.T) {
 	_ = os.WriteFile(filepath.Join(music, "Radiohead", "OK Computer (1997)", "01 Airbag.flac"), []byte("audio"), 0o644)
 	past := time.Now().Add(-48 * time.Hour)
 	_ = os.Chtimes(filepath.Join(music, "Abba"), past, past)
-	got := findCovers(music, 3, 80)
+	got := findCovers(music, artNames, 3, 3, 80)
 	if len(got) != 2 || !strings.HasSuffix(got[0], "Folder.PNG") || !strings.HasSuffix(got[1], "cover.png") {
 		t.Fatalf("covers: %v", got)
 	}
-	if one := findCovers(music, 1, 80); len(one) != 1 {
+	if one := findCovers(music, artNames, 3, 1, 80); len(one) != 1 {
 		t.Errorf("asked for one: %v", one)
 	}
 	u := thumbnail(got[1], 240)
@@ -60,7 +60,7 @@ func TestArtworkFindsCoversAndLeavesThemAlone(t *testing.T) {
 	if thumbnail(filepath.Join(music, "Radiohead", "OK Computer (1997)", "01 Airbag.flac"), 240) != "" {
 		t.Error("a song made a thumbnail")
 	}
-	if findCovers(filepath.Join(music, "nope"), 3, 80) != nil {
+	if findCovers(filepath.Join(music, "nope"), artNames, 3, 3, 80) != nil {
 		t.Error("a missing folder had covers")
 	}
 }
@@ -81,6 +81,15 @@ func TestArtworkByKind(t *testing.T) {
 		t.Errorf("kept for a while: %d", len(got))
 	}
 	if len(Artwork(root, "games")) != 0 || len(Artwork(root, "../etc")) != 0 {
-		t.Error("art for games or an unknown kind")
+		t.Error("art for games with no RomM, or an unknown kind")
+	}
+	// Games: RomM's own box art beside the homelab, never anything in the ROMs' folder.
+	writePNG(t, filepath.Join(media, "games", "roms", "snes", "cover.png"), 100, 100)
+	writePNG(t, filepath.Join(root, "appdata", "romm", "resources", "roms", "19", "1201", "cover", "big.png"), 264, 352)
+	artCache.Lock()
+	delete(artCache.at, filepath.Join(root, "appdata", "romm", "resources", "roms"))
+	artCache.Unlock()
+	if got := Artwork(root, "games"); len(got) != 1 {
+		t.Errorf("games: %d covers", len(got))
 	}
 }
