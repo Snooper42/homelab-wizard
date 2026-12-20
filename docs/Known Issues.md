@@ -72,6 +72,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0066 | Home's More… items doing nothing in the real Mac app | Medium | MERGED |
 | ISSUE-0068 | Finances' eye on the web page: a bare *403 Forbidden* | Medium | MERGED |
 | ISSUE-0076 | Remove old containers' rows not yet seen against the real Mac's old containers | Low | MERGED |
+| ISSUE-0080 | Analytics' Processor counting only the apps (3.6% on a Mac at 61%) | Medium | MERGED |
 | ISSUE-0077 | Updating left on Home's tiles after the updates finished | Medium | MERGED |
 | ISSUE-0074 | The window's frame shifting between Settings and the other screens: the fix not yet seen on the real Mac | Medium | MERGED |
 | ISSUE-0075 | Home steady while Update all runs, not yet watched on the real Mac | Low | MERGED |
@@ -89,6 +90,12 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | MERGED |
 
 ---
+
+## ISSUE-0080: Analytics' Processor counting only the apps (3.6% on a Mac at 61%)
+
+The owner's pictures (Dec 20): the Mac's monitor said 61% CPU while Analytics' Processor said 3.6%. The tile added up the apps' containers (docker stats) and divided by the cores, so everything else the Mac ran was left out. The machine's own figure is now read with the machine facts (`core.MachineFacts.cpuUsed`, new and add-only: on a Mac every process's %CPU from `ps` over the cores, on Linux `/proc/stat` between readings), and the tile shows it with the apps' part inside the bar, as Memory does. Where it can't be read (a phone, Windows), the apps' sum as before.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** open Activity Monitor › CPU beside Home › Analytics while something is busy: Processor's figure within a few points of Activity Monitor's *% User* plus *% System*; hover the bar's two parts: *Apps · …* and *Everything else · …*.
 
 ## ISSUE-0077: Updating left on Home's tiles after the updates finished
 
