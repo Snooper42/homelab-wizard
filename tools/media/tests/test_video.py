@@ -176,6 +176,38 @@ class Duplicates(Base):
         self.assertEqual(self.trashed, [str(extra)])
         self.assertTrue(keep.exists() and other.exists())
 
+    def test_two_extras_under_one_episodes_number_are_not_one_episode_twice(self):
+        # The owner's TV dedupe (Dec 20) offered "S06E15 New Slogan Deleted Scenes.mkv goes; S06E15 The Wall Deleted
+        # Scenes.mkv stays": two extras, by name or by their folder, are never the episode, nor one another.
+        t = self.lib["tv"]
+        self.probe.table = {"Deleted": facts_info(codec="hevc", height=1080, duration=300),
+                            "Featurette": facts_info(codec="hevc", height=1080, duration=300),
+                            "S06E15.mkv": facts_info(codec="hevc", height=1080, duration=1300)}
+        a = self.touch(t / "South Park" / "Season 06" / "South Park S06E15 New Slogan Deleted Scenes.mkv", size=100)
+        b = self.touch(t / "South Park" / "Season 06" / "South Park S06E15 The Wall Deleted Scenes.mkv", size=90)
+        c = self.touch(t / "South Park" / "Season 06" / "Extras" / "South Park S06E15 Featurette.mkv", size=80)
+        d = self.touch(t / "South Park" / "Season 06" / "Extras" / "South Park S06E15 Featurette 2.mkv", size=70)
+        ep = self.touch(t / "South Park" / "Season 06" / "South Park S06E15.mkv", size=1000)
+        tv_organizer.TV().scan()
+        self.assertEqual(self.results()[-1]["duplicates"], 0, self.results()[-1].get("duplicate_list"))
+        tv_organizer.TV().dedupe()
+        self.assertEqual(self.trashed, [])
+        self.assertTrue(all(p.exists() for p in (a, b, c, d, ep)))
+
+    def test_a_work_file_left_by_a_step_cut_short_is_never_a_copy(self):
+        # "South Park S20E10.mp4 goes; South Park S20E10.tidy-new.mkv stays": the .tidy-new is the new copy a shrink put
+        # in place a moment before the old one goes to the Trash. Neither it nor its original is offered as a copy.
+        t = self.lib["tv"]
+        self.probe.table = {"S20E10.mp4": facts_info(codec="h264", height=1080, duration=1300),
+                            "S20E10.tidy-new": facts_info(codec="hevc", height=1080, duration=1300)}
+        old = self.touch(t / "South Park" / "Season 20" / "South Park S20E10.mp4", size=3000)
+        new = self.touch(t / "South Park" / "Season 20" / "South Park S20E10.tidy-new.mkv", size=1000)
+        tv_organizer.TV().scan()
+        self.assertEqual(self.results()[-1]["duplicates"], 0, self.results()[-1].get("duplicate_list"))
+        tv_organizer.TV().dedupe()
+        self.assertEqual(self.trashed, [])
+        self.assertTrue(old.exists() and new.exists())
+
     def test_nothing_twice(self):
         self.films()
         for k in ("Heat.1995.1080p.BluRay.x264.mkv",):

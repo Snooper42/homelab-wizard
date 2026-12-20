@@ -2,7 +2,7 @@
 from pathlib import Path
 
 import media_common as mc
-from video_common import SAMPLE_RE, estimate_saving, _facts, human
+from video_common import EXTRA_DIRS, EXTRA_RE, SAMPLE_RE, WORK_RE, estimate_saving, _facts, human
 
 ui = mc.ui
 
@@ -94,8 +94,15 @@ class VideoScan:
         """Each film or episode the library has more than once, as read by the last scan: the copy kept
         (the best picture: tallest, then the newer codec, then the smaller) and the copies of the same
         length that could go. A copy of another length (another cut) or a taller one is never one."""
-        groups = {}
+        groups, cut_short = {}, set()
         for p in files:
+            # A work file left by a step cut short: its pair is left for that step, never offered here.
+            if WORK_RE.search(p.name):
+                cut_short.add(self.dup_key(p.with_name(WORK_RE.sub(lambda m: m.group(1), p.name))))
+                continue
+            # An extra (a deleted scene, an interview…) is never the film or episode itself.
+            if EXTRA_RE.search(p.stem) or any(d.lower() in EXTRA_DIRS for d in p.relative_to(self.lib).parts[:-1]):
+                continue
             k = self.dup_key(p)
             rec = known.get(str(p))
             if k and rec and rec.get("duration") and rec.get("size"):
@@ -103,7 +110,7 @@ class VideoScan:
         out = []
         for k in sorted(groups, key=str):
             recs = groups[k]
-            if len(recs) < 2:
+            if len(recs) < 2 or k in cut_short:
                 continue
             recs.sort(key=lambda pr: (-(pr[1].get("height") or 0), -mc.VIDEO_RANK.get(pr[1].get("codec") or "", 0), pr[1]["size"], str(pr[0])))
             keep, kr = recs[0]

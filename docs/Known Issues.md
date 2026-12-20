@@ -99,8 +99,15 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0087 | Games' box art not yet read from the real Mac's RomM | Low | MERGED |
 | ISSUE-0088 | Library's new front page, folds and Music's album table not yet seen with the real Mac's libraries | Medium | MERGED |
 | ISSUE-0089 | Movies' and TV's tables and shrink filters not yet seen with the real Mac's libraries and Tdarr | Medium | MERGED |
+| ISSUE-0090 | Remove extras… offered extras and a shrink's work file as copies (fixed); the .tidy-new files left on the Mac not yet looked at | High | MERGED |
 
 ---
+
+## ISSUE-0090: Remove extras… offered extras and a shrink's work file as copies
+
+The owner (Dec 20) was offered, on TV: *S06E15 New Slogan Deleted Scenes.mkv goes; S06E15 The Wall Deleted Scenes.mkv stays*, and *South Park S20E10.mp4 goes; South Park S20E10.tidy-new.mkv stays* (and 16 more). The first pair is two different extras the episode parser read as S06E15; the second is a shrink's work file: the smaller copy is moved in as `.tidy-new` a moment before the original goes to the Trash and the new one takes its name, so one left behind means that step was cut short (the drive busy, unplugged, or the Mac asleep). `video_scan.duplicates` now leaves out extras (Jellyfin's kinds, by name or folder: `EXTRA_RE`, `EXTRA_DIRS`) and any `.tidy-new` file and its pair (`WORK_RE`); a test of each reproduces the owner's pairs against the old code. Nothing was put in the Trash: the owner didn't press it.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** Library › TV › Scan again: *N episodes are in the library twice* no longer counts extras or `.tidy-new` files, and *Remove extras…* lists neither. Then, in Finder, search the TV folder for `tidy-new`: each one found is a smaller copy whose original is still beside it (both play); which to keep is the owner's call, and the next step (finishing them safely) is for a later pull request.
 
 ## ISSUE-0089: Movies' and TV's tables and shrink filters not yet seen with the real Mac's libraries and Tdarr
 
