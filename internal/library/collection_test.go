@@ -210,6 +210,7 @@ func TestItemsVideoFiguresStatesAndFilters(t *testing.T) {
 	root, media := collectionHome(t)
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // Windows' home
 	heat := filepath.Join(media, "movies", "Heat (1995)", "Heat (1995).mkv")
 	dune := filepath.Join(media, "movies", "Dune (2021)", "Dune (2021).mkv")
 	touch(t, heat, time.Hour)
@@ -231,8 +232,20 @@ func TestItemsVideoFiguresStatesAndFilters(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	write(filepath.Join(home, ".homelab-media", "movies.json"), `{"files":{"`+heat+`":{"status":"queued"},"`+dune+`":{"status":"bloated"}}}`)
-	write(filepath.Join(home, ".homelab-media", "tv.json"), `{"files":{"`+ep("Bluey", "Season 01", "S01E01")+`":{"status":"bloated"}}}`)
+	record := func(files map[string]string) string {
+		t.Helper()
+		st := map[string]map[string]map[string]string{"files": {}}
+		for p, status := range files {
+			st["files"][p] = map[string]string{"status": status}
+		}
+		b, err := json.Marshal(st) // a Windows path's backslashes escaped
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	write(filepath.Join(home, ".homelab-media", "movies.json"), record(map[string]string{heat: "queued", dune: "bloated"}))
+	write(filepath.Join(home, ".homelab-media", "tv.json"), record(map[string]string{ep("Bluey", "Season 01", "S01E01"): "bloated"}))
 	before, _ := os.ReadFile(filepath.Join(home, ".homelab-media", "movies.json"))
 
 	got, err := Items(root, "movies", "", "", "", 0, 10)
@@ -297,6 +310,7 @@ func TestItemsLyricsFromTheChecksRecord(t *testing.T) {
 	root, media := collectionHome(t)
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // Windows' home
 	ok := filepath.Join(media, "music", "Radiohead", "OK Computer (1997)")
 	a, b, c := filepath.Join(ok, "01 Airbag.flac"), filepath.Join(ok, "02 Paranoid Android.flac"), filepath.Join(ok, "03 Fitter Happier.flac")
 	for _, p := range []string{a, b, c} {
