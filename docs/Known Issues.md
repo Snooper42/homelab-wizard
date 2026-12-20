@@ -74,6 +74,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0079 | Storage's split bar and Measure now not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0076 | Remove old containers' rows not yet seen against the real Mac's old containers | Low | MERGED |
 | ISSUE-0081 | Restore test Passed on the card above a failed log (too few settled files) | Medium | MERGED |
+| ISSUE-0082 | Store page overlap on Open WebUI not reproduced in the preview | Low | MERGED |
 | ISSUE-0080 | Analytics' Processor counting only the apps (3.6% on a Mac at 61%) | Medium | MERGED |
 | ISSUE-0077 | Updating left on Home's tiles after the updates finished | Medium | MERGED |
 | ISSUE-0074 | The window's frame shifting between Settings and the other screens: the fix not yet seen on the real Mac | Medium | MERGED |
@@ -103,6 +104,12 @@ The owner's picture (Dec 20): Backups' Restore test said *Passed, 5 minutes ago*
 The owner (Dec 20): "improve the storage UI with like a legend and stacked chart with the different media types", and the folder fields ended at different places in a narrow window. Each disk's bar is now split by what takes it (`app.Disk.parts`, new and add-only, from `diskspace.Parts`): the libraries, and now the photos, downloads and backups folders too, measured nightly with each app's folder, by the space they take on disk (a Proton Drive file that is only online counts nothing). *Measure now* measures them again on the spot (`MeasureStorage`); it only reads. A disk getting full keeps its yellow or red fill, the legend still saying what takes it. In a narrow window the buttons keep their slot, so every field ends at the same place.
 
 **Verify on the Mac (MERGED; the steps come once a release has it):** Settings › Storage, click *Measure now* (a few minutes with a big media drive): *Measuring…*, then each disk's bar in colours with a legend (Movies, TV, Music… with sizes) whose sizes are near what Finder's *Get Info* say; Home's This Mac and Analytics' Drives show the same colours (sizes on hover), and Home's *Check now* refreshes them a minute laters for those folders. Narrow the window to half the screen: every field under Folders ends at the same place.
+
+## ISSUE-0082: Store page overlap on Open WebUI not reproduced in the preview
+
+The owner's picture (Dec 20): on Store › Open WebUI the *Documents* label and the Ollama and memory facts stood over the icon, title and *What it does*. The preview at 900, 1024, 1100, 1180 and 1280 wide, light and dark, and right after moving from one app's page to another, shows no overlap, so the cause on the Mac is not known. The head's words now keep their own column (`min-width:0`, wrapping), and *Layout: Store › Open WebUI* checks the page for overlaps at 1280×800 and 1024×720. The same pull request makes the page read as a storefront: *Works with* rows are alike (one line, the commands and settings on hover, a running partner's state), *Day to day* has no `<TAILSCALE_HOST>` or `example.com`, and *Before you install* starts with a capital, without the CLI's aside. The box round *Pocket ID* in the picture is the row's hover, the same for every row.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** Store › Open WebUI, light and dark, the window at its usual size and at half the screen: nothing overlaps; *Works with* rows look alike; *Phone* says *Open its address in Home mode…*. If the overlap is still there, a picture with the window's width.
 
 ## ISSUE-0080: Analytics' Processor counting only the apps (3.6% on a Mac at 61%)
 
