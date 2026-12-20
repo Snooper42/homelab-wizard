@@ -74,6 +74,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0078 | Saving Finances through the proxy refused by CrowdSec (too_many_args) | High | MERGED |
 | ISSUE-0079 | Storage's split bar and Measure now not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0076 | Remove old containers' rows not yet seen against the real Mac's old containers | Low | MERGED |
+| ISSUE-0081 | Restore test Passed on the card above a failed log (too few settled files) | Medium | MERGED |
 | ISSUE-0082 | Store page overlap on Open WebUI not reproduced in the preview | Low | MERGED |
 | ISSUE-0080 | Analytics' Processor counting only the apps (3.6% on a Mac at 61%) | Medium | MERGED |
 | ISSUE-0077 | Updating left on Home's tiles after the updates finished | Medium | MERGED |
@@ -99,6 +100,14 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 The owner (Dec 20): the Finances eye said *the homelab's proxy blocked it (CrowdSec)*; `cscli alerts list` showed `protocol error: too_many_args` (kind `waf`) from `192.168.107.1`, OrbStack's address for the Mac itself. CrowdSec 1.8.3, which the compose's `:latest` pulls, drops a request with more fields than `SecArgumentsLimit` (1,000 by default) instead of passing on what it couldn't inspect; a save of Finances sends the whole plan in one JSON body, over 1,000 keys and values. `config/crowdsec/appsec-big-uploads.yaml` now raises the limit to 100,000 (`SetArgumentsLimit`), so such a body is inspected in full and let through; no rule is turned off. The nightly proxy test sends a 5,000-field JSON body through the real proxy: it reaches ntfy, with no `too_many_args` alert.
 
 **Verify on the Mac (MERGED; the steps come once a release has it):** run `./homelab restart crowdsec`, then click the eye in Finances: amounts hide, no error. Then `docker exec $(docker ps -qf name=crowdsec | head -1) cscli alerts list -l 5` lists no new `too_many_args`.
+
+---
+
+## ISSUE-0081: Restore test Passed on the card above a failed log (too few settled files)
+
+The owner's picture (Dec 20): Backups' Restore test said *Passed, 5 minutes ago* while the panel under it said the test failed, its log open: `appdata has too few settled files to test a restore with yet`. That wasn't a failed restore: the job picked (the one tested longest ago) had too few files older than a day. Now `homelab restore-test --auto` gives such a job's turn to the next (`RestoreJobs`), and when none has enough it says *Not ready yet*, exits 0, and notes it (`RestoreLog.lastSkipped` and `skipReason`, new and add-only), never as a drill or a failure. A test that stops before it can record itself (Duplicati unreachable) is recorded as failed, so the card says *Failed* beside it. The panel says the outcome in a few words, its log folded with *Copy log* on a failure, and no red bar. The copies card calls a backup run in the day *Last backup, Today 11:07 AM*, not *Last night*. Tests: `TestRestoreTestSkipsAJobNotReadyYet`, `TestRestoreTestThatStopsIsRecordedFailed`, and the Backups smokes for each outcome.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** Backups › *Test a restore*: the panel says *Restore test passed* (or *Not ready yet*, with its ⓘ on the card), and the card agrees; *Show details* is folded.
 ## ISSUE-0079: Storage's split bar and Measure now not yet seen on the real Mac
 
 The owner (Dec 20): "improve the storage UI with like a legend and stacked chart with the different media types", and the folder fields ended at different places in a narrow window. Each disk's bar is now split by what takes it (`app.Disk.parts`, new and add-only, from `diskspace.Parts`): the libraries, and now the photos, downloads and backups folders too, measured nightly with each app's folder, by the space they take on disk (a Proton Drive file that is only online counts nothing). *Measure now* measures them again on the spot (`MeasureStorage`); it only reads. A disk getting full keeps its yellow or red fill, the legend still saying what takes it. In a narrow window the buttons keep their slot, so every field ends at the same place.

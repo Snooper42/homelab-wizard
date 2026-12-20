@@ -4270,6 +4270,9 @@ html:not(.companion) nav[aria-label="Screens"] { overflow:clip; }
 /* Fix it, Update apps and Remove old containers: the buttons stand clear of the rows above them (the owner, Dec 20: 2px). */
 #cliPanel:has(.fixrows, .fixclear, .updrows) #cliActions { margin-top:14px; }
 
+/* The restore test's Copy log beside Done, not in the middle of the row. */
+#backupCopy { margin-left:auto; }
+#backupCopy + #backupDone { margin-left:-4px; }
 /* Store: a Works with row keeps its look after a click (no box left round it once its page is back), its name with a
  * running partner's state; the head's words wrap in their own column, never under Install (the owner, Dec 20). */
 .storeapp:focus:not(:focus-visible) { outline:none; }
