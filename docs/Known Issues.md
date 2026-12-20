@@ -92,8 +92,15 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | MERGED |
 | ISSUE-0084 | Library's Not set up, Folder not found, Hide and Games not yet seen against the real Mac's drive | Medium | MERGED |
 | ISSUE-0085 | Library Overview's covers not yet read from the real Mac's libraries | Low | MERGED |
+| ISSUE-0086 | Library's pages on one shell not yet seen in the real Mac app | Low | MERGED |
 
 ---
+
+## ISSUE-0086: Library's pages on one shell not yet seen in the real Mac app
+
+The owner's Library hand-off (PR 3 and PR 4): every library's page has one shape (`LibraryTab.tsx`, `.tidydash`): the header across, with Music's five steps until Step 5 (the old library freed); *Can be tidier*, *Shrinking* and the books review on the left; *Genres*, *Space* and *Recently done* on the right, one column in a narrow window. Books opens on *N books could look tidier · Look…*; the review opens on *Look…* (or *Review again*), and stays open once applied, with its *Undo the last apply*. TV's shrinking and *Remove extras…*, and Comics' Comic Vine check, are the same rows and cards as before. Decypharr and TorBox streams aren't shown or touched.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** open Library › Music: the five steps with Step 5 next, *Can be tidier* on the left and *Genres* on the right. Library › Books: *104 books could look tidier* with *Look…*, and no empty review box; *Look…* opens the review. Library › TV while Tdarr shrinks: *Shrinking* on the left with the episode on and how long.
 
 ## ISSUE-0085: Library Overview's covers not yet read from the real Mac's libraries
 
