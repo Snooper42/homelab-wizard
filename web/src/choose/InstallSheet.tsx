@@ -45,6 +45,36 @@ export function Rich({ text }: { text: string }) {
     : t.startsWith('**') && t.endsWith('**') && t.length > 3 ? <strong key={i}>{t.slice(2, -2)}</strong> : t)}</>;
 }
 
+/** A note's words as a household reads them (the owner, Dec 20): no placeholder address (`https://<TAILSCALE_HOST>:3080`),
+ * no example domain (`https://ai.example.com`), the rest as written. The note's own words stay in services/*.md. */
+export function household(text: string): string {
+  return text
+    .replace(/,?\s*or\s+`[^`]*example\.(com|org)[^`]*`(\s+with a domain)?/gi, '')
+    .replace(/`https?:\/\/<[A-Z_]+>(:\d+)?[^`]*`/g, 'its address')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+/** A partner's line, short: up to its first command, setting or folder (`./homelab sso setup`, `OAUTH_CLIENT_ID`,
+ * `data/sso/…`), which go on hover; "Pocket ID is its sign-in once `./homelab sso setup` has run (…)" is "Pocket ID is
+ * its sign-in". */
+export function partnerLine(text: string): { short: string; full: string } {
+  const full = household(text);
+  const m = /`[^`]*(\.\/homelab|[A-Z][A-Z0-9]*_[A-Z0-9_]+|\/)[^`]*`/.exec(full);
+  if (!m) return { short: full, full };
+  let short = full.slice(0, m.index).replace(/\s*\([^)]*$/, '').replace(/[\s,;:(]+$/, '').replace(/\s+(once|after|when|with|via|by|if|until|using|through)$/i, '').trim();
+  if (short.length < 12) return { short: full, full };
+  if (!/[.!?]$/.test(short)) short += '.';
+  return { short, full };
+}
+
+/** Before you install, in sentence case, without the CLI's aside ("(homelab doctor shows how to install it here)"),
+ * which is on hover. */
+export function warningLine(text: string): string {
+  const t = text.replace(/\s*\([^)]*\bhomelab\b[^)]*\)/g, '').replace(/\s{2,}/g, ' ').trim();
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
 const money = (n: number) => '$' + (Number.isInteger(n) ? String(n) : n.toFixed(2));
 const priced = (n: number | null | undefined): n is number => typeof n === 'number' && Number.isFinite(n);
 
@@ -124,7 +154,7 @@ function Store({ app, set, catalog, icons, notes = [], trail, here = [], open, g
   // updates, its memory, what to know), in place of the To know card.
   if (part === 'facts') {
     const rows: [string, ComponentChildren, string?][] = [];
-    if (app.warning) rows.push(['Before you install', app.warning, 'warn']);
+    if (app.warning) rows.push(['Before you install', <span title={app.warning !== warningLine(app.warning) ? app.warning : undefined}>{warningLine(app.warning)}</span>, 'warn']);
     for (const d of needs) rows.push(['Needs', <>{name(d)}<span class="muted"> · </span><span id={d === needs[0] ? 'storeDep' : undefined} class={states[d] === 'running' ? 'ok' : 'muted'}>{depState(states[d])}</span></>]);
     // One row for every partner, the ones you run marked; why each goes with it is on hover, not said again in a note.
     if (goes.length) rows.push(['Goes with', <>{goes.map(([id, why]) => (
@@ -162,14 +192,14 @@ function Store({ app, set, catalog, icons, notes = [], trail, here = [], open, g
           <h2>What it does</h2>
           {purpose.length > 1
             ? <ul>{purpose.map((p) => <li key={p}><Rich text={p} /></li>)}</ul>
-            : purpose.map((p) => <p key={p}><Rich text={p} /></p>)}
+            : purpose.map((p) => <p key={p}><Rich text={household(p)} /></p>)}
         </section>
       )}
       {g.everyday && g.everyday.length > 0 && (
         <section class="storesection storeuse">
           <h2>Day to day</h2>
           <dl class="storetips">{g.everyday.map(tip).map((t) => (
-            <div key={t.k + t.v} class={t.k ? '' : 'plain'}>{t.k && <dt>{t.k}</dt>}<dd><Rich text={t.v} /></dd></div>
+            <div key={t.k + t.v} class={t.k ? '' : 'plain'}>{t.k && <dt>{t.k}</dt>}<dd><Rich text={household(t.v)} /></dd></div>
           ))}</dl>
         </section>
       )}
@@ -177,12 +207,18 @@ function Store({ app, set, catalog, icons, notes = [], trail, here = [], open, g
         <section class="storesection storeworks">
           <h2>Works with</h2>
           <ul class="storeapps">
-            {g.connects.map((l) => (
-              <li key={l.id}><button type="button" class="storeapp" onClick={() => open(l.id!)}>
+            {g.connects.map((l) => {
+              // Each row alike: its name, a running partner's state, and one short line, the rest on hover.
+              const line = l.text ? partnerLine(l.text) : null;
+              const st = states[l.id!];
+              return (
+              <li key={l.id}><button type="button" class="storeapp" title={line && line.full !== line.short ? line.full.replace(/`/g, '') : undefined} onClick={() => open(l.id!)}>
                 <AppMark id={l.id!} name={l.label} icon={icons?.[l.id!] || ''} small />
-                <span><strong>{name(l.id!)}</strong>{l.text && <span class="muted"><Rich text={l.text} /></span>}</span>
+                <span><span class="storeappname"><strong>{name(l.id!)}</strong>{st && st !== 'missing' && <span class={'storeappstate ' + (st === 'running' ? 'ok' : 'muted')}>{depState(st)}</span>}</span>
+                  {line && <span class="muted"><Rich text={line.short} /></span>}</span>
               </button></li>
-            ))}
+              );
+            })}
           </ul>
         </section>
       )}
