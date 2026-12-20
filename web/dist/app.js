@@ -2020,6 +2020,17 @@
       { key: "none", label: "Not copied yet", tone: "", copies: none2, note: `${none2.map((c4) => c4.name).join(", ")}, tonight` }
     ].filter((g3) => g3.copies.length);
   }
+  function sortCopies(copies, sort) {
+    if (!sort) return copies;
+    const t3 = (c4) => never(c4.newest) ? -Infinity : new Date(c4.newest).getTime();
+    const cmp = {
+      name: (a4, b) => a4.name.localeCompare(b.name, void 0, { sensitivity: "base" }),
+      when: (a4, b) => t3(b) - t3(a4),
+      size: (a4, b) => b.size - a4.size
+    };
+    const out = copies.slice().sort(cmp[sort.by]);
+    return sort.down ? out.reverse() : out;
+  }
   var changed = (c4) => !!c4.before && Math.abs(c4.size - c4.before) >= c4.before / 10;
   function staleWhy(c4, apps2) {
     if (!apps2 || !c4.app) return "";
@@ -2029,19 +2040,29 @@
     if (a4.state !== "running") return "Not running";
     return "";
   }
+  function SortHead({ cls, label, by, sort, set: set2, hidden: hidden3 }) {
+    const on2 = sort?.by === by;
+    const next = () => !on2 ? { by, down: false } : !sort.down ? { by, down: true } : null;
+    const usual = by === "name" ? "ascending" : "descending", other = by === "name" ? "descending" : "ascending";
+    return /* @__PURE__ */ a3("th", { class: cls, "aria-sort": on2 ? sort.down ? other : usual : "none", "aria-hidden": hidden3 || void 0, children: /* @__PURE__ */ a3("button", { type: "button", class: "sorthead" + (on2 ? " on" : ""), tabIndex: hidden3 ? -1 : void 0, onClick: () => set2(next()), children: [
+      label,
+      on2 && /* @__PURE__ */ a3("span", { class: "sortarrow", "aria-hidden": "true", children: sort.down ? "↑" : "↓" })
+    ] }) });
+  }
   function CopyRows({ o: o4, apps: apps2, openApp: openApp2 }) {
     const [picked, setPicked] = s2({});
+    const [sort, setSort] = s2(null);
     const groups4 = copyGroups(o4);
     const nights = o4.nights || [];
     const cols = (nights.length ? 5 : 4) + 1;
     if (!groups4.length) return /* @__PURE__ */ a3("tr", { children: /* @__PURE__ */ a3("td", { colSpan: cols, class: "muted", children: "No installed app has a database to dump yet." }) });
     const opens = (c4) => !!(openApp2 && c4.app && apps2?.[c4.app] && apps2[c4.app].state !== "missing");
     return /* @__PURE__ */ a3($2, { children: [
-      ["colhead", "colhead colhead2"].map((cls) => /* @__PURE__ */ a3("tr", { class: cls, "aria-hidden": "true", children: [
-        /* @__PURE__ */ a3("th", { class: "name", children: "App" }),
-        /* @__PURE__ */ a3("th", { class: "when", children: "Last backup" }),
-        /* @__PURE__ */ a3("th", { class: "size", children: "Size" }),
-        /* @__PURE__ */ a3("th", { class: "kept", children: "Kept" }),
+      ["colhead", "colhead colhead2"].map((cls) => /* @__PURE__ */ a3("tr", { class: cls, children: [
+        /* @__PURE__ */ a3(SortHead, { cls: "name", label: "App", by: "name", sort, set: setSort, hidden: cls !== "colhead" }),
+        /* @__PURE__ */ a3(SortHead, { cls: "when", label: "Last backup", by: "when", sort, set: setSort, hidden: cls !== "colhead" }),
+        /* @__PURE__ */ a3(SortHead, { cls: "size", label: "Size", by: "size", sort, set: setSort, hidden: cls !== "colhead" }),
+        /* @__PURE__ */ a3("th", { class: "kept", "aria-hidden": "true", children: "Kept" }),
         !!nights.length && /* @__PURE__ */ a3("th", { class: "nights", children: "History" }),
         /* @__PURE__ */ a3("th", { class: "go" })
       ] }, cls)),
@@ -2060,7 +2081,7 @@
             /* @__PURE__ */ a3("span", { class: "n", children: String(g3.copies.length) }),
             !open4 && g3.note && /* @__PURE__ */ a3("span", { class: "names", children: g3.note })
           ] }) }, "g:" + g3.key),
-          ...open4 ? g3.copies.map((c4) => /* @__PURE__ */ a3("tr", { class: "copy " + c4.state + (c4.shrank ? " shrank" : "") + (opens(c4) ? " opens" : ""), onClick: opens(c4) ? () => openApp2(c4.app) : void 0, children: [
+          ...open4 ? sortCopies(g3.copies, sort).map((c4) => /* @__PURE__ */ a3("tr", { class: "copy " + c4.state + (c4.shrank ? " shrank" : "") + (opens(c4) ? " opens" : ""), onClick: opens(c4) ? () => openApp2(c4.app) : void 0, children: [
             /* @__PURE__ */ a3("td", { class: "name", children: [
               c4.shrank && /* @__PURE__ */ a3("span", { class: "dot bad", title: "Under half the night before's" }),
               /* @__PURE__ */ a3(AppMark, { id: c4.app, name: c4.name, icon: "", small: true }),
