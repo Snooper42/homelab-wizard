@@ -522,4 +522,72 @@ export const libraryTabsSmokes = [
     await page.waitForSelector('#tidy .tidyhero, #tidy .fx-board .fx-widget', { timeout: 5000 });
     if (await page.locator('#tidy .tidypodcasts').count()) throw new Error('a Podcasts card with nothing looked at');
   } },
+  // Library › Music on a library's tab, Library going back to Overview; Overview has no trail.
+  { name: 'Library: a tab says Library › its name, and Library goes back to Overview', screen: 'tidy', run: async (page) => {
+    await page.waitForSelector('#tidy .fx-board', { timeout: 5000 });
+    if (await page.locator('#tidy .tidycrumbs').count()) throw new Error('Overview has a trail');
+    await tidyTab(page, 'Music');
+    const h1 = (await page.textContent('#tidy .header h1')).replace(/\s+/g, ' ').trim();
+    if (h1 !== 'Library›Music' && h1 !== 'Library › Music') throw new Error('the heading reads ' + h1);
+    if (await page.locator('#tidy .tidycrumbs [aria-current="page"]').textContent() !== 'Music') throw new Error('Music is not the page');
+    await page.click('#tidy .tidycrumbs .tidycrumb:text-is("Library")');
+    await page.waitForSelector('#tidyMenu .tidymenuitem[data-tab="overview"].on', { timeout: 3000 });
+    if (await page.locator('#tidy .tidycrumbs').count()) throw new Error('the trail stayed on Overview');
+  } },
+  // The sidebar: how many things wait in each library, as Overview counts them (a plain number, never a badge); a library
+  // whose folder isn't there is dimmed with its words, and has no count.
+  { name: 'Library: the sidebar counts what waits in each library, and dims one that is away', screen: 'tidy', run: async (page) => {
+    await page.waitForSelector('#tidyMenu .tidymenuitem[data-tab="music"]', { timeout: 5000 });
+    const counts = await page.$$eval('#tidyMenu .tidymenuitem', (bs) => Object.fromEntries(bs.map((b) => [b.dataset.tab, b.querySelector('.total')?.textContent || ''])));
+    if (JSON.stringify(counts) !== JSON.stringify({ overview: '', music: '2', movies: '2', tv: '1', books: '1', audiobooks: '', comics: '', games: '' })) throw new Error(JSON.stringify(counts));
+    if (await page.locator('#tidyMenu .tidymenuitem .count').count()) throw new Error('a badge in the sidebar');
+    const away = await page.$$eval('#tidyMenu .tidymenuitem.away', (bs) => bs.map((b) => `${b.dataset.tab}: ${b.title}`));
+    if (JSON.stringify(away) !== JSON.stringify(['audiobooks: Folder not found', 'comics: Not set up'])) throw new Error(JSON.stringify(away));
+  } },
+  // Not set up, Folder not found and Drive not plugged in, each on its tile and tab; a library on a drive that's away is
+  // never Not set up, and nothing on it is asked about as gone.
+  { name: 'Library: Not set up, Folder not found and Drive not plugged in are told apart', screen: 'tidy',
+    mock: { tidy: { ...tidy, checks: tidy.checks.map((c) => (c.id === 'drive' ? { ...c, ok: false, note: "/Volumes/Hobbies isn't there" } : c)),
+      libraries: tidy.libraries.map((l) => (l.kind === 'music' ? { ...l, found: false } : l)), games: { ...tidy.games, found: false, platforms: [], games: 0 } } }, run: async (page) => {
+    await page.waitForSelector('#tidy .tidyshelf', { timeout: 5000 });
+    const word = async (k) => (await page.textContent(`#tidy .tidytile:has(.tidytilename:text-is("${k}")) .tidytilefacts`)).trim();
+    for (const [k, w] of [['Music', 'Drive not plugged in'], ['Audiobooks', 'Drive not plugged in'], ['Comics', 'Not set up'], ['Games', 'Drive not plugged in']]) {
+      if (await word(k) !== w) throw new Error(`${k} reads ${await word(k)}`);
+    }
+    await tidyTab(page, 'Music');
+    await page.waitForSelector('#tidy .tidystanding strong:has-text("Music: drive not plugged in")', { timeout: 3000 });
+    if (await page.locator('#tidy .tidystanding :text-is("Choose another…")').count()) throw new Error('a drive that is away offers another folder');
+    if (await page.locator('#tidy .tidystanding :text("not set up")').count()) throw new Error('a library on a drive that is away reads Not set up');
+    await tidyTab(page, 'Comics');
+    await page.waitForSelector('#tidy .tidystanding strong:has-text("Comics: not set up")', { timeout: 3000 });
+    await page.waitForSelector('#tidy .tidystanding button:text-is("Choose folder…")', { timeout: 3000 });
+  } },
+  // Hide: Comics, never set up, leaves the sidebar and the shelf (kept in .env through TidySetHidden) and Overview opens;
+  // Show under Your libraries brings it back. A library with work under way has no Hide.
+  { name: 'Library: Hide takes a library out of the menu, Show brings it back, and busy ones have no Hide', screen: 'tidy', run: async (page) => {
+    await tidyTab(page, 'Music');
+    await page.waitForSelector('#tidy .tidyhero', { timeout: 5000 });
+    if (await page.locator('#tidy button:text-is("Hide")').count()) throw new Error('Music, part-way through its clean-up, can be hidden');
+    await tidyTab(page, 'Movies');
+    if (await page.locator('#tidy button:text-is("Hide")').count()) throw new Error('Movies, being shrunk, can be hidden');
+    await tidyTab(page, 'Comics');
+    await page.click('#tidy .tidystanding button:text-is("Hide")', { timeout: 3000 });
+    await page.waitForFunction(() => JSON.stringify(window.__MOCK.tidyHidden) === JSON.stringify([['comics']]), null, { timeout: 3000 });
+    await page.waitForSelector('#tidyMenu .tidymenuitem[data-tab="overview"].on', { timeout: 3000 });
+    if (await page.locator('#tidyMenu .tidymenuitem[data-tab="comics"]').count()) throw new Error('Comics is still in the sidebar');
+    if (await page.locator('#tidy .tidytile .tidytilename:text-is("Comics")').count()) throw new Error('Comics is still on the shelf');
+    await page.click('#tidy .tidyhidden button:text-is("Show Comics")', { timeout: 3000 });
+    await page.waitForSelector('#tidyMenu .tidymenuitem[data-tab="comics"]', { timeout: 3000 });
+    if (await page.locator('#tidy .tidyhidden').count()) throw new Error('Hidden stays with nothing hidden');
+    if (JSON.stringify(await page.evaluate(() => window.__MOCK.tidyHidden)) !== JSON.stringify([['comics'], []])) throw new Error(JSON.stringify(await page.evaluate(() => window.__MOCK.tidyHidden)));
+  } },
+  // Games: RomM's platforms, each with its games, read only: no button that files, renames or moves.
+  { name: 'Library: Games lists each platform with its games, and nothing that changes a file', screen: 'tidy', run: async (page) => {
+    await tidyTab(page, 'Games');
+    await page.waitForSelector('#tidy .tidyplatforms li', { timeout: 5000 });
+    const rows = await page.$$eval('#tidy .tidyplatforms li', (ls) => ls.map((l) => l.textContent.replace(/\s+/g, ' ').trim()));
+    if (rows.length !== 7 || !rows[0].includes('Super Nintendo') || !rows[0].includes('412 games')) throw new Error(JSON.stringify(rows));
+    const buttons = await page.$$eval('#tidy .fx-board button', (bs) => bs.map((b) => b.textContent.trim()));
+    if (JSON.stringify(buttons) !== JSON.stringify(['Hide'])) throw new Error('buttons on Games: ' + JSON.stringify(buttons));
+  } },
 ];

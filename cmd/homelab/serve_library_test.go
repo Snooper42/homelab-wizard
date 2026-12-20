@@ -169,12 +169,16 @@ func TestLibraryWorksFromTheMirror(t *testing.T) {
 
 	// Its settings, kept in the host's .env.
 	l.call(t, "TidySetPace", "fast").served(t, "TidySetPace")
+	l.call(t, "TidySetHidden", []string{"games"}).served(t, "TidySetHidden")
 	downloads := filepath.Join(l.home, "Downloads")
 	_ = os.MkdirAll(downloads, 0o755)
 	l.call(t, "TidySetInbox", []string{downloads}, "daily").served(t, "TidySetInbox")
 	moved := filepath.Join(l.home, "Elsewhere")
 	l.call(t, "TidySetMediaRoot", moved).served(t, "TidySetMediaRoot")
 	env := core.Env(l.root)
+	if env["TIDY_HIDDEN"] != "games" {
+		t.Errorf("Hide from the other computer: TIDY_HIDDEN %q", env["TIDY_HIDDEN"])
+	}
 	if env["TIDY_TDARR_PACE"] != "fast" || env["TIDY_INBOX_WHEN"] != "daily" || env["TIDY_INBOX_FOLDERS"] != downloads || env["MEDIA_ROOT"] != moved {
 		t.Errorf("the host's .env after the other computer's changes: pace %q, when %q, folders %q, media %q",
 			env["TIDY_TDARR_PACE"], env["TIDY_INBOX_WHEN"], env["TIDY_INBOX_FOLDERS"], env["MEDIA_ROOT"])

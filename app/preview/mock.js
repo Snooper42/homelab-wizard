@@ -580,6 +580,13 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       M.tidy = { ...M.tidy, settings: { ...M.tidy.settings, TIDY_TDARR_PACE: pace } };
       return later(M.tidy);
     },
+    // Hide and Show: what it keeps (M.tidyHidden, each call), each section's hidden flag set from it.
+    TidySetHidden: (sections) => {
+      (M.tidyHidden ??= []).push(sections);
+      M.tidy = { ...M.tidy, settings: { ...M.tidy.settings, TIDY_HIDDEN: sections.join(',') }, libraries: M.tidy.libraries.map((l) => ({ ...l, hidden: sections.includes(l.kind) })),
+        ...(M.tidy.games ? { games: { ...M.tidy.games, hidden: sections.includes('games') } } : {}) };
+      return later(M.tidy);
+    },
     TidyPickFolder: () => later(M.pickFolder ?? ''),
     // Where should your libraries live?: M.tidyDrives, M.tidyPlaces[root] (else each library new there), what was kept
     // (M.mediaRoots, each call), and the folder picker's answer (M.pickMediaFolder).

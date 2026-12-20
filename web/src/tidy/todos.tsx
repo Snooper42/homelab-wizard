@@ -230,7 +230,8 @@ export function toolsRow(d: library.TidyUp, act: TidyActions, only: (needs: stri
 export function needsFor(d: library.TidyUp, act: TidyActions, review: library.TidyBook[] | null, pick: (t: TidyTab) => void): Todo[] {
   const drive = d.checks.find((c) => c.id === 'drive' && !c.ok);
   const root = drive?.note?.replace(/ isn't there$/, '') || '';
-  const away = d.libraries.filter((l) => !l.found);
+  // Hidden, or never set up: not asked about (Not set up is said on its tile and tab).
+  const away = d.libraries.filter((l) => !l.found && !l.hidden && !l.notSetUp);
   const onIt = root ? away.filter((l) => l.folder === root || l.folder.startsWith(root.replace(/[\\/]$/, '') + '/') || l.folder.startsWith(root.replace(/[\\/]$/, '') + '\\')) : [];
   const listed = (ls: library.TidyLibrary[]) => { const w = ls.map((l) => names[l.kind]); return w.length === 1 ? w[0] : w.slice(0, -1).join(', ') + ' and ' + w[w.length - 1]; };
   const plug: Todo[] = drive ? [{ kind: 'machine', warn: true, away: true, title: `Plug in ${drive.name.replace(/^The /, 'the ')}`,

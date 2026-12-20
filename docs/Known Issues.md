@@ -89,8 +89,15 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0062 | Homelab Wizard's own memory: the smaller logos not yet measured on the real Mac | Low | MERGED |
 | ISSUE-0056 | Setup's three stages and Worth doing not yet seen on the real Mac's steps | Low | MERGED |
 | ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | MERGED |
+| ISSUE-0084 | Library's Not set up, Folder not found, Hide and Games not yet seen against the real Mac's drive | Medium | MERGED |
 
 ---
+
+## ISSUE-0084: Library's Not set up, Folder not found, Hide and Games not yet seen against the real Mac's drive
+
+The owner's Library hand-off (PR 1): a library's tab says *Library › Music*, the sidebar counts what waits in each library (a plain number, no badge), and each library (Games too) says *Not set up*, *Folder not found* or *Drive not plugged in*. *Not set up* is only a library that never had a folder, a run or a size, with no folder of its own in `.env` and the folder above it there (`internal/library`'s `notSetUp`): with `/Volumes/Hobbies` unplugged every library reads *Drive not plugged in*, and nothing on it is taken as gone. *Hide* keeps `TIDY_HIDDEN` in `.env` (`TidySetHidden`; *Show* under Your libraries brings one back); the Mac refuses to hide a library with work under way (Music mid-swap, films or TV shrinking, a books review or a comics check waiting), so the swap's steps, the shrinking, the review and the Comic Vine check can't drop out of sight. Games is RomM's `games/roms/{platform}/`, counted and never written (a `.cue` with its `.bin` tracks, or a folder dump, counts once).
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** open Library › Games: each platform folder under `/Volumes/Hobbies/games/roms` with a count near Finder's. Eject the Hobbies drive and open Library: every tile reads *Drive not plugged in*, none *Not set up*; plug it back in and they come back as they were. Hide Comics (if never used): it leaves the sidebar; *Show Comics* under Your libraries brings it back; Music has no *Hide* while its swap is at Step 4.
 
 ## ISSUE-0079: Storage's split bar and Measure now not yet seen on the real Mac
 

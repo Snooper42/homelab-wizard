@@ -1,7 +1,7 @@
 // The Library screen's words and figures, worked out from Tidy Up's record: no drawing here.
 import type { TidyJob, TidyTab } from './types';
 
-export const names: Record<string, string> = { music: 'Music', books: 'Books', movies: 'Movies', tv: 'TV', audiobooks: 'Audiobooks', comics: 'Comics', inbox: 'Downloads', scrubber: 'Leftovers', tdarr: 'Tdarr', arr: 'Downloads' };
+export const names: Record<string, string> = { music: 'Music', books: 'Books', movies: 'Movies', tv: 'TV', audiobooks: 'Audiobooks', comics: 'Comics', games: 'Games', inbox: 'Downloads', scrubber: 'Leftovers', tdarr: 'Tdarr', arr: 'Downloads' };
 /** What each job is called while it runs: "Scanning your films". */
 const titles: Record<string, string> = {
   'music scan': 'Scanning your music', 'music run': 'Tidying your music', 'music finalize': 'Swapping in your cleaned library',
@@ -55,19 +55,36 @@ export const worrying = (text: string) => !/\bnothing went missing\b/i.test(text
 /** Why a library's folder isn't there: its drive unplugged (the drive check is failing and the folder is on it), or the
  * folder itself gone from a drive that's plugged in (moved or renamed). Library said "its drive isn't plugged in" of
  * both, beside the drive's own card saying it was (Library audit L3). */
-export function awayBecause(d: library.TidyUp, l: library.TidyLibrary): 'drive' | 'folder' {
+export function awayBecause(d: library.TidyUp, l: { folder: string }): 'drive' | 'folder' {
   const drive = d.checks.find((c) => c.id === 'drive' && !c.ok);
   const root = (drive?.note?.replace(/ isn't there$/, '') || '').replace(/[\\/]$/, '');
   return root && (l.folder === root || l.folder.startsWith(root + '/') || l.folder.startsWith(root + '\\')) ? 'drive' : 'folder';
 }
 
 export const LIBRARIES = ['music', 'movies', 'tv', 'books', 'audiobooks', 'comics'] as const;
-/** The libraries this homelab has: every one, but a Mac older than this window (one the mirror draws) sends five, without comics. */
-export const present = (d: library.TidyUp | null) => LIBRARIES.filter((k) => !d || d.libraries.some((l) => l.kind === k));
+/** The libraries this homelab has, less those hidden: every one, but a Mac older than this window (one the mirror draws)
+ * sends five, without comics. */
+export const present = (d: library.TidyUp | null) => LIBRARIES.filter((k) => !d || d.libraries.some((l) => l.kind === k && !l.hidden));
+/** Library's sections: the libraries, then Games (RomM's ROMs, read only, not one of the engines' libraries). */
+export const SECTIONS = [...LIBRARIES, 'games'] as const;
+/** The sections Library lists: the libraries present, and Games once the Mac reads it, less those hidden. */
+export const shown = (d: library.TidyUp | null): TidyTab[] => [...present(d), ...(d?.games && !d.games.hidden ? ['games' as const] : [])];
+/** The sections hidden (TIDY_HIDDEN), for Show. */
+export const hiddenOf = (d: library.TidyUp | null): string[] => (d ? SECTIONS.filter((k) => (k === 'games' ? !!d.games?.hidden : d.libraries.some((l) => l.kind === k && l.hidden))) : []);
+/** A section's folder, found or not: a library's, or Games'. */
+export const folderOf = (d: library.TidyUp, k: string): { folder: string; found: boolean; notSetUp?: boolean; inUse?: string } | undefined => (k === 'games' ? d.games : lib(d, k));
+/** Where a section stands when its folder isn't there, in two or three words; '' when it is. Never Not set up for a
+ * library whose drive is away or that ever ran (internal/library's notSetUp): its files aren't taken as gone. */
+export function standing(d: library.TidyUp, k: string): '' | 'Not set up' | 'Drive not plugged in' | 'Folder not found' {
+  const l = folderOf(d, k);
+  if (!l || l.found) return '';
+  if (l.notSetUp) return 'Not set up';
+  return awayBecause(d, l) === 'drive' ? 'Drive not plugged in' : 'Folder not found';
+}
 /** The libraries files dropped on Library are organized into: every one but comics, which the scan files. */
 export const ORGANIZED: readonly string[] = ['music', 'movies', 'tv', 'books', 'audiobooks'];
 
-export const unit: Record<string, [string, string]> = { movies: ['film', 'films'], tv: ['episode', 'episodes'], books: ['book', 'books'], audiobooks: ['audiobook', 'audiobooks'], music: ['song', 'songs'], comics: ['comic', 'comics'] };
+export const unit: Record<string, [string, string]> = { games: ['game', 'games'], movies: ['film', 'films'], tv: ['episode', 'episodes'], books: ['book', 'books'], audiobooks: ['audiobook', 'audiobooks'], music: ['song', 'songs'], comics: ['comic', 'comics'] };
 export const things = (kind: string, v: number) => count(v, unit[kind][0], unit[kind][1]);
 export const lead = (s: string) => s[0].toUpperCase() + s.slice(1);
 
@@ -112,7 +129,7 @@ export function factsOf(l: library.TidyLibrary): string {
 }
 
 /** A tab kept from before (New downloads, Lyrics) opens where those things are now. */
-export const tabNow = (t: string): TidyTab => (t === 'inbox' ? 'overview' : t === 'lyrics' ? 'music' : ((['overview', ...LIBRARIES] as string[]).includes(t) ? t as TidyTab : 'overview'));
+export const tabNow = (t: string): TidyTab => (t === 'inbox' ? 'overview' : t === 'lyrics' ? 'music' : ((['overview', ...SECTIONS] as string[]).includes(t) ? t as TidyTab : 'overview'));
 
 /** The library a job is about (Adding lyrics is never on TV): its own kind, or for Organize the
  * library it files into; the inbox's are Overview's. */

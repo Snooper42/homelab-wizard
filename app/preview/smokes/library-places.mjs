@@ -99,7 +99,9 @@ export const libraryPlacesSmokes = [
     await choose.click();
     await page.waitForSelector('#tidy .tidyplaces h2:text-is("Where should your libraries live?")', { timeout: 5000 });
   } },
-  { name: "Library: a library whose drive is unplugged says its drive, not its folder", screen: 'tidy', mock: { tidy: { ...tidy, checks: tidy.checks.map((c) => (c.id === 'drive' ? { ...c, ok: false, note: "/Volumes/Hobbies isn't there" } : c)), libraries: tidy.libraries.map((l) => ({ ...l, found: false })) } }, run: async (page) => {
+  { name: "Library: a library whose drive is unplugged says its drive, not its folder", screen: 'tidy', mock: { tidy: { ...tidy, checks: tidy.checks.map((c) => (c.id === 'drive' ? { ...c, ok: false, note: "/Volumes/Hobbies isn't there" } : c)), libraries: tidy.libraries.map((l) => ({ ...l, found: false, notSetUp: false })),
+    // The Mac never says Not set up of a library, or Games, on a drive that's away (internal/library's notSetUp).
+    games: { ...tidy.games, found: false, platforms: [], games: 0 } } }, run: async (page) => {
     await page.waitForSelector('#tidy .tidyshelf .tidytile', { timeout: 5000 });
     const facts = await page.$$eval('#tidy .tidyshelf .tidytilefacts', (fs) => fs.map((f) => f.textContent));
     if (facts.some((f) => f !== 'Drive not plugged in')) throw new Error('the shelf: ' + facts.join(' | '));

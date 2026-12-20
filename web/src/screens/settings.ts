@@ -433,7 +433,7 @@ const settingLabels = {
   KOMGA_API_KEY: 'Komga API key', KAVITA_API_KEY: 'Kavita API key',
   TIDY_UP: 'Tidy Up in the background', TIDY_INBOX: 'File finished downloads', TIDY_INBOX_FOLDERS: 'Other folders to watch', TIDY_INBOX_WHEN: 'When to file',
   TIDY_SCRUB: 'Clear leftovers nightly', TIDY_TDARR_REST: 'Rest Tdarr when idle', TIDY_ARR_REST: 'Rest download apps when idle',
-  TIDY_TDARR_PACE: 'Shrinking pace', TIDY_KEEP_LANGUAGES: 'Languages to keep', TIDY_VIDEO_CODEC: 'Shrink video to', TIDY_SHRINK_LOSSLESS: 'Shrink lossless music',
+  TIDY_TDARR_PACE: 'Shrinking pace', TIDY_HIDDEN: 'Hidden libraries', TIDY_KEEP_LANGUAGES: 'Languages to keep', TIDY_VIDEO_CODEC: 'Shrink video to', TIDY_SHRINK_LOSSLESS: 'Shrink lossless music',
   TIDY_LYRICS: 'Lyrics', TIDY_MUSIC_ENGINE: 'Where beets runs', PLEX_URL: 'Plex address', PLEX_TOKEN: 'Plex token', PLEX_PATH_MAP: 'Plex folder map',
   AUDIOBOOKSHELF_API_KEY: 'Audiobookshelf API key', TDARR_API_KEY: 'Tdarr API key', TDARR_USER: 'Tdarr user name', TDARR_PASSWORD: 'Tdarr password',
   NTFY_PUBLISH_AUTH: 'ntfy publish token', NTFY_READ_TOKEN: 'ntfy read-only token', MONEYMATTER_FRONTEND_IMAGE: 'MoneyMatter frontend image',

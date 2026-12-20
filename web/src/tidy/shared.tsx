@@ -3,7 +3,7 @@ import { createContext } from 'preact';
 import { useContext } from 'preact/hooks';
 import { hostOnlyWords } from '../mirror';
 import { hue, type Hue } from '../finances/ui/Legend';
-import type { TidyJob } from './types';
+import type { TidyActions, TidyJob } from './types';
 import { busy } from './words';
 
 /** A library's tab while its folder is not there (its drive unplugged): its jobs are off. */
@@ -34,6 +34,8 @@ export const looks: Record<string, { hue: Hue; icon: string }> = {
   audiobooks: { hue: 6, icon: 'M3 18v-6a9 9 0 0 1 18 0v6M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z' },
   // A page of panels.
   comics: { hue: 4, icon: 'M3 3h18v18H3zM3 11h10M13 3v18M13 14h8' },
+  // A game controller.
+  games: { hue: 5, icon: 'M6 12h4M8 10v4M15 13h.01M18 11h.01M17.32 5H6.68a4 4 0 0 0-3.98 3.59l-.9 8.2A2 2 0 0 0 3.79 19c.85 0 1.6-.45 2.04-1.16L7 16h10l1.17 1.84A2.4 2.4 0 0 0 20.21 19a2 2 0 0 0 1.99-2.21l-.9-8.2A4 4 0 0 0 17.32 5z' },
   inbox: { hue: 3, icon: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3' },
   machine: { hue: 'muted', icon: 'M2 4h20v12H2zM8 20h8M12 16v4' },
   drive: { hue: 3, icon: 'M22 12H2M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11zM6 16h.01M10 16h.01' },
@@ -46,4 +48,11 @@ export const looks: Record<string, { hue: Hue; icon: string }> = {
 export function LibIcon({ kind }: { kind: string }) {
   const k = looks[kind] || looks.machine;
   return <span class={'fmark logo tidyicon ' + hue(k.hue)} aria-hidden="true"><svg viewBox="0 0 24 24"><path d={k.icon} /></svg></span>;
+}
+
+/** Hide: takes a section out of Library's menu (Show, under Your libraries, brings it back). Not offered while it has
+ * work under way, which the Mac refuses too (internal/library's SetHidden). */
+export function HideButton({ kind, inUse, act }: { kind: string; inUse?: string; act: TidyActions }) {
+  if (inUse) return null;
+  return <button type="button" class="small" title="Show it again under Your libraries" onClick={() => act.hide(kind, true)}>Hide</button>;
 }

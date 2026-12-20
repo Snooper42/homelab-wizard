@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	goruntime "runtime"
+	"slices"
 	"strings"
 	"time"
 
@@ -52,6 +53,8 @@ type TidyUp struct {
 	// media podcasts tend, every half hour): how many, what it asked for, and
 	// those that can't keep up, with why. None before the first look.
 	Podcasts *media.Run `json:"podcasts,omitempty"`
+	// Games is RomM's games folder, read only; none on a homelab from before it.
+	Games *TidyGames `json:"games,omitempty"`
 }
 
 // TidyDrive is the media drive: its name ("Hobbies", "M:"; "" for the
@@ -89,6 +92,14 @@ type TidyLibrary struct {
 	// ComicVineKey: comics only, whether Settings has a Comic Vine key
 	// (COMICVINE_API_KEY), never the key; without one, Check asks for it.
 	ComicVineKey bool `json:"comicVineKey,omitempty"`
+	// NotSetUp: never had a folder or a run, and its drive is there (a
+	// library that is away is never this; see notSetUp).
+	NotSetUp bool `json:"notSetUp,omitempty"`
+	// Hidden: left out of Library (TIDY_HIDDEN).
+	Hidden bool `json:"hidden,omitempty"`
+	// InUse says what it has under way, so it can't be hidden; "" when
+	// nothing is.
+	InUse string `json:"inUse,omitempty"`
 }
 
 // TidyShrinking is a film or TV library's videos with Tdarr: how many
@@ -173,6 +184,16 @@ func Read(ctx context.Context, root string) (TidyUp, error) {
 		out.Freed += lib.Freed
 		out.Libraries = append(out.Libraries, lib)
 	}
+	hidden := hiddenSections(env["TIDY_HIDDEN"])
+	for i := range out.Libraries {
+		l := &out.Libraries[i]
+		l.NotSetUp = notSetUp(*l, env)
+		l.Hidden = slices.Contains(hidden, l.Kind)
+		l.InUse = inUse(*l, out.Lock)
+	}
+	games := readGames(mediaRoot(env, home))
+	games.Hidden = slices.Contains(hidden, Games)
+	out.Games = &games
 	out.Drive = mediaDrive(locs)
 	// Measured again in the background when older than six hours: the next read has them.
 	RefreshSizes(home, present, 6*time.Hour, time.Now)

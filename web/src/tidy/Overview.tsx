@@ -2,7 +2,7 @@
 import { Widget } from '../finances/ui/Widget';
 import { hue } from '../finances/ui/Legend';
 import type { TidyActions, TidyJob, TidyTab } from './types';
-import { awayBecause, count, factsOf, lib, LIBRARIES, meterOf, names, size } from './words';
+import { count, factsOf, hiddenOf, lib, meterOf, names, shown, size, standing, things } from './words';
 import { LibIcon, looks } from './shared';
 import { needsFor, TodoRows, todosFor } from './todos';
 import { DoneWidget, DriveWidget, GenresWidget } from './widgets';
@@ -57,8 +57,9 @@ function Shelf({ d, act, review, pick }: { d: library.TidyUp; act: TidyActions; 
   return (
     <section class="tidyshelf" aria-labelledby="tidyShelfTitle">
       <h2 id="tidyShelfTitle">Your libraries</h2>
-      <ul>
-        {LIBRARIES.map((k) => {
+      <ul style={{ '--tiles': String(shown(d).length), '--tiles-narrow': shown(d).length > 6 ? '4' : '3' }}>
+        {shown(d).map((k) => {
+          if (k === 'games') return <GamesTile key={k} d={d} pick={pick} />;
           const l = lib(d, k);
           if (!l) return null;
           const todos = l.found ? todosFor(l, d, act, review, pick) : [];
@@ -66,21 +67,37 @@ function Shelf({ d, act, review, pick }: { d: library.TidyUp; act: TidyActions; 
           const m = l.found ? meterOf(l) : undefined;
           const facts = l.found ? factsOf(l) : '';
           const pct = m ? Math.round(m.share * 100) : 0;
-          // Comics is optional: a folder never there yet comes with Komga or Kavita, rather than "not found".
-          const never = k === 'comics' && !l.found && !Object.keys(l.last || {}).length && awayBecause(d, l) !== 'drive';
+          const word = standing(d, k);
           return (
             <li key={k}>
               <button type="button" class={'tidytile ' + hue(looks[k].hue) + (l.found ? '' : ' away')} onClick={() => pick(k)}>
                 <LibIcon kind={k} />
                 <span class="tidytilename">{names[k]}</span>
-                <span class="tidytilefacts">{l.found ? facts || 'Not looked at yet' : never ? 'No folder yet' : awayBecause(d, l) === 'drive' ? 'Drive not plugged in' : 'Folder not found'}</span>
+                <span class="tidytilefacts">{l.found ? facts || 'Not looked at yet' : word}</span>
                 {m && <span class="tidymeter" aria-hidden="true"><span style={{ width: `${pct}%` }} /></span>}
-                <span class="tidytilenext">{m && <strong>{pct}% {m.words}</strong>}{m && next && <br />}{l.found ? next ? next.title : 'Nothing to tidy' : never ? 'Comes with Komga or Kavita' : 'Shows up again once it is back'}</span>
+                <span class="tidytilenext">{m && <strong>{pct}% {m.words}</strong>}{m && next && <br />}{l.found ? next ? next.title : 'Nothing to tidy' : word === 'Not set up' ? (k === 'comics' ? 'Comes with Komga or Kavita' : 'Choose its folder') : 'Shows up again once it is back'}</span>
               </button>
             </li>
           );
         })}
       </ul>
+      {!!hiddenOf(d).length && <p class="muted tidyhidden">Hidden: {hiddenOf(d).map((k) => <button key={k} type="button" class="small" title={`Show ${names[k]} in Library again`} onClick={() => act.hide(k, false)}>Show {names[k]}</button>)}</p>}
     </section>
+  );
+}
+
+/** Games' tile: how many, on how many platforms; or where its folder stands. */
+function GamesTile({ d, pick }: { d: library.TidyUp; pick: (t: TidyTab) => void }) {
+  const g = d.games!;
+  const word = standing(d, 'games'), n = (g.platforms || []).length;
+  return (
+    <li>
+      <button type="button" class={'tidytile ' + hue(looks.games.hue) + (g.found ? '' : ' away')} onClick={() => pick('games')}>
+        <LibIcon kind="games" />
+        <span class="tidytilename">Games</span>
+        <span class="tidytilefacts">{g.found ? (g.games ? things('games', g.games).replace(/ /g, '\u00a0') : 'No games yet') : word}</span>
+        <span class="tidytilenext">{g.found ? (n ? count(n, 'platform') : 'Nothing to tidy') : word === 'Not set up' ? 'Comes with RomM' : 'Shows up again once it is back'}</span>
+      </button>
+    </li>
   );
 }

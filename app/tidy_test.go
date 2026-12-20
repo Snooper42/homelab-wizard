@@ -699,3 +699,37 @@ func TestTidyUpCarriesThePodcastsLook(t *testing.T) {
 		t.Errorf("podcasts: %+v", got.Podcasts)
 	}
 }
+
+// Hide and Show: TIDY_HIDDEN in .env, read back on each library and on Games; a library mid-way
+// through its clean-up is never hidden.
+func TestTidySetHidden(t *testing.T) {
+	a, _ := testApp(t)
+	library.RefreshSizes = func(string, map[string]string, time.Duration, func() time.Time) bool { return true }
+	defer func() { library.RefreshSizes = media.RefreshSizes }()
+	rec := media.Record{}
+	rec.Note("music", media.Run{Action: "run", OK: true, At: time.Now().UTC().Add(-time.Hour)})
+	if err := rec.Save(a.root); err != nil {
+		t.Fatal(err)
+	}
+	got, err := a.TidySetHidden([]string{"comics", "games"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if core.Env(a.root)["TIDY_HIDDEN"] != "comics,games" || got.Games == nil || !got.Games.Hidden {
+		t.Errorf(".env %q, games %+v", core.Env(a.root)["TIDY_HIDDEN"], got.Games)
+	}
+	for _, l := range got.Libraries {
+		if l.Hidden != (l.Kind == "comics") {
+			t.Errorf("%s hidden %v", l.Kind, l.Hidden)
+		}
+		if l.Kind == "music" && l.InUse == "" {
+			t.Error("music, built and not swapped in, is not in use")
+		}
+	}
+	if _, err := a.TidySetHidden([]string{"music"}); err == nil || core.Env(a.root)["TIDY_HIDDEN"] != "comics,games" {
+		t.Errorf("music mid-way was hidden: %v %q", err, core.Env(a.root)["TIDY_HIDDEN"])
+	}
+	if _, err := a.TidySetHidden(nil); err != nil || core.Env(a.root)["TIDY_HIDDEN"] != "" {
+		t.Errorf("show: %v %q", err, core.Env(a.root)["TIDY_HIDDEN"])
+	}
+}

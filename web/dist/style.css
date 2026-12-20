@@ -2568,8 +2568,21 @@ tr.menued > td { background:var(--accent-soft); }
 .tidyshelf { margin:var(--fin-gap) 0; }
 #tidyRoot .tidyshelf > h2 { margin:0 0 12px; font-size:18px; font-weight:700; letter-spacing:-.01em; }
 /* Six libraries: one row where they fit, else two rows of three, else three of two: never one left alone on a row. */
-.tidyshelf > ul { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); gap:12px; }
-@media (max-width: 1240px) { .tidyshelf > ul { grid-template-columns:repeat(3, minmax(0, 1fr)); } }
+.tidyshelf > ul { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(var(--tiles, 6), minmax(0, 1fr)); gap:12px; }
+@media (max-width: 1240px) { .tidyshelf > ul { grid-template-columns:repeat(var(--tiles-narrow, 3), minmax(0, 1fr)); } }
+/* Show, for a section hidden from Library: under the tiles, a few quiet buttons. */
+.tidyshelf .tidyhidden { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:12px 0 0; }
+/* A library's tab: Library › Music, Library going back to Overview. */
+.tidycrumbs { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
+.tidycrumbs .tidycrumb { background:none; border:0; box-shadow:none; padding:0; min-height:0; font:inherit; color:var(--link); cursor:pointer; }
+.tidycrumbs .tidycrumb:hover { text-decoration:underline; }
+.tidycrumbs .tidycrumbsep { color:var(--muted); font-weight:400; }
+/* A section whose folder isn't there, in the sidebar: dimmed, its words on hover and for VoiceOver. */
+nav .tidymenuitem.away:not(.on) { color:var(--muted); }
+/* How many things wait in each library: a plain number, not a badge (the owner, Nov 28: no excess badges). */
+nav .tidymenuitem .total { margin-left:auto; font-size:12px; color:var(--nav-muted); font-variant-numeric:tabular-nums; }
+nav .tidymenuitem.on .total { color:inherit; }
+.tidystanding .tidystandingacts { display:flex; flex-wrap:wrap; gap:8px; }
 @media (max-width: 600px) { .tidyshelf > ul { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
 .tidyshelf > ul > li .muted, .tidyshelf > ul > li small { overflow-wrap:normal; word-break:keep-all; }
 .tidyshelf > ul > li { display:flex; min-width:0; }
