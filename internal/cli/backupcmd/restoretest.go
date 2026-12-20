@@ -9,6 +9,7 @@ import (
 	"math/rand"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -40,7 +41,8 @@ func (h *Cmd) RestoreTest(ctx context.Context, args []string) error {
 	if *auto && len(pos) == 0 {
 		switch *engine {
 		case "duplicati":
-			return h.autoRestoreTest(ctx, *job)
+			before, _ := backup.LoadRestoreLog(h.RestoreLogPath()).Newest("")
+			return h.recordUnfinished(*job, before, h.autoRestoreTest(ctx, *job))
 		case "kopia":
 			return h.kopiaRestoreTest(ctx)
 		}
@@ -90,11 +92,22 @@ func (h *Cmd) RestoreSource(j duplicati.HomelabJob, env map[string]string) (dir,
 }
 
 // PickRestoreJob is the job a restore test without --job restores from:
-// of the jobs Duplicati has run whose files can be compared, the one whose
-// last restore test is the oldest (never first, then in the night's
-// order), so Photos, Files and the rest are each tested in turn, not only
-// Homelab AppData (SRE audit M4).
+// the first of RestoreJobs.
 func (h *Cmd) PickRestoreJob(jobs []duplicati.Job, env map[string]string) (duplicati.HomelabJob, error) {
+	order, err := h.RestoreJobs(jobs, env)
+	if err != nil {
+		return duplicati.HomelabJob{}, err
+	}
+	return order[0], nil
+}
+
+// RestoreJobs is the order a restore test without --job tries jobs in: of
+// the jobs Duplicati has run whose files can be compared, the one whose
+// last restore test is the oldest first (never first, then in the night's
+// order), so Photos, Files and the rest are each tested in turn, not only
+// Homelab AppData (SRE audit M4). A job with too few settled files yet
+// gives its turn to the next.
+func (h *Cmd) RestoreJobs(jobs []duplicati.Job, env map[string]string) ([]duplicati.HomelabJob, error) {
 	ran := map[string]bool{}
 	for _, j := range jobs {
 		if !j.LastFinished.IsZero() {
@@ -107,20 +120,31 @@ func (h *Cmd) PickRestoreJob(jobs []duplicati.Job, env map[string]string) (dupli
 			last[strings.ToLower(r.Job)] = r.When
 		}
 	}
-	var best *duplicati.HomelabJob
-	for i, j := range duplicati.HomelabJobs {
-		if _, _, _, ok := h.RestoreSource(j, env); !ok || !ran[strings.ToLower(j.Name)] {
-			continue
-		}
-		if best == nil || last[strings.ToLower(j.Name)].Before(last[strings.ToLower(best.Name)]) {
-			best = &duplicati.HomelabJobs[i]
+	var order []duplicati.HomelabJob
+	for _, j := range duplicati.HomelabJobs {
+		if _, _, _, ok := h.RestoreSource(j, env); ok && ran[strings.ToLower(j.Name)] {
+			order = append(order, j)
 		}
 	}
-	if best == nil {
-		return duplicati.HomelabJob{}, errors.New("no backup job has finished a run yet to test a restore from (Backups › Off-site jobs)")
+	if len(order) == 0 {
+		return nil, errors.New("no backup job has finished a run yet to test a restore from (Backups › Off-site jobs)")
 	}
-	return *best, nil
+	slices.SortStableFunc(order, func(a, b duplicati.HomelabJob) int {
+		return last[strings.ToLower(a.Name)].Compare(last[strings.ToLower(b.Name)])
+	})
+	return order, nil
 }
+
+// notReady is a job with too few settled files to test a restore with
+// yet: a reason to try another job, not a failed restore.
+type notReady struct{ dir string }
+
+func (e notReady) Error() string {
+	return e.dir + " has too few settled files to test a restore with yet"
+}
+
+// IsNotReady says err is a restore test that had nothing to test yet.
+func IsNotReady(err error) bool { var n notReady; return errors.As(err, &n) }
 
 // restoreDownloadLimit is how much of a job's backup a restore test
 // downloads from the cloud drive first. A larger one (a photo library kept
@@ -158,31 +182,78 @@ func (h *Cmd) autoRestoreTest(ctx context.Context, job string) error {
 	if err != nil {
 		return err
 	}
-	var j duplicati.HomelabJob
 	if job == "" {
 		jobs, err := c.Jobs(ctx, time.Now())
 		if err != nil {
 			return err
 		}
-		if j, err = h.PickRestoreJob(jobs, env); err != nil {
+		order, err := h.RestoreJobs(jobs, env)
+		if err != nil {
 			return err
 		}
-		h.UI.Info("testing %s: its restore was tested longest ago (--job picks another)", j.Name)
-	} else {
-		var names []string
-		for _, hj := range duplicati.HomelabJobs {
-			if strings.EqualFold(hj.Name, job) {
-				j = hj
+		var waiting []string
+		for _, j := range order {
+			h.UI.Info("testing %s: its restore was tested longest ago (--job picks another)", j.Name)
+			err := h.restoreJob(ctx, c, env, j)
+			if !IsNotReady(err) {
+				return err
 			}
-			if _, _, _, ok := h.RestoreSource(hj, env); ok {
-				names = append(names, hj.Name)
-			}
+			h.UI.Info("%v; trying the next job", err)
+			waiting = append(waiting, j.Name)
 		}
-		if _, _, _, ok := h.RestoreSource(j, env); !ok {
-			return fmt.Errorf("--job is one of: %s", strings.Join(names, ", "))
+		return h.skipRestore(fmt.Sprintf("%s: too few settled files yet", strings.Join(waiting, ", ")))
+	}
+	var j duplicati.HomelabJob
+	var names []string
+	for _, hj := range duplicati.HomelabJobs {
+		if strings.EqualFold(hj.Name, job) {
+			j = hj
+		}
+		if _, _, _, ok := h.RestoreSource(hj, env); ok {
+			names = append(names, hj.Name)
 		}
 	}
-	job = j.Name
+	if _, _, _, ok := h.RestoreSource(j, env); !ok {
+		return fmt.Errorf("--job is one of: %s", strings.Join(names, ", "))
+	}
+	if err := h.restoreJob(ctx, c, env, j); IsNotReady(err) {
+		return h.skipRestore(err.Error())
+	} else {
+		return err
+	}
+}
+
+// recordUnfinished records a restore test that stopped before it could
+// record itself (Duplicati unreachable, its backup online only) as failed,
+// so the Backups card says Failed beside the log, never Passed above it.
+// before is the newest test on record when it started.
+func (h *Cmd) recordUnfinished(job string, before backup.RestoreRun, err error) error {
+	if err == nil {
+		return nil
+	}
+	if r, _ := backup.LoadRestoreLog(h.RestoreLogPath()).Newest(""); !r.When.Equal(before.When) {
+		return err // checkRestore or the restore itself recorded it
+	}
+	h.recordRestore(backup.RestoreRun{When: time.Now(), Summary: "The test stopped: " + err.Error(), Job: job})
+	return err
+}
+
+// skipRestore notes a restore test with nothing to test yet: said, kept for
+// the Backups screen, and not an error, so it never reads as a failure.
+func (h *Cmd) skipRestore(reason string) error {
+	h.UI.Warn("Not ready yet: %s. Nothing failed; the test runs once there are settled files.", reason)
+	l := backup.LoadRestoreLog(h.RestoreLogPath())
+	l.Skip(time.Now(), reason)
+	if err := l.Save(h.RestoreLogPath()); err != nil {
+		h.UI.Warn("could not record the test: %v", err)
+	}
+	return nil
+}
+
+// restoreJob is one job's restore test (autoRestoreTest's): its backup on
+// this machine, a dozen settled files restored, and compared.
+func (h *Cmd) restoreJob(ctx context.Context, c *duplicati.Client, env map[string]string, j duplicati.HomelabJob) error {
+	job := j.Name
 	original, prefix, skip, _ := h.RestoreSource(j, env)
 	started := time.Now()
 	// The job's backup whole on this machine first, as a rebuild has it
@@ -201,7 +272,7 @@ func (h *Cmd) autoRestoreTest(ctx context.Context, job string) error {
 		return err
 	}
 	if len(files) < 2 {
-		return fmt.Errorf("%s has too few settled files to test a restore with yet", h.Rel(original))
+		return notReady{h.Rel(original)}
 	}
 	paths := make([]string, len(files))
 	for i, f := range files {
@@ -385,7 +456,8 @@ func (h *Cmd) kopiaRestoreTest(ctx context.Context) error {
 		return err
 	}
 	if len(files) < 2 {
-		return fmt.Errorf("data/appdata has too few settled files to test a restore with yet")
+		h.UI.Warn("Not ready yet: %v. Nothing failed; the test runs once there are settled files.", notReady{"data/appdata"})
+		return nil
 	}
 	snap, err := c.Latest(ctx, "/source/appdata")
 	if err != nil {

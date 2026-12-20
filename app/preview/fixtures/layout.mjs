@@ -420,6 +420,9 @@ const layoutScreens = [
     if (words.join('|') !== 'Up to date|Syncing') throw new Error('the vaults read ' + words.join(', '));
     if (await page.locator('#appNotes .notesid, #appNotes .notespending').count()) throw new Error("Syncthing's ID or Accept shows on CouchDB's page");
   }, { mock: { status: runningToo('syncthing', 'couchdb'), notes: notesView } }],
+  // The restore test's outcomes (the owner, Dec 20): Not ready yet and Failed, each with its card.
+  ['Home › Backups › restore test not ready', 'backups', async (page) => { await page.click('#restoreTest', { timeout: 5000 }); await page.waitForSelector('#backupTitle:text-is("Not ready yet")', { timeout: 5000 }); }, { mock: { restoreSkip: 'Homelab Stack Data: too few settled files yet' } }],
+  ['Home › Backups › restore test failed', 'backups', async (page) => { await page.click('#restoreTest', { timeout: 5000 }); await page.waitForSelector('#backupCopy:visible', { timeout: 5000 }); }, { mock: { homelabFails: { 'restore-test': 'Duplicati is not answering' } } }],
   // An app's Store page (the owner, Dec 20: Open WebUI's head and facts stacked over each other).
   ['Store › Open WebUI', 'status', async (page) => { await findApp(page, 'Open WebUI'); await installSheet(page, 'open-webui'); await page.waitForSelector('#storeNotes .storeworks', { timeout: 5000 }); },
     { mock: { status: { ...status, apps: status.apps.filter((a) => a.id !== 'open-webui') }, guides: { 'open-webui': storeGuide } } }],
