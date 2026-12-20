@@ -6211,6 +6211,22 @@
     const parts3 = text3.split(/(`[^`]+`|\*\*[^*]+\*\*)/g).filter(Boolean);
     return /* @__PURE__ */ a3($2, { children: parts3.map((t3, i3) => t3.startsWith("`") && t3.endsWith("`") && t3.length > 1 ? /* @__PURE__ */ a3("code", { children: t3.slice(1, -1) }, i3) : t3.startsWith("**") && t3.endsWith("**") && t3.length > 3 ? /* @__PURE__ */ a3("strong", { children: t3.slice(2, -2) }, i3) : t3) });
   }
+  function household(text3) {
+    return text3.replace(/,?\s*or\s+`[^`]*example\.(com|org)[^`]*`(\s+with a domain)?/gi, "").replace(/`https?:\/\/<[A-Z_]+>(:\d+)?[^`]*`/g, "its address").replace(/\s{2,}/g, " ").trim();
+  }
+  function partnerLine(text3) {
+    const full = household(text3);
+    const m3 = /`[^`]*(\.\/homelab|[A-Z][A-Z0-9]*_[A-Z0-9_]+|\/)[^`]*`/.exec(full);
+    if (!m3) return { short: full, full };
+    let short = full.slice(0, m3.index).replace(/\s*\([^)]*$/, "").replace(/[\s,;:(]+$/, "").replace(/\s+(once|after|when|with|via|by|if|until|using|through)$/i, "").trim();
+    if (short.length < 12) return { short: full, full };
+    if (!/[.!?]$/.test(short)) short += ".";
+    return { short, full };
+  }
+  function warningLine(text3) {
+    const t3 = text3.replace(/\s*\([^)]*\bhomelab\b[^)]*\)/g, "").replace(/\s{2,}/g, " ").trim();
+    return t3.charAt(0).toUpperCase() + t3.slice(1);
+  }
   var money2 = (n4) => "$" + (Number.isInteger(n4) ? String(n4) : n4.toFixed(2));
   var priced = (n4) => typeof n4 === "number" && Number.isFinite(n4);
   function StoreHead(p3) {
@@ -6288,7 +6304,7 @@
     ] });
     if (part === "facts") {
       const rows2 = [];
-      if (app.warning) rows2.push(["Before you install", app.warning, "warn"]);
+      if (app.warning) rows2.push(["Before you install", /* @__PURE__ */ a3("span", { title: app.warning !== warningLine(app.warning) ? app.warning : void 0, children: warningLine(app.warning) }), "warn"]);
       for (const d3 of needs) rows2.push(["Needs", /* @__PURE__ */ a3($2, { children: [
         name(d3),
         /* @__PURE__ */ a3("span", { class: "muted", children: " · " }),
@@ -6320,24 +6336,31 @@
     return /* @__PURE__ */ a3($2, { children: [
       purpose.length > 0 && /* @__PURE__ */ a3("section", { class: "storesection storeabout", children: [
         /* @__PURE__ */ a3("h2", { children: "What it does" }),
-        purpose.length > 1 ? /* @__PURE__ */ a3("ul", { children: purpose.map((p3) => /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3(Rich, { text: p3 }) }, p3)) }) : purpose.map((p3) => /* @__PURE__ */ a3("p", { children: /* @__PURE__ */ a3(Rich, { text: p3 }) }, p3))
+        purpose.length > 1 ? /* @__PURE__ */ a3("ul", { children: purpose.map((p3) => /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3(Rich, { text: p3 }) }, p3)) }) : purpose.map((p3) => /* @__PURE__ */ a3("p", { children: /* @__PURE__ */ a3(Rich, { text: household(p3) }) }, p3))
       ] }),
       g3.everyday && g3.everyday.length > 0 && /* @__PURE__ */ a3("section", { class: "storesection storeuse", children: [
         /* @__PURE__ */ a3("h2", { children: "Day to day" }),
         /* @__PURE__ */ a3("dl", { class: "storetips", children: g3.everyday.map(tip).map((t3) => /* @__PURE__ */ a3("div", { class: t3.k ? "" : "plain", children: [
           t3.k && /* @__PURE__ */ a3("dt", { children: t3.k }),
-          /* @__PURE__ */ a3("dd", { children: /* @__PURE__ */ a3(Rich, { text: t3.v }) })
+          /* @__PURE__ */ a3("dd", { children: /* @__PURE__ */ a3(Rich, { text: household(t3.v) }) })
         ] }, t3.k + t3.v)) })
       ] }),
       g3.connects && g3.connects.length > 0 && /* @__PURE__ */ a3("section", { class: "storesection storeworks", children: [
         /* @__PURE__ */ a3("h2", { children: "Works with" }),
-        /* @__PURE__ */ a3("ul", { class: "storeapps", children: g3.connects.map((l3) => /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3("button", { type: "button", class: "storeapp", onClick: () => open4(l3.id), children: [
-          /* @__PURE__ */ a3(AppMark, { id: l3.id, name: l3.label, icon: icons4?.[l3.id] || "", small: true }),
-          /* @__PURE__ */ a3("span", { children: [
-            /* @__PURE__ */ a3("strong", { children: name(l3.id) }),
-            l3.text && /* @__PURE__ */ a3("span", { class: "muted", children: /* @__PURE__ */ a3(Rich, { text: l3.text }) })
-          ] })
-        ] }) }, l3.id)) })
+        /* @__PURE__ */ a3("ul", { class: "storeapps", children: g3.connects.map((l3) => {
+          const line = l3.text ? partnerLine(l3.text) : null;
+          const st = states2[l3.id];
+          return /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3("button", { type: "button", class: "storeapp", title: line && line.full !== line.short ? line.full.replace(/`/g, "") : void 0, onClick: () => open4(l3.id), children: [
+            /* @__PURE__ */ a3(AppMark, { id: l3.id, name: l3.label, icon: icons4?.[l3.id] || "", small: true }),
+            /* @__PURE__ */ a3("span", { children: [
+              /* @__PURE__ */ a3("span", { class: "storeappname", children: [
+                /* @__PURE__ */ a3("strong", { children: name(l3.id) }),
+                st && st !== "missing" && /* @__PURE__ */ a3("span", { class: "storeappstate " + (st === "running" ? "ok" : "muted"), children: depState(st) })
+              ] }),
+              line && /* @__PURE__ */ a3("span", { class: "muted", children: /* @__PURE__ */ a3(Rich, { text: line.short }) })
+            ] })
+          ] }) }, l3.id);
+        }) })
       ] }),
       (g3.setup && g3.setup.length > 0 || g3.ideas && g3.ideas.length > 0) && /* @__PURE__ */ a3("section", { class: "storesection storedocs", children: [
         g3.setup && g3.setup.length > 0 && /* @__PURE__ */ a3("details", { children: [
@@ -13368,7 +13391,7 @@
   var usage;
   var disk;
   var watch2 = null;
-  var household = null;
+  var household2 = null;
   var explainer = "";
   var guards = /* @__PURE__ */ new Set(["nginx-proxy-manager", "crowdsec"]);
   var stopped = "reading";
@@ -13439,7 +13462,7 @@
     if (appId !== id) {
       usage = void 0;
       disk = void 0;
-      household = null;
+      household2 = null;
       stopped = "reading";
       privacy = "reading";
       homeDNS = "reading";
@@ -13515,7 +13538,7 @@
     linksView = lk.status === "fulfilled" ? lk.value : null;
     watch2 = w2.status === "fulfilled" ? w2.value : null;
     disk = st.status === "fulfilled" ? st.value?.apps?.find((x3) => x3.app === id)?.bytes : void 0;
-    household = ppl.status === "fulfilled" ? (ppl.value || []).filter((p3) => never2(p3.removed) && (!p3.apps?.length || p3.apps.includes(id))) : null;
+    household2 = ppl.status === "fulfilled" ? (ppl.value || []).filter((p3) => never2(p3.removed) && (!p3.apps?.length || p3.apps.includes(id))) : null;
     explainer = ex.status === "fulfilled" ? ex.value || "" : "";
     draw5();
   }
@@ -13549,7 +13572,7 @@
       outages: watch2 ? watch2.outages ? watch2.outages[id] || [] : void 0 : void 0,
       switching: switching[id] || {},
       backup: backupsData.value || null,
-      people: usedByPeople(a4, entry2) && household ? household : null,
+      people: usedByPeople(a4, entry2) && household2 ? household2 : null,
       icon: icons2[id] || "",
       explainer,
       // Dozzle is kept to this computer (docs/Security.md, L1): not on a phone.

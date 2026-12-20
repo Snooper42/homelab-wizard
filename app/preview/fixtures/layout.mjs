@@ -2,9 +2,9 @@
 import { guides, hoursAgo } from './base.mjs';
 import { alertLogRich, firstSteps, setup, noEngineSteps, dnsOnMac, dnsReached, dnsUnreached, fillingDisks, host, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, notesAsked, notesNone, notesView, pastedRead, runningToo, status, upgrade, usageSeries, watchdog, withOwnStack } from './home.mjs';
 import { finances, insightLedger, ledger as ledgerData, reviewLedger } from './finances.mjs';
-import { openUpdateAllRunning, updateAllRunning, wiredLinks } from '../smokes/home-add.mjs';
+import { openUpdateAllRunning, storeGuide, updateAllRunning, wiredLinks } from '../smokes/home-add.mjs';
 import { tidy, absMatched, absTidy, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, comicsNoTagger, comicsUnchecked, arrNeeds, mirrorTidyBusy, podsBehind, podsDown, podsUp, tidyAway } from './library.mjs';
-import { newStack, pick, settingsPage, stackPage, toStacks, toStatusPart, webSettingsPage } from './steps.mjs';
+import { findApp, installSheet, newStack, pick, settingsPage, stackPage, toStacks, toStatusPart, webSettingsPage } from './steps.mjs';
 import { finTab } from './steps-finances.mjs';
 import { tidyTab } from './steps-library.mjs';
 import { mirrorMock, noHomelab } from './mirror.mjs';
@@ -425,6 +425,9 @@ const layoutScreens = [
     if (words.join('|') !== 'Up to date|Syncing') throw new Error('the vaults read ' + words.join(', '));
     if (await page.locator('#appNotes .notesid, #appNotes .notespending').count()) throw new Error("Syncthing's ID or Accept shows on CouchDB's page");
   }, { mock: { status: runningToo('syncthing', 'couchdb'), notes: notesView } }],
+  // An app's Store page (the owner, Dec 20: Open WebUI's head and facts stacked over each other).
+  ['Store › Open WebUI', 'status', async (page) => { await findApp(page, 'Open WebUI'); await installSheet(page, 'open-webui'); await page.waitForSelector('#storeNotes .storeworks', { timeout: 5000 }); },
+    { mock: { status: { ...status, apps: status.apps.filter((a) => a.id !== 'open-webui') }, guides: { 'open-webui': storeGuide } } }],
 ];
 const layoutSmokes = layoutScreens.flatMap(([label, screen, go, extra]) => [[1280, 800], [1024, 720]].map(([w, h]) => ({
   name: `Layout: ${label} at ${w}×${h}`, screen, ...(extra || {}), run: async (page) => {
