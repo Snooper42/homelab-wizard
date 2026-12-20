@@ -135,7 +135,9 @@ const renderHost = () => {
   if (!host) return;
   mountHost($('hostInfo'), { ...host, remote: remote() });
   mountVersion($('versionRows'), { i: host.i, upgrade: host.upgrade, goBack: hostActions.goBack });
-  mountDisks($('storageDisks'), host.i.disks || []);
+  mountDisks($('storageDisks'), host.i.disks || [], remote() || onPhone() ? undefined : async () => {
+    try { return await measureStorage(); } catch (e) { showError(e); throw e; }
+  });
   renderGeneral(); // Start at login is General's
 };
 /** Start at login (Settings › General): the menu bar item, or the tray icon. */
@@ -451,4 +453,18 @@ async function runStep(step: setup.Step, choice?: number) {
       setupJobEnded(ok);
     }
   }, (behind) => { log.textContent = `${waitWords(behind)}, then: ${step.title}…\n`; });
+}
+
+let measuring: Promise<app.Disk[]> | null = null;
+/** Measures what takes each disk now (Settings' Measure now, Home's Check now), one walk at a time, then reads the
+ * computer again so every storage bar shows it. */
+export function measureStorage(): Promise<app.Disk[]> {
+  measuring ||= (async () => {
+    try {
+      const d = (await go().MeasureStorage()) || [];
+      await hostData.load();
+      return d;
+    } finally { measuring = null; }
+  })();
+  return measuring;
 }

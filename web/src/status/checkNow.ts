@@ -3,7 +3,7 @@
 // One at a time; its icon turns while it runs. Nothing pops up (the owner, Dec 3): all well says nothing, a problem
 // found shows where its warning goes, and checks that couldn't run turn the icon yellow, with why on hover.
 import { $, errorText, go, remote } from '../core';
-import { healthData, hostData, loadHost } from '../screens/setup';
+import { healthData, hostData, loadHost, measureStorage } from '../screens/setup';
 import { loadStatus, showWatchdog } from '../screens/status';
 
 let checkingNow = false;
@@ -20,6 +20,8 @@ export async function checkNow() {
     disksAt = Date.now();
     // The web page reads Home's apps again; the disks and the agent are the computer window's own.
     await Promise.all([loadStatus(), ...(remote() ? [] : [hostData.load(), healthData.load()])]);
+    // What takes each disk too (the owner, Dec 20), after: a walk of the drives can take a minute, so the icon doesn't wait.
+    if (!remote()) measureStorage().catch(() => {}); // a failed measure keeps the last one
   } catch (err) {
     checkFailed = errorText(err) || 'The checks couldn’t run';
   } finally {

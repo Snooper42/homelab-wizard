@@ -72,6 +72,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0066 | Home's More… items doing nothing in the real Mac app | Medium | MERGED |
 | ISSUE-0068 | Finances' eye on the web page: a bare *403 Forbidden* | Medium | MERGED |
 | ISSUE-0078 | Saving Finances through the proxy refused by CrowdSec (too_many_args) | High | MERGED |
+| ISSUE-0079 | Storage's split bar and Measure now not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0076 | Remove old containers' rows not yet seen against the real Mac's old containers | Low | MERGED |
 | ISSUE-0080 | Analytics' Processor counting only the apps (3.6% on a Mac at 61%) | Medium | MERGED |
 | ISSUE-0077 | Updating left on Home's tiles after the updates finished | Medium | MERGED |
@@ -97,6 +98,11 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 The owner (Dec 20): the Finances eye said *the homelab's proxy blocked it (CrowdSec)*; `cscli alerts list` showed `protocol error: too_many_args` (kind `waf`) from `192.168.107.1`, OrbStack's address for the Mac itself. CrowdSec 1.8.3, which the compose's `:latest` pulls, drops a request with more fields than `SecArgumentsLimit` (1,000 by default) instead of passing on what it couldn't inspect; a save of Finances sends the whole plan in one JSON body, over 1,000 keys and values. `config/crowdsec/appsec-big-uploads.yaml` now raises the limit to 100,000 (`SetArgumentsLimit`), so such a body is inspected in full and let through; no rule is turned off. The nightly proxy test sends a 5,000-field JSON body through the real proxy: it reaches ntfy, with no `too_many_args` alert.
 
 **Verify on the Mac (MERGED; the steps come once a release has it):** run `./homelab restart crowdsec`, then click the eye in Finances: amounts hide, no error. Then `docker exec $(docker ps -qf name=crowdsec | head -1) cscli alerts list -l 5` lists no new `too_many_args`.
+## ISSUE-0079: Storage's split bar and Measure now not yet seen on the real Mac
+
+The owner (Dec 20): "improve the storage UI with like a legend and stacked chart with the different media types", and the folder fields ended at different places in a narrow window. Each disk's bar is now split by what takes it (`app.Disk.parts`, new and add-only, from `diskspace.Parts`): the libraries, and now the photos, downloads and backups folders too, measured nightly with each app's folder, by the space they take on disk (a Proton Drive file that is only online counts nothing). *Measure now* measures them again on the spot (`MeasureStorage`); it only reads. A disk getting full keeps its yellow or red fill, the legend still saying what takes it. In a narrow window the buttons keep their slot, so every field ends at the same place.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** Settings › Storage, click *Measure now* (a few minutes with a big media drive): *Measuring…*, then each disk's bar in colours with a legend (Movies, TV, Music… with sizes) whose sizes are near what Finder's *Get Info* say; Home's This Mac and Analytics' Drives show the same colours (sizes on hover), and Home's *Check now* refreshes them a minute laters for those folders. Narrow the window to half the screen: every field under Folders ends at the same place.
 
 ## ISSUE-0080: Analytics' Processor counting only the apps (3.6% on a Mac at 61%)
 

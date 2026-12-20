@@ -719,4 +719,66 @@ export const settingsGeneralSmokes = [
     const blur = await page.evaluate(() => getComputedStyle(document.querySelector('.savebar')).backdropFilter);
     if (!blur || blur === 'none') throw new Error('no blur with Transparency System: ' + blur);
   } },
+  // The owner (Dec 20: "a legend and stacked chart with the different media types"): each disk's used part split by
+  // what takes it, its legend under it; the folders line only for a disk not measured yet.
+  { name: 'Settings › Storage splits each disk by what takes it, with a legend', screen: 'settings', run: async (page) => {
+    await settingsPage(page, 'Storage');
+    const hobbies = page.locator('#storageDisks .disk', { hasText: 'Hobbies' });
+    await hobbies.locator('.storagebar.parts').waitFor({ timeout: 5000 });
+    const legend = await hobbies.locator('.dlegend li .dname').allTextContents();
+    if (legend.join('|') !== 'Movies|TV|Music|Books|Photos|Downloads|Other') throw new Error('Hobbies legend: ' + legend.join('|'));
+    // Tight, as the iPad's Storage (the owner, Dec 20): what's used of what, what's free in its part, names only in the
+    // legend, each size on hover.
+    if ((await hobbies.locator('.dhead span').textContent()) !== '2.0 TB of 3.6 TB used') throw new Error('Hobbies says ' + (await hobbies.locator('.dhead span').textContent()));
+    if ((await hobbies.locator('.storagebar .free').textContent()) !== '1.6 TB') throw new Error("what's free, in the bar: " + (await hobbies.locator('.storagebar .free').textContent()));
+    if ((await hobbies.locator('.dlegend li').first().getAttribute('title')) !== '820 GB') throw new Error("Movies' size isn't on hover");
+    if (await hobbies.locator('.dlegend .muted').count()) throw new Error('sizes still written in the legend');
+    const [bar, segs] = await hobbies.evaluate((d) => [d.querySelector('.storagebar').getBoundingClientRect().width, [...d.querySelectorAll('.storagebar > span:not(.free)')].map((s) => s.getBoundingClientRect().width)]);
+    if (segs.length !== legend.length) throw new Error(`${segs.length} pieces of bar for ${legend.length} in the legend`);
+    if (Math.abs(segs[0] / bar - 820 / 3600) > 0.01) throw new Error(`Movies takes ${Math.round((segs[0] / bar) * 100)}% of the bar, not 23%`);
+    const internal = page.locator('#storageDisks .disk', { hasText: 'Internal disk' });
+    const inner = await internal.locator('.dlegend li .dname').allTextContents();
+    if (inner.join('|') !== 'Backups|Apps|macOS and other') throw new Error('Internal disk legend: ' + inner.join('|'));
+    // The folders line made way for the legend (on hover now).
+    if (await page.locator('#storageDisks .disk .small').count()) throw new Error('the folders line still under a measured disk');
+  } },
+  { name: 'Settings › Storage, a disk not measured yet keeps one fill and its folders', screen: 'settings', mock: { host: { ...host, disks: host.disks.map(({ parts, ...d }) => d) } }, run: async (page) => {
+    await settingsPage(page, 'Storage');
+    await page.waitForSelector('#storageDisks .disk .small', { timeout: 5000 });
+    if (await page.locator('#storageDisks .dlegend, #storageDisks .storagebar.parts').count()) throw new Error('a legend for a disk not measured');
+    if ((await page.locator('#storageDisks .storagebar > span').count()) !== 2) throw new Error('not one fill per disk');
+  } },
+  { name: 'Settings › Storage, a disk getting full keeps its yellow fill and its legend', screen: 'settings', mock: { host: { ...host, disks: host.disks.map((d) => (d.name ? { ...d, filling: true, free: 0.3e12, space: '300 GB free of 3.6 TB (8%)' } : d)) } }, run: async (page) => {
+    await settingsPage(page, 'Storage');
+    const hobbies = page.locator('#storageDisks .disk.warn', { hasText: 'Hobbies' });
+    await hobbies.locator('.dlegend li:has-text("Movies")').waitFor({ timeout: 5000 });
+    if (await hobbies.locator('.storagebar.parts').count()) throw new Error('a disk getting full drawn in colours, not yellow');
+    if ((await hobbies.locator('.storagebar > span').count()) !== 1) throw new Error('not one yellow fill');
+  } },
+  // Measure now (the owner, Dec 20): the bar redrawn from a measure made now; none on a phone.
+  { name: 'Settings › Storage, Measure now redraws the bar', screen: 'settings', run: async (page) => {
+    await settingsPage(page, 'Storage');
+    await page.evaluate(() => { const M = window.__MOCK; M.measured = M.host.disks.map((d) => (d.name ? { ...d, parts: [...d.parts, { kind: 'backups', name: 'Backups', bytes: 60e9 }] } : d)); });
+    await page.click('#measureNow', { timeout: 5000 });
+    await page.waitForSelector('#storageDisks .disk:has-text("Hobbies") .dlegend li:has-text("Backups")', { timeout: 5000 });
+    await page.waitForSelector('#measureNow:not([disabled]):text-is("Measure now")', { timeout: 5000 });
+    if ((await page.evaluate(() => window.__MOCK.measuredCount)) !== 1) throw new Error('not measured once');
+  } },
+  { name: 'Settings › Storage on a phone: the bar, no Measure now', screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.click('nav button[data-screen="settings"]', { timeout: 5000 });
+    await page.selectOption('#settingsPick select', 'Storage', { timeout: 5000 });
+    await page.waitForSelector('#storageDisks .dlegend', { timeout: 5000 });
+    if (await page.locator('#measureNow').count()) throw new Error('Measure now on a phone');
+  } },
+  // The owner (Dec 20, a narrow window): fields with Choose… and Test ended short of those with Choose… alone.
+  { name: 'Settings › Storage in a narrow window: every field ends at the same place', screen: 'settings', run: async (page) => {
+    await page.setViewportSize({ width: 760, height: 900 });
+    await settingsPage(page, 'Storage');
+    await page.waitForSelector('#setting-MEDIA_ROOT .rowbtns button:text-is("Test")', { timeout: 5000 });
+    const rights = await page.$$eval('#settingsForm .group:not([hidden]) .setbox > .setting:not([hidden]):not(.toggle) > input', (xs) => xs.filter((x) => x.checkVisibility()).map((x) => [x.closest('.setting').id, Math.round(x.getBoundingClientRect().right)]));
+    const narrow = await page.$eval('#setting-MEDIA_ROOT', (r) => getComputedStyle(r).gridTemplateColumns.split(' ').length === 2);
+    if (!narrow) throw new Error('not the narrow layout at 760px');
+    const ends = new Set(rights.map(([, r]) => r));
+    if (ends.size !== 1) throw new Error('fields end at ' + rights.map(([id, r]) => `${id.replace('setting-', '')} ${r}`).join(', '));
+  } },
 ];

@@ -90,7 +90,7 @@ func TestGrowthThisWeek(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "growth.json")
 	day := func(d int) time.Time { return time.Date(2026, 12, d, 3, 0, 0, 0, time.Local) }
 	m := func(tv, music, lidarr int64) []Measure {
-		return []Measure{{"TV", "/Volumes/Media/tv", tv}, {"Music", "/Volumes/Media/music", music}, {"Lidarr", "/h/data/appdata/lidarr", lidarr}}
+		return []Measure{{Name: "TV", Path: "/Volumes/Media/tv", Bytes: tv}, {Name: "Music", Path: "/Volumes/Media/music", Bytes: music}, {Name: "Lidarr", Path: "/h/data/appdata/lidarr", Bytes: lidarr}}
 	}
 	if err := RecordGrowth(path, day(1), m(400*gb, 90*gb, 5*gb)); err != nil {
 		t.Fatal(err)
@@ -134,7 +134,7 @@ func TestGrowthThisWeek(t *testing.T) {
 
 func TestGrowthOnDisk(t *testing.T) {
 	a, b := t.TempDir(), t.TempDir()
-	g := []Measure{{"TV", a, 12 * gb}, {"Lidarr", filepath.Join(b, "gone"), 2 * gb}}
+	g := []Measure{{Name: "TV", Path: a, Bytes: 12 * gb}, {Name: "Lidarr", Path: filepath.Join(b, "gone"), Bytes: 2 * gb}}
 	if got := OnDisk(g, Volume{Path: a}); len(got) != 1 || got[0].Name != "TV" {
 		t.Errorf("on a's disk: %+v", got)
 	}
