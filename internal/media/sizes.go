@@ -35,6 +35,18 @@ func LoadSizes(home string) map[string]LibrarySize {
 	return out
 }
 
+// KeepSize keeps a library's new measure (Settings › Storage's Measure now measures them too), so Library's drive card
+// and the next measure have it.
+func KeepSize(home, kind string, bytes int64, at time.Time) error {
+	keeping.Lock()
+	defer keeping.Unlock()
+	sizes := LoadSizes(home)
+	sizes[kind] = LibrarySize{Bytes: bytes, At: at}
+	return saveSizes(home, sizes)
+}
+
+var keeping sync.Mutex
+
 func saveSizes(home string, sizes map[string]LibrarySize) error {
 	p := SizesPath(home)
 	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {

@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/media"
@@ -22,6 +23,10 @@ var libraryNames = map[string]string{"music": "Music", "books": "Books", "movies
 // screen is open, which may not be every week).
 const LibraryMeasureAge = 6 * 24 * time.Hour
 
+// LibraryMeasureFresh: a measure this new is used even when asked for a fresh one (Measure now), so pressing it soon
+// after Library measured doesn't walk a drive of media again.
+const LibraryMeasureFresh = 10 * time.Minute
+
 // folderKinds are the folder settings measured beside the libraries.
 var folderKinds = []struct{ key, kind, name string }{
 	{"IMMICH_UPLOAD_LOCATION", "photos", "Photos"},
@@ -34,33 +39,69 @@ var folderKinds = []struct{ key, kind, name string }{
 // backups folders, by the space they take on disk. A folder not set, or
 // on a drive unplugged, is left out.
 func Folders(env map[string]string, root, home string, now time.Time, fresh bool) []Measure {
-	var out []Measure
 	sizes := media.LoadSizes(home)
+	// What to measure, in its order: a library, or a folder setting (photos, downloads, backups). Walking a USB drive's
+	// libraries one after another took minutes (the owner, Dec 20: "takes forever"), so they're measured three at a time,
+	// and a library Library measured minutes ago isn't walked again even when asked fresh.
+	type job struct {
+		m    Measure
+		walk func(string) (int64, error)
+		keep bool
+	}
+	var jobs []job
 	for _, kind := range media.Kinds {
 		folder := media.Library(env, home, kind)
 		if !isDir(folder) {
 			continue
 		}
-		n := sizes[kind].Bytes
-		if s, ok := sizes[kind]; fresh || !ok || now.Sub(s.At) > LibraryMeasureAge {
-			m, err := media.MeasureFolder(folder)
-			if err != nil {
-				continue
-			}
-			n = m
+		m := Measure{Name: libraryNames[kind], Kind: kind, Path: folder, Bytes: sizes[kind].Bytes}
+		s, ok := sizes[kind]
+		age := now.Sub(s.At)
+		if !ok || age > LibraryMeasureAge || fresh && age > LibraryMeasureFresh {
+			jobs = append(jobs, job{m: m, walk: media.MeasureFolder, keep: true})
+		} else {
+			jobs = append(jobs, job{m: m})
 		}
-		out = append(out, Measure{Name: libraryNames[kind], Kind: kind, Path: folder, Bytes: n})
 	}
 	for _, f := range folderKinds {
 		p := resolve(env[f.key], root, home)
 		if p == "" || !isDir(p) {
 			continue
 		}
-		if n, err := Allocated(p); err == nil {
-			out = append(out, Measure{Name: f.name, Kind: f.kind, Path: p, Bytes: n})
+		jobs = append(jobs, job{m: Measure{Name: f.name, Kind: f.kind, Path: p}, walk: Allocated})
+	}
+	out := make([]Measure, len(jobs))
+	ok := make([]bool, len(jobs))
+	var wg sync.WaitGroup
+	slots := make(chan struct{}, 3)
+	for i, j := range jobs {
+		out[i], ok[i] = j.m, j.walk == nil
+		if j.walk == nil {
+			continue
+		}
+		wg.Add(1)
+		go func(i int, j job) {
+			defer wg.Done()
+			slots <- struct{}{}
+			defer func() { <-slots }()
+			n, err := j.walk(j.m.Path)
+			if err != nil {
+				return
+			}
+			out[i].Bytes, ok[i] = n, true
+			if j.keep {
+				_ = media.KeepSize(home, j.m.Kind, n, now) // Library's drive card has it too
+			}
+		}(i, j)
+	}
+	wg.Wait()
+	var kept []Measure
+	for i, m := range out {
+		if ok[i] {
+			kept = append(kept, m)
 		}
 	}
-	return out
+	return kept
 }
 
 // Allocated is the space a folder's files take on disk, its own system
