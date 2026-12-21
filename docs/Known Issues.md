@@ -113,7 +113,20 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0103 | The finished install's Ready card, and the sign-in sheet without Update apps' rows, not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0102 | Update apps fetching first and touching only the apps with a new image, and Home's cards when a figure can't be read, not yet seen on the real Mac | Medium | MERGED |
 | ISSUE-0101 | Library's Podcasts page not yet seen with the real Mac's podcasts folder and Audiobookshelf | Low | MERGED |
-| ISSUE-0200 | slskd's folder in Needs you, and each album in the apps' folders filed by itself, not yet seen on the real Mac | Medium | MERGED |
+| ISSUE-0200 | slskd's folder in Needs you, and each album in the apps' folders filed by itself, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0201 | The bank read by itself each day not yet seen on the real Mac with a real SimpleFIN link | Medium | MERGED |
+
+---
+
+## ISSUE-0201: The bank read by itself each day not yet seen on the real Mac with a real SimpleFIN link
+
+The bank was read only by hand. Now the computer's timetable reads it once a day (`internal/banksync`, `homelab finances bank --apply`), as `Bank Sync.md` says. Proved with a stand-in for SimpleFIN and temporary folders only.
+
+**Verify** (once a release has it, with a bank connected and each account brought in once by hand):
+
+1. `cd ~/homelab && ./homelab finances bank`: *From the bank: N new transactions to review, N balances. Nothing is saved yet: add --apply*.
+2. `./homelab finances bank --apply`, then the first command again: *0 new transactions to review, 0 balances*. In Finances › Transactions, none is there twice.
+3. The next day after 8 in the morning, with the computer awake: `tail -3 scripts/logs/finances-bank.log` ends with that morning's *From the bank:* line.
 
 ---
 
@@ -121,7 +134,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 
 The inbox took each folder directly in downloads for one download, the apps' own included. `soulseek`, held for DroppedNeedle, stood in *Needs you* after half an hour, and `droppedneedle`, with every album in it, was filed as one: an album that couldn't be filed held up the rest, and once all of it was filed the folder itself was removed. Now the homelab lists the apps' folders (`AppFolders`, `internal/media/settings.go`) and the sweep looks inside them (`downloads_in`, `tools/media/inbox_classify.py`); no answer in Needs a look acts on one whole. Proved with temporary folders only (`InboxAppFolders`).
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** in the homelab folder, `./homelab media inbox --apply`, then `python3 -c 'import json; print([n["name"] for n in json.load(open("data/media-needs.json")) if n["name"] in ("soulseek","droppedneedle")])'` prints `[]`; `ls -d "$(grep '^DOWNLOADS_ROOT=' .env | cut -d= -f2)/soulseek"` prints the folder; Library's *Needs you* has no *soulseek* row.
+**Verify on the Mac** (from the first release after 0.61.0): in the homelab folder, `./homelab media inbox --apply`, then `python3 -c 'import json; print([n["name"] for n in json.load(open("data/media-needs.json")) if n["name"] in ("soulseek","droppedneedle")])'` prints `[]`; `ls -d "$(grep '^DOWNLOADS_ROOT=' .env | cut -d= -f2)/soulseek"` prints the folder; Library's *Needs you* has no *soulseek* row.
 
 ---
 

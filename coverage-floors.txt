@@ -14,6 +14,7 @@ internal/api 76
 internal/appicon 92
 internal/backup 80
 internal/awake 78
+internal/banksync 88
 internal/battery 85
 internal/board 99
 internal/cardprice 75

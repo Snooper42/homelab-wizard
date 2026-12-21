@@ -146,6 +146,10 @@ Links (Decypharr, films and shows from TorBox):
                                        ask TorBox which it still has; fetch up to N (5) dropped ones again
   homelab links file                   have Sonarr and Radarr file Decypharr's finished grabs (every 5 minutes)
 
+Finances:
+  homelab finances bank [--apply]      what your bank has that Finances doesn't; --apply brings it in
+                                       (by itself once a day, once From the bank is connected)
+
 Maintenance:
   homelab setup                        the first-time setup checklist, with live checks
   homelab upgrade                      get the newest homelab files from GitHub (with what is new
@@ -417,6 +421,7 @@ func run(ctx context.Context, u *ui.UI, args []string) int {
 		"notes":        (&notescmd.Cmd{Homelab: h.Homelab}).Notes,
 		"links":        (&linkscmd.Cmd{Homelab: h.Homelab}).Links,
 		"history":      h.appsCmd().History,
+		"finances":     h.serveCmd().Finances,
 	}
 	fn, ok := commands[cmd]
 	if !ok {

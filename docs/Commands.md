@@ -191,6 +191,13 @@ Finances go only to a phone paired with the https link (Tailscale, or `https://h
 
 The companion also serves Finances' calendar feed, `/finances.ics?key=…`: the paydays and bills ahead for a phone's calendar to subscribe to, made in Finances › Pay › Paydays and money, with amounts or without. Like Finances on a phone it goes only over the https link, and only for the plan's key: a new link, or Turn it off, stops the old one at once.
 
+## Finances
+
+```bash
+./homelab finances bank          # what your bank has that Finances doesn't, in counts; saves nothing
+./homelab finances bank --apply  # brings it in, to review (by itself once a day, once From the bank is connected)
+```
+
 ## Jobs
 
 ```bash

@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/banksync"
 	"github.com/Snooper42/homelab-wizard/internal/simplefin"
 )
 
@@ -59,6 +60,14 @@ func TestFinancesBankConnectsReadsAndTurnsOff(t *testing.T) {
 		t.Errorf("used code: %+v %v", st, err)
 	}
 
+	// The daily read had stopped, refused: connecting starts it again, and a
+	// read by hand counts toward the day's most.
+	if err := os.MkdirAll(filepath.Join(root, "data"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(banksync.Path(root), []byte(`{"refused":true}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	st, err := a.FinancesConnectBank("good-code")
 	if err != nil || !st.On {
 		t.Fatalf("connect: %+v %v", st, err)
@@ -77,6 +86,15 @@ func TestFinancesBankConnectsReadsAndTurnsOff(t *testing.T) {
 	}
 	if d := time.Since(since); d < 89*24*time.Hour || d > 91*24*time.Hour {
 		t.Errorf("read from %v back, want 90 days", d)
+	}
+
+	if s := banksync.Load(root); s.Refused || len(s.Reads) != 1 {
+		t.Errorf("the daily read's record: %+v", s)
+	}
+	for banksync.Allow(root, time.Now()) == nil {
+	}
+	if _, err := a.FinancesReadBank(); !errors.Is(err, banksync.ErrTooOften) {
+		t.Errorf("read past the day's most: %v", err)
 	}
 
 	st, err = a.FinancesTurnOffBank()
