@@ -38,7 +38,7 @@ const groups = [
   ['Network', [['tailscale', 'Tailscale']], 1],
 ];
 const total = groups.reduce((a, g) => a + g[1].length, 0), up = groups.reduce((a, g) => a + g[2], 0);
-const host = 'homelab.tail3c9e.ts.net';
+const host = 'homelab.tail0000.ts.net';
 const stack = (apps, s) => `<span class="stack">${apps.slice(0, 3).map(([id]) => logoOf(id, s)).join('')}</span>`;
 const namesOf = (g) => (g[0] === 'Your own apps' ? 'Decypharr stopped · AIOStreams +2' : g[1].length > 2 ? `${g[1][0][1]}, ${g[1][1][1]} +${g[1].length - 2}` : g[1].map((a) => a[1]).join(', '));
 const running = (n, all) => `<span class="chip ${n === all ? 'up' : 'warn'}">${n === all ? icon('check', 12) + n + ' running' : n + ' of ' + all + ' running'}</span>`;

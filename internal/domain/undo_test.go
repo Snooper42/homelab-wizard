@@ -187,7 +187,7 @@ func TestRemoveResolverWindows(t *testing.T) {
 	if err := RemoveResolver("example.com"); err != nil || n.script != "" {
 		t.Fatalf("only others' rules: %v, ran %q", err, n.script)
 	}
-	for _, ours := range [][3]string{{".example.com", "homelab", "10.0.0.5"}, {".example.com", "", "10.0.0.242"}} {
+	for _, ours := range [][3]string{{".example.com", "homelab", "10.0.0.5"}, {".example.com", "", "10.0.0.31"}} {
 		n.rules = append(append([][3]string{}, theirs...), ours)
 		if !ResolverPresent("example.com") {
 			t.Fatalf("%v was not found", ours)

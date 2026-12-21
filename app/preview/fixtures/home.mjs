@@ -301,7 +301,7 @@ const linksDown = { installed: true, links: { reached: false, problem: "Decyphar
 const linksUnchecked = linksOf({ checkOn: false, checkedAt: undefined, nextCheck: undefined, words: 'Not checked', warn: true });
 const linksNone = linksOf({ playing: 0, checkedAt: undefined, words: 'Not checked yet' });
 const dnsReached = { lan: '192.168.1.10', lanAnswers: true, here: true };
-const dnsUnreached = { lan: '10.0.0.16', lanAnswers: false, here: true, engine: 'OrbStack', problem: 'AdGuard Home answers on this Mac itself, but nothing on your home network reaches it at 10.0.0.16' };
+const dnsUnreached = { lan: '10.0.0.30', lanAnswers: false, here: true, engine: 'OrbStack', problem: 'AdGuard Home answers on this Mac itself, but nothing on your home network reaches it at 10.0.0.30' };
 // A Mac, where macOS keeps port 53 at its address for administrators (ISSUE-0029): no relay, the Mac's own Tailscale instead.
 const dnsOnMac = { ...dnsUnreached, noRelay: true, names: 'home', problem: dnsUnreached.problem + ". Keep your devices' DNS on Automatic for now. Or reach it through your Mac's own Tailscale: homelab adguard names tailnet." };
 // Storage protections (the owner, Dec 2): the Mac and the media drive both at 10% free, said in yellow on Home.

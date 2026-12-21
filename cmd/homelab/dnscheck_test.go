@@ -59,8 +59,8 @@ func TestAdguardDNSAddr(t *testing.T) {
 	}{
 		{map[string]string{}, "127.0.0.1:53"},
 		{map[string]string{"LAN_BIND_IP": "0.0.0.0"}, "127.0.0.1:53"},
-		{map[string]string{"LAN_BIND_IP": "10.0.0.16"}, "10.0.0.16:53"},
-		{map[string]string{"LAN_BIND_IP": "10.0.0.16", "ADGUARD_DNS_BIND_IP": "10.0.0.20"}, "10.0.0.20:53"},
+		{map[string]string{"LAN_BIND_IP": "10.0.0.30"}, "10.0.0.30:53"},
+		{map[string]string{"LAN_BIND_IP": "10.0.0.30", "ADGUARD_DNS_BIND_IP": "10.0.0.20"}, "10.0.0.20:53"},
 	} {
 		if got := domaincmd.AdguardDNSAddr(c.env); got != c.want {
 			t.Errorf("%v: %s, want %s", c.env, got, c.want)
@@ -69,7 +69,7 @@ func TestAdguardDNSAddr(t *testing.T) {
 }
 
 func TestCheckDNSTellsAdguardFromTheInternet(t *testing.T) {
-	ctx, env := context.Background(), map[string]string{"LAN_BIND_IP": "10.0.0.16"}
+	ctx, env := context.Background(), map[string]string{"LAN_BIND_IP": "10.0.0.30"}
 
 	fakeProbe(t)
 	if st, err := domaincmd.CheckDNS(ctx, env, true); st != domaincmd.DNSOK || err != nil {
@@ -77,24 +77,24 @@ func TestCheckDNSTellsAdguardFromTheInternet(t *testing.T) {
 	}
 
 	// Its upstream gone, public DNS fine: AdGuard Home's fault.
-	fakeProbe(t, "10.0.0.16:53")
+	fakeProbe(t, "10.0.0.30:53")
 	if st, err := domaincmd.CheckDNS(ctx, env, true); st != domaincmd.DNSAdguardDown || err == nil {
 		t.Errorf("AdGuard Home down: %v %v", st, err)
 	}
 	// One public resolver down is enough to go on.
-	fakeProbe(t, "10.0.0.16:53", "1.1.1.1:53")
+	fakeProbe(t, "10.0.0.30:53", "1.1.1.1:53")
 	if st, _ := domaincmd.CheckDNS(ctx, env, true); st != domaincmd.DNSAdguardDown {
 		t.Errorf("one public resolver answering: %v", st)
 	}
 
 	// Nothing answers: the internet, and a restart would not help.
-	fakeProbe(t, append([]string{"10.0.0.16:53"}, domaincmd.PublicResolvers...)...)
+	fakeProbe(t, append([]string{"10.0.0.30:53"}, domaincmd.PublicResolvers...)...)
 	if st, _ := domaincmd.CheckDNS(ctx, env, true); st != domaincmd.DNSOffline {
 		t.Errorf("offline: %v", st)
 	}
 
 	// Not asked to compare: public DNS is left alone.
-	asked := fakeProbe(t, "10.0.0.16:53")
+	asked := fakeProbe(t, "10.0.0.30:53")
 	if st, _ := domaincmd.CheckDNS(ctx, env, false); st != domaincmd.DNSAdguardDown || len(*asked) != 1 {
 		t.Errorf("without public DNS: %v, asked %v", st, *asked)
 	}

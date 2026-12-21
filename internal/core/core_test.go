@@ -549,7 +549,7 @@ func TestHomeDNS(t *testing.T) {
 	ctx := context.Background()
 	prevLAN, prevAsk := homeLAN, askDNS
 	t.Cleanup(func() { homeLAN, askDNS = prevLAN, prevAsk })
-	homeLAN = func() (string, error) { return "10.0.0.16", nil }
+	homeLAN = func() (string, error) { return "10.0.0.30", nil }
 	var down []string
 	askDNS = func(_ context.Context, addr string, _ time.Duration) error {
 		if slices.Contains(down, addr) {
@@ -565,13 +565,13 @@ func TestHomeDNS(t *testing.T) {
 
 	withDocker(t, &runner{FakeRunner: &docker.FakeRunner{Containers: []docker.FakeContainer{running("homelab_network", "adguard-home")}}})
 	d, err := HomeDNS(ctx, root)
-	if err != nil || d.LAN != "10.0.0.16" || !d.LANAnswers || !d.Here || d.Problem != "" || d.Tailnet != "" {
+	if err != nil || d.LAN != "10.0.0.30" || !d.LANAnswers || !d.Here || d.Problem != "" || d.Tailnet != "" {
 		t.Fatalf("the house reaches it: %+v, %v", d, err)
 	}
 
-	down = []string{"10.0.0.16:53"}
+	down = []string{"10.0.0.30:53"}
 	d, err = HomeDNS(ctx, root)
-	if err != nil || d.LANAnswers || !d.Here || !strings.Contains(d.Problem, "nothing on your home network reaches it at 10.0.0.16") || !strings.Contains(d.Problem, "Local Network") {
+	if err != nil || d.LANAnswers || !d.Here || !strings.Contains(d.Problem, "nothing on your home network reaches it at 10.0.0.30") || !strings.Contains(d.Problem, "Local Network") {
 		t.Fatalf("the house can't reach it (the fake engine is OrbStack): %+v, %v", d, err)
 	}
 
@@ -589,11 +589,11 @@ func TestHomeDNS(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, ".env"), []byte("ADGUARD_DNS_RELAY=true\nADGUARD_DNS_BIND_IP=127.0.0.1\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := (dnsrelay.Status{Problem: "the relay couldn't take port 53 at 10.0.0.16: permission denied"}).Save(dnsrelay.StatusPath(root)); err != nil {
+	if err := (dnsrelay.Status{Problem: "the relay couldn't take port 53 at 10.0.0.30: permission denied"}).Save(dnsrelay.StatusPath(root)); err != nil {
 		t.Fatal(err)
 	}
 	withDocker(t, &runner{FakeRunner: &docker.FakeRunner{Containers: []docker.FakeContainer{running("homelab_network", "adguard-home")}}})
-	down = []string{"10.0.0.16:53"}
+	down = []string{"10.0.0.30:53"}
 	d, err = HomeDNS(ctx, root)
 	if err != nil || !d.RelayOn || !strings.Contains(d.RelayProblem, "permission denied") {
 		t.Fatalf("the relay refused: %+v, %v", d, err)
@@ -601,7 +601,7 @@ func TestHomeDNS(t *testing.T) {
 	// Answering: no problem said, whatever the file kept; the last device it answered, for the setup's check.
 	down = nil
 	at := time.Date(2026, 12, 1, 9, 30, 0, 0, time.UTC)
-	if err := (dnsrelay.Status{Listening: "10.0.0.16:53", LastFrom: "10.0.0.42", LastAt: at}).Save(dnsrelay.StatusPath(root)); err != nil {
+	if err := (dnsrelay.Status{Listening: "10.0.0.30:53", LastFrom: "10.0.0.42", LastAt: at}).Save(dnsrelay.StatusPath(root)); err != nil {
 		t.Fatal(err)
 	}
 	if d, _ = HomeDNS(ctx, root); !d.RelayOn || d.RelayProblem != "" || !d.LANAnswers || d.LastDevice != "10.0.0.42" || d.LastDeviceAt != "2026-12-01T09:30:00Z" {
@@ -618,7 +618,7 @@ func TestHomeDNS(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, ".env"), []byte("HOMELAB_DOMAIN=example.com\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	down = []string{"10.0.0.16:53"}
+	down = []string{"10.0.0.30:53"}
 	d, err = HomeDNS(ctx, root)
 	if err != nil || !d.NoRelay || d.Names != "home" || strings.Contains(d.Problem, "relay") || !strings.Contains(d.Problem, "homelab adguard names tailnet") {
 		t.Fatalf("on a Mac: %+v, %v", d, err)
