@@ -656,14 +656,30 @@ export const libraryTabsSmokes = [
     if (await page.locator('#tidy .tidyhidden').count()) throw new Error('Hidden stays with nothing hidden');
     if (JSON.stringify(await page.evaluate(() => window.__MOCK.tidyHidden)) !== JSON.stringify([['comics'], []])) throw new Error(JSON.stringify(await page.evaluate(() => window.__MOCK.tidyHidden)));
   } },
-  // Games: RomM's platforms, each with its games, read only: no button that files, renames or moves.
-  { name: 'Library: Games lists each platform with its games, and nothing that changes a file', screen: 'tidy', run: async (page) => {
+  // Games in Music's shape: Platforms folded to a line, then every game in a table with its console's icon (a Wii for a
+  // Wii game); read only: the one button is Hide, in the header. No box-art header or Platforms card any more.
+  { name: 'Library: Games lists each game with its console, and nothing that changes a file', screen: 'tidy', mock: { folded: true }, run: async (page) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
     await tidyTab(page, 'Games');
-    await page.waitForSelector('#tidy .tidyplatforms li', { timeout: 5000 });
-    const rows = await page.$$eval('#tidy .tidyplatforms li', (ls) => ls.map((l) => l.textContent.replace(/\s+/g, ' ').trim()));
-    if (rows.length !== 7 || !rows[0].includes('Super Nintendo') || !rows[0].includes('412 games')) throw new Error(JSON.stringify(rows));
-    const buttons = await page.$$eval('#tidy .fx-board button', (bs) => bs.map((b) => b.textContent.trim()));
-    if (JSON.stringify(buttons) !== JSON.stringify(['Hide'])) throw new Error('buttons on Games: ' + JSON.stringify(buttons));
+    await page.waitForSelector('#tidy .tidygametable .tidytr[title]', { timeout: 5000 });
+    if ((await page.textContent('#tidyPlatforms .tidyfoldsub')).trim() !== '7 platforms · 1,342 games') throw new Error('the fold says ' + await page.textContent('#tidyPlatforms .tidyfoldsub'));
+    if (await page.locator('#tidyPlatforms .tidyfoldrows').count()) throw new Error('Platforms opens by itself');
+    const wii = page.locator('#tidy .tidygametable .tidytr[title="wii/Wii Sports.zip"]');
+    if ((await wii.locator('[role=cell]').nth(2).textContent()).trim() !== 'Wii') throw new Error('Wii Sports’ platform: ' + await wii.textContent());
+    if (await wii.locator('.tidyplatformicon').getAttribute('data-shape') !== 'upright') throw new Error('Wii Sports has no Wii');
+    if (await page.locator('#tidy .tidygametable .tidytr[title="psx/Final Fantasy VII.zip"] .tidyplatformicon').getAttribute('data-shape') !== 'disc') throw new Error('PlayStation’s icon');
+    if (await page.locator('#tidy .tidygametable img.tidythumb, #tidy .tidygametable .tidythumb').count()) throw new Error('covers in Games’ table');
+    // Gone: the hero card with its box art, the Platforms card, the folder path.
+    if (await page.locator('#tidy .tidyhero, #tidy .tidyart, #tidy .fx-widget.tidyplatforms, #tidy .tidyfolder, #tidy .fx-board').count()) throw new Error('the old Games page is still there');
+    // In the page's body only the fold's own Show and the table's sorting headings are buttons.
+    const buttons = await page.$$eval('#tidy .tidybody button', (bs) => bs.filter((b) => !b.closest('.tidyth') && !b.classList.contains('tidyfoldhead')).map((b) => b.textContent.trim()));
+    if (buttons.length) throw new Error('buttons on Games: ' + JSON.stringify(buttons));
+    // Hide is in More, as on every library's page: Show in Finder and Hide, no Scan again (RomM keeps Games).
+    await page.click('.tidytools .tidymore > button');
+    const more = await page.$$eval('.tidymoremenu [role=menuitem]', (bs) => bs.map((b) => b.textContent.trim()));
+    if (JSON.stringify(more) !== JSON.stringify(['Show in Finder', 'Hide'])) throw new Error('More on Games: ' + JSON.stringify(more));
+    await page.keyboard.press('Escape');
+    if (await page.evaluate(() => document.querySelector('main').scrollHeight > document.querySelector('main').clientHeight + 1)) throw new Error('Games doesn’t fit the window');
   } },
   // One shape for every library's page: its header across, what could be tidier (and the work under way) on the left,
   // genres and what was done on the right, side by side in a wide window.
@@ -686,16 +702,17 @@ export const libraryTabsSmokes = [
     await page.waitForSelector('#tidy .tidyalbums', { timeout: 5000 });
     if (await page.locator('#tidy .tidyswap, #tidy .tidytrack').count()) throw new Error('the steps stay once the old library is freed');
   } },
-  // Games' box art comes from RomM's own data, whole (contain) whatever its shape, on Overview's tile and Games' header;
-  // a platform with BIOS files says how many. Still nothing that files, renames or moves.
-  { name: 'Library: Games shows box art whole and counts each platform’s BIOS files', screen: 'tidy', run: async (page) => {
-    // Box art is on Games' own page (the front page shows each library's icon).
+  // Games' Platforms, opened: each platform with its console, its games, and how many BIOS files where it keeps any.
+  { name: 'Library: Games’ platforms open to each console and its BIOS files', screen: 'tidy', mock: { folded: true }, run: async (page) => {
     await tidyTab(page, 'Games');
-    await page.waitForSelector('#tidy .tidyhero .tidyart.contain img', { timeout: 5000 });
-    const fit = await page.$$eval('#tidy .tidyhero .tidyart img', (is) => is.map((i) => getComputedStyle(i).objectFit));
-    if (!fit.length || fit.some((f) => f !== 'contain')) throw new Error('box art fit: ' + fit.join(', '));
-    await page.waitForSelector('#tidy .tidyplatforms li:has-text("PlayStation"):has-text("3 BIOS files")', { timeout: 3000 });
-    if (await page.locator('#tidy .tidyplatforms li:has-text("Super Nintendo"):has-text("BIOS")').count()) throw new Error('BIOS said for a platform with none');
+    await page.click('#tidyPlatforms .tidyfoldhead');
+    await page.waitForSelector('#tidyPlatforms .tidyfoldrows li', { timeout: 3000 });
+    const rows = await page.$$eval('#tidyPlatforms .tidyfoldrows li', (ls) => ls.map((l) => l.textContent.replace(/\s+/g, ' ').trim()));
+    if (rows.length !== 7 || !rows[0].includes('Super Nintendo') || !rows[0].includes('412 games')) throw new Error(JSON.stringify(rows));
+    if (await page.locator('#tidyPlatforms li .tidyplatformicon').count() !== 7) throw new Error('a platform without its console');
+    await page.waitForSelector('#tidyPlatforms li:has-text("PlayStation"):has-text("3 BIOS files")', { timeout: 3000 });
+    if (await page.locator('#tidyPlatforms li:has-text("Super Nintendo"):has-text("BIOS")').count()) throw new Error('BIOS said for a platform with none');
+    if (await page.locator('#tidyPlatforms li:has-text("roms/")').count()) throw new Error('a folder path under a platform');
   } },
   // Music's albums as Finder lists files: newest first; a column's heading sorts by it (again turns it round); typing finds;
   // 100 to a page; the number columns' headings line up with their figures; the page itself never scrolls at 1280×800

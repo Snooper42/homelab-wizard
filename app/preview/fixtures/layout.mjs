@@ -289,6 +289,7 @@ const layoutScreens = [
   ['Library › Music, folded', 'tidy', async (page) => { await tidyTab(page, 'Music'); await page.waitForSelector('#tidyTodo .tidyfoldhead[aria-expanded="false"]', { timeout: 5000 }); }, { mock: { folded: true } }],
   ['Library, a library hidden', 'tidy', async (page) => { await page.waitForSelector('#tidy .tidyhidden', { timeout: 5000 }); },
     { mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'comics' ? { ...l, hidden: true } : l)) } } }],
+  ['Library › Games, its platforms open', 'tidy', async (page) => { await tidyTab(page, 'Games'); await page.click('#tidyPlatforms .tidyfoldhead'); await page.waitForSelector('#tidyPlatforms .tidyfoldrows li', { timeout: 3000 }); }],
   ['Library › Games, drive not plugged in', 'tidy', async (page) => { await tidyTab(page, 'Games'); await page.waitForSelector('#tidy .tidystanding', { timeout: 5000 }); },
     { mock: { tidy: { ...tidy, checks: tidy.checks.map((c) => (c.id === 'drive' ? { ...c, ok: false, note: "/Volumes/Hobbies isn't there" } : c)), games: { ...tidy.games, found: false, platforms: [], games: 0 } } } }],
   // Comics (L4): each step, its one row in place; Comic Vine's link back once a check matched something.

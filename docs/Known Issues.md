@@ -101,10 +101,17 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0089 | Movies' and TV's tables and shrink filters not yet seen with the real Mac's libraries and Tdarr | Medium | MERGED |
 | ISSUE-0090 | Remove extras… offered extras and a shrink's work file as copies (fixed); the .tidy-new files left on the Mac not yet looked at | High | MERGED |
 | ISSUE-0091 | Measure now's time on the real Hobbies drive not yet seen after the parallel walk | Low | MERGED |
+| ISSUE-0097 | Games' platforms fold and table not yet seen with the real Mac's RomM folder | Low | MERGED |
 | ISSUE-0093 | Audiobooks' and Comics' folds and tables not yet seen with the real Mac's libraries | Medium | MERGED |
 | ISSUE-0092 | Books' review line and table not yet seen with the real Mac's Calibre library | Medium | MERGED |
 
 ---
+
+## ISSUE-0097: Games' platforms fold and table not yet seen with the real Mac's RomM folder
+
+The owner's pick (Dec 21): Games (`web/src/tidy/Games.tsx`) is Platforms folded to a line, then every game in a table: its console's icon (a shape per family: upright for Wii and Wii U, disc, cartridge, handheld, wide handheld, two screens, Switch, arcade, computer; Games' pad for a platform not known), its name and its platform. The games are `internal/library`'s Games items, as before: each game once under `roms/{platform}/`, never BIOS or saves. Read only; More has Show in Finder and Hide. RomM's box art is no longer shown.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** open Library › Games: Platforms says how many platforms and games, as RomM counts them; opened, each platform has its console and *N BIOS files* where it keeps any; the table lists your games, a Wii game with the Wii's upright console; typing a name finds it; More shows *Show in Finder* and *Hide* only.
 
 ## ISSUE-0093: Audiobooks' and Comics' folds and tables not yet seen with the real Mac's libraries
 

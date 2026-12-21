@@ -35,6 +35,12 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     const [t, issues, size] = tidySeries[i % tidySeries.length], title = i < tidySeries.length ? t : `${t} (${2000 + i})`;
     return { id: title, title, sub: `${issues} issues`, issues, size, added: Math.floor(Date.now() / 1000) - i * 3600, cover: i % 5 !== 4 };
   });
+  // Games (roms/{platform}/{game}): each with its platform's folder as its sub, as RomM keeps them.
+  const tidyRoms = [['Super Mario World', 'snes'], ['Wii Sports', 'wii'], ['Final Fantasy VII', 'psx'], ['Pokémon Emerald', 'gba'], ['The Legend of Zelda: Ocarina of Time', 'n64'], ['Sonic the Hedgehog 2', 'genesis'], ['Metroid Prime', 'gc'], ['Tetris', 'gb'], ['Shenmue', 'dc'], ['Mario Kart DS', 'nds'], ['Metal Slug', 'arcade'], ['Super Smash Bros. Brawl', 'wii']];
+  const tidyGames = (n) => Array.from({ length: n }, (_, i) => {
+    const [t, platform] = tidyRoms[i % tidyRoms.length], title = i < tidyRoms.length ? t : `${t} ${Math.floor(i / tidyRoms.length) + 1}`;
+    return { id: `${platform}/${title}.zip`, title, sub: platform, added: Math.floor(Date.now() / 1000) - i * 3600 };
+  });
   const tidyVideos = (kind, n) => Array.from({ length: n }, (_, i) => {
     const added = Math.floor(Date.now() / 1000) - i * 3600;
     if (kind === 'tv') {
@@ -616,7 +622,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     // A library's items (app/tidy.go's TidyItems): made-up albums (or films, books…), M.tidyItemCount of them (60 unless
     // set: the memory check sets 2,000), M.tidyItems[kind] when a smoke sets its own; found, sorted and paged as the Mac does.
     TidyItems: (kind, query, sortBy, offset, limit, only) => {
-      const all = (M.tidyItems?.[kind] || (kind === 'movies' || kind === 'tv' ? tidyVideos(kind, M.tidyItemCount ?? 40) : kind === 'books' ? tidyBooks(M.tidyItemCount ?? 40) : kind === 'audiobooks' ? tidyAudiobooks(M.tidyItemCount ?? 40) : kind === 'comics' ? tidyComics(M.tidyItemCount ?? 40) : tidyMadeUp(kind, M.tidyItemCount ?? 60))).slice();
+      const all = (M.tidyItems?.[kind] || (kind === 'movies' || kind === 'tv' ? tidyVideos(kind, M.tidyItemCount ?? 40) : kind === 'books' ? tidyBooks(M.tidyItemCount ?? 40) : kind === 'audiobooks' ? tidyAudiobooks(M.tidyItemCount ?? 40) : kind === 'comics' ? tidyComics(M.tidyItemCount ?? 40) : kind === 'games' ? tidyGames(M.tidyItemCount ?? 40) : tidyMadeUp(kind, M.tidyItemCount ?? 60))).slice();
       const q = (query || '').toLowerCase().trim();
       // Missing: the shows the last TV scan listed (missing_list).
       const missing = new Set((M.tidy?.libraries?.find((l) => l.kind === kind)?.last?.scan?.result?.missing_list || []).map((g) => g.show));

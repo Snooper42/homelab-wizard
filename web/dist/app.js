@@ -26775,7 +26775,7 @@ ${pays}
     if (!it.cover || broken || remote()) return /* @__PURE__ */ a3("span", { class: "tidythumb none", "aria-hidden": "true" });
     return /* @__PURE__ */ a3("img", { class: "tidythumb", src: coverURL(kind, it.id), alt: "", loading: "lazy", decoding: "async", onError: () => setBroken(true) });
   }
-  function ItemTable({ act, kind, cols, find: find2, empty, one, filters: filters2, label, cls }) {
+  function ItemTable({ act, kind, cols, find: find2, empty, one, filters: filters2, label, cls, lead: lead2 }) {
     const [query3, setQuery] = s2("");
     const [sort, setSort] = s2("added");
     const [desc, setDesc] = s2(false);
@@ -26877,7 +26877,7 @@ ${pays}
           cols.map(head)
         ] }),
         items.map((it) => /* @__PURE__ */ a3("div", { class: "tidytr", role: "row", title: it.id, children: [
-          /* @__PURE__ */ a3("span", { role: "cell", class: "tidycovercell", children: /* @__PURE__ */ a3(Cover, { kind, it }) }),
+          /* @__PURE__ */ a3("span", { role: "cell", class: "tidycovercell", children: lead2 ? lead2(it) : /* @__PURE__ */ a3(Cover, { kind, it }) }),
           cols.map((c4, i3) => /* @__PURE__ */ a3("span", { role: "cell", class: i3 === 0 ? "t" : (c4.r ? "r " : "") + (c4.cls?.(it) || "muted"), children: c4.cell(it) }, i3))
         ] }, it.id)),
         !got && !why && /* @__PURE__ */ a3("div", { role: "row", class: "tidyempty tidyreading", children: /* @__PURE__ */ a3("span", { role: "cell", class: "muted", children: [
@@ -26993,7 +26993,7 @@ ${pays}
       /* @__PURE__ */ a3("button", { type: "button", class: "btn", "aria-haspopup": "menu", "aria-expanded": open4, onClick: () => setOpen(!open4), children: "More ▾" }),
       open4 && /* @__PURE__ */ a3("ul", { class: "menu tidymoremenu", role: "menu", "aria-label": `More for this library`, children: [
         act.reveal && item(showIn, () => act.reveal(l3.folder)),
-        l3.kind === "books" ? item("Review again", () => act.run("books", "review"), running5) : l3.kind === "comics" ? l3.comicVineKey && item("Check again", () => act.run("comics", "scan"), running5) : item("Scan again", () => act.run(l3.kind, "scan"), running5),
+        l3.kind === "games" ? null : l3.kind === "books" ? item("Review again", () => act.run("books", "review"), running5) : l3.kind === "comics" ? l3.comicVineKey && item("Check again", () => act.run("comics", "scan"), running5) : item("Scan again", () => act.run(l3.kind, "scan"), running5),
         !l3.inUse && item("Hide", () => act.hide(l3.kind, true))
       ] })
     ] });
@@ -27438,23 +27438,6 @@ ${pays}
     ] });
   }
 
-  // web/src/tidy/Art.tsx
-  var square = (k3) => k3 === "music" || k3 === "audiobooks";
-  function Art({ kind, act, fallback }) {
-    const [art, setArt] = s2([]);
-    y2(() => {
-      let on2 = true;
-      act.artwork?.(kind).then((a4) => {
-        if (on2) setArt(a4.slice(0, 3));
-      });
-      return () => {
-        on2 = false;
-      };
-    }, [kind]);
-    if (!art.length) return /* @__PURE__ */ a3($2, { children: fallback ?? null });
-    return /* @__PURE__ */ a3("span", { class: "tidyart" + (square(kind) ? " square" : kind === "games" ? " contain" : ""), "aria-hidden": "true", children: art.map((src, i3) => /* @__PURE__ */ a3("img", { src, alt: "", style: { "--i": String(i3) } }, i3)) });
-  }
-
   // web/src/tidy/Games.tsx
   var PLATFORMS = {
     nes: "NES",
@@ -27507,25 +27490,114 @@ ${pays}
     amiga: "Amiga"
   };
   var platformName = (slug) => PLATFORMS[slug.toLowerCase()] || slug.toUpperCase();
+  var SHAPES = {
+    // An upright slim console with its disc slot: the Wii (and Wii U).
+    upright: "M9 2h6a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM11 5h2M10.5 18h3",
+    // A flat console with a disc: PlayStation, Saturn, Dreamcast, Sega CD, Xbox.
+    disc: "M2 8h20v10H2zM14 13a3 3 0 1 0 6 0 3 3 0 1 0-6 0M5 15h4",
+    // A console with a cartridge in its top: NES to GameCube, Genesis, Atari.
+    cartridge: "M3 10h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM7 10V5h10v5M7 15h3M15 15h2",
+    // A handheld held upright: Game Boy and Game Boy Color.
+    handheld: "M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM8 5h8v6H8zM8 16h3M9.5 14.5v3M15.5 16h.01",
+    // A handheld held wide: Game Boy Advance, PSP, Vita, Game Gear, Lynx.
+    wide: "M5 6h14a4 4 0 0 1 4 4v4a4 4 0 0 1-4 4H5a4 4 0 0 1-4-4v-4a4 4 0 0 1 4-4zM8 9h8v6H8zM3.5 12h2M4.5 11v2M19.5 12h.01",
+    // Two screens, one above the other: Nintendo DS and 3DS.
+    clamshell: "M6 2h12a1 1 0 0 1 1 1v7H5V3a1 1 0 0 1 1-1zM5 12h14v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1zM8 4h8v4H8zM9 15h6v4H9z",
+    // A screen between two controllers: Switch.
+    tablet: "M7 5h10v14H7zM7 5H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h2M17 5h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-2M5 9h.01M19 15h.01",
+    // A cabinet: Arcade and Neo Geo.
+    arcade: "M7 2h10v6l2 3v11H5V11l2-3zM9 4h6v4H9zM8 15h3M15 15h.01",
+    // A screen on a stand: DOS, MSX, Commodore 64, Amiga.
+    computer: "M3 4h18v12H3zM8 20h8M12 16v4"
+  };
+  var SHAPE_OF = {
+    wii: "upright",
+    wiiu: "upright",
+    psx: "disc",
+    ps: "disc",
+    ps2: "disc",
+    ps3: "disc",
+    saturn: "disc",
+    dc: "disc",
+    dreamcast: "disc",
+    segacd: "disc",
+    xbox: "disc",
+    nes: "cartridge",
+    snes: "cartridge",
+    n64: "cartridge",
+    gc: "cartridge",
+    ngc: "cartridge",
+    genesis: "cartridge",
+    "genesis-slash-megadrive": "cartridge",
+    megadrive: "cartridge",
+    sms: "cartridge",
+    "32x": "cartridge",
+    sega32: "cartridge",
+    tg16: "cartridge",
+    pce: "cartridge",
+    "turbografx16--1": "cartridge",
+    atari2600: "cartridge",
+    atari7800: "cartridge",
+    jaguar: "cartridge",
+    gb: "handheld",
+    gbc: "handheld",
+    virtualboy: "handheld",
+    gba: "wide",
+    psp: "wide",
+    psvita: "wide",
+    gamegear: "wide",
+    gg: "wide",
+    lynx: "wide",
+    nds: "clamshell",
+    "3ds": "clamshell",
+    switch: "tablet",
+    arcade: "arcade",
+    mame: "arcade",
+    neogeo: "arcade",
+    "neo-geo": "arcade",
+    dos: "computer",
+    msx: "computer",
+    c64: "computer",
+    amiga: "computer"
+  };
+  function PlatformIcon({ slug }) {
+    const s3 = SHAPE_OF[slug.toLowerCase()];
+    return /* @__PURE__ */ a3("span", { class: "fmark logo tidyicon tidyplatformicon " + hue(looks.games.hue), "data-shape": s3 || "pad", title: platformName(slug), "aria-hidden": "true", children: /* @__PURE__ */ a3("svg", { viewBox: "0 0 24 24", children: /* @__PURE__ */ a3("path", { d: s3 ? SHAPES[s3] : looks.games.icon }) }) });
+  }
   function GamesTab({ d: d3, act }) {
     const g3 = d3.games;
     if (!g3) return null;
     const platforms = g3.platforms || [];
-    const facts3 = g3.found ? [[lead(unit.games[1]), g3.games.toLocaleString()], ["Platforms", platforms.length.toLocaleString()]] : [];
     return /* @__PURE__ */ a3($2, { children: [
       /* @__PURE__ */ a3(Standing, { d: d3, kind: "games", act }),
-      g3.found && /* @__PURE__ */ a3("div", { class: "fx-board", children: [
-        /* @__PURE__ */ a3(Widget, { title: /* @__PURE__ */ a3($2, { children: [
-          /* @__PURE__ */ a3(LibIcon, { kind: "games" }),
-          /* @__PURE__ */ a3("span", { class: "tidyfolder", children: g3.folder })
-        ] }), span: "all", kind: "tidyhero " + hue(looks.games.hue), actions: /* @__PURE__ */ a3(HideButton, { kind: "games", act }), children: /* @__PURE__ */ a3("div", { class: "tidyherorow", children: [
-          /* @__PURE__ */ a3(Art, { kind: "games", act }),
-          /* @__PURE__ */ a3("dl", { class: "tidyfacts", children: facts3.map(([k3, v3]) => /* @__PURE__ */ a3("div", { children: [
-            /* @__PURE__ */ a3("dt", { children: k3 }),
-            /* @__PURE__ */ a3("dd", { children: v3 })
-          ] }, k3)) })
-        ] }) }),
-        /* @__PURE__ */ a3(Widget, { title: "Platforms", span: "all", kind: "fx-renewing tidyplatforms", children: platforms.length ? /* @__PURE__ */ a3(Rows, { kind: "tidyplatformrows", children: platforms.map((p3) => /* @__PURE__ */ a3(Row, { title: platformName(p3.slug), sub: `roms/${p3.slug}${p3.bios ? " · " + count(p3.bios, "BIOS file") : ""}`, end: /* @__PURE__ */ a3("span", { class: "fx-amount", children: count(p3.games, "game") }) }, p3.slug)) }) : /* @__PURE__ */ a3(Empty, { children: "No platform folders in roms yet." }) })
+      g3.found && /* @__PURE__ */ a3("div", { class: "tidymusic tidygames", children: [
+        platforms.length > 0 && /* @__PURE__ */ a3("div", { class: "tidyfolds", children: /* @__PURE__ */ a3(Fold2, { id: "tidyPlatforms", kind: "tidyplatforms", head: "Platforms", sub: `${count(platforms.length, "platform")} · ${count(g3.games, "game")}`, children: platforms.map((p3) => /* @__PURE__ */ a3(
+          FoldRow,
+          {
+            lead: /* @__PURE__ */ a3(PlatformIcon, { slug: p3.slug }),
+            name: platformName(p3.slug),
+            sub: p3.bios ? count(p3.bios, "BIOS file") : void 0,
+            end: /* @__PURE__ */ a3("span", { class: "muted", children: count(p3.games, "game") })
+          },
+          p3.slug
+        )) }) }),
+        /* @__PURE__ */ a3(
+          ItemTable,
+          {
+            act,
+            kind: "games",
+            one: "game",
+            label: "Games",
+            cls: "tidygametable",
+            find: "Find a game",
+            empty: "No games here yet.",
+            lead: (it) => /* @__PURE__ */ a3(PlatformIcon, { slug: it.sub || "" }),
+            cols: [
+              { sort: "title", label: "Game", cell: (it) => it.title },
+              { sort: "artist", label: "Platform", cell: (it) => platformName(it.sub || "") }
+            ]
+          }
+        )
       ] })
     ] });
   }
@@ -27606,6 +27678,7 @@ ${pays}
         ] }),
         /* @__PURE__ */ a3("div", { class: "toolbar tidytools", children: [
           d3 && tab3 !== "overview" && tab3 !== "games" && lib(d3, tab3)?.found && /* @__PURE__ */ a3(MoreMenu, { l: lib(d3, tab3), job: job2, act }),
+          d3 && tab3 === "games" && d3.games?.found && /* @__PURE__ */ a3(MoreMenu, { l: { kind: "games", folder: d3.games.folder }, job: job2, act }),
           act.choose && !organizing && /* @__PURE__ */ a3("button", { type: "button", class: "btn", title: "Or drop files on Library", onClick: act.choose, children: "Choose files…" }),
           /* @__PURE__ */ a3("button", { type: "button", class: "btn tidyfoldersbtn" + (folders ? " on" : ""), "aria-expanded": folders, title: "The folders watched, and when they're tidied", onClick: () => setFolders(!folders), children: "Folders and when…" }),
           d3 && /* @__PURE__ */ a3(Elsewhere.Provider, { value: other ? jobTitle(other.kind, other.action, other.flags || []) : "", children: /* @__PURE__ */ a3(Go, { label: "Tidy up now", job: job2, onClick: () => act.run("inbox", "scan", ["--apply"]) }) })

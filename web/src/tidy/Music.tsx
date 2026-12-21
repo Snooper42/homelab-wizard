@@ -69,8 +69,9 @@ export function MusicPage({ l, d, job, act, rows }: { l: library.TidyLibrary; d:
   );
 }
 
-/** A library's More menu, in the window's toolbar: Show in Finder, Scan again, and Hide (never while work is under way). */
-export function MoreMenu({ l, job, act }: { l: library.TidyLibrary; job: TidyJob | null; act: TidyActions }) {
+/** A library's More menu, in the window's toolbar: Show in Finder, Scan again, and Hide (never while work is under way).
+ * Games (RomM's, read only) has no scan: Show in Finder and Hide. */
+export function MoreMenu({ l, job, act }: { l: Pick<library.TidyLibrary, 'kind' | 'folder' | 'inUse' | 'comicVineKey'>; job: TidyJob | null; act: TidyActions }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!open) return;
@@ -90,7 +91,7 @@ export function MoreMenu({ l, job, act }: { l: library.TidyLibrary; job: TidyJob
       {open && (
         <ul class="menu tidymoremenu" role="menu" aria-label={`More for this library`}>
           {act.reveal && item(showInWords, () => act.reveal!(l.folder))}
-          {l.kind === 'books' ? item('Review again', () => act.run('books', 'review'), running)
+          {l.kind === 'games' ? null : l.kind === 'books' ? item('Review again', () => act.run('books', 'review'), running)
             // Comics' check needs Comic Vine's key: until it's added, To do asks for it and there's nothing to check again.
             : l.kind === 'comics' ? (l.comicVineKey && item('Check again', () => act.run('comics', 'scan'), running))
               : item('Scan again', () => act.run(l.kind, 'scan'), running)}

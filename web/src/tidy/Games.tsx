@@ -1,13 +1,12 @@
-// Games: RomM's ROMs, read only: where they are, how many, and each platform. Nothing here moves, renames or opens a file.
-import { Widget } from '../finances/ui/Widget';
+// Games in Music's shape (the owner's pick, Dec 21): Platforms folded to a line, then every game in a table, each row with
+// its console's icon (a Wii for a Wii game). RomM's ROMs, read only: nothing here moves, renames or opens a file.
 import { hue } from '../finances/ui/Legend';
-import { Row, Rows } from '../parts/Row';
-import { Empty } from '../parts/Empty';
 import type { TidyActions } from './types';
-import { count, lead, unit } from './words';
-import { HideButton, LibIcon, looks } from './shared';
+import { count } from './words';
+import { looks } from './shared';
 import { Standing } from './Standing';
-import { Art } from './Art';
+import { Fold, FoldRow } from './Fold';
+import { ItemTable } from './Table';
 
 /** RomM's platform folders by name (its slugs); one not here reads as its folder, upper-cased. */
 const PLATFORMS: Record<string, string> = {
@@ -21,29 +20,76 @@ const PLATFORMS: Record<string, string> = {
 };
 export const platformName = (slug: string) => PLATFORMS[slug.toLowerCase()] || slug.toUpperCase();
 
+/** A console's shape, drawn in the library icons' line style (24×24). */
+const SHAPES = {
+  // An upright slim console with its disc slot: the Wii (and Wii U).
+  upright: 'M9 2h6a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM11 5h2M10.5 18h3',
+  // A flat console with a disc: PlayStation, Saturn, Dreamcast, Sega CD, Xbox.
+  disc: 'M2 8h20v10H2zM14 13a3 3 0 1 0 6 0 3 3 0 1 0-6 0M5 15h4',
+  // A console with a cartridge in its top: NES to GameCube, Genesis, Atari.
+  cartridge: 'M3 10h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM7 10V5h10v5M7 15h3M15 15h2',
+  // A handheld held upright: Game Boy and Game Boy Color.
+  handheld: 'M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM8 5h8v6H8zM8 16h3M9.5 14.5v3M15.5 16h.01',
+  // A handheld held wide: Game Boy Advance, PSP, Vita, Game Gear, Lynx.
+  wide: 'M5 6h14a4 4 0 0 1 4 4v4a4 4 0 0 1-4 4H5a4 4 0 0 1-4-4v-4a4 4 0 0 1 4-4zM8 9h8v6H8zM3.5 12h2M4.5 11v2M19.5 12h.01',
+  // Two screens, one above the other: Nintendo DS and 3DS.
+  clamshell: 'M6 2h12a1 1 0 0 1 1 1v7H5V3a1 1 0 0 1 1-1zM5 12h14v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1zM8 4h8v4H8zM9 15h6v4H9z',
+  // A screen between two controllers: Switch.
+  tablet: 'M7 5h10v14H7zM7 5H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h2M17 5h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-2M5 9h.01M19 15h.01',
+  // A cabinet: Arcade and Neo Geo.
+  arcade: 'M7 2h10v6l2 3v11H5V11l2-3zM9 4h6v4H9zM8 15h3M15 15h.01',
+  // A screen on a stand: DOS, MSX, Commodore 64, Amiga.
+  computer: 'M3 4h18v12H3zM8 20h8M12 16v4',
+};
+const SHAPE_OF: Record<string, keyof typeof SHAPES> = {
+  wii: 'upright', wiiu: 'upright',
+  psx: 'disc', ps: 'disc', ps2: 'disc', ps3: 'disc', saturn: 'disc', dc: 'disc', dreamcast: 'disc', segacd: 'disc', xbox: 'disc',
+  nes: 'cartridge', snes: 'cartridge', n64: 'cartridge', gc: 'cartridge', ngc: 'cartridge', genesis: 'cartridge', 'genesis-slash-megadrive': 'cartridge',
+  megadrive: 'cartridge', sms: 'cartridge', '32x': 'cartridge', sega32: 'cartridge', tg16: 'cartridge', pce: 'cartridge', 'turbografx16--1': 'cartridge',
+  atari2600: 'cartridge', atari7800: 'cartridge', jaguar: 'cartridge',
+  gb: 'handheld', gbc: 'handheld', virtualboy: 'handheld',
+  gba: 'wide', psp: 'wide', psvita: 'wide', gamegear: 'wide', gg: 'wide', lynx: 'wide',
+  nds: 'clamshell', '3ds': 'clamshell',
+  switch: 'tablet',
+  arcade: 'arcade', mame: 'arcade', neogeo: 'arcade', 'neo-geo': 'arcade',
+  dos: 'computer', msx: 'computer', c64: 'computer', amiga: 'computer',
+};
+
+/** A platform's console, as a small icon: its shape, or Games' own pad for a platform not known. */
+export function PlatformIcon({ slug }: { slug: string }) {
+  const s = SHAPE_OF[slug.toLowerCase()];
+  return (
+    <span class={'fmark logo tidyicon tidyplatformicon ' + hue(looks.games.hue)} data-shape={s || 'pad'} title={platformName(slug)} aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d={s ? SHAPES[s] : looks.games.icon} /></svg>
+    </span>
+  );
+}
+
 export function GamesTab({ d, act }: { d: library.TidyUp; act: TidyActions }) {
   const g = d.games;
   if (!g) return null;
   const platforms = g.platforms || [];
-  const facts: [string, string][] = g.found ? [[lead(unit.games[1]), g.games.toLocaleString()], ['Platforms', platforms.length.toLocaleString()]] : [];
   return (
     <>
       <Standing d={d} kind="games" act={act} />
-      {g.found && <div class="fx-board">
-        <Widget title={<><LibIcon kind="games" /><span class="tidyfolder">{g.folder}</span></>} span="all" kind={'tidyhero ' + hue(looks.games.hue)} actions={<HideButton kind="games" act={act} />}>
-          <div class="tidyherorow">
-            <Art kind="games" act={act} />
-            <dl class="tidyfacts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-          </div>
-        </Widget>
-        <Widget title="Platforms" span="all" kind="fx-renewing tidyplatforms">
-          {platforms.length ? (
-            <Rows kind="tidyplatformrows">
-              {platforms.map((p) => <Row key={p.slug} title={platformName(p.slug)} sub={`roms/${p.slug}${p.bios ? ' · ' + count(p.bios, 'BIOS file') : ''}`} end={<span class="fx-amount">{count(p.games, 'game')}</span>} />)}
-            </Rows>
-          ) : <Empty>No platform folders in roms yet.</Empty>}
-        </Widget>
-      </div>}
+      {g.found && (
+        <div class="tidymusic tidygames">
+          {platforms.length > 0 && (
+            <div class="tidyfolds">
+              <Fold id="tidyPlatforms" kind="tidyplatforms" head="Platforms" sub={`${count(platforms.length, 'platform')} · ${count(g.games, 'game')}`}>
+                {platforms.map((p) => <FoldRow key={p.slug} lead={<PlatformIcon slug={p.slug} />} name={platformName(p.slug)}
+                  sub={p.bios ? count(p.bios, 'BIOS file') : undefined} end={<span class="muted">{count(p.games, 'game')}</span>} />)}
+              </Fold>
+            </div>
+          )}
+          <ItemTable act={act} kind="games" one="game" label="Games" cls="tidygametable" find="Find a game" empty="No games here yet."
+            lead={(it) => <PlatformIcon slug={it.sub || ''} />}
+            cols={[
+              { sort: 'title', label: 'Game', cell: (it) => it.title },
+              { sort: 'artist', label: 'Platform', cell: (it) => platformName(it.sub || '') },
+            ]} />
+        </div>
+      )}
     </>
   );
 }
