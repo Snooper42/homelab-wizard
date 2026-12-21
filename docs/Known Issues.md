@@ -1016,6 +1016,13 @@ Only with a domain; Home mode does not use it. `./homelab domain setup` is teste
 
 **Progress (October 2026):** the nightly workflow's `domain` job runs `domain setup example.test --dns adguard --ip 127.0.0.1 --no-tunnel` against the real Nginx Proxy Manager (the homelab's own image) and AdGuard Home. It reads each proxy host and the `*.example.test` rewrite back through their APIs, asks AdGuard's DNS for ntfy's name, and gets ntfy's health through the proxy by that name. Still to verify: everything through Cloudflare (the certificate, the tunnel's public hostnames, the CNAME records), which needs a real account.
 
+**Your own records are left alone (December 2026):** Set up the domain used to write over any CNAME with an app's name, one made by hand too. Now only records commented *managed by homelab* are changed or removed; another is left, out of the tunnel, and named in a warning (`internal/domain/dns.go`). Tests keep a zone's MX, SPF, DKIM, DMARC and Proton records byte for byte through every change (`internal/domain/zone_test.go`).
+
+**Verify on the Mac (READY FOR MAC VERIFICATION):**
+1. In Cloudflare › DNS › Records, choose Export and keep the file. Then `./homelab domain setup --apply`: it should end with *Cloudflare Tunnel: N public hostname(s)*, with a *left as it is* line only for a name you made by hand.
+2. Export again and compare the two files: every MX and TXT line, and every CNAME without *managed by homelab*, should be the same in both.
+3. `./homelab doctor`: no *home only* line should fail.
+
 ---
 
 ## ISSUE-0005: Scheduled jobs not yet run under launchd

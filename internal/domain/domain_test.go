@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -515,8 +516,8 @@ func TestUnpublish(t *testing.T) {
 		"warp-routing": map[string]any{"enabled": false},
 	}
 	records := []map[string]any{
-		{"id": "r1", "name": "docs.example.com", "type": "CNAME", "content": "tun-1.cfargotunnel.com"},
-		{"id": "r2", "name": "photos.example.com", "type": "CNAME", "content": "tun-1.cfargotunnel.com"},
+		{"id": "r1", "name": "docs.example.com", "type": "CNAME", "content": "tun-1.cfargotunnel.com", "comment": Comment},
+		{"id": "r2", "name": "photos.example.com", "type": "CNAME", "content": "tun-1.cfargotunnel.com", "comment": Comment},
 		{"id": "r3", "name": "passwords.example.com", "type": "CNAME", "content": "other.example.net"},
 		{"id": "r4", "name": "books.example.com", "type": "A", "content": "203.0.113.4"},
 	}
@@ -613,7 +614,7 @@ func TestUnpublishSaysWhenAWildcardStillCarriesIt(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			config := map[string]any{"ingress": c.rules}
-			records := []map[string]any{{"id": "r1", "name": "photos.example.com", "type": "CNAME", "content": "tun-1.cfargotunnel.com"}}
+			records := []map[string]any{{"id": "r1", "name": "photos.example.com", "type": "CNAME", "content": "tun-1.cfargotunnel.com", "comment": Comment}}
 			if c.record != "" {
 				records = append(records, map[string]any{"id": "w1", "name": "*.example.com", "type": "CNAME", "content": c.record})
 			} else {
@@ -645,6 +646,7 @@ func TestUnpublishSaysWhenAWildcardStillCarriesIt(t *testing.T) {
 					if id == "w1" {
 						t.Error("the household's own wildcard record was deleted")
 					}
+					records = slices.DeleteFunc(records, func(rec map[string]any) bool { return rec["id"] == id })
 					ok(map[string]string{"id": id})
 				default:
 					w.WriteHeader(404)
