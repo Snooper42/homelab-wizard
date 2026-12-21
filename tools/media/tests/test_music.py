@@ -294,6 +294,7 @@ class NameTheseSongs(Base):
                 return [":.\t:.\t%s" % old] if a[0] == "ls" else []
         mock.patch.object(music_tidy_file, "Beet", FakeBeet).start()
         mock.patch.object(music_tidy_file, "album_key", return_value=(":.", ":.")).start()
+        mock.patch.object(music_tidy_file, "song_facts", return_value=(":.", "Song", 200.0)).start()
         mock.patch.object(mc, "media_facts", return_value={"codec": "flac"}).start()
         mock.patch.object(mc, "audio_more_efficient", return_value=True).start()
         mock.patch.object(music_tidy_file, "lyrics").start()
@@ -305,10 +306,16 @@ class NameTheseSongs(Base):
             self.assertEqual([t for t in c if t.startswith(("albumartist:", "album:"))],
                              ["albumartist:=~:.", "album:=~:."], c)
 
-    def library_has(self, songs, calls, takes=True):
+    def library_has(self, songs, calls, takes=True, facts=None):
         """The library's copy of this album, as beets lists it: songs of its own. Its import takes the download's
-        songs into the library, as beets does (takes=False: it takes none, as when beets stops part-way)."""
+        songs into the library, as beets does (takes=False: it takes none, as when beets stops part-way).
+        Song n of either is "Song n", 200+n seconds (the download's 0.4 s longer); facts(path) says otherwise."""
         have = [self.touch(self.lib["music"] / "Mustard" / "Perfect Ten (2019)" / ("%02d.mp3" % i)) for i in range(1, songs + 1)]
+
+        def same_songs(f):
+            n = int(Path(f).name[:2])
+            return ("Mustard", "Song %d" % n, 200.0 + n + (0.4 if " track" in Path(f).name else 0))
+        mock.patch.object(music_tidy_file, "song_facts", side_effect=facts or same_songs).start()
         lib = self.lib["music"]
 
         class FakeBeet:
@@ -348,6 +355,67 @@ class NameTheseSongs(Base):
         self.assertTrue(have[0].exists(), "the song the library had is back in its place")
         self.assertEqual(res["replaced"], 0)
         self.assertFalse(res["ok"])
+
+    def assert_library_kept(self, calls, have):
+        self.assertTrue(all(h.exists() for h in have), "the library's songs stay")
+        self.assertNotIn(str(have[0]), self.trashed)
+        self.assertNotIn("rm", [c[0] for c in calls])
+
+    def test_another_edition_never_replaces_the_library_songs(self):
+        # The library's rip has "Song 1"; this download of the same album's name doesn't (a live album, another
+        # edition, a mistagged one): it waits, offering Keep both, and the rip stays.
+        calls = self.beets()
+        have = self.library_has(1, calls, facts=lambda f: ("Mustard", "Song 1" if "track" not in str(f) else "Other", 201.0))
+        res = self.file()
+        self.assert_library_kept(calls, have)
+        self.assertNotIn("import", [c[0] for c in calls])
+        self.assertNotIn(str(self.album), self.trashed, "nor is the download thrown away")
+        self.assertEqual(res["dupes"], [str(self.album)])
+        self.assertIn("Already in your library, as other songs: \u201cSong 1\u201d", res["why"])
+
+    def test_the_same_title_at_another_length_is_not_the_same_song(self):
+        calls = self.beets()
+        have = self.library_has(1, calls, facts=lambda f: ("Mustard", "Song 1", 201.0 if "track" not in str(f) else 260.0))
+        res = self.file()
+        self.assert_library_kept(calls, have)
+        self.assertEqual(res["dupes"], [str(self.album)])
+
+    def test_a_library_song_that_cant_be_read_is_never_replaced(self):
+        calls = self.beets()
+        have = self.library_has(1, calls, facts=lambda f: ("", "", 0.0) if "track" not in str(f) else ("Mustard", "Song 1", 201.0))
+        res = self.file()
+        self.assert_library_kept(calls, have)
+        self.assertIn("\u201c01\u201d isn't in this download", res["why"])
+
+    def test_a_leaner_album_is_judged_song_by_song(self):
+        # Only the first song was weighed: one leaner song took the whole album's place.
+        calls = self.beets()
+        have = self.library_has(3, calls)
+        mock.patch.object(mc, "media_facts", side_effect=lambda probe: probe).start()
+        mock.patch.object(mc, "ffprobe", side_effect=lambda p: str(p)).start()
+        mock.patch.object(mc, "audio_more_efficient", side_effect=lambda new, old: new.endswith("01 track.mp3")).start()
+        res = self.file()
+        self.assert_library_kept(calls, have)
+        self.assertEqual(res["discarded"], 1)
+
+    def test_a_verified_leaner_album_takes_the_library_copys_place(self):
+        calls = self.beets()
+        have = self.library_has(3, calls)
+        mock.patch.object(mc, "audio_more_efficient", return_value=True).start()
+        mock.patch.object(music_tidy_file.mo, "read_genre_fields", return_value=[]).start()
+        res = self.file()
+        self.assertEqual(sorted(self.trashed), sorted(str(h) for h in have), "each song with its verified copy")
+        self.assertIn("import", [c[0] for c in calls])
+        self.assertEqual(res["replaced"], 1)
+
+    def test_keep_both_never_replaces_the_library_songs(self):
+        calls = self.beets()
+        have = self.library_has(1, calls)
+        mock.patch.object(music_tidy_file.mo, "read_genre_fields", return_value=[]).start()
+        import argparse
+        music_tidy_file.file_music(argparse.Namespace(apply=True, yes=False, library=None, paths=[str(self.album)], album=None, keep_both=True))
+        self.assert_library_kept(calls, have)
+        self.assertIn("import", [c[0] for c in calls])
 
     def test_one_song_of_an_album_the_library_has_more_of_is_left_and_said(self):
         calls = self.beets()

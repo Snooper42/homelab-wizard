@@ -20,6 +20,9 @@ UNNAMED = "These songs don't say which artist or album they are."
 DUPE = "Already in your library: %s. Keep both, or Trash it."
 # How far apart two copies' lengths may be and still be the one song (a second or two of silence either end).
 SAME_SONG_SECONDS = 2.5
+# A download that is to replace an album the library has must hold each of the library's songs (the same title, the
+# same length within SAME_SONG_SECONDS): another edition, a live album or a mistagged one never takes a rip's place.
+OTHER_EDITION = "Already in your library, as other songs: %s isn't in this download. Keep both, or Trash it."
 PARTIAL = "The library has %d songs of this album and this download only %d, so it's left where it is: file it by hand, or Leave it."
 
 
@@ -177,6 +180,40 @@ def songs_already_here(beet, files):
 
 
 
+def same_title(a, b):
+    return " ".join(a.casefold().split()) == " ".join(b.casefold().split())
+
+
+def verified_pairs(existing, files):
+    """Each of the library's songs with the download's song that is the same one (its title, and its length within
+    SAME_SONG_SECONDS): (pairs, ""), or ([], the first library song with no such match, as "Title"). A library song
+    whose title or length can't be read is never matched: what can't be checked isn't replaced."""
+    theirs = [(f,) + song_facts(f)[1:] for f in files]
+    pairs, used = [], set()
+    for e in existing:
+        _, title, length = song_facts(e)
+        hit = None
+        if title and length:
+            hit = next((f for f, t, l in theirs if f not in used and t and l and same_title(t, title)
+                        and abs(l - length) <= SAME_SONG_SECONDS), None)
+        if hit is None:
+            return [], "\u201c%s\u201d" % (title or e.stem)
+        used.add(hit)
+        pairs.append((e, hit))
+    return pairs, ""
+
+
+def leaner_everywhere(pairs):
+    """Every song of the download is a leaner copy of the library's (Shrink & Strip, song by song)."""
+    for old, new in pairs:
+        try:
+            if not mc.audio_more_efficient(mc.media_facts(mc.ffprobe(new)), mc.media_facts(mc.ffprobe(old))):
+                return False
+        except RuntimeError:
+            return False
+    return True
+
+
 def file_music(args):
     need(["beets", "mutagen", "yaml"])
     lib = music_lib(args)
@@ -231,14 +268,19 @@ def file_music(args):
             ui.warn(partial_why)
             partial.append(str(item))
             continue
+        if existing and keep_both:
+            existing = []  # Keep both: filed beside the library's copy, which stays
+        pairs = []
+        if existing:
+            pairs, missing = verified_pairs(existing, files)
+            if not pairs:
+                dupe_why = OTHER_EDITION % missing
+                ui.warn(dupe_why)
+                dupes.append(str(item))
+                continue
         fuller = bool(existing) and len(files) > len(existing)
         if existing and not fuller:
-            try:
-                new = mc.media_facts(mc.ffprobe(files[0]))
-                old = mc.media_facts(mc.ffprobe(existing[0]))
-            except RuntimeError:
-                new = old = None
-            if not new or not mc.audio_more_efficient(new, old):
+            if not leaner_everywhere(pairs):
                 ui.ok(mc.trash_words("%s — %s: the library's copy is leaner or as good; the download went to %TRASH%") % (artist, album))
                 if apply:
                     mc.trash(item)
