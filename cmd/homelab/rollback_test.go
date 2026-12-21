@@ -110,6 +110,34 @@ func TestRollbackCommand(t *testing.T) {
 	}
 }
 
+// An app whose image the fetch left as it was is not dumped, copied,
+// stopped or started again (the owner, Dec 21: Update all went through
+// every app and its database when AdGuard alone had a new image).
+func TestUpdateLeavesAnAppWithNoNewImageAlone(t *testing.T) {
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
+		{Name: "paperless", Image: "ghcr.io/paperless-ngx/paperless-ngx:latest", ImageID: "sha256:p1", Running: true, Project: "homelab_paperless", Service: "paperless"},
+		{Name: "paperless-db", Image: "postgres:16", ImageID: "sha256:d1", Running: true, Project: "homelab_paperless", Service: "paperless-db"},
+	})
+	t.Setenv("FAKE_IMAGE_ID", "sha256:p1")
+	root, _ := clitest.RepoCopy(t)
+	out, code := homelabCmd(t, root, "", "update", "paperless")
+	if code != 0 {
+		t.Fatalf("exit %d:\n%s", code, out)
+	}
+	log := clitest.ReadCalls(t, calls)
+	if !strings.Contains(log, "pull --ignore-buildable --quiet paperless") {
+		t.Errorf("its image was not fetched:\n%s", log)
+	}
+	for _, mark := range []string{"pg_dumpall", " stop paperless", " up --detach", "tar czf"} {
+		if strings.Contains(log, mark) {
+			t.Errorf("%q ran for an app with no new image:\n%s", mark, log)
+		}
+	}
+	if strings.Contains(out, "dumping") || !strings.Contains(out, "No new images") {
+		t.Errorf("output:\n%s", out)
+	}
+}
+
 func TestUpdateDumpsTheDatabaseFirst(t *testing.T) {
 	calls := clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "paperless", Image: "ghcr.io/paperless-ngx/paperless-ngx:latest", ImageID: "sha256:p1", Running: true, Project: "homelab_paperless", Service: "paperless"},
@@ -121,9 +149,12 @@ func TestUpdateDumpsTheDatabaseFirst(t *testing.T) {
 		t.Fatalf("exit %d:\n%s", code, out)
 	}
 	log := clitest.ReadCalls(t, calls)
+	// The image is fetched first, which changes nothing the app runs; the
+	// dump comes before the app is stopped or moved to it.
 	dump, pull := strings.Index(log, "pg_dumpall"), strings.Index(log, " pull ")
-	if dump < 0 || pull < 0 || dump > pull {
-		t.Fatalf("the dump must come before the pull:\n%s", log)
+	stop, up := strings.Index(log, " stop paperless"), strings.Index(log, " up --detach paperless")
+	if dump < 0 || pull < 0 || stop < 0 || up < 0 || pull > dump || dump > stop || dump > up {
+		t.Fatalf("the dump must come before the app is stopped or started on its new image:\n%s", log)
 	}
 	if !strings.Contains(out, "dumping paperless-db first") {
 		t.Errorf("output:\n%s", out)
