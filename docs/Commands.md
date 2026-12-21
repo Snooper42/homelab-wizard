@@ -4,7 +4,7 @@ version: 0.61.0
 
 # Commands
 
-Everything runs from a terminal in the homelab folder: `./homelab` on macOS and Linux, `homelab.cmd` on Windows. It builds itself the first time when Go is installed (`brew install go` on the Mac, `winget install GoLang.Go` on Windows); without Go it runs the copy the desktop app carries, so the app's buttons and the terminal both work without it. `./homelab help` prints the full list.
+Everything runs from a terminal in the homelab folder: `./homelab` on macOS and Linux, `homelab.cmd` on Windows. It builds itself the first time when Go and Node are installed (`brew install go node` on the Mac, `winget install GoLang.Go OpenJS.NodeJS.LTS` on Windows); without Go it runs the copy the desktop app carries, so the app's buttons and the terminal both work without it. `./homelab help` prints the full list.
 
 ## The main loop
 

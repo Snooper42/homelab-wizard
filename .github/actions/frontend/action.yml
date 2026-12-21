@@ -1,0 +1,15 @@
+# The page every Go build carries (web/dist/app.js and style.css), built
+# from web/src: it isn't committed, and Go stops without it (web/web.go).
+# A page that doesn't build fails the job here, before anything ships.
+name: Build the frontend
+description: web/src into web/dist
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+      run: |
+        [ -f node_modules/.package-lock.json ] || npm ci --no-audit --no-fund
+        node web/build.mjs
+        node web/build.mjs --check

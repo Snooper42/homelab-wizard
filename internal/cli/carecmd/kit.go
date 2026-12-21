@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
@@ -65,8 +67,21 @@ func (h *Cmd) kitPack(ctx context.Context, out, commit string) error {
 			return err
 		}
 	}
+	files := strings.Split(strings.Trim(list, "\x00"), "\x00")
+	// The page the CLI serves is built, not committed: a folder made from a
+	// kit without it could not build the CLI where Go is installed.
+	if slices.Contains(files, "web/web.go") {
+		for _, f := range kit.Built {
+			if _, err := os.Stat(filepath.Join(h.Root, filepath.FromSlash(f))); err != nil {
+				return fmt.Errorf("kit pack needs %s built first (make frontend): %w", f, err)
+			}
+			if !slices.Contains(files, f) {
+				files = append(files, f)
+			}
+		}
+	}
 	var buf bytes.Buffer
-	m, err := kit.Pack(&buf, h.Root, strings.Split(strings.Trim(list, "\x00"), "\x00"), h.RepoVersion(), commit)
+	m, err := kit.Pack(&buf, h.Root, files, h.RepoVersion(), commit)
 	if err != nil {
 		return err
 	}

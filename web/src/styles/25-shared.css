@@ -1,0 +1,88 @@
+label.app > .appmark.mini { align-self:flex-start; margin-top:1px; }
+li > .appmark.mini, td.name > .appmark.mini, label.check > .appmark.mini { vertical-align:middle; margin:0 8px 0 0; box-shadow:none; }
+td.name > .dot + .appmark.mini { margin-left:2px; }
+.alertlist li > .appmark.mini { box-shadow:none; margin:0; align-self:center; }
+html:is(.os-mac, .os-windows, .os-linux) .planApps li:has(> .appmark)::before { content:none; }
+.planApps li { display:flex; align-items:center; gap:8px; } .planApps li > .appmark.mini { margin:0; box-shadow:none; }
+#statusHeadline .headlinemain { flex:1 1 300px; }
+
+.fx-txsummary { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 18px; margin:10px 0 6px; font-size:14px; }
+.fx-txsummary strong { color:var(--text); }
+.fx-txsummary .fx-amount { font-weight:600; color:var(--text); }
+.fx-txsummary .fx-amount.fx-in { color:var(--ok); }
+#setupOnStatus .setuponstatus { padding:14px 16px; margin:0 0 14px; }
+#setupOnStatus .setuponstatus > .row { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+#setupOnStatus .setuponstatus h2 { margin:0; font-size:15px; text-transform:none; letter-spacing:0; color:var(--text); }
+#setupOnStatus .setuponstatus .primary { width:auto; margin:0; }
+#setupOnStatus .setuponstatus p { margin:4px 0 6px; font-size:13px; }
+.setupnext { margin:0; padding-left:18px; font-size:14px; display:flex; flex-direction:column; gap:3px; }
+html:not(.companion) .brand small { display:none; }
+html.os-mac:not(.companion) nav button { border-radius:9px; border:1px solid transparent; }
+@container window (min-width: 701px) {
+  html.os-mac:not(.companion) .brand { font-size:14px; margin:0 8px 18px; }
+  html.os-mac:not(.companion) nav button { padding:7px 10px; gap:10px; font-size:14px; }
+}
+/* The sidebar's balances keep their own size and room on a Mac: the menu's bigger buttons above (padding, gap, 14px) left
+   an account's name 59px, so "Mortgage" broke mid-word and "2022 Toyota RAV4" was cut (F14). */
+html.os-mac nav .fx-balances button.fx-balacct { padding:3px 10px 3px 6px; gap:8px; font-size:12.5px; }
+html.os-mac nav .fx-balances .fx-balrow > button.fx-balance { padding:6px 10px 6px 2px; gap:7px; font-size:13px; }
+html.os-mac nav .fx-balances button.fx-balfold { padding:0; }
+html.os-mac nav .fx-balances button.fx-balhead { padding:0; font-size:inherit; }
+html.os-mac:not(.companion) nav button .icon { width:18px; height:18px; padding:0; border-radius:0; background:none; box-shadow:none; color:inherit; stroke-width:1.8; }
+html.os-mac:not(.companion) nav button:hover { background:var(--shade-05); }
+html.os-mac:not(.companion) nav button.active, html.os-mac:not(.companion) nav .finmenuitem.on { background:var(--panel); border-color:var(--line); box-shadow:0 1px 2px var(--shade-06); font-weight:500; }
+html.os-mac:not(.companion) nav :is(button.active, .finmenuitem.on) .icon { color:var(--fin-accent); }
+html:not(.companion) nav .count { background:var(--warn-soft); color:var(--warn); font-weight:700; box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--warn) 18%, transparent); }
+html:not(.companion) .foot .machine { display:flex; align-items:center; gap:7px; }
+html:not(.companion) .foot .machine .dot { width:7px; height:7px; border-radius:50%; flex:none; background:var(--ok); }
+html:not(.companion) .foot .machine .dot.warn { background:var(--warn); }
+html:not(.companion) .foot .machine .dot.bad { background:var(--bad); }
+html.os-mac:not(.companion) .foot { border-top:1px solid var(--shade-1); padding-top:9px; margin-left:4px; margin-right:4px; }
+@media (prefers-color-scheme: dark) {
+  html.os-mac:not(.companion) nav button:hover { background:var(--glow-06); }
+  html.os-mac:not(.companion) nav button.active, html.os-mac:not(.companion) nav .finmenuitem.on { background:var(--glow-1); box-shadow:none; }
+  html.os-mac:not(.companion) .foot { border-top-color:var(--glow-1); }
+}
+.statuslead:has(> #statusAge[hidden]) { display:none; }
+/* The three sections, Home, Library (Tidy Up) and Finances, as one box across the top of the sidebar: each its icon with its
+ * name under it, the one you are on raised inside the box (the owner, Nov 28). nav[aria-label] outweighs the Mac's
+ * own sidebar button (padding, 14px text), which would cut the names short. Backups is part of Home, and Setup is
+ * a page of Settings, so neither has a place here. The box is the nav's own ::before, under the three in its row: the computer's alone,
+ * as the phone's page (lane W) shows only the sections a phone may open, so its strip stays unboxed. */
+@container window (min-width: 701px) {
+  html:not(.companion) nav { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); grid-template-rows:auto auto 1fr auto auto auto; grid-auto-flow:row dense; column-gap:0; }
+  html nav > * { grid-column:1 / -1; }
+  html:not(.companion) nav::before { content:""; grid-row:2; grid-column:1 / -1; margin-bottom:12px; border-radius:12px; background:color-mix(in srgb, var(--nav-text) 9%, transparent); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--nav-text) 10%, transparent); }
+  html.os-mac:not(.companion) nav::before { background:var(--shade-05); box-shadow:inset 0 0 0 1px var(--shade-06); }
+  html:not(.companion) nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="tidy"], [data-screen="finances"]) { grid-row:2; flex-direction:column; justify-content:center; gap:3px; min-width:0; margin:3px 3px 15px; padding:7px 2px 6px; border-radius:9px; font-size:11px; line-height:13px; }
+  html:not(.companion) nav[aria-label="Screens"] > button[data-screen="status"] { grid-column:1; }
+  html:not(.companion) nav[aria-label="Screens"] > button[data-screen="tidy"] { grid-column:2; }
+  html:not(.companion) nav[aria-label="Screens"] > button[data-screen="finances"] { grid-column:3; }
+  html:not(.companion) nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="tidy"], [data-screen="finances"]) > span:not(.count) { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  html:not(.companion) nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="tidy"], [data-screen="finances"]) .count { position:absolute; top:1px; left:calc(50% + 5px); right:auto; min-width:0; padding:0 5px; font-size:10px; line-height:15px; }
+  html:not(.companion) nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="tidy"], [data-screen="finances"]).active::before { display:none; }
+  html:not(.companion) nav[aria-label="Screens"] > button:is([data-screen="choose"], [data-screen="backups"], [data-screen="setup"]) { display:none; }
+  /* The web page on an iPad or a browser: the computer's box of sections, a name under each icon, as many columns as
+   * sections the device may open (Home, and Finances where it may), so none is left empty (the owner, Dec 3). */
+  html.companion nav { display:grid; grid-template-columns:minmax(0, 1fr); grid-template-rows:auto auto 1fr auto auto auto; grid-auto-flow:row dense; column-gap:0; }
+  html.companion:is(.finances, .can-change:not(.kiosk)) nav { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  html.companion.finances.can-change:not(.kiosk) nav { grid-template-columns:repeat(3, minmax(0, 1fr)); }
+  html.companion nav::before { content:""; grid-row:2; grid-column:1 / -1; margin-bottom:12px; border-radius:12px; background:color-mix(in srgb, var(--nav-text) 9%, transparent); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--nav-text) 10%, transparent); }
+  html.os-mac.companion nav::before { background:var(--shade-05); box-shadow:inset 0 0 0 1px var(--shade-06); }
+  html.companion nav[aria-label="Screens"] > button[data-screen="status"] { grid-column:1; }
+  html.companion nav[aria-label="Screens"] > button[data-screen="finances"] { grid-column:2; }
+  html.companion nav[aria-label="Screens"] > button[data-screen="tidy"] { grid-column:2; }
+  html.companion.can-change:not(.kiosk) nav[aria-label="Screens"] > button[data-screen="finances"] { grid-column:3; }
+  html.companion nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="tidy"], [data-screen="finances"]) { grid-row:2; flex-direction:column; justify-content:center; gap:3px; min-width:0; margin:3px 3px 15px; padding:7px 2px 6px; border-radius:9px; font-size:11px; line-height:13px; }
+  html.companion nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="tidy"], [data-screen="finances"]) > span:not(.count) { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  html.companion nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="tidy"], [data-screen="finances"]) .count { position:absolute; top:1px; left:calc(50% + 5px); right:auto; min-width:0; padding:0 5px; font-size:10px; line-height:15px; }
+  html.companion nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="tidy"], [data-screen="finances"]).active::before { display:none; }
+  html nav > .navbody { align-self:start; }
+}
+@media (forced-colors: active) {
+  @container window (min-width: 701px) {
+    html:not(.companion) nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="tidy"], [data-screen="finances"]).active::before { display:block; top:auto; bottom:0; left:25%; right:25%; width:auto; height:3px; }
+    html.companion nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="tidy"], [data-screen="finances"]).active::before { display:block; top:auto; bottom:0; left:25%; right:25%; width:auto; height:3px; }
+  }
+}
+html.companion nav .navbody { display:contents; }

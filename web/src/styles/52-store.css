@@ -1,0 +1,25 @@
+/* A finished install (choose/Started.tsx): the app is ready, Open it, Done; the plan, Install, bar, rows and settings give
+   way, and Show details, folded, goes under the card. */
+aside.plan.installed { display:flex; flex-direction:column; }
+aside.plan.installed > :is(h2, #plan, #wireRow, #installBtn, #installProgress, #installApps, #inputs) { display:none !important; }
+aside.plan.installed > #started { order:-1; }
+aside.plan.installed > #installDetails { order:1; margin-top:12px; }
+#started .ready { display:flex; flex-direction:column; gap:6px; }
+#started .readyhead { display:flex; align-items:center; gap:8px; margin:4px 0 0; font-size:17px; font-weight:600; text-transform:none; letter-spacing:-.01em; color:var(--text); }
+#started .readyhead .ok { font-size:16px; }
+#started .ready > p { margin:0; }
+#started .readyapps { list-style:none; margin:6px 0 0; padding:0; }
+#started .readyapps li { display:flex; align-items:center; gap:10px; margin:0; padding:6px 0; border-top:1px solid var(--line); }
+#started .readyapps li:first-child { border-top:0; }
+#started .readyname { flex:1 1 auto; min-width:0; display:flex; flex-direction:column; }
+#started .readyacts { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+#started .readyacts button { margin:0; width:auto; }
+
+/* Sign-in details: the rows, then Close on its own line at the right, its clipboard note beside it. */
+#cliActions:has(> .signinsheet) { display:block; }
+.signinsheet { display:flex; flex-direction:column; gap:16px; width:100%; }
+.signinfoot { display:flex; align-items:center; justify-content:flex-end; gap:12px; }
+.signinfoot > .muted { margin-right:auto; }
+.signinsheet .signinempty { margin:2px 0 0; }
+.signinsheet .signins { max-width:none; }
+.signinsheet .signin { grid-template-columns:110px minmax(0, 1fr) auto; }

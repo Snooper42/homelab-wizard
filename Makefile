@@ -6,16 +6,26 @@ COMPOSE_FILES := compose.yaml $(wildcard stacks/*/compose.yaml)
 # One project per category, run from the homelab folder.
 CATEGORY_FILES := $(wildcard compose/*.yaml)
 
+# The page every Go build carries (web/web.go): built from web/src, never
+# committed, and again only when its sources are newer. app.js is written
+# last, so its time stands for style.css too.
+PAGE := web/dist/app.js
+$(PAGE): $(shell find web/src -type f) web/build.mjs web/styles.mjs node_modules/.package-lock.json
+	node web/build.mjs
+node_modules/.package-lock.json: package-lock.json
+	npm ci --silent
+	@touch $@
+
 .PHONY: build test lint check coverage music-pins music-pins-check security compose-config app app-check screenshots frontend frontend-check app-smoke redesign phone-finance-wasm phone-finance-page phone-finance-framework help
 
-build: phone-finance-page
+build: $(PAGE) phone-finance-page
 	go build -trimpath -ldflags "-s -w -X main.version=$(BUILD_VERSION)" -o bin/homelab ./cmd/homelab
 
-test:
+test: $(PAGE)
 	go test ./...
 	python3 -m unittest discover -s tools/media/tests
 
-lint:
+lint: $(PAGE)
 	@test -z "$$(gofmt -l app cmd internal mobile test testdata web)" || (gofmt -l app cmd internal mobile test testdata web; exit 1)
 	go vet ./...
 	go vet -tags forreal ./...
@@ -79,7 +89,7 @@ phone-finance-framework:
 # Each package's test coverage against its floor in coverage-floors.txt
 # (CI runs it): raise a floor as tests are added, never lower it without a
 # reason in the pull request.
-coverage:
+coverage: $(PAGE)
 	@mkdir -p bin
 	go test -count=1 -coverprofile=bin/cover.out ./... > /dev/null
 	cd app && go test -count=1 -coverprofile=../bin/cover-app.out ./... > /dev/null
@@ -113,7 +123,7 @@ music-pins-check:
 # packages (npm audit). Needs the network. The gosec rules left out, and
 # why: docs/Security.md#the-apps-own-code.
 GOSEC_EXCLUDE := G104,G204,G301,G302,G304,G306,G702,G703
-security:
+security: $(PAGE)
 	GOTOOLCHAIN=$$(go env GOVERSION) GOBIN=$(CURDIR)/bin go install golang.org/x/vuln/cmd/govulncheck@v1.9.0
 	GOTOOLCHAIN=$$(go env GOVERSION) GOBIN=$(CURDIR)/bin go install github.com/securego/gosec/v2/cmd/gosec@v2.30.0
 	GOOS=darwin bin/govulncheck ./...
@@ -124,7 +134,6 @@ security:
 	bin/gosec -quiet -exclude=$(GOSEC_EXCLUDE) ./...
 	cd app && ../bin/gosec -quiet -exclude=$(GOSEC_EXCLUDE) ./...
 	cd app && GOOS=windows ../bin/gosec -quiet -tags desktop,production -exclude=$(GOSEC_EXCLUDE) ./...
-	@test -d node_modules || npm ci --silent
 	npm audit --omit=dev
 	npm audit --audit-level=high
 
@@ -138,14 +147,14 @@ compose-config:
 	done
 
 # The desktop app (separate module; needs the Wails CLI, see app/README.md).
-app:
+app: $(PAGE)
 	cd app && wails build -ldflags "-X main.version=$(BUILD_VERSION)"
 	@# On macOS the menu bar item is a helper inside the bundle.
 	@if [ "$$(uname)" = Darwin ]; then cd app && b="$$(ls -d build/bin/*.app)" && mkdir -p "$$b/Contents/Helpers" && go build -o "$$b/Contents/Helpers/homelab-tray" ./cmd/homelab-tray; fi
 
 # Pictures of the app for the docs (docs/images), from the frontend in
 # Chromium with a fake backend; needs Node and Playwright, not Wails.
-screenshots:
+screenshots: $(PAGE)
 	node app/preview/shoot.mjs
 
 # The redesign mocks (docs/Redesign.md): what the screens are being rebuilt
@@ -158,15 +167,15 @@ redesign:
 # in light and dark, then checks each screen as each system with axe
 # (accessibility) and for a broken layout; CI runs it on every pull
 # request. Needs npm ci (Playwright and axe-core) and Chromium.
-app-smoke:
+app-smoke: $(PAGE)
 	node app/preview/shoot.mjs --smoke
 
 # The frontend's scripts parse, every ID the app looks up exists, web/src
-# type-checks against the Go side (web/types), and web/dist/app.js was
-# built from it (no browser).
-frontend-check:
+# type-checks against the Go side (web/types), and it builds (no browser).
+frontend-check: $(PAGE)
+	node web/build.mjs --check
+	node app/preview/styles.mjs
 	node app/preview/lint.mjs
-	@test -d node_modules || npm ci --silent
 	npx --no-install tsc -p .
 	@# The screen checks' scripts use only names they define or import (TS2304): a split
 	@# file that lost an import fails here in seconds, not halfway through CI's smoke.
@@ -181,15 +190,13 @@ frontend-check:
 	node app/preview/jobwords.mjs
 	node app/preview/bankfiles.mjs
 	node app/preview/insights.mjs
-	node web/build.mjs --check
 
-# Compiles web/src into web/dist/app.js (commit both).
-frontend:
-	@test -d node_modules || npm ci --silent
+# Builds web/src into web/dist/app.js and style.css, which are not committed.
+frontend: node_modules/.package-lock.json
 	node web/build.mjs
 
 # Compiles the app without cgo or a GUI toolkit, as a quick check.
-app-check:
+app-check: $(PAGE)
 	@cd app && (test -z "$$(gofmt -l .)" || (gofmt -l .; exit 1))
 	cd app && go vet -tags forreal . ./tray
 	cd app && GOOS=windows go vet ./... && GOOS=windows go build -o /dev/null . && GOOS=windows GOARCH=arm64 go build -o /dev/null .
@@ -203,8 +210,8 @@ help:
 	@echo "make compose-config  every compose file's syntax (needs the docker compose CLI)"
 	@echo "make app             the desktop app with Wails (see app/README.md)"
 	@echo "make app-check       the app module's formatting, vet, and Windows builds"
-	@echo "make frontend        compile web/src (TypeScript) into web/dist/app.js"
-	@echo "make frontend-check  the frontend's scripts parse, its IDs exist, it type-checks, and web/dist is built"
+	@echo "make frontend        build web/src into web/dist (app.js and style.css, not committed)"
+	@echo "make frontend-check  the frontend's scripts parse, its IDs exist, it type-checks, and it builds"
 	@echo "make app-smoke       click through the app and check each screen with axe (Playwright)"
 	@echo "make screenshots     redraw docs/images (Playwright)"
 	@echo "make redesign        redraw the redesign mocks in docs/images/redesign (Playwright)"

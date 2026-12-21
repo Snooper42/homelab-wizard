@@ -48,8 +48,12 @@ func (m Manifest) Short() string {
 // excluded are repository paths the kit leaves out: the desktop app's own
 // sources and pictures, and CI. Everything the CLI and the docs need stays,
 // web/ too: the CLI embeds it (the phone companion), and ./homelab builds
-// the CLI from these sources where Go is installed.
+// the CLI from these sources where Go is installed, the page (Built) with it.
 var excluded = []string{"app/", "assets/", "docs/images/", ".github/", ".claude/"}
+
+// Built are the files a kit carries that git does not: the page the CLI
+// embeds, built from web/src (web/build.mjs).
+var Built = []string{"web/dist/app.js", "web/dist/style.css"}
 
 // Keep are the paths an update never writes or removes: settings, data,
 // your own apps, and what the homelab makes as it runs.

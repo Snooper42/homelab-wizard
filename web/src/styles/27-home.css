@@ -1,0 +1,206 @@
+.tiles > .tile:not(.headline), .tiles > .card.tile:not(.headline) { background:none; border:0; box-shadow:none; border-radius:0; padding:2px 0 2px 16px; border-left:1px solid var(--line); min-width:0; }
+.tiles > #statusHeadline.slim + .tile, .tiles > .tile:first-child:not(.headline) { border-left:0; padding-left:0; }
+.tiles > .tile:not(.headline) .label { font-size:12.5px; font-weight:500; text-transform:none; letter-spacing:0; color:var(--muted); }
+.tiles > .tile:not(.headline) .value, html.os-mac .tiles > .tile:not(.headline) .value { font-family:inherit; font-size:17px; font-weight:600; letter-spacing:-.01em; margin-top:1px; }
+.tiles > .tile:not(.headline) .value small { font-size:13px; }
+.tiles > .tile:not(.headline) .sub { min-height:0; font-size:12.5px; margin-top:2px; }
+.tiles > .tile:not(.headline) .sub .btn, .tiles > .tile:not(.headline) .sub button { padding:2px 9px; font-size:12px; }
+#statusHeadline.slim ~ .statuscard { grid-column:span 1; }
+.tiles:has(> #statusHeadline.slim) { display:flex; flex-wrap:wrap; gap:10px 0; }
+.tiles:has(> #statusHeadline.slim) > #statusHeadline.slim { flex:1 1 100%; }
+.tiles:has(> #statusHeadline.slim) > .tile { flex:0 1 auto; padding-right:28px; }
+.tiles > .tile:not(.headline) .label { display:flex; align-items:baseline; gap:10px; }
+.tiles > .tile:not(.headline) .label .statusmore { margin-left:0; }
+.tiles > .tile:not(.headline) .sub.statusupdates { justify-content:flex-start; gap:10px; }
+#backupTiles .bkcard .value { font-size:19px; font-weight:600; letter-spacing:-.01em; }
+#backupTiles .bkcard .value small { font-size:13px; }
+#backupTiles .bkcard > h2, #backupTiles .bkcard > .row h2 { font-size:12.5px; font-weight:500; color:var(--muted); }
+#backupTiles .card-figure { margin:2px 0 0; }
+#backupTiles .card-figurelabel { font-size:12.5px; text-transform:none; letter-spacing:0; }
+.bkfacts { display:flex; flex-wrap:wrap; gap:4px 16px; margin-top:8px; }
+.bkfacts > div { display:flex; align-items:baseline; gap:5px; padding:0; background:none; border-radius:0; }
+.bkfacts dt { font-size:12px; font-weight:500; text-transform:none; letter-spacing:0; }
+.bkfacts dd { margin:0; font-size:13px; font-weight:600; white-space:nowrap; }
+#backupTiles .card-figurevalue { font-size:19px; font-weight:600; }
+#backupTiles .card-figurevalue .value { font-size:inherit; font-weight:inherit; }
+#backupTiles { display:flex; flex-wrap:wrap; align-items:stretch; gap:14px; }
+#backupTiles > .bkcard:not(.bkneeds):where(:not(#gapsTile)), #backupTiles > .bkcard.bkneeds:not(:has(.bkneedlist)) { flex:1 1 220px; }
+#backupTiles > .bkcard.bklast { flex:2 1 360px; }
+#backupTiles > .bkcard.bkneeds:has(.bkneedlist) { flex:1 1 100%; order:9; }
+#backupTiles > .bkcard#gapsTile { flex:1 1 100%; order:10; }
+#backupTiles > .bkcard:not(.bklast):not(.bkneeds) .card-figure { margin-top:6px; }
+#backupTiles #restoreTile .value, #backupTiles #offsiteTile .value, #backupTiles #copiesTile .card-figurevalue > .value { font-size:19px; font-weight:600; }
+#backupTiles .card-figurelabel { font-weight:400; color:var(--muted); }
+.fx-tile { border:0; border-radius:0; padding:0 0 0 14px; border-left:1px solid var(--line); background:none; }
+.fx-tile:first-child { border-left:0; padding-left:0; }
+.fx-clearrow > .fx-clearfig > .fx-clearbtn { box-shadow:none; border-radius:0; padding:2px 0 2px 14px; border-left:1px solid var(--line); }
+.fx-clearrow > .fx-clearfig:first-child > .fx-clearbtn { border-left:0; padding-left:0; }
+/* A row of figures that wraps (minmax 170px in the lead card, 220px elsewhere, 12px apart): each row starts at the left
+   edge, with no line before it. */
+:has(> .fx-clearrow) { container:fxclear / inline-size; }
+@container fxclear (max-width: 683px) { :not(.fx-lead) .fx-clearrow > .fx-clearfig:nth-child(odd) > :is(.fx-clearbtn, .fx-cleartile) { border-left:0; padding-left:0; } }
+@container fxclear (max-width: 451px) { :not(.fx-lead) .fx-clearrow > .fx-clearfig > :is(.fx-clearbtn, .fx-cleartile) { border-left:0; padding-left:0; } }
+@container fxclear (max-width: 533px) { .fx-lead .fx-clearrow > .fx-clearfig:nth-child(odd) > :is(.fx-clearbtn, .fx-cleartile) { border-left:0; padding-left:0; } }
+@container fxclear (max-width: 351px) { .fx-lead .fx-clearrow > .fx-clearfig > :is(.fx-clearbtn, .fx-cleartile) { border-left:0; padding-left:0; } }
+.fx-clearrow > .fx-clearfig > .fx-clearbtn:focus-visible { outline:2px solid var(--accent); outline-offset:3px; border-radius:4px; }
+.tiles > .tile:not(.headline) .warn, #backupTiles > .bkcard:not(.bkneeds) .warn { color:color-mix(in srgb, var(--warn) 70%, var(--text)); }
+.fx-clearrow > .fx-clearfig > .fx-cleartile { box-shadow:none; border:0; border-radius:0; background:none; padding:2px 0 2px 14px; border-left:1px solid var(--line); }
+.tidysteps li { border:0; background:none; border-radius:0; padding:0; }
+.tidysteps li.now, .tidysteps li.next, .tidysteps li[aria-current] { border:0; background:none; box-shadow:none; }
+.bknights { display:flex; gap:4px; margin:10px 0 4px; max-width:560px; }
+.bknight { flex:1 1 0; min-width:0; display:grid; justify-items:center; gap:3px; }
+.bknight > i { display:block; width:100%; height:14px; border-radius:4px; background:var(--line); }
+.bknight.ok > i { background:var(--ok); } .bknight.warn > i { background:var(--warn); } .bknight.bad > i { background:var(--bad); }
+.bknight > small { font-size:10.5px; color:var(--muted); line-height:1; }
+.bknight:last-child > small { color:var(--text); font-weight:600; }
+table.copies td.nights { white-space:nowrap; text-align:right; }
+table.copies td.nights .dot { margin:0 0 0 3px; }
+@container (max-width: 760px) { #copiesCard table.copies td.nights { display:none; } }
+#status:not([data-part]) > #statusPart, #status[data-part] > :not(#statusPart, #statusChips, #statusStore, #subscriptionsMore), #status:not([data-part="add"]) > #statusStore, #status:not([data-part="subscriptions"]) > #subscriptionsMore { display:none !important; }
+main:has(> #status.active[data-part]) { background:radial-gradient(60% 40% at 25% 0, color-mix(in srgb, var(--violet) 10%, transparent), transparent 70%), radial-gradient(50% 40% at 100% 100%, color-mix(in srgb, var(--cyan) 8%, transparent), transparent 70%), var(--bg); }
+.catpage { --cat-tile:color-mix(in srgb, var(--panel) 72%, transparent); --cat-edge:var(--line); }
+.catpage .row.header { align-items:flex-start; }
+.catfind { display:flex; align-items:center; gap:8px; width:260px; max-width:100%; padding:7px 12px; border:1px solid var(--cat-edge); border-radius:10px; background:var(--cat-tile); color:var(--muted); }
+.catfind input { all:unset; flex:1; min-width:0; color:var(--text); font-size:13px; }
+.catfind:focus-within { border-color:var(--accent); }
+.cathead { font-size:14px; font-weight:600; margin:22px 0 10px 4px; }
+.cathead .n { margin-left:6px; color:var(--muted); font-weight:500; }
+.catnone { margin:0 4px; }
+.cattiles { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:14px; }
+.cattile { position:relative; display:flex; flex-direction:column; align-items:center; gap:4px; min-height:218px; padding:28px 16px 22px; border:1px solid var(--cat-edge); border-radius:20px; background:var(--cat-tile); text-align:center; }
+.cattile:not(.toadd) { cursor:default; }
+.cattile:not(.toadd):hover { border-color:var(--line-strong); }
+.cattile > .dot { position:absolute; top:14px; left:14px; margin:0; }
+.cattile .catmore { position:absolute; top:8px; right:8px; }
+.cattile .appmark { width:64px; height:64px; border-radius:16px; margin-bottom:10px; }
+.cattile .catname { font-size:15px; font-weight:600; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.cattile .catline { font-size:13px; color:var(--muted); max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+/* An app's trouble on its tile (why it stopped, what it isn't doing): all of it, wrapped, as its row said it; a phone can't hover. */
+.cattile .catline.bad { color:var(--bad); white-space:normal; overflow:visible; overflow-wrap:break-word; }
+.cattile.toadd .catline { white-space:normal; overflow:visible; text-align:center; overflow-wrap:break-word; }
+@media (max-width: 700px) { .cattile.toadd .catline { display:none; } }
+.cattile .catbtn { margin-top:auto; padding-top:12px; display:flex; gap:6px; }
+.cattile .catbtn button.small { border-radius:999px; padding:4px 14px; font-weight:600; }
+.cattile .catbtn button.small .icon { width:13px; height:13px; }
+.cattile .catbtn .lookonly { display:none; }
+.cattile.toadd { border-style:dashed; background:color-mix(in srgb, var(--cat-tile) 55%, transparent); }
+.cattile.toadd .appmark { opacity:.85; }
+@container (max-width: 760px) { .cattiles { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .cattiles { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; } .cattile { min-height:190px; padding:24px 10px 16px; } .catpage .row.header { flex-wrap:wrap; } .catfind { width:100%; } }
+@media (prefers-color-scheme: dark) and (prefers-contrast: no-preference) {
+  main:has(> #status.active[data-part]) { background:radial-gradient(60% 40% at 25% 0, color-mix(in srgb, var(--violet) 18%, transparent), transparent 70%), radial-gradient(50% 40% at 100% 100%, color-mix(in srgb, var(--cyan) 10%, transparent), transparent 70%), var(--fin-night); }
+  .catpage { --cat-tile:var(--glow-04); --cat-edge:var(--glow-1); }
+  .cattile:not(.toadd):hover { border-color:var(--glow-16); }
+}
+nav .sidemenulist .total { margin-left:auto; font-size:12px; color:var(--nav-muted); font-variant-numeric:tabular-nums; }
+nav .sidemenulist .sidedot { margin-left:auto; width:7px; height:7px; border-radius:50%; background:var(--amber); }
+nav .sidemenulist .sidedot + .total { margin-left:8px; }
+.antpage { --cat-tile:color-mix(in srgb, var(--panel) 72%, transparent); --cat-edge:var(--line); }
+.antpage .card { background:var(--cat-tile); border:1px solid var(--cat-edge); border-radius:20px; box-shadow:none; padding:18px 20px; margin:0 0 14px; }
+.anthead { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:8px; }
+#statusPart .anthead h2 { margin:0; font-size:15px; font-weight:600; }
+.anthead .muted { font-size:12px; }
+.anttiles { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:14px; margin-bottom:14px; }
+.anttiles .card { margin:0; display:flex; flex-direction:column; min-height:196px; }
+.antfig { font-size:30px; font-weight:700; letter-spacing:-.02em; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.antfig small { font-size:20px; margin-left:2px; }
+.antfig .muted { font-size:15px; font-weight:500; letter-spacing:0; margin-left:6px; }
+.antfig.bad { color:var(--bad); }
+.antline { font-size:13px; margin-top:6px; min-height:22px; }
+.antwho { display:inline-flex; align-items:center; gap:4px; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.antwho .appmark.mini, .antapp .appmark.mini { width:20px; height:20px; border-radius:6px; font-size:11px; }
+.antfoot { margin-top:auto; padding-top:14px; height:52px; display:flex; align-items:flex-end; }
+.antfoot:has(> .antempty:only-child) { display:none; }
+.antfoot .spark { width:100%; height:36px; color:var(--violet); }
+.antbar { display:block; flex:1; height:8px; border-radius:999px; background:var(--sunken); overflow:hidden; }
+.antbar > span { display:block; height:100%; border-radius:inherit; background:var(--violet); }
+.antimeline { margin:8px 0 4px; }
+.antimeline figcaption { font-size:12px; color:var(--muted); margin-bottom:4px; }
+/* The chart shrinks with its card: WebKit (the Mac's window) sizes an SVG with a viewBox at its intrinsic width, so
+ * without min-width and a zero basis The last minute ran past its card and the page scrolled sideways (the owner, Nov 29). */
+.antimeline, .antplot { min-width:0; }
+.antplot { display:flex; gap:10px; align-items:stretch; }
+.antplot svg { flex:1 1 0; min-width:0; width:0; height:110px; overflow:visible; }
+.antmarks { flex:none; }
+.antplot .grid { stroke:var(--line); stroke-width:1; vector-effect:non-scaling-stroke; }
+.antplot .line { fill:none; stroke-width:1.6; stroke-linejoin:round; }
+.antimeline.cpu .line { stroke:var(--violet); } .antimeline.cpu .area { fill:color-mix(in srgb, var(--violet) 14%, transparent); }
+.antimeline.mem .line { stroke:var(--cyan); } .antimeline.mem .area { fill:color-mix(in srgb, var(--cyan) 14%, transparent); }
+.antmarks { width:52px; display:flex; flex-direction:column; justify-content:space-around; font-size:11px; color:var(--muted); text-align:right; font-variant-numeric:tabular-nums; }
+.antwait { margin:12px 0 4px; }
+.anttable { width:100%; border-collapse:collapse; font-size:13px; }
+.anttable th { text-align:left; font-size:11px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); padding:8px 10px; border-bottom:1px solid var(--cat-edge); }
+.anttable td { padding:9px 10px; border-bottom:1px solid var(--cat-edge); vertical-align:middle; }
+.anttable tr:last-child td { border-bottom:0; }
+.anttable tr.topage { cursor:default; } .anttable tr.topage:hover td { background:var(--cat-tile); }
+.anttable .num { text-align:right; font-variant-numeric:tabular-nums; color:var(--muted); white-space:nowrap; }
+.antapp { display:inline-flex; align-items:center; gap:10px; font-weight:500; }
+.antmem { display:flex; align-items:center; gap:10px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.antmem .antbar { max-width:160px; height:6px; }
+.anttable td.antspark .spark { width:120px; height:18px; color:var(--violet); }
+.antall { display:block; margin:10px auto 0; font-weight:600; }
+@container (max-width: 760px) { .anttiles { grid-template-columns:1fr; } .anttiles .card { min-height:0; } .anttable .antspark { display:none; } }
+@media (max-width: 700px) { .anttiles { grid-template-columns:1fr; } .anttable .antspark, .anttable th:nth-child(5), .anttable td:nth-child(5) { display:none; } }
+@media (prefers-color-scheme: dark) and (prefers-contrast: no-preference) {
+  .antpage { --cat-tile:var(--glow-04); --cat-edge:var(--glow-1); }
+  .antbar { background:var(--glow-08); }
+}
+.antwho .antname { min-width:0; overflow:hidden; text-overflow:ellipsis; }
+.antwho .antfigs { flex:none; }
+.antwho .appmark.mini { margin-right:4px; }
+@container window (min-width: 701px) {
+  html.companion nav > .navbody { display:block; }
+  html.companion nav > button[data-screen="settings"] { margin-top:auto; }
+}
+@media (max-width: 700px) { html.companion nav .sidemenu { display:none !important; } }
+#statusChips { display:none; }
+@media (max-width: 700px) {
+  html.companion #statusChips { display:block; margin:0 0 14px; }
+  html.companion #status.active { display:flex; flex-direction:column; }
+  html.companion #status:not([data-part]) > .row.header { order:-1; }
+  html.companion .catpage > .crumbs { display:none; }
+  .sidedrop { position:relative; }
+  .sidedropbtn { display:flex; align-items:center; gap:10px; width:100%; min-height:44px; padding:8px 14px; border:1px solid var(--line); border-radius:12px; background:var(--panel); color:var(--text); font:inherit; font-size:15px; font-weight:600; text-align:left; }
+  .sidedropbtn > span:first-of-type { flex:1; }
+  .sidedropbtn .chev { color:var(--muted); transition:none; }
+  .sidedrop.open .sidedropbtn .chev { transform:rotate(180deg); }
+  .sidedrop .sidedot { width:8px; height:8px; border-radius:50%; background:var(--amber); }
+  .sidedrop .sidemenulist { position:absolute; z-index:20; left:0; right:0; top:calc(100% + 6px); max-height:60vh; overflow:auto; margin:0; padding:6px; list-style:none; display:flex; flex-direction:column; gap:1px; border:1px solid var(--line); border-radius:14px; background:var(--panel); box-shadow:0 12px 30px var(--shade-2); }
+  .sidedrop .finmenuitem { display:flex; align-items:center; gap:12px; width:100%; min-height:44px; padding:8px 10px; border:0; border-radius:9px; background:none; color:var(--text); font:inherit; font-size:15px; text-align:left; }
+  .sidedrop .finmenuitem.on { background:var(--sunken); font-weight:600; }
+  .sidedrop .finmenuitem .icon { width:18px; height:18px; color:var(--muted); }
+  .sidedrop .finmenuitem.on .icon { color:var(--fin-accent); }
+  .sidedrop .total { margin-left:auto; color:var(--muted); font-size:13px; font-variant-numeric:tabular-nums; }
+  .sidedrop .sidedot + .total { margin-left:8px; }
+  .sidedrop .finmenuitem .sidedot { margin-left:auto; }
+}
+.sheethead { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:8px; }
+.sheethead h2 { margin:0; font-size:20px; }
+.installabout { display:flex; align-items:flex-start; gap:16px; padding:4px 0 14px; margin-bottom:12px; border-bottom:1px solid var(--line); }
+.installabout > .appmark, .installabout > .aboutmarks { flex:none; }
+.installabout .abouttext { flex:1; min-width:0; }
+.installabout > .appmark { width:64px; height:64px; border-radius:16px; }
+.installabout .aboutmarks { display:flex; padding-right:10px; } .installabout .aboutmarks .appmark { width:44px; height:44px; border-radius:12px; margin-right:-10px; box-shadow:0 0 0 2px var(--panel); }
+.installabout p { margin:0; }
+.aboutwhat { font-size:15px; }
+.aboutfacts { font-size:13px; margin-top:4px !important; }
+#installBody aside.plan { position:static; width:auto; border:0; box-shadow:none; padding:0; background:none; }
+#installBody aside.plan > h2 { font-size:14px; margin:0 0 6px; }
+.statusfind { width:220px; }
+#status[data-part] .statusfind { display:none; }
+.cattile.opens { cursor:default; } .cattile.opens:hover { border-color:var(--line-strong); }
+.cattile .ownmark { display:inline-flex; align-items:center; justify-content:center; background:var(--sunken); color:var(--muted); border:1px dashed var(--line-strong); }
+.cattile .ownmark .icon { width:28px; height:28px; }
+#customBody .customForm { padding:0; }
+/* The web page's Send a report after More… (the computer has none), so Check now's icon sits by Find an app; on an
+ * iPad upright, Home's tools under its title with Find an app across, as a phone's, so More… is never alone on a line. */
+html.companion #phoneReport { order:1; }
+@media (min-width: 701px) { @container (max-width: 760px) {
+  html.companion #status > .row.header { flex-wrap:wrap; }
+  html.companion #status > .row.header .toolbar { flex:1 1 100%; min-width:0; flex-wrap:wrap; }
+  html.companion .statusfind { width:auto; flex:1 1 100%; min-width:0; order:-1; }
+  html.companion .statusfind input { width:100%; }
+} }
+@media (max-width: 700px) { #status > .row.header { flex-wrap:wrap; } #status > .row.header .toolbar { flex:1 1 100%; min-width:0; flex-wrap:wrap; } .statusfind { width:auto; flex:1 1 100%; min-width:0; order:-1; } .statusfind input { width:100%; } }
+#installSheet .sheethead h2, #customSheet .sheethead h2 { font-size:22px; font-weight:700; }
+#statusStore { display:grid; grid-template-columns:minmax(0, 3fr) minmax(300px, 2fr); grid-template-areas:"head head" "facts facts" "notes plan"; gap:0 18px; align-items:start; }

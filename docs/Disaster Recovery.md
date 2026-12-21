@@ -38,7 +38,7 @@ It shows what it will do and asks first (outside a terminal, add `--apply`). It 
 The same by hand, in Duplicati's own window, when the command cannot be used:
 
 1. Install OrbStack (`brew install --cask orbstack`) and turn on Start at login.
-2. Install Homelab Wizard and choose Setup › **Set it up for me** (it makes `~/Homelab`), or `git clone` the repository to `~/Homelab` (that way needs Go: `brew install go`).
+2. Install Homelab Wizard and choose Setup › **Set it up for me** (it makes `~/Homelab`), or `git clone` the repository to `~/Homelab` (that way needs Go and Node: `brew install go node`).
 3. Install Duplicati temporarily (or start only the `duplicati` service). In its UI: Restore › *Direct restore from backup files*, the folder `secrets` in the backup folder, and `DUPLICATI_SECRETS_PASSPHRASE` from Vaultwarden or the recovery kit. That gives `homelab.env`: copy it to `~/Homelab/.env` and `chmod 600 .env`. It holds `DUPLICATI_PASSPHRASE` for every other job. Copy the files in its `data` folder (the household, paired phones, Finances, and the apps' sign-in settings) into `~/Homelab/data`.
 4. The same way (*Direct restore from backup files*, with `DUPLICATI_PASSPHRASE`), restore the `appdata` folder to `data/appdata`, `stack-data` to `appdata`, and `databases` to `recovery-staging`.
 5. `./homelab up` and watch it start the baseline (databases start empty).

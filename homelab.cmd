@@ -1,6 +1,6 @@
 @echo off
 rem Runs the homelab CLI on Windows, rebuilding it first when Go is installed
-rem (install Go once with: winget install GoLang.Go).
+rem (install Go and Node once with: winget install GoLang.Go OpenJS.NodeJS.LTS).
 setlocal
 set "ROOT=%~dp0"
 set "ROOT=%ROOT:~0,-1%"
@@ -15,19 +15,29 @@ if defined TAG set "VERSION=%TAG:~1%"
 where go >nul 2>nul
 if %errorlevel%==0 goto build
 if exist "%BIN%" goto run
-rem Without Go, the CLI that ships with the desktop app does the job.
+:shipped
+rem Without Go, or Node for the page, the CLI that ships with the desktop app does the job.
 for %%A in ("%ProgramFiles%\Snooper42\Homelab Wizard\homelab.exe" "%LOCALAPPDATA%\Programs\Homelab Wizard\homelab.exe") do (
   if exist %%A (
     %%A --root "%ROOT%" %*
     exit /b
   )
 )
-echo The homelab CLI is written in Go. Install Go once with:  winget install GoLang.Go 1>&2
+echo The homelab CLI is built with Go and Node. Install them once with:  winget install GoLang.Go OpenJS.NodeJS.LTS 1>&2
 echo Or install the Homelab Wizard app, which brings its own copy. 1>&2
 exit /b 1
 
 :build
 pushd "%ROOT%"
+rem The page the CLI serves is built, not committed; a folder the app made
+rem comes with it built.
+if exist ".homelab-kit.json" if exist "web\dist\app.js" goto cli
+where npm >nul 2>nul
+if errorlevel 1 (popd & goto shipped)
+if not exist "node_modules\esbuild" call npm ci --silent --no-audit --no-fund
+node web\build.mjs
+if errorlevel 1 (popd & goto shipped)
+:cli
 go build -trimpath -ldflags "-s -w -X main.version=%VERSION%" -o "%BIN%" ./cmd/homelab
 if errorlevel 1 (popd & exit /b 1)
 rem Starts the scheduled jobs without a console window.

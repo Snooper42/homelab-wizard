@@ -1,0 +1,19 @@
+/* Settings › Storage (the owner, Dec 20: "a legend and stacked chart with the different media types"): each disk's used
+   part split by what takes it, a legend under it; the card padded as the others; Measure now above it. */
+.storagebar.parts { display:flex; gap:1px; height:20px; margin:8px 0 7px; border-radius:5px; background:var(--sunken); }
+.storagebar.parts > span { flex:none; min-width:2px; border-radius:0; background:var(--mac-grey); }
+.storagebar.parts > span.free { flex:1; min-width:0; background:none; display:flex; align-items:center; justify-content:center; font-size:12px; color:var(--text); font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; }
+.storagebar.parts > span.other { background:color-mix(in srgb, var(--muted) 55%, transparent); }
+.dlegend { display:flex; flex-wrap:wrap; gap:4px 14px; margin:0; padding:0; list-style:none; font-size:12px; }
+.dlegend li { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
+.dlegend .dot { width:8px; height:8px; border-radius:50%; flex:none; }
+.dlegend .dot.other { background:color-mix(in srgb, var(--muted) 55%, transparent); }
+.dlegend .dname { color:var(--text); }
+#storageDisks .setbox > .disks { padding:12px 16px; }
+#storageDisks .disks > .disk + .disk { margin-top:12px; padding-top:12px; border-top:1px solid var(--line); }
+#storageDisks .disksbar { display:flex; justify-content:flex-end; margin:0 0 8px; }
+/* A narrow page keeps the buttons' slot too, so every field ends where the others do (the owner, Dec 20: fields with
+   Choose… and Test ended short of those with Choose… alone). */
+@container (max-width: 560px) {
+  html #settings .setbox > .setting:not(.toggle) { grid-template-columns:minmax(0,1fr) var(--slot); }
+}

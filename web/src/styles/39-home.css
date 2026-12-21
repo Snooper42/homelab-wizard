@@ -1,0 +1,95 @@
+/* Analytics (UI PR 5): bars in place of the cards' lines, the drive's parts side by side and its warning in its colour,
+ * the chart's times below it and its reading on hover, and the Apps table sorted and filtered from its header. */
+.antmeter { display:flex; height:8px; }
+.antmeter > span { border-radius:0; }
+.antmeter > span:first-child { border-top-left-radius:999px; border-bottom-left-radius:999px; }
+.antmeter > span:last-child { border-top-right-radius:999px; border-bottom-right-radius:999px; }
+.antmeter > .mem { background:var(--cyan); }
+.antmeter > .apps, .antlegend .apps::before { background:var(--violet); }
+.antmeter > .photos, .antlegend .photos::before { background:var(--sky); }
+.antmeter > .other, .antlegend .other::before { background:var(--slate); }
+/* Getting full: the whole bar and its keys in the warning's colour, the parts told apart by shade (as Home's bar). */
+.antmeter.warn > span, .antlegend.warn .key::before { background:var(--warn); }
+.antmeter.bad > span, .antlegend.bad .key::before { background:var(--bad); }
+.antmeter.warn > .photos, .antmeter.bad > .photos, .antlegend.warn .photos::before, .antlegend.bad .photos::before { opacity:.6; }
+.antmeter.warn > .other, .antmeter.bad > .other, .antlegend.warn .other::before, .antlegend.bad .other::before { opacity:.35; }
+.antfig.warn { color:var(--warn); }
+.antline .diskfull { margin-right:8px; font-weight:600; }
+.antlegend { display:inline-flex; gap:10px; }
+.antlegend .key { display:inline-flex; align-items:center; gap:5px; }
+.antlegend .key::before { content:""; width:8px; height:8px; border-radius:2px; }
+.antwho .antname { margin-left:4px; color:var(--text); font-weight:500; }
+.antimeline figcaption { display:flex; justify-content:space-between; gap:8px; }
+.antread { font-variant-numeric:tabular-nums; color:var(--text); }
+.antplot .cursor { stroke:var(--muted); stroke-width:1; }
+.antticks { display:flex; justify-content:space-between; margin-right:62px; font-size:11px; color:var(--muted); font-variant-numeric:tabular-nums; }
+#antApps .anthead { flex-wrap:wrap; gap:8px; }
+.antfilters { display:flex; gap:6px; align-items:center; margin-left:auto; flex-wrap:wrap; }
+.antfilters select, .antfilters input { font:inherit; font-size:12px; height:26px; padding:0 8px; border-radius:6px; border:1px solid var(--line); background:var(--panel); color:var(--text); }
+.antfilters input { width:140px; }
+.antsub { margin:2px 0 6px; font-size:12px; font-variant-numeric:tabular-nums; }
+.anttable th { text-transform:none; letter-spacing:0; font-size:12px; padding:6px 10px; }
+.anttable th.num { text-align:right; }
+.antsort { all:unset; cursor:default; font:inherit; color:inherit; }
+.antsort:focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:4px; }
+.anttable th[aria-sort="ascending"], .anttable th[aria-sort="descending"] { color:var(--text); }
+.anttable .num .antmem { justify-content:flex-end; }
+.anttable th.go, .anttable td.go { width:2em; padding:0 4px 0 0; text-align:right; }
+/* Columns as wide whatever the order: sized by the rows shown, they moved sideways on each sort. */
+.anttable { table-layout:fixed; }
+.anttable th:nth-child(2) { width:36%; } .anttable th:nth-child(3), .anttable th:nth-child(4) { width:13%; }
+.anttable td:first-child .antapp { max-width:100%; min-width:0; }
+.antappname { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+.antmemfig { min-width:4.6em; text-align:right; }
+@media (max-width: 700px) { .anttable th:nth-child(2) { width:28%; } .anttable th:nth-child(3) { width:22%; } .antmem .antbar { display:none; } }
+.anttable td.go .iconbtn { width:20px; height:20px; padding:0; color:var(--muted); }
+@media (max-width: 700px) { .antfilters input { width:100px; } .anttable th:nth-child(4), .anttable td:nth-child(4) { display:none; } .anttable th:nth-child(5), .anttable td:nth-child(5) { display:table-cell; } }
+/* Subscriptions (UI PR 6): the saving, its categories and what could save more in one row of three cards; below, one
+ * card with Replaced and Could replace as tabs, each service a row of one height; one period for every price. */
+.subpage .row.header { align-items:center; }
+.subpage .row.header > #subPeriod { margin-left:auto; }
+.subtop { grid-template-columns:minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1.2fr); align-items:stretch; }
+.subtop .card { display:flex; flex-direction:column; }
+.subheroyear { font-size:34px; }
+.subherounit { font-size:15px; }
+.subhero .subown { margin-top:10px; }
+.subcard .anthead { display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
+.subcard .anthead .muted { font-size:12px; font-variant-numeric:tabular-nums; }
+#subNow .anthead { align-items:center; flex-wrap:wrap; margin-bottom:6px; }
+.subtabs { display:flex; gap:4px; }
+.subtab { all:unset; cursor:default; font-size:15px; font-weight:600; color:var(--muted); padding:4px 10px; border-radius:7px; }
+.subtab.on { color:var(--text); background:var(--sunken); }
+.subtab .n { margin-left:4px; font-weight:500; color:var(--muted); }
+.subtab:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+.subrows { list-style:none; margin:0; padding:0; }
+.subrows li + li { border-top:1px solid var(--line); }
+#subNow .subrowbtn { all:unset; box-sizing:border-box; width:100%; max-width:none; display:grid; grid-template-columns:28px minmax(0, 1.3fr) 8.5em minmax(0, 1.5fr) 6.5em 14px; align-items:center; gap:10px; height:44px; padding:0 4px; cursor:default; }
+.subrowbtn:hover { background:var(--sunken); }
+.subrowbtn:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; border-radius:6px; }
+.subrow .subsvcname { min-width:0; }
+.subrow .subsvcname strong { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; }
+.subrow .subpills { display:flex; gap:4px; }
+.subrow .subapps { display:flex; flex-wrap:nowrap; gap:10px; min-width:0; overflow:hidden; white-space:nowrap; color:var(--muted); font-size:13px; }
+.subrow .subappname { display:inline-flex; align-items:center; gap:6px; min-width:0; font-size:13px; font-weight:500; }
+.subrow .subappname .appmark.mini { width:20px; height:20px; border-radius:5px; }
+.subrow .subprice { text-align:right; font-variant-numeric:tabular-nums; font-weight:600; color:var(--ok); white-space:nowrap; }
+.subrow.could .subprice, .subrow .subprice.out { color:var(--muted); }
+.subrow .subgo { width:14px; height:14px; fill:none; stroke:var(--muted); stroke-width:2; }
+@container (max-width: 960px) { .subtop { grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); } .subtop #subCould { grid-column:1 / -1; } }
+@container (max-width: 640px) { .subtop { grid-template-columns:1fr; } #subNow .subrowbtn { grid-template-columns:28px minmax(0, 1fr) 6em 14px; } .subrow .subpills, .subrow .subapps { display:none; } }
+/* A phone zoomed in (a page near 213 px): the Schedule switch goes under its label, its choices wrapping, never past the card. */
+@container (max-width: 360px) {
+  #appUpdates li:has(.updwhen) { flex-wrap:wrap; }
+  #appUpdates .updwhen { flex:1 1 100%; min-width:0; }
+  #appUpdates .updwhen .seg { display:flex; flex-wrap:wrap; max-width:100%; }
+}
+/* Each app's column names at big text in the smallest window: they wrap and shed padding rather than push the table past
+ * its card (the smoke at text size 2 in 860 px). */
+@container (max-width: 640px) {
+  table.copies tr.colhead th { white-space:normal; padding:2px 4px 6px; }
+  table.copies tr.colhead th.name { padding-left:18px; }
+}
+@container (max-width: 640px) {
+  #copiesCard #backupRows > tr > :is(th, td).go { width:20px; min-width:20px; padding:0; }
+  #copiesCard #backupRows > tr.copy > td.when { padding-right:8px; white-space:normal; }
+}

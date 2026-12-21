@@ -1,0 +1,121 @@
+table.grouped tr.nomatch td { padding:14px 12px; color:var(--muted); }
+.linkbtn { background:none; border:0; padding:4px 0; color:var(--link); font:inherit; font-size:13px; cursor:default; }
+table.grouped tbody tr .rowActions > .topage { color:var(--muted); }
+.pagecard input.switch { margin-top:0; }
+.pagecard .switchstate { display:none; }
+html.companion:not(.can-change) .pagecard .switchstate { display:inline; }
+.pagecard .remove { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:12px; padding-top:12px; border-top:1px solid var(--line); font-size:12px; }
+.pagecard .remove button { white-space:normal; text-align:left; max-width:100%; }
+/* AdGuard Home's page: the one address to give the devices, large enough to read across a room and copy (the owner, Nov 30). */
+#appDNS .dnsstate { font-size:12px; font-weight:600; }
+#appDNS .dnsstate.ok { color:var(--ok); }
+#appDNS .dnsstate.bad { color:var(--bad); }
+#appDNS .dnsstate.warn { color:var(--warn); }
+#appDNS .dnswhy { display:block; margin-top:6px; font-family:var(--mono); font-size:12px; color:var(--muted); overflow-wrap:anywhere; -webkit-user-select:text; user-select:text; }
+/* Home's DNS banner: its buttons on their own line under the words, wrapping on a narrow window. */
+#statusDNS .ovbanneracts { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+/* The setup walkthrough inside the DNS card: four steps, the one in hand open. */
+#appDNS .dnsaddr > button { margin-top:4px; }
+#appDNS .dnssteps { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; }
+#appDNS .dnssteps li { display:flex; gap:12px; align-items:flex-start; padding:10px 12px; border-radius:10px; border:1px solid var(--line); }
+#appDNS .dnssteps li.now { border-color:var(--accent); background:var(--accent-soft); }
+#appDNS .dnsbadge { flex:none; width:26px; height:26px; border-radius:50%; display:grid; place-items:center; font-size:13px; font-weight:700; background:var(--line); color:var(--text); }
+#appDNS .dnssteps li.now .dnsbadge { background:var(--accent); color:var(--accent-text); }
+#appDNS .dnssteps li.done .dnsbadge { background:var(--ok); color:var(--white); }
+#appDNS .dnsstep { display:flex; flex-direction:column; gap:6px; min-width:0; padding-top:3px; }
+#appDNS .dnsbody { display:flex; flex-direction:column; gap:6px; font-size:13px; line-height:1.45; }
+#appDNS .dnsok { color:var(--ok); display:inline-flex; gap:6px; align-items:center; flex-wrap:wrap; }
+#appDNS .dnsnav { display:flex; justify-content:space-between; margin-top:12px; }
+#appDNS .dnsaddr { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:4px 0 12px; }
+#appDNS .dnsip { font-family:var(--mono); font-size:28px; font-weight:600; letter-spacing:-.01em; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; -webkit-user-select:text; user-select:text; }
+#appDNS .dnsaddr p { flex-basis:100%; margin:0; font-size:13px; }
+#appDNS .dnsinline { font-family:var(--mono); white-space:nowrap; -webkit-user-select:text; user-select:text; }
+/* Syncthing's and CouchDB's Notes card: each vault's word in its tone, details on hover; the device ID and QR a click away. */
+#appNotes .notesword { font-size:12px; font-weight:600; white-space:nowrap; }
+#appNotes .notesword.ok { color:var(--ok); }
+#appNotes .notesword.warn { color:var(--warn); }
+#appNotes .notestip { display:flex; flex-direction:column; gap:2px; }
+#appNotes .notesqr { display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; padding:4px 0 12px; }
+#appNotes .notesqr img { border-radius:6px; }
+/* Decypharr's Links card: four rows, each a count, yellow when it wants a look; details on hover. */
+#appLinks .linksword { font-size:13px; font-weight:600; white-space:nowrap; font-variant-numeric:tabular-nums; }
+#appLinks .linksword.warn { color:var(--warn); }
+#appNotes .notesdevice { font-family:var(--mono); font-size:12px; overflow-wrap:anywhere; -webkit-user-select:text; user-select:text; }
+#appNotes .notesname { margin:0; }
+#appNotes .notesname input { margin-top:0; }
+#appNotes .notesaddbtns { display:inline-flex; gap:6px; }
+#appNotes .notestaken { display:block; margin-top:4px; font-size:12px; color:var(--warn); }
+#appDNS .dnshow { margin-top:10px; font-size:13px; }
+#appDNS .dnshow summary { cursor:pointer; color:var(--link, var(--text)); }
+#appDNS .dnshow ul { margin:8px 0 0; padding-left:18px; display:grid; gap:6px; }
+
+.apppage { display:flex; flex-direction:column; gap:18px; max-width:1080px; }
+.apppage .back { align-self:flex-start; font-size:13px; }
+.pagehead { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px; }
+.pagehead .who { display:flex; align-items:center; gap:16px; min-width:0; }
+.pagehead .titlerow { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.pagehead h1 { font-size:26px; overflow-wrap:anywhere; }
+.pagehead .who > div { min-width:0; }
+.pagehead .lead { font-size:13px; }
+.pagehead .rowerr { margin:4px 0 0; font-size:13px; color:var(--bad); }
+.appmark { flex:none; width:56px; height:56px; border-radius:14px; display:inline-flex; align-items:center; justify-content:center; background:var(--accent); color:var(--accent-text); font-size:26px; font-weight:700; }
+.appmark.icon { background:var(--panel); border:1px solid var(--line); padding:9px; box-sizing:border-box; overflow:hidden; }
+.appmark.icon img { width:100%; height:100%; object-fit:contain; }
+.appmark.icon img.small { width:32px; height:32px; image-rendering:pixelated; }
+.appmark.icon.fill { padding:0; }
+.appmark.icon.fill img { object-fit:cover; }
+.pill { display:inline-flex; align-items:center; gap:6px; padding:2px 10px 2px 8px; border-radius:999px; background:var(--sunken); color:var(--muted); font-size:12px; font-weight:600; white-space:nowrap; }
+.pill .dot { margin:0; box-shadow:none; }
+.pill.ok { background:var(--ok-soft); color:var(--ok); } .pill.warn { background:var(--warn-soft); color:var(--warn); } .pill.bad { background:var(--bad-soft); color:var(--bad); }
+.btngroup { display:inline-flex; }
+/* An app page's header buttons drawn as their icon, their words on hover and for a screen reader (Home audit P1). */
+.toolbar .btn.iconish { display:inline-flex; align-items:center; gap:2px; padding-left:9px; padding-right:9px; }
+.toolbar .btn.iconish .icon { width:16px; height:16px; }
+.btngroup > .btn { border-radius:0; } .btngroup > .btn + .btn { margin-left:-1px; }
+.btngroup > .btn:first-child { border-radius:8px 0 0 8px; } .btngroup > .btn:last-child { border-radius:0 8px 8px 0; }
+.btn.danger:hover, button.small.danger:hover { border-color:var(--bad); color:var(--bad); }
+.btn.confirm { color:var(--bad); }
+button.small.tint { background:var(--accent-soft); border-color:transparent; color:var(--link); }
+.tiles.facts { margin:0; }
+.tiles.facts .tile { display:flex; flex-direction:column; min-width:0; }
+.tiles.facts .value { font-size:18px; line-height:1.3; }
+.tiles.facts .tile:first-child .value { overflow-wrap:anywhere; }
+.tiles.facts .value a { color:var(--link); }
+.tiles.facts .sub { flex-wrap:wrap; margin-top:auto; padding-top:6px; }
+.tiles.facts .sub > a[role=button] { margin-left:auto; }
+.weekbars { display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:4px; width:100%; }
+.weekbars .day { display:flex; flex-direction:column; align-items:center; gap:3px; font-size:10px; }
+.weekbars .day.today { color:var(--text); font-weight:600; }
+.weekbars .bar { width:100%; height:6px; border-radius:3px; background:var(--line); }
+.weekbars .bar.ok { background:var(--ok); } .weekbars .bar.warn { background:var(--warn); } .weekbars .bar.bad { background:var(--bad); }
+.hovers { cursor:help; }
+.hovers:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.hovercard { position:fixed; z-index:40; display:flex; flex-direction:column; gap:6px; width:max-content; max-width:min(320px, calc(100vw - 16px)); padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--panel); color:var(--text); box-shadow:0 8px 24px var(--navy-shade-14); font-size:12px; font-weight:400; line-height:1.4; text-align:left; white-space:normal; cursor:auto; }
+.hovercard.wide { width:300px; }
+.outstrip { position:relative; display:block; height:26px; border-bottom:1px solid var(--line); }
+.outstrip .outday { position:absolute; bottom:-1px; height:26px; padding-left:3px; border-left:1px solid var(--line); color:var(--muted); font-size:10px; line-height:12px; }
+.outstrip .out { position:absolute; top:14px; height:8px; border-radius:2px; background:var(--bad); }
+.outstrip .out.now { background:var(--warn); }
+.outlist { display:flex; flex-direction:column; gap:2px; }
+.outline { display:block; }
+.outfoot { display:block; color:var(--muted); }
+.pagecols { display:grid; grid-template-columns:minmax(0,3fr) minmax(0,2fr); gap:18px; align-items:start; }
+.pagecol { display:flex; flex-direction:column; gap:18px; min-width:0; }
+.pagecol > .pagecard { margin:0; }
+.pagecard .foot { margin:8px 0 0; font-size:12px; }
+.applog { margin:6px 0 0; max-height:320px; overflow:auto; background:var(--sunken); border:1px solid var(--line); border-radius:8px; padding:8px 0; font:12px/1.65 var(--mono); white-space:pre; }
+.applog .line { display:block; padding:0 12px; }
+html.companion .applog { white-space:pre-wrap; overflow-wrap:anywhere; }
+.applog .line.warn { background:var(--warn-soft); } .applog .line.bad { background:var(--bad-soft); }
+.explained { margin-top:12px; padding:12px 14px; border:1px solid var(--line); border-radius:10px; background:var(--panel); box-shadow:var(--shadow); }
+.explained .answer { margin:0 0 10px; white-space:pre-wrap; font-size:14px; }
+.explained .row { font-size:12px; border-top:1px solid var(--line); padding-top:8px; }
+.pagecard .initial { display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px; margin-right:10px; border-radius:50%; background:var(--accent-soft); color:var(--link); font-size:12px; vertical-align:middle; }
+
+.setting .key { font-family:inherit; font-size:13px; }
+.setting .key .label { display:inline; font-weight:600; }
+.setting .key code { display:block; font-family:var(--mono); font-size:11px; color:var(--muted); margin-top:2px; }
+input.switch { appearance:none; -webkit-appearance:none; width:38px; height:22px; padding:0; border-radius:11px; border:1px solid var(--line-strong); background:var(--line); position:relative; cursor:default; transition:background .15s; margin-top:4px; }
+input.switch::after { content:""; position:absolute; top:2px; left:2px; width:16px; height:16px; border-radius:50%; background:var(--white); box-shadow:0 1px 2px var(--shade-25); transition:left .15s; }
+input.switch:checked { background:var(--accent); border-color:var(--accent); }
+input.switch:checked::after { left:18px; }

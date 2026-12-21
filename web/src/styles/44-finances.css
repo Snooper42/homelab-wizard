@@ -1,0 +1,16 @@
+/* Finances › Transactions in a narrow page (the owner, Dec 19): a Sort pop-up at the end of the summary line wherever the
+ * column names that sort are hidden; and in a split window's width, the buttons on a row of their own under the title,
+ * from the left, and the filters as many to a row as fit whole, never cut to "Every a…" (wider, they stay one even row). */
+.fx-txsortpick { display:none; }
+@container fxtx (max-width: 759px) {
+  .fx-txsummary { align-items:center; }
+  .fx-txsortpick { display:block; margin-left:auto; font:inherit; font-size:13px; min-height:30px; padding:4px 8px; border:1px solid var(--line-strong); border-radius:8px; background:var(--panel); color:var(--text); }
+  .fx-txsortpick:focus { outline:2px solid var(--fin-accent); outline-offset:0; border-color:var(--fin-accent); }
+}
+@container fxtx (max-width: 599px) {
+  .fx-transactions > .row { flex-wrap:wrap; row-gap:8px; }
+  .fx-transactions > .row > .fx-actions { flex:1 1 100%; justify-content:flex-start; margin-left:0; }
+  .fx-txselects { display:flex; flex-wrap:wrap; }
+  .fx-txselects > select { flex:1 1 150px; }
+}
+

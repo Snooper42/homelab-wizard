@@ -1,0 +1,217 @@
+@media (prefers-contrast: no-preference) {
+  main:has(> :is(#status, #app, #backups, #settings, #setup).active) { background:radial-gradient(60% 40% at 25% 0, color-mix(in srgb, var(--violet) 10%, transparent), transparent 70%), radial-gradient(50% 40% at 100% 100%, color-mix(in srgb, var(--cyan) 8%, transparent), transparent 70%), var(--bg); background-attachment:local; }
+  :is(#status, #app, #backups, #settings, #setup) .card:not(.sheet, .tile) { border-radius:18px; background:color-mix(in srgb, var(--panel) 78%, transparent); border-color:var(--line); }
+}
+@media (prefers-color-scheme: dark) and (prefers-contrast: no-preference) {
+  main:has(> :is(#status, #app, #backups, #settings, #setup).active) { background:radial-gradient(60% 40% at 25% 0, color-mix(in srgb, var(--violet) 18%, transparent), transparent 70%), radial-gradient(50% 40% at 100% 100%, color-mix(in srgb, var(--cyan) 10%, transparent), transparent 70%), var(--fin-night); background-attachment:local; }
+  :is(#status, #app, #backups, #settings, #setup) { --panel:var(--fin-night-card); --sunken:var(--fin-night-sunken); --line:var(--fin-night-line); --line-strong:var(--fin-night-line-strong); }
+  :is(#status, #app, #backups, #settings, #setup) .card:not(.sheet, .tile) { background:var(--glow-04); border-color:var(--glow-1); box-shadow:none; }
+}
+@media (prefers-contrast: no-preference) {
+  #settings .savebar { background:color-mix(in srgb, var(--bg) 55%, transparent); -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px); }
+}
+@media (prefers-color-scheme: dark) and (prefers-contrast: no-preference) {
+  #settings .savebar { background:color-mix(in srgb, var(--fin-night) 55%, transparent); }
+}
+.statusfind { border-color:var(--line); background:color-mix(in srgb, var(--panel) 72%, transparent); }
+#tiles.tiles { grid-template-columns:repeat(3, minmax(0, 1fr)); margin:4px 0 16px; }
+#tiles .ovcard { display:flex; flex-direction:column; min-height:204px; padding:18px 20px; border-radius:20px; }
+#tiles .anthead h2 { margin:0; font-size:15px; font-weight:600; }
+#tiles .antfig .muted { font-size:16px; font-weight:500; letter-spacing:0; margin-left:4px; }
+#tiles .antfig.warn { color:var(--warn); }
+#tiles .antline .warn { color:var(--warn); }
+#tiles .ovtitle { font:inherit; font-weight:600; font-size:15px; color:var(--text); padding:0; }
+#tiles .ovtitle:hover { color:var(--link); }
+.ovacts { display:flex; flex-wrap:wrap; gap:8px; align-items:center; min-width:0; }
+.ovacts button.primary.small { display:inline-flex; align-items:center; gap:6px; }
+.ovacts .icon { width:13px; height:13px; }
+/* A strip of squares with what it spans under it ("14 days ago" … "Today"), the same in the Apps and Backups cards: a
+ * slot not had yet is an outline (the owner, Nov 28: three nights stretched into three wide bars). */
+.ovstrip { display:flex; flex-direction:column; gap:4px; width:100%; }
+.ovcap { display:flex; justify-content:space-between; font-size:11px; line-height:14px; }
+.ovdays { display:flex; gap:5px; width:100%; height:30px; }
+.ovdays i.slot { background:none; opacity:1; box-shadow:inset 0 0 0 1px var(--line); }
+/* Each card is its own layer (its blur): the one with a square's hover card open goes over the cards beside it. */
+#tiles .ovcard:has(.hovercard:not([hidden])) { position:relative; z-index:5; }
+/* The homelab's own looking-after stopped: across the top of Home, its Start beside it. */
+#tiles .ovbanner { grid-column:1 / -1; display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px; padding:14px 20px; border-radius:16px; border:1px solid color-mix(in srgb, var(--bad) 45%, var(--line)); background:color-mix(in srgb, var(--bad) 7%, var(--panel)); }
+.ovbannertext { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.ovbannertext strong { color:var(--bad); }
+.ovdays i { flex:1; border-radius:6px; background:var(--ok); opacity:.85; }
+.ovdays i.warn { background:var(--warn); } .ovdays i.bad { background:var(--bad); } .ovdays i.none, .ovdays i:not(.ok):not(.warn):not(.bad):not(.slot):not(.pre) { background:var(--line-strong); }
+.ovdays.fourteen { gap:3px; } .ovdays.fourteen i { border-radius:4px; }
+.ovdays i.pre { opacity:1; background:repeating-linear-gradient(135deg, var(--line) 0 2px, transparent 2px 6px); box-shadow:inset 0 0 0 1px var(--line); }
+.ovmachine { gap:8px; flex-direction:column; align-items:stretch; }
+/* The phone's Pause updates under the bars: the foot grows to hold it (it spilled out of the card on an iPhone), the button its label's width. */
+.ovmachine:has(> button) { height:auto; }
+.ovmachine > button { align-self:flex-start; }
+.ovmachine .ovbar { flex-direction:row; flex-wrap:wrap; align-items:center; gap:4px 8px; }
+.ovmachine .ovbar .barlabel { flex:none; width:56px; }
+.ovmachine .ovbar .antbar { flex:1; min-width:40px; }
+.ovmachine .ovbar > small:last-child { flex:0 1 auto; min-width:0; overflow-wrap:anywhere; }
+.ovbar { flex:1; display:flex; flex-direction:column; gap:6px; min-width:0; }
+.ovbar .antbar { flex:none; height:8px; }
+.ovbar.memline.warn .antbar span { background:var(--warn); }
+.ovpanel { padding:8px 20px; border-radius:20px; margin-bottom:16px; }
+.ovrows { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); column-gap:44px; }
+.ovrows li { border-bottom:1px solid var(--line); }
+/* The row's button, then its amber pill with ×, then the chevron: siblings, so the × is a button of its own (the owner, Dec 1). */
+.ovrows li.ovli { display:flex; align-items:center; gap:10px; }
+.ovli > .ovrow { flex:1; min-width:0; width:auto; }
+.ovli > .ovfix { flex:none; }
+.ovchev { all:unset; display:flex; align-items:center; color:var(--muted); cursor:default; }
+.ovchev .icon { width:16px; height:16px; }
+/* × on an amber warning: small, quiet until pointed at. */
+.pillx { all:unset; box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; flex:none; width:18px; height:18px; margin-left:-2px; border-radius:50%; color:inherit; opacity:.65; cursor:default; }
+/* A pill ending in ×: even on both sides once the ×'s own round hit area is counted (the owner, Dec 1: "the spacing
+   on the yellow x is a bit off"): 10px before the words, about 7px between them and the ×, and after it. */
+.pill:has(> .pillx) { padding:2px 4px 2px 10px; }
+.pillx:hover { opacity:1; background:color-mix(in srgb, currentColor 16%, transparent); }
+.pillx:focus-visible { opacity:1; outline:2px solid var(--accent); outline-offset:1px; }
+.pillx .icon { width:12px; height:12px; }
+/* The yellow as the action (the owner, Dec 1): the pill's words are a button, brighter when pointed at. */
+.pillact, .pillgo { all:unset; box-sizing:border-box; font-weight:600; color:inherit; cursor:default; border-radius:999px; }
+.pillact:hover, .pillgo:hover { text-decoration:underline; text-underline-offset:2px; }
+.pill.warn:has(> .pillact:hover), .pill.warn:has(> .pillgo:hover) { background:color-mix(in srgb, currentColor 22%, transparent); }
+.pillgo:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.antwho .pillgo { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; font-weight:500; }
+.pillact:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+.pillact:disabled { opacity:.5; }
+.antwho.antfix { gap:2px; }
+.antwho.antfix .pillx { margin-left:1px; }
+.ovrow { all:unset; box-sizing:border-box; display:flex; align-items:center; gap:14px; width:100%; padding:14px 0; cursor:default; }
+.ovrow:focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:8px; }
+.ovrow:hover strong { color:var(--link); }
+.ovlogos { display:flex; flex:none; width:72px; }
+.ovlogos .appmark.mini { width:34px; height:34px; border-radius:10px; margin-right:-4px; box-sizing:border-box; border:1px solid var(--line); box-shadow:0 0 0 2px var(--panel), 0 1px 3px var(--shade-08); overflow:hidden; }
+/* On a dark card, a bright white square logo is softened, and each sits in the same rounded tile with a quiet ring
+   (the owner, Nov 29: harsh white edges among the stacked logos). */
+@media (prefers-color-scheme: dark) { .ovlogos .appmark.mini { border-color:var(--line-strong); box-shadow:0 0 0 2px var(--panel); } .ovlogos .appmark.mini.icon { filter:brightness(.9); } }
+.ovname { flex:1; min-width:0; display:flex; flex-direction:column; margin-left:8px; }
+.ovname strong { font-size:15px; }
+/* What stopped, in a category's row: wrapped when the row is narrow (a phone zoomed in), never cut. */
+.ovname .muted { font-size:13px; line-height:1.3; overflow-wrap:break-word; }
+/* A category's own line (what it does) is said whole, on two lines where the row is narrow; its apps' names keep to one. */
+.ovname .muted.ovsum { white-space:normal; overflow:visible; line-height:1.3; }
+.ovrow > .icon { color:var(--muted); }
+@container (max-width: 860px) { #tiles.tiles { grid-template-columns:1fr; } #tiles .ovcard { min-height:0; } .ovrows { grid-template-columns:minmax(0, 1fr); } }
+@media (max-width: 700px) { #tiles.tiles { grid-template-columns:1fr; } .ovrows { grid-template-columns:minmax(0, 1fr); } .ovpanel { padding:4px 14px; } .ovrow { gap:10px; } .ovname { margin-left:4px; } .ovrow .pill, .ovli > .ovfix { padding:2px 8px; } .ovrow .pillword, .ovli > .ovfix .pillword { display:none; } .ovrows li.ovli { gap:8px; } }
+#tiles .ovcard { background:color-mix(in srgb, var(--panel) 78%, transparent); border:1px solid var(--line); box-shadow:none; backdrop-filter:blur(12px); }
+@media (prefers-color-scheme: dark) and (prefers-contrast: no-preference) { #tiles .ovcard { background:var(--glow-04); border-color:var(--glow-1); } }
+@media (prefers-contrast: more) { #tiles .ovcard { background:var(--panel); border-color:var(--line-strong); } }
+.subpage .card { padding:18px 20px; border-radius:20px; margin-bottom:14px; }
+.subpage .anttiles .card { margin:0; }
+.card.subcard h2 { margin:0 0 6px; font-size:15px; font-weight:600; }
+.subcard h2 .n { margin-left:6px; color:var(--muted); font-weight:500; }
+.sublist { list-style:none; margin:0; padding:0; }
+.subapp { all:unset; box-sizing:border-box; display:flex; align-items:center; gap:12px; min-width:0; cursor:default; }
+.subapp:hover strong { color:var(--link); } .subapp:focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:8px; }
+.sublogos { display:flex; flex:none; } .sublogos .appmark.mini { width:32px; height:32px; border-radius:9px; margin-right:-6px; box-shadow:0 0 0 2px var(--panel); }
+.subnames { display:flex; flex-direction:column; min-width:0; margin-left:6px; }
+.subnames .muted { font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.subprice { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.subprice .muted { font-size:12px; }
+.subwhen { grid-column:1 / -1; font-size:12px; margin:4px 0 0 50px; }
+@container (max-width: 760px) { .subwhen { margin-left:0; } }
+@media (max-width: 700px) { .subwhen { margin-left:0; } }
+.subtop { display:grid; grid-template-columns:minmax(0, 3fr) minmax(0, 2fr); gap:14px; margin-bottom:14px; }
+.subtop .card { margin:0; }
+.subbar { display:flex; height:14px; border-radius:999px; overflow:hidden; margin:14px 0 14px; background:var(--sunken); }
+.subbar > .subseg { all:unset; display:block; height:100%; cursor:pointer; }
+.subbar > .subseg + .subseg { box-shadow:inset 2px 0 0 var(--panel); }
+.subbar:has(.subseg.on) > .subseg:not(.on) { opacity:.35; }
+.subbar > .subseg:focus-visible { outline:2px solid var(--text); outline-offset:-2px; }
+.sublegend { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px 24px; font-size:13px; }
+.sublegend li { display:flex; }
+.sublegendbtn { all:unset; box-sizing:border-box; flex:1; display:flex; align-items:center; gap:8px; padding:3px 6px; margin:-3px -6px; border-radius:6px; cursor:pointer; }
+.sublegendbtn:hover { background:var(--sunken); } .sublegendbtn:focus-visible { outline:2px solid var(--accent); }
+.sublegendbtn.on { background:var(--accent-soft); font-weight:600; }
+.sublegend:has(.on) .sublegendbtn:not(.on) { opacity:.6; }
+.sublegend i { width:10px; height:10px; border-radius:3px; flex:none; }
+.sublegend strong { margin-left:auto; font-variant-numeric:tabular-nums; }
+.subnext { list-style:none; margin:6px 0 0; padding:0; }
+.subnext li + li { border-top:1px solid var(--line); }
+.subnext .subapp { width:100%; padding:10px 0; }
+.subnext .subprice { margin-left:auto; }
+.subnext .subapp { cursor:pointer; }
+/* Every app the same framed tile, a full-bleed logo (Frigate) too. */
+.subnext .sublogos .appmark.mini { border:1px solid var(--line); background:var(--panel); padding:4px; box-sizing:border-box; box-shadow:none; }
+.subnext .sublogos .appmark.mini img { object-fit:contain; border-radius:5px; }
+.subgo { flex:none; width:16px; height:16px; fill:none; stroke:var(--muted); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.subapp:hover .subgo { stroke:var(--link); }
+.subseeall { display:inline-block; margin-top:8px; font-size:13px; }
+/* The page's figure: the year saved, large, the month under it. */
+.subherofig { font-variant-numeric:tabular-nums; line-height:1.05; }
+.subheroyear { font-size:44px; font-weight:750; letter-spacing:-.03em; color:var(--ok); }
+.subherounit { font-size:18px; font-weight:600; color:var(--muted); }
+.subheromonth { margin-top:6px; font-size:15px; font-weight:600; font-variant-numeric:tabular-nums; }
+.subherowhy { margin:6px 0 0; font-size:13px; }
+.subown { display:inline-flex; align-items:center; gap:6px; font-size:12.5px; color:var(--muted); cursor:pointer; }
+.subfilters { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 4px; }
+.subfilter { all:unset; box-sizing:border-box; display:inline-flex; align-items:center; gap:6px; padding:4px 12px; border-radius:999px; border:1px solid var(--line); font-size:13px; font-weight:500; cursor:pointer; }
+.subfilter .n { color:var(--muted); font-variant-numeric:tabular-nums; }
+.subfilter:hover { background:var(--sunken); } .subfilter:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+.subfilter.on { background:var(--accent-soft); border-color:transparent; color:var(--link); font-weight:600; }
+.subfilter.on .n { color:inherit; }
+@container (max-width: 860px) { .subtop { grid-template-columns:1fr; } }
+@media (max-width: 700px) { .subtop { grid-template-columns:1fr; } .sublegend { grid-template-columns:1fr; } }
+.subtiles { list-style:none; margin:8px 0 0; padding:0; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px; }
+.subtile { display:flex; flex-direction:column; gap:10px; padding:14px 16px; border:1px solid var(--line); border-radius:16px; background:color-mix(in srgb, var(--panel) 60%, transparent); }
+.subtile.faded { border-style:dashed; }
+.subtile.faded .subsvc, .subtile.faded .subcost { opacity:.75; }
+.subtile.outoftotal .subsave { background:var(--sunken); color:var(--muted); }
+.subsvc { display:flex; align-items:center; gap:12px; min-width:0; }
+.subsvc .fmark.lg { width:40px; height:40px; border-radius:11px; flex:none; }
+.subsvcname { flex:1; display:flex; flex-direction:column; align-items:flex-start; gap:4px; min-width:0; }
+.subpills { display:flex; flex-wrap:wrap; gap:4px; }
+/* The three kinds, one soft pill shape, each its own tint; Not in total grey. */
+.pill.subkind { padding:1px 8px; font-size:11.5px; font-weight:600; }
+.pill.subkind.direct { background:var(--ok-soft); color:var(--ok); }
+.pill.subkind.equivalent { background:var(--accent-soft); color:var(--link); }
+.pill.subkind.own { background:color-mix(in srgb, var(--cat-7) 15%, transparent); color:color-mix(in srgb, var(--cat-7) 75%, var(--text)); }
+.pill.subkind.out { background:var(--sunken); color:var(--muted); }
+/* What it saves, the figure the tile is about: a green pill at its top right. */
+.subsave { flex:none; padding:3px 10px; border-radius:999px; background:var(--ok-soft); color:var(--ok); font-weight:700; font-size:13px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.subsave span { font-weight:500; }
+.subsvcname strong { font-size:15px; max-width:100%; line-height:1.25; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden; overflow-wrap:anywhere; }
+.subcost { font-variant-numeric:tabular-nums; }
+.subbig { font-size:14px; font-weight:600; }
+.subfoot { display:flex; align-items:flex-end; justify-content:space-between; gap:12px; margin-top:auto; padding-top:10px; border-top:1px solid var(--line); }
+.subfoot .subcost { flex:none; display:flex; flex-direction:column; align-items:flex-end; gap:4px; font-size:12px; }
+.subby { all:unset; box-sizing:border-box; display:flex; flex-direction:column; gap:5px; min-width:0; cursor:default; }
+.subby:focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:6px; }
+.subby > .muted { font-size:12px; }
+.subapps { display:flex; flex-wrap:wrap; gap:6px 14px; }
+.subappname { display:inline-flex; align-items:center; gap:7px; font-weight:600; font-size:14px; color:var(--text); }
+.subappname .appmark.mini { width:26px; height:26px; border-radius:7px; }
+.subby:hover .subappname { color:var(--link); }
+@container (max-width: 980px) { .subtiles { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+/* An iPad upright: two cards across cut the app's name and crowd its price (Paperless- / ngx). */
+@container (max-width: 640px) { .subtiles { grid-template-columns:1fr; } }
+@media (max-width: 700px) { .subtiles { grid-template-columns:1fr; } }
+@media (prefers-color-scheme: dark) and (prefers-contrast: no-preference) { .subtile { background:var(--glow-04); border-color:var(--glow-1); } .subfoot { border-color:var(--glow-1); } }
+@media (min-width: 701px) {
+  html.companion .brand small { display:none; }
+  html.os-mac.companion nav button { border-radius:9px; border:1px solid transparent; }
+    html.os-mac.companion .brand { font-size:14px; margin:0 8px 18px; }
+    html.os-mac.companion nav button { padding:7px 10px; gap:10px; font-size:14px; }
+  html.os-mac.companion nav button .icon { width:18px; height:18px; padding:0; border-radius:0; background:none; box-shadow:none; color:inherit; stroke-width:1.8; }
+  html.os-mac.companion nav button:hover { background:var(--shade-05); }
+  html.os-mac.companion nav button.active, html.os-mac.companion nav .finmenuitem.on { background:var(--panel); border-color:var(--line); box-shadow:0 1px 2px var(--shade-06); font-weight:500; }
+  html.os-mac.companion nav :is(button.active, .finmenuitem.on) .icon { color:var(--fin-accent); }
+  html.companion nav .count { background:var(--warn-soft); color:var(--warn); font-weight:700; box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--warn) 18%, transparent); }
+  html.companion .foot .machine { display:flex; align-items:center; gap:7px; }
+  html.companion .foot .machine .dot { width:7px; height:7px; border-radius:50%; flex:none; background:var(--ok); }
+  html.companion .foot .machine .dot.warn { background:var(--warn); }
+  html.companion .foot .machine .dot.bad { background:var(--bad); }
+  html.os-mac.companion .foot { border-top:1px solid var(--shade-1); padding-top:9px; margin-left:4px; margin-right:4px; }
+  @media (prefers-color-scheme: dark) {
+    html.os-mac.companion nav button:hover { background:var(--glow-06); }
+    html.os-mac.companion nav button.active, html.os-mac.companion nav .finmenuitem.on { background:var(--glow-1); box-shadow:none; }
+    html.os-mac.companion .foot { border-top-color:var(--glow-1); }
+  }
+}
+html.companion, html.companion body { overscroll-behavior:none; overflow:hidden; width:100%; height:100%; }
+html.companion main { overscroll-behavior:contain; overflow-x:hidden; overflow-x:clip; touch-action:pan-y pinch-zoom; -webkit-overflow-scrolling:touch; }
+html.companion main > .screen { max-width:100%; overflow-x:clip; }
+

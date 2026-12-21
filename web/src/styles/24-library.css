@@ -1,0 +1,37 @@
+.pagecard .initial { flex:none; display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; border-radius:50%; background:var(--accent-soft); color:var(--accent); font-weight:700; font-size:13px; }
+.pagecard p.foot { padding:0; border-top:0; color:var(--muted); }
+.tidytools { display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:8px; min-width:0; }
+.tidytools .primary.small { width:auto; margin:0; padding:7px 14px; }
+.tidyfoldersbtn.on { background:var(--sunken); }
+.fx-board.tidynow { grid-template-columns:minmax(0, 2fr) minmax(0, 1fr); }
+/* What I did today, empty, waits below Needs your OK (L8): the boards' gap between them, not touching (Library audit L15). */
+.fx-board.tidytop + .fx-board.tidynow { margin-top:var(--fin-gap); }
+@container (max-width: 1040px) { .fx-board.tidynow { grid-template-columns:minmax(0, 1fr); } .fx-board.tidynow > .fx-widget { grid-column:auto; } }
+.tidyneedslook .fx-rows > li { flex-wrap:wrap; }
+.tidyneedslook .fx-rows > li > .grow { flex:1 1 calc(100% - 60px); min-width:0; }
+.tidyneedslook .tidyneedsgo { flex:1 1 100%; padding-left:44px; }
+.tidycount { display:inline-block; min-width:20px; padding:0 7px; border-radius:999px; background:var(--warn-soft); color:var(--warn); font-size:12px; font-weight:600; text-align:center; }
+.tidyneedslead { margin:0 0 6px; font-size:13px; }
+
+nav:not(:has(> button[data-screen="tidy"].active)) #tidyMenu { display:none !important; }
+@media (max-width: 700px) { html.companion #tidyMenu { display:none !important; } }
+html:not(.companion) #tidy .tidytabs { display:none; }
+@media (min-width: 701px) { html.companion #tidy .tidytabs { display:none; } }
+nav .tidymenuitem { position:relative; }
+.tidynavdrives { margin:4px 0 10px; padding:10px 0 0; border-top:1px solid var(--nav-line); }
+.tidynavdrives > .fx-caption { color:var(--nav-muted); padding:0 10px 6px; margin:0; }
+.tidydriveline { display:flex; flex-direction:column; gap:6px; padding:4px 10px; font-size:13px; }
+.tidydrivename { display:flex; justify-content:space-between; gap:8px; }
+.tidydrivename > span:first-child { font-weight:600; }
+.tidydrivebar { display:block; height:5px; border-radius:3px; background:var(--nav-line); overflow:hidden; }
+.tidydrivebar > span { display:block; height:100%; background:var(--accent); border-radius:3px; }
+@container window (max-width: 700px) { html:not(.companion) .tidynavdrives { display:none; } }
+html:is(.os-mac, .os-windows, .os-linux) .tidynavdrives > .fx-caption { color:var(--muted); }
+#tidyMenu { min-width:0; }
+.tidydriveline, .tidydrivename { min-width:0; }
+.tidydrivename > span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.tidydrivename > span:first-child { flex:0 1 auto; }
+html:is(.os-mac, .os-windows, .os-linux) .tidynavdrives .tidydrivebar { background:var(--line-strong); }
+.appmark.icon.fill.mini { padding:0; }
+#statusHeadline .headlineapps .appmark.mini { margin-right:2px; }
+.appmark.quiet::before { content:attr(data-letter); }

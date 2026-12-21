@@ -1,0 +1,61 @@
+#thisMacCard h2 { margin:0 0 6px 2px; }
+.thismac .hostcard { margin:0; padding:0; box-shadow:none; border:0; background:none; }
+.thismac .reportrow { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px; margin-top:10px; padding-top:10px; border-top:1px solid var(--line); font-size:13px; }
+#reportLog { margin:10px 0 0; background:var(--sunken); border:1px solid var(--line); border-radius:8px; padding:10px 12px; max-height:220px; overflow:auto; font-size:12px; white-space:pre-wrap; font-family:var(--mono); }
+.thismac .uninstall { margin-top:14px; padding-top:10px; border-top:1px solid var(--line); font-size:13px; }
+.uninstall .check { display:block; margin:8px 0; line-height:1.4; }
+.uninstall .check.danger strong { color:var(--bad); }
+.uninstall .check input[type=text] { margin-top:6px; padding:6px 8px; border:1px solid var(--line-strong); border-radius:7px; background:var(--sunken); color:var(--text); font:inherit; }
+.uninstall .actions { display:flex; gap:8px; margin-top:8px; }
+#uninstallPlan, #uninstallLog { margin:10px 0 0; background:var(--sunken); border:1px solid var(--line); border-radius:8px; padding:10px 12px; max-height:260px; overflow:auto; font-size:12px; white-space:pre-wrap; font-family:var(--mono); }
+.settingsnav .navfold { display:flex; justify-content:space-between; align-items:center; gap:8px; text-align:left; background:none; border:0; border-radius:6px; padding:4px 8px; color:var(--text); font-size:13px; }
+.settingsnav .navfold:hover { background:color-mix(in srgb, var(--muted) 12%, transparent); }
+.settingsnav .navfold > span:first-child { display:inline-flex; align-items:center; gap:6px; }
+.settingsnav .navfold .icon { width:11px; height:11px; color:var(--muted); transition:transform .15s; }
+.settingsnav .navfold.open .icon { transform:rotate(90deg); }
+.settingsnav .navfold.nomatch { opacity:.4; }
+.settingsnav .navfold .n { font-size:11px; color:var(--muted); font-variant-numeric:tabular-nums; }
+.settingsnav .pagebtn.infold { padding-left:25px; }
+#settingsForm:not(.searching) .setting .key code { display:none; }
+.helptip { display:inline-flex; align-items:center; justify-content:center; width:15px; height:15px; margin-left:6px; border-radius:50%; border:1px solid var(--line); color:var(--muted); font:600 10px/1 var(--font, inherit); font-style:italic; vertical-align:1px; cursor:help; }
+.helptip:hover, .helptip:focus-visible { color:var(--text); border-color:var(--muted); }
+/* The ⓘ's card: the help in plain type, not the ⓘ's own small italic. A Setup step still to do: a word on the row. */
+.helptip .hovercard { font:400 12px/1.4 var(--font, inherit); font-style:normal; }
+.setting .rowword { margin-left:8px; font-size:12px; font-weight:500; color:var(--warn); }
+/* Library's rows: the "i" drawn here, so a row's name is its title's words alone. It is plain inline text after a word
+ * joiner (U+2060), not a box, so a narrow row's title wraps with the ⓘ on its last word's line ("… / library ⓘ", never
+ * "… library / ⓘ"); its circle is the inline box's border. Neither the joiner nor the "i" is in the title's text. */
+.helptip.tidyhint { display:inline; width:auto; height:auto; margin:0; border:0; border-radius:0; vertical-align:baseline; }
+.helptip.tidyhint::before { content:"\2060"; }
+.helptip.tidyhint::after { content:"i"; display:inline; margin-left:6px; padding:0 5.5px 0 4.5px; border-radius:999px; border:1px solid var(--line); line-height:1; }
+.helptip.tidyhint:is(:hover, :focus-visible)::after { color:var(--text); border-color:var(--muted); }
+html #settingsForm .setting.toggle { grid-template-columns:minmax(0,1fr) auto; column-gap:18px; }
+html #settingsForm .setting.toggle .key { grid-column:1; grid-row:1; padding-top:0; }
+html #settingsForm .setting.toggle > input.switch { grid-column:2; grid-row:1 / span 2; align-self:center; }
+html #settingsForm .setting.toggle .test { grid-column:1; }
+#status, #settings, #backups, #setup, #app, #choose { container-type:inline-size; }
+body { container:window / inline-size; }
+nav { overflow:hidden auto; }
+#tiles > .emptystate { grid-column:1 / -1; padding:28px 24px; text-align:center; }
+#tiles > .emptystate h2 { margin:0 0 6px; font-size:17px; text-transform:none; letter-spacing:-.01em; color:var(--text); }
+#tiles > .emptystate p { margin:0 auto 14px; max-width:46ch; color:var(--muted); }
+#tiles > .emptystate .btn.primary { width:auto; margin:0; padding:7px 16px; }
+html.companion #tiles > .emptystate button { display:none; }
+#settings .setting .inputrow { flex-wrap:wrap; }
+#settings .setting .inputrow input { min-width:min(12em, 100%); }
+@container (max-width: 760px) {
+  html #settings .setting { grid-template-columns:minmax(0,1fr); }
+  html #settings .setting .key { grid-row:auto; }
+  html #settings .setting .test { grid-column:1; }
+}
+@container (max-width: 640px) {
+  #settings .settingscols { grid-template-columns:150px minmax(0,1fr); gap:14px; }
+}
+.settingsnav .pagepick { display:none; }
+@container (max-width: 420px) {
+  #settings .settingscols { grid-template-columns:minmax(0,1fr); }
+  #settings .settingsnav { position:static; max-height:none; overflow:visible; padding-bottom:0; }
+  #settings .settingsnav > :not(.pagepick) { display:none; }
+  #settings .settingsnav .pagepick { display:flex; align-items:center; gap:10px; font-size:13px; font-weight:600; color:var(--muted); }
+  #settings .settingsnav .pagepick select { flex:1; min-width:0; font:inherit; font-size:14px; font-weight:400; color:var(--text); padding:6px 10px; border:1px solid var(--line-strong); border-radius:8px; background:var(--panel); }
+}

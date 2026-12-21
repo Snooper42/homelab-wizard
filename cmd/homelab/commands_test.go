@@ -181,6 +181,26 @@ func TestKitCommand(t *testing.T) {
 			t.Errorf("%q succeeded", args)
 		}
 	}
+	// The page is built, not in git: a kit without it could not build the CLI.
+	os.MkdirAll(filepath.Join(root, "web", "dist"), 0o755)
+	os.WriteFile(filepath.Join(root, "web", "web.go"), []byte("package web\n"), 0o644)
+	os.WriteFile(filepath.Join(root, ".gitignore"), []byte("/web/dist/\n"), 0o644)
+	git(root, "add", ".")
+	git(root, "commit", "-q", "-m", "The page's package")
+	if out, code := homelabCmd(t, root, "", "kit", "pack", "-o", v2); code == 0 || !strings.Contains(out, "web/dist/app.js built first (make frontend)") {
+		t.Fatalf("kit pack with no page built (exit %d):\n%s", code, out)
+	}
+	for _, f := range kit.Built {
+		os.WriteFile(filepath.Join(root, filepath.FromSlash(f)), []byte("built"), 0o644)
+	}
+	if out, code := homelabCmd(t, root, "", "kit", "pack", "-o", v2); code != 0 {
+		t.Fatalf("kit pack (exit %d):\n%s", code, out)
+	}
+	for _, f := range kit.Built {
+		if got, err := kit.ReadFile(v2, f); err != nil || string(got) != "built" {
+			t.Errorf("the kit's %s: %q %v", f, got, err)
+		}
+	}
 	if out, code := homelabCmd(t, t.TempDir(), "", "kit", "pack", "-o", v2); code == 0 && !strings.Contains(out, "git checkout") {
 		t.Errorf("kit pack outside a checkout (exit %d):\n%s", code, out)
 	}

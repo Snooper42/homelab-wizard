@@ -51,7 +51,7 @@ On a Mac:
 
 3. Open Homelab Wizard. On a new Mac it offers **Set it up for me**: it makes `~/Homelab` from the homelab files it carries, with no git or Terminal needed. Later, **Update now** on the line at the top of the window brings both the homelab files and the app up to date, keeping your settings, data, and own apps, and saving a copy of any file you changed as `.local`.
 
-   To work on the homelab itself instead, clone it (the first time, macOS offers to install its command line tools; accept), and `brew install go` for the `./homelab` commands:
+   To work on the homelab itself instead, clone it (the first time, macOS offers to install its command line tools; accept), and `brew install go node` for the `./homelab` commands:
 
    ```sh
    git clone git@github.com:Snooper42/homelab-wizard.git ~/Homelab

@@ -4,7 +4,7 @@ name: Apple client
 # Mac runner whenever it changes, since it's written away from a Mac. The
 # package is also built and tested for macOS there, where swift test runs.
 # The payee logos are the computer's own (web/src/finances and its colours
-# in web/dist/style.css), so a change there runs the quick check below too;
+# in web/src/styles), so a change there runs the quick check below too;
 # the Mac job runs only when the app itself changed.
 on:
   push:
@@ -19,7 +19,8 @@ on:
       - "web/src/finances/payees.ts"
       - "web/src/finances/hues.ts"
       - "web/src/finances/importData.ts"
-      - "web/dist/style.css"
+      - "web/src/styles/**"
+      - "web/styles.mjs"
   pull_request:
     paths:
       - "apple-client/**"
@@ -31,7 +32,8 @@ on:
       - "web/src/finances/payees.ts"
       - "web/src/finances/hues.ts"
       - "web/src/finances/importData.ts"
-      - "web/dist/style.css"
+      - "web/src/styles/**"
+      - "web/styles.mjs"
 
 permissions:
   contents: read
