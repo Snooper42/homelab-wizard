@@ -37,9 +37,14 @@ class VideoScan:
         dupes = self.duplicates(files, known)
         if dupes:
             ui.kv("Twice in the library", "%s (%s in the extra copies)" % (mc.fmt_n(len(dupes)), human(sum(d["bytes"] for d in dupes))))
+        left, alone = self.leftovers(files)
+        if left or alone:
+            ui.kv("Cut short", "%s with the original beside it%s" % (mc.fmt_n(len(left)), ", %s alone" % mc.fmt_n(len(alone)) if alone else ""))
         ui.result(action="scan", ok=True, media=self.kind, files=len(files), bytes=total, bloated=len(bloated),
                   saving=saving, unreadable=unreadable, reasons=why, duplicates=len(dupes),
-                  duplicate_bytes=sum(d["bytes"] for d in dupes), duplicate_list=dupes[:50], **self.scan_more(files))
+                  duplicate_bytes=sum(d["bytes"] for d in dupes), duplicate_list=dupes[:50],
+                  leftovers=len(left), leftover_bytes=sum(x["bytes"] for x in left), leftover_list=left[:50],
+                  leftovers_alone=len(alone), **self.scan_more(files))
 
     def videos(self):
         return [p for p in mc.walk_files(self.lib, mc.VIDEO_EXT) if not SAMPLE_RE.search(p.stem)]
@@ -88,6 +93,73 @@ class VideoScan:
     def scan_more(self, files):
         """More a scan says: the posters Jellyfin is missing, and what a kind adds (TV: the episodes missing)."""
         return self.scan_posters()
+
+    # ------------------------------------------------------------------ copies a shrink or a filing left behind
+    def leftovers(self, files):
+        """The work files (X.tidy-new.mkv) a shrink or a filing cut short left beside their original, and those
+        with no original beside them. ([{copy, original, bytes}], [copy]). A copy alone is the only one left: it
+        is never offered to go."""
+        names = {}
+        for p in files:
+            if not WORK_RE.search(p.name):
+                names.setdefault((p.parent, mc.nfc(p.stem).casefold()), []).append(p)
+        left, alone = [], []
+        for p in sorted(files, key=str):
+            if not WORK_RE.search(p.name):
+                continue
+            base = Path(WORK_RE.sub(lambda m: m.group(1), p.name))
+            originals = names.get((p.parent, mc.nfc(base.stem).casefold())) or []
+            try:
+                size = p.stat().st_size
+            except OSError:
+                continue
+            if originals:
+                left.append({"copy": str(p), "original": str(sorted(originals, key=str)[0]), "bytes": size})
+            else:
+                alone.append(str(p))
+        return left, alone
+
+    def keep_originals(self):
+        """Keep the originals: each copy a step cut short left beside its original goes to the Trash, once the
+        original still plays and the copy is the same length (so nothing but space is lost). A copy alone, or
+        of another length, stays."""
+        self.load()
+        ui.title("%s library" % self.kind.title(), "the copies left by a step cut short, to %s" % mc.trash_words("%TRASH%"))
+        left, alone = self.leftovers(self.videos())
+        if not left:
+            ui.ok("No copies were left behind")
+            ui.result(action="leftovers", ok=True, removed=0, freed=0, kept=[], alone=len(alone))
+            return True
+        if not mc.mo.confirm("Put %s copies in %s, keeping the originals?" % (mc.fmt_n(len(left)), mc.trash_words("%TRASH%"))):
+            raise SystemExit(1)
+        servers = mc.Servers()
+        known = self.state["files"]
+        removed, freed, kept = 0, 0, []
+        for x in left:
+            copy, original = Path(x["copy"]), Path(x["original"])
+            try:
+                old = self.probe(original)  # the original stays: it must still play
+                new = self.probe(copy)
+            except RuntimeError as e:
+                ui.warn("%s: %s; both stay" % (original.name, e))
+                kept.append(x["copy"])
+                continue
+            if not mc.same_length(new["duration"], old["duration"]):
+                ui.warn("%s is %s long, its original %s; both stay"
+                        % (copy.name, mc.fmt_time(new["duration"]), mc.fmt_time(old["duration"])))
+                kept.append(x["copy"])
+                continue
+            size = copy.stat().st_size
+            mc.trash(copy)
+            known.pop(str(copy), None)
+            removed += 1
+            freed += size
+            self.note("leftover", path=x["copy"], kept=x["original"])
+            servers.ping(original, self.kind)
+        self.save()
+        ui.ok(mc.trash_words("%s copies went to %TRASH% · %s freed") % (mc.fmt_n(removed), human(freed)))
+        ui.result(action="leftovers", ok=not kept, removed=removed, freed=freed, kept=kept, alone=len(alone), told=servers.sent)
+        return not kept
 
     # ------------------------------------------------------------------ the same film or episode twice
     def dup_key(self, path):

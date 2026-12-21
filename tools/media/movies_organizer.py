@@ -9,6 +9,7 @@ Movies organizer: shrinks the film library through Tdarr and files new films.
   python3 movies_organizer.py file <paths>     file new downloads as Title (Year)/Title (Year).mkv
   python3 movies_organizer.py genre-counts     how many films are in each genre (Jellyfin's, or the .nfo files'); changes nothing
   python3 movies_organizer.py dedupe           put the extra copies of a film the scan found in the Trash (it asks)
+  python3 movies_organizer.py leftovers        keep the originals: the copies a shrink cut short left beside them go to the Trash (it asks)
 
 A film wastes space when its video is H.264 or older (HEVC or AV1 is about half the size), its
 audio is uncompressed or lossless, or it carries audio and subtitle tracks in languages you don't
@@ -123,7 +124,7 @@ class Movies(ve.VideoEngine):
 
 
 def main():
-    ap = mc.base_parser("movies_organizer.py", __doc__, ["status", "scan", "run", "collect", "file", "genre-counts", "dedupe", "posters"])
+    ap = mc.base_parser("movies_organizer.py", __doc__, ["status", "scan", "run", "collect", "file", "genre-counts", "dedupe", "leftovers", "posters"])
     args = ap.parse_args()
     eng = Movies()
     if args.action == "status":
@@ -142,6 +143,8 @@ def main():
         return eng.genre_counts()
     if args.action == "dedupe":
         return eng.dedupe()
+    if args.action == "leftovers":
+        return eng.keep_originals()
     if args.action == "posters":
         return eng.posters()
     if not args.paths:

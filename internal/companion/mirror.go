@@ -59,7 +59,7 @@ var OnlyOnHost = []string{
 // download away, delete the backup), every Undo, and organizing what was dropped on the host's
 // window. Every other job runs from the mirror too, shrinking and merging included.
 var OnlyOnHostJobs = []string{
-	"music free-space", "music delete-backup", "movies dedupe", "tv dedupe", "inbox discard",
+	"music free-space", "music delete-backup", "movies dedupe", "tv dedupe", "movies leftovers", "tv leftovers", "inbox discard",
 	"music undo", "books undo", "audiobooks undo", "inbox undo", "trash restore",
 	"inbox organize", "comics file", "comics undo",
 }

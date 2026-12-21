@@ -25416,6 +25416,8 @@ ${pays}
     "movies collect": "Collecting Tdarr's work",
     "tv scan": "Scanning your TV",
     "movies dedupe": "Removing the extra copies",
+    "movies leftovers": "Keeping the originals",
+    "tv leftovers": "Keeping the originals",
     "trash restore": "Putting it back",
     "movies posters": "Asking Jellyfin for posters",
     "tv posters": "Asking Jellyfin for posters",
@@ -25859,7 +25861,9 @@ ${pays}
       "music free-space": `What is left of the old library goes to ${d3.trash}.`,
       "books undo": "Calibre-Web is paused again while Calibre's database is put back.",
       "movies dedupe": `The extra copies left go to ${d3.trash}, each checked again first.`,
-      "tv dedupe": `The extra copies left go to ${d3.trash}, each checked again first.`
+      "tv dedupe": `The extra copies left go to ${d3.trash}, each checked again first.`,
+      "movies leftovers": `The copies left go to ${d3.trash}; the originals stay.`,
+      "tv leftovers": `The copies left go to ${d3.trash}; the originals stay.`
     };
     if (asks[what2]) {
       return { label: "Carry on…", run: () => act.ask({ title: `Carry on: ${title.charAt(0).toLowerCase() + title.slice(1)}?`, action: "Carry on", lead: `It stopped part-way. It picks up where it left off. ${asks[what2]}`, go: () => act.run(s3.kind, s3.action, [], true) }) };
@@ -26042,6 +26046,25 @@ ${pays}
             lead: `${count(extras, "copy", "copies")}, each checked again first: one changed since the scan, or of another length, stays. They go to ${d3.trash}, never straight away.`,
             steps: [...list.slice(0, 4).map((x3) => `${x3.extra.map(file).join(" and ")} ${x3.extra.length === 1 ? "goes" : "go"}; ${file(x3.keep)} stays`), ...list.length > 4 ? [`And ${things(k3, list.length - 4)} more`] : []],
             go: () => act.run(k3, "dedupe", [], true)
+          }) }
+        });
+      }
+      const left = n3(scan?.leftovers), lo = last2(l3, "leftovers");
+      if (left && !(lo?.ok && scanned && lo.at > scanned.at)) {
+        const list = scan?.leftover_list || [];
+        const file = (p3) => p3.split(/[\\/]/).pop() || p3;
+        out.push({
+          kind: k3,
+          title: `${count(left, "unfinished shrink")}`,
+          sub: "",
+          gain: n3(scan?.leftover_bytes),
+          hint: "A smaller copy beside its original, left when a shrink was cut short. Both play.",
+          go: { label: "Keep originals…", risky: true, onHost: hostOnlyJob(k3, "leftovers"), run: () => act.ask({
+            title: "Keep the originals?",
+            action: "Put the copies in the Trash",
+            lead: `${count(left, "copy", "copies")} go to ${d3.trash}, each only once its original still plays and is the same length. Undo puts them back.`,
+            steps: [...list.slice(0, 4).map((x3) => `${file(x3.copy)} goes; ${file(x3.original)} stays`), ...list.length > 4 ? [`And ${list.length - 4} more`] : []],
+            go: () => act.run(k3, "leftovers", [], true)
           }) }
         });
       }
