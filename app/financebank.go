@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/banksync"
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
 	"github.com/Snooper42/homelab-wizard/internal/simplefin"
@@ -15,10 +16,7 @@ import (
 // bankKey keeps SimpleFIN's access link in .env (0600): it holds the
 // password SimpleFIN gave this homelab, so it is a secret, never on a page,
 // a log, an error, or the phone.
-const bankKey = "SIMPLEFIN_ACCESS_SECRET"
-
-// bankDays is how far back a read asks: SimpleFIN keeps about 90 days.
-const bankDays = 90
+const bankKey = banksync.Key
 
 // BankState is whether the household's bank is connected through
 // SimpleFIN Bridge (opt-in; docs/Bank Sync.md).
@@ -47,6 +45,9 @@ func (a *App) FinancesConnectBank(code string) (BankState, error) {
 	if err := setBankLink(a.root, access); err != nil {
 		return a.FinancesBank(), err
 	}
+	// The daily read, stopped if SimpleFIN had refused the last link, starts
+	// again. The link is kept whatever becomes of this: it works only once.
+	_ = banksync.Connected(a.root)
 	return a.FinancesBank(), nil
 }
 
@@ -58,9 +59,13 @@ func (a *App) FinancesReadBank() (simplefin.Read, error) {
 	if access == "" {
 		return simplefin.Read{}, errors.New("no bank connected: connect one with a SimpleFIN setup code")
 	}
+	now := time.Now()
+	if err := banksync.Allow(a.root, now); err != nil {
+		return simplefin.Read{}, err
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
-	return fetchBank(ctx, access, time.Now().AddDate(0, 0, -bankDays), time.Local)
+	return fetchBank(ctx, access, now.AddDate(0, 0, -banksync.Days), time.Local)
 }
 
 // FinancesTurnOffBank forgets the access link: nothing is asked of

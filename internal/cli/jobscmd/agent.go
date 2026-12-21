@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/api"
+	"github.com/Snooper42/homelab-wizard/internal/banksync"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/cli/backupcmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/domaincmd"
@@ -114,6 +115,8 @@ type agentRun struct {
 	// file), beside the timetable too.
 	filingLinks atomic.Bool
 	lastFile    time.Time
+	// The bank's daily read into Finances, beside the timetable too.
+	readingBank atomic.Bool
 	// A sample of what the apps use every 5 minutes, for Analytics (lane D, D2), beside the timetable too: docker
 	// stats takes a second or two. A runtime that doesn't answer is said once, not every 5 minutes.
 	sampling, sampleFailed atomic.Bool
@@ -257,6 +260,7 @@ func (a *agentRun) timetable() error {
 		a.verify(now)
 		a.checkLinks(now)
 		a.fileLinks(now)
+		a.readBank(now)
 		select {
 		case <-a.ctx.Done():
 			a.wg.Wait()
@@ -388,6 +392,22 @@ func (a *agentRun) fileLinks(now time.Time) {
 		defer a.wg.Done()
 		defer a.filingLinks.Store(false)
 		_ = a.run("links-file", "links", "file")
+	}()
+}
+
+// readBank reads the household's bank into Finances once a day, when one is
+// connected (homelab finances bank; internal/banksync picks the time).
+func (a *agentRun) readBank(now time.Time) {
+	if !a.readingBank.CompareAndSwap(false, true) {
+		return
+	}
+	a.wg.Add(1)
+	go func() {
+		defer a.wg.Done()
+		defer a.readingBank.Store(false)
+		if banksync.Due(a.h.Root, a.h.EnvMap()[banksync.Key], now) {
+			_ = a.run("finances-bank", "finances", "bank", "--apply")
+		}
 	}()
 }
 

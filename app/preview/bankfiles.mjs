@@ -1,11 +1,12 @@
 // A bank's file reads as the bank wrote it: each amount at its real size and sign, the header found under a summary, and
 // only days on the calendar. Checked under Node; make frontend-check runs it.
 import { build } from 'esbuild';
+import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const entry = `export { alreadyIn, csvTable, guessColumns, fromCsv, fromOfx, readDay } from './web/src/finances/importData'; export { parseAmount } from './web/src/finances/money';`;
+const entry = `export { alreadyIn, csvTable, guessColumns, fromCsv, fromOfx, readDay } from './web/src/finances/importData'; export { parseAmount } from './web/src/finances/money'; export { cleanPayee } from './web/src/finances/payees';`;
 const out = await build({ stdin: { contents: entry, resolveDir: root, loader: 'ts' }, bundle: true, format: 'esm', write: false, logLevel: 'warning', platform: 'neutral', mainFields: ['module', 'main'] });
 const m = await import('data:text/javascript;base64,' + Buffer.from(out.outputFiles[0].text).toString('base64'));
 let failed = 0;
@@ -59,6 +60,9 @@ same('another account', [...m.alreadyIn([coffee], 'card', had)], []);
 same('by its ID', [...m.alreadyIn([{ ...coffee, id: 'F1' }, { ...coffee, id: 'F2' }], 'chk', [{ ...had[0], bank: 'F2' }])], [1]);
 // The bank's wording kept in a note, the payee renamed since.
 same('by its note', [...m.alreadyIn([{ ...coffee, payee: 'Coffee', raw: 'SBUX 123' }], 'chk', [{ ...had[0], payee: 'Morning coffee', note: 'SBUX 123' }])], [0]);
+
+// 6. A payee is cleaned as the daily bank read cleans it (internal/banksync/payee.go checks the same list).
+for (const { raw, payee } of JSON.parse(readFileSync(join(root, 'internal/banksync/testdata/payees.json'), 'utf8'))) same(raw, m.cleanPayee(raw), payee);
 
 if (failed) process.exit(1);
 console.log('bankfiles: ok');

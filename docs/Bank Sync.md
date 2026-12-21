@@ -4,7 +4,7 @@ version: 0.61.0
 
 # Bank sync: the choices
 
-Researched Dec 4, 2026. SimpleFIN Bridge was chosen first, with Plaid's free Trial later for a bank SimpleFIN can't read (*Decided*, below). **Built:** Finances › Transactions › **From the bank**, on the computer only, off until a setup code is pasted there (`Decisions.md`).
+Researched Dec 4, 2026. SimpleFIN Bridge was chosen first, with Plaid's free Trial later for a bank SimpleFIN can't read (*Decided*, below). **Built:** Finances › Transactions › **From the bank**, on the computer only, off until a setup code is pasted there (`Decisions.md`), then read by itself once a day (*The daily read*, below).
 
 Every choice below means an outside service reads the bank. None of them can be self-hosted for US banks: the banks only hand data to registered aggregators, so the homelab can at most hold the read-only key and do the rest at home.
 
@@ -35,6 +35,18 @@ Every choice below means an outside service reads the bank. None of them can be 
 - **SimpleFIN Bridge, off by default.** Paste a setup code once in Finances › Transactions › **From the bank**, on the computer. Each read brings transactions and balances in through the same path a bank file takes (duplicates skipped, rules applied, matched to planned bills). *Turn off* forgets the link.
 - **No watched folder.** Bank files stay imported by hand from Transactions, with the duplicate check the import already has (`importData.ts`).
 - `Decisions.md` and `Security.md` describe the bank connection and its new host.
+
+## The daily read
+
+Once a bank is connected, and at least one account was brought in by hand (which matches it to the bank's), the computer reads it by itself every day (`internal/banksync`):
+
+- **When:** a random minute between 5 and 8 in the morning, or as soon as the computer is awake after it. One that fails is tried again every 2 hours, 4 times, then the next day. Never more than 20 reads in 24 hours, by hand ones included: SimpleFIN turns a link off past 24.
+- **What comes in:** each matched account's transactions from 5 days before its newest one, waiting under *To review*, with your rules, names and categories. One in already (by the bank's ID, or typed in or from a file) isn't brought in twice, and one you deleted stays deleted.
+- **Balances** are set to the bank's when the bank's is of a later day than yours.
+- **Left alone:** accounts not matched, in another currency than the bank says, loans read from their papers, the balance of accounts with holdings, and private Finances a phone encrypted.
+- **Alerts:** one when SimpleFIN stops letting the homelab in (it asks nothing more until you connect again), and one when a bank has wanted a sign-in at simplefin.org two days running. No amounts, payees or accounts in either, nor in the log.
+
+By hand: `homelab finances bank` says how many would come in, and `--apply` brings them in. `data/finance-bank.json` (0600) keeps when it read and the bank's transaction IDs, never an amount or the link. *Not yet:* pending charges, and a **Reconnect** button on the account.
 
 ## Sources
 
