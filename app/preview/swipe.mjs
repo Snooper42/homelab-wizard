@@ -52,5 +52,12 @@ eq(play([...gesture(-1).slice(0, 6), ...then(400, gesture(-1).slice(0, 6))]), []
   for (const [dx, dy] of momentum(-1)) { t += 16; const w = s.feed(dx, dy, t); if (w) ways.push(w); }
   eq(ways, [], 'a swipe a scroller took');
 }
+// The owner (Dec 21): "a long gesture goes back multiple pages". One long stroke is one Back, however it goes:
+// - fast, slowing to a few pixels mid-way (the fingers' arc), then fast again;
+eq(play([...gesture(-1), ...[3, 2, 3].map((v) => [-v, 0, 16]), ...gesture(-1).slice(1), ...momentum(-1)]), ['back'], 'a long stroke that slows mid-way');
+// - its momentum, which a Mac sends in whole pixels that wobble on the way down;
+eq(play([...gesture(-1), ...[9, 8, 8, 7, 6, 6, 5, 4, 5, 3, 4, 2, 3, 2, 3, 1, 2, 1, 2, 1, 1].map((v) => [-v, 0, 16])]), ['back'], 'momentum that wobbles');
+// - slow all the way, a few pixels a frame, for a second and a half.
+eq(play(Array.from({ length: 90 }, (_, i) => [-[3, 5, 2, 4, 6, 3][i % 6], 0, 16])), ['back'], 'a long slow stroke');
 if (failed) process.exit(1);
 console.log('swipe.ts: ok');

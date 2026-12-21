@@ -28848,6 +28848,7 @@ ${pays}
   var swipePause = 300;
   var decideAfter = 8;
   var restingDelta = 4;
+  var newSwipeSpeed = 10;
   var Swipe = class {
     at = -Infinity;
     sideways = 0;
@@ -28859,22 +28860,53 @@ ${pays}
     done = false;
     last = 0;
     // the last event's size
+    fired = -Infinity;
+    // when the last swipe went
+    firedWay;
+    rise;
+    // a new swipe's events while it grows, not yet sure
     start() {
       this.sideways = 0;
       this.upDown = 0;
       this.axis = void 0;
       this.sum = 0;
       this.done = false;
+      this.rise = void 0;
     }
     /**
      * One wheel event: its deltas, its time (ms), and WebKit's webkitDirectionInvertedFromDevice (undefined elsewhere).
      * Returns where to go when this event completes a swipe.
      */
     feed(dx, dy, now2, inverted) {
-      const size2 = Math.abs(dx) + Math.abs(dy);
-      if (now2 - this.at > swipePause || (this.done || this.axis === "y") && this.last <= restingDelta && size2 > this.last + 1) this.start();
+      const size2 = Math.abs(dx) + Math.abs(dy), before2 = this.last;
+      const paused = now2 - this.at > swipePause;
       this.at = now2;
       this.last = size2;
+      if (paused) this.start();
+      else if (this.done || this.axis === "y") {
+        if (!this.rise) {
+          if (!(before2 <= restingDelta && size2 > before2 + 1)) return;
+          this.rise = [];
+        } else if (size2 <= restingDelta) {
+          this.rise = void 0;
+          return;
+        }
+        this.rise.push([dx, dy]);
+        if (size2 < newSwipeSpeed) return;
+        const rise = this.rise, way = this.fingers(rise.reduce((t3, [x3]) => t3 + x3, 0), inverted) > 0 ? "back" : "forward";
+        if (this.done && way === this.firedWay && now2 - this.fired <= swipePause) {
+          this.rise = void 0;
+          return;
+        }
+        this.start();
+        let went;
+        for (const [x3, y3] of rise) went = this.take(x3, y3, now2, inverted) || went;
+        return went;
+      }
+      return this.take(dx, dy, now2, inverted);
+    }
+    /** One event of the swipe under way: its direction once decided, and Back or Forward once it has gone far enough. */
+    take(dx, dy, now2, inverted) {
       if (!this.axis) {
         this.sideways += Math.abs(dx);
         this.upDown += Math.abs(dy);
@@ -28889,7 +28921,9 @@ ${pays}
       this.sum += this.fingers(dx, inverted);
       if (Math.abs(this.sum) <= swipeDistance) return;
       this.done = true;
-      return this.sum > 0 ? "back" : "forward";
+      this.fired = now2;
+      this.firedWay = this.sum > 0 ? "back" : "forward";
+      return this.firedWay;
     }
     /** The fingers' move to the right, from a delta: with natural scrolling (the Mac's default, and every browser but
      * WebKit, which says), the content follows the fingers, so a negative deltaX is fingers to the right. */
