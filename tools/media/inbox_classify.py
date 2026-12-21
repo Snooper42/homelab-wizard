@@ -23,6 +23,48 @@ NOT_BOOK_RE = re.compile(r"(?i)invoice|receipt|statement|ticket|boarding|order|b
                          r"resume|cv[\W_]|letter|scan_|screenshot|manual|warranty|quote|policy")
 
 
+# ============================================================== the apps' own folders in downloads
+# Where an app's folder holds songs: each album in it is a download of its own.
+ALBUM_FOLDERS = {"soulseek", "droppedneedle", "droppedneedle-usenet", "music"}
+
+
+# One album over several discs (Album/CD1, Album/Disc 2): one download, not one for each disc.
+DISC_RE = re.compile(r"(?i)^(cd|dis[ck]|vinyl|side)[\s._-]*([0-9]{1,2}|[a-d])\b")
+
+
+def is_app_folder(p):
+    """An app's own folder in downloads (slskd's soulseek, DroppedNeedle's, qBittorrent's tv…, as the homelab lists
+    them): never a download itself, so never filed, trashed or listed whole; what's in it is."""
+    key = os.path.normcase(str(p)).casefold()
+    return any(os.path.normcase(str(mc.expand(f))).casefold() == key for f in mc.cfg("inbox", "app_folders") or [])
+
+
+def albums_in(d, depth=3):
+    """The albums under one entry of an app's songs folder: DroppedNeedle files Artist/Album, so Artist isn't one."""
+    if not d.is_dir() or d.is_symlink() or not depth:
+        return [d]
+    inside = [p for p in sorted(d.iterdir()) if not mc.is_hidden(p)]
+    folders = [p for p in inside if p.is_dir()]
+    if not folders or all(DISC_RE.match(p.name) for p in folders) or \
+            any(p.is_file() and p.suffix.lower() in mc.MUSIC_EXT | mc.AUDIOBOOK_EXT for p in inside):
+        return [d]
+    return [a for p in folders for a in albums_in(p, depth - 1)]
+
+
+def downloads_in(folder, holds=([], None)):
+    """Each download in an inbox folder. An app's own folder stands for what's in it, or for nothing while the
+    homelab leaves it whole to another app (slskd's, to DroppedNeedle): that isn't waiting on anyone."""
+    out = []
+    for item in sorted(folder.iterdir()):
+        if not (is_app_folder(item) and item.is_dir()):
+            out.append(item)
+        elif not any(path == item for path, _ in holds[0]):
+            albums = item.name.casefold() in ALBUM_FOLDERS
+            for p in sorted(item.iterdir()):
+                out.extend(albums_in(p) if albums and not mc.is_hidden(p) else [p])
+    return out
+
+
 # ============================================================== what's in a download
 def settled(item, minutes):
     """Finished: nothing changed for N minutes, no partial files."""
@@ -138,7 +180,11 @@ def spoken_word(files, item):
 
 def classify(item):
     """{kind: [paths]} for one download (a file or a folder)."""
-    files = [item] if item.is_file() else mc.walk_files(item)
+    # A link is Decypharr's, to a film or an episode it streams: Sonarr and Radarr file those, never the sweep.
+    # A folder with one in it goes to its engine file by file, so the link stays.
+    found = [item] if item.is_file() else mc.walk_files(item)
+    files = [f for f in found if not f.is_symlink()]
+    whole = item.is_dir() and len(files) == len(found)
     out = {}
     books = [f for f in files if f.suffix.lower() in mc.BOOK_EXT and is_book(f)]
     if books:
@@ -147,13 +193,13 @@ def classify(item):
     if videos:
         episodic = any(parse_episode(v.name, v.parent) for v in videos) or \
             bool(PACK_RE.search(item.name)) or any(SEASON_DIR_RE.match(v.parent.name) for v in videos)
-        out["tv" if episodic else "movies"] = [item] if item.is_dir() else videos
+        out["tv" if episodic else "movies"] = [item] if whole else videos
     audio = [f for f in files if f.suffix.lower() in mc.MUSIC_EXT | mc.AUDIOBOOK_EXT]
     if audio:
         if spoken_word(audio, item):
-            out["audiobooks"] = [item] if item.is_dir() else audio
+            out["audiobooks"] = [item] if whole else audio
         else:
-            out["music"] = [item] if item.is_dir() else audio
+            out["music"] = [item] if whole else audio
     return out
 
 
@@ -184,6 +230,8 @@ def leftovers_only(item):
     """True when what's left of a download is nothing worth keeping."""
     if not item.exists():
         return False
+    if item.is_symlink() or (item.is_dir() and any(p.is_symlink() for p in item.rglob("*"))):
+        return False  # Decypharr's links
     files = [item] if item.is_file() else [p for p in item.rglob("*") if p.is_file()]
     keep = mc.VIDEO_EXT | mc.MUSIC_EXT | mc.AUDIOBOOK_EXT | {".epub", ".mobi", ".azw3", ".zip", ".rar", ".7z", ".dmg",
                                                               ".exe", ".msi", ".pkg", ".iso", ".docx", ".xlsx"}

@@ -82,6 +82,26 @@ func InboxFolders(env map[string]string, home string) []string {
 	return out
 }
 
+// appFolders are the folders in DOWNLOADS_ROOT that belong to an app: slskd's,
+// DroppedNeedle's and its Usenet one, qBittorrent's and SABnzbd's for each
+// *arr app's category, and Decypharr's (internal/wiring names them).
+var appFolders = []string{"soulseek", "droppedneedle", "droppedneedle-usenet", "tv", "movies", "music", "sonarr", "radarr"}
+
+// AppFolders are the apps' own folders in downloads. The inbox never takes
+// one for a download: what's in it is filed, and the folder stays, as its
+// container has it mounted (slskd's sign-in broke when it went).
+func AppFolders(env map[string]string, home string) []string {
+	root := expand(strings.TrimSpace(env["DOWNLOADS_ROOT"]), home)
+	if root == "" {
+		return []string{}
+	}
+	out := make([]string, 0, len(appFolders))
+	for _, n := range appFolders {
+		out = append(out, filepath.Join(root, n))
+	}
+	return out
+}
+
 // TdarrPaces are TIDY_TDARR_PACE's choices: how many videos Tdarr shrinks
 // at once, as Library sets its nodes (gentle one, fast two).
 var TdarrPaces = []string{"gentle", "fast"}
@@ -128,7 +148,7 @@ func Settings(in Inputs) map[string]any {
 		// Komga and Kavita read ${MEDIA_ROOT}/comics; manga is its Manga folder.
 		"comics": map[string]any{"library": lib("comics")},
 		"video":  map[string]any{"keep_languages": list(or(env["TIDY_KEEP_LANGUAGES"], "eng"))},
-		"inbox": map[string]any{"folders": InboxFolders(env, in.Home), "settle_minutes": 5,
+		"inbox": map[string]any{"folders": InboxFolders(env, in.Home), "app_folders": AppFolders(env, in.Home), "settle_minutes": 5,
 			"pdf_min_pages": 50},
 		"lyrics": map[string]any{"where": or(env["TIDY_LYRICS"], "embed"), "prefer_synced": true,
 			"skip_instrumentals": true, "on_new_music": !off(env["TIDY_LYRICS_NEW_MUSIC"])},

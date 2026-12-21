@@ -39,7 +39,7 @@ func (h *Cmd) mediaTick(ctx context.Context) error {
 	home := HomeDir()
 	var errs []error
 	if !off(env["TIDY_INBOX"]) {
-		sig := media.InboxSignature(media.InboxFolders(env, home), now)
+		sig := media.InboxSignature(media.InboxFolders(env, home), now, media.AppFolders(env, home)...)
 		if inboxDue(env["TIDY_INBOX_WHEN"], sig != rec.InboxSeen, now, rec.Last["inbox"]["scan"].At) {
 			if err := h.mediaEngine(ctx, "inbox", "scan", []string{"--apply"}); err != nil && !errors.Is(err, media.ErrBusy) {
 				errs = append(errs, err)
