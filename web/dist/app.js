@@ -27689,14 +27689,17 @@ ${pays}
       /* @__PURE__ */ a3("p", { class: "muted stagehow", children: "Moved into the library, renamed and tagged as a download is, with Undo in What I did today." })
     ] });
   }
+  function pageLead(d3, tab3) {
+    if (tab3 === "games") return d3.games?.found && d3.games.games ? things("games", d3.games.games) : "";
+    const l3 = lib(d3, tab3);
+    return l3?.found ? videoLead(l3) : "";
+  }
   function TidyScreen(p3) {
     const { d: d3, job: job2, act } = p3;
     const [folders, setFolders] = s2(false);
     const asked3 = tabNow(p3.tab);
     const tab3 = asked3 === "overview" || !d3 || shown10(d3).includes(asked3) ? asked3 : "overview";
-    const waiting2 = d3 ? needsFor(d3, act, p3.review, p3.pick).filter((t3) => t3.go && !t3.away).length : 0;
     const other = job2 && !job2.ended ? null : (p3.running ? p3.running.lock : d3?.lock) || null;
-    const say = !d3 ? "" : waiting2 ? `${count(waiting2, "thing")} ${waiting2 === 1 ? "needs" : "need"} your OK` : "Everything is tidy";
     const staged2 = p3.staged || [];
     const organizing = staged2.length > 0;
     const jobHere = !!job2 && (tab3 === "overview" || tab3 === mediaTypeOf(job2));
@@ -27705,8 +27708,7 @@ ${pays}
         /* @__PURE__ */ a3("div", { children: [
           /* @__PURE__ */ a3("h1", { children: tab3 === "overview" ? "Library" : names3[tab3] }),
           d3 && tab3 === "overview" && frontLead(d3) && /* @__PURE__ */ a3("p", { class: "lead", children: frontLead(d3) }),
-          d3 && tab3 !== "overview" && tab3 !== "games" && lib(d3, tab3)?.found && /* @__PURE__ */ a3("p", { class: "lead", children: videoLead(lib(d3, tab3)) }),
-          d3 && tab3 !== "overview" && !(tab3 !== "games" && lib(d3, tab3)?.found) && /* @__PURE__ */ a3("p", { class: "lead", children: say })
+          d3 && tab3 !== "overview" && pageLead(d3, tab3) && /* @__PURE__ */ a3("p", { class: "lead", children: pageLead(d3, tab3) })
         ] }),
         /* @__PURE__ */ a3("div", { class: "toolbar tidytools", children: [
           d3 && tab3 !== "overview" && tab3 !== "games" && lib(d3, tab3)?.found && /* @__PURE__ */ a3(MoreMenu, { l: lib(d3, tab3), job: job2, act }),
