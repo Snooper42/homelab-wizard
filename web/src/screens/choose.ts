@@ -246,6 +246,7 @@ let planSeq = 0;
 let replanTimer = 0;
 /** Takes the last install's bar, rows, details, and links away (Close, or a new choice). */
 function clearInstall() {
+  $('started').closest('aside')?.classList.remove('installed');
   $('installProgress').hidden = true;
   mountJobApps($('installApps'), []);
   mountStarted($('started'), null);
@@ -349,6 +350,9 @@ $('installBtn').onclick = async () => {
         return a && a.kind !== 'helper' ? [{ name: a.name, what: a.description, by: appName(by) }] : [];
       });
       mountStarted($('started'), { started, also, open: (url) => go().Open(url), close: closeInstall });
+      // The card is the finished install's now: its plan, Install, bar and rows give way (Show details stays, folded).
+      $('started').closest('aside')?.classList.add('installed');
+      ($('installDetails') as HTMLDetailsElement).open = false;
       if (!$('wireRow').hidden && $('wire').checked && started.length) await wire($('wiring'));
       selected.clear();
       // New apps: Settings has their settings, and Status (with the ticks here) changed.
@@ -383,7 +387,8 @@ async function wire(box, run: () => Promise<WireLink[]> = () => go().Wire()) {
       await wire(box, () => go().WireSeerr(user, password || ''));
     }
   };
-  const draw = () => mountWiring(box, { links: [...done], note, fix, close: () => mountWiring(box, null) });
+  // In the plan card the finished install's Done closes it all: no second Done of the links' own.
+  const draw = () => mountWiring(box, { links: [...done], note, fix, close: box.id === 'wiring' ? undefined : () => mountWiring(box, null) });
   draw();
   const off = window.runtime.EventsOn('link', (l) => { done.push(l); draw(); });
   try {

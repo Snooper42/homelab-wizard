@@ -143,8 +143,18 @@ export const homeAppPageSmokes = [
   } },
   { name: 'Sign-in details: an app with nothing to copy says so', screen: 'app:vikunja', run: async (page) => {
     await page.click('.pagehead button.gear', { timeout: 5000 });
-    await page.waitForSelector('#cliActions .signinempty:has-text("Nothing to sign in with here")');
+    await page.waitForSelector('#cliActions .signinempty:text-is("No sign-in kept here")');
     await page.waitForSelector('#cliActions .signin:has-text("Address")');
+    // Close on its own line under the rows, at the right; no bar or job row of an earlier command (the owner, Dec 21).
+    const at = await page.evaluate(() => {
+      const r = (sel) => document.querySelector(sel).getBoundingClientRect();
+      const close = r('#cliActions .signinfoot button'), rows = r('#cliActions .signins'), sheet = r('#cliActions');
+      const copy = r('#cliActions .signin .copybtn');
+      return { under: close.top >= rows.bottom - 1, right: Math.abs(close.right - sheet.right) < 2, copyLined: Math.abs(copy.right - close.right) < 2,
+        bar: document.getElementById('cliProgress').checkVisibility(), jobRows: document.querySelectorAll('#cliApps *').length,
+        long: /first time you open it/.test(document.getElementById('cliActions').innerText) };
+    });
+    if (!at.under || !at.right || !at.copyLined || at.bar || at.jobRows || at.long) throw new Error('the sheet: ' + JSON.stringify(at));
   } },
   // A stopped app's week, with the watchdog running (Status's header says checks are on): not "once Setup turns it on",
   // but that the watchdog doesn't check it while it's stopped (Account 3's tester, task 2).

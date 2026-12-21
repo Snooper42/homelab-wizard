@@ -218,7 +218,7 @@ export const homeAddSmokes = [
     await page.fill('#inputs input', 'wg-key-test');
     await page.waitForSelector('#plan .planLead:has-text("Installs 1 app")', { timeout: 5000 });
     await page.click('#installBtn');
-    await page.waitForSelector('#started li', { timeout: 10000 });
+    await page.waitForSelector('#started .readyhead', { timeout: 10000 });
     const refused = await page.evaluate(() => window.__MOCK.refused);
     if (refused.length) throw new Error('refused as the computer\'s own: ' + [...new Set(refused)].join(', '));
   } },
@@ -411,7 +411,7 @@ export const homeAddSmokes = [
     if (await page.locator('#settingsLeft').count()) throw new Error('a setting is counted as left');
     await page.waitForSelector('#installBtn:not([disabled])', { timeout: 5000 });
     await page.click('#installBtn');
-    await page.waitForSelector('#started li', { timeout: 10000 });
+    await page.waitForSelector('#started .readyhead', { timeout: 10000 });
     const sent = await page.evaluate(() => window.__MOCK.installSent);
     if ('PROTONVPN_WIREGUARD_PRIVATE_KEY' in sent) throw new Error('the install sent the key it was to keep: ' + Object.keys(sent).join(', '));
     await closeSheet(page);
@@ -587,9 +587,26 @@ export const homeAddSmokes = [
     if (!/Gluetun/.test(await page.textContent('#plan'))) throw new Error('the plan leaves out the tunnel qBittorrent brings');
     if (/helper|download client/i.test(await page.textContent('#planBox, #plan'))) throw new Error('the plan says helper or download client');
     await page.click('#installBtn');
-    await page.waitForSelector('#started li', { timeout: 10000 });
+    await page.waitForSelector('#started .readyhead', { timeout: 10000 });
     const done = await page.textContent('#started');
     if (!/Gluetun/.test(done)) throw new Error(`Done leaves out the tunnel: ${done}`);
+    // The finished install is the card (the owner, Dec 21): ready, the tunnel a line of names, Open and Done; the plan,
+    // the greyed Install, the bar, the rows and the settings gone, Show details folded under it.
+    const card = await page.evaluate(() => {
+      const seen = (sel) => { const e = document.querySelector(sel); return !!e && e.checkVisibility(); };
+      const r = (sel) => document.querySelector(sel)?.getBoundingClientRect();
+      return {
+        head: document.querySelector('#started .readyhead')?.textContent, also: document.querySelector('#alsoStarted')?.textContent,
+        buttons: [...document.querySelectorAll('#started .readyacts button')].map((b) => b.textContent),
+        plan: seen('#plan'), install: seen('#installBtn'), bar: seen('#installProgress'), rows: seen('#installApps li'), inputs: seen('#inputs .field'),
+        nothing: [...document.querySelectorAll('aside.plan *')].some((e) => e.checkVisibility() && /Nothing selected yet/.test(e.textContent)),
+        detailsUnder: !seen('#installDetails') || (r('#installDetails')?.top || 0) >= (r('#started')?.bottom || 1), detailsOpen: document.querySelector('#installDetails').open,
+        gluetunWords: /tunnel that|traffic is forced/.test(document.querySelector('#started').textContent),
+      };
+    });
+    if (card.head !== '✓qBittorrent is ready' || card.also !== 'With Gluetun · Running' || card.buttons.at(-1) !== 'Done') throw new Error('the card: ' + JSON.stringify(card));
+    if (card.plan || card.install || card.bar || card.rows || card.inputs || card.nothing || card.gluetunWords) throw new Error('left in the card: ' + JSON.stringify(card));
+    if (!card.detailsUnder || card.detailsOpen) throw new Error('Show details is not folded under the card: ' + JSON.stringify(card));
   } },
   // Usability task 3, item 18: picking Frigate, the plan says where its recordings go and the room there; once it's
   // installed, Done says what to do next (add a camera).
@@ -599,7 +616,7 @@ export const homeAddSmokes = [
     const plan = await page.textContent('#plan');
     if (!/recordings go to \/Volumes\/Media\/frigate, on a drive with 1\.6 TB free/.test(plan) || !/Settings › Frigate picks another folder/.test(plan)) throw new Error(`the plan: ${plan}`);
     await page.click('#installBtn');
-    await page.waitForSelector('#started li:has-text("Frigate")', { timeout: 10000 });
+    await page.waitForSelector('#started .readyhead:has-text("Frigate is ready")', { timeout: 10000 });
     if (!/Next: add your camera/.test(await page.textContent('#started'))) throw new Error(`Done says nothing to do next: ${await page.textContent('#started')}`);
   } },
   // Big text in the smallest window: the sidebar is a rail of icons, each still named, and no badge on it but Home's count (the owner,
@@ -694,9 +711,13 @@ export const homeAddSmokes = [
     await page.click('#installBtn');
     await page.waitForSelector('#installProgress:not([hidden]) .step', { timeout: 5000 });
     await page.waitForSelector('#installApps li', { timeout: 5000 });
-    await page.waitForSelector('#started h2:text-is("Ready to open")', { timeout: 10000 });
+    await page.waitForSelector('#started .readyhead', { timeout: 10000 });
     if (await page.$$eval('#installApps li:not(.done)', (l) => l.length)) throw new Error('an app row did not finish');
     if (await page.$$eval('#installProgress .step', (e) => e[0].textContent) !== 'Done') throw new Error('the bar did not end on Done');
+    // Several apps: a row each with its Open, and the bar and rows give way to the card.
+    if (!/^✓\d+ apps are ready$/.test(await page.textContent('#started .readyhead'))) throw new Error(`the card's head: ${await page.textContent('#started .readyhead')}`);
+    if (!(await page.locator('#started .readyapps li').count())) throw new Error('no row per app ready');
+    if (await page.isVisible('#installProgress') || await page.isVisible('#installApps li') || await page.isVisible('#installBtn')) throw new Error('the bar, rows or Install stayed with the card');
   } },
   // A finished install can be put away: Close takes the bar, the rows, the details, and Ready to open away, and the
   // focus goes to the search, to pick what is next.
@@ -714,8 +735,9 @@ export const homeAddSmokes = [
       rows: document.querySelectorAll('#installApps li').length,
       details: !document.getElementById('installDetails').hidden,
       started: !!document.querySelector('#started h2'),
+      installed: document.querySelector('aside.plan').classList.contains('installed'),
     }));
-    if (left.bar || left.rows || left.details || left.started) throw new Error(`left behind: ${JSON.stringify(left)}`);
+    if (left.bar || left.rows || left.details || left.started || left.installed) throw new Error(`left behind: ${JSON.stringify(left)}`);
   } },
   // DEV-21: Update all apps now, running: a step naming many apps says how many ("Updating 13 apps · 2 of 2", their
   // names on hover), each row has its app's logo, and each row's bar is a thin bar, never the empty white pill Library's
