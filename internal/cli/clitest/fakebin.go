@@ -3,6 +3,7 @@ package clitest
 import (
 	"archive/tar"
 	"compress/gzip"
+	"encoding/json"
 	"fmt"
 	"io"
 	"io/fs"
@@ -204,10 +205,31 @@ func FakeDockerMain(d string, args []string) int {
 			// called from a new address.
 			fmt.Println(`[{"name":"nginx_proxy_manager","revoked":false,"last_pull":"2020-01-01T00:00:00Z"},{"name":"nginx_proxy_manager@172.18.0.9","revoked":false,"last_pull":"2020-01-02T00:00:00Z"}]`)
 		}
+	case "buildx":
+		// registry.json: the digest each reference has in its registry now;
+		// one it doesn't name doesn't answer.
+		var by map[string]string
+		data, _ := os.ReadFile(filepath.Join(d, "registry.json"))
+		_ = json.Unmarshal(data, &by)
+		digest, ok := by[args[len(args)-1]]
+		if !ok {
+			fmt.Fprintln(os.Stderr, "ERROR: no such manifest")
+			return 1
+		}
+		fmt.Printf("{\"digest\":%q}\n", digest)
 	case "image":
 		// FAKE_IMAGE_ID: the image a reference names after the pull.
 		switch arg(1) {
 		case "inspect":
+			// digests.json: each image's registry digests here, by its id.
+			if has("{{json .RepoDigests}}") {
+				var by map[string][]string
+				data, _ := os.ReadFile(filepath.Join(d, "digests.json"))
+				_ = json.Unmarshal(data, &by)
+				out, _ := json.Marshal(by[args[len(args)-1]])
+				fmt.Println(string(out))
+				return 0
+			}
 			fmt.Println(os.Getenv("FAKE_IMAGE_ID"))
 		case "ls":
 			cat("images.txt")

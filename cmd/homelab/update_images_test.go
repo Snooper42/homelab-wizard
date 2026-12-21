@@ -1,0 +1,100 @@
+package main
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/Snooper42/homelab-wizard/internal/api"
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
+	"github.com/Snooper42/homelab-wizard/internal/docker"
+)
+
+// The owner, Dec 21: 13 apps read "not known", their images naming no
+// version. The registry's digest against the one here tells each: a pull
+// brings another image, or the same; an image built here goes by its own
+// version; a registry that doesn't answer says nothing.
+func TestUpdatePlanAsksTheRegistries(t *testing.T) {
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
+		{Name: "tdarr", Image: "docker.io/haveagitgat/tdarr:latest", ImageID: "sha256:t1", Running: true, Project: "homelab_media_automation", Service: "tdarr"},
+		{Name: "gluetun", Image: "qmcgaw/gluetun:latest", ImageID: "sha256:g1", Running: true, Project: "homelab_media_automation", Service: "gluetun"},
+		{Name: "ntfy", Image: "binwiederhier/ntfy:latest", ImageID: "sha256:n1", Running: true, Project: "homelab_security", Service: "ntfy"},
+		{Name: "npm", Image: "homelab/nginx-proxy-manager-crowdsec:2.16.0", ImageID: "sha256:p1", Running: true, Project: "homelab_network", Service: "nginx-proxy-manager"},
+	})
+	dir := filepath.Dir(calls)
+	write := func(name string, v any) {
+		t.Helper()
+		data, _ := json.Marshal(v)
+		if err := os.WriteFile(filepath.Join(dir, name), data, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("digests.json", map[string][]string{
+		"sha256:t1": {"haveagitgat/tdarr@sha256:old"},
+		"sha256:g1": {"qmcgaw/gluetun@sha256:same"},
+		"sha256:n1": {"binwiederhier/ntfy@sha256:n"},
+	})
+	registry := map[string]string{"docker.io/haveagitgat/tdarr:latest": "sha256:new", "qmcgaw/gluetun:latest": "sha256:same"}
+	write("registry.json", registry)
+	root, _ := clitest.RepoCopy(t)
+
+	plan := func() map[string]api.UpdateApp {
+		t.Helper()
+		out, code := homelabCmd(t, root, "", "--json", "update", "--all")
+		if code != 0 {
+			t.Fatalf("exit %d:\n%s", code, out)
+		}
+		byID := map[string]api.UpdateApp{}
+		for _, line := range strings.Split(out, "\n") {
+			var l struct {
+				Type string         `json:"type"`
+				Data api.UpdatePlan `json:"data"`
+			}
+			if json.Unmarshal([]byte(line), &l) == nil && l.Type == "update-plan" {
+				for _, a := range l.Data.Apps {
+					byID[a.ID] = a
+				}
+			}
+		}
+		return byID
+	}
+	check := func(got map[string]api.UpdateApp, want map[string]string) {
+		t.Helper()
+		for id, image := range want {
+			if a, ok := got[id]; !ok || a.Image != image {
+				t.Errorf("%s: %+v (listed %v), want image %q", id, a, ok, image)
+			}
+		}
+	}
+	check(plan(), map[string]string{"tdarr": api.ImageReady, "gluetun": api.ImageCurrent, "ntfy": "", "nginx-proxy-manager": api.ImageCurrent})
+	if c := clitest.ReadCalls(t, calls); strings.Contains(c, "pull") {
+		t.Errorf("pulled only to look:\n%s", c)
+	}
+
+	// Looked again: Gluetun's answer is kept, Tdarr's, which said ready, is
+	// asked anew, so a pull since then isn't told from an old answer.
+	asked := func(ref string) int {
+		return strings.Count(clitest.ReadCalls(t, calls), "imagetools inspect --format {{json .Manifest}} "+ref)
+	}
+	write("digests.json", map[string][]string{"sha256:t1": {"haveagitgat/tdarr@sha256:newer"}, "sha256:g1": {"qmcgaw/gluetun@sha256:same"}})
+	registry["docker.io/haveagitgat/tdarr:latest"] = "sha256:newer"
+	write("registry.json", registry)
+	check(plan(), map[string]string{"tdarr": api.ImageCurrent, "gluetun": api.ImageCurrent})
+	if g, td := asked("qmcgaw/gluetun:latest"), asked("docker.io/haveagitgat/tdarr:latest"); g != 1 || td != 2 {
+		t.Errorf("asked Gluetun's registry %d times (want 1), Tdarr's %d (want 2)", g, td)
+	}
+}
+
+// The image built here moves when its version is set to another.
+func TestUpdatePlanOfABuiltImage(t *testing.T) {
+	clitest.FakeDocker(t, []docker.FakeContainer{
+		{Name: "npm", Image: "homelab/nginx-proxy-manager-crowdsec:2.15.1", ImageID: "sha256:p1", Running: true, Project: "homelab_network", Service: "nginx-proxy-manager"},
+	})
+	root, _ := clitest.RepoCopy(t)
+	out, code := homelabCmd(t, root, "", "--json", "update", "--all")
+	if code != 0 || !strings.Contains(out, `"image":"ready"`) {
+		t.Errorf("exit %d, not ready:\n%s", code, out)
+	}
+}
