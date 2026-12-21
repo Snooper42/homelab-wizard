@@ -190,7 +190,7 @@ func TestAwayOffWithoutTheTokenAsksTheInternet(t *testing.T) {
 		t.Fatalf("still public: exit %d\n%s", code, out)
 	}
 	// Once its name leads home only, it says so.
-	t.Setenv("FAKE_PUBLIC_DNS", "docs.example.com=10.0.0.16")
+	t.Setenv("FAKE_PUBLIC_DNS", "docs.example.com=10.0.0.30")
 	if out, code := homelabCmd(t, root, "", "away", "off", "paperless"); code != 0 || !strings.Contains(out, "the internet's DNS doesn't reach it") {
 		t.Fatalf("home record: exit %d\n%s", code, out)
 	}
@@ -212,7 +212,7 @@ func TestHomeOnlyChecks(t *testing.T) {
 	}
 	vw, _ := h.Catalog.Get("vaultwarden")
 	pl, _ := h.Catalog.Get("paperless")
-	t.Setenv("FAKE_PUBLIC_DNS", vw.Subdomain()+".example.com=104.21.32.1;"+pl.Subdomain()+".example.com=10.0.0.16")
+	t.Setenv("FAKE_PUBLIC_DNS", vw.Subdomain()+".example.com=104.21.32.1;"+pl.Subdomain()+".example.com=10.0.0.30")
 	rs := h.domainCmd().HomeOnlyChecks(context.Background(), "example.com")
 	byName := map[string]error{}
 	for _, r := range rs {

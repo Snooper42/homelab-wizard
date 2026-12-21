@@ -305,18 +305,18 @@ func TestAdguardCheckSaysWhichAddressToGiveTheDevices(t *testing.T) {
 	clitest.FakeDocker(t, adguardRunning())
 	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
 	adguardConf(t, root, adguardYAML)
-	lan := "10.0.0.16"
+	lan := "10.0.0.30"
 	fakeLAN(t, &lan)
 
 	fakeProbe(t)
 	out, _ := homelabCmd(t, root, "", "adguard", "check")
-	if !strings.Contains(out, "Their DNS, or your router's DNS setting: 10.0.0.16") || !strings.Contains(out, "DHCP reservation") {
+	if !strings.Contains(out, "Their DNS, or your router's DNS setting: 10.0.0.30") || !strings.Contains(out, "DHCP reservation") {
 		t.Errorf("no address to give:\n%s", out)
 	}
 
-	fakeProbe(t, "10.0.0.16:53")
+	fakeProbe(t, "10.0.0.30:53")
 	out, _ = homelabCmd(t, root, "", "adguard", "check")
-	for _, w := range []string{"No address on your home network answers", "Automatic", "nothing on your home network reaches it at 10.0.0.16", "Local Network"} {
+	for _, w := range []string{"No address on your home network answers", "Automatic", "nothing on your home network reaches it at 10.0.0.30", "Local Network"} {
 		if !strings.Contains(out, w) {
 			t.Errorf("never reached: no %q in:\n%s", w, out)
 		}

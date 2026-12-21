@@ -97,10 +97,10 @@ func TestProblem(t *testing.T) {
 		{"published on loopback is no drift", Record{}, Look{LAN: "192.168.1.23", Bound: "127.0.0.1", Answers: true}, ""},
 		// The owner's house, Nov 30: AdGuard Home answered on the Mac but nothing on the home network reached
 		// it, and with no address recorded yet nothing said so.
-		{"never reached from the house, nothing recorded", Record{}, Look{LAN: "10.0.0.16", Here: true},
-			"nothing on your home network reaches it at 10.0.0.16"},
-		{"never reached, but Tailscale devices have their way in", Record{}, Look{LAN: "10.0.0.16", Here: true, Tailnet: "100.64.0.7"}, ""},
-		{"down on the Mac too: AdGuard Home's own check says so", Record{}, Look{LAN: "10.0.0.16"}, ""},
+		{"never reached from the house, nothing recorded", Record{}, Look{LAN: "10.0.0.30", Here: true},
+			"nothing on your home network reaches it at 10.0.0.30"},
+		{"never reached, but Tailscale devices have their way in", Record{}, Look{LAN: "10.0.0.30", Here: true, Tailnet: "100.64.0.7"}, ""},
+		{"down on the Mac too: AdGuard Home's own check says so", Record{}, Look{LAN: "10.0.0.30"}, ""},
 	} {
 		c.now.Machine = "this Mac"
 		got := Problem(c.rec, c.now)
@@ -128,7 +128,7 @@ func TestProblem(t *testing.T) {
 		t.Errorf("published on an address that left, a PC: %s", p)
 	}
 	// Never reached from the house: what to do now, the way round it, and OrbStack's own switch only on OrbStack.
-	unreached := Look{LAN: "10.0.0.16", Here: true, Machine: "this Mac"}
+	unreached := Look{LAN: "10.0.0.30", Here: true, Machine: "this Mac"}
 	p := Problem(Record{}, unreached)
 	for _, w := range []string{"answers on this Mac itself", "Automatic", "homelab install tailnet-dns", "have this Mac answer the house itself: homelab adguard relay on"} {
 		if !strings.Contains(p, w) {
@@ -162,14 +162,14 @@ func TestDevicesSaysWhichAddressToGiveTheDevices(t *testing.T) {
 		now  Look
 		want Devices
 	}{
-		{"the house reaches it", Record{}, Look{LAN: "10.0.0.16", Here: true, Answers: true},
-			Devices{LAN: "10.0.0.16", LANAnswers: true, Here: true}},
-		{"the house can't", Record{}, Look{LAN: "10.0.0.16", Here: true, Machine: "this Mac"},
-			Devices{LAN: "10.0.0.16", Here: true}},
-		{"set up with another address", Record{LAN: "10.0.0.9", Network: "10.0.0.0/24"}, Look{LAN: "10.0.0.16", Here: true, Answers: true, Machine: "this Mac"},
-			Devices{LAN: "10.0.0.16", LANAnswers: true, Here: true, Recorded: "10.0.0.9"}},
-		{"with Tailscale", Record{Tailnet: "100.64.0.7"}, Look{LAN: "10.0.0.16", Here: true, Answers: true, Tailnet: "100.64.0.7"},
-			Devices{LAN: "10.0.0.16", LANAnswers: true, Here: true, Tailnet: "100.64.0.7"}},
+		{"the house reaches it", Record{}, Look{LAN: "10.0.0.30", Here: true, Answers: true},
+			Devices{LAN: "10.0.0.30", LANAnswers: true, Here: true}},
+		{"the house can't", Record{}, Look{LAN: "10.0.0.30", Here: true, Machine: "this Mac"},
+			Devices{LAN: "10.0.0.30", Here: true}},
+		{"set up with another address", Record{LAN: "10.0.0.9", Network: "10.0.0.0/24"}, Look{LAN: "10.0.0.30", Here: true, Answers: true, Machine: "this Mac"},
+			Devices{LAN: "10.0.0.30", LANAnswers: true, Here: true, Recorded: "10.0.0.9"}},
+		{"with Tailscale", Record{Tailnet: "100.64.0.7"}, Look{LAN: "10.0.0.30", Here: true, Answers: true, Tailnet: "100.64.0.7"},
+			Devices{LAN: "10.0.0.30", LANAnswers: true, Here: true, Tailnet: "100.64.0.7"}},
 	} {
 		got := c.rec.Devices(c.now)
 		want := c.want
@@ -178,14 +178,14 @@ func TestDevicesSaysWhichAddressToGiveTheDevices(t *testing.T) {
 			t.Errorf("%s: %+v, want %+v", c.name, got, want)
 		}
 	}
-	if d := (Record{}).Devices(Look{LAN: "10.0.0.16", Here: true}); d.Problem == "" {
+	if d := (Record{}).Devices(Look{LAN: "10.0.0.30", Here: true}); d.Problem == "" {
 		t.Error("the house can't reach it, and the page wouldn't say so")
 	}
 	// The engine is told only when it may be the reason.
-	if d := (Record{}).Devices(Look{LAN: "10.0.0.16", Here: true, Engine: "OrbStack"}); d.Engine != "OrbStack" {
+	if d := (Record{}).Devices(Look{LAN: "10.0.0.30", Here: true, Engine: "OrbStack"}); d.Engine != "OrbStack" {
 		t.Errorf("the house can't reach it on OrbStack: %+v", d)
 	}
-	if d := (Record{}).Devices(Look{LAN: "10.0.0.16", Here: true, Answers: true, Engine: "OrbStack"}); d.Engine != "" {
+	if d := (Record{}).Devices(Look{LAN: "10.0.0.30", Here: true, Answers: true, Engine: "OrbStack"}); d.Engine != "" {
 		t.Errorf("an engine named with nothing wrong: %+v", d)
 	}
 }
@@ -357,9 +357,9 @@ func TestBoundAndHereAddr(t *testing.T) {
 	}{
 		{map[string]string{}, "", "127.0.0.1:53"},
 		{map[string]string{"LAN_BIND_IP": "0.0.0.0"}, "", "127.0.0.1:53"},
-		{map[string]string{"LAN_BIND_IP": "10.0.0.16"}, "10.0.0.16", "10.0.0.16:53"},
-		{map[string]string{"LAN_BIND_IP": "10.0.0.16", "ADGUARD_DNS_BIND_IP": "127.0.0.1"}, "127.0.0.1", "127.0.0.1:53"},
-		{map[string]string{"ADGUARD_DNS_BIND_IP": "0.0.0.0", "LAN_BIND_IP": "10.0.0.16"}, "", "127.0.0.1:53"},
+		{map[string]string{"LAN_BIND_IP": "10.0.0.30"}, "10.0.0.30", "10.0.0.30:53"},
+		{map[string]string{"LAN_BIND_IP": "10.0.0.30", "ADGUARD_DNS_BIND_IP": "127.0.0.1"}, "127.0.0.1", "127.0.0.1:53"},
+		{map[string]string{"ADGUARD_DNS_BIND_IP": "0.0.0.0", "LAN_BIND_IP": "10.0.0.30"}, "", "127.0.0.1:53"},
 	} {
 		if b, h := Bound(c.env), HereAddr(c.env); b != c.bound || h != c.here {
 			t.Errorf("%v: bound %q, here %q; want %q, %q", c.env, b, h, c.bound, c.here)
