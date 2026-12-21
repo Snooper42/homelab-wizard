@@ -102,28 +102,14 @@ export function about(secs: number): string {
   return `about ${count(Math.round(secs / 86400), 'day')}`;
 }
 
-/** How far along a library is, where the record can say so: songs with lyrics, videos already lean. Nothing is guessed. */
-export function meterOf(l: library.TidyLibrary): { share: number; words: string } | undefined {
-  if (l.kind === 'music') {
-    const ly = last(l, 'lyrics')?.result;
-    if (!ly) return undefined;
-    const has = n(ly.synced) + n(ly.plain), all = has + n(ly.none) + n(ly.not_found);
-    return all ? { share: has / all, words: 'with lyrics' } : undefined;
-  }
-  if (l.kind === 'movies' || l.kind === 'tv') {
-    const c = l.counts || {}, lean = n(c.lean), all = lean + n(c.bloated) + n(c.queued) + n(l.waiting);
-    return all ? { share: lean / all, words: 'space-optimized' } : undefined;
-  }
-  return undefined;
-}
-
-/** What a library holds, in a few words: "13,929 songs · 520 GB". */
 export function factsOf(l: library.TidyLibrary): string {
   const c = l.counts || {};
   const many = l.kind === 'music' ? n(last(l, 'run')?.result?.in_library) || n(last(l, 'scan')?.result?.files)
     : l.kind === 'movies' || l.kind === 'tv' ? n(c.lean) + n(c.bloated) + n(c.queued) + n(l.waiting)
     : l.kind === 'books' ? n(last(l, 'review')?.result?.books)
-    : l.kind === 'comics' ? n(last(l, 'scan')?.result?.files) : 0;
+    : l.kind === 'comics' ? n(last(l, 'scan')?.result?.files)
+    // Audiobooks' scan: those in many files (to merge) and those one file each already.
+    : l.kind === 'audiobooks' ? n(last(l, 'scan')?.result?.books) + n(last(l, 'scan')?.result?.whole) : 0;
   // Each figure whole (12 GB, never 12 / GB): a narrow tile breaks at the dot.
   return [many ? things(l.kind, many) : '', l.size ? size(l.size) : ''].filter(Boolean).map((f) => f.replace(/ /g, '\u00a0')).join(' · ');
 }

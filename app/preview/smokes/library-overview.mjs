@@ -464,9 +464,17 @@ export const libraryOverviewSmokes = [
     await page.waitForSelector('#tidyNeeds li:has-text("2,402 songs could get lyrics") button:text-is("Add lyrics")', { timeout: 3000 });
     if ((await page.textContent('#tidyNeeds .tidyfoldshow')).trim() !== 'Hide') throw new Error('an open fold does not offer Hide');
     if (await page.locator('#tidyUndo li').count()) throw new Error('opening Needs you opened Undo too');
-    await page.reload();
-    await page.waitForSelector('#tidyNeeds li', { timeout: 5000 });
-    if (await page.locator('#tidyUndo li').count()) throw new Error('Undo opened itself after a reload');
+    // The next visit opens as this one was left: a new page of the same window (one sharing its localStorage). Not a
+    // reload of this one: under CI's load Chromium sometimes drops a file:// page's write across its own reload ('open'
+    // before, nothing after, while another page of it reads 'open'), which the Mac's window never does.
+    const again = await page.context().newPage();
+    const broke = [];
+    again.on('pageerror', (e) => broke.push(String(e)));
+    await again.goto(page.url());
+    await again.waitForSelector('#tidyNeeds li', { timeout: 5000 });
+    if (await again.locator('#tidyUndo li').count()) throw new Error('Undo opened itself on the next visit');
+    if (broke.length) throw new Error('the next visit broke: ' + broke.join('; '));
+    await again.close();
     await page.click('#tidyNeeds .tidyfoldhead');
     if (await page.locator('#tidyNeeds li').count()) throw new Error('Hide left the rows');
     await tidyTab(page, 'Music');

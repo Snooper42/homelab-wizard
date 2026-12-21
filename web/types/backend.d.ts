@@ -1262,6 +1262,7 @@ declare namespace library {
     size?: number;
     seasons?: number;
     formats?: string;
+    issues?: number;
     episodes?: number;
     shrink?: string;
     lyricsKnown?: boolean;
@@ -1279,6 +1280,7 @@ declare namespace library {
     size?: number;
     seasons?: number;
     formats?: string;
+    issues?: number;
     episodes?: number;
     shrink?: string;
     lyricsKnown?: boolean;

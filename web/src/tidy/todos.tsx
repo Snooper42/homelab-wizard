@@ -1,10 +1,7 @@
 // The libraries, as things to do: what each could do now, in the order to do them, and their rows.
 import { hostOnlyJob } from '../mirror';
-import { Hover } from '../parts/Hover';
-import { Row, Rows } from '../parts/Row';
-import type { TidyActions, TidyJob, TidyTab } from './types';
-import { about, count, last, lead, lib, LIBRARIES, n, names, present, reviewApplied, size, tdarrAway, things } from './words';
-import { Go, LibIcon, OnHost } from './shared';
+import type { TidyActions, TidyTab } from './types';
+import { about, count, last, lead, lib, LIBRARIES, n, names, present, reviewApplied, tdarrAway, things } from './words';
 
 /** One thing a library could do now: what, why, what it wins back, and its one button. */
 export interface Todo {
@@ -187,41 +184,6 @@ export function todosFor(l: library.TidyLibrary, d: library.TidyUp, act: TidyAct
 
 /** Whose lines a tab's Recently done shows: its own, music's lyrics, and Audiobooks' the podcasts'. */
 export const ours = (tab: string, kind: string) => kind === tab || (tab === 'music' && kind === 'lyrics') || (tab === 'audiobooks' && kind === 'podcasts');
-
-/** The library a thing on the list belongs to (lyrics are music's), for its name to open; none for the machine's. */
-const opens = (kind: string): TidyTab | undefined => (kind === 'lyrics' ? 'music' : (LIBRARIES as readonly string[]).includes(kind) ? kind as TidyTab : undefined);
-
-/** The list: each thing's mark, words, what it wins back, and its button (off while a job runs). */
-export function TodoRows({ todos, job, pick }: { todos: Todo[]; job: TidyJob | null;
-  /** Overview's queue: each thing's name opens its library. */
-  pick?: (t: TidyTab) => void }) {
-  // One main button, on the first thing to do (the list is in the order to do them), never on one that throws things
-  // away; the rest are there, quieter.
-  const first = todos.findIndex((t) => t.go && !t.go.quiet && !t.go.risky && !t.go.onHost);
-  let warned = 0;
-  while (warned < todos.length && todos[warned].warn) warned++;
-  const order = first > warned ? [...todos.slice(0, warned), todos[first], ...todos.slice(warned, first), ...todos.slice(first + 1)] : todos;
-  const main = first >= 0 ? todos[first] : undefined;
-  // Overview's queue: a thing's name opens its library (its button still does the thing). No second button in the row:
-  // the name is the row's own words, and the row's one button is what it does.
-  const open = (e: MouseEvent) => {
-    const at = e.target as Element;
-    const name = at.closest('.grow > strong');
-    if (!pick || !name || at.closest('button, .helptip')) return;
-    const li = name.closest('li');
-    const k = li?.parentElement ? opens(order[[...li.parentElement.children].indexOf(li)]?.kind || '') : undefined;
-    if (k) pick(k);
-  };
-  const rows = (
-    <Rows kind="fx-rows tidytodo">
-      {order.map((t, i) => (
-        <Row key={t.kind + t.title + i} lead={<LibIcon kind={t.kind} />} title={t.hint ? <>{t.title}<Hover label="" cls="helptip tidyhint" lazy tip={t.hint} /></> : t.title} sub={t.sub} subTone={t.warn ? 'warn' : undefined}
-          end={<>{!!t.gain && <><span class="fx-amount fx-in tidygain">{size(t.gain)}</span><span class="sr"> to win back</span></>}{t.go && (t.go.onHost ? <OnHost /> : <Go label={t.go.label} primary={t === main} job={job} onClick={t.go.run} />)}</>} />
-      ))}
-    </Rows>
-  );
-  return pick ? <div class="tidyqueue" onClick={open}>{rows}</div> : rows;
-}
 
 /** The tools a library needs (a check's needs): ffmpeg for films and TV, Calibre's for books; Python for every one. */
 export const toolFor: Record<string, string[]> = { all: [...LIBRARIES], video: ['movies', 'tv'], books: ['books'] };

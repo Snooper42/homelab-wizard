@@ -23,13 +23,14 @@ async function open(browser, s, look = {}) {
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
-  await page.addInitScript({ content: `window.__MOCK = ${JSON.stringify({ ...mock, ...phoneMock(s.phone), ...look.mock, ...s.mock, host: { ...mock.host, ...look.mock?.host, ...s.mock?.host }, screen: s.screen })};\n${readFileSync(join(here, 'mock.js'), 'utf8')}` });
+  // On the context, not the page: a second page of the window (a smoke's next visit) has the same fake backend.
+  await ctx.addInitScript({ content: `window.__MOCK = ${JSON.stringify({ ...mock, ...phoneMock(s.phone), ...look.mock, ...s.mock, host: { ...mock.host, ...look.mock?.host, ...s.mock?.host }, screen: s.screen })};\n${readFileSync(join(here, 'mock.js'), 'utf8')}` });
   // What happened overnight shows only in the morning: kept hidden in every case but its own (mock.overnight), so a
   // case or a picture is the same whatever the hour it runs at.
   // Library's folded boxes (Needs you, Today, Undo, To do) open, as a person who opened them once sees them; a smoke
   // about the fold itself asks for them folded.
-  if (!s.mock?.folded) await page.addInitScript(() => { try { for (const id of ['tidyNeeds', 'tidyToday', 'tidyUndo', 'tidyTodo', 'tidyDone', 'tidyGenres', 'tidyMissing']) localStorage.setItem('tidy.fold.' + id, 'open'); } catch { /* none */ } });
-  if (!s.mock?.overnight) await page.addInitScript(() => { try { localStorage.setItem('homelab.overnightHidden', new Date().toDateString()); } catch { /* none */ } });
+  if (!s.mock?.folded) await ctx.addInitScript(() => { try { for (const id of ['tidyNeeds', 'tidyToday', 'tidyUndo', 'tidyTodo', 'tidyDone', 'tidyGenres', 'tidyMissing', 'tidyPodcasts']) localStorage.setItem('tidy.fold.' + id, 'open'); } catch { /* none */ } });
+  if (!s.mock?.overnight) await ctx.addInitScript(() => { try { localStorage.setItem('homelab.overnightHidden', new Date().toDateString()); } catch { /* none */ } });
   await page.goto(pathToFileURL(join(root, 'web', 'dist', 'index.html')).href);
   await page.evaluate((c) => document.documentElement.classList.add('preview', ...c), s.phone || []);
   await page.waitForTimeout(600);

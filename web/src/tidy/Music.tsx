@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { ago } from '../format';
 import type { TidyActions, TidyJob } from './types';
-import { count, factsOf, last, size } from './words';
+import { count, last, size } from './words';
 import { Go, LibIcon, OnHost } from './shared';
 import { Fold, FoldRow } from './Fold';
 import { Hover } from '../parts/Hover';
@@ -90,13 +90,13 @@ export function MoreMenu({ l, job, act }: { l: library.TidyLibrary; job: TidyJob
       {open && (
         <ul class="menu tidymoremenu" role="menu" aria-label={`More for this library`}>
           {act.reveal && item(showInWords, () => act.reveal!(l.folder))}
-          {l.kind === 'books' ? item('Review again', () => act.run('books', 'review'), running) : item('Scan again', () => act.run(l.kind, 'scan'), running)}
+          {l.kind === 'books' ? item('Review again', () => act.run('books', 'review'), running)
+            // Comics' check needs Comic Vine's key: until it's added, To do asks for it and there's nothing to check again.
+            : l.kind === 'comics' ? (l.comicVineKey && item('Check again', () => act.run('comics', 'scan'), running))
+              : item('Scan again', () => act.run(l.kind, 'scan'), running)}
           {!l.inUse && item('Hide', () => act.hide(l.kind, true))}
         </ul>
       )}
     </span>
   );
 }
-/** Music's first line: what it holds and its size (the folder is in More › Show in Finder; no figures of space won back: the owner, Dec 20). */
-/** Music's first line: what it holds, its size, and where it is (no figures of space won back: the owner, Dec 20). */
-export const musicLead = (l: library.TidyLibrary) => factsOf(l).replace(/\u00a0/g, ' ');
