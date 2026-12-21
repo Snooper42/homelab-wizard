@@ -2081,9 +2081,19 @@
       /* @__PURE__ */ a3(RestoreTile, { t: o4.restoreTest || {}, due: o4.restoreDue, test }),
       /* @__PURE__ */ a3(Card, { kind: "bkcard", id: "offsiteTile", children: [
         /* @__PURE__ */ a3(CardHead, { title: "Off-site" }),
-        /* @__PURE__ */ a3(CardFigure, { figure: /* @__PURE__ */ a3("span", { class: "value", children: o4.destinationOK ? placeName(o4.destination) : /* @__PURE__ */ a3("span", { class: "warn", children: "Not set" }) }), label: o4.destinationOK ? lastFolder(o4.destination) : "Settings › Backups go to" })
+        /* @__PURE__ */ a3(CardFigure, { figure: /* @__PURE__ */ a3("span", { class: "value", children: o4.destinationOK ? placeName(o4.destination) : /* @__PURE__ */ a3("span", { class: "warn", children: "Not set" }) }), label: o4.destinationOK ? lastFolder(o4.destination) : "Settings › Backups go to" }),
+        leftOut(apps2) && /* @__PURE__ */ a3("p", { class: "bksub", id: "leftOut", children: [
+          "Not backed up: ",
+          leftOut(apps2),
+          /* @__PURE__ */ a3(Hover, { label: "i", cls: "helptip", tip: "The media drive is too large for the nightly backup. Keep a copy of it elsewhere: another drive, Kopia, or a cloud drive." })
+        ] })
       ] })
     ] });
+  }
+  function leftOut(apps2) {
+    if (!apps2) return "";
+    const has = (...ids) => ids.some((id2) => !!apps2[id2]);
+    return [has("navidrome") && "music", has("jellyfin", "plex") && "films"].filter(Boolean).join(", ");
   }
   function copyGroups(o4) {
     const copies = sortedCopies(o4);
