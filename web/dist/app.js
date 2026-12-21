@@ -101,7 +101,7 @@
   var minute = 6e4;
   var errorText = (e3) => String(e3 && e3.message || e3);
 
-  // node_modules/preact/dist/preact.mjs
+  // ../../../../../../home/user/homelab-wizard/node_modules/preact/dist/preact.mjs
   var n;
   var t;
   var r;
@@ -390,7 +390,7 @@
     return n4.__v.__b - t3.__v.__b;
   }, e = /* @__PURE__ */ Symbol(), l = /(PointerCapture)$|Capture$/i, c = 0, a = {}, s = 0;
 
-  // node_modules/preact/hooks/dist/hooks.mjs
+  // ../../../../../../home/user/homelab-wizard/node_modules/preact/hooks/dist/hooks.mjs
   var t2;
   var r2;
   var u2;
@@ -542,7 +542,7 @@
     return "function" == typeof t3 ? t3(n4) : t3;
   }
 
-  // node_modules/preact/jsx-runtime/dist/jsxRuntime.mjs
+  // ../../../../../../home/user/homelab-wizard/node_modules/preact/jsx-runtime/dist/jsxRuntime.mjs
   var f3 = /* @__PURE__ */ Symbol.for("pv");
   var o3 = 0;
   function a3(t3, e3, n4, u3, a4, i3) {
