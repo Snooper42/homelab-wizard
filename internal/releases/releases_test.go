@@ -70,6 +70,39 @@ func TestPlace(t *testing.T) {
 	}
 }
 
+func TestOnLine(t *testing.T) {
+	list := []Release{{Tag: "v4.0.0"}, {Tag: "v3.4.4"}, {Tag: "v3.4.3"}, {Tag: "v30.1"}, {Tag: "v2.9.0"}}
+	tags := func(rs []Release) string {
+		var s []string
+		for _, r := range rs {
+			s = append(s, r.Tag)
+		}
+		return strings.Join(s, " ")
+	}
+	for _, c := range []struct{ ref, want string }{
+		// Pinned to a major: a pull never reaches v4, nor v30 (not v3's).
+		{"ghcr.io/immich-app/immich-server:v3", "v3.4.4 v3.4.3"},
+		{"louislam/uptime-kuma:2@sha256:abc", "v2.9.0"},
+		// A moving or exact tag, or none: every release, as before.
+		{"ghcr.io/advplyr/audiobookshelf:latest", "v4.0.0 v3.4.4 v3.4.3 v30.1 v2.9.0"},
+		{"getmeili/meilisearch:v1.41.0", "v4.0.0 v3.4.4 v3.4.3 v30.1 v2.9.0"},
+		{"localhost:5000/app", "v4.0.0 v3.4.4 v3.4.3 v30.1 v2.9.0"},
+	} {
+		if got := tags(OnLine(c.ref, list)); got != c.want {
+			t.Errorf("OnLine(%q) = %q, want %q", c.ref, got, c.want)
+		}
+	}
+	// Immich on v3.4.3, its tag v3: one release ahead (v3.4.4), not v4.0.0.
+	p := Place("immich", "immich-app/immich", "v3.4.3", OnLine("ghcr.io/immich-app/immich-server:v3", list))
+	if !p.Placed || len(p.Releases) != 1 || p.Releases[0].Tag != "v3.4.4" {
+		t.Errorf("immich: %+v", p)
+	}
+	// On v3's newest: up to date, though v4.0.0 is out.
+	if p := Place("immich", "immich-app/immich", "v3.4.4", OnLine("ghcr.io/immich-app/immich-server:v3", list)); !p.Current() {
+		t.Errorf("immich on v3's newest: %+v", p)
+	}
+}
+
 func TestBrief(t *testing.T) {
 	body := "<!-- template -->\r\n## What's Changed\r\n\r\n* **Fix** the [login](https://x/1) page ![shot](https://x/a.png)\r\n* Faster `search`\r\n---\r\n<details><summary>More</summary>\r\n" + strings.Repeat("x", 300)
 	got := Brief(body, 3)
