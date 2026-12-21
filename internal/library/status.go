@@ -1,5 +1,6 @@
 // Where each library stands beyond its folder: never set up, hidden from Library, or busy with
-// work that must stay in sight; and Games, RomM's ROMs, read and never written.
+// work that must stay in sight; Games, RomM's ROMs, and Podcasts, Audiobookshelf's downloads, read
+// and never written.
 
 package library
 
@@ -20,8 +21,13 @@ import (
 // storage care walks it, and Library only counts what is there.
 const Games = "games"
 
-// Sections are what Library can show and hide: every library, then Games.
-func Sections() []string { return append(slices.Clone(media.Kinds), Games) }
+// Podcasts is Library's eighth section: Audiobookshelf's podcasts folder (${MEDIA_ROOT}/podcasts,
+// a folder each podcast, its episodes in it). Like Games it is not one of media.Kinds: Library
+// only reads what is there; Audiobookshelf downloads into it, and nothing here writes to it.
+const Podcasts = "podcasts"
+
+// Sections are what Library can show and hide: every library, then Games, then Podcasts.
+func Sections() []string { return append(slices.Clone(media.Kinds), Games, Podcasts) }
 
 // TidyGames is the games' folder as Library reads it: whether it is there, and each platform
 // under roms/ with how many games it holds. Nothing in it is ever moved, renamed or opened.
@@ -41,6 +47,38 @@ type TidyPlatform struct {
 	Games int    `json:"games"`
 	// Bios is how many files bios/{platform} holds (counted, never opened or moved).
 	Bios int `json:"bios,omitempty"`
+}
+
+// TidyPodcasts is the podcasts' folder as Library reads it: whether it is there, how many
+// podcasts, their episodes and their size. Nothing in it is ever moved, renamed or opened.
+type TidyPodcasts struct {
+	Folder   string `json:"folder"`
+	Found    bool   `json:"found"`
+	NotSetUp bool   `json:"notSetUp,omitempty"`
+	Hidden   bool   `json:"hidden,omitempty"`
+	Podcasts int    `json:"podcasts"`
+	Episodes int    `json:"episodes"`
+	Size     int64  `json:"size"`
+}
+
+// readPodcasts reads the podcasts' folder: each podcast once, its episodes and their size (the
+// list Library keeps in memory for the page's table). looked: Library has had an answer from
+// Audiobookshelf about its podcasts, so a missing folder is never Not set up.
+func readPodcasts(root string, looked bool) TidyPodcasts {
+	p := TidyPodcasts{Folder: filepath.Join(root, Podcasts)}
+	if fi, err := os.Stat(p.Folder); err != nil || !fi.IsDir() {
+		_, err := os.Stat(root)
+		p.NotSetUp = err == nil && !looked
+		return p
+	}
+	p.Found = true
+	items, _ := collection(p.Folder, Podcasts)
+	for _, it := range items {
+		p.Podcasts++
+		p.Episodes += it.Episodes
+		p.Size += it.Size
+	}
+	return p
 }
 
 // hiddenSections reads TIDY_HIDDEN: the sections Library leaves out, by name, comma separated.

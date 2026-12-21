@@ -1335,6 +1335,15 @@ declare namespace library {
     games: number;
     bios?: number;
   }
+  interface TidyPodcasts {
+    folder: string;
+    found: boolean;
+    notSetUp?: boolean;
+    hidden?: boolean;
+    podcasts: number;
+    episodes: number;
+    size: number;
+  }
   interface TidyRunning {
     lock?: media.Lock | null;
     now: media.Following;
@@ -1364,6 +1373,7 @@ declare namespace library {
     drive?: library.TidyDrive | null;
     podcasts?: media.Run | null;
     games?: library.TidyGames | null;
+    podcastsFolder?: library.TidyPodcasts | null;
   }
   interface TidyVideoOn {
     name: string;

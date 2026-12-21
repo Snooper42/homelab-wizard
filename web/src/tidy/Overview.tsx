@@ -33,6 +33,7 @@ export function Overview({ d, job, act, review, pick, placing, folders }: { d: l
 /** How many files a library holds, in its own word (13,932 songs, 356 films); nothing before it's been read. */
 function held(d: library.TidyUp, k: string): string {
   if (k === 'games') return d.games?.games ? things('games', d.games.games) : '';
+  if (k === 'podcasts') return d.podcastsFolder?.podcasts ? things('podcasts', d.podcastsFolder.podcasts) : '';
   return (factsOf(lib(d, k)).split(' · ')[0] || '').replace(/\u00a0/g, ' ').replace(/^\d.*\b(GB|MB|TB|KB|bytes)$/, '');
 }
 
@@ -70,7 +71,7 @@ function Drive({ d }: { d: library.TidyUp }) {
   const dr = d.drive;
   // Unplugged, there's nothing to measure: the libraries' rows say Drive not plugged in.
   if (!dr?.total || d.checks.some((c) => c.id === 'drive' && !c.ok)) return null;
-  const parts = shown(d).filter((k) => k !== 'games' && lib(d, k)?.size).map((k) => ({ kind: k, name: names[k], bytes: lib(d, k).size! }));
+  const parts = shown(d).filter((k) => k !== 'games' && k !== 'podcasts' && lib(d, k)?.size).map((k) => ({ kind: k, name: names[k], bytes: lib(d, k).size! }));
   const name = dr.name || 'Drive';
   const segs = segments({ total: dr.total, free: dr.free, name, parts });
   return (

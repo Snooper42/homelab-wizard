@@ -1333,7 +1333,7 @@
   function Rows({ kind, children }) {
     return /* @__PURE__ */ a3("ul", { class: "alertlist" + (kind ? " " + kind : ""), children });
   }
-  function Row({ dot, lead: lead2, title, sub, subTone, children, end, when: when3, whenTitle, whenPlain, onOpen, openLabel, pressed }) {
+  function Row({ dot, lead: lead2, title, sub, subTone, children, end, when: when4, whenTitle, whenPlain, onOpen, openLabel, pressed }) {
     const Box3 = onOpen ? "span" : "div";
     const body = /* @__PURE__ */ a3($2, { children: [
       dot !== void 0 && /* @__PURE__ */ a3("span", { class: "dot " + dot }),
@@ -1344,7 +1344,7 @@
         children
       ] }),
       end,
-      when3 !== void 0 && /* @__PURE__ */ a3("span", { class: whenPlain ? "when" : "when muted", title: whenTitle, children: when3 })
+      when4 !== void 0 && /* @__PURE__ */ a3("span", { class: whenPlain ? "when" : "when muted", title: whenTitle, children: when4 })
     ] });
     if (!onOpen) return /* @__PURE__ */ a3("li", { children: body });
     return /* @__PURE__ */ a3("li", { class: "opens" + (pressed ? " on" : ""), children: /* @__PURE__ */ a3("button", { type: "button", class: "rowopen", "aria-pressed": pressed, onClick: onOpen, children: [
@@ -1705,13 +1705,13 @@
     return `Stopped until ${day4}${clockText(t3)}`;
   }
   function stoppedByItself(a4, now2 = /* @__PURE__ */ new Date()) {
-    let when3 = "";
+    let when4 = "";
     if (a4.stoppedAt) {
       const t3 = new Date(a4.stoppedAt);
       const days = Math.round((at(now2, 0, 0).getTime() - at(t3, 0, 0).getTime()) / 864e5);
-      when3 = days <= 0 ? ` at ${clockText(t3)}` : days === 1 ? ` yesterday, ${clockText(t3)}` : days < 7 ? ` ${dayText(t3, { weekday: "short" })}, ${clockText(t3)}` : ` ${dayText(t3, { month: "short", day: "numeric" })}`;
+      when4 = days <= 0 ? ` at ${clockText(t3)}` : days === 1 ? ` yesterday, ${clockText(t3)}` : days < 7 ? ` ${dayText(t3, { weekday: "short" })}, ${clockText(t3)}` : ` ${dayText(t3, { month: "short", day: "numeric" })}`;
     }
-    return `Stopped${when3}${a4.stoppedWhy ? ": " + a4.stoppedWhy : ""}`;
+    return `Stopped${when4}${a4.stoppedWhy ? ": " + a4.stoppedWhy : ""}`;
   }
   function stoppedNext(a4, held3, paused = false, now2 = /* @__PURE__ */ new Date()) {
     if (a4.state !== "stopped") return ["", ""];
@@ -1943,11 +1943,11 @@
     ] }) }) : due ? /* @__PURE__ */ a3("span", { class: "warn", children: "Due" }) : null;
     const record2 = runs2.slice(-6).reverse().map((r3) => `${dayText(new Date(r3.when), { day: "numeric", month: "short" })}: ${r3.passed ? "passed" : "failed"}${r3.seconds ? " in " + tookText(r3.seconds) : ""}`);
     const figure = failed ? "Failed" : !never(t3.lastTest) ? "Passed" : skipped ? "Not ready" : "Never";
-    const when3 = failed ? newest2.when : never(t3.lastTest) ? "" : t3.lastTest;
+    const when4 = failed ? newest2.when : never(t3.lastTest) ? "" : t3.lastTest;
     return /* @__PURE__ */ a3(Card, { kind: "bkcard", id: "restoreTile", title: record2.length ? `Restore drills on record (${runs2.length}):
 ` + record2.join("\n") : void 0, children: [
       /* @__PURE__ */ a3(CardHead, { title: "Restore test" }),
-      /* @__PURE__ */ a3(CardFigure, { figure: /* @__PURE__ */ a3("span", { class: "value" + (failed ? " bad" : ""), children: figure }), label: when3 ? ago(when3) : void 0 }),
+      /* @__PURE__ */ a3(CardFigure, { figure: /* @__PURE__ */ a3("span", { class: "value" + (failed ? " bad" : ""), children: figure }), label: when4 ? ago(when4) : void 0 }),
       sub && /* @__PURE__ */ a3("p", { class: "bksub", children: sub }),
       test && /* @__PURE__ */ a3("div", { class: "bkactions", children: /* @__PURE__ */ a3("button", { id: "restoreTest", class: "small", onClick: test, children: "Test a restore" }) })
     ] });
@@ -2541,7 +2541,7 @@
       }
     );
   }
-  function Machine({ id: id2, name, free, total, purgeable, low, filling, line, u: u3, extra, memory: memory2, memoryUsed, appsMemory, disk: disk2 }) {
+  function Machine({ id: id2, name, free, total, purgeable, low, filling, line, u: u3, extra: extra2, memory: memory2, memoryUsed, appsMemory, disk: disk2 }) {
     const used = total ? Math.min(100, Math.max(1, Math.round(100 * (1 - free / total)))) : 0;
     const segs = segments(disk2);
     const inUse = memoryUsed && memoryUsed >= (appsMemory || 0) ? memoryUsed : appsMemory;
@@ -2562,7 +2562,7 @@
       ] }) : "—" }),
       /* @__PURE__ */ a3("div", { class: "antline muted", children: [
         line,
-        extra
+        extra2
       ] }),
       /* @__PURE__ */ a3("div", { class: "antfoot ovmachine", children: [
         total ? /* @__PURE__ */ a3("span", { class: "ovbar diskline" + (diskTone({ low, filling }) ? " " + diskTone({ low, filling }) : ""), children: [
@@ -9491,8 +9491,8 @@
   }
 
   // web/src/status/CrashNote.tsx
-  function day(when3, now2 = /* @__PURE__ */ new Date()) {
-    const d3 = new Date(when3);
+  function day(when4, now2 = /* @__PURE__ */ new Date()) {
+    const d3 = new Date(when4);
     const start2 = (x3) => new Date(x3.getFullYear(), x3.getMonth(), x3.getDate()).getTime();
     const days = Math.round((start2(now2) - start2(d3)) / 864e5);
     if (days <= 0) return "today";
@@ -9813,8 +9813,8 @@
     if (!p3.placed) return { now: now2, label: "Newest", newest: p3.releases[0].tag, tone: "", why: p3.running ? "" : "Its image does not say which version it runs now." };
     return { now: now2, label: "Newest", newest: p3.releases[0].tag + (n4 > 1 ? ` · ${n4} releases` : ""), tone: "warn", why: "" };
   }
-  var day2 = (when3) => {
-    const d3 = new Date(when3);
+  var day2 = (when4) => {
+    const d3 = new Date(when4);
     return isNaN(d3.getTime()) || d3.getFullYear() < 2e3 ? "" : dayText(d3, { day: "numeric", month: "short", year: "numeric" });
   };
   function ReleaseNotes({ version, load: load2, onUpdate, onCancel, open: open4 }) {
@@ -11399,8 +11399,8 @@
     return a4.reach ? a4.reach === "away" : !!entry2?.public;
   }
   function doneSub(e3) {
-    const when3 = ago(e3.at);
-    return `${when3.charAt(0).toUpperCase()}${when3.slice(1)}, by ${e3.who}`;
+    const when4 = ago(e3.at);
+    return `${when4.charAt(0).toUpperCase()}${when4.slice(1)}, by ${e3.who}`;
   }
   var dayWords = { mon: "Mondays", tue: "Tuesdays", wed: "Wednesdays", thu: "Thursdays", fri: "Fridays", sat: "Saturdays", sun: "Sundays" };
   function weekdaysText(days) {
@@ -13309,9 +13309,9 @@
     const updates = switching2.updates ?? !a4.held;
     const days = a4.updateDays || [], ownDays = switching2.sundays ?? days.length > 0;
     const daysText = switching2.sundays || !days.length ? "Sundays" : weekdaysText(days);
-    const when3 = !updates ? "off" : ownDays ? "days" : "nightly";
+    const when4 = !updates ? "off" : ownDays ? "days" : "nightly";
     const pick = (v3) => {
-      if (v3 === when3) return;
+      if (v3 === when4) return;
       if (v3 === "off") {
         on2.setting("updates", false);
         return;
@@ -13323,7 +13323,7 @@
     const rows2 = [];
     if (version) rows2.push(/* @__PURE__ */ a3(Row, { title: "Version", end: /* @__PURE__ */ a3("span", { class: "version", title: a4.image, children: version }) }, "version"));
     if (container) {
-      rows2.push(/* @__PURE__ */ a3(Row, { title: "Schedule", end: /* @__PURE__ */ a3("span", { class: "updwhen" + (busy3 || "updates" in switching2 || "sundays" in switching2 ? " busy" : ""), children: /* @__PURE__ */ a3(Segmented, { label: "When it updates", value: when3, pick, options: [["nightly", "Nightly"], ["days", `${daysText} only`], ["off", "Off"]] }) }) }, "when"));
+      rows2.push(/* @__PURE__ */ a3(Row, { title: "Schedule", end: /* @__PURE__ */ a3("span", { class: "updwhen" + (busy3 || "updates" in switching2 || "sundays" in switching2 ? " busy" : ""), children: /* @__PURE__ */ a3(Segmented, { label: "When it updates", value: when4, pick, options: [["nightly", "Nightly"], ["days", `${daysText} only`], ["off", "Off"]] }) }) }, "when"));
     }
     if (a4.updatedAt) {
       rows2.push(/* @__PURE__ */ a3(
@@ -13777,9 +13777,9 @@
     }
     return { months: months2, interest: Math.round(interest * 100) / 100, ok: true };
   }
-  function payDown(debts, extra, way) {
+  function payDown(debts, extra2, way) {
     const live = debts.filter((d3) => d3.balance > 5e-3).map((d3) => ({ ...d3, b: d3.balance }));
-    const budget = live.reduce((t3, d3) => t3 + d3.monthly, 0) + Math.max(0, extra);
+    const budget = live.reduce((t3, d3) => t3 + d3.monthly, 0) + Math.max(0, extra2);
     const order2 = [];
     let interest = 0, month3 = 0;
     while (live.some((d3) => d3.b > 5e-3)) {
@@ -16531,13 +16531,13 @@
           /* @__PURE__ */ a3(Rows, { kind: "fx-rows", children: shown11.map((t3) => {
             const a4 = L2.account[t3.account];
             const plain4 = !!t3.to || !!t3.splits?.length, waits2 = !!t3.review;
-            const when3 = `${t3.date === v3.today ? "Today" : dayShort(t3.date)} · ${t3.to ? `${a4?.name || t3.account} → ${L2.account[t3.to]?.name || t3.to}` : a4?.name || t3.account}`;
+            const when4 = `${t3.date === v3.today ? "Today" : dayShort(t3.date)} · ${t3.to ? `${a4?.name || t3.account} → ${L2.account[t3.to]?.name || t3.to}` : a4?.name || t3.account}`;
             return /* @__PURE__ */ a3(
               Row,
               {
                 lead: /* @__PURE__ */ a3(TxMark, { t: t3, categories: v3.categories }),
                 title: txTitle(t3, L2),
-                sub: when3,
+                sub: when4,
                 when: /* @__PURE__ */ a3(Amount, { value: t3.amount, sign: t3.amount > 0, tone: t3.amount > 0 && !t3.to ? "in" : "", form: "full", currency: a4?.currency }),
                 whenPlain: true,
                 end: /* @__PURE__ */ a3("span", { class: "fx-reviewbtns" + (plain4 ? " plain" : ""), children: [
@@ -18937,11 +18937,11 @@
   }
   function PayMore({ v: v3, L: L2, shown: shown11, owing }) {
     const [text3, setText] = s2("");
-    const extra = Math.max(0, parseAmount(text3) || 0) * paydaysAMonth(v3);
+    const extra2 = Math.max(0, parseAmount(text3) || 0) * paydaysAMonth(v3);
     const debts = owing.filter((p3) => p3.monthly > 0).map((p3) => ({ id: p3.account, balance: p3.balance, rate: p3.rate || 0, monthly: p3.monthly }));
-    const one = shown11 && extra > 0 ? amortize(shown11.balance, shown11.rate || 0, shown11.monthly + extra) : null;
-    const ways = debts.length > 1 && extra > 0 ? ["avalanche", "snowball"].map((w2) => ({ w: w2, s: payDown(debts, extra, w2) })) : [];
-    const when3 = (n4) => {
+    const one = shown11 && extra2 > 0 ? amortize(shown11.balance, shown11.rate || 0, shown11.monthly + extra2) : null;
+    const ways = debts.length > 1 && extra2 > 0 ? ["avalanche", "snowball"].map((w2) => ({ w: w2, s: payDown(debts, extra2, w2) })) : [];
+    const when4 = (n4) => {
       const d3 = new Date(+v3.today.slice(0, 4), +v3.today.slice(5, 7) - 1 + n4, 1);
       return `${monthName(`${d3.getFullYear()}-${String(d3.getMonth() + 1).padStart(2, "0")}-01`).slice(0, 3)} ${d3.getFullYear()}`;
     };
@@ -18954,14 +18954,14 @@
           /* @__PURE__ */ a3("input", { inputmode: "decimal", "aria-label": "More a paycheck", value: text3, placeholder: "100", onInput: (e3) => setText(e3.target.value) })
         ] }),
         " more a paycheck",
-        extra > 0 && ` (about ${money(extra)} a month)`
+        extra2 > 0 && ` (about ${money(extra2)} a month)`
       ] }),
       /* @__PURE__ */ a3("p", { class: "fx-sub", role: "status", children: [
         !one && "Type an amount to see what it saves. Nothing is saved.",
         one && shown11 && (one.ok ? /* @__PURE__ */ a3($2, { children: [
           name(shown11.account),
           " paid off ",
-          when3(one.months),
+          when4(one.months),
           shown11.months ? `, ${plural(shown11.months - one.months, "month")} sooner` : "",
           shown11.interest ? `, ${money(Math.max(0, shown11.interest - one.interest))} less interest` : "",
           "."
@@ -18978,11 +18978,11 @@
         " ",
         s3.ok ? /* @__PURE__ */ a3($2, { children: [
           "all paid off ",
-          when3(s3.months),
+          when4(s3.months),
           ", ",
           money(s3.interest),
           " interest. In turn: ",
-          s3.order.map((o4) => `${name(o4.id)} ${when3(o4.month)}`).join(", "),
+          s3.order.map((o4) => `${name(o4.id)} ${when4(o4.month)}`).join(", "),
           "."
         ] }) : "never all paid off at that."
       ] }, w2)) })
@@ -20258,11 +20258,11 @@
     const low = values.reduce((m3, x3, i3) => x3 < values[m3] ? i3 : m3, 0);
     const last3 = values[values.length - 1];
     const change = last3 - values[0];
-    const when3 = days === 365 ? "last year" : `last ${words6}`;
+    const when4 = days === 365 ? "last year" : `last ${words6}`;
     return /* @__PURE__ */ a3(
       Widget,
       {
-        title: `${a4.name}, ${when3}`,
+        title: `${a4.name}, ${when4}`,
         span: "all",
         kind: "fx-trend fx-lookback",
         open: openAccount && (() => openAccount(a4.id)),
@@ -20295,7 +20295,7 @@
               height: 200,
               format: tick,
               onPick: openDay && ((i3) => openDay(steps[i3])),
-              label: `${a4.name} at the end of each day over the ${when3}: lowest ${money(values[low])} on ${dayShort(steps[low])}${openDay ? ". A day clicked opens it on the calendar" : ""}, ${money(last3)} today`,
+              label: `${a4.name} at the end of each day over the ${when4}: lowest ${money(values[low])} on ${dayShort(steps[low])}${openDay ? ". A day clicked opens it on the calendar" : ""}, ${money(last3)} today`,
               tip: (i3) => /* @__PURE__ */ a3($2, { children: [
                 /* @__PURE__ */ a3("strong", { children: dayShort(steps[i3]) }),
                 /* @__PURE__ */ a3("br", {}),
@@ -20638,7 +20638,7 @@
     const accounts = (v3.plan.accounts || []).filter((a4) => a4.holdings?.length);
     const ever = !!v3.plan.holdingsRead;
     if (!accounts.length && !read2) return null;
-    const when3 = readWhen(v3.plan.holdingsRead, v3.today);
+    const when4 = readWhen(v3.plan.holdingsRead, v3.today);
     const canAdd = !!(add && find2);
     const button = /* @__PURE__ */ a3($2, { children: [
       canAdd && !adding2 && /* @__PURE__ */ a3("button", { type: "button", class: "small", disabled: state5.busy, onClick: () => setAdding(true), children: "Add a holding" }),
@@ -20682,7 +20682,7 @@
       "Investments ",
       /* @__PURE__ */ a3("span", { class: "fx-sub", children: [
         "from Ghostfolio",
-        when3 ? `, ${when3}` : ""
+        when4 ? `, ${when4}` : ""
       ] })
     ] }), span: "all", kind: "fx-invest", actions: button, children: [
       form2,
@@ -24872,10 +24872,10 @@ ${pays}
   function Away() {
     const at2 = new Date(offlineSince());
     const today = at2.toDateString() === (/* @__PURE__ */ new Date()).toDateString();
-    const when3 = at2.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) + (today ? "" : ", " + at2.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" }));
+    const when4 = at2.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) + (today ? "" : ", " + at2.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" }));
     return /* @__PURE__ */ a3($2, { children: [
       "Offline: as of ",
-      when3,
+      when4,
       ". Changes stay on this phone and go to the homelab when it answers."
     ] });
   }
@@ -25388,7 +25388,7 @@ ${pays}
   draw6();
 
   // web/src/tidy/words.ts
-  var names3 = { music: "Music", books: "Books", movies: "Movies", tv: "TV", audiobooks: "Audiobooks", comics: "Comics", games: "Games", inbox: "Downloads", scrubber: "Leftovers", tdarr: "Tdarr", arr: "Downloads" };
+  var names3 = { music: "Music", books: "Books", movies: "Movies", tv: "TV", audiobooks: "Audiobooks", comics: "Comics", games: "Games", podcasts: "Podcasts", inbox: "Downloads", scrubber: "Leftovers", tdarr: "Tdarr", arr: "Downloads" };
   var titles = {
     "music scan": "Scanning your music",
     "music run": "Tidying your music",
@@ -25479,10 +25479,11 @@ ${pays}
   }
   var LIBRARIES = ["music", "movies", "tv", "books", "audiobooks", "comics"];
   var present = (d3) => LIBRARIES.filter((k3) => !d3 || d3.libraries.some((l3) => l3.kind === k3 && !l3.hidden));
-  var SECTIONS = [...LIBRARIES, "games"];
-  var shown10 = (d3) => [...present(d3), ...d3?.games && !d3.games.hidden ? ["games"] : []];
-  var hiddenOf = (d3) => d3 ? SECTIONS.filter((k3) => k3 === "games" ? !!d3.games?.hidden : d3.libraries.some((l3) => l3.kind === k3 && l3.hidden)) : [];
-  var folderOf = (d3, k3) => k3 === "games" ? d3.games : lib(d3, k3);
+  var SECTIONS = [...LIBRARIES, "games", "podcasts"];
+  var extra = (d3, k3) => (k3 === "games" ? d3.games : k3 === "podcasts" ? d3.podcastsFolder : void 0) || void 0;
+  var shown10 = (d3) => [...present(d3), ...["games", "podcasts"].filter((k3) => d3 && extra(d3, k3) && !extra(d3, k3).hidden)];
+  var hiddenOf = (d3) => d3 ? SECTIONS.filter((k3) => k3 === "games" || k3 === "podcasts" ? !!extra(d3, k3)?.hidden : d3.libraries.some((l3) => l3.kind === k3 && l3.hidden)) : [];
+  var folderOf = (d3, k3) => k3 === "games" || k3 === "podcasts" ? extra(d3, k3) : lib(d3, k3);
   function standing(d3, k3) {
     const l3 = folderOf(d3, k3);
     if (!l3 || l3.found) return "";
@@ -25490,7 +25491,7 @@ ${pays}
     return awayBecause(d3, l3) === "drive" ? "Drive not plugged in" : "Folder not found";
   }
   var ORGANIZED = ["music", "movies", "tv", "books", "audiobooks"];
-  var unit = { games: ["game", "games"], movies: ["film", "films"], tv: ["episode", "episodes"], books: ["book", "books"], audiobooks: ["audiobook", "audiobooks"], music: ["song", "songs"], comics: ["comic", "comics"] };
+  var unit = { games: ["game", "games"], movies: ["film", "films"], tv: ["episode", "episodes"], books: ["book", "books"], audiobooks: ["audiobook", "audiobooks"], music: ["song", "songs"], comics: ["comic", "comics"], podcasts: ["podcast", "podcasts"] };
   var things = (kind, v3) => count(v3, unit[kind][0], unit[kind][1]);
   var lead = (s3) => s3[0].toUpperCase() + s3.slice(1);
   function tdarrAway(l3) {
@@ -25510,7 +25511,7 @@ ${pays}
   }
   var tabNow = (t3) => t3 === "inbox" ? "overview" : t3 === "lyrics" ? "music" : ["overview", ...SECTIONS].includes(t3) ? t3 : "overview";
   function mediaTypeOf(job2) {
-    if (LIBRARIES.includes(job2.kind)) return job2.kind;
+    if (LIBRARIES.includes(job2.kind) || job2.kind === "podcasts") return job2.kind;
     const into2 = job2.args?.[0] || "";
     return job2.kind === "inbox" && job2.action === "organize" && LIBRARIES.includes(into2) ? into2 : "inbox";
   }
@@ -26172,7 +26173,7 @@ ${pays}
     }
     return out;
   }
-  var ours = (tab3, kind) => kind === tab3 || tab3 === "music" && kind === "lyrics" || tab3 === "audiobooks" && kind === "podcasts";
+  var ours = (tab3, kind) => kind === tab3 || tab3 === "music" && kind === "lyrics";
   var toolFor = { all: [...LIBRARIES], video: ["movies", "tv"], books: ["books"] };
   var TOOLS = /* @__PURE__ */ new Set(["python", "ffmpeg", "calibredb"]);
   var dropTitle = (fix, name) => fix.toLowerCase().startsWith(`install ${name.toLowerCase()}: `) ? fix.slice(`install ${name}: `.length) : fix;
@@ -26383,14 +26384,14 @@ ${pays}
     const ib = d3.inbox;
     const folders = ib.folders || [];
     const gone = new Set(ib.gone || []);
-    const when3 = ib.when || "arrive";
+    const when4 = ib.when || "arrive";
     const add = async () => {
       const p3 = await act.pickFolder?.();
-      if (p3 && !folders.includes(p3)) act.inbox([...folders, p3], when3);
+      if (p3 && !folders.includes(p3)) act.inbox([...folders, p3], when4);
     };
     const other = T2(Elsewhere);
     const waits2 = busy2(job2) || !!other;
-    const state5 = (f4) => gone.has(f4) ? "Not there now: plug in its drive" : !ib.watching ? "Not watched: the homelab's background work is off in Settings" : when3 === "manual" ? "Tidied when you press Tidy up now" : when3 === "daily" ? "Tidied once a day, after 3 AM" : "Watched: tidied as things arrive";
+    const state5 = (f4) => gone.has(f4) ? "Not there now: plug in its drive" : !ib.watching ? "Not watched: the homelab's background work is off in Settings" : when4 === "manual" ? "Tidied when you press Tidy up now" : when4 === "daily" ? "Tidied once a day, after 3 AM" : "Watched: tidied as things arrive";
     return /* @__PURE__ */ a3(Widget, { title: "Drop anything here", span: "all", kind: "tidyinbox", children: [
       /* @__PURE__ */ a3("fieldset", { class: "tidyinboxset", disabled: waits2, children: [
         /* @__PURE__ */ a3(Rows, { kind: "fx-rows tidytodo", children: [
@@ -26401,7 +26402,7 @@ ${pays}
               title: folderName(f4),
               sub: `${f4} · ${state5(f4)}`,
               subTone: gone.has(f4) ? "warn" : void 0,
-              end: folders.length > 1 && /* @__PURE__ */ a3("button", { class: "small", "aria-label": `Remove ${folderName(f4)}`, onClick: () => act.inbox(folders.filter((x3) => x3 !== f4), when3), children: "Remove" })
+              end: folders.length > 1 && /* @__PURE__ */ a3("button", { class: "small", "aria-label": `Remove ${folderName(f4)}`, onClick: () => act.inbox(folders.filter((x3) => x3 !== f4), when4), children: "Remove" })
             },
             f4
           )),
@@ -26409,7 +26410,7 @@ ${pays}
         ] }),
         /* @__PURE__ */ a3("div", { class: "tidyinboxwhen", children: [
           /* @__PURE__ */ a3("span", { class: "muted", children: "Tidy up" }),
-          /* @__PURE__ */ a3(Segmented, { label: "When what's in these folders is filed", value: when3, pick: (v3) => act.inbox(folders, v3), options: WHENS })
+          /* @__PURE__ */ a3(Segmented, { label: "When what's in these folders is filed", value: when4, pick: (v3) => act.inbox(folders, v3), options: WHENS })
         ] })
       ] }),
       /* @__PURE__ */ a3("div", { class: "tidyinboxgo", children: /* @__PURE__ */ a3("button", { class: "small", onClick: () => act.settings(), children: "More in Settings…" }) }),
@@ -26705,6 +26706,7 @@ ${pays}
   }
   function held2(d3, k3) {
     if (k3 === "games") return d3.games?.games ? things("games", d3.games.games) : "";
+    if (k3 === "podcasts") return d3.podcastsFolder?.podcasts ? things("podcasts", d3.podcastsFolder.podcasts) : "";
     return (factsOf(lib(d3, k3)).split(" · ")[0] || "").replace(/\u00a0/g, " ").replace(/^\d.*\b(GB|MB|TB|KB|bytes)$/, "");
   }
   function Libraries({ d: d3, act, pick }) {
@@ -26738,7 +26740,7 @@ ${pays}
   function Drive({ d: d3 }) {
     const dr = d3.drive;
     if (!dr?.total || d3.checks.some((c4) => c4.id === "drive" && !c4.ok)) return null;
-    const parts3 = shown10(d3).filter((k3) => k3 !== "games" && lib(d3, k3)?.size).map((k3) => ({ kind: k3, name: names3[k3], bytes: lib(d3, k3).size }));
+    const parts3 = shown10(d3).filter((k3) => k3 !== "games" && k3 !== "podcasts" && lib(d3, k3)?.size).map((k3) => ({ kind: k3, name: names3[k3], bytes: lib(d3, k3).size }));
     const name = dr.name || "Drive";
     const segs = segments({ total: dr.total, free: dr.free, name, parts: parts3 });
     return /* @__PURE__ */ a3(Card, { kind: "tidydrivecard", id: "tidyDrive", children: [
@@ -26775,7 +26777,7 @@ ${pays}
   }
 
   // web/src/tidy/Standing.tsx
-  var comesWith = { comics: "Its folder comes with Komga or Kavita", games: "Its folder comes with RomM" };
+  var comesWith = { comics: "Its folder comes with Komga or Kavita", games: "Its folder comes with RomM", podcasts: "Its folder comes with Audiobookshelf" };
   function Standing({ d: d3, kind, act }) {
     const l3 = folderOf(d3, kind), word = standing(d3, kind);
     if (!l3 || !word) return null;
@@ -26998,7 +27000,7 @@ ${pays}
       /* @__PURE__ */ a3(AlbumTable, { act })
     ] });
   }
-  function MoreMenu({ l: l3, job: job2, act }) {
+  function MoreMenu({ l: l3, job: job2, act, check }) {
     const [open4, setOpen] = s2(false);
     y2(() => {
       if (!open4) return;
@@ -27024,7 +27026,7 @@ ${pays}
       /* @__PURE__ */ a3("button", { type: "button", class: "btn", "aria-haspopup": "menu", "aria-expanded": open4, onClick: () => setOpen(!open4), children: "More ▾" }),
       open4 && /* @__PURE__ */ a3("ul", { class: "menu tidymoremenu", role: "menu", "aria-label": `More for this library`, children: [
         act.reveal && item(showIn, () => act.reveal(l3.folder)),
-        l3.kind === "games" ? null : l3.kind === "books" ? item("Review again", () => act.run("books", "review"), running5) : l3.kind === "comics" ? l3.comicVineKey && item("Check again", () => act.run("comics", "scan"), running5) : item("Scan again", () => act.run(l3.kind, "scan"), running5),
+        l3.kind === "games" ? null : l3.kind === "podcasts" ? check && item("Check again", () => act.run("podcasts", "tend"), running5) : l3.kind === "books" ? item("Review again", () => act.run("books", "review"), running5) : l3.kind === "comics" ? l3.comicVineKey && item("Check again", () => act.run("comics", "scan"), running5) : item("Scan again", () => act.run(l3.kind, "scan"), running5),
         !l3.inUse && item("Hide", () => act.hide(l3.kind, true))
       ] })
     ] });
@@ -27326,33 +27328,6 @@ ${pays}
       t3.kind + t3.title + i3
     )) });
   }
-  function PodcastsFold({ d: d3 }) {
-    const p3 = d3.podcasts;
-    if (!p3) return null;
-    const r3 = p3.result || {};
-    const many = n3(r3.podcasts);
-    if (p3.ok && !many) return null;
-    const behind = r3.behind || [];
-    const how = "Every half hour Library asks Audiobookshelf for any new episode it missed, and turns auto-download back on where a failing feed turned it off.";
-    const sub = !p3.ok ? /* @__PURE__ */ a3("span", { class: "warn", children: "Not answering" }) : /* @__PURE__ */ a3($2, { children: [
-      count(many, "podcast"),
-      " · ",
-      behind.length ? /* @__PURE__ */ a3("span", { class: "warn", children: [
-        behind.length,
-        " behind"
-      ] }) : "all keeping up"
-    ] });
-    return /* @__PURE__ */ a3(Fold2, { id: "tidyPodcasts", kind: "tidypodcasts", head: "Podcasts", sub, children: !p3.ok ? /* @__PURE__ */ a3(FoldRow, { lead: /* @__PURE__ */ a3(LibIcon, { kind: "podcasts" }), name: "Audiobookshelf isn't answering", sub: /* @__PURE__ */ a3("span", { class: "warn", children: [
-      "Looked ",
-      ago(p3.at)
-    ] }) }) : behind.length ? behind.map((b) => /* @__PURE__ */ a3(FoldRow, { lead: /* @__PURE__ */ a3(LibIcon, { kind: "podcasts" }), name: b.title, sub: /* @__PURE__ */ a3("span", { class: "warn", children: b.why }) }, b.title)) : /* @__PURE__ */ a3(FoldRow, { lead: /* @__PURE__ */ a3(LibIcon, { kind: "podcasts" }), name: /* @__PURE__ */ a3($2, { children: [
-      many === 1 ? "Keeping up" : "All keeping up",
-      /* @__PURE__ */ a3(Hover, { label: "", cls: "helptip tidyhint", lazy: true, tip: how })
-    ] }), end: /* @__PURE__ */ a3("span", { class: "muted", children: [
-      "Looked ",
-      ago(p3.at)
-    ] }) }) });
-  }
   function ShelfPage({ l: l3, d: d3, job: job2, act, rows: rows2 }) {
     const main2 = rows2.find((t3) => t3.go && !t3.go.quiet && !t3.go.risky && !t3.go.onHost);
     const ab = l3.kind === "audiobooks";
@@ -27360,7 +27335,6 @@ ${pays}
     return /* @__PURE__ */ a3("div", { class: "tidymusic tidyshelf", children: [
       /* @__PURE__ */ a3("div", { class: "tidyfolds", children: [
         /* @__PURE__ */ a3(TodoFold, { rows: rows2, job: job2, main: main2 }),
-        ab && /* @__PURE__ */ a3(PodcastsFold, { d: d3 }),
         /* @__PURE__ */ a3(DoneWidget, { d: d3, job: job2, act, kind: l3.kind, boxed: true, max: 6 })
       ] }),
       ab ? /* @__PURE__ */ a3(
@@ -27410,17 +27384,17 @@ ${pays}
   function LibraryTab({ kind, d: d3, job: job2, act, review: review2, reviewError: reviewError2, reloadReview, skip: skip2, toggle: toggle2, pick, reviewing: reviewing2 }) {
     const l3 = lib(d3, kind);
     const todos = todosFor(l3, d3, act, review2, pick);
-    const extra = [];
+    const extra2 = [];
     if (kind === "music" && l3.found) {
       const genres = last2(l3, "genres");
-      if (!genres || n3(genres.result?.to_fix) > 0) extra.push({ kind: "music", title: n3(genres?.result?.to_fix) ? `${count(n3(genres.result.to_fix), "song")} outside your 14 genres` : "Fold every song into one of your 14 genres", sub: "", hint: "Looks first: you see the list before anything changes", go: { label: "Check genres", run: () => act.run("music", "genres"), quiet: true } });
-      if ((l3.stage === "swapped" || l3.stage === "verified" || l3.stage === "freed") && !last2(l3, "navidrome-cleanup")?.ok) extra.push({ kind: "music", title: "Tidy Navidrome after the swap", sub: "", hint: "A full scan, and the old paths it still lists removed", go: { label: "Tidy Navidrome", run: () => act.run("music", "navidrome-cleanup"), quiet: true } });
-      if (!last2(l3, "playlists")?.ok) extra.push({ kind: "music", title: "A smart playlist for each genre", sub: "", hint: "Navidrome fills them by itself as music is added", go: { label: "Make playlists", run: () => act.run("music", "playlists"), quiet: true } });
+      if (!genres || n3(genres.result?.to_fix) > 0) extra2.push({ kind: "music", title: n3(genres?.result?.to_fix) ? `${count(n3(genres.result.to_fix), "song")} outside your 14 genres` : "Fold every song into one of your 14 genres", sub: "", hint: "Looks first: you see the list before anything changes", go: { label: "Check genres", run: () => act.run("music", "genres"), quiet: true } });
+      if ((l3.stage === "swapped" || l3.stage === "verified" || l3.stage === "freed") && !last2(l3, "navidrome-cleanup")?.ok) extra2.push({ kind: "music", title: "Tidy Navidrome after the swap", sub: "", hint: "A full scan, and the old paths it still lists removed", go: { label: "Tidy Navidrome", run: () => act.run("music", "navidrome-cleanup"), quiet: true } });
+      if (!last2(l3, "playlists")?.ok) extra2.push({ kind: "music", title: "A smart playlist for each genre", sub: "", hint: "Navidrome fills them by itself as music is added", go: { label: "Make playlists", run: () => act.run("music", "playlists"), quiet: true } });
       const lr = last2(l3, "lyrics"), ly = lr?.result;
       if (lr && ly) {
         const parts3 = [["synced", "time-synced"], ["plain", "plain"], ["none", "without lyrics"], ["not_found", "without online lyrics yet"]].filter(([key9]) => n3(ly[key9]) > 0).map(([key9, words6], i3) => `${i3 ? n3(ly[key9]).toLocaleString() : count(n3(ly[key9]), "song")} ${words6}`);
         const found2 = n3(ly.to_clean) ? `${count(n3(ly.to_clean), "song")} with two languages on one line` : "none with two languages on one line";
-        extra.push({
+        extra2.push({
           kind: "lyrics",
           title: "Lyrics",
           sub: `Checked ${ago(lr.at)}`,
@@ -27434,7 +27408,7 @@ ${pays}
     if (gaps && kind !== "tv") {
       const list = scan?.missing_list || [];
       const where = list.slice(0, 3).map((g3) => `${g3.show}${g3.season === 0 ? " specials" : g3.season ? " season " + g3.season : ""}: ${g3.episodes.slice(0, 6).join(", ")}${g3.episodes.length > 6 ? "…" : ""}`).join(" · ");
-      extra.push({
+      extra2.push({
         kind: "tv",
         title: `${count(gaps, "episode")} ${gaps === 1 ? "is" : "are"} missing from ${count(new Set(list.map((g3) => g3.show)).size, "show")}`,
         sub: where + (list.length > 3 ? ` · and ${count(list.length - 3, "season")} more` : ""),
@@ -27442,7 +27416,7 @@ ${pays}
       });
     }
     if ((kind === "movies" || kind === "tv") && l3.found && !d3.activity.some((a4) => a4.kind === "arr")) {
-      extra.push({ kind: "inbox", title: kind === "tv" ? "Auto-file new TV downloads" : "Auto-file new movie downloads", sub: "They find and download; it's renamed and filed here", go: { label: "Turn on…", quiet: true, run: () => act.ask({ title: "File the downloads in Library?", action: "Turn on", lead: "Sonarr, Radarr, and Lidarr keep finding and downloading; they stop renaming files and stop moving finished downloads into the libraries. They're filed here instead, so the two never rename each other's files.", go: () => act.run("arr", "apply") }) } });
+      extra2.push({ kind: "inbox", title: kind === "tv" ? "Auto-file new TV downloads" : "Auto-file new movie downloads", sub: "They find and download; it's renamed and filed here", go: { label: "Turn on…", quiet: true, run: () => act.ask({ title: "File the downloads in Library?", action: "Turn on", lead: "Sonarr, Radarr, and Lidarr keep finding and downloading; they stop renaming files and stop moving finished downloads into the libraries. They're filed here instead, so the two never rename each other's files.", go: () => act.run("arr", "apply") }) } });
     }
     const tools = l3.found ? toolsRow(d3, act, (needs) => needs === "all" || (toolFor[needs] || []).includes(kind)) : [];
     const listing = kind === "books" && !l3.noCalibre && (!!reviewing2 || reviewApplied(l3));
@@ -27477,19 +27451,19 @@ ${pays}
               reloadReview,
               skip: skip2,
               toggle: toggle2,
-              rows: [...tools, ...todos.filter((t3) => !t3.shrink && t3 !== look4), ...extra, ...l3.noCalibre ? [] : genreRow]
+              rows: [...tools, ...todos.filter((t3) => !t3.shrink && t3 !== look4), ...extra2, ...l3.noCalibre ? [] : genreRow]
             }
           )
         ] });
       }
       return /* @__PURE__ */ a3(FolderGone.Provider, { value: !l3.found, children: [
         /* @__PURE__ */ a3(Standing, { d: d3, kind, act }),
-        l3.found && /* @__PURE__ */ a3(VideoPage, { l: l3, d: d3, job: job2, act, pace: d3.settings.TIDY_TDARR_PACE, rows: [...tools, ...todos.filter((t3) => !t3.shrink), ...extra, ...genreRow] })
+        l3.found && /* @__PURE__ */ a3(VideoPage, { l: l3, d: d3, job: job2, act, pace: d3.settings.TIDY_TDARR_PACE, rows: [...tools, ...todos.filter((t3) => !t3.shrink), ...extra2, ...genreRow] })
       ] });
     }
     if (kind === "music") return /* @__PURE__ */ a3(FolderGone.Provider, { value: !l3.found, children: [
       /* @__PURE__ */ a3(Standing, { d: d3, kind, act }),
-      l3.found && /* @__PURE__ */ a3(MusicPage, { l: l3, d: d3, job: job2, act, rows: [...tools, ...todos.filter((t3) => !t3.shrink), ...extra] })
+      l3.found && /* @__PURE__ */ a3(MusicPage, { l: l3, d: d3, job: job2, act, rows: [...tools, ...todos.filter((t3) => !t3.shrink), ...extra2] })
     ] });
     return /* @__PURE__ */ a3(FolderGone.Provider, { value: !l3.found, children: [
       /* @__PURE__ */ a3(Standing, { d: d3, kind, act }),
@@ -27661,6 +27635,51 @@ ${pays}
     ] });
   }
 
+  // web/src/tidy/Podcasts.tsx
+  function podcastTodos(d3) {
+    const p3 = d3.podcasts;
+    if (!p3) return [];
+    if (!p3.ok) return [{ kind: "podcasts", title: "Audiobookshelf", sub: "Not answering", warn: true, hint: `Looked ${ago(p3.at)}` }];
+    return (p3.result?.behind || []).map((b) => ({ kind: "podcasts", title: b.title, sub: b.why, warn: true }));
+  }
+  function podcastsLead(d3) {
+    const f4 = d3.podcastsFolder;
+    if (!f4?.found || !f4.podcasts) return "";
+    return [count(f4.podcasts, "podcast"), f4.size ? size(f4.size) : ""].filter(Boolean).join(" · ");
+  }
+  var when3 = (secs) => secs ? ago(new Date(secs * 1e3).toISOString()) : "";
+  function PodcastsTab({ d: d3, job: job2, act }) {
+    const f4 = d3.podcastsFolder;
+    if (!f4) return null;
+    return /* @__PURE__ */ a3($2, { children: [
+      /* @__PURE__ */ a3(Standing, { d: d3, kind: "podcasts", act }),
+      f4.found && /* @__PURE__ */ a3("div", { class: "tidymusic tidyshelf tidypodcastpage", children: [
+        /* @__PURE__ */ a3("div", { class: "tidyfolds", children: [
+          /* @__PURE__ */ a3(TodoFold, { rows: podcastTodos(d3), job: job2 }),
+          /* @__PURE__ */ a3(DoneWidget, { d: d3, job: job2, act, kind: "podcasts", boxed: true, max: 6 })
+        ] }),
+        /* @__PURE__ */ a3(
+          ItemTable,
+          {
+            act,
+            kind: "podcasts",
+            one: "podcast",
+            label: "Podcasts",
+            cls: "tidypodcasttable",
+            find: "Find a podcast",
+            empty: "No podcasts here yet.",
+            cols: [
+              { sort: "title", label: "Podcast", cell: (it) => it.title },
+              { label: "Episodes", r: true, cell: (it) => n3(it.episodes) ? n3(it.episodes).toLocaleString() : "" },
+              { sort: "size", label: "Size", r: true, cell: (it) => it.size ? size(it.size) : "" },
+              { sort: "added", label: "Latest episode", r: true, cell: (it) => n3(it.episodes) ? when3(it.added) : "" }
+            ]
+          }
+        )
+      ] })
+    ] });
+  }
+
   // web/src/tidy/Tidy.tsx
   var kindName3 = (k3) => k3 === "auto" ? "Each where it belongs" : names3[k3] || k3;
   function StagingCard({ staged: staged2, tab: tab3, act, job: job2 }) {
@@ -27718,6 +27737,7 @@ ${pays}
   }
   function pageLead(d3, tab3) {
     if (tab3 === "games") return d3.games?.found && d3.games.games ? things("games", d3.games.games) : "";
+    if (tab3 === "podcasts") return podcastsLead(d3);
     const l3 = lib(d3, tab3);
     return l3?.found ? videoLead(l3) : "";
   }
@@ -27738,8 +27758,9 @@ ${pays}
           d3 && tab3 !== "overview" && pageLead(d3, tab3) && /* @__PURE__ */ a3("p", { class: "lead", children: pageLead(d3, tab3) })
         ] }),
         /* @__PURE__ */ a3("div", { class: "toolbar tidytools", children: [
-          d3 && tab3 !== "overview" && tab3 !== "games" && lib(d3, tab3)?.found && /* @__PURE__ */ a3(MoreMenu, { l: lib(d3, tab3), job: job2, act }),
+          d3 && tab3 !== "overview" && tab3 !== "games" && tab3 !== "podcasts" && lib(d3, tab3)?.found && /* @__PURE__ */ a3(MoreMenu, { l: lib(d3, tab3), job: job2, act }),
           d3 && tab3 === "games" && d3.games?.found && /* @__PURE__ */ a3(MoreMenu, { l: { kind: "games", folder: d3.games.folder }, job: job2, act }),
+          d3 && tab3 === "podcasts" && d3.podcastsFolder?.found && /* @__PURE__ */ a3(MoreMenu, { l: { kind: "podcasts", folder: d3.podcastsFolder.folder }, check: !!d3.podcasts, job: job2, act }),
           act.choose && !organizing && /* @__PURE__ */ a3("button", { type: "button", class: "btn", title: "Or drop files on Library", onClick: act.choose, children: "Choose files…" }),
           /* @__PURE__ */ a3("button", { type: "button", class: "btn tidyfoldersbtn" + (folders ? " on" : ""), "aria-expanded": folders, title: "The folders watched, and when they're tidied", onClick: () => setFolders(!folders), children: "Folders and when…" }),
           d3 && /* @__PURE__ */ a3(Elsewhere.Provider, { value: other ? jobTitle(other.kind, other.action, other.flags || []) : "", children: /* @__PURE__ */ a3(Go, { label: "Tidy up now", job: job2, onClick: () => act.run("inbox", "scan", ["--apply"]) }) })
@@ -27796,7 +27817,7 @@ ${pays}
           /* @__PURE__ */ a3("button", { class: "small", onClick: p3.reload, children: "Try again" })
         ] })
       ] }),
-      !d3 ? !p3.error && /* @__PURE__ */ a3(Empty, { children: "Reading…" }) : /* @__PURE__ */ a3(Elsewhere.Provider, { value: other ? jobTitle(other.kind, other.action, other.flags || []) : "", children: /* @__PURE__ */ a3(Demoted.Provider, { value: organizing || !!job2 && stateOf2(job2) === "paused", children: /* @__PURE__ */ a3("div", { class: "finbody tidybody tidydrop", children: tab3 === "games" ? /* @__PURE__ */ a3(GamesTab, { d: d3, act }) : tab3 === "overview" || !lib(d3, tab3) ? /* @__PURE__ */ a3(Overview2, { d: d3, job: job2, act, review: p3.review, pick: p3.pick, placing: p3.placing, folders }) : /* @__PURE__ */ a3(LibraryTab, { kind: tab3, d: d3, job: job2, act, review: p3.review, reviewError: p3.reviewError, reloadReview: p3.reloadReview, skip: p3.skip, toggle: p3.toggle, pick: p3.pick, reviewing: p3.reviewing }) }) }) }),
+      !d3 ? !p3.error && /* @__PURE__ */ a3(Empty, { children: "Reading…" }) : /* @__PURE__ */ a3(Elsewhere.Provider, { value: other ? jobTitle(other.kind, other.action, other.flags || []) : "", children: /* @__PURE__ */ a3(Demoted.Provider, { value: organizing || !!job2 && stateOf2(job2) === "paused", children: /* @__PURE__ */ a3("div", { class: "finbody tidybody tidydrop", children: tab3 === "games" ? /* @__PURE__ */ a3(GamesTab, { d: d3, act }) : tab3 === "podcasts" ? /* @__PURE__ */ a3(PodcastsTab, { d: d3, job: job2, act }) : tab3 === "overview" || !lib(d3, tab3) ? /* @__PURE__ */ a3(Overview2, { d: d3, job: job2, act, review: p3.review, pick: p3.pick, placing: p3.placing, folders }) : /* @__PURE__ */ a3(LibraryTab, { kind: tab3, d: d3, job: job2, act, review: p3.review, reviewError: p3.reviewError, reloadReview: p3.reloadReview, skip: p3.skip, toggle: p3.toggle, pick: p3.pick, reviewing: p3.reviewing }) }) }) }),
       job2 && !job2.ended && !jobHere && /* @__PURE__ */ a3(JobBar, { job: job2, stop: act.stop, open: () => p3.pick(mediaTypeOf(job2) === "inbox" ? "overview" : mediaTypeOf(job2)) })
     ] });
   }
@@ -28000,8 +28021,8 @@ ${pays}
         open: (url) => {
           Promise.resolve(go().Open(url)).catch(showError);
         },
-        inbox: (folders, when3) => {
-          Promise.resolve(go().TidySetInbox(folders, when3)).then((d4) => {
+        inbox: (folders, when4) => {
+          Promise.resolve(go().TidySetInbox(folders, when4)).then((d4) => {
             tidyData.set(d4);
             draw7();
           }).catch(showError);

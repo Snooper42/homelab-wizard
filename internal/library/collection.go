@@ -112,13 +112,16 @@ var collections = struct {
 	by map[string]collected
 }{by: map[string]collected{}}
 
-// collectionFolder is where a library's items are: its folder, or for games RomM's roms/.
+// collectionFolder is where a library's items are: its folder, for games RomM's roms/, for
+// podcasts Audiobookshelf's podcasts folder.
 func collectionFolder(root, kind string) (string, error) {
 	env := core.Env(root)
 	home, _ := os.UserHomeDir()
 	switch {
 	case kind == Games:
 		return filepath.Join(mediaRoot(env, home), Games, "roms"), nil
+	case kind == Podcasts:
+		return filepath.Join(mediaRoot(env, home), Podcasts), nil
 	case slices.Contains(media.Kinds, kind):
 		return media.Library(env, home, kind), nil
 	}
@@ -436,6 +439,31 @@ func comicFiles(dir string) (int, int64) {
 	return n, size
 }
 
+// episodeFiles is a podcast's episodes (its audio files, depth folders deep; a link is never one),
+// their size, and when the newest of them was written (Unix seconds).
+func episodeFiles(dir string, depth int) (n int, size, newest int64) {
+	sub, files := dirs(dir)
+	for _, f := range files {
+		if !slices.Contains(audioExts, strings.ToLower(filepath.Ext(f.Name()))) {
+			continue
+		}
+		info, err := f.Info()
+		if err != nil {
+			continue
+		}
+		n++
+		size += info.Size()
+		newest = max(newest, info.ModTime().Unix())
+	}
+	if depth > 1 {
+		for _, d := range sub {
+			sn, ss, sw := episodeFiles(filepath.Join(dir, d.Name()), depth-1)
+			n, size, newest = n+sn, size+ss, max(newest, sw)
+		}
+	}
+	return n, size, newest
+}
+
 // lyricWords is the lyrics check's word on each song it has read (synced, plain, instrumental, none), by
 // path: its own record (~/.homelab-media/lyrics-songs.json), read only. Most lyrics are written into the
 // songs, so a .lrc count alone says almost every album has none.
@@ -597,6 +625,18 @@ func readCollection(folder, kind string) []TidyItem {
 			add(d.Name(), d.Name(), plural(issues, "issue"), modOf(d), dir)
 			it := &items[len(items)-1]
 			it.Issues, it.Size = issues, size
+		}
+	case Podcasts:
+		// A folder each podcast, its episodes in it (or a level down): how many, their size, and when the newest came.
+		for _, d := range top {
+			dir := filepath.Join(folder, d.Name())
+			eps, size, newest := episodeFiles(dir, 2)
+			if newest == 0 {
+				newest = modOf(d)
+			}
+			add(d.Name(), d.Name(), plural(eps, "episode"), newest, dir)
+			it := &items[len(items)-1]
+			it.Episodes, it.Size = eps, size
 		}
 	case Games:
 		// roms/{platform}/: each game once (countGames' rule), never BIOS or saves.

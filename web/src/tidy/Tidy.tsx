@@ -18,6 +18,7 @@ import { LibraryTab } from './LibraryTab';
 import { MoreMenu } from './Music';
 import { videoLead } from './Video';
 import { GamesTab } from './Games';
+import { PodcastsTab, podcastsLead } from './Podcasts';
 
 const kindName = (k: string) => (k === 'auto' ? 'Each where it belongs' : names[k] || k);
 
@@ -62,6 +63,7 @@ function StagingCard({ staged, tab, act, job }: { staged: app.TidyStaged[]; tab:
  * that's away or not set up (its card says so), and never the whole Library's count of what needs your OK. */
 function pageLead(d: library.TidyUp, tab: TidyTab): string {
   if (tab === 'games') return d.games?.found && d.games.games ? things('games', d.games.games) : '';
+  if (tab === 'podcasts') return podcastsLead(d);
   const l = lib(d, tab);
   return l?.found ? videoLead(l) : '';
 }
@@ -85,8 +87,9 @@ export function TidyScreen(p: TidyProps) {
         {/* A section from the sidebar is titled with its name alone, as Home's pages are: no trail (parts/Crumbs.tsx). */}
         <div><h1>{tab === 'overview' ? 'Library' : names[tab]}</h1>{d && tab === 'overview' && frontLead(d) && <p class="lead">{frontLead(d)}</p>}{d && tab !== 'overview' && pageLead(d, tab) && <p class="lead">{pageLead(d, tab)}</p>}</div>
         <div class="toolbar tidytools">
-          {d && tab !== 'overview' && tab !== 'games' && lib(d, tab)?.found && <MoreMenu l={lib(d, tab)} job={job} act={act} />}
+          {d && tab !== 'overview' && tab !== 'games' && tab !== 'podcasts' && lib(d, tab)?.found && <MoreMenu l={lib(d, tab)} job={job} act={act} />}
           {d && tab === 'games' && d.games?.found && <MoreMenu l={{ kind: 'games', folder: d.games.folder }} job={job} act={act} />}
+          {d && tab === 'podcasts' && d.podcastsFolder?.found && <MoreMenu l={{ kind: 'podcasts', folder: d.podcastsFolder.folder }} check={!!d.podcasts} job={job} act={act} />}
           {act.choose && !organizing && <button type="button" class="btn" title="Or drop files on Library" onClick={act.choose}>Choose files…</button>}
           <button type="button" class={'btn tidyfoldersbtn' + (folders ? ' on' : '')} aria-expanded={folders} title="The folders watched, and when they're tidied" onClick={() => setFolders(!folders)}>Folders and when…</button>
           {d && <Elsewhere.Provider value={other ? jobTitle(other.kind, other.action, other.flags || []) : ''}><Go label="Tidy up now" job={job} onClick={() => act.run('inbox', 'scan', ['--apply'])} /></Elsewhere.Provider>}
@@ -108,7 +111,7 @@ export function TidyScreen(p: TidyProps) {
       {!d ? (!p.error && <Empty>Reading…</Empty>) : (
         <Elsewhere.Provider value={other ? jobTitle(other.kind, other.action, other.flags || []) : ''}>
           <Demoted.Provider value={organizing || (!!job && stateOf(job) === 'paused')}><div class="finbody tidybody tidydrop">
-            {tab === 'games' ? <GamesTab d={d} act={act} /> : tab === 'overview' || !lib(d, tab) ? <Overview d={d} job={job} act={act} review={p.review} pick={p.pick} placing={p.placing} folders={folders} />
+            {tab === 'games' ? <GamesTab d={d} act={act} /> : tab === 'podcasts' ? <PodcastsTab d={d} job={job} act={act} /> : tab === 'overview' || !lib(d, tab) ? <Overview d={d} job={job} act={act} review={p.review} pick={p.pick} placing={p.placing} folders={folders} />
               : <LibraryTab kind={tab} d={d} job={job} act={act} review={p.review} reviewError={p.reviewError} reloadReview={p.reloadReview} skip={p.skip} toggle={p.toggle} pick={p.pick} reviewing={p.reviewing} />}
           </div></Demoted.Provider>
         </Elsewhere.Provider>

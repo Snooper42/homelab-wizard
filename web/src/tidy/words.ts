@@ -1,7 +1,7 @@
 // The Library screen's words and figures, worked out from Tidy Up's record: no drawing here.
 import type { TidyJob, TidyTab } from './types';
 
-export const names: Record<string, string> = { music: 'Music', books: 'Books', movies: 'Movies', tv: 'TV', audiobooks: 'Audiobooks', comics: 'Comics', games: 'Games', inbox: 'Downloads', scrubber: 'Leftovers', tdarr: 'Tdarr', arr: 'Downloads' };
+export const names: Record<string, string> = { music: 'Music', books: 'Books', movies: 'Movies', tv: 'TV', audiobooks: 'Audiobooks', comics: 'Comics', games: 'Games', podcasts: 'Podcasts', inbox: 'Downloads', scrubber: 'Leftovers', tdarr: 'Tdarr', arr: 'Downloads' };
 /** What each job is called while it runs: "Scanning your films". */
 const titles: Record<string, string> = {
   'music scan': 'Scanning your music', 'music run': 'Tidying your music', 'music finalize': 'Swapping in your cleaned library',
@@ -65,14 +65,17 @@ export const LIBRARIES = ['music', 'movies', 'tv', 'books', 'audiobooks', 'comic
 /** The libraries this homelab has, less those hidden: every one, but a Mac older than this window (one the mirror draws)
  * sends five, without comics. */
 export const present = (d: library.TidyUp | null) => LIBRARIES.filter((k) => !d || d.libraries.some((l) => l.kind === k && !l.hidden));
-/** Library's sections: the libraries, then Games (RomM's ROMs, read only, not one of the engines' libraries). */
-export const SECTIONS = [...LIBRARIES, 'games'] as const;
-/** The sections Library lists: the libraries present, and Games once the Mac reads it, less those hidden. */
-export const shown = (d: library.TidyUp | null): TidyTab[] => [...present(d), ...(d?.games && !d.games.hidden ? ['games' as const] : [])];
+/** Library's sections: the libraries, then Games (RomM's ROMs) and Podcasts (Audiobookshelf's), read only, not engines' libraries. */
+export const SECTIONS = [...LIBRARIES, 'games', 'podcasts'] as const;
+/** Games' or Podcasts' folder as the Mac reads it: none from a Mac older than the section. */
+const extra = (d: library.TidyUp, k: string): { folder: string; found: boolean; notSetUp?: boolean; hidden?: boolean } | undefined =>
+  (k === 'games' ? d.games : k === 'podcasts' ? d.podcastsFolder : undefined) || undefined;
+/** The sections Library lists: the libraries present, and Games and Podcasts once the Mac reads them, less those hidden. */
+export const shown = (d: library.TidyUp | null): TidyTab[] => [...present(d), ...(['games', 'podcasts'] as const).filter((k) => d && extra(d, k) && !extra(d, k)!.hidden)];
 /** The sections hidden (TIDY_HIDDEN), for Show. */
-export const hiddenOf = (d: library.TidyUp | null): string[] => (d ? SECTIONS.filter((k) => (k === 'games' ? !!d.games?.hidden : d.libraries.some((l) => l.kind === k && l.hidden))) : []);
-/** A section's folder, found or not: a library's, or Games'. */
-export const folderOf = (d: library.TidyUp, k: string): { folder: string; found: boolean; notSetUp?: boolean; inUse?: string } | undefined => (k === 'games' ? d.games : lib(d, k));
+export const hiddenOf = (d: library.TidyUp | null): string[] => (d ? SECTIONS.filter((k) => (k === 'games' || k === 'podcasts' ? !!extra(d, k)?.hidden : d.libraries.some((l) => l.kind === k && l.hidden))) : []);
+/** A section's folder, found or not: a library's, Games' or Podcasts'. */
+export const folderOf = (d: library.TidyUp, k: string): { folder: string; found: boolean; notSetUp?: boolean; inUse?: string } | undefined => (k === 'games' || k === 'podcasts' ? extra(d, k) : lib(d, k));
 /** Where a section stands when its folder isn't there, in two or three words; '' when it is. Never Not set up for a
  * library whose drive is away or that ever ran (internal/library's notSetUp): its files aren't taken as gone. */
 export function standing(d: library.TidyUp, k: string): '' | 'Not set up' | 'Drive not plugged in' | 'Folder not found' {
@@ -84,7 +87,7 @@ export function standing(d: library.TidyUp, k: string): '' | 'Not set up' | 'Dri
 /** The libraries files dropped on Library are organized into: every one but comics, which the scan files. */
 export const ORGANIZED: readonly string[] = ['music', 'movies', 'tv', 'books', 'audiobooks'];
 
-export const unit: Record<string, [string, string]> = { games: ['game', 'games'], movies: ['film', 'films'], tv: ['episode', 'episodes'], books: ['book', 'books'], audiobooks: ['audiobook', 'audiobooks'], music: ['song', 'songs'], comics: ['comic', 'comics'] };
+export const unit: Record<string, [string, string]> = { games: ['game', 'games'], movies: ['film', 'films'], tv: ['episode', 'episodes'], books: ['book', 'books'], audiobooks: ['audiobook', 'audiobooks'], music: ['song', 'songs'], comics: ['comic', 'comics'], podcasts: ['podcast', 'podcasts'] };
 export const things = (kind: string, v: number) => count(v, unit[kind][0], unit[kind][1]);
 export const lead = (s: string) => s[0].toUpperCase() + s.slice(1);
 
@@ -120,7 +123,7 @@ export const tabNow = (t: string): TidyTab => (t === 'inbox' ? 'overview' : t ==
 /** The library a job is about (Adding lyrics is never on TV): its own kind, or for Organize the
  * library it files into; the inbox's are Overview's. */
 export function mediaTypeOf(job: { kind: string; action: string; args?: string[] }): string {
-  if ((LIBRARIES as readonly string[]).includes(job.kind)) return job.kind;
+  if ((LIBRARIES as readonly string[]).includes(job.kind) || job.kind === 'podcasts') return job.kind;
   const into = job.args?.[0] || '';
   return job.kind === 'inbox' && job.action === 'organize' && (LIBRARIES as readonly string[]).includes(into) ? into : 'inbox';
 }

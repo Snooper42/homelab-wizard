@@ -93,7 +93,7 @@ func TestSetHiddenRefusesALibraryInUse(t *testing.T) {
 	for i := range d.Libraries {
 		d.Libraries[i].InUse = inUse(d.Libraries[i], nil)
 	}
-	if err := SetHidden(d, []string{"comics", "games", "Games"}, save); err != nil || saved["TIDY_HIDDEN"] != "comics,games" {
+	if err := SetHidden(d, []string{"comics", "games", "Games", "podcasts"}, save); err != nil || saved["TIDY_HIDDEN"] != "comics,games,podcasts" {
 		t.Errorf("%v %v", err, saved)
 	}
 	for _, busy := range []string{"music", "tv"} {
@@ -118,5 +118,36 @@ func TestSetHiddenRefusesALibraryInUse(t *testing.T) {
 	}
 	if inUse(TidyLibrary{Kind: "books"}, &media.Lock{Kind: "books"}) == "" {
 		t.Error("a library a job runs on can be hidden")
+	}
+}
+
+// Podcasts' folder: how many, their episodes and size; Not set up only while its drive is there
+// and Library has never had an answer from Audiobookshelf (then it's away, never Not set up).
+func TestReadPodcasts(t *testing.T) {
+	root := t.TempDir()
+	collections.Lock()
+	collections.by = map[string]collected{}
+	collections.Unlock()
+	if p := readPodcasts(root, false); p.Found || !p.NotSetUp {
+		t.Errorf("no podcasts folder: %+v", p)
+	}
+	if p := readPodcasts(root, true); p.Found || p.NotSetUp {
+		t.Errorf("no folder, but Audiobookshelf answered about its podcasts: %+v", p)
+	}
+	if p := readPodcasts(filepath.Join(root, "away"), false); p.Found || p.NotSetUp {
+		t.Errorf("drive away: %+v", p)
+	}
+	for _, f := range []string{"The Daily/a.mp3", "The Daily/b.mp3", "Serial/s01e01.m4a", "Serial/cover.jpg"} {
+		p := filepath.Join(root, "podcasts", f)
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte("abc"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	p := readPodcasts(root, false)
+	if !p.Found || p.NotSetUp || p.Podcasts != 2 || p.Episodes != 3 || p.Size != 9 || !strings.HasSuffix(p.Folder, "podcasts") {
+		t.Errorf("%+v", p)
 	}
 }

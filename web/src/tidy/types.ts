@@ -1,7 +1,7 @@
 // What the Library screen's parts share: the tabs, a job as its events said, what a click asks for, and the question sheet's shape.
 import { type Tone } from '../parts/Row';
 
-export type TidyTab = 'overview' | 'music' | 'movies' | 'tv' | 'books' | 'audiobooks' | 'comics' | 'games';
+export type TidyTab = 'overview' | 'music' | 'movies' | 'tv' | 'books' | 'audiobooks' | 'comics' | 'games' | 'podcasts';
 
 /** A running (or just finished) job, as its events said. */
 export interface TidyJob {

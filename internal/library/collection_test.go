@@ -387,3 +387,40 @@ func TestItemsComicIssuesAndSize(t *testing.T) {
 		t.Errorf("Empty: %+v", e)
 	}
 }
+
+// Podcasts: a row each podcast, its episodes (audio files, a level down too; a link, its cover and
+// notes aren't episodes), their size, and when the newest came; never anything outside the folder.
+func TestItemsPodcastEpisodesSizeAndNewest(t *testing.T) {
+	root, media := collectionHome(t)
+	daily := filepath.Join(media, "podcasts", "The Daily")
+	touch(t, filepath.Join(daily, "Ep 1.mp3"), 72*time.Hour)
+	touch(t, filepath.Join(daily, "Ep 2.M4A"), 2*time.Hour)
+	touch(t, filepath.Join(daily, "cover.jpg"), 72*time.Hour)
+	touch(t, filepath.Join(daily, "notes.txt"), time.Minute)
+	touch(t, filepath.Join(media, "podcasts", "Hardcore History", "2024", "Show 70.mp3"), 30*24*time.Hour)
+	touch(t, filepath.Join(media, "podcasts", "Empty", "feed.xml"), 10*24*time.Hour)
+	if err := os.Symlink(filepath.Join(daily, "Ep 1.mp3"), filepath.Join(daily, "Ep 1 link.mp3")); err != nil {
+		t.Fatal(err)
+	}
+	got, err := Items(root, Podcasts, "", "", "", 0, 10)
+	if err != nil || got.Total != 3 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	d, e, h := got.Items[0], got.Items[1], got.Items[2]
+	if d.Title != "The Daily" || d.Episodes != 2 || d.Size != 2 || d.Sub != "2 episodes" || !d.Cover {
+		t.Errorf("The Daily: %+v", d)
+	}
+	// Newest first, by its newest episode: not by the notes written a minute ago.
+	if age := time.Since(time.Unix(d.Added, 0)); age < 110*time.Minute || age > 130*time.Minute {
+		t.Errorf("The Daily's newest episode came %v ago", age)
+	}
+	if e.Title != "Empty" || e.Episodes != 0 || e.Size != 0 {
+		t.Errorf("Empty: %+v", e)
+	}
+	if h.Title != "Hardcore History" || h.Episodes != 1 || h.Cover {
+		t.Errorf("Hardcore History: %+v", h)
+	}
+	if _, err := itemPath(root, Podcasts, "../music"); err == nil {
+		t.Error("a podcast's ID led out of the podcasts folder")
+	}
+}

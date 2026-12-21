@@ -55,6 +55,9 @@ type TidyUp struct {
 	Podcasts *media.Run `json:"podcasts,omitempty"`
 	// Games is RomM's games folder, read only; none on a homelab from before it.
 	Games *TidyGames `json:"games,omitempty"`
+	// PodcastsFolder is Audiobookshelf's podcasts folder, read only: each podcast's episodes
+	// and size for the Podcasts page (Podcasts above is Library's last look through its API).
+	PodcastsFolder *TidyPodcasts `json:"podcastsFolder,omitempty"`
 }
 
 // TidyDrive is the media drive: its name ("Hobbies", "M:"; "" for the
@@ -194,6 +197,9 @@ func Read(ctx context.Context, root string) (TidyUp, error) {
 	games := readGames(mediaRoot(env, home))
 	games.Hidden = slices.Contains(hidden, Games)
 	out.Games = &games
+	pods := readPodcasts(mediaRoot(env, home), out.Podcasts != nil)
+	pods.Hidden = slices.Contains(hidden, Podcasts)
+	out.PodcastsFolder = &pods
 	out.Drive = mediaDrive(locs)
 	// Measured again in the background when older than six hours: the next read has them.
 	RefreshSizes(home, present, 6*time.Hour, time.Now)

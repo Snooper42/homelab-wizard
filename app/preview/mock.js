@@ -50,6 +50,12 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     const [title, year, size, shrink] = tidyFilms[i % tidyFilms.length], t = i < tidyFilms.length ? title : `${title} ${Math.floor(i / tidyFilms.length) + 1}`;
     return { id: `${t} (${year})`, title: t, sub: year, year, size, shrink, added, cover: i % 7 !== 6 };
   });
+  // Podcasts (a folder each, Audiobookshelf's): episodes, size, and when the newest came (added).
+  const tidyShowsHeard = [['The Daily', 412, 9.8e9, 0.4], ['Hardcore History', 71, 14.2e9, 41], ['Radiolab', 238, 6.1e9, 3], ['99% Invisible', 560, 11.7e9, 2], ['Serial', 54, 1.9e9, 210], ['Reply All', 190, 4.4e9, 900], ['Song Exploder', 260, 2.6e9, 6], ['This American Life', 120, 5.3e9, 5]];
+  const tidyPodcasts = (n) => Array.from({ length: n }, (_, i) => {
+    const [t, episodes, size, days] = tidyShowsHeard[i % tidyShowsHeard.length], title = i < tidyShowsHeard.length ? t : `${t} ${Math.floor(i / tidyShowsHeard.length) + 1}`;
+    return { id: title, title, sub: `${episodes} episodes`, episodes, size, added: Math.floor(Date.now() / 1000 - (days + Math.floor(i / tidyShowsHeard.length) * 30) * 86400), cover: i % 7 !== 6 };
+  });
   window.__tidyCover = (kind, id) => {
     const c = ([...id].reduce((t, ch) => t + ch.charCodeAt(0), 0) * 47) % 360;
     return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${c},45%,55%)"/><stop offset="1" stop-color="hsl(${c + 30},45%,32%)"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#g)"/></svg>`);
@@ -622,7 +628,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     // A library's items (app/tidy.go's TidyItems): made-up albums (or films, books…), M.tidyItemCount of them (60 unless
     // set: the memory check sets 2,000), M.tidyItems[kind] when a smoke sets its own; found, sorted and paged as the Mac does.
     TidyItems: (kind, query, sortBy, offset, limit, only) => {
-      const all = (M.tidyItems?.[kind] || (kind === 'movies' || kind === 'tv' ? tidyVideos(kind, M.tidyItemCount ?? 40) : kind === 'books' ? tidyBooks(M.tidyItemCount ?? 40) : kind === 'audiobooks' ? tidyAudiobooks(M.tidyItemCount ?? 40) : kind === 'comics' ? tidyComics(M.tidyItemCount ?? 40) : kind === 'games' ? tidyGames(M.tidyItemCount ?? 40) : tidyMadeUp(kind, M.tidyItemCount ?? 60))).slice();
+      const all = (M.tidyItems?.[kind] || (kind === 'movies' || kind === 'tv' ? tidyVideos(kind, M.tidyItemCount ?? 40) : kind === 'books' ? tidyBooks(M.tidyItemCount ?? 40) : kind === 'audiobooks' ? tidyAudiobooks(M.tidyItemCount ?? 40) : kind === 'comics' ? tidyComics(M.tidyItemCount ?? 40) : kind === 'games' ? tidyGames(M.tidyItemCount ?? 40) : kind === 'podcasts' ? tidyPodcasts(M.tidyItemCount ?? 12) : tidyMadeUp(kind, M.tidyItemCount ?? 60))).slice();
       const q = (query || '').toLowerCase().trim();
       // Missing: the shows the last TV scan listed (missing_list).
       const missing = new Set((M.tidy?.libraries?.find((l) => l.kind === kind)?.last?.scan?.result?.missing_list || []).map((g) => g.show));
@@ -656,7 +662,8 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     TidySetHidden: (sections) => {
       (M.tidyHidden ??= []).push(sections);
       M.tidy = { ...M.tidy, settings: { ...M.tidy.settings, TIDY_HIDDEN: sections.join(',') }, libraries: M.tidy.libraries.map((l) => ({ ...l, hidden: sections.includes(l.kind) })),
-        ...(M.tidy.games ? { games: { ...M.tidy.games, hidden: sections.includes('games') } } : {}) };
+        ...(M.tidy.games ? { games: { ...M.tidy.games, hidden: sections.includes('games') } } : {}),
+        ...(M.tidy.podcastsFolder ? { podcastsFolder: { ...M.tidy.podcastsFolder, hidden: sections.includes('podcasts') } } : {}) };
       return later(M.tidy);
     },
     TidyPickFolder: () => later(M.pickFolder ?? ''),

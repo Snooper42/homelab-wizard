@@ -1,11 +1,10 @@
-// Audiobooks and Comics in Music's shape (the owner's pick, Dec 20): To do, Podcasts (Audiobooks) and Recently done folded
-// to a line each, then every audiobook or comics series in a table (cover, title, author or issues, size). Every workflow
+// Audiobooks and Comics in Music's shape (the owner's pick, Dec 20): To do and Recently done folded to a line each (the
+// podcasts have a page of their own), then every audiobook or comics series in a table (cover, title, author or issues, size). Every workflow
 // stays where it was, in To do: Merge (and what it wins back), the match through Audiobookshelf, Comic Vine's key, Check,
 // File… (only on the Mac elsewhere); each Undo is in Recently done. Scan again or Check again is in More.
-import { ago } from '../format';
 import { Hover } from '../parts/Hover';
 import type { TidyActions, TidyJob } from './types';
-import { count, last, n, size } from './words';
+import { count, last, size } from './words';
 import { Go, LibIcon, OnHost } from './shared';
 import { Fold, FoldRow } from './Fold';
 import type { Todo } from './todos';
@@ -24,28 +23,6 @@ export function TodoFold({ rows, job, main }: { rows: Todo[]; job: TidyJob | nul
   );
 }
 
-/** Audiobookshelf's podcasts, as Library's last look (every half hour) left them, folded: how many, and in its line in
- * amber when one can't keep up or Audiobookshelf isn't answering; opened, each that can't, with why. None before the
- * first look, or with no podcasts. */
-export function PodcastsFold({ d }: { d: library.TidyUp }) {
-  const p = d.podcasts;
-  if (!p) return null;
-  const r = p.result || {};
-  const many = n(r.podcasts);
-  if (p.ok && !many) return null;
-  const behind = (r.behind || []) as { title: string; why: string }[];
-  const how = 'Every half hour Library asks Audiobookshelf for any new episode it missed, and turns auto-download back on where a failing feed turned it off.';
-  const sub = !p.ok ? <span class="warn">Not answering</span>
-    : <>{count(many, 'podcast')} · {behind.length ? <span class="warn">{behind.length} behind</span> : 'all keeping up'}</>;
-  return (
-    <Fold id="tidyPodcasts" kind="tidypodcasts" head="Podcasts" sub={sub}>
-      {!p.ok ? <FoldRow lead={<LibIcon kind="podcasts" />} name="Audiobookshelf isn't answering" sub={<span class="warn">Looked {ago(p.at)}</span>} />
-        : behind.length ? behind.map((b) => <FoldRow key={b.title} lead={<LibIcon kind="podcasts" />} name={b.title} sub={<span class="warn">{b.why}</span>} />)
-          : <FoldRow lead={<LibIcon kind="podcasts" />} name={<>{many === 1 ? 'Keeping up' : 'All keeping up'}<Hover label="" cls="helptip tidyhint" lazy tip={how} /></>} end={<span class="muted">Looked {ago(p.at)}</span>} />}
-    </Fold>
-  );
-}
-
 export function ShelfPage({ l, d, job, act, rows }: { l: library.TidyLibrary; d: library.TidyUp; job: TidyJob | null; act: TidyActions; rows: Todo[] }) {
   const main = rows.find((t) => t.go && !t.go.quiet && !t.go.risky && !t.go.onHost);
   const ab = l.kind === 'audiobooks';
@@ -54,7 +31,6 @@ export function ShelfPage({ l, d, job, act, rows }: { l: library.TidyLibrary; d:
     <div class="tidymusic tidyshelf">
       <div class="tidyfolds">
         <TodoFold rows={rows} job={job} main={main} />
-        {ab && <PodcastsFold d={d} />}
         <DoneWidget d={d} job={job} act={act} kind={l.kind} boxed max={6} />
       </div>
       {ab ? (
