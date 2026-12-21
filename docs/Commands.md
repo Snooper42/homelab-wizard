@@ -196,6 +196,10 @@ The companion also serves Finances' calendar feed, `/finances.ics?key=…`: the 
 ```bash
 ./homelab finances bank          # what your bank has that Finances doesn't, in counts; saves nothing
 ./homelab finances bank --apply  # brings it in, to review (by itself once a day, once From the bank is connected)
+./homelab finances plaid         # the banks connected through Plaid, and how many of its 10 places are used
+./homelab finances plaid connect # connect one, on Plaid's own page (PLAID_CLIENT_ID and PLAID_SECRET in .env first)
+./homelab finances plaid reconnect "Example Bank"           # sign in again to one that asks for it
+./homelab finances plaid disconnect "Example Bank" --apply  # stop reading it; its place doesn't come back
 ```
 
 ## Jobs

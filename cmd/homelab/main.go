@@ -149,6 +149,11 @@ Links (Decypharr, films and shows from TorBox):
 Finances:
   homelab finances bank [--apply]      what your bank has that Finances doesn't; --apply brings it in
                                        (by itself once a day, once From the bank is connected)
+  homelab finances plaid               the banks connected through Plaid (PLAID_CLIENT_ID and PLAID_SECRET in .env)
+  homelab finances plaid connect       connect one, on Plaid's own page in your browser
+  homelab finances plaid reconnect <bank>
+                                       sign in again to one that asks for it
+  homelab finances plaid disconnect <bank> --apply
 
 Maintenance:
   homelab setup                        the first-time setup checklist, with live checks

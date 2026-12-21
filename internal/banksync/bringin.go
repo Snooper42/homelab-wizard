@@ -45,8 +45,9 @@ type row struct {
 // screen's From the bank does, for each account matched to one of the
 // bank's by hand (Account.SimpleFIN): a transaction in already is never
 // brought in twice, and one that came in before (seen, by seenKey) and was
-// deleted since stays deleted. seen gains what this read had.
-func bringIn(p finance.Plan, l finance.Ledger, read simplefin.Read, seen map[string]string, now time.Time) (finance.Plan, finance.Ledger, Result) {
+// deleted since stays deleted. seen gains what this read had. gone is whether
+// an account not in the read is gone from its bank, not only unread.
+func bringIn(p finance.Plan, l finance.Ledger, read simplefin.Read, gone func(string) bool, seen map[string]string, now time.Time) (finance.Plan, finance.Ledger, Result) {
 	var res Result
 	p.Accounts = append([]finance.Account{}, p.Accounts...)
 	txs := append([]finance.Transaction{}, l.Transactions...)
@@ -54,7 +55,7 @@ func bringIn(p finance.Plan, l finance.Ledger, read simplefin.Read, seen map[str
 	for i := range p.Accounts {
 		a := &p.Accounts[i]
 		b := bankOf(read, a.SimpleFIN)
-		if b == nil && a.SimpleFIN != "" {
+		if b == nil && a.SimpleFIN != "" && gone(a.SimpleFIN) {
 			res.Missing++
 		}
 		if b == nil || !sameCurrency(p, *a, b.Currency) {

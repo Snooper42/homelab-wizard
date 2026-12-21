@@ -68,6 +68,7 @@ internal/npm 75
 internal/outside 94
 internal/people 91  # target 70
 internal/pgexec 99
+internal/plaid 88
 internal/ports 83
 internal/procattr 99
 internal/progress 89

@@ -54,12 +54,12 @@ func TestBringInNeverTwice(t *testing.T) {
 			[]simplefin.Transaction{row("t0", "2026-06-04", -7, "Shell"), row("t1", "2026-06-05", -8, "Shell")}, 1, 0},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			_, l, res := bringIn(plan(), finance.Ledger{Transactions: c.have}, bankRead(c.rows...), map[string]string{}, noon)
+			_, l, res := bringIn(plan(), finance.Ledger{Transactions: c.have}, bankRead(c.rows...), func(string) bool { return true }, map[string]string{}, noon)
 			if res.Added != c.added || res.Matched != c.matched {
 				t.Fatalf("%+v, want %d added and %d matched\n%+v", res, c.added, c.matched, l.Transactions)
 			}
 			// The same read again brings in nothing at all.
-			if _, _, again := bringIn(plan(), l, bankRead(c.rows...), map[string]string{}, noon); again.Added+again.Matched != 0 {
+			if _, _, again := bringIn(plan(), l, bankRead(c.rows...), func(string) bool { return true }, map[string]string{}, noon); again.Added+again.Matched != 0 {
 				t.Errorf("read again: %+v", again)
 			}
 		})
@@ -79,7 +79,7 @@ func TestBringInNamesAndCategories(t *testing.T) {
 		simplefin.Transaction{ID: "a", Date: "2026-06-10", Amount: -60, Payee: "TRULY NOLEN 80"},
 		simplefin.Transaction{ID: "b", Date: "2026-06-10", Amount: -6, Payee: "CORNER BAKERY 0042"},
 		simplefin.Transaction{ID: "c", Date: "2026-06-10", Amount: -90, Payee: "SUNSET PALMS EAS 0101 WEB PMT"},
-	), map[string]string{}, noon)
+	), func(string) bool { return true }, map[string]string{}, noon)
 	got := map[string]finance.Transaction{}
 	for _, q := range l.Transactions {
 		got[q.Bank] = q
@@ -113,7 +113,7 @@ func TestBringInLinksPlannedPayments(t *testing.T) {
 		simplefin.Transaction{ID: "either", Date: "2026-06-16", Amount: -25, Payee: "Somewhere"},
 		simplefin.Transaction{ID: "in", Date: "2026-06-16", Amount: 500, Payee: "JAMIE"},
 		simplefin.Transaction{ID: "again", Date: "2026-06-16", Amount: -1845, Payee: "BIG LENDER"},
-	), map[string]string{}, noon)
+	), func(string) bool { return true }, map[string]string{}, noon)
 	want := map[string]string{"near": "water", "exact": "rent", "either": "", "in": "jamie", "again": ""}
 	for _, q := range l.Transactions {
 		if q.Payment != want[q.Bank] {
@@ -143,7 +143,7 @@ func TestTakeBalance(t *testing.T) {
 	p := plan()
 	r := bankRead(simplefin.Transaction{ID: "a", Date: "2026-06-10", Amount: -5, Payee: "Shell"})
 	r.Accounts[0].Currency, r.Accounts[0].Balance, r.Accounts[0].BalanceDate = "EUR", 9, "2026-06-14"
-	if _, _, res := bringIn(p, finance.Ledger{}, r, map[string]string{}, noon); res.Added+res.Balances != 0 {
+	if _, _, res := bringIn(p, finance.Ledger{}, r, func(string) bool { return true }, map[string]string{}, noon); res.Added+res.Balances != 0 {
 		t.Errorf("another currency came in: %+v", res)
 	}
 	if p.Accounts[0].Balance != 100 {

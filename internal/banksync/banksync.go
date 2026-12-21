@@ -1,6 +1,6 @@
 // Package banksync brings the household's bank into Finances by itself,
-// once a day, through the SimpleFIN link kept in .env (internal/simplefin;
-// docs/Bank Sync.md). Only the accounts matched by hand once are read into
+// once a day, through the SimpleFIN link and Plaid's banks kept in .env
+// (internal/simplefin, internal/plaid; docs/Bank Sync.md). Only the accounts matched by hand once are read into
 // the ledger, each new transaction waits under To review, and nothing about
 // money is written in a log or an alert.
 package banksync
@@ -12,10 +12,12 @@ import (
 	"math/rand/v2"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/finance"
 	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
+	"github.com/Snooper42/homelab-wizard/internal/plaid"
 	"github.com/Snooper42/homelab-wizard/internal/simplefin"
 )
 
@@ -51,7 +53,30 @@ type State struct {
 	// Asks is how many reads in a row a bank asked to be signed in to again.
 	Asks int               `json:"asks,omitempty"`
 	Seen map[string]string `json:"seen,omitempty"` // each transaction's ID there, and its day
+	// Plaid's banks by name, for the ones connected, and how many ever were:
+	// its Trial plan takes 10, and one removed doesn't give its place back.
+	Banks     map[string]string `json:"banks,omitempty"`
+	BanksEver int               `json:"banksEver,omitempty"`
 }
+
+// Banks are the ways in, from .env: SimpleFIN's link, and Plaid's banks.
+type Banks struct {
+	SimpleFIN string
+	Keys      plaid.Keys
+	Plaid     []plaid.Bank
+}
+
+// BanksOf reads them from .env's settings.
+func BanksOf(env map[string]string) Banks {
+	b := Banks{SimpleFIN: strings.TrimSpace(env[Key])}
+	if b.Keys = plaid.KeysOf(env); b.Keys.Set() {
+		b.Plaid = plaid.BanksOf(env)
+	}
+	return b
+}
+
+// On is whether any bank is connected.
+func (b Banks) On() bool { return b.SimpleFIN != "" || len(b.Plaid) > 0 }
 
 // Path is the sync's record in the homelab folder.
 func Path(root string) string { return filepath.Join(root, "data", "finance-bank.json") }
@@ -82,7 +107,22 @@ func change(root string, f func(*State)) error {
 // Connected starts the sync afresh for a bank connected now; the
 // transactions seen stay known, as the same bank's have the same IDs.
 func Connected(root string) error {
-	return change(root, func(s *State) { *s = State{Seen: s.Seen, Reads: s.Reads} })
+	return change(root, func(s *State) {
+		*s = State{Seen: s.Seen, Reads: s.Reads, Banks: s.Banks, BanksEver: s.BanksEver}
+	})
+}
+
+// NoteBank keeps a Plaid bank's name, and counts it when it is new.
+func NoteBank(root, institution, name string, added bool) error {
+	return change(root, func(s *State) {
+		if s.Banks == nil {
+			s.Banks = map[string]string{}
+		}
+		s.Banks[institution] = name
+		if added {
+			s.BanksEver++
+		}
+	})
 }
 
 // Allow counts one read of SimpleFIN, or refuses it with ErrTooOften.
@@ -115,15 +155,15 @@ func tomorrow(now time.Time) time.Time {
 	return time.Date(y, m, d+1, firstHour, rand.IntN(windowMinutes), 0, 0, now.Location()) // #nosec G404 -- spreads the load, no secret
 }
 
-// Due is whether the bank is read by itself now: connected, an account
-// matched to one there, not refused, and the day's time has come (or went
+// Due is whether the banks are read by themselves now: one connected and not
+// refused, an account matched to one there, and the day's time has come (or went
 // by while the computer slept). The first time, it picks tomorrow's.
-func Due(root, access string, now time.Time) bool {
-	if access == "" {
+func Due(root string, banks Banks, now time.Time) bool {
+	if !banks.On() {
 		return false
 	}
 	s := Load(root)
-	if s.Refused || !s.Next.IsZero() && now.Before(s.Next) {
+	if s.Refused && len(banks.Plaid) == 0 || !s.Next.IsZero() && now.Before(s.Next) {
 		return false
 	}
 	if p, err := finance.Load(finance.Path(root)); err != nil || !matched(p) || finance.HasSealed(root) {
@@ -157,45 +197,94 @@ type Outcome struct {
 	SignIn    bool `json:"signIn"`
 }
 
-// Fetch reads SimpleFIN; the tests answer for it.
-var Fetch = simplefin.Fetch
+// Fetch reads SimpleFIN, and FetchPlaid one of Plaid's banks; the tests answer for them.
+var (
+	Fetch      = simplefin.Fetch
+	FetchPlaid = plaid.Fetch
+)
 
-// Sync reads the bank and brings in what is new. With apply off it says
-// what would come in and saves nothing but the read it cost.
-func Sync(ctx context.Context, root, access string, now time.Time, apply bool) (Outcome, error) {
+// ReadAll reads every bank connected: their accounts together, what each
+// said went wrong, and what couldn't be read, SimpleFIN's or Plaid's: one
+// that fails never holds up the others. simple is SimpleFIN's own error.
+func ReadAll(ctx context.Context, root string, banks Banks, now time.Time) (read simplefin.Read, simple, others error) {
+	read.Accounts = []simplefin.Account{}
+	since := now.AddDate(0, 0, -Days)
+	if banks.SimpleFIN != "" {
+		if simple = Allow(root, now); simple == nil {
+			var r simplefin.Read
+			if r, simple = Fetch(ctx, banks.SimpleFIN, since, now.Location()); simple == nil {
+				read = r
+			}
+		}
+	}
+	names := Load(root).Banks
+	for _, b := range banks.Plaid {
+		name := names[b.Institution]
+		if name == "" {
+			name = "A bank"
+		}
+		r, err := FetchPlaid(ctx, banks.Keys, b.Access, since, now)
+		switch {
+		case errors.Is(err, plaid.ErrSignIn):
+			read.Problems = append(read.Problems, name+" wants you to sign in again: homelab finances plaid reconnect")
+		case err != nil:
+			others = errors.Join(others, err)
+		}
+		if err != nil {
+			continue
+		}
+		for _, a := range r.Accounts {
+			a.Bank = name
+			read.Accounts = append(read.Accounts, a)
+		}
+	}
+	return read, simple, others
+}
+
+// Sync reads the banks and brings in what is new, from those that answered.
+// With apply off it says what would come in and saves nothing but the read
+// it cost.
+func Sync(ctx context.Context, root string, banks Banks, now time.Time, apply bool) (Outcome, error) {
 	var out Outcome
 	p, err := finance.Load(finance.Path(root))
 	if err != nil {
 		return out, err
 	}
-	if access == "" || !matched(p) || finance.HasSealed(root) {
+	if !banks.On() || !matched(p) || finance.HasSealed(root) {
 		return out, ErrNotSet
 	}
-	if err := Allow(root, now); err != nil {
-		if apply {
-			_ = change(root, func(s *State) { s.Next = tomorrow(now) })
-		}
-		return out, err
+	had := Load(root)
+	if had.Refused && len(banks.Plaid) > 0 && apply {
+		banks.SimpleFIN = "" // said once; Plaid's banks go on without it
 	}
-	read, err := Fetch(ctx, access, now.AddDate(0, 0, -Days), now.Location())
-	if err != nil {
+	read, simple, others := ReadAll(ctx, root, banks, now)
+	bad := errors.Join(simple, others)
+	if len(read.Accounts) == 0 && bad != nil {
 		if !apply {
-			return out, err
+			return out, bad
 		}
-		return failed(root, now, err)
+		return failed(root, now, bad)
 	}
-	seen := Load(root).Seen
+	// An account is gone from a bank only when that bank answered.
+	gone := func(id string) bool {
+		if strings.HasPrefix(id, plaid.Prefix) {
+			return len(banks.Plaid) > 0 && others == nil && len(read.Problems) == 0
+		}
+		return banks.SimpleFIN != "" && simple == nil
+	}
+	seen := had.Seen
 	if !apply {
-		_, out.Result, err = merge(root, read, seen, now, false)
-		return out, err
+		_, out.Result, err = merge(root, read, gone, seen, now, false)
+		return out, errors.Join(err, bad)
 	}
-	seen, out.Result, err = merge(root, read, seen, now, true)
+	seen, out.Result, err = merge(root, read, gone, seen, now, true)
 	if err != nil {
 		return failed(root, now, err)
 	}
 	old := now.AddDate(0, 0, -keepSeen).Format(time.DateOnly)
 	err = change(root, func(s *State) {
-		s.Last, s.Next, s.Tries, s.Refused, s.Problem = now, tomorrow(now), 0, false, ""
+		s.Last, s.Next, s.Tries, s.Problem = now, tomorrow(now), 0, ""
+		s.Refused = s.Refused && banks.SimpleFIN == ""
 		if s.Seen == nil {
 			s.Seen = map[string]string{}
 		}
@@ -208,22 +297,27 @@ func Sync(ctx context.Context, root, access string, now time.Time, apply bool) (
 			}
 		}
 		if out.Missing > 0 {
-			s.Problem = "An account matched here isn't at SimpleFIN: match it again in From the bank"
+			s.Problem = "An account matched here isn't at the bank: match it again in From the bank"
 		}
 		if len(read.Problems) == 0 {
 			s.Asks = 0
 			return
 		}
 		s.Asks++
-		s.Problem = "A bank needs a look at simplefin.org"
+		s.Problem = "A bank wants you to sign in again"
 		out.SignIn = s.Asks == 2 // one day's hiccup is not worth an alert
 	})
+	if bad != nil { // some answered, one didn't: theirs is in, and it is tried again
+		again, why := failed(root, now, bad)
+		out.Reconnect = again.Reconnect
+		err = errors.Join(err, why)
+	}
 	return out, err
 }
 
 // merge brings the read into Finances as they are now. The plan or the
 // ledger saved meanwhile on another device is read again, never written over.
-func merge(root string, read simplefin.Read, was map[string]string, now time.Time, apply bool) (seen map[string]string, res Result, err error) {
+func merge(root string, read simplefin.Read, gone func(string) bool, was map[string]string, now time.Time, apply bool) (seen map[string]string, res Result, err error) {
 	for range 3 {
 		seen = map[string]string{}
 		for id, day := range was {
@@ -238,7 +332,7 @@ func merge(root string, read simplefin.Read, was map[string]string, now time.Tim
 			return seen, res, err
 		}
 		var again Result
-		p, l, again = bringIn(p, l, read, seen, now)
+		p, l, again = bringIn(p, l, read, gone, seen, now)
 		// What the ledger took before the plan's save was refused is in already now.
 		res.Added, res.Matched, res.Balances = res.Added+again.Added, res.Matched+again.Matched, again.Balances
 		res.Missing = again.Missing
@@ -273,11 +367,12 @@ func failed(root string, now time.Time, why error) (Outcome, error) {
 		if errors.Is(why, simplefin.ErrRefused) {
 			out.Reconnect = !s.Refused
 			s.Refused = true
+			s.Next = tomorrow(now) // for Plaid's banks, if there are any
 			return
 		}
 		s.Tries++
 		s.Next = now.Add(retry)
-		if s.Tries%maxTries == 0 || errors.Is(why, simplefin.ErrPayment) {
+		if s.Tries%maxTries == 0 || errors.Is(why, ErrTooOften) || errors.Is(why, plaid.ErrKeys) || errors.Is(why, simplefin.ErrPayment) {
 			s.Next = tomorrow(now)
 		}
 	})

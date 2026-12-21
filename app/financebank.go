@@ -26,7 +26,7 @@ type BankState struct {
 
 // FinancesBank says whether a bank is connected.
 func (a *App) FinancesBank() BankState {
-	return BankState{On: strings.TrimSpace(core.Env(a.root)[bankKey]) != ""}
+	return BankState{On: bankLinks(a.root).On()}
 }
 
 // FinancesConnectBank claims a SimpleFIN setup code for its access link
@@ -51,21 +51,29 @@ func (a *App) FinancesConnectBank(code string) (BankState, error) {
 	return a.FinancesBank(), nil
 }
 
-// FinancesReadBank reads every account SimpleFIN sees, with its balance
+// bankLinks are the banks connected: through SimpleFIN, and through Plaid
+// (homelab finances plaid connect).
+func bankLinks(root string) banksync.Banks { return banksync.BanksOf(core.Env(root)) }
+
+// FinancesReadBank reads every account SimpleFIN and Plaid see, with its balance
 // and the last 90 days of posted transactions, for From the bank to bring
 // in as a bank's file is (duplicates skipped, rules, planned bills).
 func (a *App) FinancesReadBank() (simplefin.Read, error) {
-	access := strings.TrimSpace(core.Env(a.root)[bankKey])
-	if access == "" {
+	banks := bankLinks(a.root)
+	if !banks.On() {
 		return simplefin.Read{}, errors.New("no bank connected: connect one with a SimpleFIN setup code")
-	}
-	now := time.Now()
-	if err := banksync.Allow(a.root, now); err != nil {
-		return simplefin.Read{}, err
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
-	return fetchBank(ctx, access, now.AddDate(0, 0, -banksync.Days), time.Local)
+	read, simple, others := banksync.ReadAll(ctx, a.root, banks, time.Now())
+	bad := errors.Join(simple, others)
+	if len(read.Accounts) == 0 && bad != nil {
+		return simplefin.Read{}, bad
+	}
+	if bad != nil { // the others' are shown, and why one isn't
+		read.Problems = append(read.Problems, bad.Error())
+	}
+	return read, nil
 }
 
 // FinancesTurnOffBank forgets the access link: nothing is asked of
@@ -74,14 +82,14 @@ func (a *App) FinancesTurnOffBank() (BankState, error) {
 	if err := setBankLink(a.root, ""); err != nil {
 		return a.FinancesBank(), err
 	}
+	if bankLinks(a.root).On() {
+		return a.FinancesBank(), errors.New("SimpleFIN is off. Plaid's banks stay on: homelab finances plaid disconnect")
+	}
 	return a.FinancesBank(), nil
 }
 
-// claimBank and fetchBank are SimpleFIN's; the tests answer for them.
-var (
-	claimBank = simplefin.Claim
-	fetchBank = simplefin.Fetch
-)
+// claimBank is SimpleFIN's; the tests answer for it.
+var claimBank = simplefin.Claim
 
 // setBankLink writes the access link into .env, or empties it.
 func setBankLink(root, access string) error {

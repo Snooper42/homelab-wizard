@@ -28,8 +28,8 @@ func TestFinancesBankConnectsReadsAndTurnsOff(t *testing.T) {
 	const link = "https://user:pw-123456@beta-bridge.simplefin.org/simplefin"
 	var claimed []string
 	var since time.Time
-	prevClaim, prevFetch := claimBank, fetchBank
-	t.Cleanup(func() { claimBank, fetchBank = prevClaim, prevFetch })
+	prevClaim, prevFetch := claimBank, banksync.Fetch
+	t.Cleanup(func() { claimBank, banksync.Fetch = prevClaim, prevFetch })
 	claimBank = func(_ context.Context, code string) (string, error) {
 		claimed = append(claimed, code)
 		if code == "used" {
@@ -37,7 +37,7 @@ func TestFinancesBankConnectsReadsAndTurnsOff(t *testing.T) {
 		}
 		return link, nil
 	}
-	fetchBank = func(_ context.Context, access string, s time.Time, _ *time.Location) (simplefin.Read, error) {
+	banksync.Fetch = func(_ context.Context, access string, s time.Time, _ *time.Location) (simplefin.Read, error) {
 		if access != link {
 			t.Errorf("read with %q", access)
 		}

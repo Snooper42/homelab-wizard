@@ -16,6 +16,8 @@ import (
 
 const link = "https://user:pw-123456@bridge.example.test/simplefin"
 
+var only = Banks{SimpleFIN: link}
+
 var noon = time.Date(2026, 6, 15, 12, 0, 0, 0, time.UTC)
 
 // home is a homelab with a checking account and a card matched at the bank,
@@ -104,7 +106,7 @@ func TestSyncBringsInOnceAndOnlyWhatIsNew(t *testing.T) {
 	root := home(t)
 	r := reads()
 	bank(t, r, nil)
-	out, err := Sync(context.Background(), root, link, noon, true)
+	out, err := Sync(context.Background(), root, only, noon, true)
 	if err != nil || out.Added != 3 || out.Balances != 2 || out.Missing != 0 {
 		t.Fatalf("first: %+v %v", out, err)
 	}
@@ -137,7 +139,7 @@ func TestSyncBringsInOnceAndOnlyWhatIsNew(t *testing.T) {
 		t.Fatal(err)
 	}
 	r.Accounts[0].Transactions = append(r.Accounts[0].Transactions, simplefin.Transaction{ID: "t3", Date: "2026-06-15", Amount: -4, Payee: "Kiosk"})
-	out, err = Sync(context.Background(), root, link, noon.Add(24*time.Hour), true)
+	out, err = Sync(context.Background(), root, only, noon.Add(24*time.Hour), true)
 	if err != nil || out.Added != 1 || out.Balances != 0 {
 		t.Fatalf("second: %+v %v", out, err)
 	}
@@ -157,7 +159,7 @@ func TestSyncPreviewSavesNothingAndTheRecordHoldsNoMoney(t *testing.T) {
 	root := home(t)
 	bank(t, reads(), nil)
 	was, _ := os.ReadFile(finance.Path(root))
-	out, err := Sync(context.Background(), root, link, noon, false)
+	out, err := Sync(context.Background(), root, only, noon, false)
 	if err != nil || out.Added != 3 || out.Balances != 2 {
 		t.Fatalf("preview: %+v %v", out, err)
 	}
@@ -168,7 +170,7 @@ func TestSyncPreviewSavesNothingAndTheRecordHoldsNoMoney(t *testing.T) {
 	if s := Load(root); len(s.Reads) != 1 || len(s.Seen) != 0 || !s.Last.IsZero() {
 		t.Errorf("after a preview: %+v", s)
 	}
-	if _, err := Sync(context.Background(), root, link, noon, true); err != nil {
+	if _, err := Sync(context.Background(), root, only, noon, true); err != nil {
 		t.Fatal(err)
 	}
 	data, err := os.ReadFile(Path(root))
@@ -190,10 +192,10 @@ func TestSyncPreviewSavesNothingAndTheRecordHoldsNoMoney(t *testing.T) {
 func TestDueOnceADayInTheMorning(t *testing.T) {
 	root := home(t)
 	bank(t, reads(), nil)
-	if Due(root, "", noon) {
+	if Due(root, Banks{}, noon) {
 		t.Error("due with no bank connected")
 	}
-	if Due(root, link, noon) {
+	if Due(root, only, noon) {
 		t.Error("due the minute it was connected")
 	}
 	next := Load(root).Next
@@ -201,13 +203,13 @@ func TestDueOnceADayInTheMorning(t *testing.T) {
 	if next.Before(from) || !next.Before(from.Add(3*time.Hour)) {
 		t.Fatalf("next is %v", next)
 	}
-	if Due(root, link, next.Add(-time.Minute)) || !Due(root, link, next) || !Due(root, link, next.Add(40*time.Hour)) {
+	if Due(root, only, next.Add(-time.Minute)) || !Due(root, only, next) || !Due(root, only, next.Add(40*time.Hour)) {
 		t.Error("not due from its minute on")
 	}
-	if _, err := Sync(context.Background(), root, link, next, true); err != nil {
+	if _, err := Sync(context.Background(), root, only, next, true); err != nil {
 		t.Fatal(err)
 	}
-	if Due(root, link, next.Add(time.Hour)) || Load(root).Next.Day() != 17 {
+	if Due(root, only, next.Add(time.Hour)) || Load(root).Next.Day() != 17 {
 		t.Errorf("after the read: next %v", Load(root).Next)
 	}
 
@@ -219,10 +221,10 @@ func TestDueOnceADayInTheMorning(t *testing.T) {
 	if _, err := finance.Save(finance.Path(unmatched), p); err != nil {
 		t.Fatal(err)
 	}
-	if Due(unmatched, link, noon) || !Load(unmatched).Next.IsZero() {
+	if Due(unmatched, only, noon) || !Load(unmatched).Next.IsZero() {
 		t.Error("due with no account matched")
 	}
-	if _, err := Sync(context.Background(), unmatched, link, noon, true); !errors.Is(err, ErrNotSet) {
+	if _, err := Sync(context.Background(), unmatched, only, noon, true); !errors.Is(err, ErrNotSet) {
 		t.Errorf("sync with none matched: %v", err)
 	}
 
@@ -230,10 +232,10 @@ func TestDueOnceADayInTheMorning(t *testing.T) {
 	if err := os.WriteFile(finance.SealedPath(sealed), []byte("{}"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if Due(sealed, link, noon) {
+	if Due(sealed, only, noon) {
 		t.Error("due with private Finances")
 	}
-	if _, err := Sync(context.Background(), sealed, link, noon, true); !errors.Is(err, ErrNotSet) {
+	if _, err := Sync(context.Background(), sealed, only, noon, true); !errors.Is(err, ErrNotSet) {
 		t.Errorf("sync with private Finances: %v", err)
 	}
 }
@@ -248,7 +250,7 @@ func TestAllowStopsShortOfTheLimit(t *testing.T) {
 		}
 	}
 	late := noon.Add(time.Hour)
-	if _, err := Sync(context.Background(), root, link, late, true); !errors.Is(err, ErrTooOften) || *n != 0 {
+	if _, err := Sync(context.Background(), root, only, late, true); !errors.Is(err, ErrTooOften) || *n != 0 {
 		t.Errorf("the 21st: %v, asked %d times", err, *n)
 	}
 	if !Load(root).Next.After(late) {
@@ -267,7 +269,7 @@ func TestSyncTriesAgainAndStopsWhenRefused(t *testing.T) {
 	n := bank(t, reads(), &down)
 	now := noon
 	for i := 1; i <= maxTries; i++ {
-		if _, err := Sync(context.Background(), root, link, now, true); err == nil {
+		if _, err := Sync(context.Background(), root, only, now, true); err == nil {
 			t.Fatal("no error")
 		}
 		next := Load(root).Next
@@ -277,20 +279,20 @@ func TestSyncTriesAgainAndStopsWhenRefused(t *testing.T) {
 		now = next
 	}
 	down = nil
-	if _, err := Sync(context.Background(), root, link, now, true); err != nil || Load(root).Tries != 0 || Load(root).Problem != "" {
+	if _, err := Sync(context.Background(), root, only, now, true); err != nil || Load(root).Tries != 0 || Load(root).Problem != "" {
 		t.Errorf("once it answers: %v %+v", err, Load(root))
 	}
 
 	down = simplefin.ErrRefused
-	out, err := Sync(context.Background(), root, link, now, true)
+	out, err := Sync(context.Background(), root, only, now, true)
 	if !errors.Is(err, simplefin.ErrRefused) || !out.Reconnect {
 		t.Errorf("refused: %+v %v", out, err)
 	}
-	if out, _ := Sync(context.Background(), root, link, now, true); out.Reconnect {
+	if out, _ := Sync(context.Background(), root, only, now, true); out.Reconnect {
 		t.Error("told twice")
 	}
 	asked := *n
-	if Due(root, link, now.Add(72*time.Hour)) || *n != asked {
+	if Due(root, only, now.Add(72*time.Hour)) || *n != asked {
 		t.Error("due while refused")
 	}
 	seen := len(Load(root).Seen)
@@ -300,8 +302,8 @@ func TestSyncTriesAgainAndStopsWhenRefused(t *testing.T) {
 	if s := Load(root); s.Refused || s.Problem != "" || len(s.Seen) != seen || seen == 0 {
 		t.Errorf("connected again: %+v", s)
 	}
-	Due(root, link, now)
-	if !Due(root, link, now.Add(48*time.Hour)) {
+	Due(root, only, now)
+	if !Due(root, only, now.Add(48*time.Hour)) {
 		t.Error("not due once connected again")
 	}
 }
@@ -314,13 +316,13 @@ func TestSyncSignInIsToldOnTheSecondRead(t *testing.T) {
 	r.Problems = []string{"Connection to Example Bank may need attention"}
 	bank(t, r, nil)
 	for i, want := range []bool{false, true, false} {
-		out, err := Sync(context.Background(), root, link, noon.AddDate(0, 0, i), true)
+		out, err := Sync(context.Background(), root, only, noon.AddDate(0, 0, i), true)
 		if err != nil || out.SignIn != want || i == 0 && out.Added != 3 {
 			t.Errorf("read %d: %+v %v", i+1, out, err)
 		}
 	}
 	r.Problems = nil
-	if _, err := Sync(context.Background(), root, link, noon.AddDate(0, 0, 4), true); err != nil || Load(root).Asks != 0 || Load(root).Problem != "" {
+	if _, err := Sync(context.Background(), root, only, noon.AddDate(0, 0, 4), true); err != nil || Load(root).Asks != 0 || Load(root).Problem != "" {
 		t.Errorf("once well: %v %+v", err, Load(root))
 	}
 }
@@ -331,7 +333,7 @@ func TestSyncCountsAnAccountGoneFromTheBank(t *testing.T) {
 	r := reads()
 	r.Accounts = r.Accounts[:1]
 	bank(t, r, nil)
-	out, err := Sync(context.Background(), root, link, noon, true)
+	out, err := Sync(context.Background(), root, only, noon, true)
 	if err != nil || out.Missing != 1 || Load(root).Problem == "" || account(t, root, "card").Balance != 50 {
 		t.Errorf("%+v %v %+v", out, err, Load(root))
 	}
@@ -354,7 +356,7 @@ func TestSyncKeepsWhatWasSavedMeanwhile(t *testing.T) {
 		}
 		return *r, nil
 	}
-	if out, err := Sync(context.Background(), root, link, noon, true); err != nil || out.Added != 3 {
+	if out, err := Sync(context.Background(), root, only, noon, true); err != nil || out.Added != 3 {
 		t.Fatalf("%+v %v", out, err)
 	}
 	if account(t, root, "sav").Balance != 1234 || account(t, root, "chk").Balance != 321.45 {
@@ -372,7 +374,7 @@ func TestLoadOfABrokenRecord(t *testing.T) {
 	if err := os.WriteFile(Path(root), []byte("{nonsense"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if out, err := Sync(context.Background(), root, link, noon, true); err != nil || out.Added != 3 || Load(root).Last.IsZero() {
+	if out, err := Sync(context.Background(), root, only, noon, true); err != nil || out.Added != 3 || Load(root).Last.IsZero() {
 		t.Errorf("%+v %v", out, err)
 	}
 }

@@ -405,7 +405,7 @@ func (a *agentRun) readBank(now time.Time) {
 	go func() {
 		defer a.wg.Done()
 		defer a.readingBank.Store(false)
-		if banksync.Due(a.h.Root, a.h.EnvMap()[banksync.Key], now) {
+		if banksync.Due(a.h.Root, banksync.BanksOf(a.h.EnvMap()), now) {
 			_ = a.run("finances-bank", "finances", "bank", "--apply")
 		}
 	}()

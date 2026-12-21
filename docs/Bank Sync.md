@@ -4,7 +4,7 @@ version: 0.61.0
 
 # Bank sync: the choices
 
-Researched Dec 4, 2026. SimpleFIN Bridge was chosen first, with Plaid's free Trial later for a bank SimpleFIN can't read (*Decided*, below). **Built:** Finances › Transactions › **From the bank**, on the computer only, off until a setup code is pasted there (`Decisions.md`), then read by itself once a day (*The daily read*, below).
+Researched Dec 4, 2026. SimpleFIN Bridge was chosen first, with Plaid's free Trial beside it for a bank SimpleFIN can't read (*Plaid*, below). **Built:** Finances › Transactions › **From the bank**, on the computer only, off until a setup code is pasted there (`Decisions.md`), then read by itself once a day (*The daily read*, below).
 
 Every choice below means an outside service reads the bank. None of them can be self-hosted for US banks: the banks only hand data to registered aggregators, so the homelab can at most hold the read-only key and do the rest at home.
 
@@ -26,12 +26,12 @@ Every choice below means an outside service reads the bank. None of them can be 
 
 - **SimpleFIN Bridge:** the cheapest and simplest, and made for apps like this one (Actual Budget and others use it). The bank password goes to SimpleFIN's partner MX, never to the homelab. The homelab keeps only a read-only access link. Data is a day behind. Each person turns on their own; one person's link never sees another's banks.
 - **Teller:** free for a household, and no MX in the middle, but it's a developer service: the person signs up as a developer, keeps a certificate file safe, and the homelab hosts the bank sign-in. Fewer small banks.
-- **Plaid:** the widest coverage and the freshest data. Its Trial plan (new teams since Apr 15, 2026, US and Canada) is free with no end date found, for **10 bank logins ever**: removing one doesn't free its slot, so re-adding or switching banks uses one up. It includes Transactions and Balance. Banks that sign in through their own site (Chase and the like) need an HTTPS page on the homelab's domain registered with Plaid. Leaving the Trial for a paid plan can't be undone.
+- **Plaid:** the widest coverage and the freshest data. Its Trial plan (new teams since Apr 15, 2026, US and Canada) is free with no end date found, for **10 bank logins ever**: removing one doesn't free its slot, so re-adding or switching banks uses one up. It includes Transactions and Balance. The sign-in is on Plaid's own page (its *Hosted Link*), so the homelab hosts none and needs no public address. Leaving the Trial for a paid plan can't be undone.
 - **Lunch Flow:** wraps the others, costs twice what SimpleFIN does, and adds one more company that sees the money. Worth it only for a bank SimpleFIN can't reach.
 
 ## Decided
 
-- **Both, SimpleFIN first**: SimpleFIN is built now; Plaid's Trial is added later only for a bank SimpleFIN can't read.
+- **Both, SimpleFIN first**: SimpleFIN is built now; Plaid's Trial is there for a bank SimpleFIN can't read.
 - **SimpleFIN Bridge, off by default.** Paste a setup code once in Finances › Transactions › **From the bank**, on the computer. Each read brings transactions and balances in through the same path a bank file takes (duplicates skipped, rules applied, matched to planned bills). *Turn off* forgets the link.
 - **No watched folder.** Bank files stay imported by hand from Transactions, with the duplicate check the import already has (`importData.ts`).
 - `Decisions.md` and `Security.md` describe the bank connection and its new host.
@@ -48,9 +48,24 @@ Once a bank is connected, and at least one account was brought in by hand (which
 
 By hand: `homelab finances bank` says how many would come in, and `--apply` brings them in. `data/finance-bank.json` (0600) keeps when it read and the bank's transaction IDs, never an amount or the link. *Not yet:* pending charges, and a **Reconnect** button on the account.
 
+## Plaid
+
+For a bank SimpleFIN can't read (`internal/plaid`), from Terminal on the computer:
+
+1. Make a Trial plan at dashboard.plaid.com and put its **production** keys in `.env`: `PLAID_CLIENT_ID` and `PLAID_SECRET`.
+2. `./homelab finances plaid connect` prints the address of Plaid's sign-in page: open it and sign in to the bank there. The command waits up to 30 minutes; if it was stopped, run it again and it picks the sign-in up.
+3. In Finances › Transactions › **From the bank**, bring each account in once. After that the daily read has it too.
+
+- **Ten places, ever.** `./homelab finances plaid` says how many are used. A bank connected already isn't connected twice, and `reconnect` signs in to the same connection again, so neither takes another place. Each token is kept the moment it's given.
+- **One account, one way in.** An account in Finances is matched to SimpleFIN's or Plaid's, never both: bringing it in from the other moves it there.
+- **One that fails doesn't hold up the other.** What the others gave comes in, and the one that failed is tried again as above. Plaid's reads don't count toward SimpleFIN's 20.
+- **Secrets:** the keys and tokens are in `.env` (0600) only. `data/finance-bank.json` keeps the banks' names.
+
+*Not yet:* connecting from the app's window, and what loans and investments say.
+
 ## Sources
 
 - SimpleFIN Bridge: [bridge site](https://beta-bridge.simplefin.org/), [protocol](https://www.simplefin.org/protocol.html); 90 days and once a day through MX from [Actual Budget's docs](https://actualbudget.org/docs/experimental/simplefin-sync).
 - Teller: [teller.io](https://teller.io/), [API docs](https://teller.io/docs/api), [Rutter's Teller guide](https://docs.rutter.com/platforms/banking/teller).
-- Plaid: [Pricing and billing](https://plaid.com/docs/account/billing/) (the Trial plan), [OAuth](https://plaid.com/docs/link/oauth/), [Sandbox](https://plaid.com/docs/sandbox/).
+- Plaid: [Hosted Link](https://plaid.com/docs/link/hosted-link/), [Transactions](https://plaid.com/docs/api/products/transactions/), [update mode](https://plaid.com/docs/link/update-mode/), [Pricing and billing](https://plaid.com/docs/account/billing/) (the Trial plan), [OAuth](https://plaid.com/docs/link/oauth/), [Sandbox](https://plaid.com/docs/sandbox/).
 - Lunch Flow: [lunchflow.app](https://www.lunchflow.app/), [Firefly III's page](https://docs.firefly-iii.org/tutorials/data-importer/lunchflow/).
