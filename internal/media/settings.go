@@ -147,7 +147,10 @@ func Settings(in Inputs) map[string]any {
 		"audiobooks": map[string]any{"library": lib("audiobooks"), "bitrate": or(env["TIDY_AUDIOBOOK_BITRATE"], "64k")},
 		// Komga and Kavita read ${MEDIA_ROOT}/comics; manga is its Manga folder.
 		"comics": map[string]any{"library": lib("comics")},
-		"video":  map[string]any{"keep_languages": list(or(env["TIDY_KEEP_LANGUAGES"], "eng"))},
+		// RomM's folders (stacks/romm mounts games/): the inbox files a game in
+		// roms/{platform}, and none while the folder isn't there.
+		"games": map[string]any{"library": filepath.Join(mediaRoot, "games", "roms")},
+		"video": map[string]any{"keep_languages": list(or(env["TIDY_KEEP_LANGUAGES"], "eng"))},
 		"inbox": map[string]any{"folders": InboxFolders(env, in.Home), "app_folders": AppFolders(env, in.Home), "settle_minutes": 5,
 			"pdf_min_pages": 50},
 		"lyrics": map[string]any{"where": or(env["TIDY_LYRICS"], "embed"), "prefer_synced": true,

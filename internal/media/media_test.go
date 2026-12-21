@@ -109,6 +109,9 @@ func TestSettings(t *testing.T) {
 	if get("music", "library") != filepath.Join("/Volumes/Hobbies", "music") || get("books", "library") != filepath.Join("/Volumes/Hobbies", "Books") {
 		t.Errorf("libraries: %v %v", get("music", "library"), get("books", "library"))
 	}
+	if get("games", "library") != filepath.Join("/Volumes/Hobbies", "games", "roms") {
+		t.Errorf("RomM's folder: %v", get("games", "library"))
+	}
 	if get("music", "engine") != "local" || get("music", "shrink_lossless") != false {
 		t.Errorf("music: %v", get("music"))
 	}

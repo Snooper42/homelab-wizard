@@ -33,6 +33,7 @@ Where things go:
   books: .epub, and .pdf books, anywhere in a download           → the Calibre library
   spoken word (an .m4b, or many long tracks, or "audiobook")     → audiobook_organizer.py
   other audio                                                   → music_tidy.py (beets)
+  games (cartridges, discs, sets)                               → RomM's roms/{platform} (games_file.py)
 An app's own folder in downloads (slskd's soulseek, DroppedNeedle's, qBittorrent's tv) is never a download itself:
 each download in it is, and the folder stays.
 
@@ -52,6 +53,7 @@ import sys
 import zipfile
 from pathlib import Path
 
+import games_file
 import inbox_check
 import inbox_file
 import media_common as mc
@@ -134,7 +136,7 @@ def sweep(apply):
             if (tried.get("kept") or {}).get(str(item)) == item.stat().st_mtime or str(item) in (tried.get("left") or {}):
                 continue
             work, zipped = item, False
-            if item.is_file() and item.suffix.lower() == ".zip":
+            if item.is_file() and item.suffix.lower() == ".zip" and not games_file.find(item):
                 if not apply:
                     ui.kv(item.name, "→ unpacked, then filed")
                     continue
@@ -165,6 +167,18 @@ def sweep(apply):
                     if apply and len(added) + len(dupes) < len(paths):
                         all_ok = False
                     filed.setdefault("books", []).extend(added)
+                    continue
+                if kind == "games":
+                    ok, res = games_file.file_games(paths, apply)
+                    all_ok = all_ok and ok
+                    filed.setdefault(kind, []).extend(res["filed"])
+                    if res["filed"]:
+                        mc.note_filed(games_file.describe(item.with_suffix("") if zipped else item, res, work))
+                    if apply and not ok:
+                        doubted.append(str(item))
+                        if item.exists():
+                            tried["failed"][str(item)] = item.stat().st_mtime
+                            note_why(tried, item, kind, res["why"])
                     continue
                 if not apply:
                     ui.kv(item.name, "→ %s" % kind)
@@ -245,6 +259,14 @@ def organize(want, paths, apply):
             nothing.append(str(item))
             continue
         for kind, files in kinds.items():
+            if kind == "games":
+                ok, res = games_file.file_games(files, apply)
+                filed.setdefault(kind, []).extend(res["filed"])
+                if res["filed"]:
+                    mc.note_filed(games_file.describe(item, res, item))
+                if not ok:
+                    failed.append(str(item))
+                continue
             if kind == "books":
                 added, dupes = add_books(files, apply)
                 filed.setdefault("books", []).extend(added)

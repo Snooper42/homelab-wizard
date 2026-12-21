@@ -7,6 +7,7 @@ import time
 import zipfile
 from pathlib import Path
 
+import games_file
 import media_common as mc
 from tv_organizer import parse_episode, PACK_RE, SEASON_DIR_RE
 from video_engine import human
@@ -179,13 +180,17 @@ def spoken_word(files, item):
 
 
 def classify(item):
-    """{kind: [paths]} for one download (a file or a folder)."""
+    """{kind: [paths]} for one download (a file or a folder); for games, what games_file found in it."""
     # A link is Decypharr's, to a film or an episode it streams: Sonarr and Radarr file those, never the sweep.
     # A folder with one in it goes to its engine file by file, so the link stays.
     found = [item] if item.is_file() else mc.walk_files(item)
     files = [f for f in found if not f.is_symlink()]
     whole = item.is_dir() and len(files) == len(found)
     out = {}
+    games = games_file.find(item)
+    if games:
+        # A game's own notes, sound and film go in with it: nothing else in the download is filed apart.
+        return {"games": games}
     books = [f for f in files if f.suffix.lower() in mc.BOOK_EXT and is_book(f)]
     if books:
         out["books"] = books
