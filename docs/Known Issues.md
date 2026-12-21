@@ -10,7 +10,6 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 
 | ID | Title | Severity | Status |
 |---|---|---|---|
-| ISSUE-0098 | Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad | Medium | MERGED |
 | ISSUE-0001 | Custom proxy image not yet built on the Mac | High | Verified on Linux, to verify on the Mac |
 | ISSUE-0002 | Client addresses for LAN requests through OrbStack | Low | To verify |
 | ISSUE-0003 | Duplicati writing into the Proton Drive folder | High | VERIFIED (Dec 11, 2026, v0.58.9) |
@@ -104,6 +103,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0091 | Measure now's time on the real Hobbies drive not yet seen after the parallel walk | Low | MERGED |
 | ISSUE-0095 | Library's one-line job cards and TV's counts not yet seen against the real Mac's TV library | Medium | MERGED |
 | ISSUE-0092 | Books' review line and table not yet seen with the real Mac's Calibre library | Medium | MERGED |
+| ISSUE-0098 | Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad | Medium | MERGED |
 
 ---
 
