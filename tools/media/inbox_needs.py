@@ -11,7 +11,7 @@ import inbox_file
 import media_common as mc
 from tv_organizer import parse_episode
 from video_engine import SAMPLE_RE
-from inbox_classify import classify, leftovers_only, unzip
+from inbox_classify import classify, is_app_folder, leftovers_only, unzip
 from inbox_file import describe
 
 mo = mc.mo
@@ -199,6 +199,8 @@ def waiting_item(path):
         mc.die("%s isn't there any more" % item.name)
     if not mc.inside(item, mc.inbox_roots()):
         mc.die("%s isn't in a folder Library files from" % item.name)
+    if is_app_folder(item):
+        mc.die("%s is an app's own folder: it stays" % item.name)
     return item
 
 
@@ -307,6 +309,8 @@ def name_as(path, what, words):
     # brings: only something inside an inbox folder (links and .. resolved) is renamed and filed.
     if not mc.inside(item, mc.inbox_roots()):
         mc.die("%s isn't in a folder Library watches for downloads" % item.name)
+    if is_app_folder(item):
+        mc.die("%s is an app's own folder: it stays" % item.name)
     if what == "album":
         return name_album(item, words)
     kind = {"movie": "movies", "episode": "tv"}.get(what)

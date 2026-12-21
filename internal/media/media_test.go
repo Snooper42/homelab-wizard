@@ -687,3 +687,28 @@ func TestTdarrPace(t *testing.T) {
 		t.Errorf("tdarr pace with TIDY_TDARR_PACE=gentle: %v", p)
 	}
 }
+
+// A new album in droppedneedle/Artist changes nothing on droppedneedle
+// itself, so the signature looks inside the apps' own folders.
+func TestInboxSignatureSeesInsideTheAppsFolders(t *testing.T) {
+	dl := t.TempDir()
+	apps := AppFolders(map[string]string{"DOWNLOADS_ROOT": dl}, "/Users/me")
+	artist := filepath.Join(dl, "droppedneedle", "Artist")
+	if err := os.MkdirAll(artist, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now().Add(time.Hour)
+	before := InboxSignature([]string{dl}, now, apps...)
+	if InboxSignature([]string{dl}, now, apps...) != before {
+		t.Error("nothing changed, and the signature did")
+	}
+	if err := os.MkdirAll(filepath.Join(artist, "Album"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if InboxSignature([]string{dl}, now, apps...) == before {
+		t.Error("a new album went unseen")
+	}
+	if got := AppFolders(map[string]string{}, "/Users/me"); len(got) != 0 {
+		t.Errorf("no downloads folder set, and %v", got)
+	}
+}

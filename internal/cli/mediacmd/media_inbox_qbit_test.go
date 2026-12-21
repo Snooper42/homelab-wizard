@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -181,6 +182,17 @@ func TestInboxLeavesSlskdToDroppedNeedle(t *testing.T) {
 		var got torrentHolds
 		if err != nil || json.Unmarshal(data, &got) != nil || len(got.Held) != 2 || got.Held[0].Path != filepath.FromSlash("/Volumes/Big/downloads/soulseek") {
 			t.Fatalf("%s: slskd's folder not held: %s (%v)", tc.name, data, err)
+		}
+	}
+}
+
+// The inbox knows each folder the wiring gives an app in downloads: one it
+// didn't would be filed, or trashed, as if it were a download.
+func TestInboxKnowsTheWiringsFolders(t *testing.T) {
+	apps := media.AppFolders(map[string]string{"DOWNLOADS_ROOT": "/dl"}, "/home/me")
+	for _, n := range []string{wiring.NeedleSoulseek, wiring.NeedleInbox, wiring.NeedleUsenet} {
+		if !slices.Contains(apps, filepath.Join("/dl", n)) {
+			t.Errorf("%s isn't in %v", n, apps)
 		}
 	}
 }

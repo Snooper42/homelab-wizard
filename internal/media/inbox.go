@@ -18,8 +18,10 @@ import (
 // size, and time. The agent runs the inbox only when it changed since a
 // sweep that left nothing waiting, so a quiet Downloads costs no Python.
 // An entry still within its five quiet minutes changes the signature as
-// the clock passes them, so it's looked at once it has settled.
-func InboxSignature(folders []string, now time.Time) string {
+// the clock passes them, so it's looked at once it has settled. An app's own
+// folder (apps, AppFolders) is read a few folders down: a new album in
+// droppedneedle/Artist changes nothing on droppedneedle itself.
+func InboxSignature(folders []string, now time.Time, apps ...string) string {
 	h := sha256.New()
 	for _, f := range folders {
 		entries, err := os.ReadDir(f)
@@ -43,6 +45,29 @@ func InboxSignature(folders []string, now time.Time) string {
 			settled := now.Sub(fi.ModTime()) >= 5*time.Minute
 			fmt.Fprintf(h, "%s\x00%s\x00%d\x00%d\x00%t\n", f, n, fi.Size(), fi.ModTime().Unix(), settled)
 		}
+	}
+	for _, a := range apps {
+		base := strings.Count(filepath.Clean(a), string(filepath.Separator))
+		_ = filepath.WalkDir(a, func(p string, d fs.DirEntry, err error) error {
+			if err != nil {
+				return nil // not there, or gone while it was read
+			}
+			if p != a && strings.HasPrefix(d.Name(), ".") {
+				if d.IsDir() {
+					return fs.SkipDir
+				}
+				return nil
+			}
+			fi, err := d.Info()
+			if err != nil {
+				return nil
+			}
+			fmt.Fprintf(h, "%s\x00%d\x00%d\x00%t\n", p, fi.Size(), fi.ModTime().Unix(), now.Sub(fi.ModTime()) >= 5*time.Minute)
+			if d.IsDir() && strings.Count(filepath.Clean(p), string(filepath.Separator))-base >= 4 {
+				return fs.SkipDir
+			}
+			return nil
+		})
 	}
 	return hex.EncodeToString(h.Sum(nil))[:16]
 }

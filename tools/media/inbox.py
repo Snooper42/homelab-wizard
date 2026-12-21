@@ -33,6 +33,8 @@ Where things go:
   books: .epub, and .pdf books, anywhere in a download           → the Calibre library
   spoken word (an .m4b, or many long tracks, or "audiobook")     → audiobook_organizer.py
   other audio                                                   → music_tidy.py (beets)
+An app's own folder in downloads (slskd's soulseek, DroppedNeedle's, qBittorrent's tv) is never a download itself:
+each download in it is, and the folder stays.
 
 Every engine applies Shrink & Strip: a duplicate is kept only if it's leaner than the copy in the
 library, and a bloated video goes through Tdarr before it's filed. Whatever a download leaves
@@ -53,7 +55,8 @@ from pathlib import Path
 import inbox_check
 import inbox_file
 import media_common as mc
-from inbox_classify import ARCHIVE_WHY, archive_in, classify, held_by_torrent, is_book, leftovers_only, settled, torrent_holds, unzip
+from inbox_classify import (ARCHIVE_WHY, archive_in, classify, downloads_in, held_by_torrent, is_app_folder, is_book,
+                            leftovers_only, settled, torrent_holds, unzip)
 from inbox_file import KIND_TITLE, add_books, describe, plural
 # put_back_aside is here for the tests, which call it as inbox.put_back_aside.
 from inbox_needs import discard, put_back_aside, friendly_why, keep_both, leave, name_as, note_waiting, note_why, save, undo
@@ -89,7 +92,12 @@ def stragglers(folder, minutes, holds=([], None)):
     for p in mc.walk_files(folder, {".epub", ".pdf", ".mobi", ".azw3"}):
         if any(skip(Path(part)) for part in p.relative_to(folder).parts[:-1]):
             continue
-        top = folder / p.relative_to(folder).parts[0]
+        parts = p.relative_to(folder).parts
+        top = folder / parts[0]
+        if is_app_folder(top) and len(parts) > 1:
+            top = top / parts[1]  # the download it's in, not the app's whole folder
+        if p.is_symlink():
+            continue
         if p.parent != folder and settled(top, minutes)[0] and not held_by_torrent(top, holds) and is_book(p):
             out.append(p)
     return out
@@ -105,11 +113,13 @@ def sweep(apply):
     filed, waiting, failed, trashed, waiting_on_you, doubted = {}, [], [], [], [], []
     # A download that failed once waits until it changes, rather than failing every minute.
     tried = mc.load_state("inbox", {"failed": {}})
+    for key in ("failed", "why", "waiting"):  # an app's folder, listed whole by an earlier version
+        tried[key] = {k: v for k, v in (tried.get(key) or {}).items() if not is_app_folder(k)}
     holds = torrent_holds()
     for folder in inbox_folders():
         temp_root = folder / ".tidy-unzip"
-        for item in sorted(folder.iterdir()):
-            if skip(item):
+        for item in downloads_in(folder, holds):
+            if skip(item) or item.is_symlink():
                 continue
             ok, why = settled(item, minutes)
             if ok:

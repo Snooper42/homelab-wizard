@@ -4,6 +4,7 @@ import os
 import shutil
 import sys
 import time
+import unittest
 import zipfile
 from pathlib import Path
 from unittest import mock
@@ -609,6 +610,114 @@ class InboxWaitingIsShown(Base):
             self.assertEqual(self.got()["Heat.1995.mkv"]["why"], "qBittorrent is still sharing it")
             inbox.leave(str(item))
             self.assertEqual(self.got(), {})
+
+
+class InboxAppFolders(Base):
+    """An app's own folder in downloads is never a download: slskd's soulseek stood in Needs you as one to tidy
+    (the owner, Dec 21), and a folder whose every song was filed went from under its container."""
+
+    def setUp(self):
+        super().setUp()
+        self.d = self.tmp / "Downloads"
+        self.needs = self.tmp / "media-needs.json"
+        mock.patch.dict(os.environ, {"HOMELAB_MEDIA_NEEDS": str(self.needs)}).start()
+        self.settings["inbox"]["app_folders"] = [str(self.d / n) for n in ("soulseek", "droppedneedle", "tv", "sonarr")]
+        self.cfg_path.write_text(json.dumps(self.settings))
+        mc.load_settings(str(self.cfg_path))
+        mock.patch.object(mc, "ffprobe", return_value=facts_info(codec="", audio=("mp3",), duration=200)).start()
+        self.calls = []
+        self.fails = set()
+
+        def engine(kind, paths, apply, extra=()):
+            self.calls.append((kind, [str(Path(p).relative_to(self.d)) for p in paths]))
+            if Path(paths[0]).name in self.fails:
+                return False, {"why": "The library has more of this album."}
+            for p in map(Path, paths):  # filed: its songs are in the library now
+                for f in [p] if p.is_file() else mc.walk_files(p, mc.MUSIC_EXT | mc.VIDEO_EXT):
+                    f.unlink()
+            return True, {"filed": ["x"]}
+        mock.patch.object(inbox_file, "engine", side_effect=engine).start()
+
+    def sweep(self):
+        try:
+            inbox.sweep(apply=True)
+        except SystemExit:
+            pass
+
+    def held(self, path, why):
+        p = self.tmp / "torrents.json"
+        p.write_text(json.dumps({"held": [{"path": str(path), "why": why}]}))
+        mock.patch.dict(os.environ, {"HOMELAB_MEDIA_TORRENTS": str(p)}).start()
+
+    def test_each_album_is_filed_on_its_own_and_the_folder_stays(self):
+        self.touch(self.d / "droppedneedle" / "Artist" / "First" / "01.mp3", age=7200)
+        self.touch(self.d / "droppedneedle" / "Artist" / "Second" / "CD1" / "01.mp3", age=7200)
+        self.touch(self.d / "droppedneedle" / "Artist" / "Second" / "CD2" / "01.mp3", age=7200)
+        self.touch(self.d / "soulseek" / "Third" / "01.mp3", age=7200)
+        self.touch(self.d / "soulseek" / "single.mp3", age=7200)
+        self.touch(self.d / "tv" / "Show.S01" / "Show.S01E01.mkv", age=7200)
+        self.sweep()
+        got = sorted(p for _, ps in self.calls for p in ps)
+        want = [Path("droppedneedle/Artist/First"), Path("droppedneedle/Artist/Second"), Path("soulseek/Third"),
+                Path("soulseek/single.mp3"), Path("tv/Show.S01")]
+        self.assertEqual(got, sorted(map(str, want)))
+        for name in ("soulseek", "droppedneedle", "tv"):
+            self.assertTrue((self.d / name).is_dir(), name)
+            self.assertNotIn(str(self.d / name), self.trashed)
+
+    def test_one_album_that_cant_be_filed_holds_up_no_other_and_is_named_itself(self):
+        self.touch(self.d / "droppedneedle" / "Artist" / "First" / "01.mp3", age=7200)
+        self.touch(self.d / "droppedneedle" / "Artist" / "Second" / "01.mp3", age=7200)
+        self.fails = {"First"}
+        self.sweep()
+        self.assertEqual(len(self.calls), 2)
+        self.assertEqual([n["name"] for n in json.loads(self.needs.read_text())], ["First"])
+
+    def test_slskds_folder_left_to_droppedneedle_isnt_waiting_on_anyone(self):
+        self.touch(self.d / "soulseek" / "Third" / "01.mp3", age=7200)
+        self.held(self.d / "soulseek", "waiting: DroppedNeedle takes slskd's downloads")
+        self.sweep()
+        self.assertEqual(self.calls, [])
+        self.assertEqual(self.results()[-1]["waiting"], [])
+        self.assertEqual(json.loads(self.needs.read_text()), [])
+
+    def test_a_folder_an_earlier_version_listed_goes_from_needs_a_look(self):
+        app = self.d / "soulseek"
+        app.mkdir()
+        mc.save_state("inbox", {"failed": {str(app): 1}, "why": {str(app): {"why": "?"}}})
+        self.sweep()
+        self.assertEqual(json.loads(self.needs.read_text()), [])
+
+    def test_a_torrent_still_shared_holds_itself_not_the_rest_of_its_category(self):
+        self.touch(self.d / "tv" / "Show.S01E01.mkv", age=7200)
+        shared = self.touch(self.d / "tv" / "Show.S01E02.mkv", age=7200)
+        self.held(shared, "qBittorrent is still sharing it")
+        self.sweep()
+        self.assertEqual(self.calls, [("tv", [str(Path("tv/Show.S01E01.mkv"))])])
+        self.assertTrue(shared.exists())
+
+    def test_no_answer_in_needs_a_look_trashes_or_files_the_folder(self):
+        song = self.touch(self.d / "soulseek" / "Third" / "01.mp3", age=7200)
+        for act in (inbox.discard, inbox.keep_both, lambda p: inbox.name_as(p, "album", [RUMOURS])):
+            with self.assertRaises(SystemExit):
+                act(str(self.d / "soulseek"))
+        self.assertTrue(song.exists())
+        self.assertEqual((self.calls, self.trashed), ([], []))
+
+    @unittest.skipIf(os.name == "nt", "links need an administrator on Windows")
+    def test_decypharrs_links_are_never_filed_or_trashed(self):
+        film = self.touch(self.tmp / "stream" / "Show.S01E01.mkv", age=7200)
+        link = self.d / "sonarr" / "Show.S01" / "Show.S01E01.mkv"
+        link.parent.mkdir(parents=True)
+        link.symlink_to(film)
+        beside = self.touch(self.d / "sonarr" / "Mixed" / "Show.S01E02.mkv", age=7200)
+        (beside.parent / "Show.S01E03.mkv").symlink_to(film)
+        for p in (link.parent, beside.parent, self.d / "sonarr"):
+            os.utime(str(p), (time.time() - 7200,) * 2)
+        self.sweep()
+        self.assertTrue(link.is_symlink() and film.exists())
+        self.assertTrue((beside.parent / "Show.S01E03.mkv").is_symlink())
+        self.assertEqual(self.trashed, [])
 
 
 class InboxKeepOrDiscard(Base):
