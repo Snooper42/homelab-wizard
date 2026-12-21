@@ -1,8 +1,9 @@
 // The job cards: the one at hand (JobPanel), Tidy up now's bar, a job another window started, and the slim bar on other tabs.
-import { useContext, useEffect, useState } from 'preact/hooks';
+import { useContext, useState } from 'preact/hooks';
 import { startedText } from '../format';
 import { Card, CardHead } from '../parts/Card';
 import { Empty } from '../parts/Empty';
+import { Hover } from '../parts/Hover';
 import { Row, Rows } from '../parts/Row';
 import { causeOf, howFar, needsFirst, pausedLine, problems, stateOf, summary } from './jobWords';
 import type { TidyActions, TidyJob, TidyTab } from './types';
@@ -11,8 +12,9 @@ import { Demoted } from './shared';
 
 /** Tidy up now, as one line (a log box took over every tab). While it runs: what it checks, how
  * far, and Stop. When done: a dot (green all filed, amber something waits, red it failed), what it did, Review N
- * waiting, Show details for each download's fate, and the raw log behind Technical log. */
-export function InboxBar({ job, stop, done, review, copy }: { job: TidyJob; stop: () => void; done: () => void; review: () => void; copy?: (text: string) => void }) {
+ * waiting, and Show details for each download's fate. No raw log (the owner, Dec 21): the command's output is the
+ * CLI's, not the page's. */
+export function InboxBar({ job, stop, done, review }: { job: TidyJob; stop: () => void; done: () => void; review: () => void }) {
   const [open, setOpen] = useState(false);
   const r = job.result || {};
   const filed = Object.entries((r.filed || {}) as Record<string, string[]>).flatMap(([kind, paths]) => (paths || []).map((path) => ({ kind, path })));
@@ -50,10 +52,6 @@ export function InboxBar({ job, stop, done, review, copy }: { job: TidyJob; stop
             {failed.map((f) => <Row key={'x' + f} dot="bad" title={name(f)} sub="Couldn't be filed: Needs a look says why" />)}
           </Rows>
         ) : <Empty>Nothing new in Downloads.</Empty>}
-        <details class="jobdetails"><summary>Technical log</summary>
-          {copy && <button class="small" onClick={() => copy(job.log.join('\n'))}>Copy log</button>}
-          <pre role="log">{job.log.join('\n')}</pre>
-        </details>
       </div>}
     </Card>
   );
@@ -66,10 +64,6 @@ function waitWords(why?: string): string {
   if (why === 'still downloading') return 'Still downloading';
   return why.charAt(0).toUpperCase() + why.slice(1);
 }
-
-/** The job at hand: its step, its bar, what it's on, its notes, and its log. */
-/** What a line's dot says, for VoiceOver (the dot alone is a colour). */
-const toneWords: Record<string, string> = { ok: 'Done', warn: 'To look at', bad: 'Failed' };
 
 /** A job's bar: done of total, and about how long is left. */
 function Bar({ title, p, idle }: { title: string; p?: TidyJob['progress']; idle: string }) {
@@ -84,16 +78,13 @@ function Bar({ title, p, idle }: { title: string; p?: TidyJob['progress']; idle:
 }
 
 /** The job card, in its four states. Running: one row (what, how far, Stop), the bar, and the file
- * in hand. Done: a headline of what changed, its figures as chips, and a panel only for a real problem, with the
- * button it asks for. Didn't finish: the cause, once. Stopped: a calm pause, with Resume. The raw output stays in the
- * technical log, closed on each new run. */
-export function JobPanel({ job, stop, done, fix, again, settings, copy: copyText }: { job: TidyJob; stop: (pause?: boolean) => void; done: () => void; fix?: { label: string; run: () => void }; again?: () => void; settings?: (keys?: string[]) => void; copy?: (text: string) => void }) {
+ * in hand. Done: a headline of what changed, its figures behind ⓘ, and a panel only for a real problem, with the
+ * button it asks for. Didn't finish: the cause, once. Stopped: a calm pause, with Resume. No raw log, no Copy log (the
+ * owner, Dec 21: "Hide technical log", "$ homelab media tv scan" on the TV page): the command's output is the CLI's. */
+export function JobPanel({ job, stop, done, fix, again, settings }: { job: TidyJob; stop: (pause?: boolean) => void; done: () => void; fix?: { label: string; run: () => void }; again?: () => void; settings?: (keys?: string[]) => void }) {
   const st = stateOf(job);
   // Files waiting to be organized: Organize N files is the page's one main button, so Resume steps back.
   const demoted = useContext(Demoted);
-  const [log, setLog] = useState(false);
-  // A new run starts with its log closed, whatever the last one was left at.
-  useEffect(() => setLog(false), [job.started]);
   const p = job.progress;
   const cause = st === 'failed' ? causeOf(job) : '';
   // A step it needs first isn't a failure: said calmly, with nothing to try again.
@@ -107,7 +98,8 @@ export function JobPanel({ job, stop, done, fix, again, settings, copy: copyText
     <Card kind={'tidyjob jobcard ' + st + (calm ? ' calm' : '')} id="tidyJob">
       <p class="sr" role="status">{said}</p>
       <div class="jobtop">
-        {st === 'done' ? <>{icon('ok')}<h2 class="jobhead">{sum!.headline}</h2></>
+        {st === 'done' ? <>{icon('ok')}<h2 class="jobhead">{sum!.headline}{sum!.chips.length > 0 && <Hover label="" cls="helptip tidyhint jobmore" lazy
+            tip={<ul class="jobfigs" aria-label="What it counted">{sum!.chips.map((c) => <li key={c.words} title={c.title}><strong>{c.n.toLocaleString('en-US')}</strong> {c.words}</li>)}</ul>} />}</h2></>
           : st === 'failed' ? (calm ? <>{icon('pause')}<h2 class="jobhead">{job.title}: nothing to compare with yet</h2></> : <>{icon('bad')}<h2 class="jobhead">{job.title}: didn't finish</h2></>)
           : st === 'paused' ? <>{icon('pause')}<h2 class="jobhead">{pausedLine(job)}</h2></>
           : <><h2 class="jobhead">{st === 'stopping' ? `${job.title}: stopping` : job.title}</h2>{p && <span class="jobfar">{howFar(p)}</span>}</>}
@@ -132,7 +124,6 @@ export function JobPanel({ job, stop, done, fix, again, settings, copy: copyText
         ].filter(Boolean).join(' · ') || 'Starting…'}</p>
       </>}
       {st === 'failed' && <p class={'jobcause' + (calm ? ' muted' : '')}>{cause}{calm ? ' It checks the new library against the backup the swap makes, so it runs after Swap in and before the old library is freed.' : ''}</p>}
-      {sum && sum.chips.length > 0 && <ul class="jobchips" aria-label="What it counted">{sum.chips.map((c) => <li key={c.words} title={c.title}><strong>{c.n.toLocaleString('en-US')}</strong> {c.words}</li>)}</ul>}
       {(trouble.length > 0 || (fix && st !== 'paused')) && <div class={'jobproblems ' + (trouble.some((t) => t.tone === 'bad') || st === 'failed' ? 'bad' : 'warn')}>
         {trouble.map((t) => (
           <p key={t.text}><span>{t.text}</span>
@@ -141,14 +132,6 @@ export function JobPanel({ job, stop, done, fix, again, settings, copy: copyText
         ))}
         {fix && st !== 'paused' && <p><span>Then it carries on by itself.</span><button type="button" class="small primary" onClick={fix.run}>{fix.label}</button></p>}
       </div>}
-      <details class="jobdetails joblog" open={log} onToggle={(e) => setLog((e.currentTarget as HTMLDetailsElement).open)}>
-        <summary>{log ? 'Hide technical log' : 'Show technical log'}</summary>
-        {log && <>
-          {copyText && <button type="button" class="linkbtn jobcopy" onClick={() => copyText(job.log.join('\n'))}>Copy log</button>}
-          {!!job.lines.length && <Rows kind="tidylines">{job.lines.map((l, i) => <Row key={i} dot={l.tone} title={<>{toneWords[l.tone] && <span class="sr">{toneWords[l.tone]}: </span>}{l.text}</>} />)}</Rows>}
-          <pre role="log">{job.log.join('\n')}</pre>
-        </>}
-      </details>
     </Card>
   );
 }
