@@ -1,5 +1,5 @@
 import { ago, bytes } from '../format';
-import { hostData } from './setup';
+import { hostData, healthData } from './setup';
 import { attention, mountTiles, troubled } from '../status/Tiles';
 import { forgetMended, onDismiss } from '../status/dismissed';
 import { machineNow, onMachine } from '../status/machine';
@@ -44,13 +44,14 @@ let weekUp = {};
 let outages: Record<string, health.Outage[]> = {};
 let backupsAsked = 0;
 // The Backups and This Mac cards redraw as their reads come in.
-backupsData.watch(() => { if (state.lastStatus) renderTiles(state.lastStatus); });
+backupsData.watch(redrawTiles);
 // A warning closed with ×: the card, the rows and Fix's count drop it at once.
 onDismiss(() => { if (state.lastStatus) { renderTiles(state.lastStatus); renderAppList(state.lastStatus); } });
-onMachine(() => { if (state.lastStatus) renderTiles(state.lastStatus); });
+onMachine(redrawTiles);
 /** Last night's copies for the Backups card: how many are fresh of those not waiting for a drive, when, and which were skipped. */
 function lastNight() {
   const o = backupsData.value;
+  if (!o && backupsData.error) throw asError(backupsData.error);
   if (!o) return null;
   const copies = o.copies || [];
   const counted = copies.filter((c) => c.state !== 'paused');
@@ -73,18 +74,13 @@ onHealthCount((n) => {
   lastAttention = n;
   Promise.resolve(go().SetAttention(n)).catch(() => {});
 });
-function weekSquares(): { days: string[]; titles: string[]; checked: string } | null {
+/** The last days as the watchdog saw them, for the Apps card's hover: two weeks' records, else this week's outages. */
+function lastDays(): { days: string[] } | null {
   if (!state.lastWatch) return null;
-  const run = state.lastWatch.lastRun && !state.lastWatch.lastRun.startsWith('0001') ? `Checked ${ago(state.lastWatch.lastRun)}` : '';
   const daily = state.lastWatch.daily || [];
   if (daily.length) {
     const downNow = (state.lastWatch.failing || []).length > 0;
-    const days = daily.map((d, i) => (!d.failed ? (d.runs ? 'ok' : 'none') : i === daily.length - 1 && downNow ? 'bad' : 'warn'));
-    const titles = daily.map((d) => {
-      const day = new Date(`${d.date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
-      return `${day}: ${d.failed ? (d.failed === 1 ? '1 app down for a while' : `${d.failed} apps down for a while`) : d.runs ? 'every app answered' : 'not checked'}`;
-    });
-    return { days, titles, checked: run };
+    return { days: daily.map((d, i) => (!d.failed ? (d.runs ? 'ok' : 'none') : i === daily.length - 1 && downNow ? 'bad' : 'warn')) };
   }
   const all = Object.values(state.lastWatch.outages || {}).flat();
   const days = Array.from({ length: 7 }, (_, i) => {
@@ -93,37 +89,52 @@ function weekSquares(): { days: string[]; titles: string[]; checked: string } | 
     const hit = all.filter((o) => new Date(o.from) < end && (!o.to || new Date(o.to) >= start));
     return !hit.length ? 'ok' : i === 6 && hit.some((o) => !o.to) ? 'bad' : 'warn';
   });
-  return { days, titles: [], checked: run };
+  return { days };
 }
-export function renderTiles(st: api.Status) {
-  const trouble = st.apps.filter((a) => troubled(a, st.stopped));
-  // The cards' figures are read inside the guard: one that throws on the Mac's data says Couldn't show this, with its
-  // details, and the rest of Home still draws (the owner, Dec 21: the three cards went, nothing in their place).
-  mountTiles($('tiles'), () => ({
-    status: st,
-    history: state.savingsHistory,
+/** Home's three cards: from the apps' reading, or, while they can't be read, saying so in the Apps card (failed) with the
+ * other two as they are. Always through Preact: the box emptied by hand kept every later card out of the page until the
+ * app restarted (the owner, Dec 21: the three cards went, nothing in their place). */
+function drawTiles(st: api.Status | null, failed = '') {
+  mountTiles($('tiles'), {
+    status: st, failed,
     onChoose: () => pickStatusPart('find'),
     words: (a) => stateOf(a, state.batteryPaused, state.held)[1],
     start: (a) => appActions.act(a, 'start'),
     logs: (a) => { pageOpener.open(a.id); requestAnimationFrame(() => document.getElementById('appLog')?.scrollIntoView({ block: 'start' })); },
     open: (a) => pageOpener.open(a.id),
-    backups: lastNight(),
-    nights: backupsData.value?.nights,
-    week: weekSquares(),
+    backups: lastNight,
+    week: lastDays,
     startAll: (apps) => { groupAct(apps.filter((a) => a.state === 'stopped'), 'start', () => {}); },
     fix: fixGroup,
     seeAll: () => pickStatusPart('find'),
     // On a wall screen the card's title is its name, not a button (the wall shows none).
     openBackups: document.documentElement.classList.contains('kiosk') ? undefined : () => navigate('backups'),
-    mac: machineNow(),
-    machine: remote() || state.phoneMachine?.memory ? state.phoneMachine : null,
-    appsMemory: state.lastStats.reduce((n, x) => n + parseMem(x.mem), 0),
+    mac: remote() ? undefined : thisMac,
+    machine: () => (remote() || state.phoneMachine?.memory ? state.phoneMachine : null),
+    appsMemory: () => state.lastStats.reduce((n, x) => n + parseMem(x.mem), 0),
     dns: dnsTrouble,
     // On this computer only: a phone can't switch the relay, and AdGuard Home's page has no DNS card there.
     dnsActions: remote() ? undefined : { answer: () => dnsRelayer.answer(), open: () => pageOpener.open('adguard-home') },
-  }));
+  });
   // The Backups card's numbers: Backups' own read, asked from here at most once a minute (and kept ten minutes).
   if (!backupsData.value && Date.now() - backupsAsked > 60000) { backupsAsked = Date.now(); backupsData.fresh(10 * 60000); }
+}
+/** The cards again, as their own figures change. */
+function redrawTiles() {
+  if (state.lastStatus) renderTiles(state.lastStatus);
+  else if (statusData.error) drawTiles(null, errorWords(statusData.error));
+}
+function errorWords(e: any) { return String((e && e.message) || e); }
+const asError = (e: unknown) => (e instanceof Error ? e : new Error(String(e)));
+/** This Mac as Setup read it; when that read failed, the machine's own few facts, and with neither the card says so. */
+function thisMac() {
+  const m = machineNow(), e = hostData.error || healthData.error;
+  if (!m && e && !state.phoneMachine?.memory) throw asError(e);
+  return m;
+}
+export function renderTiles(st: api.Status) {
+  drawTiles(st);
+  const trouble = st.apps.filter((a) => troubled(a, st.stopped));
   // Home's count in the sidebar: these, in their rows' words, on hover (status/healthCount.ts).
   setHealthApps(trouble.map((a) => ({ id: a.id, name: a.name, words: stateOf(a, state.batteryPaused, state.held)[1] })));
   // Fix it for what it can repair: baseline apps down, or unwell ones
@@ -316,9 +327,8 @@ function drawStatus() {
     state.appList = state.lastStatus = null;
     mountCategoryPanel($('statusPanel'), null);
     $('statusAppsHead').hidden = true;
-    $('tiles').replaceChildren();
-    const e: any = statusData.error;
-    mountStatusNote($('statusNote'), { text: '', down: String((e && e.message) || e), runtime: hostData.value?.i.runtime, start: remote() ? undefined : startRuntime });
+    drawTiles(null, errorWords(statusData.error));
+    mountStatusNote($('statusNote'), { text: '', down: errorWords(statusData.error), runtime: hostData.value?.i.runtime, start: remote() ? undefined : startRuntime });
     return;
   }
   // An app a running job is updating counts as running on Home (job/busy.ts): its restart doesn't flash stopped.

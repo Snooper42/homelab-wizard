@@ -31,7 +31,12 @@ export function loadBackups() { return Promise.all([jobsData.load(), backupsData
 export function redrawBackups() { if (backupsData.value && !backupsData.error) drawBackups(); }
 
 function drawBackups() {
-  if (backupsData.error) { mountCopyRows($('backupRows'), null); showError(backupsData.error); return; }
+  if (backupsData.error) {
+    mountCopyRows($('backupRows'), null);
+    // Home's Backups card says it in its place (status/CardGuard.tsx); said on top of the page only where that isn't.
+    if (!document.getElementById('statusBackups')?.checkVisibility()) showError(backupsData.error);
+    return;
+  }
   const o = backupsData.value!;
   // The restore test needs the Homelab AppData job to have run once.
   const testable = (jobsData.value || []).some((j) => j.name.toLowerCase() === 'homelab appdata' && j.state !== 'never');

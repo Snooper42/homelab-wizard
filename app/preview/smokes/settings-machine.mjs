@@ -22,7 +22,7 @@ export const settingsMachineSmokes = [
     const fig = page.locator('#statusMac .antfig');
     await fig.waitFor({ timeout: 5000 });
     if ((await fig.getAttribute('title')) !== 'About 46 GB more macOS can free') throw new Error("Home's hover: " + await fig.getAttribute('title'));
-    const used = await page.textContent('#statusMac .diskline');
+    const used = await page.textContent('#statusMac .antused');
     if (!used.includes('of 494 GB used')) throw new Error('This Mac counts 1024 to a KB: ' + used);
   } },
   // What the tray needs on each system is in Start at login's ⓘ (General), not under it.

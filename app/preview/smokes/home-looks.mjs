@@ -625,21 +625,14 @@ export const homeLooksSmokes = [
   } })),
   // Home's This Mac (the owner, Dec 18): the storage bar in the warning's colour when it is getting full; Find an app
   // says ⌘K; a hover card goes when the page scrolls under it.
-  { name: 'Home: the storage bar in the warning\'s colour, ⌘K in Find an app, no hover card left behind', screen: 'status', mock: { host: { ...host, disks: host.disks.map((d, i) => (i ? d : { ...d, filling: true })) } }, run: async (page) => {
-    await page.waitForSelector('#statusMac .diskline', { timeout: 5000 });
-    if (!(await page.$eval('#statusMac .diskline', (e) => e.classList.contains('warn')))) throw new Error('the bar is not in the warning\'s colour');
-    const [bar, warn] = await page.evaluate(() => [getComputedStyle(document.querySelector('#statusMac .diskline .antbar span')).backgroundColor, getComputedStyle(document.querySelector('#statusMac .warn')).color]);
-    if (bar !== warn) throw new Error(`the bar is ${bar}, the warning ${warn}`);
+  { name: 'Home: a disk getting full in the warning\'s colour, said in a word, ⌘K in Find an app', screen: 'status', mock: { host: { ...host, disks: host.disks.map((d, i) => (i ? d : { ...d, filling: true })) } }, run: async (page) => {
+    await page.waitForSelector('#statusMac .antfig.warn', { timeout: 5000 });
+    await page.waitForSelector('#statusMac .antline .warn.diskfull', { timeout: 5000 });
+    const [fig, word] = await page.evaluate(() => [getComputedStyle(document.querySelector('#statusMac .antfig.warn')).color, getComputedStyle(document.querySelector('#statusMac .antline .warn')).color]);
+    if (fig !== word) throw new Error(`the figure is ${fig}, the word ${word}`);
+    // The warning says it; no used line, no bar beside it.
+    if (await page.locator('#statusMac .antused, #statusMac .diskline, #statusMac .antbar').count()) throw new Error('a used line or bar beside the warning');
     if ((await page.textContent('#statusFindKey')).trim() !== '⌘K') throw new Error(`the hint: ${await page.textContent('#statusFindKey')}`);
-    await page.hover('#statusBackups .ovdays i:last-child');
-    await page.waitForSelector('#statusBackups .hovercard:not([hidden])', { timeout: 3000 });
-    // A real scroll, its trigger carried away from under the pointer (a scroll that moves nothing leaves it: a tap's).
-    await page.setViewportSize({ width: 1280, height: 560 });
-    const moved = await page.evaluate(() => { const m = document.querySelector('main'), t = document.querySelector('#statusBackups .ovdays i:last-child'), y = t.getBoundingClientRect().top; m.scrollTop += 160; return Math.round(y - t.getBoundingClientRect().top); });
-    if (moved < 20) throw new Error(`the page did not scroll (${moved}px)`);
-    await page.waitForSelector('#statusBackups .hovercard:not([hidden])', { state: 'detached', timeout: 2000 }).catch(async () => {
-      if (await page.locator('#statusBackups .hovercard:not([hidden])').count()) throw new Error('the hover card stayed after a scroll');
-    });
   } },
   // Settings › Appearance › Motion and Transparency, on every screen.
   { name: 'Motion None: nothing moves on any screen, a running job and an open sheet included', screen: 'status', mock: { look: { motion: 'none' }, actionDelay: 1500 }, run: async (page) => {

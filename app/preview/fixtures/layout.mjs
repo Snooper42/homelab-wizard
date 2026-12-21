@@ -258,6 +258,10 @@ const layoutScreens = [
   ['Settings › Devices, pairing', 'settings', async (page) => { await settingsPage(page, 'Devices'); await page.click('#pairPhone'); await page.waitForSelector('#pairing img', { timeout: 5000 }); }],
   ['Settings, searching', 'settings', async (page) => { await page.waitForSelector('#settingsNav', { timeout: 5000 }); await page.fill('#settingsSearch', 'backup'); await page.waitForTimeout(200); }],
   ['Home › Overview', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusApps', { timeout: 5000 }); }],
+  ["Home › Overview, the apps can't be read", 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusApps .antfig:text-is("Can’t read")', { timeout: 8000 }); },
+    { mock: { statusError: 'the container runtime is not running' } }],
+  ["Home › Overview, backups can't be read", 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusBackups .antfig:text-is("Can’t read")', { timeout: 8000 }); },
+    { mock: { backupsError: 'open ledger.json: permission denied' } }],
   // Check now's icon beside Find an app, with the warning across the top; then while it runs.
   ["Home › Overview, the DNS warning", 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusDNS', { timeout: 8000 }); },
     { mock: { homeDNS: dnsUnreached, watchdog: { ...watchdog, failing: [{ name: 'home dns', since: hoursAgo(0.3), problem: dnsUnreached.problem + '.' }] } } }],

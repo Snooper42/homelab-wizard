@@ -290,19 +290,49 @@ export const homeAppsSmokes = [
     await page.waitForTimeout(300);
     if (await page.isVisible('#undoNote .undonote')) throw new Error('a link that is not the app\'s own showed');
   } },
+  // A card whose data fails says so in two words, with its reason to copy; the cards beside it and the categories stay
+  // (the owner, Dec 21: the three cards went, nothing in their place).
+  ...[
+    ['the backups fail to read', { backupsError: 'open ledger.json: permission denied' }, 'statusBackups', ['statusApps', 'statusMac'], /permission denied/],
+    ['the machine fails to read', { healthFails: true }, 'statusMac', ['statusApps', 'statusBackups'], /the agent is not answering/],
+    ['the watchdog says something unreadable', { watchdog: { lastRun: '2026-12-21T10:00:00Z', checks: 1, failing: [], pending: 0, daily: 'x' } }, 'statusApps', ['statusBackups', 'statusMac'], /TypeError/],
+  ].map(([what, mock, bad, fine, why]) => ({ name: `Home's cards: when ${what}, that card alone says Can't read`, screen: 'status', mock, run: async (page) => {
+    await toStatusPart(page, 'overview');
+    await page.waitForSelector(`#${bad} .antfig:text-is("Can’t read")`, { timeout: 8000 });
+    const reason = await page.getAttribute(`#${bad} .antfig`, 'title');
+    if (!why.test(reason || '')) throw new Error(`the reason on hover: ${reason}`);
+    if (await page.isVisible(`#${bad} :text("${reason.split('\n')[0]}")`)) throw new Error('the reason is spelled out in the card');
+    await page.click(`#${bad} button:text-is("Copy details")`);
+    await page.waitForSelector(`#${bad} button:text-is("Copied")`, { timeout: 2000 });
+    for (const id of fine) {
+      const said = await page.locator(`#${id} .antfig`).textContent({ timeout: 5000 });
+      if (/Can’t read/.test(said)) throw new Error(`#${id} went with it: ${said}`);
+    }
+    if (await page.locator('#tiles .ovcard').count() !== 3) throw new Error('not three cards');
+    if (await page.locator('#error:visible').count()) throw new Error('said on top of the page too');
+    await page.waitForSelector(homeRows, { timeout: 8000 });
+  } })),
+  // Status fails after a good reading, then answers: the cards never leave a blank space, and come back by themselves
+  // (they stayed away until the app restarted: the box was emptied behind Preact's back).
+  { name: "Home's cards: with the apps' reading failing they say so, then come back without a restart", screen: 'status', run: async (page) => {
+    await toStatusPart(page, 'overview');
+    await page.waitForSelector('#statusApps .antfig:has-text("running")', { timeout: 8000 });
+    const again = (error) => page.evaluate((e) => { window.__MOCK.statusError = e; window.__emit('status:changed'); }, error);
+    for (let round = 0; round < 2; round++) {
+      await again('the container runtime is not running');
+      await page.waitForSelector('#statusApps .antfig:text-is("Can’t read")', { timeout: 5000 });
+      if (!(await page.isVisible('#statusApps button:text-is("Copy details")'))) throw new Error('no Copy details');
+      if (await page.isVisible('#statusApps :text("running")')) throw new Error('the old count shows with the reading failed');
+      if (!(await page.isVisible('#statusBackups .antfig')) || !(await page.isVisible('#statusMac .antfig'))) throw new Error('the other two cards went');
+      await again('');
+      await page.waitForSelector('#statusApps .antfig:has-text("running")', { timeout: 5000 });
+      if (await page.locator('#tiles :text("Can’t read")').count()) throw new Error("still says Can't read after it answered");
+      if (await page.locator('#tiles .ovcard:visible').count() !== 3) throw new Error('not three cards once it answered');
+    }
+  } },
   // Pin (a row's right-click): the owner, Dec 4, "it shouldn't show that entire bottom section there ... re-add the
   // functionality to show pinned on the sidebar": the overview lists its categories only, a pinned app in its own; the
   // sidebar has Pinned, under Backups, whose page holds the pinned apps in the order pinned. Ticked in the menu while pinned.
-  // A figure the cards can't read (here the watchdog's last run, not a time) says Couldn't show this in their place,
-  // with its details, and the categories still draw under it (the owner, Dec 21: the three cards went, nothing said).
-  { name: "Home's cards: a figure that can't be read says so in their place, the categories still drawn", screen: 'status', mock: { watchdog: { lastRun: 12, checks: 1, failing: [], pending: 0 } }, run: async (page) => {
-    await toStatusPart(page, 'overview');
-    await page.waitForSelector('#tiles .guardnote', { timeout: 8000 });
-    const said = await page.$eval('#tiles .guardnote', (n) => ({ text: n.textContent, why: n.querySelector('.bad')?.getAttribute('title') || '' }));
-    if (!said.text.includes('Couldn’t show this') || !said.text.includes('Copy details') || !/TypeError/.test(said.why)) throw new Error('the cards say: ' + JSON.stringify(said));
-    if (await page.$('#statusApps')) throw new Error('the Apps card drew with a figure it could not read');
-    await page.waitForSelector(homeRows, { timeout: 8000 });
-  } },
   { name: 'Pin an app: it shows on the sidebar\'s Pinned, not under the overview', screen: 'status', run: async (page) => {
     const menuFor = async (name) => {
       const row = await appTile(page, name);
