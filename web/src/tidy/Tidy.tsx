@@ -8,7 +8,7 @@ import { Empty } from '../parts/Empty';
 import { Segmented } from '../parts/Segmented';
 import { stateOf } from './jobWords';
 import type { TidyActions, TidyConfirm, TidyJob, TidyProps, TidyTab } from './types';
-import { busy, count, jobTitle, lib, mediaTypeOf, names, ORGANIZED, shown, size, standing, tabNow } from './words';
+import { busy, count, jobTitle, lib, mediaTypeOf, names, ORGANIZED, shown, size, standing, tabNow, things } from './words';
 import { Demoted, Elsewhere, Go, looks } from './shared';
 import { carryOn, InboxBar, installFix, JobBar, JobPanel, RunningCard, staleFlags } from './JobCards';
 import { ConfirmSheet } from './ConfirmSheet';
@@ -58,16 +58,22 @@ function StagingCard({ staged, tab, act, job }: { staged: app.TidyStaged[]; tab:
   );
 }
 
+/** Under a library's name, what it holds (13,932 songs · 520 GB, 1,342 games), as Overview lists it; nothing for one
+ * that's away or not set up (its card says so), and never the whole Library's count of what needs your OK. */
+function pageLead(d: library.TidyUp, tab: TidyTab): string {
+  if (tab === 'games') return d.games?.found && d.games.games ? things('games', d.games.games) : '';
+  const l = lib(d, tab);
+  return l?.found ? videoLead(l) : '';
+}
+
 export function TidyScreen(p: TidyProps) {
   const { d, job, act } = p;
   const [folders, setFolders] = useState(false);
   const asked = tabNow(p.tab);
   // A section hidden (or one this Mac doesn't send) opens Overview.
   const tab: TidyTab = asked === 'overview' || !d || shown(d).includes(asked) ? asked : 'overview';
-  const waiting = d ? needsFor(d, act, p.review, p.pick).filter((t) => t.go && !t.away).length : 0;
   // A job this window didn't start holds the lock: followed as it goes (screens/tidy.ts asks every few seconds).
   const other = job && !job.ended ? null : (p.running ? p.running.lock : d?.lock) || null;
-  const say = !d ? '' : (waiting ? `${count(waiting, 'thing')} ${waiting === 1 ? 'needs' : 'need'} your OK` : 'Everything is tidy');
   const staged = p.staged || [];
   // One main button on the page: Organize N files while files wait, else the tab's next step.
   // Tidy up now, the screen's standing action, is a secondary button beside Folders and when….
@@ -77,7 +83,7 @@ export function TidyScreen(p: TidyProps) {
     <>
       <div class="row header">
         {/* A section from the sidebar is titled with its name alone, as Home's pages are: no trail (parts/Crumbs.tsx). */}
-        <div><h1>{tab === 'overview' ? 'Library' : names[tab]}</h1>{d && tab === 'overview' && frontLead(d) && <p class="lead">{frontLead(d)}</p>}{d && tab !== 'overview' && tab !== 'games' && lib(d, tab)?.found && <p class="lead">{videoLead(lib(d, tab))}</p>}{d && tab !== 'overview' && !(tab !== 'games' && lib(d, tab)?.found) && <p class="lead">{say}</p>}</div>
+        <div><h1>{tab === 'overview' ? 'Library' : names[tab]}</h1>{d && tab === 'overview' && frontLead(d) && <p class="lead">{frontLead(d)}</p>}{d && tab !== 'overview' && pageLead(d, tab) && <p class="lead">{pageLead(d, tab)}</p>}</div>
         <div class="toolbar tidytools">
           {d && tab !== 'overview' && tab !== 'games' && lib(d, tab)?.found && <MoreMenu l={lib(d, tab)} job={job} act={act} />}
           {d && tab === 'games' && d.games?.found && <MoreMenu l={{ kind: 'games', folder: d.games.folder }} job={job} act={act} />}
