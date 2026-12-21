@@ -2585,7 +2585,10 @@
     ] });
   }
   function mountTiles(el3, props) {
-    render(/* @__PURE__ */ a3(Tiles, { ...props }), el3);
+    render(/* @__PURE__ */ a3(Read, { props }), el3);
+  }
+  function Read({ props }) {
+    return /* @__PURE__ */ a3(Tiles, { ...props() });
   }
 
   // web/src/setup/Health.tsx
@@ -12135,7 +12138,7 @@
   }
   function renderTiles(st) {
     const trouble = st.apps.filter((a4) => troubled(a4, st.stopped));
-    mountTiles($("tiles"), {
+    mountTiles($("tiles"), () => ({
       status: st,
       history: state3.savingsHistory,
       onChoose: () => pickStatusPart("find"),
@@ -12163,7 +12166,7 @@
       dns: dnsTrouble,
       // On this computer only: a phone can't switch the relay, and AdGuard Home's page has no DNS card there.
       dnsActions: remote() ? void 0 : { answer: () => dnsRelayer.answer(), open: () => pageOpener.open("adguard-home") }
-    });
+    }));
     if (!backupsData.value && Date.now() - backupsAsked > 6e4) {
       backupsAsked = Date.now();
       backupsData.fresh(10 * 6e4);

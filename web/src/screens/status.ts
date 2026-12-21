@@ -97,7 +97,9 @@ function weekSquares(): { days: string[]; titles: string[]; checked: string } | 
 }
 export function renderTiles(st: api.Status) {
   const trouble = st.apps.filter((a) => troubled(a, st.stopped));
-  mountTiles($('tiles'), {
+  // The cards' figures are read inside the guard: one that throws on the Mac's data says Couldn't show this, with its
+  // details, and the rest of Home still draws (the owner, Dec 21: the three cards went, nothing in their place).
+  mountTiles($('tiles'), () => ({
     status: st,
     history: state.savingsHistory,
     onChoose: () => pickStatusPart('find'),
@@ -119,7 +121,7 @@ export function renderTiles(st: api.Status) {
     dns: dnsTrouble,
     // On this computer only: a phone can't switch the relay, and AdGuard Home's page has no DNS card there.
     dnsActions: remote() ? undefined : { answer: () => dnsRelayer.answer(), open: () => pageOpener.open('adguard-home') },
-  });
+  }));
   // The Backups card's numbers: Backups' own read, asked from here at most once a minute (and kept ten minutes).
   if (!backupsData.value && Date.now() - backupsAsked > 60000) { backupsAsked = Date.now(); backupsData.fresh(10 * 60000); }
   // Home's count in the sidebar: these, in their rows' words, on hover (status/healthCount.ts).

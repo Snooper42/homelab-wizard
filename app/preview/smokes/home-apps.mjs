@@ -277,6 +277,16 @@ export const homeAppsSmokes = [
   // Pin (a row's right-click): the owner, Dec 4, "it shouldn't show that entire bottom section there ... re-add the
   // functionality to show pinned on the sidebar": the overview lists its categories only, a pinned app in its own; the
   // sidebar has Pinned, under Backups, whose page holds the pinned apps in the order pinned. Ticked in the menu while pinned.
+  // A figure the cards can't read (here the watchdog's last run, not a time) says Couldn't show this in their place,
+  // with its details, and the categories still draw under it (the owner, Dec 21: the three cards went, nothing said).
+  { name: "Home's cards: a figure that can't be read says so in their place, the categories still drawn", screen: 'status', mock: { watchdog: { lastRun: 12, checks: 1, failing: [], pending: 0 } }, run: async (page) => {
+    await toStatusPart(page, 'overview');
+    await page.waitForSelector('#tiles .guardnote', { timeout: 8000 });
+    const said = await page.$eval('#tiles .guardnote', (n) => ({ text: n.textContent, why: n.querySelector('.bad')?.getAttribute('title') || '' }));
+    if (!said.text.includes('Couldn’t show this') || !said.text.includes('Copy details') || !/TypeError/.test(said.why)) throw new Error('the cards say: ' + JSON.stringify(said));
+    if (await page.$('#statusApps')) throw new Error('the Apps card drew with a figure it could not read');
+    await page.waitForSelector(homeRows, { timeout: 8000 });
+  } },
   { name: 'Pin an app: it shows on the sidebar\'s Pinned, not under the overview', screen: 'status', run: async (page) => {
     const menuFor = async (name) => {
       const row = await appTile(page, name);
