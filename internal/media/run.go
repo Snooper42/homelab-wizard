@@ -121,6 +121,11 @@ var powerEvery = 30 * time.Second
 // onBattery is battery.Power; tests replace it.
 var onBattery = func() bool { b, known := battery.Power(); return known && b }
 
+// longOnBattery is whether the machine has run on battery for battery.Grace:
+// a heavy job under way stops only then, so a walk to another room with the
+// laptop stops nothing. Tests replace it.
+var longOnBattery = func(root string) bool { return battery.LongOnBattery(battery.Path(root), time.Now()) }
+
 // ErrOnBattery stops a heavy job when the machine goes on battery.
 var ErrOnBattery = errors.New("on battery: paused until this computer is plugged in")
 
@@ -165,15 +170,18 @@ func Execute(ctx context.Context, j Job) (Run, error) {
 		return run, fmt.Errorf("can't start Python (%s): %w", argv[0], err)
 	}
 	if a.Power {
+		// Read the package's settings here, not in the goroutine, which can
+		// outlive a job that finishes before its first tick.
+		every, long := powerEvery, longOnBattery
 		go func() {
-			t := time.NewTicker(powerEvery)
+			t := time.NewTicker(every)
 			defer t.Stop()
 			for {
 				select {
 				case <-ctx.Done():
 					return
 				case <-t.C:
-					if onBattery() {
+					if long(j.Root) {
 						cancel(ErrOnBattery)
 						return
 					}

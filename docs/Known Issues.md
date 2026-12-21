@@ -108,8 +108,15 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0094 | Update apps' shorter list not yet seen against the real Mac's apps; Calibre-Web, qBittorrent and Audiobookshelf staying behind not yet explained | Medium | MERGED |
 | ISSUE-0096 | A long trackpad swipe back not yet tried on the real Mac's trackpad | Medium | MERGED |
 | ISSUE-0098 | Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad | Medium | MERGED |
+| ISSUE-0099 | The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac | Medium | MERGED |
 
 ---
+
+## ISSUE-0099: The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac
+
+The owner (Dec 21): "Sometimes I want to walk to the living room for 15 minutes with my computer unplugged but I don't want everything to shut off." The battery saver now notes when the Mac was first seen on battery (`unplugged` in `data/battery.json`) and pauses the heavy apps only once it has been on battery for `battery.Grace` (20 minutes): the awake job checks each minute, the watchdog every 15. A running Library job carries on through the same 20 minutes (`internal/media/run.go`); a new heavy one still waits for power before it starts. Plugged in sooner, the moment is cleared and nothing was paused. Proved against a fake power reading and a fake `docker` only.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** with Tdarr or Immich running, unplug for 15 minutes and plug back in: `./homelab status` shows them running throughout, and `cat data/battery.json` has no `paused`. Unplug again and wait 25 minutes: they show *Paused on battery*; plug in and within a minute they are running again.
 
 ## ISSUE-0098: Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad
 

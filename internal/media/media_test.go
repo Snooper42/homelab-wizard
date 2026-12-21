@@ -35,6 +35,10 @@ func TestMain(m *testing.M) {
 			fmt.Fprintf(f, "{\"run\":%q,\"from\":\"/lib/%d\",\"to\":%q}\n", os.Getenv("HOMELAB_MEDIA_RUN"), i, to)
 			f.Close()
 		}
+		// TIDY_FAKE_SLEEP: runs that long (a duration) before it exits.
+		if d, err := time.ParseDuration(os.Getenv("TIDY_FAKE_SLEEP")); err == nil {
+			time.Sleep(d)
+		}
 		if hold := os.Getenv("TIDY_FAKE_HOLD"); hold != "" {
 			time.Sleep(5 * time.Second)
 		}
@@ -377,8 +381,8 @@ func TestExecute(t *testing.T) {
 }
 
 func TestExecuteStopsOnBattery(t *testing.T) {
-	savedB, savedE := onBattery, powerEvery
-	t.Cleanup(func() { onBattery, powerEvery = savedB, savedE })
+	savedB, savedL, savedE := onBattery, longOnBattery, powerEvery
+	t.Cleanup(func() { onBattery, longOnBattery, powerEvery = savedB, savedL, savedE })
 	powerEvery = 50 * time.Millisecond
 	j := fakeJob(t, "music", "run", nil, 0)
 	t.Setenv("TIDY_FAKE_HOLD", "1")
@@ -386,6 +390,7 @@ func TestExecuteStopsOnBattery(t *testing.T) {
 	var plugged atomic.Bool
 	plugged.Store(true)
 	onBattery = func() bool { return !plugged.Load() }
+	longOnBattery = func(string) bool { return !plugged.Load() }
 	go func() { time.Sleep(200 * time.Millisecond); plugged.Store(false) }()
 	start := time.Now()
 	run, err := Execute(context.Background(), j)
@@ -399,6 +404,24 @@ func TestExecuteStopsOnBattery(t *testing.T) {
 	j2 := fakeJob(t, "music", "scan", []string{`{"type":"result","ok":true}`}, 0)
 	if _, err := Execute(context.Background(), j2); err != nil {
 		t.Errorf("a scan runs on battery: %v", err)
+	}
+}
+
+// On battery for less than battery.Grace (a walk to another room), a heavy
+// job under way carries on to its end.
+func TestExecuteCarriesOnThroughAShortWhileUnplugged(t *testing.T) {
+	savedB, savedL, savedE := onBattery, longOnBattery, powerEvery
+	t.Cleanup(func() { onBattery, longOnBattery, powerEvery = savedB, savedL, savedE })
+	powerEvery = 20 * time.Millisecond
+	var unplugged atomic.Bool
+	onBattery = func() bool { return unplugged.Load() }
+	longOnBattery = func(string) bool { return false }
+	j := fakeJob(t, "music", "run", []string{`{"type":"result","ok":true}`}, 0)
+	t.Setenv("TIDY_FAKE_SLEEP", "300ms")
+	go func() { time.Sleep(50 * time.Millisecond); unplugged.Store(true) }()
+	run, err := Execute(context.Background(), j)
+	if err != nil || !run.OK {
+		t.Errorf("unplugged a moment, the job stopped: %+v %v", run, err)
 	}
 }
 

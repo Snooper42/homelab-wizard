@@ -30,15 +30,57 @@ var Heavy = []string{
 // leaving its copy behind), stopped at a later run once it has; and the
 // workers it held from Tdarr meanwhile ("node/kind" to how many), given
 // back on power.
+//
+// Unplugged is when this machine was first seen on battery, forgotten on
+// power: the saver pauses nothing until it has run on battery for Grace.
 type State struct {
 	Paused    []string       `json:"paused"`
 	Since     time.Time      `json:"since"`
 	Finishing []string       `json:"finishing,omitempty"`
 	Held      map[string]int `json:"held,omitempty"`
+	Unplugged time.Time      `json:"unplugged,omitzero"`
 }
 
-// empty is a state with nothing for the saver to undo.
-func (s State) empty() bool { return len(s.Paused) == 0 && len(s.Finishing) == 0 && len(s.Held) == 0 }
+// empty is a state with nothing for the saver to undo or wait out.
+func (s State) empty() bool {
+	return len(s.Paused) == 0 && len(s.Finishing) == 0 && len(s.Held) == 0 && s.Unplugged.IsZero()
+}
+
+// Grace is how long this machine runs on battery before anything pauses:
+// a walk to another room with the laptop stops nothing (the owner, Dec 21:
+// "15 minutes with my computer unplugged"). Tests shorten it.
+var Grace = 20 * time.Minute
+
+// Unplugged notes when this machine was first seen on battery (now, the
+// first time) and forgets it on power. It returns that moment, zero on
+// power.
+func Unplugged(path string, onBattery bool, now time.Time) time.Time {
+	var at time.Time
+	_ = Update(path, func(s *State) bool {
+		changed := false
+		switch {
+		case onBattery && s.Unplugged.IsZero():
+			s.Unplugged, changed = now, true
+		case !onBattery && !s.Unplugged.IsZero():
+			s.Unplugged, changed = time.Time{}, true
+		}
+		at = s.Unplugged
+		return changed
+	})
+	if onBattery && at.IsZero() {
+		at = now // the state can't be written: on battery from now
+	}
+	return at
+}
+
+// LongOnBattery is whether this machine has run on battery for Grace or
+// longer, noting when it went on battery.
+func LongOnBattery(path string, now time.Time) bool {
+	onBattery, known := Power()
+	onBattery = onBattery && known
+	at := Unplugged(path, onBattery, now)
+	return onBattery && now.Sub(at) >= Grace
+}
 
 // Path is where the state is kept.
 func Path(root string) string { return filepath.Join(root, "data", "battery.json") }

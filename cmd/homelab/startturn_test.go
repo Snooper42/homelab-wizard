@@ -42,6 +42,7 @@ func holdTurn(t *testing.T, root, what string) func() {
 // battery saver stops nothing and the stop timer starts nothing: either
 // could undo what the job just did. Both act once the job is over.
 func TestStartersWaitOutAJob(t *testing.T) {
+	noGrace(t)
 	on := true
 	battery.Power = func() (bool, bool) { return on, true }
 	t.Cleanup(func() { battery.Power = func() (bool, bool) { return false, false } })
