@@ -7,6 +7,7 @@ import sys
 import time
 from pathlib import Path
 
+import games_file
 import inbox_file
 import media_common as mc
 from tv_organizer import parse_episode
@@ -32,6 +33,9 @@ def undo(entry_id):
         mc.die("%s was put back already" % entry["title"])
     if not entry.get("undo"):
         mc.die("%s can't be put back from here" % entry["title"])
+    if entry.get("moved"):
+        undo_games(entry)
+        return
     files = [Path(f) for f in entry.get("files") or [] if Path(f).exists()]
     if not files:
         mc.die("%s isn't in the library any more: nothing to put back" % entry["title"])
@@ -63,6 +67,23 @@ def undo(entry_id):
     if back:
         ui.ok("The library's earlier copy is back in its place")
     ui.result(action="undo", ok=True, id=entry_id, to=str(dest), restored=back)
+
+
+def undo_games(entry):
+    """Undo for a download's games (games_file.py): each back where it was, whole; the sweep then leaves them."""
+    ui.title("Inbox", "putting %s back" % entry["title"])
+    back = games_file.put_back(entry["moved"])
+    if not back:
+        mc.die("%s isn't in the library any more: nothing to put back" % entry["title"])
+    src = Path(entry["from"])
+    item = src if src.is_dir() and mc.inside(src, mc.inbox_roots()) else Path(back[0])
+    tried = mc.load_state("inbox", {"failed": {}})
+    tried.setdefault("kept", {})[str(item)] = item.stat().st_mtime
+    note_why(tried, item, "games", "You put it back. Say what it is, or leave it.")
+    save(tried)
+    mc.note_filed({"undone": entry["id"], "title": entry["title"]})
+    ui.ok("Put %s back in %s" % (entry["title"], mc.pretty_path(item.parent)))
+    ui.result(action="undo", ok=True, id=entry["id"], to=str(item), restored=[])
 
 
 def put_back_aside(entry):

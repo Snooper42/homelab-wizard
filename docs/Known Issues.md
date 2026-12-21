@@ -114,7 +114,20 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0102 | Update apps fetching first and touching only the apps with a new image, and Home's cards when a figure can't be read, not yet seen on the real Mac | Medium | MERGED |
 | ISSUE-0101 | Library's Podcasts page not yet seen with the real Mac's podcasts folder and Audiobookshelf | Low | MERGED |
 | ISSUE-0200 | slskd's folder in Needs you, and each album in the apps' folders filed by itself, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0201 | The bank read by itself each day not yet seen on the real Mac with a real SimpleFIN link | Medium | MERGED |
+| ISSUE-0201 | The bank read by itself each day not yet seen on the real Mac with a real SimpleFIN link | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0202 | Games from Downloads filed into RomM's folders, not yet seen on the real Mac | Medium | MERGED |
+
+---
+
+## ISSUE-0202: Games from Downloads filed into RomM's folders, not yet seen on the real Mac
+
+A game in Downloads was left there. Now the inbox files it in `games/roms/{platform}` (`tools/media/games_file.py`), sets whole, names unchanged. Proved with made-up files in temporary folders only (`tests/test_games.py`), never with a real game or RomM.
+
+**Verify on the Mac** (from the first release after 0.61.0): put one game you own, and one `.cue` game in its folder, in Downloads and wait 5 minutes, then in the homelab folder:
+
+1. `./homelab media inbox --apply`: *Filed (its name) in (its platform)* for each, unless the minute's own run filed them first.
+2. Library's *What I did today* has a line for each, *Games › (platform)*. **Undo** on one puts it back in Downloads, whole.
+3. After RomM's next scan, the other is there.
 
 ---
 
@@ -122,7 +135,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 
 The bank was read only by hand. Now the computer's timetable reads it once a day (`internal/banksync`, `homelab finances bank --apply`), as `Bank Sync.md` says. Proved with a stand-in for SimpleFIN and temporary folders only.
 
-**Verify** (once a release has it, with a bank connected and each account brought in once by hand):
+**Verify on the Mac** (from the first release after 0.61.0, with a bank connected and each account brought in once by hand):
 
 1. `cd ~/homelab && ./homelab finances bank`: *From the bank: N new transactions to review, N balances. Nothing is saved yet: add --apply*.
 2. `./homelab finances bank --apply`, then the first command again: *0 new transactions to review, 0 balances*. In Finances › Transactions, none is there twice.
