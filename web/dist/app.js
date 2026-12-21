@@ -25547,6 +25547,18 @@ ${pays}
     return "It stopped before it finished.";
   }
   var num2 = (v3) => typeof v3 === "number" && Number.isFinite(v3) ? v3 : 0;
+  var gb2 = (v3) => {
+    let f4 = v3, i3 = 0;
+    const units2 = ["bytes", "KB", "MB", "GB", "TB"];
+    while (f4 >= 1e3 && i3 < units2.length - 1) {
+      f4 /= 1e3;
+      i3++;
+    }
+    if (i3 === 0) return `${Math.trunc(f4)} bytes`;
+    if (f4 >= 100) return `${Math.round(f4)} ${units2[i3]}`;
+    const tenths = Math.round(f4 * 10);
+    return `${tenths % 10 ? (tenths / 10).toFixed(1) : tenths / 10} ${units2[i3]}`;
+  };
   var count2 = (n4, one, many = one + "s") => `${n4.toLocaleString("en-US")} ${n4 === 1 ? one : many}`;
   function summary(j2) {
     const r3 = j2.result || {};
@@ -25561,6 +25573,17 @@ ${pays}
         [num2(r3.not_found), "no online match"],
         [num2(r3.untagged), "without a title tag"]
       ].filter(([n4]) => n4 > 0).map(([n4, words6]) => ({ n: n4, words: words6 }));
+      return { headline, chips: chips2 };
+    }
+    if (j2.action === "scan" && (j2.kind === "movies" || j2.kind === "tv") && typeof r3.files === "number") {
+      const bloated = num2(r3.bloated), saving2 = num2(r3.saving);
+      const headline = bloated ? `Scanned: ${count2(bloated, "video")} could shrink${saving2 ? `, about ${gb2(saving2)}` : ""}` : "Scanned: nothing to shrink";
+      const why = {};
+      for (const [k3, v3] of Object.entries(r3.reasons || {})) {
+        const words6 = /^video is /.test(k3) ? `with ${k3.slice(9)} video` : /extra audio track/.test(k3) ? "with extra audio tracks" : /lossless audio/.test(k3) ? "with lossless audio" : k3;
+        why[words6] = (why[words6] || 0) + num2(v3);
+      }
+      const chips2 = [...Object.entries(why).sort((a4, b) => b[1] - a4[1]), [num2(r3.duplicates) && "twice in the library", num2(r3.duplicates)], ["unreadable", num2(r3.unreadable)]].filter(([w2, n4]) => w2 && n4 > 0).map(([words6, n4]) => ({ n: n4, words: words6 }));
       return { headline, chips: chips2 };
     }
     const ok = [...j2.lines].reverse().find((l3) => l3.tone === "ok");
@@ -25646,7 +25669,7 @@ ${pays}
   }
 
   // web/src/tidy/JobCards.tsx
-  function InboxBar({ job: job2, stop: stop2, done, review: review2, copy }) {
+  function InboxBar({ job: job2, stop: stop2, done, review: review2 }) {
     const [open4, setOpen] = s2(false);
     const r3 = job2.result || {};
     const filed = Object.entries(r3.filed || {}).flatMap(([kind, paths]) => (paths || []).map((path) => ({ kind, path })));
@@ -25686,18 +25709,11 @@ ${pays}
         /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn tidybartoggle", "aria-expanded": open4, onClick: () => setOpen(!open4), children: open4 ? "Hide details" : "Show details" }),
         /* @__PURE__ */ a3("button", { type: "button", class: "tidybarclose", "aria-label": "Close", title: "Close", onClick: done, children: "×" })
       ] }),
-      open4 && /* @__PURE__ */ a3("div", { class: "tidybardetails", children: [
-        filed.length + waiting2.length + failed.length ? /* @__PURE__ */ a3(Rows, { kind: "tidylines", children: [
-          filed.map((f4) => /* @__PURE__ */ a3(Row, { dot: "ok", title: name(f4.path), sub: `Filed in ${names3[f4.kind] || f4.kind}` }, "f" + f4.path)),
-          waiting2.map((w2) => /* @__PURE__ */ a3(Row, { dot: "warn", title: name(w2.path), sub: waitWords2(w2.why) }, "w" + w2.path)),
-          failed.map((f4) => /* @__PURE__ */ a3(Row, { dot: "bad", title: name(f4), sub: "Couldn't be filed: Needs a look says why" }, "x" + f4))
-        ] }) : /* @__PURE__ */ a3(Empty, { children: "Nothing new in Downloads." }),
-        /* @__PURE__ */ a3("details", { class: "jobdetails", children: [
-          /* @__PURE__ */ a3("summary", { children: "Technical log" }),
-          copy && /* @__PURE__ */ a3("button", { class: "small", onClick: () => copy(job2.log.join("\n")), children: "Copy log" }),
-          /* @__PURE__ */ a3("pre", { role: "log", children: job2.log.join("\n") })
-        ] })
-      ] })
+      open4 && /* @__PURE__ */ a3("div", { class: "tidybardetails", children: filed.length + waiting2.length + failed.length ? /* @__PURE__ */ a3(Rows, { kind: "tidylines", children: [
+        filed.map((f4) => /* @__PURE__ */ a3(Row, { dot: "ok", title: name(f4.path), sub: `Filed in ${names3[f4.kind] || f4.kind}` }, "f" + f4.path)),
+        waiting2.map((w2) => /* @__PURE__ */ a3(Row, { dot: "warn", title: name(w2.path), sub: waitWords2(w2.why) }, "w" + w2.path)),
+        failed.map((f4) => /* @__PURE__ */ a3(Row, { dot: "bad", title: name(f4), sub: "Couldn't be filed: Needs a look says why" }, "x" + f4))
+      ] }) : /* @__PURE__ */ a3(Empty, { children: "Nothing new in Downloads." }) })
     ] });
   }
   function waitWords2(why) {
@@ -25706,7 +25722,6 @@ ${pays}
     if (why === "still downloading") return "Still downloading";
     return why.charAt(0).toUpperCase() + why.slice(1);
   }
-  var toneWords = { ok: "Done", warn: "To look at", bad: "Failed" };
   function Bar({ title, p: p3, idle: idle2 }) {
     const pct = p3 && p3.total ? Math.min(100, Math.round(p3.done / p3.total * 100)) : void 0;
     const left = p3?.eta ? p3.eta > 3600 ? `~${Math.floor(p3.eta / 3600)}h ${Math.round(p3.eta % 3600 / 60)}m left` : `~${Math.max(1, Math.round(p3.eta / 60))}m left` : "";
@@ -25715,11 +25730,9 @@ ${pays}
       /* @__PURE__ */ a3("p", { class: "step", children: p3 ? `${p3.label} ${p3.done.toLocaleString()} of ${p3.total.toLocaleString()}${pct !== void 0 ? ` · ${pct}%` : ""}${left ? " · " + left : ""}` : idle2 })
     ] });
   }
-  function JobPanel({ job: job2, stop: stop2, done, fix, again, settings: settings2, copy: copyText }) {
+  function JobPanel({ job: job2, stop: stop2, done, fix, again, settings: settings2 }) {
     const st = stateOf2(job2);
     const demoted = T2(Demoted);
-    const [log2, setLog] = s2(false);
-    y2(() => setLog(false), [job2.started]);
     const p3 = job2.progress;
     const cause = st === "failed" ? causeOf(job2) : "";
     const calm = !!cause && needsFirst(cause);
@@ -25733,7 +25746,22 @@ ${pays}
       /* @__PURE__ */ a3("div", { class: "jobtop", children: [
         st === "done" ? /* @__PURE__ */ a3($2, { children: [
           icon("ok"),
-          /* @__PURE__ */ a3("h2", { class: "jobhead", children: sum.headline })
+          /* @__PURE__ */ a3("h2", { class: "jobhead", children: [
+            sum.headline,
+            sum.chips.length > 0 && /* @__PURE__ */ a3(
+              Hover,
+              {
+                label: "",
+                cls: "helptip tidyhint jobmore",
+                lazy: true,
+                tip: /* @__PURE__ */ a3("ul", { class: "jobfigs", "aria-label": "What it counted", children: sum.chips.map((c4) => /* @__PURE__ */ a3("li", { title: c4.title, children: [
+                  /* @__PURE__ */ a3("strong", { children: c4.n.toLocaleString("en-US") }),
+                  " ",
+                  c4.words
+                ] }, c4.words)) })
+              }
+            )
+          ] })
         ] }) : st === "failed" ? calm ? /* @__PURE__ */ a3($2, { children: [
           icon("pause"),
           /* @__PURE__ */ a3("h2", { class: "jobhead", children: [
@@ -25777,11 +25805,6 @@ ${pays}
         cause,
         calm ? " It checks the new library against the backup the swap makes, so it runs after Swap in and before the old library is freed." : ""
       ] }),
-      sum && sum.chips.length > 0 && /* @__PURE__ */ a3("ul", { class: "jobchips", "aria-label": "What it counted", children: sum.chips.map((c4) => /* @__PURE__ */ a3("li", { title: c4.title, children: [
-        /* @__PURE__ */ a3("strong", { children: c4.n.toLocaleString("en-US") }),
-        " ",
-        c4.words
-      ] }, c4.words)) }),
       (trouble.length > 0 || fix && st !== "paused") && /* @__PURE__ */ a3("div", { class: "jobproblems " + (trouble.some((t3) => t3.tone === "bad") || st === "failed" ? "bad" : "warn"), children: [
         trouble.map((t3) => /* @__PURE__ */ a3("p", { children: [
           /* @__PURE__ */ a3("span", { children: t3.text }),
@@ -25798,20 +25821,6 @@ ${pays}
         fix && st !== "paused" && /* @__PURE__ */ a3("p", { children: [
           /* @__PURE__ */ a3("span", { children: "Then it carries on by itself." }),
           /* @__PURE__ */ a3("button", { type: "button", class: "small primary", onClick: fix.run, children: fix.label })
-        ] })
-      ] }),
-      /* @__PURE__ */ a3("details", { class: "jobdetails joblog", open: log2, onToggle: (e3) => setLog(e3.currentTarget.open), children: [
-        /* @__PURE__ */ a3("summary", { children: log2 ? "Hide technical log" : "Show technical log" }),
-        log2 && /* @__PURE__ */ a3($2, { children: [
-          copyText && /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn jobcopy", onClick: () => copyText(job2.log.join("\n")), children: "Copy log" }),
-          !!job2.lines.length && /* @__PURE__ */ a3(Rows, { kind: "tidylines", children: job2.lines.map((l3, i3) => /* @__PURE__ */ a3(Row, { dot: l3.tone, title: /* @__PURE__ */ a3($2, { children: [
-            toneWords[l3.tone] && /* @__PURE__ */ a3("span", { class: "sr", children: [
-              toneWords[l3.tone],
-              ": "
-            ] }),
-            l3.text
-          ] }) }, i3)) }),
-          /* @__PURE__ */ a3("pre", { role: "log", children: job2.log.join("\n") })
         ] })
       ] })
     ] });
@@ -27202,7 +27211,8 @@ ${pays}
     const main2 = rows2.find((t3) => t3.go && !t3.go.quiet && !t3.go.risky && !t3.go.onHost);
     const scan = last2(l3, "scan")?.result;
     const gaps = l3.kind === "tv" ? scan?.missing_list || [] : [];
-    const missing = gaps.reduce((t3, x3) => t3 + x3.episodes.length, 0);
+    const missing = l3.kind === "tv" ? Math.max(n3(scan?.missing), gaps.reduce((t3, x3) => t3 + x3.episodes.length, 0)) : 0;
+    const shows = Math.max(n3(scan?.missing_shows), new Set(gaps.map((x3) => x3.show)).size);
     const tv = l3.kind === "tv";
     return /* @__PURE__ */ a3("div", { class: "tidymusic tidyvideo", children: [
       /* @__PURE__ */ a3(ShrinkStrip, { l: l3, d: d3, job: job2, act, pace }),
@@ -27234,7 +27244,7 @@ ${pays}
             sub: /* @__PURE__ */ a3("span", { title: scan?.missing_from === "sonarr" ? "From Sonarr: monitored, aired, no file" : "From gaps in the file names", children: [
               missing.toLocaleString(),
               ", in ",
-              count(new Set(gaps.map((x3) => x3.show)).size, "show")
+              count(shows, "show")
             ] }),
             children: gaps.map((x3, i3) => /* @__PURE__ */ a3(
               FoldRow,
@@ -27795,7 +27805,6 @@ ${pays}
           job: job2,
           stop: act.stop,
           done: p3.closeJob,
-          copy: act.copy,
           review: () => document.querySelector("#tidy .tidyneedslook")?.scrollIntoView({ block: "start", behavior: "smooth" })
         }
       ),
@@ -27808,7 +27817,6 @@ ${pays}
           done: p3.closeJob,
           fix: installFix(job2, p3.d, act),
           settings: act.settings,
-          copy: act.copy,
           again: job2.yes ? void 0 : () => act.run(job2.kind, job2.action, job2.args || [])
         }
       ) }),

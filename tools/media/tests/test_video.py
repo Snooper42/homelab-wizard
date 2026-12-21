@@ -136,6 +136,30 @@ class Duplicates(Base):
         self.assertEqual(self.trashed, [], "a scan changes nothing")
         self.assertTrue(all(p.exists() for p in f.values()))
 
+    def test_a_scan_after_shrink_still_says_what_it_could_free(self):
+        # The owner (Dec 21): "Could free: about 0 bytes" beside "18 to shrink". The videos Shrink queued are
+        # trusted on the next scan, not read again, and their saving wasn't counted.
+        self.films()
+        movies_organizer.Movies().scan()
+        first = self.results()[-1]
+        self.assertGreater(first["bloated"], 0)
+        self.assertGreater(first["saving"], 0)
+        st = mc.load_state("movies")
+        for rec in st["files"].values():
+            if rec["status"] == "bloated":
+                rec["status"] = "queued"
+        mc.save_state("movies", st)
+        movies_organizer.Movies().scan()
+        again = self.results()[-1]
+        self.assertEqual((again["bloated"], again["saving"]), (first["bloated"], first["saving"]))
+        # A record from before the estimate was kept: counted from its codec, never 0.
+        st = mc.load_state("movies")
+        for rec in st["files"].values():
+            rec.pop("saving", None)
+        mc.save_state("movies", st)
+        movies_organizer.Movies().scan()
+        self.assertGreater(self.results()[-1]["saving"], 0)
+
     def test_dedupe_trashes_the_extra_copies_only(self):
         f = self.films()
         movies_organizer.Movies().scan()
@@ -235,6 +259,18 @@ class MissingEpisodes(Base):
         self.assertEqual(res["missing"], 3)
         self.assertEqual(res["missing_list"], [{"show": "Frieren", "season": None, "episodes": [2]},
                                                {"show": "The Office (US)", "season": 2, "episodes": [3, 4]}])
+        self.assertEqual(res["missing_shows"], 2)
+
+    def test_the_whole_count_past_the_lists_50_seasons(self):
+        # The owner (Dec 21): the fold said 623 where the scan said 670; the list stops at 50 seasons.
+        mock.patch.object(mc, "ffprobe", return_value=facts_info(codec="hevc")).start()
+        t = self.lib["tv"]
+        for i in range(60):
+            for e in (1, 3):
+                self.touch(t / ("Show %02d" % i) / "Season 01" / ("Show %02d - S01E%02d.mkv" % (i, e)))
+        tv_organizer.TV().scan()
+        res = self.results()[-1]
+        self.assertEqual((res["missing"], res["missing_shows"], len(res["missing_list"])), (60, 60, 50))
 
 
 class MissingFromSonarr(Base):

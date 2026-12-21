@@ -66,9 +66,9 @@ export const libraryJobsSmokes = [
     await page.waitForSelector('#tidyJob .jobicon.ok', { timeout: 5000 });
     const runs = await page.evaluate(() => window.__MOCK.tidyRuns);
     if (JSON.stringify(runs) !== JSON.stringify([['music', 'finalize', [], true]])) throw new Error('runs: ' + JSON.stringify(runs));
-    // Its lines are in the technical log (the card says what changed).
-    await page.click('#tidyJob .joblog summary');
-    await page.waitForSelector('#tidyJob li:has-text("Swapped")', { timeout: 5000 });
+    // The card says what changed; no log to open (the owner, Dec 21).
+    await page.waitForSelector('#tidyJob .jobhead:text-is("Swapped")', { timeout: 5000 });
+    if (await page.locator('#tidyJob details, #tidyJob pre').count()) throw new Error('a log on the card');
     if (!(await page.isHidden('#tidySheet'))) throw new Error('the sheet stayed open');
   } },
   { name: 'Tidy Up: Free the space takes a second click, and Escape asks nothing', screen: 'tidy', run: async (page) => {
@@ -119,8 +119,7 @@ export const libraryJobsSmokes = [
     await page.waitForSelector('#tidyJob .jobcause:has-text("Tdarr isn\'t answering")', { timeout: 5000 });
     const where = await page.evaluate(() => document.activeElement?.closest('#tidyJob') ? document.activeElement.textContent : document.activeElement?.tagName);
     if (where !== 'Try again') throw new Error(`the keyboard went to ${where}`);
-    const after = await page.evaluate(() => getComputedStyle(document.querySelector('#tidyJob .jobdetails > summary'), '::after').content);
-    if (/Docker/.test(after)) throw new Error(`its details say ${after}`);
+    if ((await page.textContent('#tidyJob')).includes('Docker')) throw new Error('the card names Docker');
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).length === 2, null, { timeout: 5000 });
     const ran = await page.evaluate(() => window.__MOCK.tidyRuns[1]);
@@ -158,12 +157,9 @@ export const libraryJobsSmokes = [
         for (const b of ['Pause', 'Stop']) if (!(await page.locator(`#tidyJob .jobacts button:text-is("${b}")`).count())) throw new Error('no ' + b);
         const box = await page.locator('#tidyJob').boundingBox();
         if (box.height > 150) throw new Error(`the running card is ${Math.round(box.height)}px tall`);
-        if (await page.$eval('#tidyJob details.joblog', (d) => d.open)) throw new Error('the technical log starts open');
-        if ((await shown(page)).includes('$ homelab')) throw new Error('the command shows with the log closed');
-        if ((await page.textContent('#tidyJob .joblog summary')).trim() !== 'Show technical log') throw new Error('its label: ' + (await page.textContent('#tidyJob .joblog summary')));
-        await page.click('#tidyJob .joblog summary');
-        await page.waitForSelector('#tidyJob .joblog summary:text-is("Hide technical log")', { timeout: 3000 });
-        await page.click('#tidyJob .joblog summary');
+        // No technical log, no Copy log, no command (the owner, Dec 21: "$ homelab media tv scan" on the TV page).
+        if (await page.locator('#tidyJob details, #tidyJob pre').count()) throw new Error('a log on the running card');
+        for (const old of ['$ homelab', 'technical log', 'Copy log']) if ((await page.textContent('#tidyJob')).includes(old)) throw new Error(`the card says ${old}`);
         await assertCleanLayout(page); await cardShot(page, 'running');
         // Another library's tab: no card, one slim bar with Pause, Stop and the way back.
         await tidyTab(page, 'TV');
@@ -202,11 +198,14 @@ export const libraryJobsSmokes = [
         await start(page, false);
         await page.waitForSelector('#tidyJob .jobicon.ok', { timeout: 5000 });
         if ((await page.textContent('#tidyJob .jobhead')).trim() !== 'Lyrics updated — 2 songs upgraded to synced lyrics') throw new Error('the headline: ' + (await page.textContent('#tidyJob .jobhead')));
-        const chips = await page.$$eval('#tidyJob .jobchips li', (ls) => ls.map((l) => [l.textContent.trim(), getComputedStyle(l).fontVariantNumeric]));
-        if (chips.map(([t]) => t).join(' · ') !== '13,933 checked · 10,963 synced · 440 plain · 673 instrumental · 1,826 no online match') throw new Error('the chips: ' + JSON.stringify(chips));
-        if (chips.some(([, f]) => !f.includes('tabular-nums'))) throw new Error('a chip without tabular-nums');
-        const tops = await page.$$eval('#tidyJob .jobchips li', (ls) => new Set(ls.map((l) => Math.round(l.getBoundingClientRect().top))).size);
-        if (tops !== 1) throw new Error('the chips take more than one row');
+        // Its figures behind ⓘ beside the headline, not a row of chips under it (negative).
+        if (await page.locator('#tidyJob .jobchips').count()) throw new Error('the chips are still under the headline');
+        await page.hover('#tidyJob .jobhead .jobmore');
+        await page.waitForSelector('#tidyJob .jobmore [role=tooltip] .jobfigs li', { timeout: 3000 });
+        const figs = await page.$$eval('#tidyJob .jobfigs li', (ls) => ls.map((l) => [l.textContent.trim(), getComputedStyle(l.parentElement).fontVariantNumeric]));
+        if (figs.map(([t]) => t).join(' · ') !== '13,933 checked · 10,963 synced · 440 plain · 673 instrumental · 1,826 no online match') throw new Error('the figures: ' + JSON.stringify(figs));
+        if (figs.some(([, f]) => !f.includes('tabular-nums'))) throw new Error('figures without tabular-nums');
+        await page.mouse.move(0, 0);
         if ((await shown(page)).includes('LRCLIB')) throw new Error('LRCLIB on the card');
         if ((await page.locator('#tidyJob .jobproblems p').count()) !== 2) throw new Error('problems: ' + (await page.textContent('#tidyJob .jobproblems')));
         if (!(await page.locator('#tidyJob .jobproblems button:text-is("Retry 33")').count())) throw new Error('no Retry 33');

@@ -62,4 +62,16 @@ eq(ps[1].text, "Couldn't tell Navidrome about the new lyrics. Put a Navidrome ad
 // Any other job: its done line, and a counted note as a chip.
 const other = w.summary({ title: 'Checking Downloads', kind: 'inbox', action: 'scan', ended: { ok: true }, lines: [{ tone: 'ok', text: '1 download filed' }, { tone: '', text: '3 wait for your OK' }] });
 eq(other, { headline: '1 download filed', chips: [{ n: 3, words: 'wait for your OK', title: 'wait for your OK' }] }, 'another job');
+
+// A TV scan (the owner, Dec 21: "Reading: 495 done", "Could free: about 0 bytes" beside "18 to shrink"): what could
+// shrink and about how much; why behind ⓘ; not the 495 files read, which never matched the page's episodes.
+const tvScan = { title: 'Scanning TV', kind: 'tv', action: 'scan', lines: [{ tone: 'ok', text: 'Reading: 495 done' }], ended: { ok: true },
+  result: { action: 'scan', ok: true, files: 495, bytes: 87.2e9, bloated: 18, saving: 41.3e9, unreadable: 0,
+    reasons: { 'video is H264': 18, '2 extra audio tracks': 3, '1 extra audio track': 2 }, duplicates: 2, missing: 670 } };
+eq(w.summary(tvScan), { headline: 'Scanned: 18 videos could shrink, about 41.3 GB', chips: [
+  { n: 18, words: 'with H264 video' }, { n: 5, words: 'with extra audio tracks' }, { n: 2, words: 'twice in the library' }] }, 'a TV scan');
+eq(w.summary({ ...tvScan, result: { ...tvScan.result, bloated: 0, saving: 0, reasons: {}, duplicates: 0, unreadable: 1 } }),
+  { headline: 'Scanned: nothing to shrink', chips: [{ n: 1, words: 'unreadable' }] }, 'a TV scan with nothing to shrink');
+// A scan whose estimate is unknown says no size, never "about 0 bytes".
+eq(w.summary({ ...tvScan, result: { ...tvScan.result, saving: 0 } }).headline, 'Scanned: 18 videos could shrink', 'no estimate');
 console.log('jobWords.ts: ok');
