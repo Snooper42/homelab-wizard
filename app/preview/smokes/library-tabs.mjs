@@ -144,13 +144,8 @@ export const libraryTabsSmokes = [
     if (!text.includes('40 songs could get lyrics') || !text.includes('2,362 songs without online lyrics yet')) throw new Error('the row says ' + text);
     await page.click(`${row} button:text-is("Add lyrics")`);
     await page.waitForSelector('#tidyJob h2:text-is("Lyrics added to 3,348 songs; 1,181 plain ones replaced by time-synced")', { timeout: 5000 });
-    // Each line, with its dot, in the technical log (the card says what changed).
-    await page.click('#tidyJob .joblog summary');
-    await page.waitForSelector('#tidyJob .tidylines li', { timeout: 3000 });
-    const lines = await page.$$eval('#tidyJob .tidylines li', (ls) => ls.map((l) => [l.querySelector('.dot')?.className.trim(), l.textContent.trim()]));
-    const note = lines.find((l) => l[1].includes('aren’t on LRCLIB yet'));
-    if (!note || note[0] !== 'dot') throw new Error('the note line: ' + JSON.stringify(lines));
-    if (!lines.some((l) => l[0] === 'dot ok' && l[1].startsWith('Done: Lyrics added'))) throw new Error('lines: ' + JSON.stringify(lines));
+    // The card says what changed; its lines aren't listed under it any more (the owner, Dec 21: no log).
+    if (await page.locator('#tidyJob .tidylines, #tidyJob details, #tidyJob pre').count()) throw new Error('a log on the card');
   } },
   // One genre chart: the music library's genres by share; with none counted yet, a button counts them.
   // The genre chart is on the library's own page (Overview has none: the owner, Dec 20, no charts on the front page).
@@ -287,6 +282,33 @@ export const libraryTabsSmokes = [
     if (JSON.stringify(rows) !== JSON.stringify(['The Office (US)Specials: 3', 'The Office (US)Season 2: 22'])) throw new Error('rows: ' + JSON.stringify(rows));
     if ((await page.textContent('#tidyMissing .tidyfoldsub')).trim() !== '2, in 1 show') throw new Error('the folded line: ' + await page.textContent('#tidyMissing .tidyfoldsub'));
     if ((await page.getAttribute('#tidyMissing .tidyfoldsub span', 'title')) !== 'From Sonarr: monitored, aired, no file') throw new Error('where from: ' + await page.getAttribute('#tidyMissing .tidyfoldsub span', 'title'));
+  } },
+  // The owner (Dec 21): the fold said 623 where the scan said 670, as its list stops at 50 seasons: the scan's own totals.
+  { name: 'Library: TV’s missing episodes count the whole scan, past its list', screen: 'tidy', mock: { folded: true, tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'tv' ? { ...l, stage: 'scanned', last: { scan: tidyRun('scan', 2, { files: 495, bloated: 18, missing: 670, missing_shows: 10, missing_from: 'sonarr', missing_list: [{ show: 'Frieren', season: 1, episodes: [2, 3] }, { show: 'Bluey', season: 2, episodes: [9] }] }) } } : l)) } }, run: async (page) => {
+    await tidyTab(page, 'TV');
+    await page.waitForSelector('#tidyMissing .tidyfoldsub', { timeout: 5000 });
+    if ((await page.textContent('#tidyMissing .tidyfoldsub')).trim() !== '670, in 10 shows') throw new Error('the folded line: ' + await page.textContent('#tidyMissing .tidyfoldsub'));
+  } },
+  // The owner (Dec 21): a TV scan's card was "Reading: 495 done" over a raw log ("$ homelab media tv scan", "Could free:
+  // about 0 bytes" beside 18 to shrink). Now one line of what could shrink and about how much, the rest behind ⓘ; no log,
+  // no Copy log, no command, no count of files read that the page's episodes never matched (negatives).
+  { name: 'Library: a TV scan ends on one line, its figures behind ⓘ, and no log', screen: 'tidy', mock: { folded: true, tidyEvents: { 'tv scan': [
+    { type: 'step', n: 1, total: 2, text: 'Reading 495 videos' }, { type: 'progress', label: 'Reading', done: 495, total: 495 },
+    { type: 'note', text: 'Videos: 495  (87.2 GB)' }, { type: 'ok', text: 'Reading: 495 done' },
+    { type: 'result', action: 'scan', ok: true, media: 'tv', files: 495, bytes: 87.2e9, bloated: 18, saving: 41.3e9, unreadable: 0, reasons: { 'video is H264': 18 }, duplicates: 2, missing: 670, missing_shows: 10, missing_list: [] }] } }, run: async (page) => {
+    await tidyTab(page, 'TV');
+    await page.click('#tidy .tidymore > button', { timeout: 5000 });
+    await page.click('[role=menuitem]:text-is("Scan again")', { timeout: 3000 });
+    await page.waitForSelector('#tidyJob .jobicon.ok', { timeout: 8000 });
+    const head = (await page.$eval('#tidyJob .jobhead', (h) => h.firstChild.textContent)).trim();
+    if (head !== 'Scanned: 18 videos could shrink, about 41.3 GB') throw new Error('the headline: ' + head);
+    const text = await page.textContent('#tidyJob');
+    for (const old of ['$ homelab', 'technical log', 'Technical log', 'Copy log', 'Reading: 495', '495', 'about 0 bytes']) if (text.includes(old)) throw new Error(`the card says "${old}"`);
+    if (await page.locator('#tidyJob details, #tidyJob pre, #tidyJob .jobchips').count()) throw new Error('a log or chips on the card');
+    await page.hover('#tidyJob .jobmore');
+    await page.waitForSelector('#tidyJob .jobfigs li', { timeout: 3000 });
+    const figs = await page.$$eval('#tidyJob .jobfigs li', (ls) => ls.map((l) => l.textContent.trim()));
+    if (figs.join(' · ') !== '18 with H264 video · 2 twice in the library') throw new Error('the figures: ' + figs.join(' · '));
   } },
   // Movies' films and TV's shows: no state column (the owner, Dec 20); the filters say how many each holds and narrow the
   // table to them; TV's columns are its seasons, episodes and size.

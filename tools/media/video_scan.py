@@ -59,6 +59,9 @@ class VideoScan:
                     total += size
                     if rec.get("status") in ("queued", "bloated"):
                         bloated.append(key)
+                        # Counted as it was when read (a record from before the estimate was kept: from its
+                        # codec alone), so a scan after Shrink doesn't say "about 0 bytes" beside the same videos.
+                        saving += rec["saving"] if "saving" in rec else estimate_saving(dict(_facts(rec), audio_codecs=[]), size, self.target)
                     continue
                 try:
                     facts = self.probe(p)
@@ -74,7 +77,8 @@ class VideoScan:
                 total += size
                 if reasons:
                     bloated.append(key)
-                    saving += estimate_saving(facts, size, self.target)
+                    rec["saving"] = estimate_saving(facts, size, self.target)
+                    saving += rec["saving"]
                 bar.update(note=p.name)
         for gone in [k for k in known if not Path(k).exists()]:
             del known[gone]

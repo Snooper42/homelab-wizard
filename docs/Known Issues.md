@@ -102,6 +102,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0090 | Remove extras… offered extras and a shrink's work file as copies (fixed); the .tidy-new files left on the Mac not yet looked at | High | MERGED |
 | ISSUE-0091 | Measure now's time on the real Hobbies drive not yet seen after the parallel walk | Low | MERGED |
 | ISSUE-0093 | Audiobooks' and Comics' folds and tables not yet seen with the real Mac's libraries | Medium | MERGED |
+| ISSUE-0095 | Library's one-line job cards and TV's counts not yet seen against the real Mac's TV library | Medium | MERGED |
 | ISSUE-0092 | Books' review line and table not yet seen with the real Mac's Calibre library | Medium | MERGED |
 
 ---
@@ -117,6 +118,12 @@ The owner's pick (Dec 20), the last of the libraries' pages but Games: Audiobook
 The owner's pick (Dec 20): Books (`web/src/tidy/Books.tsx`) opens on the review's line (*N books could look tidier · Look…*); Look… turns it into *The review · X of Y to change*, with *Apply to X books…*, and opens the changes under it (each book's change, its covers before and after, Change or Leave; a misfiled one left alone) while the table steps aside; once applied, the line says when, with *Undo the last apply* (*Only on the Mac* elsewhere). The review, Apply, its confirmation and Undo are the same calls as before. The table lists each Calibre book folder (`Author/Title (id)`) with its formats and size (`bookFiles`, books only, never the cover or metadata), read only.
 
 **Verify on the Mac (MERGED; the steps come once a release has it):** open Library › Books: the line says *104 books could look tidier*; Look… opens the review with Apply; the table lists your books with *EPUB* (and others) and sizes near Finder's. After an Apply, the line says *Applied … ago* with *Undo the last apply*; More › Review again runs a new review.
+
+## ISSUE-0095: Library's one-line job cards and TV's counts not yet seen against the real Mac's TV library
+
+The owner (Dec 21), on TV after a scan: a card reading *Reading: 495 done* over *Hide technical log*, *Copy log* and the raw `$ homelab media tv scan` output, with *Could free: about 0 bytes* beside *18 to shrink*, *319 episodes* in the header against *Videos: 495*, and *Missing episodes 623* against the scan's *670*. Now: every Library job card (`JobPanel`, and Tidy up now's `InboxBar`) has no log, no Copy log and no command; a done card is its headline with the figures behind ⓘ. A film or TV scan's headline says what could shrink and about how much, never the files read (which take in extras and Decypharr's links, so never matched the episodes). The engine (`video_scan.read`) keeps each video's estimate and counts it for the videos Shrink queued, which the next scan trusts without reading again (that was the 0 bytes). `missing_result` adds `missing_shows`, and the fold counts `missing`, not the list (which stops at 50 seasons). Not changed: the header's episode count (`factsOf`) and the files the scan reads; why 495 and 319 differ on the real library is not yet seen.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** Library › TV › More › Scan again: the bar runs with Pause and Stop, then one line, *Scanned: N videos could shrink, about X GB* (no *0 bytes*), with ⓘ for why; no *technical log*, *Copy log* or `$ homelab` anywhere on the card. *Missing episodes* reads the same total the scan found (`./homelab media tv scan` in Terminal: its *Episodes missing* line). Do the same on Movies and Music. Then paste `ls -R "<TV folder>" | grep -ciE '\.(mkv|mp4|avi|m4v)$'` beside the header's episode count, to tell where 495 and 319 part.
 
 ## ISSUE-0091: Measure now's time on the real Hobbies drive not yet seen after the parallel walk
 

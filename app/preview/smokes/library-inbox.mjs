@@ -35,7 +35,7 @@ export const libraryInboxSmokes = [
   } },
   // Tidy up now's log box was clunky and took over every library's tab. One line on the Inbox tab:
   // running, then what it did with a dot, Review N waiting, Show/Hide details (the label follows), each download's
-  // fate, the raw log behind Technical log, and × to close it.
+  // fate, and × to close it. No raw log and no Copy log (the owner, Dec 21).
   { name: 'Tidy Up: Tidy up now is one line, with its details on demand', screen: 'tidy', mock: { tidyEvents: { 'inbox scan': [
     { type: 'progress', done: 1, total: 3, label: 'Downloads', note: 'Heat.1995.mkv' },
     { type: 'ok', text: 'Filed 1 from the inbox; 1 waiting' },
@@ -52,9 +52,7 @@ export const libraryInboxSmokes = [
     await page.waitForSelector(`${bar} button:text-is("Hide details")`, { timeout: 2000 });
     await page.waitForSelector(`${bar} .tidybardetails li:has-text("Heat (1995).mkv"):has-text("Filed in Movies")`, { timeout: 2000 });
     await page.waitForSelector(`${bar} .tidybardetails li:has-text("Song.mp3"):has-text("Still downloading")`, { timeout: 2000 });
-    if (await page.isVisible(`${bar} .jobdetails pre`)) throw new Error('the raw log shows without Technical log');
-    await page.click(`${bar} .jobdetails > summary:text-is("Technical log")`);
-    await page.waitForSelector(`${bar} .jobdetails button:text-is("Copy log")`, { timeout: 2000 });
+    if (await page.locator(`${bar} pre, ${bar} summary:text-is("Technical log"), ${bar} button:text-is("Copy log")`).count()) throw new Error('the raw log or Copy log is still in the details');
     await page.click(`${bar} button:text-is("Hide details")`);
     if (await page.isVisible(`${bar} .tidybardetails`)) throw new Error('Hide details left them open');
     // A library's own tab doesn't carry it.

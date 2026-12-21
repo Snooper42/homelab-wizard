@@ -260,16 +260,15 @@ export const libraryOverviewSmokes = [
     if (!h || !c || Math.abs(h.top - c.top) > 4 || c.left < h.right) throw new Error(`the name at ${JSON.stringify(h)}, its count at ${JSON.stringify(c)}`);
   } },
   // VoiceOver: a running job is read when its step changes and when it ends, not on every file; a line's dot has words.
-  { name: 'Tidy Up: VoiceOver hears each step and the end, not every tick, and what each line’s dot means', screen: 'tidy', mock: { tidyFails: { 'movies collect': 'Tdarr isn\'t answering at http://localhost:8265.' }, tidyEvents: { 'movies collect': [{ type: 'step', n: 1, total: 2, text: 'Asking Tdarr what it finished' }, { type: 'progress', label: 'Films', done: 1, total: 4 }, { type: 'fail', text: 'Tdarr isn\'t answering' }] } }, run: async (page) => {
+  { name: 'Tidy Up: VoiceOver hears each step and the end, not every tick', screen: 'tidy', mock: { tidyFails: { 'movies collect': 'Tdarr isn\'t answering at http://localhost:8265.' }, tidyEvents: { 'movies collect': [{ type: 'step', n: 1, total: 2, text: 'Asking Tdarr what it finished' }, { type: 'progress', label: 'Films', done: 1, total: 4 }, { type: 'fail', text: 'Tdarr isn\'t answering' }] } }, run: async (page) => {
     await tidyTab(page, 'Movies');
     await page.click('#tidy .tidyshrink button:text-is("Apply smaller files")');
     await page.waitForSelector('#tidyJob h2:has-text("didn\'t finish")', { timeout: 5000 });
     const live = await page.$$eval('#tidyJob [role=status], #tidyJob [aria-live], #tidyJob[role]', (e) => e.map((x) => `${x.className}: ${x.textContent}`));
     if (live.length !== 1 || !/^sr: Collecting Tdarr's work: didn't finish/.test(live[0])) throw new Error(`what is read out: ${JSON.stringify(live)}`);
-    await page.click('#tidyJob .joblog summary');
-    await page.waitForSelector('#tidyJob .tidylines li strong', { timeout: 3000 });
-    const said = await page.textContent('#tidyJob .tidylines li strong');
-    if (said !== 'Failed: Tdarr isn\'t answering') throw new Error(`a failed line reads "${said}"`);
+    // No log of dotted lines to open any more (the owner, Dec 21): the cause is said once, in words.
+    if (await page.locator('#tidyJob .tidylines, #tidyJob details').count()) throw new Error('the log of lines is still on the card');
+    await page.waitForSelector('#tidyJob .jobcause:has-text("Tdarr isn\'t answering")', { timeout: 3000 });
   } },
   // Take 2: the thing to do next leads Needs your OK, above a step that throws things away;
   // the libraries sit on a shelf, each with what it holds, how far along it is (only what the record can say), and
@@ -465,9 +464,17 @@ export const libraryOverviewSmokes = [
     await page.waitForSelector('#tidyNeeds li:has-text("2,402 songs could get lyrics") button:text-is("Add lyrics")', { timeout: 3000 });
     if ((await page.textContent('#tidyNeeds .tidyfoldshow')).trim() !== 'Hide') throw new Error('an open fold does not offer Hide');
     if (await page.locator('#tidyUndo li').count()) throw new Error('opening Needs you opened Undo too');
-    await page.reload();
-    await page.waitForSelector('#tidyNeeds li', { timeout: 5000 });
-    if (await page.locator('#tidyUndo li').count()) throw new Error('Undo opened itself after a reload');
+    // The next visit opens as this one was left: a new page of the same window (one sharing its localStorage). Not a
+    // reload of this one: under CI's load Chromium sometimes drops a file:// page's write across its own reload ('open'
+    // before, nothing after, while another page of it reads 'open'), which the Mac's window never does.
+    const again = await page.context().newPage();
+    const broke = [];
+    again.on('pageerror', (e) => broke.push(String(e)));
+    await again.goto(page.url());
+    await again.waitForSelector('#tidyNeeds li', { timeout: 5000 });
+    if (await again.locator('#tidyUndo li').count()) throw new Error('Undo opened itself on the next visit');
+    if (broke.length) throw new Error('the next visit broke: ' + broke.join('; '));
+    await again.close();
     await page.click('#tidyNeeds .tidyfoldhead');
     if (await page.locator('#tidyNeeds li').count()) throw new Error('Hide left the rows');
     await tidyTab(page, 'Music');
