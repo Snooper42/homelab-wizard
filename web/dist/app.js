@@ -27075,6 +27075,7 @@ ${pays}
     const gaps = l3.kind === "tv" ? scan?.missing_list || [] : [];
     const missing = l3.kind === "tv" ? Math.max(n3(scan?.missing), gaps.reduce((t3, x3) => t3 + x3.episodes.length, 0)) : 0;
     const shows = Math.max(n3(scan?.missing_shows), new Set(gaps.map((x3) => x3.show)).size);
+    const perShow = missingByShow(scan?.missing_by_show, gaps);
     const tv = l3.kind === "tv";
     return /* @__PURE__ */ a3("div", { class: "tidymusic tidyvideo", children: [
       /* @__PURE__ */ a3(ShrinkStrip, { l: l3, d: d3, job: job2, act, pace }),
@@ -27108,14 +27109,17 @@ ${pays}
               ", in ",
               count(shows, "show")
             ] }),
-            children: gaps.map((x3, i3) => /* @__PURE__ */ a3(
+            children: perShow.map((x3) => /* @__PURE__ */ a3(
               FoldRow,
               {
                 lead: /* @__PURE__ */ a3(LibIcon, { kind: "tv" }),
-                name: x3.show,
-                sub: `${x3.season === 0 ? "Specials" : x3.season ? `Season ${x3.season}` : x3.episodes.length > 1 ? "Episodes" : "Episode"}: ${x3.episodes.join(", ")}`
+                name: /* @__PURE__ */ a3($2, { children: [
+                  x3.show,
+                  x3.which.length > 0 && !x3.said && /* @__PURE__ */ a3(Hover, { label: "", cls: "helptip tidyhint", lazy: true, tip: /* @__PURE__ */ a3($2, { children: x3.which.map((w2) => /* @__PURE__ */ a3("div", { children: w2 }, w2)) }) })
+                ] }),
+                sub: x3.said ? x3.which[0] : x3.seasons > 1 ? `${count(x3.episodes, "episode")} · ${count(x3.seasons, "season")}` : count(x3.episodes, "episode")
               },
-              x3.show + i3
+              x3.show
             ))
           }
         ),
@@ -27145,6 +27149,29 @@ ${pays}
         }
       )
     ] });
+  }
+  var ranges3 = (xs) => xs.reduce((r3, x3) => {
+    const t3 = r3[r3.length - 1];
+    if (t3 && x3 === t3[1] + 1) t3[1] = x3;
+    else r3.push([x3, x3]);
+    return r3;
+  }, []).map(([a4, b]) => a4 === b ? `${a4}` : b === a4 + 1 ? `${a4}, ${b}` : `${a4}–${b}`).join(", ");
+  function missingByShow(by, gaps) {
+    const which = /* @__PURE__ */ new Map();
+    for (const g3 of gaps) {
+      const where = g3.season === 0 ? "Specials" : g3.season ? `Season ${g3.season}` : g3.episodes.length > 1 ? "Episodes" : "Episode";
+      which.set(g3.show, [...which.get(g3.show) || [], `${where}: ${ranges3(g3.episodes)}`]);
+    }
+    const rows2 = by?.length ? by : [...gaps.reduce((m3, g3) => {
+      const s3 = m3.get(g3.show) || { show: g3.show, episodes: 0, seasons: 0 };
+      s3.episodes += g3.episodes.length;
+      s3.seasons += 1;
+      return m3.set(g3.show, s3);
+    }, /* @__PURE__ */ new Map()).values()];
+    return rows2.map((r3) => {
+      const w2 = which.get(r3.show) || [];
+      return { ...r3, which: w2, said: r3.seasons === 1 && w2.length === 1 && w2[0].length <= 24 };
+    });
   }
   var videoLead = (l3) => factsOf(l3).replace(/\u00a0/g, " ");
   function GenresFold({ l: l3, d: d3 }) {
