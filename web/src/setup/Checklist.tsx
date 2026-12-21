@@ -105,17 +105,16 @@ export function Checklist({ steps, showDone, showLater, running, failed = {}, on
   const done = steps.filter((s) => s.state === 'done');
   const row = (s: setup.Step, n: number) => {
     const open = !!opened[s.id];
-    // What it gives you is read in full; the chevron opens what else to know now.
-    const more = s.state !== 'done' && !s.skipped && !!s.detail;
+    // A name and its button; what it gives you, and what else to know now, a click on the chevron away.
+    const more = s.state !== 'done' && !s.skipped && !!(s.why || s.detail);
     return (
-      // A row: the step's number, what it gives you, its buttons, and the
-      // chevron that opens what else to know now (when there is any).
+      // A row: the step's number, its name, its buttons, and the chevron that opens the rest.
       <li key={s.id} class={(s.skipped ? 'skipped' : s.state) + (open ? ' open' : '')}>
         <span class="mark">{s.state === 'done' ? <Icon name="check" /> : s.skipped ? '–' : String(n)}</span>
         <div class="body">
           <strong class="title">{s.title}</strong>
-          <div class="sub muted">{s.why}</div>
           {failed[s.id] && s.state !== 'done' && <div class="sub failed bad">{failedLine(failed[s.id])}</div>}
+          {open && more && s.why && <div class="sub muted">{s.why}</div>}
           {open && s.state !== 'done' && s.detail && <div class="sub detail">{s.detail}</div>}
         </div>
         <Actions s={s} running={running === s.id} on={on} />

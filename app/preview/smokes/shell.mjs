@@ -254,6 +254,16 @@ export const shellSmokes = [
     await page.click('#checklist button:has-text("Set up backups")');
     await page.waitForSelector('#checklist li:has-text("Back up to a drive") .failed', { state: 'detached', timeout: 2000 });
   } },
+  // The visual lift: a step is its name and its buttons; what it gives you is a click on its chevron away.
+  { name: 'Setup: a step is one line, its why behind the chevron', screen: 'setup', run: async (page) => {
+    await page.waitForSelector('#checklist li.todo .title', { timeout: 5000 });
+    if (await page.locator('#checklist li .body > .sub').count()) throw new Error('a step still explains itself before it is asked');
+    const step = page.locator('#checklist li.todo').first();
+    await step.locator('.more').click();
+    await step.locator('.sub').first().waitFor({ timeout: 2000 });
+    await step.locator('.more').click();
+    await step.locator('.sub').first().waitFor({ state: 'detached', timeout: 2000 });
+  } },
   // What a step gives you, and why it failed and what next, are read in full: before, each was cut to one line with
   // "…" (in an 860px window, every step's), and what to press next after a failure went with it. In a normal window,
   // and in a narrow one with big text.

@@ -1,6 +1,6 @@
 import { render } from '../parts/guard';
 import { DeviceIcon } from '../parts/DeviceIcon';
-import { CardBody } from './Box';
+import { Box, BoxRow, CardBody } from './Box';
 import { useState } from 'preact/hooks';
 import { ago, clockText, dayText } from '../format';
 import { CardHead } from '../parts/Card';
@@ -83,13 +83,13 @@ export function Phones({ phones, on }: { phones: companion.Phone[]; on: PhonesAc
   return (
     <>
       <CardHead title={<>Devices<Hover label="i" cls="helptip" tip="Never on the internet. A device can only look unless you allow changes." /></>}><span class="muted">{phones.length ? `${phones.length} paired` : 'none paired yet'}</span></CardHead>
-      <CardBody>
-      {!!phones.length && (
+      {!!phones.length && <CardBody>
         <Rows>
           {phones.map((p) => (
             <Row key={p.id} lead={<DeviceIcon name={p.name} />} title={p.name}
-              sub={<>{p.canChange ? 'Can make changes' : p.unencrypted ? 'Looks only (paired over the home Wi-Fi)' : 'Looks only'}{p.finances === 'edit' ? ' · changes Finances' : p.finances === 'view' ? ' · sees Finances' : p.finances === 'card' ? ' · shows the money card' : ''}{p.until && more(p) ? <span class="phoneuntil">, until {untilText(p.until)}, then it only looks</span> : ''} · last seen {ago(p.lastSeen)}</>} end={<>
-              {/* The same controls on every phone, in the same places: what it may do, Finances, for how long, Remove. */}
+              sub={<>{p.unencrypted && 'Looks only (paired over the home Wi-Fi) · '}Last seen {ago(p.lastSeen)}{p.until && more(p) ? <span class="phoneuntil"> · until {untilText(p.until)}, then it only looks</span> : ''}</>} end={<>
+              {/* The same controls on every phone, in the same places: what it may do, Finances, for how long, Remove.
+                  What they say isn't said again under the name; a phone without them says why it only looks. */}
               {!p.unencrypted && (
                 <select class="changepick" aria-label={`What ${p.name} may do`} value={p.canChange ? 'change' : 'look'} onChange={(e) => on.setCanChange(p.id, e.currentTarget.value === 'change')}>
                   <option value="look">Looks only</option>
@@ -108,16 +108,18 @@ export function Phones({ phones, on }: { phones: companion.Phone[]; on: PhonesAc
             </>} />
           ))}
         </Rows>
-      )}
-      <div class="inputrow pairrow">
-        <input id="phoneName" placeholder="Name, e.g. Anna’s iPhone" autocomplete="off" spellcheck={false} value={name} onInput={(e) => setName(e.currentTarget.value)} />
-        <label class="check"><input type="checkbox" id="phoneCanChange" checked={canChange} onChange={(e) => setCanChange(e.currentTarget.checked)} /> Can make changes</label>
-        <FinancesPick id="phoneFinances" value={finances} set={setFinances} label="Finances on the new phone" />
-        <button class="small" id="pairPhone" onClick={() => pair(false)}>Pair a phone</button>
-        <button class="small" id="pairWall" onClick={() => pair(true)}>Pair a wall screen</button>
-      </div>
-      {pairing ? <Pairing p={pairing} wall={wall} asked={{ canChange, finances }} done={() => { setPairing(null); on.reload(); }} /> : <div id="pairing" hidden />}
-      </CardBody>
+      </CardBody>}
+      {/* What the new device may do, a row each, then the buttons that pair it; its code and link take the rows' place. */}
+      {pairing
+        ? <Box head={wall ? 'New wall screen' : 'New phone'} id="pairBox"><Pairing p={pairing} wall={wall} asked={{ canChange, finances }} done={() => { setPairing(null); on.reload(); }} /></Box>
+        : <Box head="Add a device" id="pairBox" foot={<>
+            <button class="small" id="pairWall" onClick={() => pair(true)}>Pair a wall screen</button>
+            <button class="small primary" id="pairPhone" onClick={() => pair(false)}>Pair a phone</button>
+          </>}>
+            <BoxRow name={<label for="phoneName">Name</label>} end={<input id="phoneName" placeholder="Anna’s iPhone" autocomplete="off" spellcheck={false} value={name} onInput={(e) => setName(e.currentTarget.value)} />} />
+            <BoxRow name={<label for="phoneCanChange">Can make changes</label>} end={<input type="checkbox" id="phoneCanChange" class="switch" role="switch" checked={canChange} onChange={(e) => setCanChange(e.currentTarget.checked)} />} />
+            <BoxRow name="Finances" end={<FinancesPick id="phoneFinances" value={finances} set={setFinances} label="Finances on the new phone" />} />
+          </Box>}
     </>
   );
 }

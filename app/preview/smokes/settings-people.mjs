@@ -213,8 +213,24 @@ export const settingsPeopleSmokes = [
     const pick = page.locator('#phonesCard li:has-text("Kitchen iPad") select.finpick');
     await pick.waitFor({ timeout: 5000 });
     await pick.selectOption('card');
-    await page.waitForSelector('#phonesCard li:has-text("Kitchen iPad"):has-text("shows the money card")', { timeout: 3000 });
+    await page.waitForFunction(async () => (await window.go.main.App.Phones()).some((p) => p.name === 'Kitchen iPad' && p.finances === 'card'), null, { timeout: 3000 });
+    if ((await pick.inputValue()) !== 'card') throw new Error('its pick does not say the money card: ' + await pick.inputValue());
     if (await page.locator('#phoneFinances option[value="card"]').count()) throw new Error('a new phone is offered the money card');
+  } },
+  // The visual lift: what a device may do is said once, by its pop-ups; a new one's picks are rows of a box of their own.
+  { name: 'Settings › Devices: each device says once what it may do, and Add a device has a row each', screen: 'settings', run: async (page) => {
+    await page.click('#settingsNav .pagebtn[data-page="Devices"]', { timeout: 5000 });
+    await page.waitForSelector('#pairBox #phoneName', { timeout: 5000 });
+    const under = await page.$$eval('#phonesCard .alertlist > li > .grow', (l) => l.map((x) => x.textContent));
+    if (!under.length || under.some((t) => /Can make changes|Looks only ·|Finances/.test(t))) throw new Error('a device repeats its pop-ups under its name: ' + under.join(' | '));
+    if (await page.locator('.pairrow').count()) throw new Error('the old one-line pairing form is still there');
+    const rows = await page.$$eval('#pairBox .boxrow .boxname', (l) => l.map((x) => x.textContent));
+    if (rows.join() !== 'Name,Can make changes,Finances') throw new Error('Add a device: ' + rows.join());
+    await page.click('#pairPhone');
+    await page.waitForSelector('#pairBox #pairing img');
+    if (await page.locator('#phoneName, #pairPhone').count()) throw new Error('the picks stay beside the code they made');
+    await page.click('#pairing button:text-is("Done")');
+    await page.waitForSelector('#pairBox #phoneName');
   } },
   { name: 'Pair a phone, then let it make changes and remove it', screen: 'settings', run: async (page) => {
     await page.click('#settingsNav .pagebtn[data-page="Devices"]', { timeout: 5000 }); 
@@ -223,7 +239,7 @@ export const settingsPeopleSmokes = [
     await page.waitForSelector('#pairing img[src^="data:image/svg"]');
     await page.waitForSelector('#pairing code:has-text("K7QX4MRA")');
     await page.selectOption('#phonesCard select[aria-label="What Kitchen iPad may do"]', 'change');
-    await page.waitForSelector('#phonesCard li:has-text("Kitchen iPad"):has-text("Can make changes")');
+    await page.waitForFunction(() => document.querySelector('#phonesCard select[aria-label="What Kitchen iPad may do"]').value === 'change');
     await page.click('#phonesCard li:has-text("Kitchen iPad") button:has-text("Remove")');
     await page.waitForSelector('#phonesCard .row:has-text("1 paired")');
     if (await page.isVisible('#phonesCard li:has-text("Kitchen iPad")')) throw new Error('the removed phone is still listed');
