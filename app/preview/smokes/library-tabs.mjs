@@ -686,6 +686,17 @@ export const libraryTabsSmokes = [
     await page.waitForSelector('#tidy .tidygametable .tidytr[title]', { timeout: 5000 });
     if ((await page.textContent('#tidyPlatforms .tidyfoldsub')).trim() !== '7 platforms · 1,342 games') throw new Error('the fold says ' + await page.textContent('#tidyPlatforms .tidyfoldsub'));
     if (await page.locator('#tidyPlatforms .tidyfoldrows').count()) throw new Error('Platforms opens by itself');
+    // Under its name, what it holds, as the other libraries say it; not the whole Library's count of what needs your OK.
+    const lead = (await page.textContent('#tidy .row.header .lead'))?.trim();
+    if (lead !== '1,342 games') throw new Error('under Games: ' + lead);
+    for (const t of ['Audiobooks', 'Comics']) {
+      await tidyTab(page, t);
+      await page.waitForSelector('#tidy .tidystanding', { timeout: 5000 });
+      if (await page.locator('#tidy .row.header .lead').count()) throw new Error(`under ${t}, away: ` + await page.textContent('#tidy .row.header .lead'));
+    }
+    if (/need.? your OK/.test(await page.textContent('#tidy .row.header'))) throw new Error('a library page says what needs your OK');
+    await tidyTab(page, 'Games');
+    await page.waitForSelector('#tidy .tidygametable .tidytr[title]', { timeout: 5000 });
     const wii = page.locator('#tidy .tidygametable .tidytr[title="wii/Wii Sports.zip"]');
     if ((await wii.locator('[role=cell]').nth(2).textContent()).trim() !== 'Wii') throw new Error('Wii Sports’ platform: ' + await wii.textContent());
     if (await wii.locator('.tidyplatformicon').getAttribute('data-shape') !== 'upright') throw new Error('Wii Sports has no Wii');
