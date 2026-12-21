@@ -10,6 +10,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 
 | ID | Title | Severity | Status |
 |---|---|---|---|
+| ISSUE-0098 | Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad | Medium | MERGED |
 | ISSUE-0001 | Custom proxy image not yet built on the Mac | High | Verified on Linux, to verify on the Mac |
 | ISSUE-0002 | Client addresses for LAN requests through OrbStack | Low | To verify |
 | ISSUE-0003 | Duplicati writing into the Proton Drive folder | High | VERIFIED (Dec 11, 2026, v0.58.9) |
@@ -105,6 +106,12 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0092 | Books' review line and table not yet seen with the real Mac's Calibre library | Medium | MERGED |
 
 ---
+
+## ISSUE-0098: Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad
+
+The owner (Dec 21): "If I swipe diagonally it'll go forward or back too." A swipe (`web/src/swipe.ts`) now goes Back or Forward only when it is nearly level, within about 25° (`swipeSlope`, 0.47 up or down per pixel across), over its first pixels and over the whole stroke when it would go; a stroke steeper than that, or one that turns diagonal on the way, is a scroll to its end, momentum included. `app/preview/swipe.mjs` checks 17° and an uneven 20° still go back, and 35°, 42° (with momentum), an uneven 35° and a level start that turns diagonal don't.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** open Home, then Library, then Settings. Swipe two fingers diagonally (up-right, then down-left) across the window, slowly and fast: you stay on Settings. Swipe level to the right: you go back to Library, one page.
 
 ## ISSUE-0092: Books' review line and table not yet seen with the real Mac's Calibre library
 

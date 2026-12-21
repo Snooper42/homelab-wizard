@@ -30,9 +30,15 @@ eq(play([...gesture(-1), ...momentum(-1)]), ['back'], 'momentum after a swipe is
 eq(play([...gesture(-1), ...momentum(-1).slice(0, 20), ...then(40, gesture(-1)), ...momentum(-1)]), ['back', 'back'], 'two swipes back in a row');
 eq(play([...gesture(-1), ...momentum(-1), ...then(90, gesture(-1))]), ['back', 'back'], 'a swipe right after momentum ends');
 eq(play([...gesture(-1), ...momentum(-1).slice(0, 15), ...then(40, gesture(1))]), ['back', 'forward'], 'back, then forward at once');
-// A hand's arc: a little diagonal, and uneven (today's code drops every event steeper than 45°).
-eq(play(gesture(-1, (v) => -v * 0.9)), ['back'], 'a swipe at 42°');
-eq(play(gesture(-1, (v, i) => (i % 3 === 0 ? -v * 1.3 : -v * 0.4))), ['back'], 'an uneven swipe at about 35°');
+// A hand's arc: a little off level, and uneven, still goes back.
+eq(play(gesture(-1, (v) => -v * 0.3)), ['back'], 'a swipe at 17°');
+eq(play(gesture(-1, (v, i) => (i % 3 === 0 ? -v * 0.7 : -v * 0.2))), ['back'], 'an uneven swipe at about 20°');
+// The owner (Dec 21): "If I swipe diagonally it'll go forward or back too". A diagonal stroke is a scroll, never Back or
+// Forward, whichever way it leans, with its momentum; and a swipe that starts level and turns diagonal stops counting.
+eq(play([...gesture(-1, (v) => -v * 0.9), ...momentum(-1).map(([dx]) => [dx, dx * 0.9, 16])]), [], 'a stroke at 42°');
+eq(play(gesture(1, (v) => v * 0.7)), [], 'a stroke at 35°, to the left');
+eq(play(gesture(-1, (v, i) => (i % 3 === 0 ? -v * 1.3 : -v * 0.4))), [], 'an uneven stroke at about 35°');
+eq(play(gesture(-1, (v, i) => (i < 3 ? 0 : -v * 1.2))), [], 'a swipe that starts level and turns diagonal');
 // Scrolling the page up or down never goes back, even drifting sideways.
 eq(play([1, 3, 6, 10, 14, 16, 16, 14, 12, 10, 10, 10, 10, 10].map((v, i) => [i % 2 ? -v * 1.2 : -v * 0.3, v * 2, 16])), [], 'a scroll down that drifts sideways');
 // A scroll down, its momentum still coming, then a swipe: the swipe goes back.
