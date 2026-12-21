@@ -6,7 +6,7 @@ import { folderOf, names, standing } from './words';
 import { HideButton } from './shared';
 
 /** What comes with a section that's never been set up: an app that makes its folder. */
-const comesWith: Record<string, string> = { comics: 'Its folder comes with Komga or Kavita', games: 'Its folder comes with RomM' };
+const comesWith: Record<string, string> = { comics: 'Its folder comes with Komga or Kavita', games: 'Its folder comes with RomM', podcasts: 'Its folder comes with Audiobookshelf' };
 
 /** A few words and the folder; the why behind ⓘ (CLAUDE.md, Say little). Nothing in a library that's away is taken as gone. */
 export function Standing({ d, kind, act }: { d: library.TidyUp; kind: string; act: TidyActions }) {

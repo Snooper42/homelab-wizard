@@ -29,7 +29,7 @@ async function open(browser, s, look = {}) {
   // case or a picture is the same whatever the hour it runs at.
   // Library's folded boxes (Needs you, Today, Undo, To do) open, as a person who opened them once sees them; a smoke
   // about the fold itself asks for them folded.
-  if (!s.mock?.folded) await ctx.addInitScript(() => { try { for (const id of ['tidyNeeds', 'tidyToday', 'tidyUndo', 'tidyTodo', 'tidyDone', 'tidyGenres', 'tidyMissing', 'tidyPodcasts']) localStorage.setItem('tidy.fold.' + id, 'open'); } catch { /* none */ } });
+  if (!s.mock?.folded) await ctx.addInitScript(() => { try { for (const id of ['tidyNeeds', 'tidyToday', 'tidyUndo', 'tidyTodo', 'tidyDone', 'tidyGenres', 'tidyMissing']) localStorage.setItem('tidy.fold.' + id, 'open'); } catch { /* none */ } });
   if (!s.mock?.overnight) await ctx.addInitScript(() => { try { localStorage.setItem('homelab.overnightHidden', new Date().toDateString()); } catch { /* none */ } });
   await page.goto(pathToFileURL(join(root, 'web', 'dist', 'index.html')).href);
   await page.evaluate((c) => document.documentElement.classList.add('preview', ...c), s.phone || []);

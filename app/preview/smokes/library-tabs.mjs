@@ -1,5 +1,5 @@
 // Library's smokes for each library's tab: Music (lyrics, genres, its steps), Movies and TV (duplicates, Shrinking,
-// missing episodes), Books (the review), Audiobooks (Merge, the match through Audiobookshelf) and podcasts, and Comics.
+// missing episodes), Books (the review), Audiobooks (Merge, the match through Audiobookshelf), Podcasts, and Comics.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { absMatched, absTidy, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, podsBehind, podsDown, podsUp, shrinking, tidy, tidyAway, tidyRun } from '../fixtures/library.mjs';
 import { shrinkShot, tidyItem, tidyTab } from '../fixtures/steps-library.mjs';
@@ -591,40 +591,70 @@ export const libraryTabsSmokes = [
     // The review's line became the review: its Look… is gone (it opened what's open), and no To do row is a main button.
     if (await page.locator('#tidy button:has-text("Look…")').count()) throw new Error('Look… stays beside the open review');
   } },
-  // Podcasts (left alone, they drift and stall): where podcasts show, a few words while all keep up; each that can't, with why, in amber; the how behind ⓘ.
-  { name: 'Podcasts: all keeping up in a few words', screen: 'tidy', mock: { tidy: podsUp }, run: async (page) => {
-    await tidyTab(page, 'Audiobooks');
-    const card = page.locator('#tidy .tidypodcasts');
-    await card.locator('li strong:has-text("All keeping up")').waitFor({ timeout: 5000 });
-    if ((await card.locator('.tidyfoldsub').textContent()) !== '9 podcasts · all keeping up') throw new Error('the folded line: ' + (await card.locator('.tidyfoldsub').textContent()));
-    if ((await card.locator('li').count()) !== 1) throw new Error('rows beside All keeping up');
-    if (await card.locator('.warn').count()) throw new Error('amber while all keep up');
-    await card.locator('.tidyhint').hover();
-    await card.locator('[role=tooltip]').waitFor({ state: 'visible', timeout: 3000 });
-    if (!/asks Audiobookshelf for any new episode it missed/.test(await card.locator('[role=tooltip]').textContent())) throw new Error('ⓘ: ' + (await card.locator('[role=tooltip]').textContent()));
-    // What Library caught up is in the tab's Recently done.
-    await page.waitForSelector('#tidy .tidydone li:has-text("Podcast episodes caught up"):has-text("3 episodes · The Daily")', { timeout: 3000 });
+  // Podcasts, a page of its own (the owner's pick, Dec 21): under its name, how many and their size; every podcast in a
+  // table with its cover, episodes, size and latest episode; nothing in To do while all keep up; what Library caught up in
+  // Recently done; Check again in More.
+  { name: 'Podcasts: a page listing each podcast with its cover, episodes, size and latest episode', screen: 'tidy', mock: { folded: true, tidy: podsUp }, run: async (page) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await tidyTab(page, 'Podcasts');
+    await page.waitForSelector('#tidy .tidypodcasttable .tidytr[title]', { timeout: 5000 });
+    if ((await page.textContent('#tidy .row.header h1')).trim() !== 'Podcasts') throw new Error('the title: ' + await page.textContent('#tidy .row.header h1'));
+    if ((await page.textContent('#tidy .row.header .lead')).trim() !== '12 podcasts · 40.3 GB') throw new Error('the lead: ' + await page.textContent('#tidy .row.header .lead'));
+    const heads = await page.$$eval('#tidy .tidypodcasttable .tidythead [role=columnheader]', (hs) => hs.map((h) => h.textContent.replace(/[▾▴]/g, '').trim()));
+    if (JSON.stringify(heads) !== JSON.stringify(['Cover', 'Podcast', 'Episodes', 'Size', 'Latest episode'])) throw new Error('columns: ' + JSON.stringify(heads));
+    const daily = page.locator('#tidy .tidypodcasttable .tidytr[title="The Daily"]');
+    const cells = (await daily.locator('[role=cell]').allTextContents()).map((c) => c.trim());
+    if (JSON.stringify(cells) !== JSON.stringify(['', 'The Daily', '412', '9.8 GB', '10 hours ago'])) throw new Error('The Daily reads ' + JSON.stringify(cells));
+    if (!(await daily.locator('img.tidythumb').count())) throw new Error('The Daily has no cover');
+    // Newest episode first, as the table opens.
+    const order = await page.$$eval('#tidy .tidypodcasttable .tidytr[title]', (rs) => rs.slice(0, 3).map((r) => r.title));
+    if (JSON.stringify(order) !== JSON.stringify(['The Daily', '99% Invisible', 'Radiolab'])) throw new Error('order: ' + JSON.stringify(order));
+    // All keeping up: no To do; what Library caught up is in Recently done.
+    if (await page.locator('#tidyTodo').count()) throw new Error('a To do while all keep up');
+    if ((await page.textContent('#tidyDone .tidyfoldsub')).trim() !== 'Podcast episodes caught up') throw new Error('Recently done: ' + await page.textContent('#tidyDone .tidyfoldsub'));
+    if (await page.locator('#tidy .tidyfoldhead[aria-expanded="true"]').count()) throw new Error('a fold open by default');
+    if (await page.evaluate(() => document.querySelector('main').scrollHeight > document.querySelector('main').clientHeight + 1)) throw new Error('Podcasts doesn’t fit the window');
+    // Read only: no button in the page's body but the folds' and the headings'.
+    const buttons = await page.$$eval('#tidy .tidybody button', (bs) => bs.filter((b) => !b.closest('.tidyth') && !b.classList.contains('tidyfoldhead')).map((b) => b.textContent.trim()));
+    if (buttons.length) throw new Error('buttons on Podcasts: ' + JSON.stringify(buttons));
+    await page.click('.tidytools .tidymore > button');
+    const more = await page.$$eval('.tidymoremenu [role=menuitem]', (bs) => bs.map((b) => b.textContent.trim()));
+    if (JSON.stringify(more) !== JSON.stringify(['Show in Finder', 'Check again', 'Hide'])) throw new Error('More on Podcasts: ' + JSON.stringify(more));
+    await page.click('.tidymoremenu [role=menuitem]:text-is("Check again")');
+    await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).some((r) => r[0] === 'podcasts' && r[1] === 'tend'), null, { timeout: 5000 });
   } },
-  { name: "Podcasts: each that can't keep up says why, where podcasts show", screen: 'tidy', mock: { tidy: podsBehind }, run: async (page) => {
-    await tidyTab(page, 'Audiobooks');
-    const rows = await page.$$eval('#tidy .tidypodcasts li', (ls) => ls.map((l) => [l.querySelector('strong').textContent, l.querySelector('.warn')?.textContent]));
+  { name: "Podcasts: each that can't keep up is in To do, with why", screen: 'tidy', mock: { tidy: podsBehind }, run: async (page) => {
+    await tidyTab(page, 'Podcasts');
+    await page.waitForSelector('#tidyTodo li', { timeout: 5000 });
+    const rows = await page.$$eval('#tidyTodo li', (ls) => ls.map((l) => [l.querySelector('strong').textContent, l.querySelector('.warn')?.textContent]));
     if (JSON.stringify(rows) !== JSON.stringify([['Hardcore History', 'Feed not answering'], ['The Daily', "1 episode won't download"]])) throw new Error(JSON.stringify(rows));
-    if (await page.locator('#tidy .tidypodcasts li:has-text("keeping up")').count()) throw new Error('"All keeping up" beside the ones behind');
-    // Folded, its line says it in amber: the warning where the podcasts are.
-    if ((await page.textContent('#tidy .tidypodcasts .tidyfoldsub .warn')) !== '2 behind') throw new Error('the folded line: ' + await page.textContent('#tidy .tidypodcasts .tidyfoldsub'));
-    // Not a banner across the top, nor in Needs your OK: where the podcasts are.
+    if ((await page.textContent('#tidyTodo .tidyfoldsub')).trim() !== '2 things') throw new Error('the folded line: ' + await page.textContent('#tidyTodo .tidyfoldsub'));
+    // Nothing to press: Library already asks again every half hour.
+    if (await page.locator('#tidyTodo button:not(.tidyfoldhead)').count()) throw new Error('a button in To do');
+    // Not a banner across the top, nor on Overview: where the podcasts are.
     await tidyTab(page, 'Inbox');
     if (await page.locator('#tidy :text("Feed not answering")').count()) throw new Error('said on Overview');
   } },
-  { name: "Podcasts: Audiobookshelf not answering is said on the card", screen: 'tidy', mock: { tidy: podsDown }, run: async (page) => {
-    await tidyTab(page, 'Audiobooks');
-    await page.waitForSelector('#tidy .tidypodcasts li:has(strong:text-is("Audiobookshelf isn\'t answering")) .warn', { timeout: 5000 });
-    if ((await page.textContent('#tidy .tidypodcasts .tidyfoldsub .warn')) !== 'Not answering') throw new Error('the folded line: ' + await page.textContent('#tidy .tidypodcasts .tidyfoldsub'));
+  { name: 'Podcasts: Audiobookshelf not answering reads Not answering, never Not set up', screen: 'tidy', mock: { tidy: podsDown }, run: async (page) => {
+    await tidyTab(page, 'Podcasts');
+    await page.waitForSelector('#tidyTodo li:has(strong:text-is("Audiobookshelf")) .warn:text-is("Not answering")', { timeout: 5000 });
+    // The table still lists what's in the folder.
+    await page.waitForSelector('#tidy .tidypodcasttable .tidytr[title]', { timeout: 5000 });
+    if (await page.locator('#tidy :text-matches("not set up", "i"), #tidyMenu .tidymenuitem[data-tab="podcasts"].away').count()) throw new Error('Audiobookshelf stopped reads Not set up');
   } },
-  { name: 'Podcasts: no card before Library has looked', screen: 'tidy', mock: { tidy: { ...podsUp, podcasts: undefined } }, run: async (page) => {
+  // The fold of podcasts left Audiobooks for the page of its own: not there, nor their lines in its Recently done.
+  { name: 'Podcasts: gone from Audiobooks', screen: 'tidy', mock: { tidy: podsBehind }, run: async (page) => {
     await tidyTab(page, 'Audiobooks');
     await page.waitForSelector('#tidy .tidyaudiobooktable .tidytr[title]', { timeout: 5000 });
-    if (await page.locator('#tidy .tidypodcasts').count()) throw new Error('a Podcasts card with nothing looked at');
+    if (await page.locator('#tidyPodcasts, #tidy .tidypodcasts').count()) throw new Error('the Podcasts fold is still on Audiobooks');
+    if (await page.locator('#tidy :text("Feed not answering"), #tidy :text("Podcast episodes caught up")').count()) throw new Error('podcasts said on Audiobooks');
+  } },
+  // Its folder gone with its drive: Drive not plugged in, never Not set up; nothing in it taken as gone.
+  { name: 'Podcasts: a drive away reads Drive not plugged in', screen: 'tidy',
+    mock: { tidy: { ...podsUp, checks: podsUp.checks.map((c) => (c.id === 'drive' ? { ...c, ok: false, note: "/Volumes/Hobbies isn't there" } : c)), podcastsFolder: { ...podsUp.podcastsFolder, found: false, podcasts: 0, episodes: 0, size: 0 } } }, run: async (page) => {
+    await tidyTab(page, 'Podcasts');
+    await page.waitForSelector('#tidy .tidystanding strong:has-text("Podcasts: drive not plugged in")', { timeout: 5000 });
+    if (await page.locator('#tidy .tidypodcasttable, #tidy .row.header .lead').count()) throw new Error('a table or a count with the drive away');
   } },
   // A section from the sidebar is titled with its name alone, as Home's pages are (the owner, Dec 20: no trail on Library):
   // no Library › Music, no back bar.
@@ -654,7 +684,7 @@ export const libraryTabsSmokes = [
   { name: 'Library: the sidebar counts what waits in each library, and dims one that is away', screen: 'tidy', run: async (page) => {
     await page.waitForSelector('#tidyMenu .tidymenuitem[data-tab="music"]', { timeout: 5000 });
     const counts = await page.$$eval('#tidyMenu .tidymenuitem', (bs) => Object.fromEntries(bs.map((b) => [b.dataset.tab, b.querySelector('.total')?.textContent || ''])));
-    if (JSON.stringify(counts) !== JSON.stringify({ overview: '', music: '2', movies: '2', tv: '1', books: '1', audiobooks: '', comics: '', games: '' })) throw new Error(JSON.stringify(counts));
+    if (JSON.stringify(counts) !== JSON.stringify({ overview: '', music: '2', movies: '2', tv: '1', books: '1', audiobooks: '', comics: '', games: '', podcasts: '' })) throw new Error(JSON.stringify(counts));
     if (await page.locator('#tidyMenu .tidymenuitem .count').count()) throw new Error('a badge in the sidebar');
     const away = await page.$$eval('#tidyMenu .tidymenuitem.away', (bs) => bs.map((b) => `${b.dataset.tab}: ${b.title}`));
     if (JSON.stringify(away) !== JSON.stringify(['audiobooks: Folder not found', 'comics: Not set up'])) throw new Error(JSON.stringify(away));
@@ -854,10 +884,10 @@ export const libraryTabsSmokes = [
     const rows = await page.$$eval('#tidyGenres li', (ls) => ls.map((l) => l.textContent.replace(/\s+/g, '')));
     if (JSON.stringify(rows) !== JSON.stringify(['Comedy415%', 'Nogenre2285%'])) throw new Error('rows: ' + JSON.stringify(rows));
   } },
-  // Audiobooks and Comics in Music's shape: To do, Podcasts (Audiobooks) and Recently done folded to a line each, one under
-  // another, then every audiobook (book, author, size) or series (issues, size) in a table; no header card, no Can be
-  // tidier card, no card of podcasts; Scan again or Check again in More.
-  { name: 'Library: Audiobooks is folds and a table of audiobooks, with podcasts folded', screen: 'tidy', mock: { folded: true, tidy: absMatched }, run: async (page) => {
+  // Audiobooks and Comics in Music's shape: To do and Recently done folded to a line each, one under another, then every
+  // audiobook (book, author, size) or series (issues, size) in a table; no header card, no Can be tidier card, no podcasts
+  // (a page of their own); Scan again or Check again in More.
+  { name: 'Library: Audiobooks is folds and a table of audiobooks', screen: 'tidy', mock: { folded: true, tidy: absMatched }, run: async (page) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await tidyTab(page, 'Audiobooks');
     await page.waitForSelector('#tidy .tidyaudiobooktable .tidytr[title]', { timeout: 5000 });
@@ -866,11 +896,11 @@ export const libraryTabsSmokes = [
     if (JSON.stringify(heads) !== JSON.stringify(['Cover', 'Book', 'Author', 'Size'])) throw new Error('columns: ' + JSON.stringify(heads));
     const row = (await page.textContent('#tidy .tidyaudiobooktable .tidytr[title="Andy Weir/Project Hail Mary"]')).replace(/\s+/g, ' ').trim();
     if (row !== 'Project Hail MaryAndy Weir1.1 GB') throw new Error('Project Hail Mary reads ' + row);
-    const boxes = await page.$$eval('#tidyTodo, #tidyPodcasts, #tidyDone, #tidy .tidyaudiobooktable', (es) => es.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width), Math.round(r.top), Math.round(r.bottom)]; }));
-    if (boxes.length !== 4 || boxes.some(([l, w]) => l !== boxes[0][0] || w !== boxes[0][1])) throw new Error('not one column: ' + JSON.stringify(boxes));
+    const boxes = await page.$$eval('#tidyTodo, #tidyDone, #tidy .tidyaudiobooktable', (es) => es.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width), Math.round(r.top), Math.round(r.bottom)]; }));
+    if (boxes.length !== 3 || boxes.some(([l, w]) => l !== boxes[0][0] || w !== boxes[0][1])) throw new Error('not one column: ' + JSON.stringify(boxes));
     if (boxes.some(([, , t], i) => i && t < boxes[i - 1][3])) throw new Error('not one under another: ' + JSON.stringify(boxes));
     if (await page.locator('#tidy .tidyfoldhead[aria-expanded="true"]').count()) throw new Error('a fold open by default');
-    if ((await page.textContent('#tidyPodcasts .tidyfoldsub')).trim() !== '9 podcasts · all keeping up') throw new Error('Podcasts: ' + await page.textContent('#tidyPodcasts .tidyfoldsub'));
+    if (await page.locator('#tidyPodcasts').count()) throw new Error('the Podcasts fold is still on Audiobooks');
     if (await page.locator('#tidy .tidyhero, #tidy .tidydash, #tidy .fx-widget').count()) throw new Error('the old header, Can be tidier or Podcasts card on Audiobooks');
     const fit = await page.evaluate(() => { const m = document.querySelector('main'); return m.scrollHeight - m.clientHeight; });
     if (fit > 1) throw new Error(`Audiobooks scrolls ${fit}px at 1280×800`);

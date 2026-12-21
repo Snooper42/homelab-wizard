@@ -164,7 +164,7 @@ export const libraryOverviewSmokes = [
   } },
   // A Mac older than this window (the mirror draws its Library) sends five libraries, no comics: no Comics section,
   // and Overview reads as before.
-  { name: 'Tidy Up from a Mac with five libraries: no Comics section, and Overview reads', screen: 'tidy', mock: { tidy: { ...tidy, libraries: tidy.libraries.filter((l) => l.kind !== 'comics') } }, run: async (page) => {
+  { name: 'Tidy Up from a Mac with five libraries: no Comics section, and Overview reads', screen: 'tidy', mock: { tidy: { ...tidy, podcastsFolder: undefined, libraries: tidy.libraries.filter((l) => l.kind !== 'comics') } }, run: async (page) => {
     await page.waitForSelector('#tidy .tidyneeds li', { timeout: 5000 });
     if (await page.$('#tidyMenu .tidymenuitem[data-tab="comics"]')) throw new Error('a Comics section with no comics library');
     // Five libraries, and Games after them.
@@ -247,13 +247,13 @@ export const libraryOverviewSmokes = [
     const main = await page.$$eval('#tidy .tidyneeds button.primary', (b) => b.map((x) => x.textContent));
     if (main.length !== 1 || main[0] !== 'Add lyrics') throw new Error(`main buttons: ${JSON.stringify(main)}`);
   } },
-  // A window as narrow as a phone: the eight sections (Overview, six libraries and Games, the last) are the sidebar's
+  // A window as narrow as a phone: the nine sections (Overview, six libraries, then Games and Podcasts) are the sidebar's
   // strip of icons, one under another (the tabs were two rows of three before the menu).
-  { name: 'Tidy Up: in a window as narrow as a phone, the eight sections sit in the sidebar strip', screen: 'tidy', run: async (page) => {
+  { name: 'Tidy Up: in a window as narrow as a phone, the nine sections sit in the sidebar strip', screen: 'tidy', run: async (page) => {
     await page.setViewportSize({ width: 390, height: 800 });
     await page.waitForSelector(tidyItem('Audiobooks'), { timeout: 5000 });
     const at = await page.$$eval('#tidyMenu .tidymenuitem', (b) => b.map((x) => { const r = x.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), r.width > 0 && r.height > 0]; }));
-    if (at.length !== 8 || at.some(([, , seen]) => !seen)) throw new Error(`the sections: ${JSON.stringify(at)}`);
+    if (at.length !== 9 || at.some(([, , seen]) => !seen)) throw new Error(`the sections: ${JSON.stringify(at)}`);
     if (new Set(at.map(([l]) => l)).size !== 1 || at.some(([, t], i) => i && t <= at[i - 1][1])) throw new Error(`not one under another: ${JSON.stringify(at)}`);
     // Needs you's count reads beside its name on the folded line, not alone at the right or under it.
     const [h, c] = await page.$$eval('#tidyNeeds .tidyfoldhead strong, #tidyNeeds .tidyfoldsub', (e) => e.map((x) => x.getBoundingClientRect()));
@@ -279,7 +279,7 @@ export const libraryOverviewSmokes = [
     if (first[0] !== '2,402 songs could get lyrics' || !first[1]) throw new Error(`Needs you starts with ${JSON.stringify(first)}`);
     // Each library: its name and how many files it holds, nothing more (the owner, Dec 20); one away says why instead.
     const rows = await page.$$eval('#tidy .tidylibs .ovrow', (b) => b.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
-    const want = ['Music13,932 songs', 'Movies356 films', 'TV', 'Books412 books', 'AudiobooksFolder missing', 'ComicsNot set up', 'Games1,342 games']; // the Hobbies drive is plugged in (its check is ok): the folder is what's gone (Library audit L3); comics, never used, is not set up
+    const want = ['Music13,932 songs', 'Movies356 films', 'TV', 'Books412 books', 'AudiobooksFolder missing', 'ComicsNot set up', 'Games1,342 games', 'Podcasts12 podcasts']; // the Hobbies drive is plugged in (its check is ok): the folder is what's gone (Library audit L3); comics, never used, is not set up
     if (JSON.stringify(rows) !== JSON.stringify(want)) throw new Error(`the libraries: ${JSON.stringify(rows)}`);
     // No sizes, no swap words, no to-do pills on the rows.
     if (await page.locator('#tidy .tidylibs .pill').count()) throw new Error('a pill on a library row');

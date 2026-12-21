@@ -4459,6 +4459,9 @@ html:not(.companion) nav[aria-label="Screens"] { overflow:clip; }
 #tidy :is(.tidyaudiobooktable, .tidycomictable) .tidytr:not(.tidythead) { height:38px; }
 #tidy .tidycomictable .tidythumb { width:20px; height:30px; border-radius:3px; object-fit:cover; }
 #tidy .tidygametable .tidytr { grid-template-columns:28px minmax(0, 1.6fr) minmax(0, 1fr); }
+/* Podcasts (Dec 21): square covers, as Audiobookshelf keeps them; episodes, size and the latest episode's age. */
+#tidy .tidypodcasttable .tidytr { grid-template-columns:28px minmax(0, 1fr) 84px 84px 128px; }
+#tidy .tidypodcasttable .tidytr:not(.tidythead) { height:38px; }
 #tidy .tidygametable .tidytr:not(.tidythead) { height:38px; }
 #tidy .tidygametable .tidyplatformicon { width:22px; height:22px; border-radius:6px; margin:0; flex:none; }
 #tidy .tidygametable .tidyplatformicon svg { width:15px; height:15px; }

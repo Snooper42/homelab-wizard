@@ -196,8 +196,8 @@ export function todosFor(l: library.TidyLibrary, d: library.TidyUp, act: TidyAct
   return out;
 }
 
-/** Whose lines a tab's Recently done shows: its own, music's lyrics, and Audiobooks' the podcasts'. */
-export const ours = (tab: string, kind: string) => kind === tab || (tab === 'music' && kind === 'lyrics') || (tab === 'audiobooks' && kind === 'podcasts');
+/** Whose lines a tab's Recently done shows: its own, and music's lyrics. */
+export const ours = (tab: string, kind: string) => kind === tab || (tab === 'music' && kind === 'lyrics');
 
 /** The tools a library needs (a check's needs): ffmpeg for films and TV, Calibre's for books; Python for every one. */
 export const toolFor: Record<string, string[]> = { all: [...LIBRARIES], video: ['movies', 'tv'], books: ['books'] };
