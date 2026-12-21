@@ -6,7 +6,43 @@ import (
 	"path/filepath"
 	"runtime"
 	"testing"
+	"time"
 )
+
+// The moment the machine was first seen on battery is kept until it is on
+// power again; LongOnBattery is true only once Grace has passed since then.
+func TestUnpluggedAndLongOnBattery(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "data", "battery.json")
+	t0 := time.Date(2026, 12, 21, 20, 0, 0, 0, time.UTC)
+	if at := Unplugged(path, true, t0); !at.Equal(t0) {
+		t.Fatalf("first seen on battery: %v", at)
+	}
+	if at := Unplugged(path, true, t0.Add(5*time.Minute)); !at.Equal(t0) {
+		t.Fatalf("still on battery, the moment moved: %v", at)
+	}
+	if at := Unplugged(path, false, t0.Add(10*time.Minute)); !at.IsZero() {
+		t.Fatalf("on power: %v", at)
+	}
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		t.Errorf("nothing left to keep, the file stays: %v", err)
+	}
+	saved := Power
+	t.Cleanup(func() { Power = saved })
+	Power = func() (bool, bool) { return true, true }
+	if LongOnBattery(path, t0) || LongOnBattery(path, t0.Add(Grace-time.Second)) {
+		t.Error("inside the grace")
+	}
+	if !LongOnBattery(path, t0.Add(Grace)) {
+		t.Error("past the grace")
+	}
+	Power = func() (bool, bool) { return true, false }
+	if LongOnBattery(path, t0.Add(time.Hour)) {
+		t.Error("power unknown is not on battery")
+	}
+	if !Load(path).Unplugged.IsZero() {
+		t.Error("power unknown: the moment kept")
+	}
+}
 
 func TestParsePmset(t *testing.T) {
 	for out, want := range map[string][2]bool{

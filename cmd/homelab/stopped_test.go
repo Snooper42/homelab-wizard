@@ -65,6 +65,7 @@ func TestStopKeepsWhatWasStoppedOnPurpose(t *testing.T) {
 // Plugged in again, the battery saver starts what it paused, except an app
 // stopped on purpose meanwhile, which it lets go of.
 func TestBatterySaverLeavesWhatWasStoppedOnPurpose(t *testing.T) {
+	noGrace(t)
 	battery.Power = func() (bool, bool) { return false, true }
 	t.Cleanup(func() { battery.Power = func() (bool, bool) { return false, false } })
 	calls := clitest.FakeDocker(t, []docker.FakeContainer{

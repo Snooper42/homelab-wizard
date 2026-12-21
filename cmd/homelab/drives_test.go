@@ -59,7 +59,17 @@ func TestFailedToStart(t *testing.T) {
 	}
 }
 
+// noGrace has the saver pause at once, for the tests of what pausing does
+// (TestBatterySaverWaitsOutAShortWalk tests the grace itself).
+func noGrace(t *testing.T) {
+	t.Helper()
+	saved := battery.Grace
+	battery.Grace = 0
+	t.Cleanup(func() { battery.Grace = saved })
+}
+
 func TestBatterySaver(t *testing.T) {
+	noGrace(t)
 	on := true
 	battery.Power = func() (bool, bool) { return on, true }
 	t.Cleanup(func() { battery.Power = func() (bool, bool) { return false, false } })
@@ -100,10 +110,63 @@ func TestBatterySaver(t *testing.T) {
 	}
 }
 
+// The owner (Dec 21): "Sometimes I want to walk to the living room for 15
+// minutes with my computer unplugged but I don't want everything to shut
+// off." Unplugged for less than battery.Grace, nothing stops; plugged in
+// again, the time unplugged is forgotten; on battery past it, the heavy apps
+// pause.
+func TestBatterySaverWaitsOutAShortWalk(t *testing.T) {
+	on := true
+	battery.Power = func() (bool, bool) { return on, true }
+	t.Cleanup(func() { battery.Power = func() (bool, bool) { return false, false } })
+	root, _ := clitest.RepoCopy(t)
+	h, err := newHomelab(&ui.UI{Out: &bytes.Buffer{}}, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	saver := func() string {
+		t.Helper()
+		calls := clitest.FakeDocker(t, []docker.FakeContainer{
+			{Name: "homelab_media_automation-sonarr-1", Image: "x", Running: true, Health: "healthy", Project: "homelab_media_automation", Service: "sonarr"},
+		})
+		client, err := h.Docker(context.Background())
+		if err != nil {
+			t.Fatal(err)
+		}
+		containers, _ := client.Containers(context.Background())
+		h.jobsCmd().BatterySaver(context.Background(), client, containers)
+		return clitest.ReadCalls(t, calls)
+	}
+	path := battery.Path(root)
+	if log := saver(); strings.Contains(log, "stop") {
+		t.Fatalf("just unplugged, it stopped something:\n%s", log)
+	}
+	st := battery.Load(path)
+	if st.Unplugged.IsZero() || len(st.Paused) != 0 {
+		t.Fatalf("just unplugged: %+v", st)
+	}
+	on = false
+	saver()
+	if st := battery.Load(path); !st.Unplugged.IsZero() {
+		t.Fatalf("plugged in, the time unplugged is kept: %+v", st)
+	}
+	on = true
+	if err := battery.Update(path, func(s *battery.State) bool { s.Unplugged = time.Now().Add(-battery.Grace - time.Minute); return true }); err != nil {
+		t.Fatal(err)
+	}
+	if log := saver(); !strings.Contains(log, "stop sonarr") {
+		t.Fatalf("on battery past the grace, nothing stopped:\n%s", log)
+	}
+	if st := battery.Load(path); strings.Join(st.Paused, ",") != "sonarr" {
+		t.Fatalf("paused %v", st.Paused)
+	}
+}
+
 // Plugged in again, one paused app that will not start never holds back
 // the rest: they start, it alone stays paused for the next run, and an app
 // started by hand meanwhile is left alone.
 func TestBatterySaverResumesPastOneThatFails(t *testing.T) {
+	noGrace(t)
 	battery.Power = func() (bool, bool) { return false, true }
 	t.Cleanup(func() { battery.Power = func() (bool, bool) { return false, false } })
 	t.Setenv("FAKE_START_FAILS", "radarr")
@@ -174,6 +237,45 @@ func TestResumeOnPower(t *testing.T) {
 	cancel()
 	<-done
 	if log := clitest.ReadCalls(t, calls); !strings.Contains(log, "start sonarr") {
+		t.Fatalf("calls:\n%s", log)
+	}
+}
+
+// On battery, the awake job notes when it was unplugged and pauses the
+// heavy apps within its minute of battery.Grace running out, without waiting
+// for the watchdog's next run; before that it stops nothing.
+func TestResumeOnPowerPausesOncePastTheGrace(t *testing.T) {
+	battery.Power = func() (bool, bool) { return true, true }
+	t.Cleanup(func() { battery.Power = func() (bool, bool) { return false, false } })
+	was, grace := jobscmd.PowerEvery, battery.Grace
+	jobscmd.PowerEvery, battery.Grace = 10*time.Millisecond, 300*time.Millisecond
+	t.Cleanup(func() { jobscmd.PowerEvery, battery.Grace = was, grace })
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
+		{Name: "homelab_media_automation-sonarr-1", Image: "x", Running: true, Health: "healthy", Project: "homelab_media_automation", Service: "sonarr"},
+	})
+	root, _ := clitest.RepoCopy(t)
+	h, err := newHomelab(&ui.UI{Out: &bytes.Buffer{}}, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	done := make(chan struct{})
+	start := time.Now()
+	go func() { h.jobsCmd().ResumeOnPower(ctx); close(done) }()
+	for len(battery.Load(battery.Path(root)).Paused) == 0 {
+		if ctx.Err() != nil {
+			t.Fatal("nothing paused after 20s on battery")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	took := time.Since(start)
+	cancel()
+	<-done
+	if took < battery.Grace {
+		t.Errorf("paused after %s, inside the %s grace", took, battery.Grace)
+	}
+	if log := clitest.ReadCalls(t, calls); !strings.Contains(log, "stop sonarr") {
 		t.Fatalf("calls:\n%s", log)
 	}
 }

@@ -33,6 +33,11 @@ func (h *Cmd) BatterySaver(ctx context.Context, client *docker.Client, container
 	if strings.EqualFold(h.EnvMap()["BATTERY_SAVER"], "false") || !known {
 		onBattery = false // resume anything paused before it was turned off
 	}
+	// A short while unplugged (a walk to another room) pauses nothing: only
+	// once on battery for battery.Grace.
+	if at := battery.Unplugged(path, onBattery, time.Now()); onBattery && len(st.Paused) == 0 && len(st.Finishing) == 0 && time.Since(at) < battery.Grace {
+		return
+	}
 	// Tdarr left running to finish its video: paused too once it has.
 	if onBattery && len(st.Finishing) > 0 {
 		h.pauseFinished(ctx, client, containers, st.Finishing)
@@ -217,22 +222,36 @@ func (h *Cmd) giveBackTdarr(ctx context.Context, path string, st battery.State) 
 // ResumeOnPower starts what the battery saver paused within a minute of
 // the machine being plugged in, rather than at the watchdog's next run (up
 // to 15 minutes later): the awake job runs it beside the hold on sleep. It
-// asks Docker only while something is paused and the machine is on power.
+// also notes when the machine goes on battery, and pauses the heavy apps
+// within a minute of battery.Grace running out. It asks Docker only then,
+// while Tdarr finishes its video on battery, or while something is paused
+// and the machine is on power.
 func (h *Cmd) ResumeOnPower(ctx context.Context) {
+	path := battery.Path(h.Root)
+	var paused time.Time // the time unplugged the saver last ran for, once past the grace
 	for {
 		select {
 		case <-ctx.Done():
 			return
 		case <-time.After(PowerEvery):
 		}
-		st := battery.Load(battery.Path(h.Root))
-		if len(st.Paused) == 0 && len(st.Finishing) == 0 && len(st.Held) == 0 {
-			continue
+		st := battery.Load(path)
+		onBattery, known := battery.Power()
+		onBattery = onBattery && known && !strings.EqualFold(h.EnvMap()["BATTERY_SAVER"], "false")
+		at := battery.Unplugged(path, onBattery, time.Now())
+		due := onBattery && !at.Equal(paused) && time.Since(at) >= battery.Grace
+		if !due {
+			if len(st.Paused) == 0 && len(st.Finishing) == 0 && len(st.Held) == 0 {
+				continue
+			}
+			// On battery, it looks only while Tdarr finishes its video, to
+			// pause it within a minute of it being done.
+			if onBattery && len(st.Finishing) == 0 {
+				continue
+			}
 		}
-		// On battery, it looks only while Tdarr finishes its video, to
-		// pause it within a minute of it being done.
-		if onBattery, known := battery.Power(); known && onBattery && !strings.EqualFold(h.EnvMap()["BATTERY_SAVER"], "false") && len(st.Finishing) == 0 {
-			continue
+		if due {
+			paused = at
 		}
 		client, err := h.Docker(ctx)
 		if err != nil {

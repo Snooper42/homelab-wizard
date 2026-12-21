@@ -21,6 +21,7 @@ import (
 // has; once it's idle it pauses too; plugged in again, it starts and gets
 // its workers back. A Tdarr that doesn't answer is stopped as before.
 func TestBatterySaverLetsTdarrFinishItsVideo(t *testing.T) {
+	noGrace(t)
 	on := true
 	battery.Power = func() (bool, bool) { return on, true }
 	t.Cleanup(func() { battery.Power = func() (bool, bool) { return false, false } })
