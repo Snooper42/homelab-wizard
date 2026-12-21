@@ -352,6 +352,23 @@ The reliability reset's audit is [SRE-Audit-2026-11](<SRE-Audit-2026-11.md>). Fo
 - **`homelab logs --explain` hides `.env`'s values from the model**, as the app and a phone already did (H4).
 - **A home-only app is checked to be off the internet, not assumed so** (ISSUE-0025, Nov 28): the watchdog, `doctor` and `domain status` ask Cloudflare's public resolver for each home-only app's name, and alert when it gives a public address. That is how Vaultwarden and Paperless-ngx, left on the tunnel from before they were kept home only, would have been caught.
 
+## Audit before 1.0: the system side (December 2026)
+
+Each check is a test in `cmd/homelab/audit_test.go`, so it holds from here on.
+
+| Checked | Found | Test |
+|---|---|---|
+| Every secret setting planted in `.env` with a value of its own, then the everyday commands, `homelab report`, a backup and their failures | None shows one. The only copies outside `.env` are its own backups, 0600 | `TestNoCommandShowsASecret` |
+| Every read a phone or the web page can make, with an app whose log prints a secret | None answers with one | `TestNoAnswerHoldsASecret` |
+| What a phone is told when Docker fails | **Fixed:** Docker's own words were passed on as they came, a quoted secret included. They now go through the same removal as logs | `TestAFailuresWordsReachAPhoneWithoutItsSecret` |
+| Every route of `homelab serve`, asked by an unpaired device, a removed one, one that only looks, one without Finances, a household member's, a wall screen, over plain Wi-Fi, and from the internet | **Fixed:** the diagnostics report, which lists every setting that is no secret, answered a wall screen and plain Wi-Fi. It is private now, as Settings are | `TestEveryRouteChecksWhoAsks` |
+| Which methods change something | Each says so. The ones that only read are listed by name, so a new one is read before it joins them | `TestEveryChangeIsMarkedAsOne` |
+| No remote wipe, app-data delete or backup delete | None is served. **Fixed:** the test that reads the served code for a deleting command had read nothing since that code moved to `internal/cli/servecmd` | `TestNoWipeFromThePhone`, `TestServedCodeNamesNoDeletingCommand` |
+| The web page's headers | A strict policy was there; it now also refuses a `<base>`, plug-ins, and a form sent elsewhere | `TestEveryAnswerHasItsHeaders` |
+| `.env` after each write | One function writes it (`envfile.Save`), always 0600, its `.bak` too | `TestNoCommandShowsASecret`, `TestFromZero` |
+
+Not covered here: Library's and Finances' own code, and anything only a real Mac can show.
+
 ## Incident response
 
 1. Look: `cscli alerts list`, the proxy logs, the app's logs.

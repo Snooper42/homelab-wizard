@@ -329,6 +329,11 @@ func (h *Cmd) PhoneLog(log string) string {
 	return explain.Redact(cli.Redact(log, h.SecretValues()))
 }
 
+// withoutSecrets is what a command printed without .env's secrets, for a
+// phone or the web page: the homelab's own words name none, but a failure
+// of Docker's or an app's is passed on as it came.
+func (h *Cmd) withoutSecrets(text string) string { return settings.Hide(text, h.SecretValues()) }
+
 // containerApp checks that id is an app the homelab runs in a container.
 func (h *Cmd) containerApp(id string) error {
 	a, ok := h.Catalog.Get(id)
@@ -360,7 +365,7 @@ func (h *Cmd) runSelfFor(ctx context.Context, limit time.Duration, args ...strin
 	// The record of what was done says which phone asked (internal/history).
 	c.Env = append(os.Environ(), cli.ActorEnv+"="+cli.WhoAsked(ctx))
 	out, err := c.CombinedOutput()
-	text := strings.TrimRight(string(out), "\n")
+	text := h.withoutSecrets(strings.TrimRight(string(out), "\n"))
 	if text == "" {
 		return nil, err
 	}

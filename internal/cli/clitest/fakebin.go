@@ -423,6 +423,11 @@ func FakeDockerMain(d string, args []string) int {
 			fmt.Fprintln(os.Stderr, "Error response from daemon: driver failed programming external connectivity: Bind for 127.0.0.1:2586 failed: port is already allocated")
 			return 1
 		}
+		// FAKE_UP_SAYS=text: every up and start fails with these words, as Compose quotes a setting it can't read.
+		if says := os.Getenv("FAKE_UP_SAYS"); says != "" && (has(" up ") || has(" start ")) {
+			fmt.Fprintln(os.Stderr, says)
+			return 1
+		}
 		// FAKE_START_FAILS=svc: a start that names the service fails.
 		if svc := os.Getenv("FAKE_START_FAILS"); svc != "" && has(" start ") && has(" "+svc) {
 			return 1

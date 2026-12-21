@@ -459,7 +459,8 @@ func (h *Cmd) phoneReads() map[string]companion.Method {
 		}},
 		// A diagnostics report with every secret removed, for the phone to
 		// share with a helper (as Make a diagnostics report on the Mac).
-		"Report": {Call: func(ctx context.Context, _ []json.RawMessage) (any, []string, error) {
+		// Private, as Settings are: it lists every setting that is no secret.
+		"Report": {Private: true, Call: func(ctx context.Context, _ []json.RawMessage) (any, []string, error) {
 			ctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
 			defer cancel()
 			lines, err := h.runSelf(ctx, "report", "--stdout")
