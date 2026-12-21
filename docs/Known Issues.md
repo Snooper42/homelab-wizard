@@ -110,7 +110,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 
 The owner (Dec 21): a long two-finger swipe back went back several pages. The desktop app pushes no browser history, so it came from the app's own swipe reading (`web/src/swipe.ts`), fed by the wheel events: a long stroke that slowed mid-way, or a long slow one, read as two swipes. Now a second swipe the same way within 300 ms of the last needs the fingers to come to rest first, and a new one starts only from a resting stroke that rises again (#1288; `app/preview/swipe.mjs` has the strokes that went back twice before).
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** open Home › All apps, an app, then its Logs. Swipe back with two fingers, long and fast: it lands on the app's page, one step back. Swipe again: All apps. A short swipe still goes back one.
+**Verify on the Mac (MERGED; the steps come once a release has it):** open Home, then Library, then Settings. Swipe back with two fingers, long and fast: it lands on Library, one step back. Swipe again: Home. A short swipe still goes back one.
 
 ## ISSUE-0094: Update apps' shorter list not yet seen against the real Mac's apps
 
