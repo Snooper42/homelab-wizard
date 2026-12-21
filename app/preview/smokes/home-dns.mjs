@@ -12,14 +12,14 @@ export const homeDnsSmokes = [
     await page.click(sw, { timeout: 5000 });
     await page.waitForSelector('#appDNS .dnsstate.warn:text-is("Turning on…")', { timeout: 3000 });
     await dnsShot(page, 'relay-turning-on');
-    await page.waitForSelector('#appDNS .dnsip:text-is("10.0.0.16")', { timeout: 8000 });
+    await page.waitForSelector('#appDNS .dnsip:text-is("10.0.0.30")', { timeout: 8000 });
     if ((await page.textContent('#appDNS .dnsstate')) !== 'Answering') throw new Error('its state: ' + (await page.textContent('#appDNS .dnsstate')));
     if (!(await page.isChecked(sw))) throw new Error('the switch is off, answering');
     if (!(await page.evaluate(() => window.__MOCK.homelabRan || [])).includes('dns-relay-on')) throw new Error('relay on never ran');
     await dnsShot(page, 'relay-answering');
   } },
   // macOS refusing the port: why, in its words, Try again, and still no address to copy.
-  { name: "AdGuard Home's page: a port the relay can't take is said, with Try again", screen: 'app:adguard-home', mock: { homeDNS: dnsUnreached, relayRefuses: "the relay couldn't take port 53 at 10.0.0.16: listen udp 10.0.0.16:53: bind: permission denied" }, run: async (page) => {
+  { name: "AdGuard Home's page: a port the relay can't take is said, with Try again", screen: 'app:adguard-home', mock: { homeDNS: dnsUnreached, relayRefuses: "the relay couldn't take port 53 at 10.0.0.30: listen udp 10.0.0.30:53: bind: permission denied" }, run: async (page) => {
     await page.click('#appDNS input.switch[aria-label="Answer the house from this Mac"]', { timeout: 5000 });
     await page.waitForSelector('#appDNS li:has-text("didn\'t let the relay answer on port 53") button:text-is("Try again")', { timeout: 8000 });
     const text = await page.textContent('#appDNS');
@@ -34,7 +34,7 @@ export const homeDnsSmokes = [
   // Off puts it back: the switch goes off and the house is told to stay on Automatic.
   { name: "AdGuard Home's page: switching the relay off puts it back", screen: 'app:adguard-home', mock: { homeDNS: { ...dnsUnreached, lanAnswers: true, relayOn: true, engine: undefined, problem: undefined } }, run: async (page) => {
     const sw = '#appDNS input.switch[aria-label="Answer the house from this Mac"]';
-    await page.waitForSelector('#appDNS .dnsip:text-is("10.0.0.16")', { timeout: 5000 });
+    await page.waitForSelector('#appDNS .dnsip:text-is("10.0.0.30")', { timeout: 5000 });
     await page.uncheck(sw);
     await page.waitForSelector('#appDNS .dnsstate.bad:text-is("Not reachable")', { timeout: 8000 });
     if (await page.isChecked(sw)) throw new Error('the switch stayed on');
@@ -45,7 +45,7 @@ export const homeDnsSmokes = [
     await page.waitForSelector('#statusDNS button:text-is("Open AdGuard Home")', { timeout: 8000 });
     await page.click('#statusDNS button:text-is("Answer the house from this Mac")');
     await page.waitForSelector('#app h1:has-text("AdGuard Home")', { timeout: 5000 });
-    await page.waitForSelector('#appDNS .dnsip:text-is("10.0.0.16")', { timeout: 10000 });
+    await page.waitForSelector('#appDNS .dnsip:text-is("10.0.0.30")', { timeout: 10000 });
     if (!(await page.evaluate(() => window.__MOCK.homelabRan || [])).includes('dns-relay-on')) throw new Error('relay on never ran');
   } },
   { name: "Home's DNS banner: no buttons on the phone", screen: 'status', phone: ['companion'], mock: { homeDNS: dnsUnreached, watchdog: { ...watchdog, failing: [{ name: 'home dns', since: hoursAgo(0.3), problem: dnsUnreached.problem + '.' }] } }, run: async (page) => {
@@ -113,7 +113,7 @@ export const homeDnsSmokes = [
   { name: "AdGuard Home's page: an address the house can't reach is never offered", screen: 'app:adguard-home', mock: { homeDNS: dnsUnreached }, run: async (page) => {
     await page.waitForSelector('#appDNS .dnsstate.bad:text-is("Not reachable")', { timeout: 5000 });
     const text = await page.textContent('#appDNS');
-    for (const w of ["can't reach it at 10.0.0.16", 'Automatic']) if (!text.includes(w)) throw new Error(`no "${w}": ${text}`);
+    for (const w of ["can't reach it at 10.0.0.30", 'Automatic']) if (!text.includes(w)) throw new Error(`no "${w}": ${text}`);
     // This computer can answer the house itself: the relay's switch, off, in place of OrbStack's tip (Dec 1).
     if (!(await page.locator('#appDNS input.switch[aria-label="Answer the house from this Mac"]:not(:checked)').count())) throw new Error('no relay switch: ' + text);
     if ((await page.locator('#appDNS .dnsip, #appDNS .dnshow, #appDNS button:text-is("Copy")').count()) !== 0) throw new Error('an address offered that does not answer');

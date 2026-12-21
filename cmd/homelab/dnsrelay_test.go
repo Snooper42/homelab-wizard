@@ -43,11 +43,11 @@ func TestAdguardRelaySwitchesAndMovesAdguardsDNS(t *testing.T) {
 	t.Cleanup(func() { domaincmd.RelayLetGo = prev })
 	calls := clitest.FakeDocker(t, adguardRunning())
 	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
-	lan := "10.0.0.16"
+	lan := "10.0.0.30"
 	fakeLAN(t, &lan)
 
 	out, code := homelabCmd(t, root, "", "adguard", "relay", "on")
-	if code != 0 || !strings.Contains(out, "answers the house at 10.0.0.16:53") {
+	if code != 0 || !strings.Contains(out, "answers the house at 10.0.0.30:53") {
 		t.Fatalf("on (exit %d):\n%s", code, out)
 	}
 	if env := envOf(t, root); env[domaincmd.RelayKey] != "true" || env["ADGUARD_DNS_BIND_IP"] != "127.0.0.1" {
@@ -220,19 +220,19 @@ func TestAdguardRelayKeepsItsStateForThePage(t *testing.T) {
 // relay answered, by its address and when; this machine and loopback are
 // not devices of the house's; where it answers keeps it.
 func TestRelayNotesTheLastDeviceItAnswered(t *testing.T) {
-	lan := "10.0.0.16"
+	lan := "10.0.0.30"
 	fakeLAN(t, &lan)
 	path := dnsrelay.StatusPath(t.TempDir())
 	st := &domaincmd.RelayState{Path: path, Warn: t.Logf}
-	st.Tell(dnsrelay.Status{Listening: "10.0.0.16:53"})
+	st.Tell(dnsrelay.Status{Listening: "10.0.0.30:53"})
 	st.Seen(netip.MustParseAddr("127.0.0.1"))
-	st.Seen(netip.MustParseAddr("10.0.0.16"))
+	st.Seen(netip.MustParseAddr("10.0.0.30"))
 	if s := dnsrelay.LoadStatus(path); s.LastFrom != "" {
 		t.Fatalf("this machine counted as a device: %+v", s)
 	}
 	st.Seen(netip.MustParseAddr("10.0.0.42"))
 	s := dnsrelay.LoadStatus(path)
-	if s.LastFrom != "10.0.0.42" || s.LastAt.IsZero() || s.Listening != "10.0.0.16:53" {
+	if s.LastFrom != "10.0.0.42" || s.LastAt.IsZero() || s.Listening != "10.0.0.30:53" {
 		t.Fatalf("a phone: %+v", s)
 	}
 	// Moving to a new address keeps it; switched off forgets it.

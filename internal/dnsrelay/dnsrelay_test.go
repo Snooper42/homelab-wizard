@@ -390,7 +390,7 @@ func TestStatusRoundTrip(t *testing.T) {
 		t.Fatalf("none: %+v", s)
 	}
 	at := time.Date(2026, 11, 30, 18, 0, 0, 0, time.UTC)
-	want := Status{Listening: "10.0.0.16:53", At: at}
+	want := Status{Listening: "10.0.0.30:53", At: at}
 	if err := want.Save(p); err != nil {
 		t.Fatal(err)
 	}

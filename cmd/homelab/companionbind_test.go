@@ -26,7 +26,7 @@ func TestCompanionBinds(t *testing.T) {
 		// for itself, so the tailnet's proxy container reaches it.
 		{map[string]string{"LAN_BIND_IP": "127.0.0.1", "COMPANION_BIND_IP": "127.0.0.1, 172.17.0.1"}, []string{"127.0.0.1", "172.17.0.1"}},
 		{map[string]string{"COMPANION_BIND_IP": "172.17.0.1,,172.17.0.1, "}, []string{"172.17.0.1"}},
-		{map[string]string{"LAN_BIND_IP": "10.0.0.16", "COMPANION_BIND_IP": " , "}, []string{"10.0.0.16"}},
+		{map[string]string{"LAN_BIND_IP": "10.0.0.30", "COMPANION_BIND_IP": " , "}, []string{"10.0.0.30"}},
 		{map[string]string{"COMPANION_BIND_IP": "::1"}, []string{"::1"}},
 	} {
 		got, err := servecmd.CompanionBinds(c.env)

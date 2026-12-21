@@ -23,12 +23,12 @@ func TestReachable(t *testing.T) {
 		public int
 		fails  bool
 	}{
-		{"the home record", []string{"10.0.0.16"}, nil, 0, false},
+		{"the home record", []string{"10.0.0.30"}, nil, 0, false},
 		{"a home record on another network", []string{"192.168.1.10", "fd00::10"}, nil, 0, false},
 		{"Tailscale's address", []string{"100.101.102.103"}, nil, 0, false},
 		{"no such name", nil, &net.DNSError{Err: "no such host", Name: "passwords.example.com", IsNotFound: true}, 0, false},
 		{"through Cloudflare's tunnel", []string{"104.21.32.1", "172.67.150.2", "2606:4700:3030::6815:2001"}, nil, 3, false},
-		{"one home and one public", []string{"10.0.0.16", "104.21.32.1"}, nil, 1, false},
+		{"one home and one public", []string{"10.0.0.30", "104.21.32.1"}, nil, 1, false},
 		{"an answer that isn't an address", []string{"not-an-ip"}, nil, 1, false},
 		{"no network", nil, errors.New("dial udp 1.1.1.1:53: connect: network is unreachable"), 0, true},
 	} {
