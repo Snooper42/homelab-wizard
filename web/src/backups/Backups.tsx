@@ -191,9 +191,20 @@ export function BackupTiles({ o, os, test, apps, start }: BackupTilesProps) {
       <Card kind="bkcard" id="offsiteTile">
         <CardHead title="Off-site" />
         <CardFigure figure={<span class="value">{o.destinationOK ? placeName(o.destination) : <span class="warn">Not set</span>}</span>} label={o.destinationOK ? lastFolder(o.destination) : 'Settings › Backups go to'} />
+        {/* The media drive is never in the nightly backup (too large; README, Backups): said where the backups are, so
+            nobody takes their rips for covered (the owner, Dec 21). Only with an app that plays them. */}
+        {leftOut(apps) && <p class="bksub" id="leftOut">Not backed up: {leftOut(apps)}<Hover label="i" cls="helptip" tip="The media drive is too large for the nightly backup. Keep a copy of it elsewhere: another drive, Kopia, or a cloud drive." /></p>}
       </Card>
     </>
   );
+}
+
+/** What the nightly backup leaves out that the homelab plays ("music, films"), or "": the media drive, by the apps that
+ * read it. */
+export function leftOut(apps?: Record<string, api.AppStatus>): string {
+  if (!apps) return '';
+  const has = (...ids: string[]) => ids.some((id) => !!apps[id]);
+  return [has('navidrome') && 'music', has('jellyfin', 'plex') && 'films'].filter(Boolean).join(', ');
 }
 
 interface CopyGroup { key: string; label: string; tone: Tone; copies: backup.Copy[]; note: string }

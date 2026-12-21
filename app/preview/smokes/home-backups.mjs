@@ -127,6 +127,21 @@ export const homeBackupsSmokes = [
     await page.click('#needsYou li:has-text("Mealie") button:text-is("Start")');
     await page.waitForFunction(() => window.__MOCK.calls.AppAction >= 1, null, { timeout: 5000 });
   } },
+  // The media drive is never in the nightly backup (the owner, Dec 21): Off-site says what it leaves out, by the apps
+  // that play it, with why on its ⓘ; without them, nothing.
+  { name: 'Backups: Off-site says music and films are not backed up', screen: 'backups', run: async (page) => {
+    await page.waitForSelector('#offsiteTile #leftOut', { timeout: 5000 });
+    const said = (await page.textContent('#leftOut')).replace(/\s+/g, ' ').trim();
+    if (!/^Not backed up: music, films/.test(said)) throw new Error(`Off-site says: ${said}`);
+    await page.hover('#leftOut .hovers');
+    const tip = await (await page.waitForSelector('#leftOut [role=tooltip]', { state: 'visible', timeout: 3000 })).innerText();
+    if (!/media drive is too large for the nightly backup/.test(tip)) throw new Error(`its ⓘ says: ${tip}`);
+  } },
+  { name: 'Backups: no media apps, nothing said of music or films', screen: 'backups', mock: { status: { ...status, apps: status.apps.filter((a) => !['navidrome', 'jellyfin', 'plex'].includes(a.id)) } }, run: async (page) => {
+    await page.waitForSelector('#offsiteTile .value', { timeout: 5000 });
+    await page.waitForTimeout(200);
+    if (await page.locator('#leftOut').count()) throw new Error('Off-site speaks of media with no app that plays it');
+  } },
   // Nothing skipped (the owner, Dec 18): no card saying so, the three others in one row.
   { name: 'Backups: nothing skipped, no Skipped card, three cards in a row', screen: 'backups', mock: { backups: { ...backups, copies: backups.copies.filter((c) => c.state === 'fresh') } }, run: async (page) => {
     await page.waitForSelector('#copiesTile .value', { timeout: 5000 });

@@ -6,7 +6,7 @@ version: 0.61.0
 
 Every night the homelab copies its databases, then Duplicati encrypts and versions everything into the backup folder you picked in Setup (a cloud drive such as Proton Drive or iCloud Drive, or an external drive). Databases are dumped first, because copying a live database's files can produce a backup that will not restore.
 
-In the app, **Backups** shows all of it: the last backup, each app's newest copy, the off-site jobs, and the last restore test, with **Back up now**, **Test a restore**, **Recovery kit**, and **Moving to a new machine**. You rarely need anything below unless something is red.
+In the app, **Backups** shows all of it: the last backup, each app's newest copy, the off-site jobs, and the last restore test, with **Back up now**, **Test a restore**, **Recovery kit**, and **Moving to a new machine**. With Navidrome or Jellyfin installed, the Off-site card says *Not backed up: music, films*: the media drive is never in the nightly backup (see the table below), so keep its own copy elsewhere. You rarely need anything below unless something is red.
 
 ## How it fits together
 
