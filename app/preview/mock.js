@@ -147,6 +147,8 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
           // As homelab plan does: a setting .env holds already is not asked for again.
           const needs = (x) => (appByID(x).inputs || []).filter((k) => !filled[k] && !(M.settings || []).some((s) => s.key === k && s.set));
           const dep = (appByID(a).dependsOn || []).find((d) => needs(d).length);
+          // M.byHand: apps this computer installs itself (Jellyfin on a Mac without Homebrew), and the plan's words.
+          if (M.byHand?.[a]) { waiting.push({ app: a, reason: M.byHand[a] }); continue; }
           if (dep) { waiting.push({ app: dep, reason: `set ${needs(dep).join(', ')} in .env first` }, { app: a, reason: `needs ${appByID(dep).name}` }); continue; }
           if (needs(a).length) { waiting.push({ app: a, reason: `set ${needs(a).join(', ')} in .env first` }); continue; }
           for (const dep of appByID(a).dependsOn || []) if (!running.has(dep) && !start.includes(dep)) { start.push(dep); added[dep] = a; }
@@ -181,7 +183,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       const steps = [['env'], ['folders'], ['start', tokens]];
       for (const [i, [name, apps]] of steps.entries()) {
         emit('progress', { step: i + 1, steps: steps.length, name, apps, done: false });
-        if (name === 'start') await this.playApps(apps.filter((id) => !(M.status.apps || []).some((a) => a.id === id && a.state === 'running')));
+        if (name === 'start') await this.playApps(apps.filter((id) => !M.byHand?.[id] && !(M.status.apps || []).some((a) => a.id === id && a.state === 'running')));
         await later(null, 300);
         emit('progress', { step: i + 1, steps: steps.length, name, apps, done: true });
       }

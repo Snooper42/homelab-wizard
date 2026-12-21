@@ -5,7 +5,7 @@ import { Starters } from '../choose/Choose';
 import { Runtime } from '../setup/Host';
 import { ActionLink } from '../ActionLink';
 
-export type WelcomePhase = 'pick' | 'running' | 'failed';
+export type WelcomePhase = 'pick' | 'running' | 'failed' | 'byhand';
 
 export interface WelcomeProps {
   presets: api.Preset[];
@@ -21,10 +21,25 @@ export interface WelcomeProps {
   /** Installs the engine with one click where the machine can (a Mac with Homebrew, DEV-11). */
   installRuntime?: () => Promise<void>;
   open: (url: string) => void;
+  /** What this computer has to install itself (Jellyfin on a Mac without Homebrew), with its page. */
+  byHand?: { name: string; url: string }[];
 }
 
-export function Welcome({ presets, selected, toggle, host, phase, start, skip, setup, startRuntime, installRuntime, open }: WelcomeProps) {
+export function Welcome({ presets, selected, toggle, host, phase, start, skip, setup, startRuntime, installRuntime, open, byHand = [] }: WelcomeProps) {
   const engine = !!host && !host.runtimeOK;
+  if (phase === 'byhand') {
+    return (
+      <>
+        <div class="header"><h1>Almost done</h1></div>
+        <Card id="welcomeByHand">
+          <ul>
+            {byHand.map((a) => <li key={a.name}><span>{a.name}</span><button class="small" onClick={() => open(a.url)}>Download</button></li>)}
+          </ul>
+        </Card>
+        <div class="actions"><button id="welcomeDone" class="primary" onClick={skip}>Go to Home</button></div>
+      </>
+    );
+  }
   if (phase !== 'pick') {
     return (
       <div class="header">

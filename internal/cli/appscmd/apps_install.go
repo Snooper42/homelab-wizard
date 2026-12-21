@@ -267,6 +267,7 @@ func (h *Cmd) RunInstall(ctx context.Context, tokens []string, o InstallOptions,
 		Options:    install.Options{IncludeExisting: o.includeExisting},
 		Set:        o.set,
 		MemoryMB:   sysmem.TotalMB(),
+		Brew:       cli.Brew(),
 	}, sel)
 	if err != nil {
 		return err
@@ -289,7 +290,7 @@ func (h *Cmd) RunInstall(ctx context.Context, tokens []string, o InstallOptions,
 		}
 		return nil
 	}
-	if len(plan.Start) == 0 {
+	if len(plan.Installs()) == 0 {
 		if len(plan.EnvChanges) > 0 || len(plan.Ports.Changes) > 0 {
 			if err := plan.Env.Save(); err != nil {
 				return err
@@ -302,7 +303,7 @@ func (h *Cmd) RunInstall(ctx context.Context, tokens []string, o InstallOptions,
 		}
 		return nil
 	}
-	if err := h.GoAhead(o.Apply, fmt.Sprintf("\nStart %d app(s)?", len(plan.Start))); err != nil {
+	if err := h.GoAhead(o.Apply, fmt.Sprintf("\nStart %d app(s)?", len(plan.Installs()))); err != nil {
 		return err
 	}
 	var progress func(install.Event)
@@ -342,7 +343,7 @@ func (h *Cmd) RunInstall(ctx context.Context, tokens []string, o InstallOptions,
 // Manager (and the tunnel, for public ones), as Set up the domain would.
 func (h *Cmd) autoDomain(ctx context.Context, plan *install.Plan) {
 	var ids []string
-	for _, a := range plan.Start {
+	for _, a := range plan.Installs() {
 		ids = append(ids, a.ID)
 	}
 	if len(ids) == 0 {

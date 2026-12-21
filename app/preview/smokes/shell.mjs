@@ -2,7 +2,7 @@
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { firstSteps, noEngineSteps, host, longWeek, pageMock, setup, status } from '../fixtures/home.mjs';
+import { byHand, firstSteps, noEngineSteps, host, longWeek, pageMock, setup, status } from '../fixtures/home.mjs';
 import { finances, ledger } from '../fixtures/finances.mjs';
 import { tidy, tidyAt, tidyRun, tidyYesterday } from '../fixtures/library.mjs';
 import { finTab, keptInPage, makePrivate } from '../fixtures/steps-finances.mjs';
@@ -365,6 +365,27 @@ export const shellSmokes = [
     const { ran, installed } = await page.evaluate(() => ({ ran: window.__MOCK.ran, installed: window.__MOCK.installed }));
     if ((ran || []).join() !== 'started') throw new Error(`ran ${ran}`);
     for (const id of ['immich-server', 'navidrome']) if (!(installed || []).includes(id)) throw new Error(`${id} was not installed: ${installed}`);
+  } },
+  // Movies and TV is Jellyfin, which runs on the Mac itself: with Homebrew it installs under the same bar.
+  { name: 'The Welcome: Movies and TV installs Jellyfin with the rest, then Home', screen: '', mock: { status: { ...status, apps: [] }, setup: firstSteps }, run: async (page) => {
+    await page.click('#welcomeStarters .starter:has(strong:text-is("Movies and TV"))', { timeout: 5000 });
+    await page.click('#welcomeStart');
+    await page.waitForSelector('#status.active', { timeout: 15000 });
+    if (await page.locator('#welcomeByHand').count()) throw new Error('a download shows for an app that was installed');
+    if (!(await page.evaluate(() => window.__MOCK.installed || [])).includes('jellyfin')) throw new Error('Jellyfin was not installed');
+  } },
+  { name: 'The Welcome: no Homebrew, Jellyfin has its Download before Home', screen: '', mock: { status: { ...status, apps: [] }, setup: firstSteps, byHand }, run: async (page) => {
+    await page.click('#welcomeStarters .starter:has(strong:text-is("Movies and TV"))', { timeout: 5000 });
+    await page.click('#welcomeStart');
+    await page.waitForSelector('#welcome h1:text-is("Almost done")', { timeout: 15000 });
+    if (await page.isVisible('#welcomeProgress') || await page.isVisible('#welcomeStart')) throw new Error('the bar or Start shows beside the download');
+    if (await page.locator('#welcomeApps > *').count() || await page.isVisible('#welcomeDetails')) throw new Error("the finished install's rows stay under the download");
+    if (/brew|native|yourself/i.test(await page.textContent('#welcome'))) throw new Error('the page talks of how the app runs');
+    await page.click('#welcomeByHand li:has-text("Jellyfin") button:text-is("Download")');
+    const opened = await page.evaluate(() => window.__MOCK.opened);
+    if (opened !== 'https://jellyfin.org/downloads/server') throw new Error(`opened ${opened}`);
+    await page.click('#welcomeDone:text-is("Go to Home")');
+    await page.waitForSelector('#status.active', { timeout: 5000 });
   } },
   { name: "The Welcome: no pick starts the homelab's own apps only", screen: '', mock: { status: { ...status, apps: [] }, setup: firstSteps }, run: async (page) => {
     await page.click('#welcomeStart', { timeout: 5000 });

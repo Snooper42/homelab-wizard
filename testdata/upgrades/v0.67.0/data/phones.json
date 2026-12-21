@@ -1,0 +1,20 @@
+{
+  "devices": [
+    {
+      "id": "38743c",
+      "name": "Kitchen iPad",
+      "tokenHash": "2d7fe9f44bb6edd5d184cfad951cb61083fdd877a0b90d87d4763ae566ec754f",
+      "canChange": true,
+      "paired": "2026-06-01T03:30:00Z",
+      "lastSeen": "0001-01-01T00:00:00Z"
+    },
+    {
+      "id": "dc9f20",
+      "name": "Grandma's phone",
+      "tokenHash": "b1dfdf80e14a188efa6f65f02e56af9a5df65deb50fe5d3d9ed5bc11f0cd34eb",
+      "canChange": false,
+      "paired": "2026-06-01T03:30:00Z",
+      "lastSeen": "0001-01-01T00:00:00Z"
+    }
+  ]
+}
