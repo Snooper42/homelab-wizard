@@ -4483,3 +4483,12 @@ aside.plan.installed > #installDetails { order:1; margin-top:12px; }
 #started .readyname { flex:1 1 auto; min-width:0; display:flex; flex-direction:column; }
 #started .readyacts { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
 #started .readyacts button { margin:0; width:auto; }
+
+/* Sign-in details: the rows, then Close on its own line at the right, its clipboard note beside it. */
+#cliActions:has(> .signinsheet) { display:block; }
+.signinsheet { display:flex; flex-direction:column; gap:16px; width:100%; }
+.signinfoot { display:flex; align-items:center; justify-content:flex-end; gap:12px; }
+.signinfoot > .muted { margin-right:auto; }
+.signinsheet .signinempty { margin:2px 0 0; }
+.signinsheet .signins { max-width:none; }
+.signinsheet .signin { grid-template-columns:110px minmax(0, 1fr) auto; }

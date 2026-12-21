@@ -94,7 +94,7 @@ export async function showSignIn(a: api.AppStatus) {
   mountSheet($('cliActions'), vnode(SignIns, {
     address: url ? { label: 'Address', shown: url.replace(/^https?:\/\//, ''), copy: () => plain(url) } : undefined,
     groups,
-    empty: groups.length ? undefined : 'Nothing to sign in with here: the app asks you to make a login the first time you open it, or needs none.',
+    empty: groups.length ? undefined : 'No sign-in kept here',
     close: closeCli,
   }));
   panel.scrollIntoView({ block: 'nearest' });

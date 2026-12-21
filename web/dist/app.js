@@ -9496,7 +9496,7 @@
         "Saved in Proton Pass"
       ] })
     ] }, id2);
-    return /* @__PURE__ */ a3($2, { children: [
+    return /* @__PURE__ */ a3("div", { class: "signinsheet", children: [
       /* @__PURE__ */ a3("div", { class: "signins", children: [
         address && row(address, "address"),
         groups4.map((g3) => /* @__PURE__ */ a3("div", { class: "signingroup", children: [
@@ -9504,10 +9504,12 @@
           g3.note && /* @__PURE__ */ a3("p", { class: "muted", children: g3.note }),
           g3.rows.map((r3) => row(r3, g3.title + "/" + r3.label))
         ] }, g3.title)),
-        empty && /* @__PURE__ */ a3("p", { class: "muted signinempty", children: empty })
+        empty && /* @__PURE__ */ a3("p", { class: "muted signinempty", title: "It asks for a login the first time it opens, or needs none.", children: empty })
       ] }),
-      copied && copied !== "address" && /* @__PURE__ */ a3("span", { class: "muted", children: "The clipboard clears in 90 seconds." }),
-      /* @__PURE__ */ a3("button", { class: "small", onClick: close3, children: "Close" })
+      /* @__PURE__ */ a3("div", { class: "signinfoot", children: [
+        copied && copied !== "address" && /* @__PURE__ */ a3("span", { class: "muted", children: "The clipboard clears in 90 seconds." }),
+        /* @__PURE__ */ a3("button", { class: "small", onClick: close3, children: "Close" })
+      ] })
     ] });
   }
   var errorWords = (e3) => String(e3?.message ?? e3).replace(/^Error: /, "");
@@ -11539,7 +11541,7 @@
     mountSheet($("cliActions"), k(SignIns, {
       address: url ? { label: "Address", shown: url.replace(/^https?:\/\//, ""), copy: () => plain4(url) } : void 0,
       groups: groups4,
-      empty: groups4.length ? void 0 : "Nothing to sign in with here: the app asks you to make a login the first time you open it, or needs none.",
+      empty: groups4.length ? void 0 : "No sign-in kept here",
       close: closeCli
     }));
     panel.scrollIntoView({ block: "nearest" });

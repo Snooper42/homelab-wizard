@@ -119,8 +119,9 @@ export function SignIns({ address, groups, empty, close }: { address?: SignInRow
       )}
     </div>
   );
+  // The rows, then Close on a line of its own at the right (the owner, Dec 21: Close floated beside the rows).
   return (
-    <>
+    <div class="signinsheet">
       <div class="signins">
         {address && row(address, 'address')}
         {groups.map((g) => (
@@ -130,11 +131,13 @@ export function SignIns({ address, groups, empty, close }: { address?: SignInRow
             {g.rows.map((r) => row(r, g.title + '/' + r.label))}
           </div>
         ))}
-        {empty && <p class="muted signinempty">{empty}</p>}
+        {empty && <p class="muted signinempty" title="It asks for a login the first time it opens, or needs none.">{empty}</p>}
       </div>
-      {copied && copied !== 'address' && <span class="muted">The clipboard clears in 90 seconds.</span>}
-      <button class="small" onClick={close}>Close</button>
-    </>
+      <div class="signinfoot">
+        {copied && copied !== 'address' && <span class="muted">The clipboard clears in 90 seconds.</span>}
+        <button class="small" onClick={close}>Close</button>
+      </div>
+    </div>
   );
 }
 
