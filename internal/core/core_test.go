@@ -615,7 +615,7 @@ func TestHomeDNS(t *testing.T) {
 	prevNo := dnsrelay.NoPort53
 	t.Cleanup(func() { dnsrelay.NoPort53 = prevNo })
 	dnsrelay.NoPort53 = true
-	if err := os.WriteFile(filepath.Join(root, ".env"), []byte("HOMELAB_DOMAIN=snooper42.com\n"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(root, ".env"), []byte("HOMELAB_DOMAIN=example.com\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	down = []string{"10.0.0.16:53"}
@@ -623,7 +623,7 @@ func TestHomeDNS(t *testing.T) {
 	if err != nil || !d.NoRelay || d.Names != "home" || strings.Contains(d.Problem, "relay") || !strings.Contains(d.Problem, "homelab adguard names tailnet") {
 		t.Fatalf("on a Mac: %+v, %v", d, err)
 	}
-	if err := os.WriteFile(filepath.Join(root, ".env"), []byte("HOMELAB_DOMAIN=snooper42.com\nNAMES_ON_TAILNET=true\n"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(root, ".env"), []byte("HOMELAB_DOMAIN=example.com\nNAMES_ON_TAILNET=true\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if d, _ = HomeDNS(ctx, root); d.Names != "tailnet" {
