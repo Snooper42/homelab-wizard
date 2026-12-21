@@ -20,6 +20,13 @@ func TestDescribeDedupe(t *testing.T) {
 	if text, _ := Describe("tv", Run{Action: "dedupe", OK: true, Result: map[string]any{"removed": float64(0)}}); text != "" {
 		t.Errorf("nothing removed: %q", text)
 	}
+	// Keeping the originals: the copies a step cut short left go to the Trash, and say so; none gone, no line.
+	if text, sub := Describe("tv", Run{Action: "leftovers", OK: true, Result: map[string]any{"removed": float64(18)}}); text != "Unfinished copies in the Trash" || sub != "18 copies · the originals kept" {
+		t.Errorf("leftovers: %q, %q", text, sub)
+	}
+	if text, _ := Describe("movies", Run{Action: "leftovers", OK: true, Result: map[string]any{"removed": float64(0)}}); text != "" {
+		t.Errorf("no copies left: %q", text)
+	}
 	if text, sub := Describe("tv", Run{Action: "posters", OK: true, Result: map[string]any{"asked": float64(2)}}); text != "Posters asked of Jellyfin" || sub != "2 shows · they show as Jellyfin finds them" {
 		t.Errorf("posters: %q, %q", text, sub)
 	}

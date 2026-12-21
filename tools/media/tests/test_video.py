@@ -232,6 +232,52 @@ class Duplicates(Base):
         self.assertEqual(self.trashed, [])
         self.assertTrue(old.exists() and new.exists())
 
+    def south_park_cut_short(self):
+        t = self.lib["tv"]
+        self.probe.table = {"S20E10.mp4": facts_info(codec="h264", height=1080, duration=1300),
+                            "S20E10.tidy-new": facts_info(codec="hevc", height=1080, duration=1300),
+                            "S20E11.tidy-new": facts_info(codec="hevc", height=1080, duration=1300),
+                            "S20E12.mkv": facts_info(codec="h264", height=1080, duration=1300),
+                            "S20E12.tidy-new": facts_info(codec="hevc", height=1080, duration=600)}
+        season = t / "South Park" / "Season 20"
+        return {"old": self.touch(season / "South Park S20E10.mp4", size=3000),
+                "new": self.touch(season / "South Park S20E10.tidy-new.mkv", size=1000),
+                "alone": self.touch(season / "South Park S20E11.tidy-new.mkv", size=900),
+                "old12": self.touch(season / "South Park S20E12.mkv", size=3000),
+                "short12": self.touch(season / "South Park S20E12.tidy-new.mkv", size=500)}
+
+    def test_a_scan_counts_the_copies_a_step_cut_short_left(self):
+        f = self.south_park_cut_short()
+        tv_organizer.TV().scan()
+        res = self.results()[-1]
+        self.assertEqual((res["leftovers"], res["leftover_bytes"], res["leftovers_alone"]), (2, 1500, 1))
+        self.assertEqual(res["leftover_list"][0], {"copy": str(f["new"]), "original": str(f["old"]), "bytes": 1000})
+        self.assertEqual(self.trashed, [], "a scan changes nothing")
+
+    def test_keeping_the_originals_trashes_only_a_copy_of_the_same_length(self):
+        # The owner (Dec 21), on the copies left beside their originals: keep the originals. The copy goes to the Trash
+        # (Undo puts it back); one alone is the only copy left and stays, and one of another length stays too.
+        f = self.south_park_cut_short()
+        self.assertFalse(tv_organizer.TV().keep_originals())
+        self.assertEqual(self.trashed, [str(f["new"])])
+        res = self.results()[-1]
+        self.assertEqual((res["action"], res["removed"], res["freed"], res["kept"], res["alone"]),
+                         ("leftovers", 1, 1000, [str(f["short12"])], 1))
+        for k in ("old", "alone", "old12", "short12"):
+            self.assertTrue(f[k].exists(), k)
+
+    def test_an_original_that_no_longer_plays_keeps_its_copy(self):
+        f = self.south_park_cut_short()
+        del self.probe.table["S20E10.mp4"]
+        tv_organizer.TV().keep_originals()
+        self.assertNotIn(str(f["new"]), self.trashed)
+        self.assertTrue(f["old"].exists() and f["new"].exists())
+
+    def test_no_copies_left_changes_nothing(self):
+        self.films()
+        self.assertTrue(movies_organizer.Movies().keep_originals())
+        self.assertEqual((self.results()[-1]["removed"], self.trashed), (0, []))
+
     def test_nothing_twice(self):
         self.films()
         for k in ("Heat.1995.1080p.BluRay.x264.mkv",):

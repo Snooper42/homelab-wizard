@@ -9,6 +9,7 @@ TV organizer: shrinks the series library through Tdarr and files new episodes.
   python3 tv_organizer.py file <paths>     file new episodes and season packs
   python3 tv_organizer.py genre-counts     how many shows are in each genre (Jellyfin's, or tvshow.nfo's); changes nothing
   python3 tv_organizer.py dedupe           put the extra copies of an episode the scan found in the Trash (it asks)
+  python3 tv_organizer.py leftovers        keep the originals: the copies a shrink cut short left beside them go to the Trash (it asks)
 
 Episodes are filed as Show/Season 01/Show - S01E01.mkv. A file with two episodes in it
 (S01E01-E02, S01E01E02, 1x01-02) keeps both numbers: Show - S01E01-E02.mkv, which Plex,
@@ -236,7 +237,7 @@ class TV(ve.VideoEngine):
 
 
 def main():
-    ap = mc.base_parser("tv_organizer.py", __doc__, ["status", "scan", "run", "collect", "file", "genre-counts", "dedupe", "posters"])
+    ap = mc.base_parser("tv_organizer.py", __doc__, ["status", "scan", "run", "collect", "file", "genre-counts", "dedupe", "leftovers", "posters"])
     args = ap.parse_args()
     eng = TV()
     if args.action == "status":
@@ -255,6 +256,8 @@ def main():
         return eng.genre_counts()
     if args.action == "dedupe":
         return eng.dedupe()
+    if args.action == "leftovers":
+        return eng.keep_originals()
     if args.action == "posters":
         return eng.posters()
     if not args.paths:

@@ -181,6 +181,8 @@ export function carryOn(s: { kind: string; action: string; flags?: string[] | nu
     'books undo': "Calibre-Web is paused again while Calibre's database is put back.",
     'movies dedupe': `The extra copies left go to ${d.trash}, each checked again first.`,
     'tv dedupe': `The extra copies left go to ${d.trash}, each checked again first.`,
+    'movies leftovers': `The copies left go to ${d.trash}; the originals stay.`,
+    'tv leftovers': `The copies left go to ${d.trash}; the originals stay.`,
   };
   if (asks[what]) {
     return { label: 'Carry on…', run: () => act.ask({ title: `Carry on: ${title.charAt(0).toLowerCase() + title.slice(1)}?`, action: 'Carry on', lead: `It stopped part-way. It picks up where it left off. ${asks[what]}`, go: () => act.run(s.kind, s.action, [], true) }) };

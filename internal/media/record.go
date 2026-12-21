@@ -250,6 +250,11 @@ func Describe(kind string, run Run) (text, sub string) {
 			return "", ""
 		}
 		return "Extra copies in the Trash", plural(num(res["removed"]), "copy")
+	case "movies leftovers", "tv leftovers":
+		if num(res["removed"]) == 0 {
+			return "", ""
+		}
+		return "Unfinished copies in the Trash", plural(num(res["removed"]), "copy") + " · the originals kept"
 	case "movies posters", "tv posters":
 		if num(res["asked"]) == 0 {
 			return "", ""

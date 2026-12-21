@@ -254,6 +254,27 @@ export const libraryTabsSmokes = [
     await page.waitForSelector('#tidy .tidyneeds li:has-text("Shrink 42 films")', { timeout: 3000 });
     if (await page.$('#tidy .tidyneeds li:has-text("in the library twice")')) throw new Error('the row stayed after the extras went');
   } },
+  // The owner (Dec 21), on the copies a shrink cut short left beside their originals: keep the originals. One row with
+  // what the copies take, a sheet naming them, the run only after the yes, and no row once they've gone.
+  { name: 'Library: TV keeps the originals of shrinks cut short, after a yes', screen: 'tidy', mock: { folded: false, tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'tv' ? { ...l, last: { ...l.last, scan: { at: Date.now() / 1000 - 3600, ok: true, result: { action: 'scan', ok: true, media: 'tv', files: 495, bloated: 0, leftovers: 18, leftover_bytes: 21e9, leftovers_alone: 1, leftover_list: [{ copy: '/Volumes/Hobbies/tv/South Park/Season 20/South Park S20E10.tidy-new.mkv', original: '/Volumes/Hobbies/tv/South Park/Season 20/South Park S20E10.mp4', bytes: 1.2e9 }] } } } } : l)) } }, run: async (page) => {
+    await tidyTab(page, 'TV');
+    const row = '#tidy .tidyneeds li:has-text("18 unfinished shrinks")';
+    if ((await page.textContent(`${row} .tidygain`, { timeout: 5000 })).trim() !== '21 GB') throw new Error('the row does not say what the copies take: ' + (await page.textContent(row)));
+    if (await page.locator('#tidy :text("tidy-new")').count()) throw new Error('a work file named on the page before the sheet');
+    await page.click(`${row} button:text-is("Keep originals…")`);
+    await page.waitForSelector('#tidySheet:not([hidden]) h2:text-is("Keep the originals?")', { timeout: 5000 });
+    await page.waitForSelector('#tidySheet li:text-is("South Park S20E10.tidy-new.mkv goes; South Park S20E10.mp4 stays")', { timeout: 3000 });
+    if ((await page.evaluate(() => window.__MOCK.tidyRuns || [])).length) throw new Error('it ran before the yes');
+    await page.click('#tidySheet button:text-is("Put the copies in the Trash")');
+    await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).length === 1, null, { timeout: 5000 });
+    const runs = await page.evaluate(() => window.__MOCK.tidyRuns);
+    if (JSON.stringify(runs[0]) !== JSON.stringify(['tv', 'leftovers', [], true])) throw new Error(JSON.stringify(runs));
+  } },
+  { name: 'Library: once the unfinished copies are gone, their row is too', screen: 'tidy', mock: { folded: false, tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'tv' ? { ...l, last: { ...l.last, scan: { at: Date.now() / 1000 - 3600, ok: true, result: { action: 'scan', ok: true, media: 'tv', files: 495, bloated: 0, leftovers: 18, leftover_bytes: 21e9, leftovers_alone: 1, leftover_list: [{ copy: '/Volumes/Hobbies/tv/South Park/Season 20/South Park S20E10.tidy-new.mkv', original: '/Volumes/Hobbies/tv/South Park/Season 20/South Park S20E10.mp4', bytes: 1.2e9 }] } }, leftovers: { at: Date.now() / 1000 - 60, ok: true, result: { action: 'leftovers', ok: true, removed: 18 } } } } : l)) } }, run: async (page) => {
+    await tidyTab(page, 'TV');
+    await page.waitForSelector('#tidy .tidyneeds li', { timeout: 5000 });
+    if (await page.locator('#tidy .tidyneeds li:has-text("unfinished shrink")').count()) throw new Error('the row stayed after the copies went');
+  } },
   // Episodes missing from a season, said on TV's tab with where, and nothing to press.
   // TV's missing episodes: a fold of their own (not a row in To do), each show with its season and episodes, where the list
   // came from on hover; the Missing filter shows those shows alone.

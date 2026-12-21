@@ -284,6 +284,8 @@ func TestLibraryKeepsItsRemovalsOnTheHost(t *testing.T) {
 		{"books", "undo", []string{}, true},
 		{"movies", "dedupe", []string{}, true},
 		{"tv", "dedupe", []string{"--apply"}, true},
+		{"movies", "leftovers", []string{}, true},
+		{"tv", "leftovers", []string{}, true},
 		{"inbox", "discard", []string{"/x/Downloads/Some.Album"}, true},
 		{"inbox", "undo", []string{"0123456789ab"}, true},
 		{"trash", "restore", []string{"music-free-space-1"}, true},

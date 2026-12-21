@@ -122,6 +122,8 @@
         "music delete-backup",
         "movies dedupe",
         "tv dedupe",
+        "movies leftovers",
+        "tv leftovers",
         "inbox discard",
         "music undo",
         "books undo",

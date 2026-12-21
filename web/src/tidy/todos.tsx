@@ -98,6 +98,20 @@ export function todosFor(l: library.TidyLibrary, d: library.TidyUp, act: TidyAct
           go: () => act.run(k, 'dedupe', [], true),
         }) } });
     }
+    // Copies a shrink cut short left beside their originals (the owner, Dec 21: keep the originals), until cleared.
+    const left = n(scan?.leftovers), lo = last(l, 'leftovers');
+    if (left && !(lo?.ok && scanned && lo.at > scanned.at)) {
+      const list = ((scan?.leftover_list || []) as { copy: string; original: string }[]);
+      const file = (p: string) => p.split(/[\\/]/).pop() || p;
+      out.push({ kind: k, title: `${count(left, 'unfinished shrink')}`, sub: '', gain: n(scan?.leftover_bytes),
+        hint: 'A smaller copy beside its original, left when a shrink was cut short. Both play.',
+        go: { label: 'Keep originals…', risky: true, onHost: hostOnlyJob(k, 'leftovers'), run: () => act.ask({
+          title: 'Keep the originals?', action: 'Put the copies in the Trash',
+          lead: `${count(left, 'copy', 'copies')} go to ${d.trash}, each only once its original still plays and is the same length. Undo puts them back.`,
+          steps: [...list.slice(0, 4).map((x) => `${file(x.copy)} goes; ${file(x.original)} stays`), ...(list.length > 4 ? [`And ${list.length - 4} more`] : [])],
+          go: () => act.run(k, 'leftovers', [], true),
+        }) } });
+    }
     // What Jellyfin shows with no poster (the scan asks it), until it's been asked to look again.
     const bare = n(scan?.posterless), asked = last(l, 'posters');
     if (bare && !(asked?.ok && scanned && asked.at > scanned.at)) {
