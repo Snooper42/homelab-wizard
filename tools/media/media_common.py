@@ -275,8 +275,10 @@ def unique_path(p):
     raise FileExistsError(str(p))
 
 
-def remove_empty_dirs(root, keep_root=True):
-    """Remove folders with nothing in them (or only .DS_Store/Thumbs.db/._ files), deepest first."""
+def remove_empty_dirs(root, keep_root=True, keep_top=False):
+    """Remove folders with nothing in them (or only .DS_Store/Thumbs.db/._ files), deepest first. keep_top keeps the
+    folders directly in root too: in an inbox folder those are apps' own (slskd's soulseek, DroppedNeedle's,
+    Decypharr's sonarr), handed to their containers, and a container whose folder goes from under it breaks."""
     root = Path(root)
     removed = []
     if not root.is_dir():
@@ -286,7 +288,7 @@ def remove_empty_dirs(root, keep_root=True):
         d = Path(dirpath)
         if any(part in WORK_DIRS for part in d.relative_to(root).parts):
             continue
-        if keep_root and d == root:
+        if keep_root and d == root or keep_top and d.parent == root:
             continue
         try:
             entries = list(d.iterdir())

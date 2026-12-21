@@ -47,7 +47,7 @@ func TestUpdateKeepsACopyFirst(t *testing.T) {
 		t.Fatalf("exit %d:\n%s", code, out)
 	}
 	log := clitest.ReadCalls(t, calls)
-	pull, stop, tar, up := strings.Index(log, "pull --ignore-buildable ntfy"), strings.Index(log, "stop ntfy"), strings.Index(log, "tar czf"), strings.LastIndex(log, "up --detach ntfy")
+	pull, stop, tar, up := strings.Index(log, "pull --ignore-buildable --quiet ntfy"), strings.Index(log, "stop ntfy"), strings.Index(log, "tar czf"), strings.LastIndex(log, "up --detach ntfy")
 	if pull < 0 || stop < pull || tar < stop || up < tar {
 		t.Fatalf("pull, stop, copy, then up:\n%s", log)
 	}

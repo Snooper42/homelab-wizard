@@ -85,9 +85,6 @@ func (h *Cmd) Lifecycle(action string) func(context.Context, []string) error {
 			if cs, err := client.Containers(ctx); err == nil {
 				ranBefore = h.imagesOf(cs)
 			}
-			if err := h.Backup().BeforeUpdate(ctx, client, apps); err != nil {
-				return err
-			}
 		}
 		// The nightly updates (--all) wait out a new release's first days for
 		// the apps marked hold (items 87, 88); one asked for by name goes now.
@@ -100,6 +97,22 @@ func (h *Cmd) Lifecycle(action string) func(context.Context, []string) error {
 		// With --all, one project that fails to update leaves the others
 		// to go ahead; the failures are listed at the end.
 		var failed, updated, done []string
+		if action == "update" {
+			// Every image is fetched first; only the apps it changed are
+			// dumped, copied and started again (the owner, Dec 21: Update
+			// all dumped all 15 databases and restarted every app when
+			// AdGuard alone had a new image).
+			var notFetched []string
+			if apps, notFetched, err = h.fetchUpdates(ctx, client, apps, o.all); err != nil {
+				return err
+			}
+			failed = append(failed, notFetched...)
+			if len(apps) == 0 {
+				h.UI.Printf("No new images: every app already runs its newest.\n")
+			} else if err := h.Backup().BeforeUpdate(ctx, client, apps); err != nil {
+				return err
+			}
+		}
 		projects := h.ByProject(apps)
 		for i, pa := range projects {
 			h.UI.Step(i+1, len(projects), "%s %s", stepVerb[action], strings.Join(pa.IDs, ", "))
@@ -280,23 +293,17 @@ func (h *Cmd) lifecycleProject(ctx context.Context, client *docker.Client, actio
 	run := func(args ...string) error { return client.Compose(ctx, p, pa.Profiles, args...) }
 	switch action {
 	case "update":
-		err = run(append([]string{"pull", "--ignore-buildable"}, pa.IDs...)...)
-		if err == nil && len(pa.Built) > 0 {
-			err = run(append([]string{"build", "--pull"}, pa.Built...)...)
-		}
-		if err == nil {
-			// The new images are here: a copy of each app's
-			// data before it moves to its new one.
-			ids, notCp, copied := h.Backup().CopyUpdating(ctx, client, pa.IDs)
-			notCopied = notCp
-			if len(ids) > 0 {
-				if err = run(append([]string{"up", "--detach"}, ids...)...); err == nil {
-					updated = ids
-				} else {
-					// Stopped for their copies, and not started on the new
-					// images: back on the ones they ran, not left stopped.
-					h.Backup().BackAfterFailedUp(ctx, client, copied, err)
-				}
+		// The new images are here (fetchUpdates): a copy of each app's
+		// data before it moves to its new one.
+		ids, notCp, copied := h.Backup().CopyUpdating(ctx, client, pa.IDs)
+		notCopied = notCp
+		if len(ids) > 0 {
+			if err = run(append([]string{"up", "--detach"}, ids...)...); err == nil {
+				updated = ids
+			} else {
+				// Stopped for their copies, and not started on the new
+				// images: back on the ones they ran, not left stopped.
+				h.Backup().BackAfterFailedUp(ctx, client, copied, err)
 			}
 		}
 	case "remove":
@@ -307,6 +314,53 @@ func (h *Cmd) lifecycleProject(ctx context.Context, client *docker.Client, actio
 		err = run(append([]string{action}, pa.IDs...)...)
 	}
 	return updated, notCopied, err
+}
+
+// fetchUpdates fetches the apps' images (and builds the built ones),
+// project by project, before anything is stopped or dumped, quietly, so
+// the job's rows are only the apps that then move. It returns the apps
+// whose image changed, or that have no container yet; one whose image
+// can't be read goes ahead, dumped as before. With all, a project whose
+// images can't be fetched is left out (notFetched); without, it stops.
+func (h *Cmd) fetchUpdates(ctx context.Context, client *docker.Client, apps []*catalog.App, all bool) (moving []*catalog.App, notFetched []string, err error) {
+	projects := h.ByProject(apps)
+	for i, pa := range projects {
+		h.UI.Step(i+1, len(projects), "Checking %s", strings.Join(pa.IDs, ", "))
+		p := h.Project(pa.File)
+		err := client.Compose(ctx, p, pa.Profiles, append([]string{"pull", "--ignore-buildable", "--quiet"}, pa.IDs...)...)
+		if err == nil && len(pa.Built) > 0 {
+			err = client.Compose(ctx, p, pa.Profiles, append([]string{"build", "--pull", "--quiet"}, pa.Built...)...)
+		}
+		if err != nil {
+			if !all {
+				return nil, nil, err
+			}
+			h.UI.Warn("%s: %v", strings.Join(pa.IDs, ", "), err)
+			notFetched = append(notFetched, pa.IDs...)
+		}
+	}
+	containers, cerr := client.Containers(ctx)
+	for _, a := range apps {
+		if slices.Contains(notFetched, a.ID) {
+			continue
+		}
+		if cerr != nil || h.newImage(ctx, client, containers, a) {
+			moving = append(moving, a)
+		}
+	}
+	return moving, notFetched, nil
+}
+
+// newImage: the image a's container would now run differs from the one it
+// runs, it has no container yet, or that can't be told.
+func (h *Cmd) newImage(ctx context.Context, client *docker.Client, containers []docker.Container, a *catalog.App) bool {
+	for _, c := range containers {
+		if c.Service() == a.ID && c.Project() == a.Project() {
+			now, err := client.ImageID(ctx, c.Image)
+			return err != nil || now == "" || now != c.ImageID
+		}
+	}
+	return true
 }
 
 // forgetRemoved: apps taken out on purpose, which the watchdog no longer

@@ -101,10 +101,16 @@ func Repo(meta, ref string, labels map[string]string) string {
 
 var versionLike = regexp.MustCompile(`^v?\d+\.\d+`)
 
+// baseImages are the systems whose own labels an app's image keeps when
+// it sets none of its own.
+var baseImages = map[string]bool{"ubuntu": true, "debian": true}
+
 // Version is the version an image is, from its version label or else a
 // tag like 1.2 or v1.2.3; "" for moving tags (latest, stable, 2).
 func Version(ref string, labels map[string]string) string {
-	if v := strings.TrimSpace(labels["org.opencontainers.image.version"]); versionLike.MatchString(v) {
+	// A label the image took from its base (Ubuntu's 24.04, under Kavita
+	// and Komga) is not the app's version.
+	if v := strings.TrimSpace(labels["org.opencontainers.image.version"]); versionLike.MatchString(v) && !baseImages[labels["org.opencontainers.image.ref.name"]] {
 		return v
 	}
 	ref, _, _ = strings.Cut(ref, "@")

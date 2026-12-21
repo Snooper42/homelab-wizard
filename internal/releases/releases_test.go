@@ -48,6 +48,18 @@ func TestVersion(t *testing.T) {
 			t.Errorf("Version(%q, %q) = %q, want %q", c.ref, c.label, got, c.want)
 		}
 	}
+	// Kavita and Komga keep Ubuntu's labels: 24.04 is Ubuntu's version, not
+	// theirs (the owner, Dec 21: "Kavita: runs 24.04; newest release v0.9.2").
+	ubuntu := map[string]string{"org.opencontainers.image.ref.name": "ubuntu", "org.opencontainers.image.version": "24.04"}
+	if got := Version("jvmilazz0/kavita:latest", ubuntu); got != "" {
+		t.Errorf("Ubuntu's version read as Kavita's: %q", got)
+	}
+	if got := Version("gotson/komga:1.30.3", map[string]string{"org.opencontainers.image.ref.name": "ubuntu", "org.opencontainers.image.version": "26.04"}); got != "1.30.3" {
+		t.Errorf("Komga's tag not read past Ubuntu's label: %q", got)
+	}
+	if got := Version("x/y:latest", map[string]string{"org.opencontainers.image.ref.name": "y", "org.opencontainers.image.version": "1.2.3"}); got != "1.2.3" {
+		t.Errorf("an app's own label dropped: %q", got)
+	}
 }
 
 func TestPlace(t *testing.T) {

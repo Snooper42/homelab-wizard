@@ -309,7 +309,12 @@ function Machine({ id, name, free, total, purgeable, low, filling, line, u, extr
   );
 }
 
-/** Draws the tiles into el, updating what changed since the last time. */
-export function mountTiles(el: Element, props: TilesProps) {
-  render(<Tiles {...props} />, el);
+/** Draws the tiles into el, updating what changed since the last time. The props are read while drawing, inside the
+ * guard, so a figure that can't be read shows Couldn't show this with its details, never an empty space. */
+export function mountTiles(el: Element, props: () => TilesProps) {
+  render(<Read props={props} />, el);
+}
+
+function Read({ props }: { props: () => TilesProps }) {
+  return <Tiles {...props()} />;
 }

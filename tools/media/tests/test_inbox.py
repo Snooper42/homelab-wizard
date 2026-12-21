@@ -42,6 +42,19 @@ class Inbox(Base):
         self.assertEqual(waiting, ["Album", "Fresh.2024.mkv"])
         self.assertTrue((d / "setup.dmg").exists(), "not media: left alone")
 
+    def test_the_sweep_keeps_the_apps_empty_folders_in_downloads(self):
+        # slskd's downloads folder (downloads/soulseek) is handed to its container. Emptied by DroppedNeedle and then
+        # removed by the sweep, slskd found its /downloads gone, and every sign-in to its page failed (500, on the
+        # owner's Mac, Dec 21). What's empty inside such a folder still goes.
+        d = self.tmp / "Downloads"
+        (d / "soulseek").mkdir(parents=True)
+        (d / "droppedneedle" / "Artist" / "Album").mkdir(parents=True)
+        self.touch(d / "sonarr" / ".DS_Store", age=600)
+        inbox.sweep(apply=True)
+        for name in ("soulseek", "droppedneedle", "sonarr"):
+            self.assertTrue((d / name).is_dir(), name)
+        self.assertFalse((d / "droppedneedle" / "Artist").exists(), "an empty folder inside still goes")
+
     def test_organize_files_what_was_dropped_into_the_library_asked_for(self):
         # Dropped on Library: no wait for it to settle, each through its engine, with Undo; a
         # file with none of the library asked for is left where it is, said, and not a failure of the rest.
