@@ -365,3 +365,25 @@ func TestItemsBookFormatsAndSize(t *testing.T) {
 		t.Errorf("%+v", b)
 	}
 }
+
+// A comics series: its issues are its comic files alone (its cover and ComicInfo.xml aren't), and their size.
+func TestItemsComicIssuesAndSize(t *testing.T) {
+	root, media := collectionHome(t)
+	dir := filepath.Join(media, "comics", "Saga")
+	touch(t, filepath.Join(dir, "Saga 001.cbz"), time.Hour)
+	touch(t, filepath.Join(dir, "Saga 002.CBR"), time.Hour)
+	touch(t, filepath.Join(dir, "cover.jpg"), time.Hour)
+	touch(t, filepath.Join(dir, "ComicInfo.xml"), time.Hour)
+	touch(t, filepath.Join(media, "comics", "Empty", "notes.txt"), time.Hour)
+	got, err := Items(root, "comics", "", "title", "", 0, 10)
+	if err != nil || len(got.Items) != 2 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	e, s := got.Items[0], got.Items[1]
+	if s.Title != "Saga" || s.Issues != 2 || s.Size != 2 || s.Sub != "2 issues" || !s.Cover {
+		t.Errorf("Saga: %+v", s)
+	}
+	if e.Title != "Empty" || e.Issues != 0 || e.Size != 0 || e.Sub != "0 issues" {
+		t.Errorf("Empty: %+v", e)
+	}
+}

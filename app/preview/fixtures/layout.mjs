@@ -284,6 +284,8 @@ const layoutScreens = [
   ['Library, folded', 'tidy', async (page) => { await page.waitForSelector('#tidyNeeds .tidyfoldhead[aria-expanded="false"]', { timeout: 5000 }); }, { mock: { folded: true } }],
   ['Library › Movies, folded', 'tidy', async (page) => { await tidyTab(page, 'Movies'); await page.waitForSelector('#tidyGenres .tidyfoldhead[aria-expanded="false"]', { timeout: 5000 }); }, { mock: { folded: true } }],
   ['Library › TV, folded', 'tidy', async (page) => { await tidyTab(page, 'TV'); await page.waitForSelector('#tidy .tidytvtable .tidytr[title]', { timeout: 5000 }); }, { mock: { folded: true } }],
+  ['Library › Audiobooks, folded', 'tidy', async (page) => { await tidyTab(page, 'Audiobooks'); await page.waitForSelector('#tidy .tidyaudiobooktable .tidytr[title]', { timeout: 5000 }); }, { mock: { folded: true, tidy: absMatched } }],
+  ['Library › Comics, folded', 'tidy', async (page) => { await tidyTab(page, 'Comics'); await page.waitForSelector('#tidy .tidycomictable .tidytr[title]', { timeout: 5000 }); }, { mock: { folded: true, tidy: comicsChecked } }],
   ['Library › Music, folded', 'tidy', async (page) => { await tidyTab(page, 'Music'); await page.waitForSelector('#tidyTodo .tidyfoldhead[aria-expanded="false"]', { timeout: 5000 }); }, { mock: { folded: true } }],
   ['Library, a library hidden', 'tidy', async (page) => { await page.waitForSelector('#tidy .tidyhidden', { timeout: 5000 }); },
     { mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'comics' ? { ...l, hidden: true } : l)) } } }],

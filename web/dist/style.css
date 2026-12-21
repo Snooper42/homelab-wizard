@@ -4455,3 +4455,10 @@ html:not(.companion) nav[aria-label="Screens"] { overflow:clip; }
 #tidy .tidybooktable .tidytr { grid-template-columns:28px minmax(0, 1.6fr) minmax(0, 1.2fr) 96px 84px; }
 #tidy .tidybooktable .tidytr:not(.tidythead) { height:38px; }
 #tidy .tidybooktable .tidythumb { width:20px; height:30px; border-radius:3px; object-fit:cover; }
+
+/* Audiobooks and Comics in Music's shape (Dec 20): folds, then a table of audiobooks (square covers) or series. */
+#tidy .tidyaudiobooktable .tidytr { grid-template-columns:28px minmax(0, 1.6fr) minmax(0, 1.2fr) 84px; }
+#tidy .tidycomictable .tidytr { grid-template-columns:28px minmax(0, 1fr) 96px 84px; }
+#tidy :is(.tidyaudiobooktable, .tidycomictable) .tidytr:not(.tidythead) { height:38px; }
+#tidy .tidycomictable .tidythumb { width:20px; height:30px; border-radius:3px; object-fit:cover; }
+#tidy .tidyshelf .tidycredit { margin:8px 0 0; font-size:12px; }

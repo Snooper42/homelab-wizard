@@ -101,9 +101,16 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0089 | Movies' and TV's tables and shrink filters not yet seen with the real Mac's libraries and Tdarr | Medium | MERGED |
 | ISSUE-0090 | Remove extras… offered extras and a shrink's work file as copies (fixed); the .tidy-new files left on the Mac not yet looked at | High | MERGED |
 | ISSUE-0091 | Measure now's time on the real Hobbies drive not yet seen after the parallel walk | Low | MERGED |
+| ISSUE-0093 | Audiobooks' and Comics' folds and tables not yet seen with the real Mac's libraries | Medium | MERGED |
 | ISSUE-0092 | Books' review line and table not yet seen with the real Mac's Calibre library | Medium | MERGED |
 
 ---
+
+## ISSUE-0093: Audiobooks' and Comics' folds and tables not yet seen with the real Mac's libraries
+
+The owner's pick (Dec 20), the last of the libraries' pages but Games: Audiobooks and Comics (`web/src/tidy/Shelf.tsx`) are To do, Podcasts (Audiobooks) and Recently done folded to a line each, then a table. Audiobooks lists each `Author/Book` folder with its size; Comics lists each series folder with its issues (its comic files alone: `.cbz`, `.cbr`, `.cb7`, `.cbt`, `.pdf`, `.epub`; never its cover or `ComicInfo.xml`) and their size (`comicFiles`), read only. Merge (and what it wins back), the match through Audiobookshelf, Comic Vine's key, Check, File… (*Only on the Mac* elsewhere) and each Undo are the same rows and calls as before; Comic Vine's credit is under the series. The first line counts audiobooks from the last scan (those to merge and those whole).
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** open Library › Audiobooks: the first line says how many audiobooks; the table lists them with authors and sizes near Finder's; Podcasts says *N podcasts · all keeping up* (or in amber, how many are behind). Open Library › Comics: each series shows its issue count as Finder counts its comic files; More › Check again runs a Comic Vine check.
 
 ## ISSUE-0092: Books' review line and table not yet seen with the real Mac's Calibre library
 

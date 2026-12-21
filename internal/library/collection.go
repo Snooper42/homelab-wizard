@@ -50,7 +50,9 @@ type TidyItem struct {
 	// ("could") or with Tdarr now ("shrinking"). Read only, from ~/.homelab-media/{kind}.json.
 	Seasons int `json:"seasons,omitempty"`
 	// Books: the formats its Calibre folder keeps ("EPUB, PDF").
-	Formats  string `json:"formats,omitempty"`
+	Formats string `json:"formats,omitempty"`
+	// Comics: a series' issues (its comic files: .cbz, .cbr, .pdf…; its cover and ComicInfo aren't issues).
+	Issues   int    `json:"issues,omitempty"`
 	Episodes int    `json:"episodes,omitempty"`
 	Shrink   string `json:"shrink,omitempty"`
 	// LyricsKnown: the lyrics check has read its songs (or each has a .lrc beside it), so Lyrics is a count, not
@@ -414,6 +416,26 @@ func bookFiles(dir string) (string, int64) {
 	return strings.Join(out, ", "), size
 }
 
+// comicExts are a comic's own files (a series' cover, ComicInfo.xml and the like aren't issues).
+var comicExts = []string{".cbz", ".cbr", ".cb7", ".cbt", ".pdf", ".epub"}
+
+// comicFiles is how many issues a series folder keeps, and their size.
+func comicFiles(dir string) (int, int64) {
+	_, files := dirs(dir)
+	var n int
+	var size int64
+	for _, f := range files {
+		if !slices.Contains(comicExts, strings.ToLower(filepath.Ext(f.Name()))) {
+			continue
+		}
+		n++
+		if info, err := f.Info(); err == nil {
+			size += info.Size()
+		}
+	}
+	return n, size
+}
+
 // lyricWords is the lyrics check's word on each song it has read (synced, plain, instrumental, none), by
 // path: its own record (~/.homelab-media/lyrics-songs.json), read only. Most lyrics are written into the
 // songs, so a .lrc count alone says almost every album has none.
@@ -571,8 +593,10 @@ func readCollection(folder, kind string) []TidyItem {
 	case "comics":
 		for _, d := range top {
 			dir := filepath.Join(folder, d.Name())
-			_, files := dirs(dir)
-			add(d.Name(), d.Name(), plural(len(files), "issue"), modOf(d), dir)
+			issues, size := comicFiles(dir)
+			add(d.Name(), d.Name(), plural(issues, "issue"), modOf(d), dir)
+			it := &items[len(items)-1]
+			it.Issues, it.Size = issues, size
 		}
 	case Games:
 		// roms/{platform}/: each game once (countGames' rule), never BIOS or saves.

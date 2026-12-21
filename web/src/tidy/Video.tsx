@@ -81,7 +81,7 @@ export function VideoPage({ l, d, job, act, rows, pace }: { l: library.TidyLibra
   );
 }
 
-/** Movies' and TV's first line: what it holds and its size (the folder is a click away, in More › Show in Finder). */
+/** A library's first line: what it holds and its size (the folder is a click away, in More › Show in Finder). */
 export const videoLead = (l: library.TidyLibrary) => factsOf(l).replace(/\u00a0/g, ' ');
 
 /** A library's genres, folded: each with its count and share, and (counted in the whole) what had none. */
