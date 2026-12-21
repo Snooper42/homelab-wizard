@@ -87,3 +87,33 @@ func TestEveryGuideSaysWhatItsFor(t *testing.T) {
 		}
 	}
 }
+
+// Pocket ID's line says so once this app's sign-in through it is set up
+// (homelab sso setup writes the app's file), and only for that app.
+func TestReadGuideSaysWhenSSOIsSetUp(t *testing.T) {
+	_, c := repoCatalog(t)
+	const note = "## Connects to\n\n- [Pocket ID](<../security/Pocket ID.md>) is its sign-in.\n- [Kopia](<../system/Kopia.md>) copies it.\n"
+	home := t.TempDir()
+	for _, id := range []string{"karakeep", "mealie"} {
+		a, _ := c.Get(id)
+		doc := filepath.Join(home, c.DocPath(a))
+		if err := os.MkdirAll(filepath.Dir(doc), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(doc, []byte(note), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.MkdirAll(filepath.Join(home, "data", "sso"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(home, "data", "sso", "karakeep.env"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for id, want := range map[string]bool{"karakeep": true, "mealie": false} {
+		g, err := ReadGuide(home, c, id)
+		if err != nil || len(g.Connects) != 2 || g.Connects[0].SSO != want || g.Connects[1].SSO {
+			t.Errorf("%s: %+v %v", id, g.Connects, err)
+		}
+	}
+}

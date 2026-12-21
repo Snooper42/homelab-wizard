@@ -87,7 +87,30 @@ export function showStore(key: string, trail: Crumb[]) {
     here: set ? set.apps.filter((id) => ['running', 'stopped'].includes(statusById[id]?.state || '')) : [],
     open: (id) => (statusById[id] && statusById[id].state !== 'missing' ? pageOpener.open(id) : pickStatusPart('add:' + id)),
     edit: set?.own && canChange() ? () => openStack(set) : undefined,
+    address: app ? storeURL(app.id) : '',
   });
+  dressInstall();
+}
+/** Where an installed app opens: its own address (the tailnet's, or the domain's when one is set), else this machine's. */
+const storeURL = (id: string) => { const a = statusById?.[id]; return a?.state === 'running' ? (a.address ? 'https://' + a.address : a.url || '') : ''; };
+/** The state of the page's one app: '' for a set, or an app not installed. */
+const storeState = () => { const s = shown && !shown.startsWith('set:') ? statusById?.[shown]?.state || '' : ''; return s === 'missing' ? '' : s; };
+/** The page's button: Install, Start for an app that is stopped, Open for one that runs (gone when it has no page). It sits
+ * beside the name while there's nothing more to say; an install under way, a finished one, a plan of several apps and
+ * one with settings to fill in keep the card, clear of the header. */
+function dressInstall() {
+  const aside = $('started').closest('aside');
+  if (!aside || !shown) return;
+  const state = storeState(), runs = state === 'running';
+  const btn = $('installBtn') as HTMLButtonElement;
+  if (!installing) {
+    btn.textContent = runs ? 'Open' : state ? 'Start' : 'Install';
+    if (runs) btn.disabled = false;
+  }
+  btn.hidden = runs && !storeURL(shown);
+  const plan = $('plan');
+  const quiet = !shown.startsWith('set:') && (runs || ((!!plan.querySelector('.plansimple') || plan.classList.contains('muted') && !plan.children.length) && !$('inputs').querySelector('.field, .setrow')));
+  $('statusStore').classList.toggle('inhead', quiet && !installing && !aside.classList.contains('installed'));
 }
 /** Changes are made here: the computer, or a device paired to make changes (not a wall screen). */
 const canChange = () => { const c = document.documentElement.classList; return !c.contains('companion') || (c.contains('can-change') && !c.contains('kiosk')); };
@@ -291,6 +314,7 @@ async function doPlan() {
   const names = linked.map(appName);
   $('wireWhat').textContent = `Links ${names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0] || ''} to each other, so everything works the first time you open it.`;
   $('installBtn').disabled = !(p.ready && p.start.length);
+  dressInstall();
 }
 
 // "set TAILSCALE_AUTHKEY in .env first" reads as the setting's own name.
@@ -310,12 +334,16 @@ async function renderInputs(p: api.Plan) {
     try { settingHelp = Object.fromEntries((await go().Settings()).map((s) => [s.key, s])); } catch { settingHelp = {}; }
   }
   mountInputs($('inputs'), { keys, meta: settingHelp || {}, values: settings, label: settingLabel, input: (k, v) => { settings[k] = v; replan(); }, open: (url) => go().Open(url) });
+  dressInstall();
 }
 
 let installing = false;
 $('installBtn').onclick = async () => {
   const btn = $('installBtn');
+  const page = storeState() === 'running' ? storeURL(shown) : '';
+  if (page) { Promise.resolve(go().Open(page)).catch(showError); return; }
   installing = true;
+  dressInstall();
   btn.disabled = true;
   btn.textContent = 'Installing…';
   mountStarted($('started'), null);
@@ -366,8 +394,8 @@ $('installBtn').onclick = async () => {
       if (typeof offLog === 'function') offLog();
     }
   }, (behind) => { btn.textContent = `${waitWords(behind)}…`; });
-  btn.textContent = 'Install';
   installing = false;
+  dressInstall();
   replan();
 };
 
