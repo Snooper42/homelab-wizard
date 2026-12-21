@@ -103,8 +103,22 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0091 | Measure now's time on the real Hobbies drive not yet seen after the parallel walk | Low | MERGED |
 | ISSUE-0095 | Library's one-line job cards and TV's counts not yet seen against the real Mac's TV library | Medium | MERGED |
 | ISSUE-0092 | Books' review line and table not yet seen with the real Mac's Calibre library | Medium | MERGED |
+| ISSUE-0094 | Update apps' shorter list not yet seen against the real Mac's apps; Calibre-Web, qBittorrent and Audiobookshelf staying behind not yet explained | Medium | MERGED |
+| ISSUE-0096 | A long trackpad swipe back not yet tried on the real Mac's trackpad | Medium | MERGED |
 
 ---
+
+## ISSUE-0096: A long trackpad swipe back not yet tried on the real Mac's trackpad
+
+The owner (Dec 21): a long two-finger swipe back went back several pages. The desktop app pushes no browser history, so it came from the app's own swipe reading (`web/src/swipe.ts`), fed by the wheel events: a long stroke that slowed mid-way, or a long slow one, read as two swipes. Now a second swipe the same way within 300 ms of the last needs the fingers to come to rest first, and a new one starts only from a resting stroke that rises again (#1288; `app/preview/swipe.mjs` has the strokes that went back twice before).
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** open Home, then Library, then Settings. Swipe back with two fingers, long and fast: it lands on Library, one step back. Swipe again: Home. A short swipe still goes back one.
+
+## ISSUE-0094: Update apps' shorter list not yet seen against the real Mac's apps
+
+The owner (Dec 21): Update apps offered *Immich v3.4.3 → v4.0.0* after every Update all, and "that list over time should get smaller but it's always every app". Two causes in the plan (`homelab update --all --json`): Immich's compose pins `${IMMICH_VERSION:-v3}`, so a pull never reaches v4, yet the plan compared against the newest release on GitHub; and an app whose image doesn't label its version (*Newest v1.106.7*) had a row on every check, as it can't be told from one already on its newest. `releases.OnLine` now keeps only the releases an image's major-version tag can bring (`:v3`, `:2`), and such apps go in the folded *not known* count. Update all still pulls every app's image, as before. Not explained yet: Calibre-Web (*ls414 → ls415*), qBittorrent (*ls494 → ls495*) and Audiobookshelf (*2.39.0 → v3.0.0*) run `:latest` and label their version, so a pull should have moved them.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** Home › Update apps: no Immich v4.0.0 row, and no row reading *Newest …*. Press Update all, then open Update apps again: each app that showed *Updated ✓* has no row. For any app still listed, paste the output of `./homelab --json update --all | grep update-plan` and `docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.version"}}' lscr.io/linuxserver/calibre-web:latest ghcr.io/advplyr/audiobookshelf:latest`.
 
 ## ISSUE-0092: Books' review line and table not yet seen with the real Mac's Calibre library
 

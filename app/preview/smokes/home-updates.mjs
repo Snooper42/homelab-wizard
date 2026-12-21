@@ -232,11 +232,17 @@ export const homeUpdatesSmokes = [
     await page.click('#updateAll', { timeout: 5000 });
     await page.waitForSelector('#cliApps .updrows .fixrows li', { timeout: 5000 });
     if ((await page.textContent('#cliTitle')).trim() !== 'Update apps') throw new Error(`the title: ${await page.textContent('#cliTitle')}`);
-    // A known newer release first, then one whose running version isn't labelled.
+    // A row only for a known newer release (the owner, Dec 21: the list never got smaller): Tailscale, whose running
+    // version isn't labelled, goes in the fold, not a row (negative), and no row says "Newest".
     const rows = await page.$$eval('#cliApps .fixrows li', (l) => l.map((li) => li.querySelector('.fixname').innerText.replace(/\s+/g, ' ').trim()));
-    if (rows.join(' | ') !== 'Navidrome 0.53.3 → 0.54.0 | Tailscale Newest v1.106.7') throw new Error(`rows: ${rows.join(' | ')}`);
-    if (await page.locator('#cliApps .fixrows li .appmark').count() !== 2) throw new Error('a row without its logo');
-    if ((await page.textContent('.updrest summary')).trim() !== '2 up to date · 1 not known') throw new Error(`the fold: ${await page.textContent('.updrest summary')}`);
+    if (rows.join(' | ') !== 'Navidrome 0.53.3 → 0.54.0') throw new Error(`rows: ${rows.join(' | ')}`);
+    if (await page.locator('#cliApps .fixrows li[data-key="tailscale"]').count()) throw new Error('Tailscale, its version not known, still has a row');
+    if ((await page.textContent('#cliApps')).includes('Newest')) throw new Error('a row still says Newest');
+    if (await page.locator('#cliApps .fixrows li .appmark').count() !== 1) throw new Error('a row without its logo');
+    if ((await page.textContent('.updrest summary')).trim() !== '2 up to date · 2 not known') throw new Error(`the fold: ${await page.textContent('.updrest summary')}`);
+    await page.click('.updrest summary');
+    if (!(await page.textContent('.updrest')).includes('Not known: Tailscale, CouchDB')) throw new Error(`Tailscale is not in the fold: ${await page.textContent('.updrest')}`);
+    await page.click('.updrest summary');
     if (await page.isVisible('.updrest p')) throw new Error('the up-to-date apps are listed before the fold is opened');
     if ((await page.textContent('.updheld')).trim() !== 'Held: Sonarr') throw new Error(`held: ${await page.textContent('.updheld')}`);
     // The command's words are gone (negative): no "is the newest release", no "These 3 apps", no Show details yet.
@@ -260,6 +266,15 @@ export const homeUpdatesSmokes = [
     if (await page.isVisible('#cliProgress')) throw new Error('the bar stayed once done');
     if (await page.$eval('#cliDetails', (d) => d.open)) throw new Error('Show details stayed open under the rows');
     if (!(await page.textContent('#cliLog')).includes('Updated: Navidrome 0.53.3 → 0.54.0.')) throw new Error('the log is not under Show details');
+  } },
+  // Only apps whose running version isn't known besides the up to date: no rows, and no tick claiming every app is on
+  // its newest (negative), the unknown ones in the fold.
+  { name: 'Update apps with nothing newer known', screen: 'status', mock: { updatePlan: { apps: [{ id: 'vikunja', name: 'Vikunja', news: 'current' }, { id: 'tailscale', name: 'Tailscale', news: 'newer', newest: 'v1.106.7' }], held: [] } }, run: async (page) => {
+    await page.click('#updateAll', { timeout: 5000 });
+    await page.waitForSelector('#cliApps .fixclear:text-is("No newer release known")', { timeout: 5000 });
+    if (await page.locator('#cliApps .fixrows').count()) throw new Error('rows with nothing to show');
+    if (await page.locator('#cliApps .fixtick').count()) throw new Error('a tick says every app is on its newest');
+    if ((await page.textContent('.updrest summary')).trim() !== '1 up to date · 1 not known') throw new Error(`the fold: ${await page.textContent('.updrest summary')}`);
   } },
   // Nothing with a newer release: one line says so, Close leads, Update all is still there (a rebuilt image keeps its
   // version, and Update all pulls every image).

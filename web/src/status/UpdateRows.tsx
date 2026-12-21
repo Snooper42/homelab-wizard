@@ -1,14 +1,16 @@
 // Update apps' rows (the owner, Dec 19: the Fix it sheet's way, not the command's words): one row per app whose
-// releases show a newer version, its versions on the left and What's new on the right; the apps already on their
-// newest release as one folded count; the held apps in a line. Once it has run, each row says Updated, or Not
+// releases show a newer version than the one it runs, its versions on the left and What's new on the right; the apps
+// already on their newest release, and those whose running version isn't known, as one folded count; the held apps in
+// a line. An app whose version isn't known has no row (the owner, Dec 21: "that list over time should get smaller but
+// it's always every app"): it can't be told from one already on its newest, so a row for it never went. Once it has run, each row says Updated, or Not
 // updated with its app's Logs. The words come from homelab update --all --json (app/updateplan.go).
 import { AppMark } from '../parts/AppMark';
 
 export interface UpdateRow {
   id: string;
   name: string;
-  /** The version it runs, when known; to is the newest release. */
-  from?: string;
+  /** The version it runs; to is the newest release its image's tag can bring. */
+  from: string;
   to: string;
   page?: string;
   /** After the run: on a new image; or not, which for an app with a known newer release is worth its Logs. */
@@ -28,12 +30,10 @@ export interface UpdateView {
 export function updateView(p: api.UpdatePlan): UpdateView {
   const v: UpdateView = { rows: [], current: [], unknown: [], held: (p.held || []).map((h) => h.name), total: (p.apps || []).length };
   for (const a of p.apps || []) {
-    if (a.news === 'new' || a.news === 'newer') v.rows.push({ id: a.id, name: a.name, from: a.news === 'new' ? a.running : undefined, to: a.newest || '', page: a.page });
+    if (a.news === 'new' && a.running) v.rows.push({ id: a.id, name: a.name, from: a.running, to: a.newest || '', page: a.page });
     else if (a.news === 'current') v.current.push(a.name);
     else v.unknown.push(a.name);
   }
-  // A known newer release first; an app whose running version isn't labelled may already be on it.
-  v.rows.sort((a, b) => Number(!a.from) - Number(!b.from));
   return v;
 }
 
@@ -47,17 +47,18 @@ export function UpdateRows({ view, open, logs }: { view: UpdateView; open: (url:
           {view.rows.map((r) => (
             <li key={r.id} data-key={r.id}>
               <AppMark id={r.id} name={r.name} icon="" small />
-              <span class="fixname"><strong>{r.name}</strong><span class="muted">{r.from ? `${r.from} → ${r.to}` : `Newest ${r.to}`}</span></span>
+              <span class="fixname"><strong>{r.name}</strong><span class="muted">{`${r.from} → ${r.to}`}</span></span>
               <span class="fixdo">
                 {r.state === 'updated' ? <span class="ok">Updated ✓</span>
-                  : r.state === 'same' ? (r.from ? <><span class="muted">Not updated</span> · <button type="button" class="linkbtn" onClick={() => logs(r.id)}>Logs</button></> : <span class="muted">No newer image</span>)
+                  : r.state === 'same' ? <><span class="muted">Not updated</span> · <button type="button" class="linkbtn" onClick={() => logs(r.id)}>Logs</button></>
                   : r.state === 'working' ? <span class="muted">Updating…</span>
                   : r.page ? <button type="button" class="linkbtn" onClick={() => open(r.page!)}>What’s new</button> : null}
               </span>
             </li>
           ))}
         </ul>
-      ) : <div class="fixclear"><span class="fixtick" aria-hidden="true">✓</span>Every app on its newest release</div>}
+      ) : view.unknown.length ? <div class="fixclear">No newer release known</div>
+        : <div class="fixclear"><span class="fixtick" aria-hidden="true">✓</span>Every app on its newest release</div>}
       {rest && (
         <details class="updrest">
           <summary>{rest}</summary>

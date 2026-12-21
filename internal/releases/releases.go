@@ -199,7 +199,31 @@ func For(ctx context.Context, path, app, meta, ref string, labels map[string]str
 	if err != nil {
 		return Place(app, repo, running, nil), err
 	}
-	return Place(app, repo, running, list), nil
+	return Place(app, repo, running, OnLine(ref, list)), nil
+}
+
+var majorTag = regexp.MustCompile(`^v?(\d+)$`)
+
+// OnLine is the releases an image's tag can bring: all of them, unless the
+// tag holds a major version (immich-server:v3, uptime-kuma:2), which a pull
+// never takes past, so a newer major's releases aren't what an update brings.
+func OnLine(ref string, list []Release) []Release {
+	ref, _, _ = strings.Cut(ref, "@")
+	i := strings.LastIndex(ref, ":")
+	if i <= strings.LastIndex(ref, "/") {
+		return list
+	}
+	m := majorTag.FindStringSubmatch(ref[i+1:])
+	if m == nil {
+		return list
+	}
+	out := []Release{}
+	for _, r := range list {
+		if t := strings.TrimPrefix(strings.ToLower(r.Tag), "v"); t == m[1] || strings.HasPrefix(t, m[1]+".") {
+			out = append(out, r)
+		}
+	}
+	return out
 }
 
 var errNotFound = errors.New("GitHub has no such project")

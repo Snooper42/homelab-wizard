@@ -9922,11 +9922,10 @@
   function updateView(p3) {
     const v3 = { rows: [], current: [], unknown: [], held: (p3.held || []).map((h3) => h3.name), total: (p3.apps || []).length };
     for (const a4 of p3.apps || []) {
-      if (a4.news === "new" || a4.news === "newer") v3.rows.push({ id: a4.id, name: a4.name, from: a4.news === "new" ? a4.running : void 0, to: a4.newest || "", page: a4.page });
+      if (a4.news === "new" && a4.running) v3.rows.push({ id: a4.id, name: a4.name, from: a4.running, to: a4.newest || "", page: a4.page });
       else if (a4.news === "current") v3.current.push(a4.name);
       else v3.unknown.push(a4.name);
     }
-    v3.rows.sort((a4, b) => Number(!a4.from) - Number(!b.from));
     return v3;
   }
   function UpdateRows({ view: view2, open: open4, logs }) {
@@ -9937,14 +9936,14 @@
         /* @__PURE__ */ a3(AppMark, { id: r3.id, name: r3.name, icon: "", small: true }),
         /* @__PURE__ */ a3("span", { class: "fixname", children: [
           /* @__PURE__ */ a3("strong", { children: r3.name }),
-          /* @__PURE__ */ a3("span", { class: "muted", children: r3.from ? `${r3.from} → ${r3.to}` : `Newest ${r3.to}` })
+          /* @__PURE__ */ a3("span", { class: "muted", children: `${r3.from} → ${r3.to}` })
         ] }),
-        /* @__PURE__ */ a3("span", { class: "fixdo", children: r3.state === "updated" ? /* @__PURE__ */ a3("span", { class: "ok", children: "Updated ✓" }) : r3.state === "same" ? r3.from ? /* @__PURE__ */ a3($2, { children: [
+        /* @__PURE__ */ a3("span", { class: "fixdo", children: r3.state === "updated" ? /* @__PURE__ */ a3("span", { class: "ok", children: "Updated ✓" }) : r3.state === "same" ? /* @__PURE__ */ a3($2, { children: [
           /* @__PURE__ */ a3("span", { class: "muted", children: "Not updated" }),
           " · ",
           /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn", onClick: () => logs(r3.id), children: "Logs" })
-        ] }) : /* @__PURE__ */ a3("span", { class: "muted", children: "No newer image" }) : r3.state === "working" ? /* @__PURE__ */ a3("span", { class: "muted", children: "Updating…" }) : r3.page ? /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn", onClick: () => open4(r3.page), children: "What’s new" }) : null })
-      ] }, r3.id)) }) : /* @__PURE__ */ a3("div", { class: "fixclear", children: [
+        ] }) : r3.state === "working" ? /* @__PURE__ */ a3("span", { class: "muted", children: "Updating…" }) : r3.page ? /* @__PURE__ */ a3("button", { type: "button", class: "linkbtn", onClick: () => open4(r3.page), children: "What’s new" }) : null })
+      ] }, r3.id)) }) : view2.unknown.length ? /* @__PURE__ */ a3("div", { class: "fixclear", children: "No newer release known" }) : /* @__PURE__ */ a3("div", { class: "fixclear", children: [
         /* @__PURE__ */ a3("span", { class: "fixtick", "aria-hidden": "true", children: "✓" }),
         "Every app on its newest release"
       ] }),
