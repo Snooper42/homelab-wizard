@@ -126,7 +126,15 @@ func checkVault(l *lab) error {
 		"scope": {"api offline_access"}, "client_id": {"web"}, "deviceType": {"10"},
 		"deviceIdentifier": {"3f0e2c64-0000-4000-8000-000000000001"}, "deviceName": {"nightly"},
 	}
-	resp, err := web.PostForm(l.url("vaultwarden")+"/identity/connect/token", form)
+	req, err := http.NewRequest("POST", l.url("vaultwarden")+"/identity/connect/token", strings.NewReader(form.Encode()))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	// Vaultwarden 1.38 turns down a sign-in without the client's version
+	// (400 version_header_missing), as every Bitwarden app sends it.
+	req.Header.Set("Bitwarden-Client-Version", "2025.12.0")
+	resp, err := web.Do(req)
 	if err != nil {
 		return err
 	}
