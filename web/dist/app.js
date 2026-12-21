@@ -28853,6 +28853,7 @@ ${pays}
   // web/src/swipe.ts
   var swipeDistance = 150;
   var swipePause = 300;
+  var swipeSlope = 0.47;
   var decideAfter = 8;
   var restingDelta = 4;
   var newSwipeSpeed = 10;
@@ -28864,6 +28865,9 @@ ${pays}
     axis;
     sum = 0;
     // fingers' travel to the right (positive) or left
+    across = 0;
+    // the stroke's travel sideways and up or down, all of it
+    along = 0;
     done = false;
     last = 0;
     // the last event's size
@@ -28879,6 +28883,8 @@ ${pays}
       this.sum = 0;
       this.done = false;
       this.rise = void 0;
+      this.across = 0;
+      this.along = 0;
     }
     /**
      * One wheel event: its deltas, its time (ms), and WebKit's webkitDirectionInvertedFromDevice (undefined elsewhere).
@@ -28914,6 +28920,8 @@ ${pays}
     }
     /** One event of the swipe under way: its direction once decided, and Back or Forward once it has gone far enough. */
     take(dx, dy, now2, inverted) {
+      this.across += Math.abs(dx);
+      this.along += Math.abs(dy);
       if (!this.axis) {
         this.sideways += Math.abs(dx);
         this.upDown += Math.abs(dy);
@@ -28921,12 +28929,16 @@ ${pays}
           this.sum += this.fingers(dx, inverted);
           return;
         }
-        this.axis = this.sideways > this.upDown ? "x" : "y";
+        this.axis = this.upDown <= this.sideways * swipeSlope ? "x" : "y";
         if (this.axis === "y") return;
       } else if (this.axis === "y") return;
       if (this.done) return;
       this.sum += this.fingers(dx, inverted);
       if (Math.abs(this.sum) <= swipeDistance) return;
+      if (this.along > this.across * swipeSlope) {
+        this.axis = "y";
+        return;
+      }
       this.done = true;
       this.fired = now2;
       this.firedWay = this.sum > 0 ? "back" : "forward";

@@ -2,8 +2,9 @@
 // to the left Forward, once per swipe (app.ts feeds it; app/preview/swipe.mjs checks it under Node).
 //
 // The page sees no gesture phases, only wheel deltas, so a swipe is told apart three ways:
-// - Its direction is decided from its first few pixels, not each event: a swipe a little diagonal (a hand's natural
-//   arc) still counts whole, and a scroll up or down that drifts sideways never goes back.
+// - It goes nearly straight across, as Safari's does: within about 25° of level, over its first few pixels and all the
+//   way (the owner, Dec 21: "If I swipe diagonally it'll go forward or back too"). A hand's slight arc still counts; a
+//   diagonal stroke, or a scroll up or down that drifts sideways, never goes Back or Forward.
 // - The Mac keeps sending deltas after the fingers lift (momentum), decaying, for a second or more. A new swipe stops
 //   them and starts small, then grows: deltas that grow again after falling to a few pixels are a new swipe, so two
 //   swipes back in a row go back twice, and a swipe right after a scroll up or down is a swipe. Growing means back to a
@@ -17,6 +18,8 @@
 export const swipeDistance = 150;
 /** A pause this long (ms) between events ends a swipe. */
 export const swipePause = 300;
+/** Up-down travel a swipe may have for each pixel across: tan 25°. Steeper is a diagonal stroke, not a swipe. */
+export const swipeSlope = 0.47;
 /** Pixels a swipe moves before its direction is decided. */
 const decideAfter = 8;
 /** A delta this small (pixels) is momentum's tail or fingers just set down: growing from it is a new swipe. */
@@ -32,6 +35,8 @@ export class Swipe {
   private upDown = 0;
   private axis: 'x' | 'y' | undefined;
   private sum = 0; // fingers' travel to the right (positive) or left
+  private across = 0; // the stroke's travel sideways and up or down, all of it
+  private along = 0;
   private done = false;
   private last = 0; // the last event's size
   private fired = -Infinity; // when the last swipe went
@@ -40,6 +45,7 @@ export class Swipe {
 
   private start() {
     this.sideways = 0; this.upDown = 0; this.axis = undefined; this.sum = 0; this.done = false; this.rise = undefined;
+    this.across = 0; this.along = 0;
   }
 
   /**
@@ -74,15 +80,18 @@ export class Swipe {
 
   /** One event of the swipe under way: its direction once decided, and Back or Forward once it has gone far enough. */
   private take(dx: number, dy: number, now: number, inverted?: boolean): SwipeWay | undefined {
+    this.across += Math.abs(dx); this.along += Math.abs(dy);
     if (!this.axis) {
       this.sideways += Math.abs(dx); this.upDown += Math.abs(dy);
       if (this.sideways + this.upDown < decideAfter) { this.sum += this.fingers(dx, inverted); return; }
-      this.axis = this.sideways > this.upDown ? 'x' : 'y';
+      this.axis = this.upDown <= this.sideways * swipeSlope ? 'x' : 'y';
       if (this.axis === 'y') return;
     } else if (this.axis === 'y') return;
     if (this.done) return;
     this.sum += this.fingers(dx, inverted);
     if (Math.abs(this.sum) <= swipeDistance) return;
+    // Far enough, but the stroke as a whole went diagonal (it turned on the way): a scroll, not a swipe, to its end.
+    if (this.along > this.across * swipeSlope) { this.axis = 'y'; return; }
     this.done = true;
     this.fired = now;
     this.firedWay = this.sum > 0 ? 'back' : 'forward';
