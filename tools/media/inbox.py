@@ -197,7 +197,7 @@ def sweep(apply):
             added, _ = add_books(loose, apply)
             filed.setdefault("books", []).extend(added)
         if apply:
-            for d in mc.remove_empty_dirs(folder, keep_root=True):
+            for d in mc.remove_empty_dirs(folder, keep_root=True, keep_top=True):
                 ui.to_log("       removed empty folder %s" % d)
     if apply:
         note_waiting(tried, waiting)

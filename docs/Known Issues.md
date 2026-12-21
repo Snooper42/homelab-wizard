@@ -54,8 +54,8 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0042 | Decypharr's wiring to Sonarr, Radarr and Bazarr not yet run against the real apps | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0043 | The weekly link check and Links card not yet run against the real Decypharr and TorBox | Medium | VERIFIED |
 | ISSUE-0044 | The foreign-dub rule from Connect apps not yet run against the real Sonarr and Radarr | Low | VERIFIED |
-| ISSUE-0045 | slskd from the Store not yet started on a real Mac with a real Soulseek login | Medium | MERGED |
-| ISSUE-0046 | DroppedNeedle and its wiring not yet run against the real app, slskd and the Mac's Music | High | MERGED |
+| ISSUE-0045 | slskd from the Store not yet started on a real Mac with a real Soulseek login | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0046 | DroppedNeedle and its wiring not yet run against the real app, slskd and the Mac's Music | High | READY FOR MAC VERIFICATION |
 | ISSUE-0048 | The first run's Welcome not yet run on a fresh folder on a real Mac | Medium | MERGED |
 | ISSUE-0049 | Install OrbStack with Homebrew, and Home mode on the Mac's own Tailscale, not yet run on a real Mac | Medium | MERGED |
 | ISSUE-0050 | The sidebar's resizing, Categories fold and the back bar not yet tried in the real Mac app | Low | MERGED |
@@ -512,7 +512,19 @@ Seen Dec 2026 (DEV-20): in the Windows app showing the Mac's homelab, Finances' 
 
 DroppedNeedle (`droppedneedle/droppedneedle`) is a catalog app (`./homelab install droppedneedle`) with downloads at `/data` and Music read only at `/music`. Connect apps makes its admin (`DROPPEDNEEDLE_USER`, `DROPPEDNEEDLE_PASSWORD`) through `/api/v3/auth/setup`, sets its library folders (`/data/droppedneedle` first, identified automatically; `/music`, from its tags), turns upgrades and its tag writing on import off, sets its quality list to what Library keeps, and connects slskd (`SLSKD_API_KEY`), Prowlarr and SABnzbd (category `droppedneedle`, folder `droppedneedle-usenet`) and Navidrome. While it is installed, Tidy Up's inbox leaves `soulseek` and `droppedneedle-usenet` to it. Written from its v3.4 API description (`server/openapi/openapi.json`); proven in CI against a fake of that API (`internal/wiring/droppedneedle_test.go`) and a fake `docker` (`TestInboxLeavesSlskdToDroppedNeedle`). On the Mac (Dec 18, v0.61.0) it would not start: it refuses its SQLite database on a folder shared from the Mac (OrbStack's virtiofs), so `/app/cache` is now a Docker volume, its database dumped each night. Not yet seen: the real app taking these settings (its library folder ids are the homelab's own), a requested song going slskd → DroppedNeedle → Tidy Up → Music, and Music staying untouched.
 
-**Verify on the Mac (MERGED; the commands come once a release has it):** install it, connect apps, request one single, see it in Navidrome within the hour with Undo in What I did today, and compare a file count and checksum of Music before and after.
+Installed and running on the Mac (the owner, Dec 21, 2026, no output pasted yet).
+
+**Verify on the Mac (READY FOR MAC VERIFICATION),** in the homelab folder:
+1. Before anything is requested, note what Music holds (it can take a while for 14,000 songs):
+   `M="$(grep '^MEDIA_ROOT=' .env | cut -d= -f2)/music"; find "$M" -type f ! -name '._*' | wc -l; (cd "$M" && find . -type f ! -name '._*' -print0 | sort -z | xargs -0 shasum -a 256) > ~/music-before.sha256`
+   Expected: a count close to 14,000.
+2. `./homelab doctor`. Expected: no line about DroppedNeedle or slskd.
+3. `./homelab wire`. Expected: DroppedNeedle's links to slskd and Navidrome say done (SABnzbd and Prowlarr too, when installed), none *blocked*.
+4. Request one single on DroppedNeedle's page from the iPhone. Within the hour: it plays in Navidrome (Arpeggi), and Library › What I did today lists it with **Undo**.
+5. `M="$(grep '^MEDIA_ROOT=' .env | cut -d= -f2)/music"; (cd "$M" && shasum -a 256 -c --quiet ~/music-before.sha256); echo "exit $?"`
+   Expected: nothing above `exit 0`. Every song that was there is still there, unchanged.
+
+Paste the output of 1, 2, 3 and 5, and say what 4 showed.
 
 ---
 
@@ -520,7 +532,16 @@ DroppedNeedle (`droppedneedle/droppedneedle`) is a catalog app (`./homelab insta
 
 slskd (`slskd/slskd`) is a catalog app (`./homelab install slskd`) that needs `SOULSEEK_USER` and `SOULSEEK_PASSWORD`, and runs inside Gluetun's network like qBittorrent. Install makes its page sign-in (`SLSKD_USER`, `SLSKD_PASSWORD`). It downloads to `${DOWNLOADS_ROOT}/soulseek`, keeps partial files in `data/appdata/slskd/incomplete`, and shares only `data/appdata/slskd-shared`. Tidy Up's rest keeps Gluetun up while slskd runs (`TestArrRestKeepsSlskdsTunnel`); the battery saver pauses it with Gluetun. Proven in CI against a fake `docker` and the Store's smoke check. Not yet seen: the real image starting as you, signing in to Soulseek, and a download reaching the music library.
 
-**Verify on the Mac (MERGED; the commands come once a release has it):** start it, check its traffic leaves through ProtonVPN, download one song, and check the music folder is untouched apart from that song.
+Installed and running on the Mac (the owner, Dec 21, 2026). Its page then refused every sign-in (*Request failed with status code 500*): its log said *The Downloads field specifies a non-existent directory '/downloads'*. Library's sweep had removed the empty `downloads/soulseek`; folders directly in a watched folder now stay (`test_the_sweep_keeps_the_apps_empty_folders_in_downloads`).
+
+**Verify on the Mac (READY FOR MAC VERIFICATION),** in the homelab folder:
+1. `./homelab compose slskd exec slskd wget -qO- https://ipinfo.io/ip; echo; curl -s https://ipinfo.io/ip`
+   Expected: two different addresses. The first is ProtonVPN's, the second the house's own.
+2. `./homelab logs slskd | grep -i -m3 'logged in'`. Expected: a line saying it logged in to Soulseek as `SOULSEEK_USER`.
+3. `./homelab compose slskd exec slskd ls -A /shared | wc -l`. Expected: `0` (it shares nothing until you put something there).
+4. Music staying untouched is ISSUE-0046's steps 1 and 5.
+
+Paste the output.
 
 ---
 

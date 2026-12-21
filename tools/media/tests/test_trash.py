@@ -130,6 +130,14 @@ class Trash(Base):
         bin_.assert_called_once_with(f)
         self.trash.start()
 
+    def test_remove_empty_dirs_can_keep_the_folders_at_the_top(self):
+        root = self.tmp / "r"
+        (root / "soulseek" / "user" / "album").mkdir(parents=True)
+        gone = mc.remove_empty_dirs(root, keep_top=True)
+        self.assertTrue((root / "soulseek").is_dir())
+        self.assertFalse((root / "soulseek" / "user").exists())
+        self.assertNotIn(root / "soulseek", gone)
+
     def test_remove_empty_dirs(self):
         root = self.tmp / "r"
         self.touch(root / "a" / "b" / ".DS_Store")
