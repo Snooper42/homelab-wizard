@@ -39,10 +39,6 @@ function ShrinkStrip({ l, d, job, act, pace }: { l: library.TidyLibrary; d: libr
 
 export function VideoPage({ l, d, job, act, rows, pace }: { l: library.TidyLibrary; d: library.TidyUp; job: TidyJob | null; act: TidyActions; rows: Todo[]; pace?: string }) {
   const main = rows.find((t) => t.go && !t.go.quiet && !t.go.risky && !t.go.onHost);
-  const g = genresOf(d)[l.kind];
-  // Films or shows the genre count found no genre for (no Jellyfin key, no .nfo): their own row, in the whole.
-  const unplaced = n(last(l, 'genre-counts')?.result?.unplaced);
-  const counted = (g?.total || 0) + unplaced;
   const scan = last(l, 'scan')?.result;
   const gaps = l.kind === 'tv' ? (scan?.missing_list || []) as { show: string; season: number | null; episodes: number[] }[] : [];
   const missing = gaps.reduce((t, x) => t + x.episodes.length, 0);
@@ -58,13 +54,7 @@ export function VideoPage({ l, d, job, act, rows, pace }: { l: library.TidyLibra
               end={<>{!!t.gain && <span class="tidygain">{size(t.gain)}</span>}{t.also && <button type="button" class="small" onClick={t.also.run}>{t.also.label}</button>}{t.go && (t.go.onHost ? <OnHost /> : <Go label={t.go.label} primary={t === main} job={job} onClick={t.go.run} />)}</>} />)}
           </Fold>
         )}
-        {g && (
-          <Fold id="tidyGenres" kind="tidygenrelist" head="Genres" sub={`${g.genres.length > 3 ? `${g.genres.slice(0, 3).map(([k]) => k).join(', ')} and ${g.genres.length - 3} more` : g.genres.map(([k]) => k).join(', ')}${unplaced ? ` · ${unplaced.toLocaleString()} with none` : ''}`}>
-            {g.genres.map(([name, v]) => <FoldRow key={name} name={name} end={<><span class="muted">{v.toLocaleString()}</span><span class="tidyshare">{Math.round((v / counted) * 100)}%</span></>} />)}
-            {/* What had no genre to read is counted too, so the shares are of the whole library, not of the few read. */}
-            {!!unplaced && <FoldRow name={<span class="muted">No genre</span>} end={<><span class="muted">{unplaced.toLocaleString()}</span><span class="tidyshare muted">{Math.round((unplaced / counted) * 100)}%</span></>} />}
-          </Fold>
-        )}
+        <GenresFold l={l} d={d} />
         {!!missing && (
           <Fold id="tidyMissing" kind="tidymissing" head="Missing episodes"
             sub={<span title={scan?.missing_from === 'sonarr' ? 'From Sonarr: monitored, aired, no file' : 'From gaps in the file names'}>{missing.toLocaleString()}, in {count(new Set(gaps.map((x) => x.show)).size, 'show')}</span>}>
@@ -93,3 +83,18 @@ export function VideoPage({ l, d, job, act, rows, pace }: { l: library.TidyLibra
 
 /** Movies' and TV's first line: what it holds and its size (the folder is a click away, in More › Show in Finder). */
 export const videoLead = (l: library.TidyLibrary) => factsOf(l).replace(/\u00a0/g, ' ');
+
+/** A library's genres, folded: each with its count and share, and (counted in the whole) what had none. */
+export function GenresFold({ l, d }: { l: library.TidyLibrary; d: library.TidyUp }) {
+  const g = genresOf(d)[l.kind];
+  if (!g) return null;
+  // What the genre count found no genre for (no Jellyfin key, no .nfo, no Calibre tag): its own row, in the whole.
+  const unplaced = n(last(l, 'genre-counts')?.result?.unplaced);
+  const counted = g.total + unplaced;
+  return (
+    <Fold id="tidyGenres" kind="tidygenrelist" head="Genres" sub={`${g.genres.length > 3 ? `${g.genres.slice(0, 3).map(([k]) => k).join(', ')} and ${g.genres.length - 3} more` : g.genres.map(([k]) => k).join(', ')}${unplaced ? ` · ${unplaced.toLocaleString()} with none` : ''}`}>
+      {g.genres.map(([name, v]) => <FoldRow key={name} name={name} end={<><span class="muted">{v.toLocaleString()}</span><span class="tidyshare">{Math.round((v / counted) * 100)}%</span></>} />)}
+      {!!unplaced && <FoldRow name={<span class="muted">No genre</span>} end={<><span class="muted">{unplaced.toLocaleString()}</span><span class="tidyshare muted">{Math.round((unplaced / counted) * 100)}%</span></>} />}
+    </Fold>
+  );
+}

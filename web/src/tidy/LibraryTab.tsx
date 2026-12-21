@@ -14,23 +14,9 @@ import { MusicPage } from './Music';
 import { ours, type Todo, TodoRows, todosFor, toolFor, toolsRow } from './todos';
 import { DoneWidget, genreAsk, genresOf, GenresWidget, PodcastsWidget, ShrinkWidget, SpaceWidget } from './widgets';
 import { VideoPage } from './Video';
+import { BookRow, BooksPage } from './Books';
 
 // ------------------------------------------------------------ a book in the review
-
-const fieldNames: Record<string, string> = { title: 'Title', series: 'Series', series_index: 'Number', publisher: 'Publisher', tags: 'Genre' };
-
-function BookRow({ b, on, toggle, cover }: { b: library.TidyBook; on: boolean; toggle: () => void; cover: TidyActions['cover'] }) {
-  const [art, setArt] = useState<[string, string] | null>(null);
-  useEffect(() => { if (b.cover) Promise.all([cover(b.id, 'current'), cover(b.id, 'new')]).then((c) => setArt([c[0], c[1]])).catch(() => {}); }, [b.id]);
-  return (
-    <Row dot={b.held ? 'warn' : on ? 'ok' : ''} title={b.title}
-      sub={b.held ? 'Looks misfiled, so it is left alone' : b.changes.map((c) => `${fieldNames[c.field] || c.field}: ${c.old || '—'} → ${c.new}`).join(' · ') || 'A sharper cover'}
-      end={<>
-        {art && <span class="tidycovers">{art[0] ? <img src={art[0]} alt="Cover now" /> : <span class="nocover">No cover</span>}<span aria-hidden="true">→</span>{art[1] ? <img src={art[1]} alt="New cover" /> : <span class="nocover">No cover</span>}</span>}
-        {!b.held && <label class="switch"><input type="checkbox" checked={on} onChange={toggle} /><span class="sr">Change {b.title}</span><span aria-hidden="true">{on ? 'Change' : 'Leave'}</span></label>}
-      </>} />
-  );
-}
 
 /** Music's clean-up, as the steps it goes through: each one done (and when), the next, and those after. */
 const MUSIC_STEPS: [string, string, string][] = [['scanned', 'scan', 'Scanned'], ['built', 'run', 'Tidy copy built'], ['swapped', 'finalize', 'Swapped in'], ['verified', 'verify', 'Every song checked'], ['freed', 'free-space', 'Old library freed']];
@@ -180,8 +166,8 @@ export function LibraryTab({ kind, d, job, act, review, reviewError, reloadRevie
     /* Only with something in it: no card of "Nothing yet" (Library audit L13). */
     !allClear && recent && <DoneWidget key="done" d={d} job={job} act={act} kind={kind} span={1} />,
   ].filter(Boolean);
-  // Movies and TV in Music's shape (the owner's pick, Dec 20): genres not counted yet are a row in To do, not an empty card.
-  if (kind === 'movies' || kind === 'tv') {
+  // Movies, TV and Books in Music's shape (the owner's pick, Dec 20): genres not counted yet are a row in To do, not an empty card.
+  if (kind === 'movies' || kind === 'tv' || kind === 'books') {
     const counted = last(l, 'genre-counts');
     // Counted, and nothing had a genre: how many were read, why behind ⓘ, and the key's own field a click away.
     const why = counted && counted.result?.why ? String(counted.result.why) : '';
@@ -190,6 +176,19 @@ export function LibraryTab({ kind, d, job, act, review, reviewError, reloadRevie
       hint: why ? why.charAt(0).toUpperCase() + why.slice(1) : genreAsk[kind], sub: '',
       go: { label: counted ? 'Count again' : 'Count genres', run: () => act.run(kind, 'genre-counts'), quiet: true },
       also: /API key isn't set/.test(why) ? { label: 'Add Jellyfin’s API key', run: () => act.settings(['JELLYFIN_API_KEY']) } : undefined }];
+    if (kind === 'books') {
+      // The review's own line takes "N books could look tidier · Look…"; the rest are To do. With no Calibre library,
+      // its row (Make a Calibre library…) is To do's and there's no review.
+      const look = l.noCalibre ? undefined : todos.find((t) => t.go?.label === 'Look…');
+      return (
+        <FolderGone.Provider value={!l.found}>
+          <Standing d={d} kind={kind} act={act} />
+          {l.found && <BooksPage l={l} d={d} job={job} act={act} look={look} listing={listing} applied={reviewApplied(l)}
+            review={review} reviewError={reviewError} reloadReview={reloadReview} skip={skip} toggle={toggle}
+            rows={[...tools, ...todos.filter((t) => !t.shrink && t !== look), ...extra, ...(l.noCalibre ? [] : genreRow)]} />}
+        </FolderGone.Provider>
+      );
+    }
     return (
       <FolderGone.Provider value={!l.found}>
         <Standing d={d} kind={kind} act={act} />

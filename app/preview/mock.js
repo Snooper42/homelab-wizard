@@ -19,6 +19,11 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
   // Films and shows (Movies' and TV's tables): their year or seasons and episodes, size, and the engine's word on them.
   const tidyFilms = [['Heat', '1995', 42.1e9, 'shrinking'], ['Dune: Part Two', '2024', 18.4e9, 'could'], ['Arrival', '2016', 9.2e9, ''], ['Blade Runner 2049', '2017', 31.7e9, 'could'], ['Spirited Away', '2001', 6.8e9, ''], ['The Thing', '1982', 24e9, 'shrinking'], ['Paddington 2', '2017', 7.1e9, ''], ['Parasite', '2019', 8.9e9, ''], ['Mad Max: Fury Road', '2015', 27.5e9, 'could'], ['Past Lives', '2023', 5.4e9, ''], ['Ronin', '1998', 12.2e9, ''], ['Alien', '1979', 22.8e9, 'could']];
   const tidyShows = [['Severance', 2, 19, 61e9, 'shrinking'], ['The Bear', 3, 28, 44e9, ''], ['Slow Horses', 4, 24, 52e9, ''], ['Bluey', 3, 151, 38e9, ''], ['The Wire', 5, 60, 210e9, 'could'], ['Andor', 2, 24, 96e9, 'could'], ['Shōgun', 1, 10, 31e9, ''], ['Taskmaster', 17, 170, 88e9, '']];
+  const tidyBookList = [['Project Hail Mary', 'Andy Weir', 'EPUB', 4.1e6], ['Piranesi', 'Susanna Clarke', 'EPUB', 1.2e6], ['Leviathan Wakes', 'James S. A. Corey', 'EPUB, PDF', 9.8e6], ['The Fifth Season', 'N. K. Jemisin', 'EPUB', 2.3e6], ['Circe', 'Madeline Miller', 'EPUB', 3e6], ['A Memory Called Empire', 'Arkady Martine', 'EPUB', 2.7e6], ['Children of Time', 'Adrian Tchaikovsky', 'MOBI', 3.6e6], ['Station Eleven', 'Emily St. John Mandel', 'EPUB', 2.1e6]];
+  const tidyBooks = (n) => Array.from({ length: n }, (_, i) => {
+    const [t, author, formats, size] = tidyBookList[i % tidyBookList.length], title = i < tidyBookList.length ? t : `${t} ${Math.floor(i / tidyBookList.length) + 1}`;
+    return { id: `${author}/${title} (${i + 1})`, title, sub: author, artist: author, formats, size, added: Math.floor(Date.now() / 1000) - i * 3600, cover: i % 5 !== 4 };
+  });
   const tidyVideos = (kind, n) => Array.from({ length: n }, (_, i) => {
     const added = Math.floor(Date.now() / 1000) - i * 3600;
     if (kind === 'tv') {
@@ -600,7 +605,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     // A library's items (app/tidy.go's TidyItems): made-up albums (or films, books…), M.tidyItemCount of them (60 unless
     // set: the memory check sets 2,000), M.tidyItems[kind] when a smoke sets its own; found, sorted and paged as the Mac does.
     TidyItems: (kind, query, sortBy, offset, limit, only) => {
-      const all = (M.tidyItems?.[kind] || (kind === 'movies' || kind === 'tv' ? tidyVideos(kind, M.tidyItemCount ?? 40) : tidyMadeUp(kind, M.tidyItemCount ?? 60))).slice();
+      const all = (M.tidyItems?.[kind] || (kind === 'movies' || kind === 'tv' ? tidyVideos(kind, M.tidyItemCount ?? 40) : kind === 'books' ? tidyBooks(M.tidyItemCount ?? 40) : tidyMadeUp(kind, M.tidyItemCount ?? 60))).slice();
       const q = (query || '').toLowerCase().trim();
       // Missing: the shows the last TV scan listed (missing_list).
       const missing = new Set((M.tidy?.libraries?.find((l) => l.kind === kind)?.last?.scan?.result?.missing_list || []).map((g) => g.show));

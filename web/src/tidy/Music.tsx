@@ -90,7 +90,7 @@ export function MoreMenu({ l, job, act }: { l: library.TidyLibrary; job: TidyJob
       {open && (
         <ul class="menu tidymoremenu" role="menu" aria-label={`More for this library`}>
           {act.reveal && item(showInWords, () => act.reveal!(l.folder))}
-          {item('Scan again', () => act.run(l.kind, 'scan'), running)}
+          {l.kind === 'books' ? item('Review again', () => act.run('books', 'review'), running) : item('Scan again', () => act.run(l.kind, 'scan'), running)}
           {!l.inUse && item('Hide', () => act.hide(l.kind, true))}
         </ul>
       )}

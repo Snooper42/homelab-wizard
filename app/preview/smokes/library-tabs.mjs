@@ -2,7 +2,7 @@
 // missing episodes), Books (the review), Audiobooks (Merge, the match through Audiobookshelf) and podcasts, and Comics.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { absMatched, absTidy, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, podsBehind, podsDown, podsUp, shrinking, tidy, tidyAway, tidyRun } from '../fixtures/library.mjs';
-import { shrinkShot, tidyTab } from '../fixtures/steps-library.mjs';
+import { shrinkShot, tidyItem, tidyTab } from '../fixtures/steps-library.mjs';
 
 export const libraryTabsSmokes = [
   // Comics without Comic Vine's key: the one row asks for it, and opens Settings at it; nothing else is offered.
@@ -225,10 +225,13 @@ export const libraryTabsSmokes = [
   // no card of "Nothing yet" when nothing was done to the books (Library audit L13).
   { name: 'Books says little: genres not counted yet, and no empty Recently done', screen: 'tidy', run: async (page) => {
     await tidyTab(page, 'Books');
-    await page.waitForSelector('#tidy .tidygenres .empty:text-is("Not counted yet")', { timeout: 5000 });
-    if (await page.locator('#tidy .tidygenres:has-text("See how your books split")').count()) throw new Error('the sentence is still on the card');
-    await page.hover('#tidy .tidygenres .tidyhint');
-    const tip = page.locator('#tidy .tidygenres .tidyhint [role=tooltip]');
+    // Not counted yet: a To do row with Count genres, how it works behind ⓘ; no empty Genres box.
+    const row = '#tidyTodo li:has(strong:has-text("Count genres"))';
+    await page.waitForSelector(row, { timeout: 5000 });
+    if (await page.locator('#tidyGenres, #tidy .tidygenres').count()) throw new Error('an empty Genres box on Books');
+    if (await page.locator('#tidy :text("See how your books split")').count()) throw new Error('the sentence is still on the page');
+    await page.hover(`${row} .tidyhint`);
+    const tip = page.locator(`${row} .tidyhint [role=tooltip]`);
     await tip.waitFor({ state: 'visible', timeout: 3000 });
     if ((await tip.textContent()) !== "Each book's first tag in Calibre. Only reads Calibre's database.") throw new Error('ⓘ says ' + (await tip.textContent()));
     if (await page.locator('#tidy .tidydone').count()) throw new Error('an empty Recently done is on Books');
@@ -335,7 +338,7 @@ export const libraryTabsSmokes = [
   } },
   { name: 'Tidy Up: a book left alone in the review goes to apply as --skip', screen: 'tidy', run: async (page) => {
     await tidyTab(page, 'Books');
-    await page.click('#tidy .tidyneeds button:text-is("Look…")');
+    await page.click('#tidy .tidyreviewline button:text-is("Look…")');
     await page.waitForSelector('#tidyReview li:has-text("Project Hail Mary")', { timeout: 5000 });
     if (!(await page.isVisible('#tidyReview li:has-text("Untitled scan"):has-text("Looks misfiled")'))) throw new Error('the held book says why');
     await page.click('#tidy button:text-is("Apply to 2 books…")');
@@ -351,11 +354,12 @@ export const libraryTabsSmokes = [
   // Read when Books opens, and again on Look…: both fail here, so Try again is the one that reads it.
   { name: 'Tidy Up: a books review that can’t be read says why, with Try again', screen: 'tidy', mock: { tidyReviewFails: 2 }, run: async (page) => {
     await tidyTab(page, 'Books');
-    await page.click('#tidy .tidyneeds button:text-is("Look…")');
-    await page.waitForSelector('#tidyReviewError [role=alert]:text-is("Couldn\'t read the last review: Calibre\'s database is locked")', { timeout: 5000 });
+    await page.click('#tidy .tidyreviewline button:text-is("Look…")');
+    await page.waitForSelector('#tidyReviewError [role=alert]:text-is("Calibre\'s database is locked")', { timeout: 5000 });
+    if (!(await page.textContent('#tidyReviewError')).startsWith("Couldn't read the last review")) throw new Error('the line: ' + await page.textContent('#tidyReviewError'));
     if (await page.locator('#tidy :text("Every book already looks tidy"), #tidy :text("Your books are tidy")').count()) throw new Error('it says the books are tidy');
-    const lead = await page.textContent('#tidy .header .lead');
-    if (!lead.includes('6 things need your OK')) throw new Error(`the count changed: ${lead}`);
+    // What waits is counted as before: Books' own count in the sidebar is unchanged.
+    if ((await page.textContent(tidyItem('Books') + ' .total')).trim() !== '1') throw new Error('the count changed: ' + await page.textContent(tidyItem('Books') + ' .total'));
     await page.click('#tidyReviewError button:text-is("Try again")');
     await page.waitForSelector('#tidyReview :text-is("Project Hail Mary (Unabridged)")', { timeout: 5000 });
   } },
@@ -363,9 +367,9 @@ export const libraryTabsSmokes = [
   // Books opens on its row (how many could look tidier, Look…), not a box of the review: Look… opens it there.
   { name: 'Tidy Up: Look… on Books shows the review and moves the keyboard to it', screen: 'tidy', run: async (page) => {
     await tidyTab(page, 'Books');
-    await page.waitForSelector('#tidy .tidyneeds li:has-text("2 books could look tidier") button:text-is("Look…")', { timeout: 5000 });
-    if (await page.locator('#tidy .tidyreview').count()) throw new Error('the review is open before Look…');
-    await page.focus('#tidy .tidyneeds button:text-is("Look…")');
+    await page.waitForSelector('#tidy .tidyreviewline:has-text("2 books could look tidier") button:text-is("Look…")', { timeout: 5000 });
+    if (await page.locator('#tidyReview').count()) throw new Error('the review is open before Look…');
+    await page.focus('#tidy .tidyreviewline button:text-is("Look…")');
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => !!document.activeElement?.closest('#tidyReview'), null, { timeout: 5000 });
   } },
@@ -486,15 +490,16 @@ export const libraryTabsSmokes = [
     if (await page.locator('#tidy .tidyneeds li:has-text("could look tidier")').count()) throw new Error('Overview offers the applied review again');
     await tidyTab(page, 'Books');
     // "Applied … ago": how long ago grows while the suite runs (the fixture's times are set once, at its start).
-    await page.waitForSelector('#tidyReview :text-matches("^Applied .+ ago: the books in it were changed")', { timeout: 5000 });
+    await page.waitForSelector('#tidyReview .tidyreviewline strong:text-matches("^Applied .+ ago$")', { timeout: 5000 });
+    if (!(await page.textContent('#tidyReview .tidyreviewline')).includes('the books in it were changed')) throw new Error('the line: ' + await page.textContent('#tidyReview .tidyreviewline'));
     if (await page.locator('#tidyReview button:has-text("Apply to")').count()) throw new Error('it offers to apply the same changes again');
     await page.waitForSelector('#tidyReview button:text-is("Undo the last apply")', { timeout: 3000 });
   } },
   { name: 'Tidy Up: after an apply is undone, the review is offered again', screen: 'tidy', mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'books' ? { ...l, last: { ...l.last, apply: tidyRun('apply', 0.5, { changed: 2 }), undo: tidyRun('undo', 0.2, {}) } } : l)) } }, run: async (page) => {
     await page.waitForSelector('#tidy .tidyneeds li:has-text("2 books could look tidier")', { timeout: 5000 });
     await tidyTab(page, 'Books');
-    await page.waitForSelector('#tidy .tidyneeds button:text-is("Look…")', { timeout: 5000 });
-    await page.click('#tidy .tidyneeds button:text-is("Look…")');
+    await page.waitForSelector('#tidy .tidyreviewline button:text-is("Look…")', { timeout: 5000 });
+    await page.click('#tidy .tidyreviewline button:text-is("Look…")');
     await page.waitForSelector('#tidyReview button:text-is("Apply to 2 books…")', { timeout: 5000 });
   } },
   { name: 'Tidy Up: Music opens on its steps, each done one with when, and freeing the space next', screen: 'tidy', run: async (page) => {
@@ -536,11 +541,12 @@ export const libraryTabsSmokes = [
   // quiet there. On Overview, where no review shows, Look… stays the main button of its row.
   { name: 'Library: Books has one main button, Apply, with the review open', screen: 'tidy', run: async (page) => {
     await tidyTab(page, 'Books');
-    await page.click('#tidy .tidyneeds button:text-is("Look…")');
+    await page.click('#tidy .tidyreviewline button:text-is("Look…")');
     await page.waitForSelector('#tidyReview button.primary:has-text("Apply to")', { timeout: 5000 });
     const mains = await page.$$eval('#tidy .tidybody button.primary, #tidy .tidybody .btn.primary', (bs) => bs.filter((b) => b.checkVisibility()).map((b) => b.textContent.trim()));
     if (mains.length !== 1 || !/^Apply to/.test(mains[0])) throw new Error('main buttons: ' + mains.join(' | '));
-    if (!(await page.isVisible('#tidy .tidyneeds button:has-text("Look…")'))) throw new Error('Look… is gone, not quiet');
+    // The review's line became the review: its Look… is gone (it opened what's open), and no To do row is a main button.
+    if (await page.locator('#tidy button:has-text("Look…")').count()) throw new Error('Look… stays beside the open review');
   } },
   // Podcasts (left alone, they drift and stall): where podcasts show, a few words while all keep up; each that can't, with why, in amber; the how behind ⓘ.
   { name: 'Podcasts: all keeping up in a few words', screen: 'tidy', mock: { tidy: podsUp }, run: async (page) => {
@@ -591,8 +597,10 @@ export const libraryTabsSmokes = [
     await page.waitForFunction(() => document.querySelector('#tidy .header .lead')?.textContent === '356 films · 1.4 TB', null, { timeout: 5000 })
       .catch(async () => { throw new Error('Movies’ first line: ' + await page.textContent('#tidy .header .lead')); });
     await tidyTab(page, 'Books');
-    await page.waitForSelector('#tidy .tidyhero', { timeout: 5000 });
-    if ((await page.textContent('#tidy .tidyhero h2')).trim() !== '/Volumes/Hobbies/Books') throw new Error('the card repeats the name: ' + await page.textContent('#tidy .tidyhero h2'));
+    await page.waitForFunction(() => document.querySelector('#tidy .header .lead')?.textContent === '412 books · 12 GB', null, { timeout: 5000 })
+      .catch(async () => { throw new Error('Books’ first line: ' + await page.textContent('#tidy .header .lead')); });
+    // Books in Music's shape: the old header card (its folder as a heading) is gone.
+    if (await page.locator('#tidy .tidyhero').count()) throw new Error('the old header card on Books');
   } },
   // The sidebar: how many things wait in each library, as Overview counts them (a plain number, never a badge); a library
   // whose folder isn't there is dimmed with its words, and has no count.
@@ -655,20 +663,17 @@ export const libraryTabsSmokes = [
   } },
   // One shape for every library's page: its header across, what could be tidier (and the work under way) on the left,
   // genres and what was done on the right, side by side in a wide window.
-  { name: 'Library: every library page puts what could be tidier beside its genres', screen: 'tidy', run: async (page) => {
+  { name: 'Library: no library page keeps the old two-column shape', screen: 'tidy', run: async (page) => {
     await page.setViewportSize({ width: 1280, height: 900 });
-    // Music, Movies and TV are done the new way (a line, folds, a table); Books keeps this shape until it is too.
-    for (const t of ['Books']) {
+    // Music, Movies, TV and Books are done the new way (a line, folds, a table): no two columns, no Can be tidier card.
+    for (const t of ['Music', 'Movies', 'TV', 'Books']) {
       await tidyTab(page, t);
-      await page.waitForSelector('#tidy .tidydash .tidymain .tidyneeds', { timeout: 5000 });
-      const [m, g] = await page.$$eval('#tidy .tidydash .tidymain .tidyneeds, #tidy .tidydash .tidyside .tidygenres', (e) => e.map((x) => x.getBoundingClientRect()).map((r) => ({ top: Math.round(r.top), left: Math.round(r.left), right: Math.round(r.right) })));
-      if (!g || m.top !== g.top || !(g.left > m.right)) throw new Error(`${t}: ${JSON.stringify([m, g])}`);
-      if (await page.locator('#tidy .tidydash .tidyside .tidyneeds, #tidy .tidydash .tidymain .tidygenres').count()) throw new Error(`${t}: a card on the wrong side`);
+      await page.waitForSelector('#tidy .tidymusic .tidyfolds', { timeout: 5000 });
+      if (await page.locator('#tidy .tidydash, #tidy .fx-widget.tidyneeds').count()) throw new Error(`${t} still has the two-column page`);
     }
     // Movies' shrinking is its line across the top, above its folds, not a card in a column.
     await tidyTab(page, 'Movies');
     await page.waitForSelector('#tidy .tidyvideo > .tidyshrink:first-child', { timeout: 3000 });
-    if (await page.locator('#tidy .tidydash').count()) throw new Error('Movies still has the two-column page');
   } },
   // The swap's five steps stay in sight until Step 5 (the old library freed), then go; at Step 4 (verified, the owner's
   // swap) they show, as 'Music opens on its steps' checks.
@@ -740,6 +745,29 @@ export const libraryTabsSmokes = [
     if (await page.locator('#tidy .tidyempty:has-text("No albums here yet")').count()) throw new Error('No albums here yet while it reads');
     await page.waitForSelector('#tidy .tidytr[title]', { timeout: 5000 });
     if (await page.locator('#tidy .tidyreading').count()) throw new Error('Reading… stayed with the albums in');
+  } },
+  // Books in Music's shape: the review is one line that opens into its changes (the table steps aside meanwhile), then the
+  // folds, then every book with its author, formats and size; no Can be tidier card, no header card.
+  { name: 'Library: Books is a review line, folds and a table of books with their formats', screen: 'tidy', mock: { folded: true }, run: async (page) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await tidyTab(page, 'Books');
+    await page.waitForSelector('#tidy .tidybooktable .tidytr[title]', { timeout: 5000 });
+    const heads = await page.$$eval('#tidy .tidybooktable .tidythead [role=columnheader]', (hs) => hs.map((h) => h.textContent.replace(/[▾▴]/g, '').trim()));
+    if (JSON.stringify(heads) !== JSON.stringify(['Cover', 'Title', 'Author', 'Format', 'Size'])) throw new Error('columns: ' + JSON.stringify(heads));
+    const row = (await page.textContent('#tidy .tidybooktable .tidytr[title^="James S. A. Corey/Leviathan Wakes"]')).replace(/\s+/g, ' ').trim();
+    if (row !== 'Leviathan WakesJames S. A. CoreyEPUB, PDF9.8 MB') throw new Error('Leviathan Wakes reads ' + row);
+    if (await page.locator('#tidy .tidyhero, #tidy .tidydash, #tidy .fx-widget.tidyneeds').count()) throw new Error('the old header or Can be tidier card on Books');
+    const fit = await page.evaluate(() => { const m = document.querySelector('main'); return m.scrollHeight - m.clientHeight; });
+    if (fit > 1) throw new Error(`Books scrolls ${fit}px at 1280×800`);
+    // Look…: the line becomes the review, its changes open under it, and the table steps aside until it's applied.
+    await page.click('#tidy .tidyreviewline button:text-is("Look…")');
+    await page.waitForSelector('#tidyReview .tidychanges li', { timeout: 5000 });
+    if (await page.locator('#tidy .tidybooktable').count()) throw new Error('the table stays beside the open review');
+    if ((await page.textContent('#tidyReview .tidyreviewline .grow')).trim() !== 'The review · 2 of 2 to change · 1 left alone, it looks misfiled') throw new Error('the line: ' + await page.textContent('#tidyReview .tidyreviewline .grow'));
+    // More › Review again runs a new review.
+    await page.click('#tidy .tidymore > button');
+    await page.click('#tidy .tidymoremenu [role=menuitem]:text-is("Review again")');
+    await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).some((r) => r[0] === 'books' && r[1] === 'review'), null, { timeout: 5000 });
   } },
   // The owner's TV (Dec 20): 4 of 26 shows had a genre to read, and Genres said Comedy 100%. What had none is its own
   // row, and the shares are of every show counted.

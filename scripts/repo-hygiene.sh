@@ -15,6 +15,10 @@
 #     front matter is VERSION's (homelab validate)
 #   - VERSION is a plain version number; app/wails.json's productVersion is
 #     a placeholder the release build overwrites, so it is only reported
+#   - no host name under the owner's GitHub name (their domain shares it);
+#     docs and tests say example.com. The app's reverse-DNS ids
+#     (com.snooper42..., io.github.snooper42...) and the GitHub Pages site
+#     are not host names of the owner's and stay
 #
 # Exits non-zero when a check fails. Needs Go (and Git).
 set -uo pipefail
@@ -29,7 +33,7 @@ for a in "$@"; do
 	--check-deps) deps=1 ;;
 	--check-generated) generated=1 ;;
 	--fix) fix=1 ;;
-	-h | --help) sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+	-h | --help) sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
 	*) echo "unknown option: $a" >&2; exit 2 ;;
 	esac
 done
@@ -57,6 +61,18 @@ if [ "$check" = 1 ]; then
 		printf '%s\n' "$hits" | head -20 | sed 's/^/    /'
 	else
 		ok "no AI-attribution lines"
+	fi
+	# The owner's domain contains their GitHub name, so any host name under
+	# that name (homelab.<name>.<tld>) is theirs. The pattern names only the
+	# GitHub name, which the module path already makes public.
+	owner='(^|[^[:alnum:]._-])([[:alnum:]-]+\.)*snooper42\.[[:alpha:]]{2,}'
+	hits="$(git grep -n -I -i -o -E "$owner" -- . ':!scripts/repo-hygiene.sh' 2>/dev/null |
+		grep -v -i -E '(com|github)\.snooper42\.|snooper42\.github' || true)"
+	if [ -n "$hits" ]; then
+		fail "host names under the owner's GitHub name (say example.com):"
+		printf '%s\n' "$hits" | head -20 | sed 's/^/    /'
+	else
+		ok "no host names under the owner's GitHub name"
 	fi
 	if out="$(go run ./cmd/homelab --root . validate 2>&1)"; then
 		ok "links and docs versions ($(printf '%s\n' "$out" | tail -1 | sed 's/^[ ✓]*//'))"
