@@ -5,11 +5,13 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/Snooper42/homelab-wizard/internal/compose"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
+	"gopkg.in/yaml.v3"
 )
 
 func repoRoot() string {
@@ -459,4 +461,47 @@ func TestDroppedNeedlesDatabaseIsOnAVolume(t *testing.T) {
 	if !found || a.Meta.Dump != "sqlite:/app/cache/library.db" {
 		t.Fatalf("its database: volume %v, dump %q", found, a.Meta.Dump)
 	}
+}
+
+// RomM showed a question mark for every game on the owner's Mac (Dec 21): with
+// no IGDB or ScreenScraper account it had no source of covers at all. It now
+// asks LaunchBox and Hasheous, which need none, and keeps LaunchBox's games
+// database (SQLite) in a volume it can fetch again, not a folder shared from
+// the Mac, and out of the backup.
+func TestRommFetchesCoversWithoutAnAccount(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join(repoRoot(), "stacks", "romm", "compose.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var f struct {
+		Services map[string]struct {
+			Environment map[string]string `yaml:"environment"`
+		} `yaml:"services"`
+	}
+	if err := yaml.Unmarshal(data, &f); err != nil {
+		t.Fatal(err)
+	}
+	env := f.Services["romm"].Environment
+	for _, k := range []string{"LAUNCHBOX_API_ENABLED", "ENABLE_SCHEDULED_UPDATE_LAUNCHBOX_METADATA", "HASHEOUS_API_ENABLED"} {
+		if env[k] != "true" {
+			t.Errorf("%s is %q", k, env[k])
+		}
+	}
+	c, err := Load(repoRoot())
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, ok := c.Get("romm")
+	if !ok {
+		t.Fatal("no romm")
+	}
+	for _, v := range a.Volumes {
+		if v.Target == "/romm/launchbox" {
+			if !namedVolume(v) || !slices.Contains(a.Meta.Rebuilds, v.Source) {
+				t.Fatalf("LaunchBox's database: %q, rebuilds %v", v.Source, a.Meta.Rebuilds)
+			}
+			return
+		}
+	}
+	t.Fatal("LaunchBox's database is inside the container: gone at every update")
 }

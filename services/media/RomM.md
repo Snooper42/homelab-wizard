@@ -17,7 +17,7 @@ The game library, with artwork, saves, and play in the browser.
 | On this machine | http://localhost:7676 (`ROMM_PORT`) |
 | Depends on | `romm-db` |
 | Helpers | `romm-db` `docker.io/library/postgres:17`, dumped daily by `./homelab backup` |
-| Data | `/Volumes/Media/games` → `/romm/library`<br>`appdata/romm/resources` → `/romm/resources`<br>`appdata/romm/assets` → `/romm/assets`<br>`appdata/romm/config` → `/romm/config`<br>`romm-redis (volume)` → `/redis-data` |
+| Data | `/Volumes/Media/games` → `/romm/library`<br>`appdata/romm/resources` → `/romm/resources`<br>`appdata/romm/assets` → `/romm/assets`<br>`appdata/romm/config` → `/romm/config`<br>`romm-redis (volume)` → `/redis-data`<br>`romm-launchbox (volume)` → `/romm/launchbox` |
 | Updates | Nightly at 4 AM, with a copy of its data first |
 | Also known as | roms, retro, games |
 <!-- END homelab:generated -->
@@ -30,7 +30,7 @@ The household's game library in one place: ROMs and their saves for every consol
 
 1. Put games on the media drive under `games/roms/<platform>`, using RomM's platform folder names (`snes`, `n64`, `gba`, `psx`, and so on); BIOS files go in `games/bios/<platform>`.
 2. `./homelab install romm` and open `https://<TAILSCALE_HOST>:7676` in Home mode, or `https://games.example.com` with a domain; create the admin account.
-3. **Scan** the library. For artwork and details, add a metadata source first: IGDB (a free Twitch developer app: its client ID and secret in Settings › `ROMM_IGDB_CLIENT_ID` and `ROMM_IGDB_CLIENT_SECRET`) or ScreenScraper (`ROMM_SCREENSCRAPER_USER` and `_PASSWORD`), then `./homelab install romm` again.
+3. **Scan** the library. Covers and details come from LaunchBox and Hasheous, which need no account; LaunchBox's games database is fetched each night at 4:30 AM, or at once from Administration › Tasks (*Update LaunchBox metadata*), and a full rescan then fills in what the first scan missed. For better descriptions, add IGDB too (a free Twitch developer app: its client ID and secret in Settings › `ROMM_IGDB_CLIENT_ID` and `ROMM_IGDB_CLIENT_SECRET`) or ScreenScraper (`ROMM_SCREENSCRAPER_USER` and `_PASSWORD`), then `./homelab install romm` again.
 4. Add each person as a user under Administration.
 
 Only play games you own; the homelab does not fetch ROMs.
@@ -44,7 +44,7 @@ In Home mode (the default), RomM is on the tailnet: it opens at home and away on
 - A Python (FastAPI) back end with a Vue web app, served by nginx inside the `romm` container on port 8080 (7676 on this Mac).
 - PostgreSQL in `romm-db` holds platforms, games, users, collections, and fetched details. It sits in the `romm-pgdata` volume, on the stack's private network only.
 - A Redis-compatible store runs inside the `romm` container (data in the `romm-redis` volume) and queues the background workers that scan and run scheduled tasks.
-- A scan walks `roms/<platform>` in the library, identifies each game by file name and hash, and fetches details and artwork from the metadata sources you have set (IGDB, ScreenScraper).
+- A scan walks `roms/<platform>` in the library, identifies each game by file name and hash, and fetches details and artwork from LaunchBox (its database, in the `romm-launchbox` volume), Hasheous (by the file's hash), and IGDB or ScreenScraper when set. Only a game's name or hash is sent.
 - In-browser play uses EmulatorJS (and Ruffle for Flash); saves and save states made in the browser are kept as assets.
 - `ROMM_AUTH_SECRET_KEY` signs sign-in sessions; `ROMM_DB_PASSWORD` is shared by both containers.
 

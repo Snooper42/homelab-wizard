@@ -22,6 +22,7 @@ networks:
 volumes:
   romm-pgdata:
   romm-redis:
+  romm-launchbox:
 
 services:
   romm:
@@ -41,6 +42,14 @@ services:
       IGDB_CLIENT_SECRET: ${ROMM_IGDB_CLIENT_SECRET:-}
       SCREENSCRAPER_USER: ${ROMM_SCREENSCRAPER_USER:-}
       SCREENSCRAPER_PASSWORD: ${ROMM_SCREENSCRAPER_PASSWORD:-}
+      # Covers and details with no account (the owner, Dec 21): LaunchBox's
+      # games database, fetched each night after the 4 AM update, and
+      # Hasheous, which knows a game by its file's hash. Each is sent a
+      # game's name or hash, nothing else.
+      LAUNCHBOX_API_ENABLED: "true"
+      ENABLE_SCHEDULED_UPDATE_LAUNCHBOX_METADATA: "true"
+      SCHEDULED_UPDATE_LAUNCHBOX_METADATA_CRON: "30 4 * * *"
+      HASHEOUS_API_ENABLED: "true"
       TZ: ${TZ:-UTC}
     ports:
       - ${BIND_IP:-127.0.0.1}:${ROMM_PORT:-7676}:8080
@@ -54,10 +63,13 @@ services:
       - ../../appdata/romm/assets:/romm/assets
       - ../../appdata/romm/config:/romm/config
       - romm-redis:/redis-data
+      # LaunchBox's database (SQLite), fetched again whenever it's gone:
+      # a volume on the runtime's own disk, not a folder shared from the Mac.
+      - romm-launchbox:/romm/launchbox
     depends_on: [romm-db]
     networks: [default, homelab]
     x-homelab:
-      rebuilds: [romm-redis]
+      rebuilds: [romm-redis, romm-launchbox]
       memory: 300
       releases: rommapp/romm
       name: RomM
