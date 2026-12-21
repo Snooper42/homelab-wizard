@@ -123,11 +123,12 @@ Architecture decisions and why they were made.
 **Trade-offs:** One more long-running process to keep healthy; a client falls back to its own follower, so nothing depends on it.
 **Since then (0.15):** the events, the containers, and the commands run in them go through the engine's own API (`internal/dockerapi`), with the `docker` CLI behind it; each change on `/v1/events` carries the Status read after it, and `/v1/cards` serves Status's cards once for every window and phone.
 
-## ADR-0015: A typed Preact frontend, compiled and committed
+## ADR-0015: A typed Preact frontend, compiled by esbuild
 
 **Context:** The frontend was one 2,000-line script building the page by hand: no types against the Go side, and every live change rebuilt whole screens (losing focus and typed values).
-**Decision:** TypeScript checked against types generated from the methods the app binds, and Preact components per screen, compiled by esbuild into `web/dist/app.js`. The built file is committed, so `go build` needs no Node; CI fails while it is out of date. Preact rather than React or a framework with its own build: 10 KB, the same model, and no runtime beyond the bundle.
-**Trade-offs:** A contributor changing the frontend needs Node for `make frontend`; Go-only work does not.
+**Decision:** TypeScript checked against types generated from the methods the app binds, and Preact components per screen, compiled by esbuild into `web/dist/app.js`. Preact rather than React or a framework with its own build: 10 KB, the same model, and no runtime beyond the bundle.
+**Changed (Dec 21, 2026):** the built file was committed at first, so `go build` needed no Node; two sessions working at once met in it on every pull request. `app.js` and `style.css` (joined from `web/src/styles`, a file per area) are built by make, CI, the releases and `./homelab` instead, and a Go build stops without them.
+**Trade-offs:** Building the CLI or the app from the repository needs Node as well as Go. Without Node, `./homelab` runs the CLI that ships with the desktop app; a folder the app made has the page built in it.
 
 ## ADR-0016: The watchdog heals once, then leaves it to a person
 

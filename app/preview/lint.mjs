@@ -8,6 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { styleParts } from '../../web/styles.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const dist = join(root, 'web', 'dist');
@@ -83,10 +84,12 @@ if (offBlock.length) {
 // custom property (--name: value) holds a colour itself. In web/src a
 // colour is written only where it is data, listed here with why.
 const colour = /#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/;
-const css = readFileSync(join(dist, 'style.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' '));
 const loose = [];
-for (const m of css.matchAll(/([\w-]+)\s*:\s*([^;{}]+)/g)) {
-  if (!m[1].startsWith('--') && colour.test(m[2])) loose.push(`web/dist/style.css:${css.slice(0, m.index).split('\n').length}: ${m[0].trim().slice(0, 80)}`);
+for (const { name, text } of styleParts()) {
+  const css = text.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' '));
+  for (const m of css.matchAll(/([\w-]+)\s*:\s*([^;{}]+)/g)) {
+    if (!m[1].startsWith('--') && colour.test(m[2])) loose.push(`web/src/styles/${name}:${css.slice(0, m.index).split('\n').length}: ${m[0].trim().slice(0, 80)}`);
+  }
 }
 const colourData = {
   'web/src/appearance.ts': 'works out the shades of an accent from it, against white, black, and the pages it is drawn on',

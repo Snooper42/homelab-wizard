@@ -12,7 +12,7 @@ The same order as the app's Setup screen and `./homelab setup`, which check each
 
 1. **Mac:** the power settings and login items ([Host](<Host.md>)); the awake job (scheduled jobs, below) keeps it from sleeping.
 2. **Runtime:** `brew install --cask orbstack` and turn on Start at login (Setup offers **Download OrbStack** or **Open OrbStack**).
-3. **Homelab folder:** Setup › **Set it up for me** makes `~/Homelab` from the files inside the app. Or `git clone <repo> ~/Homelab && cd ~/Homelab` (needs `brew install go`). Then `./homelab doctor`.
+3. **Homelab folder:** Setup › **Set it up for me** makes `~/Homelab` from the files inside the app. Or `git clone <repo> ~/Homelab && cd ~/Homelab` (needs `brew install go node`). Then `./homelab doctor`.
 4. **Start:** **Start the homelab** (`./homelab up`). It creates `.env` with generated secrets and starts the baseline. Copy the generated secrets into Vaultwarden once it exists.
 5. **Addresses on your tailnet:** **Set up the addresses** installs Tailscale and opens its sign-in page in the browser (no auth key needed; `./homelab tailnet login` does the same), then writes every app's https address (`./homelab tailnet setup`). In the Tailscale admin console › DNS, turn on HTTPS Certificates.
 6. **Password manager:** once Vaultwarden is installed, **Open sign-ups for 10 minutes** (`./homelab signups open`), create the accounts at its address from Home, and they close on their own (or `./homelab signups close`). Then **Two-step sign-in** for each account.

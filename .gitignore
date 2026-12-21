@@ -23,6 +23,11 @@ __pycache__/
 /app/app.exe
 # The redesign mocks' pages, drawn by make redesign (only their pictures are kept)
 /app/preview/redesign/html/
+# The page's script and stylesheet, built from web/src (make frontend)
+/web/dist/app.js
+/web/dist/style.css
+/web/dist/app.js.*
+/web/dist/style.css.*
 # The page's Finances projection, built with the CLI (make phone-finance-page)
 /web/dist/finance.wasm
 /web/dist/wasm_exec.js

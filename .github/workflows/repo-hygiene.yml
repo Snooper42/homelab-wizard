@@ -40,6 +40,8 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+      - name: The page, built from web/src
+        uses: ./.github/actions/frontend
       - name: The repository's own hygiene
         run: scripts/repo-hygiene.sh --check
 
@@ -59,6 +61,8 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+      - name: The page, built from web/src
+        uses: ./.github/actions/frontend
       - name: Start from the open weekly pull request, else from main
         run: |
           if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null; then

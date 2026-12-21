@@ -1,0 +1,30 @@
+#statusHeadline { grid-column:span 2; display:flex; flex-wrap:wrap; gap:10px 16px; align-items:flex-start; min-width:0; border-left:3px solid var(--ok); }
+#statusHeadline.warn { border-left-color:var(--warn); }
+#statusHeadline .headlinemain { flex:1 1 180px; min-width:0; overflow-wrap:anywhere; }
+#statusHeadline .headlineapps { flex:1 1 220px; min-width:0; list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; }
+#statusHeadline .headlineapps li { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:13px; }
+#statusHeadline .headlineapps .grow { flex:1 1 100px; min-width:0; display:flex; flex-direction:column; overflow-wrap:anywhere; }
+#statusHeadline .headlineapps strong { color:var(--text); }
+#statusHeadline .headlineapps .muted { font-size:12px; color:var(--muted); }
+#statusHeadline .headlineacts { display:flex; flex-wrap:wrap; gap:6px; }
+#statusHeadline .headlineacts .btn { width:auto; margin:0; padding:4px 10px; font-size:12px; }
+@container (max-width: 824px) { #statusHeadline { grid-column:1 / -1; } }
+#statusHeadline.slim { grid-column:1 / -1; display:flex; align-items:baseline; gap:8px; border:0; background:none; box-shadow:none; padding:0; margin:-4px 0 -2px; }
+#statusHeadline.slim .okmark { color:var(--ok); font-weight:700; }
+#statusHeadline.slim .value { font-size:15px; font-weight:600; color:var(--text); }
+#statusHeadline.slim .label { font-size:14px; color:var(--muted); }
+#statusHeadline.slim ~ .statuscard { grid-column:span 2; }
+html.companion #statusHeadline.slim ~ .statuscard { grid-column:span 1; }
+@container (max-width: 824px) { #statusHeadline.slim ~ .statuscard { grid-column:span 2; } }
+
+.groupmarks { display:inline-flex; vertical-align:middle; width:66px; margin:0 8px 0 2px; }
+.appmark.mini { width:26px; height:26px; border-radius:8px; font-size:12px; padding:3px; box-shadow:0 0 0 2px var(--panel); }
+.appmark.mini:not(.icon) { padding:0; background:var(--panel); border:1px solid var(--line); color:var(--muted); box-sizing:border-box; }
+.appmark.mini + .appmark.mini { margin-left:-6px; }
+table.grouped tr.grouphead .countpill { border-radius:999px; padding:2px 10px; font-weight:600; }
+table.grouped tr.grouphead .countpill.ok { background:var(--ok-soft); color:var(--ok); }
+table.grouped tr.grouphead .countpill.warn { background:var(--warn-soft); color:var(--warn); }
+table.grouped tr.grouphead .countpill:hover { filter:brightness(.95); }
+html.companion .groupmarks { margin-right:8px; }
+@container (max-width: 520px) { html:not(.companion) #status .groupmarks { display:none; } }
+

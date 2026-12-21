@@ -1,0 +1,202 @@
+.fmark.tidyicon { background:var(--fx-hue); color:var(--white); box-shadow:none; }
+.fmark.tidyicon svg { width:54%; height:54%; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+#tidyRoot > .seg { margin:0 0 16px; }
+.tidytodo .tidygain, .tidydone .tidygain { font-weight:700; font-size:15px; white-space:nowrap; margin-right:6px; }
+.tidydone .tidywhen { font-size:12px; white-space:nowrap; margin-right:4px; }
+.tidyclear { display:flex; align-items:center; gap:14px; padding:6px 0 2px; }
+.tidyclear strong { font-size:15px; }
+#tidy .seg { margin:0 0 16px; flex-wrap:wrap; }
+.tidycols { display:grid; grid-template-columns:minmax(0, 3fr) minmax(0, 2fr); gap:14px; align-items:start; }
+.tidycols > div > .card { margin-bottom:14px; }
+.tidybody > .card { margin-bottom:14px; }
+.tiles.facts.tidytiles { margin:0 0 14px; }
+.card.tidylib, .card.tidyjob { padding:14px 18px 12px; }
+.card.tidylib > .row:first-child, .card.tidyjob > .row:first-child { min-height:28px; }
+.card.tidylib > .row:first-child h2, .card.tidylib > h2:first-child, .card.tidyjob > .row:first-child h2 { margin:0; }
+#tidy .card > h2:first-child { margin:0; min-height:28px; display:flex; align-items:center; }
+#tidy .card > h2:first-child + * { margin-top:4px; }
+#tidy .card.alerts > .actions { margin-top:10px; }
+.tidyopen { background:none; border:0; padding:0; margin:0; font:inherit; color:inherit; letter-spacing:inherit; text-transform:inherit; display:inline-flex; align-items:center; gap:6px; cursor:default; border-radius:4px; }
+.tidyopen .chev { color:var(--muted); font-weight:400; }
+.tidyopen:hover, .tidyopen:hover .chev { color:var(--link); }
+.tidysteps.three { grid-template-columns:repeat(3, minmax(0, 1fr)); }
+.tidyfolder { font-size:12px; overflow-wrap:anywhere; }
+.card.tidylib.missing .tidyfolder { color:var(--warn); }
+.card.tidylib p { margin:6px 0 10px; }
+.tidysteps { list-style:none; display:grid; grid-template-columns:repeat(auto-fit, minmax(120px, 1fr)); gap:10px; margin:12px 0 14px; padding:0; }
+.tidysteps li { display:flex; gap:8px; align-items:flex-start; padding:10px; border:1px solid var(--line); border-radius:10px; background:var(--sunken); min-width:0; }
+.tidysteps li .grow { display:flex; flex-direction:column; min-width:0; font-size:13px; }
+.tidysteps li .muted { font-size:12px; }
+.tidysteps .num { flex:none; width:22px; height:22px; border-radius:50%; display:grid; place-items:center; font-size:12px; font-weight:600; background:var(--line); color:var(--muted); }
+.tidysteps li.done .num { background:var(--ok); color:var(--white); }
+.tidysteps li.now { border-color:var(--link); background:var(--accent-soft); }
+.tidysteps li.now .num { background:var(--primary); color:var(--primary-text); }
+.tidysteps li.now .muted { color:var(--text); }
+.card.tidyjob, #tidyRoot > .card.notice { margin:0 0 14px; }
+/* Tidy up now as one line (Overview only): a dot or a spinner, what it did, and its links; the details below it. */
+.card.tidybar { padding:10px 14px; }
+.tidybarline { display:flex; align-items:center; gap:10px; flex-wrap:wrap; min-width:0; }
+.tidybarline .muted { min-width:0; }
+.tidybarline .tidybarnow { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tidybarline > button.small { margin-left:auto; }
+.tidybarline .tidybartoggle { margin-left:auto; }
+.tidybarclose { all:unset; cursor:pointer; color:var(--muted); font-size:18px; line-height:1; padding:0 4px; border-radius:4px; }
+.tidybarclose:hover { color:var(--text); }
+.tidybarclose:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.tidybar .dot { width:9px; height:9px; border-radius:50%; flex:none; background:var(--ok); }
+.tidybar .dot.warn { background:var(--warn); } .tidybar .dot.bad { background:var(--bad); }
+.tidybar .spinner { width:12px; height:12px; flex:none; border-radius:50%; border:2px solid var(--line-strong); border-top-color:var(--accent); animation:tidyspin .8s linear infinite; }
+@keyframes tidyspin { to { transform:rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .tidybar .spinner { animation:none; } }
+.tidybardetails { margin-top:10px; }
+.tidybardetails .jobdetails { margin-top:8px; }
+.tidybardetails .jobdetails > button.small { margin:6px 0; }
+.card.tidyjob > .row:first-child .actions { display:flex; gap:8px; margin:0; }
+#tidyJob .jobdetails:not([open]) > summary::after { content:none; }
+#tidyRoot .card.fx-widget > p.fx-sub { margin:0; }
+@media (max-width: 520px) {
+  #tidy .seg { display:grid; grid-template-columns:repeat(3, 1fr); width:100%; box-sizing:border-box; }
+  #tidy .seg button { padding:6px 4px; }
+}
+.tidystep { margin:2px 0 8px; font-size:12px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); }
+.tidynow { margin:0 0 8px; overflow-wrap:anywhere; }
+.tidyplan, .tidykeep { margin:6px 0 14px; padding-left:22px; }
+.tidyplan li, .tidykeep li { margin:4px 0; }
+.tidycovers { display:inline-flex; align-items:center; gap:6px; margin-right:10px; color:var(--muted); }
+.tidycovers img, .tidycovers .nocover { width:36px; height:54px; object-fit:cover; border-radius:3px; border:1px solid var(--line); }
+.tidycovers .nocover { display:inline-grid; place-items:center; font-size:9px; text-align:center; background:var(--sunken); }
+.fx-board.tidytop { grid-template-columns:minmax(0, 2fr) minmax(0, 1fr); align-items:start; }
+.fx-board.tidybottom { grid-template-columns:minmax(0, 1fr) minmax(0, 1.4fr); }
+@container (max-width: 1040px) { .fx-board.tidytop, .fx-board.tidybottom { grid-template-columns:minmax(0, 1fr); } }
+.tidytodo > li:has(button.primary) { margin:2px -12px 8px; padding:16px 12px; border-radius:14px; background:var(--accent-soft); border-top:0; }
+.tidytodo > li:has(button.primary) + li { border-top:0; }
+.tidytodo > li:has(button.primary) .tidyicon { width:44px; height:44px; border-radius:12px; }
+.tidytodo > li:has(button.primary) .grow > strong { font-size:17px; letter-spacing:-.01em; }
+.tidytodo > li:has(button.primary) .grow::before { content:"Next up"; display:block; margin-bottom:3px; font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--link); }
+.tidytodo > li:has(button.primary) .tidygain { font-size:18px; }
+.tidyshelf { margin:var(--fin-gap) 0; }
+#tidyRoot .tidyshelf > h2 { margin:0 0 12px; font-size:18px; font-weight:700; letter-spacing:-.01em; }
+/* Six libraries: one row where they fit, else two rows of three, else three of two: never one left alone on a row. */
+.tidyshelf > ul { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; }
+/* A tile's covers, fanned at its right: albums and audiobooks square, posters and books 2:3 (the owner's Library hand-off). */
+.tidyshelf .tidytile { position:relative; min-height:150px; }
+/* An odd one out (seven sections) takes the whole last row, not half of it beside a gap. */
+.tidyshelf > ul > li:last-child:nth-child(odd) { grid-column:1 / -1; }
+/* A library's page: what could be tidier and the work under way on the left, genres, space and what was done on the right. */
+.tidydash { display:grid; grid-template-columns:minmax(0, 1.6fr) minmax(0, 1fr); gap:var(--fin-gap); align-items:start; margin-top:var(--fin-gap); }
+.tidydash.solo, .tidydash.sideonly { grid-template-columns:minmax(0, 1fr); }
+.tidydash > .tidymain { display:flex; flex-direction:column; gap:var(--fin-gap); min-width:0; }
+.tidydash > .tidymain > .card { margin:0; }
+@container (max-width: 1040px) { .tidydash { grid-template-columns:minmax(0, 1fr); } }
+/* Overview's right column: what can be undone, then the drive. */
+.tidyside { display:flex; flex-direction:column; gap:var(--fin-gap); min-width:0; }
+.tidyside > .card { margin:0; }
+.tidyshelf .tidytile:has(.tidyart) { padding-right:152px; }
+.tidyart { position:absolute; top:16px; right:16px; width:124px; height:118px; pointer-events:none; }
+.tidyart img { position:absolute; top:0; right:calc(var(--i) * 26px); width:68px; aspect-ratio:2 / 3; object-fit:cover; border-radius:6px; box-shadow:0 2px 8px var(--shade-18); outline:1px solid var(--shade-08); outline-offset:-1px; z-index:calc(3 - var(--i)); transform:rotate(calc((var(--i) - 1) * -4deg)); }
+.tidyart.square img { width:84px; aspect-ratio:1; top:10px; right:calc(var(--i) * 20px); }
+/* Games' box art whole, whatever its shape, on a quiet card. */
+.tidyart.contain img { width:72px; aspect-ratio:3 / 4; object-fit:contain; background:var(--panel); }
+/* On Games' own header, the box art sits in the row with the facts, not over them. */
+.tidyherorow .tidyart { position:relative; top:auto; right:auto; flex:none; height:104px; order:2; }
+.tidyherorow .tidyfacts { margin-left:auto; }
+/* Three figures across Overview's top. */
+.fx-board.tidykpis { grid-template-columns:repeat(3, minmax(0, 1fr)); margin:0 0 var(--fin-gap); }
+@container (max-width: 640px) { .fx-board.tidykpis { grid-template-columns:minmax(0, 1fr); } }
+/* Needs your OK's names open their library, and read as the row's name until hovered. */
+.tidyqueue .tidytodo li .grow > strong { cursor:pointer; }
+.tidyqueue .tidytodo li .grow > strong:hover { color:var(--link); text-decoration:underline; }
+/* Show, for a section hidden from Library: under the tiles, a few quiet buttons. */
+.tidyshelf .tidyhidden { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:12px 0 0; }
+/* A section whose folder isn't there, in the sidebar: dimmed, its words on hover and for VoiceOver. */
+nav .tidymenuitem.away:not(.on) { color:var(--muted); }
+/* Library's front page and Music (the owner's pick from Gemini's brief, Dec 20): Settings' boxes, a little denser, and
+   slim one-line bars for the work under way. */
+#tidy .tidyfront, #tidy .tidymusic { display:flex; flex-direction:column; min-width:0; }
+#tidy :is(.tidyfront, .tidymusic) .setgroup { margin:0 0 18px; }
+#tidy :is(.tidyfront, .tidymusic) .boxrow { min-height:38px; padding:5px 12px; font-size:13px; }
+#tidy :is(.tidyfront, .tidymusic) .boxrow .tidyicon { width:22px; height:22px; border-radius:6px; margin:0; flex:none; }
+#tidy :is(.tidyfront, .tidymusic) .boxrow .tidyicon svg { width:13px; height:13px; }
+#tidy :is(.tidyfront, .tidymusic) .boxend { gap:10px; font-variant-numeric:tabular-nums; }
+#tidy .tidyneedsgo { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:6px; }
+#tidy .tidywaiting { min-width:16px; text-align:right; color:var(--text); font-weight:600; }
+#tidy .tidyhidden { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:-8px 0 18px 12px; }
+.tidystrip, .tidyswap { display:flex; align-items:center; gap:10px; min-height:38px; padding:5px 12px; margin:0 0 18px; border-radius:10px; background:var(--panel); box-shadow:0 0 0 .5px var(--shade-1), 0 1px 2px var(--shade-04); font-size:13px; box-sizing:border-box; }
+.tidystrip .tidyicon { width:22px; height:22px; border-radius:6px; margin:0; flex:none; }
+.tidystrip .tidyicon svg { width:13px; height:13px; }
+.tidystrip .small, .tidyswap .small { width:auto; margin:0; }
+.tidystrip > .grow { flex:1; min-width:0; }
+.tidyswap { gap:16px; flex-wrap:wrap; font-size:12px; }
+.tidyswapstep { display:inline-flex; align-items:center; gap:7px; font-weight:600; }
+.tidyswapstep.now { font-weight:400; }
+.tidyswapnum { display:inline-grid; place-items:center; width:18px; height:18px; border-radius:50%; background:var(--ok); color:var(--white); font-size:11px; font-weight:700; flex:none; }
+.tidyswapstep.now .tidyswapnum { background:var(--accent); }
+.tidyswapgo { margin-left:auto; }
+/* Every album: a table of 34-pixel rows, a small cover first; figures right-aligned in tabular numbers. */
+.tidypair { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap:0 18px; align-items:start; }
+.tidyalbumsbar { display:flex; justify-content:flex-end; margin:0 0 8px; }
+.tidytable { background:var(--panel); border-radius:10px; box-shadow:0 0 0 .5px var(--shade-1), 0 1px 2px var(--shade-04); font-size:13px;
+  /* The albums scroll inside the table, sized to the window, its headings staying put: the page itself fits one screen. */
+  overflow:auto; }
+.tidythead { position:sticky; top:0; z-index:1; background:var(--panel); }
+.tidytr { display:grid; grid-template-columns:28px minmax(0, 2fr) minmax(0, 1.5fr) 56px 64px 76px; gap:12px; align-items:center; height:34px; padding:0 12px; }
+.tidytr > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tidytr .t { font-weight:500; }
+.tidytr .r { text-align:right; font-variant-numeric:tabular-nums; }
+.tidytr:not(.tidythead):nth-child(even) { background:color-mix(in srgb, var(--muted) 5%, transparent); }
+.tidythead { height:28px; border-bottom:.5px solid var(--line); }
+.tidyth { all:unset; font-size:11px; font-weight:600; color:var(--muted); cursor:pointer; white-space:nowrap; }
+.tidyth.r { text-align:right; } span.tidyth { cursor:default; }
+.tidyth.on { color:var(--text); }
+.tidyth:focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:3px; }
+.tidythumb { display:block; width:26px; height:26px; border-radius:4px; object-fit:cover; background:var(--sunken); }
+.tidyempty { margin:0; padding:12px; }
+.tidypager { display:flex; justify-content:space-between; align-items:center; gap:8px; margin:8px 2px 18px; font-size:12px; }
+.tidypager .small { width:auto; margin:0 0 0 6px; }
+.tidyalbums { margin:0 0 18px; }
+.tidyalbums:has(.tidypager) { margin-bottom:0; }
+/* A library's More menu, under its button in the toolbar. */
+.tidymore { position:relative; display:inline-flex; }
+.tidymoremenu { position:absolute; top:calc(100% + 4px); right:0; z-index:20; min-width:180px; margin:0; padding:4px; list-style:none; border-radius:8px; background:var(--panel); box-shadow:0 0 0 .5px var(--shade-14), 0 8px 24px var(--shade-14); }
+.tidymoremenu button { all:unset; display:block; box-sizing:border-box; width:100%; padding:6px 10px; border-radius:5px; font-size:13px; color:var(--text); cursor:pointer; }
+.tidymoremenu button:hover, .tidymoremenu button:focus-visible { background:var(--accent); color:var(--white); }
+.tidymoremenu button:disabled { color:var(--muted); background:none; cursor:default; }
+/* How many things wait in each library: a plain number, not a badge (the owner, Nov 28: no excess badges). */
+nav .tidymenuitem .total { margin-left:auto; font-size:12px; color:var(--nav-muted); font-variant-numeric:tabular-nums; }
+nav .tidymenuitem.on .total { color:inherit; }
+.tidystanding .tidystandingacts { display:flex; flex-wrap:wrap; gap:8px; }
+@media (max-width: 600px) { .tidyshelf > ul { grid-template-columns:minmax(0, 1fr); } }
+.tidyshelf > ul > li .muted, .tidyshelf > ul > li small { overflow-wrap:normal; word-break:keep-all; }
+.tidyshelf > ul > li { display:flex; min-width:0; }
+.tidytile { flex:1; min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:4px; margin:0; padding:16px; border:0; border-radius:var(--fin-radius); background:color-mix(in srgb, var(--fx-hue) 12%, var(--panel)); color:var(--text); font:inherit; text-align:left; box-shadow:none; }
+.tidytile:hover { background:color-mix(in srgb, var(--fx-hue) 18%, var(--panel)); }
+.tidytile .tidyicon { width:36px; height:36px; border-radius:10px; margin-bottom:8px; }
+.tidytilename { font-size:16px; font-weight:700; letter-spacing:-.01em; }
+.tidytilefacts { font-size:13px; }
+.tidymeter { display:block; width:100%; height:6px; margin-top:10px; border-radius:3px; background:color-mix(in srgb, var(--fx-hue) 24%, var(--panel)); overflow:hidden; }
+.tidymeter > span { display:block; height:100%; border-radius:3px; background:var(--fx-hue); }
+.tidytilenext { margin-top:auto; padding-top:8px; font-size:13px; line-height:1.4; overflow-wrap:anywhere; }
+.tidytile.away { background:var(--panel); box-shadow:inset 0 0 0 1.5px var(--line-strong); }
+.tidytile.away .tidyicon { background:var(--line); color:var(--text); }
+.tidytile.away .tidytilefacts { color:var(--warn); }
+#tidyRoot .card.fx-widget.tidyhero { background:color-mix(in srgb, var(--fx-hue) 10%, var(--panel)); }
+#tidyRoot .card.fx-widget.tidyhero > h2, #tidyRoot .card.fx-widget.tidyhero > .row h2 { display:flex; align-items:center; gap:12px; font-size:20px; font-weight:700; }
+.tidyhero h2 .tidyicon { width:36px; height:36px; border-radius:10px; }
+.tidyherorow { display:flex; justify-content:space-between; align-items:flex-end; gap:12px 24px; flex-wrap:wrap; }
+.tidyhero .tidyfolder { color:var(--text); font-size:13px; }
+/* The header card's heading is the library's folder (the page's title names it). */
+.tidyhero h2 .tidyfolder { font-size:15px; font-weight:600; min-width:0; overflow-wrap:anywhere; }
+.tidyfacts { display:flex; gap:12px 28px; flex-wrap:wrap; margin:0; }
+.tidyfacts dt { font-size:12px; }
+.tidyfacts dd { margin:2px 0 0; font-size:22px; font-weight:700; font-variant-numeric:tabular-nums; }
+.tidysteps.tidytrack { margin:2px 0 0; grid-template-columns:repeat(auto-fit, minmax(min(100%, 120px), 1fr)); }
+.tidytrack li { background:var(--panel); border-color:transparent; }
+.tidytrack li .muted { color:var(--text); }
+.tidysteps .num svg { width:13px; height:13px; fill:none; stroke:currentColor; stroke-width:3; stroke-linecap:round; stroke-linejoin:round; }
+label.switch { display:inline-flex; align-items:center; gap:6px; font-size:13px; white-space:nowrap; cursor:pointer; }
+@media (max-width: 960px) {
+  .tidycols { grid-template-columns:minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .tidysteps, .tidysteps.three { grid-template-columns:minmax(0, 1fr); }
+}

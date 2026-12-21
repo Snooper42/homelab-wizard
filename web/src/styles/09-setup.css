@@ -1,0 +1,27 @@
+.notes .release pre { white-space:pre-wrap; margin:6px 0; font:inherit; font-size:13px; color:var(--muted); max-height:14em; overflow:auto; }
+.notes .actions { margin-top:8px; }
+
+.tiles.health { margin:0 0 18px; }
+.tiles.health .tile { display:flex; flex-direction:column; min-width:0; }
+#healthTiles .tile .value { display:flex; align-items:center; font-family:inherit; font-size:16px; font-weight:600; letter-spacing:0; line-height:1.3; margin-top:4px; }
+.tiles.health .sub { display:block; min-height:0; font-size:12.5px; line-height:1.4; }
+.tiles.health .sub .storagebar { display:block; height:5px; margin:3px 0 5px; }
+.tiles.health .sub button { display:block; margin-top:8px; }
+.finishhead { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; margin:18px 0 10px; }
+#setup .finishhead h2 { margin:0; font-size:15px; }
+.finishhead .meter { flex:1 1 120px; min-width:80px; margin:0; }
+.finishhead .meter[hidden] { display:none; }
+.checklist > li { grid-template-columns:auto minmax(0,1fr) auto auto; }
+.checklist .sub.detail { margin-top:4px; color:var(--text); }
+.checklist .more { align-self:center; color:var(--muted); }
+.checklist .more .icon { transition:transform .15s; }
+.checklist li.open .more .icon { transform:rotate(90deg); }
+.checklist > li.grouphead { display:block; padding:12px 4px 2px; margin:0; border:0; background:none; box-shadow:none; font-size:12px; font-weight:600; color:var(--muted); }
+.checklist > li.fold, .checklist > li.alldone { align-items:center; }
+.checklist > li.fold .title { color:var(--muted); font-weight:600; }
+.checklist > li.fold .names { font-size:12.5px; }
+.checklist > li.fold .mark .icon, .checklist > li.alldone .mark .icon { width:12px; height:12px; }
+.checklist > li.fold.done .mark, .checklist > li.alldone .mark { background:var(--ok); border-color:var(--ok); color:var(--white); }
+.checklist > li.alldone .title { font-weight:600; }
+html:is(.os-mac, .os-windows, .os-linux) .checklist > li.grouphead { padding:10px 14px 4px; border-top:0; }
+html:is(.os-mac, .os-windows, .os-linux) .checklist > li.fold, html:is(.os-mac, .os-windows, .os-linux) .checklist > li.alldone { background:var(--sunken); }

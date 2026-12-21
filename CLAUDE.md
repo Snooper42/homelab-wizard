@@ -4,7 +4,7 @@ Read this first, every session. The owner gives the task. A session hands off to
 
 **People work here too.** Collaborators (Javi, jferrer-go on GitHub, and others the owner invites) may work on anything. Before a session starts, it lists the open pull requests from people and doesn't edit the files they change.
 
-At most two sessions work at once, each in its own part of the code: **Lane A**, the system side (storage, Home, Settings, the watchdog, backups), and **Lane B**, Library and Finances. Anything both need goes in a small pull request of its own. No session creates a scheduled task that starts new sessions. If another session is working in your lane, stop and tell the owner.
+At most two sessions work at once, each in its own part of the code: **Lane A**, the system side (storage, Home, Settings, the watchdog, backups), and **Lane B**, Library and Finances. Anything both need goes in a small pull request of its own ("Who owns what", below). No session creates a scheduled task that starts new sessions. If another session is working in your lane, stop and tell the owner.
 
 ## Pull requests
 
@@ -53,13 +53,28 @@ Every question for the owner goes through the pop-up question tool (`AskUserQues
 9. **The checks every pull request passes:** `go test -race -timeout 30m ./...` and `cd app && go test -race -timeout 30m ./...`, `go vet ./...` (and `-tags forreal`), `make coverage` against `coverage-floors.txt`, `make security` (govulncheck and gosec), `go run ./cmd/homelab --root . validate`, and every CI job on the pull request.
 10. **Never commit to main directly.** No model name in a commit, a pull request, or a file.
 
+## Who owns what
+
+| | Lane A (the system side) | Lane B (Library and Finances) |
+|---|---|---|
+| Screens (`web/src`) | `status`, `settings`, `backups`, `updates`, `choose`, `setup`, `welcome`, `phone`, `mirror` | `tidy`, `finances` |
+| Styles (`web/src/styles`) | `*-home`, `*-store`, `*-setup`, `*-settings`, `*-backups`, `*-mirror` | `*-library`, `*-finances` |
+| Engine | the system packages in `internal/`, `cmd/homelab`, CI | `tools/media/`, `internal/finance`, `internal/simplefin`, `internal/cli/servecmd/serve_library.go` |
+| Also | `apple-client/`, the catalog (`compose/`, `stacks/`, `services/`) | the Library and Finances smokes |
+| Known Issues numbers | ISSUE-0104 to 0199 | ISSUE-0200 to 0299 |
+
+- **Shared ground:** `web/src/parts`, `web/src/app.ts`, `*-shared.css` and everything else in `web/src`. A change there is a small pull request of its own, merged before the screen work that needs it.
+- **Known Issues and CHANGELOG:** add only at your own lane's marker or table.
+- **`coverage-floors.txt`:** your own packages, and only upward. **`layoutScreens`:** add your own lines, never reorder.
+- **`web/dist/app.js` and `style.css`** are built, never committed. A new rule goes in your area's last part of `web/src/styles`.
+- A catalog change Lane B needs is made by Lane A.
+
 ## Scope freeze
 
 Frozen until the owner lifts it here. Fix only a critical security or data-loss bug in them:
 
-- The iOS and iPadOS app (`apple-client/`): on hold. No work on it, and no pictures of it retaken.
 - Ollama log explanations (`internal/explain`).
-- New catalog apps (`compose/`, `stacks/`, `services/`), except CouchDB for Obsidian LiveSync, Decypharr for TorBox streaming, and slskd and DroppedNeedle for music requests.
+- New catalog apps (`compose/`, `stacks/`, `services/`), except CouchDB for Obsidian LiveSync, Decypharr for TorBox streaming, slskd and DroppedNeedle for music requests, and Calibre-Web Automated in place of Calibre-Web.
 
 ## Decided
 

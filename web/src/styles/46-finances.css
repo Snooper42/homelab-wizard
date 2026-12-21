@@ -1,0 +1,6 @@
+/* Finances › Collection: "15 cards," and "prices from Dec 13" each kept whole, so a narrow title wraps between them, never
+ * a date's number alone (the owner, Dec 19). */
+.fx-collcount > span { white-space:nowrap; }
+.fx-cardsort { font:inherit; font-size:13px; min-height:30px; padding:4px 8px; border:1px solid var(--line-strong); border-radius:8px; background:var(--panel); color:var(--text); }
+.fx-cardsort:focus { outline:2px solid var(--fin-accent); outline-offset:0; border-color:var(--fin-accent); }
+

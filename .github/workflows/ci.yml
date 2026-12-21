@@ -126,6 +126,8 @@ jobs:
         with:
           go-version-file: app/go.mod
           cache-dependency-path: app/go.sum
+      - name: The page, built from web/src
+        uses: ./.github/actions/frontend
       # The runners' Azure mirror has been taking tens of seconds a package:
       # the downloads are kept between runs, so only a changed package list
       # fetches again, and Ubuntu's own archive is asked first.
@@ -233,6 +235,8 @@ jobs:
           cache-dependency-path: |
             go.sum
             app/go.sum
+      - name: The page, built from web/src
+        uses: ./.github/actions/frontend
       - name: The CLI and the engine
         run: go test ./...
       - name: The desktop app

@@ -1,0 +1,21 @@
+/* The split storage bar at Home's and Analytics' size: as thin as the other bars there, ends rounded, the legend on one line in Analytics. */
+.storagebar.parts.thin { height:8px; margin:0; gap:1px; border-radius:999px; overflow:hidden; }
+.ovmachine .ovbar .storagebar.parts.thin { flex:1; min-width:40px; }
+#antDisk .antfoot .storagebar.parts.thin { flex:1; }
+#antDisk .antline .dlegend { margin:0; display:inline-flex; gap:2px 14px; }
+#antDisk .antline .dlegend li { gap:5px; }
+#antDisk .antline .dlegend .dot { margin:0; }
+/* Fix it, Update apps and Remove old containers: the buttons stand clear of the rows above them (the owner, Dec 20: 2px). */
+#cliPanel:has(.fixrows, .fixclear, .updrows) #cliActions { margin-top:14px; }
+
+/* The restore test's Copy log beside Done, not in the middle of the row. */
+#backupCopy { margin-left:auto; }
+#backupCopy + #backupDone { margin-left:-4px; }
+
+/* A job at work before it can say how far: a moving bar, not its log (the owner, Dec 20). A job that didn't finish says
+ * so in words, without a red rule across the panel. */
+.progress.busy .fill { width:30% !important; animation:job-busy 1.4s ease-in-out infinite; }
+@keyframes job-busy { 0% { transform:translateX(-100%); } 100% { transform:translateX(340%); } }
+@media (prefers-reduced-motion: reduce) { .progress.busy .fill { animation:none; width:100% !important; opacity:.45; } }
+.progress.failed .track { display:none; }
+.progress.failed .step { color:var(--bad); margin-top:0; }

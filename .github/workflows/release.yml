@@ -26,6 +26,8 @@ on:
       - "tools/media/**"
       - "go.mod"
       - "go.sum"
+      # Preact and esbuild, which the page is built with.
+      - "package-lock.json"
       - "VERSION"
       - ".github/workflows/release.yml"
   workflow_dispatch:
@@ -97,6 +99,8 @@ jobs:
         with:
           go-version-file: app/go.mod
           cache-dependency-path: app/go.sum
+      - name: The page, built from web/src
+        uses: ./.github/actions/frontend
       - name: Build the app (Apple Silicon and Intel) and the CLI
         run: |
           go install "$WAILS"
@@ -220,6 +224,8 @@ jobs:
         with:
           go-version-file: app/go.mod
           cache-dependency-path: app/go.sum
+      - name: The page, built from web/src
+        uses: ./.github/actions/frontend
       - name: Make sure NSIS is installed
         run: |
           command -v makensis || choco install nsis -y --no-progress
@@ -324,6 +330,8 @@ jobs:
         with:
           go-version-file: app/go.mod
           cache-dependency-path: app/go.sum
+      - name: The page, built from web/src
+        uses: ./.github/actions/frontend
       - name: Install GTK, WebKitGTK, and the packaging tools
         # Microsoft's package source is the runners' own and none of these come from it; when it refuses, the update fails.
         run: |

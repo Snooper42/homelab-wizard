@@ -1,0 +1,31 @@
+/* An app to add (UI PR 2): the plan grows with the page, no box of its own that scrolls, and not held at the top, so all
+   of it can be reached; Install sits under the plan's summary, above the settings, in view as the page opens. */
+#storePlan { position:static; }
+:is(#storePlan, #installBody) aside.plan { max-height:none; overflow:visible; }
+aside.plan #installBtn { margin:10px 0 4px; }
+aside.plan #inputs:not(:empty) { margin-top:14px; padding-top:12px; border-top:1px solid var(--line); }
+aside.plan .inputshead { display:flex; align-items:center; gap:8px; margin:0 0 8px; font-size:14px; }
+aside.plan .inputshead .pill { font-size:11px; }
+#inputs .fieldhead { display:flex; align-items:center; gap:6px; }
+#inputs .iconbtn.info { width:20px; height:20px; padding:0; border:0; background:none; color:var(--muted); font-size:13px; line-height:20px; border-radius:50%; }
+#inputs .iconbtn.info:hover, #inputs .iconbtn.info[aria-expanded="true"] { color:var(--link); }
+#inputs .field.setrow { display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--line); }
+#inputs .field.setrow .fieldName { flex:1 1 auto; min-width:0; }
+#inputs .setstate { display:inline-flex; align-items:center; gap:4px; font-size:13px; }
+#inputs .setstate .icon { width:14px; height:14px; }
+.planRunning { color:var(--text); }
+/* In the narrow Plan card, an app with its state (Immich · Running) takes the row; a bare name keeps two to a row. */
+#storePlan .planRunning { grid-template-columns:minmax(0, 1fr); } #storePlan .planApps li { min-width:0; }
+
+/* An installed app's page (UI PR 3): Stop's ▾ (Stop for a while) joined to it, as one control. */
+.btngroup > .menuwrap > .btn.caret { border-radius:0 8px 8px 0; margin-left:-1px; padding-left:8px; padding-right:8px; }
+.btngroup > .btn:has(+ .menuwrap) { border-radius:0; }
+#appUpdates .version { font-variant-numeric:tabular-nums; color:var(--text); }
+#appUpdates .updwhen.busy { opacity:.6; pointer-events:none; }
+/* Update's sheet: what it runs now and the newest, as two values (UI PR 3); the why on hover. */
+.notes .notesfacts { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; margin:0 0 12px; }
+.notes .notesfacts div { min-width:0; }
+.notes .notesfacts dt { font-size:12px; color:var(--muted); }
+.notes .notesfacts dd { margin:2px 0 0; font-size:17px; font-weight:600; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.notes .notesfacts dd[title] { cursor:help; }
+

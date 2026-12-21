@@ -1,0 +1,94 @@
+.fx-accttitle { display:flex; flex-wrap:wrap; align-items:center; gap:12px 14px; }
+.fx-accttitle .grow { flex:1 1 160px; min-width:0; }
+.fx-account .fx-accttitle h2 { margin:0; font-size:24px; font-weight:700; line-height:1.2; }
+.fx-accttitle p { margin:2px 0 0; font-size:13px; }
+.fx-accttitle .actions { display:flex; flex-wrap:wrap; gap:8px; }
+.fx-acctbalance .fx-statmain { flex-wrap:wrap; gap:10px 28px; }
+.fx-acctmonth { display:flex; flex-wrap:wrap; gap:6px 28px; margin:0; }
+.fx-acctmonth dt { font-size:12px; color:var(--muted); }
+/* Accounts: each account's last 90 days as a line, before its balance. */
+.fx-accttrend { display:inline-flex; align-items:center; margin:0 12px 0 8px; }
+.fx-accttrend .spark { width:96px; height:24px; color:var(--muted); }
+/* A register: the balance after each, under its amount. */
+.fx-register .fx-runbal { font-variant-numeric:tabular-nums; }
+.fx-register .fx-more, .fx-acctcoming .fx-more { margin:10px 0 0; text-align:center; }
+.fx-acctmonth dd { margin:2px 0 0; font-weight:700; font-size:16px; }
+.fx-loanfacts { display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:12px 20px; margin:0 0 8px; }
+.fx-loanfacts dt { font-size:12px; color:var(--muted); }
+.fx-loanfacts dd { margin:2px 0 0; font-size:17px; font-weight:700; }
+.fx-loanfacts dd .muted { font-size:12px; font-weight:400; }
+.fx-loanask { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:6px 8px; font-size:12px; }
+.fx-loanoffer, .fx-loanpick { margin:4px 0 12px; padding:10px 12px; border-radius:12px; background:var(--fin-accent-soft); }
+.fx-loanoffer .fx-sub, .fx-loanpick .fx-sub { margin:0 0 4px; }
+.fx-watch { margin-top:18px; padding-top:14px; border-top:1px solid var(--line); }
+.fx-watchhead { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:8px 16px; }
+.fx-watchhead h3 { margin:0; font-size:15px; }
+.fx-watchhead .fx-sub { margin:2px 0 0; }
+.fx-watchadd { display:flex; flex-wrap:wrap; align-items:flex-end; gap:8px 10px; margin:10px 0; padding:10px 12px; border-radius:12px; background:var(--fin-accent-soft); }
+.fx-watchadd .fx-rows { flex-basis:100%; }
+.fx-watch .fx-change { font-size:12px; white-space:nowrap; margin:0 6px; }
+.fx-arrange { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px 10px; margin:0 0 10px; }
+.fx-arrangehint { flex:1 1 280px; font-size:13px; color:var(--fin-accent-ink); background:var(--fin-accent-soft); padding:8px 12px; border-radius:10px; }
+.fx-board.arranged { grid-template-columns:repeat(6, minmax(0, 1fr)); }
+.fx-board.arranged > .fx-slot { display:flex; flex-direction:column; gap:8px; min-width:0; grid-column:span 3; }
+.fx-board.arranged > .fx-slot.w-third { grid-column:span 2; }
+.fx-board.arranged > .fx-slot.w-full { grid-column:1 / -1; }
+.fx-board.arranged > .fx-slot > .card { flex:1; margin:0; }
+.fx-board.arranged > .fx-slot:not(:has(.card)) { display:none; }
+/* A narrower page: a third or a half takes half the row, then the whole row, whatever width was picked (each named, so
+ * it outranks .w-third and .w-full above: a third kept three across in a split window, a letter a line). */
+@container (max-width: 860px) { .fx-board.arranged > .fx-slot:is(.w-third, .w-half) { grid-column:span 3; } }
+@container (max-width: 620px) { .fx-board.arranged > .fx-slot:is(.w-third, .w-half, .w-full) { grid-column:1 / -1; } }
+.fx-board.editing > .fx-slot > .card { outline:2px dashed var(--fin-accent); outline-offset:2px; }
+.fx-board.editing > .fx-slot.dragging { opacity:.5; }
+.fx-slotbar { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.fx-slotbar .grow { flex:1; }
+.fx-handle { cursor:grab; color:var(--muted); font-size:16px; letter-spacing:-2px; padding:2px 6px; user-select:none; }
+.fx-widths { display:inline-flex; gap:4px; }
+.fx-slotbar .fx-widths button.small.on { background:var(--fin-accent-soft); color:var(--fin-accent-ink); border-color:var(--fin-accent); font-weight:700; }
+.fx-hiddencards { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:var(--fin-gap); padding:12px 14px; border:1px dashed var(--line-strong); border-radius:12px; }
+@media (prefers-color-scheme: dark) and (prefers-contrast: no-preference) {
+  main:has(> #finances.active), main:has(> #tidy.active) { background:var(--fin-night); }
+  #finances, #tidy { --panel:var(--fin-night-card); --sunken:var(--fin-night-sunken); --line:var(--fin-night-line); --line-strong:var(--fin-night-line-strong); }
+  #finances .card, #tidy .card { box-shadow:none; border-color:var(--fin-night-line); }
+}
+.finform .ruleopts { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; margin:-4px 0 8px 26px; }
+.finform .ruleopts input:not([type]) { width:14em; }
+.rulelist { list-style:none; margin:0; padding:0; }
+.rulelist li { display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--line); }
+.rulelist .rulefields { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; }
+.rulelist .rulefields input:not([type]) { width:12em; }
+.swipehint { position:fixed; top:50%; z-index:50; width:40px; height:40px; margin-top:-20px; border-radius:50%; display:grid; place-items:center; font-size:26px; line-height:1; color:var(--text); background:var(--panel); border:1px solid var(--line); box-shadow:var(--shadow); pointer-events:none; animation:swipehint .5s ease-out forwards; }
+.swipehint.back { left:16px; } .swipehint.forward { right:16px; }
+@keyframes swipehint { from { opacity:1; } to { opacity:0; } }
+@media (prefers-reduced-motion: reduce) { .swipehint { animation:none; opacity:.8; } }
+.fx-private { padding:14px 16px; margin:0 0 14px; max-width:640px; }
+.fx-private h2 { margin:0 0 6px; font-size:17px; }
+.fx-private p { margin:6px 0; }
+.fx-private .field { display:block; margin-top:8px; }
+.fx-private textarea { width:100%; box-sizing:border-box; }
+.fx-privatebtns { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; margin-top:10px; }
+.fx-privatebtns button.primary.small, .fx-private form button.primary.small { margin-top:0; }
+.fx-private form button.primary.small { margin-top:10px; }
+.fx-code { display:grid; grid-template-columns:repeat(auto-fill, minmax(110px, 1fr)); gap:4px 12px; margin:10px 0; padding-left:28px; font-family:var(--mono, ui-monospace, monospace); font-size:15px; }
+.fx-privateon { display:flex; gap:10px; align-items:baseline; margin:0 0 10px; color:var(--muted); font-size:13px; }
+.fx-household { padding:14px 16px; margin:14px 0; max-width:640px; }
+.fx-householdhead { display:flex; justify-content:space-between; align-items:baseline; gap:12px; }
+.fx-household h2 { margin:0; font-size:17px; }
+.fx-household h3 { margin:12px 0 4px; font-size:13px; color:var(--muted); font-weight:600; }
+.fx-household ul { list-style:none; margin:0; padding:0; }
+.fx-household li { display:grid; grid-template-columns:1fr auto auto; gap:4px 12px; padding:5px 0; align-items:baseline; }
+.fx-household li strong { font-variant-numeric:tabular-nums; }
+.fx-household li.fx-householdbudget { grid-template-columns:1fr auto; }
+.fx-householdbar { grid-column:1 / -1; height:6px; border-radius:3px; background:var(--line); overflow:hidden; }
+.fx-householdbar span { display:block; height:100%; background:var(--primary); }
+.fx-privateaway { flex-basis:100%; }
+.fx-privateon { flex-wrap:wrap; }
+.fx-privatesaid { max-width:640px; margin:0 0 10px; }
+.fx-trackline { margin: 18px 4px 6px; padding-top: 12px; border-top: 1px dashed var(--line); }
+
+.fx-board > .fx-figurerow { grid-column:1 / -1; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:var(--fin-gap); }
+@container (max-width: 900px) { .fx-board > .fx-figurerow { grid-template-columns:repeat(2, minmax(0, 1fr)); } .fx-board > .fx-figurerow > :last-child { grid-column:1 / -1; } }
+@container (max-width: 600px) { .fx-board > .fx-figurerow { grid-template-columns:minmax(0, 1fr); } }
+.fx-txsum .fx-stats { grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:16px 32px; }
+.fx-txsum .card-figure { justify-content:flex-start; gap:8px 16px; flex-wrap:wrap; }

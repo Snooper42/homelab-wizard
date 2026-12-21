@@ -125,11 +125,11 @@ You are done when every step of Setup is ticked and every app on **Home** is run
 
 Every build carries the `homelab` CLI, so nothing else is needed. What each contains: [Releasing](docs/Releasing.md#each-platforms-build). Building it yourself: [app/README.md](app/README.md).
 
-Prefer the command line? The same homelab from git, shown here on a Mac (on Linux, install Docker and Go from your package manager; on Windows, use `homelab.cmd`):
+Prefer the command line? The same homelab from git, shown here on a Mac (on Linux, install Docker, Go and Node from your package manager; on Windows, use `homelab.cmd`):
 
 ```bash
 brew install --cask orbstack     # then OrbStack › Settings › Start at login
-brew install go                  # ./homelab builds itself on first run
+brew install go node             # ./homelab builds itself on first run
 git clone https://github.com/Snooper42/homelab-wizard.git ~/Homelab
 cd ~/Homelab
 ./homelab doctor                 # checks the machine, the runtime, and the settings

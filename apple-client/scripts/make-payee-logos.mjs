@@ -9,8 +9,8 @@
 // It reads web/src/finances/logos.ts (the brands: simple-icons, CC0),
 // Mark.tsx (how a name finds its brand, and the icons for what a payment
 // is for), payees.ts (a bank's wording made a person's), hues.ts and
-// web/dist/style.css (the category colours), by compiling them with the
-// frontend's own esbuild, and writes:
+// web/src/styles (the category colours; joined, the page's style.css), by
+// compiling them with the frontend's own esbuild, and writes:
 //
 //   Shared/Resources/PayeeLogos.json   the app's copy: brands, the rules
 //                                      that match a payee to one, colours
@@ -25,6 +25,7 @@ import { build } from 'esbuild';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { joinStyles } from '../../web/styles.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const client = join(here, '..');
@@ -205,7 +206,7 @@ const written = (segs) => segs.map(([c, ...n]) => c + n.map(num).join(' ')).join
 // Colours, from style.css: the first :root block is the light look, the
 // one under prefers-color-scheme: dark the dark look.
 
-const css = readFileSync(join(repo, 'web', 'dist', 'style.css'), 'utf8');
+const css = joinStyles();
 const lightBlock = css.match(/:root\s*\{([\s\S]*?)\n\}/)[1];
 const darkBlock = css.match(/@media \(prefers-color-scheme: dark\)\s*\{\s*:root\s*\{([\s\S]*?)\n {2}\}/)[1];
 const token = (block, name) => {

@@ -1,0 +1,8 @@
+/* Store: a Works with row keeps its look after a click (no box left round it once its page is back), its name with a
+ * running partner's state; the head's words wrap in their own column, never under Install (the owner, Dec 20). */
+.storeapp:focus:not(:focus-visible) { outline:none; }
+.storeappname { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
+.storeappstate { font-size:12px; font-weight:500; }
+.storehead .who > div { min-width:0; flex:1 1 auto; }
+.storehead .lead { overflow-wrap:anywhere; }
+

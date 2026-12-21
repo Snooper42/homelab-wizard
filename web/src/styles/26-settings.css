@@ -1,0 +1,28 @@
+.sidemenu:empty { display:none; }
+nav:not(:has(> button[data-screen="status"].active)) #statusSide, nav:not(:has(> button[data-screen="backups"].active)) #backupsSide,
+nav:not(:has(> button[data-screen="choose"].active)) #chooseSide, nav:not(:has(> button[data-screen="setup"].active)) #setupSide { display:none !important; }
+html:not(.companion) nav, html:not(.companion) nav * { transition:none !important; animation:none !important; }
+nav:not(:has(> button[data-screen="settings"].active)) #settingsSide { display:none !important; }
+html nav #settingsNav { position:static; max-height:none; overflow:visible; padding-bottom:0; gap:2px; margin-bottom:14px; }
+html nav #settingsNav .pagepick { display:none; }
+html nav #settingsNav :is(.pagebtn, .navfold) { width:100%; justify-content:space-between; }
+html nav #settingsNav .navfold .icon { width:11px; height:11px; padding:0; color:var(--muted); }
+html nav #settingsNav .navhead { margin:12px 10px 4px; }
+html nav #settingsNav .pagebtn.infold { padding-left:28px; }
+html.os-mac nav #settingsNav .pagebtn.active { background:var(--panel); border-color:var(--line); box-shadow:0 1px 2px var(--shade-06); color:var(--text); font-weight:500; }
+html #settings .settingscols { grid-template-columns:minmax(0,1fr); }
+.settingspick { display:none; }
+@container window (max-width: 700px) {
+  html #settingsSide { display:none !important; }
+  html #settingsPick { display:block; margin:0 0 12px; }
+  #settingsPick .pagepick { display:flex; align-items:center; gap:10px; font-size:13px; font-weight:600; color:var(--muted); }
+  #settingsPick .pagepick select { flex:1; min-width:0; font:inherit; font-size:14px; font-weight:400; color:var(--text); padding:6px 10px; border:1px solid var(--line-strong); border-radius:8px; background:var(--panel); }
+}
+@media (prefers-color-scheme: dark) {
+  html.os-mac nav #settingsNav .pagebtn.active { background:var(--glow-1); box-shadow:none; }
+}
+.settingsnav .pagebtn .pagename { display:inline-flex; align-items:center; gap:10px; min-width:0; }
+.settingsnav .pagebtn .pagename > .icon { display:none; }
+html nav #settingsNav .pagebtn .pagename > .icon { display:block; width:18px; height:18px; padding:0; background:none; box-shadow:none; color:inherit; stroke-width:1.8; flex:none; }
+html.os-mac nav #settingsNav .pagebtn.active .icon { color:var(--fin-accent); }
+

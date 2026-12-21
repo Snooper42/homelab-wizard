@@ -1,6 +1,6 @@
 # Homelab Wizard (desktop app)
 
-A [Wails v2](https://wails.io) app over the same engine as the `homelab` CLI: Go in `app.go`, and a TypeScript and Preact frontend in `../web/src`, compiled by esbuild into `../web/dist` (committed, so the Go builds need no Node; the root module embeds it as package `web`, so `homelab serve` shows the same screens on a phone). What the app shares with the CLI and the menu bar item is `internal/core`.
+A [Wails v2](https://wails.io) app over the same engine as the `homelab` CLI: Go in `app.go`, and a TypeScript and Preact frontend in `../web/src`, compiled by esbuild into `../web/dist` (built, not committed: `make frontend`; the root module embeds it as package `web`, so `homelab serve` shows the same screens on a phone). What the app shares with the CLI and the menu bar item is `internal/core`.
 
 | Screen | What it does |
 |---|---|
@@ -24,8 +24,9 @@ Settings › This Mac turns on **Start at login** for the menu bar item (the tra
 Needs Go 1.26+ (Go fetches the version in `go.mod` by itself) and the Wails CLI: `go install github.com/wailsapp/wails/v2/cmd/wails@v2.16.0`, then `wails doctor` for the platform prerequisites (Xcode command line tools on macOS; `libgtk-3-dev` and `libwebkit2gtk-4.1-dev` on Linux, built with `-tags webkit2_41`; WebView2 on Windows, already present on Windows 11).
 
 ```bash
+make frontend             # ../web/dist, from ../web/src (npm run build)
 cd app
-wails dev                 # live window; edits to ../web/dist reload (wails.json assetdir)
+wails dev                 # live window; a new build of ../web/dist reloads (wails.json assetdir)
 wails build               # build/bin/Homelab Wizard.app (macOS), homelab-wizard(.exe)
 ```
 
@@ -40,6 +41,6 @@ The packages are built by `.github/workflows/release.yml` ([Releasing](../docs/R
 
 The Windows installer cross-builds on Linux too (`wails build -platform windows/amd64 -nsis` with `nsis` installed), and the AppImage builds on any Ubuntu 22.04 or later with the Linux prerequisites, ImageMagick, and Python 3.
 
-The app finds the homelab folder in this order: the one chosen in Setup, `$HOMELAB_ROOT`, `~/Homelab`, `~/homelab-setup`. `make frontend-check` (also in CI) type-checks `web/src`, checks that `web/dist` is built from it, and runs the frontend's lint (`preview/lint.mjs`, `preview/words.mjs`; [CONTRIBUTING](../CONTRIBUTING.md) has the rules). To see the frontend without Wails, `make screenshots` opens it in Chromium with the fake backend in `preview/mock.js` (the real catalog, example state) and writes `docs/images/app-*.png`; `node preview/shoot.mjs status` takes one screen.
+The app finds the homelab folder in this order: the one chosen in Setup, `$HOMELAB_ROOT`, `~/Homelab`, `~/homelab-setup`. `make frontend-check` (also in CI) builds `web/dist` from `web/src`, type-checks it, and runs the frontend's lint (`preview/lint.mjs`, `preview/words.mjs`; [CONTRIBUTING](../CONTRIBUTING.md) has the rules). To see the frontend without Wails, `make screenshots` opens it in Chromium with the fake backend in `preview/mock.js` (the real catalog, example state) and writes `docs/images/app-*.png`; `node preview/shoot.mjs status` takes one screen.
 
 It is a separate Go module (`app/go.mod`, pointing at the repo with a `replace`), so the CLI and CI do not depend on Wails.
