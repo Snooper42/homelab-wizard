@@ -48,7 +48,7 @@ func (h *Cmd) Wire(ctx context.Context, args []string) error {
 	}
 	home, _ := os.UserHomeDir()
 	w := wiring.New(h.Catalog, containers, h.EnvMap(), home)
-	w.Wait = WireWait
+	w.Wait, w.Docker = WireWait, client
 	w.JellyfinAdmin = admin
 	u := h.UI
 	plan := w.Plan()

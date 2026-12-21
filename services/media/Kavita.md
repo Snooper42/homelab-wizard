@@ -62,7 +62,7 @@ It listens on 5500 on the Mac because macOS's AirPlay Receiver holds port 5000.
 
 ## Connects to
 
-- [Komga](<Komga.md>) and [Calibre-Web](<Calibre-Web.md>) use the same `Books` and `comics` folders; Kavita only reads them.
+- [Komga](<Komga.md>) and [Calibre-Web Automated](<Calibre-Web Automated.md>) use the same `Books` and `comics` folders; Kavita only reads them.
 - [Nginx Proxy Manager](<../network/Nginx Proxy Manager.md>) serves https://kavita.example.com on the home network; [Tailscale](<../network/Tailscale.md>) reaches it from elsewhere.
 - `.env`: `KAVITA_PORT` (default 5500), `MEDIA_ROOT`, `TZ`.
 - It gives out a per-user API key, used by OPDS and the Mihon extension.

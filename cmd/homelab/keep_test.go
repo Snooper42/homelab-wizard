@@ -118,3 +118,42 @@ func TestRollbackPutsTheDataBack(t *testing.T) {
 		t.Errorf("both: exit %d\n%s", code, out)
 	}
 }
+
+// An app the catalog moved to another image moves to it on its next update,
+// with its data copied first, and goes back on a rollback. Before, the
+// update asked after the image it was started from, which had nothing new:
+// the app never moved, or moved with no copy.
+func TestAnAppTheCatalogMovedToAnotherImage(t *testing.T) {
+	root, _ := clitest.RepoCopy(t)
+	_ = os.MkdirAll(filepath.Join(root, "data", "appdata", "ntfy"), 0o755)
+	was := ntfyWith(root, "sha256:old")
+	was.Image = "example/ntfy-before:latest"
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{was})
+	ids := `{"example/ntfy-before:latest": "sha256:old", "binwiederhier/ntfy:latest": "sha256:new"}`
+	if err := os.WriteFile(filepath.Join(filepath.Dir(calls), "imageids.json"), []byte(ids), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	out, code := homelabCmd(t, root, "", "update", "ntfy")
+	log := clitest.ReadCalls(t, calls)
+	stop, tar, up := strings.Index(log, "stop ntfy"), strings.Index(log, "tar czf"), strings.LastIndex(log, "up --detach ntfy")
+	if code != 0 || stop < 0 || tar < stop || up < tar {
+		t.Fatalf("exit %d; stop, copy, then up on the new image:\n%s\n%s", code, out, log)
+	}
+	cp, ok := backup.LatestCopy(filepath.Join(root, "recovery-staging"), "ntfy")
+	if !ok || cp.ImageID != "sha256:old" || len(cp.Mounts) != 2 {
+		t.Fatalf("copy: %+v", cp)
+	}
+
+	path := updates.HistoryPath(root)
+	hist := updates.LoadHistory(path)
+	hist.Apps["ntfy"] = &updates.Record{Ref: "example/ntfy-before:latest", Current: "sha256:new", Previous: "sha256:old", Updated: time.Now().Add(-time.Hour)}
+	if err := hist.Save(path); err != nil {
+		t.Fatal(err)
+	}
+	calls = clitest.FakeDocker(t, []docker.FakeContainer{ntfyWith(root, "sha256:new")})
+	out, code = homelabCmd(t, root, "", "rollback", "ntfy", "--apply")
+	// Up starts what its compose file names, so the earlier image takes that name.
+	if log := clitest.ReadCalls(t, calls); code != 0 || !strings.Contains(log, "image tag homelab-rollback/ntfy:previous binwiederhier/ntfy:latest") {
+		t.Fatalf("exit %d:\n%s\n%s", code, out, log)
+	}
+}

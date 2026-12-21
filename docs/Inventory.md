@@ -24,7 +24,7 @@ Every app, where it lives, and how to reach it. The tables are generated from th
 | [Navidrome](<../services/media/Navidrome.md>) | `homelab_media` | https://navidrome.example.com | http://localhost:4533 | Yes |
 | [Feishin](<../services/media/Feishin.md>) | `homelab_media` | https://music.example.com | http://localhost:9180 | Yes |
 | [Audiobookshelf](<../services/media/Audiobookshelf.md>) | `homelab_media` | https://audiobooks.example.com | http://localhost:13378 | Yes |
-| [Calibre-Web](<../services/media/Calibre-Web.md>) | `homelab_media` | https://books.example.com | http://localhost:8083 | Yes |
+| [Calibre-Web Automated](<../services/media/Calibre-Web Automated.md>) | `homelab_media` | https://books.example.com | http://localhost:8083 | Yes |
 | [Komga](<../services/media/Komga.md>) | `homelab_media` | https://comics.example.com | http://localhost:25600 | Yes |
 | [MoneyMatter](<../services/finance/MoneyMatter.md>) | `homelab_budget_tracker` | https://money.example.com | http://localhost:13480 |  |
 | [Cloudflare Tunnel](<../services/network/Cloudflare Tunnel.md>) | `homelab_cloudflare` |  |  |  |

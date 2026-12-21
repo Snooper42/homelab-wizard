@@ -137,6 +137,7 @@ Every new homelab starts in Home mode: `HOMELAB_DOMAIN` is empty, and a domain i
 | `TIDY_LYRICS` | `embed` | Lyrics inside each song file (`embed`) or in a `.lrc` file beside it (`lrc`) |
 | `TIDY_MUSIC_ENGINE` | empty | Where beets runs: `local` (this computer, fastest) or `container`; empty picks `local` when Python can make its own environment here |
 | `PLEX_URL`, `PLEX_TOKEN`, `PLEX_PATH_MAP` | empty | A Plex server to tell about each new or changed file, its token, and how its folders map to this computer's (`/Volumes/Media=/data`) |
+| `KINDLE_SMTP_HOST`, `KINDLE_SMTP_PORT`, `KINDLE_SMTP_USER`, `KINDLE_SMTP_PASSWORD`, `KINDLE_SMTP_FROM` | empty, port 587 | Secret password. The mail account Calibre-Web sends books to a Kindle from; Connect apps gives it to the app |
 | `AUDIOBOOKSHELF_API_KEY` | empty | Audiobookshelf's API token (Settings › Users › your user), so Library tells it about new files |
 | `COMICVINE_API_KEY` | empty | A free Comic Vine API key (comicvine.gamespot.com/api, signed in), so Library matches comics and manga against Comic Vine. A secret |
 | `KOMGA_API_KEY`, `KAVITA_API_KEY` | empty | Optional: Komga's API key (your account › API Keys) and Kavita's (User Settings › Auth Keys), so each rescans as soon as Library files comics; without them each finds the changes on its own next scan. Secrets |

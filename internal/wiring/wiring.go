@@ -23,6 +23,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/calibre"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/compose"
 	"github.com/Snooper42/homelab-wizard/internal/decypharrconf"
@@ -65,6 +66,7 @@ type App struct {
 	// Household is where the household's players reach it, for Decypharr's
 	// link files (decypharrconf.Address); "" for the other apps.
 	Household string
+	container string // its container's name
 }
 
 // Wirer connects the running apps.
@@ -78,6 +80,9 @@ type Wirer struct {
 	// the run forgets it.
 	JellyfinAdmin *JellyfinAdmin
 
+	// Docker, when given, stops an app for a step that writes its files.
+	Docker *docker.Client
+
 	// One Apply waits for each app once: its key, or why it never answered.
 	keys    map[string]string
 	notUp   map[string]error
@@ -87,7 +92,8 @@ type Wirer struct {
 	needleToken string
 }
 
-// Wireable are the apps wiring connects (or explains how to connect).
+// Wireable are the apps wiring connects to each other (or explains how to
+// connect). Calibre-Web isn't one: its step takes a mail account, no other app.
 var Wireable = []string{"prowlarr", "sonarr", "radarr", "lidarr", "bazarr", "seerr", "qbittorrent", "sabnzbd", "flaresolverr", "decypharr", "droppedneedle"}
 
 // New is a Wirer for the catalog apps running among containers.
@@ -96,6 +102,12 @@ func New(c *catalog.Catalog, containers []docker.Container, env map[string]strin
 	running := func(id string) bool { st, _ := report.State(id); return st == detect.Running }
 	apps := AppsFrom(c, running, env, home)
 	followContainers(apps, report)
+	for id, a := range apps {
+		if _, m := report.State(id); m != nil {
+			a.container = m.Container.Name
+			apps[id] = a
+		}
+	}
 	return &Wirer{Apps: apps, Env: env, Wait: 3 * time.Minute}
 }
 
@@ -312,6 +324,9 @@ func (w *Wirer) steps() []step {
 		out = append(out, step{seerrStep, w.seerrSetup})
 	}
 	out = append(out, w.needleSteps()...)
+	if _, set, _ := calibre.MailFrom(w.Env); set && w.has(calibre.Service) {
+		out = append(out, step{w.name(calibre.Service) + " sends to Kindle from your mail account", w.kindleMail})
+	}
 	for _, l := range libraries[:2] {
 		l := l
 		if w.has("seerr", l.id) {

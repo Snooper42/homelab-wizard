@@ -31,6 +31,7 @@ var labels = []struct {
 	{regexp.MustCompile(`^is set up in Prowlarr$`), "In Prowlarr"},
 	{regexp.MustCompile(`^keeps downloads in (.+)$`), "Downloads: $1"},
 	{regexp.MustCompile(`^downloads from your Usenet server$`), "Usenet server"},
+	{regexp.MustCompile(`^sends to Kindle from your mail account$`), "Send to Kindle"},
 	{regexp.MustCompile(`^'s links open at (.+)$`), "Links open at $1"},
 }
 

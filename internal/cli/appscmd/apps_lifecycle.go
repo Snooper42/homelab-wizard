@@ -384,7 +384,7 @@ func (h *Cmd) fetchUpdates(ctx context.Context, client *docker.Client, apps []*c
 func (h *Cmd) newImage(ctx context.Context, client *docker.Client, containers []docker.Container, a *catalog.App) bool {
 	for _, c := range containers {
 		if c.Service() == a.ID && c.Project() == a.Project() {
-			now, err := client.ImageID(ctx, c.Image)
+			now, err := client.ImageID(ctx, h.ImageRef(a, c))
 			return err != nil || now == "" || now != c.ImageID
 		}
 	}
