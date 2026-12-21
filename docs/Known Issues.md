@@ -115,7 +115,20 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0101 | Library's Podcasts page not yet seen with the real Mac's podcasts folder and Audiobookshelf | Low | MERGED |
 | ISSUE-0200 | slskd's folder in Needs you, and each album in the apps' folders filed by itself, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0201 | The bank read by itself each day not yet seen on the real Mac with a real SimpleFIN link | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0202 | Games from Downloads filed into RomM's folders, not yet seen on the real Mac | Medium | MERGED |
+| ISSUE-0202 | Games from Downloads filed into RomM's folders, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0203 | A bank read through Plaid not yet seen on the real Mac with real Plaid keys | Medium | MERGED |
+
+---
+
+## ISSUE-0203: A bank read through Plaid not yet seen on the real Mac with real Plaid keys
+
+A bank SimpleFIN can't read could only come in from a file. Now `homelab finances plaid connect` signs in to it on Plaid's page and it is read with the others (`internal/plaid`), as `Bank Sync.md` says. Proved with a stand-in for Plaid only, never with real keys or a real bank.
+
+**Verify on the Mac** (with a Plaid Trial plan's production keys in `.env`; connecting a bank uses one of its 10 places for good):
+
+1. `./homelab finances plaid connect`, then sign in on the page it names: *(the bank) is connected: N accounts*.
+2. `./homelab finances plaid connect` again with the same bank: *(the bank) is connected already: kept as it was*.
+3. Finances › Transactions › **From the bank** lists its accounts. Bring one in, then `./homelab finances bank --apply`, twice: the second says *0 new transactions to review*.
 
 ---
 
