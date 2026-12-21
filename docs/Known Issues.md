@@ -109,6 +109,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0096 | A long trackpad swipe back not yet tried on the real Mac's trackpad | Medium | MERGED |
 | ISSUE-0098 | Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad | Medium | MERGED |
 | ISSUE-0099 | The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac | Medium | MERGED |
+| ISSUE-0100 | TV's missing episodes, one row a show, not yet seen with the real Mac's Sonarr | Low | MERGED |
 | ISSUE-0101 | Library's Podcasts page not yet seen with the real Mac's podcasts folder and Audiobookshelf | Low | MERGED |
 
 ---
@@ -118,6 +119,12 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 The owner (Dec 21): "and podcasts? we're missing stuff", and picked a page of their own. Podcasts is a Library section beside Games (`internal/library`, `Podcasts`; `web/src/tidy/Podcasts.tsx`), read from Audiobookshelf's folder (`${MEDIA_ROOT}/podcasts`, a folder each podcast) and never written: each podcast's episodes (its audio files, a level deep; links not counted), their size, its latest episode (when the newest file was written) and its cover file when Audiobookshelf keeps one beside the episodes (with its covers kept in its own metadata, the rows show a blank square). Library's half-hourly look through Audiobookshelf's API puts a feed that can't keep up, or *Not answering*, in To do. The Podcasts fold on Audiobooks is gone. Proved against temp folders and a mock look only.
 
 **Verify on the Mac (MERGED; the steps come once a release has it):** open Library › Podcasts: under its name, how many podcasts and their size; the table lists the same podcasts as Audiobookshelf's Podcasts library, each with its episodes (`ls /Volumes/Hobbies/podcasts/"<a podcast>" | wc -l` is about the same), the newest first. Stop Audiobookshelf (`./homelab stop audiobookshelf`), wait half an hour: To do says *Audiobookshelf · Not answering*, never *Not set up*; start it again. Library › Audiobooks has no Podcasts fold.
+
+## ISSUE-0100: TV's missing episodes, one row a show, not yet seen with the real Mac's Sonarr
+
+The owner (Dec 21, a picture): Missing episodes was a row for every season (Keeping Up with the Kardashians over and over, each with a run of numbers). Now it's one row a show (`web/src/tidy/Video.tsx`, `missingByShow`) with its count from the scan's new `missing_by_show` (every show, up to 500; `tools/media/tv_organizer.py`), and which seasons and episodes, as ranges, behind its ⓘ. The ⓘ can only say what the scan's list holds (its first 50 seasons). Proved against a mock scan only.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** Library › TV › Scan again (More), then open Missing episodes: each show once, Keeping Up with the Kardashians a single row with its count; hover its ⓘ: one line a season, runs as 1–8.
 
 ## ISSUE-0099: The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac
 

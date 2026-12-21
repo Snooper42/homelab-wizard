@@ -205,8 +205,15 @@ class TV(ve.VideoEngine):
         if n:
             mc.ui.kv("Episodes missing", "%s, in %s show%s (from %s)" % (mc.fmt_n(n), mc.fmt_n(shows), "" if shows == 1 else "s",
                                                                        "Sonarr" if source == "sonarr" else "the file names"))
-        # missing and missing_shows are the whole count; the list stops at 50 seasons.
-        return {"missing": n, "missing_shows": shows, "missing_list": gaps[:50], "missing_from": source, **self.scan_posters()}
+        # missing and missing_shows are the whole count; the list stops at 50 seasons. missing_by_show is
+        # each show's own count (Library's one row a show), every show up to 500.
+        by = {}
+        for g in gaps:
+            s = by.setdefault(g["show"], {"show": g["show"], "episodes": 0, "seasons": 0})
+            s["episodes"] += len(g["episodes"])
+            s["seasons"] += 1
+        return {"missing": n, "missing_shows": shows, "missing_list": gaps[:50], "missing_by_show": list(by.values())[:500],
+                "missing_from": source, **self.scan_posters()}
 
     def dup_key(self, path):
         ep = parse_episode(path.name, path.parent)

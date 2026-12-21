@@ -300,7 +300,8 @@ export const libraryTabsSmokes = [
     await tidyTab(page, 'TV');
     await page.waitForSelector('#tidyMissing li', { timeout: 5000 });
     const rows = await page.$$eval('#tidyMissing li', (ls) => ls.map((l) => l.textContent.replace(/\s+/g, ' ').trim()));
-    if (JSON.stringify(rows) !== JSON.stringify(['The Office (US)Specials: 3', 'The Office (US)Season 2: 22'])) throw new Error('rows: ' + JSON.stringify(rows));
+    // One row a show (the owner, Dec 21): The Office once, its special and its season counted together.
+    if (JSON.stringify(rows) !== JSON.stringify(['The Office (US)2 episodes · 2 seasons'])) throw new Error('rows: ' + JSON.stringify(rows));
     if ((await page.textContent('#tidyMissing .tidyfoldsub')).trim() !== '2, in 1 show') throw new Error('the folded line: ' + await page.textContent('#tidyMissing .tidyfoldsub'));
     if ((await page.getAttribute('#tidyMissing .tidyfoldsub span', 'title')) !== 'From Sonarr: monitored, aired, no file') throw new Error('where from: ' + await page.getAttribute('#tidyMissing .tidyfoldsub span', 'title'));
   } },
@@ -309,6 +310,23 @@ export const libraryTabsSmokes = [
     await tidyTab(page, 'TV');
     await page.waitForSelector('#tidyMissing .tidyfoldsub', { timeout: 5000 });
     if ((await page.textContent('#tidyMissing .tidyfoldsub')).trim() !== '670, in 10 shows') throw new Error('the folded line: ' + await page.textContent('#tidyMissing .tidyfoldsub'));
+  } },
+  // The owner (Dec 21, a picture): Missing episodes was a row for each season, Keeping Up with the Kardashians twenty
+  // times, each a run of episode numbers. Now one row a show with its count; which ones, as ranges, behind its ⓘ.
+  { name: 'Library: TV’s missing episodes are one row a show, the seasons behind ⓘ', screen: 'tidy', mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'tv' ? { ...l, stage: 'scanned', last: { scan: tidyRun('scan', 2, { files: 495, bloated: 0, missing: 31, missing_shows: 3, missing_from: 'sonarr',
+    missing_by_show: [{ show: 'Breaking Bad', episodes: 7, seasons: 1 }, { show: 'Girls', episodes: 1, seasons: 1 }, { show: 'Keeping Up with the Kardashians', episodes: 23, seasons: 3 }],
+    missing_list: [{ show: 'Breaking Bad', season: 1, episodes: [1, 2, 3, 4, 5, 6, 7] }, { show: 'Girls', season: 4, episodes: [7] },
+      { show: 'Keeping Up with the Kardashians', season: 1, episodes: [1, 2, 3, 4, 5, 6, 7, 8] }, { show: 'Keeping Up with the Kardashians', season: 3, episodes: [1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12] }, { show: 'Keeping Up with the Kardashians', season: 10, episodes: [1, 12, 13] }] }) } } : l)) } }, run: async (page) => {
+    await tidyTab(page, 'TV');
+    await page.waitForSelector('#tidyMissing li', { timeout: 5000 });
+    const rows = await page.$$eval('#tidyMissing li', (ls) => ls.map((l) => l.textContent.replace(/\s+/g, ' ').trim()));
+    if (JSON.stringify(rows) !== JSON.stringify(['Breaking BadSeason 1: 1–7', 'GirlsSeason 4: 7', 'Keeping Up with the Kardashians23 episodes · 3 seasons'])) throw new Error('rows: ' + JSON.stringify(rows));
+    if (await page.locator('#tidyMissing li:has-text("Season 3:")').count()) throw new Error('a season of its own still in the list');
+    if (await page.locator('#tidyMissing li:has-text("4, 5, 6")').count()) throw new Error('a run of episode numbers under a show');
+    if (await page.locator('#tidyMissing li:has-text("Girls") .helptip').count()) throw new Error('an ⓘ that repeats its row');
+    await page.hover('#tidyMissing li:has-text("Kardashians") .helptip');
+    await page.waitForFunction(() => [...document.querySelectorAll('.hovercard div, [role=tooltip] div')].map((d) => d.textContent).join('|') === 'Season 1: 1–8|Season 3: 1–4, 6–12|Season 10: 1, 12, 13', null, { timeout: 3000 })
+      .catch(() => { throw new Error('the ⓘ does not say which, as ranges'); });
   } },
   // The owner (Dec 21): a TV scan's card was "Reading: 495 done" over a raw log ("$ homelab media tv scan", "Could free:
   // about 0 bytes" beside 18 to shrink). Now one line of what could shrink and about how much, the rest behind ⓘ; no log,

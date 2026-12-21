@@ -44,6 +44,7 @@ export function VideoPage({ l, d, job, act, rows, pace }: { l: library.TidyLibra
   // The scan's own totals: its list stops at 50 seasons, so adding the list up said 623 where the scan said 670.
   const missing = l.kind === 'tv' ? Math.max(n(scan?.missing), gaps.reduce((t, x) => t + x.episodes.length, 0)) : 0;
   const shows = Math.max(n(scan?.missing_shows), new Set(gaps.map((x) => x.show)).size);
+  const perShow = missingByShow(scan?.missing_by_show as { show: string; episodes: number; seasons: number }[] | undefined, gaps);
   const tv = l.kind === 'tv';
   return (
     <div class="tidymusic tidyvideo">
@@ -60,8 +61,8 @@ export function VideoPage({ l, d, job, act, rows, pace }: { l: library.TidyLibra
         {!!missing && (
           <Fold id="tidyMissing" kind="tidymissing" head="Missing episodes"
             sub={<span title={scan?.missing_from === 'sonarr' ? 'From Sonarr: monitored, aired, no file' : 'From gaps in the file names'}>{missing.toLocaleString()}, in {count(shows, 'show')}</span>}>
-            {gaps.map((x, i) => <FoldRow key={x.show + i} lead={<LibIcon kind="tv" />} name={x.show}
-              sub={`${x.season === 0 ? 'Specials' : x.season ? `Season ${x.season}` : x.episodes.length > 1 ? 'Episodes' : 'Episode'}: ${x.episodes.join(', ')}`} />)}
+            {perShow.map((x) => <FoldRow key={x.show} lead={<LibIcon kind="tv" />} name={<>{x.show}{x.which.length > 0 && !x.said && <Hover label="" cls="helptip tidyhint" lazy tip={<>{x.which.map((w) => <div key={w}>{w}</div>)}</>} />}</>}
+              sub={x.said ? x.which[0] : x.seasons > 1 ? `${count(x.episodes, 'episode')} · ${count(x.seasons, 'season')}` : count(x.episodes, 'episode')} />)}
           </Fold>
         )}
         <DoneWidget d={d} job={job} act={act} kind={l.kind} boxed max={6} />
@@ -81,6 +82,36 @@ export function VideoPage({ l, d, job, act, rows, pace }: { l: library.TidyLibra
         ]} />
     </div>
   );
+}
+
+type Gap = { show: string; season: number | null; episodes: number[] };
+
+/** Runs of numbers as ranges: 1, 2, 3, 5 → 1–3, 5. */
+export const ranges = (xs: number[]) => xs.reduce<[number, number][]>((r, x) => {
+  const t = r[r.length - 1];
+  if (t && x === t[1] + 1) t[1] = x; else r.push([x, x]);
+  return r;
+}, []).map(([a, b]) => (a === b ? `${a}` : b === a + 1 ? `${a}, ${b}` : `${a}–${b}`)).join(', ');
+
+/** TV's missing episodes, one row a show (the owner, Dec 21: not one a season): its count from the scan's
+ * missing_by_show (every show), else the list's seasons added up (a scan from before it); which ones, by season,
+ * where the list has them, for the row's hover. */
+export function missingByShow(by: { show: string; episodes: number; seasons: number }[] | undefined, gaps: Gap[]) {
+  const which = new Map<string, string[]>();
+  for (const g of gaps) {
+    const where = g.season === 0 ? 'Specials' : g.season ? `Season ${g.season}` : g.episodes.length > 1 ? 'Episodes' : 'Episode';
+    which.set(g.show, [...(which.get(g.show) || []), `${where}: ${ranges(g.episodes)}`]);
+  }
+  const rows = by?.length ? by : [...gaps.reduce((m, g) => {
+    const s = m.get(g.show) || { show: g.show, episodes: 0, seasons: 0 };
+    s.episodes += g.episodes.length; s.seasons += 1;
+    return m.set(g.show, s);
+  }, new Map<string, { show: string; episodes: number; seasons: number }>()).values()];
+  return rows.map((r) => {
+    const w = which.get(r.show) || [];
+    // One short season says itself in the row (Season 4: 7); no ⓘ to repeat it.
+    return { ...r, which: w, said: r.seasons === 1 && w.length === 1 && w[0].length <= 24 };
+  });
 }
 
 /** A library's first line: what it holds and its size (the folder is a click away, in More › Show in Finder). */

@@ -306,6 +306,8 @@ class MissingEpisodes(Base):
         self.assertEqual(res["missing_list"], [{"show": "Frieren", "season": None, "episodes": [2]},
                                                {"show": "The Office (US)", "season": 2, "episodes": [3, 4]}])
         self.assertEqual(res["missing_shows"], 2)
+        self.assertEqual(res["missing_by_show"], [{"show": "Frieren", "episodes": 1, "seasons": 1},
+                                                  {"show": "The Office (US)", "episodes": 2, "seasons": 1}])
 
     def test_the_whole_count_past_the_lists_50_seasons(self):
         # The owner (Dec 21): the fold said 623 where the scan said 670; the list stops at 50 seasons.
@@ -317,6 +319,20 @@ class MissingEpisodes(Base):
         tv_organizer.TV().scan()
         res = self.results()[-1]
         self.assertEqual((res["missing"], res["missing_shows"], len(res["missing_list"])), (60, 60, 50))
+        # Each show's own count goes on past the list: one row a show, all 60.
+        self.assertEqual(len(res["missing_by_show"]), 60)
+        self.assertEqual(res["missing_by_show"][-1], {"show": "Show 59", "episodes": 1, "seasons": 1})
+
+    def test_one_show_many_seasons_is_one_count(self):
+        mock.patch.object(mc, "ffprobe", return_value=facts_info(codec="hevc")).start()
+        t = self.lib["tv"]
+        for s in range(1, 4):
+            for e in (1, 5):
+                self.touch(t / "Keeping Up" / ("Season %02d" % s) / ("Keeping Up - S%02dE%02d.mkv" % (s, e)))
+        tv_organizer.TV().scan()
+        res = self.results()[-1]
+        self.assertEqual(res["missing_by_show"], [{"show": "Keeping Up", "episodes": 9, "seasons": 3}])
+        self.assertEqual(len(res["missing_list"]), 3)
 
 
 class MissingFromSonarr(Base):
