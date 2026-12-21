@@ -1,5 +1,6 @@
 // What the preview reads from the repository as the app would see it: the folders, the catalog from the real CLI, the
 // phone's and the mirror's lists of methods, each app's address, and the times the example state is dated by.
+import './page.mjs';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';

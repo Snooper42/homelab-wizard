@@ -28,9 +28,6 @@ import { librarySmokes } from './smokes/library.mjs';
 import { financesSmokes } from './smokes/finances.mjs';
 import { settingsSmokes } from './smokes/settings.mjs';
 
-// The page as web/src has it now: web/dist isn't committed, so an older build could be left there.
-execFileSync(process.execPath, [join(root, 'web', 'build.mjs')], { stdio: 'inherit' });
-
 // Every smoke, by the part of the app it checks (app/preview/smokes/).
 const smokes = [...shellSmokes, ...homeSmokes, ...librarySmokes, ...financesSmokes, ...settingsSmokes];
 
