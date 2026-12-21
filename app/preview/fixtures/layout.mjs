@@ -198,6 +198,9 @@ const layoutScreens = [
   ['Connect apps, Connected open', 'status', async (page) => { await page.click('#statusMore', { timeout: 5000 }); await page.click('#connect'); await page.waitForSelector('#connectAgain:not([disabled])', { timeout: 8000 }); await page.click('#connectSheet .connectfold'); await page.click('#connectSheet .connectrow[data-app="sonarr"] button.connectmain'); },
     { mock: { wireLinks: wiredLinks } }],
   ['Install slskd, asking for a Soulseek login', 'status', async (page) => { await pick(page, 'slskd'); await page.click('#inputs button.info', { timeout: 5000 }); await page.waitForSelector('#inputs .walk', { timeout: 5000 }); }],
+  // A finished install (the owner, Dec 21): the card is the app ready, Open it and Done; several, a row each.
+  ['Installed qBittorrent, ready to open', 'status', async (page) => { await pick(page, 'qbittorrent'); await page.fill('#inputs input', 'wg-key-test'); await page.waitForSelector('#installBtn:not([disabled])', { timeout: 5000 }); await page.click('#installBtn'); await page.waitForSelector('#started .readyhead', { timeout: 10000 }); }],
+  ['Installed a set, several ready', 'status', async (page) => { await findApp(page, ''); await page.click('#statusPart .cattile.set[data-set="files"] .catname'); await page.waitForSelector('#installBtn:not([disabled])', { timeout: 5000 }); await page.click('#installBtn'); await page.waitForSelector('#started .readyapps li', { timeout: 10000 }); }],
   ['Install DroppedNeedle', 'status', async (page) => { await pick(page, 'droppedneedle'); await page.waitForSelector('#installBtn', { timeout: 5000 }); }],
   ['All apps, its stacks', 'status', toStacks, { mock: withOwnStack }],
   ['New stack', 'status', async (page) => { await newStack(page); await page.fill('#stackName', 'Cloud'); for (const id of ['nextcloud', 'vaultwarden']) await page.check(`#stackSheet input[data-app="${id}"]`); }],

@@ -30,6 +30,22 @@ export const homeAppsSmokes = [
       if (!all.some((l) => l.src.startsWith('192/'))) throw new Error('2x: no tile took the 192 px copy');
     } finally { await two.ctx.close(); }
   } },
+  // The sheet is one for every command: sign-in details opened after Update apps show only themselves, never Update
+  // apps' rows and "N up to date" (the owner, Dec 21: slskd's sign-in under AdGuard Home's "Updated ✓").
+  { name: 'Sign-in details after Update apps: nothing of the update left in the sheet', screen: 'status',
+    mock: { status: { ...status, apps: [...status.apps, { id: 'sonarr', name: 'Sonarr', state: 'running', health: 'healthy', url: 'http://localhost:8989' }] } }, run: async (page) => {
+    await page.click('#updateAll');
+    await page.waitForSelector('#cliApps .updrows', { timeout: 5000 });
+    await page.click('#cliActions button:has-text("Cancel")');
+    await page.waitForSelector('#cliPanel', { state: 'hidden', timeout: 2000 });
+    await openAppPage(page, 'Sonarr');
+    await page.click('#app.active .pagehead button.gear', { timeout: 5000 });
+    await page.waitForSelector('#cliTitle:has-text("Sonarr: sign-in details")');
+    await page.waitForSelector('#cliActions .signin:has-text("Address")');
+    const left = await page.evaluate(() => ({ rows: document.querySelectorAll('#cliApps *').length, plan: document.getElementById('cliPlan').checkVisibility(),
+      words: /up to date|not known|Updated/.test(document.getElementById('cliPanel').innerText) }));
+    if (left.rows || left.plan || left.words) throw new Error('Update apps left in the sign-in sheet: ' + JSON.stringify(left));
+  } },
   // The ⚙ on every app's page (on every Status row until the owner, Dec 4; the owner, Nov 19): Sonarr's own API key, from its config.xml, to paste into another app;
   // the bounce goes with Reduce Motion, the highlight stays.
   { name: 'The gear on Sonarr’s page copies its API key', screen: 'status',

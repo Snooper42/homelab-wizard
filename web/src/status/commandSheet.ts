@@ -24,11 +24,22 @@ export async function showQR(a) {
   if (cliStop) cliStop();
   let img;
   try { img = await go().QR(url); } catch (e) { return showError(e); }
+  freshSheet();
   panel.hidden = false;
   $('cliTitle').textContent = `Open ${a.name} on a phone`;
   $('cliLog').hidden = true;
   mountSheet($('cliActions'), vnode(PhoneCode, { url, img, tailnet: /\.ts\.net(:|$)/.test(a.address), phoneApp: catalog?.apps.find((c) => c.id === a.id)?.phone, close: closeCli }));
   panel.scrollIntoView({ block: 'nearest' });
+}
+// What the last command left in the sheet (Update apps' rows, its plan line, bar and details) goes before another
+// opens it (the owner, Dec 21: slskd's sign-in details under AdGuard Home's "Updated ✓" and "12 up to date").
+function freshSheet() {
+  mountSheet($('cliApps'), null);
+  $('cliPlan').hidden = true;
+  $('cliPlan').textContent = '';
+  clearJob('cli');
+  cliProgress(null);
+  ($('cliDetails') as HTMLDetailsElement).open = false;
 }
 // Closes the command sheet, its log ready for the next command.
 function closeCli() { $('cliPanel').hidden = true; $('cliLog').hidden = false; }
@@ -75,6 +86,7 @@ export async function showSignIn(a: api.AppStatus) {
   if (paste.length) groups.push({ title: 'Paste into another app', rows: paste });
   if (entry?.recovery?.length) groups.push({ title: 'Keep safe', note: 'Without this the backups can’t be opened.', rows: entry.recovery.map(row) });
   const url = a.address ? 'https://' + a.address : a.url || '';
+  freshSheet();
   panel.hidden = false;
   $('cliTitle').textContent = `${a.name}: sign-in details`;
   $('cliLog').textContent = '';
@@ -96,6 +108,7 @@ export async function runAppAction(a, action, until?: string) {
   if (quiet.has(action)) return runQuietly(a, action, until);
   if (sheetBusy()) return;
   const panel = $('cliPanel'), log = $('cliLog');
+  freshSheet();
   log.hidden = false;
   if (cliStop) cliStop();
   panel.hidden = false;
@@ -194,6 +207,7 @@ let cliStop = null; // the open flow's log listener
 export async function cliFlow(title, action, target, confirmLabel, plain = false) {
   if (sheetBusy()) return;
   const panel = $('cliPanel'), log = $('cliLog'), plan = $('cliPlan'), details = $('cliDetails') as HTMLDetailsElement;
+  freshSheet();
   log.hidden = false;
   plan.textContent = '';
   plan.hidden = !plain;

@@ -2,24 +2,36 @@
 // the wiring made between them; and the categories a custom app can take.
 import { render } from '../parts/guard';
 import { useState } from 'preact/hooks';
-import { ActionLink } from '../ActionLink';
 import { CardHead } from '../parts/Card';
 import { AppMark } from '../parts/AppMark';
 
-/** The apps an install started, each opening in the browser, and Close, which takes the finished install away. */
+/** What started with the apps asked for (Gluetun, the tunnel slskd goes through). */
 export interface AlsoStarted { name: string; what: string; by: string }
 
+/** A finished install, in the plan card's place (the owner, Dec 21: a greyed Install over a full bar, "Nothing selected
+ * yet" and a paragraph on Gluetun, with nowhere plain to finish): the app is ready, Open it, Done. What came with it is
+ * a line of names; each app's next step (Frigate: add a camera) under it. */
 export function Started({ started, also = [], open, close }: { started: api.Started[]; also?: AlsoStarted[]; open: (url: string) => void; close: () => void }) {
+  const one = started.length === 1 ? started[0] : null;
+  const title = !started.length ? 'Installed' : one ? `${one.name} is ready` : `${started.length} apps are ready`;
   return (
-    <>
-      <CardHead title="Ready to open" />
-      {started.length
-        ? <ul>{started.map((s) => <li key={s.id}><AppMark id={s.id} name={s.name} icon="" small />{s.url ? <ActionLink onClick={() => open(s.url!)}>{s.name}</ActionLink> : s.name}{s.next && <div class="muted startednext">{s.next}</div>}</li>)}</ul>
-        : <p class="muted">Nothing new to start.</p>}
-      {/* What started with them, so nothing installed goes unsaid. */}
-      {!!also.length && <p class="muted" id="alsoStarted">{also.map((x) => `With ${x.by}: ${x.name}, ${x.what.charAt(0).toLowerCase() + x.what.slice(1)}.`).join(' ')}</p>}
-      <button type="button" id="installClose" class="small" onClick={close}>Close</button>
-    </>
+    <div class="ready">
+      <h2 class="readyhead"><span class="ok" aria-hidden="true">✓</span>{title}</h2>
+      {!!also.length && <p class="muted" id="alsoStarted">With {also.map((x) => x.name).join(', ')} · Running</p>}
+      {one?.next && <p class="muted startednext">{one.next}</p>}
+      {started.length > 1 && (
+        <ul class="readyapps">{started.map((s) => (
+          <li key={s.id}><AppMark id={s.id} name={s.name} icon="" small />
+            <span class="readyname">{s.name}{s.next && <span class="muted startednext">{s.next}</span>}</span>
+            {s.url && <button type="button" class="small" onClick={() => open(s.url!)}>Open</button>}
+          </li>
+        ))}</ul>
+      )}
+      <div class="readyacts">
+        {one?.url && <button type="button" class="primary" onClick={() => open(one.url!)}>Open {one.name}</button>}
+        <button type="button" id="installClose" class={one?.url ? 'btn' : 'primary'} onClick={close}>Done</button>
+      </div>
+    </div>
   );
 }
 

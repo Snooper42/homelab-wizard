@@ -5771,15 +5771,34 @@
 
   // web/src/choose/Started.tsx
   function Started({ started, also = [], open: open4, close: close3 }) {
-    return /* @__PURE__ */ a3($2, { children: [
-      /* @__PURE__ */ a3(CardHead, { title: "Ready to open" }),
-      started.length ? /* @__PURE__ */ a3("ul", { children: started.map((s3) => /* @__PURE__ */ a3("li", { children: [
+    const one = started.length === 1 ? started[0] : null;
+    const title = !started.length ? "Installed" : one ? `${one.name} is ready` : `${started.length} apps are ready`;
+    return /* @__PURE__ */ a3("div", { class: "ready", children: [
+      /* @__PURE__ */ a3("h2", { class: "readyhead", children: [
+        /* @__PURE__ */ a3("span", { class: "ok", "aria-hidden": "true", children: "✓" }),
+        title
+      ] }),
+      !!also.length && /* @__PURE__ */ a3("p", { class: "muted", id: "alsoStarted", children: [
+        "With ",
+        also.map((x3) => x3.name).join(", "),
+        " · Running"
+      ] }),
+      one?.next && /* @__PURE__ */ a3("p", { class: "muted startednext", children: one.next }),
+      started.length > 1 && /* @__PURE__ */ a3("ul", { class: "readyapps", children: started.map((s3) => /* @__PURE__ */ a3("li", { children: [
         /* @__PURE__ */ a3(AppMark, { id: s3.id, name: s3.name, icon: "", small: true }),
-        s3.url ? /* @__PURE__ */ a3(ActionLink, { onClick: () => open4(s3.url), children: s3.name }) : s3.name,
-        s3.next && /* @__PURE__ */ a3("div", { class: "muted startednext", children: s3.next })
-      ] }, s3.id)) }) : /* @__PURE__ */ a3("p", { class: "muted", children: "Nothing new to start." }),
-      !!also.length && /* @__PURE__ */ a3("p", { class: "muted", id: "alsoStarted", children: also.map((x3) => `With ${x3.by}: ${x3.name}, ${x3.what.charAt(0).toLowerCase() + x3.what.slice(1)}.`).join(" ") }),
-      /* @__PURE__ */ a3("button", { type: "button", id: "installClose", class: "small", onClick: close3, children: "Close" })
+        /* @__PURE__ */ a3("span", { class: "readyname", children: [
+          s3.name,
+          s3.next && /* @__PURE__ */ a3("span", { class: "muted startednext", children: s3.next })
+        ] }),
+        s3.url && /* @__PURE__ */ a3("button", { type: "button", class: "small", onClick: () => open4(s3.url), children: "Open" })
+      ] }, s3.id)) }),
+      /* @__PURE__ */ a3("div", { class: "readyacts", children: [
+        one?.url && /* @__PURE__ */ a3("button", { type: "button", class: "primary", onClick: () => open4(one.url), children: [
+          "Open ",
+          one.name
+        ] }),
+        /* @__PURE__ */ a3("button", { type: "button", id: "installClose", class: one?.url ? "btn" : "primary", onClick: close3, children: "Done" })
+      ] })
     ] });
   }
   var fixes = { "inbox-arrive": "File downloads in Library as they arrive", "seerr-signin": "Sign Seerr in", "qbit-password": "Give qBittorrent the password in Settings" };
@@ -6858,6 +6877,7 @@
   var planSeq = 0;
   var replanTimer = 0;
   function clearInstall() {
+    $("started").closest("aside")?.classList.remove("installed");
     $("installProgress").hidden = true;
     mountJobApps($("installApps"), []);
     mountStarted($("started"), null);
@@ -6965,6 +6985,8 @@
           return a4 && a4.kind !== "helper" ? [{ name: a4.name, what: a4.description, by: appName(by) }] : [];
         });
         mountStarted($("started"), { started, also, open: (url) => go().Open(url), close: closeInstall });
+        $("started").closest("aside")?.classList.add("installed");
+        $("installDetails").open = false;
         if (!$("wireRow").hidden && $("wire").checked && started.length) await wire($("wiring"));
         selected.clear();
         settingsData.stale();
@@ -7008,7 +7030,7 @@
         await wire(box, () => go().WireSeerr(user, password || ""));
       }
     };
-    const draw8 = () => mountWiring(box, { links: [...done], note, fix, close: () => mountWiring(box, null) });
+    const draw8 = () => mountWiring(box, { links: [...done], note, fix, close: box.id === "wiring" ? void 0 : () => mountWiring(box, null) });
     draw8();
     const off2 = window.runtime.EventsOn("link", (l3) => {
       done.push(l3);
@@ -11427,11 +11449,20 @@
     } catch (e3) {
       return showError(e3);
     }
+    freshSheet();
     panel.hidden = false;
     $("cliTitle").textContent = `Open ${a4.name} on a phone`;
     $("cliLog").hidden = true;
     mountSheet($("cliActions"), k(PhoneCode, { url, img, tailnet: /\.ts\.net(:|$)/.test(a4.address), phoneApp: catalog?.apps.find((c4) => c4.id === a4.id)?.phone, close: closeCli }));
     panel.scrollIntoView({ block: "nearest" });
+  }
+  function freshSheet() {
+    mountSheet($("cliApps"), null);
+    $("cliPlan").hidden = true;
+    $("cliPlan").textContent = "";
+    clearJob("cli");
+    cliProgress(null);
+    $("cliDetails").open = false;
   }
   function closeCli() {
     $("cliPanel").hidden = true;
@@ -11497,6 +11528,7 @@
     if (paste.length) groups4.push({ title: "Paste into another app", rows: paste });
     if (entry2?.recovery?.length) groups4.push({ title: "Keep safe", note: "Without this the backups can’t be opened.", rows: entry2.recovery.map(row) });
     const url = a4.address ? "https://" + a4.address : a4.url || "";
+    freshSheet();
     panel.hidden = false;
     $("cliTitle").textContent = `${a4.name}: sign-in details`;
     $("cliLog").textContent = "";
@@ -11517,6 +11549,7 @@
     if (quiet.has(action)) return runQuietly(a4, action, until);
     if (sheetBusy()) return;
     const panel = $("cliPanel"), log2 = $("cliLog");
+    freshSheet();
     log2.hidden = false;
     if (cliStop) cliStop();
     panel.hidden = false;
@@ -11621,6 +11654,7 @@
   async function cliFlow(title, action, target, confirmLabel, plain4 = false) {
     if (sheetBusy()) return;
     const panel = $("cliPanel"), log2 = $("cliLog"), plan = $("cliPlan"), details2 = $("cliDetails");
+    freshSheet();
     log2.hidden = false;
     plan.textContent = "";
     plan.hidden = !plain4;
