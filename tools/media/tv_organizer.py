@@ -200,11 +200,12 @@ class TV(ve.VideoEngine):
     def missing_result(self, gaps, source):
         gaps = sorted(gaps, key=lambda g: (mc.name_key(g["show"]), g["season"] if g["season"] is not None else -1))
         n = sum(len(g["episodes"]) for g in gaps)
+        shows = len({g["show"] for g in gaps})
         if n:
-            shows = len({g["show"] for g in gaps})
             mc.ui.kv("Episodes missing", "%s, in %s show%s (from %s)" % (mc.fmt_n(n), mc.fmt_n(shows), "" if shows == 1 else "s",
                                                                        "Sonarr" if source == "sonarr" else "the file names"))
-        return {"missing": n, "missing_list": gaps[:50], "missing_from": source, **self.scan_posters()}
+        # missing and missing_shows are the whole count; the list stops at 50 seasons.
+        return {"missing": n, "missing_shows": shows, "missing_list": gaps[:50], "missing_from": source, **self.scan_posters()}
 
     def dup_key(self, path):
         ep = parse_episode(path.name, path.parent)

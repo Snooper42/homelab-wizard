@@ -92,10 +92,10 @@ export function TidyScreen(p: TidyProps) {
         const c = carryOn(d.stale, d, act, p.pick);
         return <Card kind="notice" id="tidyStale"><strong>{jobTitle(d.stale.kind, d.stale.action, staleFlags(d.stale))}: stopped part-way</strong><span class="muted">{!never(d.stale.start) && <>Started {startedText(d.stale.start)}. </>}{'say' in c ? c.say : <>It can pick up where it left off. <button class="small" onClick={c.run}>{c.label}</button></>}</span></Card>;
       })()}
-      {job && job.kind === 'inbox' && job.action === 'scan' && tab === 'overview' && <InboxBar job={job} stop={act.stop} done={p.closeJob} copy={act.copy}
+      {job && job.kind === 'inbox' && job.action === 'scan' && tab === 'overview' && <InboxBar job={job} stop={act.stop} done={p.closeJob}
         review={() => document.querySelector('#tidy .tidyneedslook')?.scrollIntoView({ block: 'start', behavior: 'smooth' })} />}
       {organizing && <StagingCard staged={staged} tab={tab} act={act} job={job} />}
-      {job && !(job.kind === 'inbox' && job.action === 'scan') && jobHere && <Demoted.Provider value={organizing}><JobPanel job={job} stop={act.stop} done={p.closeJob} fix={installFix(job, p.d, act)} settings={act.settings} copy={act.copy}
+      {job && !(job.kind === 'inbox' && job.action === 'scan') && jobHere && <Demoted.Provider value={organizing}><JobPanel job={job} stop={act.stop} done={p.closeJob} fix={installFix(job, p.d, act)} settings={act.settings}
         // A job that asked first (a swap, an apply) is tried again from its own button, which asks again.
         again={job.yes ? undefined : () => act.run(job.kind, job.action, job.args || [])} /></Demoted.Provider>}
       {p.error && !d && <Card kind="notice" id="tidyError" role="alert"><strong>Library's record couldn't be read</strong><span class="muted">{p.error}. Nothing in your libraries changed. <button class="small" onClick={p.reload}>Try again</button></span></Card>}

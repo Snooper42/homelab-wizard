@@ -30,9 +30,15 @@ eq(play([...gesture(-1), ...momentum(-1)]), ['back'], 'momentum after a swipe is
 eq(play([...gesture(-1), ...momentum(-1).slice(0, 20), ...then(40, gesture(-1)), ...momentum(-1)]), ['back', 'back'], 'two swipes back in a row');
 eq(play([...gesture(-1), ...momentum(-1), ...then(90, gesture(-1))]), ['back', 'back'], 'a swipe right after momentum ends');
 eq(play([...gesture(-1), ...momentum(-1).slice(0, 15), ...then(40, gesture(1))]), ['back', 'forward'], 'back, then forward at once');
-// A hand's arc: a little diagonal, and uneven (today's code drops every event steeper than 45°).
-eq(play(gesture(-1, (v) => -v * 0.9)), ['back'], 'a swipe at 42°');
-eq(play(gesture(-1, (v, i) => (i % 3 === 0 ? -v * 1.3 : -v * 0.4))), ['back'], 'an uneven swipe at about 35°');
+// A hand's arc: a little off level, and uneven, still goes back.
+eq(play(gesture(-1, (v) => -v * 0.3)), ['back'], 'a swipe at 17°');
+eq(play(gesture(-1, (v, i) => (i % 3 === 0 ? -v * 0.7 : -v * 0.2))), ['back'], 'an uneven swipe at about 20°');
+// The owner (Dec 21): "If I swipe diagonally it'll go forward or back too". A diagonal stroke is a scroll, never Back or
+// Forward, whichever way it leans, with its momentum; and a swipe that starts level and turns diagonal stops counting.
+eq(play([...gesture(-1, (v) => -v * 0.9), ...momentum(-1).map(([dx]) => [dx, dx * 0.9, 16])]), [], 'a stroke at 42°');
+eq(play(gesture(1, (v) => v * 0.7)), [], 'a stroke at 35°, to the left');
+eq(play(gesture(-1, (v, i) => (i % 3 === 0 ? -v * 1.3 : -v * 0.4))), [], 'an uneven stroke at about 35°');
+eq(play(gesture(-1, (v, i) => (i < 3 ? 0 : -v * 1.2))), [], 'a swipe that starts level and turns diagonal');
 // Scrolling the page up or down never goes back, even drifting sideways.
 eq(play([1, 3, 6, 10, 14, 16, 16, 14, 12, 10, 10, 10, 10, 10].map((v, i) => [i % 2 ? -v * 1.2 : -v * 0.3, v * 2, 16])), [], 'a scroll down that drifts sideways');
 // A scroll down, its momentum still coming, then a swipe: the swipe goes back.
@@ -52,5 +58,12 @@ eq(play([...gesture(-1).slice(0, 6), ...then(400, gesture(-1).slice(0, 6))]), []
   for (const [dx, dy] of momentum(-1)) { t += 16; const w = s.feed(dx, dy, t); if (w) ways.push(w); }
   eq(ways, [], 'a swipe a scroller took');
 }
+// The owner (Dec 21): "a long gesture goes back multiple pages". One long stroke is one Back, however it goes:
+// - fast, slowing to a few pixels mid-way (the fingers' arc), then fast again;
+eq(play([...gesture(-1), ...[3, 2, 3].map((v) => [-v, 0, 16]), ...gesture(-1).slice(1), ...momentum(-1)]), ['back'], 'a long stroke that slows mid-way');
+// - its momentum, which a Mac sends in whole pixels that wobble on the way down;
+eq(play([...gesture(-1), ...[9, 8, 8, 7, 6, 6, 5, 4, 5, 3, 4, 2, 3, 2, 3, 1, 2, 1, 2, 1, 1].map((v) => [-v, 0, 16])]), ['back'], 'momentum that wobbles');
+// - slow all the way, a few pixels a frame, for a second and a half.
+eq(play(Array.from({ length: 90 }, (_, i) => [-[3, 5, 2, 4, 6, 3][i % 6], 0, 16])), ['back'], 'a long slow stroke');
 if (failed) process.exit(1);
 console.log('swipe.ts: ok');

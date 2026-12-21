@@ -1027,19 +1027,16 @@ html.companion .panel.sheet:not([hidden]) { width:calc(100vw - 24px); max-height
 .jobtrack .fill { display:block; height:100%; background:var(--accent); border-radius:3px; transition:width .3s ease; }
 .jobnow { margin:0; font-size:12.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .jobcause { margin:6px 0 0 32px; }
-.jobchips { list-style:none; display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 0 32px; padding:0; }
-.jobchips li { padding:3px 10px; border-radius:999px; background:var(--sunken); font-size:12.5px; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; }
-.jobchips strong { color:var(--text); font-weight:600; }
+/* A done job's figures, behind the ⓘ beside its headline (the owner, Dec 21: a line and an ⓘ, not a block). */
+.jobhead .jobmore { font-weight:400; }
+.jobfigs { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:2px; font-variant-numeric:tabular-nums; }
+.jobfigs strong { font-weight:600; }
 .jobproblems { margin:10px 0 0 32px; padding:8px 12px; border-radius:10px; display:flex; flex-direction:column; gap:6px; font-size:13px; }
 .jobproblems.warn { background:var(--warn-soft); }
 .jobproblems.bad { background:var(--bad-soft); }
 .jobproblems p { margin:0; display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; }
 .jobproblems p > span { flex:1 1 220px; }
 .jobproblems .linkbtn { padding:0; }
-.joblog { margin:8px 0 0 32px; }
-.jobcard.running .joblog, .jobcard.stopping .joblog { margin-left:0; }
-.joblog:not([open]) > summary::after, .joblog[open] > summary::after { content:none; }
-.joblog .jobcopy { display:block; margin:2px 0 4px; }
 @media (prefers-reduced-motion: reduce) { .jobtrack .fill { transition:none; } }
 /* A job on another tab: one slim bar at the bottom of Library (the owner, Nov 29). */
 .jobbar { position:sticky; bottom:12px; z-index:5; display:flex; align-items:center; gap:12px; margin:16px 0 0; padding:8px 12px 8px 16px; border-radius:12px; background:var(--panel); border:1px solid var(--line); box-shadow:0 6px 20px var(--shade-12); font-size:13px; }

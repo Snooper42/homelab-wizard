@@ -41,7 +41,9 @@ export function VideoPage({ l, d, job, act, rows, pace }: { l: library.TidyLibra
   const main = rows.find((t) => t.go && !t.go.quiet && !t.go.risky && !t.go.onHost);
   const scan = last(l, 'scan')?.result;
   const gaps = l.kind === 'tv' ? (scan?.missing_list || []) as { show: string; season: number | null; episodes: number[] }[] : [];
-  const missing = gaps.reduce((t, x) => t + x.episodes.length, 0);
+  // The scan's own totals: its list stops at 50 seasons, so adding the list up said 623 where the scan said 670.
+  const missing = l.kind === 'tv' ? Math.max(n(scan?.missing), gaps.reduce((t, x) => t + x.episodes.length, 0)) : 0;
+  const shows = Math.max(n(scan?.missing_shows), new Set(gaps.map((x) => x.show)).size);
   const tv = l.kind === 'tv';
   return (
     <div class="tidymusic tidyvideo">
@@ -57,7 +59,7 @@ export function VideoPage({ l, d, job, act, rows, pace }: { l: library.TidyLibra
         <GenresFold l={l} d={d} />
         {!!missing && (
           <Fold id="tidyMissing" kind="tidymissing" head="Missing episodes"
-            sub={<span title={scan?.missing_from === 'sonarr' ? 'From Sonarr: monitored, aired, no file' : 'From gaps in the file names'}>{missing.toLocaleString()}, in {count(new Set(gaps.map((x) => x.show)).size, 'show')}</span>}>
+            sub={<span title={scan?.missing_from === 'sonarr' ? 'From Sonarr: monitored, aired, no file' : 'From gaps in the file names'}>{missing.toLocaleString()}, in {count(shows, 'show')}</span>}>
             {gaps.map((x, i) => <FoldRow key={x.show + i} lead={<LibIcon kind="tv" />} name={x.show}
               sub={`${x.season === 0 ? 'Specials' : x.season ? `Season ${x.season}` : x.episodes.length > 1 ? 'Episodes' : 'Episode'}: ${x.episodes.join(', ')}`} />)}
           </Fold>

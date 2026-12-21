@@ -103,9 +103,31 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0091 | Measure now's time on the real Hobbies drive not yet seen after the parallel walk | Low | MERGED |
 | ISSUE-0097 | Games' platforms fold and table not yet seen with the real Mac's RomM folder | Low | MERGED |
 | ISSUE-0093 | Audiobooks' and Comics' folds and tables not yet seen with the real Mac's libraries | Medium | MERGED |
+| ISSUE-0095 | Library's one-line job cards and TV's counts not yet seen against the real Mac's TV library | Medium | MERGED |
 | ISSUE-0092 | Books' review line and table not yet seen with the real Mac's Calibre library | Medium | MERGED |
+| ISSUE-0094 | Update apps' shorter list not yet seen against the real Mac's apps; Calibre-Web, qBittorrent and Audiobookshelf staying behind not yet explained | Medium | MERGED |
+| ISSUE-0096 | A long trackpad swipe back not yet tried on the real Mac's trackpad | Medium | MERGED |
+| ISSUE-0098 | Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad | Medium | MERGED |
 
 ---
+
+## ISSUE-0098: Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad
+
+The owner (Dec 21): "If I swipe diagonally it'll go forward or back too." A swipe (`web/src/swipe.ts`) now goes Back or Forward only when it is nearly level, within about 25° (`swipeSlope`, 0.47 up or down per pixel across), over its first pixels and over the whole stroke when it would go; a stroke steeper than that, or one that turns diagonal on the way, is a scroll to its end, momentum included. `app/preview/swipe.mjs` checks 17° and an uneven 20° still go back, and 35°, 42° (with momentum), an uneven 35° and a level start that turns diagonal don't.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** open Home, then Library, then Settings. Swipe two fingers diagonally (up-right, then down-left) across the window, slowly and fast: you stay on Settings. Swipe level to the right: you go back to Library, one page.
+
+## ISSUE-0096: A long trackpad swipe back not yet tried on the real Mac's trackpad
+
+The owner (Dec 21): a long two-finger swipe back went back several pages. The desktop app pushes no browser history, so it came from the app's own swipe reading (`web/src/swipe.ts`), fed by the wheel events: a long stroke that slowed mid-way, or a long slow one, read as two swipes. Now a second swipe the same way within 300 ms of the last needs the fingers to come to rest first, and a new one starts only from a resting stroke that rises again (#1288; `app/preview/swipe.mjs` has the strokes that went back twice before).
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** open Home, then Library, then Settings. Swipe back with two fingers, long and fast: it lands on Library, one step back. Swipe again: Home. A short swipe still goes back one.
+
+## ISSUE-0094: Update apps' shorter list not yet seen against the real Mac's apps
+
+The owner (Dec 21): Update apps offered *Immich v3.4.3 → v4.0.0* after every Update all, and "that list over time should get smaller but it's always every app". Two causes in the plan (`homelab update --all --json`): Immich's compose pins `${IMMICH_VERSION:-v3}`, so a pull never reaches v4, yet the plan compared against the newest release on GitHub; and an app whose image doesn't label its version (*Newest v1.106.7*) had a row on every check, as it can't be told from one already on its newest. `releases.OnLine` now keeps only the releases an image's major-version tag can bring (`:v3`, `:2`), and such apps go in the folded *not known* count. Update all still pulls every app's image, as before. Not explained yet: Calibre-Web (*ls414 → ls415*), qBittorrent (*ls494 → ls495*) and Audiobookshelf (*2.39.0 → v3.0.0*) run `:latest` and label their version, so a pull should have moved them.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** Home › Update apps: no Immich v4.0.0 row, and no row reading *Newest …*. Press Update all, then open Update apps again: each app that showed *Updated ✓* has no row. For any app still listed, paste the output of `./homelab --json update --all | grep update-plan` and `docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.version"}}' lscr.io/linuxserver/calibre-web:latest ghcr.io/advplyr/audiobookshelf:latest`.
 
 ## ISSUE-0097: Games' platforms fold and table not yet seen with the real Mac's RomM folder
 
@@ -124,6 +146,12 @@ The owner's pick (Dec 20), the last of the libraries' pages but Games: Audiobook
 The owner's pick (Dec 20): Books (`web/src/tidy/Books.tsx`) opens on the review's line (*N books could look tidier · Look…*); Look… turns it into *The review · X of Y to change*, with *Apply to X books…*, and opens the changes under it (each book's change, its covers before and after, Change or Leave; a misfiled one left alone) while the table steps aside; once applied, the line says when, with *Undo the last apply* (*Only on the Mac* elsewhere). The review, Apply, its confirmation and Undo are the same calls as before. The table lists each Calibre book folder (`Author/Title (id)`) with its formats and size (`bookFiles`, books only, never the cover or metadata), read only.
 
 **Verify on the Mac (MERGED; the steps come once a release has it):** open Library › Books: the line says *104 books could look tidier*; Look… opens the review with Apply; the table lists your books with *EPUB* (and others) and sizes near Finder's. After an Apply, the line says *Applied … ago* with *Undo the last apply*; More › Review again runs a new review.
+
+## ISSUE-0095: Library's one-line job cards and TV's counts not yet seen against the real Mac's TV library
+
+The owner (Dec 21), on TV after a scan: a card reading *Reading: 495 done* over *Hide technical log*, *Copy log* and the raw `$ homelab media tv scan` output, with *Could free: about 0 bytes* beside *18 to shrink*, *319 episodes* in the header against *Videos: 495*, and *Missing episodes 623* against the scan's *670*. Now: every Library job card (`JobPanel`, and Tidy up now's `InboxBar`) has no log, no Copy log and no command; a done card is its headline with the figures behind ⓘ. A film or TV scan's headline says what could shrink and about how much, never the files read (which take in extras and Decypharr's links, so never matched the episodes). The engine (`video_scan.read`) keeps each video's estimate and counts it for the videos Shrink queued, which the next scan trusts without reading again (that was the 0 bytes). `missing_result` adds `missing_shows`, and the fold counts `missing`, not the list (which stops at 50 seasons). Not changed: the header's episode count (`factsOf`) and the files the scan reads; why 495 and 319 differ on the real library is not yet seen.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** Library › TV › More › Scan again: the bar runs with Pause and Stop, then one line, *Scanned: N videos could shrink, about X GB* (no *0 bytes*), with ⓘ for why; no *technical log*, *Copy log* or `$ homelab` anywhere on the card. *Missing episodes* reads the same total the scan found (`./homelab media tv scan` in Terminal: its *Episodes missing* line). Do the same on Movies and Music. Then paste `ls -R "<TV folder>" | grep -ciE '\.(mkv|mp4|avi|m4v)$'` beside the header's episode count, to tell where 495 and 319 part.
 
 ## ISSUE-0091: Measure now's time on the real Hobbies drive not yet seen after the parallel walk
 
