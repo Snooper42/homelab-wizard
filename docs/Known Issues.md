@@ -532,7 +532,7 @@ Paste the output of 1, 2, 3 and 5, and say what 4 showed.
 
 slskd (`slskd/slskd`) is a catalog app (`./homelab install slskd`) that needs `SOULSEEK_USER` and `SOULSEEK_PASSWORD`, and runs inside Gluetun's network like qBittorrent. Install makes its page sign-in (`SLSKD_USER`, `SLSKD_PASSWORD`). It downloads to `${DOWNLOADS_ROOT}/soulseek`, keeps partial files in `data/appdata/slskd/incomplete`, and shares only `data/appdata/slskd-shared`. Tidy Up's rest keeps Gluetun up while slskd runs (`TestArrRestKeepsSlskdsTunnel`); the battery saver pauses it with Gluetun. Proven in CI against a fake `docker` and the Store's smoke check. Not yet seen: the real image starting as you, signing in to Soulseek, and a download reaching the music library.
 
-Installed and running on the Mac (the owner, Dec 21, 2026, no output pasted yet).
+Installed and running on the Mac (the owner, Dec 21, 2026). Its page then refused every sign-in (*Request failed with status code 500*): its log said *The Downloads field specifies a non-existent directory '/downloads'*. Library's sweep had removed the empty `downloads/soulseek`; folders directly in a watched folder now stay (`test_the_sweep_keeps_the_apps_empty_folders_in_downloads`).
 
 **Verify on the Mac (READY FOR MAC VERIFICATION),** in the homelab folder:
 1. `./homelab compose slskd exec slskd wget -qO- https://ipinfo.io/ip; echo; curl -s https://ipinfo.io/ip`
