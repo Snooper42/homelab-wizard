@@ -1,7 +1,16 @@
 // Home's smokes: Home on a phone and on a wall screen (kiosk): what each may do and see.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { phoneMethods } from '../fixtures/base.mjs';
-import { findApp, homeCount, homeRows, openAppPage, toStatusPart } from '../fixtures/steps.mjs';
+import { withOwnStack } from '../fixtures/home.mjs';
+import { findApp, homeCount, homeRows, openAppPage, stackPage, toStatusPart } from '../fixtures/steps.mjs';
+import { wiredLinks } from './home-add.mjs';
+
+/** What on a phone's page runs past its right edge: each control and line of words, with where it ends. */
+const phoneFits = (page, at) => page.$eval(at, (box) => {
+  const right = document.querySelector('main').getBoundingClientRect().right - 10;
+  return [...box.querySelectorAll('button, a, input, select, textarea, strong, .muted, .label')].filter((e) => e.checkVisibility() && e.getBoundingClientRect().width > 1 && e.getBoundingClientRect().right > right)
+    .map((e) => `${e.getAttribute('aria-label') || e.id || e.textContent.trim().slice(0, 30) || e.tagName} ends at ${Math.round(e.getBoundingClientRect().right)} of ${Math.round(right)}`);
+});
 
 export const homePhoneSmokes = [
   // A wall screen (kiosk) shows Home's categories, each with its name.
@@ -67,6 +76,66 @@ export const homePhoneSmokes = [
     }
     const refused = await page.evaluate(() => window.__MOCK.refused);
     if (refused.length) throw new Error('asked what a phone is refused: ' + refused.join(', '));
+  } },
+  // An iPad upright has Settings' list beside a page as narrow as a phone's.
+  { name: "Settings on an iPad upright: every page's controls are on the screen", screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: 820, height: 1180 });
+    const pages = await page.$$eval('#settingsNav .pagebtn', (l) => l.filter((e) => e.checkVisibility()).map((e) => e.dataset.page)), bad = [];
+    if (pages.length < 8) throw new Error('only these pages: ' + pages.join(', '));
+    for (const name of pages) {
+      await page.click(`#settingsNav .pagebtn[data-page="${name}"]`);
+      if (await page.isVisible('#settingsAll')) await page.click('#settingsAll');
+      await page.waitForTimeout(60);
+      bad.push(...(await phoneFits(page, '#settings')).map((x) => `${name}: ${x}`));
+    }
+    if (bad.length) throw new Error(bad.slice(0, 12).join('; '));
+  } },
+  // Dec 22, 2026: Settings' pop-up of pages sat half under its search, and Quiet hours, the time zone and Show uninstalled
+  // ran off the right edge, out of reach.
+  { name: "Settings on a phone: every page's controls are on the screen, its pop-up of pages clear of the search", screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.waitForSelector('#settingsPick select', { state: 'visible', timeout: 5000 });
+    const bad = [], pages = await page.$$eval('#settingsPick option', (o) => o.map((x) => x.value));
+    if (pages.length < 8) throw new Error('only these pages: ' + pages.join(', '));
+    for (const name of pages) {
+      await page.selectOption('#settingsPick select', name);
+      if (await page.isVisible('#settingsAll')) await page.click('#settingsAll');
+      await page.waitForTimeout(60);
+      bad.push(...(await phoneFits(page, '#settings')).map((x) => `${name}: ${x}`));
+      const [bar, pick] = await page.evaluate(() => { document.querySelector('main').scrollTop = 0; return [document.querySelector('#settings > .savebar').getBoundingClientRect().bottom, document.querySelector('#settingsPick select').getBoundingClientRect().top]; });
+      if (pick < bar) bad.push(`${name}: the pop-up of pages starts at ${Math.round(pick)}, under the search down to ${Math.round(bar)}`);
+    }
+    if (bad.length) throw new Error(bad.slice(0, 12).join('; '));
+  } },
+  { name: "On a phone, a stack's apps stay in their card, their words whole", screen: 'status', phone: ['companion', 'can-change'], mock: withOwnStack, run: async (page) => {
+    await stackPage(page, 'cloud');
+    const bad = await phoneFits(page, '#statusStore');
+    const cut = await page.$$eval('.storeapp .muted', (l) => l.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => 'cut: ' + e.textContent));
+    if (!(await page.$('.storeapp .muted'))) throw new Error('no apps on the page');
+    if (bad.length || cut.length) throw new Error([...bad, ...cut].join('; '));
+  } },
+  { name: "On a phone, Connect apps' button sits under its app's name, not on it", screen: 'status', phone: ['companion', 'can-change'], mock: { wireLinks: wiredLinks }, run: async (page) => {
+    await page.click('#statusMore', { timeout: 5000 }); await page.click('#connect'); await page.waitForSelector('#connectAgain:not([disabled])', { timeout: 8000 });
+    const rows = await page.$$eval('#connectSheet .trouble', (l) => l.map((r) => { const n = r.querySelector('.connectname > strong'), g = document.createRange(); g.selectNodeContents(n); return [n.textContent, g.getBoundingClientRect().bottom, r.querySelector('.connectacts').getBoundingClientRect().top]; }));
+    if (rows.length < 2) throw new Error('only ' + rows.length + ' rows');
+    for (const [name, under, top] of rows) if (top < under) throw new Error(`${name}'s button at ${top}, its name down to ${under}`);
+  } },
+  { name: 'On a phone, a long name goes on to a second line, and the search shows no key to press', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    if (await page.isVisible('#statusFindKey')) throw new Error('a key to press, on a phone');
+    await findApp(page, 'Nginx Proxy');
+    const cut = await page.$$eval('.cattile .catname', (l) => l.filter((e) => e.checkVisibility() && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1)).map((e) => e.textContent));
+    if (!(await page.isVisible('.cattile .catname:text-is("Nginx Proxy Manager")'))) throw new Error('Nginx Proxy Manager not found');
+    if (cut.length) throw new Error('cut: ' + cut.join(', '));
+  } },
+  { name: "On a phone, Subscriptions' long names and Backups' rows keep to their own lines", screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    await toStatusPart(page, 'subscriptions');
+    await page.click('#subTabCould', { timeout: 5000 });
+    const over = await page.$$eval('#subNow .subrow', (l) => l.filter((r) => { const n = r.querySelector('strong').getBoundingClientRect(), b = r.getBoundingClientRect(); return n.top < b.top || n.bottom > b.bottom || r.querySelector('strong').scrollWidth > r.querySelector('strong').clientWidth + 1; }).map((r) => r.querySelector('strong').textContent));
+    if (over.length) throw new Error('over its row, or cut: ' + over.join(', '));
+    await toStatusPart(page, 'backups');
+    await page.waitForSelector('#copiesCard tr.copy', { timeout: 5000 });
+    if (await page.isVisible('#copiesCard tr.colhead')) throw new Error("the columns' headings, with no columns");
+    const off = await page.$$eval('#copiesCard tr.copy', (l) => l.map((r) => { const at = (e) => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect().left; }; const when = r.querySelector('td.when'); return Math.round(at(when.firstChild) - r.querySelector('td.name .appmark, td.name img').getBoundingClientRect().right); }).filter((d) => d < 4 || d > 16));
+    if (off.length) throw new Error('when starts away from the name: ' + off.join(', '));
   } },
   { name: 'Settings on a phone that only looks: read, no Save', screen: 'status', phone: ['companion'], run: async (page) => {
     await page.click('nav button[data-screen="settings"]', { timeout: 5000 });
@@ -165,6 +234,10 @@ export const homePhoneSmokes = [
     await page.waitForSelector('#statusNote .notice strong:has-text("OrbStack isn’t running")', { timeout: 5000 });
     if (await page.isVisible('#statusNote .notice button')) throw new Error('a Start button on the phone');
     if (!(await page.isVisible('#statusNote .notice :text("open -a OrbStack")'))) throw new Error('no word on how to start it');
+    // What stopped comes before what is left to set up, and no card says only a dash.
+    if (await page.isVisible('#setupOnStatus > *')) throw new Error('Finish setting up, over what stopped');
+    if (await page.locator('#tiles h2:text-is("Updates")').count()) throw new Error('an Updates card with nothing to say');
+    if (!/Can’t read/.test(await page.textContent('#statusMachine'))) throw new Error("this machine's card: " + await page.textContent('#statusMachine'));
   } },
   { name: 'Kiosk mode shows Status only, without buttons', screen: 'status', run: async (page) => {
     await page.evaluate(() => document.documentElement.classList.add('companion', 'kiosk'));

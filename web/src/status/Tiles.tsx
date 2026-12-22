@@ -183,7 +183,7 @@ export function Tiles(props: TilesProps) {
       {st ? <CardGuard id="statusApps" name="Apps"><AppsCard {...props} status={st} plainMain={topMain} /></CardGuard>
         : <Unread id="statusApps" name="Apps" why={failed || 'Not read yet'} />}
       <CardGuard id="statusBackups" name="Backups"><BackupsCard read={backups} open={openBackups} stopped={agentDown} /></CardGuard>
-      <CardGuard id={mac ? 'statusMac' : 'statusMachine'} name={thisMachine}><MachineTile mac={mac} machine={machine} appsMemory={appsMemory} updates={st?.updates} /></CardGuard>
+      <CardGuard id={mac ? 'statusMac' : 'statusMachine'} name={thisMachine}><MachineTile mac={mac} machine={machine} appsMemory={appsMemory} updates={st?.updates} failed={st ? '' : failed} /></CardGuard>
     </>
   );
 }
@@ -247,10 +247,11 @@ function BackupsCard({ read, open: openBackups, stopped: agentDown }: { read?: (
 }
 
 /** This Mac as Setup read it, or the computer as a phone's page has it; the updates' word where neither is known. */
-function MachineTile({ mac: readMac, machine: readMachine, appsMemory: readMemory, updates: u }: Pick<TilesProps, 'mac' | 'machine' | 'appsMemory'> & { updates?: api.Status['updates'] }) {
+function MachineTile({ mac: readMac, machine: readMachine, appsMemory: readMemory, updates: u, failed }: Pick<TilesProps, 'mac' | 'machine' | 'appsMemory'> & { updates?: api.Status['updates']; failed?: string }) {
   const mac = readMac?.(), m = readMachine?.(), appsMemory = readMemory?.();
   if (mac) return <MacCard mac={mac} facts={m} appsMemory={appsMemory} updates={u} />;
   if (m?.total) return <MachineCard m={m} appsMemory={appsMemory} updates={u} />;
+  if (!u && failed) return <Unread id="statusMachine" name={thisMachine} why={failed} />;
   return (
     <Card kind="tile ovcard" id="statusMachine">
       <div class="anthead"><h2>Updates</h2></div>

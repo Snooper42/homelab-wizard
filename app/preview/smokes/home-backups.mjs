@@ -9,6 +9,17 @@ const noteOff = (row) => row.locator('td.name').evaluate((td) => { const at = (n
   return at(td.querySelector('.note')) - at([...td.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim())); });
 
 export const homeBackupsSmokes = [
+  // In the app's smallest window (app/window.go) "3 days ago" took three lines, with room beside it.
+  { name: 'Backups › Each app in the smallest window: when a copy was made is one line, and so are the columns’ names', screen: 'backups', run: async (page) => {
+    await page.setViewportSize({ width: 860, height: 560 });
+    await page.waitForSelector('#backupRows tr.copy.fresh td.when', { timeout: 5000 });
+    const tall = await page.$$eval('#backupRows tr.copy > td.when, #backupRows tr.colhead th', (cs) => cs.filter((c) => c.offsetParent && c.textContent.trim()).filter((c) => {
+      const words = document.createRange(); words.selectNodeContents(c);
+      const tops = [...words.getClientRects()].filter((r) => r.width).map((r) => r.top);
+      return Math.max(...tops) - Math.min(...tops) > 8;
+    }).map((c) => c.textContent.trim()));
+    if (tall.length) throw new Error('on more than one line: ' + tall.join(', '));
+  } },
   // Each app sorts by a column's name (the owner, Dec 19), within its groups: biggest first, then smallest; A to Z; newest
   // backup first; a third click back to the usual order. The groups stay.
   { name: 'Backups › Each app: sorts by App, Last backup or Size within its groups, a third click undoes it', screen: 'backups', run: async (page) => {

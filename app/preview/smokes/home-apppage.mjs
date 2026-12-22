@@ -193,6 +193,17 @@ export const homeAppPageSmokes = [
     const wide = await log.evaluate((e) => e.scrollWidth > e.clientWidth + 1);
     if (wide) throw new Error('a log line runs out of its box');
   } },
+  // The facts under an app's name keep to one left edge with its logo: two across, the second row had the line and the
+  // step in of a fact beside another, with nothing beside it.
+  { name: "An app's page: its facts start at the page's edge, two across and one", screen: 'app:vikunja', mock: pageMock, run: async (page) => {
+    for (const [width, across] of [[1024, 2], [540, 1], [1280, 4]]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.waitForFunction((n) => getComputedStyle(document.querySelector('.tiles.facts')).gridTemplateColumns.split(' ').length === n, across, { timeout: 3000 });
+      const off = await page.$$eval('.tiles.facts > .tile', (ts, n) => ts.map((t, i) => { const c = getComputedStyle(t); return [i % n === 0, parseFloat(c.borderLeftWidth) > 0, parseFloat(c.paddingLeft) > 0, t.querySelector('.label').textContent]; })
+        .filter(([first, line, step]) => line === first || step === first).map((x) => x[3]), across);
+      if (off.length) throw new Error(`${width} wide, ${across} across: ${off.join(', ')}`);
+    }
+  } },
   // On an app's page, Stop for a while opens its times under it; the one picked stops the app until then.
   // Stop on an app's page asks for a second click, as a group's Stop does; it goes back to Stop when the focus leaves it.
   { name: 'Stop on an app’s page asks for a second click', screen: 'app:vikunja', mock: pageMock, run: async (page) => {

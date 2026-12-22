@@ -13,3 +13,17 @@ table.copies tr.colhead th .sortarrow { font-size:10px; margin-left:3px; }
  * past the dot of one that shrank. */
 #copiesCard table.copies tr.copy td.name .note { margin-left:34px; }
 #copiesCard table.copies tr.copy.shrank td.name .note { margin-left:50px; }
+/* On a phone each app is two lines, so the columns' headings have no column to head; when, how big and how many kept
+ * start under the app's name. */
+@media (max-width: 700px) {
+  html.companion #copiesCard table.copies tr.colhead { display:none; }
+  html.companion #copiesCard table.copies tr.copygroup { padding:0; }
+  html.companion #copiesCard table.copies tr.copy td.when { padding-left:52px; padding-right:0; }
+  html.companion #copiesCard table.copies tr.copy :is(td.size, td.kept) { padding-left:4px; padding-right:0; }
+}
+/* When a copy was made is one line in any window (3 / days / ago at 860 px, with room beside it); it wraps only for big
+ * text, where the page is as narrow as a phone's. */
+@container (min-width: 480px) {
+  #copiesCard #backupRows > tr.copy > td.when { white-space:nowrap; }
+  #copiesCard table.copies tr.colhead th { white-space:nowrap; }
+}
