@@ -15,6 +15,10 @@ import { amountsHidden, currencyCode, dayShort, money, monthName, parseDay, plur
 import { byCategory, byMonth, byTag, changes, stretchBefore, worthOver, categoryTrend, csvName, ranges, tagsOf, isTaxed, taxYear, taxYears, toCsv, topPayees, totals, twelveMonths, yearOnYear } from './reportData';
 import { categoryHue } from './hues';
 
+/** Opens Reports, the next time it is shown, on a stretch of ranges'. */
+export const showReport = (key: string) => { opening = key; };
+let opening = '';
+
 export function Reports({ v, ledger, exportFile, open, flow, lookBack }: { v: finance.View; ledger: finance.Ledger | null; exportFile?: (name: string, text: string) => Promise<string>;
   /** Money flow, under the stretch's figures (the one place it is on the computer). */
   flow?: ComponentChildren;
@@ -22,7 +26,7 @@ export function Reports({ v, ledger, exportFile, open, flow, lookBack }: { v: fi
   lookBack?: ComponentChildren;
   /** Opens Transactions filtered to a row's category or payee (and the month, for this month or last). */
   open?: (f: Parameters<typeof showTransactions>[0]) => void; }) {
-  const [key, setKey] = useState('month');
+  const [key, setKey] = useState(() => { const k = opening || 'month'; opening = ''; return k; });
   const [saved, setSaved] = useState('');
   const [tag, setTag] = useState('');
   // One account's, or every one's; the days typed under Dates.

@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const out = await build({ stdin: { contents: `export { insights, largeCharges } from './web/src/finances/insights'; export { ruleFor, ruled, withRules, allRules } from './web/src/finances/importData'; export { changes, stretchBefore, worthOver, ranges } from './web/src/finances/reportData'; export { assetMix, kindOfHolding } from './web/src/finances/assetMix';`, resolveDir: root, loader: 'ts' }, bundle: true, format: 'esm', write: false, logLevel: 'warning', platform: 'neutral', mainFields: ['module', 'main'] });
+const out = await build({ stdin: { contents: `export { insights, largeCharges } from './web/src/finances/insights'; export { moveRows, moveAccounts, moveIn, accountNamed } from './web/src/finances/moveIn'; export { ruleFor, ruled, withRules, allRules } from './web/src/finances/importData'; export { changes, stretchBefore, worthOver, ranges } from './web/src/finances/reportData'; export { assetMix, kindOfHolding } from './web/src/finances/assetMix';`, resolveDir: root, loader: 'ts' }, bundle: true, format: 'esm', write: false, logLevel: 'warning', platform: 'neutral', mainFields: ['module', 'main'] });
 const m = await import('data:text/javascript;base64,' + Buffer.from(out.outputFiles[0].text).toString('base64'));
 let failed = 0;
 const same = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) { console.error(`insights: ${what}: ${JSON.stringify(got)}, not ${JSON.stringify(want)}`); failed++; } };
@@ -102,5 +102,29 @@ for (const [payee, account, amount, want] of [['COSTCO', 'chk', -12, 'Groceries'
 const split = { id: 's', payee: 'Costco', amount: -40, account: 'chk', category: undefined, splits: [{ category: 'Food', amount: -40 }], tags: ['trip'] };
 same('a split one keeps its parts, and its tags', m.ruled(split, { match: 'Costco', category: 'Gas', tag: 'car' }), { ...split, tags: ['trip', 'car'] });
 same('rules apart', (({ rules: a, narrowRules: b }) => [a.length, b.length])(m.withRules({}, [...rules, { match: 'Clinic', tag: 'hsa' }])), [3, 4]);
+// Moving in: a file with every account in it. Made-up rows, as each app writes them.
+const monarch = `Date,Merchant,Category,Account,Original Statement,Notes,Amount,Tags
+2026-10-02,Corner Bakery,Restaurants & Bars,Everyday Checking (...1111),CORNER BAKERY 0042,,-12.30,
+2026-10-03,Costco,Groceries,Rewards Card (...2222),COSTCO WHSE #1,"for the party, again",-80.00,"Trip,Food"
+2026-10-05,Card Payment,Credit Card Payment,Everyday Checking (...1111),PAYMENT TO CARD,,-80.00,
+2026-10-06,Payment,Credit Card Payment,Rewards Card (...2222),PAYMENT THANK YOU,,80.00,
+2026-10-07,Card Payment,Transfer,Everyday Checking (...1111),ODD ONE,,-15.00,
+2026-10-08,Acme,Paychecks,Everyday Checking (...1111),ACME PAYROLL,,900.00,`;
+const moved = m.moveRows(monarch);
+same('its accounts', m.moveAccounts(moved).map((a) => [a.name, a.rows, a.from, a.to]), [['Everyday Checking (...1111)', 4, '2026-10-02', '2026-10-08'], ['Rewards Card (...2222)', 2, '2026-10-03', '2026-10-06']]);
+const goes = { 'Everyday Checking (...1111)': 'chk', 'Rewards Card (...2222)': 'card' }, cats = [{ name: 'groceries' }];
+const got = m.moveIn(moved, goes, [], cats);
+same('moved in', got.add.map((t) => [t.date, t.account, t.to || '', t.amount, t.payee, t.category || '', t.note || '', (t.tags || []).join('+'), !!t.review]), [
+  ['2026-10-02', 'chk', '', -12.3, 'Corner Bakery', 'Restaurants & Bars', 'CORNER BAKERY 0042', '', false],
+  ['2026-10-03', 'card', '', -80, 'Costco', 'groceries', 'for the party, again (COSTCO WHSE #1)', 'trip+food', false],
+  ['2026-10-05', 'chk', 'card', -80, 'Card Payment', '', 'PAYMENT TO CARD', '', false], ['2026-10-07', 'chk', '', -15, 'Card Payment', '', 'ODD ONE', '', true], ['2026-10-08', 'chk', '', 900, 'Acme', 'Paychecks', 'ACME PAYROLL', '', false]]);
+same('its count', [got.known, got.joined, got.categories], [0, 1, [{ name: 'Restaurants & Bars' }, { name: 'Paychecks', income: true }]]);
+const twice = m.moveIn(moved, goes, got.add, cats);
+same('brought in again: nothing, the transfer’s halves too', [twice.add.length, twice.known], [0, 6]);
+same('one left out', m.moveIn(moved, { ...goes, 'Rewards Card (...2222)': '' }, [], cats).add.length, 4);
+same('Mint', m.moveRows('Date,Description,Original Description,Amount,Transaction Type,Category,Account Name,Labels,Notes\n10/02/2026,Cafe,CAFE 1,4.50,debit,Coffee,A,,\n10/03/2026,Pay,PAY,20.00,credit,Income,B,,')?.map((r) => r.amount), [-4.5, 20]);
+same('YNAB', m.moveRows('Account,Flag,Date,Payee,Category Group/Category,Category Group,Category,Memo,Outflow,Inflow,Cleared\nA,,10/02/2026,Cafe,Fun: Coffee,Fun,Coffee,,$4.50,$0.00,Cleared\nB,,10/03/2026,Pay,,,,,$0.00,$20.00,Cleared')?.map((r) => [r.amount, r.category || '']), [[-4.5, 'Coffee'], [20, '']]);
+same('one account’s file is a bank’s', m.moveRows('Date,Description,Amount,Account\n10/02/2026,Cafe,-4.50,A\n10/03/2026,Shop,-5.50,A'), null);
+same('which account', ['Chase Checking (...1111)', 'chase freedom', 'Chase', 'Rewards Card'].map((n) => m.accountNamed(n, [{ id: 'a', name: 'Chase Checking' }, { id: 'b', name: 'Chase Freedom' }, { id: 'c', name: 'Rewards Card' }])), ['a', 'b', '', 'c']);
 if (failed) process.exit(1);
 console.log('insights: ok');

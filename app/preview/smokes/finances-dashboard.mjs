@@ -1,9 +1,37 @@
 // Finances' smokes: the Dashboard, its period, menus and the first things to add.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { finances, insightLedger, ledgerMonths } from '../fixtures/finances.mjs';
 import { finCardPage, finTab } from '../fixtures/steps-finances.mjs';
 
 export const financesDashboardSmokes = [
+  // The month just ended, in the first week of the next: its figures, a click from its report, and gone once hidden or
+  // once the week is over.
+  ...[false, true].map((phone) => ({ name: `Finances: last month in review, the first week of the next${phone ? ', on a phone' : ''}`, screen: 'finances', ...(phone && { phone: 'companion' }), mock: { finances: { ...finances, today: '2026-10-03' }, ledger: ledgerMonths }, run: async (page) => {
+    if (!phone) await finTab(page, 'Dashboard', { timeout: 5000 });
+    const card = page.locator('.fx-monthreview');
+    await card.waitFor({ timeout: 5000 });
+    const text = await card.innerText();
+    if (!/September in review/.test(text) || !/Money in/.test(text) || !/Money out/.test(text)) throw new Error(`reads ${text}`);
+    if (process.env.SMOKE_SHOTS) { mkdirSync(process.env.SMOKE_SHOTS, { recursive: true }); await card.screenshot({ path: join(process.env.SMOKE_SHOTS, `monthreview-${phone ? 'phone' : 'mac'}-${await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')}.png`) }); }
+    // Its four figures side by side on the computer, two by two on a phone, none over another.
+    const boxes = await card.locator('.fx-stat').evaluateAll((l) => l.map((e) => { const r = document.createRange(); r.selectNodeContents(e.querySelector('.fx-figure')); const b = r.getBoundingClientRect(); return [Math.round(b.top), b.left, b.right]; }));
+    if (new Set(boxes.map((b) => b[0])).size !== (phone ? 2 : 1)) throw new Error(`figures at ${JSON.stringify(boxes)}`);
+    if (boxes.some((b, i) => i && boxes[i - 1][0] === b[0] && b[1] - boxes[i - 1][2] < 8)) throw new Error(`figures touch: ${JSON.stringify(boxes)}`);
+    if (!phone) {
+      await card.locator('button:text-is("Report")').click();
+      await page.waitForSelector('.fx-reportsum [role=radio][aria-checked=true]:text-is("Last month")', { timeout: 5000 });
+      await finTab(page, 'Dashboard', { timeout: 5000 });
+    }
+    await card.locator('button:text-is("Hide")').click();
+    await card.waitFor({ state: 'detached', timeout: 5000 });
+  } })),
+  { name: 'Finances: last month is not reviewed after the first week', screen: 'finances', mock: { finances: { ...finances, today: '2026-10-08' }, ledger: ledgerMonths }, run: async (page) => {
+    await finTab(page, 'Dashboard', { timeout: 5000 });
+    await page.waitForSelector('.fx-board .fx-widget, .fx-dash > *', { timeout: 5000 });
+    if (await page.locator('.fx-monthreview').count()) throw new Error('still there on the 8th');
+  } },
   // The web page on an iPad or a laptop draws Finances as the desktop app does (the owner, Dec 10: "the finances section is
   // still an older version"): its menu and balances in the sidebar, the computer's top bar, and none of the phone's four
   // tabs. Narrowed to a phone's width (Split View, a phone) it keeps the tabs; widened again, the menu is back.

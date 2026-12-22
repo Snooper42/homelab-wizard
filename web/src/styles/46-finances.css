@@ -191,3 +191,16 @@ html:not(.kiosk) #finRoot .card .menuwrap { display:inline-block; }
 .fx-budgetall .fx-keep { color:var(--muted); }
 .fx-budgetall .fx-budgetleft { font-weight:600; }
 .fx-budgetall .fx-budgetbar { grid-column:1 / -1; }
+/* Move in: each of the file's accounts, and where it goes. */
+.movelist li { flex-wrap:wrap; }
+.movelist .grow { flex:1 1 13em; }
+.movelist .grow strong { overflow-wrap:anywhere; }
+.movelist .moveto { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.movelist .moveto select, .movelist .moveto input.amt { width:13.5em; margin:0; padding:6px 9px; border:1px solid var(--line-strong); border-radius:7px; background:var(--sunken); color:var(--text); font:inherit; font-size:13px; }
+.movelist .moveto input.amt { width:8.5em; }
+@media (max-width: 560px) { .movelist .moveto { flex:1 1 100%; } .movelist .moveto select { flex:1; } }
+/* Last month in review: what changed most, on one line that breaks only between two. */
+.fx-mostchanged { display:flex; flex-wrap:wrap; gap:4px 16px; margin:12px 0 0; }
+.fx-board.fx-dash > .fx-monthreview { grid-column:1 / -1; }
+.fx-monthreview .fx-stats { grid-template-columns:repeat(4, minmax(0, 1fr)); }
+@media (max-width: 560px) { .fx-monthreview .fx-stats { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:14px 12px; } }

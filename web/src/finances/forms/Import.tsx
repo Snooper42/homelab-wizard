@@ -4,7 +4,9 @@ import { dayLong as dayLongOf, money, owed, signed as signedOf } from '../money'
 import { cleanPayee, withoutTown } from '../payees';
 import { guessFor, paysBill } from '../guessCategory';
 import { alike, allRules, alreadyIn, chargesPlus, type Columns, csvTable, fromCsv, fromOfx, guessColumns, isOfx, paidDays, plannedFor, type Planned, renameFixes, ruleFor, wayOnly, wayOnlyFixes, renameMemory, withLearned } from '../importData';
+import { type MoveRow, moveRows } from '../moveIn';
 import { bankAgain, Banks } from './Banks';
+import { MoveIn } from './MoveIn';
 import { AccountSelect, type EditProps, errorOf, Field, held, input, named, text, tick } from './shared';
 
 /** Which of the household's accounts a bank's account goes into: the one matched before, else one named alike, else none. */
@@ -37,6 +39,7 @@ export function ImportForm(props: EditProps) {
   const [cols, setCols] = useState<Columns | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
+  const [moving, setMoving] = useState<MoveRow[] | null>(null);
   const [picked, setPicked] = useState<Record<number, string>>({});
   // A card's file with its charges as plus amounts (American Express): read the other way round, guessed from the file, changeable.
   const [flip, setFlip] = useState<boolean | null>(null);
@@ -73,6 +76,9 @@ export function ImportForm(props: EditProps) {
   const read = async (f?: File) => {
     if (!f) return;
     const t = await f.text();
+    // Every account in one file, from another app (Monarch, Mint, YNAB): brought in all at once.
+    const every = isOfx(t) ? null : moveRows(t);
+    if (every) { setMoving(every); return; }
     setName(f.name); setText(t); setProblem(''); setPicked({}); setFlip(null);
     const all = isOfx(t) ? [] : csvTable(t);
     setCols(isOfx(t) ? null : guessColumns(all[0] || [], all.slice(1)));
@@ -171,6 +177,7 @@ export function ImportForm(props: EditProps) {
     setBusy(false);
     if (ok) props.close();
   };
+  if (moving) return <MoveIn {...props} rows={moving} back={() => setMoving(null)} />;
   if (fromBank && bank && banksShown) return <Banks st={bank} ops={props.bank!} close={props.close} read={() => { setBanksShown(false); readBank(); }}
     changed={(st) => { const first = !bank.on && st.on; setBank(st); if (first) { setBanksShown(false); readBank(); } }} />;
   const colPick = (label: string, k: keyof Columns) => (
@@ -181,8 +188,8 @@ export function ImportForm(props: EditProps) {
   );
   return (
     <form class="finform finimport" onSubmit={bring}>
-      <div class="formhead"><h2 id="finSheetTitle">{fromBank ? 'From the bank' : "Import a bank's file"}</h2></div>
-      {!fromBank && <p class="formsub muted">A CSV or OFX/QFX file from your bank. Read on this device only.</p>}
+      <div class="formhead"><h2 id="finSheetTitle">{fromBank ? 'From the bank' : 'Import a file'}</h2></div>
+      {!fromBank && <p class="formsub muted">A CSV or OFX/QFX file from your bank, or Monarch, Mint or YNAB’s export. Read on this device only.</p>}
       {fromBank && !bankRead && <p class="formsub muted" role="status">{busy || (!bank && !problem) ? 'Reading…' : ''}</p>}
       {fromBank && bankRead && !bankRead.accounts.length && <p class="formsub muted">No accounts to read yet.</p>}
       {fromBank && !!bankRead?.problems?.length && <p class="formsub muted importnote" title={bankRead.problems.join('\n')}>{bankRead.problems.length === 1 ? 'A bank needs a look' : `${bankRead.problems.length} banks need a look`}</p>}

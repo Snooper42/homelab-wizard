@@ -39,8 +39,9 @@ export interface EditProps {
   /** The ledger, and keeping it (a transaction's form); false when it failed. */
   ledger?: finance.Ledger | null;
   saveLedger?: (l: finance.Ledger) => Promise<boolean>;
-  /** Puts these back into the ledger as it is now, as they were: an Undo pressed once the sheet has closed. */
-  putBack?: (was: finance.Transaction[]) => void;
+  /** Puts these back into the ledger as it is now, as they were (with only, they are all it had): an Undo pressed once
+   *  the sheet has closed. */
+  putBack?: (was: finance.Transaction[], only?: boolean) => void;
   /** The homelab's apps Update balances reads from on a click (Firefly III, Ghostfolio), those running; on the computer only. */
   fromApps?: { name: string; read: () => Promise<{ name: string; balance: number; currency?: string }[]> }[];
   /** Keeps a receipt (a data URL) and gives its name; reads one back by its name. */

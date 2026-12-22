@@ -290,9 +290,9 @@ async function saveLedger(l: finance.Ledger): Promise<boolean> {
   }
 }
 
-function putBack(was: finance.Transaction[]) {
+function putBack(was: finance.Transaction[], only = false) {
   const now = ledgerData.value, back = new Map(was.map((t) => [t.id, t]));
-  if (now) saveLedger({ ...now, transactions: now.transactions.map((t) => back.get(t.id) || t) });
+  if (now) saveLedger({ ...now, transactions: only ? was : now.transactions.map((t) => back.get(t.id) || t) });
 }
 
 function setSince(key: string, state: SinceState) {
