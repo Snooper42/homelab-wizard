@@ -132,7 +132,6 @@ html .fx-month td { padding:0; vertical-align:top; height:92px; border-radius:va
 #finRoot .fx-addsplit .btn.fx-addmore .drop { margin:0; font-size:11px; }
 .fx-topicons .fx-exportsaid { font-size:12px; max-width:28ch; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .fx-topicons .iconbtn { width:36px; height:36px; border-color:var(--line); background:var(--panel); }
-.fx-stale { margin:-4px 0 var(--fin-gap); }
 /* Library and Finances keep to their own: the apps' health is Home's, and the watchdog alerts (the owner, Nov 29: a
  * stopped kitchen app across the top of Library). */
 .fx-pastsums { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap:var(--fin-gap); }

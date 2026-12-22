@@ -7,7 +7,7 @@ import { Widget } from './ui/Widget';
 import { AcctMark, Mark } from './Mark';
 import { ago } from './Worth';
 import { staleDays, updatedOn } from './widgets/Worth';
-import { balanceSeries, grouped, worthOf } from './model';
+import { balanceSeries, grouped, wantsUpdate, worthOf } from './model';
 import { daysBetween, type Lookup } from './money';
 
 /** How far back each account's line goes: days. */
@@ -23,11 +23,13 @@ export interface AccountsProps {
   add?: () => void;
   /** Under the list: every account paycheck by paycheck. */
   ahead?: ComponentChildren;
+  /** Types one account's balance in again (its Update); none on a phone allowed only to look. */
+  update?: (id: string) => void;
 }
 
 /** Every account, in the sidebar's groups: its balance, when it was updated (in yellow once over a month), and its last
  * 90 days as a line; a click opens its page. */
-export function AccountsPage({ v, ledger, open, add, ahead }: AccountsProps) {
+export function AccountsPage({ v, ledger, open, add, ahead, update }: AccountsProps) {
   const list = grouped(v);
   if (!list.length) {
     return <div class="fin fx-accounts"><div class="fx-board"><Widget title="Accounts" span="all" kind="finstart">
@@ -41,7 +43,7 @@ export function AccountsPage({ v, ledger, open, add, ahead }: AccountsProps) {
       <div class="fx-board">
         {list.map((g) => (
           <Widget key={g.key} title={<>{g.name} <span class="fx-sub"><Amount value={Math.abs(g.total)} form="whole" /></span></>} span="all" kind="fx-acctgroup">
-            <Rows kind="fx-rows">{g.accounts.map((a) => <AccountRow key={a.id} v={v} a={a} all={all} open={open} />)}</Rows>
+            <Rows kind="fx-rows">{g.accounts.map((a) => <AccountRow key={a.id} v={v} a={a} all={all} open={open} update={update} />)}</Rows>
           </Widget>
         ))}
         {ahead}
@@ -50,16 +52,19 @@ export function AccountsPage({ v, ledger, open, add, ahead }: AccountsProps) {
   );
 }
 
-export function AccountRow({ v, a, all, open }: { v: finance.View; a: finance.Account; all: finance.Transaction[]; open: (id: string) => void }) {
+export function AccountRow({ v, a, all, open, update }: { v: finance.View; a: finance.Account; all: finance.Transaction[]; open: (id: string) => void; update?: (id: string) => void }) {
   const day = updatedOn(a);
-  const late = !!day && daysBetween(day, v.today) > staleDays;
+  const again = wantsUpdate(v, a);
+  const late = again || (!!day && daysBetween(day, v.today) > staleDays);
   const said = day ? ago(day, v.today) : '';
   const sub = said ? said[0].toUpperCase() + said.slice(1) : '';
   const { values } = balanceSeries(v, a, all, trendDays);
   const moved = values.some((x) => Math.abs(x - values[0]) >= 0.5);
   const w = worthOf(v, a);
-  return <Row lead={<AcctMark a={a} />} title={a.name} sub={sub} subTone={late ? 'warn' : ''}
+  const row = <Row lead={<AcctMark a={a} />} title={a.name} sub={sub} subTone={late ? 'warn' : ''}
     end={moved ? <span class="fx-accttrend" title={`Last ${trendDays} days`}><Spark values={values} w={96} h={24} title={`${a.name}, last ${trendDays} days`} /></span> : undefined}
     when={<Amount value={Math.abs(w)} form="full" />} whenPlain
     onOpen={() => open(a.id)} openLabel="open" />;
+  if (!again || !update) return row;
+  return <li class="fx-again"><ul class="alertlist fx-rows">{row}</ul><button type="button" class="small" aria-label={`Update ${a.name}`} onClick={() => update(a.id)}>Update</button></li>;
 }

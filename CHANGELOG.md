@@ -155,6 +155,8 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Duplicati stays on the version the backups were proven with:** its image is pinned (`DUPLICATI_VERSION`, `v2.4.1.1_stable_2026-11-25-ls320`, what `:latest` is today), so the nightly update no longer moves it and a new machine or a rebuild runs the same one. A newer Duplicati is chosen by hand: change the version, `./homelab update duplicati`, then Backups › Test a restore.
 - **Finish setting up says how many are left:** on a phone's Status, the card reads *8 left* instead of *2 of 10 done · 8 left*, as the iPhone's *8 steps left*.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **Finances, no banner:** a checking, savings or card balance a week old says so on its own row, with **Update** beside it (and beside the paycheck, for checking). It asks for that one balance and leaves the other accounts' dates alone.
+- **Finances on a phone, one Add:** the header's four buttons are one *Add* with the rest in its menu.
 - **Investments, account by account:** each account has its own trend, with its logo, worth and change, starting at its first real balance, on the computer and the phone. Tap one to see only its holdings. *Read now* is *Sync now*.
 - **Finances on a phone, one menu:** its two rows of tabs are one dropdown with every page, Budgets too, which a phone couldn't open before.
 - **Library on a phone, one menu:** the nine tabs across the top are one dropdown that opens as a list, each section with its icon and what waits there, as Home's is. What's shrinking reads whole on Movies and TV.

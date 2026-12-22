@@ -384,8 +384,35 @@ export const financesDashboardSmokes = [
     await page.waitForSelector('#finMenu [aria-current="page"]:has-text("Recurring")', { timeout: 5000 });
     if ((await sub()) !== 'Recurring*|Paychecks') throw new Error(`from the Dashboard ${await sub()}`);
   } },
-  { name: 'Finances: balances a week old say so', screen: 'finances', mock: { finances: { ...finances, typed: '2026-10-21' } }, run: async (page) => {
-    await page.waitForSelector('#finances .lead.warn:has-text("9 days ago")', { timeout: 5000 });
+  // A balance a week old says so where it is, with Update beside it, and nothing over the page: each cash account and card on
+  // Accounts, and checking beside the paycheck. Never an investment or a home. Update asks for that one and moves only its day.
+  ...[['on the computer', undefined], ['on a phone', ['companion', 'finances']]].map(([where, phone]) => ({ name: `Finances: a balance a week old has its own Update, and no banner, ${where}`, screen: 'finances', ...(phone ? { phone } : {}),
+    mock: { finances: { ...finances, typed: '2026-10-21', plan: { ...finances.plan, accounts: finances.plan.accounts.map((a) => (['chk', 'brk', 'home'].includes(a.id) ? { ...a, updated: '2026-10-21' } : a)) } } }, run: async (page) => {
+    if (phone) await page.setViewportSize({ width: 390, height: 844 });
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    await page.waitForSelector('#finRoot .fx-again > button', { timeout: 5000 });
+    if (await page.locator('#finances .lead.warn, #finances .fx-stale, #finances :text("bring them up to date")').count()) throw new Error('the banner is still there');
+    const which = await page.$$eval('#finRoot .fx-again > button', (bs) => bs.map((b) => b.getAttribute('aria-label')).join());
+    if (which !== 'Update Chase Checking') throw new Error('Update on: ' + which);
+    await page.click('#finRoot .fx-again > button');
+    await page.waitForSelector('#finSheet h2:text-is("Update Chase Checking")', { timeout: 5000 });
+    if ((await page.locator('#finSheet .balancelist li').count()) !== 1) throw new Error('it asks for other accounts too');
+    await page.fill('#bal-chk', '2600');
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const plan = await page.evaluate(() => window.__MOCK.financesSaved.at(-1)), of = (id) => plan.accounts.find((a) => a.id === id);
+    if (of('chk').balance !== 2600 || of('chk').updated === '2026-10-21') throw new Error('checking not kept');
+    if (of('brk').updated !== '2026-10-21' || of('sav').updated !== finances.plan.accounts.find((a) => a.id === 'sav').updated) throw new Error("another account's day moved");
+  } })),
+  { name: 'Finances: checking a week old is updated from beside the paycheck', screen: 'finances', mock: { finances: { ...finances, typed: '2026-10-21', plan: { ...finances.plan, accounts: finances.plan.accounts.map((a) => (a.id === 'chk' ? { ...a, updated: '2026-10-21' } : a)) } } }, run: async (page) => {
+    await finTab(page, 'Paychecks', { timeout: 5000 });
+    await page.click('#finRoot .fx-paycheck button:text-is("Update checking")', { timeout: 5000 });
+    await page.waitForSelector('#finSheet h2:text-is("Update Chase Checking")', { timeout: 5000 });
+  } },
+  { name: 'Finances: a checking balance typed in today asks for nothing', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Paychecks', { timeout: 5000 });
+    await page.waitForSelector('#finRoot .fx-paycheck', { timeout: 5000 });
+    if (await page.locator('#finRoot .fx-updatechk, #finRoot .fx-again').count()) throw new Error('Update asked for with nothing old');
   } },
   { name: 'Finances: a file that cannot be read says why, and nothing can be added over it', screen: 'finances', mock: { financesError: 'unexpected end of JSON input' }, run: async (page) => {
     await page.waitForSelector('#finRoot .empty:has-text("unexpected end of JSON input")', { timeout: 5000 });

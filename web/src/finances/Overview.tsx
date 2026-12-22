@@ -43,7 +43,7 @@ export interface OverviewProps {
   pick: (i: number) => void;
   add?: (what: 'account' | 'person' | 'payment', kind?: string) => void;
   /** Opens a payment's form, a goal's (the phone's Goals), or a transaction's (from the money flow). */
-  edit?: (what: 'payment' | 'goal' | 'transaction', id: string) => void;
+  edit?: (what: 'payment' | 'goal' | 'transaction' | 'balances', id: string) => void;
   /** The ledger, for a real month's money flow; null until it is read. */
   ledger?: finance.Ledger | null;
   /** Says what became of a paycheck or payment taken as done: counted, waiting (it comes today), or a bill the balance has already. */
@@ -165,7 +165,7 @@ export function Overview({ v, L, sel, pick, add, edit, setSince, keep, saveLedge
           const from = month.when === 'now' ? isoDay(new Date(parseDay(v.today).getTime() + 864e5)) : month.start;
           return from <= month.last && <PlannedWidget v={v} L={L} title={month.when === 'now' ? 'Still to come' : 'The plan'} start={from} last={month.last} edit={edit} />;
         })() },
-        { id: 'paycheck', title: 'This paycheck', width: 'full', node: p && <PaycheckWidget v={v} L={L} sel={picked} edit={edit} open={openPay} /> },
+        { id: 'paycheck', title: 'This paycheck', width: 'full', node: p && <PaycheckWidget v={v} L={L} sel={picked} edit={edit} open={openPay} update={edit && ((id) => edit('balances', id))} /> },
         { id: 'checking', title: 'Checking ahead', width: 'half', node: <CheckingWidget v={v} L={L} sel={p ? picked : -1} openDay={openCalendar} /> },
         { id: 'trend', title: 'Looking back', width: 'full', node: <TrendWidget v={v} ledger={ledger} openDay={openCalendar} openAccount={openAccount} /> },
         { id: 'renewing', title: 'Renewing soon', width: 'half', node: <RenewingWidget v={v} L={L} edit={edit} all={openSubscriptions} /> },

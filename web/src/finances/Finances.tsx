@@ -174,11 +174,11 @@ function FinancesScreen({ v, ledger, error, retry, tab, setTab, sel, pick, setSi
   if (tab === 'recurring' || tab === 'pay') billsOn = tab;
   const back = from && from !== 'transactions' ? { label: tabs.find(([k]) => k === from)?.[1] || from, go: () => pickTab(from) } : undefined;
   const ro = !!v?.readOnly;
-  // Every number reads from the balances typed in (the oldest of checking's
-  // and the cards'), with what has happened since: a week old, they say so.
+  // Every number reads from the balances typed in (the oldest of checking's and the cards'), with what has happened since.
+  // One a week old says so on itself, with its Update (AccountRow, PaycheckWidget): no banner over the page.
   const age = v?.typed ? daysBetween(v.typed, v.today) : -1;
   const lead = (age < 0 ? (phone ? 'Typed in by you, kept on your homelab' : 'Typed in by you, kept on this machine')
-    : age === 0 ? 'Balances from today' : `Balances from ${dayShort(v.typed)}, with what's happened since` + (age >= 7 ? `: ${age} days ago${ro ? '' : ', bring them up to date with Update balances'}` : ''))
+    : age === 0 ? 'Balances from today' : `Balances from ${dayShort(v.typed)}`)
     + (ro ? ' · view only' : '');
   // Every page, once. On a phone allowed only to look, what changes anything is left out (may) and the cards beside a page
   // aren't drawn; a page it doesn't show (look: false) is the Dashboard.
@@ -199,10 +199,10 @@ function FinancesScreen({ v, ledger, error, retry, tab, setTab, sel, pick, setSi
         page: <Reports v={v} ledger={ledger} exportFile={exportFile} open={toTx} flow={!compact && <MoneyFlowWidget v={v} L={L} ledger={ledger} edit={may(editAs)} />} /> },
       recurring: { cards: <><RenewingWidget v={v} L={L} edit={editAs} all={() => { openOn('subscriptions'); fresh(); }} /><SpendingWidget v={v} L={L} openKind={(f) => { openOn(f); fresh(); }} /></>,
         page: <Recurring key={may(freshAt)} v={v} L={L} edit={may(edit)} keep={may(keep)} running={running} fromWallos={may(fromWallos)} /> },
-      pay: { cards: <PaycheckWidget v={v} L={L} sel={Math.max(0, sel)} edit={editAs} />,
+      pay: { cards: <PaycheckWidget v={v} L={L} sel={Math.max(0, sel)} edit={editAs} update={(id) => edit('balances', id)} />,
         page: <Pay v={v} L={L} edit={may(edit)} saveSettings={may(saveSettings)} keep={may(keep)} calendar={may(calendar)} tryChange={may(phone || mirrored() ? undefined : () => edit('whatif'))} /> },
-      account: { page: <AccountPage v={v} L={L} ledger={ledger} id={id} done={() => setTab('accounts')} edit={may(() => edit('account', id))} update={may(() => edit('balances'))} toTx={toTx} editTx={may(editAs)} saveLedger={may(saveLedger)} keep={may(keep)} /> },
-      accounts: { page: <AccountsPage v={v} L={L} ledger={ledger} open={(id) => setTab('account:' + id)} add={may(() => edit('account'))}
+      account: { page: <AccountPage v={v} L={L} ledger={ledger} id={id} done={() => setTab('accounts')} edit={may(() => edit('account', id))} update={may(() => edit('balances', id))} toTx={toTx} editTx={may(editAs)} saveLedger={may(saveLedger)} keep={may(keep)} /> },
+      accounts: { page: <AccountsPage v={v} L={L} ledger={ledger} open={(id) => setTab('account:' + id)} add={may(() => edit('account'))} update={may((id: string) => edit('balances', id))}
         ahead={<PostPayWidget v={v} L={L} sel={Math.min(Math.max(0, sel), v.periods.length - 1)} pick={pick} update={may(() => edit('balances'))} />} /> },
       worth: { page: <NetWorth v={v} L={L} edit={may(edit)} open={(id) => setTab('account:' + id)} keep={may(keep)} group={group} setGroup={setGroup} /> },
       investments: { page: <InvestmentsPage v={v} ledger={ledger} keep={may(keep)} invest={may(investments)} open={(id) => setTab('account:' + id)} add={may(() => edit('account'))} /> },
@@ -218,29 +218,29 @@ function FinancesScreen({ v, ledger, error, retry, tab, setTab, sel, pick, setSi
     return <>{!compact && !ro && p.cards && <PageCards>{p.cards}</PageCards>}{p.page}</>;
   };
   const addBtn = <button class="btn fx-primary" onClick={() => edit(what)} disabled={!v} title={what === 'transaction' ? 'Add a transaction (N)' : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>{label}</button>;
-  const updateBtn = !!v?.plan.accounts?.length && <button class="btn" onClick={() => edit('balances')}>Update balances</button>;
+  const addSplit = <div class="toolbar fx-addsplit">{addBtn}<MenuButton cls="btn fx-primary fx-addmore" disabled={!v} menuLabel="Add and more"
+              title="Add something else, update balances, or export"
+              label={null}
+              items={[...addAll.filter(([w]) => w !== what).map(([w, l]) => ({ label: l, onClick: () => edit(w) })),
+                ...(v?.plan.accounts?.length ? [{ label: 'Update balances', onClick: () => edit('balances') }] : []),
+                ...exp.items.map((x) => ({ ...x, label: x.label.startsWith('The ') ? `Export the${x.label.slice(3)}` : `Print ${x.label.replace(', to print', '')}` }))]} /></div>;
   const eye = toggleHidden && v && <HideAmounts hidden={!!v.plan.hideAmounts} toggle={toggleHidden} small={!compact} />;
   return (
     <>
       {compact ? <div class="row header">
-        <div><h1>Finances</h1><p class={'lead' + (age >= 7 ? ' warn' : '')}>{lead}</p></div>
-        {/* Export on its own, before the toolbar's capsule: it wraps by itself on a narrow screen, and the capsule keeps to what fits.
-            The two share a box at the header's top, level by their middles. */}
+        <div><h1>Finances</h1><p class="lead">{lead}</p></div>
+        {/* As on the computer: one Add, its ▾ holding everything else (another thing, Update balances, the exports). */}
         <div class="fx-headtools">
-          {v && <ExportMenu exp={exp} />}
-          {ro && v?.plan.hideAmounts && <div class="toolbar"><span class="pill">Amounts hidden</span></div>}
-          {!ro && <div class="toolbar">{eye}{updateBtn}{addBtn}</div>}
+          {ro && v?.plan.hideAmounts && <span class="pill">Amounts hidden</span>}
+          {!ro && eye}
+          {ro ? v && <ExportMenu exp={exp} /> : addSplit}
+          {!ro && exp.said && <span class="muted fx-exportsaid" role="status">{exp.said}</span>}
         </div>
       </div>
         : <>
           <h1 class="sr">Finances</h1>
           <div class="fx-topbar">
-            <div class="toolbar fx-addsplit">{addBtn}<MenuButton cls="btn fx-primary fx-addmore" disabled={!v} menuLabel="Add and more"
-              title="Add something else, update balances, or export"
-              label={null}
-              items={[...addAll.filter(([w]) => w !== what).map(([w, l]) => ({ label: l, onClick: () => edit(w) })),
-                ...(v?.plan.accounts?.length ? [{ label: 'Update balances', onClick: () => edit('balances') }] : []),
-                ...exp.items.map((x) => ({ ...x, label: x.label.startsWith('The ') ? `Export the${x.label.slice(3)}` : `Print ${x.label.replace(', to print', '')}` }))]} /></div>
+            {addSplit}
             <div id="finTopPeriod" class="fx-topperiod" />
             <div class="fx-topicons">
               {exp.said && <span class="muted fx-exportsaid" role="status">{exp.said}</span>}
@@ -251,7 +251,6 @@ function FinancesScreen({ v, ledger, error, retry, tab, setTab, sel, pick, setSi
               </button>}
             </div>
           </div>
-          {age >= 7 && <p class="lead warn fx-stale">{lead}</p>}
         </>}
       {/* On the computer and a wide browser, Finances' menu in the sidebar picks the page (FinMenu); a narrow phone has the same pages in one dropdown. */}
       {compact && <div class="fintabs"><SideDropdown label="Finances" items={phoneMenu} here={pageFor(tab)} pick={pickTab} /></div>}

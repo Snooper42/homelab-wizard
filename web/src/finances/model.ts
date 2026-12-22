@@ -123,6 +123,14 @@ export const runsFrom = (acct: finance.Account | undefined): boolean => !!acct?.
 /** An account's worth on a day (a plus, or a minus for what is owed), as balanceOn reads it. */
 export const worthOn = (v: finance.View, a: finance.Account, day: string): number => (owed(a.kind) ? -balanceOn(v, a, day) : balanceOn(v, a, day));
 
+/** A cash or card balance typed in this many days ago is worth another look (its account says Update). */
+export const weekOld = 7;
+/** Whether an account asks for its balance again: what is spent from, a week old; never an investment, a home or a collection. */
+export const wantsUpdate = (v: finance.View, a: finance.Account): boolean => {
+  const day = a.updated || (a.history || []).at(-1)?.date;
+  return ['checking', 'savings', 'card'].includes(a.kind) && !!day && Math.round((Date.parse(v.today) - Date.parse(day)) / 86400000) >= weekOld;
+};
+
 /** The first day any balance was kept, or today. */
 export const firstKept = (v: finance.View): string => (v.plan.accounts || []).flatMap((a) => (a.history || []).map((p) => p.date)).sort()[0] || v.today;
 
