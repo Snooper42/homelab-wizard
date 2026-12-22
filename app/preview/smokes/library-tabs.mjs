@@ -182,6 +182,13 @@ export const libraryTabsSmokes = [
       await page.selectOption('#tidy .tidygenre', '');
       await page.selectOption(show, 'unreadable');
       await page.waitForFunction((r) => document.querySelectorAll(r).length === 1 && /Won't open/.test(document.querySelector(r + ' .warn')?.textContent || ''), rows, { timeout: 3000 });
+      // Not watched: what could go first, so the biggest are on top.
+      const never = Number((opts.find((x) => x.startsWith('Not watched')) || '').match(/\((\d+)\)/)?.[1]);
+      await page.selectOption(show, 'unwatched');
+      await page.waitForFunction(([r, n]) => document.querySelectorAll(r).length === n, [rows, never], { timeout: 3000 });
+      if (!small && (await page.getAttribute('#tidy .tidyfilmtable [role=columnheader]:has-text("Size")', 'aria-sort')) !== 'descending') throw new Error('Not watched is not the biggest first');
+      const sizes = await page.$$eval(rows + ' > .r', (es) => es.map((e) => e.textContent.match(/^([\d.]+) (GB|MB)$/)).filter(Boolean).map((m) => m[1] * (m[2] === 'GB' ? 1000 : 1)));
+      if (sizes.length !== never || sizes.some((x, i) => i && x > sizes[i - 1])) throw new Error('not the biggest first: ' + sizes.join(', '));
       await page.selectOption(show, '');
       await page.waitForFunction((r) => document.querySelectorAll(r).length === 40, rows, { timeout: 3000 });
       const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);

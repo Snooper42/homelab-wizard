@@ -170,7 +170,7 @@ func collectionFolder(root, kind string) (string, error) {
 // narrows films and shows: "could" (some video could shrink), "shrinking" (with Tdarr now),
 // "missing" (a show the last TV scan found episodes missing from); and films, shows and books by
 // genre: "genre:Drama", or "genre:" for those with none. Any library: "nocover"; music, "nolyrics" (a song
-// checked and without); films and shows, "quality:4K" and the like, and "unreadable"; games, "platform:snes". Two at once with a "|"
+// checked and without); films and shows, "quality:4K" and the like, "unreadable", and "unwatched" (by anybody, says Jellyfin); games, "platform:snes". Two at once with a "|"
 // between: "genre:Drama|quality:4K". "" is all.
 func Items(root, kind, query, sortBy, only string, offset, limit int) (TidyItems, error) {
 	folder, err := collectionFolder(root, kind)
@@ -184,9 +184,9 @@ func Items(root, kind, query, sortBy, only string, offset, limit int) (TidyItems
 	q := strings.Fields(foldWords(query))
 	var states videoRecord
 	var words, jelly map[string]string
-	var missing map[string]bool
+	var missing, watched map[string]bool
 	if kind == "movies" || kind == "tv" {
-		jelly = knownPosters(root)
+		jelly, watched = knownPosters(root), knownWatched(root)
 	}
 	if kind == "music" {
 		home, _ := os.UserHomeDir()
@@ -213,6 +213,9 @@ func Items(root, kind, query, sortBy, only string, offset, limit int) (TidyItems
 			return it.LyricsKnown && it.Lyrics < it.Tracks
 		case "unreadable":
 			return it.Unreadable
+		case "unwatched":
+			by, known := watched[strings.ToLower(strings.SplitN(it.ID, "/", 2)[0])]
+			return known && !by
 		case "missing":
 			return missing[it.ID] || missing[it.Title]
 		}
@@ -451,7 +454,7 @@ func videoFiles(dir string, depth int) (paths []string, size int64, links int) {
 
 // narrows is what a library's menu narrows it to beside its genres, in its order. What could shrink, what's shrinking
 // and the missing episodes aren't in it (the owner, Dec 20): To do, the line over it and their own fold say those.
-var narrows = []string{"quality:4K", "quality:1080p", "quality:720p", "quality:SD", "nolyrics", "nocover", "unreadable"}
+var narrows = []string{"quality:4K", "quality:1080p", "quality:720p", "quality:SD", "nolyrics", "nocover", "unwatched", "unreadable"}
 
 // platformsOf is each platform there are games for, as Items narrows by it, by folder.
 func platformsOf(games []TidyItem) []string {

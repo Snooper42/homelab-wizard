@@ -71,7 +71,7 @@ let finding: { kind: string; query: string } | null = null;
 export const findIn = (kind: string, query: string) => { finding = { kind, query }; };
 
 /** What a library narrows to beside its genres (Items' filters), in the menu's words. */
-const SHOWS: Record<string, string> = { nolyrics: 'Missing lyrics', nocover: 'No cover', unreadable: "Won't open" };
+const SHOWS: Record<string, string> = { nolyrics: 'Missing lyrics', nocover: 'No cover', unwatched: 'Not watched', unreadable: "Won't open" };
 export const showWord = (only: string) => SHOWS[only] || only.replace(/^quality:/, '');
 
 export interface Column {
@@ -103,6 +103,8 @@ export function ItemTable({ act, kind, cols, find, empty, one, label, cls, lead,
   const [page, setPage] = useState(0);
   const [genre, setGenre] = useState('');
   const [show, setShow] = useState('');
+  // Not watched is asked to see what could go: the biggest first.
+  const pickShow = (what: string) => { setShow(what); if (what === 'unwatched') { setSort('size'); setDesc(true); } };
   const only = [genre, show].filter(Boolean).join('|');
   const [got, setGot] = useState<library.TidyItems | null>(null);
   const [why, setWhy] = useState('');
@@ -155,7 +157,7 @@ export function ItemTable({ act, kind, cols, find, empty, one, label, cls, lead,
         )}
         {/* What's picked stays in the menu once nothing is left of it (the last cover found), so it can be put back. */}
         {(!!got?.filters?.length || !!show) && (
-          <select class="tidyshow" aria-label="Show" value={show} onChange={(e) => setShow(e.currentTarget.value)}>
+          <select class="tidyshow" aria-label="Show" value={show} onChange={(e) => pickShow(e.currentTarget.value)}>
             <option value="">All {label.toLowerCase()}</option>
             {got?.filters?.map((f) => <option key={f.only} value={f.only}>{word(f.only)} ({f.count.toLocaleString()})</option>)}
             {!!show && !got?.filters?.some((f) => f.only === show) && <option value={show}>{word(show)}</option>}

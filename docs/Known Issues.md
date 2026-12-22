@@ -136,6 +136,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0219 | Moving in from Monarch, Mint or YNAB with one file, not yet run on a real export | Low | MERGED |
 | ISSUE-0220 | Library's New row, search, picture sizes and videos that won't open, not yet seen on the real drive | Low | MERGED |
 | ISSUE-0221 | Investments: money put in told from gain, not yet seen on the real accounts | Low | MERGED |
+| ISSUE-0222 | Library's Not watched, not yet seen with the real Jellyfin | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -286,6 +287,18 @@ Tested with made-up accounts only. It starts from the update: nothing kept what 
 2. Pick that account and *1M*. Once the range starts after the first sync, the line under the change says *Put in* and *Gain*. *Put in* is the contribution.
 
 Receipt: `ISSUE-0221: put in said ___, the contribution was ___, gain looks right yes/no`
+
+## ISSUE-0222: Library's Not watched, not yet seen with the real Jellyfin
+
+Tested with a stand-in for Jellyfin only.
+
+**On the Mac**, once a release has it, with Jellyfin running and its API key in Settings:
+
+1. Library › Movies, and open the menu beside the genres. Leave the page and come back if *Not watched* isn't there yet: Jellyfin is read in the background first.
+2. Pick **Not watched**. The biggest is on top.
+3. Look for a film somebody in the house has seen or started: it isn't in the list.
+
+Receipt: `ISSUE-0222: Not watched offered yes/no, biggest first yes/no, a watched film in it: ___`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

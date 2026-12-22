@@ -10,7 +10,6 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"path"
 	"strings"
 	"sync"
 	"time"
@@ -91,12 +90,7 @@ func posterIDs(root string) map[string]string {
 	}
 	if get(base+"/Items?"+q.Encode(), key, 32<<20, &body) == nil {
 		for _, it := range body.Items {
-			// A film's Path is its video, a show's its folder: either way, the folder's own name.
-			p := strings.ReplaceAll(it.Path, "\\", "/")
-			if it.Type == "Movie" && path.Ext(p) != "" {
-				p = path.Dir(p)
-			}
-			if name := strings.ToLower(path.Base(p)); name != "" && name != "." && name != "/" {
+			if name := folderOf(it.Path, it.Type); name != "" {
 				ids[name] = it.ID
 			}
 		}
