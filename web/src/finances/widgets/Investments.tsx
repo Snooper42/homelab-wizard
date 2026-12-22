@@ -1,3 +1,5 @@
+import { assetMix, mixKinds } from '../assetMix';
+import { Legend, SplitBar } from '../ui/Legend';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Segmented } from '../../parts/Segmented';
 import { AreaChart } from '../ui/charts';
@@ -150,6 +152,7 @@ export function InvestmentsWidget({ v, read, state = {}, keep, add, find, trades
       </div>
       <InvestTrend v={v} accounts={on} />
       </div></div>
+      <Mix plan={v.plan} accounts={on} />
       {!!lines.length && <>
         <div class="fx-holdhead"><h3>Positions</h3>
           <select class="fx-payorder" aria-label="Order" value={order} onChange={(e) => setOrder((e.target as HTMLSelectElement).value as typeof order)}><option value="worth">Largest first</option><option value="gain">Best gain first</option><option value="name">By name</option></select></div>
@@ -169,6 +172,21 @@ export function InvestmentsWidget({ v, read, state = {}, keep, add, find, trades
         </label>
       )}
     </Widget>
+  );
+}
+
+/** What the picked accounts are made of: one bar, each kind with its share. */
+function Mix({ plan, accounts }: { plan: finance.Plan; accounts: finance.Account[] }) {
+  const mix = assetMix(plan, accounts), total = mix.reduce((t, x) => t + x.value, 0);
+  if (mix.length < 2) return null;
+  const color = (k: (typeof mixKinds)[number]) => mixKinds.indexOf(k) + 1, hidden = amountsHidden();
+  const part = (n: number) => (n / total < 0.01 ? 'Under 1%' : `${Math.round((n / total) * 100)}%`);
+  return (
+    <section class="fx-mix" aria-label="Mix">
+      <h3>Mix</h3>
+      {!hidden && <SplitBar label="Mix" parts={mix.map((x) => ({ label: x.kind, value: x.value, color: color(x.kind) }))} />}
+      <Legend layout="inline" items={mix.map((x) => ({ label: x.kind, color: color(x.kind), value: hidden ? '•••' : <span title={money(x.value)}>{part(x.value)}</span> }))} />
+    </section>
   );
 }
 

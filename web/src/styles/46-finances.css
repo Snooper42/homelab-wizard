@@ -73,6 +73,18 @@
 .fx-where button:hover { color:var(--text); }
 .fx-wheresep { color:var(--muted); font-weight:400; }
 
+/* What the investments are made of; the tags a year's taxes are gathered by. */
+.fx-mix { margin:18px 0 6px; }
+.fx-mix h3 { margin:0 0 8px; }
+.fx-mix .fx-legend { margin-top:10px; justify-content:flex-start; }
+.finform .fx-taxtags { display:flex; flex-wrap:wrap; gap:8px; margin:-4px 0 2px; }
+.finform .fx-taxtags [aria-pressed="true"] { background:var(--fin-accent-soft, var(--accent-soft)); border-color:var(--fin-accent); color:var(--text); }
+
+/* Try a change: which debt the extra goes to first. */
+.fx-debtways { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px; margin:12px 0; }
+.fx-debtway { display:grid; gap:3px; text-align:left; padding:12px 14px; border:1px solid var(--line-strong); border-radius:10px; background:var(--panel); color:var(--text); font:inherit; cursor:pointer; }
+.fx-debtway[aria-checked="true"] { border-color:var(--fin-accent); background:var(--fin-accent-soft); }
+
 /* Your banks: how one is connected. */
 .fx-bankway { display:flex; margin:14px 0 8px; }
 .fx-bankway .seg { width:auto; margin:0; }

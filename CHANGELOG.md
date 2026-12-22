@@ -53,6 +53,9 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Warned weeks before a disk fills:** the watchdog keeps each disk's free space once a day, and when one is filling fast enough to be full within two weeks, an alert says which, how fast, and about when, before a full disk can stop the apps or damage their databases.
 - **Gold Tier apps:** `homelab apps` marks the household's core apps (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, Seerr, Sonarr, Radarr, Prowlarr, AdGuard Home, Tailscale, Duplicati) as *gold* and every other as *experimental*, and `homelab apps --gold` lists only the core; `--json` gives each app's `tier`. Nothing is removed.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **What your investments are made of:** a bar of US and international stocks, bonds, cash and the rest, for the accounts you pick.
+- **Extra on a debt, tried first:** *Try a change* sets highest rate first beside smallest balance first, each with when you'd be debt-free and the interest saved.
+- **Taxes, HSA and FSA:** tag a transaction with a click; Reports adds each year up and exports it as a spreadsheet.
 - **Your banks, in the app:** From the bank lists each connection, connects one through SimpleFIN or Plaid, and has **Reconnect** on one that stopped, in place.
 - **Bills not seen yet can be settled there:** *Mark paid*, *Match* it to a transaction, or *Skip* it this time, each with Undo.
 - **Goals do more:** start from an emergency fund, a trip or a debt to pay off, *Reserve each paycheck* for one, and see *On track* or *Behind*.

@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const out = await build({ stdin: { contents: `export { insights, largeCharges } from './web/src/finances/insights';`, resolveDir: root, loader: 'ts' }, bundle: true, format: 'esm', write: false, logLevel: 'warning', platform: 'neutral', mainFields: ['module', 'main'] });
+const out = await build({ stdin: { contents: `export { insights, largeCharges } from './web/src/finances/insights'; export { assetMix, kindOfHolding } from './web/src/finances/assetMix';`, resolveDir: root, loader: 'ts' }, bundle: true, format: 'esm', write: false, logLevel: 'warning', platform: 'neutral', mainFields: ['module', 'main'] });
 const m = await import('data:text/javascript;base64,' + Buffer.from(out.outputFiles[0].text).toString('base64'));
 let failed = 0;
 const same = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) { console.error(`insights: ${what}: ${JSON.stringify(got)}, not ${JSON.stringify(want)}`); failed++; } };
@@ -42,6 +42,12 @@ same('a price that went up', m.insights([...base, tx('2026-12-08', -17.99, 'NETF
   [{ kind: 'rise', name: 'Netflix', amount: 17.99, usual: 15.99, date: '2026-12-08', category: 'Subscriptions' }, { kind: 'category', name: 'Eating out', amount: 410, usual: 300 }]);
 // Twice the price is no price rise but one charge well over the usual.
 same('a regular charge at twice its price', m.insights([...base, tx('2026-12-08', -31.98, 'NETFLIX.COM', 'Subscriptions')], [], today).map((i) => i.kind), []);
+
+// What a holding is: by its ticker, else its fund's name; a share of a company when neither says fund.
+for (const [sym, name, want] of [['VOO', '', 'US stocks'], ['VXUS', '', 'International stocks'], ['BND', '', 'Bonds'], ['BTC-USD', 'Bitcoin', 'Crypto'], ['BTCUSD', '', 'Crypto'], ['SPAXX', '', 'Cash'], ['AAPL', 'Apple Inc.', 'Company shares'],
+  ['VTTSX', 'Vanguard Target Retirement 2060 Fund', 'Target date and mixed'], ['XYZAX', 'Acme Total Bond Index Fund', 'Bonds'], ['XYZIX', 'Acme International Index Fund', 'International stocks'], ['XYZUX', 'Acme 500 Index Fund', 'US stocks']]) same(`${sym} ${name}`, m.kindOfHolding(sym, name), want);
+// An account's money outside its holdings is cash; one with no holdings read says nothing.
+same('the mix', m.assetMix({}, [{ id: 'a', kind: 'investment', balance: 100, holdings: [{ symbol: 'VTI', shares: 1, paid: 50, value: 70 }] }, { id: 'b', kind: 'investment', balance: 900 }]), [{ kind: 'US stocks', value: 70 }, { kind: 'Cash', value: 30 }]);
 
 // To review: a charge well over its payee's usual says the usual; one from a new payee is large among a year of others.
 const big = tx('2026-12-11', -160, 'Verizon', 'Utilities', { id: 'big', review: true }), fine = tx('2026-12-11', -101, 'Verizon', 'Utilities', { id: 'fine', review: true });

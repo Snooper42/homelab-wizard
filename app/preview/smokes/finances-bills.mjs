@@ -1,6 +1,7 @@
 // Finances' smokes: payments, paychecks and the pay period, and their forms.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
-import { finances, ledger, moneyIn, movedIn, paidCards, since } from '../fixtures/finances.mjs';
+import { assertCleanLayout } from '../fixtures/layout.mjs';
+import { finances, ledger, moneyIn, movedIn, paidCards, ratedLoans, since } from '../fixtures/finances.mjs';
 import { acctForm, finAdd, finCardPage, finTab, flowTypical } from '../fixtures/steps-finances.mjs';
 
 export const financesBillsSmokes = [
@@ -374,6 +375,22 @@ export const financesBillsSmokes = [
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
     const kept = await page.evaluate(() => window.__MOCK.financesSaved?.at(-1)?.payments?.at(-1));
     if (kept?.name !== 'Gym' || kept.amount !== 100) throw new Error(`kept ${JSON.stringify(kept)}`);
+  } },
+  // Extra on a debt: both orders side by side, the one picked read forward, and kept as a payment to that debt.
+  { name: 'Finances: Try a change puts extra on a debt, highest rate or smallest first', screen: 'finances', mock: { finances: { ...finances, loans: ratedLoans } }, run: async (page) => {
+    await finTab(page, 'Pay', { timeout: 5000 });
+    await page.click('.fx-yearahead button:text-is("Try a change")');
+    await page.click('#finSheet .finway [role=radio]:text-is("Extra on a debt")', { timeout: 5000 });
+    if (await page.locator('#finSheet .fx-debtway').count()) throw new Error('two ways with no amount');
+    await page.fill('#finSheet label:has-text("Extra a month") input', '200');
+    const ways = await page.$$eval('#finSheet .fx-debtway', (xs) => xs.map((x) => x.textContent));
+    if (ways.length !== 2 || !/^Highest rate first.*Debt-free [A-Z][a-z]{2} 20\d\d.*less interest$/.test(ways[0]) || !/^Smallest balance first/.test(ways[1])) throw new Error('the ways: ' + ways.join(' | '));
+    await assertCleanLayout(page);
+    await page.waitForSelector('#finSheet .fx-whatiftable tbody tr', { timeout: 5000 });
+    await page.click('#finSheet button:text-is("Keep it")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const kept = await page.evaluate(() => window.__MOCK.financesSaved.at(-1).payments.at(-1));
+    if (kept.to !== 'visa' || kept.amount !== 200 || !/^Extra on /.test(kept.name)) throw new Error(`kept ${JSON.stringify(kept)}`);
   } },
   // A raise is a pay change on its day; a bill stopped ends on its last one: each is what is read forward, the rest as planned.
   { name: 'Finances: Try a change reads a raise and a bill stopped forward', screen: 'finances', run: async (page) => {

@@ -98,6 +98,16 @@ export const financesInvestmentsSmokes = [
   // No bar of what each account holds (each kept apart reads better); a
   // traditional list: each holding's price and its trend over the year beside its worth and gain, and the total's
   // worth over time on top.
+  // What it is made of: a bar and each kind's share, of the accounts picked; no figure while amounts are hidden.
+  { name: 'Finances: Investments say their mix, hidden with the amounts', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Investments', { timeout: 5000 });
+    const mix = async () => (await page.textContent('.fx-mix .fx-legend', { timeout: 5000 }));
+    const shares = [...(await mix()).matchAll(/(\d+)%/g)].map((m) => +m[1]);
+    if (shares.length < 2 || Math.abs(shares.reduce((a, b) => a + b, 0) - 100) > shares.length) throw new Error('the shares: ' + await mix());
+    await page.click('#finRoot .fx-eye');
+    await page.waitForFunction(() => document.querySelector('.fx-mix .fx-legend')?.textContent.includes('•••'), null, { timeout: 5000 });
+    if (/\d/.test(await mix()) || await page.locator('.fx-mix .fx-split').count()) throw new Error('hidden, the mix still says: ' + await mix());
+  } },
   { name: 'Finances: Investments list each holding with its price and trend, and no share bar', screen: 'finances', run: async (page) => {
     await finTab(page, 'Investments', { timeout: 5000 });
     const card = '#finRoot .fx-invest';

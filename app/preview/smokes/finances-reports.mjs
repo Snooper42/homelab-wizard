@@ -447,6 +447,29 @@ export const financesReportsSmokes = [
     if (!/^finances-\d{4}-\d\d\.html$/.test(p.name) || !p.html.includes('<body onload="print()">') || !p.html.includes('<h1>Finances: ')) throw new Error('the page: ' + p.name);
     if (/<script|https?:\/\//.test(p.html)) throw new Error('the printed page loads something from elsewhere');
   } },
+  // Tagged for taxes: a click on the form tags it, Reports adds the year up, and Export has those alone.
+  { name: 'Finances: what is tagged for taxes is added up by year, and exported', screen: 'finances', mock: { ledger: { rev: 'r1', transactions: [
+    { id: 'a', date: '2026-03-02', account: 'chk', amount: -120, payee: 'Red Cross', category: 'Gifts', tags: ['tax'] },
+    { id: 'b', date: '2026-10-28', account: 'chk', amount: -40, payee: 'Pharmacy', category: 'Health', tags: ['hsa'] },
+    { id: 'c', date: '2025-05-05', account: 'chk', amount: -75, payee: 'Old gift', category: 'Gifts', tags: ['tax-deductible'] },
+    { id: 'd', date: '2026-10-29', account: 'chk', amount: -9, payee: 'Lunch', category: 'Eating out' }] } }, run: async (page) => {
+    await finTab(page, 'Reports', { timeout: 5000 });
+    const said = async () => (await page.textContent('.fx-taxes .alertlist', { timeout: 5000 })).replace(/\s+/g, ' ');
+    if (!/Tax-deductible.*\$120\.00.*HSA.*\$40\.00/.test(await said()) || /FSA|75/.test(await said())) throw new Error('2026: ' + await said());
+    await assertCleanLayout(page);
+    await page.click('.fx-taxes button:text-is("Export 2026")');
+    await page.waitForFunction(() => window.__MOCK.exported?.length, null, { timeout: 5000 });
+    const csv = await page.evaluate(() => JSON.stringify(window.__MOCK.exported.at(-1)));
+    if (!csv.includes('taxes-2026.csv') || !csv.includes('Red Cross') || !csv.includes('Pharmacy') || /Lunch|Old gift/.test(csv)) throw new Error('exported ' + csv);
+    await page.selectOption('.fx-taxes select', '2025');
+    if (!/\$75\.00/.test(await said())) throw new Error('2025: ' + await said());
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.click('.fx-transactions :text("Lunch")');
+    await page.click('#finSheet .fx-taxtags button:text-is("FSA")', { timeout: 5000 });
+    if (await page.inputValue('#finSheet label:has-text("Tags") input') !== 'fsa') throw new Error('not tagged');
+    await page.click('#finSheet .fx-taxtags button:text-is("FSA")');
+    if (await page.inputValue('#finSheet label:has-text("Tags") input') !== '') throw new Error('not untagged');
+  } },
   // The top bar says where this is, and Finances in it goes back to the Dashboard.
   { name: 'Finances: the top bar says Finances › the page, and leads back', screen: 'finances', run: async (page) => {
     const where = async () => (await page.textContent('#finRoot .fx-where', { timeout: 5000 })).trim();

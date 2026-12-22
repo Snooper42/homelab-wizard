@@ -31,6 +31,8 @@ export interface EditProps {
   /** The year ahead as planned (View.Months), and a plan read forward without keeping it: Try a change. None on a phone. */
   months?: finance.MonthAhead[];
   tryPlan?: (plan: finance.Plan) => Promise<finance.View>;
+  /** What is owed, each debt read to its end (Try a change's Extra on a debt). */
+  loans?: finance.Payoff[];
   /** The categories a transaction is offered (the plan's, or the defaults). */
   categories?: finance.Category[];
   /** The ledger, and keeping it (a transaction's form); false when it failed. */
