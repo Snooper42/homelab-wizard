@@ -153,6 +153,24 @@ export const financesInvestmentsSmokes = [
     const tall = await page.$eval('#finRoot .fx-invest', (e) => e.offsetHeight);
     if (tall > (w < 700 ? 1500 : 1150)) throw new Error(`the card is ${tall}px tall`);
   } })),
+  // Money put in is not growth: once what was paid in is kept at both ends of the line, it says how much of the change was
+  // put in and how much was made, and drops the percent that counted both. Any picked account without it: as before.
+  ...[['on the computer', undefined], ['on a phone', ['companion', 'finances']]].map(([where, phone]) => ({ name: `Finances: Investments tells money put in from gain, ${where}`, screen: 'finances', ...(phone ? { phone } : {}),
+    mock: { finances: { ...finances, plan: { ...finances.plan, accounts: finances.plan.accounts.map((a) => (a.id === 'k401' ? { ...a, paidIn: [{ date: '2026-09-01', amount: 25000 }, { date: finances.today, amount: 25600 }] } : a)) } } }, run: async (page) => {
+    if (phone) await page.setViewportSize({ width: 390, height: 844 });
+    await finTab(page, 'Investments', { timeout: 5000 });
+    await page.waitForSelector('#finRoot .fx-trend figure svg', { timeout: 5000 });
+    await page.click('#finRoot .fx-trendhead [role=radio]:text-is("1M")');
+    if (await page.locator('.fx-trendput').count()) throw new Error('all accounts: put in is said with two accounts unknown');
+    if (!(await page.textContent('.fx-trendby')).includes('%')) throw new Error('all accounts: no percent');
+    await page.click('#finRoot .fx-pick[data-account="k401"]');
+    await page.waitForSelector('.fx-trendput', { timeout: 3000 });
+    const by = await page.textContent('.fx-trendby'), put = await page.textContent('.fx-trendput');
+    const n = (s) => Number(s.replace(/[^0-9−-]/g, '').replace('−', '-'));
+    const [, inn, gain] = put.match(/Put in (.*?) · Gain (.*)$/) || [];
+    if (n(inn) !== 600 || Math.abs(n(by.split('since')[0]) - 600 - n(gain)) > 1) throw new Error(`“${by}”, then “${put}”`);
+    if (by.includes('%')) throw new Error(`the percent still counts what was put in: ${by}`);
+  } })),
   // The Watchlist: tickers followed without owning them, priced at each read, never in the worth.
   // Follow a ticker looks one up and follows it; Unfollow takes it off; one Ghostfolio has no price for says so.
   { name: 'Finances: the Watchlist follows a ticker, says its change since, and unfollows', screen: 'finances', mock: { status: runningToo('ghostfolio'), quotes: { VOO: 556.25 },

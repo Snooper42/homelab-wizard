@@ -735,6 +735,7 @@ declare namespace finance {
     holds?: string;
     holdings?: finance.Holding[];
     ghostfolio?: string;
+    paidIn?: finance.Point[];
     simplefin?: string;
     unposted?: finance.Unposted[];
   }

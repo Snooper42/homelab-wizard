@@ -167,6 +167,10 @@ func TakeHoldings(p Plan, found []Invested, now time.Time) (Plan, []string) {
 			a.History = kept
 		}
 		a.Balance, a.Updated = cents(f.Value), today
+		// Not on a day a worth is in doubt: the cash left over would be too.
+		if trusted {
+			a.PaidIn = putPoint(append([]Point(nil), a.PaidIn...), Point{today, a.paidIn()})
+		}
 	}
 	for j := range p.Accounts {
 		if !taken[j] {
@@ -175,6 +179,17 @@ func TakeHoldings(p Plan, found []Invested, now time.Time) (Plan, []string) {
 	}
 	p.HoldingsRead = now.Format(time.RFC3339)
 	return p, left
+}
+
+// paidIn is what has been paid into an account that Ghostfolio reads:
+// what its holdings cost, and the cash beside them.
+func (a Account) paidIn() float64 {
+	cash, cost := a.Balance, 0.0
+	for _, h := range a.Holdings {
+		cash -= h.Value
+		cost += h.Paid
+	}
+	return cents(cost + math.Max(cash, 0))
 }
 
 // putPoint puts a day's amount in a history in order, in place of what
@@ -214,6 +229,12 @@ func cleanHoldings(a *Account) error {
 		}
 		sort.SliceStable(h.History, func(i, j int) bool { return h.History[i].Date < h.History[j].Date })
 	}
+	for _, pt := range a.PaidIn {
+		if math.IsNaN(pt.Amount) || math.IsInf(pt.Amount, 0) {
+			return fmt.Errorf("%s: no number for what was paid in on %s", a.Name, pt.Date)
+		}
+	}
+	sort.SliceStable(a.PaidIn, func(i, j int) bool { return a.PaidIn[i].Date < a.PaidIn[j].Date })
 	return nil
 }
 
