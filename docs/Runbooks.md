@@ -43,7 +43,7 @@ The rehearsal for a new Mac, in a new macOS user account, so your own homelab's 
 1. In your own account, quit the homelab's app, Jellyfin and OrbStack. Your apps are off until step 7.
 2. System Settings › Users & Groups › Add User: a new **Administrator**. Log out, and log in as them.
 3. Open the homelab's app from Applications, install or open OrbStack when it asks, then **Set it up for me**.
-4. On the Welcome pick **Photos** and **Movies and TV**, then **Start**. No question comes up. Jellyfin already in Applications is left as it is; open it from there.
+4. On the Welcome pick **Photos** and **Movies and TV**, then **Start**. No question comes up, and with no drive named *Media* plugged in, the photos go to `~/Media/photos`. Jellyfin already in Applications is left as it is; open it from there.
 5. Home shows both running. Check the settings file is yours alone (it prints `-rw-------`):
 
    ```sh
