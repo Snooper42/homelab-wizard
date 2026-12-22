@@ -229,10 +229,20 @@ const autoColours = Array.from({ length: web.__mark.autoHues }, (_, i) => {
 // The app's copy.
 
 const hex = /^#[0-9a-fA-F]{6}$/;
+/** How well one #rrggbb reads on another (WCAG's ratio): text needs 4.5, which PayeeLogoTests checks too. */
+const light = (h) => [0.2126, 0.7152, 0.0722].reduce((t, w, i) => {
+  const v = parseInt(h.slice(1 + i * 2, 3 + i * 2), 16) / 255;
+  return t + w * (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+}, 0);
+const reads = (a, b) => (Math.max(light(a), light(b)) + 0.05) / (Math.min(light(a), light(b)) + 0.05);
 const sixDigits = (c) => (c.length === 4 ? '#' + [...c.slice(1)].map((x) => x + x).join('') : c).toLowerCase();
 const brands = Object.entries(web.brands).map(([key, b]) => {
-  const bg = sixDigits(b.bg), ink = sixDigits(b.ink);
+  const bg = sixDigits(b.bg);
+  let ink = sixDigits(b.ink);
   if (!hex.test(bg) || !hex.test(ink)) throw new Error(`${key}: a colour that isn't #rrggbb`);
+  // Drawn in several colours on the computer, in one here: white or near black, whichever reads on its colour.
+  if (b.art && reads(ink, bg) < 4.5) ink = reads('#ffffff', bg) >= 4.5 ? '#ffffff' : '#111111';
+  if (reads(ink, bg) < 4.5) throw new Error(`${key}: ${ink} on ${bg} reads at ${reads(ink, bg).toFixed(1)}:1, under 4.5:1`);
   const o = { key, name: b.name, bg, ink, kind: b.kind || '' };
   // One drawn in several colours for the computer keeps its one-colour mark here, or its first letters.
   const { path, letters } = b.art ? b.plain ?? b : b;
