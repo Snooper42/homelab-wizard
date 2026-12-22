@@ -1,9 +1,43 @@
 // Finances' smokes: a bank's file read in: CSV columns, card files, payees and categories, OFX, a European bank.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { finances, ledger } from '../fixtures/finances.mjs';
 import { finTab } from '../fixtures/steps-finances.mjs';
 
 export const financesImportsSmokes = [
+  // Moving in from another app: one file, every account. Each of its accounts is put with one here or added, a transfer's
+  // two halves join, its categories come with it, and Undo takes it all out again.
+  { name: 'Finances: a file with every account moves in at once, with Undo', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.click('.fx-transactions button:text-is("Import a file")');
+    const csv = 'Date,Merchant,Category,Account,Original Statement,Notes,Amount,Tags\n2026-09-02,Corner Bakery,Bakeries,Chase Checking (...1111),CORNER BAKERY 0042,,-12.30,\n2026-09-03,Costco,Groceries,Rewards Visa (...2222),COSTCO WHSE,,-80.00,Trip\n'
+      + '2026-09-05,Card Payment,Credit Card Payment,Chase Checking (...1111),PAYMENT TO CARD,,-80.00,\n2026-09-06,Payment,Credit Card Payment,Rewards Visa (...2222),THANK YOU,,80.00,\n2026-09-07,Old Shop,Shopping,Closed Store Card,OLD,,-5.00,\n';
+    await page.setInputFiles('#finSheet .importfile input[type=file]', { name: 'transactions.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+    await page.waitForSelector('#finSheet h2:text-is("Move in")', { timeout: 5000 });
+    if (await page.locator('#finSheet label:has-text("Into the ledger of")').count()) throw new Error('one account is still asked for');
+    const goes = (n) => page.locator(`#finSheet select[aria-label="Where ${n} goes"]`);
+    if ((await goes('Chase Checking (...1111)').inputValue()) !== 'chk' || (await goes('Rewards Visa (...2222)').inputValue()) !== 'new:card') throw new Error('not put where they belong');
+    await goes('Closed Store Card').selectOption('');
+    await page.fill('#finSheet input[aria-label="Rewards Visa (...2222): owed today"]', '120+30');
+    await page.waitForSelector('#finSheet .importnote:has-text("1 transfer joined"):has-text("1 new category")', { timeout: 5000 });
+    // Its controls are the app's, not the browser's own grey.
+    const edge = await goes('Closed Store Card').evaluate((e) => getComputedStyle(e).borderRadius);
+    if (edge !== '7px') throw new Error(`the account's menu is unstyled: ${edge}`);
+    if (process.env.SMOKE_SHOTS) { mkdirSync(process.env.SMOKE_SHOTS, { recursive: true }); await page.locator('#finSheet').screenshot({ path: join(process.env.SMOKE_SHOTS, `move-in-${await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')}.png`) }); }
+    const before = await page.evaluate(() => window.__MOCK.ledger?.transactions.length);
+    await page.click('#finSheet button:text-is("Bring in 3")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const card = await page.evaluate(() => window.__MOCK.financesSaved.at(-1).accounts.at(-1));
+    if (card.name !== 'Rewards Visa (...2222)' || card.kind !== 'card' || card.balance !== 150) throw new Error('added ' + JSON.stringify(card));
+    const txs = await page.evaluate(() => window.__MOCK.ledgerSaved.at(-1).transactions);
+    const move = txs.find((t) => t.to === card.id);
+    if (move?.account !== 'chk' || move.amount !== -80 || txs.some((t) => t.payee === 'Old Shop' || t.payee === 'Payment')) throw new Error('brought in ' + JSON.stringify(txs.slice(-4)));
+    await page.click('#undoNote button:text-is("Undo")', { timeout: 5000 });
+    await page.waitForFunction(() => window.__MOCK.ledgerSaved.length === 2, null, { timeout: 5000 });
+    const left = await page.evaluate(() => window.__MOCK.ledgerSaved.at(-1).transactions.length);
+    if (left !== txs.length - 3 || (before && left !== before)) throw new Error(`${left} left after Undo`);
+  } },
   // A direct debit or deposit loses its codes (PPD or WEB ID, its entry wording, a long reference); Zelle says who, in
   // ordinary capitals; a card paid from checking says which; Comcast's wording is Xfinity, Apple's savings transfer Apple Savings.
   { name: "Finances: a Chase CSV's direct debits, Zelle, and card payments come in by the names a person would write", screen: 'finances', run: async (page) => {
@@ -273,7 +307,7 @@ export const financesImportsSmokes = [
   { name: 'Finances: a bank\'s CSV comes into the ledger, what is in already skipped', screen: 'finances', run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });
     await page.click('.fx-transactions button:text-is("Import a file")');
-    await page.waitForSelector('#finSheet:not([hidden]) h2:text-is("Import a bank\'s file")', { timeout: 5000 });
+    await page.waitForSelector('#finSheet:not([hidden]) h2:text-is("Import a file")', { timeout: 5000 });
     const csv = 'Date,Description,Amount\n10/24/2026,TRADER JOE\'S #552,-63.75\n10/27/2026,TRANSFER TO ROTH,-250.00\n10/31/2026,STARBUCKS STORE 123,-6.45\n11/01/2026,PAYROLL ACME,"2,150.00"\n10/31/2026,Trader Joe\'s,-20.00\n,,\n';
     await page.setInputFiles('#finSheet .importfile input[type=file]', { name: 'chase.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
     await page.waitForSelector('#finSheet .formsub:has-text("3 to bring in"):has-text("2 already in, skipped")', { timeout: 5000 });

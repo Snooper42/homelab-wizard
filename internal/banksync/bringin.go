@@ -40,7 +40,8 @@ type Result struct {
 type row struct {
 	simplefin.Transaction
 	payee, raw string
-	category   string // a rule's
+	// A rule's.
+	category, tag string
 }
 
 // bringIn puts what the bank read into the ledger and the plan, as the
@@ -201,12 +202,12 @@ func rowsOf(p finance.Plan, txs []finance.Transaction, account string, b simplef
 		if said := one(t.Payee); !strings.EqualFold(said, r.payee) {
 			r.raw = said
 		}
-		rule := ruleFor(p.Rules, r.payee)
+		rule := finance.RuleFor(p.AllRules(), r.payee, t.Amount, account)
 		if name := renamed[strings.ToLower(r.payee)]; name != "" && r.raw != "" {
 			r.payee = name
 		}
 		if rule != nil {
-			r.category = rule.Category
+			r.category, r.tag = rule.Category, rule.Tag
 			if rule.Payee != "" {
 				r.payee = rule.Payee
 			}
@@ -317,6 +318,9 @@ func transactionOf(r row, account string, txs []finance.Transaction, pays *payer
 			}
 		}
 	}
+	if r.tag != "" {
+		t.Tags = []string{r.tag}
+	}
 	t.Payment = pays.paymentOf(r, account)
 	return t
 }
@@ -348,28 +352,6 @@ func renames(txs []finance.Transaction) map[string]string {
 		}
 	}
 	return out
-}
-
-// ruleFor is the rule for a payee as it comes in: one for its name first,
-// else the longest it starts with.
-func ruleFor(rules []finance.Rule, payee string) *finance.Rule {
-	want := strings.ToLower(strings.TrimSpace(payee))
-	if want == "" {
-		return nil
-	}
-	var best *finance.Rule
-	size := 0
-	for i := range rules {
-		m := strings.ToLower(strings.TrimSpace(rules[i].Match))
-		switch {
-		case m == "":
-		case !rules[i].Prefix && want == m:
-			return &rules[i]
-		case rules[i].Prefix && (want == m || strings.HasPrefix(want, m+" ")) && len(m) > size:
-			best, size = &rules[i], len(m)
-		}
-	}
-	return best
 }
 
 // payer finds the planned payment a row pays, no day of one paid twice.

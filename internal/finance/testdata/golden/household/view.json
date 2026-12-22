@@ -2578,6 +2578,52 @@
   "spent": 0,
   "categories": []
  },
+ "budgetMonths": [
+  {
+   "month": "2026-11",
+   "budgets": [
+    {
+     "category": "Groceries",
+     "per": "month",
+     "start": "2026-11-01",
+     "last": "2026-11-30",
+     "amount": 450,
+     "spent": 147.52,
+     "left": 302.48,
+     "pace": 195
+    },
+    {
+     "category": "Eating out",
+     "per": "month",
+     "start": "2026-11-01",
+     "last": "2026-11-30",
+     "amount": 240,
+     "rolled": 120,
+     "spent": 54.5,
+     "left": 185.5,
+     "pace": 104
+    },
+    {
+     "category": "Fun",
+     "per": "paycheck",
+     "start": "2026-11-06",
+     "last": "2026-11-30",
+     "amount": 225,
+     "spent": 23,
+     "left": 202,
+     "pace": 225
+    }
+   ],
+   "unbudgeted": {
+    "start": "2026-11-01",
+    "last": "2026-11-30",
+    "spent": 0,
+    "categories": []
+   },
+   "amount": 915,
+   "spent": 225.02
+  }
+ ],
  "goals": [
   {
    "id": "trip",

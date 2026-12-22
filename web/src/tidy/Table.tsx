@@ -59,12 +59,20 @@ function FarCover({ kind, it, act }: { kind: string; it: library.TidyItem; act: 
   return src ? <img class="tidythumb" src={src} alt="" /> : <span ref={at} class="tidythumb none" aria-hidden="true" />;
 }
 
-function Cover({ kind, it, act }: { kind: string; it: library.TidyItem; act: TidyActions }) {
+export function Cover({ kind, it, act }: { kind: string; it: library.TidyItem; act: TidyActions }) {
   const [broken, setBroken] = useState(false);
   if (it.cover && remote()) return <FarCover kind={kind} it={it} act={act} />;
   if (!it.cover || broken) return <span class="tidythumb none" aria-hidden="true" />;
   return <img class="tidythumb" src={coverURL(kind, it.id)} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} />;
 }
+
+/** The words a library's table opens on next (Show all, under the front page's search), then everything again. */
+let finding: { kind: string; query: string } | null = null;
+export const findIn = (kind: string, query: string) => { finding = { kind, query }; };
+
+/** What a library narrows to beside its genres (Items' filters), in the menu's words. */
+const SHOWS: Record<string, string> = { nolyrics: 'Missing lyrics', nocover: 'No cover', unreadable: "Won't open" };
+export const showWord = (only: string) => SHOWS[only] || only.replace(/^quality:/, '');
 
 export interface Column {
   /** What it sorts by (Items' sortBy); none for a column that doesn't sort. */
@@ -77,9 +85,11 @@ export interface Column {
   cls?: (it: library.TidyItem) => string;
 }
 
-export function ItemTable({ act, kind, cols, find, empty, one, label, cls, lead }: { act: TidyActions; kind: string; cols: Column[];
+export function ItemTable({ act, kind, cols, find, empty, one, label, cls, lead, word = showWord }: { act: TidyActions; kind: string; cols: Column[];
   /** What stands in the cover's place (Games: the console's icon); a cover, without it. */
   lead?: (it: library.TidyItem) => ComponentChildren;
+  /** A Show menu's line in words (Games: the console's name). */
+  word?: (only: string) => string;
   /** One of what it lists, for "No album matches…": album, film, show. */
   one: string;
   /** The search box's words: "Find an album or artist". */
@@ -87,11 +97,13 @@ export function ItemTable({ act, kind, cols, find, empty, one, label, cls, lead 
   /** With nothing in it: "No albums here yet." */
   empty: string;
   label: string; cls: string }) {
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(() => { const f = finding; finding = null; return f?.kind === kind ? f.query : ''; });
   const [sort, setSort] = useState('added');
   const [desc, setDesc] = useState(false);
   const [page, setPage] = useState(0);
-  const [only, setOnly] = useState('');
+  const [genre, setGenre] = useState('');
+  const [show, setShow] = useState('');
+  const only = [genre, show].filter(Boolean).join('|');
   const [got, setGot] = useState<library.TidyItems | null>(null);
   const [why, setWhy] = useState('');
   const box = useRef<HTMLDivElement>(null);
@@ -136,9 +148,17 @@ export function ItemTable({ act, kind, cols, find, empty, one, label, cls, lead 
     <section class={'tidyalbums ' + cls} aria-label={label}>
       <div class="tidyalbumsbar">
         {!!got?.genres?.some((g) => g.name) && (
-          <select class="tidygenre" aria-label="Genre" value={only} onChange={(e) => setOnly(e.currentTarget.value)}>
+          <select class="tidygenre" aria-label="Genre" value={genre} onChange={(e) => setGenre(e.currentTarget.value)}>
             <option value="">All genres</option>
             {got.genres.map((g) => <option key={g.name} value={`genre:${g.name}`}>{g.name || 'No genre'} ({g.count.toLocaleString()})</option>)}
+          </select>
+        )}
+        {/* What's picked stays in the menu once nothing is left of it (the last cover found), so it can be put back. */}
+        {(!!got?.filters?.length || !!show) && (
+          <select class="tidyshow" aria-label="Show" value={show} onChange={(e) => setShow(e.currentTarget.value)}>
+            <option value="">All {label.toLowerCase()}</option>
+            {got?.filters?.map((f) => <option key={f.only} value={f.only}>{word(f.only)} ({f.count.toLocaleString()})</option>)}
+            {!!show && !got?.filters?.some((f) => f.only === show) && <option value={show}>{word(show)}</option>}
           </select>
         )}
         <label class="catfind"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
@@ -155,7 +175,7 @@ export function ItemTable({ act, kind, cols, find, empty, one, label, cls, lead 
         ))}
         {/* The first read of a big library on a USB drive takes a while: say so, rather than an empty table. */}
         {!got && !why && <div role="row" class="tidyempty tidyreading"><span role="cell" class="muted">Reading your {label.toLowerCase()}…</span></div>}
-        {got && !items.length && <div role="row" class="tidyempty"><span role="cell" class="muted">{query ? `No ${one} matches “${query}”.` : only ? `No ${one} in this genre.` : empty}</span></div>}
+        {got && !items.length && <div role="row" class="tidyempty"><span role="cell" class="muted">{query ? `No ${one} matches “${query}”.` : show ? `No ${one} like that here.` : genre ? `No ${one} in this genre.` : empty}</span></div>}
       </div>
       {total > PAGE && (
         <div class="tidypager">

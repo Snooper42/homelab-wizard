@@ -16,6 +16,7 @@ import { ThisMonthWidget } from './widgets/ThisMonth';
 import { balanceAfter, inHome, pastPeriods, rateOf, runsFrom } from './model';
 import { allPayments, dayLong, dayShort, type Lookup, money, moneyIn, monthName, owed, plural } from './money';
 import { tagsOf } from './reportData';
+import { allRules } from './importData';
 import { showUndo } from '../status/UndoNote';
 import { ReviewWidget } from './widgets/Review';
 import { type SyncBank, SyncButton } from './widgets/Sync';
@@ -103,6 +104,14 @@ export const txTitle = (t: finance.Transaction, L: Lookup): string => t.payee ||
 
 /** A transaction's categories: its own, or its parts'. */
 const catsOf = (t: finance.Transaction): string[] => (t.splits?.length ? t.splits.map((s) => s.category) : t.category ? [t.category] : []);
+
+/** What a word of the search asks of an amount: ">100" over it, "<20" under it; null for any other word. */
+export function amountAsked(w: string): ((amount: number) => boolean) | null {
+  const m = /^([<>])=?\$?(\d[\d,]*(?:\.\d+)?)$/.exec(w);
+  if (!m) return null;
+  const n = Number(m[2].replace(/,/g, ''));
+  return (a) => (m[1] === '>' ? Math.abs(a) >= n : Math.abs(a) <= n);
+}
 
 const wordsOf = (t: finance.Transaction, L: Lookup): string => [t.payee, ...catsOf(t), t.note, ...(t.tags || []), L.account[t.account]?.name, t.to && L.account[t.to]?.name,
   Math.abs(t.amount).toFixed(2), Math.abs(t.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), dayShort(t.date)].filter(Boolean).join(' ').toLowerCase();
@@ -223,6 +232,8 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
   const [accountPick, setAccount] = useState(first.account || '');
   const [categoryPick, setCategory] = useState(first.category || '');
   const [monthPick, setMonthPick] = useState(first.month || '');
+  // The days typed under Dates….
+  const [typedDays, setTypedDays] = useState({ from: '', to: '' });
   const [way, setWay] = useState('');
   // Only those with no category yet (Uncategorized).
   // On a phone the pop-ups wait behind Filters, so the list starts near the top.
@@ -236,6 +247,7 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
   const [picking, setPicking] = useState(false);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [catFor, setCatFor] = useState('');
+  const [tagFor, setTagFor] = useState('');
   const [sure, setSure] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
@@ -280,6 +292,11 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
   const spans: Record<string, { start: string; last: string; label: string }> = {};
   if (nowPay) spans['pay:0'] = { start: nowPay.start, last: nowPay.last, label: `This paycheck · ${dayShort(nowPay.start)} – ${dayShort(nowPay.last)}` };
   if (lastPay) spans['pay:-1'] = { start: lastPay.start, last: lastPay.last, label: `Last paycheck · ${dayShort(lastPay.start)} – ${dayShort(lastPay.last)}` };
+  const years = [...new Set(months.map((m) => m.slice(0, 4)))];
+  for (const y of years) spans['year:' + y] = { start: `${y}-01-01`, last: `${y}-12-31`, label: y };
+  // Typed the wrong way round, the two days still name the stretch between them; one left empty is open.
+  const [d1, d2] = typedDays.from && typedDays.to ? [typedDays.from, typedDays.to].sort() : [typedDays.from, typedDays.to || '9999'];
+  spans.dates = { start: d1, last: d2, label: d1 && typedDays.to ? `${dayShort(d1)} – ${dayShort(d2)}` : d1 ? `Since ${dayShort(d1)}` : typedDays.to ? `Up to ${dayShort(d2)}` : 'Dates' };
   const span = spans[monthPick];
   const month = months.includes(monthPick) || span ? monthPick : '';
   const tag = tags.includes(tagPick) ? tagPick : '';
@@ -287,14 +304,14 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
   const isBare = (t: finance.Transaction) => !t.to && !t.payment && !catsOf(t).some(Boolean);
   const bareCount = all.filter(isBare).length;
   const bare = barePick && bareCount > 0;
-  const want = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const asked = q.trim().toLowerCase().replace(/([<>]=?)\s+/g, '$1').split(/\s+/).filter(Boolean).map((w) => ({ w, amount: amountAsked(w) }));
   const shown = all.filter((t) => (!account || t.account === account || t.to === account)
     && (!category || inCategory(t, category))
     && (!bare || isBare(t))
     && (!month || (span ? t.date >= span.start && t.date <= span.last : t.date.startsWith(month)))
     && (!tag || !!t.tags?.includes(tag))
     && (!way || (way === 'move' ? !!t.to : !t.to && (way === 'in' ? t.amount > 0 : t.amount < 0)))
-    && want.every((w) => wordsOf(t, L).includes(w)));
+    && asked.every(({ w, amount }) => (amount ? amount(t.amount) : wordsOf(t, L).includes(w))));
   const filtered = shown.length !== all.length;
   // Each filter in use, as a chip that takes it off (DEV-13); Clear takes them all off.
   const ways: Record<string, string> = { out: 'Money out', in: 'Money in', move: 'Between my accounts' };
@@ -317,7 +334,7 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
   const newest = [...shown].reverse();
   const list = sort.by === 'date' ? (sort.up ? [...shown] : newest) : newest.map((t, i) => ({ t, i })).sort((x, y) => (sort.up ? 1 : -1) * cmp!(x.t, y.t) || x.i - y.i).map((x) => x.t);
   const byDay = sort.by === 'date';
-  const filterKey = [q, account, category, month, way, tag, bare].join('\u0000');
+  const filterKey = [q, account, category, month, month === 'dates' ? d1 + d2 : '', way, tag, bare].join('\u0000');
   const upTo = drawn.key === filterKey ? drawn.n : txPage;
   // What the picked act on: those picked that the filters still show.
   const chosen = shown.filter((t) => picked.has(t.id));
@@ -330,7 +347,7 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
     anchor.current = id;
     pick(next);
   };
-  const stopPicking = () => { setPicking(false); pick(new Set()); setCatFor(''); anchor.current = ''; };
+  const stopPicking = () => { setPicking(false); pick(new Set()); setCatFor(''); setTagFor(''); anchor.current = ''; };
   const pickAll = () => pick(new Set([...picked, ...shown.map((t) => t.id)]));
   keyed.current = { all: pickAll, stop: stopPicking };
   const change = async (txs: finance.Transaction[]) => {
@@ -363,6 +380,13 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
     if (!ids.size) { setProblem('Transfers between your accounts take no category.'); return; }
     undoable(c ? `${plural(was.length, 'transaction')} put in ${c}` : `Took the category off ${plural(was.length, 'transaction')}`, was,
       all.map((t) => (ids.has(t.id) ? { ...t, category: c || undefined, splits: undefined, review: undefined } : t)));
+  };
+  // A tag on each picked one, beside those it has.
+  const tagThem = () => {
+    const tag = tagFor.trim().replace(/^#/, '').toLowerCase(), was = chosen.filter((t) => !t.tags?.includes(tag)), ids = new Set(was.map((t) => t.id));
+    if (!tag) return;
+    if (!ids.size) { setProblem(`They all have #${tag} already.`); return; }
+    undoable(`${plural(was.length, 'transaction')} tagged #${tag}`, was, all.map((t) => (ids.has(t.id) ? { ...t, tags: [...(t.tags || []), tag] } : t)));
   };
   // Into another account (a file brought into the wrong one): a transfer keeps the account it went into, so not one into this.
   const moveTo = (acct: string) => {
@@ -416,12 +440,12 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
             <button type="button" class="small" onClick={() => edit('import')}>Import a file</button>
             <MenuButton cls="small" label="Manage" menuLabel="Manage" items={[
               { label: 'Categories', onClick: () => edit('categories') },
-              ...(v.plan.rules?.length ? [{ label: `Rules (${v.plan.rules.length})`, onClick: () => edit('rules') }] : []),
+              { label: allRules(v.plan).length ? `Rules (${allRules(v.plan).length})` : 'Rules', onClick: () => edit('rules') },
               ...(logos && all.length ? [{ label: 'Logos', onClick: () => edit('logos') }] : [])]} />
           </>}>
           {!!all.length && <div class="fx-txfilters" role="search" aria-label="Find transactions">
             <div class="fx-txfind">
-              <input type="search" class="fx-txsearch" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} placeholder="Search payee, category, amount, day" aria-label="Search transactions" />
+              <input type="search" class="fx-txsearch" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} placeholder="Search payee, category, amount, day" title="By amount too: &gt;100 or &lt;20" aria-label="Search transactions" />
               <button type="button" class="small fx-txfilterbtn" aria-expanded={filters} aria-controls="fxTxFilters" onClick={() => setFilters(!filters)}>Filters</button>
               {!!bareCount && <button type="button" class="small fx-txbare" aria-pressed={bare} onClick={() => { setBare(!bare); setCategory(''); }}>Uncategorized <span class="fx-sub">{bareCount.toLocaleString('en-US')}</span></button>}
             </div>
@@ -440,9 +464,18 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
             </select>}
             <select aria-label="Month" value={month} onChange={(e) => setMonthPick((e.target as HTMLSelectElement).value)}>
               <option value="">Every month</option>
-              {Object.entries(spans).map(([k, x]) => <option key={k} value={k}>{x.label}</option>)}
-              {months.map((m) => <option key={m} value={m}>{monthName(m + '-01')} {m.slice(0, 4)}</option>)}
+              {Object.entries(spans).filter(([k]) => k.startsWith('pay')).map(([k, x]) => <option key={k} value={k}>{x.label}</option>)}
+              <option value="dates">Dates…</option>
+              {years.map((y) => <optgroup key={y} label={y}>
+                <option value={'year:' + y}>All of {y}</option>
+                {months.filter((m) => m.startsWith(y)).map((m) => <option key={m} value={m}>{monthName(m + '-01')} {y}</option>)}
+              </optgroup>)}
             </select>
+            {month === 'dates' && <span class="fx-reportdates">
+              <input type="date" aria-label="From" value={typedDays.from} onChange={(e) => setTypedDays({ ...typedDays, from: (e.target as HTMLInputElement).value })} />
+              <span aria-hidden="true">to</span>
+              <input type="date" aria-label="To" value={typedDays.to} onChange={(e) => setTypedDays({ ...typedDays, to: (e.target as HTMLInputElement).value })} />
+            </span>}
             <select aria-label="In or out" value={way} onChange={(e) => setWay((e.target as HTMLSelectElement).value)}>
               <option value="">In and out</option>
               <option value="out">Money out</option>
@@ -466,6 +499,10 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
                 <input value={catFor} onInput={(e) => setCatFor((e.target as HTMLInputElement).value)} list="fxPickCategories" placeholder="Category" aria-label="Category for the selected" />
                 <button type="button" class="small" disabled={busy} onClick={categorize}>{catFor.trim() ? 'Set category' : 'Clear category'}</button>
               </span>
+              <span class="fx-txpickcat">
+                <input value={tagFor} onInput={(e) => setTagFor((e.target as HTMLInputElement).value)} list="fxPickTags" placeholder="Tag" aria-label="Tag for the selected" />
+                <button type="button" class="small" disabled={busy || !tagFor.trim()} onClick={tagThem}>Add tag</button>
+              </span>
               {into.length > 1 && <select class="fx-txpickmove" aria-label="Move the selected to an account" value="" disabled={busy} onChange={(e) => { const a = (e.target as HTMLSelectElement).value; if (a) moveTo(a); }}>
                 <option value="">Move to…</option>
                 {into.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
@@ -473,6 +510,7 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
               <button type="button" class="small danger" disabled={busy} onClick={removePicked}>{sure ? `Click again to delete ${plural(chosen.length, 'transaction')}` : `Delete ${chosen.length}`}</button>
             </>}
             {problem && <span class="formerr bad" role="alert">{problem}</span>}
+            <datalist id="fxPickTags">{tags.map((x) => <option key={x} value={x} />)}</datalist>
             <datalist id="fxPickCategories">{[...new Set([...(v.categories || []).map((c) => c.name), ...cats])].map((c) => <option key={c} value={c} />)}</datalist>
           </div>}
           {runs && !!shown.length && <p class="fx-sub fx-txrunning">After each day, what {acct!.name} {owed(acct!.kind) ? 'owed' : 'held'}: worked from the {moneyIn(acct!.balance, acct!.currency)} typed in on {dayShort(acct!.updated!)} through these transactions.</p>}

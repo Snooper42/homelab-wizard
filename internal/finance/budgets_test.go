@@ -138,3 +138,50 @@ func TestBudgetIdeasFromWhatWasSpent(t *testing.T) {
 		t.Errorf("from a ledger with no whole month: %+v", v.BudgetIdeas)
 	}
 }
+
+// The months before, as the budgets are now: each month's own spending, a pay period in the month it began in, a category
+// under a group with a budget counted once, and nothing before the ledger's first month.
+func TestBudgetMonths(t *testing.T) {
+	p := household()
+	p.Budgets = []Budget{{Category: "Food", Amount: 500}, {Category: "Eating out", Amount: 100, Rollover: true, Since: "2026-09-10"}, {Category: "Fun", Amount: 50, Per: Paycheck}}
+	cats := []Category{{Name: "Food"}, {Name: "Eating out", Parent: "Food"}, {Name: "Fun"}, {Name: "Home"}}
+	tx := func(day string, amount float64, cat string) Transaction {
+		return Transaction{Date: day, Account: "chk", Amount: amount, Category: cat}
+	}
+	l := Ledger{Transactions: []Transaction{
+		tx("2026-08-05", -300, "Food"), tx("2026-09-05", -80, "Eating out"), tx("2026-10-05", -120, "Eating out"), tx("2026-10-06", -600, "Food"),
+		tx("2026-10-07", -70, "Home"), tx("2026-11-02", -40, "Food"),
+	}}
+	today := date("2026-11-10")
+	got := budgetMonths(p, cats, l, today)
+	if len(got) != 4 || got[0].Month != "2026-11" || got[3].Month != "2026-08" {
+		t.Fatalf("months: %+v", got)
+	}
+	if now := budgetsNow(p, cats, l, today); !reflect.DeepEqual(got[0].Budgets[:2], now[:2]) {
+		t.Errorf("this month: %+v, not %+v", got[0].Budgets[:2], now[:2])
+	}
+	oct := got[1]
+	if f := oct.Budgets[0]; f.Spent != 720 || f.Left != -220 || f.Pace != 500 || f.Last != "2026-10-31" {
+		t.Errorf("October's food: %+v", f)
+	}
+	if e := oct.Budgets[1]; e.Rolled != 20 || e.Amount != 120 || e.Left != 0 {
+		t.Errorf("October's eating out, with September's left: %+v", e)
+	}
+	pays := 0
+	for _, d := range p.Dates(Schedule{Every: Paycheck}, date("2026-10-01"), date("2026-10-31")) {
+		_ = d
+		pays++
+	}
+	if f := oct.Budgets[2]; pays == 0 || f.Amount != float64(pays)*50 || f.Start < "2026-10-01" || f.Start > "2026-10-31" {
+		t.Errorf("October's %d paychecks: %+v", pays, f)
+	}
+	if want := 500 + float64(pays)*50; oct.Amount != want || oct.Spent != 720 {
+		t.Errorf("October together: %v of %v, not 720 of %v", oct.Spent, oct.Amount, want)
+	}
+	if oct.Unbudgeted == nil || oct.Unbudgeted.Spent != 70 {
+		t.Errorf("October's rest: %+v", oct.Unbudgeted)
+	}
+	if budgetMonths(household(), cats, l, today) != nil {
+		t.Error("months with no budgets")
+	}
+}

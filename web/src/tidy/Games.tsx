@@ -108,6 +108,7 @@ export function GamesTab({ d, job, act }: { d: library.TidyUp; job: TidyJob | nu
             </div>
           )}
           <ItemTable act={act} kind="games" one="game" label="Games" cls="tidygametable" find="Find a game" empty="No games here yet."
+            word={(only) => platformName(only.replace(/^platform:/, ''))}
             lead={(it) => <PlatformIcon slug={it.sub || ''} />}
             cols={[
               { sort: 'title', label: 'Game', cell: (it) => it.title },

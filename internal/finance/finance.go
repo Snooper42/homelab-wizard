@@ -6,8 +6,11 @@
 package finance
 
 import (
+	"math"
 	"regexp"
+	"slices"
 	"sort"
+	"strings"
 	"time"
 )
 
@@ -129,6 +132,10 @@ type Plan struct {
 	// for <payee>"): its name to give it, its category, or both. Each
 	// import applies them before anything is guessed.
 	Rules []Rule `json:"rules,omitempty"`
+	// NarrowRules are those for only some amounts or one account, or that
+	// add a tag. They are kept apart because the iPhone app writes Rules back
+	// with the fields it knows: a rule for one amount would become one for all.
+	NarrowRules []Rule `json:"narrowRules,omitempty"`
 	// Quiet are the reminders the household turned off, by kind (due,
 	// cushion, renewal, balances): reminders.go.
 	Quiet []string `json:"quiet,omitempty"`
@@ -310,6 +317,61 @@ type Rule struct {
 	Prefix   bool   `json:"prefix,omitempty"`
 	Payee    string `json:"payee,omitempty"`
 	Category string `json:"category,omitempty"`
+	// Min and Max are the least and the most it is for, money in or out
+	// (Costco from 30 to 60 is its gas); none, any amount.
+	Min float64 `json:"min,omitempty"`
+	Max float64 `json:"max,omitempty"`
+	// Account is the only account it is for, by ID; none, every one.
+	Account string `json:"account,omitempty"`
+	// Tag is one to add.
+	Tag string `json:"tag,omitempty"`
+}
+
+// holds is whether the rule's amounts and account are the transaction's.
+func (r Rule) holds(amount float64, account string) bool {
+	size := math.Round(math.Abs(amount)*100) / 100
+	return size >= r.Min && (r.Max == 0 || size <= r.Max) && (r.Account == "" || r.Account == account)
+}
+
+// limits is how much narrower than its name the rule is.
+func (r Rule) limits() int {
+	n := 0
+	for _, on := range []bool{r.Min > 0, r.Max > 0, r.Account != ""} {
+		if on {
+			n++
+		}
+	}
+	return n
+}
+
+// AllRules are the plan's rules, the narrower ones too.
+func (p Plan) AllRules() []Rule { return slices.Concat(p.Rules, p.NarrowRules) }
+
+// RuleFor is the rule for a payee as it comes in, on an account and for an
+// amount: one for its name before one it starts with, the longest start
+// first; of two alike, the narrower. importData.ts's ruleFor is the same.
+func RuleFor(rules []Rule, payee string, amount float64, account string) *Rule {
+	want := strings.ToLower(strings.TrimSpace(payee))
+	if want == "" {
+		return nil
+	}
+	var best *Rule
+	var top [2]int
+	for i := range rules {
+		r := &rules[i]
+		m := strings.ToLower(strings.TrimSpace(r.Match))
+		if m == "" || want != m && !(r.Prefix && strings.HasPrefix(want, m+" ")) || !r.holds(amount, account) {
+			continue
+		}
+		name := len([]rune(m))
+		if !r.Prefix {
+			name = math.MaxInt
+		}
+		if rank := [2]int{name, r.limits()}; best == nil || slices.Compare(rank[:], top[:]) > 0 {
+			best, top = r, rank
+		}
+	}
+	return best
 }
 
 // maxRules is as many rules as a plan keeps.

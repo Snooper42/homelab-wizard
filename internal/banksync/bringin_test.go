@@ -71,6 +71,7 @@ func TestBringInNeverTwice(t *testing.T) {
 func TestBringInNamesAndCategories(t *testing.T) {
 	p := plan()
 	p.Rules = []finance.Rule{{Match: "Truly Nolen", Prefix: true, Payee: "Pest control", Category: "home"}}
+	p.NarrowRules = []finance.Rule{{Match: "Costco", Category: "home", Tag: "car", Min: 30, Max: 60, Account: "chk"}}
 	have := []finance.Transaction{
 		{ID: "1", Account: "chk", Date: "2026-05-01", Amount: -3, Payee: "Corner Bakery", Category: "food", Institution: "bakery"},
 		{ID: "2", Account: "chk", Date: "2026-05-02", Amount: -4, Payee: "HOA", Note: "SUNSET PALMS EAS 0099 WEB PMT"},
@@ -79,6 +80,8 @@ func TestBringInNamesAndCategories(t *testing.T) {
 		simplefin.Transaction{ID: "a", Date: "2026-06-10", Amount: -60, Payee: "TRULY NOLEN 80"},
 		simplefin.Transaction{ID: "b", Date: "2026-06-10", Amount: -6, Payee: "CORNER BAKERY 0042"},
 		simplefin.Transaction{ID: "c", Date: "2026-06-10", Amount: -90, Payee: "SUNSET PALMS EAS 0101 WEB PMT"},
+		simplefin.Transaction{ID: "d", Date: "2026-06-10", Amount: -45, Payee: "COSTCO"},
+		simplefin.Transaction{ID: "e", Date: "2026-06-11", Amount: -145, Payee: "COSTCO"},
 	), func(string) bool { return true }, map[string]string{}, noon)
 	got := map[string]finance.Transaction{}
 	for _, q := range l.Transactions {
@@ -89,6 +92,12 @@ func TestBringInNamesAndCategories(t *testing.T) {
 	}
 	if q := got["b"]; q.Payee != "Corner Bakery" || q.Category != "food" || q.Institution != "bakery" {
 		t.Errorf("as last time: %+v", q)
+	}
+	if q := got["d"]; q.Category != "home" || len(q.Tags) != 1 || q.Tags[0] != "car" {
+		t.Errorf("a rule for the amount: %+v", q)
+	}
+	if q := got["e"]; q.Category == "home" || len(q.Tags) != 0 {
+		t.Errorf("outside the amounts: %+v", q)
 	}
 	if q := got["c"]; q.Payee != "HOA" {
 		t.Errorf("renamed by hand: %+v", q)

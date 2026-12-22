@@ -193,12 +193,42 @@ export function ruleMatches(r: Pick<finance.Rule, 'match' | 'prefix'>, name: str
   return !!m && (want === m || (!!r.prefix && want.startsWith(m + ' ')));
 }
 
-/** The rule for a payee as it comes in ("Always do this for <payee>"): one for its name first, else the longest start. */
-export function ruleFor(rules: finance.Rule[] | undefined, name: string | undefined): finance.Rule | undefined {
-  if (!(name || '').trim()) return undefined;
-  const all = rules || [];
-  return all.find((r) => !r.prefix && ruleMatches(r, name))
-    ?? all.filter((r) => r.prefix && ruleMatches(r, name)).sort((a, b) => b.match.trim().length - a.match.trim().length)[0];
+/** Every rule of the plan. Those for some amounts, one account, or with a tag are kept apart (Plan.NarrowRules says why). */
+export const allRules = (plan: finance.Plan): finance.Rule[] => [...(plan.rules || []), ...(plan.narrowRules || [])];
+
+/** How much narrower than its name a rule is. */
+export const ruleLimits = (r: finance.Rule): number => [r.min, r.max, r.account].filter(Boolean).length;
+
+/** The plan with these rules, each kept where it belongs. */
+export function withRules(plan: finance.Plan, rules: finance.Rule[]): finance.Plan {
+  const apart = (r: finance.Rule) => ruleLimits(r) > 0 || !!r.tag;
+  const plain = rules.filter((r) => !apart(r)), narrow = rules.filter(apart);
+  return { ...plan, rules: plain.length ? plain : undefined, narrowRules: narrow.length ? narrow : undefined };
+}
+
+/** Whether a rule's amounts and account are the transaction's: how much it was, in or out. */
+const ruleHolds = (r: finance.Rule, t: { amount: number; account: string }): boolean => {
+  const size = Math.round(Math.abs(t.amount) * 100) / 100;
+  return size >= (r.min || 0) && (!r.max || size <= r.max) && (!r.account || r.account === t.account);
+};
+
+/** The rule for a payee as it comes in: one for its name first, else the longest start; of two alike, the narrower. finance.RuleFor is the same. */
+export function ruleFor(rules: finance.Rule[] | undefined, t: { payee?: string; amount: number; account: string }): finance.Rule | undefined {
+  if (!(t.payee || '').trim()) return undefined;
+  const long = (r: finance.Rule) => (r.prefix ? r.match.trim().length : Infinity);
+  let best: finance.Rule | undefined;
+  for (const r of rules || []) {
+    if (!ruleMatches(r, t.payee) || !ruleHolds(r, t)) continue;
+    if (!best || long(r) > long(best) || (long(r) === long(best) && ruleLimits(r) > ruleLimits(best))) best = r;
+  }
+  return best;
+}
+
+/** What a rule makes of a transaction: its name, category (a split one keeps its own) and tag; itself when nothing changes. */
+export function ruled(t: finance.Transaction, r: finance.Rule): finance.Transaction {
+  const category = t.splits?.length ? t.category : r.category || t.category, payee = r.payee || t.payee;
+  const tags = r.tag && !t.tags?.includes(r.tag) ? [...(t.tags || []), r.tag] : t.tags;
+  return category === t.category && payee === t.payee && tags === t.tags ? t : { ...t, payee, category, tags };
 }
 
 /** One already in by the bank's wording kept in its note, on the account, day, and amount: whatever it was renamed since. */

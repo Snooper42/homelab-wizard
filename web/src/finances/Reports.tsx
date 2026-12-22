@@ -3,7 +3,7 @@ import { useState } from 'preact/hooks';
 import { Empty } from '../parts/Empty';
 import { Row, Rows } from '../parts/Row';
 import { Segmented } from '../parts/Segmented';
-import { Amount, Stat } from './ui/Amount';
+import { Amount, Delta, Stat } from './ui/Amount';
 import { StackedBars } from './ui/charts';
 import { Dot } from './ui/Legend';
 import { Widget } from './ui/Widget';
@@ -11,18 +11,27 @@ import { Mark, payeeBrand } from './Mark';
 import { iconOf } from './Transactions';
 import type { showTransactions } from './Transactions';
 import { counted, inHome, tracked } from './model';
-import { currencyCode, dayShort, money, monthName, parseDay, plural, tick } from './money';
-import { byCategory, byMonth, byTag, categoryTrend, csvName, ranges, tagsOf, isTaxed, taxYear, taxYears, toCsv, topPayees, totals, twelveMonths, yearOnYear } from './reportData';
+import { amountsHidden, currencyCode, dayShort, money, monthName, parseDay, plural, tick } from './money';
+import { byCategory, byMonth, byTag, changes, stretchBefore, worthOver, categoryTrend, csvName, ranges, tagsOf, isTaxed, taxYear, taxYears, toCsv, topPayees, totals, twelveMonths, yearOnYear } from './reportData';
 import { categoryHue } from './hues';
 
-export function Reports({ v, ledger, exportFile, open, flow }: { v: finance.View; ledger: finance.Ledger | null; exportFile?: (name: string, text: string) => Promise<string>;
+/** Opens Reports, the next time it is shown, on a stretch of ranges'. */
+export const showReport = (key: string) => { opening = key; };
+let opening = '';
+
+export function Reports({ v, ledger, exportFile, open, flow, lookBack }: { v: finance.View; ledger: finance.Ledger | null; exportFile?: (name: string, text: string) => Promise<string>;
   /** Money flow, under the stretch's figures (the one place it is on the computer). */
   flow?: ComponentChildren;
-  /** Opens Transactions filtered to a row's category or payee (and the month, for this month or last). */
+  /** One account's balance over time, last. */
+  lookBack?: ComponentChildren;
+  /** Opens Transactions filtered to a row's category or payee (and its month or year). */
   open?: (f: Parameters<typeof showTransactions>[0]) => void; }) {
-  const [key, setKey] = useState('month');
+  const [key, setKey] = useState(() => { const k = opening || 'month'; opening = ''; return k; });
   const [saved, setSaved] = useState('');
   const [tag, setTag] = useState('');
+  // One account's, or every one's; the days typed under Dates.
+  const [acct, setAcct] = useState('');
+  const [days, setDays] = useState({ from: '', to: '' });
   const [trendOf, setTrendOf] = useState('');
   // Every payee, not the five largest (Show all); back to five with Show fewer.
   const [allPayees, setAllPayees] = useState(false);
@@ -31,11 +40,20 @@ export function Reports({ v, ledger, exportFile, open, flow }: { v: finance.View
   const kept = counted(v, ledger.transactions);
   const tags = tagsOf(kept);
   const picked = tags.includes(tag) ? tag : '';
-  const typed = picked ? kept.filter((t) => t.tags?.includes(picked)) : kept;
+  const used = new Set(kept.map((t) => t.account));
+  const accounts = (v.plan.accounts || []).filter((a) => used.has(a.id));
+  const only = accounts.find((a) => a.id === acct);
+  const typed = kept.filter((t) => (!picked || t.tags?.includes(picked)) && (!only || t.account === only.id));
   // Read in the plan's currency, so an account kept in another adds up; the export keeps each as typed.
   const txs = inHome(v.plan, typed);
   const all = ranges(v.today, txs[0]?.date || v.today);
-  const r = all.find((x) => x.key === key) || all[0];
+  // Typed the wrong way round, the two days still name the stretch between them.
+  const [a, b] = [days.from || v.today.slice(0, 8) + '01', days.to || v.today].sort();
+  const dates = key === 'dates';
+  const r = dates ? { key, label: `${dayShort(a)} to ${dayShort(b)}`, from: a, to: b } : all.find((x) => x.key === key) || all[0];
+  const against = stretchBefore(r, v.today, kept[0]?.date && kept.reduce((m, t) => (t.date < m ? t.date : m), v.today) || v.today);
+  const changed = against ? changes(txs, v.categories || [], against.now, against.then) : [];
+  const worth = !picked && !only && r.key !== 'all' ? worthOver(v.worth || [], r) : null;
   const sum = totals(txs, r);
   const groups = byCategory(txs, v.categories || [], r);
   const months = byMonth(txs, r).filter((m) => tracked(v, m.month));
@@ -53,24 +71,34 @@ export function Reports({ v, ledger, exportFile, open, flow }: { v: finance.View
   const yearGroups = byCategory(txs, v.categories || [], twelveMonths(v.today));
   const most = groups[0]?.amount || 1;
   const spent = groups.reduce((s, g) => s + g.amount, 0);
-  // A row opens what is behind it on Transactions: this month's or last month's, else every month.
-  const inMonth = key === 'month' || key === 'last' ? r.from.slice(0, 7) : undefined;
+  // A row opens what is behind it on Transactions: in the same month or year, else every month.
+  const inMonth = key === 'month' || key === 'last' ? r.from.slice(0, 7) : key === 'year' || key === 'before' ? 'year:' + r.from.slice(0, 4) : undefined;
   const opens = (f: { category?: string; q?: string }) => (open ? () => open({ ...f, month: inMonth }) : undefined);
   return (
     <div class="fin">
       <div class="fx-board">
-        <Widget title={picked ? `Reports, tagged ${picked}` : 'Reports'} span="all" kind="fx-reportsum" actions={<>
+        <Widget title={picked ? `Reports, tagged ${picked}` : 'Reports'} span="all" kind="fx-reportsum" actions={exportFile && !!txs.length && <button type="button" class="small" onClick={save}>Export CSV</button>}>
+          <div class="fx-reportfilters">
+          <Segmented label="Which stretch" value={r.key} pick={(k) => { if (k === 'dates' && !days.from) setDays({ from: r.from, to: r.to > v.today ? v.today : r.to }); setKey(k); }} options={[...all.map((x): [string, string] => [x.key, x.label]), ['dates', 'Dates']]} />
+          {dates && <span class="fx-reportdates">
+            <input type="date" aria-label="From" value={days.from} onChange={(e) => setDays({ ...days, from: (e.target as HTMLInputElement).value })} />
+            <span aria-hidden="true">to</span>
+            <input type="date" aria-label="To" value={days.to} onChange={(e) => setDays({ ...days, to: (e.target as HTMLInputElement).value })} />
+          </span>}
+          {accounts.length > 1 && <select class="fx-reporttag" aria-label="Account" value={only?.id || ''} onChange={(e) => setAcct((e.target as HTMLSelectElement).value)}>
+            <option value="">Every account</option>
+            {accounts.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+          </select>}
           {!!tags.length && <select class="fx-reporttag" aria-label="Tag" value={picked} onChange={(e) => setTag((e.target as HTMLSelectElement).value)}>
             <option value="">Every tag</option>
             {tags.map((x) => <option key={x} value={x}>{x}</option>)}
           </select>}
-          <Segmented label="Which stretch" value={r.key} pick={setKey} options={all.map((x) => [x.key, x.label])} />
-          {exportFile && !!txs.length && <button type="button" class="small" onClick={save}>Export CSV</button>}
-        </>}>
+          </div>
           <div class="fx-stats">
             <Stat value={<Amount value={sum.in} form="whole" tone="in" />} caption="Money in" />
             <Stat value={<Amount value={sum.out} form="whole" tone="out" />} caption="Money out" />
-            <Stat value={<Amount value={sum.in - sum.out} form="whole" sign tone="auto" />} caption={sum.in >= sum.out ? 'Kept' : 'More out than in'} />
+            <Stat value={<Amount value={sum.in - sum.out} form="whole" sign tone="auto" />} caption={sum.in < sum.out ? 'More out than in' : sum.in > 0.005 && !amountsHidden() ? `Kept, ${Math.round(((sum.in - sum.out) / sum.in) * 100)}% of what came in` : 'Kept'} />
+            {worth && <Stat value={<Amount value={worth.to - worth.from} form="whole" sign tone="auto" />} caption="Net worth" />}
           </div>
           <p class="fx-sub fx-exported" role="status">{saved}</p>
         </Widget>
@@ -95,6 +123,17 @@ export function Reports({ v, ledger, exportFile, open, flow }: { v: finance.View
                 when={<Amount value={p.amount} form="full" />} whenPlain onOpen={opens({ q: p.payee })} openLabel="see its transactions" />)}
             </Rows> : <Empty>Nothing paid out in this stretch.</Empty>}
           </Widget>
+          {!!changed.length && <Widget title="What changed" kind="fx-changed">
+            <p class="fx-sub">Against {against!.name}{r.to > v.today && !dates ? ', the same days' : ''}</p>
+            <Rows kind="fx-rows">
+              {changed.map((c) => {
+                const icon = iconOf(v.categories, c.name);
+                return <Row key={c.name} lead={<Mark kind={icon} type={icon} name={c.name} hue={categoryHue(c.name, v.categories)} />} title={c.name}
+                  sub={<><span class="fx-keep">{money(c.now)}</span>{' '}<span class="fx-keep">from {money(c.then)}</span></>} when={amountsHidden() ? '' : <Delta value={c.now - c.then} downIsGood />} whenPlain
+                  onOpen={c.name === 'No category' ? undefined : opens({ category: c.name })} openLabel="see its transactions" />;
+              })}
+            </Rows>
+          </Widget>}
           {!!tagged.length && <Widget title="By tag" kind="fx-bytag">
             <Rows kind="fx-rows">
               {tagged.map((x) => <Row key={x.tag} title={<span class="fx-tag">{x.tag}</span>} sub={plural(x.count, 'transaction')}
@@ -120,6 +159,7 @@ export function Reports({ v, ledger, exportFile, open, flow }: { v: finance.View
             </table>
           </Widget>}
         </>}
+        {lookBack}
       </div>
     </div>
   );

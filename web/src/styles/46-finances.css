@@ -160,3 +160,60 @@ html:not(.kiosk) #finRoot .card .menuwrap { display:inline-block; }
   html.companion table.fx-yeartable tbody td { display:flex; justify-content:space-between; gap:8px; padding:0; border:0; flex:none; min-width:0; text-align:right; }
   html.companion table.fx-yeartable tbody td::before { content:attr(data-label); color:var(--muted); font-size:13px; font-weight:400; }
 }
+/* Reports' filters: a row under the title, the days typed beside them; each wraps whole. */
+.fx-reportfilters { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 14px; }
+.fx-reportfilters .seg { font-size:12px; flex-wrap:wrap; }
+.fx-reportdates { display:inline-flex; align-items:center; gap:6px; font-size:13px; color:var(--muted); }
+.fx-reportdates input { font:inherit; min-height:32px; padding:4px 8px; border:1px solid var(--line-strong); border-radius:8px; background:var(--panel); color:var(--text); }
+.fx-changed > .fx-sub { margin:0 0 4px; }
+@media (max-width: 560px) { .fx-reportsum .fx-stats { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:14px 12px; } }
+/* Rules: each on one line, what it is for and what it gives, opened to change. */
+.rulelist li { display:block; padding:0; }
+.rulelist .rulerow { display:flex; align-items:center; gap:10px; width:100%; min-height:48px; padding:6px 8px; border:0; border-radius:8px; background:none; color:var(--text); font-size:13px; text-align:left; cursor:pointer; }
+.rulelist .rulerow:hover { background:var(--sunken); }
+.rulelist .rulerow:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+.rulelist .rulerow .grow, .ruleend .grow { flex:1; min-width:0; }
+.rulelist .rulerow strong { display:block; font-weight:600; overflow-wrap:anywhere; }
+.rulelist .rulerow small { display:block; color:var(--muted); font-size:12px; }
+.rulelist .rulegives { max-width:45%; color:var(--muted); text-align:right; overflow-wrap:anywhere; }
+.rulelist .rulechev { flex:none; width:14px; height:14px; fill:none; stroke:var(--muted); stroke-width:1.6; }
+.rulelist li.on .rulechev { transform:rotate(180deg); }
+.ruleedit { padding:6px 8px 12px; }
+.ruleedit .rulestart { align-self:end; min-height:34px; }
+.ruleend { display:flex; align-items:center; gap:10px; min-height:32px; }
+.finform .ruleopts .rulesize { display:inline-flex; flex-wrap:wrap; align-items:center; gap:6px; font-size:13px; }
+.finform .ruleopts .rulesize input.amt { width:6em; }
+/* Budgets: a month at a time, and all of them together above the rows. */
+.fx-budgetmonth { display:inline-flex; align-items:center; gap:2px; margin-right:6px; font-size:13px; font-weight:600; }
+.fx-budgetmonth > span { min-width:5.5em; text-align:center; }
+.fx-budgetall { display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:baseline; gap:0 12px; padding:4px 0 14px; border-bottom:1px solid var(--line); font-size:13px; }
+.fx-budgetall strong { margin-right:8px; font-weight:600; }
+.fx-budgetall .fx-keep { color:var(--muted); }
+.fx-budgetall .fx-budgetleft { font-weight:600; }
+.fx-budgetall .fx-budgetbar { grid-column:1 / -1; }
+/* Move in: each of the file's accounts, and where it goes. */
+.movelist li { flex-wrap:wrap; }
+.movelist .grow { flex:1 1 13em; }
+.movelist .grow strong { overflow-wrap:anywhere; }
+.movelist .moveto { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.movelist .moveto select, .movelist .moveto input.amt { width:13.5em; margin:0; padding:6px 9px; border:1px solid var(--line-strong); border-radius:7px; background:var(--sunken); color:var(--text); font:inherit; font-size:13px; }
+.movelist .moveto input.amt { width:8.5em; }
+@media (max-width: 560px) { .movelist .moveto { flex:1 1 100%; } .movelist .moveto select { flex:1; } }
+/* Last month in review: what changed most, on one line that breaks only between two. */
+.fx-mostchanged { display:flex; flex-wrap:wrap; gap:4px 16px; margin:12px 0 0; }
+.fx-board.fx-dash > .fx-monthreview { grid-column:1 / -1; }
+.fx-monthreview .fx-stats { grid-template-columns:repeat(4, minmax(0, 1fr)); }
+@media (max-width: 560px) { .fx-monthreview .fx-stats { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:14px 12px; } }
+/* With its controls beside it, how many are selected takes the line above: Delete never falls to one of its own. */
+.fx-txpick:has(.fx-txpickcat) .fx-txpicked { flex-basis:100%; }
+/* This month's bills: paid of what the month asks. */
+.fx-monthbills .fx-budgetbar { margin-top:12px; }
+.fx-monthbills .fx-stats { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+.fx-goesbackform input[type=date] { font:inherit; min-height:32px; padding:4px 8px; border:1px solid var(--line-strong); border-radius:8px; background:var(--panel); color:var(--text); }
+/* A phone's top: Add beside the title, not on a line of its own. */
+#finRoot .header { align-items:center; }
+#finRoot .header > :first-child { flex:1 1 7em; min-width:0; }
+#finRoot .header .fx-headtools { align-self:center; }
+/* Whose pay: its pencil beside the name on a phone too, the words under the name breaking instead. */
+:is(#finRoot, #tidyRoot) .card.fx-widget.fx-person > .row { flex-wrap:nowrap; }
+.fx-person > .row > :first-child { min-width:0; }

@@ -116,6 +116,114 @@ func spending(l Ledger, from, to string) map[string]float64 {
 	return out
 }
 
+// spender is spending with each whole month added up once: the budgets of
+// a year's months, and what rolls between them, ask for the same few.
+func spender(l Ledger) func(from, to string) map[string]float64 {
+	months := map[string]map[string]float64{}
+	return func(from, to string) map[string]float64 {
+		first, err := time.Parse(time.DateOnly, from)
+		if err != nil || first.Day() != 1 || first.AddDate(0, 1, -1).Format(time.DateOnly) != to {
+			return spending(l, from, to)
+		}
+		if months[from] == nil {
+			months[from] = spending(l, from, to)
+		}
+		return months[from]
+	}
+}
+
+// BudgetMonth is a month as its budgets saw it, at what they are now: each
+// one's, all of them together, and what none covered.
+type BudgetMonth struct {
+	Month      string      `json:"month"` // YYYY-MM
+	Budgets    []BudgetNow `json:"budgets"`
+	Unbudgeted *BudgetRest `json:"unbudgeted,omitempty"`
+	// Amount and Spent are all the budgets together, each category once: one
+	// in a group with a budget of its own is in the group's.
+	Amount float64 `json:"amount"`
+	Spent  float64 `json:"spent"`
+}
+
+// monthsKept is as many months as the budgets look back, this one with them.
+const monthsKept = 13
+
+// budgetMonths are the months back to the ledger's first, this one first. A
+// budget a paycheck has the pay periods that began in the month.
+func budgetMonths(p Plan, cats []Category, l Ledger, today time.Time) []BudgetMonth {
+	if len(p.Budgets) == 0 {
+		return nil
+	}
+	first := ""
+	for _, t := range l.Transactions {
+		if first == "" || t.Date < first {
+			first = t.Date
+		}
+	}
+	spend, group, has := spender(l), groupsOf(cats), map[string]bool{}
+	for _, b := range p.Budgets {
+		has[strings.ToLower(b.Category)] = true
+	}
+	var out []BudgetMonth
+	start := time.Date(today.Year(), today.Month(), 1, 0, 0, 0, 0, today.Location())
+	for i := range monthsKept {
+		from := start.AddDate(0, -i, 0)
+		last := from.AddDate(0, 1, -1)
+		if i > 0 && dateOf(last) < first {
+			break
+		}
+		at := last
+		if i == 0 {
+			at = today
+		}
+		m := BudgetMonth{Month: dateOf(from)[:7], Unbudgeted: budgetRest(p, cats, l, at, spend)}
+		for _, b := range p.Budgets {
+			n := budgetIn(p, b, group, spend, from, at)
+			m.Budgets = append(m.Budgets, n)
+			if g := group[strings.ToLower(b.Category)]; g == "" || !has[g] {
+				m.Amount += n.Amount
+				m.Spent += n.Spent
+			}
+		}
+		m.Amount, m.Spent = cents(m.Amount), cents(m.Spent)
+		out = append(out, m)
+	}
+	return out
+}
+
+// budgetIn is a budget in the month from starts, seen on the day at.
+func budgetIn(p Plan, b Budget, group map[string]string, spend func(from, to string) map[string]float64, from, at time.Time) BudgetNow {
+	if b.Per == Paycheck {
+		pays := p.Dates(Schedule{Every: Paycheck}, from, from.AddDate(0, 1, 70))
+		n := BudgetNow{Category: b.Category, Per: b.Per}
+		for i := 0; i+1 < len(pays) && pays[i].Before(from.AddDate(0, 1, 0)); i++ {
+			if n.Start == "" {
+				n.Start = dateOf(pays[i])
+			}
+			n.Last = dateOf(pays[i+1].AddDate(0, 0, -1))
+			n.Amount = cents(n.Amount + b.Amount)
+		}
+		if n.Start != "" {
+			n.Spent = spentIn(b.Category, group, spend(n.Start, n.Last))
+			n.Left, n.Pace = cents(n.Amount-n.Spent), n.Amount
+			return n
+		}
+		b.Per = ""
+	}
+	return budgetAt(p, b, group, spend, at)
+}
+
+// spentIn is what a budget's category took, and a group's own categories.
+func spentIn(budget string, group map[string]string, by map[string]float64) float64 {
+	budget = strings.ToLower(budget)
+	sum := 0.0
+	for cat, v := range by {
+		if cat != "" && (cat == budget || group[cat] == budget) {
+			sum += v
+		}
+	}
+	return cents(sum)
+}
+
 // groupsOf is each category's group, both in lower case.
 func groupsOf(cats []Category) map[string]string {
 	group := map[string]string{}
@@ -133,45 +241,44 @@ func budgetsNow(p Plan, cats []Category, l Ledger, today time.Time) []BudgetNow 
 		return nil
 	}
 	group := groupsOf(cats)
-	spent := func(budget string, from, to time.Time) float64 {
-		budget = strings.ToLower(budget)
-		sum := 0.0
-		for cat, v := range spending(l, dateOf(from), dateOf(to)) {
-			if cat != "" && (cat == budget || group[cat] == budget) {
-				sum += v
-			}
-		}
-		return cents(sum)
-	}
+	spend := spender(l)
 	var out []BudgetNow
 	for _, b := range p.Budgets {
-		start, last, prevStart, prevLast := budgetSpan(p, b.Per, today)
-		n := BudgetNow{Category: b.Category, Per: b.Per, Start: dateOf(start), Last: dateOf(last), Amount: b.Amount}
-		if n.Per == "" {
-			n.Per = "month"
-		}
-		if b.Rollover {
-			// Each time before this one that rolls: from the one Since is in, or last time's alone.
-			spans := [][2]time.Time{{prevStart, prevLast}}
-			if since, err := day(b.Since, today.Location()); err == nil {
-				spans = budgetSpans(p, b.Per, since, start)
-			}
-			for _, sp := range spans {
-				if !sp[0].IsZero() {
-					n.Rolled += b.Amount - spent(b.Category, sp[0], sp[1])
-				}
-			}
-			n.Rolled = cents(n.Rolled)
-			n.Amount = cents(n.Amount + n.Rolled)
-		}
-		n.Spent = spent(b.Category, start, last)
-		n.Left = cents(n.Amount - n.Spent)
-		days := last.Sub(start).Hours()/24 + 1
-		gone := today.Sub(start).Hours()/24 + 1
-		n.Pace = cents(math.Max(0, n.Amount) * math.Min(1, gone/days))
-		out = append(out, n)
+		out = append(out, budgetAt(p, b, group, spend, today))
 	}
 	return out
+}
+
+// budgetAt is a budget in the month, or the pay period, a day is in.
+func budgetAt(p Plan, b Budget, group map[string]string, spend func(from, to string) map[string]float64, today time.Time) BudgetNow {
+	spent := func(budget string, from, to time.Time) float64 {
+		return spentIn(budget, group, spend(dateOf(from), dateOf(to)))
+	}
+	start, last, prevStart, prevLast := budgetSpan(p, b.Per, today)
+	n := BudgetNow{Category: b.Category, Per: b.Per, Start: dateOf(start), Last: dateOf(last), Amount: b.Amount}
+	if n.Per == "" {
+		n.Per = "month"
+	}
+	if b.Rollover {
+		// Each time before this one that rolls: from the one Since is in, or last time's alone.
+		spans := [][2]time.Time{{prevStart, prevLast}}
+		if since, err := day(b.Since, today.Location()); err == nil {
+			spans = budgetSpans(p, b.Per, since, start)
+		}
+		for _, sp := range spans {
+			if !sp[0].IsZero() {
+				n.Rolled += b.Amount - spent(b.Category, sp[0], sp[1])
+			}
+		}
+		n.Rolled = cents(n.Rolled)
+		n.Amount = cents(n.Amount + n.Rolled)
+	}
+	n.Spent = spent(b.Category, start, last)
+	n.Left = cents(n.Amount - n.Spent)
+	days := last.Sub(start).Hours()/24 + 1
+	gone := today.Sub(start).Hours()/24 + 1
+	n.Pace = cents(math.Max(0, n.Amount) * math.Min(1, gone/days))
+	return n
 }
 
 // budgetSpans are the months, or the pay periods, from the one since is in
@@ -201,7 +308,7 @@ func budgetSpans(p Plan, per string, since, until time.Time) [][2]time.Time {
 
 // budgetRest is this month's spending in what no budget covers (none
 // with no budgets): a category no budget names, nor its group's.
-func budgetRest(p Plan, cats []Category, l Ledger, today time.Time) *BudgetRest {
+func budgetRest(p Plan, cats []Category, l Ledger, today time.Time, spend func(from, to string) map[string]float64) *BudgetRest {
 	if len(p.Budgets) == 0 {
 		return nil
 	}
@@ -225,7 +332,7 @@ func budgetRest(p Plan, cats []Category, l Ledger, today time.Time) *BudgetRest 
 			}
 		}
 	}
-	for cat, v := range spending(l, r.Start, r.Last) {
+	for cat, v := range spend(r.Start, r.Last) {
 		if v = cents(v); v <= 0 || income[cat] || (cat != "" && (covered[cat] || covered[group[cat]])) {
 			continue
 		}

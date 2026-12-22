@@ -1,9 +1,41 @@
 // Finances' smokes: the ledger: adding, finding, selecting, linking and receipts.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
-import { finances, ledger, reviewLedger, financesPending } from '../fixtures/finances.mjs';
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { finances, ledger, ledgerMonths, reviewLedger, financesPending } from '../fixtures/finances.mjs';
 import { finAdd, finCardPage, finMore, finTab } from '../fixtures/steps-finances.mjs';
 
 export const financesTransactionsSmokes = [
+  // Found by a whole year, by any dates, and by an amount and more; the found ones tagged at once, with Undo.
+  { name: 'Finances: transactions by year, by dates and by amount, and many tagged at once with Undo', screen: 'finances', mock: { ledger: ledgerMonths }, run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    const month = '.fx-txfilters select[aria-label="Month"]', total = async () => Number((await page.innerText('.fx-txsummary strong')).replace(/,/g, ''));
+    const count = (f) => ledgerMonths.transactions.filter(f).length, every = ledgerMonths.transactions.length;
+    await page.selectOption(month, 'year:2026');
+    if ((await total()) !== count((t) => t.date.startsWith('2026'))) throw new Error(`2026 shows ${await total()}`);
+    if (await page.locator('.fx-txfilters .fx-reportdates').count()) throw new Error('dates to type before Dates is picked');
+    await page.selectOption(month, 'dates');
+    await page.fill('.fx-txfilters input[aria-label="From"]', '2026-09-12');
+    await page.fill('.fx-txfilters input[aria-label="To"]', '2026-09-27');
+    await page.waitForSelector('.fx-txchip:has-text("12")', { timeout: 5000 });
+    const mid = count((t) => t.date >= '2026-09-12' && t.date <= '2026-09-27');
+    if ((await total()) !== mid || mid === every) throw new Error(`the dates show ${await total()}, not ${mid}`);
+    await page.click('.fx-txclear');
+    await page.fill('.fx-txsearch', '> 100');
+    const big = count((t) => Math.abs(t.amount) >= 100);
+    if ((await total()) !== big) throw new Error(`over 100 shows ${await total()}, not ${big}`);
+    await page.click('.fx-transactions button:text-is("Select")');
+    await page.click('.fx-txpick button:has-text("Select all")');
+    if (!(await page.isDisabled('.fx-txpick button:text-is("Add tag")'))) throw new Error('Add tag with no tag typed');
+    await page.fill('.fx-txpick input[aria-label="Tag for the selected"]', '#Big');
+    const tops = await page.$$eval('.fx-txpick > :is(button, select)', (l) => l.map((e) => { const r = e.getBoundingClientRect(); return Math.round(r.top + r.height / 2); }));
+    if (Math.max(...tops) - Math.min(...tops) > 4) throw new Error(`the selection's controls are on more than one line: ${tops}`);
+    if (process.env.SMOKE_SHOTS) { mkdirSync(process.env.SMOKE_SHOTS, { recursive: true }); await page.locator('.fx-transactions').screenshot({ path: join(process.env.SMOKE_SHOTS, `tagging-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png`) }); }
+    await page.click('.fx-txpick button:text-is("Add tag")');
+    await page.waitForFunction((n) => window.__MOCK.ledgerSaved?.at(-1).transactions.filter((t) => t.tags?.includes('big')).length === n, big, { timeout: 5000 });
+    await page.click('#undoNote button:text-is("Undo")');
+    await page.waitForFunction(() => window.__MOCK.ledgerSaved.length === 2 && !window.__MOCK.ledgerSaved.at(-1).transactions.some((t) => t.tags?.includes('big')), null, { timeout: 5000 });
+  } },
   // The owner (Dec 19), at a split window's width: the buttons wrapped raggedly, the filters cut to "Every a…", and the
   // column names that sort were hidden, so nothing sorted. A Sort pop-up there, the filters whole, the buttons from the left.
   { name: 'Finances › Transactions, narrow: a Sort pop-up, filters whole, buttons from the left; wide: the columns sort, no pop-up', screen: 'finances', run: async (page) => {

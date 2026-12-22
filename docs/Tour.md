@@ -119,7 +119,7 @@ A screen of the app itself, not a separate app: the household's money, typed in 
   <img alt="Paychecks: this paycheck's accounts after its bills, what's left in checking, and each payment in the paycheck" src="images/app-finances-pay.png">
 </picture>
 
-**Transactions**, **Budgets** and **Reports** keep what actually happened: transactions with receipts, budgets, and reports by category, payee, and month. Phones you allow can see or change Finances too, and the file goes off-site with the nightly backup, encrypted. More: [the phone companion](<../services/system/Phone companion.md>).
+**Transactions**, **Budgets** and **Reports** keep what actually happened: transactions with receipts, budgets, and reports by category, payee, and month, for any dates and account. A file from Monarch, Mint or YNAB brings every account in at once. Phones you allow can see or change Finances too, and the file goes off-site with the nightly backup, encrypted. More: [the phone companion](<../services/system/Phone companion.md>).
 
 ## Library
 
@@ -130,7 +130,7 @@ Also a screen of the app itself. It keeps the music, films, shows, books, and au
   <img alt="Library: your libraries, what each takes on the drive, and what needs you" src="images/app-tidy.png">
 </picture>
 
-Each library lists what it holds, narrowed by genre or by what you type; a row opens its own page.
+Its front page shows what came in the last month and finds a title in every library at once. Each library lists what it holds, narrowed by genre, by picture (4K, 1080p) or by what you type; a row opens its own page.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/app-tidy-genres-dark.png">

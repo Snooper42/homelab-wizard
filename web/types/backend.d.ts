@@ -745,6 +745,13 @@ declare namespace finance {
     rollover?: boolean;
     since?: string;
   }
+  interface BudgetMonth {
+    month: string;
+    budgets: finance.BudgetNow[];
+    unbudgeted?: finance.BudgetRest | null;
+    amount: number;
+    spent: number;
+  }
   interface BudgetNow {
     category: string;
     per: string;
@@ -1000,6 +1007,7 @@ declare namespace finance {
     fireSave?: number | null;
     cancelled?: finance.Cancelled[];
     rules?: finance.Rule[];
+    narrowRules?: finance.Rule[];
     quiet?: string[];
     calendarKey?: string;
     calendarAmounts?: boolean;
@@ -1029,6 +1037,10 @@ declare namespace finance {
     prefix?: boolean;
     payee?: string;
     category?: string;
+    min?: number;
+    max?: number;
+    account?: string;
+    tag?: string;
   }
   interface Schedule {
     every: string;
@@ -1104,6 +1116,7 @@ declare namespace finance {
     found?: finance.Found[];
     budgets?: finance.BudgetNow[];
     unbudgeted?: finance.BudgetRest | null;
+    budgetMonths?: finance.BudgetMonth[];
     budgetIdeas?: finance.Budget[];
     goals?: finance.GoalNow[];
     loans?: finance.Payoff[];
@@ -1289,6 +1302,10 @@ declare namespace library {
     backups?: boolean;
     current?: boolean;
   }
+  interface TidyFilter {
+    only: string;
+    count: number;
+  }
   interface TidyGames {
     folder: string;
     found: boolean;
@@ -1299,6 +1316,10 @@ declare namespace library {
     size?: number;
     last?: Record<string, media.Run>;
     romm?: string;
+  }
+  interface TidyGap {
+    season: number;
+    episodes: number[];
   }
   interface TidyGenre {
     name: string;
@@ -1327,6 +1348,8 @@ declare namespace library {
     issues?: number;
     episodes?: number;
     shrink?: string;
+    quality?: string;
+    unreadable?: boolean;
     lyricsKnown?: boolean;
   }
   interface TidyItemDetail {
@@ -1345,6 +1368,8 @@ declare namespace library {
     issues?: number;
     episodes?: number;
     shrink?: string;
+    quality?: string;
+    unreadable?: boolean;
     lyricsKnown?: boolean;
     folder: string;
     files: library.TidyItemFile[];
@@ -1353,6 +1378,9 @@ declare namespace library {
     format?: string;
     lyrics?: number;
     art?: string;
+    genre?: string;
+    minutes?: number;
+    missing?: library.TidyGap[];
   }
   interface TidyItemFile {
     name: string;
@@ -1363,6 +1391,7 @@ declare namespace library {
     total: number;
     items: library.TidyItem[];
     genres?: library.TidyGenre[];
+    filters?: library.TidyFilter[];
   }
   interface TidyLibrary {
     kind: string;
@@ -1381,6 +1410,11 @@ declare namespace library {
     notSetUp?: boolean;
     hidden?: boolean;
     inUse?: string;
+  }
+  interface TidyNew {
+    kind: string;
+    item: library.TidyItem;
+    art: string;
   }
   interface TidyPlace {
     root: string;
@@ -2039,6 +2073,7 @@ interface Backend {
     TidyItemCovers(arg1: string, arg2: string[]): Promise<Record<string, string>>;
     TidyItems(arg1: string, arg2: string, arg3: string, arg4: number, arg5: number, arg6: string): Promise<library.TidyItems>;
     TidyLock(): Promise<library.TidyRunning>;
+    TidyNewest(): Promise<library.TidyNew[]>;
     TidyPickFolder(): Promise<string>;
     TidyPickMediaFolder(): Promise<string>;
     TidyPlace(arg1: string): Promise<library.TidyPlace>;

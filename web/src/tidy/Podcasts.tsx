@@ -1,7 +1,7 @@
 // Podcasts in Music's shape (the owner's pick, Dec 21): To do (a feed that can't keep up, Audiobookshelf not answering)
 // and Recently done folded to a line each, then every podcast in a table (cover, podcast, episodes, size, latest episode).
 // Audiobookshelf's folder, read only: nothing here moves, renames or deletes an episode.
-import { ago } from '../format';
+import { ago, dayText } from '../format';
 import type { TidyActions, TidyJob } from './types';
 import { count, n, size } from './words';
 import { Standing } from './Standing';
@@ -26,7 +26,12 @@ export function podcastsLead(d: library.TidyUp): string {
   return [count(f.podcasts, 'podcast'), f.size ? size(f.size) : ''].filter(Boolean).join(' · ');
 }
 
-const when = (secs: number) => (secs ? ago(new Date(secs * 1000).toISOString()) : '');
+/** When its newest episode came: "3 days ago", and past two months the month it was ("900 days ago" says nothing). */
+const when = (secs: number) => {
+  if (!secs) return '';
+  const d = new Date(secs * 1000);
+  return Date.now() - d.getTime() > 60 * 86400e3 ? dayText(d, { month: 'short', year: 'numeric' }) : ago(d.toISOString());
+};
 
 export function PodcastsTab({ d, job, act }: { d: library.TidyUp; job: TidyJob | null; act: TidyActions }) {
   const f = d.podcastsFolder;

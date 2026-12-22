@@ -12,8 +12,48 @@ export function ranges(today: string, first: string): Range[] {
     { key: 'last', label: 'Last month', from: month(-1), to: end(-1) },
     { key: 'three', label: '3 months', from: month(-2), to: end(0) },
     { key: 'year', label: 'This year', from: `${d.getFullYear()}-01-01`, to: `${d.getFullYear()}-12-31` },
+    { key: 'before', label: 'Last year', from: `${d.getFullYear() - 1}-01-01`, to: `${d.getFullYear() - 1}-12-31` },
     { key: 'all', label: 'All', from: first < month(0) ? first : month(0), to: end(0) },
   ];
+}
+
+/** The stretch before one, the same length, to set it against: a month's is the month before, a year's the year before,
+ *  days typed the same number of days. One still going is read to today and set against the same days before. None for
+ *  All, nor when the transactions don't go back that far (a ledger begun in its first week does). */
+export function stretchBefore(r: Range, today: string, first: string): { now: Range; then: Range; name: string } | null {
+  if (r.key === 'all' || r.from > today) return null;
+  const from = parseDay(r.from), going = r.to > today;
+  const back = (d: Date, months: number) => { const end = new Date(d.getFullYear(), d.getMonth() - months + 1, 0); return isoDay(new Date(end.getFullYear(), end.getMonth(), Math.min(d.getDate(), end.getDate()))); };
+  const now = { ...r, to: going ? today : r.to };
+  const months = { month: 1, last: 1, three: 3, year: 12, before: 12 }[r.key];
+  let then: Range, name: string;
+  if (months) {
+    // A whole stretch is set against a whole one: February's end against January's 31st.
+    then = { key: '', label: '', from: back(from, months), to: going ? back(parseDay(today), months) : isoDay(new Date(from.getFullYear(), from.getMonth(), 0)) };
+    name = r.key === 'three' ? 'the 3 months before' : months === 12 ? then.from.slice(0, 4) : monthName(then.from);
+  } else {
+    const days = Math.round((Date.parse(now.to) - Date.parse(r.from)) / 864e5) + 1;
+    then = { key: '', label: '', from: isoDay(new Date(from.getFullYear(), from.getMonth(), from.getDate() - days)), to: isoDay(new Date(from.getFullYear(), from.getMonth(), from.getDate() - 1)) };
+    name = days === 1 ? 'the day before' : `the ${days} days before`;
+  }
+  return first <= isoDay(new Date(parseDay(then.from).getTime() + 7 * 864e5)) ? { now, then, name } : null;
+}
+
+export interface Change { name: string; now: number; then: number }
+
+/** What changed most between two stretches, by group: the largest differences first, small ones left out. */
+export function changes(txs: finance.Transaction[], cats: finance.Category[], now: Range, then: Range, n = 5): Change[] {
+  const a = byCategory(txs, cats, now), b = byCategory(txs, cats, then);
+  const at = (l: Group[], name: string) => l.find((g) => g.name === name)?.amount || 0;
+  return [...new Set([...a, ...b].map((g) => g.name))].map((name) => ({ name, now: at(a, name), then: at(b, name) }))
+    .filter((c) => Math.abs(c.now - c.then) >= 10).sort((x, y) => Math.abs(y.now - y.then) - Math.abs(x.now - x.then)).slice(0, n);
+}
+
+/** What net worth went from and to over a stretch: null with no point at or before its start. */
+export function worthOver(points: finance.Point[], r: Range): { from: number; to: number } | null {
+  const upTo = (day: string) => points.filter((p) => p.date <= day).at(-1);
+  const start = upTo(r.from), end = upTo(r.to);
+  return start && end && end.date > start.date ? { from: start.amount, to: end.amount } : null;
 }
 
 const inRange = (t: finance.Transaction, r: Range) => t.date >= r.from && t.date <= r.to;

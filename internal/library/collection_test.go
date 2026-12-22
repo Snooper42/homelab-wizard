@@ -2,8 +2,10 @@ package library
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -139,6 +141,57 @@ func TestItemDetailStaysInside(t *testing.T) {
 		if _, err := Item(root, "music", bad); err == nil {
 			t.Errorf("%q was read", bad)
 		}
+	}
+}
+
+// What an item's page says beyond its files: a film's picture, length and genre, a show's missing episodes, an
+// album's lyrics as the table counts them.
+func TestItemDetailSaysWhatItIsAndWhatIsMissing(t *testing.T) {
+	root, media := collectionHome(t)
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // Windows' home
+	heat, extra := filepath.Join(media, "movies", "Heat (1995)", "Heat (1995).mkv"), filepath.Join(media, "movies", "Heat (1995)", "extras", "Trailer.mkv")
+	loose, episode := filepath.Join(media, "movies", "Ronin (1998).mkv"), filepath.Join(media, "tv", "Severance", "Season 01", "S01E01.mkv")
+	airbag, word := filepath.Join(media, "music", "Radiohead", "OK Computer (1997)", "01 Airbag.flac"), filepath.Join(media, "music", "Radiohead", "OK Computer (1997)", "02 Lucky.flac")
+	for _, p := range []string{heat, extra, loose, episode, airbag, word} {
+		touch(t, p, time.Hour)
+	}
+	put := func(name string, v any) {
+		t.Helper()
+		_ = os.MkdirAll(filepath.Join(home, ".homelab-media"), 0o755)
+		data, _ := json.Marshal(v)
+		if err := os.WriteFile(filepath.Join(home, ".homelab-media", name), data, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	put("movies.json", map[string]any{"files": map[string]any{heat: map[string]any{"height": 1600, "duration": 10212.4}, extra: map[string]any{"height": 480, "duration": 90}}, "unreadable": []string{loose}})
+	put("genres-movies.json", map[string]string{"Heat (1995)": "Crime"})
+	put("lyrics-songs.json", map[string]string{airbag: "synced", word: "none"})
+	if d, err := Item(root, "movies", "Heat (1995)"); err != nil || d.Quality != "4K" || d.Minutes != 170 || d.Genre != "Crime" || d.Unreadable || d.Missing != nil {
+		t.Errorf("Heat: %+v %v", d, err)
+	}
+	if d, err := Item(root, "movies", "Ronin (1998).mkv"); err != nil || !d.Unreadable || d.Quality != "" || d.Minutes != 0 || d.Genre != "" {
+		t.Errorf("one that won't open: %+v %v", d, err)
+	}
+	if d, err := Item(root, "music", "Radiohead/OK Computer (1997)"); err != nil || d.Lyrics != 1 || !d.LyricsKnown {
+		t.Errorf("lyrics kept in the song: %+v %v", d, err)
+	}
+	if d, err := Item(root, "tv", "Severance"); err != nil || d.Missing != nil || d.Minutes != 0 {
+		t.Errorf("a show never scanned: %+v %v", d, err)
+	}
+}
+
+func TestMissingFromOneShow(t *testing.T) {
+	var result map[string]any
+	if err := json.Unmarshal([]byte(`{"missing_list":[{"show":"Severance","season":2,"episodes":[3,4]},{"show":"Bluey","season":1,"episodes":[9]},{"show":"Severance","season":null,"episodes":[7]},{"show":"Severance","season":0,"episodes":[]},4]}`), &result); err != nil {
+		t.Fatal(err)
+	}
+	if got := fmt.Sprint(missingFrom(result, "Severance", "Severance")); got != "[{2 [3 4]} {-1 [7]}]" {
+		t.Error(got)
+	}
+	if got := missingFrom(result, "Bluey (2018)", "Bluey"); len(got) != 1 || missingFrom(result, "", "") != nil || missingFrom(nil, "x", "x") != nil {
+		t.Errorf("%v", got)
 	}
 }
 
@@ -346,6 +399,95 @@ func TestMissingShows(t *testing.T) {
 
 // Lyrics written into the songs (the usual way) are counted from the lyrics check's own record, not .lrc files
 // alone; before a check has read an album, its count is unknown rather than 0.
+// Films and shows by their picture and by what won't open, two narrowings at once, and only what leaves some and not all offered.
+func TestItemsByPictureCoverAndUnreadable(t *testing.T) {
+	root, media := collectionHome(t)
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // Windows' home
+	film := func(name string) string {
+		p := filepath.Join(media, "movies", name, name+".mkv")
+		touch(t, p, time.Hour)
+		return p
+	}
+	heat, dune, alien := film("Heat (1995)"), film("Dune (2021)"), film("Alien (1979)")
+	touch(t, filepath.Join(media, "movies", "Heat (1995)", "poster.jpg"), time.Hour)
+	put := func(name string, v any) {
+		t.Helper()
+		_ = os.MkdirAll(filepath.Join(home, ".homelab-media"), 0o755)
+		data, _ := json.Marshal(v)
+		if err := os.WriteFile(filepath.Join(home, ".homelab-media", name), data, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	put("movies.json", map[string]any{"files": map[string]any{heat: map[string]any{"status": "bloated", "height": 1600}, dune: map[string]any{"status": "lean", "height": 800}}, "unreadable": []string{alien}})
+	put("genres-movies.json", map[string]string{"Heat (1995)": "Crime", "Dune (2021)": "Crime"})
+	titles := func(only string) string {
+		got, err := Items(root, "movies", "", "title", only, 0, 10)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var s []string
+		for _, it := range got.Items {
+			s = append(s, it.Title)
+		}
+		return strings.Join(s, ",")
+	}
+	for only, want := range map[string]string{"": "Alien,Dune,Heat", "quality:4K": "Heat", "quality:1080p": "Dune", "quality:": "", "unreadable": "Alien", "nocover": "Alien,Dune",
+		"genre:Crime|quality:1080p": "Dune", "genre:Crime|unreadable": "", "genre:Crime|": "Dune,Heat", "nonsense": ""} {
+		if got := titles(only); got != want {
+			t.Errorf("%q: %q, not %q", only, got, want)
+		}
+	}
+	got, _ := Items(root, "movies", "dune", "", "", 0, 10)
+	want := []TidyFilter{{"quality:4K", 1}, {"quality:1080p", 1}, {"nocover", 2}, {"unreadable", 1}}
+	if !slices.Equal(got.Filters, want) || got.Total != 1 {
+		t.Errorf("offered %+v", got.Filters)
+	}
+	_ = os.Remove(filepath.Join(media, "movies", "Heat (1995)", "poster.jpg"))
+	collections.Lock()
+	collections.by = map[string]collected{}
+	collections.Unlock()
+	if got, _ := Items(root, "movies", "", "", "", 0, 10); slices.ContainsFunc(got.Filters, func(f TidyFilter) bool { return f.Only == "nocover" }) {
+		t.Errorf("every film without a cover narrows nothing: %+v", got.Filters)
+	}
+}
+
+func TestItemsGamesByPlatform(t *testing.T) {
+	root, media := collectionHome(t)
+	for _, g := range []string{"snes/Zelda.sfc", "snes/Mario.sfc", "gba/Emerald.gba"} {
+		touch(t, filepath.Join(media, "games", "roms", filepath.FromSlash(g)), time.Hour)
+	}
+	got, err := Items(root, Games, "", "title", "platform:snes", 0, 10)
+	if err != nil || got.Total != 2 || got.Items[0].Title != "Mario" || !slices.Equal(got.Filters, []TidyFilter{{"platform:gba", 1}, {"platform:snes", 2}}) {
+		t.Errorf("%+v %v", got, err)
+	}
+	for _, none := range []string{"platform:", "platform:sne", "platform:.."} {
+		if got, _ := Items(root, Games, "", "", none, 0, 10); got.Total != 0 {
+			t.Errorf("%q: %+v", none, got.Items)
+		}
+	}
+}
+
+func TestPictureOf(t *testing.T) {
+	for h, want := range map[int]string{0: "", 2160: "4K", 1600: "4K", 1080: "1080p", 800: "1080p", 720: "720p", 534: "720p", 576: "SD", 480: "SD"} {
+		if got := pictureName(h); got != want {
+			t.Errorf("%d lines: %q, not %q", h, got, want)
+		}
+	}
+	type file = videoFacts
+	rec := videoRecord{Files: map[string]file{"a": {Height: 720}, "b": {Height: 720}, "c": {Height: 2160}, "e": {Height: 480}}, shut: map[string]bool{"d": true}}
+	for _, c := range []struct {
+		videos string
+		want   string
+		shut   bool
+	}{{"abc", "720p", false}, {"ac", "4K", false}, {"d", "", true}, {"de", "SD", true}, {"", "", false}} {
+		if q, shut := pictureOf(strings.Split(c.videos, ""), rec); q != c.want || shut != c.shut {
+			t.Errorf("%s: %q %v", c.videos, q, shut)
+		}
+	}
+}
+
 func TestItemsLyricsFromTheChecksRecord(t *testing.T) {
 	root, media := collectionHome(t)
 	home := t.TempDir()
@@ -373,6 +515,17 @@ func TestItemsLyricsFromTheChecksRecord(t *testing.T) {
 	}
 	if gold.LyricsKnown || gold.Lyrics != 0 {
 		t.Errorf("Gold, never checked, has a count: %+v", gold)
+	}
+	if len(got.Filters) != 0 {
+		t.Errorf("every checked song has its words: %+v", got.Filters)
+	}
+	rec[b] = "none"
+	data, _ = json.Marshal(rec)
+	if err := os.WriteFile(filepath.Join(home, ".homelab-media", "lyrics-songs.json"), data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := Items(root, "music", "", "", "nolyrics", 0, 10); got.Total != 1 || got.Items[0].Title != "OK Computer" || !slices.Contains(got.Filters, TidyFilter{"nolyrics", 1}) {
+		t.Errorf("songs without lyrics: %+v", got)
 	}
 }
 
@@ -462,5 +615,26 @@ func TestItemsPodcastEpisodesSizeAndNewest(t *testing.T) {
 	}
 	if _, err := itemPath(root, Podcasts, "../music"); err == nil {
 		t.Error("a podcast's ID led out of the podcasts folder")
+	}
+}
+
+// The words typed find a title whatever their order, accents, or apostrophes, and never half of what was asked.
+func TestItemsFindWordsInAnyOrder(t *testing.T) {
+	for _, c := range []struct {
+		text, query string
+		want        bool
+	}{
+		{"OK Computer Radiohead · 1997", "radiohead ok", true},
+		{"OK Computer Radiohead · 1997", "radiohead kid", false},
+		{"Lemonade Beyoncé · 2016", "beyonce", true},
+		{"Lemonade Beyonce\u0301 · 2016", "beyoncé lemon", true},
+		{"Don’t Look Up 2021", "don't look", true},
+		{"Don't Look Up 2021", "dont", true},
+		{"Amélie 2001", "AMELIE", true},
+		{"Heat 1995", "  ", true},
+	} {
+		if got := holdsWords(foldWords(c.text), strings.Fields(foldWords(c.query))); got != c.want {
+			t.Errorf("%q in %q: %v", c.query, c.text, got)
+		}
 	}
 }

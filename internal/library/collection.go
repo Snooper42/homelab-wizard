@@ -35,7 +35,8 @@ type TidyItem struct {
 	ID    string `json:"id"`
 	Title string `json:"title"`
 	Sub   string `json:"sub,omitempty"`
-	// Added is when its folder last changed (Unix seconds): newest first.
+	// Added is when it came (Unix seconds): newest first. A film's, album's or book's folder was made then; a show's or a
+	// comics series' last changed.
 	Added int64 `json:"added"`
 	// Cover: it keeps a cover file Library can show.
 	Cover bool `json:"cover,omitempty"`
@@ -56,6 +57,10 @@ type TidyItem struct {
 	Issues   int    `json:"issues,omitempty"`
 	Episodes int    `json:"episodes,omitempty"`
 	Shrink   string `json:"shrink,omitempty"`
+	// Quality is a film's picture ("4K", "1080p", "720p", "SD"), a show's the one most of its episodes have; Unreadable
+	// is that the last scan couldn't open one of its videos. From the engine's record, as Shrink is.
+	Quality    string `json:"quality,omitempty"`
+	Unreadable bool   `json:"unreadable,omitempty"`
 	// LyricsKnown: the lyrics check has read its songs (or each has a .lrc beside it), so Lyrics is a count, not
 	// a guess; before, the table says nothing.
 	LyricsKnown bool `json:"lyricsKnown,omitempty"`
@@ -73,6 +78,14 @@ type TidyItems struct {
 	// Genres is the library's genres, the biggest first, each with how many it holds ("" is no genre,
 	// last), once the genre count has read each film, show or book: what only's "genre:" takes.
 	Genres []TidyGenre `json:"genres,omitempty"`
+	// Filters is what else the library can be narrowed to, each with how many it holds, none with nothing: what only takes.
+	Filters []TidyFilter `json:"filters,omitempty"`
+}
+
+// TidyFilter is one way to narrow a library ("quality:4K", "nocover") and how many of its items it leaves.
+type TidyFilter struct {
+	Only  string `json:"only"`
+	Count int    `json:"count"`
 }
 
 // TidyGenre is one genre and how many of a library's items it holds.
@@ -96,10 +109,21 @@ type TidyItemDetail struct {
 	Size   int64          `json:"size"`
 	// Format is the kind of file most of them are ("FLAC", "MKV", "EPUB").
 	Format string `json:"format,omitempty"`
-	// Lyrics is how many tracks have lyrics beside them (.lrc); music only.
+	// Lyrics is how many tracks have lyrics, beside them (.lrc) or in them, as the table counts them; music only.
 	Lyrics int `json:"lyrics,omitempty"`
 	// Art is its cover, large enough for its page, as a data: URL; "" with none.
 	Art string `json:"art,omitempty"`
+	// Genre is its genre, once its library's were counted; Minutes how long a film lasts, from the last scan.
+	Genre   string `json:"genre,omitempty"`
+	Minutes int    `json:"minutes,omitempty"`
+	// Missing is the episodes the last scan found missing from a show, a season each.
+	Missing []TidyGap `json:"missing,omitempty"`
+}
+
+// TidyGap is a season's missing episodes: Season 0 is the specials, -1 a show numbered without seasons.
+type TidyGap struct {
+	Season   int   `json:"season"`
+	Episodes []int `json:"episodes"`
 }
 
 var (
@@ -145,7 +169,9 @@ func collectionFolder(root, kind string) (string, error) {
 // leading "-" turns it round); offset and limit page through them (limit at most 200). only
 // narrows films and shows: "could" (some video could shrink), "shrinking" (with Tdarr now),
 // "missing" (a show the last TV scan found episodes missing from); and films, shows and books by
-// genre: "genre:Drama", or "genre:" for those with none. "" is all.
+// genre: "genre:Drama", or "genre:" for those with none. Any library: "nocover"; music, "nolyrics" (a song
+// checked and without); films and shows, "quality:4K" and the like, and "unreadable"; games, "platform:snes". Two at once with a "|"
+// between: "genre:Drama|quality:4K". "" is all.
 func Items(root, kind, query, sortBy, only string, offset, limit int) (TidyItems, error) {
 	folder, err := collectionFolder(root, kind)
 	if err != nil {
@@ -155,8 +181,9 @@ func Items(root, kind, query, sortBy, only string, offset, limit int) (TidyItems
 	if err != nil {
 		return TidyItems{Kind: kind, Items: []TidyItem{}}, err
 	}
-	q := strings.ToLower(strings.TrimSpace(query))
-	var states, words, jelly map[string]string
+	q := strings.Fields(foldWords(query))
+	var states videoRecord
+	var words, jelly map[string]string
 	var missing map[string]bool
 	if kind == "movies" || kind == "tv" {
 		jelly = knownPosters(root)
@@ -168,7 +195,7 @@ func Items(root, kind, query, sortBy, only string, offset, limit int) (TidyItems
 	if kind == "movies" || kind == "tv" {
 		home, _ := os.UserHomeDir()
 		states = videoStates(home, kind)
-		if only == "missing" {
+		if strings.Contains(only, "missing") {
 			missing = missingShows(media.LoadRecord(root).Last[kind]["scan"].Result)
 		}
 	}
@@ -177,11 +204,48 @@ func Items(root, kind, query, sortBy, only string, offset, limit int) (TidyItems
 		home, _ := os.UserHomeDir()
 		genres = itemGenres(home, kind)
 	}
-	genre, byGenre := strings.CutPrefix(only, "genre:")
+	// What an item is, of all there is to narrow by but its genre.
+	is := func(it TidyItem, what string) bool {
+		switch what {
+		case "nocover":
+			return !it.Cover
+		case "nolyrics":
+			return it.LyricsKnown && it.Lyrics < it.Tracks
+		case "unreadable":
+			return it.Unreadable
+		case "missing":
+			return missing[it.ID] || missing[it.Title]
+		}
+		if p, ok := strings.CutPrefix(what, "platform:"); ok {
+			return p != "" && kind == Games && strings.HasPrefix(it.ID, p+"/")
+		}
+		if q, ok := strings.CutPrefix(what, "quality:"); ok {
+			return q != "" && it.Quality == q
+		}
+		return what != "" && it.Shrink == what
+	}
+	keeps := func(it TidyItem) bool {
+		for _, what := range strings.Split(only, "|") {
+			if genre, ok := strings.CutPrefix(what, "genre:"); ok {
+				if genres == nil || genres[it.ID] != genre {
+					return false
+				}
+			} else if what != "" && !is(it, what) {
+				return false
+			}
+		}
+		return true
+	}
+	ways := narrows
+	if kind == Games {
+		ways = platformsOf(all)
+	}
+	counts := map[string]int{}
 	var match []TidyItem
 	for _, it := range all {
-		if states != nil {
+		if states.Files != nil {
 			it.Shrink = shrinkOf(it.videos, states)
+			it.Quality, it.Unreadable = pictureOf(it.videos, states)
 		}
 		if !it.Cover && jelly[strings.ToLower(strings.SplitN(it.ID, "/", 2)[0])] != "" {
 			it.Cover = true
@@ -189,14 +253,15 @@ func Items(root, kind, query, sortBy, only string, offset, limit int) (TidyItems
 		if kind == "music" && len(it.tracks) > 0 {
 			it.Lyrics, it.LyricsKnown = lyricsOf(it.tracks, words)
 		}
-		if byGenre {
-			if genres == nil || genres[it.ID] != genre {
-				continue
+		for _, what := range ways {
+			if is(it, what) {
+				counts[what]++
 			}
-		} else if only != "" && !(only == it.Shrink || only == "missing" && (missing[it.ID] || missing[it.Title])) {
+		}
+		if !keeps(it) {
 			continue
 		}
-		if q == "" || strings.Contains(strings.ToLower(it.Title+" "+it.Sub), q) {
+		if holdsWords(foldWords(it.Title+" "+it.Sub), q) {
 			match = append(match, it)
 		}
 	}
@@ -204,6 +269,12 @@ func Items(root, kind, query, sortBy, only string, offset, limit int) (TidyItems
 	limit = max(1, min(limit, 200))
 	offset = max(0, offset)
 	out := TidyItems{Kind: kind, Total: len(match), Items: []TidyItem{}, Genres: genreList(all, genres)}
+	for _, what := range ways {
+		// Every one of them, it narrows nothing (no covers in a library whose folders keep none).
+		if counts[what] > 0 && counts[what] < len(all) {
+			out.Filters = append(out.Filters, TidyFilter{Only: what, Count: counts[what]})
+		}
+	}
 	if offset < len(match) {
 		out.Items = match[offset:min(len(match), offset+limit)]
 	}
@@ -211,6 +282,33 @@ func Items(root, kind, query, sortBy, only string, offset, limit int) (TidyItems
 }
 
 // sortItems puts a page's matches in the order asked; the same order every time (ties by ID).
+// plainLetters writes letters as they're typed on a plain keyboard, so beyonce finds Beyoncé, and leaves out
+// apostrophes, so dont finds Don't.
+var plainLetters = strings.NewReplacer(
+	"à", "a", "á", "a", "â", "a", "ã", "a", "ä", "a", "å", "a", "ā", "a", "ă", "a", "ą", "a", "æ", "ae",
+	"ç", "c", "ć", "c", "č", "c", "ď", "d", "đ", "d", "ð", "d",
+	"è", "e", "é", "e", "ê", "e", "ë", "e", "ē", "e", "ė", "e", "ę", "e", "ě", "e", "ğ", "g",
+	"ì", "i", "í", "i", "î", "i", "ï", "i", "ī", "i", "ı", "i", "ł", "l", "ñ", "n", "ń", "n", "ň", "n",
+	"ò", "o", "ó", "o", "ô", "o", "õ", "o", "ö", "o", "ø", "o", "ō", "o", "ő", "o", "œ", "oe",
+	"ř", "r", "ś", "s", "š", "s", "ş", "s", "ß", "ss", "ť", "t", "þ", "th",
+	"ù", "u", "ú", "u", "û", "u", "ü", "u", "ū", "u", "ů", "u", "ű", "u", "ý", "y", "ÿ", "y",
+	"ź", "z", "ż", "z", "ž", "z", "'", "", "’", "", "‘", "",
+	// The accent as a letter of its own after its base, as macOS writes file names.
+	"\u0300", "", "\u0301", "", "\u0302", "", "\u0303", "", "\u0308", "", "\u030a", "", "\u030c", "", "\u0327", "",
+)
+
+func foldWords(s string) string { return plainLetters.Replace(strings.ToLower(s)) }
+
+// holdsWords is whether text holds every word, in any order; with none, everything does.
+func holdsWords(text string, words []string) bool {
+	for _, w := range words {
+		if !strings.Contains(text, w) {
+			return false
+		}
+	}
+	return true
+}
+
 func sortItems(items []TidyItem, by string) {
 	desc := strings.HasPrefix(by, "-")
 	by = strings.TrimPrefix(by, "-")
@@ -295,6 +393,14 @@ func dirs(dir string) (sub, files []os.DirEntry) {
 	return sub, files
 }
 
+// madeOf is when a folder came here (addedAt).
+func madeOf(e os.DirEntry) int64 {
+	if fi, err := e.Info(); err == nil {
+		return addedAt(fi)
+	}
+	return 0
+}
+
 func modOf(e os.DirEntry) int64 {
 	if fi, err := e.Info(); err == nil {
 		return fi.ModTime().Unix()
@@ -343,23 +449,82 @@ func videoFiles(dir string, depth int) (paths []string, size int64, links int) {
 	return paths, size, links
 }
 
-// videoStates is the film or TV engine's word on each video it has read (lean, bloated, queued,
-// failed), by path: its own record, read only.
-func videoStates(home, kind string) map[string]string {
-	out := map[string]string{}
+// narrows is what a library's menu narrows it to beside its genres, in its order. What could shrink, what's shrinking
+// and the missing episodes aren't in it (the owner, Dec 20): To do, the line over it and their own fold say those.
+var narrows = []string{"quality:4K", "quality:1080p", "quality:720p", "quality:SD", "nolyrics", "nocover", "unreadable"}
+
+// platformsOf is each platform there are games for, as Items narrows by it, by folder.
+func platformsOf(games []TidyItem) []string {
+	var out []string
+	for _, g := range games {
+		if p, _, ok := strings.Cut(g.ID, "/"); ok && !slices.Contains(out, "platform:"+p) {
+			out = append(out, "platform:"+p)
+		}
+	}
+	slices.Sort(out)
+	return out
+}
+
+// videoRecord is the film or TV engine's record: its word on each video it has read (lean, bloated, queued,
+// failed) and its picture's height, by path; and the videos its last read couldn't open.
+type videoRecord struct {
+	Files      map[string]videoFacts `json:"files"`
+	Unreadable []string              `json:"unreadable"`
+	shut       map[string]bool
+}
+
+type videoFacts struct {
+	Status   string
+	Height   int
+	Duration float64 // seconds
+}
+
+// videoStates is the engine's own record, read only.
+func videoStates(home, kind string) videoRecord {
+	var out videoRecord
 	data, err := os.ReadFile(filepath.Join(home, ".homelab-media", kind+".json"))
 	if err != nil {
 		return out
 	}
-	var st struct {
-		Files map[string]struct{ Status string } `json:"files"`
+	if json.Unmarshal(data, &out) != nil {
+		return videoRecord{}
 	}
-	if json.Unmarshal(data, &st) == nil {
-		for p, f := range st.Files {
-			out[p] = f.Status
-		}
+	out.shut = map[string]bool{}
+	for _, p := range out.Unreadable {
+		out.shut[p] = true
 	}
 	return out
+}
+
+// pictureName is a picture's size as people say it, from its height: a wide film's is cut above and below, so
+// a 1080p one can be 800 lines and a 4K one 1600.
+func pictureName(height int) string {
+	switch {
+	case height <= 0:
+		return ""
+	case height > 1200:
+		return "4K"
+	case height > 720:
+		return "1080p"
+	case height > 480 && height != 576: // 576 is a European DVD's
+		return "720p"
+	}
+	return "SD"
+}
+
+// pictureOf is the picture most of an item's videos have (the larger, on a tie), and whether any couldn't be opened.
+func pictureOf(videos []string, rec videoRecord) (quality string, unreadable bool) {
+	n := map[string]int{}
+	for _, v := range videos {
+		n[pictureName(rec.Files[v].Height)]++
+		unreadable = unreadable || rec.shut[v]
+	}
+	for _, q := range []string{"4K", "1080p", "720p", "SD"} {
+		if n[q] > n[quality] || quality == "" && n[q] > 0 {
+			quality = q
+		}
+	}
+	return quality, unreadable
 }
 
 // itemGenres is each film's, show's or book's genre as the last genre count read it ("" for none), by its path in the
@@ -405,10 +570,10 @@ func genreList(items []TidyItem, genres map[string]string) []TidyGenre {
 
 // shrinkOf is a film's or show's state from its videos': shrinking if any is with Tdarr, could if
 // any could shrink, else nothing to say.
-func shrinkOf(videos []string, states map[string]string) string {
+func shrinkOf(videos []string, rec videoRecord) string {
 	could := false
 	for _, v := range videos {
-		switch states[v] {
+		switch rec.Files[v].Status {
 		case "queued":
 			return "shrinking"
 		case "bloated":
@@ -430,6 +595,32 @@ func missingShows(result map[string]any) map[string]bool {
 			if show, ok := m["show"].(string); ok {
 				out[show] = true
 			}
+		}
+	}
+	return out
+}
+
+// missingFrom is what the last TV scan found missing from one show, by its folder's name or its title.
+func missingFrom(result map[string]any, id, title string) (out []TidyGap) {
+	list, _ := result["missing_list"].([]any)
+	for _, g := range list {
+		m, _ := g.(map[string]any)
+		show, _ := m["show"].(string)
+		if show == "" || show != id && show != title {
+			continue
+		}
+		gap := TidyGap{Season: -1}
+		if n, ok := m["season"].(float64); ok {
+			gap.Season = int(n)
+		}
+		eps, _ := m["episodes"].([]any)
+		for _, e := range eps {
+			if n, ok := e.(float64); ok {
+				gap.Episodes = append(gap.Episodes, int(n))
+			}
+		}
+		if len(gap.Episodes) > 0 {
+			out = append(out, gap)
 		}
 	}
 	return out
@@ -615,13 +806,13 @@ func readCollection(folder, kind string) []TidyItem {
 			subs, files := dirs(adir)
 			if hasExt(files, exts) {
 				t, y := titleYear(a.Name())
-				add(a.Name(), t, y, modOf(a), adir)
+				add(a.Name(), t, y, madeOf(a), adir)
 			}
 			for _, b := range subs {
 				bdir := filepath.Join(adir, b.Name())
 				if _, tracks := dirs(bdir); hasExt(tracks, exts) || kind == "audiobooks" {
 					t, y := titleYear(b.Name())
-					add(a.Name()+"/"+b.Name(), t, join(a.Name(), y), modOf(b), bdir)
+					add(a.Name()+"/"+b.Name(), t, join(a.Name(), y), madeOf(b), bdir)
 					it := &items[len(items)-1]
 					it.Artist, it.Year = a.Name(), y
 					it.Tracks, it.tracks, it.Size = trackFigures(bdir, tracks)
@@ -642,7 +833,11 @@ func readCollection(folder, kind string) []TidyItem {
 			if kind == "tv" && len(seasons) > 0 {
 				sub = join(y, plural(len(seasons), "season"))
 			}
-			add(d.Name(), t, sub, modOf(d), dir)
+			at := modOf(d) // a show's changes with each new season
+			if kind == "movies" {
+				at = madeOf(d)
+			}
+			add(d.Name(), t, sub, at, dir)
 			it := &items[len(items)-1]
 			it.Year = y
 			var links int
@@ -676,7 +871,7 @@ func readCollection(folder, kind string) []TidyItem {
 					t = m[1]
 				}
 				bdir := filepath.Join(adir, b.Name())
-				add(a.Name()+"/"+b.Name(), t, a.Name(), modOf(b), bdir)
+				add(a.Name()+"/"+b.Name(), t, a.Name(), madeOf(b), bdir)
 				it := &items[len(items)-1]
 				it.Artist = a.Name()
 				it.Formats, it.Size = bookFiles(bdir)
@@ -767,6 +962,23 @@ func itemPath(root, kind, id string) (string, error) {
 	return p, nil
 }
 
+// pictured fills in what the film or TV engine's record knows of its videos: their picture, whether one wouldn't
+// open, and how long a film is.
+func (d *TidyItemDetail) pictured(home, kind string, videos []string) {
+	if kind != "movies" && kind != "tv" {
+		return
+	}
+	rec := videoStates(home, kind)
+	d.Quality, d.Unreadable = pictureOf(videos, rec)
+	if kind == "movies" {
+		longest := 0.0 // its extras are shorter
+		for _, v := range videos {
+			longest = max(longest, rec.Files[v].Duration)
+		}
+		d.Minutes = int(longest/60 + 0.5)
+	}
+}
+
 // Item is one item's page: its files, size and format, read from its folder.
 func Item(root, kind, id string) (TidyItemDetail, error) {
 	p, err := itemPath(root, kind, id)
@@ -780,7 +992,12 @@ func Item(root, kind, id string) (TidyItemDetail, error) {
 	d := TidyItemDetail{Folder: p, Files: []TidyItemFile{}}
 	d.ID, d.Added = id, fi.ModTime().Unix()
 	d.Title, d.Sub = titleYear(strings.TrimSuffix(filepath.Base(p), filepath.Ext(p)))
+	home, _ := os.UserHomeDir()
+	if kind == "movies" || kind == "tv" || kind == "books" {
+		d.Genre = itemGenres(home, kind)[id]
+	}
 	if !fi.IsDir() {
+		d.pictured(home, kind, []string{p})
 		d.Files = append(d.Files, TidyItemFile{Name: fi.Name(), Size: fi.Size()})
 		d.Size, d.Format = fi.Size(), strings.ToUpper(strings.TrimPrefix(filepath.Ext(p), "."))
 		return d, nil
@@ -788,6 +1005,7 @@ func Item(root, kind, id string) (TidyItemDetail, error) {
 	d.Art = coverData(itemCover(root, kind, id, pageEdge))
 	d.Cover = d.Art != ""
 	exts := map[string]int{}
+	var videos []string
 	lrc := map[string]bool{}
 	_ = filepath.WalkDir(p, func(path string, e os.DirEntry, err error) error {
 		if err != nil {
@@ -822,6 +1040,9 @@ func Item(root, kind, id string) (TidyItemDetail, error) {
 		} else {
 			d.More++
 		}
+		if slices.Contains(videoExts, x) {
+			videos = append(videos, path)
+		}
 		if slices.Contains(audioExts, x) || slices.Contains(videoExts, x) || x == ".epub" || x == ".pdf" || x == ".mobi" || x == ".azw3" || x == ".cbz" || x == ".cbr" {
 			exts[x]++
 		}
@@ -829,11 +1050,18 @@ func Item(root, kind, id string) (TidyItemDetail, error) {
 	})
 	if kind == "music" {
 		// Counted once every file is read: a track's .lrc can come before or after it.
+		tracks := map[string]bool{}
 		for _, f := range d.Files {
-			if slices.Contains(audioExts, strings.ToLower(filepath.Ext(f.Name))) && lrc[filepath.Join(p, strings.TrimSuffix(filepath.FromSlash(f.Name), filepath.Ext(f.Name)))] {
-				d.Lyrics++
+			if slices.Contains(audioExts, strings.ToLower(filepath.Ext(f.Name))) {
+				path := filepath.Join(p, filepath.FromSlash(f.Name))
+				tracks[path] = lrc[strings.TrimSuffix(path, filepath.Ext(path))]
 			}
 		}
+		d.Lyrics, d.LyricsKnown = lyricsOf(tracks, lyricWords(home))
+	}
+	d.pictured(home, kind, videos)
+	if kind == "tv" {
+		d.Missing = missingFrom(media.LoadRecord(root).Last[kind]["scan"].Result, id, d.Title)
 	}
 	best := 0
 	for x, n := range exts {

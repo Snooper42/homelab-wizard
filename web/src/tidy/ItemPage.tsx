@@ -6,12 +6,16 @@ import { Sheet } from '../parts/Sheet';
 import { showIn } from './Inbox';
 import { LibIcon } from './shared';
 import { size } from './words';
+import { ranges } from './Video';
 
 /** What was opened: its library, its row, and the apps that open that library (those running, with their address). */
 export interface OpenedItem { kind: string; it: library.TidyItem; apps: { id: string; name: string; url: string }[] }
 
 const FEW = 8;
 const many = (n: number, one: string) => (n === 1 ? `1 ${one}` : `${n.toLocaleString()} ${one}s`);
+
+const lasts = (m: number) => (m < 60 ? `${m} min` : m % 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m / 60} h`);
+const seasonOf = (n: number) => (n === 0 ? 'Specials' : n > 0 ? `Season ${n}` : 'Episodes');
 
 export function ItemPage({ o, read, open, reveal, close }: { o: OpenedItem | null; read: (kind: string, id: string) => Promise<library.TidyItemDetail>;
   open: (url: string) => void; reveal?: (path: string) => void; close: () => void }) {
@@ -26,7 +30,8 @@ export function ItemPage({ o, read, open, reveal, close }: { o: OpenedItem | nul
   }, [o]);
   const now = got && got.o === o ? got : null, d = now?.d, it = o?.it;
   const files = d?.files || [], shown = all ? files : files.slice(0, FEW);
-  const facts = d && o ? [o.kind === 'music' && it?.tracks ? many(it.tracks, 'track') : '', d.format || '', size(d.size), d.lyrics ? `${d.lyrics.toLocaleString()} with lyrics` : ''].filter(Boolean) : [];
+  const facts = d && o ? [d.quality || '', d.minutes ? lasts(d.minutes) : '', d.genre || '', o.kind === 'music' && it?.tracks ? many(it.tracks, 'track') : '', d.format || '', size(d.size),
+    d.lyrics ? `${d.lyrics.toLocaleString()} with lyrics` : ''].filter(Boolean) : [];
   let folder = '';
   return (
     <Sheet id="tidyItem" titleId="tidyItemTitle" onClose={close}>
@@ -40,6 +45,12 @@ export function ItemPage({ o, read, open, reveal, close }: { o: OpenedItem | nul
           </div>
         </div>
         {now?.why && <p class="warn" role="alert">{now.why}</p>}
+        {d?.unreadable && <p class="warn">{files.length > 1 ? 'A video here won’t open' : 'This video won’t open'}</p>}
+        {!!d?.missing?.length && (
+          <ul class="tidyitemgaps" aria-label="Missing episodes">
+            {d.missing.map((g) => <li key={g.season}><span>{seasonOf(g.season)}</span><span class="warn">Missing {ranges(g.episodes)}</span></li>)}
+          </ul>
+        )}
         {files.length > 1 && (
           <ul class="tidyitemfiles" aria-label="Files">
             {shown.map((f) => {
