@@ -874,7 +874,7 @@ export const homeAddSmokes = [
   { name: 'A command shows its plan; Cancel or Escape leaves it unrun', screen: 'status', run: async (page) => {
     await page.click('#updateAll');
     await page.waitForSelector('#cliActions button:has-text("Update all")', { timeout: 5000 });
-    await page.click('#cliActions button:has-text("Cancel")');
+    await page.click('#cliActions button:has-text("Close")');
     await page.waitForSelector('#cliPanel', { state: 'hidden', timeout: 2000 });
     await page.click('#updateAll');
     await page.waitForSelector('#cliActions button:has-text("Update all")', { timeout: 5000 });

@@ -750,7 +750,7 @@ export const shellSmokes = [
     await rightClick('status');
     await menu.locator('[role=menuitem]:text-is("Update all apps…")').click();
     await page.waitForSelector('#status.active', { timeout: 3000 });
-    await page.waitForSelector('#cliPanel:not([hidden]) #cliTitle:text-is("Update apps")', { timeout: 5000 });
+    await page.waitForSelector('#cliPanel:not([hidden]) #cliTitle:text-is("2 updates ready")', { timeout: 5000 });
     await page.waitForSelector('#cliActions button:text-is("Update all")', { timeout: 5000 });
     const ran = await page.evaluate(() => window.__MOCK.homelabRan || []);
     if (ran.length || (await page.evaluate(() => window.__MOCK.calls.UpdatePlan)) !== 1) throw new Error('ran: ' + ran.join());

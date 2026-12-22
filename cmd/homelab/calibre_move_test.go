@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -57,6 +58,43 @@ func TestCalibreWebMovesToAutomatedWithItsDatabasesKept(t *testing.T) {
 		}
 		if code != 0 || err != nil || !up || !strings.Contains(log, "tar czf") {
 			t.Errorf("exit %d, copy %v:\n%s\n%s", code, err, out, log)
+		}
+	}
+}
+
+// Fix it (Home's Apply new settings) makes the move too: once done nothing
+// is left to apply, and one that can't be made names the app and why on one
+// line, as the app's Fix it sheet reads it (web/src/status/FixRows.tsx).
+func TestFixMovesCalibreWebOrSaysWhyNot(t *testing.T) {
+	for _, damaged := range []bool{false, true} {
+		root, media := clitest.RepoCopy(t)
+		config, books := filepath.Join(root, "data", "appdata", "calibre-web"), filepath.Join(media, "Books")
+		for _, p := range []string{filepath.Join(config, "app.db"), filepath.Join(books, "metadata.db")} {
+			if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			db, err := sql.Open("sqlite", p)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := db.Exec("CREATE TABLE t (x TEXT)"); err != nil {
+				t.Fatal(err)
+			}
+			db.Close()
+		}
+		if damaged {
+			if err := os.WriteFile(filepath.Join(books, "metadata.db"), []byte(strings.Repeat("damaged ", 200)), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		calls := clitest.FakeDocker(t, []docker.FakeContainer{{Name: "homelab_media-calibre-web-1", Image: "lscr.io/linuxserver/calibre-web:latest", Running: true, ConfigHash: "old",
+			Project: "homelab_media", Service: "calibre-web", Mounts: []docker.Mount{{Type: "bind", Source: config, Target: "/config", Writable: true}}}})
+		t.Setenv("FAKE_CONFIG_HASHES", "calibre-web new\\n")
+		out, _ := homelabCmd(t, root, "", "fix", "--apply")
+		up := strings.Contains(clitest.ReadCalls(t, calls), "up --detach --no-deps calibre-web")
+		said := regexp.MustCompile(`(?m)^\s*! recreate calibre-web: .*metadata\.db`).MatchString(out)
+		if up == damaged || said != damaged {
+			t.Errorf("damaged %v: up %v, said why %v:\n%s", damaged, up, said, out)
 		}
 	}
 }

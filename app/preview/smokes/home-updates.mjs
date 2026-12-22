@@ -1,8 +1,19 @@
 // Home's smokes: the app's own updates and Update apps.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
-import { host, update, upgrade } from '../fixtures/home.mjs';
+import { host, status, update, upgrade } from '../fixtures/home.mjs';
 import { homeRows, openAppPage, settingsPage, thisMachinePage } from '../fixtures/steps.mjs';
 import { assertCleanLayout } from '../fixtures/layout.mjs';
+
+// Two apps with an update, for the sheet's own tests.
+const twoUpdates = { apps: [
+  { id: 'navidrome', name: 'Navidrome', news: 'new', running: '0.53.3', newest: '0.54.0', releases: 1, image: 'ready', page: 'https://github.com/navidrome/navidrome/releases' },
+  { id: 'mealie', name: 'Mealie', news: '', image: 'ready' }, { id: 'vikunja', name: 'Vikunja', news: 'current' },
+], held: [] };
+const openUpdates = async (page) => { await page.click('#updateAll', { timeout: 5000 }); await page.waitForSelector('#cliApps .updrows', { timeout: 5000 }); };
+const title = async (page) => (await page.textContent('#cliTitle')).trim();
+const sheetButtons = (page) => page.$$eval('#cliActions button', (b) => b.map((e) => e.textContent.trim() + (e.classList.contains('primary') ? '*' : '')).join());
+/** Each row in view, as read: its name and what's under it, then its right side. */
+const updateRows = (page) => page.$$eval('#cliApps .updrows > .fixrows > li', (l) => l.map((li) => ([...li.querySelector('.fixname').children].map((e) => e.textContent).join(' ') + ' / ' + li.querySelector('.fixdo').textContent).replace(/\s+/g, ' ').trim()));
 
 export const homeUpdatesSmokes = [
   // Remove old containers (the owner's yes to the mock-up, Dec 19): a row per old container, not the command's words.
@@ -222,9 +233,9 @@ export const homeUpdatesSmokes = [
     await page.click('#appUpdates button:text-is("Roll back")', { timeout: 5000 });
     await page.waitForSelector('#cliTitle:has-text("Vikunja")', { timeout: 5000 });
   } },
-  // Update apps as Fix it is (the owner, Dec 19: the command's words were "hideous"): read as data (homelab update --all
-  // --json), a row per app with a newer release, its versions and What's new; the rest folded in a count; nothing run.
-  { name: 'Update apps: a row per app with an update ready, the rest folded, nothing run yet', screen: 'status', mock: { updatePlan: { apps: [
+  // Update apps for someone who has never updated an app (the owner, Dec 22, picked the simple list): only the apps with
+  // an update, each with its own Update, Update all beside the title, the rest one quiet line, nothing run yet.
+  { name: 'Update apps: a row per app with an update ready, the rest folded, nothing run yet', screen: 'status', mock: { releaseNotes: { navidrome: { app: 'navidrome', releases: [{ tag: 'v0.54.0', notes: 'Plays faster on phones' }] } }, updatePlan: { apps: [
     { id: 'vikunja', name: 'Vikunja', news: 'current', running: 'v0.24.6' },
     { id: 'tailscale', name: 'Tailscale', news: 'newer', newest: 'v1.106.7', page: 'https://github.com/tailscale/tailscale/releases' },
     { id: 'navidrome', name: 'Navidrome', news: 'new', running: '0.53.3', newest: '0.54.0', releases: 1, page: 'https://github.com/navidrome/navidrome/releases' },
@@ -234,77 +245,119 @@ export const homeUpdatesSmokes = [
     // A newer release its image doesn't have yet: an update brings nothing.
     { id: 'komga', name: 'Komga', news: 'new', running: '1.24.0', newest: '1.24.1', releases: 1, image: 'current' },
   ], held: [{ id: 'sonarr', name: 'Sonarr' }] } }, run: async (page) => {
-    await page.click('#updateAll', { timeout: 5000 });
-    await page.waitForSelector('#cliApps .updrows .fixrows li', { timeout: 5000 });
-    if ((await page.textContent('#cliTitle')).trim() !== 'Update apps') throw new Error(`the title: ${await page.textContent('#cliTitle')}`);
+    await openUpdates(page);
+    if (await title(page) !== '2 updates ready') throw new Error(`the title: ${await title(page)}`);
     // A row in view only for an app an update would change (the owner, Dec 21: the list never got smaller): Tailscale,
     // whose registry didn't answer, and Komga, whose image is the newest, wait in the fold (negative).
-    const said = (sel) => page.$$eval(sel, (l) => l.map((li) => (li.querySelector('.fixname').textContent + ' / ' + li.querySelector('.fixdo').textContent).replace(/\s+/g, ' ').trim()));
-    const rows = await said('#cliApps .updrows > .fixrows li');
-    if (rows.join(' | ') !== 'Navidrome0.53.3 → 0.54.0 / Update ready · What’s new | Tdarr / Update ready') throw new Error(`rows: ${rows.join(' | ')}`);
+    const rows = await updateRows(page);
+    if (rows.join(' | ') !== 'Navidrome What’s new / Update | Tdarr / Update') throw new Error(`rows: ${rows.join(' | ')}`);
     if (await page.locator('#cliApps .fixrows li:visible').count() !== 2) throw new Error('an app with nothing to update shows before the fold is opened');
-    if ((await page.textContent('#cliApps')).includes('Newest')) throw new Error('a row still says Newest');
     if (await page.locator('#cliApps .fixrows li .appmark').count() !== 8) throw new Error('a row without its logo');
-    if ((await page.textContent('.updrest summary')).trim() !== '4 up to date · 2 can’t check') throw new Error(`the fold: ${await page.textContent('.updrest summary')}`);
+    if ((await page.textContent('.updrest summary')).trim() !== '4 other apps are up to date · 2 couldn’t be checked') throw new Error(`the fold: ${await page.textContent('.updrest summary')}`);
     await page.click('.updrest summary');
-    const rest = await said('#cliApps .updrest li');
-    if (rest.join(' | ') !== 'Tailscale / Can’t check | CouchDB / Can’t check | Vikunjav0.24.6 / Up to date | Mealie / Up to date | SABnzbd / Up to date | Komga1.24.0 / Up to date') throw new Error(`the fold: ${rest.join(' | ')}`);
-    if (/not known/i.test(await page.textContent('#cliApps'))) throw new Error('the sheet still says not known');
+    const rest = await page.$$eval('#cliApps .updrest li', (l) => l.map((li) => li.querySelector('.fixname').textContent + ' / ' + li.querySelector('.fixdo').textContent));
+    if (rest.join(' | ') !== 'Tailscale / Couldn’t be checked | CouchDB / Couldn’t be checked | Vikunja / Up to date | Mealie / Up to date | SABnzbd / Up to date | Komga / Up to date') throw new Error(`the fold: ${rest.join(' | ')}`);
     await assertCleanLayout(page);
     await page.click('.updrest summary');
     if (await page.isVisible('.updrest li')) throw new Error('the up-to-date apps are listed before the fold is opened');
-    if ((await page.textContent('.updheld')).trim() !== 'Held: Sonarr') throw new Error(`held: ${await page.textContent('.updheld')}`);
-    // The command's words are gone (negative): no "is the newest release", no "These 3 apps", no Show details yet.
+    if ((await page.textContent('.updheld')).trim() !== 'Updates off: Sonarr') throw new Error(`held: ${await page.textContent('.updheld')}`);
+    // Neither the command's words nor the old sheet's (negative): no version numbers, Held or Can't check, no Show details.
     const shown = await page.$eval('#cliPanel', (p) => p.innerText);
-    for (const old of ['is the newest release', 'These ', 'What’s new:', '$ homelab', 'Update them']) if (shown.includes(old)) throw new Error(`the sheet still says "${old}"`);
+    for (const old of ['is the newest release', 'These ', '$ homelab', 'Update ready', 'Held', 'an’t check', '0.53.3', 'not known']) if (shown.includes(old)) throw new Error(`the sheet still says "${old}"`);
     if (await page.isVisible('#cliDetails') || await page.isVisible('#cliPlan')) throw new Error('Show details or the plan text shows before anything ran');
+    // What's new opens here, with the versions; the project's page only when asked for (negative).
     await page.click('#cliApps li[data-key="navidrome"] button:text-is("What’s new")');
-    if (!(await page.evaluate(() => window.__MOCK.opened || '')).includes('navidrome/navidrome/releases')) throw new Error('What’s new did not open the releases page');
-    if ((await page.evaluate(() => window.__MOCK.homelabRan || [])).length) throw new Error('something ran before Update all');
-    const buttons = await page.$$eval('#cliActions button', (b) => b.map((e) => e.textContent.trim() + (e.classList.contains('primary') ? '*' : '')));
-    if (buttons.join() !== 'Cancel,Update all*') throw new Error(`buttons: ${buttons}`);
+    await page.waitForSelector('#cliApps .updnews pre:text-is("Plays faster on phones")', { timeout: 3000 });
+    if (!(await page.textContent('#cliApps .updnews')).includes('Version 0.53.3 → 0.54.0')) throw new Error(`what is new: ${await page.textContent('#cliApps .updnews')}`);
+    if (await page.evaluate(() => window.__MOCK.opened || '')) throw new Error('What’s new opened a web page');
+    await assertCleanLayout(page);
+    await page.click('#cliApps .updnews button:text-is("Read more online")');
+    if (!(await page.evaluate(() => window.__MOCK.opened || '')).includes('navidrome/navidrome/releases')) throw new Error('Read more did not open the releases page');
+    if ((await page.evaluate(() => [...(window.__MOCK.homelabRan || []), ...(window.__MOCK.acted || [])])).length) throw new Error('something ran before Update all');
+    if (await sheetButtons(page) !== 'Close,Update all*') throw new Error(`buttons: ${await sheetButtons(page)}`);
+    const [t, b] = [await page.locator('#cliTitle').boundingBox(), await page.locator('#cliActions button.primary').boundingBox()];
+    if (b.y > t.y + t.height || b.x < t.x) throw new Error('Update all is not beside the title');
   } },
   // Once run: the job's rows while it runs, then each row says what happened, by the log's Updated line.
-  { name: 'Update apps, once done, says Updated on each row it moved', screen: 'status', mock: { jobApps: { 'update-all': ['navidrome', 'vikunja', 'mealie'] } }, run: async (page) => {
-    await page.click('#updateAll', { timeout: 5000 });
-    await page.click('#cliActions button:has-text("Update all")', { timeout: 5000 });
+  { name: 'Update apps, once done, says Updated on each row it moved', screen: 'status', mock: { jobApps: { 'update-all': ['navidrome', 'mealie'] }, updatePlan: twoUpdates, cliLog: { 'update-all': ['Updated: Navidrome 0.53.3 → 0.54.0, Mealie (a newer build).'] } }, run: async (page) => {
+    await openUpdates(page);
+    await page.click('#cliActions button:text-is("Update all")');
     await page.waitForSelector('#cliActions button:text-is("Done")', { timeout: 10000 });
-    await page.waitForSelector('#cliApps li[data-key="navidrome"] .fixdo:has-text("Updated ✓")', { timeout: 3000 });
-    if ((await page.textContent('#cliTitle')).trim() !== 'Updated 1 app') throw new Error(`the title: ${await page.textContent('#cliTitle')}`);
+    const rows = await updateRows(page);
+    if (rows.join(' | ') !== 'Navidrome What’s new / Updated ✓ | Mealie / Updated ✓') throw new Error(`rows: ${rows.join(' | ')}`);
+    if (await title(page) !== 'Updated 2 apps') throw new Error(`the title: ${await title(page)}`);
+    if (await page.isVisible('.updsay') || await sheetButtons(page) !== 'Done*') throw new Error('it still offers to update');
     if ((await page.evaluate(() => window.__MOCK.homelabRan || [])).join() !== 'update-all') throw new Error('Update all did not run once');
     if (await page.isVisible('#cliProgress')) throw new Error('the bar stayed once done');
     if (await page.$eval('#cliDetails', (d) => d.open)) throw new Error('Show details stayed open under the rows');
-    if (!(await page.textContent('#cliLog')).includes('Updated: Navidrome 0.53.3 → 0.54.0.')) throw new Error('the log is not under Show details');
+    if (!(await page.textContent('#cliLog')).includes('Updated: Navidrome 0.53.3 → 0.54.0')) throw new Error('the log is not under Show details');
+  } },
+  // One app alone: only it runs, its row says so, and the other can still be updated.
+  { name: 'Update apps: one app updated alone, the other still ready', screen: 'status', mock: { updatePlan: twoUpdates, actionLog: { update: ['Updated: Navidrome 0.53.3 → 0.54.0.'] } }, run: async (page) => {
+    await openUpdates(page);
+    await page.click('#cliApps li[data-key="navidrome"] button:text-is("Update")');
+    await page.waitForSelector('#cliApps li[data-key="navidrome"] .fixdo:has-text("Updated ✓")', { timeout: 10000 });
+    const ran = await page.evaluate(() => [(window.__MOCK.acted || []).join(), (window.__MOCK.homelabRan || []).join()]);
+    if (ran.join('|') !== 'navidrome,update|') throw new Error(`ran: ${ran}`);
+    if (await title(page) !== '1 update ready') throw new Error(`the title: ${await title(page)}`);
+    if ((await updateRows(page))[1] !== 'Mealie / Update') throw new Error(`rows: ${(await updateRows(page)).join(' | ')}`);
+    // One left has its own Update, so no Update all beside it (negative).
+    if (await sheetButtons(page) !== 'Done') throw new Error(`buttons: ${await sheetButtons(page)}`);
+    await assertCleanLayout(page);
+  } },
+  // One that didn't work says why and what to do, in a few words, with Try again; never the command's words (negative).
+  { name: 'Update apps: one that didn’t update says why, and can be tried again', screen: 'status', mock: { updatePlan: twoUpdates, homelabFails: { 'update-all': 'not updated: mealie (the rest were)' }, cliLog: { 'update-all': ['✗ mealie: could not reach ghcr.io; check the internet connection', 'Updated: Navidrome 0.53.3 → 0.54.0.'] },
+    status: { ...status, apps: status.apps.map((a) => (a.id === 'mealie' ? { ...a, state: 'running', health: 'healthy' } : a)) } }, run: async (page) => {
+    await openUpdates(page);
+    await page.click('#cliActions button:text-is("Update all")');
+    await page.waitForSelector('#cliApps li[data-key="mealie"] .bad', { timeout: 10000 });
+    const rows = await updateRows(page);
+    if (rows.join(' | ') !== 'Navidrome What’s new / Updated ✓ | Mealie It couldn’t be downloaded: check the internet connection / Try again') throw new Error(`rows: ${rows.join(' | ')}`);
+    if (await title(page) !== '1 app didn’t update') throw new Error(`the title: ${await title(page)}`);
+    if (/ghcr\.io|not updated:|Logs/.test(await page.textContent('#cliApps'))) throw new Error('the command’s words are in a row');
+    await assertCleanLayout(page);
+    await page.click('#cliApps li[data-key="mealie"] button:text-is("Try again")');
+    await page.waitForFunction(() => (window.__MOCK.acted || []).join() === 'mealie,update', null, { timeout: 5000 });
+  } },
+  // One an update left stopped isn't told to try again: its page is where to look.
+  { name: 'Update apps: an app the update left stopped opens its page', screen: 'status', mock: { updatePlan: twoUpdates, homelabFails: { 'update-all': 'not updated: mealie (the rest were)' }, cliLog: { 'update-all': ['Updated: Navidrome 0.53.3 → 0.54.0.'] },
+    status: { ...status, apps: status.apps.map((a) => (a.id === 'mealie' ? { ...a, state: 'stopped' } : a)) } }, run: async (page) => {
+    await openUpdates(page);
+    await page.click('#cliActions button:text-is("Update all")');
+    await page.waitForSelector('#cliApps li[data-key="mealie"] .bad:text-is("It stopped: open its page")', { timeout: 10000 });
+    await page.click('#cliApps li[data-key="mealie"] button:text-is("Open")');
+    await page.waitForSelector('#cliPanel', { state: 'hidden', timeout: 3000 });
+    await page.waitForSelector('#appUpdates', { timeout: 5000 });
   } },
   // An app the check couldn't tell, moved by Update all: it gets its row, so the count in the title is the rows' (it said
-  // Updated 1 app over rows that all said Not updated).
+  // Updated 1 app over rows that all said Not updated); one already on its newest says so, with nothing to press.
   { name: 'Update apps, once done, gives a row to an app it moved from the fold', screen: 'status', mock: { jobApps: { 'update-all': ['navidrome', 'vikunja'] }, updatePlan: { apps: [
-    { id: 'navidrome', name: 'Navidrome', news: '' }, { id: 'tdarr', name: 'Tdarr', news: '', image: 'ready' }, { id: 'vikunja', name: 'Vikunja', news: 'current' },
+    { id: 'navidrome', name: 'Navidrome', news: '' }, { id: 'tdarr', name: 'Tdarr', news: '', image: 'ready' }, { id: 'komga', name: 'Komga', news: '', image: 'ready' }, { id: 'vikunja', name: 'Vikunja', news: 'current' },
   ], held: [] } }, run: async (page) => {
-    await page.click('#updateAll', { timeout: 5000 });
-    await page.click('#cliActions button:has-text("Update all")', { timeout: 5000 });
+    await openUpdates(page);
+    await page.click('#cliActions button:text-is("Update all")');
     await page.waitForSelector('#cliApps .updrows > .fixrows li[data-key="navidrome"] .fixdo:has-text("Updated ✓")', { timeout: 10000 });
-    await page.waitForSelector('#cliApps .updrows > .fixrows li[data-key="tdarr"] .fixdo:has-text("Not updated") button:text-is("Logs")', { timeout: 2000 });
+    if ((await updateRows(page)).join(' | ') !== 'Tdarr / Already up to date | Komga / Already up to date | Navidrome / Updated ✓') throw new Error(`rows: ${(await updateRows(page)).join(' | ')}`);
     if (await page.locator('#cliApps .updrest li[data-key="navidrome"]').count()) throw new Error('Navidrome is in the fold too');
     if (!(await page.isVisible('#cliDetails'))) throw new Error('no Show details once it ran');
   } },
-  // Only apps whose running version isn't known besides the up to date: no rows, and no tick claiming every app is on
-  // its newest (negative), the unknown ones in the fold.
+  // Only apps that couldn't be checked besides the up to date: no tick claiming everything is (negative), and Check again.
   { name: 'Update apps with nothing newer known', screen: 'status', mock: { updatePlan: { apps: [{ id: 'vikunja', name: 'Vikunja', news: 'current' }, { id: 'tailscale', name: 'Tailscale', news: 'newer', newest: 'v1.106.7' }], held: [] } }, run: async (page) => {
-    await page.click('#updateAll', { timeout: 5000 });
-    await page.waitForSelector('#cliApps .fixclear:text-is("No update found")', { timeout: 5000 });
+    await openUpdates(page);
+    if (await title(page) !== 'No updates found') throw new Error(`the title: ${await title(page)}`);
     if (await page.locator('#cliApps .updrows > .fixrows').count()) throw new Error('rows with nothing to show');
     if (await page.locator('#cliApps .fixtick').count()) throw new Error('a tick says every app is up to date');
-    if ((await page.textContent('.updrest summary')).trim() !== '1 up to date · 1 can’t check') throw new Error(`the fold: ${await page.textContent('.updrest summary')}`);
+    if ((await page.textContent('.updrest summary')).trim() !== '1 app is up to date · 1 couldn’t be checked') throw new Error(`the fold: ${await page.textContent('.updrest summary')}`);
+    if (!/^Check again,Close/.test(await sheetButtons(page))) throw new Error(`buttons: ${await sheetButtons(page)}`);
+    await page.click('#cliActions button:text-is("Check again")');
+    await page.waitForFunction(() => window.__MOCK.calls.UpdatePlan === 2, null, { timeout: 5000 });
   } },
-  // Nothing with a newer release: one line says so, Close leads, Update all is still there (a rebuilt image keeps its
-  // version, and Update all pulls every image).
+  // Nothing to update: it says so, and there's nothing to press but Close (the owner, Dec 22; it offered Update all).
   { name: 'Update apps with every app up to date', screen: 'status', mock: { updatePlan: { apps: [{ id: 'vikunja', name: 'Vikunja', news: 'current' }, { id: 'mealie', name: 'Mealie', news: 'current' }], held: [] } }, run: async (page) => {
-    await page.click('#updateAll', { timeout: 5000 });
-    await page.waitForSelector('#cliApps .fixclear:has-text("Every app up to date")', { timeout: 5000 });
+    await openUpdates(page);
+    if (await title(page) !== 'Everything is up to date') throw new Error(`the title: ${await title(page)}`);
     if (await page.locator('#cliApps .updrows > .fixrows').count()) throw new Error('rows with nothing to show');
-    const buttons = await page.$$eval('#cliActions button', (b) => b.map((e) => e.textContent.trim() + (e.classList.contains('primary') ? '*' : '')));
-    if (buttons.join() !== 'Update all,Close*') throw new Error(`buttons: ${buttons}`);
+    if (await sheetButtons(page) !== 'Close*') throw new Error(`buttons: ${await sheetButtons(page)}`);
   } },
   // An image that names no releases' page (Nginx Proxy Manager's, the owner's picture, Dec 18): the version it runs, from
   // its image, and Newest image; why, on hover, not a sentence.

@@ -36,7 +36,7 @@ export const homeAppsSmokes = [
     mock: { status: { ...status, apps: [...status.apps, { id: 'sonarr', name: 'Sonarr', state: 'running', health: 'healthy', url: 'http://localhost:8989' }] } }, run: async (page) => {
     await page.click('#updateAll');
     await page.waitForSelector('#cliApps .updrows', { timeout: 5000 });
-    await page.click('#cliActions button:has-text("Cancel")');
+    await page.click('#cliActions button:has-text("Close")');
     await page.waitForSelector('#cliPanel', { state: 'hidden', timeout: 2000 });
     await openAppPage(page, 'Sonarr');
     await page.click('#app.active .pagehead button.gear', { timeout: 5000 });
@@ -494,7 +494,7 @@ export const homeAppsSmokes = [
     await page.keyboard.type('update all');
     await page.keyboard.press('Enter');
     await page.waitForSelector('#status.active', { timeout: 5000 });
-    await page.waitForSelector('#cliPanel:not([hidden]) #cliTitle:text-is("Update apps")', { timeout: 5000 });
+    await page.waitForSelector('#cliPanel:not([hidden]) #cliTitle:text-is("2 updates ready")', { timeout: 5000 });
     await page.waitForSelector('#cliActions button:text-is("Update all")', { timeout: 5000 });
     // Its list, read once as data: nothing run until Update all.
     const ran = (await page.evaluate(() => window.__MOCK.homelabRan || [])).filter((r) => r !== 'backup');
@@ -551,7 +551,7 @@ export const homeAppsSmokes = [
     if (await row('Vaultwarden').locator('button:has-text("Open")').isDisabled()) throw new Error('the rows are held while the command runs');
     await row('Vaultwarden').click({ button: 'right' });
     await page.click('.rowmenu [role=menuitem]:has-text("Restart")', { timeout: 3000 });
-    await row('Vaultwarden').locator('text=Waiting for “Update all apps now” to finish').waitFor({ timeout: 3000 });
+    await row('Vaultwarden').locator('text=Waiting for “Updating apps” to finish').waitFor({ timeout: 3000 });
     if (await page.evaluate(() => window.__MOCK.calls.AppAction || 0)) throw new Error('the restart ran beside the command');
     // Then it runs, in its turn.
     await page.waitForFunction(() => (window.__MOCK.calls.AppAction || 0) > 0, null, { timeout: 15000 });

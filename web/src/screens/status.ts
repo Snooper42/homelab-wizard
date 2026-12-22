@@ -22,7 +22,7 @@ import { navigate } from '../app';
 import { onHealthCount, setHealthApps, setHealthChecks } from '../status/healthCount';
 import { backupsData, redrawBackups } from './backups';
 import { loadSeen, saveSeen } from '../status/changed';
-import { cleanupFlow, cliFlow, fixFlow, updateFlow } from '../status/commandSheet';
+import { cleanupFlow, cliFlow, fixFlow, mendFlow, updateFlow } from '../status/commandSheet';
 // cliFlow is the command sheet's (status/commandSheet.ts); the other screens take it from here, as before.
 export { cliFlow };
 import { $, go, osName, remote, showError, thisMachine } from '../core';
@@ -224,14 +224,8 @@ new MutationObserver(() => {
 }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
 // The yellow's action (the owner, Dec 1): restart the apps it names, which applies new settings and is the fix for
-// one unwell or not answering; start one missing. One at a time, each row saying so (groupAct).
-function fixGroup(apps: api.AppStatus[]) {
-  const gone = apps.filter((a) => a.state === 'missing'), rest = apps.filter((a) => a.state !== 'missing');
-  void (async () => {
-    if (rest.length) await groupAct(rest, 'restart', () => {});
-    if (gone.length) await groupAct(gone, 'start', () => {});
-  })();
-}
+// one unwell or not answering; start one missing. One at a time, in a sheet with a row for each (mendFlow).
+function fixGroup(apps: api.AppStatus[]) { void mendFlow(apps); }
 
 // Home's menu in the sidebar and the page it shows (status/side.ts).
 wireStatusSide();
