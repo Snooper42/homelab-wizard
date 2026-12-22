@@ -96,18 +96,17 @@ func (h *Cmd) moveOut(ctx context.Context, args []string) error {
 	if err := h.Backup(ctx, []string{"--apply"}); err != nil {
 		return fmt.Errorf("the backup before moving failed, so nothing was stopped: %w", err)
 	}
-	stop := func(verb string) {
-		for _, f := range h.Catalog.Files {
-			_ = client.Compose(ctx, h.Project(f), []string{"optional"}, verb)
-		}
+	ran := ranIn(containers)
+	if on := h.stopAll(ctx, client); len(on) > 0 {
+		h.startAgain(ctx, client, ran)
+		return fmt.Errorf("%s did not stop, so nothing was packed and what ran is started again; stop it, then move out again", strings.Join(on, ", "))
 	}
-	stop("stop")
 	u.OK("stopped the apps")
 	m := moving.Manifest{Made: time.Now(), From: h.Host.Name, Version: h.RepoVersion(), Apps: running}
 	tmp := out + ".partial"
 	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
 	if err != nil {
-		stop("start")
+		h.startAgain(ctx, client, ran)
 		return err
 	}
 	r, err := moving.Pack(h.Root, m, f)
@@ -119,7 +118,7 @@ func (h *Cmd) moveOut(ctx context.Context, args []string) error {
 	}
 	if err != nil {
 		os.Remove(tmp)
-		stop("start")
+		h.startAgain(ctx, client, ran)
 		return fmt.Errorf("packing (the apps are started again): %w", err)
 	}
 	u.OK("packed %d files (%s) into %s", r.Files, cli.Size(r.Size), out)
@@ -139,6 +138,52 @@ func (h *Cmd) moveOut(ctx context.Context, args []string) error {
 	}
 	u.Printf("  %s\n", u.Dim("Until then this machine stays stopped. To go back instead: ./homelab up, then ./homelab schedule install."))
 	return nil
+}
+
+// ranIn is the services that run now, by their Compose project.
+func ranIn(containers []docker.Container) map[string][]string {
+	ran := map[string][]string{}
+	for _, c := range containers {
+		if c.Running && c.Service() != "" && !slices.Contains(ran[c.Project()], c.Service()) {
+			ran[c.Project()] = append(ran[c.Project()], c.Service())
+		}
+	}
+	return ran
+}
+
+// stopAll stops every app and returns those that still run. A project Compose
+// can't read (a setting of an app not installed is empty) says an error too,
+// so only one with an app still running counts.
+func (h *Cmd) stopAll(ctx context.Context, client *docker.Client) []string {
+	var on []string
+	for _, f := range h.Catalog.Files {
+		p := h.Project(f)
+		err := client.Compose(ctx, p, []string{"optional"}, "stop")
+		if err == nil {
+			continue
+		}
+		now, cerr := client.Containers(ctx)
+		if cerr != nil {
+			return append(on, p.Name) // can't tell, so not taken as stopped
+		}
+		on = append(on, ranIn(now)[p.Name]...)
+	}
+	return on
+}
+
+// startAgain starts what ran before a move that wasn't finished, and nothing
+// that was stopped already. It runs even when the move was interrupted.
+func (h *Cmd) startAgain(ctx context.Context, client *docker.Client, ran map[string][]string) {
+	ctx = context.WithoutCancel(ctx)
+	for _, f := range h.Catalog.Files {
+		p := h.Project(f)
+		if len(ran[p.Name]) == 0 {
+			continue
+		}
+		if err := client.Compose(ctx, p, []string{"optional"}, append([]string{"start"}, ran[p.Name]...)...); err != nil {
+			h.UI.Warn("%s did not start again: homelab start %s", strings.Join(ran[p.Name], ", "), strings.Join(ran[p.Name], " "))
+		}
+	}
 }
 
 func (h *Cmd) moveIn(ctx context.Context, args []string) error {

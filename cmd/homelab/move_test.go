@@ -9,6 +9,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/cli/backupcmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
+	"github.com/Snooper42/homelab-wizard/internal/docker"
 )
 
 // fakeSystemctl stands in for systemctl, so installing and removing the
@@ -70,6 +71,89 @@ func TestMoveOutAndIn(t *testing.T) {
 	}
 	if out, code := homelabCmd(t, fresh, "", "move", "in", bundle, "--apply"); code == 0 || !strings.Contains(out, "already has apps' data") {
 		t.Errorf("moving in twice (exit %d):\n%s", code, out)
+	}
+}
+
+// oneStopped is Ghostfolio's database running and the app itself
+// stopped on purpose.
+func oneStopped() []docker.FakeContainer {
+	return append(ghostfolioDB(),
+		docker.FakeContainer{Name: "homelab_ghostfolio-ghostfolio-1", Image: "ghostfolio/ghostfolio:latest", Project: "homelab_ghostfolio", Service: "ghostfolio"})
+}
+
+// A move that can't be finished leaves this machine as it was: what ran runs
+// again, what was stopped stays stopped, and no half file is left to carry over.
+func TestAMoveThatCannotPackStartsOnlyWhatRan(t *testing.T) {
+	calls := clitest.FakeDocker(t, oneStopped())
+	fakeSystemctl(t)
+	old, _ := clitest.RepoCopy(t)
+	// The name is taken by a folder with a file in it, so the finished file can't take its place.
+	bundle := filepath.Join(t.TempDir(), "move.tar")
+	if err := os.MkdirAll(filepath.Join(bundle, "in the way"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	out, code := homelabCmd(t, old, "", "move", "out", "--to", bundle, "--apply")
+	if code == 0 || !strings.Contains(out, "the apps are started again") {
+		t.Fatalf("exit %d:\n%s", code, out)
+	}
+	if _, err := os.Stat(bundle + ".partial"); !os.IsNotExist(err) {
+		t.Errorf("a half-made move file is left: %v", err)
+	}
+	started := 0
+	for _, line := range strings.Split(clitest.ReadCalls(t, calls), "\n") {
+		_, what, ok := strings.Cut(line, " start")
+		if !ok || !strings.Contains(line, "compose") {
+			continue
+		}
+		started++
+		if strings.TrimSpace(what) != "ghostfolio-db" {
+			t.Errorf("started more than what ran: %q", line)
+		}
+	}
+	if started != 1 {
+		t.Errorf("%d starts, want the database's only:\n%s", started, clitest.ReadCalls(t, calls))
+	}
+}
+
+// An app that did not stop would be packed while it writes its database.
+func TestAMoveDoesNotPackWhileAnAppStillRuns(t *testing.T) {
+	calls := clitest.FakeDocker(t, oneStopped())
+	t.Setenv("FAKE_STOPS_FAIL_AFTER", "0")
+	fakeSystemctl(t)
+	old, _ := clitest.RepoCopy(t)
+	bundle := filepath.Join(t.TempDir(), "move.tar")
+	out, code := homelabCmd(t, old, "", "move", "out", "--to", bundle, "--apply")
+	if code == 0 || !strings.Contains(out, "nothing was packed") || !strings.Contains(out, "ghostfolio-db") || strings.Contains(out, "stopped the apps") {
+		t.Fatalf("exit %d:\n%s", code, out)
+	}
+	for _, f := range []string{bundle, bundle + ".partial"} {
+		if _, err := os.Stat(f); !os.IsNotExist(err) {
+			t.Errorf("%s was made: %v", f, err)
+		}
+	}
+	if log := clitest.ReadCalls(t, calls); !strings.Contains(log, " start ghostfolio-db") {
+		t.Errorf("what ran was not started again:\n%s", log)
+	}
+}
+
+// With no backup made first, the move stops nothing.
+func TestAMoveWhoseBackupFailsStopsNothing(t *testing.T) {
+	calls := clitest.FakeDocker(t, ghostfolioDB())
+	fakeSystemctl(t)
+	old, _ := clitest.RepoCopy(t)
+	if err := os.WriteFile(filepath.Join(old, "recovery-staging"), nil, 0o600); err != nil { // no folder to back up into
+		t.Fatal(err)
+	}
+	bundle := filepath.Join(t.TempDir(), "move.tar")
+	out, code := homelabCmd(t, old, "", "move", "out", "--to", bundle, "--apply")
+	if code == 0 || !strings.Contains(out, "so nothing was stopped") {
+		t.Fatalf("exit %d:\n%s", code, out)
+	}
+	if log := clitest.ReadCalls(t, calls); strings.Contains(log, " stop") {
+		t.Errorf("apps were stopped:\n%s", log)
+	}
+	if _, err := os.Stat(bundle); !os.IsNotExist(err) {
+		t.Errorf("a move file was made: %v", err)
 	}
 }
 

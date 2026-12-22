@@ -440,8 +440,8 @@ func FakeDockerMain(d string, args []string) int {
 		if svc := os.Getenv("FAKE_START_FAILS"); svc != "" && has(" start ") && has(" "+svc) {
 			return 1
 		}
-		// FAKE_STOPS_FAIL_AFTER=n: every stop after the first n fails.
-		if has(" stop ") {
+		// FAKE_STOPS_FAIL_AFTER=n: every stop after the first n fails, a whole project's included.
+		if has(" stop ") || strings.HasSuffix(all, " stop") {
 			stops := filepath.Join(d, "stops")
 			data, _ := os.ReadFile(stops)
 			n, _ := strconv.Atoi(strings.TrimSpace(string(data)))
