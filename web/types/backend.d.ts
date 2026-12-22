@@ -1243,6 +1243,7 @@ declare namespace library {
     platforms: library.TidyPlatform[];
     games: number;
     size?: number;
+    last?: Record<string, media.Run>;
   }
   interface TidyGenre {
     name: string;

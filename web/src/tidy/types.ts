@@ -92,6 +92,10 @@ export interface TidyConfirm {
   lead: string;
   steps?: string[];
   keep?: string[];
+  /** What it does, listed under headings (the games to file, by console), in a box that scrolls. */
+  groups?: { name: string; n: string; rows: { name: string; sub: string }[] }[];
+  /** Only the Mac itself can do it: the list to read, and no button. */
+  onHost?: boolean;
   action: string;
   /** Asks for a second click, for what can't be undone from here. */
   twice?: boolean;

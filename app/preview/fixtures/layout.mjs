@@ -3,7 +3,7 @@ import { guides, hoursAgo } from './base.mjs';
 import { alertLogRich, firstSteps, setup, noEngineSteps, dnsOnMac, dnsReached, dnsUnreached, fillingDisks, host, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, notesAsked, notesNone, notesView, pastedRead, runningToo, status, upgrade, usageSeries, watchdog, withOwnStack } from './home.mjs';
 import { finances, insightLedger, ledger as ledgerData, reviewLedger } from './finances.mjs';
 import { openUpdateAllRunning, storeGuide, updateAllRunning, wiredLinks } from '../smokes/home-add.mjs';
-import { tidy, absMatched, absTidy, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, comicsNoTagger, comicsUnchecked, arrNeeds, mirrorTidyBusy, podsBehind, podsDown, podsUp, tidyAway } from './library.mjs';
+import { tidy, absMatched, absTidy, gamesFiled, gamesToFile, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, comicsNoTagger, comicsUnchecked, arrNeeds, mirrorTidyBusy, podsBehind, podsDown, podsUp, tidyAway } from './library.mjs';
 import { findApp, installSheet, newStack, pick, settingsPage, stackPage, toStacks, toStatusPart, webSettingsPage } from './steps.mjs';
 import { finTab } from './steps-finances.mjs';
 import { tidyTab } from './steps-library.mjs';
@@ -306,6 +306,9 @@ const layoutScreens = [
   ['Library, a library hidden', 'tidy', async (page) => { await page.waitForSelector('#tidy .tidyhidden', { timeout: 5000 }); },
     { mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'comics' ? { ...l, hidden: true } : l)) } } }],
   ['Library › Games, its platforms open', 'tidy', async (page) => { await tidyTab(page, 'Games'); await page.click('#tidyPlatforms .tidyfoldhead'); await page.waitForSelector('#tidyPlatforms .tidyfoldrows li', { timeout: 3000 }); }],
+  ...[['games to file', gamesToFile, 'to file'], ['games filed', gamesFiled, 'filed']].map(([state, t, w]) => [`Library › Games, ${state}`, 'tidy',
+    async (page) => { await tidyTab(page, 'Games'); await page.waitForSelector(`#tidyGamesFiling :text("${w}")`, { timeout: 5000 }); }, { mock: { folded: true, tidy: t } }]),
+  ['Library › Games, what filing would do', 'tidy', async (page) => { await tidyTab(page, 'Games'); await page.click('#tidyGamesFiling button', { timeout: 5000 }); await page.waitForSelector('#tidySheet:not([hidden]) .tidyplangroups', { timeout: 3000 }); }, { mock: { folded: true, tidy: gamesToFile } }],
   ['Library › Games, drive not plugged in', 'tidy', async (page) => { await tidyTab(page, 'Games'); await page.waitForSelector('#tidy .tidystanding', { timeout: 5000 }); },
     { mock: { tidy: { ...tidy, checks: tidy.checks.map((c) => (c.id === 'drive' ? { ...c, ok: false, note: "/Volumes/Hobbies isn't there" } : c)), games: { ...tidy.games, found: false, platforms: [], games: 0 } } } }],
   // Comics (L4): each step, its one row in place; Comic Vine's link back once a check matched something.

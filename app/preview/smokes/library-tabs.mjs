@@ -1,7 +1,8 @@
 // Library's smokes for each library's tab: Music (lyrics, genres, its steps), Movies and TV (duplicates, Shrinking,
 // missing episodes), Books (the review), Audiobooks (Merge, the match through Audiobookshelf), Podcasts, and Comics.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
-import { absMatched, absTidy, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, podsBehind, podsDown, podsUp, shrinking, tidy, tidyAway, tidyRun } from '../fixtures/library.mjs';
+import { absMatched, absTidy, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, gamesCut, gamesFiled, gamesNeat, gamesOld, gamesToFile, podsBehind, podsDown, podsUp, shrinking, tidy, tidyAway, tidyRun } from '../fixtures/library.mjs';
+import { mirrorMock } from '../fixtures/mirror.mjs';
 import { shrinkShot, tidyItem, tidyTab } from '../fixtures/steps-library.mjs';
 
 export const libraryTabsSmokes = [
@@ -782,10 +783,10 @@ export const libraryTabsSmokes = [
     // In the page's body only the fold's own Show, the table's sorting headings and each game's name are buttons.
     const buttons = await page.$$eval('#tidy .tidybody button', (bs) => bs.filter((b) => !b.closest('.tidyth') && !b.classList.contains('tidyfoldhead') && !b.classList.contains('tidyopen')).map((b) => b.textContent.trim()));
     if (buttons.length) throw new Error('buttons on Games: ' + JSON.stringify(buttons));
-    // Hide is in More, as on every library's page: Show in Finder and Hide, no Scan again (RomM keeps Games).
+    // Hide is in More, as on every library's page: Show in Finder and Hide, and Check again for what there is to file.
     await page.click('.tidytools .tidymore > button');
     const more = await page.$$eval('.tidymoremenu [role=menuitem]', (bs) => bs.map((b) => b.textContent.trim()));
-    if (JSON.stringify(more) !== JSON.stringify(['Show in Finder', 'Hide'])) throw new Error('More on Games: ' + JSON.stringify(more));
+    if (JSON.stringify(more) !== JSON.stringify(['Show in Finder', 'Check again', 'Hide'])) throw new Error('More on Games: ' + JSON.stringify(more));
     await page.keyboard.press('Escape');
     if (await page.evaluate(() => document.querySelector('main').scrollHeight > document.querySelector('main').clientHeight + 1)) throw new Error('Games doesn’t fit the window');
   } },
@@ -809,6 +810,56 @@ export const libraryTabsSmokes = [
     await tidyTab(page, 'Music');
     await page.waitForSelector('#tidy .tidyalbums', { timeout: 5000 });
     if (await page.locator('#tidy .tidyswap, #tidy .tidytrack').count()) throw new Error('the steps stay once the old library is freed');
+  } },
+  // Games to file: one line and its Preview; the sheet lists what goes where by console and files only from its own button;
+  // then the line says what was filed, with Undo, and the job's card is gone.
+  { name: 'Library: Games says what’s to file, previews it, files it and offers Undo', screen: 'tidy', mock: { folded: true, tidy: gamesToFile, tidyEvents: { 'games file': [{ type: 'ok', text: '212 filed' }, { type: 'result', action: 'file', ok: true, filed: 212 }] }, tidyAfter: { 'games file': { tidy: gamesFiled }, 'games undo': { tidy: gamesToFile } } }, run: async (page) => {
+    await tidyTab(page, 'Games');
+    const line = '#tidyGamesFiling';
+    await page.waitForSelector(`${line} :text-is("212 games to file")`, { timeout: 5000 });
+    if (await page.locator(`${line} .boxrow`).count() !== 1 || await page.locator(`${line} button`).count() !== 1) throw new Error('more than one line');
+    if (!(await page.textContent('#tidyGamesLook .tidyfoldsub')).includes('2 files')) throw new Error('what needs a look isn’t said');
+    if ((await page.textContent('#tidyMenu [data-tab="games"] .total')) !== '1') throw new Error('the menu doesn’t say one thing waits');
+    await page.click(`${line} button:text-is("Preview")`);
+    await page.waitForSelector('#tidySheet:not([hidden]) h2:text-is("File 212 games?")', { timeout: 3000 });
+    if (await page.evaluate(() => (window.__MOCK.tidyRuns || []).length)) throw new Error('Preview already ran something');
+    const said = (await page.textContent('#tidySheet .tidyplangroups')).replace(/\s+/g, ' ');
+    for (const t of ['Game Boy Advance210', 'out of Mario', 'and 12 more', 'PlayStation2', '4 files, one game']) if (!said.includes(t)) throw new Error(`the preview doesn’t say ${t}`);
+    if (await page.evaluate(() => { const b = document.querySelector('#tidySheet .tidyplangroups'), a = document.querySelector('#tidySheet .actions').getBoundingClientRect(); return b.scrollWidth > b.clientWidth + 1 || a.bottom > innerHeight; })) throw new Error('the list doesn’t fit its sheet');
+    await page.click('#tidySheet button:text-is("File 212")');
+    await page.waitForSelector(`${line} :text-is("212 games filed")`, { timeout: 5000 });
+    if (await page.locator('#tidyJob').count()) throw new Error('the job’s card says it again');
+    if (await page.locator('#tidy :text("games to file")').count()) throw new Error('still to file');
+    await page.click(`${line} button:text-is("Undo")`);
+    await page.click('#tidySheet:not([hidden]) button:text-is("Put them back")');
+    await page.waitForSelector(`${line} :text-is("212 games to file")`, { timeout: 5000 });
+    const runs = JSON.stringify(await page.evaluate(() => window.__MOCK.tidyRuns));
+    if (runs !== JSON.stringify([['games', 'file', ['--apply'], true], ['games', 'undo', ['--apply'], true]])) throw new Error(runs);
+  } },
+  { name: 'Library: Games with everything in place says nothing about filing', screen: 'tidy', mock: { folded: true, tidy: gamesNeat }, run: async (page) => {
+    await tidyTab(page, 'Games');
+    await page.waitForSelector('#tidy .tidygametable .tidytr[title]', { timeout: 5000 });
+    if (await page.locator('#tidyGamesFiling, #tidyGamesLook, #tidyDone, #tidyMenu [data-tab="games"] .total').count()) throw new Error('a line about filing with nothing to file');
+  } },
+  // A day on, the filing is one of the things done, its Undo there; a filing cut off is finished from its own line.
+  { name: 'Library: an older games filing keeps its Undo in Recently done', screen: 'tidy', mock: { folded: true, tidy: gamesOld }, run: async (page) => {
+    await tidyTab(page, 'Games');
+    await page.click('#tidyDone .tidyfoldhead', { timeout: 5000 });
+    await page.click('#tidyDone li:has-text("Games filed for RomM") button:text-is("Undo")', { timeout: 3000 });
+    await page.waitForSelector('#tidySheet:not([hidden]) h2:text-is("Put the games back?")', { timeout: 3000 });
+    if (await page.locator('#tidyGamesFiling').count()) throw new Error('the line hangs around');
+  } },
+  { name: 'Library: a games filing cut off is finished from its line', screen: 'tidy', mock: { folded: true, tidy: gamesCut }, run: async (page) => {
+    await tidyTab(page, 'Games');
+    await page.click('#tidyGamesFiling button:text-is("Finish")', { timeout: 5000 });
+    await page.waitForFunction(() => JSON.stringify(window.__MOCK.tidyRuns) === JSON.stringify([['games', 'file', ['--apply'], true]]), null, { timeout: 3000 });
+  } },
+  // From another computer or a phone, the list can be read; filing and Undo are the Mac's.
+  { name: 'Library: Games are filed on the Mac only, their preview read anywhere', screen: 'tidy', mock: { ...mirrorMock, folded: true, tidy: gamesToFile }, run: async (page) => {
+    await tidyTab(page, 'Games');
+    await page.click('#tidyGamesFiling button:text-is("Preview")', { timeout: 5000 });
+    await page.waitForSelector('#tidySheet:not([hidden]) .hostonly:has-text("File 212")', { timeout: 3000 });
+    if (await page.locator('#tidySheet .actions button:not(:text-is("Close"))').count()) throw new Error('it can be filed from here');
   } },
   // Games' Platforms, opened: each platform with its console, its games, and how many BIOS files where it keeps any.
   { name: 'Library: Games’ platforms open to each console and its BIOS files', screen: 'tidy', mock: { folded: true }, run: async (page) => {

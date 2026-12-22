@@ -19,6 +19,7 @@ import { LibraryTab } from './LibraryTab';
 import { MoreMenu } from './Music';
 import { videoLead } from './Video';
 import { GamesTab } from './Games';
+import { gamesNow } from './gamesFiling';
 import { PodcastsTab, podcastsLead } from './Podcasts';
 
 const kindName = (k: string) => (k === 'auto' ? 'Each where it belongs' : names[k] || k);
@@ -115,7 +116,7 @@ export function TidyScreen(p: TidyProps) {
       {!d ? (!p.error && <Empty>Reading…</Empty>) : (
         <Elsewhere.Provider value={other ? jobTitle(other.kind, other.action, other.flags || []) : ''}>
           <Demoted.Provider value={organizing || (!!job && stateOf(job) === 'paused')}><div class="finbody tidybody tidydrop">
-            {tab === 'games' ? <GamesTab d={d} act={act} /> : tab === 'podcasts' ? <PodcastsTab d={d} job={job} act={act} /> : tab === 'overview' || !lib(d, tab) ? <Overview d={d} job={job} act={act} review={p.review} pick={p.pick} placing={p.placing} folders={folders} />
+            {tab === 'games' ? <GamesTab d={d} job={job} act={act} /> : tab === 'podcasts' ? <PodcastsTab d={d} job={job} act={act} /> : tab === 'overview' || !lib(d, tab) ? <Overview d={d} job={job} act={act} review={p.review} pick={p.pick} placing={p.placing} folders={folders} />
               : <LibraryTab kind={tab} d={d} job={job} act={act} review={p.review} reviewError={p.reviewError} reloadReview={p.reloadReview} skip={p.skip} toggle={p.toggle} pick={p.pick} reviewing={p.reviewing} />}
           </div></Demoted.Provider>
         </Elsewhere.Provider>
@@ -129,6 +130,7 @@ type MenuProps = { tab: TidyTab; pick: (t: TidyTab) => void; d: library.TidyUp |
 
 /** How many things wait on you in a library: its rows with a button, as Overview counts them. */
 const waitingIn = (d: library.TidyUp, k: string, act: TidyActions, review: library.TidyBook[] | null, pick: (t: TidyTab) => void) => {
+  if (k === 'games') return d.games?.found && (gamesNow(d)?.to_file || gamesNow(d)?.cut_off) ? 1 : 0;
   const l = lib(d, k);
   return l ? todosFor(l, d, act, review, pick).filter((t) => t.go && !t.away).length : 0;
 };

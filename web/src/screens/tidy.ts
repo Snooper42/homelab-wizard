@@ -217,6 +217,12 @@ async function run(kind: string, action: string, args: string[] = [], yes = fals
   if (kind === 'books' && action === 'review') { skip.clear(); reviewing = true; await loadReview(); }
   // Stop (not Pause): stopped where it was safe, and the card put away.
   if (job.stopping && !job.pause && !job.ended.ok) job = null;
+  // Games' page says what came of it on its own line, with Undo: a card that only repeats it is put away.
+  if (kind === 'games' && job?.ended?.ok && !job.lines.some((l) => l.tone === 'warn' || l.tone === 'bad') && (action !== 'scan' || job.result?.to_file)) {
+    await Promise.resolve(tidyData.load()).catch(() => {});
+    job = null;
+    return draw();
+  }
   draw();
   tidyData.load();
 }

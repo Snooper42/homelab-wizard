@@ -196,6 +196,8 @@ func Read(ctx context.Context, root string) (TidyUp, error) {
 	}
 	games := readGames(mediaRoot(env, home))
 	games.Hidden = slices.Contains(hidden, Games)
+	games.Last = rec.Last[Games]
+	games.NotSetUp = games.NotSetUp && len(games.Last) == 0
 	if games.Found {
 		games.Size = sizes[Games].Bytes
 		present[Games] = games.Folder

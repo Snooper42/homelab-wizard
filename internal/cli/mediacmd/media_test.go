@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
+	"github.com/Snooper42/homelab-wizard/internal/media"
 )
 
 func TestScrubDue(t *testing.T) {
@@ -77,6 +78,30 @@ func TestPodcastsDue(t *testing.T) {
 	} {
 		if got := podcastsDue(c.env, now, c.last); got != c.want {
 			t.Errorf("podcastsDue(%v, last %v) = %v", c.env, c.last, got)
+		}
+	}
+}
+
+// Games are read once a day, a filing or its Undo counting as a read, and never while their drive is away.
+func TestGamesDue(t *testing.T) {
+	now, dir := time.Date(2026, 12, 22, 9, 0, 0, 0, time.Local), t.TempDir()
+	if gamesDue(dir, now, nil) {
+		t.Error("due with no roms folder there")
+	}
+	if err := os.MkdirAll(filepath.Join(dir, "roms"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		last map[string]media.Run
+		want bool
+	}{
+		{nil, true},
+		{map[string]media.Run{"scan": {At: now.Add(-23 * time.Hour)}}, false},
+		{map[string]media.Run{"scan": {At: now.Add(-24 * time.Hour)}}, true},
+		{map[string]media.Run{"scan": {At: now.Add(-48 * time.Hour)}, "file": {At: now.Add(-time.Hour)}}, false},
+	} {
+		if got := gamesDue(dir, now, c.last); got != c.want {
+			t.Errorf("gamesDue(%v) = %v", c.last, got)
 		}
 	}
 }

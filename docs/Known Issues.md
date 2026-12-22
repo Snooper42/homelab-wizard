@@ -132,6 +132,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 **Verify on the Mac**, in the homelab folder with the games' drive plugged in:
 
 1. A preview only: `./homelab media games scan`. In a library filed already it ends with *Every game is in place*, or lists a few to file. Nothing moves.
+   Or in the app: Library › Games. With everything in place there is no line about filing; else **Preview** lists the games, and Cancel moves nothing.
 2. `ls -a "$(grep '^MEDIA_ROOT=' .env | cut -d= -f2)/games/.romm-filing"`: `moves.tsv` is there as before, and no `filed-…tsv` is.
 3. `./homelab media games undo` says *There's nothing to undo.* It never offers the filing another script did.
 4. Only if step 1 listed games you agree with: `./homelab media games file --apply`, and answer yes. Then `./homelab media games undo --apply` puts them back.
