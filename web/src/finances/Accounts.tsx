@@ -66,5 +66,5 @@ export function AccountRow({ v, a, all, open, update }: { v: finance.View; a: fi
     when={<Amount value={Math.abs(w)} form="full" />} whenPlain
     onOpen={() => open(a.id)} openLabel="open" />;
   if (!again || !update) return row;
-  return <li class="fx-again"><ul class="alertlist fx-rows">{row}</ul><button type="button" class="small" aria-label={`Update ${a.name}`} onClick={() => update(a.id)}>Update</button></li>;
+  return <li class="fx-again"><Rows kind="fx-rows">{row}</Rows><button type="button" class="small" aria-label={`Update ${a.name}`} onClick={() => update(a.id)}>Update</button></li>;
 }

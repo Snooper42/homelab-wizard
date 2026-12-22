@@ -53,6 +53,9 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Warned weeks before a disk fills:** the watchdog keeps each disk's free space once a day, and when one is filling fast enough to be full within two weeks, an alert says which, how fast, and about when, before a full disk can stop the apps or damage their databases.
 - **Gold Tier apps:** `homelab apps` marks the household's core apps (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, Seerr, Sonarr, Radarr, Prowlarr, AdGuard Home, Tailscale, Duplicati) as *gold* and every other as *experimental*, and `homelab apps --gold` lists only the core; `--json` gives each app's `tier`. Nothing is removed.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **Bills not seen yet can be settled there:** *Mark paid*, *Match* it to a transaction, or *Skip* it this time, each with Undo.
+- **Goals do more:** start from an emergency fund, a trip or a debt to pay off, *Reserve each paycheck* for one, and see *On track* or *Behind*.
+- **Uncategorized, in one click:** Transactions counts what has no category yet and shows only those.
 - **Your accounts' logos, drawn in the app:** Fidelity, American Express and 139 more banks, cards, brokers and lenders show their own logo, sharp at any size, with no key and nothing fetched. Shops without a real logo yet show their name on their colour, not an initial. One you picked yourself stays. An institution that isn't on the list gets a coloured mark of its own.
 - **Games show their console in colour:** 37 consoles, from the NES to the Switch, in Library › Games.
 - **Open a film, an album or a book:** its row in Library opens its cover, size, format and files, with a button to the app that plays or reads it (Jellyfin, Navidrome, Calibre-Web, Audiobookshelf, Komga, Kavita or RomM). It works on the phone's web page too, where Library now shows covers, and an album's artist sits under its name.
@@ -155,6 +158,12 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Duplicati stays on the version the backups were proven with:** its image is pinned (`DUPLICATI_VERSION`, `v2.4.1.1_stable_2026-11-25-ls320`, what `:latest` is today), so the nightly update no longer moves it and a new machine or a rebuild runs the same one. A newer Duplicati is chosen by hand: change the version, `./homelab update duplicati`, then Backups › Test a restore.
 - **Finish setting up says how many are left:** on a phone's Status, the card reads *8 left* instead of *2 of 10 done · 8 left*, as the iPhone's *8 steps left*.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **Investments is one line you choose:** all your accounts, or any one, two or more together, over a month to all of it, with the positions in them under it, the largest first.
+- **An old balance has its own Update,** on the account and beside the paycheck, in place of the orange banner.
+- **The calendar is the bills' other view:** *List* or *Calendar* over Bills & paychecks.
+- **Transactions is tidier:** Categories, Rules and Logos are under *Manage*, and on the phone the list starts near the top with *Filters* a tap away.
+- **Coming up keeps paychecks apart from bills,** and what is due on payday itself is counted.
+- **Financial independence in short figures,** counting the accounts, spending and savings you pick, with *Reset to actual*.
 - **Finances, no banner:** a checking, savings or card balance a week old says so on its own row, with **Update** beside it (and beside the paycheck, for checking). It asks for that one balance and leaves the other accounts' dates alone.
 - **Finances on a phone, one Add:** the header's four buttons are one *Add* with the rest in its menu.
 - **Investments, laid out as a broker's page:** pick the accounts (one, two together, or all) and the balance, its one line (1M to All), the gain and the positions are of those. Positions are slim rows, the five largest first, the rest on a click. *Read now* is *Sync now*.
@@ -251,6 +260,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **A restore from Proton Drive on a new Mac gets whole files:** `homelab rebuild` and the restore test first download each backup file Proton Drive (or any cloud drive) still keeps online only, and say how many, so Duplicati never reads a placeholder; a drive that doesn't hand one over stops it with what to do.
 - **Connect apps sends Seerr's requests to Sonarr and Radarr again:** a Seerr that already had them, set up by hand or by an older homelab, refused the correction (*request/body/id is read-only*), so both steps failed. A step an app turns down now says what the app said, in its own words, not the address it was sent to and its raw reply.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **The phone's Finances kept its menus hidden:** *Manage*, *Match* and *Reserve each paycheck* show there now.
 - **Logos in Finances are sharp and fill their circle:** they are kept larger, the empty margin some came with is cut off, and a shop the logo service didn't know the first time is asked for once more.
 - **slskd's folder isn't something to tidy:** `soulseek` no longer stands in Library's *Needs you*. Each album in slskd's, DroppedNeedle's and qBittorrent's folders is filed by itself, so one that needs you holds up no other, and the folders themselves stay.
 - **slskd's sign-in works again:** Library's sweep removed slskd's empty downloads folder, and its page then failed every sign-in with *Request failed with status code 500*. Folders directly in downloads now stay, even empty.
