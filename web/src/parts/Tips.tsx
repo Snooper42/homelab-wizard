@@ -1,17 +1,14 @@
 // The small bubble a `title` shows, drawn by the app. The system's own stayed on screen after its row had gone from under
 // the pointer (the owner, Dec 22: Network's apps over Home's heading). Only for a mouse at rest: the title stays on its
 // element until the bubble shows, and goes back as it leaves, so everything that reads titles still does.
+import { useEffect, useRef } from 'preact/hooks';
+import { render } from './guard';
 import { putInside } from './place';
 
 const rest = 450;
 
-export function wireTips() {
-  const tip = document.createElement('div');
-  tip.className = 'tip';
-  tip.hidden = true;
-  // Read already: the element's title, or its label, says the same.
-  tip.setAttribute('aria-hidden', 'true');
-  document.body.append(tip);
+/** Shows the titles under the mouse in tip, the page's life long: nothing takes it down. */
+function wire(tip: HTMLElement) {
   let on: HTMLElement | null = null, words = '', timer = 0, watch = 0, x = 0, y = 0;
 
   const hide = () => {
@@ -54,3 +51,12 @@ export function wireTips() {
   document.documentElement.addEventListener('pointerleave', hide);
   addEventListener('blur', hide);
 }
+
+function Tip() {
+  const tip = useRef<HTMLDivElement>(null);
+  useEffect(() => wire(tip.current!), []);
+  // Never read out: the element's title, or its label, says the same.
+  return <div class="tip" ref={tip} aria-hidden="true" hidden />;
+}
+
+export function mountTips() { render(<Tip />, document.getElementById('tips')!); }
