@@ -47,7 +47,7 @@ export function RestoreTile({ t, due, test }: { t: backup.RestoreLog; due: boole
   const newest = runs[runs.length - 1];
   const failed = !!newest && !newest.passed;
   const skipped = !never(t.lastSkipped || '') && (!newest || new Date(t.lastSkipped!) > new Date(newest.when));
-  const sub = skipped ? <span class="warn">Not ready yet<Hover label="i" cls="helptip" tip={`${t.skipReason || 'Too few settled files yet'}. Nothing failed; it runs once there are.`} /></span>
+  const sub = skipped ? <span class={never(t.lastTest) ? 'warn' : 'muted'}>{never(t.lastTest) ? 'Not ready yet' : 'Nothing new to test yet'}<Hover label="i" cls="helptip" tip={`${t.skipReason || 'Too few settled files yet'}. Nothing failed; it runs once there are.`} /></span>
     : failed ? <span class="bad">{newest.summary.length <= 32 ? newest.summary : <>{newest.summary.split(':')[0]}<Hover label="i" cls="helptip" tip={newest.summary} /></>}</span> : due ? <span class="warn">Due</span> : null;
   const record = runs.slice(-6).reverse().map((r) => `${dayText(new Date(r.when), { day: 'numeric', month: 'short' })}: ${r.passed ? 'passed' : 'failed'}${r.seconds ? ' in ' + tookText(r.seconds) : ''}`);
   const figure = failed ? 'Failed' : !never(t.lastTest) ? 'Passed' : skipped ? 'Not ready' : 'Never';

@@ -28,8 +28,6 @@ export interface AppListActions {
   install: (a: api.AppStatus) => void;
   adopt: (a: api.AppStatus) => void;
   open: (url: string) => void;
-  /** Its project's releases newer than what it runs (GitHub), for "updates held" on hover. */
-  releaseNotes: (id: string) => Promise<releases.Preview>;
   /** Opens the app's page. */
   page: (a: api.AppStatus) => void;
   /** Starts each app in turn; reports which is at hand. */

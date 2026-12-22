@@ -441,6 +441,7 @@ export const shellSmokes = [
     if (await page.isVisible('#welcomeProgress') || await page.isVisible('#welcomeStart')) throw new Error('the bar or Start shows beside the download');
     if (await page.locator('#welcomeApps > *').count() || await page.isVisible('#welcomeDetails')) throw new Error("the finished install's rows stay under the download");
     if (/brew|native|yourself/i.test(await page.textContent('#welcome'))) throw new Error('the page talks of how the app runs');
+    await page.waitForSelector('#welcomeByHand li:has-text("Download it, then open it once")');
     await page.click('#welcomeByHand li:has-text("Jellyfin") button:text-is("Download")');
     const opened = await page.evaluate(() => window.__MOCK.opened);
     if (opened !== 'https://jellyfin.org/downloads/server') throw new Error(`opened ${opened}`);

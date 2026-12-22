@@ -218,7 +218,9 @@ export const homeBackupsSmokes = [
   { name: 'Test a restore with nothing to test yet: Not ready yet, the card agrees, the log folded', screen: 'backups', mock: { restoreSkip: 'Homelab Stack Data: too few settled files yet' }, run: async (page) => {
     await page.click('#restoreTest');
     await page.waitForSelector('#backupTitle:text-is("Not ready yet")', { timeout: 5000 });
-    await page.waitForSelector('#restoreTile .bksub .warn:has-text("Not ready yet")', { timeout: 5000 });
+    // Passed 12 days ago, and nothing new to test since: not Not ready yet under Passed (negative).
+    await page.waitForSelector('#restoreTile .bksub:has-text("Nothing new to test yet")', { timeout: 5000 });
+    if (await page.locator('#restoreTile .bksub:has-text("Not ready")').count()) throw new Error('Passed and Not ready yet on one card');
     if (await page.isVisible('#restoreTile .value.bad')) throw new Error('a skip reads as Failed on the card');
     if (await page.isVisible('#backupProgress')) throw new Error('the progress bar stays after the test');
     if (await page.$eval('#backupDetails', (d) => d.open)) throw new Error('the log is open after a skip');

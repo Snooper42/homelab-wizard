@@ -12,6 +12,7 @@ const twoUpdates = { apps: [
 const openUpdates = async (page) => { await page.click('#updateAll', { timeout: 5000 }); await page.waitForSelector('#cliApps .updrows', { timeout: 5000 }); };
 const title = async (page) => (await page.textContent('#cliTitle')).trim();
 const sheetButtons = (page) => page.$$eval('#cliActions button', (b) => b.map((e) => e.textContent.trim() + (e.classList.contains('primary') ? '*' : '')).join());
+const checkUpdate = async (page) => { await page.click('#appUpdates button:has-text("Check for an update")', { timeout: 5000 }); await page.waitForSelector('#cliApps .updrows', { timeout: 5000 }); };
 /** Each row in view, as read: its name and what's under it, then its right side. */
 const updateRows = (page) => page.$$eval('#cliApps .updrows > .fixrows > li', (l) => l.map((li) => ([...li.querySelector('.fixname').children].map((e) => e.textContent).join(' ') + ' / ' + li.querySelector('.fixdo').textContent).replace(/\s+/g, ' ').trim()));
 
@@ -319,6 +320,17 @@ export const homeUpdatesSmokes = [
     await page.click('#cliApps li[data-key="mealie"] button:text-is("Try again")');
     await page.waitForFunction(() => (window.__MOCK.acted || []).join() === 'mealie,update', null, { timeout: 5000 });
   } },
+  // Two that failed for two reasons: each says its own, never the other's (they all said the first).
+  { name: 'Update apps: two that didn’t update each say their own reason', screen: 'status', mock: { updatePlan: twoUpdates, homelabFails: { 'update-all': 'not updated: navidrome, mealie (the rest were)' }, cliLog: { 'update-all': ['Updating navidrome', 'write /data: no space left on device', '! navidrome: exit status 1', 'Updating mealie', '! mealie: could not reach ghcr.io; check the internet connection'] },
+    status: { ...status, apps: status.apps.map((a) => (['navidrome', 'mealie'].includes(a.id) ? { ...a, state: 'running', health: 'healthy' } : a)) } }, run: async (page) => {
+    await openUpdates(page);
+    await page.click('#cliActions button:text-is("Update all")');
+    await page.waitForSelector('#cliApps li[data-key="mealie"] .bad', { timeout: 10000 });
+    const rows = await updateRows(page);
+    if (rows.join(' | ') !== 'Navidrome The disk is full: free some space first / Try again | Mealie It couldn’t be downloaded: check the internet connection / Try again') throw new Error(`rows: ${rows.join(' | ')}`);
+    if (await title(page) !== '2 apps didn’t update') throw new Error(`the title: ${await title(page)}`);
+    await assertCleanLayout(page);
+  } },
   // One an update left stopped isn't told to try again: its page is where to look.
   { name: 'Update apps: an app the update left stopped opens its page', screen: 'status', mock: { updatePlan: twoUpdates, homelabFails: { 'update-all': 'not updated: mealie (the rest were)' }, cliLog: { 'update-all': ['Updated: Navidrome 0.53.3 → 0.54.0.'] },
     status: { ...status, apps: status.apps.map((a) => (a.id === 'mealie' ? { ...a, state: 'stopped' } : a)) } }, run: async (page) => {
@@ -359,37 +371,37 @@ export const homeUpdatesSmokes = [
     if (await page.locator('#cliApps .updrows > .fixrows').count()) throw new Error('rows with nothing to show');
     if (await sheetButtons(page) !== 'Close*') throw new Error(`buttons: ${await sheetButtons(page)}`);
   } },
-  // An image that names no releases' page (Nginx Proxy Manager's, the owner's picture, Dec 18): the version it runs, from
-  // its image, and Newest image; why, on hover, not a sentence.
-  { name: 'Update of an image with no releases named: its version, and none published', screen: 'app:vikunja', mock: { releaseNotes: { vikunja: { app: 'vikunja', placed: false, releases: [] } } }, run: async (page) => {
-    await page.click('#appUpdates button:has-text("Check for an update")', { timeout: 5000 });
-    await page.waitForSelector('#cliActions dt:text-is("Release notes") + #notesNewest:text-is("None published")', { timeout: 5000 });
-    if ((await page.textContent('#cliActions #notesNow')).trim() !== '0.24.6') throw new Error(`Now: ${await page.textContent('#cliActions #notesNow')}`);
-    if (!/does not say where its releases are published/.test(await page.getAttribute('#cliActions #notesNewest', 'title'))) throw new Error('why is not on hover');
-    if (/does not say where/.test(await page.textContent('#cliActions'))) throw new Error('the sentence is still on the sheet');
-    await page.waitForSelector('#cliActions button:text-is("Update")');
-  } },
-  { name: 'Update shows what is new first', screen: 'app:vikunja', mock: { releaseNotes: { vikunja: { app: 'vikunja', repo: 'go-vikunja/vikunja', running: 'v0.24.4', placed: true, page: 'https://github.com/go-vikunja/vikunja/releases', releases: [
+  // Check for an update on an app's page: the same simple sheet with that app alone (the owner, Dec 22), what's new
+  // open from the start; no Now and Newest figures, versions with build numbers, nor "None published" (negative).
+  { name: 'Update from an app’s page: the simple sheet with that app alone, What’s new open', screen: 'app:vikunja', mock: { appUpdatePlan: { vikunja: { id: 'vikunja', name: 'Vikunja', news: 'new', image: 'ready', running: 'v0.24.4', newest: 'v0.24.6', releases: 2, page: 'https://github.com/go-vikunja/vikunja/releases' } }, releaseNotes: { vikunja: { app: 'vikunja', repo: 'go-vikunja/vikunja', running: 'v0.24.4', placed: true, page: 'https://github.com/go-vikunja/vikunja/releases', releases: [
     { tag: 'v0.24.6', when: '2026-10-12T09:00:00Z', url: 'https://github.com/go-vikunja/vikunja/releases/tag/v0.24.6', notes: 'Fixes\n- Reminders are sent once again' },
     { tag: 'v0.24.5', name: 'Security release', when: '2026-09-30T09:00:00Z', url: 'https://github.com/go-vikunja/vikunja/releases/tag/v0.24.5', notes: '- Link shares respect their expiry' },
-  ] } } }, run: async (page) => {
-    await page.click('#appUpdates button:has-text("Check for an update")', { timeout: 5000 });
-    await page.waitForSelector('#cliActions #notesNow:text-is("v0.24.4")', { timeout: 5000 });
-    await page.waitForSelector('#cliActions #notesNewest:text-is("v0.24.6 · 2 releases")');
-    // Values, not a sentence (the owner, Dec 18).
-    if (await page.locator('#cliActions .notes > p:has-text("updating brings")').count()) throw new Error('the old sentence is still there');
-    await page.waitForSelector('#cliActions .release strong:has-text("v0.24.5 — Security release")');
-    if (await page.isVisible('#cliLog')) throw new Error('the empty log shows above the notes');
-    await page.click('#cliActions button:has-text("Update")');
-    await page.waitForSelector('#cliTitle:has-text("Vikunja: update done")', { timeout: 5000 });
-    await page.click('#cliActions button:has-text("Close")');
-    // Notes that cannot be read leave Update there.
-    await page.click('#shellNav button.back');
-    await openAppPage(page, 'Navidrome');
-    await page.click('#appUpdates button:has-text("Check for an update")', { timeout: 5000 });
-    await page.waitForSelector('#cliActions #notesNewest:text-is("Unavailable")', { timeout: 5000 });
-    if (!/503/.test(await page.getAttribute('#cliActions #notesNewest', 'title'))) throw new Error('why the notes are unavailable is not on its hover');
-    await page.click('#cliActions button:has-text("Cancel")');
-    await page.waitForSelector('#cliPanel', { state: 'hidden' });
+  ] } }, actionLog: { update: ['Updated: Vikunja'] } }, run: async (page) => {
+    await checkUpdate(page);
+    if (await title(page) !== 'Update Vikunja') throw new Error(`the title: ${await title(page)}`);
+    await page.waitForSelector('#cliApps .updnews:has-text("Version v0.24.4 → v0.24.6")', { timeout: 5000 });
+    await page.waitForSelector('#cliApps .updnews strong:text-is("Security release")');
+    if (!/It restarts as it updates/.test(await page.textContent('#cliApps .updsay'))) throw new Error('no word that it restarts');
+    if ((await updateRows(page)).length !== 1 || await page.locator('#cliApps .updrest').count()) throw new Error('other apps are in it');
+    if (await page.locator('#cliPanel .notes, #notesNow, #notesNewest').count()) throw new Error('the old sheet is still there');
+    if (await sheetButtons(page) !== 'Close') throw new Error(`buttons: ${await sheetButtons(page)}`);
+    if (!await page.evaluate(() => !!window.__MOCK.calls.AppUpdatePlan)) throw new Error('it did not ask for the one app');
+    await page.click('#cliApps button[aria-label="Update Vikunja"].primary');
+    await page.waitForSelector('#cliTitle:text-is("Updated Vikunja")', { timeout: 10000 });
+    if (await sheetButtons(page) !== 'Done*') throw new Error(`buttons: ${await sheetButtons(page)}`);
+  } },
+  { name: 'Update from an app’s page, already up to date: it says so, with Close alone', screen: 'app:vikunja', mock: { appUpdatePlan: { vikunja: { id: 'vikunja', name: 'Vikunja', news: 'current', image: 'current', running: 'v0.24.6' } } }, run: async (page) => {
+    await checkUpdate(page);
+    if (await title(page) !== 'Vikunja is up to date') throw new Error(`the title: ${await title(page)}`);
+    if ((await updateRows(page)).length || !(await page.isVisible('#cliApps .fixtick'))) throw new Error('not a tick alone');
+    if (await sheetButtons(page) !== 'Close*') throw new Error(`buttons: ${await sheetButtons(page)}`);
+  } },
+  // An app that can't be checked (no registry's word) can still be updated.
+  { name: 'Update from an app’s page, not checked: it says so, and Update is still there', screen: 'app:vikunja', mock: { appUpdatePlan: { vikunja: { id: 'vikunja', name: 'Vikunja', news: '' } }, actionLog: { update: ['Already up to date: Vikunja'] } }, run: async (page) => {
+    await checkUpdate(page);
+    if ((await updateRows(page)).join() !== 'Vikunja Couldn’t be checked / Update') throw new Error(`rows: ${await updateRows(page)}`);
+    if (await page.locator('#cliApps .fixtick').count()) throw new Error('a tick says it is up to date');
+    await page.click('#cliApps button[aria-label="Update Vikunja"]');
+    await page.waitForSelector('#cliTitle:text-is("Vikunja is up to date")', { timeout: 10000 });
   } },
 ];

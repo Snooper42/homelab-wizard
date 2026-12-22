@@ -537,6 +537,11 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       { id: 'vikunja', name: 'Vikunja', news: 'current', running: 'v0.24.6' },
       { id: 'mealie', name: 'Mealie', news: '', image: 'ready' },
     ], held: [] }, 150),
+    // One app's (homelab update <app> --check --json), from its page: appUpdatePlan by app, else its row above.
+    async AppUpdatePlan(id) {
+      const plan = await this.UpdatePlan();
+      return { apps: M.appUpdatePlan?.[id] ? [M.appUpdatePlan[id]] : plan.apps.filter((a) => a.id === id), held: [] };
+    },
     // What Remove old containers would remove (homelab cleanup --json): cleanupPlan, else Decypharr's old container. Once
     // run, cleanupAfter (none left by default); cleanupFails: the command fails and leaves them.
     CleanupPlan: () => later(M.cleanupPlan || { containers: [{ name: 'decypharr', image: 'cy01/blackhole:latest', app: 'decypharr', appName: 'Decypharr' }] }, 150),

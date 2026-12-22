@@ -14,8 +14,8 @@ export interface UpdateRow {
   from?: string;
   to?: string;
   page?: string;
-  /** After its run: on a new image; already on the newest; or it didn't work, and why. */
-  state?: 'updated' | 'same' | 'failed';
+  /** After its run: on a new image; already on the newest; or it didn't work, and why. Before it: couldn't be checked. */
+  state?: 'updated' | 'same' | 'failed' | 'unknown';
   why?: string;
 }
 
@@ -25,6 +25,8 @@ export interface UpdateView {
   current: UpdateRow[];
   unknown: UpdateRow[];
   held: string[];
+  /** The app's name, in its own sheet. */
+  one?: string;
 }
 
 export function updateView(p: api.UpdatePlan): UpdateView {
@@ -40,10 +42,22 @@ export function updateView(p: api.UpdatePlan): UpdateView {
 }
 
 /** The rows still to update. */
-export const waiting = (v: UpdateView) => v.rows.filter((r) => !r.state || r.state === 'failed');
+export const waiting = (v: UpdateView) => v.rows.filter((r) => !r.state || r.state === 'failed' || r.state === 'unknown');
+
+/** One app's own view, from its page: always its row, with Update even when the check couldn't tell. */
+export function oneView(p: api.UpdatePlan, id: string, name: string): UpdateView {
+  const v = updateView(p);
+  if (v.rows.length || v.current.length) return { ...v, held: [], one: name };
+  return { rows: [{ ...(v.unknown[0] || { id, name }), state: 'unknown' }], current: [], unknown: [], held: [], one: name };
+}
 
 /** The sheet's title: how many are ready, or how the last run went. */
 export function updateTitle(v: UpdateView): string {
+  if (v.one) {
+    const r = v.rows[0];
+    if (!r || r.state === 'same') return `${v.one} is up to date`;
+    return r.state === 'updated' ? `Updated ${v.one}` : r.state === 'failed' ? `${v.one} didn’t update` : `Update ${v.one}`;
+  }
   const count = (s: UpdateRow['state']) => v.rows.filter((r) => r.state === s).length;
   const ready = count(undefined), failed = count('failed'), updated = count('updated');
   const apps = (n: number) => `${n} ${n === 1 ? 'app' : 'apps'}`;
@@ -66,14 +80,30 @@ export function updateWhy(log: string): string {
   return 'Something went wrong: try again';
 }
 
+/** Why one app of several didn't update: what the command said of it ("✗ mealie, ntfy: …"), or of no app by name;
+ * never what it said of another. */
+export function whyOf(log: string, id: string): string {
+  let whose: string[] = [], own = '', shared = '';
+  for (const l of log.split('\n')) {
+    // Its own line, or the step it's in ("Updating mealie, ntfy"): what Docker says until the next is about those.
+    const m = /^\s*[✗!]\s+([a-z0-9-]+(?:, [a-z0-9-]+)*): /.exec(l) || /\bUpdating ([a-z0-9-]+(?:, [a-z0-9-]+)*)$/.exec(l.trimEnd());
+    if (m) whose = m[1].split(', ');
+    else if (/^\s*(✓|Updated: |not updated: )/.test(l)) whose = [];
+    if (whose.includes(id)) own += l + '\n';
+    else if (!whose.length) shared += l + '\n';
+  }
+  const why = updateWhy(own);
+  return why === updateWhy('') ? updateWhy(shared) : why;
+}
+
 /** The view once ids ran: each one Updated, Already up to date, or what went wrong; the rest as they were. */
-export function afterUpdate(v: UpdateView, ids: string[], moved: string[], failed: string[], why: string, running: (id: string) => boolean): UpdateView {
+export function afterUpdate(v: UpdateView, ids: string[], moved: string[], failed: string[], why: (id: string) => string, running: (id: string) => boolean): UpdateView {
   const went = (r: UpdateRow) => moved.includes(r.name);
   // One the check couldn't tell, or thought current, that the run moved or failed has its row too.
   const more = [...v.current, ...v.unknown].filter((r) => went(r) || failed.includes(r.id));
   const rows = [...v.rows, ...more].map((r): UpdateRow => {
     if (went(r)) return { ...r, state: 'updated', why: undefined };
-    if (failed.includes(r.id)) return { ...r, state: 'failed', why: running(r.id) ? why : 'It stopped: open its page' };
+    if (failed.includes(r.id)) return { ...r, state: 'failed', why: running(r.id) ? why(r.id) : 'It stopped: open its page' };
     return ids.includes(r.id) ? { ...r, state: 'same', why: undefined } : r;
   });
   const rest = (l: UpdateRow[]) => l.filter((r) => !more.includes(r));
@@ -111,8 +141,9 @@ export interface UpdateRowsProps {
 }
 
 export function UpdateRows({ view, load, open, update, page }: UpdateRowsProps) {
-  const [news, setNews] = useState('');
-  const ran = view.rows.some((r) => r.state) ? ' ran' : '';
+  // In an app's own sheet, what's new is open from the start.
+  const [news, setNews] = useState(view.one && view.rows[0]?.page && !view.rows[0].state ? view.rows[0].id : '');
+  const ran = view.rows.some((r) => r.state && r.state !== 'unknown') ? ' ran' : '';
   const left = waiting(view), single = left.length === 1;
   const summary = [view.current.length ? `${view.current.length} ${view.rows.length ? 'other ' : ''}${view.current.length === 1 ? 'app is' : 'apps are'} up to date` : '',
     view.unknown.length ? `${view.unknown.length} couldn’t be checked` : ''].filter(Boolean).join(' · ');
@@ -120,19 +151,19 @@ export function UpdateRows({ view, load, open, update, page }: UpdateRowsProps) 
     if (r.state === 'updated') return <span class="ok">Updated ✓</span>;
     if (r.state === 'same') return <span class="muted">Already up to date</span>;
     const stopped = r.state === 'failed' && /^It stopped/.test(r.why || '');
-    return <button type="button" class={'small' + (single ? ' primary' : '')} aria-label={`${stopped ? 'Open' : r.state ? 'Try again' : 'Update'} ${r.name}`}
-      onClick={() => (stopped ? page(r.id) : update([r.id]))}>{stopped ? 'Open' : r.state ? 'Try again' : 'Update'}</button>;
+    return <button type="button" class={'small' + (single ? ' primary' : '')} aria-label={`${stopped ? 'Open' : r.state === 'failed' ? 'Try again' : 'Update'} ${r.name}`}
+      onClick={() => (stopped ? page(r.id) : update([r.id]))}>{stopped ? 'Open' : r.state === 'failed' ? 'Try again' : 'Update'}</button>;
   };
   return (
     <div class={'updrows' + ran}>
-      {left.some((r) => !r.state) && <p class="updsay muted">Each app restarts as it updates</p>}
+      {left.some((r) => r.state !== 'failed') && <p class="updsay muted">{view.one ? 'It restarts as it updates' : 'Each app restarts as it updates'}</p>}
       {view.rows.length ? (
         <ul class={'fixrows' + ran}>
           {view.rows.map((r) => (
             <li key={r.id} data-key={r.id}>
               <AppMark id={r.id} name={r.name} icon="" small />
               <span class="fixname"><strong>{r.name}</strong>
-                {r.state === 'failed' ? <span class="bad">{r.why}</span>
+                {r.state === 'failed' ? <span class="bad">{r.why}</span> : r.state === 'unknown' ? <span class="muted">Couldn’t be checked</span>
                   : r.page && r.state !== 'same' && <button type="button" class="linkbtn" aria-expanded={news === r.id} onClick={() => setNews(news === r.id ? '' : r.id)}>{news === r.id ? 'Hide' : 'What’s new'}</button>}
               </span>
               <span class="fixdo">{end(r)}</span>
@@ -142,9 +173,9 @@ export function UpdateRows({ view, load, open, update, page }: UpdateRowsProps) 
         </ul>
       ) : <div class="updclear">
         {!view.unknown.length && <span class="fixtick" aria-hidden="true">✓</span>}
-        <span class="muted">{view.unknown.length ? 'Some apps couldn’t be checked right now' : 'Checked just now'}</span>
+        <span class="muted">{view.unknown.length ? 'Some apps couldn’t be checked right now' : view.one ? 'Checked just now' : 'Checked in the last hour'}</span>
       </div>}
-      {summary && (
+      {summary && !view.one && (
         <details class="updrest">
           <summary>{summary}</summary>
           <ul class={'fixrows' + ran}>

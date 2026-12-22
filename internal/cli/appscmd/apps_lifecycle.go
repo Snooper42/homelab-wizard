@@ -39,7 +39,7 @@ func (h *Cmd) Lifecycle(action string) func(context.Context, []string) error {
 			}
 			// The page's Update apps sheet: what each brings, as data, before anything is pulled.
 			if h.UI.JSON && !o.apply {
-				return h.emitUpdatePlan(ctx, tokens)
+				return h.emitUpdatePlan(ctx, tokens, false)
 			}
 			if len(tokens) == 0 {
 				h.UI.Printf("Nothing to update now: no running app takes image updates today.\n")
@@ -58,6 +58,9 @@ func (h *Cmd) Lifecycle(action string) func(context.Context, []string) error {
 		}
 		if len(tokens) == 0 {
 			return fmt.Errorf("name the apps to %s", action)
+		}
+		if o.check {
+			return h.checkUpdates(ctx, tokens)
 		}
 		end, err := stopped.ParseUntil(o.until, time.Now())
 		if err != nil {
@@ -170,8 +173,8 @@ func (h *Cmd) Lifecycle(action string) func(context.Context, []string) error {
 
 // lifecycleOpts are the flags of one lifecycle command.
 type lifecycleOpts struct {
-	apply, all, nightly bool
-	until               string
+	apply, all, nightly, check bool
+	until                      string
 }
 
 // lifecycleFlags reads a lifecycle command's flags: --apply always, --until
@@ -190,6 +193,8 @@ func lifecycleFlags(action string, args []string) (lifecycleOpts, []string, erro
 		// --nightly: the agent's nightly run. No release notes asked
 		// of GitHub for every app, and an alert says what changed.
 		fs.BoolVar(&o.nightly, "nightly", false, "")
+		// --check: whether the apps named have an update, and nothing else.
+		fs.BoolVar(&o.check, "check", false, "")
 	}
 	tokens, err := cli.ParseFlags(fs, args)
 	if err != nil {
@@ -248,13 +253,39 @@ func (h *Cmd) sayUpdateAll(ctx context.Context, tokens []string, o lifecycleOpts
 	return h.GoAhead(o.apply, fmt.Sprintf("Update these %d apps now?", len(tokens)))
 }
 
+// checkUpdates says whether each app named has an update (update <app> --check), held ones too: it only reads. As JSON
+// it's update --all's plan with these apps alone, for an app's own Update sheet.
+func (h *Cmd) checkUpdates(ctx context.Context, tokens []string) error {
+	apps, err := h.lifecycleApps("update", tokens, lifecycleOpts{all: true})
+	if err != nil {
+		return err
+	}
+	var ids []string
+	for _, a := range apps {
+		ids = append(ids, a.ID)
+	}
+	if h.UI.JSON {
+		return h.emitUpdatePlan(ctx, ids, true)
+	}
+	words := map[string]string{api.ImageReady: "an update is ready", api.ImageCurrent: "up to date"}
+	states := h.imageStatesNow(ctx, ids, true)
+	for _, id := range ids {
+		said, ok := words[states[id]]
+		if !ok {
+			said = "couldn't be checked: homelab updates notes " + id + " shows its releases"
+		}
+		h.UI.Printf("%s: %s\n", h.AppName(id), said)
+	}
+	return nil
+}
+
 // emitUpdatePlan says, as JSON, what update --all would update and what each update brings (api.UpdatePlan).
-func (h *Cmd) emitUpdatePlan(ctx context.Context, ids []string) error {
+func (h *Cmd) emitUpdatePlan(ctx context.Context, ids []string, fresh bool) error {
 	plan := api.UpdatePlan{Apps: []api.UpdateApp{}, Held: []api.FixApp{}}
 	known := map[string]releases.Preview{}
 	// The registries and the releases asked at once: each has its own wait.
 	images := make(chan map[string]string, 1)
-	go func() { images <- h.imageStates(ctx, ids) }()
+	go func() { images <- h.imageStatesNow(ctx, ids, fresh) }()
 	if h.Previews != nil && len(ids) > 0 {
 		for _, p := range h.Previews(ctx, ids) {
 			known[p.App] = p
