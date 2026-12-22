@@ -1,6 +1,5 @@
 The shapes in logomarks.json come from the collections below, each under the MIT License; from selfh.st/icons
-(Creative Commons Attribution 4.0, https://creativecommons.org/licenses/by/4.0/), placed on a tile and some recoloured;
-and from Wikimedia Commons, where they are in the public domain as too simple for copyright.
+(Creative Commons Attribution 4.0, https://creativecommons.org/licenses/by/4.0/), placed on a tile and some recoloured.
 The logos are trademarks of their owners, shown only beside the account or payee they name.
 
 thesvg
