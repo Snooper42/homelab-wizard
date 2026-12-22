@@ -242,7 +242,7 @@ function FinancesScreen({ v, ledger, error, retry, tab, setTab, sel, pick, setSi
       </div>
         : <>
           <div class="fx-topbar">
-            <Where tab={tab} go={() => pickTab('overview')} />
+            <h1>{titleOf(tab)}</h1>
             <div id="finTopPeriod" class="fx-topperiod" />
             <div class="fx-topicons">
               {exp.said && <span class="muted fx-exportsaid" role="status">{exp.said}</span>}
@@ -340,11 +340,10 @@ const phoneMenu = menu.flatMap((m) => (m.sub || [[m.pages[0], m.label]]).map(([k
 /** The menu's line a page is under: the calendar is Recurring's. */
 const lineFor = (tab: string) => (pageFor(tab) === 'calendar' ? 'recurring' : pageFor(tab));
 
-/** Where this is, first in the top bar: Finances (back to the Dashboard) › the page, by its name in the menu. */
-function Where({ tab, go }: { tab: string; go: () => void }) {
-  const here = lineFor(tab), part = menu.find((m) => m.pages.includes(here));
-  if (!part || part.key === 'overview') return <h1 class="fx-where">Finances</h1>;
-  return <h1 class="fx-where"><button type="button" onClick={go}>Finances</button><span class="fx-wheresep" aria-hidden="true">›</span><span>{part.label}</span></h1>;
+/** The page's name alone, as Library's pages have; the Dashboard is Finances. */
+function titleOf(tab: string): string {
+  const part = menu.find((m) => m.pages.includes(lineFor(tab)));
+  return !part || part.key === 'overview' ? 'Finances' : part.label;
 }
 
 function FinMenu({ tab, setTab }: { tab: string; setTab: (t: string) => void }) {

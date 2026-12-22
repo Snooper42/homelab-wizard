@@ -163,7 +163,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Finish setting up says how many are left:** on a phone's Status, the card reads *8 left* instead of *2 of 10 done · 8 left*, as the iPhone's *8 steps left*.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
 - **To review starts with what needs it most:** a charge well over its usual (which it says), then one with no category, with **Edit** to split it.
-- **Finances says which page you're on,** *Finances › Goals*, and hides amounts with one button, at its top right.
+- **Each Finances page has its name at the top,** as Library's do, and one button hides the amounts, at the top right.
 - **Investments is one line you choose:** all your accounts, or any one, two or more together, over a month to all of it, with the positions in them under it, the largest first.
 - **An old balance has its own Update,** on the account and beside the paycheck, in place of the orange banner.
 - **The calendar is the bills' other view:** *List* or *Calendar* over Bills & paychecks.

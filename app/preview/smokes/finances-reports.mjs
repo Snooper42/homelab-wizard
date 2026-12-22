@@ -472,16 +472,16 @@ export const financesReportsSmokes = [
     await page.click('#finSheet .fx-taxtags button:text-is("FSA")');
     if (await page.inputValue('#finSheet label:has-text("Tags") input') !== '') throw new Error('not untagged');
   } },
-  // The top bar says where this is, and Finances in it goes back to the Dashboard.
-  { name: 'Finances: the top bar says Finances › the page, and leads back', screen: 'finances', run: async (page) => {
-    const where = async () => (await page.textContent('#finRoot .fx-where', { timeout: 5000 })).trim();
-    if (await where() !== 'Finances') throw new Error('the Dashboard: ' + await where());
-    await finTab(page, 'Goals', { timeout: 5000 });
-    if (await where() !== 'Finances›Goals') throw new Error('Goals: ' + await where());
+  // The page's name alone at the top, as Library's pages have: no trail to it, and nothing to press in it.
+  { name: 'Finances: each page has its name at the top, with no breadcrumb', screen: 'finances', run: async (page) => {
+    const title = async () => (await page.textContent('#finRoot .fx-topbar h1', { timeout: 5000 })).trim();
+    if (await title() !== 'Finances') throw new Error('the Dashboard: ' + await title());
+    for (const [tab, name] of [['Goals', 'Goals'], ['Investments', 'Investments'], ['Pay', 'Bills & paychecks']]) {
+      await finTab(page, tab, { timeout: 5000 });
+      if (await title() !== name) throw new Error(`${tab}: ${await title()}`);
+      if (await page.locator('#finRoot .fx-topbar h1 button, #finRoot .fx-where').count() || (await page.textContent('#finRoot .fx-topbar')).includes('›')) throw new Error(`${tab}: the breadcrumb is back`);
+    }
     await assertCleanLayout(page);
-    await page.click('#finRoot .fx-where button');
-    await page.waitForSelector('#finRoot .fx-dash', { timeout: 5000 });
-    if (await where() !== 'Finances') throw new Error('back: ' + await where());
   } },
   // Finances' top bar on each system: the main action, its ▾, the eye and the customise button sit
   // level, their middles within half a pixel, on one row.
