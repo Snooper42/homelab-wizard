@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { errorText } from '../core';
 import { Sheet } from '../parts/Sheet';
+import { OnHost } from './shared';
 import type { TidyChoice, TidyConfirm, TidyField } from './types';
 
 /** The question before a step that changes something, in a sheet. */
@@ -34,6 +35,16 @@ export function ConfirmSheet({ c, close }: { c: TidyConfirm | null; close: () =>
       <h2 id="tidySheetTitle">{c?.title}</h2>
       <p class="lead">{c?.lead}</p>
       {!!c?.steps?.length && <ol class="tidyplan">{c.steps.map((s) => <li key={s}>{s}</li>)}</ol>}
+      {!!c?.groups?.length && (
+        <div class="tidyplangroups" tabIndex={0} role="region" aria-label="What goes where">
+          {c.groups.map((g) => (
+            <section key={g.name}>
+              <h3>{g.name}<span class="muted">{g.n}</span></h3>
+              <ul>{g.rows.map((r, i) => <li key={i}><span title={r.name}>{r.name}</span><span class="muted" title={r.sub}>{r.sub}</span></li>)}</ul>
+            </section>
+          ))}
+        </div>
+      )}
       {!!c?.keep?.length && <><p><strong>Kept either way:</strong></p><ul class="tidykeep">{c.keep.map((s) => <li key={s}>{s}</li>)}</ul></>}
       {!!c?.fields?.length && (
         <div class="tidyfields">
@@ -65,12 +76,12 @@ export function ConfirmSheet({ c, close }: { c: TidyConfirm | null; close: () =>
         </div>
       )}
       <div class="actions">
-        <button class="small" onClick={close}>Cancel</button>
-        <button class={'primary small' + (sure ? ' confirm' : '')} disabled={!ready || (!!c?.find && !c.find.optional && !look?.picked)} onClick={() => {
+        <button class="small" onClick={close}>{c?.onHost ? 'Close' : 'Cancel'}</button>
+        {c?.onHost ? <OnHost what={c.action} /> : <button class={'primary small' + (sure ? ' confirm' : '')} disabled={!ready || (!!c?.find && !c.find.optional && !look?.picked)} onClick={() => {
           if (c?.twice && !sure) { setSure(true); return; }
           close();
           c?.go({ ...values(), ...(c.find ? { picked: look?.picked || '' } : {}) });
-        }}>{c?.twice && sure ? `Click again: ${c.action.toLowerCase()}` : c?.action}</button>
+        }}>{c?.twice && sure ? `Click again: ${c.action.toLowerCase()}` : c?.action}</button>}
       </div>
     </Sheet>
   );

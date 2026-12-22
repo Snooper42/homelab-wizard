@@ -1,4 +1,5 @@
 // The Library screen: its header, tabs, the job cards, and Overview or a library's tab; its mounts for screens/tidy.ts.
+import { hostOnlyJob } from '../mirror';
 import { render } from '../parts/guard';
 import { useEffect, useState } from 'preact/hooks';
 import { thisMachine } from '../core';
@@ -19,6 +20,7 @@ import { LibraryTab } from './LibraryTab';
 import { MoreMenu } from './Music';
 import { videoLead } from './Video';
 import { GamesTab } from './Games';
+import { gamesNow } from './gamesFiling';
 import { PodcastsTab, podcastsLead } from './Podcasts';
 import { arrange, useSideKept } from '../parts/sideOrder';
 
@@ -90,11 +92,11 @@ export function TidyScreen(p: TidyProps) {
         <div><h1>{tab === 'overview' ? 'Library' : names[tab]}</h1>{d && tab === 'overview' && frontLead(d) && <p class="lead">{frontLead(d)}</p>}{d && tab !== 'overview' && pageLead(d, tab) && <p class="lead">{pageLead(d, tab)}</p>}</div>
         <div class="toolbar tidytools">
           {d && tab !== 'overview' && tab !== 'games' && tab !== 'podcasts' && lib(d, tab)?.found && <MoreMenu l={lib(d, tab)} job={job} act={act} />}
-          {d && tab === 'games' && d.games?.found && <MoreMenu l={{ kind: 'games', folder: d.games.folder }} job={job} act={act} />}
+          {d && tab === 'games' && d.games?.found && <MoreMenu l={{ kind: 'games', folder: d.games.folder }} romm={d.games.romm === 'off' || d.games.romm === 'again'} job={job} act={act} />}
           {d && tab === 'podcasts' && d.podcastsFolder?.found && <MoreMenu l={{ kind: 'podcasts', folder: d.podcastsFolder.folder }} check={!!d.podcasts} job={job} act={act} />}
           {act.choose && !organizing && <button type="button" class="btn" title="Or drop files on Library" onClick={act.choose}>Choose files…</button>}
           <button type="button" class={'btn tidyfoldersbtn' + (folders ? ' on' : '')} aria-expanded={folders} title="The folders watched, and when they're tidied" onClick={() => setFolders(!folders)}>Folders and when…</button>
-          {d && <Elsewhere.Provider value={other ? jobTitle(other.kind, other.action, other.flags || []) : ''}><Go label="Tidy up now" job={job} onClick={() => act.run('inbox', 'scan', ['--apply'])} /></Elsewhere.Provider>}
+          {d && !hostOnlyJob('inbox', 'scan') && <Elsewhere.Provider value={other ? jobTitle(other.kind, other.action, other.flags || []) : ''}><Go label="Tidy up now" job={job} onClick={() => act.run('inbox', 'scan', ['--apply'])} /></Elsewhere.Provider>}
         </div>
       </div>
       {/* On a phone the sidebar's menu is one dropdown, as Home's is: each section with its icon and what waits there. */}
@@ -116,7 +118,7 @@ export function TidyScreen(p: TidyProps) {
       {!d ? (!p.error && <Empty>Reading…</Empty>) : (
         <Elsewhere.Provider value={other ? jobTitle(other.kind, other.action, other.flags || []) : ''}>
           <Demoted.Provider value={organizing || (!!job && stateOf(job) === 'paused')}><div class="finbody tidybody tidydrop">
-            {tab === 'games' ? <GamesTab d={d} act={act} /> : tab === 'podcasts' ? <PodcastsTab d={d} job={job} act={act} /> : tab === 'overview' || !lib(d, tab) ? <Overview d={d} job={job} act={act} review={p.review} pick={p.pick} placing={p.placing} folders={folders} />
+            {tab === 'games' ? <GamesTab d={d} job={job} act={act} /> : tab === 'podcasts' ? <PodcastsTab d={d} job={job} act={act} /> : tab === 'overview' || !lib(d, tab) ? <Overview d={d} job={job} act={act} review={p.review} pick={p.pick} placing={p.placing} folders={folders} />
               : <LibraryTab kind={tab} d={d} job={job} act={act} review={p.review} reviewError={p.reviewError} reloadReview={p.reloadReview} skip={p.skip} toggle={p.toggle} pick={p.pick} reviewing={p.reviewing} />}
           </div></Demoted.Provider>
         </Elsewhere.Provider>
@@ -130,6 +132,7 @@ type MenuProps = { tab: TidyTab; pick: (t: TidyTab) => void; d: library.TidyUp |
 
 /** How many things wait on you in a library: its rows with a button, as Overview counts them. */
 const waitingIn = (d: library.TidyUp, k: string, act: TidyActions, review: library.TidyBook[] | null, pick: (t: TidyTab) => void) => {
+  if (k === 'games') return d.games?.found && (gamesNow(d)?.to_file || gamesNow(d)?.cut_off) ? 1 : 0;
   const l = lib(d, k);
   return l ? todosFor(l, d, act, review, pick).filter((t) => t.go && !t.away).length : 0;
 };

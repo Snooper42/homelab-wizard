@@ -289,6 +289,14 @@ func TestLibraryKeepsItsRemovalsOnTheHost(t *testing.T) {
 		{"inbox", "discard", []string{"/x/Downloads/Some.Album"}, true},
 		{"inbox", "undo", []string{"0123456789ab"}, true},
 		{"trash", "restore", []string{"music-free-space-1"}, true},
+		// What changes many files at once (the owner, Dec 22).
+		{"music", "finalize", []string{}, true},
+		{"music", "lyrics", []string{}, false},
+		{"books", "apply", []string{}, true},
+		{"movies", "run", []string{}, false},
+		{"tv", "run", []string{}, false},
+		{"audiobooks", "run", []string{}, false},
+		{"inbox", "scan", []string{"--apply"}, false},
 		// What was dropped on the host's window waits there, to be organized there.
 		{"inbox", "organize", []string{"music", "s1", "--apply"}, true},
 	} {
@@ -297,7 +305,7 @@ func TestLibraryKeepsItsRemovalsOnTheHost(t *testing.T) {
 			t.Errorf("TidyRun %v from the other computer: %d %q, want 403 and %q", job[:2], a.status, a.err, companion.HostOnly)
 		}
 	}
-	for _, m := range []string{"TidyPickFolder", "TidyPickMediaFolder", "TidyChooseFiles", "TidyReveal", "TidyStaged", "TidyUnstage"} {
+	for _, m := range []string{"TidyPickFolder", "TidyPickMediaFolder", "TidyChooseFiles", "TidyChooseBios", "TidyReveal", "TidyStaged", "TidyUnstage"} {
 		if a := l.call(t, m, "/x"); a.status != http.StatusForbidden || !a.hostOnly {
 			t.Errorf("%s from the other computer: %d %q, want Only on the Mac", m, a.status, a.err)
 		}

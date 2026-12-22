@@ -117,6 +117,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0103 | The finished install's Ready card, and the sign-in sheet without Update apps' rows, not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0102 | Update apps fetching first and touching only the apps with a new image, and Home's cards when a figure can't be read, not yet seen on the real Mac | Medium | MERGED |
 | ISSUE-0101 | Library's Podcasts page not yet seen with the real Mac's podcasts folder and Audiobookshelf | Low | MERGED |
+| ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | MERGED |
 | ISSUE-0200 | slskd's folder in Needs you, and each album in the apps' folders filed by itself, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0201 | The bank read by itself each day not yet seen on the real Mac with a real SimpleFIN link | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0202 | Games from Downloads filed into RomM's folders, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
@@ -139,6 +140,22 @@ Tested with made-up banks only. To check on the Mac, with the release that has i
 4. On the phone, Finances › Transactions › **Sync now** says how many are new. Finances › Bills & paychecks › Paychecks › **Try a change** shows the year with the change, and Cancel keeps nothing.
 
 Receipt: `ISSUE-0209: pending showed yes/no/bank doesn't say, came in once yes/no, cards figure right yes/no, phone synced yes/no, phone tried a change yes/no`
+
+## ISSUE-0208: Filing games already on the drive for RomM, and its Undo, not yet run on the real games
+
+`homelab media games` lifts games out of franchise folders for RomM, sets whole, with Undo. Proved with made-up libraries only (failed moves, a pulled drive, a run cut off), never on real games or the real exFAT drive.
+
+**Verify on the Mac**, in the homelab folder with the games' drive plugged in:
+
+1. A preview only: `./homelab media games scan`. In a library filed already it ends with *Every game is in place*, or lists a few to file. Nothing moves.
+   Or in the app: Library › Games. With everything in place there is no line about filing; else **Preview** lists the games, and Cancel moves nothing.
+2. `ls -a "$(grep '^MEDIA_ROOT=' .env | cut -d= -f2)/games/.romm-filing"`: `moves.tsv` is there as before, and no `filed-…tsv` is.
+3. `./homelab media games undo` says *There's nothing to undo.* It never offers the filing another script did.
+4. Only if step 1 listed games you agree with: `./homelab media games file --apply`, and answer yes. Then `./homelab media games undo --apply` puts them back.
+
+5. Library › Games › *Platforms*: consoles with their BIOS files say *BIOS complete*. PlayStation 2 is complete with one file.
+
+Receipt: `ISSUE-0208: step 1 ended with ___, moves.tsv still there yes/no, undo offered nothing yes/no, consoles saying BIOS missing: ___`
 
 ## ISSUE-0207: Finances' new Investments line, bills to settle, goals and Your banks, not yet seen on the real plan
 

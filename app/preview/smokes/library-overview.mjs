@@ -453,9 +453,10 @@ export const libraryOverviewSmokes = [
     if (alone.length) throw new Error('an ⓘ on a line of its own: ' + alone.join(', '));
     const shown = await page.$$eval('#tidy button', (bs) => bs.filter((b) => b.checkVisibility()).map((b) => b.textContent.trim()));
     for (const gone of ['Choose files…', 'Undo']) if (shown.includes(gone)) throw new Error(`${gone} is on the web page`);
-    // What any device that may make changes runs goes to the computer, and isn't refused.
-    await page.click('#tidy .tidyneeds li:has-text("Shrink 42 films") button:text-is("Shrink")');
-    await page.waitForFunction(() => (window.__MOCK.calls.TidyRun || 0) > 0 || !document.getElementById('tidySheet').hidden, null, { timeout: 5000 });
+    // What changes many files at once is the Mac's too: said in the row, with no button for it anywhere.
+    const shrink = page.locator('#tidy .tidyneeds li:has-text("Shrink 42 films")');
+    if ((await shrink.locator('.hostonly').textContent())?.trim() !== 'Only on the Mac') throw new Error("Shrink 42 films doesn't say Only on the Mac");
+    for (const gone of ['Shrink', 'Tidy up now']) if (shown.includes(gone)) throw new Error(`${gone} is on the web page`);
     if (await page.evaluate(() => window.__MOCK.refused.length)) throw new Error('refused: ' + await page.evaluate(() => window.__MOCK.refused.join(', ')));
   } })),
   // A wall screen and a device that only looks: no Library (a job changes the computer's drives).

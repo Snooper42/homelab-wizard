@@ -69,7 +69,7 @@ func mediaHomelab(t *testing.T, fx pythonFixture, env ...string) (root, calls st
 	tools := media.ToolsDir(root)
 	_ = os.MkdirAll(tools, 0o755)
 	for _, s := range []string{"music_organizer.py", "music_tidy.py", "books_organizer.py", "books_run.py", "movies_organizer.py", "tv_organizer.py",
-		"audiobook_organizer.py", "comics_organizer.py", "inbox.py", "scrubber.py", "tdarr_setup.py"} {
+		"audiobook_organizer.py", "comics_organizer.py", "games_organizer.py", "inbox.py", "scrubber.py", "tdarr_setup.py"} {
 		_ = os.WriteFile(filepath.Join(tools, s), []byte("# stub\n"), 0o644)
 	}
 	calls = filepath.Join(t.TempDir(), "python-calls.jsonl")
@@ -455,6 +455,28 @@ func TestMediaTickLeavesTheInboxWhenManual(t *testing.T) {
 	}
 	if c := pythonCalls(t, calls); len(c) != 0 {
 		t.Fatalf("swept with manual: %v", c)
+	}
+}
+
+// homelab media games: a scan and a preview hold no lock, filing does, asked first; and it is in the help.
+func TestMediaGames(t *testing.T) {
+	root, calls := mediaHomelab(t, pythonFixture{Lines: []string{`{"type":"result","action":"file","ok":true,"media":"games","applied":true,"filed":2,"to_file":0}`}})
+	if out, code := homelabCmd(t, root, "", "media", "games", "file", "--apply", "--yes"); code != 0 {
+		t.Fatalf("file: %d %s", code, out)
+	}
+	c := pythonCalls(t, calls)
+	if len(c) != 1 || !strings.Contains(fmt.Sprint(c[0]["args"]), "games_organizer.py file --apply") || !strings.Contains(fmt.Sprint(c[0]["args"]), "--yes") {
+		t.Fatalf("ran %+v", c)
+	}
+	rec := media.LoadRecord(root)
+	if rec.Last["games"]["file"].At.IsZero() || len(rec.Activity) != 1 || rec.Activity[0].Text != "Games filed for RomM" {
+		t.Errorf("the record: %+v", rec)
+	}
+	if out, code := homelabCmd(t, root, "", "media", "games", "tidy"); code == 0 || !strings.Contains(out, "file, scan, status, undo") {
+		t.Errorf("an unknown action: %d %s", code, out)
+	}
+	if out, _ := homelabCmd(t, root, "", "media", "help"); !strings.Contains(out, "games       scan") {
+		t.Errorf("not in the help: %s", out)
 	}
 }
 

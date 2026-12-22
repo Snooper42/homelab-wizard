@@ -35,6 +35,12 @@ export interface TidyActions {
   stop: (pause?: boolean) => void;
   /** Choose files…: the system's picker, what it chose staged to organize. */
   choose?: () => void;
+  /** Add BIOS files: the system's picker (a zip, or a folder), then the ones RomM knows are copied in; none on the mirror. */
+  addBios?: (zip: boolean) => void;
+  /** Connect RomM: its page opens to be told yes, then it looks again by itself; none on the mirror. */
+  connectRomm?: () => void;
+  /** RomM's page is open, waiting for the yes. */
+  rommWaits?: boolean;
   /** Takes one staged file off (its ×). */
   unstage?: (id: string) => void;
   /** Organize N files: files the staged IDs into a library (inbox.py organize). */
@@ -92,6 +98,10 @@ export interface TidyConfirm {
   lead: string;
   steps?: string[];
   keep?: string[];
+  /** What it does, listed under headings (the games to file, by console), in a box that scrolls. */
+  groups?: { name: string; n: string; rows: { name: string; sub: string }[] }[];
+  /** Only the Mac itself can do it: the list to read, and no button. */
+  onHost?: boolean;
   action: string;
   /** Asks for a second click, for what can't be undone from here. */
   twice?: boolean;

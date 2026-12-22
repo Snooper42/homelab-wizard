@@ -107,12 +107,40 @@ func (a *App) TidyUnstage(id string) []TidyStaged {
 	return out
 }
 
+// chosenBios is the folder or zip TidyChooseBios last picked (staged.mu keeps it).
+var chosenBios string
+
+// TidyChooseBios is Add BIOS files…: the system's picker, for a zip or else a folder. It answers whether one was
+// picked; the job then asks for it as library.ChosenBios.
+func (a *App) TidyChooseBios(zip bool) (bool, error) {
+	var p string
+	var err error
+	if zip {
+		p, err = fileDialog(a.ctx, runtime.OpenDialogOptions{Title: "Choose a zip with BIOS files in it", Filters: []runtime.FileFilter{{DisplayName: "Zip files", Pattern: "*.zip"}}})
+	} else {
+		p, err = directoryDialog(a.ctx, runtime.OpenDialogOptions{Title: "Choose a folder with BIOS files in it"})
+	}
+	if err != nil || p == "" {
+		return false, err
+	}
+	staged.mu.Lock()
+	chosenBios = p
+	staged.mu.Unlock()
+	return true, nil
+}
+
 // stagedPaths are the paths of the IDs, in order; an ID not waiting is an
 // error, as is none.
 func stagedPaths(ids []string) ([]string, error) {
 	staged.mu.Lock()
 	defer staged.mu.Unlock()
 	var out []string
+	if len(ids) == 1 && ids[0] == library.ChosenBios {
+		if chosenBios == "" {
+			return nil, errStagedGone
+		}
+		return []string{chosenBios}, nil
+	}
 	for _, id := range ids {
 		i := slices.IndexFunc(staged.items, func(s stagedItem) bool { return s.ID == id })
 		if i < 0 {

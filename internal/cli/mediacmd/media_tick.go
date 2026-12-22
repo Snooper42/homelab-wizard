@@ -3,12 +3,15 @@ package mediacmd
 import (
 	"context"
 	"errors"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
 	"github.com/Snooper42/homelab-wizard/internal/media"
+	"github.com/Snooper42/homelab-wizard/internal/romm"
 )
 
 // Tidy Up's timetable, run by the agent every minute.
@@ -19,6 +22,8 @@ const (
 	// episode is asked for soon after it comes out, and a podcast whose
 	// auto-download Audiobookshelf turned off is put back the same day.
 	podcastsEvery = 30 * time.Minute
+	// Games are looked over once a day (the scan moves nothing), so Library says what there is to file by itself.
+	gamesEvery = 24 * time.Hour
 )
 
 // mediaTick is the agent's minute for Tidy Up: the inbox when Downloads
@@ -63,6 +68,12 @@ func (h *Cmd) mediaTick(ctx context.Context) error {
 			errs = append(errs, err)
 		}
 	}
+	if gamesDue(media.Library(env, home, "games"), now, rec.Last["games"]) {
+		if err := h.mediaEngine(ctx, "games", "scan", nil); err != nil && !errors.Is(err, media.ErrBusy) {
+			errs = append(errs, err)
+		}
+	}
+	_ = romm.Look(ctx, h.Root, env) // what it was owed while it was stopped, or scanning
 	h.restTdarr(ctx, env, home, now)
 	h.rescueStalled(ctx, env, now) // before the rest: a rescued download is no longer pending
 	h.mediaHealth(ctx, env, now)   // while they are up: a resting app says nothing
@@ -98,6 +109,18 @@ func mediaRoom(root, home string, env map[string]string, now time.Time) media.Ro
 // can't read its podcasts), and the last look was half an hour ago.
 func podcastsDue(env map[string]string, now, last time.Time) bool {
 	return strings.TrimSpace(env["AUDIOBOOKSHELF_API_KEY"]) != "" && now.Sub(last) >= podcastsEvery
+}
+
+// gamesDue: a day since Games was last read (a filing and its Undo read it too), and RomM's
+// games are there. A drive that's away is left alone until it's back.
+func gamesDue(folder string, now time.Time, last map[string]media.Run) bool {
+	for action, r := range last {
+		if action != "bios" && now.Sub(r.At) < gamesEvery {
+			return false
+		}
+	}
+	fi, err := os.Stat(filepath.Join(folder, "roms"))
+	return err == nil && fi.IsDir()
 }
 
 // inboxDue is whether the agent sweeps the watched folders now, by

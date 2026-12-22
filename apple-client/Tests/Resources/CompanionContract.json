@@ -111,6 +111,8 @@
         "FinancesPlaidCheck",
         "FinancesPlaidDisconnect",
         "TidyChooseFiles",
+        "TidyChooseBios",
+        "TidyConnectRomm",
         "TidyPickFolder",
         "TidyPickMediaFolder",
         "TidyReveal",
@@ -137,7 +139,10 @@
         "trash restore",
         "inbox organize",
         "comics file",
-        "comics undo"
+        "comics undo",
+        "games file",
+        "games undo",
+        "games bios"
       ]
     }
   },
