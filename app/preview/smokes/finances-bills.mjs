@@ -244,7 +244,7 @@ export const financesBillsSmokes = [
     // spending without them, left over after them, and saved as a share of the pay with the 401(k) in, ($683 + $397) of
     // ($7,058 + $397), 14%.
     const flow = (await page.textContent('.fx-dash .fx-flow', { timeout: 5000 })).replace(/\s+/g, '');
-    for (const want of ['+$1,110', 'Spending$5,265', 'Saved14%']) if (!flow.includes(want)) throw new Error(`Cash flow, ${want}: ${flow}`);
+    for (const want of ['+$1,110', 'Spent$5,265', 'Saved14%']) if (!flow.includes(want)) throw new Error(`Cash flow, ${want}: ${flow}`);
     await finTab(page, 'Recurring', { timeout: 5000 });
     await page.click('#finRoot .fx-payments .seg button:has-text("Spending")');
     const names = await page.$$eval('.fx-payments li', (lis) => lis.map((li) => li.querySelector('.grow > strong')?.textContent));
@@ -481,7 +481,7 @@ export const financesBillsSmokes = [
     // Alex's 26 checks a year and Jordan's 12 into checking: $600 of card spending each, $1,900 a month, not the $1,200 of card
     // payments. A typical month is said on the Dashboard's Cash flow (F12: not on Recurring too).
     const spent = (await page.textContent('.fx-dash .fx-flow', { timeout: 5000 })).replace(/\s+/g, '');
-    if (!spent.includes('Spending$5,965')) throw new Error(`Spent: ${spent}`);
+    if (!spent.includes('Spent$5,965')) throw new Error(`Spent: ${spent}`);
     await finTab(page, 'Recurring');
     await page.waitForSelector('.fx-payments li:has-text("Chase Freedom"):has-text("With each paycheck · the card\'s balance")', { timeout: 5000 });
     await page.click('.fx-payments li:has-text("Chase Freedom") button');

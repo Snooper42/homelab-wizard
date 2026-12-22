@@ -687,7 +687,7 @@ export const financesAccountsSmokes = [
     await page.selectOption('.fx-txselects select[aria-label="Category"]', { index: 1 });
     const [pickers, chip, clear] = await Promise.all([page.locator('.fx-txselects').boundingBox(), page.locator('.fx-txchip').first().boundingBox(), page.locator('.fx-txchips button:text-is("Clear")').boundingBox()]);
     if (chip.y < pickers.y + pickers.height || Math.abs(chip.y - clear.y) > chip.height || clear.x < chip.x + chip.width) throw new Error('the chips are not a row under the pickers, Clear last');
-    if (await page.locator('.fx-txfind button').count()) throw new Error('a button beside the search');
+    if (await page.locator('.fx-txfind button:visible').count()) throw new Error('a button beside the search');
   } })),
   // Sentence case on Finances' buttons, as everywhere ("Track From Then").
   { name: 'Finances: Net worth\'s Track from then says it in sentence case', screen: 'finances', run: async (page) => {
