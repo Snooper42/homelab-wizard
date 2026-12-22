@@ -7,6 +7,19 @@ import { acctForm, finAdd, finCardPage, finTab } from '../fixtures/steps-finance
 
 export const financesLogosSmokes = [
   // A form opens with the logo picked in view, however far down the list it is.
+  // A bank, broker or lender no logo is drawn for: a coloured mark of its own, never a grey icon; a listed one keeps its logo.
+  { name: 'Finances: every financial institution has a logo, one not listed a coloured mark', screen: 'finances', mock: { finances: { ...finances, plan: { ...finances.plan, accounts: [...finances.plan.accounts,
+    { id: 'u1', name: 'Pinewood Teachers Union', kind: 'savings', balance: 100 }, { id: 'u2', name: 'Harbor Street Lending', kind: 'loan', balance: 100 },
+    { id: 'u3', name: 'Fidelity Rollover', kind: 'retirement', balance: 100 }, { id: 'u4', name: 'Amex Blue', kind: 'card', balance: 100 }] } } }, run: async (page) => {
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    const mark = (name) => page.locator(`#finRoot li:has-text("${name}") .fmark`).first();
+    for (const name of ['Pinewood Teachers Union', 'Harbor Street Lending']) {
+      await mark(name).waitFor({ timeout: 5000 });
+      const cls = await mark(name).getAttribute('class');
+      if (!/\bstock\b/.test(cls) || /\bicon\b/.test(cls)) throw new Error(`${name} is drawn as ${cls}`);
+    }
+    for (const name of ['Fidelity Rollover', 'Amex Blue']) if (!/\bart\b/.test(await mark(name).getAttribute('class'))) throw new Error(name + ' has no logo');
+  } },
   { name: 'Finances: a form opens with its logo picked in view', screen: 'finances', run: async (page) => {
     await finTab(page, 'Net worth', { timeout: 5000 });
     await acctForm(page, '#finRoot .fx-owelist .rowopen:has(strong:text-is("Mortgage"))');
@@ -68,7 +81,7 @@ export const financesLogosSmokes = [
   { name: 'Finances: an account picks its logo from its name, a car from its model', screen: 'finances', mock: { finances: { ...finances, plan: { ...finances.plan, accounts: [...finances.plan.accounts, { id: 'cx5', name: '2021 CX-5', kind: 'car', balance: 21000 }, { id: 'fund', name: 'Model 3 fund', kind: 'savings', balance: 900 }] } } }, run: async (page) => {
     await finTab(page, 'Net worth', { timeout: 5000 });
     await page.waitForSelector('.fx-ownlist li:has-text("2021 CX-5") .fmark.logo', { timeout: 5000 });
-    if (await page.$('.fx-ownlist li:has-text("Model 3 fund") .fmark.logo')) throw new Error('a savings account took a car make from a model name');
+    if (await page.$('.fx-ownlist li:has-text("Model 3 fund") .fmark.logo:not(.stock)')) throw new Error('a savings account took a car make from a model name');
     const picked = () => page.textContent('#finSheet .brandgrid button[aria-checked=true] > span:not(.fmark)');
     for (const [kind, name, want] of [['Checking', 'Chase Checking', 'Chase'], ['Credit card', 'Amex Platinum', 'American Express'], ['Retirement', 'Fidelity 401(k)', 'Fidelity'], ['Savings', 'BofA Savings', 'Bank of America'], ['Car', 'Ford F-150', 'Ford'], ['Car', 'My CX-5', 'Mazda']]) {
       await finAdd(page, 'Add an account');
