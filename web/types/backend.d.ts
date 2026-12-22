@@ -1317,6 +1317,10 @@ declare namespace library {
     last?: Record<string, media.Run>;
     romm?: string;
   }
+  interface TidyGap {
+    season: number;
+    episodes: number[];
+  }
   interface TidyGenre {
     name: string;
     count: number;
@@ -1374,6 +1378,9 @@ declare namespace library {
     format?: string;
     lyrics?: number;
     art?: string;
+    genre?: string;
+    minutes?: number;
+    missing?: library.TidyGap[];
   }
   interface TidyItemFile {
     name: string;

@@ -2,6 +2,7 @@ package library
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -140,6 +141,57 @@ func TestItemDetailStaysInside(t *testing.T) {
 		if _, err := Item(root, "music", bad); err == nil {
 			t.Errorf("%q was read", bad)
 		}
+	}
+}
+
+// What an item's page says beyond its files: a film's picture, length and genre, a show's missing episodes, an
+// album's lyrics as the table counts them.
+func TestItemDetailSaysWhatItIsAndWhatIsMissing(t *testing.T) {
+	root, media := collectionHome(t)
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // Windows' home
+	heat, extra := filepath.Join(media, "movies", "Heat (1995)", "Heat (1995).mkv"), filepath.Join(media, "movies", "Heat (1995)", "extras", "Trailer.mkv")
+	loose, episode := filepath.Join(media, "movies", "Ronin (1998).mkv"), filepath.Join(media, "tv", "Severance", "Season 01", "S01E01.mkv")
+	airbag, word := filepath.Join(media, "music", "Radiohead", "OK Computer (1997)", "01 Airbag.flac"), filepath.Join(media, "music", "Radiohead", "OK Computer (1997)", "02 Lucky.flac")
+	for _, p := range []string{heat, extra, loose, episode, airbag, word} {
+		touch(t, p, time.Hour)
+	}
+	put := func(name string, v any) {
+		t.Helper()
+		_ = os.MkdirAll(filepath.Join(home, ".homelab-media"), 0o755)
+		data, _ := json.Marshal(v)
+		if err := os.WriteFile(filepath.Join(home, ".homelab-media", name), data, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	put("movies.json", map[string]any{"files": map[string]any{heat: map[string]any{"height": 1600, "duration": 10212.4}, extra: map[string]any{"height": 480, "duration": 90}}, "unreadable": []string{loose}})
+	put("genres-movies.json", map[string]string{"Heat (1995)": "Crime"})
+	put("lyrics-songs.json", map[string]string{airbag: "synced", word: "none"})
+	if d, err := Item(root, "movies", "Heat (1995)"); err != nil || d.Quality != "4K" || d.Minutes != 170 || d.Genre != "Crime" || d.Unreadable || d.Missing != nil {
+		t.Errorf("Heat: %+v %v", d, err)
+	}
+	if d, err := Item(root, "movies", "Ronin (1998).mkv"); err != nil || !d.Unreadable || d.Quality != "" || d.Minutes != 0 || d.Genre != "" {
+		t.Errorf("one that won't open: %+v %v", d, err)
+	}
+	if d, err := Item(root, "music", "Radiohead/OK Computer (1997)"); err != nil || d.Lyrics != 1 || !d.LyricsKnown {
+		t.Errorf("lyrics kept in the song: %+v %v", d, err)
+	}
+	if d, err := Item(root, "tv", "Severance"); err != nil || d.Missing != nil || d.Minutes != 0 {
+		t.Errorf("a show never scanned: %+v %v", d, err)
+	}
+}
+
+func TestMissingFromOneShow(t *testing.T) {
+	var result map[string]any
+	if err := json.Unmarshal([]byte(`{"missing_list":[{"show":"Severance","season":2,"episodes":[3,4]},{"show":"Bluey","season":1,"episodes":[9]},{"show":"Severance","season":null,"episodes":[7]},{"show":"Severance","season":0,"episodes":[]},4]}`), &result); err != nil {
+		t.Fatal(err)
+	}
+	if got := fmt.Sprint(missingFrom(result, "Severance", "Severance")); got != "[{2 [3 4]} {-1 [7]}]" {
+		t.Error(got)
+	}
+	if got := missingFrom(result, "Bluey (2018)", "Bluey"); len(got) != 1 || missingFrom(result, "", "") != nil || missingFrom(nil, "x", "x") != nil {
+		t.Errorf("%v", got)
 	}
 }
 
@@ -407,10 +459,7 @@ func TestPictureOf(t *testing.T) {
 			t.Errorf("%d lines: %q, not %q", h, got, want)
 		}
 	}
-	type file = struct {
-		Status string
-		Height int
-	}
+	type file = videoFacts
 	rec := videoRecord{Files: map[string]file{"a": {Height: 720}, "b": {Height: 720}, "c": {Height: 2160}, "e": {Height: 480}}, shut: map[string]bool{"d": true}}
 	for _, c := range []struct {
 		videos string

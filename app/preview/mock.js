@@ -680,7 +680,8 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
         : kind === 'tv' ? [1, 2].flatMap((s) => Array.from({ length: 6 }, (_, i) => ({ name: `Season 0${s}/${base} - S0${s}E0${i + 1}.mkv`, size: 1.4e9 })))
         : [{ name: `${base}.${kind === 'books' ? 'epub' : 'mkv'}`, size: kind === 'books' ? 2.1e6 : 18.4e9 }];
       const format = { music: 'FLAC', books: 'EPUB' }[kind] || 'MKV';
-      return later({ id, title: base, added: 0, folder: `/Users/sam/Hobbies/${kind}/${id}`, files, size: files.reduce((t, f) => t + f.size, 0), format, art: window.__tidyCover(kind, id), cover: true, ...(kind === 'music' ? { lyrics: 9 } : {}) });
+      return later({ id, title: base, added: 0, folder: `/Users/sam/Hobbies/${kind}/${id}`, files, size: files.reduce((t, f) => t + f.size, 0), format, art: window.__tidyCover(kind, id), cover: true, ...(kind === 'music' ? { lyrics: 9 } : {}), ...(kind === 'movies' ? { quality: '4K', minutes: 170, genre: 'Crime' } : {}),
+        ...(kind === 'tv' ? { quality: '1080p', genre: 'Drama', missing: [{ season: 1, episodes: [7, 8, 9, 12] }, { season: 0, episodes: [2] }] } : {}) });
     },
     TidyItemCovers: (kind, ids) => { (M.tidyCoverCalls ??= []).push([kind, ids]); return later(Object.fromEntries(ids.map((id) => [id, window.__tidyCover(kind, id)]))); },
     // Send a book: who it can go to (M.tidyReaders, or M.noReaders: Calibre-Web not set up for it), each piece kept in M.sentPieces

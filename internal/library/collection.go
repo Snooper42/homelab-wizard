@@ -108,10 +108,21 @@ type TidyItemDetail struct {
 	Size   int64          `json:"size"`
 	// Format is the kind of file most of them are ("FLAC", "MKV", "EPUB").
 	Format string `json:"format,omitempty"`
-	// Lyrics is how many tracks have lyrics beside them (.lrc); music only.
+	// Lyrics is how many tracks have lyrics, beside them (.lrc) or in them, as the table counts them; music only.
 	Lyrics int `json:"lyrics,omitempty"`
 	// Art is its cover, large enough for its page, as a data: URL; "" with none.
 	Art string `json:"art,omitempty"`
+	// Genre is its genre, once its library's were counted; Minutes how long a film lasts, from the last scan.
+	Genre   string `json:"genre,omitempty"`
+	Minutes int    `json:"minutes,omitempty"`
+	// Missing is the episodes the last scan found missing from a show, a season each.
+	Missing []TidyGap `json:"missing,omitempty"`
+}
+
+// TidyGap is a season's missing episodes: Season 0 is the specials, -1 a show numbered without seasons.
+type TidyGap struct {
+	Season   int   `json:"season"`
+	Episodes []int `json:"episodes"`
 }
 
 var (
@@ -429,12 +440,15 @@ var narrows = []string{"quality:4K", "quality:1080p", "quality:720p", "quality:S
 // videoRecord is the film or TV engine's record: its word on each video it has read (lean, bloated, queued,
 // failed) and its picture's height, by path; and the videos its last read couldn't open.
 type videoRecord struct {
-	Files map[string]struct {
-		Status string
-		Height int
-	} `json:"files"`
-	Unreadable []string `json:"unreadable"`
+	Files      map[string]videoFacts `json:"files"`
+	Unreadable []string              `json:"unreadable"`
 	shut       map[string]bool
+}
+
+type videoFacts struct {
+	Status   string
+	Height   int
+	Duration float64 // seconds
 }
 
 // videoStates is the engine's own record, read only.
@@ -553,6 +567,32 @@ func missingShows(result map[string]any) map[string]bool {
 			if show, ok := m["show"].(string); ok {
 				out[show] = true
 			}
+		}
+	}
+	return out
+}
+
+// missingFrom is what the last TV scan found missing from one show, by its folder's name or its title.
+func missingFrom(result map[string]any, id, title string) (out []TidyGap) {
+	list, _ := result["missing_list"].([]any)
+	for _, g := range list {
+		m, _ := g.(map[string]any)
+		show, _ := m["show"].(string)
+		if show == "" || show != id && show != title {
+			continue
+		}
+		gap := TidyGap{Season: -1}
+		if n, ok := m["season"].(float64); ok {
+			gap.Season = int(n)
+		}
+		eps, _ := m["episodes"].([]any)
+		for _, e := range eps {
+			if n, ok := e.(float64); ok {
+				gap.Episodes = append(gap.Episodes, int(n))
+			}
+		}
+		if len(gap.Episodes) > 0 {
+			out = append(out, gap)
 		}
 	}
 	return out
@@ -890,6 +930,23 @@ func itemPath(root, kind, id string) (string, error) {
 	return p, nil
 }
 
+// pictured fills in what the film or TV engine's record knows of its videos: their picture, whether one wouldn't
+// open, and how long a film is.
+func (d *TidyItemDetail) pictured(home, kind string, videos []string) {
+	if kind != "movies" && kind != "tv" {
+		return
+	}
+	rec := videoStates(home, kind)
+	d.Quality, d.Unreadable = pictureOf(videos, rec)
+	if kind == "movies" {
+		longest := 0.0 // its extras are shorter
+		for _, v := range videos {
+			longest = max(longest, rec.Files[v].Duration)
+		}
+		d.Minutes = int(longest/60 + 0.5)
+	}
+}
+
 // Item is one item's page: its files, size and format, read from its folder.
 func Item(root, kind, id string) (TidyItemDetail, error) {
 	p, err := itemPath(root, kind, id)
@@ -903,7 +960,12 @@ func Item(root, kind, id string) (TidyItemDetail, error) {
 	d := TidyItemDetail{Folder: p, Files: []TidyItemFile{}}
 	d.ID, d.Added = id, fi.ModTime().Unix()
 	d.Title, d.Sub = titleYear(strings.TrimSuffix(filepath.Base(p), filepath.Ext(p)))
+	home, _ := os.UserHomeDir()
+	if kind == "movies" || kind == "tv" || kind == "books" {
+		d.Genre = itemGenres(home, kind)[id]
+	}
 	if !fi.IsDir() {
+		d.pictured(home, kind, []string{p})
 		d.Files = append(d.Files, TidyItemFile{Name: fi.Name(), Size: fi.Size()})
 		d.Size, d.Format = fi.Size(), strings.ToUpper(strings.TrimPrefix(filepath.Ext(p), "."))
 		return d, nil
@@ -911,6 +973,7 @@ func Item(root, kind, id string) (TidyItemDetail, error) {
 	d.Art = coverData(itemCover(root, kind, id, pageEdge))
 	d.Cover = d.Art != ""
 	exts := map[string]int{}
+	var videos []string
 	lrc := map[string]bool{}
 	_ = filepath.WalkDir(p, func(path string, e os.DirEntry, err error) error {
 		if err != nil {
@@ -945,6 +1008,9 @@ func Item(root, kind, id string) (TidyItemDetail, error) {
 		} else {
 			d.More++
 		}
+		if slices.Contains(videoExts, x) {
+			videos = append(videos, path)
+		}
 		if slices.Contains(audioExts, x) || slices.Contains(videoExts, x) || x == ".epub" || x == ".pdf" || x == ".mobi" || x == ".azw3" || x == ".cbz" || x == ".cbr" {
 			exts[x]++
 		}
@@ -952,11 +1018,18 @@ func Item(root, kind, id string) (TidyItemDetail, error) {
 	})
 	if kind == "music" {
 		// Counted once every file is read: a track's .lrc can come before or after it.
+		tracks := map[string]bool{}
 		for _, f := range d.Files {
-			if slices.Contains(audioExts, strings.ToLower(filepath.Ext(f.Name))) && lrc[filepath.Join(p, strings.TrimSuffix(filepath.FromSlash(f.Name), filepath.Ext(f.Name)))] {
-				d.Lyrics++
+			if slices.Contains(audioExts, strings.ToLower(filepath.Ext(f.Name))) {
+				path := filepath.Join(p, filepath.FromSlash(f.Name))
+				tracks[path] = lrc[strings.TrimSuffix(path, filepath.Ext(path))]
 			}
 		}
+		d.Lyrics, d.LyricsKnown = lyricsOf(tracks, lyricWords(home))
+	}
+	d.pictured(home, kind, videos)
+	if kind == "tv" {
+		d.Missing = missingFrom(media.LoadRecord(root).Last[kind]["scan"].Result, id, d.Title)
 	}
 	best := 0
 	for x, n := range exts {

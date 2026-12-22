@@ -309,6 +309,22 @@ export const libraryOverviewSmokes = [
     const row = await page.$eval('#tidy .tidymusictable .tidytr.opens', (r) => ({ cells: [...r.children].filter((c) => c.checkVisibility()).length, name: r.querySelector('.t').getBoundingClientRect().width, by: r.querySelector('.t').dataset.by, under: getComputedStyle(r.querySelector('.t'), '::after').display }));
     if (row.cells !== 3 || row.name < 180 || !row.by || row.under !== 'block') throw new Error('an album on a phone: ' + JSON.stringify(row));
   } },
+  { name: 'Library: a film’s page says its picture and length, a show’s which episodes are missing', screen: 'tidy', run: async (page) => {
+    await tidyTab(page, 'Movies');
+    await page.locator('#tidy .tidyfilmtable .tidyopen').first().click({ timeout: 5000 });
+    await page.waitForSelector('#tidyItem .tidyitemfacts:has-text("4K · 2 h 50 min · Crime · MKV")', { timeout: 5000 });
+    if (await page.locator('#tidyItem .warn, #tidyItem .tidyitemgaps').count()) throw new Error('a warning on a film with nothing wrong');
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => { window.__MOCK.tidyItem = { 'Dune: Part Two (2024)': { id: 'x', title: 'Dune: Part Two', added: 0, folder: '/x', files: [{ name: 'Dune.mkv', size: 1 }], size: 1, format: 'MKV', unreadable: true } }; });
+    await page.locator('#tidy .tidyfilmtable .tidyopen:text-is("Dune: Part Two")').click();
+    await page.waitForSelector('#tidyItem p.warn:text-is("This video won’t open")', { timeout: 5000 });
+    await page.keyboard.press('Escape');
+    await tidyTab(page, 'TV');
+    await page.locator('#tidy .tidytvtable .tidyopen').first().click({ timeout: 5000 });
+    await page.waitForSelector('#tidyItem .tidyitemgaps li', { timeout: 5000 });
+    const gaps = await page.$$eval('#tidyItem .tidyitemgaps li', (ls) => ls.map((l) => [...l.children].map((c) => c.textContent)));
+    if (JSON.stringify(gaps) !== JSON.stringify([['Season 1', 'Missing 7–9, 12'], ['Specials', 'Missing 2']])) throw new Error(JSON.stringify(gaps));
+  } },
   { name: 'Library: an album opens with its tracks and Navidrome; one that is gone says so', screen: 'tidy', mock: { status: { ...status, apps: [...status.apps.filter((a) => a.id !== 'navidrome'), { id: 'navidrome', name: 'Navidrome', category: 'Media', state: 'running', url: 'http://localhost:4533' }] } }, run: async (page) => {
     await tidyTab(page, 'Music');
     // From the keyboard: the name is a button.

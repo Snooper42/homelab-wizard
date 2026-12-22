@@ -138,6 +138,11 @@
 .tidyitemfiles li > span:first-child { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .tidyitemfiles li > .muted { flex:none; font-variant-numeric:tabular-nums; }
 .tidyitemfiles .tidyitemdir { font-weight:600; }
+#tidyItem p.warn { margin:0 0 12px; }
+.tidyitemgaps { list-style:none; margin:0 0 12px; padding:4px 12px; border:1px solid var(--line); border-radius:10px; font-size:13px; }
+.tidyitemgaps li { display:flex; justify-content:space-between; gap:12px; padding:7px 0; }
+.tidyitemgaps li + li { border-top:1px solid var(--line); }
+.tidyitemgaps .warn { text-align:right; }
 #tidyItem .actions { margin:16px 0 0; }
 .tidyitemall { margin:10px 0 0; }
 @media (max-width: 700px) {
