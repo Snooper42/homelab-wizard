@@ -445,7 +445,7 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
           </>}>
           {!!all.length && <div class="fx-txfilters" role="search" aria-label="Find transactions">
             <div class="fx-txfind">
-              <input type="search" class="fx-txsearch" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} placeholder="Search payee, category, amount, day" title="&gt;100 finds $100 and more, &lt;20 finds $20 and less" aria-label="Search transactions" />
+              <input type="search" class="fx-txsearch" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} placeholder="Search payee, category, amount, day" title="By amount too: &gt;100 or &lt;20" aria-label="Search transactions" />
               <button type="button" class="small fx-txfilterbtn" aria-expanded={filters} aria-controls="fxTxFilters" onClick={() => setFilters(!filters)}>Filters</button>
               {!!bareCount && <button type="button" class="small fx-txbare" aria-pressed={bare} onClick={() => { setBare(!bare); setCategory(''); }}>Uncategorized <span class="fx-sub">{bareCount.toLocaleString('en-US')}</span></button>}
             </div>
