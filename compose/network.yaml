@@ -77,6 +77,7 @@ services:
       memory: 200
       dump: sqlite:/data/database.sqlite
       pin: Carries the CrowdSec bouncer; pulling the upstream image would silently drop it
+      releases: NginxProxyManager/nginx-proxy-manager
       name: Nginx Proxy Manager
       login: [NPM_API_EMAIL, NPM_API_PASSWORD]
       category: network

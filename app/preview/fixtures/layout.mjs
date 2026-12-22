@@ -9,12 +9,13 @@ import { finTab } from './steps-finances.mjs';
 import { tidyTab } from './steps-library.mjs';
 import { mirrorMock, noHomelab } from './mirror.mjs';
 // Update apps' layout plan: Immich with a known newer release (on its v3 line), Tailscale whose version isn't labelled
-// (folded, no row), the rest up to date or not known, one held.
+// (folded, no row), the rest up to date or not told, one held.
 const layoutUpdatePlan = { apps: [
   { id: 'immich', name: 'Immich', news: 'new', running: 'v3.4.3', newest: 'v3.4.4', releases: 1, page: 'https://github.com/immich-app/immich/releases' },
   { id: 'tailscale', name: 'Tailscale', news: 'newer', newest: 'v1.106.7', page: 'https://github.com/tailscale/tailscale/releases' },
   ...['vikunja', 'mealie', 'navidrome', 'jellyfin', 'vaultwarden', 'paperless', 'ntfy', 'audiobookshelf', 'calibre-web', 'komga'].map((id) => ({ id, name: id, news: 'current' })),
   { id: 'couchdb', name: 'CouchDB', news: '' },
+  { id: 'tdarr', name: 'Tdarr', news: '', image: 'ready' },
 ], held: [{ id: 'sonarr', name: 'Sonarr' }] };
 // Opens every pop-up it finds on the screen and says which is cut off, out of the window, covered, or far from what opened it.
 const popupsWhole = async () => {

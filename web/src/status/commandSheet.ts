@@ -12,7 +12,7 @@ import { loadStatus, offerUndo, pending, refreshUnkept, setPending } from '../sc
 import { Buttons, mountSheet, PhoneCode, type SheetButton, type SignInGroup, type SignInRow, SignIns } from '../sheets/Sheet';
 import { ReleaseNotes } from './ReleaseNotes';
 import { type FixRow, FixRows, fixLabel, fixRows } from './FixRows';
-import { type UpdateView, UpdateRows, updateView } from './UpdateRows';
+import { afterUpdate, type UpdateView, UpdateRows, updateView } from './UpdateRows';
 import { afterCleanup, type CleanupRow, CleanupRows, cleanupRows } from './CleanupRows';
 import { pageOpener } from './actions';
 import { versionOf } from '../page/words';
@@ -351,8 +351,8 @@ export function updatedNames(log: string): string[] {
   return line.slice('Updated: '.length).replace(/\.$/, '').split(', ').map((e) => e.replace(/ \(a newer build\)$/, '').replace(/ \S+ → \S+$/, ''));
 }
 
-// Update apps (the owner, Dec 19: "Hideous"; the Fix it sheet's way): a row per app with a newer release, what it
-// runs → the newest, What's new on its right; the rest folded in a count; the held in a line. Update all runs
+// Update apps (the owner, Dec 19: "Hideous"; the Fix it sheet's way): a row per app with an update ready, what it
+// runs → the newest where known, What's new on its right; the rest folded in a count; the held in a line. Update all runs
 // homelab update --all --apply, its log under Show details; then each row says Updated or Not updated · Logs.
 export async function updateFlow() {
   if (sheetBusy()) return;
@@ -406,8 +406,7 @@ export async function updateFlow() {
     // Done, the bar goes (the title and rows say it); a failure keeps it, red, with where to look.
     cliProgress(failed ? 'failed' : null);
     const moved = updatedNames(log.textContent || '');
-    const done = { ...view, rows: view.rows.map((r) => ({ ...r, state: moved.includes(r.name) ? 'updated' as const : 'same' as const })) };
-    draw(done);
+    draw(afterUpdate(view, moved));
     $('cliTitle').textContent = moved.length ? `Updated ${moved.length} ${moved.length === 1 ? 'app' : 'apps'}` : 'Nothing updated';
     cliButtons([{ label: 'Done', primary: true, onClick: close }]);
     loadStatus();
