@@ -81,7 +81,8 @@ func TestCheckNowClearsAWarningFixedSinceTheLastRun(t *testing.T) {
 func TestCheckNowRepeatsNoAlertAndConfirmsNothing(t *testing.T) {
 	quietDesktop(t)
 	clitest.FakeDocker(t, vaultwarden("unhealthy"))
-	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=", "AUTO_HEAL=false")
+	// No word of the disk of the machine the test runs on, which may well be getting full.
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=", "AUTO_HEAL=false", "DISK_WARN_PERCENT=0")
 	for range 2 {
 		homelabCmd(t, root, "", "watchdog")
 	}
@@ -102,7 +103,7 @@ func TestCheckNowRepeatsNoAlertAndConfirmsNothing(t *testing.T) {
 	// A new failure: seen once by the schedule, then Check now twice.
 	quietDesktop(t)
 	calls := clitest.FakeDocker(t, vaultwarden("unhealthy"))
-	fresh, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	fresh, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=", "DISK_WARN_PERCENT=0")
 	homelabCmd(t, fresh, "", "watchdog")
 	for range 2 {
 		homelabCmd(t, fresh, "", "watchdog", "--now", "--quiet")
