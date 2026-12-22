@@ -92,6 +92,8 @@ const comicsFiled = comicsTidy({ stage: 'filed', last: { scan: comicsScan({}, 3)
 // Games to file (the engine's own result, tools/media/games_organizer.py): some kept by series, one in two files, more than
 // it lists, and one whose name is taken; then filed, with Undo; and a filing cut off part-way.
 const gamesStand = (more = {}) => ({ to_file: 0, games: 1342, platforms: [{ folder: 'gba', name: 'Game Boy Advance', games: 251, to_file: 0 }, { folder: 'psx', name: 'PlayStation', games: 288, to_file: 0 }], moves: [], look: [], cut_off: false, can_undo: false, ...more });
+const gamesBios = [{ folder: 'psx', state: 'complete', have: 3, of: 1, missing: [] }, { folder: 'gba', state: 'part', have: 0, of: 1, missing: ['gba_bios.bin'] },
+  { folder: 'dc', state: 'part', have: 1, of: 3, missing: ['dc_flash.bin', 'naomi_boot.bin'] }, { folder: 'ps2', state: 'missing', have: 0, of: 1, missing: ['ps2-0200a-20040614.bin'] }];
 const gamesPlan = { to_file: 212, platforms: [{ folder: 'gba', name: 'Game Boy Advance', games: 251, to_file: 210 }, { folder: 'psx', name: 'PlayStation', games: 288, to_file: 2 }],
   moves: [...Array.from({ length: 198 }, (_, i) => ({ name: `Mario Party Advance ${i + 1} (USA)`, platform: 'Game Boy Advance', from: 'roms/gba/Mario', to: `roms/gba/Mario Party Advance ${i + 1} (USA).zip`, files: 1 })),
     { name: 'Final Fantasy VII (USA)', platform: 'PlayStation', from: 'roms/psx/Final Fantasy', to: 'roms/psx/Final Fantasy VII (USA)', files: 4 },
@@ -102,6 +104,7 @@ const gamesFiled = gamesTidy({ scan: tidyRun('scan', 2, gamesStand(gamesPlan)), 
   { activity: [...tidy.activity, { at: tidyAt(1), kind: 'games', text: 'Games filed for RomM', sub: '212 games · Undo puts them back', action: 'file' }] });
 const gamesOld = { ...gamesFiled, games: { ...gamesFiled.games, last: { file: tidyRun('file', 50, gamesFiled.games.last.file.result) } } };
 const gamesCut = gamesTidy({ scan: tidyRun('scan', 1, gamesStand({ cut_off: true })) });
+const gamesBiosTidy = gamesTidy({ scan: tidyRun('scan', 1, gamesStand({ bios: gamesBios })) });
 const gamesNeat = gamesTidy({ scan: tidyRun('scan', 1, gamesStand()) });
 const tidyAway = { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'movies' ? { ...l, last: { ...l.last, collect: { ...tidyRun('collect', 0.1, {}, false), why: "Tdarr isn't answering at http://localhost:8265: start it from Home (Tdarr), then try again. What's with it stays in its queue" } } } : l)) };
 const tidyReview = [
@@ -122,4 +125,4 @@ const arrNeeds = { ...tidy, needs: [
   { path: '/Users/you/Downloads/The.Office.US.S02E04.720p.WEB.mkv', name: 'The.Office.US.S02E04.720p.WEB.mkv', kind: 'tv', why: 'Sonarr says The Office (US)\u00a0S02E03, not The Office US\u00a0S02E04.' },
   { path: '/Users/you/Downloads/Holiday.Clips.2019.mkv', name: 'Holiday.Clips.2019.mkv', kind: 'movies', why: 'Radarr finds no film Holiday Clips\u00a0(2019).' }] };
 
-export { gamesCut, gamesFiled, gamesNeat, gamesOld, gamesToFile, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, comicsNoTagger, comicsUnchecked, absMatched, absNeeds, absTidy, arrNeeds, mirrorTidyBusy, podsBehind, podsDown, podsUp, podTidy, shrinking, tidy, tidyAt, tidyAway, tidyNow, tidyReview, tidyRun, tidyYesterday };
+export { gamesBiosTidy, gamesCut, gamesFiled, gamesNeat, gamesOld, gamesToFile, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, comicsNoTagger, comicsUnchecked, absMatched, absNeeds, absTidy, arrNeeds, mirrorTidyBusy, podsBehind, podsDown, podsUp, podTidy, shrinking, tidy, tidyAt, tidyAway, tidyNow, tidyReview, tidyRun, tidyYesterday };

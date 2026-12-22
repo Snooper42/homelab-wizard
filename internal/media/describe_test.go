@@ -272,7 +272,10 @@ func TestDescribeGames(t *testing.T) {
 	if text, sub := Describe("games", Run{Action: "undo", OK: true, Result: map[string]any{"restored": 1.0}}); text != "Games put back" || sub != "1 game where they were" {
 		t.Errorf("undone: %q, %q", text, sub)
 	}
-	for _, r := range []Run{{Action: "file", OK: true, Result: map[string]any{"filed": 0.0}}, {Action: "undo", OK: true, Result: map[string]any{"restored": 0.0}},
+	if text, sub := Describe("games", Run{Action: "bios", OK: true, Result: map[string]any{"added": 5.0}}); text != "BIOS files added" || sub != "5 files" {
+		t.Errorf("BIOS: %q, %q", text, sub)
+	}
+	for _, r := range []Run{{Action: "bios", OK: true, Result: map[string]any{"added": 0.0}}, {Action: "file", OK: true, Result: map[string]any{"filed": 0.0}}, {Action: "undo", OK: true, Result: map[string]any{"restored": 0.0}},
 		{Action: "scan", OK: true, Result: map[string]any{"to_file": 9.0}}, {Action: "scan", OK: true, Result: map[string]any{"away": true}}} {
 		if text, _ := Describe("games", r); text != "" {
 			t.Errorf("%+v: %q", r, text)
@@ -285,6 +288,9 @@ func TestDescribeGames(t *testing.T) {
 		if a, err := Lookup("games", action); err != nil || a.Lock != moves || a.Confirm != moves || a.Power {
 			t.Errorf("%s: %+v %v", action, a, err)
 		}
+	}
+	if a, err := Lookup("games", "bios"); err != nil || !a.Lock || a.Confirm {
+		t.Errorf("bios: %+v %v", a, err)
 	}
 	if slices.Contains(Kinds, "games") {
 		t.Error("Games is not one of Kinds: it has none of what the screens draw for those")

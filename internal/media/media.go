@@ -110,6 +110,8 @@ var actions = map[string]map[string]Action{
 		"scan":   {Script: "games_organizer.py"},
 		"file":   {Script: "games_organizer.py", Lock: true, Confirm: true},
 		"undo":   {Script: "games_organizer.py", Lock: true, Confirm: true},
+		// Copies the BIOS files RomM knows out of a folder or a zip the person picked; nothing there is replaced.
+		"bios": {Script: "games_organizer.py", Lock: true},
 	},
 	// Not a library: the Downloads watcher and the nightly scrubber.
 	"inbox": {"scan": {Script: "inbox.py", Lock: true},

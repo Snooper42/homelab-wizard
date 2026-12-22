@@ -301,6 +301,11 @@ func Describe(kind string, run Run) (text, sub string) {
 			return "", ""
 		}
 		return "Games put back", plural(num(res["restored"]), "game") + " where they were"
+	case "games bios":
+		if num(res["added"]) == 0 {
+			return "", ""
+		}
+		return "BIOS files added", plural(num(res["added"]), "file")
 	case "audiobooks undo":
 		if num(res["restored"]) == 0 {
 			return "", ""

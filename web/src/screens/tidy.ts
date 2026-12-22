@@ -73,6 +73,7 @@ function draw() {
       run, stop: (pause?: boolean) => { if (job && !job.ended) { job.stopping = true; job.pause = !!pause; draw(); } go().TidyStop(); },
       // The host's own window: its file picker, what waits there, its file manager, its folder pickers (companion.OnlyOnHost).
       choose: onHost ? undefined : () => Promise.resolve(go().TidyChooseFiles()).then((s) => { staged = s || []; draw(); }, showError),
+      addBios: onHost ? undefined : (zip: boolean) => { Promise.resolve(go().TidyChooseBios(zip)).then((picked) => { if (picked) run('games', 'bios', ['chosen', '--apply']); }, showError); },
       unstage: onHost ? undefined : (id: string) => Promise.resolve(go().TidyUnstage(id)).then((s) => { staged = s || []; draw(); }, showError),
       organize: (kind: string, ids: string[]) => run('inbox', 'organize', [kind, ...ids, '--apply']),
       stopElsewhere: (lock) => {
@@ -218,7 +219,7 @@ async function run(kind: string, action: string, args: string[] = [], yes = fals
   // Stop (not Pause): stopped where it was safe, and the card put away.
   if (job.stopping && !job.pause && !job.ended.ok) job = null;
   // Games' page says what came of it on its own line, with Undo: a card that only repeats it is put away.
-  if (kind === 'games' && job?.ended?.ok && !job.lines.some((l) => l.tone === 'warn' || l.tone === 'bad') && (action !== 'scan' || job.result?.to_file)) {
+  if (kind === 'games' && job?.ended?.ok && !job.lines.some((l) => l.tone === 'warn' || l.tone === 'bad') && (action === 'file' || action === 'undo' || (action === 'scan' && job.result?.to_file))) {
     await Promise.resolve(tidyData.load()).catch(() => {});
     job = null;
     return draw();

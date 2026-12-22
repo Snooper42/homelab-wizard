@@ -7,7 +7,7 @@ import { count } from './words';
 import { Go, LibIcon, looks, OnHost } from './shared';
 import { BoxRow } from '../settings/Box';
 import { hostOnlyJob } from '../mirror';
-import { filedLately, gamesBack, gamesNow, gamesPreview, type GamesNow } from './gamesFiling';
+import { filedLately, gamesBack, gamesBios, gamesNow, gamesPreview, type GamesBios, type GamesNow } from './gamesFiling';
 import { DoneWidget } from './widgets';
 import { Standing } from './Standing';
 import { Fold, FoldRow } from './Fold';
@@ -70,6 +70,14 @@ export function PlatformIcon({ slug }: { slug: string }) {
   );
 }
 
+/** A console's BIOS in two or three words; which files it hasn't on hover. Before the first look, only how many there are. */
+function Bios({ b, files }: { b?: GamesBios; files: number }) {
+  if (!b) return files ? <>{count(files, 'BIOS file')}</> : null;
+  const tip = b.missing.length ? 'Missing: ' + b.missing.join(', ') : undefined;
+  return b.state === 'complete' ? <>BIOS complete</> : b.state === 'missing' ? <span class="warn" title={tip}>BIOS missing</span>
+    : <span title={tip}>{b.have ? `${b.have} of ${b.of} BIOS files` : 'No BIOS files'}</span>;
+}
+
 /** The one line: what's to file, with Preview; or, for a day after, what was filed, with Undo. */
 function FilingLine({ g, filed, job, act }: { g: GamesNow | null; filed: number; job: TidyJob | null; act: TidyActions }) {
   const away = (action: string) => hostOnlyJob('games', action);
@@ -87,6 +95,7 @@ export function GamesTab({ d, job, act }: { d: library.TidyUp; job: TidyJob | nu
   const g = d.games;
   if (!g) return null;
   const platforms = g.platforms || [], now = gamesNow(d), filed = now?.can_undo ? filedLately(d) : 0, look = now?.look || [];
+  const bios = gamesBios(d), without = platforms.filter((p) => bios[p.slug]?.state === 'missing').length;
   return (
     <>
       <Standing d={d} kind="games" act={act} />
@@ -99,9 +108,11 @@ export function GamesTab({ d, job, act }: { d: library.TidyUp; job: TidyJob | nu
                 {look.map((l) => <FoldRow key={l.why} lead={<LibIcon kind="games" />} name={l.why} sub={<span title={l.paths.join('\n')}>{l.paths[0]}{l.n > 1 ? ` and ${count(l.n - 1, 'more', 'more')}` : ''}</span>} />)}
               </Fold>}
               {!filed && <DoneWidget d={d} job={job} act={act} kind="games" boxed max={3} />}
-              {platforms.length > 0 && <Fold id="tidyPlatforms" kind="tidyplatforms" head="Platforms" sub={`${count(platforms.length, 'platform')} · ${count(g.games, 'game')}`}>
+              {platforms.length > 0 && <Fold id="tidyPlatforms" kind="tidyplatforms" head="Platforms" sub={<>{count(platforms.length, 'platform')} · {count(g.games, 'game')}{without > 0 && <> · <span class="warn">{without} without BIOS</span></>}</>}
+                foot={act.addBios && Object.values(bios).some((b) => b.state !== 'complete') ? <span class="tidybiosadd"><span class="muted">Add BIOS files</span>
+                  <Go label="From a zip…" job={job} onClick={() => act.addBios!(true)} /><Go label="From a folder…" job={job} onClick={() => act.addBios!(false)} /></span> : undefined}>
                 {platforms.map((p) => <FoldRow key={p.slug} lead={<PlatformIcon slug={p.slug} />} name={platformName(p.slug)}
-                  sub={p.bios ? count(p.bios, 'BIOS file') : undefined} end={<span class="muted">{count(p.games, 'game')}</span>} />)}
+                  sub={bios[p.slug] || p.bios ? <Bios b={bios[p.slug]} files={p.bios || 0} /> : undefined} end={<span class="muted">{count(p.games, 'game')}</span>} />)}
               </Fold>}
             </div>
           )}

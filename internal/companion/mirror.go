@@ -43,7 +43,7 @@ var OnlyOnHost = []string{
 	"UpgradeCheck",
 	"RunSetup", "RunSetupChoice",
 	"PrintFinances", "TryFinances", "FinancesBank", "FinancesConnectBank", "FinancesReadBank", "FinancesTurnOffBank",
-	"TidyChooseFiles", "TidyPickFolder", "TidyPickMediaFolder", "TidyReveal", "TidyStaged", "TidyUnstage",
+	"TidyChooseFiles", "TidyChooseBios", "TidyPickFolder", "TidyPickMediaFolder", "TidyReveal", "TidyStaged", "TidyUnstage",
 	// The Obsidian vaults' card on Syncthing's and CouchDB's pages, and its Accept: a
 	// device joins the vaults at the host (rule 6's spirit).
 	"Notes", "AcceptNotesDevice", "AddNotesVault",
@@ -61,7 +61,7 @@ var OnlyOnHost = []string{
 var OnlyOnHostJobs = []string{
 	"music free-space", "music delete-backup", "movies dedupe", "tv dedupe", "movies leftovers", "tv leftovers", "inbox discard",
 	"music undo", "books undo", "audiobooks undo", "inbox undo", "trash restore",
-	"inbox organize", "comics file", "comics undo", "games file", "games undo",
+	"inbox organize", "comics file", "comics undo", "games file", "games undo", "games bios",
 }
 
 // IsHostOnlyJob is whether Library's job kind and action needs someone at the host.

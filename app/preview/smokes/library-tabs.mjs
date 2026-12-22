@@ -1,7 +1,7 @@
 // Library's smokes for each library's tab: Music (lyrics, genres, its steps), Movies and TV (duplicates, Shrinking,
 // missing episodes), Books (the review), Audiobooks (Merge, the match through Audiobookshelf), Podcasts, and Comics.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
-import { absMatched, absTidy, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, gamesCut, gamesFiled, gamesNeat, gamesOld, gamesToFile, podsBehind, podsDown, podsUp, shrinking, tidy, tidyAway, tidyRun } from '../fixtures/library.mjs';
+import { absMatched, absTidy, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, gamesBiosTidy, gamesCut, gamesFiled, gamesNeat, gamesOld, gamesToFile, podsBehind, podsDown, podsUp, shrinking, tidy, tidyAway, tidyRun } from '../fixtures/library.mjs';
 import { mirrorMock } from '../fixtures/mirror.mjs';
 import { shrinkShot, tidyItem, tidyTab } from '../fixtures/steps-library.mjs';
 
@@ -854,12 +854,29 @@ export const libraryTabsSmokes = [
     await page.click('#tidyGamesFiling button:text-is("Finish")', { timeout: 5000 });
     await page.waitForFunction(() => JSON.stringify(window.__MOCK.tidyRuns) === JSON.stringify([['games', 'file', ['--apply'], true]]), null, { timeout: 3000 });
   } },
+  // BIOS by console: complete, some, or missing where its games need one; more are added from a zip or a folder picked here.
+  { name: 'Library: Games says which consoles have their BIOS files, and adds more', screen: 'tidy', mock: { folded: true, tidy: gamesBiosTidy, tidyEvents: { 'games bios': [{ type: 'ok', text: '3 BIOS files added' }, { type: 'result', action: 'bios', ok: true, added: 3 }] } }, run: async (page) => {
+    await tidyTab(page, 'Games');
+    if ((await page.textContent('#tidyPlatforms .tidyfoldsub .warn', { timeout: 5000 })).trim() !== '1 without BIOS') throw new Error('the fold doesn’t say one is missing');
+    await page.click('#tidyPlatforms .tidyfoldhead');
+    const said = async (name) => (await page.textContent(`#tidyPlatforms li:has(strong:text-is("${name}"))`, { timeout: 3000 })).replace(/\s+/g, ' ');
+    for (const [name, t] of [['PlayStation', 'BIOS complete'], ['PlayStation 2', 'BIOS missing'], ['Dreamcast', '1 of 3 BIOS files'], ['Game Boy Advance', 'No BIOS files']]) if (!(await said(name)).includes(t)) throw new Error(`${name}: ${await said(name)}`);
+    if (/BIOS/.test(await said('Super Nintendo'))) throw new Error('BIOS said for a console with none listed');
+    if (await page.locator('#tidyPlatforms li .warn').count() !== 1) throw new Error('an extra BIOS is a warning');
+    await page.click('#tidyPlatforms button:text-is("From a folder…")');
+    await page.waitForSelector('#tidy .tidymusic', { timeout: 3000 });
+    await page.waitForFunction(() => JSON.stringify([window.__MOCK.biosAsked, window.__MOCK.tidyRuns]) === JSON.stringify([[false], [['games', 'bios', ['chosen', '--apply'], false]]]), null, { timeout: 3000 });
+    await page.waitForSelector('#tidyJob :text("3 BIOS files added")', { timeout: 3000 });
+  } },
   // From another computer or a phone, the list can be read; filing and Undo are the Mac's.
-  { name: 'Library: Games are filed on the Mac only, their preview read anywhere', screen: 'tidy', mock: { ...mirrorMock, folded: true, tidy: gamesToFile }, run: async (page) => {
+  { name: 'Library: Games are filed on the Mac only, their preview read anywhere', screen: 'tidy', mock: { ...mirrorMock, folded: true, tidy: { ...gamesToFile, games: { ...gamesToFile.games, last: { scan: { ...gamesToFile.games.last.scan, result: { ...gamesToFile.games.last.scan.result, bios: gamesBiosTidy.games.last.scan.result.bios } } } } } }, run: async (page) => {
     await tidyTab(page, 'Games');
     await page.click('#tidyGamesFiling button:text-is("Preview")', { timeout: 5000 });
     await page.waitForSelector('#tidySheet:not([hidden]) .hostonly:has-text("File 212")', { timeout: 3000 });
     if (await page.locator('#tidySheet .actions button:not(:text-is("Close"))').count()) throw new Error('it can be filed from here');
+    await page.click('#tidySheet button:text-is("Close")');
+    await page.click('#tidyPlatforms .tidyfoldhead');
+    if (await page.locator('#tidyPlatforms button:has-text("From a")').count()) throw new Error('BIOS files can be added from here');
   } },
   // Games' Platforms, opened: each platform with its console, its games, and how many BIOS files where it keeps any.
   { name: 'Library: Games’ platforms open to each console and its BIOS files', screen: 'tidy', mock: { folded: true }, run: async (page) => {

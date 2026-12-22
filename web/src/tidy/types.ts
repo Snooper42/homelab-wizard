@@ -35,6 +35,8 @@ export interface TidyActions {
   stop: (pause?: boolean) => void;
   /** Choose files…: the system's picker, what it chose staged to organize. */
   choose?: () => void;
+  /** Add BIOS files: the system's picker (a zip, or a folder), then the ones RomM knows are copied in; none on the mirror. */
+  addBios?: (zip: boolean) => void;
   /** Takes one staged file off (its ×). */
   unstage?: (id: string) => void;
   /** Organize N files: files the staged IDs into a library (inbox.py organize). */

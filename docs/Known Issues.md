@@ -137,7 +137,9 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 3. `./homelab media games undo` says *There's nothing to undo.* It never offers the filing another script did.
 4. Only if step 1 listed games you agree with: `./homelab media games file --apply`, and answer yes. Then `./homelab media games undo --apply` puts them back.
 
-Receipt: `ISSUE-0208: step 1 ended with ___, moves.tsv still there yes/no, undo offered nothing yes/no`
+5. Library › Games › *Platforms*: consoles with their BIOS files say *BIOS complete*. PlayStation 2 is complete with one file.
+
+Receipt: `ISSUE-0208: step 1 ended with ___, moves.tsv still there yes/no, undo offered nothing yes/no, consoles saying BIOS missing: ___`
 
 ---
 

@@ -297,7 +297,7 @@ func TestLibraryKeepsItsRemovalsOnTheHost(t *testing.T) {
 			t.Errorf("TidyRun %v from the other computer: %d %q, want 403 and %q", job[:2], a.status, a.err, companion.HostOnly)
 		}
 	}
-	for _, m := range []string{"TidyPickFolder", "TidyPickMediaFolder", "TidyChooseFiles", "TidyReveal", "TidyStaged", "TidyUnstage"} {
+	for _, m := range []string{"TidyPickFolder", "TidyPickMediaFolder", "TidyChooseFiles", "TidyChooseBios", "TidyReveal", "TidyStaged", "TidyUnstage"} {
 		if a := l.call(t, m, "/x"); a.status != http.StatusForbidden || !a.hostOnly {
 			t.Errorf("%s from the other computer: %d %q, want Only on the Mac", m, a.status, a.err)
 		}

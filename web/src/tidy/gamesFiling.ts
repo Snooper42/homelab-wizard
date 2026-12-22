@@ -21,6 +21,14 @@ export function gamesNow(d: library.TidyUp): GamesNow | null {
   return runs.length ? runs.reduce((a, b) => (Date.parse(b.at) > Date.parse(a.at) ? b : a)).result as unknown as GamesNow : null;
 }
 
+/** A console's BIOS files (tools/media/games_bios.py): complete, part (some, or an extra it can do without), or missing. */
+export interface GamesBios { folder: string; state: 'complete' | 'part' | 'missing'; have: number; of: number; missing: string[] }
+/** Each console's, by its folder, as the newest run that read them says. */
+export function gamesBios(d: library.TidyUp): Record<string, GamesBios> {
+  const runs = Object.values(d.games?.last || {}).filter((r) => Array.isArray(r.result?.bios)).sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+  return Object.fromEntries(((runs[0]?.result?.bios || []) as GamesBios[]).map((b) => [b.folder, b]));
+}
+
 /** How many games the last filing moved, for a day after it; 0 once they were put back. */
 export function filedLately(d: library.TidyUp, now = Date.now()): number {
   const f = d.games?.last?.file, u = d.games?.last?.undo;

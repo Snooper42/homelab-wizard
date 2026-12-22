@@ -32,7 +32,8 @@ const mediaUsage = `homelab media: Library, your music, books, films, TV, and au
       comics      scan (match against Comic Vine; changes nothing), file [--apply] (as the scan
                   matched, Comic Vine's details written in), undo [--apply], status
       games       scan (what filing would move; changes nothing), file [--apply] (into the
-                  folders RomM reads), undo [--apply] (the last filing), status
+                  folders RomM reads), undo [--apply] (the last filing), status,
+                  bios [PATH... --apply] (which consoles have theirs; from a folder or zip)
   homelab media inbox [--apply]            file what's finished downloading in Downloads
   homelab media inbox undo <id>            put one download What I did today filed back where it was
   homelab media inbox name <path> movie "<title>" [<year>]

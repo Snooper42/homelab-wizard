@@ -5,6 +5,8 @@
   python3 games_organizer.py scan      what filing would move, and what needs a person; changes nothing
   python3 games_organizer.py file      file them (--apply; without it, a preview)
   python3 games_organizer.py undo      put back what the last filing moved (--apply)
+  python3 games_organizer.py bios PATH…  add the BIOS files RomM knows from a folder or a zip (--apply); with no PATH,
+                                       which consoles have theirs
 
 RomM reads a folder inside a platform as one game, so games kept by franchise (gba/Mario/…) show as one game called
 "Mario". Filing lifts each out, a set whole (games_units.py), and gives a loose set a folder of its own. A game's files
@@ -23,6 +25,7 @@ HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
+import games_bios  # noqa: E402
 import games_file  # noqa: E402
 import media_common as mc  # noqa: E402
 from games_units import ROM, Reader, ext, fold  # noqa: E402
@@ -352,8 +355,47 @@ def scan():
     say(plan)
     if o.cut_off():
         ui.warn("The last filing was cut off. Filing puts that right first.")
+    held = consoles(o, plan)
     ui.ok("%s to file" % mc.fmt_n(len(plan.moves)) if plan.moves else "Every game is in place")
-    return ui.result(action="scan", ok=True, media="games", away=False, **stands(o, plan))
+    return ui.result(action="scan", ok=True, media="games", away=False, bios=held, **stands(o, plan))
+
+
+def consoles(o, plan):
+    """How each console with games stands for BIOS files, said when one has none it needs."""
+    held = games_bios.stands(o.roms, [p["folder"] for p in plan.platforms])
+    names = {p["folder"]: p["name"] for p in plan.platforms}
+    for h in held:
+        if h["state"] == "missing":
+            ui.warn("%s has no BIOS file, and its games need one" % names[h["folder"]])
+    return held
+
+
+def bios(paths, apply):
+    ui.title("Games", "BIOS files" + ("" if apply or not paths else " (preview)"))
+    o = Organizer()
+    plan = o.plan()
+    folders = [p["folder"] for p in plan.platforms]
+    if not paths:
+        held = games_bios.stands(o.roms, folders)
+        for h in held:
+            ui.kv(h["folder"], "complete" if h["state"] == "complete" else "%s of %s" % (h["have"], h["of"]))
+        return ui.result(action="bios", ok=True, media="games", applied=False, added=0, bios=held)
+    added, taken, failed = games_bios.add(o.roms, folders, paths, apply)
+    for name in added[:10]:
+        ui.say(name)
+    if taken:
+        ui.warn("%s left as they are: another file has the name" % mc.fmt_n(len(taken)))
+    if failed:
+        ui.warn("%s couldn't be copied" % mc.fmt_n(len(failed)))
+    many = "%s BIOS file%s" % (mc.fmt_n(len(added)), "" if len(added) == 1 else "s")
+    if not added:
+        ui.ok("Nothing new in there")
+    elif apply:
+        ui.ok(many + " added")
+    else:
+        ui.say("%s would be added. To add them: --apply" % many)
+    return ui.result(action="bios", ok=not failed, media="games", applied=apply, added=len(added) if apply else 0, would_add=0 if apply else len(added),
+                     files=added[:200], taken=taken[:50], failed=failed[:50], bios=games_bios.stands(o.roms, folders))
 
 
 def file(apply):
@@ -397,7 +439,7 @@ def undo(apply):
 
 
 def main():
-    ap = mc.base_parser("games_organizer.py", __doc__, ["status", "scan", "file", "undo"])
+    ap = mc.base_parser("games_organizer.py", __doc__, ["status", "scan", "file", "undo", "bios"])
     args = ap.parse_args()
     if args.action == "status":
         mc.load_settings(args.config, events=args.events)
@@ -405,6 +447,8 @@ def main():
             mc.mo.config.CFG.setdefault("games", {})["library"] = args.library
         return status(args.json)
     mc.begin(args, "games", "games " + args.action)
+    if args.action == "bios":
+        return bios(args.paths, args.apply)
     if args.paths:
         raise mc.Expected("Games files what's in RomM's folder already, so it takes no paths.")
     if args.action == "scan":

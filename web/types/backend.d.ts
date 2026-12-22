@@ -1950,6 +1950,7 @@ interface Backend {
     TailnetDevices(): Promise<tailnet.Device[]>;
     TestSetting(arg1: string): Promise<setup.Result>;
     TidyArtwork(arg1: string): Promise<string[]>;
+    TidyChooseBios(arg1: boolean): Promise<boolean>;
     TidyChooseFiles(): Promise<app.TidyStaged[]>;
     TidyCover(arg1: number, arg2: string): Promise<string>;
     TidyDrives(): Promise<library.TidyDriveChoice[]>;

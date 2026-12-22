@@ -160,3 +160,4 @@
 .tidyplangroups li { display:flex; justify-content:space-between; gap:12px; padding:4px 0; font-size:13px; }
 .tidyplangroups li > span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .tidyplangroups li > .muted { flex:0 1 auto; max-width:50%; }
+.tidybiosadd { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
