@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -118,6 +119,16 @@ func (c *cleaner) cleanSettings() error {
 	if p.Growth < -10 || p.Growth > 20 || math.IsNaN(p.Growth) {
 		return fmt.Errorf("growth of %v%% a year: between -10 and 20", p.Growth)
 	}
+	if !(p.FireSpend >= 0) || math.IsInf(p.FireSpend, 0) {
+		return fmt.Errorf("a month's spending is nothing or more")
+	}
+	if p.FireSave != nil && (!(*p.FireSave >= 0) || math.IsInf(*p.FireSave, 0)) {
+		return fmt.Errorf("what is put by a month is nothing or more")
+	}
+	// An account that went counts no more.
+	p.FireAccounts = slices.DeleteFunc(slices.Clone(p.FireAccounts), func(id string) bool {
+		return !slices.ContainsFunc(p.Accounts, func(a Account) bool { return a.ID == id })
+	})
 	if _, err := time.Parse(time.RFC3339, p.HoldingsRead); p.HoldingsRead != "" && err != nil {
 		return fmt.Errorf("investments read at %q, which is no time", p.HoldingsRead)
 	}

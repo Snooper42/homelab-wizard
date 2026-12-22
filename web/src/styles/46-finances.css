@@ -84,3 +84,13 @@
 }
 .fx-txbare { white-space:nowrap; }
 .fx-txbare[aria-pressed=true] { border-color:var(--fin-accent-ink); color:var(--fin-accent-ink); }
+.fx-goalpill { margin-left:8px; font-weight:500; vertical-align:1px; }
+.fx-goalstarts { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 14px; }
+.fx-goalstarts [aria-pressed=true] { border-color:var(--fin-accent-ink); color:var(--fin-accent-ink); }
+.fx-fire .fx-firewhen { margin:0; }
+.fx-fire .fx-firesays { margin:8px 0 0; font-size:13px; }
+.fx-firecounts { margin-top:14px; padding-top:12px; border-top:1px solid var(--line); }
+.fx-fireaccts { list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:8px 20px; }
+.fx-firecounts .fx-fireset input.wide { width:6em; }
+/* The phone's page hides Home's menus (they change the computer); Finances' own stay: a phone allowed only to look is given none. */
+html:not(.kiosk) #finRoot .card .menuwrap { display:inline-block; }

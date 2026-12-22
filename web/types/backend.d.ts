@@ -811,6 +811,7 @@ declare namespace finance {
     target: number;
     date?: string;
     shares?: finance.GoalShare[];
+    debt?: string;
   }
   interface GoalNow {
     id: string;
@@ -825,6 +826,7 @@ declare namespace finance {
     paced?: boolean;
     reaches?: string;
     behind?: boolean;
+    debt?: string;
   }
   interface GoalShare {
     account: string;
@@ -963,6 +965,9 @@ declare namespace finance {
     goals?: finance.Goal[];
     withdraw?: number;
     growth?: number;
+    fireAccounts?: string[];
+    fireSpend?: number;
+    fireSave?: number | null;
     cancelled?: finance.Cancelled[];
     rules?: finance.Rule[];
     quiet?: string[];

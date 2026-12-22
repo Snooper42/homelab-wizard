@@ -207,7 +207,7 @@ function FinancesScreen({ v, ledger, error, retry, tab, setTab, sel, pick, setSi
         ahead={<PostPayWidget v={v} L={L} sel={Math.min(Math.max(0, sel), v.periods.length - 1)} pick={pick} update={may(() => edit('balances'))} />} /> },
       worth: { page: <NetWorth v={v} L={L} edit={may(edit)} open={(id) => setTab('account:' + id)} keep={may(keep)} group={group} setGroup={setGroup} /> },
       investments: { page: <InvestmentsPage v={v} ledger={ledger} keep={may(keep)} invest={may(investments)} open={(id) => setTab('account:' + id)} add={may(() => edit('account'))} /> },
-      goals: { page: <GoalsPage v={v} L={L} edit={may(editAs)} keep={may(keep)} /> },
+      goals: { page: <GoalsPage v={v} L={L} edit={may(editAs)} keep={may(keep)} tryChange={may(phone || mirrored() ? undefined : () => edit('whatif'))} /> },
       collection: { page: <CollectionPage v={v} open={(id) => setTab('card:' + id)} edit={may((id: string) => edit('card', id))} read={readCardPicture} update={may(updatePrices)} /> },
       card: { page: <CardPage v={v} id={id} done={() => setTab('collection')} edit={may(() => edit('card', id))} read={readCardPicture} prices={readCardPrices} /> },
       overview: { page: <Overview v={v} L={L} ledger={ledger} sel={sel} pick={pick} setSince={may(setSince)} keep={may(keep)} saveLedger={may(saveLedger)} add={may((w: What, k?: string) => edit(w, undefined, k))} edit={may(editAs)}
@@ -292,12 +292,12 @@ function InvestmentsPage({ v, ledger, keep, invest, open, add }: { v: finance.Vi
 
 /** Goals, a screen of its own: each goal and what it needs, then financial independence. Add a goal is the page's own
  * main button, so the card doesn't say it again. */
-function GoalsPage({ v, L, edit, keep }: { v: finance.View; L: Lookup; edit?: (what: 'goal', id?: string) => void; keep?: FinancesProps['keep'] }) {
+function GoalsPage({ v, L, edit, keep, tryChange }: { v: finance.View; L: Lookup; edit?: (what: 'goal', id?: string, kind?: string) => void; keep?: FinancesProps['keep']; tryChange?: () => void }) {
   return (
     <div class="fin fx-goalspage">
       <div class="fx-board">
-        <GoalsWidget v={v} L={L} edit={edit} own />
-        <FireWidget v={v} L={L} keep={keep} />
+        <GoalsWidget v={v} L={L} edit={edit} keep={keep} own />
+        <FireWidget v={v} L={L} keep={keep} tryChange={tryChange} />
       </div>
     </div>
   );
