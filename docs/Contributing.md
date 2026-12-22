@@ -1,5 +1,5 @@
 ---
-version: 0.61.0
+version: 0.68.0
 ---
 
 # Contributing
@@ -114,7 +114,7 @@ Use `../../appdata/<name>/...` for bind mounts so data sits next to the other st
 | `releases` | The GitHub project (`owner/name`) the image's releases are published in, when the image does not say (no `org.opencontainers.image.source` label, not on `ghcr.io`): Update shows their notes |
 | `pin` | Why the image is updated by hand rather than by the nightly updates (a database, a cache, and a locally built image are by hand already) |
 
-The catalog-wide blocks live in `compose.yaml`: `x-homelab-format` (the layout version), `x-homelab-categories`, `x-homelab-small-baseline`, `x-homelab-bundles` (`name`, `description`, `apps`, `aliases`, `starter`), and `x-homelab-native` for apps that run on the host (`name`, `category`, `description`, `subdomain`, `port`, `install`, `install_linux`, `install_windows`, `public`, `doc`, `phone`).
+The catalog-wide blocks live in `compose.yaml`: `x-homelab-format` (the layout version), `x-homelab-categories`, `x-homelab-small-baseline`, `x-homelab-bundles` (`name`, `description`, `apps`, `aliases`, `starter`), and `x-homelab-native` for apps that run on the host (`name`, `category`, `description`, `subdomain`, `port`, `install`, `install_linux`, `install_windows`, `download` (its page, for a Mac without Homebrew), `public`, `doc`, `phone`).
 
 ### Then
 

@@ -1,5 +1,5 @@
 ---
-version: 0.61.0
+version: 0.68.0
 ---
 
 # Environment
@@ -38,7 +38,7 @@ Every setting lives in `~/Homelab/.env`, read by every Compose project. `.env.ex
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `MEDIA_ROOT` | `/Volumes/Media` | The media drive: music, tv, movies, Books, comics, audiobooks, podcasts |
+| `MEDIA_ROOT` | `/Volumes/Media` | The media drive: music, tv, movies, Books, comics, audiobooks, podcasts. A new homelab with no such drive starts with a `Media` folder in your home folder |
 | `DOWNLOADS_ROOT` | `/Volumes/Media/downloads` | Download folder shared by qBittorrent and the *arr apps |
 | `IMMICH_UPLOAD_LOCATION` | `/Volumes/Media/photos` | Immich's photo library |
 | `BACKUP_DESTINATION` | `./backups` | Duplicati's destination: a *Homelab Backups* folder in a cloud drive's synced folder or on an external drive, which Setup › **Backups leave this machine** offers ([Backups](<Backups.md>)) |

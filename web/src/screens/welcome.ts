@@ -5,7 +5,7 @@ import { catalog } from './choose';
 import { loadStatus } from './status';
 import { settingsData } from './settings';
 import { installRuntime, loadSetup, stepsData } from './setup';
-import { cliProgress, endJob, startJob } from '../jobs';
+import { clearJob, cliProgress, endJob, startJob } from '../jobs';
 import { inTurn } from '../job/queue';
 import { $, go, showError } from '../core';
 import { navigate, show } from '../app';
@@ -13,6 +13,7 @@ import { navigate, show } from '../app';
 const selected = new Set<string>();
 let phase: WelcomePhase = 'pick';
 let host: app.HostInfo | null = null;
+let byHand: { name: string; url: string }[] = [];
 let watch: ReturnType<typeof setInterval> | undefined;
 
 const starters = () => (catalog?.presets || []).filter((p) => p.starter);
@@ -26,7 +27,7 @@ function toggle(p: api.Preset) {
 
 function draw() {
   mountWelcome($('welcomePick'), {
-    presets: starters(), selected, toggle, host, phase, start,
+    presets: starters(), selected, toggle, host, phase, start, byHand,
     skip: () => navigate('status'),
     setup: () => navigate('setup'),
     startRuntime: () => { go().StartRuntime().catch(showError); },
@@ -65,6 +66,7 @@ async function start() {
   log.textContent = '';
   $('welcomeDetails').hidden = true;
   let ok = false;
+  byHand = [];
   await inTurn('Starting the homelab', async () => {
     startJob('welcome');
     const add = (line: string) => {
@@ -89,6 +91,11 @@ async function start() {
         const p = await go().Plan([...selected], {});
         if (!p.ready) throw new Error(p.problems[0] || 'These apps cannot start yet');
         await go().Install([...selected], {});
+        // An app this computer installs itself, with no Homebrew to do it: its page, before Home.
+        byHand = p.skips.flatMap((s) => {
+          const url = /^runs natively/.test(s.reason) && s.reason.match(/https:\/\/[^\s),]+/)?.[0];
+          return url ? [{ name: appName(s.app), url }] : [];
+        });
       }
       cliProgress('done');
       ok = true;
@@ -105,5 +112,6 @@ async function start() {
   settingsData.stale();
   await loadStatus();
   loadSetup();
+  if (byHand.length) { clearJob('welcome'); $('welcomeDetails').hidden = true; phase = 'byhand'; draw(); return; }
   navigate('status');
 }

@@ -9,11 +9,13 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/compose"
+	"github.com/Snooper42/homelab-wizard/internal/diskspace"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
 	"github.com/Snooper42/homelab-wizard/internal/npm"
 )
@@ -325,8 +327,15 @@ func network(c LANCandidate) string {
 // address when systemd-resolved's stub holds 127.0.0.53:53, or on Windows
 // when something holds port 53 already (Internet Connection Sharing, which
 // Docker Desktop and WSL use), both of which a 0.0.0.0 bind collides with.
+// On a Mac with no drive named Media, a new homelab's media goes in the home
+// folder, as on Linux and Windows: its apps would wait for the drive forever.
 func HostIdentity() envfile.Identity {
 	id := envfile.HostIdentity()
+	if goos == "darwin" && !MediaDrive() {
+		if home, err := os.UserHomeDir(); err == nil {
+			id.Media = filepath.Join(home, "Media")
+		}
+	}
 	if ResolvedStub() || goos == "windows" && DNSPortTaken() {
 		if ip, err := LANAddress(); err == nil {
 			id.DNSBind = ip
@@ -344,6 +353,10 @@ func HostIdentity() envfile.Identity {
 	}
 	return id
 }
+
+// MediaDrive reports whether the Mac's media drive, as .env.example names it,
+// is plugged in. Tests replace it.
+var MediaDrive = func() bool { return diskspace.Mounted("/Volumes/Media") }
 
 // ResolvedStub reports whether systemd-resolved's stub listener holds
 // 127.0.0.53:53 (Ubuntu, Fedora, and others by default). Tests replace it.
