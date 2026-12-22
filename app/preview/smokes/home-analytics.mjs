@@ -6,21 +6,21 @@ import { homeRows, openAppPage, toStatusPart } from '../fixtures/steps.mjs';
 
 export const homeAnalyticsSmokes = [
   // The owner (Dec 19): more services drawn by their own marks, bundled with the app (simple-icons, CC0), never fetched by
-  // name; UptimeRobot and Raindrop.io by their names as drawn in the app; a monogram names the service, not its plan ("Homey Premium" is H).
+  // name, and in colour since Dec 22; UptimeRobot and Raindrop.io by their names as drawn in the app; a monogram names the service, not its plan ("Homey Premium" is H).
   { name: 'Subscriptions: more services drawn by their own marks, monograms without the plan, nothing fetched', screen: 'status', run: async (page) => {
     const asked = [];
     page.on('request', (r) => { if (!/^(file|data|blob):/.test(r.url())) asked.push(r.url()); });
     await toStatusPart(page, 'subscriptions');
     await page.waitForSelector('.subrow', { timeout: 5000 });
-    const marks = () => page.$$eval('.subrow', (rs) => Object.fromEntries(rs.map((r) => { const m = r.querySelector('.subrowbtn > span'); return [r.querySelector('.subsvcname strong').getAttribute('title'), m.querySelector('svg path') ? 'mark' : m.querySelector('img') ? 'img' : m.textContent.trim()]; })));
+    const marks = () => page.$$eval('.subrow', (rs) => Object.fromEntries(rs.map((r) => { const m = r.querySelector('.subrowbtn > span'); return [r.querySelector('.subsvcname strong').getAttribute('title'), m.querySelector('svg path') ? 'one colour' : m.querySelector('img') ? (m.matches('.logo.art:not(.own)') ? 'logo' : 'fetched') : m.textContent.trim()]; })));
     const now = await marks();
     await page.click('button:text-is("Could replace"), [role=tab]:has-text("Could")');
     await page.waitForTimeout(300);
     const all = { ...now, ...(await marks()) };
     for (const s of ['ngrok Hobbyist', 'Pocket Casts Plus', 'Pushbullet Pro', 'Feedly Pro', 'Trakt VIP', 'WeTransfer Starter', 'Ghostfolio Premium', 'DC Universe Infinite', 'changedetection.io (hosted)']) {
-      if (all[s] !== 'mark') throw new Error(`${s}: ${all[s]}, not its mark`);
+      if (all[s] !== 'logo') throw new Error(`${s}: ${all[s]}, not its own logo in colour`);
     }
-    for (const [s, want] of [['UptimeRobot Solo', 'img'], ['Raindrop.io Pro', 'img'], ['Homey Premium', 'H'], ['AnyList Complete (household)', 'A'], ['Monarch Money Core', 'MM']]) {
+    for (const [s, want] of [['UptimeRobot Solo', 'logo'], ['Raindrop.io Pro', 'logo'], ['Homey Premium', 'H'], ['AnyList Complete (household)', 'A'], ['Monarch Money Core', 'logo']]) {
       if (all[s] !== want) throw new Error(`${s}: ${all[s]}, not ${want}`);
     }
     if (asked.length) throw new Error('Subscriptions asked the network: ' + asked.slice(0, 3).join(', '));
