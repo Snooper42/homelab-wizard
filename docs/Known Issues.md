@@ -127,6 +127,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ID | Title | Severity | Status |
 |---|---|---|---|
 | ISSUE-0215 | Free software in Home › Subscriptions, not yet seen with the owner's own programs | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0216 | A book from Downloads added by Calibre-Web, not yet seen with the real one | Medium | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -201,6 +202,16 @@ Receipt: `ISSUE-0209: pending showed yes/no/bank doesn't say, came in once yes/n
 4. Quit the app and open it again: your ticks are as you left them.
 
 Paste back: `ISSUE-0215: ticked by itself: ___, missed: ___, Saved followed yes/no, link opened yes/no, kept yes/no`
+
+## ISSUE-0216: A book from Downloads added by Calibre-Web, not yet seen with the real one
+
+Tested with a stand-in library and folder. To check, with Calibre-Web running and a copy of any EPUB the library doesn't have:
+
+1. Put it in Downloads, wait six minutes, then run `./homelab media inbox --apply`. It says *Gave … to Calibre-Web*, and the file is still in Downloads.
+2. Two minutes later run it again. It says *Added … to the library*; the book is in Calibre-Web, the file is in the Trash, and nobody was mailed.
+3. Library › Overview, *What I did today*: press **Undo** on the book. The file is back in Downloads, and the book is gone from Calibre-Web.
+
+Receipt: `ISSUE-0216: stayed until added yes/no, in Calibre-Web yes/no, nobody mailed yes/no, Undo brought it back yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

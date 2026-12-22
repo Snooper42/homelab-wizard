@@ -7,6 +7,7 @@ import sys
 import time
 from pathlib import Path
 
+import books_handoff
 import games_file
 import inbox_file
 import media_common as mc
@@ -35,6 +36,9 @@ def undo(entry_id):
         mc.die("%s can't be put back from here" % entry["title"])
     if entry.get("moved"):
         undo_games(entry)
+        return
+    if entry.get("book"):
+        undo_book(entry)
         return
     files = [Path(f) for f in entry.get("files") or [] if Path(f).exists()]
     if not files:
@@ -84,6 +88,19 @@ def undo_games(entry):
     mc.note_filed({"undone": entry["id"], "title": entry["title"]})
     ui.ok("Put %s back in %s" % (entry["title"], mc.pretty_path(item.parent)))
     ui.result(action="undo", ok=True, id=entry["id"], to=str(item), restored=[])
+
+
+def undo_book(entry):
+    """Undo for a book Calibre-Web added: the download is back where it was, and the sweep then leaves it."""
+    ui.title("Inbox", "putting %s back" % entry["title"])
+    dest = books_handoff.take_back(entry)
+    tried = mc.load_state("inbox", {"failed": {}})
+    tried.setdefault("kept", {})[str(dest)] = dest.stat().st_mtime
+    note_why(tried, dest, "books", "You put it back. Say what it is, or leave it.")
+    save(tried)
+    mc.note_filed({"undone": entry["id"], "title": entry["title"]})
+    ui.ok("Put %s back in %s" % (entry["title"], mc.pretty_path(dest.parent)))
+    ui.result(action="undo", ok=True, id=entry["id"], to=str(dest), restored=[])
 
 
 def put_back_aside(entry):

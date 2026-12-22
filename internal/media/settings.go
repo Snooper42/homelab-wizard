@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/Snooper42/homelab-wizard/internal/appdata"
 	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
 )
 
@@ -158,6 +159,12 @@ func Settings(in Inputs) map[string]any {
 		"scrubber": map[string]any{"roots": []string{}},
 		"trash":    map[string]any{"keep_days": TrashKeepDays, "room_percent": cmp.Or(in.Room.Percent, 15), "filling": in.Room.Filling},
 		"tools":    map[string]any{},
+	}
+	// Calibre-Web Automated adds new books itself, from a folder of its own
+	// (internal/library/sendbook.go puts them there too).
+	if books, base := s["books"].(map[string]any), appdata.Resolve(in.Root, env[appdata.Key]); installed("calibre-web") {
+		books["ingest"] = filepath.Join(base, "calibre-web-ingest")
+		books["ingest_failed"] = filepath.Join(base, "calibre-web", "processed_books", "failed")
 	}
 	if installed("tdarr") {
 		s["tdarr"] = map[string]any{

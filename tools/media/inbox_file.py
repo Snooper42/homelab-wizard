@@ -94,15 +94,25 @@ def plural(n, word):
     return "%d %s%s" % (n, word, "" if n == 1 else "s")
 
 
-def add_books(books, apply):
+def add_books(books, apply, tried=None, waiting=None, home=None):
     """Into the Calibre library with calibredb (Calibre-Web paused meanwhile). A book that's already
-    there is a rejected duplicate: it goes to the Trash."""
+    there is a rejected duplicate: it goes to the Trash. With Calibre-Web Automated they go through it
+    instead (books_handoff.py): tried is the inbox's record, waiting its list, home the zip they were in."""
+    import books_handoff
     import books_organizer as bo
+    import inbox_needs
     lib = mc.expand(mc.cfg("books", "library"))
     if not lib or not (lib / "metadata.db").is_file():
         ui.warn("No Calibre library set, so %d books stay in Downloads" % len(books))
         return [], []
-    calibredb = bo.find_bin("calibredb", mc.cfg("books", "calibre_bin_dir"), required=False)
+    folder = books_handoff.ingest()
+    if folder and apply:
+        tried = mc.load_state("inbox", {"failed": {}}) if tried is None else tried
+        out = books_handoff.give(books, folder, lib, tried, [] if waiting is None else waiting, inbox_needs.note_why,
+                                 inbox_needs.save, home)
+        inbox_needs.save(tried)
+        return out
+    calibredb = folder or bo.find_bin("calibredb", mc.cfg("books", "calibre_bin_dir"), required=False)
     if not calibredb:
         ui.warn("Calibre's tools aren't installed, so %d books stay in Downloads" % len(books))
         return [], []
