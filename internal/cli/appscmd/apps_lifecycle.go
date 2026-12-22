@@ -29,6 +29,7 @@ func (h *Cmd) Lifecycle(action string) func(context.Context, []string) error {
 		if err != nil {
 			return err
 		}
+		var current map[string]bool // with --all: the apps already on their newest image
 		if o.all {
 			if len(tokens) > 0 {
 				return fmt.Errorf("homelab update --all takes no app names")
@@ -44,8 +45,15 @@ func (h *Cmd) Lifecycle(action string) func(context.Context, []string) error {
 				h.UI.Printf("Nothing to update now: no running app takes image updates today.\n")
 				return nil
 			}
-			if err := h.sayUpdateAll(ctx, tokens, o); err != nil {
-				return err
+			current = h.onNewest(ctx, tokens, o.nightly)
+			left := slices.DeleteFunc(slices.Clone(tokens), func(id string) bool { return current[id] })
+			if len(left) > 0 {
+				if err := h.sayUpdateAll(ctx, left, o); err != nil {
+					return err
+				}
+			} else if !o.apply {
+				h.UI.Printf("No new images: every app already runs its newest.\n")
+				return nil
 			}
 		}
 		if len(tokens) == 0 {
@@ -93,6 +101,7 @@ func (h *Cmd) Lifecycle(action string) func(context.Context, []string) error {
 			if len(apps) == 0 {
 				return nil
 			}
+			apps = slices.DeleteFunc(apps, func(a *catalog.App) bool { return current[a.ID] })
 		}
 		// With --all, one project that fails to update leaves the others
 		// to go ahead; the failures are listed at the end.
@@ -191,6 +200,21 @@ func lifecycleFlags(action string, args []string) (lifecycleOpts, []string, erro
 		return o, nil, fmt.Errorf("--nightly goes with --all")
 	}
 	return o, tokens, nil
+}
+
+// onNewest: the apps update --all leaves alone, as Update apps lists them up
+// to date: their registry names the image they run (imageStates). Pulling
+// them anyway took an update of 3 apps through every app (the owner, Dec 21).
+// One that can't be told is still pulled. The nightly run still rebuilds the
+// images built here: their tag stands still while what they're built on is
+// patched.
+func (h *Cmd) onNewest(ctx context.Context, ids []string, nightly bool) map[string]bool {
+	current := map[string]bool{}
+	for id, state := range h.imageStates(ctx, ids) {
+		a, ok := h.Catalog.Get(id)
+		current[id] = ok && state == api.ImageCurrent && !(nightly && a.BuildContext != "")
+	}
+	return current
 }
 
 // sayUpdateAll tells, before update --all goes ahead, in plain words, by the

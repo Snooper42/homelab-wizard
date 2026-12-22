@@ -39,6 +39,12 @@ export function fixLabel(rows: FixRow[]): string {
   return `Fix ${n} ${apps ? (n === 1 ? 'app' : 'apps') : n === 1 ? 'thing' : 'things'}`;
 }
 
+/** The title once it has run: Fixed 3 apps, Fixed 3 of 4, or Nothing fixed. */
+export function fixedTitle(rows: FixRow[]): string {
+  const n = rows.filter((r) => r.state === 'fixed').length;
+  return !n ? 'Nothing fixed' : n < rows.length ? `Fixed ${n} of ${rows.length}` : fixLabel(rows).replace('Fix', 'Fixed');
+}
+
 export function FixRows({ rows, logs }: { rows: FixRow[]; logs: (id: string) => void }) {
   if (!rows.length) {
     return <div class="fixclear"><span class="fixtick" aria-hidden="true">✓</span>All apps running</div>;
@@ -51,7 +57,7 @@ export function FixRows({ rows, logs }: { rows: FixRow[]; logs: (id: string) => 
           <span class="fixname"><strong>{r.name}</strong><span class="muted">{r.why}</span></span>
           <span class="fixdo">
             {r.state === 'fixed' ? <span class="ok">Fixed ✓</span>
-              : r.state === 'failed' ? <><span class="bad">Didn’t work</span>{r.id && <> · <button type="button" class="linkbtn" onClick={() => logs(r.id!)}>Logs</button></>}</>
+              : r.state === 'failed' ? <><span class="bad">{r.key === 'space' ? 'Still full' : 'Didn’t work'}</span>{r.id && <> · <button type="button" class="linkbtn" onClick={() => logs(r.id!)}>Logs</button></>}</>
               : r.state === 'working' ? <span class="muted">Fixing…</span>
               : <span class="muted">{r.what}</span>}
           </span>
