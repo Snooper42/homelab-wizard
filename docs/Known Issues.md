@@ -111,7 +111,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0099 | The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac | Medium | MERGED |
 | ISSUE-0100 | TV's missing episodes, one row a show, not yet seen with the real Mac's Sonarr | Low | MERGED |
 | ISSUE-0110 | The sidebar customized in place, and on the right, not yet tried in the real Mac app | Low | MERGED |
-| ISSUE-0105 | Update apps comparing each image with its registry not yet seen with the real Mac's apps | Medium | MERGED |
+| ISSUE-0105 | Update apps comparing each image with its registry not yet seen with the real Mac's apps | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0104 | Home's cards, one line each, and back by themselves after the apps couldn't be read, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0103 | The finished install's Ready card, and the sign-in sheet without Update apps' rows, not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0102 | Update apps fetching first and touching only the apps with a new image, and Home's cards when a figure can't be read, not yet seen on the real Mac | Medium | MERGED |
@@ -208,7 +208,7 @@ The owner (Dec 22): customize and move the sidebar everywhere in the app. The sl
 
 The owner (Dec 21): 13 apps read *not known*. Their images are `:latest` with no version label, so their releases can't be placed. Now `homelab update --all --json` also asks each image's registry for the digest its tag has, without pulling, and compares it with the one the app runs (`internal/cli/appscmd/update_images.go`; the plan's new `image` field, `ready` or `current`). An answer is kept an hour while it says the same (`data/digests.json`), as Docker Hub counts questions. The sheet has a row per app with *Update ready*, *Up to date* or *Can't check*. Nginx Proxy Manager and LazyLibrarian now name where their releases are; Tdarr's GitHub page stopped at version 1, so it has no *What's new*. Proved against a fake `docker` only.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** Home › Update apps: at most a couple of apps say *Can't check*, and none *not known*. Press Update all: each *Update ready* row turns to *Updated ✓*. Open Update apps again: those apps are now under *up to date*.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.68.0):** Home › Update apps: at most a couple of apps say *Can't check*, and none *not known*. Press Update all: each *Update ready* row turns to *Updated ✓*. Open Update apps again: those apps are now under *up to date*.
 
 
 ## ISSUE-0104: Home's cards, one line each, and back by themselves after the apps couldn't be read, not yet seen on the real Mac
