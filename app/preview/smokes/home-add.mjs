@@ -818,13 +818,13 @@ export const homeAddSmokes = [
     }));
     if (left.bar || left.rows || left.details || left.started || left.installed) throw new Error(`left behind: ${JSON.stringify(left)}`);
   } },
-  // DEV-21: Update all apps now, running: a step naming many apps says how many ("Updating 13 apps · 2 of 2", their
+  // DEV-21: Update all apps now, running: a step naming many apps says how many ("Updating 13 apps", never the groups' "2 of 2" after it, their
   // names on hover), each row has its app's logo, and each row's bar is a thin bar, never the empty white pill Library's
   // floating bar made of it.
   { name: 'Update all apps now: how many apps, a logo per row, and thin bars', screen: 'status', mock: updateAllRunning, run: async (page) => {
     await openUpdateAllRunning(page);
     const step = page.locator('#cliProgress .step');
-    if ((await step.textContent()) !== 'Updating 13 apps · 2 of 2') throw new Error(`the step: ${await step.textContent()}`);
+    if ((await step.textContent()) !== 'Updating 13 apps') throw new Error(`the step: ${await step.textContent()}`);
     const names = await step.getAttribute('title');
     if (!/^Sonarr, Radarr, Lidarr, /.test(names || '') || names.split(', ').length !== 13) throw new Error(`its names on hover: ${names}`);
     const rows = await page.$$eval('#cliApps li', (l) => l.map((li) => ({ logo: !!li.querySelector('.appmark'), bar: !!li.querySelector('.jobappbar'), pill: !!li.querySelector('.jobbar') })));
