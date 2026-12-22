@@ -246,7 +246,7 @@ struct ComputerView: View {
         }
     }
 
-    /// Settings › Phones: the other paired phones and iPads.
+    /// Settings › Devices: the other paired phones and iPads.
     private var phonesSection: some View {
         Section {
             NavigationLink {
@@ -481,14 +481,14 @@ struct ThisDevicePage: View {
                     }
                 }
             } footer: {
-                Text("Lost it? Remove it on the computer, in Settings › Phones.")
+                Text("Lost it? Remove it on the computer, in Settings › Devices.")
             }
             Section {
                 Button("Unpair This Device…", role: .destructive) { confirmingUnpair = true }
                     .confirmationDialog("Unpair this device?", isPresented: $confirmingUnpair, titleVisibility: .visible) {
                         Button("Unpair", role: .destructive) { coordinator.unpair() }
                     } message: {
-                        Text("It forgets the homelab. Remove it on the computer too, in Settings › Phones.")
+                        Text("It forgets the homelab. Remove it on the computer too, in Settings › Devices.")
                     }
             }
         }

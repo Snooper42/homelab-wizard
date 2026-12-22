@@ -3,7 +3,7 @@ import SwiftUI
 // Status' Overview, as the computer's (web/src/status/Tiles.tsx, CategoryPanel.tsx): Apps, Backups and the machine
 // as three cards of one anatomy, then the categories. A card is its title, its figure, and problems only.
 
-/// One square of the Apps card's days or the Backups card's nights.
+/// One of the watchdog's days, as the Apps card counts its outages.
 struct DaySquare: Equatable, Sendable, Identifiable {
     let id: String
     let tone: BackupNight.Tone
@@ -40,16 +40,16 @@ struct OverviewApps: Equatable {
     /// The one app that stopped or isn't well: named with its logo, and its buttons.
     var one: AppStatus? { trouble.count == 1 ? trouble[0] : nil }
 
-    /// The line under the figure, only when something's wrong: what's down, the one app and what happened to it,
-    /// or the several grouped.
+    /// The line under the figure: what's down, the one app and what happened to it, or the several grouped; else
+    /// two words (the owner, Dec 21: one line each).
     var line: String? {
         if missing > 0 { return missing == 1 ? "1 of the homelab's own apps is down" : "\(missing) of the homelab's own apps are down" }
         if let one { return "\(one.name) \(Self.lowered(one.detailLine))" }
         if !trouble.isEmpty { return Self.troubleLine(trouble) }
-        return nil
+        return counted > 0 ? "All good" : nil
     }
 
-    /// What VoiceOver says for the squares.
+    /// The last days in words, which VoiceOver says after *All good*.
     var daysLabel: String {
         let outages = days.filter { $0.tone == .warn || $0.tone == .bad }.count
         return (days.count > 7 ? "The last two weeks: " : "This week: ") + (outages == 0 ? "no outage" : outages == 1 ? "1 day with an outage" : "\(outages) days with an outage")
@@ -75,7 +75,7 @@ struct OverviewApps: Equatable {
         }.joined(separator: " · ")
     }
 
-    /// The watchdog's days as squares (`weekSquares` in web/src/screens/status.ts): ok, none (it didn't run), warn
+    /// The watchdog's days: ok, none (it didn't run), warn
     /// (an app was down a while that day), bad (one is still down today). None before it has run.
     static func days(_ w: WatchdogSummary?, now: Date = .now, calendar: Calendar = .current) -> [DaySquare] {
         guard let w, w.lastRun != nil else { return [] }
@@ -105,51 +105,49 @@ struct OverviewApps: Equatable {
     static func lowered(_ words: String) -> String { words.prefix(1).lowercased() + words.dropFirst() }
 }
 
-/// The Backups card's words: how many of last night's copies were made, what was skipped, and the last fourteen
-/// nights.
+/// The Backups card's words: how many of last night's copies were made, and how many were skipped.
 struct OverviewBackups: Equatable {
     let figure: String
     let unit: String
-    /// "Mealie, Vikunja skipped"; nil when nothing was.
+    /// "2 skipped", their names a tap away in Backups; nil when nothing was.
     let skipped: String?
-    let nights: [DaySquare]
+    /// The skipped apps' names, for VoiceOver.
+    let names: [String]
 
     init(_ o: BackupOverview?) {
         guard let o else {
-            figure = "—"; unit = ""; skipped = nil; nights = []
+            figure = "—"; unit = ""; skipped = nil; names = []
             return
         }
         let count = o.upToDate
         figure = "\(count.fresh)"
         unit = "of \(count.of) copied"
-        let names = o.copies.filter { $0.state == "stale" }.map(\.name)
-        skipped = names.isEmpty ? nil : names.joined(separator: ", ") + " skipped"
-        nights = o.lastNights().map { DaySquare(id: $0.id, tone: $0.tone, words: $0.words(name: o.nightName)) }
+        names = o.copies.filter { $0.state == "stale" }.map(\.name)
+        skipped = names.isEmpty ? nil : "\(names.count) skipped"
     }
 }
 
 /// The machine card's words (`MachineCard` in Tiles.tsx): its free space, *Updates paused* and the power only when
-/// so, and the drive's room as a bar. From a computer that sends no facts, the nightly updates alone.
+/// so, else how much is used. From a computer that sends no facts, the nightly updates alone.
 struct OverviewMachine: Equatable {
     let title: String
     /// "Updates paused", in amber; empty otherwise.
     let trailing: String
     let figure: String
     let unit: String
-    /// "On battery" or "May sleep", in amber; empty otherwise.
+    /// "On battery", "May sleep" or "Memory nearly full", in amber; empty otherwise.
     let line: String
+    /// "582 GB of 994 GB used", while nothing is wrong; empty without facts.
+    let used: String
     /// Little room left: the figure in red.
     let low: Bool
-    /// The drive's share used and its words ("582 GB of 994 GB used"); nil without facts.
-    let bar: Double?
-    let barWords: String
 
     init(_ m: MachineFacts?, updates: UpdatesState?) {
         let paused = updates?.paused == true
         guard let m else {
             title = "Updates"; trailing = ""
             figure = paused ? "Paused" : "On"; unit = ""
-            line = ""; low = false; bar = nil; barWords = ""
+            line = ""; used = ""; low = false
             return
         }
         title = "This machine"
@@ -157,10 +155,10 @@ struct OverviewMachine: Equatable {
         let free = m.freeParts
         figure = free.figure
         unit = free.unit
-        line = m.power == "battery" ? "On battery" : (m.power == "plugged" && !m.keptAwake) ? "May sleep" : ""
+        let power = m.power == "battery" ? "On battery" : (m.power == "plugged" && !m.keptAwake) ? "May sleep" : ""
+        line = [power, m.memoryTight ? "Memory nearly full" : ""].filter { !$0.isEmpty }.joined(separator: " · ")
+        used = line.isEmpty ? m.usedWords : ""
         low = m.low
-        bar = m.usedShare
-        barWords = m.usedWords
     }
 }
 
@@ -296,29 +294,27 @@ struct OverviewCard<Line: View, Footer: View>: View {
     }
 }
 
-/// A row of squares, a day or a night each, as the computer's cards draw them.
-struct DaySquaresView: View {
-    let squares: [DaySquare]
-    let label: String
+/// A card whose figure can't be read: its name, two words, and the reason to copy (`Unread` in CardGuard.tsx). The
+/// cards beside it stay.
+struct UnreadCard: View {
+    let title: String
+    let why: String
+    @State private var copied = false
 
     var body: some View {
-        let many = squares.count > 7
-        HStack(spacing: many ? 4 : 6) {
-            ForEach(squares) { square in
-                RoundedRectangle(cornerRadius: many ? 6 : 8, style: .continuous)
-                    .fill(BackupTone.color(square.tone))
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 32)
-                    .accessibilityElement()
-                    .accessibilityLabel(Text(verbatim: square.words))
+        OverviewCard(title: title, figure: "Can't read", tone: Theme.warning) {
+            Button(copied ? "Copied" : "Copy Details") {
+                Clipboard.copy("\(title): \(why)")
+                copied = true
             }
+            .buttonStyle(.borderless)
+        } footer: {
+            EmptyView()
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text(verbatim: label))
     }
 }
 
-/// Apps: how many run, then all answering and the watchdog's days; one app that stopped named with its logo,
+/// Apps: how many run, and *All good*; one app that stopped named with its logo,
 /// Start · Logs and its page; two or more, Start All and See Them.
 struct OverviewAppsCard: View {
     let words: OverviewApps
@@ -340,6 +336,7 @@ struct OverviewAppsCard: View {
             } else if let line = words.line {
                 Text(verbatim: line)
                     .foregroundStyle(words.missing > 0 ? Theme.danger : Theme.secondaryInk)
+                    .accessibilityHint(words.alert || words.days.isEmpty ? Text(verbatim: "") : Text(verbatim: words.daysLabel))
             }
         } footer: {
             footer
@@ -378,13 +375,11 @@ struct OverviewAppsCard: View {
             .buttonBorderShape(.capsule)
             .controlSize(.small)
             .font(.subheadline.weight(.semibold))
-        } else if !words.days.isEmpty {
-            DaySquaresView(squares: words.days, label: words.daysLabel)
         }
     }
 }
 
-/// Backups: last night's copies, what was skipped, and the last fourteen nights; a tap opens Backups.
+/// Backups: last night's copies, and how many were skipped; a tap opens Backups, which names them.
 struct OverviewBackupsCard: View {
     let words: OverviewBackups
 
@@ -395,11 +390,10 @@ struct OverviewBackupsCard: View {
                 if let skipped = words.skipped {
                     Text(verbatim: skipped)
                         .foregroundStyle(Theme.warning)
+                        .accessibilityLabel(Text(verbatim: "\(skipped): \(words.names.joined(separator: ", "))"))
                 }
             } footer: {
-                if !words.nights.isEmpty {
-                    DaySquaresView(squares: words.nights, label: "The last \(words.nights.count) nights")
-                }
+                EmptyView()
             }
         }
         .buttonStyle(PressableButtonStyle())
@@ -407,10 +401,10 @@ struct OverviewBackupsCard: View {
     }
 }
 
-/// The machine: its free space, its power, the drive's bar, and Pause or Resume for the nightly updates.
+/// The machine: its free space, then its power when that needs a look, else what's used. Nightly updates are
+/// paused in Settings, as on the computer.
 struct OverviewMachineCard: View {
     let words: OverviewMachine
-    let computer: ComputerViewModel
 
     var body: some View {
         OverviewCard(title: words.title, trailing: words.trailing, trailingTone: Theme.warning, figure: words.figure,
@@ -418,38 +412,11 @@ struct OverviewMachineCard: View {
             if !words.line.isEmpty {
                 Text(verbatim: words.line)
                     .foregroundStyle(Theme.warning)
+            } else if !words.used.isEmpty {
+                Text(verbatim: words.used)
             }
         } footer: {
-            HStack(alignment: .bottom, spacing: 12) {
-                if let share = words.bar {
-                    VStack(alignment: .leading, spacing: 6) {
-                        ProgressView(value: share)
-                            .tint(Theme.accent)
-                            .accessibilityLabel("Drive used")
-                        Text(verbatim: words.barWords)
-                            .font(.footnote)
-                            .foregroundStyle(Theme.secondaryInk)
-                    }
-                } else {
-                    Spacer(minLength: 0)
-                }
-                if computer.canChange, let updates = computer.updates {
-                    Button(updates.paused ? "Resume" : "Pause") {
-                        Task { await computer.setNightlyUpdates(on: updates.paused) }
-                    }
-                    .buttonStyle(.bordered)
-                    .buttonBorderShape(.capsule)
-                    .controlSize(.small)
-                    .font(.subheadline.weight(.semibold))
-                    .disabled(computer.isSavingUpdates)
-                    .accessibilityLabel(updates.paused ? "Resume nightly app updates" : "Pause nightly app updates")
-                }
-            }
-            if let error = computer.updatesError {
-                Text(verbatim: error)
-                    .font(.footnote)
-                    .foregroundStyle(Theme.danger)
-            }
+            EmptyView()
         }
     }
 }
@@ -467,8 +434,16 @@ struct OverviewCards: View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 12, alignment: .top)], spacing: 12) {
             OverviewAppsCard(words: OverviewApps(status: model.liveEvents.status, watchdog: model.cards.watchdog), open: open, seeAll: seeAll)
             if !isMember {
-                OverviewBackupsCard(words: OverviewBackups(model.backups.overview))
-                OverviewMachineCard(words: OverviewMachine(model.cards.machine, updates: computer.updates), computer: computer)
+                if model.backups.overview == nil, let why = model.backups.overviewError {
+                    UnreadCard(title: "Backups", why: why)
+                } else {
+                    OverviewBackupsCard(words: OverviewBackups(model.backups.overview))
+                }
+                if let why = model.cards.machineError {
+                    UnreadCard(title: "This machine", why: why)
+                } else {
+                    OverviewMachineCard(words: OverviewMachine(model.cards.machine, updates: computer.updates))
+                }
             }
         }
     }

@@ -52,13 +52,13 @@ struct FinanceCashFlowPage: View {
                 .font(.headline)
                 .foregroundStyle(Theme.ink)
             VStack(alignment: .leading, spacing: 2) {
-                Text(m.net >= 0 ? "Left over" : "More out than in")
+                Text(finances.amountsMasked ? "Net" : m.net >= 0 ? "Left over" : "More out than in")
                     .font(.subheadline)
                     .foregroundStyle(Theme.secondaryInk)
                 Text(verbatim: amountText(abs(m.net), currency, finances, whole: true))
                     .font(.system(size: 38, weight: .semibold))
                     .monospacedDigit()
-                    .foregroundStyle(m.net >= 0 ? Theme.success : Theme.danger)
+                    .foregroundStyle(finances.amountsMasked ? Theme.secondaryInk : m.net >= 0 ? Theme.success : Theme.danger)
                     .contentTransition(.numericText())
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
@@ -144,9 +144,9 @@ struct FinanceCashFlowPage: View {
                             .foregroundStyle(Theme.ink)
                         Spacer()
                         VStack(alignment: .trailing, spacing: 2) {
-                            Text(verbatim: "\(m.net >= 0 ? "+" : "−")\(amountText(abs(m.net), view.plan.currency, finances, whole: true))")
+                            Text(verbatim: signedAmountText(m.net, view.plan.currency, finances))
                                 .fontWeight(.semibold)
-                                .foregroundStyle(m.net >= 0 ? Theme.success : Theme.danger)
+                                .foregroundStyle(finances.amountsMasked ? Theme.secondaryInk : m.net >= 0 ? Theme.success : Theme.danger)
                             Text(verbatim: "\(amountText(m.income, view.plan.currency, finances, whole: true)) in · \(amountText(m.spent, view.plan.currency, finances, whole: true)) out")
                                 .font(.caption)
                                 .foregroundStyle(Theme.secondaryInk)
@@ -315,7 +315,7 @@ private struct MonthReviewCards: View {
                             }
                     }
                     .frame(height: 7)
-                    if c.before > 0, abs(c.change) >= 1 {
+                    if c.before > 0, abs(c.change) >= 1, !finances.amountsMasked {
                         Text(verbatim: "\(c.change > 0 ? "+" : "−")\(amountText(abs(c.change), currency, finances, whole: true)) on \(before.formatted(.dateTime.month(.wide)))")
                             .font(.caption)
                             .foregroundStyle(c.change > 0 ? Theme.danger : Theme.success)

@@ -168,7 +168,7 @@ private struct MoneySection: View {
     @ViewBuilder
     private func amount(_ value: Double, _ money: MoneyCard) -> some View {
         if money.hidden || !finances.amountsShown {
-            Text(verbatim: "••••")
+            Text(verbatim: HiddenAmount.text(money.currency))
                 .foregroundStyle(.secondary)
                 .accessibilityLabel("Amount hidden")
         } else {

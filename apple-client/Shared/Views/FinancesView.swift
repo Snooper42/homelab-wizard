@@ -88,7 +88,7 @@ struct FinancesView: View {
         .overlay {
             if !finances.canSeePlan {
                 ContentUnavailableView("Finances Aren't on This Device", systemImage: "banknote",
-                                       description: Text("On the computer, Settings › Phones, let this device see Finances."))
+                                       description: Text("On the computer, Settings › Devices, let this device see Finances."))
             }
         }
         // Again once the device's level is known: right after unlock it may not be yet.
@@ -241,12 +241,34 @@ struct FinancesView: View {
     }
 }
 
-/// An amount as a card's text: "••••" while amounts are hidden.
+/// A hidden amount, as the computer writes one: the currency's sign and three dots ("$•••", "€•••"), so a hidden
+/// figure still reads as money.
+enum HiddenAmount {
+    static func text(_ currency: String) -> String { sign(currency) + "•••" }
+
+    /// Whether this text is a hidden amount, so no "+" or "−" goes before it: the sign would say which way it went.
+    static func isHidden(_ text: String) -> Bool { text.hasSuffix("•••") }
+
+    /// "$", "€", "CA$": what stands around a zero written in that currency.
+    static func sign(_ currency: String, locale: Locale = Locale(identifier: "en_US")) -> String {
+        let zero = 0.0.formatted(.currency(code: currency.isEmpty ? "USD" : currency).precision(.fractionLength(0)).locale(locale))
+        return String(zero.filter { !$0.isNumber && !$0.isWhitespace })
+    }
+}
+
+/// An amount as a card's text: "$•••" while amounts are hidden.
 @MainActor
 func amountText(_ value: Double, _ currency: String, _ finances: FinancesViewModel, whole: Bool = false) -> String {
-    if finances.amountsHiddenByPlan || !finances.amountsShown { return "••••" }
+    if finances.amountsMasked { return HiddenAmount.text(currency) }
     let style = FloatingPointFormatStyle<Double>.Currency(code: currency)
     return whole ? value.formatted(style.precision(.fractionLength(0))) : value.formatted(style)
+}
+
+/// "+$40" or "−$12", whole; "$•••" alone while amounts are hidden, since the sign says which way it went.
+@MainActor
+func signedAmountText(_ value: Double, _ currency: String, _ finances: FinancesViewModel) -> String {
+    let text = amountText(abs(value), currency, finances, whole: true)
+    return HiddenAmount.isHidden(text) ? text : (value < 0 ? "−" : "+") + text
 }
 
 /// A card's heading: its name, and a link or a note on the right.
@@ -848,7 +870,7 @@ private struct CashFlowFullCard: View {
                 HStack(spacing: 8) {
                     tile("Income", amountText(flow.moneyIn, currency, finances, whole: true), tint: Theme.success)
                     tile("Expenses", amountText(flow.moneyOut, currency, finances, whole: true), tint: Theme.ink)
-                    tile("Saved", shown ? (flow.keptShare.map { $0.formatted(.percent.precision(.fractionLength(0))) } ?? "—") : "••••", tint: Theme.success)
+                    tile("Saved", shown ? (flow.keptShare.map { $0.formatted(.percent.precision(.fractionLength(0))) } ?? "—") : "•••", tint: Theme.success)
                 }
                 if shown {
                     let months = CashFlowHistory.make(CashFlow.months(finances.countedTransactions, ending: today, count: 6, categories: view.categories))
@@ -3627,7 +3649,7 @@ private struct PeriodSection: View {
     /// "+$1,685" or "-$40", whole, for the period's own change.
     private func signedWhole(_ value: Double) -> String {
         let text = amountText(abs(value), view.plan.currency, finances, whole: true)
-        guard text != "••••" else { return text }
+        guard !HiddenAmount.isHidden(text) else { return text }
         return (value < 0 ? "-" : "+") + text
     }
 
@@ -3691,7 +3713,7 @@ private struct AccountsAfter: View {
                                 .monospacedDigit()
                                 .foregroundStyle(Theme.ink)
                                 .lineLimit(1)
-                            if abs(tile.change) >= 0.5 {
+                            if abs(tile.change) >= 0.5, !finances.amountsMasked {
                                 // A card owing more is the bad way; any other account holding less is.
                                 let worse = tile.owes ? tile.change > 0 : tile.change < 0
                                 Text(verbatim: (tile.change < 0 ? "-" : "+") + amountText(abs(tile.change), currency, finances, whole: true))
@@ -4432,9 +4454,9 @@ struct TransactionsView: View {
             if !all.isEmpty {
                 let line = TransactionDays.line(all, account: search.isEmpty ? account : nil)
                 let count = Text(verbatim: "\(line.count)").fontWeight(.semibold).foregroundStyle(Theme.ink)
-                let moneyIn = Text(verbatim: "+" + amountText(line.moneyIn, finances.currency, finances, whole: true))
+                let moneyIn = Text(verbatim: signedAmountText(line.moneyIn, finances.currency, finances))
                     .fontWeight(.semibold).foregroundStyle(Theme.ink)
-                let moneyOut = Text(verbatim: "−" + amountText(line.moneyOut, finances.currency, finances, whole: true))
+                let moneyOut = Text(verbatim: signedAmountText(-abs(line.moneyOut), finances.currency, finances))
                     .fontWeight(.semibold).foregroundStyle(Theme.ink)
                 Text("\(count) \(line.count == 1 ? "transaction" : "transactions")   In \(moneyIn)   Out \(moneyOut)")
                     .font(.subheadline)
@@ -4702,7 +4724,7 @@ private struct ThisMonthCard: View {
     /// In whole units, as the computer's card; "+" before what's kept.
     private func whole(_ value: Double, signed: Bool) -> String {
         let text = amountText(value, finances.currency, finances, whole: true)
-        return signed && value > 0 && text != "••••" ? "+" + text : text
+        return signed && value > 0 && !HiddenAmount.isHidden(text) ? "+" + text : text
     }
 
     /// "$212 less out vs Oct", as the Spending card's chip says it: against last month by the same day.
@@ -5181,7 +5203,7 @@ private struct AddTransactionView: View {
     }
 }
 
-/// An amount, or "••••" while amounts are hidden.
+/// An amount, or "$•••" while amounts are hidden.
 struct Money: View {
     let value: Double
     let currency: String
@@ -5190,8 +5212,8 @@ struct Money: View {
     var signed = false
 
     var body: some View {
-        if finances.amountsHiddenByPlan || !finances.amountsShown {
-            Text(verbatim: "••••")
+        if finances.amountsMasked {
+            Text(verbatim: HiddenAmount.text(currency))
                 .foregroundStyle(.secondary)
                 .accessibilityLabel("Amount hidden")
         } else {

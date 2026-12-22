@@ -70,7 +70,7 @@ struct StatusOverviewTests {
         #expect(none.figure == "0" && none.unit == "of 0 copied" && none.skipped == nil)
         // Before Backups is read.
         let reading = OverviewBackups(nil)
-        #expect(reading.figure == "—" && reading.unit.isEmpty && reading.skipped == nil && reading.nights.isEmpty)
+        #expect(reading.figure == "—" && reading.unit.isEmpty && reading.skipped == nil && reading.names.isEmpty)
     }
 
     // A folded group's logos: a badge only on what isn't simply running.
@@ -90,7 +90,7 @@ struct StatusOverviewTests {
         #expect(try !app("missing").isPlainlyFine)
     }
 
-    // When all is well: all answering, and the watchdog's days as squares.
+    // When all is well: two words, and the watchdog's days for VoiceOver.
     @Test func allAnsweringAndTheDays() throws {
         func w(_ json: String) throws -> WatchdogSummary { try JSONDecoder.homelab().decode(WatchdogSummary.self, from: Data(json.utf8)) }
         let status = try JSONDecoder.homelab().decode(HomelabStatus.self, from: Data(#"{"apps":[{"id":"a","name":"A","state":"running"},{"id":"b","name":"B","state":"running"},{"id":"homelab-companion","name":"Phone companion","state":"not running"}]}"#.utf8))
@@ -99,15 +99,15 @@ struct StatusOverviewTests {
         #expect(two.figure == "2" && two.unit == "running" && !two.alert)
         #expect(two.days.count == 14)
         #expect(two.days[3].tone == .none && two.days[9].tone == .warn && two.days[13].tone == .ok)
-        // All well: no line, only the squares; VoiceOver says the outages.
-        #expect(two.line == nil && two.daysLabel == "The last two weeks: 1 day with an outage")
-        // One still down today: its square is red.
+        // All well: two words; VoiceOver says the outages.
+        #expect(two.line == "All good" && two.daysLabel == "The last two weeks: 1 day with an outage")
+        // One still down today: it's the bad one.
         let down = OverviewApps(status: status, watchdog: try w(#"{"lastRun":"2026-11-14T10:00:00Z","checks":3,"failing":[{"name":"B","problem":"no answer","since":"2026-11-14T09:00:00Z"}],"daily":[{"date":"2026-11-13","failed":0,"runs":96},{"date":"2026-11-14","failed":1,"runs":40}]}"#))
         #expect(down.days.map(\.tone) == [.ok, .bad])
         // From a computer without the daily summary, the week from its outages.
         let week = OverviewApps(status: status, watchdog: try w(#"{"lastRun":"2026-11-14T10:00:00Z","checks":3,"failing":[]}"#))
-        #expect(week.days.count == 7 && week.line == nil && week.daysLabel == "This week: no outage")
-        // Before the watchdog has run, no squares.
+        #expect(week.days.count == 7 && week.line == "All good" && week.daysLabel == "This week: no outage")
+        // Before the watchdog has run, no days.
         #expect(OverviewApps(status: status, watchdog: try w(#"{"checks":0,"failing":[]}"#)).days.isEmpty)
     }
 
@@ -117,8 +117,8 @@ struct StatusOverviewTests {
         let night = try o(#"{"lastRun":"2026-11-24T08:30:00Z","copies":[{"id":"a","name":"Immich","state":"fresh"},{"id":"b","name":"Mealie","state":"stale"},{"id":"c","name":"Navidrome","state":"fresh"}],"stale":1,"nights":[{"date":"2026-11-23","apps":{"immich":"copied"}},{"date":"2026-11-24","apps":{"immich":"copied","mealie":"stopped"}}]}"#)
         let words = OverviewBackups(night)
         #expect(words.figure == "2" && words.unit == "of 3 copied")
-        #expect(words.skipped == "Mealie skipped")
-        #expect(words.nights.map(\.tone) == [.ok, .warn])
+        // A count on the card, the names in Backups and for VoiceOver.
+        #expect(words.skipped == "1 skipped" && words.names == ["Mealie"])
         let waiting = OverviewBackups(try o(#"{"copies":[{"id":"a","name":"A","state":"fresh"},{"id":"k","name":"Komga","state":"paused"},{"id":"v","name":"Kavita","state":"paused"}]}"#))
         #expect(waiting.figure == "1" && waiting.unit == "of 1 copied" && waiting.skipped == nil)
     }
@@ -129,21 +129,24 @@ struct StatusOverviewTests {
         let words = OverviewMachine(facts, updates: UpdatesState(paused: false, schedule: "daily at 04:00"))
         // In 1024s, as the computer says it (412 GB free of 994 GB).
         #expect(words.title == "This machine" && words.figure.contains("412") && words.unit == "GB free" && !words.low)
-        // Fine: nothing in the title row, no line.
+        // Fine: nothing in the title row, and what's used.
         #expect(words.trailing.isEmpty && words.line.isEmpty)
-        #expect(words.barWords.hasSuffix(" used") && (words.bar ?? 0) > 0.5)
+        #expect(words.used.contains("582") && words.used.contains("994") && words.used.hasSuffix(" used"))
         #expect(OverviewMachine(facts, updates: UpdatesState(paused: true, schedule: "daily at 04:00")).trailing == "Updates paused")
         // On battery, or plugged in but free to sleep, is said in amber.
         #expect(MachineFacts.from(.object(["free": .number(1e9), "total": .number(2e9), "power": .string("battery")]))?.needsALook == true)
         #expect(OverviewMachine(MachineFacts.from(.object(["free": .number(1e9), "total": .number(2e9), "power": .string("plugged")])), updates: nil).line == "May sleep")
         #expect(OverviewMachine(MachineFacts.from(.object(["free": .number(1e9), "total": .number(2e9), "power": .string("battery")])), updates: nil).line == "On battery")
+        // Memory over 85% in use, in place of what's used.
+        let tight = OverviewMachine(MachineFacts.from(.object(["free": .number(1e9), "total": .number(2e9), "power": .string("plugged"), "keptAwake": .bool(true), "memory": .number(16e9), "memoryUsed": .number(15e9)])), updates: nil)
+        #expect(tight.line == "Memory nearly full" && tight.used.isEmpty)
         #expect(MachineFacts.from(.object(["total": .number(0)])) == nil)
         // A computer that sends no facts: the nightly updates alone.
         let none = OverviewMachine(nil, updates: UpdatesState(paused: true, schedule: ""))
-        #expect(none.title == "Updates" && none.figure == "Paused" && none.line.isEmpty && none.bar == nil)
+        #expect(none.title == "Updates" && none.figure == "Paused" && none.line.isEmpty && none.used.isEmpty)
         // How long it's been up isn't said: few words.
         let booted = OverviewMachine(MachineFacts.from(.object(["free": .number(1e9), "total": .number(2e9), "power": .string("plugged"), "keptAwake": .bool(true), "booted": .string("2027-01-01T00:00:00Z")])), updates: UpdatesState(paused: false, schedule: "daily at 04:00"))
-        #expect(booted.trailing.isEmpty && booted.line.isEmpty)
+        #expect(booted.trailing.isEmpty && booted.line.isEmpty && booted.used.hasSuffix(" used"))
     }
 
     // A category's row on the Overview: its apps' names under its name, a stopped one first, and what VoiceOver says.

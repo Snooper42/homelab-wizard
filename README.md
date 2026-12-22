@@ -173,7 +173,7 @@ Each change is tested in CI on macOS, Windows, and Linux against stand-ins for D
 
 - **Proven on a Mac.** It runs a real household every day. The last full pass of the Mac's checklist passed 13 of its 18 steps; the rest are in [Testing](docs/Testing.md).
 - **Built and tested, not yet tried on real machines:** Windows, Linux, and SteamOS. [Host › The same on every system](docs/Host.md#the-same-on-every-system) shows what each system has shown so far.
-- **On hold:** the native iPhone and iPad app ([`apple-client/`](apple-client)). Any phone can use the phone's page in its browser instead: Settings › **Devices** › **Pair a phone**.
+- **On its way to 1.0:** the native iPhone and iPad app ([`apple-client/`](apple-client)), built with Xcode on your own Mac. Any phone can also use the phone's page in its browser: Settings › **Devices** › **Pair a phone**.
 - **Releases** come out with each change to main, and the app updates itself from GitHub's Latest release ([Releasing](docs/Releasing.md)).
 
 What works today, in detail: [Where things stand](docs/Where%20Things%20Stand.md). Open problems: [Known Issues](docs/Known%20Issues.md). What changed in each version: [CHANGELOG](CHANGELOG.md).
