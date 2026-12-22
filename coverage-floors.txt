@@ -25,7 +25,7 @@ internal/cli 25
 internal/cli/backupcmd 1
 internal/cli/carecmd 12
 internal/cli/domaincmd 3
-internal/cli/jobscmd 9
+internal/cli/jobscmd 13
 internal/cli/mediacmd 38
 internal/cli/servecmd 11
 internal/companion 83

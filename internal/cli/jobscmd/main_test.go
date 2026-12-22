@@ -17,7 +17,7 @@ import (
 // is this binary (clitest), every port free, no desktop alerts, no GitHub,
 // no real engine.
 func TestMain(m *testing.M) {
-	if clitest.AsFakeCommand(nil) {
+	if clitest.AsFakeCommand(asHomelab) {
 		return
 	}
 	cli.NewProber = func() ports.Prober { return clitest.FreePorts{} }
