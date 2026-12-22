@@ -98,3 +98,58 @@ func TestUpdatePlanOfABuiltImage(t *testing.T) {
 		t.Errorf("exit %d, not ready:\n%s", code, out)
 	}
 }
+
+// Update all pulls what Update apps says has an update, and the ones it can't
+// check, never the apps already on their newest image: 3 with an update took
+// every app through a pull and Nginx Proxy Manager through a build (the
+// owner, Dec 21). The nightly run still rebuilds what is built here.
+func TestUpdateAllLeavesTheAppsOnTheirNewestAlone(t *testing.T) {
+	run := func(digests, registry any, args ...string) (out, log string) {
+		t.Helper()
+		calls := clitest.FakeDocker(t, []docker.FakeContainer{
+			{Name: "tdarr", Image: "docker.io/haveagitgat/tdarr:latest", ImageID: "sha256:t1", Running: true, Project: "homelab_media_automation", Service: "tdarr"},
+			{Name: "gluetun", Image: "qmcgaw/gluetun:latest", ImageID: "sha256:g1", Running: true, Project: "homelab_media_automation", Service: "gluetun"},
+			{Name: "ntfy", Image: "binwiederhier/ntfy:latest", ImageID: "sha256:n1", Running: true, Project: "homelab_security", Service: "ntfy"},
+			{Name: "npm", Image: "homelab/nginx-proxy-manager-crowdsec:2.16.0", ImageID: "sha256:p1", Running: true, Project: "homelab_network", Service: "nginx-proxy-manager"},
+		})
+		for name, v := range map[string]any{"digests.json": digests, "registry.json": registry} {
+			data, _ := json.Marshal(v)
+			if err := os.WriteFile(filepath.Join(filepath.Dir(calls), name), data, 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		root, _ := clitest.RepoCopy(t)
+		out, _ = homelabCmd(t, root, "", append([]string{"update", "--all"}, args...)...)
+		for _, line := range strings.Split(clitest.ReadCalls(t, calls), "\n") {
+			if strings.Contains(line, "pull --ignore-buildable") || strings.Contains(line, "build --pull") {
+				log += line + "\n"
+			}
+		}
+		return out, log
+	}
+	here := map[string][]string{"sha256:t1": {"haveagitgat/tdarr@sha256:old"}, "sha256:g1": {"qmcgaw/gluetun@sha256:same"}}
+	registry := map[string]string{"docker.io/haveagitgat/tdarr:latest": "sha256:new", "qmcgaw/gluetun:latest": "sha256:same"}
+
+	out, log := run(here, registry, "--apply")
+	if !strings.Contains(log, "tdarr") || !strings.Contains(log, "ntfy") {
+		t.Errorf("want Tdarr (an update) and ntfy (can't be told) pulled:\n%s\n%s", log, out)
+	}
+	if strings.Contains(log, "gluetun") || strings.Contains(log, "nginx-proxy-manager") {
+		t.Errorf("an app on its newest image was pulled or built:\n%s", log)
+	}
+	if strings.Contains(out, "Gluetun") {
+		t.Errorf("Gluetun is named as if it had an update:\n%s", out)
+	}
+
+	if _, log = run(here, registry, "--apply", "--nightly"); strings.Contains(log, "gluetun") || !strings.Contains(log, "nginx-proxy-manager") {
+		t.Errorf("the nightly run rebuilds what is built here, and pulls no app on its newest:\n%s", log)
+	}
+
+	here["sha256:t1"], here["sha256:n1"] = []string{"haveagitgat/tdarr@sha256:new"}, []string{"binwiederhier/ntfy@sha256:n"}
+	registry["binwiederhier/ntfy:latest"] = "sha256:n"
+	for _, args := range [][]string{nil, {"--apply"}} {
+		if out, log = run(here, registry, args...); log != "" || !strings.Contains(out, "No new images: every app already runs its newest.") {
+			t.Errorf("%v: nothing to update, yet:\n%s\n%s", args, log, out)
+		}
+	}
+}

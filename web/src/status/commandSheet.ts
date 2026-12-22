@@ -402,7 +402,7 @@ export async function updateFlow() {
     let failed = false;
     try {
       await inTurn(title, async () => {
-        startJob('cli');
+        startJob('cli', false, view.rows.map((r) => r.id));
         try { await go().Homelab('update-all', '', true); } catch (err) { failed = true; throw err; } finally { bgEnd(failed); }
       }, (behind) => { log.textContent += waitWords(behind) + '…\n'; bgProgress(0, waitWords(behind)); });
     } catch (err) { log.textContent += errorText(err) + '\n'; }

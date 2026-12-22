@@ -17,7 +17,10 @@ let jobSteps = false;
 let fetching = false, fetched = false;
 /** The box's rows are the sheet's own (Fix it's), so the job's apps draw none over them. */
 let ownRows = false;
-export function startJob(box: string, own = false) {
+/** Update all's fetch: the apps the sheet said have an update, the only ones with a row until another one moves. */
+let shown: Set<string> | null = null;
+export function startJob(box: string, own = false, only: string[] | null = null) {
+  shown = only && new Set(only);
   jobBox = box;
   ownRows = own;
   jobRows = {};
@@ -45,6 +48,8 @@ export function jobApp(u: progress.Update) {
   jobRows[u.app] = u;
   noteBusy(u);
   if (ownRows) return;
+  // One the sheet couldn't check is fetched too, to find out: no row unless it then moves.
+  if (shown && !shown.has(u.app) && !u.failed && ['waiting', 'downloading', 'downloaded', 'building'].includes(u.stage)) { delete jobRows[u.app]; return; }
   const rows = Object.values(jobRows);
   mountJobApps($(jobBox + 'Apps'), rows);
   const d = $(jobBox + 'Details');

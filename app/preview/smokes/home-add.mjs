@@ -42,6 +42,9 @@ export async function openUpdateAllRunning(page) {
   await page.waitForFunction(() => document.querySelectorAll('#cliApps li.done').length === 13, null, { timeout: 15000 });
 }
 
+/** Update apps with four updates, ntfy's registry not answering, and Mealie on its newest. */
+export const updateFour = { homelabDelay: 60000, updatePlan: { apps: [...[['sonarr', 'Sonarr'], ['radarr', 'Radarr'], ['bazarr', 'Bazarr'], ['ghostfolio', 'Ghostfolio']].map(([id, name]) => ({ id, name, news: '', image: 'ready' })),
+  { id: 'ntfy', name: 'ntfy', news: '' }, { id: 'mealie', name: 'Mealie', news: 'current', image: 'current' }], held: [] } };
 /** Update all while it fetches: the images here wait still, one downloads. */
 export async function openUpdateAllGetting(page) {
   await page.click('#updateAll', { timeout: 5000 });
@@ -770,7 +773,7 @@ export const homeAddSmokes = [
   // The owner, Dec 21, 0.68.0: "Checking Ghostfolio · 7 of 9" over ten rows and more, each Downloaded one still turning.
   // The steps are groups of apps, so the fetch says Getting updates with no count and fills the bar's first half; an app
   // whose image is here waits still; once updating starts, the apps with nothing new give up their rows.
-  { name: 'Update all apps now: getting the updates, then updating, never a count that is not the rows\'', screen: 'status', mock: { homelabDelay: 60000 }, run: async (page) => {
+  { name: 'Update all apps now: getting the updates, then updating, never a count that is not the rows\'', screen: 'status', mock: updateFour, run: async (page) => {
     await page.click('#updateAll', { timeout: 5000 });
     await page.click('#cliActions button:has-text("Update all")', { timeout: 5000 });
     await page.waitForSelector('#cliActions button:has-text("Hide")', { timeout: 5000 });
@@ -782,6 +785,10 @@ export const homeAddSmokes = [
         name: li.querySelector('.jobname').textContent, turning: !!li.querySelector('.jobmark.busy'), here: !!li.querySelector('.jobmark.here'), tip: li.querySelector('.jobwords').title })) }));
     await say('cli:step', { n: 1, total: 2, text: 'Checking sonarr, radarr, bazarr' });
     for (const [id, name] of [['sonarr', 'Sonarr'], ['radarr', 'Radarr'], ['bazarr', 'Bazarr']]) await row(id, name, 'downloaded', 'Downloaded', 100);
+    // The list said four: one it couldn't check is fetched too, to find out, with no row (the owner, Dec 21: the
+    // screen before showed 3 apps, this one nine).
+    await row('ntfy', 'ntfy', 'downloading', 'Downloading');
+    await row('ntfy', 'ntfy', 'downloaded', 'Downloaded', 100);
     await say('cli:step', { n: 2, total: 2, text: 'Checking ghostfolio' });
     await row('ghostfolio', 'Ghostfolio', 'downloading', 'Downloading');
     const got = await at();
@@ -796,6 +803,10 @@ export const homeAddSmokes = [
     const up = await at();
     if (up.step !== 'Updating Sonarr' || up.bar < 50) throw new Error('updating: ' + JSON.stringify(up));
     if (up.rows.map((r) => r.name).join() !== 'Sonarr' || !up.rows[0].turning) throw new Error('its rows: ' + JSON.stringify(up.rows));
+    // It had a new image after all: now it has its row.
+    await row('ntfy', 'ntfy', 'starting', 'Starting');
+    const both = (await at()).rows.map((r) => r.name).join();
+    if (both !== 'Sonarr,ntfy') throw new Error('an unchecked app that moves has no row: ' + both);
   } },
   { name: 'A command shows its plan; Cancel or Escape leaves it unrun', screen: 'status', run: async (page) => {
     await page.click('#updateAll');
