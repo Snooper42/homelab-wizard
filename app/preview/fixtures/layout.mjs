@@ -468,6 +468,8 @@ const layoutScreens = [
   // An app's Store page (the owner, Dec 20: Open WebUI's head and facts stacked over each other).
   ['Store › Open WebUI', 'status', async (page) => { await findApp(page, 'Open WebUI'); await installSheet(page, 'open-webui'); await page.waitForSelector('#storeNotes .storeworks', { timeout: 5000 }); },
     { mock: { status: { ...status, apps: status.apps.filter((a) => a.id !== 'open-webui') }, guides: { 'open-webui': storeGuide } } }],
+  ['Store › Open WebUI, installed', 'status', async (page) => { await findApp(page, 'Open WebUI'); await installSheet(page, 'open-webui'); await page.waitForSelector('#storeNotes .storeworks', { timeout: 5000 }); await page.click('#installBtn:not([disabled])', { timeout: 5000 }); await page.waitForSelector('#installClose', { timeout: 8000 }); },
+    { mock: { status: { ...status, apps: status.apps.filter((a) => a.id !== 'open-webui') }, guides: { 'open-webui': storeGuide } } }],
 ];
 const layoutSmokes = layoutScreens.flatMap(([label, screen, go, extra]) => [[1280, 800], [1024, 720]].map(([w, h]) => ({
   name: `Layout: ${label} at ${w}×${h}`, screen, ...(extra || {}), run: async (page) => {
