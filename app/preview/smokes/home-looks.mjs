@@ -68,6 +68,125 @@ export const homeLooksSmokes = [
     await page.click('#statusSide .sidefoldhead');
     await is('', 'Categories folded');
   } },
+  // The owner, Dec 22: customize the sidebar and move it, everywhere in the app.
+  { name: 'The sidebar, customized in place: rows dragged, hidden and kept, by hand and by keys, Reset puts them back', screen: 'status', run: async (page) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const menu = () => page.$$eval('#statusSide .finmenuitem', (bs) => bs.map((b) => b.dataset.key));
+    const rows = () => page.$$eval('#sideEdit .siderow', (ls) => ls.map((l) => l.dataset.key));
+    const eq = (a, b, why) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${why}: ${a.join(' ')}, not ${b.join(' ')}`); };
+    await page.waitForSelector('#statusSide [data-key="media"]', { timeout: 8000 });
+    const usual = await menu();
+    if (await page.locator('#sideEdit .siderow').count()) throw new Error('rows to drag before Customize');
+    await page.hover('#statusSide [data-key="backups"]');
+    const clear = await page.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.getElementById('foot')); return document.querySelector('.sideeditbtn .icon').getBoundingClientRect().left - r.getBoundingClientRect().right; });
+    if (clear < 3) throw new Error(`its button is ${clear}px from the foot's words`);
+    await page.click('.sideeditbtn');
+    await page.waitForSelector('#sideEdit .siderow');
+    eq(await rows(), usual, 'the editor lists the menu');
+    if (await page.isVisible('#statusSide')) throw new Error('the menu shows beside its editor');
+    if (await page.isVisible('nav > #foot')) throw new Error('the foot shows under Done');
+    if (await page.locator('#sideEdit [aria-label="Show Overview"]').count()) throw new Error('Overview can be hidden');
+    // Backups dragged up over All apps, by its name.
+    const at = (k) => page.locator(`#sideEdit .siderow[data-key="${k}"] .siderowname`).boundingBox();
+    const a = await at('backups'), b = await at('find');
+    await page.mouse.move(a.x + 50, a.y + a.height / 2); await page.mouse.down();
+    await page.mouse.move(a.x + 50, b.y + 4, { steps: 12 });
+    if (!(await page.locator('#sideEdit .siderow.held[data-key="backups"]').count())) throw new Error('the dragged row is not lifted');
+    await page.mouse.up();
+    const moved = ['overview', 'backups', ...usual.filter((k) => !['overview', 'backups'].includes(k))];
+    eq(await rows(), moved, 'dragged');
+    if (await page.locator('#sideEdit .siderow.held').count()) throw new Error('still lifted after the drop');
+    // A category moves among the categories alone; by keys, its handle keeps the focus.
+    await page.focus('#sideEdit .sidehandle[data-key="media"]');
+    await page.keyboard.press('ArrowUp');
+    const i = moved.indexOf('media'); [moved[i - 1], moved[i]] = [moved[i], moved[i - 1]];
+    eq(await rows(), moved, 'by keys');
+    if ((await page.evaluate(() => document.activeElement.dataset.key)) !== 'media') throw new Error('the focus left the row moved');
+    await page.click('#sideEdit [aria-label="Show Subscriptions"]');
+    if ((await page.getAttribute('#sideEdit [aria-label="Show Subscriptions"]', 'aria-pressed')) !== 'false') throw new Error('its eye does not say hidden');
+    await page.click('.sidedone');
+    await page.waitForSelector('#sideEdit .siderow', { state: 'detached' });
+    const kept = moved.filter((k) => k !== 'subscriptions');
+    eq(await menu(), kept, 'after Done');
+    await page.waitForTimeout(1000); // written before the page goes, on a busy computer too
+    await page.reload();
+    await page.waitForSelector('#statusSide [data-key="media"]', { timeout: 8000 });
+    eq(await menu(), kept, 'after quitting');
+    // Reset, then Escape to close: the usual rows, nothing kept, the focus on the button that opened it.
+    await page.hover('#statusSide [data-key="backups"]');
+    await page.click('.sideeditbtn');
+    await page.click('.sidereset');
+    eq(await rows(), usual, 'after Reset');
+    if (!(await page.isDisabled('.sidereset'))) throw new Error('Reset offered with nothing to reset');
+    await page.focus('#sideEdit .sidehandle');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#sideEdit .siderow', { state: 'detached' });
+    eq(await menu(), usual, 'after Reset and Escape');
+    if (await page.evaluate(() => localStorage.getItem('homelab.sidebar'))) throw new Error('something is still kept');
+    if (!(await page.evaluate(() => document.activeElement.classList.contains('sideeditbtn')))) throw new Error('Escape lost the focus');
+  } },
+  { name: 'The sidebar, customized in Library, Finances and Settings: each its own rows, a search shows the hidden page', screen: 'status', run: async (page) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const first = (sel) => page.$$eval(sel, (bs) => bs.map((b) => b.textContent.trim().replace(/\d+$/, '')));
+    for (const [screen, sel, name] of [['tidy', '#tidyMenu .finmenuitem', 'Movies'], ['finances', '#finMenu .finmenuitem:not(.sub)', 'Goals'], ['settings', '#settingsNav .pagebtn', 'Alerts']]) {
+      await page.click(`nav > button[data-screen="${screen}"]`);
+      await page.waitForSelector(sel, { timeout: 8000 });
+      await page.locator(sel, { hasText: name }).first().waitFor({ timeout: 8000 });
+      const was = await first(sel);
+      await page.hover(sel);
+      await page.click('.sideeditbtn');
+      const row = page.locator('#sideEdit .siderow', { has: page.locator('.siderowname', { hasText: new RegExp(`^${name}$`) }) });
+      await row.locator('.sidehandle').focus();
+      await page.keyboard.press('ArrowUp');
+      await page.locator('#sideEdit .siderow .sideeye').last().click();
+      const gone = (await page.locator('#sideEdit .siderow.off .siderowname').textContent()).trim();
+      await page.click('.sidedone');
+      const now = await first(sel), want = [...was], i = want.indexOf(name);
+      [want[i - 1], want[i]] = [want[i], want[i - 1]];
+      if (now.join('|') !== want.filter((n) => n !== gone).join('|')) throw new Error(`${screen}: ${now.join(', ')}, not ${want.join(', ')} without ${gone}`);
+      if (screen === 'settings') {
+        await page.fill('#settingsSearch', 'a');
+        await page.waitForFunction((n) => [...document.querySelectorAll('#settingsNav .pagebtn')].some((b) => b.dataset.page === n), gone, { timeout: 3000 });
+        await page.fill('#settingsSearch', '');
+      }
+    }
+    // Open on one screen, it follows to the next, each with its own rows.
+    await page.hover('#settingsNav .pagebtn');
+    await page.click('.sideeditbtn');
+    await page.click('nav > button[data-screen="status"]');
+    await page.waitForSelector('#sideEdit .siderow[data-key="overview"]', { timeout: 3000 });
+    if (!(await page.isDisabled('.sidereset'))) throw new Error('Home was never changed, but Reset is offered');
+  } },
+  { name: 'The sidebar on the right: the page beside it, its edge drags the other way, kept after quitting', screen: 'status', run: async (page) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.waitForSelector(homeRows, { timeout: 5000 });
+    const box = (sel) => page.$eval(sel, (e) => { const r = e.getBoundingClientRect(); return { l: Math.round(r.left), r: Math.round(r.right), w: Math.round(r.width) }; });
+    const side = 'nav[aria-label="Screens"]';
+    // From the right-click menu, as from its button.
+    await page.click('nav > button[data-screen="status"]', { button: 'right' });
+    await page.locator('#contextMenu [role=menuitem]', { hasText: 'Customize sidebar' }).click();
+    await page.click('#sideEditFoot [role=radio]:has-text("Right")');
+    const right = async (why) => { const n = await box(side), m = await box('main'); if (n.r < 1270 || m.l > 10 || m.r > n.l + 1) throw new Error(`${why}: sidebar ${JSON.stringify(n)}, page ${JSON.stringify(m)}`); };
+    await right('picked');
+    await page.click('.sidedone');
+    const was = (await box(side)).w, g = await box('.sidegrip');
+    if (g.l !== (await box(side)).l) throw new Error('the grip is not on the inner edge');
+    await page.mouse.move(g.l + 3, 400); await page.mouse.down(); await page.mouse.move(g.l - 37, 400, { steps: 4 }); await page.mouse.up();
+    if (Math.abs((await box(side)).w - was - 40) > 2) throw new Error(`dragged 40px out: ${was} to ${(await box(side)).w}`);
+    await page.waitForTimeout(1000); // written before the page goes, on a busy computer too
+    await page.reload();
+    await page.waitForSelector(homeRows, { timeout: 8000 });
+    await right('after quitting');
+    // The Mac's window buttons stay over the page: nothing of it under them.
+    if (await page.evaluate(() => document.documentElement.classList.contains('os-mac'))) {
+      const top = await page.$eval('#status h1', (h) => h.getBoundingClientRect().top);
+      if (top < 40) throw new Error(`the title is under the window buttons: ${top}`);
+    }
+    await page.hover('#statusSide [data-key="backups"]');
+    await page.click('.sideeditbtn');
+    await page.click('#sideEditFoot [role=radio]:has-text("Left")');
+    if ((await box(side)).l > 10) throw new Error('Left did not bring it back');
+  } },
   { name: 'The sidebar: dragged wider and kept, a double-click resets it, Categories folds, Settings stays at the foot', screen: 'status', run: async (page) => {
     await page.setViewportSize({ width: 1024, height: 720 });
     await page.waitForSelector(homeRows, { timeout: 5000 });

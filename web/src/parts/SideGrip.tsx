@@ -1,4 +1,4 @@
-// The sidebar's right edge, dragged to make it wider or narrower (the owner, Dec 18). Its width is this computer's own
+// The sidebar's inner edge (its right one, or its left when it sits on the right), dragged to make it wider or narrower (the owner, Dec 18). Its width is this computer's own
 // (localStorage), never .env; a double-click puts the default back. A phone, a touch screen and the narrow window's
 // icon rail have no grip (style.css).
 import { render } from './guard';
@@ -26,7 +26,10 @@ export function keptSide(): number | null {
   try { const w = Number(localStorage.getItem(key)); return w ? clampSide(w) : null; } catch { return null; }
 }
 
-/** The grip on the sidebar's right edge: drag it, double-click it, or ← → on it. */
+/** Which way wider is: the pointer's right, or its left with the sidebar on the right. */
+const outward = () => (root().classList.contains('side-right') ? -1 : 1);
+
+/** The grip on the sidebar's inner edge: drag it, double-click it, or ← → on it. */
 export function SideGrip({ side }: { side: HTMLElement }) {
   const [now, setNow] = useState(() => side.offsetWidth);
   const from = useRef<{ x: number; w: number; scale: number } | null>(null);
@@ -54,11 +57,11 @@ export function SideGrip({ side }: { side: HTMLElement }) {
         from.current = { x: e.clientX, w: side.offsetWidth, scale };
         root().classList.add('side-dragging');
       }}
-      onPointerMove={(e) => { const f = from.current; if (f) set(clampSide(f.w + (e.clientX - f.x) / f.scale), false); }}
+      onPointerMove={(e) => { const f = from.current; if (f) set(clampSide(f.w + (outward() * (e.clientX - f.x)) / f.scale), false); }}
       onPointerUp={end} onPointerCancel={end}
       onDblClick={() => set(null, true)}
       onKeyDown={(e) => {
-        const w = e.key === 'ArrowLeft' ? clampSide(side.offsetWidth - step) : e.key === 'ArrowRight' ? clampSide(side.offsetWidth + step) : e.key === 'Home' ? null : undefined;
+        const w = e.key === 'ArrowLeft' ? clampSide(side.offsetWidth - outward() * step) : e.key === 'ArrowRight' ? clampSide(side.offsetWidth + outward() * step) : e.key === 'Home' ? null : undefined;
         if (w === undefined) return;
         e.preventDefault();
         set(w, true);
