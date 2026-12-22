@@ -54,6 +54,7 @@ struct ComputerView: View {
                 hostSection
                 fixSection
                 updateAllSection
+                if actions.canCleanUp { cleanupSection }
             case .settings:
                 // The homelab, Setup, the household (its phones), Automatic Care, this device's; the rest a tap down.
                 homelabCard
@@ -147,6 +148,13 @@ struct ComputerView: View {
             TaskButton(task: .updateAll)
         } header: {
             Text("Updates")
+        }
+    }
+
+    /// Remove old containers, as in the computer's More… menu.
+    private var cleanupSection: some View {
+        Section {
+            TaskButton(task: .cleanup)
         }
     }
 
@@ -246,7 +254,7 @@ struct ComputerView: View {
         }
     }
 
-    /// Settings › Phones: the other paired phones and iPads.
+    /// Settings › Devices: the other paired phones and iPads.
     private var phonesSection: some View {
         Section {
             NavigationLink {
@@ -313,7 +321,7 @@ struct ComputerView: View {
                     case .ntfy:
                         EmptyView()
                     case .thisApp:
-                        Text("This app notifies while it's open. Turn off the ntfy app's notifications on this device so nothing arrives twice. A locked phone hears only from the ntfy app until the paid Apple program.")
+                        Text("Only while this app is open; a locked phone hears from the ntfy app. Turn ntfy's off here if alerts arrive twice.")
                     }
                 }
             }
@@ -481,14 +489,14 @@ struct ThisDevicePage: View {
                     }
                 }
             } footer: {
-                Text("Lost it? Remove it on the computer, in Settings › Phones.")
+                Text("Lost it? Remove it on the computer, in Settings › Devices.")
             }
             Section {
                 Button("Unpair This Device…", role: .destructive) { confirmingUnpair = true }
                     .confirmationDialog("Unpair this device?", isPresented: $confirmingUnpair, titleVisibility: .visible) {
                         Button("Unpair", role: .destructive) { coordinator.unpair() }
                     } message: {
-                        Text("It forgets the homelab. Remove it on the computer too, in Settings › Phones.")
+                        Text("It forgets the homelab. Remove it on the computer too, in Settings › Devices.")
                     }
             }
         }
@@ -601,11 +609,16 @@ struct TaskOutputView: View {
                             .foregroundStyle(Theme.danger)
                             .font(.headline)
                     }
-                    Text(verbatim: output.lines.joined(separator: "\n"))
-                        .font(.system(.footnote, design: .monospaced))
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .privacySensitive()
+                    if let plan = output.plan {
+                        TaskPlanRows(plan: plan)
+                        if !output.lines.isEmpty {
+                            DisclosureGroup("Details") { log.padding(.top, 8) }
+                                .font(.subheadline)
+                                .tint(Theme.secondaryInk)
+                        }
+                    } else {
+                        log
+                    }
                 }
                 .padding()
             }
@@ -629,6 +642,7 @@ struct TaskOutputView: View {
                     .background(.bar)
                 }
             }
+            .themedCanvas()
             .navigationTitle(output.title)
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -642,6 +656,88 @@ struct TaskOutputView: View {
         #if os(macOS)
         .frame(minWidth: 560, minHeight: 400)
         #endif
+    }
+
+    /// What the computer printed.
+    private var log: some View {
+        Text(verbatim: output.lines.joined(separator: "\n"))
+            .font(.system(.footnote, design: .monospaced))
+            .textSelection(.enabled)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .privacySensitive()
+    }
+}
+
+/// A job's rows: each app with its logo, its versions or what's wrong, and two words on the right; the apps it leaves
+/// alone folded under their count.
+struct TaskPlanRows: View {
+    let plan: TaskPlan
+    @State private var open = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if plan.rows.isEmpty {
+                Label(plan.clear, systemImage: plan.allClear ? "checkmark.circle.fill" : "magnifyingglass")
+                    .font(.headline)
+                    .foregroundStyle(plan.allClear ? Theme.success : Theme.ink)
+                    .padding(.vertical, 6)
+            } else {
+                list(plan.rows)
+            }
+            if !plan.rest.isEmpty {
+                DisclosureGroup(isExpanded: $open) {
+                    list(plan.rest).padding(.top, 8)
+                } label: {
+                    Text(verbatim: plan.restTitle).font(.subheadline).foregroundStyle(Theme.secondaryInk)
+                }
+                .tint(Theme.secondaryInk)
+            }
+            if !plan.held.isEmpty {
+                Text(verbatim: plan.held).font(.footnote).foregroundStyle(Theme.secondaryInk)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func list(_ rows: [TaskPlan.Row]) -> some View {
+        VStack(spacing: 0) {
+            ForEach(rows) { row in
+                HStack(spacing: 12) {
+                    if let app = row.app {
+                        AppLogo(id: app, size: 28)
+                    } else {
+                        Image(systemName: "wrench.and.screwdriver")
+                            .foregroundStyle(Theme.secondaryInk)
+                            .frame(width: 28, height: 28)
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: row.name).fontWeight(.semibold).foregroundStyle(Theme.ink)
+                        if !row.detail.isEmpty {
+                            Text(verbatim: row.detail).font(.footnote).foregroundStyle(Theme.secondaryInk)
+                        }
+                    }
+                    Spacer(minLength: 8)
+                    Text(verbatim: row.status)
+                        .font(.subheadline)
+                        .multilineTextAlignment(.trailing)
+                        .foregroundStyle(tint(row.tone))
+                }
+                .padding(.vertical, 10)
+                .accessibilityElement(children: .combine)
+                if row.id != rows.last?.id { Divider() }
+            }
+        }
+        .padding(.horizontal, 14)
+        .card()
+    }
+
+    private func tint(_ tone: TaskPlan.Tone) -> Color {
+        switch tone {
+        case .ready: Theme.accent
+        case .good: Theme.success
+        case .bad: Theme.danger
+        case .quiet: Theme.secondaryInk
+        }
     }
 }
 

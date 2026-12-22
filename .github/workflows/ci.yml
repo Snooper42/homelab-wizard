@@ -192,7 +192,7 @@ jobs:
   phone-finance-framework:
     needs: changes
     if: needs.changes.outputs.phonefinance == 'true'
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -224,7 +224,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest]
+        # macOS 15, which releases are built on: GitHub has had no
+        # macos-latest runner to give for hours at a time.
+        os: [macos-15, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -235,6 +237,23 @@ jobs:
           cache-dependency-path: |
             go.sum
             app/go.sum
+      # The macos-15 runner's disk comes nearly full, and on such a disk the
+      # homelab does what it should (empties Library's own trash, warns): the
+      # tests that keep something there then fail. Xcodes this job never uses
+      # go, one at a time, until there is room; the runner is thrown away after.
+      - name: Room on the disk (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          free() { python3 -c 'import shutil; u = shutil.disk_usage("/"); print(100 * u.free // u.total)'; }
+          echo "$(free)% free"
+          used="$(xcode-select -p)"
+          for x in "$HOME/Library/Android/sdk" /Applications/Xcode_*.app; do
+            [ "$(free)" -lt 25 ] || break
+            [ -d "$x" ] && [ ! -L "$x" ] && [ ! "$x" -ef "$used/../.." ] || continue
+            sudo rm -rf "$x"
+            echo "$(free)% free without $x"
+          done
+          [ "$(free)" -ge 20 ]
       - name: The page, built from web/src
         uses: ./.github/actions/frontend
       - name: The CLI and the engine

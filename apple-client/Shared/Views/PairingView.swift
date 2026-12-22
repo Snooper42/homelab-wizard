@@ -59,7 +59,7 @@ struct PairingView: View {
                     .padding(.bottom, 4)
                 Text("Pair with Your Homelab")
                     .font(.title2.weight(.bold))
-                Text("On the computer, open **Settings › Phones** and choose **Pair a phone**, or run **homelab phone pair**, to make a one-time code.")
+                Text("On the computer: **Settings › Devices › Pair a phone**.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -122,7 +122,7 @@ struct PairingView: View {
         } header: {
             Text("Computer")
         } footer: {
-            Text("Use your homelab domain (https://homelab.your-domain.com), or the Tailscale link if you use it. You can paste the whole pairing link. Plain http isn't accepted, because your device token would cross the network in readable form.")
+            Text("Or paste the whole pairing link. It starts with https.")
         }
     }
 
@@ -159,7 +159,7 @@ struct PairingView: View {
         } header: {
             Text("Pairing Code")
         } footer: {
-            Text("8 characters. A code works once, for 10 minutes.")
+            Text("Works once, for 10 minutes.")
         }
     }
 
@@ -173,8 +173,8 @@ struct PairingView: View {
             Text("This Device")
         } footer: {
             Text(model.isWallScreen
-                 ? "The computer lets a wall screen only look: never start or stop anything, and no Finances, whatever the code allowed. That can't be undone except by pairing again."
-                 : "How the computer lists this device under Phones.")
+                 ? "Looks only, and no Finances. Pair again to change it."
+                 : "Its name in the computer's Settings › Devices.")
         }
     }
 
@@ -210,7 +210,7 @@ struct PairingView: View {
 
     // MARK: Bindings & actions
 
-    private static let addressHint = "https://homelab.your-domain.com"
+    private static let addressHint = "https://homelab.tail0000.ts.net"
 
     private var serverBinding: Binding<String> {
         Binding(get: { model.serverAddress }, set: { model.setServerAddress($0) })

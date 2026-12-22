@@ -90,7 +90,7 @@ struct SignInDetailsSheet: View {
                     if let problem {
                         Text(verbatim: problem).foregroundStyle(Theme.danger)
                     } else if actions.canCopySignIns {
-                        Text("Face ID asks before each copy. The copy stays on this device, clears after 90 seconds, and is never shown. The computer keeps each copy in \(app.name)'s history.")
+                        Text("Never shown. A copy stays on this device and clears after 90 seconds; \(app.name)'s history keeps that it was copied.")
                     } else {
                         Text("Copy them on the computer (\(app.name)'s ⚙), or from a phone allowed to make changes.")
                     }

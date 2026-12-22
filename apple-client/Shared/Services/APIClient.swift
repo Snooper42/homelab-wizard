@@ -372,6 +372,36 @@ actor APIClient {
         return APIError.sanitizeLog(envelope?.log)
     }
 
+    /// The call that gives a job's plan as rows, where it has one.
+    static func planMethod(_ task: HomelabTask) -> String? {
+        switch task {
+        case .updateAll: "UpdatePlan"
+        case .cleanup: "CleanupPlan"
+        case .fix: "FixPlan"
+        case .backup, .restoreTest: nil
+        }
+    }
+
+    /// What a job would do, a row per app. It only reads, but asks every image's registry, so it's given as long as
+    /// the job itself.
+    func plan(_ task: HomelabTask) async throws -> TaskPlan? {
+        guard let method = Self.planMethod(task) else { return nil }
+        let (request, endpoint) = try callRequest(method, [])
+        let data = try await send(request, to: endpoint, using: actionSession)
+        let decoder = JSONDecoder.homelab()
+        do {
+            switch task {
+            case .updateAll: return TaskPlan(try decoder.decode(CallEnvelope<UpdatePlan>.self, from: data).result)
+            case .fix: return TaskPlan(try decoder.decode(CallEnvelope<FixPlan>.self, from: data).result)
+            case .cleanup: return TaskPlan(try decoder.decode(CallEnvelope<CleanupPlan>.self, from: data).result)
+            case .backup, .restoreTest: return nil
+            }
+        } catch {
+            Log.network.error("The \(method, privacy: .public) answer couldn't be decoded")
+            throw APIError.decoding
+        }
+    }
+
     // MARK: Finances
 
     /// The money card: the next payday, what's left after it, and the next
@@ -725,6 +755,14 @@ actor APIClient {
     func snoozeCheck(_ check: String, hours: Int) async throws {
         let (request, endpoint) = try callRequest("SnoozeCheck", [.string(check), .number(Double(hours))])
         Log.network.notice("SnoozeCheck for \(hours, privacy: .public) hours")
+        _ = try await send(request, to: endpoint, using: actionSession)
+    }
+
+    /// Runs the watchdog's checks now (CheckNow), as Check now on the computer: it restarts nothing. Its answer is
+    /// the watchdog card's, which is read again after.
+    func checkNow() async throws {
+        let (request, endpoint) = try callRequest("CheckNow", [])
+        Log.network.notice("CheckNow")
         _ = try await send(request, to: endpoint, using: actionSession)
     }
 

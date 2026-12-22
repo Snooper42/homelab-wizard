@@ -208,6 +208,16 @@ func (h *Cmd) phoneChanges() map[string]companion.Method {
 				if apply {
 					cmd = append(cmd, "--apply")
 				}
+			case "cleanup":
+				// Remove old containers, the stopped containers only: their volumes are an app's data, and deleting
+				// data stays on the computer.
+				if target != "" {
+					return nil, nil, errors.New("removing old containers' volumes deletes their data, so it is done on the computer: Homelab Wizard there, or homelab cleanup --volumes")
+				}
+				cmd = []string{"cleanup"}
+				if apply {
+					cmd = append(cmd, "--apply")
+				}
 			case "update-all":
 				// Update all apps (the owner's yes, Nov 20, on the canvas's *Idea:
 				// Update all*): the list first, as the computer's; with apply, every

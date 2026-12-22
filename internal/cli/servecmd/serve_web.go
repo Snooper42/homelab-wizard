@@ -292,8 +292,7 @@ func (h *Cmd) ServedMethods() map[string]companion.Method {
 }
 
 // webHomelab is the phone's Homelab with the computer's other actions the
-// web page offers: adopt an app's old container, clean up old containers,
-// remove an app (backed up first), create the off-site backup jobs, test a
+// web page offers: adopt an app's old container, remove an app (backed up first), create the off-site backup jobs, test a
 // restore from Kopia, and close sign-ups. Every other action is the phone's.
 func (h *Cmd) webHomelab(phone companion.Method) companion.Method {
 	return companion.Method{Change: true, Call: func(ctx context.Context, args []json.RawMessage) (any, []string, error) {
@@ -323,13 +322,6 @@ func (h *Cmd) webHomelab(phone companion.Method) companion.Method {
 				return nil, nil, fmt.Errorf("unknown app %q", target)
 			}
 			cmd = []string{"adopt", target}
-		case "cleanup":
-			// The old containers only: their volumes are an app's data, and
-			// deleting data stays on the computer (webPhoneMethods).
-			if target == "volumes" {
-				return nil, nil, errors.New("removing old containers' volumes deletes their data, so it is done on the computer: Homelab Wizard there, or homelab cleanup --volumes")
-			}
-			cmd = []string{"cleanup"}
 		case "signups-close":
 			cmd, apply = []string{"signups", "close"}, false
 		case "duplicati-setup":

@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
+	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
@@ -37,14 +38,19 @@ func TestNoWipeFromThePhone(t *testing.T) {
 
 	// Removing old containers' volumes deletes the data in them: refused,
 	// with a reason, before any command is run.
-	homelab := served["Homelab"]
 	args := []json.RawMessage{json.RawMessage(`"cleanup"`), json.RawMessage(`"volumes"`), json.RawMessage(`true`)}
-	_, log, err := homelab.Call(context.Background(), args)
-	if err == nil || !strings.Contains(err.Error(), "on the computer") {
-		t.Fatalf("cleanup --volumes from the web page: %v", err)
-	}
-	if len(log) > 0 {
-		t.Errorf("a command ran before the refusal: %q", log)
+	for from, methods := range map[string]map[string]companion.Method{"the web page": served, "a phone": h.serveCmd().PhoneMethods()} {
+		homelab := methods["Homelab"]
+		if !homelab.Change {
+			t.Errorf("%s may clean up without being allowed changes", from)
+		}
+		_, log, err := homelab.Call(context.Background(), args)
+		if err == nil || !strings.Contains(err.Error(), "on the computer") {
+			t.Fatalf("cleanup --volumes from %s: %v", from, err)
+		}
+		if len(log) > 0 {
+			t.Errorf("a command ran before the refusal: %q", log)
+		}
 	}
 }
 

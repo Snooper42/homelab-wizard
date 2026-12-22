@@ -490,6 +490,32 @@ final class AppActionsViewModel {
         }
     }
 
+    /// Remove Old Containers: this device may, and the computer gives its rows.
+    var canCleanUp: Bool { canChange && device()?.computer?.answers("CleanupPlan") == true }
+
+    /// Check Now on the watchdog's card: this device may, and the computer says it can.
+    var canCheckNow: Bool { canChange && device()?.computer?.answers("CheckNow") == true }
+    private(set) var isChecking = false
+    /// Why the last Check Now didn't run, said under it.
+    private(set) var checkError: String?
+
+    /// Runs the watchdog's checks now. No Face ID: it changes and restarts nothing.
+    func checkNow() async {
+        guard !isChecking, canCheckNow else { return }
+        isChecking = true
+        defer { isChecking = false }
+        checkError = nil
+        do {
+            try await api.checkNow()
+            successCount += 1
+        } catch {
+            let apiError = APIError.from(error)
+            Log.ui.error("CheckNow failed: \(apiError.logName, privacy: .public)")
+            checkError = apiError.errorDescription
+            failureCount += 1
+        }
+    }
+
     private func offerUndo(for apps: [AppStatus], until: StopChoice?) {
         undoTask?.cancel()
         let offer = UndoOffer(apps: apps, until: until)
