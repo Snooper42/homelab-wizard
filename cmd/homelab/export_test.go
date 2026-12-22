@@ -78,3 +78,29 @@ func TestExportSaysWhenThePhotosAreNotThere(t *testing.T) {
 		t.Errorf("the albums do not point at the copies: %v\n%s", err, albums)
 	}
 }
+
+// The README counts the vault exports that are in the export, not the ones it meant to copy: someone who counts on
+// it before wiping a Mac must not be told of a vault that isn't there.
+func TestExportCountsOnlyTheVaultsItCopied(t *testing.T) {
+	clitest.FakeDocker(t, nil)
+	root, _ := clitest.RepoCopy(t, "")
+	secrets := filepath.Join(root, "recovery-staging", "secrets")
+	if err := os.MkdirAll(secrets, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(secrets, "bitwarden_encrypted_export_1.json"), []byte(`{"encrypted":true}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join(root, "gone.json"), filepath.Join(secrets, "bitwarden_encrypted_export_2.json")); err != nil {
+		t.Fatal(err)
+	}
+	out := filepath.Join(t.TempDir(), "export")
+	o, code := homelabCmd(t, root, "", "export", "--to", out, "--apply")
+	if code == 0 || !strings.Contains(o, "the vault export bitwarden_encrypted_export_2.json") {
+		t.Fatalf("exit %d with a vault that can't be read:\n%s", code, o)
+	}
+	readme, err := os.ReadFile(filepath.Join(out, "README.html"))
+	if err != nil || !strings.Contains(string(readme), "1 encrypted vault exports") || strings.Contains(string(readme), "2 encrypted vault exports") {
+		t.Errorf("the README's count: %v\n%s", err, readme)
+	}
+}
