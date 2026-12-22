@@ -100,10 +100,10 @@ html:not(.kiosk) #finRoot .card .menuwrap { display:inline-block; }
   .fx-txsum .fx-stats { grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px; }
   .fx-txsum .card-figurevalue { font-size:20px; }
   .fx-txsum .fx-txvs { display:none; }
-  .fx-board:has(> .fx-transactions) > .fx-budgets { display:none; }
+  #finRoot .fx-board:has(.fx-transactions) .fx-budgets { display:none; }
   .fx-txfilterbtn { display:inline-flex; }
   .fx-txfind { flex-wrap:wrap; }
-  .fx-txfilters .fx-txsearch { flex:1 1 100%; }
+  .fx-txfilters .fx-txsearch { flex:1 1 180px; }
   .fx-txselects:not(.open) { display:none; }
   .fx-transactions .fx-rows .fx-txcat + .fx-txsep { display:none; }
   .fx-transactions .fx-rows .fx-txcat { margin-right:6px; }

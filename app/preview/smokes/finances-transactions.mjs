@@ -273,6 +273,12 @@ export const financesTransactionsSmokes = [
   } },
   { name: 'The phone: Transactions is the list, no columns to sort', screen: 'finances', phone: ['companion', 'finances'], run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });
+    // The list starts near the top: no budgets before it, and the pop-ups wait behind Filters.
+    if (await page.isVisible('.fx-budgets')) throw new Error('the budgets come before the list');
+    if (await page.isVisible('.fx-txselects')) throw new Error('the filters show before they are asked for');
+    await page.click('.fx-txfilterbtn');
+    await page.waitForSelector('.fx-txselects select[aria-label="Account"]', { state: 'visible', timeout: 5000 });
+    await page.click('.fx-txfilterbtn');
     await page.waitForSelector('.fx-transactions .fx-txday', { timeout: 5000 });
     if (await page.isVisible('.fx-txhead')) throw new Error('a header over the list on a phone');
   } },
