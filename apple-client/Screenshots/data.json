@@ -14,6 +14,8 @@
     "AppPeople",
     "Backups",
     "Catalog",
+    "CheckNow",
+    "CleanupPlan",
     "CopySignIn",
     "Downloads",
     "DuplicatiJobs",
@@ -35,6 +37,7 @@
     "FinancesShared",
     "FinancesUpdatePrices",
     "FinancesWall",
+    "FixPlan",
     "History",
     "Homelab",
     "Host",
@@ -57,6 +60,7 @@
     "SaveFinancesSealedReceipt",
     "SaveSettings",
     "SavingsHistory",
+    "SavingsRows",
     "Screen",
     "SetAppSetting",
     "SetStatusFolds",
@@ -69,12 +73,66 @@
     "StatusBoard",
     "StatusFolds",
     "StopUntil",
+    "SubscriptionLogos",
     "UnsealFinances",
+    "UpdatePlan",
+    "Usage",
+    "UsageHistory",
     "Watchdog"
    ],
    "features": [
     "tunnel",
     "away"
+   ],
+   "hostOnly": [
+    "ChooseFolder",
+    "Move",
+    "Uninstall",
+    "UninstallPlan",
+    "StartRuntime",
+    "InstallRuntime",
+    "OpenNativeApp",
+    "RevealReport",
+    "EmailReport",
+    "Background",
+    "Health",
+    "UpgradeCheck",
+    "RunSetup",
+    "RunSetupChoice",
+    "PrintFinances",
+    "TryFinances",
+    "FinancesBank",
+    "FinancesConnectBank",
+    "FinancesReadBank",
+    "FinancesTurnOffBank",
+    "TidyChooseFiles",
+    "TidyPickFolder",
+    "TidyPickMediaFolder",
+    "TidyReveal",
+    "TidyStaged",
+    "TidyUnstage",
+    "Notes",
+    "AcceptNotesDevice",
+    "AddNotesVault",
+    "Links",
+    "MeasureStorage"
+   ],
+   "hostOnlyJobs": [
+    "music free-space",
+    "music delete-backup",
+    "movies dedupe",
+    "tv dedupe",
+    "movies leftovers",
+    "tv leftovers",
+    "inbox discard",
+    "music undo",
+    "books undo",
+    "audiobooks undo",
+    "inbox undo",
+    "trash restore",
+    "inbox organize",
+    "comics file",
+    "comics undo"
    ]
   }
  },
@@ -88,7 +146,9 @@
      "health": "healthy",
      "url": "http://localhost:8181",
      "address": "npm.example.com",
-     "since": "@ago:345601"
+     "since": "@ago:345601",
+     "image": "example/nginx-proxy-manager:latest",
+     "imageId": "0c1d2e3f4a5b"
     },
     {
      "id": "adguard-home",
@@ -97,7 +157,9 @@
      "health": "healthy",
      "url": "http://localhost:3003",
      "address": "ads.example.com",
-     "since": "@ago:345601"
+     "since": "@ago:345601",
+     "image": "example/adguard-home:latest",
+     "imageId": "0c1d2e3f4a5b"
     },
     {
      "id": "speedtest-tracker",
@@ -107,21 +169,27 @@
      "url": "http://localhost:8765",
      "address": "speedtest.example.com",
      "since": "@ago:27361",
-     "updatedAt": "@ago:27361"
+     "updatedAt": "@ago:27361",
+     "image": "example/speedtest-tracker:latest",
+     "imageId": "0c1d2e3f4a5b"
     },
     {
      "id": "cloudflared",
      "name": "Cloudflare Tunnel",
      "state": "running",
      "health": "healthy",
-     "since": "@ago:345601"
+     "since": "@ago:345601",
+     "image": "example/cloudflared:latest",
+     "imageId": "0c1d2e3f4a5b"
     },
     {
      "id": "crowdsec",
      "name": "CrowdSec",
      "state": "running",
      "health": "healthy",
-     "since": "@ago:345601"
+     "since": "@ago:345601",
+     "image": "example/crowdsec:latest",
+     "imageId": "0c1d2e3f4a5b"
     },
     {
      "id": "vaultwarden",
@@ -130,7 +198,9 @@
      "health": "healthy",
      "url": "http://localhost:8087",
      "address": "passwords.example.com",
-     "since": "@ago:345601"
+     "since": "@ago:345601",
+     "image": "example/vaultwarden:latest",
+     "imageId": "0c1d2e3f4a5b"
     },
     {
      "id": "uptime-kuma",
@@ -139,7 +209,9 @@
      "health": "healthy",
      "url": "http://localhost:3001",
      "address": "uptime.example.com",
-     "since": "@ago:345601"
+     "since": "@ago:345601",
+     "image": "example/uptime-kuma:latest",
+     "imageId": "0c1d2e3f4a5b"
     },
     {
      "id": "ntfy",
@@ -148,7 +220,9 @@
      "health": "healthy",
      "url": "http://localhost:9293",
      "address": "ntfy.example.com",
-     "since": "@ago:345601"
+     "since": "@ago:345601",
+     "image": "example/ntfy:latest",
+     "imageId": "0c1d2e3f4a5b"
     },
     {
      "id": "duplicati",
@@ -157,7 +231,9 @@
      "health": "healthy",
      "url": "http://localhost:8200",
      "address": "backups.example.com",
-     "since": "@ago:345601"
+     "since": "@ago:345601",
+     "image": "example/duplicati:latest",
+     "imageId": "0c1d2e3f4a5b"
     },
     {
      "id": "dozzle",
@@ -166,7 +242,9 @@
      "health": "healthy",
      "url": "http://localhost:9998",
      "since": "@ago:345601",
-     "held": true
+     "held": true,
+     "image": "example/dozzle:latest",
+     "imageId": "0c1d2e3f4a5b"
     },
     {
      "id": "homelab-companion",
@@ -174,7 +252,8 @@
      "state": "running",
      "health": "native",
      "url": "http://localhost:8099",
-     "address": "homelab.example.com"
+     "address": "homelab.example.com",
+     "since": "@ago:345601"
     },
     {
      "id": "immich-server",
@@ -183,7 +262,9 @@
      "health": "healthy",
      "url": "http://localhost:8013",
      "address": "photos.example.com",
-     "since": "@ago:345601"
+     "since": "@ago:345601",
+     "image": "example/immich-server:latest",
+     "imageId": "0c1d2e3f4a5b"
     },
     {
      "id": "paperless",
@@ -193,6 +274,8 @@
      "url": "http://localhost:8010",
      "address": "docs.example.com",
      "since": "@ago:345601",
+     "image": "example/paperless:latest",
+     "imageId": "0c1d2e3f4a5b",
      "reach": "away"
     },
     {
@@ -202,7 +285,9 @@
      "health": "healthy",
      "url": "http://localhost:13480",
      "address": "money.example.com",
-     "since": "@ago:345601"
+     "since": "@ago:345601",
+     "image": "example/moneymatter-frontend:latest",
+     "imageId": "0c1d2e3f4a5b"
     },
     {
      "id": "navidrome",
@@ -211,7 +296,9 @@
      "health": "healthy",
      "url": "http://localhost:4533",
      "address": "navidrome.example.com",
-     "since": "@ago:345601"
+     "since": "@ago:345601",
+     "image": "example/navidrome:latest",
+     "imageId": "0c1d2e3f4a5b"
     },
     {
      "id": "feishin",
@@ -220,7 +307,9 @@
      "health": "healthy",
      "url": "http://localhost:9180",
      "address": "music.example.com",
-     "since": "@ago:345601"
+     "since": "@ago:345601",
+     "image": "example/feishin:latest",
+     "imageId": "0c1d2e3f4a5b"
     },
     {
      "id": "audiobookshelf",
@@ -230,16 +319,20 @@
      "url": "http://localhost:13378",
      "address": "audiobooks.example.com",
      "since": "@ago:345601",
-     "restarts": 3
+     "restarts": 3,
+     "image": "example/audiobookshelf:latest",
+     "imageId": "0c1d2e3f4a5b"
     },
     {
      "id": "calibre-web",
-     "name": "Calibre-Web",
+     "name": "Calibre-Web Automated",
      "state": "running",
      "health": "healthy",
      "url": "http://localhost:8083",
      "address": "books.example.com",
-     "since": "@ago:345601"
+     "since": "@ago:345601",
+     "image": "example/calibre-web:latest",
+     "imageId": "0c1d2e3f4a5b"
     },
     {
      "id": "komga",
@@ -248,7 +341,9 @@
      "health": "healthy",
      "url": "http://localhost:25600",
      "address": "comics.example.com",
-     "since": "@ago:345601"
+     "since": "@ago:345601",
+     "image": "example/komga:latest",
+     "imageId": "0c1d2e3f4a5b"
     },
     {
      "id": "jellyfin",
@@ -256,7 +351,8 @@
      "state": "running",
      "health": "native",
      "url": "http://localhost:8096",
-     "address": "jellyfin.example.com"
+     "address": "jellyfin.example.com",
+     "since": "@ago:345601"
     },
     {
      "id": "mealie",
@@ -264,7 +360,9 @@
      "state": "stopped",
      "health": "",
      "url": "http://localhost:9000",
-     "address": "mealie.example.com"
+     "address": "mealie.example.com",
+     "image": "example/mealie:latest",
+     "imageId": "0c1d2e3f4a5b"
     },
     {
      "id": "vikunja",
@@ -274,7 +372,9 @@
      "url": "http://localhost:3456",
      "address": "todo.example.com",
      "since": "@ago:27361",
-     "updatedAt": "@ago:27361"
+     "updatedAt": "@ago:27361",
+     "image": "vikunja/vikunja:0.24.6",
+     "imageId": "3f2a91c0d8e4"
     }
    ],
    "missing": 0,
@@ -332,6 +432,7 @@
      "category": "network",
      "description": "Reverse proxy and TLS for every hostname, with CrowdSec blocking built in",
      "kind": "baseline",
+     "tier": "experimental",
      "login": [
       "NPM_API_EMAIL",
       "NPM_API_PASSWORD"
@@ -339,7 +440,8 @@
      "public": false,
      "replaces": [
       "ngrok Hobbyist"
-     ]
+     ],
+     "memory": 200
     },
     {
      "id": "adguard-home",
@@ -347,6 +449,7 @@
      "category": "network",
      "description": "LAN DNS with ad blocking; answers *.domain with this Mac's address",
      "kind": "baseline",
+     "tier": "gold",
      "login": [
       "ADGUARD_USER",
       "ADGUARD_PASSWORD"
@@ -354,7 +457,8 @@
      "public": false,
      "replaces": [
       "NextDNS Pro"
-     ]
+     ],
+     "memory": 100
     },
     {
      "id": "tailnet-dns",
@@ -362,6 +466,7 @@
      "category": "network",
      "description": "Sends DNS from your Tailscale devices to AdGuard Home, so ads are blocked at home and away",
      "kind": "optional",
+     "tier": "experimental",
      "dependsOn": [
       "tailscale",
       "adguard-home"
@@ -369,7 +474,8 @@
      "goesWith": {
       "tailscale": "Blocks ads on your Tailscale phones and laptops too, through AdGuard Home."
      },
-     "public": false
+     "public": false,
+     "memory": 100
     },
     {
      "id": "tailscale",
@@ -377,7 +483,9 @@
      "category": "network",
      "description": "Reach the home network from anywhere, privately, without opening router ports",
      "kind": "optional",
-     "public": false
+     "tier": "gold",
+     "public": false,
+     "memory": 100
     },
     {
      "id": "speedtest-tracker",
@@ -385,7 +493,9 @@
      "category": "network",
      "description": "Measures the internet connection on a schedule and keeps the history",
      "kind": "optional",
-     "public": false
+     "tier": "experimental",
+     "public": false,
+     "memory": 200
     },
     {
      "id": "cloudflared",
@@ -393,6 +503,7 @@
      "category": "network",
      "description": "Publishes the public apps through Cloudflare without opening router ports",
      "kind": "baseline",
+     "tier": "experimental",
      "stack": "cloudflare",
      "inputs": [
       "TUNNEL_TOKEN"
@@ -400,7 +511,8 @@
      "public": false,
      "replaces": [
       "ngrok Hobbyist"
-     ]
+     ],
+     "memory": 100
     },
     {
      "id": "crowdsec",
@@ -408,10 +520,12 @@
      "category": "security",
      "description": "Reads the proxy's logs, bans attackers, and pulls the community blocklist",
      "kind": "baseline",
+     "tier": "experimental",
      "public": false,
      "replaces": [
       "Cloudflare Pro (WAF)"
-     ]
+     ],
+     "memory": 150
     },
     {
      "id": "vaultwarden",
@@ -419,11 +533,13 @@
      "category": "security",
      "description": "Password manager for the Bitwarden apps",
      "kind": "baseline",
+     "tier": "gold",
      "public": true,
      "phone": "Bitwarden, with this server set under Self-hosted",
      "replaces": [
       "1Password Families"
-     ]
+     ],
+     "memory": 100
     },
     {
      "id": "uptime-kuma",
@@ -431,10 +547,12 @@
      "category": "security",
      "description": "Watches every app and alerts through ntfy when one goes down",
      "kind": "baseline",
+     "tier": "experimental",
      "public": false,
      "replaces": [
       "UptimeRobot Solo"
-     ]
+     ],
+     "memory": 150
     },
     {
      "id": "ntfy",
@@ -442,6 +560,7 @@
      "category": "security",
      "description": "Push notifications for alerts from every other service",
      "kind": "baseline",
+     "tier": "experimental",
      "login": [
       "NTFY_PHONE_PASSWORD"
      ],
@@ -451,7 +570,8 @@
      "public": true,
      "replaces": [
       "Pushbullet Pro"
-     ]
+     ],
+     "memory": 100
     },
     {
      "id": "pocket-id",
@@ -459,6 +579,7 @@
      "category": "security",
      "description": "One sign-in with passkeys for the household's apps (OpenID Connect)",
      "kind": "optional",
+     "tier": "experimental",
      "aliases": [
       "sso",
       "oidc",
@@ -467,7 +588,8 @@
      "keys": [
       "POCKET_ID_API_KEY"
      ],
-     "public": false
+     "public": false,
+     "memory": 100
     },
     {
      "id": "frigate",
@@ -475,6 +597,7 @@
      "category": "security",
      "description": "Cameras recorded on this machine, with person, car, and animal detection",
      "kind": "optional",
+     "tier": "experimental",
      "stack": "frigate",
      "dependsOn": [
       "frigate-mqtt"
@@ -484,7 +607,8 @@
      "next": "Next: add your camera. In Frigate, open Settings › Configuration editor, put your camera's address (rtsp://…) where the example camera is, turn it on, and Save & Restart.",
      "replaces": [
       "Google Home Premium Standard (formerly Nest Aware)"
-     ]
+     ],
+     "memory": 1000
     },
     {
      "id": "duplicati",
@@ -492,6 +616,7 @@
      "category": "system",
      "description": "Encrypted, versioned backups to Proton Drive",
      "kind": "baseline",
+     "tier": "gold",
      "sameJob": {
       "kopia": "Meant to run beside it: Kopia keeps a second, independent copy on another drive."
      },
@@ -505,7 +630,8 @@
      "public": false,
      "replaces": [
       "Backblaze Personal Backup"
-     ]
+     ],
+     "memory": 250
     },
     {
      "id": "kopia",
@@ -513,13 +639,15 @@
      "category": "system",
      "description": "A second, independent backup beside Duplicati, to another drive",
      "kind": "optional",
+     "tier": "experimental",
      "login": [
       "KOPIA_SERVER_PASSWORD"
      ],
      "recovery": [
       "KOPIA_PASSWORD"
      ],
-     "public": false
+     "public": false,
+     "memory": 300
     },
     {
      "id": "homarr",
@@ -527,13 +655,15 @@
      "category": "system",
      "description": "Dashboard with live container status",
      "kind": "optional",
+     "tier": "experimental",
      "dependsOn": [
       "docker-socket-proxy"
      ],
      "sameJob": {
       "homepage": "Both are a page of your apps; one is usually enough."
      },
-     "public": false
+     "public": false,
+     "memory": 300
     },
     {
      "id": "homepage",
@@ -541,7 +671,9 @@
      "category": "system",
      "description": "Simple dashboard of links and widgets",
      "kind": "optional",
-     "public": false
+     "tier": "experimental",
+     "public": false,
+     "memory": 100
     },
     {
      "id": "dozzle",
@@ -549,13 +681,15 @@
      "category": "system",
      "description": "Live logs of every container, in the browser",
      "kind": "optional",
+     "tier": "experimental",
      "dependsOn": [
       "docker-socket-proxy"
      ],
      "public": false,
      "replaces": [
       "Papertrail (paid plan)"
-     ]
+     ],
+     "memory": 100
     },
     {
      "id": "docker-socket-proxy",
@@ -563,7 +697,9 @@
      "category": "system",
      "description": "Read-only view of the Docker engine for dashboards",
      "kind": "helper",
-     "public": false
+     "tier": "experimental",
+     "public": false,
+     "memory": 100
     },
     {
      "id": "beszel",
@@ -571,12 +707,14 @@
      "category": "system",
      "description": "How this machine and its apps are doing over time, with alerts",
      "kind": "optional",
+     "tier": "experimental",
      "stack": "beszel",
      "login": [
       "BESZEL_EMAIL",
       "BESZEL_PASSWORD"
      ],
-     "public": false
+     "public": false,
+     "memory": 100
     },
     {
      "id": "beszel-agent",
@@ -584,11 +722,13 @@
      "category": "system",
      "description": "Reads this machine and its containers for Beszel",
      "kind": "optional",
+     "tier": "experimental",
      "stack": "beszel",
      "inputs": [
       "BESZEL_AGENT_KEY"
      ],
-     "public": false
+     "public": false,
+     "memory": 100
     },
     {
      "id": "moneymatter-db",
@@ -596,8 +736,10 @@
      "category": "system",
      "description": "PostgreSQL for MoneyMatter",
      "kind": "helper",
+     "tier": "experimental",
      "stack": "budget-tracker",
-     "public": false
+     "public": false,
+     "memory": 250
     },
     {
      "id": "moneymatter-redis",
@@ -605,8 +747,10 @@
      "category": "system",
      "description": "Cache and sessions for MoneyMatter",
      "kind": "helper",
+     "tier": "experimental",
      "stack": "budget-tracker",
-     "public": false
+     "public": false,
+     "memory": 30
     },
     {
      "id": "moneymatter-rates",
@@ -614,8 +758,10 @@
      "category": "system",
      "description": "Currency exchange rates for MoneyMatter",
      "kind": "helper",
+     "tier": "experimental",
      "stack": "budget-tracker",
-     "public": false
+     "public": false,
+     "memory": 100
     },
     {
      "id": "dawarich-sidekiq",
@@ -623,12 +769,14 @@
      "category": "system",
      "description": "Sidekiq, which imports location history and works out trips and visits for Dawarich",
      "kind": "helper",
+     "tier": "experimental",
      "stack": "dawarich",
      "dependsOn": [
       "dawarich-db",
       "dawarich-redis"
      ],
-     "public": false
+     "public": false,
+     "memory": 400
     },
     {
      "id": "dawarich-db",
@@ -636,8 +784,10 @@
      "category": "system",
      "description": "PostgreSQL with PostGIS for Dawarich",
      "kind": "helper",
+     "tier": "experimental",
      "stack": "dawarich",
-     "public": false
+     "public": false,
+     "memory": 250
     },
     {
      "id": "dawarich-redis",
@@ -645,8 +795,10 @@
      "category": "system",
      "description": "Redis for Dawarich's background jobs (rebuilt on its own)",
      "kind": "helper",
+     "tier": "experimental",
      "stack": "dawarich",
-     "public": false
+     "public": false,
+     "memory": 30
     },
     {
      "id": "docmost-db",
@@ -654,8 +806,10 @@
      "category": "system",
      "description": "PostgreSQL for Docmost",
      "kind": "helper",
+     "tier": "experimental",
      "stack": "docmost",
-     "public": false
+     "public": false,
+     "memory": 250
     },
     {
      "id": "docmost-redis",
@@ -663,8 +817,10 @@
      "category": "system",
      "description": "Redis for Docmost's background jobs (rebuilt on its own)",
      "kind": "helper",
+     "tier": "experimental",
      "stack": "docmost",
-     "public": false
+     "public": false,
+     "memory": 30
     },
     {
      "id": "firefly-iii-cron",
@@ -672,8 +828,10 @@
      "category": "system",
      "description": "Calls Firefly III's daily jobs (recurring transactions, bills)",
      "kind": "helper",
+     "tier": "experimental",
      "stack": "firefly-iii",
-     "public": false
+     "public": false,
+     "memory": 10
     },
     {
      "id": "firefly-iii-db",
@@ -681,8 +839,10 @@
      "category": "system",
      "description": "PostgreSQL for Firefly III",
      "kind": "helper",
+     "tier": "experimental",
      "stack": "firefly-iii",
-     "public": false
+     "public": false,
+     "memory": 250
     },
     {
      "id": "frigate-mqtt",
@@ -690,8 +850,10 @@
      "category": "system",
      "description": "Mosquitto, the broker that carries Frigate's events to Home Assistant",
      "kind": "helper",
+     "tier": "experimental",
      "stack": "frigate",
-     "public": false
+     "public": false,
+     "memory": 20
     },
     {
      "id": "ghostfolio-db",
@@ -699,8 +861,10 @@
      "category": "system",
      "description": "PostgreSQL for Ghostfolio",
      "kind": "helper",
+     "tier": "experimental",
      "stack": "ghostfolio",
-     "public": false
+     "public": false,
+     "memory": 250
     },
     {
      "id": "ghostfolio-redis",
@@ -708,8 +872,10 @@
      "category": "system",
      "description": "Cache for Ghostfolio (rebuilt on its own)",
      "kind": "helper",
+     "tier": "experimental",
      "stack": "ghostfolio",
-     "public": false
+     "public": false,
+     "memory": 30
     },
     {
      "id": "immich-redis",
@@ -717,8 +883,10 @@
      "category": "system",
      "description": "Job queue for Immich",
      "kind": "helper",
+     "tier": "experimental",
      "stack": "immich",
-     "public": false
+     "public": false,
+     "memory": 30
     },
     {
      "id": "immich-database",
@@ -726,8 +894,10 @@
      "category": "system",
      "description": "PostgreSQL with the vector extensions Immich needs",
      "kind": "helper",
+     "tier": "experimental",
      "stack": "immich",
-     "public": false
+     "public": false,
+     "memory": 300
     },
     {
      "id": "karakeep-chrome",
@@ -735,8 +905,10 @@
      "category": "system",
      "description": "Headless Chrome that captures pages for Karakeep",
      "kind": "helper",
+     "tier": "experimental",
      "stack": "karakeep",
-     "public": false
+     "public": false,
+     "memory": 400
     },
     {
      "id": "karakeep-meilisearch",
@@ -744,8 +916,10 @@
      "category": "system",
      "description": "Meilisearch, Karakeep's search index (rebuilt from Karakeep's data)",
      "kind": "helper",
+     "tier": "experimental",
      "stack": "karakeep",
-     "public": false
+     "public": false,
+     "memory": 300
     },
     {
      "id": "linkwarden-db",
@@ -753,8 +927,10 @@
      "category": "system",
      "description": "PostgreSQL for Linkwarden",
      "kind": "helper",
+     "tier": "experimental",
      "stack": "linkwarden",
-     "public": false
+     "public": false,
+     "memory": 250
     },
     {
      "id": "linkwarden-meilisearch",
@@ -762,8 +938,10 @@
      "category": "system",
      "description": "Meilisearch, Linkwarden's search index (rebuilt from Linkwarden's data)",
      "kind": "helper",
+     "tier": "experimental",
      "stack": "linkwarden",
-     "public": false
+     "public": false,
+     "memory": 300
     },
     {
      "id": "nextcloud-cron",
@@ -771,11 +949,13 @@
      "category": "system",
      "description": "Nextcloud's background jobs, every 5 minutes",
      "kind": "helper",
+     "tier": "experimental",
      "stack": "nextcloud",
      "dependsOn": [
       "nextcloud"
      ],
-     "public": false
+     "public": false,
+     "memory": 100
     },
     {
      "id": "nextcloud-db",
@@ -783,8 +963,10 @@
      "category": "system",
      "description": "PostgreSQL for Nextcloud",
      "kind": "helper",
+     "tier": "experimental",
      "stack": "nextcloud",
-     "public": false
+     "public": false,
+     "memory": 250
     },
     {
      "id": "nextcloud-redis",
@@ -792,8 +974,10 @@
      "category": "system",
      "description": "File locking and cache for Nextcloud",
      "kind": "helper",
+     "tier": "experimental",
      "stack": "nextcloud",
-     "public": false
+     "public": false,
+     "memory": 30
     },
     {
      "id": "paperless-db",
@@ -801,8 +985,10 @@
      "category": "system",
      "description": "PostgreSQL for Paperless-ngx",
      "kind": "helper",
+     "tier": "experimental",
      "stack": "paperless",
-     "public": false
+     "public": false,
+     "memory": 250
     },
     {
      "id": "paperless-broker",
@@ -810,8 +996,10 @@
      "category": "system",
      "description": "Task queue for Paperless-ngx",
      "kind": "helper",
+     "tier": "experimental",
      "stack": "paperless",
-     "public": false
+     "public": false,
+     "memory": 30
     },
     {
      "id": "romm-db",
@@ -819,8 +1007,10 @@
      "category": "system",
      "description": "PostgreSQL for RomM",
      "kind": "helper",
+     "tier": "experimental",
      "stack": "romm",
-     "public": false
+     "public": false,
+     "memory": 250
     },
     {
      "id": "tandoor-db",
@@ -828,8 +1018,10 @@
      "category": "system",
      "description": "PostgreSQL for Tandoor",
      "kind": "helper",
+     "tier": "experimental",
      "stack": "tandoor",
-     "public": false
+     "public": false,
+     "memory": 250
     },
     {
      "id": "homelab-companion",
@@ -837,7 +1029,9 @@
      "category": "system",
      "description": "Status, alerts, backups, and Finances on your phones, each paired with a code; home network and tailnet only",
      "kind": "native",
-     "public": false
+     "tier": "experimental",
+     "public": false,
+     "memory": 300
     },
     {
      "id": "filebrowser",
@@ -845,10 +1039,12 @@
      "category": "cloud",
      "description": "Browse and share files on the media drive",
      "kind": "optional",
+     "tier": "experimental",
      "public": false,
      "replaces": [
       "Dropbox Plus"
-     ]
+     ],
+     "memory": 100
     },
     {
      "id": "syncthing",
@@ -856,8 +1052,25 @@
      "category": "cloud",
      "description": "Keeps folders in sync between your devices, with no cloud in between",
      "kind": "optional",
+     "tier": "experimental",
      "public": false,
-     "warning": "its web page has no password until you set one (Actions > Settings > GUI): do that first"
+     "warning": "its web page has no password until you set one (Actions > Settings > GUI): do that first",
+     "memory": 150
+    },
+    {
+     "id": "couchdb",
+     "name": "CouchDB",
+     "category": "cloud",
+     "description": "Syncs Obsidian notes to the iPhone and iPad (Self-hosted LiveSync)",
+     "kind": "optional",
+     "tier": "experimental",
+     "aliases": [
+      "obsidian",
+      "livesync"
+     ],
+     "public": false,
+     "phone": "Obsidian, with the Self-hosted LiveSync plugin",
+     "memory": 100
     },
     {
      "id": "baikal",
@@ -865,6 +1078,7 @@
      "category": "cloud",
      "description": "Calendars and contacts for every phone and computer (CalDAV and CardDAV)",
      "kind": "optional",
+     "tier": "experimental",
      "aliases": [
       "radicale",
       "calendar",
@@ -872,7 +1086,8 @@
       "caldav",
       "carddav"
      ],
-     "public": false
+     "public": false,
+     "memory": 100
     },
     {
      "id": "pairdrop",
@@ -880,10 +1095,12 @@
      "category": "cloud",
      "description": "AirDrop between any devices on the home network, from the browser",
      "kind": "optional",
+     "tier": "experimental",
      "aliases": [
       "airdrop"
      ],
-     "public": false
+     "public": false,
+     "memory": 100
     },
     {
      "id": "psitransfer",
@@ -891,6 +1108,7 @@
      "category": "cloud",
      "description": "Send large files to anyone with a link that expires",
      "kind": "optional",
+     "tier": "experimental",
      "aliases": [
       "wetransfer"
      ],
@@ -901,7 +1119,8 @@
      "public": false,
      "replaces": [
       "WeTransfer Starter"
-     ]
+     ],
+     "memory": 100
     },
     {
      "id": "dawarich",
@@ -909,6 +1128,7 @@
      "category": "cloud",
      "description": "Where you have been, from the phone's location history, on a map with trips and stats",
      "kind": "optional",
+     "tier": "experimental",
      "stack": "dawarich",
      "aliases": [
       "google-timeline",
@@ -920,7 +1140,8 @@
       "dawarich-redis",
       "dawarich-sidekiq"
      ],
-     "public": false
+     "public": false,
+     "memory": 500
     },
     {
      "id": "immich-server",
@@ -928,6 +1149,7 @@
      "category": "cloud",
      "description": "Photo and video backup with face and object search",
      "kind": "baseline",
+     "tier": "gold",
      "stack": "immich",
      "aliases": [
       "immich"
@@ -940,7 +1162,8 @@
      "phone": "Immich, to back up the camera roll",
      "replaces": [
       "iCloud+ 2 TB"
-     ]
+     ],
+     "memory": 600
     },
     {
      "id": "immich-machine-learning",
@@ -948,8 +1171,10 @@
      "category": "cloud",
      "description": "Face recognition and smart search for Immich (CPU on Apple Silicon)",
      "kind": "helper",
+     "tier": "experimental",
      "stack": "immich",
-     "public": false
+     "public": false,
+     "memory": 1200
     },
     {
      "id": "nextcloud",
@@ -957,6 +1182,7 @@
      "category": "cloud",
      "description": "The family's shared files, synced to every phone and computer",
      "kind": "optional",
+     "tier": "experimental",
      "stack": "nextcloud",
      "dependsOn": [
       "nextcloud-db",
@@ -971,7 +1197,8 @@
      "phone": "Nextcloud",
      "replaces": [
       "Dropbox Plus"
-     ]
+     ],
+     "memory": 800
     },
     {
      "id": "freshrss",
@@ -979,10 +1206,12 @@
      "category": "documents",
      "description": "RSS reader",
      "kind": "optional",
+     "tier": "experimental",
      "public": false,
      "replaces": [
       "Feedly Pro"
-     ]
+     ],
+     "memory": 100
     },
     {
      "id": "stirling-pdf",
@@ -990,10 +1219,12 @@
      "category": "documents",
      "description": "Merge, split, convert, and sign PDFs",
      "kind": "optional",
+     "tier": "experimental",
      "public": false,
      "replaces": [
       "Adobe Acrobat Pro"
-     ]
+     ],
+     "memory": 600
     },
     {
      "id": "open-webui",
@@ -1001,8 +1232,10 @@
      "category": "documents",
      "description": "Private AI chat with models that run on this machine (Ollama)",
      "kind": "optional",
+     "tier": "experimental",
      "public": false,
-     "warning": "needs Ollama running on this machine, outside a container so it can use the GPU (homelab doctor shows how to install it here), then ollama pull llama3.2"
+     "warning": "needs Ollama running on this machine, outside a container so it can use the GPU (homelab doctor shows how to install it here), then ollama pull llama3.2",
+     "memory": 700
     },
     {
      "id": "changedetection",
@@ -1010,13 +1243,15 @@
      "category": "documents",
      "description": "Watches web pages for price drops, restocks, and changes, and tells you through ntfy",
      "kind": "optional",
+     "tier": "experimental",
      "aliases": [
       "price-tracker"
      ],
      "public": false,
      "replaces": [
       "changedetection.io (hosted)"
-     ]
+     ],
+     "memory": 200
     },
     {
      "id": "memos",
@@ -1024,7 +1259,9 @@
      "category": "documents",
      "description": "Quick notes from any device, with tags and search",
      "kind": "optional",
-     "public": false
+     "tier": "experimental",
+     "public": false,
+     "memory": 100
     },
     {
      "id": "kiwix",
@@ -1032,11 +1269,13 @@
      "category": "documents",
      "description": "Wikipedia and other reference libraries, readable offline",
      "kind": "optional",
+     "tier": "experimental",
      "aliases": [
       "wikipedia",
       "offline-wikipedia"
      ],
-     "public": false
+     "public": false,
+     "memory": 100
     },
     {
      "id": "docmost",
@@ -1044,6 +1283,7 @@
      "category": "documents",
      "description": "The household wiki, with pages, spaces, comments, and diagrams",
      "kind": "optional",
+     "tier": "experimental",
      "stack": "docmost",
      "aliases": [
       "notion",
@@ -1053,7 +1293,8 @@
       "docmost-db",
       "docmost-redis"
      ],
-     "public": false
+     "public": false,
+     "memory": 300
     },
     {
      "id": "karakeep",
@@ -1061,6 +1302,7 @@
      "category": "documents",
      "description": "Saved links and read-later, with full-page archives and search",
      "kind": "optional",
+     "tier": "experimental",
      "stack": "karakeep",
      "aliases": [
       "hoarder"
@@ -1076,7 +1318,8 @@
      "phone": "Karakeep, to save links from the share sheet",
      "replaces": [
       "Raindrop.io Pro"
-     ]
+     ],
+     "memory": 400
     },
     {
      "id": "linkwarden",
@@ -1084,6 +1327,7 @@
      "category": "documents",
      "description": "Bookmarks for the household, each page kept as a screenshot, a PDF, and text",
      "kind": "optional",
+     "tier": "experimental",
      "stack": "linkwarden",
      "dependsOn": [
       "linkwarden-db",
@@ -1092,7 +1336,8 @@
      "public": false,
      "replaces": [
       "Raindrop.io Pro"
-     ]
+     ],
+     "memory": 700
     },
     {
      "id": "paperless",
@@ -1100,6 +1345,7 @@
      "category": "documents",
      "description": "Scanned documents with OCR and full-text search",
      "kind": "baseline",
+     "tier": "gold",
      "stack": "paperless",
      "aliases": [
       "paperless-ngx"
@@ -1114,7 +1360,8 @@
      "public": true,
      "replaces": [
       "Evernote Advanced"
-     ]
+     ],
+     "memory": 700
     },
     {
      "id": "paperless-ai",
@@ -1122,6 +1369,7 @@
      "category": "documents",
      "description": "Titles, tags, and correspondents for Paperless-ngx's documents, from an AI model",
      "kind": "optional",
+     "tier": "experimental",
      "stack": "paperless",
      "dependsOn": [
       "paperless"
@@ -1133,7 +1381,8 @@
       "PAPERLESS_AI_PAPERLESS_TOKEN"
      ],
      "public": false,
-     "warning": "needs an AI model: Ollama running on this machine (homelab doctor shows how to install it here), or an OpenAI-compatible service"
+     "warning": "needs an AI model: Ollama running on this machine (homelab doctor shows how to install it here), or an OpenAI-compatible service",
+     "memory": 1000
     },
     {
      "id": "wallos",
@@ -1141,13 +1390,15 @@
      "category": "finance",
      "description": "Every subscription you still pay for, with renewal dates and the yearly total",
      "kind": "optional",
+     "tier": "experimental",
      "aliases": [
       "subscriptions"
      ],
      "keys": [
       "WALLOS_API_KEY"
      ],
-     "public": false
+     "public": false,
+     "memory": 100
     },
     {
      "id": "actual-budget",
@@ -1155,6 +1406,7 @@
      "category": "finance",
      "description": "An envelope budget, lighter than MoneyMatter, with the same budget on every device",
      "kind": "optional",
+     "tier": "experimental",
      "aliases": [
       "actual"
      ],
@@ -1164,7 +1416,8 @@
      "public": false,
      "replaces": [
       "YNAB"
-     ]
+     ],
+     "memory": 150
     },
     {
      "id": "moneymatter-frontend",
@@ -1172,6 +1425,7 @@
      "category": "finance",
      "description": "Budget tracker",
      "kind": "baseline",
+     "tier": "experimental",
      "stack": "budget-tracker",
      "aliases": [
       "moneymatter",
@@ -1184,7 +1438,8 @@
      "public": false,
      "replaces": [
       "YNAB"
-     ]
+     ],
+     "memory": 100
     },
     {
      "id": "moneymatter-backend",
@@ -1192,13 +1447,15 @@
      "category": "finance",
      "description": "MoneyMatter's API",
      "kind": "helper",
+     "tier": "experimental",
      "stack": "budget-tracker",
      "dependsOn": [
       "moneymatter-db",
       "moneymatter-redis",
       "moneymatter-rates"
      ],
-     "public": false
+     "public": false,
+     "memory": 100
     },
     {
      "id": "firefly-iii",
@@ -1206,6 +1463,7 @@
      "category": "finance",
      "description": "A full household ledger, with budgets, bills, rules, and reports",
      "kind": "optional",
+     "tier": "experimental",
      "stack": "firefly-iii",
      "aliases": [
       "firefly"
@@ -1220,7 +1478,8 @@
      "public": false,
      "replaces": [
       "Monarch Money Core"
-     ]
+     ],
+     "memory": 300
     },
     {
      "id": "firefly-iii-importer",
@@ -1228,6 +1487,7 @@
      "category": "finance",
      "description": "Brings bank files (CSV, CAMT) into Firefly III",
      "kind": "optional",
+     "tier": "experimental",
      "stack": "firefly-iii",
      "dependsOn": [
       "firefly-iii"
@@ -1235,7 +1495,8 @@
      "goesWith": {
       "firefly-iii": "Brings your bank's export files into Firefly III, instead of typing them."
      },
-     "public": false
+     "public": false,
+     "memory": 100
     },
     {
      "id": "ghostfolio",
@@ -1243,6 +1504,7 @@
      "category": "finance",
      "description": "Investments and net worth across every account, with performance and dividends",
      "kind": "optional",
+     "tier": "experimental",
      "stack": "ghostfolio",
      "aliases": [
       "investments",
@@ -1259,7 +1521,8 @@
      "public": false,
      "replaces": [
       "Ghostfolio Premium"
-     ]
+     ],
+     "memory": 400
     },
     {
      "id": "navidrome",
@@ -1267,6 +1530,7 @@
      "category": "media",
      "description": "Music server for the Subsonic apps and Feishin",
      "kind": "baseline",
+     "tier": "gold",
      "sameJob": {
       "jellyfin": "Jellyfin plays music too; Navidrome is made for it, with the Subsonic phone apps. Keep both if you like either app's players.",
       "jellyfin-container": "Jellyfin plays music too; Navidrome is made for it, with the Subsonic phone apps. Keep both if you like either app's players."
@@ -1279,7 +1543,8 @@
      "phone": "Amperfy or play:Sub on iPhone, Symfonium on Android",
      "replaces": [
       "Spotify Premium Family"
-     ]
+     ],
+     "memory": 100
     },
     {
      "id": "feishin",
@@ -1287,13 +1552,15 @@
      "category": "media",
      "description": "Web music player for Navidrome",
      "kind": "baseline",
+     "tier": "experimental",
      "dependsOn": [
       "navidrome"
      ],
      "public": true,
      "replaces": [
       "Spotify Premium Family"
-     ]
+     ],
+     "memory": 100
     },
     {
      "id": "beets",
@@ -1301,10 +1568,12 @@
      "category": "media",
      "description": "Tags, renames, and organizes music into the library Navidrome plays",
      "kind": "optional",
+     "tier": "experimental",
      "goesWith": {
       "navidrome": "Tags and sorts the music Navidrome plays, so albums and artists read right."
      },
-     "public": false
+     "public": false,
+     "memory": 100
     },
     {
      "id": "audiobookshelf",
@@ -1312,6 +1581,7 @@
      "category": "media",
      "description": "Audiobooks and podcasts",
      "kind": "baseline",
+     "tier": "experimental",
      "keys": [
       "AUDIOBOOKSHELF_API_KEY"
      ],
@@ -1320,18 +1590,21 @@
      "replaces": [
       "Audible Premium Plus",
       "Pocket Casts Plus"
-     ]
+     ],
+     "memory": 150
     },
     {
      "id": "calibre-web",
-     "name": "Calibre-Web",
+     "name": "Calibre-Web Automated",
      "category": "media",
-     "description": "E-book library and reader for the Calibre library",
+     "description": "E-book library and reader that adds, converts and sends books",
      "kind": "baseline",
+     "tier": "experimental",
      "public": true,
      "replaces": [
       "Kindle Unlimited"
-     ]
+     ],
+     "memory": 400
     },
     {
      "id": "komga",
@@ -1339,6 +1612,7 @@
      "category": "media",
      "description": "Comics and manga reader",
      "kind": "baseline",
+     "tier": "experimental",
      "sameJob": {
       "kavita": "Both read comics and manga from the same folders; Kavita reads books too. One is usually enough."
      },
@@ -1346,7 +1620,8 @@
      "replaces": [
       "Marvel Unlimited",
       "DC Universe Infinite"
-     ]
+     ],
+     "memory": 400
     },
     {
      "id": "kavita",
@@ -1354,10 +1629,12 @@
      "category": "media",
      "description": "Books, comics, and manga reader",
      "kind": "optional",
+     "tier": "experimental",
      "sameJob": {
       "calibre-web": "Both serve your e-books: Calibre-Web keeps Calibre's library and its details, Kavita reads books and comics in one place."
      },
-     "public": false
+     "public": false,
+     "memory": 200
     },
     {
      "id": "jellyfin-container",
@@ -1365,11 +1642,13 @@
      "category": "media",
      "description": "Movies and TV in a container, the Jellyfin for SteamOS; elsewhere the native Jellyfin can use the graphics for transcoding",
      "kind": "optional",
+     "tier": "gold",
      "conflicts": [
       "jellyfin"
      ],
      "public": false,
-     "phone": "Jellyfin, or Swiftfin on iPhone"
+     "phone": "Jellyfin, or Swiftfin on iPhone",
+     "memory": 1000
     },
     {
      "id": "romm",
@@ -1377,6 +1656,7 @@
      "category": "media",
      "description": "The game library, with artwork, saves, and play in the browser",
      "kind": "optional",
+     "tier": "experimental",
      "stack": "romm",
      "aliases": [
       "roms",
@@ -1386,7 +1666,8 @@
      "dependsOn": [
       "romm-db"
      ],
-     "public": false
+     "public": false,
+     "memory": 300
     },
     {
      "id": "jellyfin",
@@ -1394,6 +1675,7 @@
      "category": "media",
      "description": "Movies and TV, installed natively (not in a container) so it can use hardware transcoding",
      "kind": "native",
+     "tier": "gold",
      "conflicts": [
       "jellyfin-container"
      ],
@@ -1409,7 +1691,8 @@
       "Peacock Premium Plus",
       "Paramount+ Premium",
       "Apple TV"
-     ]
+     ],
+     "memory": 300
     },
     {
      "id": "prowlarr",
@@ -1417,6 +1700,7 @@
      "category": "media-automation",
      "description": "Indexer manager for the *arr apps",
      "kind": "optional",
+     "tier": "gold",
      "goesWith": {
       "radarr": "Gives Radarr its search sites in one place, shared with Sonarr.",
       "sonarr": "Gives Sonarr its search sites in one place, shared with Radarr."
@@ -1426,7 +1710,8 @@
       "ARR_PASSWORD"
      ],
      "keyFile": true,
-     "public": false
+     "public": false,
+     "memory": 200
     },
     {
      "id": "sonarr",
@@ -1434,6 +1719,7 @@
      "category": "media-automation",
      "description": "TV show automation",
      "kind": "optional",
+     "tier": "gold",
      "login": [
       "ARR_USER",
       "ARR_PASSWORD"
@@ -1442,7 +1728,8 @@
      "public": false,
      "replaces": [
       "Trakt VIP"
-     ]
+     ],
+     "memory": 250
     },
     {
      "id": "radarr",
@@ -1450,6 +1737,7 @@
      "category": "media-automation",
      "description": "Movie automation",
      "kind": "optional",
+     "tier": "gold",
      "login": [
       "ARR_USER",
       "ARR_PASSWORD"
@@ -1458,7 +1746,8 @@
      "public": false,
      "replaces": [
       "Trakt VIP"
-     ]
+     ],
+     "memory": 250
     },
     {
      "id": "lidarr",
@@ -1466,12 +1755,14 @@
      "category": "media-automation",
      "description": "Music automation",
      "kind": "optional",
+     "tier": "experimental",
      "login": [
       "ARR_USER",
       "ARR_PASSWORD"
      ],
      "keyFile": true,
-     "public": false
+     "public": false,
+     "memory": 250
     },
     {
      "id": "bazarr",
@@ -1479,12 +1770,14 @@
      "category": "media-automation",
      "description": "Subtitles for Sonarr and Radarr",
      "kind": "optional",
+     "tier": "experimental",
      "goesWith": {
       "radarr": "Fetches subtitles for the films Radarr brings in.",
       "sonarr": "Fetches subtitles for the shows Sonarr brings in."
      },
      "keyFile": true,
-     "public": false
+     "public": false,
+     "memory": 200
     },
     {
      "id": "tdarr",
@@ -1492,6 +1785,7 @@
      "category": "media-automation",
      "description": "Shrinks the media library by converting films and shows to a smaller format",
      "kind": "optional",
+     "tier": "experimental",
      "goesWith": {
       "jellyfin": "Shrinks the films and shows Jellyfin plays, so the drive holds more.",
       "jellyfin-container": "Shrinks the films and shows Jellyfin plays, so the drive holds more."
@@ -1504,7 +1798,8 @@
       "TDARR_API_KEY"
      ],
      "public": false,
-     "warning": "heavy: converting a film keeps the processor busy for as long as the film runs or longer; it does nothing until you add a library and give its node workers, and it is best kept to the night (its note says how)"
+     "warning": "heavy: converting a film keeps the processor busy for as long as the film runs or longer; it does nothing until you add a library and give its node workers, and it is best kept to the night (its note says how)",
+     "memory": 1000
     },
     {
      "id": "flaresolverr",
@@ -1512,7 +1807,9 @@
      "category": "media-automation",
      "description": "Solves Cloudflare challenges for Prowlarr's indexers (http://flaresolverr:8191)",
      "kind": "optional",
-     "public": false
+     "tier": "experimental",
+     "public": false,
+     "memory": 400
     },
     {
      "id": "seerr",
@@ -1520,6 +1817,7 @@
      "category": "media-automation",
      "description": "Media requests for Jellyfin (successor to Overseerr and Jellyseerr)",
      "kind": "optional",
+     "tier": "gold",
      "aliases": [
       "overseerr",
       "jellyseerr"
@@ -1532,7 +1830,8 @@
      "public": false,
      "replaces": [
       "Trakt VIP"
-     ]
+     ],
+     "memory": 250
     },
     {
      "id": "lazylibrarian",
@@ -1540,10 +1839,12 @@
      "category": "media-automation",
      "description": "E-book and audiobook automation",
      "kind": "optional",
+     "tier": "experimental",
      "goesWith": {
       "calibre-web": "Finds the e-books and audiobooks you want, for the library Calibre-Web reads."
      },
-     "public": false
+     "public": false,
+     "memory": 150
     },
     {
      "id": "qbittorrent",
@@ -1551,6 +1852,7 @@
      "category": "media-automation",
      "description": "Torrent client; it has no network except the ProtonVPN tunnel",
      "kind": "optional",
+     "tier": "experimental",
      "dependsOn": [
       "gluetun"
      ],
@@ -1558,7 +1860,8 @@
       "QBITTORRENT_USER",
       "QBITTORRENT_PASSWORD"
      ],
-     "public": false
+     "public": false,
+     "memory": 200
     },
     {
      "id": "sabnzbd",
@@ -1566,6 +1869,7 @@
      "category": "media-automation",
      "description": "Usenet downloader, preferred over torrents; it has no network except the ProtonVPN tunnel",
      "kind": "optional",
+     "tier": "experimental",
      "dependsOn": [
       "gluetun"
      ],
@@ -1578,18 +1882,83 @@
       "ARR_PASSWORD"
      ],
      "keyFile": true,
-     "public": false
+     "public": false,
+     "memory": 250
+    },
+    {
+     "id": "droppedneedle",
+     "name": "DroppedNeedle",
+     "category": "media-automation",
+     "description": "Music requests and discovery",
+     "kind": "optional",
+     "tier": "experimental",
+     "goesWith": {
+      "navidrome": "Requests and discovery for the music Navidrome plays.",
+      "slskd": "Asks slskd for the songs you request."
+     },
+     "login": [
+      "DROPPEDNEEDLE_USER",
+      "DROPPEDNEEDLE_PASSWORD"
+     ],
+     "public": false,
+     "memory": 300
+    },
+    {
+     "id": "slskd",
+     "name": "slskd",
+     "category": "media-automation",
+     "description": "Music from Soulseek; it has no network except the ProtonVPN tunnel",
+     "kind": "optional",
+     "tier": "experimental",
+     "dependsOn": [
+      "gluetun"
+     ],
+     "inputs": [
+      "SOULSEEK_USER",
+      "SOULSEEK_PASSWORD"
+     ],
+     "login": [
+      "SLSKD_USER",
+      "SLSKD_PASSWORD"
+     ],
+     "public": false,
+     "memory": 250
+    },
+    {
+     "id": "decypharr",
+     "name": "Decypharr",
+     "category": "media-automation",
+     "description": "Films and shows from TorBox, without filling the drive",
+     "kind": "optional",
+     "tier": "experimental",
+     "goesWith": {
+      "radarr": "Its films stream from TorBox.",
+      "sonarr": "Its shows stream from TorBox."
+     },
+     "inputs": [
+      "TORBOX_API_KEY"
+     ],
+     "login": [
+      "DECYPHARR_API_TOKEN"
+     ],
+     "keys": [
+      "DECYPHARR_API_TOKEN"
+     ],
+     "public": false,
+     "memory": 200
     },
     {
      "id": "gluetun",
      "name": "Gluetun",
      "category": "media-automation",
-     "description": "ProtonVPN tunnel that qBittorrent's and SABnzbd's traffic is forced through",
+     "description": "ProtonVPN tunnel that qBittorrent's, SABnzbd's and slskd's traffic is forced through",
      "kind": "optional",
+     "tier": "experimental",
      "inputs": [
       "PROTONVPN_WIREGUARD_PRIVATE_KEY"
      ],
-     "public": false
+     "public": false,
+     "memory": 100
     },
     {
      "id": "mealie",
@@ -1597,13 +1966,15 @@
      "category": "household",
      "description": "Recipes and meal planning",
      "kind": "optional",
+     "tier": "experimental",
      "sameJob": {
       "tandoor": "Both keep recipes, meal plans, and shopping lists; one is usually enough."
      },
      "public": false,
      "replaces": [
       "Plan to Eat"
-     ]
+     ],
+     "memory": 300
     },
     {
      "id": "vikunja",
@@ -1611,10 +1982,12 @@
      "category": "household",
      "description": "To-do lists and projects, shared with the household",
      "kind": "optional",
+     "tier": "experimental",
      "public": false,
      "replaces": [
       "Todoist Pro"
-     ]
+     ],
+     "memory": 100
     },
     {
      "id": "home-assistant",
@@ -1622,12 +1995,14 @@
      "category": "household",
      "description": "Smart-home hub for lights, locks, sensors, and automations",
      "kind": "optional",
+     "tier": "experimental",
      "public": false,
      "warning": "in a container it cannot discover devices on its own (mDNS, Bluetooth, USB radios): add integrations by address, or run Home Assistant OS in a VM for discovery",
      "phone": "Home Assistant",
      "replaces": [
       "Homey Premium"
-     ]
+     ],
+     "memory": 400
     },
     {
      "id": "grocy",
@@ -1635,10 +2010,12 @@
      "category": "household",
      "description": "Groceries and household stock, chores, and shared to-dos",
      "kind": "optional",
+     "tier": "experimental",
      "public": false,
      "replaces": [
       "AnyList Complete (household)"
-     ]
+     ],
+     "memory": 100
     },
     {
      "id": "homebox",
@@ -1646,10 +2023,12 @@
      "category": "household",
      "description": "What you own, where it is, and its receipts, serial numbers, and warranties",
      "kind": "optional",
+     "tier": "experimental",
      "aliases": [
       "inventory"
      ],
-     "public": false
+     "public": false,
+     "memory": 100
     },
     {
      "id": "tandoor",
@@ -1657,6 +2036,7 @@
      "category": "household",
      "description": "Recipes with meal planning, shopping lists, and nutrition",
      "kind": "optional",
+     "tier": "experimental",
      "stack": "tandoor",
      "aliases": [
       "tandoor-recipes"
@@ -1667,7 +2047,8 @@
      "public": false,
      "replaces": [
       "Plan to Eat"
-     ]
+     ],
+     "memory": 400
     }
    ],
    "presets": [
@@ -1921,7 +2302,10 @@
     "seerr",
     "qbittorrent",
     "sabnzbd",
-    "flaresolverr"
+    "flaresolverr",
+    "decypharr",
+    "droppedneedle",
+    "calibre-web"
    ]
   },
   "Backups": {
@@ -2088,7 +2472,7 @@
    ],
    "nights": [
     {
-     "date": "2026-11-13",
+     "date": "2026-12-09",
      "apps": {
       "nginx-proxy-manager": "copied",
       "vaultwarden": "copied",
@@ -2105,7 +2489,7 @@
      }
     },
     {
-     "date": "2026-11-14",
+     "date": "2026-12-10",
      "apps": {
       "nginx-proxy-manager": "copied",
       "vaultwarden": "copied",
@@ -2122,7 +2506,7 @@
      }
     },
     {
-     "date": "2026-11-15",
+     "date": "2026-12-11",
      "apps": {
       "nginx-proxy-manager": "copied",
       "vaultwarden": "copied",
@@ -2139,7 +2523,7 @@
      }
     },
     {
-     "date": "2026-11-16",
+     "date": "2026-12-12",
      "apps": {
       "nginx-proxy-manager": "copied",
       "vaultwarden": "copied",
@@ -2156,7 +2540,7 @@
      }
     },
     {
-     "date": "2026-11-17",
+     "date": "2026-12-13",
      "apps": {
       "nginx-proxy-manager": "copied",
       "vaultwarden": "copied",
@@ -2173,7 +2557,7 @@
      }
     },
     {
-     "date": "2026-11-18",
+     "date": "2026-12-14",
      "apps": {
       "nginx-proxy-manager": "copied",
       "vaultwarden": "copied",
@@ -2190,7 +2574,7 @@
      }
     },
     {
-     "date": "2026-11-19",
+     "date": "2026-12-15",
      "apps": {
       "nginx-proxy-manager": "copied",
       "vaultwarden": "copied",
@@ -2207,7 +2591,7 @@
      }
     },
     {
-     "date": "2026-11-20",
+     "date": "2026-12-16",
      "apps": {
       "nginx-proxy-manager": "copied",
       "vaultwarden": "copied",
@@ -2224,7 +2608,7 @@
      }
     },
     {
-     "date": "2026-11-21",
+     "date": "2026-12-17",
      "apps": {
       "nginx-proxy-manager": "copied",
       "vaultwarden": "copied",
@@ -2241,7 +2625,7 @@
      }
     },
     {
-     "date": "2026-11-22",
+     "date": "2026-12-18",
      "apps": {
       "nginx-proxy-manager": "copied",
       "vaultwarden": "copied",
@@ -2258,7 +2642,7 @@
      }
     },
     {
-     "date": "2026-11-23",
+     "date": "2026-12-19",
      "apps": {
       "nginx-proxy-manager": "copied",
       "vaultwarden": "copied",
@@ -2275,7 +2659,7 @@
      }
     },
     {
-     "date": "2026-11-24",
+     "date": "2026-12-20",
      "apps": {
       "nginx-proxy-manager": "copied",
       "vaultwarden": "copied",
@@ -2292,7 +2676,7 @@
      }
     },
     {
-     "date": "2026-11-25",
+     "date": "2026-12-21",
      "apps": {
       "nginx-proxy-manager": "copied",
       "vaultwarden": "copied",
@@ -2309,7 +2693,7 @@
      }
     },
     {
-     "date": "2026-11-26",
+     "date": "2026-12-22",
      "apps": {
       "nginx-proxy-manager": "copied",
       "vaultwarden": "copied",
@@ -2402,14 +2786,26 @@
    "rootOK": true,
    "runtimeOK": true,
    "runtimeFound": "OrbStack, engine 28.4.0",
-   "version": "0.17.0",
+   "version": "0.67.0",
    "disks": [
     {
      "label": "homelab folder, backups, Jellyfin data",
      "space": "412 GB free of 994 GB (41%)",
      "low": false,
      "free": 412000000000,
-     "total": 994000000000
+     "total": 994000000000,
+     "parts": [
+      {
+       "kind": "backups",
+       "name": "Backups",
+       "bytes": 35000000000
+      },
+      {
+       "kind": "apps",
+       "name": "Apps",
+       "bytes": 44000000000
+      }
+     ]
     },
     {
      "label": "photos, media, downloads",
@@ -2417,7 +2813,39 @@
      "low": false,
      "name": "Hobbies",
      "free": 1600000000000,
-     "total": 3600000000000
+     "total": 3600000000000,
+     "parts": [
+      {
+       "kind": "movies",
+       "name": "Movies",
+       "bytes": 820000000000
+      },
+      {
+       "kind": "tv",
+       "name": "TV",
+       "bytes": 560000000000
+      },
+      {
+       "kind": "music",
+       "name": "Music",
+       "bytes": 95000000000
+      },
+      {
+       "kind": "books",
+       "name": "Books",
+       "bytes": 15000000000
+      },
+      {
+       "kind": "photos",
+       "name": "Photos",
+       "bytes": 240000000000
+      },
+      {
+       "kind": "downloads",
+       "name": "Downloads",
+       "bytes": 120000000000
+      }
+     ]
     }
    ]
   },
@@ -2472,6 +2900,22 @@
      "value": ""
     },
     {
+     "key": "ADGUARD_DNS_RELAY",
+     "section": "This Mac",
+     "help": "The DNS relay: on, the homelab itself answers DNS on this machine's home-network address and passes each lookup to AdGuard Home on 127.0.0.1, for an engine that doesn't let the house reach AdGuard Home's own port. Switch it with homelab adguard relay on|off, which moves ADGUARD_DNS_BIND_IP.",
+     "secret": false,
+     "set": true,
+     "value": "false"
+    },
+    {
+     "key": "NAMES_ON_TAILNET",
+     "section": "This Mac",
+     "help": "With a domain: true points AdGuard Home's *.domain rewrite at this machine's own Tailscale address (the Tailscale app on the Mac, not the container), so the apps' names open the same at home and away on devices with Tailscale. Switch it with homelab adguard names tailnet|home.",
+     "secret": false,
+     "set": true,
+     "value": "false"
+    },
+    {
      "key": "DOCKER_SOCKET",
      "section": "This Mac",
      "help": "Docker's socket, for the apps that talk to Docker (the socket proxy and Beszel's agent). Empty: /var/run/docker.sock. With Docker run as you (SteamOS, homelab runtime install), your own: /run/user/<your id>/docker.sock.",
@@ -2518,6 +2962,14 @@
      "secret": false,
      "set": true,
      "value": "true"
+    },
+    {
+     "key": "COMPANION_BIND_IP",
+     "section": "This Mac",
+     "help": "Where the phone companion listens, comma separated, when not LAN_BIND_IP. A server whose LAN_BIND_IP is 127.0.0.1 lists Docker's address for it too (127.0.0.1,172.17.0.1), so the tailnet's proxy container reaches it.",
+     "secret": false,
+     "set": true,
+     "value": ""
     },
     {
      "key": "MEDIA_ROOT",
@@ -2576,6 +3028,38 @@
      "value": "./data/sync"
     },
     {
+     "key": "DISK_WARN_PERCENT",
+     "section": "Storage",
+     "help": "Where the apps' data lives (their settings and files); unset is data/appdata in this folder. Set it by hand before installing, or move the folder there first: changing it moves nothing, and the apps start on what they find. (Kept out of Settings until it can move the data for you.) APPDATA_ROOT=/Volumes/Fast/homelab-appdata Home warns in yellow, and the phone hears once, when a disk the homelab writes to is down to this percent free (red stays at 5%). 0: no early warning.",
+     "secret": false,
+     "set": true,
+     "value": "15"
+    },
+    {
+     "key": "DISK_CLEANUP",
+     "section": "Storage",
+     "help": "Once a week the homelab clears its own leftovers: Docker's build cache, images nothing uses (never one an app runs, a backup or an undo needs), and Library's logs of runs that changed nothing. false: it leaves them.",
+     "secret": false,
+     "set": true,
+     "value": "true"
+    },
+    {
+     "key": "IMPORT_MIN_FREE_GB",
+     "section": "Storage",
+     "help": "Sonarr, Radarr and Lidarr stop importing a download that would leave less than this many GB free on the drive (Connect apps sets it). 0: their own.",
+     "secret": false,
+     "set": true,
+     "value": "50"
+    },
+    {
+     "key": "DIGEST_GROWTH",
+     "section": "Storage",
+     "help": "The Sunday summary names the folders that grew most this week. false: it doesn't.",
+     "secret": false,
+     "set": true,
+     "value": "true"
+    },
+    {
      "key": "HOMELAB_BASELINE",
      "section": "Storage",
      "help": "small: `up` starts only updates, backups, and alerts (x-homelab-small-baseline in compose.yaml), and you pick every other app; folders the desktop app makes start this way. Empty or full: every app without a profile, as in this repo.",
@@ -2596,46 +3080,6 @@
      "section": "Domain",
      "help": "The phone companion's proxy key, made by Set up the domain: the companion's proxy host sends it, so the companion knows a phone reached it over https and not over the Wi-Fi (docs/Security.md, N25). Left empty until then.",
      "secret": true,
-     "set": true,
-     "value": ""
-    },
-    {
-     "key": "COMPANION_ACCESS_TEAM",
-     "section": "Domain",
-     "help": "The iPhone app away from home through the Cloudflare tunnel (docs/Decisions.md, ADR-0023), made by Setup's Reach Finances away from home (homelab phone away): the Cloudflare Access team and application, the household's service token (its secret given to a phone only when it pairs at home), and the companion's hostname through the tunnel. Empty, the companion answers only at home and on the tailnet.",
-     "secret": false,
-     "set": true,
-     "value": ""
-    },
-    {
-     "key": "COMPANION_ACCESS_AUD",
-     "section": "Domain",
-     "help": "",
-     "secret": false,
-     "set": true,
-     "value": ""
-    },
-    {
-     "key": "COMPANION_ACCESS_CLIENT_ID",
-     "section": "Domain",
-     "help": "",
-     "secret": false,
-     "set": true,
-     "value": ""
-    },
-    {
-     "key": "COMPANION_ACCESS_CLIENT_SECRET",
-     "section": "Domain",
-     "help": "",
-     "secret": true,
-     "set": true,
-     "value": ""
-    },
-    {
-     "key": "COMPANION_AWAY_HOST",
-     "section": "Domain",
-     "help": "",
-     "secret": false,
      "set": true,
      "value": ""
     },
@@ -2848,6 +3292,14 @@
      "value": "v0.5.0"
     },
     {
+     "key": "DUPLICATI_VERSION",
+     "section": "Notifications",
+     "help": "Duplicati is driven through its API, so it stays on this version until you choose a newer one: read the release notes, change the version, then ./homelab update duplicati and Backups › Test a restore.",
+     "secret": false,
+     "set": true,
+     "value": "v2.4.1.1_stable_2026-11-25-ls320"
+    },
+    {
      "key": "BESZEL_AGENT_VERSION",
      "section": "Notifications",
      "help": "The Beszel agent holds Docker's socket too: the same, then ./homelab update beszel-agent.",
@@ -2984,6 +3436,22 @@
      "value": "6"
     },
     {
+     "key": "TIDY_HIDDEN",
+     "section": "Tidy Up",
+     "help": "The sections Library leaves out of its menu, comma separated (music, books, movies, tv, audiobooks, comics, games): a library's Hide and Show keep it.",
+     "secret": false,
+     "set": true,
+     "value": ""
+    },
+    {
+     "key": "TIDY_TDARR_PACE",
+     "section": "Tidy Up",
+     "help": "How fast Tdarr shrinks films and episodes: gentle (one at a time, the computer stays free for everything else) or fast (two at a time, more memory and heat).",
+     "secret": false,
+     "set": true,
+     "value": "fast"
+    },
+    {
      "key": "TIDY_KEEP_LANGUAGES",
      "section": "Tidy Up",
      "help": "The audio and subtitle languages films and episodes keep (ISO 639-2, e.g. eng, jpn); the rest are removed when Tdarr shrinks them.",
@@ -3051,6 +3519,70 @@
      "key": "AUDIOBOOKSHELF_API_KEY",
      "section": "Tidy Up",
      "help": "Audiobookshelf's API key (Settings › Users › your user › API token): Tidy Up tells it about new files.",
+     "secret": true,
+     "set": true,
+     "value": ""
+    },
+    {
+     "key": "COMICVINE_API_KEY",
+     "section": "Tidy Up",
+     "help": "A free Comic Vine API key (comicvine.gamespot.com/api, signed in): Library matches comics and manga against Comic Vine with it.",
+     "secret": true,
+     "set": true,
+     "value": ""
+    },
+    {
+     "key": "KOMGA_API_KEY",
+     "section": "Tidy Up",
+     "help": "Optional: Komga's API key (your account › API Keys), so Komga rescans as soon as Library files comics; without it, Komga's own next scan finds them.",
+     "secret": true,
+     "set": true,
+     "value": ""
+    },
+    {
+     "key": "KINDLE_SMTP_HOST",
+     "section": "Tidy Up",
+     "help": "Optional: the mail account Calibre-Web sends books to a Kindle from. Its server (smtp.example.com) and port (587, or 465), its sign-in (many ask for an app password), and the address it sends as, if that isn't the user name. Connect apps gives it to Calibre-Web.",
+     "secret": false,
+     "set": true,
+     "value": ""
+    },
+    {
+     "key": "KINDLE_SMTP_PORT",
+     "section": "Tidy Up",
+     "help": "",
+     "secret": false,
+     "set": true,
+     "value": "587"
+    },
+    {
+     "key": "KINDLE_SMTP_USER",
+     "section": "Tidy Up",
+     "help": "",
+     "secret": false,
+     "set": true,
+     "value": ""
+    },
+    {
+     "key": "KINDLE_SMTP_PASSWORD",
+     "section": "Tidy Up",
+     "help": "",
+     "secret": true,
+     "set": true,
+     "value": ""
+    },
+    {
+     "key": "KINDLE_SMTP_FROM",
+     "section": "Tidy Up",
+     "help": "",
+     "secret": false,
+     "set": true,
+     "value": ""
+    },
+    {
+     "key": "KAVITA_API_KEY",
+     "section": "Tidy Up",
+     "help": "Optional: Kavita's auth key (User Settings › Auth Keys), so Kavita rescans as soon as Library files comics; without it, Kavita's own next scan finds them.",
      "secret": true,
      "set": true,
      "value": ""
@@ -3288,6 +3820,30 @@
      "value": "8091"
     },
     {
+     "key": "SLSKD_PORT",
+     "section": "App ports (the installer moves these if something else holds them)",
+     "help": "",
+     "secret": false,
+     "set": true,
+     "value": "5030"
+    },
+    {
+     "key": "DROPPEDNEEDLE_PORT",
+     "section": "App ports (the installer moves these if something else holds them)",
+     "help": "",
+     "secret": false,
+     "set": true,
+     "value": "8688"
+    },
+    {
+     "key": "DECYPHARR_PORT",
+     "section": "App ports (the installer moves these if something else holds them)",
+     "help": "",
+     "secret": false,
+     "set": true,
+     "value": "8283"
+    },
+    {
      "key": "FRESHRSS_PORT",
      "section": "App ports (the installer moves these if something else holds them)",
      "help": "",
@@ -3472,6 +4028,14 @@
      "value": "3030"
     },
     {
+     "key": "COUCHDB_PORT",
+     "section": "App ports (the installer moves these if something else holds them)",
+     "help": "",
+     "secret": false,
+     "set": true,
+     "value": "5984"
+    },
+    {
      "key": "POCKET_ID_PORT",
      "section": "App ports (the installer moves these if something else holds them)",
      "help": "",
@@ -3635,17 +4199,17 @@
      "key": "DUPLICATI_SECRETS_PASSPHRASE",
      "section": "App settings and secrets",
      "help": "The backup jobs' encryption passphrases (homelab duplicati setup uses them). Keep DUPLICATI_SECRETS_PASSPHRASE outside this machine too, in Vaultwarden and on the recovery kit: it opens the Secrets backup, which holds this file.",
-     "secret": false,
+     "secret": true,
      "set": true,
-     "value": "__REPLACE_ME__"
+     "value": ""
     },
     {
      "key": "DUPLICATI_PASSPHRASE",
      "section": "App settings and secrets",
      "help": "",
-     "secret": false,
+     "secret": true,
      "set": true,
-     "value": "__REPLACE_ME__"
+     "value": ""
     },
     {
      "key": "KOPIA_PASSWORD",
@@ -3840,6 +4404,38 @@
      "value": ""
     },
     {
+     "key": "COUCHDB_USER",
+     "section": "App settings and secrets",
+     "help": "CouchDB's administrator, for Obsidian's Self-hosted LiveSync (made on its first start).",
+     "secret": false,
+     "set": true,
+     "value": "admin"
+    },
+    {
+     "key": "COUCHDB_PASSWORD",
+     "section": "App settings and secrets",
+     "help": "",
+     "secret": true,
+     "set": true,
+     "value": ""
+    },
+    {
+     "key": "SYNCTHING_GUI_USER",
+     "section": "App settings and secrets",
+     "help": "Syncthing's web page login, which homelab notes add sets when it has none.",
+     "secret": false,
+     "set": true,
+     "value": "admin"
+    },
+    {
+     "key": "SYNCTHING_GUI_PASSWORD",
+     "section": "App settings and secrets",
+     "help": "",
+     "secret": true,
+     "set": true,
+     "value": ""
+    },
+    {
      "key": "HOMEBOX_ALLOW_REGISTRATION",
      "section": "App settings and secrets",
      "help": "Homebox: turn off once everyone has an account.",
@@ -3851,9 +4447,9 @@
      "key": "HOMEBOX_API_KEY_PEPPER",
      "section": "App settings and secrets",
      "help": "Homebox signs the API keys it gives with this (32 characters or more); changing it ends every one of them.",
-     "secret": false,
+     "secret": true,
      "set": true,
-     "value": "__REPLACE_ME__"
+     "value": ""
     },
     {
      "key": "ROMM_DB_PASSWORD",
@@ -3931,9 +4527,9 @@
      "key": "GHOSTFOLIO_ACCESS_TOKEN_SALT",
      "section": "App settings and secrets",
      "help": "Changing either of these later signs everyone out of Ghostfolio for good.",
-     "secret": false,
+     "secret": true,
      "set": true,
-     "value": "__REPLACE_ME__"
+     "value": ""
     },
     {
      "key": "GHOSTFOLIO_JWT_SECRET_KEY",
@@ -4120,6 +4716,54 @@
      "value": ""
     },
     {
+     "key": "LOGO_DEV_TOKEN",
+     "section": "App settings and secrets",
+     "help": "Logos from Logo.dev (logo.dev, a free publishable key, pk_…), opt-in: with it, Finances asks Logo.dev once for each payee, account, bill and subscription without a full-colour logo (by its website when known, else the shop's name: Logo.dev sees which shops you use, never an amount or an account) and keeps each in the plan; Get the real logo and Get them all ask it first too. Empty: no logo is ever asked of Logo.dev.",
+     "secret": true,
+     "set": true,
+     "value": ""
+    },
+    {
+     "key": "SIMPLEFIN_ACCESS_SECRET",
+     "section": "App settings and secrets",
+     "help": "SimpleFIN Bridge's access link (simplefin.org, about $15 a year), opt-in: Finances › Transactions › From the bank fills it from a setup code made there, and reads accounts, balances and the last 90 days of transactions through it, read-only (SimpleFIN and its partner MX see them on the way). It holds its own password. Empty: no bank is read.",
+     "secret": true,
+     "set": true,
+     "value": ""
+    },
+    {
+     "key": "PLAID_CLIENT_ID",
+     "section": "App settings and secrets",
+     "help": "Plaid (dashboard.plaid.com, the free Trial plan: 10 bank logins ever), opt-in, for a bank SimpleFIN can't read: your own production keys. `homelab finances plaid connect` then opens Plaid's sign-in page and fills the two under them itself: a read-only access token for each bank, and a sign-in under way. Empty: Plaid is never asked anything.",
+     "secret": false,
+     "set": true,
+     "value": ""
+    },
+    {
+     "key": "PLAID_SECRET",
+     "section": "App settings and secrets",
+     "help": "",
+     "secret": true,
+     "set": true,
+     "value": ""
+    },
+    {
+     "key": "PLAID_ACCESS_SECRET",
+     "section": "App settings and secrets",
+     "help": "",
+     "secret": true,
+     "set": true,
+     "value": ""
+    },
+    {
+     "key": "PLAID_LINK_SECRET",
+     "section": "App settings and secrets",
+     "help": "",
+     "secret": true,
+     "set": true,
+     "value": ""
+    },
+    {
      "key": "HOMARR_SECRET_ENCRYPTION_KEY",
      "section": "App settings and secrets",
      "help": "",
@@ -4172,6 +4816,22 @@
      "section": "App settings and secrets",
      "help": "Needed for qBittorrent: it only downloads through your ProtonVPN, on a paid plan (its free servers don't carry torrents). Make a key at account.protonvpn.com: Downloads (left menu), scroll down to WireGuard configuration, choose Router, turn on NAT-PMP (Port Forwarding), Create on any P2P server, then paste only the text after PrivateKey = here.",
      "secret": true,
+     "set": false,
+     "value": ""
+    },
+    {
+     "key": "TORBOX_API_KEY",
+     "section": "App settings and secrets",
+     "help": "Needed for Decypharr: your TorBox key, from torbox.app: Settings, then API Key. It stays in this file; Decypharr reads it at each start.",
+     "secret": true,
+     "set": false,
+     "value": ""
+    },
+    {
+     "key": "DECYPHARR_API_TOKEN",
+     "section": "App settings and secrets",
+     "help": "Decypharr's sign-in: paste it as the password on its page. Sonarr and Radarr use it too.",
+     "secret": true,
      "set": true,
      "value": ""
     },
@@ -4201,6 +4861,62 @@
     },
     {
      "key": "QBITTORRENT_PASSWORD",
+     "section": "App settings and secrets",
+     "help": "",
+     "secret": true,
+     "set": true,
+     "value": ""
+    },
+    {
+     "key": "SOULSEEK_USER",
+     "section": "App settings and secrets",
+     "help": "Needed for slskd: your Soulseek login. Pick any name and password: Soulseek makes the account the first time slskd signs in with them.",
+     "secret": false,
+     "set": false,
+     "value": ""
+    },
+    {
+     "key": "SOULSEEK_PASSWORD",
+     "section": "App settings and secrets",
+     "help": "",
+     "secret": true,
+     "set": false,
+     "value": ""
+    },
+    {
+     "key": "SLSKD_USER",
+     "section": "App settings and secrets",
+     "help": "slskd's page sign-in, made at install.",
+     "secret": false,
+     "set": true,
+     "value": "admin"
+    },
+    {
+     "key": "SLSKD_PASSWORD",
+     "section": "App settings and secrets",
+     "help": "",
+     "secret": true,
+     "set": true,
+     "value": ""
+    },
+    {
+     "key": "SLSKD_API_KEY",
+     "section": "App settings and secrets",
+     "help": "The key DroppedNeedle asks slskd with, made at install; Connect apps gives it to DroppedNeedle.",
+     "secret": true,
+     "set": true,
+     "value": ""
+    },
+    {
+     "key": "DROPPEDNEEDLE_USER",
+     "section": "App settings and secrets",
+     "help": "DroppedNeedle's admin, made at install; Connect apps makes the account with it.",
+     "secret": false,
+     "set": true,
+     "value": "admin"
+    },
+    {
+     "key": "DROPPEDNEEDLE_PASSWORD",
      "section": "App settings and secrets",
      "help": "",
      "secret": true,
@@ -4266,7 +4982,7 @@
     {
      "key": "TAILSCALE_AUTHKEY",
      "section": "App settings and secrets",
-     "help": "Tailscale: a reusable auth key from login.tailscale.com > Settings > Keys, and the home network it makes reachable (set from this machine's network; approve the route in the admin).",
+     "help": "Tailscale: a reusable auth key from login.tailscale.com > Settings > Keys, and the home network it makes reachable (set from this machine's network; approve the route in the admin). Empty: no route offered, as when NAMES_ON_TAILNET=true sends the apps' names to this machine's own Tailscale.",
      "secret": true,
      "set": false,
      "value": ""
@@ -4291,6 +5007,14 @@
      "key": "TAILSCALE_HOST",
      "section": "App settings and secrets",
      "help": "Home mode (HOMELAB_DOMAIN empty): this machine's tailnet name, written by homelab tailnet setup. Every app is at https://<TAILSCALE_HOST>:<its port>.",
+     "secret": false,
+     "set": true,
+     "value": ""
+    },
+    {
+     "key": "TAILNET_SERVE",
+     "section": "App settings and secrets",
+     "help": "Home mode: who serves the apps' tailnet addresses. host: this machine's own Tailscale (the Mac app, with tailscale serve). container: the homelab's Tailscale container. Empty: homelab tailnet setup picks host when the container isn't installed and this machine's Tailscale is connected, and writes it here.",
      "secret": false,
      "set": true,
      "value": ""
@@ -5620,14 +6344,15 @@
       "kind": "subscriptions"
      },
      {
-      "id": "claude",
-      "name": "Claude Pro",
+      "id": "lumora",
+      "name": "Lumora Pro",
       "amount": 200,
       "schedule": {
        "every": "year",
        "start": "2025-10-23"
       },
-      "kind": "subscriptions"
+      "kind": "subscriptions",
+      "type": "software"
      }
     ],
     "cushion": 500,
@@ -5672,7 +6397,7 @@
       ]
      }
     ],
-    "holdingsRead": "@ago:2366843"
+    "holdingsRead": "@ago:4562186"
    },
    "today": "2026-10-30",
    "checking": "chk",
@@ -9553,7 +10278,7 @@
        "amount": -200
       },
       {
-       "payment": "claude",
+       "payment": "lumora",
        "amount": -200
       }
      ]
@@ -9589,6 +10314,128 @@
        "amount": -310
       }
      ]
+    }
+   ],
+   "months": [
+    {
+     "month": "2026-10",
+     "in": 0,
+     "out": 200,
+     "saved": 0,
+     "end": 2312.4,
+     "low": 2312.4,
+     "lowDate": "2026-10-31",
+     "paychecks": 0
+    },
+    {
+     "month": "2026-11",
+     "in": 6700,
+     "out": 6302.28,
+     "saved": 650,
+     "end": 2710.12,
+     "low": 407.91,
+     "lowDate": "2026-11-05",
+     "paychecks": 3
+    },
+    {
+     "month": "2026-12",
+     "in": 8850,
+     "out": 5791.43,
+     "saved": 650,
+     "end": 5768.69,
+     "low": 849.63,
+     "lowDate": "2026-12-03",
+     "paychecks": 4
+    },
+    {
+     "month": "2027-01",
+     "in": 6700,
+     "out": 6311.43,
+     "saved": 850,
+     "end": 6157.26,
+     "low": 2564.26,
+     "lowDate": "2027-01-14",
+     "paychecks": 3
+    },
+    {
+     "month": "2027-02",
+     "in": 6700,
+     "out": 5791.43,
+     "saved": 650,
+     "end": 7065.83,
+     "low": 3475.83,
+     "lowDate": "2027-02-22",
+     "paychecks": 3
+    },
+    {
+     "month": "2027-03",
+     "in": 6700,
+     "out": 5791.43,
+     "saved": 650,
+     "end": 7974.4,
+     "low": 4384.4,
+     "lowDate": "2027-03-22",
+     "paychecks": 3
+    },
+    {
+     "month": "2027-04",
+     "in": 6700,
+     "out": 5911.43,
+     "saved": 650,
+     "end": 8762.97,
+     "low": 5172.97,
+     "lowDate": "2027-04-22",
+     "paychecks": 3
+    },
+    {
+     "month": "2027-05",
+     "in": 6700,
+     "out": 5991.43,
+     "saved": 650,
+     "end": 9471.54,
+     "low": 6658.48,
+     "lowDate": "2027-05-05",
+     "paychecks": 3
+    },
+    {
+     "month": "2027-06",
+     "in": 6700,
+     "out": 5791.43,
+     "saved": 650,
+     "end": 10380.11,
+     "low": 7611.05,
+     "lowDate": "2027-06-03",
+     "paychecks": 3
+    },
+    {
+     "month": "2027-07",
+     "in": 8850,
+     "out": 6311.43,
+     "saved": 850,
+     "end": 12918.68,
+     "low": 8535.11,
+     "lowDate": "2027-07-01",
+     "paychecks": 4
+    },
+    {
+     "month": "2027-08",
+     "in": 6700,
+     "out": 5791.43,
+     "saved": 650,
+     "end": 13827.25,
+     "low": 10237.25,
+     "lowDate": "2027-08-22",
+     "paychecks": 3
+    },
+    {
+     "month": "2027-09",
+     "in": 6700,
+     "out": 5791.43,
+     "saved": 650,
+     "end": 14735.82,
+     "low": 11145.82,
+     "lowDate": "2027-09-22",
+     "paychecks": 3
     }
    ],
    "worth": [
@@ -9965,12 +10812,12 @@
     "amc": "2026-11-11",
     "amexpay": "2026-11-09",
     "carpay": "2026-11-15",
-    "claude": "2027-10-23",
     "electric": "2026-11-18",
     "food": "2026-10-31",
     "hoa": "2026-11-28",
     "insurance": "2026-11-12",
     "internet": "2026-11-09",
+    "lumora": "2027-10-23",
     "mortgagepay": "2026-11-01",
     "netflix": "2026-11-03",
     "peloton": "2026-11-05",
@@ -9985,11 +10832,11 @@
     "amc": "2026-10-11",
     "amexpay": "2026-10-09",
     "carpay": "2026-10-15",
-    "claude": "2026-10-23",
     "electric": "2026-10-18",
     "hoa": "2026-10-28",
     "insurance": "2026-10-12",
     "internet": "2026-10-09",
+    "lumora": "2026-10-23",
     "mortgagepay": "2026-10-01",
     "netflix": "2026-10-03",
     "peloton": "2026-10-05",
@@ -10013,9 +10860,6 @@
      "2026-09-15",
      "2026-10-15",
      "2026-11-15"
-    ],
-    "claude": [
-     "2026-10-23"
     ],
     "electric": [
      "2026-07-18",
@@ -10064,6 +10908,9 @@
      "2026-09-09",
      "2026-10-09",
      "2026-11-09"
+    ],
+    "lumora": [
+     "2026-10-23"
     ],
     "mortgagepay": [
      "2026-08-01",
@@ -10131,7 +10978,7 @@
      "transaction": "t1"
     },
     {
-     "payment": "claude",
+     "payment": "lumora",
      "due": "2026-10-23",
      "date": "2026-10-23",
      "amount": 200,
@@ -10314,6 +11161,17 @@
      "pace": 145.16
     }
    ],
+   "unbudgeted": {
+    "start": "2026-10-01",
+    "last": "2026-10-31",
+    "spent": 95,
+    "categories": [
+     {
+      "category": "Utilities",
+      "spent": 95
+     }
+    ]
+   },
    "goals": [
     {
      "id": "emergency",
@@ -10805,9 +11663,9 @@
      "date": "2026-10-23",
      "account": "visa",
      "amount": -200,
-     "payee": "Claude Pro",
+     "payee": "Lumora Pro",
      "category": "Subscriptions",
-     "payment": "claude"
+     "payment": "lumora"
     },
     {
      "id": "m17",
@@ -10915,6 +11773,32 @@
      "amount": 70
     }
    ]
+  },
+  "UpdatePlan": {
+   "apps": [
+    {
+     "id": "navidrome",
+     "name": "Navidrome",
+     "news": "new",
+     "running": "0.53.3",
+     "newest": "0.54.0",
+     "releases": 1,
+     "page": "https://github.com/navidrome/navidrome/releases"
+    },
+    {
+     "id": "vikunja",
+     "name": "Vikunja",
+     "news": "current",
+     "running": "v0.24.6"
+    },
+    {
+     "id": "mealie",
+     "name": "Mealie",
+     "news": "current",
+     "running": "v2.8.0"
+    }
+   ],
+   "held": []
   },
   "Phones": [
    {
@@ -11041,31 +11925,31 @@
    },
    "days": {
     "vikunja": {
-     "2026-11-20": [
+     "2026-12-16": [
       96,
       96
      ],
-     "2026-11-21": [
+     "2026-12-17": [
       96,
       96
      ],
-     "2026-11-22": [
+     "2026-12-18": [
       96,
       96
      ],
-     "2026-11-23": [
+     "2026-12-19": [
       93,
       96
      ],
-     "2026-11-24": [
+     "2026-12-20": [
       96,
       96
      ],
-     "2026-11-25": [
+     "2026-12-21": [
       96,
       96
      ],
-     "2026-11-26": [
+     "2026-12-22": [
       40,
       40
      ]
@@ -11073,72 +11957,72 @@
    },
    "daily": [
     {
-     "date": "2026-11-13",
+     "date": "2026-12-09",
      "failed": 0,
      "runs": 96
     },
     {
-     "date": "2026-11-14",
+     "date": "2026-12-10",
      "failed": 0,
      "runs": 96
     },
     {
-     "date": "2026-11-15",
+     "date": "2026-12-11",
      "failed": 0,
      "runs": 96
     },
     {
-     "date": "2026-11-16",
+     "date": "2026-12-12",
      "failed": 0,
      "runs": 96
     },
     {
-     "date": "2026-11-17",
+     "date": "2026-12-13",
      "failed": 0,
      "runs": 96
     },
     {
-     "date": "2026-11-18",
+     "date": "2026-12-14",
      "failed": 0,
      "runs": 96
     },
     {
-     "date": "2026-11-19",
+     "date": "2026-12-15",
      "failed": 0,
      "runs": 96
     },
     {
-     "date": "2026-11-20",
+     "date": "2026-12-16",
      "failed": 0,
      "runs": 96
     },
     {
-     "date": "2026-11-21",
+     "date": "2026-12-17",
      "failed": 0,
      "runs": 96
     },
     {
-     "date": "2026-11-22",
+     "date": "2026-12-18",
      "failed": 0,
      "runs": 96
     },
     {
-     "date": "2026-11-23",
+     "date": "2026-12-19",
      "failed": 0,
      "runs": 96
     },
     {
-     "date": "2026-11-24",
+     "date": "2026-12-20",
      "failed": 0,
      "runs": 96
     },
     {
-     "date": "2026-11-25",
+     "date": "2026-12-21",
      "failed": 0,
      "runs": 96
     },
     {
-     "date": "2026-11-26",
+     "date": "2026-12-22",
      "failed": 0,
      "runs": 96
     }
@@ -11192,7 +12076,80 @@
      "banned": true
     }
    ],
-   "todayCount": 5
+   "todayCount": 309,
+   "todayGroups": [
+    {
+     "scenario": "appsec-native",
+     "ips": [
+      "192.168.107.1"
+     ],
+     "count": 287,
+     "last": "@ago:1081"
+    },
+    {
+     "scenario": "vpatch-CVE-2017-9841",
+     "country": "NL",
+     "network": "Example Hosting B.V.",
+     "ips": [
+      "203.0.113.7"
+     ],
+     "count": 3,
+     "last": "@ago:2881",
+     "banned": true
+    },
+    {
+     "scenario": "http-probing",
+     "country": "US",
+     "network": "Example Cloud",
+     "ips": [
+      "198.51.100.23",
+      "198.51.100.24"
+     ],
+     "count": 9,
+     "last": "@ago:9001",
+     "banned": true
+    },
+    {
+     "scenario": "http-bad-user-agent",
+     "country": "SG",
+     "network": "Example Transit",
+     "ips": [
+      "192.0.2.150"
+     ],
+     "count": 4,
+     "last": "@ago:10801"
+    },
+    {
+     "scenario": "http-sensitive-files",
+     "country": "DE",
+     "network": "Example Net",
+     "ips": [
+      "192.0.2.9"
+     ],
+     "count": 3,
+     "last": "@ago:14401"
+    },
+    {
+     "scenario": "http-crawl-non_statics",
+     "country": "FR",
+     "network": "Example Telecom",
+     "ips": [
+      "192.0.2.10"
+     ],
+     "count": 2,
+     "last": "@ago:18001"
+    },
+    {
+     "scenario": "http-wordpress-scan",
+     "country": "BR",
+     "network": "Example ISP",
+     "ips": [
+      "192.0.2.11"
+     ],
+     "count": 1,
+     "last": "@ago:21601"
+    }
+   ]
   },
   "alerts": [
    {
@@ -11225,243 +12182,243 @@
   ],
   "savings": [
    {
-    "date": "2026-09-28",
-    "annual": 2991
-   },
-   {
-    "date": "2026-09-29",
-    "annual": 2991
-   },
-   {
-    "date": "2026-09-30",
-    "annual": 2991
-   },
-   {
-    "date": "2026-10-01",
-    "annual": 2991
-   },
-   {
-    "date": "2026-10-02",
-    "annual": 2991
-   },
-   {
-    "date": "2026-10-03",
-    "annual": 2991
-   },
-   {
-    "date": "2026-10-04",
-    "annual": 2991
-   },
-   {
-    "date": "2026-10-05",
-    "annual": 2991
-   },
-   {
-    "date": "2026-10-06",
-    "annual": 2991
-   },
-   {
-    "date": "2026-10-07",
-    "annual": 2991
-   },
-   {
-    "date": "2026-10-08",
-    "annual": 2991
-   },
-   {
-    "date": "2026-10-09",
-    "annual": 2991
-   },
-   {
-    "date": "2026-10-10",
-    "annual": 3112
-   },
-   {
-    "date": "2026-10-11",
-    "annual": 3112
-   },
-   {
-    "date": "2026-10-12",
-    "annual": 3112
-   },
-   {
-    "date": "2026-10-13",
-    "annual": 3112
-   },
-   {
-    "date": "2026-10-14",
-    "annual": 3112
-   },
-   {
-    "date": "2026-10-15",
-    "annual": 3112
-   },
-   {
-    "date": "2026-10-16",
-    "annual": 3112
-   },
-   {
-    "date": "2026-10-17",
-    "annual": 3112
-   },
-   {
-    "date": "2026-10-18",
-    "annual": 3112
-   },
-   {
-    "date": "2026-10-19",
-    "annual": 3112
-   },
-   {
-    "date": "2026-10-20",
-    "annual": 3112
-   },
-   {
-    "date": "2026-10-21",
-    "annual": 3112
-   },
-   {
-    "date": "2026-10-22",
-    "annual": 3112
-   },
-   {
-    "date": "2026-10-23",
-    "annual": 3112
-   },
-   {
     "date": "2026-10-24",
-    "annual": 3112
+    "annual": 2991
    },
    {
     "date": "2026-10-25",
-    "annual": 3112
+    "annual": 2991
    },
    {
     "date": "2026-10-26",
-    "annual": 3112
+    "annual": 2991
    },
    {
     "date": "2026-10-27",
-    "annual": 3112
+    "annual": 2991
    },
    {
     "date": "2026-10-28",
-    "annual": 3232
+    "annual": 2991
    },
    {
     "date": "2026-10-29",
-    "annual": 3232
+    "annual": 2991
    },
    {
     "date": "2026-10-30",
-    "annual": 3232
+    "annual": 2991
    },
    {
     "date": "2026-10-31",
-    "annual": 3232
+    "annual": 2991
    },
    {
     "date": "2026-11-01",
-    "annual": 3232
+    "annual": 2991
    },
    {
     "date": "2026-11-02",
-    "annual": 3232
+    "annual": 2991
    },
    {
     "date": "2026-11-03",
-    "annual": 3232
+    "annual": 2991
    },
    {
     "date": "2026-11-04",
-    "annual": 3232
+    "annual": 2991
    },
    {
     "date": "2026-11-05",
-    "annual": 3232
+    "annual": 3112
    },
    {
     "date": "2026-11-06",
-    "annual": 3232
+    "annual": 3112
    },
    {
     "date": "2026-11-07",
-    "annual": 3232
+    "annual": 3112
    },
    {
     "date": "2026-11-08",
-    "annual": 3232
+    "annual": 3112
    },
    {
     "date": "2026-11-09",
-    "annual": 3232
+    "annual": 3112
    },
    {
     "date": "2026-11-10",
-    "annual": 3232
+    "annual": 3112
    },
    {
     "date": "2026-11-11",
-    "annual": 3232
+    "annual": 3112
    },
    {
     "date": "2026-11-12",
-    "annual": 3232
+    "annual": 3112
    },
    {
     "date": "2026-11-13",
-    "annual": 3232
+    "annual": 3112
    },
    {
     "date": "2026-11-14",
-    "annual": 3292
+    "annual": 3112
    },
    {
     "date": "2026-11-15",
-    "annual": 3292
+    "annual": 3112
    },
    {
     "date": "2026-11-16",
-    "annual": 3292
+    "annual": 3112
    },
    {
     "date": "2026-11-17",
-    "annual": 3292
+    "annual": 3112
    },
    {
     "date": "2026-11-18",
-    "annual": 3292
+    "annual": 3112
    },
    {
     "date": "2026-11-19",
-    "annual": 3292
+    "annual": 3112
    },
    {
     "date": "2026-11-20",
-    "annual": 3292
+    "annual": 3112
    },
    {
     "date": "2026-11-21",
-    "annual": 3292
+    "annual": 3112
    },
    {
     "date": "2026-11-22",
-    "annual": 3292
+    "annual": 3112
    },
    {
     "date": "2026-11-23",
-    "annual": 3292
+    "annual": 3232
    },
    {
     "date": "2026-11-24",
-    "annual": 3292
+    "annual": 3232
    },
    {
     "date": "2026-11-25",
-    "annual": 3292
+    "annual": 3232
    },
    {
     "date": "2026-11-26",
+    "annual": 3232
+   },
+   {
+    "date": "2026-11-27",
+    "annual": 3232
+   },
+   {
+    "date": "2026-11-28",
+    "annual": 3232
+   },
+   {
+    "date": "2026-11-29",
+    "annual": 3232
+   },
+   {
+    "date": "2026-11-30",
+    "annual": 3232
+   },
+   {
+    "date": "2026-12-01",
+    "annual": 3232
+   },
+   {
+    "date": "2026-12-02",
+    "annual": 3232
+   },
+   {
+    "date": "2026-12-03",
+    "annual": 3232
+   },
+   {
+    "date": "2026-12-04",
+    "annual": 3232
+   },
+   {
+    "date": "2026-12-05",
+    "annual": 3232
+   },
+   {
+    "date": "2026-12-06",
+    "annual": 3232
+   },
+   {
+    "date": "2026-12-07",
+    "annual": 3232
+   },
+   {
+    "date": "2026-12-08",
+    "annual": 3232
+   },
+   {
+    "date": "2026-12-09",
+    "annual": 3232
+   },
+   {
+    "date": "2026-12-10",
+    "annual": 3292
+   },
+   {
+    "date": "2026-12-11",
+    "annual": 3292
+   },
+   {
+    "date": "2026-12-12",
+    "annual": 3292
+   },
+   {
+    "date": "2026-12-13",
+    "annual": 3292
+   },
+   {
+    "date": "2026-12-14",
+    "annual": 3292
+   },
+   {
+    "date": "2026-12-15",
+    "annual": 3292
+   },
+   {
+    "date": "2026-12-16",
+    "annual": 3292
+   },
+   {
+    "date": "2026-12-17",
+    "annual": 3292
+   },
+   {
+    "date": "2026-12-18",
+    "annual": 3292
+   },
+   {
+    "date": "2026-12-19",
+    "annual": 3292
+   },
+   {
+    "date": "2026-12-20",
+    "annual": 3292
+   },
+   {
+    "date": "2026-12-21",
+    "annual": 3292
+   },
+   {
+    "date": "2026-12-22",
     "annual": 3292
    }
   ],

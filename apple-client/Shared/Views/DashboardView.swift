@@ -245,7 +245,9 @@ private struct PhoneDashboard: View {
     @ViewBuilder
     private var settingsRoot: some View {
         #if SCREENSHOTS
-        if ScreenshotMode.shot == "settings-all" {
+        if ScreenshotMode.shot == "updates" {
+            ScreenshotUpdates(computer: computer)
+        } else if ScreenshotMode.shot == "settings-all" {
             SettingsFormView(computer: computer, section: nil)
         } else if ScreenshotMode.shot == "phones" {
             PhonesPage(computer: computer)
@@ -286,6 +288,17 @@ private struct PhoneDashboard: View {
 }
 
 #if SCREENSHOTS
+/// Update All Apps' rows, over Setup, which has its button.
+private struct ScreenshotUpdates: View {
+    @Environment(HomelabTasksViewModel.self) private var tasks
+    let computer: ComputerViewModel
+
+    var body: some View {
+        ComputerView(computer: computer, page: .setup)
+            .task(id: tasks.canRun) { await tasks.run(.updateAll) }
+    }
+}
+
 extension ScreenshotMode {
     /// The screen a picture shows: the iPhone's tab, the iPad's sidebar row.
     @MainActor static var screen: DashboardViewModel.SidebarItem? {
@@ -294,7 +307,7 @@ extension ScreenshotMode {
         case "status", "app", "category": .status(.all)
         case "backups": .backups
         case "setup": .setup
-        case "settings", "settings-all", "phones", "storage": .settings
+        case "settings", "settings-all", "phones", "storage", "updates": .settings
         default: .finances
         }
     }

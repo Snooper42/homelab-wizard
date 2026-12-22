@@ -930,7 +930,7 @@ struct CrashNoteCard: View {
                 Text(verbatim: note.title())
                     .font(.headline)
                     .foregroundStyle(Theme.ink)
-                Text("It started again by itself. The diagnostics report carries what happened, with passwords and tokens taken out, for whoever helps you.")
+                Text("It started again by itself. The diagnostics report says what happened, without passwords.")
                     .font(.subheadline)
                     .foregroundStyle(Theme.secondaryInk)
                 HStack(spacing: 8) {

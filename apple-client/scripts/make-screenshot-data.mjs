@@ -69,7 +69,7 @@ context.Navigator.prototype = {};
 vm.runInContext(readFileSync(join(preview, 'mock.js'), 'utf8'), context);
 const App = window.go.main.App;
 
-const methods = ['Status', 'LastStatus', 'Catalog', 'Backups', 'DuplicatiJobs', 'Host', 'Settings', 'Finances', 'FinancesLedger', 'FinancesWall'];
+const methods = ['Status', 'LastStatus', 'Catalog', 'Backups', 'DuplicatiJobs', 'Host', 'Settings', 'Finances', 'FinancesLedger', 'FinancesWall', 'UpdatePlan'];
 const answers = {};
 for (const m of methods) answers[m] = await App[m]();
 // A phone's Settings comes wrapped, with the keys only the computer may change (serve.go's phoneSettings).
