@@ -1,5 +1,5 @@
 ---
-version: 0.61.0
+version: 0.68.0
 ---
 
 # Runbooks
@@ -35,6 +35,24 @@ The same order as the app's Setup screen and `./homelab setup`, which check each
 - **Devices:** set DNS to 192.168.1.10 on each phone and computer.
 
 **Check:** Setup shows every step done (`./homelab setup`); then `./homelab status`, `./homelab watchdog`, an app on a phone using mobile data, and every item in the [Disaster Recovery](<Disaster Recovery.md>) post-recovery checklist.
+
+## A new Mac, from zero
+
+The rehearsal for a new Mac, in a new macOS user account, so your own homelab's folder and apps stay as they are. The two can't run at once: they use the same ports.
+
+1. In your own account, quit the homelab's app, Jellyfin and OrbStack. Your apps are off until step 7.
+2. System Settings › Users & Groups › Add User: a new **Administrator**. Log out, and log in as them.
+3. Open the homelab's app from Applications, install or open OrbStack when it asks, then **Set it up for me**.
+4. On the Welcome pick **Photos** and **Movies and TV**, then **Start**. No question comes up, and with no drive named *Media* plugged in, the photos go to `~/Media/photos`. Jellyfin already in Applications is left as it is; open it from there.
+5. Home shows both running. Check the settings file is yours alone (it prints `-rw-------`):
+
+   ```sh
+   ls -l ~/Homelab/.env
+   ```
+
+6. Quit the app and OrbStack, log out, and log in as yourself.
+7. Open OrbStack, Jellyfin, then the homelab's app: your apps come back.
+8. Remove the test account in Users & Groups once you've seen your own apps run. macOS asks what to do with its home folder; its homelab is in there, and yours isn't.
 
 ## Add an optional app
 

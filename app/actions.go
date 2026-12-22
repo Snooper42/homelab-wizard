@@ -16,6 +16,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/custom"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/domain"
+	"github.com/Snooper42/homelab-wizard/internal/host"
 	"github.com/Snooper42/homelab-wizard/internal/install"
 	"github.com/Snooper42/homelab-wizard/internal/ports"
 	"github.com/Snooper42/homelab-wizard/internal/releases"
@@ -69,7 +70,7 @@ func (a *App) Install(tokens []string, settings map[string]string) ([]api.Starte
 	if !p.Ready() {
 		return nil, errors.New("the plan has problems; fix them first")
 	}
-	if len(p.Start) == 0 {
+	if len(p.Installs()) == 0 {
 		return []api.Started{}, p.Env.Save()
 	}
 	progress := func(ev install.Event) { emitEvent(a.ctx, "progress", ev) }
@@ -91,7 +92,7 @@ func (a *App) Install(tokens []string, settings map[string]string) ([]api.Starte
 	}
 	// Their https addresses, as Set up the domain would (once it has run).
 	var ids []string
-	for _, app := range p.Start {
+	for _, app := range p.Installs() {
 		ids = append(ids, app.ID)
 	}
 	emitEvent(a.ctx, "install:log", "$ homelab domain setup --auto")
@@ -556,6 +557,7 @@ func (a *App) plan(tokens []string, settings map[string]string) (*catalog.Catalo
 		Home:       home,
 		Set:        settings,
 		MemoryMB:   sysmem.TotalMB(),
+		Brew:       host.BrewHere(),
 	}, sel)
 	return c, client, p, err
 }

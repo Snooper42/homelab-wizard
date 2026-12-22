@@ -2,7 +2,7 @@
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { firstSteps, noEngineSteps, host, longWeek, pageMock, setup, status } from '../fixtures/home.mjs';
+import { byHand, firstSteps, noEngineSteps, host, longWeek, pageMock, setup, status } from '../fixtures/home.mjs';
 import { finances, ledger } from '../fixtures/finances.mjs';
 import { tidy, tidyAt, tidyRun, tidyYesterday } from '../fixtures/library.mjs';
 import { finTab, keptInPage, makePrivate } from '../fixtures/steps-finances.mjs';
@@ -365,6 +365,27 @@ export const shellSmokes = [
     const { ran, installed } = await page.evaluate(() => ({ ran: window.__MOCK.ran, installed: window.__MOCK.installed }));
     if ((ran || []).join() !== 'started') throw new Error(`ran ${ran}`);
     for (const id of ['immich-server', 'navidrome']) if (!(installed || []).includes(id)) throw new Error(`${id} was not installed: ${installed}`);
+  } },
+  // Movies and TV is Jellyfin, which runs on the Mac itself: with Homebrew it installs under the same bar.
+  { name: 'The Welcome: Movies and TV installs Jellyfin with the rest, then Home', screen: '', mock: { status: { ...status, apps: [] }, setup: firstSteps }, run: async (page) => {
+    await page.click('#welcomeStarters .starter:has(strong:text-is("Movies and TV"))', { timeout: 5000 });
+    await page.click('#welcomeStart');
+    await page.waitForSelector('#status.active', { timeout: 15000 });
+    if (await page.locator('#welcomeByHand').count()) throw new Error('a download shows for an app that was installed');
+    if (!(await page.evaluate(() => window.__MOCK.installed || [])).includes('jellyfin')) throw new Error('Jellyfin was not installed');
+  } },
+  { name: 'The Welcome: no Homebrew, Jellyfin has its Download before Home', screen: '', mock: { status: { ...status, apps: [] }, setup: firstSteps, byHand }, run: async (page) => {
+    await page.click('#welcomeStarters .starter:has(strong:text-is("Movies and TV"))', { timeout: 5000 });
+    await page.click('#welcomeStart');
+    await page.waitForSelector('#welcome h1:text-is("Almost done")', { timeout: 15000 });
+    if (await page.isVisible('#welcomeProgress') || await page.isVisible('#welcomeStart')) throw new Error('the bar or Start shows beside the download');
+    if (await page.locator('#welcomeApps > *').count() || await page.isVisible('#welcomeDetails')) throw new Error("the finished install's rows stay under the download");
+    if (/brew|native|yourself/i.test(await page.textContent('#welcome'))) throw new Error('the page talks of how the app runs');
+    await page.click('#welcomeByHand li:has-text("Jellyfin") button:text-is("Download")');
+    const opened = await page.evaluate(() => window.__MOCK.opened);
+    if (opened !== 'https://jellyfin.org/downloads/server') throw new Error(`opened ${opened}`);
+    await page.click('#welcomeDone:text-is("Go to Home")');
+    await page.waitForSelector('#status.active', { timeout: 5000 });
   } },
   { name: "The Welcome: no pick starts the homelab's own apps only", screen: '', mock: { status: { ...status, apps: [] }, setup: firstSteps }, run: async (page) => {
     await page.click('#welcomeStart', { timeout: 5000 });
@@ -833,6 +854,7 @@ export const shellSmokes = [
       { id: 'u6', date: '2026-10-26', account: 'visa', amount: -18.4, payee: 'Sunset Diner' },
       { id: 'u4', date: '2026-10-25', account: 'chk', amount: -50, payee: "Jordan's lunch money" },
       { id: 'u5', date: '2026-10-24', account: 'chk', amount: -60, payee: 'Water bill' },
+      { id: 'u7', date: '2026-10-24', account: 'chk', amount: -88, payee: 'Farmers Insurance' },
     ] } }, run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });
     const row = (payee) => page.locator(`.fx-txday li:has(:text-is("${payee}"))`).first();
@@ -846,7 +868,9 @@ export const shellSmokes = [
       return;
     }
     await page.waitForSelector('.fx-txday li:has(:text-is("Sunset Diner")) .fx-txlead .fmark.own img', { timeout: 5000 });
-    for (const payee of ['Costco', 'Shell', 'Publix']) if (!(await row(payee).locator('.fx-txlead .fmark.own img').count())) throw new Error(`${payee}'s logo was not drawn`);
+    if (!(await row('Farmers Insurance').locator('.fx-txlead .fmark.own img').count())) throw new Error('the logo found for Farmers is not shown');
+    // A shop with its own logo in the app shows that one, never a fetched one.
+    for (const payee of ['Costco', 'Shell', 'Publix']) if (!(await row(payee).locator('.fx-txlead .fmark.logo.art:not(.own) img').count())) throw new Error(`${payee}'s own logo was not drawn`);
     for (const payee of ['Blue Bottle Coffee', "Joe's Pizza", "Jordan's lunch money"]) if (!(await row(payee).locator('.fx-txlead .fmark.auto').count())) throw new Error(`${payee} lost its own mark`);
     if (await row('Water bill').locator('.fx-txlead .fmark.own').count()) throw new Error('a kind of bill was asked by name');
     await finTab(page, 'Dashboard');
@@ -854,12 +878,12 @@ export const shellSmokes = [
     await page.waitForTimeout(400);
     const asks = (await page.evaluate(() => window.__MOCK.logoRounds)).flat();
     const keys = asks.map((a) => a.key);
-    for (const k of ['name:sunset diner', 'costco', 'shell', 'publix', 'netflix', 'name:blue bottle coffee']) if (!keys.includes(k)) throw new Error(`${k} not asked: ${keys}`);
-    // A bank, a card or a broker is drawn in the app: nothing is asked for it.
-    for (const k of ['chase', 'fidelity', 'bankofamerica', 'robinhood']) if (keys.includes(k)) throw new Error(`${k} asked, though the app draws it`);
+    for (const k of ['name:sunset diner', 'farmers', 'name:blue bottle coffee']) if (!keys.includes(k)) throw new Error(`${k} not asked: ${keys}`);
+    // A bank, a card, a broker, a shop or a subscription is drawn in the app: nothing is asked for it.
+    for (const k of ['chase', 'fidelity', 'bankofamerica', 'robinhood', 'costco', 'shell', 'publix', 'netflix']) if (keys.includes(k)) throw new Error(`${k} asked, though the app draws it`);
     for (const k of ['name:joes pizza', 'name:jordans lunch money', 'name:water bill']) if (keys.includes(k)) throw new Error(`${k} asked`);
     if (new Set(keys).size !== keys.length) throw new Error(`asked twice: ${keys}`);
-    if (asks.find((a) => a.key === 'costco')?.site !== 'costco.com' || asks.find((a) => a.key === 'name:sunset diner')?.site) throw new Error(`asked ${JSON.stringify(asks.slice(0, 5))}`);
+    if (asks.find((a) => a.key === 'farmers')?.site !== 'farmers.com' || asks.find((a) => a.key === 'name:sunset diner')?.site) throw new Error(`asked ${JSON.stringify(asks.slice(0, 5))}`);
     if (asks.some((a) => /\d/.test(a.name) && /\./.test(a.name))) throw new Error('an amount went with a name');
     if (process.env.SMOKE_SHOTS) { mkdirSync(process.env.SMOKE_SHOTS, { recursive: true }); await page.locator('.fx-transactions').screenshot({ path: join(process.env.SMOKE_SHOTS, `logo-service-${await page.evaluate(() => document.documentElement.dataset.theme || 'light')}.png`) }); }
   } })),

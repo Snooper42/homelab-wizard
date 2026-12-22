@@ -225,7 +225,7 @@ func PlanOf(p *install.Plan) Plan {
 			out.Added[a.ID] = by
 		}
 	}
-	for _, a := range p.Start {
+	for _, a := range p.Installs() {
 		out.Start = append(out.Start, a.ID)
 	}
 	for _, s := range p.Skips {
@@ -260,7 +260,7 @@ type Started struct {
 func StartedOf(p *install.Plan) []Started {
 	lookup := compose.MapLookup(p.Env.Map())
 	out := []Started{}
-	for _, a := range p.Start {
+	for _, a := range p.Installs() {
 		if !a.Internal() {
 			out = append(out, Started{ID: a.ID, Name: a.Name(), URL: ports.WebURL(a, p.Ports.Bindings, lookup), Next: a.Meta.Next})
 		}
