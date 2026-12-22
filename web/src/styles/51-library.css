@@ -4,7 +4,7 @@
 #tidy .tidyfront > .card h2 { font-size:15px; font-weight:600; margin:4px 0 0; }
 #tidy .tidylibs .ovrows li:last-child, #tidy .tidylibs .ovrows li:nth-last-child(2):nth-child(odd) { border-bottom:0; }
 #tidy .tidylibs .ovrow { padding:12px 0; }
-#tidy .tidylibs .ovlogos { width:84px; align-items:center; }
+#tidy .tidylibs .ovlogos { width:34px; align-items:center; }
 #tidy .tidylibs .ovlogos .tidyicon { width:34px; height:34px; border-radius:10px; margin:0; }
 #tidy .tidylibs .ovlogos .tidyicon svg { width:18px; height:18px; }
 #tidy .tidylibs .ovname .muted { font-size:12px; }
@@ -91,3 +91,13 @@
 #tidy .tidygametable .tidyplatformicon svg { width:15px; height:15px; }
 #tidy .tidyshelf .tidycredit { margin:8px 0 0; font-size:12px; }
 
+/* Needs you's kinds of media, and the small headings over a fold's rows (Blocked, Today). */
+#tidy .tidyfoldtools { padding:10px 16px 4px; }
+#tidy .tidyfoldtools .seg { display:inline-flex; flex-wrap:nowrap; width:auto; margin:0; vertical-align:top; font-size:12px; max-width:100%; overflow-x:auto; scrollbar-width:none; }
+#tidy .tidyfoldtools .seg button { flex:none; padding:3px 10px; }
+#tidy .tidydone .tidywhen { margin-right:0; }
+#tidy .tidyfoldrows > .tidygroup { padding:8px 16px 4px; }
+#tidy .tidyfoldrows > .tidygroup + li { border-top:0; }
+#tidy .tidygroup h3 { margin:0; font-size:12px; font-weight:600; color:var(--muted); }
+#tidy .tidynone { padding:10px 16px; font-size:13px; }
+@media (max-width: 760px) { #tidy .tidyundo .boxend { flex-direction:column; align-items:flex-end; gap:4px; } }

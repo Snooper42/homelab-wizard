@@ -1,5 +1,6 @@
 // The Library screen's words and figures, worked out from Tidy Up's record: no drawing here.
 import type { TidyJob, TidyTab } from './types';
+import { dayText } from '../format';
 
 export const names: Record<string, string> = { music: 'Music', books: 'Books', movies: 'Movies', tv: 'TV', audiobooks: 'Audiobooks', comics: 'Comics', games: 'Games', podcasts: 'Podcasts', inbox: 'Downloads', scrubber: 'Leftovers', tdarr: 'Tdarr', arr: 'Downloads' };
 /** What each job is called while it runs: "Scanning your films". */
@@ -126,4 +127,36 @@ export function mediaTypeOf(job: { kind: string; action: string; args?: string[]
   if ((LIBRARIES as readonly string[]).includes(job.kind) || job.kind === 'podcasts') return job.kind;
   const into = job.args?.[0] || '';
   return job.kind === 'inbox' && job.action === 'organize' && (LIBRARIES as readonly string[]).includes(into) ? into : 'inbox';
+}
+
+/** The day of a time, as a heading says it: Today, Yesterday, or Fri, Dec 18 (with its year when that isn't this one). */
+export function dayName(at: string, now = new Date()): string {
+  const d = new Date(at), from = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const days = Math.round((from(now) - from(d)) / 86400e3);
+  if (days === 0) return 'Today';
+  if (days === 1) return 'Yesterday';
+  return dayText(d, { weekday: 'short', month: 'short', day: 'numeric', ...(d.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }) });
+}
+
+/** Where a thing done was: its library, or Downloads. */
+export const whereDone = (kind: string) => (kind === 'lyrics' ? names.music : (SECTIONS as readonly string[]).includes(kind) ? names[kind] : names.inbox);
+
+export interface DoneRow { a: media.Activity; i: number; times: number; subs: string[]; freed: number }
+/** Recently done without repeats, newest first: the same thing done again the same day is one line, with how many times,
+ * what each said (for its hover) and what they freed together. */
+export function doneRows(items: { a: media.Activity; i: number }[]): DoneRow[] {
+  const out: DoneRow[] = [], at = new Map<string, DoneRow>();
+  for (const { a, i } of items) {
+    const key = [dayName(a.at), a.kind, a.text].join('\n'), had = at.get(key);
+    if (had) {
+      had.times++;
+      had.freed += a.freed || 0;
+      if (a.sub) had.subs.push(a.sub);
+      continue;
+    }
+    const row = { a, i, times: 1, subs: a.sub ? [a.sub] : [], freed: a.freed || 0 };
+    at.set(key, row);
+    out.push(row);
+  }
+  return out;
 }

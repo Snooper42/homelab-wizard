@@ -29,7 +29,7 @@ const tidy = {
     { kind: 'comics', folder: '/Volumes/Hobbies/comics', found: false, stage: 'new', freed: 0, notSetUp: true },
   ],
   // Games: RomM's ROMs, counted by platform (read only).
-  games: { folder: '/Volumes/Hobbies/games', found: true, games: 1342, platforms: [{ slug: 'snes', games: 412 }, { slug: 'psx', games: 288, bios: 3 }, { slug: 'gba', games: 251 }, { slug: 'n64', games: 140 }, { slug: 'genesis', games: 133 }, { slug: 'ps2', games: 76 }, { slug: 'dc', games: 42 }] },
+  games: { folder: '/Volumes/Hobbies/games', found: true, games: 1342, size: 4.2e9, platforms: [{ slug: 'snes', games: 412 }, { slug: 'psx', games: 288, bios: 3 }, { slug: 'gba', games: 251 }, { slug: 'n64', games: 140 }, { slug: 'genesis', games: 133 }, { slug: 'ps2', games: 76 }, { slug: 'dc', games: 42 }] },
   // Podcasts: Audiobookshelf's folder, a folder each (read only).
   podcastsFolder: { folder: '/Volumes/Hobbies/podcasts', found: true, podcasts: 12, episodes: 2140, size: 40.3e9 },
   activity: [

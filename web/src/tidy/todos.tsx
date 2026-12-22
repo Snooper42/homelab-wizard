@@ -26,6 +26,8 @@ export interface Todo {
   away?: boolean;
   /** A second, quieter button beside go (Add Jellyfin's API key beside Count again). */
   also?: { label: string; run: () => void };
+  /** Only you can say (a match it wasn't sure of): after what's blocked, before what can be tidier. */
+  look?: boolean;
   /** Music's next swap step: Music's page shows it in the steps' bar, not its To do. */
   step?: boolean;
 }
@@ -155,7 +157,7 @@ export function todosFor(l: library.TidyLibrary, d: library.TidyUp, act: TidyAct
     if (d.podcasts && !m) out.push({ kind: k, title: 'Match titles, authors and covers', sub: '', hint: 'Through Audiobookshelf. Undo puts them back.', go: { label: 'Match', run: () => act.run('audiobooks', 'match') } });
     else if (waiting) {
       const list = (m?.needs || []) as { title: string; why: string }[];
-      out.push({ kind: k, title: `${count(waiting, 'book')} ${waiting === 1 ? 'needs' : 'need'} a look`,
+      out.push({ kind: k, look: true, title: `${count(waiting, 'book')} ${waiting === 1 ? 'needs' : 'need'} a look`,
         sub: list.slice(0, 3).map((b) => `${b.title}: ${b.why.toLowerCase()}`).join(' · ') + (waiting > 3 ? ` · and\u00a0${waiting - 3}\u00a0more` : ''),
         hint: "Audiobookshelf wasn't sure of these. Fix them there, then match again.", go: { label: 'Match again', quiet: true, run: () => act.run('audiobooks', 'match') } });
     }
@@ -187,7 +189,7 @@ export function todosFor(l: library.TidyLibrary, d: library.TidyUp, act: TidyAct
     const waiting = n(scan.waiting);
     if (waiting) {
       const list = (scan.needs || []) as { series: string; issue: string; why: string }[];
-      out.push({ kind: k, title: `${count(waiting, 'comic')} ${waiting === 1 ? 'needs' : 'need'} a look`,
+      out.push({ kind: k, look: true, title: `${count(waiting, 'comic')} ${waiting === 1 ? 'needs' : 'need'} a look`,
         sub: list.slice(0, 3).map((c) => `${c.series}${c.issue ? ' #' + c.issue : ''}: ${c.why.toLowerCase()}`).join(' · ') + (waiting > 3 ? ` · and\u00a0${waiting - 3}\u00a0more` : ''),
         // Check again is the card's own, above: no second one here.
         hint: "Comic Vine wasn't sure of these. Name each by its series, number and year, then check again." });

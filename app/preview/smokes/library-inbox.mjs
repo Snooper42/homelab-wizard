@@ -76,9 +76,9 @@ export const libraryInboxSmokes = [
   ] } }, run: async (page) => {
     await tidyTab(page, 'Inbox');
     const card = '#tidy .tidytoday';
-    // Folded to one line until opened: how many were filed (one put back isn't counted) and the first few names.
+    // Folded to one line until opened: how many were filed (one put back isn't counted) and where to; no titles.
     const sub = (await page.textContent('#tidyToday .tidyfoldsub', { timeout: 5000 })).trim();
-    if (sub !== '2 filed · Show · 10 episodes, Album · Artist, Heat (1995)') throw new Error('the folded line says ' + sub);
+    if (sub !== '2 filed · TV, Movies') throw new Error('the folded line says ' + sub);
     const titles = await page.$$eval(`${card} li strong`, (e) => e.map((x) => x.textContent));
     if (JSON.stringify(titles) !== JSON.stringify(['Show · 10 episodes', 'Album · Artist', 'Heat (1995)'])) throw new Error(JSON.stringify(titles));
     await page.waitForSelector(`${card} li:has(strong:text-is("Heat (1995)")):has-text("Movies › Heat (1995)")`, { timeout: 2000 });
@@ -121,10 +121,22 @@ export const libraryInboxSmokes = [
     await tidyTab(page, 'Inbox');
     const card = '#tidy .tidyneedslook';
     await page.waitForSelector(`${card} li:has(strong:text-is("IMG_2041.mov"))`, { timeout: 5000 });
-    // What couldn't be placed leads Needs you, before the chores, and is counted with them.
-    const firsts = await page.$$eval('#tidyNeeds li strong', (ss) => ss.slice(0, 3).map((x) => x.textContent));
-    if (JSON.stringify(firsts) !== JSON.stringify(['IMG_2041.mov', 'stuff', 'track01.mp3'])) throw new Error('Needs you starts with ' + JSON.stringify(firsts));
+    // What couldn't be filed is blocked, so it leads, with a missing folder; then what only a person can say; then the
+    // chores. All are counted.
+    const firsts = await page.$$eval('#tidyNeeds li strong', (ss) => ss.slice(0, 5).map((x) => x.textContent));
+    if (JSON.stringify(firsts) !== JSON.stringify(['track01.mp3', 'Audiobooks: folder not found', 'IMG_2041.mov', 'stuff', '2,402 songs could get lyrics'])) throw new Error('Needs you starts with ' + JSON.stringify(firsts));
     if ((await page.textContent('#tidyNeeds .tidyfoldsub')).trim() !== '9 things') throw new Error('the count leaves out the downloads: ' + (await page.textContent('#tidyNeeds .tidyfoldsub')));
+    const groups = await page.$$eval('#tidyNeeds h3', (hs) => hs.map((h) => h.textContent));
+    if (JSON.stringify(groups) !== JSON.stringify(['Blocked', 'Needs a look', 'Can be tidier'])) throw new Error('the groups: ' + JSON.stringify(groups));
+    // One kind of media at a time: only its own rows, and a kind with nothing says so.
+    const pickKind = (name) => page.click(`#tidyNeeds .seg button:text-is("${name}")`);
+    const listed = () => page.$$eval('#tidyNeeds li strong', (ss) => ss.map((x) => x.textContent));
+    await pickKind('TV');
+    if (JSON.stringify(await listed()) !== JSON.stringify(['stuff', 'Look at your TV first'])) throw new Error('TV lists ' + JSON.stringify(await listed()));
+    await pickKind('Podcasts');
+    await page.waitForSelector('#tidyNeeds .tidynone:text-is("Nothing for Podcasts")', { timeout: 2000 });
+    if ((await listed()).length || await page.locator('#tidyNeeds h3').count()) throw new Error('Podcasts lists something');
+    await pickKind('All');
     await page.waitForSelector(`${card} li:has(strong:text-is("IMG_2041.mov")) .warn:has-text("Couldn't tell which film it is from its name.")`, { timeout: 2000 });
     const song = `${card} li:has(strong:text-is("track01.mp3"))`;
     if (await page.$(`${song} button:text-is("It's a film…")`)) throw new Error('a song offered as a film');

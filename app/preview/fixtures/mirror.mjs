@@ -117,14 +117,14 @@ const mirrorSmokes = [
     await page.waitForFunction(() => window.__MOCK.forgot, null, { timeout: 3000 });
     if (await page.isVisible('#error')) throw new Error('a failure: ' + await page.textContent('#error'));
   } },
-  // A figure and its unit on one line in each library's row and the drive's legend (12 GB, never 12 / GB), at the window's
+  // A figure and its unit on one line in the drive's legend (12 GB, never 12 / GB), at the window's
   // narrowest size.
-  { name: 'Library\'s rows keep each figure with its unit at 1024', screen: 'tidy', run: async (page) => {
+  { name: 'Library\'s drive keeps each figure with its unit at 1024', screen: 'tidy', run: async (page) => {
     await page.setViewportSize({ width: 1024, height: 720 });
-    await page.waitForSelector('#tidyRoot .tidylibs .ovname .muted', { timeout: 5000 });
+    await page.waitForSelector('#tidyRoot .tidydrivecard .dsize', { timeout: 5000 });
     const split = await page.evaluate(() => {
       const out = [];
-      for (const el of document.querySelectorAll('#tidyRoot .tidylibs .ovname .muted, #tidyRoot .tidydrivecard .dsize, #tidyRoot .tidydrivehead .muted')) {
+      for (const el of document.querySelectorAll('#tidyRoot .tidydrivecard .dsize, #tidyRoot .tidydrivehead .muted')) {
         const node = el.firstChild;
         if (!node || node.nodeType !== 3) continue;
         for (const m of node.data.matchAll(/(\d[\d.,]*)[\s\u00a0]+([A-Za-z]+)/g)) {

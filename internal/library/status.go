@@ -39,6 +39,8 @@ type TidyGames struct {
 	Platforms []TidyPlatform `json:"platforms"`
 	// Games is every platform's games added up.
 	Games int `json:"games"`
+	// Size is the whole folder's as last measured (media.RefreshSizes), as a library's is.
+	Size int64 `json:"size,omitempty"`
 }
 
 // TidyPlatform is one folder under roms/ (RomM's platform slug, "snes", "ps") and its games.

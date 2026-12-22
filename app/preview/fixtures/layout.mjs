@@ -308,6 +308,8 @@ const layoutScreens = [
     { mock: { ...mirrorMock, tidy: comicsChecked } }],
   ...[['all keeping up', podsUp, '#tidyDone'], ['two behind', podsBehind, '#tidyTodo li'], ['Audiobookshelf stopped', podsDown, '#tidyTodo li']].map(([state, t, sel]) => [`Library › Podcasts, ${state}`, 'tidy',
     async (page) => { await tidyTab(page, 'Podcasts'); await page.waitForSelector(sel, { timeout: 5000 }); await page.waitForSelector('#tidy .tidypodcasttable .tidytr[title]', { timeout: 5000 }); }, { mock: { tidy: t } }]),
+  // Library's front page: Needs you on one kind of media, and on one with nothing waiting.
+  ...['Movies', 'Podcasts'].map((k) => [`Library › Needs you, ${k} only`, 'tidy', async (page) => { await page.click(`#tidyNeeds .seg button:text-is("${k}")`, { timeout: 5000 }); await page.waitForSelector(k === 'Podcasts' ? '#tidyNeeds .tidynone' : '#tidyNeeds li:has-text("Shrink 42 films")', { timeout: 3000 }); }]),
   ['Library › Podcasts, drive not plugged in', 'tidy', async (page) => { await tidyTab(page, 'Podcasts'); await page.waitForSelector('#tidy .tidystanding', { timeout: 5000 }); },
     { mock: { tidy: { ...tidy, checks: tidy.checks.map((c) => (c.id === 'drive' ? { ...c, ok: false, note: "/Volumes/Hobbies isn't there" } : c)), podcastsFolder: { ...tidy.podcastsFolder, found: false, podcasts: 0, episodes: 0, size: 0 } } } }],
   ...[['match offered', absTidy(null), 'Match titles'], ['books need a look', absMatched, 'need a look']].map(([state, t, row]) => [`Library › Audiobooks, ${state}`, 'tidy',

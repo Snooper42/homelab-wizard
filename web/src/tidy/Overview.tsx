@@ -1,8 +1,8 @@
 // Library's front page, as Home's overview is drawn (the owner's pick, Dec 20): the libraries as Home's two-column list,
-// each with its icon and how many files it holds, opening its own page; the drive as one bar split by library; then
+// each with its icon, opening its own page; the drive as one bar split by library; then
 // what needs you, today's filing, Undo and what was done, each folded to one line until opened. A running shrink is the line under the title.
 import type { TidyActions, TidyJob, TidyTab } from './types';
-import { about, factsOf, hiddenOf, lib, names, shown, standing, things } from './words';
+import { about, hiddenOf, lib, names, shown, standing } from './words';
 import { LibIcon } from './shared';
 import { needsFor } from './todos';
 import { DoneWidget } from './widgets';
@@ -30,14 +30,8 @@ export function Overview({ d, job, act, review, pick, placing, folders }: { d: l
   );
 }
 
-/** How many files a library holds, in its own word (13,932 songs, 356 films); nothing before it's been read. */
-function held(d: library.TidyUp, k: string): string {
-  if (k === 'games') return d.games?.games ? things('games', d.games.games) : '';
-  if (k === 'podcasts') return d.podcastsFolder?.podcasts ? things('podcasts', d.podcastsFolder.podcasts) : '';
-  return (factsOf(lib(d, k)).split(' · ')[0] || '').replace(/\u00a0/g, ' ').replace(/^\d.*\b(GB|MB|TB|KB|bytes)$/, '');
-}
-
-/** The libraries as Home lists its kinds of app: covers, the name, how many files, and ›. One that's away says so instead. */
+/** The libraries as Home lists its kinds of app: the icon, the name, and ›, every row alike (how many files each holds is
+ * under its own page's name). One that's away says so. */
 function Libraries({ d, act, pick }: { d: library.TidyUp; act: TidyActions; pick: (t: TidyTab) => void }) {
   return (
     <Card kind="tidylibs" id="tidyLibraries">
@@ -45,7 +39,6 @@ function Libraries({ d, act, pick }: { d: library.TidyUp; act: TidyActions; pick
       <ul class="ovrows">
         {shown(d).map((k) => {
           const away = standing(d, k);
-          const what = away ? '' : held(d, k);
           const open = () => pick(k as TidyTab);
           return (
             <li key={k} class="ovli" data-kind={k}>
@@ -53,7 +46,7 @@ function Libraries({ d, act, pick }: { d: library.TidyUp; act: TidyActions; pick
                 {/* Each library's own icon, every row alike (the owner, Dec 20: Audiobooks' covers alone broke the rows'
                     uniformity, since the other libraries keep their art inside the files or in Jellyfin). Covers are on each page. */}
                 <span class="ovlogos"><LibIcon kind={k} /></span>
-                <span class="ovname"><strong>{names[k]}</strong>{what && <span class="muted">{what}</span>}</span>
+                <span class="ovname"><strong>{names[k]}</strong></span>
                 {away && <span class={'tidyaway' + (away === 'Not set up' ? ' muted' : ' warn')}>{away === 'Folder not found' ? 'Folder missing' : away}</span>}
               </button>
               <button type="button" class="ovchev" tabIndex={-1} aria-hidden="true" onClick={open}><svg class="icon" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></svg></button>
@@ -66,12 +59,17 @@ function Libraries({ d, act, pick }: { d: library.TidyUp; act: TidyActions; pick
   );
 }
 
+/** Games' and Podcasts' colours in the bar: the two of the palette's eight no library has (parts/storage's colour). */
+const barKind: Record<string, string> = { games: 'apps', podcasts: 'downloads' };
+/** What a section takes on the drive, as last measured. */
+const taken = (d: library.TidyUp, k: string) => (k === 'games' ? d.games?.size : k === 'podcasts' ? d.podcastsFolder?.size : lib(d, k)?.size) || 0;
+
 /** The drive the libraries are on: one bar split by library, its sizes under it, the rest as Other. */
 function Drive({ d }: { d: library.TidyUp }) {
   const dr = d.drive;
   // Unplugged, there's nothing to measure: the libraries' rows say Drive not plugged in.
   if (!dr?.total || d.checks.some((c) => c.id === 'drive' && !c.ok)) return null;
-  const parts = shown(d).filter((k) => k !== 'games' && k !== 'podcasts' && lib(d, k)?.size).map((k) => ({ kind: k, name: names[k], bytes: lib(d, k).size! }));
+  const parts = shown(d).filter((k) => taken(d, k)).map((k) => ({ kind: barKind[k] || k, name: names[k], bytes: taken(d, k) }));
   const name = dr.name || 'Drive';
   const segs = segments({ total: dr.total, free: dr.free, name, parts });
   return (

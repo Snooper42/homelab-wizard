@@ -58,7 +58,7 @@ export const libraryOverviewSmokes = [
   { name: 'Tidy Up: Overview lists what needs your OK, each with its button, and the counts agree', screen: 'tidy', run: async (page) => {
     await tidyTab(page, 'Inbox');
     await page.waitForSelector('#tidy .tidyneeds li', { timeout: 5000 });
-    const rows = await page.$$eval('#tidy .tidyneeds li', (ls) => ls.map((l) => [l.querySelector('strong')?.textContent.trim(), l.querySelector('button')?.textContent.trim() || '']));
+    const rows = await page.$$eval('#tidy .tidyneeds li:not(.tidygroup)', (ls) => ls.map((l) => [l.querySelector('strong')?.textContent.trim(), l.querySelector('button')?.textContent.trim() || '']));
     const want = [['Free the old music library', 'Free it…'], ['2,402 songs could get lyrics', 'Add lyrics'], ['Shrink 42 films', 'Shrink'], ['Making 4 films smaller', 'Apply smaller files'], ['2 books could look tidier', 'Look…'], ['Look at your TV first', 'Scan'], ['Audiobooks: folder not found', 'Choose another…']]; // its drive is plugged in (Library audit L3); said, not counted
     const sorted = (a) => JSON.stringify([...a].sort((x, y) => x[0].localeCompare(y[0])));
     if (sorted(rows) !== sorted(want)) throw new Error('rows: ' + JSON.stringify(rows));
@@ -275,13 +275,16 @@ export const libraryOverviewSmokes = [
   // what it waits on; a tile opens its tab, which opens on that library.
   { name: 'Tidy Up: Overview leads with the next thing to do, and each library’s row opens it', screen: 'tidy', run: async (page) => {
     await page.waitForSelector('#tidy .tidyneeds li', { timeout: 5000 });
-    const first = await page.$eval('#tidy .tidyneeds li', (li) => [li.querySelector('strong')?.textContent.trim(), !!li.querySelector('button.primary')]);
-    if (first[0] !== '2,402 songs could get lyrics' || !first[1]) throw new Error(`Needs you starts with ${JSON.stringify(first)}`);
-    // Each library: its name and how many files it holds, nothing more (the owner, Dec 20); one away says why instead.
+    // What's blocked leads, then what can be tidier: its first, never one that throws things away, has the main button.
+    const order = await page.$$eval('#tidy .tidyneeds li', (ls) => ls.map((l) => l.querySelector('h3, strong')?.textContent.trim()));
+    if (JSON.stringify(order.slice(0, 4)) !== JSON.stringify(['Blocked', 'Audiobooks: folder not found', 'Can be tidier', '2,402 songs could get lyrics'])) throw new Error(`Needs you starts with ${JSON.stringify(order)}`);
+    if (!await page.locator('#tidy .tidyneeds li:has-text("2,402 songs could get lyrics") button.primary').count()) throw new Error('lyrics lost the main button');
+    // Each library: its name alone, every row alike; one away says why.
     const rows = await page.$$eval('#tidy .tidylibs .ovrow', (b) => b.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
-    const want = ['Music13,932 songs', 'Movies356 films', 'TV', 'Books412 books', 'AudiobooksFolder missing', 'ComicsNot set up', 'Games1,342 games', 'Podcasts12 podcasts']; // the Hobbies drive is plugged in (its check is ok): the folder is what's gone (Library audit L3); comics, never used, is not set up
+    const want = ['Music', 'Movies', 'TV', 'Books', 'AudiobooksFolder missing', 'ComicsNot set up', 'Games', 'Podcasts']; // the Hobbies drive is plugged in (its check is ok): the folder is what's gone (Library audit L3); comics, never used, is not set up
     if (JSON.stringify(rows) !== JSON.stringify(want)) throw new Error(`the libraries: ${JSON.stringify(rows)}`);
-    // No sizes, no swap words, no to-do pills on the rows.
+    // No counts, no sizes, no swap words, no to-do pills on the rows.
+    if (await page.locator('#tidy .tidylibs .ovname .muted').count() || rows.some((r) => /\d/.test(r))) throw new Error('a figure on a library row');
     if (await page.locator('#tidy .tidylibs .pill').count()) throw new Error('a pill on a library row');
     await page.click('#tidy .tidylibs .ovrow:has(strong:text-is("Movies"))');
     await page.waitForSelector(tidyItem('Movies') + '.on', { timeout: 3000 });
@@ -300,7 +303,7 @@ export const libraryOverviewSmokes = [
         : c.id === 'calibredb' ? { ...c, ok: false, note: 'Not installed', fix: "Install the Calibre app (Calibre-Web doesn't include its tools)" } : c)) };
     const back = { ...fresh, checks: fresh.checks.map((c) => (c.id === 'drive' ? { ...c, ok: true, note: '/Volumes/Media' } : c)),
       libraries: fresh.libraries.map((l) => ({ ...l, found: true })) };
-    const rows = (page) => page.$$eval('.tidyneeds li', (li) => li.map((r) => r.querySelector('.title, strong')?.textContent.trim() || r.textContent.trim().slice(0, 60)));
+    const rows = (page) => page.$$eval('.tidyneeds li:not(.tidygroup)', (li) => li.map((r) => r.querySelector('.title, strong')?.textContent.trim() || r.textContent.trim().slice(0, 60)));
     return [
       { name: 'Tidy Up on a new Mac with the drive away: two things, not nine', screen: 'tidy', mock: { tidy: fresh }, run: async (page) => {
         await page.waitForSelector('.tidyneeds li', { timeout: 5000 });
@@ -405,8 +408,10 @@ export const libraryOverviewSmokes = [
     const head = (await page.textContent('#tidyDrive .tidydrivehead')).replace(/\s+/g, ' ').trim();
     if (head !== 'Hobbies2.8 TB of 4.0 TB used') throw new Error('the drive says ' + head);
     const legend = await page.$$eval('#tidyDrive .dlegend li', (ls) => ls.map((l) => l.textContent));
-    if (JSON.stringify(legend) !== JSON.stringify(['Music520 GB', 'Movies1.4 TB', 'TV820 GB', 'Books12 GB', 'Other48 GB'])) throw new Error('the legend: ' + JSON.stringify(legend));
+    if (JSON.stringify(legend) !== JSON.stringify(['Music520 GB', 'Movies1.4 TB', 'TV820 GB', 'Books12 GB', 'Games4.2 GB', 'Podcasts40 GB'])) throw new Error('the legend: ' + JSON.stringify(legend));
     const parts = await page.$$eval('#tidyDrive .storagebar > span:not(.free)', (ss) => ss.length);
+    const hues = await page.$$eval('#tidyDrive .storagebar > span:not(.free)', (ss) => ss.map((s) => getComputedStyle(s).backgroundColor));
+    if (new Set(hues).size !== hues.length) throw new Error('two of the bar\'s parts share a colour: ' + hues.join(', '));
     if (parts !== legend.length) throw new Error(`${parts} parts for ${legend.length} names`);
     if (await page.locator('#tidy .tidykpis, #tidy .tidykpi, #tidy .ovcard').count()) throw new Error('figures across the top');
     await tidyTab(page, 'Music');
@@ -432,12 +437,28 @@ export const libraryOverviewSmokes = [
     const undo = await page.$$eval('#tidy .tidyundo li', (ls) => ls.map((l) => [l.querySelector('strong').textContent, l.querySelector('button')?.textContent]));
     if (JSON.stringify(undo) !== JSON.stringify([['Leftovers swept', 'Undo'], ['Cleaned library swapped in', 'Undo']])) throw new Error(JSON.stringify(undo));
     if ((await page.textContent('#tidyUndo .tidyfoldsub')).trim() !== '2 things') throw new Error('the Undo line miscounts');
+    // Each says what, where and when.
+    const said = await page.$$eval('#tidy .tidyundo li', (ls) => ls.map((l) => [l.querySelector('.boxsub')?.textContent, l.querySelector('.tidywhen')?.textContent]));
+    if (said[0][0] !== 'Downloads · 14 files to the Trash' || !said[1][0].startsWith('Music · ') || said.some(([, w]) => !/^[A-Z][a-z]+.*, \d/.test(w))) throw new Error('Undo says ' + JSON.stringify(said));
     // Recently done, its own folded line, keeps the rest (the download apps' lines among them), with no Undo of its own.
     const rest = await page.$$eval('#tidyDone li strong', (ls) => ls.map((l) => l.textContent));
     if (!rest.includes('Sonarr stops renaming files') || rest.includes('Leftovers swept') || rest.includes('Cleaned library swapped in')) throw new Error('Recently done: ' + JSON.stringify(rest));
     if (await page.locator('#tidyDone button:text-is("Undo")').count()) throw new Error('Recently done has an Undo on Overview');
     await tidyTab(page, 'Music');
     await page.waitForSelector('#tidy .tidydone li:has-text("Cleaned library swapped in") button:text-is("Undo")', { timeout: 3000 });
+  } },
+  // Recently done by day, each thing once: the same one again that day is counted; its line's look at the newest goes
+  // once it's open, where the first row says it. Undo's own rows aren't in it.
+  { name: 'Library: Recently done goes by day, says nothing twice, and its line doesn’t repeat its first row', screen: 'tidy', mock: { folded: true, tidy: { ...tidy, activity: [
+    ...[4, 3].map((d) => ({ at: new Date(new Date().setHours(9, d, 0, 0) - 3 * 86400e3).toISOString(), kind: 'books', text: 'Books looked over', sub: '412 books' })),
+    ...[1, 2, 3].map((m) => ({ at: new Date(new Date().setHours(0, 0, m, 0)).toISOString(), kind: 'inbox', text: 'Filed from Downloads', sub: `${m} items` })),
+  ] } }, run: async (page) => {
+    await page.waitForSelector('#tidyDone .tidyfoldsub:text-is("Filed from Downloads")', { timeout: 5000 });
+    await page.click('#tidyDone .tidyfoldhead');
+    await page.waitForSelector('#tidyDone li', { timeout: 3000 });
+    if (await page.locator('#tidyDone .tidyfoldsub').count()) throw new Error('opened, the line still repeats its first row');
+    const rows = await page.$$eval('#tidyDone li', (ls) => ls.map((l) => (l.querySelector('h3') ? l.textContent : `${l.querySelector('strong').textContent}: ${l.querySelector('.boxsub')?.textContent}`)));
+    if (rows.length !== 4 || rows[0] !== 'Today' || rows[1] !== 'Filed from Downloads: 3 times' || /^(Today|Yesterday)$/.test(rows[2]) || rows[3] !== 'Books looked over: 2 times') throw new Error(JSON.stringify(rows));
   } },
   // The libraries two by two, as Home lists its apps, each with its own icon: every row alike, no covers on the front page
   // (the owner, Dec 20: Audiobooks' covers alone broke the rows' uniformity). Covers are on each library's page.

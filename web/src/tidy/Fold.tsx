@@ -12,7 +12,11 @@ function keep(id: string, open: boolean) {
   try { localStorage.setItem(key(id), open ? 'open' : 'closed'); } catch { /* a private window keeps nothing */ }
 }
 
-export function Fold({ id, kind, head, sub, foot, children }: { id: string; kind?: string; head: string; sub?: ComponentChildren; foot?: ComponentChildren; children: ComponentChildren }) {
+export function Fold({ id, kind, head, sub, peek, tools, foot, children }: { id: string; kind?: string; head: string; sub?: ComponentChildren;
+  /** The grey words are only a look at what's inside: gone once open, where the rows say them. */
+  peek?: boolean;
+  /** Over the rows once open: what picks which are listed. */
+  tools?: ComponentChildren; foot?: ComponentChildren; children: ComponentChildren }) {
   const [open, setOpen] = useState(() => read(id));
   const flip = () => { keep(id, !open); setOpen(!open); };
   return (
@@ -20,15 +24,19 @@ export function Fold({ id, kind, head, sub, foot, children }: { id: string; kind
       <div class="setbox">
         <button type="button" class="boxrow tidyfoldhead" aria-expanded={open} aria-controls={id + 'Rows'} onClick={flip}>
           <svg class="tidyfoldarrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
-          <span class="boxname"><strong>{head}</strong>{sub && <span class="muted tidyfoldsub">{sub}</span>}</span>
+          <span class="boxname"><strong>{head}</strong>{sub && !(peek && open) && <span class="muted tidyfoldsub">{sub}</span>}</span>
           <span class="boxend tidyfoldshow">{open ? 'Hide' : 'Show'}</span>
         </button>
+        {open && tools && <div class="tidyfoldtools">{tools}</div>}
         {open && <ul id={id + 'Rows'} class="tidyfoldrows">{children}</ul>}
       </div>
       {open && foot && <div class="boxfoot">{foot}</div>}
     </section>
   );
 }
+
+/** A small heading over some of a fold's rows: a day, or what kind of thing they are. */
+export const FoldGroup = ({ name }: { name: string }) => <li class="tidygroup"><h3>{name}</h3></li>;
 
 /** One of a fold's rows: a list item, its name the row's title (a link to its page, with `open`). */
 export const FoldRow = ({ name, open, ...p }: BoxRowProps & {
