@@ -120,6 +120,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0200 | slskd's folder in Needs you, and each album in the apps' folders filed by itself, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0201 | The bank read by itself each day not yet seen on the real Mac with a real SimpleFIN link | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0202 | Games from Downloads filed into RomM's folders, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0210 | Whose each account is, shared bills, and each member's own reminders, not yet seen with the real household | Low | MERGED |
 | ISSUE-0209 | Pending charges from the bank, and what's on the cards already, not yet seen with the real banks | Low | MERGED |
 | ISSUE-0207 | Finances' new Investments line, bills to settle, goals and Your banks, not yet seen on the real plan | Low | MERGED |
 | ISSUE-0206 | Logos in Finances after the logo service asks once more, not yet seen on the real plan | Low | READY FOR MAC VERIFICATION |
@@ -128,6 +129,17 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0203 | A bank read through Plaid not yet seen on the real Mac with real Plaid keys | Medium | READY FOR MAC VERIFICATION |
 
 ---
+
+## ISSUE-0210: Whose each account is, shared bills, and each member's own reminders, not yet seen with the real household
+
+Tested with a made-up household and a stand-in for ntfy. To check on the Mac, with the release that has it:
+
+1. With two people paid in Finances, edit an account and set **Whose**. Accounts and Net worth then have *All*, each name, and *Shared*.
+2. Finances › Bills & paychecks › Paychecks: *Shared, each month* has a part for each person, and **By income** changes the parts, not their total.
+3. In the homelab folder, for someone in Settings › People: `./homelab notify person <name>` says what it will do, and with `--apply` ends with `reminders go to finances-<name>`. On their phone's ntfy app, add that user and topic. A reminder comes the night before a bill in their own Finances is due, and doesn't show on the Mac.
+4. With Paperless running, edit a transaction, **More details**, *In Paperless*: paste a document's link, press **Open**, and the document opens.
+
+Receipt: `ISSUE-0210: accounts by person yes/no, parts add up yes/no, reminder on their phone only yes/no, Paperless opened yes/no`
 
 ## ISSUE-0209: Pending charges from the bank, and what's on the cards already, not yet seen with the real banks
 

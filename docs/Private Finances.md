@@ -16,6 +16,10 @@ Everyone in Settings › People whose phone is theirs (Settings › Devices) alr
 - Her phone opens them, reads them forward with the computer's own Finances code built into the phone, and saves them locked again.
 - What the household shares with her (`homelab person share`: bills, subscriptions, budgets) still shows, as before. It's the household's money, not hers, so it isn't locked.
 
+## Private or not
+
+Her Finances start out *not* private: the homelab can read them, so it can remind her of a bill (`homelab notify person <name>`, to a topic only her phone reads). Nobody else's phone or page can open them either way. Private, only her phone can read them, and what the homelab does for her stops (below).
+
 ## How she opens them
 
 - **Her recovery code:** 16 words, shown once when she turns privacy on. She writes them down and types two of them back. The code opens her Finances anywhere, a new phone included.

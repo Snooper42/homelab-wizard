@@ -53,6 +53,10 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Warned weeks before a disk fills:** the watchdog keeps each disk's free space once a day, and when one is filling fast enough to be full within two weeks, an alert says which, how fast, and about when, before a full disk can stop the apps or damage their databases.
 - **Gold Tier apps:** `homelab apps` marks the household's core apps (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, Seerr, Sonarr, Radarr, Prowlarr, AdGuard Home, Tailscale, Duplicati) as *gold* and every other as *experimental*, and `homelab apps --gold` lists only the core; `--json` gives each app's `tier`. Nothing is removed.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **Whose is it:** say whose each account is, and Accounts and Net worth show one person's, or what you share.
+- **Shared bills, split fairly:** Paychecks says each person's part of the bills and goals you share a month, evenly or by income.
+- **Reminders of their own:** `homelab notify person <name>` sends a household member's Finances reminders to a topic only their phone reads.
+- **Receipts in Paperless:** paste a document's link or number into a transaction, and it opens there.
 - **More from the phone:** *Sync now* in Transactions reads your banks at once, and *Try a change* works there too.
 - **Price rises sooner:** a yearly or quarterly subscription's new price is said after one charge, and one that Wallos has at another price can be updated from there.
 - **What's on your cards already:** beside *Bills left*, Finances shows what cards owe that this paycheck doesn't pay, and what would be left with it paid.

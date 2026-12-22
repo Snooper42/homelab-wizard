@@ -120,4 +120,13 @@ const householdShared = { currency: 'USD', shares: ['bills', 'subscriptions', 'b
 const financesPending = { ...finances, plan: { ...finances.plan, accounts: finances.plan.accounts.map((a) => (a.name === 'Chase Freedom' ? { ...a, simplefin: 'ACT-2', unposted: [
   { date: '2026-10-29', amount: -42.1, payee: 'Shell' }, { date: '2026-10-29', amount: -18.4, payee: 'Corner Bakery and a Long Name After It That Goes On' }, { date: '2026-10-28', amount: -64.02, payee: 'Trader Joe’s' }, { date: '2026-10-28', amount: 25, payee: 'Target' }, { date: '2026-10-27', amount: -9.99, payee: 'Netflix' }] }
   : a.name === 'Chase Checking' ? { ...a, simplefin: 'ACT-1', unposted: [{ date: '2026-10-26', amount: -120, payee: 'City Water' }] } : a)) } };
-export { collected, finances, financesPending, householdShared, insightLedger, ledger, ledgerMonths, LOGO_FX, logoKeys, logoSheet, moneyIn, movedIn, paidCards, papersMock, ratedLoans, reviewLedger, since, wallosSubs };
+// Two people paid, a savings of Sam's own and the 401(k) Alex's; everything else is shared.
+const financesTwo = (() => {
+  const f = structuredClone(finances);
+  if (f.plan.people.length < 2) f.plan.people.push({ id: 'sam', name: 'Sam', net: 1000, schedule: { every: 'month', start: '2026-01-12' } });
+  const [one, two] = f.plan.people;
+  const mark = { k401: one.id, sav: two.id };
+  f.plan.accounts = f.plan.accounts.map((x) => (mark[x.id] ? { ...x, whose: mark[x.id] } : x));
+  return f;
+})();
+export { financesTwo, collected, finances, financesPending, householdShared, insightLedger, ledger, ledgerMonths, LOGO_FX, logoKeys, logoSheet, moneyIn, movedIn, paidCards, papersMock, ratedLoans, reviewLedger, since, wallosSubs };
