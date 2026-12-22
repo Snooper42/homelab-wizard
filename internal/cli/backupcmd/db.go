@@ -171,7 +171,9 @@ func (h *Cmd) DbCmd(ctx context.Context, args []string) error {
 			return fmt.Errorf("the upgrade failed (%v), and going back failed too: %w; the dump is %s and the archive %s (docs/Disaster Recovery.md)", err, berr, h.Rel(dump), h.Rel(archive))
 		}
 		if len(others) > 0 {
-			_ = client.Compose(ctx, p, profiles, append([]string{"up", "--detach"}, IDs(others)...)...)
+			if serr := client.Compose(ctx, p, profiles, append([]string{"up", "--detach"}, IDs(others)...)...); serr != nil {
+				u.Warn("%s did not start again: homelab start %s", strings.Join(IDs(others), ", "), strings.Join(IDs(others), " "))
+			}
 		}
 		return fmt.Errorf("the upgrade failed and %s is back on PostgreSQL %d: %w", a.ID, cur, err)
 	}

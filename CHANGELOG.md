@@ -232,6 +232,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **A computer removed from its Mac says to pair it again,** whichever notices first; now and then it said only that it mirrors no homelab.
 - **A disk doesn't look full for a moment:** when macOS gives no answer about the space it can free up, the last figure stands and it's asked again within seconds.
 - **Moving to a new machine packs nothing that still runs:** *Move out* checks that every app stopped first, and names the one that didn't. A move that can't finish starts only what ran before, not apps you had stopped.
+- **An adoption that can’t finish starts your old container again:** when *adopt* runs out of space or an old container won’t stop, what it had stopped runs as before, and it says where the part it copied is. An uninstall that couldn’t remove an app’s containers now says so at the end, not only on the way.
 - **An export says when the photos aren't there:** `homelab export --photos` with the photos' drive unplugged now fails and says so, in the README too; it used to end well with *0 originals copied*.
 - Settings › Storage draws every drive the same way: one that is getting full keeps its colours for films, music and the rest, and says *Getting full* in yellow beside its name, in place of one thin yellow bar.
 - **One swipe, one page back, on a busy Mac too:** when the page it went back to was slow to draw, the rest of the same two-finger swipe could go back a second time.

@@ -309,6 +309,11 @@ func FakeDockerMain(d string, args []string) int {
 			}
 			return 0
 		}
+		// FAKE_COPY_FAILS: copying an adopted app's data runs out of space.
+		if os.Getenv("FAKE_COPY_FAILS") != "" && has(" cp -a ") {
+			fmt.Fprintln(os.Stderr, "cp: write error: No space left on device")
+			return 1
+		}
 		// FAKE_LOAD_FAILS: putting a folder or volume back from its archive
 		// fails halfway (a short read), after it was emptied.
 		if os.Getenv("FAKE_LOAD_FAILS") != "" && has("tar xzf") {
@@ -441,6 +446,11 @@ func FakeDockerMain(d string, args []string) int {
 		// FAKE_UP_SAYS=text: every up and start fails with these words, as Compose quotes a setting it can't read.
 		if says := os.Getenv("FAKE_UP_SAYS"); says != "" && (has(" up ") || has(" start ")) {
 			fmt.Fprintln(os.Stderr, says)
+			return 1
+		}
+		// FAKE_DOWN_FAILS: taking a project down fails, its containers left running.
+		if os.Getenv("FAKE_DOWN_FAILS") != "" && has(" down ") {
+			fmt.Fprintln(os.Stderr, "Error response from daemon: cannot remove container: device or resource busy")
 			return 1
 		}
 		// FAKE_START_FAILS=svc: a start that names the service fails.
