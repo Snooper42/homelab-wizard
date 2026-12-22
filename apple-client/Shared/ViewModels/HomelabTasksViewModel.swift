@@ -77,7 +77,11 @@ final class HomelabTasksViewModel {
             // What became of each row: the plan read again. If that can't be read, the computer's lines say it.
             var after: TaskPlan?
             if asks, let planned, !planned.rows.isEmpty, let now = try? await api.plan(task) {
-                after = task == .fix ? planned.after(now, done: "Fixed", not: "Didn't work") : planned.after(now, done: "Updated", not: "Not updated")
+                after = switch task {
+                case .fix: planned.after(now, done: "Fixed", not: "Didn't work")
+                case .cleanup: planned.after(now, done: "Removed", not: "Not removed", each: true)
+                case .updateAll, .backup, .restoreTest: planned.after(now, done: "Updated", not: "Not updated")
+                }
             }
             let preview = task.previews && !apply
             output = Output(
@@ -120,6 +124,7 @@ final class HomelabTasksViewModel {
         case .restoreTest: "Restore Test"
         case .fix: "Fixed"
         case .updateAll: "Updated"
+        case .cleanup: "Removed"
         }
     }
 }

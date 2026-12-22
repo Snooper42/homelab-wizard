@@ -38,6 +38,18 @@ struct TaskPlanTests {
         #expect(clear.clear == "All apps running" && !clear.canApply)
     }
 
+    // Two old containers of one app: the one Docker refused says so, the other is gone.
+    @Test func oldContainersAreARowEach() throws {
+        func cleanup(_ json: String) throws -> TaskPlan { TaskPlan(try JSONDecoder.homelab().decode(CleanupPlan.self, from: Data(json.utf8))) }
+        let one = #"{"name":"photos","image":"immich:v1","app":"immich","appName":"Immich"}"#, two = #"{"name":"photos-old","image":"immich:v0","app":"immich","appName":"Immich"}"#
+        let before = try cleanup(#"{"containers":[\#(one),\#(two)]}"#)
+        #expect(before.rows.map(\.detail) == ["immich:v1", "immich:v0"] && before.canApply && before.held == "Volumes and folders stay")
+        let after = before.after(try cleanup(#"{"containers":[\#(two)]}"#), done: "Removed", not: "Not removed", each: true)
+        #expect(after.rows.map(\.status) == ["Removed", "Not removed"])
+        let none = try cleanup(#"{"containers":[]}"#)
+        #expect(none.clear == "No old containers" && none.held.isEmpty && !none.canApply)
+    }
+
     // Once it has run: a row still in the plan wasn't done.
     @Test func whatBecameOfEach() throws {
         let before = try fix(#"{"runtime":true,"items":[{"kind":"down","apps":[{"id":"a","name":"A"},{"id":"b","name":"B"}]}]}"#)

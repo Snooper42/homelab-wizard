@@ -35,7 +35,7 @@ struct PhonesPage: View {
                 } header: {
                     Text("Other Phones and iPads")
                 } footer: {
-                    Text("Here a phone can only be given less: looks only, less of Finances, or removed, each after Face ID. Pairing a phone, or giving one more, is on the computer's Settings › Devices.")
+                    Text("Give a phone less, or remove it, here. Pairing one, or giving it more, is on the computer.")
                 }
             } else if let error = computer.phonesError {
                 Text(verbatim: error).foregroundStyle(Theme.secondaryInk)

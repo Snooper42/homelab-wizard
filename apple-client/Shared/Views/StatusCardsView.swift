@@ -239,6 +239,34 @@ private struct WatchdogCard: View {
             Text("The watchdog hasn't run yet.")
                 .foregroundStyle(.secondary)
         }
+        if actions.canCheckNow { CheckNowButton() }
+    }
+}
+
+/// Check Now under the watchdog's checks, as the computer's: they all run at once, and the card is read again.
+private struct CheckNowButton: View {
+    @Environment(AppActionsViewModel.self) private var actions
+    @Environment(DashboardViewModel.self) private var dashboard
+
+    var body: some View {
+        Button {
+            Task {
+                await actions.checkNow()
+                await dashboard.cards.load()
+            }
+        } label: {
+            HStack {
+                Label("Check Now", systemImage: "arrow.clockwise")
+                if actions.isChecking {
+                    Spacer()
+                    ProgressView().controlSize(.small)
+                }
+            }
+        }
+        .disabled(actions.isChecking)
+        if let error = actions.checkError {
+            Text(verbatim: error).font(.caption).foregroundStyle(Theme.danger)
+        }
     }
 }
 

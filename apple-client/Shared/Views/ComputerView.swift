@@ -54,6 +54,7 @@ struct ComputerView: View {
                 hostSection
                 fixSection
                 updateAllSection
+                if actions.canCleanUp { cleanupSection }
             case .settings:
                 // The homelab, Setup, the household (its phones), Automatic Care, this device's; the rest a tap down.
                 homelabCard
@@ -147,6 +148,13 @@ struct ComputerView: View {
             TaskButton(task: .updateAll)
         } header: {
             Text("Updates")
+        }
+    }
+
+    /// Remove old containers, as in the computer's More… menu.
+    private var cleanupSection: some View {
+        Section {
+            TaskButton(task: .cleanup)
         }
     }
 
@@ -313,7 +321,7 @@ struct ComputerView: View {
                     case .ntfy:
                         EmptyView()
                     case .thisApp:
-                        Text("This app notifies while it's open. Turn off the ntfy app's notifications on this device so nothing arrives twice. A locked phone hears only from the ntfy app until the paid Apple program.")
+                        Text("Only while this app is open; a locked phone hears from the ntfy app. Turn ntfy's off here if alerts arrive twice.")
                     }
                 }
             }

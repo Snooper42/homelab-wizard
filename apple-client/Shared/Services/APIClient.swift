@@ -376,6 +376,7 @@ actor APIClient {
     static func planMethod(_ task: HomelabTask) -> String? {
         switch task {
         case .updateAll: "UpdatePlan"
+        case .cleanup: "CleanupPlan"
         case .fix: "FixPlan"
         case .backup, .restoreTest: nil
         }
@@ -392,6 +393,7 @@ actor APIClient {
             switch task {
             case .updateAll: return TaskPlan(try decoder.decode(CallEnvelope<UpdatePlan>.self, from: data).result)
             case .fix: return TaskPlan(try decoder.decode(CallEnvelope<FixPlan>.self, from: data).result)
+            case .cleanup: return TaskPlan(try decoder.decode(CallEnvelope<CleanupPlan>.self, from: data).result)
             case .backup, .restoreTest: return nil
             }
         } catch {
@@ -753,6 +755,14 @@ actor APIClient {
     func snoozeCheck(_ check: String, hours: Int) async throws {
         let (request, endpoint) = try callRequest("SnoozeCheck", [.string(check), .number(Double(hours))])
         Log.network.notice("SnoozeCheck for \(hours, privacy: .public) hours")
+        _ = try await send(request, to: endpoint, using: actionSession)
+    }
+
+    /// Runs the watchdog's checks now (CheckNow), as Check now on the computer: it restarts nothing. Its answer is
+    /// the watchdog card's, which is read again after.
+    func checkNow() async throws {
+        let (request, endpoint) = try callRequest("CheckNow", [])
+        Log.network.notice("CheckNow")
         _ = try await send(request, to: endpoint, using: actionSession)
     }
 

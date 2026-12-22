@@ -2550,7 +2550,7 @@ private struct FinanceInvestmentsPage: View {
                         Image(systemName: "chart.line.uptrend.xyaxis")
                             .font(.system(size: 28, weight: .semibold))
                             .foregroundStyle(Theme.accent)
-                        Text("Read what each of your investment accounts holds from Ghostfolio, the investment tracker on your homelab: each fund and share, what went in, and what it's worth now. Only ticker symbols leave the homelab, when Ghostfolio looks prices up.")
+                        Text("Read each account's funds and shares from Ghostfolio, on your homelab. Only ticker symbols leave it, to look prices up.")
                             .foregroundStyle(Theme.secondaryInk)
                         if finances.canEdit { actions }
                     }
@@ -3098,7 +3098,7 @@ private struct TrackFromSheet: View {
                 Section {
                     DatePicker("Track from", selection: $date, in: ...Date(), displayedComponents: .date)
                 } footer: {
-                    Text("Spending, Cash Flow, Money Flow and Month in Review start here, on every device, and net worth goes back to it. Transactions before it stay in your list, under months marked Not counted.")
+                    Text("Reports and net worth start here, on every device. Earlier transactions stay in your list, not counted.")
                 }
                 if was != nil {
                     Section {

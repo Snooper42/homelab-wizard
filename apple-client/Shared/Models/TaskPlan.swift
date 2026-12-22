@@ -38,6 +38,17 @@ struct FixPlan: Decodable, Sendable, Equatable {
     let items: [Item]
 }
 
+/// `homelab cleanup --json` (`api.CleanupPlan`).
+struct CleanupPlan: Decodable, Sendable, Equatable {
+    struct Container: Decodable, Sendable, Equatable {
+        let name: String
+        let image: String
+        let app: String
+        let appName: String
+    }
+    let containers: [Container]
+}
+
 /// A job's plan as rows: what it would do, and once it has run, what became of each.
 struct TaskPlan: Sendable, Equatable {
     enum Tone: Sendable, Equatable { case ready, good, bad, quiet }
@@ -126,6 +137,17 @@ struct TaskPlan: Sendable, Equatable {
         allClear = true
     }
 
+    init(_ p: CleanupPlan) {
+        rows = p.containers.map {
+            Row(id: "container:\($0.name)", app: $0.app, name: $0.appName.isEmpty ? $0.name : $0.appName, detail: $0.image, status: "Stopped", tone: .quiet)
+        }
+        rest = []
+        restTitle = ""
+        held = rows.isEmpty ? "" : "Volumes and folders stay"
+        clear = "No old containers"
+        allClear = true
+    }
+
     private init(rows: [Row], from plan: TaskPlan) {
         self.rows = rows
         rest = plan.rest
@@ -137,12 +159,14 @@ struct TaskPlan: Sendable, Equatable {
 
     /// The same rows once the job has run, against the plan read again. A row is done only when nothing is left to do
     /// for its app: not when it now needs something else, nor when its registry or the runtime doesn't answer.
-    func after(_ now: TaskPlan, done: String, not: String) -> TaskPlan {
+    /// An old container is its own row even beside another of the same app (`each`).
+    func after(_ now: TaskPlan, done: String, not: String, each: Bool = false) -> TaskPlan {
+        func key(_ row: Row) -> String { each ? row.id : row.app ?? row.id }
         let blind = now.rows.contains { $0.id == "runtime" }
-        let left = Set(now.rows.map { $0.app ?? $0.id })
+        let left = Set(now.rows.map(key))
         let unknown = Set(now.rest.filter { $0.status == Self.cantCheck }.map(\.id))
         return TaskPlan(rows: rows.map { row in
-            let (status, tone): (String, Tone) = blind || left.contains(row.app ?? row.id) ? (not, .bad)
+            let (status, tone): (String, Tone) = blind || left.contains(key(row)) ? (not, .bad)
                 : unknown.contains(row.id) ? (Self.cantCheck, .quiet)
                 : (done, .good)
             return Row(id: row.id, app: row.app, name: row.name, detail: row.detail, status: status, tone: tone)
