@@ -8,6 +8,7 @@ package library
 import (
 	"bytes"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -97,6 +98,8 @@ type TidyItemDetail struct {
 	Format string `json:"format,omitempty"`
 	// Lyrics is how many tracks have lyrics beside them (.lrc); music only.
 	Lyrics int `json:"lyrics,omitempty"`
+	// Art is its cover, large enough for its page, as a data: URL; "" with none.
+	Art string `json:"art,omitempty"`
 }
 
 var (
@@ -782,7 +785,8 @@ func Item(root, kind, id string) (TidyItemDetail, error) {
 		d.Size, d.Format = fi.Size(), strings.ToUpper(strings.TrimPrefix(filepath.Ext(p), "."))
 		return d, nil
 	}
-	d.Cover = hasCover(p)
+	d.Art = coverData(itemCover(root, kind, id, pageEdge))
+	d.Cover = d.Art != ""
 	exts := map[string]int{}
 	lrc := map[string]bool{}
 	_ = filepath.WalkDir(p, func(path string, e os.DirEntry, err error) error {
@@ -844,6 +848,40 @@ func Item(root, kind, id string) (TidyItemDetail, error) {
 // sixth of a 240-pixel copy's memory once WebKit has drawn it (the owner, Dec 20: memory creeping to 550 MB).
 const itemEdge = 96
 
+// pageEdge is the long side of the cover on an item's own page.
+const pageEdge = 480
+
+// coversAtOnce is the most covers one ItemCovers answers.
+const coversAtOnce = 40
+
+// ItemCovers are the small covers of up to coversAtOnce items of one library, as data: URLs by ID, for a phone or another
+// computer, which can't load the window's own /covers/ files. An item with none, or an ID leading out of the library, is
+// left out.
+func ItemCovers(root, kind string, ids []string) map[string]string {
+	out := map[string]string{}
+	for i, id := range ids {
+		if i == coversAtOnce {
+			break
+		}
+		if u := coverData(ItemCover(root, kind, id)); u != "" {
+			out[id] = u
+		}
+	}
+	return out
+}
+
+// coverData is a cached cover (ItemCover's path) as a data: URL.
+func coverData(p string) string {
+	if p == "" {
+		return ""
+	}
+	b, err := os.ReadFile(p) // #nosec G304 -- a cover this package made in its own cache folder
+	if err != nil {
+		return ""
+	}
+	return "data:image/jpeg;base64," + base64.StdEncoding.EncodeToString(b)
+}
+
 // coverCacheLimit bounds the covers' cache folder; the covers least recently used go first.
 const coverCacheLimit = 500 << 20
 
@@ -856,9 +894,11 @@ var CoverDir = func() string {
 	return filepath.Join(d, "Homelab Wizard", "covers")
 }
 
-// ItemCover is the path of a small copy (240 pixels on its long side) of an item's cover, made
+// ItemCover is the path of a small copy (itemEdge pixels on its long side) of an item's cover, made
 // on first ask and kept in CoverDir; "" when the item keeps no cover. The cover itself is only read.
-func ItemCover(root, kind, id string) string {
+func ItemCover(root, kind, id string) string { return itemCover(root, kind, id, itemEdge) }
+
+func itemCover(root, kind, id string, edge int) string {
 	p, err := itemPath(root, kind, id)
 	if err != nil {
 		return ""
@@ -874,7 +914,7 @@ func ItemCover(root, kind, id string) string {
 		src, embedded = firstTrack(p, entries), true
 	}
 	if src == "" && (kind == "movies" || kind == "tv") {
-		return jellyfinCover(root, strings.SplitN(filepath.ToSlash(id), "/", 2)[0])
+		return jellyfinCover(root, strings.SplitN(filepath.ToSlash(id), "/", 2)[0], edge)
 	}
 	if src == "" {
 		return ""
@@ -883,27 +923,27 @@ func ItemCover(root, kind, id string) string {
 	if err != nil {
 		return ""
 	}
-	key := fmt.Sprintf("%s\x00%d\x00%d\x00%v\x00%d", src, fi.Size(), fi.ModTime().UnixNano(), embedded, itemEdge)
+	key := fmt.Sprintf("%s\x00%d\x00%d\x00%v\x00%d", src, fi.Size(), fi.ModTime().UnixNano(), embedded, edge)
 	return smallCover(key, func() image.Image {
 		if embedded {
 			if art := embeddedArt(src); art != nil {
-				return shrinkFrom(bytes.NewReader(art), itemEdge)
+				return shrinkFrom(bytes.NewReader(art), edge)
 			}
 			return nil
 		}
-		return shrink(src, itemEdge)
+		return shrink(src, edge)
 	})
 }
 
 // jellyfinCover is a film's or show's small poster from Jellyfin (by its folder's name), made once into CoverDir.
-func jellyfinCover(root, folder string) string {
+func jellyfinCover(root, folder string, edge int) string {
 	id := posterIDs(root)[strings.ToLower(folder)]
 	if id == "" {
 		return ""
 	}
-	return smallCover(fmt.Sprintf("jellyfin\x00%s\x00%d", id, itemEdge), func() image.Image {
+	return smallCover(fmt.Sprintf("jellyfin\x00%s\x00%d", id, edge), func() image.Image {
 		if img := posterOf(root, folder); img != nil {
-			return shrinkFrom(bytes.NewReader(img), itemEdge)
+			return shrinkFrom(bytes.NewReader(img), edge)
 		}
 		return nil
 	})

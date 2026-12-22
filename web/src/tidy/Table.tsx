@@ -1,7 +1,7 @@
 // A library's items as Finder lists files (Music's albums, Movies' films, TV's shows): a column's heading sorts by it (again
 // turns it round), typing finds, 100 to a page, and a genre narrows it once its genres are counted; the table takes the window's height left
-// below it, so the page itself fits one screen. Covers are small copies the Mac caches, loaded as rows come into view;
-// none on another computer.
+// below it, so the page itself fits one screen. Covers are small copies the Mac caches, loaded as rows come into view
+// (asked for a few dozen at a time from a phone or another computer). A row opens the item's own page.
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { remote } from '../core';
@@ -15,9 +15,54 @@ const coverURL = (kind: string, id: string) => {
   return stand ? stand(kind, id) : `/covers/${kind}/${id.split('/').map(encodeURIComponent).join('/')}`;
 };
 
-function Cover({ kind, it }: { kind: string; it: library.TidyItem }) {
+// Covers a phone asked for: the rows in view within a moment of each other go in one call, and what came is kept (the
+// last thousand), so scrolling back asks for nothing.
+const kept = new Map<string, string>();
+let asked: { kind: string; id: string; act: TidyActions; got: (u: string) => void }[] = [];
+let soon: number | undefined;
+function askCover(act: TidyActions, kind: string, id: string, got: (u: string) => void) {
+  asked.push({ kind, id, act, got });
+  soon ??= window.setTimeout(() => {
+    const all = asked;
+    asked = []; soon = undefined;
+    for (const k of new Set(all.map((a) => a.kind))) {
+      const mine = all.filter((a) => a.kind === k);
+      for (let i = 0; i < mine.length; i += 40) {
+        const some = mine.slice(i, i + 40);
+        // An older computer has no covers to give: the rows keep their blank squares.
+        some[0].act.covers?.(k, some.map((a) => a.id)).then((r) => {
+          for (const a of some) {
+            kept.set(k + '/' + a.id, r?.[a.id] || '');
+            a.got(r?.[a.id] || '');
+          }
+          for (const key of kept.keys()) { if (kept.size <= 1000) break; kept.delete(key); }
+        }, () => {});
+      }
+    }
+  }, 60);
+}
+
+function FarCover({ kind, it, act }: { kind: string; it: library.TidyItem; act: TidyActions }) {
+  const [src, setSrc] = useState(kept.get(kind + '/' + it.id) || '');
+  const at = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (kept.has(kind + '/' + it.id) || !at.current) return;
+    let on = true;
+    const seen = new IntersectionObserver((es) => {
+      if (!es.some((e) => e.isIntersecting)) return;
+      seen.disconnect();
+      askCover(act, kind, it.id, (u) => { if (on) setSrc(u); });
+    }, { rootMargin: '200px' });
+    seen.observe(at.current);
+    return () => { on = false; seen.disconnect(); };
+  }, [kind, it.id]);
+  return src ? <img class="tidythumb" src={src} alt="" /> : <span ref={at} class="tidythumb none" aria-hidden="true" />;
+}
+
+function Cover({ kind, it, act }: { kind: string; it: library.TidyItem; act: TidyActions }) {
   const [broken, setBroken] = useState(false);
-  if (!it.cover || broken || remote()) return <span class="tidythumb none" aria-hidden="true" />;
+  if (it.cover && remote()) return <FarCover kind={kind} it={it} act={act} />;
+  if (!it.cover || broken) return <span class="tidythumb none" aria-hidden="true" />;
   return <img class="tidythumb" src={coverURL(kind, it.id)} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} />;
 }
 
@@ -75,11 +120,14 @@ export function ItemTable({ act, kind, cols, find, empty, one, label, cls, lead 
   }, [kind, query, sort, desc, page, only]);
   if (!act.items) return null;
   const items = got?.items || [], total = got?.total || 0;
+  // On a phone, who made it sits under the name (51-library.css reads data-by) and only the last figure keeps its column.
+  const by = cols.find((c) => c.sort === 'artist');
+  const lone = (c: Column, i: number) => (by && i && (c !== cols[cols.length - 1] || c === by) ? ' wide' : '');
   const head = (c: Column, i: number) => {
-    if (!c.sort) return <span key={i} role="columnheader" class={'tidyth' + (c.r ? ' r' : '')}>{c.label}</span>;
+    if (!c.sort) return <span key={i} role="columnheader" class={'tidyth' + lone(c, i) + (c.r ? ' r' : '')}>{c.label}</span>;
     const on = sort === c.sort;
     return (
-      <span key={i} role="columnheader" class={'tidyth' + (c.r ? ' r' : '') + (on ? ' on' : '')} aria-sort={on ? (desc ? 'descending' : 'ascending') : 'none'}>
+      <span key={i} role="columnheader" class={'tidyth' + lone(c, i) + (c.r ? ' r' : '') + (on ? ' on' : '')} aria-sort={on ? (desc ? 'descending' : 'ascending') : 'none'}>
         <button type="button" onClick={() => { if (on) setDesc(!desc); else { setSort(c.sort!); setDesc(false); } }}>{c.label}{on ? (desc ? ' ▴' : ' ▾') : ''}</button>
       </span>
     );
@@ -100,9 +148,9 @@ export function ItemTable({ act, kind, cols, find, empty, one, label, cls, lead 
       <div class="tidytable" role="table" aria-label={label} aria-rowcount={total} ref={box}>
         <div class="tidytr tidythead" role="row"><span role="columnheader"><span class="sr">Cover</span></span>{cols.map(head)}</div>
         {items.map((it) => (
-          <div key={it.id} class="tidytr" role="row" title={it.id}>
-            <span role="cell" class="tidycovercell">{lead ? lead(it) : <Cover kind={kind} it={it} />}</span>
-            {cols.map((c, i) => <span key={i} role="cell" class={(i === 0 ? 't' : (c.r ? 'r ' : '') + (c.cls?.(it) || 'muted'))}>{c.cell(it)}</span>)}
+          <div key={it.id} class={'tidytr' + (act.openItem ? ' opens' : '')} role="row" title={it.id} onClick={act.openItem && (() => act.openItem!(kind, it))}>
+            <span role="cell" class="tidycovercell">{lead ? lead(it) : <Cover kind={kind} it={it} act={act} />}</span>
+            {cols.map((c, i) => <span key={i} role="cell" class={(i === 0 ? 't' : (c.r ? 'r ' : '') + (c.cls?.(it) || 'muted')) + lone(c, i)} data-by={(!i && by && String(by.cell(it) || '')) || undefined}>{i === 0 && act.openItem ? <button type="button" class="tidyopen" onClick={(e) => { e.stopPropagation(); act.openItem!(kind, it); }}>{c.cell(it)}</button> : c.cell(it)}</span>)}
           </div>
         ))}
         {/* The first read of a big library on a USB drive takes a while: say so, rather than an empty table. */}

@@ -81,7 +81,7 @@ func (h *Cmd) libraryMethods() map[string]companion.Method {
 			if arg(args, 0, &kind) != nil || arg(args, 1, &query) != nil || arg(args, 2, &sortBy) != nil || arg(args, 3, &offset) != nil || arg(args, 4, &limit) != nil {
 				return nil, errors.New("Library didn't get what it needs for that")
 			}
-			// Films' and shows' filter (Could shrink, Shrinking, Missing): a window from before it sends none.
+			// What narrows it (a genre, Could shrink, Missing): a window from before it sends none.
 			if len(args) > 5 && arg(args, 5, &only) != nil {
 				return nil, errors.New("Library didn't get what it needs for that")
 			}
@@ -93,6 +93,14 @@ func (h *Cmd) libraryMethods() map[string]companion.Method {
 				return nil, errors.New("Library didn't get what it needs for that")
 			}
 			return library.Item(root, kind, id)
+		}),
+		"TidyItemCovers": read(func(_ context.Context, args []json.RawMessage) (any, error) {
+			var kind string
+			var ids []string
+			if arg(args, 0, &kind) != nil || arg(args, 1, &ids) != nil {
+				return nil, errors.New("Library didn't get what it needs for that")
+			}
+			return library.ItemCovers(root, kind, ids), nil
 		}),
 		"TidyDrives": read(func(context.Context, []json.RawMessage) (any, error) { return library.Drives(root), nil }),
 		"TidyPlace": read(func(_ context.Context, args []json.RawMessage) (any, error) {

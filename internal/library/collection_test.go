@@ -159,6 +159,19 @@ func TestItemCoverCachesASmallCopy(t *testing.T) {
 	if ItemCover(root, "movies", "../x") != "" || ItemCover(root, "movies", "Heat (1995)/Heat.mkv") != "" {
 		t.Error("a cover for something outside, or a file")
 	}
+	// A phone's covers come as pictures, by ID; what leads out of the library, or has none, is left out.
+	got := ItemCovers(root, "movies", []string{"Heat (1995)", "../x", "Nothing (2001)"})
+	if len(got) != 1 || !strings.HasPrefix(got["Heat (1995)"], "data:image/jpeg;base64,") {
+		t.Errorf("covers for a phone: %v", got)
+	}
+	many := make([]string, coversAtOnce+5)
+	for i := range many {
+		many[i] = "x"
+	}
+	many[coversAtOnce] = "Heat (1995)"
+	if got := ItemCovers(root, "movies", many); len(got) != 0 {
+		t.Errorf("more than %d at once: %d answered", coversAtOnce, len(got))
+	}
 	for i, age := range []time.Duration{3 * time.Hour, 2 * time.Hour, time.Hour} {
 		f := filepath.Join(cache, string(rune('a'+i))+".jpg")
 		_ = os.WriteFile(f, make([]byte, 100), 0o644)
@@ -169,6 +182,10 @@ func TestItemCoverCachesASmallCopy(t *testing.T) {
 	left, _ := os.ReadDir(cache)
 	if len(left) != 1 || left[0].Name() != "c.jpg" {
 		t.Errorf("left after trimming: %v", left)
+	}
+	// Its own page has a larger one.
+	if d, err := Item(root, "movies", "Heat (1995)"); err != nil || !d.Cover || len(d.Art) <= len(got["Heat (1995)"]) {
+		t.Errorf("the page's cover: %v, %d bytes", err, len(d.Art))
 	}
 }
 

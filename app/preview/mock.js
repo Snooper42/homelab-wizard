@@ -643,6 +643,18 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       (M.tidyItemCalls ??= []).push([kind, query, sortBy, offset, limit, only || '']);
       return later({ kind, total: match.length, items: match.slice(offset, offset + limit), ...(names.length ? { genres } : {}) }, M.tidyItemsDelay ?? 40); // a slow first read: M.tidyItemsDelay
     },
+    // One item's page (M.tidyItem[id] when a smoke sets its own, or M.tidyItemError): its files as its kind keeps them.
+    TidyItem: (kind, id) => {
+      if (M.tidyItemError) return Promise.reject(new Error(M.tidyItemError));
+      if (M.tidyItem?.[id]) return later(M.tidyItem[id]);
+      const base = id.split('/').pop();
+      const files = kind === 'music' ? Array.from({ length: 11 }, (_, i) => ({ name: `${String(i + 1).padStart(2, '0')} Track ${i + 1}.flac`, size: 31e6 + i * 1e6 }))
+        : kind === 'tv' ? [1, 2].flatMap((s) => Array.from({ length: 6 }, (_, i) => ({ name: `Season 0${s}/${base} - S0${s}E0${i + 1}.mkv`, size: 1.4e9 })))
+        : [{ name: `${base}.${kind === 'books' ? 'epub' : 'mkv'}`, size: kind === 'books' ? 2.1e6 : 18.4e9 }];
+      const format = { music: 'FLAC', books: 'EPUB' }[kind] || 'MKV';
+      return later({ id, title: base, added: 0, folder: `/Users/sam/Hobbies/${kind}/${id}`, files, size: files.reduce((t, f) => t + f.size, 0), format, art: window.__tidyCover(kind, id), cover: true, ...(kind === 'music' ? { lyrics: 9 } : {}) });
+    },
+    TidyItemCovers: (kind, ids) => { (M.tidyCoverCalls ??= []).push([kind, ids]); return later(Object.fromEntries(ids.map((id) => [id, window.__tidyCover(kind, id)]))); },
     // Overview's covers: M.tidyArt[kind] when set, else three made-up covers in the library's shape (none for comics).
     TidyArtwork: (kind) => later(M.tidyArt?.[kind] ?? (kind === 'comics' ? [] : [0, 1, 2].map((i) => {
       const sq = kind === 'music' || kind === 'audiobooks', w = 200, h = sq ? 200 : kind === 'games' ? (i === 1 ? 140 : 266) : 300, hues = [12, 205, 140, 280, 45, 330];

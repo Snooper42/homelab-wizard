@@ -12,6 +12,7 @@ import { busy, count, jobTitle, lib, mediaTypeOf, names, ORGANIZED, shown, size,
 import { Demoted, Elsewhere, Go, looks } from './shared';
 import { carryOn, InboxBar, installFix, JobBar, JobPanel, RunningCard, staleFlags } from './JobCards';
 import { ConfirmSheet } from './ConfirmSheet';
+import { ItemPage } from './ItemPage';
 import { needsFor, todosFor } from './todos';
 import { frontLead, Overview } from './Overview';
 import { LibraryTab } from './LibraryTab';
@@ -166,5 +167,5 @@ export function mountTidyMenu(el: Element, props: MenuProps) { render(<TidyMenu 
 
 /** Draws the screen into its box. */
 export function mountTidy(el: Element, props: TidyProps) { render(<TidyScreen {...props} />, el); }
-/** Draws the question sheet (closed until asked). */
-export function mountTidySheet(el: Element, c: TidyConfirm | null, close: () => void) { render(<ConfirmSheet c={c} close={close} />, el); }
+/** Draws the question sheet and an item's page (each closed until asked). */
+export function mountTidySheet(el: Element, c: TidyConfirm | null, close: () => void, page: Parameters<typeof ItemPage>[0]) { render(<><ConfirmSheet c={c} close={close} /><ItemPage {...page} /></>, el); }

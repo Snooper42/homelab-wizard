@@ -7,7 +7,8 @@ import { store } from '../store';
 import { navigate } from '../app';
 import { keepsTabs, tabChanged } from '../tabs';
 import { showSettings } from './settings';
-import { cliFlow } from './status';
+import type { OpenedItem } from '../tidy/ItemPage';
+import { cliFlow, statusData } from './status';
 import { $, errorText, go, remote, showError } from '../core';
 
 export const tidyData = store(() => go().TidyUp());
@@ -28,6 +29,15 @@ let showReview = false;
 let reviewing = false;
 const skip = new Set<number>();
 let confirm: TidyConfirm | null = null;
+// The film, album or book whose page is open, and the apps that open each library.
+let opened: OpenedItem | null = null;
+const opensWith: Record<string, string[]> = { movies: ['jellyfin', 'jellyfin-container'], tv: ['jellyfin', 'jellyfin-container'], music: ['navidrome'],
+  books: ['calibre-web', 'calibre-web-automated'], audiobooks: ['audiobookshelf'], podcasts: ['audiobookshelf'], comics: ['komga', 'kavita'], games: ['romm'] };
+const appsFor = (kind: string) => (opensWith[kind] || []).flatMap((id) => {
+  const a = statusData.value?.apps?.find((x) => x.id === id && x.state === 'running');
+  const url = a && (a.address ? 'https://' + a.address : a.url);
+  return a && url ? [{ id, name: a.name, url }] : [];
+});
 // A job this window didn't start (the agent's Collect, a terminal's run): followed every few seconds while it holds the lock.
 let running: library.TidyRunning | null = null;
 let following: number | undefined;
@@ -71,6 +81,14 @@ function draw() {
         Promise.resolve(go().TidyStopElsewhere(lock.pid, lock.start)).catch((e) => { stoppingElsewhere = ''; showError(e); draw(); });
       },
       ask: (c) => { confirm = c; drawSheet(); $('tidySheet').hidden = false; },
+      openItem: (kind, it) => {
+        opened = { kind, it, apps: appsFor(kind) };
+        drawSheet(); $('tidyItem').hidden = false;
+        // The apps' state isn't read yet when Library is the first screen opened: their buttons join once it is.
+        const at = opened;
+        if (!statusData.value) statusData.fresh(60_000).then(() => { if (opened === at) { at.apps = appsFor(kind); drawSheet(); } }, () => {});
+      },
+      covers: (kind, ids) => Promise.resolve(go().TidyItemCovers(kind, ids)),
       reveal: onHost ? undefined : (path) => { Promise.resolve(go().TidyReveal(path)).catch(showError); },
       copy: (text) => { Promise.resolve(window.runtime.ClipboardSetText ? window.runtime.ClipboardSetText(text) : navigator.clipboard.writeText(text)).catch(showError); },
       settings: (keys) => (keys?.length ? showSettings(keys) : navigate('settings')),
@@ -141,7 +159,11 @@ function follow() {
 }
 // Closing sets hidden only on an open sheet: the sheet calls this again once
 // it is hidden (its onClose), and setting hidden again would call it again.
-function drawSheet() { mountTidySheet($('tidySheetBox'), confirm, () => { const s = $('tidySheet'); if (!s.hidden) s.hidden = true; }); }
+function drawSheet() { mountTidySheet($('tidySheetBox'), confirm, () => { const s = $('tidySheet'); if (!s.hidden) s.hidden = true; }, {
+  o: opened, read: (kind, id) => Promise.resolve(go().TidyItem(kind, id)), open: (url) => { Promise.resolve(go().Open(url)).catch(showError); },
+  reveal: remote() ? undefined : (path) => { Promise.resolve(go().TidyReveal(path)).catch(showError); },
+  close: () => { const s = $('tidyItem'); if (!s.hidden) s.hidden = true; },
+}); }
 
 tidyData.watch(draw);
 // Back from installing a tool another way (Terminal, Calibre's installer): the checks are read again
