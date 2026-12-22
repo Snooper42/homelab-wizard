@@ -44,13 +44,15 @@ const popupsWhole = async () => {
   };
   // Menus behind a button.
   for (const btn of [...document.querySelectorAll('[aria-haspopup]')].filter(vis)) {
-    const pops = '[role=menu],[role=listbox],.menu,.sidemenulist';
+    // A button that opens a small panel (the calculator) says so: the panel is checked the same, but floats where it likes.
+    const panel = btn.getAttribute('aria-haspopup') === 'dialog';
+    const pops = '[role=menu],[role=listbox],.menu,.sidemenulist' + (panel ? ',[role=dialog]' : '');
     const before = new Set([...document.querySelectorAll(pops)].filter(vis));
     btn.scrollIntoView({ block: 'center' });
     btn.click(); await sleep(150);
     const menus = [...document.querySelectorAll(pops)].filter((m) => vis(m) && !before.has(m));
     if (!menus.length) out.push(`menu of "${name(btn)}": nothing opened`);
-    for (const m of menus) checkBox(`menu of "${name(btn)}"`, m, [...m.querySelectorAll('[role=menuitem],[role=option],button')].filter(vis), btn);
+    for (const m of menus) checkBox(`menu of "${name(btn)}"`, m, [...m.querySelectorAll('[role=menuitem],[role=option],button')].filter(vis), panel && m.matches('[role=dialog]') ? null : btn);
     document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); await sleep(80);
     if (btn.getAttribute('aria-expanded') === 'true') { btn.click(); await sleep(80); }
