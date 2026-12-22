@@ -2,7 +2,8 @@
 
 A game keeps its name as it is ("(USA)", "[!]": RomM reads them) and is never taken apart: a set (.cue with its .bin,
 an .m3u and its discs, a game with its updates) goes in whole, as the folder it came in. A download with a save or a
-BIOS in it is left as it is. One in already goes to the Trash; a different one by the same name waits in Needs a look.
+BIOS in it is left as it is. A Switch update or DLC on its own goes in its game's folder (games_switch.py). One in
+already goes to the Trash; a different one by the same name waits in Needs a look.
 """
 import filecmp
 import os
@@ -12,6 +13,7 @@ import uuid
 import zipfile
 from pathlib import Path
 
+import games_switch
 import media_common as mc
 
 mo = mc.mo
@@ -235,6 +237,8 @@ def _folder(item):
     slugs = set(games.values())
     if len(slugs) > 1:
         return Find(why="It has games for more than one system. Put each in a folder of its own.")
+    if slugs == {"switch"} and len(games) == len(files) and all(games_switch.look(f)[0] in games_switch.KINDS for f in games):
+        return Find(sorted(games.items()))  # updates and DLC without their game: each goes to it
     discs = {DISC_NO_RE.sub("", f.stem).casefold().strip() for f in files if f.suffix.lower() in SHEETS | SINGLE_DISC}
     if len(discs) > 1 and not any(f.suffix.lower() == ".m3u" for f in files):
         return Find(why="It has several games in it. Put each in a folder of its own.")
@@ -280,6 +284,41 @@ def room_for(path, folder):
     return mc.same_volume(path, at) or shutil.disk_usage(str(at)).free > size + 1024 ** 3
 
 
+NO_GAME = "It's %s for a Switch game that isn't in Games yet. It's filed once the game is."
+
+
+def with_its_game(f, folder):
+    """Where a Switch file goes: (its place, the game to put in a folder of its own first or None, why not)."""
+    kind, _ = games_switch.look(f)
+    if kind == "game":
+        own = folder / f.stem / f.name  # in already, in the folder an update gave it
+        return own if own.is_file() else folder / f.name, None, ""
+    hits = games_switch.games_of(f, folder)
+    if not kind:
+        if not hits:
+            return folder / f.name, None, ""
+        return None, None, "It may be an update for %s, or the whole game. Put it in the game's update folder if it's an update." % hits[0].stem
+    if not hits:
+        return None, None, NO_GAME % games_switch.KINDS[kind]
+    if len(hits) > 1:
+        return None, None, "It's %s, and Games has more than one %s for Switch." % (games_switch.KINDS[kind], hits[0].stem)
+    game = hits[0]
+    if game.parent != folder:
+        return game.parent / kind / f.name, None, ""
+    own = folder / game.stem
+    if own.exists():
+        return None, None, "It's %s for %s, and Games has a folder by that name without the game in it." % (games_switch.KINDS[kind], game.stem)
+    return own / kind / f.name, game, ""
+
+
+def game_came(item, why):
+    """Whether a Switch update left waiting for its game can be filed now."""
+    if why not in {NO_GAME % k for k in games_switch.KINDS.values()} or roms() is None:
+        return False
+    found = find(item)
+    return bool(found) and any(slug == "switch" and with_its_game(f, platform_dir(slug))[0] for f, slug in found.games)
+
+
 def file_games(found, apply):
     """Put a download's games in their platforms' folders. (all went, a result as the engines give it.)"""
     res = {"filed": [], "moved": [], "discarded": [], "why": found.why, "platforms": []}
@@ -288,26 +327,33 @@ def file_games(found, apply):
         return False, res
     for path, slug in found.games:
         folder = platform_dir(slug)
-        dest = folder / path.name
+        dest, loose, why = folder / path.name, None, ""
+        if slug == "switch" and path.is_file():
+            dest, loose, why = with_its_game(path, folder)
         if not apply:
-            ui.kv(path.name, "→ Games › %s" % PLATFORMS[slug][0])
+            ui.kv(path.name, why or "→ Games › " + " › ".join([PLATFORMS[slug][0]] + list(dest.relative_to(folder).parts[:-1])))
             continue
-        if dest.exists():
+        if why:
+            pass
+        elif dest.exists():
             if same(path, dest):
                 mc.trash(path)
                 res["discarded"].append(str(path))
                 ui.ok(mc.trash_words("%s is in Games already; the download went to %TRASH%") % path.name)
                 continue
-            res["why"] = "Games has a different %s for %s already." % (path.name, PLATFORMS[slug][0])
+            why = "Games has a different %s for %s already." % (path.name, PLATFORMS[slug][0])
         elif not room_for(path, folder):
-            res["why"] = "There isn't room for it on the games' drive."
+            why = "There isn't room for it on the games' drive."
         else:
             try:
+                if loose:
+                    mc.move_file(loose, folder / loose.stem / loose.name)
                 (move_whole if path.is_dir() else mc.move_file)(path, dest)
             except OSError as e:
-                res["why"] = "It couldn't be moved (%s)." % (e.strerror or e)
-        if res["why"]:
-            ui.warn("%s: %s" % (path.name, res["why"]))
+                why = "It couldn't be moved (%s)." % (e.strerror or e)
+        if why:
+            res["why"] = why
+            ui.warn("%s: %s" % (path.name, why))
             continue
         res["filed"].append(str(dest))
         res["moved"].append([str(path), str(dest)])
@@ -337,9 +383,17 @@ def put_back(moved):
     for src, at in ((Path(a), Path(b)) for a, b in moved):
         if not root or not mc.inside(at, [root]) or not mc.inside(src, mc.inbox_roots()):
             mc.die("%s can't be put back from here: it isn't from an inbox folder into Games" % at.name)
+        own = at.parent / at.stem
+        if not at.exists() and at.suffix.lower() in games_switch.EXT and (own / at.name).is_file() and len(list(own.iterdir())) == 1:
+            at = own / at.name  # a Switch game given a folder for an update that has gone again
         if not at.exists():
             continue
         dest = mc.unique_path(src)
         (move_whole if at.is_dir() else mc.move_file)(at, dest)
         back.append(str(dest))
+        if at.parent.name in games_switch.KINDS or at.parent == own:
+            try:
+                at.parent.rmdir()  # only when it's empty
+            except OSError:
+                pass
     return back

@@ -27,6 +27,8 @@ ARCADE = {"arcade", "mame", "fbneo", "fba", "neogeo", "neogeoaes", "neogeomvs", 
           "atomiswave", "model2", "model3", "mame-advmame", "mame-mame4all", "mame2003", "mame2010", "daphne"}
 PICTURES = {"media", "images", "videos", "manuals", "downloaded_images", "downloaded_media"}
 NAMELESS = re.compile(r"(side|disk|disc|track|part|tape|cd|game|rom)( ?\w)?$")
+# The folders RomM reads inside a game's own (docs.romm.app, Folder structure); games_file.py files updates and DLC in them.
+WITH_GAME = {"dlc", "hack", "manual", "mod", "patch", "update", "demo", "translation", "prototype"}
 UPDATE = re.compile(r"\bupd(ate)?\b|\bdlc\b|\[v(?!0\])\d+\]")
 
 
@@ -101,7 +103,12 @@ class Reader:
         """Whether a folder is one game as it is: a dump with its console's own layout, or a folder named as a game."""
         if ext(folder.name) in {"m3u", "cue", "ps3", "pc", "dos", "daphne", "scummvm", "psvita", "wiiu"}:
             return True
-        inside = {n.lower() for n in self.names(folder)}
+        names = self.names(folder)
+        if any(n.lower() in WITH_GAME and (folder / n).is_dir() for n in names):
+            loose = {title(stem(n)) for n in names if ext(n) in ROM and (folder / n).is_file() and not UPDATE.search(fold(n))}
+            if len(loose) == 1:
+                return True  # a game with its updates or DLC beside it
+        inside = {n.lower() for n in names}
         dump = {"ps3_game", "ps3_disc.sfb", "usrdir", "eboot.pbp", "eboot.bin", "default.xex", "default.xbe", "sce_sys"}
         return bool(inside & dump) or {"code", "content", "meta"} <= inside or any(ext(n) in ("scummvm", "svm") for n in inside)
 

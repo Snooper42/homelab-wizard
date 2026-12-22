@@ -3,12 +3,14 @@ import { openContextMenu, type ContextEntry } from '../parts/ContextMenu';
 import { financesData, openFinanceForm, toggleHideAmounts } from '../screens/finances';
 import { navigate, reloadScreen } from '../app';
 import { $, $$, onPhone } from '../core';
+import { editSide } from '../parts/sideOrder';
 
 /** Opens screen, then runs fn once it shows. */
 const on = (screen: string, fn: () => void) => () => { navigate(screen); fn(); };
 
-/** The items for a screen's menu, as things are now. */
-export function navItems(screen: string): ContextEntry[] {
+/** The items for a screen's menu, as things are now: its own, then the sidebar's. */
+export const navItems = (screen: string): ContextEntry[] => [...screenItems(screen), '-', { label: 'Customize sidebar', run: on(screen, () => editSide(true)) }];
+function screenItems(screen: string): ContextEntry[] {
   const again = { label: 'Check again', run: on(screen, () => reloadScreen()) };
   if (screen === 'status') {
     const items: ContextEntry[] = [again, '-', { label: 'Update all apps…', run: on('status', () => $('updateAll').click()), disabled: ($('updateAll') as HTMLButtonElement).disabled }];

@@ -114,6 +114,27 @@ class Organize(Base):
         with self.assertRaisesRegex(mc.Expected, "nothing to undo"):
             go.Organizer().undo(True)
 
+    def test_a_game_with_its_updates_and_dlc_in_folders_is_in_place(self):
+        # As the inbox files them, and RomM's own layout: a game, with folders for what goes with it.
+        self.put("switch/Super Mario/Super Mario.nsp")
+        self.put("switch/Super Mario/update/Patch 3.nsp")
+        self.put("switch/Super Mario/dlc/Bee Suit.nsp")
+        self.put("snes/Zelda/Zelda (USA).sfc")
+        self.put("snes/Zelda/hack/Parallel Worlds.sfc")
+        before = self.tree()
+        _, plan = self.file_them()
+        self.assertEqual((plan.games, plan.reader.look, self.tree()), ([], [], before))
+        # In a series' folder, each goes up whole; a series with a folder of hacks isn't taken for one game.
+        self.put("switch/Metroid/Dread/Dread.nsp")
+        self.put("switch/Metroid/Dread/dlc/Art.nsp")
+        self.put("gba/Kirby/Kirby One.gba")
+        self.put("gba/Kirby/Kirby Two.gba")
+        self.put("gba/Kirby/hack/Kirby Three.gba")
+        self.file_them()
+        now = self.now()
+        for f in ("switch/Dread/Dread.nsp", "switch/Dread/dlc/Art.nsp", "gba/Kirby One.gba", "gba/Kirby Two.gba"):
+            self.assertIn(f, now)
+
     def test_sets_stay_whole(self):
         self.put("psx/RPG/FF7 (Disc 1).cue", 'FILE "FF7 (Disc 1).bin" BINARY\n')
         self.put("psx/RPG/FF7 (Disc 1).bin")
