@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"runtime"
 	"strings"
 	"time"
 
@@ -189,7 +190,7 @@ func (f *fixRun) find(ctx context.Context) error {
 		}
 	}
 	home, _ := os.UserHomeDir()
-	f.low = jobscmd.AnyLow(cli.CheckDisks(diskspace.Locations(f.h.Root, home, f.h.EnvMap())))
+	f.low = jobscmd.AnyLow(cli.CheckDisks([]diskspace.Location{{Name: "images", Path: imagesPath(runtime.GOOS, home, "/var/lib/docker")}}))
 	if l, err := f.h.Jobs().Scheduler(); err == nil {
 		for _, j := range jobscmd.Jobs() {
 			if !l.Status(j.Label).Loaded {
@@ -207,6 +208,19 @@ func (f *fixRun) find(ctx context.Context) error {
 		}
 	}
 	return nil
+}
+
+// imagesPath is a folder on the disk the engine keeps its images on: its own
+// on Linux, else the home folder (OrbStack and Docker Desktop, and a
+// rootless engine). Only that disk gains from removing images: a media drive
+// getting full was offered it, and still full after (the owner, Dec 21).
+func imagesPath(system, home, engine string) string {
+	if system == "linux" {
+		if fi, err := os.Stat(engine); err == nil && fi.IsDir() {
+			return engine
+		}
+	}
+	return home
 }
 
 // makePlan says what will be fixed; false when nothing needs it.

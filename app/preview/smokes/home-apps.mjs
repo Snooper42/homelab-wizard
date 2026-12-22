@@ -559,7 +559,12 @@ export const homeAppsSmokes = [
   // As each system, and on the phone: the sheet's place is the same rule everywhere, so each must hold still.
   ...[['Mac', { platform: 'MacIntel' }], ['Windows', { platform: 'Win32' }], ['Linux', { platform: 'Linux x86_64' }]].map(([sys, mock]) => ({ name: `Update apps holds still, ${sys}: the window does not move as rows come, nothing to cancel while it runs, Status waits behind it`, screen: 'status', mock, run: async (page) => {
     // Fourteen apps, as an update of a whole homelab gives.
-    await page.evaluate(() => { window.__MOCK.jobApps = { 'update-all': window.__MOCK.catalog.apps.slice(0, 14).map((a) => a.id) }; });
+    // Each on the list as Update ready: only those have a row while their images are fetched.
+    await page.evaluate(() => {
+      const apps = window.__MOCK.catalog.apps.slice(0, 14);
+      window.__MOCK.jobApps = { 'update-all': apps.map((a) => a.id) };
+      window.__MOCK.updatePlan = { apps: apps.map((a) => ({ id: a.id, name: a.name, news: '', image: 'ready' })), held: [] };
+    });
     await page.click('#updateAll');
     await page.waitForSelector('#cliActions button:has-text("Update all")', { timeout: 5000 });
     const top = () => page.evaluate(() => Math.round(document.getElementById('cliPanel').getBoundingClientRect().top));

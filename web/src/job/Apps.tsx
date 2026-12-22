@@ -21,6 +21,8 @@ export function overall(apps: progress.Update[]): number {
 function Mark({ u }: { u: progress.Update }) {
   if (u.failed) return <span class="jobmark bad" aria-hidden="true">!</span>;
   if (u.done) return <span class="jobmark ok" aria-hidden="true">✓</span>;
+  // Its new version is here and nothing happens to it until its turn: no turning ring.
+  if (u.stage === 'downloaded') return <span class="jobmark here" aria-hidden="true">↓</span>;
   return <span class="jobmark busy" aria-hidden="true" />;
 }
 
@@ -33,7 +35,7 @@ export function JobApps({ apps }: { apps: progress.Update[] }) {
           <Mark u={u} />
           <AppMark id={u.app} name={u.name} icon="" small />
           <span class="jobname">{u.name}</span>
-          <span class="jobwords" title={u.words}>{u.failed ? `Couldn’t finish: ${u.words}` : u.words}</span>
+          <span class="jobwords" title={u.failed ? u.words : undefined}>{u.failed ? `Couldn’t finish: ${u.words}` : u.words}</span>
           <span class={'jobappbar' + (!u.done && u.percent < 0 ? ' moving' : '')} role="progressbar" aria-label={u.name}
             aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share(u) * 100)}>
             <span style={{ width: `${Math.round(share(u) * 100)}%` }} />
