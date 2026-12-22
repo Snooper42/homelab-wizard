@@ -50,7 +50,7 @@ By hand: `homelab finances bank` says how many would come in, and `--apply` brin
 
 ## Plaid
 
-For a bank SimpleFIN can't read (`internal/plaid`), from Terminal on the computer:
+For a bank SimpleFIN can't read (`internal/plaid`). In the app, on the computer: Finances › Transactions › **From the bank** › **Your banks** › *Plaid* takes the keys, connects a bank in the browser, and has **Reconnect** on one that wants a sign-in. Or from Terminal:
 
 1. Make a Trial plan at dashboard.plaid.com and put its **production** keys in `.env`: `PLAID_CLIENT_ID` and `PLAID_SECRET`.
 2. `./homelab finances plaid connect` prints the address of Plaid's sign-in page: open it and sign in to the bank there. The command waits up to 30 minutes; if it was stopped, run it again and it picks the sign-in up.
