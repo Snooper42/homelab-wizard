@@ -290,6 +290,7 @@ services:
       goes_with:
         calibre-web: "Finds the e-books and audiobooks you want, for the library Calibre-Web reads."
       memory: 150
+      releases: linuxserver/docker-lazylibrarian
       name: LazyLibrarian
       category: media-automation
       description: E-book and audiobook automation

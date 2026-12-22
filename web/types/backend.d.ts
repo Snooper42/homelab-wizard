@@ -163,6 +163,7 @@ declare namespace api {
     newest?: string;
     releases?: number;
     page?: string;
+    image?: string;
   }
   interface UpdatePlan {
     apps: api.UpdateApp[];

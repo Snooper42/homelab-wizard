@@ -25,4 +25,13 @@ type UpdateApp struct {
 	Releases int `json:"releases,omitempty"`
 	// Page is its project's releases page.
 	Page string `json:"page,omitempty"`
+	// Image is what its registry says, whatever its releases do: ImageReady (a pull brings another image than the one it
+	// runs), ImageCurrent (the same one), or "" (the registry didn't answer, or the image is built here).
+	Image string `json:"image,omitempty"`
 }
+
+// What UpdateApp.Image says.
+const (
+	ImageReady   = "ready"
+	ImageCurrent = "current"
+)
