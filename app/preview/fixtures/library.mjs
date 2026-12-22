@@ -22,7 +22,7 @@ const tidy = {
     { kind: 'books', folder: '/Volumes/Hobbies/Books', found: true, stage: 'reviewed', freed: 0, inUse: 'its review waits on you', size: 12e9, last: { review: tidyRun('review', 1, { books: 412, changes: 3, held: [77] }) } },
     { kind: 'movies', folder: '/Volumes/Hobbies/movies', found: true, stage: 'scanned', freed: 412e9, counts: { lean: 310, bloated: 42, queued: 3 }, waiting: 1, size: 1.4e12, shrinking, inUse: 'it is being shrunk',
       last: { scan: tidyRun('scan', 3, { files: 355, bloated: 45, saving: 380e9, reasons: { 'video is H264': 41, 'uncompressed or lossless audio': 12, '2 extra audio tracks': 9 } }),
-        'genre-counts': tidyRun('genre-counts', 3, { items: 352, unplaced: 0, source: 'Jellyfin', genres: { Drama: 88, Action: 71, Comedy: 60, Thriller: 52, 'Science Fiction': 38, Animation: 24, Horror: 12, Documentary: 7 } }) } },
+        'genre-counts': tidyRun('genre-counts', 3, { items: 352, unplaced: 0, each: true, source: 'Jellyfin', genres: { Drama: 88, Action: 71, Comedy: 60, Thriller: 52, 'Science Fiction': 38, Animation: 24, Horror: 12, Documentary: 7 } }) } },
     { kind: 'tv', folder: '/Volumes/Hobbies/tv', found: true, stage: 'new', freed: 0, size: 820e9 },
     { kind: 'audiobooks', folder: '/Volumes/Hobbies/audiobooks', found: false, stage: 'new', freed: 0 },
     // Comics: no folder yet (it comes with Komga or Kavita), never used, so nothing asks about it.

@@ -1,7 +1,5 @@
 
 .fin { display:flex; flex-direction:column; gap:16px; }
-#finRoot > .seg { margin:0 0 16px; }
-#finRoot .fx-subtabs { margin:-8px 0 16px; }
 .finbody .tiles { margin:0; grid-template-columns:repeat(4, minmax(0,1fr)); }
 #finRoot .money small { font-size:.62em; opacity:.6; }
 #finRoot :is(.money, .num, .amt, .v, .after).warn { color:var(--warn); }

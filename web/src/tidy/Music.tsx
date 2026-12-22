@@ -17,16 +17,20 @@ const STEPS: [string, string][] = [['scan', 'Scanned'], ['run', 'Built'], ['fina
 const STAGES = ['new', 'scanned', 'built', 'swapped', 'verified', 'freed'];
 const NEXT = ['Scan', 'Build a tidy copy', 'Swap it in', 'Check nothing went missing', 'Free the old library'];
 
-/** The swap's five steps in one line: each done one with a tick (when, on hover), the next named with its button. */
+/** The swap's five steps in one line: the next one named with its button, and a bar in five parts, the done ones filled
+ * (which, and when, on hover). */
 function SwapBar({ l, step, job }: { l: library.TidyLibrary; step?: Todo; job: TidyJob | null }) {
   const at = Math.max(0, STAGES.indexOf(l.stage));
   return (
-    <div class="tidyswap" role="group" aria-label="The clean-up, step by step">
-      {STEPS.slice(0, at).map(([action, label]) => {
-        const r = last(l, action);
-        return <span key={label} class="tidyswapstep done" title={r ? ago(r.at) : undefined}><span class="tidyswapnum" aria-hidden="true">✓</span>{label}</span>;
-      })}
-      <span class="tidyswapstep now"><span class="tidyswapnum" aria-hidden="true">{at + 1}</span><span><strong>{NEXT[at]}</strong><span class="muted"> · Step {at + 1} of 5</span></span></span>
+    <div class="tidyswap tidyswapbar" role="group" aria-label="The clean-up, step by step">
+      <span class="tidyswapnow"><strong>{NEXT[at]}</strong><span class="muted">Step {at + 1} of 5</span></span>
+      <ol class="tidyswapsteps">
+        {STEPS.map(([action, label], i) => {
+          const r = i < at ? last(l, action) : undefined;
+          const said = i < at ? `${label}${r ? ` ${ago(r.at)}` : ''}` : i === at ? `Next: ${NEXT[i]}` : NEXT[i];
+          return <li key={action} class={i < at ? 'done' : i === at ? 'now' : undefined} title={said}><span class="sr">{said}</span></li>;
+        })}
+      </ol>
       {step?.go && <span class="tidyswapgo">{step.go.onHost ? <OnHost /> : <Go label={step.go.label} job={job} onClick={step.go.run} />}</span>}
     </div>
   );

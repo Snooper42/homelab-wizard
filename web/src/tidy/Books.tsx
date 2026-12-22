@@ -1,5 +1,5 @@
 // Books in Music's shape (the owner's pick, Dec 20): the books review as one line across the top that opens into its
-// changes (Apply, and Undo once applied, exactly as before: only where they sit moved), then To do, Genres and Recently
+// changes (Apply, and Undo once applied, exactly as before: only where they sit moved), then To do and Recently
 // done folded to a line each, then every book in a table (cover, title, author, formats, size). The table steps aside
 // while the review is open, so the review has the page.
 import { useEffect, useState } from 'preact/hooks';
@@ -13,7 +13,6 @@ import { Go, LibIcon, OnHost } from './shared';
 import { Fold, FoldRow } from './Fold';
 import type { Todo } from './todos';
 import { DoneWidget } from './widgets';
-import { GenresFold } from './Video';
 import { ItemTable } from './Table';
 
 const fieldNames: Record<string, string> = { title: 'Title', series: 'Series', series_index: 'Number', publisher: 'Publisher', tags: 'Genre' };
@@ -84,7 +83,6 @@ export function BooksPage({ l, d, job, act, rows, look, listing, applied, review
               end={<>{t.also && <button type="button" class="small" onClick={t.also.run}>{t.also.label}</button>}{t.go && (t.go.onHost ? <OnHost /> : <Go label={t.go.label} primary={!open && t === main} job={job} onClick={t.go.run} />)}</>} />)}
           </Fold>
         )}
-        <GenresFold l={l} d={d} />
         <DoneWidget d={d} job={job} act={act} kind="books" boxed max={6} />
       </div>
       {!(open && review && !applied && review.length) && (

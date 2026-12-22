@@ -1244,6 +1244,10 @@ declare namespace library {
     games: number;
     size?: number;
   }
+  interface TidyGenre {
+    name: string;
+    count: number;
+  }
   interface TidyInbox {
     folders: string[];
     gone?: string[];
@@ -1292,6 +1296,7 @@ declare namespace library {
     size: number;
     format?: string;
     lyrics?: number;
+    art?: string;
   }
   interface TidyItemFile {
     name: string;
@@ -1301,6 +1306,7 @@ declare namespace library {
     kind: string;
     total: number;
     items: library.TidyItem[];
+    genres?: library.TidyGenre[];
   }
   interface TidyLibrary {
     kind: string;
@@ -1949,6 +1955,7 @@ interface Backend {
     TidyFindAlbums(arg1: string, arg2: string): Promise<media.Album[]>;
     TidyFindTitles(arg1: string, arg2: string): Promise<media.Title[]>;
     TidyItem(arg1: string, arg2: string): Promise<library.TidyItemDetail>;
+    TidyItemCovers(arg1: string, arg2: string[]): Promise<Record<string, string>>;
     TidyItems(arg1: string, arg2: string, arg3: string, arg4: number, arg5: number, arg6: string): Promise<library.TidyItems>;
     TidyLock(): Promise<library.TidyRunning>;
     TidyPickFolder(): Promise<string>;

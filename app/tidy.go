@@ -153,6 +153,11 @@ func (a *App) TidyItem(kind, id string) (library.TidyItemDetail, error) {
 	return library.Item(a.root, kind, id)
 }
 
+// TidyItemCovers are items' small covers as data: URLs, by ID: this window asks /covers/ instead; a mirror and a phone ask this.
+func (a *App) TidyItemCovers(kind string, ids []string) map[string]string {
+	return library.ItemCovers(a.root, kind, ids)
+}
+
 // coverFiles serves an item's cover as a small file (/covers/{kind}/{id}), made once into the
 // cache folder and read from there, so the window holds only the covers it shows. A mirror (this
 // window showing another computer) has none: the host's files aren't here.
