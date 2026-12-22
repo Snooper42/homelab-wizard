@@ -192,7 +192,7 @@ jobs:
   phone-finance-framework:
     needs: changes
     if: needs.changes.outputs.phonefinance == 'true'
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -224,7 +224,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest]
+        # macOS 15, which releases are built on: GitHub has had no
+        # macos-latest runner to give for hours at a time.
+        os: [macos-15, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
