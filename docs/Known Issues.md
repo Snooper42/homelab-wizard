@@ -119,6 +119,11 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0103 | The finished install's Ready card, and the sign-in sheet without Update apps' rows, not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0102 | Update apps fetching first and touching only the apps with a new image, and Home's cards when a figure can't be read, not yet seen on the real Mac | Medium | MERGED |
 | ISSUE-0101 | Library's Podcasts page not yet seen with the real Mac's podcasts folder and Audiobookshelf | Low | MERGED |
+
+Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table above takes the system side's (Lane A, ISSUE-0104 to 0199):
+
+| ID | Title | Severity | Status |
+|---|---|---|---|
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0200 | slskd's folder in Needs you, and each album in the apps' folders filed by itself, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
@@ -280,11 +285,6 @@ The bank was read only by hand. Now the computer's timetable reads it once a day
 The inbox took each folder directly in downloads for one download, the apps' own included. `soulseek`, held for DroppedNeedle, stood in *Needs you* after half an hour, and `droppedneedle`, with every album in it, was filed as one: an album that couldn't be filed held up the rest, and once all of it was filed the folder itself was removed. Now the homelab lists the apps' folders (`AppFolders`, `internal/media/settings.go`) and the sweep looks inside them (`downloads_in`, `tools/media/inbox_classify.py`); no answer in Needs a look acts on one whole. Proved with temporary folders only (`InboxAppFolders`).
 
 **Verify on the Mac** (from the first release after 0.61.0): in the homelab folder, `./homelab media inbox --apply`, then `python3 -c 'import json; print([n["name"] for n in json.load(open("data/media-needs.json")) if n["name"] in ("soulseek","droppedneedle")])'` prints `[]`; `ls -d "$(grep '^DOWNLOADS_ROOT=' .env | cut -d= -f2)/soulseek"` prints the folder; Library's *Needs you* has no *soulseek* row.
-
-Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table above takes the system side's (Lane A, ISSUE-0104 to 0199):
-
-| ID | Title | Severity | Status |
-|---|---|---|---|
 
 ---
 
