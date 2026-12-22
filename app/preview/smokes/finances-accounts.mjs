@@ -13,6 +13,8 @@ export const financesAccountsSmokes = [
     const every = (await names()).length;
     await pick(first.name);
     if ((await names()).join() !== 'Fidelity 401(k)') throw new Error(`${first.name}'s: ${await names()}`);
+    const table = await page.locator('#finRoot .finpost tbody th strong').allTextContents();
+    if (table.join() !== 'Fidelity 401(k)') throw new Error(`${first.name}'s, paycheck by paycheck: ${table}`);
     await pick('Shared');
     if ((await names()).length !== every - 2) throw new Error(`shared: ${await names()}`);
     await pick(second.name);

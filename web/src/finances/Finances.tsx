@@ -210,7 +210,7 @@ function FinancesScreen({ v, ledger, error, retry, tab, setTab, sel, pick, setSi
         page: <Pay v={v} L={L} edit={may(edit)} saveSettings={may(saveSettings)} keep={may(keep)} calendar={may(calendar)} tryChange={may(() => edit('whatif'))} /> },
       account: { page: <AccountPage v={v} L={L} ledger={ledger} id={id} done={() => setTab('accounts')} edit={may(() => edit('account', id))} update={may(() => edit('balances', id))} toTx={toTx} editTx={may(editAs)} saveLedger={may(saveLedger)} keep={may(keep)} /> },
       accounts: { page: <AccountsPage v={v} L={L} ledger={ledger} open={(id) => setTab('account:' + id)} add={may(() => edit('account'))} update={may((id: string) => edit('balances', id))}
-        ahead={<PostPayWidget v={v} L={L} sel={Math.min(Math.max(0, sel), v.periods.length - 1)} pick={pick} update={may(() => edit('balances'))} />} /> },
+        ahead={(shown) => <PostPayWidget v={shown} L={L} sel={Math.min(Math.max(0, sel), v.periods.length - 1)} pick={pick} update={may(() => edit('balances'))} />} /> },
       worth: { page: <NetWorth v={v} L={L} edit={may(edit)} open={(id) => setTab('account:' + id)} keep={may(keep)} group={group} setGroup={setGroup} /> },
       investments: { page: <InvestmentsPage v={v} ledger={ledger} keep={may(keep)} invest={may(investments)} open={(id) => setTab('account:' + id)} add={may(() => edit('account'))} /> },
       goals: { page: <GoalsPage v={v} L={L} edit={may(editAs)} keep={may(keep)} tryChange={may(() => edit('whatif'))} /> },

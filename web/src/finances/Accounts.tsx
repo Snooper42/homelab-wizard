@@ -22,8 +22,8 @@ export interface AccountsProps {
   open: (id: string) => void;
   /** Add an account; none on a phone allowed only to look. */
   add?: () => void;
-  /** Under the list: every account paycheck by paycheck. */
-  ahead?: ComponentChildren;
+  /** Under the list: the accounts shown, paycheck by paycheck. */
+  ahead?: (shown: finance.View) => ComponentChildren;
   /** Types one account's balance in again (its Update); none on a phone allowed only to look. */
   update?: (id: string) => void;
 }
@@ -50,7 +50,7 @@ export function AccountsPage({ v, ledger, open, add, ahead, update }: AccountsPr
             <Rows kind="fx-rows">{g.accounts.map((a) => <AccountRow key={a.id} v={v} a={a} all={all} open={open} update={update} />)}</Rows>
           </Widget>
         ))}
-        {ahead}
+        {ahead?.(shown)}
       </div>
     </div>
   );
