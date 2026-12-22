@@ -214,7 +214,7 @@
 #tidy .tidylibs .catfind { background:var(--sunken); border-color:var(--line-strong); padding:5px 10px; }
 @media (max-width: 480px) { #tidy .tidylibs .catfind { width:12em; } }
 /* New: a row of covers, all one height (an album's is square), sliding when there are more than fit. */
-#tidy .tidynew ul { list-style:none; display:flex; gap:14px; margin:10px -20px 8px 0; padding:3px 20px 3px 0; overflow-x:auto; scrollbar-width:none; }
+#tidy .tidynew ul { list-style:none; display:flex; gap:14px; margin:10px -4px 8px; padding:3px 4px; overflow-x:auto; scrollbar-width:none; }
 #tidy .tidynew ul::-webkit-scrollbar { display:none; }
 #tidy .tidynew li { flex:none; width:72px; }
 #tidy .tidynew li:is(.music, .audiobooks) { width:108px; }
