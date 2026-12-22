@@ -211,11 +211,9 @@ html:not(.kiosk) #finRoot .card .menuwrap { display:inline-block; }
 .fx-monthbills .fx-stats { grid-template-columns:repeat(2, minmax(0, 1fr)); }
 .fx-goesbackform input[type=date] { font:inherit; min-height:32px; padding:4px 8px; border:1px solid var(--line-strong); border-radius:8px; background:var(--panel); color:var(--text); }
 /* A phone's top: Add beside the title, not on a line of its own. */
-.header .fx-addwhat { display:none; }
 #finRoot .header { align-items:center; }
 #finRoot .header > :first-child { flex:1 1 7em; min-width:0; }
 #finRoot .header .fx-headtools { align-self:center; }
-.fx-addwhat { white-space:pre; }
 /* Whose pay: its pencil beside the name on a phone too, the words under the name breaking instead. */
 :is(#finRoot, #tidyRoot) .card.fx-widget.fx-person > .row { flex-wrap:nowrap; }
 .fx-person > .row > :first-child { min-width:0; }

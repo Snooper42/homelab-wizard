@@ -228,7 +228,7 @@ function FinancesScreen({ v, ledger, error, retry, tab, setTab, sel, pick, setSi
     return <>{!compact && !ro && p.cards && <PageCards>{p.cards}</PageCards>}{p.page}</>;
   };
   // A phone's says Add alone, beside the title; what it adds is its name to a screen reader, and the page it is on.
-  const addBtn = <button class="btn fx-primary" aria-label={compact ? label : undefined} onClick={() => edit(what)} disabled={!v} title={what === 'transaction' ? 'Add a transaction (N)' : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>{label.split(' ')[0]}<span class="fx-addwhat"> {label.split(' ').slice(1).join(' ')}</span></button>;
+  const addBtn = <button class="btn fx-primary" aria-label={compact ? label : undefined} onClick={() => edit(what)} disabled={!v} title={what === 'transaction' ? 'Add a transaction (N)' : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>{compact ? label.split(' ')[0] : label}</button>;
   const addSplit = <div class="toolbar fx-addsplit">{addBtn}<MenuButton cls="btn fx-primary fx-addmore" disabled={!v} menuLabel="Add and more"
               title="Add something else, update balances, or export"
               label={null}

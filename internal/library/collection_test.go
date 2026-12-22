@@ -453,6 +453,22 @@ func TestItemsByPictureCoverAndUnreadable(t *testing.T) {
 	}
 }
 
+func TestItemsGamesByPlatform(t *testing.T) {
+	root, media := collectionHome(t)
+	for _, g := range []string{"snes/Zelda.sfc", "snes/Mario.sfc", "gba/Emerald.gba"} {
+		touch(t, filepath.Join(media, "games", "roms", filepath.FromSlash(g)), time.Hour)
+	}
+	got, err := Items(root, Games, "", "title", "platform:snes", 0, 10)
+	if err != nil || got.Total != 2 || got.Items[0].Title != "Mario" || !slices.Equal(got.Filters, []TidyFilter{{"platform:gba", 1}, {"platform:snes", 2}}) {
+		t.Errorf("%+v %v", got, err)
+	}
+	for _, none := range []string{"platform:", "platform:sne", "platform:.."} {
+		if got, _ := Items(root, Games, "", "", none, 0, 10); got.Total != 0 {
+			t.Errorf("%q: %+v", none, got.Items)
+		}
+	}
+}
+
 func TestPictureOf(t *testing.T) {
 	for h, want := range map[int]string{0: "", 2160: "4K", 1600: "4K", 1080: "1080p", 800: "1080p", 720: "720p", 534: "720p", 576: "SD", 480: "SD"} {
 		if got := pictureName(h); got != want {

@@ -129,6 +129,9 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0215 | Free software in Home › Subscriptions, not yet seen with the owner's own programs | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0216 | A book from Downloads added by Calibre-Web, not yet seen with the real one | Medium | MERGED |
 | ISSUE-0217 | The calculator, not yet seen on the Mac | Low | MERGED |
+| ISSUE-0218 | Reports for any dates, rules, past budgets and the month's bills, not yet seen on the real plan | Low | MERGED |
+| ISSUE-0219 | Moving in from Monarch, Mint or YNAB with one file, not yet run on a real export | Low | MERGED |
+| ISSUE-0220 | Library's New row, search, picture sizes and videos that won't open, not yet seen on the real drive | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -225,6 +228,49 @@ Seen only in a test browser. On the Mac:
 3. In Finances, *Add a transaction*, type `12.50+30` as the amount and save: the transaction is **$42.50**.
 
 Receipt: `ISSUE-0217: 72.5 yes/no, pasted yes/no, $42.50 yes/no`
+
+## ISSUE-0218: Reports for any dates, rules, past budgets and the month's bills, not yet seen on the real plan
+
+Built and tested against made-up plans only.
+
+**On the Mac**, once a release has it:
+
+1. Finances › Reports: pick *Custom* dates and one account. The figures change, and *What changed* names what went up or down.
+2. Finances › Transactions: type `>100` in the search. Only amounts over $100 are listed. The month menu lists each year.
+3. Select two transactions, **Add tag…**, then **Undo**: the tag goes on both and comes off both.
+4. Transactions › *Manage* › *Rules*: add one for a payee with an amount, and look at how many past transactions it says it changes before saving. **Undo** puts them back.
+5. Budgets: go back a month. It shows that month's spending against its budgets.
+6. Finances › Bills & paychecks: the top says what this month's bills come to, what's paid and what's left. Compare it with one bill you know was paid.
+
+Receipt: `ISSUE-0218: reports yes/no, >100 yes/no, tag and undo yes/no, rule count right yes/no, last month's budgets right yes/no, month's bills right yes/no`
+
+## ISSUE-0219: Moving in from Monarch, Mint or YNAB with one file, not yet run on a real export
+
+Read from made-up exports in the columns Monarch, Mint and YNAB document; never a real one.
+
+**On the Mac**, once a release has it, and only if you have an export from another app:
+
+1. Finances › Transactions › **Import a file**, and choose the CSV. It lists each account in the file, what it is, how many transactions and their dates. Nothing has been added yet.
+2. Match an account you already have to it, or leave it as a new one; set one you don't want to *Leave out*.
+3. Bring them in, and look at one account's balance and a transfer between two of them: the transfer is there once.
+4. **Undo** takes all of it out again.
+
+Receipt: `ISSUE-0219: from ___, accounts found ___ of ___, transfers once yes/no, undo yes/no`
+
+## ISSUE-0220: Library's New row, search, picture sizes and videos that won't open, not yet seen on the real drive
+
+Tested with made-up folders. Three things only the Mac can show: the date a folder was made (*New* and the newest-first order use it, so a film that was shrunk isn't new again), real covers from Jellyfin and inside songs, and ffprobe on a video that won't open.
+
+**On the Mac**, once a release has it, with the media drive plugged in:
+
+1. Open Library. *New* shows covers of what came in the last month, sharp, the newest first. A film that was only shrunk lately isn't among them.
+2. Type part of a title in *Find anything*: it lists what each library has.
+3. Library › Movies: scan once (**More › Scan again**). The table has a *Picture* column, and the menu by the genres offers 4K, 1080p and the like, with how many.
+4. If the menu offers *Won't open*, play one of those in Jellyfin.
+5. Open a show that *Missing episodes* lists: its page says which, by season.
+6. Library › Podcasts on the phone: each row has its podcast's name.
+
+Receipt: `ISSUE-0220: New right yes/no, covers sharp yes/no, find yes/no, Picture column yes/no, won't open: ___ (and does it play), missing episodes right yes/no, podcasts named yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

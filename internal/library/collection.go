@@ -170,7 +170,7 @@ func collectionFolder(root, kind string) (string, error) {
 // narrows films and shows: "could" (some video could shrink), "shrinking" (with Tdarr now),
 // "missing" (a show the last TV scan found episodes missing from); and films, shows and books by
 // genre: "genre:Drama", or "genre:" for those with none. Any library: "nocover"; music, "nolyrics" (a song
-// checked and without); films and shows, "quality:4K" and the like, and "unreadable". Two at once with a "|"
+// checked and without); films and shows, "quality:4K" and the like, and "unreadable"; games, "platform:snes". Two at once with a "|"
 // between: "genre:Drama|quality:4K". "" is all.
 func Items(root, kind, query, sortBy, only string, offset, limit int) (TidyItems, error) {
 	folder, err := collectionFolder(root, kind)
@@ -216,6 +216,9 @@ func Items(root, kind, query, sortBy, only string, offset, limit int) (TidyItems
 		case "missing":
 			return missing[it.ID] || missing[it.Title]
 		}
+		if p, ok := strings.CutPrefix(what, "platform:"); ok {
+			return p != "" && kind == Games && strings.HasPrefix(it.ID, p+"/")
+		}
 		if q, ok := strings.CutPrefix(what, "quality:"); ok {
 			return q != "" && it.Quality == q
 		}
@@ -233,6 +236,10 @@ func Items(root, kind, query, sortBy, only string, offset, limit int) (TidyItems
 		}
 		return true
 	}
+	ways := narrows
+	if kind == Games {
+		ways = platformsOf(all)
+	}
 	counts := map[string]int{}
 	var match []TidyItem
 	for _, it := range all {
@@ -246,7 +253,7 @@ func Items(root, kind, query, sortBy, only string, offset, limit int) (TidyItems
 		if kind == "music" && len(it.tracks) > 0 {
 			it.Lyrics, it.LyricsKnown = lyricsOf(it.tracks, words)
 		}
-		for _, what := range narrows {
+		for _, what := range ways {
 			if is(it, what) {
 				counts[what]++
 			}
@@ -262,7 +269,7 @@ func Items(root, kind, query, sortBy, only string, offset, limit int) (TidyItems
 	limit = max(1, min(limit, 200))
 	offset = max(0, offset)
 	out := TidyItems{Kind: kind, Total: len(match), Items: []TidyItem{}, Genres: genreList(all, genres)}
-	for _, what := range narrows {
+	for _, what := range ways {
 		// Every one of them, it narrows nothing (no covers in a library whose folders keep none).
 		if counts[what] > 0 && counts[what] < len(all) {
 			out.Filters = append(out.Filters, TidyFilter{Only: what, Count: counts[what]})
@@ -445,6 +452,18 @@ func videoFiles(dir string, depth int) (paths []string, size int64, links int) {
 // narrows is what a library's menu narrows it to beside its genres, in its order. What could shrink, what's shrinking
 // and the missing episodes aren't in it (the owner, Dec 20): To do, the line over it and their own fold say those.
 var narrows = []string{"quality:4K", "quality:1080p", "quality:720p", "quality:SD", "nolyrics", "nocover", "unreadable"}
+
+// platformsOf is each platform there are games for, as Items narrows by it, by folder.
+func platformsOf(games []TidyItem) []string {
+	var out []string
+	for _, g := range games {
+		if p, _, ok := strings.Cut(g.ID, "/"); ok && !slices.Contains(out, "platform:"+p) {
+			out = append(out, "platform:"+p)
+		}
+	}
+	slices.Sort(out)
+	return out
+}
 
 // videoRecord is the film or TV engine's record: its word on each video it has read (lean, bloated, queued,
 // failed) and its picture's height, by path; and the videos its last read couldn't open.

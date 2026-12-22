@@ -85,9 +85,11 @@ export interface Column {
   cls?: (it: library.TidyItem) => string;
 }
 
-export function ItemTable({ act, kind, cols, find, empty, one, label, cls, lead }: { act: TidyActions; kind: string; cols: Column[];
+export function ItemTable({ act, kind, cols, find, empty, one, label, cls, lead, word = showWord }: { act: TidyActions; kind: string; cols: Column[];
   /** What stands in the cover's place (Games: the console's icon); a cover, without it. */
   lead?: (it: library.TidyItem) => ComponentChildren;
+  /** A Show menu's line in words (Games: the console's name). */
+  word?: (only: string) => string;
   /** One of what it lists, for "No album matches…": album, film, show. */
   one: string;
   /** The search box's words: "Find an album or artist". */
@@ -155,8 +157,8 @@ export function ItemTable({ act, kind, cols, find, empty, one, label, cls, lead 
         {(!!got?.filters?.length || !!show) && (
           <select class="tidyshow" aria-label="Show" value={show} onChange={(e) => setShow(e.currentTarget.value)}>
             <option value="">All {label.toLowerCase()}</option>
-            {got?.filters?.map((f) => <option key={f.only} value={f.only}>{showWord(f.only)} ({f.count.toLocaleString()})</option>)}
-            {!!show && !got?.filters?.some((f) => f.only === show) && <option value={show}>{showWord(show)}</option>}
+            {got?.filters?.map((f) => <option key={f.only} value={f.only}>{word(f.only)} ({f.count.toLocaleString()})</option>)}
+            {!!show && !got?.filters?.some((f) => f.only === show) && <option value={show}>{word(show)}</option>}
           </select>
         )}
         <label class="catfind"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>

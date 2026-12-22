@@ -661,9 +661,9 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       const gc = M.tidy?.libraries?.find((l) => l.kind === kind)?.last?.['genre-counts']?.result, names = gc?.each ? [...Object.keys(gc.genres || {}), ...(gc.unplaced ? [''] : [])] : [];
       const genreOf = new Map(all.map((it, i) => [it.id, names[i % names.length]]));
       const genres = names.map((name) => ({ name, count: all.filter((it) => genreOf.get(it.id) === name).length }));
-      const is = (it, w) => (w.startsWith('genre:') ? genreOf.get(it.id) === w.slice(6) : w.startsWith('quality:') ? it.quality === w.slice(8) : w === 'missing' ? missing.has(it.title) : w === 'nocover' ? !it.cover
+      const is = (it, w) => (w.startsWith('genre:') ? genreOf.get(it.id) === w.slice(6) : w.startsWith('quality:') ? it.quality === w.slice(8) : w.startsWith('platform:') ? it.id.startsWith(w.slice(9) + '/') : w === 'missing' ? missing.has(it.title) : w === 'nocover' ? !it.cover
         : w === 'nolyrics' ? !!it.lyricsKnown && (it.lyrics || 0) < it.tracks : w === 'unreadable' ? !!it.unreadable : it.shrink === w);
-      const filters = ['quality:4K', 'quality:1080p', 'quality:720p', 'quality:SD', 'nolyrics', 'nocover', 'unreadable'].map((w) => ({ only: w, count: all.filter((it) => is(it, w)).length })).filter((f) => f.count && f.count < all.length);
+      const filters = (kind === 'games' ? [...new Set(all.map((it) => 'platform:' + it.id.split('/')[0]))].sort() : ['quality:4K', 'quality:1080p', 'quality:720p', 'quality:SD', 'nolyrics', 'nocover', 'unreadable']).map((w) => ({ only: w, count: all.filter((it) => is(it, w)).length })).filter((f) => f.count && f.count < all.length);
       const match = all.filter((it) => (only || '').split('|').every((w) => !w || is(it, w)) && (!q || (it.title + ' ' + (it.sub || '')).toLowerCase().includes(q)));
       const desc = (sortBy || '').startsWith('-'), by = (sortBy || 'added').replace(/^-/, '');
       const key = (it) => (by === 'title' ? it.title.toLowerCase() : by === 'artist' ? (it.artist || it.sub || '').toLowerCase() : by === 'year' ? it.year || '' : by === 'size' ? it.size || 0 : -it.added);

@@ -189,6 +189,28 @@ export const libraryTabsSmokes = [
       const cut = await page.$$eval(rows + ' > .r', (es) => es.filter((e) => e.offsetWidth && e.scrollWidth > e.clientWidth).map((e) => e.textContent));
       if (cut.length) throw new Error('cut short: ' + cut.slice(0, 3).join(', '));
     } })),
+  // On a phone every library's table names its things: a podcast's row once had three figures and no name.
+  { name: 'Library: every table on a phone has room for the names', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.click('nav button[data-screen="tidy"]', { timeout: 8000 });
+    await page.waitForSelector('#tidy .tidytabs .sidedropbtn', { state: 'visible', timeout: 5000 });
+    for (const [tab, table] of [['Music', 'music'], ['Movies', 'film'], ['TV', 'tv'], ['Books', 'book'], ['Games', 'game'], ['Podcasts', 'podcast']]) {
+      await tidyTab(page, tab);
+      await page.waitForSelector(`#tidy .tidy${table}table .tidytr[title]`, { timeout: 5000 });
+      const r = await page.$eval(`#tidy .tidy${table}table`, (t) => ({ name: t.querySelector('.tidytr[title] .t').getBoundingClientRect().width, over: t.querySelector('.tidytable').scrollWidth - t.querySelector('.tidytable').clientWidth,
+        cut: [...t.querySelectorAll('.tidytr[title] > .r, .tidythead > .r')].filter((e) => e.offsetWidth && e.scrollWidth > e.clientWidth).map((e) => e.textContent) }));
+      if (r.name < 120 || r.over > 0 || r.cut.length) throw new Error(`${tab}: ${JSON.stringify(r)}`);
+    }
+  } },
+  { name: 'Library › Games: Show narrows the games to one console, by its name', screen: 'tidy', run: async (page) => {
+    await tidyTab(page, 'Games');
+    const show = '#tidy .tidyalbumsbar select[aria-label="Show"]', rows = '#tidy .tidygametable .tidytr[title]';
+    await page.waitForSelector(show, { timeout: 5000 });
+    const opts = await page.$$eval(show + ' option', (os) => os.map((o) => o.textContent));
+    if (opts[0] !== 'All games' || !opts.some((o) => /^Super Nintendo \(\d+\)$/.test(o)) || opts.some((o) => /platform:|snes/.test(o))) throw new Error('offered: ' + JSON.stringify(opts));
+    await page.selectOption(show, 'platform:snes');
+    await page.waitForFunction((r) => { const all = [...document.querySelectorAll(r)]; return all.length && all.every((x) => x.textContent.includes('Super Nintendo')); }, rows, { timeout: 3000 });
+  } },
   { name: 'Tidy Up: with no genres counted, a library’s To do counts them', screen: 'tidy', mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'music' ? { ...l, last: Object.fromEntries(Object.entries(l.last).filter(([k]) => k !== 'genre-counts')) } : l)) } }, run: async (page) => {
     // Movies keeps its counted genres; TV, never counted, offers its own count in its To do.
     await tidyTab(page, 'Movies');
