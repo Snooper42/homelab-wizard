@@ -148,3 +148,15 @@ html:not(.kiosk) #finRoot .card .menuwrap { display:inline-block; }
 .fx-whose { margin:0 0 var(--gap, 16px); }
 .fx-paperless { display:flex; gap:8px; align-items:center; }
 .fx-paperless input { flex:1; min-width:0; }
+/* On a phone: a short trend, so a name keeps its words; a month of the year ahead is its name, then its four figures named. */
+@media (max-width: 600px) {
+  .fx-accttrend { margin:0 6px 0 4px; }
+  .fx-accttrend .spark { width:44px; }
+  .alertlist.fx-rows li.opens > .rowopen:has(.fx-accttrend) { gap:8px; }
+  html.companion .fx-acctgroup .alertlist li .when { min-width:0; margin-left:0; }
+  html.companion table.fx-yeartable thead { display:none; }
+  html.companion table.fx-yeartable tbody tr { display:grid; grid-template-columns:1fr 1fr; gap:6px 16px; padding:12px 14px; }
+  html.companion table.fx-yeartable tbody th { grid-column:1 / -1; padding:0; border:0; display:flex; justify-content:space-between; align-items:baseline; }
+  html.companion table.fx-yeartable tbody td { display:flex; justify-content:space-between; gap:8px; padding:0; border:0; flex:none; min-width:0; text-align:right; }
+  html.companion table.fx-yeartable tbody td::before { content:attr(data-label); color:var(--muted); font-size:13px; font-weight:400; }
+}

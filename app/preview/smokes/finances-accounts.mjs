@@ -28,6 +28,16 @@ export const financesAccountsSmokes = [
     await page.locator(tab === 'Pay' ? '.fx-fair' : '.fx-whose').scrollIntoViewIfNeeded({ timeout: 5000 });
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     if (wide > 0) throw new Error(`the page scrolls sideways by ${wide}`);
+    // A name keeps its words whole: "Chase Checking" on two lines at most, never a few letters a line.
+    if (tab === 'Accounts') {
+      const cut = await page.evaluate(() => [...document.querySelectorAll('#finRoot .fx-acctgroup li strong')].filter((n) => n.getBoundingClientRect().height > 2.6 * parseFloat(getComputedStyle(n).fontSize) * 1.35 || n.parentElement.clientWidth < 100).map((n) => n.textContent));
+      if (cut.length) throw new Error(`names squeezed: ${cut.join(', ')}`);
+    }
+    // Each month of the year ahead says what its figures are, all in its own rows.
+    if (tab === 'Pay') {
+      const labels = await page.evaluate(() => [...document.querySelector('.fx-yeartable tbody tr').querySelectorAll('td')].map((c) => getComputedStyle(c, '::before').content.replace(/"/g, '')));
+      if (labels.join() !== 'Comes in,Goes out,Ends at,Lowest') throw new Error(`the year ahead's figures: ${labels}`);
+    }
   } })),
   { name: 'Finances: no Whose with no account marked, nor in the form for one person', screen: 'finances', mock: { finances: { ...finances, plan: { ...finances.plan, people: finances.plan.people.slice(0, 1) } } }, run: async (page) => {
     await finTab(page, 'Accounts', { timeout: 5000 });
