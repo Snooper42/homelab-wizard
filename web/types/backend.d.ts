@@ -200,8 +200,23 @@ declare namespace app {
     label: string;
     installed: boolean;
   }
+  interface BankLink {
+    id: string;
+    name: string;
+    again?: boolean;
+  }
+  interface BankSignIn {
+    over: boolean;
+    names: string[];
+    state: app.BankState;
+  }
   interface BankState {
     on: boolean;
+    simplefin: boolean;
+    refused?: boolean;
+    plaid: boolean;
+    left: number;
+    banks: app.BankLink[];
   }
   interface Disk {
     label: string;
@@ -812,6 +827,7 @@ declare namespace finance {
     target: number;
     date?: string;
     shares?: finance.GoalShare[];
+    debt?: string;
   }
   interface GoalNow {
     id: string;
@@ -826,6 +842,7 @@ declare namespace finance {
     paced?: boolean;
     reaches?: string;
     behind?: boolean;
+    debt?: string;
   }
   interface GoalShare {
     account: string;
@@ -953,8 +970,10 @@ declare namespace finance {
     waiting?: string[];
     notYet?: string;
     inBalance?: string[];
+    skipped?: string[];
     logos?: Record<string, string>;
     logosAsked?: string[];
+    logosTried?: string[];
     watch?: finance.Watched[];
     collection?: finance.Collected[];
     categories?: finance.Category[];
@@ -962,6 +981,9 @@ declare namespace finance {
     goals?: finance.Goal[];
     withdraw?: number;
     growth?: number;
+    fireAccounts?: string[];
+    fireSpend?: number;
+    fireSave?: number | null;
     cancelled?: finance.Cancelled[];
     rules?: finance.Rule[];
     quiet?: string[];
@@ -1858,6 +1880,10 @@ interface Backend {
     FinancesFromWallos(): Promise<financeapps.Subscription[]>;
     FinancesInvestmentTrades(arg1: string, arg2: string): Promise<app.InvestmentTrade[]>;
     FinancesLedger(): Promise<finance.Ledger>;
+    FinancesPlaidCheck(): Promise<app.BankSignIn>;
+    FinancesPlaidDisconnect(arg1: string): Promise<app.BankState>;
+    FinancesPlaidKeys(arg1: string, arg2: string): Promise<app.BankState>;
+    FinancesPlaidSignIn(arg1: string): Promise<void>;
     FinancesReadBank(): Promise<simplefin.Read>;
     FinancesReadInvestments(): Promise<app.InvestmentsRead>;
     FinancesReceipt(arg1: string): Promise<string>;

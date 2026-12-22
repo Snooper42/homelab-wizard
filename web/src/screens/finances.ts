@@ -1,3 +1,4 @@
+import { bankAgain } from '../finances/forms/Banks';
 import { mountFinanceSheet, type What } from '../finances/Edit';
 import { mountFinMenu, mountFinances } from '../finances/Finances';
 import { isoDay, setHidden, todayISO } from '../finances/money';
@@ -65,8 +66,8 @@ async function readInvestments() {
     const time = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
     const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
     // Signed in is said even with nothing in Ghostfolio yet, so the token is known to work.
-    const said = !r.accounts ? `Signed in to Ghostfolio at ${time}: it has no accounts yet. Add yours there, named as they are here, then Read now.`
-      : !r.holdings ? `Signed in to Ghostfolio at ${time}: its ${n(r.accounts, 'account holds', 'accounts hold')} nothing yet. Add a buy for each holding there, then Read now.`
+    const said = !r.accounts ? `Signed in to Ghostfolio at ${time}: it has no accounts yet. Add yours there, named as they are here, then Sync now.`
+      : !r.holdings ? `Signed in to Ghostfolio at ${time}: its ${n(r.accounts, 'account holds', 'accounts hold')} nothing yet. Add a buy for each holding there, then Sync now.`
       : `Read from Ghostfolio at ${time}: ${n(count, 'holding', 'holdings')} in ${n(held.length, 'account', 'accounts')}.`;
     invest = { said, unmatched: r.unmatched };
     financesData.set(r.view);
@@ -121,11 +122,23 @@ const phone = document.documentElement.classList.contains('companion');
 /** The bank through SimpleFIN Bridge (opt-in), on the computer only: the setup code and the access link never pass through a
  *  page or a phone (companion.OnlyOnHost). */
 const bank = phone || mirrored() ? undefined : {
-  on: async () => (await go().FinancesBank()).on,
-  connect: async (code: string) => (await go().FinancesConnectBank(code)).on,
+  state: () => go().FinancesBank(),
+  connect: (code: string) => go().FinancesConnectBank(code),
   read: () => go().FinancesReadBank(),
-  turnOff: async () => !(await go().FinancesTurnOffBank()).on,
+  turnOff: () => go().FinancesTurnOffBank(),
+  plaidKeys: (client: string, secret: string) => go().FinancesPlaidKeys(client, secret),
+  signIn: (id: string) => go().FinancesPlaidSignIn(id),
+  signedIn: () => go().FinancesPlaidCheck(),
+  disconnect: (id: string) => go().FinancesPlaidDisconnect(id),
 };
+
+// Whether a bank connected stopped letting the homelab in: looked at (from what the daily read kept, asking no bank) as
+// Finances is first shown, and as the bank's sheet closes.
+let bankStopped = false, bankLooked = false;
+function lookAtBank() {
+  bankLooked = true;
+  bank?.state().then((st) => { const now = bankAgain(st); if (now !== bankStopped) { bankStopped = now; draw(); } }, () => {});
+}
 
 // A browser turned or resized across a phone's width (an iPad in Split View) changes the layout: tabs, or the menu.
 narrowScreen.addEventListener('change', () => { if (onPhone()) draw(); });
@@ -168,6 +181,7 @@ function draw() {
     // Wallos's subscriptions while Wallos runs, on the computer and the web page alike.
     fromWallos: !wallosRunning() ? undefined : () => go().FinancesFromWallos(),
     phone,
+    bankAgain: bankStopped,
     compact: compact(),
     // Read now and Add a holding wherever Finances may be changed (the computer, a phone allowed to change it): never hidden
     // behind Status, which may not see the Ghostfolio that answers; when it does not answer, the card says so.
@@ -175,8 +189,9 @@ function draw() {
   });
   if (v) readEachMorning(v);
   if (v) findLogos();
+  if (v && $('finances').classList.contains('active') && !bankLooked) lookAtBank();
   // A form left open keeps what is typed in; its Save then builds on this plan.
-  if (editing && v && !v.readOnly) mountFinanceSheet($('finSheetBox'), { ...editing, plan: v.plan, checking: v.checking, start: v.start, dues: v.dues, cardSpend: v.cardSpend, today: v.today, budgetsNow: v.budgets, budgetIdeas: v.budgetIdeas, months: v.months, tryPlan: tryPlan(), categories: v.categories, ledger: ledgerData.value, save, saveLedger, receipts, cardPictures, fetchLogo, fromApps: fromApps(), bank, close });
+  if (editing && v && !v.readOnly) mountFinanceSheet($('finSheetBox'), { ...editing, plan: v.plan, checking: v.checking, start: v.start, dues: v.dues, cardSpend: v.cardSpend, today: v.today, budgetsNow: v.budgets, budgetIdeas: v.budgetIdeas, months: v.months, tryPlan: tryPlan(), loans: v.loans, categories: v.categories, ledger: ledgerData.value, save, saveLedger, receipts, cardPictures, fetchLogo, fromApps: fromApps(), bank, close });
   // Finances' own menu in the sidebar, while Finances shows (a narrow phone keeps its tabs).
   if (!compact()) mountFinMenu($('finMenu'), { tab, setTab: (t) => { tab = t; group = ''; navigate('finances'); draw(); tabChanged(); } });
   // The sidebar's balances, while Finances shows: a group opens Net worth on it (Investments its own screen), an account its
@@ -186,7 +201,7 @@ function draw() {
     group: (g) => { if (g === 'investments') return toTab('investments'); tab = 'worth'; group = g; navigate('finances'); draw(); $('finRoot').querySelector('.fx-groupcard')?.scrollIntoView({ block: 'start' }); },
     account: (id) => toTab('account:' + id),
     all: () => toTab('accounts'),
-  }, v && !v.readOnly ? toggleHideAmounts : undefined);
+  });
   // The sidebar counts the paychecks that leave checking under the cushion.
   const low = v ? v.periods.filter((p) => p.left < (v.plan.cushion || 0)).length : 0;
   $('financesCount').textContent = low ? String(low) : '';
@@ -296,11 +311,11 @@ function open(what: What, id?: string, kind?: string) {
   const v = financesData.value;
   if (!v || v.readOnly) return;
   editing = { what, id, kind, n: ++opened };
-  mountFinanceSheet($('finSheetBox'), { ...editing, plan: v.plan, checking: v.checking, start: v.start, dues: v.dues, cardSpend: v.cardSpend, today: v.today, budgetsNow: v.budgets, budgetIdeas: v.budgetIdeas, months: v.months, tryPlan: tryPlan(), categories: v.categories, ledger: ledgerData.value, save, saveLedger, receipts, cardPictures, fetchLogo, fromApps: fromApps(), bank, close });
+  mountFinanceSheet($('finSheetBox'), { ...editing, plan: v.plan, checking: v.checking, start: v.start, dues: v.dues, cardSpend: v.cardSpend, today: v.today, budgetsNow: v.budgets, budgetIdeas: v.budgetIdeas, months: v.months, tryPlan: tryPlan(), loans: v.loans, categories: v.categories, ledger: ledgerData.value, save, saveLedger, receipts, cardPictures, fetchLogo, fromApps: fromApps(), bank, close });
   $('finSheet').hidden = false;
 }
 
-function close() { editing = null; $('finSheet').hidden = true; }
+function close() { const was = editing?.what; editing = null; $('finSheet').hidden = true; if (was === 'bank') lookAtBank(); }
 
 // The sheet is drawn, closed, once at start.
 mountFinanceSheet($('finSheetBox'), null);

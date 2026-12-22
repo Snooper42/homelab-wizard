@@ -39,7 +39,12 @@ var (
 // App is bound to the frontend: each exported method is callable from
 // JavaScript as window.go.main.App.<Method>.
 type App struct {
-	ctx     context.Context
+	ctx context.Context
+	// The sign-in under way on Plaid's page, and the bank it is for (none, a new one).
+	signIn struct {
+		sync.Mutex
+		token, bank string
+	}
 	root    string
 	install sync.Mutex // one install at a time
 

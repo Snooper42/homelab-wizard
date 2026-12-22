@@ -71,7 +71,7 @@ func TestLookUp(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		asked = append(asked, r.URL.EscapedPath()+"?"+r.URL.RawQuery)
 		switch r.URL.EscapedPath() {
-		case "/name/Publix", "/costco.com", "/name/AT%26T", "/name/Blue%20Bottle%20Coffee":
+		case "/name/Publix", "/costco.com", "/name/AT%26T", "/name/Blue%20Bottle%20Coffee", "/name/Wawa":
 			w.Header().Set("Content-Type", "image/png")
 			_, _ = w.Write(onePixel)
 		case "/name/Pending":
@@ -103,6 +103,8 @@ func TestLookUp(t *testing.T) {
 		{Key: "name:mom", Name: "Mom"},
 		{Key: "name:at and t", Name: "AT&T"},
 		{Key: "name:blue bottle coffee", Name: "  Blue   Bottle Coffee "},
+		{Key: "name:wawa store", Name: "Wawa Store"},
+		{Key: "name:corner coffee", Name: "Corner Coffee"},
 		{Key: "name:pending", Name: "Pending"},
 		{Key: "name:broken", Name: "Broken"},
 		{Key: "name:1234", Name: "1234"},
@@ -112,15 +114,15 @@ func TestLookUp(t *testing.T) {
 		{Key: "name:busy", Name: "Busy"},
 		{Key: "name:after", Name: "After"},
 	})
-	for _, k := range []string{"name:publix", "costco", "name:at and t", "name:blue bottle coffee"} {
+	for _, k := range []string{"name:publix", "costco", "name:at and t", "name:blue bottle coffee", "name:wawa store"} {
 		if !strings.HasPrefix(got.Found[k], "data:image/png;base64,") {
 			t.Errorf("%s: no logo kept (%+v)", k, got.Found)
 		}
 	}
-	if len(got.Found) != 4 {
+	if len(got.Found) != 5 {
 		t.Errorf("found %v", got.Found)
 	}
-	want := "name:publix costco name:mom name:at and t name:blue bottle coffee name:1234 name:long printer"
+	want := "name:publix costco name:mom name:at and t name:blue bottle coffee name:wawa store name:corner coffee name:1234 name:long printer"
 	if s := strings.Join(got.Asked, " "); s != want {
 		t.Errorf("asked for good %q, want %q (a stand-in, a 500 and the rest after a wait are asked again)", s, want)
 	}
@@ -132,11 +134,11 @@ func TestLookUp(t *testing.T) {
 		path, q, _ := strings.Cut(a, "?")
 		paths = append(paths, path)
 		v, _ := url.ParseQuery(q)
-		if v.Get("token") != key || v.Get("size") != "48" || v.Get("retina") != "true" || v.Get("fallback") != "404" || v.Get("format") != "png" || len(v) != 5 {
+		if v.Get("token") != key || v.Get("size") != "72" || v.Get("retina") != "true" || v.Get("fallback") != "404" || v.Get("format") != "png" || len(v) != 5 {
 			t.Errorf("asked %s: only the key and how the logo is drawn go", a)
 		}
 	}
-	if s := strings.Join(paths, " "); s != "/name/Publix /costco.com /name/Mom /name/AT%26T /name/Blue%20Bottle%20Coffee /name/Pending /name/Broken /name/Busy" {
+	if s := strings.Join(paths, " "); s != "/name/Publix /costco.com /name/Mom /name/AT%26T /name/Blue%20Bottle%20Coffee /name/Wawa%20Store /name/Wawa /name/Corner%20Coffee /name/Pending /name/Broken /name/Busy" {
 		t.Errorf("asked %s", s)
 	}
 

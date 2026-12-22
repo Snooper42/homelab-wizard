@@ -57,6 +57,15 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **RomM shows filed games by itself:** *Connect RomM* in Library › Games asks once, on RomM's own page, for leave to start a scan. After that, filing, Undo and new BIOS files each have RomM look again. In Terminal: `homelab media games connect`.
 - **Which consoles have their BIOS files:** Library › Games › Platforms says *BIOS complete* or *BIOS missing* by console, and **Add BIOS files** copies the ones RomM knows from a zip or folder you pick.
 - **Switch updates and DLC go with their game:** one from Downloads is filed inside its game's folder, so RomM shows one game, not two. One that arrives first waits for its game.
+- **What your investments are made of:** a bar of US and international stocks, bonds, cash and the rest, for the accounts you pick.
+- **Extra on a debt, tried first:** *Try a change* sets highest rate first beside smallest balance first, each with when you'd be debt-free and the interest saved.
+- **Taxes, HSA and FSA:** tag a transaction with a click; Reports adds each year up and exports it as a spreadsheet.
+- **Your banks, in the app:** From the bank lists each connection, connects one through SimpleFIN or Plaid, and has **Reconnect** on one that stopped, in place.
+- **Bills not seen yet can be settled there:** *Mark paid*, *Match* it to a transaction, or *Skip* it this time, each with Undo.
+- **Goals do more:** start from an emergency fund, a trip or a debt to pay off, *Reserve each paycheck* for one, and see *On track* or *Behind*.
+- **Uncategorized, in one click:** Transactions counts what has no category yet and shows only those.
+- **Your accounts' logos, drawn in the app:** Fidelity, American Express and 139 more banks, cards, brokers and lenders show their own logo, sharp at any size, with no key and nothing fetched. Shops without a real logo yet show their name on their colour, not an initial. One you picked yourself stays. An institution that isn't on the list gets a coloured mark of its own.
+- **Games show their console in colour:** 37 consoles, from the NES to the Switch, in Library › Games.
 - **Open a film, an album or a book:** its row in Library opens its cover, size, format and files, with a button to the app that plays or reads it (Jellyfin, Navidrome, Calibre-Web, Audiobookshelf, Komga, Kavita or RomM). It works on the phone's web page too, where Library now shows covers, and an album's artist sits under its name.
 - **A bank SimpleFIN can't read, through Plaid.** With your own free Plaid keys in `.env`, `homelab finances plaid connect` opens Plaid's sign-in page; the bank then shows in From the bank and is read once a day with the others. `reconnect` signs in again without using up another of Plaid's 10 places.
 - **Games from Downloads go to RomM.** A game you download is filed in its console's folder, told by the file itself, under its own name; a game in several files goes in whole. Saves and BIOS files are left alone, nothing is replaced, and Undo puts it back.
@@ -159,6 +168,17 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Duplicati stays on the version the backups were proven with:** its image is pinned (`DUPLICATI_VERSION`, `v2.4.1.1_stable_2026-11-25-ls320`, what `:latest` is today), so the nightly update no longer moves it and a new machine or a rebuild runs the same one. A newer Duplicati is chosen by hand: change the version, `./homelab update duplicati`, then Backups › Test a restore.
 - **Finish setting up says how many are left:** on a phone's Status, the card reads *8 left* instead of *2 of 10 done · 8 left*, as the iPhone's *8 steps left*.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **To review starts with what needs it most:** a charge well over its usual (which it says), then one with no category, with **Edit** to split it.
+- **Each Finances page has its name at the top,** as Library's do, and one button hides the amounts, at the top right.
+- **Investments is one line you choose:** all your accounts, or any one, two or more together, over a month to all of it, with the positions in them under it, the largest first.
+- **An old balance has its own Update,** on the account and beside the paycheck, in place of the orange banner.
+- **The calendar is the bills' other view:** *List* or *Calendar* over Bills & paychecks.
+- **Transactions is tidier:** Categories, Rules and Logos are under *Manage*, and on a phone the list starts near the top with *Filters* a tap away.
+- **Coming up keeps paychecks apart from bills,** and what is due on payday itself is counted.
+- **Financial independence in short figures,** counting the accounts, spending and savings you pick, with *Reset to actual*.
+- **Finances, no banner:** a checking, savings or card balance a week old says so on its own row, with **Update** beside it (and beside the paycheck, for checking). It asks for that one balance and leaves the other accounts' dates alone.
+- **Finances on a phone, one Add:** the header's four buttons are one *Add* with the rest in its menu.
+- **Investments, laid out as a broker's page:** pick the accounts (one, two together, or all) and the balance, its one line (1M to All), the gain and the positions are of those. Positions are slim rows, the five largest first, the rest on a click. *Read now* is *Sync now*.
 - **Finances on a phone, one menu:** its two rows of tabs are one dropdown with every page, Budgets too, which a phone couldn't open before.
 - **Library on a phone, one menu:** the nine tabs across the top are one dropdown that opens as a list, each section with its icon and what waits there, as Home's is. What's shrinking reads whole on Movies and TV.
 - **Library's pages, fewer tabs:** Movies, TV and Books are narrowed by genre from one menu over the table; *All / Could shrink / Shrinking / Missing* and the *Genres* line are gone (genres counted before this are counted once more, from *To do*). Music's clean-up is a bar in five parts, with what each was on hover.
@@ -252,6 +272,10 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **A restore from Proton Drive on a new Mac gets whole files:** `homelab rebuild` and the restore test first download each backup file Proton Drive (or any cloud drive) still keeps online only, and say how many, so Duplicati never reads a placeholder; a drive that doesn't hand one over stops it with what to do.
 - **Connect apps sends Seerr's requests to Sonarr and Radarr again:** a Seerr that already had them, set up by hand or by an older homelab, refused the correction (*request/body/id is read-only*), so both steps failed. A step an app turns down now says what the app said, in its own words, not the address it was sent to and its raw reply.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **Editing an account keeps its history:** changing an account's name or anything else in its form dropped its balance over time and its link to the bank. Both stay now.
+- A phone allowed only to look at Finances opens *Budgets*; it stayed on the Dashboard.
+- **The phone's Finances kept its menus hidden:** *Manage*, *Match* and *Reserve each paycheck* show there now.
+- **Logos in Finances are sharp and fill their circle:** they are kept larger, the empty margin some came with is cut off, and a shop the logo service didn't know the first time is asked for once more.
 - **slskd's folder isn't something to tidy:** `soulseek` no longer stands in Library's *Needs you*. Each album in slskd's, DroppedNeedle's and qBittorrent's folders is filed by itself, so one that needs you holds up no other, and the folders themselves stay.
 - **slskd's sign-in works again:** Library's sweep removed slskd's empty downloads folder, and its page then failed every sign-in with *Request failed with status code 500*. Folders directly in downloads now stay, even empty.
 - **Your rips stay unless it's surely the same songs:** a download of an album you have takes its place only when each of your songs is in it (same title, same length) and each is leaner, judged song by song, not by the first. Another edition or a live album waits in Needs a look with **Keep both**, and Keep both never replaces anything.

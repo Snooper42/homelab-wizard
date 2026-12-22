@@ -73,6 +73,10 @@ type Plan struct {
 	// that the household says it has already, by key (Past.Key): nothing
 	// more comes out for them. Any other payment that day still comes out.
 	InBalance []string `json:"inBalance,omitempty"`
+	// Skipped are days a payment won't be paid (a bill waived, or paid
+	// some other way), by key (Past.Key): nothing comes out for them, and
+	// they aren't asked about.
+	Skipped []string `json:"skipped,omitempty"`
 	// Logos are the household's own images for a brand, by its key ("chase"),
 	// or for a payment or account with none, by "name:" and its name in
 	// lower case: a small PNG, JPEG, or WebP as a data URL, made on the
@@ -82,6 +86,11 @@ type Plan struct {
 	// service (Logo.dev, opt-in), found or not: each is asked once, so a
 	// logo taken away, or one the service hasn't, is never asked again.
 	LogosAsked []string `json:"logosAsked,omitempty"`
+	// LogosTried are the keys the logo service is done with: asked at the
+	// size kept now (sitelogo.LogoSize) and by every name worth trying, or
+	// picked or taken away by hand. A key in LogosAsked alone was asked
+	// before both, and is asked once more.
+	LogosTried []string `json:"logosTried,omitempty"`
 	// Watch is the tickers followed without owning them (Investments'
 	// Watchlist): priced by Ghostfolio, in no account and no worth.
 	Watch []Watched `json:"watch,omitempty"`
@@ -102,6 +111,12 @@ type Plan struct {
 	// assumptions, the household's to change.
 	Withdraw float64 `json:"withdraw,omitempty"`
 	Growth   float64 `json:"growth,omitempty"`
+	// What the estimate of financial independence reads in place of the
+	// plan's own: the accounts that count (none, every investment and
+	// retirement account), a month's spending, and what is put by a month.
+	FireAccounts []string `json:"fireAccounts,omitempty"`
+	FireSpend    float64  `json:"fireSpend,omitempty"`
+	FireSave     *float64 `json:"fireSave,omitempty"`
 	// Cancelled are payments the household stopped because an app on the
 	// homelab does their job now: what each cost a year, the day, and the
 	// apps. Recurring adds them up.

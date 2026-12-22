@@ -80,13 +80,13 @@
 #tidy .tidycomictable .tidytr { grid-template-columns:28px minmax(0, 1fr) 96px 84px; }
 #tidy :is(.tidyaudiobooktable, .tidycomictable) .tidytr:not(.tidythead) { height:38px; }
 #tidy .tidycomictable .tidythumb { width:20px; height:30px; border-radius:3px; object-fit:cover; }
-#tidy .tidygametable .tidytr { grid-template-columns:28px minmax(0, 1.6fr) minmax(0, 1fr); }
+#tidy .tidygametable .tidytr { grid-template-columns:30px minmax(0, 1.6fr) minmax(0, 1fr); }
 /* Podcasts (Dec 21): square covers, as Audiobookshelf keeps them; episodes, size and the latest episode's age. */
 #tidy .tidypodcasttable .tidytr { grid-template-columns:28px minmax(0, 1fr) 84px 84px 128px; }
 #tidy .tidypodcasttable .tidytr:not(.tidythead) { height:38px; }
 #tidy .tidygametable .tidytr:not(.tidythead) { height:38px; }
-#tidy .tidygametable .tidyplatformicon { width:22px; height:22px; border-radius:6px; margin:0; flex:none; }
-#tidy .tidygametable .tidyplatformicon svg { width:15px; height:15px; }
+#tidy .tidyplatformicon { display:grid; width:30px; height:30px; border-radius:8px; margin:0; flex:none; }
+#tidy .tidyplatformicon svg { width:18px; height:18px; }
 #tidy .tidyshelf .tidycredit { margin:8px 0 0; font-size:12px; }
 
 /* Needs you's kinds of media, and the small headings over a fold's rows (Blocked, Today). */

@@ -55,7 +55,7 @@ export function PaymentForm(props: EditProps) {
     const list = (plan.payments || []).slice();
     const at = list.findIndex((q) => q.id === x?.id);
     if (at >= 0) list[at] = p; else list.push(p);
-    keep({ ...plan, payments: list, logos: withLogo(plan, ownKey(brand, p.name), img, opened, had) });
+    keep({ ...plan, payments: list, ...withLogo(plan, ownKey(brand, p.name), img, opened, had) });
   };
   const remove = () => keep({ ...plan, payments: (plan.payments || []).filter((q) => q.id !== x?.id) });
   return (

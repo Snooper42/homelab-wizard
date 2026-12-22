@@ -25,47 +25,24 @@ const PLATFORMS: Record<string, string> = {
 };
 export const platformName = (slug: string) => PLATFORMS[slug.toLowerCase()] || slug.toUpperCase();
 
-/** A console's shape, drawn in the library icons' line style (24×24). */
-const SHAPES = {
-  // An upright slim console with its disc slot: the Wii (and Wii U).
-  upright: 'M9 2h6a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM11 5h2M10.5 18h3',
-  // A flat console with a disc: PlayStation, Saturn, Dreamcast, Sega CD, Xbox.
-  disc: 'M2 8h20v10H2zM14 13a3 3 0 1 0 6 0 3 3 0 1 0-6 0M5 15h4',
-  // A console with a cartridge in its top: NES to GameCube, Genesis, Atari.
-  cartridge: 'M3 10h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM7 10V5h10v5M7 15h3M15 15h2',
-  // A handheld held upright: Game Boy and Game Boy Color.
-  handheld: 'M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM8 5h8v6H8zM8 16h3M9.5 14.5v3M15.5 16h.01',
-  // A handheld held wide: Game Boy Advance, PSP, Vita, Game Gear, Lynx.
-  wide: 'M5 6h14a4 4 0 0 1 4 4v4a4 4 0 0 1-4 4H5a4 4 0 0 1-4-4v-4a4 4 0 0 1 4-4zM8 9h8v6H8zM3.5 12h2M4.5 11v2M19.5 12h.01',
-  // Two screens, one above the other: Nintendo DS and 3DS.
-  clamshell: 'M6 2h12a1 1 0 0 1 1 1v7H5V3a1 1 0 0 1 1-1zM5 12h14v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1zM8 4h8v4H8zM9 15h6v4H9z',
-  // A screen between two controllers: Switch.
-  tablet: 'M7 5h10v14H7zM7 5H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h2M17 5h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-2M5 9h.01M19 15h.01',
-  // A cabinet: Arcade and Neo Geo.
-  arcade: 'M7 2h10v6l2 3v11H5V11l2-3zM9 4h6v4H9zM8 15h3M15 15h.01',
-  // A screen on a stand: DOS, MSX, Commodore 64, Amiga.
-  computer: 'M3 4h18v12H3zM8 20h8M12 16v4',
-};
-const SHAPE_OF: Record<string, keyof typeof SHAPES> = {
-  wii: 'upright', wiiu: 'upright',
-  psx: 'disc', ps: 'disc', ps2: 'disc', ps3: 'disc', saturn: 'disc', dc: 'disc', dreamcast: 'disc', segacd: 'disc', xbox: 'disc',
-  nes: 'cartridge', snes: 'cartridge', n64: 'cartridge', gc: 'cartridge', ngc: 'cartridge', genesis: 'cartridge', 'genesis-slash-megadrive': 'cartridge',
-  megadrive: 'cartridge', sms: 'cartridge', '32x': 'cartridge', sega32: 'cartridge', tg16: 'cartridge', pce: 'cartridge', 'turbografx16--1': 'cartridge',
-  atari2600: 'cartridge', atari7800: 'cartridge', jaguar: 'cartridge',
-  gb: 'handheld', gbc: 'handheld', virtualboy: 'handheld',
-  gba: 'wide', psp: 'wide', psvita: 'wide', gamegear: 'wide', gg: 'wide', lynx: 'wide',
-  nds: 'clamshell', '3ds': 'clamshell',
-  switch: 'tablet',
-  arcade: 'arcade', mame: 'arcade', neogeo: 'arcade', 'neo-geo': 'arcade',
-  dos: 'computer', msx: 'computer', c64: 'computer', amiga: 'computer',
+/** The picture of each console, in its own colours (web/dist/platforms, made by web/platforms.py), by its folder's name. */
+const PICTURES: Record<string, string> = {
+  nes: 'nes', snes: 'snes', n64: 'n64', gc: 'gc', ngc: 'gc', wii: 'wii', wiiu: 'wiiu', switch: 'switch',
+  gb: 'gb', gbc: 'gbc', gba: 'gba', nds: 'nds', '3ds': '3ds', virtualboy: 'vb',
+  psx: 'psx', ps: 'psx', ps2: 'ps2', ps3: 'ps3', psp: 'psp', psvita: 'psvita',
+  genesis: 'genesis', 'genesis-slash-megadrive': 'genesis', megadrive: 'genesis', sms: 'sms', gamegear: 'gg', gg: 'gg',
+  saturn: 'saturn', dc: 'dc', dreamcast: 'dc', segacd: 'segacd', '32x': '32x', sega32: '32x',
+  arcade: 'arcade', mame: 'arcade', neogeo: 'neogeo', 'neo-geo': 'neogeo', tg16: 'tg16', pce: 'tg16', 'turbografx16--1': 'tg16',
+  atari2600: 'a2600', atari7800: 'a7800', lynx: 'lynx', jaguar: 'jaguar', xbox: 'xbox', dos: 'dos', msx: 'msx', c64: 'c64', amiga: 'amiga',
 };
 
-/** A platform's console, as a small icon: its shape, or Games' own pad for a platform not known. */
+/** A platform's console, as a small picture, or Games' own pad for a platform not known. */
 export function PlatformIcon({ slug }: { slug: string }) {
-  const s = SHAPE_OF[slug.toLowerCase()];
+  const p = PICTURES[slug.toLowerCase()];
+  if (p) return <img class="tidyplatformicon" src={`platforms/${p}.png`} data-platform={p} title={platformName(slug)} alt="" aria-hidden="true" />;
   return (
-    <span class={'fmark logo tidyicon tidyplatformicon ' + hue(looks.games.hue)} data-shape={s || 'pad'} title={platformName(slug)} aria-hidden="true">
-      <svg viewBox="0 0 24 24"><path d={s ? SHAPES[s] : looks.games.icon} /></svg>
+    <span class={'fmark logo tidyicon tidyplatformicon ' + hue(looks.games.hue)} data-platform="" title={platformName(slug)} aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d={looks.games.icon} /></svg>
     </span>
   );
 }

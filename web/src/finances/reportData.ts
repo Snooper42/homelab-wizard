@@ -116,6 +116,24 @@ export function byTag(txs: finance.Transaction[], cats: finance.Category[], r: R
 /** Every tag in the ledger, in order. */
 export const tagsOf = (txs: finance.Transaction[]): string[] => [...new Set(txs.flatMap((t) => t.tags || []))].sort();
 
+/** The tags a year's taxes are gathered by, and how each reads. */
+export const taxTags: [tag: string, name: string][] = [['tax', 'Tax-deductible'], ['hsa', 'HSA'], ['fsa', 'FSA']];
+const taxTag = (tag: string) => (/^tax([- ]|$)/.test(tag) ? 'tax' : tag);
+export const isTaxed = (t: finance.Transaction) => !!t.tags?.some((x) => taxTags.some(([k]) => k === taxTag(x)));
+
+export interface TaxLine { tag: string; name: string; amount: number; count: number }
+
+/** A year's tagged for taxes, by tag: what was paid less what came back. One tagged two ways is in both. */
+export function taxYear(txs: finance.Transaction[], year: string): TaxLine[] {
+  return taxTags.map(([tag, name]) => {
+    const of = txs.filter((t) => t.date.startsWith(year + '-') && !t.to && t.tags?.some((x) => taxTag(x) === tag));
+    return { tag, name, count: of.length, amount: Math.round(of.reduce((s, t) => s - t.amount, 0) * 100) / 100 };
+  }).filter((x) => x.count);
+}
+
+/** The years with anything tagged for taxes, the latest first. */
+export const taxYears = (txs: finance.Transaction[]): string[] => [...new Set(txs.filter((t) => isTaxed(t) && !t.to).map((t) => t.date.slice(0, 4)))].sort().reverse();
+
 /** A cell of a CSV: quoted when it holds a comma, quote, or line break; text a spreadsheet would run as a formula starts with an apostrophe. */
 function cell(s: string): string {
   if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;

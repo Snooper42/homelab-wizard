@@ -1,5 +1,6 @@
 // Finances' smokes: reports, money flow, cash flow, budgets, categories and exports.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
+import { assertCleanLayout } from '../fixtures/layout.mjs';
 import { host } from '../fixtures/home.mjs';
 import { finances, ledger, ledgerMonths } from '../fixtures/finances.mjs';
 import { finAt, finCardPage, finTab, flowTypical } from '../fixtures/steps-finances.mjs';
@@ -244,6 +245,8 @@ export const financesReportsSmokes = [
   // On a phone, a budget's figures take only the room they need: each bar keeps most of the row, the same as the others.
   { name: 'The phone: budgets keep their bars wide', screen: 'finances', phone: ['companion', 'finances'], run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });
+    if (await page.isVisible('.fx-budgets')) throw new Error('the budgets still push the transactions down');
+    await finTab(page, 'Budgets', { timeout: 5000 });
     const bars = await page.$$eval('.fx-budgets .fx-budgetbar', (b) => b.map((x) => Math.round(x.getBoundingClientRect().width)), { timeout: 5000 });
     if (bars.length !== 3 || Math.min(...bars) < 150 || Math.max(...bars) - Math.min(...bars) > 1) throw new Error(`bars ${bars}`);
   } },
@@ -380,7 +383,7 @@ export const financesReportsSmokes = [
     await page.mouse.move(box.x + box.width * 0.86, box.y + box.height / 2);
     const day = await page.textContent('#finRoot .fx-lookback .fx-tip strong', { timeout: 5000 });
     await page.mouse.click(box.x + box.width * 0.86, box.y + box.height / 2);
-    await page.waitForSelector('#finMenu [aria-current="page"]:has-text("Calendar")', { timeout: 5000 });
+    await page.waitForSelector('#finRoot .fx-billview [aria-checked="true"]:text-is("Calendar")', { timeout: 5000 });
     const opened = await page.textContent('#finRoot .fx-dayone h2', { timeout: 5000 });
     if (!opened.includes(day.replace(/^\w+, /, ''))) throw new Error(`the tip said ${day}, the calendar opened ${opened}`);
   } },
@@ -446,6 +449,40 @@ export const financesReportsSmokes = [
     if (!/^finances-\d{4}-\d\d\.html$/.test(p.name) || !p.html.includes('<body onload="print()">') || !p.html.includes('<h1>Finances: ')) throw new Error('the page: ' + p.name);
     if (/<script|https?:\/\//.test(p.html)) throw new Error('the printed page loads something from elsewhere');
   } },
+  // Tagged for taxes: a click on the form tags it, Reports adds the year up, and Export has those alone.
+  { name: 'Finances: what is tagged for taxes is added up by year, and exported', screen: 'finances', mock: { ledger: { rev: 'r1', transactions: [
+    { id: 'a', date: '2026-03-02', account: 'chk', amount: -120, payee: 'Red Cross', category: 'Gifts', tags: ['tax'] },
+    { id: 'b', date: '2026-10-28', account: 'chk', amount: -40, payee: 'Pharmacy', category: 'Health', tags: ['hsa'] },
+    { id: 'c', date: '2025-05-05', account: 'chk', amount: -75, payee: 'Old gift', category: 'Gifts', tags: ['tax-deductible'] },
+    { id: 'd', date: '2026-10-29', account: 'chk', amount: -9, payee: 'Lunch', category: 'Eating out' }] } }, run: async (page) => {
+    await finTab(page, 'Reports', { timeout: 5000 });
+    const said = async () => (await page.textContent('.fx-taxes .alertlist', { timeout: 5000 })).replace(/\s+/g, ' ');
+    if (!/Tax-deductible.*\$120\.00.*HSA.*\$40\.00/.test(await said()) || /FSA|75/.test(await said())) throw new Error('2026: ' + await said());
+    await assertCleanLayout(page);
+    await page.click('.fx-taxes button:text-is("Export 2026")');
+    await page.waitForFunction(() => window.__MOCK.exported?.length, null, { timeout: 5000 });
+    const csv = await page.evaluate(() => JSON.stringify(window.__MOCK.exported.at(-1)));
+    if (!csv.includes('taxes-2026.csv') || !csv.includes('Red Cross') || !csv.includes('Pharmacy') || /Lunch|Old gift/.test(csv)) throw new Error('exported ' + csv);
+    await page.selectOption('.fx-taxes select', '2025');
+    if (!/\$75\.00/.test(await said())) throw new Error('2025: ' + await said());
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.click('.fx-transactions :text("Lunch")');
+    await page.click('#finSheet .fx-taxtags button:text-is("FSA")', { timeout: 5000 });
+    if (await page.inputValue('#finSheet label:has-text("Tags") input') !== 'fsa') throw new Error('not tagged');
+    await page.click('#finSheet .fx-taxtags button:text-is("FSA")');
+    if (await page.inputValue('#finSheet label:has-text("Tags") input') !== '') throw new Error('not untagged');
+  } },
+  // The page's name alone at the top, as Library's pages have: no trail to it, and nothing to press in it.
+  { name: 'Finances: each page has its name at the top, with no breadcrumb', screen: 'finances', run: async (page) => {
+    const title = async () => (await page.textContent('#finRoot .fx-topbar h1', { timeout: 5000 })).trim();
+    if (await title() !== 'Finances') throw new Error('the Dashboard: ' + await title());
+    for (const [tab, name] of [['Goals', 'Goals'], ['Investments', 'Investments'], ['Pay', 'Bills & paychecks']]) {
+      await finTab(page, tab, { timeout: 5000 });
+      if (await title() !== name) throw new Error(`${tab}: ${await title()}`);
+      if (await page.locator('#finRoot .fx-topbar h1 button, #finRoot .fx-where').count() || (await page.textContent('#finRoot .fx-topbar')).includes('›')) throw new Error(`${tab}: the breadcrumb is back`);
+    }
+    await assertCleanLayout(page);
+  } },
   // Finances' top bar on each system: the main action, its ▾, the eye and the customise button sit
   // level, their middles within half a pixel, on one row.
   ...[['Mac', 'MacIntel', 'macOS 26.0'], ['Windows', 'Win32', 'Windows 11'], ['Linux', 'Linux x86_64', 'Ubuntu 24.04']].map(([sys, platform, os]) => ({
@@ -472,7 +509,7 @@ export const financesReportsSmokes = [
   // The categories: renamed on every transaction, deleted into its group, each name once.
   { name: 'Finances: categories renamed and deleted, the transactions following', screen: 'finances', run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });
-    await page.click('.fx-transactions button:text-is("Categories")');
+    await page.click('.fx-transactions button:has-text("Manage")'); await page.click('.fx-transactions [role=menuitem]:text-is("Categories")');
     await page.waitForSelector('#finSheet:not([hidden]) h2:text-is("Categories")', { timeout: 5000 });
     const row = (name) => `#finSheet .catlist li[data-was="${name}"]`;
     await page.fill(`${row('Groceries')} input[aria-label="Name"]`, 'Food shopping');

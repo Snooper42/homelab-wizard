@@ -66,7 +66,7 @@ func TestFinancesPlaid(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if err := run("connect"); err != nil || len(banks()) != 1 || banks()[0] != (plaid.Bank{Institution: "ins_3", Access: "access-token-1"}) || h.EnvMap()[plaidLinkKey] != "" {
+	if err := run("connect"); err != nil || len(banks()) != 1 || banks()[0] != (plaid.Bank{Institution: "ins_3", Access: "access-token-1"}) || h.EnvMap()[banksync.LinkKey] != "" {
 		t.Fatalf("connect: %v %+v", err, banks())
 	}
 	if !strings.Contains(out.String(), "https://secure.example.test/hl/1") || !strings.Contains(out.String(), "Bank ins_3 is connected: 1 account") {
@@ -78,7 +78,7 @@ func TestFinancesPlaid(t *testing.T) {
 
 	// Stopped before the sign-in was over: the next connect picks it up.
 	ins, over = "ins_4", false
-	if err := run("connect"); err == nil || h.EnvMap()[plaidLinkKey] == "" {
+	if err := run("connect"); err == nil || h.EnvMap()[banksync.LinkKey] == "" {
 		t.Errorf("not finished: %v", err)
 	}
 	over = true

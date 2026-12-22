@@ -1,9 +1,10 @@
-import { useRef, useState } from 'preact/hooks';
+import { useMemo, useRef, useState } from 'preact/hooks';
+import { largeCharges } from '../insights';
 import { Row, Rows } from '../../parts/Row';
 import { Amount } from '../ui/Amount';
 import { Widget } from '../ui/Widget';
 import { TxMark, txTitle } from '../Transactions';
-import { dayShort, type Lookup, plural } from '../money';
+import { dayShort, type Lookup, money, plural } from '../money';
 import { showUndo } from '../../status/UndoNote';
 import { CategoryPick } from '../CategoryPick';
 
@@ -33,10 +34,12 @@ export interface ReviewProps {
   /** The Dashboard's: a few, and the way to all of them on Transactions. */
   few?: number;
   all?: () => void;
+  /** Opens one, to split it or change it. */
+  open?: (id: string) => void;
 }
 
 /** Transactions brought in that wait to be looked over: each one's category taken (✓) or fixed (its tag, a category picked) in one click. */
-export function ReviewWidget({ v, L, ledger, save, keep, few, all }: ReviewProps) {
+export function ReviewWidget({ v, L, ledger, save, keep, few, all, open }: ReviewProps) {
   const [busy, setBusy] = useState(false);
   const [more, setMore] = useState(false);
   // Fixed here (another category picked): kept in view, done, its tag still open to Always.
@@ -44,7 +47,11 @@ export function ReviewWidget({ v, L, ledger, save, keep, few, all }: ReviewProps
   // The ledger as now, for an Undo pressed after it changed.
   const latest = useRef(ledger);
   latest.current = ledger;
-  const rows = toReview(ledger, fixed);
+  // What needs a look most comes first: a charge unusually large, one with no category, then the rest, newest first.
+  const waiting = toReview(ledger, fixed);
+  const large = useMemo(() => largeCharges(ledger.transactions, new Set(waiting.map((t) => t.id))), [ledger, fixed]);
+  const rank = (t: finance.Transaction) => (large.has(t.id) ? 0 : !t.category && !t.to && !t.splits?.length ? 1 : 2);
+  const rows = [...waiting].sort((a, b) => rank(a) - rank(b));
   const list = rows.filter((t) => t.review);
   if (!rows.length) return null;
   const shown = rows.slice(0, few || (more ? rows.length : firstRows));
@@ -90,9 +97,11 @@ export function ReviewWidget({ v, L, ledger, save, keep, few, all }: ReviewProps
           const a = L.account[t.account];
           const plain = !!t.to || !!t.splits?.length, waits = !!t.review;
           const when = `${t.date === v.today ? 'Today' : dayShort(t.date)} · ${t.to ? `${a?.name || t.account} → ${L.account[t.to]?.name || t.to}` : a?.name || t.account}`;
-          return <Row key={t.id} lead={<TxMark t={t} categories={v.categories} />} title={txTitle(t, L)} sub={when}
+          const usual = large.get(t.id);
+          return <Row key={t.id} lead={<TxMark t={t} categories={v.categories} />} title={txTitle(t, L)} sub={usual === undefined ? when : <>{when} · <span class="warn">{usual ? `Usually ${money(usual)}` : 'Large'}</span></>}
             when={<Amount value={t.amount} sign={t.amount > 0} tone={t.amount > 0 && !t.to ? 'in' : ''} form="full" currency={a?.currency} />} whenPlain
             end={<span class={'fx-reviewbtns' + (plain ? ' plain' : '')}>
+              {open && waits && !t.to && <button type="button" class="small" disabled={busy} aria-label={`Edit ${txTitle(t, L)} on ${dayShort(t.date)}`} title="Split it, or change it" onClick={() => open(t.id)}>Edit</button>}
               {!plain && <CategoryPick category={t.category} options={optionsFor(t)} categories={v.categories} label={`Category for ${txTitle(t, L)} on ${dayShort(t.date)}`}
                 always={keep && t.payee ? t.payee : undefined} disabled={busy}
                 pick={(c, rule) => (rule ? always(t, c) : done(t, c))} />}

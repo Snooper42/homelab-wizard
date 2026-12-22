@@ -120,7 +120,9 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0200 | slskd's folder in Needs you, and each album in the apps' folders filed by itself, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0201 | The bank read by itself each day not yet seen on the real Mac with a real SimpleFIN link | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0202 | Games from Downloads filed into RomM's folders, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0205 | Library's genre menu and its phone dropdown, not yet seen with the real library | Low | MERGED |
+| ISSUE-0207 | Finances' new Investments line, bills to settle, goals and Your banks, not yet seen on the real plan | Low | MERGED |
+| ISSUE-0206 | Logos in Finances after the logo service asks once more, not yet seen on the real plan | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0205 | Library's genre menu and its phone dropdown, not yet seen with the real library | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0204 | Library's new front page, with Games and Podcasts in the drive's bar, not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0203 | A bank read through Plaid not yet seen on the real Mac with real Plaid keys | Medium | READY FOR MAC VERIFICATION |
 
@@ -142,7 +144,28 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 
 Receipt: `ISSUE-0208: step 1 ended with ___, moves.tsv still there yes/no, undo offered nothing yes/no, consoles saying BIOS missing: ___`
 
----
+## ISSUE-0207: Finances' new Investments line, bills to settle, goals and Your banks, not yet seen on the real plan
+
+Tested with a made-up household only. To check on the Mac, with the release that has it:
+
+1. Open Finances › Investments and click one account, then a second: the line, the figure and the positions follow the ones picked. *All accounts* brings them all back.
+2. If the Dashboard has *Bills not seen yet*, press **Skip** on one, then **Undo**: it goes, then comes back.
+3. Open Finances › Goals: each goal with a day says *On track* or *Behind*, and *Financial independence* has a year.
+4. Open Finances on the phone, then Transactions: the list starts under the month's three figures, and **Filters** opens the pop-ups.
+
+5. In Transactions › **From the bank** › **Your banks**: each connection is listed as *Read every day*, or has **Reconnect**. With Plaid keys saved, **Reconnect** opens Plaid's page in the browser, and the row turns to *Read every day* a few seconds after you finish there.
+
+Receipt: `ISSUE-0207: Investments follows the accounts yes/no, Your banks listed yes/no, Reconnect worked yes/no/not needed, Skip and Undo yes/no/none to try, goals marked yes/no, phone list near the top yes/no`
+
+## ISSUE-0206: Logos in Finances after the logo service asks once more, not yet seen on the real plan
+
+The tests use a stand-in for Logo.dev and made-up shops. To check on the Mac, with the release that has it:
+
+1. Open Finances › Net worth: Fidelity is the green pyramid, American Express the blue *AMEX*, and each other bank its own logo. None is a letter.
+2. Open Transactions, wait a minute, then open it again: the shops' logos are sharp and fill their circles.
+3. Open Library › Games: each game has its console in colour.
+
+Receipt: `ISSUE-0206: accounts with a letter ___, blurry shops ___, consoles in colour yes/no`
 
 ## ISSUE-0205: Library's genre menu and its phone dropdown, not yet seen with the real library
 

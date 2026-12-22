@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { Segmented } from '../../parts/Segmented';
 import { Mark, ownKey, payeeBrand } from '../Mark';
 import { allPayments, currencySign, dayShort, money, signOf, todayISO } from '../money';
+import { taxTags } from '../reportData';
 import { siteFor } from '../sites';
 import { paysBill } from '../guessCategory';
 import { paidDays, plannedFor, ruleMatches, withLearned } from '../importData';
@@ -90,6 +91,7 @@ export function TransactionForm(props: EditProps) {
   // Parts across categories, as typed (amounts without a sign: the whole's way), and tags, comma between.
   const [parts, setParts] = useState((t?.splits || []).map((sp) => ({ category: sp.category, amount: money2(Math.abs(sp.amount)), note: sp.note || '' })));
   const [tagText, setTagText] = useState((t?.tags || []).join(', '));
+  const tagList = tagText.split(',').map((x) => x.trim().toLowerCase()).filter((x, i, all) => x && all.indexOf(x) === i);
   const [receipt, setReceipt] = useState(t?.receipt);
   const setPart = (i: number, k: string, val: string) => setParts(parts.map((sp, j) => (j === i ? { ...sp, [k]: val } : sp)));
   const placed = parts.reduce((sum, sp) => sum + num(sp.amount), 0);
@@ -165,7 +167,7 @@ export function TransactionForm(props: EditProps) {
     setSaving(true);
     // An image picked or got for the payee, and a rule, go into the plan first; the transaction is kept only once it is.
     let next = rules ? { ...plan, rules } : plan;
-    if (img !== hadImg && way !== 'move' && payee.trim()) next = { ...next, logos: withLogo(next, imgKey(), img, openedKey.current, hadImg) };
+    if (img !== hadImg && way !== 'move' && payee.trim()) next = { ...next, ...withLogo(next, imgKey(), img, openedKey.current, hadImg) };
     if (next !== plan && !(await props.save(next))) { setSaving(false); return; }
     const ok = await props.saveLedger!({ ...(ledger || { transactions: [] }), transactions: list });
     setSaving(false);
@@ -182,7 +184,7 @@ export function TransactionForm(props: EditProps) {
     const next: finance.Transaction = { ...(t || {}), review: undefined, id: t?.id || '', date, account, amount: way === 'in' ? n : -n, payee: payee.trim() || undefined, category: category.trim() || undefined,
       note: note.trim() || undefined, payment: linked || undefined, notPlanned: paymentPicked && !payment && (!!t?.notPlanned || !!plannedFor({ date, amount: way === 'in' ? n : -n, payee: payee.trim() }, account, payments.filter((x) => !x.card), props.dues || {}, checking, paidDays(others, props.dues || {}), withLearned(paysBill, others))) || undefined, to: way === 'move' ? to : undefined, institution: way === 'move' ? undefined : logo || undefined,
       splits: used.length > 1 ? used.map((sp) => ({ category: sp.category.trim(), amount: way === 'in' ? num(sp.amount) : -num(sp.amount), note: sp.note.trim() || undefined })) : undefined,
-      tags: tagText.split(',').map((x) => x.trim().toLowerCase()).filter((x, i, all) => x && all.indexOf(x) === i), receipt };
+      tags: tagList, receipt };
     // One part alone is the whole: its category is the transaction's. Split, the categories are the parts'.
     if (used.length === 1) next.category = used[0].category.trim();
     if (used.length > 1) next.category = undefined;
@@ -224,7 +226,8 @@ export function TransactionForm(props: EditProps) {
           {payments.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
         </select>{guessed && <small class="muted fx-looks">Looks like {guessed.name}, planned {money(guessed.amount)}</small>}</Field>
         <Field label="Note" wide><input value={note} onInput={input(setNote)} /></Field>
-        <Field label="Tags (a comma between)" wide><input value={tagText} onInput={input(setTagText)} placeholder="vacation, tax-deductible" /></Field>
+        <Field label="Tags (a comma between)" wide><input value={tagText} onInput={input(setTagText)} placeholder="vacation, tax" /></Field>
+        {way !== 'move' && <p class="wide fx-taxtags" role="group" aria-label="For taxes">{taxTags.map(([tag, name]) => <button key={tag} type="button" class="small" aria-pressed={tagList.includes(tag)} title={`Tag it ${tag}: Reports adds the year up`} onClick={() => setTagText((tagList.includes(tag) ? tagList.filter((x) => x !== tag) : [...tagList, tag]).join(', '))}>{name}</button>)}</p>}
         </>}
       </div>
       {canAlways && <label class="fcheckbox always"><input type="checkbox" checked={always} onClick={tick(setAlways)} /> Always do this for “{oldPayee}”, and for every import from now on</label>}

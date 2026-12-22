@@ -47,6 +47,8 @@ const want = {
   wellsfargo: ['Wells Fargo'], citi: ['Citi', 'Citibank'], capitalone: ['Capital One', 'Capital One Quicksilver'], americanexpress: ['Amex', 'American Express', 'Amex Gold'],
   discover: ['Discover It'], ally: ['Ally Bank', 'Ally'], schwab: ['Charles Schwab', 'Schwab'], fidelity: ['Fidelity', 'Fidelity 401(k)'], vanguard: ['Vanguard'],
   sofi: ['SoFi'], paypal: ['PayPal'], venmo: ['Venmo'], cashapp: ['Cash App'], apple: ['Apple Card', 'Apple Wallet', 'Apple Cash'], marcus: ['Marcus by Goldman Sachs'],
+  healthequity: ['HealthEquity HSA', 'HEALTH EQUITY'], thriftsavingsplan: ['TSP'], salliemae: ['Sallie Mae'], voya: ['Voya 401(k)'], etrade: ['E*TRADE'], jpmorgan: ['J.P. Morgan Self-Directed'],
+  dave: ['Dave Bank'], current: ['Current Bank'],
   usbank: ['US Bank', 'U.S. Bank'], pnc: ['PNC', 'PNC Bank'],
   amazon: ['Amazon', 'AMAZON MKTPL*2K4'], netflix: ['Netflix', 'NETFLIX.COM'], spotify: ['Spotify'], hulu: ['Hulu'], disneyplus: ['Disney+', 'Disney Plus'], youtube: ['YouTube Premium'],
   costco: ['Costco'], walmart: ['Walmart'], target: ['Target'], traderjoes: ["Trader Joe's", 'TRADER JOE S #552'], wholefoods: ['Whole Foods'], kroger: ['Kroger'], publix: ['Publix'],
@@ -62,11 +64,14 @@ for (const [brand, names] of Object.entries(want)) {
   }
 }
 
+// A friend, or a word, is not the bank of that name.
+for (const n of ['Dave', 'Current account', 'Principal payment', 'Mercury', 'Upgrade', 'Popular', 'Lively']) if (m.brandOf(undefined, n)) fail(`"${n}" is taken for ${m.brandOf(undefined, n)}`);
+
 // 3. Each brand's ink reads on its colour (3:1, the large bold letters' contrast; WCAG 1.4.11 for a mark).
 const lum = (hex) => { const c = hex.replace('#', ''); const v = [0, 2, 4].map((i) => parseInt(c.length === 3 ? c[i / 2] + c[i / 2] : c.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
 const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 for (const [k, b] of Object.entries(m.brands)) {
-  if (b.art) continue; // its own picture, on white
+  if (b.art && !b.letters) continue; // a picture of its own
   if (!/^#[0-9a-f]{3,6}$/i.test(b.bg) || !/^#[0-9a-f]{3,6}$/i.test(b.ink)) { fail(`${k}: colours ${b.bg} on ${b.ink}`); continue; }
   if (!b.path && !b.letters) fail(`${k}: neither a drawing nor letters`);
   if (ratio(b.bg, b.ink) < 3) fail(`${k}: ${b.ink} on ${b.bg} is ${ratio(b.bg, b.ink).toFixed(2)}:1`);

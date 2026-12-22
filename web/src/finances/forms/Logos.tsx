@@ -3,7 +3,7 @@ import { brandOf, Mark, ownKey, payeeBrand, Who } from '../Mark';
 import { allPayments } from '../money';
 import { siteFor } from '../sites';
 import { brands } from '../logos';
-import { Actions, type EditProps, hostOf, input, keptLogo, useSaving } from './shared';
+import { Actions, chosen, type EditProps, hostOf, input, keptLogo, useSaving } from './shared';
 
 export function LogosForm(props: EditProps) {
   const { plan, ledger, fetchLogo } = props;
@@ -45,7 +45,7 @@ export function LogosForm(props: EditProps) {
     e.preventDefault();
     const add = Object.fromEntries(Object.entries(got).map(([k, v]) => [k, v.img]));
     if (!Object.keys(add).length) { props.close(); return; }
-    keep({ ...plan, logos: { ...(plan.logos || {}), ...add } });
+    keep({ ...plan, ...chosen(plan, add) });
   };
   return (
     <form class="finform finlogos" onSubmit={submit} {...watch}>

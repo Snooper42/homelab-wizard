@@ -1,0 +1,6 @@
+The consoles in this folder are from RetroArch's "RetroSystem" icons,
+https://github.com/libretro/retroarch-assets (xmb/retrosystem), used under the
+Creative Commons Attribution 4.0 International licence,
+https://creativecommons.org/licenses/by/4.0/
+
+Changed here: cropped, made smaller, and set on a light tile (web/platforms.py).

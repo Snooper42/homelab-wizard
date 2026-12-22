@@ -130,8 +130,9 @@ type Looked struct {
 const MaxAsks = 40
 
 // LogoSize is the side, in pixels, a logo is kept at: asked of Logo.dev at
-// half of it, drawn twice as fine, as Finances' own images are kept (96).
-const LogoSize = 96
+// half of it, drawn twice as fine: sharp at the largest Finances draws one
+// (42 points) on a phone, and small enough to keep hundreds in the plan.
+const LogoSize = 144
 
 // maxName is the longest name asked of Logo.dev; a longer one is a bank's
 // line, not a shop's name.
@@ -159,14 +160,20 @@ func LookUp(ctx context.Context, token string, asks []Ask) Looked {
 			continue
 		}
 		seen[a.Key] = true
-		path, label, ok := askPath(a)
-		if !ok {
-			out.Asked = append(out.Asked, a.Key)
-			continue
+		// The next way only when Logo.dev has none for the one before.
+		l, err := Logo{}, error(ErrNoLogo)
+		for _, w := range waysToAsk(a) {
+			path, label, ok := askPath(w)
+			if !ok {
+				continue
+			}
+			one, cancel := context.WithTimeout(ctx, 10*time.Second)
+			l, err = logoDev(one, path, label, token, LogoSize/2)
+			cancel()
+			if !errors.Is(err, ErrNoLogo) && !errors.Is(err, errNotImage) {
+				break
+			}
 		}
-		one, cancel := context.WithTimeout(ctx, 10*time.Second)
-		l, err := logoDev(one, path, label, token, LogoSize/2)
-		cancel()
 		switch {
 		case err == nil:
 			if out.Found == nil {
@@ -180,6 +187,29 @@ func LookUp(ctx context.Context, token string, asks []Ask) Looked {
 			out.Stopped = err.Error()
 			return out
 		}
+	}
+	return out
+}
+
+// endings are the words after a shop's name that aren't its name. None says
+// what the shop sells: "Corner Coffee" is not the company named Corner.
+var endings = map[string]bool{"store": true, "stores": true, "online": true, "usa": true, "us": true, "inc": true, "llc": true, "co": true, "corp": true, "ltd": true, "supercenter": true, "superstore": true, "website": true}
+
+// waysToAsk is what to try for an ask, best first: its website alone when
+// it has one (its name isn't sent then), else its name, then its name
+// without its ending.
+func waysToAsk(a Ask) []Ask {
+	if strings.TrimSpace(a.Site) != "" {
+		return []Ask{a}
+	}
+	out := []Ask{a}
+	words := strings.Fields(a.Name)
+	n := len(words)
+	for n > 1 && endings[strings.ToLower(strings.Trim(words[n-1], ".,"))] {
+		n--
+	}
+	if n < len(words) {
+		out = append(out, Ask{Key: a.Key, Name: strings.TrimRight(strings.Join(words[:n], " "), ",")})
 	}
 	return out
 }

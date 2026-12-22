@@ -63,6 +63,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
   // The platform the page believes it runs on (os-mac and ⌘ shortcuts, or not).
   if (M.platform) Object.defineProperty(Navigator.prototype, 'platform', { get: () => M.platform });
   const listeners = {};
+  const bankState = () => { const M = window.__MOCK, banks = M.plaidBanks || []; return { on: !!M.bankOn || !!banks.length, simplefin: !!M.bankOn, refused: !!M.bankOn && !!M.bankRefused, plaid: !!M.plaidKeys, left: 10 - banks.length, banks }; };
   const later = (v, ms = 40) => new Promise((r) => setTimeout(() => r(structuredClone(v)), ms));
   const emit = (name, data) => (listeners[name] || []).forEach((fn) => fn(data));
   const updateState = () => ({ state: '', notes: [], files: 0, app: false, downloaded: false, installOnQuit: M.installOnQuit ?? true, canInstallOnQuit: true,
@@ -360,14 +361,14 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       return later(name);
     },
     FinancesReceipt: (name) => (M.receipts?.[name] ? later(M.receipts[name]) : later(null).then(() => { throw new Error(`the receipt ${name} is not kept here any more`); })),
-    // The bank through SimpleFIN (opt-in): connected when bankOn; Connect takes a setup code (bankCodeProblem: why SimpleFIN
+    // The bank through SimpleFIN (opt-in) or Plaid (plaidBanks, plaidKeys; signedIn ends a sign-in, plaidOpened counts the pages opened): connected when bankOn; Connect takes a setup code (bankCodeProblem: why SimpleFIN
     // refused it; each code kept in bankCodes); a read gives bankRead, or the example's two accounts; Turn off forgets it.
-    FinancesBank: () => later({ on: !!M.bankOn }),
+    FinancesBank: () => later(bankState()),
     FinancesConnectBank: (code) => {
       (M.bankCodes ??= []).push(code);
       if (M.bankCodeProblem) return later(null).then(() => { throw new Error(M.bankCodeProblem); });
-      M.bankOn = true;
-      return later({ on: true });
+      M.bankOn = true; M.bankRefused = false;
+      return later(bankState());
     },
     FinancesReadBank: () => {
       M.bankReads = (M.bankReads || 0) + 1;
@@ -381,7 +382,17 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
         ] },
       ] });
     },
-    FinancesTurnOffBank: () => { M.bankOn = false; return later({ on: false }); },
+    FinancesTurnOffBank: () => { M.bankOn = false; return later(bankState()); },
+    FinancesPlaidKeys: (client, secret) => { M.plaidKeys = !!client && !!secret; return later(bankState()); },
+    FinancesPlaidSignIn: (id) => { (M.plaidOpened ??= []).push(id); M.signedIn = false; return later(null); },
+    FinancesPlaidCheck: () => {
+      if (!M.signedIn) return later({ over: false, names: [], state: bankState() });
+      const id = M.plaidOpened.at(-1);
+      if (id) M.plaidBanks.find((b) => b.id === id).again = false;
+      else (M.plaidBanks ??= []).push({ id: 'ins_9', name: 'American Express' });
+      return later({ over: true, names: id ? [] : ['American Express'], state: bankState() });
+    },
+    FinancesPlaidDisconnect: (id) => { M.plaidBanks = M.plaidBanks.filter((b) => b.id !== id); return later(bankState()); },
     // Firefly III's balances (firefly: [{ name, balance, currency }]); fireflyProblem: why it could not be read.
     FinancesFromFirefly: () => (M.fireflyProblem ? later(null).then(() => { throw new Error(M.fireflyProblem); }) : later(M.firefly || [])),
     FinancesFromGhostfolio: () => (M.ghostfolioProblem ? later(null).then(() => { throw new Error(M.ghostfolioProblem); }) : later(M.ghostfolio || [])),
@@ -425,7 +436,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
         found[a.key] = c.toDataURL('image/png');
       }
       if (!asked.length) return later({ on: true });
-      const plan = { ...M.finances.plan, logos: { ...found, ...(M.finances.plan.logos || {}) }, logosAsked: [...(M.finances.plan.logosAsked || []), ...asked] };
+      const plan = { ...M.finances.plan, logos: { ...found, ...(M.finances.plan.logos || {}) }, logosAsked: [...(M.finances.plan.logosAsked || []), ...asked], logosTried: [...(M.finances.plan.logosTried || []), ...asked] };
       M.finances = { ...M.finances, plan };
       return later({ on: true, view: M.finances });
     },

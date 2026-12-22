@@ -12,7 +12,7 @@ import { iconOf } from './Transactions';
 import type { showTransactions } from './Transactions';
 import { counted, inHome, tracked } from './model';
 import { currencyCode, dayShort, money, monthName, parseDay, plural, tick } from './money';
-import { byCategory, byMonth, byTag, categoryTrend, csvName, ranges, tagsOf, toCsv, topPayees, totals, twelveMonths, yearOnYear } from './reportData';
+import { byCategory, byMonth, byTag, categoryTrend, csvName, ranges, tagsOf, isTaxed, taxYear, taxYears, toCsv, topPayees, totals, twelveMonths, yearOnYear } from './reportData';
 import { categoryHue } from './hues';
 
 export function Reports({ v, ledger, exportFile, open, flow }: { v: finance.View; ledger: finance.Ledger | null; exportFile?: (name: string, text: string) => Promise<string>;
@@ -101,6 +101,7 @@ export function Reports({ v, ledger, exportFile, open, flow }: { v: finance.View
                 when={<Amount value={x.amount} form="full" />} whenPlain onOpen={() => setTag(x.tag)} openLabel="see only these" />)}
             </Rows>
           </Widget>}
+          <Taxes txs={inHome(v.plan, ledger.transactions)} save={exportFile && ((year) => exportFile(`taxes-${year}.csv`, toCsv(ledger.transactions.filter((t) => isTaxed(t) && !t.to), { key: year, label: year, from: `${year}-01-01`, to: `${year}-12-31` }, account, v.plan.rates && Object.keys(v.plan.rates).length ? (id) => v.plan.accounts?.find((a) => a.id === id)?.currency || currencyCode() : undefined)))} />
           {!!yearGroups.length && <Trend v={v} txs={txs} groups={yearGroups} group={trendOf} pick={setTrendOf} open={open} />}
           {months.length > 1 && <Widget title="In and out, month by month" span="all" kind="fx-inout">
             <StackedBars format={tick} height={220}
@@ -121,6 +122,25 @@ export function Reports({ v, ledger, exportFile, open, flow }: { v: finance.View
         </>}
       </div>
     </div>
+  );
+}
+
+/** What is tagged tax, hsa or fsa in a year, and a spreadsheet of it for whoever does the taxes. */
+function Taxes({ txs, save }: { txs: finance.Transaction[]; save?: (year: string) => Promise<string> }) {
+  const years = taxYears(txs);
+  const [picked, pick] = useState('');
+  const [said, setSaid] = useState('');
+  if (!years.length) return null;
+  const year = years.includes(picked) ? picked : years[0];
+  const run = async () => { setSaid('Saving…'); try { setSaid(await save!(year)); } catch (e) { setSaid(`Not saved: ${(e as Error)?.message || e}`); } };
+  return (
+    <Widget title="For taxes" kind="fx-taxes" actions={<>
+      {years.length > 1 && <select aria-label="Tax year" value={year} onChange={(e) => pick((e.target as HTMLSelectElement).value)}>{years.map((y) => <option key={y} value={y}>{y}</option>)}</select>}
+      {save && <button type="button" class="small" onClick={run}>Export {year}</button>}
+    </>}>
+      <Rows kind="fx-rows">{taxYear(txs, year).map((x) => <Row key={x.tag} title={x.name} sub={plural(x.count, 'transaction')} when={<Amount value={x.amount} form="full" />} whenPlain />)}</Rows>
+      {said && <p class="fx-sub fx-exported" role="status">{said}</p>}
+    </Widget>
   );
 }
 
