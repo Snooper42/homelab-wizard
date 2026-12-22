@@ -1,6 +1,4 @@
-/* Home (UI PR 4): the storage bar in the warning's colour; the other containers a link at the right; ⌘K in the search. */
-.ovbar.diskline.warn .antbar span { background:var(--warn); }
-.ovbar.diskline.bad .antbar span { background:var(--bad); }
+/* Home (UI PR 4): the other containers a link at the right; ⌘K in the search. */
 .statusbar .statusothers { margin-left:auto; font-size:13px; white-space:nowrap; }
 .statusfind { position:relative; }
 .statusfind .findkey { position:absolute; right:8px; top:50%; transform:translateY(-50%); font:500 11px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color:var(--muted); padding:3px 5px; border:1px solid var(--line); border-radius:5px; background:var(--panel); cursor:default; }

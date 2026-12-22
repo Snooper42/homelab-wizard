@@ -1,6 +1,5 @@
-/* The split storage bar at Home's and Analytics' size: as thin as the other bars there, ends rounded, the legend on one line in Analytics. */
+/* The split storage bar at Analytics' size: as thin as the other bars there, ends rounded, the legend on one line in Analytics. */
 .storagebar.parts.thin { height:8px; margin:0; gap:1px; border-radius:999px; overflow:hidden; }
-.ovmachine .ovbar .storagebar.parts.thin { flex:1; min-width:40px; }
 #antDisk .antfoot .storagebar.parts.thin { flex:1; }
 #antDisk .antline .dlegend { margin:0; display:inline-flex; gap:2px 14px; }
 #antDisk .antline .dlegend li { gap:5px; }

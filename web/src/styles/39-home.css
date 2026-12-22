@@ -14,7 +14,7 @@
 .antmeter.warn > .photos, .antmeter.bad > .photos, .antlegend.warn .photos::before, .antlegend.bad .photos::before { opacity:.6; }
 .antmeter.warn > .other, .antmeter.bad > .other, .antlegend.warn .other::before, .antlegend.bad .other::before { opacity:.35; }
 .antfig.warn { color:var(--warn); }
-.antline .diskfull { margin-right:8px; font-weight:600; }
+.antline .diskfull { font-weight:600; }
 .antlegend { display:inline-flex; gap:10px; }
 .antlegend .key { display:inline-flex; align-items:center; gap:5px; }
 .antlegend .key::before { content:""; width:8px; height:8px; border-radius:2px; }

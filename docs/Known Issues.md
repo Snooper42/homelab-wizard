@@ -110,6 +110,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0098 | Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad | Medium | MERGED |
 | ISSUE-0099 | The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac | Medium | MERGED |
 | ISSUE-0100 | TV's missing episodes, one row a show, not yet seen with the real Mac's Sonarr | Low | MERGED |
+| ISSUE-0104 | Home's cards, one line each, and back by themselves after the apps couldn't be read, not yet seen on the real Mac | Medium | MERGED |
 | ISSUE-0103 | The finished install's Ready card, and the sign-in sheet without Update apps' rows, not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0102 | Update apps fetching first and touching only the apps with a new image, and Home's cards when a figure can't be read, not yet seen on the real Mac | Medium | MERGED |
 | ISSUE-0101 | Library's Podcasts page not yet seen with the real Mac's podcasts folder and Audiobookshelf | Low | MERGED |
@@ -171,6 +172,12 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 
 <!-- Lane A (the system side): add an issue just below this one. -->
 
+## ISSUE-0104: Home's cards, one line each, and back by themselves after the apps couldn't be read, not yet seen on the real Mac
+
+The owner (Dec 21): Home's three cards were busy and uneven, and at times all three were gone until the app restarted. Each now has a figure and one short line, with the rest on hover (`web/src/status/Tiles.tsx`). They went because a failed reading of the apps emptied their box by hand, behind the drawing code, which then kept updating cards no longer on the page (`web/src/screens/status.ts`, `drawTiles`). Now the Apps card says *Can't read* with *Copy details*, the other two stay, and each card is guarded on its own (`web/src/status/CardGuard.tsx`). Proved against the mock only, with a Status that fails and then answers.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** Home shows Apps, Backups and This Mac, each a figure and one line, with no squares or bars. Quit OrbStack and wait for Home to say so: Apps says *Can't read*, Backups and This Mac stay. Press **Start OrbStack**: Apps shows its count again without reopening the app.
+
 ## ISSUE-0103: The finished install's Ready card, and the sign-in sheet without Update apps' rows, not yet seen on the real Mac
 
 The owner (Dec 21, two pictures of slskd): once installed, the plan card kept a greyed Install over a full bar, said *Nothing selected yet*, listed *Ready to open* as bullets, explained Gluetun in a paragraph, and had nowhere plain to finish. They picked a Ready card: *slskd is ready*, *With Gluetun · Running*, **Open slskd** and **Done** (several apps: a row each with Open), the plan, Install, bar, rows and settings hidden, Show details folded under it (`web/src/choose/Started.tsx`, `aside.plan.installed`). The same day slskd's sign-in details opened under AdGuard Home's *Updated ✓* and *12 up to date · 8 not known*: the command sheet is shared, and sign-in details, the QR code, an app's Update and the CLI flows now clear what the last command left (`freshSheet`, `web/src/status/commandSheet.ts`). Proved against the mock only.
@@ -180,7 +187,7 @@ The owner (Dec 21, two pictures of slskd): once installed, the plan card kept a 
 
 The owner (Dec 21, a log and a picture): Update all took "forever". It dumped all 15 databases (Navidrome's 42.7 MB among them) and went through every app, when only AdGuard Home had a new image. Now `homelab update` fetches every image first, quietly (`compose pull --quiet`, `build --pull --quiet`), and only an app whose image changed, or that has no container yet, is dumped, copied and started again (`internal/cli/appscmd/apps_lifecycle.go`, `fetchUpdates`). An app whose image can't be read goes ahead as before. Dumps still come before anything is stopped. Kavita and Komga read as "runs 24.04" and "runs 26.04", which is Ubuntu's version label that their images keep; a version label from an Ubuntu or Debian base is now ignored (`internal/releases`). The same day Home's three cards (Apps, Backups, this Mac) were gone with nothing in their place. A figure they read threw before the guarded drawing, which stopped Home quietly. The cause on the Mac isn't known yet: the figures are now read inside the guard, so the cards show *Couldn't show this* with *Copy details* (`web/src/status/Tiles.tsx`). Proved against a fake `docker` and a mock only.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** Home › Update apps › Update all: the dialog lists only the apps with a new image, and `./homelab update --all --apply 2>&1 | grep -c "dump "` counts only those apps' databases (0 when none moved). Update apps shows Kavita and Komga without "runs 24.04" or "26.04". Home shows its three cards; if it shows *Couldn't show this*, press *Copy details* and paste what it copied.
+**Verify on the Mac (MERGED; the steps come once a release has it):** Home › Update apps › Update all: the dialog lists only the apps with a new image, and `./homelab update --all --apply 2>&1 | grep -c "dump "` counts only those apps' databases (0 when none moved). Update apps shows Kavita and Komga without "runs 24.04" or "26.04". Home shows its three cards; if one says *Can't read*, press *Copy details* and paste what it copied.
 
 ## ISSUE-0101: Library's Podcasts page not yet seen with the real Mac's podcasts folder and Audiobookshelf
 

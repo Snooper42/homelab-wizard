@@ -385,14 +385,15 @@ export const shellSmokes = [
   } },
   // The machine card's bar: the apps' memory of the machine's. No uptime, no schedule.
   ...[['computer', '#statusMac', undefined], ['phone', '#statusMachine', ['companion']]].map(([who, card, phone]) => ({
-    name: `The ${who}'s machine card: its memory under a bar, nothing more`, screen: 'status', phone,
+    name: `The ${who}'s machine card: what's used in a line, its memory on hover, nothing more`, screen: 'status', phone,
     mock: { machine: { free: 412 * 2 ** 30, total: 994 * 2 ** 30, low: false, power: 'plugged', keptAwake: true, memory: 32 * 2 ** 30, booted: new Date(Date.now() - 23.5 * 86400000).toISOString() },
       usage: [{ name: 'immich-server', cpu: 3, mem: '9GiB' }, { name: 'jellyfin', cpu: 1, mem: '2GiB' }] },
     run: async (page) => {
-      // Its own row since Nov 29: the label "Memory", its bar, then "11 of 32 GB" (beside Storage's row, not in its place).
-      await page.waitForSelector(`${card} .memline:has(.barlabel:text-is("Memory")):has-text("11 of 32 GB")`, { timeout: 8000 });
-      if (!(await page.locator(`${card} .diskline:has(.barlabel:text-is("Storage")):has-text("used")`).count())) throw new Error("the drive's bar is gone beside the memory's");
-      if (await page.getAttribute(`${card} .memline .antbar`, 'aria-valuenow') !== '34') throw new Error('the bar is not at 34%');
+      // One line, what's used of the drive; the memory on its hover (the owner, Dec 21: the two bars were busy and uneven).
+      await page.waitForFunction((c) => /^Memory: 11 of 32 GB/.test(document.querySelector(c + 'Line')?.getAttribute('title') || ''), card, { timeout: 8000 })
+        .catch(async () => { throw new Error('the hover: ' + await page.getAttribute(card + 'Line', 'title')); });
+      if (!(await page.locator(`${card} .antused:has-text("used")`).count())) throw new Error("what's used of the drive is gone");
+      if (await page.locator(`${card} .memline, ${card} .diskline, ${card} .antbar`).count()) throw new Error('a bar is still on the card');
       if (/Up 23 days|daily at|Updates /.test(await page.textContent(card))) throw new Error(`the card says more than its figure: ${await page.textContent(card)}`);
     } })),
   // DEV-12: Setup in three stages. The first with something left is open, the next folded to its name and count, the

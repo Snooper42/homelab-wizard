@@ -162,7 +162,8 @@ export const homeBackupsSmokes = [
     if ((await page.textContent('#needsYou .bkcount')).trim() !== '1') throw new Error('Skipped does not count it');
     await page.click('nav button[data-screen="status"]');
     await page.click('#statusSide button[data-key="overview"]');
-    await page.waitForSelector(`#statusBackups .antline .warn:has-text("${name} not copied yet")`, { timeout: 5000 });
+    // Home counts it in a few words, the name on hover (the owner, Dec 21).
+    await page.waitForSelector(`#backupsNotYet:text-is("1 not copied yet")[title="${name}"]`, { timeout: 5000 });
   } },
   { name: 'Backups: copies paused while their apps wait for a drive, the place named, one line a copy', screen: 'backups', run: async (page) => {
     await page.waitForSelector('#needsYou li:has-text("Komga"):has-text("Waiting for the Hobbies drive")', { timeout: 5000 });
@@ -380,15 +381,17 @@ export const homeBackupsSmokes = [
     if (!missed.length || !missed.some((t) => t.startsWith(long))) throw new Error(`no bar says what ${long} missed: ${missed.join(' | ')}`);
     if (why && !missed.some((t) => t.includes(why))) throw new Error(`"${why}" is not on its day's bar: ${missed.join(' | ')}`);
   } })),
-  // The owner, Nov 29: the nights before backups were set up looked like nights that failed. Before the first copy, a
-  // hatched outline saying so; a night that failed after it is still red.
-  { name: 'Home: the nights before backups were set up are not failed nights', screen: 'status', mock: { statusOpen: '', backups: { ...backups, nights: backups.nights.map((n, k) => ({ ...n, apps: k < 10 ? Object.fromEntries(Object.keys(n.apps).map((id) => [id, 'none'])) : k === 12 ? { ...n.apps, mealie: 'failed' } : n.apps })) } }, run: async (page) => {
-    const strip = '#statusBackups .ovdays i';
-    await page.waitForSelector(strip, { timeout: 8000 });
-    const tones = await page.$$eval(strip, (es) => es.map((e) => e.className));
-    // The card shows the last 7 or 14 of the 14 nights: those from before the 11th are before the first copy.
-    const pre = 10 - (14 - tones.length);
-    if (tones.slice(0, pre).some((t) => t !== 'pre') || tones.slice(pre).includes('pre') || tones[tones.length - 2] !== 'bad') throw new Error('the nights: ' + tones.join(' '));
+  // The owner, Dec 21: four skipped names ran over three lines of the card. A count, in the warning's colour, the names
+  // on hover; no strip of nights (Backups has them).
+  { name: 'Home: the Backups card says how many were skipped, the names on hover, no strip', screen: 'status', mock: { statusOpen: '', backups: { ...backups, nights: backups.nights.map((n, k) => ({ ...n, apps: k < 10 ? Object.fromEntries(Object.keys(n.apps).map((id) => [id, 'none'])) : k === 12 ? { ...n.apps, mealie: 'failed' } : n.apps })) } }, run: async (page) => {
+    const skipped = page.locator('#statusBackups #backupsSkipped');
+    await skipped.waitFor({ timeout: 8000 });
+    const said = (await skipped.textContent()).trim();
+    if (!/^\d+ skipped$/.test(said)) throw new Error('the card says: ' + said);
+    const names = await skipped.getAttribute('title') || '';
+    if (names.split(', ').length !== Number(said.split(' ')[0]) || !names) throw new Error(`"${said}" with ${names} on hover`);
+    if ((await page.textContent('#statusBackups .antline')).includes(names.split(', ')[0])) throw new Error('a name is on the card, not on hover');
+    if (await page.locator('#statusBackups .ovdays, #statusBackups .antfoot').count()) throw new Error('the strip of nights is still there');
   } },
   // The phone's Backups: a copy's when, size, and how many are kept on one line under its name, not three lines with
   // the size alone at the far right.
@@ -439,19 +442,5 @@ export const homeBackupsSmokes = [
     await page.waitForSelector('#statusBackups .antline .bad:has-text("None tonight")', { timeout: 5000 });
     await banner.locator('button:has-text("Start them")').click();
     await page.waitForFunction(() => window.__MOCK.agentStarted, null, { timeout: 5000 });
-  } },
-  // Backups' squares and the Apps card's are one size: three nights so far are three squares after four outlines, with
-  // what the strip spans under it (the owner's picture, Nov 28: three wide bars).
-  { name: 'Home: three nights of backups are squares the size of the days, after outlines, with what they span', screen: 'status', mock: { statusOpen: '',
-    status: { ...status, apps: status.apps.map((a) => ({ ...a, state: 'running', health: a.health === 'unhealthy' ? 'healthy' : a.health })) },
-    backups: { ...backups, nights: backups.nights.slice(-3) } }, run: async (page) => {
-    await page.waitForSelector('#statusBackups .ovdays i', { timeout: 5000 });
-    const strip = (id) => page.$$eval(`#${id} .ovdays i`, (is) => is.map((i) => [i.classList.contains('slot'), Math.round(i.getBoundingClientRect().width)]));
-    const [apps, nights] = await Promise.all([strip('statusApps'), strip('statusBackups')]);
-    if (nights.length !== apps.length) throw new Error(`${nights.length} night squares beside ${apps.length} days`);
-    if (nights.filter(([slot]) => slot).length !== apps.length - 3 || nights.slice(0, apps.length - 3).some(([slot]) => !slot)) throw new Error('not outlines first, then the three nights');
-    if (new Set([...apps, ...nights].map(([, w]) => w)).size !== 1) throw new Error('squares of different sizes: ' + JSON.stringify({ apps, nights }));
-    const cap = (await page.textContent('#statusBackups .ovcap')).replace(/\s+/g, ' ');
-    if (!/nights ago.*Last night/.test(cap)) throw new Error('the strip says: ' + cap);
   } },
 ];

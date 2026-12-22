@@ -337,13 +337,14 @@ export const homeOverviewSmokes = [
     await page.click('#statusApps button:has-text("Start all")');
     await page.waitForFunction(() => window.__MOCK.calls.AppAction >= 1, null, { timeout: 5000 });
   } },
-  { name: 'Status: the Apps card when all is well, with the week as squares', screen: 'status', mock: { statusOpen: '', status: { ...status, apps: status.apps.map((a) => ({ ...a, state: 'running', health: a.health === 'unhealthy' ? 'healthy' : a.health })) } }, run: async (page) => {
+  { name: 'Status: the Apps card when all is well says so, the week on hover', screen: 'status', mock: { statusOpen: '', status: { ...status, apps: status.apps.map((a) => ({ ...a, state: 'running', health: a.health === 'unhealthy' ? 'healthy' : a.health })) } }, run: async (page) => {
     await page.waitForSelector('#statusApps .antfig', { timeout: 5000 });
-    if ((await page.textContent('#statusApps .antline')).trim()) throw new Error('the Apps card has a line with nothing wrong');
+    // Two words with nothing wrong (the owner, Dec 21: one line each), the week's outages on hover; no strip of days.
+    if ((await page.textContent('#statusApps .antline')).trim() !== 'All good') throw new Error('the line: ' + await page.textContent('#statusApps .antline'));
+    if (!/outage this week$/.test(await page.getAttribute('#statusApps .antok', 'title') || '')) throw new Error('the week is not on hover: ' + await page.getAttribute('#statusApps .antok', 'title'));
     const fig = (await page.textContent('#statusApps .antfig')).replace(/\s+/g, ' ').trim();
     if (!/^\d+ running$/.test(fig)) throw new Error(fig);
-    await page.waitForSelector('#statusApps .ovdays i', { timeout: 5000 });
-    if (await page.locator('#statusApps .ovdays i').count() !== 7) throw new Error('not a square a day of the week');
+    if (await page.locator('#tiles .ovdays, #tiles .ovstrip').count()) throw new Error('a strip of days is still on Home');
     // The three cards of one anatomy: their tops and heights the same.
     const boxes = await page.$$eval('#tiles > .ovcard', (cs) => cs.map((c) => { const r = c.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height)].join(); }));
     if (boxes.length !== 3 || new Set(boxes).size !== 1) throw new Error('the cards differ: ' + boxes.join(' | '));
@@ -353,18 +354,15 @@ export const homeOverviewSmokes = [
   } },
   // The owner's picture has 14 squares (lane D, D3): from the watchdog's daily summary, two weeks, each with its day's
   // words on hover; a day it didn't run is grey, a day an app was down amber.
-  { name: 'Status: the Apps card with the last two weeks as fourteen squares', screen: 'status', mock: {
+  { name: 'Status: the Apps card says the last two weeks\' outages on hover', screen: 'status', mock: {
     status: { ...status, apps: status.apps.map((a) => ({ ...a, state: 'running', health: a.health === 'unhealthy' ? 'healthy' : a.health })) },
     watchdog: { ...watchdog, failing: [], daily: Array.from({ length: 14 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - (13 - i)); return { date: d.toISOString().slice(0, 10), failed: i === 9 ? 1 : 0, runs: i === 3 ? 0 : 96 }; }) },
   }, run: async (page) => {
-    await page.waitForSelector('#statusApps .ovdays.fourteen i', { timeout: 5000 });
-    const sq = await page.$$eval('#statusApps .ovdays i', (is) => is.map((i) => i.className));
-    if (sq.length !== 14 || sq[3] !== 'none' || sq[9] !== 'warn' || sq.filter((c) => c === 'ok').length !== 12) throw new Error('the squares: ' + sq.join(' '));
-    if ((await page.textContent('#statusApps .antline')).trim()) throw new Error('the Apps card has a line with nothing wrong');
-    // A day's words are in the app's own hover card (the owner, Nov 28), opened by focus as by the pointer.
-    const amber = await page.$eval('#statusApps .ovdays i >> nth=9', (i) => { i.focus(); return i.getAttribute('aria-describedby'); }).catch(() => null);
-    await page.waitForTimeout(80);
-    if (!amber || !/1 app down/.test((await page.textContent('#' + amber)) || '')) throw new Error('no words on the amber day');
+    await page.waitForSelector('#statusApps .antok', { timeout: 5000 });
+    // One day of the fourteen had an app down; the day the watchdog didn't run is no outage.
+    await page.waitForFunction(() => document.querySelector('#statusApps .antok')?.getAttribute('title') === '1 day with an outage in two weeks', null, { timeout: 5000 })
+      .catch(async () => { throw new Error('the hover: ' + await page.getAttribute('#statusApps .antok', 'title')); });
+    if (await page.locator('#statusApps .ovdays').count()) throw new Error('the fourteen squares are still there');
     const boxes = await page.$$eval('#tiles > .ovcard', (cs) => cs.map((c) => { const r = c.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height)].join(); }));
     if (new Set(boxes).size !== 1) throw new Error('the cards differ: ' + boxes.join(' | '));
   } },
@@ -466,7 +464,7 @@ export const homeOverviewSmokes = [
     if (await page.isVisible('#statusMac button:has-text("Pause updates")')) throw new Error('Pause updates is still in This Mac');
     await page.click('#statusMore');
     await page.waitForSelector('#statusMenu button:text-is("Pause updates")', { timeout: 3000 });
-    const labels = await page.$$eval('#statusMac .ovbar .barlabel', (l) => l.map((x) => x.textContent));
-    if (labels[0] !== 'Storage' || labels.some((l) => !['Storage', 'Memory'].includes(l)) || await page.$('#statusMac .ovbar:not(:has(.barlabel))')) throw new Error("This Mac's bars: " + JSON.stringify(labels));
+    // This Mac says what's used in one line, no bars (the owner, Dec 21: busy, and uneven).
+    if (await page.locator('#statusMac .ovbar, #statusMac .antbar, #statusMac .storagebar').count()) throw new Error("This Mac still has its bars");
   } },
 ];

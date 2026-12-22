@@ -203,7 +203,8 @@ export const homeAnalyticsSmokes = [
     if ((await page.textContent('#statusMachine .anthead h2')).trim() !== 'This machine') throw new Error('not named This machine');
     // A machine that's fine says nothing on its line.
     if (/Plugged in/.test(await page.textContent('#statusMachine'))) throw new Error('the card says Plugged in');
-    await page.waitForSelector('#statusMachine .antfoot .diskline');
+    if (!/^\S+ \S+ of \S+ \S+ used$/.test((await page.textContent('#statusMachine .antused')).trim())) throw new Error('no used line: ' + await page.textContent('#statusMachine .antline'));
+    if (await page.locator('#statusMachine .antbar, #statusMachine .storagebar').count()) throw new Error('a bar is still on the card');
     if (await page.locator('#tiles .tile:has(.label:text-is("Nightly updates"))').count()) throw new Error('the Nightly updates tile is still there');
   } },
   { name: "The phone's Status: This machine says when the computer is on battery or short of room", screen: 'status', phone: ['companion'], mock: { machine: { free: 3e9, total: 994e9, low: true, power: 'battery', keptAwake: true } }, run: async (page) => {
@@ -212,8 +213,8 @@ export const homeAnalyticsSmokes = [
   } },
   { name: "The machine card from a computer that doesn't send its memory: no bar, no Up", screen: 'status', phone: ['companion'], run: async (page) => {
     await page.waitForSelector('#statusMachine .antfig:has-text("412")', { timeout: 5000 });
-    if (await page.locator('#statusMachine .memline').count()) throw new Error('a memory line without the memory');
-    if (!(await page.locator('#statusMachine .ovbar:has-text("used")').count())) throw new Error("the drive's bar is gone");
+    if (await page.getAttribute('#statusMachineLine', 'title')) throw new Error('memory on hover without the memory');
+    if (!(await page.locator('#statusMachine .antused:has-text("used")').count())) throw new Error("what's used is gone");
     if (/\bUp (\d|a |an )/.test(await page.textContent('#statusMachine'))) throw new Error('Up without a boot time');
   } },
   // The machine's line moved into Status' This Mac card and the sidebar's foot (the redesign): what's wrong in its tone,
@@ -500,19 +501,16 @@ export const homeAnalyticsSmokes = [
     if (!/^Apps · /.test(apps || '') || !/^Everything else · /.test(rest || '')) throw new Error(`the bar's parts: ${apps} | ${rest}`);
     if (!/^78% of memory in use$/.test(await page.getAttribute('#antMem .antmeter', 'aria-label') || '')) throw new Error('its label: ' + await page.getAttribute('#antMem .antmeter', 'aria-label'));
     await toStatusPart(page, 'overview');
-    const card = page.locator('#statusMac .memline, #statusMachine .memline').first();
-    await card.waitFor({ timeout: 5000 });
-    const said = (await card.locator('small.muted:not(.barlabel)').textContent()).trim();
-    if (said !== '13 of 16 GB') throw new Error("Home's memory line: " + said);
-    if (!/^Apps: /.test(await card.locator('.antbar').getAttribute('title') || '')) throw new Error("the apps' part is not on hover");
+    // Home's memory is on the line's hover, the apps' part beside it (the owner, Dec 21: no bars on Home).
+    const line = page.locator('#statusMacLine, #statusMachineLine').first();
+    await line.waitFor({ timeout: 5000 });
+    const said = await line.getAttribute('title') || '';
+    if (!/^Memory: 13 of 16 GB · Apps: /.test(said)) throw new Error("Home's memory hover: " + said);
   } },
-  { name: "Home's Mac and Analytics' Drives split the disk by what takes it, as Settings › Storage", screen: 'status', run: async (page) => {
-    await page.waitForSelector('#statusMac .diskline .storagebar.parts', { timeout: 5000 });
-    if (await page.locator('#statusMac .diskline .antbar').count()) throw new Error("Home's disk still has its one-fill bar");
-    const tips = await page.$$eval('#statusMac .diskline .storagebar.parts > span:not(.free)', (s) => s.map((e) => e.title));
-    if (tips.join('|') !== 'Backups · 35 GB|Apps · 44 GB|macOS and other · 503 GB') throw new Error("Home's parts: " + tips.join('|'));
-    const h = await page.$eval('#statusMac .diskline .storagebar.parts', (e) => e.getBoundingClientRect().height);
-    if (h !== 8) throw new Error("Home's bar is not as thin as the memory one: " + h);
+  { name: "Analytics' Drives split the disk by what takes it, as Settings › Storage; Home says what's used in words", screen: 'status', run: async (page) => {
+    await page.waitForSelector('#statusMac .antused', { timeout: 5000 });
+    if ((await page.textContent('#statusMac .antused')).trim() !== '582 GB of 994 GB used') throw new Error("Home's line: " + await page.textContent('#statusMac .antused'));
+    if (await page.locator('#statusMac .storagebar, #statusMac .antbar').count()) throw new Error("Home's disk still has a bar");
     await toStatusPart(page, 'analytics');
     await page.waitForSelector('#antDisk .dlegend', { timeout: 5000 });
     if (await page.locator('#antDisk .antlegend, #antDisk .antmeter').count()) throw new Error('Drives keeps its Apps · Photos · Other bar');
@@ -522,7 +520,7 @@ export const homeAnalyticsSmokes = [
     await assertCleanLayout(page);
   } },
   { name: 'Check now measures what takes each disk too, once, without waiting on it', screen: 'status', run: async (page) => {
-    await page.waitForSelector('#statusMac .diskline');
+    await page.waitForSelector('#statusMac .antused');
     await page.evaluate(() => { window.__MOCK.measuredCount = 0; window.__MOCK.measured = window.__MOCK.host.disks.map((d) => ({ ...d, parts: [{ kind: 'apps', name: 'Apps', bytes: 300e9 }] })); });
     await page.click('#checkNow');
     await page.waitForFunction(() => window.__MOCK.measuredCount === 1, null, { timeout: 5000 });
