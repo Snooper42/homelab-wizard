@@ -16,6 +16,8 @@ import { Card } from '../parts/Card';
 import { CardPage, CollectionPage } from './Collection';
 import { render } from '../parts/guard';
 import { HideAmounts } from './ui/HideAmounts';
+import { CalcButton } from '../parts/Calculator';
+import { onPhone } from '../core';
 import { useEffect, useState } from 'preact/hooks';
 import { Segmented } from '../parts/Segmented';
 import { SideDropdown } from '../parts/SideMenu';
@@ -239,6 +241,7 @@ function FinancesScreen({ v, ledger, error, retry, tab, setTab, sel, pick, setSi
         {/* As on the computer: one Add, its ▾ holding everything else (another thing, Update balances, the exports). */}
         <div class="fx-headtools">
           {ro && v?.plan.hideAmounts && <span class="pill">Amounts hidden</span>}
+          <CalcButton cls="btn" />
           {!ro && eye}
           {ro ? v && <ExportMenu exp={exp} /> : addSplit}
           {!ro && exp.said && <span class="muted fx-exportsaid" role="status">{exp.said}</span>}
@@ -251,6 +254,8 @@ function FinancesScreen({ v, ledger, error, retry, tab, setTab, sel, pick, setSi
             <div class="fx-topicons">
               {exp.said && <span class="muted fx-exportsaid" role="status">{exp.said}</span>}
               {addSplit}
+              {/* On the computer it is in the sidebar. */}
+              {onPhone() && <CalcButton cls="iconbtn" />}
               {eye}
               {pageFor(tab) === 'overview' && <button type="button" class="iconbtn fx-arrangebtn" aria-label="Arrange the Dashboard" title="Arrange the Dashboard: move, resize or hide its cards"
                 onClick={() => dispatchEvent(new Event('homelab:arrange'))}>

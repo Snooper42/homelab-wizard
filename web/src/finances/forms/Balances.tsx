@@ -1,9 +1,9 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { AcctMark } from '../Mark';
-import { currencyCode, currencySign, money, moneyIn, owed, parseAmount, signOf, todayISO } from '../money';
+import { currencyCode, currencySign, money, moneyIn, owed, signOf, todayISO } from '../money';
 import { groups, rateOf } from '../model';
 import { Dot } from '../ui/Legend';
-import { Actions, type EditProps, cents, held, input, useSaving } from './shared';
+import { Actions, type EditProps, cents, held, input, typedAmount, useSaving } from './shared';
 
 export function BalancesForm(props: EditProps) {
   const { plan, start } = props;
@@ -23,7 +23,7 @@ export function BalancesForm(props: EditProps) {
   // A loan read from its papers is worked out, not typed: no box for it.
   const papered = (a: finance.Account) => a.kind === 'loan' && !!a.firstDue && (a.original || 0) > 0;
   const firstShown = groups.flatMap((g) => accounts.filter((a) => g.kinds.includes(a.kind) && !papered(a)))[0]?.id;
-  const read = (key: string, was: number) => { const n = parseAmount(typed[key] ?? ''); return typed[key]?.trim() && !isNaN(n) ? n : was; };
+  const read = (key: string, was: number) => { const n = typedAmount(typed[key] ?? ''); return typed[key]?.trim() && !isNaN(n) ? n : was; };
   const submit = (e: Event) => {
     e.preventDefault();
     const bad = accounts.find((a) => (owed(a.kind) || held(a.kind)) && read(a.id, est(a)) < 0);

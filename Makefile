@@ -190,6 +190,7 @@ frontend-check: $(PAGE)
 	node app/preview/jobwords.mjs
 	node app/preview/bankfiles.mjs
 	node app/preview/insights.mjs
+	node app/preview/sums.mjs
 
 # Builds web/src into web/dist/app.js and style.css, which are not committed.
 frontend: node_modules/.package-lock.json
