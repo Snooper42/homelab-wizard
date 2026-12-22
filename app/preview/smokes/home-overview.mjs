@@ -109,6 +109,28 @@ export const homeOverviewSmokes = [
     await page.waitForSelector('#cliPanel', { state: 'hidden', timeout: 3000 });
     await page.waitForSelector('#appLog', { timeout: 5000 });
   } },
+  // The owner (Dec 21, 0.68.0): Fix it after Update apps kept the old job on screen: its bar at Freeing space · 2 of 2
+  // over the finished rows, under Fix 4 things. The run starts clean, keeps its own rows, and ends with no bar.
+  { name: 'Fix it after an update: none of its rows or bar, and a title that says how it went', screen: 'status', mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'navidrome' ? { ...a, health: 'restarting', restarts: 7 } : a)) },
+    updatePlan: { apps: [{ id: 'mealie', name: 'Mealie', news: 'new', running: '1.0', newest: '1.1', releases: 1 }], held: [] }, jobApps: { 'update-all': ['mealie'] },
+    cliSteps: { fix: ['Restarting prowlarr', 'Freeing space'] }, homelabDelay: 900,
+    fixPlan: { runtime: true, items: [{ kind: 'changed', apps: [{ id: 'prowlarr', name: 'Prowlarr' }] }, { kind: 'space' }] },
+    fixPlanAfter: { runtime: true, items: [{ kind: 'space' }] } }, run: async (page) => {
+    await page.click('#updateAll', { timeout: 5000 });
+    await page.click('#cliActions button:text-is("Update all")', { timeout: 5000 });
+    await page.waitForSelector('#cliApps .jobapps li', { timeout: 5000 });
+    await page.click('#cliActions button:text-is("Done")', { timeout: 15000 });
+    await page.click('#fixIt', { timeout: 5000 });
+    await page.click('#cliActions button:text-is("Fix 2 things")', { timeout: 5000 });
+    await page.waitForSelector('#cliProgress .step:text-is("Freeing space · 2 of 2")', { timeout: 5000 });
+    // An app the fix starts is a row already: the job draws no list of its own over them, nor the update's.
+    await page.evaluate(() => window.__emit('job:app', { app: 'prowlarr', name: 'Prowlarr', stage: 'starting', words: 'Starting', percent: -1, done: false }));
+    if (await page.locator('#cliApps .jobapps').count() || (await page.locator('#cliApps .fixrows li').count()) !== 2) throw new Error('the job\'s rows over Fix it\'s: ' + await page.textContent('#cliApps'));
+    await page.waitForSelector('#cliActions button:text-is("Done")', { timeout: 8000 });
+    if (await page.isVisible('#cliProgress')) throw new Error('the bar stayed: ' + await page.textContent('#cliProgress .step'));
+    if ((await page.textContent('#cliTitle')).trim() !== 'Fixed 1 of 2') throw new Error('title: ' + await page.textContent('#cliTitle'));
+    if ((await page.textContent('#cliPanel .fixrows li[data-key="space"] .bad')) !== 'Still full') throw new Error('the disk\'s row: ' + await page.textContent('#cliPanel .fixrows li[data-key="space"]'));
+  } },
   // Nothing to fix: says so, with Close alone (it offered Fix these over "nothing to fix" before).
   { name: 'Fix it with nothing to fix says so, Close alone', screen: 'status', mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'navidrome' ? { ...a, health: 'restarting', restarts: 7 } : a)) } }, run: async (page) => {
     await page.click('#fixIt');

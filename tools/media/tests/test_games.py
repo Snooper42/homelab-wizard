@@ -40,6 +40,16 @@ PS1 = iso(b"PLAYSTATION", b"BOOT = cdrom:\\SLUS_000.01;1", 24, 2352)
 PS2 = iso(b"PLAYSTATION", b"BOOT2 = cdrom0:\\SLUS_200.01;1")
 
 
+MARIO = 0x010028600EBDA000
+
+
+def nsp(*ids, body=b""):
+    """A small .nsp: its file list has a ticket for each title ID, or none."""
+    names = b"".join(b"%016x%016x.tik\0" % (i, 5) for i in ids) or b"a.nca\0"
+    count = len(ids) or 1
+    return b"PFS0" + count.to_bytes(4, "little") + len(names).to_bytes(4, "little") + bytes(4 + 24 * count) + names + body
+
+
 class Games(Base):
     def setUp(self):
         super().setUp()
@@ -266,6 +276,92 @@ class Games(Base):
         self.sweep(apply=False)
         self.assertEqual(self.tree(self.roms), [])
         self.assertIsNone(games_file.find(self.d / "Pack"))
+
+    def test_a_switch_update_and_dlc_go_in_their_games_folder(self):
+        self.put("Super Mario's World.nsp", nsp(MARIO))
+        self.sweep()
+        self.assertEqual(self.tree(self.roms), ["switch/Super Mario's World.nsp"])
+        self.put("Super Mario\u2019s World [v1.2].nsp", nsp(MARIO + 0x800))
+        self.put("Bee Suit.nsp", nsp(MARIO + 0x1001))  # its name says nothing: its ID does
+        self.sweep()
+        self.assertEqual(self.tree(self.roms), sorted([
+            "switch/Super Mario's World/Super Mario's World.nsp", "switch/Super Mario's World/dlc/Bee Suit.nsp",
+            "switch/Super Mario's World/update/Super Mario\u2019s World [v1.2].nsp"]))
+        self.assertEqual((self.why(), self.tree(self.d)), ({}, []))
+        self.put("Super Mario's World.nsp", nsp(MARIO))
+        self.sweep()
+        self.assertEqual(self.trashed, [str(self.d / "Super Mario's World.nsp")], "in already, in its own folder")
+        self.assertEqual(len(self.tree(self.roms)), 3)
+
+    def test_a_switch_update_waits_for_its_game(self):
+        self.put("Mario [v1.2].nsp", nsp(MARIO + 0x800))
+        self.put("Other.nsp", nsp(0x0100AAAAAAAAA000))
+        self.sweep()
+        self.assertEqual(self.tree(self.roms), ["switch/Other.nsp"])
+        self.assertIn("isn't in Games yet", self.why()["Mario [v1.2].nsp"])
+        self.sweep()
+        self.assertEqual(self.tree(self.d), ["Mario [v1.2].nsp"])
+        self.put("Zz.nsp", nsp(MARIO))
+        self.sweep()
+        self.sweep()
+        self.assertEqual(self.tree(self.roms), ["switch/Other.nsp", "switch/Zz/Zz.nsp", "switch/Zz/update/Mario [v1.2].nsp"])
+        self.assertEqual(self.why(), {})
+
+    def test_a_folder_of_switch_updates_goes_to_each_ones_game(self):
+        folder = self.roms / "switch" / "Mario"
+        folder.mkdir(parents=True)
+        (folder / "Mario.nsp").write_bytes(nsp(MARIO))
+        self.put("Extras/A.nsp", nsp(0x0100AAAAAAAAA800))  # its game isn't here
+        self.put("Extras/B.nsp", nsp(MARIO + 0x800))
+        self.put("Extras/C.nsp", nsp(MARIO + 0x1002))
+        self.sweep()
+        self.assertEqual(self.tree(self.roms), ["switch/Mario/Mario.nsp", "switch/Mario/dlc/C.nsp", "switch/Mario/update/B.nsp"])
+        self.assertEqual(self.tree(self.d), ["Extras/A.nsp"])
+        self.assertIn("isn't in Games yet", self.why()["Extras"])
+        self.assertEqual(len(self.filed()[0]["moved"]), 2, "Undo knows each that went, though one didn't")
+
+    def test_switch_files_without_tickets_go_by_name_and_a_guess_waits(self):
+        self.put("Kart.xci", b"\0" * 0x100 + b"HEAD" + bytes(500))
+        self.put("Golf.nsp", nsp())
+        self.put("Whole [v2.0].nsp", nsp())  # nothing here by that name: a game
+        self.put("Both [v1.3].nsp", nsp(0x0100BBBBBBBBA000, 0x0100BBBBBBBBA800))
+        self.sweep()
+        self.put("Kart Update (v3).nsp", nsp())
+        self.put("Golf [v1.1].nsp", nsp())
+        self.sweep()
+        self.assertEqual(self.tree(self.roms), sorted(["switch/Both [v1.3].nsp", "switch/Golf.nsp", "switch/Kart/Kart.xci",
+                                                       "switch/Kart/update/Kart Update (v3).nsp", "switch/Whole [v2.0].nsp"]))
+        self.assertEqual(list(self.why()), ["Golf [v1.1].nsp"])
+        self.assertIn("or the whole game", self.why()["Golf [v1.1].nsp"])
+
+    def test_a_switch_update_never_takes_a_folder_or_picks_between_games(self):
+        switch = self.roms / "switch"
+        (switch / "Mario").mkdir(parents=True)
+        (switch / "Mario" / "notes.txt").write_bytes(b"x")
+        for name, tid in (("Mario.nsp", MARIO), ("One.nsp", 0x0100AAAAAAAAA000), ("Two.nsp", 0x0100AAAAAAAAA000)):
+            (switch / name).write_bytes(nsp(tid))
+        before = self.tree(self.roms)
+        self.put("M.nsp", nsp(MARIO + 0x800))
+        self.put("T.nsp", nsp(0x0100AAAAAAAAA800))
+        self.sweep()
+        self.assertEqual(self.tree(self.roms), before)
+        self.assertEqual(sorted(self.why()), ["M.nsp", "T.nsp"])
+
+    def test_undo_a_switch_update_then_its_game(self):
+        self.put("Mario.nsp", nsp(MARIO))
+        self.sweep()
+        self.put("Update.nsp", nsp(MARIO + 0x800))
+        self.sweep(apply=False)
+        self.assertEqual(self.tree(self.roms), ["switch/Mario.nsp"], "a preview moves nothing")
+        self.sweep()
+        game, update = self.filed()
+        with self.assertRaises(SystemExit):
+            inbox.undo(game["id"])  # not from under its update
+        inbox.undo(update["id"])
+        self.assertEqual((self.tree(self.d), self.tree(self.roms)), (["Update.nsp"], ["switch/Mario/Mario.nsp"]))
+        inbox.undo(game["id"])
+        self.assertEqual(self.tree(self.d), ["Mario.nsp", "Update.nsp"])
+        self.assertEqual(list((self.roms / "switch").iterdir()), [], "no empty folder left for RomM to show")
 
     def test_dropped_on_library(self):
         f = self.tmp / "Desktop" / "Zelda.nes"

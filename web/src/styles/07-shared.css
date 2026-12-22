@@ -450,6 +450,7 @@ html.companion .panel.sheet:not([hidden]) { width:calc(100vw - 24px); max-height
 .jobmark { width:18px; height:18px; border-radius:50%; display:inline-grid; place-items:center; font-size:11px; font-weight:700; }
 .jobmark.ok { background:var(--ok-soft); color:var(--ok); }
 .jobmark.bad { background:var(--bad); color:var(--white); }
+.jobmark.here { background:var(--line); color:var(--muted); }
 .jobmark.busy { border:2px solid var(--line); border-top-color:var(--accent); animation:jobspin .9s linear infinite; }
 .jobappbar { height:5px; border-radius:3px; background:var(--line); overflow:hidden; position:relative; }
 .jobappbar > span { display:block; height:100%; background:var(--accent); border-radius:3px; transition:width .3s ease; }
@@ -462,5 +463,4 @@ html.companion .panel.sheet:not([hidden]) { width:calc(100vw - 24px); max-height
 .jobdetails { margin:4px 0 0; }
 .jobdetails > summary { cursor:pointer; color:var(--muted); font-size:13px; padding:2px 0; }
 .jobdetails > summary:hover { color:var(--link); }
-.jobdetails:not([open]) > summary::after { content:" (each step, as it ran)"; }
 .jobdetails:has(> pre[hidden]) { display:none; }

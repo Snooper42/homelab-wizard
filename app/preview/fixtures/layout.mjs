@@ -2,7 +2,7 @@
 import { guides, hoursAgo } from './base.mjs';
 import { alertLogRich, firstSteps, setup, noEngineSteps, dnsOnMac, dnsReached, dnsUnreached, fillingDisks, host, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, notesAsked, notesNone, notesView, pastedRead, runningToo, status, upgrade, usageSeries, watchdog, withOwnStack } from './home.mjs';
 import { finances, insightLedger, ledger as ledgerData, reviewLedger } from './finances.mjs';
-import { openUpdateAllRunning, storeGuide, updateAllRunning, wiredLinks } from '../smokes/home-add.mjs';
+import { openUpdateAllGetting, openUpdateAllRunning, storeGuide, updateAllRunning, updateFour, wiredLinks } from '../smokes/home-add.mjs';
 import { tidy, absMatched, absTidy, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, comicsNoTagger, comicsUnchecked, arrNeeds, mirrorTidyBusy, podsBehind, podsDown, podsUp, tidyAway } from './library.mjs';
 import { findApp, installSheet, newStack, pick, settingsPage, stackPage, toStacks, toStatusPart, webSettingsPage } from './steps.mjs';
 import { finTab } from './steps-finances.mjs';
@@ -185,6 +185,7 @@ const layoutScreens = [
     { mock: { status: { ...status, pinned: ['navidrome', 'vaultwarden', 'immich-server'] } } }],
   ['Install Decypharr, asking for the TorBox key', 'status', async (page) => { await pick(page, 'decypharr'); await page.click('#inputs button.info', { timeout: 5000 }); await page.waitForSelector('#inputs .walk', { timeout: 5000 }); }],
   ['Update all apps now, running 13 apps', 'status', openUpdateAllRunning, { mock: updateAllRunning }],
+  ['Update all apps now, getting the updates', 'status', openUpdateAllGetting, { mock: updateFour }],
   // Fix it (the owner's mock-up, Dec 19): a row per app, then each one's result.
   ['Fix it, three apps', 'status', async (page) => { await page.click('#fixIt', { timeout: 5000 }); await page.waitForSelector('#cliPanel .fixrows li', { timeout: 5000 }); }, { mock: { status: { ...status, missing: 0, apps: status.apps.filter((a) => a.state === 'running').map((a) => (a.id === 'navidrome' ? { ...a, health: 'restarting', restarts: 7 } : a)) }, fixPlan: { runtime: true, items: [{ kind: 'unwell', apps: [{ id: 'navidrome', name: 'Navidrome' }] }, { kind: 'changed', apps: [{ id: 'prowlarr', name: 'Prowlarr' }, { id: 'qbittorrent', name: 'qBittorrent' }] }] }, fixPlanAfter: { runtime: true, items: [{ kind: 'unwell', apps: [{ id: 'navidrome', name: 'Navidrome' }] }] } } }],
   ['Fix it, one that didn’t work', 'status', async (page) => { await page.click('#fixIt', { timeout: 5000 }); await page.click('#cliActions button.primary', { timeout: 5000 }); await page.waitForSelector('#cliPanel .fixrows .bad', { timeout: 8000 }); }, { mock: { status: { ...status, missing: 0, apps: status.apps.filter((a) => a.state === 'running').map((a) => (a.id === 'navidrome' ? { ...a, health: 'restarting', restarts: 7 } : a)) }, fixPlan: { runtime: true, items: [{ kind: 'unwell', apps: [{ id: 'navidrome', name: 'Navidrome' }] }, { kind: 'changed', apps: [{ id: 'prowlarr', name: 'Prowlarr' }, { id: 'qbittorrent', name: 'qBittorrent' }] }] }, fixPlanAfter: { runtime: true, items: [{ kind: 'unwell', apps: [{ id: 'navidrome', name: 'Navidrome' }] }] } } }],
