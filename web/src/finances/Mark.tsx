@@ -59,6 +59,8 @@ export interface MarkProps {
   auto?: boolean;
   /** Its category's colour (hues.ts, 1 to 8): an icon or letter is drawn in it, on its soft tint. */
   hue?: number;
+  /** An account at a bank, broker or lender: with no logo drawn, its kind in white on a colour its name picks. */
+  stock?: boolean;
 }
 
 /** How many colours a payee's own mark is drawn in (--auto-0 … in style.css, each 4.5:1 or more with white). */
@@ -128,7 +130,7 @@ function OwnLogo({ cls, src }: { cls: string; src: string }) {
     <img src={is?.src || src} alt="" style={is?.wide && !is.full ? { width: '82%', height: '82%' } : undefined} /></span>;
 }
 
-export function Mark({ brand, kind, name, type, size, img, auto, hue }: MarkProps) {
+export function Mark({ brand, kind, name, type, size, img, auto, hue, stock }: MarkProps) {
   const b = brand ? brands[brand] : undefined;
   const cls = 'fmark' + (size ? ' ' + size : '');
   const tint = hue ? ` tint t${hue}` : '';
@@ -150,6 +152,10 @@ export function Mark({ brand, kind, name, type, size, img, auto, hue }: MarkProp
   }
   const glyph = (type && type !== 'other' && kindIcons[type] ? type : '') || hintOf(kind, name) || kind;
   const icon = glyph && kindIcons[glyph];
+  if (icon && stock && name.trim()) {
+    const held = ['checking', 'savings', 'loan'].includes(kind || '') ? 'bank' : kind!;
+    return <span class={cls + ' logo auto stock a' + autoMark(name).hue} data-icon={held} aria-hidden="true"><svg viewBox="0 0 24 24"><path d={held === 'bank' ? bankIcon : icon} /></svg></span>;
+  }
   if (icon) return <span class={cls + ' icon' + tint} data-icon={glyph} aria-hidden="true"><svg viewBox="0 0 24 24"><path d={icon} /></svg></span>;
   return <span class={cls + ' letter' + tint} aria-hidden="true">{(name || '?').trim().charAt(0).toUpperCase()}</span>;
 }
@@ -225,9 +231,15 @@ export const paysAlike = (payee: string, x: finance.Payment): boolean => {
   return alike(payee, x.name) || (!!b && b === brandOf(x.institution, x.name, x.kind));
 };
 
+/** A bank's building. */
+const bankIcon = 'M3 9l9-5 9 5M5 9v9M10 9v9M14 9v9M19 9v9M3 20h18';
+
+/** Accounts a bank, broker or lender holds: one no logo is drawn for still gets a mark of its own, its kind in white on a colour from its name. */
+const heldBy = new Set(['checking', 'savings', 'card', 'investment', 'retirement', 'loan']);
+
 /** An account's mark: its brand (picked, or in its name, or its car's model), else its kind's icon. */
 export function AcctMark({ a, size }: { a: finance.Account; size?: 'sm' | 'lg' }) {
-  return <Mark brand={brandOf(a.institution, a.name, a.kind)} kind={a.kind} name={a.name} size={size} />;
+  return <Mark brand={brandOf(a.institution, a.name, a.kind)} kind={a.kind} name={a.name} size={size} stock={heldBy.has(a.kind)} />;
 }
 
 /** A person's initial in their colour (person-0 … person-3 in style.css); two overlap. */
