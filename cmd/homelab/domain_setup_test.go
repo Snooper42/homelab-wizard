@@ -58,6 +58,7 @@ func TestDomainSetupEndToEnd(t *testing.T) {
 
 	var ingress []map[string]any
 	dns := map[string]string{}
+	comments := map[string]string{}     // a CNAME's name -> its comment
 	home := map[string]map[string]any{} // the DNS-only *.domain record
 	cfSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ok := func(v any) { _ = json.NewEncoder(w).Encode(map[string]any{"success": true, "result": v}) }
@@ -83,7 +84,7 @@ func TestDomainSetupEndToEnd(t *testing.T) {
 				return
 			}
 			if target, ok2 := dns[name]; ok2 {
-				ok([]map[string]any{{"id": name, "type": "CNAME", "content": target, "proxied": true}})
+				ok([]map[string]any{{"id": name, "type": "CNAME", "content": target, "proxied": true, "comment": comments[name]}})
 				return
 			}
 			ok([]any{})
@@ -95,6 +96,7 @@ func TestDomainSetupEndToEnd(t *testing.T) {
 				home[rec["name"].(string)] = rec
 			} else {
 				dns[rec["name"].(string)] = rec["content"].(string)
+				comments[rec["name"].(string)], _ = rec["comment"].(string)
 			}
 			ok(rec)
 		default:
@@ -233,6 +235,15 @@ func TestDomainSetupEndToEnd(t *testing.T) {
 	if code != 0 || strings.Contains(out, "created") || !strings.Contains(out, "unchanged") || !strings.Contains(out, "ingress unchanged") {
 		t.Fatalf("second run exit %d:\n%s", code, out)
 	}
+
+	// A record the household has since made itself for an app's name is left,
+	// and said.
+	dns["photos.example.com"], comments["photos.example.com"] = "album.example.net", ""
+	out, code = homelabCmd(t, root, "", "domain", "setup", "example.com", "--ip", "192.168.1.10", "--apply")
+	if code != 0 || !strings.Contains(out, "photos.example.com points at album.example.net: left as it is") || dns["photos.example.com"] != "album.example.net" {
+		t.Errorf("a hand-made record (exit %d), dns %v:\n%s", code, dns, out)
+	}
+	dns["photos.example.com"], comments["photos.example.com"] = "tun-1.cfargotunnel.com", domain.Comment
 
 	// A home-only list that can't be read publishes nothing: it isn't taken
 	// as an empty one, and it isn't overwritten.

@@ -32,6 +32,8 @@ type GuideLink struct {
 	Text  string `json:"text,omitempty"`
 	ID    string `json:"id,omitempty"`
 	URL   string `json:"url,omitempty"`
+	// SSO: this app's sign-in through Pocket ID is set up (homelab sso setup).
+	SSO bool `json:"sso,omitempty"`
 }
 
 var (
@@ -80,6 +82,10 @@ func ReadGuide(root string, c *catalog.Catalog, id string) (Guide, error) {
 		// "[Duplicati](…)'s job …" keeps its name.
 		if rest, ok := strings.CutPrefix(l.Text, l.Label); ok && (strings.HasPrefix(rest, ",") || strings.HasPrefix(rest, ":") || strings.HasPrefix(rest, " —") || strings.HasPrefix(rest, " -")) {
 			l.Text = strings.TrimLeft(rest, " ,:—-")
+		}
+		if l.ID == "pocket-id" {
+			_, err := os.Stat(filepath.Join(root, "data", "sso", a.ID+".env"))
+			l.SSO = err == nil
 		}
 		g.Connects = append(g.Connects, l)
 	}

@@ -82,8 +82,13 @@ func (h *Cmd) Away(ctx context.Context, args []string) error {
 		u.Info("%s", why)
 		return nil
 	}
-	if _, err := domain.Publish(ctx, cf, tunnel, dom, []string{host}, cli.TunnelService); err != nil {
+	pub, err := domain.Publish(ctx, cf, tunnel, dom, []string{host}, cli.TunnelService)
+	if err != nil {
 		return fmt.Errorf("%s may be reached away from home, but Cloudflare could not be changed (%w): Set up the domain again puts it there", a.Name(), err)
+	}
+	if len(pub.Left) > 0 {
+		u.Warn("%s: left as it is, as the homelab didn't make that record, so %s doesn't open away from home; to have it so, remove the record in Cloudflare DNS and turn this on again", pub.Left[0], a.Name())
+		return nil
 	}
 	u.OK("%s opens away from home at https://%s, through Cloudflare, which can see what passes", a.Name(), host)
 	return nil
@@ -127,7 +132,7 @@ func (h *Cmd) HomeOnlyChecks(ctx context.Context, dom string) []health.Result {
 		}
 		r := health.Result{Name: "home only (" + a.Name() + ")", URL: "https://" + host, Status: 200}
 		if len(public) > 0 {
-			r.Err = fmt.Errorf("%s answers from the internet at %s (%s), though %s is kept home only: Set up the domain again (homelab domain setup --apply) takes it off, or remove its public hostname from the tunnel in Cloudflare", host, strings.Join(public, ", "), cloudflareOrNot(public), a.Name())
+			r.Err = fmt.Errorf("%s answers from the internet at %s (%s), though %s is kept home only: Set up the domain again (homelab domain setup --apply) takes it off, or, if you made it by hand, remove its public hostname and its DNS record in Cloudflare", host, strings.Join(public, ", "), cloudflareOrNot(public), a.Name())
 		}
 		results = append(results, r)
 	}
