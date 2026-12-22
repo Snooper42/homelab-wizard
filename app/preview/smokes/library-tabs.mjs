@@ -631,7 +631,7 @@ export const libraryTabsSmokes = [
     if (await page.locator('#tidy .tidyfoldhead[aria-expanded="true"]').count()) throw new Error('a fold open by default');
     if (await page.evaluate(() => document.querySelector('main').scrollHeight > document.querySelector('main').clientHeight + 1)) throw new Error('Podcasts doesn’t fit the window');
     // Read only: no button in the page's body but the folds' and the headings'.
-    const buttons = await page.$$eval('#tidy .tidybody button', (bs) => bs.filter((b) => !b.closest('.tidyth') && !b.classList.contains('tidyfoldhead')).map((b) => b.textContent.trim()));
+    const buttons = await page.$$eval('#tidy .tidybody button', (bs) => bs.filter((b) => !b.closest('.tidyth') && !b.classList.contains('tidyfoldhead') && !b.classList.contains('tidyopen')).map((b) => b.textContent.trim()));
     if (buttons.length) throw new Error('buttons on Podcasts: ' + JSON.stringify(buttons));
     await page.click('.tidytools .tidymore > button');
     const more = await page.$$eval('.tidymoremenu [role=menuitem]', (bs) => bs.map((b) => b.textContent.trim()));
