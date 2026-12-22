@@ -117,6 +117,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0103 | The finished install's Ready card, and the sign-in sheet without Update apps' rows, not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0102 | Update apps fetching first and touching only the apps with a new image, and Home's cards when a figure can't be read, not yet seen on the real Mac | Medium | MERGED |
 | ISSUE-0101 | Library's Podcasts page not yet seen with the real Mac's podcasts folder and Audiobookshelf | Low | MERGED |
+| ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | MERGED |
 | ISSUE-0200 | slskd's folder in Needs you, and each album in the apps' folders filed by itself, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0201 | The bank read by itself each day not yet seen on the real Mac with a real SimpleFIN link | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0202 | Games from Downloads filed into RomM's folders, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
@@ -127,6 +128,16 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0203 | A bank read through Plaid not yet seen on the real Mac with real Plaid keys | Medium | READY FOR MAC VERIFICATION |
 
 ---
+
+## ISSUE-0212: The logos of subscriptions and payees, not yet seen on the owner's own transactions
+
+The tests use made-up payees; a bank writes each shop its own way. To check on the Mac, with the release that has it:
+
+1. Open Finances › Transactions and scroll a month: each shop, restaurant and airline has its own logo, sharp, never stretched or cut off.
+2. Open the dashboard's Subscriptions: each has its own logo. YouTube TV, YouTube Music and YouTube are three different ones.
+3. Look for a person or a small local business with another brand's logo. There should be none.
+
+Paste back: `ISSUE-0212: wrong or missing logos: ___ (none, or the payee's wording as the bank writes it)`
 
 ## ISSUE-0207: Finances' new Investments line, bills to settle, goals and Your banks, not yet seen on the real plan
 
