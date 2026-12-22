@@ -41,6 +41,15 @@ def first_tags(db):
     return out
 
 
+def book_paths(db):
+    """{book id: its folder in the library, as Calibre keeps it}, read without writing a thing."""
+    con = sqlite3.connect(Path(db).resolve().as_uri() + "?mode=ro", uri=True, timeout=10)
+    try:
+        return dict(con.execute("SELECT id, path FROM books").fetchall())
+    finally:
+        con.close()
+
+
 def genre_counts():
     lib = mc.library_dir("books")
     db = lib / "metadata.db"
@@ -48,7 +57,7 @@ def genre_counts():
     if not db.is_file():
         mc.die("%s isn't a Calibre library (no metadata.db)" % mc.pretty_path(lib))
     try:
-        tags = first_tags(db)
+        tags, paths = first_tags(db), book_paths(db)
     except sqlite3.Error as e:
         mc.die("Couldn't read Calibre's database: %s" % e)
     counts, unplaced = {}, 0
@@ -61,7 +70,8 @@ def genre_counts():
     ui.ok("%s books in %d genres" % (mc.fmt_n(len(tags) - unplaced), len(shown)))
     if unplaced:
         ui.say("%s books have no tag yet" % mc.fmt_n(unplaced))
-    ui.result(action="genre-counts", ok=True, items=len(tags), genres=shown, unplaced=unplaced, source="Calibre")
+    mc.save_state("genres-books", {paths[b]: t or "" for b, t in tags.items() if paths.get(b)})  # for Library's table to filter by
+    ui.result(action="genre-counts", ok=True, items=len(tags), genres=shown, unplaced=unplaced, source="Calibre", each=True)
     return True
 
 

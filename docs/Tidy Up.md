@@ -41,11 +41,6 @@ An app's own folder in `DOWNLOADS_ROOT` (`soulseek`, `droppedneedle`, `droppedne
 
 ### Needs your OK, your libraries, and what was done
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="images/app-tidy-genres-dark.png">
-  <img alt="Library: a tile for each library, the ring of music genres, and Recently done with Undo" src="images/app-tidy-genres.png">
-</picture>
-
 **Needs you** lists what waits on you, the most pressing first: *Blocked* (a drive to plug in, a tool to install, a folder that's gone, a download that couldn't be filed), then *Needs a look* (what only you can say), then *Can be tidier*. The kinds of media across its top show one kind at a time. **Undo** says what was done, where and when, each with its Undo. **Recently done** goes by day, and the same thing done again that day is one line (*3 times*). A library's row opens its page. *Can be tidier* is the next thing each library waits on (a scan, a swap, films to shrink, books to look over), what it wins back (films and shows to shrink, extra copies, audiobooks to merge, from the last scan), and its one button. The first thing to do has the screen's one main button; a step that throws things away (freeing the old music library, removing extra copies) never does, however early it comes. Beside it, a ring of genres, with a dropdown for whose: your music's in your 14 genres (`homelab media music genre-counts`), your films' and shows' from Jellyfin or the `.nfo` files beside them (`movies genre-counts`, `tv genre-counts`), and your books' from each book's first tag in Calibre (`books genre-counts`, which only reads Calibre's database); the media drive with what each library takes and what is free (measured in the background, at most every six hours, into `~/.homelab-media/sizes.json`), and **Recently done**, with **Undo** on the music swap until the space is freed, on the books' last apply, and on whatever a run put in the Trash: each thing Tidy Up throws away is noted under its run in `data/media-trash.jsonl`, and Undo (`homelab media restore <run>`) puts back what is still in the Trash, never over something now in its place. Two runs don't offer it: Tdarr's collect (the smaller copy has the original's name) and freeing the old music library. On Windows, what went to the Recycle Bin is named instead, to restore from there; a USB or network drive's `.tidy-trash` is put back like a Mac's or Linux's Trash. 
 
 ### Each library's tab
@@ -55,11 +50,16 @@ An app's own folder in `DOWNLOADS_ROOT` (`soulseek`, `droppedneedle`, `droppedne
   <img alt="The Music tab: the library's folder and figures, its clean-up step by step, and what could be tidier" src="images/app-tidy-music.png">
 </picture>
 
-Each library has its own tab: what could be tidier, its space, and its history. Each row is its name, a word or two of where it stands, and its button; how it works (what a scan reads, what tidying Navidrome does, what the last lyrics check counted) is behind the ⓘ beside its name, on hover or a click. Its genres not counted yet say *Not counted yet*, with how they're counted behind the ⓘ beside it, and **Recently done** shows once something was done there. A music check that finds songs missing says how many and whose, with **Put the old library back…** and **Check again**; the space can't be freed until every song is found. 
+Each library has its own tab: what could be tidier, its space, and its history. Each row is its name, a word or two of where it stands, and its button; how it works (what a scan reads, what tidying Navidrome does, what the last lyrics check counted) is behind the ⓘ beside its name, on hover or a click. Movies, TV and Books have a genre menu over their table once their genres are counted (**Count genres** in *To do*). On a phone, the sections are one dropdown at the top. A row opens the item's own page: its cover, its files, and the app that plays or reads it; it only reads. And **Recently done** shows once something was done there. A music check that finds songs missing says how many and whose, with **Put the old library back…** and **Check again**; the space can't be freed until every song is found. 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/app-tidy-movies-dark.png">
   <img alt="The Movies tab: what Tdarr is shrinking and when it will be done, genres from Jellyfin, and the space the films take" src="images/app-tidy-movies.png">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/app-tidy-genres-dark.png">
+  <img alt="Movies: the films of one genre, picked from the menu over the table" src="images/app-tidy-genres.png">
 </picture>
 
 ### Sizes

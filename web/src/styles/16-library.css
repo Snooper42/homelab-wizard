@@ -127,10 +127,6 @@ nav .tidymenuitem.away:not(.on) { color:var(--muted); }
 .tidystrip .small, .tidyswap .small { width:auto; margin:0; }
 .tidystrip > .grow { flex:1; min-width:0; }
 .tidyswap { gap:16px; flex-wrap:wrap; font-size:12px; }
-.tidyswapstep { display:inline-flex; align-items:center; gap:7px; font-weight:600; }
-.tidyswapstep.now { font-weight:400; }
-.tidyswapnum { display:inline-grid; place-items:center; width:18px; height:18px; border-radius:50%; background:var(--ok); color:var(--white); font-size:11px; font-weight:700; flex:none; }
-.tidyswapstep.now .tidyswapnum { background:var(--accent); }
 .tidyswapgo { margin-left:auto; }
 /* Every album: a table of 34-pixel rows, a small cover first; figures right-aligned in tabular numbers. */
 .tidypair { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap:0 18px; align-items:start; }

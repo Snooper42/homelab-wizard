@@ -59,12 +59,13 @@ export function LibraryTab({ kind, d, job, act, review, reviewError, reloadRevie
   // Movies, TV and Books in Music's shape (the owner's pick, Dec 20): genres not counted yet are a row in To do, not an empty card.
   if (kind === 'movies' || kind === 'tv' || kind === 'books') {
     const counted = last(l, 'genre-counts');
+    // Counted before each one's genre was kept: counted once more, for the table's genres.
     // Counted, and nothing had a genre: how many were read, why behind ⓘ, and the key's own field a click away.
     const why = counted && counted.result?.why ? String(counted.result.why) : '';
     const read = counted ? n(counted.result?.items) : 0;
-    const genreRow: Todo[] = !l.found || genresOf(d)[kind] ? [] : [{ kind, title: counted ? (read ? `No genres in ${kind === 'tv' ? count(read, 'show') : things(kind, read)}` : 'No genres found yet') : 'Count genres',
+    const genreRow: Todo[] = !l.found || (genresOf(d)[kind] && counted?.result?.each) ? [] : [{ kind, title: counted && !genresOf(d)[kind] ? (read ? `No genres in ${kind === 'tv' ? count(read, 'show') : things(kind, read)}` : 'No genres found yet') : 'Count genres',
       hint: why ? why.charAt(0).toUpperCase() + why.slice(1) : genreAsk[kind], sub: '',
-      go: { label: counted ? 'Count again' : 'Count genres', run: () => act.run(kind, 'genre-counts'), quiet: true },
+      go: { label: counted && !genresOf(d)[kind] ? 'Count again' : 'Count genres', run: () => act.run(kind, 'genre-counts'), quiet: true },
       also: /API key isn't set/.test(why) ? { label: 'Add Jellyfin’s API key', run: () => act.settings(['JELLYFIN_API_KEY']) } : undefined }];
     if (kind === 'books') {
       // The review's own line takes "N books could look tidier · Look…"; the rest are To do. With no Calibre library,

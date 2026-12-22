@@ -52,6 +52,10 @@ export interface TidyActions {
   cover: (id: number, which: 'current' | 'new') => Promise<string>;
   /** A page of a library's items matching query, sorted by sortBy (read, never written). */
   items?: (kind: string, query: string, sortBy: string, offset: number, limit: number, only?: string) => Promise<library.TidyItems>;
+  /** Opens one item's own page (ItemPage). */
+  openItem?: (kind: string, it: library.TidyItem) => void;
+  /** Items' small covers by ID, where the window's own /covers/ files can't be reached (a phone, another computer). */
+  covers?: (kind: string, ids: string[]) => Promise<Record<string, string>>;
   /** Up to three small covers from a library, for its stack on Overview (read, never written). */
   artwork?: (kind: string) => Promise<string[]>;
   /** Fetches ffmpeg (the check's Install); after: the job to run again once it's in. */

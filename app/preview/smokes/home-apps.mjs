@@ -281,7 +281,7 @@ export const homeAppsSmokes = [
     await page.evaluate(() => window.__emit('phone:open', { link: 'homelab://finances/recurring', title: 'Finances › Recurring' }));
     await page.waitForSelector('#undoNote .undonote:has-text("From the computer: Finances › Recurring")', { timeout: 5000 });
     await page.click('#undoNote button:text-is("Open")');
-    await page.waitForSelector('#finances.active #finRoot .seg button[aria-checked="true"]:text-is("Recurring")', { timeout: 5000 });
+    await page.waitForSelector('#finances.active #finRoot .fintabs .sidedropbtn:has-text("Recurring")', { timeout: 5000 });
     await page.evaluate(() => window.__emit('phone:open', { link: 'homelab://app/vikunja', title: 'Vikunja' }));
     await page.click('#undoNote button:text-is("Open")', { timeout: 5000 });
     await page.waitForSelector('#app.active h1:has-text("Vikunja")', { timeout: 5000 });

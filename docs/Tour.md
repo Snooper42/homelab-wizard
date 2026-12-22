@@ -127,14 +127,14 @@ Also a screen of the app itself. It keeps the music, films, shows, books, and au
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/app-tidy-dark.png">
-  <img alt="Library: what needs your OK, the space each library could win back, and the drive's free space" src="images/app-tidy.png">
+  <img alt="Library: your libraries, what each takes on the drive, and what needs you" src="images/app-tidy.png">
 </picture>
 
-Each library has a tile saying what it holds and how far along it is, beside the genres and what was done recently, each with **Undo**.
+Each library lists what it holds, narrowed by genre or by what you type; a row opens its own page.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/app-tidy-genres-dark.png">
-  <img alt="Library: a tile for each library, the ring of music genres, and Recently done with Undo" src="images/app-tidy-genres.png">
+  <img alt="Movies: the films of one genre, picked from the menu over the table" src="images/app-tidy-genres.png">
 </picture>
 
 Each library's tab has its own clean-up. Music is rebuilt with beets step by step (scanned, built, swapped in, checked, freed), with lyrics and playlists; films and shows are shrunk with Tdarr; books are tidied in Calibre; an audiobook in many files becomes one. Anything thrown away goes to the Trash first.

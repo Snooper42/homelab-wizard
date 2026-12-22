@@ -14,7 +14,6 @@ const receiptPicture = async (page) => Buffer.from(await page.evaluate(async () 
 // each in a second row under it. A page by its name, its tab first.
 /** The Finances page open, as the sidebar's menu marks it on the computer ("Recurring", "Net worth"). */
 const finAt = (page) => page.evaluate(() => document.querySelector('#finMenu [aria-current="page"]')?.textContent.trim() || '');
-const finGroups = { Transactions: 'Spending', Reports: 'Spending', Calendar: 'Plan', Recurring: 'Plan', Pay: 'Plan', Paychecks: 'Plan', Goals: 'Plan', Collection: 'Net worth', Accounts: 'Net worth', Investments: 'Net worth' };
 // What the phone's page keeps: localStorage, the IndexedDB databases, and private Finances' one record (privacy.ts).
 async function keptInPage(page) {
   return page.evaluate(async () => {
@@ -91,7 +90,7 @@ async function finCardPage(page, card, opts = {}) {
   return page.waitForSelector(`#finances.active ${card}`, { timeout: opts.timeout || 5000 });
 }
 async function finTab(page, name, opts = {}) {
-  // On the computer, Finances' menu in the sidebar (redesign-loop R2); a phone keeps the tabs.
+  // On the computer, Finances' menu in the sidebar (redesign-loop R2); a phone has one dropdown.
   if (await page.locator('#finMenu .finmenu').isVisible()) {
     const to = name === 'Pay' ? 'Paychecks' : name;
     if (to === 'Recurring' || to === 'Paychecks') {
@@ -100,10 +99,8 @@ async function finTab(page, name, opts = {}) {
     }
     return page.click(`#finMenu .finmenu > li > button:has(span:text-is("${to}"))`, opts);
   }
-  const group = finGroups[name];
-  if (!group) return page.click(`#finRoot > .seg button:text-is("${name}")`, opts);
-  await page.click(`#finRoot > .seg button:text-is("${group}")`, opts);
-  return page.click(`#finRoot .fx-subtabs .seg button:text-is("${name === 'Pay' ? 'Paychecks' : name}")`, opts);
+  await page.click('#finRoot .fintabs .sidedropbtn', opts);
+  return page.click(`#finRoot .fintabs .finmenuitem:has(.sidelabel:text-is("${name === 'Pay' ? 'Paychecks' : name}"))`, opts);
 }
 /** An account's form, from Net worth: its row opens the account's own page, whose Edit opens the form. */
 async function acctForm(page, row, opts = {}) {
@@ -111,4 +108,4 @@ async function acctForm(page, row, opts = {}) {
   await page.click('#finRoot .fx-account button:text-is("Edit")', { timeout: 5000 });
 }
 
-export { acctForm, finAdd, finAt, finCardPage, finGroups, finMore, finTab, flowTypical, keptInPage, makePrivate, movedTo, receiptPicture };
+export { acctForm, finAdd, finAt, finCardPage, finMore, finTab, flowTypical, keptInPage, makePrivate, movedTo, receiptPicture };

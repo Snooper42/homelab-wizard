@@ -8,6 +8,7 @@ package library
 import (
 	"bytes"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -69,6 +70,15 @@ type TidyItems struct {
 	Kind  string     `json:"kind"`
 	Total int        `json:"total"`
 	Items []TidyItem `json:"items"`
+	// Genres is the library's genres, the biggest first, each with how many it holds ("" is no genre,
+	// last), once the genre count has read each film, show or book: what only's "genre:" takes.
+	Genres []TidyGenre `json:"genres,omitempty"`
+}
+
+// TidyGenre is one genre and how many of a library's items it holds.
+type TidyGenre struct {
+	Name  string `json:"name"`
+	Count int    `json:"count"`
 }
 
 // TidyItemFile is one file of an item: a track, a film's video, a book's format.
@@ -88,6 +98,8 @@ type TidyItemDetail struct {
 	Format string `json:"format,omitempty"`
 	// Lyrics is how many tracks have lyrics beside them (.lrc); music only.
 	Lyrics int `json:"lyrics,omitempty"`
+	// Art is its cover, large enough for its page, as a data: URL; "" with none.
+	Art string `json:"art,omitempty"`
 }
 
 var (
@@ -132,7 +144,8 @@ func collectionFolder(root, kind string) (string, error) {
 // sorted by sortBy ("added", the default, newest first; "title", "artist", "year", "size"; a
 // leading "-" turns it round); offset and limit page through them (limit at most 200). only
 // narrows films and shows: "could" (some video could shrink), "shrinking" (with Tdarr now),
-// "missing" (a show the last TV scan found episodes missing from); "" is all.
+// "missing" (a show the last TV scan found episodes missing from); and films, shows and books by
+// genre: "genre:Drama", or "genre:" for those with none. "" is all.
 func Items(root, kind, query, sortBy, only string, offset, limit int) (TidyItems, error) {
 	folder, err := collectionFolder(root, kind)
 	if err != nil {
@@ -159,6 +172,12 @@ func Items(root, kind, query, sortBy, only string, offset, limit int) (TidyItems
 			missing = missingShows(media.LoadRecord(root).Last[kind]["scan"].Result)
 		}
 	}
+	var genres map[string]string
+	if kind == "movies" || kind == "tv" || kind == "books" {
+		home, _ := os.UserHomeDir()
+		genres = itemGenres(home, kind)
+	}
+	genre, byGenre := strings.CutPrefix(only, "genre:")
 	var match []TidyItem
 	for _, it := range all {
 		if states != nil {
@@ -170,7 +189,11 @@ func Items(root, kind, query, sortBy, only string, offset, limit int) (TidyItems
 		if kind == "music" && len(it.tracks) > 0 {
 			it.Lyrics, it.LyricsKnown = lyricsOf(it.tracks, words)
 		}
-		if only != "" && !(only == it.Shrink || only == "missing" && (missing[it.ID] || missing[it.Title])) {
+		if byGenre {
+			if genres == nil || genres[it.ID] != genre {
+				continue
+			}
+		} else if only != "" && !(only == it.Shrink || only == "missing" && (missing[it.ID] || missing[it.Title])) {
 			continue
 		}
 		if q == "" || strings.Contains(strings.ToLower(it.Title+" "+it.Sub), q) {
@@ -180,7 +203,7 @@ func Items(root, kind, query, sortBy, only string, offset, limit int) (TidyItems
 	sortItems(match, sortBy)
 	limit = max(1, min(limit, 200))
 	offset = max(0, offset)
-	out := TidyItems{Kind: kind, Total: len(match), Items: []TidyItem{}}
+	out := TidyItems{Kind: kind, Total: len(match), Items: []TidyItem{}, Genres: genreList(all, genres)}
 	if offset < len(match) {
 		out.Items = match[offset:min(len(match), offset+limit)]
 	}
@@ -336,6 +359,47 @@ func videoStates(home, kind string) map[string]string {
 			out[p] = f.Status
 		}
 	}
+	return out
+}
+
+// itemGenres is each film's, show's or book's genre as the last genre count read it ("" for none), by its path in the
+// library: the engine's own record (~/.homelab-media/genres-{kind}.json), read only; nil before a count kept one.
+func itemGenres(home, kind string) map[string]string {
+	data, err := os.ReadFile(filepath.Join(home, ".homelab-media", "genres-"+kind+".json")) // #nosec G304 -- the genre count's own record in ~/.homelab-media
+	if err != nil {
+		return nil
+	}
+	var out map[string]string
+	if json.Unmarshal(data, &out) != nil {
+		return nil
+	}
+	return out
+}
+
+// genreList is the genres of what the library holds now, the biggest first and none last; one added
+// since the count has none.
+func genreList(items []TidyItem, genres map[string]string) []TidyGenre {
+	if genres == nil {
+		return nil
+	}
+	n := map[string]int{}
+	for _, it := range items {
+		n[genres[it.ID]]++
+	}
+	out := make([]TidyGenre, 0, len(n))
+	for name, c := range n {
+		out = append(out, TidyGenre{Name: name, Count: c})
+	}
+	sort.Slice(out, func(i, j int) bool {
+		a, b := out[i], out[j]
+		if (a.Name == "") != (b.Name == "") {
+			return b.Name == ""
+		}
+		if a.Count != b.Count {
+			return a.Count > b.Count
+		}
+		return a.Name < b.Name
+	})
 	return out
 }
 
@@ -721,7 +785,8 @@ func Item(root, kind, id string) (TidyItemDetail, error) {
 		d.Size, d.Format = fi.Size(), strings.ToUpper(strings.TrimPrefix(filepath.Ext(p), "."))
 		return d, nil
 	}
-	d.Cover = hasCover(p)
+	d.Art = coverData(itemCover(root, kind, id, pageEdge))
+	d.Cover = d.Art != ""
 	exts := map[string]int{}
 	lrc := map[string]bool{}
 	_ = filepath.WalkDir(p, func(path string, e os.DirEntry, err error) error {
@@ -783,6 +848,40 @@ func Item(root, kind, id string) (TidyItemDetail, error) {
 // sixth of a 240-pixel copy's memory once WebKit has drawn it (the owner, Dec 20: memory creeping to 550 MB).
 const itemEdge = 96
 
+// pageEdge is the long side of the cover on an item's own page.
+const pageEdge = 480
+
+// coversAtOnce is the most covers one ItemCovers answers.
+const coversAtOnce = 40
+
+// ItemCovers are the small covers of up to coversAtOnce items of one library, as data: URLs by ID, for a phone or another
+// computer, which can't load the window's own /covers/ files. An item with none, or an ID leading out of the library, is
+// left out.
+func ItemCovers(root, kind string, ids []string) map[string]string {
+	out := map[string]string{}
+	for i, id := range ids {
+		if i == coversAtOnce {
+			break
+		}
+		if u := coverData(ItemCover(root, kind, id)); u != "" {
+			out[id] = u
+		}
+	}
+	return out
+}
+
+// coverData is a cached cover (ItemCover's path) as a data: URL.
+func coverData(p string) string {
+	if p == "" {
+		return ""
+	}
+	b, err := os.ReadFile(p) // #nosec G304 -- a cover this package made in its own cache folder
+	if err != nil {
+		return ""
+	}
+	return "data:image/jpeg;base64," + base64.StdEncoding.EncodeToString(b)
+}
+
 // coverCacheLimit bounds the covers' cache folder; the covers least recently used go first.
 const coverCacheLimit = 500 << 20
 
@@ -795,9 +894,11 @@ var CoverDir = func() string {
 	return filepath.Join(d, "Homelab Wizard", "covers")
 }
 
-// ItemCover is the path of a small copy (240 pixels on its long side) of an item's cover, made
+// ItemCover is the path of a small copy (itemEdge pixels on its long side) of an item's cover, made
 // on first ask and kept in CoverDir; "" when the item keeps no cover. The cover itself is only read.
-func ItemCover(root, kind, id string) string {
+func ItemCover(root, kind, id string) string { return itemCover(root, kind, id, itemEdge) }
+
+func itemCover(root, kind, id string, edge int) string {
 	p, err := itemPath(root, kind, id)
 	if err != nil {
 		return ""
@@ -813,7 +914,7 @@ func ItemCover(root, kind, id string) string {
 		src, embedded = firstTrack(p, entries), true
 	}
 	if src == "" && (kind == "movies" || kind == "tv") {
-		return jellyfinCover(root, strings.SplitN(filepath.ToSlash(id), "/", 2)[0])
+		return jellyfinCover(root, strings.SplitN(filepath.ToSlash(id), "/", 2)[0], edge)
 	}
 	if src == "" {
 		return ""
@@ -822,27 +923,27 @@ func ItemCover(root, kind, id string) string {
 	if err != nil {
 		return ""
 	}
-	key := fmt.Sprintf("%s\x00%d\x00%d\x00%v\x00%d", src, fi.Size(), fi.ModTime().UnixNano(), embedded, itemEdge)
+	key := fmt.Sprintf("%s\x00%d\x00%d\x00%v\x00%d", src, fi.Size(), fi.ModTime().UnixNano(), embedded, edge)
 	return smallCover(key, func() image.Image {
 		if embedded {
 			if art := embeddedArt(src); art != nil {
-				return shrinkFrom(bytes.NewReader(art), itemEdge)
+				return shrinkFrom(bytes.NewReader(art), edge)
 			}
 			return nil
 		}
-		return shrink(src, itemEdge)
+		return shrink(src, edge)
 	})
 }
 
 // jellyfinCover is a film's or show's small poster from Jellyfin (by its folder's name), made once into CoverDir.
-func jellyfinCover(root, folder string) string {
+func jellyfinCover(root, folder string, edge int) string {
 	id := posterIDs(root)[strings.ToLower(folder)]
 	if id == "" {
 		return ""
 	}
-	return smallCover(fmt.Sprintf("jellyfin\x00%s\x00%d", id, itemEdge), func() image.Image {
+	return smallCover(fmt.Sprintf("jellyfin\x00%s\x00%d", id, edge), func() image.Image {
 		if img := posterOf(root, folder); img != nil {
-			return shrinkFrom(bytes.NewReader(img), itemEdge)
+			return shrinkFrom(bytes.NewReader(img), edge)
 		}
 		return nil
 	})

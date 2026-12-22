@@ -1,6 +1,7 @@
 // Library's smokes for Overview and the whole screen: what needs your OK, the first line, the shelf, every card's edges and
 // headings, the theme, a narrow window, VoiceOver and the health line.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
+import { status } from '../fixtures/home.mjs';
 import { tidy, tidyRun } from '../fixtures/library.mjs';
 import { tidyItem, tidyTab } from '../fixtures/steps-library.mjs';
 import { homeCount } from '../fixtures/steps.mjs';
@@ -259,6 +260,70 @@ export const libraryOverviewSmokes = [
     const [h, c] = await page.$$eval('#tidyNeeds .tidyfoldhead strong, #tidyNeeds .tidyfoldsub', (e) => e.map((x) => x.getBoundingClientRect()));
     if (!h || !c || Math.abs(h.top - c.top) > 4 || c.left < h.right) throw new Error(`the name at ${JSON.stringify(h)}, its count at ${JSON.stringify(c)}`);
   } },
+  // On a phone, one dropdown that opens as a list, not a grid of nine tabs (the owner, Dec 22).
+  { name: 'The web page on a phone: Library’s sections are one dropdown, stacked', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.click('nav button[data-screen="tidy"]');
+    const btn = '#tidy .tidytabs .sidedropbtn';
+    await page.waitForSelector(`${btn}:has-text("Overview")`, { state: 'visible', timeout: 5000 });
+    if (await page.locator('#tidy .tidytabs .seg, #tidy .tidytabs [role=radio]').count()) throw new Error('the grid of tabs is still there');
+    if (await page.locator('#tidy .tidytabs .finmenuitem').count()) throw new Error('the list is open before it is asked for');
+    await page.click(btn);
+    const rows = await page.$$eval('#tidy .tidytabs .finmenuitem', (bs) => bs.map((b) => { const r = b.getBoundingClientRect(); return [b.dataset.key, Math.round(r.left), Math.round(r.top), Math.round(r.height)]; }));
+    if (rows.map(([k]) => k).join() !== 'overview,music,movies,tv,books,audiobooks,comics,games,podcasts') throw new Error('the sections: ' + JSON.stringify(rows));
+    if (rows.some(([, l, t, h], i) => l !== rows[0][1] || h < 44 || (i && t <= rows[i - 1][2]))) throw new Error('not stacked, or too small to tap: ' + JSON.stringify(rows));
+    if ((await page.textContent('#tidy .tidytabs [data-key="music"] .total')) !== '2') throw new Error('Music does not say what waits there');
+    await page.click('#tidy .tidytabs [data-key="movies"]');
+    await page.waitForSelector(`${btn}:has-text("Movies")`, { timeout: 3000 });
+    await page.waitForSelector('#tidy .header h1:text-is("Movies")', { timeout: 3000 });
+    if (await page.locator('#tidy .tidytabs .finmenuitem').count()) throw new Error('the list stayed open');
+    // It keeps clear of what's under it, and what's shrinking reads whole, not squeezed by its buttons.
+    const [bar, line] = await page.$$eval('#tidy .tidytabs, #tidy .tidyshrink', (es) => es.map((e) => e.getBoundingClientRect()));
+    if (line.top - bar.bottom < 8) throw new Error(`the dropdown touches what's under it: ${line.top - bar.bottom}px`);
+    const said = await page.$eval('#tidy .tidyshrink .grow', (e) => e.getBoundingClientRect().width);
+    if (said < 240) throw new Error(`what's shrinking has ${said}px`);
+  } },
+  // A row opens its item's page, as any list on a phone does: its cover, what it is, its files, the app that plays it.
+  { name: 'The web page on a phone: a film opens with its cover, and Library shows covers there too', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.click('nav button[data-screen="tidy"]');
+    await page.waitForSelector('#tidy .tidytabs .sidedropbtn', { state: 'visible', timeout: 5000 });
+    await tidyTab(page, 'Movies');
+    await page.waitForSelector('#tidy .tidytable img.tidythumb', { timeout: 5000 });
+    const calls = await page.evaluate(() => window.__MOCK.tidyCoverCalls);
+    if (calls.length > 3 || calls.some(([k, ids]) => k !== 'movies' || ids.length > 40)) throw new Error('covers asked for one by one: ' + calls.length);
+    // The whole row answers, not only its name.
+    await page.click('#tidy .tidytable .tidytr:has-text("Heat") [role=cell]:last-child');
+    await page.waitForSelector('#tidyItem:not([hidden]) h2:text-is("Heat")', { timeout: 5000 });
+    await page.waitForSelector('#tidyItem .tidyitemhead img', { timeout: 5000 });
+    await page.waitForSelector('#tidyItem .tidyitemfacts:has-text("MKV")', { timeout: 3000 });
+    if (await page.locator('#tidyItem button:has-text("Show in")').count()) throw new Error("a phone can't show the Mac's Finder");
+    if (await page.locator('#tidyItem button:has-text("Delete"), #tidyItem button:has-text("Trash")').count()) throw new Error('a phone may not take a file away');
+    const wide = await page.evaluate(() => { const r = document.querySelector('#tidyItem').getBoundingClientRect(); return r.left < 0 || r.right > innerWidth; });
+    if (wide) throw new Error('its page is wider than the phone');
+    await page.click('#tidyItem button:text-is("Close")');
+    await page.waitForSelector('#tidyItem', { state: 'hidden', timeout: 3000 });
+    // An album's name has the row, its artist under it, not a sliver of each.
+    await tidyTab(page, 'Music');
+    await page.waitForSelector('#tidy .tidymusictable .tidyopen', { timeout: 5000 });
+    const row = await page.$eval('#tidy .tidymusictable .tidytr.opens', (r) => ({ cells: [...r.children].filter((c) => c.checkVisibility()).length, name: r.querySelector('.t').getBoundingClientRect().width, by: r.querySelector('.t').dataset.by, under: getComputedStyle(r.querySelector('.t'), '::after').display }));
+    if (row.cells !== 3 || row.name < 180 || !row.by || row.under !== 'block') throw new Error('an album on a phone: ' + JSON.stringify(row));
+  } },
+  { name: 'Library: an album opens with its tracks and Navidrome; one that is gone says so', screen: 'tidy', mock: { status: { ...status, apps: [...status.apps.filter((a) => a.id !== 'navidrome'), { id: 'navidrome', name: 'Navidrome', category: 'Media', state: 'running', url: 'http://localhost:4533' }] } }, run: async (page) => {
+    await tidyTab(page, 'Music');
+    // From the keyboard: the name is a button.
+    await page.locator('#tidy .tidymusictable .tidyopen').first().press('Enter');
+    await page.waitForSelector('#tidyItem:not([hidden]) .tidyitemfiles li', { timeout: 5000 });
+    if (await page.locator('#tidyItem .tidyitemfiles li').count() !== 8) throw new Error('not the first eight tracks');
+    await page.click('#tidyItem button:text-is("Show all 11")');
+    if (await page.locator('#tidyItem .tidyitemfiles li').count() !== 11) throw new Error('not all its tracks');
+    await page.waitForSelector('#tidyItem .actions button.primary:text-is("Open Navidrome")', { timeout: 5000 });
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#tidyItem', { state: 'hidden', timeout: 3000 });
+    await page.evaluate(() => { window.__MOCK.tidyItemError = "that isn't there any more"; });
+    await page.locator('#tidy .tidymusictable .tidyopen').nth(1).click();
+    await page.waitForSelector('#tidyItem [role=alert]:has-text("there any more")', { timeout: 5000 });
+  } },
   // VoiceOver: a running job is read when its step changes and when it ends, not on every file; a line's dot has words.
   { name: 'Tidy Up: VoiceOver hears each step and the end, not every tick', screen: 'tidy', mock: { tidyFails: { 'movies collect': 'Tdarr isn\'t answering at http://localhost:8265.' }, tidyEvents: { 'movies collect': [{ type: 'step', n: 1, total: 2, text: 'Asking Tdarr what it finished' }, { type: 'progress', label: 'Films', done: 1, total: 4 }, { type: 'fail', text: 'Tdarr isn\'t answering' }] } }, run: async (page) => {
     await tidyTab(page, 'Movies');
@@ -502,10 +567,10 @@ export const libraryOverviewSmokes = [
     await page.waitForSelector('#tidyTodo .tidyfoldhead[aria-expanded="false"]', { timeout: 3000 });
     if (await page.locator('#tidyTodo li').count()) throw new Error("Music's To do is open on a first visit");
     if ((await page.textContent('#tidyTodo .tidyfoldsub')).trim() !== '4 things') throw new Error("To do's line says " + await page.textContent('#tidyTodo .tidyfoldsub'));
-    // Movies folds the same way: To do, Genres and Recently done, each one line on a first visit.
+    // Movies folds the same way: To do and Recently done, each one line on a first visit.
     await tidyTab(page, 'Movies');
-    await page.waitForSelector('#tidyGenres .tidyfoldhead[aria-expanded="false"]', { timeout: 3000 });
-    if (await page.locator('#tidyTodo li, #tidyGenres li, #tidyDone li').count()) throw new Error("Movies' folds are open on a first visit");
+    await page.waitForSelector('#tidyTodo .tidyfoldhead[aria-expanded="false"]', { timeout: 3000 });
+    if (await page.locator('#tidyTodo li, #tidyDone li').count()) throw new Error("Movies' folds are open on a first visit");
     await tidyTab(page, 'Music');
     await page.waitForSelector('#tidyTodo .tidyfoldhead', { timeout: 3000 });
     // The albums start right under the folded lines.

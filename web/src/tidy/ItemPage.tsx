@@ -1,0 +1,62 @@
+// One film, album or book, opened from its row: its cover, what it is, its files, and the app that plays or reads it.
+// Read only: nothing here changes a file, on the Mac or from a phone.
+import { useEffect, useState } from 'preact/hooks';
+import { errorText } from '../core';
+import { Sheet } from '../parts/Sheet';
+import { showIn } from './Inbox';
+import { LibIcon } from './shared';
+import { size } from './words';
+
+/** What was opened: its library, its row, and the apps that open that library (those running, with their address). */
+export interface OpenedItem { kind: string; it: library.TidyItem; apps: { id: string; name: string; url: string }[] }
+
+const FEW = 8;
+const many = (n: number, one: string) => (n === 1 ? `1 ${one}` : `${n.toLocaleString()} ${one}s`);
+
+export function ItemPage({ o, read, open, reveal, close }: { o: OpenedItem | null; read: (kind: string, id: string) => Promise<library.TidyItemDetail>;
+  open: (url: string) => void; reveal?: (path: string) => void; close: () => void }) {
+  const [got, setGot] = useState<{ o: OpenedItem; d?: library.TidyItemDetail; why?: string } | null>(null);
+  const [all, setAll] = useState(false);
+  useEffect(() => {
+    setAll(false);
+    if (!o) return;
+    let on = true;
+    read(o.kind, o.it.id).then((d) => { if (on) setGot({ o, d }); }, (e) => { if (on) setGot({ o, why: errorText(e) }); });
+    return () => { on = false; };
+  }, [o]);
+  const now = got && got.o === o ? got : null, d = now?.d, it = o?.it;
+  const files = d?.files || [], shown = all ? files : files.slice(0, FEW);
+  const facts = d && o ? [o.kind === 'music' && it?.tracks ? many(it.tracks, 'track') : '', d.format || '', size(d.size), d.lyrics ? `${d.lyrics.toLocaleString()} with lyrics` : ''].filter(Boolean) : [];
+  let folder = '';
+  return (
+    <Sheet id="tidyItem" titleId="tidyItemTitle" onClose={close}>
+      {o && it && <>
+        <div class={'tidyitemhead ' + o.kind}>
+          {d?.art ? <img src={d.art} alt="" /> : <span class={'tidyitemnone' + (d || now?.why ? '' : ' waiting')} aria-hidden="true"><LibIcon kind={o.kind} /></span>}
+          <div>
+            <h2 id="tidyItemTitle">{it.title}</h2>
+            <p class="muted">{[it.artist || (it.sub !== it.year ? it.sub : ''), it.year].filter(Boolean).join(' · ')}</p>
+            {!!facts.length && <p class="tidyitemfacts muted">{facts.join(' · ')}</p>}
+          </div>
+        </div>
+        {now?.why && <p class="warn" role="alert">{now.why}</p>}
+        {files.length > 1 && (
+          <ul class="tidyitemfiles" aria-label="Files">
+            {shown.map((f) => {
+              const cut = f.name.lastIndexOf('/'), dir = cut < 0 ? '' : f.name.slice(0, cut), head = dir !== folder && dir;
+              folder = dir;
+              return <>{head && <li class="tidyitemdir" key={'d' + f.name}>{dir}</li>}<li key={f.name}><span title={f.name}>{f.name.slice(cut + 1)}</span><span class="muted">{size(f.size)}</span></li></>;
+            })}
+          </ul>
+        )}
+        {files.length > FEW && !all && <button type="button" class="linkbtn tidyitemall" onClick={() => setAll(true)}>Show all {files.length.toLocaleString()}</button>}
+        {all && !!d?.more && <p class="muted">And {many(d.more, 'more file')}</p>}
+        <div class="actions">
+          <button type="button" class="small" onClick={close}>Close</button>
+          {d && reveal && <button type="button" class="small" onClick={() => reveal(d.folder)}>{showIn}</button>}
+          {o.apps.map((a, i) => <button key={a.id} type="button" class={i ? 'small' : 'primary small'} onClick={() => open(a.url)}>Open {a.name}</button>)}
+        </div>
+      </>}
+    </Sheet>
+  );
+}
