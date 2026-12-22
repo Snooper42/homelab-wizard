@@ -246,6 +246,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Finances' cards in a narrow window:** cards picked a third wide go two across, then one, as the window narrows, instead of staying three across with each name a letter a line.
 - **This Month on the Homelab app's Transactions reads the computer's month:** it took the phone's own date where the rest of Finances takes the computer's, said *-$0* when nothing had gone out, and showed three zeros on a month with nothing in it yet. Now it follows the computer's today, nothing out is $0, and an empty month says *Nothing yet this month.* At the largest text its heading no longer fills the screen.
 <!-- Lane A (the system side): add a line just below this one. -->
+- An alert that ntfy couldn’t take (it was restarting, say) reaches the phone once ntfy answers, with the time it was from. The phone never heard it: most are said only once.
 - The nightly backup and updates run once OrbStack answers again when it was closed at their time, and again after a restart that cut them short. That night counted as done, with no backup until the next.
 - Password manager: sign-ups opened for 10 minutes always close. They stayed open for good if the Mac restarted meanwhile, and read as closed while Vaultwarden still took new accounts if it couldn’t restart. Now the homelab closes them by itself, and warns until they are.
 - An export’s README counts only the password vaults that were copied into it, not one that couldn’t be read.

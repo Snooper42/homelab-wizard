@@ -492,6 +492,12 @@ func (w *watchRun) print(quiet bool) (failing int) {
 // check still failing alerts about it then.
 func (w *watchRun) alertChanges(ctx context.Context) {
 	h, now := w.h, w.now
+	// First what ntfy couldn't take before, so the phone hears it in order.
+	if w.scheduled && w.engineUp && w.env["NTFY_PUBLISH_TOKEN"] != "" {
+		if n := h.Ntfy().SendUnsent(ctx, h.Root, w.env[notify.QuietHoursKey], cli.AlertNow()); n > 0 {
+			h.UI.Info("sent %d alert(s) ntfy couldn't take before", n)
+		}
+	}
 	failed, recovered := w.failed, w.recovered
 	// Apps whose alerts are off (homelab notify off) are still checked,
 	// and shown, but not alerted about.
