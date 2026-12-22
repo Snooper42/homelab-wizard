@@ -58,8 +58,8 @@ const shots = [
   { name: 'tidy', screen: 'tidy' },
   // Movies: its shrink line, its folds, and its films.
   { name: 'tidy-movies', screen: 'tidy', before: async (page) => { await tidyTab(page, 'Movies'); await page.waitForSelector('#tidy .tidyfilmtable .tidytr[title]', { timeout: 5000 }); } },
-  // A library's Genres on its own page (the front page has no chart).
-  { name: 'tidy-genres', screen: 'tidy', before: async (page) => { await tidyTab(page, 'Books'); await page.waitForSelector('#tidy .tidygenres', { timeout: 5000 }); } },
+  // Movies narrowed to one genre.
+  { name: 'tidy-genres', screen: 'tidy', before: async (page) => { await tidyTab(page, 'Movies'); await page.selectOption('#tidy .tidygenre', 'genre:Drama', { timeout: 5000 }); await page.waitForTimeout(300); } },
   // Music: its five steps in one bar, its folds, and its albums.
   { name: 'tidy-music', screen: 'tidy', before: async (page) => { await tidyTab(page, 'Music'); await page.waitForSelector('#tidy .tidyswap', { timeout: 5000 }); } },
 ];
