@@ -320,12 +320,75 @@ export const homeAddSmokes = [
     if (!(await pocket.getAttribute('title')).includes('./homelab sso setup')) throw new Error('the whole line is not on hover');
     await page.waitForSelector('#storeNotes .storeapp:has(strong:text-is("Pocket ID")) .storeappstate:text-is("Running")', { timeout: 2000 });
     if (await page.locator('#storeNotes .storeapp:has(strong:text-is("Karakeep")) .storeappstate').count()) throw new Error('a partner not installed shows a state');
-    await page.waitForSelector('#storeNotes .storetips dd:text-is("Open its address in Home mode, and add it to the home screen; it works as an app.")', { timeout: 2000 });
+    await page.waitForSelector('#storeNotes .storetips dd:text-is("Open its address, and add it to the home screen; it works as an app.")', { timeout: 2000 });
     const warn = (await page.textContent('#storeFacts .storefact.warn dd')).trim();
     if (!/^Needs Ollama/.test(warn) || /homelab doctor/.test(warn)) throw new Error('Before you install: ' + warn);
     // Each Works with row the same box: the same padding and no border or background at rest.
     const looks = await page.$$eval('#storeNotes .storeapp', (bs) => bs.map((b) => { const c = getComputedStyle(b); return [c.paddingLeft, c.borderTopWidth, c.backgroundColor].join(' '); }));
     if (new Set(looks).size !== 1) throw new Error('Works with rows differ: ' + looks.join(' | '));
+  } },
+  // An install under way is a card of its own under the header: nothing of it on the app's name, its category or Before
+  // you install (it sat in Install's corner). Done, and back to the page: Open, at the app's own address, not Install.
+  { name: 'Store: installing keeps clear of the header, and Install becomes Open once it runs', screen: 'status', mock: {
+    status: { ...status, apps: status.apps.filter((a) => a.id !== 'open-webui') }, guides: { 'open-webui': { ...storeGuide, updates: 'Nightly at 4 AM, with a copy of its data first', memory: 700 } } }, run: async (page) => {
+    await findApp(page, 'Open WebUI');
+    await installSheet(page, 'open-webui');
+    await page.waitForSelector('#statusStore.inhead #installBtn:text-is("Install"):not([disabled])', { timeout: 5000 });
+    const boxes = () => page.evaluate(() => { const r = (s) => { const b = document.querySelector(s)?.getBoundingClientRect(); return b && { x: b.x, y: b.y, r: b.right, b: b.bottom }; };
+      return { plan: r('#storePlan'), head: r('#storeHead'), facts: r('#storeFacts'), title: r('#storeHead .titlerow') }; });
+    const cross = (a, b) => a && b && a.x < b.r - 0.5 && b.x < a.r - 0.5 && a.y < b.b - 0.5 && b.y < a.b - 0.5;
+    let at = await boxes();
+    if (cross(at.plan, at.title) || cross(at.plan, at.facts)) throw new Error('Install is over the header\u2019s words: ' + JSON.stringify(at));
+    await page.evaluate((a) => { window.__MOCK.status = { ...window.__MOCK.status, apps: [...window.__MOCK.status.apps, a] }; },
+      { ...status.apps[0], id: 'open-webui', name: 'Open WebUI', state: 'running', url: 'http://localhost:3080', address: 'mac.tail0000.ts.net:3080' });
+    await page.click('#installBtn');
+    await page.waitForSelector('#installProgress:not([hidden])', { timeout: 3000 });
+    at = await boxes();
+    if (cross(at.plan, at.head) || cross(at.plan, at.facts)) throw new Error('the install is over the header or the facts: ' + JSON.stringify(at));
+    if (await page.isVisible('#storePlan .planLead') || await page.isVisible('#storePlan .planApps')) throw new Error('the install lists the one app the page is about');
+    // Done, before leaving the page: it says what an installed app's page does, beside its Ready card.
+    await page.waitForSelector('#installClose', { timeout: 8000 });
+    await page.waitForSelector('#storeFacts dt:text-is("To know")', { timeout: 3000 });
+    if (await page.locator('#storeFacts dt:text-is("Before you install")').count()) throw new Error('Before you install, beside its Ready card');
+    await page.click('#installClose', { timeout: 8000 });
+    await page.waitForSelector('#statusStore', { state: 'hidden', timeout: 5000 });
+    await page.evaluate(() => window.dispatchEvent(new MouseEvent('mouseup', { button: 4 })));
+    await page.waitForSelector('#statusStore.inhead #installBtn:text-is("Open"):not([disabled])', { timeout: 5000 });
+    if (await page.locator('#storePlan button:text-is("Install")').count()) throw new Error('Install still shows for an app that runs');
+    await page.waitForSelector('#storeState.ok:text-is("Running")', { timeout: 2000 });
+    if (await page.locator('#storeFacts dt:text-is("Before you install")').count()) throw new Error('Before you install, once it is installed');
+    if ((await page.textContent('#storeAddress')) !== 'mac.tail0000.ts.net:3080') throw new Error('its address: ' + await page.textContent('#storeAddress'));
+    await page.click('#installBtn');
+    await page.waitForFunction(() => window.__MOCK.opened === 'https://mac.tail0000.ts.net:3080', null, { timeout: 3000 });
+  } },
+  // Commands, settings' names and folders are under Setting it up; the page's own words are short, the rest behind More.
+  // Pocket ID's row says SSO only once this app's sign-in through it is set up.
+  { name: 'Store: short words, commands folded under Setting it up, SSO only when it is set up', screen: 'status', mock: {
+    status: { ...status, apps: status.apps.filter((a) => a.id !== 'open-webui') }, guides: { 'open-webui': { ...storeGuide, updates: 'Nightly at 4 AM, with a copy of its data first', memory: 700,
+      purpose: ['A private chat. Nothing leaves the house (`OPEN_WEBUI_PORT`). Local models are smaller. Run `./homelab logs open-webui` to look.'],
+      everyday: [...storeGuide.everyday, '**Pause:** stop it: `./homelab stop open-webui`.', '**Feeds:** use `https://ai.example.com/api/feed`.'],
+      connects: storeGuide.connects.map((l) => ({ ...l, sso: l.id === 'pocket-id' })) }, kopia: { ...guides.kopia, connects: storeGuide.connects } } }, run: async (page) => {
+    await findApp(page, 'Open WebUI');
+    await installSheet(page, 'open-webui');
+    const about = page.locator('#storeNotes .storeabout');
+    await about.locator('p:text-is("A private chat. Nothing leaves the house.")').waitFor({ timeout: 5000 });
+    await about.locator('button:text-is("More")').click();
+    await about.locator('p:text-is("A private chat. Nothing leaves the house. Local models are smaller.")').waitFor({ timeout: 2000 });
+    const open = await page.evaluate(() => [...document.querySelectorAll('#storeNotes .storeabout, #storeNotes .storeuse, #storeFacts')].map((e) => e.textContent).join(' '));
+    if (/\.\/homelab|OPEN_WEBUI_PORT|example\.com|TAILSCALE_HOST/.test(open)) throw new Error('plumbing in the page\u2019s words: ' + open);
+    const feeds = await page.textContent('#storeNotes .storetips > div:has(dt:text-is("Feeds")) dd');
+    if (feeds !== 'Use its address, then /api/feed.') throw new Error('an address with a path reads: ' + feeds);
+    if (await page.locator('#storeNotes .storetips dt:text-is("Pause")').count()) throw new Error('a command shows in Day to day');
+    await page.click('#storeNotes .storedocs summary:has-text("Setting it up")');
+    await page.waitForSelector('#storeNotes .storedocs li:has-text("./homelab stop open-webui")', { timeout: 2000 });
+    await page.waitForSelector('#storeNotes .storedocs li:has-text("./homelab logs open-webui")', { timeout: 2000 });
+    await page.waitForSelector('#storeFacts .guidefact:has(dt:text-is("Updates")) dd span:text-is("Nightly")', { timeout: 2000 });
+    if (await page.locator('#storeNotes .storeappstate:text-is("SSO")').count() !== 1) throw new Error('SSO is not on Pocket ID\u2019s row alone');
+    await closeSheet(page);
+    await findApp(page, 'kopia');
+    await installSheet(page, 'kopia');
+    await page.waitForSelector('#storeNotes .storeapp:has(strong:text-is("Pocket ID"))', { timeout: 5000 });
+    if (await page.locator('#storeNotes .storeappstate:text-is("SSO")').count()) throw new Error('SSO shows before it is set up');
   } },
   // An app's page before it's installed reads its note: what it does, the day to day, what it works with (each opening
   // its own page), setting it up, and where to read more; and what it can replace, at its price, from Subscriptions.
@@ -333,7 +396,7 @@ export const homeAddSmokes = [
     await findApp(page, 'kopia');
     await installSheet(page, 'kopia');
     await page.waitForSelector('#storeNotes .storeabout:has-text("A second backup of the homelab, made by different software")', { timeout: 5000 });
-    await page.waitForSelector('#storeFacts .guidefact:has(dt:text-is("Memory")) dd:text-is("About 300 MB when busy")', { timeout: 3000 });
+    await page.waitForSelector('#storeFacts .guidefact:has(dt:text-is("Memory")) dd span:text-is("About 300 MB")', { timeout: 3000 });
     // Setting it up, with its Terminal commands, folded until opened (the owner, Dec 18).
     if (await page.isVisible('#storeNotes .storedocs ol > li')) throw new Error('Setting it up shows its steps before it is opened');
     await page.click('#storeNotes .storedocs summary:has-text("Setting it up")');

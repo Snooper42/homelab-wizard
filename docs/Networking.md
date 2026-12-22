@@ -91,7 +91,7 @@ qBittorrent has no network of its own: it uses Gluetun's (`network_mode: service
 | Minimum TLS | 1.2 |
 | Tunnel | One remotely managed tunnel; connector is the `cloudflared` container |
 | Public hostnames | One per app marked `public: true`, each to `http://nginx-proxy-manager:80`, written by `./homelab domain setup` |
-| DNS records | A proxied CNAME per public hostname to `<tunnel id>.cfargotunnel.com` |
+| DNS records | A proxied CNAME per public hostname to `<tunnel id>.cfargotunnel.com`, commented *managed by homelab*. Only records with that comment are changed or removed: yours, and your mail's, are left, and an app whose name you use yourself isn't put on the internet |
 | Access / WARP | Not used ([Decisions](<Decisions.md>), ADR-0005) |
 
 The API token in `CLOUDFLARE_API_TOKEN` needs Zone:Read and DNS:Edit on the zone, and Cloudflare Tunnel:Edit on the account.

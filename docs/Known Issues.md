@@ -110,6 +110,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0098 | Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad | Medium | MERGED |
 | ISSUE-0099 | The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac | Medium | MERGED |
 | ISSUE-0100 | TV's missing episodes, one row a show, not yet seen with the real Mac's Sonarr | Low | MERGED |
+| ISSUE-0106 | An app's Store page: the install over its header, and Install for an app that runs | Low | MERGED |
 | ISSUE-0112 | Update apps and Fix it while they run and once done, and Fix it's disk row, not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0110 | The sidebar customized in place, and on the right, not yet tried in the real Mac app | Low | MERGED |
 | ISSUE-0105 | Update apps comparing each image with its registry not yet seen with the real Mac's apps | Medium | READY FOR MAC VERIFICATION |
@@ -121,7 +122,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0200 | slskd's folder in Needs you, and each album in the apps' folders filed by itself, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0201 | The bank read by itself each day not yet seen on the real Mac with a real SimpleFIN link | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0202 | Games from Downloads filed into RomM's folders, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0207 | Finances' new Investments line, bills to settle, goals and Your banks, not yet seen on the real plan | Low | MERGED |
+| ISSUE-0207 | Finances' new Investments line, bills to settle, goals and Your banks, not yet seen on the real plan | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0206 | Logos in Finances after the logo service asks once more, not yet seen on the real plan | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0205 | Library's genre menu and its phone dropdown, not yet seen with the real library | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0204 | Library's new front page, with Games and Podcasts in the drive's bar, not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
@@ -241,6 +242,14 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 ---
 
 <!-- Lane A (the system side): add an issue just below this one. -->
+
+## ISSUE-0106: An app's Store page: the install over its header, and Install for an app that runs
+
+An install under way kept its bar in Install's corner, against the category and *Before you install*; now it's a card of its own under the header (`dressInstall` in `web/src/screens/choose.ts`, one class in place of nine `:has()` chains). Install reads **Open** once the app runs, **Start** when it's stopped. The page's words are short, with commands and settings under *Setting it up* (`web/src/choose/InstallSheet.tsx`).
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** open Home › All apps › Open WebUI: nothing sits over the name or *Before you install*, and no *example.com* or *TAILSCALE_HOST* shows. Install it: the bar is on its own card. Press Done, then go forward again: the button says *Open* and opens its tailnet address.
+
+---
 
 ## ISSUE-0112: Update apps and Fix it while they run and once done, and Fix it's disk row, not yet seen on the real Mac
 
@@ -1057,6 +1066,13 @@ Only with a domain; Home mode does not use it. `./homelab domain setup` is teste
 **Verify:** run `./homelab domain setup --dry-run`, then for real, and check each proxy host, the AdGuard rewrite, the tunnel's public hostnames, and the CNAME records in Cloudflare.
 
 **Progress (October 2026):** the nightly workflow's `domain` job runs `domain setup example.test --dns adguard --ip 127.0.0.1 --no-tunnel` against the real Nginx Proxy Manager (the homelab's own image) and AdGuard Home. It reads each proxy host and the `*.example.test` rewrite back through their APIs, asks AdGuard's DNS for ntfy's name, and gets ntfy's health through the proxy by that name. Still to verify: everything through Cloudflare (the certificate, the tunnel's public hostnames, the CNAME records), which needs a real account.
+
+**Your own records are left alone (December 2026):** Set up the domain used to write over any CNAME with an app's name, one made by hand too. Now only records commented *managed by homelab* are changed or removed; another is left, out of the tunnel, and named in a warning (`internal/domain/dns.go`). Tests keep a zone's MX, SPF, DKIM, DMARC and Proton records byte for byte through every change (`internal/domain/zone_test.go`).
+
+**Verify on the Mac (READY FOR MAC VERIFICATION):**
+1. In Cloudflare › DNS › Records, choose Export and keep the file. Then `./homelab domain setup --apply`: it should end with *Cloudflare Tunnel: N public hostname(s)*, with a *left as it is* line only for a name you made by hand.
+2. Export again and compare the two files: every MX and TXT line, and every CNAME without *managed by homelab*, should be the same in both.
+3. `./homelab doctor`: no *home only* line should fail.
 
 ---
 
