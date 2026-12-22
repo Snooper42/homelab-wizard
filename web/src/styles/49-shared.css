@@ -18,3 +18,14 @@
 @media (prefers-reduced-motion: reduce) { .progress.busy .fill { animation:none; width:100% !important; opacity:.45; } }
 .progress.failed .track { display:none; }
 .progress.failed .step { color:var(--bad); margin-top:0; }
+
+/* The sidebar's list: closer rows in a short window, so more of it shows, and a soft edge where more waits past it (the
+ * owner, Dec 21: "Media automation" was sliced in half above Settings). parts/sideFade.ts says which edges. */
+html:not(.companion) nav > .navbody { --fade-top:0px; --fade-end:0px; }
+html:not(.companion) nav > .navbody[data-more~="above"] { --fade-top:44px; }
+html:not(.companion) nav > .navbody[data-more~="below"] { --fade-end:44px; }
+/* Off while a balance's hover card shows: it opens past the list's edge, and a mask would cut it off. */
+html:not(.companion) nav > .navbody:is([data-more~="above"], [data-more~="below"]):not(:has(.hovercard:not([hidden]))) { -webkit-mask-image:linear-gradient(to bottom, transparent, var(--text) var(--fade-top), var(--text) calc(100% - var(--fade-end)), transparent); mask-image:linear-gradient(to bottom, transparent, var(--text) var(--fade-top), var(--text) calc(100% - var(--fade-end)), transparent); }
+@media (max-height: 880px) {
+  @container window (min-width: 701px) { html:not(.companion) nav > .navbody .sidemenulist button:not(.sidefoldhead) { padding-top:4px; padding-bottom:4px; } }
+}

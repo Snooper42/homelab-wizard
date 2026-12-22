@@ -247,6 +247,8 @@ const layoutScreens = [
   ['Settings › Apps, uninstalled shown', 'settings', async (page) => { await settingsPage(page, 'Apps'); await page.locator('#appsListCard .appslistall input').check(); }],
   // The sidebar scrolled to its end in Settings: the search stays put over the list.
   ['Settings, the list scrolled', 'settings', async (page) => { await page.waitForSelector('#settingsNav .pagebtn', { timeout: 5000 }); await page.evaluate(() => { const b = document.querySelector('nav .navbody'); b.scrollTop = b.scrollHeight; }); }],
+  // The sidebar's list part way down in a short window: a soft edge above and below, no row sliced.
+  ['Home, the sidebar scrolled', 'status', async (page) => { await page.setViewportSize({ width: 1024, height: 560 }); await page.waitForSelector('#statusSide .sidefoldhead', { timeout: 8000 }); await page.evaluate(() => { document.querySelector('nav .navbody').scrollTop = 40; }); await page.waitForSelector('nav .navbody[data-more="above below"]', { timeout: 3000 }); }],
   ...['Automatic care', 'Alerts', 'Access', 'This Mac', 'Appearance', 'People', 'Devices', 'Library', 'Vaultwarden', 'Immich', 'Other apps'].map((name) => [`Settings › ${name}`, 'settings', async (page) => { await settingsPage(page, name); }]),
   // Every Library setting: Komga's and Kavita's optional keys beside Comic Vine's.
   ['Settings › Library, every setting', 'settings', async (page) => { await settingsPage(page, 'Library'); await page.click('#settingsAll'); await page.waitForSelector('#setting-KAVITA_API_KEY', { state: 'visible', timeout: 5000 }); await page.waitForSelector('#setting-KOMGA_API_KEY', { state: 'visible', timeout: 3000 }); }],
