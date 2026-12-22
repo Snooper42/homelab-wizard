@@ -1,6 +1,7 @@
 import { render } from '../parts/guard';
 import { useState } from 'preact/hooks';
 import { Icon } from '../Icon';
+import { arrange, useSideKept } from '../parts/sideOrder';
 
 /** A folded set of pages: a category of apps, or the apps not installed. */
 export interface NavFold { label: string; pages: string[] }
@@ -48,8 +49,10 @@ const matchesOf = (name: string, counts: Record<string, number> | null, apps: st
 /** The one row in the list for every app's settings. */
 export const appsPage = 'Apps';
 
+const iconOf = (name: string) => pageIcons[name] || (/^This /.test(name) ? machineIcon : '');
+
 function PageButton({ name, active, counts, pick, inFold, apps }: { name: string; active: string; counts: Record<string, number> | null; pick: (p: string) => void; inFold?: boolean; apps?: string[] }) {
-  const icon = inFold ? '' : pageIcons[name] || (/^This /.test(name) ? machineIcon : '');
+  const icon = inFold ? '' : iconOf(name);
   const lit = name === active || (name === appsPage && !!apps?.includes(active));
   const n = matchesOf(name, counts, apps);
   return (
@@ -81,7 +84,10 @@ function PagePicker({ groups, active, counts, pick, apps }: NavProps) {
   );
 }
 
-export function Nav({ groups, active, counts, pick, apps }: NavProps) {
+export function Nav({ groups: all, active, counts, pick, apps }: NavProps) {
+  useSideKept();
+  // As this computer keeps them; a search shows the hidden pages too, with their matches. Apps, a group of one, is last.
+  const groups = all.map((g, i) => ({ ...g, items: arrange('settings', g.head || (i ? 'Apps' : ''), g.items, (it) => { const name = typeof it === 'string' ? it : it.label; return { key: name, label: name, icon: iconOf(name), keep: name === 'General' || name === appsPage }; }, !!counts) }));
   // The folds opened or closed by hand; the others follow the page shown.
   const [picked, setPicked] = useState<Record<string, boolean>>({});
   const matches = (f: NavFold) => !!counts && f.pages.some((p) => counts[p]);

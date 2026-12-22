@@ -46,7 +46,7 @@ export function drawStatusSide() {
   const here = onBackups ? 'backups' : state.statusHere;
   // The sidebar's: the categories under a Categories heading that folds. On a phone's narrow page the same items, in
   // one list, as a row of chips atop Status (the tab bar has no room).
-  mountSideMenu($('statusSide'), { label: 'Home', here, pick: pickStatusPart, items,
+  mountSideMenu($('statusSide'), { label: 'Home', section: 'home', here, pick: pickStatusPart, items,
     fold: { label: 'Categories', items: state.statusSide, open: !categoriesShut, toggle: toggleCategories } });
   mountSideDropdown($('statusChips'), onPhone() ? { label: 'Home’s pages', here: state.statusHere.startsWith('add:') ? '' : state.statusHere, pick: pickStatusPart,
     items: [...items, ...state.statusSide] } : null);
