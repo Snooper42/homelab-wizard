@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"html"
 	"slices"
+	"strings"
 )
 
 // The mirror: Homelab Wizard on another computer, showing the homelab's
@@ -57,18 +58,32 @@ var OnlyOnHost = []string{
 }
 
 // OnlyOnHostJobs are Library's jobs (TidyRun's kind and action) that need someone at the host
-// (rule 6; the owner, Dec 4): those that remove media (free the space, remove duplicates, throw a
+// (rule 6; the owner, Dec 22): those that remove media (free the space, remove duplicates, throw a
 // download away, delete the backup), every Undo, and organizing what was dropped on the host's
-// window. Every other job runs from the mirror too, shrinking and merging included.
+// window; and every job that changes many files at once (shrinking, merging, the music swap, a batch
+// of book fixes, filing all that waits). From a phone, a browser or another computer: looking, one
+// download at a time, and Stop.
 var OnlyOnHostJobs = []string{
 	"music free-space", "music delete-backup", "movies dedupe", "tv dedupe", "movies leftovers", "tv leftovers", "inbox discard",
 	"music undo", "books undo", "audiobooks undo", "inbox undo", "trash restore",
 	"inbox organize", "comics file", "comics undo", "games file", "games undo", "games bios",
+	"music run", "music finalize", "music lyrics", "music genres", "music playlists", "music file",
+	"movies run", "movies collect", "movies file", "tv run", "tv collect", "tv file",
+	"audiobooks run", "audiobooks file", "books apply", "books build",
+	"inbox scan", "scrubber scan",
 }
 
-// IsHostOnlyJob is whether Library's job kind and action needs someone at the host.
-func IsHostOnlyJob(kind, action string) bool {
-	return slices.Contains(OnlyOnHostJobs, kind+" "+action)
+// looks are the arguments that make one of OnlyOnHostJobs only look, changing nothing: exactly
+// these, so none can be added beside them.
+var looks = map[string]string{"music lyrics": "--check", "music genres": "", "inbox scan": ""}
+
+// IsHostOnlyJob is whether Library's job kind and action, with these arguments, needs someone at the host.
+func IsHostOnlyJob(kind, action string, args ...string) bool {
+	job := kind + " " + action
+	if look, ok := looks[job]; ok && strings.Join(args, " ") == look {
+		return false
+	}
+	return slices.Contains(OnlyOnHostJobs, job)
 }
 
 // BonjourType is the Bonjour service homelab serve registers on the home

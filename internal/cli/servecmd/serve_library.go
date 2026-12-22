@@ -195,9 +195,11 @@ func (h *Cmd) libraryMethods() map[string]companion.Method {
 		"TidyRun": {Change: true, Private: true,
 			HostOnlyFor: func(args []json.RawMessage) bool {
 				var kind, action string
+				var rest []string
 				_ = arg(args, 0, &kind)
 				_ = arg(args, 1, &action)
-				return companion.IsHostOnlyJob(kind, action)
+				_ = arg(args, 2, &rest)
+				return companion.IsHostOnlyJob(kind, action, rest...)
 			},
 			Stream: func(ctx context.Context, args []json.RawMessage, result func(any, error), event func(string, any)) {
 				var kind, action string
@@ -215,7 +217,7 @@ func (h *Cmd) libraryMethods() map[string]companion.Method {
 // runLibraryJob runs one of Library's jobs here for another computer: homelab media …, as the
 // desktop app runs it, with who asked in the record of what was done.
 func (h *Cmd) runLibraryJob(ctx context.Context, kind, action string, args []string, yes bool, emit func(map[string]any)) error {
-	if companion.IsHostOnlyJob(kind, action) {
+	if companion.IsHostOnlyJob(kind, action, args...) {
 		return errors.New(companion.HostOnly)
 	}
 	ctx, done, err := libraryJob.Start(ctx)

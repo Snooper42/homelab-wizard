@@ -86,7 +86,7 @@ const mirrorSmokes = [
   } },
   // Library on the mirror (the owner, Dec 4): the Mac's own screen, each read and job asked of the Mac; what removes media,
   // every Undo, and the Mac window's own (its pickers, Show in Finder, drops) say Only on the Mac in place, or are left out of a list.
-  { name: 'The mirror: Library is the Mac\'s, its jobs run there, its removals and Undo stay there; General has Disconnect', screen: 'tidy', mock: mirrorMock, run: async (page) => {
+  { name: 'The mirror: Library is the Mac\'s, its jobs run there, its removals, big jobs and Undo stay there; General has Disconnect', screen: 'tidy', mock: mirrorMock, run: async (page) => {
     await page.waitForSelector('#tidyRoot h1:text-is("Library")', { timeout: 5000 });
     if (await page.locator('#mirrorTidy').count()) throw new Error('the Only on the Mac stand-in is still there');
     await page.waitForSelector('#tidyRoot .tidyneeds li', { timeout: 5000 });
@@ -102,10 +102,13 @@ const mirrorSmokes = [
     const add = page.locator('#tidy .tidyinbox li', { hasText: 'Add a folder…' });
     await add.waitFor({ timeout: 3000 });
     if ((await add.locator('.hostonly').textContent()) !== 'Only on the Mac' || await add.locator('button').count()) throw new Error('Add a folder… on the mirror: ' + await add.textContent());
-    // A job the mirror may run: asked of the Mac, its card shown here.
+    // What changes many files at once is the Mac's: no Tidy up now, and no button on a row that would.
     await page.click('#tidy .tidyfoldersbtn');
-    await page.click('#tidy button:text-is("Tidy up now")');
-    await page.waitForSelector('#tidy .tidyinboxbar, #tidyJob', { timeout: 5000 });
+    for (const gone of ['Tidy up now', 'Shrink', 'Merge']) if (await page.locator(`#tidy button:text-is("${gone}")`).count()) throw new Error(`${gone} is on the mirror`);
+    // A job the mirror may run, which only looks: asked of the Mac, its card shown here.
+    await tidyTab(page, 'Music');
+    await page.locator('#tidy button').filter({ hasText: /^Check (genres|again|lyrics)$/ }).first().click();
+    await page.waitForSelector('#tidyJob', { timeout: 5000 });
     const M = await page.evaluate(() => ({ calls: window.__MOCK.mirrorCalls || [], hostOnly: window.__MOCK.hostOnly }));
     for (const c of ['TidyUp', 'TidyRun']) if (!M.calls.includes(c)) throw new Error(`${c} was not asked of the Mac: ${M.calls.join(', ')}`);
     const leaked = M.calls.filter((c) => M.hostOnly.includes(c));

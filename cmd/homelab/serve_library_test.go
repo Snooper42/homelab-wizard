@@ -289,6 +289,14 @@ func TestLibraryKeepsItsRemovalsOnTheHost(t *testing.T) {
 		{"inbox", "discard", []string{"/x/Downloads/Some.Album"}, true},
 		{"inbox", "undo", []string{"0123456789ab"}, true},
 		{"trash", "restore", []string{"music-free-space-1"}, true},
+		// What changes many files at once (the owner, Dec 22).
+		{"music", "finalize", []string{}, true},
+		{"music", "lyrics", []string{}, false},
+		{"books", "apply", []string{}, true},
+		{"movies", "run", []string{}, false},
+		{"tv", "run", []string{}, false},
+		{"audiobooks", "run", []string{}, false},
+		{"inbox", "scan", []string{"--apply"}, false},
 		// What was dropped on the host's window waits there, to be organized there.
 		{"inbox", "organize", []string{"music", "s1", "--apply"}, true},
 	} {

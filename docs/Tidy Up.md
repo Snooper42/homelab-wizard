@@ -10,7 +10,7 @@ Library keeps the libraries on the media drive (`MEDIA_ROOT`) sorted, tagged, an
 
 The sidebar has **Overview** and a tab for each library: Music, Movies, TV, Books, and Audiobooks. Across the top: **Choose files…**, **Folders and when…**, and **Tidy up now**, which files what's waiting in the watched folders at once.
 
-The same screen is on the web page (`homelab serve`) in a browser on a phone, an iPad or another computer, for a device allowed to make changes (not a wall screen). There, what removes media (freeing the space, removing duplicates, throwing a download away, deleting the backup), every Undo, and what needs the Mac's own window (Choose files…, a folder picker, Show in Finder) say *Only on the Mac* or aren't shown, and the Mac refuses them (`companion.OnlyOnHost`, `companion.OnlyOnHostJobs`).
+The same screen is on the web page (`homelab serve`) in a browser on a phone, an iPad or another computer, for a device allowed to make changes (not a wall screen). There, what removes media (freeing the space, removing duplicates, throwing a download away, deleting the backup), what changes many files at once (shrinking, merging, the music swap, applying book fixes, filing everything that waits), every Undo, and what needs the Mac's own window (Choose files…, a folder picker, Show in Finder) say *Only on the Mac* or aren't shown, and the Mac refuses them (`companion.OnlyOnHost`, `companion.OnlyOnHostJobs`).
 
 ### The first time
 

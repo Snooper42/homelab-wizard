@@ -27,7 +27,7 @@ let proxy: unknown = null;
 let jobsOnHost: string[] = [];
 
 /** On the mirror or the web page, whether Library's job (TidyRun's kind and action) is only for someone at the host: those that remove
- * media, and every Undo (rule 6; the owner, Dec 4). The screen says Only on the Mac in its place. */
+ * media or change many files at once, and every Undo (rule 6; the owner, Dec 22). The screen says Only on the Mac in its place. */
 export const hostOnlyJob = (kind: string, action: string) => (mirrored() || html.classList.contains('companion')) && jobsOnHost.includes(`${kind} ${action}`);
 // The web page learns them from its computer's /api/me (companion.Computer.HostOnlyJobs), as companion.js reads it.
 Promise.resolve((window as any).phoneMe).then((me: any) => { if (me?.computer?.hostOnlyJobs) jobsOnHost = me.computer.hostOnlyJobs; }, () => {});
