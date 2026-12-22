@@ -3,11 +3,14 @@ package docker
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"os"
 	"slices"
 	"strings"
+
+	"github.com/Snooper42/homelab-wizard/internal/calibre"
 )
 
 // Project identifies one compose project the CLI manages.
@@ -47,6 +50,15 @@ func (c *Client) Compose(ctx context.Context, p Project, profiles []string, args
 		// starts as it would have.
 		if _, err := TrustFront(HomeAssistantConfig(p.Dir)); err != nil && p.Name == "homelab_household" {
 			return fmt.Errorf("naming the proxy's addresses (%s, %s) in Home Assistant's configuration.yaml, without which it refuses the proxy: %w", FrontProxyAddress, FrontServeAddress, err)
+		}
+	}
+	// Every way an app is started comes through here (an update, Restart, Fix
+	// it, up), so no start is Calibre-Web Automated's first with no copy kept.
+	if calibre.Starts(p.Name, args) {
+		err := calibre.KeepBefore(p.Dir, p.EnvFile)
+		// One still writing runs now, which --no-recreate leaves as it is.
+		if err != nil && !(errors.Is(err, calibre.ErrBusy) && slices.Contains(args, "--no-recreate")) {
+			return err
 		}
 	}
 	all := p.ComposeArgs(profiles)

@@ -77,7 +77,7 @@ The background agent runs `./homelab update --all` at 4 AM (`WATCHTOWER_SCHEDULE
 | [Feishin](<../services/media/Feishin.md>) | `ghcr.io/jeffvli/feishin:latest` |
 | [beets](<../services/media/beets.md>) | `lscr.io/linuxserver/beets:latest` |
 | [Audiobookshelf](<../services/media/Audiobookshelf.md>) | `ghcr.io/advplyr/audiobookshelf:latest` |
-| [Calibre-Web](<../services/media/Calibre-Web.md>) | `lscr.io/linuxserver/calibre-web:latest` |
+| [Calibre-Web Automated](<../services/media/Calibre-Web Automated.md>) | `crocodilestick/calibre-web-automated:latest` |
 | [Komga](<../services/media/Komga.md>) | `gotson/komga:latest` |
 | [Kavita](<../services/media/Kavita.md>) | `jvmilazz0/kavita:latest` |
 | [Jellyfin in a container](<../services/media/Jellyfin in a container.md>) | `jellyfin/jellyfin:latest` |

@@ -148,13 +148,13 @@ func (h *Cmd) webInstallMethods() map[string]companion.Method {
 		if err != nil {
 			return nil, err
 		}
-		_, containers, err := core.Containers(ctx)
+		client, containers, err := core.Containers(ctx)
 		if err != nil {
 			return nil, err
 		}
 		home, _ := os.UserHomeDir()
 		w := wiring.New(c, containers, core.Env(root), home)
-		w.JellyfinAdmin = admin
+		w.JellyfinAdmin, w.Docker = admin, client
 		return w.Apply(ctx, func(l wiring.Link) { event("link", l) }), nil
 	}
 	return map[string]companion.Method{

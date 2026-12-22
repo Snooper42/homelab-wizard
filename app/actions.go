@@ -486,12 +486,13 @@ func (a *App) Wire() ([]wiring.Link, error) {
 	if err != nil {
 		return nil, err
 	}
-	_, containers, err := core.Containers(a.ctx)
+	client, containers, err := core.Containers(a.ctx)
 	if err != nil {
 		return nil, err
 	}
 	home, _ := os.UserHomeDir()
 	w := wiring.New(c, containers, core.Env(a.root), home)
+	w.Docker = client
 	return w.Apply(a.ctx, func(l wiring.Link) { emitEvent(a.ctx, "link", l) }), nil
 }
 
@@ -517,12 +518,13 @@ func (a *App) WireSeerr(user, password string) ([]wiring.Link, error) {
 	if err != nil {
 		return nil, err
 	}
-	_, containers, err := core.Containers(a.ctx)
+	client, containers, err := core.Containers(a.ctx)
 	if err != nil {
 		return nil, err
 	}
 	home, _ := os.UserHomeDir()
 	w := wiring.New(c, containers, core.Env(a.root), home)
+	w.Docker = client
 	if user = strings.TrimSpace(user); user != "" {
 		w.JellyfinAdmin = &wiring.JellyfinAdmin{User: user, Password: password}
 	}

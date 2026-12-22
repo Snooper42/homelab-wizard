@@ -438,7 +438,7 @@ export const homeAddSmokes = [
     await findApp(page, 'kavita');
     await installSheet(page, 'kavita');
     await page.locator('#storeFacts .aboutnote').filter({ hasText: 'You already run Komga: Both read comics and manga from the same folders' }).waitFor({ timeout: 5000 });
-    await page.locator('#storeFacts .aboutnote').filter({ hasText: 'You already run Calibre-Web: Both serve your e-books' }).waitFor({ timeout: 3000 });
+    await page.locator('#storeFacts .aboutnote').filter({ hasText: 'You already run Calibre-Web Automated: Both serve your e-books' }).waitFor({ timeout: 3000 });
     await closeSheet(page);
     // Written on Mealie's side, said on Tandoor's; Mealie is installed though stopped.
     await findApp(page, 'tandoor');

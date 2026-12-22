@@ -154,8 +154,15 @@ services:
 
   calibre-web:
     <<: *service
-    image: lscr.io/linuxserver/calibre-web:latest
+    # Calibre-Web Automated, in Calibre-Web's place with its data: people,
+    # shelves and settings carry over. The first start is never made without a
+    # copy of both databases (recovery-staging/calibre-web-before-automated).
+    image: crocodilestick/calibre-web-automated:latest
     environment:
+      # The library is a shared folder to the container: nothing in it is
+      # given another owner, its database never goes to WAL (Library writes it
+      # from outside the container), and new books are looked for, not heard.
+      NETWORK_SHARE_MODE: "true"
       PUID: ${PUID:-501}
       PGID: ${PGID:-20}
       TZ: ${TZ:-UTC}
@@ -163,17 +170,27 @@ services:
       - ${BIND_IP:-127.0.0.1}:${CALIBRE_WEB_PORT:-8083}:8083
     volumes:
       - ${APPDATA_ROOT:-./data/appdata}/calibre-web:/config
+      # Books dropped here are added to the library, then taken out of here:
+      # copies only, never an only original. On this disk, so it is there
+      # with the drive unplugged.
+      - ${APPDATA_ROOT:-./data/appdata}/calibre-web-ingest:/cwa-book-ingest
+      - type: bind
+        source: ${MEDIA_ROOT:-/Volumes/Media}/Books
+        target: /calibre-library
+        bind:
+          create_host_path: false
+      # Where Calibre-Web had it, for its settings from before and a rollback.
       - type: bind
         source: ${MEDIA_ROOT:-/Volumes/Media}/Books
         target: /books
         bind:
           create_host_path: false
     x-homelab:
-      memory: 150
+      memory: 400
       dump: sqlite:/config/app.db
-      name: Calibre-Web
+      name: Calibre-Web Automated
       category: media
-      description: E-book library and reader for the Calibre library
+      description: E-book library and reader that adds, converts and sends books
       subdomain: books
       web: 8083
       public: true

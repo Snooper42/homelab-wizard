@@ -111,6 +111,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0099 | The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac | Medium | MERGED |
 | ISSUE-0100 | TV's missing episodes, one row a show, not yet seen with the real Mac's Sonarr | Low | MERGED |
 | ISSUE-0108 | Settings › Devices, Setup and Backups › Skipped: a line a row, not yet seen on a real Mac | Low | MERGED |
+| ISSUE-0109 | Calibre-Web Automated in Calibre-Web's place: the move, the ingest folder and Send to Kindle not yet run on a real Mac | High | MERGED |
 | ISSUE-0107 | Jellyfin installing itself from the Welcome, and a new Mac set up from zero, not yet seen on a real Mac | Medium | MERGED |
 | ISSUE-0106 | An app's Store page: the install over its header, and Install for an app that runs | Low | MERGED |
 | ISSUE-0112 | Update apps and Fix it while they run and once done, and Fix it's disk row, not yet seen on the real Mac | Low | MERGED |
@@ -290,6 +291,14 @@ The inbox took each folder directly in downloads for one download, the apps' own
 ---
 
 <!-- Lane A (the system side): add an issue just below this one. -->
+
+## ISSUE-0109: Calibre-Web Automated in Calibre-Web's place, not yet run on a real Mac
+
+The app is `crocodilestick/calibre-web-automated` on Calibre-Web's data. Proven against a fake `docker`: both databases are copied and checked before the first start, a library that can't be copied leaves the old app running, and a rollback starts the earlier image. Not proven: the image itself on Apple silicon, that people and shelves carry over, that a dropped book is added from a folder shared by OrbStack, that a new install with no `app.db` starts, and that mail set from `.env` sends.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** `./homelab update calibre-web`; sign in as before and find the same shelves; copy one EPUB into `data/appdata/calibre-web-ingest` and find it in the library within a few minutes; `ls recovery-staging/calibre-web-before-automated` lists `app.db` and `metadata.db`; Connect apps says *Send to Kindle* is done, and a book sent arrives.
+
+---
 
 ## ISSUE-0108: Settings › Devices, Setup and Backups › Skipped: a line a row, not yet seen on a real Mac
 

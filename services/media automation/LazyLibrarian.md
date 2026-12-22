@@ -61,7 +61,7 @@ There is no audiobook mount: [Audiobookshelf](<../media/Audiobookshelf.md>) read
 
 - [Prowlarr](<Prowlarr.md>) sends it indexers: add LazyLibrarian under Prowlarr's Settings › Apps at `http://lazylibrarian:5299` with LazyLibrarian's API key (Config › Interface). `./homelab wire` does not do this one.
 - [qBittorrent](<qBittorrent.md>) is the download client: host `gluetun`, port `8082`.
-- [Calibre-Web](<../media/Calibre-Web.md>) serves the same `/Volumes/Media/Books` folder; [Kavita](<../media/Kavita.md>) and [Komga](<../media/Komga.md>) read it read-only.
+- [Calibre-Web Automated](<../media/Calibre-Web Automated.md>) serves the same `/Volumes/Media/Books` folder; [Kavita](<../media/Kavita.md>) and [Komga](<../media/Komga.md>) read it read-only.
 - `.env`: `LAZYLIBRARIAN_PORT`, `MEDIA_ROOT`, `DOWNLOADS_ROOT`, `PUID`, `PGID`, `TZ`.
 
 ## Tinkering ideas

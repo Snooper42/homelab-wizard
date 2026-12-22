@@ -18,6 +18,7 @@ internal/banksync 88
 internal/battery 85
 internal/board 99
 internal/cardprice 75
+internal/calibre 86
 internal/catalog 71
 internal/claim 91
 internal/cli 25

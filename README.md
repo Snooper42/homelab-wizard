@@ -341,7 +341,7 @@ Over 70 apps in nine categories: the baseline ones start with the homelab, the r
 | [Feishin](<services/media/Feishin.md>) | Web music player for Navidrome | Baseline | https://music.example.com | Spotify Premium Family |
 | [beets](<services/media/beets.md>) | Tags, renames, and organizes music into the library Navidrome plays | Optional: `./homelab install beets` | this computer only |  |
 | [Audiobookshelf](<services/media/Audiobookshelf.md>) | Audiobooks and podcasts | Baseline | https://audiobooks.example.com | Audible Premium Plus, Pocket Casts Plus |
-| [Calibre-Web](<services/media/Calibre-Web.md>) | E-book library and reader for the Calibre library | Baseline | https://books.example.com | Kindle Unlimited |
+| [Calibre-Web Automated](<services/media/Calibre-Web Automated.md>) | E-book library and reader that adds, converts and sends books | Baseline | https://books.example.com | Kindle Unlimited |
 | [Komga](<services/media/Komga.md>) | Comics and manga reader | Baseline | https://comics.example.com | Marvel Unlimited, DC Universe Infinite |
 | [Kavita](<services/media/Kavita.md>) | Books, comics, and manga reader | Optional: `./homelab install kavita` | https://kavita.example.com |  |
 | [Jellyfin in a container](<services/media/Jellyfin in a container.md>) | Movies and TV in a container, the Jellyfin for SteamOS; elsewhere the native Jellyfin can use the graphics for transcoding | Optional: `./homelab install jellyfin-container` | https://jellyfin.example.com |  |

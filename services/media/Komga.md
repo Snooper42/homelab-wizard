@@ -63,7 +63,7 @@ The comics library from `/Volumes/Media/comics` (CBZ, CBR, PDF, EPUB), read-only
 ## Connects to
 
 - [Kavita](<Kavita.md>) reads the same `comics` and `Books` folders; you can run either or both.
-- [Calibre-Web](<Calibre-Web.md>) manages `Books`; Komga only reads it.
+- [Calibre-Web Automated](<Calibre-Web Automated.md>) manages `Books`; Komga only reads it.
 - [Cloudflare Tunnel](<../network/Cloudflare Tunnel.md>) publishes it, so reading apps work away from home.
 - `.env`: `KOMGA_PORT` (default 25600), `MEDIA_ROOT`, `TZ`.
 - It gives out per-user API keys (sent as the `X-API-Key` header) for apps and scripts.

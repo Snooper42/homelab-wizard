@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/backup"
+	"github.com/Snooper42/homelab-wizard/internal/calibre"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
@@ -123,6 +124,13 @@ func (h *Cmd) CopyBeforeUpdate(ctx context.Context, client *docker.Client, a *ca
 	cp := backup.NewCopy(h.StagingDir(), a.ID, ctr.ImageID, time.Now())
 	if err := os.MkdirAll(cp.Dir, 0o700); err != nil {
 		return cp, err
+	}
+	// Its start makes this copy again, with it stopped: here first, so a
+	// library that can't be copied leaves the app running as it is.
+	if a.ID == calibre.Service {
+		if err := calibre.KeepBefore(h.Root, h.EnvFile); err != nil && !errors.Is(err, calibre.ErrBusy) {
+			return cp, err
+		}
 	}
 	limit := h.updateCopyLimit()
 	mounts := h.dataMounts(ctr)
@@ -313,7 +321,7 @@ func (h *Cmd) CopyUpdating(ctx context.Context, client *docker.Client, ids []str
 			update = append(update, id) // not made yet: nothing to keep
 			continue
 		}
-		if now, err := client.ImageID(ctx, ctr.Image); err == nil && now == ctr.ImageID {
+		if now, err := client.ImageID(ctx, h.ImageRef(a, ctr)); err == nil && now == ctr.ImageID {
 			update = append(update, id) // no newer image: compose leaves it be
 			continue
 		}
@@ -369,7 +377,7 @@ func (h *Cmd) BackAfterFailedUp(ctx context.Context, client *docker.Client, copi
 			hist.Apps[id] = r
 		}
 		r.Ref, r.Previous, r.Updated, r.HealthyAfter = ctr.Image, ctr.ImageID, time.Now(), time.Time{}
-		if now, err := client.ImageID(ctx, ctr.Image); err == nil {
+		if now, err := client.ImageID(ctx, h.ImageRef(a, ctr)); err == nil {
 			r.Current = now
 		}
 		if _, err := h.doRollback(ctx, client, a, ctr, &hist, &cp); err != nil {
