@@ -486,7 +486,7 @@ export const libraryOverviewSmokes = [
   { name: 'Library: Overview opens on the libraries and the drive split by library, with no figures', screen: 'tidy', run: async (page) => {
     await page.waitForSelector('#tidyDrive .storagebar', { timeout: 5000 });
     const order = await page.$$eval('#tidy .tidyfront > *', (es) => es.map((e) => e.id));
-    if (JSON.stringify(order.slice(0, 3)) !== JSON.stringify(['tidyLibraries', 'tidyDrive', 'tidyNeeds'])) throw new Error('the order: ' + JSON.stringify(order));
+    if (JSON.stringify(order.slice(0, 4)) !== JSON.stringify(['tidyLibraries', 'tidyNew', 'tidyDrive', 'tidyNeeds'])) throw new Error('the order: ' + JSON.stringify(order));
     const head = (await page.textContent('#tidyDrive .tidydrivehead')).replace(/\s+/g, ' ').trim();
     if (head !== 'Hobbies2.8 TB of 4.0 TB used') throw new Error('the drive says ' + head);
     const legend = await page.$$eval('#tidyDrive .dlegend li', (ls) => ls.map((l) => l.textContent));
@@ -498,6 +498,23 @@ export const libraryOverviewSmokes = [
     if (await page.locator('#tidy .tidykpis, #tidy .tidykpi, #tidy .ovcard').count()) throw new Error('figures across the top');
     await tidyTab(page, 'Music');
     if (await page.locator('#tidyLibraries, #tidyDrive').count()) throw new Error("Overview's libraries or drive show on Music");
+  } },
+  // New: covers of what came lately, whole and in one row, each opening its page; nothing new, no row.
+  ...[['on the Mac', {}], ['on a phone', { phone: ['companion', 'can-change'], small: true }]].map(([where, { small, ...o }]) => ({
+    name: `Library: the front page shows what is new ${where}`, screen: small ? 'status' : 'tidy', ...o, run: async (page) => {
+      if (small) { await page.setViewportSize({ width: 390, height: 844 }); await page.click('nav button[data-screen="tidy"]', { timeout: 8000 }); }
+      await page.waitForSelector('#tidyNew li img', { state: 'visible', timeout: 5000 });
+      const seen = await page.$eval('#tidyNew ul', (ul) => ({ slides: ul.scrollWidth > ul.clientWidth, tops: new Set([...ul.children].map((l) => Math.round(l.getBoundingClientRect().top))).size, hs: new Set([...ul.children].map((l) => Math.round(l.querySelector('img').getBoundingClientRect().height))).size, n: ul.children.length }));
+      if (seen.n !== 12 || seen.tops !== 1 || seen.hs !== 1 || !seen.slides) throw new Error('not one row of covers, one height: ' + JSON.stringify(seen));
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      if (wide > 0) throw new Error(`the page scrolls sideways by ${wide}`);
+      await page.click('#tidyNew button:has-text("Dune: Part Two")');
+      await page.waitForSelector('#tidyItem:not([hidden]) h2:text-is("Dune: Part Two")', { timeout: 5000 });
+    } })),
+  { name: 'Library: with nothing new, the front page has no New row', screen: 'tidy', mock: { tidyNew: [] }, run: async (page) => {
+    await page.waitForSelector('#tidyDrive .storagebar', { timeout: 5000 });
+    await page.waitForTimeout(150);
+    if (await page.locator('#tidyNew').count()) throw new Error('an empty New row');
   } },
   // One search over every library: a find opens its own page, Show all opens that library on the same words, and cleared,
   // the libraries are back.

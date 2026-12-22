@@ -143,6 +143,9 @@
 .tidyitemgaps li { display:flex; justify-content:space-between; gap:12px; padding:7px 0; }
 .tidyitemgaps li + li { border-top:1px solid var(--line); }
 .tidyitemgaps .warn { text-align:right; }
+/* Room for the buttons under both lists. */
+.tidyitemgaps { max-height:calc(16vh / var(--zoom, 1)); overflow:auto; }
+.tidyitemgaps ~ .tidyitemfiles { max-height:calc(24vh / var(--zoom, 1)); }
 #tidyItem .actions { margin:16px 0 0; }
 .tidyitemall { margin:10px 0 0; }
 @media (max-width: 700px) {
@@ -206,3 +209,12 @@
 @media (max-width: 760px) { #tidy .tidyfound ul { grid-template-columns:minmax(0, 1fr); } }
 #tidy .tidylibs .catfind { background:var(--sunken); border-color:var(--line-strong); padding:5px 10px; }
 @media (max-width: 480px) { #tidy .tidylibs .catfind { width:12em; } }
+/* New: a row of covers, all one height (an album's is square), sliding when there are more than fit. */
+#tidy .tidynew ul { list-style:none; display:flex; gap:14px; margin:10px -20px 8px 0; padding:3px 20px 3px 0; overflow-x:auto; scrollbar-width:none; }
+#tidy .tidynew ul::-webkit-scrollbar { display:none; }
+#tidy .tidynew li { flex:none; width:72px; }
+#tidy .tidynew li:is(.music, .audiobooks) { width:108px; }
+#tidy .tidynew button { display:block; width:100%; min-height:0; padding:0; border:0; background:none; box-shadow:none; color:inherit; font:inherit; font-size:12px; text-align:left; cursor:pointer; }
+#tidy .tidynew img { display:block; width:100%; height:108px; object-fit:cover; border-radius:6px; background:var(--sunken); }
+#tidy .tidynew button:hover img { filter:brightness(1.08); }
+#tidy .tidynew span { display:block; margin-top:6px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--muted); line-height:16px; }

@@ -683,6 +683,9 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       return later({ id, title: base, added: 0, folder: `/Users/sam/Hobbies/${kind}/${id}`, files, size: files.reduce((t, f) => t + f.size, 0), format, art: window.__tidyCover(kind, id), cover: true, ...(kind === 'music' ? { lyrics: 9 } : {}), ...(kind === 'movies' ? { quality: '4K', minutes: 170, genre: 'Crime' } : {}),
         ...(kind === 'tv' ? { quality: '1080p', genre: 'Drama', missing: [{ season: 1, episodes: [7, 8, 9, 12] }, { season: 0, episodes: [2] }] } : {}) });
     },
+    // What came lately, for the front page's New row: M.tidyNew when a smoke sets its own ([]: nothing new).
+    TidyNewest: () => later(M.tidyNew ?? [['movies', 'Dune: Part Two', '2024'], ['music', 'In Rainbows', 'Radiohead · 2007'], ['books', 'Project Hail Mary', 'Andy Weir'], ['tv', 'Severance', '2 seasons'], ['movies', 'Arrival', '2016'], ['music', 'Blonde', 'Frank Ocean · 2016'], ['books', 'Piranesi', 'Susanna Clarke'], ['movies', 'Heat', '1995'], ['music', 'Kind of Blue', 'Miles Davis · 1959'], ['tv', 'The Bear', '3 seasons'], ['books', 'Circe', 'Madeline Miller'], ['movies', 'Spirited Away', '2001']]
+      .map(([kind, title, sub], i) => ({ kind, item: { id: `${title}`, title, sub, year: '', added: Math.floor(Date.now() / 1000) - i * 90000, cover: true }, art: window.__tidyCover(kind, title) }))),
     TidyItemCovers: (kind, ids) => { (M.tidyCoverCalls ??= []).push([kind, ids]); return later(Object.fromEntries(ids.map((id) => [id, window.__tidyCover(kind, id)]))); },
     // Send a book: who it can go to (M.tidyReaders, or M.noReaders: Calibre-Web not set up for it), each piece kept in M.sentPieces
     // (M.sendFails: the error the next ones answer), and where it is: M.bookStates in turn, then taken.

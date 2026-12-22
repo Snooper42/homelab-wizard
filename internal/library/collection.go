@@ -35,7 +35,8 @@ type TidyItem struct {
 	ID    string `json:"id"`
 	Title string `json:"title"`
 	Sub   string `json:"sub,omitempty"`
-	// Added is when its folder last changed (Unix seconds): newest first.
+	// Added is when it came (Unix seconds): newest first. A film's, album's or book's folder was made then; a show's or a
+	// comics series' last changed.
 	Added int64 `json:"added"`
 	// Cover: it keeps a cover file Library can show.
 	Cover bool `json:"cover,omitempty"`
@@ -383,6 +384,14 @@ func dirs(dir string) (sub, files []os.DirEntry) {
 		}
 	}
 	return sub, files
+}
+
+// madeOf is when a folder came here (addedAt).
+func madeOf(e os.DirEntry) int64 {
+	if fi, err := e.Info(); err == nil {
+		return addedAt(fi)
+	}
+	return 0
 }
 
 func modOf(e os.DirEntry) int64 {
@@ -778,13 +787,13 @@ func readCollection(folder, kind string) []TidyItem {
 			subs, files := dirs(adir)
 			if hasExt(files, exts) {
 				t, y := titleYear(a.Name())
-				add(a.Name(), t, y, modOf(a), adir)
+				add(a.Name(), t, y, madeOf(a), adir)
 			}
 			for _, b := range subs {
 				bdir := filepath.Join(adir, b.Name())
 				if _, tracks := dirs(bdir); hasExt(tracks, exts) || kind == "audiobooks" {
 					t, y := titleYear(b.Name())
-					add(a.Name()+"/"+b.Name(), t, join(a.Name(), y), modOf(b), bdir)
+					add(a.Name()+"/"+b.Name(), t, join(a.Name(), y), madeOf(b), bdir)
 					it := &items[len(items)-1]
 					it.Artist, it.Year = a.Name(), y
 					it.Tracks, it.tracks, it.Size = trackFigures(bdir, tracks)
@@ -805,7 +814,11 @@ func readCollection(folder, kind string) []TidyItem {
 			if kind == "tv" && len(seasons) > 0 {
 				sub = join(y, plural(len(seasons), "season"))
 			}
-			add(d.Name(), t, sub, modOf(d), dir)
+			at := modOf(d) // a show's changes with each new season
+			if kind == "movies" {
+				at = madeOf(d)
+			}
+			add(d.Name(), t, sub, at, dir)
 			it := &items[len(items)-1]
 			it.Year = y
 			var links int
@@ -839,7 +852,7 @@ func readCollection(folder, kind string) []TidyItem {
 					t = m[1]
 				}
 				bdir := filepath.Join(adir, b.Name())
-				add(a.Name()+"/"+b.Name(), t, a.Name(), modOf(b), bdir)
+				add(a.Name()+"/"+b.Name(), t, a.Name(), madeOf(b), bdir)
 				it := &items[len(items)-1]
 				it.Artist = a.Name()
 				it.Formats, it.Size = bookFiles(bdir)

@@ -57,6 +57,8 @@ export interface TidyActions {
   review: () => void;
   cover: (id: number, which: 'current' | 'new') => Promise<string>;
   /** A page of a library's items matching query, sorted by sortBy (read, never written). */
+  /** What the libraries were given lately, with covers (the front page's New row). */
+  newest?: () => Promise<library.TidyNew[]>;
   items?: (kind: string, query: string, sortBy: string, offset: number, limit: number, only?: string) => Promise<library.TidyItems>;
   /** Send a book: who it can go to, its next piece (base64), and where it is. */
   sendBook?: {

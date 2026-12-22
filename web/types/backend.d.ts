@@ -1411,6 +1411,11 @@ declare namespace library {
     hidden?: boolean;
     inUse?: string;
   }
+  interface TidyNew {
+    kind: string;
+    item: library.TidyItem;
+    art: string;
+  }
   interface TidyPlace {
     root: string;
     libraries: library.TidyPlaceShelf[];
@@ -2067,6 +2072,7 @@ interface Backend {
     TidyItemCovers(arg1: string, arg2: string[]): Promise<Record<string, string>>;
     TidyItems(arg1: string, arg2: string, arg3: string, arg4: number, arg5: number, arg6: string): Promise<library.TidyItems>;
     TidyLock(): Promise<library.TidyRunning>;
+    TidyNewest(): Promise<library.TidyNew[]>;
     TidyPickFolder(): Promise<string>;
     TidyPickMediaFolder(): Promise<string>;
     TidyPlace(arg1: string): Promise<library.TidyPlace>;
