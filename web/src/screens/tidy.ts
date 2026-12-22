@@ -104,7 +104,7 @@ function draw() {
       settings: (keys) => (keys?.length ? showSettings(keys) : navigate('settings')),
       review: () => { reviewing = true; tab = 'books'; try { localStorage.setItem('homelab.tidyTab', tab); } catch { /* none */ } showReview = true; draw(); if (!review) loadReview(); tabChanged(); },
       cover: (id, which) => go().TidyCover(id, which),
-      sendBook: document.documentElement.matches('.companion:not(.can-change), .kiosk') ? undefined : {
+      sendBook: {
         readers: () => Promise.resolve(go().TidyReaders()).then((r) => r || []),
         piece: (id, name, to, at, size, piece) => Promise.resolve(go().TidySendBook(id, name, to, at, size, piece)),
         state: (file, since) => Promise.resolve(go().TidyBookState(file, since)),

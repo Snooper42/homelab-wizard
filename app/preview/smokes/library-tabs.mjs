@@ -221,8 +221,8 @@ export const libraryTabsSmokes = [
   // Send a book: a real file, whole and in order, to the person picked and nobody else; where it is until Calibre-Web has it;
   // and the same person next time. Pat has no Kindle, so can't be picked.
   ...[['on the Mac', {}], ['on a phone', { phone: ['companion', 'can-change'], small: true }]].map(([where, { small, ...o }]) => ({
-    name: `Library › Books: Send a book ${where}`, screen: 'tidy', ...o, mock: { bookStates: ['waiting', 'taken'], sendDelay: 150 }, run: async (page) => {
-      if (small) await page.setViewportSize({ width: 390, height: 844 });
+    name: `Library › Books: Send a book ${where}`, screen: small ? 'status' : 'tidy', ...o, mock: { bookStates: ['waiting', 'taken'], sendDelay: 150 }, run: async (page) => {
+      if (small) { await page.setViewportSize({ width: 390, height: 844 }); await page.click('nav button[data-screen="tidy"]', { timeout: 8000 }); await page.waitForSelector('#tidy .tidytabs .sidedropbtn', { state: 'visible', timeout: 5000 }); }
       await tidyTab(page, 'Books');
       const box = page.locator('#tidySendBook');
       await box.locator('button:text-is("Choose…")').waitFor({ timeout: 5000 });
@@ -234,12 +234,14 @@ export const libraryTabsSmokes = [
       const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       if (wide > 0) throw new Error(`the page scrolls sideways by ${wide}`);
       await to.selectOption('Jordan');
+      const shown = (await to.boundingBox()).width;
+      if (shown < 100) throw new Error(`who it goes to is squeezed to ${Math.round(shown)}px`);
       await box.locator('button:text-is("Send")').click();
       await box.locator('[role=progressbar]').waitFor({ timeout: 3000 });
       if (await box.locator('select, button').count()) throw new Error('it can be sent twice while it goes');
       await box.locator(':text("Waiting for Calibre-Web")').waitFor({ timeout: 5000 });
       await box.locator(':text("In Calibre-Web, for Jordan")').waitFor({ timeout: 12000 });
-      const sent = await page.evaluate(() => window.__mock.sentPieces);
+      const sent = await page.evaluate(() => window.__MOCK.sentPieces);
       let at = 0;
       for (const p of sent) { if (p.at !== at || p.to !== 'Jordan' || p.id !== sent[0].id || p.size !== buffer.length) throw new Error('a piece: ' + JSON.stringify(p)); at += p.n; }
       if (at !== buffer.length || sent.length !== 3) throw new Error(`${sent.length} pieces, ${at} of ${buffer.length}`);
@@ -249,7 +251,7 @@ export const libraryTabsSmokes = [
       await to.selectOption({ label: 'Library only' });
       await box.locator('button:text-is("Send")').click();
       await box.locator(':text-is("In Calibre-Web")').waitFor({ timeout: 12000 });
-      if ((await page.evaluate(() => window.__mock.sentPieces.at(-1).to)) !== '') throw new Error('Library only went to someone');
+      if ((await page.evaluate(() => window.__MOCK.sentPieces.at(-1).to)) !== '') throw new Error('Library only went to someone');
     } })),
   // What can't be sent is said before anything goes; what fails keeps the book, to try again.
   { name: 'Library › Books: Send a book says why not, and keeps the book', screen: 'tidy', mock: { sendFails: ["The disk is full"] }, run: async (page) => {
@@ -267,14 +269,13 @@ export const libraryTabsSmokes = [
     await box.locator(':text("In Calibre-Web, for Alex")').waitFor({ timeout: 12000 });
     if (await box.locator('[role=alert]').count()) throw new Error('still says it failed');
   } },
-  // Not there where it can't work: Calibre-Web not ready for it, or a phone that may only look.
-  ...[['with no Calibre-Web for it', { mock: { noReaders: true } }], ['on a phone that only looks', { phone: ['companion'] }]].map(([where, o]) => ({
-    name: `Library › Books: no Send a book ${where}`, screen: 'tidy', ...o, run: async (page) => {
-      await tidyTab(page, 'Books');
-      await page.waitForSelector('#tidy .tidybooktable .tidytr', { timeout: 5000 });
-      await page.waitForTimeout(300);
-      if (await page.locator('#tidySendBook').count()) throw new Error('Send a book is offered');
-    } })),
+  // Not there until Calibre-Web can take a book.
+  { name: 'Library › Books: no Send a book with no Calibre-Web for it', screen: 'tidy', mock: { noReaders: true }, run: async (page) => {
+    await tidyTab(page, 'Books');
+    await page.waitForSelector('#tidy .tidybooktable .tidytr', { timeout: 5000 });
+    await page.waitForTimeout(300);
+    if (await page.locator('#tidySendBook').count()) throw new Error('Send a book is offered');
+  } },
   // Books says little (CLAUDE.md, Say little): genres not counted yet are three words, how they're counted behind ⓘ; and
   // no card of "Nothing yet" when nothing was done to the books (Library audit L13).
   { name: 'Books says little: genres not counted yet, and no empty Recently done', screen: 'tidy', run: async (page) => {

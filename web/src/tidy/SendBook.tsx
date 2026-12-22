@@ -94,7 +94,7 @@ export function SendBook({ send }: { send: NonNullable<TidyActions['sendBook']> 
             ? <span class="track tidysendtrack" role="progressbar" aria-label="Sending" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}><span class="fill" style={{ width: `${pct}%` }} /></span>
             : file ? <>
               <select aria-label="Send to" value={to} onChange={(e) => setTo(e.currentTarget.value)}>
-                {people.map((p) => <option key={p.name} value={p.name} disabled={!p.ready}>{p.ready ? p.name : `${p.name} · no Kindle`}</option>)}
+                {people.map((p) => <option key={p.name} value={p.name} disabled={!p.ready}>{p.ready ? `To ${p.name}` : `${p.name} · no Kindle`}</option>)}
                 <option value={nobody}>Library only</option>
               </select>
               <button type="button" class="small" onClick={() => { setFile(null); setWhy(''); }}>Cancel</button>

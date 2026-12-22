@@ -131,6 +131,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0200 | slskd's folder in Needs you, and each album in the apps' folders filed by itself, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0201 | The bank read by itself each day not yet seen on the real Mac with a real SimpleFIN link | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0202 | Games from Downloads filed into RomM's folders, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0213 | A book sent from the phone to one person's Kindle, not yet seen with the real Calibre-Web and a real Kindle | Medium | MERGED |
 | ISSUE-0211 | Library's big jobs only at the Mac, not yet seen on the real phone | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0210 | Whose each account is, shared bills, and each member's own reminders, not yet seen with the real household | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0209 | Pending charges from the bank, and what's on the cards already, not yet seen with the real banks | Low | READY FOR MAC VERIFICATION |
@@ -141,6 +142,20 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0203 | A bank read through Plaid not yet seen on the real Mac with real Plaid keys | Medium | READY FOR MAC VERIFICATION |
 
 ---
+
+## ISSUE-0213: A book sent from the phone to one person's Kindle, not yet seen with the real Calibre-Web and a real Kindle
+
+Tested with made-up books and people. To check on the Mac, with the release that has it, once Calibre-Web Automated runs and sends to a Kindle (ISSUE-0109):
+
+1. In Calibre-Web, each person's own page: their Kindle's address is typed in, and sending new books by itself is turned on. Library's list offers only the people with both.
+2. On the phone, Library › Books › *Send a book*: choose an EPUB you don't have yet, pick yourself, **Send**. It says *Waiting for Calibre-Web*, then *In Calibre-Web, for* you.
+3. The book is in Calibre-Web, and on your Kindle about 10 minutes later. Nobody else got it.
+4. Send another with **Library only**: it's in Calibre-Web, and nobody is mailed.
+5. Stop Calibre-Web, send one: it stays *Waiting for Calibre-Web*. Start it again, and it is added.
+
+Calibre-Web skips a book it already has, so it doesn't mail that one again. Its own page can: the book's *Send to eReader*.
+
+Receipt: `ISSUE-0213: came to my Kindle yes/no, nobody else got it yes/no, Library only mailed nobody yes/no, waited while stopped and then added yes/no`
 
 ## ISSUE-0211: Library's big jobs only at the Mac, not yet seen on the real phone
 
