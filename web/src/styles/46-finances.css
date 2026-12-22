@@ -67,6 +67,11 @@
 .fx-again > .alertlist { flex:1; min-width:0; margin:0; }
 .fx-again > .small { flex:none; }
 
+/* Your banks: how one is connected. */
+.fx-bankway { display:flex; margin:14px 0 8px; }
+.fx-bankway .seg { width:auto; margin:0; }
+#fromBank.warn { color:var(--warn); }
+
 /* Bills as a list or a calendar. */
 .fx-billview { display:flex; margin:0 0 var(--fin-gap); }
 .fx-billview .seg { width:auto; margin:0; }

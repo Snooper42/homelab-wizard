@@ -50,7 +50,20 @@ export interface EditProps {
   close: () => void;
 }
 
-export interface BankOps { on: () => Promise<boolean>; connect: (code: string) => Promise<boolean>; read: () => Promise<simplefin.Read>; turnOff: () => Promise<boolean> }
+/** The bank's connections, on the computer: their state, a setup code, Plaid's keys and sign-in (signedIn: over yet?), a read. */
+export interface BankOps {
+  state: () => Promise<app.BankState>;
+  connect: (code: string) => Promise<app.BankState>;
+  read: () => Promise<simplefin.Read>;
+  turnOff: () => Promise<app.BankState>;
+  plaidKeys: (client: string, secret: string) => Promise<app.BankState>;
+  signIn: (bank: string) => Promise<void>;
+  signedIn: () => Promise<app.BankSignIn>;
+  disconnect: (bank: string) => Promise<app.BankState>;
+}
+
+/** What an error says, for the form. */
+export const errorOf = (e: unknown) => String((e as Error)?.message || e);
 
 /** The day the next new payment or transaction starts on (a calendar day's Add), taken once by the form that opens. */
 let firstDay = '';

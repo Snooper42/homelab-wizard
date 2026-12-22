@@ -4,10 +4,8 @@ import { dayLong as dayLongOf, money, owed, signed as signedOf } from '../money'
 import { cleanPayee, withoutTown } from '../payees';
 import { guessFor, paysBill } from '../guessCategory';
 import { alike, alreadyIn, chargesPlus, type Columns, csvTable, fromCsv, fromOfx, guessColumns, isOfx, paidDays, plannedFor, type Planned, renameFixes, ruleFor, wayOnly, wayOnlyFixes, renameMemory, withLearned } from '../importData';
-import { AccountSelect, type EditProps, Field, held, input, named, text, tick } from './shared';
-
-/** What an error says, for the form. */
-const errorOf = (e: unknown) => String((e as Error)?.message || e);
+import { bankAgain, Banks } from './Banks';
+import { AccountSelect, type EditProps, errorOf, Field, held, input, named, text, tick } from './shared';
 
 /** Which of the household's accounts a bank's account goes into: the one matched before, else one named alike, else none. */
 export function bankInto(b: simplefin.Account, accounts: finance.Account[]): string {
@@ -38,13 +36,13 @@ export function ImportForm(props: EditProps) {
   const [picked, setPicked] = useState<Record<number, string>>({});
   // A card's file with its charges as plus amounts (American Express): read the other way round, guessed from the file, changeable.
   const [flip, setFlip] = useState<boolean | null>(null);
-  // From the bank (SimpleFIN): whether it's connected (null while asked), what it read, the bank account shown, those brought in.
+  // From the bank (SimpleFIN): its connections (null while asked), whether they're shown, what it read, the bank account shown, those brought in.
   const fromBank = props.what === 'bank' && !!props.bank;
-  const [bankOn, setBankOn] = useState<boolean | null>(null);
+  const [bank, setBank] = useState<app.BankState | null>(null);
+  const [banksShown, setBanksShown] = useState(false);
   const [bankRead, setBankRead] = useState<simplefin.Read | null>(null);
   const [src, setSrc] = useState('');
   const [done, setDone] = useState<string[]>([]);
-  const [code, setCode] = useState('');
   const pickSrc = (id: string, read = bankRead) => {
     const b = read?.accounts.find((x) => x.id === id);
     setSrc(id); setPicked({}); setProblem('');
@@ -62,7 +60,7 @@ export function ImportForm(props: EditProps) {
   };
   useEffect(() => {
     if (!fromBank) return;
-    props.bank!.on().then((on) => { setBankOn(on); if (on) readBank(); }, () => setBankOn(false));
+    props.bank!.state().then((st) => { setBank(st); if (!st.on || bankAgain(st)) setBanksShown(true); else readBank(); }, (e) => setProblem(errorOf(e)));
   }, []);
   const bankAcc = bankRead?.accounts.find((b) => b.id === src);
   const ofx = !!text && isOfx(text);
@@ -169,32 +167,8 @@ export function ImportForm(props: EditProps) {
     setBusy(false);
     if (ok) props.close();
   };
-  const connect = async (e: Event) => {
-    e.preventDefault();
-    setBusy(true); setProblem('');
-    try {
-      if (await props.bank!.connect(code.trim())) { setCode(''); setBankOn(true); setBusy(false); await readBank(); return; }
-    } catch (err) { setProblem(errorOf(err)); }
-    setBusy(false);
-  };
-  const turnOff = async () => {
-    setBusy(true);
-    try { await props.bank!.turnOff(); props.close(); } catch (err) { setProblem(errorOf(err)); setBusy(false); }
-  };
-  if (fromBank && bankOn === false) return (
-    <form class="finform finimport" onSubmit={connect}>
-      <div class="formhead"><h2 id="finSheetTitle">Connect your bank</h2></div>
-      <p class="formsub muted">Through SimpleFIN Bridge, read-only. Transactions pass through SimpleFIN and MX on the way here.</p>
-      <div class="formgrid">
-        <Field label="Setup code" wide><input id="bankCode" value={code} onInput={input(setCode)} autocomplete="off" spellcheck={false} placeholder="From simplefin.org" /></Field>
-      </div>
-      {problem && <p class="formerr bad" role="alert">{problem}</p>}
-      <div class="actions finactions"><span class="grow" />
-        <button type="button" class="small" onClick={props.close} disabled={busy}>Cancel</button>
-        <button type="submit" class="primary small" disabled={busy || !code.trim()}>{busy ? 'Connecting…' : 'Connect'}</button>
-      </div>
-    </form>
-  );
+  if (fromBank && bank && banksShown) return <Banks st={bank} ops={props.bank!} close={props.close} read={() => { setBanksShown(false); readBank(); }}
+    changed={(st) => { const first = !bank.on && st.on; setBank(st); if (first) { setBanksShown(false); readBank(); } }} />;
   const colPick = (label: string, k: keyof Columns) => (
     <Field label={label}><select value={cols?.[k] ?? -1} onChange={(e) => setCols({ ...cols!, [k]: Number((e.target as HTMLSelectElement).value) })}>
       <option value={-1}>None</option>
@@ -205,9 +179,9 @@ export function ImportForm(props: EditProps) {
     <form class="finform finimport" onSubmit={bring}>
       <div class="formhead"><h2 id="finSheetTitle">{fromBank ? 'From the bank' : "Import a bank's file"}</h2></div>
       {!fromBank && <p class="formsub muted">A CSV or OFX/QFX file from your bank. Read on this device only.</p>}
-      {fromBank && !bankRead && <p class="formsub muted" role="status">{busy || bankOn === null ? 'Reading…' : ''}</p>}
-      {fromBank && bankRead && !bankRead.accounts.length && <p class="formsub muted">No accounts at SimpleFIN yet.</p>}
-      {fromBank && !!bankRead?.problems?.length && <p class="formsub muted importnote" title={bankRead.problems.join('\n')}>{bankRead.problems.length === 1 ? 'A bank needs a look at simplefin.org' : `${bankRead.problems.length} banks need a look at simplefin.org`}</p>}
+      {fromBank && !bankRead && <p class="formsub muted" role="status">{busy || (!bank && !problem) ? 'Reading…' : ''}</p>}
+      {fromBank && bankRead && !bankRead.accounts.length && <p class="formsub muted">No accounts to read yet.</p>}
+      {fromBank && !!bankRead?.problems?.length && <p class="formsub muted importnote" title={bankRead.problems.join('\n')}>{bankRead.problems.length === 1 ? 'A bank needs a look' : `${bankRead.problems.length} banks need a look`}</p>}
       {fromBank && bankRead && !!bankRead.accounts.length && <div class="formgrid">
         <Field label="From"><select id="bankFrom" value={src} onChange={(e) => pickSrc((e.target as HTMLSelectElement).value)}>
           {bankRead.accounts.map((b) => <option key={b.id} value={b.id}>{done.includes(b.id) ? '✓ ' : ''}{b.name}{b.bank ? ` · ${b.bank}` : ''}</option>)}
@@ -266,7 +240,7 @@ export function ImportForm(props: EditProps) {
         {found.length > 60 && <p class="muted">And {found.length - 60} more.</p>}
       </>}
       {problem && <p class="formerr bad" role="alert">{problem}</p>}
-      <div class="actions finactions">{fromBank && bankOn && <button type="button" id="bankOff" class="small" onClick={turnOff} disabled={busy}>Turn off</button>}<span class="grow" />
+      <div class="actions finactions">{fromBank && bank && <button type="button" id="bankLinks" class="small" onClick={() => { setProblem(''); setBanksShown(true); }} disabled={busy}>Your banks</button>}<span class="grow" />
         <button type="button" class="small" onClick={props.close} disabled={busy}>{fromBank && done.length ? 'Done' : 'Cancel'}</button>
         <button type="submit" class="primary small" disabled={busy || (fromBank && !account) || (!fresh.length && !fixes.size && !renames.size && !recat.size)}>{[fresh.length ? `Bring in ${fresh.length}` : '', fixes.size + new Set([...renames.values(), ...recat.keys()]).size ? `${fresh.length ? 'fix' : 'Fix'} ${fixes.size + new Set([...renames.values(), ...recat.keys()]).size}` : ''].filter(Boolean).join(', ') || 'Bring in'}</button>
       </div>

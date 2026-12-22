@@ -1,3 +1,4 @@
+import { bankAgain } from '../finances/forms/Banks';
 import { mountFinanceSheet, type What } from '../finances/Edit';
 import { mountFinMenu, mountFinances } from '../finances/Finances';
 import { isoDay, setHidden, todayISO } from '../finances/money';
@@ -121,11 +122,23 @@ const phone = document.documentElement.classList.contains('companion');
 /** The bank through SimpleFIN Bridge (opt-in), on the computer only: the setup code and the access link never pass through a
  *  page or a phone (companion.OnlyOnHost). */
 const bank = phone || mirrored() ? undefined : {
-  on: async () => (await go().FinancesBank()).on,
-  connect: async (code: string) => (await go().FinancesConnectBank(code)).on,
+  state: () => go().FinancesBank(),
+  connect: (code: string) => go().FinancesConnectBank(code),
   read: () => go().FinancesReadBank(),
-  turnOff: async () => !(await go().FinancesTurnOffBank()).on,
+  turnOff: () => go().FinancesTurnOffBank(),
+  plaidKeys: (client: string, secret: string) => go().FinancesPlaidKeys(client, secret),
+  signIn: (id: string) => go().FinancesPlaidSignIn(id),
+  signedIn: () => go().FinancesPlaidCheck(),
+  disconnect: (id: string) => go().FinancesPlaidDisconnect(id),
 };
+
+// Whether a bank connected stopped letting the homelab in: looked at (from what the daily read kept, asking no bank) as
+// Finances is first shown, and as the bank's sheet closes.
+let bankStopped = false, bankLooked = false;
+function lookAtBank() {
+  bankLooked = true;
+  bank?.state().then((st) => { const now = bankAgain(st); if (now !== bankStopped) { bankStopped = now; draw(); } }, () => {});
+}
 
 // A browser turned or resized across a phone's width (an iPad in Split View) changes the layout: tabs, or the menu.
 narrowScreen.addEventListener('change', () => { if (onPhone()) draw(); });
@@ -168,6 +181,7 @@ function draw() {
     // Wallos's subscriptions while Wallos runs, on the computer and the web page alike.
     fromWallos: !wallosRunning() ? undefined : () => go().FinancesFromWallos(),
     phone,
+    bankAgain: bankStopped,
     compact: compact(),
     // Read now and Add a holding wherever Finances may be changed (the computer, a phone allowed to change it): never hidden
     // behind Status, which may not see the Ghostfolio that answers; when it does not answer, the card says so.
@@ -175,6 +189,7 @@ function draw() {
   });
   if (v) readEachMorning(v);
   if (v) findLogos();
+  if (v && $('finances').classList.contains('active') && !bankLooked) lookAtBank();
   // A form left open keeps what is typed in; its Save then builds on this plan.
   if (editing && v && !v.readOnly) mountFinanceSheet($('finSheetBox'), { ...editing, plan: v.plan, checking: v.checking, start: v.start, dues: v.dues, cardSpend: v.cardSpend, today: v.today, budgetsNow: v.budgets, budgetIdeas: v.budgetIdeas, months: v.months, tryPlan: tryPlan(), categories: v.categories, ledger: ledgerData.value, save, saveLedger, receipts, cardPictures, fetchLogo, fromApps: fromApps(), bank, close });
   // Finances' own menu in the sidebar, while Finances shows (a narrow phone keeps its tabs).
@@ -300,7 +315,7 @@ function open(what: What, id?: string, kind?: string) {
   $('finSheet').hidden = false;
 }
 
-function close() { editing = null; $('finSheet').hidden = true; }
+function close() { const was = editing?.what; editing = null; $('finSheet').hidden = true; if (was === 'bank') lookAtBank(); }
 
 // The sheet is drawn, closed, once at start.
 mountFinanceSheet($('finSheetBox'), null);

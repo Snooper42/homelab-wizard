@@ -43,6 +43,8 @@ var OnlyOnHost = []string{
 	"UpgradeCheck",
 	"RunSetup", "RunSetupChoice",
 	"PrintFinances", "TryFinances", "FinancesBank", "FinancesConnectBank", "FinancesReadBank", "FinancesTurnOffBank",
+	// Plaid's banks: its keys, its page in the host's browser, and a bank's end.
+	"FinancesPlaidKeys", "FinancesPlaidSignIn", "FinancesPlaidCheck", "FinancesPlaidDisconnect",
 	"TidyChooseFiles", "TidyPickFolder", "TidyPickMediaFolder", "TidyReveal", "TidyStaged", "TidyUnstage",
 	// The Obsidian vaults' card on Syncthing's and CouchDB's pages, and its Accept: a
 	// device joins the vaults at the host (rule 6's spirit).

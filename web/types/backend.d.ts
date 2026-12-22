@@ -199,8 +199,23 @@ declare namespace app {
     label: string;
     installed: boolean;
   }
+  interface BankLink {
+    id: string;
+    name: string;
+    again?: boolean;
+  }
+  interface BankSignIn {
+    over: boolean;
+    names: string[];
+    state: app.BankState;
+  }
   interface BankState {
     on: boolean;
+    simplefin: boolean;
+    refused?: boolean;
+    plaid: boolean;
+    left: number;
+    banks: app.BankLink[];
   }
   interface Disk {
     label: string;
@@ -1862,6 +1877,10 @@ interface Backend {
     FinancesFromWallos(): Promise<financeapps.Subscription[]>;
     FinancesInvestmentTrades(arg1: string, arg2: string): Promise<app.InvestmentTrade[]>;
     FinancesLedger(): Promise<finance.Ledger>;
+    FinancesPlaidCheck(): Promise<app.BankSignIn>;
+    FinancesPlaidDisconnect(arg1: string): Promise<app.BankState>;
+    FinancesPlaidKeys(arg1: string, arg2: string): Promise<app.BankState>;
+    FinancesPlaidSignIn(arg1: string): Promise<void>;
     FinancesReadBank(): Promise<simplefin.Read>;
     FinancesReadInvestments(): Promise<app.InvestmentsRead>;
     FinancesReceipt(arg1: string): Promise<string>;
