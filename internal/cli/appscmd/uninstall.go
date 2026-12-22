@@ -204,6 +204,7 @@ func (r *uninstallRun) removeContainers(ctx context.Context) {
 			}
 			if err := r.client.Compose(ctx, r.h.Project(f), profiles, down...); err != nil {
 				r.u.Warn("%s: %v", f.Name, err)
+				r.failed = true // its containers may still run: never "all gone"
 				continue
 			}
 			r.u.OK("removed %s", f.Name)

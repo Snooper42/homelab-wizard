@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/backup"
 	"github.com/Snooper42/homelab-wizard/internal/cli/backupcmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/cli/jobscmd"
@@ -334,5 +335,58 @@ func TestAppsSaysEachTier(t *testing.T) {
 	js, code := homelabCmd(t, root, "", "--json", "apps")
 	if code != 0 || !strings.Contains(js, `"id":"vaultwarden"`) || !strings.Contains(js, `"tier":"gold"`) || !strings.Contains(js, `"tier":"experimental"`) {
 		t.Fatalf("--json: exit %d\n%.400s", code, js)
+	}
+}
+
+// The folders are back as they were before the update, and then today's database can't be dumped (it isn't running), so
+// its earlier dump isn't loaded over it: the app is left stopped on that mix, on neither image. With no folder put back
+// yet, nothing has changed, and the app runs its earlier image.
+func TestRollbackWhoseDatabaseIsDownLeavesTheAppStopped(t *testing.T) {
+	for _, folders := range []bool{true, false} {
+		root, _ := clitest.RepoCopy(t)
+		data := filepath.Join(root, "data", "appdata", "paperless")
+		if err := os.MkdirAll(data, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		cp := backup.NewCopy(filepath.Join(root, "recovery-staging"), "paperless", "sha256:old", time.Now().Add(-time.Hour))
+		if err := os.MkdirAll(cp.Dir, 0o700); err != nil {
+			t.Fatal(err)
+		}
+		cp.Dumps = []backup.CopiedDump{{App: "paperless-db", File: "paperless-db-before.sql.gz"}}
+		files := []string{"paperless-db-before.sql.gz"}
+		if folders {
+			cp.Mounts = []backup.CopiedMount{{Kind: "folder", Source: data, Target: "/usr/src/paperless/data", Archive: "1-paperless.tar.gz"}}
+			files = append(files, "1-paperless.tar.gz")
+		}
+		for _, f := range files {
+			if err := os.WriteFile(filepath.Join(cp.Dir, f), []byte("before"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := cp.Save(); err != nil {
+			t.Fatal(err)
+		}
+		hist := updates.LoadHistory(updates.HistoryPath(root))
+		hist.Apps["paperless"] = &updates.Record{Ref: "ghcr.io/paperless-ngx/paperless-ngx:latest", Current: "sha256:new", Previous: "sha256:old", Updated: time.Now().Add(-time.Hour)}
+		if err := hist.Save(updates.HistoryPath(root)); err != nil {
+			t.Fatal(err)
+		}
+		calls := clitest.FakeDocker(t, []docker.FakeContainer{{Name: "paperless", Image: "ghcr.io/paperless-ngx/paperless-ngx:latest", ImageID: "sha256:new", Running: true, Project: "homelab_paperless", Service: "paperless"}})
+
+		out, code := homelabCmd(t, root, "", "rollback", "paperless", "--apply")
+		log := clitest.ReadCalls(t, calls)
+		if code == 0 {
+			t.Fatalf("folders %v: a rollback without its database came back as done:\n%s", folders, out)
+		}
+		if strings.Contains(log, "psql") {
+			t.Errorf("folders %v: the earlier dump was loaded with today's not kept:\n%s", folders, log)
+		}
+		started := strings.Contains(log, "--force-recreate paperless")
+		if folders && (started || !strings.Contains(out, "is left stopped") || !strings.Contains(out, "recovery-staging/rolled-back/paperless")) {
+			t.Errorf("half put back, and started %v:\n%s", started, out)
+		}
+		if !folders && (!started || strings.Contains(out, "is left stopped") || !strings.Contains(out, "runs the earlier image")) {
+			t.Errorf("nothing put back, and started %v:\n%s", started, out)
+		}
 	}
 }

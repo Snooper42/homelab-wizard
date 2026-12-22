@@ -328,7 +328,8 @@ func (h *Cmd) CopyUpdating(ctx context.Context, client *docker.Client, ids []str
 		cp, err := h.CopyBeforeUpdate(ctx, client, a, ctr)
 		if err != nil {
 			h.UI.Warn("%s: the copy of its data before the update failed, so it was not updated: %v", a.Name(), err)
-			if serr := client.Compose(ctx, h.Project(a.File), a.Profiles, "start", a.ID); serr != nil {
+			// An interrupted update too: the copy had stopped it.
+			if serr := client.Compose(context.WithoutCancel(ctx), h.Project(a.File), a.Profiles, "start", a.ID); serr != nil {
 				h.UI.Warn("%s: starting it again failed too: %v", a.Name(), serr)
 			}
 			_ = os.RemoveAll(cp.Dir)
@@ -353,6 +354,7 @@ func (h *Cmd) BackAfterFailedUp(ctx context.Context, client *docker.Client, copi
 	if len(copied) == 0 {
 		return
 	}
+	ctx = context.WithoutCancel(ctx) // an interrupted update too: they are stopped
 	path := updates.HistoryPath(h.Root)
 	hist := updates.LoadHistory(path)
 	was := hist.Clone()

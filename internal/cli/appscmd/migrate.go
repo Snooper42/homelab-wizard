@@ -2,6 +2,7 @@ package appscmd
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sort"
 	"strings"
@@ -60,31 +61,61 @@ func (h *Cmd) Migrate(ctx context.Context, args []string) error {
 	if err := h.Backup().Backup(ctx, []string{"--apply"}); err != nil {
 		return fmt.Errorf("the backup before moving failed, so nothing was moved: %w", err)
 	}
+	gone := map[string]bool{}
+	start = nil
+	var stopped error
 	for _, m := range ms {
+		if stopped = ctx.Err(); stopped != nil {
+			break
+		}
 		if _, err := client.Runner.Output(ctx, client.Bin, "rm", "--force", m.Container.Name); err != nil {
-			return fmt.Errorf("removing %s: %w (the apps moved so far start with homelab up)", m.Container.Name, err)
+			stopped = fmt.Errorf("removing %s: %w", m.Container.Name, err)
+			break
+		}
+		gone[m.Container.Name] = true
+		if m.Container.Running {
+			start = append(start, m.App.ID)
 		}
 		u.OK("removed %s (%s moves to %s)", m.Container.Name, m.App.Name(), m.App.Project())
 	}
-	if len(start) > 0 {
-		containers, err = client.Containers(ctx)
-		if err != nil {
-			return err
+	var left []docker.Container
+	for _, c := range containers {
+		if !gone[c.Name] {
+			left = append(left, c)
 		}
-		removed := map[string]bool{}
-		for _, m := range ms {
-			removed[m.Container.Name] = true
-		}
-		var left []docker.Container
-		for _, c := range containers {
-			if !removed[c.Name] {
-				left = append(left, c)
-			}
-		}
-		if err := h.InstallApps(ctx, client, left, start); err != nil {
-			return fmt.Errorf("starting the moved apps: %w (homelab up starts the baseline; homelab install <app> the others)", err)
-		}
+	}
+	// An interrupted move too: what was removed starts again in its new
+	// project, whatever stopped the rest.
+	ctx = context.WithoutCancel(ctx)
+	if down := h.startMoved(ctx, client, left, start); len(down) > 0 {
+		err := fmt.Errorf("moved, but not started: %s; their data is as it was: homelab install %s", strings.Join(down, ", "), strings.Join(down, " "))
+		return errors.Join(stopped, err)
+	}
+	if stopped != nil {
+		return fmt.Errorf("%w; %d of %d moved, and running as before; run homelab migrate again for the rest", stopped, len(gone), len(ms))
 	}
 	u.OK("moved %d app(s); %s now shows them by category", len(ms), h.Host.Runtime)
 	return nil
+}
+
+// startMoved starts the moved apps, together, then each by itself when that
+// fails, so one that can't start leaves no other down. It returns those not
+// started.
+func (h *Cmd) startMoved(ctx context.Context, client *docker.Client, left []docker.Container, ids []string) []string {
+	if len(ids) == 0 {
+		return nil
+	}
+	err := h.InstallApps(ctx, client, left, ids)
+	if err == nil {
+		return nil
+	}
+	h.UI.Warn("starting the moved apps together: %v", err)
+	var down []string
+	for _, id := range ids {
+		if err := h.InstallApps(ctx, client, left, []string{id}); err != nil {
+			h.UI.Warn("%s: %v", id, err)
+			down = append(down, id)
+		}
+	}
+	return down
 }

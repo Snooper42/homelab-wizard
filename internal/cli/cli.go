@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
@@ -55,6 +56,9 @@ type Homelab struct {
 	EnvFile string
 	Catalog *catalog.Catalog
 	Client  *docker.Client
+	// opening is held while Docker sets Client: lookups that run at once
+	// (Update apps asks the registries and the releases together) share one.
+	opening sync.Mutex
 	// Rows shows Compose's lines as a line per app, in a terminal (rows.go).
 	Rows *AppRows
 	Host host.Profile
@@ -119,6 +123,8 @@ func FindRoot() string {
 
 // Docker returns a client, or a helpful error when no runtime is available.
 func (h *Homelab) Docker(ctx context.Context) (*docker.Client, error) {
+	h.opening.Lock()
+	defer h.opening.Unlock()
 	if h.Client != nil {
 		return h.Client, nil
 	}

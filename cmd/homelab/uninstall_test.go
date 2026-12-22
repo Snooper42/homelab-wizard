@@ -444,3 +444,21 @@ func TestUninstallBackupsDeletesOnlyTheBackups(t *testing.T) {
 		t.Errorf("a folder holding the homelab folder is to be deleted as the backups:\n%s", out)
 	}
 }
+
+// An uninstall whose containers would not go never ends as if they had.
+func TestUninstallSaysWhenContainersStay(t *testing.T) {
+	clitest.FakeDocker(t, nil)
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // os.UserHomeDir on Windows
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
+	root, _ := clitest.RepoCopy(t)
+	t.Setenv("FAKE_DOWN_FAILS", "1")
+	out, code := homelabCmd(t, root, "", "uninstall", "--apply")
+	if code == 0 || !strings.Contains(out, "device or resource busy") || !strings.Contains(out, "some of it could not be removed") {
+		t.Fatalf("containers that stayed (exit %d):\n%s", code, out)
+	}
+	if strings.Contains(out, "removed media") {
+		t.Errorf("said a project went that is still there:\n%s", out)
+	}
+}

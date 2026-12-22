@@ -5,21 +5,22 @@ import { diskTone, diskWord } from '../parts/diskState';
 import { segments, StorageLegend, StorageParts } from '../parts/storage';
 
 /** One disk as a storage bar, as in System Settings: its name and what is free, the used part split by what takes it
- * (Movies, Photos, Apps…) with a legend; one fill until it is first measured, or while it is getting full (yellow) or
- * nearly full (red: diskState). What lives on it, why it is full and what could be freed, on hover. */
+ * (Movies, Photos, Apps…) with a legend; one fill until it is first measured. Every disk is drawn the same way: one
+ * getting full (yellow) or nearly full (red: diskState) says so in its words alone (the owner, Dec 22). What lives on
+ * it, why it is full and what could be freed, on hover. */
 function DiskBar({ d }: { d: app.Disk }) {
   const used = d.total ? Math.min(100, Math.max(1, Math.round(100 * (1 - d.free / d.total)))) : 0;
   const tone = diskTone(d);
   const segs = segments(d);
   // As the iPad's and the Mac's own Storage draw it (the owner, Dec 20: "tighter, like this"): what's used of what, the
   // kinds side by side, what's free written in its part, the legend names only (sizes on hover).
-  const split = !!d.total && segs.length > 0 && !tone;
+  const split = !!d.total && segs.length > 0;
+  const free = split && d.free / d.total < 0.12;
   return (
     <div class={'disk' + (tone ? ' ' + tone : '')} title={[d.hint, purgeableWords(d.purgeable)].filter(Boolean).join('. ')}>
-      <div class="dhead"><strong>{d.name || 'Internal disk'}</strong><span class={tone || 'muted'}>{split
-        ? `${diskBytes(d.total - d.free)} of ${diskBytes(d.total)} used${d.free / d.total < 0.12 ? ` · ${diskBytes(d.free)} free` : ''}`
-        : [diskWord(d), d.space.replace(/\s*\(\d+%\)$/, '')].filter(Boolean).join(' · ')}</span></div>
-      {/* Getting full or nearly full keeps its one yellow or red fill, the legend still saying what takes it. */}
+      <div class="dhead"><strong>{d.name || 'Internal disk'}</strong><span class="muted">{tone && <><span class={tone}>{diskWord(d)}</span>{' · '}</>}{split
+        ? `${diskBytes(d.total - d.free)} of ${diskBytes(d.total)} used${free ? ` · ${diskBytes(d.free)} free` : ''}`
+        : d.space.replace(/\s*\(\d+%\)$/, '')}</span></div>
       {!!d.total && (split
         ? <StorageParts total={d.total} free={d.free} segs={segs} label={`${used}% used`} showFree />
         : <div class="storagebar" role="meter" aria-valuenow={used} aria-valuemin={0} aria-valuemax={100} aria-label={`${used}% used`}><span style={`width:${used}%`} /></div>)}

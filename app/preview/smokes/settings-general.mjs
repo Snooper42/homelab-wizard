@@ -748,12 +748,18 @@ export const settingsGeneralSmokes = [
     if (await page.locator('#storageDisks .dlegend, #storageDisks .storagebar.parts').count()) throw new Error('a legend for a disk not measured');
     if ((await page.locator('#storageDisks .storagebar > span').count()) !== 2) throw new Error('not one fill per disk');
   } },
-  { name: 'Settings › Storage, a disk getting full keeps its yellow fill and its legend', screen: 'settings', mock: { host: { ...host, disks: host.disks.map((d) => (d.name ? { ...d, filling: true, free: 0.3e12, space: '300 GB free of 3.6 TB (8%)' } : d)) } }, run: async (page) => {
+  { name: 'Settings › Storage, a disk getting full is drawn as the others, its yellow in its words', screen: 'settings', mock: { host: { ...host, disks: host.disks.map((d) => (d.name ? { ...d, filling: true, free: 0.3e12, space: '300 GB free of 3.6 TB (8%)' } : d)) } }, run: async (page) => {
     await settingsPage(page, 'Storage');
     const hobbies = page.locator('#storageDisks .disk.warn', { hasText: 'Hobbies' });
     await hobbies.locator('.dlegend li:has-text("Movies")').waitFor({ timeout: 5000 });
-    if (await hobbies.locator('.storagebar.parts').count()) throw new Error('a disk getting full drawn in colours, not yellow');
-    if ((await hobbies.locator('.storagebar > span').count()) !== 1) throw new Error('not one yellow fill');
+    // The owner (Dec 22: "why is the UI not uniform for the storage bar?"): one thin yellow bar under a tall one in colours.
+    if ((await hobbies.locator('.dhead > span').textContent()) !== 'Getting full · 3.3 TB of 3.6 TB used · 300 GB free') throw new Error('Hobbies says ' + (await hobbies.locator('.dhead > span').textContent()));
+    if ((await hobbies.locator('.dhead .warn').allTextContents()).join() !== 'Getting full') throw new Error('more than the word in yellow');
+    const looks = await page.$$eval('#storageDisks .disk', (ds) => ds.map((d) => ({ tall: d.querySelector('.storagebar').getBoundingClientRect().height, hues: new Set([...d.querySelectorAll('.storagebar > span:not(.free)')].map((s) => getComputedStyle(s).backgroundColor)).size, kinds: d.querySelectorAll('.dlegend li').length })));
+    if (looks.length !== 2 || looks[0].tall !== looks[1].tall || looks[0].tall < 18) throw new Error('bars of two heights: ' + JSON.stringify(looks));
+    const near = await hobbies.locator('.dlegend li').first().evaluate((li) => li.querySelector('.dname').getBoundingClientRect().left - li.querySelector('.dot').getBoundingClientRect().right);
+    if (near > 8) throw new Error(`a colour ${near}px from its name, as far as from the one before`);
+    if (looks.some((l) => l.hues !== l.kinds)) throw new Error('a bar in fewer colours than its legend: ' + JSON.stringify(looks));
   } },
   // Measure now (the owner, Dec 20): the bar redrawn from a measure made now; none on a phone.
   { name: 'Settings › Storage, Measure now redraws the bar', screen: 'settings', run: async (page) => {

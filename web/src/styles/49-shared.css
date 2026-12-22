@@ -78,6 +78,10 @@ html.side-right.islands.os-mac main { padding-top:44px; --main-top:44px; }
   #sideEdit .siderow.held { background:color-mix(in srgb, var(--text) 24%, var(--panel)); }
   #sideEditFoot .seg button.on { background:color-mix(in srgb, var(--text) 20%, var(--panel)); }
 }
+/* A title's bubble (parts/Tips.tsx). */
+#tips { position:fixed; }
+.tip { position:fixed; z-index:2000; width:max-content; max-width:min(320px, calc(100vw - 16px)); padding:5px 9px; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--text); font-size:12px; line-height:1.4; white-space:pre-line; overflow-wrap:anywhere; box-shadow:0 4px 14px var(--shade-18); pointer-events:none; }
+.tip[hidden] { display:none; }
 /* The calculator: its button at the end of Settings' row in the sidebar (shown on hover, as the sidebar's Edit is), and its
    small panel in the corner, over any page and under any sheet. */
 html nav > #calcOpen { grid-column:1 / -1; justify-self:end; align-self:end; width:28px; height:0; z-index:3; }

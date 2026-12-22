@@ -7,7 +7,7 @@ import { stoppedNext } from '../status/stopFor';
 import { appActions, appsBusyNow, cliFlow, dnsRelayer, pageOpener, pendingOf, pickStatusPart, statusById, statusCrumb, statusData, unkept, unkeptChanged, watchRows } from './status';
 import { backupsData } from './backups';
 import { catalog } from './choose';
-import { usedByPeople } from './settings';
+import { usedByPeople } from '../settings/household';
 import { navigate, show } from '../app';
 import { $, $1, go, minute, showError, thisMachine } from '../core';
 import { dayText } from '../format';

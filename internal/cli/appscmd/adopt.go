@@ -146,12 +146,14 @@ func (h *Cmd) Adopt(ctx context.Context, args []string) error {
 	u.Println()
 	// Apps before the databases they use, so nothing loses its database
 	// while it is still running.
+	var stopped []string
 	for i := len(steps) - 1; i >= 0; i-- {
 		s := steps[i]
 		if running[s.Old.Name] {
 			u.Info("stopping %s (can take up to 10 seconds)…", s.Old.Name)
+			stopped = append(stopped, s.Old.Name) // one that failed to may have stopped too
 			if _, err := client.Runner.Output(ctx, client.Bin, "stop", s.Old.Name); err != nil {
-				return fmt.Errorf("stopping %s: %w", s.Old.Name, err)
+				return h.unadopt(ctx, client, stopped, fmt.Errorf("stopping %s: %w", s.Old.Name, err))
 			}
 			u.OK("stopped %s", s.Old.Name)
 		}
@@ -160,7 +162,7 @@ func (h *Cmd) Adopt(ctx context.Context, args []string) error {
 	for _, s := range steps {
 		for _, cp := range s.Copies {
 			if err := copyData(ctx, client, s.App.Project(), cp); err != nil {
-				return fmt.Errorf("copying %s for %s: %w", cp.Target, s.App.ID, err)
+				return h.unadopt(ctx, client, stopped, fmt.Errorf("copying %s for %s: %w (what was copied is in %s: move it aside before trying again)", cp.Target, s.App.ID, err, describe(h, cp.To, cp.ToVolume)))
 			}
 			u.OK("copied %s → %s", describe(h, cp.From, cp.FromVolume), describe(h, cp.To, cp.ToVolume))
 		}
@@ -171,13 +173,13 @@ func (h *Cmd) Adopt(ctx context.Context, args []string) error {
 	if len(settings) > 0 {
 		f, err := envfile.Load(h.EnvFile)
 		if err != nil {
-			return err
+			return h.unadopt(ctx, client, stopped, err)
 		}
 		for k, v := range settings {
 			f.Set(k, v)
 		}
 		if err := f.Save(); err != nil {
-			return err
+			return h.unadopt(ctx, client, stopped, err)
 		}
 		u.OK("carried %d setting(s) into .env", len(settings))
 	}
@@ -190,6 +192,26 @@ func (h *Cmd) Adopt(ctx context.Context, args []string) error {
 	}
 	u.Printf("\n  %s\n", u.Dim(fmt.Sprintf("To go back: homelab remove %s --apply, then docker start %s", strings.Join(ids, " "), strings.Join(names, " "))))
 	return nil
+}
+
+// unadopt starts the old containers again when an adoption stops short of its
+// install (a full disk during the copy, say): their own data was only read.
+// The databases stopped last start first. It returns why, with what runs.
+func (h *Cmd) unadopt(ctx context.Context, client *docker.Client, stopped []string, why error) error {
+	ctx = context.WithoutCancel(ctx) // an interrupted adoption too
+	var down []string
+	for i := len(stopped) - 1; i >= 0; i-- {
+		if _, err := client.Runner.Output(ctx, client.Bin, "start", stopped[i]); err != nil {
+			down = append(down, stopped[i])
+		}
+	}
+	switch {
+	case len(down) > 0:
+		return fmt.Errorf("%w; not adopted, and these did not start again: docker start %s", why, strings.Join(down, " "))
+	case len(stopped) > 0:
+		return fmt.Errorf("%w; not adopted, and running as before: %s", why, strings.Join(stopped, ", "))
+	}
+	return why
 }
 
 // startHeld is why the install that follows the copies would not start an

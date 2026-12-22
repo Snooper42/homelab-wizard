@@ -56,42 +56,42 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0044 | The foreign-dub rule from Connect apps not yet run against the real Sonarr and Radarr | Low | VERIFIED |
 | ISSUE-0045 | slskd from the Store not yet started on a real Mac with a real Soulseek login | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0046 | DroppedNeedle and its wiring not yet run against the real app, slskd and the Mac's Music | High | READY FOR MAC VERIFICATION |
-| ISSUE-0048 | The first run's Welcome not yet run on a fresh folder on a real Mac | Medium | MERGED |
-| ISSUE-0049 | Install OrbStack with Homebrew, and Home mode on the Mac's own Tailscale, not yet run on a real Mac | Medium | MERGED |
-| ISSUE-0050 | The sidebar's resizing, Categories fold and the back bar not yet tried in the real Mac app | Low | MERGED |
-| ISSUE-0051 | An app to add's shorter page not yet tried with a key already in the real `.env` | Medium | MERGED |
-| ISSUE-0052 | An app's page: the version from its image and the Updates schedule not yet tried on the real Mac | Low | MERGED |
-| ISSUE-0053 | Backups' count and Skipped not yet checked against the real Mac's 18 apps | Medium | MERGED |
-| ISSUE-0054 | Connect apps' sheet not yet checked against the real Mac's DroppedNeedle and LazyLibrarian links | Low | MERGED |
-| ISSUE-0055 | Analytics' disk per app, from the volumes' sizes, not yet read on the real Mac | Low | MERGED |
-| ISSUE-0063 | Fix it's new sheet not yet run on the real Mac | Medium | MERGED |
-| ISSUE-0058 | Fix it and Prowlarr's 502 in Gluetun's network not yet tried on the real Mac | High | MERGED |
-| ISSUE-0060 | Analytics' sort keeping its place not yet tried in the real Mac app | Low | MERGED |
-| ISSUE-0064 | Settings' sidebar corner, pinned search and Apps not yet seen on the real Mac | Low | MERGED |
-| ISSUE-0067 | Update apps' rows not yet seen on the real Mac | Low | MERGED |
-| ISSUE-0066 | Home's More… items doing nothing in the real Mac app | Medium | MERGED |
+| ISSUE-0048 | The first run's Welcome not yet run on a fresh folder on a real Mac | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0049 | Install OrbStack with Homebrew, and Home mode on the Mac's own Tailscale, not yet run on a real Mac | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0050 | The sidebar's resizing, Categories fold and the back bar not yet tried in the real Mac app | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0051 | An app to add's shorter page not yet tried with a key already in the real `.env` | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0052 | An app's page: the version from its image and the Updates schedule not yet tried on the real Mac | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0053 | Backups' count and Skipped not yet checked against the real Mac's 18 apps | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0054 | Connect apps' sheet not yet checked against the real Mac's DroppedNeedle and LazyLibrarian links | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0055 | Analytics' disk per app, from the volumes' sizes, not yet read on the real Mac | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0063 | Fix it's new sheet not yet run on the real Mac | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0058 | Fix it and Prowlarr's 502 in Gluetun's network not yet tried on the real Mac | High | READY FOR MAC VERIFICATION |
+| ISSUE-0060 | Analytics' sort keeping its place not yet tried in the real Mac app | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0064 | Settings' sidebar corner, pinned search and Apps not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0067 | Update apps' rows not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0066 | Home's More… items doing nothing in the real Mac app | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0068 | Finances' eye on the web page: a bare *403 Forbidden* | Medium | MERGED |
 | ISSUE-0078 | Saving Finances through the proxy refused by CrowdSec (too_many_args) | High | MERGED |
-| ISSUE-0079 | Storage's split bar and Measure now not yet seen on the real Mac | Low | MERGED |
-| ISSUE-0076 | Remove old containers' rows not yet seen against the real Mac's old containers | Low | MERGED |
-| ISSUE-0083 | Job panels opened onto a raw command log | Low | MERGED |
-| ISSUE-0081 | Restore test Passed on the card above a failed log (too few settled files) | Medium | MERGED |
-| ISSUE-0082 | Store page overlap on Open WebUI not reproduced in the preview | Low | MERGED |
-| ISSUE-0080 | Analytics' Processor counting only the apps (3.6% on a Mac at 61%) | Medium | MERGED |
-| ISSUE-0077 | Updating left on Home's tiles after the updates finished | Medium | MERGED |
-| ISSUE-0074 | The window's frame shifting between Settings and the other screens: the fix not yet seen on the real Mac | Medium | MERGED |
-| ISSUE-0075 | Home steady while Update all runs, not yet watched on the real Mac | Low | MERGED |
+| ISSUE-0079 | Storage's split bar and Measure now not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0076 | Remove old containers' rows not yet seen against the real Mac's old containers | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0083 | Job panels opened onto a raw command log | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0081 | Restore test Passed on the card above a failed log (too few settled files) | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0082 | Store page overlap on Open WebUI not reproduced in the preview | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0080 | Analytics' Processor counting only the apps (3.6% on a Mac at 61%) | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0077 | Updating left on Home's tiles after the updates finished | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0074 | The window's frame shifting between Settings and the other screens: the fix not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0075 | Home steady while Update all runs, not yet watched on the real Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0073 | Finances' third-wide cards in a split window not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0072 | Settings › Library's grouped settings not yet seen against the real Mac's `.env` | Low | MERGED |
-| ISSUE-0069 | Settings' fields in one column, Saved and Restart, not yet seen on the real Mac | Low | MERGED |
-| ISSUE-0071 | Settings › Alerts' Quiet hours picker and Alerts sent not yet seen on the real Mac | Low | MERGED |
-| ISSUE-0070 | Setup's Not needed and Access's tidier rows not yet tried on the real Mac | Low | MERGED |
-| ISSUE-0065 | Settings' General, This Mac, Appearance and the disk colours not yet seen on the real Mac | Low | MERGED |
-| ISSUE-0057 | An app to add's new page not yet looked at in the real Mac app | Low | MERGED |
-| ISSUE-0059 | Free space with what macOS purges, and the Mac's memory in use, not yet read on the real Mac | Medium | MERGED |
+| ISSUE-0069 | Settings' fields in one column, Saved and Restart, not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0071 | Settings › Alerts' Quiet hours picker and Alerts sent not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0070 | Setup's Not needed and Access's tidier rows not yet tried on the real Mac | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0065 | Settings' General, This Mac, Appearance and the disk colours not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0057 | An app to add's new page not yet looked at in the real Mac app | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0059 | Free space with what macOS purges, and the Mac's memory in use, not yet read on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0061 | Library went black after a resize: what failed to draw not yet seen | Medium | MERGED |
-| ISSUE-0062 | Homelab Wizard's own memory: the smaller logos not yet measured on the real Mac | Low | MERGED |
-| ISSUE-0056 | Setup's three stages and Worth doing not yet seen on the real Mac's steps | Low | MERGED |
+| ISSUE-0062 | Homelab Wizard's own memory: the smaller logos not yet measured on the real Mac | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0056 | Setup's three stages and Worth doing not yet seen on the real Mac's steps | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | MERGED |
 | ISSUE-0084 | Library's Not set up, Folder not found, Hide and Games not yet seen against the real Mac's drive | Medium | MERGED |
 | ISSUE-0085 | Library Overview's covers not yet read from the real Mac's libraries | Low | MERGED |
@@ -105,22 +105,24 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0093 | Audiobooks' and Comics' folds and tables not yet seen with the real Mac's libraries | Medium | MERGED |
 | ISSUE-0095 | Library's one-line job cards and TV's counts not yet seen against the real Mac's TV library | Medium | MERGED |
 | ISSUE-0092 | Books' review line and table not yet seen with the real Mac's Calibre library | Medium | MERGED |
-| ISSUE-0094 | Update apps' shorter list not yet seen against the real Mac's apps; Calibre-Web, qBittorrent and Audiobookshelf staying behind not yet explained | Medium | MERGED |
-| ISSUE-0096 | A long trackpad swipe back not yet tried on the real Mac's trackpad | Medium | MERGED |
-| ISSUE-0098 | Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad | Medium | MERGED |
-| ISSUE-0099 | The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac | Medium | MERGED |
+| ISSUE-0094 | Update apps' shorter list not yet seen against the real Mac's apps; Calibre-Web, qBittorrent and Audiobookshelf staying behind not yet explained | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0113 | The app's own hover bubbles, in place of the system's that stayed on screen, not yet seen in the real Mac app | Low | MERGED |
+| ISSUE-0096 | A long trackpad swipe back not yet tried on the real Mac's trackpad | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0098 | Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0099 | The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0116 | Putting back AdGuard Home's settings, which never worked, not yet tried on the real Mac | Medium | MERGED |
 | ISSUE-0100 | TV's missing episodes, one row a show, not yet seen with the real Mac's Sonarr | Low | MERGED |
-| ISSUE-0108 | Settings › Devices, Setup and Backups › Skipped: a line a row, not yet seen on a real Mac | Low | MERGED |
-| ISSUE-0109 | Calibre-Web Automated in Calibre-Web's place: the move, the ingest folder and Send to Kindle not yet run on a real Mac | High | MERGED |
-| ISSUE-0107 | Jellyfin installing itself from the Welcome, and a new Mac set up from zero, not yet seen on a real Mac | Medium | MERGED |
-| ISSUE-0106 | An app's Store page: the install over its header, and Install for an app that runs | Low | MERGED |
+| ISSUE-0108 | Settings › Devices, Setup and Backups › Skipped: a line a row, not yet seen on a real Mac | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0109 | Calibre-Web Automated in Calibre-Web's place: the move, the ingest folder and Send to Kindle not yet run on a real Mac | High | READY FOR MAC VERIFICATION |
+| ISSUE-0107 | Jellyfin installing itself from the Welcome, and a new Mac set up from zero, not yet seen on a real Mac | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0106 | An app's Store page: the install over its header, and Install for an app that runs | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0111 | The iPhone app's Home cards and hidden amounts, level with the Mac's, not yet seen on the real iPhone | Low | MERGED |
-| ISSUE-0112 | Update apps and Fix it while they run and once done, and Fix it's disk row, not yet seen on the real Mac | Low | MERGED |
-| ISSUE-0110 | The sidebar customized in place, and on the right, not yet tried in the real Mac app | Low | MERGED |
+| ISSUE-0112 | Update apps and Fix it while they run and once done, and Fix it's disk row, not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0110 | The sidebar customized in place, and on the right, not yet tried in the real Mac app | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0105 | Update apps comparing each image with its registry not yet seen with the real Mac's apps | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0104 | Home's cards, one line each, and back by themselves after the apps couldn't be read, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0103 | The finished install's Ready card, and the sign-in sheet without Update apps' rows, not yet seen on the real Mac | Low | MERGED |
-| ISSUE-0102 | Update apps fetching first and touching only the apps with a new image, and Home's cards when a figure can't be read, not yet seen on the real Mac | Medium | MERGED |
+| ISSUE-0103 | The finished install's Ready card, and the sign-in sheet without Update apps' rows, not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0102 | Update apps fetching first and touching only the apps with a new image, and Home's cards when a figure can't be read, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0101 | Library's Podcasts page not yet seen with the real Mac's podcasts folder and Audiobookshelf | Low | MERGED |
 
 Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table above takes the system side's (Lane A, ISSUE-0104 to 0199):
@@ -402,11 +404,17 @@ The inbox took each folder directly in downloads for one download, the apps' own
 
 <!-- Lane A (the system side): add an issue just below this one. -->
 
+## ISSUE-0116: Putting back AdGuard Home's settings, which never worked, not yet tried on the real Mac
+
+Found Dec 22 by making each command that stops something fail midway. `homelab adguard restore --apply` ran `docker run … stop <container>` in place of `docker stop <container>`, so it always failed before changing anything; its test looked for *stop* anywhere in the call. It now goes through `WhileStopped` (`internal/docker/exec.go`), which starts AdGuard Home again whatever happens (`internal/cli/domaincmd/dnsguard.go`, `TestAdguardRestoreThatFailsStartsItAgain`).
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** `./homelab adguard restore`. If it lists a change, run `./homelab adguard restore --apply`: the house loses names for a few seconds, then *AdGuard Home has its settings from … again*. `./homelab adguard check` then answers.
+
 ## ISSUE-0109: Calibre-Web Automated in Calibre-Web's place, not yet run on a real Mac
 
 The app is `crocodilestick/calibre-web-automated` on Calibre-Web's data. Proven against a fake `docker`: both databases are copied and checked before the first start, a library that can't be copied leaves the old app running, and a rollback starts the earlier image. Not proven: the image itself on Apple silicon, that people and shelves carry over, that a dropped book is added from a folder shared by OrbStack, that a new install with no `app.db` starts, and that mail set from `.env` sends.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** `./homelab update calibre-web`; sign in as before and find the same shelves; copy one EPUB into `data/appdata/calibre-web-ingest` and find it in the library within a few minutes; `ls recovery-staging/calibre-web-before-automated` lists `app.db` and `metadata.db`; Connect apps says *Send to Kindle* is done, and a book sent arrives.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.69.0):** `./homelab update calibre-web`; sign in as before and find the same shelves; copy one EPUB into `data/appdata/calibre-web-ingest` and find it in the library within a few minutes; `ls recovery-staging/calibre-web-before-automated` lists `app.db` and `metadata.db`; Connect apps says *Send to Kindle* is done, and a book sent arrives.
 
 ---
 
@@ -414,7 +422,7 @@ The app is `crocodilestick/calibre-web-automated` on Calibre-Web's data. Proven 
 
 Each device said what it may do twice, in words and in its pop-ups, and pairing was one crowded line that wrapped. Now a device says when it was last seen, its pop-ups say the rest, and *Add a device* has a row each for Name, Can make changes and Finances (`web/src/settings/Phones.tsx`). A Setup step is its name and its button, with why behind the chevron (`web/src/setup/Checklist.tsx`). Backups › Skipped has a line an app.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** Settings › Devices: no device says *Can make changes* under its name. Turn on **Can make changes** under *Add a device*, press **Pair a phone** and pair one: it pairs, and its pop-up says *Can make changes*. Settings › Setup: each step is one line, and its chevron opens why.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.69.0):** Settings › Devices: no device says *Can make changes* under its name. Turn on **Can make changes** under *Add a device*, press **Pair a phone** and pair one: it pairs, and its pop-up says *Can make changes*. Settings › Setup: each step is one line, and its chevron opens why.
 
 ---
 
@@ -424,7 +432,7 @@ The Welcome's *Movies and TV* is Jellyfin, which runs on the Mac itself, so Star
 
 The Welcome also says why a start stopped, in the page (`#welcomeReason`), not in a toast that goes; and in dark a picked card keeps its outline under the pointer.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** [A new Mac, from zero](<Runbooks.md#a-new-mac-from-zero>), which also covers ISSUE-0048.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.68.8):** [A new Mac, from zero](<Runbooks.md#a-new-mac-from-zero>), which also covers ISSUE-0048.
 
 ---
 
@@ -432,7 +440,7 @@ The Welcome also says why a start stopped, in the page (`#welcomeReason`), not i
 
 An install under way kept its bar in Install's corner, against the category and *Before you install*; now it's a card of its own under the header (`dressInstall` in `web/src/screens/choose.ts`, one class in place of nine `:has()` chains). Install reads **Open** once the app runs, **Start** when it's stopped. The page's words are short, with commands and settings under *Setting it up* (`web/src/choose/InstallSheet.tsx`).
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** open Home › All apps › Open WebUI: nothing sits over the name or *Before you install*, and no *example.com* or *TAILSCALE_HOST* shows. Install it: the bar is on its own card. Press Done, then go forward again: the button says *Open* and opens its tailnet address.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.68.7):** open Home › All apps › Open WebUI: nothing sits over the name or *Before you install*, and no *example.com* or *TAILSCALE_HOST* shows. Install it: the bar is on its own card. Press Done, then go forward again: the button says *Open* and opens its tailnet address.
 
 ---
 
@@ -446,13 +454,13 @@ The iPhone and iPad app is part of 1.0 (the owner, Dec 21), after a hold from No
 
 The owner (Dec 21, v0.68.0): Update apps said *Checking Ghostfolio · 7 of 9* over ten rows and more, each *Downloaded* one still turning; Fix it, run after it, ended with *Freeing space · 2 of 2* and its bar still there under *Fix 4 things*. The count was of groups of apps, not apps, and Fix it never started or ended the sheet's bar as the other jobs do (`web/src/jobs.ts`, `web/src/status/commandSheet.ts`). Fix it also offered to remove unused images for any low disk, and then said *Didn’t work*: a media drive gains nothing from it. Now only the disk the images are on counts (`internal/cli/carecmd/fix.go`, `imagesPath`). Update all also asked for every app's image again, and rebuilt Nginx Proxy Manager, when the list said 3 had an update; the apps whose registry names the image they run are now left alone (`onNewest` in `internal/cli/appscmd/apps_lifecycle.go`). Proved against the mock and a fake `docker` only.
 
-**Verify on the Mac:** Home › Update apps, note the apps marked *Update ready*, then Update all: it says *Getting updates*, only those apps have a row, and a *Downloaded* one has a still arrow. An app under *can’t check* joins them only if it did have an update. Then Fix it, when Home offers it: no row or bar of the update; once done, no bar, and the title says *Fixed 3 apps* or *Fixed 3 of 4*. With only a media drive low, `./homelab fix` doesn't offer to free space.
+**Verify on the Mac (from v0.68.3):** Home › Update apps, note the apps marked *Update ready*, then Update all: it says *Getting updates*, only those apps have a row, and a *Downloaded* one has a still arrow. An app under *can’t check* joins them only if it did have an update. Then Fix it, when Home offers it: no row or bar of the update; once done, no bar, and the title says *Fixed 3 apps* or *Fixed 3 of 4*. With only a media drive low, `./homelab fix` doesn't offer to free space.
 
 ## ISSUE-0110: The sidebar customized in place, and on the right, not yet tried in the real Mac app
 
 The owner (Dec 22): customize and move the sidebar everywhere in the app. The sliders at the sidebar's foot (or *Customize sidebar* on a section's right-click menu) turn its rows into rows to drag, each with an eye to hide it; *Left* or *Right* moves the whole sidebar. It is this computer's own choice (localStorage), as the sidebar's width is, never `.env` (`web/src/parts/sideOrder.ts`, `SideEdit.tsx`). Proved in Chromium only: the Mac app draws with WebKit, and its window buttons stay at the top left, over the page when the sidebar is on the right, so the page's top is 52px there.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** drag *Backups* to the top of Home and hide *Subscriptions*, then *Done*: both hold. Choose *Right*: the sidebar is on the right, no title or button is under the window's red, yellow and green buttons, and the window still drags by its top. Quit and reopen: all kept. *Reset* and *Left* put it back.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.68.1):** drag *Backups* to the top of Home and hide *Subscriptions*, then *Done*: both hold. Choose *Right*: the sidebar is on the right, no title or button is under the window's red, yellow and green buttons, and the window still drags by its top. Quit and reopen: all kept. *Reset* and *Left* put it back.
 
 ## ISSUE-0105: Update apps comparing each image with its registry not yet seen with the real Mac's apps
 
@@ -471,12 +479,12 @@ The owner (Dec 21): Home's three cards were busy and uneven, and at times all th
 
 The owner (Dec 21, two pictures of slskd): once installed, the plan card kept a greyed Install over a full bar, said *Nothing selected yet*, listed *Ready to open* as bullets, explained Gluetun in a paragraph, and had nowhere plain to finish. They picked a Ready card: *slskd is ready*, *With Gluetun · Running*, **Open slskd** and **Done** (several apps: a row each with Open), the plan, Install, bar, rows and settings hidden, Show details folded under it (`web/src/choose/Started.tsx`, `aside.plan.installed`). The same day slskd's sign-in details opened under AdGuard Home's *Updated ✓* and *12 up to date · 8 not known*: the command sheet is shared, and sign-in details, the QR code, an app's Update and the CLI flows now clear what the last command left (`freshSheet`, `web/src/status/commandSheet.ts`). Proved against the mock only.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** install an app from its store page: when it's done the card says *<app> is ready*, with **Open <app>** and **Done**, and no Install button, bar or *Nothing selected yet*; Done goes back. Open Update apps, close it, then open any app's sign-in details (the key on its page): only the address and its logins show.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.67.1):** install an app from its store page: when it's done the card says *<app> is ready*, with **Open <app>** and **Done**, and no Install button, bar or *Nothing selected yet*; Done goes back. Open Update apps, close it, then open any app's sign-in details (the key on its page): only the address and its logins show.
 ## ISSUE-0102: Update apps touching only the apps with a new image, and Home's cards when a figure can't be read, not yet seen on the real Mac
 
 The owner (Dec 21, a log and a picture): Update all took "forever". It dumped all 15 databases (Navidrome's 42.7 MB among them) and went through every app, when only AdGuard Home had a new image. Now `homelab update` fetches every image first, quietly (`compose pull --quiet`, `build --pull --quiet`), and only an app whose image changed, or that has no container yet, is dumped, copied and started again (`internal/cli/appscmd/apps_lifecycle.go`, `fetchUpdates`). An app whose image can't be read goes ahead as before. Dumps still come before anything is stopped. Kavita and Komga read as "runs 24.04" and "runs 26.04", which is Ubuntu's version label that their images keep; a version label from an Ubuntu or Debian base is now ignored (`internal/releases`). The same day Home's three cards (Apps, Backups, this Mac) were gone with nothing in their place. A figure they read threw before the guarded drawing, which stopped Home quietly. The cause on the Mac isn't known yet: the figures are now read inside the guard, so the cards show *Couldn't show this* with *Copy details* (`web/src/status/Tiles.tsx`). Proved against a fake `docker` and a mock only.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** Home › Update apps › Update all: the dialog lists only the apps with a new image, and `./homelab update --all --apply 2>&1 | grep -c "dump "` counts only those apps' databases (0 when none moved). Update apps shows Kavita and Komga without "runs 24.04" or "26.04". Home shows its three cards; if one says *Can't read*, press *Copy details* and paste what it copied.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.67.1):** Home › Update apps › Update all: the dialog lists only the apps with a new image, and `./homelab update --all --apply 2>&1 | grep -c "dump "` counts only those apps' databases (0 when none moved). Update apps shows Kavita and Komga without "runs 24.04" or "26.04". Home shows its three cards; if one says *Can't read*, press *Copy details* and paste what it copied.
 
 ## ISSUE-0101: Library's Podcasts page not yet seen with the real Mac's podcasts folder and Audiobookshelf
 
@@ -494,25 +502,31 @@ The owner (Dec 21, a picture): Missing episodes was a row for every season (Keep
 
 The owner (Dec 21): "Sometimes I want to walk to the living room for 15 minutes with my computer unplugged but I don't want everything to shut off." The battery saver now notes when the Mac was first seen on battery (`unplugged` in `data/battery.json`) and pauses the heavy apps only once it has been on battery for `battery.Grace` (20 minutes): the awake job checks each minute, the watchdog every 15. A running Library job carries on through the same 20 minutes (`internal/media/run.go`); a new heavy one still waits for power before it starts. Plugged in sooner, the moment is cleared and nothing was paused. Proved against a fake power reading and a fake `docker` only.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** with Tdarr or Immich running, unplug for 15 minutes and plug back in: `./homelab status` shows them running throughout, and `cat data/battery.json` has no `paused`. Unplug again and wait 25 minutes: they show *Paused on battery*; plug in and within a minute they are running again.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.67.1):** with Tdarr or Immich running, unplug for 15 minutes and plug back in: `./homelab status` shows them running throughout, and `cat data/battery.json` has no `paused`. Unplug again and wait 25 minutes: they show *Paused on battery*; plug in and within a minute they are running again.
 
 ## ISSUE-0098: Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad
 
 The owner (Dec 21): "If I swipe diagonally it'll go forward or back too." A swipe (`web/src/swipe.ts`) now goes Back or Forward only when it is nearly level, within about 25° (`swipeSlope`, 0.47 up or down per pixel across), over its first pixels and over the whole stroke when it would go; a stroke steeper than that, or one that turns diagonal on the way, is a scroll to its end, momentum included. `app/preview/swipe.mjs` checks 17° and an uneven 20° still go back, and 35°, 42° (with momentum), an uneven 35° and a level start that turns diagonal don't.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** open Home, then Library, then Settings. Swipe two fingers diagonally (up-right, then down-left) across the window, slowly and fast: you stay on Settings. Swipe level to the right: you go back to Library, one page.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.67.1):** open Home, then Library, then Settings. Swipe two fingers diagonally (up-right, then down-left) across the window, slowly and fast: you stay on Settings. Swipe level to the right: you go back to Library, one page.
+
+## ISSUE-0113: The app's own hover bubbles, in place of the system's that stayed on screen, not yet seen in the real Mac app
+
+The owner (Dec 22, v0.69.1): the bubble with Network's apps stayed over Home's heading, away from its row. The Mac's web view draws a `title`'s bubble itself and can leave it there when the page moves under it. The app draws it now (`web/src/parts/tips.ts`), and takes it away on a scroll, a click, a key, or once its row is no longer under the pointer. Proved in Chromium only.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** rest the pointer on *Network* on Home: one bubble, beside it. Scroll: it goes. Rest on it again, then move to *System*: only System's bubble shows. Switch to another app with it open: it goes.
 
 ## ISSUE-0096: A long trackpad swipe back not yet tried on the real Mac's trackpad
 
 The owner (Dec 21): a long two-finger swipe back went back several pages. The desktop app pushes no browser history, so it came from the app's own swipe reading (`web/src/swipe.ts`), fed by the wheel events: a long stroke that slowed mid-way, or a long slow one, read as two swipes. Now a second swipe the same way within 300 ms of the last needs the fingers to come to rest first, and a new one starts only from a resting stroke that rises again (#1288; `app/preview/swipe.mjs` has the strokes that went back twice before).
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** open Home, then Library, then Settings. Swipe back with two fingers, long and fast: it lands on Library, one step back. Swipe again: Home. A short swipe still goes back one.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.67.1):** open Home, then Library, then Settings. Swipe back with two fingers, long and fast: it lands on Library, one step back. Swipe again: Home. A short swipe still goes back one.
 
 ## ISSUE-0094: Update apps' shorter list not yet seen against the real Mac's apps
 
 The owner (Dec 21): Update apps offered *Immich v3.4.3 → v4.0.0* after every Update all, and "that list over time should get smaller but it's always every app". Two causes in the plan (`homelab update --all --json`): Immich's compose pins `${IMMICH_VERSION:-v3}`, so a pull never reaches v4, yet the plan compared against the newest release on GitHub; and an app whose image doesn't label its version (*Newest v1.106.7*) had a row on every check, as it can't be told from one already on its newest. `releases.OnLine` now keeps only the releases an image's major-version tag can bring (`:v3`, `:2`), and such apps go in the folded *not known* count. Update all still pulls every app's image, as before. Not explained yet: Calibre-Web (*ls414 → ls415*), qBittorrent (*ls494 → ls495*) and Audiobookshelf (*2.39.0 → v3.0.0*) run `:latest` and label their version, so a pull should have moved them.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** Home › Update apps: no Immich v4.0.0 row, and no row reading *Newest …*. Press Update all, then open Update apps again: each app that showed *Updated ✓* has no row. For any app still listed, paste the output of `./homelab --json update --all | grep update-plan` and `docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.version"}}' lscr.io/linuxserver/calibre-web:latest ghcr.io/advplyr/audiobookshelf:latest`.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.67.1):** Home › Update apps: no Immich v4.0.0 row, and no row reading *Newest …*. Press Update all, then open Update apps again: each app that showed *Updated ✓* has no row. For any app still listed, paste the output of `./homelab --json update --all | grep update-plan` and `docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.version"}}' lscr.io/linuxserver/calibre-web:latest ghcr.io/advplyr/audiobookshelf:latest`.
 
 ## ISSUE-0097: Games' platforms fold and table not yet seen with the real Mac's RomM folder
 
@@ -597,7 +611,7 @@ The owner (Dec 20): the Finances eye said *the homelab's proxy blocked it (Crowd
 
 The owner (Dec 20): "No more log looking ui globally please." Every job panel (updates, app removal, setup, backups, people, cleanup) now shows a moving bar while it works and the outcome in words when done; the command log stays folded under *Show details* (*Show what happened* after a failure), with *Copy log* where it helps.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** run *Update apps*, remove an app, and *Back up now*: each shows a bar, then a few words; no log opens by itself.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.67.1):** run *Update apps*, remove an app, and *Back up now*: each shows a bar, then a few words; no log opens by itself.
 
 ---
 
@@ -605,30 +619,30 @@ The owner (Dec 20): "No more log looking ui globally please." Every job panel (u
 
 The owner's picture (Dec 20): Backups' Restore test said *Passed, 5 minutes ago* while the panel under it said the test failed, its log open: `appdata has too few settled files to test a restore with yet`. That wasn't a failed restore: the job picked (the one tested longest ago) had too few files older than a day. Now `homelab restore-test --auto` gives such a job's turn to the next (`RestoreJobs`), and when none has enough it says *Not ready yet*, exits 0, and notes it (`RestoreLog.lastSkipped` and `skipReason`, new and add-only), never as a drill or a failure. A test that stops before it can record itself (Duplicati unreachable) is recorded as failed, so the card says *Failed* beside it. The panel says the outcome in a few words, its log folded with *Copy log* on a failure, and no red bar. The copies card calls a backup run in the day *Last backup, Today 11:07 AM*, not *Last night*. Tests: `TestRestoreTestSkipsAJobNotReadyYet`, `TestRestoreTestThatStopsIsRecordedFailed`, and the Backups smokes for each outcome.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** Backups › *Test a restore*: the panel says *Restore test passed* (or *Not ready yet*, with its ⓘ on the card), and the card agrees; *Show details* is folded.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.67.1):** Backups › *Test a restore*: the panel says *Restore test passed* (or *Not ready yet*, with its ⓘ on the card), and the card agrees; *Show details* is folded.
 ## ISSUE-0079: Storage's split bar and Measure now not yet seen on the real Mac
 
 The owner (Dec 20): "improve the storage UI with like a legend and stacked chart with the different media types", and the folder fields ended at different places in a narrow window. Each disk's bar is now split by what takes it (`app.Disk.parts`, new and add-only, from `diskspace.Parts`): the libraries, and now the photos, downloads and backups folders too, measured nightly with each app's folder, by the space they take on disk (a Proton Drive file that is only online counts nothing). *Measure now* measures them again on the spot (`MeasureStorage`); it only reads. A disk getting full keeps its yellow or red fill, the legend still saying what takes it. In a narrow window the buttons keep their slot, so every field ends at the same place.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** Settings › Storage, click *Measure now* (a few minutes with a big media drive): *Measuring…*, then each disk's bar in colours with a legend (Movies, TV, Music… with sizes) whose sizes are near what Finder's *Get Info* say; Home's This Mac and Analytics' Drives show the same colours (sizes on hover), and Home's *Check now* refreshes them a minute laters for those folders. Narrow the window to half the screen: every field under Folders ends at the same place.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.67.1):** Settings › Storage, click *Measure now* (a few minutes with a big media drive): *Measuring…*, then each disk's bar in colours with a legend (Movies, TV, Music… with sizes) whose sizes are near what Finder's *Get Info* say; Analytics' Drives show the same colours (sizes on hover). Narrow the window to half the screen: every field under Folders ends at the same place.
 
 ## ISSUE-0082: Store page overlap on Open WebUI not reproduced in the preview
 
 The owner's picture (Dec 20): on Store › Open WebUI the *Documents* label and the Ollama and memory facts stood over the icon, title and *What it does*. The preview at 900, 1024, 1100, 1180 and 1280 wide, light and dark, and right after moving from one app's page to another, shows no overlap, so the cause on the Mac is not known. The head's words now keep their own column (`min-width:0`, wrapping), and *Layout: Store › Open WebUI* checks the page for overlaps at 1280×800 and 1024×720. The same pull request makes the page read as a storefront: *Works with* rows are alike (one line, the commands and settings on hover, a running partner's state), *Day to day* has no `<TAILSCALE_HOST>` or `example.com`, and *Before you install* starts with a capital, without the CLI's aside. The box round *Pocket ID* in the picture is the row's hover, the same for every row.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** Store › Open WebUI, light and dark, the window at its usual size and at half the screen: nothing overlaps; *Works with* rows look alike; *Phone* says *Open its address in Home mode…*. If the overlap is still there, a picture with the window's width.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.67.1):** Store › Open WebUI, light and dark, the window at its usual size and at half the screen: nothing overlaps; *Works with* rows look alike; *Phone* says *Open its address in Home mode…*. If the overlap is still there, a picture with the window's width.
 
 ## ISSUE-0080: Analytics' Processor counting only the apps (3.6% on a Mac at 61%)
 
 The owner's pictures (Dec 20): the Mac's monitor said 61% CPU while Analytics' Processor said 3.6%. The tile added up the apps' containers (docker stats) and divided by the cores, so everything else the Mac ran was left out. The machine's own figure is now read with the machine facts (`core.MachineFacts.cpuUsed`, new and add-only: on a Mac every process's %CPU from `ps` over the cores, on Linux `/proc/stat` between readings), and the tile shows it with the apps' part inside the bar, as Memory does. Where it can't be read (a phone, Windows), the apps' sum as before.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** open Activity Monitor › CPU beside Home › Analytics while something is busy: Processor's figure within a few points of Activity Monitor's *% User* plus *% System*; hover the bar's two parts: *Apps · …* and *Everything else · …*.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.67.1):** open Activity Monitor › CPU beside Home › Analytics while something is busy: Processor's figure within a few points of Activity Monitor's *% User* plus *% System*; hover the bar's two parts: *Apps · …* and *Everything else · …*.
 
 ## ISSUE-0077: Updating left on Home's tiles after the updates finished
 
 The owner's picture (Dec 20, v0.64.x): Network's four tiles said *Updating* after Update all had finished. Home counted an app as updating for 2 minutes after the job's last word about it, the *done* word included, and nothing drew Home again once those 2 minutes were up, so the word stayed until Docker's status next changed. Now an app is *Updating* only while the job works on it; the job's *done* reads the status again at once, and Home reads it again once the 2 minutes for a restart to show are over (`job/busy.ts`; the smoke `Updating goes from an app once the job is done with it`, which fails without the fix). The same pull request leaves a clear gap between the rows and the buttons of Fix it, Update apps and Remove old containers (the owner's picture of *Fix 1 app*: 2px; the smoke `… keep a clear gap above their buttons`).
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** on Home click *Update apps* › *Update all*, and once it says *Updated N apps*, open a category it updated: no tile says *Updating*. Open *Fix 1 app* (or Update apps): the buttons stand clear of the row above them.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.67.1):** on Home click *Update apps* › *Update all*, and once it says *Updated N apps*, open a category it updated: no tile says *Updating*. Open *Fix 1 app* (or Update apps): the buttons stand clear of the row above them.
 
 ---
 
@@ -636,7 +650,7 @@ The owner's picture (Dec 20, v0.64.x): Network's four tiles said *Updating* afte
 
 The owner's screenshot (Dec 19): *Clean up old containers* showed `homelab cleanup`'s terminal words. It now reads `homelab cleanup --json` (`cleanup-plan`, new and add-only; the web page reads it as `CleanupPlan`) and draws a row per container, *Volumes and folders stay* with the why behind ⓘ, *Remove N*; after, the plan is read again and each row says *Removed ✓* or *Not removed*. Volumes still go only from the CLI on the computer (`--volumes`).
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** run `./homelab --json cleanup` and expect a line like `{"schema":1,"type":"cleanup-plan","data":{"containers":[{"name":"decypharr","image":"cy01/blackhole:latest","app":"decypharr","appName":"Decypharr"}]}}`. Then on Home open *More… › Clean up old containers*: Decypharr's row with its logo and `cy01/blackhole:latest`; *Remove 1* turns it to *Removed ✓*; opened again it says *Nothing to remove*.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.67.1):** run `./homelab --json cleanup` and expect a line like `{"schema":1,"type":"cleanup-plan","data":{"containers":[{"name":"decypharr","image":"cy01/blackhole:latest","app":"decypharr","appName":"Decypharr"}]}}`. Then on Home open *More… › Clean up old containers*: Decypharr's row with its logo and `cy01/blackhole:latest`; *Remove 1* turns it to *Removed ✓*; opened again it says *Nothing to remove*.
 
 ---
 
@@ -644,7 +658,7 @@ The owner's screenshot (Dec 19): *Clean up old containers* showed `homelab clean
 
 The owner's screenshots (Dec 19, 0.63.3): Settings drew the sidebar's three and the page title about 35px higher than Home › Backups, so every switch jumped. Chromium draws both alike, so the cause is read from the pictures: the sidebar's own box (overflow hidden, which script and focus can still scroll) and the page's root scrolled in WebKit. The window's frame now can't scroll at all (`overflow:clip` on the body and the sidebar, the root `hidden`, no overscroll bounce); only the page and the sidebar's list scroll. A smoke grows the sidebar past the window and asks it to scroll: it stays put.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** click Home, Library, Finances, Settings, then Settings › Storage and Setup: Home, Library and Finances in the sidebar, and the page's title, stay at the same height on every one.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.67.1):** click Home, Library, Finances, Settings, then Settings › Storage and Setup: Home, Library and Finances in the sidebar, and the page's title, stay at the same height on every one.
 
 ---
 
@@ -652,7 +666,7 @@ The owner's screenshots (Dec 19, 0.63.3): Settings drew the sidebar's three and 
 
 The owner (Dec 19, 0.63.3): Home was jumpy while Update all ran in the background. Each app restarts as it is updated, so its category grew a stopped line, an amber *3 of 4* and a *Fix* pill, then took them back. Now an app the running job is building, replacing or starting (or started in the last two minutes, not failed) counts as running on Home and says *Updating* on its tile (`web/src/job/busy.ts`); an app stopped outside the job still shows stopped, amber, with *Fix*.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** on Home click *Update apps* › *Update all*, hide the sheet, and watch Home's categories while it runs: no row grows a second line or turns amber, and an app being restarted says *Updating* in its category.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.67.1):** on Home click *Update apps* › *Update all*, hide the sheet, and watch Home's categories while it runs: no row grows a second line or turns amber, and an app being restarted says *Updating* in its category.
 
 ---
 
@@ -676,7 +690,7 @@ The Settings handoff, PR 3: Library's page shows its everyday settings in four b
 
 The Settings handoff, PR 4: *Quiet hours* became a switch and two hour pickers writing what `.env` has always held (`22-7`, or `off`; a value the watchdog can't read shows as off). *Alerts sent* lost its *Homelab:* prefixes and its `homelab logs …` lines, marks a down alert red even once it cleared, names each app as a link to its log, folds crash output and long update lists, and filters by kind. Proved against the preview only.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** open Settings › Alerts. Set Quiet hours from 11 PM to 6 AM, Save, and run `grep QUIET_HOURS .env`: it reads `QUIET_HOURS=23-6`, and `HEARTBEAT_URL` and the ntfy password lines are unchanged. In *Alerts sent*, click an app's name in a watchdog alert: its page opens at its log. Click *Errors*: only red ones show.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.67.1):** open Settings › Alerts. Set Quiet hours from 11 PM to 6 AM, Save, and run `grep QUIET_HOURS .env`: it reads `QUIET_HOURS=23-6`, and `HEARTBEAT_URL` and the ntfy password lines are unchanged. In *Alerts sent*, click an app's name in a watchdog alert: its page opens at its log. Click *Errors*: only red ones show.
 
 ---
 
@@ -692,7 +706,7 @@ Reported by the owner (Dec 19, DEV-20): showing the amounts on Finances › Tran
 
 The owner's screenshot (Dec 19): Update apps listed every app's *is the newest release* line. Its sheet now reads `homelab update --all --json` (`api.UpdatePlan`, add-only) and draws a row per app with a newer release, the rest folded, the held in a line; after *Update all*, each row says *Updated ✓* or *No newer image* (from the run's *Updated:* line). The web page reads it through `homelab serve` (`UpdatePlan`). Proved against fakes only (`TestUpdatePlanJSON` with a fake GitHub, the preview's `Update apps: a row per app…`, `Update apps, once done…`, layout entries *Update apps, …*).
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** on Home click *Update apps*: Immich's row (or whichever has a newer release) shows its versions and *What’s new* opens its releases page; *N up to date* opens to the list. Click *Update all*: the per-app bars while it runs, then *Updated N apps* and *Updated ✓* on each row it moved.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.67.1):** on Home click *Update apps*: Immich's row (or whichever has a newer release) shows its versions and *What’s new* opens its releases page; *N up to date* opens to the list. Click *Update all*: the per-app bars while it runs, then *Updated N apps* and *Updated ✓* on each row it moved.
 
 ---
 
@@ -700,7 +714,7 @@ The owner's screenshot (Dec 19): Update apps listed every app's *is the newest r
 
 The Settings handoff, PR 3 (forms; Dec 19). Every field on a Settings page starts and ends in one column, with a slot after it for *Choose…*, *Copy* and *Test* that every row keeps once one has any. An app's own page drops the app's name from its settings (*Port*), Duplicati's passphrases are *Secrets backup passphrase* and *App data backup passphrase*, and a save says *✓ Saved*, with *Restart <app>* for an app that runs with the old value. Save still sends only what was changed, never an untouched secret. Proved against the preview only (`Settings › Storage: every field starts and ends in one column…` and the same for Access, Alerts and Duplicati; `An app's own settings page names its settings without the app's name…`; `Saving one setting sends it alone, says Saved…`).
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** open Settings › Storage, Access, and Apps › Duplicati, in light and dark, wide and narrow: every field's left edge is on one line, the buttons after them. On Duplicati change *Port*, Save: *✓ Saved* and *Restart Duplicati* show; click it and Duplicati restarts; `grep DUPLICATI_ .env` shows the new port and the passphrases as they were.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.67.1):** open Settings › Storage, Access, and Apps › Duplicati, in light and dark, wide and narrow: every field's left edge is on one line, the buttons after them. On Duplicati change *Port*, Save: *✓ Saved* and *Restart Duplicati* show; click it and Duplicati restarts; `grep DUPLICATI_ .env` shows the new port and the passphrases as they were.
 
 ---
 
@@ -708,7 +722,7 @@ The Settings handoff, PR 3 (forms; Dec 19). Every field on a Settings page start
 
 The Settings handoff, PR 3 (Setup and Access; Dec 19). An optional step (stage 3) has *Not needed*; it is kept in `data/setup.json` (`skipped`), never `.env`, leaves the count and Home's *Worth doing* card, and waits under *Not needed* with *Undo*. A step that can run shows that one button, its settings as a link; the tunnel's step offers Cloudflare's page until `TUNNEL_TOKEN` is set, then *Start the tunnel*. An optional step's setting says no *To do* on Settings. Access: *Addresses* over *Domain* and *Add subdomain automatically*. Setup's tiles: *Checked … ago*, *Kept awake*, the rest on hover, the nightly time as the app writes times. `homelab setup` lists a step not needed as *(not needed)* and doesn't count it. The `--json` step adds `skipped`. Proved against fakes and the preview only (`TestSkipOptionalStep`, `TestTunnelOneThingAtATime`, `TestMirrorMethodsFlags`, `Setup: an optional step marked Not needed…`, `Setup: a step that can run has one button…`, `Settings › Access: no Domain over Domain…`).
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** on Setup open *Optional*, click *Not needed* on *Access away from home (Cloudflare Tunnel)*: it moves under *Not needed · 1* and the count drops. Quit and reopen the app: still there. `grep TUNNEL .env` is as it was, and `cat data/setup.json` shows `"skipped": {"tunnel": true}`. Settings › Access: no *To do* on the tunnel token. *Undo* brings the step back.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.67.1):** on Setup open *Optional*, click *Not needed* on *Access away from home (Cloudflare Tunnel)*: it moves under *Not needed · 1* and the count drops. Quit and reopen the app: still there. `grep TUNNEL .env` is as it was, and `cat data/setup.json` shows `"skipped": {"tunnel": true}`. Settings › Access: no *To do* on the tunnel token. *Undo* brings the step back.
 
 ---
 
@@ -716,7 +730,7 @@ The Settings handoff, PR 3 (Setup and Access; Dec 19). An optional step (stage 3
 
 Reported by the owner (Dec 19): *Connect apps*, *Clean up old containers* and *Pause updates* in Home's More… menu did nothing. Since #1240 the menu hid itself the moment the mouse button went down on an item, so by the time the button came up the item was gone and WebKit sent no click. The menu now closes on the click itself, before the item's action runs. Proved against the preview only (`More…: a held click on each item does its job`, which fails on the code before this fix).
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** on Home open More… and click *Connect apps*: its sheet opens and the menu is closed. Again with *Clean up old containers* (a sheet with what it would remove; Cancel) and *Pause updates* (the item then reads *Resume updates*; click it again).
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.67.1):** on Home open More… and click *Connect apps*: its sheet opens and the menu is closed. Again with *Clean up old containers* (a sheet with what it would remove; Cancel) and *Pause updates* (the item then reads *Resume updates*; click it again).
 
 ---
 
@@ -724,7 +738,7 @@ Reported by the owner (Dec 19): *Connect apps*, *Clean up old containers* and *P
 
 The Settings handoff, PR 2 (Dec 19). General holds only the time zone, *Start at login* and Appearance (the owner's pick). This Mac: one *Updates* card (version with the build on ⓘ, *Roll back…*, *Check for updates*, *Checked … ago*, *Check now*), *Background jobs* as *Running · N jobs*, no disks (they're on Storage), and *Remove homelab…* on its own row below Help, mounted on the computer only. Appearance's rows end in their controls, the chosen choice in the accent. One helper (`web/src/parts/diskState.ts`) colours a disk on Setup, Storage, Home and Analytics. Proved against the preview only (`Settings opens on General…`, `Start at login, a switch in General`, `Version says up to date once, in the Updates card`, `Roll back, from Settings › This Mac`, `Settings › Appearance…`, `Setup says a disk getting full in yellow, as Home does`).
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** open Settings › General: three rows, nothing else. Turn *Start at login* on, quit and log out and in: the menu bar item opens. Settings › This Mac: the version in the Updates card, *Check now* says *Checked just now*, and *Remove homelab…* is on a row of its own at the foot. Open the web page from the phone: no *Remove homelab*. Appearance in light and dark: the chosen choice is filled with the accent.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.67.1):** open Settings › General: three rows, nothing else. Turn *Start at login* on, quit and log out and in: the menu bar item opens. Settings › This Mac: the version in the Updates card, *Check now* says *Checked just now*, and *Remove homelab…* is on a row of its own at the foot. Open the web page from the phone: no *Remove homelab*. Appearance in light and dark: the chosen choice is filled with the accent.
 
 ---
 
@@ -732,7 +746,7 @@ The Settings handoff, PR 2 (Dec 19). General holds only the time zone, *Start at
 
 The Settings handoff, PR 1 (Dec 19). The sidebar has no logo and name over it on the computer; on a Mac its top 52px is an empty strip for the window buttons, and in Settings *Search settings* is a row of the sidebar's own over the list, so the list scrolls under it. The ten categories and the apps not installed are gone from the list: one *Apps* row opens a page of the installed apps with a filter and *Show uninstalled*; an app's page has its logo and name, and *‹ Apps* in the bar. A setting's `.env` name is no longer a native tooltip (WebKit could leave it stuck over the bar). Proved against the preview only (`Settings: Apps, one row for every app…`, `Settings looks like System Settings…`, layout entries *Settings › Apps*, *Settings, the list scrolled*).
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** open Settings in light and dark, wide and narrow: the red, yellow and green buttons sit in an empty strip above Home, Library and Finances; scroll the list to its end and *Search settings* stays put, nothing passes under the buttons, and *Settings* at the foot is whole. Hover a row on Storage: no *IMPORT_MIN_FREE_GB* tooltip. Open *Apps*, type *dup*, open Duplicati, then *‹ Apps*.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.67.1):** open Settings in light and dark, wide and narrow: the red, yellow and green buttons sit in an empty strip above Home, Library and Finances; scroll the list to its end and *Search settings* stays put, nothing passes under the buttons, and *Settings* at the foot is whole. Hover a row on Storage: no *IMPORT_MIN_FREE_GB* tooltip. Open *Apps*, type *dup*, open Duplicati, then *‹ Apps*.
 
 ---
 
@@ -740,7 +754,7 @@ The Settings handoff, PR 1 (Dec 19). The sidebar has no logo and name over it on
 
 The owner's Mac (Dec 19): a click on a column of Analytics' Apps table jumped the page to its middle, and the columns moved sideways. Chromium in the preview never jumped, so the cause in the Mac's WebKit is not seen; the fix keeps the table's header where it was on the screen after the rows reorder and again on the next frame, whatever scrolled, and fixes the columns' widths (`Analytics: a sort keeps the table where it was`, which scrolls the page to the top as the rows move and fails without the fix).
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** Home › Analytics, scroll so the Apps table is halfway down the window, click Memory, then CPU, then App: the table stays where it is and its columns don't move.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.67.1):** Home › Analytics, scroll so the Apps table is halfway down the window, click Memory, then CPU, then App: the table stays where it is and its columns don't move.
 
 ---
 
@@ -756,7 +770,7 @@ The owner's Mac (Dec 19): after moving around the app and resizing the window to
 
 The owner's Mac (Dec 19): Activity Monitor showed Homelab Wizard at 430 MB. Every app logo was a 512 px PNG, a megabyte each once decoded, and All apps shows all 78: about 78 MB in the page for pictures drawn at 20 to 88 pt. Pages now load a 96 or 192 px copy by how big they draw it (`srcset` in `AppMark`, copies made by `web/logos.py`): `TestEveryLogoHasItsSmallerCopies`, and the smoke `All apps decodes each logo no bigger than it draws it` at 1x and 2x. Not yet seen: how much of the 430 MB this was (the page runs in WebKit's own process, which Activity Monitor may list apart), and what the rest is.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** open All apps, then run `footprint -p "Homelab Wizard"` and `footprint -p "Homelab Wizard Web Content"` (or `ps -axo rss,comm | grep -i homelab`), and paste the output, before and after the update.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.67.1):** open All apps, then run `footprint -p "Homelab Wizard"` and `footprint -p "Homelab Wizard Web Content"` (or `ps -axo rss,comm | grep -i homelab`), and paste the output, before and after the update.
 
 ---
 
@@ -764,7 +778,7 @@ The owner's Mac (Dec 19): Activity Monitor showed Homelab Wizard at 430 MB. Ever
 
 The owner's Mac (Dec 19): Home said *Fix 2 apps* and Prowlarr and qBittorrent *Its settings changed: Fix applies them*, Prowlarr's address answered *502 Bad Gateway*, and Fix it said *nothing to fix* before and after **Fix these**. Two causes, both fixed against fakes: the app kept each project's hashes until its compose file or `.env` changed, so a Gluetun made again left hashes with its old ID (now kept only while the project's running containers are the same: `TestChangedAsksAgainWhenAContainerIsMadeAgain`); and the hash of an app in Gluetun's network could be taken with an old, stopped Gluetun's ID, so one left in that dead network read as well (now only the running container: `TestConfigHashesUseTheRunningContainersNetwork`). Not yet seen: that this is what the Mac had (the second cause is the likely one for a 502), and Fix it's recreate bringing Prowlarr back.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** before updating, `docker ps -a --filter name=gluetun --format '{{.ID}} {{.Names}} {{.Status}}'` and `docker inspect -f '{{.Name}} {{.HostConfig.NetworkMode}}' $(docker ps -q --filter name=prowlarr --filter name=qbittorrent)`. After it, Home › **Fix 2 apps** › **Fix these**: Prowlarr's address opens its page, and *Apply new settings* is gone from both.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.67.1):** before updating, `docker ps -a --filter name=gluetun --format '{{.ID}} {{.Names}} {{.Status}}'` and `docker inspect -f '{{.Name}} {{.HostConfig.NetworkMode}}' $(docker ps -q --filter name=prowlarr --filter name=qbittorrent)`. After it, Home › **Fix 2 apps** › **Fix these**: Prowlarr's address opens its page, and *Apply new settings* is gone from both.
 
 ---
 
@@ -772,7 +786,7 @@ The owner's Mac (Dec 19): Home said *Fix 2 apps* and Prowlarr and qBittorrent *I
 
 An app to add (Dec 19). Every app you haven't installed opens on one page: Install beside its name when it installs alone with nothing to fill in, what it replaces as one green strip with the year's price (the monthly plan on hover), its note's words in one column (Day to day as rows, each tip's subject on its left) and short facts beside them. Checked in Chromium against the fake backend, light and dark, at 1280×800, 1024×720 and a phone's width (`An app to add: …` and `Find an app: …` smokes, the layout checks). Not yet seen: the page in the Mac app's own WebKit, with the real catalog's notes.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** All apps › Vikunja: Install sits at the right of its name, *Replaces Todoist Pro* shows *$60 a year*, and Day to day lists *Add a task fast*, *Views*, *Today* on the left. Then Immich: the Plan card stays in the side column, with Install in it.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.67.1):** All apps › Vikunja: Install sits at the right of its name, *Replaces Todoist Pro* shows *$60 a year*, and Day to day lists *Add a task fast*, *Views*, *Today* on the left. Then Immich: the Plan card stays in the side column, with Install in it.
 
 ---
 
@@ -780,7 +794,7 @@ An app to add (Dec 19). Every app you haven't installed opens on one page: Insta
 
 The owner's Mac (Dec 19): Analytics, Home and Settings said *47 GB free* and *Getting full* while System Settings said 191 GB available; Analytics said *1.6 GB in use* of 16 GB (the apps' containers added up) while the Mac used 12.5 GB, 7 of them OrbStack's. Free space now counts macOS's available for important use (Foundation's `NSURLVolumeAvailableCapacityForImportantUsageKey`: through cgo in the app, `osascript` in the CLI and the nightly jobs; `TestUsageCountsWhatTheMacFreesOnDemand`, `TestImportantUsageOnThisMac` on CI's Mac), and memory in use is `vm_stat`'s app memory, wired and compressed (`TestParseVMStat`), Linux's MemTotal less MemAvailable, Windows' total less available. Not yet seen: the figures against the Mac's own, and the watchdog's low-disk check no longer warning at 47 GB.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** Analytics' Drives says about what System Settings › General › Storage leaves free, without *Getting full*; Memory says about what Activity Monitor's *Memory Used* says, and hovering its bar shows *Apps · 1.6 GB*.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.67.1):** Analytics' Drives says about what System Settings › General › Storage leaves free, without *Getting full*; Memory says about what Activity Monitor's *Memory Used* says, and hovering its bar shows *Apps · 1.6 GB*.
 
 ---
 
@@ -788,7 +802,7 @@ The owner's Mac (Dec 19): Analytics, Home and Settings said *47 GB free* and *Ge
 
 The owner's mock-up (Dec 19). Fix it's sheet now reads `homelab fix --json` (new, versioned, read-only: `TestFixJSONSaysThePlanAndChangesNothing`) for a row per app, and reads it again after **Fix N apps**: an app still in it says *Didn’t work* with its Logs, the rest *Fixed* (smokes `Fix it shows a row per app, then Fixed`, `Fix it says which app it couldn't fix, with its logs`, `Fix it with nothing to fix says so, Close alone`). Not yet seen: on the Mac, how long the plan takes to read with 36 apps, and the rows against what Home's Fix button counts.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** with an app showing *Its settings changed*, click **Fix 1 app** on Home: a row for it says *Settings changed · Restart with new settings*; **Fix 1 app** in the sheet ends with *Fixed ✓*. `homelab --json fix` in Terminal prints the same plan and changes nothing.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.67.1):** with an app showing *Its settings changed*, click **Fix 1 app** on Home: a row for it says *Settings changed · Restart with new settings*; **Fix 1 app** in the sheet ends with *Fixed ✓*. `homelab --json fix` in Terminal prints the same plan and changes nothing.
 
 ---
 
@@ -796,7 +810,7 @@ The owner's mock-up (Dec 19). Fix it's sheet now reads `homelab fix --json` (new
 
 DEV-12 (Dec 19). Each Setup step carries its stage (`homelab setup --json` gains `stage` and `home`, both added; `TestStages`, `TestStagedDefault`): 1 readies this machine, 2 connects the phones (Tailscale or the home DNS on each device, the address kept), 3 is optional (the password manager account, two-step sign-in, the tunnel, photo links, backups, Duplicati, Kopia, the alerts, the heartbeat, Ollama). A step not named counts as stage 1, so a new step is never left out. Setup is done once stages 1 and 2 are: it leaves Settings' list, and Home's Worth doing lists the alerts, the password manager, and any backup step still not done after the first week. Checked against the preview's fake steps and the CLI's own `setup --json`, not the Mac's.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** open Settings › Setup: *Ready this Mac* or *Connect your phone* is the open part, with the rest folded. Once both are done, Setup is gone from Settings' list and Home shows Worth doing; *Set up* on a row opens Setup at Optional.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.67.1):** open Settings › Setup: *Ready this Mac* or *Connect your phone* is the open part, with the rest folded. Once both are done, Setup is gone from Settings' list and Home shows Worth doing; *Set up* on a row opens Setup at Optional.
 
 ---
 
@@ -804,7 +818,7 @@ DEV-12 (Dec 19). Each Setup step carries its stage (`homelab setup --json` gains
 
 UI PR 5 (Dec 19). The nightly backup now also reads each named volume's size with `docker system df -v` and keeps it in `data/storage.json` (`volumes`, added; `TestNamedVolumes`, `TestParseVolumes`, and `TestBackupWritesVerifiedFiles` against the fake docker). Analytics gives each volume to its app (by its helper, or its name's first word: `immich-pgdata` to Immich) and adds Immich's photos to Immich. Not yet seen: how long `docker system df -v` takes on the Mac's OrbStack with Immich's library, and that its sizes match OrbStack's own.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** after a night's backup, open Analytics and sort by Disk: Immich and MoneyMatter show a size, not a dash.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.67.1):** after a night's backup, open Analytics and sort by Disk: Immich and MoneyMatter show a size, not a dash.
 
 ---
 
@@ -812,7 +826,7 @@ UI PR 5 (Dec 19). The nightly backup now also reads each named volume's size wit
 
 Connect apps (Dec 18). `homelab wire --json` now says each link's app, a short label, whether an earlier failure on that app blocked it (`blocked`), the settings that fix it (`settings`) and the app to open for a step done by hand (`open`); what it configures is unchanged (`TestDescribe`, `TestDroppedNeedleBlockedLinks`, `TestManualLinkOpensItsApp`). The sheet groups by those fields, and More… closes as soon as an item is picked.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** Home › More… › Connect apps: the menu closes, and DroppedNeedle is one row, *Sign-in needed · 3 links blocked*. **Open Settings** opens Settings at DroppedNeedle's password; put it in, then **Connect again**: the row goes.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.67.1):** Home › More… › Connect apps: the menu closes, and DroppedNeedle is one row, *Sign-in needed · 3 links blocked*. **Open Settings** opens Settings at DroppedNeedle's password; put it in, then **Connect again**: the row goes.
 
 ---
 
@@ -820,7 +834,7 @@ Connect apps (Dec 18). `homelab wire --json` now says each link's app, a short l
 
 UI PR 4 (Dec 18). On the Mac, Backups said *17 of 18 copied* beside *Every copy is up to date*: an app whose copy is *not copied yet* (one added since the last night) was counted in the 18 but listed nowhere. Backups' Skipped and Home's Backups card now name it (*Not copied yet · tonight*), and Skipped shows only when something was not copied. Checked against the fake backend only.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** open Backups: the count's missing apps are each named under Skipped, or there is no Skipped card and the count is whole.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.67.1):** open Backups: the count's missing apps are each named under Skipped, or there is no Skipped card and the count is whole.
 
 ---
 
@@ -828,7 +842,7 @@ UI PR 4 (Dec 18). On the Mac, Backups said *17 of 18 copied* beside *Every copy 
 
 UI PR 3 (Dec 18). Status now says each running or stopped app's image and its short ID (`image`, `imageId`, added to `homelab status --json`; `TestStatusSaysWhatImageAnAppRuns`). An app's page shows its tag as the version, with the ID beside a tag like `latest`. The *Nightly · Sundays only · Off* choice sets the same `updates` and `sundays` settings the two switches did. Checked against the fake backend only.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** open Nginx Proxy Manager's page: *Version* shows its tag. Pick *Sundays only*, then run `cd ~/Homelab && ./homelab updates days` and see it listed for Sundays; pick *Nightly* again.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.67.1):** open Nginx Proxy Manager's page: *Version* shows its tag. Pick *Sundays only*, then run `cd ~/Homelab && ./homelab updates`: *On their own days: Nginx Proxy Manager on Sundays*; pick *Nightly* again.
 
 ---
 
@@ -836,7 +850,7 @@ UI PR 3 (Dec 18). Status now says each running or stopped app's image and its sh
 
 UI PR 2 (Dec 18). On an app to add, a setting `.env` holds already is one row, *Set · Change*, with no field: nothing is sent for it, so `homelab install` keeps the saved value (the preview's fake install is checked to receive no value for it). *Change* opens an empty, hidden field, and only what is typed there is sent. Install sits under the plan, above the settings, and the plan no longer scrolls inside itself. Checked in Chromium against the fake backend only.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** with the ProtonVPN key already in `.env`, open qBittorrent or SABnzbd from Media automation: the key is one row, *Set*. Install it, then compare the key in `.env` with what it was before: unchanged.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.67.1):** with the ProtonVPN key already in `.env`, open qBittorrent or SABnzbd from Media automation: the key is one row, *Set*. Install it, then compare the key in `.env` with what it was before: unchanged.
 
 ---
 
@@ -844,7 +858,7 @@ UI PR 2 (Dec 18). On an app to add, a setting `.env` holds already is one row, *
 
 UI PR 1 (Dec 18). The shell's breadcrumb bar is gone: a page from the sidebar has none, and a page opened from another has one *‹ Parent* back to it. The bar used to show the trail of a hidden page still mounted on the active screen (an app to add, left for Analytics), now asked by whether its part is drawn (`web/src/parts/Crumbs.tsx`). The sidebar's right edge drags between 180 and 360 px and a double-click resets it (`web/src/parts/SideGrip.tsx`); Home's categories fold under *Categories* (`web/src/status/side.ts`); both kept in the window's localStorage, never `.env`. Settings is pinned at the sidebar's foot. Checked in Chromium against the fake backend only, not in the Mac's WebKit window.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** open an uninstalled app from Media automation, then Analytics: no bar over it. Drag the sidebar's edge wider, fold Categories, quit and reopen: both kept. Double-click the edge: the default width.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.67.1):** open an uninstalled app from Media automation, then Analytics: no bar over it. Drag the sidebar's edge wider, fold Categories, quit and reopen: both kept. Double-click the edge: the default width.
 
 ---
 
@@ -852,7 +866,7 @@ UI PR 1 (Dec 18). The shell's breadcrumb bar is gone: a page from the sidebar ha
 
 DEV-11. On a Mac with Homebrew and no OrbStack, Setup's engine card (and the Welcome's) has **Install OrbStack**: `homelab runtime install --apply` runs `brew install --cask orbstack`, then opens OrbStack (`TestInstallOrbStack`, `TestRuntimeStepInstallsOrbStackWithHomebrew`). Without a domain, when the homelab's Tailscale container isn't installed and the Mac's own Tailscale app is connected, `homelab tailnet setup` puts each running app on it with `tailscale serve --bg --https=<port> http://127.0.0.1:<port>` (Syncthing's sync port as `--tcp`), takes off only the ports it served before, and writes `TAILNET_SERVE=host` (`TestTailnetSetupOnTheMacsOwnTailscale`, `TestServeOnHost`). Proven against fakes only. Not yet seen: Homebrew's cask install asking for a password in the app (it can for `/Applications`); the Mac app's `serve` on the same port number an app publishes on the Mac; the addresses opening on a phone.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** on a Mac with Homebrew and without OrbStack, press Install OrbStack; in a homelab with no domain and no Tailscale container, with the Mac app signed in, run `homelab tailnet setup` and open one app's address on a phone.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.67.1):** on a Mac with Homebrew and without OrbStack, press Install OrbStack; in a homelab with no domain and no Tailscale container, with the Mac app signed in, run `homelab tailnet setup` and open one app's address on a phone.
 
 ---
 
@@ -860,7 +874,7 @@ DEV-11. On a Mac with Homebrew and no OrbStack, Setup's engine card (and the Wel
 
 DEV-10: a homelab with no app yet opens on the Welcome (five starter cards, Start, then Home), no longer on Setup. Start runs `homelab up --apply` (Setup's *Start the homelab* step, through `RunSetup`) and then installs the picked starters (`Install`), under one bar; a stop shows *Try again* and *Open Setup*. Proven against the preview's fake backend (`app/preview/smokes/shell.mjs`, the Welcome's checks). Not yet seen: a real fresh folder on a Mac going from launch to running apps on Home.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** in a new macOS user account (or with the homelab folder moved aside), open the app, make the folder, pick one starter, press Start, and see it running on Home.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.67.1):** in a new macOS user account (or with the homelab folder moved aside), open the app, make the folder, pick one starter, press Start, and see it running on Home.
 
 ---
 

@@ -118,7 +118,9 @@ export function cliProgress(s) {
   const { words, names } = stepWords(namesFor(s.text));
   // The steps are groups of apps (Compose projects), fewer than the rows: the fetch names no count, the rows show it
   // (the owner, Dec 21: "Checking Ghostfolio · 7 of 9" over ten rows and more).
-  step.textContent = fetching ? 'Getting updates' : `${words}${s.percent ? ` · ${s.percent}%` : ''}${s.total > 1 ? ` · ${s.n} of ${s.total}` : ''}`;
+  // Nor do the groups being updated: "Updating 13 apps · 2 of 2" read as two of thirteen (the owner, Dec 22).
+  const count = s.total > 1 && !/^Updating /.test(s.text) ? ` · ${s.n} of ${s.total}` : '';
+  step.textContent = fetching ? 'Getting updates' : `${words}${s.percent ? ` · ${s.percent}%` : ''}${count}`;
   step.title = fetching ? '' : names;
   mirror();
 }

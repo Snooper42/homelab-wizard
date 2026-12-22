@@ -56,3 +56,28 @@ func TestAdoptChecksTheStartBeforeStoppingAnything(t *testing.T) {
 		t.Fatalf("not adopted with its key set:\n%s", log)
 	}
 }
+
+// An adoption whose copy runs out of space leaves the homelab as it found
+// it: the old container it stopped runs again, nothing is started in its
+// place, and it says where the part copied is.
+func TestAnAdoptionThatCannotCopyStartsTheOldContainerAgain(t *testing.T) {
+	old := t.TempDir()
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
+		{Name: "vaultwarden", Image: "vaultwarden/server:latest", Running: true,
+			Mounts: []docker.Mount{{Type: "bind", Source: old, Target: "/data", Writable: true}}},
+	})
+	root, _ := clitest.RepoCopy(t)
+	t.Setenv("FAKE_COPY_FAILS", "1")
+	out, code := homelabCmd(t, root, "", "adopt", "vaultwarden", "--apply")
+	if code == 0 || !strings.Contains(out, "not adopted, and running as before: vaultwarden") || !strings.Contains(out, "move it aside before trying again") {
+		t.Fatalf("a copy that failed (exit %d):\n%s", code, out)
+	}
+	log := clitest.ReadCalls(t, calls)
+	stop, start := strings.Index(log, "stop vaultwarden"), strings.Index(log, "\nstart vaultwarden")
+	if stop < 0 || start < stop {
+		t.Errorf("the old container was not started again after its stop:\n%s", log)
+	}
+	if strings.Contains(log, " up ") || strings.Contains(out, "Start in the homelab") {
+		t.Errorf("the app was started without its data:\n%s", log)
+	}
+}
