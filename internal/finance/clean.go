@@ -431,6 +431,7 @@ func (c *cleaner) cleanRest() error {
 	p.LogosTried = keptAsked(p.LogosTried)
 	p.LogosPicked = keptAsked(p.LogosPicked)
 	p.Watch = cleanWatch(p.Watch)
+	p.Reports = cleanReports(p.Reports, p.Accounts)
 	cats, err := cleanCategories(p.Categories)
 	if err != nil {
 		return err

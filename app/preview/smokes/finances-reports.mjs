@@ -739,6 +739,61 @@ export const financesReportsSmokes = [
     await page.selectOption('.fx-reportsum select[aria-label="Account"]', { label: other.find((x) => x !== 'Every account' && x !== 'Chase Checking') });
     await page.waitForFunction((was) => ![...document.querySelectorAll('.fx-reportsum .fx-stat')].some((x) => x.textContent.replace(/\s+/g, '') === was), all, { timeout: 5000 });
   } },
+  // A report narrowed is kept by name, opened with a click, and taken away with an Undo; This month has nothing to save.
+  ...[['on the computer', {}], ['on a phone', { phone: ['companion', 'finances', 'can-change'], small: true }]].map(([where, { small, ...o }]) => ({
+    name: `Finances: a report is saved by name, opened again and removed ${where}`, screen: 'finances', mock: { ledger: ledgerMonths }, ...o, run: async (page) => {
+      if (small) await page.setViewportSize({ width: 390, height: 844 });
+      await finTab(page, 'Reports', { timeout: 5000 });
+      const row = '.fx-savedreports', sum = '.fx-reportsum';
+      await page.waitForSelector(`${sum} .fx-stat`, { timeout: 5000 });
+      if (await page.$(row)) throw new Error('This month offers to be saved');
+      await page.click(`${sum} [role=radio]:text-is("3 months")`);
+      await page.selectOption(`${sum} select[aria-label="Account"]`, { index: 1 });
+      const account = await page.inputValue(`${sum} select[aria-label="Account"]`), figures = await page.textContent(`${sum} .fx-stats`);
+      const box = `${row} input[aria-label="Report name"]`;
+      await page.selectOption(`${sum} select[aria-label="Account"]`, '');
+      await page.click(`${row} button:text-is("Save report")`);
+      if ((await page.inputValue(box)) !== '3 months') throw new Error('suggested: ' + (await page.inputValue(box)));
+      await page.click(`${row} button:text-is("Cancel")`);
+      await page.click(`${sum} [role=radio]:text-is("This year")`);
+      await page.click(`${row} button:text-is("Save report")`);
+      if ((await page.inputValue(box)) !== 'This year') throw new Error('suggested: ' + (await page.inputValue(box)));
+      await page.click(`${row} button:text-is("Cancel")`);
+      await page.click(`${sum} [role=radio]:text-is("3 months")`);
+      await page.selectOption(`${sum} select[aria-label="Account"]`, account);
+      await page.click(`${row} button:text-is("Save report")`);
+      if (!/, 3 months$/.test(await page.inputValue(box))) throw new Error('suggested: ' + (await page.inputValue(box)));
+      await page.waitForFunction((b) => document.activeElement === document.querySelector(b), box, { timeout: 2000 });
+      await page.keyboard.type('Everyday');
+      await page.keyboard.press('Enter');
+      const kept = `${row} .fx-pick:text-is("Everyday")`;
+      await page.waitForSelector(`${kept}[aria-pressed=true]`, { timeout: 3000 });
+      if (await page.$(`${box}, ${row} button:text-is("Save report")`)) throw new Error('still offers to save what is kept');
+      const sent = await page.evaluate(() => window.__MOCK.financesSaved.at(-1).reports);
+      if (JSON.stringify(sent) !== JSON.stringify([{ stretch: 'three', account, name: 'Everyday' }])) throw new Error('kept: ' + JSON.stringify(sent));
+      // A click on it goes back to This month, everyone's; another opens it as it was.
+      await page.click(kept);
+      await page.waitForSelector(`${kept}[aria-pressed=false]`, { timeout: 3000 });
+      if ((await page.inputValue(`${sum} select[aria-label="Account"]`)) !== '') throw new Error('the account stayed on');
+      await page.click(kept);
+      await page.waitForFunction(([s, f]) => document.querySelector(s).textContent === f, [`${sum} .fx-stats`, figures], { timeout: 3000 });
+      const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      if (over > 0) throw new Error(`the page scrolls sideways by ${over}`);
+      await page.click(`${row} button:text-is("Remove")`);
+      await page.waitForSelector(`${row} [role=status]:has-text("Removed")`, { timeout: 3000 });
+      if (await page.$(kept)) throw new Error('still there once removed');
+      await page.click(`${row} button:text-is("Undo")`);
+      await page.waitForSelector(`${kept}[aria-pressed=true]`, { timeout: 3000 });
+    } })),
+  // View only: what is kept opens, and nothing offers to keep or remove.
+  { name: 'The phone, view only: a saved report opens, with no Save or Remove', screen: 'finances', phone: ['companion', 'finances'], mock: { ledger: ledgerMonths, finances: { ...finances, readOnly: true, plan: { ...finances.plan, reports: [{ name: 'Three months', stretch: 'three' }] } } }, run: async (page) => {
+    await finTab(page, 'Reports', { timeout: 5000 });
+    await page.click('.fx-savedreports .fx-pick:text-is("Three months")', { timeout: 5000 });
+    await page.waitForSelector('.fx-reportsum [role=radio][aria-checked=true]:text-is("3 months")', { timeout: 3000 });
+    if (await page.$('.fx-savedreports button:text-is("Remove")')) throw new Error('Remove is offered');
+    await page.click('.fx-reportsum [role=radio]:text-is("Last month")');
+    if (await page.$('.fx-savedreports button:text-is("Save report")')) throw new Error('Save is offered');
+  } },
   { name: 'Finances: reports with no transactions say so', screen: 'finances', mock: { ledger: null }, run: async (page) => {
     await finTab(page, 'Reports', { timeout: 5000 });
     await page.waitForSelector('.fin :text("No transactions yet.")', { timeout: 5000 });

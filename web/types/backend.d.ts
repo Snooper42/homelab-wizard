@@ -1001,6 +1001,7 @@ declare namespace finance {
     categories?: finance.Category[];
     budgets?: finance.Budget[];
     goals?: finance.Goal[];
+    reports?: finance.SavedReport[];
     withdraw?: number;
     growth?: number;
     fireAccounts?: string[];
@@ -1040,6 +1041,14 @@ declare namespace finance {
     category?: string;
     min?: number;
     max?: number;
+    account?: string;
+    tag?: string;
+  }
+  interface SavedReport {
+    name: string;
+    stretch: string;
+    from?: string;
+    to?: string;
     account?: string;
     tag?: string;
   }

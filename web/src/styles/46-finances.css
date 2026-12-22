@@ -218,3 +218,11 @@ html:not(.kiosk) #finRoot .card .menuwrap { display:inline-block; }
 /* Whose pay: its pencil beside the name on a phone too, the words under the name breaking instead. */
 :is(#finRoot, #tidyRoot) .card.fx-widget.fx-person > .row { flex-wrap:nowrap; }
 .fx-person > .row > :first-child { min-width:0; }
+
+/* Reports kept by name, over what narrows one. */
+.fx-savedreports { align-items:center; }
+#finRoot .fx-savedreports .fx-pick { max-width:100%; overflow-wrap:anywhere; text-align:left; }
+.fx-savereport { display:inline-flex; flex-wrap:wrap; align-items:center; gap:6px; margin:0; }
+.fx-savereport input { font:inherit; font-size:13px; width:15em; max-width:100%; min-height:32px; padding:4px 10px; border:1px solid var(--line-strong); border-radius:8px; background:var(--panel); color:var(--text); }
+.fx-savereport input:focus { outline:2px solid var(--fin-accent); outline-offset:0; border-color:var(--fin-accent); }
+.fx-savedreports > .fx-sub { display:inline-flex; align-items:center; gap:8px; margin:0; }

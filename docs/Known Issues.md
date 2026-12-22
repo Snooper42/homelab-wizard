@@ -137,6 +137,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0220 | Library's New row, search, picture sizes and videos that won't open, not yet seen on the real drive | Low | MERGED |
 | ISSUE-0221 | Investments: money put in told from gain, not yet seen on the real accounts | Low | MERGED |
 | ISSUE-0222 | Library's Not watched, not yet seen with the real Jellyfin | Low | MERGED |
+| ISSUE-0223 | Finances' saved reports, not yet seen on the real plan | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -299,6 +300,16 @@ Tested with a stand-in for Jellyfin only.
 3. Look for a film somebody in the house has seen or started: it isn't in the list.
 
 Receipt: `ISSUE-0222: Not watched offered yes/no, biggest first yes/no, a watched film in it: ___`
+
+## ISSUE-0223: Finances' saved reports, not yet seen on the real plan
+
+**On the Mac**, once a release has it:
+
+1. Finances › Reports. Pick **This year** and one account, then **Save report**, type a name, and press Return.
+2. Pick another page, come back to Reports, and click the name: the same stretch and account are on.
+3. Open Reports on your phone: the name is there too.
+
+Receipt: `ISSUE-0223: saved and opened again yes/no, on the phone yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

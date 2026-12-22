@@ -112,6 +112,8 @@ type Plan struct {
 	Budgets []Budget `json:"budgets,omitempty"`
 	// Goals are money put by for something, from shares of the accounts.
 	Goals []Goal `json:"goals,omitempty"`
+	// Reports are the ones kept by name on Reports, to open again.
+	Reports []SavedReport `json:"reports,omitempty"`
 	// Withdraw is the share (percent) of what is invested that could be
 	// spent each year (4 when empty), and Growth what it is taken to grow
 	// a year after rising prices (5 when empty): the FIRE estimate's two

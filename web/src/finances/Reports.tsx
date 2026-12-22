@@ -19,7 +19,10 @@ import { categoryHue } from './hues';
 export const showReport = (key: string) => { opening = key; };
 let opening = '';
 
-export function Reports({ v, ledger, exportFile, open, flow, lookBack }: { v: finance.View; ledger: finance.Ledger | null; exportFile?: (name: string, text: string) => Promise<string>;
+export function Reports({ v, ledger, keep, exportFile, open, flow, lookBack }: { v: finance.View; ledger: finance.Ledger | null;
+  /** Saves the plan, for a report kept by name; none where nothing can be changed. */
+  keep?: (plan: finance.Plan) => Promise<boolean>;
+  exportFile?: (name: string, text: string) => Promise<string>;
   /** Money flow, under the stretch's figures (the one place it is on the computer). */
   flow?: ComponentChildren;
   /** One account's balance over time, last. */
@@ -78,6 +81,9 @@ export function Reports({ v, ledger, exportFile, open, flow, lookBack }: { v: fi
     <div class="fin">
       <div class="fx-board">
         <Widget title={picked ? `Reports, tagged ${picked}` : 'Reports'} span="all" kind="fx-reportsum" actions={exportFile && !!txs.length && <button type="button" class="small" onClick={save}>Export CSV</button>}>
+          <SavedReports v={v} keep={keep} now={{ stretch: r.key, from: dates ? a : undefined, to: dates ? b : undefined, account: only?.id, tag: picked || undefined }}
+            suggest={[only?.name, picked, dates ? r.label : r.key === 'all' ? '' : r.label.toLowerCase()].filter(Boolean).join(', ')}
+            show={(x) => { setKey(x.stretch); setDays({ from: x.from || '', to: x.to || '' }); setAcct(x.account || ''); setTag(x.tag || ''); setSaved(''); }} />
           <div class="fx-reportfilters">
           <Segmented label="Which stretch" value={r.key} pick={(k) => { if (k === 'dates' && !days.from) setDays({ from: r.from, to: r.to > v.today ? v.today : r.to }); setKey(k); }} options={[...all.map((x): [string, string] => [x.key, x.label]), ['dates', 'Dates']]} />
           {dates && <span class="fx-reportdates">
@@ -161,6 +167,43 @@ export function Reports({ v, ledger, exportFile, open, flow, lookBack }: { v: fi
         </>}
         {lookBack}
       </div>
+    </div>
+  );
+}
+
+type Narrowed = Omit<finance.SavedReport, 'name'>;
+const sameReport = (a: Narrowed, b: Narrowed) => (['stretch', 'from', 'to', 'account', 'tag'] as const).every((k) => (a[k] || '') === (b[k] || ''));
+
+/** The reports kept by name, each a click away; and Save, once this one is narrowed to something not kept yet. */
+function SavedReports({ v, keep, now, suggest, show }: { v: finance.View; keep?: (plan: finance.Plan) => Promise<boolean>; now: Narrowed; suggest: string; show: (r: Narrowed) => void }) {
+  const [name, setName] = useState<string | null>(null);
+  const [gone, setGone] = useState<finance.SavedReport[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const list = v.plan.reports || [];
+  const on = list.find((x) => sameReport(x, now));
+  const plain = sameReport(now, { stretch: 'month' });
+  const put = async (reports: finance.SavedReport[]) => { setBusy(true); const ok = await keep!({ ...v.plan, reports }); setBusy(false); return ok; };
+  const save = async (e: Event) => {
+    e.preventDefault();
+    const called = (name || '').trim();
+    if (!called || busy) return;
+    if (await put([...list.filter((x) => x.name.toLowerCase() !== called.toLowerCase()), { ...now, name: called }])) { setName(null); setGone(null); }
+  };
+  const remove = async () => { const was = list; if (await put(list.filter((x) => x !== on))) setGone(was); };
+  const offers = keep && !on && !plain && name === null;
+  if (!list.length && !offers && name === null && !gone) return null;
+  return (
+    <div class="fx-picks fx-savedreports" role="group" aria-label="Saved reports">
+      {list.map((x) => <button type="button" key={x.name} class="fx-pick" aria-pressed={x === on} onClick={() => { setName(null); setGone(null); show(x === on ? { stretch: 'month' } : x); }}>{x.name}</button>)}
+      {offers && <button type="button" class="small" onClick={() => { setGone(null); setName((suggest[0]?.toUpperCase() + suggest.slice(1)).slice(0, 40)); }}>Save report</button>}
+      {keep && name !== null && !on && <form class="fx-savereport" onSubmit={save}>
+        <input aria-label="Report name" maxLength={40} value={name} autoFocus onFocus={(e) => e.currentTarget.select()} onInput={(e) => setName(e.currentTarget.value)}
+          onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setName(null); } }} />
+        <button type="submit" class="small" disabled={busy || !name.trim()}>Save</button>
+        <button type="button" class="small" onClick={() => setName(null)}>Cancel</button>
+      </form>}
+      {keep && on && !gone && <button type="button" class="small" disabled={busy} aria-label={`Remove ${on.name}`} onClick={remove}>Remove</button>}
+      {keep && gone && <span class="fx-sub" role="status">Removed <button type="button" class="small" disabled={busy} onClick={async () => { if (await put(gone)) setGone(null); }}>Undo</button></span>}
     </div>
   );
 }
