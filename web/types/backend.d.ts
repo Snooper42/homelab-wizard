@@ -1249,6 +1249,17 @@ declare namespace install {
 }
 
 declare namespace library {
+  interface Reader {
+    name: string;
+    ready: boolean;
+  }
+  interface SentBook {
+    state: string;
+    name: string;
+    file: string;
+    got: number;
+    at: number;
+  }
   interface TidyBook {
     id: number;
     title: string;
@@ -1999,6 +2010,7 @@ interface Backend {
     TailnetDevices(): Promise<tailnet.Device[]>;
     TestSetting(arg1: string): Promise<setup.Result>;
     TidyArtwork(arg1: string): Promise<string[]>;
+    TidyBookState(arg1: string, arg2: number): Promise<library.SentBook>;
     TidyChooseBios(arg1: boolean): Promise<boolean>;
     TidyChooseFiles(): Promise<app.TidyStaged[]>;
     TidyConnectRomm(): Promise<library.TidyUp>;
@@ -2013,9 +2025,11 @@ interface Backend {
     TidyPickFolder(): Promise<string>;
     TidyPickMediaFolder(): Promise<string>;
     TidyPlace(arg1: string): Promise<library.TidyPlace>;
+    TidyReaders(): Promise<library.Reader[]>;
     TidyReveal(arg1: string): Promise<void>;
     TidyReview(): Promise<library.TidyBook[]>;
     TidyRun(arg1: string, arg2: string, arg3: string[], arg4: boolean): Promise<void>;
+    TidySendBook(arg1: string, arg2: string, arg3: string, arg4: number, arg5: number, arg6: string): Promise<library.SentBook>;
     TidySetHidden(arg1: string[]): Promise<library.TidyUp>;
     TidySetInbox(arg1: string[], arg2: string): Promise<library.TidyUp>;
     TidySetMediaRoot(arg1: string): Promise<library.TidyUp>;

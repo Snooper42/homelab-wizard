@@ -214,7 +214,7 @@ func TestBookState(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	at := time.Now()
+	at := sent.At
 	is := func(want string) {
 		t.Helper()
 		if got, err := BookState(root, sent.File, at); err != nil || got.State != want {

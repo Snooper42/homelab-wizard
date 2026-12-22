@@ -2,6 +2,7 @@ package main
 
 import (
 	"github.com/Snooper42/homelab-wizard/internal/core"
+	"github.com/Snooper42/homelab-wizard/internal/history"
 	"github.com/Snooper42/homelab-wizard/internal/library"
 	"github.com/Snooper42/homelab-wizard/internal/media"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
@@ -151,6 +152,23 @@ func (a *App) TidyItems(kind, query, sortBy string, offset, limit int, only stri
 // TidyItem is one item's page: its files, size and format.
 func (a *App) TidyItem(kind, id string) (library.TidyItemDetail, error) {
 	return library.Item(a.root, kind, id)
+}
+
+// TidyReaders is who a book can be sent to, from Calibre-Web's own people (Library › Books' Send a book).
+func (a *App) TidyReaders() ([]library.Reader, error) { return library.Readers(a.root) }
+
+// TidySendBook takes the next piece of a book (base64) for one person, or "" for the library only (library.BookPart).
+func (a *App) TidySendBook(id, name, to string, at, size int64, piece string) (library.SentBook, error) {
+	b, err := library.BookPiece(a.root, id, name, to, at, size, piece)
+	if err == nil && b.State == "waiting" {
+		history.Record(a.root, history.Entry{Kind: "books", Who: history.ThisComputer, Text: library.SentWords(b, to)})
+	}
+	return b, err
+}
+
+// TidyBookState is where a book sent is now: waiting, taken by Calibre-Web, or failed.
+func (a *App) TidyBookState(file string, since int64) (library.SentBook, error) {
+	return library.BookState(a.root, file, since)
 }
 
 // TidyItemCovers are items' small covers as data: URLs, by ID: this window asks /covers/ instead; a mirror and a phone ask this.

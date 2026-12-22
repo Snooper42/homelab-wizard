@@ -3,6 +3,7 @@ package library
 import (
 	"bytes"
 	"database/sql"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -51,6 +52,8 @@ type SentBook struct {
 	// File is the book's place in the folder, to ask after it with BookState.
 	File string `json:"file"`
 	Got  int64  `json:"got"`
+	// At is when it was handed over, by this computer's clock (Unix seconds).
+	At int64 `json:"at"`
 }
 
 var (
@@ -221,9 +224,26 @@ func BookPart(root, id, name, to string, at, size int64, part []byte) (SentBook,
 		if err := in.Rename(partial, final); err != nil {
 			return SentBook{}, fmt.Errorf("couldn't hand the book to Calibre-Web: %w", err)
 		}
-		return SentBook{State: "waiting", Name: safe, File: final, Got: size}, nil
+		return SentBook{State: "waiting", Name: safe, File: final, Got: size, At: time.Now().Unix()}, nil
 	}
 	return SentBook{}, errors.New("too many books of that name are waiting")
+}
+
+// BookPiece is BookPart for a page, whose pieces come as base64.
+func BookPiece(root, id, name, to string, at, size int64, piece string) (SentBook, error) {
+	part, err := base64.StdEncoding.DecodeString(piece)
+	if err != nil {
+		return SentBook{}, errors.New("that piece of the book didn't arrive whole: send it again")
+	}
+	return BookPart(root, id, name, to, at, size, part)
+}
+
+// SentWords is a book handed over, for the record of what was done.
+func SentWords(b SentBook, to string) string {
+	if to == "" {
+		return fmt.Sprintf("Sent %s to Calibre-Web", b.Name)
+	}
+	return fmt.Sprintf("Sent %s to Calibre-Web, for %s", b.Name, to)
 }
 
 // bookFolder is the folder that sends a book to one person, or to nobody.
@@ -254,8 +274,8 @@ func bookFolder(root, to string) (string, error) {
 }
 
 // BookState is where a book sent is now: waiting in the folder, taken by Calibre-Web, or among those
-// it couldn't add, which it keeps. since is when it was sent.
-func BookState(root, file string, since time.Time) (SentBook, error) {
+// it couldn't add, which it keeps. since is SentBook's At.
+func BookState(root, file string, since int64) (SentBook, error) {
 	config, ingest, err := calibreFolders(root)
 	if err != nil {
 		return SentBook{}, err
@@ -264,7 +284,7 @@ func BookState(root, file string, since time.Time) (SentBook, error) {
 		return SentBook{}, errors.New("no such book")
 	}
 	name := file[strings.Index(file, "/")+1:]
-	out := SentBook{State: "taken", Name: name, File: file}
+	out := SentBook{State: "taken", Name: name, File: file, At: since}
 	if _, err := os.Lstat(filepath.Join(ingest, filepath.FromSlash(file))); err == nil {
 		out.State = "waiting"
 		return out, nil
@@ -272,7 +292,7 @@ func BookState(root, file string, since time.Time) (SentBook, error) {
 	stem := strings.TrimSuffix(name, filepath.Ext(name))
 	failed, _ := os.ReadDir(filepath.Join(config, "processed_books", "failed"))
 	for _, e := range failed {
-		if fi, err := e.Info(); err == nil && strings.Contains(e.Name(), stem) && fi.ModTime().After(since.Add(-time.Minute)) {
+		if fi, err := e.Info(); err == nil && strings.Contains(e.Name(), stem) && fi.ModTime().Unix() >= since {
 			out.State = "failed"
 		}
 	}

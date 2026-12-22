@@ -678,6 +678,17 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       return later({ id, title: base, added: 0, folder: `/Users/sam/Hobbies/${kind}/${id}`, files, size: files.reduce((t, f) => t + f.size, 0), format, art: window.__tidyCover(kind, id), cover: true, ...(kind === 'music' ? { lyrics: 9 } : {}) });
     },
     TidyItemCovers: (kind, ids) => { (M.tidyCoverCalls ??= []).push([kind, ids]); return later(Object.fromEntries(ids.map((id) => [id, window.__tidyCover(kind, id)]))); },
+    // Send a book: who it can go to (M.tidyReaders, or M.noReaders: Calibre-Web not set up for it), each piece kept in M.sentPieces
+    // (M.sendFails: the error the next ones answer), and where it is: M.bookStates in turn, then taken.
+    TidyReaders: () => (M.noReaders ? Promise.reject(new Error("Calibre-Web isn't set up for this yet")) : later(M.tidyReaders || [{ name: 'Alex', ready: true }, { name: 'Jordan', ready: true }, { name: 'Pat', ready: false }])),
+    TidySendBook: (id, name, to, at, size, piece) => {
+      if (M.sendFails?.length) { const e = M.sendFails.shift(); if (e) return Promise.reject(new Error(e)); }
+      const n = atob(piece).length;
+      (M.sentPieces ??= []).push({ id, name, to, at, size, n });
+      const whole = at + n >= size;
+      return later({ state: whole ? 'waiting' : 'coming', name, file: whole ? `${to || '_library'}/${name}` : '', got: at + n, at: 1 }, M.sendDelay ?? 20);
+    },
+    TidyBookState: (file, since) => later({ state: M.bookStates?.length ? M.bookStates.shift() : 'taken', name: file.split('/').pop(), file, got: 0, at: since }),
     // Overview's covers: M.tidyArt[kind] when set, else three made-up covers in the library's shape (none for comics).
     TidyArtwork: (kind) => later(M.tidyArt?.[kind] ?? (kind === 'comics' ? [] : [0, 1, 2].map((i) => {
       const sq = kind === 'music' || kind === 'audiobooks', w = 200, h = sq ? 200 : kind === 'games' ? (i === 1 ? 140 : 266) : 300, hues = [12, 205, 140, 280, 45, 330];
