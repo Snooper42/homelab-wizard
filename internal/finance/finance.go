@@ -287,8 +287,8 @@ type Account struct {
 	Holdings   []Holding `json:"holdings,omitempty"`
 	Ghostfolio string    `json:"ghostfolio,omitempty"`
 	// PaidIn is what had been paid into it on each day Ghostfolio was read,
-	// oldest first: what its holdings cost and its cash (holdings.go). Beside
-	// History, it tells money put in from money made.
+	// oldest first: its buys less its sales and dividends, and its cash
+	// (ghostfolio.putInto), so a sale at a profit is none. Beside History, it tells money put in from money made.
 	PaidIn []Point `json:"paidIn,omitempty"`
 	// SimpleFIN is the ID SimpleFIN Bridge gives this account at the bank,
 	// matched once by hand (From the bank): its transactions and balance

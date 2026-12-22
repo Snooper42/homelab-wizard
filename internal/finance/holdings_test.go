@@ -347,13 +347,17 @@ func TestTakeHoldingsEmptyUnmatchedNotNamed(t *testing.T) {
 // and the cash beside them, one point a day. A day in doubt keeps none.
 func TestTakeHoldingsKeepsWhatWasPaidIn(t *testing.T) {
 	first := time.Date(2026, 11, 7, 7, 0, 0, 0, time.UTC)
-	read := func(p Plan, at time.Time, value float64, h Holding) Plan {
-		got, _ := TakeHoldings(p, []Invested{{Name: "Fidelity 401(k)", Value: value, Holdings: []Holding{h}}}, at)
+	read := func(p Plan, at time.Time, value float64, h Holding, put ...float64) Plan {
+		f := Invested{Name: "Fidelity 401(k)", Value: value, Holdings: []Holding{h}}
+		if len(put) > 0 {
+			f.PaidIn = &put[0]
+		}
+		got, _ := TakeHoldings(p, []Invested{f}, at)
 		return got
 	}
-	one := read(investing(), first, 1300, Holding{Symbol: "VTI", Shares: 4, Paid: 1000, Value: 1200})
-	two := read(one, first.AddDate(0, 0, 1), 1850, Holding{Symbol: "VTI", Shares: 6, Paid: 1600, Value: 1750})
-	two = read(two, first.AddDate(0, 0, 1), 1860, Holding{Symbol: "VTI", Shares: 6, Paid: 1600, Value: 1760})
+	one := read(investing(), first, 1300, Holding{Symbol: "VTI", Shares: 4, Paid: 1000, Value: 1200}, 1100)
+	two := read(one, first.AddDate(0, 0, 1), 1850, Holding{Symbol: "VTI", Shares: 6, Paid: 1600, Value: 1750}, 1650)
+	two = read(two, first.AddDate(0, 0, 1), 1860, Holding{Symbol: "VTI", Shares: 6, Paid: 1600, Value: 1760}, 1700)
 	want := []Point{{"2026-11-07", 1100}, {"2026-11-08", 1700}}
 	if got := two.Accounts[1].PaidIn; !slices.Equal(got, want) {
 		t.Errorf("paid in: %+v, want %+v", got, want)
@@ -361,9 +365,13 @@ func TestTakeHoldingsKeepsWhatWasPaidIn(t *testing.T) {
 	if got := one.Accounts[1].PaidIn; !slices.Equal(got, want[:1]) {
 		t.Errorf("a later read changed the plan before it: %+v", got)
 	}
-	doubt := read(two, first.AddDate(0, 0, 2), 999999, Holding{Symbol: "VTI", Shares: 6, Paid: 1600, Value: 999999, Doubtful: true})
+	doubt := read(two, first.AddDate(0, 0, 2), 999999, Holding{Symbol: "VTI", Shares: 6, Paid: 1600, Value: 999999, Doubtful: true}, 1700)
 	if got := doubt.Accounts[1].PaidIn; !slices.Equal(got, want) {
 		t.Errorf("a day in doubt was kept: %+v", got)
+	}
+	unread := read(two, first.AddDate(0, 0, 2), 1900, Holding{Symbol: "VTI", Shares: 6, Paid: 1600, Value: 1800})
+	if got := unread.Accounts[1].PaidIn; !slices.Equal(got, want) {
+		t.Errorf("a day its buys and sales were not read was guessed: %+v", got)
 	}
 	two.Accounts[1].PaidIn = []Point{want[1], want[0]}
 	cleaned, err := Clean(two)
