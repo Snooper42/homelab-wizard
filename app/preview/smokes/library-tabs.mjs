@@ -1,7 +1,7 @@
 // Library's smokes for each library's tab: Music (lyrics, genres, its steps), Movies and TV (duplicates, Shrinking,
 // missing episodes), Books (the review), Audiobooks (Merge, the match through Audiobookshelf), Podcasts, and Comics.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
-import { absMatched, absTidy, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, gamesBiosTidy, gamesCut, gamesFiled, gamesNeat, gamesOld, gamesToFile, podsBehind, podsDown, podsUp, shrinking, tidy, tidyAway, tidyRun } from '../fixtures/library.mjs';
+import { absMatched, absTidy, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, gamesBiosTidy, gamesCut, gamesFiled, gamesNeat, gamesOld, gamesToFile, gamesUnseen, podsBehind, podsDown, podsUp, shrinking, tidy, tidyAway, tidyRun } from '../fixtures/library.mjs';
 import { mirrorMock } from '../fixtures/mirror.mjs';
 import { shrinkShot, tidyItem, tidyTab } from '../fixtures/steps-library.mjs';
 
@@ -853,6 +853,31 @@ export const libraryTabsSmokes = [
     await tidyTab(page, 'Games');
     await page.click('#tidyGamesFiling button:text-is("Finish")', { timeout: 5000 });
     await page.waitForFunction(() => JSON.stringify(window.__MOCK.tidyRuns) === JSON.stringify([['games', 'file', ['--apply'], true]]), null, { timeout: 3000 });
+  } },
+  // RomM asks one thing, once: to be connected, so it looks again by itself. Connected, it says nothing.
+  { name: 'Library: Games connects RomM once, then says no more of it', screen: 'tidy', mock: { folded: true, tidy: gamesUnseen, rommWait: 900 }, run: async (page) => {
+    await tidyTab(page, 'Games');
+    await page.waitForSelector('#tidyRomm :text-is("RomM hasn\'t looked yet")', { timeout: 5000 });
+    await page.click('#tidyRomm button:text-is("Connect RomM")');
+    await page.waitForSelector('#tidyRomm :text-is("Say yes in RomM")', { timeout: 3000 });
+    await page.waitForSelector('#tidyRomm', { state: 'detached', timeout: 5000 });
+    if (await page.evaluate(() => window.__MOCK.rommAsked) !== 1) throw new Error('RomM was not asked once');
+    await page.click('#tidy .tidymore button');
+    if (await page.locator('.tidymoremenu [role=menuitem]:text-is("Connect RomM")').count()) throw new Error('More still offers Connect RomM');
+  } },
+  { name: 'Library: Games says RomM is disconnected, and why connecting didn’t work', screen: 'tidy', mock: { folded: true, tidy: { ...tidy, games: { ...tidy.games, romm: 'again' } }, rommNo: 'RomM was told no' }, run: async (page) => {
+    await tidyTab(page, 'Games');
+    await page.click('#tidyRomm button:text-is("Connect again")', { timeout: 5000 });
+    await page.waitForSelector(':text("RomM was told no")', { timeout: 3000 });
+    await page.waitForSelector('#tidyRomm button:text-is("Connect again")', { timeout: 3000 });
+  } },
+  { name: 'Library: Games keeps quiet of RomM until games were filed, with Connect RomM in More', screen: 'tidy', mock: { folded: true, tidy: { ...tidy, games: { ...tidy.games, romm: 'off' } } }, run: async (page) => {
+    await tidyTab(page, 'Games');
+    await page.waitForSelector('#tidyPlatforms', { timeout: 5000 });
+    if (await page.locator('#tidyRomm').count()) throw new Error('RomM has a line with nothing filed');
+    await page.click('#tidy .tidymore button');
+    await page.click('.tidymoremenu [role=menuitem]:text-is("Connect RomM")', { timeout: 3000 });
+    await page.waitForFunction(() => window.__MOCK.rommAsked === 1, null, { timeout: 3000 });
   } },
   // BIOS by console: complete, some, or missing where its games need one; more are added from a zip or a folder picked here.
   { name: 'Library: Games says which consoles have their BIOS files, and adds more', screen: 'tidy', mock: { folded: true, tidy: gamesBiosTidy, tidyEvents: { 'games bios': [{ type: 'ok', text: '3 BIOS files added' }, { type: 'result', action: 'bios', ok: true, added: 3 }] } }, run: async (page) => {

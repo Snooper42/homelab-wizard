@@ -43,7 +43,7 @@ var OnlyOnHost = []string{
 	"UpgradeCheck",
 	"RunSetup", "RunSetupChoice",
 	"PrintFinances", "TryFinances", "FinancesBank", "FinancesConnectBank", "FinancesReadBank", "FinancesTurnOffBank",
-	"TidyChooseFiles", "TidyChooseBios", "TidyPickFolder", "TidyPickMediaFolder", "TidyReveal", "TidyStaged", "TidyUnstage",
+	"TidyChooseFiles", "TidyChooseBios", "TidyConnectRomm", "TidyPickFolder", "TidyPickMediaFolder", "TidyReveal", "TidyStaged", "TidyUnstage",
 	// The Obsidian vaults' card on Syncthing's and CouchDB's pages, and its Accept: a
 	// device joins the vaults at the host (rule 6's spirit).
 	"Notes", "AcceptNotesDevice", "AddNotesVault",

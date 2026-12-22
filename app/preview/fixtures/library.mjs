@@ -102,6 +102,7 @@ const gamesTidy = (last, extra = {}) => ({ ...tidy, ...extra, games: { ...tidy.g
 const gamesToFile = gamesTidy({ scan: tidyRun('scan', 1, gamesStand({ ...gamesPlan, look: [{ why: 'Another has its name already', n: 2, paths: ['roms/gba/Kirby/Kirby.zip', 'roms/gba/Old/Kirby.zip'] }] })) });
 const gamesFiled = gamesTidy({ scan: tidyRun('scan', 2, gamesStand(gamesPlan)), file: tidyRun('file', 1, gamesStand({ applied: true, filed: 212, can_undo: true })) },
   { activity: [...tidy.activity, { at: tidyAt(1), kind: 'games', text: 'Games filed for RomM', sub: '212 games · Undo puts them back', action: 'file' }] });
+const gamesUnseen = { ...gamesFiled, games: { ...gamesFiled.games, romm: 'off' } };
 const gamesOld = { ...gamesFiled, games: { ...gamesFiled.games, last: { file: tidyRun('file', 50, gamesFiled.games.last.file.result) } } };
 const gamesCut = gamesTidy({ scan: tidyRun('scan', 1, gamesStand({ cut_off: true })) });
 const gamesBiosTidy = gamesTidy({ scan: tidyRun('scan', 1, gamesStand({ bios: gamesBios })) });
@@ -125,4 +126,4 @@ const arrNeeds = { ...tidy, needs: [
   { path: '/Users/you/Downloads/The.Office.US.S02E04.720p.WEB.mkv', name: 'The.Office.US.S02E04.720p.WEB.mkv', kind: 'tv', why: 'Sonarr says The Office (US)\u00a0S02E03, not The Office US\u00a0S02E04.' },
   { path: '/Users/you/Downloads/Holiday.Clips.2019.mkv', name: 'Holiday.Clips.2019.mkv', kind: 'movies', why: 'Radarr finds no film Holiday Clips\u00a0(2019).' }] };
 
-export { gamesBiosTidy, gamesCut, gamesFiled, gamesNeat, gamesOld, gamesToFile, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, comicsNoTagger, comicsUnchecked, absMatched, absNeeds, absTidy, arrNeeds, mirrorTidyBusy, podsBehind, podsDown, podsUp, podTidy, shrinking, tidy, tidyAt, tidyAway, tidyNow, tidyReview, tidyRun, tidyYesterday };
+export { gamesBiosTidy, gamesCut, gamesFiled, gamesNeat, gamesOld, gamesToFile, gamesUnseen, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, comicsNoTagger, comicsUnchecked, absMatched, absNeeds, absTidy, arrNeeds, mirrorTidyBusy, podsBehind, podsDown, podsUp, podTidy, shrinking, tidy, tidyAt, tidyAway, tidyNow, tidyReview, tidyRun, tidyYesterday };

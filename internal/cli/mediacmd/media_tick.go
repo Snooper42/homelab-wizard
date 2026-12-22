@@ -11,6 +11,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
 	"github.com/Snooper42/homelab-wizard/internal/media"
+	"github.com/Snooper42/homelab-wizard/internal/romm"
 )
 
 // Tidy Up's timetable, run by the agent every minute.
@@ -72,6 +73,7 @@ func (h *Cmd) mediaTick(ctx context.Context) error {
 			errs = append(errs, err)
 		}
 	}
+	_ = romm.Look(ctx, h.Root, env) // what it was owed while it was stopped, or scanning
 	h.restTdarr(ctx, env, home, now)
 	h.rescueStalled(ctx, env, now) // before the rest: a rescued download is no longer pending
 	h.mediaHealth(ctx, env, now)   // while they are up: a resting app says nothing

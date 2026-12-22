@@ -43,6 +43,10 @@ type TidyGames struct {
 	Size int64 `json:"size,omitempty"`
 	// Last is Games' engine's last run of each action (scan, file, undo), as a library's is.
 	Last map[string]media.Run `json:"last,omitempty"`
+	// Romm is whether RomM looks again by itself once games are filed: "on",
+	// "off" (never connected), or "again" (it stopped taking the connection).
+	// None without RomM.
+	Romm string `json:"romm,omitempty"`
 }
 
 // TidyPlatform is one folder under roms/ (RomM's platform slug, "snes", "ps") and its games.

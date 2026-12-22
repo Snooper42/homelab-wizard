@@ -46,6 +46,8 @@ let stoppingElsewhere = '';
 // What was dropped on Library, or chosen with Choose files…, waiting for Organize (app/tidydrop.go).
 let staged: app.TidyStaged[] = [];
 let stagedHeard = false;
+// Connect RomM: whether its page is open waiting for the yes, and which press that was.
+let rommWaits = false, rommAsk = 0;
 function hearStaged() {
   // On the mirror and the web page nothing waits: what's dropped or chosen is the host window's own (app/tidydrop.go).
   if (stagedHeard || remote()) return;
@@ -74,6 +76,13 @@ function draw() {
       // The host's own window: its file picker, what waits there, its file manager, its folder pickers (companion.OnlyOnHost).
       choose: onHost ? undefined : () => Promise.resolve(go().TidyChooseFiles()).then((s) => { staged = s || []; draw(); }, showError),
       addBios: onHost ? undefined : (zip: boolean) => { Promise.resolve(go().TidyChooseBios(zip)).then((picked) => { if (picked) run('games', 'bios', ['chosen', '--apply']); }, showError); },
+      rommWaits,
+      connectRomm: onHost ? undefined : () => {
+        const mine = ++rommAsk;
+        rommWaits = true; draw();
+        Promise.resolve(go().TidyConnectRomm()).then((nd) => { if (mine === rommAsk) tidyData.set(nd); }, (e) => { if (mine === rommAsk) showError(e); })
+          .finally(() => { if (mine === rommAsk) { rommWaits = false; draw(); } });
+      },
       unstage: onHost ? undefined : (id: string) => Promise.resolve(go().TidyUnstage(id)).then((s) => { staged = s || []; draw(); }, showError),
       organize: (kind: string, ids: string[]) => run('inbox', 'organize', [kind, ...ids, '--apply']),
       stopElsewhere: (lock) => {

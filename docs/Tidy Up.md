@@ -155,7 +155,7 @@ The scan writes only its record (`~/.homelab-media/comics.json`): where each wou
 
 ## The download apps
 
-**Games:** once RomM's folder is there (`games/roms` on the media drive), a finished download that is a game goes in its platform's folder, under its own name (`(USA)` and `[!]` stay). What it is comes from the file itself, not its name; only a compressed disc (`.chd`, `.cso`, `.pbp`) needs its name or folder to say the console. A game in several files (a `.cue` and its `.bin`, an `.m3u` and its discs, a game and its updates) goes in whole, as its folder. Nothing in the games folder is ever replaced: the same game again goes to the Trash, and a different one by the same name waits in *Needs a look*, as does a download with saves or BIOS files in it, or with one loose part of a set. **Undo** puts it back whole. RomM shows it after its next scan. Not filed: a loose `.bin`, `.cue` or `.m3u`, `.rar` and `.7z`, and a disc nothing says the console of.
+**Games:** once RomM's folder is there (`games/roms` on the media drive), a finished download that is a game goes in its platform's folder, under its own name (`(USA)` and `[!]` stay). What it is comes from the file itself, not its name; only a compressed disc (`.chd`, `.cso`, `.pbp`) needs its name or folder to say the console. A game in several files (a `.cue` and its `.bin`, an `.m3u` and its discs, a game and its updates) goes in whole, as its folder. Nothing in the games folder is ever replaced: the same game again goes to the Trash, and a different one by the same name waits in *Needs a look*, as does a download with saves or BIOS files in it, or with one loose part of a set. **Undo** puts it back whole. RomM shows it after its next scan, which Library starts once RomM is connected (below). Not filed: a loose `.bin`, `.cue` or `.m3u`, `.rar` and `.7z`, and a disc nothing says the console of.
 
 **Games on the drive** (`homelab media games`): RomM reads a folder inside a platform as one game, so `roms/gba/Mario/` with nine games in it shows as one game called *Mario*.
 
@@ -164,12 +164,15 @@ The scan writes only its record (`~/.homelab-media/comics.json`): where each wou
 | `scan` | What filing would move, and what needs a person, with why. Changes nothing |
 | `file --apply` | Lifts each game out into its platform's folder, asked first. A game in several files stays together, in a folder of its name. Without `--apply`, a preview |
 | `undo --apply` | Puts back what the last filing moved, one filing at a time |
+| `connect` | Connects RomM, so it looks again by itself |
 | `bios` | Which consoles with games have their BIOS files |
 | `bios <folder or zip> --apply` | Copies in the ones those consoles lack. Without `--apply`, a preview |
 
 File names never change and nothing is replaced or thrown away. A game with a save beside it stays with its save, as emulators find one by the other; a game whose name is taken, a disc with a file missing, and a game outside any console's folder are listed and left. Every move is written down first, in `games/.romm-filing/filed-*.tsv`: a pulled drive loses nothing, and the next filing first puts right the game it cut off. Undo reads only those records, never a `moves.tsv` another script left there. Filing and Undo run on the Mac only.
 
 In Library › Games, one line says how many there are to file, and **Preview** lists them by console with **File** under the list; filed, the line has **Undo** for a day, then *Recently done* has it. The agent runs the scan once a day while the drive is there, and **More › Check again** runs it now. With every game in place there is no line.
+
+**RomM looks again by itself.** *Connect RomM* (on the line under what was filed, in **More**, or `homelab media games connect`) opens RomM's own page, where someone who may run tasks there says yes. RomM (5.x) then gives a token that can start a scan and nothing else, kept in `.env` as `ROMM_SCAN_TOKEN`; no password is asked for. After a filing, an Undo, games from Downloads, or added BIOS files, RomM is asked for its quick scan. One that is stopped or scanning is asked again at the agent's next turn. RomM knows a moved game by its contents, so it keeps its place there, saves included. To disconnect, delete *Homelab Wizard* in RomM and empty the setting.
 
 **BIOS files** go in `games/bios/`, in a folder named as the console's games are. A file is known by its SHA-1 and size, from RomM's own list (`games_known_bios.py`), never by its name. For a console whose files are versions of one thing (PlayStation, PlayStation 2, Saturn), any one is enough. *BIOS missing* is said only where the games need one. Adding copies: nothing is replaced or moved, each copy is checked once written, and what you picked stays where it is. No BIOS file comes with the app or is fetched by it.
 

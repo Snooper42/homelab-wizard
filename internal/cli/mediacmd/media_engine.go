@@ -94,6 +94,7 @@ func (h *Cmd) mediaEngine(ctx context.Context, kind, action string, args []strin
 	if action != "status" {
 		h.noteMediaRun(kind, run, f.apply, lock)
 	}
+	h.tellRomm(ctx, kind, run, warn)
 	return err
 }
 

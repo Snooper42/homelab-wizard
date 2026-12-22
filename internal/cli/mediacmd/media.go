@@ -33,7 +33,8 @@ const mediaUsage = `homelab media: Library, your music, books, films, TV, and au
                   matched, Comic Vine's details written in), undo [--apply], status
       games       scan (what filing would move; changes nothing), file [--apply] (into the
                   folders RomM reads), undo [--apply] (the last filing), status,
-                  bios [PATH... --apply] (which consoles have theirs; from a folder or zip)
+                  bios [PATH... --apply] (which consoles have theirs; from a folder or zip),
+                  connect (RomM, so it shows what's filed by itself)
   homelab media inbox [--apply]            file what's finished downloading in Downloads
   homelab media inbox undo <id>            put one download What I did today filed back where it was
   homelab media inbox name <path> movie "<title>" [<year>]
@@ -112,6 +113,9 @@ func (h *Cmd) Media(ctx context.Context, args []string) error {
 	}
 	if len(args) < 2 {
 		return fmt.Errorf("homelab media %s <%s>", args[0], strings.Join(media.Actions(args[0]), "|"))
+	}
+	if args[0] == "games" && args[1] == "connect" {
+		return h.connectRomm(ctx)
 	}
 	return h.mediaEngine(ctx, args[0], args[1], args[2:])
 }

@@ -91,6 +91,19 @@ function FilingLine({ g, filed, job, act }: { g: GamesNow | null; filed: number;
   return row && <section class="setgroup" id="tidyGamesFiling"><div class="setbox">{row}</div></section>;
 }
 
+/** RomM's own line, only while it wants something: to be connected (once games were filed, or it dropped the connection), or a yes on its page. */
+function RommLine({ d, filed, act }: { d: library.TidyUp; filed: number; act: TidyActions }) {
+  const romm = d.games?.romm;
+  if (!romm || romm === 'on' || (romm === 'off' && !filed && !act.rommWaits)) return null;
+  const again = romm === 'again';
+  return (
+    <section class="setgroup" id="tidyRomm"><div class="setbox">
+      <BoxRow lead={<LibIcon kind="games" />} name={<strong>{act.rommWaits ? 'Say yes in RomM' : again ? 'RomM is disconnected' : "RomM hasn't looked yet"}</strong>}
+        end={!act.connectRomm ? <OnHost /> : <button type="button" class="btn small" title={act.rommWaits ? "Opens RomM's page again" : 'RomM then shows filed games by itself. It opens to ask you once.'} onClick={act.connectRomm}>{act.rommWaits ? 'Open again' : again ? 'Connect again' : 'Connect RomM'}</button>} />
+    </div></section>
+  );
+}
+
 export function GamesTab({ d, job, act }: { d: library.TidyUp; job: TidyJob | null; act: TidyActions }) {
   const g = d.games;
   if (!g) return null;
@@ -104,6 +117,7 @@ export function GamesTab({ d, job, act }: { d: library.TidyUp; job: TidyJob | nu
           {(platforms.length > 0 || now) && (
             <div class="tidyfolds">
               <FilingLine g={now} filed={filed} job={job} act={act} />
+              <RommLine d={d} filed={filed} act={act} />
               {look.length > 0 && <Fold id="tidyGamesLook" kind="tidyneeds" head="Needs a look" sub={count(look.reduce((t, l) => t + l.n, 0), 'file')}>
                 {look.map((l) => <FoldRow key={l.why} lead={<LibIcon kind="games" />} name={l.why} sub={<span title={l.paths.join('\n')}>{l.paths[0]}{l.n > 1 ? ` and ${count(l.n - 1, 'more', 'more')}` : ''}</span>} />)}
               </Fold>}

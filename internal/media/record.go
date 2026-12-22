@@ -45,6 +45,11 @@ type Record struct {
 	InboxSeen string `json:"inboxSeen,omitempty"`
 	// DuplicatiPaused: the media lock paused Duplicati, so it resumes it.
 	DuplicatiPaused bool `json:"duplicatiPaused,omitempty"`
+	// RommOwed: games changed places since RomM last looked, so it is asked
+	// to look again, now or at the agent's next turn. RommRefused: it no
+	// longer takes the token, and is not asked again until it's connected anew.
+	RommOwed    bool `json:"rommOwed,omitempty"`
+	RommRefused bool `json:"rommRefused,omitempty"`
 	// TdarrUsed is when a job last needed Tdarr: it rests only once that is
 	// a while ago. TdarrResting: Tidy Up stopped it (data/stopped.json says
 	// "tidy"), to start it again for a job. TdarrLeftUp: someone started it
