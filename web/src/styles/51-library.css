@@ -56,7 +56,7 @@
 #tidy .tidyshrinkdot { width:8px; height:8px; border-radius:50%; background:var(--cat-7); flex:none; margin-left:4px; }
 #tidy .tidyshrinkstrip .tidypace .seg { margin:0; }
 #tidy .tidyalbums:has(.seg) .tidyalbumsbar { justify-content:space-between; align-items:center; gap:12px; }
-#tidy .tidyfilmtable .tidytr { grid-template-columns:28px minmax(0, 1fr) 64px 84px; }
+#tidy .tidyfilmtable .tidytr { grid-template-columns:28px minmax(0, 1fr) 64px 84px 84px; }
 #tidy .tidytvtable .tidytr { grid-template-columns:28px minmax(0, 1fr) 96px 110px 84px; }
 #tidy :is(.tidyfilmtable, .tidytvtable) .tidytr:not(.tidythead) { height:38px; }
 #tidy :is(.tidyfilmtable, .tidytvtable) .tidythumb { width:20px; height:30px; border-radius:3px; object-fit:cover; }
@@ -106,8 +106,9 @@
 #tidy .tidyswapsteps li.done { background:var(--accent); }
 #tidy .tidyswapsteps li.now { box-shadow:inset 0 0 0 1px var(--accent); }
 @media (forced-colors: active) { #tidy .tidyswapsteps li { border:1px solid CanvasText; } #tidy .tidyswapsteps li.done { forced-color-adjust:none; background:Highlight; } }
-#tidy .tidyalbumsbar .tidygenre { width:auto; max-width:55%; margin:0; padding:5px 8px; border:1px solid var(--line-strong); border-radius:8px; background:var(--panel); color:var(--text); font:inherit; font-size:13px; }
-#tidy .tidyalbums:has(.tidygenre) .tidyalbumsbar { justify-content:space-between; align-items:center; gap:12px; }
+#tidy .tidyalbumsbar :is(.tidygenre, .tidyshow) { flex:0 1 auto; width:auto; max-width:220px; min-width:0; margin:0; padding:5px 8px; border:1px solid var(--line-strong); border-radius:8px; background:var(--panel); color:var(--text); font:inherit; font-size:13px; }
+#tidy .tidyalbumsbar:has(.tidygenre, .tidyshow) { justify-content:flex-start; align-items:center; gap:8px; }
+#tidy .tidyalbumsbar:has(.tidygenre, .tidyshow) .catfind { margin-left:auto; }
 /* On a phone: room under the sections' dropdown, and what's shrinking on a line of its own over its buttons. */
 @media (max-width: 700px) {
   #tidy .tidytabs { margin:0 0 14px; }
@@ -137,11 +138,30 @@
 .tidyitemfiles li > span:first-child { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .tidyitemfiles li > .muted { flex:none; font-variant-numeric:tabular-nums; }
 .tidyitemfiles .tidyitemdir { font-weight:600; }
+#tidyItem p.warn { margin:0 0 12px; }
+.tidyitemgaps { list-style:none; margin:0 0 12px; padding:4px 12px; border:1px solid var(--line); border-radius:10px; font-size:13px; }
+.tidyitemgaps li { display:flex; justify-content:space-between; gap:12px; padding:7px 0; }
+.tidyitemgaps li + li { border-top:1px solid var(--line); }
+.tidyitemgaps .warn { text-align:right; }
+/* Room for the buttons under both lists. */
+.tidyitemgaps { max-height:calc(16vh / var(--zoom, 1)); overflow:auto; }
+.tidyitemgaps ~ .tidyitemfiles { max-height:calc(24vh / var(--zoom, 1)); }
 #tidyItem .actions { margin:16px 0 0; }
 .tidyitemall { margin:10px 0 0; }
 @media (max-width: 700px) {
   html.companion #tidy .tidytable .tidytr.opens { height:52px; }
   #tidy .tidytr > .wide { display:none; }
+  /* Its menus side by side, the search under them. */
+  #tidy .tidyalbumsbar:has(.tidygenre, .tidyshow) { flex-wrap:wrap; }
+  #tidy .tidyalbumsbar :is(.tidygenre, .tidyshow) { flex:1 1 40%; max-width:none; min-height:40px; }
+  #tidy .tidyalbumsbar:has(.tidygenre, .tidyshow) .catfind { flex:1 1 100%; max-width:none; margin:0; }
+  /* A show's and a podcast's names have the room: seasons go, and a podcast's episodes and size. */
+  #tidy .tidytvtable .tidytr { grid-template-columns:28px minmax(0, 1fr) 88px 60px; gap:8px; }
+  #tidy .tidypodcasttable .tidytr { grid-template-columns:28px minmax(0, 1fr) 104px; gap:10px; }
+  #tidy .tidytvtable .tidytr > :nth-child(3), #tidy .tidypodcasttable .tidytr > :is(:nth-child(3), :nth-child(4)) { display:none; }
+  /* A film's name first: its year goes, its picture and size stay. */
+  #tidy .tidyfilmtable .tidytr { grid-template-columns:28px minmax(0, 1fr) 72px 68px; gap:10px; }
+  #tidy .tidyfilmtable .tidytr > :nth-child(3) { display:none; }
   #tidy .tidytable:has(.wide) .tidytr { grid-template-columns:28px minmax(0, 1fr) 76px; }
   #tidy .tidygametable .tidytable .tidytr { grid-template-columns:28px minmax(0, 1fr); }
   #tidy .tidytr > .t[data-by]::after { content:attr(data-by); display:block; overflow:hidden; text-overflow:ellipsis; font-size:12px; font-weight:400; color:var(--muted); }
@@ -172,3 +192,33 @@
   #tidySendBook .boxend select { flex:1; min-width:0; max-width:none; font-size:16px; }
   .tidysendtrack { width:100%; }
 }
+/* The front page's search: what each library has, two finds a row, in the libraries' own card. */
+#tidy .tidylibs .tidyfound { padding:4px 0 8px; }
+#tidy .tidyfound section + section { margin-top:14px; }
+#tidy .tidyfound h3 { display:flex; align-items:center; gap:8px; margin:0 0 4px; font-size:13px; font-weight:600; }
+#tidy .tidyfound h3 .tidyicon { width:22px; height:22px; border-radius:6px; margin:0; }
+#tidy .tidyfound h3 .tidyicon svg { width:13px; height:13px; }
+#tidy .tidyfound h3 .linkbtn { margin-left:auto; font-weight:400; }
+#tidy .tidyfound ul { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); column-gap:24px; }
+#tidy .tidyfound li button { all:unset; box-sizing:border-box; display:flex; align-items:center; gap:10px; width:100%; min-height:44px; padding:4px 8px; border-radius:8px; cursor:pointer; }
+#tidy .tidyfound li button:hover { background:var(--sunken); }
+#tidy .tidyfound li button:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+#tidy .tidyfound .tidythumb { flex:none; width:32px; height:32px; }
+#tidy .tidyfound li button > span:last-child { min-width:0; display:flex; flex-direction:column; }
+#tidy .tidyfound li :is(strong, .muted) { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#tidy .tidyfound li strong { font-size:13px; font-weight:500; }
+#tidy .tidyfound li .muted { font-size:12px; }
+#tidy .tidyfound > p { margin:8px 0 0; font-size:13px; }
+#tidy .tidyfound > p:empty { display:none; }
+@media (max-width: 760px) { #tidy .tidyfound ul { grid-template-columns:minmax(0, 1fr); } }
+#tidy .tidylibs .catfind { background:var(--sunken); border-color:var(--line-strong); padding:5px 10px; }
+@media (max-width: 480px) { #tidy .tidylibs .catfind { width:12em; } }
+/* New: a row of covers, all one height (an album's is square), sliding when there are more than fit. */
+#tidy .tidynew ul { list-style:none; display:flex; gap:14px; margin:10px -4px 8px; padding:3px 4px; overflow-x:auto; scrollbar-width:none; }
+#tidy .tidynew ul::-webkit-scrollbar { display:none; }
+#tidy .tidynew li { flex:none; width:72px; }
+#tidy .tidynew li:is(.music, .audiobooks) { width:108px; }
+#tidy .tidynew button { display:block; width:100%; min-height:0; padding:0; border:0; background:none; box-shadow:none; color:inherit; font:inherit; font-size:12px; text-align:left; cursor:pointer; }
+#tidy .tidynew img { display:block; width:100%; height:108px; object-fit:cover; border-radius:6px; background:var(--sunken); }
+#tidy .tidynew button:hover img { filter:brightness(1.08); }
+#tidy .tidynew span { display:block; margin-top:6px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--muted); line-height:16px; }

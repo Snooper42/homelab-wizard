@@ -3,6 +3,7 @@ import { BudgetsWidget } from './widgets/Budgets';
 import { ThisMonthWidget } from './widgets/ThisMonth';
 import type { ComponentChildren } from 'preact';
 import { CheckingWidget } from './widgets/Checking';
+import { MonthBillsWidget } from './widgets/MonthBills';
 import { MoneyFlowWidget, SpendingWidget } from './widgets/Flow';
 import { PaycheckWidget } from './widgets/Paycheck';
 import { RenewingWidget } from './widgets/Subscriptions';
@@ -34,7 +35,7 @@ import { AccountPage } from './Account';
 import { AccountRow, AccountsPage } from './Accounts';
 import { setCategories } from './hues';
 import { type Running } from './homelab';
-import { Reports } from './Reports';
+import { Reports, showReport } from './Reports';
 import { showTransactions, Transactions } from './Transactions';
 import { openOn, Pay, Recurring, type SaveSettings } from './Lists';
 import { cardOf, daysBetween, dayShort, isoDay, type Lookup, lookup, setCurrency } from './money';
@@ -204,10 +205,10 @@ function FinancesScreen({ v, ledger, error, retry, tab, setTab, sel, pick, setSi
         page: <Calendar key={may(freshAt)} v={v} L={L} ledger={ledger} edit={may(editAs)} /> },
       transactions: { page: <Transactions sync={may(sync)} v={v} L={L} ledger={ledger} edit={may(editAs)} readReceipt={ro ? readReceipt : undefined} saveLedger={may(saveLedger)} keep={may(keep)} logos={may(!phone)} bank={may(!phone && !mirrored())} bankAgain={bankAgain} back={back} summary={may(compact)} /> },
       budgets: { page: <div class="fin"><div class="fx-board"><ThisMonthWidget v={v} ledger={ledger} /><BudgetsWidget v={v} edit={may(() => edit('budgets'))} show={(category, month) => toTx({ category, month })} /></div></div> },
-      reports: { cards: <TrendWidget v={v} ledger={ledger} openDay={(day) => { showDay(day); setTab('calendar'); }} openAccount={openAccount} />,
-        page: <Reports v={v} ledger={ledger} exportFile={exportFile} open={toTx} flow={!compact && <MoneyFlowWidget v={v} L={L} ledger={ledger} edit={may(editAs)} />} /> },
-      recurring: { cards: <><RenewingWidget v={v} L={L} edit={editAs} all={() => { openOn('subscriptions'); fresh(); }} /><SpendingWidget v={v} L={L} openKind={(f) => { openOn(f); fresh(); }} /></>,
-        page: <Recurring key={may(freshAt)} v={v} L={L} edit={may(edit)} keep={may(keep)} running={running} fromWallos={may(fromWallos)} /> },
+      // The report first; one account's balance, looked back at, under its figures and flow.
+      reports: { page: <Reports lookBack={<TrendWidget v={v} ledger={ledger} openDay={(day) => { showDay(day); setTab('calendar'); }} openAccount={openAccount} />} v={v} ledger={ledger} exportFile={exportFile} open={toTx} flow={!compact && <MoneyFlowWidget v={v} L={L} ledger={ledger} edit={may(editAs)} />} /> },
+      recurring: { cards: <><MonthBillsWidget v={v} /><RenewingWidget v={v} L={L} edit={editAs} all={() => { openOn('subscriptions'); fresh(); }} /><SpendingWidget v={v} L={L} openKind={(f) => { openOn(f); fresh(); }} /></>,
+        page: <>{compact && <PageCards><MonthBillsWidget v={v} /></PageCards>}<Recurring key={may(freshAt)} v={v} L={L} edit={may(edit)} keep={may(keep)} running={running} fromWallos={may(fromWallos)} /></> },
       pay: { cards: <PaycheckWidget v={v} L={L} sel={Math.max(0, sel)} edit={editAs} update={(id) => edit('balances', id)} />,
         page: <Pay v={v} L={L} edit={may(edit)} saveSettings={may(saveSettings)} keep={may(keep)} calendar={may(calendar)} tryChange={may(() => edit('whatif'))} /> },
       account: { page: <AccountPage v={v} L={L} ledger={ledger} id={id} done={() => setTab('accounts')} edit={may(() => edit('account', id))} update={may(() => edit('balances', id))} toTx={toTx} editTx={may(editAs)} saveLedger={may(saveLedger)} keep={may(keep)} /> },
@@ -219,14 +220,15 @@ function FinancesScreen({ v, ledger, error, retry, tab, setTab, sel, pick, setSi
       collection: { page: <CollectionPage v={v} open={(id) => setTab('card:' + id)} edit={may((id: string) => edit('card', id))} read={readCardPicture} update={may(updatePrices)} /> },
       card: { page: <CardPage v={v} id={id} done={() => setTab('collection')} edit={may(() => edit('card', id))} read={readCardPicture} prices={readCardPrices} /> },
       overview: { page: <Overview v={v} L={L} ledger={ledger} sel={sel} pick={pick} setSince={may(setSince)} keep={may(keep)} saveLedger={may(saveLedger)} add={may((w: What, k?: string) => edit(w, undefined, k))} edit={may(editAs)}
-        openWorth={() => setTab('worth')} openInvestments={() => setTab('investments')} openGoals={() => setTab('goals')} openSubscriptions={() => { openOn('subscriptions'); setTab('recurring'); }} openRecurring={openRecurring}
+        openWorth={() => setTab('worth')} openInvestments={() => setTab('investments')} openGoals={() => setTab('goals')} openLastMonth={() => { showReport('last'); setTab('reports'); }} openSubscriptions={() => { openOn('subscriptions'); setTab('recurring'); }} openRecurring={openRecurring}
         openTransactions={() => toTx({})} openBudgets={may(compact ? undefined : () => setTab('budgets'))} showIn={toTx} openCalendar={openCalendar} openPay={() => setTab('pay')} openAccount={openAccount} phone={compact} /> },
     };
     const at = pages[tab.startsWith('account:') ? 'account' : tab.startsWith('card:') ? 'card' : tab];
     const p = at && !(ro && at.look === false) ? at : pages.overview;
     return <>{!compact && !ro && p.cards && <PageCards>{p.cards}</PageCards>}{p.page}</>;
   };
-  const addBtn = <button class="btn fx-primary" onClick={() => edit(what)} disabled={!v} title={what === 'transaction' ? 'Add a transaction (N)' : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>{label}</button>;
+  // A phone's says Add alone, beside the title; what it adds is its name to a screen reader, and the page it is on.
+  const addBtn = <button class="btn fx-primary" aria-label={compact ? label : undefined} onClick={() => edit(what)} disabled={!v} title={what === 'transaction' ? 'Add a transaction (N)' : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>{compact ? label.split(' ')[0] : label}</button>;
   const addSplit = <div class="toolbar fx-addsplit">{addBtn}<MenuButton cls="btn fx-primary fx-addmore" disabled={!v} menuLabel="Add and more"
               title="Add something else, update balances, or export"
               label={null}

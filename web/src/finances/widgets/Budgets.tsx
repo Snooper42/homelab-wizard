@@ -2,10 +2,10 @@ import { useState } from 'preact/hooks';
 import { Empty } from '../../parts/Empty';
 import { Row, Rows } from '../../parts/Row';
 import { Amount } from '../ui/Amount';
-import { Widget } from '../ui/Widget';
+import { IconButton, Widget } from '../ui/Widget';
 import { Mark } from '../Mark';
 import { iconOf } from '../Transactions';
-import { daysBetween, dayShort, money } from '../money';
+import { daysBetween, dayShort, money, monthName } from '../money';
 import { categoryHue } from '../hues';
 
 /** How a budget stands: over, ahead of its pace, or fine. */
@@ -17,14 +17,35 @@ export const toWatch = (b: finance.BudgetNow): boolean => budgetTone(b) !== '' |
 export function BudgetsWidget({ v, edit, only, open, title = 'Budgets', span = 'all', show }: { v: finance.View; edit?: () => void; only?: (b: finance.BudgetNow) => boolean; open?: () => void; title?: string; span?: 1 | 2 | 'all';
   /** Shows a budget's transactions: its category, in its month (a budget a paycheck, every month). */
   show?: (category: string, month?: string) => void }) {
-  const list = (v.budgets || []).filter(only || (() => true));
+  // The month looked at, by how many back; this one opens. A month before is the budgets as they are now.
+  const months = only ? [] : v.budgetMonths || [];
+  const [back, setBack] = useState(0);
+  const past = back > 0 ? months[back] : undefined;
+  const month = past || months[0];
+  const nameOf = (m: string) => monthName(m + '-01') + (m.slice(0, 4) === v.today.slice(0, 4) ? '' : ' ' + m.slice(0, 4));
+  const list = ((past ? past.budgets : v.budgets) || []).filter(only || (() => true));
   // Everything else: this month's spending no budget covers, on the whole list only; its categories a click away.
-  const rest = !only && list.length && v.unbudgeted && v.unbudgeted.spent > 0.005 ? v.unbudgeted : null;
+  const others = past ? past.unbudgeted : v.unbudgeted;
+  const rest = !only && list.length && others && others.spent > 0.005 ? others : null;
   const [restOpen, setRestOpen] = useState(false);
   if (only && !list.length) return null;
   return (
     <Widget title={title} span={span} kind="fx-budgets" open={open} openLabel="Open Budgets"
-      actions={edit && <button type="button" class="small" onClick={edit}>{v.budgets?.length ? 'Edit budgets' : 'Set budgets'}</button>}>
+      actions={(months.length > 1 || edit) && <>
+        {months.length > 1 && <span class="fx-budgetmonth" role="group" aria-label="Month">
+          <IconButton icon="prev" label="The month before" disabled={!months[back + 1]} onClick={() => setBack(back + 1)} />
+          <span aria-live="polite" title={past ? 'Against your budgets as they are now' : undefined}>{nameOf(month.month)}</span>
+          <IconButton icon="next" label="The month after" disabled={!back} onClick={() => setBack(back - 1)} />
+        </span>}
+        {edit && <button type="button" class="small" onClick={edit}>{v.budgets?.length ? 'Edit budgets' : 'Set budgets'}</button>}
+      </>}>
+      {month && list.length > 1 && <div class="fx-budgetall">
+        <span class="grow"><strong>All budgets</strong> <span class="fx-keep">{money(month.spent)} of {money(month.amount)}</span></span>
+        <span class={'fx-budgetleft' + (month.spent > month.amount + 0.005 ? ' fx-out' : '')}>{month.spent > month.amount + 0.005 ? <>{money(month.spent - month.amount)} over</> : <><Amount value={month.amount - month.spent} form="full" /> left</>}</span>
+        <span class={'fx-budgetbar' + (month.spent > month.amount + 0.005 ? ' out' : '')} role="img" aria-label={`All budgets: ${money(month.spent)} spent of ${money(month.amount)}`}>
+          <span style={{ width: `${month.amount > 0 ? Math.min(100, Math.max(0, (month.spent / month.amount) * 100)) : 100}%` }} />
+        </span>
+      </div>}
       {list.length ? <Rows kind="fx-rows">
         {list.map((b) => {
           const tone = budgetTone(b);
@@ -39,20 +60,20 @@ export function BudgetsWidget({ v, edit, only, open, title = 'Budgets', span = '
           return <Row key={b.category} lead={<Mark kind={icon} type={icon} name={b.category} hue={hue} />} title={b.category}
             // Its parts break apart on a narrow card, never inside one ("$200.00 / of $150.00").
             sub={<>
-              <span class="fx-keep">{b.per === 'paycheck' ? 'This pay period' : 'This month'}, to {dayShort(b.last)}</span>
-              {' · '}<span class="fx-keep">{money(b.spent)} of {money(b.amount)}</span>
+              {b.per === 'paycheck' && past ? <><span class="fx-keep">{dayShort(b.start)} to {dayShort(b.last)}</span>{' · '}</> : !past && <><span class="fx-keep">{b.per === 'paycheck' ? 'This pay period' : 'This month'}, to {dayShort(b.last)}</span>{' · '}</>}
+              <span class="fx-keep">{money(b.spent)} of {money(b.amount)}</span>
               {!!b.rolled && <>{' '}<span class="fx-keep fx-rolled">({b.rolled > 0 ? 'with' : 'less'} {money(Math.abs(b.rolled))} rolled over)</span></>}
             </>}
             when={<span class={'fx-budgetleft' + (tone ? ' fx-' + tone : '')}>{b.left < 0 ? <>{money(-b.left)} over</> : <><Amount value={b.left} form="full" /> left</>}{daily && <span class="fx-budgetday">{daily}</span>}</span>} whenPlain
-            onOpen={show && (() => show(b.category, b.per === 'paycheck' ? undefined : b.start.slice(0, 7)))} openLabel={show ? 'see its transactions' : undefined}>
+            onOpen={show && (() => show(b.category, past ? past.month : b.per === 'paycheck' ? undefined : b.start.slice(0, 7)))} openLabel={show ? 'see its transactions' : undefined}>
             <span class={'fx-budgetbar' + (tone ? ' ' + tone : '')} role="img" aria-label={`${b.category}: ${money(b.spent)} spent of ${money(b.amount)}${tone === 'warn' ? ', ahead of an even pace' : ''}`}>
               <span style={{ width: `${share}%` }} />
-              <i style={{ left: `${pace}%` }} />
+              {!past && <i style={{ left: `${pace}%` }} />}
             </span>
           </Row>;
         })}
         {rest && <Row lead={<Mark kind="other" type="other" name="Everything else" hue={categoryHue('Everything else', v.categories)} />} title="Everything else"
-          sub={<span class="fx-keep">This month, to {dayShort(rest.last)}</span>}
+          sub={past ? undefined : <span class="fx-keep">This month, to {dayShort(rest.last)}</span>}
           when={<span class="fx-budgetleft"><Amount value={rest.spent} form="full" /> spent</span>} whenPlain
           onOpen={() => setRestOpen(!restOpen)} pressed={restOpen} openLabel="its categories" />}
         {rest && restOpen && rest.categories.map((c) => {

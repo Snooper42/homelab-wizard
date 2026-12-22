@@ -85,6 +85,9 @@ type View struct {
 	// Unbudgeted is this month's spending in what no budget covers, with
 	// budgets set (Budgets' Everything else).
 	Unbudgeted *BudgetRest `json:"unbudgeted,omitempty"`
+	// BudgetMonths are this month and those before it, back to the ledger's
+	// first or a year, as the budgets are now.
+	BudgetMonths []BudgetMonth `json:"budgetMonths,omitempty"`
 	// BudgetIdeas are budgets made from what was spent: each spending
 	// group's average a month lately, rounded up to ten (budgetIdeas).
 	BudgetIdeas []Budget `json:"budgetIdeas,omitempty"`

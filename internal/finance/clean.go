@@ -191,24 +191,41 @@ func (c *cleaner) cleanQuiet() error {
 	return nil
 }
 
-// cleanRules keeps each payee's name once (and once as a start): a newer
-// rule replaces the older, whatever its capitals.
+// cleanRules keeps each payee's name once (and once as a start, and once
+// for each amounts and account): a newer rule replaces the older, whatever
+// its capitals. One for an account that is gone goes with it, never on to
+// every account.
 func (c *cleaner) cleanRules() error {
 	p := c.p
-	if len(p.Rules) > maxRules {
-		return fmt.Errorf("%d rules: at most %d", len(p.Rules), maxRules)
+	all := p.AllRules()
+	if len(all) > maxRules {
+		return fmt.Errorf("%d rules: at most %d", len(all), maxRules)
 	}
 	var rules []Rule
 	at := map[string]int{}
-	for _, r := range p.Rules {
+	for _, r := range all {
 		r.Match, r.Payee, r.Category = strings.TrimSpace(r.Match), strings.TrimSpace(r.Payee), strings.TrimSpace(r.Category)
 		if r.Match == "" || len([]rune(r.Match)) > 100 || len([]rune(r.Payee)) > 100 || len([]rune(r.Category)) > 100 {
 			return fmt.Errorf("a rule needs the payee's name as it comes in, up to 100 letters: %q", r.Match)
 		}
-		if r.Payee == "" && r.Category == "" {
-			return fmt.Errorf("the rule for %s does nothing: give it a name or a category", r.Match)
+		if of := tags([]string{r.Tag}); len(of) == 1 {
+			r.Tag = of[0]
+		} else {
+			r.Tag = ""
 		}
-		k := strings.ToLower(r.Match)
+		if len([]rune(r.Tag)) > 100 {
+			return fmt.Errorf("the rule for %s: its tag is over 100 letters", r.Match)
+		}
+		if r.Payee == "" && r.Category == "" && r.Tag == "" {
+			return fmt.Errorf("the rule for %s does nothing: give it a name, a category or a tag", r.Match)
+		}
+		if r.Min < 0 || r.Max < 0 || math.IsNaN(r.Min+r.Max) || math.IsInf(r.Min+r.Max, 0) || r.Max > 0 && r.Max < r.Min {
+			return fmt.Errorf("the rule for %s: its amounts go from the least to the most", r.Match)
+		}
+		if r.Account != "" && !slices.ContainsFunc(p.Accounts, func(a Account) bool { return a.ID == r.Account }) {
+			continue
+		}
+		k := fmt.Sprintf("%s\x00%g\x00%g\x00%s", strings.ToLower(r.Match), r.Min, r.Max, r.Account)
 		if r.Prefix {
 			k += "\x00…"
 		}
@@ -223,7 +240,14 @@ func (c *cleaner) cleanRules() error {
 		at[k] = len(rules)
 		rules = append(rules, r)
 	}
-	p.Rules = rules
+	p.Rules, p.NarrowRules = nil, nil
+	for _, r := range rules {
+		if r.limits() > 0 || r.Tag != "" {
+			p.NarrowRules = append(p.NarrowRules, r)
+		} else {
+			p.Rules = append(p.Rules, r)
+		}
+	}
 	return nil
 }
 

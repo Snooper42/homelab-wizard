@@ -5,7 +5,7 @@ import { allPayments, currencySign, dayShort, money, signOf, todayISO } from '..
 import { taxTags } from '../reportData';
 import { siteFor } from '../sites';
 import { paysBill } from '../guessCategory';
-import { paidDays, plannedFor, ruleMatches, withLearned } from '../importData';
+import { paidDays, plannedFor, allRules, ruleFor, withRules, withLearned } from '../importData';
 import { ReceiptView, TxMark } from '../Transactions';
 import { AccountSelect, Actions, BrandPick, type EditProps, Field, MoneyField, OwnLogo, asDataURL, categories, cents, held, input, money2, named, num, takeDay, tick, useSaving, withLogo, hadLogo } from './shared';
 
@@ -147,10 +147,15 @@ export function TransactionForm(props: EditProps) {
   const [start, setStart] = useState<string | null>(null);
   const scopeNow = scope || (startsOld(payee.trim()) ? 'start' : 'only');
   const startNow = start ?? (startsOld(payee.trim()) ? payee.trim() : oldPayee);
-  const ruleNow = { match: scopeNow === 'start' ? startNow.trim() : oldPayee, prefix: scopeNow === 'start' || undefined };
+  // Only for some amounts (Costco's gas, not its groceries): this one's, until typed.
+  const [sized, setSized] = useState(false);
+  const [least, setLeast] = useState(t ? cents(Math.abs(t.amount)) : '');
+  const [most, setMost] = useState(t ? cents(Math.abs(t.amount)) : '');
+  const ruleNow: finance.Rule = { match: scopeNow === 'start' ? startNow.trim() : oldPayee, prefix: scopeNow === 'start' || undefined, ...(sized ? { min: num(least) || undefined, max: num(most) || undefined } : {}) };
+  const kind = (r: finance.Rule) => JSON.stringify([r.match.trim().toLowerCase(), !!r.prefix, r.min || 0, r.max || 0, r.account || '']);
   // The ones already in that it is for, changed too unless unticked: the name, and the category, whatever it was.
   const [applyIn, setApplyIn] = useState(true);
-  const ruled = (q: finance.Transaction) => !q.to && q.id !== t?.id && !!q.payee && ruleMatches(ruleNow, q.payee);
+  const ruled = (q: finance.Transaction) => !q.to && q.id !== t?.id && !!q.payee && (ruleFor([...(plan.narrowRules || []).filter((r) => kind(r) !== kind(ruleNow)), ruleNow], q) === ruleNow);
   const inCount = always && canAlways ? (ledger?.transactions || []).filter(ruled).length : 0;
   // What it looks like it pays: payee, amount, day and account as typed, a day the ledger has not paid already.
   const others = (ledger?.transactions || []).filter((q) => q.id !== t?.id);
@@ -171,7 +176,7 @@ export function TransactionForm(props: EditProps) {
   const keepLedger = async (list: finance.Transaction[], rules?: finance.Rule[]) => {
     setSaving(true);
     // An image picked or got for the payee, and a rule, go into the plan first; the transaction is kept only once it is.
-    let next = rules ? { ...plan, rules } : plan;
+    let next = rules ? withRules(plan, rules) : plan;
     if (img !== hadImg && way !== 'move' && payee.trim()) next = { ...next, ...withLogo(next, imgKey(), img, openedKey.current, hadImg) };
     if (next !== plan && !(await props.save(next))) { setSaving(false); return; }
     const ok = await props.saveLedger!({ ...(ledger || { transactions: [] }), transactions: list });
@@ -198,6 +203,7 @@ export function TransactionForm(props: EditProps) {
     const same = (q: finance.Transaction) => !q.to && !!q.payee && q.payee.toLowerCase() === (next.payee || '').toLowerCase();
     if (always && canAlways && !ruleNow.match) { setProblem('Type the words the names start with.'); return; }
     const rule: finance.Rule | undefined = always && canAlways ? { ...ruleNow, payee: next.payee && next.payee.toLowerCase() !== oldPayee.toLowerCase() ? next.payee : undefined, category: next.category || undefined } : undefined;
+    if (rule && rule.max && rule.max < (rule.min || 0)) { setProblem('The first amount is over the second.'); return; }
     if (rule && !rule.prefix) delete rule.prefix;
     const list = (ledger?.transactions || [])
       .map((q) => (rule && applyIn && ruled(q) ? { ...q, payee: rule.payee || q.payee, category: q.splits?.length ? q.category : rule.category || q.category } : q))
@@ -205,8 +211,7 @@ export function TransactionForm(props: EditProps) {
       .map((q) => (logoPicked.current && next.payee && same(q) ? { ...q, institution: next.institution } : q));
     const at = list.findIndex((q) => q.id === t?.id);
     if (at >= 0) list[at] = next; else list.push(next);
-    const kind = (r: finance.Rule) => r.match.trim().toLowerCase() + (r.prefix ? ' …' : '');
-    keepLedger(list, rule ? [...(plan.rules || []).filter((r) => kind(r) !== kind(rule)), rule] : undefined);
+    keepLedger(list, rule ? [...allRules(plan).filter((r) => kind(r) !== kind(rule)), rule] : undefined);
   };
   const remove = () => keepLedger((ledger?.transactions || []).filter((q) => q.id !== t?.id));
   return (
@@ -240,6 +245,8 @@ export function TransactionForm(props: EditProps) {
         <label class="fcheckbox"><input type="radio" name="rulescope" checked={scopeNow === 'only'} onClick={() => setScope('only')} /> Only “{oldPayee}”</label>
         <label class="fcheckbox"><input type="radio" name="rulescope" checked={scopeNow === 'start'} onClick={() => setScope('start')} /> Any name starting with</label>
         <input aria-label="Names starting with" value={startNow} disabled={scopeNow !== 'start'} onInput={(e) => { setStart((e.target as HTMLInputElement).value); setScope('start'); }} />
+        <span class="rulesize"><label class="fcheckbox"><input type="checkbox" checked={sized} onClick={tick(setSized)} /> Only from</label>
+          <input class="amt" aria-label="The least it is for" inputmode="decimal" value={least} disabled={!sized} onInput={input(setLeast)} /> to <input class="amt" aria-label="The most it is for" inputmode="decimal" value={most} disabled={!sized} onInput={input(setMost)} /></span>
         {inCount > 0 && <label class="fcheckbox"><input type="checkbox" checked={applyIn} onClick={tick(setApplyIn)} /> Also change the {inCount === 1 ? 'one' : inCount} already in</label>}
       </div>}
       {renamesToo > 0 && !(always && canAlways) && <label class="fcheckbox renameall"><input type="checkbox" checked={renameAll} onClick={tick(setRenameAll)} /> Rename {renamesToo === 1 ? 'the other transaction' : `the ${renamesToo} other transactions`} from “{oldPayee}” too, and ones imported later</label>}

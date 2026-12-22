@@ -5,6 +5,22 @@ import { finances, ledger, moneyIn, movedIn, paidCards, ratedLoans, since } from
 import { acctForm, finAdd, finCardPage, finTab, flowTypical } from '../fixtures/steps-finances.mjs';
 
 export const financesBillsSmokes = [
+  // This month's bills: what is paid and what is still to come, of the plan's payments; on a phone too.
+  ...[false, true].map((phone) => ({ name: `Finances: this month's bills, paid and still to come${phone ? ', on a phone' : ''}`, screen: 'finances', ...(phone && { phone: ['companion', 'finances', 'can-change'] }), run: async (page) => {
+    if (phone) {
+      // The page's top is the title and its buttons on one line, over the menu.
+      const [h1, add] = await page.evaluate(() => ['#finRoot h1', '#finRoot .fx-addsplit > .btn'].map((q) => { const r = document.querySelector(q).getBoundingClientRect(); return { top: r.top, bottom: r.bottom, right: r.right }; }));
+      if (add.top > h1.bottom || add.right > 390) throw new Error(`Add is not beside the title: ${JSON.stringify([h1, add])}`);
+      if ((await page.getAttribute('#finRoot .fx-addsplit > .btn', 'aria-label')) !== 'Add a transaction') throw new Error('Add does not say what it adds');
+    }
+    await finTab(page, phone ? 'Recurring' : 'Bills & paychecks', { timeout: 5000 });
+    const card = page.locator('.fx-monthbills');
+    await card.waitFor({ timeout: 5000 });
+    const text = (await card.innerText()).replace(/\s+/g, ' ');
+    // The preview's October: Verizon, Lumora Pro and the Roth IRA paid; Saturday's groceries left.
+    if (!/October's bills/.test(text) || !/\$200\.00 Still to come, 1 payment/.test(text) || !/\$545\.00 Paid, 3 payments/.test(text)) throw new Error(`reads ${text}`);
+    if ((await card.locator('.fx-budgetbar').getAttribute('aria-label')) !== '73% paid') throw new Error('the bar is not 73%');
+  } })),
   // A form opens at its top with the cursor in its first field; a command's sheet keeps the focus on its first button.
   // What is on the cards and not in this paycheck's bills: said beside Bills left, by card on hover, and gone when nothing is owed.
   { name: 'Finances: what is on the cards already is beside the bills left', screen: 'finances', run: async (page) => {

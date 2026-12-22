@@ -6100,6 +6100,56 @@
    }
   ]
  },
+ "budgetMonths": [
+  {
+   "month": "2026-10",
+   "budgets": [
+    {
+     "category": "Food",
+     "per": "month",
+     "start": "2026-10-01",
+     "last": "2026-10-31",
+     "amount": 600,
+     "spent": 149.85,
+     "left": 450.15,
+     "pace": 580.65
+    },
+    {
+     "category": "Car",
+     "per": "month",
+     "start": "2026-10-01",
+     "last": "2026-10-31",
+     "amount": 300,
+     "spent": 48.2,
+     "left": 251.8,
+     "pace": 290.32
+    },
+    {
+     "category": "Subscriptions",
+     "per": "month",
+     "start": "2026-10-01",
+     "last": "2026-10-31",
+     "amount": 150,
+     "spent": 200,
+     "left": -50,
+     "pace": 145.16
+    }
+   ],
+   "unbudgeted": {
+    "start": "2026-10-01",
+    "last": "2026-10-31",
+    "spent": 95,
+    "categories": [
+     {
+      "category": "Utilities",
+      "spent": 95
+     }
+    ]
+   },
+   "amount": 1050,
+   "spent": 398.05
+  }
+ ],
  "goals": [
   {
    "id": "emergency",

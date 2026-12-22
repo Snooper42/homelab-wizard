@@ -54,6 +54,17 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Warned weeks before a disk fills:** the watchdog keeps each disk's free space once a day, and when one is filling fast enough to be full within two weeks, an alert says which, how fast, and about when, before a full disk can stop the apps or damage their databases.
 - **Gold Tier apps:** `homelab apps` marks the household's core apps (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, Seerr, Sonarr, Radarr, Prowlarr, AdGuard Home, Tailscale, Duplicati) as *gold* and every other as *experimental*, and `homelab apps --gold` lists only the core; `--json` gives each app's `tier`. Nothing is removed.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **Library shows what's new:** the front page has a row of covers from the last month. A film that was only shrunk isn't new.
+- **Find anything in Library:** one search on its front page looks in every library.
+- **Narrow a library further:** films and shows by 4K, 1080p and so on, or videos that won't open; albums missing lyrics; games by console; anything without a cover.
+- **An item's page says more:** a film's picture, length and genre, and which of a show's episodes are missing.
+- **Podcasts have their names on a phone,** and TV shows more of theirs: other columns had taken the room.
+- **Move in from Monarch, Mint or YNAB with one file:** *Import a file* finds every account in it, matches those you have, and joins transfers. Undo takes it all out.
+- **Reports for any dates and any account,** with *What changed* since the time before.
+- **Transactions find more:** by year, by any dates, and by amount (`>100`). Many can be tagged at once, with Undo.
+- **Rules can be narrower:** for some amounts or one account, adding a tag, and changing past transactions too, with Undo.
+- **Budgets for past months,** and the whole month's total at the top.
+- **This month's bills:** Bills & paychecks opens on what they come to, what's paid and what's still to come. In a month's first week, the Dashboard looks back at the last one.
 - **A small calculator on every page:** at the end of Settings' row in the sidebar, or press `=`. It stays open as you move about, and a click copies the answer. Finances' amount fields take a sum too, like `12.50+30`.
 - **No more reference numbers under a payee:** the long number a card's file adds stays out of Transactions; your own notes still show.
 - **Books from Downloads have Undo:** Calibre-Web adds them, converted and repaired for Kindle, without being paused. The download goes to the Trash only once the book is in the library.

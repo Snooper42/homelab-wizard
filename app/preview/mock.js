@@ -48,7 +48,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       return { id: t, title: t, sub: `${seasons} season${seasons === 1 ? '' : 's'}`, seasons, episodes, size, shrink, added, cover: true };
     }
     const [title, year, size, shrink] = tidyFilms[i % tidyFilms.length], t = i < tidyFilms.length ? title : `${title} ${Math.floor(i / tidyFilms.length) + 1}`;
-    return { id: `${t} (${year})`, title: t, sub: year, year, size, shrink, added, cover: i % 7 !== 6 };
+    return { id: `${t} (${year})`, title: t, sub: year, year, size, shrink, added, cover: i % 7 !== 6, quality: ['1080p', '4K', '1080p', '720p', '1080p', '4K', 'SD', '1080p'][i % 8], ...(i === 5 ? { quality: '', unreadable: true } : {}) };
   });
   // Podcasts (a folder each, Audiobookshelf's): episodes, size, and when the newest came (added).
   const tidyShowsHeard = [['The Daily', 412, 9.8e9, 0.4], ['Hardcore History', 71, 14.2e9, 41], ['Radiolab', 238, 6.1e9, 3], ['99% Invisible', 560, 11.7e9, 2], ['Serial', 54, 1.9e9, 210], ['Reply All', 190, 4.4e9, 900], ['Song Exploder', 260, 2.6e9, 6], ['This American Life', 120, 5.3e9, 5]];
@@ -661,12 +661,15 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       const gc = M.tidy?.libraries?.find((l) => l.kind === kind)?.last?.['genre-counts']?.result, names = gc?.each ? [...Object.keys(gc.genres || {}), ...(gc.unplaced ? [''] : [])] : [];
       const genreOf = new Map(all.map((it, i) => [it.id, names[i % names.length]]));
       const genres = names.map((name) => ({ name, count: all.filter((it) => genreOf.get(it.id) === name).length }));
-      const match = all.filter((it) => (!only || (only.startsWith('genre:') ? genreOf.get(it.id) === only.slice(6) : only === 'missing' ? missing.has(it.title) : it.shrink === only)) && (!q || (it.title + ' ' + (it.sub || '')).toLowerCase().includes(q)));
+      const is = (it, w) => (w.startsWith('genre:') ? genreOf.get(it.id) === w.slice(6) : w.startsWith('quality:') ? it.quality === w.slice(8) : w.startsWith('platform:') ? it.id.startsWith(w.slice(9) + '/') : w === 'missing' ? missing.has(it.title) : w === 'nocover' ? !it.cover
+        : w === 'nolyrics' ? !!it.lyricsKnown && (it.lyrics || 0) < it.tracks : w === 'unreadable' ? !!it.unreadable : it.shrink === w);
+      const filters = (kind === 'games' ? [...new Set(all.map((it) => 'platform:' + it.id.split('/')[0]))].sort() : ['quality:4K', 'quality:1080p', 'quality:720p', 'quality:SD', 'nolyrics', 'nocover', 'unreadable']).map((w) => ({ only: w, count: all.filter((it) => is(it, w)).length })).filter((f) => f.count && f.count < all.length);
+      const match = all.filter((it) => (only || '').split('|').every((w) => !w || is(it, w)) && (!q || (it.title + ' ' + (it.sub || '')).toLowerCase().includes(q)));
       const desc = (sortBy || '').startsWith('-'), by = (sortBy || 'added').replace(/^-/, '');
       const key = (it) => (by === 'title' ? it.title.toLowerCase() : by === 'artist' ? (it.artist || it.sub || '').toLowerCase() : by === 'year' ? it.year || '' : by === 'size' ? it.size || 0 : -it.added);
       match.sort((a, b) => { const x = key(a), y = key(b); const c = x < y ? -1 : x > y ? 1 : a.id < b.id ? -1 : 1; return desc ? -c : c; });
       (M.tidyItemCalls ??= []).push([kind, query, sortBy, offset, limit, only || '']);
-      return later({ kind, total: match.length, items: match.slice(offset, offset + limit), ...(names.length ? { genres } : {}) }, M.tidyItemsDelay ?? 40); // a slow first read: M.tidyItemsDelay
+      return later({ kind, total: match.length, items: match.slice(offset, offset + limit), ...(names.length ? { genres } : {}), ...(filters.length ? { filters } : {}) }, M.tidyItemsDelay ?? 40); // a slow first read: M.tidyItemsDelay
     },
     // One item's page (M.tidyItem[id] when a smoke sets its own, or M.tidyItemError): its files as its kind keeps them.
     TidyItem: (kind, id) => {
@@ -677,8 +680,12 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
         : kind === 'tv' ? [1, 2].flatMap((s) => Array.from({ length: 6 }, (_, i) => ({ name: `Season 0${s}/${base} - S0${s}E0${i + 1}.mkv`, size: 1.4e9 })))
         : [{ name: `${base}.${kind === 'books' ? 'epub' : 'mkv'}`, size: kind === 'books' ? 2.1e6 : 18.4e9 }];
       const format = { music: 'FLAC', books: 'EPUB' }[kind] || 'MKV';
-      return later({ id, title: base, added: 0, folder: `/Users/sam/Hobbies/${kind}/${id}`, files, size: files.reduce((t, f) => t + f.size, 0), format, art: window.__tidyCover(kind, id), cover: true, ...(kind === 'music' ? { lyrics: 9 } : {}) });
+      return later({ id, title: base, added: 0, folder: `/Users/sam/Hobbies/${kind}/${id}`, files, size: files.reduce((t, f) => t + f.size, 0), format, art: window.__tidyCover(kind, id), cover: true, ...(kind === 'music' ? { lyrics: 9 } : {}), ...(kind === 'movies' ? { quality: '4K', minutes: 170, genre: 'Crime' } : {}),
+        ...(kind === 'tv' ? { quality: '1080p', genre: 'Drama', missing: [{ season: 1, episodes: [7, 8, 9, 12] }, { season: 0, episodes: [2] }] } : {}) });
     },
+    // What came lately, for the front page's New row: M.tidyNew when a smoke sets its own ([]: nothing new).
+    TidyNewest: () => later(M.tidyNew ?? [['movies', 'Dune: Part Two', '2024'], ['music', 'In Rainbows', 'Radiohead · 2007'], ['books', 'Project Hail Mary', 'Andy Weir'], ['tv', 'Severance', '2 seasons'], ['movies', 'Arrival', '2016'], ['music', 'Blonde', 'Frank Ocean · 2016'], ['books', 'Piranesi', 'Susanna Clarke'], ['movies', 'Heat', '1995'], ['music', 'Kind of Blue', 'Miles Davis · 1959'], ['tv', 'The Bear', '3 seasons'], ['books', 'Circe', 'Madeline Miller'], ['movies', 'Spirited Away', '2001']]
+      .map(([kind, title, sub], i) => ({ kind, item: { id: `${title}`, title, sub, year: '', added: Math.floor(Date.now() / 1000) - i * 90000, cover: true }, art: window.__tidyCover(kind, title) }))),
     TidyItemCovers: (kind, ids) => { (M.tidyCoverCalls ??= []).push([kind, ids]); return later(Object.fromEntries(ids.map((id) => [id, window.__tidyCover(kind, id)]))); },
     // Send a book: who it can go to (M.tidyReaders, or M.noReaders: Calibre-Web not set up for it), each piece kept in M.sentPieces
     // (M.sendFails: the error the next ones answer), and where it is: M.bookStates in turn, then taken.

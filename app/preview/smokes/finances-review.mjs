@@ -1,4 +1,6 @@
 // Finances' smokes: what an import brings, reviewed: taking or fixing a row, Always do this, renames, links to the plan.
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { ledger, moneyIn } from '../fixtures/finances.mjs';
 import { finTab } from '../fixtures/steps-finances.mjs';
@@ -232,15 +234,62 @@ export const financesReviewSmokes = [
     if (await page.isVisible('#finSheet .formerr:has-text("Cancel again")')) await page.click('#finSheet button:text-is("Cancel")');
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
     await page.click('.fx-transactions button:has-text("Manage")'); await page.click('.fx-transactions [role=menuitem]:text-is("Rules (1)")', { timeout: 5000 });
+    await page.click('#finSheet .rulerow[aria-label="Rule for Pine Pest Control"]');
     await page.fill('#finSheet .rulelist input[aria-label="Category for Pine Pest Control"]', 'Home');
     await page.click('#finSheet button:text-is("Save")');
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
     if ((await page.evaluate(() => window.__MOCK.financesSaved?.at(-1)?.rules?.[0]?.category)) !== 'Home') throw new Error('the category changed in the Rules sheet was not kept');
     await page.click('.fx-transactions button:has-text("Manage")'); await page.click('.fx-transactions [role=menuitem]:text-is("Rules (1)")', { timeout: 5000 });
+    await page.click('#finSheet .rulerow[aria-label="Rule for Pine Pest Control"]');
     await page.click('#finSheet .rulelist li button:text-is("Remove")');
     await page.click('#finSheet button:text-is("Save")');
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
     if ((await page.evaluate(() => (window.__MOCK.financesSaved?.at(-1)?.rules || []).length)) !== 0) throw new Error('Remove was not kept');
+  } },
+  // A rule for some amounts, on one account, with a tag: added in the Rules sheet, it says how many already in it would
+  // change, changes those alone, and Undo puts them back. One made from a transaction can be for its amount only.
+  { name: 'Finances: a rule for some amounts and one account changes those already in, with Undo', screen: 'finances', mock: { ledger: { rev: 'r1', transactions: [
+    { id: 'g1', date: '2026-10-20', account: 'chk', amount: -45, payee: 'Costco', category: 'Groceries' },
+    { id: 'g2', date: '2026-10-21', account: 'chk', amount: -52.10, payee: 'Costco', category: 'Groceries', tags: ['trip'] },
+    { id: 'g3', date: '2026-10-22', account: 'chk', amount: -180, payee: 'Costco', category: 'Groceries' },
+    { id: 'g4', date: '2026-10-23', account: 'amex', amount: -45, payee: 'Costco', category: 'Groceries' },
+  ] } }, run: async (page) => {
+    const manage = async (item) => { await page.click('.fx-transactions button:has-text("Manage")'); await page.click(`.fx-transactions [role=menuitem]:text-is("${item}")`, { timeout: 5000 }); };
+    const field = (name) => page.locator('#finSheet .ruleedit label.field').filter({ hasText: new RegExp('^' + name) }).locator('input, select');
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await manage('Rules');
+    await page.click('#finSheet button:text-is("Add a rule")');
+    await field('Payee').fill('Costco');
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet .formerr:has-text("does nothing")', { timeout: 5000 });
+    await field('Amount from').fill('30'); await field('Amount to').fill('60');
+    if (await page.locator('#finSheet .formerr').count()) throw new Error('what was wrong still shows once it is changed');
+    await field('Account').selectOption('chk');
+    await field('Category').fill('Gas'); await field('Add a tag').fill('Car');
+    await page.click('#finSheet .ruleedit label:has-text("Change the 2 already in") input', { timeout: 5000 });
+    if (process.env.SMOKE_SHOTS) { mkdirSync(process.env.SMOKE_SHOTS, { recursive: true }); await page.locator('#finSheet').screenshot({ path: join(process.env.SMOKE_SHOTS, `rule-edit-${await page.evaluate(() => document.documentElement.dataset.theme || 'light')}.png`) }); }
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const plan = await page.evaluate(() => window.__MOCK.financesSaved.at(-1));
+    if (plan.rules?.length || JSON.stringify(plan.narrowRules) !== JSON.stringify([{ match: 'Costco', category: 'Gas', min: 30, max: 60, account: 'chk', tag: 'car' }])) throw new Error(`kept ${JSON.stringify([plan.rules, plan.narrowRules])}`);
+    const said = () => page.evaluate(() => window.__MOCK.ledgerSaved.at(-1).transactions.map((t) => `${t.id} ${t.category} ${(t.tags || []).join('+')}`).join(', '));
+    if ((await said()) !== 'g1 Gas car, g2 Gas trip+car, g3 Groceries , g4 Groceries ') throw new Error('changed: ' + await said());
+    await page.click('#undoNote button:text-is("Undo")', { timeout: 5000 });
+    await page.waitForFunction(() => window.__MOCK.ledgerSaved.length === 2, null, { timeout: 5000 });
+    if ((await said()) !== 'g1 Groceries , g2 Groceries trip, g3 Groceries , g4 Groceries ') throw new Error('put back: ' + await said());
+    await page.click('.fx-txday li:has-text("180.00") button >> nth=0');
+    await page.locator('#finSheet label.field').filter({ hasText: /^Category/ }).locator('input').fill('Electronics');
+    await page.click('#finSheet label:has-text("Always do this for “Costco”") input');
+    await page.click('#finSheet .rulesize label:has-text("Only from") input');
+    await page.fill('#finSheet input[aria-label="The least it is for"]', '150');
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const made = await page.evaluate(() => window.__MOCK.financesSaved.at(-1).narrowRules);
+    if (made?.length !== 2 || JSON.stringify(made[1]) !== JSON.stringify({ match: 'Costco', min: 150, max: 180, category: 'Electronics' })) throw new Error(`made ${JSON.stringify(made)}`);
+    if ((await said()) !== 'g1 Groceries , g2 Groceries trip, g3 Electronics , g4 Groceries ') throw new Error('from the transaction: ' + await said());
+    await manage('Rules (2)');
+    if (process.env.SMOKE_SHOTS) await page.locator('#finSheet').screenshot({ path: join(process.env.SMOKE_SHOTS, `rules-${await page.evaluate(() => document.documentElement.dataset.theme || 'light')}.png`) });
+    if (!(await page.locator('#finSheet .rulerow:has-text("$30.00 to $60.00")').count())) throw new Error('the list does not say when a rule is for');
   } },
   // Only that name: a category given with Always, the name kept, is a rule for that name alone; a name that only starts
   // the same (Corner Cafe Downtown) is left as it was.

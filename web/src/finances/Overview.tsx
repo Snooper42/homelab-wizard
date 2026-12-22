@@ -8,6 +8,7 @@ import { CheckingWidget } from './widgets/Checking';
 import { InvestSummaryWidget } from './widgets/InvestSummary';
 import { LeadWidget } from './widgets/Now';
 import { PricesWidget } from './widgets/Prices';
+import { MonthReviewWidget } from './widgets/MonthReview';
 import { MissingWidget } from './widgets/Missing';
 import { AveragesWidget } from './widgets/Averages';
 import { CashFlowWidget, MoneyFlowWidget, SpendingWidget } from './widgets/Flow';
@@ -57,6 +58,8 @@ export interface OverviewProps {
   /** Opens Investments, and Goals: each a screen of its own. */
   openInvestments?: () => void;
   openGoals?: () => void;
+  /** Opens Reports on the month before this one. */
+  openLastMonth?: () => void;
   /** Shows Recurring's Subscriptions. */
   openSubscriptions?: () => void;
   /** Shows Recurring: a typical month, payment by payment; with a filter, on those payments (Bills, Cards…). */
@@ -108,7 +111,7 @@ function TopPeriod({ bar }: { bar: PeriodBarProps | null }) {
   return null;
 }
 
-export function Overview({ v, L, sel, pick, add, edit, setSince, keep, saveLedger, ledger, openWorth, openInvestments, openGoals, openSubscriptions, openRecurring, openTransactions, openBudgets, openCalendar, openPay, openAccount, showIn, phone }: OverviewProps) {
+export function Overview({ v, L, sel, pick, add, edit, setSince, keep, saveLedger, ledger, openWorth, openInvestments, openGoals, openLastMonth, openSubscriptions, openRecurring, openTransactions, openBudgets, openCalendar, openPay, openAccount, showIn, phone }: OverviewProps) {
   // The period bar: by paycheck (now and the paychecks ahead, the plan's; before now, what happened, from the ledger)
   // or by month (before this one from the ledger, this one so far and then the plan, after it the plan).
   const [by, setByState] = useState<PeriodBy>(readBy);
@@ -152,6 +155,7 @@ export function Overview({ v, L, sel, pick, add, edit, setSince, keep, saveLedge
       {!phone && <TopPeriod bar={bar} />}
       {phone ? <ArrangedBoard phone slots={[
         { id: 'now', title: "Left after this paycheck's bills", width: 'full', node: !phone && <LeadWidget v={v} L={L} sel={p ? picked : 0} open={openPay} /> },
+        { id: 'monthreview', title: 'Last month in review', width: 'full', node: <MonthReviewWidget v={v} ledger={ledger} open={openLastMonth} /> },
         { id: 'since', title: 'Since the balances', width: 'full', node: !!v.since?.length && <SinceWidget v={v} L={L} set={setSince} /> },
         { id: 'missing', title: 'Bills not seen', width: 'full', node: <MissingWidget v={v} L={L} open={openTransactions} ledger={ledger} saveLedger={saveLedger} keep={keep} /> },
         { id: 'prices', title: 'New prices', width: 'full', node: <PricesWidget v={v} L={L} keep={keep} /> },
@@ -180,6 +184,7 @@ export function Overview({ v, L, sel, pick, add, edit, setSince, keep, saveLedge
       ]} />
         : <ArrangedBoard kind="fx-dash" slots={[
         { id: 'review', title: 'To review', width: 'full', node: ledger && saveLedger && <ReviewWidget v={v} L={L} ledger={ledger} save={saveLedger} keep={keep} few={3} all={openTransactions} /> },
+        { id: 'monthreview', title: 'Last month in review', width: 'full', node: <MonthReviewWidget v={v} ledger={ledger} open={openLastMonth} /> },
         { id: 'since', title: 'Since the balances', width: 'full', node: !!v.since?.length && <SinceWidget v={v} L={L} set={setSince} /> },
         { id: 'missing', title: 'Bills not seen', width: 'full', node: <MissingWidget v={v} L={L} open={openTransactions} ledger={ledger} saveLedger={saveLedger} keep={keep} /> },
         { id: 'prices', title: 'New prices', width: 'full', node: <PricesWidget v={v} L={L} keep={keep} /> },

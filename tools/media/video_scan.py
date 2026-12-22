@@ -54,11 +54,14 @@ class VideoScan:
         the file is the size it was then. (bloated paths, bytes, bytes it could free, unreadable)."""
         known = self.state["files"]
         bloated, total, saving, unreadable = [], 0, 0, 0
+        # Those it couldn't open, kept by path so Library can list them; each is tried again every time it is read.
+        shut = set(self.state.get("unreadable") or [])
         with ui.progress(len(files), "Reading") as bar:
             for p in files:
                 key = str(p)
                 rec = known.get(key) or {}
                 size = p.stat().st_size
+                shut.discard(key)
                 if rec.get("status") in trusted and rec.get("size") == size:
                     bar.update(note=p.name)
                     total += size
@@ -72,6 +75,7 @@ class VideoScan:
                     facts = self.probe(p)
                 except RuntimeError as e:
                     unreadable += 1
+                    shut.add(key)
                     ui.to_log("NOTE   %s" % e)
                     bar.update(note=p.name)
                     continue
@@ -87,6 +91,7 @@ class VideoScan:
                 bar.update(note=p.name)
         for gone in [k for k in known if not Path(k).exists()]:
             del known[gone]
+        self.state["unreadable"] = sorted(k for k in shut if Path(k).exists())
         self.save()
         return bloated, total, saving, unreadable
 

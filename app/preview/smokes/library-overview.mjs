@@ -309,6 +309,22 @@ export const libraryOverviewSmokes = [
     const row = await page.$eval('#tidy .tidymusictable .tidytr.opens', (r) => ({ cells: [...r.children].filter((c) => c.checkVisibility()).length, name: r.querySelector('.t').getBoundingClientRect().width, by: r.querySelector('.t').dataset.by, under: getComputedStyle(r.querySelector('.t'), '::after').display }));
     if (row.cells !== 3 || row.name < 180 || !row.by || row.under !== 'block') throw new Error('an album on a phone: ' + JSON.stringify(row));
   } },
+  { name: 'Library: a film’s page says its picture and length, a show’s which episodes are missing', screen: 'tidy', run: async (page) => {
+    await tidyTab(page, 'Movies');
+    await page.locator('#tidy .tidyfilmtable .tidyopen').first().click({ timeout: 5000 });
+    await page.waitForSelector('#tidyItem .tidyitemfacts:has-text("4K · 2 h 50 min · Crime · MKV")', { timeout: 5000 });
+    if (await page.locator('#tidyItem .warn, #tidyItem .tidyitemgaps').count()) throw new Error('a warning on a film with nothing wrong');
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => { window.__MOCK.tidyItem = { 'Dune: Part Two (2024)': { id: 'x', title: 'Dune: Part Two', added: 0, folder: '/x', files: [{ name: 'Dune.mkv', size: 1 }], size: 1, format: 'MKV', unreadable: true } }; });
+    await page.locator('#tidy .tidyfilmtable .tidyopen:text-is("Dune: Part Two")').click();
+    await page.waitForSelector('#tidyItem p.warn:text-is("This video won’t open")', { timeout: 5000 });
+    await page.keyboard.press('Escape');
+    await tidyTab(page, 'TV');
+    await page.locator('#tidy .tidytvtable .tidyopen').first().click({ timeout: 5000 });
+    await page.waitForSelector('#tidyItem .tidyitemgaps li', { timeout: 5000 });
+    const gaps = await page.$$eval('#tidyItem .tidyitemgaps li', (ls) => ls.map((l) => [...l.children].map((c) => c.textContent)));
+    if (JSON.stringify(gaps) !== JSON.stringify([['Season 1', 'Missing 7–9, 12'], ['Specials', 'Missing 2']])) throw new Error(JSON.stringify(gaps));
+  } },
   { name: 'Library: an album opens with its tracks and Navidrome; one that is gone says so', screen: 'tidy', mock: { status: { ...status, apps: [...status.apps.filter((a) => a.id !== 'navidrome'), { id: 'navidrome', name: 'Navidrome', category: 'Media', state: 'running', url: 'http://localhost:4533' }] } }, run: async (page) => {
     await tidyTab(page, 'Music');
     // From the keyboard: the name is a button.
@@ -470,7 +486,7 @@ export const libraryOverviewSmokes = [
   { name: 'Library: Overview opens on the libraries and the drive split by library, with no figures', screen: 'tidy', run: async (page) => {
     await page.waitForSelector('#tidyDrive .storagebar', { timeout: 5000 });
     const order = await page.$$eval('#tidy .tidyfront > *', (es) => es.map((e) => e.id));
-    if (JSON.stringify(order.slice(0, 3)) !== JSON.stringify(['tidyLibraries', 'tidyDrive', 'tidyNeeds'])) throw new Error('the order: ' + JSON.stringify(order));
+    if (JSON.stringify(order.slice(0, 4)) !== JSON.stringify(['tidyLibraries', 'tidyNew', 'tidyDrive', 'tidyNeeds'])) throw new Error('the order: ' + JSON.stringify(order));
     const head = (await page.textContent('#tidyDrive .tidydrivehead')).replace(/\s+/g, ' ').trim();
     if (head !== 'Hobbies2.8 TB of 4.0 TB used') throw new Error('the drive says ' + head);
     const legend = await page.$$eval('#tidyDrive .dlegend li', (ls) => ls.map((l) => l.textContent));
@@ -482,6 +498,50 @@ export const libraryOverviewSmokes = [
     if (await page.locator('#tidy .tidykpis, #tidy .tidykpi, #tidy .ovcard').count()) throw new Error('figures across the top');
     await tidyTab(page, 'Music');
     if (await page.locator('#tidyLibraries, #tidyDrive').count()) throw new Error("Overview's libraries or drive show on Music");
+  } },
+  // New: covers of what came lately, whole and in one row, each opening its page; nothing new, no row.
+  ...[['on the Mac', {}], ['on a phone', { phone: ['companion', 'can-change'], small: true }]].map(([where, { small, ...o }]) => ({
+    name: `Library: the front page shows what is new ${where}`, screen: small ? 'status' : 'tidy', ...o, run: async (page) => {
+      if (small) { await page.setViewportSize({ width: 390, height: 844 }); await page.click('nav button[data-screen="tidy"]', { timeout: 8000 }); }
+      await page.waitForSelector('#tidyNew li img', { state: 'visible', timeout: 5000 });
+      const seen = await page.$eval('#tidyNew ul', (ul) => ({ slides: ul.scrollWidth > ul.clientWidth, tops: new Set([...ul.children].map((l) => Math.round(l.getBoundingClientRect().top))).size, hs: new Set([...ul.children].map((l) => Math.round(l.querySelector('img').getBoundingClientRect().height))).size, n: ul.children.length }));
+      if (seen.n !== 12 || seen.tops !== 1 || seen.hs !== 1 || !seen.slides) throw new Error('not one row of covers, one height: ' + JSON.stringify(seen));
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      if (wide > 0) throw new Error(`the page scrolls sideways by ${wide}`);
+      await page.click('#tidyNew button:has-text("Dune: Part Two")');
+      await page.waitForSelector('#tidyItem:not([hidden]) h2:text-is("Dune: Part Two")', { timeout: 5000 });
+    } })),
+  { name: 'Library: with nothing new, the front page has no New row', screen: 'tidy', mock: { tidyNew: [] }, run: async (page) => {
+    await page.waitForSelector('#tidyDrive .storagebar', { timeout: 5000 });
+    await page.waitForTimeout(150);
+    if (await page.locator('#tidyNew').count()) throw new Error('an empty New row');
+  } },
+  // One search over every library: a find opens its own page, Show all opens that library on the same words, and cleared,
+  // the libraries are back.
+  { name: 'Library: the front page finds a title in every library', screen: 'tidy', mock: { tidyItems: {
+    music: ['Dune', 'Dune Part Two', 'Dune Sketchbook', 'Dune Part Two Deluxe', 'Sand and Dune'].map((t, i) => ({ id: 'Hans Zimmer/' + t, title: t, sub: 'Hans Zimmer · 2021', artist: 'Hans Zimmer', year: '2021', added: i, cover: true })),
+    movies: [{ id: 'Dune (2021)', title: 'Dune', sub: '2021', year: '2021', added: 1, cover: true }, { id: 'Heat (1995)', title: 'Heat', sub: '1995', added: 2 }],
+    tv: [], books: [{ id: 'Frank Herbert/Dune (1)', title: 'Dune', sub: 'Frank Herbert', added: 3 }] } }, run: async (page) => {
+    const box = '#tidyLibraries input[aria-label="Find in every library"]';
+    await page.fill(box, 'dune', { timeout: 5000 });
+    await page.waitForFunction(() => document.querySelector('#tidy .tidyfound')?.getAttribute('aria-busy') === 'false', null, { timeout: 5000 });
+    const found = await page.$$eval('#tidy .tidyfound section', (ss) => ss.map((s) => `${s.querySelector('h3').textContent}: ${s.querySelectorAll('li').length}`));
+    if (JSON.stringify(found) !== JSON.stringify(['MusicShow all 5: 4', 'Movies: 1', 'Books: 1'])) throw new Error('found ' + JSON.stringify(found));
+    if (await page.locator('#tidyLibraries .ovrows').count()) throw new Error('the libraries still show under what was found');
+    await page.click('#tidy .tidyfound section[aria-label="Movies"] li button');
+    await page.waitForSelector('#tidyItem:not([hidden]) h2:text-is("Dune")', { timeout: 5000 });
+    await page.keyboard.press('Escape');
+    await page.fill(box, 'zzzz');
+    await page.waitForSelector('#tidy .tidyfound p:text-is("Nothing matches “zzzz”.")', { timeout: 5000 });
+    await page.press(box, 'Escape');
+    await page.waitForSelector('#tidyLibraries .ovrows li', { timeout: 5000 });
+    if (await page.locator('#tidy .tidyfound').count()) throw new Error('what was found is still there');
+    await page.fill(box, 'dune');
+    await page.click('#tidy .tidyfound section[aria-label="Music"] .linkbtn', { timeout: 5000 });
+    await page.waitForFunction(() => document.querySelector('#tidy .tidymusictable input[type=search]')?.value === 'dune' && document.querySelectorAll('#tidy .tidymusictable .tidytr.opens').length === 5, null, { timeout: 5000 });
+    // Left and come back, Music is whole again.
+    await tidyTab(page, 'Overview'); await tidyTab(page, 'Music');
+    if (await page.inputValue('#tidy .tidymusictable input[type=search]')) throw new Error('the words stayed');
   } },
   // Needs your OK is a queue: a thing's name opens its library; its button still does the thing, and opens nothing.
   { name: 'Library: a name in Needs your OK opens its library, its button runs the job', screen: 'tidy', run: async (page) => {
