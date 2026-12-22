@@ -1,4 +1,5 @@
 import type { ComponentChildren } from 'preact';
+import { useState } from 'preact/hooks';
 import { render } from '../parts/guard';
 import { AppMark } from '../parts/AppMark';
 import { type Crumb, Crumbs } from '../parts/Crumbs';
@@ -34,6 +35,8 @@ export interface StoreHeadProps {
   openURL?: (url: string) => void;
   /** A stack you made: Edit, its sheet (its name, its apps, Remove). */
   edit?: () => void;
+  /** Where it opens, once it's installed: its tailnet or domain address, else this machine's. */
+  address?: string;
   /** What each installed app is doing now (running, stopped), by ID: a dependency's live state. */
   states?: Record<string, string>;
 }
@@ -45,14 +48,39 @@ export function Rich({ text }: { text: string }) {
     : t.startsWith('**') && t.endsWith('**') && t.length > 3 ? <strong key={i}>{t.slice(2, -2)}</strong> : t)}</>;
 }
 
-/** A note's words as a household reads them (the owner, Dec 20): no placeholder address (`https://<TAILSCALE_HOST>:3080`),
- * no example domain (`https://ai.example.com`), the rest as written. The note's own words stay in services/*.md. */
+/** A note's words as a household reads them: no placeholder address (`https://<TAILSCALE_HOST>:3080`) or example domain
+ * (`https://ai.example.com`), the rest as written. The note's own words stay in services/*.md. */
 export function household(text: string): string {
   return text
     .replace(/,?\s*or\s+`[^`]*example\.(com|org)[^`]*`(\s+with a domain)?/gi, '')
-    .replace(/`https?:\/\/<[A-Z_]+>(:\d+)?[^`]*`/g, 'its address')
+    .replace(/`https?:\/\/(?:<[A-Z_]+>|[\w*.-]*\bexample\.(?:com|org))(?::\d+)?(\/[^`]*)?`(\s+in Home mode)?/g, (_, path) => (path && path !== '/' ? `its address, then \`${path}\`` : 'its address'))
+    .replace(/`\*\.example\.(com|org)`/g, 'your domain')
+    .replace(/`(\w[\w.-]*\.)example\.(com|org)`/g, (_, host) => `\`${host}\` on your domain`)
     .replace(/\s{2,}/g, ' ')
     .trim();
+}
+
+/** A command, a setting's name or a folder of the homelab's: Terminal's, not the day to day's. */
+const plumbing = /`[^`]*(\.\/homelab|\.env\b|[A-Z][A-Z0-9]*_[A-Z0-9_]+|\bappdata\/|\bdata\/)[^`]*`/;
+/** A note's list as the page shows it, and what of it goes under Setting it up: asides in brackets that name a command
+ * or a setting go; a line that still does is Setting it up's. */
+export function sorted(lines: string[] = [], bySentence = false): { shown: string[]; setup: string[] } {
+  const shown: string[] = [], setup: string[] = [];
+  for (const line of lines) {
+    const t = household(line).replace(/\s*\(([^()]*)\)/g, (m, inner) => (plumbing.test(inner) ? '' : m));
+    if (!plumbing.test(t)) { shown.push(t); continue; }
+    if (!bySentence) { setup.push(household(line)); continue; }
+    const all = sentences(t);
+    const plain = all.filter((s) => !plumbing.test(s)).join(' ');
+    if (plain) shown.push(plain);
+    setup.push(all.filter((s) => plumbing.test(s)).join(' '));
+  }
+  return { shown, setup };
+}
+const sentences = (text: string) => (text.match(/.+?[.!?](?=\s+[A-Z*`]|$)|.+$/g) || [text]).map((s) => s.trim());
+/** The first n sentences of a text. */
+export function blurb(text: string, n: number): string {
+  return sentences(text).slice(0, n).join(' ');
 }
 
 /** A partner's line, short: up to its first command, setting or folder (`./homelab sso setup`, `OAUTH_CLIENT_ID`,
@@ -76,6 +104,8 @@ export function warningLine(text: string): string {
 }
 
 const money = (n: number) => '$' + (Number.isInteger(n) ? String(n) : n.toFixed(2));
+/** How an app updates, in a word (By hand, Nightly), the rest on hover. */
+const updateWord = (t: string) => (/^Nightly/.test(t) ? 'Nightly' : 'By hand');
 const priced = (n: number | null | undefined): n is number => typeof n === 'number' && Number.isFinite(n);
 
 /** The page's head (#storeHead) and its facts (#storeFacts); the plan sits beside the facts (#storePlan). */
@@ -87,7 +117,23 @@ const depState = (state: string | undefined) => state === 'running' ? 'Running' 
 /** A category's label as the sidebar has it: Media automation, in sentence case. */
 export const catLabel = (id: string, label: string) => (id === 'media-automation' ? 'Media automation' : label);
 
-function Store({ app, set, catalog, icons, notes = [], trail, here = [], open, guide, offers = [], openURL, edit, states = {}, part }: StoreHeadProps & { part: 'head' | 'facts' | 'notes' }) {
+/** What it does: a sentence or two; the rest of the note's words behind More. */
+function About({ lines }: { lines: string[] }) {
+  const [all, setAll] = useState(false);
+  const many = lines.length > 1;
+  const short = many ? lines.slice(0, 4).map((l) => blurb(l, 1)) : lines.map((l) => blurb(l, 2));
+  const more = short.length < lines.length || short.some((l, i) => l !== lines[i]);
+  const show = all ? lines : short;
+  return (
+    <section class="storesection storeabout">
+      <h2>What it does</h2>
+      {many ? <ul>{show.map((p) => <li key={p}><Rich text={p} /></li>)}</ul> : show.map((p) => <p key={p}><Rich text={p} /></p>)}
+      {more && <button type="button" class="linkbtn storemore" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Less' : 'More'}</button>}
+    </section>
+  );
+}
+
+function Store({ app, set, catalog, icons, notes = [], trail, here = [], open, guide, offers = [], openURL, edit, address = '', states = {}, part }: StoreHeadProps & { part: 'head' | 'facts' | 'notes' }) {
   const name = (id: string) => catalog.apps.find((a) => a.id === id)?.name || id;
   if (set) {
     const apps = set.apps.map((id) => catalog.apps.find((a) => a.id === id)).filter(Boolean) as api.App[];
@@ -130,7 +176,7 @@ function Store({ app, set, catalog, icons, notes = [], trail, here = [], open, g
         <div class="who">
           <AppMark id={app.id} name={app.name} icon={icons?.[app.id] || ''} />
           <div>
-            <div class="titlerow"><h1>{app.name}</h1><span class="pill storecat">{cat}</span>{app.kind === 'native' && <span class="pill">Runs natively</span>}</div>
+            <div class="titlerow"><h1>{app.name}</h1><span class="pill storecat">{cat}</span>{app.kind === 'native' && <span class="pill">Runs natively</span>}{states[app.id] && states[app.id] !== 'missing' && <span id="storeState" class={states[app.id] === 'running' ? 'ok' : 'muted'}>{depState(states[app.id])}</span>}</div>
             <p class="lead">{app.description}</p>
           </div>
         </div>
@@ -154,7 +200,9 @@ function Store({ app, set, catalog, icons, notes = [], trail, here = [], open, g
   // updates, its memory, what to know), in place of the To know card.
   if (part === 'facts') {
     const rows: [string, ComponentChildren, string?][] = [];
-    if (app.warning) rows.push(['Before you install', <span title={app.warning !== warningLine(app.warning) ? app.warning : undefined}>{warningLine(app.warning)}</span>, 'warn']);
+    const here = states[app.id] && states[app.id] !== 'missing';
+    if (app.warning) rows.push([here ? 'To know' : 'Before you install', <span title={app.warning !== warningLine(app.warning) ? app.warning : undefined}>{warningLine(app.warning)}</span>, here ? undefined : 'warn']);
+    if (address) rows.push(['Address', <button type="button" class="linkbtn" id="storeAddress" onClick={() => openURL?.(address)}>{address.replace(/^https?:\/\//, '')}</button>]);
     for (const d of needs) rows.push(['Needs', <>{name(d)}<span class="muted"> · </span><span id={d === needs[0] ? 'storeDep' : undefined} class={states[d] === 'running' ? 'ok' : 'muted'}>{depState(states[d])}</span></>]);
     // One row for every partner, the ones you run marked; why each goes with it is on hover, not said again in a note.
     if (goes.length) rows.push(['Goes with', <>{goes.map(([id, why]) => (
@@ -163,8 +211,8 @@ function Store({ app, set, catalog, icons, notes = [], trail, here = [], open, g
         {states[id] && states[id] !== 'missing' && <span class={states[id] === 'running' ? 'ok' : 'muted'}> · {depState(states[id])}</span>}
       </span>
     ))}</>]);
-    if (g.updates) rows.push(['Updates', <Rich text={g.updates} />, 'guidefact']);
-    if (g.memory) rows.push(['Memory', `About ${g.memory >= 1000 ? (g.memory / 1000).toFixed(1).replace(/\.0$/, '') + ' GB' : g.memory + ' MB'} when busy`, 'guidefact']);
+    if (g.updates) rows.push(['Updates', <span title={g.updates.replace(/`/g, '')}>{updateWord(g.updates)}</span>, 'guidefact']);
+    if (g.memory) rows.push(['Memory', <span title="When busy">{`About ${g.memory >= 1000 ? (g.memory / 1000).toFixed(1).replace(/\.0$/, '') + ' GB' : g.memory + ' MB'}`}</span>, 'guidefact']);
     notes.forEach((n, i) => rows.push([i ? '' : 'To know', n, 'aboutnote']));
     if (!rows.length) return null;
     return (
@@ -174,7 +222,9 @@ function Store({ app, set, catalog, icons, notes = [], trail, here = [], open, g
     );
   }
   // What it does without its closing "It replaces Todoist.": the strip under its name says it, with the price.
-  const purpose = (g.purpose || []).map((p) => (mine.length ? p.replace(/\s*It replaces [^.]+\.\s*$/, '') : p)).filter(Boolean);
+  const about = sorted((g.purpose || []).map((p) => (mine.length ? p.replace(/\s*It replaces [^.]+\.\s*$/, '') : p)).filter(Boolean), true);
+  const daily = sorted(g.everyday);
+  const setup = [...(g.setup || []), ...about.setup, ...daily.setup].map(household);
   // Day to day's tips as rows: "**Views:** each project has…" a name on the left, its words on the right.
   const tip = (t: string) => {
     // A tip names its subject first, "**Views:** …", "**Views**: …" or a short
@@ -187,19 +237,12 @@ function Store({ app, set, catalog, icons, notes = [], trail, here = [], open, g
   };
   return (
     <>
-      {purpose.length > 0 && (
-        <section class="storesection storeabout">
-          <h2>What it does</h2>
-          {purpose.length > 1
-            ? <ul>{purpose.map((p) => <li key={p}><Rich text={p} /></li>)}</ul>
-            : purpose.map((p) => <p key={p}><Rich text={household(p)} /></p>)}
-        </section>
-      )}
-      {g.everyday && g.everyday.length > 0 && (
+      {about.shown.length > 0 && <About key={app.id} lines={about.shown} />}
+      {daily.shown.length > 0 && (
         <section class="storesection storeuse">
           <h2>Day to day</h2>
-          <dl class="storetips">{g.everyday.map(tip).map((t) => (
-            <div key={t.k + t.v} class={t.k ? '' : 'plain'}>{t.k && <dt>{t.k}</dt>}<dd><Rich text={household(t.v)} /></dd></div>
+          <dl class="storetips">{daily.shown.map(tip).map((t) => (
+            <div key={t.k + t.v} class={t.k ? '' : 'plain'}>{t.k && <dt>{t.k}</dt>}<dd><Rich text={t.v} /></dd></div>
           ))}</dl>
         </section>
       )}
@@ -214,7 +257,7 @@ function Store({ app, set, catalog, icons, notes = [], trail, here = [], open, g
               return (
               <li key={l.id}><button type="button" class="storeapp" title={line && line.full !== line.short ? line.full.replace(/`/g, '') : undefined} onClick={() => open(l.id!)}>
                 <AppMark id={l.id!} name={l.label} icon={icons?.[l.id!] || ''} small />
-                <span><span class="storeappname"><strong>{name(l.id!)}</strong>{st && st !== 'missing' && <span class={'storeappstate ' + (st === 'running' ? 'ok' : 'muted')}>{depState(st)}</span>}</span>
+                <span><span class="storeappname"><strong>{name(l.id!)}</strong>{st && st !== 'missing' && <span class={'storeappstate ' + (st === 'running' ? 'ok' : 'muted')}>{depState(st)}</span>}{l.sso && <span class="storeappstate muted">SSO</span>}</span>
                   {line && <span class="muted"><Rich text={line.short} /></span>}</span>
               </button></li>
               );
@@ -222,18 +265,18 @@ function Store({ app, set, catalog, icons, notes = [], trail, here = [], open, g
           </ul>
         </section>
       )}
-      {((g.setup && g.setup.length > 0) || (g.ideas && g.ideas.length > 0)) && (
+      {(setup.length > 0 || (g.ideas && g.ideas.length > 0)) && (
         <section class="storesection storedocs">
-          {g.setup && g.setup.length > 0 && (
+          {setup.length > 0 && (
             <details>
               <summary><h2>Setting it up</h2></summary>
-              <ol>{g.setup.map((t) => <li key={t}><Rich text={t} /></li>)}</ol>
+              <ol>{setup.map((t) => <li key={t}><Rich text={t} /></li>)}</ol>
             </details>
           )}
           {g.ideas && g.ideas.length > 0 && (
             <details>
               <summary><h2>Ideas to try</h2></summary>
-              <ul>{g.ideas.map((t) => <li key={t}><Rich text={t} /></li>)}</ul>
+              <ul>{g.ideas.map((t) => <li key={t}><Rich text={household(t)} /></li>)}</ul>
             </details>
           )}
         </section>

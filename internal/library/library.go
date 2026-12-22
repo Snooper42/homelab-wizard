@@ -18,6 +18,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
 	"github.com/Snooper42/homelab-wizard/internal/media"
+	"github.com/Snooper42/homelab-wizard/internal/romm"
 )
 
 // Save keeps settings in the homelab's .env: the desktop app's SaveSettings, or homelab serve's
@@ -196,6 +197,9 @@ func Read(ctx context.Context, root string) (TidyUp, error) {
 	}
 	games := readGames(mediaRoot(env, home))
 	games.Hidden = slices.Contains(hidden, Games)
+	games.Last = rec.Last[Games]
+	games.Romm = romm.State(root, env, rec)
+	games.NotSetUp = games.NotSetUp && len(games.Last) == 0
 	if games.Found {
 		games.Size = sizes[Games].Bytes
 		present[Games] = games.Folder

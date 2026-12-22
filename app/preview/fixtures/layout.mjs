@@ -2,8 +2,8 @@
 import { guides, hoursAgo } from './base.mjs';
 import { alertLogRich, firstSteps, setup, noEngineSteps, dnsOnMac, dnsReached, dnsUnreached, fillingDisks, host, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, notesAsked, notesNone, notesView, pastedRead, runningToo, status, upgrade, usageSeries, watchdog, withOwnStack } from './home.mjs';
 import { finances, insightLedger, ledger as ledgerData, reviewLedger } from './finances.mjs';
-import { openUpdateAllGetting, openUpdateAllRunning, storeGuide, updateAllRunning, updateFour, wiredLinks } from '../smokes/home-add.mjs';
-import { tidy, absMatched, absTidy, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, comicsNoTagger, comicsUnchecked, arrNeeds, mirrorTidyBusy, podsBehind, podsDown, podsUp, tidyAway } from './library.mjs';
+import { openUpdateAllRunning, storeGuide, updateAllRunning, wiredLinks, openUpdateAllGetting, updateFour } from '../smokes/home-add.mjs';
+import { tidy, absMatched, absTidy, gamesBiosTidy, gamesFiled, gamesToFile, gamesUnseen, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, comicsNoTagger, comicsUnchecked, arrNeeds, mirrorTidyBusy, podsBehind, podsDown, podsUp, tidyAway } from './library.mjs';
 import { findApp, installSheet, newStack, pick, settingsPage, stackPage, toStacks, toStatusPart, webSettingsPage } from './steps.mjs';
 import { finTab } from './steps-finances.mjs';
 import { tidyTab } from './steps-library.mjs';
@@ -310,6 +310,11 @@ const layoutScreens = [
   ['Library, a library hidden', 'tidy', async (page) => { await page.waitForSelector('#tidy .tidyhidden', { timeout: 5000 }); },
     { mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'comics' ? { ...l, hidden: true } : l)) } } }],
   ['Library › Games, its platforms open', 'tidy', async (page) => { await tidyTab(page, 'Games'); await page.click('#tidyPlatforms .tidyfoldhead'); await page.waitForSelector('#tidyPlatforms .tidyfoldrows li', { timeout: 3000 }); }],
+  ...[['games to file', gamesToFile, 'to file'], ['games filed', gamesFiled, 'filed']].map(([state, t, w]) => [`Library › Games, ${state}`, 'tidy',
+    async (page) => { await tidyTab(page, 'Games'); await page.waitForSelector(`#tidyGamesFiling :text("${w}")`, { timeout: 5000 }); }, { mock: { folded: true, tidy: t } }]),
+  ['Library › Games, RomM not connected', 'tidy', async (page) => { await tidyTab(page, 'Games'); await page.waitForSelector('#tidyRomm button', { timeout: 5000 }); }, { mock: { folded: true, tidy: gamesUnseen } }],
+  ['Library › Games, its consoles’ BIOS', 'tidy', async (page) => { await tidyTab(page, 'Games'); await page.click('#tidyPlatforms .tidyfoldhead'); await page.waitForSelector('#tidyPlatforms .tidybiosadd', { timeout: 3000 }); }, { mock: { folded: true, tidy: gamesBiosTidy } }],
+  ['Library › Games, what filing would do', 'tidy', async (page) => { await tidyTab(page, 'Games'); await page.click('#tidyGamesFiling button', { timeout: 5000 }); await page.waitForSelector('#tidySheet:not([hidden]) .tidyplangroups', { timeout: 3000 }); }, { mock: { folded: true, tidy: gamesToFile } }],
   ['Library › Games, drive not plugged in', 'tidy', async (page) => { await tidyTab(page, 'Games'); await page.waitForSelector('#tidy .tidystanding', { timeout: 5000 }); },
     { mock: { tidy: { ...tidy, checks: tidy.checks.map((c) => (c.id === 'drive' ? { ...c, ok: false, note: "/Volumes/Hobbies isn't there" } : c)), games: { ...tidy.games, found: false, platforms: [], games: 0 } } } }],
   // Comics (L4): each step, its one row in place; Comic Vine's link back once a check matched something.
@@ -462,6 +467,8 @@ const layoutScreens = [
   ['Home › Backups › restore test failed', 'backups', async (page) => { await page.click('#restoreTest', { timeout: 5000 }); await page.waitForSelector('#backupCopy:visible', { timeout: 5000 }); }, { mock: { homelabFails: { 'restore-test': 'Duplicati is not answering' } } }],
   // An app's Store page (the owner, Dec 20: Open WebUI's head and facts stacked over each other).
   ['Store › Open WebUI', 'status', async (page) => { await findApp(page, 'Open WebUI'); await installSheet(page, 'open-webui'); await page.waitForSelector('#storeNotes .storeworks', { timeout: 5000 }); },
+    { mock: { status: { ...status, apps: status.apps.filter((a) => a.id !== 'open-webui') }, guides: { 'open-webui': storeGuide } } }],
+  ['Store › Open WebUI, installed', 'status', async (page) => { await findApp(page, 'Open WebUI'); await installSheet(page, 'open-webui'); await page.waitForSelector('#storeNotes .storeworks', { timeout: 5000 }); await page.click('#installBtn:not([disabled])', { timeout: 5000 }); await page.waitForSelector('#installClose', { timeout: 8000 }); },
     { mock: { status: { ...status, apps: status.apps.filter((a) => a.id !== 'open-webui') }, guides: { 'open-webui': storeGuide } } }],
 ];
 const layoutSmokes = layoutScreens.flatMap(([label, screen, go, extra]) => [[1280, 800], [1024, 720]].map(([w, h]) => ({

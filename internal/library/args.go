@@ -66,6 +66,9 @@ var (
 	tidyFiledID = regexp.MustCompile(`^[0-9a-f]{12}$`)
 )
 
+// ChosenBios stands for what TidyChooseBios last picked, wherever the page names it.
+const ChosenBios = "chosen"
+
 func screenArgs(kind, action string, args []string, staged func([]string) ([]string, error)) ([]string, error) {
 	var out []string
 	runs := 0
@@ -105,6 +108,13 @@ func screenArgs(kind, action string, args []string, staged func([]string) ([]str
 				return nil, err
 			}
 			return append(append([]string{a}, paths...), out...), nil
+		case kind == "games" && action == "bios" && a == ChosenBios:
+			// The folder or zip just picked on this computer (app's TidyChooseBios): never a path of the page's.
+			paths, err := staged([]string{a})
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, paths...)
 		case kind == "inbox" && NeedsAnswer(action) && i == 0:
 			// Needs a look's answers: the download (one Needs a look listed:
 			// TidyRun checks), then for name what it is, in the person's words.

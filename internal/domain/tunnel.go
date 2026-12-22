@@ -128,12 +128,33 @@ func (c *Cloudflare) SetTunnelIngress(ctx context.Context, t Tunnel, config map[
 type Publication struct {
 	IngressChanged bool
 	DNS            map[string]string // hostname -> created/updated/unchanged
+	// Left are the hostnames whose DNS record the homelab didn't make, with
+	// why: left as they are, and not put in the tunnel.
+	Left []string
 }
 
 // Publish routes hosts through the tunnel to service and points their DNS
-// records at the tunnel.
+// records at the tunnel. A hostname with a record of the household's own is
+// left out whole: neither its record nor the tunnel is changed for it.
 func Publish(ctx context.Context, cf *Cloudflare, t Tunnel, zone string, hosts []string, service string) (Publication, error) {
 	pub := Publication{DNS: map[string]string{}}
+	zoneID, err := cf.ZoneID(ctx, zone)
+	if err != nil {
+		return pub, err
+	}
+	free := make([]string, 0, len(hosts))
+	for _, h := range hosts {
+		records, err := cf.records(ctx, zoneID, h)
+		if err != nil {
+			return pub, err
+		}
+		if why := theirs(records, t.Target()); why != "" {
+			pub.Left = append(pub.Left, h+" "+why)
+			continue
+		}
+		free = append(free, h)
+	}
+	hosts = free
 	config, rules, err := cf.TunnelIngress(ctx, t)
 	if err != nil {
 		return pub, err
@@ -145,14 +166,14 @@ func Publish(ctx context.Context, cf *Cloudflare, t Tunnel, zone string, hosts [
 		}
 	}
 	pub.IngressChanged = changed
-	zoneID, err := cf.ZoneID(ctx, zone)
-	if err != nil {
-		return pub, err
-	}
 	for _, h := range hosts {
-		action, err := cf.UpsertCNAME(ctx, zoneID, h, t.Target())
+		action, why, err := cf.UpsertCNAME(ctx, zoneID, h, t.Target())
 		if err != nil {
 			return pub, err
+		}
+		if action == "left" { // made since it was looked at above
+			pub.Left = append(pub.Left, h+" "+why)
+			continue
 		}
 		pub.DNS[h] = action
 	}
@@ -174,7 +195,8 @@ type Unpublication struct {
 // Unpublish takes hosts back off the internet, undoing only what Publish
 // did: each one's rule in the tunnel that sends it to service, and its
 // CNAME record when that points at this tunnel. A rule someone added for
-// another service, and a record of another kind or pointing elsewhere,
+// another service, and a record someone made by hand (no comment of the
+// homelab's), of another kind or pointing elsewhere,
 // are the household's own and are left (said in Left). The rest of the
 // tunnel's settings are kept. Once its record is gone, the name falls to
 // the home record (*.domain, this machine's address at home), so it
@@ -221,11 +243,21 @@ func Unpublish(ctx context.Context, cf *Cloudflare, t Tunnel, zone string, hosts
 		}
 		if rule := carrier(kept, h); rule != "" && strings.Contains(h, ".") {
 			wild := "*." + h[strings.Index(h, ".")+1:]
-			at, err := cf.pointsAt(ctx, zoneID, wild, t.Target())
+			// Its own record, made by hand and so left, carries it as the
+			// wildcard one would.
+			own, err := cf.pointsAt(ctx, zoneID, h, t.Target())
 			if err != nil {
 				return un, err
 			}
-			if at {
+			at := false
+			if !own {
+				if at, err = cf.pointsAt(ctx, zoneID, wild, t.Target()); err != nil {
+					return un, err
+				}
+			}
+			if own {
+				un.StillPublic = append(un.StillPublic, h+" still opens away from home: its record in Cloudflare DNS points at the tunnel, whose "+rule+" sends it on")
+			} else if at {
 				un.StillPublic = append(un.StillPublic, h+" still opens away from home: "+wild+" in Cloudflare DNS points at the tunnel, and its "+rule+" sends it on")
 			}
 		}

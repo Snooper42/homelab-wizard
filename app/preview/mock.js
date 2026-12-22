@@ -723,6 +723,10 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     TidyStop: () => { M.tidyStopped = true; return later(null); },
     // What waits to be organized (app/tidydrop.go): M.staged; Choose files… adds M.chosen; × takes one off.
     TidyStaged: () => later(M.staged || []),
+    // Add BIOS files…: M.biosPick, false for a picker cancelled.
+    TidyChooseBios: (zip) => { (M.biosAsked ??= []).push(zip); return later(M.biosPick !== false); },
+    // Connect RomM: M.rommSays, how long its yes takes (M.rommWait), or M.rommNo, why it didn't.
+    TidyConnectRomm: () => { M.rommAsked = (M.rommAsked || 0) + 1; return new Promise((ok, no) => setTimeout(() => (M.rommNo ? no(new Error(M.rommNo)) : ok({ ...M.tidy, games: { ...M.tidy.games, romm: 'on' } })), M.rommWait ?? 50)); },
     TidyChooseFiles: () => { M.staged = [...(M.staged || []), ...(M.chosen || [])]; return later(M.staged); },
     TidyUnstage: (id) => { M.staged = (M.staged || []).filter((f) => id && f.id !== id); return later(M.staged); },
     // A job this window didn't start: M.tidyLocks plays what each ask finds (its step and bar); one with no lock ends it.

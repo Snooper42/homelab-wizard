@@ -46,6 +46,8 @@ let stoppingElsewhere = '';
 // What was dropped on Library, or chosen with Choose files…, waiting for Organize (app/tidydrop.go).
 let staged: app.TidyStaged[] = [];
 let stagedHeard = false;
+// Connect RomM: whether its page is open waiting for the yes, and which press that was.
+let rommWaits = false, rommAsk = 0;
 function hearStaged() {
   // On the mirror and the web page nothing waits: what's dropped or chosen is the host window's own (app/tidydrop.go).
   if (stagedHeard || remote()) return;
@@ -73,6 +75,14 @@ function draw() {
       run, stop: (pause?: boolean) => { if (job && !job.ended) { job.stopping = true; job.pause = !!pause; draw(); } go().TidyStop(); },
       // The host's own window: its file picker, what waits there, its file manager, its folder pickers (companion.OnlyOnHost).
       choose: onHost ? undefined : () => Promise.resolve(go().TidyChooseFiles()).then((s) => { staged = s || []; draw(); }, showError),
+      addBios: onHost ? undefined : (zip: boolean) => { Promise.resolve(go().TidyChooseBios(zip)).then((picked) => { if (picked) run('games', 'bios', ['chosen', '--apply']); }, showError); },
+      rommWaits,
+      connectRomm: onHost ? undefined : () => {
+        const mine = ++rommAsk;
+        rommWaits = true; draw();
+        Promise.resolve(go().TidyConnectRomm()).then((nd) => { if (mine === rommAsk) tidyData.set(nd); }, (e) => { if (mine === rommAsk) showError(e); })
+          .finally(() => { if (mine === rommAsk) { rommWaits = false; draw(); } });
+      },
       unstage: onHost ? undefined : (id: string) => Promise.resolve(go().TidyUnstage(id)).then((s) => { staged = s || []; draw(); }, showError),
       organize: (kind: string, ids: string[]) => run('inbox', 'organize', [kind, ...ids, '--apply']),
       stopElsewhere: (lock) => {
@@ -217,6 +227,12 @@ async function run(kind: string, action: string, args: string[] = [], yes = fals
   if (kind === 'books' && action === 'review') { skip.clear(); reviewing = true; await loadReview(); }
   // Stop (not Pause): stopped where it was safe, and the card put away.
   if (job.stopping && !job.pause && !job.ended.ok) job = null;
+  // Games' page says what came of it on its own line, with Undo: a card that only repeats it is put away.
+  if (kind === 'games' && job?.ended?.ok && !job.lines.some((l) => l.tone === 'warn' || l.tone === 'bad') && (action === 'file' || action === 'undo' || (action === 'scan' && job.result?.to_file))) {
+    await Promise.resolve(tidyData.load()).catch(() => {});
+    job = null;
+    return draw();
+  }
   draw();
   tidyData.load();
 }
