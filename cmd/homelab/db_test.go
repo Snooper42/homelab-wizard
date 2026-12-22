@@ -70,3 +70,29 @@ func TestDBUpgradeLeavesTheVolumeWhenTheDatabaseDoesNotStop(t *testing.T) {
 		t.Errorf("the volume was replaced under a database that did not stop:\n%s", log)
 	}
 }
+
+// Without a whole dump there is nothing to load again, so the database isn't
+// touched: neither when the dump fails, nor when it's cut short with no error.
+func TestDBUpgradeWithoutAWholeDumpChangesNothing(t *testing.T) {
+	for _, dump := range []string{"fails", "cut"} {
+		t.Run(dump, func(t *testing.T) {
+			calls := clitest.FakeDocker(t, ghostfolioDB())
+			t.Setenv("FAKE_DUMP", dump)
+			root, _ := clitest.RepoCopy(t, "GHOSTFOLIO_DB_VERSION=17")
+			out, code := homelabCmd(t, root, "", "db", "upgrade", "ghostfolio-db", "--apply")
+			if code == 0 || !strings.Contains(out, "nothing was changed") {
+				t.Fatalf("exit %d:\n%s", code, out)
+			}
+			log := clitest.ReadCalls(t, calls)
+			for _, never := range []string{" stop ", "rm -rf /v", " up --detach"} {
+				if strings.Contains(log, never) {
+					t.Errorf("%q ran with no dump to go back to:\n%s", never, log)
+				}
+			}
+			env, _ := envfile.Load(filepath.Join(root, ".env"))
+			if v, _ := env.Get("GHOSTFOLIO_DB_VERSION"); v != "17" {
+				t.Errorf("GHOSTFOLIO_DB_VERSION = %q", v)
+			}
+		})
+	}
+}

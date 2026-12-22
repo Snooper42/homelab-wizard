@@ -161,6 +161,13 @@ func FakeDockerMain(d string, args []string) int {
 				_ = os.WriteFile(filepath.Join(d, "psql-stdin.sql"), data, 0o644)
 			}
 			fmt.Print(strings.ReplaceAll(os.Getenv("FAKE_PSQL_OUT"), `\n`, "\n"))
+		// FAKE_DUMP: fails (part of a dump, then an error) or cut (part of one, and no error).
+		case has("pg_dumpall") && os.Getenv("FAKE_DUMP") != "":
+			fmt.Print("CREATE ROLE x;\n")
+			if os.Getenv("FAKE_DUMP") == "fails" {
+				fmt.Fprintln(os.Stderr, "pg_dump: error: connection to server was lost")
+				return 1
+			}
 		case has("pg_dumpall"):
 			fmt.Print("CREATE ROLE x;\n-- PostgreSQL database cluster dump complete\n")
 		case has("from pg_database"):
