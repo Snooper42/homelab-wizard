@@ -53,6 +53,10 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Warned weeks before a disk fills:** the watchdog keeps each disk's free space once a day, and when one is filling fast enough to be full within two weeks, an alert says which, how fast, and about when, before a full disk can stop the apps or damage their databases.
 - **Gold Tier apps:** `homelab apps` marks the household's core apps (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, Seerr, Sonarr, Radarr, Prowlarr, AdGuard Home, Tailscale, Duplicati) as *gold* and every other as *experimental*, and `homelab apps --gold` lists only the core; `--json` gives each app's `tier`. Nothing is removed.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **More from the phone:** *Sync now* in Transactions reads your banks at once, and *Try a change* works there too.
+- **Price rises sooner:** a yearly or quarterly subscription's new price is said after one charge, and one that Wallos has at another price can be updated from there.
+- **What's on your cards already:** beside *Bills left*, Finances shows what cards owe that this paycheck doesn't pay, and what would be left with it paid.
+- **Pending charges from your bank:** Transactions shows them at the top, and a card's count in what it owes. Each joins your transactions by itself once it posts.
 - **Games kept by series show one by one in RomM:** Library › Games says how many there are to file. **Preview** lists what goes where, **File** lifts each game out of folders like *Mario* into its console's folder, and **Undo** puts them back. In Terminal: `homelab media games`.
 - **RomM shows filed games by itself:** *Connect RomM* in Library › Games asks once, on RomM's own page, for leave to start a scan. After that, filing, Undo and new BIOS files each have RomM look again. In Terminal: `homelab media games connect`.
 - **Which consoles have their BIOS files:** Library › Games › Platforms says *BIOS complete* or *BIOS missing* by console, and **Add BIOS files** copies the ones RomM knows from a zip or folder you pick.
@@ -170,6 +174,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Duplicati stays on the version the backups were proven with:** its image is pinned (`DUPLICATI_VERSION`, `v2.4.1.1_stable_2026-11-25-ls320`, what `:latest` is today), so the nightly update no longer moves it and a new machine or a rebuild runs the same one. A newer Duplicati is chosen by hand: change the version, `./homelab update duplicati`, then Backups › Test a restore.
 - **Finish setting up says how many are left:** on a phone's Status, the card reads *8 left* instead of *2 of 10 done · 8 left*, as the iPhone's *8 steps left*.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **Logos for subscriptions and payees:** some 640 services, shops, restaurants, airlines, banks and bills have their own logo, in colour, sharp at every size, with nothing fetched. YouTube TV, YouTube Music and Apple One no longer take YouTube's and Apple's, and a person or a plumber whose name is also a brand's keeps their own letter. *Add a payment* opens at once: its logos are drawn as you scroll to them.
 - **Library's big jobs start at the Mac only.** Shrinking, the music swap, a batch of book fixes and filing everything that waits say *Only on the Mac* on a phone, a browser or another computer. Those still look, name and file one download, and stop a job.
 - **To review starts with what needs it most:** a charge well over its usual (which it says), then one with no category, with **Edit** to split it.
 - **Each Finances page has its name at the top,** as Library's do, and one button hides the amounts, at the top right.

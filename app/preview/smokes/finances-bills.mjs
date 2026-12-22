@@ -6,6 +6,22 @@ import { acctForm, finAdd, finCardPage, finTab, flowTypical } from '../fixtures/
 
 export const financesBillsSmokes = [
   // A form opens at its top with the cursor in its first field; a command's sheet keeps the focus on its first button.
+  // What is on the cards and not in this paycheck's bills: said beside Bills left, by card on hover, and gone when nothing is owed.
+  { name: 'Finances: what is on the cards already is beside the bills left', screen: 'finances', run: async (page) => {
+    await page.waitForSelector('#finOnCards', { timeout: 5000 });
+    // Chase Freedom's 1,240.55 and 84.10 pending, with Amex Gold's all paid by the end of the paycheck shown, it isn't said.
+    if (!(await page.textContent('#finOnCards .fx-figure')).includes('−$1,324.65')) throw new Error(await page.textContent('#finOnCards'));
+    await page.click('#finOnCards');
+    const card = page.locator('.fx-working:has-text("Left with those paid too")');
+    await card.waitFor({ timeout: 3000 });
+    const says = (await card.textContent()).replace(/\s+/g, ' ');
+    for (const w of ['Chase Freedom', '−$1,324.65', '−$584.88']) if (!says.includes(w)) throw new Error(`no ${w}: ${says}`);
+    if (says.includes('Amex')) throw new Error('a card paid by then is listed: ' + says);
+  } },
+  { name: 'Finances: nothing on the cards, nothing said of them', screen: 'finances', mock: { finances: { ...finances, plan: { ...finances.plan, accounts: finances.plan.accounts.map((a) => (a.kind === 'card' ? { ...a, balance: 0, pending: 0 } : a)) } } }, run: async (page) => {
+    await page.waitForSelector('#finNow', { timeout: 5000 });
+    if (await page.locator('#finOnCards').count()) throw new Error('it shows with nothing owed');
+  } },
   { name: 'Keyboard: a Finances form opens at its top, the cursor in its first field', screen: 'finances', run: async (page) => {
     await page.setViewportSize({ width: 860, height: 560 });
     await finAdd(page, 'Add a payment', { timeout: 5000 });
@@ -73,6 +89,20 @@ export const financesBillsSmokes = [
     const saved = await page.evaluate(() => window.__MOCK.financesSaved?.[0]);
     const gym = saved?.payments.find((x) => x.name === 'Gym');
     if (!gym || gym.amount !== 40 || gym.schedule.every !== 'month') throw new Error(`saved ${JSON.stringify(gym)}`);
+  } },
+  // The picker's 640 logos held the form back for seconds: only those near the view are drawn, the rest as they come to it.
+  { name: 'Finances: the logo picker draws the logos in view, and the rest as they are scrolled to', screen: 'finances', run: async (page) => {
+    await finAdd(page, 'Add a payment', { timeout: 5000 });
+    const grid = page.locator('#finSheet .brandgrid');
+    await grid.locator('.fmark.logo').first().waitFor({ timeout: 5000 });
+    const tiles = await grid.locator('button').count(), drawn = await grid.locator('.fmark.logo').count();
+    if (tiles < 600 || drawn > 120) throw new Error(`${drawn} of ${tiles} logos drawn at once`);
+    await grid.evaluate((g) => { g.scrollTop = g.scrollHeight / 2; });
+    await page.waitForFunction(() => {
+      const g = document.querySelector('#finSheet .brandgrid'), r = g.getBoundingClientRect();
+      const seen = [...g.querySelectorAll('button[data-brand]')].filter((b) => { const t = b.getBoundingClientRect(); return t.bottom > r.top && t.top < r.bottom; });
+      return seen.length > 4 && seen.every((b) => b.querySelector('.fmark.logo'));
+    }, null, { timeout: 5000 });
   } },
   // Usability task 15, item 3: the logo grid is one Tab stop (arrows inside), after Name and Amount, so Tab reaches Name at once.
   { name: 'Finances: from opening Add a payment, Tab reaches Name in 5 presses or fewer, and the logos by arrow keys', screen: 'finances', run: async (page) => {
@@ -412,10 +442,21 @@ export const financesBillsSmokes = [
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
     if (await page.evaluate(() => window.__MOCK.financesSaved?.length)) throw new Error('Cancel saved the change');
   } },
-  { name: 'The phone: no Try a change, which only the computer can read forward', screen: 'finances', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
+  { name: 'The phone: Try a change reads the plan forward at the homelab, and keeps nothing until asked', screen: 'finances', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await finTab(page, 'Pay', { timeout: 5000 });
+    await page.click('.fx-yearahead button:text-is("Try a change")', { timeout: 5000 });
+    await page.click('#finSheet .finway [role=radio]:text-is("Extra on a debt")', { timeout: 5000 });
+    await page.fill('#finSheet label:has-text("Extra a month") input', '200');
+    await page.waitForFunction(() => window.__MOCK.tried?.length > 0, null, { timeout: 5000 });
+    if (await page.evaluate(() => window.__MOCK.financesSaved?.length)) throw new Error('trying saved it');
+    const wide = await page.evaluate(() => { const p = document.querySelector('#finSheet'); return p.scrollWidth - p.clientWidth; });
+    if (wide > 1) throw new Error(`the sheet scrolls sideways by ${wide}`);
+  } },
+  { name: 'The phone, view only: no Try a change', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...finances, readOnly: true } }, run: async (page) => {
     await finTab(page, 'Pay', { timeout: 5000 });
     await page.waitForSelector('.fx-yearahead', { timeout: 5000 });
-    if (await page.$('.fx-yearahead button:text-is("Try a change")')) throw new Error('a phone offers Try a change');
+    if (await page.$('.fx-yearahead button:text-is("Try a change")')) throw new Error('a phone that may only look can try a change');
   } },
   { name: 'Finances: no year ahead without months read', screen: 'finances', mock: { finances: { ...finances, months: [] } }, run: async (page) => {
     await finTab(page, 'Pay', { timeout: 5000 });
@@ -641,6 +682,13 @@ export const financesBillsSmokes = [
       if (await page.$('.fx-prices')) throw new Error('Keep was not remembered');
     }
   } })),
+  { name: 'Finances: a yearly subscription’s new price is said after one charge', screen: 'finances', mock: { finances: { ...finances,
+    plan: { ...finances.plan, payments: finances.plan.payments.map((x) => (x.id === 'spotify' ? { ...x, amount: 99, schedule: { every: 'year', start: '2024-10-12' } } : x)) },
+    paid: [...(finances.paid || []), { payment: 'spotify', due: '2026-10-12', date: '2026-10-12', amount: 119, planned: 99, transaction: 'x3' }] } }, run: async (page) => {
+    const row = page.locator('.fx-prices li:has-text("is now $119.00, was $99.00")');
+    await row.waitFor({ timeout: 5000 });
+    if ((await row.textContent()).includes('the time before')) throw new Error('says two charges for one');
+  } },
   { name: 'Finances: twice a month on the same day twice says so and is not saved', screen: 'finances', run: async (page) => {
     await finAdd(page, 'Add a payment', { timeout: 5000 });
     await page.fill('#finSheet label:has-text("Name") input', 'Rent');

@@ -116,4 +116,8 @@ const insightLedger = (() => {
 // What the household shares with a member (member.go's memberShared), made up.
 const householdShared = { currency: 'USD', shares: ['bills', 'subscriptions', 'budgets'], bills: [{ name: 'Made-up Power', kind: 'utility', amount: 120, date: '2026-11-20', every: 'month' }], subscriptions: [{ name: 'Made-up Stream', amount: 15.99, every: 'month' }], budgets: [{ category: 'Groceries', amount: 600, spent: 200, left: 400 }] };
 
-export { collected, finances, householdShared, insightLedger, ledger, ledgerMonths, LOGO_FX, logoKeys, logoSheet, moneyIn, movedIn, paidCards, papersMock, ratedLoans, reviewLedger, since, wallosSubs };
+// Pending at the bank (Account.unposted): five on a card, one on checking.
+const financesPending = { ...finances, plan: { ...finances.plan, accounts: finances.plan.accounts.map((a) => (a.name === 'Chase Freedom' ? { ...a, simplefin: 'ACT-2', unposted: [
+  { date: '2026-10-29', amount: -42.1, payee: 'Shell' }, { date: '2026-10-29', amount: -18.4, payee: 'Corner Bakery and a Long Name After It That Goes On' }, { date: '2026-10-28', amount: -64.02, payee: 'Trader Joe’s' }, { date: '2026-10-28', amount: 25, payee: 'Target' }, { date: '2026-10-27', amount: -9.99, payee: 'Netflix' }] }
+  : a.name === 'Chase Checking' ? { ...a, simplefin: 'ACT-1', unposted: [{ date: '2026-10-26', amount: -120, payee: 'City Water' }] } : a)) } };
+export { collected, finances, financesPending, householdShared, insightLedger, ledger, ledgerMonths, LOGO_FX, logoKeys, logoSheet, moneyIn, movedIn, paidCards, papersMock, ratedLoans, reviewLedger, since, wallosSubs };

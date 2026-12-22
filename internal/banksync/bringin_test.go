@@ -150,3 +150,54 @@ func TestTakeBalance(t *testing.T) {
 		t.Error("the plan passed in was changed")
 	}
 }
+
+// What is pending shows on the account and is owed on a card, is never in the ledger, and is gone once it posts,
+// whatever its amount or ID is by then.
+func TestPendingChargesComeAndPost(t *testing.T) {
+	p := plan()
+	p.Accounts[1].SimpleFIN = "B-CARD"
+	typed := finance.Transaction{ID: "typed", Account: "card", Date: "2026-06-13", Amount: -12, Payee: "Lunch"}
+	pend := func(id, day string, amount float64, payee string) simplefin.Transaction {
+		return simplefin.Transaction{ID: id, Date: day, Amount: amount, Payee: payee, Pending: true}
+	}
+	card := simplefin.Account{ID: "B-CARD", Balance: -100, BalanceDate: "2026-06-14", Pending: []simplefin.Transaction{
+		pend("p1", "2026-06-12", -40, "SHELL OIL 0042"), pend("p2", "2026-06-14", -12, "CAFE"), pend("p3", "2026-06-14", 15, "REFUND"), pend("p4", "2026-06-14", 0, "HOLD")}}
+	all := func(string) bool { return true }
+	seen := map[string]string{}
+	p, l, res := bringIn(p, finance.Ledger{Transactions: []finance.Transaction{typed}}, simplefin.Read{Accounts: []simplefin.Account{card}}, all, seen, noon)
+	a := p.Accounts[1]
+	if len(l.Transactions) != 1 || res.Added != 0 || res.Pending != 1 {
+		t.Fatalf("pending got into the ledger: %+v %+v", l.Transactions, res)
+	}
+	// The one typed in already isn't said twice; the refund takes from what is owed.
+	if len(a.Unposted) != 2 || a.Unposted[0].Amount != 15 || a.Unposted[1].Payee != "Shell" || a.Pending != 25 || a.Owed() != 125 {
+		t.Fatalf("%+v pending %v", a.Unposted, a.Pending)
+	}
+	if clean, err := finance.Clean(p); err != nil || len(clean.Accounts[1].Unposted) != 2 {
+		t.Errorf("a save loses them: %v", err)
+	}
+
+	// The same read again that day changes nothing, so nothing is saved.
+	if _, _, res := bringIn(p, l, simplefin.Read{Accounts: []simplefin.Account{card}}, all, seen, noon); res.Pending+res.Balances+res.Added != 0 {
+		t.Errorf("again: %+v", res)
+	}
+
+	// Posted for more (a tip, a full tank), with another ID: once in the ledger, no longer pending.
+	card.Balance, card.BalanceDate, card.Pending = -146, "2026-06-15", nil
+	card.Transactions = []simplefin.Transaction{{ID: "t9", Date: "2026-06-15", Amount: -46, Payee: "SHELL OIL 0042"}}
+	p, l, res = bringIn(p, l, simplefin.Read{Accounts: []simplefin.Account{card}}, all, seen, noon.AddDate(0, 0, 1))
+	if a = p.Accounts[1]; res.Added != 1 || len(l.Transactions) != 2 || len(a.Unposted) != 0 || a.Pending != 0 || a.Owed() != 146 {
+		t.Errorf("posted: %+v, %+v pending %v", res, a.Unposted, a.Pending)
+	}
+
+	// Typed in since the bank's day: what was typed as pending stays, and checking's own balance is never touched by it.
+	p.Accounts[1].Updated, p.Accounts[1].Pending = "2026-06-20", 7
+	card.Pending = []simplefin.Transaction{pend("p5", "2026-06-15", -9, "KIOSK")}
+	p.Accounts[0].Updated = "2026-06-20"
+	was := p.Accounts[0].Balance
+	chk := simplefin.Account{ID: "B-CHK", Balance: 5, BalanceDate: "2026-06-15", Pending: []simplefin.Transaction{pend("p6", "2026-06-15", -30, "CITY WATER")}}
+	p, _, _ = bringIn(p, l, simplefin.Read{Accounts: []simplefin.Account{chk, card}}, all, seen, noon.AddDate(0, 0, 1))
+	if p.Accounts[1].Pending != 7 || len(p.Accounts[1].Unposted) != 1 || p.Accounts[0].Balance != was || p.Accounts[0].Pending != 0 || len(p.Accounts[0].Unposted) != 1 {
+		t.Errorf("typed since: %+v / %+v", p.Accounts[1], p.Accounts[0])
+	}
+}

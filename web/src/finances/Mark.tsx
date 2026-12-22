@@ -168,10 +168,15 @@ const aliases: Record<string, string> = {
   'booking': 'bookingcom', 'hotels': 'hotelscom', 'h and m': 'hm', 'chick fil a': 'chickfila', 'tjs': 'traderjoes', 'trader joes': 'traderjoes',
   'amex': 'americanexpress', 'bofa': 'bankofamerica', 'att': 'atandt', 'hbo': 'max', 'hbo max': 'max', 'prime video': 'amazonprimevideo',
   'prime': 'amazonprime', 'nyt': 'thenewyorktimes', 'ny times': 'thenewyorktimes', 'new york times': 'thenewyorktimes', 'openai': 'chatgpt',
-  'anthropic': 'claude', 'game pass': 'xboxgamepass', 'xbox': 'xboxgamepass', 'psn': 'playstation', 'nintendo': 'nintendoswitch', 'ps plus': 'playstation',
-  'comcast': 'xfinity', 'youtube tv': 'youtube', 'youtube premium': 'youtube', 'amc theatres': 'amc', 'a list': 'amc',
+  'anthropic': 'claude', 'game pass': 'xboxgamepass', 'xbox': 'xboxgamepass', 'psn': 'playstation', 'ps plus': 'playstation',
+  'comcast': 'xfinity', 'youtube premium': 'youtube', 'amc theatres': 'amc', 'a list': 'amc',
   'fid bkg': 'fidelity', 'fidelity investments': 'fidelity', 'florida power': 'fpl', 'florida power and light': 'fpl', 'applecard': 'apple', 'gs bank': 'goldmansachs', 'gsbank': 'goldmansachs', 'royal caribbean international': 'royalcaribbean',
   'plex pass': 'plex', 'mullvad': 'mullvad', 'aws': 'aws', 'digital ocean': 'digitalocean', 'nitro': 'discord', 'docker hub': 'docker',
+  // Subscriptions and shops, as people and statements write them.
+  'yt music': 'youtubemusic', 'espn': 'espnplus', 'discovery plus': 'discoveryplus', 'mgm plus': 'mgmplus', 'amc plus': 'amcplus', 'apple fitness': 'applefitness', 'apple news': 'applenews', 'iheartradio': 'iheart', 'scribd': 'everand',
+  'wsj': 'wallstreetjournal', 'economist': 'economist', 'washington post': 'thewashingtonpost', 'monarch': 'monarch', 'real debrid': 'realdebrid', 'nvidia': 'geforcenow', 'nest aware': 'googlehome', 'orange theory': 'orangetheory', 'ww': 'weightwatchers', 'weight watchers': 'weightwatchers', 'kindle unlimited': 'kindle',
+  'heb': 'heb', 'winn dixie': 'winndixie', 'stop shop': 'stopandshop', 'dollar shave': 'dollarshaveclub', 'dennys': 'dennys', 'popeye': 'popeyes', 'tj maxx': 'tjmaxx', 'tjmaxx': 'tjmaxx', 'ulta': 'ulta', 'dicks': 'dickssportinggoods', 'vs pink': 'victoriassecret', 'jc penney': 'jcpenney',
+  'rcl': 'royalcaribbean', 'rccl': 'royalcaribbean', 'royal carib': 'royalcaribbean', 'ncl': 'norwegiancruise', 'coke': 'cocacola', 'us postal service': 'usps', 'crunch gym': 'crunch', 'home depot': 'thehomedepot', 'sams': 'samsclub',
   // A bank as its card or statement names it.
   'tsp': 'thriftsavingsplan', 'jpmorgan': 'jpmorgan', 'jpmorgan chase': 'chase', 'health equity': 'healthequity', 'capital group': 'americanfunds', 'tasty trade': 'tastytrade', 'm1': 'm1finance',
   'loan depot': 'loandepot', 'penny mac': 'pennymac', 'etrade': 'etrade', 'ibkr': 'interactivebrokers', 't rowe': 'troweprice', 'm and t': 'mtbank', 'cap one': 'capitalone', 'pentagon federal': 'penfed',
@@ -188,8 +193,10 @@ const brandWords = (): [string, string][] => named ??= [
 
 const loose = new Set(['box', 'hey', 'public', 'calm', 'square', 'medium', 'delta', 'shell', 'ea', 'zoom', 'steam', 'notion', 'regal', 'frontier', 'travelers',
   'nationwide', 'gemini', 'kraken', 'regions', 'optimum', 'marcus', 'empower', 'acorns', 'affirm', 'philo', 'cox', 'bp', 'wix', 'starz', 'ring', 'max',
-  'gap', 'subway', 'bookingcom', 'hotelscom']);
-const tails = new Set(['subscription', 'membership', 'plan', 'plus', 'premium', 'pro', 'insurance', 'bank', 'bill', 'account', 'card', 'monthly', 'yearly', 'annual', 'one', 'credit', 'checking', 'savings', 'protect']);
+  'gap', 'subway', 'bookingcom', 'hotelscom', 'ross', 'giant', 'michaels', 'staples', 'enterprise', 'disney', 'carnival', 'factor', 'cursor', 'brilliant', 'nebula', 'dropout',
+  'oura', 'obsidian', 'whoop', 'equinox', 'shudder', 'monarch', 'sprouts', 'speedway', 'bloomberg', 'burlington', 'marshalls', 'puma', 'viki', 'dell', 'hp', 'ups', 'rei', 'arlo', 'perplexity', 'ancestry',
+  'mobil', 'espnplus', 'samsclub', 'weightwatchers', 'economist', 'papertrail', 'dickssportinggoods']);
+const tails = new Set(['subscription', 'membership', 'plan', 'plus', 'premium', 'pro', 'insurance', 'bank', 'bill', 'account', 'card', 'monthly', 'yearly', 'annual', 'one', 'credit', 'checking', 'savings', 'protect', 'core', 'paid', 'standard', 'basic']);
 const alone = (w: string, n: string): boolean => w.startsWith(n) && w.slice(n.length).trim().split(' ').filter(Boolean).every((t) => tails.has(t));
 
 /** A car's model, as people type it, to its make: only a car's name is read for these ("Mazda 3", "CX-5", "F-150"). */
@@ -223,7 +230,8 @@ export function brandOf(institution: string | undefined, name: string | undefine
 }
 
 export const payeeBrand = (institution: string | undefined, payee: string | undefined): string | undefined =>
-  institution === 'none' ? undefined : brandOf(institution, cleanPayee(payee)) || brandOf(undefined, payee);
+  // "Walmart+" as typed is not Walmart: cleaning a payee drops the plus.
+  institution === 'none' ? undefined : (!institution && /\w\+/.test(payee || '') && brandOf(undefined, payee)) || brandOf(institution, cleanPayee(payee)) || brandOf(undefined, payee);
 
 /** Whether a payee is a planned payment's: alike its name, or of its brand ("NETFLIX.COM" and Netflix). */
 export const paysAlike = (payee: string, x: finance.Payment): boolean => {
@@ -267,13 +275,13 @@ export const subTypeName = (t: string): string => subTypes.find(([k]) => k === t
 
 /** The type each brand's subscription mostly is. */
 const brandTypes: Record<string, string> = Object.fromEntries(Object.entries({
-  streaming: 'netflix spotify youtube max paramountplus disneyplus hulu peacock amazonprimevideo appletv applemusic crunchyroll fubotv tidal pandora deezer amazonmusic audible plex twitch amc',
-  software: 'microsoft365 1password bitwarden chatgpt claude duolingo ynab github docker proton',
+  streaming: 'youtubetv youtubemusic espnplus discoveryplus mgmplus amcplus britbox shudder criterion mubi curiositystream nebula dropout viki hidive soundcloud qobuz iheart everand siriusxm showtime starz tubi hbo netflix spotify youtube max paramountplus disneyplus hulu peacock amazonprimevideo appletv applemusic crunchyroll fubotv tidal pandora deezer amazonmusic audible plex twitch amc',
+  software: 'perplexity cursor midjourney figma obsidian notion lastpass dashlane masterclass babbel rosettastone brilliant monarch microsoft365 1password bitwarden chatgpt claude duolingo ynab github docker proton',
   cloud: 'icloud googleone dropbox backblaze tailscale cloudflare hetzner digitalocean aws namecheap porkbun mullvad nordvpn synology ring',
-  gaming: 'xboxgamepass playstation nintendoswitch discord',
-  news: 'thenewyorktimes patreon',
-  fitness: 'peloton strava',
-  food: 'doordash uber',
+  gaming: 'geforcenow applearcade xboxgamepass playstation nintendoswitch discord',
+  news: 'thenewyorktimes wallstreetjournal thewashingtonpost theathletic economist bloomberg theatlantic applenews medium substack patreon',
+  fitness: 'peloton strava applefitness weightwatchers noom myfitnesspal alltrails oura whoop lafitness anytimefitness equinox crunch orangetheory planetfitness',
+  food: 'hellofresh factor blueapron homechef doordash ubereats uber',
   phone: 'verizon tmobile atandt visiblebyverizon mintmobile googlefi usmobile boostmobile',
 }).flatMap(([type, list]) => list.split(' ').map((b) => [b, type])));
 

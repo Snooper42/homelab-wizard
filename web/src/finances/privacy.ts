@@ -29,7 +29,7 @@ declare global {
 }
 
 // The calls the page answers itself once her Finances are sealed.
-const PLAIN = new Set(['Finances', 'SaveFinances', 'FinancesLedger', 'SaveFinancesLedger', 'FinancesReceipt', 'SaveFinancesReceipt']);
+const PLAIN = new Set(['Finances', 'SaveFinances', 'TryFinances', 'FinancesLedger', 'SaveFinancesLedger', 'FinancesReceipt', 'SaveFinancesReceipt']);
 const LOCK_AFTER = 5 * 60000;
 
 let state: State = 'none';
@@ -201,6 +201,7 @@ async function answer(method: string, args: unknown[]): Promise<unknown> {
   touched();
   switch (method) {
     case 'Finances': return view();
+    case 'TryFinances': return view(args[0]);
     case 'FinancesLedger': return { ...(data.ledger as object), rev: envelope!.rev };
     case 'SaveFinances': await save({ ...data, plan: unrev(args[0]) }); return view();
     case 'SaveFinancesLedger': await save({ ...data, ledger: unrev(args[0]) }); return { ...(data.ledger as object), rev: envelope!.rev };
@@ -228,10 +229,10 @@ async function projection(): Promise<void> {
   }
 }
 
-/** Her Finances read forward from today, on this phone, as the computer would have. */
-async function view(): Promise<finance.View> {
+/** Her Finances read forward from today (or a plan she is trying), on this phone, as the computer would have. */
+async function view(plan: unknown = data!.plan): Promise<finance.View> {
   await projection();
-  const r = window.homelabFinance!.project(JSON.stringify(data!.plan), JSON.stringify(data!.ledger), todayISO());
+  const r = window.homelabFinance!.project(JSON.stringify(plan), JSON.stringify(data!.ledger), todayISO());
   if (r.error || !r.view) throw new Error(r.error || 'Finances couldn’t be read forward');
   const v = JSON.parse(r.view) as finance.View;
   v.plan.rev = envelope!.rev;

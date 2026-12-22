@@ -13,11 +13,12 @@ import { joined, type Pair, pairs, suggestLinks, withLearned } from './importDat
 import { categoryHue } from './hues';
 import { BudgetsWidget } from './widgets/Budgets';
 import { ThisMonthWidget } from './widgets/ThisMonth';
-import { balanceAfter, inHome, pastPeriods, runsFrom } from './model';
+import { balanceAfter, inHome, pastPeriods, rateOf, runsFrom } from './model';
 import { allPayments, dayLong, dayShort, type Lookup, money, moneyIn, monthName, owed, plural } from './money';
 import { tagsOf } from './reportData';
 import { showUndo } from '../status/UndoNote';
 import { ReviewWidget } from './widgets/Review';
+import { type SyncBank, SyncButton } from './widgets/Sync';
 import { shownNote } from './payees';
 
 export interface TransactionsProps {
@@ -34,6 +35,8 @@ export interface TransactionsProps {
   bank?: boolean;
   /** A bank connected no longer lets the homelab in. */
   bankAgain?: boolean;
+  /** Sync now, on a phone or another computer. */
+  sync?: SyncBank;
   /** Opened filtered from another view (a report's row, a Dashboard card): back to it. */
   back?: { label: string; go: () => void };
   /** Reads a receipt by its name, for a phone allowed only to look (its rows open no form). */
@@ -158,6 +161,24 @@ function ToCheckBar({ v, L, ledger, save }: { v: finance.View; L: Lookup; ledger
   );
 }
 
+/** What the bank still shows as pending, above the days: seen, never edited or counted, as each comes in by itself once posted. */
+function PendingDay({ v, L, account }: { v: finance.View; L: Lookup; account: string }) {
+  const [more, setMore] = useState(false);
+  const rows = (v.plan.accounts || []).filter((a) => !account || a.id === account).flatMap((a) => (a.unposted || []).map((u) => ({ a, u }))).sort((x, y) => y.u.date.localeCompare(x.u.date));
+  if (!rows.length) return null;
+  const few = 5;
+  return (
+    <section class="fx-txday fx-txpending" aria-label="Pending">
+      <h3><span>Pending</span><span class="fx-txdaysum"><Amount value={rows.reduce((n, { a, u }) => n + u.amount * rateOf(v.plan, a), 0)} sign form="full" /><span class="fx-hidden"> not posted yet</span></span></h3>
+      <Rows kind="fx-rows">
+        {(more ? rows : rows.slice(0, few)).map(({ a, u }, i) => <Row key={a.id + i} lead={<span class="fx-txlead"><TxMark t={{ id: '', account: a.id, date: u.date, amount: u.amount, payee: u.payee } as finance.Transaction} categories={v.categories} /></span>}
+          title={u.payee || 'Pending'} sub={<><span class="fx-txcat">{dayShort(u.date)}</span><span class="fx-txsep"> · </span><span class="fx-txacct">{L.account[a.id]?.name || a.name}</span></>} when={<Amount value={u.amount} sign={u.amount > 0} form="full" currency={a.currency} />} whenPlain />)}
+      </Rows>
+      {rows.length > few && !more && <p class="fx-txmore"><button type="button" class="small" onClick={() => setMore(true)}>Show {rows.length - few} more</button></p>}
+    </section>
+  );
+}
+
 /** How many transactions are drawn at first, and more each time Show more is clicked. */
 export const txPage = 200;
 
@@ -186,7 +207,7 @@ const columns: [TxSort['by'], string, boolean][] = [['date', 'Date', false], ['p
 let opening: { category?: string; month?: string; q?: string; account?: string } = {};
 export const showTransactions = (f: { category?: string; month?: string; q?: string; account?: string }) => { opening = f; };
 
-export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep, logos, bank, bankAgain, back, summary = true }: TransactionsProps) {
+export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep, logos, bank, bankAgain, sync, back, summary = true }: TransactionsProps) {
   // Taken once, as it opens: a later visit opens on everything.
   const [first] = useState(() => { const f = opening; opening = {}; return f; });
   // The receipt shown under its row, on a phone allowed only to look: read, still reading, or why not.
@@ -389,6 +410,7 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
         {summary && <BudgetsWidget v={v} edit={edit ? () => edit('budgets') : undefined} show={(c, m) => { setCategory(c); setMonthPick(m || ''); setQ(''); setAccount(''); setWay(''); setTag(''); setBare(false); document.querySelector('.fx-transactions')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); }} />}
         <Widget title={filtered ? `${plural(shown.length, 'transaction')} of ${all.length}` : 'Transactions'} span="all" kind={'fx-transactions' + (picking ? ' fx-txpicking' : '') + (shown.some((t) => t.payment && L.payment[t.payment]) ? '' : ' fx-txnolinks')}
           actions={edit && <>
+            {sync && <SyncButton sync={sync} />}
             {saveLedger && !!all.length && <button type="button" class="small" aria-pressed={picking} onClick={() => (picking ? stopPicking() : setPicking(true))}>{picking ? 'Done' : 'Select'}</button>}
             {bank && <button type="button" id="fromBank" class={bankAgain ? 'small warn' : 'small'} title={bankAgain ? 'A bank wants you to sign in again' : undefined} onClick={() => edit('bank')}>{bankAgain ? 'Reconnect your bank' : 'From the bank'}</button>}
             <button type="button" class="small" onClick={() => edit('import')}>Import a file</button>
@@ -472,6 +494,7 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
             {shown.some((t) => t.payment && L.payment[t.payment]) && <span class="fx-txcol fx-txcol-link" aria-hidden="true">Linked to</span>}
           </div>}
           {!byDay && !!shown.length && <Rows kind="fx-rows fx-txflat">{list.slice(0, upTo).map((t) => rowOf(t, true))}</Rows>}
+          {byDay && !sort.up && !picking && !(q || category || month || way || tag || bare) && <PendingDay v={v} L={L} account={account} />}
           {byDay && days.map((d, i) => (<Fragment key={d.date}>
             {/* Track from: the rows before it are kept and listed, never counted. */}
             {!!v.plan.trackFrom && !sort.up && d.date < v.plan.trackFrom && (i === 0 || days[i - 1].date >= v.plan.trackFrom) &&

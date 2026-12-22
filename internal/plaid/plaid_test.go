@@ -95,7 +95,7 @@ func TestLookAndExchange(t *testing.T) {
 }
 
 // A read has every page, money out below zero, a card's debt below zero,
-// each balance on the day Plaid last read the bank, and nothing pending.
+// each balance on the day Plaid last read the bank, and what is pending apart.
 func TestFetch(t *testing.T) {
 	now := time.Date(2026, 6, 15, 12, 0, 0, 0, time.UTC)
 	serve(t, func(path string, body map[string]any) (int, string) {
@@ -129,6 +129,9 @@ func TestFetch(t *testing.T) {
 	}
 	if a.Transactions[0].Amount != 2000 || a.Transactions[0].Payee != "PAYROLL" || a.Transactions[1].Amount != -12.34 || a.Transactions[1].Payee != "Corner Bakery" {
 		t.Errorf("its transactions: %+v", a.Transactions)
+	}
+	if len(a.Pending) != 1 || a.Pending[0].Amount != -5 || a.Pending[0].Payee != "Kiosk" || len(c.Pending) != 0 {
+		t.Errorf("pending %+v, %+v", a.Pending, c.Pending)
 	}
 	if c.Balance != -75 || len(c.Transactions) != 1 || n.BalanceDate != "" {
 		t.Errorf("the card %+v, one with no balance %+v", c, n)

@@ -229,7 +229,7 @@ enum BankGuess {
             ("Car insurance", "geico progressive statefarm allstate libertymutual"),
             ("Travel", "delta unitedairlines americanairlines southwestairlines jetblue marriott hilton airbnb expedia bookingdotcom hotelsdotcom uber lyft"),
             ("Fitness", "planetfitness peloton strava"),
-            ("Gaming", "steam playstation xboxgamepass nintendoswitch epicgames ea ubisoft roblox gamestop"),
+            ("Gaming", "steam playstation xboxgamepass nintendo nintendoswitch epicgames ea ubisoft roblox gamestop"),
         ]
         var out: [String: String] = [:]
         for (category, brands) in lists { for b in brands.split(separator: " ") where out[String(b)] == nil { out[String(b)] = category } }

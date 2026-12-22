@@ -274,7 +274,21 @@ type Account struct {
 	// matched once by hand (From the bank): its transactions and balance
 	// come in here (internal/simplefin, opt-in).
 	SimpleFIN string `json:"simplefin,omitempty"`
+	// Unposted are its charges and deposits the bank hasn't posted yet, as
+	// it last said: replaced whole at each read, and never in the ledger,
+	// where each comes in once posted. A card's are in Pending.
+	Unposted []Unposted `json:"unposted,omitempty"`
 }
+
+// Unposted is one the bank still shows as pending: money out below zero.
+type Unposted struct {
+	Date   string  `json:"date"`
+	Amount float64 `json:"amount"`
+	Payee  string  `json:"payee"`
+}
+
+// maxUnposted is as many as an account keeps.
+const maxUnposted = 100
 
 // Rule is one "Always do this for <payee>": the payee's name as it comes
 // in (as the import makes it from the bank's wording, any capitals), or

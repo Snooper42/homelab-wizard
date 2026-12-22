@@ -19,8 +19,12 @@ export function bankInto(b: simplefin.Account, accounts: finance.Account[]): str
 
 /** An account as the bank says it is today: a card's or loan's balance is what it owes (SimpleFIN says that below zero). */
 export function withBankBalance(a: finance.Account, b: simplefin.Account): finance.Account {
-  if (!b.balanceDate) return { ...a, simplefin: b.id };
-  return { ...a, simplefin: b.id, balance: owed(a.kind) ? Math.round(-b.balance * 100) / 100 : b.balance, updated: b.balanceDate };
+  // What it still shows as pending: kept apart from the transactions, which each joins once posted; a card's are owed too.
+  const unposted = (b.pending || []).filter((t) => t.date && t.amount).slice(0, 100).map((t) => ({ date: t.date, amount: Math.round(t.amount * 100) / 100, payee: cleanPayee(t.payee).slice(0, 60) })).sort((x, y) => y.date.localeCompare(x.date));
+  const next = { ...a, simplefin: b.id, unposted: unposted.length ? unposted : undefined };
+  if (!b.balanceDate) return next;
+  if (a.kind === 'card') next.pending = Math.max(0, Math.round(-unposted.reduce((s, t) => s + t.amount, 0) * 100) / 100) || undefined;
+  return { ...next, balance: owed(a.kind) ? Math.round(-b.balance * 100) / 100 : b.balance, updated: b.balanceDate };
 }
 
 export function ImportForm(props: EditProps) {

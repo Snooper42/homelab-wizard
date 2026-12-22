@@ -116,6 +116,9 @@ type Account struct {
 	Balance      float64       `json:"balance"`
 	BalanceDate  string        `json:"balanceDate,omitempty"`
 	Transactions []Transaction `json:"transactions"`
+	// Pending are the ones not posted yet, apart: a bank gives each another
+	// ID, and often another day or amount, once it posts.
+	Pending []Transaction `json:"pending,omitempty"`
 }
 
 // Read is what one read of SimpleFIN gave: each account, and what the
@@ -163,7 +166,7 @@ type wire struct {
 
 // Fetch reads every account with its transactions since a day, through
 // the access link, in the local time zone loc for each day. Pending ones
-// are left out: they come again once posted, with their own ID.
+// are kept apart (Account.Pending).
 func Fetch(ctx context.Context, access string, since time.Time, loc *time.Location) (Read, error) {
 	base, who, err := parseAccess(access)
 	if err != nil {
@@ -171,7 +174,7 @@ func Fetch(ctx context.Context, access string, since time.Time, loc *time.Locati
 	}
 	u := *base
 	u.Path = strings.TrimRight(u.Path, "/") + "/accounts"
-	u.RawQuery = url.Values{"start-date": {strconv.FormatInt(since.Unix(), 10)}, "version": {"2"}}.Encode()
+	u.RawQuery = url.Values{"start-date": {strconv.FormatInt(since.Unix(), 10)}, "pending": {"1"}, "version": {"2"}}.Encode()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
 	if err != nil {
 		return Read{}, ErrRefused
@@ -226,9 +229,6 @@ func Fetch(ctx context.Context, access string, since time.Time, loc *time.Locati
 			acc.Bank = a.Org.Domain
 		}
 		for _, t := range a.Transactions {
-			if t.Pending || t.Posted <= 0 {
-				continue
-			}
 			amt, err := t.Amount.Float64()
 			if err != nil {
 				continue
@@ -237,7 +237,13 @@ func Fetch(ctx context.Context, access string, since time.Time, loc *time.Locati
 			if payee == "" {
 				payee = strings.TrimSpace(t.Payee)
 			}
-			acc.Transactions = append(acc.Transactions, Transaction{ID: t.ID, Date: day(t.Posted), Amount: amt, Payee: payee, Memo: strings.TrimSpace(t.Memo)})
+			row := Transaction{ID: t.ID, Date: day(t.Posted), Amount: amt, Payee: payee, Memo: strings.TrimSpace(t.Memo)}
+			if t.Pending || t.Posted <= 0 {
+				row.Pending, row.Date = true, day(max(t.TransactedAt, t.Posted))
+				acc.Pending = append(acc.Pending, row)
+				continue
+			}
+			acc.Transactions = append(acc.Transactions, row)
 		}
 		sort.SliceStable(acc.Transactions, func(i, j int) bool { return acc.Transactions[i].Date < acc.Transactions[j].Date })
 		out.Accounts = append(out.Accounts, acc)

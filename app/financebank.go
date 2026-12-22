@@ -11,6 +11,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/banksync"
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
+	"github.com/Snooper42/homelab-wizard/internal/history"
 	"github.com/Snooper42/homelab-wizard/internal/plaid"
 	"github.com/Snooper42/homelab-wizard/internal/simplefin"
 )
@@ -110,6 +111,18 @@ func (a *App) FinancesReadBank() (simplefin.Read, error) {
 		read.Problems = append(read.Problems, bad.Error())
 	}
 	return read, nil
+}
+
+// FinancesSync is the daily read of the banks, now (read), or only how it
+// stands: what is new waits under To review. A phone may ask it too.
+func (a *App) FinancesSync(read bool) (banksync.Quick, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	q, err := banksync.SyncNow(ctx, a.root, bankLinks(a.root), time.Now(), read)
+	if q.Added > 0 {
+		history.Record(a.root, history.Entry{Kind: "finances", Who: history.ThisComputer, Text: "Synced the bank"})
+	}
+	return q, err
 }
 
 // FinancesTurnOffBank forgets the access link: nothing is asked of

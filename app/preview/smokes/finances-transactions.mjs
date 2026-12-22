@@ -1,6 +1,6 @@
 // Finances' smokes: the ledger: adding, finding, selecting, linking and receipts.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
-import { finances, ledger, reviewLedger } from '../fixtures/finances.mjs';
+import { finances, ledger, reviewLedger, financesPending } from '../fixtures/finances.mjs';
 import { finAdd, finCardPage, finMore, finTab } from '../fixtures/steps-finances.mjs';
 
 export const financesTransactionsSmokes = [
@@ -391,6 +391,24 @@ export const financesTransactionsSmokes = [
     await page.waitForSelector('.fx-transactions h2:text-is("1 transaction of 7")', { timeout: 5000 });
   } },
   // A tag: shown on its transaction, picked in Transactions to see only those, and in Reports, By tag, which narrows every report to it.
+  // What the bank still shows as pending: on top, not counted, nothing to open; gone while something is filtered.
+  { name: 'Finances: pending charges on top of Transactions, counted nowhere and never edited', screen: 'finances', mock: { finances: financesPending }, run: async (page) => {
+    await finTab(page, 'Transactions');
+    const pend = page.locator('.fx-txpending');
+    await pend.waitFor({ timeout: 5000 });
+    if ((await pend.locator('li').count()) !== 5) throw new Error('not the first five');
+    const first = (await pend.locator('li').first().textContent()).replace(/\s+/g, ' ');
+    if (!first.includes('Shell') || !first.includes('−$42.10') || !first.includes('Chase Freedom')) throw new Error('the newest: ' + first);
+    if (await pend.locator('li button').count()) throw new Error('a pending charge opens');
+    const box = await pend.boundingBox(), day = await page.locator('.fx-txday:not(.fx-txpending)').first().boundingBox();
+    if (box.y >= day.y) throw new Error('pending is under the days');
+    const counted = await page.textContent('.fx-txsummary strong');
+    await pend.locator('button:text-is("Show 1 more")').click();
+    if ((await pend.locator('li').count()) !== 6) throw new Error('the rest don’t show');
+    if (Number(counted.replace(/,/g, '')) !== ledger.transactions.length) throw new Error(`${counted} counted, ${ledger.transactions.length} posted`);
+    await page.fill('.fx-txsearch', 'groceries');
+    await pend.waitFor({ state: 'detached', timeout: 3000 });
+  } },
   { name: 'Finances: a tag picked in Transactions and in Reports', screen: 'finances', run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });
     await page.waitForSelector('.fx-txday li:has-text("Shell") .fx-tag:text-is("road trip")', { timeout: 5000 });
