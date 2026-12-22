@@ -107,13 +107,16 @@ export const financesLogosSmokes = [
   } },
   // More institutions: a mark from simple-icons, or initials on the brand's colour where it has none (Fidelity, GEICO);
   // a brand that is an everyday word is read only from a name that is the brand ("Delta Dental" is no airline).
-  { name: 'Finances: more institutions by their own marks, and no airline in Delta Dental', screen: 'finances', mock: { finances: { ...finances, plan: { ...finances.plan, payments: [...finances.plan.payments, ...['GEICO', 'State Farm', 'Steam', 'Delta Dental', 'Farmers market', 'Rocket Mortgage', 'Spectrum internet', 'Box plan'].map((name, i) => ({ id: 'more' + i, name, amount: 5, kind: 'other', schedule: { every: 'month', start: '2026-01-02' } }))] } } }, run: async (page) => {
+  { name: 'Finances: more institutions by their own marks, and no airline in Delta Dental', screen: 'finances', mock: { finances: { ...finances, plan: { ...finances.plan, payments: [...finances.plan.payments, ...['GEICO', 'State Farm', 'Steam', 'Delta Dental', 'Delta Air Lines', 'Delta Plumbing', 'Farmers market', 'Rocket Mortgage', 'Spectrum internet', 'Box plan'].map((name, i) => ({ id: 'more' + i, name, amount: 5, kind: 'other', schedule: { every: 'month', start: '2026-01-02' } }))] } } }, run: async (page) => {
     await finTab(page, 'Recurring', { timeout: 5000 });
     const mark = (name) => `.fx-payments li:has(.grow > strong:text-is("${name}")) .fmark`;
     for (const [name, sel] of [['GEICO', '.logo.whole'], ['State Farm', '.logo.whole'], ['Steam', '.logo:not(.mono)'], ['Rocket Mortgage', '.logo.whole'], ['Spectrum internet', '.logo:not(.mono)'], ['Box plan', '.logo']]) {
       if (!(await page.$(mark(name) + sel))) throw new Error(`${name} has no ${sel}`);
     }
-    for (const name of ['Delta Dental', 'Farmers market']) if (await page.$(mark(name) + '.logo')) throw new Error(`${name} took a brand's logo`);
+    for (const name of ['Delta Plumbing', 'Farmers market']) if (await page.$(mark(name) + '.logo')) throw new Error(`${name} took a brand's logo`);
+    // Delta Dental has a logo of its own, and it isn't the airline's.
+    const drawn = (name) => page.$eval(mark(name), (m) => m.innerHTML);
+    if (!(await page.$(mark('Delta Dental') + '.logo')) || await drawn('Delta Dental') === await drawn('Delta Air Lines')) throw new Error("Delta Dental shows the airline's logo, or none");
     // Letters are only for a payee no brand knows.
     if (await page.locator('.fx-payments .fmark.mono:not(.auto)').count()) throw new Error('a brand still shows letters');
   } },
