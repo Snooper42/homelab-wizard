@@ -105,6 +105,9 @@ func (c *cleaner) cleanAccounts() error {
 		if err := cleanHoldings(a); err != nil {
 			return err
 		}
+		if err := cleanUnposted(a); err != nil {
+			return err
+		}
 		sort.SliceStable(a.History, func(i, j int) bool { return a.History[i].Date < a.History[j].Date })
 		a.record()
 	}
@@ -299,6 +302,22 @@ func (c *cleaner) cleanPeople() error {
 
 // cleanChanges checks each pay change has a day and a take-home, and puts
 // them oldest first: two on one day would leave which one holds unclear.
+func cleanUnposted(a *Account) error {
+	if a.SimpleFIN == "" || len(a.Unposted) == 0 {
+		a.Unposted = nil // the bank's alone
+		return nil
+	}
+	if len(a.Unposted) > maxUnposted {
+		return fmt.Errorf("%s: more than %d pending", a.Name, maxUnposted)
+	}
+	for _, u := range a.Unposted {
+		if _, err := time.Parse(time.DateOnly, u.Date); err != nil || u.Amount == 0 || math.IsNaN(u.Amount) || math.IsInf(u.Amount, 0) || len(u.Payee) > 200 {
+			return fmt.Errorf("%s: a pending charge that can't be read", a.Name)
+		}
+	}
+	return nil
+}
+
 func cleanChanges(e *Earner) error {
 	for i := range e.Changes {
 		x := &e.Changes[i]

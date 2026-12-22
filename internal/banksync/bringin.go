@@ -3,6 +3,7 @@ package banksync
 import (
 	"math"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -31,6 +32,7 @@ type Result struct {
 	Matched  int `json:"matched"`  // ones in already, typed or from a file, now known by the bank's ID
 	Balances int `json:"balances"` // balances set to the bank's
 	Missing  int `json:"missing"`  // accounts matched here that the bank no longer lists
+	Pending  int `json:"pending"`  // accounts whose pending charges changed
 }
 
 // row is one of the bank's transactions, its payee as a person writes it
@@ -79,8 +81,12 @@ func bringIn(p finance.Plan, l finance.Ledger, read simplefin.Read, gone func(st
 		}
 		txs = append(txs, fresh...)
 		res.Added += len(fresh)
-		if takeBalance(a, *b) {
+		took := takeBalance(a, *b)
+		if took {
 			res.Balances++
+		}
+		if takePending(a, *b, txs, took) {
+			res.Pending++
 		}
 	}
 	l.Transactions = txs
@@ -125,6 +131,52 @@ func takeBalance(a *finance.Account, b simplefin.Account) bool {
 	}
 	a.Updated = b.BalanceDate
 	return true
+}
+
+// takePending replaces the account's pending charges with the bank's: one
+// that posted is gone from them, and in the ledger by the same read. One
+// typed in already isn't said twice. A card's are owed too (Pending),
+// beside the bank's balance (took, or taken that day before): never beside
+// one typed in since.
+func takePending(a *finance.Account, b simplefin.Account, txs []finance.Transaction, took bool) bool {
+	var list []finance.Unposted
+	used, owes := map[int]bool{}, 0.0
+	for _, t := range b.Pending {
+		if t.Amount = cents(t.Amount); t.Amount == 0 || t.Date == "" || len(list) == pendingMost {
+			continue
+		}
+		typed := -1
+		for i, q := range txs {
+			if !used[i] && q.Account == a.ID && q.Bank == "" && math.Abs(q.Amount-t.Amount) < 0.005 && apart(q.Date, t.Date) <= overlap {
+				typed = i
+				break
+			}
+		}
+		if typed >= 0 {
+			used[typed] = true
+			continue
+		}
+		list = append(list, finance.Unposted{Date: t.Date, Amount: t.Amount, Payee: cut(cleanPayee(t.Payee))})
+		owes -= t.Amount
+	}
+	sort.SliceStable(list, func(i, j int) bool { return list[i].Date > list[j].Date })
+	was, wasOwed := a.Unposted, a.Pending
+	a.Unposted = list
+	if a.Kind == finance.Card && (took || b.BalanceDate != "" && b.BalanceDate == a.Updated) && (len(list) > 0 || len(was) > 0 || took) {
+		a.Pending = cents(max(owes, 0))
+	}
+	return !slices.Equal(was, list) || a.Pending != wasOwed
+}
+
+// pendingMost is as many pending as an account shows (finance keeps 100).
+const pendingMost = 100
+
+// cut keeps a payee to what the plan takes.
+func cut(s string) string {
+	if r := []rune(s); len(r) > 60 {
+		return string(r[:60])
+	}
+	return s
 }
 
 // rowsOf are the bank's transactions on the account, from overlap days

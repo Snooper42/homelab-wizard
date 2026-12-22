@@ -724,6 +724,7 @@ declare namespace finance {
     holdings?: finance.Holding[];
     ghostfolio?: string;
     simplefin?: string;
+    unposted?: finance.Unposted[];
   }
   interface Budget {
     category: string;
@@ -1057,6 +1058,11 @@ declare namespace finance {
     bank?: string;
     receipt?: string;
     review?: boolean;
+  }
+  interface Unposted {
+    date: string;
+    amount: number;
+    payee: string;
   }
   interface View {
     plan: finance.Plan;
@@ -1676,6 +1682,7 @@ declare namespace simplefin {
     balance: number;
     balanceDate?: string;
     transactions: simplefin.Transaction[];
+    pending?: simplefin.Transaction[];
   }
   interface Read {
     accounts: simplefin.Account[];
