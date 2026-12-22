@@ -170,6 +170,8 @@ export const financesInvestmentsSmokes = [
     const [, inn, gain] = put.match(/Put in (.*?) · Gain (.*)$/) || [];
     if (n(inn) !== 600 || Math.abs(n(by.split('since')[0]) - 600 - n(gain)) > 1) throw new Error(`“${by}”, then “${put}”`);
     if (by.includes('%')) throw new Error(`the percent still counts what was put in: ${by}`);
+    const month = await page.textContent('.fx-investfigs > div:has(.fx-caption:text-is("This month"))');
+    if (!month.includes('Put in $600') || month.includes('%')) throw new Error(`This month: ${month}`);
   } })),
   // The Watchlist: tickers followed without owning them, priced at each read, never in the worth.
   // Follow a ticker looks one up and follows it; Unfollow takes it off; one Ghostfolio has no price for says so.
