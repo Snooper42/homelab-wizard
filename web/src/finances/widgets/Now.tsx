@@ -3,6 +3,7 @@ import { Amount, MoneyChip } from '../ui/Amount';
 import { AreaChart } from '../ui/charts';
 import { Widget } from '../ui/Widget';
 import { useHoverCard } from '../../parts/Hover';
+import { rateOf } from '../model';
 import { compact, dayLong, dayShort, type Lookup, money, signed, tick } from '../money';
 
 const names = (ids: string[], L: Lookup) => ids.map((id) => L.person[id]?.name || id).join(' and ');
@@ -52,6 +53,14 @@ function Figure({ value, caption, tip, id }: { value: number; caption: string; t
 /** Each payment out of checking in the period: what the card counts as its bills (not one paid from a card, not money in). */
 const billsOf = (p: finance.Period) => p.rows.filter((r) => !r.outside && !r.into);
 
+/** What is on each card today that no payment covers by the end of a period: checking still has it, but it's spent. */
+export function onCards(v: finance.View, L: Lookup, period: number): { name: string; amount: number }[] {
+  return (v.plan.accounts || []).filter((a) => a.kind === 'card').map((a) => {
+    const paid = v.periods.slice(0, period + 1).flatMap(billsOf).filter((r) => r.date >= v.today && L.payment[r.payment]?.card === a.id).reduce((t, r) => t + r.amount, 0);
+    return { name: a.name, amount: Math.round((a.balance + (a.pending || 0)) * rateOf(v.plan, a) * 100 - paid * 100) / 100 };
+  }).filter((c) => c.amount > 0.005);
+}
+
 export interface LeadProps {
   v: finance.View;
   L: Lookup;
@@ -74,6 +83,8 @@ export function LeadWidget({ v, L, sel, open }: LeadProps) {
   const bills = p ? billsOf(p) : [];
   const owed = bills.reduce((t, r) => t + r.amount, 0);
   const cushion = v.plan.cushion || 0;
+  const charged = p ? onCards(v, L, i) : [];
+  const later = charged.reduce((t, c) => t + c.amount, 0);
   const before = i > 0 ? v.periods[i - 1] : undefined;
   const figures = (
     <div class="fx-clearrow">
@@ -87,6 +98,12 @@ export function LeadWidget({ v, L, sel, open }: LeadProps) {
         <span class="fx-caption">Bills left · {bills.length}</span>
         <span class="fx-figure"><Amount value={-owed} form="full" tone={owed > 0.005 ? 'out' : ''} /></span>
       </div></div>}
+      {p && later > 0 && <Figure id="finOnCards" value={-later} caption="On cards, due later"
+        tip={<span class="fx-working">
+          <span class="fx-workrow fx-workhead"><span>Left after this paycheck’s bills</span><Amount value={p.left} form="full" /></span>
+          {charged.map((c) => <span key={c.name} class="fx-workrow"><span>{c.name}</span><Amount value={-c.amount} form="full" /></span>)}
+          <span class="fx-workrow fx-workhead fx-workend"><span>Left with those paid too</span><Amount value={p.left - later} form="full" tone={p.left < later ? 'out' : ''} /></span>
+        </span>} />}
     </div>
   );
   if (!p) return <Widget title="Checking now" span="all" kind="fx-clear fx-lead">{figures}</Widget>;

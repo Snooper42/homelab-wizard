@@ -169,7 +169,7 @@ function PendingDay({ v, L, account }: { v: finance.View; L: Lookup; account: st
       <h3><span>Pending</span><span class="fx-txdaysum"><Amount value={rows.reduce((n, { a, u }) => n + u.amount * rateOf(v.plan, a), 0)} sign form="full" /><span class="fx-hidden"> not posted yet</span></span></h3>
       <Rows kind="fx-rows">
         {(more ? rows : rows.slice(0, few)).map(({ a, u }, i) => <Row key={a.id + i} lead={<span class="fx-txlead"><TxMark t={{ id: '', account: a.id, date: u.date, amount: u.amount, payee: u.payee } as finance.Transaction} categories={v.categories} /></span>}
-          title={u.payee || 'Pending'} sub={<>{dayShort(u.date)} · {L.account[a.id]?.name || a.name}</>} when={<Amount value={u.amount} sign={u.amount > 0} form="full" currency={a.currency} />} whenPlain />)}
+          title={u.payee || 'Pending'} sub={<><span class="fx-txcat">{dayShort(u.date)}</span><span class="fx-txsep"> · </span><span class="fx-txacct">{L.account[a.id]?.name || a.name}</span></>} when={<Amount value={u.amount} sign={u.amount > 0} form="full" currency={a.currency} />} whenPlain />)}
       </Rows>
       {rows.length > few && !more && <p class="fx-txmore"><button type="button" class="small" onClick={() => setMore(true)}>Show {rows.length - few} more</button></p>}
     </section>

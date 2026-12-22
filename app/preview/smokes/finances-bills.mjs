@@ -6,6 +6,22 @@ import { acctForm, finAdd, finCardPage, finTab, flowTypical } from '../fixtures/
 
 export const financesBillsSmokes = [
   // A form opens at its top with the cursor in its first field; a command's sheet keeps the focus on its first button.
+  // What is on the cards and not in this paycheck's bills: said beside Bills left, by card on hover, and gone when nothing is owed.
+  { name: 'Finances: what is on the cards already is beside the bills left', screen: 'finances', run: async (page) => {
+    await page.waitForSelector('#finOnCards', { timeout: 5000 });
+    // Chase Freedom's 1,240.55 and 84.10 pending, with Amex Gold's all paid by the end of the paycheck shown, it isn't said.
+    if (!(await page.textContent('#finOnCards .fx-figure')).includes('−$1,324.65')) throw new Error(await page.textContent('#finOnCards'));
+    await page.click('#finOnCards');
+    const card = page.locator('.fx-working:has-text("Left with those paid too")');
+    await card.waitFor({ timeout: 3000 });
+    const says = (await card.textContent()).replace(/\s+/g, ' ');
+    for (const w of ['Chase Freedom', '−$1,324.65', '−$584.88']) if (!says.includes(w)) throw new Error(`no ${w}: ${says}`);
+    if (says.includes('Amex')) throw new Error('a card paid by then is listed: ' + says);
+  } },
+  { name: 'Finances: nothing on the cards, nothing said of them', screen: 'finances', mock: { finances: { ...finances, plan: { ...finances.plan, accounts: finances.plan.accounts.map((a) => (a.kind === 'card' ? { ...a, balance: 0, pending: 0 } : a)) } } }, run: async (page) => {
+    await page.waitForSelector('#finNow', { timeout: 5000 });
+    if (await page.locator('#finOnCards').count()) throw new Error('it shows with nothing owed');
+  } },
   { name: 'Keyboard: a Finances form opens at its top, the cursor in its first field', screen: 'finances', run: async (page) => {
     await page.setViewportSize({ width: 860, height: 560 });
     await finAdd(page, 'Add a payment', { timeout: 5000 });
