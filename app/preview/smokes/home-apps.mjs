@@ -43,7 +43,7 @@ export const homeAppsSmokes = [
     await page.waitForSelector('#cliTitle:has-text("Sonarr: sign-in details")');
     await page.waitForSelector('#cliActions .signin:has-text("Address")');
     const left = await page.evaluate(() => ({ rows: document.querySelectorAll('#cliApps *').length, plan: document.getElementById('cliPlan').checkVisibility(),
-      words: /up to date|not known|Updated/.test(document.getElementById('cliPanel').innerText) }));
+      words: /up to date|can’t check|Update ready|Updated/.test(document.getElementById('cliPanel').innerText) }));
     if (left.rows || left.plan || left.words) throw new Error('Update apps left in the sign-in sheet: ' + JSON.stringify(left));
   } },
   // The ⚙ on every app's page (on every Status row until the owner, Dec 4; the owner, Nov 19): Sonarr's own API key, from its config.xml, to paste into another app;

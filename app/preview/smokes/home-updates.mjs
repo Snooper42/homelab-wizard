@@ -2,6 +2,7 @@
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { host, update, upgrade } from '../fixtures/home.mjs';
 import { homeRows, openAppPage, settingsPage, thisMachinePage } from '../fixtures/steps.mjs';
+import { assertCleanLayout } from '../fixtures/layout.mjs';
 
 export const homeUpdatesSmokes = [
   // Remove old containers (the owner's yes to the mock-up, Dec 19): a row per old container, not the command's words.
@@ -223,27 +224,35 @@ export const homeUpdatesSmokes = [
   } },
   // Update apps as Fix it is (the owner, Dec 19: the command's words were "hideous"): read as data (homelab update --all
   // --json), a row per app with a newer release, its versions and What's new; the rest folded in a count; nothing run.
-  { name: 'Update apps: a row per app with a newer release, the rest folded, nothing run yet', screen: 'status', mock: { updatePlan: { apps: [
+  { name: 'Update apps: a row per app with an update ready, the rest folded, nothing run yet', screen: 'status', mock: { updatePlan: { apps: [
     { id: 'vikunja', name: 'Vikunja', news: 'current', running: 'v0.24.6' },
     { id: 'tailscale', name: 'Tailscale', news: 'newer', newest: 'v1.106.7', page: 'https://github.com/tailscale/tailscale/releases' },
     { id: 'navidrome', name: 'Navidrome', news: 'new', running: '0.53.3', newest: '0.54.0', releases: 1, page: 'https://github.com/navidrome/navidrome/releases' },
     { id: 'mealie', name: 'Mealie', news: 'current' }, { id: 'couchdb', name: 'CouchDB', news: '' },
+    // Their images name no version (the owner, Dec 21: "not known"); their registries say.
+    { id: 'tdarr', name: 'Tdarr', news: '', image: 'ready' }, { id: 'sabnzbd', name: 'SABnzbd', news: 'newer', newest: '4.6.0', image: 'current' },
+    // A newer release its image doesn't have yet: an update brings nothing.
+    { id: 'komga', name: 'Komga', news: 'new', running: '1.24.0', newest: '1.24.1', releases: 1, image: 'current' },
   ], held: [{ id: 'sonarr', name: 'Sonarr' }] } }, run: async (page) => {
     await page.click('#updateAll', { timeout: 5000 });
     await page.waitForSelector('#cliApps .updrows .fixrows li', { timeout: 5000 });
     if ((await page.textContent('#cliTitle')).trim() !== 'Update apps') throw new Error(`the title: ${await page.textContent('#cliTitle')}`);
-    // A row only for a known newer release (the owner, Dec 21: the list never got smaller): Tailscale, whose running
-    // version isn't labelled, goes in the fold, not a row (negative), and no row says "Newest".
-    const rows = await page.$$eval('#cliApps .fixrows li', (l) => l.map((li) => li.querySelector('.fixname').innerText.replace(/\s+/g, ' ').trim()));
-    if (rows.join(' | ') !== 'Navidrome 0.53.3 → 0.54.0') throw new Error(`rows: ${rows.join(' | ')}`);
-    if (await page.locator('#cliApps .fixrows li[data-key="tailscale"]').count()) throw new Error('Tailscale, its version not known, still has a row');
+    // A row in view only for an app an update would change (the owner, Dec 21: the list never got smaller): Tailscale,
+    // whose registry didn't answer, and Komga, whose image is the newest, wait in the fold (negative).
+    const said = (sel) => page.$$eval(sel, (l) => l.map((li) => (li.querySelector('.fixname').textContent + ' / ' + li.querySelector('.fixdo').textContent).replace(/\s+/g, ' ').trim()));
+    const rows = await said('#cliApps .updrows > .fixrows li');
+    if (rows.join(' | ') !== 'Navidrome0.53.3 → 0.54.0 / Update ready · What’s new | Tdarr / Update ready') throw new Error(`rows: ${rows.join(' | ')}`);
+    if (await page.locator('#cliApps .fixrows li:visible').count() !== 2) throw new Error('an app with nothing to update shows before the fold is opened');
     if ((await page.textContent('#cliApps')).includes('Newest')) throw new Error('a row still says Newest');
-    if (await page.locator('#cliApps .fixrows li .appmark').count() !== 1) throw new Error('a row without its logo');
-    if ((await page.textContent('.updrest summary')).trim() !== '2 up to date · 2 not known') throw new Error(`the fold: ${await page.textContent('.updrest summary')}`);
+    if (await page.locator('#cliApps .fixrows li .appmark').count() !== 8) throw new Error('a row without its logo');
+    if ((await page.textContent('.updrest summary')).trim() !== '4 up to date · 2 can’t check') throw new Error(`the fold: ${await page.textContent('.updrest summary')}`);
     await page.click('.updrest summary');
-    if (!(await page.textContent('.updrest')).includes('Not known: Tailscale, CouchDB')) throw new Error(`Tailscale is not in the fold: ${await page.textContent('.updrest')}`);
+    const rest = await said('#cliApps .updrest li');
+    if (rest.join(' | ') !== 'Tailscale / Can’t check | CouchDB / Can’t check | Vikunjav0.24.6 / Up to date | Mealie / Up to date | SABnzbd / Up to date | Komga1.24.0 / Up to date') throw new Error(`the fold: ${rest.join(' | ')}`);
+    if (/not known/i.test(await page.textContent('#cliApps'))) throw new Error('the sheet still says not known');
+    await assertCleanLayout(page);
     await page.click('.updrest summary');
-    if (await page.isVisible('.updrest p')) throw new Error('the up-to-date apps are listed before the fold is opened');
+    if (await page.isVisible('.updrest li')) throw new Error('the up-to-date apps are listed before the fold is opened');
     if ((await page.textContent('.updheld')).trim() !== 'Held: Sonarr') throw new Error(`held: ${await page.textContent('.updheld')}`);
     // The command's words are gone (negative): no "is the newest release", no "These 3 apps", no Show details yet.
     const shown = await page.$eval('#cliPanel', (p) => p.innerText);
@@ -267,21 +276,33 @@ export const homeUpdatesSmokes = [
     if (await page.$eval('#cliDetails', (d) => d.open)) throw new Error('Show details stayed open under the rows');
     if (!(await page.textContent('#cliLog')).includes('Updated: Navidrome 0.53.3 → 0.54.0.')) throw new Error('the log is not under Show details');
   } },
+  // An app the check couldn't tell, moved by Update all: it gets its row, so the count in the title is the rows' (it said
+  // Updated 1 app over rows that all said Not updated).
+  { name: 'Update apps, once done, gives a row to an app it moved from the fold', screen: 'status', mock: { jobApps: { 'update-all': ['navidrome', 'vikunja'] }, updatePlan: { apps: [
+    { id: 'navidrome', name: 'Navidrome', news: '' }, { id: 'tdarr', name: 'Tdarr', news: '', image: 'ready' }, { id: 'vikunja', name: 'Vikunja', news: 'current' },
+  ], held: [] } }, run: async (page) => {
+    await page.click('#updateAll', { timeout: 5000 });
+    await page.click('#cliActions button:has-text("Update all")', { timeout: 5000 });
+    await page.waitForSelector('#cliApps .updrows > .fixrows li[data-key="navidrome"] .fixdo:has-text("Updated ✓")', { timeout: 10000 });
+    await page.waitForSelector('#cliApps .updrows > .fixrows li[data-key="tdarr"] .fixdo:has-text("Not updated") button:text-is("Logs")', { timeout: 2000 });
+    if (await page.locator('#cliApps .updrest li[data-key="navidrome"]').count()) throw new Error('Navidrome is in the fold too');
+    if (!(await page.isVisible('#cliDetails'))) throw new Error('no Show details once it ran');
+  } },
   // Only apps whose running version isn't known besides the up to date: no rows, and no tick claiming every app is on
   // its newest (negative), the unknown ones in the fold.
   { name: 'Update apps with nothing newer known', screen: 'status', mock: { updatePlan: { apps: [{ id: 'vikunja', name: 'Vikunja', news: 'current' }, { id: 'tailscale', name: 'Tailscale', news: 'newer', newest: 'v1.106.7' }], held: [] } }, run: async (page) => {
     await page.click('#updateAll', { timeout: 5000 });
-    await page.waitForSelector('#cliApps .fixclear:text-is("No newer release known")', { timeout: 5000 });
-    if (await page.locator('#cliApps .fixrows').count()) throw new Error('rows with nothing to show');
-    if (await page.locator('#cliApps .fixtick').count()) throw new Error('a tick says every app is on its newest');
-    if ((await page.textContent('.updrest summary')).trim() !== '1 up to date · 1 not known') throw new Error(`the fold: ${await page.textContent('.updrest summary')}`);
+    await page.waitForSelector('#cliApps .fixclear:text-is("No update found")', { timeout: 5000 });
+    if (await page.locator('#cliApps .updrows > .fixrows').count()) throw new Error('rows with nothing to show');
+    if (await page.locator('#cliApps .fixtick').count()) throw new Error('a tick says every app is up to date');
+    if ((await page.textContent('.updrest summary')).trim() !== '1 up to date · 1 can’t check') throw new Error(`the fold: ${await page.textContent('.updrest summary')}`);
   } },
   // Nothing with a newer release: one line says so, Close leads, Update all is still there (a rebuilt image keeps its
   // version, and Update all pulls every image).
-  { name: 'Update apps with every app on its newest release', screen: 'status', mock: { updatePlan: { apps: [{ id: 'vikunja', name: 'Vikunja', news: 'current' }, { id: 'mealie', name: 'Mealie', news: 'current' }], held: [] } }, run: async (page) => {
+  { name: 'Update apps with every app up to date', screen: 'status', mock: { updatePlan: { apps: [{ id: 'vikunja', name: 'Vikunja', news: 'current' }, { id: 'mealie', name: 'Mealie', news: 'current' }], held: [] } }, run: async (page) => {
     await page.click('#updateAll', { timeout: 5000 });
-    await page.waitForSelector('#cliApps .fixclear:has-text("Every app on its newest release")', { timeout: 5000 });
-    if (await page.locator('#cliApps .fixrows').count()) throw new Error('rows with nothing to show');
+    await page.waitForSelector('#cliApps .fixclear:has-text("Every app up to date")', { timeout: 5000 });
+    if (await page.locator('#cliApps .updrows > .fixrows').count()) throw new Error('rows with nothing to show');
     const buttons = await page.$$eval('#cliActions button', (b) => b.map((e) => e.textContent.trim() + (e.classList.contains('primary') ? '*' : '')));
     if (buttons.join() !== 'Update all,Close*') throw new Error(`buttons: ${buttons}`);
   } },

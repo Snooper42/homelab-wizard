@@ -228,13 +228,17 @@ func (h *Cmd) sayUpdateAll(ctx context.Context, tokens []string, o lifecycleOpts
 func (h *Cmd) emitUpdatePlan(ctx context.Context, ids []string) error {
 	plan := api.UpdatePlan{Apps: []api.UpdateApp{}, Held: []api.FixApp{}}
 	known := map[string]releases.Preview{}
+	// The registries and the releases asked at once: each has its own wait.
+	images := make(chan map[string]string, 1)
+	go func() { images <- h.imageStates(ctx, ids) }()
 	if h.Previews != nil && len(ids) > 0 {
 		for _, p := range h.Previews(ctx, ids) {
 			known[p.App] = p
 		}
 	}
+	states := <-images
 	for _, id := range ids {
-		u := api.UpdateApp{ID: id, Name: h.AppName(id)}
+		u := api.UpdateApp{ID: id, Name: h.AppName(id), Image: states[id]}
 		if p, ok := known[id]; ok {
 			u.Running, u.Page = p.Running, p.Page
 			switch {
