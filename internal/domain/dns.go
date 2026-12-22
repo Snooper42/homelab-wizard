@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"time"
 
@@ -449,29 +450,68 @@ func (c *Cloudflare) ZoneID(ctx context.Context, zone string) (string, error) {
 	return zones[0].ID, nil
 }
 
-// UpsertCNAME points name at target (proxied through Cloudflare) and returns
-// "created", "updated", or "unchanged".
-func (c *Cloudflare) UpsertCNAME(ctx context.Context, zoneID, name, target string) (string, error) {
-	var records []struct {
-		ID      string `json:"id"`
-		Type    string `json:"type"`
-		Content string `json:"content"`
-		Proxied bool   `json:"proxied"`
-	}
-	if err := c.call(ctx, http.MethodGet, fmt.Sprintf("/zones/%s/dns_records?name=%s", zoneID, url.QueryEscape(name)), nil, &records); err != nil {
-		return "", err
-	}
-	rec := map[string]any{"type": "CNAME", "name": name, "content": target, "ttl": 1, "proxied": true, "comment": "managed by homelab"}
+// Comment marks every record UpsertCNAME writes: the homelab changes and
+// deletes only records that carry it.
+const Comment = "managed by homelab"
+
+// record is a DNS record as Cloudflare gives it.
+type record struct {
+	ID      string `json:"id"`
+	Type    string `json:"type"`
+	Content string `json:"content"`
+	Proxied bool   `json:"proxied"`
+	Comment string `json:"comment"`
+}
+
+func (r record) at(target string) bool {
+	return r.Type == "CNAME" && strings.EqualFold(strings.TrimSuffix(r.Content, "."), target)
+}
+
+// records are the zone's records of exactly this name.
+func (c *Cloudflare) records(ctx context.Context, zoneID, name string) ([]record, error) {
+	var out []record
+	err := c.call(ctx, http.MethodGet, fmt.Sprintf("/zones/%s/dns_records?name=%s", zoneID, url.QueryEscape(name)), nil, &out)
+	return out, err
+}
+
+// theirs says why name can't be pointed at target: it has a record the
+// homelab didn't make (its comment says) that isn't already just so. The
+// household's own mail, website or DKIM record is never written over.
+// "" when nothing is in the way.
+func theirs(records []record, target string) string {
 	for _, r := range records {
-		if r.Type != "CNAME" {
-			return "", fmt.Errorf("%s already has a %s record; remove it in Cloudflare DNS first", name, r.Type)
+		switch {
+		case r.Type != "CNAME":
+			return "has its own " + r.Type + " record"
+		case r.Comment == Comment || r.at(target) && r.Proxied:
+		case r.at(target):
+			return "points at this tunnel, but not through Cloudflare's proxy"
+		default:
+			return "points at " + r.Content
 		}
-		if r.Content == target && r.Proxied {
-			return "unchanged", nil
-		}
-		return "updated", c.call(ctx, http.MethodPut, fmt.Sprintf("/zones/%s/dns_records/%s", zoneID, r.ID), rec, nil)
 	}
-	return "created", c.call(ctx, http.MethodPost, fmt.Sprintf("/zones/%s/dns_records", zoneID), rec, nil)
+	return ""
+}
+
+// UpsertCNAME points name at target (proxied through Cloudflare) and returns
+// "created", "updated", "unchanged", or "left", with why: name has a record
+// the homelab didn't make, which stays as it is.
+func (c *Cloudflare) UpsertCNAME(ctx context.Context, zoneID, name, target string) (action, why string, err error) {
+	records, err := c.records(ctx, zoneID, name)
+	if err != nil {
+		return "", "", err
+	}
+	if why := theirs(records, target); why != "" {
+		return "left", why, nil
+	}
+	rec := map[string]any{"type": "CNAME", "name": name, "content": target, "ttl": 1, "proxied": true, "comment": Comment}
+	for _, r := range records {
+		if r.at(target) && r.Proxied {
+			return "unchanged", "", nil
+		}
+		return "updated", "", c.call(ctx, http.MethodPut, fmt.Sprintf("/zones/%s/dns_records/%s", zoneID, url.PathEscape(r.ID)), rec, nil)
+	}
+	return "created", "", c.call(ctx, http.MethodPost, fmt.Sprintf("/zones/%s/dns_records", zoneID), rec, nil)
 }
 
 // HomeComment marks the record UpsertHome writes.
@@ -485,14 +525,8 @@ const HomeComment = "managed by homelab: this machine's address at home"
 // the homelab did not write that points anywhere but ip, is someone
 // else's and is left as it is.
 func (c *Cloudflare) UpsertHome(ctx context.Context, zoneID, name, ip string) (string, error) {
-	var records []struct {
-		ID      string `json:"id"`
-		Type    string `json:"type"`
-		Content string `json:"content"`
-		Proxied bool   `json:"proxied"`
-		Comment string `json:"comment"`
-	}
-	if err := c.call(ctx, http.MethodGet, fmt.Sprintf("/zones/%s/dns_records?name=%s", zoneID, url.QueryEscape(name)), nil, &records); err != nil {
+	records, err := c.records(ctx, zoneID, name)
+	if err != nil {
 		return "", err
 	}
 	rec := map[string]any{"type": "A", "name": name, "content": ip, "ttl": 1, "proxied": false, "comment": HomeComment}
@@ -516,48 +550,28 @@ func (c *Cloudflare) UpsertHome(ctx context.Context, zoneID, name, ip string) (s
 
 // pointsAt is whether name has a CNAME record pointing at target.
 func (c *Cloudflare) pointsAt(ctx context.Context, zoneID, name, target string) (bool, error) {
-	var records []struct {
-		Type    string `json:"type"`
-		Content string `json:"content"`
-	}
-	if err := c.call(ctx, http.MethodGet, fmt.Sprintf("/zones/%s/dns_records?name=%s", zoneID, url.QueryEscape(name)), nil, &records); err != nil {
-		return false, err
-	}
-	for _, r := range records {
-		if r.Type == "CNAME" && strings.EqualFold(strings.TrimSuffix(r.Content, "."), target) {
-			return true, nil
-		}
-	}
-	return false, nil
+	records, err := c.records(ctx, zoneID, name)
+	return slices.ContainsFunc(records, func(r record) bool { return r.at(target) }), err
 }
 
-// removeCNAME deletes name's CNAME record when it points at target (the
-// tunnel), and says why one that does not was left; no record, nothing.
+// removeCNAME deletes name's CNAME record when the homelab made it and it
+// points at target (the tunnel), and says why one that does not was left;
+// no record, nothing.
 func (c *Cloudflare) removeCNAME(ctx context.Context, zoneID, name, target string) (bool, string, error) {
-	var records []struct {
-		ID      string `json:"id"`
-		Type    string `json:"type"`
-		Content string `json:"content"`
-	}
-	if err := c.call(ctx, http.MethodGet, fmt.Sprintf("/zones/%s/dns_records?name=%s", zoneID, url.QueryEscape(name)), nil, &records); err != nil {
+	records, err := c.records(ctx, zoneID, name)
+	if err != nil {
 		return false, "", err
 	}
-	removed, why := false, ""
 	for _, r := range records {
 		switch {
 		case r.Type != "CNAME":
-			why = "has its own " + r.Type + " record"
-		case !strings.EqualFold(strings.TrimSuffix(r.Content, "."), target):
-			why = "points at " + r.Content
-		default:
-			if err := c.call(ctx, http.MethodDelete, fmt.Sprintf("/zones/%s/dns_records/%s", zoneID, url.PathEscape(r.ID)), nil, nil); err != nil {
-				return removed, why, err
-			}
-			removed = true
+			return false, "has its own " + r.Type + " record", nil
+		case !r.at(target):
+			return false, "points at " + r.Content, nil
+		case r.Comment != Comment:
+			return false, "points at this tunnel", nil
 		}
+		return true, "", c.call(ctx, http.MethodDelete, fmt.Sprintf("/zones/%s/dns_records/%s", zoneID, url.PathEscape(r.ID)), nil, nil)
 	}
-	if removed {
-		why = ""
-	}
-	return removed, why, nil
+	return false, "", nil
 }

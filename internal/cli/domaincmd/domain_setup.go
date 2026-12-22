@@ -567,13 +567,16 @@ func (p *domainPlan) publish(ctx context.Context) error {
 		}
 		return fmt.Errorf("publishing through the tunnel: %w", err)
 	}
+	for _, why := range pub.Left {
+		u.Warn("%s: left as it is, as the homelab didn't make that record, so the app isn't on the internet; to put it there, remove the record in Cloudflare DNS and set up the domain again", why)
+	}
 	changed := 0
 	for _, a := range pub.DNS {
 		if a != "unchanged" {
 			changed++
 		}
 	}
-	u.OK("Cloudflare Tunnel: %d public hostname(s) (%d DNS record(s) changed, ingress %s)", len(hosts), changed, map[bool]string{true: "updated", false: "unchanged"}[pub.IngressChanged])
+	u.OK("Cloudflare Tunnel: %d public hostname(s) (%d DNS record(s) changed, ingress %s)", len(pub.DNS), changed, map[bool]string{true: "updated", false: "unchanged"}[pub.IngressChanged])
 	if !p.running(tunnelID) {
 		u.Warn("cloudflared is not running yet: homelab up starts it now that TUNNEL_TOKEN is set")
 	}
