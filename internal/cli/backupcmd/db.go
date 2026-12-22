@@ -138,7 +138,12 @@ func (h *Cmd) DbCmd(ctx context.Context, args []string) error {
 		profiles = append(profiles, o.Profiles...)
 	}
 	if err := client.Compose(ctx, p, profiles, append([]string{"stop"}, append(IDs(others), a.ID)...)...); err != nil {
-		return err
+		// Some may have stopped before one wouldn't: all run again.
+		all := append([]string{a.ID}, IDs(others)...)
+		if serr := client.Compose(context.WithoutCancel(ctx), p, profiles, append([]string{"start"}, all...)...); serr != nil {
+			return fmt.Errorf("stopping them first (nothing was changed): %w; homelab start %s", err, strings.Join(all, " "))
+		}
+		return fmt.Errorf("stopping them first (nothing was changed, and they run again): %w", err)
 	}
 	step := func() error {
 		if layout == pgDataDir {
@@ -166,12 +171,15 @@ func (h *Cmd) DbCmd(ctx context.Context, args []string) error {
 	}
 	if err := step(); err != nil {
 		u.Fail("%v", err)
+		ctx := context.WithoutCancel(ctx) // an interrupted upgrade too: its volume may be empty
 		u.Info("going back to PostgreSQL %d", cur)
 		if berr := h.pgBack(ctx, client, a, key, cur, volume, archive); berr != nil {
 			return fmt.Errorf("the upgrade failed (%v), and going back failed too: %w; the dump is %s and the archive %s (docs/Disaster Recovery.md)", err, berr, h.Rel(dump), h.Rel(archive))
 		}
 		if len(others) > 0 {
-			_ = client.Compose(ctx, p, profiles, append([]string{"up", "--detach"}, IDs(others)...)...)
+			if serr := client.Compose(ctx, p, profiles, append([]string{"up", "--detach"}, IDs(others)...)...); serr != nil {
+				u.Warn("%s did not start again: homelab start %s", strings.Join(IDs(others), ", "), strings.Join(IDs(others), " "))
+			}
 		}
 		return fmt.Errorf("the upgrade failed and %s is back on PostgreSQL %d: %w", a.ID, cur, err)
 	}

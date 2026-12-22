@@ -41,3 +41,40 @@ func TestExport(t *testing.T) {
 		}
 	}
 }
+
+// --photos with the photos' drive unplugged is a failed export, said in the README too: it used to end well with
+// "0 originals copied", which reads as if the photos were safe in it. Plugged in, the originals are there.
+func TestExportSaysWhenThePhotosAreNotThere(t *testing.T) {
+	clitest.FakeDocker(t, []docker.FakeContainer{{Name: "homelab_immich-immich-database-1", Image: "postgres", Running: true, Project: "homelab_immich", Service: "immich-database"}})
+	drive := filepath.Join(t.TempDir(), "Photos")
+	root, _ := clitest.RepoCopy(t, "IMMICH_UPLOAD_LOCATION="+drive)
+
+	out := filepath.Join(t.TempDir(), "unplugged")
+	o, code := homelabCmd(t, root, "", "export", "--photos", "--to", out, "--apply")
+	if code == 0 || !strings.Contains(o, "is its drive plugged in?") || strings.Contains(o, "originals copied") {
+		t.Fatalf("exit %d with the drive unplugged:\n%s", code, o)
+	}
+	readme, err := os.ReadFile(filepath.Join(out, "README.html"))
+	if err != nil || !strings.Contains(string(readme), "is its drive plugged in?") {
+		t.Errorf("the README does not say the photos are missing: %v\n%s", err, readme)
+	}
+
+	original := filepath.Join(drive, "library", "anna", "IMG_1.HEIC")
+	if err := os.MkdirAll(filepath.Dir(original), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(original, []byte("a photo"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	out = filepath.Join(t.TempDir(), "plugged")
+	if o, code = homelabCmd(t, root, "", "export", "--photos", "--to", out, "--apply"); code != 0 || !strings.Contains(o, "1 originals copied") {
+		t.Fatalf("exit %d with the drive there:\n%s", code, o)
+	}
+	if got, err := os.ReadFile(filepath.Join(out, "photos", "library", "anna", "IMG_1.HEIC")); err != nil || string(got) != "a photo" {
+		t.Errorf("the original: %q, %v", got, err)
+	}
+	albums, err := os.ReadFile(filepath.Join(out, "photos", "albums.csv"))
+	if err != nil || !strings.Contains(string(albums), "photos/library/anna/IMG_1.HEIC") {
+		t.Errorf("the albums do not point at the copies: %v\n%s", err, albums)
+	}
+}

@@ -152,7 +152,7 @@ func (h *Cmd) Resume(ctx context.Context, args []string) error {
 }
 
 // startStopped starts the containers homelab quit stopped and forgets the
-// list; it returns how many there were. With the runtime not running it
+// list; it returns how many started. With the runtime not running it
 // keeps the list for the next try.
 func (h *Cmd) startStopped(ctx context.Context) (int, error) {
 	s, err := h.loadStopped()
@@ -163,6 +163,7 @@ func (h *Cmd) startStopped(ctx context.Context) (int, error) {
 		h.UI.Warn("%s: %v", h.Rel(h.stoppedFile()), err)
 		return 0, os.Remove(h.stoppedFile())
 	}
+	started := len(s.Containers)
 	if len(s.Containers) > 0 {
 		client, err := h.Docker(ctx)
 		if err != nil {
@@ -173,6 +174,14 @@ func (h *Cmd) startStopped(ctx context.Context) (int, error) {
 			for _, name := range s.Containers {
 				if _, err := client.Runner.Output(ctx, client.Bin, "start", name); err != nil {
 					h.UI.Warn("%s: %v", name, err)
+					started--
+				}
+			}
+			// None started because the runtime went meanwhile: the list
+			// stays for the next try.
+			if started == 0 {
+				if _, err := client.Containers(ctx); err != nil {
+					return 0, err
 				}
 			}
 		}
@@ -180,5 +189,5 @@ func (h *Cmd) startStopped(ctx context.Context) (int, error) {
 	if err := os.Remove(h.stoppedFile()); err != nil && !os.IsNotExist(err) {
 		return 0, err
 	}
-	return len(s.Containers), nil
+	return started, nil
 }

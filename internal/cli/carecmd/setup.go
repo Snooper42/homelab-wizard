@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"github.com/Snooper42/homelab-wizard/internal/host"
 	"github.com/Snooper42/homelab-wizard/internal/tailnet"
+	"regexp"
 	"runtime"
 	"strings"
 
@@ -130,11 +131,15 @@ func (h *Cmd) setupInputs(ctx context.Context) setup.Inputs {
 	return in
 }
 
-// quoteArgs quotes the arguments with spaces, so a line can be pasted.
+// plainArg is an argument the shell reads as it is.
+var plainArg = regexp.MustCompile(`^[A-Za-z0-9_@%+=:,./-]+$`).MatchString
+
+// quoteArgs quotes the arguments the shell would read as something else, so
+// a line can be pasted.
 func quoteArgs(args []string) []string {
 	out := make([]string, len(args))
 	for i, a := range args {
-		if strings.ContainsAny(a, " '\"") {
+		if !plainArg(a) {
 			a = "'" + strings.ReplaceAll(a, "'", `'\''`) + "'"
 		}
 		out[i] = a

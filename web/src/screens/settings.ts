@@ -3,9 +3,6 @@
 import { inTurn, waitWords } from '../job/queue';
 import { type FormActions, formProblem, type FormProps, mountForm, type Page as FormPage, shown as shownSettings, type View as FormView } from '../settings/Form';
 import { mountGeneral } from '../settings/General';
-import { mountPeople, type PeopleActions, type PeopleProps } from '../settings/People';
-import { mountPhones, type PhonesActions } from '../settings/Phones';
-import { mountTailnetDevices } from '../settings/TailnetDevices';
 import { mountAlertHistory } from '../settings/AlertHistory';
 import { mountUninstall, type UninstallActions } from '../settings/Uninstall';
 import { store } from '../store';
@@ -14,11 +11,13 @@ import { type AppsListPage, mountAppsList } from '../settings/AppsList';
 import { hostData, lastSteps, renderAppearance, setTrayAtLogin, stepsData } from './setup';
 import { signIn } from '../setup/Host';
 import { systemOfHost, trayNote } from '../differs';
-import { zoneName, zones } from '../settings/General';
-import { catalog, openInstall } from './choose';
+import { loadPeople, loadPhones, loadTailnet } from '../settings/household';
+import { settingsPages } from '../settings/pages';
+import { everyday, keyApp, settingBox, settingChoice, settingLabel, settingUnit } from '../settings/words';
+import { catalog } from './choose';
 import { keepsTabs, tabChanged } from '../tabs';
 import { appActions, pageOpener, statusById } from './status';
-import { navigate, show } from '../app';
+import { show } from '../app';
 import { $, $1, errorText, go, onPhone, remote, showError, thisMachine } from '../core';
 import { mirrorHost, mirrored } from '../mirror';
 
@@ -42,26 +41,6 @@ export function renderGeneral() {
     set: async (key, value) => { try { await go().SaveSettings({ [key]: value }); } catch (e) { showError(e); } settingsData.load(); },
     setAtLogin: (on) => setTrayAtLogin(on),
   } : null);
-}
-
-// Phones: the ones paired with the phone companion (homelab serve), and a
-// one-time code with its QR code to pair another.
-async function loadPhones() {
-  const card = $('phonesCard');
-  let phones: companion.Phone[];
-  try { phones = await go().Phones(); } catch { card.hidden = true; return; }
-  renderGeneral();
-  card.hidden = false;
-  mountPhones(card, { phones: phones || [], on: phonesActions });
-}
-// Devices on your tailnet (Phones' page): Tailscale's own list; hidden
-// while Tailscale is not running here.
-async function loadTailnet() {
-  const card = $('tailnetCard');
-  let devices: tailnet.Device[];
-  try { devices = await go().TailnetDevices(); } catch { card.hidden = true; return; }
-  card.hidden = !devices?.length;
-  mountTailnetDevices(card, { devices: devices || [], open: (url) => { Promise.resolve(go().Open(url)).catch(showError); } });
 }
 
 // Alerts sent (Alerts' page): every alert the computer kept, with Snooze… on one whose check still fails, by
@@ -90,66 +69,6 @@ async function loadAlertHistory(force = false) {
     logs: (id) => openAppLog(id),
   });
 }
-
-const phonesActions: PhonesActions = {
-  setCanChange: async (id, can) => { try { await go().SetPhoneCanChange(id, can); } catch (e) { showError(e); } loadPhones(); },
-  remove: async (id) => { try { await go().RemovePhone(id); } catch (e) { showError(e); } loadPhones(); },
-  setFinances: async (id, level) => { try { await go().SetPhoneFinances(id, level); } catch (e) { showError(e); } loadPhones(); },
-  setUntil: async (id, hours) => { try { await go().SetPhoneUntil(id, hours); } catch (e) { showError(e); } loadPhones(); },
-  pair: async (name, can, finances) => { try { return await go().PairPhone(name, can, finances); } catch (e) { showError(e); throw e; } },
-  reload: () => loadPhones(),
-};
-
-// People: the household, each with a Pocket ID sign-in and a welcome page
-// (homelab person). Adding someone needs Pocket ID running.
-/** An app the household signs in to and uses (Settings › People, an app's page): one with a page of its own, not the homelab's machinery. */
-export const usedByPeople = (a: api.AppStatus, entry?: api.App) => !!(a.address || a.url) && a.id !== 'homepage' && entry?.kind !== 'helper'
-  && (!['network', 'system', 'security'].includes(entry?.category || '') || a.id === 'vaultwarden');
-let peopleView: PeopleProps | null = null;
-let peopleLog = '';
-let justAdded: PeopleProps['justAdded'];
-function renderPeople() {
-  if (peopleView) mountPeople($('peopleCard'), { ...peopleView, log: peopleLog, justAdded });
-}
-async function loadPeople() {
-  const card = $('peopleCard');
-  let list: people.Person[], st: api.Status;
-  try { [list, st] = await Promise.all([go().People(), go().Status()]); } catch { card.hidden = true; return; }
-  renderGeneral();
-  // Who keeps their Finances private: the fact and the day, nothing more (a computer from before: none).
-  const privateFinances = await go().PrivateFinances().catch(() => ({}));
-  card.hidden = false;
-  const catOf = Object.fromEntries((catalog?.apps || []).map((x) => [x.id, x]));
-  const personal = st.apps.filter((a) => a.state === 'running' && usedByPeople(a, catOf[a.id]));
-  peopleLog = '';
-  peopleView = { people: list || [], pocket: st.apps.some((a) => a.id === 'pocket-id' && a.state === 'running'), apps: personal.map((a) => ({ id: a.id, name: a.name })), log: '', on: peopleActions, privateFinances };
-  renderPeople();
-}
-const peopleActions: PeopleActions = {
-  act: async (action, who, mail = '', apps = []) => {
-    peopleLog = '';
-    renderPeople();
-    let ok = true;
-    // In its turn (job/queue.ts): the log says what it waits for meanwhile.
-    await inTurn(`${action === 'add' ? 'Adding' : action === 'remove' ? 'Removing' : 'Changing'} ${who}`, async () => {
-      peopleLog = '';
-      const off = window.runtime.EventsOn('cli:log', (line) => { peopleLog += line + '\n'; renderPeople(); });
-      try { await go().PersonAction(action, who, mail, apps); } catch (e) { ok = false; showError(e); } finally { if (typeof off === 'function') off(); }
-    }, (behind) => { peopleLog = `${waitWords(behind)}…\n`; renderPeople(); });
-    return ok;
-  },
-  openWelcome: (username) => { go().OpenWelcome(username).catch(showError); },
-  openSheet: (username) => { go().OpenSheet(username).catch(showError); },
-  installPocket: () => openInstall(['pocket-id']),
-  // Said on the screen, with ways to hand them their welcome page, rather than opened by itself.
-  added: async (name) => {
-    const added = (await go().People()).find((p) => p.name === name);
-    justAdded = added ? { name: added.name, username: added.username } : undefined;
-    await loadPeople();
-  },
-  doneAdding: () => { justAdded = undefined; renderPeople(); },
-  reload: () => loadPeople(),
-};
 
 // This machine › Take the homelab off this machine (homelab uninstall).
 const uninstallActions: UninstallActions = {
@@ -286,55 +205,6 @@ const formActions: FormActions = {
 let settingsPage = '';
 const extraPages = ['General', 'Appearance', 'People', 'Devices'];
 
-const keyPage: Record<string, string> = { ...Object.fromEntries(['UPDATES_PAUSED', 'WATCHTOWER_SCHEDULE', 'AUTO_ROLLBACK', 'AUTO_HEAL', 'UPDATE_CHANNEL', 'UPDATE_COPY_LIMIT', 'UPDATES_HELD']
-  .map((k) => [k, 'Automatic care'])), TZ: 'General' }; // the time zone is General's (the owner, Dec 19)
-// Tidy Up's section is Library's page: the sidebar's name for it (the owner, Nov 28).
-const renamedSections: Record<string, string> = { Notifications: 'Alerts', Domain: 'Access', 'Tidy Up': 'Library' };
-
-function settingsPages(list) {
-  const norm = (t) => t.toUpperCase().replace(/[^A-Z0-9]+/g, '_') + '_';
-  const apps = (catalog?.apps || []).map((a) => ({ name: a.name, inputs: new Set(a.inputs || []), helper: a.kind === 'helper', stack: a.stack,
-    prefixes: [[norm(a.id), 0], [norm(a.name), 2], [norm(a.id.split('-')[0]), 1]] as [string, number][] }));
-  // A helper's settings (its database) go on the page of the app it serves.
-  const main = (a) => (a && a.helper && a.stack && apps.find((b) => !b.helper && b.stack === a.stack)) || a;
-  const appOf = (key) => main(findApp(key));
-  const findApp = (key) => {
-    const own = apps.find((a) => a.inputs.has(key));
-    if (own) return own;
-    let best = null, score = 0;
-    for (const a of apps) {
-      for (const [p, bonus] of a.prefixes) {
-        const sc = key.startsWith(p) ? p.length * 10 + bonus + (a.helper ? 0 : 3) : 0;
-        if (sc > score) { best = a; score = sc; }
-      }
-    }
-    return best;
-  };
-  const perApp = (name) => /^App (ports|settings)/.test(name);
-  const general = [], byApp = new Map();
-  const page = (name, kind) => {
-    if (kind === 'general') {
-      let p = general.find((g) => g.name === name);
-      if (!p) general.push(p = { name, kind, items: [] });
-      return p;
-    }
-    const known = [...byApp.keys()].find((n) => n === name || n.startsWith(name + ' '));
-    if (!byApp.has(known || name)) byApp.set(name, { name, kind, items: [] });
-    return byApp.get(known || name);
-  };
-  for (const s of list) {
-    if (!perApp(s.section)) {
-      const isApp = apps.some((a) => s.section === a.name || s.section.startsWith(a.name + ' '));
-      page(keyPage[s.key] || renamedSections[s.section] || (s.section === 'This Mac' ? thisMachine : s.section), isApp ? 'app' : 'general').items.push(s);
-      continue;
-    }
-    const a = appOf(s.key);
-    page(a ? a.name : 'Other apps', 'app').items.push(s);
-  }
-  const appPages = [...byApp.values()].sort((a, b) => Number(a.name === 'Other apps') - Number(b.name === 'Other apps') || a.name.localeCompare(b.name));
-  return [...general, ...appPages];
-}
-
 const pageGroups: [string, string[]][] = [
   ['', ['Setup', 'General', 'People', 'Devices', 'Automatic care', 'Alerts', 'Access']],
   // Machine, not the machine's own name again over its page (the Settings handoff).
@@ -389,125 +259,10 @@ export function showSettingsPage(name) {
   pickSettingsPage(name);
 }
 
-// The settings people change: where things are, the accounts the homelab
-// uses, and how it behaves. Apps' own inputs and Setup's steps join them.
-const everyday = new Set(['TZ', 'HOMELAB_DOMAIN', 'MEDIA_ROOT', 'DOWNLOADS_ROOT', 'IMMICH_UPLOAD_LOCATION', 'BACKUP_DESTINATION',
-  'JELLYFIN_DATA_DIR', 'SYNC_ROOT', 'DISK_WARN_PERCENT', 'DISK_CLEANUP', 'IMPORT_MIN_FREE_GB', 'DIGEST_GROWTH', 'KEEP_AWAKE', 'BATTERY_SAVER', 'PHONE_COMPANION', 'AUTO_DOMAIN', 'CLOUDFLARE_API_TOKEN', 'TUNNEL_TOKEN',
-  'ADGUARD_USER', 'ADGUARD_PASSWORD', 'HELPER_EMAIL', 'HEARTBEAT_URL', 'DESKTOP_ALERTS', 'QUIET_HOURS', 'UPDATES_PAUSED', 'AUTO_ROLLBACK', 'AUTO_HEAL',
-  'UPDATE_CHANNEL', 'VAULTWARDEN_SIGNUPS_ALLOWED', 'DUPLICATI_SECRETS_PASSPHRASE', 'NTFY_PHONE_PASSWORD', 'TAILSCALE_AUTHKEY',
-  'PROTONVPN_WIREGUARD_PRIVATE_KEY', 'PROTONVPN_SERVER_COUNTRIES', 'SEARCH_THROUGH_VPN', 'MEDIA_QUALITY', 'STALL_RESCUE_HOURS', 'QBITTORRENT_PASSWORD', 'TORBOX_API_KEY', 'SOULSEEK_USER', 'SOULSEEK_PASSWORD',
-  'USENET_HOST', 'USENET_PORT', 'USENET_USER', 'USENET_PASSWORD', 'USENET_CONNECTIONS', 'TORRENT_DELAY_MINUTES', 'CROWDSEC_ENROLL_KEY',
-  'ROMM_IGDB_CLIENT_ID', 'ROMM_IGDB_CLIENT_SECRET', 'ROMM_SCREENSCRAPER_USER', 'ROMM_SCREENSCRAPER_PASSWORD',
-  'KINDLE_SMTP_HOST', 'KINDLE_SMTP_PORT', 'KINDLE_SMTP_USER', 'KINDLE_SMTP_PASSWORD', 'KINDLE_SMTP_FROM',
-  // Library's everyday ones (the Settings handoff, PR 3): filing, music, video and downloads; the folders it watches, where
-  // beets runs, Plex and the apps' keys stay under Show all.
-  'TIDY_UP', 'TIDY_INBOX', 'TIDY_INBOX_WHEN', 'TIDY_SCRUB', 'TIDY_SHRINK_LOSSLESS', 'TIDY_LYRICS', 'TIDY_KEEP_LANGUAGES', 'TIDY_VIDEO_CODEC',
-  'TIDY_TDARR_PACE', 'TIDY_ARR_REST']);
 let everydayCount = 0;
 let moreCount = 0;
 let settingsShowAll = false;
 $('settingsAll').onclick = () => { settingsShowAll = !settingsShowAll; filterSettings(); };
-
-// A setting's name for people; the .env key stays beside it.
-const settingLabels = {
-  TZ: 'Time zone', PUID: 'User ID', PGID: 'Group ID', BIND_IP: 'Apps listen on', LAN_BIND_IP: 'Proxy and DNS listen on',
-  KEEP_AWAKE: 'Keep this machine awake', BATTERY_SAVER: 'Battery saver', MEDIA_ROOT: 'Media drive', DOWNLOADS_ROOT: 'Downloads folder',
-  IMMICH_UPLOAD_LOCATION: 'Photos folder', BACKUP_DESTINATION: 'Backups go to', JELLYFIN_DATA_DIR: 'Jellyfin data folder', FRIGATE_RECORDINGS: 'Frigate recordings folder',
-  SYNC_ROOT: 'Syncthing folder',
-  // Two passphrases side by side: which backup each opens (the recovery kit names them the same way).
-  DUPLICATI_SECRETS_PASSPHRASE: 'Duplicati Secrets backup passphrase', DUPLICATI_PASSPHRASE: 'Duplicati app data backup passphrase',
-  // Storage protections (the owner, Dec 2): each with its own switch.
-  DISK_WARN_PERCENT: 'Low space warning', DISK_CLEANUP: 'Weekly cleanup',
-  IMPORT_MIN_FREE_GB: 'Keep free for downloads', DIGEST_GROWTH: 'Growth in the weekly summary', HOMELAB_DOMAIN: 'Domain', HOMELAB_BASELINE: 'Apps that always start', AUTO_DOMAIN: 'Add subdomain automatically',
-  CLOUDFLARE_API_TOKEN: 'Cloudflare API token', TUNNEL_TOKEN: 'Cloudflare Tunnel token', DESKTOP_ALERTS: 'Desktop notifications', QUIET_HOURS: 'Quiet hours',
-  HELPER_EMAIL: 'Backup contact email', HEARTBEAT_URL: 'Heartbeat ping URL', UPDATES_PAUSED: 'Pause nightly updates',
-  VAULTWARDEN_SIGNUPS_ALLOWED: 'Vaultwarden sign-ups open', TAILSCALE_AUTHKEY: 'Tailscale auth key', TAILSCALE_HOST: 'This machine on the tailnet', TAILNET_ADMIN_APPS: 'Admin apps on the tailnet',
-  PROTONVPN_WIREGUARD_PRIVATE_KEY: 'ProtonVPN WireGuard key', PROTONVPN_SERVER_COUNTRIES: 'ProtonVPN server countries', SEARCH_THROUGH_VPN: 'Search through the VPN', MEDIA_QUALITY: 'Film quality', STALL_RESCUE_HOURS: 'Replace a stuck download after', TORBOX_API_KEY: 'TorBox API key', DECYPHARR_API_TOKEN: 'Decypharr sign-in token', SOULSEEK_USER: 'Soulseek user name', SOULSEEK_PASSWORD: 'Soulseek password', SLSKD_USER: 'slskd user name', SLSKD_PASSWORD: 'slskd password', SLSKD_API_KEY: 'slskd API key', DROPPEDNEEDLE_USER: 'DroppedNeedle user name', DROPPEDNEEDLE_PASSWORD: 'DroppedNeedle password',
-  USENET_HOST: 'Usenet server', USENET_PORT: 'Usenet server port', USENET_USER: 'Usenet user name', USENET_PASSWORD: 'Usenet password',
-  USENET_CONNECTIONS: 'Usenet connections', TORRENT_DELAY_MINUTES: 'Wait for Usenet',
-  ADGUARD_DNS_BIND_IP: 'AdGuard Home DNS listens on', ADGUARD_DNS_RELAY: 'Answer the house’s DNS from this machine', NAMES_ON_TAILNET: 'Apps’ names lead to this machine’s Tailscale', HOST_GATEWAY: "Apps reach this machine's own apps at", SSO_HOST: 'Pocket ID address for the apps', HOMEBOX_ALLOW_REGISTRATION: 'Homebox sign-ups open',
-  AUTO_ROLLBACK: 'Undo an update that breaks an app', AUTO_HEAL: 'Restart an app that stops answering', UPDATE_CHANNEL: 'Homelab update channel',
-  WATCHTOWER_SCHEDULE: 'When apps update', SPEEDTEST_SCHEDULE: 'When the speed test runs', OLLAMA_MODEL: 'Model that explains logs',
-  UPDATES_HELD: 'Apps with updates held',
-  // Whichever Jellyfin runs, the Mac's own or the container: not named after the container's catalog entry.
-  JELLYFIN_API_KEY: 'Jellyfin API key', JELLYFIN_PORT: 'Jellyfin port', COMICVINE_API_KEY: 'Comic Vine API key',
-  KOMGA_API_KEY: 'Komga API key', KAVITA_API_KEY: 'Kavita API key',
-  TIDY_UP: 'Tidy Up in the background', TIDY_INBOX: 'File finished downloads', TIDY_INBOX_FOLDERS: 'Other folders to watch', TIDY_INBOX_WHEN: 'When to file',
-  TIDY_SCRUB: 'Clear leftovers nightly', TIDY_TDARR_REST: 'Rest Tdarr when idle', TIDY_ARR_REST: 'Rest download apps when idle',
-  TIDY_TDARR_PACE: 'Shrinking pace', TIDY_HIDDEN: 'Hidden libraries', TIDY_KEEP_LANGUAGES: 'Languages to keep', TIDY_VIDEO_CODEC: 'Shrink video to', TIDY_SHRINK_LOSSLESS: 'Shrink lossless music',
-  TIDY_LYRICS: 'Lyrics', TIDY_MUSIC_ENGINE: 'Where beets runs', PLEX_URL: 'Plex address', PLEX_TOKEN: 'Plex token', PLEX_PATH_MAP: 'Plex folder map',
-  KINDLE_SMTP_HOST: 'Kindle mail server', KINDLE_SMTP_PORT: 'Kindle mail port', KINDLE_SMTP_USER: 'Kindle mail user name', KINDLE_SMTP_PASSWORD: 'Kindle mail password', KINDLE_SMTP_FROM: 'Kindle mail address',
-  AUDIOBOOKSHELF_API_KEY: 'Audiobookshelf API key', TDARR_API_KEY: 'Tdarr API key', TDARR_USER: 'Tdarr user name', TDARR_PASSWORD: 'Tdarr password',
-  NTFY_PUBLISH_AUTH: 'ntfy publish token', NTFY_READ_TOKEN: 'ntfy read-only token', MONEYMATTER_FRONTEND_IMAGE: 'MoneyMatter frontend image',
-};
-// The boxes a page's settings sit in, each with its small heading, as System Settings groups its rows (the owner's
-// pick, Dec 3); a setting not named here sits in a box with no heading, where its first such setting is on its page.
-const settingBoxes: Record<string, string[]> = {
-  Folders: ['MEDIA_ROOT', 'DOWNLOADS_ROOT', 'IMMICH_UPLOAD_LOCATION', 'BACKUP_DESTINATION', 'KOPIA_REPOSITORY', 'JELLYFIN_DATA_DIR', 'SYNC_ROOT', 'APPDATA_ROOT'],
-  Space: ['DISK_WARN_PERCENT', 'IMPORT_MIN_FREE_GB', 'DISK_CLEANUP', 'DIGEST_GROWTH'],
-  Power: ['KEEP_AWAKE', 'BATTERY_SAVER'],
-  Devices: ['PHONE_COMPANION', 'COMPANION_BIND_IP'],
-  Network: ['BIND_IP', 'LAN_BIND_IP', 'ADGUARD_DNS_BIND_IP', 'ADGUARD_DNS_RELAY', 'NAMES_ON_TAILNET', 'HOST_GATEWAY'],
-  'Container runtime': ['DOCKER_SOCKET', 'DOCKER_API'],
-  // Not "Domain" over a row named Domain (the Settings handoff, PR 3).
-  Addresses: ['HOMELAB_DOMAIN', 'AUTO_DOMAIN'],
-  Cloudflare: ['CLOUDFLARE_API_TOKEN', 'TUNNEL_TOKEN'],
-  'Away from home': ['COMPANION_PROXY_KEY'],
-  'On this screen': ['DESKTOP_ALERTS', 'QUIET_HOURS'],
-  'Push notifications': ['NTFY_PHONE_PASSWORD', 'NTFY_PORT', 'NTFY_PUBLISH_TOKEN', 'NTFY_PUBLISH_AUTH', 'NTFY_READ_TOKEN'],
-  'When something breaks': ['HELPER_EMAIL', 'HEARTBEAT_URL', 'OLLAMA_MODEL'],
-  Updates: ['UPDATES_PAUSED', 'WATCHTOWER_SCHEDULE', 'UPDATE_CHANNEL', 'UPDATE_COPY_LIMIT', 'UPDATES_HELD'],
-  'When an app breaks': ['AUTO_HEAL', 'AUTO_ROLLBACK'],
-  Filing: ['TIDY_UP', 'TIDY_INBOX', 'TIDY_INBOX_WHEN', 'TIDY_INBOX_FOLDERS', 'TIDY_SCRUB'],
-  Video: ['TIDY_KEEP_LANGUAGES', 'TIDY_VIDEO_CODEC', 'TIDY_TDARR_PACE', 'TIDY_TDARR_REST', 'TDARR_API_KEY', 'TDARR_USER', 'TDARR_PASSWORD'],
-  Downloads: ['STALL_RESCUE_HOURS', 'TIDY_ARR_REST'],
-  Music: ['TIDY_SHRINK_LOSSLESS', 'TIDY_LYRICS', 'TIDY_MUSIC_ENGINE'],
-  'Connected apps': ['PLEX_URL', 'PLEX_TOKEN', 'PLEX_PATH_MAP', 'AUDIOBOOKSHELF_API_KEY', 'COMICVINE_API_KEY', 'KOMGA_API_KEY', 'KAVITA_API_KEY'],
-  'Send to Kindle': ['KINDLE_SMTP_HOST', 'KINDLE_SMTP_PORT', 'KINDLE_SMTP_USER', 'KINDLE_SMTP_PASSWORD', 'KINDLE_SMTP_FROM'],
-};
-const boxOf: Record<string, string> = Object.fromEntries(Object.entries(settingBoxes).flatMap(([head, keys]) => keys.map((k) => [k, head])));
-export const settingBox = (key: string) => boxOf[key] || '';
-// What a number is counted in, after its field; the label stays a name (the owner, Dec 2: a few words).
-const settingUnits: Record<string, string> = { DISK_WARN_PERCENT: '% free', IMPORT_MIN_FREE_GB: 'GB', STALL_RESCUE_HOURS: 'hours', TORRENT_DELAY_MINUTES: 'minutes' };
-export const settingUnit = (key: string) => settingUnits[key] || '';
-// Settings with a few known values (.env.example names them): a pop-up of them, named, rather than a word to type.
-const settingChoices: Record<string, [string, string][]> = {
-  MEDIA_QUALITY: [['save-space', 'Save space'], ['hd', 'HD'], ['4k', '4K']],
-  SEARCH_THROUGH_VPN: [['on', 'On'], ['off', 'Off']],
-  UPDATE_CHANNEL: [['testing', 'Every release'], ['stable', 'Stable only']],
-  TIDY_INBOX_WHEN: [['arrive', 'As they arrive'], ['daily', 'Once a day'], ['manual', 'Only when asked']],
-  TIDY_LYRICS: [['embed', 'In the song file'], ['lrc', 'Beside it (.lrc)']],
-  TIDY_VIDEO_CODEC: [['hevc', 'HEVC'], ['av1', 'AV1']],
-  TIDY_TDARR_PACE: [['gentle', 'Gentle'], ['fast', 'Fast']],
-  TIDY_MUSIC_ENGINE: [['', 'Automatic'], ['local', 'Local'], ['container', 'Container']],
-};
-// The time zone: every one the system knows, as General's pop-up has them.
-export const settingChoice = (key: string): [string, string][] | undefined => (key === 'TZ' ? zones('').map((z) => [z, zoneName(z)]) : settingChoices[key]);
-const upper = new Set(['API', 'URL', 'DNS', 'IP', 'HTTP', 'HTTPS', 'ID', 'PDF', 'AI', 'IGDB', 'SSL', 'UI', 'OCR', 'JWT', 'SSO', 'VPN']);
-const wordLabels = { DB: 'database', NEXTAUTH: 'NextAuth', MEILI: 'Meilisearch', SCREENSCRAPER: 'ScreenScraper', NPM: 'Nginx Proxy Manager' };
-const envPrefix = (t) => t.toUpperCase().replace(/[^A-Z0-9]+/g, '_') + '_';
-/** The app a setting is for: its name, the rest of the key after its prefix, and its id. */
-function keyApp(key): [string, string, string] | null {
-  let best: [string, string, string] | null = null, score = 0;
-  for (const a of catalog?.apps || []) {
-    const first = envPrefix(a.id.split('-')[0]);
-    const prefixes = [envPrefix(a.id), envPrefix(a.name)];
-    if (a.kind !== 'helper' && envPrefix(a.name).startsWith(first)) prefixes.push(first);
-    for (const p of prefixes) {
-      const sc = key.startsWith(p) ? p.length * 2 + (a.kind === 'helper' ? 0 : 1) : 0;
-      if (sc > score) { best = [a.name, key.slice(p.length), a.id]; score = sc; }
-    }
-  }
-  return best;
-}
-export function settingLabel(key) {
-  if (settingLabels[key]) return settingLabels[key];
-  const app = keyApp(key);
-  const words = (app ? app[1] : key).split('_').filter(Boolean).map((w) => wordLabels[w] || (upper.has(w) ? w : w.toLowerCase()));
-  if (app) return [app[0], ...words].join(' ');
-  const text = words.join(' ');
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
 
 // The Save button appears, with a count, once something changed.
 function markChanged() {

@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli/mediacmd"
+	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
 	"github.com/Snooper42/homelab-wizard/internal/qbitconf"
 	"github.com/Snooper42/homelab-wizard/internal/wiring"
 )
@@ -52,10 +53,10 @@ func (h *Cmd) qbitPassword(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		return os.WriteFile(path, next, info.Mode().Perm())
+		return lockedfile.Write(path, next, info.Mode().Perm()) // whole: a full disk leaves the one it had
 	}()
 	// Started again either way: a failed write leaves it as it was.
-	if serr := h.Lifecycle("start")(ctx, []string{"qbittorrent"}); err == nil {
+	if serr := h.Lifecycle("start")(context.WithoutCancel(ctx), []string{"qbittorrent"}); err == nil {
 		err = serr
 	}
 	if err == nil {

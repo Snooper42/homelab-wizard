@@ -369,3 +369,28 @@ func TestTheWatchdogPutsDataBackOnlyIfItNeverCameUpWell(t *testing.T) {
 		}
 	}
 }
+
+// An update whose dump isn't whole would have no data to go back to, so the
+// app keeps running on the image it has.
+func TestAnUpdateWithoutAWholeDumpUpdatesNothing(t *testing.T) {
+	for _, dump := range []string{"fails", "cut"} {
+		t.Run(dump, func(t *testing.T) {
+			calls := clitest.FakeDocker(t, []docker.FakeContainer{
+				{Name: "paperless", Image: "ghcr.io/paperless-ngx/paperless-ngx:latest", ImageID: "sha256:p1", Running: true, Project: "homelab_paperless", Service: "paperless"},
+				{Name: "paperless-db", Image: "postgres:16", ImageID: "sha256:d1", Running: true, Project: "homelab_paperless", Service: "paperless-db"},
+			})
+			t.Setenv("FAKE_DUMP", dump)
+			root, _ := clitest.RepoCopy(t)
+			out, code := homelabCmd(t, root, "", "update", "paperless")
+			if code == 0 || !strings.Contains(out, "so nothing was updated") {
+				t.Fatalf("exit %d:\n%s", code, out)
+			}
+			log := clitest.ReadCalls(t, calls)
+			for _, never := range []string{" stop ", " up --detach"} {
+				if strings.Contains(log, never) {
+					t.Errorf("%q ran with no dump to go back to:\n%s", never, log)
+				}
+			}
+		})
+	}
+}

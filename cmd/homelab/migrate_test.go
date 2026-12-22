@@ -41,3 +41,47 @@ func TestMigrateMovesAppsIntoTheirCategoryProjects(t *testing.T) {
 		t.Error("the backup should run before anything is removed")
 	}
 }
+
+// A move that stops midway leaves nothing down: what was already removed
+// starts in its new project, the rest stays as it was, and running it again
+// finishes. A stopped app isn't started for it.
+func TestMigrateStoppedMidwayStartsWhatItMoved(t *testing.T) {
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
+		{Name: "homelab_core-stirling-pdf-1", Image: "stirlingtools/stirling-pdf:latest", Running: true, Project: "homelab_core", Service: "stirling-pdf"},
+		{Name: "homelab_core-feishin-1", Image: "ghcr.io/jeffvli/feishin", Running: true, Project: "homelab_core", Service: "feishin"},
+	})
+	root, _ := clitest.RepoCopy(t)
+	const first, last = "feishin", "stirling-pdf"
+	t.Setenv("FAKE_FAILS", "rm --force homelab_core-"+last+"-1")
+	out, code := homelabCmd(t, root, "", "migrate", "--apply")
+	log := clitest.ReadCalls(t, calls)
+	if !strings.Contains(log, "rm --force homelab_core-"+first+"-1") {
+		t.Fatalf("the test needs %s moved before %s:\n%s", first, last, log)
+	}
+	if code == 0 || !strings.Contains(out, "no space left on device") || !strings.Contains(out, "1 of 2 moved") || !strings.Contains(out, "homelab migrate again") {
+		t.Errorf("a move stopped midway should fail, and say how far it got (exit %d):\n%s", code, out)
+	}
+	if !strings.Contains(log, "up --detach --no-recreate navidrome "+first) { // Navidrome, which it plays from, with it
+		t.Errorf("%s was taken down and never started again:\n%s", first, log)
+	}
+	if strings.Contains(log, "up --detach --no-recreate "+last) {
+		t.Errorf("%s was never taken down:\n%s", last, log)
+	}
+}
+
+// One moved app that can't start leaves no other down, and is named.
+func TestMigrateNamesTheAppThatDidNotStart(t *testing.T) {
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
+		{Name: "homelab_core-stirling-pdf-1", Image: "stirlingtools/stirling-pdf:latest", Running: true, Project: "homelab_core", Service: "stirling-pdf"},
+		{Name: "homelab_core-feishin-1", Image: "ghcr.io/jeffvli/feishin", Running: true, Project: "homelab_core", Service: "feishin"},
+	})
+	root, _ := clitest.RepoCopy(t)
+	t.Setenv("FAKE_FAILS", "--no-recreate stirling-pdf")
+	out, code := homelabCmd(t, root, "", "migrate", "--apply")
+	if code == 0 || !strings.Contains(out, "not started: stirling-pdf") || strings.Contains(out, "not started: feishin") || strings.Contains(out, "moved 2 app(s)") {
+		t.Errorf("only stirling-pdf didn't start (exit %d):\n%s", code, out)
+	}
+	if log := clitest.ReadCalls(t, calls); !strings.Contains(log, "up --detach --no-recreate navidrome feishin") {
+		t.Errorf("feishin was left down with it:\n%s", log)
+	}
+}
