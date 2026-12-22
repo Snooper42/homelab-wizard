@@ -4,6 +4,7 @@ import { AreaChart } from '../ui/charts';
 import { Amount } from '../ui/Amount';
 import { type Hue } from '../ui/Legend';
 import { Spark } from '../../Spark';
+import { InvestTrends } from './InvestTrends';
 import { Widget } from '../ui/Widget';
 import { Mark } from '../Mark';
 import { Row, Rows } from '../../parts/Row';
@@ -74,6 +75,7 @@ interface Line {
 export function InvestmentsWidget({ v, read, state = {}, keep, add, find, trades, follow }: InvestmentsProps) {
   const [open, setOpen] = useState('');
   const [adding, setAdding] = useState(false);
+  const [only, setOnly] = useState('');
   const accounts = (v.plan.accounts || []).filter((a) => a.holdings?.length);
   const ever = !!v.plan.holdingsRead;
   // Never read: a first read is offered wherever one can be made; on a phone allowed only to look, nothing is shown.
@@ -82,7 +84,7 @@ export function InvestmentsWidget({ v, read, state = {}, keep, add, find, trades
   const canAdd = !!(add && find);
   const button = <>
     {canAdd && !adding && <button type="button" class="small" disabled={state.busy} onClick={() => setAdding(true)}>Add a holding</button>}
-    {read && <button type="button" class="small" disabled={state.busy} onClick={read}>{state.busy ? 'Reading…' : 'Read now'}</button>}
+    {read && <button type="button" class="small" disabled={state.busy} onClick={read}>{state.busy ? 'Syncing…' : 'Sync now'}</button>}
   </>;
   const form = adding && add && find && <AddForm v={v} add={add} find={find} close={() => setAdding(false)} />;
   const said = <>
@@ -119,8 +121,9 @@ export function InvestmentsWidget({ v, read, state = {}, keep, add, find, trades
   const month = accounts.reduce((t, a) => t + own(a) - worthOn(v, a, first), 0);
   const before = total - month;
   const holdings = lines.filter((l) => l.h).length;
-  // The first of each of the last twelve months, then today.
-  const year = [...Array.from({ length: 12 }, (_, i) => { const d = new Date(+v.today.slice(0, 4), +v.today.slice(5, 7) - 13 + i + 1, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`; }), v.today];
+  // Every investment and retirement account has its trend, Ghostfolio's or typed in; one picked leaves only its holdings.
+  const trending = (v.plan.accounts || []).filter((a) => a.holdings?.length || ['investment', 'retirement'].includes(a.kind)).sort((a, b) => own(b) - own(a));
+  const shown = lines.some((l) => l.account.id === only) ? lines.filter((l) => l.account.id === only) : lines;
   const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
   return (
     <Widget title={<>Investments <span class="fx-sub">from Ghostfolio{when ? `, ${when}` : ''}</span></>} span="all" kind="fx-invest" actions={button}>
@@ -132,19 +135,17 @@ export function InvestmentsWidget({ v, read, state = {}, keep, add, find, trades
         <div><div class="fx-caption">Gain</div><div class="fx-investfig"><Amount value={gain} form="full" sign tone="auto" /></div><div class="fx-sub">{amountsHidden() ? 'on what you paid' : `${share(gain, paid)} on what you paid`}</div></div>
         <div><div class="fx-caption">This month</div><div class="fx-investfig"><Amount value={month} form="full" sign tone="auto" /></div><div class="fx-sub">{amountsHidden() ? '' : share(month, before) + ' '}since {dayShort(first)}</div></div>
       </div>
-      <AreaChart values={year.map((d) => accounts.reduce((t, a) => t + worthOn(v, a, d), 0))} zero={false} height={140} format={compact}
-        xLabels={[{ i: 0, label: monthName(year[0]).slice(0, 3) }, { i: 6, label: monthName(year[6]).slice(0, 3) }, { i: 12, label: 'Today' }]}
-        label={`Investments' worth over the last year, month by month, to ${money(total)} today`} />
+      <InvestTrends v={v} accounts={trending} picked={only} pick={(id) => setOnly(id)} />
       <table class="fx-holdings">
         <thead><tr><th scope="col">Holding</th><th scope="col" class="n">Shares</th><th scope="col" class="n">Price</th><th scope="col" class="n">You paid</th><th scope="col" class="n">Worth now</th><th scope="col" class="n">Gain</th><th scope="col" class="n">Year</th></tr></thead>
-        {lines.map((l) => <HoldingRow key={l.key} v={v} l={l} open={open === l.key} toggle={() => setOpen(open === l.key ? '' : l.key)} trades={trades} />)}
+        {shown.map((l) => <HoldingRow key={l.key} v={v} l={l} open={open === l.key} toggle={() => setOpen(open === l.key ? '' : l.key)} trades={trades} />)}
       </table>
       <Watchlist v={v} keep={keep} follow={follow} find={find} />
       <Unmatched v={v} state={state} keep={keep} read={read} />
       {keep && read && (
         <label class="fx-investauto">
           <input type="checkbox" checked={!v.plan.readByHand} onChange={(e) => keep({ ...v.plan, readByHand: (e.target as HTMLInputElement).checked ? undefined : true })} />
-          Read Ghostfolio once a day when Finances opens
+          Sync with Ghostfolio once a day
         </label>
       )}
     </Widget>
@@ -210,7 +211,7 @@ function HoldingRow({ v, l, open, toggle, trades }: { v: finance.View; l: Line; 
   const trend = l.h ? (l.h.history || []).filter((p) => p.date >= yearAgo(v.today)).map((p) => p.amount) : [];
   const id = 'hold-' + l.key.replace(/[^A-Za-z0-9]+/g, '-');
   const mark = l.h ? <Mark brand={tickerBrand(l.h.symbol)} name={l.h.symbol} auto size="sm" /> : <Mark name="Cash" auto size="sm" />;
-  const who = <span class="fx-holdwho"><strong>{symbol}</strong><small>{l.h ? `${name} · ` : ''}{a.name}</small></span>;
+  const who = <span class="fx-holdwho"><strong>{symbol}</strong><small title={l.h ? `${name} · ${a.name}` : a.name}>{a.name}</small></span>;
   return (
     <tbody class={'fx-hold' + (open ? ' open' : '')}>
       <tr onClick={l.h ? toggle : undefined}>
@@ -220,7 +221,7 @@ function HoldingRow({ v, l, open, toggle, trades }: { v: finance.View; l: Line; 
         </th>
         <td class="n fx-holdshares">{l.h ? shares(l.h.shares) : ''}</td>
         <td class="n fx-holdprice">{l.h && l.h.shares > 0 ? <Amount value={l.h.value / l.h.shares} form="full" currency={cur} /> : ''}</td>
-        <td class="n fx-holdpaid"><span class="fx-holdunit">{l.h ? `${shares(l.h.shares)} shares · ` : ''}paid </span><Amount value={paid} form="full" currency={cur} /></td>
+        <td class="n fx-holdpaid"><span class="fx-holdunit">{l.h ? `${shares(l.h.shares)} shares, ` : ''}paid </span><Amount value={paid} form="full" currency={cur} /></td>
         <td class="n fx-holdworth"><Amount value={worth} form="full" currency={cur} /></td>
         <td class="n fx-holdgain">{l.h && <><Amount value={gain} form="full" sign tone="auto" currency={cur} />{!amountsHidden() && <span class="fx-sub"> {share(gain, paid)}</span>}</>}</td>
         <td class={'n fx-holdtrend' + (trend.length > 1 && trend[trend.length - 1] < trend[0] ? ' down' : '')}>{trend.length > 1 && <Spark values={trend} w={72} h={20} title={`${l.h!.symbol} over the year: ${trend[trend.length - 1] < trend[0] ? 'down' : 'up'}`} />}</td>

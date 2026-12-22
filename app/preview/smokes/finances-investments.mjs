@@ -106,8 +106,32 @@ export const financesInvestmentsSmokes = [
     const price = await vti.locator('.fx-holdprice').textContent();
     if (price.replace(/\s/g, '') !== '$285.93') throw new Error(`VTI's price: ${price} (26,420 for 92.4 shares)`);
     if (!(await vti.locator('.fx-holdtrend svg').count())) throw new Error('no trend for VTI');
-    if (!(await page.locator(`${card} figure.fx-area[aria-label*="Investments"]`).count())) throw new Error("no chart of the investments' worth");
+    // The one line of every account together is gone: each has its own (below).
+    if (await page.locator(`${card} figure.fx-area[aria-label*="Investments"]`).count()) throw new Error('the accounts are still in one line');
   } },
+  // Each account's own trend (the owner: "split up my investment account trends by account ... both on mobile and on the
+  // desktop app"): its logo, full name, worth and change, on a line that starts at its first real balance; a tap leaves only
+  // its holdings, another shows them all.
+  ...[['on the computer', 1280, undefined], ['on a phone', 390, ['companion', 'finances']]].map(([where, w, phone]) => ({ name: `Finances: Investments shows each account's own trend, ${where}`, screen: 'finances', ...(phone ? { phone } : {}),
+    mock: { finances: { ...finances, plan: { ...finances.plan, accounts: finances.plan.accounts.map((a) => (a.id === 'roth' ? { ...a, history: a.history.slice(-5) } : a)) } } }, run: async (page) => {
+    await page.setViewportSize({ width: w, height: 900 });
+    await finTab(page, 'Investments', { timeout: 5000 });
+    await page.waitForSelector('#finRoot .fx-trend figure svg', { timeout: 5000 });
+    const got = await page.$$eval('#finRoot .fx-trend', (ts) => ts.map((t) => ({ name: t.querySelector('strong').textContent, whole: t.querySelector('strong').scrollWidth <= t.querySelector('strong').clientWidth + 1, line: t.querySelector('figure').getAttribute('aria-label'), logo: !!t.querySelector('.fmark'), x: Math.round(t.getBoundingClientRect().left), right: t.getBoundingClientRect().right })));
+    if (got.map((g) => g.name).join() !== 'Fidelity 401(k),Roth IRA,Robinhood') throw new Error(`trends of ${got.map((g) => g.name)}`);
+    if (got.some((g) => !g.whole || !g.logo || g.right > w)) throw new Error('a trend with no logo, or cut: ' + JSON.stringify(got));
+    if (new Set(got.map((g) => g.x)).size !== (w < 700 ? 1 : 3)) throw new Error('laid out at ' + got.map((g) => g.x));
+    // The Roth's first balance kept is later than the others': its line starts there, not flat before it.
+    if (!got[1].line.startsWith('Roth IRA from Oct') || !got[0].line.startsWith('Fidelity 401(k) from Jul 31')) throw new Error('starts: ' + got.map((g) => g.line));
+    await page.click('#finRoot .fx-trend[data-account="roth"] button');
+    const rows = () => page.$$eval('#finRoot tbody.fx-hold .fx-holdwho small', (ss) => [...new Set(ss.map((s) => s.textContent))].join());
+    if ((await rows()) !== 'Roth IRA') throw new Error('picked the Roth, showing ' + await rows());
+    await page.click('#finRoot .fx-trend[data-account="roth"] button');
+    if ((await rows()) !== 'Fidelity 401(k),Roth IRA,Robinhood') throw new Error('all again: ' + await rows());
+    await page.click('#finRoot .fx-trendshead [role=radio]:text-is("3M")');
+    await page.waitForSelector('#finRoot .fx-trend[data-account="k401"] figure[aria-label^="Fidelity 401(k) from Jul 31"], #finRoot .fx-trend[data-account="k401"] figure[aria-label^="Fidelity 401(k) from Aug"]', { timeout: 2000 });
+    if (await page.locator('#finRoot button:text-is("Read now")').count()) throw new Error('Read now is still there');
+  } })),
   // The Watchlist: tickers followed without owning them, priced at each read, never in the worth.
   // Follow a ticker looks one up and follows it; Unfollow takes it off; one Ghostfolio has no price for says so.
   { name: 'Finances: the Watchlist follows a ticker, says its change since, and unfollows', screen: 'finances', mock: { status: runningToo('ghostfolio'), quotes: { VOO: 556.25 },
@@ -142,9 +166,9 @@ export const financesInvestmentsSmokes = [
     if (await watch.locator('button').count()) throw new Error('a view-only phone can follow or unfollow');
   } },
   // After the first read, Finances reads Ghostfolio once as it opens, the last read being from another day; not again on
-  // coming back. Read now reads it again and says when; an account Ghostfolio has that nothing matched is matched by hand
+  // coming back. Sync now reads it again and says when; an account Ghostfolio has that nothing matched is matched by hand
   // (here, as a new account), kept, and read again.
-  { name: 'Finances: Investments read once as Finances opens, Read now, and a match by hand', screen: 'finances', mock: { status: runningToo('ghostfolio'), investUnmatched: ['Coinbase'] }, run: async (page) => {
+  { name: 'Finances: Investments read once as Finances opens, Sync now, and a match by hand', screen: 'finances', mock: { status: runningToo('ghostfolio'), investUnmatched: ['Coinbase'] }, run: async (page) => {
     await finTab(page, 'Investments', { timeout: 5000 });
     const card = '#finRoot .fx-invest';
     await page.waitForSelector(`${card} [role=status]:has-text("Read from Ghostfolio at")`, { timeout: 5000 });
@@ -154,7 +178,7 @@ export const financesInvestmentsSmokes = [
     await finTab(page, 'Investments');
     await page.waitForTimeout(300);
     if ((await page.evaluate(() => window.__MOCK.investReads)) !== 1) throw new Error('read again on coming back');
-    await page.click(`${card} button:text-is("Read now")`);
+    await page.click(`${card} button:text-is("Sync now")`);
     await page.waitForFunction(() => window.__MOCK.investReads === 2, null, { timeout: 5000 });
     await page.waitForSelector(`${card} h2:has-text("from Ghostfolio, read")`, { timeout: 2000 });
     await page.selectOption(`${card} .fx-investleft select`, 'new');
@@ -166,13 +190,13 @@ export const financesInvestmentsSmokes = [
   { name: 'Finances: Investments say why Ghostfolio could not be read', screen: 'finances', mock: { status: runningToo('ghostfolio'), finances: { ...finances, plan: { ...finances.plan, readByHand: true } }, investProblem: 'Ghostfolio does not answer on this machine: is it running? (Status)' }, run: async (page) => {
     await finTab(page, 'Investments', { timeout: 5000 });
     const card = '#finRoot .fx-invest';
-    await page.click(`${card} button:text-is("Read now")`, { timeout: 5000 });
+    await page.click(`${card} button:text-is("Sync now")`, { timeout: 5000 });
     await page.waitForSelector(`${card} .formerr[role=alert]:text-is("Could not read Ghostfolio: Ghostfolio does not answer on this machine: is it running? (Status)")`, { timeout: 5000 });
     // What was last read is still shown.
     if ((await page.$$(`${card} tbody.fx-hold`)).length !== 10) throw new Error('the holdings went with the failed read');
   } },
-  // Read only on Read now, when so set: opening Finances reads nothing; the box turns the morning's read back on.
-  { name: 'Finances: Investments read only on Read now, when so set', screen: 'finances', mock: { status: runningToo('ghostfolio'), finances: { ...finances, plan: { ...finances.plan, readByHand: true } } }, run: async (page) => {
+  // Read only on Sync now, when so set: opening Finances reads nothing; the box turns the morning's read back on.
+  { name: 'Finances: Investments read only on Sync now, when so set', screen: 'finances', mock: { status: runningToo('ghostfolio'), finances: { ...finances, plan: { ...finances.plan, readByHand: true } } }, run: async (page) => {
     await finTab(page, 'Investments', { timeout: 5000 });
     const box = '#finRoot .fx-invest .fx-investauto input[type=checkbox]';
     await page.waitForSelector(box, { timeout: 5000 });
@@ -188,20 +212,20 @@ export const financesInvestmentsSmokes = [
     await finTab(page, 'Investments', { timeout: 5000 });
     const card = '#finRoot .fx-invest';
     await page.waitForSelector(`${card} .fx-investintro:has-text("Only ticker symbols leave the homelab")`, { timeout: 5000 });
-    await page.waitForSelector(`${card} button:text-is("Read now")`, { timeout: 2000 });
-    if (await page.evaluate(() => window.__MOCK.investReads)) throw new Error('read before the first Read now');
+    await page.waitForSelector(`${card} button:text-is("Sync now")`, { timeout: 2000 });
+    if (await page.evaluate(() => window.__MOCK.investReads)) throw new Error('read before the first Sync now');
   } },
   // A first read of a Ghostfolio with nothing in it yet still says the token worked, and what to add there.
   { name: 'Finances: Investments say the token worked when Ghostfolio is still empty', screen: 'finances', mock: { status: runningToo('ghostfolio'), finances: { ...finances, plan: { ...finances.plan, holdingsRead: undefined, accounts: finances.plan.accounts.map(({ holdings, ...a }) => a) } }, investAccounts: 0, investHoldings: 0 }, run: async (page) => {
     await finTab(page, 'Investments', { timeout: 5000 });
     const card = '#finRoot .fx-invest';
-    await page.click(`${card} button:text-is("Read now")`, { timeout: 5000 });
+    await page.click(`${card} button:text-is("Sync now")`, { timeout: 5000 });
     await page.waitForSelector(`${card} [role=status]:has-text("Signed in to Ghostfolio at")`, { timeout: 5000 });
-    await page.waitForSelector(`${card} [role=status]:has-text("it has no accounts yet. Add yours there, named as they are here, then Read now.")`, { timeout: 2000 });
+    await page.waitForSelector(`${card} [role=status]:has-text("it has no accounts yet. Add yours there, named as they are here, then Sync now.")`, { timeout: 2000 });
     if (await page.$(`${card} .fx-investintro`)) throw new Error('"nothing matched" said beside the read');
     await page.evaluate(() => { window.__MOCK.investAccounts = 2; });
-    await page.click(`${card} button:text-is("Read now")`);
-    await page.waitForSelector(`${card} [role=status]:has-text("its 2 accounts hold nothing yet. Add a buy for each holding there, then Read now.")`, { timeout: 5000 });
+    await page.click(`${card} button:text-is("Sync now")`);
+    await page.waitForSelector(`${card} [role=status]:has-text("its 2 accounts hold nothing yet. Add a buy for each holding there, then Sync now.")`, { timeout: 5000 });
   } },
   // Add a holding: a buy typed on the card, the ticker picked from what Ghostfolio finds, put into Ghostfolio, then read back.
   { name: 'Finances: Investments add a buy to Ghostfolio from the card', screen: 'finances', mock: { status: runningToo('ghostfolio'), finances: { ...finances, plan: { ...finances.plan, readByHand: true } } }, run: async (page) => {
@@ -243,7 +267,7 @@ export const financesInvestmentsSmokes = [
     await page.waitForSelector(`${card} tbody.fx-hold:has(strong:text-is("BND")) .fx-holdhist`, { timeout: 2000 });
     if (await page.$(`${card} tbody.fx-hold:has(strong:text-is("BND")) .fx-quoted`)) throw new Error('a holding with prices said to have none');
   } },
-  // Ghostfolio's holdings counted VOO a thousand times over (its buys say 8): the card showed millions. Read now brings the
+  // Ghostfolio's holdings counted VOO a thousand times over (its buys say 8): the card showed millions. Sync now brings the
   // count from the buys and sales, the holding says so in one line, and the totals come back to what was paid and a little
   // more; a holding that agreed says nothing. One whose buys and sales couldn't be read, worth far more than was paid, says to check it.
   { name: 'Finances: Investments use the buys and sales when Ghostfolio counts a holding wrong', screen: 'finances', mock: (() => {
@@ -258,7 +282,7 @@ export const financesInvestmentsSmokes = [
     const fig = async (n) => Number((await page.textContent(`${card} .fx-investfigs > div:nth-child(${n}) .fx-investfig`)).replace(/[^0-9.]/g, ''));
     const voo = `${card} tbody.fx-hold:has(strong:text-is("VOO"))`;
     await page.waitForSelector(`${voo} .fx-holdshares:text-is("8,000")`, { timeout: 5000 });
-    await page.click(`${card} button:text-is("Read now")`);
+    await page.click(`${card} button:text-is("Sync now")`);
     await page.waitForFunction(() => window.__MOCK.investReads === 1, null, { timeout: 5000 });
     // Worth what was paid and a little more, not millions.
     const total = await fig(1), paid = await fig(2);
@@ -362,7 +386,7 @@ export const financesInvestmentsSmokes = [
   { name: 'The phone: Investments read and add a holding, allowed to change Finances', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...finances, plan: { ...finances.plan, readByHand: true } } }, run: async (page) => {
     await finTab(page, 'Investments', { timeout: 5000 });
     const card = '#finRoot .fx-invest';
-    await page.click(`${card} button:text-is("Read now")`, { timeout: 5000 });
+    await page.click(`${card} button:text-is("Sync now")`, { timeout: 5000 });
     await page.waitForFunction(() => window.__MOCK.investReads === 1, null, { timeout: 5000 });
     await page.click(`${card} button:text-is("Add a holding")`);
     const form = `${card} form.fx-investadd`;
@@ -378,14 +402,14 @@ export const financesInvestmentsSmokes = [
   { name: 'Finances: Investments offer a first read and Add a holding with Ghostfolio not on Status', screen: 'finances', mock: { finances: { ...finances, plan: { ...finances.plan, holdingsRead: undefined, accounts: finances.plan.accounts.map(({ holdings, ...a }) => a) } } }, run: async (page) => {
     await finTab(page, 'Investments', { timeout: 5000 });
     const card = '#finRoot .fx-invest';
-    await page.waitForSelector(`${card} button:text-is("Read now")`, { timeout: 5000 });
+    await page.waitForSelector(`${card} button:text-is("Sync now")`, { timeout: 5000 });
     await page.waitForSelector(`${card} button:text-is("Add a holding")`, { timeout: 2000 });
   } },
   { name: 'The phone, view only: Investments shown, with nothing to read or match', screen: 'finances', phone: ['companion', 'finances'], mock: { status: runningToo('ghostfolio'), finances: { ...finances, readOnly: true }, investUnmatched: ['Coinbase'] }, run: async (page) => {
     await finTab(page, 'Investments', { timeout: 5000 });
     const card = '#finRoot .fx-invest';
     await page.waitForSelector(`${card} button.fx-holdbtn:has(strong:text-is("AAPL"))`, { timeout: 5000 });
-    if (await page.$(`${card} button:text-is("Read now")`) || await page.$(`${card} .fx-investauto`) || await page.$(`${card} select`)) throw new Error('something to read or change on a phone allowed only to look');
+    if (await page.$(`${card} button:text-is("Sync now")`) || await page.$(`${card} .fx-investauto`) || await page.$(`${card} select`)) throw new Error('something to read or change on a phone allowed only to look');
     await page.waitForTimeout(300);
     if (await page.evaluate(() => window.__MOCK.investReads)) throw new Error('read on a phone');
     await page.click(`${card} button.fx-holdbtn:has(strong:text-is("AAPL"))`);

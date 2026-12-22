@@ -9,6 +9,7 @@ import { TrendWidget } from './widgets/Trend';
 import { PostPayWidget } from './widgets/Ledger';
 import { FireWidget } from './widgets/Fire';
 import { GoalsWidget } from './widgets/Goals';
+import { InvestTrends } from './widgets/InvestTrends';
 import { InvestmentsWidget, type InvestmentsProps } from './widgets/Investments';
 import { Card } from '../parts/Card';
 import { CardPage, CollectionPage } from './Collection';
@@ -280,6 +281,7 @@ function InvestmentsPage({ v, ledger, keep, invest, open, add }: { v: finance.Vi
         <InvestmentsWidget v={v} keep={keep} {...invest} />
         {!held && (g ? <Widget title={<>Accounts <span class="fx-sub"><Amount value={g.total} form="whole" /></span></>} span="all" kind="fx-acctgroup">
           <Rows kind="fx-rows">{g.accounts.map((a) => <AccountRow key={a.id} v={v} a={a} all={ledger?.transactions || []} open={open} />)}</Rows>
+          <InvestTrends v={v} accounts={g.accounts} />
         </Widget> : add && <Widget title="Accounts" span="all" kind="finstart">
           <Rows kind="fx-rows"><Row lead={<Mark kind="investment" name="Investments" />} title="A brokerage or retirement account" end={<button class="small" onClick={add}>Add an account</button>} /></Rows>
         </Widget>)}
