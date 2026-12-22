@@ -685,6 +685,34 @@ export const financesReportsSmokes = [
     await finTab(page, 'Reports', { timeout: 5000 });
     await page.waitForSelector('.fx-trend .fx-yoy:has-text("A year before is not in the transactions yet.")', { timeout: 5000 });
   } },
+  // Any days, one account, and what changed against the stretch before: the filters under the title, not in it.
+  { name: 'Finances: Reports for one account, over any days, with what changed', screen: 'finances', mock: { ledger: { ...ledgerMonths, transactions: [{ id: 'h0', date: '2026-08-02', account: 'chk', amount: -10, payee: 'Shell', category: 'Gas' }, ...ledgerMonths.transactions] } }, run: async (page) => {
+    await finTab(page, 'Reports', { timeout: 5000 });
+    // The report leads the page; an account's balance is last.
+    const order = await page.$$eval('#finRoot .fx-board > .fx-widget', (ws) => ws.map((w) => (w.classList.contains('fx-reportsum') ? 'report' : w.classList.contains('fx-lookback') ? 'account' : '')));
+    if (order[0] !== 'report' || order.at(-1) !== 'account') throw new Error(`the page's order: ${order}`);
+    if (await page.$('.fx-reportsum .fx-actions .seg, .fx-reportsum .fx-actions select')) throw new Error('the filters are still in the title');
+    const stat = async (cap) => (await page.textContent(`.fx-reportsum .fx-stat:has(.fx-caption:text-is("${cap}"))`, { timeout: 5000 })).replace(/\s+/g, '');
+    await page.waitForSelector('.fx-reportsum .fx-caption:text-is("Kept, 79% of what came in")', { timeout: 5000 });
+    await page.click('.fx-reportsum [role=radio]:text-is("Last month")');
+    await page.waitForSelector('.fx-changed .fx-sub:text-is("Against August")', { timeout: 5000 });
+    const rows = () => page.$$eval('.fx-changed .fx-rows > li', (ls) => ls.map((l) => l.textContent.replace(/\s+/g, ' ').trim()).join(' | '));
+    if (!/^Food.*\$175\.00 from \$120\.00.*\$55\.00/.test(await rows())) throw new Error(`what changed: ${await rows()}`);
+    // Dates opens on the days in view, and reads whichever are typed.
+    await page.click('.fx-reportsum [role=radio]:text-is("Dates")');
+    if ((await page.inputValue('.fx-reportsum input[aria-label="From"]')) !== '2026-09-01' || (await page.inputValue('.fx-reportsum input[aria-label="To"]')) !== '2026-09-30') throw new Error('Dates did not open on last month');
+    await page.fill('.fx-reportsum input[aria-label="From"]', '2026-09-26');
+    if (!(await stat('Money in')).includes('$25') || !(await stat('Money out')).includes('$140')) throw new Error(`typed days: ${await stat('Money in')} ${await stat('Money out')}`);
+    if (await page.$('.fx-changed')) await page.waitForSelector('.fx-changed .fx-sub:text-is("Against the 5 days before")', { timeout: 5000 });
+    await page.click('.fx-reportsum [role=radio]:text-is("All")');
+    if (await page.$('.fx-changed, .fx-reportsum input[type=date]')) throw new Error('All is set against something, or still asks for days');
+    // One account's only.
+    const other = await page.$$eval('.fx-reportsum select[aria-label="Account"] option', (o) => o.map((x) => x.textContent));
+    if (other[0] !== 'Every account' || other.length < 3) throw new Error(`accounts: ${other}`);
+    const all = await stat('Money out');
+    await page.selectOption('.fx-reportsum select[aria-label="Account"]', { label: other.find((x) => x !== 'Every account' && x !== 'Chase Checking') });
+    await page.waitForFunction((was) => ![...document.querySelectorAll('.fx-reportsum .fx-stat')].some((x) => x.textContent.replace(/\s+/g, '') === was), all, { timeout: 5000 });
+  } },
   { name: 'Finances: reports with no transactions say so', screen: 'finances', mock: { ledger: null }, run: async (page) => {
     await finTab(page, 'Reports', { timeout: 5000 });
     await page.waitForSelector('.fin :text("No transactions yet.")', { timeout: 5000 });

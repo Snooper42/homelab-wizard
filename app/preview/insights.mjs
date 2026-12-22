@@ -6,10 +6,35 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const out = await build({ stdin: { contents: `export { insights, largeCharges } from './web/src/finances/insights'; export { assetMix, kindOfHolding } from './web/src/finances/assetMix';`, resolveDir: root, loader: 'ts' }, bundle: true, format: 'esm', write: false, logLevel: 'warning', platform: 'neutral', mainFields: ['module', 'main'] });
+const out = await build({ stdin: { contents: `export { insights, largeCharges } from './web/src/finances/insights'; export { changes, stretchBefore, worthOver, ranges } from './web/src/finances/reportData'; export { assetMix, kindOfHolding } from './web/src/finances/assetMix';`, resolveDir: root, loader: 'ts' }, bundle: true, format: 'esm', write: false, logLevel: 'warning', platform: 'neutral', mainFields: ['module', 'main'] });
 const m = await import('data:text/javascript;base64,' + Buffer.from(out.outputFiles[0].text).toString('base64'));
 let failed = 0;
 const same = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) { console.error(`insights: ${what}: ${JSON.stringify(got)}, not ${JSON.stringify(want)}`); failed++; } };
+
+// The stretch a report is set against, and what changed between the two.
+{
+  const at = (key, today, first = '2020-01-01') => { const b = m.stretchBefore(m.ranges(today, first).find((r) => r.key === key), today, first); return b && [b.now.from, b.now.to, b.then.from, b.then.to, b.name].join(' '); };
+  same('this month, still going', at('month', '2026-10-30'), '2026-10-01 2026-10-30 2026-09-01 2026-09-30 September');
+  same('the 31st against a shorter month', at('month', '2026-03-31'), '2026-03-01 2026-03-31 2026-02-01 2026-02-28 February');
+  same('last month, whole against whole', at('last', '2026-03-15'), '2026-02-01 2026-02-28 2026-01-01 2026-01-31 January');
+  same('three months over a new year', at('three', '2026-01-15'), '2025-11-01 2026-01-15 2025-08-01 2025-10-15 the 3 months before');
+  same('this year on Feb 29', at('year', '2028-02-29'), '2028-01-01 2028-02-29 2027-01-01 2027-02-28 2027');
+  same('last year', at('before', '2026-10-30'), '2025-01-01 2025-12-31 2024-01-01 2024-12-31 2024');
+  same('all has nothing before it', at('all', '2026-10-30'), null);
+  same('transactions that begin too late', at('month', '2026-10-30', '2026-09-20'), null);
+  const days = (from, to) => { const b = m.stretchBefore({ key: 'dates', label: '', from, to }, '2026-10-30', '2020-01-01'); return b && [b.then.from, b.then.to, b.name].join(' '); };
+  // Over the clocks going back, still ten days.
+  same('typed days', days('2025-10-28', '2025-11-06'), '2025-10-18 2025-10-27 the 10 days before');
+  same('one day', days('2026-10-10', '2026-10-10'), '2026-10-09 2026-10-09 the day before');
+  same('days to come', days('2026-11-10', '2026-11-12'), null);
+  const t = (date, amount, category) => ({ id: date + category, date, account: 'chk', amount, category });
+  const oct = { from: '2026-10-01', to: '2026-10-31' }, sep = { from: '2026-09-01', to: '2026-09-30' };
+  same('what changed, one gone and one new', m.changes([t('2026-09-02', -100, 'Food'), t('2026-10-02', -160, 'Food'), t('2026-09-03', -300, 'Travel'), t('2026-10-04', -40, 'Gifts'), t('2026-09-05', -50, 'Gas'), t('2026-10-05', -55, 'Gas')], [], oct, sep),
+    [{ name: 'Travel', now: 0, then: 300 }, { name: 'Food', now: 160, then: 100 }, { name: 'Gifts', now: 40, then: 0 }]);
+  const pts = [{ date: '2026-09-28', amount: 100 }, { date: '2026-10-15', amount: 130 }, { date: '2026-11-02', amount: 90 }];
+  same('net worth over a month', m.worthOver(pts, oct), { from: 100, to: 130 });
+  same('net worth not kept yet', m.worthOver(pts, { from: '2026-08-01', to: '2026-08-31' }), null);
+}
 
 let n = 0;
 const tx = (date, amount, payee, category, more = {}) => ({ id: 't' + n++, date, account: 'chk', amount, payee, category, ...more });

@@ -1,11 +1,13 @@
 // Library's front page, as Home's overview is drawn (the owner's pick, Dec 20): the libraries as Home's two-column list,
 // each with its icon, opening its own page; the drive as one bar split by library; then
 // what needs you, today's filing, Undo and what was done, each folded to one line until opened. A running shrink is the line under the title.
+import { useState } from 'preact/hooks';
 import type { TidyActions, TidyJob, TidyTab } from './types';
 import { about, hiddenOf, lib, names, shown, standing } from './words';
 import { LibIcon } from './shared';
 import { needsFor } from './todos';
 import { DoneWidget } from './widgets';
+import { FindBox, Found } from './Find';
 import { InboxWidget, NeedsLookWidget, TodayWidget } from './Inbox';
 import { PlacesWidget } from './Places';
 import { diskBytes } from '../format';
@@ -33,10 +35,11 @@ export function Overview({ d, job, act, review, pick, placing, folders }: { d: l
 /** The libraries as Home lists its kinds of app: the icon, the name, and ›, every row alike (how many files each holds is
  * under its own page's name). One that's away says so. */
 function Libraries({ d, act, pick }: { d: library.TidyUp; act: TidyActions; pick: (t: TidyTab) => void }) {
+  const [query, setQuery] = useState('');
   return (
     <Card kind="tidylibs" id="tidyLibraries">
-      <CardHead title="Your libraries" />
-      <ul class="ovrows">
+      <CardHead title="Your libraries">{act.items && <FindBox query={query} set={setQuery} />}</CardHead>
+      {query.trim() ? <Found d={d} act={act} query={query.trim()} pick={pick} /> : <ul class="ovrows">
         {shown(d).map((k) => {
           const away = standing(d, k);
           const open = () => pick(k as TidyTab);
@@ -53,7 +56,7 @@ function Libraries({ d, act, pick }: { d: library.TidyUp; act: TidyActions; pick
             </li>
           );
         })}
-      </ul>
+      </ul>}
       {!!hiddenOf(d).length && <p class="muted tidyhidden">Hidden: {hiddenOf(d).map((k) => <button key={k} type="button" class="small" title={`Show ${names[k]} in Library again`} onClick={() => act.hide(k, false)}>Show {names[k]}</button>)}</p>}
     </Card>
   );

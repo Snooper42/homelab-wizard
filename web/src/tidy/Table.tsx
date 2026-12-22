@@ -59,12 +59,16 @@ function FarCover({ kind, it, act }: { kind: string; it: library.TidyItem; act: 
   return src ? <img class="tidythumb" src={src} alt="" /> : <span ref={at} class="tidythumb none" aria-hidden="true" />;
 }
 
-function Cover({ kind, it, act }: { kind: string; it: library.TidyItem; act: TidyActions }) {
+export function Cover({ kind, it, act }: { kind: string; it: library.TidyItem; act: TidyActions }) {
   const [broken, setBroken] = useState(false);
   if (it.cover && remote()) return <FarCover kind={kind} it={it} act={act} />;
   if (!it.cover || broken) return <span class="tidythumb none" aria-hidden="true" />;
   return <img class="tidythumb" src={coverURL(kind, it.id)} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} />;
 }
+
+/** The words a library's table opens on next (Show all, under the front page's search), then everything again. */
+let finding: { kind: string; query: string } | null = null;
+export const findIn = (kind: string, query: string) => { finding = { kind, query }; };
 
 export interface Column {
   /** What it sorts by (Items' sortBy); none for a column that doesn't sort. */
@@ -87,7 +91,7 @@ export function ItemTable({ act, kind, cols, find, empty, one, label, cls, lead 
   /** With nothing in it: "No albums here yet." */
   empty: string;
   label: string; cls: string }) {
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(() => { const f = finding; finding = null; return f?.kind === kind ? f.query : ''; });
   const [sort, setSort] = useState('added');
   const [desc, setDesc] = useState(false);
   const [page, setPage] = useState(0);

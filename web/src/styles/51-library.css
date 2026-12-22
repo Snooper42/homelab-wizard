@@ -172,3 +172,24 @@
   #tidySendBook .boxend select { flex:1; min-width:0; max-width:none; font-size:16px; }
   .tidysendtrack { width:100%; }
 }
+/* The front page's search: what each library has, two finds a row, in the libraries' own card. */
+#tidy .tidylibs .tidyfound { padding:4px 0 8px; }
+#tidy .tidyfound section + section { margin-top:14px; }
+#tidy .tidyfound h3 { display:flex; align-items:center; gap:8px; margin:0 0 4px; font-size:13px; font-weight:600; }
+#tidy .tidyfound h3 .tidyicon { width:22px; height:22px; border-radius:6px; margin:0; }
+#tidy .tidyfound h3 .tidyicon svg { width:13px; height:13px; }
+#tidy .tidyfound h3 .linkbtn { margin-left:auto; font-weight:400; }
+#tidy .tidyfound ul { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); column-gap:24px; }
+#tidy .tidyfound li button { all:unset; box-sizing:border-box; display:flex; align-items:center; gap:10px; width:100%; min-height:44px; padding:4px 8px; border-radius:8px; cursor:pointer; }
+#tidy .tidyfound li button:hover { background:var(--sunken); }
+#tidy .tidyfound li button:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+#tidy .tidyfound .tidythumb { flex:none; width:32px; height:32px; }
+#tidy .tidyfound li button > span:last-child { min-width:0; display:flex; flex-direction:column; }
+#tidy .tidyfound li :is(strong, .muted) { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#tidy .tidyfound li strong { font-size:13px; font-weight:500; }
+#tidy .tidyfound li .muted { font-size:12px; }
+#tidy .tidyfound > p { margin:8px 0 0; font-size:13px; }
+#tidy .tidyfound > p:empty { display:none; }
+@media (max-width: 760px) { #tidy .tidyfound ul { grid-template-columns:minmax(0, 1fr); } }
+#tidy .tidylibs .catfind { background:var(--sunken); border-color:var(--line-strong); padding:5px 10px; }
+@media (max-width: 480px) { #tidy .tidylibs .catfind { width:12em; } }

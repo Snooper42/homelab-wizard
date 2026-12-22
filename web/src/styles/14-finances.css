@@ -333,7 +333,6 @@ img.fx-cardpic { object-fit:cover; padding:0; }
 @media (forced-colors: active) { .fx-budgetbar > span, .fx-budgetbar > i { forced-color-adjust:none; } }
 .fx-catbar > span { background:var(--fin-accent); }
 .fx-catbar:is(.fx-h1, .fx-h2, .fx-h3, .fx-h4, .fx-h5, .fx-h6, .fx-h7, .fx-h8) > span { background:var(--fx-hue); }
-.fx-reportsum .fx-actions .seg { font-size:12px; flex-wrap:wrap; }
 .importfile { display:flex; align-items:center; gap:8px; min-width:0; margin-top:4px; }
 .importfile .muted { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; }
 .importlist { list-style:none; margin:4px 0 8px; padding:0; }

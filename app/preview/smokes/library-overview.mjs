@@ -483,6 +483,33 @@ export const libraryOverviewSmokes = [
     await tidyTab(page, 'Music');
     if (await page.locator('#tidyLibraries, #tidyDrive').count()) throw new Error("Overview's libraries or drive show on Music");
   } },
+  // One search over every library: a find opens its own page, Show all opens that library on the same words, and cleared,
+  // the libraries are back.
+  { name: 'Library: the front page finds a title in every library', screen: 'tidy', mock: { tidyItems: {
+    music: ['Dune', 'Dune Part Two', 'Dune Sketchbook', 'Dune Part Two Deluxe', 'Sand and Dune'].map((t, i) => ({ id: 'Hans Zimmer/' + t, title: t, sub: 'Hans Zimmer · 2021', artist: 'Hans Zimmer', year: '2021', added: i, cover: true })),
+    movies: [{ id: 'Dune (2021)', title: 'Dune', sub: '2021', year: '2021', added: 1, cover: true }, { id: 'Heat (1995)', title: 'Heat', sub: '1995', added: 2 }],
+    tv: [], books: [{ id: 'Frank Herbert/Dune (1)', title: 'Dune', sub: 'Frank Herbert', added: 3 }] } }, run: async (page) => {
+    const box = '#tidyLibraries input[aria-label="Find in every library"]';
+    await page.fill(box, 'dune', { timeout: 5000 });
+    await page.waitForFunction(() => document.querySelector('#tidy .tidyfound')?.getAttribute('aria-busy') === 'false', null, { timeout: 5000 });
+    const found = await page.$$eval('#tidy .tidyfound section', (ss) => ss.map((s) => `${s.querySelector('h3').textContent}: ${s.querySelectorAll('li').length}`));
+    if (JSON.stringify(found) !== JSON.stringify(['MusicShow all 5: 4', 'Movies: 1', 'Books: 1'])) throw new Error('found ' + JSON.stringify(found));
+    if (await page.locator('#tidyLibraries .ovrows').count()) throw new Error('the libraries still show under what was found');
+    await page.click('#tidy .tidyfound section[aria-label="Movies"] li button');
+    await page.waitForSelector('#tidyItem:not([hidden]) h2:text-is("Dune")', { timeout: 5000 });
+    await page.keyboard.press('Escape');
+    await page.fill(box, 'zzzz');
+    await page.waitForSelector('#tidy .tidyfound p:text-is("Nothing matches “zzzz”.")', { timeout: 5000 });
+    await page.press(box, 'Escape');
+    await page.waitForSelector('#tidyLibraries .ovrows li', { timeout: 5000 });
+    if (await page.locator('#tidy .tidyfound').count()) throw new Error('what was found is still there');
+    await page.fill(box, 'dune');
+    await page.click('#tidy .tidyfound section[aria-label="Music"] .linkbtn', { timeout: 5000 });
+    await page.waitForFunction(() => document.querySelector('#tidy .tidymusictable input[type=search]')?.value === 'dune' && document.querySelectorAll('#tidy .tidymusictable .tidytr.opens').length === 5, null, { timeout: 5000 });
+    // Left and come back, Music is whole again.
+    await tidyTab(page, 'Overview'); await tidyTab(page, 'Music');
+    if (await page.inputValue('#tidy .tidymusictable input[type=search]')) throw new Error('the words stayed');
+  } },
   // Needs your OK is a queue: a thing's name opens its library; its button still does the thing, and opens nothing.
   { name: 'Library: a name in Needs your OK opens its library, its button runs the job', screen: 'tidy', run: async (page) => {
     await page.waitForSelector('#tidy .tidyneeds li', { timeout: 5000 });

@@ -155,7 +155,7 @@ func Items(root, kind, query, sortBy, only string, offset, limit int) (TidyItems
 	if err != nil {
 		return TidyItems{Kind: kind, Items: []TidyItem{}}, err
 	}
-	q := strings.ToLower(strings.TrimSpace(query))
+	q := strings.Fields(foldWords(query))
 	var states, words, jelly map[string]string
 	var missing map[string]bool
 	if kind == "movies" || kind == "tv" {
@@ -196,7 +196,7 @@ func Items(root, kind, query, sortBy, only string, offset, limit int) (TidyItems
 		} else if only != "" && !(only == it.Shrink || only == "missing" && (missing[it.ID] || missing[it.Title])) {
 			continue
 		}
-		if q == "" || strings.Contains(strings.ToLower(it.Title+" "+it.Sub), q) {
+		if holdsWords(foldWords(it.Title+" "+it.Sub), q) {
 			match = append(match, it)
 		}
 	}
@@ -211,6 +211,33 @@ func Items(root, kind, query, sortBy, only string, offset, limit int) (TidyItems
 }
 
 // sortItems puts a page's matches in the order asked; the same order every time (ties by ID).
+// plainLetters writes letters as they're typed on a plain keyboard, so beyonce finds Beyoncé, and leaves out
+// apostrophes, so dont finds Don't.
+var plainLetters = strings.NewReplacer(
+	"à", "a", "á", "a", "â", "a", "ã", "a", "ä", "a", "å", "a", "ā", "a", "ă", "a", "ą", "a", "æ", "ae",
+	"ç", "c", "ć", "c", "č", "c", "ď", "d", "đ", "d", "ð", "d",
+	"è", "e", "é", "e", "ê", "e", "ë", "e", "ē", "e", "ė", "e", "ę", "e", "ě", "e", "ğ", "g",
+	"ì", "i", "í", "i", "î", "i", "ï", "i", "ī", "i", "ı", "i", "ł", "l", "ñ", "n", "ń", "n", "ň", "n",
+	"ò", "o", "ó", "o", "ô", "o", "õ", "o", "ö", "o", "ø", "o", "ō", "o", "ő", "o", "œ", "oe",
+	"ř", "r", "ś", "s", "š", "s", "ş", "s", "ß", "ss", "ť", "t", "þ", "th",
+	"ù", "u", "ú", "u", "û", "u", "ü", "u", "ū", "u", "ů", "u", "ű", "u", "ý", "y", "ÿ", "y",
+	"ź", "z", "ż", "z", "ž", "z", "'", "", "’", "", "‘", "",
+	// The accent as a letter of its own after its base, as macOS writes file names.
+	"\u0300", "", "\u0301", "", "\u0302", "", "\u0303", "", "\u0308", "", "\u030a", "", "\u030c", "", "\u0327", "",
+)
+
+func foldWords(s string) string { return plainLetters.Replace(strings.ToLower(s)) }
+
+// holdsWords is whether text holds every word, in any order; with none, everything does.
+func holdsWords(text string, words []string) bool {
+	for _, w := range words {
+		if !strings.Contains(text, w) {
+			return false
+		}
+	}
+	return true
+}
+
 func sortItems(items []TidyItem, by string) {
 	desc := strings.HasPrefix(by, "-")
 	by = strings.TrimPrefix(by, "-")

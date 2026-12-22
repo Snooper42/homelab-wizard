@@ -464,3 +464,24 @@ func TestItemsPodcastEpisodesSizeAndNewest(t *testing.T) {
 		t.Error("a podcast's ID led out of the podcasts folder")
 	}
 }
+
+// The words typed find a title whatever their order, accents, or apostrophes, and never half of what was asked.
+func TestItemsFindWordsInAnyOrder(t *testing.T) {
+	for _, c := range []struct {
+		text, query string
+		want        bool
+	}{
+		{"OK Computer Radiohead · 1997", "radiohead ok", true},
+		{"OK Computer Radiohead · 1997", "radiohead kid", false},
+		{"Lemonade Beyoncé · 2016", "beyonce", true},
+		{"Lemonade Beyonce\u0301 · 2016", "beyoncé lemon", true},
+		{"Don’t Look Up 2021", "don't look", true},
+		{"Don't Look Up 2021", "dont", true},
+		{"Amélie 2001", "AMELIE", true},
+		{"Heat 1995", "  ", true},
+	} {
+		if got := holdsWords(foldWords(c.text), strings.Fields(foldWords(c.query))); got != c.want {
+			t.Errorf("%q in %q: %v", c.query, c.text, got)
+		}
+	}
+}
