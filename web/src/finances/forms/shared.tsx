@@ -114,9 +114,12 @@ export function useSaving(props: EditProps) {
   return { busy, keep, touched, watch };
 }
 
+/** The side, in pixels, a logo is kept at: sharp at the largest it's drawn (42 points) on a phone's 3× screen. */
+export const logoSide = 144;
+
 async function shrink(f: File): Promise<string> {
   const bmp = await createImageBitmap(f);
-  const n = 96, scale = Math.min(n / bmp.width, n / bmp.height, 1);
+  const n = logoSide, scale = Math.min(n / bmp.width, n / bmp.height, 1);
   const w = Math.max(1, Math.round(bmp.width * scale)), h = Math.max(1, Math.round(bmp.height * scale));
   const c = new OffscreenCanvas(n, n);
   c.getContext('2d')!.drawImage(bmp, (n - w) / 2, (n - h) / 2, w, h);
@@ -137,7 +140,7 @@ export async function keptLogo(src: string): Promise<string> {
   try { await img.decode(); } catch { throw new Error('The website gave an image this can\'t read: use your own image instead.'); }
   // A site's tiny icon (a 16 px favicon) would only be blown up into a blur: refused, so your own image can go in its place.
   if (img.naturalWidth && img.naturalHeight && Math.max(img.naturalWidth, img.naturalHeight) < minLogo) throw new Error('The website\'s icon is too small to look sharp: use your own image instead.');
-  const n = 96, w0 = img.naturalWidth || n, h0 = img.naturalHeight || n, scale = Math.min(n / w0, n / h0);
+  const n = logoSide, w0 = img.naturalWidth || n, h0 = img.naturalHeight || n, scale = Math.min(n / w0, n / h0);
   const w = Math.max(1, Math.round(w0 * scale)), h = Math.max(1, Math.round(h0 * scale));
   const c = new OffscreenCanvas(n, n);
   c.getContext('2d')!.drawImage(img, (n - w) / 2, (n - h) / 2, w, h);
@@ -186,12 +189,26 @@ export function OwnLogo({ value, set, what, fetchLogo, guess }: { value?: string
   );
 }
 
-/** The plan's own logos once a form is saved: its image under its key, or the one it opened with gone when removed. */
-export function withLogo(plan: finance.Plan, key: string, img: string | undefined, opened: string, had: string | undefined): Record<string, string> | undefined {
+type Logos = Pick<finance.Plan, 'logos' | 'logosAsked' | 'logosTried'>;
+
+/** The plan's logos with ones picked by hand: the household's from then on, so the logo service's list lets go of their
+ *  keys (logosAsked says whose image it is) and never asks for them again (logosTried). */
+export function chosen(plan: finance.Plan, add: Record<string, string>): Logos {
+  const logos = { ...(plan.logos || {}), ...add };
+  return { logos: Object.keys(logos).length ? logos : undefined, ...settled(plan, Object.keys(add)) };
+}
+const settled = (plan: finance.Plan, keys: string[]): Logos => ({
+  logosAsked: (plan.logosAsked || []).filter((k) => !keys.includes(k)),
+  logosTried: [...new Set([...(plan.logosTried || []), ...keys])],
+});
+
+/** The plan's logos once a form is saved: its image under its key, or the one it opened with gone when removed. */
+export function withLogo(plan: finance.Plan, key: string, img: string | undefined, opened: string, had: string | undefined): Logos {
+  if (img && img !== had) return chosen(plan, { [key]: img });
   const logos = { ...(plan.logos || {}) };
   if (img) logos[key] = img;
   else if (had) delete logos[opened];
-  return Object.keys(logos).length ? logos : undefined;
+  return { logos: Object.keys(logos).length ? logos : undefined, ...(!img && had ? settled(plan, [opened]) : {}) };
 }
 
 export const tick = (set: (on: boolean) => void) => (e: MouseEvent) => set((e.currentTarget as HTMLInputElement).checked);

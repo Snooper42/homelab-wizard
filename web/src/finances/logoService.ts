@@ -1,5 +1,5 @@
 import { brandOf, hintOf, ownKey, payeeBrand } from './Mark';
-import { brands } from './logos';
+import { brands, settledMark } from './logos';
 import { allPayments } from './money';
 import { cleanPayee } from './payees';
 import { siteFor } from './sites';
@@ -18,12 +18,15 @@ export interface LogoAsk { key: string; name: string; site?: string }
  * drop), or a name with one of the household's people in it. Newest payees first.
  */
 export function logoAsks(plan: finance.Plan, ledger?: finance.Ledger): LogoAsk[] {
-  const skip = new Set([...Object.keys(plan.logos || {}), ...(plan.logosAsked || [])]);
+  // The household's own images are never asked for. One the service gave (logosAsked) is looked at once more: it was kept
+  // small, or not found by a name the service didn't know (logosTried is what has been).
+  const asked = new Set(plan.logosAsked || []);
+  const skip = new Set([...Object.keys(plan.logos || {}).filter((k) => !asked.has(k)), ...(plan.logosTried || [])]);
   const people = (plan.people || []).map((p) => ' ' + p.name.trim().split(/\s+/)[0]?.toLowerCase() + ' ').filter((w) => w.trim().length > 1);
   const out: LogoAsk[] = [];
   const add = (a: LogoAsk) => { if (!skip.has(a.key)) { skip.add(a.key); out.push(a); } };
-  // A brand already drawn in its own colours (logos.ts's art) is as rich as it gets; one drawn as a glyph or letters asks.
-  const byBrand = (b: string) => { if (brands[b] && !brands[b].art && siteFor(b)) add({ key: ownKey(b, undefined), name: brands[b].name, site: siteFor(b) }); };
+  // A brand already drawn in its own colours (logos.ts's art), or an account's mark, is as rich as it gets; a shop's glyph or letters asks.
+  const byBrand = (b: string) => { if (brands[b] && (!brands[b].art || brands[b].letters) && !settledMark(brands[b]) && siteFor(b)) add({ key: ownKey(b, undefined), name: brands[b].name, site: siteFor(b) }); };
   const byName = (raw: string, said: string) => {
     const name = said.trim(), w = ' ' + name.toLowerCase().replace(/[^a-z0-9]+/g, ' ') + ' ';
     if (!/[a-z]/i.test(name) || bills.has(hintOf(undefined, name) || '') || people.some((p) => w.includes(p))) return;

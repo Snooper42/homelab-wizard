@@ -6,7 +6,7 @@ import { homeRows, openAppPage, toStatusPart } from '../fixtures/steps.mjs';
 
 export const homeAnalyticsSmokes = [
   // The owner (Dec 19): more services drawn by their own marks, bundled with the app (simple-icons, CC0), never fetched by
-  // name; a monogram names the service, not its plan ("UptimeRobot Solo" is U, not US).
+  // name; UptimeRobot and Raindrop.io by their names as drawn in the app; a monogram names the service, not its plan ("Homey Premium" is H).
   { name: 'Subscriptions: more services drawn by their own marks, monograms without the plan, nothing fetched', screen: 'status', run: async (page) => {
     const asked = [];
     page.on('request', (r) => { if (!/^(file|data|blob):/.test(r.url())) asked.push(r.url()); });
@@ -20,7 +20,7 @@ export const homeAnalyticsSmokes = [
     for (const s of ['ngrok Hobbyist', 'Pocket Casts Plus', 'Pushbullet Pro', 'Feedly Pro', 'Trakt VIP', 'WeTransfer Starter', 'Ghostfolio Premium', 'DC Universe Infinite', 'changedetection.io (hosted)']) {
       if (all[s] !== 'mark') throw new Error(`${s}: ${all[s]}, not its mark`);
     }
-    for (const [s, want] of [['UptimeRobot Solo', 'U'], ['Raindrop.io Pro', 'R'], ['Homey Premium', 'H'], ['AnyList Complete (household)', 'A'], ['Monarch Money Core', 'MM']]) {
+    for (const [s, want] of [['UptimeRobot Solo', 'img'], ['Raindrop.io Pro', 'img'], ['Homey Premium', 'H'], ['AnyList Complete (household)', 'A'], ['Monarch Money Core', 'MM']]) {
       if (all[s] !== want) throw new Error(`${s}: ${all[s]}, not ${want}`);
     }
     if (asked.length) throw new Error('Subscriptions asked the network: ' + asked.slice(0, 3).join(', '));

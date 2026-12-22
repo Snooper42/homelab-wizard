@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'preact/hooks';
 import { cleanPayee } from './payees';
-import { isTile, knownTile } from './logoShape';
+import { knownShape, type Shape, shapeOf } from './logoShape';
 import { alike } from './importData';
-import { brands } from './logos';
+import { brands, settledMark } from './logos';
 import { kindHueOf } from './hues';
 
 /** Feather-style icons for kinds of accounts and payments (24 by 24 strokes). */
@@ -59,6 +59,8 @@ export interface MarkProps {
   auto?: boolean;
   /** Its category's colour (hues.ts, 1 to 8): an icon or letter is drawn in it, on its soft tint. */
   hue?: number;
+  /** An account at a bank, broker or lender: with no logo drawn, its kind in white on a colour its name picks. */
+  stock?: boolean;
 }
 
 /** How many colours a payee's own mark is drawn in (--auto-0 … in style.css, each 4.5:1 or more with white). */
@@ -107,32 +109,35 @@ export function hintOf(kind: string | undefined, name: string | undefined): stri
 
 /** The household's own images (Plan.Logos), by brand or "name:" and a name: set as the plan is drawn. */
 let own: Record<string, string> = {};
-export const setOwnLogos = (logos?: Record<string, string>) => { own = logos || {}; };
+/** The keys the logo service was asked for: an image under one of them is the service's, not one the household chose. */
+let fetched = new Set<string>();
+export const setOwnLogos = (logos?: Record<string, string>, asked?: string[]) => { own = logos || {}; fetched = new Set(asked || []); };
 
 /** Where an image of one's own is kept: under its brand, else under its name. */
 export const ownKey = (brand: string | undefined, name: string | undefined): string => (brand && brand !== 'none' ? brand : 'name:' + words(name || '').trim());
 
-/** A logo of one's own: a solid square tile fills its circle; one on clear or white is inset on white (logoShape.ts). */
+/** A logo of one's own: a tile or a disc fills its circle; a mark on clear or white is inset, its own margin gone (logoShape.ts). */
 function OwnLogo({ cls, src }: { cls: string; src: string }) {
-  const [tile, setTile] = useState<{ src: string; is?: boolean }>({ src, is: knownTile(src) });
-  const is = tile.src === src ? tile.is : knownTile(src);
+  const [seen, setSeen] = useState<{ src: string; is?: Shape }>({ src, is: knownShape(src) });
+  const is = seen.src === src ? seen.is : knownShape(src);
   useEffect(() => {
-    if (knownTile(src) !== undefined) return;
+    if (knownShape(src)) return;
     let live = true;
-    isTile(src).then((t) => { if (live) setTile({ src, is: t }); });
+    shapeOf(src).then((t) => { if (live) setSeen({ src, is: t }); });
     return () => { live = false; };
   }, [src]);
-  return <span class={cls + ' logo art own' + (is ? ' full' : '')} aria-hidden="true"><img src={src} alt="" /></span>;
+  return <span class={cls + ' logo art own' + (is?.full ? ' full' : '')} style={is?.dark && !is.full ? { backgroundColor: 'var(--logo-dark)' } : undefined} aria-hidden="true">
+    <img src={is?.src || src} alt="" style={is?.wide && !is.full ? { width: '82%', height: '82%' } : undefined} /></span>;
 }
 
-export function Mark({ brand, kind, name, type, size, img, auto, hue }: MarkProps) {
+export function Mark({ brand, kind, name, type, size, img, auto, hue, stock }: MarkProps) {
   const b = brand ? brands[brand] : undefined;
   const cls = 'fmark' + (size ? ' ' + size : '');
   const tint = hue ? ` tint t${hue}` : '';
-  // The household's own image for it, before any other.
-  const mine = img ?? own[ownKey(brand, name)];
+  // The household's own image for it, before any other; one only fetched gives way to a mark drawn for the app.
+  const key = ownKey(brand, name), mine = img ?? (settledMark(b) && fetched.has(key) ? undefined : own[key]);
   if (mine) return <OwnLogo cls={cls} src={mine} />;
-  if (b?.art) return <span class={cls + ' logo art'} aria-hidden="true"><img src={'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(b.art)} alt="" /></span>;
+  if (b?.art) return <span class={cls + ' logo art' + (b.whole ? ' whole' : '')} aria-hidden="true"><img src={'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(b.art)} alt="" /></span>;
   if (b?.letters) return <span class={cls + ' logo mono' + (b.letters.length > 2 ? ' three' : b.letters.length > 1 ? ' two' : '')} style={{ backgroundColor: b.bg, color: b.ink }} aria-hidden="true">{b.letters}</span>;
   if (b) {
     return (
@@ -147,6 +152,10 @@ export function Mark({ brand, kind, name, type, size, img, auto, hue }: MarkProp
   }
   const glyph = (type && type !== 'other' && kindIcons[type] ? type : '') || hintOf(kind, name) || kind;
   const icon = glyph && kindIcons[glyph];
+  if (icon && stock && name.trim()) {
+    const held = ['checking', 'savings', 'loan'].includes(kind || '') ? 'bank' : kind!;
+    return <span class={cls + ' logo auto stock a' + autoMark(name).hue} data-icon={held} aria-hidden="true"><svg viewBox="0 0 24 24"><path d={held === 'bank' ? bankIcon : icon} /></svg></span>;
+  }
   if (icon) return <span class={cls + ' icon' + tint} data-icon={glyph} aria-hidden="true"><svg viewBox="0 0 24 24"><path d={icon} /></svg></span>;
   return <span class={cls + ' letter' + tint} aria-hidden="true">{(name || '?').trim().charAt(0).toUpperCase()}</span>;
 }
@@ -164,6 +173,9 @@ const aliases: Record<string, string> = {
   'fid bkg': 'fidelity', 'fidelity investments': 'fidelity', 'florida power': 'fpl', 'florida power and light': 'fpl', 'applecard': 'apple', 'gs bank': 'goldmansachs', 'gsbank': 'goldmansachs', 'royal caribbean international': 'royalcaribbean',
   'plex pass': 'plex', 'mullvad': 'mullvad', 'aws': 'aws', 'digital ocean': 'digitalocean', 'nitro': 'discord', 'docker hub': 'docker',
   // A bank as its card or statement names it.
+  'tsp': 'thriftsavingsplan', 'jpmorgan': 'jpmorgan', 'jpmorgan chase': 'chase', 'health equity': 'healthequity', 'capital group': 'americanfunds', 'tasty trade': 'tastytrade', 'm1': 'm1finance',
+  'loan depot': 'loandepot', 'penny mac': 'pennymac', 'etrade': 'etrade', 'ibkr': 'interactivebrokers', 't rowe': 'troweprice', 'm and t': 'mtbank', 'cap one': 'capitalone', 'pentagon federal': 'penfed',
+  'principal 401k': 'principal', 'principal 401 k': 'principal', 'first national bank of omaha': 'firstnational', 'optum hsa': 'optumbank', 'lightstream': 'lightstream', 'sallie mae': 'salliemae',
   'citibank': 'citi', 'schwab': 'schwab', 'marcus by goldman sachs': 'marcus', 'apple wallet': 'apple', 'apple cash': 'apple',
 };
 
@@ -219,9 +231,15 @@ export const paysAlike = (payee: string, x: finance.Payment): boolean => {
   return alike(payee, x.name) || (!!b && b === brandOf(x.institution, x.name, x.kind));
 };
 
+/** A bank's building. */
+const bankIcon = 'M3 9l9-5 9 5M5 9v9M10 9v9M14 9v9M19 9v9M3 20h18';
+
+/** Accounts a bank, broker or lender holds: one no logo is drawn for still gets a mark of its own, its kind in white on a colour from its name. */
+const heldBy = new Set(['checking', 'savings', 'card', 'investment', 'retirement', 'loan']);
+
 /** An account's mark: its brand (picked, or in its name, or its car's model), else its kind's icon. */
 export function AcctMark({ a, size }: { a: finance.Account; size?: 'sm' | 'lg' }) {
-  return <Mark brand={brandOf(a.institution, a.name, a.kind)} kind={a.kind} name={a.name} size={size} />;
+  return <Mark brand={brandOf(a.institution, a.name, a.kind)} kind={a.kind} name={a.name} size={size} stock={heldBy.has(a.kind)} />;
 }
 
 /** A person's initial in their colour (person-0 … person-3 in style.css); two overlap. */

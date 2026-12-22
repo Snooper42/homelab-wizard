@@ -82,6 +82,11 @@ type Plan struct {
 	// service (Logo.dev, opt-in), found or not: each is asked once, so a
 	// logo taken away, or one the service hasn't, is never asked again.
 	LogosAsked []string `json:"logosAsked,omitempty"`
+	// LogosTried are the keys the logo service is done with: asked at the
+	// size kept now (sitelogo.LogoSize) and by every name worth trying, or
+	// picked or taken away by hand. A key in LogosAsked alone was asked
+	// before both, and is asked once more.
+	LogosTried []string `json:"logosTried,omitempty"`
 	// Watch is the tickers followed without owning them (Investments'
 	// Watchlist): priced by Ghostfolio, in no account and no worth.
 	Watch []Watched `json:"watch,omitempty"`

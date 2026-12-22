@@ -767,8 +767,11 @@ export const libraryTabsSmokes = [
     await page.waitForSelector('#tidy .tidygametable .tidytr[title]', { timeout: 5000 });
     const wii = page.locator('#tidy .tidygametable .tidytr[title="wii/Wii Sports.zip"]');
     if ((await wii.locator('[role=cell]').nth(2).textContent()).trim() !== 'Wii') throw new Error('Wii Sports’ platform: ' + await wii.textContent());
-    if (await wii.locator('.tidyplatformicon').getAttribute('data-shape') !== 'upright') throw new Error('Wii Sports has no Wii');
-    if (await page.locator('#tidy .tidygametable .tidytr[title="psx/Final Fantasy VII.zip"] .tidyplatformicon').getAttribute('data-shape') !== 'disc') throw new Error('PlayStation’s icon');
+    if (await wii.locator('.tidyplatformicon').getAttribute('data-platform') !== 'wii') throw new Error('Wii Sports has no Wii');
+    if (await page.locator('#tidy .tidygametable .tidytr[title="psx/Final Fantasy VII.zip"] .tidyplatformicon').getAttribute('data-platform') !== 'psx') throw new Error('PlayStation’s icon');
+    // Every console's picture is there, in colour, and no line drawing is left.
+    if (await page.locator('#tidy .tidygametable .tidyplatformicon svg').count()) throw new Error('a known console is still a line drawing');
+    await page.waitForFunction(() => [...document.querySelectorAll('#tidy img.tidyplatformicon')].every((i) => i.complete && i.naturalWidth === 96), null, { timeout: 3000 });
     if (await page.locator('#tidy .tidygametable img.tidythumb, #tidy .tidygametable .tidythumb').count()) throw new Error('covers in Games’ table');
     // Gone: the hero card with its box art, the Platforms card, the folder path.
     if (await page.locator('#tidy .tidyhero, #tidy .tidyart, #tidy .fx-widget.tidyplatforms, #tidy .tidyfolder, #tidy .fx-board').count()) throw new Error('the old Games page is still there');
