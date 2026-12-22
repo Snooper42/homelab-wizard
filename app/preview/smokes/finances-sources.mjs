@@ -29,7 +29,7 @@ export const financesSourcesSmokes = [
     await finTab(page, 'Recurring', { timeout: 5000 });
     await page.click('.fx-wallos button:text-is("From Wallos")', { timeout: 5000 });
     await page.waitForSelector('.fx-wallos [role=status]:text-is("2 subscriptions not in the plan yet.")', { timeout: 5000 });
-    const rows = await page.$$eval('.fx-wallos li', (ls) => ls.map((l) => [l.querySelector('.grow > strong').textContent, l.querySelector('.grow > small, .grow > .muted, .grow > span')?.textContent || '']));
+    const rows = await page.$$eval('.fx-wallos ul:not(.fx-wallosprices) > li', (ls) => ls.map((l) => [l.querySelector('.grow > strong').textContent, l.querySelector('.grow > small, .grow > .muted, .grow > span')?.textContent || '']));
     if (rows.map((r) => r[0]).join() !== 'Proton Mail,YouTube Premium') throw new Error(`offered ${JSON.stringify(rows)}`);
     await page.waitForSelector('.fx-wallos li:has-text("Proton Mail"):has-text("$9.99 a month · next Nov 20 · Software and apps")', { timeout: 5000 });
     await page.waitForSelector('.fx-wallos li:has-text("YouTube Premium") .fmark:not(.auto)', { timeout: 5000 });
@@ -46,6 +46,20 @@ export const financesSourcesSmokes = [
     await page.waitForSelector('.fx-wallos .fx-wallosnote:text-is("In the plan already: Netflix Premium, Proton Mail.")', { timeout: 5000 });
     await page.waitForSelector('.fx-wallos [role=status]:text-is("1 subscription not in the plan yet.")', { timeout: 5000 });
     if (await page.$('.fx-wallos .fx-wallosall')) throw new Error('Add all for one');
+  } },
+  // Netflix is 15.49 in the plan and 22.99 in Wallos: said, and one press takes Wallos's; then it isn't said.
+  { name: 'Finances: a price Wallos has otherwise is said, and taken by Update', screen: 'finances', mock: { status: withWallos, wallos: wallosSubs }, run: async (page) => {
+    await finTab(page, 'Recurring', { timeout: 5000 });
+    await page.click('.fx-wallos button:text-is("From Wallos")', { timeout: 5000 });
+    const row = page.locator('.fx-wallos .fx-wallosprices li');
+    await row.waitFor({ timeout: 5000 });
+    const says = (await row.textContent()).replace(/\s+/g, ' ');
+    if (!says.includes('Netflix') || !says.includes('$15.49 here, $22.99 in Wallos')) throw new Error(says);
+    await row.locator('button:text-is("Update")').click();
+    await page.waitForFunction(() => window.__MOCK.financesSaved?.length === 1, null, { timeout: 5000 });
+    const plan = await page.evaluate(() => window.__MOCK.financesSaved.at(-1));
+    if (plan.payments.length !== 18 || plan.payments.find((x) => x.id === 'netflix').amount !== 22.99) throw new Error('saved ' + JSON.stringify(plan.payments.find((x) => x.id === 'netflix')));
+    await row.waitFor({ state: 'detached', timeout: 5000 });
   } },
   { name: 'Finances: Add all from Wallos adds every one not in the plan', screen: 'finances', mock: { status: withWallos, wallos: wallosSubs }, run: async (page) => {
     await finTab(page, 'Recurring', { timeout: 5000 });

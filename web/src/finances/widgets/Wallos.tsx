@@ -51,6 +51,16 @@ export function sortWallos(subs: Sub[], plan: finance.Plan) {
   return out;
 }
 
+/** Those in the plan at another price than Wallos has: only where one payment, on the same rhythm, is plainly it. */
+export function pricedOtherwise(have: Sub[], plan: finance.Plan): { sub: Sub; pay: finance.Payment }[] {
+  return have.flatMap((s) => {
+    const b = brandOf(undefined, s.name) || brandOf(undefined, cleanPayee(s.name));
+    const is = (plan.payments || []).filter((x) => x.kind === 'subscriptions' && x.schedule.every === s.every
+      && ([flat(x.name), flat(cleanPayee(x.name))].some((n) => n === flat(s.name) || n === flat(cleanPayee(s.name))) || (!!b && brandOf(x.institution, x.name) === b)));
+    return is.length === 1 && s.amount > 0 && Math.abs(is[0].amount - s.amount) >= 0.005 ? [{ sub: s, pay: is[0] }] : [];
+  });
+}
+
 const rhythm: Record<string, string> = { week: 'a week', '2 weeks': 'every other week', month: 'a month', '3 months': 'every 3 months', year: 'a year' };
 
 export function WallosWidget({ v, read, keep }: { v: finance.View; read: () => Promise<Sub[]>; keep: (plan: finance.Plan) => Promise<boolean> }) {
@@ -62,6 +72,8 @@ export function WallosWidget({ v, read, keep }: { v: finance.View; read: () => P
   const add = (subs: Sub[]) => keep({ ...v.plan, payments: [...(v.plan.payments || []), ...subs.map((s) => paymentFromWallos(s, v.today))] });
   const sorted = got.subs && sortWallos(got.subs, v.plan);
   const button = <button type="button" class="small" disabled={got.busy} onClick={pull}>{got.busy ? 'Reading Wallos…' : got.subs ? 'Read again' : 'From Wallos'}</button>;
+  const reprice = (id: string, amount: number) => keep({ ...v.plan, payments: (v.plan.payments || []).map((x) => (x.id === id ? { ...x, amount } : x)) });
+  const other = sorted ? pricedOtherwise(sorted.have, v.plan) : [];
   const names = (list: Sub[]) => list.map((s) => s.name).join(', ');
   return (
     <Widget title="Subscriptions in Wallos" span="all" kind="fx-wallos" actions={button}>
@@ -80,6 +92,11 @@ export function WallosWidget({ v, read, keep }: { v: finance.View; read: () => P
           </Rows>
           {sorted.add.length > 1 && <div class="fx-wallosall"><button type="button" class="small" onClick={() => add(sorted.add)}>Add all {sorted.add.length}</button></div>}
         </> : <p class="fx-sub fx-lead" role="status">{!got.subs!.length ? 'Wallos has no subscriptions yet.' : sorted.odd.length || sorted.off.length ? 'Nothing in Wallos to add.' : 'Every subscription in Wallos is in the plan.'}</p>}
+        {!!other.length && <Rows kind="fx-rows fx-wallosprices">
+          {other.map(({ sub, pay }) => <Row key={pay.id} lead={<Mark brand={brandOf(pay.institution, pay.name)} name={pay.name} kind={pay.kind} type={pay.type} />} title={pay.name}
+            sub={<><Amount value={pay.amount} form="full" /> here, <Amount value={sub.amount} form="full" /> in Wallos</>}
+            end={<button type="button" class="small" onClick={() => reprice(pay.id, sub.amount)} aria-label={`Update ${pay.name} to Wallos’s price`}>Update</button>} />)}
+        </Rows>}
         {!!(sorted.have.length || sorted.odd.length || sorted.off.length) && <div class="fx-wallosnotes">
           {!!sorted.have.length && <p class="fx-sub fx-wallosnote">In the plan already: {names(sorted.have)}.</p>}
           {!!sorted.odd.length && <p class="fx-sub fx-wallosnote">On a rhythm Finances doesn't keep, so add them by hand: {sorted.odd.map((s) => `${s.name} (${s.cycle})`).join(', ')}.</p>}

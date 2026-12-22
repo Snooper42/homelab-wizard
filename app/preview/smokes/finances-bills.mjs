@@ -657,6 +657,13 @@ export const financesBillsSmokes = [
       if (await page.$('.fx-prices')) throw new Error('Keep was not remembered');
     }
   } })),
+  { name: 'Finances: a yearly subscription’s new price is said after one charge', screen: 'finances', mock: { finances: { ...finances,
+    plan: { ...finances.plan, payments: finances.plan.payments.map((x) => (x.id === 'spotify' ? { ...x, amount: 99, schedule: { every: 'year', start: '2024-10-12' } } : x)) },
+    paid: [...(finances.paid || []), { payment: 'spotify', due: '2026-10-12', date: '2026-10-12', amount: 119, planned: 99, transaction: 'x3' }] } }, run: async (page) => {
+    const row = page.locator('.fx-prices li:has-text("is now $119.00, was $99.00")');
+    await row.waitFor({ timeout: 5000 });
+    if ((await row.textContent()).includes('the time before')) throw new Error('says two charges for one');
+  } },
   { name: 'Finances: twice a month on the same day twice says so and is not saved', screen: 'finances', run: async (page) => {
     await finAdd(page, 'Add a payment', { timeout: 5000 });
     await page.fill('#finSheet label:has-text("Name") input', 'Rent');

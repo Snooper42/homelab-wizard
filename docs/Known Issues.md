@@ -118,6 +118,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0200 | slskd's folder in Needs you, and each album in the apps' folders filed by itself, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0201 | The bank read by itself each day not yet seen on the real Mac with a real SimpleFIN link | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0202 | Games from Downloads filed into RomM's folders, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0209 | Pending charges from the bank, and what's on the cards already, not yet seen with the real banks | Low | MERGED |
 | ISSUE-0207 | Finances' new Investments line, bills to settle, goals and Your banks, not yet seen on the real plan | Low | MERGED |
 | ISSUE-0206 | Logos in Finances after the logo service asks once more, not yet seen on the real plan | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0205 | Library's genre menu and its phone dropdown, not yet seen with the real library | Low | READY FOR MAC VERIFICATION |
@@ -125,6 +126,16 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0203 | A bank read through Plaid not yet seen on the real Mac with real Plaid keys | Medium | READY FOR MAC VERIFICATION |
 
 ---
+
+## ISSUE-0209: Pending charges from the bank, and what's on the cards already, not yet seen with the real banks
+
+Tested with made-up banks only. To check on the Mac, with the release that has it, once a bank is connected (ISSUE-0201):
+
+1. Buy something small with a connected card. The next day, open Finances › Transactions: it's at the top under *Pending*, and not in the count. Not every bank says what is pending; if yours doesn't, there is no *Pending*.
+2. A few days later it's among the days, once, and gone from *Pending*.
+3. On the Dashboard, *On cards, due later* is what the cards owe less what this paycheck pays them. A click lists each card.
+
+Receipt: `ISSUE-0209: pending showed yes/no/bank doesn't say, came in once yes/no, cards figure right yes/no`
 
 ## ISSUE-0207: Finances' new Investments line, bills to settle, goals and Your banks, not yet seen on the real plan
 

@@ -53,6 +53,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Warned weeks before a disk fills:** the watchdog keeps each disk's free space once a day, and when one is filling fast enough to be full within two weeks, an alert says which, how fast, and about when, before a full disk can stop the apps or damage their databases.
 - **Gold Tier apps:** `homelab apps` marks the household's core apps (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, Seerr, Sonarr, Radarr, Prowlarr, AdGuard Home, Tailscale, Duplicati) as *gold* and every other as *experimental*, and `homelab apps --gold` lists only the core; `--json` gives each app's `tier`. Nothing is removed.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **Price rises sooner:** a yearly or quarterly subscription's new price is said after one charge, and one that Wallos has at another price can be updated from there.
 - **What's on your cards already:** beside *Bills left*, Finances shows what cards owe that this paycheck doesn't pay, and what would be left with it paid.
 - **Pending charges from your bank:** Transactions shows them at the top, and a card's count in what it owes. Each joins your transactions by itself once it posts.
 - **What your investments are made of:** a bar of US and international stocks, bonds, cash and the rest, for the accounts you pick.
