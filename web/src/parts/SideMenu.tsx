@@ -1,5 +1,6 @@
 import { render } from './guard';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { arrange, useSideKept, type SideSection } from './sideOrder';
 
 export interface SideItem {
   key: string;
@@ -25,6 +26,8 @@ export interface SideMenuProps {
   shown?: SideItem;
   /** Items folded under a heading of their own after the rest (Home's categories), open or shut by its chevron. */
   fold?: SideFold;
+  /** Whose rows these are, as this computer keeps them (parts/sideOrder.ts); none: as given. */
+  section?: SideSection;
 }
 
 export interface SideFold {
@@ -71,7 +74,11 @@ function Item({ it, here, pick }: { it: SideItem; here: string; pick: (key: stri
   );
 }
 
-export function SideMenu({ label, items, here, pick, fold }: SideMenuProps) {
+export function SideMenu({ label, items: all, here, pick, fold: folded, section }: SideMenuProps) {
+  useSideKept();
+  const row = (it: SideItem) => ({ key: it.key, label: it.label, icon: it.icon, keep: it.key === 'overview' });
+  const items = section ? arrange(section, '', all, row) : all;
+  const fold = folded && section ? { ...folded, items: arrange(section, folded.label, folded.items, row) } : folded;
   // Shut, the heading stands for the page shown when it is one of its items, so the sidebar still marks where you are.
   const holds = !!fold && !fold.open && fold.items.some((it) => it.key === here);
   const waiting = !!fold && !fold.open && fold.items.some((it) => it.dot);

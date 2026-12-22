@@ -110,8 +110,10 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0098 | Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad | Medium | MERGED |
 | ISSUE-0099 | The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac | Medium | MERGED |
 | ISSUE-0100 | TV's missing episodes, one row a show, not yet seen with the real Mac's Sonarr | Low | MERGED |
-| ISSUE-0105 | Update apps comparing each image with its registry not yet seen with the real Mac's apps | Medium | MERGED |
-| ISSUE-0104 | Home's cards, one line each, and back by themselves after the apps couldn't be read, not yet seen on the real Mac | Medium | MERGED |
+| ISSUE-0112 | Update apps and Fix it while they run and once done, and Fix it's disk row, not yet seen on the real Mac | Low | MERGED |
+| ISSUE-0110 | The sidebar customized in place, and on the right, not yet tried in the real Mac app | Low | MERGED |
+| ISSUE-0105 | Update apps comparing each image with its registry not yet seen with the real Mac's apps | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0104 | Home's cards, one line each, and back by themselves after the apps couldn't be read, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0103 | The finished install's Ready card, and the sign-in sheet without Update apps' rows, not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0102 | Update apps fetching first and touching only the apps with a new image, and Home's cards when a figure can't be read, not yet seen on the real Mac | Medium | MERGED |
 | ISSUE-0101 | Library's Podcasts page not yet seen with the real Mac's podcasts folder and Audiobookshelf | Low | MERGED |
@@ -204,6 +206,7 @@ A game in Downloads was left there. Now the inbox files it in `games/roms/{platf
 1. `./homelab media inbox --apply`: *Filed (its name) in (its platform)* for each, unless the minute's own run filed them first.
 2. Library's *What I did today* has a line for each, *Games › (platform)*. **Undo** on one puts it back in Downloads, whole.
 3. After RomM's next scan, the other is there.
+4. Put an update for a Switch game you have in Downloads: it lands in `games/roms/switch/(the game)/update`, and after RomM's next scan the game is one entry with the update under **Files**.
 
 ---
 
@@ -234,18 +237,30 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 
 <!-- Lane A (the system side): add an issue just below this one. -->
 
+## ISSUE-0112: Update apps and Fix it while they run and once done, and Fix it's disk row, not yet seen on the real Mac
+
+The owner (Dec 21, v0.68.0): Update apps said *Checking Ghostfolio · 7 of 9* over ten rows and more, each *Downloaded* one still turning; Fix it, run after it, ended with *Freeing space · 2 of 2* and its bar still there under *Fix 4 things*. The count was of groups of apps, not apps, and Fix it never started or ended the sheet's bar as the other jobs do (`web/src/jobs.ts`, `web/src/status/commandSheet.ts`). Fix it also offered to remove unused images for any low disk, and then said *Didn’t work*: a media drive gains nothing from it. Now only the disk the images are on counts (`internal/cli/carecmd/fix.go`, `imagesPath`). Update all also asked for every app's image again, and rebuilt Nginx Proxy Manager, when the list said 3 had an update; the apps whose registry names the image they run are now left alone (`onNewest` in `internal/cli/appscmd/apps_lifecycle.go`). Proved against the mock and a fake `docker` only.
+
+**Verify on the Mac:** Home › Update apps, note the apps marked *Update ready*, then Update all: it says *Getting updates*, only those apps have a row, and a *Downloaded* one has a still arrow. An app under *can’t check* joins them only if it did have an update. Then Fix it, when Home offers it: no row or bar of the update; once done, no bar, and the title says *Fixed 3 apps* or *Fixed 3 of 4*. With only a media drive low, `./homelab fix` doesn't offer to free space.
+
+## ISSUE-0110: The sidebar customized in place, and on the right, not yet tried in the real Mac app
+
+The owner (Dec 22): customize and move the sidebar everywhere in the app. The sliders at the sidebar's foot (or *Customize sidebar* on a section's right-click menu) turn its rows into rows to drag, each with an eye to hide it; *Left* or *Right* moves the whole sidebar. It is this computer's own choice (localStorage), as the sidebar's width is, never `.env` (`web/src/parts/sideOrder.ts`, `SideEdit.tsx`). Proved in Chromium only: the Mac app draws with WebKit, and its window buttons stay at the top left, over the page when the sidebar is on the right, so the page's top is 52px there.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** drag *Backups* to the top of Home and hide *Subscriptions*, then *Done*: both hold. Choose *Right*: the sidebar is on the right, no title or button is under the window's red, yellow and green buttons, and the window still drags by its top. Quit and reopen: all kept. *Reset* and *Left* put it back.
+
 ## ISSUE-0105: Update apps comparing each image with its registry not yet seen with the real Mac's apps
 
 The owner (Dec 21): 13 apps read *not known*. Their images are `:latest` with no version label, so their releases can't be placed. Now `homelab update --all --json` also asks each image's registry for the digest its tag has, without pulling, and compares it with the one the app runs (`internal/cli/appscmd/update_images.go`; the plan's new `image` field, `ready` or `current`). An answer is kept an hour while it says the same (`data/digests.json`), as Docker Hub counts questions. The sheet has a row per app with *Update ready*, *Up to date* or *Can't check*. Nginx Proxy Manager and LazyLibrarian now name where their releases are; Tdarr's GitHub page stopped at version 1, so it has no *What's new*. Proved against a fake `docker` only.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** Home › Update apps: at most a couple of apps say *Can't check*, and none *not known*. Press Update all: each *Update ready* row turns to *Updated ✓*. Open Update apps again: those apps are now under *up to date*.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.68.0):** Home › Update apps: at most a couple of apps say *Can't check*, and none *not known*. Press Update all: each *Update ready* row turns to *Updated ✓*. Open Update apps again: those apps are now under *up to date*.
 
 
 ## ISSUE-0104: Home's cards, one line each, and back by themselves after the apps couldn't be read, not yet seen on the real Mac
 
 The owner (Dec 21): Home's three cards were busy and uneven, and at times all three were gone until the app restarted. Each now has a figure and one short line, with the rest on hover (`web/src/status/Tiles.tsx`). They went because a failed reading of the apps emptied their box by hand, behind the drawing code, which then kept updating cards no longer on the page (`web/src/screens/status.ts`, `drawTiles`). Now the Apps card says *Can't read* with *Copy details*, the other two stay, and each card is guarded on its own (`web/src/status/CardGuard.tsx`). Proved against the mock only, with a Status that fails and then answers.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** Home shows Apps, Backups and This Mac, each a figure and one line, with no squares or bars. Quit OrbStack and wait for Home to say so: Apps says *Can't read*, Backups and This Mac stay. Press **Start OrbStack**: Apps shows its count again without reopening the app.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.67.7):** Home shows Apps, Backups and This Mac, each a figure and one line, with no squares or bars. Quit OrbStack and wait for Home to say so: Apps says *Can't read*, Backups and This Mac stay. Press **Start OrbStack**: Apps shows its count again without reopening the app.
 
 ## ISSUE-0103: The finished install's Ready card, and the sign-in sheet without Update apps' rows, not yet seen on the real Mac
 

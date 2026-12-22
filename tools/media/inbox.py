@@ -131,7 +131,10 @@ def sweep(apply):
                 waiting.append({"path": str(item), "why": why})
                 continue
             if tried["failed"].get(str(item)) == item.stat().st_mtime:
-                continue
+                # A Switch update that waited for its game goes in once the game has.
+                if not games_file.game_came(item, (tried["why"].get(str(item)) or {}).get("why")):
+                    continue
+                del tried["failed"][str(item)], tried["why"][str(item)]
             # Put back by Undo: left alone until it changes.
             if (tried.get("kept") or {}).get(str(item)) == item.stat().st_mtime or str(item) in (tried.get("left") or {}):
                 continue

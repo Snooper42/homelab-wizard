@@ -633,7 +633,7 @@ export const shellSmokes = [
       return b;
     };
     const b = await rightClick('status');
-    if ((await items()).join('|') !== 'Check again|Update all apps…|Back up now') throw new Error('Status: ' + (await items()).join(', '));
+    if ((await items()).join('|') !== 'Check again|Update all apps…|Back up now|Customize sidebar') throw new Error('Status: ' + (await items()).join(', '));
     if ((await menu.getAttribute('aria-label')) !== 'Home') throw new Error('the menu is named ' + await menu.getAttribute('aria-label'));
     const m = await menu.boundingBox();
     if (Math.abs(m.x - (b.x + 30)) > 2 || Math.abs(m.y - (b.y + b.height / 2)) > 2) throw new Error(`the menu opened at ${m.x},${m.y}, not at the pointer`);
@@ -649,7 +649,7 @@ export const shellSmokes = [
     await page.focus('nav button[data-screen=finances]');
     await page.keyboard.press('Shift+F10');
     await menu.waitFor({ timeout: 2000 });
-    if ((await items()).join('|') !== 'Check again|Add a transaction|Update balances|Hide amounts') throw new Error('Finances: ' + (await items()).join(', '));
+    if ((await items()).join('|') !== 'Check again|Add a transaction|Update balances|Hide amounts|Customize sidebar') throw new Error('Finances: ' + (await items()).join(', '));
     if ((await page.evaluate(() => document.activeElement.textContent.trim())) !== 'Check again') throw new Error('the first item is not focused');
     await page.keyboard.press('Escape');
     await menu.waitFor({ state: 'detached', timeout: 1000 });
