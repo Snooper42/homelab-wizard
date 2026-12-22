@@ -17,3 +17,24 @@
 @container (max-width: 560px) {
   html #settings .setbox > .setting:not(.toggle) { grid-template-columns:minmax(0,1fr) var(--slot); }
 }
+
+/* Settings' names all in one weight: a box of .env settings read bolder than the box beside it. */
+html:is(.os-mac, .os-windows, .os-linux) #settings .setting .key .label { font-weight:400; }
+/* Devices: a new device's rows, its name field as wide as the pop-up under it. */
+html #settings #pairBox { margin:22px 0 0; }
+#pairBox :is(#phoneName, #phoneFinances) { width:220px; max-width:100%; margin:0; box-sizing:border-box; }
+#pairBox #phoneName { padding:6px 9px; border:1px solid var(--line-strong); border-radius:7px; background:var(--sunken); color:var(--text); font:inherit; }
+#pairBox .setbox > #pairing { padding:14px 16px; }
+#phonesCard > .setbox > .alertlist { margin:0; }
+/* Setup: what waits, folded, on one line. */
+.checklist li.fold .body { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+/* Setup: a step's name, buttons and chevron on one line, in the middle of the row; opened, they keep to its top. */
+html .checklist > li:not(.grouphead) { align-items:center; }
+html .checklist > li:not(.grouphead) > :is(.mark, .more) { margin-top:0; margin-bottom:0; }
+html .checklist > li.open { align-items:start; }
+html .checklist > li.open > :is(.actions, .more) { align-self:start; }
+@container window (min-width: 1000px) { .checklist .actions { max-width:520px; } }
+/* A new device's code and link have the box to themselves: no line over them. */
+#pairBox #pairing > .pairing { margin:0; padding:0; border:0; }
+#pairBox .pairwifi + button { margin-top:10px; }
+html .checklist > li > .more { grid-column:-2 / -1; }

@@ -7,8 +7,11 @@ import { AppMark } from '../parts/AppMark';
 import { type Walkthrough, walkthroughs } from './walkthroughs';
 import { questions } from './questions';
 
-/** A starter's symbol and tint, as an app's icon in System Settings. */
-const starterLooks: Record<string, [string, string]> = { photos: ['photos', 'var(--tint-orange)'], passwords: ['lock', 'var(--tint-green)'], movies: ['film', 'var(--tint-red)'], music: ['music', 'var(--tint-pink)'], files: ['folder', 'var(--tint-blue)'] };
+/** A starter's symbol and tint, as an app's icon in System Settings, and what it is in a few words (its whole description on hover). */
+const starterLooks: Record<string, [string, string, string]> = {
+  photos: ['photos', 'var(--tint-orange)', 'Phone backup'], passwords: ['lock', 'var(--tint-green)', 'Shared vault'], movies: ['film', 'var(--tint-red)', 'Stream your films'],
+  music: ['music', 'var(--tint-pink)', 'Stream your music'], files: ['folder', 'var(--tint-blue)', 'Synced folders'],
+};
 
 /** A pick is lit while all of its apps are ticked. */
 const lit = (p: api.Preset, selected: Set<string>) => !!p.apps.length && p.apps.every((id) => selected.has(id));
@@ -26,12 +29,12 @@ export function Starters({ presets, selected, status, toggle }: PicksProps) {
     <>
       {presets.map((p) => {
         const running = p.apps.every((id) => status[id]?.state === 'running');
-        const [glyph, tint] = starterLooks[p.id] || [];
+        const [glyph, tint, few] = starterLooks[p.id] || [];
         return (
-          <button key={p.id} class={'starter' + (lit(p, selected) ? ' on' : '')} onClick={() => toggle(p)}>
+          <button key={p.id} class={'starter' + (lit(p, selected) ? ' on' : '')} aria-pressed={lit(p, selected)} title={p.description || ''} onClick={() => toggle(p)}>
             {glyph && <span class="glyph" style={`--tint:${tint}`}><Icon name={glyph} /></span>}
             <strong>{p.name}</strong>
-            <span class="desc">{p.description || ''}</span>
+            <span class="desc">{few || p.description || ''}</span>
             {running && <span class="state">Running</span>}
           </button>
         );

@@ -4,3 +4,8 @@ table.copies tr.colhead th .sorthead:hover, table.copies tr.colhead th .sorthead
 table.copies tr.colhead th .sorthead:focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:3px; }
 table.copies tr.colhead th .sortarrow { font-size:10px; margin-left:3px; }
 
+/* Skipped: a row a line, the name on the left and why on the right, as the settings' rows read. */
+#needsYou .bkneedlist > li { align-items:center; padding-top:7px; padding-bottom:7px; }
+#needsYou .bkneedlist > li > .dot { margin-top:0; }
+#needsYou .bkneedlist > li > .grow { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 12px; }
+#needsYou .bkneedlist > li > .grow > :last-child { margin:0 0 0 auto; }
