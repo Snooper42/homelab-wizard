@@ -132,7 +132,9 @@
         "trash restore",
         "inbox organize",
         "comics file",
-        "comics undo"
+        "comics undo",
+        "games file",
+        "games undo"
       ]
     }
   },

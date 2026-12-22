@@ -81,6 +81,7 @@ The work is done by Python scripts in `tools/media`, run by the homelab with Pyt
 | `audiobook_organizer.py` | Merge a book in many files into one `.m4b` with a chapter a file and one cover (m4b-tool, else ffmpeg); its scan also counts the books that are one file already, so a library with nothing to merge says so |
 | `inbox.py` (with `inbox_classify.py`, `inbox_check.py`, `inbox_file.py`, `inbox_needs.py`) | Watch Downloads and hand each finished download to its engine |
 | `games_file.py` | Games from Downloads into RomM's `games/roms/{platform}` |
+| `games_organizer.py` (with `games_units.py`) | Games already on the drive into the folders RomM reads, and Undo (*Games on the drive*) |
 | `audiobook_match.py` | Match each audiobook's title, author, narrator, series and a missing cover through Audiobookshelf, list what it wasn't sure of, and undo the last match (`audiobook_organizer.py match`, `undo`) |
 | `podcasts.py` | Ask Audiobookshelf for each podcast episode it missed, and put back the auto-download a failing feed turned off (*Podcasts*) |
 | `comics_organizer.py`, `comics_match.py` | Match each comic and manga volume in the comics folder against Comic Vine, plan where each would be filed, and list what needs a look and why (`comics_organizer.py scan`, `status`); changes nothing on disk |
@@ -155,6 +156,16 @@ The scan writes only its record (`~/.homelab-media/comics.json`): where each wou
 ## The download apps
 
 **Games:** once RomM's folder is there (`games/roms` on the media drive), a finished download that is a game goes in its platform's folder, under its own name (`(USA)` and `[!]` stay). What it is comes from the file itself, not its name; only a compressed disc (`.chd`, `.cso`, `.pbp`) needs its name or folder to say the console. A game in several files (a `.cue` and its `.bin`, an `.m3u` and its discs, a game and its updates) goes in whole, as its folder. Nothing in the games folder is ever replaced: the same game again goes to the Trash, and a different one by the same name waits in *Needs a look*, as does a download with saves or BIOS files in it, or with one loose part of a set. **Undo** puts it back whole. RomM shows it after its next scan. Not filed: a loose `.bin`, `.cue` or `.m3u`, `.rar` and `.7z`, and a disc nothing says the console of.
+
+**Games on the drive** (`homelab media games`): RomM reads a folder inside a platform as one game, so `roms/gba/Mario/` with nine games in it shows as one game called *Mario*.
+
+| | |
+|---|---|
+| `scan` | What filing would move, and what needs a person, with why. Changes nothing |
+| `file --apply` | Lifts each game out into its platform's folder, asked first. A game in several files stays together, in a folder of its name. Without `--apply`, a preview |
+| `undo --apply` | Puts back what the last filing moved, one filing at a time |
+
+File names never change and nothing is replaced or thrown away. A game with a save beside it stays with its save, as emulators find one by the other; a game whose name is taken, a disc with a file missing, and a game outside any console's folder are listed and left. Every move is written down first, in `games/.romm-filing/filed-*.tsv`: a pulled drive loses nothing, and the next filing first puts right the game it cut off. Undo reads only those records, never a `moves.tsv` another script left there. Filing and Undo run on the Mac only.
 
 **Checked before filing:** before the inbox files a film or an episode, it asks Radarr or Sonarr what the file is (`GET /api/v3/parse?title=<file name>`, Sonarr with its `path` too, the key from the app's `config.xml` in a header). Where the app has it in its list and reads it as the name does (the same title, one of its other titles, or the show's folder; the same year; the same season and episodes, or the same number from the first episode for anime), it's filed as its name says. Where the app doesn't have it, its catalogue is searched for what the name says (`/api/v3/movie/lookup`, `/api/v3/series/lookup`), and a film of that title and year, or a show of that name, counts as agreeing. Otherwise it isn't filed under a guess: it waits under **Needs a look** with both readings (*Radarr says Heat (1986), not Heat (1995).*, *Sonarr finds no The Office US S02E40.*), and **It's a film…** or **It's an episode…** files it as the person says, unchecked. A season pack is asked episode by episode, and one that disagrees holds the pack. Where the app isn't installed, has no key, is resting, or doesn't answer, the download is filed from its name, as before: an app is never started just to ask. Files dropped on Library aren't asked about: the person chose them.
 

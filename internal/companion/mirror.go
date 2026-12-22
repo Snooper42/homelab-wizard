@@ -61,7 +61,7 @@ var OnlyOnHost = []string{
 var OnlyOnHostJobs = []string{
 	"music free-space", "music delete-backup", "movies dedupe", "tv dedupe", "movies leftovers", "tv leftovers", "inbox discard",
 	"music undo", "books undo", "audiobooks undo", "inbox undo", "trash restore",
-	"inbox organize", "comics file", "comics undo",
+	"inbox organize", "comics file", "comics undo", "games file", "games undo",
 }
 
 // IsHostOnlyJob is whether Library's job kind and action needs someone at the host.

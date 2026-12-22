@@ -291,6 +291,16 @@ func Describe(kind string, run Run) (text, sub string) {
 			return "", ""
 		}
 		return "Comics put back", plural(num(res["restored"]), "comic") + " where they were"
+	case "games file":
+		if num(res["filed"]) == 0 {
+			return "", ""
+		}
+		return "Games filed for RomM", plural(num(res["filed"]), "game") + " · Undo puts them back"
+	case "games undo":
+		if num(res["restored"]) == 0 {
+			return "", ""
+		}
+		return "Games put back", plural(num(res["restored"]), "game") + " where they were"
 	case "audiobooks undo":
 		if num(res["restored"]) == 0 {
 			return "", ""
@@ -340,7 +350,7 @@ func Describe(kind string, run Run) (text, sub string) {
 
 func title(kind string) string {
 	return map[string]string{"music": "Music", "books": "Books", "movies": "Movies", "tv": "TV", "audiobooks": "Audiobooks",
-		"comics": "Comics", "inbox": "Inbox", "scrubber": "Scrubber", "podcasts": "Podcasts"}[kind]
+		"comics": "Comics", "games": "Games", "inbox": "Inbox", "scrubber": "Scrubber", "podcasts": "Podcasts"}[kind]
 }
 
 func num(v any) int64 {

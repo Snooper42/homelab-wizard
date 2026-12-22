@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
 """Games already on the drive, put the way RomM reads them: roms/{platform}/{game}.
 
-    games_organizer.py organize [FOLDER…] [--apply]   a preview, or the moves
-    games_organizer.py undo [--apply]                 every move put back, newest first
+  python3 games_organizer.py status    where things stand (--json for an app)
+  python3 games_organizer.py scan      what filing would move, and what needs a person; changes nothing
+  python3 games_organizer.py file      file them (--apply; without it, a preview)
+  python3 games_organizer.py undo      put back what the last filing moved (--apply)
 
 RomM reads a folder inside a platform as one game, so games kept by franchise (gba/Mario/…) show as one game called
-"Mario". organize lifts each out, sets whole, and keeps which franchise it was in for RomM's collections. FOLDER is a
-copy of another machine's games on the same drive (an EmuDeck card's Emulation folder): its games come in too, and its
-copy of a game wins, except one that is empty, much smaller, short a disc, or marked as a hack. Its BIOS files go to
-bios/{platform}.
+"Mario". Filing lifts each out, a set whole (games_units.py), and gives a loose set a folder of its own. A game's files
+are never renamed, opened or thrown away, and one with a save beside it stays with its save.
 
-Nothing is thrown away: a game another copy replaced waits in games/.replaced, and every move is written down before it
-is made, so undo works after a crash or a pulled cable too. Names never change, and saves are never moved."""
+Each filing has a record of its own, games/.romm-filing/filed-{when}.tsv, every move written down before it is made: a
+pulled drive or a crash loses nothing, and the next filing first puts right a game that was cut off half-way. Undo
+reads only these. moves.tsv there is another script's, and is never read or changed."""
+import json
 import os
 import sys
 import time
@@ -23,310 +25,278 @@ if str(HERE) not in sys.path:
 
 import games_file  # noqa: E402
 import media_common as mc  # noqa: E402
-from games_units import ARCADE, ROM, Reader, ext, fold, odd_tags, stem, title  # noqa: E402
+from games_units import ROM, Reader, ext, fold  # noqa: E402
 
 ui = mc.ui
 
-RECORD = ".romm-filing"    # in games/: moves.tsv (old, new) and franchises.tsv (platform, franchise, game)
-REPLACED = ".replaced"
-# One console by several names, beyond games_file's: the ones ES-DE and EmuDeck use.
-MORE = [{"psx", "ps1", "ps", "playstation"}, {"jaguar", "atarijaguar"}, {"psvita", "vita"}, {"nds", "ds"}, {"snes", "snesna"}]
-# EmuDeck's folders under roms/ that aren't a console's.
+RECORD = ".romm-filing"  # in games/, beside roms/: hidden, so RomM never reads it
+# Folders EmuDeck and ES-DE keep under roms/ that aren't a console's.
 NOT_CONSOLES = set("""steam desktop emulators cloud remoteplay generic-applications epic lutris android androidapps androidgames
  windows windows9x windows3x pc ports moonlight emulation kodi""".split())
-# BIOS files by the names emulators ask for: the platform, and the size when two consoles share a name.
-BIOS = {
-    "gba_bios.bin": "gba", "gb_bios.bin": "gb", "dmg_boot.bin": "gb", "gbc_bios.bin": "gbc", "cgb_boot.bin": "gbc",
-    "bios7.bin": "nds", "bios9.bin": "nds", "dc_boot.bin": "dc", "dc_flash.bin": "dc", "bios_cd_u.bin": "segacd", "bios_cd_e.bin": "segacd",
-    "bios_cd_j.bin": "segacd", "sega_101.bin": "saturn", "mpr-17933.bin": "saturn", "saturn_bios.bin": "saturn", "lynxboot.img": "lynx",
-    "disksys.rom": "fds", "syscard1.pce": "tg16", "syscard2.pce": "tg16", "syscard3.pce": "tg16", "7800 bios (u).rom": "atari7800",
-    "bios.gg": "gamegear", "bios_e.sms": "sms", "bios_u.sms": "sms", "bios_j.sms": "sms",
-}
-SCPH = {512 * 1024: "psx", 4 * 1024 * 1024: "ps2"}
+SHOWN = 200  # moves a scan keeps for the preview
+AWAY = "The games' drive isn't plugged in."
 
 
-def names_of(platform):
-    """Every folder name RomM reads as this console."""
-    p = platform.casefold()
-    for slug, (_, others) in games_file.PLATFORMS.items():
-        if p == slug or p in others:
-            found = {slug, *others}
-            break
-    else:
-        found = {p}
-    return found.union(*(s for s in MORE if s & found))
+def lexists(p):
+    return os.path.lexists(str(p))
 
 
-def bios_platform(f):
-    name = f.name.casefold()
-    if name in BIOS:
-        return BIOS[name]
-    if name.startswith(("scph", "ps1", "ps2")) and ext(name) == "bin":
-        return SCPH.get(f.stat().st_size, "")
-    return ""
+class Journal:
+    """One filing's record: made (a folder it made), move (old, new), done (a game's moves all made), end."""
+
+    def __init__(self, path, games):
+        self.path, self.games = Path(path), games
+
+    def rel(self, p):
+        return Path(p).relative_to(self.games).as_posix()
+
+    def write(self, *lines):
+        self.path.parent.mkdir(exist_ok=True)
+        with open(str(self.path), "a", encoding="utf-8", errors="surrogateescape", newline="\n") as f:
+            f.write("".join("\t".join(line) + "\n" for line in lines))
+            f.flush()
+            os.fsync(f.fileno())
+
+    def read(self):
+        """(made, groups, ended): each group a game's (old, new) pairs and whether it was finished. A last line cut
+        short by a pulled drive was never acted on, so it is left out."""
+        text = self.path.read_text(encoding="utf-8", errors="surrogateescape")
+        made, groups, now, ended = [], [], [], False
+        for line in text[:text.rfind("\n") + 1].split("\n"):
+            parts = line.split("\t")
+            if parts[0] == "made" and len(parts) == 2:
+                made.append(self.at(parts[1]))
+            elif parts[0] == "move" and len(parts) == 3:
+                now.append((self.at(parts[1]), self.at(parts[2])))
+            elif parts[0] == "done":
+                groups.append((now, True))
+                now = []
+            elif parts[0] == "end":
+                ended = True
+        if now:
+            groups.append((now, False))
+        return made, groups, ended
+
+    def at(self, rel):
+        p = self.games / rel
+        if not mc.inside(p, [self.games]):
+            raise mc.Expected("The record of the last filing names a folder outside Games, so nothing was moved.")
+        return p
 
 
 class Plan:
-    """What organize would do: moves, each a game's (old, new) pairs that go together or not at all."""
+    """What filing would do: a game's (old, new) pairs go together or not at all."""
 
     def __init__(self):
-        self.moves, self.platforms, self.franchises, self.examples = [], [], [], []
+        self.moves, self.platforms, self.games = [], [], []
         self.reader = Reader()
+
+    def looks(self):
+        why = {}
+        for reason, path in self.reader.look:
+            why.setdefault(reason, []).append(path)
+        return why
 
 
 class Organizer:
-    def __init__(self, sources=(), stamp=None):
+    def __init__(self, stamp=None):
         self.roms = games_file.roms()
         if self.roms is None:
-            raise mc.Expected("RomM's games folder isn't there: is its drive plugged in?")
+            raise mc.Expected(AWAY)
         self.games = self.roms.parent
-        self.top = self.games.parent
-        self.record = self.games / RECORD
-        self.log = self.record / "moves.tsv"
-        self.aside = self.games / REPLACED / (stamp or time.strftime("%Y%m%d-%H%M%S"))
-        self.sources = [self.source(Path(s)) for s in sources]
-        self.failed = []
-
-    def source(self, folder):
-        folder = Path(os.path.realpath(str(folder)))
-        if not folder.is_dir():
-            raise mc.Expected("%s isn't there." % folder)
-        if folder == Path(os.path.realpath(str(self.games))) or mc.inside(folder, [self.games]) or mc.inside(self.games, [folder]):
-            raise mc.Expected("%s is in the games folder already." % folder)
-        if not mc.same_volume(folder, self.games):
-            raise mc.Expected("%s is on another drive. Copy it onto the games' drive first." % folder)
-        # A copy still being made, or one a compare found damaged (its record is beside it), is never filed.
-        for at in [folder] + list(folder.parents):
-            state = at.with_name(at.name + "-info") / "copy-state.txt" if at.name else None
-            if state and state.is_file() and state.read_text(encoding="utf-8").strip() not in ("copied", "compared"):
-                raise mc.Expected("The copy in %s isn't finished, or didn't match. Copy it again first." % at.name)
-        return folder
+        self.folder = self.games / RECORD
+        self.stamp = stamp or time.strftime("%Y%m%d-%H%M%S")
+        self.failed, self.journal = [], None
 
     def rel(self, p):
-        return Path(p).relative_to(self.top).as_posix()
+        return Path(p).relative_to(self.games).as_posix()
+
+    # ---------------------------------------------------------- the records
+    def records(self):
+        """This engine's own records, oldest first."""
+        try:
+            return [Journal(p, self.games) for p in sorted(self.folder.glob("filed-*.tsv"))]
+        except OSError:
+            return []
+
+    def cut_off(self):
+        """The last filing, when it never reached its end."""
+        last = self.records()[-1:]
+        return last[0] if last and not last[0].read()[2] else None
 
     # ---------------------------------------------------------- the plan
     def plan(self):
         plan = Plan()
-        have = {n.casefold(): self.roms / n for n in plan.reader.names(self.roms) if (self.roms / n).is_dir()}
-        homes, taken = {}, set()
-
-        def home(platform):
-            """The console's one folder: of the names it has here, the one with the most in it."""
-            here = [k for k in have if k in names_of(platform)]
-            if not here:
-                return self.roms / platform
-            return have[max(here, key=lambda k: (sum(len(f) for _, _, f in os.walk(str(have[k]))), k == platform, k))]
-        for k, d in have.items():
-            homes.setdefault(home(k), ([], []))[0].append(d)
-        for k, d in self.consoles(plan):
-            homes.setdefault(home(k), ([], []))[1].append(d)
-        for folder in sorted(homes):
-            self.platform(plan, folder, *homes[folder], taken)
-        for source in self.sources:
-            self.bios(plan, source, home, taken)
+        names = plan.reader.names(self.roms)
+        for n in names:
+            if (self.roms / n).is_file() and ext(n) in ROM:
+                plan.reader.ask("It isn't in a console's folder", self.roms / n)
+        folders = [self.roms / n for n in names if (self.roms / n).is_dir() and not (self.roms / n).is_symlink() and n.casefold() not in NOT_CONSOLES]
+        with ui.progress(len(folders), "Reading your games") as bar:
+            for folder in folders:
+                self.platform(plan, folder)
+                bar.update(1, folder.name)
         return plan
 
-    def consoles(self, plan):
-        """Each console's folder in the other machine's copy: those in a folder called roms."""
-        found = []
-        for source in self.sources:
-            for at, dirs, files in os.walk(str(source)):
-                at = Path(at)
-                dirs[:] = sorted(d for d in dirs if not d.startswith(".") and d.lower() != "steamapps")
-                if at.name.lower() == "roms":
-                    for d in dirs:
-                        if d.lower() in NOT_CONSOLES:
-                            plan.reader.left.append(str(at / d))
-                        else:
-                            found.append((d.casefold(), at / d))
-                    dirs[:] = []
-                elif not any("bios" in part.lower() for part in at.relative_to(source).parts):
-                    for f in files:
-                        if not f.startswith(".") and ext(f) in ROM - {"bin", "zip", "7z", "rar", "rom"}:
-                            plan.reader.ask("A game outside the roms folder", at / f)
-        return found
-
-    def platform(self, plan, folder, mine, theirs, taken):
-        key, ask = folder.name.casefold(), plan.reader.ask
-        old = [g for d in mine for g in plan.reader.games(d, key)]
-        new = []
-        for g in (g for d in theirs for g in plan.reader.games(d, key)):
-            if g.size():
-                new.append(g)
-            else:
-                ask("The other copy's file is empty", g.parts[0])
-        goes, held = {}, []   # goes: the index of a game here -> the one that takes its place
-        for n in new:
-            for i, o in enumerate(old):
-                if not same_game(n, o, key):
-                    continue
-                why = worse(n, o)
-                if why:
-                    ask("Not replaced: " + why, n.parts[0])
-                    held.append(n)
-                elif fold(stem(n.name)) == fold(stem(o.name)) or not odd_tags(n.name) and not odd_tags(o.name):
-                    goes[i] = n
-                else:
-                    ask("Maybe a game you have, so both are kept", n.parts[0])
-        new = [n for n in new if not any(n is h for h in held)]
-        goes = {i: n for i, n in goes.items() if not any(n is h for h in held)}
-        blocked, placed = set(), []
-        for fresh, games in ((True, new), (False, [o for i, o in enumerate(old) if i not in goes])):
-            for g in games:
-                pairs = g.places(folder)
-                moves = [(a, b) for a, b in pairs if a != b]
-                leaving = {fold(p) for i, n in goes.items() if id(n) not in blocked for p in old[i].parts}
-                if any(fold(b) in taken or os.path.lexists(str(b)) and fold(b) not in leaving for _, b in moves):
-                    ask("Another has its name already", moves[0][0])
-                    blocked.add(id(g))
-                    continue
+    def platform(self, plan, folder):
+        slug = games_file.slug_of(folder.name)
+        found, taken, to_file = plan.reader.games(folder, slug), set(), 0
+        name = games_file.PLATFORMS[slug][0] if slug in games_file.PLATFORMS else folder.name
+        placed = [(g, g.places(folder)) for g in found]
+        # Those in their place already keep it, whatever else would like the name.
+        for g, pairs in placed:
+            if all(a == b for a, b in pairs):
                 taken.update(fold(b) for _, b in pairs)
-                placed.append((fresh, g, pairs, moves))
-        count = {"added": 0, "replaced": 0, "lifted": 0}
-        for fresh, g, pairs, moves in placed:
-            away = [i for i, n in goes.items() if n is g]
-            gone = [(p, self.aside / p.relative_to(self.games)) for i in away for p in old[i].parts]
-            if gone + moves:
-                plan.moves.append(gone + moves)
-                plan.examples.append((self.rel(moves[0][0]), self.rel(moves[0][1])) if moves else None)
-            count["added"] += fresh
-            count["replaced"] += len(away)
-            count["lifted"] += bool(moves) and not fresh
-            group = g.group if not fresh else next((old[i].group for i in away if old[i].group), g.group)
-            if group and moves:
-                plan.franchises.append((folder.name, group, self.rel(pairs[0][1] if len(pairs) == 1 else pairs[0][1].parent)))
-        if old or new:
-            slug = next((s for s in games_file.PLATFORMS if s in names_of(key)), key)
-            plan.platforms.append(dict(count, folder=folder.name, name=games_file.PLATFORMS.get(slug, (folder.name,))[0], games=len(placed)))
-
-    def bios(self, plan, source, home, taken):
-        for f in mc.walk_files(source):
-            if not any("bios" in part.lower() for part in f.relative_to(source).parts[:-1]) or f.is_symlink():
+        for g, pairs in placed:
+            moves = [(a, b) for a, b in pairs if a != b]
+            if not moves:
                 continue
-            slug = bios_platform(f)
-            if not slug:
+            into = {b.parent for _, b in moves if b.parent != folder}
+            if any(fold(b) in taken or lexists(b) for _, b in moves) or any(fold(d) in taken or lexists(d) and d not in {a.parent for a, _ in pairs} for d in into):
+                plan.reader.ask("Another has its name already", moves[0][0])
                 continue
-            dest = self.games / "bios" / home(slug).name / f.name
-            if fold(dest) in taken:
-                continue
-            taken.add(fold(dest))
-            if not dest.exists():
-                plan.moves.append([(f, dest)])
-            elif not games_file.same(f, dest):
-                plan.reader.ask("Another BIOS has its name already", f)
+            taken.update(fold(b) for _, b in pairs)
+            taken.update(fold(d) for d in into)
+            to_file += 1
+            plan.moves.append(moves)
+            whole = pairs[0][1] if len(pairs) == 1 else pairs[0][1].parent
+            plan.games.append({"name": g.name, "platform": name, "from": self.rel(moves[0][0].parent), "to": self.rel(whole), "files": len(pairs)})
+        if found:
+            plan.platforms.append({"folder": folder.name, "name": name, "games": len(found), "to_file": to_file})
 
     # ---------------------------------------------------------- the moves
     def apply(self, plan):
-        """Makes the plan's moves, writing each down first. Returns how many games and BIOS files went."""
-        self.record.mkdir(parents=True, exist_ok=True)
-        went = 0
+        """Makes the plan's moves, each written down first. How many games went."""
+        if not plan.moves:
+            return 0
+        self.journal, went = Journal(mc.unique_path(self.folder / ("filed-%s.tsv" % self.stamp)), self.games), 0
         with ui.progress(len(plan.moves), "Filing games") as bar:
             for pairs in plan.moves:
                 if self.move(pairs):
                     went += 1
                 else:
                     self.failed.append(self.rel(pairs[-1][0]))
-                bar.update(1)
-        self.clear_empty(plan)
-        moved = [f for f in plan.franchises if (self.top / f[2]).exists()]
-        if moved:
-            with open(str(self.record / "franchises.tsv"), "a", encoding="utf-8", errors="surrogateescape") as f:
-                f.write("".join("\t".join(row) + "\n" for row in moved))
+                bar.update(1, pairs[-1][1].name)
+        self.finish(self.journal)
         return went
+
+    def there(self):
+        """Stops when the drive went away: never a folder made where it was mounted."""
+        if not self.roms.is_dir():
+            raise mc.Expected("The games' drive went away part-way. Nothing is lost: plug it in, and file again.")
 
     def move(self, pairs):
         """One game, every file of it or none; never onto something that is there."""
-        leaving = {fold(a) for a, _ in pairs}
-        if any(not os.path.lexists(str(a)) or "\t" in str(a) + str(b) or "\n" in str(a) + str(b) for a, b in pairs):
+        self.there()
+        if any(not lexists(a) or lexists(b) or "\t" in str(a) + str(b) or "\n" in str(a) + str(b) for a, b in pairs):
             return False
-        if any(os.path.lexists(str(b)) and fold(b) not in leaving for _, b in pairs):
-            return False
-        with open(str(self.log), "a", encoding="utf-8", errors="surrogateescape") as f:
-            f.write("".join("%s\t%s\n" % (self.rel(a), self.rel(b)) for a, b in pairs))
-            f.flush()
-            os.fsync(f.fileno())
+        new = sorted({b.parent for _, b in pairs if not b.parent.is_dir()}, key=str)
+        try:
+            self.journal.write(*[("made", self.rel(d)) for d in new], *[("move", self.rel(a), self.rel(b)) for a, b in pairs])
+        except OSError as e:
+            self.there()
+            raise mc.Expected("Nothing more was filed: the games' drive can't be written to (%s)." % (e.strerror or e))
         done = []
         try:
             for a, b in pairs:
                 b.parent.mkdir(parents=True, exist_ok=True)
                 rename(a, b)
                 done.append((a, b))
-        except OSError:
-            for a, b in reversed(done):
-                try:
-                    rename(b, a)
-                except OSError:
-                    ui.to_log("NOTE   %s is still in its new place: undo puts it back" % b)
-            return False
+        except BaseException as e:  # Stop too: a set is never left in two places
+            back = put_back(reversed(done))
+            self.there()
+            for d in new:
+                self.put_away(d)
+            if back or not all(lexists(a) for a, _ in pairs):
+                raise mc.Expected("A game is part-way: %s. File again, and it's put right first." % pairs[0][0].name)
+            self.journal.write(("done",))
+            if isinstance(e, OSError):
+                return False
+            raise
+        self.journal.write(("done",))
         return True
 
-    def clear_empty(self, plan):
-        """Franchise folders with nothing left, and a console's second name with nothing in it, set aside: RomM
-        would show the first as games, and the inbox could file into the second."""
+    def finish(self, journal):
+        """A game cut off half-way put back, the folders this filing emptied set aside (RomM would show each as a
+        game), and the record closed."""
+        made, groups, _ = journal.read()
+        self.journal = journal
+        if groups and not groups[-1][1]:
+            stuck = put_back(reversed(groups[-1][0]))
+            self.there()
+            if stuck:
+                raise mc.Expected("A game from the last filing is part-way, and couldn't be put right: %s." % groups[-1][0][0][0].name)
+            journal.write(("done",))
+        for d in made:
+            self.put_away(d)
         reader = Reader()
-        folders = [d for d in self.roms.iterdir() if d.is_dir() and not mc.is_hidden(d)]
-        for d in folders:
-            for sub in [s for s in d.iterdir() if s.is_dir() and not mc.is_hidden(s)]:
-                if not reader.has_files(sub):
-                    self.move([(sub, self.aside / "empty-folders" / d.name / sub.name)])
-        for d in folders:
-            twin = any(o != d and o.name.casefold() in names_of(d.name) and reader.has_files(o) for o in folders)
-            if twin and not reader.has_files(d):
-                self.move([(d, self.aside / "empty-folders" / "consoles" / d.name)])
+        emptied = {}
+        for pairs, _ in groups:
+            for a, _ in pairs:
+                inside = a.relative_to(self.games).parts  # roms, the platform, the folder it was in, …
+                if len(inside) > 3:
+                    emptied[self.games.joinpath(*inside[:3])] = True
+        for d in emptied:
+            if d.is_dir() and not reader.has_files(d):
+                self.move([(d, self.folder / ("emptied-" + journal.path.stem[6:]) / d.parent.name / d.name)])
+        journal.write(("end",))
+
+    def put_away(self, d):
+        """A folder the engine made, gone when nothing is in it; one with only the Finder's own files is set aside."""
+        if not mc.inside(d, [self.roms]) or not d.is_dir() or Reader().has_files(d) or any(p.is_dir() for p in d.iterdir()):
+            return
+        try:
+            d.rmdir()
+        except OSError:
+            aside = self.folder / "emptied"
+            aside.mkdir(parents=True, exist_ok=True)
+            rename(d, mc.unique_path(aside / d.name))
 
     def undo(self, apply):
-        """Every move put back, newest first. (put back, not put back); those stay in the record."""
-        if not self.log.is_file():
+        """The last filing's moves put back, newest first. (games put back, not put back); those stay in the record."""
+        records = self.records()
+        if not records:
             raise mc.Expected("There's nothing to undo.")
-        lines = self.log.read_text(encoding="utf-8", errors="surrogateescape").splitlines()
-        moves = [line.split("\t") for line in reversed(lines) if line.count("\t") == 1]
-        moves = [(self.top / a, self.top / b) for a, b in moves]
-        if any(not mc.inside(p, [self.top]) for pair in moves for p in pair):
-            raise mc.Expected("The record of moves names a folder outside the games' drive, so nothing was put back.")
+        journal = records[-1]
+        made, groups, _ = journal.read()
+        games = [pairs for pairs, _ in groups if not mc.inside(pairs[0][1], [self.folder])]
         if not apply:
-            return sum(os.path.lexists(str(b)) for _, b in moves), 0
+            return sum(any(lexists(b) for _, b in pairs) for pairs in games), 0
         back = stuck = 0
-        aside = {a: b for a, b in moves}
-        for a, b in moves:
-            if not os.path.lexists(str(b)):
-                continue  # written down, and never made
-            if os.path.lexists(str(a)) and b in aside and not os.path.lexists(str(aside[b])):
-                continue  # cut off before the game in its place was set aside: never made either
-            try:
-                if os.path.lexists(str(a)):
-                    raise FileExistsError(str(a))
-                a.parent.mkdir(parents=True, exist_ok=True)
-                rename(b, a)
-                back += 1
-            except OSError:
-                stuck += 1
+        with ui.progress(len(groups), "Putting them back") as bar:
+            for pairs, _ in reversed(groups):
+                self.there()
+                was = any(lexists(b) for _, b in pairs)
+                left = put_back(reversed(pairs))
+                if pairs in games:
+                    back += was and not left
+                    stuck += left
+                bar.update(1, pairs[0][0].name)
+        for d in reversed(made):
+            self.put_away(d)
         if not stuck:
-            stamp = time.strftime("%Y%m%d-%H%M%S")
-            for name in ("franchises.tsv", "moves.tsv"):
-                if (self.record / name).exists():
-                    os.rename(str(self.record / name), str(mc.unique_path(self.record / ("%s.undone-%s" % (name, stamp)))))
+            os.rename(str(journal.path), str(mc.unique_path(journal.path.with_name("undone-" + journal.path.name))))
         return back, stuck
 
 
-def same_game(a, b, platform):
-    if fold(stem(a.name)) == fold(stem(b.name)):
-        return True
-    return platform not in ARCADE and bool(title(a.name)) and title(a.name) == title(b.name)
-
-
-def worse(new, old):
-    """Why the other machine's copy shouldn't take this one's place, or ""."""
-    if old.discs() - new.discs():
-        return "the other copy has fewer discs"
-    if {ext(p.name) for p in new.parts} == {ext(p.name) for p in old.parts} and new.size() < old.size() / 2:
-        return "the other copy is much smaller"
-    return ""
+def put_back(pairs):
+    """Each of a game's files back in its old place, never over something there. Whether any couldn't go."""
+    pairs = list(pairs)
+    if any(lexists(a) and lexists(b) for a, b in pairs):
+        return True  # something took an old place: the set stays whole where it is
+    for a, b in pairs:
+        if lexists(b):
+            try:
+                a.parent.mkdir(parents=True, exist_ok=True)
+                rename(b, a)
+            except OSError:
+                return True
+    return False
 
 
 def rename(a, b):
     """A rename on one drive, with the ._ file a Mac keeps beside it on exFAT."""
-    if os.path.lexists(str(b)):
+    if lexists(b):
         raise FileExistsError(str(b))
     os.rename(str(a), str(b))
     x, y = (p.with_name("._" + p.name) for p in (Path(a), Path(b)))
@@ -337,45 +307,109 @@ def rename(a, b):
         pass  # it holds the Finder's notes, never the game
 
 
-def organize(sources, apply):
-    ui.title("Games", "into RomM's folders" + ("" if apply else " (preview)"))
-    o = Organizer(sources)
-    plan = o.plan()
-    went = o.apply(plan) if apply else 0
+# ============================================================== the commands
+def stands(o, plan):
+    """How things stand, as the screen keeps it: what's left to file, and what needs a person."""
+    look = plan.looks()
+    return {"to_file": len(plan.moves), "games": sum(p["games"] for p in plan.platforms), "platforms": plan.platforms, "moves": plan.games[:SHOWN],
+            "look": [{"why": r, "n": len(p), "paths": [o.rel(x) for x in p[:50]]} for r, p in look.items()], "cut_off": bool(o.cut_off()),
+            "can_undo": bool(o.records())}
+
+
+def say(plan):
     for p in plan.platforms:
-        said = [w % p[k] for k, w in (("added", "%d in"), ("replaced", "%d replaced"), ("lifted", "%d out of franchise folders")) if p[k]]
-        ui.kv(p["name"], " · ".join(said) or "%d, as they are" % p["games"])
-    why = {}
-    for reason, path in plan.reader.look:
-        why.setdefault(reason, []).append(path)
-    for reason, paths in why.items():
-        ui.warn("%s: %d" % (reason, len(paths)))
+        ui.kv(p["name"], "%s · %s" % (mc.fmt_n(p["games"]), "%s to file" % mc.fmt_n(p["to_file"]) if p["to_file"] else "in place"))
+    for g in plan.games[:10]:
+        ui.say("%s → %s" % (g["from"] + "/" + g["name"], g["to"]))
+    if len(plan.games) > 10:
+        ui.say("and %s more" % mc.fmt_n(len(plan.games) - 10))
+    for reason, paths in plan.looks().items():
+        ui.warn("%s: %s" % (reason, mc.fmt_n(len(paths))))
+
+
+def status(as_json):
+    info = {"library": mc.cfg("games", "library"), "found": games_file.roms() is not None, "can_undo": False, "cut_off": False}
+    if info["found"]:
+        o = Organizer()
+        info.update(can_undo=bool(o.records()), cut_off=bool(o.cut_off()))
+    if as_json or ui.events:
+        print(json.dumps(info))
+        return
+    ui.title("Games", "status")
+    ui.kv("Folder", info["library"] or "not set")
+    if not info["found"]:
+        ui.say(AWAY)
+    ui.kv("Undo", "the last filing" if info["can_undo"] else "nothing to undo")
+
+
+def scan():
+    ui.title("Games", "what filing would do")
+    if games_file.roms() is None:
+        ui.say(AWAY)  # a calm state, not a failure: the drive can be anywhere
+        return ui.result(action="scan", ok=True, media="games", away=True)
+    o = Organizer()
+    plan = o.plan()
+    say(plan)
+    if o.cut_off():
+        ui.warn("The last filing was cut off. Filing puts that right first.")
+    ui.ok("%s to file" % mc.fmt_n(len(plan.moves)) if plan.moves else "Every game is in place")
+    return ui.result(action="scan", ok=True, media="games", away=False, **stands(o, plan))
+
+
+def file(apply):
+    ui.title("Games", "into RomM's folders" + ("" if apply else " (preview)"))
+    o = Organizer()
+    cut = o.cut_off()
+    if apply and cut:
+        o.finish(cut)
+        ui.ok("The last filing was cut off; it's put right")
+    plan = o.plan()
+    if apply and plan.moves:
+        say(plan)
+        if not mc.mo.config.confirm("File %s games?" % mc.fmt_n(len(plan.moves))):
+            ui.say("Nothing was moved.")
+            return ui.result(action="file", ok=True, media="games", applied=False, filed=0, **stands(o, plan))
+    if not apply:
+        say(plan)
+        ui.say("Nothing was moved. To file them: --apply")
+        return ui.result(action="file", ok=True, media="games", applied=False, filed=0, **stands(o, plan))
+    went = o.apply(plan)
     if o.failed:
-        ui.warn("%d couldn't be moved, and are where they were" % len(o.failed))
-    if apply:
-        ui.ok("Filed %s of %s" % (mc.fmt_n(went), mc.fmt_n(len(plan.moves))))
-    ui.result(action="organize", ok=not o.failed, media="games", applied=apply, moves=len(plan.moves), moved=went, platforms=plan.platforms,
-              examples=[list(e) for e in plan.examples if e][:20], look=[{"why": r, "paths": p[:50], "n": len(p)} for r, p in why.items()],
-              failed=o.failed[:50], franchises=len({f[1] for f in plan.franchises}), replaced=str(o.aside) if o.aside.is_dir() else "")
+        ui.warn("%s couldn't be moved, and are where they were" % mc.fmt_n(len(o.failed)))
+    ui.ok("%s filed" % mc.fmt_n(went) if plan.moves else "Every game is in place")
+    return ui.result(action="file", ok=not o.failed, media="games", applied=True, filed=went, failed=o.failed[:50], **stands(o, o.plan() if plan.moves else plan))
 
 
 def undo(apply):
     ui.title("Games", "putting them back" + ("" if apply else " (preview)"))
-    back, stuck = Organizer().undo(apply)
+    o = Organizer()
+    if apply:
+        n = o.undo(False)[0]
+        if not mc.mo.config.confirm("Put %s games back where they were?" % mc.fmt_n(n)):
+            ui.say("Nothing was moved.")
+            return ui.result(action="undo", ok=True, media="games", applied=False, restored=0, would_restore=n)
+    back, stuck = o.undo(apply)
     if stuck:
-        ui.warn("%d couldn't be put back: something is in their old place" % stuck)
-    ui.say("%d put back" % back if apply else "%d would be put back" % back)
-    ui.result(action="undo", ok=not stuck, media="games", applied=apply, restored=back if apply else 0, would_restore=0 if apply else back, stuck=stuck)
+        ui.warn("%s couldn't be put back: something is in their old place" % mc.fmt_n(stuck))
+    ui.say("%s put back" % mc.fmt_n(back) if apply else "%s would be put back. To do it: --apply" % mc.fmt_n(back))
+    more = stands(o, o.plan()) if apply else {}
+    return ui.result(action="undo", ok=not stuck, media="games", applied=apply, restored=back if apply else 0, would_restore=0 if apply else back, stuck=stuck, **more)
 
 
 def main():
-    ap = mc.base_parser("games_organizer.py", __doc__, ["organize", "undo"])
+    ap = mc.base_parser("games_organizer.py", __doc__, ["status", "scan", "file", "undo"])
     args = ap.parse_args()
+    if args.action == "status":
+        mc.load_settings(args.config, events=args.events)
+        if args.library:
+            mc.mo.config.CFG.setdefault("games", {})["library"] = args.library
+        return status(args.json)
     mc.begin(args, "games", "games " + args.action)
-    if args.action == "undo":
-        undo(args.apply)
-    else:
-        organize(args.paths, args.apply)
+    if args.paths:
+        raise mc.Expected("Games files what's in RomM's folder already, so it takes no paths.")
+    if args.action == "scan":
+        return scan()
+    return file(args.apply) if args.action == "file" else undo(args.apply)
 
 
 if __name__ == "__main__":

@@ -102,6 +102,15 @@ var actions = map[string]map[string]Action{
 		"file":   {Script: "comics_organizer.py", Lock: true, Confirm: true},
 		"undo":   {Script: "comics_organizer.py", Lock: true, Confirm: true},
 	},
+	// Games already on the drive, into the folders RomM reads. Not one of Kinds: it has no duplicates,
+	// genres, sizes or app folder of theirs. The scan changes nothing, so no lock; filing and its Undo
+	// move games, and ask first.
+	"games": {
+		"status": {Script: "games_organizer.py"},
+		"scan":   {Script: "games_organizer.py"},
+		"file":   {Script: "games_organizer.py", Lock: true, Confirm: true},
+		"undo":   {Script: "games_organizer.py", Lock: true, Confirm: true},
+	},
 	// Not a library: the Downloads watcher and the nightly scrubber.
 	"inbox": {"scan": {Script: "inbox.py", Lock: true},
 		// What I did today's Undo: one entry's files back where they came from.

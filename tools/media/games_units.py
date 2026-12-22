@@ -19,15 +19,13 @@ ROM = set("""gb gbc gba nds dsi 3ds cci cia cxi 3dsx nes fds unf unif sfc smc fi
  dsk cas mx1 mx2 crt prg g64 nib p8 xiso vpk love wasm swf""".split())
 PARTS = ROM | JUNK | {"cue", "gdi", "m3u", "ccd", "img", "sub", "mds", "mdf", "sbi", "raw", "wav", "ape"}
 # Consoles whose games are discs: a .bin alone there is a track with its sheet gone, not a game.
-DISCS = {"psx", "ps", "ps1", "ps2", "psp", "segacd", "megacd", "saturn", "dreamcast", "dc", "pcenginecd", "tg-cd", "tg16cd", "3do", "pcfx",
-         "neogeocd", "neo-geo-cd", "cdi", "cdimono1", "atarijaguarcd", "gc", "ngc", "gamecube", "wii", "xbox"}
+# By games_file's names, and for the consoles it hasn't, the folders ES-DE, EmuDeck and RomM use.
+DISCS = {"psx", "ps2", "psp", "segacd", "saturn", "dc", "ngc", "wii", "ps1", "pcenginecd", "tg-cd", "tg16cd", "turbografx-cd", "3do", "pcfx",
+         "neogeocd", "neo-geo-cd", "cdi", "cdimono1", "atarijaguarcd", "xbox"}
 # Arcade sets go by their file's name alone (sf2 and sf2ce are two games), and a folder beside one is its hard disk.
 ARCADE = {"arcade", "mame", "fbneo", "fba", "neogeo", "neogeoaes", "neogeomvs", "cps", "cps1", "cps2", "cps3", "naomi", "naomi2", "naomigd",
           "atomiswave", "model2", "model3", "mame-advmame", "mame-mame4all", "mame2003", "mame2010", "daphne"}
 PICTURES = {"media", "images", "videos", "manuals", "downloaded_images", "downloaded_media"}
-# A tag that only says where a game is from, its language or its revision; any other may be a hack or a translation.
-PLAIN_TAG = re.compile(r"^(!|usa|us|u|europe|eu|e|japan|j|jp|world|w|ue|uk|australia|korea|france|germany|spain|italy|canada|brazil|asia|en|fr|de|es"
-                       r"|it|ja|pt|nl|sv|no|da|fi|zh|ko|en-us|rev ?\w+|v?\d+(\.\d+)*|a\d*|b\d*|disc ?\d+|disk ?\d+|cd ?\d+|[0-9a-f]{16})$")
 NAMELESS = re.compile(r"(side|disk|disc|track|part|tape|cd|game|rom)( ?\w)?$")
 UPDATE = re.compile(r"\bupd(ate)?\b|\bdlc\b|\[v(?!0\])\d+\]")
 
@@ -52,30 +50,21 @@ def title(name):
     return " ".join(w for w in re.sub(r"\W+", " ", t.replace("'", "")).split() if w not in ("the", "and"))
 
 
-def odd_tags(name):
-    """A name's tags beyond region, language and revision: "[Hack]", "(Randomizer)", "[T-En]"."""
-    tags = [a or b for a, b in re.findall(r"\(([^)]*)\)|\[([^\]]*)\]", fold(name))]
-    return [x for t in tags for x in re.split(r"[,+]\s*", t) if not PLAIN_TAG.match(x.strip())]
-
-
 class Game:
     """One game: its name, its files (or its one folder, whole), and the franchise folder it was in."""
 
     def __init__(self, name, parts, group="", whole=False):
         self.name, self.parts, self.group, self.whole = name, [Path(p) for p in parts], group, whole
+        self.stays = False
 
     def places(self, folder):
         """Where each of its files goes in its platform's folder: a set in a folder of the game's name."""
         folder = Path(folder)
+        if self.stays:
+            return [(p, p) for p in self.parts]
         if not self.whole and len(self.parts) > 1:
             folder = folder / mc.safe_name(self.name)
         return [(p, folder / p.name) for p in self.parts]
-
-    def size(self):
-        return sum(mc.folder_size(p) for p in self.parts)
-
-    def discs(self):
-        return {m[1] for p in self.parts if ext(p.name) not in ("m3u", "cue") for m in DISC_NO_RE.findall(fold(p.name))}
 
 
 class Reader:
@@ -86,6 +75,11 @@ class Reader:
 
     def ask(self, why, path):
         self.look.append((why, str(path)))
+
+    def ask_in(self, group, why, path):
+        """A question about something inside a franchise folder; in the platform's own folder it is in place already."""
+        if group:
+            self.ask(why, path)
 
     def names(self, folder):
         try:
@@ -118,13 +112,28 @@ class Reader:
         for n in names:
             p = folder / n
             if p.is_symlink():
-                self.ask("It's a link to somewhere else", p)
+                self.ask_in(group, "It's a link to somewhere else", p)
             elif p.is_dir():
                 out += self.in_folder(p, platform, fold(n) in held)
             else:
                 files[fold(n)] = n
         sets, used = self.sets(folder, files)
-        return out + self.join(folder, platform, group, sets + self.singles(folder, platform, files, used))
+        here = self.join(folder, platform, group, sets + self.singles(folder, platform, files, used, group))
+        return out + self.with_saves(folder, files, here, group)
+
+    def with_saves(self, folder, files, games, group):
+        """An emulator finds a save by its game's place, so a game with one beside it stays, and so does the save."""
+        saves = {fold(SAVE_RE.sub("", n)): n for n in files.values() if SAVE_RE.search(n)}
+        for g in games:
+            own = {fold(x) for x in [g.name] + [y for p in g.parts for y in (stem(p.name), p.name)]} & set(saves)
+            if own:
+                g.stays = True
+                self.ask_in(group, "It has a save beside it", g.parts[0])
+                for k in own:
+                    saves.pop(k)
+        for n in saves.values():
+            self.ask_in(group, "A save, left where it is", folder / n)
+        return games
 
     def playlist_folders(self, folder, names):
         """Folders an .m3u beside them takes its discs from: both stay as they are."""
@@ -154,6 +163,11 @@ class Reader:
             return []
         mark = len(self.look)
         sub = self.games(p, platform, p.name)
+        if not sub and len(self.look) == mark:
+            self.ask("Only pictures or notes are in it, and RomM shows it as a game", p)
+            return []
+        if len(sub) == 1 and len(self.look) == mark and not sub[0].stays and title(sub[0].name) == title(p.name) and all(x.parent == p for x in sub[0].parts):
+            return [Game(p.name, [p], whole=True)]  # one game in a folder of its name: as RomM reads it
         if any(not title(g.name) or NAMELESS.match(title(g.name)) for g in sub):
             del self.look[mark:]
             self.ask("Its files don't say which game they are", p)
@@ -198,18 +212,18 @@ class Reader:
                     todo += read_refs(folder / f)
         return got, missing
 
-    def singles(self, folder, platform, files, used):
+    def singles(self, folder, platform, files, used, group):
         out = []
         for key, n in files.items():
             if key in used:
                 continue
             e = ext(n)
             if SAVE_RE.search(n):
-                self.ask("A save, left beside its game", folder / n)
+                continue  # with_saves
             elif e == "sbi" or e in JUNK:
                 self.left.append(str(folder / n))
             elif e not in ROM or (e == "bin" and platform in DISCS):
-                self.ask("It isn't plainly a game", folder / n)
+                self.ask_in(group, "It isn't plainly a game", folder / n)
             else:
                 out.append((stem(n), [n]))
         return out
@@ -230,7 +244,7 @@ class Reader:
             if key[0] == "switch" and (not whole or len(whole) > 1 and len(group_of) > len(whole)):
                 for _, files, _ in group_of:
                     for f in files:
-                        self.ask("An update with no one game to go with", folder / f)
+                        self.ask_in(group, "An update with no one game to go with", folder / f)
             elif key[0] == "switch" and len(group_of) == len(whole):
                 out += [Game(n, [folder / f for f in files], group) for n, files, _ in group_of]
             else:

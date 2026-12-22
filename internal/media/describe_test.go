@@ -263,6 +263,34 @@ func TestDescribePodcasts(t *testing.T) {
 	}
 }
 
+// Games filed: a line only when one moved, and Undo's when one went back. Both move games, so they hold the lock and
+// ask first; the scan does neither.
+func TestDescribeGames(t *testing.T) {
+	if text, sub := Describe("games", Run{Action: "file", OK: true, Result: map[string]any{"filed": 12.0}}); text != "Games filed for RomM" || sub != "12 games · Undo puts them back" {
+		t.Errorf("filed: %q, %q", text, sub)
+	}
+	if text, sub := Describe("games", Run{Action: "undo", OK: true, Result: map[string]any{"restored": 1.0}}); text != "Games put back" || sub != "1 game where they were" {
+		t.Errorf("undone: %q, %q", text, sub)
+	}
+	for _, r := range []Run{{Action: "file", OK: true, Result: map[string]any{"filed": 0.0}}, {Action: "undo", OK: true, Result: map[string]any{"restored": 0.0}},
+		{Action: "scan", OK: true, Result: map[string]any{"to_file": 9.0}}, {Action: "scan", OK: true, Result: map[string]any{"away": true}}} {
+		if text, _ := Describe("games", r); text != "" {
+			t.Errorf("%+v: %q", r, text)
+		}
+	}
+	if text, sub := Describe("games", Run{Action: "file", Exit: 1, Why: "The games' drive isn't plugged in."}); text != "Games: file stopped" || sub != "The games' drive isn't plugged in." {
+		t.Errorf("stopped: %q, %q", text, sub)
+	}
+	for action, moves := range map[string]bool{"status": false, "scan": false, "file": true, "undo": true} {
+		if a, err := Lookup("games", action); err != nil || a.Lock != moves || a.Confirm != moves || a.Power {
+			t.Errorf("%s: %+v %v", action, a, err)
+		}
+	}
+	if slices.Contains(Kinds, "games") {
+		t.Error("Games is not one of Kinds: it has none of what the screens draw for those")
+	}
+}
+
 // Audiobooks matched through Audiobookshelf: a line only when a book changed, Undo's when one was put back; the
 // match writes no files, so it takes no lock, and Undo asks first.
 func TestDescribeAudiobookMatch(t *testing.T) {

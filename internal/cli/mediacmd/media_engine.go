@@ -114,10 +114,10 @@ func (h *Cmd) mediaReady(ctx context.Context, kind, action string, act media.Act
 }
 
 // mediaLocks says whether a Library job holds the media lock. The inbox's
-// sweep and the scrubber only preview without --apply: no lock then. The
+// sweep, the scrubber and Games only preview without --apply: no lock then. The
 // inbox's Undo, name, and leave act at once.
 func mediaLocks(kind, action string, act media.Action, f mediaFlags) bool {
-	preview := kind == "inbox" && action == "scan" || kind == "scrubber" || kind == "tdarr"
+	preview := kind == "inbox" && action == "scan" || kind == "scrubber" || kind == "tdarr" || kind == "games"
 	lock := act.Lock && (f.apply || !preview)
 	if kind == "music" && action == "genres" && !f.apply || kind == "music" && action == "lyrics" && slices.Contains(f.rest, "--check") {
 		lock = false
