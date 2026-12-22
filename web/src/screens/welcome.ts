@@ -12,6 +12,7 @@ import { navigate, show } from '../app';
 
 const selected = new Set<string>();
 let phase: WelcomePhase = 'pick';
+let reason = '';
 let host: app.HostInfo | null = null;
 let byHand: { name: string; url: string }[] = [];
 let watch: ReturnType<typeof setInterval> | undefined;
@@ -27,7 +28,7 @@ function toggle(p: api.Preset) {
 
 function draw() {
   mountWelcome($('welcomePick'), {
-    presets: starters(), selected, toggle, host, phase, start, byHand,
+    presets: starters(), selected, toggle, host, phase, reason, start, byHand,
     skip: () => navigate('status'),
     setup: () => navigate('setup'),
     startRuntime: () => { go().StartRuntime().catch(showError); },
@@ -61,6 +62,7 @@ const words = { env: 'Saving your settings', folders: 'Making the folders', netw
 
 async function start() {
   phase = 'running';
+  reason = '';
   draw();
   const log = $('welcomeLog');
   log.textContent = '';
@@ -101,13 +103,14 @@ async function start() {
       ok = true;
     } catch (e) {
       cliProgress('failed');
-      showError(e);
+      // Said on the page, where it stays: a toast is gone in seconds, and the page then only said that something stopped.
+      reason = String((e as Error)?.message || e);
     } finally {
       offs.forEach((off) => { if (typeof off === 'function') off(); });
       endJob();
     }
   });
-  if (!ok) { phase = 'failed'; draw(); return; }
+  if (!ok) { $('welcomeProgress').hidden = true; phase = 'failed'; draw(); return; }
   selected.clear();
   settingsData.stale();
   await loadStatus();

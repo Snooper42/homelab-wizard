@@ -14,6 +14,8 @@ export interface WelcomeProps {
   /** This computer; its container engine's card shows until the engine answers. */
   host: app.HostInfo | null;
   phase: WelcomePhase;
+  /** Why the last start stopped, as the engine said it. */
+  reason?: string;
   start: () => void;
   skip: () => void;
   setup: () => void;
@@ -25,7 +27,7 @@ export interface WelcomeProps {
   byHand?: { name: string; url: string }[];
 }
 
-export function Welcome({ presets, selected, toggle, host, phase, start, skip, setup, startRuntime, installRuntime, open, byHand = [] }: WelcomeProps) {
+export function Welcome({ presets, selected, toggle, host, phase, reason, start, skip, setup, startRuntime, installRuntime, open, byHand = [] }: WelcomeProps) {
   const engine = !!host && !host.runtimeOK;
   if (phase === 'byhand') {
     return (
@@ -42,15 +44,16 @@ export function Welcome({ presets, selected, toggle, host, phase, start, skip, s
   }
   if (phase !== 'pick') {
     return (
-      <div class="header">
-        <h1>{phase === 'failed' ? 'Something stopped' : 'Getting ready'}</h1>
-        {phase === 'failed' && (
+      <>
+        <div class="header"><h1>{phase === 'failed' ? 'Something stopped' : 'Getting ready'}</h1></div>
+        {phase === 'failed' && <>
+          {reason && <Card id="welcomeReason"><p role="alert">{reason}</p></Card>}
           <div class="actions">
             <button id="welcomeRetry" class="primary" onClick={start}>Try again</button>
             <ActionLink id="welcomeSetup" onClick={setup}>Open Setup</ActionLink>
           </div>
-        )}
-      </div>
+        </>}
+      </>
     );
   }
   return (

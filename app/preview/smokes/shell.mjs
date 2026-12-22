@@ -366,6 +366,11 @@ export const shellSmokes = [
     await page.click('#welcomeStarters .starter:has(strong:text-is("Photos"))', { timeout: 5000 });
     await page.click('#welcomeStarters .starter:has(strong:text-is("Music"))');
     if ((await page.locator('#welcomeStarters .starter.on').count()) !== 2) throw new Error('two picks are not lit');
+    // The pointer is still on the last pick: its outline holds (in dark the hover's shadow took it).
+    const rings = await page.$$eval('#welcomeStarters .starter.on', (bs) => bs.map((b) => getComputedStyle(b).boxShadow));
+    if (rings[0] !== rings[1]) throw new Error('the pick under the pointer has no outline: ' + rings.join(' / '));
+    if (/like a private/.test(await page.textContent('#welcomeStarters'))) throw new Error('a card still says its whole description');
+    if (!/private Spotify/.test(await page.getAttribute('#welcomeStarters .starter:has(strong:text-is("Music"))', 'title'))) throw new Error('the description is not on hover');
     await page.click('#welcomeStart');
     await page.waitForSelector('#welcome h1:text-is("Getting ready")', { timeout: 5000 });
     await page.waitForSelector('#welcomeProgress:not([hidden])', { timeout: 5000 });
@@ -407,6 +412,10 @@ export const shellSmokes = [
     await page.click('#welcomeStart', { timeout: 5000 });
     await page.waitForSelector('#welcome h1:text-is("Something stopped")', { timeout: 8000 });
     await page.waitForSelector('#welcomeRetry');
+    // Why, in the page where it stays; no toast that goes, and no second "Didn't finish".
+    await page.waitForSelector('#welcomeReason p:text-is("OrbStack stopped answering")', { timeout: 3000 });
+    if (await page.isVisible('#error')) throw new Error('the reason is a toast too');
+    if (await page.isVisible('#welcomeProgress')) throw new Error("the stopped bar shows under the reason");
     await page.click('#welcomeSetup');
     await page.waitForSelector('#setup.active', { timeout: 5000 });
   } },
