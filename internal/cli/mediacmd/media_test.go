@@ -99,6 +99,7 @@ func TestGamesDue(t *testing.T) {
 		{map[string]media.Run{"scan": {At: now.Add(-23 * time.Hour)}}, false},
 		{map[string]media.Run{"scan": {At: now.Add(-24 * time.Hour)}}, true},
 		{map[string]media.Run{"scan": {At: now.Add(-48 * time.Hour)}, "file": {At: now.Add(-time.Hour)}}, false},
+		{map[string]media.Run{"bios": {At: now.Add(-time.Hour)}}, true}, // adding BIOS files doesn't look at what to file
 	} {
 		if got := gamesDue(dir, now, c.last); got != c.want {
 			t.Errorf("gamesDue(%v) = %v", c.last, got)

@@ -112,8 +112,8 @@ func podcastsDue(env map[string]string, now, last time.Time) bool {
 // gamesDue: a day since Games was last read (a filing and its Undo read it too), and RomM's
 // games are there. A drive that's away is left alone until it's back.
 func gamesDue(folder string, now time.Time, last map[string]media.Run) bool {
-	for _, r := range last {
-		if now.Sub(r.At) < gamesEvery {
+	for action, r := range last {
+		if action != "bios" && now.Sub(r.At) < gamesEvery {
 			return false
 		}
 	}
