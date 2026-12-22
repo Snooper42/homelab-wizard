@@ -30,6 +30,7 @@ func TestTidyUpReadsTheRecordWithoutPython(t *testing.T) {
 	home, _ := os.UserHomeDir()
 	mediaRoot := filepath.Join(home, "Hobbies")
 	_ = os.MkdirAll(filepath.Join(mediaRoot, "music"), 0o755)
+	_ = os.MkdirAll(filepath.Join(mediaRoot, "games", "roms", "snes"), 0o755)
 	f, _ := os.OpenFile(filepath.Join(a.root, ".env"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
 	f.WriteString("MEDIA_ROOT=" + mediaRoot + "\nTIDY_VIDEO_CODEC=av1\n")
 	f.Close()
@@ -44,7 +45,7 @@ func TestTidyUpReadsTheRecordWithoutPython(t *testing.T) {
 	}
 	_ = os.MkdirAll(filepath.Join(home, ".homelab-media"), 0o755)
 	_ = os.WriteFile(filepath.Join(home, ".homelab-media", "movies.json"), []byte(`{"files":{"/a":{"status":"lean"},"/b":{"status":"bloated"},"/c":{"status":"queued"}},"pending":{"/s":{}}}`), 0o644)
-	_ = os.WriteFile(media.SizesPath(home), []byte(`{"music":{"bytes":520000000000,"at":"2026-11-03T10:00:00Z"}}`), 0o644)
+	_ = os.WriteFile(media.SizesPath(home), []byte(`{"music":{"bytes":520000000000,"at":"2026-11-03T10:00:00Z"},"games":{"bytes":4200000000,"at":"2026-11-03T10:00:00Z"}}`), 0o644)
 	measured := map[string]string{}
 	library.RefreshSizes = func(_ string, folders map[string]string, _ time.Duration, _ func() time.Time) bool {
 		for k, v := range folders {
@@ -73,8 +74,17 @@ func TestTidyUpReadsTheRecordWithoutPython(t *testing.T) {
 	if by["music"].Size != 52e10 || by["movies"].Size != 0 {
 		t.Errorf("sizes: music %d, movies %d", by["music"].Size, by["movies"].Size)
 	}
-	if _, ok := measured["music"]; !ok || len(measured) != 1 {
-		t.Errorf("measured %v: only the libraries that are there", measured)
+	if _, ok := measured["music"]; !ok || len(measured) != 2 || measured["games"] != got.Games.Folder {
+		t.Errorf("measured %v: only the libraries and the games that are there", measured)
+	}
+	if got.Games.Size != 42e8 {
+		t.Errorf("games: %d bytes, not as last measured", got.Games.Size)
+	}
+	// Its folder gone: no size stands for what can't be seen, and it isn't measured.
+	_ = os.RemoveAll(filepath.Join(mediaRoot, "games"))
+	clear(measured)
+	if again, err := a.TidyUp(); err != nil || again.Games.Size != 0 || measured["games"] != "" {
+		t.Errorf("games gone: %+v, measured %v, %v", again.Games, measured, err)
 	}
 	if got.Drive == nil || got.Drive.Total == 0 || got.Drive.Free > got.Drive.Total {
 		t.Errorf("drive: %+v", got.Drive)

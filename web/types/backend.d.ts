@@ -1241,6 +1241,7 @@ declare namespace library {
     hidden?: boolean;
     platforms: library.TidyPlatform[];
     games: number;
+    size?: number;
   }
   interface TidyInbox {
     folders: string[];

@@ -196,6 +196,10 @@ func Read(ctx context.Context, root string) (TidyUp, error) {
 	}
 	games := readGames(mediaRoot(env, home))
 	games.Hidden = slices.Contains(hidden, Games)
+	if games.Found {
+		games.Size = sizes[Games].Bytes
+		present[Games] = games.Folder
+	}
 	out.Games = &games
 	pods := readPodcasts(mediaRoot(env, home), out.Podcasts != nil)
 	pods.Hidden = slices.Contains(hidden, Podcasts)

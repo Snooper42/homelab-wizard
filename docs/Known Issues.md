@@ -117,7 +117,19 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0200 | slskd's folder in Needs you, and each album in the apps' folders filed by itself, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0201 | The bank read by itself each day not yet seen on the real Mac with a real SimpleFIN link | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0202 | Games from Downloads filed into RomM's folders, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0203 | A bank read through Plaid not yet seen on the real Mac with real Plaid keys | Medium | MERGED |
+| ISSUE-0204 | Library's new front page, with Games and Podcasts in the drive's bar, not yet seen on the real Mac | Low | MERGED |
+| ISSUE-0203 | A bank read through Plaid not yet seen on the real Mac with real Plaid keys | Medium | READY FOR MAC VERIFICATION |
+
+---
+
+## ISSUE-0204: Library's new front page, with Games and Podcasts in the drive's bar, not yet seen on the real Mac
+
+Games' folder is measured in the background with the libraries, at most every six hours, so its part of the bar comes a while after the first look. Proved with made-up folders and sizes only.
+
+**Verify on the Mac:** open Library, and open it again a few minutes later.
+
+1. The drive's bar names Games and Podcasts, each with a size close to what Finder's Get Info says for its folder.
+2. *Needs you* › **Show**: *Blocked* comes first, then *Needs a look*, then *Can be tidier*; **Movies** across its top leaves only films.
 
 ---
 
