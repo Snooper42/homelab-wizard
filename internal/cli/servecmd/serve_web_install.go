@@ -77,7 +77,8 @@ func (h *Cmd) runSelfJSON(ctx context.Context, limit time.Duration, set map[stri
 	sc.Buffer(make([]byte, 64*1024), 4*1024*1024)
 	for sc.Scan() {
 		var l jsonLine
-		if json.Unmarshal(sc.Bytes(), &l) == nil && l.Type != "" {
+		read := h.withoutSecrets(sc.Text())
+		if json.Unmarshal([]byte(read), &l) == nil && l.Type != "" {
 			if l.Type == "error" {
 				var e struct {
 					Message string `json:"message"`
@@ -88,7 +89,7 @@ func (h *Cmd) runSelfJSON(ctx context.Context, limit time.Duration, set map[stri
 			line(l)
 			continue
 		}
-		if t := strings.TrimRight(sc.Text(), "\r"); t != "" {
+		if t := strings.TrimRight(read, "\r"); t != "" {
 			text(t)
 		}
 	}
@@ -113,7 +114,7 @@ func (h *Cmd) runSelfInput(ctx context.Context, limit time.Duration, stdin strin
 	c.Env = append(os.Environ(), cli.ActorEnv+"="+cli.WhoAsked(ctx))
 	c.Stdin = strings.NewReader(stdin)
 	out, err := c.CombinedOutput()
-	text := strings.TrimRight(string(out), "\n")
+	text := h.withoutSecrets(strings.TrimRight(string(out), "\n"))
 	if text == "" {
 		return nil, err
 	}
