@@ -94,3 +94,19 @@
 .fx-firecounts .fx-fireset input.wide { width:6em; }
 /* The phone's page hides Home's menus (they change the computer); Finances' own stay: a phone allowed only to look is given none. */
 html:not(.kiosk) #finRoot .card .menuwrap { display:inline-block; }
+/* Transactions on a phone: the month in one line, the pop-ups behind Filters, a row in two lines, and no budgets first (they have their page). */
+.fx-txfilterbtn { display:none; }
+@media (max-width: 700px) {
+  .fx-txsum .fx-stats { grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px; }
+  .fx-txsum .card-figurevalue { font-size:20px; }
+  .fx-txsum .fx-txvs { display:none; }
+  .fx-board:has(> .fx-transactions) > .fx-budgets { display:none; }
+  .fx-txfilterbtn { display:inline-flex; }
+  .fx-txfind { flex-wrap:wrap; }
+  .fx-txfilters .fx-txsearch { flex:1 1 100%; }
+  .fx-txselects:not(.open) { display:none; }
+  .fx-transactions .fx-rows .fx-txcat + .fx-txsep { display:none; }
+  .fx-transactions .fx-rows .fx-txcat { margin-right:6px; }
+  .fx-transactions .fx-rows .fx-txacct .fmark { display:none; }
+  .fx-transactions .fx-txday h3 { margin-top:10px; }
+}

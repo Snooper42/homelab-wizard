@@ -202,6 +202,8 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
   const [monthPick, setMonthPick] = useState(first.month || '');
   const [way, setWay] = useState('');
   // Only those with no category yet (Uncategorized).
+  // On a phone the pop-ups wait behind Filters, so the list starts near the top.
+  const [filters, setFilters] = useState(false);
   const [barePick, setBare] = useState(false);
   const [tagPick, setTag] = useState('');
   // How many rows are drawn, for the filters they were asked for: a year of bank files is thousands, and drawing every
@@ -396,9 +398,10 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
           {!!all.length && <div class="fx-txfilters" role="search" aria-label="Find transactions">
             <div class="fx-txfind">
               <input type="search" class="fx-txsearch" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} placeholder="Search payee, category, amount, day" aria-label="Search transactions" />
+              <button type="button" class="small fx-txfilterbtn" aria-expanded={filters} aria-controls="fxTxFilters" onClick={() => setFilters(!filters)}>Filters</button>
               {!!bareCount && <button type="button" class="small fx-txbare" aria-pressed={bare} onClick={() => { setBare(!bare); setCategory(''); }}>Uncategorized <span class="fx-sub">{bareCount.toLocaleString('en-US')}</span></button>}
             </div>
-            <div class="fx-txselects">
+            <div id="fxTxFilters" class={'fx-txselects' + (filters ? ' open' : '')}>
             <select aria-label="Account" value={account} onChange={(e) => setAccount((e.target as HTMLSelectElement).value)}>
               <option value="">Every account</option>
               {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
