@@ -110,6 +110,7 @@ function dressInstall() {
   btn.hidden = runs && !storeURL(shown);
   const plan = $('plan');
   const quiet = !shown.startsWith('set:') && (runs || ((!!plan.querySelector('.plansimple') || plan.classList.contains('muted') && !plan.children.length) && !$('inputs').querySelector('.field, .setrow')));
+  $('statusStore').classList.toggle('underway', installing && !shown.startsWith('set:'));
   $('statusStore').classList.toggle('inhead', quiet && !installing && !aside.classList.contains('installed'));
 }
 /** Changes are made here: the computer, or a device paired to make changes (not a wall screen). */

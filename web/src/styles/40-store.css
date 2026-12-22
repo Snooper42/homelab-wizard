@@ -6,11 +6,12 @@
 #storePlan { margin-bottom:22px; }
 .storehead .titlerow { align-items:center; }
 #storeState { font-size:13px; font-weight:500; }
-#statusStore:has(.storeapphead) aside.plan:has(.plansimple) > h2, #statusStore:has(.storeapphead) .plansimple ~ :is(.planLead, .planApps, .planDetails) { display:none; }
+#statusStore.underway aside.plan:has(.plansimple) > h2, #statusStore.underway .plansimple ~ :is(.planLead, .planApps, .planDetails) { display:none; }
 .storehead .titlerow .pill.storecat { background:var(--sunken); color:var(--muted); }
 /* .inhead (choose.ts, dressInstall): just this app, nothing waiting, nothing to fill in and nothing under way: Install at
- * the header's right, over its name's row; the strip under the name stays whole. Under way or done, it is a card of its
- * own, clear of the header, that doesn't list the one app the page is about. */
+ * the header's right, over its name's row; the strip under the name stays whole. Under way (.underway) or done, it is a
+ * card of its own, clear of the header, that doesn't list the one app the page is about; with a setting to fill in, the
+ * card still says what Install will do. */
 /* No guide text: the plan and facts sit side by side instead of beside an empty column. */
 #statusStore:has(.storeapphead):has(#storeNotes:empty) { grid-template-rows:auto 1fr; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); grid-template-areas:"head head" "plan facts"; max-width:900px; }
 #statusStore.inhead { grid-template-rows:auto 1fr; grid-template-areas:"head head" "notes facts"; }
