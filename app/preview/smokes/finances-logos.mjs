@@ -160,8 +160,9 @@ export const financesLogosSmokes = [
   // centred in it, initials fit their tile, and every row's title starts at the same place.
   ...[[1280, 'desktop'], [390, 'phone']].map(([w, label]) => ({ name: `Finances: every logo on one sheet, the same size, centred, and lined up (${label})`, screen: 'finances', phone: w < 500 ? ['companion', 'finances'] : undefined, mock: { finances: logoSheet }, run: async (page) => {
     await page.setViewportSize({ width: w, height: 900 });
-    await finTab(page, 'Recurring', { timeout: 5000 });
-    await page.waitForSelector('.fx-payments li:has(.grow > strong:text-is("Questlog"))', { timeout: 5000 });
+    // One page drawing all 640 logos at once, as no household's does, takes a while: how soon a form opens is its own check.
+    await finTab(page, 'Recurring', { timeout: 30000 });
+    await page.waitForSelector('.fx-payments li:has(.grow > strong:text-is("Questlog"))', { timeout: 30000 });
     const bad = await page.evaluate(() => {
       const out = [];
       const rows = [...document.querySelectorAll('.fx-payments .fx-rows > li')];

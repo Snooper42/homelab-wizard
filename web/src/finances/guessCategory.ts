@@ -15,7 +15,7 @@ const brandCategory: Record<string, string> = Object.fromEntries(Object.entries(
   'Car insurance': 'geico progressive statefarm allstate libertymutual',
   Travel: 'delta unitedairlines americanairlines southwestairlines jetblue marriott hilton airbnb expedia bookingdotcom hotelsdotcom uber lyft',
   Fitness: 'planetfitness peloton strava',
-  Gaming: 'steam playstation xboxgamepass nintendoswitch epicgames ea ubisoft roblox gamestop',
+  Gaming: 'steam playstation xboxgamepass nintendo nintendoswitch epicgames ea ubisoft roblox gamestop',
 }).flatMap(([category, list]) => list.split(' ').map((b) => [b, category])));
 
 /** The word hints (Mark.tsx's hintOf) and the category each means. */
