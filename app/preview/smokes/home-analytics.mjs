@@ -20,7 +20,7 @@ export const homeAnalyticsSmokes = [
     for (const s of ['ngrok Hobbyist', 'Pocket Casts Plus', 'Pushbullet Pro', 'Feedly Pro', 'Trakt VIP', 'WeTransfer Starter', 'Ghostfolio Premium', 'DC Universe Infinite', 'changedetection.io (hosted)']) {
       if (all[s] !== 'logo') throw new Error(`${s}: ${all[s]}, not its own logo in colour`);
     }
-    for (const [s, want] of [['UptimeRobot Solo', 'logo'], ['Raindrop.io Pro', 'logo'], ['Homey Premium', 'H'], ['AnyList Complete (household)', 'A'], ['Monarch Money Core', 'logo']]) {
+    for (const [s, want] of [['UptimeRobot Solo', 'logo'], ['Raindrop.io Pro', 'logo'], ['Homey Premium', 'logo'], ['AnyList Complete (household)', 'logo'], ['Monarch Money Core', 'logo']]) {
       if (all[s] !== want) throw new Error(`${s}: ${all[s]}, not ${want}`);
     }
     if (asked.length) throw new Error('Subscriptions asked the network: ' + asked.slice(0, 3).join(', '));
@@ -87,15 +87,15 @@ export const homeAnalyticsSmokes = [
   // each service's real logo once (SubscriptionLogos says finding while it asks); the page asks again and draws them in
   // place of letters. A service with none keeps its mark. Without the key: nothing drawn, nothing asked again.
   { name: 'Subscriptions: real logos found on the computer show in place of letters as they come', screen: 'status', mock: {
-    subLogos: [{ on: true, finding: true }, { on: true, logos: { 'Hulu (No Ads)': redDot } }] }, run: async (page) => {
+    savingsRows: [{ apps: ['vaultwarden'], replaces: 'Harbor Keys', kind: 'Direct', monthly: 5, annual: 60, condition: '', counted: true }, { apps: ['vaultwarden'], replaces: 'Hulu (No Ads)', kind: 'Direct', monthly: 5, annual: 50, condition: '', counted: true }],
+    subLogos: [{ on: true, finding: true }, { on: true, logos: { 'Harbor Keys': redDot, 'Hulu (No Ads)': redDot } }] }, run: async (page) => {
     await toStatusPart(page, 'subscriptions');
-    const hulu = '#subNow .subrow:has(.subsvcname strong:text-is("Hulu"))';
-    await page.waitForSelector(hulu, { timeout: 5000 });
-    if (await page.locator(hulu + ' .fmark.own img').count()) throw new Error('a logo before the computer found one');
-    await page.waitForSelector(hulu + ' .fmark.own img', { timeout: 9000 });
-    const ynab = '#subNow .subrow:has(.subsvcname strong:text-is("YNAB")) .fmark';
-    if (!(await page.locator(ynab).count())) await page.click('#subTabCould');
-    if (await page.locator(ynab + '.own').count() || !(await page.locator(ynab).count())) throw new Error('YNAB has none found: it keeps its own mark');
+    const row = (n) => `#subNow .subrow:has(.subsvcname strong:text-is("${n}")) .fmark`;
+    await page.waitForSelector(row('Harbor Keys'), { timeout: 5000 });
+    if (await page.locator(row('Harbor Keys') + '.own img').count()) throw new Error('a logo before the computer found one');
+    await page.waitForSelector(row('Harbor Keys') + '.own img', { timeout: 9000 });
+    // The owner, Dec 22: a downloaded picture never takes a drawn logo's place.
+    if (await page.locator(row('Hulu') + '.own').count() || !(await page.locator(row('Hulu') + '.logo.art').count())) throw new Error("Hulu's drawn logo gave way to a downloaded one");
   } },
   { name: 'Subscriptions: without the Logo.dev key, no logo drawn and nothing asked again', screen: 'status', run: async (page) => {
     await toStatusPart(page, 'subscriptions');

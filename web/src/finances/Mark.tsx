@@ -109,9 +109,13 @@ export function hintOf(kind: string | undefined, name: string | undefined): stri
 
 /** The household's own images (Plan.Logos), by brand or "name:" and a name: set as the plan is drawn. */
 let own: Record<string, string> = {};
-/** The keys the logo service was asked for: an image under one of them is the service's, not one the household chose. */
-let fetched = new Set<string>();
-export const setOwnLogos = (logos?: Record<string, string>, asked?: string[]) => { own = logos || {}; fetched = new Set(asked || []); };
+/** The keys whose image was picked by hand (Plan.LogosPicked): only those go over a logo drawn for the app. */
+let picked = new Set<string>();
+export const setOwnLogos = (logos?: Record<string, string>, byHand?: string[]) => { own = logos || {}; picked = new Set(byHand || []); };
+
+/** The household's own image under this key, unless the app draws the brand itself and nobody picked another since. */
+export const ownLogo = (key: string, logos: Record<string, string> | undefined, byHand: { has(k: string): boolean }): string | undefined =>
+  (settledMark(brands[key]) && !byHand.has(key) ? undefined : logos?.[key]);
 
 /** Where an image of one's own is kept: under its brand, else under its name. */
 export const ownKey = (brand: string | undefined, name: string | undefined): string => (brand && brand !== 'none' ? brand : 'name:' + words(name || '').trim());
@@ -134,8 +138,8 @@ export function Mark({ brand, kind, name, type, size, img, auto, hue, stock }: M
   const b = brand ? brands[brand] : undefined;
   const cls = 'fmark' + (size ? ' ' + size : '');
   const tint = hue ? ` tint t${hue}` : '';
-  // The household's own image for it, before any other; one only fetched gives way to a mark drawn for the app.
-  const key = ownKey(brand, name), mine = img ?? (settledMark(b) && fetched.has(key) ? undefined : own[key]);
+  // The household's own image for it, before any other; one kept before the app drew the brand gives way to its mark.
+  const mine = img ?? ownLogo(ownKey(brand, name), own, picked);
   if (mine) return <OwnLogo cls={cls} src={mine} />;
   if (b?.art) return <span class={cls + ' logo art' + (b.whole ? ' whole' : '')} aria-hidden="true"><img src={'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(b.art)} alt="" /></span>;
   if (b?.letters) return <span class={cls + ' logo mono' + (b.letters.length > 2 ? ' three' : b.letters.length > 1 ? ' two' : '')} style={{ backgroundColor: b.bg, color: b.ink }} aria-hidden="true">{b.letters}</span>;
@@ -181,6 +185,16 @@ const aliases: Record<string, string> = {
   'tsp': 'thriftsavingsplan', 'jpmorgan': 'jpmorgan', 'jpmorgan chase': 'chase', 'health equity': 'healthequity', 'capital group': 'americanfunds', 'tasty trade': 'tastytrade', 'm1': 'm1finance',
   'loan depot': 'loandepot', 'penny mac': 'pennymac', 'etrade': 'etrade', 'ibkr': 'interactivebrokers', 't rowe': 'troweprice', 'm and t': 'mtbank', 'cap one': 'capitalone', 'pentagon federal': 'penfed',
   'principal 401k': 'principal', 'principal 401 k': 'principal', 'first national bank of omaha': 'firstnational', 'optum hsa': 'optumbank', 'lightstream': 'lightstream', 'sallie mae': 'salliemae',
+  // A card by its own name, as its issuer lists it.
+  'americanexpress': 'americanexpress', 'blue cash': 'americanexpress', 'blue business': 'americanexpress', 'everyday preferred': 'americanexpress',
+  'sapphire preferred': 'chase', 'sapphire reserve': 'chase', 'freedom unlimited': 'chase', 'freedom flex': 'chase', 'quicksilver': 'capitalone', 'venture x': 'capitalone', 'savorone': 'capitalone',
+  'double cash': 'citi', 'custom cash': 'citi',
+  // Payees as people and statements shorten them.
+  'container store': 'containerstore', 'butcher box': 'butcherbox', 'abercrombie': 'abercrombie', 'cold stone': 'coldstone', 'tropical smoothie': 'tropicalsmoothie', 'f45': 'f45', 'winco': 'winco', 'lime': 'limescooter',
+  'banfield pet': 'banfield', 'autocad lt': 'autocad', 'photoshop': 'adobephotoshop', 'lightroom': 'adobelightroom', 'illustrator': 'adobeillustrator', 'premiere pro': 'adobepremiere', 'indesign': 'adobeindesign', 'after effects': 'adobeaftereffects', 'solidworks for makers': 'solidworks', 'twitter': 'xcorp', 'x premium': 'xcorp', 'ms word': 'microsoftword', 'ms excel': 'microsoftexcel', 'microsoft office': 'microsoft365', 'office 365': 'microsoft365', 'ms office': 'microsoft365', 'ollies': 'ollies', 'fridays': 'tgifridays',
+  'aaa': 'aaaclub', 'alamo': 'alamorent', 'national car': 'nationalcar', 'thrifty': 'thriftycar', 'dollar rent': 'dollarcar', 'lime ride': 'limescooter', 'vca': 'vcahospitals', 'moes': 'moessouthwest', 'cava': 'cavagrill', 'kfc': 'kfc',
+  'latam': 'latamairlines', 'avelo': 'aveloair', 'loves': 'lovestravel', 'life time': 'lifetimefitness', 'teco': 'tecoenergy', 'socaledison': 'southerncaledison', 'sce': 'southerncaledison', 'cricket': 'cricketwireless', 'hartford': 'thehartford',
+  'dave and busters': 'davebusters', 'd and b': 'davebusters', 'fresh market': 'thefreshmarket', 'tiffany': 'tiffany', 'wm': 'wastemanagement', 'h and r block': 'hrblock', 'st judes': 'stjude', 'north face': 'northface', 'truly nolen pest': 'trulynolen', 'monday com': 'mondaycom',
   'citibank': 'citi', 'schwab': 'schwab', 'marcus by goldman sachs': 'marcus', 'apple wallet': 'apple', 'apple cash': 'apple',
 };
 
@@ -195,7 +209,9 @@ const loose = new Set(['box', 'hey', 'public', 'calm', 'square', 'medium', 'delt
   'nationwide', 'gemini', 'kraken', 'regions', 'optimum', 'marcus', 'empower', 'acorns', 'affirm', 'philo', 'cox', 'bp', 'wix', 'starz', 'ring', 'max',
   'gap', 'subway', 'bookingcom', 'hotelscom', 'ross', 'giant', 'michaels', 'staples', 'enterprise', 'disney', 'carnival', 'factor', 'cursor', 'brilliant', 'nebula', 'dropout',
   'oura', 'obsidian', 'whoop', 'equinox', 'shudder', 'monarch', 'sprouts', 'speedway', 'bloomberg', 'burlington', 'marshalls', 'puma', 'viki', 'dell', 'hp', 'ups', 'rei', 'arlo', 'perplexity', 'ancestry',
-  'mobil', 'espnplus', 'samsclub', 'weightwatchers', 'economist', 'papertrail', 'dickssportinggoods']);
+  'harperwriting', 'buzztranscribe', 'blender', 'bruno', 'postman', 'loom', 'audacity', 'darktable', 'ardour', 'truevalue', 'banfield', 'aaaclub', 'alamorent', 'thriftycar', 'cavagrill', 'latamairlines', 'aveloair', 'lovestravel', 'lifetimefitness', 'cricketwireless', 'thehartford', 'tiffany', 'meta', 'threads', 'tinder', 'vans', 'norton', 'bumble', 'patagoniaclothing', 'kayak', 'emirates',
+  'hollister', 'skims', 'telegram', 'gog', 'goodyear', 'homey', 'ralphs', 'miro', 'pilotflyingj', 'southerncaledison', 'wastemanagement', 'kobo', 'conoco', 'remitly', 'moessouthwest', 'vcahospitals', 'ipsy', 'tecoenergy',
+  'limescooter', 'mobil', 'espnplus', 'samsclub', 'weightwatchers', 'economist', 'papertrail', 'dickssportinggoods']);
 const tails = new Set(['subscription', 'membership', 'plan', 'plus', 'premium', 'pro', 'insurance', 'bank', 'bill', 'account', 'card', 'monthly', 'yearly', 'annual', 'one', 'credit', 'checking', 'savings', 'protect', 'core', 'paid', 'standard', 'basic']);
 const alone = (w: string, n: string): boolean => w.startsWith(n) && w.slice(n.length).trim().split(' ').filter(Boolean).every((t) => tails.has(t));
 
@@ -224,6 +240,8 @@ export function brandOf(institution: string | undefined, name: string | undefine
   if (kind === 'other' || kind === 'collectible') return undefined;
   const w = words(name || '');
   const b = brandWords().find(([n, k]) => w.includes(n) && (!loose.has(k) || alone(w, n)))?.[1];
+  // "Platinum Card" and "Gold Card" alone are American Express's; with an issuer's name, that issuer's (above).
+  if (!b && kind === 'card' && /^ ?(the )?(platinum|gold|green) card ?$/.test(w)) return 'americanexpress';
   if (b || kind !== 'car') return b;
   const m = Object.keys(models).filter((k) => w.includes(' ' + k + ' ')).sort((a, b) => b.length - a.length)[0];
   return m && brands[models[m]] ? models[m] : undefined;

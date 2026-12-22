@@ -7,7 +7,7 @@ import { siteFor } from '../sites';
 import { paysBill } from '../guessCategory';
 import { paidDays, plannedFor, ruleMatches, withLearned } from '../importData';
 import { ReceiptView, TxMark } from '../Transactions';
-import { AccountSelect, Actions, BrandPick, type EditProps, Field, MoneyField, OwnLogo, asDataURL, categories, cents, held, input, money2, named, num, takeDay, tick, useSaving, withLogo } from './shared';
+import { AccountSelect, Actions, BrandPick, type EditProps, Field, MoneyField, OwnLogo, asDataURL, categories, cents, held, input, money2, named, num, takeDay, tick, useSaving, withLogo, hadLogo } from './shared';
 
 /** The most a receipt may hold (internal/finance's MaxReceipt). */
 const maxReceipt = 2 << 20;
@@ -120,7 +120,7 @@ export function TransactionForm(props: EditProps) {
   // The payee's own image (a file, or its real logo from its website): kept in the plan, under its brand or its name.
   const imgKey = () => ownKey(logo && logo !== 'none' ? logo : payeeBrand(undefined, payee.trim()), payee.trim());
   const openedKey = useRef(ownKey(t?.institution && t.institution !== 'none' ? t.institution : payeeBrand(undefined, t?.payee), t?.payee || ''));
-  const hadImg = plan.logos?.[openedKey.current];
+  const hadImg = hadLogo(plan, openedKey.current);
   const [img, setImg] = useState(hadImg);
   // The account its payee was paid from last time, until one is picked: Costco on the card, the rent from checking.
   const acctFor = (who: string) => [...(ledger?.transactions || [])].reverse().find((q) => !q.to && q.payee && q.payee.toLowerCase() === who.trim().toLowerCase() && accounts.some((a) => a.id === q.account))?.account;

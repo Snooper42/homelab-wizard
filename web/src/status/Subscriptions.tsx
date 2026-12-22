@@ -5,6 +5,7 @@ import { Hover } from '../parts/Hover';
 import { Card } from '../parts/Card';
 import { Segmented } from '../parts/Segmented';
 import { brandOf, Mark } from '../finances/Mark';
+import { brands, settledMark } from '../finances/logos';
 import { catLabel } from '../choose/InstallSheet';
 import { isLibrary, markName, type Offer, ownMedia, shortName, summarize } from './subsMath';
 
@@ -56,11 +57,13 @@ const tones = ['var(--cat-1)', 'var(--cat-2)', 'var(--cat-3)', 'var(--cat-4)', '
 function Row({ o, p, rate, could, outOfTotal }: { o: Offer; p: SubscriptionsProps; rate: (o: Offer) => string; could?: boolean; outOfTotal?: boolean }) {
   const name = (id: string) => p.catalog?.apps.find((a) => a.id === id)?.name || id;
   const service = shortName(o.replaces);
+  const brand = brandOf(undefined, o.replaces);
   const plans = `${money(o.monthly)} a month · ${dollars(o.annual)} a year`;
   return (
     <li class={'subrow' + (could ? ' could' : '') + (outOfTotal ? ' outoftotal' : '')} data-kind={o.kind}>
       <button type="button" class="subrowbtn" onClick={() => p.open(o.apps[0])} aria-label={`${service}: ${could ? 'add' : 'open'} ${o.apps.map(name).join(' and ')}`}>
-        <Mark brand={brandOf(undefined, o.replaces)} name={markName(o.replaces)} size="sm" auto img={p.logos?.[o.replaces]} />
+        {/* A drawn logo shows as drawn; a downloaded picture only where there is none. */}
+        <Mark brand={brand} name={markName(o.replaces)} size="sm" auto img={brand && settledMark(brands[brand]) ? undefined : p.logos?.[o.replaces]} />
         <span class="subsvcname"><strong title={o.replaces}>{service}</strong></span>
         <span class="subpills" onClick={(e) => e.stopPropagation()}><Hover cls={kindClass(o.kind)} label={kindWords(o.kind)} tip={kindWhy(o.kind)} /></span>
         <span class="subapps">{o.apps.map((id) => <span key={id} class="subappname"><AppMark id={id} name={name(id)} icon={p.icons?.[id] || ''} small />{name(id)}</span>)}</span>
