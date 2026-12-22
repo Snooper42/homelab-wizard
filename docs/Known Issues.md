@@ -112,7 +112,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0100 | TV's missing episodes, one row a show, not yet seen with the real Mac's Sonarr | Low | MERGED |
 | ISSUE-0110 | The sidebar customized in place, and on the right, not yet tried in the real Mac app | Low | MERGED |
 | ISSUE-0105 | Update apps comparing each image with its registry not yet seen with the real Mac's apps | Medium | MERGED |
-| ISSUE-0104 | Home's cards, one line each, and back by themselves after the apps couldn't be read, not yet seen on the real Mac | Medium | MERGED |
+| ISSUE-0104 | Home's cards, one line each, and back by themselves after the apps couldn't be read, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0103 | The finished install's Ready card, and the sign-in sheet without Update apps' rows, not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0102 | Update apps fetching first and touching only the apps with a new image, and Home's cards when a figure can't be read, not yet seen on the real Mac | Medium | MERGED |
 | ISSUE-0101 | Library's Podcasts page not yet seen with the real Mac's podcasts folder and Audiobookshelf | Low | MERGED |
@@ -215,7 +215,7 @@ The owner (Dec 21): 13 apps read *not known*. Their images are `:latest` with no
 
 The owner (Dec 21): Home's three cards were busy and uneven, and at times all three were gone until the app restarted. Each now has a figure and one short line, with the rest on hover (`web/src/status/Tiles.tsx`). They went because a failed reading of the apps emptied their box by hand, behind the drawing code, which then kept updating cards no longer on the page (`web/src/screens/status.ts`, `drawTiles`). Now the Apps card says *Can't read* with *Copy details*, the other two stay, and each card is guarded on its own (`web/src/status/CardGuard.tsx`). Proved against the mock only, with a Status that fails and then answers.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** Home shows Apps, Backups and This Mac, each a figure and one line, with no squares or bars. Quit OrbStack and wait for Home to say so: Apps says *Can't read*, Backups and This Mac stay. Press **Start OrbStack**: Apps shows its count again without reopening the app.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.67.7):** Home shows Apps, Backups and This Mac, each a figure and one line, with no squares or bars. Quit OrbStack and wait for Home to say so: Apps says *Can't read*, Backups and This Mac stay. Press **Start OrbStack**: Apps shows its count again without reopening the app.
 
 ## ISSUE-0103: The finished install's Ready card, and the sign-in sheet without Update apps' rows, not yet seen on the real Mac
 
