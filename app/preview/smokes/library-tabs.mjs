@@ -771,8 +771,15 @@ export const libraryTabsSmokes = [
     if (await page.locator('#tidy .tidygametable img.tidythumb, #tidy .tidygametable .tidythumb').count()) throw new Error('covers in Games’ table');
     // Gone: the hero card with its box art, the Platforms card, the folder path.
     if (await page.locator('#tidy .tidyhero, #tidy .tidyart, #tidy .fx-widget.tidyplatforms, #tidy .tidyfolder, #tidy .fx-board').count()) throw new Error('the old Games page is still there');
-    // In the page's body only the fold's own Show and the table's sorting headings are buttons.
-    const buttons = await page.$$eval('#tidy .tidybody button', (bs) => bs.filter((b) => !b.closest('.tidyth') && !b.classList.contains('tidyfoldhead')).map((b) => b.textContent.trim()));
+    // A game opens its own page, which only shows it: nothing there changes a file.
+    await wii.locator('button.tidyopen').click();
+    await page.waitForSelector('#tidyItem :text("Wii Sports")', { timeout: 3000 });
+    const acts = await page.$$eval('#tidyItem button', (bs) => bs.map((b) => (b.getAttribute('aria-label') || b.textContent).trim()));
+    if (acts.some((t) => !/^(Close|Done|Show in Finder|Open .+)$/.test(t))) throw new Error('a game’s page offers: ' + JSON.stringify(acts));
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#tidyItem', { state: 'hidden', timeout: 3000 });
+    // In the page's body only the fold's own Show, the table's sorting headings and each game's name are buttons.
+    const buttons = await page.$$eval('#tidy .tidybody button', (bs) => bs.filter((b) => !b.closest('.tidyth') && !b.classList.contains('tidyfoldhead') && !b.classList.contains('tidyopen')).map((b) => b.textContent.trim()));
     if (buttons.length) throw new Error('buttons on Games: ' + JSON.stringify(buttons));
     // Hide is in More, as on every library's page: Show in Finder and Hide, no Scan again (RomM keeps Games).
     await page.click('.tidytools .tidymore > button');
