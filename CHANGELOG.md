@@ -56,7 +56,6 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Games kept by series show one by one in RomM:** Library › Games says how many there are to file. **Preview** lists what goes where, **File** lifts each game out of folders like *Mario* into its console's folder, and **Undo** puts them back. In Terminal: `homelab media games`.
 - **RomM shows filed games by itself:** *Connect RomM* in Library › Games asks once, on RomM's own page, for leave to start a scan. After that, filing, Undo and new BIOS files each have RomM look again. In Terminal: `homelab media games connect`.
 - **Which consoles have their BIOS files:** Library › Games › Platforms says *BIOS complete* or *BIOS missing* by console, and **Add BIOS files** copies the ones RomM knows from a zip or folder you pick.
-- **Switch updates and DLC go with their game:** one from Downloads is filed inside its game's folder, so RomM shows one game, not two. One that arrives first waits for its game.
 - **What your investments are made of:** a bar of US and international stocks, bonds, cash and the rest, for the accounts you pick.
 - **Extra on a debt, tried first:** *Try a change* sets highest rate first beside smallest balance first, each with when you'd be debt-free and the interest saved.
 - **Taxes, HSA and FSA:** tag a transaction with a click; Reports adds each year up and exports it as a spreadsheet.
