@@ -110,6 +110,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0098 | Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad | Medium | MERGED |
 | ISSUE-0099 | The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac | Medium | MERGED |
 | ISSUE-0100 | TV's missing episodes, one row a show, not yet seen with the real Mac's Sonarr | Low | MERGED |
+| ISSUE-0112 | Update apps and Fix it while they run and once done, and Fix it's disk row, not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0110 | The sidebar customized in place, and on the right, not yet tried in the real Mac app | Low | MERGED |
 | ISSUE-0105 | Update apps comparing each image with its registry not yet seen with the real Mac's apps | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0104 | Home's cards, one line each, and back by themselves after the apps couldn't be read, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
@@ -240,6 +241,12 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 ---
 
 <!-- Lane A (the system side): add an issue just below this one. -->
+
+## ISSUE-0112: Update apps and Fix it while they run and once done, and Fix it's disk row, not yet seen on the real Mac
+
+The owner (Dec 21, v0.68.0): Update apps said *Checking Ghostfolio · 7 of 9* over ten rows and more, each *Downloaded* one still turning; Fix it, run after it, ended with *Freeing space · 2 of 2* and its bar still there under *Fix 4 things*. The count was of groups of apps, not apps, and Fix it never started or ended the sheet's bar as the other jobs do (`web/src/jobs.ts`, `web/src/status/commandSheet.ts`). Fix it also offered to remove unused images for any low disk, and then said *Didn’t work*: a media drive gains nothing from it. Now only the disk the images are on counts (`internal/cli/carecmd/fix.go`, `imagesPath`). Update all also asked for every app's image again, and rebuilt Nginx Proxy Manager, when the list said 3 had an update; the apps whose registry names the image they run are now left alone (`onNewest` in `internal/cli/appscmd/apps_lifecycle.go`). Proved against the mock and a fake `docker` only.
+
+**Verify on the Mac:** Home › Update apps, note the apps marked *Update ready*, then Update all: it says *Getting updates*, only those apps have a row, and a *Downloaded* one has a still arrow. An app under *can’t check* joins them only if it did have an update. Then Fix it, when Home offers it: no row or bar of the update; once done, no bar, and the title says *Fixed 3 apps* or *Fixed 3 of 4*. With only a media drive low, `./homelab fix` doesn't offer to free space.
 
 ## ISSUE-0110: The sidebar customized in place, and on the right, not yet tried in the real Mac app
 
