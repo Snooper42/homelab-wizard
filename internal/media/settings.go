@@ -85,7 +85,7 @@ func InboxFolders(env map[string]string, home string) []string {
 
 // appFolders are the folders in DOWNLOADS_ROOT that belong to an app: slskd's,
 // DroppedNeedle's and its Usenet one, qBittorrent's and SABnzbd's for each
-// *arr app's category, and Decypharr's (internal/wiring names them).
+// *arr app's category, and Decypharr's (its music is in qBittorrent's) (internal/wiring names them).
 var appFolders = []string{"soulseek", "droppedneedle", "droppedneedle-usenet", "tv", "movies", "music", "sonarr", "radarr"}
 
 // AppFolders are the apps' own folders in downloads. The inbox never takes
