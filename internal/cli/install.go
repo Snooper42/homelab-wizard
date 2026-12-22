@@ -12,6 +12,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/domain"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
+	"github.com/Snooper42/homelab-wizard/internal/host"
 	"github.com/Snooper42/homelab-wizard/internal/install"
 	"github.com/Snooper42/homelab-wizard/internal/ports"
 	"github.com/Snooper42/homelab-wizard/internal/selector"
@@ -20,6 +21,10 @@ import (
 // NewProber checks whether host ports are free when planning an install.
 // Tests replace it so plans do not depend on the machine running them.
 var NewProber = func() ports.Prober { return ports.NewHostProber() }
+
+// Brew is Homebrew's brew here, "" without it. Tests replace it, so none
+// installs an app on the machine running them.
+var Brew = host.BrewHere
 
 // InstallApps runs the normal install flow for a few apps without prompting.
 func (h *Homelab) InstallApps(ctx context.Context, client *docker.Client, containers []docker.Container, ids []string) error {
@@ -50,15 +55,21 @@ func (h *Homelab) ShowPlan(title string, p *install.Plan) {
 		u.Info("%s", n)
 	}
 	env := p.Env.Map()
-	if len(p.Start) > 0 {
-		u.Printf("\n  %s\n", u.Bold(fmt.Sprintf("Start (%d)", len(p.Start))))
+	if all := p.Installs(); len(all) > 0 {
+		u.Printf("\n  %s\n", u.Bold(fmt.Sprintf("Start (%d)", len(all))))
 		var rows [][]string
-		for _, a := range p.Start {
+		for _, a := range all {
 			why := a.Meta.Description
 			if parent, ok := p.Selection.RequiredBy[a.ID]; ok {
 				why = "needed by " + parent
 			}
-			rows = append(rows, []string{u.Green("+"), a.ID, u.Dim(a.Project()), u.Dim(why), u.Cyan(ports.WebURL(a, p.Ports.Bindings, compose.MapLookup(env)))})
+			project := "on " + host.Current().Machine
+			if n := a.Native(); n != nil {
+				why = n.Install
+			} else {
+				project = a.Project()
+			}
+			rows = append(rows, []string{u.Green("+"), a.ID, u.Dim(project), u.Dim(why), u.Cyan(ports.WebURL(a, p.Ports.Bindings, compose.MapLookup(env)))})
 		}
 		u.Table(nil, rows)
 	}

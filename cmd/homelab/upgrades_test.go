@@ -47,6 +47,17 @@ func TestEachReleasesFolderUpgrades(t *testing.T) {
 				t.Fatal(err)
 			}
 			before := envMapOf(t, root)
+			// An app's own data, which no step of an upgrade may touch.
+			data := map[string]string{"appdata/ntfy/cache.db": "messages", "appdata/calibre-web/app.db": "books", "stacks/custom/compose.yaml": "name: homelab_custom\nservices: {}\n"}
+			for rel, text := range data {
+				p := filepath.Join(root, filepath.FromSlash(rel))
+				if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(p, []byte(text), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
 
 			installed := ""
 			for _, args := range [][]string{{"install", "ntfy", "--apply"}, {"setup"}, {"status"}} {
@@ -60,8 +71,19 @@ func TestEachReleasesFolderUpgrades(t *testing.T) {
 				}
 			}
 
-			if log := clitest.ReadCalls(t, calls); !strings.Contains(log, "up --detach") {
+			log := clitest.ReadCalls(t, calls)
+			if !strings.Contains(log, "up --detach") {
 				t.Errorf("install started nothing:\n%s", log)
+			}
+			for _, never := range []string{"volume rm", "volume prune", "--volumes", "down "} {
+				if strings.Contains(log, never) {
+					t.Errorf("an upgrade ran docker %s:\n%s", never, log)
+				}
+			}
+			for rel, text := range data {
+				if got, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel))); err != nil || string(got) != text {
+					t.Errorf("%s was %q, now %q (%v)", rel, text, got, err)
+				}
 			}
 			after := envMapOf(t, root)
 			// A value changes only where it was still the template's (or

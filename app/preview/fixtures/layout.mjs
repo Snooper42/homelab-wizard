@@ -1,9 +1,9 @@
 // The shared layout check (CLAUDE.md, the geometry check), and the screens it runs on.
 import { guides, hoursAgo } from './base.mjs';
-import { alertLogRich, firstSteps, setup, noEngineSteps, dnsOnMac, dnsReached, dnsUnreached, fillingDisks, host, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, notesAsked, notesNone, notesView, pastedRead, runningToo, status, upgrade, usageSeries, watchdog, withOwnStack } from './home.mjs';
-import { finances, financesPending, financesTwo, insightLedger, ledger as ledgerData, reviewLedger } from './finances.mjs';
-import { openUpdateAllGetting, openUpdateAllRunning, storeGuide, updateAllRunning, updateFour, wiredLinks } from '../smokes/home-add.mjs';
-import { tidy, absMatched, absTidy, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, comicsNoTagger, comicsUnchecked, arrNeeds, mirrorTidyBusy, podsBehind, podsDown, podsUp, tidyAway, gamesBiosTidy, gamesFiled, gamesToFile, gamesUnseen } from './library.mjs';
+import { alertLogRich, byHand, firstSteps, setup, noEngineSteps, dnsOnMac, dnsReached, dnsUnreached, fillingDisks, host, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, notesAsked, notesNone, notesView, pastedRead, runningToo, status, upgrade, usageSeries, watchdog, withOwnStack } from './home.mjs';
+import { finances, insightLedger, ledger as ledgerData, reviewLedger, financesPending, financesTwo } from './finances.mjs';
+import { openUpdateAllRunning, storeGuide, updateAllRunning, wiredLinks, openUpdateAllGetting, updateFour } from '../smokes/home-add.mjs';
+import { tidy, absMatched, absTidy, gamesBiosTidy, gamesFiled, gamesToFile, gamesUnseen, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, comicsNoTagger, comicsUnchecked, arrNeeds, mirrorTidyBusy, podsBehind, podsDown, podsUp, tidyAway } from './library.mjs';
 import { findApp, installSheet, newStack, pick, settingsPage, stackPage, toStacks, toStatusPart, webSettingsPage } from './steps.mjs';
 import { finTab } from './steps-finances.mjs';
 import { tidyTab } from './steps-library.mjs';
@@ -171,6 +171,11 @@ const layoutScreens = [
     { mock: { status: { ...status, apps: [] }, setup: firstSteps } }],
   ['The Welcome, OrbStack not running', '', async (page) => { await page.waitForSelector('#welcome.active #welcomeRuntime', { timeout: 5000 }); },
     { mock: { status: { ...status, apps: [] }, setup: firstSteps, host: { ...host, runtimeOK: false, runtimeInstalled: true } } }],
+  ['The Welcome, an app to download', '', async (page) => {
+    await page.click('#welcomeStarters .starter:has(strong:text-is("Movies and TV"))', { timeout: 5000 });
+    await page.click('#welcomeStart');
+    await page.waitForSelector('#welcomeByHand', { timeout: 15000 });
+  }, { mock: { status: { ...status, apps: [] }, setup: firstSteps, byHand } }],
   ['The Welcome, getting ready', '', async (page) => {
     await page.click('#welcomeStarters .starter:has(strong:text-is("Music"))', { timeout: 5000 });
     await page.click('#welcomeStart');

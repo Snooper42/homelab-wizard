@@ -76,6 +76,7 @@ type Native struct {
 	Install        string `yaml:"install"`         // how to install it on macOS
 	InstallLinux   string `yaml:"install_linux"`   // on Linux
 	InstallWindows string `yaml:"install_windows"` // and on Windows
+	Download       string `yaml:"download"`        // its download page, for a Mac without Homebrew
 	Public         bool   `yaml:"public"`
 	Doc            string `yaml:"doc"`
 	Phone          string `yaml:"phone"`

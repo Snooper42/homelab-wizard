@@ -1,5 +1,5 @@
 ---
-version: 0.61.0
+version: 0.68.0
 ---
 
 # Known Issues
@@ -110,6 +110,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0098 | Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad | Medium | MERGED |
 | ISSUE-0099 | The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac | Medium | MERGED |
 | ISSUE-0100 | TV's missing episodes, one row a show, not yet seen with the real Mac's Sonarr | Low | MERGED |
+| ISSUE-0107 | Jellyfin installing itself from the Welcome, and a new Mac set up from zero, not yet seen on a real Mac | Medium | MERGED |
 | ISSUE-0106 | An app's Store page: the install over its header, and Install for an app that runs | Low | MERGED |
 | ISSUE-0112 | Update apps and Fix it while they run and once done, and Fix it's disk row, not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0110 | The sidebar customized in place, and on the right, not yet tried in the real Mac app | Low | MERGED |
@@ -118,13 +119,14 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0103 | The finished install's Ready card, and the sign-in sheet without Update apps' rows, not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0102 | Update apps fetching first and touching only the apps with a new image, and Home's cards when a figure can't be read, not yet seen on the real Mac | Medium | MERGED |
 | ISSUE-0101 | Library's Podcasts page not yet seen with the real Mac's podcasts folder and Audiobookshelf | Low | MERGED |
-| ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | MERGED |
+| ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0200 | slskd's folder in Needs you, and each album in the apps' folders filed by itself, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0201 | The bank read by itself each day not yet seen on the real Mac with a real SimpleFIN link | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0202 | Games from Downloads filed into RomM's folders, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0211 | Library's big jobs only at the Mac, not yet seen on the real phone | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0210 | Whose each account is, shared bills, and each member's own reminders, not yet seen with the real household | Low | MERGED |
-| ISSUE-0209 | Pending charges from the bank, and what's on the cards already, not yet seen with the real banks | Low | MERGED |
+| ISSUE-0209 | Pending charges from the bank, and what's on the cards already, not yet seen with the real banks | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0207 | Finances' new Investments line, bills to settle, goals and Your banks, not yet seen on the real plan | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0206 | Logos in Finances after the logo service asks once more, not yet seen on the real plan | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0205 | Library's genre menu and its phone dropdown, not yet seen with the real library | Low | READY FOR MAC VERIFICATION |
@@ -164,6 +166,16 @@ Tested with made-up banks only. To check on the Mac, with the release that has i
 4. On the phone, Finances › Transactions › **Sync now** says how many are new. Finances › Bills & paychecks › Paychecks › **Try a change** shows the year with the change, and Cancel keeps nothing.
 
 Receipt: `ISSUE-0209: pending showed yes/no/bank doesn't say, came in once yes/no, cards figure right yes/no, phone synced yes/no, phone tried a change yes/no`
+
+## ISSUE-0212: The logos of subscriptions and payees, not yet seen on the owner's own transactions
+
+The tests use made-up payees; a bank writes each shop its own way. To check on the Mac, with the release that has it:
+
+1. Open Finances › Transactions and scroll a month: each shop, restaurant and airline has its own logo, sharp, never stretched or cut off.
+2. Open the dashboard's Subscriptions: each has its own logo. YouTube TV, YouTube Music and YouTube are three different ones.
+3. Look for a person or a small local business with another brand's logo. There should be none.
+
+Paste back: `ISSUE-0212: wrong or missing logos: ___ (none, or the payee's wording as the bank writes it)`
 
 ## ISSUE-0208: Filing games already on the drive for RomM, and its Undo, not yet run on the real games
 
@@ -277,6 +289,14 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 ---
 
 <!-- Lane A (the system side): add an issue just below this one. -->
+
+## ISSUE-0107: Jellyfin installing itself from the Welcome, and a new Mac set up from zero, not yet seen on a real Mac
+
+The Welcome's *Movies and TV* is Jellyfin, which runs on the Mac itself, so Start installed nothing and the plan gave a Terminal command. With Homebrew the install now runs `brew install --cask jellyfin` and opens it, after the containers (`Plan.Native` in `internal/install/install.go`); without Homebrew the Welcome ends on *Almost done* with a **Download** button. `TestFromZero` sets up a homelab from an empty home folder with each of the five picks and no question asked; `TestEachReleasesFolderUpgrades` now covers 0.67.0 and checks the apps' data is left as it was. Both use a fake Docker. On GitHub's Mac it found that Photos, Music and Files were skipped, without a word, on a Mac with no drive named *Media*: a new `.env` now names a `Media` folder in the home folder then (`HostIdentity` in `internal/domain/domain.go`); a homelab already set up still waits for its drive.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** [A new Mac, from zero](<Runbooks.md#a-new-mac-from-zero>), which also covers ISSUE-0048.
+
+---
 
 ## ISSUE-0106: An app's Store page: the install over its header, and Install for an app that runs
 

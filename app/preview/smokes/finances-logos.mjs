@@ -160,8 +160,9 @@ export const financesLogosSmokes = [
   // centred in it, initials fit their tile, and every row's title starts at the same place.
   ...[[1280, 'desktop'], [390, 'phone']].map(([w, label]) => ({ name: `Finances: every logo on one sheet, the same size, centred, and lined up (${label})`, screen: 'finances', phone: w < 500 ? ['companion', 'finances'] : undefined, mock: { finances: logoSheet }, run: async (page) => {
     await page.setViewportSize({ width: w, height: 900 });
-    await finTab(page, 'Recurring', { timeout: 5000 });
-    await page.waitForSelector('.fx-payments li:has(.grow > strong:text-is("Questlog"))', { timeout: 5000 });
+    // One page drawing all 640 logos at once, as no household's does, takes a while: how soon a form opens is its own check.
+    await finTab(page, 'Recurring', { timeout: 30000 });
+    await page.waitForSelector('.fx-payments li:has(.grow > strong:text-is("Questlog"))', { timeout: 30000 });
     const bad = await page.evaluate(() => {
       const out = [];
       const rows = [...document.querySelectorAll('.fx-payments .fx-rows > li')];
@@ -193,22 +194,24 @@ export const financesLogosSmokes = [
   } })),
   // Logos: each payee and account showing initials, its website guessed from its brand; Get them all asks each website (the
   // computer's FinancesFetchLogo), one with none says so, and Save keeps the ones got in the plan under their brand.
-  { name: 'Finances: Logos gets the real logos from each company\'s website, and keeps them', screen: 'finances', mock: { noLogo: ['traderjoes.com'] }, run: async (page) => {
+  { name: 'Finances: Logos gets the real logos from each company\'s website, and keeps them', screen: 'finances', mock: { noLogo: ['centurylink.com'], ledger: { ...ledger, transactions: [{ id: 'g1', date: '2026-10-21', account: 'chk', amount: -14.99, payee: 'Farmers Insurance' }, { id: 'g2', date: '2026-10-21', account: 'chk', amount: -28, payee: 'CenturyLink' }, ...ledger.transactions] } }, run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });
     await page.click('.fx-transactions button:has-text("Manage")'); await page.click('.fx-transactions [role=menuitem]:text-is("Logos")');
     await page.waitForSelector('#finSheet h2:text-is("Logos")', { timeout: 5000 });
-    const costco = page.locator('#finSheet .logolist li:has-text("Costco")');
-    if (await costco.locator('input').inputValue() !== 'costco.com') throw new Error('Costco\'s website was not guessed');
+    const farmers = page.locator('#finSheet .logolist li:has-text("Farmers")');
+    if (await farmers.locator('input').inputValue() !== 'farmers.com') throw new Error('Farmers\' website was not guessed');
+    // A shop drawn here needs no other logo: it isn't listed, and nothing is asked for it.
+    if (await page.locator('#finSheet .logolist li:has-text("Costco")').count()) throw new Error('Costco, drawn here, is still asked for');
     await page.click('#finSheet button:has-text("Get them all")');
-    await page.waitForSelector('#finSheet .logolist li:has-text("Costco") :text("From costco.com")', { timeout: 5000 });
-    await page.waitForSelector('#finSheet .logolist li:has-text("Trader Joe") .bad:has-text("no logo")', { timeout: 5000 });
-    if (!(await costco.locator('.fmark.own img').count())) throw new Error('the logo got is not shown');
+    await page.waitForSelector('#finSheet .logolist li:has-text("Farmers") :text("From farmers.com")', { timeout: 5000 });
+    await page.waitForSelector('#finSheet .logolist li:has-text("CenturyLink") .bad:has-text("no logo")', { timeout: 5000 });
+    if (!(await farmers.locator('.fmark.own img').count())) throw new Error('the logo got is not shown');
     await page.click('#finSheet button:text-is("Save")');
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
     const logos = await page.evaluate(() => window.__MOCK.financesSaved?.at(-1)?.logos || {});
-    if (!/^data:image\/(png|webp);base64,/.test(logos.costco || '') || logos.traderjoes) throw new Error(`kept ${Object.keys(logos)}`);
+    if (!/^data:image\/(png|webp);base64,/.test(logos.farmers || '') || logos.centurylink) throw new Error(`kept ${Object.keys(logos)}`);
     const asked = await page.evaluate(() => window.__MOCK.logosFetched);
-    if (!asked.includes('costco.com') || asked.some((s) => /local|192\.168|127\./.test(s))) throw new Error(`asked ${asked}`);
+    if (!asked.includes('farmers.com') || asked.some((s) => /local|192\.168|127\./.test(s))) throw new Error(`asked ${asked}`);
   } },
   // Some logos showed as a small, blurry square. A logo that is a solid square tile (as
   // Logo.dev's and a site's phone icon are) or a disc fills its circle, without the empty margin around it; a mark on clear or
@@ -331,6 +334,21 @@ export const financesLogosSmokes = [
     await finTab(page, 'Transactions', { timeout: 5000 });
     const mark = (who) => page.$eval(`.fx-txday li:has-text("${who}") .fmark`, (m) => `${m.className}|${m.textContent}`);
     const got = { dunkin: await mark('DUNKIN'), booking: await mark('BOOKING.COM'), ikea: await mark('IKEA'), subway: await mark('SUBWAY FARE'), tj: await mark("TRADER JOE'S") };
-    if (got.dunkin !== 'fmark logo art whole|' || !/^fmark logo\|$/.test(got.booking) || !/^fmark logo\|$/.test(got.ikea) || !/ auto /.test(got.subway) || got.tj !== 'fmark logo art whole|') throw new Error(`marks ${JSON.stringify(got)}`);
+    if (got.dunkin !== 'fmark logo art whole|' || got.booking !== 'fmark logo art whole|' || got.ikea !== 'fmark logo art whole|' || !/ auto /.test(got.subway) || got.tj !== 'fmark logo art whole|') throw new Error(`marks ${JSON.stringify(got)}`);
+  } },
+  // Every subscription and shop has a drawing of its own, in its colours: each name its own brand's, never its parent's, and
+  // a name that is only a word in it (Ross Smith, Brilliant Cleaning) none.
+  { name: 'Finances: subscriptions and shops show their own drawn logos, a like name none', screen: 'finances', mock: { ledger: { ...ledger, transactions: [
+    ...['ROYAL CARIBBEAN CRUISES', 'RCL CRUISES LTD', 'LEGO STORE ORLANDO FL', 'TARGET T-1234', 'WM SUPERCENTER #1234', 'YouTube TV', 'YouTube Music', 'YouTube', 'Apple Music', 'Apple One', 'Uber Eats', 'Uber', 'Ross Smith', 'Brilliant Cleaning', 'Michaels Plumbing', 'Factor in the rent']
+      .map((payee, i) => ({ id: 'w' + i, date: '2026-10-21', account: 'chk', amount: -10 - i, payee })), ...ledger.transactions] } }, run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    const marks = await page.$$eval('.fx-txday li', (rows) => rows.map((r) => [r.querySelector('strong')?.textContent || '', r.querySelector('.fmark')?.className || '', r.querySelector('.fmark img')?.getAttribute('src') || '']));
+    const of = (n) => marks.find(([t]) => t.toLowerCase().includes(n.toLowerCase())) || (() => { throw new Error(`${n} isn't listed: ${marks.map((m) => m[0])}`); })();
+    for (const n of ['Royal Caribbean', 'LEGO', 'Target', 'WM Supercenter', 'YouTube TV', 'YouTube Music', 'Apple Music', 'Apple One', 'Uber Eats']) if (of(n)[1] !== 'fmark logo art whole') throw new Error(`${n}: ${of(n)[1]}`);
+    const rc = [of('Royal Caribbean'), of('RCL Cruises')];
+    if (!rc[0][2] || rc[0][2] !== rc[1][2]) throw new Error("Royal Caribbean's two wordings have different logos");
+    const own = ['YouTube TV', 'YouTube Music', 'Apple Music', 'Apple One', 'Uber Eats'].map((n) => of(n)[2]).concat(marks.filter(([t]) => t.trim() === 'YouTube' || t.trim() === 'Uber').map((m) => m[2]));
+    if (new Set(own).size !== 7) throw new Error(`${new Set(own).size} different logos, not 7`);
+    for (const n of ['Ross Smith', 'Brilliant Cleaning', 'Michaels Plumbing', 'Factor in the rent']) if (/ art /.test(of(n)[1] + ' ')) throw new Error(`${n} took a brand's logo`);
   } },
 ];

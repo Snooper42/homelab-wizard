@@ -90,6 +90,20 @@ export const financesBillsSmokes = [
     const gym = saved?.payments.find((x) => x.name === 'Gym');
     if (!gym || gym.amount !== 40 || gym.schedule.every !== 'month') throw new Error(`saved ${JSON.stringify(gym)}`);
   } },
+  // The picker's 640 logos held the form back for seconds: only those near the view are drawn, the rest as they come to it.
+  { name: 'Finances: the logo picker draws the logos in view, and the rest as they are scrolled to', screen: 'finances', run: async (page) => {
+    await finAdd(page, 'Add a payment', { timeout: 5000 });
+    const grid = page.locator('#finSheet .brandgrid');
+    await grid.locator('.fmark.logo').first().waitFor({ timeout: 5000 });
+    const tiles = await grid.locator('button').count(), drawn = await grid.locator('.fmark.logo').count();
+    if (tiles < 600 || drawn > 120) throw new Error(`${drawn} of ${tiles} logos drawn at once`);
+    await grid.evaluate((g) => { g.scrollTop = g.scrollHeight / 2; });
+    await page.waitForFunction(() => {
+      const g = document.querySelector('#finSheet .brandgrid'), r = g.getBoundingClientRect();
+      const seen = [...g.querySelectorAll('button[data-brand]')].filter((b) => { const t = b.getBoundingClientRect(); return t.bottom > r.top && t.top < r.bottom; });
+      return seen.length > 4 && seen.every((b) => b.querySelector('.fmark.logo'));
+    }, null, { timeout: 5000 });
+  } },
   // Usability task 15, item 3: the logo grid is one Tab stop (arrows inside), after Name and Amount, so Tab reaches Name at once.
   { name: 'Finances: from opening Add a payment, Tab reaches Name in 5 presses or fewer, and the logos by arrow keys', screen: 'finances', run: async (page) => {
     await finAdd(page, 'Add a payment', { timeout: 5000 });

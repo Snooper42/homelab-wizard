@@ -300,6 +300,19 @@ export function BrandPick({ kind, value, set, payment }: { kind: string; value: 
     t.scrollIntoView({ block: 'nearest' });
   };
   const list = value && !shown.includes(value) ? [value, ...shown] : shown;
+  // A logo is drawn as its tile nears the view: 640 at once held the form back for seconds.
+  const [near, setNear] = useState<ReadonlySet<string>>(new Set());
+  const names = list.join(' ');
+  useLayoutEffect(() => {
+    const g = grid.current;
+    if (!g) return undefined;
+    const io = new IntersectionObserver((es) => {
+      const come = es.filter((e) => e.isIntersecting).map((e) => (e.target as HTMLElement).dataset.brand!);
+      if (come.length) setNear((had) => (come.every((k) => had.has(k)) ? had : new Set([...had, ...come])));
+    }, { root: g, rootMargin: '200px 0px' });
+    g.querySelectorAll('button[data-brand]').forEach((b) => io.observe(b));
+    return () => io.disconnect();
+  }, [names]);
   // The stop: the picked tile, else (searched away) the first.
   const stop = list.includes(value) || !value ? value : list[0] ?? '';
   return (
@@ -310,7 +323,7 @@ export function BrandPick({ kind, value, set, payment }: { kind: string; value: 
       </div>
       <div class="brandgrid" ref={grid} role="radiogroup" aria-label={label} onKeyDown={keys}>
         {list.map((k) => (
-          <button key={k} type="button" role="radio" aria-checked={value === k} tabIndex={stop === k ? 0 : -1} class={value === k ? 'on' : ''} onClick={() => set(k)}><Mark brand={k} name={brandName(k)} size="sm" /><span>{brandName(k)}</span></button>
+          <button key={k} data-brand={k} type="button" role="radio" aria-checked={value === k} tabIndex={stop === k ? 0 : -1} class={value === k ? 'on' : ''} onClick={() => set(k)}>{near.has(k) ? <Mark brand={k} name={brandName(k)} size="sm" /> : <span class="fmark sm" aria-hidden="true" />}<span>{brandName(k)}</span></button>
         ))}
         <button type="button" role="radio" aria-checked={!value} tabIndex={stop === '' ? 0 : -1} class={!value ? 'on' : ''} onClick={() => set('')}><Mark kind={kind} name={none} size="sm" /><span>{none}</span></button>
       </div>

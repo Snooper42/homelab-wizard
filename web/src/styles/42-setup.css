@@ -9,3 +9,10 @@
 #worthDoing .worthlist button { flex:none; }
 #checklist li.alldone.setupready .title { font-weight:600; }
 
+
+/* The Welcome's last card: what this computer installs itself, its Download at the row's end. */
+#welcomeByHand { padding:6px 18px; margin:16px 0; }
+#welcomeByHand ul { list-style:none; margin:0; padding:0; }
+#welcomeByHand li { display:flex; align-items:center; justify-content:space-between; padding:8px 0; }
+#welcomeByHand li + li { border-top:1px solid var(--line); }
+#welcomeByHand button { width:auto; margin:0; }

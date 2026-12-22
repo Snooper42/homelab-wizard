@@ -12,6 +12,8 @@ import (
 	"strings"
 	"testing"
 	"unicode/utf16"
+
+	"github.com/Snooper42/homelab-wizard/internal/envfile"
 )
 
 // system stands in for one system: what goos, euid, and terminal answer,
@@ -412,5 +414,24 @@ func TestLANOfThisMachine(t *testing.T) {
 	}
 	if name, ok := DefaultVPN(); ok && name == "" {
 		t.Error("a VPN without a name")
+	}
+}
+
+// A new Mac with no drive named Media keeps its media in the home folder;
+// with the drive in, the drive stays the media folder.
+func TestANewMacsMediaFolder(t *testing.T) {
+	oldOS, oldDrive := goos, MediaDrive
+	t.Cleanup(func() { goos, MediaDrive = oldOS, oldDrive })
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	goos = "darwin"
+	MediaDrive = func() bool { return false }
+	if got, want := HostIdentity().Media, filepath.Join(home, "Media"); got != want {
+		t.Errorf("no drive: %q, want %q", got, want)
+	}
+	MediaDrive = func() bool { return true }
+	if got, want := HostIdentity().Media, envfile.HostIdentity().Media; got != want {
+		t.Errorf("with the drive: %q, want %q", got, want)
 	}
 }
