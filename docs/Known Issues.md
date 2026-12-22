@@ -306,9 +306,9 @@ An install under way kept its bar in Install's corner, against the category and 
 
 ## ISSUE-0111: The iPhone app's Home cards and hidden amounts, level with the Mac's, not yet seen on the real iPhone
 
-The iPhone and iPad app is part of 1.0 (the owner, Dec 21), after a hold from Nov 29. Its three Status cards now say one line each, as the Mac's do: *All good*, *2 skipped* (Backups names them), and what's used of the drive; no squares, no bar. A card that can't be read says so, with *Copy Details*. A hidden amount reads `$•••` with its own currency's sign, and never a plus, a minus or a colour that says which way it went: some pages still showed one. Built and tested by CI's Mac only; there is no Swift compiler where it was written.
+The iPhone and iPad app is part of 1.0 (the owner, Dec 21), after a hold from Nov 29. Its three Status cards now say one line each, as the Mac's do: *All good*, *2 skipped* (Backups names them), and what's used of the drive; no squares, no bar. A card that can't be read says so, with *Copy Details*. A hidden amount reads `$•••` with its own currency's sign, and never a plus, a minus or a colour that says which way it went: some pages still showed one. **Update All Apps** and **Look for Problems** are a row per app, as the computer's sheets: *Update ready* then *Updated*, *Restart* then *Fixed*, and the command's own words under Details. Built and tested by CI's Mac only; there is no Swift compiler where it was written.
 
-**Verify on the iPhone (MERGED; the steps come once a release has it):** put the newest app on it (`./apple-client/scripts/update-phone.sh`). Status: each card is a title, a figure and one line. Finances with amounts hidden: every figure is `$•••`, with no + or − before it, on its home, Cash Flow, Reports and Transactions.
+**Verify on the iPhone (MERGED; the steps come once a release has it):** put the newest app on it (`./apple-client/scripts/update-phone.sh`). Status: each card is a title, a figure and one line. Finances with amounts hidden: every figure is `$•••`, with no + or − before it, on its home, Cash Flow, Reports and Transactions. Settings › Setup › Update All Apps: a row per app, and nothing changes until *Update Them*.
 
 ## ISSUE-0112: Update apps and Fix it while they run and once done, and Fix it's disk row, not yet seen on the real Mac
 

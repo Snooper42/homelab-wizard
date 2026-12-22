@@ -336,6 +336,26 @@ extension NetworkRuleTests {
         #expect(vm.output?.isPreview == false && vm.output?.title == "Updated")
     }
 
+    // From a computer that gives plans, Update All is a row per app: read, never applied, until Update Them.
+    @Test @MainActor func updateAllIsARowPerApp() async throws {
+        let before = #"{"result":{"apps":[{"id":"immich","name":"Immich","news":"new","running":"v2.1.0","newest":"v2.2.0","image":"ready"},{"id":"mealie","name":"Mealie","news":"","image":"current"}],"held":[]}}"#
+        let after = #"{"result":{"apps":[{"id":"immich","name":"Immich","news":"current","running":"v2.2.0","image":"current"},{"id":"mealie","name":"Mealie","news":"","image":"current"}],"held":[]}}"#
+        StubProtocol.reset { _ in (200, [:], Self.json(before), nil) }
+        let (api, _) = client()
+        let device = try JSONDecoder().decode(DeviceInfo.self, from: Data(#"{"id":"abc123","name":"Test","canChange":true,"computer":{"version":"0.68.0","methods":["Homelab","UpdatePlan","FixPlan"],"features":[]}}"#.utf8))
+        let vm = HomelabTasksViewModel(api: api, device: { device }, authorize: { _ in true }, didFinish: { _ in })
+        await vm.run(.updateAll)
+        #expect(StubProtocol.requests.map(\.url.path) == ["/api/call/UpdatePlan"])
+        #expect(vm.output?.isPreview == true && vm.output?.plan?.rows.map(\.status) == ["Update ready"])
+
+        StubProtocol.reset { request in
+            request.url?.path == "/api/call/Homelab" ? (200, [:], Self.json(#"{"result":null,"log":["Updated: Immich."]}"#), nil) : (200, [:], Self.json(after), nil)
+        }
+        await vm.run(.updateAll, apply: true)
+        #expect(StubProtocol.requests.map(\.url.path) == ["/api/call/Homelab", "/api/call/UpdatePlan"])
+        #expect(vm.output?.isPreview == false && vm.output?.plan?.rows.map(\.status) == ["Updated"])
+    }
+
     @Test @MainActor func aLookOnlyDeviceOrARefusedPromptSendsNothing() async {
         StubProtocol.reset { _ in (200, [:], Self.json(#"{"result":null}"#), nil) }
         let (lookOnly, _) = tasks(canChange: false)

@@ -601,11 +601,16 @@ struct TaskOutputView: View {
                             .foregroundStyle(Theme.danger)
                             .font(.headline)
                     }
-                    Text(verbatim: output.lines.joined(separator: "\n"))
-                        .font(.system(.footnote, design: .monospaced))
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .privacySensitive()
+                    if let plan = output.plan {
+                        TaskPlanRows(plan: plan)
+                        if !output.lines.isEmpty {
+                            DisclosureGroup("Details") { log.padding(.top, 8) }
+                                .font(.subheadline)
+                                .tint(Theme.secondaryInk)
+                        }
+                    } else {
+                        log
+                    }
                 }
                 .padding()
             }
@@ -629,6 +634,7 @@ struct TaskOutputView: View {
                     .background(.bar)
                 }
             }
+            .themedCanvas()
             .navigationTitle(output.title)
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -642,6 +648,88 @@ struct TaskOutputView: View {
         #if os(macOS)
         .frame(minWidth: 560, minHeight: 400)
         #endif
+    }
+
+    /// What the computer printed.
+    private var log: some View {
+        Text(verbatim: output.lines.joined(separator: "\n"))
+            .font(.system(.footnote, design: .monospaced))
+            .textSelection(.enabled)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .privacySensitive()
+    }
+}
+
+/// A job's rows: each app with its logo, its versions or what's wrong, and two words on the right; the apps it leaves
+/// alone folded under their count.
+struct TaskPlanRows: View {
+    let plan: TaskPlan
+    @State private var open = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if plan.rows.isEmpty {
+                Label(plan.clear, systemImage: plan.allClear ? "checkmark.circle.fill" : "magnifyingglass")
+                    .font(.headline)
+                    .foregroundStyle(plan.allClear ? Theme.success : Theme.ink)
+                    .padding(.vertical, 6)
+            } else {
+                list(plan.rows)
+            }
+            if !plan.rest.isEmpty {
+                DisclosureGroup(isExpanded: $open) {
+                    list(plan.rest).padding(.top, 8)
+                } label: {
+                    Text(verbatim: plan.restTitle).font(.subheadline).foregroundStyle(Theme.secondaryInk)
+                }
+                .tint(Theme.secondaryInk)
+            }
+            if !plan.held.isEmpty {
+                Text(verbatim: plan.held).font(.footnote).foregroundStyle(Theme.secondaryInk)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func list(_ rows: [TaskPlan.Row]) -> some View {
+        VStack(spacing: 0) {
+            ForEach(rows) { row in
+                HStack(spacing: 12) {
+                    if let app = row.app {
+                        AppLogo(id: app, size: 28)
+                    } else {
+                        Image(systemName: "wrench.and.screwdriver")
+                            .foregroundStyle(Theme.secondaryInk)
+                            .frame(width: 28, height: 28)
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: row.name).fontWeight(.semibold).foregroundStyle(Theme.ink)
+                        if !row.detail.isEmpty {
+                            Text(verbatim: row.detail).font(.footnote).foregroundStyle(Theme.secondaryInk)
+                        }
+                    }
+                    Spacer(minLength: 8)
+                    Text(verbatim: row.status)
+                        .font(.subheadline)
+                        .multilineTextAlignment(.trailing)
+                        .foregroundStyle(tint(row.tone))
+                }
+                .padding(.vertical, 10)
+                .accessibilityElement(children: .combine)
+                if row.id != rows.last?.id { Divider() }
+            }
+        }
+        .padding(.horizontal, 14)
+        .card()
+    }
+
+    private func tint(_ tone: TaskPlan.Tone) -> Color {
+        switch tone {
+        case .ready: Theme.accent
+        case .good: Theme.success
+        case .bad: Theme.danger
+        case .quiet: Theme.secondaryInk
+        }
     }
 }
 
