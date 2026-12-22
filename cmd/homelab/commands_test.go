@@ -344,6 +344,16 @@ func TestPhoneMethods(t *testing.T) {
 	} else if rows, ok := v.([]savings.Offer); !ok || len(rows) == 0 {
 		t.Errorf("SavingsRows: %T %v", v, v)
 	}
+	if b, err := os.ReadFile(filepath.Join(clitest.RepoDir(), "docs", "Free Software.md")); err != nil {
+		t.Fatal(err)
+	} else if err := os.WriteFile(filepath.Join(root, "docs", "Free Software.md"), b, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if v, _, err := call("FreeSoftware"); err != nil {
+		t.Errorf("FreeSoftware: %v", err)
+	} else if list, ok := v.([]savings.Free); !ok || len(list) == 0 {
+		t.Errorf("FreeSoftware: %T %v", v, v)
+	}
 	// Subscriptions' logos: without the household's Logo.dev key, off, and nothing asked of anyone.
 	if v, _, err := call("SubscriptionLogos"); err != nil {
 		t.Errorf("SubscriptionLogos: %v", err)

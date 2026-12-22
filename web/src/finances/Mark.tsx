@@ -169,6 +169,7 @@ const words = (s: string): string => ' ' + s.toLowerCase().replace(/\+/g, ' plus
 
 /** Names people type for a brand that its own name doesn't cover. */
 const aliases: Record<string, string> = {
+  'maya indie': 'autodeskmaya', 'obsidian sync': 'obsidian', 'adobe photoshop and lightroom': 'adobephotoshop',
   'booking': 'bookingcom', 'hotels': 'hotelscom', 'h and m': 'hm', 'chick fil a': 'chickfila', 'tjs': 'traderjoes', 'trader joes': 'traderjoes',
   'amex': 'americanexpress', 'bofa': 'bankofamerica', 'att': 'atandt', 'hbo': 'max', 'hbo max': 'max', 'prime video': 'amazonprimevideo',
   'prime': 'amazonprime', 'nyt': 'thenewyorktimes', 'ny times': 'thenewyorktimes', 'new york times': 'thenewyorktimes', 'openai': 'chatgpt',

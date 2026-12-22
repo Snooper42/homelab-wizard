@@ -39,6 +39,13 @@ const savingsRows = readFileSync(join(root, 'docs', 'Savings.md'), 'utf8').split
 });
 // Counted as internal/savings counts it (lane D, D1): each service's dearest row, of equals the later.
 { const best = {}; savingsRows.forEach((r, i) => { if (best[r.replaces] === undefined || r.annual >= savingsRows[best[r.replaces]].annual) best[r.replaces] = i; }); savingsRows.forEach((r, i) => { r.counted = best[r.replaces] === i; }); }
+// The free programs on this computer, as internal/savings reads docs/Free Software.md: three installed.
+const freeSoftware = readFileSync(join(root, 'docs', 'Free Software.md'), 'utf8').split('\n').filter((l) => /^\|/.test(l)).flatMap((l) => {
+  const c = l.split('|').slice(1, -1).map((x) => x.trim()), num = (x) => Number(String(x).replace(/[$,†\s]/g, ''));
+  if (c.length !== 5 || !num(c[3])) return [];
+  const apps = [...c[4].matchAll(/\[([^\]]+)\]\((https:[^)]+)\)/g)].map((m) => ({ name: m[1], url: m[2], here: ['FreeCAD', 'ONLYOFFICE', 'Blender'].includes(m[1]) }));
+  return [{ replaces: c[0], group: c[1], monthly: num(c[2]), annual: num(c[3]), apps, used: apps.some((a) => a.here) }];
+});
 // What docker stats says over a minute: Immich indexing photos, Jellyfin
 // streaming, Paperless reading a scan.
 const usageSeries = [[162, 18, 9], [148, 22, 31], [171, 19, 12], [139, 25, 8], [155, 21, 6], [176, 17, 24], [151, 23, 7], [164, 20, 11]]
@@ -327,4 +334,4 @@ const noEngineSteps = [
 const firstSteps = [{ id: 'started', title: 'The homelab is started', why: "Your homelab's own apps start.", state: 'todo', run: [['up', '--apply']], runLabel: 'Start the homelab' }];
 // An app the computer installs itself, as the plan says it on a Mac without Homebrew.
 const byHand = { jellyfin: 'runs natively on this Mac, so you install it yourself: see https://jellyfin.org/downloads/server' };
-export { alertLogRich, byHand, firstSteps, noEngineSteps, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, notesAsked, notesNone, notesView, actionLog, alertLog, alerts, apps, backups, blocked, cliLog, cliPreview, cliSteps, crashed, dnsOnMac, dnsReached, dnsUnreached, done, dumped, duplicatiJobs, envFor, fillingDisks, health, help, history, host, installed, logs, longWeek, memoryHigh, navidromeLog, ownStack, pageMock, pastedRead, people, phones, protection, qbit, redDot, runningToo, sampleIcon, savingsHistory, savingsRows, section, settings, setup, status, stoppedByItself, tests, tinyIcon, update, upgrade, usage, usageSeries, watchdog, withOwnStack, withWallos };
+export { alertLogRich, byHand, firstSteps, freeSoftware, noEngineSteps, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, notesAsked, notesNone, notesView, actionLog, alertLog, alerts, apps, backups, blocked, cliLog, cliPreview, cliSteps, crashed, dnsOnMac, dnsReached, dnsUnreached, done, dumped, duplicatiJobs, envFor, fillingDisks, health, help, history, host, installed, logs, longWeek, memoryHigh, navidromeLog, ownStack, pageMock, pastedRead, people, phones, protection, qbit, redDot, runningToo, sampleIcon, savingsHistory, savingsRows, section, settings, setup, status, stoppedByItself, tests, tinyIcon, update, upgrade, usage, usageSeries, watchdog, withOwnStack, withWallos };

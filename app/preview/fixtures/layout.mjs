@@ -282,6 +282,7 @@ const layoutScreens = [
   ['Home › Overview, checking now', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusDNS', { timeout: 8000 }); await page.click('#checkNow'); await page.waitForSelector('#checkNow.checking', { timeout: 2000 }); },
     { mock: { homeDNS: dnsUnreached, watchdog: { ...watchdog, failing: [{ name: 'home dns', since: hoursAgo(0.3), problem: dnsUnreached.problem + '.' }] }, checkNowMs: 60000 } }],
   ['Home › Subscriptions', 'status', async (page) => { await toStatusPart(page, 'subscriptions'); await page.waitForSelector('#subNow .subrow', { timeout: 5000 }); }],
+  ['Home › Subscriptions, Free software', 'status', async (page) => { await toStatusPart(page, 'subscriptions'); await page.click('#subTabFree', { timeout: 5000 }); await page.waitForSelector('#subNow .subfree', { timeout: 5000 }); }],
   ['Home › Subscriptions, Could replace by the month', 'status', async (page) => { await toStatusPart(page, 'subscriptions'); await page.waitForSelector('#subNow .subrow', { timeout: 5000 }); await page.click('#subPeriod button:has-text("Monthly")'); await page.click('#subTabCould'); await page.waitForSelector('#subNow .subrow.could'); }],
   // The owner's picture, Nov 29: The last minute's charts ran past their card, and the page scrolled sideways.
   ['Home › Analytics', 'status', async (page) => {

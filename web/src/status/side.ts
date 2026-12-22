@@ -1,7 +1,7 @@
 // Home's menu in the sidebar (parts/SideMenu) and the page it shows: Overview, then each category, your own apps
 // last; a pick shows that category's page (status/CategoryPage), Analytics, Subscriptions or All apps in place of the
 // overview. Its state shared with the rest of Home is status/state.ts's.
-import { $, onPhone, remote, thisMachine } from '../core';
+import { $, go, onPhone, remote, thisMachine } from '../core';
 import { focusScreen, navigate } from '../app';
 import { suggested } from '../choose/Choose';
 import { shippedLogo } from '../parts/AppMark';
@@ -18,7 +18,7 @@ import { runAppAction } from './commandSheet';
 import { machineNow } from './machine';
 import { state, statusById } from './state';
 import { mountSubscriptions } from './Subscriptions';
-import { subscriptionsNow } from './subscriptionsData';
+import { setFree, subscriptionsNow } from './subscriptionsData';
 
 /** A category's page (or All apps) drawn again with the apps' latest: an icon arrived, a button's action, memory. */
 export function redrawApps() {
@@ -95,11 +95,12 @@ export function drawStatusPart() {
   if (state.statusHere === 'subscriptions') {
     section.dataset.part = 'subscriptions';
     usePart('subscriptions');
-    const { offers, logos } = subscriptionsNow(() => state.statusHere === 'subscriptions', drawStatusPart);
+    const { offers, logos, free } = subscriptionsNow(() => state.statusHere === 'subscriptions', drawStatusPart);
     mountSubscriptions($('statusPart'), {
       offers, running: new Set((state.lastStatus?.apps || []).filter((a) => a.state === 'running').map((a) => a.id)), catalog, icons, history: state.savingsHistory,
       open: (id) => (statusById[id] && statusById[id].state !== 'missing' ? pageOpener.open(id) : pickStatusPart('add:' + id)),
-      logos,
+      logos, free, link: (url) => { go().Open(url); },
+      setFree: remote() && !document.documentElement.classList.contains('can-change') ? undefined : (replaces, used) => setFree(replaces, used, drawStatusPart),
     });
     return;
   }

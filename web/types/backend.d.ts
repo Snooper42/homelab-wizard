@@ -1637,6 +1637,19 @@ declare namespace releases {
 }
 
 declare namespace savings {
+  interface Free {
+    replaces: string;
+    group: string;
+    monthly: number;
+    annual: number;
+    apps: savings.FreeApp[];
+    used: boolean;
+  }
+  interface FreeApp {
+    name: string;
+    url: string;
+    here: boolean;
+  }
   interface Offer {
     apps: string[];
     replaces: string;
@@ -1926,6 +1939,7 @@ interface Backend {
     FinancesWall(): Promise<finance.Wall>;
     FixPlan(): Promise<api.FixPlan>;
     FixQbitPassword(): Promise<void>;
+    FreeSoftware(): Promise<savings.Free[]>;
     Health(): Promise<app.HealthInfo>;
     History(arg1: string, arg2: string, arg3: number): Promise<history.Entry[]>;
     HomeDNS(): Promise<dnsguard.Devices>;
@@ -1987,6 +2001,7 @@ interface Backend {
     SetAppSetting(arg1: string, arg2: string, arg3: boolean): Promise<void>;
     SetAppearance(arg1: tray.Appearance): Promise<tray.Appearance>;
     SetAttention(arg1: number): Promise<void>;
+    SetFreeSoftware(arg1: string, arg2: boolean): Promise<void>;
     SetInstallOnQuit(arg1: boolean): Promise<void>;
     SetMenuEntry(arg1: boolean): Promise<void>;
     SetPhoneCanChange(arg1: string, arg2: boolean): Promise<companion.Phone[]>;

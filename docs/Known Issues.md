@@ -126,6 +126,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 
 | ID | Title | Severity | Status |
 |---|---|---|---|
+| ISSUE-0215 | Free software in Home › Subscriptions, not yet seen with the owner's own programs | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -189,6 +190,17 @@ Tested with made-up banks only. To check on the Mac, with the release that has i
 4. On the phone, Finances › Transactions › **Sync now** says how many are new. Finances › Bills & paychecks › Paychecks › **Try a change** shows the year with the change, and Cancel keeps nothing.
 
 Receipt: `ISSUE-0209: pending showed yes/no/bank doesn't say, came in once yes/no, cards figure right yes/no, phone synced yes/no, phone tried a change yes/no`
+
+## ISSUE-0215: Free software in Home › Subscriptions, not yet seen with the owner's own programs
+
+**On the Mac**, once a release has it:
+
+1. Home › Subscriptions › *Free software*: each free program you have in Applications has its paid one ticked.
+2. Untick one, then tick it again: *Saved* goes down by its price, and back.
+3. Click a free program's name: its source page opens in the browser.
+4. Quit the app and open it again: your ticks are as you left them.
+
+Paste back: `ISSUE-0215: ticked by itself: ___, missed: ___, Saved followed yes/no, link opened yes/no, kept yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

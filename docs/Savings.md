@@ -15,24 +15,24 @@ This is the full-replacement picture. Each saving is tagged with what it takes t
 | Network | 2 | $11.99 | $115.90 | $143.88 |
 | Security | 5 | $57.98 | $559.87 | $695.76 |
 | System | 2 | $16.00 | $183.00 | $192.00 |
-| Cloud & Files | 3 | $29.98 | $323.76 | $359.76 |
-| Documents | 5 | $74.97 | $697.75 | $899.64 |
-| Finance | 3 | $33.31 | $248.99 | $399.72 |
-| Media | 14 | $205.82 | $2,137.94 | $2,469.84 |
+| Cloud & Files | 4 | $34.98 | $371.76 | $419.76 |
+| Documents | 7 | $106.97 | $1,057.75 | $1,283.64 |
+| Finance | 4 | $40.31 | $332.99 | $483.72 |
+| Media | 15 | $209.99 | $2,187.93 | $2,519.88 |
 | Media Automation | 1 | $5.00 | $60.00 | $60.00 |
 | Household | 4 | $17.19 | $159.87 | $206.28 |
-| **Everything** | **39** | **$452.24** | **$4,487.08** | **$5,426.88** |
+| **Everything** | **44** | **$500.41** | **$5,029.07** | **$6,004.92** |
 | Baseline apps only (no optional apps) | 24 | $324.76 | $3,291.58 | $3,897.12 |
 
-Used to the full, the homelab replaces about **$4,487 a year** in subscriptions, or **$5,427** at month-to-month prices. After running costs (about $36 a year) that is roughly **$4,451 a year**.
+Used to the full, the homelab replaces about **$5,029 a year** in subscriptions, or **$6,005** at month-to-month prices. After running costs (about $36 a year) that is roughly **$4,993 a year**.
 
 ### By kind of saving
 
 | Kind | What it means | Services | Annual plan |
 |---|---|---:|---:|
-| Direct | The app does the same job; the saving is real as soon as you switch | 15 | $1,376.39 |
-| Library | Needs media you own (films, music, books); the app replaces the service's player and catalogue | 12 | $2,027.96 |
-| Equivalent | A paid product with the same function that a household may not otherwise buy | 12 | $1,082.73 |
+| Direct | The app does the same job; the saving is real as soon as you switch | 16 | $1,424.39 |
+| Library | Needs media you own (films, music, books); the app replaces the service's player and catalogue | 13 | $2,077.95 |
+| Equivalent | A paid product with the same function that a household may not otherwise buy | 15 | $1,526.73 |
 
 **How to read the numbers**
 
@@ -86,7 +86,8 @@ Not counted: Kopia (a second copy beside Duplicati: the backup service it resemb
 | [Immich](<../services/cloud and files/Immich.md>) | Baseline | iCloud+ 2 TB | Direct | $9.99 | $119.88 | Phones back up photos to Immich instead of iCloud Photos; no annual plan exists |
 | [Nextcloud](<../services/cloud and files/Nextcloud.md>) | Optional | Dropbox Plus | Equivalent | $11.99 | $119.88 | The family's files sync to their phones and computers through Nextcloud instead of Dropbox; with File Browser too, Dropbox Plus is counted once, here and on Home |
 | [PsiTransfer](<../services/cloud and files/PsiTransfer.md>) | Optional | WeTransfer Starter | Equivalent | $8.00 | $84.00 | Large files are sent from the homelab instead of a transfer service ($7 a month billed yearly) |
-| **Subtotal** | | | | **$29.98** | **$323.76** | |
+| [CouchDB](<../services/cloud and files/CouchDB.md>) | Optional | Obsidian Sync | Direct | $5.00 | $48.00 | Obsidian notes sync between devices through your own server |
+| **Subtotal** | | | | **$34.98** | **$371.76** | |
 | Baseline apps only | | | | $9.99 | $119.88 | |
 
 Dropbox Plus is counted once in the subtotal, though File Browser and Nextcloud can each replace it.
@@ -103,12 +104,14 @@ Not counted: Syncthing (the paid sync services it resembles are counted once, ag
 | [Karakeep](<../services/documents/Karakeep.md>) | Optional | Raindrop.io Pro | Direct | $3.00 | $28.00 | Bookmarks and read-later live in Karakeep, with its full-text search and page archives |
 | [Linkwarden](<../services/documents/Linkwarden.md>) | Optional | Raindrop.io Pro | Direct | $3.00 | $28.00 | Shared bookmark collections live in Linkwarden, each page kept; with Karakeep too, Raindrop.io is counted once, here and on Home |
 | [Changedetection.io](<../services/documents/Changedetection.io.md>) | Optional | changedetection.io (hosted) | Direct | $8.99 | $107.88 | Pages are watched by your own copy instead of the hosted service; no annual plan exists |
-| **Subtotal** | | | | **$74.97** | **$697.75** | |
+| [Docmost](<../services/documents/Docmost.md>) | Optional | Notion Plus | Equivalent | $12.00 | $120.00 | The household's wiki and shared pages live in Docmost; one member's price |
+| [Open WebUI](<../services/documents/Open WebUI.md>) | Optional | ChatGPT Plus | Equivalent | $20.00 | $240.00 | Questions go to models on your own computer, which are smaller than ChatGPT's; no annual plan exists |
+| **Subtotal** | | | | **$106.97** | **$1,057.75** | |
 | Baseline apps only | | | | $24.99 | $249.99 | |
 
 Raindrop.io Pro is counted once in the subtotal, though Karakeep and Linkwarden can each replace it (Linkwarden's own hosted plan is $3 a month per person too).
 
-Not counted: Kiwix (Wikipedia and the other libraries are free online; it keeps them readable without the internet); Open WebUI (local models are a private assistant, not a ChatGPT Plus replacement); Memos (note-taking is counted once, against Paperless-ngx); Docmost (Notion's free plan covers a household wiki); Paperless-AI (it adds to Paperless-ngx, already counted against Evernote, rather than replacing a service of its own).
+Not counted: Kiwix (Wikipedia and the other libraries are free online; it keeps them readable without the internet); Memos (note-taking is counted once, against Paperless-ngx); Paperless-AI (it adds to Paperless-ngx, already counted against Evernote, rather than replacing a service of its own).
 
 ## Finance
 
@@ -118,12 +121,11 @@ Not counted: Kiwix (Wikipedia and the other libraries are free online; it keeps 
 | [Actual Budget](<../services/finance/Actual Budget.md>) | Optional | YNAB | Direct | $14.99 | $109.00 | The budget lives in Actual Budget, an envelope budget like YNAB's; with MoneyMatter too, YNAB is counted once, here and on Home |
 | [Firefly III](<../services/finance/Firefly III.md>) | Optional | Monarch Money Core | Equivalent | $14.99 | $99.99 | The household's accounts and budgets are kept in Firefly III instead of a hosted tracker (bank files come in through its importer, not a live bank sync) |
 | [Ghostfolio](<../services/finance/Ghostfolio.md>) | Optional | Ghostfolio Premium | Direct | $3.33 † | $40.00 | Investments are tracked in your own copy instead of the hosted one (market data comes from free sources) |
-| **Subtotal** | | | | **$33.31** | **$248.99** | |
+| [Wallos](<../services/finance/Wallos.md>) | Optional | Rocket Money Premium | Equivalent | $7.00 | $84.00 | Subscriptions and their renewals are tracked in Wallos; the lowest price Rocket Money takes |
+| **Subtotal** | | | | **$40.31** | **$332.99** | |
 | Baseline apps only | | | | $14.99 | $109.00 | |
 
 YNAB is counted once in the subtotal, though two apps can replace it. Goodbudget Premium, the closest envelope app, is $10 a month or $80 a year.
-
-Not counted: Wallos (it finds savings rather than replacing a paid service; trackers such as Rocket Money bundle it with other features).
 
 ## Media
 
@@ -143,11 +145,12 @@ Not counted: Wallos (it finds savings rather than replacing a paid service; trac
 | [Calibre-Web Automated](<../services/media/Calibre-Web Automated.md>) | Baseline | Kindle Unlimited | Library | $11.99 | $143.88 | Reading comes from your own e-book library; counted at 12 × monthly |
 | [Komga](<../services/media/Komga.md>) | Baseline | Marvel Unlimited | Library | $9.99 | $68.99 | Comics come from your own collection |
 | [Komga](<../services/media/Komga.md>) | Baseline | DC Universe Infinite | Library | $7.99 | $74.99 | Comics come from your own collection |
-| **Subtotal** | | | | **$205.82** | **$2,137.94** | |
+| [RomM](<../services/media/RomM.md>) | Optional | Nintendo Switch Online + Expansion Pack | Library | $4.17 † | $49.99 | Classic games come from your own collection; one person's membership |
+| **Subtotal** | | | | **$209.99** | **$2,187.93** | |
 
 **Streaming video.** Jellyfin with a library of films and shows you own (ripped discs, DRM-free purchases, home video) covers what the seven streaming services would provide: $1,327 a year on their own. Drop only the services your library actually covers; the rows are independent, so the total shrinks one row at a time.
 
-Not counted: Kavita (optional; it overlaps Calibre-Web and Komga, so counting it would count the same saving twice); RomM (no subscription sells a library of games you own).
+Not counted: Kavita (optional; it overlaps Calibre-Web and Komga, so counting it would count the same saving twice).
 
 ## Media Automation
 
@@ -190,9 +193,9 @@ Not counted: Homebox (home inventory apps are free for a household, or priced fo
 
 | | Per year |
 |---|---:|
-| Everything, annual plans | $4,487.08 |
+| Everything, annual plans | $5,029.07 |
 | Minus running costs | −$36 |
-| **Net, everything** | **about $4,451** |
+| **Net, everything** | **about $4,993** |
 | **Net, baseline apps only** | **about $3,256** |
 
 ## Over time
@@ -249,3 +252,8 @@ Every night the backup job records what the running apps replace that day (the f
 - Ghostfolio Premium: [Gappsy](https://gappsy.com/tools/ghostfolio/), [FindMyMoat](https://www.findmymoat.com/vs/ghostfolio-vs-myinvestor) (some list $48 a year)
 - changedetection.io: [fitgap](https://us.fitgap.com/products/changedetection-io), [the project's documentation](https://mintlify.com/dgtlmoon/changedetection.io/introduction) (older pages list $6.99)
 - WeTransfer: [WeTransfer help center](https://getcomics.wetransfer.com/help-center/subscriptions/plan-limits), [goodsign.io](https://goodsign.io/blog/wetransfer-pricing.md), [PricingSaaS](https://pricingsaas.com/companies/wetransfer)
+- Obsidian Sync: [Obsidian](https://obsidian.md/pricing.html)
+- Notion Plus: [Notion](https://www.notion.com/pricing/us), [its 2024 monthly price](https://www.notion.com/releases/2024-06-26)
+- ChatGPT Plus: [OpenAI](https://help.openai.com/en/articles/6950777-what-is-chatgpt-plus)
+- Rocket Money Premium: [Rocket Money](https://www.rocketmoney.com/learn/personal-finance/how-much-does-rocket-money-cost)
+- Nintendo Switch Online + Expansion Pack: [Nintendo](https://www.nintendo.com/us/switch-online/), [Technobezz](https://www.technobezz.com/nintendo-switch-online-vs-expansion-pack)

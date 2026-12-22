@@ -199,7 +199,7 @@ func statusOf(ctx context.Context, c *catalog.Catalog, containers []docker.Conta
 		}
 		state, _ := report.State(id)
 		return state == detect.Running
-	})
+	}) + savings.FreeAnnual(c.Root)
 	st.Updates = updates.Get(env)
 	return st
 }

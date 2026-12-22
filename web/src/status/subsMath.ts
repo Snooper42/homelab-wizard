@@ -101,6 +101,21 @@ export function summarize(offers: Offer[] | null, running: Set<string>, catalog:
   };
 }
 
+/** A paid program and the free ones that stand in for it on your computer (docs/Free Software.md). */
+export interface FreeOffer { replaces: string; group: string; monthly: number; annual: number; apps: { name: string; url: string; here: boolean }[]; used: boolean }
+/** Creative Cloud Pro's year: several Adobe programs never cost more than all of them (as internal/savings.AdobeAll). */
+export const adobeAll = 779.88;
+/** The programs by group, in the list's order, each group with what those used save a year. */
+export function freeGroups(list: FreeOffer[]): { label: string; rows: FreeOffer[]; year: number }[] {
+  const out = new Map<string, FreeOffer[]>();
+  for (const f of list) out.set(f.group, [...(out.get(f.group) || []), f]);
+  return [...out].map(([label, rows]) => {
+    const sum = rows.filter((f) => f.used).reduce((t, f) => t + f.annual, 0);
+    return { label, rows, year: label === 'Adobe' ? Math.min(sum, adobeAll) : sum };
+  });
+}
+export const freeYear = (list: FreeOffer[]) => freeGroups(list).reduce((t, g) => t + g.year, 0);
+
 /** A shorter name for a service whose own is long or reads as a web address (the owner, Nov 29). The full name stays
  * in the row's hover. */
 const shortNames: Record<string, string> = {

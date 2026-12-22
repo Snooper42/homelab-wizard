@@ -7,6 +7,11 @@ import "strings"
 // Subscriptions: only this name goes to the logo service, never anything of
 // the household's.
 var sites = map[string]string{
+	"ChatGPT Plus": "openai.com",
+	"Nintendo Switch Online + Expansion Pack": "nintendo.com",
+	"Notion Plus":                  "notion.so",
+	"Obsidian Sync":                "obsidian.md",
+	"Rocket Money Premium":         "rocketmoney.com",
 	"1Password Families":           "1password.com",
 	"Adobe Acrobat Pro":            "adobe.com",
 	"AnyList Complete":             "anylist.com",

@@ -260,6 +260,17 @@ func (h *Cmd) phoneReads() map[string]companion.Method {
 			}
 			return savings.Offers(c)
 		}),
+		// Home › Subscriptions › Free software: the paid programs a free one on this computer stands in for. Ticking
+		// one only changes what Saved counts.
+		"FreeSoftware": read(func(context.Context, []json.RawMessage) (any, error) { return savings.LoadFree(root) }),
+		"SetFreeSoftware": {Private: true, Change: true, Call: func(_ context.Context, args []json.RawMessage) (any, []string, error) {
+			var replaces string
+			var used bool
+			if len(args) < 2 || json.Unmarshal(args[0], &replaces) != nil || json.Unmarshal(args[1], &used) != nil {
+				return nil, nil, errors.New("choose a program first")
+			}
+			return nil, nil, savings.SetFree(root, replaces, used)
+		}},
 		// Home › Subscriptions' logos on a phone, as the computer's SubscriptionLogos: images of public services, kept
 		// here. A round with Logo.dev runs on this computer, with its key, which never leaves it.
 		"SubscriptionLogos": read(func(context.Context, []json.RawMessage) (any, error) {
