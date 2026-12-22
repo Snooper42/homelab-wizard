@@ -67,6 +67,11 @@ type TidyDrive struct {
 	Name  string `json:"name,omitempty"`
 	Free  uint64 `json:"free"`
 	Total uint64 `json:"total"`
+	// FullOn is about when it fills at the rate it has been (YYYY-MM-DD),
+	// from the watchdog's daily readings: none within a year, or too few of
+	// them. Grew is what grew most on it this week ("TV +12 GB").
+	FullOn string `json:"fullOn,omitempty"`
+	Grew   string `json:"grew,omitempty"`
 }
 
 // TidyLibrary is one library: its folder, where it stands, and its last runs.
@@ -209,6 +214,7 @@ func Read(ctx context.Context, root string) (TidyUp, error) {
 	pods.Hidden = slices.Contains(hidden, Podcasts)
 	out.PodcastsFolder = &pods
 	out.Drive = mediaDrive(locs)
+	out.Drive.ahead(root, home, env, locs, time.Now())
 	// Measured again in the background when older than six hours: the next read has them.
 	RefreshSizes(home, present, 6*time.Hour, time.Now)
 	out.Inbox = TidyInbox{Folders: media.InboxFolders(env, home), When: inboxWhen(env["TIDY_INBOX_WHEN"]), Watching: !offSetting(env["TIDY_UP"]) && !offSetting(env["TIDY_INBOX"])}
@@ -246,6 +252,41 @@ func mediaDrive(locs []diskspace.Location) *TidyDrive {
 		return nil
 	}
 	return &TidyDrive{Name: driveName(best.Path, os.Getenv("USER")), Free: best.Free, Total: best.Total}
+}
+
+// ahead says about when the drive fills and what grew on it, from the
+// readings the watchdog and the nightly backup keep. It only reads.
+func (d *TidyDrive) ahead(root, home string, env map[string]string, locs []diskspace.Location, now time.Time) {
+	if d == nil {
+		return
+	}
+	names := map[string]bool{}
+	for _, l := range locs {
+		names[l.Name] = true
+	}
+	// The history is by the first of the homelab's folders on each disk:
+	// theirs first, then the libraries, says which disk is this one.
+	var on *diskspace.Volume
+	most := 0
+	for _, v := range diskspace.Check(append(diskspace.Locations(root, home, env), locs...)) {
+		n := 0
+		for _, x := range v.Names {
+			if names[x] {
+				n++
+			}
+		}
+		if n > most {
+			v := v
+			on, most = &v, n
+		}
+	}
+	if on == nil {
+		return
+	}
+	if days, _, ok := diskspace.Runway(diskspace.LoadHistory(diskspace.HistoryPath(root))[on.Names[0]], now); ok && days <= 365 {
+		d.FullOn = now.AddDate(0, 0, int(days)).Format(time.DateOnly)
+	}
+	d.Grew = diskspace.GrowthWords(diskspace.OnDisk(diskspace.Grown(diskspace.LoadGrowth(diskspace.GrowthPath(root))), *on), 3)
 }
 
 // driveName is a drive's name from a folder on it: the volume's name on a Mac

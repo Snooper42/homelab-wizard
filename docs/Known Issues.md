@@ -139,6 +139,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0222 | Library's Not watched, not yet seen with the real Jellyfin | Low | MERGED |
 | ISSUE-0223 | Finances' saved reports, not yet seen on the real plan | Low | MERGED |
 | ISSUE-0224 | Investments set against the market, not yet seen with the real Ghostfolio | Low | MERGED |
+| ISSUE-0225 | Library's drive saying when it fills, not yet seen on the real drive | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -323,6 +324,15 @@ Tested with a stand-in for Ghostfolio only; the address and its answer were read
 3. It says how VOO did over the same days. Once what you put in is known for the whole range, it says what the same money in VOO would be, with a dashed line.
 
 Receipt: `ISSUE-0224: compared yes/no, what it said: ___`
+
+## ISSUE-0225: Library's drive saying when it fills, not yet seen on the real drive
+
+**On the Mac**, once a release has it and the watchdog has run for a week:
+
+1. Library › Overview, the drive. If it's filling, it says *Full around* a month (or a day, in yellow, when it's under a month off). A drive that isn't filling, or is over a year from full, says nothing.
+2. Click it: what grew most this week shows under it.
+
+Receipt: `ISSUE-0225: Full around ___, This week: ___`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

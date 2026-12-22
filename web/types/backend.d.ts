@@ -1301,6 +1301,8 @@ declare namespace library {
     name?: string;
     free: number;
     total: number;
+    fullOn?: string;
+    grew?: string;
   }
   interface TidyDriveChoice {
     root: string;

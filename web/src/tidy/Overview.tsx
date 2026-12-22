@@ -69,17 +69,31 @@ const barKind: Record<string, string> = { games: 'apps', podcasts: 'downloads' }
 /** What a section takes on the drive, as last measured. */
 const taken = (d: library.TidyUp, k: string) => (k === 'games' ? d.games?.size : k === 'podcasts' ? d.podcastsFolder?.size : lib(d, k)?.size) || 0;
 
+const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/** About when a drive fills: the day while it's a month off, else its month. */
+export function fullWords(day: string, now: Date): { words: string; soon: boolean } {
+  const at = new Date(day + 'T12:00:00'), days = (at.getTime() - now.getTime()) / 864e5;
+  if (days < 1.5) return { words: 'Full within a day or two', soon: true };
+  const month = months[at.getMonth()];
+  return days <= 30 ? { words: `Full around ${month.slice(0, 3)} ${at.getDate()}`, soon: true } : { words: `Full around ${month}${days > 300 ? ` ${at.getFullYear()}` : ''}`, soon: false };
+}
+
 /** The drive the libraries are on: one bar split by library, its sizes under it, the rest as Other. */
 function Drive({ d }: { d: library.TidyUp }) {
   const dr = d.drive;
+  const [grew, setGrew] = useState(false);
   // Unplugged, there's nothing to measure: the libraries' rows say Drive not plugged in.
   if (!dr?.total || d.checks.some((c) => c.id === 'drive' && !c.ok)) return null;
   const parts = shown(d).filter((k) => taken(d, k)).map((k) => ({ kind: barKind[k] || k, name: names[k], bytes: taken(d, k) }));
   const name = dr.name || 'Drive';
   const segs = segments({ total: dr.total, free: dr.free, name, parts });
+  const full = dr.fullOn ? fullWords(dr.fullOn, new Date()) : null;
   return (
     <Card kind="tidydrivecard" id="tidyDrive">
-      <div class="tidydrivehead"><h2>{name}</h2><span class="muted">{diskBytes(dr.total - dr.free)} of {diskBytes(dr.total)} used</span></div>
+      <div class="tidydrivehead"><h2>{name}</h2><span class="muted">{diskBytes(dr.total - dr.free)} of {diskBytes(dr.total)} used</span>
+        {full && (dr.grew ? <button type="button" class={'tidyfull' + (full.soon ? ' warn' : '')} aria-expanded={grew} title={`This week: ${dr.grew}`} onClick={() => setGrew(!grew)}>{full.words}</button>
+          : <span class={'tidyfull' + (full.soon ? ' warn' : ' muted')}>{full.words}</span>)}</div>
+      {full && grew && dr.grew && <p class="muted tidygrew">This week: {dr.grew}</p>}
       <StorageParts total={dr.total} free={dr.free} segs={segs} label={`${name}: ${diskBytes(dr.free)} free`} showFree />
       {!!segs.length && <StorageLegend segs={segs} sizes />}
     </Card>
