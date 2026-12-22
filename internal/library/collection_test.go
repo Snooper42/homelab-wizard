@@ -50,6 +50,13 @@ func TestItemsReadEachLayout(t *testing.T) {
 	touch(t, filepath.Join(media, "games", "roms", "psx", "Final Fantasy VII (USA) (Disc 1).cue"), time.Hour)
 	touch(t, filepath.Join(media, "games", "roms", "psx", "Final Fantasy VII (USA) (Disc 1) (Track 1).bin"), time.Hour)
 	touch(t, filepath.Join(media, "games", "roms", "snes", "Super Metroid (USA).sfc"), time.Hour)
+	// The two games are the same age to the second, however long the lines above took.
+	same := time.Now().Add(-time.Hour)
+	for _, f := range []string{"psx/Final Fantasy VII (USA) (Disc 1).cue", "psx/Final Fantasy VII (USA) (Disc 1) (Track 1).bin", "snes/Super Metroid (USA).sfc"} {
+		if err := os.Chtimes(filepath.Join(media, "games", "roms", filepath.FromSlash(f)), same, same); err != nil {
+			t.Fatal(err)
+		}
+	}
 	want := map[string][]string{
 		// Every album is offered a cover: one with no cover file may keep it inside its first track (ItemCover).
 		"music":  {"OK Computer|Radiohead · 1997|cover", "Illmatic|Nas · 1994|cover"},

@@ -1,9 +1,67 @@
 // Finances' smokes: accounts, their pages, loans, cars, collectibles, currencies and net worth.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
-import { collected, finances, ledger, papersMock, ratedLoans } from '../fixtures/finances.mjs';
+import { collected, finances, financesTwo, ledger, papersMock, ratedLoans } from '../fixtures/finances.mjs';
 import { acctForm, finAdd, finAt, finCardPage, finTab } from '../fixtures/steps-finances.mjs';
 
+const [first, second] = financesTwo.plan.people;
+
 export const financesAccountsSmokes = [
+  { name: 'Finances: Accounts and Net worth show whose are picked, and keep the choice', screen: 'finances', mock: { finances: financesTwo }, run: async (page) => {
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    const names = () => page.locator('#finRoot .fx-acctgroup li strong').allTextContents();
+    const pick = (t) => page.click(`#finRoot .fx-whose [role=radio]:text-is("${t}")`, { timeout: 5000 });
+    const every = (await names()).length;
+    await pick(first.name);
+    if ((await names()).join() !== 'Fidelity 401(k)') throw new Error(`${first.name}'s: ${await names()}`);
+    const table = await page.locator('#finRoot .finpost tbody th strong').allTextContents();
+    if (table.join() !== 'Fidelity 401(k)') throw new Error(`${first.name}'s, paycheck by paycheck: ${table}`);
+    await pick('Shared');
+    if ((await names()).length !== every - 2) throw new Error(`shared: ${await names()}`);
+    await pick(second.name);
+    await finTab(page, 'Net worth');
+    await page.waitForSelector(`#finRoot .fx-whose [role=radio][aria-checked=true]:text-is("${second.name}")`, { timeout: 5000 });
+    if (await page.locator('#finRoot li strong:text-is("Fidelity 401(k)")').count()) throw new Error('Net worth lists the other person’s');
+    await pick('All');
+    await page.waitForSelector('#finRoot li strong:text-is("Fidelity 401(k)")', { timeout: 5000 });
+  } },
+  ...['Accounts', 'Net worth', 'Pay'].map((tab) => ({ name: `The phone: whose accounts and shared bills fit, ${tab}`, screen: 'finances', phone: ['companion', 'finances', 'can-change'], mock: { finances: financesTwo }, run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await finTab(page, tab, { timeout: 5000 });
+    await page.locator(tab === 'Pay' ? '.fx-fair' : '.fx-whose').scrollIntoViewIfNeeded({ timeout: 5000 });
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    if (wide > 0) throw new Error(`the page scrolls sideways by ${wide}`);
+    // A name keeps its words whole: "Chase Checking" on two lines at most, never a few letters a line.
+    if (tab === 'Accounts') {
+      const cut = await page.evaluate(() => [...document.querySelectorAll('#finRoot .fx-acctgroup li strong')].filter((n) => n.getBoundingClientRect().height > 2.6 * parseFloat(getComputedStyle(n).fontSize) * 1.35 || n.parentElement.clientWidth < 100).map((n) => n.textContent));
+      if (cut.length) throw new Error(`names squeezed: ${cut.join(', ')}`);
+    }
+    // Each month of the year ahead says what its figures are, all in its own rows.
+    if (tab === 'Pay') {
+      const labels = await page.evaluate(() => [...document.querySelector('.fx-yeartable tbody tr').querySelectorAll('td')].map((c) => getComputedStyle(c, '::before').content.replace(/"/g, '')));
+      if (labels.join() !== 'Comes in,Goes out,Ends at,Lowest') throw new Error(`the year ahead's figures: ${labels}`);
+    }
+  } })),
+  { name: 'Finances: no Whose with no account marked, nor in the form for one person', screen: 'finances', mock: { finances: { ...finances, plan: { ...finances.plan, people: finances.plan.people.slice(0, 1) } } }, run: async (page) => {
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    await page.waitForSelector('#finRoot .fx-acctgroup', { timeout: 5000 });
+    if (await page.locator('.fx-whose').count()) throw new Error('whose is asked for nobody');
+    await finTab(page, 'Paychecks');
+    if (await page.locator('.fx-fair').count()) throw new Error('one person has bills split');
+  } },
+  { name: 'Finances: shared bills split evenly, or by income, and the parts add up', screen: 'finances', mock: { finances: financesTwo }, run: async (page) => {
+    await finTab(page, 'Pay', { timeout: 5000 });
+    const parts = async () => (await page.locator('.fx-fair li').allTextContents()).map((t) => +t.replace(/,/g, '').match(/\$([\d.]+)/)[1]);
+    await page.waitForSelector('.fx-fair', { timeout: 5000 });
+    const even = await parts();
+    if (even.length !== 2 || Math.abs(even[0] - even[1]) > 0.011) throw new Error(`evenly: ${even}`);
+    await page.click('.fx-fair [role=radio]:text-is("By income")');
+    await page.waitForFunction(() => window.__MOCK.financesSaved?.length === 1, null, { timeout: 5000 });
+    const saved = await page.evaluate(() => window.__MOCK.financesSaved[0]);
+    if (saved.split !== 'income' || saved.accounts.length !== financesTwo.plan.accounts.length) throw new Error(`saved ${saved.split}, ${saved.accounts.length} accounts`);
+    await page.waitForFunction(() => { const t = [...document.querySelectorAll('.fx-fair li .muted')].map((x) => x.textContent); return t.length && t[0] !== '50%'; }, null, { timeout: 5000 });
+    const by = await parts();
+    if (Math.abs(by[0] + by[1] - even[0] - even[1]) > 0.011) throw new Error(`the parts no longer add up: ${even} then ${by}`);
+  } },
   // Accounts, a page of its own, in the sidebar's groups: each account's balance, when it was
   // updated (in yellow once over a month), and a line of its last 90 days; a click opens its page, under Accounts.
   // Not Net worth: no What you own there.

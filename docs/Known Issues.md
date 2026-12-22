@@ -121,12 +121,19 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0103 | The finished install's Ready card, and the sign-in sheet without Update apps' rows, not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0102 | Update apps fetching first and touching only the apps with a new image, and Home's cards when a figure can't be read, not yet seen on the real Mac | Medium | MERGED |
 | ISSUE-0101 | Library's Podcasts page not yet seen with the real Mac's podcasts folder and Audiobookshelf | Low | MERGED |
+
+Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table above takes the system side's (Lane A, ISSUE-0104 to 0199):
+
+| ID | Title | Severity | Status |
+|---|---|---|---|
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0200 | slskd's folder in Needs you, and each album in the apps' folders filed by itself, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0201 | The bank read by itself each day not yet seen on the real Mac with a real SimpleFIN link | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0202 | Games from Downloads filed into RomM's folders, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0209 | Pending charges from the bank, and what's on the cards already, not yet seen with the real banks | Low | MERGED |
+| ISSUE-0211 | Library's big jobs only at the Mac, not yet seen on the real phone | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0210 | Whose each account is, shared bills, and each member's own reminders, not yet seen with the real household | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0209 | Pending charges from the bank, and what's on the cards already, not yet seen with the real banks | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0207 | Finances' new Investments line, bills to settle, goals and Your banks, not yet seen on the real plan | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0206 | Logos in Finances after the logo service asks once more, not yet seen on the real plan | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0205 | Library's genre menu and its phone dropdown, not yet seen with the real library | Low | READY FOR MAC VERIFICATION |
@@ -134,6 +141,27 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0203 | A bank read through Plaid not yet seen on the real Mac with real Plaid keys | Medium | READY FOR MAC VERIFICATION |
 
 ---
+
+## ISSUE-0211: Library's big jobs only at the Mac, not yet seen on the real phone
+
+On a phone that may make changes, open Library:
+
+1. There's no *Tidy up now*. A row that would change many files (*Shrink*, *Merge*) says *Only on the Mac*.
+2. A download in *Needs you* can still be named, kept or left from the phone.
+3. On the Mac, the same rows have their buttons.
+
+Receipt: `ISSUE-0211: phone said Only on the Mac yes/no, one download named or left from the phone yes/no/none waiting, buttons on the Mac yes/no`
+
+## ISSUE-0210: Whose each account is, shared bills, and each member's own reminders, not yet seen with the real household
+
+Tested with a made-up household and a stand-in for ntfy. To check on the Mac, with the release that has it:
+
+1. With two people paid in Finances, edit an account and set **Whose**. Accounts and Net worth then have *All*, each name, and *Shared*.
+2. Finances › Bills & paychecks › Paychecks: *Shared, each month* has a part for each person, and **By income** changes the parts, not their total.
+3. In the homelab folder, for someone in Settings › People: `./homelab notify person <name>` says what it will do, and with `--apply` ends with `reminders go to finances-<name>`. On their phone's ntfy app, add that user and topic. A reminder comes the night before a bill in their own Finances is due, and doesn't show on the Mac.
+4. With Paperless running, edit a transaction, **More details**, *In Paperless*: paste a document's link, press **Open**, and the document opens.
+
+Receipt: `ISSUE-0210: accounts by person yes/no, parts add up yes/no, reminder on their phone only yes/no, Paperless opened yes/no`
 
 ## ISSUE-0209: Pending charges from the bank, and what's on the cards already, not yet seen with the real banks
 
@@ -259,11 +287,6 @@ The bank was read only by hand. Now the computer's timetable reads it once a day
 The inbox took each folder directly in downloads for one download, the apps' own included. `soulseek`, held for DroppedNeedle, stood in *Needs you* after half an hour, and `droppedneedle`, with every album in it, was filed as one: an album that couldn't be filed held up the rest, and once all of it was filed the folder itself was removed. Now the homelab lists the apps' folders (`AppFolders`, `internal/media/settings.go`) and the sweep looks inside them (`downloads_in`, `tools/media/inbox_classify.py`); no answer in Needs a look acts on one whole. Proved with temporary folders only (`InboxAppFolders`).
 
 **Verify on the Mac** (from the first release after 0.61.0): in the homelab folder, `./homelab media inbox --apply`, then `python3 -c 'import json; print([n["name"] for n in json.load(open("data/media-needs.json")) if n["name"] in ("soulseek","droppedneedle")])'` prints `[]`; `ls -d "$(grep '^DOWNLOADS_ROOT=' .env | cut -d= -f2)/soulseek"` prints the folder; Library's *Needs you* has no *soulseek* row.
-
-Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table above takes the system side's (Lane A, ISSUE-0104 to 0199):
-
-| ID | Title | Severity | Status |
-|---|---|---|---|
 
 ---
 

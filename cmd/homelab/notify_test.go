@@ -8,12 +8,14 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/notify"
+	"github.com/Snooper42/homelab-wizard/internal/people"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
@@ -80,6 +82,56 @@ func TestNotifySetupUsesAToken(t *testing.T) {
 	}
 	if env2, _ := os.ReadFile(filepath.Join(root, ".env")); !strings.Contains(string(env2), "NTFY_PHONE_PASSWORD="+phone[1]) {
 		t.Error("the phone password changed on a second run")
+	}
+}
+
+// A member's reminders: a topic and an account of their own, the password in .env and never on a command line.
+func TestNotifyPersonGivesATopicOfTheirOwn(t *testing.T) {
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
+		{Name: "homelab_security-ntfy-1", Image: "binwiederhier/ntfy:latest", Running: true, Project: "homelab_security", Service: "ntfy"},
+	})
+	root, _ := clitest.RepoCopy(t)
+	if err := people.Save(people.Path(root), []people.Person{{Username: "sam", Name: "Sam"}, {Username: "lee", Name: "Lee", Removed: time.Now()}}); err != nil {
+		t.Fatal(err)
+	}
+	if out, code := homelabCmd(t, root, "", "notify", "person", "Sam", "--apply"); code == 0 || !strings.Contains(out, "notify setup") {
+		t.Fatalf("before setup (exit %d):\n%s", code, out)
+	}
+	if out, code := homelabCmd(t, root, "", "notify", "setup", "--apply"); code != 0 {
+		t.Fatalf("setup exit %d:\n%s", code, out)
+	}
+	password := func() string {
+		env, _ := os.ReadFile(filepath.Join(root, ".env"))
+		if m := regexp.MustCompile(`NTFY_PASSWORD_SAM=(\S{32})`).FindStringSubmatch(string(env)); m != nil {
+			return m[1]
+		}
+		return ""
+	}
+	for _, who := range []string{"Lee", "Nobody"} {
+		if out, code := homelabCmd(t, root, "", "notify", "person", who, "--apply"); code == 0 {
+			t.Errorf("%s, not in the household, was set up:\n%s", who, out)
+		}
+	}
+	out, code := homelabCmd(t, root, "", "notify", "person", "Sam", "--apply")
+	if code != 0 || password() == "" {
+		t.Fatalf("exit %d:\n%s", code, out)
+	}
+	log, first := clitest.ReadCalls(t, calls), password()
+	for _, want := range []string{"exec -e NTFY_PASSWORD homelab_security-ntfy-1 ntfy user add person-sam", "access homelab finances-sam write-only", "access person-sam finances-sam read-only"} {
+		if !strings.Contains(log, want) {
+			t.Errorf("missing %q in:\n%s", want, log)
+		}
+	}
+	for _, other := range []string{"access phone finances-sam", "access homelab-reader finances-sam"} {
+		if strings.Contains(log, other) {
+			t.Errorf("the household may read Sam's: %q", other)
+		}
+	}
+	if strings.Contains(log, first) || strings.Contains(out, first) {
+		t.Error("the password reached a command line or the output")
+	}
+	if out, code := homelabCmd(t, root, "", "notify", "person", "Sam", "--apply"); code != 0 || password() != first {
+		t.Errorf("a second run changed the password (exit %d):\n%s", code, out)
 	}
 }
 

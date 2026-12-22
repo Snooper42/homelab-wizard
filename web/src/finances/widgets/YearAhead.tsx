@@ -20,10 +20,10 @@ export function YearAheadWidget({ v, tryChange }: { v: finance.View; /** Opens T
             return (
               <tr key={m.month}>
                 <th scope="row">{monthName(m.month, v.today)}<span class="fx-sub">{[i === 0 && m.month === v.today.slice(0, 7) ? 'From today' : '', m.paychecks ? plural(m.paychecks, 'paycheck') : ''].filter(Boolean).join(' · ')}</span></th>
-                <td class="n"><Amount value={m.in} form="full" tone={m.in ? 'in' : ''} /></td>
-                <td class="n" title={m.saved >= 0.005 ? `${money(m.saved)} of it saved` : undefined}><Amount value={m.out} form="full" /></td>
-                <td class="n"><Amount value={m.end} form="full" tone={m.end < 0 ? 'out' : ''} /></td>
-                <td class={'n fx-yearlow' + (tone ? ' fx-' + tone : '')} title={`On ${dayShort(m.lowDate)}`}><Amount value={m.low} form="full" tone={tone} /></td>
+                <td class="n" data-label="Comes in"><Amount value={m.in} form="full" tone={m.in ? 'in' : ''} /></td>
+                <td class="n" data-label="Goes out" title={m.saved >= 0.005 ? `${money(m.saved)} of it saved` : undefined}><Amount value={m.out} form="full" /></td>
+                <td class="n" data-label="Ends at"><Amount value={m.end} form="full" tone={m.end < 0 ? 'out' : ''} /></td>
+                <td data-label="Lowest" class={'n fx-yearlow' + (tone ? ' fx-' + tone : '')} title={`On ${dayShort(m.lowDate)}`}><Amount value={m.low} form="full" tone={tone} /></td>
               </tr>
             );
           })}

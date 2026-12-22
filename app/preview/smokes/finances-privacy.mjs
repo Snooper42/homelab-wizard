@@ -1,6 +1,6 @@
 // Finances' smokes: private Finances, the household’s share, and hidden amounts.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
-import { finances, householdShared } from '../fixtures/finances.mjs';
+import { financesPending, financesTwo, finances, householdShared, insightLedger } from '../fixtures/finances.mjs';
 import { finTab, keptInPage, makePrivate } from '../fixtures/steps-finances.mjs';
 
 export const financesPrivacySmokes = [
@@ -172,4 +172,50 @@ export const financesPrivacySmokes = [
     const shown = await page.$$eval(`#${id} .fx-amount`, (a) => a.map((e) => [e.classList.contains('fx-masked'), e.textContent]));
     if (!shown.length || shown.some(([m, t]) => !m || /\d/.test(t))) throw new Error('amounts show: ' + JSON.stringify(shown));
   } },
+  // The sweep: every page, on the computer and a phone, in everything a person or a screen reader meets (words, labels,
+  // hovers, a chart's axis and its tooltip under the pointer, what a field holds): no amount, with its sign or without.
+  ...[['the computer', undefined], ['a phone', ['companion', 'finances', 'can-change']]].map(([where, phone]) => ({
+    name: `Finances: with amounts hidden, no page shows one, on ${where}`, screen: 'finances', phone,
+    mock: { ledger: insightLedger, finances: { ...financesPending, plan: { ...financesPending.plan, people: financesTwo.plan.people, hideAmounts: true,
+      accounts: financesPending.plan.accounts.map((a) => ({ ...a, whose: financesTwo.plan.accounts.find((x) => x.id === a.id)?.whose })) } } }, run: async (page) => {
+      if (phone) await page.setViewportSize({ width: 390, height: 844 });
+      const found = new Map();
+      const look = async (at) => {
+        const left = await page.evaluate(() => {
+          const said = [document.title];
+          for (const el of [document.body, ...document.body.querySelectorAll('*')]) {
+            if (!el.checkVisibility?.() || el.closest('script, style')) continue;
+            // Not money: a chart's range (3M is three months), and this computer's version.
+            if (el.closest('[role=radio]') && /^\d+[MY]$/.test(el.textContent.trim())) continue;
+            for (const k of ['aria-label', 'title', 'aria-valuetext', 'aria-description', 'placeholder', 'data-label']) if (el.hasAttribute(k)) said.push(el.getAttribute(k));
+            if (el.matches('input:not([type=date], [type=checkbox], [type=radio], [type=file])')) said.push(el.value);
+            const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join('').trim();
+            if (own) said.push(own);
+          }
+          const amount = /[$€£]\s?[−-]?\d|\d{1,3}(,\d{3})+|(?<![\d.])\d+\.\d\d(?![\d%])|(?<![\w.])\d+(\.\d+)?[kKM]\b/;
+          return [...new Set(said.filter((t) => amount.test(t) && !/^(macOS|Windows|Linux) [\d.]+ · [\d.]+$/.test(t)))].slice(0, 8);
+        });
+        for (const t of left) if (!found.has(t)) found.set(t, at);
+      };
+      for (const tab of ['Dashboard', 'Transactions', 'Budgets', 'Recurring', 'Calendar', 'Pay', 'Goals', 'Accounts', 'Net worth', 'Investments', 'Collection', 'Reports']) {
+        await finTab(page, tab, { timeout: 5000 });
+        await page.waitForTimeout(120);
+        await look(tab);
+        const charts = page.locator('#finRoot svg:not(.spark)');
+        for (let i = 0, n = await charts.count(); i < n; i++) {
+          const box = await charts.nth(i).boundingBox();
+          if (!box || box.width < 150 || box.height < 60) continue;
+          await charts.nth(i).scrollIntoViewIfNeeded();
+          const at = await charts.nth(i).boundingBox();
+          await page.mouse.move(at.x + at.width * 0.6, at.y + at.height * 0.5);
+          await page.waitForTimeout(60);
+          await look(`${tab}, a chart's hover`);
+        }
+      }
+      await finTab(page, 'Accounts');
+      await page.click('#finRoot .fx-acctgroup .rowopen');
+      await page.waitForTimeout(120);
+      await look('an account');
+      if (found.size) throw new Error([...found].map(([t, at]) => `${at}: “${t.slice(0, 90)}”`).join(' | '));
+    } })),
 ];

@@ -428,6 +428,26 @@ export const financesTransactionsSmokes = [
     await page.selectOption('.fx-reportsum select[aria-label="Tag"]', '');
     await page.waitForSelector('.fx-reportsum h2:text-is("Reports")', { timeout: 5000 });
   } },
+  // A transaction's document in Paperless: its link or number kept as the number, opened at this homelab's own Paperless.
+  { name: 'Finances: a transaction opens its document in Paperless', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.click('.fx-txday li:has-text("Costco") button');
+    const more = page.locator('#finSheet button:text-is("More details")');
+    if (await more.count()) await more.click();
+    const doc = page.locator('#finSheet .fx-paperless input');
+    await doc.fill('the receipt');
+    await page.click('#finSheet .finactions button:text-is("Save")');
+    await page.waitForSelector('#finSheet [role=alert]:has-text("Paperless")', { timeout: 5000 });
+    if (await page.locator('#finSheet .fx-paperless button').count()) throw new Error('Open shows with no document');
+    await doc.fill('https://paperless.example.test/documents/123/details');
+    await page.click('#finSheet .fx-paperless button:text-is("Open")');
+    const at = await page.evaluate(() => window.__MOCK.opened);
+    if (!/\/documents\/123\/details$/.test(at || '')) throw new Error(`opened ${at}`);
+    await page.click('#finSheet .finactions button:text-is("Save")');
+    await page.waitForFunction(() => window.__MOCK.ledger?.transactions?.some((x) => x.paperless), null, { timeout: 5000 });
+    const t = (await page.evaluate(() => window.__MOCK.ledger)).transactions.find((x) => x.payee === 'Costco' && x.paperless);
+    if (t?.paperless !== 123) throw new Error(`saved ${JSON.stringify(t)}`);
+  } },
   // A receipt: a photo made smaller here and kept at once, shown in the form, saved by its name, read back, and removed.
   { name: 'Finances: a receipt kept with a transaction', screen: 'finances', run: async (page) => {
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');

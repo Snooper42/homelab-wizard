@@ -5,6 +5,7 @@ import { Spark } from '../Spark';
 import { Amount } from './ui/Amount';
 import { Widget } from './ui/Widget';
 import { AcctMark, Mark } from './Mark';
+import { useWhose } from './whose';
 import { ago } from './Worth';
 import { staleDays, updatedOn } from './widgets/Worth';
 import { balanceSeries, grouped, wantsUpdate, worthOf } from './model';
@@ -21,8 +22,8 @@ export interface AccountsProps {
   open: (id: string) => void;
   /** Add an account; none on a phone allowed only to look. */
   add?: () => void;
-  /** Under the list: every account paycheck by paycheck. */
-  ahead?: ComponentChildren;
+  /** Under the list: the accounts shown, paycheck by paycheck. */
+  ahead?: (shown: finance.View) => ComponentChildren;
   /** Types one account's balance in again (its Update); none on a phone allowed only to look. */
   update?: (id: string) => void;
 }
@@ -30,8 +31,9 @@ export interface AccountsProps {
 /** Every account, in the sidebar's groups: its balance, when it was updated (in yellow once over a month), and its last
  * 90 days as a line; a click opens its page. */
 export function AccountsPage({ v, ledger, open, add, ahead, update }: AccountsProps) {
-  const list = grouped(v);
-  if (!list.length) {
+  const { shown, picker } = useWhose(v);
+  const list = grouped(shown);
+  if (!v.plan.accounts?.length) {
     return <div class="fin fx-accounts"><div class="fx-board"><Widget title="Accounts" span="all" kind="finstart">
       {add ? <Rows kind="fx-rows"><Row lead={<Mark kind="checking" name="Accounts" />} title="Bank accounts, cards, and investments" end={<button class="small" onClick={add}>Add an account</button>} /></Rows>
         : <Empty>No accounts typed in yet.</Empty>}
@@ -40,13 +42,15 @@ export function AccountsPage({ v, ledger, open, add, ahead, update }: AccountsPr
   const all = ledger?.transactions || [];
   return (
     <div class="fin fx-accounts">
+      {picker}
       <div class="fx-board">
+        {!list.length && <Widget title="Accounts" span="all"><Empty>None here.</Empty></Widget>}
         {list.map((g) => (
           <Widget key={g.key} title={<>{g.name} <span class="fx-sub"><Amount value={Math.abs(g.total)} form="whole" /></span></>} span="all" kind="fx-acctgroup">
             <Rows kind="fx-rows">{g.accounts.map((a) => <AccountRow key={a.id} v={v} a={a} all={all} open={open} update={update} />)}</Rows>
           </Widget>
         ))}
-        {ahead}
+        {ahead?.(shown)}
       </div>
     </div>
   );

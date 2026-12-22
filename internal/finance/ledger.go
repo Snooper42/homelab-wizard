@@ -67,6 +67,9 @@ type Transaction struct {
 	// Receipt is the picture or PDF kept with it, by its file's name in
 	// data/finance-receipts/ (SaveReceipt).
 	Receipt string `json:"receipt,omitempty"`
+	// Paperless is its document in Paperless-ngx, by the document's number
+	// there; never an address, which can change.
+	Paperless int `json:"paperless,omitempty"`
 	// Review is one brought in from a bank's file that the household has
 	// not looked over yet: it waits under To review until its category is
 	// taken or fixed.
@@ -178,6 +181,9 @@ func CleanLedger(l Ledger, p Plan) (Ledger, error) {
 		}
 		if t.Receipt = strings.TrimSpace(t.Receipt); t.Receipt != "" && !receiptName.MatchString(t.Receipt) {
 			return l, fmt.Errorf("%s: no receipt %q", what, t.Receipt)
+		}
+		if t.Paperless < 0 {
+			return l, fmt.Errorf("%s: no Paperless document %d", what, t.Paperless)
 		}
 		if !accounts[t.Account] {
 			return l, fmt.Errorf("%s: no account %q", what, t.Account)
