@@ -384,7 +384,7 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
       {back && <Crumbs trail={[{ label: back.label, go: back.go }]} here="Transactions" />}
       <div class="fx-board">
         {summary && <ThisMonthWidget v={v} ledger={ledger} />}
-        {saveLedger && <ReviewWidget v={v} L={L} ledger={ledger} save={saveLedger} keep={keep} />}
+        {saveLedger && <ReviewWidget v={v} L={L} ledger={ledger} save={saveLedger} keep={keep} open={edit && ((id) => edit('transaction', id))} />}
         {saveLedger && <ToCheckBar v={v} L={L} ledger={ledger} save={saveLedger} />}
         {summary && <BudgetsWidget v={v} edit={edit ? () => edit('budgets') : undefined} show={(c, m) => { setCategory(c); setMonthPick(m || ''); setQ(''); setAccount(''); setWay(''); setTag(''); setBare(false); document.querySelector('.fx-transactions')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); }} />}
         <Widget title={filtered ? `${plural(shown.length, 'transaction')} of ${all.length}` : 'Transactions'} span="all" kind={'fx-transactions' + (picking ? ' fx-txpicking' : '') + (shown.some((t) => t.payment && L.payment[t.payment]) ? '' : ' fx-txnolinks')}

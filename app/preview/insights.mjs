@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const out = await build({ stdin: { contents: `export { insights } from './web/src/finances/insights';`, resolveDir: root, loader: 'ts' }, bundle: true, format: 'esm', write: false, logLevel: 'warning', platform: 'neutral', mainFields: ['module', 'main'] });
+const out = await build({ stdin: { contents: `export { insights, largeCharges } from './web/src/finances/insights';`, resolveDir: root, loader: 'ts' }, bundle: true, format: 'esm', write: false, logLevel: 'warning', platform: 'neutral', mainFields: ['module', 'main'] });
 const m = await import('data:text/javascript;base64,' + Buffer.from(out.outputFiles[0].text).toString('base64'));
 let failed = 0;
 const same = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) { console.error(`insights: ${what}: ${JSON.stringify(got)}, not ${JSON.stringify(want)}`); failed++; } };
@@ -42,6 +42,14 @@ same('a price that went up', m.insights([...base, tx('2026-12-08', -17.99, 'NETF
   [{ kind: 'rise', name: 'Netflix', amount: 17.99, usual: 15.99, date: '2026-12-08', category: 'Subscriptions' }, { kind: 'category', name: 'Eating out', amount: 410, usual: 300 }]);
 // Twice the price is no price rise but one charge well over the usual.
 same('a regular charge at twice its price', m.insights([...base, tx('2026-12-08', -31.98, 'NETFLIX.COM', 'Subscriptions')], [], today).map((i) => i.kind), []);
+
+// To review: a charge well over its payee's usual says the usual; one from a new payee is large among a year of others.
+const big = tx('2026-12-11', -160, 'Verizon', 'Utilities', { id: 'big', review: true }), fine = tx('2026-12-11', -101, 'Verizon', 'Utilities', { id: 'fine', review: true });
+same('large for the payee', [...m.largeCharges([...base, big, fine], new Set(['big', 'fine']))], [['big', 100]]);
+const year = Array.from({ length: 60 }, (_, i) => tx(`2026-0${1 + (i % 9)}-11`, -10 - i, 'Shop ' + i, 'Shopping'));
+const sofa = tx('2026-12-10', -900, 'Sofa World', '', { id: 'sofa' }), lamp = tx('2026-12-10', -30, 'Lamp World', '', { id: 'lamp' });
+same('large from someone new', [...m.largeCharges([...year, sofa, lamp], new Set(['sofa', 'lamp']))], [['sofa', 0]]);
+same('too few to say what is large', [...m.largeCharges([...year.slice(0, 10), sofa], new Set(['sofa']))], []);
 
 // 4. The phone at $160 against its usual ~$100: well over, and listed once (not Utilities too, which it alone put over).
 same('a charge well over its usual', m.insights([...base, tx('2026-12-11', -160, 'Verizon', 'Utilities')], [], today),

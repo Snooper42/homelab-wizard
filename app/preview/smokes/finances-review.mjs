@@ -20,6 +20,21 @@ export const financesReviewSmokes = [
     // Netflix's $15.49 nine days from its day, by a name saying nothing of it: too small to link by the cents alone that far off.
     if (await page.$('#finSheet .importlist li:has-text("Acme") :text("Looks like")')) throw new Error('a small amount linked far from its day');
   } },
+  // What needs a look most is first: a charge well over its payee's usual (said), then one with no category; Edit splits it.
+  { name: 'Finances: To review starts with a large charge, then the uncategorized, and Edit opens one', screen: 'finances', mock: { ledger: { rev: 'r1', transactions: [
+    ...['07', '08', '09'].map((m) => ({ id: 'v' + m, date: `2026-${m}-11`, account: 'chk', amount: -100, payee: 'Verizon', category: 'Utilities' })),
+    { id: 'plain', date: '2026-10-30', account: 'chk', amount: -12, payee: 'Costco', category: 'Groceries', review: true },
+    { id: 'bare', date: '2026-10-29', account: 'chk', amount: -20, payee: 'Corner Shop', review: true },
+    { id: 'big', date: '2026-10-28', account: 'chk', amount: -260, payee: 'Verizon', category: 'Utilities', review: true }] } }, run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.waitForSelector('.fx-review h2:text-is("3 to review")', { timeout: 5000 });
+    const order = await page.$$eval('.fx-review li .grow > strong', (xs) => xs.map((x) => x.textContent));
+    if (order.join() !== 'Verizon,Corner Shop,Costco') throw new Error('the order: ' + order);
+    const usual = await page.$$eval('.fx-review li .warn', (xs) => xs.map((x) => x.textContent));
+    if (usual.join() !== 'Usually $100.00') throw new Error('what is usual: ' + usual);
+    await page.click('.fx-review button[aria-label^="Edit Verizon"]');
+    await page.waitForSelector('#finSheet button:text-is("Split it")', { timeout: 5000 });
+  } },
   // What a bank's file brings in waits under To review (F11): ✓ takes its category, another picked from its tag fixes it (the
   // row stays, done), and Always ticked in the tag's menu makes a Rule; one typed in by hand never waits.
   { name: 'Finances: what a bank\'s file brings in waits to be reviewed, one click takes or fixes it, Always makes a rule', screen: 'finances', run: async (page) => {

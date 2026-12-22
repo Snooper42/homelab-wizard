@@ -83,3 +83,28 @@ export function insights(txs: finance.Transaction[], cats: finance.Category[], t
 }
 
 const round = (n: number) => Math.round(n * 100) / 100;
+
+/** How many charges tell what is large for this household when a payee is new, and the least that is. */
+const enough = 40, largest = 100;
+
+/** Of the charges given, by id, those unusually large: well over the payee's own usual (which is said), or, from a payee
+ *  hardly seen before, among the largest one in twenty of the last year's (0: it has no usual). */
+export function largeCharges(txs: finance.Transaction[], ids: Set<string>): Map<string, number> {
+  const out = new Map<string, number>();
+  const spends = txs.filter((t) => t.amount < 0 && !t.to && !t.payment);
+  for (const t of spends) {
+    if (!ids.has(t.id)) continue;
+    const since = day(new Date(parseDay(t.date).getTime() - back * 864e5)), now = -t.amount;
+    const before = spends.filter((u) => u !== t && !ids.has(u.id) && u.date <= t.date && u.date >= since);
+    const key = cleanPayee(t.payee || '').toLowerCase();
+    const was = key ? before.filter((u) => cleanPayee(u.payee || '').toLowerCase() === key).map((u) => -u.amount) : [];
+    if (was.length >= earlier) {
+      const usual = median(was);
+      if (now >= usual * 1.5 && now - usual >= 25) out.set(t.id, round(usual));
+    } else if (now >= largest && before.length >= enough) {
+      const all = before.map((u) => -u.amount).sort((a, b) => a - b);
+      if (now >= all[Math.floor(all.length * 0.95)]) out.set(t.id, 0);
+    }
+  }
+  return out;
+}
