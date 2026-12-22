@@ -11,6 +11,51 @@ import { assertCleanLayout, popupsWhole } from '../fixtures/layout.mjs';
 import { mirrorSmokes } from '../fixtures/mirror.mjs';
 
 export const shellSmokes = [
+  // The owner (Dec 22): a small calculator, out of the way until asked for, on any page.
+  { name: 'The calculator opens from the sidebar and with =, adds up by key and by mouse, keeps its sum, and closes', screen: 'status', run: async (page) => {
+    if (await page.locator('.calc').count()) throw new Error('open before it was asked for');
+    // Its button is at the end of Settings' row, clear of its icon and name.
+    const [button, words] = await page.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector('nav button[data-screen="settings"] > span')); return [document.querySelector('nav .calcopen').getBoundingClientRect(), r.getBoundingClientRect()].map((b) => ({ x: b.x, r: b.right, mid: b.y + b.height / 2 })); });
+    if (button.x < words.r + 8 || Math.abs(button.mid - words.mid) > 3) throw new Error(`its button ${JSON.stringify(button)}, Settings ${JSON.stringify(words)}`);
+    await page.click('nav .calcopen', { timeout: 5000 });
+    await page.waitForSelector('.calc', { timeout: 5000 });
+    const answer = async () => (await page.textContent('.calc .calcanswer')).trim();
+    await page.keyboard.type('12.50+30*2');
+    if ((await answer()) !== '72.5') throw new Error('typed: ' + await answer());
+    await page.keyboard.press('Enter');
+    for (const k of ['Divide', '2', 'Equals']) await page.click(`.calckeys button[aria-label="${k}"]`);
+    if ((await answer()) !== '36.25') throw new Error('pressed: ' + await answer());
+    await page.click('.calc .calcanswer');
+    await page.waitForSelector('.calccopied:text-is("Copied")', { timeout: 5000 });
+    // Not over the page's own typing: the apps' search doesn't take its keys.
+    if (await page.evaluate(() => document.querySelector('#statusFind')?.value)) throw new Error('its keys went to the apps’ search');
+    const box = await page.locator('.calc').boundingBox(), view = page.viewportSize();
+    if (box.width > 240 || box.x + box.width > view.width || box.y + box.height > view.height) throw new Error('not small, or not whole: ' + JSON.stringify(box));
+    if (process.env.SMOKE_SHOTS) { mkdirSync(process.env.SMOKE_SHOTS, { recursive: true }); await page.screenshot({ path: join(process.env.SMOKE_SHOTS, `calc-${await page.evaluate(() => document.documentElement.dataset.theme || 'light')}.png`) }); }
+    // Moved by its top edge, and never off the window.
+    await page.mouse.move(box.x + 40, box.y + 10); await page.mouse.down(); await page.mouse.move(-300, 200, { steps: 4 }); await page.mouse.up();
+    const at = await page.locator('.calc').boundingBox();
+    if (Math.round(at.x) !== 0) throw new Error('moved to ' + JSON.stringify(at));
+    await page.click('nav button[data-screen="finances"]');
+    if (!(await page.locator('.calc').count())) throw new Error('another page closed it');
+    await page.locator('.calc').press('Escape');
+    if (await page.locator('.calc').count()) throw new Error('Escape left it open');
+    // = opens it again, its sum kept; not while something is typed.
+    await page.keyboard.press('=');
+    await page.waitForSelector('.calc', { timeout: 5000 });
+    if ((await answer()) !== '36.25') throw new Error('not kept: ' + await answer());
+    await page.click('.calcclose');
+    await page.click('nav button[data-screen="status"]');
+    await page.focus('#statusFind'); await page.keyboard.press('=');
+    if (await page.locator('.calc').count()) throw new Error('= in a field opened it');
+  } },
+  { name: 'The phone: the calculator opens from Finances, above the tabs, with room for a thumb', screen: 'finances', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
+    await page.click('#finances .calcopen', { timeout: 5000 });
+    const box = await page.locator('.calc').boundingBox(), tabs = await page.locator('nav[aria-label="Screens"]').boundingBox(), key = await page.locator('.calckeys button').first().boundingBox();
+    if (box.x < 0 || box.x + box.width > page.viewportSize().width || box.y + box.height > tabs.y) throw new Error(`the calculator ${JSON.stringify(box)}, the tabs ${JSON.stringify(tabs)}`);
+    if (key.height < 44) throw new Error('a key ' + key.height + ' high');
+    if (process.env.SMOKE_SHOTS) { mkdirSync(process.env.SMOKE_SHOTS, { recursive: true }); await page.screenshot({ path: join(process.env.SMOKE_SHOTS, `calc-phone-${await page.evaluate(() => document.documentElement.dataset.theme || 'light')}.png`) }); }
+  } },
   // The owner (Dec 19): the background job's card flipped between a big white card and a small grey one while Update all
   // ran, hidden. One look and size now, hovered or not, ticking or done; a hover only tints it; no "Show it" tooltip.
   { name: "The background job's card keeps one size and look while it runs, hovered or not, and once done", screen: 'status',

@@ -78,3 +78,30 @@ html.side-right.islands.os-mac main { padding-top:44px; --main-top:44px; }
   #sideEdit .siderow.held { background:color-mix(in srgb, var(--text) 24%, var(--panel)); }
   #sideEditFoot .seg button.on { background:color-mix(in srgb, var(--text) 20%, var(--panel)); }
 }
+/* The calculator: its button at the end of Settings' row in the sidebar (shown on hover, as the sidebar's Edit is), and its
+   small panel in the corner, over any page and under any sheet. */
+html nav > #calcOpen { grid-column:1 / -1; justify-self:end; align-self:end; width:28px; height:0; z-index:3; }
+nav #calcOpen .calcopen { position:relative; top:-33px; display:grid; place-items:center; width:28px; height:28px; margin:0; padding:0; border-radius:7px; color:var(--muted); }
+nav #calcOpen .calcopen:hover { background:color-mix(in srgb, var(--muted) 18%, transparent); color:var(--text); }
+nav #calcOpen .calcopen .icon { width:16px; height:16px; margin:0; padding:0; background:none; box-shadow:none; color:inherit; stroke-width:1.8; }
+nav #calcOpen .calcopen:focus-visible { outline:2px solid var(--accent); outline-offset:-1px; }
+html.companion #calcOpen, html.side-editing #calcOpen { display:none; }
+@container window (max-width: 700px) { #calcOpen { display:none; } }
+.calcopen.btn .icon { margin:0; }
+.calc { position:fixed; right:18px; bottom:18px; z-index:40; box-sizing:border-box; width:216px; padding:0 10px 10px; border:1px solid var(--line-strong); border-radius:14px; background:var(--panel); color:var(--text); box-shadow:0 12px 32px var(--shade-18); outline:none; }
+.calctop { display:flex; align-items:center; justify-content:center; position:relative; height:24px; cursor:grab; touch-action:none; }
+.calctop:active { cursor:grabbing; }
+.calctop > span { width:32px; height:4px; border-radius:2px; background:var(--line-strong); }
+.calctop .calcclose { position:absolute; right:-6px; top:2px; width:22px; height:22px; padding:0; border:0; border-radius:6px; background:none; color:var(--muted); font-size:16px; line-height:1; cursor:pointer; }
+.calctop .calcclose:hover { background:var(--sunken); color:var(--text); }
+.calcsum { min-height:18px; padding:0 6px; color:var(--muted); font-size:12px; line-height:18px; text-align:right; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+.calc .calcanswer { display:block; width:100%; padding:2px 6px; border:0; border-radius:8px; background:none; color:var(--text); font-size:24px; font-weight:600; line-height:1.3; text-align:right; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; cursor:pointer; }
+.calc .calcanswer:hover { background:var(--sunken); }
+.calccopied { display:block; height:14px; padding:0 6px; color:var(--ok); font-size:11px; line-height:14px; text-align:right; }
+.calckeys { display:grid; grid-template-columns:repeat(4, 1fr); gap:5px; margin-top:4px; }
+.calckeys button { height:36px; padding:0; border:0; border-radius:9px; background:var(--sunken); color:var(--text); font-size:16px; font-variant-numeric:tabular-nums; cursor:pointer; }
+.calckeys button:hover { background:color-mix(in srgb, var(--text) 12%, var(--sunken)); }
+.calckeys button.op { color:var(--link); font-weight:600; }
+.calckeys button.eq { grid-column:span 2; background:var(--primary); color:var(--primary-text); font-weight:600; }
+.calc :is(.calcanswer, .calcclose, .calckeys button):focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+@media (max-width: 700px) { html.companion .calc { right:12px; bottom:calc(76px + env(safe-area-inset-bottom)); width:248px; } html.companion .calckeys button { height:44px; } html.companion .calctop { height:32px; } html.companion .calctop .calcclose { width:32px; height:32px; top:0; } }

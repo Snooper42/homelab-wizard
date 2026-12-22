@@ -5,6 +5,7 @@ import { here, navigate, reloadScreen } from '../app';
 import { sendTo, targetsFor } from '../phone/send';
 import { $, isMac, mod, onPhone } from '../core';
 import { openShortcuts } from './Shortcuts';
+import { toggleCalculator } from '../parts/Calculator';
 
 export interface Command {
   id: string;
@@ -73,6 +74,7 @@ export function commands(): Command[] {
   const add = (c: Command) => list.push(c);
   // The commands used now and then.
   add({ id: 'reload', label: 'Check again', hint: mod + 'R', also: 'reload refresh', run: () => reloadScreen() });
+  add({ id: 'calculator', label: 'Calculator', hint: '=', also: 'calc sum add up maths', run: () => { setTimeout(toggleCalculator); } });
   if (!phone) {
     add({ id: 'checknow', label: 'Check now', also: 'run every check refresh sync watchdog', run: onStatus(() => $('checkNow').click()) });
     add({ id: 'updateall', label: 'Update all apps', also: 'upgrade everything', run: onStatus(() => $('updateAll').click()) });

@@ -767,6 +767,17 @@ export const financesTransactionsSmokes = [
     await page.waitForSelector('.fx-payments', { timeout: 5000 });
     if (await page.$('.fx-found')) throw new Error('a phone allowed only to look is offered to add a payment');
   } },
+  // A sum typed as an amount is worked out as it is saved: 12.50+30 is $42.50, not $12.50 or $1,250.30.
+  { name: 'Finances: a sum typed as an amount is worked out', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Transactions');
+    await finAdd(page, 'Add a transaction');
+    await page.fill('#finSheet label:has-text("Amount") input', '12.50+30', { timeout: 5000 });
+    await page.fill('#finSheet label:has-text("Paid to") input', 'Corner Bakery');
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const kept = await page.evaluate(() => window.__MOCK.ledgerSaved?.at(-1)?.transactions.find((t) => t.payee === 'Corner Bakery')?.amount);
+    if (kept !== -42.5) throw new Error('kept ' + kept);
+  } },
   { name: 'Finances: add, change, and delete a transaction', screen: 'finances', run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });
     await finAdd(page, 'Add a transaction');
