@@ -111,10 +111,10 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0098 | Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0099 | The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0100 | TV's missing episodes, one row a show, not yet seen with the real Mac's Sonarr | Low | MERGED |
-| ISSUE-0108 | Settings › Devices, Setup and Backups › Skipped: a line a row, not yet seen on a real Mac | Low | MERGED |
-| ISSUE-0109 | Calibre-Web Automated in Calibre-Web's place: the move, the ingest folder and Send to Kindle not yet run on a real Mac | High | MERGED |
-| ISSUE-0107 | Jellyfin installing itself from the Welcome, and a new Mac set up from zero, not yet seen on a real Mac | Medium | MERGED |
-| ISSUE-0106 | An app's Store page: the install over its header, and Install for an app that runs | Low | MERGED |
+| ISSUE-0108 | Settings › Devices, Setup and Backups › Skipped: a line a row, not yet seen on a real Mac | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0109 | Calibre-Web Automated in Calibre-Web's place: the move, the ingest folder and Send to Kindle not yet run on a real Mac | High | READY FOR MAC VERIFICATION |
+| ISSUE-0107 | Jellyfin installing itself from the Welcome, and a new Mac set up from zero, not yet seen on a real Mac | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0106 | An app's Store page: the install over its header, and Install for an app that runs | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0111 | The iPhone app's Home cards and hidden amounts, level with the Mac's, not yet seen on the real iPhone | Low | MERGED |
 | ISSUE-0112 | Update apps and Fix it while they run and once done, and Fix it's disk row, not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0110 | The sidebar customized in place, and on the right, not yet tried in the real Mac app | Low | READY FOR MAC VERIFICATION |
@@ -361,7 +361,7 @@ The inbox took each folder directly in downloads for one download, the apps' own
 
 The app is `crocodilestick/calibre-web-automated` on Calibre-Web's data. Proven against a fake `docker`: both databases are copied and checked before the first start, a library that can't be copied leaves the old app running, and a rollback starts the earlier image. Not proven: the image itself on Apple silicon, that people and shelves carry over, that a dropped book is added from a folder shared by OrbStack, that a new install with no `app.db` starts, and that mail set from `.env` sends.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** `./homelab update calibre-web`; sign in as before and find the same shelves; copy one EPUB into `data/appdata/calibre-web-ingest` and find it in the library within a few minutes; `ls recovery-staging/calibre-web-before-automated` lists `app.db` and `metadata.db`; Connect apps says *Send to Kindle* is done, and a book sent arrives.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.69.0):** `./homelab update calibre-web`; sign in as before and find the same shelves; copy one EPUB into `data/appdata/calibre-web-ingest` and find it in the library within a few minutes; `ls recovery-staging/calibre-web-before-automated` lists `app.db` and `metadata.db`; Connect apps says *Send to Kindle* is done, and a book sent arrives.
 
 ---
 
@@ -369,7 +369,7 @@ The app is `crocodilestick/calibre-web-automated` on Calibre-Web's data. Proven 
 
 Each device said what it may do twice, in words and in its pop-ups, and pairing was one crowded line that wrapped. Now a device says when it was last seen, its pop-ups say the rest, and *Add a device* has a row each for Name, Can make changes and Finances (`web/src/settings/Phones.tsx`). A Setup step is its name and its button, with why behind the chevron (`web/src/setup/Checklist.tsx`). Backups › Skipped has a line an app.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** Settings › Devices: no device says *Can make changes* under its name. Turn on **Can make changes** under *Add a device*, press **Pair a phone** and pair one: it pairs, and its pop-up says *Can make changes*. Settings › Setup: each step is one line, and its chevron opens why.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.69.0):** Settings › Devices: no device says *Can make changes* under its name. Turn on **Can make changes** under *Add a device*, press **Pair a phone** and pair one: it pairs, and its pop-up says *Can make changes*. Settings › Setup: each step is one line, and its chevron opens why.
 
 ---
 
@@ -379,7 +379,7 @@ The Welcome's *Movies and TV* is Jellyfin, which runs on the Mac itself, so Star
 
 The Welcome also says why a start stopped, in the page (`#welcomeReason`), not in a toast that goes; and in dark a picked card keeps its outline under the pointer.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** [A new Mac, from zero](<Runbooks.md#a-new-mac-from-zero>), which also covers ISSUE-0048.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.68.8):** [A new Mac, from zero](<Runbooks.md#a-new-mac-from-zero>), which also covers ISSUE-0048.
 
 ---
 
@@ -387,7 +387,7 @@ The Welcome also says why a start stopped, in the page (`#welcomeReason`), not i
 
 An install under way kept its bar in Install's corner, against the category and *Before you install*; now it's a card of its own under the header (`dressInstall` in `web/src/screens/choose.ts`, one class in place of nine `:has()` chains). Install reads **Open** once the app runs, **Start** when it's stopped. The page's words are short, with commands and settings under *Setting it up* (`web/src/choose/InstallSheet.tsx`).
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** open Home › All apps › Open WebUI: nothing sits over the name or *Before you install*, and no *example.com* or *TAILSCALE_HOST* shows. Install it: the bar is on its own card. Press Done, then go forward again: the button says *Open* and opens its tailnet address.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.68.7):** open Home › All apps › Open WebUI: nothing sits over the name or *Before you install*, and no *example.com* or *TAILSCALE_HOST* shows. Install it: the bar is on its own card. Press Done, then go forward again: the button says *Open* and opens its tailnet address.
 
 ---
 
