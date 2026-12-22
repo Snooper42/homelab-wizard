@@ -96,6 +96,7 @@ x-homelab-native:
     subdomain: jellyfin
     port: 8096
     install: brew install --cask jellyfin
+    download: https://jellyfin.org/downloads/server
     install_linux: see https://jellyfin.org/downloads/server (it can use the GPU directly)
     install_windows: see https://jellyfin.org/downloads/server (the Windows installer, which can use the GPU directly)
     phone: Jellyfin, or Swiftfin on iPhone

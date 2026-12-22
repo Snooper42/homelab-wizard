@@ -312,7 +312,8 @@ type Identity struct {
 	UID, GID int
 	TimeZone string
 	// Media replaces the template's Mac media drive (/Volumes/Media) in a
-	// new .env: a Media folder in the home folder off the Mac, "" on it.
+	// new .env: a Media folder in the home folder off the Mac, and on a Mac
+	// with no such drive (domain.HostIdentity); "" keeps the drive.
 	Media string
 	// DNSBind is where AdGuard Home's DNS listens (ADGUARD_DNS_BIND_IP):
 	// this machine's address when systemd-resolved holds 127.0.0.53:53,

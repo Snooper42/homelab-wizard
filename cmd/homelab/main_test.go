@@ -22,6 +22,7 @@ func TestMain(m *testing.M) {
 		return
 	}
 	cli.NewProber = func() ports.Prober { return clitest.FreePorts{} }
+	cli.Brew = func() string { return "" } // never a real install on the Mac running the tests
 	cli.DesktopNotify = func(context.Context, string, string) error { return nil }
 	carecmd.InstallJobs = func(context.Context, *carecmd.Cmd) error { return nil }
 	releases.API = "http://127.0.0.1:1" // never GitHub

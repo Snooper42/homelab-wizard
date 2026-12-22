@@ -2,7 +2,7 @@ package install
 
 import (
 	"context"
-	"github.com/Snooper42/homelab-wizard/internal/host"
+	"errors"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -14,6 +14,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/compose"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
+	"github.com/Snooper42/homelab-wizard/internal/host"
 	"github.com/Snooper42/homelab-wizard/internal/ports"
 	"github.com/Snooper42/homelab-wizard/internal/selector"
 )
@@ -219,7 +220,7 @@ func TestNativeAppsAreNotInstalled(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for goos, want := range map[string]string{"darwin": "on this Mac, so you install it yourself: brew install --cask jellyfin", "linux": "on this machine, so you install it yourself: see https://jellyfin.org", "windows": "on this PC, so you install it yourself: see https://jellyfin.org"} {
+	for goos, want := range map[string]string{"darwin": "on this Mac, so you install it yourself: see https://jellyfin.org/downloads/server", "linux": "on this machine, so you install it yourself: see https://jellyfin.org", "windows": "on this PC, so you install it yourself: see https://jellyfin.org"} {
 		in.Host = host.For(goos)
 		plan, err := Build(in, sel)
 		if err != nil {
@@ -245,6 +246,75 @@ func TestNativeAppsAreNotInstalled(t *testing.T) {
 		if len(plan.Start) != 0 || !strings.HasPrefix(plan.Skips[0].Reason, c.want) {
 			t.Errorf("installed %v, up %v: %+v", c.installed, c.up, plan.Skips)
 		}
+	}
+}
+
+// namedRunner is the fake Docker, noting each streamed command's name too.
+type namedRunner struct {
+	*docker.FakeRunner
+	ran  []string
+	fail string // the command that fails
+}
+
+func (r *namedRunner) Stream(ctx context.Context, dir, name string, args ...string) error {
+	line := strings.Join(append([]string{name}, args...), " ")
+	r.ran = append(r.ran, line)
+	if r.fail != "" && strings.HasPrefix(line, r.fail) {
+		return errors.New("no network")
+	}
+	return r.FakeRunner.Stream(ctx, dir, name, args...)
+}
+
+// On a Mac with Homebrew, Jellyfin installs with the rest and opens, after
+// the containers; where it is already, or without Homebrew, it doesn't.
+func TestHomebrewInstallsANativeApp(t *testing.T) {
+	const brew = "/opt/homebrew/bin/brew"
+	in, _, _ := fixture(t, nil, "MEDIA_ROOT="+t.TempDir())
+	envPath := in.EnvFile
+	in.Host, in.Brew = host.For("darwin"), brew
+	sel, err := selector.Resolve(in.Catalog, []string{"jellyfin", "navidrome"}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	saved := NativeState
+	t.Cleanup(func() { NativeState = saved })
+	here := false
+	NativeState = func(*compose.Native) (bool, bool) { return here, false }
+
+	plan, err := Build(in, sel)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ids(plan.Native) != "jellyfin" || len(plan.Skips) != 0 || ids(plan.Installs()) != ids(plan.Start)+",jellyfin" {
+		t.Fatalf("native %s, installs %s, skips %+v", ids(plan.Native), ids(plan.Installs()), plan.Skips)
+	}
+	run := &namedRunner{FakeRunner: &docker.FakeRunner{}}
+	var last Event
+	if err := ApplyWithProgress(context.Background(), plan, &docker.Client{Runner: run}, in.Catalog, envPath, func(ev Event) { last = ev }); err != nil {
+		t.Fatal(err)
+	}
+	n := len(run.ran)
+	if n < 3 || !strings.Contains(run.ran[0], "up --detach --no-recreate navidrome") || run.ran[n-2] != brew+" install --cask jellyfin" || run.ran[n-1] != "open -g -a Jellyfin" {
+		t.Errorf("ran %q", run.ran)
+	}
+	if last.Name != "start" || !last.Done || last.Step != last.Steps || !slices.Equal(last.Apps, []string{"jellyfin"}) {
+		t.Errorf("last step: %+v", last)
+	}
+
+	// A download that fails says which app, and opens nothing.
+	run = &namedRunner{FakeRunner: &docker.FakeRunner{}, fail: brew}
+	err = Apply(context.Background(), plan, &docker.Client{Runner: run}, in.Catalog, envPath)
+	if err == nil || !strings.Contains(err.Error(), "installing Jellyfin") || strings.Contains(strings.Join(run.ran, "\n"), "open ") {
+		t.Errorf("a failed download: %v, ran %q", err, run.ran)
+	}
+
+	here = true
+	if plan, err = Build(in, sel); err != nil || len(plan.Native) != 0 {
+		t.Errorf("already on this Mac: native %s, %v", ids(plan.Native), err)
+	}
+	here, in.Host = false, host.For("linux")
+	if plan, err = Build(in, sel); err != nil || len(plan.Native) != 0 {
+		t.Errorf("on Linux: native %s, %v", ids(plan.Native), err)
 	}
 }
 

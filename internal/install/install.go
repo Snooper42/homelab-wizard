@@ -35,8 +35,11 @@ type Skip struct {
 
 // Plan is everything an install will do.
 type Plan struct {
-	Selection  *selector.Selection
-	Start      []*catalog.App
+	Selection *selector.Selection
+	Start     []*catalog.App
+	// Native are the apps that run on the machine itself and that Homebrew
+	// installs here (Jellyfin on a Mac); one already here is a skip.
+	Native     []*catalog.App
 	Skips      []Skip
 	Ports      *ports.Plan
 	EnvChanges []envfile.Change
@@ -53,6 +56,8 @@ type Plan struct {
 	// Memory is what every app running after the install uses, against
 	// the room this machine has for them, in MB (Room 0: not known).
 	Memory Memory
+
+	brew string
 }
 
 // Memory is the plan's memory check.
@@ -97,6 +102,9 @@ type Inputs struct {
 	Set map[string]string
 	// Host is the machine the apps run on; the zero value means this one.
 	Host host.Profile
+	// Brew is Homebrew's brew (host.BrewHere), which installs a native app
+	// on a Mac; "" leaves that to the person.
+	Brew string
 	// MemoryMB is this machine's memory (sysmem.TotalMB); 0 skips the
 	// check that the apps fit.
 	MemoryMB int
@@ -149,7 +157,12 @@ func Build(in Inputs, sel *selector.Selection) (*Plan, error) {
 		in.Host = host.Current()
 	}
 	held := map[string]string{} // apps that cannot start, with the reason
+	plan.brew = in.Brew
 	for _, a := range sel.Apps {
+		if byBrew(a, in.Host, in.Brew) {
+			plan.Native = append(plan.Native, a)
+			continue
+		}
 		if why := blocker(a, sel, held, envMap, in.Home, mediaRoot, mediaMounted, lookup, in.Host); why != "" {
 			held[a.ID] = why
 			plan.Skips = append(plan.Skips, Skip{a, why})
@@ -398,6 +411,31 @@ func seedFor(a *catalog.App, root string, lookup compose.Lookup, home string) (S
 // port), and nil leaves both unknown.
 var NativeState func(n *compose.Native) (installed, up bool)
 
+// byBrew reports whether Homebrew installs a native app here; it can't, or
+// needn't, when: not a Mac, no Homebrew, no cask in the
+// catalog, or on the machine already.
+func byBrew(a *catalog.App, hp host.Profile, brew string) bool {
+	n := a.Native()
+	if n == nil || hp.OS != "darwin" || brew == "" || !strings.HasPrefix(n.Install, caskPrefix) {
+		return false
+	}
+	if NativeState != nil {
+		if installed, up := NativeState(n); installed || up {
+			return false
+		}
+	}
+	return true
+}
+
+// caskPrefix starts the install command of an app Homebrew has.
+const caskPrefix = "brew install --cask "
+
+// Installs lists every app the plan brings: the ones Compose starts, then
+// the ones Homebrew installs.
+func (p *Plan) Installs() []*catalog.App {
+	return append(append([]*catalog.App{}, p.Start...), p.Native...)
+}
+
 // blocker explains why an app cannot start yet, or returns "".
 func blocker(a *catalog.App, sel *selector.Selection, held map[string]string, env map[string]string, home, mediaRoot string, mediaMounted bool, lookup compose.Lookup, hp host.Profile) string {
 	if n := a.Native(); n != nil {
@@ -415,6 +453,11 @@ func blocker(a *catalog.App, sel *selector.Selection, held map[string]string, en
 			how = n.InstallLinux
 		case "windows":
 			how = n.InstallWindows
+		default:
+			// The cask is no use to a Mac without Homebrew.
+			if n.Download != "" {
+				how = "see " + n.Download
+			}
 		}
 		if how != "" {
 			return "runs natively on " + hp.Machine + ", so you install it yourself: " + how
@@ -496,6 +539,7 @@ func ApplyWithProgress(ctx context.Context, p *Plan, client *docker.Client, c *c
 		name          string
 		file          *compose.File
 		ids, profiles []string
+		native        *catalog.App
 	}
 	steps := []step{{name: "env"}, {name: "folders"}, {name: "networks"}}
 	for _, f := range c.Files {
@@ -517,7 +561,22 @@ func ApplyWithProgress(ctx context.Context, p *Plan, client *docker.Client, c *c
 			steps = append(steps, s)
 		}
 	}
+	// Last, so a download that fails leaves the containers running.
+	for _, a := range p.Native {
+		steps = append(steps, step{name: "start", native: a, ids: []string{a.ID}})
+	}
 	run := func(s step) error {
+		if s.native != nil {
+			n := s.native.Native()
+			if err := client.Runner.Stream(ctx, "", p.brew, "install", "--cask", strings.TrimPrefix(n.Install, caskPrefix)); err != nil {
+				return fmt.Errorf("installing %s: %w", n.Name, err)
+			}
+			// Open it, as its icon would: its own first page then answers.
+			if err := client.Runner.Stream(ctx, "", "open", "-g", "-a", n.Name); err != nil {
+				return fmt.Errorf("opening %s: %w", n.Name, err)
+			}
+			return nil
+		}
 		switch s.name {
 		case "env":
 			// Lists the app writes, kept in data/ now, leave .env.
