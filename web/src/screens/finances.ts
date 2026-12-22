@@ -47,6 +47,13 @@ function runningApps(): Running[] {
 const runs = (id: string) => (statusData.value?.apps || []).some((a) => a.id === id && (a.state === 'running' || a.state === 'elsewhere'));
 const wallosRunning = () => runs('wallos');
 /** The apps Update balances reads from on a click: those running, on the computer and the web page alike. */
+/** Opens a document in the homelab's own Paperless, at its address for this device; nothing where it isn't here. */
+function openPaperless() {
+  const a = statusData.value?.apps?.find((x) => x.id === 'paperless');
+  const url = a && a.state !== 'missing' && (a.address ? 'https://' + a.address : a.url);
+  return url ? (id: number) => { Promise.resolve(go().Open(`${url.replace(/\/+$/, '')}/documents/${id}/details`)).catch(showError); } : undefined;
+}
+
 function fromApps() {
   const all = [
     { id: 'firefly-iii', name: 'Firefly III', read: () => go().FinancesFromFirefly() },
@@ -192,7 +199,7 @@ function draw() {
   if (v) findLogos();
   if (v && $('finances').classList.contains('active') && !bankLooked) lookAtBank();
   // A form left open keeps what is typed in; its Save then builds on this plan.
-  if (editing && v && !v.readOnly) mountFinanceSheet($('finSheetBox'), { ...editing, plan: v.plan, checking: v.checking, start: v.start, dues: v.dues, cardSpend: v.cardSpend, today: v.today, budgetsNow: v.budgets, budgetIdeas: v.budgetIdeas, months: v.months, tryPlan: tryOn, loans: v.loans, categories: v.categories, ledger: ledgerData.value, save, saveLedger, receipts, cardPictures, fetchLogo, fromApps: fromApps(), bank, close });
+  if (editing && v && !v.readOnly) mountFinanceSheet($('finSheetBox'), { ...editing, plan: v.plan, checking: v.checking, start: v.start, dues: v.dues, cardSpend: v.cardSpend, today: v.today, budgetsNow: v.budgets, budgetIdeas: v.budgetIdeas, months: v.months, tryPlan: tryOn, loans: v.loans, categories: v.categories, ledger: ledgerData.value, save, saveLedger, receipts, openPaperless: openPaperless(), cardPictures, fetchLogo, fromApps: fromApps(), bank, close });
   // Finances' own menu in the sidebar, while Finances shows (a narrow phone keeps its tabs).
   if (!compact()) mountFinMenu($('finMenu'), { tab, setTab: (t) => { tab = t; group = ''; navigate('finances'); draw(); tabChanged(); } });
   // The sidebar's balances, while Finances shows: a group opens Net worth on it (Investments its own screen), an account its
@@ -314,7 +321,7 @@ function open(what: What, id?: string, kind?: string) {
   const v = financesData.value;
   if (!v || v.readOnly) return;
   editing = { what, id, kind, n: ++opened };
-  mountFinanceSheet($('finSheetBox'), { ...editing, plan: v.plan, checking: v.checking, start: v.start, dues: v.dues, cardSpend: v.cardSpend, today: v.today, budgetsNow: v.budgets, budgetIdeas: v.budgetIdeas, months: v.months, tryPlan: tryOn, loans: v.loans, categories: v.categories, ledger: ledgerData.value, save, saveLedger, receipts, cardPictures, fetchLogo, fromApps: fromApps(), bank, close });
+  mountFinanceSheet($('finSheetBox'), { ...editing, plan: v.plan, checking: v.checking, start: v.start, dues: v.dues, cardSpend: v.cardSpend, today: v.today, budgetsNow: v.budgets, budgetIdeas: v.budgetIdeas, months: v.months, tryPlan: tryOn, loans: v.loans, categories: v.categories, ledger: ledgerData.value, save, saveLedger, receipts, openPaperless: openPaperless(), cardPictures, fetchLogo, fromApps: fromApps(), bank, close });
   $('finSheet').hidden = false;
 }
 

@@ -1069,6 +1069,7 @@ declare namespace finance {
     tags?: string[];
     bank?: string;
     receipt?: string;
+    paperless?: number;
     review?: boolean;
   }
   interface Unposted {

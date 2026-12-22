@@ -42,6 +42,8 @@ export interface EditProps {
   fromApps?: { name: string; read: () => Promise<{ name: string; balance: number; currency?: string }[]> }[];
   /** Keeps a receipt (a data URL) and gives its name; reads one back by its name. */
   receipts?: { save: (dataURL: string) => Promise<string>; read: (name: string) => Promise<string> };
+  /** Opens a document in Paperless by its number; only where Paperless is here to open. */
+  openPaperless?: (id: number) => void;
   /** Keeps a card's own photo (a data URL) and gives its name; reads one back by its name. */
   cardPictures?: { save: (dataURL: string) => Promise<string>; read: (name: string) => Promise<string> };
   /** Finds a company's real logo on its website (FinancesFetchLogo, internal/sitelogo), on the computer and the web page. */

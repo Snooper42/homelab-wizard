@@ -12,6 +12,9 @@ import { AccountSelect, Actions, BrandPick, type EditProps, Field, MoneyField, O
 /** The most a receipt may hold (internal/finance's MaxReceipt). */
 const maxReceipt = 2 << 20;
 
+/** A Paperless document's number, from its link (…/documents/123/details) or typed as it is; 0 for neither. */
+export const documentOf = (s: string) => +(s.trim().match(/^#?(\d{1,9})$/) || s.match(/\/documents\/(\d{1,9})(?:\/|$)/) || [])[1]! || 0;
+
 async function receiptOf(f: File): Promise<string> {
   if (f.type === 'application/pdf') {
     if (f.size > maxReceipt) throw new Error('That PDF is over 2 MB: keep the page with the receipt on it.');
@@ -93,6 +96,8 @@ export function TransactionForm(props: EditProps) {
   const [tagText, setTagText] = useState((t?.tags || []).join(', '));
   const tagList = tagText.split(',').map((x) => x.trim().toLowerCase()).filter((x, i, all) => x && all.indexOf(x) === i);
   const [receipt, setReceipt] = useState(t?.receipt);
+  const [doc, setDoc] = useState(t?.paperless ? String(t.paperless) : '');
+  const docNo = documentOf(doc);
   const setPart = (i: number, k: string, val: string) => setParts(parts.map((sp, j) => (j === i ? { ...sp, [k]: val } : sp)));
   const placed = parts.reduce((sum, sp) => sum + num(sp.amount), 0);
   const split = () => setParts(parts.length ? [...parts, { category: '', amount: '', note: '' }] : [{ category: category.trim(), amount: amount.trim(), note: '' }, { category: '', amount: '', note: '' }]);
@@ -177,14 +182,14 @@ export function TransactionForm(props: EditProps) {
     e.preventDefault();
     const n = num(amount);
     const used = way === 'move' ? [] : parts.filter((sp) => sp.category.trim() || num(sp.amount));
-    const wrong = !(n > 0) ? 'Type how much it was.' : way === 'move' && !to ? 'Pick the account it went into.' : way === 'move' && to === account ? 'It went into another account: pick that one.' : way !== 'move' && !payee.trim() ? 'Who was paid, or who paid?' : !date ? 'Pick the day.'
+    const wrong = !(n > 0) ? 'Type how much it was.' : doc.trim() && !docNo ? 'Paste the document’s link from Paperless, or its number.' : way === 'move' && !to ? 'Pick the account it went into.' : way === 'move' && to === account ? 'It went into another account: pick that one.' : way !== 'move' && !payee.trim() ? 'Who was paid, or who paid?' : !date ? 'Pick the day.'
       : used.some((sp) => !sp.category.trim()) ? 'Give each part a category.' : used.length && Math.abs(used.reduce((sum, sp) => sum + num(sp.amount), 0) - n) >= 0.005 ? `The parts come to ${money(used.reduce((sum, sp) => sum + num(sp.amount), 0))}, not ${money(n)}.` : '';
     setProblem(wrong);
     if (wrong) return;
     const next: finance.Transaction = { ...(t || {}), review: undefined, id: t?.id || '', date, account, amount: way === 'in' ? n : -n, payee: payee.trim() || undefined, category: category.trim() || undefined,
       note: note.trim() || undefined, payment: linked || undefined, notPlanned: paymentPicked && !payment && (!!t?.notPlanned || !!plannedFor({ date, amount: way === 'in' ? n : -n, payee: payee.trim() }, account, payments.filter((x) => !x.card), props.dues || {}, checking, paidDays(others, props.dues || {}), withLearned(paysBill, others))) || undefined, to: way === 'move' ? to : undefined, institution: way === 'move' ? undefined : logo || undefined,
       splits: used.length > 1 ? used.map((sp) => ({ category: sp.category.trim(), amount: way === 'in' ? num(sp.amount) : -num(sp.amount), note: sp.note.trim() || undefined })) : undefined,
-      tags: tagList, receipt };
+      tags: tagList, receipt, paperless: docNo || undefined };
     // One part alone is the whole: its category is the transaction's. Split, the categories are the parts'.
     if (used.length === 1) next.category = used[0].category.trim();
     if (used.length > 1) next.category = undefined;
@@ -259,6 +264,8 @@ export function TransactionForm(props: EditProps) {
       {more && props.receipts && <>
         <h3 class="formsub">Receipt</h3>
         <Receipt name={receipt} set={setReceipt} receipts={props.receipts} />
+        {(props.openPaperless || t?.paperless) && <div class="formgrid"><Field label="In Paperless" wide><span class="fx-paperless"><input value={doc} onInput={input(setDoc)} placeholder="A document’s link or number" />
+          {!!docNo && props.openPaperless && <button type="button" class="small" onClick={() => props.openPaperless!(docNo)}>Open</button>}</span></Field></div>}
       </>}
       <datalist id="finPayees">{past((q) => q.payee).map((x) => <option key={x} value={x} />)}</datalist>
       <datalist id="finCategories">{categoryList.map((x) => <option key={x} value={x} />)}</datalist>

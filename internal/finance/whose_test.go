@@ -29,3 +29,17 @@ func TestWhoseAnAccountIs(t *testing.T) {
 		t.Error("a split nobody knows was kept")
 	}
 }
+
+// A transaction's Paperless document is kept by its number, and only a real one.
+func TestPaperlessDocument(t *testing.T) {
+	p := Plan{Accounts: []Account{{ID: "chk", Name: "Checking", Kind: Checking}}}
+	tx := Transaction{Date: "2026-10-05", Account: "chk", Amount: -5, Payee: "Costco", Paperless: 123}
+	got, err := CleanLedger(Ledger{Transactions: []Transaction{tx}}, p)
+	if err != nil || got.Transactions[0].Paperless != 123 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	tx.Paperless = -1
+	if _, err := CleanLedger(Ledger{Transactions: []Transaction{tx}}, p); err == nil {
+		t.Error("document -1 was kept")
+	}
+}

@@ -146,3 +146,5 @@ html:not(.kiosk) #finRoot .card .menuwrap { display:inline-block; }
 .fx-payorder { width:auto; margin:0; padding:5px 8px; border:1px solid var(--line-strong); border-radius:7px; background:var(--panel); color:var(--text); font:inherit; font-size:13px; }
 .fx-sync { display:inline-flex; flex-wrap:wrap; align-items:center; gap:4px 8px; }
 .fx-whose { margin:0 0 var(--gap, 16px); }
+.fx-paperless { display:flex; gap:8px; align-items:center; }
+.fx-paperless input { flex:1; min-width:0; }
