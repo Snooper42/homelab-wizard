@@ -20,6 +20,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/cli/domaincmd"
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/crash"
+	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/duplicati"
 	"github.com/Snooper42/homelab-wizard/internal/engine"
 	"github.com/Snooper42/homelab-wizard/internal/links"
@@ -97,8 +98,12 @@ type agentRun struct {
 	ctx  context.Context
 	self string
 	wg   sync.WaitGroup
-	// state is agent.json: when the last backup and update ran.
-	state string
+	// state is agent.json: when the last backup and update ran; noting is
+	// held while one of them changes it (remember).
+	state  string
+	noting sync.Mutex
+	// waiting is that a night's job is due and Docker doesn't answer: said once.
+	waiting bool
 
 	lastWatch, lastTick time.Time
 	// Tidy Up's minute (homelab media tick): the inbox, Tdarr's finished
@@ -326,25 +331,64 @@ func (a *agentRun) watch(now time.Time) {
 	a.lastTick = now
 }
 
-// nightly runs the backup, then the updates, when each is due.
+// nightly runs the backup, then the updates, when each is due. One that
+// can't run at all yet (Docker doesn't answer), or that ended because the
+// agent did (this machine restarting, the app updating itself), is still
+// due: counted as done, that night would have no backup.
 func (a *agentRun) nightly(now time.Time) {
 	h := a.h
-	if s := loadAgentState(a.state); BackupDue(now, s.LastBackup) {
+	if BackupDue(now, loadAgentState(a.state).LastBackup) {
+		if !a.dockerAnswers("backup") {
+			return // the updates wait too: the copy of the data comes first
+		}
 		h.nightlyJob("backup", now)
 		_ = a.run("backup", "backup", "--apply")
-		s.LastBackup = now
-		_ = saveAgentState(a.state, s)
+		if a.ctx.Err() != nil {
+			return
+		}
+		a.remember(func(s *agentState) { s.LastBackup = now })
 	}
 	env := h.EnvMap()
-	if s := loadAgentState(a.state); UpdateDue(now, s.LastUpdate, env) {
+	if UpdateDue(now, loadAgentState(a.state).LastUpdate, env) {
 		// Paused (Status, the menu): the night passes without one.
 		if !updates.Paused(env) {
+			if !a.dockerAnswers("updates") {
+				return
+			}
 			h.nightlyJob("update", now)
 			_ = a.run("update", "update", "--all", "--nightly", "--apply")
+			if a.ctx.Err() != nil {
+				return
+			}
 		}
-		s.LastUpdate = now
-		_ = saveAgentState(a.state, s)
+		a.remember(func(s *agentState) { s.LastUpdate = now })
 	}
+}
+
+// dockerAnswers says whether the night's job can run now; when it can't, the
+// next minute asks again.
+func (a *agentRun) dockerAnswers(job string) bool {
+	ctx, cancel := context.WithTimeout(a.ctx, 15*time.Second)
+	defer cancel()
+	client, err := docker.New()
+	if err == nil {
+		_, err = client.Info(ctx)
+	}
+	if err != nil && !a.waiting {
+		a.h.UI.Warn("agent: the nightly %s waits until %s answers", job, a.h.Host.Runtime)
+	}
+	a.waiting = err != nil
+	return err == nil
+}
+
+// remember changes the note as it is now: another job may have changed it
+// while this one ran.
+func (a *agentRun) remember(change func(*agentState)) {
+	a.noting.Lock()
+	defer a.noting.Unlock()
+	s := loadAgentState(a.state)
+	change(&s)
+	_ = saveAgentState(a.state, s)
 }
 
 func (a *agentRun) verify(now time.Time) {
@@ -371,9 +415,7 @@ func (a *agentRun) checkLinks(now time.Time) {
 		defer a.wg.Done()
 		defer a.checkingLinks.Store(false)
 		_ = a.run("links", "links", "check", "--apply")
-		s := loadAgentState(a.state)
-		s.LastLinks = now
-		_ = saveAgentState(a.state, s)
+		a.remember(func(s *agentState) { s.LastLinks = now })
 	}()
 }
 
