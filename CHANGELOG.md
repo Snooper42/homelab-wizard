@@ -289,6 +289,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **A restore from Proton Drive on a new Mac gets whole files:** `homelab rebuild` and the restore test first download each backup file Proton Drive (or any cloud drive) still keeps online only, and say how many, so Duplicati never reads a placeholder; a drive that doesn't hand one over stops it with what to do.
 - **Connect apps sends Seerr's requests to Sonarr and Radarr again:** a Seerr that already had them, set up by hand or by an older homelab, refused the correction (*request/body/id is read-only*), so both steps failed. A step an app turns down now says what the app said, in its own words, not the address it was sent to and its raw reply.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **Customizing the sidebar:** an arrow key pressed as soon as the rows show moves the row you picked, not the first one.
 - **Editing an account keeps its history:** changing an account's name or anything else in its form dropped its balance over time and its link to the bank. Both stay now.
 - A phone allowed only to look at Finances opens *Budgets*; it stayed on the Dashboard.
 - **The phone's Finances kept its menus hidden:** *Manage*, *Match* and *Reserve each paycheck* show there now.
