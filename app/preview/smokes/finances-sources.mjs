@@ -1,3 +1,4 @@
+import { assertCleanLayout } from '../fixtures/layout.mjs';
 // Finances' smokes: what comes in from other apps and the bank: Firefly III, Wallos, From the bank, Update balances.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { runningToo, withWallos } from '../fixtures/home.mjs';
@@ -109,9 +110,14 @@ export const financesSourcesSmokes = [
     await page.waitForSelector('#finSheet .formsub:has-text("1 to bring in")', { timeout: 5000 });
     await page.waitForSelector('#finSheet .formsub:has-text("1 already in, skipped")', { timeout: 2000 });
     if (await page.$('#finSheet h2:text-is("Connect your bank")')) throw new Error('asked to connect while connected');
-    await page.click('#bankOff');
-    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    await page.click('#bankLinks');
+    await page.click('#finSheet button[aria-label="Disconnect SimpleFIN"]');
+    if (!await page.evaluate(() => window.__MOCK.bankOn)) throw new Error('disconnected on the first press');
+    await page.click('#finSheet button:text-is("Disconnect now")');
+    await page.waitForSelector('#finSheet h2:text-is("Connect your bank")', { timeout: 5000 });
     if (await page.evaluate(() => window.__MOCK.bankOn)) throw new Error('still on');
+    await page.click('#finSheet button:text-is("Cancel")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
     // Off again: a code SimpleFIN refuses is said, and nothing is read.
     await page.evaluate(() => { window.__MOCK.bankCodeProblem = 'SimpleFIN says that setup code was used already: make a new one at simplefin.org'; window.__MOCK.bankReads = 0; });
     await page.click('.fx-transactions #fromBank');
@@ -119,6 +125,42 @@ export const financesSourcesSmokes = [
     await page.click('#finSheet button:text-is("Connect")');
     await page.waitForSelector('#finSheet .formerr:has-text("used already")', { timeout: 5000 });
     if (await page.evaluate(() => window.__MOCK.bankReads)) throw new Error('read with a refused code');
+  } },
+  // A bank that stopped letting the homelab in is said on the button, and signed in to again in place.
+  { name: 'Finances: a bank that stopped is reconnected in place, SimpleFIN and Plaid alike', screen: 'finances', mock: { bankOn: true, bankRefused: true, plaidKeys: true, plaidBanks: [{ id: 'ins_1', name: 'Chase', again: true }, { id: 'ins_2', name: 'Ally' }] }, run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.waitForSelector('#fromBank.warn:text-is("Reconnect your bank")', { timeout: 5000 });
+    await page.click('#fromBank');
+    await page.waitForSelector('#finSheet h2:text-is("Your banks")', { timeout: 5000 });
+    if (await page.evaluate(() => window.__MOCK.bankReads)) throw new Error('read before it was reconnected');
+    if (await page.locator('#finSheet button[aria-label="Reconnect Ally"]').count()) throw new Error('Reconnect on a bank that is well');
+    await assertCleanLayout(page);
+    await page.click('#finSheet button[aria-label="Reconnect Chase"]');
+    await page.waitForSelector('#finSheet :text("Waiting for your sign-in…")', { timeout: 5000 });
+    await page.evaluate(() => { window.__MOCK.signedIn = true; });
+    await page.waitForSelector('#finSheet button[aria-label="Reconnect Chase"]', { state: 'detached', timeout: 8000 });
+    if (await page.evaluate(() => window.__MOCK.plaidBanks.length) !== 2) throw new Error('connected a second time');
+    await page.click('#finSheet button[aria-label="Reconnect SimpleFIN"]');
+    await page.fill('#bankCode', 'a-new-code');
+    await page.click('#finSheet button:text-is("Connect")');
+    await page.waitForSelector('#finSheet button[aria-label="Reconnect SimpleFIN"]', { state: 'detached', timeout: 5000 });
+    await page.click('#finSheet button:text-is("Done")');
+    await page.waitForSelector('#fromBank:not(.warn):text-is("From the bank")', { timeout: 5000 });
+  } },
+  { name: 'Finances: Plaid connects from the screen, with the household’s own keys', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.click('#fromBank');
+    await page.click('#finSheet button:text-is("Plaid")');
+    await page.fill('#plaidClient', 'client-id'); await page.fill('#plaidSecret', 'made-up');
+    if (await page.getAttribute('#plaidSecret', 'type') !== 'password') throw new Error('the secret shows as it is typed');
+    await page.click('#finSheet button:text-is("Save keys")');
+    await page.waitForSelector('#plaidSecret', { state: 'detached', timeout: 5000 });
+    await page.click('#finSheet button:text-is("Connect a bank")');
+    await page.waitForSelector('#finSheet [role="status"]:has-text("Waiting")', { timeout: 5000 });
+    if (await page.evaluate(() => window.__MOCK.bankReads)) throw new Error('read before the sign-in was over');
+    await page.evaluate(() => { window.__MOCK.signedIn = true; });
+    await page.waitForSelector('#finSheet h2:text-is("From the bank")', { timeout: 8000 });
+    await page.waitForSelector('#finSheet .formsub:has-text("2 to bring in")', { timeout: 5000 });
   } },
   { name: 'The phone: no From the bank (SimpleFIN is read on the computer only)', screen: 'finances', phone: ['companion', 'finances'], run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });

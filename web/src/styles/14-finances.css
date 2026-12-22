@@ -132,7 +132,6 @@ html .fx-month td { padding:0; vertical-align:top; height:92px; border-radius:va
 #finRoot .fx-addsplit .btn.fx-addmore .drop { margin:0; font-size:11px; }
 .fx-topicons .fx-exportsaid { font-size:12px; max-width:28ch; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .fx-topicons .iconbtn { width:36px; height:36px; border-color:var(--line); background:var(--panel); }
-.fx-stale { margin:-4px 0 var(--fin-gap); }
 /* Library and Finances keep to their own: the apps' health is Home's, and the watchdog alerts (the owner, Nov 29: a
  * stopped kitchen app across the top of Library). */
 .fx-pastsums { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap:var(--fin-gap); }
@@ -153,7 +152,7 @@ html .fx-month td { padding:0; vertical-align:top; height:92px; border-radius:va
 .balancelist.cards li { grid-template-columns:24px minmax(0, 1fr) 9.5em 12.5em; }
 .balancelist li:first-child { border-top:0; }
 .balgroup + .balgroup { margin-top:6px; }
-.balgrouphead { display:flex; align-items:center; gap:8px; margin:14px 0 0; padding-bottom:6px; border-bottom:1px solid var(--line-strong); font-size:13px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
+.balgrouphead { display:flex; align-items:center; gap:8px; margin:14px 0 0; padding-bottom:6px; border-bottom:1px solid var(--line-strong); font-size:13px; font-weight:700; letter-spacing:.04em; color:var(--muted); }
 .balgroup .balancelist { margin-top:0; }
 .balancelist label.grow { display:flex; flex-direction:column; gap:2px; min-width:0; margin:0; font-size:14px; }
 .balancelist .pendingfield { display:flex; align-items:center; gap:6px; margin:0; }
@@ -248,7 +247,7 @@ img.fx-cardpic { object-fit:cover; padding:0; }
   .fx-txhead .fx-txcol-link:hover { background:none; }
   .fx-transactions .fx-rows .fx-txextra .fx-txpays { display:none; }
   .fx-transactions .fx-rows .fx-txextra:not(:has(> :not(.fx-txpays))) { display:none; }
-  .fx-txhead .fx-txcol { text-transform:uppercase; letter-spacing:.06em; font-size:11px; }
+  .fx-txhead .fx-txcol { font-size:12px; }
 }
 @media (prefers-color-scheme: dark) { .fx-txcol:hover { background:var(--glow-06); } }
 

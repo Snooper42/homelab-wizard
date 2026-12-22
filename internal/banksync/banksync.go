@@ -57,6 +57,8 @@ type State struct {
 	// its Trial plan takes 10, and one removed doesn't give its place back.
 	Banks     map[string]string `json:"banks,omitempty"`
 	BanksEver int               `json:"banksEver,omitempty"`
+	// Again are the ones that want to be signed in to again.
+	Again map[string]bool `json:"again,omitempty"`
 }
 
 // Banks are the ways in, from .env: SimpleFIN's link, and Plaid's banks.
@@ -108,7 +110,7 @@ func change(root string, f func(*State)) error {
 // transactions seen stay known, as the same bank's have the same IDs.
 func Connected(root string) error {
 	return change(root, func(s *State) {
-		*s = State{Seen: s.Seen, Reads: s.Reads, Banks: s.Banks, BanksEver: s.BanksEver}
+		*s = State{Seen: s.Seen, Reads: s.Reads, Banks: s.Banks, BanksEver: s.BanksEver, Again: s.Again}
 	})
 }
 
@@ -217,16 +219,19 @@ func ReadAll(ctx context.Context, root string, banks Banks, now time.Time) (read
 			}
 		}
 	}
-	names := Load(root).Banks
+	names, again := Load(root).Banks, map[string]bool{}
 	for _, b := range banks.Plaid {
 		name := names[b.Institution]
 		if name == "" {
 			name = "A bank"
 		}
 		r, err := FetchPlaid(ctx, banks.Keys, b.Access, since, now)
+		if err == nil || errors.Is(err, plaid.ErrSignIn) {
+			again[b.Institution] = err != nil
+		}
 		switch {
 		case errors.Is(err, plaid.ErrSignIn):
-			read.Problems = append(read.Problems, name+" wants you to sign in again: homelab finances plaid reconnect")
+			read.Problems = append(read.Problems, name+" wants you to sign in again")
 		case err != nil:
 			others = errors.Join(others, err)
 		}
@@ -238,6 +243,7 @@ func ReadAll(ctx context.Context, root string, banks Banks, now time.Time) (read
 			read.Accounts = append(read.Accounts, a)
 		}
 	}
+	noteAgain(root, again)
 	return read, simple, others
 }
 

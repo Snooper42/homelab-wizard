@@ -3,13 +3,17 @@ import { Segmented } from '../../parts/Segmented';
 import { Amount } from '../ui/Amount';
 import { dayShort, money, todayISO } from '../money';
 import { monthName } from '../widgets/YearAhead';
+import { type Debt, payDown } from '../payoffPlan';
 import { type EditProps, Field, MoneyField, ScheduleFields, input, num } from './shared';
 
-type Kind = 'raise' | 'bill' | 'stop' | 'once';
+/** The month so many from now, as Mar 2031. */
+const monthsOn = (today: string, n: number) => new Date(+today.slice(0, 4), +today.slice(5, 7) - 1 + n, 1).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+
+type Kind = 'raise' | 'bill' | 'stop' | 'once' | 'debt';
 
 
 /**
- * Try a change: a raise, a new bill, a bill stopped, or one thing bought, read forward against the year as planned
+ * Try a change: a raise, a new bill, a bill stopped, one thing bought, or extra on a debt (highest rate or smallest balance first), read forward against the year as planned
  * (TryFinances keeps nothing). Keep it saves the change into the plan; Cancel leaves the plan as it was.
  */
 export function WhatIfForm(props: EditProps) {
@@ -20,6 +24,11 @@ export function WhatIfForm(props: EditProps) {
   const [person, setPerson] = useState(people[0]?.id || '');
   const [bill, setBill] = useState(bills[0]?.id || '');
   const [name, setName] = useState('');
+  const debts: Debt[] = (props.loans || []).filter((p) => p.balance > 0.005 && p.monthly > 0).map((p) => ({ id: p.account, balance: p.balance, rate: p.rate || 0, monthly: p.monthly }));
+  const [way, setWay] = useState<'avalanche' | 'snowball'>('avalanche');
+  // The debt the extra goes to first, each way; the others follow as it is paid off.
+  const firstOf = (w: typeof way) => [...debts].sort(w === 'avalanche' ? (x, y) => y.rate - x.rate || x.balance - y.balance : (x, y) => x.balance - y.balance || y.rate - x.rate)[0];
+  const debtName = (id?: string) => plan.accounts?.find((a) => a.id === id)?.name || '';
   const [amount, setAmount] = useState('');
   const [every, setEvery] = useState('month');
   const today = props.today || todayISO();
@@ -47,6 +56,11 @@ export function WhatIfForm(props: EditProps) {
       return { ...plan, payments: (plan.payments || []).map((q) => (q.id === x.id ? { ...q, schedule: { ...q.schedule, until: from } } : q)) };
     }
     if (n <= 0) return 'Type how much.';
+    if (kind === 'debt') {
+      const d = firstOf(way);
+      if (!d) return 'Nothing is owed.';
+      return { ...plan, payments: [...(plan.payments || []), { id: '', name: `Extra on ${debtName(d.id)}`, amount: n, kind: 'other', to: d.id, schedule: { every: 'month', start: from } }] };
+    }
     const x: finance.Payment = { id: '', name: name.trim() || (kind === 'once' ? 'One-off' : 'New bill'), amount: n, kind: 'other',
       schedule: kind === 'once' ? { every: 'once', start: from } : { every, start: from, day2: every === 'twice a month' ? num(day2) : undefined } };
     return { ...plan, payments: [...(plan.payments || []), x] };
@@ -81,7 +95,7 @@ export function WhatIfForm(props: EditProps) {
     <form class="finform fx-try" onSubmit={(e) => { e.preventDefault(); keep(); }}>
       <div class="formhead"><h2 id="finSheetTitle">Try a change</h2></div>
       <div class="finway"><Segmented label="What changes" value={kind} pick={(k) => setKind(k as Kind)}
-        options={[...(people.length ? [['raise', 'A raise']] : []), ['bill', 'A new bill'], ...(bills.length ? [['stop', 'Stop a bill']] : []), ['once', 'One-off']] as [string, string][]} /></div>
+        options={[...(people.length ? [['raise', 'A raise']] : []), ['bill', 'A new bill'], ...(bills.length ? [['stop', 'Stop a bill']] : []), ['once', 'One-off'], ...(debts.length ? [['debt', 'Extra on a debt']] : [])] as [string, string][]} /></div>
       <div class="formgrid">
         {kind === 'raise' && <>
           <Field label="Who"><select value={person} onChange={input(setPerson)}>{people.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}</select></Field>
@@ -92,6 +106,10 @@ export function WhatIfForm(props: EditProps) {
           <Field label="Bill"><select value={bill} onChange={input(setBill)}>{bills.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
           <Field label="Last one"><input type="date" value={from} onInput={input(setFrom)} required /></Field>
         </>}
+        {kind === 'debt' && <>
+          <MoneyField label="Extra a month" value={amount} set={setAmount} />
+          <Field label="From"><input type="date" value={from} onInput={input(setFrom)} required /></Field>
+        </>}
         {(kind === 'bill' || kind === 'once') && <>
           <Field label="Name"><input value={name} onInput={input(setName)} placeholder={kind === 'once' ? 'A new sofa' : 'Gym'} /></Field>
           <MoneyField label="Amount" value={amount} set={setAmount} />
@@ -99,6 +117,16 @@ export function WhatIfForm(props: EditProps) {
             : <Field label="On"><input type="date" value={from} onInput={input(setFrom)} required /></Field>}
         </>}
       </div>
+      {kind === 'debt' && num(amount) > 0 && <div class="fx-debtways" role="radiogroup" aria-label="Which debt first">
+        {(debts.length > 1 ? ['avalanche', 'snowball'] as const : ['avalanche'] as const).map((w) => {
+          const s = payDown(debts, num(amount), w), now = payDown(debts, 0, w);
+          return <button key={w} type="button" role="radio" class="fx-debtway" aria-checked={way === w} onClick={() => setWay(w)}>
+            <strong>{debts.length > 1 ? (w === 'avalanche' ? 'Highest rate first' : 'Smallest balance first') : debtName(debts[0].id)}</strong>
+            <span class="fx-sub">{debts.length > 1 && <>{debtName(firstOf(w)?.id)}, then the rest</>}</span>
+            <span>{s.ok ? <>Debt-free {monthsOn(today, s.months)}{now.ok && now.interest - s.interest >= 1 ? <>, <Amount value={now.interest - s.interest} form="whole" /> less interest</> : ''}</> : 'Never paid off at this rate'}</span>
+          </button>;
+        })}
+      </div>}
       {typeof changed !== 'string' && last && lowWas && lowNow ? <div class="fx-whatifsays" aria-live="polite">
         <div><span class="fx-caption">Checking at the end of {monthWord(last.m.month)}</span>
           <span class="fx-whatiffig"><Amount value={last.a!.end} form="full" /><span class="fx-sub">{signedMoney(last.a!.end - last.m.end)}</span></span></div>

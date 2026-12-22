@@ -69,7 +69,7 @@ func (h *Cmd) bankAlerts(ctx context.Context, out banksync.Outcome) {
 	case out.Reconnect:
 		m.Title, m.Body = "Finances can't read your bank", "Connect it again: Finances › Transactions › From the bank."
 	case out.SignIn:
-		m.Title, m.Body = "A bank wants you to sign in", "At simplefin.org, or for a Plaid bank: homelab finances plaid reconnect. Finances reads the rest."
+		m.Title, m.Body = "A bank wants you to sign in", "At simplefin.org, or a Plaid bank in Finances › Transactions › Reconnect your bank. Finances reads the rest."
 	default:
 		return
 	}

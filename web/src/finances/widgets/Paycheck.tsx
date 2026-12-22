@@ -5,7 +5,9 @@ import { Empty } from '../../parts/Empty';
 import { Amount, Delta, Stat } from '../ui/Amount';
 import { Widget } from '../ui/Widget';
 import { AcctMark, Mark, PayMark, Who } from '../Mark';
-import { kindName, todayOf } from '../model';
+import { kindName, todayOf, wantsUpdate } from '../model';
+import { ago } from '../Worth';
+import { updatedOn } from './Worth';
 import { compact, dayLong, dayShort, type Lookup, money, payOn, signed } from '../money';
 
 /** How many payments show before Show all. */
@@ -56,7 +58,7 @@ function tiles(v: finance.View, L: Lookup, i: number): Tile[] {
   const held = accounts.filter((a) => a.kind === 'collectible');
   const heldTile = (): Tile => {
     const sum = (q?: finance.Period) => held.reduce((t, a) => t + at(a, q), 0);
-    return { key: 'collectibles', name: 'Collectibles', owes: false, after: sum(p), was: sum(before), in: held.reduce((t, a) => t + (went[a.id] || 0), 0), lead: <Mark kind="collectible" name="Collectibles" size="sm" /> };
+    return { key: 'collectibles', name: 'Collection', owes: false, after: sum(p), was: sum(before), in: held.reduce((t, a) => t + (went[a.id] || 0), 0), lead: <Mark kind="collectible" name="Collectibles" size="sm" /> };
   };
   const cards = accounts.filter((a) => a.kind === 'card');
   if (cards.length) {
@@ -69,7 +71,7 @@ function tiles(v: finance.View, L: Lookup, i: number): Tile[] {
   return out;
 }
 
-export function PaycheckWidget({ v, L, sel, edit, open }: { v: finance.View; L: Lookup; sel: number; edit?: (what: 'payment', id: string) => void; /** Shows Paychecks, every period ahead. */ open?: () => void }) {
+export function PaycheckWidget({ v, L, sel, edit, open, update }: { v: finance.View; L: Lookup; sel: number; edit?: (what: 'payment', id: string) => void; /** Types checking's balance in again. */ update?: (id: string) => void; /** Shows Paychecks, every period ahead. */ open?: () => void }) {
   const [all, setAll] = useState(false);
   const i = Math.min(sel, v.periods.length - 1);
   const p = v.periods[i];
@@ -77,8 +79,11 @@ export function PaycheckWidget({ v, L, sel, edit, open }: { v: finance.View; L: 
   const rows = all ? p.rows : p.rows.slice(0, shown);
   const cushion = v.plan.cushion || 0;
   const row = tiles(v, L, i);
+  // Everything here starts from checking: a week old, it asks for it again.
+  const checking = update && (v.plan.accounts || []).find((a) => a.id === v.checking && wantsUpdate(v, a));
   return (
-    <Widget title={p.now ? 'Until the next paycheck' : 'This paycheck'} kind="fx-paycheck" span="all" open={open} openLabel="Open Paychecks">
+    <Widget title={p.now ? 'Until the next paycheck' : 'This paycheck'} kind="fx-paycheck" span="all" open={open} openLabel="Open Paychecks"
+      actions={checking && <button type="button" class="small fx-updatechk" title={`${checking.name}, ${ago(updatedOn(checking), v.today)}`} onClick={() => update!(checking.id)}>Update checking</button>}>
       <p class="fx-sub fx-lead fx-dates">{dayShort(p.start)} – {dayShort(p.last)}{p.now ? ', from today' : ''}</p>
       {!!row.length && <ul class="fx-acctrow" aria-label="Each account after this paycheck's bills">
         {row.map((t) => {

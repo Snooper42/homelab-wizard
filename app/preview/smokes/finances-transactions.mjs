@@ -169,6 +169,24 @@ export const financesTransactionsSmokes = [
     const band = (await page.textContent('.fx-txday:has(li:has-text("Costco")) h3 .fx-txdaysum')).replace(/\s+/g, ' ');
     if (!band.startsWith('−$86.10')) throw new Error(`the day's total: ${band}`);
   } },
+  // The odd jobs are one menu; those with no category are one click; and nothing linked, no column of dashes.
+  { name: 'Finances: Transactions has Manage, Uncategorized, and Linked to only when something is', screen: 'finances', mock: { ledger: { rev: 'r1', transactions: [
+    { id: 'a', date: '2026-10-28', account: finances.checking, amount: -20, payee: 'Corner Shop' },
+    { id: 'b', date: '2026-10-28', account: finances.checking, amount: -30, payee: 'Costco', category: 'Groceries' }] } }, run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.waitForSelector('.fx-txday li', { timeout: 5000 });
+    for (const gone of ['Logos', 'Categories']) if (await page.$(`.fx-transactions .card-head button:text-is("${gone}")`)) throw new Error(gone + ' is still a button of its own');
+    if (await page.isVisible('.fx-txcol-link') || await page.isVisible('.fx-txlinked')) throw new Error('Linked to shows with nothing linked');
+    await page.click('.fx-transactions button:has-text("Manage")');
+    const items = await page.$$eval('.fx-transactions [role=menuitem]', (l) => l.map((e) => e.textContent));
+    if (!items.includes('Categories') || !items.includes('Logos')) throw new Error('Manage has ' + items.join(', '));
+    await page.keyboard.press('Escape');
+    await page.click('.fx-txbare:has-text("1")');
+    await page.waitForFunction(() => document.querySelectorAll('.fx-txday li').length === 1, null, { timeout: 5000 });
+    if (!(await page.textContent('.fx-txday li')).includes('Corner Shop')) throw new Error('Uncategorized shows ' + await page.textContent('.fx-txday li'));
+    await page.click('.fx-txchip:has-text("Uncategorized")');
+    await page.waitForFunction(() => document.querySelectorAll('.fx-txday li').length === 2, null, { timeout: 5000 });
+  } },
   { name: 'Finances: the Dashboard lists the latest transactions', screen: 'finances', run: async (page) => {
     await page.waitForSelector('.fx-latest li', { timeout: 5000 });
     const rows = await page.$$eval('.fx-latest li .grow', (l) => l.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
@@ -255,6 +273,12 @@ export const financesTransactionsSmokes = [
   } },
   { name: 'The phone: Transactions is the list, no columns to sort', screen: 'finances', phone: ['companion', 'finances'], run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });
+    // The list starts near the top: no budgets before it, and the pop-ups wait behind Filters.
+    if (await page.isVisible('.fx-budgets')) throw new Error('the budgets come before the list');
+    if (await page.isVisible('.fx-txselects')) throw new Error('the filters show before they are asked for');
+    await page.click('.fx-txfilterbtn');
+    await page.waitForSelector('.fx-txselects select[aria-label="Account"]', { state: 'visible', timeout: 5000 });
+    await page.click('.fx-txfilterbtn');
     await page.waitForSelector('.fx-transactions .fx-txday', { timeout: 5000 });
     if (await page.isVisible('.fx-txhead')) throw new Error('a header over the list on a phone');
   } },
@@ -749,8 +773,10 @@ export const financesTransactionsSmokes = [
     await page.waitForSelector('.fx-txday li:has-text("Costco")', { timeout: 5000 });
     if (await page.$('.fx-txday li button, #finRoot .toolbar button, .fx-budgets .fx-actions button, .fx-transactions .fx-actions button')) throw new Error('a phone allowed only to look can add or open a transaction, or edit budgets or categories');
     // A budget only shows its transactions (the list filtered to it), and nothing is saved.
+    await finTab(page, 'Budgets', { timeout: 5000 });
+    if (await page.$('.fx-budgets button:text-is("Edit budgets")')) throw new Error('a phone allowed only to look can edit the budgets');
     await page.click('.fx-budgets li:has(.grow > strong:text-is("Food")) button');
-    if ((await page.inputValue('.fx-txfilters select[aria-label="Category"]')) !== 'Food') throw new Error('a budget did not show its transactions');
+    await page.waitForFunction(() => document.querySelector('.fx-txfilters select[aria-label="Category"]')?.value === 'Food', null, { timeout: 5000 });
     if (await page.evaluate(() => window.__MOCK.financesSaved?.length || window.__MOCK.ledgerSaved?.length)) throw new Error('a phone allowed only to look saved something');
   } },
   { name: 'Finances: no transactions yet says how to add one', screen: 'finances', mock: { ledger: null }, run: async (page) => {

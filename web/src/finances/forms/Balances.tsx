@@ -7,7 +7,9 @@ import { Actions, type EditProps, cents, held, input, useSaving } from './shared
 
 export function BalancesForm(props: EditProps) {
   const { plan, start } = props;
-  const accounts = plan.accounts || [];
+  // Update on one account asks for that one, and only its day moves: the others keep saying how old they are.
+  const one = (plan.accounts || []).find((a) => a.id === props.id);
+  const accounts = one ? [one] : plan.accounts || [];
   // What each is expected to hold (what a card or loan owes, less a card's pending), and its pending: in
   // its own currency, as it is typed (the view's figures are the plan's, at the account's rate).
   const now = (a: finance.Account) => (start?.[a.id] !== undefined ? Math.round((start[a.id] / rateOf(plan, a)) * 100) / 100 : undefined);
@@ -29,6 +31,7 @@ export function BalancesForm(props: EditProps) {
     setProblem(wrong);
     if (wrong) return;
     const today = todayISO();
+    if (one) { keep({ ...plan, accounts: (plan.accounts || []).map((a) => (a.id === one.id ? { ...a, balance: read(a.id, est(a)), pending: a.kind === 'card' ? read(a.id + ':p', a.pending || 0) : a.pending, updated: today } : a)) }); return; }
     keep({ ...plan, updated: today, cushion: Math.max(0, read('cushion', plan.cushion || 0)), accounts: accounts.map((a) => ({ ...a, balance: read(a.id, est(a)), pending: a.kind === 'card' ? read(a.id + ':p', a.pending || 0) : a.pending, updated: today })) });
   };
   const type = (key: string) => (e: Event) => setTyped({ ...typed, [key]: (e.target as HTMLInputElement).value });
@@ -53,9 +56,9 @@ export function BalancesForm(props: EditProps) {
   };
   return (
     <form class="finform finbalances" onSubmit={submit} {...watch}>
-      <div class="formhead"><h2 id="finSheetTitle">Update balances</h2></div>
+      <div class="formhead"><h2 id="finSheetTitle">{one ? `Update ${one.name}` : 'Update balances'}</h2></div>
       <p class="formsub muted">Type what your bank shows.</p>
-      {!!props.fromApps?.length && <div class="fromapp">
+      {!one && !!props.fromApps?.length && <div class="fromapp">
         {props.fromApps.map((app) => <button key={app.name} type="button" class="small" disabled={!!pulled.busy} onClick={() => fromApp(app)}>{pulled.busy === app.name ? `Reading ${app.name}…` : `From ${app.name}`}</button>)}
         {pulled.said && <span class="muted" role="status">{pulled.said}</span>}
         {pulled.problem && <span class="formerr bad" role="alert">{pulled.problem}</span>}
@@ -94,7 +97,7 @@ export function BalancesForm(props: EditProps) {
         const worth = off.reduce((t, x) => t + x.worth, 0);
         return <p class="muted balsum" role="status">{off.length === 1 ? '1 balance differs' : `${off.length} balances differ`} from what was expected{Math.abs(worth) >= 0.005 ? <>: net worth <span class={worth < 0 ? 'bad' : 'ok'}>{(worth < 0 ? '−' : '+') + money(Math.abs(worth))}</span></> : ', net worth the same'}.</p>;
       })()}
-      <label class="field cushion">Flag checking under <span class="moneyfield"><span aria-hidden="true">{currencySign()}</span><input inputmode="decimal" value={typed.cushion} onInput={type('cushion')} /></span></label>
+      {!one && <label class="field cushion">Flag checking under <span class="moneyfield"><span aria-hidden="true">{currencySign()}</span><input inputmode="decimal" value={typed.cushion} onInput={type('cushion')} /></span></label>}
       <Actions busy={busy} exists={false} remove={() => {}} close={props.close} problem={problem} touched={touched} />
     </form>
   );

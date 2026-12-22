@@ -11,4 +11,125 @@
 /* A logo drawn for the app as a whole tile (drawn.ts): it fills its circle wherever it's shown. */
 .fmark.whole { background:none; }
 .fmark.whole img, #finances .fmark.whole img, #finances .logolist .fmark.whole img, .fx-balacct .fmark.whole img, .fx-holdbtn .fmark.whole img { width:100%; height:100%; border-radius:inherit; }
+
+/* Investments: which accounts, their one line, and the holdings in slim rows. */
+.fx-picks { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 14px; }
+#finRoot .fx-pick { display:inline-flex; align-items:center; gap:8px; min-height:34px; padding:4px 12px; margin:0; border:1px solid var(--line); border-radius:999px; background:none; box-shadow:none; color:var(--text); font:inherit; font-size:13px; }
+#finRoot .fx-pick:has(.fmark) { padding-left:6px; }
+#finRoot .fx-pick .fx-amount { color:var(--muted); font-size:12px; }
+#finRoot .fx-pick[aria-pressed=true] { border-color:var(--fin-accent); background:var(--fin-accent-soft); font-weight:600; }
+@container invest (min-width: 721px) {
+  .fx-portfolio:has(.fx-picks) { display:grid; grid-template-columns:230px minmax(0, 1fr); gap:24px; align-items:start; }
+  .fx-picks { flex-direction:column; flex-wrap:nowrap; gap:2px; margin:0; }
+  .fx-portfolio:has(.fx-picks) > .fx-portmain { grid-row:1 / span 2; grid-column:2; }
+  .fx-portfolio:has(.fx-picks) > .fx-mix { grid-column:1; margin:0; padding:0 10px; }
+  .fx-portfolio:has(.fx-picks) > .fx-mix .fx-legend { flex-direction:column; align-items:stretch; gap:6px; }
+  #finRoot .fx-pick { width:100%; min-height:44px; padding:6px 10px; border-color:transparent; border-radius:var(--fin-radius-sm); text-align:left; font-size:14px; }
+  #finRoot .fx-pick:hover { background:var(--shade-025); }
+  #finRoot .fx-pick[aria-pressed=true] { border-color:transparent; }
+  .fx-pick > span:not(.fmark):not(.fx-amount) { flex:1; min-width:0; overflow-wrap:anywhere; }
+}
+.fx-portmain { min-width:0; }
+.fx-investfigs { grid-template-columns:repeat(3, minmax(0, 1fr)); gap:14px 16px; border:0; margin:0 0 20px; }
+.fx-investfigs > div { padding:0; border:0 !important; }
+.fx-investfigs > div:first-child { grid-column:1 / -1; }
+.fx-investfigs > div:first-child .fx-investfig { font-size:32px; letter-spacing:-.02em; line-height:1.15; }
+.fx-investfigs > div:not(:first-child) .fx-investfig { font-size:15px; font-weight:600; overflow-wrap:anywhere; }
+.fx-investfigs .fx-caption { margin:0 0 3px; font-size:12px; font-weight:500; letter-spacing:0; text-transform:none; }
+.fx-investfigs .fx-sub { font-size:12px; margin-top:2px; }
+.fx-holdpart { display:block; font-size:12px; color:var(--muted); }
+.fx-trend { margin:0 0 22px; }
+.fx-trendhead, .fx-holdhead { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 10px; }
+.fx-trendhead .seg { width:auto; margin:0; flex:none; }
+.fx-trendby { font-size:14px; font-variant-numeric:tabular-nums; }
+.fx-holdhead h3 { margin:0; font-size:15px; }
+.fx-holdhead select { width:auto; margin:0; padding:5px 8px; border:1px solid var(--line-strong); border-radius:7px; background:var(--panel); color:var(--text); font:inherit; font-size:13px; }
+.fx-invest > .fx-showall { width:fit-content; margin:10px 0 0; }
+.fx-holdings .fx-holdwho small { white-space:normal; overflow-wrap:anywhere; }
+@container invest (max-width: 720px) {
+  .fx-holdings tbody tr:first-child { grid-template-columns:minmax(0, 1fr) auto minmax(124px, auto); grid-template-areas:"who trend worth" "who trend gain"; align-items:center; column-gap:14px; row-gap:0; padding:8px 12px; }
+  .fx-investfigs { grid-template-columns:repeat(3, minmax(0, 1fr)); }
+  .fx-holdprice, .fx-holdpaid, .fx-holdpart { display:none !important; }
+  .fx-holdtrend { grid-area:trend; }
+  .fx-holdworth { font-size:14px; }
+  .fx-holdgain { font-size:12px; }
+}
+@container invest (max-width: 420px) {
+  .fx-trendhead { flex-wrap:wrap; }
+  .fx-trendhead .seg { flex:1 1 100%; }
+  .fx-trendhead .seg button { flex:1; }
+  .fx-pick > .fx-amount { display:none; }
+  .fx-holdings .fx-holdwho .fx-holdunit { display:none; }
+  .fx-holdings tbody tr:first-child { column-gap:10px; grid-template-columns:minmax(0, 1fr) auto minmax(82px, auto); }
+  .fx-holdtrend .spark { width:44px; }
+  .fx-holdgain .fx-amount { display:none; }
+}
+
+/* An account a week old: its row, and Update beside it. */
+.alertlist.fx-rows > li.fx-again { display:flex; align-items:center; gap:10px; padding:0; }
+.fx-again > .alertlist { flex:1; min-width:0; margin:0; }
+.fx-again > .small { flex:none; }
+
+/* Where this is, first in the top bar; what it can do is at its other end. */
+
+/* What the investments are made of; the tags a year's taxes are gathered by. */
+.fx-mix { margin:8px 0 0; }
+.fx-mix h3 { margin:0 0 8px; }
+.fx-mix .fx-legend { margin-top:10px; justify-content:flex-start; }
+.finform .fx-taxtags { display:flex; flex-wrap:wrap; gap:8px; margin:-4px 0 2px; }
+.finform .fx-taxtags [aria-pressed="true"] { background:var(--fin-accent-soft, var(--accent-soft)); border-color:var(--fin-accent); color:var(--text); }
+
+/* Try a change: which debt the extra goes to first. */
+.fx-debtways { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px; margin:12px 0; }
+.fx-debtway { display:grid; gap:3px; text-align:left; padding:12px 14px; border:1px solid var(--line-strong); border-radius:10px; background:var(--panel); color:var(--text); font:inherit; cursor:pointer; }
+.fx-debtway[aria-checked="true"] { border-color:var(--fin-accent); background:var(--fin-accent-soft); }
+
+/* Your banks: how one is connected. */
+.fx-bankway { display:flex; margin:14px 0 8px; }
+.fx-bankway .seg { width:auto; margin:0; }
+#fromBank.warn { color:var(--warn); }
+
+/* Bills as a list or a calendar. */
+.fx-billview { display:flex; margin:0 0 var(--fin-gap); }
+.fx-billview .seg { width:auto; margin:0; }
+
+/* Sentence case under a figure, in Finances. */
+#finances .card-figurelabel { font-size:12px; letter-spacing:0; text-transform:none; }
+.fx-cominghead { margin:14px 0 2px; font-size:13px; font-weight:600; color:var(--muted); }
+.fx-missingdo { display:inline-flex; flex-wrap:wrap; gap:6px; }
+@media (max-width: 700px) { .fx-missing .alertlist li { flex-wrap:wrap; } .fx-missingdo { order:5; flex:1 1 100%; padding-left:42px; } }
+/* Nothing shown is linked to a planned payment: no column of dashes. */
+.fx-txnolinks .fx-rows .fx-txlinked { display:none !important; }
+@container fxtx (min-width: 760px) {
+  .fx-txnolinks .fx-txhead, .fx-txnolinks.fx-transactions .fx-rows li.opens > .rowopen, .fx-txnolinks.fx-transactions .fx-rows li:not(.opens):not(.fx-receiptshown) { grid-template-columns:var(--fx-lead) minmax(0, 1fr) minmax(0, 12em) minmax(0, 13em) 9em; }
+  .fx-txnolinks .fx-txhead:has(+ .fx-txflat), .fx-txnolinks.fx-transactions .fx-txflat li.opens > .rowopen, .fx-txnolinks.fx-transactions .fx-txflat li:not(.opens):not(.fx-receiptshown) { grid-template-columns:var(--fx-lead) 5.5em minmax(0, 1fr) minmax(0, 11em) minmax(0, 12em) 9em; }
+}
+.fx-txbare { white-space:nowrap; }
+.fx-txbare[aria-pressed=true] { border-color:var(--fin-accent-ink); color:var(--fin-accent-ink); }
+.fx-goalpill { margin-left:8px; font-weight:500; vertical-align:1px; }
+.fx-goalstarts { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 14px; }
+.fx-goalstarts [aria-pressed=true] { border-color:var(--fin-accent-ink); color:var(--fin-accent-ink); }
+.fx-fire .fx-firewhen { margin:0; }
+.fx-fire .fx-firesays { margin:8px 0 0; font-size:13px; }
+.fx-firecounts { margin-top:14px; padding-top:12px; border-top:1px solid var(--line); }
+.fx-fireaccts { list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:8px 20px; }
+.fx-firecounts .fx-fireset input.wide { width:6em; }
+/* The phone's page hides Home's menus (they change the computer); Finances' own stay: a phone allowed only to look is given none. */
+html:not(.kiosk) #finRoot .card .menuwrap { display:inline-block; }
+/* Transactions on a phone: the month in one line, the pop-ups behind Filters, a row in two lines, and no budgets first (they have their page). */
+.fx-txfind > .fx-txfilterbtn { display:none; }
+@media (max-width: 700px) {
+  .fx-txsum .fx-stats { grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px; }
+  .fx-txsum .card-figurevalue { font-size:20px; }
+  .fx-txsum .fx-txvs { display:none; }
+  #finRoot .fx-board:has(.fx-transactions) .fx-budgets { display:none; }
+  .fx-txfind > .fx-txfilterbtn { display:inline-flex; }
+  .fx-txfind { flex-wrap:wrap; }
+  .fx-txfilters .fx-txsearch { flex:1 1 180px; }
+  .fx-txselects:not(.open) { display:none; }
+  .fx-transactions .fx-rows .fx-txcat + .fx-txsep { display:none; }
+  .fx-transactions .fx-rows .fx-txcat { margin-right:6px; }
+  .fx-transactions .fx-rows .fx-txacct .fmark { display:none; }
+  .fx-transactions .fx-txday h3 { margin-top:10px; }
+}
 .fmark.stock svg { width:54%; height:54%; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
