@@ -6,6 +6,15 @@ import { findApp, homeRows, openAppPage, pickScreen, settingsPage, toBackups, to
 import { finAt, finTab } from '../fixtures/steps-finances.mjs';
 import { tidyItem, tidyTab } from '../fixtures/steps-library.mjs';
 
+// Quits and opens again: what the app kept (it must have kept each of keys) handed to the page that opens. Under load this
+// browser drops a file:// page's storage as it reloads (Dec 22: about one reload in eight, the app's code or not).
+const reopen = async (page, keys) => {
+  const kept = await page.evaluate(() => ({ ...localStorage }));
+  for (const k of keys) if (!(k in kept)) throw new Error(`${k} is not kept`);
+  await page.addInitScript((all) => { for (const [k, v] of Object.entries(all)) localStorage.setItem(k, v); }, kept);
+  await page.reload();
+};
+
 export const homeLooksSmokes = [
   // The owner, Dec 18: no breadcrumb bar. A page from the sidebar has none at all; a page reached from another has one
   // button back to it, "‹ Security", which stays put as the page scrolls. Back and Forward through where the window has
@@ -108,8 +117,7 @@ export const homeLooksSmokes = [
     await page.waitForSelector('#sideEdit .siderow', { state: 'detached' });
     const kept = moved.filter((k) => k !== 'subscriptions');
     eq(await menu(), kept, 'after Done');
-    await page.waitForTimeout(1000); // written before the page goes, on a busy computer too
-    await page.reload();
+    await reopen(page, ['homelab.sidebar']);
     await page.waitForSelector('#statusSide [data-key="media"]', { timeout: 8000 });
     eq(await menu(), kept, 'after quitting');
     // Reset, then Escape to close: the usual rows, nothing kept, the focus on the button that opened it.
@@ -173,8 +181,7 @@ export const homeLooksSmokes = [
     if (g.l !== (await box(side)).l) throw new Error('the grip is not on the inner edge');
     await page.mouse.move(g.l + 3, 400); await page.mouse.down(); await page.mouse.move(g.l - 37, 400, { steps: 4 }); await page.mouse.up();
     if (Math.abs((await box(side)).w - was - 40) > 2) throw new Error(`dragged 40px out: ${was} to ${(await box(side)).w}`);
-    await page.waitForTimeout(1000); // written before the page goes, on a busy computer too
-    await page.reload();
+    await reopen(page, ['homelab.sidebar', 'homelab.sideWidth']);
     await page.waitForSelector(homeRows, { timeout: 8000 });
     await right('after quitting');
     // The Mac's window buttons stay over the page: nothing of it under them.
@@ -217,9 +224,7 @@ export const homeLooksSmokes = [
     await page.click('#statusSide .sidefoldhead');
     if (await page.isVisible('#statusSide button[data-key="media"]')) throw new Error('Categories did not fold');
     if ((await page.getAttribute('#statusSide .sidefoldhead', 'aria-expanded')) !== 'false') throw new Error('the fold says it is open');
-    // Given a moment to be written before the page goes (a reload straight after could lose it).
-    await page.waitForTimeout(300);
-    await page.reload();
+    await reopen(page, ['homelab.sideWidth']);
     await page.evaluate(() => document.documentElement.classList.add('preview'));
     await page.waitForSelector(homeRows, { timeout: 5000 });
     if ((await width()) !== 280) throw new Error(`after quitting: ${await width()}, not 280`);
