@@ -46,7 +46,9 @@ Once a bank is connected, and at least one account was brought in by hand (which
 - **Left alone:** accounts not matched, in another currency than the bank says, loans read from their papers, the balance of accounts with holdings, and private Finances a phone encrypted.
 - **Alerts:** one when SimpleFIN stops letting the homelab in (it asks nothing more until you connect again), and one when a bank has wanted a sign-in at simplefin.org two days running. No amounts, payees or accounts in either, nor in the log.
 
-By hand: `homelab finances bank` says how many would come in, and `--apply` brings them in. `data/finance-bank.json` (0600) keeps when it read and the bank's transaction IDs, never an amount or the link. *Not yet:* pending charges, and a **Reconnect** button on the account.
+By hand: `homelab finances bank` says how many would come in, and `--apply` brings them in. `data/finance-bank.json` (0600) keeps when it read and the bank's transaction IDs, never an amount or the link. From a phone or another computer allowed to change Finances, **Sync now** in Transactions does this read at once: the homelab asks the bank, and the phone gets only how many came in.
+
+**Pending charges** show at the top of Transactions and are never in the ledger: each read replaces them whole, and one that posts comes in then by itself, whatever ID or amount the bank gives it by then. A card's pending count in what it owes; one typed in already isn't shown twice.
 
 ## Plaid
 

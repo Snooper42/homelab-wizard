@@ -133,3 +133,15 @@ html:not(.kiosk) #finRoot .card .menuwrap { display:inline-block; }
   .fx-transactions .fx-txday h3 { margin-top:10px; }
 }
 .fmark.stock svg { width:54%; height:54%; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+
+/* What the bank hasn’t posted yet: quieter than the days under it. */
+.fx-txpending .fx-rows li strong, .fx-txpending .fx-rows li .when { color:var(--muted); }
+/* Four figures: a line of four, or two by two; never three and one. */
+.fx-lead .fx-clearrow:has(> :nth-child(4)) { grid-template-columns:repeat(4, minmax(0, 1fr)); }
+@container fxclear (max-width: 683px) {
+  .fx-lead .fx-clearrow:has(> :nth-child(4)) { grid-template-columns:repeat(2, minmax(0, 1fr)); row-gap:16px; }
+  .fx-lead .fx-clearrow:has(> :nth-child(4)) > .fx-clearfig:nth-child(odd) > :is(.fx-clearbtn, .fx-cleartile) { border-left:0; padding-left:0; }
+  .fx-lead .fx-clearrow:has(> :nth-child(4)) > .fx-clearfig:nth-child(even) > :is(.fx-clearbtn, .fx-cleartile) { border-left:1px solid var(--line); padding-left:14px; }
+}
+.fx-payorder { width:auto; margin:0; padding:5px 8px; border:1px solid var(--line-strong); border-radius:7px; background:var(--panel); color:var(--text); font:inherit; font-size:13px; }
+.fx-sync { display:inline-flex; flex-wrap:wrap; align-items:center; gap:4px 8px; }

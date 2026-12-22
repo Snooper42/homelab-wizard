@@ -2,7 +2,7 @@ import { assertCleanLayout } from '../fixtures/layout.mjs';
 // Finances' smokes: what comes in from other apps and the bank: Firefly III, Wallos, From the bank, Update balances.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { runningToo, withWallos } from '../fixtures/home.mjs';
-import { wallosSubs } from '../fixtures/finances.mjs';
+import { wallosSubs, finances, ledger } from '../fixtures/finances.mjs';
 import { finAdd, finTab } from '../fixtures/steps-finances.mjs';
 
 export const financesSourcesSmokes = [
@@ -29,7 +29,7 @@ export const financesSourcesSmokes = [
     await finTab(page, 'Recurring', { timeout: 5000 });
     await page.click('.fx-wallos button:text-is("From Wallos")', { timeout: 5000 });
     await page.waitForSelector('.fx-wallos [role=status]:text-is("2 subscriptions not in the plan yet.")', { timeout: 5000 });
-    const rows = await page.$$eval('.fx-wallos li', (ls) => ls.map((l) => [l.querySelector('.grow > strong').textContent, l.querySelector('.grow > small, .grow > .muted, .grow > span')?.textContent || '']));
+    const rows = await page.$$eval('.fx-wallos ul:not(.fx-wallosprices) > li', (ls) => ls.map((l) => [l.querySelector('.grow > strong').textContent, l.querySelector('.grow > small, .grow > .muted, .grow > span')?.textContent || '']));
     if (rows.map((r) => r[0]).join() !== 'Proton Mail,YouTube Premium') throw new Error(`offered ${JSON.stringify(rows)}`);
     await page.waitForSelector('.fx-wallos li:has-text("Proton Mail"):has-text("$9.99 a month · next Nov 20 · Software and apps")', { timeout: 5000 });
     await page.waitForSelector('.fx-wallos li:has-text("YouTube Premium") .fmark:not(.auto)', { timeout: 5000 });
@@ -46,6 +46,46 @@ export const financesSourcesSmokes = [
     await page.waitForSelector('.fx-wallos .fx-wallosnote:text-is("In the plan already: Netflix Premium, Proton Mail.")', { timeout: 5000 });
     await page.waitForSelector('.fx-wallos [role=status]:text-is("1 subscription not in the plan yet.")', { timeout: 5000 });
     if (await page.$('.fx-wallos .fx-wallosall')) throw new Error('Add all for one');
+  } },
+  // Sync now, on a phone: only with a bank read here; what is new is counted and in the list; one that fails says why.
+  { name: 'The phone: Sync now reads the bank and brings in what is new', screen: 'finances', phone: ['companion', 'finances', 'can-change'], mock: { finances, ledger, bankQuick: { on: true, last: '2026-10-30T06:00:00Z' },
+    bankNew: [{ id: 'n1', date: '2026-10-30', account: 'visa', amount: -6.5, payee: 'Kiosk on the corner' }] }, run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await finTab(page, 'Transactions');
+    const b = page.locator('.fx-sync button');
+    await b.waitFor({ timeout: 5000 });
+    if (await page.locator('#fromBank').count()) throw new Error('the phone offers the bank’s own sheet');
+    if (await page.evaluate(() => window.__MOCK.bankSyncs)) throw new Error('it read the bank before it was asked');
+    await b.click();
+    await page.waitForSelector('.fx-sync [role=status]:text-is("1 new")', { timeout: 5000 });
+    await page.waitForSelector('.fx-transactions li:has-text("Kiosk on the corner")', { timeout: 5000 });
+    await b.click();
+    await page.waitForSelector('.fx-sync [role=status]:text-is("Nothing new")', { timeout: 5000 });
+    await page.evaluate(() => { window.__MOCK.bankSyncProblem = 'the bank did not answer'; });
+    await b.click();
+    await page.waitForSelector('.fx-sync [role=alert]:has-text("the bank did not answer")', { timeout: 5000 });
+  } },
+  ...[['no bank is read here', { mock: { finances, ledger, bankQuick: { on: false } }, phone: ['companion', 'finances', 'can-change'] }],
+    ['a phone may only look', { mock: { finances: { ...finances, readOnly: true }, ledger, bankQuick: { on: true } }, phone: ['companion', 'finances'] }],
+    ['the computer has From the bank', { mock: { finances, ledger, bankQuick: { on: true } } }]].map(([why, o]) => ({ name: `Finances: no Sync now where ${why}`, screen: 'finances', ...o, run: async (page) => {
+    await finTab(page, 'Transactions');
+    await page.waitForSelector('.fx-transactions li', { timeout: 5000 });
+    await page.waitForTimeout(200);
+    if (await page.locator('.fx-sync').count()) throw new Error('Sync now shows');
+  } })),
+  // Netflix is 15.49 in the plan and 22.99 in Wallos: said, and one press takes Wallos's; then it isn't said.
+  { name: 'Finances: a price Wallos has otherwise is said, and taken by Update', screen: 'finances', mock: { status: withWallos, wallos: wallosSubs }, run: async (page) => {
+    await finTab(page, 'Recurring', { timeout: 5000 });
+    await page.click('.fx-wallos button:text-is("From Wallos")', { timeout: 5000 });
+    const row = page.locator('.fx-wallos .fx-wallosprices li');
+    await row.waitFor({ timeout: 5000 });
+    const says = (await row.textContent()).replace(/\s+/g, ' ');
+    if (!says.includes('Netflix') || !says.includes('$15.49 here, $22.99 in Wallos')) throw new Error(says);
+    await row.locator('button:text-is("Update")').click();
+    await page.waitForFunction(() => window.__MOCK.financesSaved?.length === 1, null, { timeout: 5000 });
+    const plan = await page.evaluate(() => window.__MOCK.financesSaved.at(-1));
+    if (plan.payments.length !== 18 || plan.payments.find((x) => x.id === 'netflix').amount !== 22.99) throw new Error('saved ' + JSON.stringify(plan.payments.find((x) => x.id === 'netflix')));
+    await row.waitFor({ state: 'detached', timeout: 5000 });
   } },
   { name: 'Finances: Add all from Wallos adds every one not in the plan', screen: 'finances', mock: { status: withWallos, wallos: wallosSubs }, run: async (page) => {
     await finTab(page, 'Recurring', { timeout: 5000 });

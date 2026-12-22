@@ -284,11 +284,16 @@ func Fetch(ctx context.Context, k Keys, access string, since, now time.Time) (si
 			out.Accounts = append(out.Accounts, acc)
 		}
 		for _, t := range got.Transactions {
-			// Pending ones are left out, as SimpleFIN's are: they come in once posted.
-			if i, ok := at[t.Account]; ok && !t.Pending {
-				row := simplefin.Transaction{ID: t.ID, Date: t.Date, Amount: -t.Amount, Payee: first(t.Merchant, t.Original, t.Name)}
-				out.Accounts[i].Transactions = append(out.Accounts[i].Transactions, row)
+			i, ok := at[t.Account]
+			if !ok {
+				continue
 			}
+			row, acc := simplefin.Transaction{ID: t.ID, Date: t.Date, Amount: -t.Amount, Payee: first(t.Merchant, t.Original, t.Name), Pending: t.Pending}, &out.Accounts[i]
+			if t.Pending { // apart, as SimpleFIN's are
+				acc.Pending = append(acc.Pending, row)
+				continue
+			}
+			acc.Transactions = append(acc.Transactions, row)
 		}
 		if read += len(got.Transactions); len(got.Transactions) == 0 || read >= got.Total {
 			break

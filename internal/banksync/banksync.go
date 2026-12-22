@@ -341,7 +341,7 @@ func merge(root string, read simplefin.Read, gone func(string) bool, was map[str
 		p, l, again = bringIn(p, l, read, gone, seen, now)
 		// What the ledger took before the plan's save was refused is in already now.
 		res.Added, res.Matched, res.Balances = res.Added+again.Added, res.Matched+again.Matched, again.Balances
-		res.Missing = again.Missing
+		res.Missing, res.Pending = again.Missing, again.Pending
 		if !apply {
 			return seen, res, nil
 		}
@@ -354,7 +354,7 @@ func merge(root string, read simplefin.Read, gone func(string) bool, was map[str
 				return seen, Result{}, err
 			}
 		}
-		if again.Balances > 0 {
+		if again.Balances+again.Pending > 0 {
 			if _, err = finance.Save(finance.Path(root), p); errors.Is(err, finance.ErrChanged) {
 				continue
 			}

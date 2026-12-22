@@ -158,6 +158,28 @@ func TestPhoneFinances(t *testing.T) {
 	if code, _ := call(looker, "SaveFinances", string(body)); code != 403 {
 		t.Errorf("a save from a phone allowed only to look: %d", code)
 	}
+	// Try a change keeps nothing; Sync now is for one that may change Finances, and says when no bank is read here.
+	fresh.Cushion = 5
+	body, _ = json.Marshal([]any{fresh})
+	for _, token := range []string{looker, editor} {
+		var tried finance.View
+		code, out := call(token, "TryFinances", string(body))
+		if code != 200 || json.Unmarshal(out["result"], &tried) != nil || tried.Plan.Cushion != 5 || len(tried.Periods) == 0 {
+			t.Errorf("a change tried: %d %s", code, out["error"])
+		}
+	}
+	if got, _ := finance.Load(path); got.Cushion != 800 {
+		t.Errorf("trying a change kept it: cushion %v", got.Cushion)
+	}
+	if code, _ := call(looker, "FinancesSync", "[false]"); code != 403 {
+		t.Errorf("a sync from a phone allowed only to look: %d", code)
+	}
+	if code, out := call(editor, "FinancesSync", "[false]"); code != 200 || !strings.Contains(string(out["result"]), `"on":false`) {
+		t.Errorf("how the bank stands: %d %s %s", code, out["result"], out["error"])
+	}
+	if code, _ := call(editor, "FinancesSync", "[true]"); code != 500 {
+		t.Errorf("a sync with no bank: %d", code)
+	}
 	if code, _ := call(editor, "SaveFinances", "[]"); code != 500 {
 		t.Errorf("a save without the plan: %d", code)
 	}

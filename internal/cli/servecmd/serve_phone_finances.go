@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/banksync"
 	"github.com/Snooper42/homelab-wizard/internal/cardprice"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
@@ -68,6 +69,36 @@ func (h *Cmd) phoneFinances() map[string]companion.Method {
 			h.RecordFinances(froot, cli.WhoAsked(ctx), "Changed the Finances plan")
 			l := finance.LedgerOrNone(froot)
 			return finance.ProjectWith(saved, l, time.Now(), finance.Ahead), nil, nil
+		}},
+		// Sync now: the homelab reads its banks as it does each day. The phone gets counts, never a link or a key.
+		// The household's only, so never a member's.
+		"FinancesSync": {Finances: companion.FinancesEdit, Call: func(ctx context.Context, args []json.RawMessage) (any, []string, error) {
+			var read bool
+			if len(args) != 1 || json.Unmarshal(args[0], &read) != nil {
+				return nil, nil, errors.New("FinancesSync takes whether to read")
+			}
+			ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+			defer cancel()
+			q, err := banksync.SyncNow(ctx, root, banksync.BanksOf(core.Env(root)), time.Now(), read)
+			if q.Added > 0 {
+				h.RecordFinances(root, cli.WhoAsked(ctx), "Synced the bank")
+			}
+			return q, nil, err
+		}},
+		// Try a change: the plan sent, read forward and kept nowhere.
+		"TryFinances": {Member: true, Finances: companion.FinancesView, Call: func(ctx context.Context, args []json.RawMessage) (any, []string, error) {
+			froot, err := h.plainFinanceRoot(ctx)
+			if err != nil {
+				return nil, nil, err
+			}
+			var p finance.Plan
+			if len(args) < 1 || json.Unmarshal(args[0], &p) != nil {
+				return nil, nil, errors.New("TryFinances takes the plan")
+			}
+			if p, err = finance.Clean(p); err != nil {
+				return nil, nil, err
+			}
+			return finance.ProjectWith(p, finance.LedgerOrNone(froot), time.Now(), finance.Ahead), nil, nil
 		}},
 		// The household's money a member's phone may see, to look at: only
 		// what the owner shares (homelab person share), names, amounts and

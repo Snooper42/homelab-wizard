@@ -165,7 +165,7 @@ func TestOnceSealedThePlainCallsAreRefused(t *testing.T) {
 	plan, _ := json.Marshal(finance.Plan{Rev: "new"})
 	ledger, _ := json.Marshal(finance.Ledger{Rev: "new"})
 	for method, args := range map[string][]json.RawMessage{
-		"Finances": nil, "SaveFinances": {plan}, "FinancesLedger": nil, "SaveFinancesLedger": {ledger},
+		"Finances": nil, "SaveFinances": {plan}, "TryFinances": {plan}, "FinancesLedger": nil, "SaveFinancesLedger": {ledger},
 		"FinancesReceipt": {str(strings.Repeat("a", 32) + ".jpg")}, "SaveFinancesReceipt": {str("data:image/png;base64,iVBORw0KGgo=")}, "FinancesWall": nil,
 	} {
 		_, _, err := m[method].Call(ctx, args)

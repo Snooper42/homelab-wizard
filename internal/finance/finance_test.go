@@ -216,3 +216,26 @@ func TestCardPaidEachPaycheck(t *testing.T) {
 		t.Errorf("an older file: %+v, %v", old.Accounts, err)
 	}
 }
+
+// Pending charges are the bank's alone: an account with no bank keeps none, and one that can't be read is refused.
+func TestCleanUnposted(t *testing.T) {
+	with := func(bank string, u ...Unposted) Plan {
+		return Plan{Accounts: []Account{{Name: "Card", Kind: Card, SimpleFIN: bank, Unposted: u}}}
+	}
+	ok := Unposted{Date: "2026-06-14", Amount: -5, Payee: "Kiosk"}
+	if p, err := Clean(with("B", ok)); err != nil || len(p.Accounts[0].Unposted) != 1 {
+		t.Errorf("%+v %v", p.Accounts, err)
+	}
+	if p, err := Clean(with("", ok)); err != nil || p.Accounts[0].Unposted != nil {
+		t.Errorf("no bank: %+v %v", p.Accounts, err)
+	}
+	many := make([]Unposted, maxUnposted+1)
+	for i := range many {
+		many[i] = ok
+	}
+	for name, bad := range map[string][]Unposted{"no day": {{Amount: -5}}, "nothing": {{Date: "2026-06-14"}}, "too many": many} {
+		if _, err := Clean(with("B", bad...)); err == nil {
+			t.Errorf("%s was kept", name)
+		}
+	}
+}
