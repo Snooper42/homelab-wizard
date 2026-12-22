@@ -48,19 +48,21 @@ func TestNoWipeFromThePhone(t *testing.T) {
 	}
 }
 
-// What phones and the web page run is in cmd/homelab/serve*.go. None of it
+// What phones and the web page run is in internal/cli/servecmd. None of it
 // may name the commands or flags that delete data or backups, so adding one
 // back is a test failure, not a review to remember.
 func TestServedCodeNamesNoDeletingCommand(t *testing.T) {
-	files, err := filepath.Glob("serve*.go")
-	if err != nil || len(files) == 0 {
-		t.Fatalf("no serve*.go files: %v", err)
+	files, err := filepath.Glob(filepath.Join(clitest.RepoDir(), "internal", "cli", "servecmd", "*.go"))
+	if err != nil {
+		t.Fatal(err)
 	}
 	deleting := regexp.MustCompile(`"(uninstall|--data|--backups|--volumes|--everything-else|--folder|prune)"`)
+	read := 0
 	for _, f := range files {
 		if strings.HasSuffix(f, "_test.go") {
 			continue
 		}
+		read++
 		src, err := os.ReadFile(f)
 		if err != nil {
 			t.Fatal(err)
@@ -70,5 +72,9 @@ func TestServedCodeNamesNoDeletingCommand(t *testing.T) {
 				t.Errorf("%s:%d names %s, which deletes data or backups: that stays on the computer", f, i+1, m)
 			}
 		}
+	}
+	// The code moved once (DEV-08) and this read only the tests left behind.
+	if read < 10 {
+		t.Errorf("read %d of what phones and the web page run: has it moved?", read)
 	}
 }
