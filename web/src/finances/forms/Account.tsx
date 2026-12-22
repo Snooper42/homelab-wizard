@@ -103,7 +103,7 @@ export function AccountForm(props: EditProps) {
     const list = (plan.accounts || []).slice();
     const at = list.findIndex((q) => q.id === a?.id);
     if (at >= 0) list[at] = next; else list.push(next);
-    keep({ ...plan, accounts: list, logos: withLogo(plan, ownKey(brand, next.name), img, opened, had), rates: foreign ? { ...(plan.rates || {}), [code]: num(xrate) } : plan.rates });
+    keep({ ...plan, accounts: list, ...withLogo(plan, ownKey(brand, next.name), img, opened, had), rates: foreign ? { ...(plan.rates || {}), [code]: num(xrate) } : plan.rates });
   };
   // What uses it: payments out of it, into it, or paying it off, and paychecks into it.
   const usesIt = (x: finance.Payment) => !!a && [x.from, x.to, x.card].includes(a.id);

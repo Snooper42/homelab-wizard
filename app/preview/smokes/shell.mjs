@@ -821,11 +821,11 @@ export const shellSmokes = [
     if (bad.length) throw new Error(bad.join('; '));
   } })),
   // The logo service (the owner, Dec 3: rich logos, each name looked up once and kept). On (the household's key on the
-  // computer): every payee, account and bill drawn as a glyph or letters is asked by its website, a payee with no brand by
+  // computer): every payee and bill drawn as a glyph or its name is asked by its website, a payee with no brand by
   // its name, and each is drawn with what came back; nothing is asked twice, nor what the household has had asked before,
   // a person's name, or a kind of bill.
   ...[['off', false], ['on', true]].map(([state, on]) => ({ name: `Finances: the logo service ${state}`, screen: 'finances', mock: { logoService: on, noLogo: ['Blue Bottle Coffee'],
-    finances: { ...finances, plan: { ...finances.plan, logosAsked: ['name:joes pizza'] } },
+    finances: { ...finances, plan: { ...finances.plan, logosAsked: ['name:joes pizza'], logosTried: ['name:joes pizza'] } },
     ledger: { rev: 'r1', transactions: [...ledger.transactions,
       { id: 'u1', date: '2026-10-29', account: 'chk', amount: -42.18, payee: 'Publix', category: 'Groceries' },
       { id: 'u2', date: '2026-10-29', account: 'visa', amount: -6.5, payee: 'Blue Bottle Coffee' },
@@ -854,7 +854,9 @@ export const shellSmokes = [
     await page.waitForTimeout(400);
     const asks = (await page.evaluate(() => window.__MOCK.logoRounds)).flat();
     const keys = asks.map((a) => a.key);
-    for (const k of ['name:sunset diner', 'costco', 'shell', 'publix', 'chase', 'name:blue bottle coffee']) if (!keys.includes(k)) throw new Error(`${k} not asked: ${keys}`);
+    for (const k of ['name:sunset diner', 'costco', 'shell', 'publix', 'netflix', 'name:blue bottle coffee']) if (!keys.includes(k)) throw new Error(`${k} not asked: ${keys}`);
+    // A bank, a card or a broker is drawn in the app: nothing is asked for it.
+    for (const k of ['chase', 'fidelity', 'bankofamerica', 'robinhood']) if (keys.includes(k)) throw new Error(`${k} asked, though the app draws it`);
     for (const k of ['name:joes pizza', 'name:jordans lunch money', 'name:water bill']) if (keys.includes(k)) throw new Error(`${k} asked`);
     if (new Set(keys).size !== keys.length) throw new Error(`asked twice: ${keys}`);
     if (asks.find((a) => a.key === 'costco')?.site !== 'costco.com' || asks.find((a) => a.key === 'name:sunset diner')?.site) throw new Error(`asked ${JSON.stringify(asks.slice(0, 5))}`);

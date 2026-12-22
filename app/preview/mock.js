@@ -425,7 +425,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
         found[a.key] = c.toDataURL('image/png');
       }
       if (!asked.length) return later({ on: true });
-      const plan = { ...M.finances.plan, logos: { ...found, ...(M.finances.plan.logos || {}) }, logosAsked: [...(M.finances.plan.logosAsked || []), ...asked] };
+      const plan = { ...M.finances.plan, logos: { ...found, ...(M.finances.plan.logos || {}) }, logosAsked: [...(M.finances.plan.logosAsked || []), ...asked], logosTried: [...(M.finances.plan.logosTried || []), ...asked] };
       M.finances = { ...M.finances, plan };
       return later({ on: true, view: M.finances });
     },

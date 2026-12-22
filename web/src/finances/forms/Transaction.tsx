@@ -165,7 +165,7 @@ export function TransactionForm(props: EditProps) {
     setSaving(true);
     // An image picked or got for the payee, and a rule, go into the plan first; the transaction is kept only once it is.
     let next = rules ? { ...plan, rules } : plan;
-    if (img !== hadImg && way !== 'move' && payee.trim()) next = { ...next, logos: withLogo(next, imgKey(), img, openedKey.current, hadImg) };
+    if (img !== hadImg && way !== 'move' && payee.trim()) next = { ...next, ...withLogo(next, imgKey(), img, openedKey.current, hadImg) };
     if (next !== plan && !(await props.save(next))) { setSaving(false); return; }
     const ok = await props.saveLedger!({ ...(ledger || { transactions: [] }), transactions: list });
     setSaving(false);

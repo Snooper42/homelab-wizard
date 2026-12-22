@@ -222,6 +222,7 @@ What the owner picked:
 
 - **Built in, always:** every brand in the simple-icons package (about 3,300, not 337), and a list of common merchants with how banks spell them and their websites. Nothing leaves the computer for these.
 - **A logo service, off until turned on** (built Dec 2026 on Logo.dev, `LOGO_DEV_TOKEN`: `FinancesFindLogos`, `internal/sitelogo.LookUp`, `web/src/finances/logoService.ts`). When on, a payee the app doesn't know is looked up by name for its website and logo, **once**, and the logo kept in the plan from then on. One plain line before it's on: the service sees which shops you use, never an amount. Its key is kept like the other secrets and asked for by the computer, never by a page or the phone, so the key stays home. Per person, like SimpleFIN: a partner's Finances use it only if she turns it on. The security session reviews the new host.
+- **Accounts drawn in the app** (built Dec 2026, `web/accountlogos.py`): 141 banks, cards, brokers and lenders have a mark of their own, sharp at any size, with no service or website asked; a shop's name stands on its colour until its real logo is fetched. An image picked by hand always wins.
 - **Fix one by hand:** a payee's website, and a logo search ("blue bottle", then pick), as MoneyMatter's.
 - **Nothing found** (a person, an HOA, a loan): the category's icon or a monogram in the category's colour, never a grey letter.
 

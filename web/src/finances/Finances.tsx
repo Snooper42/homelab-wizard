@@ -140,7 +140,7 @@ function FinancesScreen({ v, ledger, error, retry, tab, setTab, sel, pick, setSi
   const edit = (what: What, id?: string, kind?: string) => (cardOf(id) ? open('account', cardOf(id)) : open(what, id, kind));
   const L = v ? lookup(v.plan) : null;
   setCurrency(v?.plan.currency);
-  setOwnLogos(v?.plan.logos);
+  setOwnLogos(v?.plan.logos, v?.plan.logosAsked);
   setCategories(v?.categories);
   // An account's own page is under Accounts: its button adds an account too.
   const [what, label] = adds[pageFor(tab)] || adds.overview;
