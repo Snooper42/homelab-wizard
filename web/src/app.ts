@@ -24,6 +24,8 @@ import { nav, settle, Trail, type Place } from './history';
 import { mountShellNav, shellNavChanged } from './parts/Crumbs';
 import { mountSideGrip } from './parts/SideGrip';
 import { fadeMore } from './parts/sideFade';
+import { mountSideEdit } from './parts/SideEdit';
+import { sideChanged } from './parts/sideOrder';
 import { closeSheets } from './parts/Sheet';
 import { Swipe } from './swipe';
 
@@ -47,6 +49,7 @@ export function show(name) {
   setupNav();
   statusSideChanged();
   shellNavChanged();
+  sideChanged();
   freshen(name);
 }
 function freshen(name) {
@@ -185,6 +188,8 @@ nav.label = (p: Place) => {
 { const k = document.getElementById('statusFindKey'); if (k) { k.textContent = isMac ? '⌘K' : 'Ctrl K'; k.onclick = () => openPalette(); } }
 // The sidebar's edge, to drag it wider or narrower (parts/SideGrip.ts).
 { const side = document.querySelector<HTMLElement>('nav[aria-label="Screens"]'), box = document.getElementById('sideGrip'); if (side && box) mountSideGrip(box, side); }
+// Its rows and its side, customized in place (parts/SideEdit.tsx).
+{ const [rows, foot, open] = ['sideEdit', 'sideEditFoot', 'sideEditBtn'].map((id) => document.getElementById(id)); if (rows && foot && open) mountSideEdit(rows, foot, open); }
 // Its list fades where more waits past an edge, instead of a row cut in half (parts/sideFade.ts).
 { const list = document.querySelector<HTMLElement>('nav[aria-label="Screens"] > .navbody'); if (list) fadeMore(list); }
 /** A small arrow at that edge for a moment: where Back or Forward went. */

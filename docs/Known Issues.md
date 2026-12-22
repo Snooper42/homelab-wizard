@@ -110,6 +110,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0098 | Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad | Medium | MERGED |
 | ISSUE-0099 | The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac | Medium | MERGED |
 | ISSUE-0100 | TV's missing episodes, one row a show, not yet seen with the real Mac's Sonarr | Low | MERGED |
+| ISSUE-0110 | The sidebar customized in place, and on the right, not yet tried in the real Mac app | Low | MERGED |
 | ISSUE-0105 | Update apps comparing each image with its registry not yet seen with the real Mac's apps | Medium | MERGED |
 | ISSUE-0104 | Home's cards, one line each, and back by themselves after the apps couldn't be read, not yet seen on the real Mac | Medium | MERGED |
 | ISSUE-0103 | The finished install's Ready card, and the sign-in sheet without Update apps' rows, not yet seen on the real Mac | Low | MERGED |
@@ -196,6 +197,12 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 ---
 
 <!-- Lane A (the system side): add an issue just below this one. -->
+
+## ISSUE-0110: The sidebar customized in place, and on the right, not yet tried in the real Mac app
+
+The owner (Dec 22): customize and move the sidebar everywhere in the app. The sliders at the sidebar's foot (or *Customize sidebar* on a section's right-click menu) turn its rows into rows to drag, each with an eye to hide it; *Left* or *Right* moves the whole sidebar. It is this computer's own choice (localStorage), as the sidebar's width is, never `.env` (`web/src/parts/sideOrder.ts`, `SideEdit.tsx`). Proved in Chromium only: the Mac app draws with WebKit, and its window buttons stay at the top left, over the page when the sidebar is on the right, so the page's top is 52px there.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** drag *Backups* to the top of Home and hide *Subscriptions*, then *Done*: both hold. Choose *Right*: the sidebar is on the right, no title or button is under the window's red, yellow and green buttons, and the window still drags by its top. Quit and reopen: all kept. *Reset* and *Left* put it back.
 
 ## ISSUE-0105: Update apps comparing each image with its registry not yet seen with the real Mac's apps
 

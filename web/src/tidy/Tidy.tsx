@@ -20,6 +20,7 @@ import { MoreMenu } from './Music';
 import { videoLead } from './Video';
 import { GamesTab } from './Games';
 import { PodcastsTab, podcastsLead } from './Podcasts';
+import { arrange, useSideKept } from '../parts/sideOrder';
 
 const kindName = (k: string) => (k === 'auto' ? 'Each where it belongs' : names[k] || k);
 
@@ -133,7 +134,10 @@ const waitingIn = (d: library.TidyUp, k: string, act: TidyActions, review: libra
   return l ? todosFor(l, d, act, review, pick).filter((t) => t.go && !t.away).length : 0;
 };
 
+const overviewIcon = 'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z';
+
 function TidyMenu({ tab, pick, d, act, review }: MenuProps) {
+  useSideKept();
   const here = tabNow(tab);
   const dr = d?.drive;
   const item = (key: TidyTab, label: string, icon: string, n?: number, away?: string) => (
@@ -148,8 +152,7 @@ function TidyMenu({ tab, pick, d, act, review }: MenuProps) {
   return (
     <>
       <ul class="finmenu tidymenu" aria-label="Library">
-        {item('overview', 'Overview', 'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z', (d?.needs || []).length || undefined)}
-        {shown(d).map((k) => item(k, names[k], looks[k].icon, d && act ? waitingIn(d, k, act, review || null, pick) || undefined : undefined, d ? standing(d, k) || undefined : undefined))}
+        {arrange('library', '', ['overview', ...shown(d)] as TidyTab[], (k) => (k === 'overview' ? { key: k, label: 'Overview', icon: overviewIcon, keep: true } : { key: k, label: names[k], icon: looks[k].icon })).map((k) => k === 'overview' ? item(k, 'Overview', overviewIcon, (d?.needs || []).length || undefined) : item(k, names[k], looks[k].icon, d && act ? waitingIn(d, k, act, review || null, pick) || undefined : undefined, d ? standing(d, k) || undefined : undefined))}
       </ul>
       {dr && <div class="tidynavdrives">
         <p class="fx-caption">Drives</p>
