@@ -24,7 +24,7 @@ export function Reports({ v, ledger, exportFile, open, flow, lookBack }: { v: fi
   flow?: ComponentChildren;
   /** One account's balance over time, last. */
   lookBack?: ComponentChildren;
-  /** Opens Transactions filtered to a row's category or payee (and the month, for this month or last). */
+  /** Opens Transactions filtered to a row's category or payee (and its month or year). */
   open?: (f: Parameters<typeof showTransactions>[0]) => void; }) {
   const [key, setKey] = useState(() => { const k = opening || 'month'; opening = ''; return k; });
   const [saved, setSaved] = useState('');
@@ -71,8 +71,8 @@ export function Reports({ v, ledger, exportFile, open, flow, lookBack }: { v: fi
   const yearGroups = byCategory(txs, v.categories || [], twelveMonths(v.today));
   const most = groups[0]?.amount || 1;
   const spent = groups.reduce((s, g) => s + g.amount, 0);
-  // A row opens what is behind it on Transactions: this month's or last month's, else every month.
-  const inMonth = key === 'month' || key === 'last' ? r.from.slice(0, 7) : undefined;
+  // A row opens what is behind it on Transactions: in the same month or year, else every month.
+  const inMonth = key === 'month' || key === 'last' ? r.from.slice(0, 7) : key === 'year' || key === 'before' ? 'year:' + r.from.slice(0, 4) : undefined;
   const opens = (f: { category?: string; q?: string }) => (open ? () => open({ ...f, month: inMonth }) : undefined);
   return (
     <div class="fin">
