@@ -196,7 +196,7 @@ A small private cloud on a computer at home. It does the jobs you would otherwis
 | Run the lights, locks, sensors, and cameras | Home Assistant, Frigate | each device's own cloud app |
 | Reach everything while away, with ads blocked | Tailscale, AdGuard Home | a VPN, NextDNS |
 
-…and [60-odd more](#what-runs). Used to the full, it can replace about **$4,487 a year** in subscriptions ([what it saves](docs/Savings.md)). Adding an app, fixing what's down, undoing an update, testing a restore, adding a person, moving to a new computer: each in the app and from a terminal, in [Everyday tasks](docs/Everyday%20Tasks.md).
+…and [60-odd more](#what-runs). Used to the full, it can replace about **$5,029 a year** in subscriptions ([what it saves](docs/Savings.md)). Adding an app, fixing what's down, undoing an update, testing a restore, adding a person, moving to a new computer: each in the app and from a terminal, in [Everyday tasks](docs/Everyday%20Tasks.md).
 
 ## Questions
 
@@ -298,7 +298,7 @@ Over 70 apps in nine categories: the baseline ones start with the homelab, the r
 |---|---|---|---|---|
 | [File Browser](<services/cloud and files/File Browser.md>) | Browse and share files on the media drive | Optional: `./homelab install filebrowser` | https://files.example.com | Dropbox Plus |
 | [Syncthing](<services/cloud and files/Syncthing.md>) | Keeps folders in sync between your devices, with no cloud in between | Optional: `./homelab install syncthing` | https://sync.example.com |  |
-| [CouchDB](<services/cloud and files/CouchDB.md>) | Syncs Obsidian notes to the iPhone and iPad (Self-hosted LiveSync) | Optional: `./homelab install couchdb` | tailnet only |  |
+| [CouchDB](<services/cloud and files/CouchDB.md>) | Syncs Obsidian notes to the iPhone and iPad (Self-hosted LiveSync) | Optional: `./homelab install couchdb` | tailnet only | Obsidian Sync |
 | [Baikal](<services/cloud and files/Baikal.md>) | Calendars and contacts for every phone and computer (CalDAV and CardDAV) | Optional: `./homelab install baikal` | https://dav.example.com |  |
 | [PairDrop](<services/cloud and files/PairDrop.md>) | AirDrop between any devices on the home network, from the browser | Optional: `./homelab install pairdrop` | https://drop.example.com |  |
 | [PsiTransfer](<services/cloud and files/PsiTransfer.md>) | Send large files to anyone with a link that expires | Optional: `./homelab install psitransfer` | https://send.example.com | WeTransfer Starter |
@@ -312,11 +312,11 @@ Over 70 apps in nine categories: the baseline ones start with the homelab, the r
 |---|---|---|---|---|
 | [FreshRSS](<services/documents/FreshRSS.md>) | RSS reader | Optional: `./homelab install freshrss` | https://freshrss.example.com | Feedly Pro |
 | [Stirling PDF](<services/documents/Stirling PDF.md>) | Merge, split, convert, and sign PDFs | Optional: `./homelab install stirling-pdf` | https://pdf.example.com | Adobe Acrobat Pro |
-| [Open WebUI](<services/documents/Open WebUI.md>) | Private AI chat with models that run on this machine (Ollama) | Optional: `./homelab install open-webui` | https://ai.example.com |  |
+| [Open WebUI](<services/documents/Open WebUI.md>) | Private AI chat with models that run on this machine (Ollama) | Optional: `./homelab install open-webui` | https://ai.example.com | ChatGPT Plus |
 | [Changedetection.io](<services/documents/Changedetection.io.md>) | Watches web pages for price drops, restocks, and changes, and tells you through ntfy | Optional: `./homelab install changedetection` | https://watch.example.com | changedetection.io (hosted) |
 | [Memos](<services/documents/Memos.md>) | Quick notes from any device, with tags and search | Optional: `./homelab install memos` | https://notes.example.com |  |
 | [Kiwix](<services/documents/Kiwix.md>) | Wikipedia and other reference libraries, readable offline | Optional: `./homelab install kiwix` | https://kiwix.example.com |  |
-| [Docmost](<services/documents/Docmost.md>) | The household wiki, with pages, spaces, comments, and diagrams | Optional: `./homelab install docmost` | https://wiki.example.com |  |
+| [Docmost](<services/documents/Docmost.md>) | The household wiki, with pages, spaces, comments, and diagrams | Optional: `./homelab install docmost` | https://wiki.example.com | Notion Plus |
 | [Karakeep](<services/documents/Karakeep.md>) | Saved links and read-later, with full-page archives and search | Optional: `./homelab install karakeep` | https://links.example.com | Raindrop.io Pro |
 | [Linkwarden](<services/documents/Linkwarden.md>) | Bookmarks for the household, each page kept as a screenshot, a PDF, and text | Optional: `./homelab install linkwarden` | https://bookmarks.example.com | Raindrop.io Pro |
 | [Paperless-ngx](<services/documents/Paperless-ngx.md>) | Scanned documents with OCR and full-text search | Baseline | https://docs.example.com | Evernote Advanced |
@@ -326,7 +326,7 @@ Over 70 apps in nine categories: the baseline ones start with the homelab, the r
 
 | App | What it does | Runs | Address | Replaces |
 |---|---|---|---|---|
-| [Wallos](<services/finance/Wallos.md>) | Every subscription you still pay for, with renewal dates and the yearly total | Optional: `./homelab install wallos` | https://subscriptions.example.com |  |
+| [Wallos](<services/finance/Wallos.md>) | Every subscription you still pay for, with renewal dates and the yearly total | Optional: `./homelab install wallos` | https://subscriptions.example.com | Rocket Money Premium |
 | [Actual Budget](<services/finance/Actual Budget.md>) | An envelope budget, lighter than MoneyMatter, with the same budget on every device | Optional: `./homelab install actual-budget` | https://actual.example.com | YNAB |
 | [MoneyMatter](<services/finance/MoneyMatter.md>) | Budget tracker | Baseline | https://money.example.com | YNAB |
 | [Firefly III](<services/finance/Firefly III.md>) | A full household ledger, with budgets, bills, rules, and reports | Optional: `./homelab install firefly-iii` | https://firefly.example.com | Monarch Money Core |
@@ -345,7 +345,7 @@ Over 70 apps in nine categories: the baseline ones start with the homelab, the r
 | [Komga](<services/media/Komga.md>) | Comics and manga reader | Baseline | https://comics.example.com | Marvel Unlimited, DC Universe Infinite |
 | [Kavita](<services/media/Kavita.md>) | Books, comics, and manga reader | Optional: `./homelab install kavita` | https://kavita.example.com |  |
 | [Jellyfin in a container](<services/media/Jellyfin in a container.md>) | Movies and TV in a container, the Jellyfin for SteamOS; elsewhere the native Jellyfin can use the graphics for transcoding | Optional: `./homelab install jellyfin-container` | https://jellyfin.example.com |  |
-| [RomM](<services/media/RomM.md>) | The game library, with artwork, saves, and play in the browser | Optional: `./homelab install romm` | https://games.example.com |  |
+| [RomM](<services/media/RomM.md>) | The game library, with artwork, saves, and play in the browser | Optional: `./homelab install romm` | https://games.example.com | Nintendo Switch Online + Expansion Pack |
 | [Jellyfin](<services/media/Jellyfin.md>) | Movies and TV, installed natively (not in a container) so it can use hardware transcoding | Native app | https://jellyfin.example.com | Plex Pass, Netflix Standard, Hulu (No Ads), Disney+ Premium, HBO Max Standard, Peacock Premium Plus, Paramount+ Premium, Apple TV |
 
 ### Media Automation

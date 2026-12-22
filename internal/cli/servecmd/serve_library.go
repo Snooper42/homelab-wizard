@@ -102,6 +102,28 @@ func (h *Cmd) libraryMethods() map[string]companion.Method {
 			}
 			return library.ItemCovers(root, kind, ids), nil
 		}),
+		// Send a book (Library › Books): who it can go to, its pieces, and where it is. Nothing is replaced or removed.
+		"TidyReaders": read(func(context.Context, []json.RawMessage) (any, error) { return library.Readers(root) }),
+		"TidySendBook": change(func(ctx context.Context, args []json.RawMessage) (any, error) {
+			var id, name, to, piece string
+			var at, size int64
+			if arg(args, 0, &id) != nil || arg(args, 1, &name) != nil || arg(args, 2, &to) != nil || arg(args, 3, &at) != nil || arg(args, 4, &size) != nil || arg(args, 5, &piece) != nil {
+				return nil, errors.New("choose a book first")
+			}
+			b, err := library.BookPiece(root, id, name, to, at, size, piece)
+			if err == nil && b.State == "waiting" {
+				h.Record("books", "", cli.WhoAsked(ctx), library.SentWords(b, to))
+			}
+			return b, err
+		}),
+		"TidyBookState": read(func(_ context.Context, args []json.RawMessage) (any, error) {
+			var file string
+			var since int64
+			if arg(args, 0, &file) != nil || arg(args, 1, &since) != nil {
+				return nil, errors.New("no such book")
+			}
+			return library.BookState(root, file, since)
+		}),
 		"TidyDrives": read(func(context.Context, []json.RawMessage) (any, error) { return library.Drives(root), nil }),
 		"TidyPlace": read(func(_ context.Context, args []json.RawMessage) (any, error) {
 			var at string

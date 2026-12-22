@@ -20,7 +20,7 @@ export const homeAnalyticsSmokes = [
     for (const s of ['ngrok Hobbyist', 'Pocket Casts Plus', 'Pushbullet Pro', 'Feedly Pro', 'Trakt VIP', 'WeTransfer Starter', 'Ghostfolio Premium', 'DC Universe Infinite', 'changedetection.io (hosted)']) {
       if (all[s] !== 'logo') throw new Error(`${s}: ${all[s]}, not its own logo in colour`);
     }
-    for (const [s, want] of [['UptimeRobot Solo', 'logo'], ['Raindrop.io Pro', 'logo'], ['Homey Premium', 'H'], ['AnyList Complete (household)', 'A'], ['Monarch Money Core', 'logo']]) {
+    for (const [s, want] of [['UptimeRobot Solo', 'logo'], ['Raindrop.io Pro', 'logo'], ['Homey Premium', 'logo'], ['AnyList Complete (household)', 'logo'], ['Monarch Money Core', 'logo']]) {
       if (all[s] !== want) throw new Error(`${s}: ${all[s]}, not ${want}`);
     }
     if (asked.length) throw new Error('Subscriptions asked the network: ' + asked.slice(0, 3).join(', '));
@@ -87,15 +87,15 @@ export const homeAnalyticsSmokes = [
   // each service's real logo once (SubscriptionLogos says finding while it asks); the page asks again and draws them in
   // place of letters. A service with none keeps its mark. Without the key: nothing drawn, nothing asked again.
   { name: 'Subscriptions: real logos found on the computer show in place of letters as they come', screen: 'status', mock: {
-    subLogos: [{ on: true, finding: true }, { on: true, logos: { 'Hulu (No Ads)': redDot } }] }, run: async (page) => {
+    savingsRows: [{ apps: ['vaultwarden'], replaces: 'Harbor Keys', kind: 'Direct', monthly: 5, annual: 60, condition: '', counted: true }, { apps: ['vaultwarden'], replaces: 'Hulu (No Ads)', kind: 'Direct', monthly: 5, annual: 50, condition: '', counted: true }],
+    subLogos: [{ on: true, finding: true }, { on: true, logos: { 'Harbor Keys': redDot, 'Hulu (No Ads)': redDot } }] }, run: async (page) => {
     await toStatusPart(page, 'subscriptions');
-    const hulu = '#subNow .subrow:has(.subsvcname strong:text-is("Hulu"))';
-    await page.waitForSelector(hulu, { timeout: 5000 });
-    if (await page.locator(hulu + ' .fmark.own img').count()) throw new Error('a logo before the computer found one');
-    await page.waitForSelector(hulu + ' .fmark.own img', { timeout: 9000 });
-    const ynab = '#subNow .subrow:has(.subsvcname strong:text-is("YNAB")) .fmark';
-    if (!(await page.locator(ynab).count())) await page.click('#subTabCould');
-    if (await page.locator(ynab + '.own').count() || !(await page.locator(ynab).count())) throw new Error('YNAB has none found: it keeps its own mark');
+    const row = (n) => `#subNow .subrow:has(.subsvcname strong:text-is("${n}")) .fmark`;
+    await page.waitForSelector(row('Harbor Keys'), { timeout: 5000 });
+    if (await page.locator(row('Harbor Keys') + '.own img').count()) throw new Error('a logo before the computer found one');
+    await page.waitForSelector(row('Harbor Keys') + '.own img', { timeout: 9000 });
+    // The owner, Dec 22: a downloaded picture never takes a drawn logo's place.
+    if (await page.locator(row('Hulu') + '.own').count() || !(await page.locator(row('Hulu') + '.logo.art').count())) throw new Error("Hulu's drawn logo gave way to a downloaded one");
   } },
   { name: 'Subscriptions: without the Logo.dev key, no logo drawn and nothing asked again', screen: 'status', run: async (page) => {
     await toStatusPart(page, 'subscriptions');
@@ -290,12 +290,13 @@ export const homeAnalyticsSmokes = [
     await toStatusPart(page, 'subscriptions');
     await page.waitForSelector('#subNow .subrow', { timeout: 5000 });
     const all = await page.locator('#subNow .subrow').count();
-    const label = (await page.textContent('#subWhere .sublegendbtn >> nth=0')).replace(/\$[\d,]+$/, '').trim();
-    await page.click('#subWhere .subbar .subseg >> nth=0');
+    // Free software's share opens its own list (its own test below): here an app category's.
+    const label = (await page.textContent('#subWhere .sublegendbtn:not(:has-text("Free software")) >> nth=0')).replace(/\$[\d,]+$/, '').trim();
+    await page.click(`#subWhere .subbar .subseg[aria-label^="${label}:"]`);
     await page.waitForSelector(`#subNow .subcatchip:has-text("${label}")`, { timeout: 3000 });
     const some = await page.locator('#subNow .subrow').count();
     if (!(some > 0 && some < all)) throw new Error(`${label}: ${some} of ${all} cards`);
-    if ((await page.getAttribute('#subWhere .sublegendbtn >> nth=0', 'aria-pressed')) !== 'true') throw new Error('the legend does not show the share picked');
+    if ((await page.getAttribute('#subWhere .sublegendbtn:not(:has-text("Free software")) >> nth=0', 'aria-pressed')) !== 'true') throw new Error('the legend does not show the share picked');
     await page.click('#subNow .subcatchip');
     await page.waitForFunction((n) => document.querySelectorAll('#subNow .subrow').length === n, all, { timeout: 3000 });
     for (const [word, kind] of [['Direct', 'Direct'], ['Equivalent', 'Equivalent'], ['Your own media', 'Library']]) {
@@ -308,6 +309,49 @@ export const homeAnalyticsSmokes = [
     // The three kinds' pills are one shape.
     const shapes = await page.$$eval('#subNow .pill.subkind', (ps) => [...new Set(ps.map((p) => { const c = getComputedStyle(p); return `${c.borderRadius} ${c.fontSize} ${c.paddingTop}`; }))]);
     if (shapes.length !== 1) throw new Error('kind pills of different shapes: ' + shapes.join(' | '));
+  } },
+  // The owner, Dec 22: "show savings from replacing real world equivalents with open source and free software ... add a
+  // link to the public github". Installed ones are ticked; a tick counts in Saved and its category; Adobe's together
+  // never pass Creative Cloud; each free program links to its source.
+  { name: 'Subscriptions: free software counts in Saved, each with its source', screen: 'status', run: async (page) => {
+    await toStatusPart(page, 'subscriptions');
+    const num = (t) => Number(t.replace(/[^0-9.]/g, '')), year = async () => num(await page.textContent('#subHero .subheroyear'));
+    await page.click('#subTabFree', { timeout: 5000 });
+    const row = (n) => `#subNow .subfree:has(.subfreepaid strong:text-is("${n}"))`;
+    for (const n of ['SOLIDWORKS for Makers', 'Maya Indie', 'Microsoft 365']) if (!(await page.isChecked(row(n) + ' input'))) throw new Error(`${n}: its free program is installed, not ticked`);
+    if (await page.isChecked(row('Illustrator') + ' input')) throw new Error('Illustrator ticked with nothing installed');
+    if (await page.locator('#subNow .subfree .fmark.mono').count()) throw new Error('letters in place of a logo: ' + (await page.$$eval('#subNow .subfree:has(.fmark.mono)', (es) => es.map((e) => e.textContent).join('; '))));
+    const was = await year();
+    await page.check(row('Illustrator') + ' input');
+    if (Math.abs(await year() - was - 276) > 1) throw new Error(`Illustrator added $${await year() - was}`);
+    for (const n of ['Photoshop and Lightroom', 'InDesign', 'Premiere Pro', 'Audition']) await page.check(row(n) + ' input');
+    if (Math.abs(await year() - was - 780) > 1) throw new Error(`all of Adobe added $${await year() - was}, dearer than Creative Cloud`);
+    const parts = await page.$$eval('#subWhere .sublegend strong', (es) => es.map((e) => Number(e.textContent.replace(/[^0-9.]/g, ''))));
+    if (Math.abs(parts.reduce((t, n) => t + n, 0) - await year()) > parts.length / 2 + 0.5) throw new Error('the categories do not add up to Saved');
+    const kept = await page.evaluate(() => window.__MOCK.freeSet);
+    if (kept.length !== 5 || kept[0].join() !== 'Illustrator,true') throw new Error('kept: ' + JSON.stringify(kept));
+    await page.click(row('SOLIDWORKS for Makers') + ' .sublink');
+    if (await page.evaluate(() => window.__MOCK.opened) !== 'https://github.com/FreeCAD/FreeCAD') throw new Error('FreeCAD does not open its source');
+    // The share of the bar opens the list from another tab.
+    await page.click('#subTabNow');
+    if (await page.locator('#subNow .subfree').count()) throw new Error('the list shows under Replaced');
+    await page.click('#subWhere .sublegendbtn:has-text("Free software")');
+    await page.waitForSelector('#subTabFree[aria-selected="true"]', { timeout: 3000 });
+    // Not kept: the tick goes back.
+    await page.evaluate(() => { window.__MOCK.freeFails = new Error('no'); });
+    await page.click(row('Figma Professional') + ' input');
+    await page.waitForFunction((s) => ![...document.querySelectorAll('#subNow .subfree')].find((e) => /Figma/.test(e.textContent)).querySelector('input').checked, null, { timeout: 3000 });
+  } },
+  { name: 'Subscriptions: a phone that only looks cannot tick a program', screen: 'status', phone: ['companion'], run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await toStatusPart(page, 'subscriptions');
+    await page.click('#subTabFree', { timeout: 5000 });
+    await page.waitForSelector('#subNow .subfree', { timeout: 5000 });
+    if (await page.locator('#subNow .subfree input:not([disabled])').count()) throw new Error('a tick it cannot keep');
+    if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) throw new Error('the page scrolls sideways');
+    // The price stands on the paid program's line, not under it.
+    const under = await page.$$eval('#subNow .subfree', (ls) => ls.filter((l) => l.querySelector('.subprice').getBoundingClientRect().top > l.querySelector('.subfreepaid').getBoundingClientRect().bottom).length);
+    if (under) throw new Error(`${under} prices under their program`);
   } },
   // Could save: every app framed, a short name for a long one, the paid service named apart from the app, and See all
   // opening Could replace; one list, not two (UI PR 6); a row there opens the app's page to add it.

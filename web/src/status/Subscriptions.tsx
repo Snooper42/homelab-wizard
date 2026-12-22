@@ -5,10 +5,11 @@ import { Hover } from '../parts/Hover';
 import { Card } from '../parts/Card';
 import { Segmented } from '../parts/Segmented';
 import { brandOf, Mark } from '../finances/Mark';
+import { brands, settledMark } from '../finances/logos';
 import { catLabel } from '../choose/InstallSheet';
-import { isLibrary, markName, type Offer, ownMedia, shortName, summarize } from './subsMath';
+import { freeGroups, type FreeOffer, isLibrary, markName, type Offer, ownMedia, shortName, summarize } from './subsMath';
 
-export type { Offer } from './subsMath';
+export type { FreeOffer, Offer } from './subsMath';
 
 export interface SubscriptionsProps {
   offers: Offer[] | null;
@@ -22,7 +23,15 @@ export interface SubscriptionsProps {
   open: (id: string) => void;
   /** Each service's real logo kept on the computer (SubscriptionLogos), by the service as Savings.md names it. */
   logos?: Record<string, string>;
+  /** The paid programs a free one on this computer can stand in for; null when the computer doesn't send them. */
+  free?: FreeOffer[] | null;
+  /** Ticks one; absent where this device only looks. */
+  setFree?: (replaces: string, used: boolean) => void;
+  /** Opens a program's source page in the browser. */
+  link?: (url: string) => void;
 }
+/** The free programs' share of the total. */
+const onComputer = 'computer';
 
 const money = (n: number) => '$' + (n >= 100 ? Math.round(n).toLocaleString('en-US') : n.toFixed(2));
 /** A year's amount in whole dollars, as every sum here is: "$60", "$1,457". */
@@ -56,11 +65,13 @@ const tones = ['var(--cat-1)', 'var(--cat-2)', 'var(--cat-3)', 'var(--cat-4)', '
 function Row({ o, p, rate, could, outOfTotal }: { o: Offer; p: SubscriptionsProps; rate: (o: Offer) => string; could?: boolean; outOfTotal?: boolean }) {
   const name = (id: string) => p.catalog?.apps.find((a) => a.id === id)?.name || id;
   const service = shortName(o.replaces);
+  const brand = brandOf(undefined, o.replaces);
   const plans = `${money(o.monthly)} a month · ${dollars(o.annual)} a year`;
   return (
     <li class={'subrow' + (could ? ' could' : '') + (outOfTotal ? ' outoftotal' : '')} data-kind={o.kind}>
       <button type="button" class="subrowbtn" onClick={() => p.open(o.apps[0])} aria-label={`${service}: ${could ? 'add' : 'open'} ${o.apps.map(name).join(' and ')}`}>
-        <Mark brand={brandOf(undefined, o.replaces)} name={markName(o.replaces)} size="sm" auto img={p.logos?.[o.replaces]} />
+        {/* A drawn logo shows as drawn; a downloaded picture only where there is none. */}
+        <Mark brand={brand} name={markName(o.replaces)} size="sm" auto img={brand && settledMark(brands[brand]) ? undefined : p.logos?.[o.replaces]} />
         <span class="subsvcname"><strong title={o.replaces}>{service}</strong></span>
         <span class="subpills" onClick={(e) => e.stopPropagation()}><Hover cls={kindClass(o.kind)} label={kindWords(o.kind)} tip={kindWhy(o.kind)} /></span>
         <span class="subapps">{o.apps.map((id) => <span key={id} class="subappname"><AppMark id={id} name={name(id)} icon={p.icons?.[id] || ''} small />{name(id)}</span>)}</span>
@@ -71,13 +82,34 @@ function Row({ o, p, rate, could, outOfTotal }: { o: Offer; p: SubscriptionsProp
   );
 }
 
+/** One paid program: ticked when a free one stands in for it, each free one a link to its source, and the price. */
+function FreeRow({ f, p, amount }: { f: FreeOffer; p: SubscriptionsProps; amount: (year: number) => string }) {
+  const name = f.replaces.replace(/\s*\(.*\)$/, '');
+  return (
+    <li class={'subrow subfree' + (f.used ? '' : ' could')} data-used={f.used}>
+      <label class="subfreepaid" title={f.replaces}>
+        <input type="checkbox" checked={f.used} disabled={!p.setFree} aria-label={`${name}: replaced`} onChange={(e) => p.setFree?.(f.replaces, e.currentTarget.checked)} />
+        <Mark brand={brandOf(undefined, f.group === 'Adobe' ? `Adobe ${name}` : name) || brandOf(undefined, markName(name))} name={markName(f.replaces)} size="sm" auto />
+        <strong>{name}</strong>
+      </label>
+      <span class="subapps">{f.apps.map((a) => <button type="button" key={a.name} class="subappname sublink" title={`${a.here ? 'Installed · ' : ''}${a.url.replace('https://', '')}`} aria-label={`${a.name}: source code`} onClick={() => p.link?.(a.url)}>
+        <Mark brand={brandOf(undefined, a.name)} name={a.name} size="sm" auto /><span>{a.name}</span></button>)}</span>
+      <span class="subprice" title={`${money(f.monthly)} a month · ${dollars(f.annual)} a year`}>{amount(f.annual)}</span>
+    </li>
+  );
+}
+
 export function Subscriptions(p: SubscriptionsProps) {
   const [countOwn, setCountOwn] = useState(readOwn);
   const [period, setPeriodNow] = useState<Period>(readPeriod);
-  const [tab, setTab] = useState<'now' | 'could'>('now');
+  const [tab, setTab] = useState<'now' | 'could' | 'free'>('now');
   const [kind, setKind] = useState('');
   const [cat, setCat] = useState('');
   const s = summarize(p.offers, p.running, p.catalog, countOwn);
+  const free = p.free || [], groups = freeGroups(free), used = free.filter((f) => f.used).length;
+  const freeSaved = groups.reduce((t, g) => t + g.year, 0);
+  if (freeSaved > 0) { s.year += freeSaved; s.parts = [...s.parts, { id: onComputer, label: 'Free software', n: freeSaved }].sort((x, y) => y.n - x.n); }
+  const saving = s.counted.length + used;
   const appName = (id: string) => p.catalog?.apps.find((a) => a.id === id)?.name || id;
   const tone = new Map(s.parts.map((x, i) => [x.id, tones[i % tones.length]]));
   const label = (x: { id: string; label: string }) => catLabel(x.id, x.label);
@@ -85,7 +117,7 @@ export function Subscriptions(p: SubscriptionsProps) {
   const own = s.now.filter(isLibrary);
   const shown = s.now.filter((o) => (!kind || o.kind === kind) && (!cat || catOf(o) === cat));
   const picked = s.parts.find((x) => x.id === cat);
-  const pickCat = (id: string) => { setTab('now'); setCat((c) => (c === id ? '' : id)); };
+  const pickCat = (id: string) => { if (id === onComputer) { setCat(''); setTab('free'); return; } setTab('now'); setCat((c) => (c === id ? '' : id)); };
   // One figure per thing, in the period picked: a year in whole dollars, a month (a twelfth of it) with its cents.
   const amount = (year: number) => (period === 'year' ? dollars(year) : money(year / 12));
   const unit = period === 'year' ? 'a year' : 'a month';
@@ -105,7 +137,7 @@ export function Subscriptions(p: SubscriptionsProps) {
       <div class="subtop">
         <Card kind="subcard subhero" id="subHero">
           {p.offers ? <>
-            <div class="anthead"><h2>Saved</h2><span class="muted">{s.counted.length} {s.counted.length === 1 ? 'app' : 'apps'}</span></div>
+            <div class="anthead"><h2>Saved</h2><span class="muted">{saving} replaced</span></div>
             <div class="subherofig"><span class="subheroyear">{amount(s.year)}</span><span class="subherounit"> {unit}</span></div>
             {own.length > 0 && <label class="subown"><input type="checkbox" checked={countOwn} onChange={toggleOwn} />Include media</label>}
           </> : <p class="muted">Reading the prices…</p>}
@@ -142,6 +174,7 @@ export function Subscriptions(p: SubscriptionsProps) {
           <div class="subtabs" role="tablist" aria-label="Services">
             <button type="button" role="tab" id="subTabNow" aria-selected={tab === 'now'} class={'subtab' + (tab === 'now' ? ' on' : '')} onClick={() => setTab('now')}>Replaced <span class="n">{s.now.length}</span></button>
             {s.more.length > 0 && <button type="button" role="tab" id="subTabCould" aria-selected={tab === 'could'} class={'subtab' + (tab === 'could' ? ' on' : '')} onClick={() => setTab('could')}>Could replace <span class="n">{s.more.length}</span></button>}
+            {free.length > 0 && <button type="button" role="tab" id="subTabFree" aria-selected={tab === 'free'} class={'subtab' + (tab === 'free' ? ' on' : '')} onClick={() => setTab('free')}>Free software <span class="n">{used}</span></button>}
           </div>
           {tab === 'now' && s.now.length > 0 && <div class="subfilters" role="group" aria-label="Show">
             {kinds.filter(([k]) => !k || s.now.some((o) => o.kind === k)).map(([k, word]) => (
@@ -151,7 +184,12 @@ export function Subscriptions(p: SubscriptionsProps) {
             {picked && <button type="button" class="subfilter on subcatchip" aria-label={`Showing ${label(picked)} only: show all`} onClick={() => setCat('')}>{label(picked)} ×</button>}
           </div>}
         </div>
-        {tab === 'now'
+        {tab === 'free' ? <div role="tabpanel" aria-labelledby="subTabFree">{groups.map((g) => (
+          <section key={g.label} class="subgroup" aria-label={g.label}>
+            <h3>{g.label}{g.year > 0 && <span class="n" title={g.label === 'Adobe' ? 'Never more than Creative Cloud' : undefined}>{amount(g.year)}</span>}</h3>
+            <ul class="subrows">{g.rows.map((f) => <FreeRow key={f.replaces} f={f} p={p} amount={amount} />)}</ul>
+          </section>))}</div>
+          : tab === 'now'
           ? (s.now.length ? (shown.length
             ? <ul class="subrows" role="tabpanel" aria-labelledby="subTabNow">{shown.map((o) => <Row key={o.replaces + o.apps.join()} o={o} p={p} rate={rate} outOfTotal={!countOwn && isLibrary(o)} />)}</ul>
             : <p class="muted">None</p>)

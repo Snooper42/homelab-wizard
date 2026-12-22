@@ -3,7 +3,7 @@ import { Segmented } from '../../parts/Segmented';
 import { brandName, brandOf, kindForBrand, Mark, ownKey, subTypeName, subTypes, suggestType } from '../Mark';
 import { dayLong as dayLongOf, money, owed, parseDay, todayISO } from '../money';
 import { siteFor } from '../sites';
-import { AccountSelect, Actions, BrandPick, type EditProps, Field, MoneyField, OwnLogo, ScheduleFields, categories, held, input, money2, num, takeDay, tick, useSaving, withLogo } from './shared';
+import { AccountSelect, Actions, BrandPick, type EditProps, Field, MoneyField, OwnLogo, ScheduleFields, categories, held, input, money2, num, takeDay, tick, useSaving, withLogo, hadLogo } from './shared';
 
 export function PaymentForm(props: EditProps) {
   const { plan, id, checking } = props;
@@ -35,7 +35,7 @@ export function PaymentForm(props: EditProps) {
   const [type, setType] = useState(x?.type || '');
   // The household's own image for its logo, as it opened (its brand's, or its name's).
   const opened = ownKey(brandOf(x?.institution, x?.name), x?.name);
-  const had = plan.logos?.[opened];
+  const had = hadLogo(plan, opened);
   const [img, setImg] = useState(had);
   const suggested = suggestType(brand, name);
   const { busy, keep, touched, watch } = useSaving(props);

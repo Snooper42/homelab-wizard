@@ -14,6 +14,7 @@ import { Fold, FoldRow } from './Fold';
 import type { Todo } from './todos';
 import { DoneWidget } from './widgets';
 import { ItemTable } from './Table';
+import { SendBook } from './SendBook';
 
 const fieldNames: Record<string, string> = { title: 'Title', series: 'Series', series_index: 'Number', publisher: 'Publisher', tags: 'Genre' };
 
@@ -75,6 +76,7 @@ export function BooksPage({ l, d, job, act, rows, look, listing, applied, review
           )}
         </div>
       )}
+      {!open && act.sendBook && <SendBook send={act.sendBook} />}
       <div class="tidyfolds">
         {!!rows.length && (
           <Fold id="tidyTodo" kind="tidyneeds tidytodo" head="To do" sub={count(rows.length, 'thing')}>

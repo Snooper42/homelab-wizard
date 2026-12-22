@@ -79,6 +79,7 @@ The full app list with addresses and ports is in [Inventory](<Inventory.md>). It
 |---|---|
 | [Services](<Services.md>) | Every app's note, by category (generated) |
 | [Inventory](<Inventory.md>) | Every address and port (generated) |
+| [Free software](<Free Software.md>) | Paid programs a free one on your computer can stand in for, and what each saves |
 | [Savings](<Savings.md>) | The subscriptions each app can replace, and what that is worth |
 | [Bank sync](<Bank Sync.md>) | The services that could read the bank for Finances, side by side, and the one picked |
 | [Service Organization](<Service Organization.md>) | How services are grouped into category projects and stacks |

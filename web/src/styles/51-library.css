@@ -161,3 +161,14 @@
 .tidyplangroups li > span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .tidyplangroups li > .muted { flex:0 1 auto; max-width:50%; }
 .tidybiosadd { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+/* Send a book: one row; its bar while it goes, and on a phone the person, Cancel and Send under the book's name. */
+#tidySendBook .boxname strong { overflow-wrap:anywhere; }
+.tidysendtrack { display:block; width:160px; height:6px; border-radius:3px; background:var(--line); overflow:hidden; }
+.tidysendtrack .fill { display:block; height:100%; border-radius:3px; background:var(--accent); }
+#tidySendBook .boxend select { width:auto; max-width:200px; margin:0; padding:5px 8px; border:1px solid var(--line-strong); border-radius:8px; background:var(--panel); color:var(--text); font:inherit; font-size:13px; }
+@media (max-width:640px) {
+  #tidySendBook .boxrow:has(select, .tidysendtrack) { flex-wrap:wrap; }
+  #tidySendBook .boxrow:has(select, .tidysendtrack) .boxend { flex:1 0 100%; max-width:none; }
+  #tidySendBook .boxend select { flex:1; min-width:0; max-width:none; font-size:16px; }
+  .tidysendtrack { width:100%; }
+}

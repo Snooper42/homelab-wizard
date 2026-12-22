@@ -282,6 +282,7 @@ const layoutScreens = [
   ['Home › Overview, checking now', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusDNS', { timeout: 8000 }); await page.click('#checkNow'); await page.waitForSelector('#checkNow.checking', { timeout: 2000 }); },
     { mock: { homeDNS: dnsUnreached, watchdog: { ...watchdog, failing: [{ name: 'home dns', since: hoursAgo(0.3), problem: dnsUnreached.problem + '.' }] }, checkNowMs: 60000 } }],
   ['Home › Subscriptions', 'status', async (page) => { await toStatusPart(page, 'subscriptions'); await page.waitForSelector('#subNow .subrow', { timeout: 5000 }); }],
+  ['Home › Subscriptions, Free software', 'status', async (page) => { await toStatusPart(page, 'subscriptions'); await page.click('#subTabFree', { timeout: 5000 }); await page.waitForSelector('#subNow .subfree', { timeout: 5000 }); }],
   ['Home › Subscriptions, Could replace by the month', 'status', async (page) => { await toStatusPart(page, 'subscriptions'); await page.waitForSelector('#subNow .subrow', { timeout: 5000 }); await page.click('#subPeriod button:has-text("Monthly")'); await page.click('#subTabCould'); await page.waitForSelector('#subNow .subrow.could'); }],
   // The owner's picture, Nov 29: The last minute's charts ran past their card, and the page scrolled sideways.
   ['Home › Analytics', 'status', async (page) => {
@@ -299,6 +300,7 @@ const layoutScreens = [
   ['Library › Inbox', 'tidy', async (page) => { await tidyTab(page, 'Inbox'); }],
   ['Library › Movies, Tdarr not answering', 'tidy', async (page) => { await tidyTab(page, 'Movies'); await page.waitForSelector('#tidy .tidyshrink .warn', { timeout: 5000 }); }, { mock: { tidy: tidyAway } }],
   ...['Music', 'Movies', 'TV', 'Books', 'Audiobooks', 'Comics', 'Games', 'Podcasts'].map((t) => [`Library › ${t}`, 'tidy', async (page) => { await tidyTab(page, t); }]),
+  ['Library › Books, a book to send', 'tidy', async (page) => { await tidyTab(page, 'Books'); await page.locator('#tidySendBook input[type=file]').setInputFiles({ name: 'The Left Hand of Darkness - Ursula K. Le Guin.epub', mimeType: 'application/epub+zip', buffer: Buffer.alloc(3 << 20, 'b') }); await page.waitForSelector('#tidySendBook select', { timeout: 5000 }); }],
   // A library hidden: Show under the shelf; and Games with its drive away (Drive not plugged in, never Not set up).
   // Folded, as a first visit draws them: Needs you, Today, Undo and Recently done on the front page; To do on Music.
   ['Library, folded', 'tidy', async (page) => { await page.waitForSelector('#tidyNeeds .tidyfoldhead[aria-expanded="false"]', { timeout: 5000 }); }, { mock: { folded: true } }],

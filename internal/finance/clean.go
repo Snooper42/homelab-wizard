@@ -405,6 +405,7 @@ func (c *cleaner) cleanRest() error {
 	p.Logos = keptLogos(p.Logos)
 	p.LogosAsked = keptAsked(p.LogosAsked)
 	p.LogosTried = keptAsked(p.LogosTried)
+	p.LogosPicked = keptAsked(p.LogosPicked)
 	p.Watch = cleanWatch(p.Watch)
 	cats, err := cleanCategories(p.Categories)
 	if err != nil {

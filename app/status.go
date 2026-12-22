@@ -368,3 +368,12 @@ func (a *App) SavingsRows() ([]savings.Offer, error) {
 	}
 	return savings.Offers(c)
 }
+
+// FreeSoftware is the paid programs a free one on this computer can stand in for (docs/Free Software.md), and which of
+// them you use.
+func (a *App) FreeSoftware() ([]savings.Free, error) { return savings.LoadFree(a.root) }
+
+// SetFreeSoftware ticks or unticks one of them.
+func (a *App) SetFreeSoftware(replaces string, used bool) error {
+	return savings.SetFree(a.root, replaces, used)
+}

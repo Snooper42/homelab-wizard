@@ -58,6 +58,12 @@ export interface TidyActions {
   cover: (id: number, which: 'current' | 'new') => Promise<string>;
   /** A page of a library's items matching query, sorted by sortBy (read, never written). */
   items?: (kind: string, query: string, sortBy: string, offset: number, limit: number, only?: string) => Promise<library.TidyItems>;
+  /** Send a book: who it can go to, its next piece (base64), and where it is. */
+  sendBook?: {
+    readers: () => Promise<library.Reader[]>;
+    piece: (id: string, name: string, to: string, at: number, size: number, piece: string) => Promise<library.SentBook>;
+    state: (file: string, since: number) => Promise<library.SentBook>;
+  };
   /** Opens one item's own page (ItemPage). */
   openItem?: (kind: string, it: library.TidyItem) => void;
   /** Items' small covers by ID, where the window's own /covers/ files can't be reached (a phone, another computer). */

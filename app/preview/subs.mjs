@@ -55,4 +55,10 @@ eq(m.summarize(null, running, catalog).year, 0, 'nothing read yet');
 eq(m.shortName('Google Home Premium Standard (formerly Nest Aware)'), 'Nest Aware / Google Home', 'a long name shortened');
 eq(m.shortName('changedetection.io (hosted)'), 'changedetection.io Cloud', 'the paid service named apart from the app');
 eq(m.shortName('Dropbox Plus (2 TB)'), 'Dropbox Plus', 'the bracket dropped');
+// Free software: only what's used counts, and Adobe's together never more than Creative Cloud.
+const f = (replaces, group, annual, used) => ({ replaces, group, monthly: annual / 12, annual, apps: [], used });
+near(m.freeYear([f('A', 'Adobe', 275.88, true), f('B', 'Adobe', 275.88, false), f('C', 'CAD', 48, true)]), 323.88, 'only the used count');
+near(m.freeYear([1, 2, 3, 4].map((i) => f('A' + i, 'Adobe', 275.88, true))), 779.88, 'four Adobe programs cost Creative Cloud');
+eq(m.freeGroups([f('A', 'Adobe', 1, true), f('C', 'CAD', 2, true), f('B', 'Adobe', 3, true)]).map((g) => [g.label, g.rows.length, g.year]), [['Adobe', 2, 4], ['CAD', 1, 2]], 'by group, in order');
+eq(m.freeYear([]), 0, 'no list');
 console.log('subsMath.ts: ok');

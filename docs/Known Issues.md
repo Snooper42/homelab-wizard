@@ -126,11 +126,14 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 
 | ID | Title | Severity | Status |
 |---|---|---|---|
+| ISSUE-0215 | Free software in Home › Subscriptions, not yet seen with the owner's own programs | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0200 | slskd's folder in Needs you, and each album in the apps' folders filed by itself, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0201 | The bank read by itself each day not yet seen on the real Mac with a real SimpleFIN link | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0202 | Games from Downloads filed into RomM's folders, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0213 | A book sent from the phone to one person's Kindle, not yet seen with the real Calibre-Web and a real Kindle | Medium | MERGED |
 | ISSUE-0211 | Library's big jobs only at the Mac, not yet seen on the real phone | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0210 | Whose each account is, shared bills, and each member's own reminders, not yet seen with the real household | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0209 | Pending charges from the bank, and what's on the cards already, not yet seen with the real banks | Low | READY FOR MAC VERIFICATION |
@@ -141,6 +144,20 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0203 | A bank read through Plaid not yet seen on the real Mac with real Plaid keys | Medium | READY FOR MAC VERIFICATION |
 
 ---
+
+## ISSUE-0213: A book sent from the phone to one person's Kindle, not yet seen with the real Calibre-Web and a real Kindle
+
+Run here with the real Calibre-Web Automated, made-up books and people, and a stand-in mail server (Dec 22, 2026): each book was mailed only to the person picked, *Library only* to nobody, and one sent while it was stopped was added when it started. No real mail account or Kindle yet. To check on the Mac, with the release that has it, once Calibre-Web Automated runs and sends to a Kindle (ISSUE-0109):
+
+1. In Calibre-Web, each person's own page: their Kindle's address is typed in, and sending new books by itself is turned on. Library's list offers only the people with both.
+2. On the phone, Library › Books › *Send a book*: choose an EPUB you don't have yet, pick yourself, **Send**. It says *Waiting for Calibre-Web*, then *In Calibre-Web, for* you.
+3. The book is in Calibre-Web, and on your Kindle about 10 minutes later. Nobody else got it.
+4. Send another with **Library only**: it's in Calibre-Web, and nobody is mailed.
+5. Stop Calibre-Web, send one: it stays *Waiting for Calibre-Web*. Start it again, and it is added.
+
+Calibre-Web skips a book it already has, so it doesn't mail that one again. Its own page can: the book's *Send to eReader*.
+
+Receipt: `ISSUE-0213: came to my Kindle yes/no, nobody else got it yes/no, Library only mailed nobody yes/no, waited while stopped and then added yes/no`
 
 ## ISSUE-0211: Library's big jobs only at the Mac, not yet seen on the real phone
 
@@ -173,6 +190,28 @@ Tested with made-up banks only. To check on the Mac, with the release that has i
 4. On the phone, Finances › Transactions › **Sync now** says how many are new. Finances › Bills & paychecks › Paychecks › **Try a change** shows the year with the change, and Cancel keeps nothing.
 
 Receipt: `ISSUE-0209: pending showed yes/no/bank doesn't say, came in once yes/no, cards figure right yes/no, phone synced yes/no, phone tried a change yes/no`
+
+## ISSUE-0215: Free software in Home › Subscriptions, not yet seen with the owner's own programs
+
+**On the Mac**, once a release has it:
+
+1. Home › Subscriptions › *Free software*: each free program you have in Applications has its paid one ticked.
+2. Untick one, then tick it again: *Saved* goes down by its price, and back.
+3. Click a free program's name: its source page opens in the browser.
+4. Quit the app and open it again: your ticks are as you left them.
+
+Paste back: `ISSUE-0215: ticked by itself: ___, missed: ___, Saved followed yes/no, link opened yes/no, kept yes/no`
+
+## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
+
+**On the Mac**, once a release has it:
+
+1. Finances › Accounts: Fidelity shows its green pyramid and American Express a blue circle filled to its edge.
+2. Finances › Transactions: Royal Caribbean shows a sharp white crown and anchor on navy, and Truly Nolen its yellow badge.
+3. Home › Subscriptions: no logo is blurred, or a small picture in a white ring.
+4. To use a picture of your own instead, open the transaction or account, pick it under *Logo*, and save: yours shows.
+
+Paste back: `ISSUE-0214: Fidelity ok/no, Amex fills its circle yes/no, Royal Caribbean sharp yes/no, Truly Nolen ok/no, still wrong: ___`
 
 ## ISSUE-0212: The logos of subscriptions and payees, not yet seen on the owner's own transactions
 

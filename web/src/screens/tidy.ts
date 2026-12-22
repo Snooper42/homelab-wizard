@@ -104,6 +104,11 @@ function draw() {
       settings: (keys) => (keys?.length ? showSettings(keys) : navigate('settings')),
       review: () => { reviewing = true; tab = 'books'; try { localStorage.setItem('homelab.tidyTab', tab); } catch { /* none */ } showReview = true; draw(); if (!review) loadReview(); tabChanged(); },
       cover: (id, which) => go().TidyCover(id, which),
+      sendBook: {
+        readers: () => Promise.resolve(go().TidyReaders()).then((r) => r || []),
+        piece: (id, name, to, at, size, piece) => Promise.resolve(go().TidySendBook(id, name, to, at, size, piece)),
+        state: (file, since) => Promise.resolve(go().TidyBookState(file, since)),
+      },
       items: (kind, query, sortBy, offset, limit, only) => Promise.resolve(go().TidyItems(kind, query, sortBy, offset, limit, only || '')),
       artwork: (kind) => Promise.resolve(go().TidyArtwork(kind)).then((a) => a || [], () => []),
       // Fetches ffmpeg; once it's in, the job that wanted it runs again.

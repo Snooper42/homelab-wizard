@@ -21,8 +21,8 @@ func TestOffersReadEveryColumn(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(offers) != 43 {
-		t.Fatalf("%d offers, want the 43 rows", len(offers))
+	if len(offers) != 48 {
+		t.Fatalf("%d offers, want the 48 rows", len(offers))
 	}
 	find := func(replaces string, app string) []Offer {
 		var out []Offer
@@ -72,7 +72,7 @@ func TestOffersReadEveryColumn(t *testing.T) {
 			total += o.Annual
 		}
 	}
-	if math.Abs(total-Annual(c, func(string) bool { return true })) > 0.005 || math.Abs(total-4487.08) > 0.005 {
+	if math.Abs(total-Annual(c, func(string) bool { return true })) > 0.005 || math.Abs(total-5029.07) > 0.005 {
 		t.Errorf("the counted rows add up to %.2f, want the Everything total", total)
 	}
 }
