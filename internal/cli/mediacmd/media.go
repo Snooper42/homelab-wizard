@@ -31,6 +31,10 @@ const mediaUsage = `homelab media: Library, your music, books, films, TV, and au
       audiobooks  scan, run (one .m4b a book), file <paths>, match (through Audiobookshelf), undo, status
       comics      scan (match against Comic Vine; changes nothing), file [--apply] (as the scan
                   matched, Comic Vine's details written in), undo [--apply], status
+      games       scan (what filing would move; changes nothing), file [--apply] (into the
+                  folders RomM reads), undo [--apply] (the last filing), status,
+                  bios [PATH... --apply] (which consoles have theirs; from a folder or zip),
+                  connect (RomM, so it shows what's filed by itself)
   homelab media inbox [--apply]            file what's finished downloading in Downloads
   homelab media inbox undo <id>            put one download What I did today filed back where it was
   homelab media inbox name <path> movie "<title>" [<year>]
@@ -103,12 +107,15 @@ func (h *Cmd) Media(ctx context.Context, args []string) error {
 		}
 		return h.mediaEngine(ctx, "podcasts", args[1], args[2:])
 	}
-	if !slices.Contains(media.Kinds, args[0]) {
+	if args[0] != "games" && !slices.Contains(media.Kinds, args[0]) {
 		fmt.Fprintf(h.UI.Out, mediaUsage, media.TrashName(runtime.GOOS))
 		return fmt.Errorf("no %q in Library", args[0])
 	}
 	if len(args) < 2 {
 		return fmt.Errorf("homelab media %s <%s>", args[0], strings.Join(media.Actions(args[0]), "|"))
+	}
+	if args[0] == "games" && args[1] == "connect" {
+		return h.connectRomm(ctx)
 	}
 	return h.mediaEngine(ctx, args[0], args[1], args[2:])
 }

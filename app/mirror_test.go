@@ -164,10 +164,10 @@ func TestTheMirrorNeverAsksTheMacForWhatIsItsOwn(t *testing.T) {
 			t.Errorf("%s from the mirror: %v", m, err)
 		}
 	}
-	// Library's jobs that remove media, and every Undo (the owner, Dec 4), stay here too.
+	// Library's jobs that remove media or change many files, and every Undo, stay here too.
 	for _, job := range companion.OnlyOnHostJobs {
 		kind, action, _ := strings.Cut(job, " ")
-		args := []json.RawMessage{json.RawMessage(`"` + kind + `"`), json.RawMessage(`"` + action + `"`), json.RawMessage(`[]`), json.RawMessage(`true`)}
+		args := []json.RawMessage{json.RawMessage(`"` + kind + `"`), json.RawMessage(`"` + action + `"`), json.RawMessage(`["--apply"]`), json.RawMessage(`true`)}
 		if _, err := a.MirrorCall("TidyRun", args); err == nil || err.Error() != "[HostOnly] "+companion.HostOnly {
 			t.Errorf("TidyRun %s from the mirror: %v", job, err)
 		}

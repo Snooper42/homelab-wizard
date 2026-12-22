@@ -149,3 +149,15 @@
   html.companion #tidyItem .actions { flex-wrap:wrap; }
   html.companion #tidyItem .actions button { flex:1 1 40%; min-height:44px; justify-content:center; text-align:center; }
 }
+
+#tidyGamesFiling { margin:0; }
+#tidyGamesFiling .boxrow { min-height:44px; }
+
+/* What filing the games would do, by console: it scrolls, the question and its buttons stay. */
+.tidyplangroups { max-height:calc(46vh / var(--zoom, 1)); overflow:auto; margin:12px 0 14px; padding:2px 14px 8px; border:1px solid var(--line); border-radius:10px; }
+.tidyplangroups h3 { display:flex; justify-content:space-between; margin:0; padding:10px 0 4px; font-size:13px; font-weight:600; }
+.tidyplangroups ul { list-style:none; margin:0; padding:0; }
+.tidyplangroups li { display:flex; justify-content:space-between; gap:12px; padding:4px 0; font-size:13px; }
+.tidyplangroups li > span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tidyplangroups li > .muted { flex:0 1 auto; max-width:50%; }
+.tidybiosadd { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }

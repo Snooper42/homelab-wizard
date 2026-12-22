@@ -9,6 +9,7 @@ import { count, dayName, doneRows, last, lib, size, whereDone, worrying } from '
 import { Go, LibIcon, OnHost } from './shared';
 import { Fold, FoldGroup, FoldRow } from './Fold';
 import { ours } from './todos';
+import { gamesBack, gamesNow } from './gamesFiling';
 
 /** The libraries with genres, and what each counts: songs, films, shows, books. */
 const GENRED = ['music', 'movies', 'tv', 'books'] as const;
@@ -50,6 +51,7 @@ export function DoneWidget({ d, job, act, kind, span = 'all', only, boxed, max }
   const applyIdx = was('books', 'apply', 'Books tidied');
   const matchIdx = was('audiobooks', 'match', 'Audiobooks matched');
   const comicsIdx = was('comics', 'file', 'Comics filed');
+  const gamesIdx = was('games', 'file', 'Games filed');
   const undo = (i: number) => {
     if (i === swapIdx && (music.stage === 'swapped' || music.stage === 'verified')) {
       return () => act.ask({ title: 'Put the old library back?', action: 'Put it back', lead: 'Navidrome is paused while the folders swap back, exactly as they were.', go: () => act.run('music', 'undo', [], true) });
@@ -68,6 +70,8 @@ export function DoneWidget({ d, job, act, kind, span = 'all', only, boxed, max }
     if (i === comicsIdx && lib(d, 'comics')?.stage === 'filed') {
       return () => act.ask({ title: 'Put the comics back?', action: 'Put them back', lead: `Every comic filed goes back where it was, and the copies go to ${d.trash}. The apps that read your comics are paused meanwhile.`, go: () => act.run('comics', 'undo', ['--apply'], true) });
     }
+    // The last games filed, until they're put back (the engine keeps each filing's own list).
+    if (i === gamesIdx && gamesNow(d)?.can_undo) return () => act.ask(gamesBack(act));
     const ap = last(books, 'apply'), un = last(books, 'undo');
     if (i === applyIdx && ap?.ok && (!un || un.at < ap.at)) {
       return () => act.ask({ title: 'Undo the last apply?', action: 'Undo', lead: 'Puts back the titles, series, tags, and covers it changed.', go: () => act.run('books', 'undo', [], true) });
