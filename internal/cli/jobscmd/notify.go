@@ -41,7 +41,7 @@ func ntfyTokenAdd(label, user string) string {
 // Notify manages ntfy: write grants for the alert topics, and a test message.
 func (h *Cmd) Notify(ctx context.Context, args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("usage: homelab notify setup | homelab notify test [topic] | homelab notify on|off <app> | homelab notify snooze <check> 1h|1d|off")
+		return fmt.Errorf("usage: homelab notify setup | homelab notify person <name> | homelab notify test [topic] | homelab notify on|off <app> | homelab notify snooze <check> 1h|1d|off")
 	}
 	switch args[0] {
 	case "snooze":
@@ -50,10 +50,12 @@ func (h *Cmd) Notify(ctx context.Context, args []string) error {
 		return h.notifyQuiet(args)
 	case "setup":
 		return h.notifySetup(ctx, args)
+	case "person":
+		return h.notifyPerson(ctx, args)
 	case "test":
 		return h.notifyTest(ctx, args)
 	}
-	return fmt.Errorf("unknown notify command %q (setup, test)", args[0])
+	return fmt.Errorf("unknown notify command %q (setup, person, test)", args[0])
 }
 
 // notifySnooze: one check (as homelab watchdog names it) not alerted about

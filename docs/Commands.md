@@ -213,6 +213,7 @@ The companion also serves Finances' calendar feed, `/finances.ics?key=…`: the 
 ./homelab awake                    # hold off sleep while plugged in (the awake job runs it)
 ./homelab awake allow              # Linux: let the awake job hold off sleep (once, with the administrator's password); --undo takes it back
 ./homelab notify setup             # write grants for the alert topics
+./homelab notify person Anna       # her own Finances reminders, on a topic only her phone reads (--apply)
 ./homelab notify test duplicati-alerts
 ./homelab notify off vikunja        # checked, but no alerts about it (on: alerts again)
 ./homelab notify snooze "crowdsec bouncer" 1h  # one check not alerted about for an hour (1d: a day; off: now); alerted then if it still fails
