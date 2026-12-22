@@ -110,6 +110,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0098 | Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad | Medium | MERGED |
 | ISSUE-0099 | The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac | Medium | MERGED |
 | ISSUE-0100 | TV's missing episodes, one row a show, not yet seen with the real Mac's Sonarr | Low | MERGED |
+| ISSUE-0108 | Settings › Devices, Setup and Backups › Skipped: a line a row, not yet seen on a real Mac | Low | MERGED |
 | ISSUE-0107 | Jellyfin installing itself from the Welcome, and a new Mac set up from zero, not yet seen on a real Mac | Medium | MERGED |
 | ISSUE-0106 | An app's Store page: the install over its header, and Install for an app that runs | Low | MERGED |
 | ISSUE-0112 | Update apps and Fix it while they run and once done, and Fix it's disk row, not yet seen on the real Mac | Low | MERGED |
@@ -290,9 +291,19 @@ The inbox took each folder directly in downloads for one download, the apps' own
 
 <!-- Lane A (the system side): add an issue just below this one. -->
 
+## ISSUE-0108: Settings › Devices, Setup and Backups › Skipped: a line a row, not yet seen on a real Mac
+
+Each device said what it may do twice, in words and in its pop-ups, and pairing was one crowded line that wrapped. Now a device says when it was last seen, its pop-ups say the rest, and *Add a device* has a row each for Name, Can make changes and Finances (`web/src/settings/Phones.tsx`). A Setup step is its name and its button, with why behind the chevron (`web/src/setup/Checklist.tsx`). Backups › Skipped has a line an app.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** Settings › Devices: no device says *Can make changes* under its name. Turn on **Can make changes** under *Add a device*, press **Pair a phone** and pair one: it pairs, and its pop-up says *Can make changes*. Settings › Setup: each step is one line, and its chevron opens why.
+
+---
+
 ## ISSUE-0107: Jellyfin installing itself from the Welcome, and a new Mac set up from zero, not yet seen on a real Mac
 
 The Welcome's *Movies and TV* is Jellyfin, which runs on the Mac itself, so Start installed nothing and the plan gave a Terminal command. With Homebrew the install now runs `brew install --cask jellyfin` and opens it, after the containers (`Plan.Native` in `internal/install/install.go`); without Homebrew the Welcome ends on *Almost done* with a **Download** button. `TestFromZero` sets up a homelab from an empty home folder with each of the five picks and no question asked; `TestEachReleasesFolderUpgrades` now covers 0.67.0 and checks the apps' data is left as it was. Both use a fake Docker. On GitHub's Mac it found that Photos, Music and Files were skipped, without a word, on a Mac with no drive named *Media*: a new `.env` now names a `Media` folder in the home folder then (`HostIdentity` in `internal/domain/domain.go`); a homelab already set up still waits for its drive.
+
+The Welcome also says why a start stopped, in the page (`#welcomeReason`), not in a toast that goes; and in dark a picked card keeps its outline under the pointer.
 
 **Verify on the Mac (MERGED; the steps come once a release has it):** [A new Mac, from zero](<Runbooks.md#a-new-mac-from-zero>), which also covers ISSUE-0048.
 

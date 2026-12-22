@@ -160,13 +160,13 @@ export function Runtime({ i, start, open, install }: RuntimeProps) {
   // SteamOS's own folders take no install: the homelab sets Docker up in
   // the home folder itself (Set up Docker for me, a step of the checklist).
   const steamos = i.os === 'SteamOS';
-  const moves = 'This screen moves on by itself once it is running.';
+  const moves = 'Moves on by itself.';
   return (
     <>
       <CardHead title={i.runtimeInstalled ? `Start ${i.runtime}` : `Install ${i.runtime}`} />
       {i.runtimeInstalled ? <>
-        <p>{service ? `${i.runtime} is installed but not running. Start it now and at every boot; your password is asked for once.`
-          : `${i.runtime} is installed but not running. Open it, accept what it asks the first time, and turn on starting at ${signIn(i.os)} in its settings.`}</p>
+        <p>{service ? `Starts now and at every boot. Asks for your password once.`
+          : `Accept what it asks, then turn on starting at ${signIn(i.os)} in its settings.`}</p>
         <div class="actions"><button id="startRuntime" class="primary" onClick={start}>{`${service ? 'Start' : 'Open'} ${i.runtime}`}</button><span class="muted">{moves}</span></div>
       </> : steamos ? <>
         <p>{`SteamOS's own folders take no install, so the homelab sets up ${i.runtime} in your home folder, run as you, and it stays across SteamOS updates.`}</p>
