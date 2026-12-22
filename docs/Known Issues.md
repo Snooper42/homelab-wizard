@@ -168,6 +168,7 @@ A game in Downloads was left there. Now the inbox files it in `games/roms/{platf
 1. `./homelab media inbox --apply`: *Filed (its name) in (its platform)* for each, unless the minute's own run filed them first.
 2. Library's *What I did today* has a line for each, *Games › (platform)*. **Undo** on one puts it back in Downloads, whole.
 3. After RomM's next scan, the other is there.
+4. Put an update for a Switch game you have in Downloads: it lands in `games/roms/switch/(the game)/update`, and after RomM's next scan the game is one entry with the update under **Files**.
 
 ---
 
