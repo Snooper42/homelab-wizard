@@ -102,7 +102,7 @@ type agentRun struct {
 	// held while one of them changes it (remember).
 	state  string
 	noting sync.Mutex
-	// waiting is that a night's job is due and Docker doesn't answer: said once.
+	// waiting is that a job is due and Docker doesn't answer: said once.
 	waiting bool
 
 	lastWatch, lastTick time.Time
@@ -338,7 +338,7 @@ func (a *agentRun) watch(now time.Time) {
 func (a *agentRun) nightly(now time.Time) {
 	h := a.h
 	if BackupDue(now, loadAgentState(a.state).LastBackup) {
-		if !a.dockerAnswers("backup") {
+		if !a.dockerAnswers("nightly backup") {
 			return // the updates wait too: the copy of the data comes first
 		}
 		h.nightlyJob("backup", now)
@@ -352,7 +352,7 @@ func (a *agentRun) nightly(now time.Time) {
 	if UpdateDue(now, loadAgentState(a.state).LastUpdate, env) {
 		// Paused (Status, the menu): the night passes without one.
 		if !updates.Paused(env) {
-			if !a.dockerAnswers("updates") {
+			if !a.dockerAnswers("nightly updates") {
 				return
 			}
 			h.nightlyJob("update", now)
@@ -365,7 +365,7 @@ func (a *agentRun) nightly(now time.Time) {
 	}
 }
 
-// dockerAnswers says whether the night's job can run now; when it can't, the
+// dockerAnswers says whether a job that is due can run now; when it can't, the
 // next minute asks again.
 func (a *agentRun) dockerAnswers(job string) bool {
 	ctx, cancel := context.WithTimeout(a.ctx, 15*time.Second)
@@ -375,7 +375,7 @@ func (a *agentRun) dockerAnswers(job string) bool {
 		_, err = client.Info(ctx)
 	}
 	if err != nil && !a.waiting {
-		a.h.UI.Warn("agent: the nightly %s waits until %s answers", job, a.h.Host.Runtime)
+		a.h.UI.Warn("agent: the %s: waiting until %s answers", job, a.h.Host.Runtime)
 	}
 	a.waiting = err != nil
 	return err == nil
@@ -405,9 +405,10 @@ func (a *agentRun) verify(now time.Time) {
 }
 
 // checkLinks runs homelab links check --apply once a week; with no
-// Decypharr in the homelab it says so and changes nothing.
+// Decypharr in the homelab it says so and changes nothing. Like the night's
+// jobs, one that can't run yet or is cut short is still due.
 func (a *agentRun) checkLinks(now time.Time) {
-	if !links.Due(now, loadAgentState(a.state).LastLinks) || !a.checkingLinks.CompareAndSwap(false, true) {
+	if !links.Due(now, loadAgentState(a.state).LastLinks) || a.checkingLinks.Load() || !a.dockerAnswers("weekly links check") || !a.checkingLinks.CompareAndSwap(false, true) {
 		return
 	}
 	a.wg.Add(1)
@@ -415,6 +416,9 @@ func (a *agentRun) checkLinks(now time.Time) {
 		defer a.wg.Done()
 		defer a.checkingLinks.Store(false)
 		_ = a.run("links", "links", "check", "--apply")
+		if a.ctx.Err() != nil {
+			return
+		}
 		a.remember(func(s *agentState) { s.LastLinks = now })
 	}()
 }

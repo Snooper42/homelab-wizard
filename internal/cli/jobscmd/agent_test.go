@@ -117,7 +117,7 @@ func TestAgentsNightWaitsForDocker(t *testing.T) {
 	if s := loadAgentState(a.state); !s.LastBackup.Equal(before.LastBackup) || !s.LastUpdate.Equal(before.LastUpdate) {
 		t.Errorf("a night with nothing done was counted: %+v", s)
 	}
-	if n := strings.Count(said.String(), "waits until"); n != 1 {
+	if n := strings.Count(said.String(), "waiting until"); n != 1 {
 		t.Errorf("said %d times, want once:\n%s", n, said.String())
 	}
 	t.Setenv("FAKE_FAILS", "")
@@ -221,6 +221,10 @@ func TestAgentsLinks(t *testing.T) {
 	}
 	a.checkLinks(sunday.Add(-time.Minute))
 	wantCalls(t, "before Sunday 05:00", ran())
+	t.Setenv("FAKE_FAILS", "info")
+	a.checkLinks(sunday)
+	wantCalls(t, "Sunday 05:00, Docker not answering", ran())
+	t.Setenv("FAKE_FAILS", "")
 	a.checkLinks(sunday)
 	wantCalls(t, "Sunday 05:00", ran(), "links_check_--apply")
 	a.checkLinks(sunday.Add(time.Minute))
