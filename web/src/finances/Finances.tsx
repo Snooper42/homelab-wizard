@@ -15,9 +15,9 @@ import { CardPage, CollectionPage } from './Collection';
 import { render } from '../parts/guard';
 import { HideAmounts } from './ui/HideAmounts';
 import { useEffect, useState } from 'preact/hooks';
+import { SideDropdown } from '../parts/SideMenu';
 import { MenuButton, type MenuItem } from '../parts/MenuButton';
 import { aheadCsv, aheadName, monthName, monthPage, planJson, planName } from './exportData';
-import { Segmented } from '../parts/Segmented';
 import { Empty } from '../parts/Empty';
 import type { What } from './Edit';
 import { Calendar, showDay } from './Calendar';
@@ -78,7 +78,7 @@ export interface FinancesProps {
   /** Shown on a phone (the companion), not on the computer: what it may do there (no bank, no logo service, files saved
    *  rather than opened). */
   phone?: boolean;
-  /** The phone's compact layout (its tabs, its own dashboard): the web page on a narrow screen. A wider browser (an iPad,
+  /** The phone's compact layout (its dropdown, its own dashboard): the web page on a narrow screen. A wider browser (an iPad,
    *  a laptop) draws the desktop app's, with Finances' menu in the sidebar. */
   compact?: boolean;
   /** The group of accounts Net worth shows on its own (a sidebar balance), "" for all; and picking another. */
@@ -90,7 +90,7 @@ export interface FinancesProps {
   investments?: Omit<InvestmentsProps, 'v' | 'keep'>;
 }
 
-/** Every page, in the phone's order: its name, and what its main button adds. */
+/** Every page: its name, and what its main button adds. */
 const pageList: [string, string, [What, string]][] = [['overview', 'Dashboard', ['transaction', 'Add a transaction']], ['calendar', 'Calendar', ['payment', 'Add a payment']],
   ['transactions', 'Transactions', ['transaction', 'Add a transaction']], ['budgets', 'Budgets', ['transaction', 'Add a transaction']], ['reports', 'Reports', ['transaction', 'Add a transaction']],
   ['recurring', 'Recurring', ['payment', 'Add a payment']], ['pay', 'Paychecks', ['person', 'Add a paycheck']], ['goals', 'Goals', ['goal', 'Add a goal']],
@@ -98,14 +98,10 @@ const pageList: [string, string, [What, string]][] = [['overview', 'Dashboard', 
   ['collection', 'Collection', ['card', 'Add a card']]];
 const tabs: [string, string][] = pageList.map(([k, label]) => [k, label]);
 
-const groups: [string, string, string[]][] = [['overview', 'Dashboard', ['overview']], ['spending', 'Spending', ['transactions', 'reports']],
-  ['plan', 'Plan', ['calendar', 'recurring', 'pay', 'goals']], ['worth', 'Net worth', ['worth', 'accounts', 'investments', 'collection']]];
 // An account's own page ("account:<id>") is under Accounts, a card's ("card:<id>") under its Collection.
 const pageFor = (tab: string) => (tab.startsWith('account:') ? 'accounts' : tab.startsWith('card:') ? 'collection' : tab);
-const groupOf = (tab: string) => groups.find(([, , pages]) => pages.includes(pageFor(tab))) || groups[0];
-/** The page each tab was left on, so it opens there again (Plan on Paychecks); its first until one is. */
-const leftOn: Record<string, string> = {};
-const pageOf = (group: string) => leftOn[group] || groups.find(([k]) => k === group)![2][0];
+/** Which of Bills & paychecks' two pages it was left on, so it opens there again. */
+let billsOn = 'recurring';
 /** Everything the ▾ beside the main action can add, in this order (the page's own main action left out). */
 const addAll: [What, string][] = [['transaction', 'Add a transaction'], ['payment', 'Add a payment'], ['person', 'Add a paycheck'], ['account', 'Add an account'], ['goal', 'Add a goal'], ['card', 'Add a card']];
 const adds: Record<string, [What, string]> = Object.fromEntries(pageList.map(([k, , add]) => [k, add]));
@@ -174,7 +170,7 @@ function FinancesScreen({ v, ledger, error, retry, tab, setTab, sel, pick, setSi
     addEventListener('keydown', key);
     return () => removeEventListener('keydown', key);
   }, [v]);
-  if (groupOf(tab)[2].includes(tab)) leftOn[groupOf(tab)[0]] = tab;
+  if (tab === 'recurring' || tab === 'pay') billsOn = tab;
   const back = from && from !== 'transactions' ? { label: tabs.find(([k]) => k === from)?.[1] || from, go: () => pickTab(from) } : undefined;
   const ro = !!v?.readOnly;
   // Every number reads from the balances typed in (the oldest of checking's
@@ -256,9 +252,8 @@ function FinancesScreen({ v, ledger, error, retry, tab, setTab, sel, pick, setSi
           </div>
           {age >= 7 && <p class="lead warn fx-stale">{lead}</p>}
         </>}
-      {/* On the computer and a wide browser, Finances' menu in the sidebar picks the page (FinMenu); a narrow phone keeps its tabs. */}
-      {compact && <Segmented label="View" value={groupOf(tab)[0]} pick={(g) => pickTab(pageOf(g))} options={groups.map(([k, label]) => [k, label] as [string, string])} />}
-      {compact && groupOf(tab)[2].length > 1 && <div class="fx-subtabs"><Segmented label={groupOf(tab)[1]} value={pageFor(tab)} pick={pickTab} options={tabs.filter(([k]) => groupOf(tab)[2].includes(k))} /></div>}
+      {/* On the computer and a wide browser, Finances' menu in the sidebar picks the page (FinMenu); a narrow phone has the same pages in one dropdown. */}
+      {compact && <div class="fintabs"><SideDropdown label="Finances" items={phoneMenu} here={pageFor(tab)} pick={pickTab} /></div>}
       <div class="finbody">
         {!v && error ? <Empty>The finances file could not be read: {error} <button class="small" onClick={retry}>Try again</button></Empty>
           : !v ? <Empty>Reading…</Empty>
@@ -336,8 +331,8 @@ const menu: { key: string; label: string; pages: string[]; sub?: [string, string
   { key: 'collection', label: 'Collection', pages: ['collection'] },
   { key: 'reports', label: 'Reports', pages: ['reports'] },
 ];
-/** The page a part opens on: the one it was left on, else its first. */
-const lastOf = (pages: string[]) => pages.find((t) => Object.values(leftOn).includes(t)) || pages[0];
+/** The same pages for a phone's dropdown, one under another: a part with two pages is both. */
+const phoneMenu = menu.flatMap((m) => (m.sub || [[m.pages[0], m.label]]).map(([key, label]) => ({ key, label, icon: menuIcons[m.key] })));
 
 function FinMenu({ tab, setTab }: { tab: string; setTab: (t: string) => void }) {
   const here = pageFor(tab);
@@ -348,7 +343,7 @@ function FinMenu({ tab, setTab }: { tab: string; setTab: (t: string) => void }) 
         return (
           <li key={m.key}>
             <button type="button" class={'finmenuitem' + (open ? ' on' : '')} aria-current={open && !m.sub ? 'page' : undefined}
-              onClick={() => setTab(m.sub ? lastOf(m.pages) : m.pages[0])}>
+              onClick={() => setTab(m.sub ? billsOn : m.pages[0])}>
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={menuIcons[m.key]} /></svg><span>{m.label}</span>
             </button>
             {open && m.sub && <ul class="finsubmenu">{m.sub.map(([t, label]) => (

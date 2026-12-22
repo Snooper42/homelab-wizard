@@ -4,3 +4,6 @@
 .fx-cardsort { font:inherit; font-size:13px; min-height:30px; padding:4px 8px; border:1px solid var(--line-strong); border-radius:8px; background:var(--panel); color:var(--text); }
 .fx-cardsort:focus { outline:2px solid var(--fin-accent); outline-offset:0; border-color:var(--fin-accent); }
 
+/* On a phone, Finances' pages are one dropdown, long enough to show them all. */
+#finRoot .fintabs { margin:0 0 16px; }
+#finRoot .fintabs .sidemenulist { max-height:72vh; }

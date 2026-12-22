@@ -10,7 +10,7 @@ export const financesDashboardSmokes = [
   { name: 'The web page: Finances on an iPad has the menu, not the phone’s tabs', screen: 'finances', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
     const seen = () => page.evaluate(() => {
       const on = (sel) => !!document.querySelector(sel)?.checkVisibility();
-      return { menu: on('#finMenu .finmenu'), balances: on('#finNav .fx-navbalances, #finNav > *'), topbar: on('#finRoot .fx-topbar'), tabs: on('#finRoot > .seg'), subtabs: on('#finRoot .fx-subtabs'), header: on('#finRoot > .row.header') };
+      return { menu: on('#finMenu .finmenu'), balances: on('#finNav .fx-navbalances, #finNav > *'), topbar: on('#finRoot .fx-topbar'), tabs: on('#finRoot .fintabs'), subtabs: on('#finRoot > .seg'), header: on('#finRoot > .row.header') };
     });
     for (const [w, h] of [[1180, 820], [820, 1180]]) {
       await page.setViewportSize({ width: w, height: h });
@@ -23,14 +23,31 @@ export const financesDashboardSmokes = [
     await finTab(page, 'Transactions', { timeout: 5000 });
     await page.waitForSelector('#finRoot .fx-transactions', { timeout: 5000 });
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.waitForSelector('#finRoot > .seg', { state: 'visible', timeout: 5000 });
+    await page.waitForSelector('#finRoot .fintabs', { state: 'visible', timeout: 5000 });
     const narrow = await seen();
     if (narrow.menu || narrow.topbar) throw new Error('a phone-wide page shows the desktop layout: ' + JSON.stringify(narrow));
     await page.setViewportSize({ width: 1180, height: 820 });
     await page.waitForSelector('#finMenu .finmenu', { state: 'visible', timeout: 5000 });
     // The sidebar's menu is CSS and shows at once; Finances redraws on the width's change event, a moment later.
-    await page.waitForSelector('#finRoot > .seg', { state: 'hidden', timeout: 5000 }).catch(() => {});
+    await page.waitForSelector('#finRoot .fintabs', { state: 'hidden', timeout: 5000 }).catch(() => {});
     if ((await seen()).tabs) throw new Error('widened again, the phone’s tabs stayed');
+  } },
+  // Budgets was in none of the phone's four tabs, so a phone couldn't open it at all.
+  { name: 'The web page on a phone: every Finances page is in one dropdown, Budgets too', screen: 'finances', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const btn = '#finRoot .fintabs .sidedropbtn';
+    await page.waitForSelector(`${btn}:has-text("Dashboard")`, { state: 'visible', timeout: 5000 });
+    if (await page.locator('#finRoot > .seg, #finRoot .fx-subtabs').count()) throw new Error('the two rows of tabs are still there');
+    await page.click(btn);
+    const rows = await page.$$eval('#finRoot .fintabs .finmenuitem', (bs) => bs.map((b) => { const r = b.getBoundingClientRect(); return [b.textContent, Math.round(r.top), Math.round(r.height), r.bottom <= innerHeight]; }));
+    if (rows.map(([t]) => t).join() !== 'Dashboard,Transactions,Budgets,Recurring,Paychecks,Calendar,Goals,Accounts,Net worth,Investments,Collection,Reports') throw new Error('the pages: ' + JSON.stringify(rows));
+    if (rows.some(([, t, h, seen], i) => h < 44 || !seen || (i && t <= rows[i - 1][1]))) throw new Error('not stacked, too small, or off the screen: ' + JSON.stringify(rows));
+    await page.click('#finRoot .fintabs .finmenuitem:has-text("Budgets")');
+    await page.waitForSelector(`${btn}:has-text("Budgets")`, { timeout: 5000 });
+    if (await page.locator('#finRoot .fintabs .finmenuitem').count()) throw new Error('the list stayed open');
+    if (!(await page.locator('#finRoot .finbody .card').count())) throw new Error('Budgets opened empty');
+    await finTab(page, 'Dashboard');
+    await page.waitForSelector(`${btn}:has-text("Dashboard")`, { timeout: 5000 });
   } },
   { name: 'Finances: the Dashboard is arranged, kept on this device, and Reset', screen: 'finances', run: async (page) => {
     const ids = () => page.$$eval('#finRoot .fx-board.arranged > .fx-slot', (l) => l.filter((x) => x.querySelector('.card')).map((x) => x.dataset.card));
@@ -142,12 +159,12 @@ export const financesDashboardSmokes = [
   { name: 'The phone, view only: Finances with nothing to edit, add, or save, in every view', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...finances, readOnly: true, payToday: finances.periods[1].pay } }, run: async (page) => {
     await page.waitForSelector('#finances.active .fx-lead .card-figurevalue', { timeout: 5000 });
     if (!(await page.textContent('#finances .lead')).includes('view only')) throw new Error('the heading does not say view only');
-    for (const view of ['Dashboard', 'Recurring', 'Pay', 'Net worth']) {
+    for (const view of ['Dashboard', 'Budgets', 'Recurring', 'Pay', 'Net worth']) {
       await finTab(page, view);
       await page.waitForTimeout(150);
       // What only looks may stay: an account's row on Net worth (it opens the account's page, which only looks: its own case),
       // the views and ranges, the pay period's ‹ › and Today, Renewing soon's, Budgets to watch's, and Goals' See all, Coming up's Calendar, a paycheck's column, Show all, Open Net worth, Export (which saves a copy and changes nothing), checking's two figures (each shows how it adds up), a holding on Investments (it opens its worth at each read), and what opens Transactions on what is behind it (Latest transactions' See all, a category of Spent this month, a month of Cash flow's six, a budget), a card's title that opens what it sums up, the look back's account and how far back, and the order Recurring's payments are listed in.
-      const found = await page.evaluate(() => [...document.querySelectorAll('#finances button, #finances select, #finances input')].filter((e) => e.checkVisibility() && !e.closest('.seg, .finpost thead, .fx-clearfig, .fx-moneyflow, .fx-paycheck .fx-actions, #finPeriod, .fx-renewing .fx-actions, .fx-budgets .fx-actions, .fx-comingup .fx-actions, .fx-goals .fx-actions, .fx-more, .fx-export, .fx-holdings, .fx-latest .fx-actions, .fx-spentrows, .fx-monthbars, .fx-budgets .fx-rows, .fx-paytotal, .fx-ownlist .rowopen, .fx-owelist .rowopen, .fx-titleopen, .fx-trend .fx-actions') && !e.matches('button[aria-label^="Open "]')).map((e) => e.textContent.trim() || e.getAttribute('aria-label') || e.tagName));
+      const found = await page.evaluate(() => [...document.querySelectorAll('#finances button, #finances select, #finances input')].filter((e) => e.checkVisibility() && !e.closest('.seg, .fintabs, .finpost thead, .fx-clearfig, .fx-moneyflow, .fx-paycheck .fx-actions, #finPeriod, .fx-renewing .fx-actions, .fx-budgets .fx-actions, .fx-comingup .fx-actions, .fx-goals .fx-actions, .fx-more, .fx-export, .fx-holdings, .fx-latest .fx-actions, .fx-spentrows, .fx-monthbars, .fx-budgets .fx-rows, .fx-paytotal, .fx-ownlist .rowopen, .fx-owelist .rowopen, .fx-titleopen, .fx-trend .fx-actions') && !e.matches('button[aria-label^="Open "]')).map((e) => e.textContent.trim() || e.getAttribute('aria-label') || e.tagName));
       if (found.length) throw new Error(`${view}: ${found.join(', ')}`);
     }
     // Net worth's change shows on a phone that may not make changes (.change once hid it).
@@ -156,7 +173,7 @@ export const financesDashboardSmokes = [
   ...[[390, 844], [320, 568]].map(([w, h]) => ({ name: `The phone, ${w}px: every Finances view fits, nothing slides sideways`, screen: 'finances', phone: ['companion', 'finances'], run: async (page) => {
     await page.setViewportSize({ width: w, height: h });
     await page.waitForSelector('#finances.active .fx-lead .card-figurevalue', { timeout: 5000 });
-    for (const view of ['Dashboard', 'Recurring', 'Pay', 'Net worth']) {
+    for (const view of ['Dashboard', 'Budgets', 'Recurring', 'Pay', 'Net worth']) {
       await finTab(page, view);
       await page.waitForTimeout(200);
       // Point at a chart, if the view has one, so its card shows.
