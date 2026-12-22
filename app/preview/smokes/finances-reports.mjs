@@ -1,5 +1,6 @@
 // Finances' smokes: reports, money flow, cash flow, budgets, categories and exports.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
+import { assertCleanLayout } from '../fixtures/layout.mjs';
 import { host } from '../fixtures/home.mjs';
 import { finances, ledger, ledgerMonths } from '../fixtures/finances.mjs';
 import { finAt, finCardPage, finTab, flowTypical } from '../fixtures/steps-finances.mjs';
@@ -445,6 +446,17 @@ export const financesReportsSmokes = [
     const p = await page.evaluate(() => window.__MOCK.printed.at(-1));
     if (!/^finances-\d{4}-\d\d\.html$/.test(p.name) || !p.html.includes('<body onload="print()">') || !p.html.includes('<h1>Finances: ')) throw new Error('the page: ' + p.name);
     if (/<script|https?:\/\//.test(p.html)) throw new Error('the printed page loads something from elsewhere');
+  } },
+  // The top bar says where this is, and Finances in it goes back to the Dashboard.
+  { name: 'Finances: the top bar says Finances › the page, and leads back', screen: 'finances', run: async (page) => {
+    const where = async () => (await page.textContent('#finRoot .fx-where', { timeout: 5000 })).trim();
+    if (await where() !== 'Finances') throw new Error('the Dashboard: ' + await where());
+    await finTab(page, 'Goals', { timeout: 5000 });
+    if (await where() !== 'Finances›Goals') throw new Error('Goals: ' + await where());
+    await assertCleanLayout(page);
+    await page.click('#finRoot .fx-where button');
+    await page.waitForSelector('#finRoot .fx-dash', { timeout: 5000 });
+    if (await where() !== 'Finances') throw new Error('back: ' + await where());
   } },
   // Finances' top bar on each system: the main action, its ▾, the eye and the customise button sit
   // level, their middles within half a pixel, on one row.

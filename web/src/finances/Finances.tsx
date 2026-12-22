@@ -241,12 +241,12 @@ function FinancesScreen({ v, ledger, error, retry, tab, setTab, sel, pick, setSi
         </div>
       </div>
         : <>
-          <h1 class="sr">Finances</h1>
           <div class="fx-topbar">
-            {addSplit}
+            <Where tab={tab} go={() => pickTab('overview')} />
             <div id="finTopPeriod" class="fx-topperiod" />
             <div class="fx-topicons">
               {exp.said && <span class="muted fx-exportsaid" role="status">{exp.said}</span>}
+              {addSplit}
               {eye}
               {pageFor(tab) === 'overview' && <button type="button" class="iconbtn fx-arrangebtn" aria-label="Arrange the Dashboard" title="Arrange the Dashboard: move, resize or hide its cards"
                 onClick={() => dispatchEvent(new Event('homelab:arrange'))}>
@@ -339,6 +339,13 @@ const phoneMenu = menu.flatMap((m) => (m.sub || [[m.pages[0], m.label]]).map(([k
 
 /** The menu's line a page is under: the calendar is Recurring's. */
 const lineFor = (tab: string) => (pageFor(tab) === 'calendar' ? 'recurring' : pageFor(tab));
+
+/** Where this is, first in the top bar: Finances (back to the Dashboard) › the page, by its name in the menu. */
+function Where({ tab, go }: { tab: string; go: () => void }) {
+  const here = lineFor(tab), part = menu.find((m) => m.pages.includes(here));
+  if (!part || part.key === 'overview') return <h1 class="fx-where">Finances</h1>;
+  return <h1 class="fx-where"><button type="button" onClick={go}>Finances</button><span class="fx-wheresep" aria-hidden="true">›</span><span>{part.label}</span></h1>;
+}
 
 function FinMenu({ tab, setTab }: { tab: string; setTab: (t: string) => void }) {
   const here = lineFor(tab);

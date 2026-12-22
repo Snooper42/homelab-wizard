@@ -201,7 +201,7 @@ function draw() {
     group: (g) => { if (g === 'investments') return toTab('investments'); tab = 'worth'; group = g; navigate('finances'); draw(); $('finRoot').querySelector('.fx-groupcard')?.scrollIntoView({ block: 'start' }); },
     account: (id) => toTab('account:' + id),
     all: () => toTab('accounts'),
-  }, v && !v.readOnly ? toggleHideAmounts : undefined);
+  });
   // The sidebar counts the paychecks that leave checking under the cushion.
   const low = v ? v.periods.filter((p) => p.left < (v.plan.cushion || 0)).length : 0;
   $('financesCount').textContent = low ? String(low) : '';

@@ -67,6 +67,12 @@
 .fx-again > .alertlist { flex:1; min-width:0; margin:0; }
 .fx-again > .small { flex:none; }
 
+/* Where this is, first in the top bar; what it can do is at its other end. */
+.fx-where { margin:0; font-size:15px; font-weight:600; letter-spacing:0; display:flex; align-items:center; gap:7px; white-space:nowrap; }
+.fx-where button { background:none; border:0; padding:2px 0; font:inherit; font-weight:500; color:var(--muted); cursor:pointer; }
+.fx-where button:hover { color:var(--text); }
+.fx-wheresep { color:var(--muted); font-weight:400; }
+
 /* Your banks: how one is connected. */
 .fx-bankway { display:flex; margin:14px 0 8px; }
 .fx-bankway .seg { width:auto; margin:0; }

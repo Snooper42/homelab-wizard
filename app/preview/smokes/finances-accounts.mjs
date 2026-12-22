@@ -600,7 +600,7 @@ export const financesAccountsSmokes = [
     }));
     if (!level) throw new Error('a balance is not at its row\'s right');
   } },
-  // UI PR 7: the tree's header is Accounts, with Expand all or Collapse all beside Hide amounts; the button says which it
+  // UI PR 7: the tree's header is Accounts, with Expand all or Collapse all beside it (Hide amounts is the top bar's alone); the button says which it
   // does and does it to every group; it is kept on this device, never in .env; each button's words open under it, inside
   // the sidebar; Net worth sits under a hairline, its name in line with the groups'.
   { name: 'Finances: the sidebar tree expands and collapses all, kept, its words inside the sidebar', screen: 'finances', run: async (page) => {
@@ -608,7 +608,7 @@ export const financesAccountsSmokes = [
     const head = (await page.textContent('#finNav .fx-balhead')).trim();
     if (head !== 'Accounts' || (await page.$eval('#finNav .fx-balhead', (e) => getComputedStyle(e).textTransform)) === 'uppercase') throw new Error('the header: ' + head);
     const icons = await page.$$eval('#finNav .fx-balicons > button', (bs) => bs.map((b) => b.className));
-    if (icons.length !== 2 || !/fx-balall/.test(icons[0]) || !/fx-eye/.test(icons[1])) throw new Error('the header buttons: ' + icons.join(' | '));
+    if (icons.length !== 1 || !/fx-balall/.test(icons[0])) throw new Error('the header buttons: ' + icons.join(' | '));
     const all = '#finNav .fx-balall';
     if ((await page.getAttribute(all, 'aria-label')) !== 'Collapse all') throw new Error('every group open, yet it says ' + await page.getAttribute(all, 'aria-label'));
     await page.click(all);
@@ -631,7 +631,7 @@ export const financesAccountsSmokes = [
     const sent = await page.evaluate(() => JSON.stringify(window.__MOCK.saved || {}));
     if (/folded|Expand|Collapse/.test(sent)) throw new Error('the fold went into Settings: ' + sent);
     // Each button's words: under it, at its right, inside the sidebar, not over the header.
-    for (const b of ['.fx-balall', '.fx-eye']) {
+    for (const b of ['.fx-balall']) {
       await page.hover('#finNav ' + b);
       const id = await page.getAttribute('#finNav ' + b, 'aria-describedby');
       await page.waitForSelector(`#${id}:visible`, { timeout: 3000 });
@@ -655,8 +655,8 @@ export const financesAccountsSmokes = [
     await page.waitForSelector('#finNav .fx-balall', { timeout: 5000 });
     await page.click('#finNav .fx-balall');
     await page.waitForFunction(() => !document.querySelector('#finNav .fx-balacct'), null, { timeout: 3000 });
-    await page.click('#finNav .fx-eye');
-    await page.waitForSelector('#finNav .fx-eye[aria-pressed="true"]', { timeout: 3000 });
+    await page.click('#finRoot .fx-eye');
+    await page.waitForSelector('#finRoot .fx-eye[aria-pressed="true"]', { timeout: 3000 });
     // Every amount the tree draws from the click on, read as each row arrives.
     await page.evaluate(() => {
       window.__seen = [];
@@ -668,7 +668,7 @@ export const financesAccountsSmokes = [
     if (!seen.length) throw new Error('nothing drawn');
     const shown = seen.filter((t) => /\d/.test(t));
     if (shown.length) throw new Error('a balance showed: ' + [...new Set(shown)].slice(0, 5).join(', '));
-    await page.click('#finNav .fx-eye');
+    await page.click('#finRoot .fx-eye');
   } },
   // Transactions' filters wrapped into a ragged second row. The search has the top row; the pickers share the next
   // row in equal widths, at a narrow window as at a wide one; what is in use is a row of chips under them, Clear last.
