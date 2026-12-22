@@ -167,7 +167,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Investments is one line you choose:** all your accounts, or any one, two or more together, over a month to all of it, with the positions in them under it, the largest first.
 - **An old balance has its own Update,** on the account and beside the paycheck, in place of the orange banner.
 - **The calendar is the bills' other view:** *List* or *Calendar* over Bills & paychecks.
-- **Transactions is tidier:** Categories, Rules and Logos are under *Manage*, and on the phone the list starts near the top with *Filters* a tap away.
+- **Transactions is tidier:** Categories, Rules and Logos are under *Manage*, and on a phone the list starts near the top with *Filters* a tap away.
 - **Coming up keeps paychecks apart from bills,** and what is due on payday itself is counted.
 - **Financial independence in short figures,** counting the accounts, spending and savings you pick, with *Reset to actual*.
 - **Finances, no banner:** a checking, savings or card balance a week old says so on its own row, with **Update** beside it (and beside the paycheck, for checking). It asks for that one balance and leaves the other accounts' dates alone.
