@@ -29,3 +29,51 @@ html:not(.companion) nav > .navbody:is([data-more~="above"], [data-more~="below"
 @media (max-height: 880px) {
   @container window (min-width: 701px) { html:not(.companion) nav > .navbody .sidemenulist button:not(.sidefoldhead) { padding-top:4px; padding-bottom:4px; } }
 }
+
+/* The sidebar customized in place, and on either side of the window (the owner, Dec 22; parts/SideEdit.tsx). */
+#sideEditBtn { position:absolute; right:7px; bottom:9px; z-index:4; }
+html nav > #sideEditBtn { grid-column:auto; grid-row:auto; }
+html.companion :is(#sideEdit, #sideEditFoot, #sideEditBtn), html.side-editing nav > #foot, :is(#sideEdit, #sideEditFoot):empty { display:none; }
+#sideEditBtn button.sideeditbtn { display:grid; place-items:center; width:22px; height:24px; margin:0; padding:0; border:0; border-radius:7px; background:none; box-shadow:none; color:var(--muted); opacity:0; }
+nav:is(:hover, :focus-within) #sideEditBtn button.sideeditbtn { opacity:1; }
+#sideEditBtn button.sideeditbtn:hover { background:color-mix(in srgb, var(--muted) 18%, transparent); color:var(--text); }
+:is(#sideEditBtn, #sideEdit) button .icon { width:16px; height:16px; margin:0; padding:0; background:none; box-shadow:none; color:inherit; stroke-width:1.8; }
+html:not(.companion) nav > #foot { padding-right:20px; }
+#sideEdit ul { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:2px; }
+#sideEdit .siderowhead { margin:12px 8px 4px; font-size:12px; font-weight:600; color:var(--muted); }
+#sideEdit .siderow { display:flex; align-items:center; min-height:30px; border-radius:7px; background:color-mix(in srgb, var(--muted) 9%, transparent); --wails-draggable:no-drag; }
+#sideEdit .siderow.held { background:var(--panel); box-shadow:0 0 0 1px var(--line), 0 6px 18px var(--shade-18); }
+#sideEdit .siderowname { flex:1 1 auto; min-width:0; display:flex; align-items:center; gap:8px; padding:5px 0; font-size:13px; cursor:grab; touch-action:none; }
+#sideEdit .siderowname > span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#sideEdit .siderowname .icon { flex:none; width:16px; height:16px; padding:0; background:none; color:inherit; stroke-width:1.8; }
+#sideEdit .siderow.off .siderowname { opacity:.45; }
+#sideEdit :is(button.sidehandle, button.sideeye) { flex:none; display:grid; place-items:center; width:24px; height:28px; margin:0; padding:0; border:0; border-radius:6px; background:none; box-shadow:none; color:var(--muted); }
+#sideEdit button.sidehandle { cursor:grab; touch-action:none; }
+#sideEdit button.sidehandle .icon { stroke-width:3; }
+#sideEdit button.sideeye { width:30px; }
+#sideEdit :is(button.sidehandle, button.sideeye):hover { color:var(--text); }
+:is(#sideEditBtn, #sideEdit, #sideEditFoot) button:focus-visible { outline:2px solid var(--accent); outline-offset:-1px; }
+html:has(#sideEdit .siderow.held), html:has(#sideEdit .siderow.held) * { cursor:grabbing !important; }
+.sideeditfoot { display:flex; flex-direction:column; gap:8px; margin-top:6px; padding:10px 0 2px; border-top:1px solid var(--line); }
+#sideEditFoot .seg { display:flex; width:100%; box-sizing:border-box; }
+#sideEditFoot .seg { background:color-mix(in srgb, var(--muted) 14%, transparent); border:0; }
+#sideEditFoot .seg button { flex:1; justify-content:center; margin:0; padding:4px 10px; border:0; border-radius:7px; background:none; box-shadow:none; color:var(--text); font-size:13px; font-weight:500; text-align:center; }
+#sideEditFoot .seg button.on { background:var(--panel); box-shadow:var(--shadow); }
+.sideeditdone { display:flex; gap:8px; }
+#sideEditFoot .sideeditdone button { flex:1; justify-content:center; margin:0; padding:5px 10px; border:1px solid var(--line-strong); border-radius:7px; background:var(--panel); color:var(--text); font-size:13px; font-weight:500; text-align:center; }
+#sideEditFoot .sideeditdone button:disabled { opacity:.45; }
+#sideEditFoot .sideeditdone button.sidedone { border-color:transparent; background:var(--primary); color:var(--primary-text); }
+@container window (max-width: 700px) { #sideEdit, #sideEditFoot, #sideEditBtn { display:none; } html:not(.companion) nav > #foot { padding-right:8px; } }
+@container window (min-width: 701px) { html.side-editing nav > .navbody > :not(#sideEdit) { display:none !important; } }
+html.side-right body { flex-direction:row-reverse; }
+html.side-right #sideGrip { right:auto; left:0; }
+html.side-right .sidegrip::after { right:auto; left:0; }
+html.side-right:is(.os-mac, .os-linux):not(.islands) main { box-shadow:inset -1px 0 0 var(--line); }
+html.side-right.os-windows:not(.islands) main { border-top-left-radius:0; border-top-right-radius:8px; box-shadow:inset -1px 1px 0 var(--line); }
+/* The Mac's window buttons then stand over the page: its top clears them. */
+html.side-right.os-mac main { padding-top:52px; --main-top:52px; }
+html.side-right.islands.os-mac main { padding-top:44px; --main-top:44px; }
+@media (prefers-color-scheme: dark) {
+  #sideEdit .siderow.held { background:color-mix(in srgb, var(--text) 24%, var(--panel)); }
+  #sideEditFoot .seg button.on { background:color-mix(in srgb, var(--text) 20%, var(--panel)); }
+}

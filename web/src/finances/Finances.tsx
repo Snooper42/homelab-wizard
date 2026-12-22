@@ -39,6 +39,7 @@ import { grouped } from './model';
 import { Overview, type OverviewProps } from './Overview';
 import { NetWorth } from './Worth';
 import { mirrored } from '../mirror';
+import { arrange, useSideKept } from '../parts/sideOrder';
 
 export interface FinancesProps {
   /** The plan read forward; null until it is read. */
@@ -348,9 +349,10 @@ function titleOf(tab: string): string {
 
 function FinMenu({ tab, setTab }: { tab: string; setTab: (t: string) => void }) {
   const here = lineFor(tab);
+  useSideKept();
   return (
     <ul class="finmenu" aria-label="Finances">
-      {menu.map((m) => {
+      {arrange('finances', '', menu, (m) => ({ key: m.key, label: m.label, icon: menuIcons[m.key], keep: m.key === 'overview' })).map((m) => {
         const open = m.pages.includes(here);
         return (
           <li key={m.key}>
