@@ -53,6 +53,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Warned weeks before a disk fills:** the watchdog keeps each disk's free space once a day, and when one is filling fast enough to be full within two weeks, an alert says which, how fast, and about when, before a full disk can stop the apps or damage their databases.
 - **Gold Tier apps:** `homelab apps` marks the household's core apps (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, Seerr, Sonarr, Radarr, Prowlarr, AdGuard Home, Tailscale, Duplicati) as *gold* and every other as *experimental*, and `homelab apps --gold` lists only the core; `--json` gives each app's `tier`. Nothing is removed.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **Four hundred more logos, and the drawn ones always show:** pest control, pet shops, restaurants, travel, gyms, utilities, and software like Photoshop, SOLIDWORKS and Word. A blurred picture saved before no longer hides a drawn logo; one you pick yourself still wins. Home's *Subscriptions* does the same.
 - **Whose is it:** say whose each account is, and Accounts and Net worth show one person's, or what you share.
 - **Shared bills, split fairly:** Paychecks says each person's part of the bills and goals you share a month, evenly or by income.
 - **Reminders of their own:** `homelab notify person <name>` sends a household member's Finances reminders to a topic only their phone reads.

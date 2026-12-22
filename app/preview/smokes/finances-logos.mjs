@@ -10,7 +10,7 @@ export const financesLogosSmokes = [
   // A bank, broker or lender no logo is drawn for: a coloured mark of its own, never a grey icon; a listed one keeps its logo.
   { name: 'Finances: every financial institution has a logo, one not listed a coloured mark', screen: 'finances', mock: { finances: { ...finances, plan: { ...finances.plan, accounts: [...finances.plan.accounts,
     { id: 'u1', name: 'Pinewood Teachers Union', kind: 'savings', balance: 100 }, { id: 'u2', name: 'Harbor Street Lending', kind: 'loan', balance: 100 },
-    { id: 'u3', name: 'Fidelity Rollover', kind: 'retirement', balance: 100 }, { id: 'u4', name: 'Amex Blue', kind: 'card', balance: 100 }] } } }, run: async (page) => {
+    { id: 'u3', name: 'Fidelity Rollover', kind: 'retirement', balance: 100 }, { id: 'u4', name: 'Amex Blue', kind: 'card', balance: 100 }, { id: 'u5', name: 'Platinum Card', kind: 'card', balance: 100 }, { id: 'u6', name: 'Blue Cash Preferred', kind: 'card', balance: 100 }] } } }, run: async (page) => {
     await finTab(page, 'Accounts', { timeout: 5000 });
     const mark = (name) => page.locator(`#finRoot li:has-text("${name}") .fmark`).first();
     for (const name of ['Pinewood Teachers Union', 'Harbor Street Lending']) {
@@ -18,7 +18,7 @@ export const financesLogosSmokes = [
       const cls = await mark(name).getAttribute('class');
       if (!/\bstock\b/.test(cls) || /\bicon\b/.test(cls)) throw new Error(`${name} is drawn as ${cls}`);
     }
-    for (const name of ['Fidelity Rollover', 'Amex Blue']) if (!/\bart\b/.test(await mark(name).getAttribute('class'))) throw new Error(name + ' has no logo');
+    for (const name of ['Fidelity Rollover', 'Amex Blue', 'Platinum Card', 'Blue Cash Preferred']) if (!/\bart\b/.test(await mark(name).getAttribute('class'))) throw new Error(name + ' has no logo');
   } },
   { name: 'Finances: a form opens with its logo picked in view', screen: 'finances', run: async (page) => {
     await finTab(page, 'Net worth', { timeout: 5000 });
@@ -130,6 +130,7 @@ export const financesLogosSmokes = [
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
     const saved = await page.evaluate(() => window.__MOCK.financesSaved?.[0]?.logos);
     if (!/^data:image\/png;base64,/.test(saved?.chase || '')) throw new Error(`saved ${JSON.stringify(saved)?.slice(0, 80)}`);
+    if (!(await page.evaluate(() => window.__MOCK.financesSaved[0].logosPicked || [])).includes('chase')) throw new Error('not kept as picked by hand, so the drawn Chase takes its place');
     // A payment with no brand keeps one by its name.
     await finTab(page, 'Recurring');
     await page.click('.fx-payments li:has(.grow > strong:text-is("HOA")) button');
@@ -141,7 +142,7 @@ export const financesLogosSmokes = [
     const hoa = await page.evaluate(() => window.__MOCK.financesSaved?.at(-1)?.logos);
     if (!hoa?.['name:hoa'] || !hoa.chase) throw new Error(`saved ${Object.keys(hoa || {})}`);
   } },
-  { name: 'Finances: a brand\'s own image shows on every row of it, and Remove takes it out', screen: 'finances', mock: { finances: { ...finances, plan: { ...finances.plan, logos: { chase: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAEklEQVR4nGM4IafxHx9mGBkKAJwVg0EdiZhbAAAAAElFTkSuQmCC' } } } }, run: async (page) => {
+  { name: 'Finances: a brand\'s own image shows on every row of it, and Remove takes it out', screen: 'finances', mock: { finances: { ...finances, plan: { ...finances.plan, logos: { chase: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAEklEQVR4nGM4IafxHx9mGBkKAJwVg0EdiZhbAAAAAElFTkSuQmCC' }, logosPicked: ['chase'] } } }, run: async (page) => {
     await finCardPage(page, '.fx-paycheck');
     await page.waitForSelector('.fx-acctrow li:has(.fx-acctname:has-text("Chase Checking")) .fmark.own img', { timeout: 5000 });
     if (await page.$('.fx-acctrow li:has(.fx-acctname:has-text("BofA Savings")) .fmark.own')) throw new Error('another brand took the image');
@@ -154,7 +155,7 @@ export const financesLogosSmokes = [
     await page.click('#finSheet button:text-is("Save")');
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
     const saved = await page.evaluate(() => window.__MOCK.financesSaved?.[0]);
-    if (saved?.logos?.chase) throw new Error('the image is still kept');
+    if (saved?.logos?.chase || saved?.logosPicked?.includes('chase')) throw new Error('the image is still kept');
   } },
   // The logo test sheet: a row for every logo, and rows with none. Each mark is the same size and its drawing
   // centred in it, initials fit their tile, and every row's title starts at the same place.
@@ -217,7 +218,7 @@ export const financesLogosSmokes = [
   // Logo.dev's and a site's phone icon are) or a disc fills its circle, without the empty margin around it; a mark on clear or
   // white keeps its inset on white; a site's tiny
   // icon is refused rather than blown up.
-  { name: 'Finances: a tile or a disc fills its circle, a mark on clear or white stays inset', screen: 'finances', mock: { finances: { ...finances, plan: { ...finances.plan, logos: { costco: LOGO_FX.tile, shell: LOGO_FX.white, traderjoes: LOGO_FX.clear, verizon: LOGO_FX.mark } } } }, run: async (page) => {
+  { name: 'Finances: a tile or a disc fills its circle, a mark on clear or white stays inset', screen: 'finances', mock: { finances: { ...finances, plan: { ...finances.plan, logosPicked: ['costco', 'shell', 'traderjoes', 'verizon'], logos: { costco: LOGO_FX.tile, shell: LOGO_FX.white, traderjoes: LOGO_FX.clear, verizon: LOGO_FX.mark } } } }, run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });
     const fill = (name) => page.evaluate((n) => {
       const row = [...document.querySelectorAll('.fx-txday li')].find((l) => l.textContent.includes(n));
@@ -236,14 +237,14 @@ export const financesLogosSmokes = [
     if (await page.locator('.fx-txday li:has-text("Shell") .fmark.own.full, .fx-txday li:has-text("Verizon") .fmark.own.full').count()) throw new Error('a clear or white logo is drawn as a tile');
   } },
   // Fidelity and American Express are drawn in the app itself (the owner asked): no key, no website, sharp at any size, and
-  // over a small one the logo service gave; one the household picked by hand still wins.
+  // over any picture kept before they were (Amex's here, as the owner's was); one picked by hand since still wins.
   { name: 'Finances: Fidelity and American Express have their own logos, unless you picked another', screen: 'finances', mock: { finances: { ...finances, plan: { ...finances.plan,
-    logos: { americanexpress: LOGO_FX.tiny, fidelity: LOGO_FX.tile }, logosAsked: ['americanexpress'],
+    logos: { americanexpress: LOGO_FX.tiny, chase: LOGO_FX.tiny, fidelity: LOGO_FX.tile }, logosPicked: ['fidelity'],
     accounts: finances.plan.accounts.map((a) => (a.id === 'chk' ? { ...a, name: 'Amex Gold', institution: 'americanexpress' } : a.id === 'sav' ? { ...a, name: 'Fidelity', institution: 'fidelity' } : a)) } } }, run: async (page) => {
     await finTab(page, 'Net worth', { timeout: 5000 });
     const src = (name) => page.locator(`.fx-ownlist li:has-text("${name}") .fmark img`).first().getAttribute('src');
     await page.waitForSelector('.fx-ownlist li:has-text("Amex Gold") .fmark.whole img', { timeout: 5000 });
-    if (!(await src('Amex Gold')).startsWith('data:image/svg+xml')) throw new Error('the service’s small Amex is drawn, not the app’s own');
+    if (!(await src('Amex Gold')).startsWith('data:image/svg+xml')) throw new Error('the picture kept from before is drawn, not the app’s own Amex');
     if ((await src('Fidelity')).startsWith('data:image/svg+xml')) throw new Error('the logo picked by hand for Fidelity is not used');
     const w = await page.locator('.fx-ownlist li:has-text("Amex Gold") .fmark').first().evaluate((m) => m.querySelector('img').getBoundingClientRect().width / m.getBoundingClientRect().width);
     if (w < 0.99) throw new Error(`Amex fills ${Math.round(w * 100)}% of its circle`);
@@ -335,6 +336,20 @@ export const financesLogosSmokes = [
     const mark = (who) => page.$eval(`.fx-txday li:has-text("${who}") .fmark`, (m) => `${m.className}|${m.textContent}`);
     const got = { dunkin: await mark('DUNKIN'), booking: await mark('BOOKING.COM'), ikea: await mark('IKEA'), subway: await mark('SUBWAY FARE'), tj: await mark("TRADER JOE'S") };
     if (got.dunkin !== 'fmark logo art whole|' || got.booking !== 'fmark logo art whole|' || got.ikea !== 'fmark logo art whole|' || !/ auto /.test(got.subway) || got.tj !== 'fmark logo art whole|') throw new Error(`marks ${JSON.stringify(got)}`);
+  } },
+  // The payees the owner found without a logo, or with a blurred one (Dec 22); an ordinary word or a name in one gets none.
+  { name: 'Finances: pests, pets, eating out and software show their own drawn logos, a like word none', screen: 'finances', mock: { ledger: { ...ledger, transactions: [
+    ...['TRULY NOLEN PEST CONTROL', 'PET SUPERMARKET 123', 'Terminix', 'Dutch Bros', 'Adobe Photoshop', 'Adobe', 'Microsoft Word', 'OnlyOffice', 'Instagram', 'Harper Lane Dental', 'Bruno Auto Repair', 'Norton Heights HOA', 'Vans for Rent']
+      .map((payee, i) => ({ id: 'n' + i, date: '2026-10-21', account: 'chk', amount: -10 - i, payee })), ...ledger.transactions] } }, run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    const marks = await page.$$eval('.fx-txday li', (rows) => rows.map((r) => [r.querySelector('strong')?.textContent || '', r.querySelector('.fmark')?.className || '', r.querySelector('.fmark img')?.getAttribute('src') || '']));
+    const of = (n) => marks.find(([t]) => t.toLowerCase().startsWith(n.toLowerCase())) || (() => { throw new Error(`${n} isn't listed: ${marks.map((m) => m[0])}`); })();
+    for (const n of ['Truly Nolen', 'Pet Supermarket', 'Terminix', 'Dutch Bros', 'Adobe Photoshop', 'Microsoft Word', 'OnlyOffice', 'Instagram']) if (of(n)[1] !== 'fmark logo art whole') throw new Error(`${n}: ${of(n)[1]}`);
+    // A category too long for its column ends in an ellipsis, never mid-letter.
+    const cut = await page.$$eval('.fx-transactions .fx-cattag', (es) => es.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
+    if (cut.length) throw new Error('cut off without an ellipsis: ' + cut.join(', '));
+    if (of('Adobe Photoshop')[2] === marks.find(([t]) => t.trim() === 'Adobe')[2]) throw new Error("Photoshop took Adobe's logo");
+    for (const n of ['Harper Lane', 'Bruno Auto', 'Norton Heights', 'Vans for']) if (/ art /.test(of(n)[1] + ' ')) throw new Error(`${n} took a brand's logo`);
   } },
   // Every subscription and shop has a drawing of its own, in its colours: each name its own brand's, never its parent's, and
   // a name that is only a word in it (Ross Smith, Brilliant Cleaning) none.

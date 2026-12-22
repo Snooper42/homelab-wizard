@@ -987,6 +987,7 @@ declare namespace finance {
     logos?: Record<string, string>;
     logosAsked?: string[];
     logosTried?: string[];
+    logosPicked?: string[];
     watch?: finance.Watched[];
     collection?: finance.Collected[];
     categories?: finance.Category[];

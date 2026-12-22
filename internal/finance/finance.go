@@ -91,6 +91,10 @@ type Plan struct {
 	// picked or taken away by hand. A key in LogosAsked alone was asked
 	// before both, and is asked once more.
 	LogosTried []string `json:"logosTried,omitempty"`
+	// LogosPicked are the keys whose image was picked by hand since the app
+	// draws brands itself: only these go over a drawn logo. An image kept
+	// before then stays in Logos, unseen where its brand is drawn.
+	LogosPicked []string `json:"logosPicked,omitempty"`
 	// Watch is the tickers followed without owning them (Investments'
 	// Watchlist): priced by Ghostfolio, in no account and no worth.
 	Watch []Watched `json:"watch,omitempty"`

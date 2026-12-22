@@ -5,7 +5,7 @@ import { currencyCode, dayLong as dayLongOf, money, moneyIn, monthName, owed, pe
 import { papers } from '../payoffPlan';
 import { siteFor } from '../sites';
 import { carFromPrice } from '../model';
-import { AccountSelect, Actions, BrandPick, type EditProps, Field, MoneyField, OwnLogo, cents, held, input, money2, named, num, text, tick, useSaving, withLogo } from './shared';
+import { AccountSelect, Actions, BrandPick, type EditProps, Field, MoneyField, OwnLogo, cents, held, input, money2, named, num, text, tick, useSaving, withLogo, hadLogo } from './shared';
 
 /** The kinds of account, as adding one lists them: in groups, each with what it is for. */
 const kindGroups: { name: string; kinds: [string, string, string][] }[] = [
@@ -38,7 +38,7 @@ export function AccountForm(props: EditProps) {
   const rename = (n: string) => { setName(n); if (!picked.current) setBrand(brandOf(undefined, n, kind) || ''); };
   const pickBrand = (k: string) => { picked.current = true; setBrand(k || 'none'); };
   const opened = ownKey(brandOf(a?.institution, a?.name, a?.kind), a?.name);
-  const had = plan.logos?.[opened];
+  const had = hadLogo(plan, opened);
   const [img, setImg] = useState(had);
   // "none" is a None picked by hand: no logo, and no bank to name it after.
   const real = brand === 'none' ? '' : brand;

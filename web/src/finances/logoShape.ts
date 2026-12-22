@@ -75,5 +75,5 @@ export function measure(px: ArrayLike<number>, w: number, h: number): { x: numbe
     if (px[i + 3] >= 200 && !white(i)) round++;
   }
   const square = bw < bh * 1.12 && bh < bw * 1.12;
-  return { x: x0, y: y0, w: bw, h: bh, full: square && round >= 45, dark: onClear && light > n * 0.9 };
+  return { x: x0, y: y0, w: bw, h: bh, full: square && round >= 38, dark: onClear && light > n * 0.9 };
 }

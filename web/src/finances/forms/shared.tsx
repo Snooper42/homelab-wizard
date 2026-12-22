@@ -1,6 +1,6 @@
 // What Finances' forms share: the props each is given, the fields and buttons they're made of, and saving.
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { allBrands, brandName, brandsFor, Mark } from '../Mark';
+import { allBrands, brandName, brandsFor, Mark, ownLogo } from '../Mark';
 import { currencySign, parseAmount } from '../money';
 
 export type What = 'account' | 'person' | 'payment' | 'balances' | 'transaction' | 'categories' | 'budgets' | 'import' | 'bank' | 'goal' | 'logos' | 'rules' | 'card' | 'whatif';
@@ -206,13 +206,16 @@ export function OwnLogo({ value, set, what, fetchLogo, guess }: { value?: string
   );
 }
 
-type Logos = Pick<finance.Plan, 'logos' | 'logosAsked' | 'logosTried'>;
+type Logos = Pick<finance.Plan, 'logos' | 'logosAsked' | 'logosTried' | 'logosPicked'>;
+
+/** The image a form opens with: the one its logo shows (a picture the app's own drawing took the place of isn't there to remove). */
+export const hadLogo = (plan: finance.Plan, key: string) => ownLogo(key, plan.logos, new Set(plan.logosPicked || []));
 
 /** The plan's logos with ones picked by hand: the household's from then on, so the logo service's list lets go of their
  *  keys (logosAsked says whose image it is) and never asks for them again (logosTried). */
 export function chosen(plan: finance.Plan, add: Record<string, string>): Logos {
   const logos = { ...(plan.logos || {}), ...add };
-  return { logos: Object.keys(logos).length ? logos : undefined, ...settled(plan, Object.keys(add)) };
+  return { logos: Object.keys(logos).length ? logos : undefined, ...settled(plan, Object.keys(add)), logosPicked: [...new Set([...(plan.logosPicked || []), ...Object.keys(add)])] };
 }
 const settled = (plan: finance.Plan, keys: string[]): Logos => ({
   logosAsked: (plan.logosAsked || []).filter((k) => !keys.includes(k)),
@@ -225,7 +228,7 @@ export function withLogo(plan: finance.Plan, key: string, img: string | undefine
   const logos = { ...(plan.logos || {}) };
   if (img) logos[key] = img;
   else if (had) delete logos[opened];
-  return { logos: Object.keys(logos).length ? logos : undefined, ...(!img && had ? settled(plan, [opened]) : {}) };
+  return { logos: Object.keys(logos).length ? logos : undefined, ...(!img && had ? { ...settled(plan, [opened]), logosPicked: (plan.logosPicked || []).filter((k) => k !== opened) } : {}) };
 }
 
 export const tick = (set: (on: boolean) => void) => (e: MouseEvent) => set((e.currentTarget as HTMLInputElement).checked);

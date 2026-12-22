@@ -126,6 +126,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 
 | ID | Title | Severity | Status |
 |---|---|---|---|
+| ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0200 | slskd's folder in Needs you, and each album in the apps' folders filed by itself, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
@@ -173,6 +174,17 @@ Tested with made-up banks only. To check on the Mac, with the release that has i
 4. On the phone, Finances › Transactions › **Sync now** says how many are new. Finances › Bills & paychecks › Paychecks › **Try a change** shows the year with the change, and Cancel keeps nothing.
 
 Receipt: `ISSUE-0209: pending showed yes/no/bank doesn't say, came in once yes/no, cards figure right yes/no, phone synced yes/no, phone tried a change yes/no`
+
+## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
+
+**On the Mac**, once a release has it:
+
+1. Finances › Accounts: Fidelity shows its green pyramid and American Express a blue circle filled to its edge.
+2. Finances › Transactions: Royal Caribbean shows a sharp white crown and anchor on navy, and Truly Nolen its yellow badge.
+3. Home › Subscriptions: no logo is blurred, or a small picture in a white ring.
+4. To use a picture of your own instead, open the transaction or account, pick it under *Logo*, and save: yours shows.
+
+Paste back: `ISSUE-0214: Fidelity ok/no, Amex fills its circle yes/no, Royal Caribbean sharp yes/no, Truly Nolen ok/no, still wrong: ___`
 
 ## ISSUE-0212: The logos of subscriptions and payees, not yet seen on the owner's own transactions
 
