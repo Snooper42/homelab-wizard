@@ -35,6 +35,20 @@ export const financesTransactionsSmokes = [
     if (await pick.isVisible()) throw new Error('the Sort pop-up shows beside the column names');
     if ((await page.getAttribute('.fx-txcol-payee', 'aria-pressed')) !== 'true') throw new Error('the payee sort was not kept for the columns');
   } },
+  // The owner (Dec 22): a card's file leaves its reference number as the note ('3202…'), and it read as a line of its own
+  // under the payee. It stays in the transaction, for imports to know it again; a note a person wrote still shows.
+  { name: "Finances › Transactions: a bank's reference number isn't shown, a written note is", screen: 'finances', mock: { ledger: { ...ledger, transactions: [
+    { id: 'n1', date: '2026-10-30', account: 'visa', amount: -18.2, payee: 'Kroger', category: 'Groceries', note: "'320261230004567891'" },
+    { id: 'n2', date: '2026-10-30', account: 'visa', amount: -9.5, payee: 'Costco', category: 'Groceries', note: "'320261230004567892' (COSTCO WHSE 0118 SPRINGFIELD OH)" },
+    { id: 'n3', date: '2026-10-30', account: 'visa', amount: -7, payee: 'Chipotle', note: 'Birthday lunch' }] } }, run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.waitForSelector('.fx-transactions .fx-rows li', { timeout: 5000 });
+    const text = await page.locator('.fx-transactions .fx-rows').evaluateAll((all) => all.map((x) => x.textContent).join(' '));
+    if (/32026|SPRINGFIELD/.test(text)) throw new Error('the reference number shows: ' + text);
+    if (!text.includes('Birthday lunch')) throw new Error('a written note went too: ' + text);
+    const kept = await page.evaluate(() => window.__MOCK.ledger.transactions[0].note);
+    if (kept !== "'320261230004567891'") throw new Error('the note itself changed: ' + kept);
+  } },
   // Quick add: N from anywhere in
   // Finances, who and how much, what it guessed on one line (the payee's last category and account, today), Enter saves.
   { name: 'Finances: quick add, two fields and Enter', screen: 'finances', run: async (page) => {

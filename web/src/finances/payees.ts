@@ -167,9 +167,13 @@ export function cleanPayee(raw: string | undefined): string {
   return chain ? chain[1] : ordinary(s);
 }
 
+/** A bare reference: no words, only a long number or one in quotes (American Express's '320261230004567891'). Its payee can't be read from it. */
+const bareReference = (s: string): boolean => /^[\d\s#-]*\d{12,}[\d\s#-]*$/.test(s) || /^(['"])[\d\s-]{5,}\1$/.test(s);
+
 /** Whether a note is a bank's own wording (kept from an import), not words a person wrote: a long number, an ACH code, or a line in capitals the payee was made from. */
 export function bankWording(note: string): boolean {
   const s = note.trim();
+  if (bareReference(s)) return true;
   const letters = s.replace(/[^A-Za-z]/g, '');
   const shouting = letters.length >= 8 && letters.replace(/[^A-Z]/g, '').length / letters.length > 0.7;
   return (/\d{5,}/.test(s) || /\b(?:PPD|CCD|WEB|TEL)\s*ID\b|\bXFER\b/i.test(s) || shouting) && cleanPayee(s).toLowerCase() !== s.toLowerCase();
