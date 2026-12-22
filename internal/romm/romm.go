@@ -22,8 +22,8 @@ import (
 )
 
 const (
-	// TokenKey keeps the token in .env.
-	TokenKey = "ROMM_SCAN_TOKEN"
+	// EnvName is the setting in .env that keeps it.
+	EnvName = "ROMM_SCAN_TOKEN"
 	// scope is all the token may do: start a scan and follow it.
 	scope = "tasks.run"
 )
@@ -57,7 +57,7 @@ func Installed(root string) bool {
 }
 
 // Token is the one .env keeps; "" before RomM is connected.
-func Token(env map[string]string) string { return strings.TrimSpace(env[TokenKey]) }
+func Token(env map[string]string) string { return strings.TrimSpace(env[EnvName]) }
 
 // call is one request. It gives the status, and the answer in into; an
 // error never carries what was sent.

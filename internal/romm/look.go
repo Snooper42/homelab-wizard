@@ -67,7 +67,7 @@ func Pair(ctx context.Context, root string, env map[string]string, open func(pag
 	if err != nil || !f.Exists() {
 		return errors.New("couldn't read .env: start the homelab first")
 	}
-	f.Set(TokenKey, token)
+	f.Set(EnvName, token)
 	if err := f.Save(); err != nil {
 		return errors.New("couldn't keep the connection in .env")
 	}

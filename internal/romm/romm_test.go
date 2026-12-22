@@ -156,7 +156,7 @@ func TestLookStaysOwedUntilRommTakesIt(t *testing.T) {
 	if err := Look(ctx, root, env); !errors.Is(err, ErrBusy) || !media.LoadRecord(root).RommOwed {
 		t.Errorf("busy: %v, owed %v", err, media.LoadRecord(root).RommOwed)
 	}
-	away := map[string]string{"ROMM_PORT": "1", TokenKey: secret}
+	away := map[string]string{"ROMM_PORT": "1", EnvName: secret}
 	if err := Look(ctx, root, away); !errors.Is(err, ErrAway) || !media.LoadRecord(root).RommOwed {
 		t.Errorf("stopped: %v", err)
 	}
@@ -168,7 +168,7 @@ func TestLookStaysOwedUntilRommTakesIt(t *testing.T) {
 	}
 	Owe(root)
 	f.asked = nil
-	env[TokenKey] = "rmm_gone"
+	env[EnvName] = "rmm_gone"
 	err := Look(ctx, root, env)
 	if !errors.Is(err, ErrPairAgain) || strings.Contains(err.Error(), "rmm_gone") {
 		t.Errorf("refused: %v", err)
