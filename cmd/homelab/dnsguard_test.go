@@ -243,7 +243,7 @@ func TestWatchdogKeepsAdguardSettingsAndRestorePutsThemBack(t *testing.T) {
 		t.Fatalf("not put back:\n%s", data)
 	}
 	c := clitest.ReadCalls(t, calls)
-	if stop, start := strings.Index(c, "stop homelab_network-adguard-home-1"), strings.LastIndex(c, "start homelab_network-adguard-home-1"); stop < 0 || start < stop {
+	if stop, start := strings.Index(c, "\nstop homelab_network-adguard-home-1"), strings.LastIndex(c, "\nstart homelab_network-adguard-home-1"); stop < 0 || start < stop {
 		t.Fatalf("AdGuard Home not stopped, then started:\n%s", c)
 	}
 	// Today's settings were kept before being replaced, and the watchdog
@@ -439,5 +439,31 @@ func TestWatchdogAsksTheRecordedTailscaleAddressBeforeCallingItAMove(t *testing.
 	homelabCmd(t, root, "", "watchdog")
 	if p := health.LoadState(health.StatePath(root)).Problems[domaincmd.HomeDNSCheck]; p == "" {
 		t.Error("the devices' Tailscale address doesn't answer, and nothing is said")
+	}
+}
+
+// Settings that can't be put back never leave AdGuard Home stopped: every
+// device in the house looks names up through it.
+func TestAdguardRestoreThatFailsStartsItAgain(t *testing.T) {
+	calls := clitest.FakeDocker(t, adguardRunning())
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	dir := adguardConf(t, root, adguardYAML)
+	lan := "192.168.1.10"
+	fakeLAN(t, &lan)
+	fakeProbe(t)
+	homelabCmd(t, root, "", "watchdog")
+	adguardConf(t, root, strings.Replace(adguardYAML, "https://dns10.quad9.net/dns-query", "127.0.0.1:5335", 1))
+
+	// Its settings file becomes a folder as it stops, so nothing can take
+	// its place: the write fails after the stop.
+	conf := dnsguard.ConfigFile(dir)
+	t.Setenv("FAKE_ON_STOP_BLOCK", conf)
+	out, code := homelabCmd(t, root, "", "adguard", "restore", "--apply")
+	if code == 0 || !strings.Contains(out, "putting back AdGuard Home's settings") {
+		t.Fatalf("a failed restore should say so (exit %d):\n%s", code, out)
+	}
+	c := clitest.ReadCalls(t, calls)
+	if stop, start := strings.Index(c, "\nstop homelab_network-adguard-home-1"), strings.LastIndex(c, "\nstart homelab_network-adguard-home-1"); stop < 0 || start < stop {
+		t.Fatalf("AdGuard Home was left stopped:\n%s", c)
 	}
 }

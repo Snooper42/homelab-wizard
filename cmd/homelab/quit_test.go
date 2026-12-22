@@ -120,3 +120,39 @@ func TestQuitWithoutTheRuntime(t *testing.T) {
 		t.Fatal("resume forgot what to start while the runtime was not running")
 	}
 }
+
+// Resume says how many really started, and when the runtime goes as it
+// starts them, keeps the list for the next try.
+func TestResumeCountsWhatStartedAndKeepsTheListWithoutTheRuntime(t *testing.T) {
+	calls := clitest.FakeDocker(t, nil)
+	fakeSystemctl(t)
+	root, _ := clitest.RepoCopy(t)
+	list := filepath.Join(root, "scripts", "logs", "stopped.json")
+	quit := func() {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(list), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(list, []byte(`{"containers":["homelab_system-duplicati-1","homelab_media-gone-1"]}`), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	quit()
+	t.Setenv("FAKE_FAILS", "homelab_media-gone-1")
+	out, code := homelabCmd(t, root, "", "resume")
+	if code != 0 || !strings.Contains(out, "started 1 containers") || !strings.Contains(out, "homelab_media-gone-1") {
+		t.Errorf("one of two started (exit %d):\n%s", code, out)
+	}
+	if _, err := os.Stat(list); !os.IsNotExist(err) {
+		t.Error("the runtime runs, so the homelab no longer counts as quit")
+	}
+
+	quit()
+	t.Setenv("FAKE_FAILS", "start homelab_;ps --all")
+	if out, code := homelabCmd(t, root, "", "resume"); code == 0 || strings.Contains(out, "started ") {
+		t.Errorf("nothing started (exit %d):\n%s\n%s", code, out, clitest.ReadCalls(t, calls))
+	}
+	if _, err := os.Stat(list); err != nil {
+		t.Error("resume forgot what to start while the runtime was gone")
+	}
+}

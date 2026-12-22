@@ -78,6 +78,19 @@ func FakeDockerMain(d string, args []string) int {
 		os.Stdout.Write(data)
 	}
 	has := func(s string) bool { return strings.Contains(all, s) }
+	// FAKE_FAILS=a;b: a call with any of these in it fails, doing nothing.
+	for _, f := range strings.Split(os.Getenv("FAKE_FAILS"), ";") {
+		if f != "" && has(f) {
+			fmt.Fprintln(os.Stderr, "Error response from daemon: no space left on device")
+			return 1
+		}
+	}
+	// FAKE_ON_STOP_BLOCK=file: a stop puts a folder in the file's place, so
+	// nothing can be written there after it.
+	if p := os.Getenv("FAKE_ON_STOP_BLOCK"); p != "" && (arg(0) == "stop" || has(" stop ")) {
+		_ = os.Remove(p)
+		_ = os.MkdirAll(filepath.Join(p, "in-the-way"), 0o755)
+	}
 	// FAKE_ON_RESTART=src>dst: a restart copies src over dst, as another
 	// process saving a record while this one restarts an app.
 	if hook := os.Getenv("FAKE_ON_RESTART"); hook != "" && has(" restart ") {

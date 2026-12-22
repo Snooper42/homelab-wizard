@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/procattr"
-	"io"
 	"net"
 	"os"
 	"os/exec"
@@ -437,25 +436,22 @@ func (h *Cmd) adguardRestore(ctx context.Context, apply bool) error {
 	if err != nil {
 		return err
 	}
-	c, running := cli.RunningContainer(detect.Analyze(h.Catalog, containers), cli.AdguardID)
-	if running {
-		// AdGuard Home writes its file as it stops: stopped first, the
-		// copy goes in after.
-		if err := client.RunTo(ctx, io.Discard, "stop", c.Name); err != nil {
-			return fmt.Errorf("stopping AdGuard Home: %w", err)
-		}
-	}
 	data, err := os.ReadFile(from)
 	if err != nil {
 		return err
 	}
-	if err := lockedfile.Write(dnsguard.ConfigFile(dir), data, 0o600); err != nil {
-		return err
-	}
+	c, running := cli.RunningContainer(detect.Analyze(h.Catalog, containers), cli.AdguardID)
+	put := func() error { return lockedfile.Write(dnsguard.ConfigFile(dir), data, 0o600) }
 	if running {
-		if err := client.RunTo(ctx, io.Discard, "start", c.Name); err != nil {
-			return fmt.Errorf("starting AdGuard Home again: %w", err)
-		}
+		// AdGuard Home writes its file as it stops: stopped first, the
+		// copy goes in after. It starts again whatever happens: the
+		// household's devices look every name up through it.
+		err = client.WhileStopped(ctx, c.Name, put)
+	} else {
+		err = put()
+	}
+	if err != nil {
+		return fmt.Errorf("putting back AdGuard Home's settings: %w", err)
 	}
 	rec := dnsguard.Load(dnsguard.Path(h.Root))
 	rec.Settings, rec.SettingsAt = &before, time.Now()

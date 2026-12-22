@@ -96,3 +96,18 @@ func TestDBUpgradeWithoutAWholeDumpChangesNothing(t *testing.T) {
 		})
 	}
 }
+
+// A database, or the app that uses it, that won't stop leaves neither down.
+func TestDBUpgradeThatCannotStopThemStartsThemAgain(t *testing.T) {
+	calls := clitest.FakeDocker(t, ghostfolioDB())
+	t.Setenv("FAKE_FAILS", " stop ")
+	root, _ := clitest.RepoCopy(t, "GHOSTFOLIO_DB_VERSION=17")
+	out, code := homelabCmd(t, root, "", "db", "upgrade", "ghostfolio-db", "--apply")
+	if code == 0 || !strings.Contains(out, "nothing was changed, and they run again") {
+		t.Fatalf("exit %d:\n%s", code, out)
+	}
+	log := clitest.ReadCalls(t, calls)
+	if !strings.Contains(log, " start ghostfolio-db") || strings.Contains(log, "rm -rf /v") {
+		t.Errorf("left down, or its data touched:\n%s", log)
+	}
+}

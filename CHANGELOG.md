@@ -229,6 +229,9 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Finances' cards in a narrow window:** cards picked a third wide go two across, then one, as the window narrows, instead of staying three across with each name a letter a line.
 - **This Month on the Homelab app's Transactions reads the computer's month:** it took the phone's own date where the rest of Finances takes the computer's, said *-$0* when nothing had gone out, and showed three zeros on a month with nothing in it yet. Now it follows the computer's today, nothing out is $0, and an empty month says *Nothing yet this month.* At the largest text its heading no longer fills the screen.
 <!-- Lane A (the system side): add a line just below this one. -->
+- Update apps and the background agent share one connection to Docker when several of their lookups start at once.
+- **Putting back AdGuard Home's settings works:** `homelab adguard restore --apply` always failed, asking Docker to run an app called *stop*. It now stops AdGuard Home, puts the copy back and starts it again, even when the copy can't be written.
+- **Nothing is left stopped by a command that fails or is interrupted:** moving apps into their category projects, a database upgrade, an update's copy, qBittorrent's new password. What was stopped starts again, and what couldn't is named. Reopening the app after a quit says how many apps really started.
 - **A computer removed from its Mac says to pair it again,** whichever notices first; now and then it said only that it mirrors no homelab.
 - **A disk doesn't look full for a moment:** when macOS gives no answer about the space it can free up, the last figure stands and it's asked again within seconds.
 - **Moving to a new machine packs nothing that still runs:** *Move out* checks that every app stopped first, and names the one that didn't. A move that can't finish starts only what ran before, not apps you had stopped.
