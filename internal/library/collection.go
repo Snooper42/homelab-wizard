@@ -69,6 +69,15 @@ type TidyItems struct {
 	Kind  string     `json:"kind"`
 	Total int        `json:"total"`
 	Items []TidyItem `json:"items"`
+	// Genres is the library's genres, the biggest first, each with how many it holds ("" is no genre,
+	// last), once the genre count has read each film, show or book: what only's "genre:" takes.
+	Genres []TidyGenre `json:"genres,omitempty"`
+}
+
+// TidyGenre is one genre and how many of a library's items it holds.
+type TidyGenre struct {
+	Name  string `json:"name"`
+	Count int    `json:"count"`
 }
 
 // TidyItemFile is one file of an item: a track, a film's video, a book's format.
@@ -132,7 +141,8 @@ func collectionFolder(root, kind string) (string, error) {
 // sorted by sortBy ("added", the default, newest first; "title", "artist", "year", "size"; a
 // leading "-" turns it round); offset and limit page through them (limit at most 200). only
 // narrows films and shows: "could" (some video could shrink), "shrinking" (with Tdarr now),
-// "missing" (a show the last TV scan found episodes missing from); "" is all.
+// "missing" (a show the last TV scan found episodes missing from); and films, shows and books by
+// genre: "genre:Drama", or "genre:" for those with none. "" is all.
 func Items(root, kind, query, sortBy, only string, offset, limit int) (TidyItems, error) {
 	folder, err := collectionFolder(root, kind)
 	if err != nil {
@@ -159,6 +169,12 @@ func Items(root, kind, query, sortBy, only string, offset, limit int) (TidyItems
 			missing = missingShows(media.LoadRecord(root).Last[kind]["scan"].Result)
 		}
 	}
+	var genres map[string]string
+	if kind == "movies" || kind == "tv" || kind == "books" {
+		home, _ := os.UserHomeDir()
+		genres = itemGenres(home, kind)
+	}
+	genre, byGenre := strings.CutPrefix(only, "genre:")
 	var match []TidyItem
 	for _, it := range all {
 		if states != nil {
@@ -170,7 +186,11 @@ func Items(root, kind, query, sortBy, only string, offset, limit int) (TidyItems
 		if kind == "music" && len(it.tracks) > 0 {
 			it.Lyrics, it.LyricsKnown = lyricsOf(it.tracks, words)
 		}
-		if only != "" && !(only == it.Shrink || only == "missing" && (missing[it.ID] || missing[it.Title])) {
+		if byGenre {
+			if genres == nil || genres[it.ID] != genre {
+				continue
+			}
+		} else if only != "" && !(only == it.Shrink || only == "missing" && (missing[it.ID] || missing[it.Title])) {
 			continue
 		}
 		if q == "" || strings.Contains(strings.ToLower(it.Title+" "+it.Sub), q) {
@@ -180,7 +200,7 @@ func Items(root, kind, query, sortBy, only string, offset, limit int) (TidyItems
 	sortItems(match, sortBy)
 	limit = max(1, min(limit, 200))
 	offset = max(0, offset)
-	out := TidyItems{Kind: kind, Total: len(match), Items: []TidyItem{}}
+	out := TidyItems{Kind: kind, Total: len(match), Items: []TidyItem{}, Genres: genreList(all, genres)}
 	if offset < len(match) {
 		out.Items = match[offset:min(len(match), offset+limit)]
 	}
@@ -336,6 +356,47 @@ func videoStates(home, kind string) map[string]string {
 			out[p] = f.Status
 		}
 	}
+	return out
+}
+
+// itemGenres is each film's, show's or book's genre as the last genre count read it ("" for none), by its path in the
+// library: the engine's own record (~/.homelab-media/genres-{kind}.json), read only; nil before a count kept one.
+func itemGenres(home, kind string) map[string]string {
+	data, err := os.ReadFile(filepath.Join(home, ".homelab-media", "genres-"+kind+".json")) // #nosec G304 -- the genre count's own record in ~/.homelab-media
+	if err != nil {
+		return nil
+	}
+	var out map[string]string
+	if json.Unmarshal(data, &out) != nil {
+		return nil
+	}
+	return out
+}
+
+// genreList is the genres of what the library holds now, the biggest first and none last; one added
+// since the count has none.
+func genreList(items []TidyItem, genres map[string]string) []TidyGenre {
+	if genres == nil {
+		return nil
+	}
+	n := map[string]int{}
+	for _, it := range items {
+		n[genres[it.ID]]++
+	}
+	out := make([]TidyGenre, 0, len(n))
+	for name, c := range n {
+		out = append(out, TidyGenre{Name: name, Count: c})
+	}
+	sort.Slice(out, func(i, j int) bool {
+		a, b := out[i], out[j]
+		if (a.Name == "") != (b.Name == "") {
+			return b.Name == ""
+		}
+		if a.Count != b.Count {
+			return a.Count > b.Count
+		}
+		return a.Name < b.Name
+	})
 	return out
 }
 

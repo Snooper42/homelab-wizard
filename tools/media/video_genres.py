@@ -29,7 +29,7 @@ class VideoGenres:
         items = self.items()
         from_jf = self.jellyfin_genres()  # None: Jellyfin can't be asked (or didn't answer)
         jf = from_jf or {}
-        counts, unplaced, used = {}, 0, set()
+        counts, unplaced, used, each = {}, 0, set(), {}
         conf = mc.Servers().conf.get("jellyfin") or {}
         with ui.progress(len(items), "Reading genres") as bar:
             for it in items:
@@ -41,6 +41,7 @@ class VideoGenres:
                     g = self.nfo_genre(it)
                     if g:
                         used.add("the .nfo files")
+                each[it.relative_to(self.lib).as_posix()] = g or ""
                 if g:
                     counts[g] = counts.get(g, 0) + 1
                 else:
@@ -59,7 +60,8 @@ class VideoGenres:
             ui.ok("%s %s in %d genres, from %s" % (mc.fmt_n(len(items) - unplaced), self.noun[1], len(shown), where))
         if unplaced and shown:
             ui.say("%s %s have no genre yet" % (mc.fmt_n(unplaced), self.noun[1]))
-        ui.result(action="genre-counts", ok=True, items=len(items), genres=shown, unplaced=unplaced, source=where, why=why)
+        mc.save_state("genres-" + self.kind, each)  # each one's genre, for Library's table to filter by
+        ui.result(action="genre-counts", ok=True, items=len(items), genres=shown, unplaced=unplaced, source=where, why=why, each=True)
         return True
 
     def jellyfin_why(self):

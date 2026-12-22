@@ -57,10 +57,11 @@ class BookGenres(Base):
         db = self.lib["books"] / "metadata.db"
         con = sqlite3.connect(str(db))
         con.executescript("""
-            CREATE TABLE books (id INTEGER PRIMARY KEY, title TEXT);
+            CREATE TABLE books (id INTEGER PRIMARY KEY, title TEXT, path TEXT);
             CREATE TABLE tags (id INTEGER PRIMARY KEY, name TEXT);
             CREATE TABLE books_tags_link (id INTEGER PRIMARY KEY, book INTEGER, tag INTEGER);
-            INSERT INTO books VALUES (1, 'Dune'), (2, 'Emma'), (3, 'Untitled'), (4, 'Foundation');
+            INSERT INTO books VALUES (1, 'Dune', 'Frank Herbert/Dune (1)'), (2, 'Emma', 'Jane Austen/Emma (2)'),
+                (3, 'Untitled', 'Unknown/Untitled (3)'), (4, 'Foundation', 'Isaac Asimov/Foundation (4)');
             INSERT INTO tags VALUES (1, 'Science Fiction'), (2, 'Classics'), (3, 'Romance');
             INSERT INTO books_tags_link VALUES (1, 1, 1), (2, 2, 2), (3, 2, 3), (4, 4, 1);
         """)
@@ -72,6 +73,8 @@ class BookGenres(Base):
         res = self.results()[-1]
         self.assertEqual(res["genres"], {"Science Fiction": 2, "Classics": 1})
         self.assertEqual((res["items"], res["unplaced"]), (4, 1))
+        self.assertEqual(mc.load_state("genres-books"), {"Frank Herbert/Dune (1)": "Science Fiction", "Jane Austen/Emma (2)": "Classics",
+                                                        "Unknown/Untitled (3)": "", "Isaac Asimov/Foundation (4)": "Science Fiction"})
         self.assertEqual(db.read_bytes(), before, "Calibre's database is only read")
 
     def test_not_a_calibre_library(self):

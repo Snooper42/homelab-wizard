@@ -56,7 +56,7 @@ function draw() {
     reloadReview: () => { loadReview(); },
     pick: (t) => pickTab(t),
     // Closed from the keyboard, its place goes back to the tabs rather than the top of the window.
-    closeJob: () => { job = null; draw(); (document.querySelector('#tidyMenu .tidymenuitem.on, #tidy .seg button[aria-checked="true"]') as HTMLElement | null)?.focus(); },
+    closeJob: () => { job = null; draw(); (document.querySelector('#tidyMenu .tidymenuitem.on, #tidy .sidedropbtn') as HTMLElement | null)?.focus(); },
     toggle: (id) => { if (skip.has(id)) skip.delete(id); else skip.add(id); draw(); },
     act: {
       // Pause stops at a safe point and keeps the card, with Resume; Stop stops there and puts the card away.

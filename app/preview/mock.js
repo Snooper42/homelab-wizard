@@ -632,12 +632,16 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       const q = (query || '').toLowerCase().trim();
       // Missing: the shows the last TV scan listed (missing_list).
       const missing = new Set((M.tidy?.libraries?.find((l) => l.kind === kind)?.last?.scan?.result?.missing_list || []).map((g) => g.show));
-      const match = all.filter((it) => (!only || (only === 'missing' ? missing.has(it.title) : it.shrink === only)) && (!q || (it.title + ' ' + (it.sub || '')).toLowerCase().includes(q)));
+      // Each one's genre, once its count kept them (each): the counted genres in turn; the last has none where some do.
+      const gc = M.tidy?.libraries?.find((l) => l.kind === kind)?.last?.['genre-counts']?.result, names = gc?.each ? [...Object.keys(gc.genres || {}), ...(gc.unplaced ? [''] : [])] : [];
+      const genreOf = new Map(all.map((it, i) => [it.id, names[i % names.length]]));
+      const genres = names.map((name) => ({ name, count: all.filter((it) => genreOf.get(it.id) === name).length }));
+      const match = all.filter((it) => (!only || (only.startsWith('genre:') ? genreOf.get(it.id) === only.slice(6) : only === 'missing' ? missing.has(it.title) : it.shrink === only)) && (!q || (it.title + ' ' + (it.sub || '')).toLowerCase().includes(q)));
       const desc = (sortBy || '').startsWith('-'), by = (sortBy || 'added').replace(/^-/, '');
       const key = (it) => (by === 'title' ? it.title.toLowerCase() : by === 'artist' ? (it.artist || it.sub || '').toLowerCase() : by === 'year' ? it.year || '' : by === 'size' ? it.size || 0 : -it.added);
       match.sort((a, b) => { const x = key(a), y = key(b); const c = x < y ? -1 : x > y ? 1 : a.id < b.id ? -1 : 1; return desc ? -c : c; });
       (M.tidyItemCalls ??= []).push([kind, query, sortBy, offset, limit, only || '']);
-      return later({ kind, total: match.length, items: match.slice(offset, offset + limit) }, M.tidyItemsDelay ?? 40); // a slow first read: M.tidyItemsDelay
+      return later({ kind, total: match.length, items: match.slice(offset, offset + limit), ...(names.length ? { genres } : {}) }, M.tidyItemsDelay ?? 40); // a slow first read: M.tidyItemsDelay
     },
     // Overview's covers: M.tidyArt[kind] when set, else three made-up covers in the library's shape (none for comics).
     TidyArtwork: (kind) => later(M.tidyArt?.[kind] ?? (kind === 'comics' ? [] : [0, 1, 2].map((i) => {

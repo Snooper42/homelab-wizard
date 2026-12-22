@@ -1243,6 +1243,10 @@ declare namespace library {
     games: number;
     size?: number;
   }
+  interface TidyGenre {
+    name: string;
+    count: number;
+  }
   interface TidyInbox {
     folders: string[];
     gone?: string[];
@@ -1300,6 +1304,7 @@ declare namespace library {
     kind: string;
     total: number;
     items: library.TidyItem[];
+    genres?: library.TidyGenre[];
   }
   interface TidyLibrary {
     kind: string;

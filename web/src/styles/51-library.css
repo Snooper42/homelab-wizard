@@ -60,8 +60,6 @@
 #tidy .tidytvtable .tidytr { grid-template-columns:28px minmax(0, 1fr) 96px 110px 84px; }
 #tidy :is(.tidyfilmtable, .tidytvtable) .tidytr:not(.tidythead) { height:38px; }
 #tidy :is(.tidyfilmtable, .tidytvtable) .tidythumb { width:20px; height:30px; border-radius:3px; object-fit:cover; }
-#tidy .tidygenrelist .boxend { gap:14px; font-variant-numeric:tabular-nums; }
-#tidy .tidyshare { min-width:36px; text-align:right; color:var(--text); }
 #tidy .tidyalbumsbar .seg { margin:0; }
 
 /* Books in Music's shape (Dec 20): the review as one line that opens into its changes, folds, and a table of books. */
@@ -101,3 +99,21 @@
 #tidy .tidygroup h3 { margin:0; font-size:12px; font-weight:600; color:var(--muted); }
 #tidy .tidynone { padding:10px 16px; font-size:13px; }
 @media (max-width: 760px) { #tidy .tidyundo .boxend { flex-direction:column; align-items:flex-end; gap:4px; } }
+/* Music's swap: a bar in five parts, and a table's genre. */
+#tidy .tidyswapnow { display:flex; align-items:baseline; gap:8px; }
+#tidy .tidyswapsteps { list-style:none; display:flex; gap:4px; flex:1 1 120px; max-width:320px; margin:0; padding:0; }
+#tidy .tidyswapsteps li { flex:1; height:6px; border-radius:3px; background:var(--line); }
+#tidy .tidyswapsteps li.done { background:var(--accent); }
+#tidy .tidyswapsteps li.now { box-shadow:inset 0 0 0 1px var(--accent); }
+@media (forced-colors: active) { #tidy .tidyswapsteps li { border:1px solid CanvasText; } #tidy .tidyswapsteps li.done { forced-color-adjust:none; background:Highlight; } }
+#tidy .tidyalbumsbar .tidygenre { width:auto; max-width:55%; margin:0; padding:5px 8px; border:1px solid var(--line-strong); border-radius:8px; background:var(--panel); color:var(--text); font:inherit; font-size:13px; }
+#tidy .tidyalbums:has(.tidygenre) .tidyalbumsbar { justify-content:space-between; align-items:center; gap:12px; }
+/* On a phone: room under the sections' dropdown, and what's shrinking on a line of its own over its buttons. */
+@media (max-width: 700px) {
+  #tidy .tidytabs { margin:0 0 14px; }
+  #tidy .tidytabs .count { margin-left:auto; }
+  #tidy .tidyshrinkstrip { gap:10px; }
+  #tidy .tidyshrinkstrip .grow { flex:1 1 calc(100% - 40px); }
+  #tidy .tidyshrinkstrip .tidypace .seg { display:inline-flex; width:auto; }
+  #tidy .tidyshrinkstrip > button { margin-left:auto; }
+}

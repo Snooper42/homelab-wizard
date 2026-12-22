@@ -36,6 +36,8 @@ class VideoGenres(Base):
         res = self.results()[-1]
         self.assertEqual(res["genres"], {"Animation": 1, "Crime": 1, "Horror": 1})
         self.assertEqual((res["items"], res["unplaced"], res["source"]), (4, 1, "the .nfo files"))
+        # Each one's own genre is kept, by its path in the library, for Library's table to filter by.
+        self.assertEqual(mc.load_state("genres-movies"), {"Heat (1995)": "Crime", "Up (2009)": "Animation", "Alien (1979).mkv": "Horror", "Unknown (2020)": ""})
 
     def test_jellyfin_first_then_the_nfo(self):
         m = self.lib["movies"]

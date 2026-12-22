@@ -5,7 +5,7 @@ import { thisMachine } from '../core';
 import { never, startedText } from '../format';
 import { Card } from '../parts/Card';
 import { Empty } from '../parts/Empty';
-import { Segmented } from '../parts/Segmented';
+import { SideDropdown, sideIcons } from '../parts/SideMenu';
 import { stateOf } from './jobWords';
 import type { TidyActions, TidyConfirm, TidyJob, TidyProps, TidyTab } from './types';
 import { busy, count, jobTitle, lib, mediaTypeOf, names, ORGANIZED, shown, size, standing, tabNow, things } from './words';
@@ -95,7 +95,10 @@ export function TidyScreen(p: TidyProps) {
           {d && <Elsewhere.Provider value={other ? jobTitle(other.kind, other.action, other.flags || []) : ''}><Go label="Tidy up now" job={job} onClick={() => act.run('inbox', 'scan', ['--apply'])} /></Elsewhere.Provider>}
         </div>
       </div>
-      <div class="tidytabs"><Segmented label="Library's sections" value={tab} pick={(v) => p.pick(v as TidyTab)} options={[['overview', 'Inbox'], ...shown(d).map((k): [string, string] => [k, names[k]])]} /></div>
+      {/* On a phone the sidebar's menu is one dropdown, as Home's is: each section with its icon and what waits there. */}
+      <div class="tidytabs"><SideDropdown label="Library's sections" here={tab} pick={(k) => p.pick(k as TidyTab)}
+        items={[{ key: 'overview', label: 'Overview', icon: sideIcons.overview, count: d?.needs?.length || 0 },
+          ...shown(d).map((k) => ({ key: k as string, label: names[k], icon: looks[k].icon, total: d ? waitingIn(d, k, act, p.review, p.pick) : 0 }))]} /></div>
       {other && <RunningCard lock={other} now={p.running?.lock ? p.running.now : undefined} stop={() => p.act.stopElsewhere(other)} stopping={p.stoppingElsewhere === other.start} />}
       {d?.stale && !other && !job && (() => {
         const c = carryOn(d.stale, d, act, p.pick);

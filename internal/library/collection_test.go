@@ -289,6 +289,22 @@ func TestItemsVideoFiguresStatesAndFilters(t *testing.T) {
 	if g := titles("tv", "missing"); g != "" {
 		t.Errorf("missing with no scan: %s", g)
 	}
+	// By genre, once the count has kept each one's: what it read, none for one added since or with none; a count kept
+	// before that offers no genres.
+	if got.Genres != nil || titles("movies", "genre:Crime") != "" {
+		t.Errorf("genres before any were kept: %+v", got.Genres)
+	}
+	write(filepath.Join(home, ".homelab-media", "genres-movies.json"), `{"Heat (1995)":"Crime","Dune (2021)":"Science Fiction","Gone (1999)":"Drama"}`)
+	if g, _ := Items(root, "movies", "", "", "", 0, 10); len(g.Genres) != 3 || g.Genres[0] != (TidyGenre{"Crime", 1}) || g.Genres[2] != (TidyGenre{"", 1}) {
+		t.Errorf("genres: %+v", g.Genres)
+	}
+	if a, b := titles("movies", "genre:Crime"), titles("movies", "genre:"); a != "Heat" || b != "Arrival" {
+		t.Errorf("Crime: %s; none: %s", a, b)
+	}
+	write(filepath.Join(home, ".homelab-media", "genres-movies.json"), `{"Heat`)
+	if g, err := Items(root, "movies", "", "", "", 0, 10); err != nil || g.Genres != nil || g.Total != 3 {
+		t.Errorf("a record cut short: %+v %v", g, err)
+	}
 	if after, _ := os.ReadFile(filepath.Join(home, ".homelab-media", "movies.json")); string(after) != string(before) {
 		t.Error("the engine's record was written")
 	}
