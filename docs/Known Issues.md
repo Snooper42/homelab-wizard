@@ -145,7 +145,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 
 ## ISSUE-0213: A book sent from the phone to one person's Kindle, not yet seen with the real Calibre-Web and a real Kindle
 
-Tested with made-up books and people. To check on the Mac, with the release that has it, once Calibre-Web Automated runs and sends to a Kindle (ISSUE-0109):
+Run here with the real Calibre-Web Automated, made-up books and people, and a stand-in mail server (Dec 22, 2026): each book was mailed only to the person picked, *Library only* to nobody, and one sent while it was stopped was added when it started. No real mail account or Kindle yet. To check on the Mac, with the release that has it, once Calibre-Web Automated runs and sends to a Kindle (ISSUE-0109):
 
 1. In Calibre-Web, each person's own page: their Kindle's address is typed in, and sending new books by itself is turned on. Library's list offers only the people with both.
 2. On the phone, Library › Books › *Send a book*: choose an EPUB you don't have yet, pick yourself, **Send**. It says *Waiting for Calibre-Web*, then *In Calibre-Web, for* you.

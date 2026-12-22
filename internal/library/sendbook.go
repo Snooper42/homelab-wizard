@@ -285,16 +285,16 @@ func BookState(root, file string, since int64) (SentBook, error) {
 	}
 	name := file[strings.Index(file, "/")+1:]
 	out := SentBook{State: "taken", Name: name, File: file, At: since}
-	if _, err := os.Lstat(filepath.Join(ingest, filepath.FromSlash(file))); err == nil {
-		out.State = "waiting"
-		return out, nil
-	}
 	stem := strings.TrimSuffix(name, filepath.Ext(name))
 	failed, _ := os.ReadDir(filepath.Join(config, "processed_books", "failed"))
 	for _, e := range failed {
 		if fi, err := e.Info(); err == nil && strings.Contains(e.Name(), stem) && fi.ModTime().Unix() >= since {
-			out.State = "failed"
+			out.State = "failed" // even where it couldn't clear the folder after it gave up
+			return out, nil
 		}
+	}
+	if _, err := os.Lstat(filepath.Join(ingest, filepath.FromSlash(file))); err == nil {
+		out.State = "waiting"
 	}
 	return out, nil
 }

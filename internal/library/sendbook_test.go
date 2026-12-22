@@ -223,6 +223,8 @@ func TestBookState(t *testing.T) {
 	}
 	is("waiting")
 	failed := filepath.Join(root, "data", "appdata", "calibre-web", "processed_books", "failed", "Dune.epub")
+	touch(t, failed, 0)
+	is("failed") // though the book is still in the folder: Calibre-Web gave up and couldn't clear it
 	touch(t, failed, 24*time.Hour)
 	if err := os.Remove(filepath.Join(ingest, "Alex", "Dune.epub")); err != nil { // Calibre-Web takes it
 		t.Fatal(err)
