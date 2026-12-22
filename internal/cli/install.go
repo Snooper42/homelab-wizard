@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/compose"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
@@ -141,6 +142,17 @@ func (h *Homelab) ShowPlan(title string, p *install.Plan) {
 			u.Fail("%s", pr)
 		}
 	}
+}
+
+// ImageRef is the image an app's compose file names now, which the container
+// it runs in may not be from yet: the catalog moved it to another image
+// (Calibre-Web to Calibre-Web Automated), or its version was set since. The
+// container's own when the file's can't be read.
+func (h *Homelab) ImageRef(a *catalog.App, ctr docker.Container) string {
+	if ref, err := compose.Interpolate(a.Image, compose.MapLookup(h.EnvMap())); err == nil && ref != "" {
+		return ref
+	}
+	return ctr.Image
 }
 
 // RunningContainer returns the running container for an app, if any.

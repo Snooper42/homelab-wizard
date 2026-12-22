@@ -114,6 +114,8 @@ func (f *FakeRunner) Output(_ context.Context, _ string, args ...string) ([]byte
 			return nil, fmt.Errorf("no such manifest: %s", args[len(args)-1])
 		}
 		return []byte(`{"mediaType":"application/vnd.oci.image.index.v1+json","digest":"` + d + `","size":1609}` + "\n"), nil
+	case len(args) == 2 && (args[0] == "stop" || args[0] == "start"):
+		return nil, nil
 	case len(args) > 0 && args[0] == "pull":
 		return nil, f.PullErr[args[len(args)-1]]
 	case len(args) > 1 && args[0] == "image" && args[1] == "inspect" && slices.Contains(args, "{{json .RepoDigests}}"):

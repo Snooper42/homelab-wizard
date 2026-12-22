@@ -129,7 +129,9 @@ func (h *Cmd) doRollback(ctx context.Context, client *docker.Client, a *catalog.
 	if !hist.CanRollBack(a.ID) {
 		return "", fmt.Errorf("no earlier image of %s is kept (one is kept for a week after each update)", a.ID)
 	}
-	if err := client.Tag(ctx, updates.RollbackRef(a.ID), r.Ref); err != nil {
+	// Under the name its compose file uses, which is what up starts: after
+	// the catalog moved it to another image, not the one it was seen on.
+	if err := client.Tag(ctx, updates.RollbackRef(a.ID), h.ImageRef(a, docker.Container{Image: r.Ref})); err != nil {
 		return "", fmt.Errorf("going back to the earlier image: %w", err)
 	}
 	var dataErr error

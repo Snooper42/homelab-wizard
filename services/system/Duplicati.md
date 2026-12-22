@@ -66,7 +66,7 @@ By hand instead: in Duplicati, add a job per row of the table in [Automation](<.
 
 - Warnings and errors go to [ntfy](<../security/ntfy.md>) on the `duplicati-alerts` topic; `./homelab duplicati setup` sets that for every job.
 - The passphrases (`DUPLICATI_PASSPHRASE`, `DUPLICATI_SECRETS_PASSPHRASE`) and exported job files belong in [Vaultwarden](<../security/Vaultwarden.md>).
-- Backs up [Immich](<../cloud and files/Immich.md>)'s library (`IMMICH_UPLOAD_LOCATION`), native [Jellyfin](<../media/Jellyfin.md>)'s data (`JELLYFIN_DATA_DIR`), and the `Books` folder under `MEDIA_ROOT` that [Calibre-Web](<../media/Calibre-Web.md>) uses.
+- Backs up [Immich](<../cloud and files/Immich.md>)'s library (`IMMICH_UPLOAD_LOCATION`), native [Jellyfin](<../media/Jellyfin.md>)'s data (`JELLYFIN_DATA_DIR`), and the `Books` folder under `MEDIA_ROOT` that [Calibre-Web Automated](<../media/Calibre-Web Automated.md>) uses.
 - The dumps come from the [PostgreSQL](<../system/PostgreSQL.md>) containers and the SQLite apps marked `dump:` in their compose files.
 - `.env`: `DUPLICATI_PORT`, `DUPLICATI_PASSWORD` (sign-in), `DUPLICATI_SETTINGS_KEY`, `BACKUP_DESTINATION`.
 

@@ -333,9 +333,9 @@ export const settingsGeneralSmokes = [
     await page.click('#settingsNav .pagebtn[data-page="Library"]', { timeout: 5000 });
     await page.waitForSelector('#setting-TIDY_UP', { state: 'visible', timeout: 5000 });
     const heads = await page.$$eval('#settingsForm .group:not([hidden]) .setgroup:not([hidden]) .boxhead', (h) => h.filter((x) => x.offsetParent).map((x) => x.textContent));
-    if (heads.join('|') !== 'Filing|Video|Downloads|Music') throw new Error(`boxes: ${heads.join('|')}`);
+    if (heads.join('|') !== 'Filing|Video|Downloads|Music|Send to Kindle') throw new Error(`boxes: ${heads.join('|')}`);
     const rows = await page.$$eval('#settingsForm .setting:not([hidden])', (r) => r.filter((x) => x.offsetParent).map((x) => x.querySelector('.label').textContent));
-    if (rows.length !== 11) throw new Error(`rows up front: ${rows.join(', ')}`);
+    if (rows.length !== 16) throw new Error(`rows up front: ${rows.join(', ')}`);
     if (rows.some((t) => /[A-Z]{2,}_/.test(t))) throw new Error(`a .env name as a label: ${rows.join(', ')}`);
     for (const key of ['PLEX_URL', 'PLEX_TOKEN', 'TIDY_MUSIC_ENGINE', 'TIDY_INBOX_FOLDERS', 'TDARR_API_KEY', 'COMICVINE_API_KEY']) {
       if (await page.isVisible(`#setting-${key}`)) throw new Error(`${key} up front`);

@@ -55,7 +55,7 @@ It has read-write access to the whole media drive, so keep it LAN-only and give 
 
 ## Connects to
 
-- Sees the whole media drive: [Jellyfin](<../media/Jellyfin.md>)'s libraries, [qBittorrent](<../media automation/qBittorrent.md>)'s downloads, the `Books` folder for [Calibre-Web](<../media/Calibre-Web.md>), `games` for [RomM](<../media/RomM.md>), and [Immich](<../cloud and files/Immich.md>)'s `photos`. Change Immich's files only through Immich.
+- Sees the whole media drive: [Jellyfin](<../media/Jellyfin.md>)'s libraries, [qBittorrent](<../media automation/qBittorrent.md>)'s downloads, the `Books` folder for [Calibre-Web Automated](<../media/Calibre-Web Automated.md>), `games` for [RomM](<../media/RomM.md>), and [Immich](<../cloud and files/Immich.md>)'s `photos`. Change Immich's files only through Immich.
 - Behind [Nginx Proxy Manager](<../network/Nginx Proxy Manager.md>) at `files.example.com`, LAN only (with a domain); in Home mode Tailscale serves it on the tailnet.
 - `.env`: `FILEBROWSER_PORT`, `MEDIA_ROOT`.
 

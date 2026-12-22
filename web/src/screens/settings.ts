@@ -398,6 +398,7 @@ const everyday = new Set(['TZ', 'HOMELAB_DOMAIN', 'MEDIA_ROOT', 'DOWNLOADS_ROOT'
   'PROTONVPN_WIREGUARD_PRIVATE_KEY', 'PROTONVPN_SERVER_COUNTRIES', 'SEARCH_THROUGH_VPN', 'MEDIA_QUALITY', 'STALL_RESCUE_HOURS', 'QBITTORRENT_PASSWORD', 'TORBOX_API_KEY', 'SOULSEEK_USER', 'SOULSEEK_PASSWORD',
   'USENET_HOST', 'USENET_PORT', 'USENET_USER', 'USENET_PASSWORD', 'USENET_CONNECTIONS', 'TORRENT_DELAY_MINUTES', 'CROWDSEC_ENROLL_KEY',
   'ROMM_IGDB_CLIENT_ID', 'ROMM_IGDB_CLIENT_SECRET', 'ROMM_SCREENSCRAPER_USER', 'ROMM_SCREENSCRAPER_PASSWORD',
+  'KINDLE_SMTP_HOST', 'KINDLE_SMTP_PORT', 'KINDLE_SMTP_USER', 'KINDLE_SMTP_PASSWORD', 'KINDLE_SMTP_FROM',
   // Library's everyday ones (the Settings handoff, PR 3): filing, music, video and downloads; the folders it watches, where
   // beets runs, Plex and the apps' keys stay under Show all.
   'TIDY_UP', 'TIDY_INBOX', 'TIDY_INBOX_WHEN', 'TIDY_SCRUB', 'TIDY_SHRINK_LOSSLESS', 'TIDY_LYRICS', 'TIDY_KEEP_LANGUAGES', 'TIDY_VIDEO_CODEC',
@@ -435,6 +436,7 @@ const settingLabels = {
   TIDY_SCRUB: 'Clear leftovers nightly', TIDY_TDARR_REST: 'Rest Tdarr when idle', TIDY_ARR_REST: 'Rest download apps when idle',
   TIDY_TDARR_PACE: 'Shrinking pace', TIDY_HIDDEN: 'Hidden libraries', TIDY_KEEP_LANGUAGES: 'Languages to keep', TIDY_VIDEO_CODEC: 'Shrink video to', TIDY_SHRINK_LOSSLESS: 'Shrink lossless music',
   TIDY_LYRICS: 'Lyrics', TIDY_MUSIC_ENGINE: 'Where beets runs', PLEX_URL: 'Plex address', PLEX_TOKEN: 'Plex token', PLEX_PATH_MAP: 'Plex folder map',
+  KINDLE_SMTP_HOST: 'Kindle mail server', KINDLE_SMTP_PORT: 'Kindle mail port', KINDLE_SMTP_USER: 'Kindle mail user name', KINDLE_SMTP_PASSWORD: 'Kindle mail password', KINDLE_SMTP_FROM: 'Kindle mail address',
   AUDIOBOOKSHELF_API_KEY: 'Audiobookshelf API key', TDARR_API_KEY: 'Tdarr API key', TDARR_USER: 'Tdarr user name', TDARR_PASSWORD: 'Tdarr password',
   NTFY_PUBLISH_AUTH: 'ntfy publish token', NTFY_READ_TOKEN: 'ntfy read-only token', MONEYMATTER_FRONTEND_IMAGE: 'MoneyMatter frontend image',
 };
@@ -461,6 +463,7 @@ const settingBoxes: Record<string, string[]> = {
   Downloads: ['STALL_RESCUE_HOURS', 'TIDY_ARR_REST'],
   Music: ['TIDY_SHRINK_LOSSLESS', 'TIDY_LYRICS', 'TIDY_MUSIC_ENGINE'],
   'Connected apps': ['PLEX_URL', 'PLEX_TOKEN', 'PLEX_PATH_MAP', 'AUDIOBOOKSHELF_API_KEY', 'COMICVINE_API_KEY', 'KOMGA_API_KEY', 'KAVITA_API_KEY'],
+  'Send to Kindle': ['KINDLE_SMTP_HOST', 'KINDLE_SMTP_PORT', 'KINDLE_SMTP_USER', 'KINDLE_SMTP_PASSWORD', 'KINDLE_SMTP_FROM'],
 };
 const boxOf: Record<string, string> = Object.fromEntries(Object.entries(settingBoxes).flatMap(([head, keys]) => keys.map((k) => [k, head])));
 export const settingBox = (key: string) => boxOf[key] || '';

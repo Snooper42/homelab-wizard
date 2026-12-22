@@ -3,9 +3,12 @@ package docker
 import (
 	"bytes"
 	"context"
+	"errors"
+	"fmt"
 	"io"
 	"os"
 	"os/exec"
+	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/procattr"
 )
@@ -68,3 +71,18 @@ func (c *Client) RunTo(ctx context.Context, w io.Writer, args ...string) error {
 // BackgroundShares is the CPU weight of background work, against Docker's
 // default 1024: a quarter while an app needs the CPU, all of it otherwise.
 const BackgroundShares = "256"
+
+// WhileStopped runs do with a container stopped, and starts it again whatever
+// do says, even once ctx is over.
+func (c *Client) WhileStopped(ctx context.Context, name string, do func() error) error {
+	_, err := c.Runner.Output(ctx, c.Bin, "stop", name)
+	if err == nil {
+		err = do()
+	}
+	again, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Minute)
+	defer cancel()
+	if _, serr := c.Runner.Output(again, c.Bin, "start", name); serr != nil {
+		err = errors.Join(err, fmt.Errorf("starting %s again: %w", name, serr))
+	}
+	return err
+}

@@ -140,7 +140,7 @@ Not counted: Wallos (it finds savings rather than replacing a paid service; trac
 | [Navidrome](<../services/media/Navidrome.md>) + [Feishin](<../services/media/Feishin.md>) | Baseline | Spotify Premium Family | Library | $21.99 | $263.88 | Your music library covers what the household plays; no annual plan exists |
 | [Audiobookshelf](<../services/media/Audiobookshelf.md>) | Baseline | Audible Premium Plus | Library | $14.95 | $149.50 | Audiobooks you own (for example DRM-free purchases) |
 | [Audiobookshelf](<../services/media/Audiobookshelf.md>) | Baseline | Pocket Casts Plus | Direct | $3.99 | $39.99 | Podcasts sync across devices through Audiobookshelf |
-| [Calibre-Web](<../services/media/Calibre-Web.md>) | Baseline | Kindle Unlimited | Library | $11.99 | $143.88 | Reading comes from your own e-book library; counted at 12 × monthly |
+| [Calibre-Web Automated](<../services/media/Calibre-Web Automated.md>) | Baseline | Kindle Unlimited | Library | $11.99 | $143.88 | Reading comes from your own e-book library; counted at 12 × monthly |
 | [Komga](<../services/media/Komga.md>) | Baseline | Marvel Unlimited | Library | $9.99 | $68.99 | Comics come from your own collection |
 | [Komga](<../services/media/Komga.md>) | Baseline | DC Universe Infinite | Library | $7.99 | $74.99 | Comics come from your own collection |
 | **Subtotal** | | | | **$205.82** | **$2,137.94** | |

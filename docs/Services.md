@@ -93,7 +93,7 @@ Databases and caches are not listed separately: they appear as Helpers in the no
 | [Feishin](<../services/media/Feishin.md>) | https://music.example.com | Yes |
 | [beets](<../services/media/beets.md>) | this computer only | Optional |
 | [Audiobookshelf](<../services/media/Audiobookshelf.md>) | https://audiobooks.example.com | Yes |
-| [Calibre-Web](<../services/media/Calibre-Web.md>) | https://books.example.com | Yes |
+| [Calibre-Web Automated](<../services/media/Calibre-Web Automated.md>) | https://books.example.com | Yes |
 | [Komga](<../services/media/Komga.md>) | https://comics.example.com | Yes |
 | [Kavita](<../services/media/Kavita.md>) | https://kavita.example.com | Optional |
 | [Jellyfin in a container](<../services/media/Jellyfin in a container.md>) | https://jellyfin.example.com | Optional |

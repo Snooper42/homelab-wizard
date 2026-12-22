@@ -230,6 +230,14 @@ func FakeDockerMain(d string, args []string) int {
 				fmt.Println(string(out))
 				return 0
 			}
+			// imageids.json: the image each reference names, over FAKE_IMAGE_ID.
+			var ids map[string]string
+			data, _ := os.ReadFile(filepath.Join(d, "imageids.json"))
+			_ = json.Unmarshal(data, &ids)
+			if id := ids[args[len(args)-1]]; id != "" {
+				fmt.Println(id)
+				return 0
+			}
 			fmt.Println(os.Getenv("FAKE_IMAGE_ID"))
 		case "ls":
 			cat("images.txt")
