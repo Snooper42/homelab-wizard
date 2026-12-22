@@ -92,6 +92,9 @@ type mirror struct {
 	mu   sync.Mutex
 	conf *mirrorConf
 	up   bool // the host answered last time
+	// gone is the host that removed this computer, until it pairs again or
+	// forgets the host itself.
+	gone string
 	// following: followHost runs (one at a time).
 	following bool
 	// running are the goroutines reading the host (its stream, an answer's events after its result).
@@ -114,7 +117,17 @@ func (m *mirror) get() *mirrorConf {
 func (m *mirror) set(c *mirrorConf) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.conf = c
+	m.conf, m.gone = c, ""
+}
+
+// removed says why there is no host: the one that removed this computer, or none was paired.
+func (m *mirror) removed() error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.gone == "" {
+		return errors.New("this computer mirrors no homelab")
+	}
+	return errors.New(m.gone + " no longer knows this computer: pair it again")
 }
 
 // reached records whether the host answered, and tells the window when that changes (the foot).
@@ -377,13 +390,19 @@ func (a *App) MirrorPair(base, code, via string) (MirrorInfo, error) {
 
 // MirrorForget stops mirroring: the pairing is forgotten here (the host lists it in Settings ›
 // Phones until removed there), and the window opens on this computer again.
-func (a *App) MirrorForget() error {
+func (a *App) MirrorForget() error { return a.forget("") }
+
+// forget is MirrorForget, for the host named when it was the one that removed this computer: a call
+// or the stream of its changes finds that out, whichever asks first, and both say so.
+func (a *App) forget(removedBy string) error {
 	if path := mirrorFile(); path != "" {
 		if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
 			return err
 		}
 	}
-	hostMirror.set(nil)
+	hostMirror.mu.Lock()
+	hostMirror.conf, hostMirror.gone = nil, removedBy
+	hostMirror.mu.Unlock()
 	reloadWindow(a.ctx)
 	return nil
 }
@@ -402,7 +421,7 @@ func (a *App) MirrorCall(method string, args []json.RawMessage) (json.RawMessage
 	c := hostMirror.get()
 	switch {
 	case c == nil:
-		return nil, errors.New("this computer mirrors no homelab")
+		return nil, hostMirror.removed()
 	case companion.IsHostOnly(method):
 		return nil, errors.New(errHostOnly + companion.HostOnly)
 	case companion.IsOnTheMirror(method):
@@ -466,8 +485,8 @@ func (a *App) answer(res *http.Response, c *mirrorConf) (json.RawMessage, error)
 	switch {
 	case res.StatusCode == http.StatusUnauthorized:
 		// Removed on the host: this computer opens on itself again, to pair anew.
-		_ = a.MirrorForget()
-		return nil, errors.New(c.Host + " no longer knows this computer: pair it again")
+		_ = a.forget(c.Host)
+		return nil, hostMirror.removed()
 	case body.HostOnly:
 		return nil, errors.New(errHostOnly + companion.HostOnly)
 	case res.StatusCode == http.StatusNotFound:
@@ -596,7 +615,7 @@ func (a *App) followOnce(c *mirrorConf) {
 	}
 	defer res.Body.Close()
 	if res.StatusCode == http.StatusUnauthorized {
-		_ = a.MirrorForget()
+		_ = a.forget(c.Host)
 		return
 	}
 	if res.StatusCode != http.StatusOK {

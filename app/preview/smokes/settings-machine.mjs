@@ -163,11 +163,12 @@ export const settingsMachineSmokes = [
   } },
   { name: 'A low disk in Settings › Storage', screen: 'settings', mock: { host: { ...host, disks: [{ ...host.disks[0], space: '6.0 GB free of 994 GB (0%)', free: 6e9, low: true, hint: 'Under 49 GB: unused images (docker image prune -a), finished downloads, and Immich\'s trash are the usual places to free some' }, host.disks[1]] } }, run: async (page) => {
     await settingsPage(page, 'Storage');
-    await page.waitForSelector('#diskSpace .bad:has-text("Nearly full · 6.0 GB free")', { timeout: 5000 });
+    await page.waitForSelector('#diskSpace .disk.bad .dhead .bad:text-is("Nearly full")', { timeout: 5000 });
     // What to free is on hover, not a paragraph under the bar.
     if (!(await page.getAttribute('#diskSpace .disk.bad', 'title')).includes('docker image prune')) throw new Error('the low disk has no hint on hover');
     if (await page.locator('#diskSpace :text("docker image prune")').count()) throw new Error('the hint is on the page');
-    await page.waitForSelector('#diskSpace .disk.bad .storagebar span[style*="99%"]');
+    if (!(await page.textContent('#diskSpace .disk.bad .dhead')).includes('988 GB of 994 GB used · 6.0 GB free')) throw new Error('it says ' + await page.textContent('#diskSpace .disk.bad .dhead'));
+    if ((await page.getAttribute('#diskSpace .disk.bad .storagebar', 'aria-valuenow')) !== '99') throw new Error('not drawn as full');
     if (await page.locator('#thisMacCard #diskSpace').count()) throw new Error('the disks are still on This Mac');
     await page.waitForSelector('#diskSpace .disk:has(strong:text-is("Hobbies")) .storagebar');
   } },

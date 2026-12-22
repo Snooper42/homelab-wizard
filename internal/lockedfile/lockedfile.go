@@ -103,14 +103,21 @@ func Write(path string, data []byte, mode os.FileMode) error {
 	// RenameWait.
 	if werr == nil {
 		deadline := time.Now().Add(RenameWait)
-		for {
+		for try := 1; ; try++ {
 			// Windows says "access is denied", "in use by another
 			// process" or "delete pending" for a file open elsewhere (as
 			// Read meets them); any other failure is final.
 			if werr = rename(tmp, path); werr == nil || !(os.IsPermission(werr) || onWindows && busy(werr)) || time.Now().After(deadline) {
 				break
 			}
-			time.Sleep(2 * time.Millisecond)
+			// Mostly at once, and a sleep each eighth time: Windows ends
+			// sleeps on a shared tick, so sleeping each time can wake with
+			// the readers, again and again, and never in the gap they leave.
+			if try%8 == 0 {
+				time.Sleep(2 * time.Millisecond)
+			} else {
+				runtime.Gosched()
+			}
 		}
 	}
 	if werr != nil {

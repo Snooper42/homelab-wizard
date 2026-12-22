@@ -26,8 +26,8 @@ html nav #settingsNav .pagebtn[data-page="Apps"] { margin-top:10px; }
 
 /* Settings handoff, PR 2. One disk, one colour everywhere (parts/diskState.ts): yellow when getting full, red when
  * nearly full, on Setup's tile and Settings › Storage as on Home and Analytics. */
-.tile.warn .storagebar span, .disk.warn .storagebar span { background:var(--warn); }
-.tile.bad .storagebar span, .disk.bad .storagebar span { background:var(--bad); }
+.tile.warn .storagebar span, .disk.warn .storagebar:not(.parts) span { background:var(--warn); }
+.tile.bad .storagebar span, .disk.bad .storagebar:not(.parts) span { background:var(--bad); }
 /* Settings › Appearance: its rows as every page's, the chosen choice plain to see in light and dark. */
 #appearanceCard .seg button.on { background:var(--accent); color:var(--accent-text); box-shadow:none; }
 #appearanceCard .seg button.on:hover { color:var(--accent-text); }

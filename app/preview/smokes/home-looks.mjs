@@ -535,11 +535,67 @@ export const homeLooksSmokes = [
     await page.waitForSelector('#app.active h1:has-text("Vikunja")', { timeout: 5000 });
     // A two-finger swipe: fingers to the right (the page moves left) is Back; to the left, Forward.
     await page.mouse.move(640, 400);
-    for (let i = 0; i < 6; i++) await page.mouse.wheel(-60, 0);
+    await page.evaluate(() => { window.__lastWheel = performance.now(); addEventListener('wheel', () => { window.__lastWheel = performance.now(); }, { capture: true, passive: true }); });
+    await Promise.all([1, 2, 3, 4, 5, 6].map(() => page.mouse.wheel(-60, 0))); // one stroke, not a wait for the page between its events
     await page.waitForFunction(() => document.querySelector('.screen.active')?.id === 'status', null, { timeout: 3000 });
-    await page.waitForTimeout(400);
-    for (let i = 0; i < 6; i++) await page.mouse.wheel(60, 0);
+    // The first swipe's last events can reach a busy page late: the pause is counted from the last of them, as the page
+    // counts it (swipePause), or the second swipe reads as the first going on.
+    await page.waitForFunction(() => performance.now() - window.__lastWheel > 400, null, { timeout: 3000 });
+    await Promise.all([1, 2, 3, 4, 5, 6].map(() => page.mouse.wheel(60, 0))); // one stroke, not a wait for the page between its events
     await page.waitForSelector('#app.active h1:has-text("Vikunja")', { timeout: 3000 });
+  } },
+  // One stroke is one step however long the page takes over it: a page slow to draw (held here past swipePause at its
+  // third event, where Back goes) read the rest of the stroke as a second swipe, and went back twice.
+  // The owner, Dec 22: Network's apps stayed in a bubble over Home's heading, its row long gone from under the pointer. The
+  // app draws a title's bubble itself: beside the pointer, whole in the window, gone with its row, a scroll, a key or a
+  // click, and the title back on its row each time.
+  { name: 'A bubble goes with what it is about', screen: 'status', run: async (page) => {
+    const row = page.locator('.ovrow[data-key="network"]'), tip = page.locator('.tip');
+    const said = await row.getAttribute('title');
+    if (!said || !said.includes(', ')) throw new Error(`the Network row's title: ${said}`);
+    const open = async () => {
+      await page.mouse.move(4, 4);
+      await row.scrollIntoViewIfNeeded();
+      await row.hover({ position: { x: 90, y: 20 } });
+      await tip.waitFor({ state: 'visible', timeout: 3000 });
+    };
+    await open();
+    if ((await tip.textContent()) !== said) throw new Error(`the bubble says ${await tip.textContent()}`);
+    if ((await row.getAttribute('title')) !== null) throw new Error("the system's own bubble would show too");
+    const r = await row.boundingBox(), t = await tip.boundingBox(), win = page.viewportSize();
+    if (t.y > r.y + r.height + 30 || t.y + t.height < r.y - 30) throw new Error(`the bubble is at ${t.y}, its row at ${r.y}`);
+    if (t.x < 0 || t.y < 0 || t.x + t.width > win.width || t.y + t.height > win.height) throw new Error('the bubble is cut off');
+    const gone = async (what) => {
+      await tip.waitFor({ state: 'hidden', timeout: 2000 }).catch(() => { throw new Error(`the bubble stayed after ${what}`); });
+      const back = await row.getAttribute('title');
+      if (back !== said) throw new Error(`after ${what} the row's title is ${back}`);
+    };
+    await page.mouse.move(4, 4);
+    await gone('the pointer left');
+    await open();
+    await page.mouse.wheel(0, 200);
+    await gone('a scroll');
+    await open();
+    await page.keyboard.press('Escape');
+    await gone('a key');
+    await open();
+    await row.evaluate((el) => { el.style.visibility = 'hidden'; });
+    await gone('its row was hidden');
+    await row.evaluate((el) => { el.style.visibility = ''; });
+    await open();
+    await row.evaluate((el) => el.remove());
+    await tip.waitFor({ state: 'hidden', timeout: 2000 }).catch(() => { throw new Error('the bubble outlived its row'); });
+  } },
+  { name: 'One long swipe goes back once while the page is busy', screen: 'status', run: async (page) => {
+    await toBackups(page);
+    await page.click('nav button[data-screen="settings"]');
+    await page.evaluate(() => { let n = 0; window.__wheels = 0; addEventListener('wheel', () => { n++; if (n === 3) { const t = performance.now(); while (performance.now() - t < 450); } window.__wheels = n; }, { passive: true }); });
+    await page.mouse.move(640, 400);
+    await Promise.all([1, 2, 3, 4, 5, 6, 7, 8].map(() => page.mouse.wheel(-60, 0)));
+    await page.waitForFunction(() => window.__wheels >= 4, null, { timeout: 5000 });
+    await page.waitForTimeout(500);
+    const on = await page.evaluate(() => [document.querySelector('.screen.active')?.id, window.__wheels]);
+    if (on[0] !== 'backups') throw new Error(`one swipe back from Settings went to ${on[0]} (${on[1]} events)`);
   } },
   // The owner, Nov 12: Back from Finances' Recurring or Spending went straight to Status. Back steps through the tabs a
   // screen was on (Finances' and Tidy Up's), then to the screen before it; Forward steps back through them again.

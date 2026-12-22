@@ -78,6 +78,19 @@ func FakeDockerMain(d string, args []string) int {
 		os.Stdout.Write(data)
 	}
 	has := func(s string) bool { return strings.Contains(all, s) }
+	// FAKE_FAILS=a;b: a call with any of these in it fails, doing nothing.
+	for _, f := range strings.Split(os.Getenv("FAKE_FAILS"), ";") {
+		if f != "" && has(f) {
+			fmt.Fprintln(os.Stderr, "Error response from daemon: no space left on device")
+			return 1
+		}
+	}
+	// FAKE_ON_STOP_BLOCK=file: a stop puts a folder in the file's place, so
+	// nothing can be written there after it.
+	if p := os.Getenv("FAKE_ON_STOP_BLOCK"); p != "" && (arg(0) == "stop" || has(" stop ")) {
+		_ = os.Remove(p)
+		_ = os.MkdirAll(filepath.Join(p, "in-the-way"), 0o755)
+	}
 	// FAKE_ON_RESTART=src>dst: a restart copies src over dst, as another
 	// process saving a record while this one restarts an app.
 	if hook := os.Getenv("FAKE_ON_RESTART"); hook != "" && has(" restart ") {
@@ -161,6 +174,13 @@ func FakeDockerMain(d string, args []string) int {
 				_ = os.WriteFile(filepath.Join(d, "psql-stdin.sql"), data, 0o644)
 			}
 			fmt.Print(strings.ReplaceAll(os.Getenv("FAKE_PSQL_OUT"), `\n`, "\n"))
+		// FAKE_DUMP: fails (part of a dump, then an error) or cut (part of one, and no error).
+		case has("pg_dumpall") && os.Getenv("FAKE_DUMP") != "":
+			fmt.Print("CREATE ROLE x;\n")
+			if os.Getenv("FAKE_DUMP") == "fails" {
+				fmt.Fprintln(os.Stderr, "pg_dump: error: connection to server was lost")
+				return 1
+			}
 		case has("pg_dumpall"):
 			fmt.Print("CREATE ROLE x;\n-- PostgreSQL database cluster dump complete\n")
 		case has("from pg_database"):
@@ -302,6 +322,11 @@ func FakeDockerMain(d string, args []string) int {
 			}
 			return 0
 		}
+		// FAKE_COPY_FAILS: copying an adopted app's data runs out of space.
+		if os.Getenv("FAKE_COPY_FAILS") != "" && has(" cp -a ") {
+			fmt.Fprintln(os.Stderr, "cp: write error: No space left on device")
+			return 1
+		}
 		// FAKE_LOAD_FAILS: putting a folder or volume back from its archive
 		// fails halfway (a short read), after it was emptied.
 		if os.Getenv("FAKE_LOAD_FAILS") != "" && has("tar xzf") {
@@ -436,12 +461,17 @@ func FakeDockerMain(d string, args []string) int {
 			fmt.Fprintln(os.Stderr, says)
 			return 1
 		}
+		// FAKE_DOWN_FAILS: taking a project down fails, its containers left running.
+		if os.Getenv("FAKE_DOWN_FAILS") != "" && has(" down ") {
+			fmt.Fprintln(os.Stderr, "Error response from daemon: cannot remove container: device or resource busy")
+			return 1
+		}
 		// FAKE_START_FAILS=svc: a start that names the service fails.
 		if svc := os.Getenv("FAKE_START_FAILS"); svc != "" && has(" start ") && has(" "+svc) {
 			return 1
 		}
-		// FAKE_STOPS_FAIL_AFTER=n: every stop after the first n fails.
-		if has(" stop ") {
+		// FAKE_STOPS_FAIL_AFTER=n: every stop after the first n fails, a whole project's included.
+		if has(" stop ") || strings.HasSuffix(all, " stop") {
 			stops := filepath.Join(d, "stops")
 			data, _ := os.ReadFile(stops)
 			n, _ := strconv.Atoi(strings.TrimSpace(string(data)))

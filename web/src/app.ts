@@ -24,6 +24,7 @@ import { nav, settle, Trail, type Place } from './history';
 import { mountShellNav, shellNavChanged } from './parts/Crumbs';
 import { mountSideGrip } from './parts/SideGrip';
 import { fadeMore } from './parts/sideFade';
+import { mountTips } from './parts/Tips';
 import { mountSideEdit } from './parts/SideEdit';
 import { mountCalcButton, toggleCalculator } from './parts/Calculator';
 import { sideChanged } from './parts/sideOrder';
@@ -214,7 +215,9 @@ function scrollsSideways(t: EventTarget | null, dx: number): boolean {
 // A two-finger swipe on a trackpad (swipe.ts); pinch-zoom (ctrlKey) is not one.
 addEventListener('wheel', (e) => {
   if (onPhone() || e.ctrlKey) return;
-  const now = performance.now();
+  // When the fingers moved, not when a busy page got to it: a page slow to draw where Back went read the rest of the
+  // same stroke as a second swipe, and went back twice.
+  const now = e.timeStamp;
   if (e.deltaX && Math.abs(e.deltaX) > Math.abs(e.deltaY) && scrollsSideways(e.target, e.deltaX)) { swipe.taken(e.deltaX, e.deltaY, now); return; }
   const way = swipe.feed(e.deltaX, e.deltaY, now, (e as WheelEvent & { webkitDirectionInvertedFromDevice?: boolean }).webkitDirectionInvertedFromDevice);
   if (way === 'back') goBack(); else if (way === 'forward') goForward();
@@ -241,6 +244,7 @@ $$('nav button[data-screen]').forEach((b) => {
 });
 // A right-click on a screen in the sidebar: its own menu (palette/navMenu.tsx).
 wireNavMenus();
+mountTips();
 
 let textSize = 1;
 function setTextSize(z) {

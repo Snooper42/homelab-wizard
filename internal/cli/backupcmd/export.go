@@ -221,21 +221,31 @@ func (e *exportRun) photos() {
 		}
 		what := "albums.csv: each album, its owner, and the photos in it, with where each original is."
 		if e.copyPhotos {
-			copied, total := 0, int64(0)
+			copied, total, found, failed := 0, int64(0), false, false
 			for _, sub := range export.ImmichOriginals {
 				src := filepath.Join(e.upload, sub)
 				if _, err := os.Stat(src); err != nil {
 					continue
 				}
+				found = true
 				n, got, err := export.CopyTree(src, filepath.Join(e.out, "photos", sub))
 				copied, total = copied+n, total+got
 				if err != nil {
 					e.fail("Immich: copying the originals: %v", err)
+					failed = true
 					break
 				}
 			}
-			e.u.OK("Immich: %d originals copied (%s)", copied, cli.Size(total))
-			what = fmt.Sprintf("The %d original photos and videos as they were taken, in a folder per person, and ", copied) + what
+			switch {
+			case !found:
+				// Neither folder there: the drive is unplugged, not a library with nothing in it.
+				e.fail("Immich: the original photos are not in %s (is its drive plugged in?)", e.upload)
+			case !failed:
+				e.u.OK("Immich: %d originals copied (%s)", copied, cli.Size(total))
+			}
+			if copied > 0 {
+				what = fmt.Sprintf("The %d original photos and videos as they were taken, in a folder per person, and ", copied) + what
+			}
 		}
 		e.sum.Parts = append(e.sum.Parts, export.Part{Folder: "photos/", Title: "Photos (Immich)", What: what,
 			Elsewhere: "Upload the originals to iCloud Photos, Google Photos, or another Immich; their dates and places are in the files themselves. albums.csv says which go together."})
@@ -245,12 +255,17 @@ func (e *exportRun) photos() {
 // passwords copies the encrypted vault exports.
 func (e *exportRun) passwords() {
 	if len(e.vaults) > 0 {
+		copied := 0
 		for _, v := range e.vaults {
 			if _, err := backup.CopyVerified(v, filepath.Join(e.out, "passwords", filepath.Base(v))); err != nil {
 				e.fail("the vault export %s: %v", filepath.Base(v), err)
+				continue
 			}
+			copied++
 		}
-		e.u.OK("%d encrypted vault exports", len(e.vaults))
+		if copied > 0 {
+			e.u.OK("%d encrypted vault exports", copied)
+		}
 	}
 	e.sum.Parts = append(e.sum.Parts, export.Part{Folder: "passwords/", Title: "Passwords (Vaultwarden)",
 		What:      fmt.Sprintf("%d encrypted vault exports from recovery-staging/secrets. Each opens with the password chosen when it was made. Each person exports their own vault: Bitwarden web vault › Tools › Export vault › .json (Encrypted) › Password protected.", len(e.vaults)),
