@@ -5,8 +5,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/cli/carecmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
+	"github.com/Snooper42/homelab-wizard/internal/diskspace"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 )
 
@@ -39,5 +41,35 @@ func TestFixRestartsThenRecreatesAnUnwellApp(t *testing.T) {
 	// The fake bouncer last pulled in 2020; each of its entries goes.
 	if !strings.Contains(out, "reconnect the proxy to CrowdSec") || !strings.Contains(log, "cscli bouncers delete nginx_proxy_manager nginx_proxy_manager@172.18.0.9") || !strings.Contains(log, "restart nginx-proxy-manager") {
 		t.Errorf("a stale bouncer should be reconnected:\n%s\n%s", out, log)
+	}
+}
+
+// Fix offers to remove unused images only when the disk that holds them is
+// low: a media drive getting full gains nothing from it (the owner, Dec 21).
+func TestFixOffersSpaceForTheImagesDiskOnly(t *testing.T) {
+	clitest.FakeDocker(t, nil)
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=", "MEDIA_ROOT=/Volumes/Media")
+	t.Cleanup(func() { cli.CheckDisks = diskspace.Check })
+	for name, c := range map[string]struct {
+		images, media uint64
+		offered       bool
+	}{
+		"the media drive low":     {235e9, 6e9, false},
+		"the images' disk is low": {6e9, 900e9, true},
+	} {
+		cli.CheckDisks = func(locs []diskspace.Location) (vols []diskspace.Volume) {
+			for _, l := range locs {
+				free := c.images
+				if strings.HasPrefix(l.Path, "/Volumes/Media") {
+					free = c.media
+				}
+				vols = append(vols, diskspace.Volume{Names: []string{l.Name}, Path: l.Path, Free: free, Total: 994e9})
+			}
+			return vols
+		}
+		out, code := homelabCmd(t, root, "", "fix", "--json")
+		if code != 0 || strings.Contains(out, `"space"`) != c.offered {
+			t.Errorf("%s: offered %v, want %v (exit %d):\n%s", name, !c.offered, c.offered, code, out)
+		}
 	}
 }

@@ -13,12 +13,17 @@ export let jobBox = 'cli';
 export function endJob() { jobBox = 'cli'; }
 let jobRows: Record<string, progress.Update> = {};
 let jobSteps = false;
-export function startJob(box: string) {
+/** Update all fetches every app's image first ("Checking …" steps, appscmd fetchUpdates), the first half of its bar. */
+let fetching = false, fetched = false;
+/** The box's rows are the sheet's own (Fix it's), so the job's apps draw none over them. */
+let ownRows = false;
+export function startJob(box: string, own = false) {
   jobBox = box;
+  ownRows = own;
   jobRows = {};
   resetBusy();
-  jobSteps = false;
-  clearJob(box);
+  jobSteps = fetching = fetched = false;
+  if (!own) clearJob(box);
   const p = $(box + 'Progress');
   if (p) {
     p.hidden = false;
@@ -39,6 +44,7 @@ export function jobApp(u: progress.Update) {
   const fresh = !jobRows[u.app];
   jobRows[u.app] = u;
   noteBusy(u);
+  if (ownRows) return;
   const rows = Object.values(jobRows);
   mountJobApps($(jobBox + 'Apps'), rows);
   const d = $(jobBox + 'Details');
@@ -87,16 +93,28 @@ export function cliProgress(s) {
     step.textContent = s === 'done' ? 'Done' : "Didn't finish";
     return;
   }
-  if (s.total < 2) return;
+  const fetch = /^Checking /.test(s.text);
+  if (fetching && !fetch && !ownRows) {
+    // Every image is here: an app that moves to a new one comes back as it starts; one with nothing new keeps no row.
+    jobRows = Object.fromEntries(Object.entries(jobRows).filter(([, u]) => u.stage !== 'downloaded'));
+    mountJobApps($(jobBox + 'Apps'), Object.values(jobRows));
+  }
+  fetching = fetch && s.total > 1;
+  fetched ||= fetching;
+  // One group of apps to update after the fetch is still the bar's second half: its words, not the fetch's.
+  if (s.total < 2 && !fetched) return;
   jobSteps = true;
   box.hidden = false;
   box.classList.remove('failed', 'busy');
   // A step that says how far it is (a download) moves the bar within it.
   const within = s.percent ? s.percent / 100 : 0.5;
-  fill.style.width = `${Math.round(((s.n - 1 + within) / s.total) * 100)}%`;
+  const share = (s.n - 1 + within) / s.total;
+  fill.style.width = `${Math.round((fetching ? share / 2 : fetched ? 0.5 + share / 2 : share) * 100)}%`;
   const { words, names } = stepWords(namesFor(s.text));
-  step.textContent = `${words}${s.percent ? ` · ${s.percent}%` : ''} · ${s.n} of ${s.total}`;
-  step.title = names;
+  // The steps are groups of apps (Compose projects), fewer than the rows: the fetch names no count, the rows show it
+  // (the owner, Dec 21: "Checking Ghostfolio · 7 of 9" over ten rows and more).
+  step.textContent = fetching ? 'Getting updates' : `${words}${s.percent ? ` · ${s.percent}%` : ''}${s.total > 1 ? ` · ${s.n} of ${s.total}` : ''}`;
+  step.title = fetching ? '' : names;
   mirror();
 }
 

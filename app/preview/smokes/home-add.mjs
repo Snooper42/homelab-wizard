@@ -42,6 +42,19 @@ export async function openUpdateAllRunning(page) {
   await page.waitForFunction(() => document.querySelectorAll('#cliApps li.done').length === 13, null, { timeout: 15000 });
 }
 
+/** Update all while it fetches: the images here wait still, one downloads. */
+export async function openUpdateAllGetting(page) {
+  await page.click('#updateAll', { timeout: 5000 });
+  await page.click('#cliActions button:has-text("Update all")', { timeout: 5000 });
+  await page.waitForSelector('#cliActions button:has-text("Hide")', { timeout: 5000 });
+  await page.waitForTimeout(400);
+  await page.evaluate(() => {
+    window.__emit('cli:step', { n: 2, total: 2, text: 'Checking ghostfolio' });
+    for (const [app, name, stage, words, percent] of [['sonarr', 'Sonarr', 'downloaded', 'Downloaded', 100], ['radarr', 'Radarr', 'downloaded', 'Downloaded', 100], ['ghostfolio', 'Ghostfolio', 'downloading', 'Downloading', -1]]) window.__emit('job:app', { app, name, stage, words, percent, done: false });
+  });
+  await page.waitForSelector('#cliApps .jobmark.here', { timeout: 3000 });
+}
+
 export const homeAddSmokes = [
   // With the list of every app gone (the owner, Dec 4), a letter typed on Home goes to its Find an app, which opens All
   // apps with it; on a category's page, to that page's own box. Keys that aren't a letter for a name do nothing.
@@ -753,6 +766,36 @@ export const homeAddSmokes = [
     if (rows.some((r) => r.pill)) throw new Error('a row still has the floating bar\'s class');
     const bar = await page.$eval('#cliApps li .jobappbar', (e) => { const s = getComputedStyle(e); return { h: e.getBoundingClientRect().height, shadow: s.boxShadow, position: s.position }; });
     if (bar.h > 6 || bar.shadow !== 'none' || bar.position === 'sticky') throw new Error(`a row's bar: ${JSON.stringify(bar)}`);
+  } },
+  // The owner, Dec 21, 0.68.0: "Checking Ghostfolio · 7 of 9" over ten rows and more, each Downloaded one still turning.
+  // The steps are groups of apps, so the fetch says Getting updates with no count and fills the bar's first half; an app
+  // whose image is here waits still; once updating starts, the apps with nothing new give up their rows.
+  { name: 'Update all apps now: getting the updates, then updating, never a count that is not the rows\'', screen: 'status', mock: { homelabDelay: 60000 }, run: async (page) => {
+    await page.click('#updateAll', { timeout: 5000 });
+    await page.click('#cliActions button:has-text("Update all")', { timeout: 5000 });
+    await page.waitForSelector('#cliActions button:has-text("Hide")', { timeout: 5000 });
+    await page.waitForTimeout(400);
+    const say = (name, data) => page.evaluate(([n, d]) => window.__emit(n, d), [name, data]);
+    const row = (app, name, stage, words, percent = -1, done = false) => say('job:app', { app, name, stage, words, percent, done, failed: false });
+    const at = () => page.evaluate(() => ({ step: document.querySelector('#cliProgress .step').textContent, tip: document.querySelector('#cliProgress .step').title,
+      bar: parseFloat(document.querySelector('#cliProgress .fill').style.width), rows: [...document.querySelectorAll('#cliApps li')].map((li) => ({
+        name: li.querySelector('.jobname').textContent, turning: !!li.querySelector('.jobmark.busy'), here: !!li.querySelector('.jobmark.here'), tip: li.querySelector('.jobwords').title })) }));
+    await say('cli:step', { n: 1, total: 2, text: 'Checking sonarr, radarr, bazarr' });
+    for (const [id, name] of [['sonarr', 'Sonarr'], ['radarr', 'Radarr'], ['bazarr', 'Bazarr']]) await row(id, name, 'downloaded', 'Downloaded', 100);
+    await say('cli:step', { n: 2, total: 2, text: 'Checking ghostfolio' });
+    await row('ghostfolio', 'Ghostfolio', 'downloading', 'Downloading');
+    const got = await at();
+    if (got.step !== 'Getting updates' || got.tip || got.bar > 50) throw new Error('getting them: ' + JSON.stringify(got));
+    if (got.rows.length !== 4 || got.rows.some((r) => r.turning !== (r.name === 'Ghostfolio') || r.here === r.turning || r.tip)) throw new Error('its rows: ' + JSON.stringify(got.rows));
+    const after = await page.evaluate(() => getComputedStyle(document.querySelector('#cliDetails > summary'), '::after').content);
+    if (/as it ran/.test(after)) throw new Error('Show details still explains itself: ' + after);
+    await row('ghostfolio', 'Ghostfolio', 'downloaded', 'Downloaded', 100);
+    // One group left to update (a step of 1): still said, in the bar's second half, with only the app that moves.
+    await say('cli:step', { n: 1, total: 1, text: 'Updating sonarr' });
+    await row('sonarr', 'Sonarr', 'starting', 'Starting');
+    const up = await at();
+    if (up.step !== 'Updating Sonarr' || up.bar < 50) throw new Error('updating: ' + JSON.stringify(up));
+    if (up.rows.map((r) => r.name).join() !== 'Sonarr' || !up.rows[0].turning) throw new Error('its rows: ' + JSON.stringify(up.rows));
   } },
   { name: 'A command shows its plan; Cancel or Escape leaves it unrun', screen: 'status', run: async (page) => {
     await page.click('#updateAll');

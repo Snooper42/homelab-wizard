@@ -5,7 +5,8 @@
 #antDisk .antline .dlegend li { gap:5px; }
 #antDisk .antline .dlegend .dot { margin:0; }
 /* Fix it, Update apps and Remove old containers: the buttons stand clear of the rows above them (the owner, Dec 20: 2px). */
-#cliPanel:has(.fixrows, .fixclear, .updrows) #cliActions { margin-top:14px; }
+#cliPanel:has(.fixrows, .fixclear, .updrows, #cliApps li) #cliActions { margin-top:14px; }
+#cliPanel:has(#cliApps li) #cliActions { justify-content:flex-end; }
 
 /* The restore test's Copy log beside Done, not in the middle of the row. */
 #backupCopy { margin-left:auto; }

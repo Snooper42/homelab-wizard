@@ -11,7 +11,7 @@ import { settingLabel } from '../screens/settings';
 import { loadStatus, offerUndo, pending, refreshUnkept, setPending } from '../screens/status';
 import { Buttons, mountSheet, PhoneCode, type SheetButton, type SignInGroup, type SignInRow, SignIns } from '../sheets/Sheet';
 import { ReleaseNotes } from './ReleaseNotes';
-import { type FixRow, FixRows, fixLabel, fixRows } from './FixRows';
+import { type FixRow, FixRows, fixedTitle, fixLabel, fixRows } from './FixRows';
 import { afterUpdate, type UpdateView, UpdateRows, updateView } from './UpdateRows';
 import { afterCleanup, type CleanupRow, CleanupRows, cleanupRows } from './CleanupRows';
 import { pageOpener } from './actions';
@@ -328,6 +328,7 @@ export async function fixFlow() {
       let failed = false;
       try {
         await inTurn(title, async () => {
+          startJob('cli', true);
           try { await go().Homelab('fix', '', true); } catch (err) { failed = true; throw err; } finally { bgEnd(failed); }
         }, (behind) => { log.textContent += waitWords(behind) + '…\n'; bgProgress(0, waitWords(behind)); });
       } catch (err) { log.textContent += errorText(err) + '\n'; }
@@ -338,6 +339,10 @@ export async function fixFlow() {
       const done = rows.map((r): FixRow => ({ ...r, state: still.has(r.key) ? 'failed' : 'fixed' }));
       draw(done);
       const bad = done.some((r) => r.state === 'failed');
+      // Done, the bar goes and the title says how it went (the owner, Dec 21: Freeing space · 2 of 2 stayed over the
+      // finished rows, under Fix 4 things).
+      cliProgress(failed && !bad ? 'failed' : null);
+      $('cliTitle').textContent = fixedTitle(done);
       cliButtons(bad ? [{ label: 'Try again', onClick: () => { void fixFlow(); } }, { label: 'Done', primary: true, onClick: close }] : [{ label: 'Done', primary: true, onClick: close }]);
       loadStatus();
     } },
