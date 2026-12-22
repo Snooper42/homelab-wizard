@@ -7,6 +7,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -82,8 +83,10 @@ func TestBothDatabasesAreKeptBeforeItsFirstStart(t *testing.T) {
 	if !isFile(filepath.Join(dir, ".key")) {
 		t.Error("the key its mail password opens with is not kept")
 	}
-	if st, err := os.Stat(dir); err != nil || st.Mode().Perm()&0o077 != 0 {
-		t.Errorf("the copy is open to others: %v %v", st.Mode(), err)
+	if st, err := os.Stat(dir); err != nil {
+		t.Error(err)
+	} else if runtime.GOOS != "windows" && st.Mode().Perm()&0o077 != 0 { // Windows has no such bits
+		t.Errorf("the copy is open to others: %v", st.Mode())
 	}
 
 	// It has run: what it changed is never copied over what was before.
