@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -81,8 +82,11 @@ func TestFinancesPlaidConnectsReconnectsAndDisconnects(t *testing.T) {
 	if said, _ := json.Marshal(st); strings.Contains(string(said), "secret-key-1") {
 		t.Errorf("the screen was given the key: %s", said)
 	}
-	if fi, err := os.Stat(envPath); err != nil || fi.Mode().Perm() != 0o600 {
-		t.Errorf(".env: %v %v", fi.Mode(), err)
+	// Windows has no owner-only bits: its files always read 0666.
+	if fi, err := os.Stat(envPath); err != nil {
+		t.Fatal(err)
+	} else if runtime.GOOS != "windows" && fi.Mode().Perm() != 0o600 {
+		t.Errorf(".env: %v", fi.Mode())
 	}
 	if _, err := a.FinancesPlaidCheck(); err == nil {
 		t.Error("checked with no sign-in under way")
