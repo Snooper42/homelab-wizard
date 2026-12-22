@@ -1302,6 +1302,10 @@ declare namespace library {
     backups?: boolean;
     current?: boolean;
   }
+  interface TidyFilter {
+    only: string;
+    count: number;
+  }
   interface TidyGames {
     folder: string;
     found: boolean;
@@ -1340,6 +1344,8 @@ declare namespace library {
     issues?: number;
     episodes?: number;
     shrink?: string;
+    quality?: string;
+    unreadable?: boolean;
     lyricsKnown?: boolean;
   }
   interface TidyItemDetail {
@@ -1358,6 +1364,8 @@ declare namespace library {
     issues?: number;
     episodes?: number;
     shrink?: string;
+    quality?: string;
+    unreadable?: boolean;
     lyricsKnown?: boolean;
     folder: string;
     files: library.TidyItemFile[];
@@ -1376,6 +1384,7 @@ declare namespace library {
     total: number;
     items: library.TidyItem[];
     genres?: library.TidyGenre[];
+    filters?: library.TidyFilter[];
   }
   interface TidyLibrary {
     kind: string;

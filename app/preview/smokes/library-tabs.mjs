@@ -164,6 +164,31 @@ export const libraryTabsSmokes = [
     await page.waitForSelector('#tidy .tidytvtable .tidytr[title]', { timeout: 5000 });
     if (await page.locator('#tidy .tidygenre').count()) throw new Error('a genre filter on TV, whose genres were never counted');
   } },
+  // Beside them, what else its films are: their picture, no cover, one that won't open; with a genre too, and put back.
+  ...[['on the Mac', {}], ['on a phone', { phone: ['companion', 'can-change'], small: true }]].map(([where, { small, ...o }]) => ({
+    name: `Library: Show narrows the films by picture, cover and what won’t open ${where}`, screen: small ? 'status' : 'tidy', ...o, run: async (page) => {
+      if (small) { await page.setViewportSize({ width: 390, height: 844 }); await page.click('nav button[data-screen="tidy"]', { timeout: 8000 }); await page.waitForSelector('#tidy .tidytabs .sidedropbtn', { state: 'visible', timeout: 5000 }); }
+      await tidyTab(page, 'Movies');
+      const show = '#tidy .tidyalbumsbar select[aria-label="Show"]', rows = '#tidy .tidyfilmtable .tidytr[title]';
+      await page.waitForSelector(show, { timeout: 5000 });
+      const opts = await page.$$eval(show + ' option', (os) => os.map((x) => x.textContent));
+      if (opts[0] !== 'All films' || !['4K', '1080p', 'No cover', 'Won\'t open (1)'].every((w) => opts.some((x) => x.startsWith(w))) || opts.some((x) => /lyrics|episodes|shrink|smaller/i.test(x))) throw new Error('offered: ' + JSON.stringify(opts));
+      const said = Number(opts.find((x) => x.startsWith('4K')).match(/\((\d+)\)/)[1]);
+      await page.selectOption(show, 'quality:4K');
+      await page.waitForFunction(([r, n]) => document.querySelectorAll(r).length === n && [...document.querySelectorAll(r)].every((x) => x.textContent.includes('4K')), [rows, said], { timeout: 3000 });
+      await page.selectOption('#tidy .tidygenre', 'genre:Drama');
+      await page.waitForFunction(([r, n]) => document.querySelectorAll(r).length < n, [rows, said], { timeout: 3000 });
+      if ((await page.inputValue(show)) !== 'quality:4K') throw new Error('a genre dropped the picture');
+      await page.selectOption('#tidy .tidygenre', '');
+      await page.selectOption(show, 'unreadable');
+      await page.waitForFunction((r) => document.querySelectorAll(r).length === 1 && /Won't open/.test(document.querySelector(r + ' .warn')?.textContent || ''), rows, { timeout: 3000 });
+      await page.selectOption(show, '');
+      await page.waitForFunction((r) => document.querySelectorAll(r).length === 40, rows, { timeout: 3000 });
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      if (wide > 0) throw new Error(`the page scrolls sideways by ${wide}`);
+      const cut = await page.$$eval(rows + ' > .r', (es) => es.filter((e) => e.offsetWidth && e.scrollWidth > e.clientWidth).map((e) => e.textContent));
+      if (cut.length) throw new Error('cut short: ' + cut.slice(0, 3).join(', '));
+    } })),
   { name: 'Tidy Up: with no genres counted, a library’s To do counts them', screen: 'tidy', mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'music' ? { ...l, last: Object.fromEntries(Object.entries(l.last).filter(([k]) => k !== 'genre-counts')) } : l)) } }, run: async (page) => {
     // Movies keeps its counted genres; TV, never counted, offers its own count in its To do.
     await tidyTab(page, 'Movies');
@@ -410,14 +435,14 @@ export const libraryTabsSmokes = [
     const figs = await page.$$eval('#tidyJob .jobfigs li', (ls) => ls.map((l) => l.textContent.trim()));
     if (figs.join(' · ') !== '18 with H264 video · 2 twice in the library') throw new Error('the figures: ' + figs.join(' · '));
   } },
-  // Movies' films and TV's shows: no state column (the owner, Dec 20), and no tabs over the table (All, Could shrink,
+  // Movies' films (their picture, 4K or 1080p, beside their size) and TV's shows: no state column (the owner, Dec 20), and no tabs over the table (All, Could shrink,
   // Shrinking, Missing): To do says what could shrink, the line across the top what's shrinking.
   { name: 'Library: Movies’ and TV’s tables have no state column and no tabs over them', screen: 'tidy', mock: { folded: true }, run: async (page) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await tidyTab(page, 'Movies');
     await page.waitForSelector('#tidy .tidyfilmtable .tidytr[title]', { timeout: 5000 });
     const heads = await page.$$eval('#tidy .tidyfilmtable .tidythead [role=columnheader]', (hs) => hs.map((h) => h.textContent.replace(/[▾▴]/g, '').trim()));
-    if (JSON.stringify(heads) !== JSON.stringify(['Cover', 'Film', 'Year', 'Size'])) throw new Error('columns: ' + JSON.stringify(heads));
+    if (JSON.stringify(heads) !== JSON.stringify(['Cover', 'Film', 'Year', 'Picture', 'Size'])) throw new Error('columns: ' + JSON.stringify(heads));
     if (await page.locator('#tidy .tidyfilmtable [role=radio], #tidy .tidyfilmtable .seg').count() || /Could shrink|Shrinking/.test(await page.textContent('#tidy .tidyfilmtable'))) throw new Error('tabs or a state on the films');
     await page.waitForSelector('#tidy .tidyshrink:has-text("Shrinking Heat (1995)")', { timeout: 3000 });
     const fit = await page.evaluate(() => { const m = document.querySelector('main'); return m.scrollHeight - m.clientHeight; });

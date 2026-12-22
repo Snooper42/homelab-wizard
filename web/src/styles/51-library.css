@@ -56,7 +56,7 @@
 #tidy .tidyshrinkdot { width:8px; height:8px; border-radius:50%; background:var(--cat-7); flex:none; margin-left:4px; }
 #tidy .tidyshrinkstrip .tidypace .seg { margin:0; }
 #tidy .tidyalbums:has(.seg) .tidyalbumsbar { justify-content:space-between; align-items:center; gap:12px; }
-#tidy .tidyfilmtable .tidytr { grid-template-columns:28px minmax(0, 1fr) 64px 84px; }
+#tidy .tidyfilmtable .tidytr { grid-template-columns:28px minmax(0, 1fr) 64px 84px 84px; }
 #tidy .tidytvtable .tidytr { grid-template-columns:28px minmax(0, 1fr) 96px 110px 84px; }
 #tidy :is(.tidyfilmtable, .tidytvtable) .tidytr:not(.tidythead) { height:38px; }
 #tidy :is(.tidyfilmtable, .tidytvtable) .tidythumb { width:20px; height:30px; border-radius:3px; object-fit:cover; }
@@ -106,8 +106,9 @@
 #tidy .tidyswapsteps li.done { background:var(--accent); }
 #tidy .tidyswapsteps li.now { box-shadow:inset 0 0 0 1px var(--accent); }
 @media (forced-colors: active) { #tidy .tidyswapsteps li { border:1px solid CanvasText; } #tidy .tidyswapsteps li.done { forced-color-adjust:none; background:Highlight; } }
-#tidy .tidyalbumsbar .tidygenre { width:auto; max-width:55%; margin:0; padding:5px 8px; border:1px solid var(--line-strong); border-radius:8px; background:var(--panel); color:var(--text); font:inherit; font-size:13px; }
-#tidy .tidyalbums:has(.tidygenre) .tidyalbumsbar { justify-content:space-between; align-items:center; gap:12px; }
+#tidy .tidyalbumsbar :is(.tidygenre, .tidyshow) { flex:0 1 auto; width:auto; max-width:220px; min-width:0; margin:0; padding:5px 8px; border:1px solid var(--line-strong); border-radius:8px; background:var(--panel); color:var(--text); font:inherit; font-size:13px; }
+#tidy .tidyalbumsbar:has(.tidygenre, .tidyshow) { justify-content:flex-start; align-items:center; gap:8px; }
+#tidy .tidyalbumsbar:has(.tidygenre, .tidyshow) .catfind { margin-left:auto; }
 /* On a phone: room under the sections' dropdown, and what's shrinking on a line of its own over its buttons. */
 @media (max-width: 700px) {
   #tidy .tidytabs { margin:0 0 14px; }
@@ -142,6 +143,13 @@
 @media (max-width: 700px) {
   html.companion #tidy .tidytable .tidytr.opens { height:52px; }
   #tidy .tidytr > .wide { display:none; }
+  /* Its menus side by side, the search under them. */
+  #tidy .tidyalbumsbar:has(.tidygenre, .tidyshow) { flex-wrap:wrap; }
+  #tidy .tidyalbumsbar :is(.tidygenre, .tidyshow) { flex:1 1 40%; max-width:none; min-height:40px; }
+  #tidy .tidyalbumsbar:has(.tidygenre, .tidyshow) .catfind { flex:1 1 100%; max-width:none; margin:0; }
+  /* A film's name first: its year goes, its picture and size stay. */
+  #tidy .tidyfilmtable .tidytr { grid-template-columns:28px minmax(0, 1fr) 72px 68px; gap:10px; }
+  #tidy .tidyfilmtable .tidytr > :nth-child(3) { display:none; }
   #tidy .tidytable:has(.wide) .tidytr { grid-template-columns:28px minmax(0, 1fr) 76px; }
   #tidy .tidygametable .tidytable .tidytr { grid-template-columns:28px minmax(0, 1fr); }
   #tidy .tidytr > .t[data-by]::after { content:attr(data-by); display:block; overflow:hidden; text-overflow:ellipsis; font-size:12px; font-weight:400; color:var(--muted); }

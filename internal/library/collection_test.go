@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -346,6 +347,82 @@ func TestMissingShows(t *testing.T) {
 
 // Lyrics written into the songs (the usual way) are counted from the lyrics check's own record, not .lrc files
 // alone; before a check has read an album, its count is unknown rather than 0.
+// Films and shows by their picture and by what won't open, two narrowings at once, and only what leaves some and not all offered.
+func TestItemsByPictureCoverAndUnreadable(t *testing.T) {
+	root, media := collectionHome(t)
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // Windows' home
+	film := func(name string) string {
+		p := filepath.Join(media, "movies", name, name+".mkv")
+		touch(t, p, time.Hour)
+		return p
+	}
+	heat, dune, alien := film("Heat (1995)"), film("Dune (2021)"), film("Alien (1979)")
+	touch(t, filepath.Join(media, "movies", "Heat (1995)", "poster.jpg"), time.Hour)
+	put := func(name string, v any) {
+		t.Helper()
+		_ = os.MkdirAll(filepath.Join(home, ".homelab-media"), 0o755)
+		data, _ := json.Marshal(v)
+		if err := os.WriteFile(filepath.Join(home, ".homelab-media", name), data, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	put("movies.json", map[string]any{"files": map[string]any{heat: map[string]any{"status": "bloated", "height": 1600}, dune: map[string]any{"status": "lean", "height": 800}}, "unreadable": []string{alien}})
+	put("genres-movies.json", map[string]string{"Heat (1995)": "Crime", "Dune (2021)": "Crime"})
+	titles := func(only string) string {
+		got, err := Items(root, "movies", "", "title", only, 0, 10)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var s []string
+		for _, it := range got.Items {
+			s = append(s, it.Title)
+		}
+		return strings.Join(s, ",")
+	}
+	for only, want := range map[string]string{"": "Alien,Dune,Heat", "quality:4K": "Heat", "quality:1080p": "Dune", "quality:": "", "unreadable": "Alien", "nocover": "Alien,Dune",
+		"genre:Crime|quality:1080p": "Dune", "genre:Crime|unreadable": "", "genre:Crime|": "Dune,Heat", "nonsense": ""} {
+		if got := titles(only); got != want {
+			t.Errorf("%q: %q, not %q", only, got, want)
+		}
+	}
+	got, _ := Items(root, "movies", "dune", "", "", 0, 10)
+	want := []TidyFilter{{"quality:4K", 1}, {"quality:1080p", 1}, {"nocover", 2}, {"unreadable", 1}}
+	if !slices.Equal(got.Filters, want) || got.Total != 1 {
+		t.Errorf("offered %+v", got.Filters)
+	}
+	_ = os.Remove(filepath.Join(media, "movies", "Heat (1995)", "poster.jpg"))
+	collections.Lock()
+	collections.by = map[string]collected{}
+	collections.Unlock()
+	if got, _ := Items(root, "movies", "", "", "", 0, 10); slices.ContainsFunc(got.Filters, func(f TidyFilter) bool { return f.Only == "nocover" }) {
+		t.Errorf("every film without a cover narrows nothing: %+v", got.Filters)
+	}
+}
+
+func TestPictureOf(t *testing.T) {
+	for h, want := range map[int]string{0: "", 2160: "4K", 1600: "4K", 1080: "1080p", 800: "1080p", 720: "720p", 534: "720p", 576: "SD", 480: "SD"} {
+		if got := pictureName(h); got != want {
+			t.Errorf("%d lines: %q, not %q", h, got, want)
+		}
+	}
+	type file = struct {
+		Status string
+		Height int
+	}
+	rec := videoRecord{Files: map[string]file{"a": {Height: 720}, "b": {Height: 720}, "c": {Height: 2160}, "e": {Height: 480}}, shut: map[string]bool{"d": true}}
+	for _, c := range []struct {
+		videos string
+		want   string
+		shut   bool
+	}{{"abc", "720p", false}, {"ac", "4K", false}, {"d", "", true}, {"de", "SD", true}, {"", "", false}} {
+		if q, shut := pictureOf(strings.Split(c.videos, ""), rec); q != c.want || shut != c.shut {
+			t.Errorf("%s: %q %v", c.videos, q, shut)
+		}
+	}
+}
+
 func TestItemsLyricsFromTheChecksRecord(t *testing.T) {
 	root, media := collectionHome(t)
 	home := t.TempDir()
@@ -373,6 +450,17 @@ func TestItemsLyricsFromTheChecksRecord(t *testing.T) {
 	}
 	if gold.LyricsKnown || gold.Lyrics != 0 {
 		t.Errorf("Gold, never checked, has a count: %+v", gold)
+	}
+	if len(got.Filters) != 0 {
+		t.Errorf("every checked song has its words: %+v", got.Filters)
+	}
+	rec[b] = "none"
+	data, _ = json.Marshal(rec)
+	if err := os.WriteFile(filepath.Join(home, ".homelab-media", "lyrics-songs.json"), data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := Items(root, "music", "", "", "nolyrics", 0, 10); got.Total != 1 || got.Items[0].Title != "OK Computer" || !slices.Contains(got.Filters, TidyFilter{"nolyrics", 1}) {
+		t.Errorf("songs without lyrics: %+v", got)
 	}
 }
 

@@ -217,5 +217,5 @@ html:not(.kiosk) #finRoot .card .menuwrap { display:inline-block; }
 #finRoot .header .fx-headtools { align-self:center; }
 .fx-addwhat { white-space:pre; }
 /* Whose pay: its pencil beside the name on a phone too, the words under the name breaking instead. */
-.fx-person > .row { flex-wrap:nowrap; }
+:is(#finRoot, #tidyRoot) .card.fx-widget.fx-person > .row { flex-wrap:nowrap; }
 .fx-person > .row > :first-child { min-width:0; }

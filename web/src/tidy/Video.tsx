@@ -75,6 +75,8 @@ export function VideoPage({ l, d, job, act, rows, pace }: { l: library.TidyLibra
         ] : [
           { sort: 'title', label: 'Film', cell: (it) => it.title },
           { sort: 'year', label: 'Year', r: true, cell: (it) => it.year || '' },
+          // A video the last scan couldn't open says so here, in amber, where its picture would be.
+          { label: 'Picture', r: true, cell: (it) => (it.unreadable ? "Won't open" : it.quality || '—'), cls: (it) => (it.unreadable ? 'warn' : 'muted') },
           { sort: 'size', label: 'Size', r: true, cell: (it) => (it.size ? size(it.size) : '') },
         ]} />
     </div>

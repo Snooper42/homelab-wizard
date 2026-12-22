@@ -1,4 +1,5 @@
 """Movies and TV: genres, duplicates, missing episodes, posters, and filing (Tdarr in test_tdarr.py)."""
+import json
 import os
 import sys
 from pathlib import Path
@@ -522,6 +523,19 @@ class Movies(Base):
         movies_organizer.Movies().file([dl])
         self.assertEqual(self.trashed, [str(dl)])
         self.assertTrue(have.exists())
+
+    def test_a_scan_keeps_which_videos_it_could_not_open(self):
+        heat = self.touch(self.lib["movies"] / "Heat (1995)" / "Heat (1995).mkv")
+        gone = self.touch(self.lib["movies"] / "Ronin (1998)" / "Ronin (1998).mkv")
+        def kept():
+            return json.loads(mc.state_file("movies").read_text())["unreadable"]
+        movies_organizer.Movies().scan()
+        self.assertEqual(kept(), sorted([str(heat), str(gone)]))
+        self.assertEqual(self.results()[-1]["unreadable"], 2)
+        self.probe.table["Heat"] = facts_info(codec="hevc", size=3_000_000_000)  # it opens now; the other one is gone
+        gone.unlink()
+        movies_organizer.Movies().scan()
+        self.assertEqual(kept(), [])
 
     def test_a_library_copy_that_cannot_be_read_is_not_replaced(self):
         have = self.touch(self.lib["movies"] / "Heat (1995)" / "Heat (1995).mkv")
