@@ -226,3 +226,9 @@ html:not(.kiosk) #finRoot .card .menuwrap { display:inline-block; }
 .fx-savereport input { font:inherit; font-size:13px; width:15em; max-width:100%; min-height:32px; padding:4px 10px; border:1px solid var(--line-strong); border-radius:8px; background:var(--panel); color:var(--text); }
 .fx-savereport input:focus { outline:2px solid var(--fin-accent); outline-offset:0; border-color:var(--fin-accent); }
 .fx-savedreports > .fx-sub { display:inline-flex; align-items:center; gap:8px; margin:0; }
+
+/* Investments set against a followed ticker: its line dashed, keyed beside its words. */
+.fx-line.beside { stroke:var(--muted); stroke-width:2; stroke-dasharray:2 5; }
+.fx-besidekey { display:inline-block; width:18px; margin-right:8px; border-top:2px dotted var(--muted); vertical-align:middle; }
+.fx-trendhead .fx-against { max-width:11em; margin-left:auto; }
+@media (max-width:640px) { .fx-trendhead:has(.fx-against) { gap:8px; } .fx-trendhead .fx-against { max-width:7.5em; } }

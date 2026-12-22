@@ -153,7 +153,7 @@ export function InvestmentsWidget({ v, read, state = {}, keep, add, find, trades
         </>}
         <div><div class="fx-caption">This month</div><div class="fx-investfig"><Amount value={month} form="full" sign tone="auto" /></div><div class="fx-sub">{put !== undefined ? <>{put < 0 ? 'Taken out' : 'Put in'} <Amount value={Math.abs(put)} form="whole" /></> : <>{amountsHidden() ? '' : share(month, before) + ' '}since {dayShort(first)}</>}</div></div>
       </div>
-      <InvestTrend v={v} accounts={on} />
+      <InvestTrend v={v} accounts={on} follow={follow} />
       </div><Mix plan={v.plan} accounts={on} /></div>
       {!!lines.length && <>
         <div class="fx-holdhead"><h3>Positions</h3>
@@ -224,7 +224,7 @@ function Watchlist({ v, keep, follow, find }: { v: finance.View; keep?: Investme
       </div>}
       {problem && <p class="formerr bad" role="alert">{problem}</p>}
       {list.length ? <Rows kind="fx-rows">{list.map((w) => {
-        const pts = (w.history || []).map((p) => p.amount);
+        const pts = (w.history || []).filter((p) => !w.since || p.date >= w.since).map((p) => p.amount);
         const ch = w.from ? (w.price || 0) / w.from - 1 : 0;
         return <Row key={w.symbol} lead={<Mark brand={tickerBrand(w.symbol)} name={w.symbol} auto size="sm" />} title={w.symbol}
           sub={`${w.name ? w.name + ' · ' : ''}followed since ${w.since ? dayShort(w.since) : 'today'}`}

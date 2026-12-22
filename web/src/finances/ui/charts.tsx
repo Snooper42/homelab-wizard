@@ -37,6 +37,8 @@ export interface AreaChartProps {
   behindTo?: number;
   /** A stretch shaded behind the line (the paycheck picked). */
   band?: { from: number; to: number };
+  /** Another line to set it against, a step for each of its own: dashed, no area under it. */
+  beside?: number[];
   height?: number;
   /** An axis label: "$2k". */
   format: (n: number) => string;
@@ -57,7 +59,7 @@ export interface AreaChartProps {
 }
 
 /** An area over steps, its line in the accent, with marks on it and a card for the step pointed at. */
-export function AreaChart({ values, xLabels, marks = [], threshold, aheadFrom, behindTo, band, height = 200, format, tip, label, zero = true, axis: showAxis = true, fill, onPick, stepped }: AreaChartProps) {
+export function AreaChart({ values, beside, xLabels, marks = [], threshold, aheadFrom, behindTo, band, height = 200, format, tip, label, zero = true, axis: showAxis = true, fill, onPick, stepped }: AreaChartProps) {
   const [at, setAt] = useState(-1);
   const n = values.length;
   // Filling, the plot is as tall as the room it is given, measured, so the line and the pin stay on its scale.
@@ -72,7 +74,7 @@ export function AreaChart({ values, xLabels, marks = [], threshold, aheadFrom, b
   if (n < 2) return null;
   const tall = fill ? Math.max(height, room) : height;
   // Fitted to the values (zero off), a dashed level stays in sight too: the cushion under a balance.
-  const lo = zero ? Math.min(0, ...values, threshold ?? 0) : Math.min(...values, threshold ?? Infinity), hi = zero ? Math.max(...values, threshold ?? 0, 1) : Math.max(...values, threshold ?? -Infinity);
+  const lo = zero ? Math.min(0, ...values, ...(beside || []), threshold ?? 0) : Math.min(...values, ...(beside || []), threshold ?? Infinity), hi = zero ? Math.max(...values, ...(beside || []), threshold ?? 0, 1) : Math.max(...values, ...(beside || []), threshold ?? -Infinity);
   const axis = zero ? ticks(lo, hi * 1.08) : ticks(lo - (hi - lo) * 0.1, hi + (hi - lo) * 0.1);
   const y = (v: number) => ((axis.top - v) / (axis.top - axis.bottom || 1)) * tall;
   const x = (i: number) => (i / (n - 1)) * 1000;
@@ -100,6 +102,7 @@ export function AreaChart({ values, xLabels, marks = [], threshold, aheadFrom, b
             <path class="fx-areafill" d={`${solid} L${x(cut).toFixed(1)} ${tall} L${x(behind).toFixed(1)} ${tall} Z`} />
             {behind > 0 && <path class="fx-line ahead behind" d={path(0, behind)} vector-effect="non-scaling-stroke" />}
             <path class="fx-line" d={solid} vector-effect="non-scaling-stroke" />
+            {beside && <path class="fx-line beside" d={beside.map((b, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(b).toFixed(1)}`).join(' ')} vector-effect="non-scaling-stroke" />}
             {cut < n - 1 && <path class="fx-line ahead" d={path(cut, n - 1)} vector-effect="non-scaling-stroke" />}
           </svg>
           {marks.map((m, k) => <span key={k} class={'fx-mark fx-h-' + m.tone} style={{ left: `${pct(m.i)}%`, top: `${y(values[m.i])}px` }} />)}

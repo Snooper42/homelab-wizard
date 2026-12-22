@@ -138,6 +138,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0221 | Investments: money put in told from gain, not yet seen on the real accounts | Low | MERGED |
 | ISSUE-0222 | Library's Not watched, not yet seen with the real Jellyfin | Low | MERGED |
 | ISSUE-0223 | Finances' saved reports, not yet seen on the real plan | Low | MERGED |
+| ISSUE-0224 | Investments set against the market, not yet seen with the real Ghostfolio | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -310,6 +311,18 @@ Receipt: `ISSUE-0222: Not watched offered yes/no, biggest first yes/no, a watche
 3. Open Reports on your phone: the name is there too.
 
 Receipt: `ISSUE-0223: saved and opened again yes/no, on the phone yes/no`
+
+## ISSUE-0224: Investments set against the market, not yet seen with the real Ghostfolio
+
+Tested with a stand-in for Ghostfolio only; the address and its answer were read from Ghostfolio's own source.
+
+**On the Mac**, once a release has it, with Ghostfolio running:
+
+1. Finances › Investments, pick **1M**, and in *Compare* pick **S&P 500 (VOO)**. VOO goes on the Watchlist.
+2. If it says there are no VOO prices that far back, press **Sync now** a few minutes later: Ghostfolio gathers them the first time.
+3. It says how VOO did over the same days. Once what you put in is known for the whole range, it says what the same money in VOO would be, with a dashed line.
+
+Receipt: `ISSUE-0224: compared yes/no, what it said: ___`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

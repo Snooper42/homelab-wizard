@@ -54,6 +54,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Warned weeks before a disk fills:** the watchdog keeps each disk's free space once a day, and when one is filling fast enough to be full within two weeks, an alert says which, how fast, and about when, before a full disk can stop the apps or damage their databases.
 - **Gold Tier apps:** `homelab apps` marks the household's core apps (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, Seerr, Sonarr, Radarr, Prowlarr, AdGuard Home, Tailscale, Duplicati) as *gold* and every other as *experimental*, and `homelab apps --gold` lists only the core; `--json` gives each app's `tier`. Nothing is removed.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **Your investments next to the S&P 500,** or any ticker you follow: *Compare* over the trend says what the same money in it would be worth.
 - **Save a report by name:** narrow Reports to a stretch, an account or a tag, press **Save report**, and it's a click away next time, on the phone too.
 - **Films and shows nobody has watched,** the biggest first: *Not watched* in Movies' and TV's menu, from Jellyfin. For when the drive fills.
 - **Investments tell money you put in from money you made:** under the line, and in *This month*, from the first sync after this update.
