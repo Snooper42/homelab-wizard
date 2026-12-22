@@ -472,7 +472,7 @@ export const financesReportsSmokes = [
   // The categories: renamed on every transaction, deleted into its group, each name once.
   { name: 'Finances: categories renamed and deleted, the transactions following', screen: 'finances', run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });
-    await page.click('.fx-transactions button:text-is("Categories")');
+    await page.click('.fx-transactions button:has-text("Manage")'); await page.click('.fx-transactions [role=menuitem]:text-is("Categories")');
     await page.waitForSelector('#finSheet:not([hidden]) h2:text-is("Categories")', { timeout: 5000 });
     const row = (name) => `#finSheet .catlist li[data-was="${name}"]`;
     await page.fill(`${row('Groceries')} input[aria-label="Name"]`, 'Food shopping');

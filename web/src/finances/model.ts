@@ -68,7 +68,7 @@ export const groups: { key: string; name: string; kinds: string[]; color: number
   // A brokerage, a Roth or traditional IRA, and a 401(k) are all Investments.
   { key: 'investments', name: 'Investments', kinds: ['investment', 'retirement'], color: 2 },
   { key: 'property', name: 'Home & car', kinds: ['home', 'car'], color: 4 },
-  { key: 'collectibles', name: 'Collectibles', kinds: ['collectible'], color: 5 },
+  { key: 'collectibles', name: 'Collection', kinds: ['collectible'], color: 5 },
   { key: 'other', name: 'Other', kinds: ['other'], color: 6 },
   { key: 'loans', name: 'Loans', kinds: ['loan'], color: 7 },
 ];

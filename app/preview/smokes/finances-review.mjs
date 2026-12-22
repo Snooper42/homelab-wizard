@@ -216,12 +216,12 @@ export const financesReviewSmokes = [
     await page.click('#finSheet button:text-is("Cancel")');
     if (await page.isVisible('#finSheet .formerr:has-text("Cancel again")')) await page.click('#finSheet button:text-is("Cancel")');
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
-    await page.click('.fx-transactions button:text-is("Rules (1)")', { timeout: 5000 });
+    await page.click('.fx-transactions button:has-text("Manage")'); await page.click('.fx-transactions [role=menuitem]:text-is("Rules (1)")', { timeout: 5000 });
     await page.fill('#finSheet .rulelist input[aria-label="Category for Pine Pest Control"]', 'Home');
     await page.click('#finSheet button:text-is("Save")');
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
     if ((await page.evaluate(() => window.__MOCK.financesSaved?.at(-1)?.rules?.[0]?.category)) !== 'Home') throw new Error('the category changed in the Rules sheet was not kept');
-    await page.click('.fx-transactions button:text-is("Rules (1)")', { timeout: 5000 });
+    await page.click('.fx-transactions button:has-text("Manage")'); await page.click('.fx-transactions [role=menuitem]:text-is("Rules (1)")', { timeout: 5000 });
     await page.click('#finSheet .rulelist li button:text-is("Remove")');
     await page.click('#finSheet button:text-is("Save")');
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });

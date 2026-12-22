@@ -76,3 +76,11 @@
 .fx-cominghead { margin:14px 0 2px; font-size:13px; font-weight:600; color:var(--muted); }
 .fx-missingdo { display:inline-flex; flex-wrap:wrap; gap:6px; }
 @media (max-width: 700px) { .fx-missing .alertlist li { flex-wrap:wrap; } .fx-missingdo { order:5; flex:1 1 100%; padding-left:42px; } }
+/* Nothing shown is linked to a planned payment: no column of dashes. */
+.fx-txnolinks .fx-rows .fx-txlinked { display:none !important; }
+@container fxtx (min-width: 760px) {
+  .fx-txnolinks .fx-txhead, .fx-txnolinks.fx-transactions .fx-rows li.opens > .rowopen, .fx-txnolinks.fx-transactions .fx-rows li:not(.opens):not(.fx-receiptshown) { grid-template-columns:var(--fx-lead) minmax(0, 1fr) minmax(0, 12em) minmax(0, 13em) 9em; }
+  .fx-txnolinks .fx-txhead:has(+ .fx-txflat), .fx-txnolinks.fx-transactions .fx-txflat li.opens > .rowopen, .fx-txnolinks.fx-transactions .fx-txflat li:not(.opens):not(.fx-receiptshown) { grid-template-columns:var(--fx-lead) 5.5em minmax(0, 1fr) minmax(0, 11em) minmax(0, 12em) 9em; }
+}
+.fx-txbare { white-space:nowrap; }
+.fx-txbare[aria-pressed=true] { border-color:var(--fin-accent-ink); color:var(--fin-accent-ink); }

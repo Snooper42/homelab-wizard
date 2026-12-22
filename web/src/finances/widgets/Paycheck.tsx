@@ -58,7 +58,7 @@ function tiles(v: finance.View, L: Lookup, i: number): Tile[] {
   const held = accounts.filter((a) => a.kind === 'collectible');
   const heldTile = (): Tile => {
     const sum = (q?: finance.Period) => held.reduce((t, a) => t + at(a, q), 0);
-    return { key: 'collectibles', name: 'Collectibles', owes: false, after: sum(p), was: sum(before), in: held.reduce((t, a) => t + (went[a.id] || 0), 0), lead: <Mark kind="collectible" name="Collectibles" size="sm" /> };
+    return { key: 'collectibles', name: 'Collection', owes: false, after: sum(p), was: sum(before), in: held.reduce((t, a) => t + (went[a.id] || 0), 0), lead: <Mark kind="collectible" name="Collectibles" size="sm" /> };
   };
   const cards = accounts.filter((a) => a.kind === 'card');
   if (cards.length) {

@@ -2,6 +2,7 @@ import { Crumbs } from '../parts/Crumbs';
 import { Fragment } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Empty } from '../parts/Empty';
+import { MenuButton } from '../parts/MenuButton';
 import { Row, Rows } from '../parts/Row';
 import { Amount, Stat } from './ui/Amount';
 import { Widget } from './ui/Widget';
@@ -200,6 +201,8 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
   const [categoryPick, setCategory] = useState(first.category || '');
   const [monthPick, setMonthPick] = useState(first.month || '');
   const [way, setWay] = useState('');
+  // Only those with no category yet (Uncategorized).
+  const [barePick, setBare] = useState(false);
   const [tagPick, setTag] = useState('');
   // How many rows are drawn, for the filters they were asked for: a year of bank files is thousands, and drawing every
   // one made typing in the search slow. Another filter starts again from the first page.
@@ -255,9 +258,14 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
   const span = spans[monthPick];
   const month = months.includes(monthPick) || span ? monthPick : '';
   const tag = tags.includes(tagPick) ? tagPick : '';
+  // Those with no category: money in or out, not a move between the household's own accounts, nor one paying a planned bill.
+  const isBare = (t: finance.Transaction) => !t.to && !t.payment && !catsOf(t).some(Boolean);
+  const bareCount = all.filter(isBare).length;
+  const bare = barePick && bareCount > 0;
   const want = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const shown = all.filter((t) => (!account || t.account === account || t.to === account)
     && (!category || inCategory(t, category))
+    && (!bare || isBare(t))
     && (!month || (span ? t.date >= span.start && t.date <= span.last : t.date.startsWith(month)))
     && (!tag || !!t.tags?.includes(tag))
     && (!way || (way === 'move' ? !!t.to : !t.to && (way === 'in' ? t.amount > 0 : t.amount < 0)))
@@ -269,6 +277,7 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
     q.trim() && { what: 'search', label: `“${q.trim()}”`, off: () => setQ('') },
     account && { what: 'account', label: L.account[account]?.name || account, off: () => setAccount('') },
     category && { what: 'category', label: category, off: () => setCategory('') },
+    bare && { what: 'category', label: 'Uncategorized', off: () => setBare(false) },
     tag && { what: 'tag', label: `#${tag}`, off: () => setTag('') },
     month && { what: 'month', label: span ? span.label.split(' · ')[0] : `${monthName(month + '-01')} ${month.slice(0, 4)}`, off: () => setMonthPick('') },
     way && { what: 'in or out', label: ways[way] || way, off: () => setWay('') },
@@ -283,7 +292,7 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
   const newest = [...shown].reverse();
   const list = sort.by === 'date' ? (sort.up ? [...shown] : newest) : newest.map((t, i) => ({ t, i })).sort((x, y) => (sort.up ? 1 : -1) * cmp!(x.t, y.t) || x.i - y.i).map((x) => x.t);
   const byDay = sort.by === 'date';
-  const filterKey = [q, account, category, month, way, tag].join('\u0000');
+  const filterKey = [q, account, category, month, way, tag, bare].join('\u0000');
   const upTo = drawn.key === filterKey ? drawn.n : txPage;
   // What the picked act on: those picked that the filters still show.
   const chosen = shown.filter((t) => picked.has(t.id));
@@ -373,19 +382,21 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
         {summary && <ThisMonthWidget v={v} ledger={ledger} />}
         {saveLedger && <ReviewWidget v={v} L={L} ledger={ledger} save={saveLedger} keep={keep} />}
         {saveLedger && <ToCheckBar v={v} L={L} ledger={ledger} save={saveLedger} />}
-        {summary && <BudgetsWidget v={v} edit={edit ? () => edit('budgets') : undefined} show={(c, m) => { setCategory(c); setMonthPick(m || ''); setQ(''); setAccount(''); setWay(''); setTag(''); document.querySelector('.fx-transactions')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); }} />}
-        <Widget title={filtered ? `${plural(shown.length, 'transaction')} of ${all.length}` : 'Transactions'} span="all" kind={'fx-transactions' + (picking ? ' fx-txpicking' : '')}
+        {summary && <BudgetsWidget v={v} edit={edit ? () => edit('budgets') : undefined} show={(c, m) => { setCategory(c); setMonthPick(m || ''); setQ(''); setAccount(''); setWay(''); setTag(''); setBare(false); document.querySelector('.fx-transactions')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); }} />}
+        <Widget title={filtered ? `${plural(shown.length, 'transaction')} of ${all.length}` : 'Transactions'} span="all" kind={'fx-transactions' + (picking ? ' fx-txpicking' : '') + (shown.some((t) => t.payment && L.payment[t.payment]) ? '' : ' fx-txnolinks')}
           actions={edit && <>
             {saveLedger && !!all.length && <button type="button" class="small" aria-pressed={picking} onClick={() => (picking ? stopPicking() : setPicking(true))}>{picking ? 'Done' : 'Select'}</button>}
             {bank && <button type="button" id="fromBank" class="small" onClick={() => edit('bank')}>From the bank</button>}
             <button type="button" class="small" onClick={() => edit('import')}>Import a file</button>
-            {!!v.plan.rules?.length && <button type="button" class="small" onClick={() => edit('rules')}>Rules ({v.plan.rules.length})</button>}
-            {logos && !!all.length && <button type="button" class="small" onClick={() => edit('logos')}>Logos</button>}
-            <button type="button" class="small" onClick={() => edit('categories')}>Categories</button>
+            <MenuButton cls="small" label="Manage" menuLabel="Manage" items={[
+              { label: 'Categories', onClick: () => edit('categories') },
+              ...(v.plan.rules?.length ? [{ label: `Rules (${v.plan.rules.length})`, onClick: () => edit('rules') }] : []),
+              ...(logos && all.length ? [{ label: 'Logos', onClick: () => edit('logos') }] : [])]} />
           </>}>
           {!!all.length && <div class="fx-txfilters" role="search" aria-label="Find transactions">
             <div class="fx-txfind">
               <input type="search" class="fx-txsearch" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} placeholder="Search payee, category, amount, day" aria-label="Search transactions" />
+              {!!bareCount && <button type="button" class="small fx-txbare" aria-pressed={bare} onClick={() => { setBare(!bare); setCategory(''); }}>Uncategorized <span class="fx-sub">{bareCount.toLocaleString('en-US')}</span></button>}
             </div>
             <div class="fx-txselects">
             <select aria-label="Account" value={account} onChange={(e) => setAccount((e.target as HTMLSelectElement).value)}>
@@ -415,7 +426,7 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
             {!!inUse.length && <div class="fx-txchips" role="group" aria-label="Filters in use">
               {inUse.map((f) => <button type="button" key={f.what} class="fx-txchip" aria-label={`Stop filtering by ${f.label}`} title={f.what} onClick={f.off}>
                 <span>{f.label}</span><span aria-hidden="true">×</span></button>)}
-              <button type="button" class="linkbtn fx-txclear" onClick={() => { setQ(''); setAccount(''); setCategory(''); setMonthPick(''); setWay(''); setTag(''); }}>Clear</button>
+              <button type="button" class="linkbtn fx-txclear" onClick={() => { setQ(''); setAccount(''); setCategory(''); setMonthPick(''); setWay(''); setTag(''); setBare(false); }}>Clear</button>
             </div>}
           </div>}
           {picking && <div class="fx-txpick" role="group" aria-label="The selected transactions">
@@ -453,7 +464,7 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
               const way = (x: TxSort) => (x.by === 'date' ? (x.up ? 'oldest first' : 'newest first') : x.by === 'amount' ? (x.up ? 'most out first' : 'most in first') : x.up ? 'A to Z' : 'Z to A');
               return <button key={by} type="button" class={'fx-txcol fx-txcol-' + by} aria-pressed={on} title={`Sort by ${label.toLowerCase()}, ${way(next)}`} onClick={() => setSort(next)}>{label}{on && <span aria-hidden="true">{sort.up ? ' ↑' : ' ↓'}</span>}{on && <span class="fx-hidden">, {way(sort)}</span>}</button>;
             })}
-            <span class="fx-txcol fx-txcol-link" aria-hidden="true">Linked to</span>
+            {shown.some((t) => t.payment && L.payment[t.payment]) && <span class="fx-txcol fx-txcol-link" aria-hidden="true">Linked to</span>}
           </div>}
           {!byDay && !!shown.length && <Rows kind="fx-rows fx-txflat">{list.slice(0, upTo).map((t) => rowOf(t, true))}</Rows>}
           {byDay && days.map((d, i) => (<Fragment key={d.date}>

@@ -437,7 +437,7 @@ export const financesAccountsSmokes = [
   { name: 'Finances: add collectibles', screen: 'finances', run: async (page) => {
     await finTab(page, 'Net worth', { timeout: 5000 });
     await finAdd(page, 'Add an account');
-    await page.click('#finSheet button.kindrow:has(strong:text-is("Collectibles"))');
+    await page.click('#finSheet button.kindrow:has(strong:text-is("Collection"))');
     if (await page.isVisible('#finSheet .brandpick')) throw new Error('collectibles ask for a bank');
     await page.fill('#finSheet label:has-text("Name") input', 'Pokémon cards');
     await page.fill('#finSheet label:has-text("Worth") input', '2400');
@@ -447,12 +447,12 @@ export const financesAccountsSmokes = [
     if (a?.kind !== 'collectible' || a.balance !== 2400 || a.name !== 'Pokémon cards') throw new Error(`saved ${JSON.stringify(a)}`);
   } },
   { name: 'Finances: collectibles are their own group, with and without the home and car', screen: 'finances', mock: { finances: collected }, run: async (page) => {
-    await page.waitForSelector('#finNav .fx-balance:has-text("Collectibles"):has-text("$2.40k")', { timeout: 5000 });
+    await page.waitForSelector('#finNav .fx-balance:has-text("Collection"):has-text("$2.40k")', { timeout: 5000 });
     await finTab(page, 'Net worth');
     await page.waitForSelector('.fx-ownlist li:has-text("Pokémon cards"):has-text("$2,400.00")', { timeout: 5000 });
-    await page.waitForSelector('.fx-worthchart .fx-legend li:has-text("Collectibles")', { timeout: 5000 });
+    await page.waitForSelector('.fx-worthchart .fx-legend li:has-text("Collection")', { timeout: 5000 });
     await page.click('.fx-worthchart [role=radio]:text-is("Without Home & car")');
-    await page.waitForSelector('.fx-worthchart .fx-legend li:has-text("Collectibles")', { timeout: 5000 });
+    await page.waitForSelector('.fx-worthchart .fx-legend li:has-text("Collection")', { timeout: 5000 });
     // A payment neither comes out of collectibles nor goes into them.
     await finTab(page, 'Recurring');
     await finAdd(page, 'Add a payment');
@@ -464,8 +464,8 @@ export const financesAccountsSmokes = [
     await acctForm(page, '#finRoot .fx-ownlist .rowopen:has(strong:text-is("Ring"))');
     await page.waitForSelector('#finSheet:not([hidden]) input:focus', { timeout: 5000 });
     const picks = await page.$$eval('#finSheet .kindswap [role=radio]', (bs) => bs.map((b) => b.textContent));
-    if (picks.join() !== 'Collectibles,Something else') throw new Error(`the kinds offered: ${picks}`);
-    await page.click('#finSheet .kindswap [role=radio]:text-is("Collectibles")');
+    if (picks.join() !== 'Collection,Something else') throw new Error(`the kinds offered: ${picks}`);
+    await page.click('#finSheet .kindswap [role=radio]:text-is("Collection")');
     await page.click('#finSheet button:text-is("Save")');
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
     const ring = await page.evaluate(() => window.__MOCK.financesSaved?.[0]?.accounts.find((a) => a.id === 'ring'));
@@ -564,9 +564,9 @@ export const financesAccountsSmokes = [
   // Collectibles: a tile of their own in the pay period card, a group in the sidebar, and in net worth.
   { name: 'Finances: collectibles in the pay period card, the sidebar, and net worth', screen: 'finances', mock: { finances: collected }, run: async (page) => {
     await finCardPage(page, '.fx-paycheck');
-    await page.waitForSelector('.fx-acctrow li:has(.fx-acctname:has-text("Collectibles")) .fx-amount:text-is("$2,400.00")', { timeout: 5000 });
+    await page.waitForSelector('.fx-acctrow li:has(.fx-acctname:has-text("Collection")) .fx-amount:text-is("$2,400.00")', { timeout: 5000 });
     const side = await page.$$eval('#finNav .fx-balance', (bs) => bs.map((b) => b.textContent.replace(/\s+/g, ' ').trim()));
-    if (!side.some((t) => t.includes('Collectibles') && t.includes('$2.40k'))) throw new Error(`the sidebar: ${side}`);
+    if (!side.some((t) => t.includes('Collection') && t.includes('$2.40k'))) throw new Error(`the sidebar: ${side}`);
     // $198,461.55 before them, and $2,400 of cards.
     if (!(await page.textContent('#finNav')).includes('$200.9k')) throw new Error(`net worth: ${await page.textContent('#finNav')}`);
   } },
