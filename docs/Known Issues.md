@@ -117,7 +117,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0106 | An app's Store page: the install over its header, and Install for an app that runs | Low | MERGED |
 | ISSUE-0111 | The iPhone app's Home cards and hidden amounts, level with the Mac's, not yet seen on the real iPhone | Low | MERGED |
 | ISSUE-0112 | Update apps and Fix it while they run and once done, and Fix it's disk row, not yet seen on the real Mac | Low | MERGED |
-| ISSUE-0110 | The sidebar customized in place, and on the right, not yet tried in the real Mac app | Low | MERGED |
+| ISSUE-0110 | The sidebar customized in place, and on the right, not yet tried in the real Mac app | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0105 | Update apps comparing each image with its registry not yet seen with the real Mac's apps | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0104 | Home's cards, one line each, and back by themselves after the apps couldn't be read, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0103 | The finished install's Ready card, and the sign-in sheet without Update apps' rows, not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
@@ -407,7 +407,7 @@ The owner (Dec 21, v0.68.0): Update apps said *Checking Ghostfolio · 7 of 9* ov
 
 The owner (Dec 22): customize and move the sidebar everywhere in the app. The sliders at the sidebar's foot (or *Customize sidebar* on a section's right-click menu) turn its rows into rows to drag, each with an eye to hide it; *Left* or *Right* moves the whole sidebar. It is this computer's own choice (localStorage), as the sidebar's width is, never `.env` (`web/src/parts/sideOrder.ts`, `SideEdit.tsx`). Proved in Chromium only: the Mac app draws with WebKit, and its window buttons stay at the top left, over the page when the sidebar is on the right, so the page's top is 52px there.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** drag *Backups* to the top of Home and hide *Subscriptions*, then *Done*: both hold. Choose *Right*: the sidebar is on the right, no title or button is under the window's red, yellow and green buttons, and the window still drags by its top. Quit and reopen: all kept. *Reset* and *Left* put it back.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.68.1):** drag *Backups* to the top of Home and hide *Subscriptions*, then *Done*: both hold. Choose *Right*: the sidebar is on the right, no title or button is under the window's red, yellow and green buttons, and the window still drags by its top. Quit and reopen: all kept. *Reset* and *Left* put it back.
 
 ## ISSUE-0105: Update apps comparing each image with its registry not yet seen with the real Mac's apps
 
