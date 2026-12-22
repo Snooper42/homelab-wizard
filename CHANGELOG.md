@@ -231,6 +231,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Finances' cards in a narrow window:** cards picked a third wide go two across, then one, as the window narrows, instead of staying three across with each name a letter a line.
 - **This Month on the Homelab app's Transactions reads the computer's month:** it took the phone's own date where the rest of Finances takes the computer's, said *-$0* when nothing had gone out, and showed three zeros on a month with nothing in it yet. Now it follows the computer's today, nothing out is $0, and an empty month says *Nothing yet this month.* At the largest text its heading no longer fills the screen.
 <!-- Lane A (the system side): add a line just below this one. -->
+- An app’s page opens with its name in full, not cut off under the bar at the top, and Jellyfin’s state reads *Running*, without *(native app)*.
 - **Apply new settings shows it's working:** Home's amber button opens a sheet with each app *Downloading…*, then done, or why it didn't work. It ran with nothing on screen, so a long download looked stuck.
 - Update apps and the background agent share one connection to Docker when several of their lookups start at once.
 - **Putting back AdGuard Home's settings works:** `homelab adguard restore --apply` always failed, asking Docker to run an app called *stop*. It now stops AdGuard Home, puts the copy back and starts it again, even when the copy can't be written.
