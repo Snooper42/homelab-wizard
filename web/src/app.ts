@@ -24,6 +24,7 @@ import { nav, settle, Trail, type Place } from './history';
 import { mountShellNav, shellNavChanged } from './parts/Crumbs';
 import { mountSideGrip } from './parts/SideGrip';
 import { fadeMore } from './parts/sideFade';
+import { wireTips } from './parts/tips';
 import { mountSideEdit } from './parts/SideEdit';
 import { sideChanged } from './parts/sideOrder';
 import { closeSheets } from './parts/Sheet';
@@ -241,6 +242,7 @@ $$('nav button[data-screen]').forEach((b) => {
 });
 // A right-click on a screen in the sidebar: its own menu (palette/navMenu.tsx).
 wireNavMenus();
+wireTips();
 
 let textSize = 1;
 function setTextSize(z) {

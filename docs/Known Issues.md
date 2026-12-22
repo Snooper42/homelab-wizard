@@ -106,6 +106,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0095 | Library's one-line job cards and TV's counts not yet seen against the real Mac's TV library | Medium | MERGED |
 | ISSUE-0092 | Books' review line and table not yet seen with the real Mac's Calibre library | Medium | MERGED |
 | ISSUE-0094 | Update apps' shorter list not yet seen against the real Mac's apps; Calibre-Web, qBittorrent and Audiobookshelf staying behind not yet explained | Medium | MERGED |
+| ISSUE-0113 | The app's own hover bubbles, in place of the system's that stayed on screen, not yet seen in the real Mac app | Low | MERGED |
 | ISSUE-0096 | A long trackpad swipe back not yet tried on the real Mac's trackpad | Medium | MERGED |
 | ISSUE-0098 | Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad | Medium | MERGED |
 | ISSUE-0099 | The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac | Medium | MERGED |
@@ -442,6 +443,12 @@ The owner (Dec 21): "Sometimes I want to walk to the living room for 15 minutes 
 The owner (Dec 21): "If I swipe diagonally it'll go forward or back too." A swipe (`web/src/swipe.ts`) now goes Back or Forward only when it is nearly level, within about 25° (`swipeSlope`, 0.47 up or down per pixel across), over its first pixels and over the whole stroke when it would go; a stroke steeper than that, or one that turns diagonal on the way, is a scroll to its end, momentum included. `app/preview/swipe.mjs` checks 17° and an uneven 20° still go back, and 35°, 42° (with momentum), an uneven 35° and a level start that turns diagonal don't.
 
 **Verify on the Mac (MERGED; the steps come once a release has it):** open Home, then Library, then Settings. Swipe two fingers diagonally (up-right, then down-left) across the window, slowly and fast: you stay on Settings. Swipe level to the right: you go back to Library, one page.
+
+## ISSUE-0113: The app's own hover bubbles, in place of the system's that stayed on screen, not yet seen in the real Mac app
+
+The owner (Dec 22, v0.69.1): the bubble with Network's apps stayed over Home's heading, away from its row. The Mac's web view draws a `title`'s bubble itself and can leave it there when the page moves under it. The app draws it now (`web/src/parts/tips.ts`), and takes it away on a scroll, a click, a key, or once its row is no longer under the pointer. Proved in Chromium only.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** rest the pointer on *Network* on Home: one bubble, beside it. Scroll: it goes. Rest on it again, then move to *System*: only System's bubble shows. Switch to another app with it open: it goes.
 
 ## ISSUE-0096: A long trackpad swipe back not yet tried on the real Mac's trackpad
 

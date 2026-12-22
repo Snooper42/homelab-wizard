@@ -546,6 +546,46 @@ export const homeLooksSmokes = [
   } },
   // One stroke is one step however long the page takes over it: a page slow to draw (held here past swipePause at its
   // third event, where Back goes) read the rest of the stroke as a second swipe, and went back twice.
+  // The owner, Dec 22: Network's apps stayed in a bubble over Home's heading, its row long gone from under the pointer. The
+  // app draws a title's bubble itself: beside the pointer, whole in the window, gone with its row, a scroll, a key or a
+  // click, and the title back on its row each time.
+  { name: 'A bubble goes with what it is about', screen: 'status', run: async (page) => {
+    const row = page.locator('.ovrow[data-key="network"]'), tip = page.locator('.tip');
+    const said = await row.getAttribute('title');
+    if (!said || !said.includes(', ')) throw new Error(`the Network row's title: ${said}`);
+    const open = async () => {
+      await page.mouse.move(4, 4);
+      await row.scrollIntoViewIfNeeded();
+      await row.hover({ position: { x: 90, y: 20 } });
+      await tip.waitFor({ state: 'visible', timeout: 3000 });
+    };
+    await open();
+    if ((await tip.textContent()) !== said) throw new Error(`the bubble says ${await tip.textContent()}`);
+    if ((await row.getAttribute('title')) !== null) throw new Error("the system's own bubble would show too");
+    const r = await row.boundingBox(), t = await tip.boundingBox(), win = page.viewportSize();
+    if (t.y > r.y + r.height + 30 || t.y + t.height < r.y - 30) throw new Error(`the bubble is at ${t.y}, its row at ${r.y}`);
+    if (t.x < 0 || t.y < 0 || t.x + t.width > win.width || t.y + t.height > win.height) throw new Error('the bubble is cut off');
+    const gone = async (what) => {
+      await tip.waitFor({ state: 'hidden', timeout: 2000 }).catch(() => { throw new Error(`the bubble stayed after ${what}`); });
+      const back = await row.getAttribute('title');
+      if (back !== said) throw new Error(`after ${what} the row's title is ${back}`);
+    };
+    await page.mouse.move(4, 4);
+    await gone('the pointer left');
+    await open();
+    await page.mouse.wheel(0, 200);
+    await gone('a scroll');
+    await open();
+    await page.keyboard.press('Escape');
+    await gone('a key');
+    await open();
+    await row.evaluate((el) => { el.style.visibility = 'hidden'; });
+    await gone('its row was hidden');
+    await row.evaluate((el) => { el.style.visibility = ''; });
+    await open();
+    await row.evaluate((el) => el.remove());
+    await tip.waitFor({ state: 'hidden', timeout: 2000 }).catch(() => { throw new Error('the bubble outlived its row'); });
+  } },
   { name: 'One long swipe goes back once while the page is busy', screen: 'status', run: async (page) => {
     await toBackups(page);
     await page.click('nav button[data-screen="settings"]');

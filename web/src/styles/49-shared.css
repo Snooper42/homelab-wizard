@@ -78,3 +78,6 @@ html.side-right.islands.os-mac main { padding-top:44px; --main-top:44px; }
   #sideEdit .siderow.held { background:color-mix(in srgb, var(--text) 24%, var(--panel)); }
   #sideEditFoot .seg button.on { background:color-mix(in srgb, var(--text) 20%, var(--panel)); }
 }
+/* A title's bubble (parts/tips.ts). */
+.tip { position:fixed; z-index:2000; width:max-content; max-width:min(320px, calc(100vw - 16px)); padding:5px 9px; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--text); font-size:12px; line-height:1.4; white-space:pre-line; overflow-wrap:anywhere; box-shadow:0 4px 14px var(--navy-shade, rgb(0 0 0 / .18)); pointer-events:none; }
+.tip[hidden] { display:none; }
