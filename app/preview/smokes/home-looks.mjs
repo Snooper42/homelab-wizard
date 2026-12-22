@@ -165,6 +165,19 @@ export const homeLooksSmokes = [
     await page.waitForSelector('#sideEdit .siderow[data-key="overview"]', { timeout: 3000 });
     if (!(await page.isDisabled('.sidereset'))) throw new Error('Home was never changed, but Reset is offered');
   } },
+  // Its first row takes the focus as it opens: later than that, it took the arrow key from a row picked at once.
+  { name: 'The sidebar, customized: a row picked the moment they show keeps the focus', screen: 'status', run: async (page) => {
+    await page.waitForSelector(homeRows, { timeout: 5000 });
+    await page.hover(homeRows);
+    const got = await page.evaluate(async () => {
+      const shown = new Promise((r) => { new MutationObserver((_, o) => { const b = document.querySelectorAll('#sideEdit .sidehandle')[2]; if (b) { o.disconnect(); b.focus(); r(b); } }).observe(document.body, { childList: true, subtree: true }); });
+      document.querySelector('.sideeditbtn').click();
+      const b = await shown;
+      await new Promise((r) => { setTimeout(r, 300); });
+      return [b.dataset.key, document.activeElement?.dataset.key];
+    });
+    if (got[0] !== got[1]) throw new Error(`${got[0]} was picked, and ${got[1] || 'nothing'} has the focus`);
+  } },
   { name: 'The sidebar on the right: the page beside it, its edge drags the other way, kept after quitting', screen: 'status', run: async (page) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.waitForSelector(homeRows, { timeout: 5000 });

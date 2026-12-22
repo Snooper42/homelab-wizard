@@ -2,7 +2,7 @@
 // shown into rows to drag, each with an eye to hide it; Left or Right, Reset and Done sit under them. Every change
 // shows and is kept at once (sideOrder.ts); Done or Escape only closes it.
 import { render } from './guard';
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Segmented } from './Segmented';
 import { applySide, editingSide, editSide, hideRow, isArranged, isHidden, moveRow, onRight, resetRows, setRight, sideGroups, useSideKept, type SideRow, type SideSection } from './sideOrder';
 
@@ -27,7 +27,8 @@ function Rows() {
   const handle = (key: string) => [...(box.current?.querySelectorAll<HTMLElement>('.sidehandle') || [])].find((b) => b.dataset.key === key);
   // A row moved by a key is put elsewhere in the page, which drops the focus: back on its handle.
   useLayoutEffect(() => { if (refocus.current) { handle(refocus.current)?.focus(); refocus.current = ''; } });
-  useEffect(() => { box.current?.querySelector<HTMLElement>('.sidehandle')?.focus({ preventScroll: true }); return () => letGo.current?.(); }, []);
+  // Before the first paint: later, it would take the focus from a row picked at once, and its arrow key with it.
+  useLayoutEffect(() => { box.current?.querySelector<HTMLElement>('.sidehandle')?.focus({ preventScroll: true }); return () => letGo.current?.(); }, []);
 
   const drag = (e: PointerEvent, head: string, row: SideRow) => {
     if (e.button !== 0) return;
