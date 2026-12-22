@@ -53,8 +53,8 @@ export function todosFor(l: library.TidyLibrary, d: library.TidyUp, act: TidyAct
     });
     const step: Record<string, Todo> = {
       new: { step: true, kind: k, title: 'Look at your music first', sub: '', hint: 'A scan reads every song and changes nothing', go: { label: 'Scan', run: () => act.run('music', 'scan') } },
-      scanned: { step: true, kind: k, title: `Build a tidy copy of ${files ? count(files, 'song') : 'your music'}`, sub: '', hint: 'Your originals stay as they are, and Navidrome keeps playing', go: { label: 'Build', run: () => act.run('music', 'run') } },
-      built: { step: true, kind: k, title: 'Swap in your tidy library', sub: songs ? count(songs, 'song') + ' ready' : '', hint: 'Navidrome is paused and backed up first', go: { label: 'Swap in…', run: swap } },
+      scanned: { step: true, kind: k, title: `Build a tidy copy of ${files ? count(files, 'song') : 'your music'}`, sub: '', hint: 'Your originals stay as they are, and Navidrome keeps playing', go: { label: 'Build', onHost: hostOnlyJob('music', 'run'), run: () => act.run('music', 'run') } },
+      built: { step: true, kind: k, title: 'Swap in your tidy library', sub: songs ? count(songs, 'song') + ' ready' : '', hint: 'Navidrome is paused and backed up first', go: { label: 'Swap in…', onHost: hostOnlyJob('music', 'finalize'), run: swap } },
       swapped: { step: true, kind: k, title: 'Check nothing went missing', sub: '', hint: 'Every song in the old library is looked for in the new one', go: { label: 'Check', run: () => act.run('music', 'verify') } },
       verified: { step: true, kind: k, title: 'Free the old music library', sub: 'Every song made it', hint: n(run?.set_aside) ? `${lead(count(n(run?.set_aside), 'copy', 'copies'))} set aside go with it, to ${d.trash}` : undefined, go: { label: 'Free it…', run: free, risky: true, onHost: hostOnlyJob('music', 'free-space') } },
     };
@@ -74,8 +74,8 @@ export function todosFor(l: library.TidyLibrary, d: library.TidyUp, act: TidyAct
     const none = n(lyr?.none), apart = n(lyr?.to_clean);
     const notOn = n(lyr?.not_found) ? ` · ${count(n(lyr!.not_found), 'song')} without online lyrics yet` : '';
     // Setting lyrics right is done on this computer (--tidy): it never waits for LRCLIB, which thousands of songs would.
-    if (lyr && apart > 0) out.push({ kind: 'lyrics', title: `${count(apart, 'song')} show two languages on one line`, sub: '', go: { label: 'Tidy lyrics', run: () => act.run('music', 'lyrics', ['--tidy']) } });
-    if (lyr && none > 0) out.push({ kind: 'lyrics', title: `${count(none, 'song')} could get lyrics`, sub: notOn.replace(/^ · /, ''), go: { label: 'Add lyrics', run: () => act.run('music', 'lyrics') } });
+    if (lyr && apart > 0) out.push({ kind: 'lyrics', title: `${count(apart, 'song')} show two languages on one line`, sub: '', go: { label: 'Tidy lyrics', onHost: hostOnlyJob('music', 'lyrics'), run: () => act.run('music', 'lyrics', ['--tidy']) } });
+    if (lyr && none > 0) out.push({ kind: 'lyrics', title: `${count(none, 'song')} could get lyrics`, sub: notOn.replace(/^ · /, ''), go: { label: 'Add lyrics', onHost: hostOnlyJob('music', 'lyrics'), run: () => act.run('music', 'lyrics') } });
     // A check from before Tidy Up counted those: one more, which changes nothing, finds them.
     // Never checked: say so on Overview too (it was on the Music tab only, so lyrics seemed to have no option at all).
     if (!lyr) out.push({ kind: 'lyrics', title: 'See how many songs have lyrics', sub: '', go: { label: 'Check lyrics', run: () => act.run('music', 'lyrics', ['--check']), quiet: true } });
@@ -85,7 +85,7 @@ export function todosFor(l: library.TidyLibrary, d: library.TidyUp, act: TidyAct
     const reasons = Object.keys((scan?.reasons || {}) as Record<string, number>).slice(0, 2).map((r) => r.replace(/\b([Hh])\.?26([45])\b/g, 'H.26$2')).join(', ');
     if (!scan) out.push({ kind: k, title: `Look at your ${k === 'tv' ? 'TV' : 'films'} first`, sub: '', go: { label: 'Scan', run: () => act.run(k, 'scan') } });
     else if (bloated && !d.tdarr?.[k]) out.push({ kind: k, title: `Set up Tdarr to shrink ${things(k, bloated)}`, sub: '', gain: n(scan.saving), go: { label: 'Set up Tdarr', run: () => act.run('tdarr', 'setup', ['--apply']) } });
-    else if (bloated) out.push({ kind: k, title: `Shrink ${things(k, bloated)}`, sub: reasons ? lead(reasons) : '', gain: n(scan.saving), go: { label: 'Shrink', run: () => act.run(k, 'run') } });
+    else if (bloated) out.push({ kind: k, title: `Shrink ${things(k, bloated)}`, sub: reasons ? lead(reasons) : '', gain: n(scan.saving), go: { label: 'Shrink', onHost: hostOnlyJob(k, 'run'), run: () => act.run(k, 'run') } });
     // The same film or episode twice, as the last scan found (until the extras are removed).
     const dupes = n(scan?.duplicates), dd = last(l, 'dedupe'), scanned = last(l, 'scan');
     if (dupes && !(dd?.ok && scanned && dd.at > scanned.at)) {
@@ -126,7 +126,7 @@ export function todosFor(l: library.TidyLibrary, d: library.TidyUp, act: TidyAct
     if (withTdarr) out.push({ kind: k, title: `Making ${things(k, withTdarr)} smaller`, warn: away, shrink: true,
       sub: away ? "Tdarr isn't answering, so nothing is shrinking: it's paused on battery until this computer is plugged in, or stopped (start it from Home)"
         : [sh?.on[0]?.name, sh?.doneAt ? `all done in ${about(sh.doneAt - Date.now() / 1000)}` : ''].filter(Boolean).join(' · '),
-      go: { label: 'Apply smaller files', run: () => act.run(k, 'collect'), quiet: true } });
+      go: { label: 'Apply smaller files', onHost: hostOnlyJob(k, 'collect'), run: () => act.run(k, 'collect'), quiet: true } });
   } else if (k === 'books') {
     const rv = last(l, 'review');
     // Before the review's list is read (it is, on the Books tab), its count says how many.
@@ -136,7 +136,7 @@ export function todosFor(l: library.TidyLibrary, d: library.TidyUp, act: TidyAct
     if (l.noCalibre) {
       const many = n(l.loose);
       if (many) out.push({ kind: k, title: `Make a Calibre library from your ${things(k, many)}`, sub: '',
-        go: { label: 'Make it…', run: () => act.ask({ title: `Make a Calibre library from ${things(k, many)}?`, action: 'Make it',
+        go: { label: 'Make it…', onHost: hostOnlyJob('books', 'build'), run: () => act.ask({ title: `Make a Calibre library from ${things(k, many)}?`, action: 'Make it',
           lead: `Calibre adds each book with the details and cover beside it. Calibre-Web is paused meanwhile. Nothing is deleted: your books' folders move to "${l.folder.split(/[\\/]/).pop()} (before Calibre)" beside it, and stay there until you've looked.`,
           steps: ['Their folders move aside, on the same drive', 'Calibre adds each one as a book, its formats together', 'Every book is counted in before it says done'],
           go: () => act.run('books', 'build', [], true) }) } });
@@ -148,7 +148,7 @@ export function todosFor(l: library.TidyLibrary, d: library.TidyUp, act: TidyAct
     else if (many && !reviewApplied(l)) out.push({ kind: k, title: `${things(k, many)} could look tidier`, sub: changing.length ? changing.slice(0, 2).join(', ') + (changing.length > 2 ? `, and ${changing.length - 2} more` : '') : '', go: { label: 'Look…', run: () => act.review() } });
   } else if (k === 'audiobooks') {
     if (!scan) out.push({ kind: k, title: 'Look at your audiobooks first', sub: '', go: { label: 'Scan', run: () => act.run('audiobooks', 'scan') } });
-    else if (n(scan.books)) out.push({ kind: k, title: `Merge ${things(k, n(scan.books))}`, sub: `${count(n(scan.files), 'file')} into one .m4b each, with chapters and one cover`, gain: n(scan.saving), go: { label: 'Merge', run: () => act.run('audiobooks', 'run') } });
+    else if (n(scan.books)) out.push({ kind: k, title: `Merge ${things(k, n(scan.books))}`, sub: `${count(n(scan.files), 'file')} into one .m4b each, with chapters and one cover`, gain: n(scan.saving), go: { label: 'Merge', onHost: hostOnlyJob('audiobooks', 'run'), run: () => act.run('audiobooks', 'run') } });
     // Nothing split: said with how many are whole, rather than a bare nought.
     else if (n(scan.whole)) out.push({ kind: k, title: `All ${things(k, n(scan.whole))} are one file each`, sub: 'Nothing to merge' });
     // Matching through Audiobookshelf, where it's set up (its podcasts are looked at): offered until the first match,

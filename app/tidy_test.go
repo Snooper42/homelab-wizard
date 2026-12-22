@@ -487,6 +487,19 @@ func TestTidySetInbox(t *testing.T) {
 		title = o.Title
 		return "/picked", nil
 	}
+	// Add BIOS files…: what was picked stays on this side; the page runs the job with a word for it, never a path.
+	if _, err := tidyArgs("games", "bios", []string{"chosen", "--apply"}, false); err == nil {
+		t.Error("BIOS files added from nothing picked")
+	}
+	if ok, err := a.TidyChooseBios(false); err != nil || !ok || title != "Choose a folder with BIOS files in it" {
+		t.Errorf("BIOS picker: %v %v %q", ok, err, title)
+	}
+	if got, err := tidyArgs("games", "bios", []string{"chosen", "--apply"}, false); err != nil || strings.Join(got, " ") != "media games bios /picked --apply --events json" {
+		t.Errorf("BIOS from the folder picked: %v %v", got, err)
+	}
+	if got, err := tidyArgs("games", "bios", []string{"/etc", "--apply"}, false); err == nil {
+		t.Errorf("BIOS from a path of the page's: %v", got)
+	}
 	if p, err := a.TidyPickFolder(); err != nil || p != "/picked" || title != "Choose a folder for Library to watch" {
 		t.Errorf("picker: %q %v %q", p, err, title)
 	}

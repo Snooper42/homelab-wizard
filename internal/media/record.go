@@ -45,6 +45,11 @@ type Record struct {
 	InboxSeen string `json:"inboxSeen,omitempty"`
 	// DuplicatiPaused: the media lock paused Duplicati, so it resumes it.
 	DuplicatiPaused bool `json:"duplicatiPaused,omitempty"`
+	// RommOwed: games changed places since RomM last looked, so it is asked
+	// to look again, now or at the agent's next turn. RommRefused: it no
+	// longer takes the token, and is not asked again until it's connected anew.
+	RommOwed    bool `json:"rommOwed,omitempty"`
+	RommRefused bool `json:"rommRefused,omitempty"`
 	// TdarrUsed is when a job last needed Tdarr: it rests only once that is
 	// a while ago. TdarrResting: Tidy Up stopped it (data/stopped.json says
 	// "tidy"), to start it again for a job. TdarrLeftUp: someone started it
@@ -291,6 +296,21 @@ func Describe(kind string, run Run) (text, sub string) {
 			return "", ""
 		}
 		return "Comics put back", plural(num(res["restored"]), "comic") + " where they were"
+	case "games file":
+		if num(res["filed"]) == 0 {
+			return "", ""
+		}
+		return "Games filed for RomM", plural(num(res["filed"]), "game") + " · Undo puts them back"
+	case "games undo":
+		if num(res["restored"]) == 0 {
+			return "", ""
+		}
+		return "Games put back", plural(num(res["restored"]), "game") + " where they were"
+	case "games bios":
+		if num(res["added"]) == 0 {
+			return "", ""
+		}
+		return "BIOS files added", plural(num(res["added"]), "file")
 	case "audiobooks undo":
 		if num(res["restored"]) == 0 {
 			return "", ""
@@ -340,7 +360,7 @@ func Describe(kind string, run Run) (text, sub string) {
 
 func title(kind string) string {
 	return map[string]string{"music": "Music", "books": "Books", "movies": "Movies", "tv": "TV", "audiobooks": "Audiobooks",
-		"comics": "Comics", "inbox": "Inbox", "scrubber": "Scrubber", "podcasts": "Podcasts"}[kind]
+		"comics": "Comics", "games": "Games", "inbox": "Inbox", "scrubber": "Scrubber", "podcasts": "Podcasts"}[kind]
 }
 
 func num(v any) int64 {

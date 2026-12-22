@@ -67,7 +67,7 @@ export function BooksPage({ l, d, job, act, rows, look, listing, applied, review
           {applied
             ? line(`Applied ${ago(last(l, 'apply')!.at)}`, 'the books in it were changed', hostOnlyJob('books', 'undo') ? <OnHost what="Undo the last apply" /> : <Go label="Undo the last apply" job={job} onClick={undo} />)
             : line('The review', review.length ? `${changing.length} of ${review.length - held} to change${held ? ` · ${held} left alone, ${held === 1 ? 'it looks' : 'they look'} misfiled` : ''}` : 'every book already looks tidy',
-              !!changing.length && <Go primary label={`Apply to ${count(changing.length, 'book')}…`} job={job} onClick={apply} />)}
+              !!changing.length && (hostOnlyJob('books', 'apply') ? <OnHost /> : <Go primary label={`Apply to ${count(changing.length, 'book')}…`} job={job} onClick={apply} />))}
           {!applied && !!review.length && (
             <section class="setgroup tidychanges">
               <div class="setbox"><Rows kind="tidybooks">{review.map((b) => <BookRow key={b.id} b={b} on={!b.held && !skip.has(b.id)} toggle={() => toggle(b.id)} cover={act.cover} />)}</Rows></div>

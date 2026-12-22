@@ -61,6 +61,10 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Price rises sooner:** a yearly or quarterly subscription's new price is said after one charge, and one that Wallos has at another price can be updated from there.
 - **What's on your cards already:** beside *Bills left*, Finances shows what cards owe that this paycheck doesn't pay, and what would be left with it paid.
 - **Pending charges from your bank:** Transactions shows them at the top, and a card's count in what it owes. Each joins your transactions by itself once it posts.
+- **Games kept by series show one by one in RomM:** Library › Games says how many there are to file. **Preview** lists what goes where, **File** lifts each game out of folders like *Mario* into its console's folder, and **Undo** puts them back. In Terminal: `homelab media games`.
+- **RomM shows filed games by itself:** *Connect RomM* in Library › Games asks once, on RomM's own page, for leave to start a scan. After that, filing, Undo and new BIOS files each have RomM look again. In Terminal: `homelab media games connect`.
+- **Which consoles have their BIOS files:** Library › Games › Platforms says *BIOS complete* or *BIOS missing* by console, and **Add BIOS files** copies the ones RomM knows from a zip or folder you pick.
+- **Switch updates and DLC go with their game:** one from Downloads is filed inside its game's folder, so RomM shows one game, not two. One that arrives first waits for its game.
 - **What your investments are made of:** a bar of US and international stocks, bonds, cash and the rest, for the accounts you pick.
 - **Extra on a debt, tried first:** *Try a change* sets highest rate first beside smallest balance first, each with when you'd be debt-free and the interest saved.
 - **Taxes, HSA and FSA:** tag a transaction with a click; Reports adds each year up and exports it as a spreadsheet.
@@ -174,6 +178,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Finish setting up says how many are left:** on a phone's Status, the card reads *8 left* instead of *2 of 10 done · 8 left*, as the iPhone's *8 steps left*.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
 - **Accounts and the year ahead read better on a phone:** names stay whole, and each month's figures say what they are.
+- **Library's big jobs start at the Mac only.** Shrinking, the music swap, a batch of book fixes and filing everything that waits say *Only on the Mac* on a phone, a browser or another computer. Those still look, name and file one download, and stop a job.
 - **To review starts with what needs it most:** a charge well over its usual (which it says), then one with no category, with **Edit** to split it.
 - **Each Finances page has its name at the top,** as Library's do, and one button hides the amounts, at the top right.
 - **Investments is one line you choose:** all your accounts, or any one, two or more together, over a month to all of it, with the positions in them under it, the largest first.

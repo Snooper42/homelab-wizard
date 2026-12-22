@@ -74,6 +74,12 @@ def roms():
     return p if p and p.is_dir() else None
 
 
+def slug_of(folder):
+    """RomM's platform for a folder's name, by any name RomM reads as it; one not in PLATFORMS as it is."""
+    name = folder.casefold()
+    return next((slug for slug, (_, others) in PLATFORMS.items() if name == slug or name in others), name)
+
+
 def platform_dir(slug):
     """The platform's folder: the one there already, by any name RomM reads as it, else a new one by RomM's own."""
     have = {p.name.casefold(): p for p in roms().iterdir() if p.is_dir()}

@@ -12,7 +12,7 @@ const titles: Record<string, string> = {
   'movies scan': 'Scanning your films', 'movies run': 'Handing films to Tdarr', 'movies collect': "Collecting Tdarr's work",
   'tv scan': 'Scanning your TV', 'movies dedupe': 'Removing the extra copies', 'movies leftovers': 'Keeping the originals', 'tv leftovers': 'Keeping the originals', 'trash restore': 'Putting it back', 'movies posters': 'Asking Jellyfin for posters', 'tv posters': 'Asking Jellyfin for posters', 'tv dedupe': 'Removing the extra copies', 'tv run': 'Handing episodes to Tdarr', 'tv collect': "Collecting Tdarr's work",
   'audiobooks scan': 'Scanning your audiobooks', 'audiobooks run': 'Merging your audiobooks', 'audiobooks match': 'Matching your audiobooks', 'audiobooks undo': 'Putting the books back',
-  'comics scan': 'Checking your comics against Comic Vine', 'comics file': 'Filing your comics', 'comics undo': 'Putting the comics back', 'podcasts tend': 'Catching up the podcasts', 'podcasts status': 'Looking at the podcasts',
+  'comics scan': 'Checking your comics against Comic Vine', 'comics file': 'Filing your comics', 'comics undo': 'Putting the comics back', 'games scan': 'Checking your games', 'games file': 'Filing your games', 'games undo': 'Putting the games back', 'games bios': 'Adding BIOS files', 'podcasts tend': 'Catching up the podcasts', 'podcasts status': 'Looking at the podcasts',
   'inbox scan': 'Checking Downloads', 'scrubber scan': 'Sweeping up leftovers', 'music delete-backup': 'Removing the old backup', 'install ffmpeg': 'Getting ffmpeg', 'tdarr setup': 'Setting up Tdarr', 'arr apply': 'Handing the downloads over',
 };
 /** A job's name in words, never its command ("free-space"): for its panel, the lock's card, and one that stopped part-way. */
@@ -66,7 +66,7 @@ export const LIBRARIES = ['music', 'movies', 'tv', 'books', 'audiobooks', 'comic
 /** The libraries this homelab has, less those hidden: every one, but a Mac older than this window (one the mirror draws)
  * sends five, without comics. */
 export const present = (d: library.TidyUp | null) => LIBRARIES.filter((k) => !d || d.libraries.some((l) => l.kind === k && !l.hidden));
-/** Library's sections: the libraries, then Games (RomM's ROMs) and Podcasts (Audiobookshelf's), read only, not engines' libraries. */
+/** Library's sections: the libraries, then Games (RomM's ROMs) and Podcasts (Audiobookshelf's), each its own kind. */
 export const SECTIONS = [...LIBRARIES, 'games', 'podcasts'] as const;
 /** Games' or Podcasts' folder as the Mac reads it: none from a Mac older than the section. */
 const extra = (d: library.TidyUp, k: string): { folder: string; found: boolean; notSetUp?: boolean; hidden?: boolean } | undefined =>
@@ -124,7 +124,7 @@ export const tabNow = (t: string): TidyTab => (t === 'inbox' ? 'overview' : t ==
 /** The library a job is about (Adding lyrics is never on TV): its own kind, or for Organize the
  * library it files into; the inbox's are Overview's. */
 export function mediaTypeOf(job: { kind: string; action: string; args?: string[] }): string {
-  if ((LIBRARIES as readonly string[]).includes(job.kind) || job.kind === 'podcasts') return job.kind;
+  if ((LIBRARIES as readonly string[]).includes(job.kind) || job.kind === 'podcasts' || job.kind === 'games') return job.kind;
   const into = job.args?.[0] || '';
   return job.kind === 'inbox' && job.action === 'organize' && (LIBRARIES as readonly string[]).includes(into) ? into : 'inbox';
 }

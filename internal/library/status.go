@@ -1,6 +1,6 @@
 // Where each library stands beyond its folder: never set up, hidden from Library, or busy with
-// work that must stay in sight; Games, RomM's ROMs, and Podcasts, Audiobookshelf's downloads, read
-// and never written.
+// work that must stay in sight; Games, RomM's ROMs, and Podcasts, Audiobookshelf's downloads, only
+// counted here.
 
 package library
 
@@ -17,8 +17,8 @@ import (
 )
 
 // Games is Library's seventh section: RomM's library (${MEDIA_ROOT}/games, RomM's Structure A:
-// roms/{platform}/, bios/{platform}/). It is not one of media.Kinds: no engine, Preflight or
-// storage care walks it, and Library only counts what is there.
+// roms/{platform}/, bios/{platform}/). It is not one of media.Kinds: Preflight and storage care
+// don't walk it. Library counts what is there, and its own engine files it (homelab media games).
 const Games = "games"
 
 // Podcasts is Library's eighth section: Audiobookshelf's podcasts folder (${MEDIA_ROOT}/podcasts,
@@ -30,7 +30,7 @@ const Podcasts = "podcasts"
 func Sections() []string { return append(slices.Clone(media.Kinds), Games, Podcasts) }
 
 // TidyGames is the games' folder as Library reads it: whether it is there, and each platform
-// under roms/ with how many games it holds. Nothing in it is ever moved, renamed or opened.
+// under roms/ with how many games it holds. Reading it moves nothing; homelab media games files it.
 type TidyGames struct {
 	Folder    string         `json:"folder"`
 	Found     bool           `json:"found"`
@@ -41,6 +41,12 @@ type TidyGames struct {
 	Games int `json:"games"`
 	// Size is the whole folder's as last measured (media.RefreshSizes), as a library's is.
 	Size int64 `json:"size,omitempty"`
+	// Last is Games' engine's last run of each action (scan, file, undo), as a library's is.
+	Last map[string]media.Run `json:"last,omitempty"`
+	// Romm is whether RomM looks again by itself once games are filed: "on",
+	// "off" (never connected), or "again" (it stopped taking the connection).
+	// None without RomM.
+	Romm string `json:"romm,omitempty"`
 }
 
 // TidyPlatform is one folder under roms/ (RomM's platform slug, "snes", "ps") and its games.

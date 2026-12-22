@@ -439,7 +439,11 @@ func hostOnlyJob(args []json.RawMessage) bool {
 	if len(args) < 2 || json.Unmarshal(args[0], &kind) != nil || json.Unmarshal(args[1], &action) != nil {
 		return false
 	}
-	return companion.IsHostOnlyJob(kind, action)
+	var rest []string
+	if len(args) > 2 {
+		_ = json.Unmarshal(args[2], &rest)
+	}
+	return companion.IsHostOnlyJob(kind, action, rest...)
 }
 
 // answer reads the host's answer to a call.

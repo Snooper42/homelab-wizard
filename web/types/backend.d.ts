@@ -1284,6 +1284,8 @@ declare namespace library {
     platforms: library.TidyPlatform[];
     games: number;
     size?: number;
+    last?: Record<string, media.Run>;
+    romm?: string;
   }
   interface TidyGenre {
     name: string;
@@ -1996,7 +1998,9 @@ interface Backend {
     TailnetDevices(): Promise<tailnet.Device[]>;
     TestSetting(arg1: string): Promise<setup.Result>;
     TidyArtwork(arg1: string): Promise<string[]>;
+    TidyChooseBios(arg1: boolean): Promise<boolean>;
     TidyChooseFiles(): Promise<app.TidyStaged[]>;
+    TidyConnectRomm(): Promise<library.TidyUp>;
     TidyCover(arg1: number, arg2: string): Promise<string>;
     TidyDrives(): Promise<library.TidyDriveChoice[]>;
     TidyFindAlbums(arg1: string, arg2: string): Promise<media.Album[]>;
