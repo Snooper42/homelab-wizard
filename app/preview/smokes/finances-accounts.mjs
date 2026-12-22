@@ -387,7 +387,7 @@ export const financesAccountsSmokes = [
     await page.waitForSelector('#finSheet .brandsearch:focus', { timeout: 5000 });
     // Brokers first, then the banks.
     const first = await page.$$eval('#finSheet .brandgrid button > span:not(.fmark)', (bs) => bs.slice(0, 3).map((b) => b.textContent));
-    if (first.join() !== 'Acorns,Ameriprise,Betterment') throw new Error(`the first brokers: ${first}`);
+    if (first.join() !== 'Acorns,American Funds,Ameriprise') throw new Error(`the first brokers: ${first}`);
     await page.click('#finSheet button:text-is("Change")');
     await page.waitForSelector('#finSheet button.kindrow:has(strong:text-is("Checking"))', { timeout: 5000 });
     // Nothing typed: one Cancel closes.

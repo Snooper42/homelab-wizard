@@ -234,8 +234,11 @@ const brands = Object.entries(web.brands).map(([key, b]) => {
   const bg = sixDigits(b.bg), ink = sixDigits(b.ink);
   if (!hex.test(bg) || !hex.test(ink)) throw new Error(`${key}: a colour that isn't #rrggbb`);
   const o = { key, name: b.name, bg, ink, kind: b.kind || '' };
-  if (b.path) o.path = written(normalize(b.path));
-  else if (b.letters) o.letters = b.letters;
+  // One drawn in several colours for the computer keeps its one-colour mark here, or its first letters.
+  const { path, letters } = b.art ? b.plain ?? b : b;
+  if (path) o.path = written(normalize(path));
+  else if (letters) o.letters = letters;
+  else if (b.art) o.letters = b.name.split(/[^A-Za-z0-9]+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
   else throw new Error(`${key}: neither a path nor letters`);
   return o;
 });
