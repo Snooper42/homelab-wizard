@@ -151,8 +151,7 @@ export function InvestmentsWidget({ v, read, state = {}, keep, add, find, trades
         <div><div class="fx-caption">This month</div><div class="fx-investfig"><Amount value={month} form="full" sign tone="auto" /></div><div class="fx-sub">{amountsHidden() ? '' : share(month, before) + ' '}since {dayShort(first)}</div></div>
       </div>
       <InvestTrend v={v} accounts={on} />
-      </div></div>
-      <Mix plan={v.plan} accounts={on} />
+      </div><Mix plan={v.plan} accounts={on} /></div>
       {!!lines.length && <>
         <div class="fx-holdhead"><h3>Positions</h3>
           <select class="fx-payorder" aria-label="Order" value={order} onChange={(e) => setOrder((e.target as HTMLSelectElement).value as typeof order)}><option value="worth">Largest first</option><option value="gain">Best gain first</option><option value="name">By name</option></select></div>

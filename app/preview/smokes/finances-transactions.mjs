@@ -773,8 +773,10 @@ export const financesTransactionsSmokes = [
     await page.waitForSelector('.fx-txday li:has-text("Costco")', { timeout: 5000 });
     if (await page.$('.fx-txday li button, #finRoot .toolbar button, .fx-budgets .fx-actions button, .fx-transactions .fx-actions button')) throw new Error('a phone allowed only to look can add or open a transaction, or edit budgets or categories');
     // A budget only shows its transactions (the list filtered to it), and nothing is saved.
+    await finTab(page, 'Budgets', { timeout: 5000 });
+    if (await page.$('.fx-budgets button:text-is("Edit budgets")')) throw new Error('a phone allowed only to look can edit the budgets');
     await page.click('.fx-budgets li:has(.grow > strong:text-is("Food")) button');
-    if ((await page.inputValue('.fx-txfilters select[aria-label="Category"]')) !== 'Food') throw new Error('a budget did not show its transactions');
+    await page.waitForFunction(() => document.querySelector('.fx-txfilters select[aria-label="Category"]')?.value === 'Food', null, { timeout: 5000 });
     if (await page.evaluate(() => window.__MOCK.financesSaved?.length || window.__MOCK.ledgerSaved?.length)) throw new Error('a phone allowed only to look saved something');
   } },
   { name: 'Finances: no transactions yet says how to add one', screen: 'finances', mock: { ledger: null }, run: async (page) => {

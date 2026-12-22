@@ -266,6 +266,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **A restore from Proton Drive on a new Mac gets whole files:** `homelab rebuild` and the restore test first download each backup file Proton Drive (or any cloud drive) still keeps online only, and say how many, so Duplicati never reads a placeholder; a drive that doesn't hand one over stops it with what to do.
 - **Connect apps sends Seerr's requests to Sonarr and Radarr again:** a Seerr that already had them, set up by hand or by an older homelab, refused the correction (*request/body/id is read-only*), so both steps failed. A step an app turns down now says what the app said, in its own words, not the address it was sent to and its raw reply.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- A phone allowed only to look at Finances opens *Budgets*; it stayed on the Dashboard.
 - **The phone's Finances kept its menus hidden:** *Manage*, *Match* and *Reserve each paycheck* show there now.
 - **Logos in Finances are sharp and fill their circle:** they are kept larger, the empty margin some came with is cut off, and a shop the logo service didn't know the first time is asked for once more.
 - **slskd's folder isn't something to tidy:** `soulseek` no longer stands in Library's *Needs you*. Each album in slskd's, DroppedNeedle's and qBittorrent's folders is filed by itself, so one that needs you holds up no other, and the folders themselves stay.
