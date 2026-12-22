@@ -313,6 +313,17 @@ export const financesAccountsSmokes = [
     await page.waitForSelector('.fx-owelist li:has-text("Amex Gold"):has-text("$0.00")', { timeout: 5000 });
     if (await page.isVisible('.fx-ownlist li:has-text("Amex Gold")')) throw new Error('a card paid off is listed as owned');
   } },
+  // What the form doesn't show stays: a new name once threw away the account's balance over time and its bank's link.
+  { name: 'Finances: an account renamed keeps its history and its bank', screen: 'finances',
+    mock: { finances: { ...finances, plan: { ...finances.plan, accounts: finances.plan.accounts.map((a) => (a.id === 'carloan' ? { ...a, updated: '2026-10-28', history: [{ date: '2026-09-01', amount: 100 }, { date: '2026-10-28', amount: a.balance }], simplefin: 'ACT-9' } : a)) } } }, run: async (page) => {
+    await finTab(page, 'Net worth', { timeout: 5000 });
+    await acctForm(page, '#finRoot .fx-owelist .rowopen:has(strong:text-is("Toyota Financial"))');
+    await page.fill('#finSheet label:has-text("Name") input', 'The RAV4');
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const loan = await page.evaluate(() => window.__MOCK.financesSaved?.[0]?.accounts.find((a) => a.id === 'carloan'));
+    if (loan?.name !== 'The RAV4' || loan.history?.length !== 2 || loan.simplefin !== 'ACT-9' || loan.updated !== '2026-10-28') throw new Error(`saved ${JSON.stringify(loan)}`);
+  } },
   { name: 'Finances: a loan keeps its interest rate', screen: 'finances', run: async (page) => {
     await finTab(page, 'Net worth', { timeout: 5000 });
     await acctForm(page, '#finRoot .fx-owelist .rowopen:has(strong:text-is("Toyota Financial"))');
