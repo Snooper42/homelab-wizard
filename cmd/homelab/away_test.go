@@ -19,6 +19,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/cli/domaincmd"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
+	"github.com/Snooper42/homelab-wizard/internal/domain"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
@@ -29,6 +30,7 @@ type fakeTunnel struct {
 	ingress []map[string]any
 	dns     map[string]string // name -> CNAME target
 	other   map[string]string // name -> an A record's address, not the homelab's
+	byHand  map[string]bool   // names in dns the household made itself, with no comment
 }
 
 func newFakeTunnel(t *testing.T) *fakeTunnel {
@@ -54,7 +56,11 @@ func newFakeTunnel(t *testing.T) *fakeTunnel {
 			name := r.URL.Query().Get("name")
 			switch {
 			case f.dns[name] != "":
-				ok([]map[string]any{{"id": name, "type": "CNAME", "content": f.dns[name], "proxied": true}})
+				rec := map[string]any{"id": name, "type": "CNAME", "content": f.dns[name], "proxied": true}
+				if !f.byHand[name] {
+					rec["comment"] = domain.Comment
+				}
+				ok([]map[string]any{rec})
 			case f.other[name] != "":
 				ok([]map[string]any{{"id": "own-" + name, "type": "A", "content": f.other[name]}})
 			default:
@@ -146,6 +152,29 @@ func TestAwayOffKeepsAnAppHomeOnly(t *testing.T) {
 	}
 	if out, code = homelabCmd(t, root, "", "away", "maybe", "vaultwarden"); code == 0 || !strings.Contains(out, "usage: homelab away on|off") {
 		t.Errorf("a wrong word (exit %d):\n%s", code, out)
+	}
+}
+
+// A name the household gave to something else in Cloudflare is never written
+// over: turning the app on says so, and neither the record nor the tunnel
+// changes. Set up the domain says the same.
+func TestAwayLeavesAHandMadeRecordAlone(t *testing.T) {
+	clitest.FakeDocker(t, []docker.FakeContainer{
+		{Name: "homelab_security-vaultwarden-1", Image: "vaultwarden/server", Running: true, Project: "homelab_security", Service: "vaultwarden"},
+	})
+	f := newFakeTunnel(t)
+	f.ingress = []map[string]any{{"service": "http_status:404"}}
+	f.dns["passwords.example.test"] = "vault.example.net"
+	f.byHand = map[string]bool{"passwords.example.test": true}
+	token := base64.StdEncoding.EncodeToString([]byte(`{"a":"acct","t":"tun-1","s":"c2VjcmV0"}`))
+	root, _ := clitest.RepoCopy(t, "TUNNEL_TOKEN="+token, "CLOUDFLARE_API_TOKEN=cf-token", "HOMELAB_DOMAIN=example.test")
+
+	out, code := homelabCmd(t, root, "", "away", "on", "vaultwarden")
+	if code != 0 || !strings.Contains(out, "passwords.example.test points at vault.example.net: left as it is") || strings.Contains(out, "opens away from home at") {
+		t.Errorf("away on (exit %d):\n%s", code, out)
+	}
+	if f.dns["passwords.example.test"] != "vault.example.net" || len(f.public()) != 0 {
+		t.Errorf("dns %v, tunnel %v", f.dns, f.public())
 	}
 }
 

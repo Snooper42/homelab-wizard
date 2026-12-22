@@ -28,7 +28,7 @@ export function Started({ started, also = [], open, close }: { started: api.Star
         ))}</ul>
       )}
       <div class="readyacts">
-        {one?.url && <button type="button" class="primary" onClick={() => open(one.url!)}>Open {one.name}</button>}
+        {one?.url && <button type="button" class="primary" onClick={() => open(one.url!)}>Open</button>}
         <button type="button" id="installClose" class={one?.url ? 'btn' : 'primary'} onClick={close}>Done</button>
       </div>
     </div>
