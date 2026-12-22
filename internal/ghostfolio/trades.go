@@ -332,6 +332,39 @@ func paidFor(acts []gfActivity, id, symbol, code string) (paid float64, ok bool)
 	return cents(paid), ok
 }
 
+// putInto is what went into an account's holdings less what came out of
+// them: buys, less sales, dividends and interest, each with its fee. With
+// the account's cash it is the money put in, however a sale or a dividend
+// is kept (as cash, bought with again, or taken out). ok is false when one
+// is in another currency than code, or of a kind that is no money moved.
+func putInto(acts []gfActivity, id, code string) (put float64, ok bool) {
+	for _, x := range acts {
+		if x.AccountID != id {
+			continue
+		}
+		prof, cur := x.Profile, x.Currency
+		if prof == nil {
+			prof = x.Old
+		}
+		if cur == "" && prof != nil {
+			cur = prof.Currency
+		}
+		if code != "" && cur != "" && !strings.EqualFold(cur, code) {
+			return 0, false
+		}
+		amount := float64(x.Quantity) * float64(x.UnitPrice)
+		switch x.Type {
+		case "BUY", "FEE":
+			put += amount + float64(x.Fee)
+		case "SELL", "DIVIDEND", "INTEREST":
+			put -= amount - float64(x.Fee)
+		default:
+			return 0, false
+		}
+	}
+	return put, true
+}
+
 // trades signs in and lists the buys and sales Ghostfolio keeps in the
 // plan's account (of symbol, when one is given), the newest first, with
 // the session and Ghostfolio's id for the account.

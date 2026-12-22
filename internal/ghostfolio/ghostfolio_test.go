@@ -155,6 +155,14 @@ func TestWorthIsWhatTheRowsAddUpTo(t *testing.T) {
 	if got[0].Value != 1225 || len(got[0].Holdings) != 2 {
 		t.Errorf("Roth IRA is worth %v with %+v, want 1225", got[0].Value, got[0].Holdings)
 	}
+	// What went in is what was paid and the cash, whatever the holdings are worth; a list cut short says nothing.
+	if got[0].PaidIn == nil || *got[0].PaidIn != 1075 {
+		t.Errorf("paid in %v, want 1075", got[0].PaidIn)
+	}
+	f.NoActivities = true
+	if got, err := ghostfolio.Investments(ctx, map[string]string{"GHOSTFOLIO_SECURITY_TOKEN": ghostfoliotest.Token}); err != nil || got[0].PaidIn != nil {
+		t.Errorf("with its buys and sales unread, paid in was guessed: %+v, %v", got, err)
+	}
 }
 
 // A buy or a sale typed wrong is listed under its holding, changed, or

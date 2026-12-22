@@ -45,6 +45,9 @@ type Invested struct {
 	Value    float64   `json:"value"`
 	Currency string    `json:"currency,omitempty"`
 	Holdings []Holding `json:"holdings"`
+	// PaidIn is what has gone into it less what came out, by its buys and
+	// sales and its cash: nil when those could not all be read.
+	PaidIn *float64 `json:"paidIn,omitempty"`
 }
 
 // TooMuch is how many times what was paid a holding's worth on a day can
@@ -168,8 +171,8 @@ func TakeHoldings(p Plan, found []Invested, now time.Time) (Plan, []string) {
 		}
 		a.Balance, a.Updated = cents(f.Value), today
 		// Not on a day a worth is in doubt: the cash left over would be too.
-		if trusted {
-			a.PaidIn = putPoint(append([]Point(nil), a.PaidIn...), Point{today, a.paidIn()})
+		if trusted && f.PaidIn != nil {
+			a.PaidIn = putPoint(append([]Point(nil), a.PaidIn...), Point{today, cents(*f.PaidIn)})
 		}
 	}
 	for j := range p.Accounts {
@@ -179,17 +182,6 @@ func TakeHoldings(p Plan, found []Invested, now time.Time) (Plan, []string) {
 	}
 	p.HoldingsRead = now.Format(time.RFC3339)
 	return p, left
-}
-
-// paidIn is what has been paid into an account that Ghostfolio reads:
-// what its holdings cost, and the cash beside them.
-func (a Account) paidIn() float64 {
-	cash, cost := a.Balance, 0.0
-	for _, h := range a.Holdings {
-		cash -= h.Value
-		cost += h.Paid
-	}
-	return cents(cost + math.Max(cash, 0))
 }
 
 // putPoint puts a day's amount in a history in order, in place of what
