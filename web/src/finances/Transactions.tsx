@@ -13,7 +13,7 @@ import { joined, type Pair, pairs, suggestLinks, withLearned } from './importDat
 import { categoryHue } from './hues';
 import { BudgetsWidget } from './widgets/Budgets';
 import { ThisMonthWidget } from './widgets/ThisMonth';
-import { balanceAfter, inHome, pastPeriods, runsFrom } from './model';
+import { balanceAfter, inHome, pastPeriods, rateOf, runsFrom } from './model';
 import { allPayments, dayLong, dayShort, type Lookup, money, moneyIn, monthName, owed, plural } from './money';
 import { tagsOf } from './reportData';
 import { showUndo } from '../status/UndoNote';
@@ -155,6 +155,24 @@ function ToCheckBar({ v, L, ledger, save }: { v: finance.View; L: Lookup; ledger
       {open && <PairsWidget L={L} ledger={ledger} save={save} />}
       {open && <LinksWidget v={v} L={L} ledger={ledger} save={save} />}
     </>
+  );
+}
+
+/** What the bank still shows as pending, above the days: seen, never edited or counted, as each comes in by itself once posted. */
+function PendingDay({ v, L, account }: { v: finance.View; L: Lookup; account: string }) {
+  const [more, setMore] = useState(false);
+  const rows = (v.plan.accounts || []).filter((a) => !account || a.id === account).flatMap((a) => (a.unposted || []).map((u) => ({ a, u }))).sort((x, y) => y.u.date.localeCompare(x.u.date));
+  if (!rows.length) return null;
+  const few = 5;
+  return (
+    <section class="fx-txday fx-txpending" aria-label="Pending">
+      <h3><span>Pending</span><span class="fx-txdaysum"><Amount value={rows.reduce((n, { a, u }) => n + u.amount * rateOf(v.plan, a), 0)} sign form="full" /><span class="fx-hidden"> not posted yet</span></span></h3>
+      <Rows kind="fx-rows">
+        {(more ? rows : rows.slice(0, few)).map(({ a, u }, i) => <Row key={a.id + i} lead={<span class="fx-txlead"><TxMark t={{ id: '', account: a.id, date: u.date, amount: u.amount, payee: u.payee } as finance.Transaction} categories={v.categories} /></span>}
+          title={u.payee || 'Pending'} sub={<>{dayShort(u.date)} · {L.account[a.id]?.name || a.name}</>} when={<Amount value={u.amount} sign={u.amount > 0} form="full" currency={a.currency} />} whenPlain />)}
+      </Rows>
+      {rows.length > few && !more && <p class="fx-txmore"><button type="button" class="small" onClick={() => setMore(true)}>Show {rows.length - few} more</button></p>}
+    </section>
   );
 }
 
@@ -472,6 +490,7 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
             {shown.some((t) => t.payment && L.payment[t.payment]) && <span class="fx-txcol fx-txcol-link" aria-hidden="true">Linked to</span>}
           </div>}
           {!byDay && !!shown.length && <Rows kind="fx-rows fx-txflat">{list.slice(0, upTo).map((t) => rowOf(t, true))}</Rows>}
+          {byDay && !sort.up && !picking && !(q || category || month || way || tag || bare) && <PendingDay v={v} L={L} account={account} />}
           {byDay && days.map((d, i) => (<Fragment key={d.date}>
             {/* Track from: the rows before it are kept and listed, never counted. */}
             {!!v.plan.trackFrom && !sort.up && d.date < v.plan.trackFrom && (i === 0 || days[i - 1].date >= v.plan.trackFrom) &&

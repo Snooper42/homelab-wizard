@@ -132,7 +132,11 @@ func TestFetchReadsAccountsBalancesAndPostedTransactions(t *testing.T) {
 	if a.ID != "ACT-1" || a.Name != "Everyday Checking" || a.Bank != "Example Bank" || a.Balance != 1520.07 || a.BalanceDate != "2025-12-04" {
 		t.Errorf("checking %+v", a)
 	}
-	// Posted ones only, oldest first; the pending one comes again once posted.
+	// The pending one is apart, on the day it was made: it comes again once posted, with an ID of its own.
+	if len(a.Pending) != 1 || a.Pending[0].Amount != -4 || a.Pending[0].Date != "2025-12-04" || !a.Pending[0].Pending || a.Pending[0].Payee != "PENDING THING" {
+		t.Errorf("pending %+v", a.Pending)
+	}
+	// Posted ones only, oldest first.
 	if len(a.Transactions) != 2 || a.Transactions[0].ID != "T1" || a.Transactions[1].ID != "T2" {
 		t.Fatalf("transactions %+v", a.Transactions)
 	}

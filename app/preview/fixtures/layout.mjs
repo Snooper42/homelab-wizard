@@ -1,7 +1,7 @@
 // The shared layout check (CLAUDE.md, the geometry check), and the screens it runs on.
 import { guides, hoursAgo } from './base.mjs';
 import { alertLogRich, firstSteps, setup, noEngineSteps, dnsOnMac, dnsReached, dnsUnreached, fillingDisks, host, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, notesAsked, notesNone, notesView, pastedRead, runningToo, status, upgrade, usageSeries, watchdog, withOwnStack } from './home.mjs';
-import { finances, insightLedger, ledger as ledgerData, reviewLedger } from './finances.mjs';
+import { finances, financesPending, insightLedger, ledger as ledgerData, reviewLedger } from './finances.mjs';
 import { openUpdateAllRunning, storeGuide, updateAllRunning, wiredLinks } from '../smokes/home-add.mjs';
 import { tidy, absMatched, absTidy, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, comicsNoTagger, comicsUnchecked, arrNeeds, mirrorTidyBusy, podsBehind, podsDown, podsUp, tidyAway } from './library.mjs';
 import { findApp, installSheet, newStack, pick, settingsPage, stackPage, toStacks, toStatusPart, webSettingsPage } from './steps.mjs';
@@ -347,6 +347,7 @@ const layoutScreens = [
   ['Finances › Dashboard, worth a look', 'finances', async (page) => { await page.waitForSelector('.fx-insights li', { timeout: 5000 }); }, { mock: { ledger: insightLedger } }],
   ['Finances › Dashboard, to review', 'finances', async (page) => { await page.waitForSelector('.fx-dash .fx-review li', { timeout: 5000 }); }, { mock: { ledger: reviewLedger } }],
   ['Finances › Dashboard, to review, a category\'s menu', 'finances', async (page) => { await page.click('.fx-dash .fx-review li:has-text("Venmo Sam") .fx-cattagbtn', { timeout: 5000 }); await page.waitForSelector('.fx-catmenu .fx-catalways', { timeout: 5000 }); }, { mock: { ledger: reviewLedger } }],
+  ['Finances › Transactions, pending', 'finances', async (page) => { await finTab(page, 'Transactions'); await page.waitForSelector('.fx-txpending li', { timeout: 5000 }); }, { mock: { finances: financesPending } }],
   ['Finances › Transactions, filtered', 'finances', async (page) => { await finTab(page, 'Transactions'); await page.fill('.fx-txsearch', 'groceries'); await page.selectOption('.fx-txfilters select[aria-label="In or out"]', 'out'); await page.waitForSelector('.fx-txchip', { timeout: 5000 }); }],
   ['Finances › Transactions, a transfer to check', 'finances', async (page) => { await finTab(page, 'Transactions'); await page.click('.fx-tocheck button:text-is("Review")', { timeout: 5000 }); await page.waitForSelector('.fx-pairs li', { timeout: 5000 }); }, { mock: { ledger: { ...ledgerData, transactions: [...ledgerData.transactions,
     { id: 'o1', date: '2026-10-28', account: 'chk', amount: -500, payee: 'TRANSFER TO SAVINGS' }, { id: 'i1', date: '2026-10-29', account: 'sav', amount: 500, payee: 'TRANSFER FROM CHECKING' }] } } }],
