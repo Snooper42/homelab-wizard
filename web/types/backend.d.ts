@@ -628,6 +628,7 @@ declare namespace docs {
     text?: string;
     id?: string;
     url?: string;
+    sso?: boolean;
   }
 }
 
