@@ -229,6 +229,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Finances' cards in a narrow window:** cards picked a third wide go two across, then one, as the window narrows, instead of staying three across with each name a letter a line.
 - **This Month on the Homelab app's Transactions reads the computer's month:** it took the phone's own date where the rest of Finances takes the computer's, said *-$0* when nothing had gone out, and showed three zeros on a month with nothing in it yet. Now it follows the computer's today, nothing out is $0, and an empty month says *Nothing yet this month.* At the largest text its heading no longer fills the screen.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **A computer removed from its Mac says to pair it again,** whichever notices first; now and then it said only that it mirrors no homelab.
 - **An export says when the photos aren't there:** `homelab export --photos` with the photos' drive unplugged now fails and says so, in the README too; it used to end well with *0 originals copied*.
 - Settings › Storage draws every drive the same way: one that is getting full keeps its colours for films, music and the rest, and says *Getting full* in yellow beside its name, in place of one thin yellow bar.
 - **One swipe, one page back, on a busy Mac too:** when the page it went back to was slow to draw, the rest of the same two-finger swipe could go back a second time.

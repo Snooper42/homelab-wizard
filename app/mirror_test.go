@@ -217,6 +217,30 @@ func TestAMirrorRemovedOnTheMacForgetsItsPairing(t *testing.T) {
 	}
 }
 
+// The stream of the Mac's changes may find the removal before any call does: a call after it says the same, and
+// forgetting the Mac here says only that none is paired.
+func TestARemovalTheStreamFindsSaysToPairAgain(t *testing.T) {
+	h := newTestHost(t, false)
+	a, _ := mirrorTestApp(t)
+	pairTestMirror(t, a, h, false, "")
+	c := hostMirror.get()
+	for _, p := range h.store.Phones() {
+		if _, err := h.store.Remove(p.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	a.followOnce(c)
+	if _, err := a.MirrorCall("Status", nil); err == nil || !strings.Contains(err.Error(), "Mac mini no longer knows this computer: pair it again") {
+		t.Errorf("after the stream found it: %v", err)
+	}
+	if err := a.MirrorForget(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.MirrorCall("Status", nil); err == nil || !strings.Contains(err.Error(), "mirrors no homelab") {
+		t.Errorf("after forgetting it here: %v", err)
+	}
+}
+
 // A wrong code says the Mac's reason and keeps nothing.
 func TestAWrongCodeKeepsNothing(t *testing.T) {
 	h := newTestHost(t, false)
