@@ -44,6 +44,30 @@ export const homeLooksSmokes = [
   // The sidebar (the owner, Dec 18): its right edge drags it wider or narrower, within bounds, kept after quitting (this
   // computer's, never .env), and a double-click puts the default back; Home's categories fold under Categories, kept too;
   // Settings stays at its foot, never scrolled away; each name on one line.
+  // The owner, Dec 21: "Media automation" was sliced in half above Settings.
+  { name: 'The sidebar: its list fades where more waits past an edge, and only there', screen: 'status', run: async (page) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const last = page.locator('#statusSide .sidemenulist button').last();
+    await last.waitFor({ timeout: 8000 });
+    const box = page.locator('nav > .navbody');
+    const is = async (more, why) => {
+      await page.waitForFunction((m) => (document.querySelector('nav > .navbody').dataset.more || '') === m, more, { timeout: 3000 }).catch(async () => { throw new Error(`${why}: fades "${await box.getAttribute('data-more')}", not "${more}"`); });
+      const mask = await box.evaluate((b) => getComputedStyle(b).maskImage);
+      if ((mask !== 'none') !== !!more) throw new Error(`${why}: the mask is ${mask}`);
+    };
+    await is('', 'all of it fits');
+    const [l, s] = [await last.boundingBox(), await page.locator('nav > button[data-screen="settings"]').boundingBox()];
+    if (l.y + l.height > s.y) throw new Error('the last category is under Settings at 1280×800');
+    await page.setViewportSize({ width: 1024, height: 560 });
+    await is('below', 'a short window');
+    await box.evaluate((b) => { b.scrollTop = 40; });
+    await is('above below', 'scrolled part way');
+    await box.evaluate((b) => { b.scrollTop = b.scrollHeight; });
+    await is('above', 'scrolled to the end');
+    // Folded away, everything fits again.
+    await page.click('#statusSide .sidefoldhead');
+    await is('', 'Categories folded');
+  } },
   { name: 'The sidebar: dragged wider and kept, a double-click resets it, Categories folds, Settings stays at the foot', screen: 'status', run: async (page) => {
     await page.setViewportSize({ width: 1024, height: 720 });
     await page.waitForSelector(homeRows, { timeout: 5000 });

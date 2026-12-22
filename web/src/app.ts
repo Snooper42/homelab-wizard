@@ -23,6 +23,7 @@ import { onTabChange, tabbed } from './tabs';
 import { nav, settle, Trail, type Place } from './history';
 import { mountShellNav, shellNavChanged } from './parts/Crumbs';
 import { mountSideGrip } from './parts/SideGrip';
+import { fadeMore } from './parts/sideFade';
 import { closeSheets } from './parts/Sheet';
 import { Swipe } from './swipe';
 
@@ -184,6 +185,8 @@ nav.label = (p: Place) => {
 { const k = document.getElementById('statusFindKey'); if (k) { k.textContent = isMac ? '⌘K' : 'Ctrl K'; k.onclick = () => openPalette(); } }
 // The sidebar's edge, to drag it wider or narrower (parts/SideGrip.ts).
 { const side = document.querySelector<HTMLElement>('nav[aria-label="Screens"]'), box = document.getElementById('sideGrip'); if (side && box) mountSideGrip(box, side); }
+// Its list fades where more waits past an edge, instead of a row cut in half (parts/sideFade.ts).
+{ const list = document.querySelector<HTMLElement>('nav[aria-label="Screens"] > .navbody'); if (list) fadeMore(list); }
 /** A small arrow at that edge for a moment: where Back or Forward went. */
 let hintGone: number | undefined;
 function swipeHint(way: 'back' | 'forward') {
