@@ -1260,6 +1260,8 @@ final class FinancesViewModel {
     var canSeePlan: Bool { level >= .view }
 
     /// Hide amounts in the plan: every device follows it.
+    /// Whether amounts are hidden now, by the plan or on this device: no figure, no sign, no up or down.
+    var amountsMasked: Bool { amountsHiddenByPlan || !amountsShown }
     var amountsHiddenByPlan: Bool { plan?.plan.hideAmounts ?? money?.hidden ?? false }
 
     func loadLedger() async {

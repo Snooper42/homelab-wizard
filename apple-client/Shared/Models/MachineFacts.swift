@@ -14,6 +14,9 @@ struct MachineFacts: Sendable, Equatable {
     let power: String
     /// It keeps itself awake while plugged in (KEEP_AWAKE).
     let keptAwake: Bool
+    /// The machine's memory and how much of it is in use, in bytes; 0 where the computer can't tell.
+    var memory: Int64 = 0
+    var memoryUsed: Int64 = 0
 
     static func from(_ v: JSONValue?) -> MachineFacts? {
         guard case .number(let total)? = v?["total"], total > 0, case .number(let free)? = v?["free"] else { return nil }
@@ -23,7 +26,12 @@ struct MachineFacts: Sendable, Equatable {
         }
         var power = ""
         if case .string(let s)? = v?["power"] { power = s }
-        return MachineFacts(free: Int64(free), total: Int64(total), low: flag("low"), power: power, keptAwake: flag("keptAwake"))
+        func bytes(_ key: String) -> Int64 {
+            if case .number(let n)? = v?[key], n > 0 { return Int64(n) }
+            return 0
+        }
+        return MachineFacts(free: Int64(free), total: Int64(total), low: flag("low"), power: power, keptAwake: flag("keptAwake"),
+                            memory: bytes("memory"), memoryUsed: bytes("memoryUsed"))
     }
 
     /// "412 GB": the figure, with "free" beside it, in 1024s as the computer counts its disks (`diskspace.Size`),
@@ -46,13 +54,16 @@ struct MachineFacts: Sendable, Equatable {
         return (String(words[..<space]), String(words[words.index(after: space)...]) + " free")
     }
 
-    /// "582 GB of 994 GB used", under the drive's bar.
+    /// "582 GB of 994 GB used".
     var usedWords: String {
         "\((total - free).formatted(.byteCount(style: .memory))) of \(total.formatted(.byteCount(style: .memory))) used"
     }
 
     /// The share of the drive used, 0.01 to 1, for its bar.
     var usedShare: Double { total > 0 ? min(1, max(0.01, 1 - Double(free) / Double(total))) : 0 }
+
+    /// Over 85% of its memory in use, as the computer's card counts it.
+    var memoryTight: Bool { memory > 0 && Double(memoryUsed) / Double(memory) > 0.85 }
 
     /// Something on it that needs a look (little room, on battery, or it may sleep).
     var needsALook: Bool { low || power == "battery" || (power == "plugged" && !keptAwake) }

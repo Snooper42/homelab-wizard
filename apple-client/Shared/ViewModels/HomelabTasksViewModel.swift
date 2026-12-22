@@ -22,6 +22,8 @@ final class HomelabTasksViewModel {
         let isPreview: Bool
         /// Why a job didn't finish, first: the computer's own ! and ✗ lines.
         var outcome: TaskOutcome? = nil
+        /// Its rows, one per app; nil from a computer that sends none, whose own lines are shown instead.
+        var plan: TaskPlan? = nil
     }
 
     private(set) var running: HomelabTask?
@@ -59,18 +61,36 @@ final class HomelabTasksViewModel {
         defer { running = nil }
         guard await authorize(task.reason(apply: apply)) else { return }
         errors[task] = nil
+        let planned = apply && output?.task == task ? output?.plan : nil
         // Applying the fixes replaces the plan sheet with what they did.
         if apply { output = nil }
 
         do {
+            let asks = Self.planned(task, device: device())
+            if asks, !apply, let plan = try await api.plan(task) {
+                output = Output(task: task, title: task.title, lines: [], failed: false, isPreview: plan.canApply, plan: plan)
+                successCount += 1
+                await didFinish(task)
+                return
+            }
             let lines = try await api.run(task, apply: apply)
+            // What became of each row: the plan read again. If that can't be read, the computer's lines say it.
+            var after: TaskPlan?
+            if asks, let planned, !planned.rows.isEmpty, let now = try? await api.plan(task) {
+                after = switch task {
+                case .fix: planned.after(now, done: "Fixed", not: "Didn't work")
+                case .cleanup: planned.after(now, done: "Removed", not: "Not removed", each: true)
+                case .updateAll, .backup, .restoreTest: planned.after(now, done: "Updated", not: "Not updated")
+                }
+            }
             let preview = task.previews && !apply
             output = Output(
                 task: task,
                 title: preview ? task.previewTitle : Self.doneTitle(task, apply: apply),
                 lines: lines.isEmpty ? ["Done. The computer printed nothing."] : lines,
                 failed: false,
-                isPreview: preview
+                isPreview: preview,
+                plan: after
             )
             successCount += 1
         } catch {
@@ -92,12 +112,19 @@ final class HomelabTasksViewModel {
         await didFinish(task)
     }
 
+    /// Whether this computer gives the job's plan as rows.
+    private static func planned(_ task: HomelabTask, device: DeviceInfo?) -> Bool {
+        guard let method = APIClient.planMethod(task) else { return false }
+        return device?.computer?.answers(method) ?? false
+    }
+
     private static func doneTitle(_ task: HomelabTask, apply: Bool) -> String {
         switch task {
         case .backup: "Backed Up"
         case .restoreTest: "Restore Test"
         case .fix: "Fixed"
         case .updateAll: "Updated"
+        case .cleanup: "Removed"
         }
     }
 }

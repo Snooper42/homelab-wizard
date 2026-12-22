@@ -72,6 +72,14 @@ final class CardsViewModel {
         return nil
     }
 
+    /// Why the machine's facts can't be read, when they can't: not before they're read, nor from a computer that
+    /// doesn't send them.
+    var machineError: String? {
+        guard machine == nil else { return nil }
+        guard let card = cards["machine"] else { return error }
+        return card.isNotHere ? nil : card.error
+    }
+
     var watchdog: WatchdogSummary? {
         if case .watchdog(let w)? = cards["watchdog"]?.data { return w }
         return nil

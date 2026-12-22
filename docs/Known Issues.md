@@ -114,6 +114,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0109 | Calibre-Web Automated in Calibre-Web's place: the move, the ingest folder and Send to Kindle not yet run on a real Mac | High | MERGED |
 | ISSUE-0107 | Jellyfin installing itself from the Welcome, and a new Mac set up from zero, not yet seen on a real Mac | Medium | MERGED |
 | ISSUE-0106 | An app's Store page: the install over its header, and Install for an app that runs | Low | MERGED |
+| ISSUE-0111 | The iPhone app's Home cards and hidden amounts, level with the Mac's, not yet seen on the real iPhone | Low | MERGED |
 | ISSUE-0112 | Update apps and Fix it while they run and once done, and Fix it's disk row, not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0110 | The sidebar customized in place, and on the right, not yet tried in the real Mac app | Low | MERGED |
 | ISSUE-0105 | Update apps comparing each image with its registry not yet seen with the real Mac's apps | Medium | READY FOR MAC VERIFICATION |
@@ -434,6 +435,12 @@ An install under way kept its bar in Install's corner, against the category and 
 **Verify on the Mac (MERGED; the steps come once a release has it):** open Home › All apps › Open WebUI: nothing sits over the name or *Before you install*, and no *example.com* or *TAILSCALE_HOST* shows. Install it: the bar is on its own card. Press Done, then go forward again: the button says *Open* and opens its tailnet address.
 
 ---
+
+## ISSUE-0111: The iPhone app's Home cards and hidden amounts, level with the Mac's, not yet seen on the real iPhone
+
+The iPhone and iPad app is part of 1.0 (the owner, Dec 21), after a hold from Nov 29. Its three Status cards now say one line each, as the Mac's do: *All good*, *2 skipped* (Backups names them), and what's used of the drive; no squares, no bar. A card that can't be read says so, with *Copy Details*. A hidden amount reads `$•••` with its own currency's sign, and never a plus, a minus or a colour that says which way it went: some pages still showed one. **Update All Apps** and **Look for Problems** are a row per app, as the computer's sheets: *Update ready* then *Updated*, *Restart* then *Fixed*, and the command's own words under Details. Built and tested by CI's Mac only; there is no Swift compiler where it was written.
+
+**Verify on the iPhone (MERGED; the steps come once a release has it):** put the newest app on it (`./apple-client/scripts/update-phone.sh`). Status: each card is a title, a figure and one line. Finances with amounts hidden: every figure is `$•••`, with no + or − before it, on its home, Cash Flow, Reports and Transactions. Settings › Setup › Update All Apps: a row per app, and nothing changes until *Update Them*.
 
 ## ISSUE-0112: Update apps and Fix it while they run and once done, and Fix it's disk row, not yet seen on the real Mac
 

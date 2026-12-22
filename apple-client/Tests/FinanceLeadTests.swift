@@ -57,4 +57,23 @@ import Testing
         #expect(split("$740") == "$740|")
         #expect(split("$•••") == "$•••|")
     }
+
+    // A hidden amount keeps its currency's sign, as on the computer, and never says which way it went.
+    @Test func aHiddenAmountIsTheSignAndThreeDots() {
+        #expect(HiddenAmount.text("USD") == "$•••")
+        #expect(HiddenAmount.text("EUR") == "€•••")
+        #expect(HiddenAmount.text("GBP") == "£•••")
+        #expect(HiddenAmount.text("") == "$•••")
+        #expect(HiddenAmount.isHidden("$•••") && !HiddenAmount.isHidden("$40"))
+    }
+
+    @MainActor @Test func hiddenAmountsHaveNoPlusOrMinus() throws {
+        let finances = FinancesViewModel(api: APIClient(keychain: FakeCredentialStore(nil)), device: { nil }, authorize: { _ in true })
+        #expect(finances.amountsMasked)
+        #expect(signedAmountText(40, "USD", finances) == "$•••")
+        #expect(signedAmountText(-40, "USD", finances) == "$•••")
+        finances.amountsShown = true
+        #expect(signedAmountText(-40, "USD", finances).hasPrefix("−"))
+        #expect(signedAmountText(40, "USD", finances).hasPrefix("+"))
+    }
 }

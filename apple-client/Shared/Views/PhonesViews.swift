@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Settings › Phones (from the mocks canvas): this
+/// Settings › Devices (from the mocks canvas): this
 /// device, then every other paired phone and iPad, whose it is, what it may
 /// do and when it was last seen. From here a phone is only given less;
 /// pairing one, or giving one more, stays on the computer.
@@ -35,7 +35,7 @@ struct PhonesPage: View {
                 } header: {
                     Text("Other Phones and iPads")
                 } footer: {
-                    Text("Here a phone can only be given less: looks only, less of Finances, or removed, each after Face ID. Pairing a phone, or giving one more, is on the computer's Settings › Phones.")
+                    Text("Give a phone less, or remove it, here. Pairing one, or giving it more, is on the computer.")
                 }
             } else if let error = computer.phonesError {
                 Text(verbatim: error).foregroundStyle(Theme.secondaryInk)
@@ -123,7 +123,7 @@ struct PairedPhonePage: View {
                 } header: {
                     Text("What It May Do")
                 } footer: {
-                    Text("To give it changes or Finances again, use the computer's Settings › Phones.")
+                    Text("To give it changes or Finances again, use the computer's Settings › Devices.")
                 }
                 if offered.contains(.remove) {
                     Section {
