@@ -20,6 +20,8 @@ aside.plan .inputshead .pill { font-size:11px; }
 /* An installed app's page (UI PR 3): Stop's ▾ (Stop for a while) joined to it, as one control. */
 .btngroup > .menuwrap > .btn.caret { border-radius:0 8px 8px 0; margin-left:-1px; padding-left:8px; padding-right:8px; }
 .btngroup > .btn:has(+ .menuwrap) { border-radius:0; }
+/* As tall as the buttons it is joined to: a menu's own wrap sat it at the top, a third shorter. */
+.btngroup > .menuwrap { display:inline-flex; } .btngroup > .menuwrap > .btn.caret { display:inline-flex; align-items:center; }
 #appUpdates .version { font-variant-numeric:tabular-nums; color:var(--text); }
 #appUpdates .updwhen.busy { opacity:.6; pointer-events:none; }
 /* Update's sheet: what it runs now and the newest, as two values (UI PR 3); the why on hover. */

@@ -72,7 +72,7 @@ html #settings #phonesCard .alertlist > li:has(> .deviceicon) > .grow { flex-bas
 #cliPanel:has(.updrows, .updlooking) #cliActions { justify-content:flex-end; }
 #cliPanel:has(.updrows:not(.ran), .updlooking) #cliDetails { display:none; }
 /* Update all sits beside the title, over the rows it updates (the owner's pick, Dec 22). */
-#cliPanel:has(.updrows) #cliActions button.primary:not(:only-child) { position:absolute; top:22px; right:18px; }
+#cliPanel:has(.updrows > .fixrows) #cliActions button.primary:not(:only-child) { position:absolute; top:22px; right:18px; }
 /* Settings' forms in one column (the Settings handoff, PR 3): a name, then every field at the same place and width,
    then a slot for its buttons (Choose…, Copy, Test) that every row on the page keeps once one row has any, so a field
    with buttons starts and ends where one without them does, box after box. A number with its unit starts there too. */

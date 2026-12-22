@@ -53,6 +53,8 @@ export function troubleLine(apps: api.AppStatus[]): string {
   for (const a of apps) by.set(kind(a), [...(by.get(kind(a)) || []), a.name]);
   return [...by].map(([k, names]) => `${names.length > 3 ? `${names.slice(0, 2).join(', ')} +${names.length - 2}` : names.join(', ')} ${k}`).join(' · ');
 }
+/** Why a running app doesn't answer, as the check read it ("HTTP 502"): for the hover, never on the page. */
+export const whyOf = (a: api.AppStatus) => (a.state === 'running' && a.notAnswering ? `Not answering: ${a.notAnswering}` : undefined);
 /** What Fix repairs: a homelab app missing, an app unwell or not answering, or one whose settings changed (it's
  * recreated with them). The Fix button, the Apps card, each category's amber pill and the app's own row all count
  * this one way (the owner, Nov 29: "Fix 3 apps" over rows that were all green ticks). */
@@ -200,10 +202,10 @@ function AppsCard({ status: st, week: readWeek, words, start, logs, open, startA
   return (
     <Card kind="tile ovcard" id="statusApps">
       <div class="anthead"><h2>Apps</h2></div>
-      <div class={'antfig' + (trouble.length ? ' warn' : '')}>{trouble.length ? <>{running.length}<span class="muted"> of {counted} running</span></> : <>{running.length}<span class="muted"> running</span></>}</div>
+      <div class={'antfig' + (trouble.length ? ' warn' : '')}>{trouble.length && running.length < counted ? <>{running.length}<span class="muted"> of {counted} running</span></> : <>{running.length}<span class="muted"> running</span></>}</div>
       <div class="antline muted">
         {st.missing ? <span class="bad">{st.missing === 1 ? "1 of the homelab's own apps is down" : `${st.missing} of the homelab's own apps are down`}</span>
-          : one ? <span class="antwho"><AppMark id={one.id} name={one.name} icon="" small /><span class="antname">{one.name} {lower(words ? words(one) : one.state)}</span></span>
+          : one ? <span class="antwho"><AppMark id={one.id} name={one.name} icon="" small /><span class="antname" title={whyOf(one)}>{one.name} {lower(words ? words(one) : one.state)}</span></span>
           : trouble.length ? <span class="antwho"><span class="antname">{troubleLine(trouble)}</span></span>
           // Running, but Fix has something for them: named in amber, with × to close it (the owner, Dec 1).
           : fixing.length ? <span class="antwho antfix">{fix

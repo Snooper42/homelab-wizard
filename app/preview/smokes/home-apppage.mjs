@@ -209,6 +209,9 @@ export const homeAppPageSmokes = [
   { name: 'Stop for a while on an app’s page', screen: 'app:vikunja', mock: pageMock, run: async (page) => {
     const btn = page.locator('.pagehead button:has-text("Stop for a while")');
     await btn.waitFor({ timeout: 5000 });
+    // One control: the ▾ as tall as Restart and Stop, on their line (it sat at the top, a third shorter).
+    const run = await page.$$eval('.pagehead .btngroup .btn', (bs) => bs.map((b) => { const r = b.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom)].join('-'); }));
+    if (run.length !== 3 || new Set(run).size !== 1) throw new Error(`Restart, Stop and its ▾ aren't one height: ${run.join(' | ')}`);
     await btn.click();
     await page.waitForSelector('.pagehead .menu [role=menuitem]:has-text("For an hour")', { timeout: 3000 });
     const missed = await page.$$eval('.pagehead .menu [role=menuitem]', (bs) => bs.filter((b) => { const r = b.getBoundingClientRect(); const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !at || !b.contains(at); }).map((b) => b.textContent.trim()));

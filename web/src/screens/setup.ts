@@ -15,7 +15,7 @@ import { cliFlow, pickStatusPart, statusData } from './status';
 import { drawSettings, form, renderGeneral, setSetupListed, settingsNavChanged, showSettings } from './settings';
 import { loadCatalog } from './choose';
 import { showWelcome } from './welcome';
-import { endJob, startJob } from '../jobs';
+import { cliProgress, endJob, startJob } from '../jobs';
 import { inTurn, waitWords } from '../job/queue';
 import { mountJobApps } from '../job/Apps';
 import { navigate, show } from '../app';
@@ -115,6 +115,8 @@ function setupJob() {
 }
 // Its log folds away when it went fine; Done (setupClear) takes it all off.
 function setupJobEnded(ok = true) {
+  // One that ended without a step of its own (a drive not plugged in) kept its bar going at "Working…" beside Done.
+  if ($('setupProgress').classList.contains('busy')) cliProgress(ok ? 'done' : 'failed');
   endJob();
   jobFinished($('setupDetails') as HTMLDetailsElement, $('setupClear'), ok);
 }

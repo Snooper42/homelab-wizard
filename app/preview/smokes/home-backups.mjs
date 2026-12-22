@@ -4,6 +4,10 @@ import { dayAt, hoursAgo } from '../fixtures/base.mjs';
 import { backups, duplicatiJobs, pageMock, status, watchdog } from '../fixtures/home.mjs';
 import { findApp } from '../fixtures/steps.mjs';
 
+// How far a copy's note starts from its app's name, in px.
+const noteOff = (row) => row.locator('td.name').evaluate((td) => { const at = (n) => { const r = document.createRange(); r.selectNodeContents(n); return r.getBoundingClientRect().left; };
+  return at(td.querySelector('.note')) - at([...td.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim())); });
+
 export const homeBackupsSmokes = [
   // Each app sorts by a column's name (the owner, Dec 19), within its groups: biggest first, then smallest; A to Z; newest
   // backup first; a third click back to the usual order. The groups stay.
@@ -70,6 +74,8 @@ export const homeBackupsSmokes = [
     const row = (name) => page.locator(`#copiesCard tr.copy:has(td.name:has-text("${name}"))`).first();
     await row('Immich database').locator('.note.bad').getByText('Under half the night before\'s 58 MB').waitFor({ timeout: 5000 });
     if (!(await row('Immich database').locator('.dot.bad').count())) throw new Error('the shrunk copy has no red dot');
+    const off = await noteOff(row('Immich database'));
+    if (Math.abs(off) > 1.5) throw new Error(`its note starts ${off}px off its name`);
     // Grown by a third: both sizes shown. Within a tenth: its own size only, the night before's on hover.
     await row('Navidrome').locator('td.size .was').getByText('(was 5.8 MB)').waitFor({ timeout: 3000 });
     if (await row('Vikunja').locator('td.size .was').count()) throw new Error('a copy within a tenth of the night before\'s says was');
@@ -175,6 +181,9 @@ export const homeBackupsSmokes = [
     await page.waitForSelector('tr.copygroup.paused:not(.open) .names:text-is("Komga, Kavita wait for the Hobbies drive")');
     if (await page.isVisible('tr.copy.paused')) throw new Error('the paused copies show before their group is opened');
     await page.waitForSelector('tr.copygroup.stale.open + tr.copy.stale:has-text("Mealie")');
+    // Why it's stale starts under its name, not between its logo and its name.
+    const off = await noteOff(page.locator('tr.copy.stale').first());
+    if (Math.abs(off) > 1.5) throw new Error(`Stopped starts ${off}px off its app's name`);
     await page.click('tr.copygroup.paused .foldbtn');
     await page.waitForSelector('tr.copy.paused:has-text("Komga")');
     if (await page.isVisible('tr.copy:has-text("Komga") .dot.bad')) throw new Error('a paused copy shows red');

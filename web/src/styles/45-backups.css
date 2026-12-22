@@ -9,3 +9,7 @@ table.copies tr.colhead th .sortarrow { font-size:10px; margin-left:3px; }
 #needsYou .bkneedlist > li > .dot { margin-top:0; }
 #needsYou .bkneedlist > li > .grow { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 12px; }
 #needsYou .bkneedlist > li > .grow > :last-child { margin:0 0 0 auto; }
+/* Each app: what's wrong with a copy (Stopped, Under half the night before's) starts under its name, past its logo, and
+ * past the dot of one that shrank. */
+#copiesCard table.copies tr.copy td.name .note { margin-left:34px; }
+#copiesCard table.copies tr.copy.shrank td.name .note { margin-left:50px; }
