@@ -7,7 +7,7 @@ import { bgEnd, bgHide, bgProgress, bgStart, waitForBg } from '../job/Background
 import { inTurn, waitWords } from '../job/queue';
 import { clearJob, cliProgress, startJob } from '../jobs';
 import { catalog } from '../screens/choose';
-import { settingLabel } from '../screens/settings';
+import { settingLabel } from '../settings/words';
 import { loadStatus, offerUndo, pending, refreshUnkept, setPending } from '../screens/status';
 import { Buttons, mountSheet, PhoneCode, type SheetButton, type SignInGroup, type SignInRow, SignIns } from '../sheets/Sheet';
 import { ReleaseNotes } from './ReleaseNotes';
