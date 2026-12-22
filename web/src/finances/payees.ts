@@ -60,7 +60,7 @@ const chains: [string, string][] = ([
   ['allegiant', 'Allegiant Air'], ['alaska air', 'Alaska Airlines'], ['universal orlando', 'Universal Orlando'], ['holiday inn', 'Holiday Inn'], ['the ups store', 'UPS'], ['ups store', 'UPS'], ['fedex', 'FedEx'],
   ['usps', 'USPS'], ['the lego store', 'LEGO'], ['youtube tv', 'YouTube TV'], ['google youtube tv', 'YouTube TV'], ['youtube music', 'YouTube Music'], ['wsj', 'Wall Street Journal'], ['d j wsj', 'Wall Street Journal'],
   ['espn plus', 'ESPN+'], ['discovery plus', 'Discovery+'], ['crunch fitness', 'Crunch Fitness'], ['la fitness', 'LA Fitness'], ['planet fit', 'Planet Fitness'], ['planet fitness', 'Planet Fitness'],
-  ['apple music', 'Apple Music'], ['apple one', 'Apple One'], ['apple tv', 'Apple TV'], ['apple fitness', 'Apple Fitness+'], ['apple news', 'Apple News+'], ['apple arcade', 'Apple Arcade'], ['walmart member', 'Walmart+'],
+  ['apple music', 'Apple Music'], ['apple one', 'Apple One'], ['apple tv', 'Apple TV'], ['apple fitness', 'Apple Fitness+'], ['apple news', 'Apple News+'], ['apple arcade', 'Apple Arcade'], ['walmart member', 'Walmart+'], ['walmart membership', 'Walmart+'],
 ] as [string, string][]).sort((a, b) => b[0].length - a[0].length);
 
 /** The chain whose wording a clean line is, or starts with. */

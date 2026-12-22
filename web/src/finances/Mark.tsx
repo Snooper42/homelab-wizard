@@ -196,7 +196,7 @@ const loose = new Set(['box', 'hey', 'public', 'calm', 'square', 'medium', 'delt
   'gap', 'subway', 'bookingcom', 'hotelscom', 'ross', 'giant', 'michaels', 'staples', 'enterprise', 'disney', 'carnival', 'factor', 'cursor', 'brilliant', 'nebula', 'dropout',
   'oura', 'obsidian', 'whoop', 'equinox', 'shudder', 'monarch', 'sprouts', 'speedway', 'bloomberg', 'burlington', 'marshalls', 'puma', 'viki', 'dell', 'hp', 'ups', 'rei', 'arlo', 'perplexity', 'ancestry',
   'mobil', 'espnplus', 'samsclub', 'weightwatchers', 'economist', 'papertrail', 'dickssportinggoods']);
-const tails = new Set(['subscription', 'membership', 'plan', 'plus', 'premium', 'pro', 'insurance', 'bank', 'bill', 'account', 'card', 'monthly', 'yearly', 'annual', 'one', 'credit', 'checking', 'savings', 'protect']);
+const tails = new Set(['subscription', 'membership', 'plan', 'plus', 'premium', 'pro', 'insurance', 'bank', 'bill', 'account', 'card', 'monthly', 'yearly', 'annual', 'one', 'credit', 'checking', 'savings', 'protect', 'core', 'paid', 'standard', 'basic']);
 const alone = (w: string, n: string): boolean => w.startsWith(n) && w.slice(n.length).trim().split(' ').filter(Boolean).every((t) => tails.has(t));
 
 /** A car's model, as people type it, to its make: only a car's name is read for these ("Mazda 3", "CX-5", "F-150"). */
@@ -230,7 +230,8 @@ export function brandOf(institution: string | undefined, name: string | undefine
 }
 
 export const payeeBrand = (institution: string | undefined, payee: string | undefined): string | undefined =>
-  institution === 'none' ? undefined : brandOf(institution, cleanPayee(payee)) || brandOf(undefined, payee);
+  // "Walmart+" as typed is not Walmart: cleaning a payee drops the plus.
+  institution === 'none' ? undefined : (!institution && /\w\+/.test(payee || '') && brandOf(undefined, payee)) || brandOf(institution, cleanPayee(payee)) || brandOf(undefined, payee);
 
 /** Whether a payee is a planned payment's: alike its name, or of its brand ("NETFLIX.COM" and Netflix). */
 export const paysAlike = (payee: string, x: finance.Payment): boolean => {

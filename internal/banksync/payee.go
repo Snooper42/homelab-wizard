@@ -185,6 +185,7 @@ var chains = func() [][2]string {
 		{"apple news", "Apple News+"},
 		{"apple arcade", "Apple Arcade"},
 		{"walmart member", "Walmart+"},
+		{"walmart membership", "Walmart+"},
 		{"royal carib", "Royal Caribbean"},
 		{"royalcaribbean", "Royal Caribbean"},
 		{"rcl cruises", "Royal Caribbean"},

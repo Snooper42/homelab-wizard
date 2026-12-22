@@ -623,6 +623,9 @@ final class PayeeLogos: @unchecked Sendable {
     /// says), else the one in its name as a bank writes it, else in its name as it is.
     func payeeBrand(institution: String?, payee: String?) -> String? {
         if institution == "none" { return nil }
+        // "Walmart+" as typed is not Walmart: cleaning a payee drops the plus.
+        if (institution ?? "").isEmpty, let payee, payee.range(of: #"[A-Za-z0-9_]\+"#, options: .regularExpression) != nil,
+           let typed = brandOf(institution: nil, name: payee) { return typed }
         return brandOf(institution: institution, name: cleanPayee(payee)) ?? brandOf(institution: nil, name: payee)
     }
 
