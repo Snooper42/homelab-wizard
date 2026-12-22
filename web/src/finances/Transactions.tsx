@@ -18,6 +18,7 @@ import { allPayments, dayLong, dayShort, type Lookup, money, moneyIn, monthName,
 import { tagsOf } from './reportData';
 import { showUndo } from '../status/UndoNote';
 import { ReviewWidget } from './widgets/Review';
+import { type SyncBank, SyncButton } from './widgets/Sync';
 import { shownNote } from './payees';
 
 export interface TransactionsProps {
@@ -34,6 +35,8 @@ export interface TransactionsProps {
   bank?: boolean;
   /** A bank connected no longer lets the homelab in. */
   bankAgain?: boolean;
+  /** Sync now, on a phone or another computer. */
+  sync?: SyncBank;
   /** Opened filtered from another view (a report's row, a Dashboard card): back to it. */
   back?: { label: string; go: () => void };
   /** Reads a receipt by its name, for a phone allowed only to look (its rows open no form). */
@@ -204,7 +207,7 @@ const columns: [TxSort['by'], string, boolean][] = [['date', 'Date', false], ['p
 let opening: { category?: string; month?: string; q?: string; account?: string } = {};
 export const showTransactions = (f: { category?: string; month?: string; q?: string; account?: string }) => { opening = f; };
 
-export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep, logos, bank, bankAgain, back, summary = true }: TransactionsProps) {
+export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep, logos, bank, bankAgain, sync, back, summary = true }: TransactionsProps) {
   // Taken once, as it opens: a later visit opens on everything.
   const [first] = useState(() => { const f = opening; opening = {}; return f; });
   // The receipt shown under its row, on a phone allowed only to look: read, still reading, or why not.
@@ -407,6 +410,7 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
         {summary && <BudgetsWidget v={v} edit={edit ? () => edit('budgets') : undefined} show={(c, m) => { setCategory(c); setMonthPick(m || ''); setQ(''); setAccount(''); setWay(''); setTag(''); setBare(false); document.querySelector('.fx-transactions')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); }} />}
         <Widget title={filtered ? `${plural(shown.length, 'transaction')} of ${all.length}` : 'Transactions'} span="all" kind={'fx-transactions' + (picking ? ' fx-txpicking' : '') + (shown.some((t) => t.payment && L.payment[t.payment]) ? '' : ' fx-txnolinks')}
           actions={edit && <>
+            {sync && <SyncButton sync={sync} />}
             {saveLedger && !!all.length && <button type="button" class="small" aria-pressed={picking} onClick={() => (picking ? stopPicking() : setPicking(true))}>{picking ? 'Done' : 'Select'}</button>}
             {bank && <button type="button" id="fromBank" class={bankAgain ? 'small warn' : 'small'} title={bankAgain ? 'A bank wants you to sign in again' : undefined} onClick={() => edit('bank')}>{bankAgain ? 'Reconnect your bank' : 'From the bank'}</button>}
             <button type="button" class="small" onClick={() => edit('import')}>Import a file</button>

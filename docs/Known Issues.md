@@ -134,8 +134,9 @@ Tested with made-up banks only. To check on the Mac, with the release that has i
 1. Buy something small with a connected card. The next day, open Finances › Transactions: it's at the top under *Pending*, and not in the count. Not every bank says what is pending; if yours doesn't, there is no *Pending*.
 2. A few days later it's among the days, once, and gone from *Pending*.
 3. On the Dashboard, *On cards, due later* is what the cards owe less what this paycheck pays them. A click lists each card.
+4. On the phone, Finances › Transactions › **Sync now** says how many are new. Finances › Bills & paychecks › Paychecks › **Try a change** shows the year with the change, and Cancel keeps nothing.
 
-Receipt: `ISSUE-0209: pending showed yes/no/bank doesn't say, came in once yes/no, cards figure right yes/no`
+Receipt: `ISSUE-0209: pending showed yes/no/bank doesn't say, came in once yes/no, cards figure right yes/no, phone synced yes/no, phone tried a change yes/no`
 
 ## ISSUE-0207: Finances' new Investments line, bills to settle, goals and Your banks, not yet seen on the real plan
 

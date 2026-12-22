@@ -363,6 +363,16 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     FinancesReceipt: (name) => (M.receipts?.[name] ? later(M.receipts[name]) : later(null).then(() => { throw new Error(`the receipt ${name} is not kept here any more`); })),
     // The bank through SimpleFIN (opt-in) or Plaid (plaidBanks, plaidKeys; signedIn ends a sign-in, plaidOpened counts the pages opened): connected when bankOn; Connect takes a setup code (bankCodeProblem: why SimpleFIN
     // refused it; each code kept in bankCodes); a read gives bankRead, or the example's two accounts; Turn off forgets it.
+    // Sync now: bankQuick is how the bank stands ({on, last, again}); bankNew what a read brings in, bankSyncProblem why it can't; each read counted in bankSyncs.
+    FinancesSync: (read) => {
+      if (!read) return later({ on: false, added: 0, pending: 0, again: false, ...M.bankQuick });
+      M.bankSyncs = (M.bankSyncs || 0) + 1;
+      if (M.bankSyncProblem) return later(null).then(() => { throw new Error(M.bankSyncProblem); });
+      const fresh = M.bankNew || [];
+      M.bankNew = [];
+      if (fresh.length) M.ledger = { ...M.ledger, transactions: [...(M.ledger?.transactions || []), ...fresh] };
+      return later({ on: true, last: new Date().toISOString(), added: fresh.length, pending: 0, again: !!M.bankQuick?.again });
+    },
     FinancesBank: () => later(bankState()),
     FinancesConnectBank: (code) => {
       (M.bankCodes ??= []).push(code);

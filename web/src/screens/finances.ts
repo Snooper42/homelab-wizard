@@ -182,6 +182,7 @@ function draw() {
     fromWallos: !wallosRunning() ? undefined : () => go().FinancesFromWallos(),
     phone,
     bankAgain: bankStopped,
+    sync: bank ? undefined : syncBank,
     compact: compact(),
     // Read now and Add a holding wherever Finances may be changed (the computer, a phone allowed to change it): never hidden
     // behind Status, which may not see the Ghostfolio that answers; when it does not answer, the card says so.
@@ -191,7 +192,7 @@ function draw() {
   if (v) findLogos();
   if (v && $('finances').classList.contains('active') && !bankLooked) lookAtBank();
   // A form left open keeps what is typed in; its Save then builds on this plan.
-  if (editing && v && !v.readOnly) mountFinanceSheet($('finSheetBox'), { ...editing, plan: v.plan, checking: v.checking, start: v.start, dues: v.dues, cardSpend: v.cardSpend, today: v.today, budgetsNow: v.budgets, budgetIdeas: v.budgetIdeas, months: v.months, tryPlan: tryPlan(), loans: v.loans, categories: v.categories, ledger: ledgerData.value, save, saveLedger, receipts, cardPictures, fetchLogo, fromApps: fromApps(), bank, close });
+  if (editing && v && !v.readOnly) mountFinanceSheet($('finSheetBox'), { ...editing, plan: v.plan, checking: v.checking, start: v.start, dues: v.dues, cardSpend: v.cardSpend, today: v.today, budgetsNow: v.budgets, budgetIdeas: v.budgetIdeas, months: v.months, tryPlan: tryOn, loans: v.loans, categories: v.categories, ledger: ledgerData.value, save, saveLedger, receipts, cardPictures, fetchLogo, fromApps: fromApps(), bank, close });
   // Finances' own menu in the sidebar, while Finances shows (a narrow phone keeps its tabs).
   if (!compact()) mountFinMenu($('finMenu'), { tab, setTab: (t) => { tab = t; group = ''; navigate('finances'); draw(); tabChanged(); } });
   // The sidebar's balances, while Finances shows: a group opens Net worth on it (Investments its own screen), an account its
@@ -245,9 +246,11 @@ async function exportFile(name: string, text: string): Promise<string> {
   return `Downloaded ${name}`;
 }
 
-// Try a change: a plan read forward on the computer, kept nowhere; a phone and a mirrored page have no way to ask.
+// Sync now, where the bank's own sheet isn't: the homelab reads its banks, and what came in is shown.
+const syncBank = (read: boolean) => go().FinancesSync(read).then(async (q) => { if (read) await Promise.all([financesData.load(), ledgerData.load()]); return q; });
+
+// Try a change: a plan read forward on the computer (a private one, on its own phone), kept nowhere.
 const tryOn = (plan: finance.Plan) => go().TryFinances(plan);
-const tryPlan = () => (phone || mirrored() ? undefined : tryOn);
 
 async function save(plan: finance.Plan): Promise<boolean> {
   try {
@@ -311,7 +314,7 @@ function open(what: What, id?: string, kind?: string) {
   const v = financesData.value;
   if (!v || v.readOnly) return;
   editing = { what, id, kind, n: ++opened };
-  mountFinanceSheet($('finSheetBox'), { ...editing, plan: v.plan, checking: v.checking, start: v.start, dues: v.dues, cardSpend: v.cardSpend, today: v.today, budgetsNow: v.budgets, budgetIdeas: v.budgetIdeas, months: v.months, tryPlan: tryPlan(), loans: v.loans, categories: v.categories, ledger: ledgerData.value, save, saveLedger, receipts, cardPictures, fetchLogo, fromApps: fromApps(), bank, close });
+  mountFinanceSheet($('finSheetBox'), { ...editing, plan: v.plan, checking: v.checking, start: v.start, dues: v.dues, cardSpend: v.cardSpend, today: v.today, budgetsNow: v.budgets, budgetIdeas: v.budgetIdeas, months: v.months, tryPlan: tryOn, loans: v.loans, categories: v.categories, ledger: ledgerData.value, save, saveLedger, receipts, cardPictures, fetchLogo, fromApps: fromApps(), bank, close });
   $('finSheet').hidden = false;
 }
 

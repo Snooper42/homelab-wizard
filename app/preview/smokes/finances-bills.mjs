@@ -428,10 +428,21 @@ export const financesBillsSmokes = [
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
     if (await page.evaluate(() => window.__MOCK.financesSaved?.length)) throw new Error('Cancel saved the change');
   } },
-  { name: 'The phone: no Try a change, which only the computer can read forward', screen: 'finances', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
+  { name: 'The phone: Try a change reads the plan forward at the homelab, and keeps nothing until asked', screen: 'finances', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await finTab(page, 'Pay', { timeout: 5000 });
+    await page.click('.fx-yearahead button:text-is("Try a change")', { timeout: 5000 });
+    await page.click('#finSheet .finway [role=radio]:text-is("Extra on a debt")', { timeout: 5000 });
+    await page.fill('#finSheet label:has-text("Extra a month") input', '200');
+    await page.waitForFunction(() => window.__MOCK.tried?.length > 0, null, { timeout: 5000 });
+    if (await page.evaluate(() => window.__MOCK.financesSaved?.length)) throw new Error('trying saved it');
+    const wide = await page.evaluate(() => { const p = document.querySelector('#finSheet'); return p.scrollWidth - p.clientWidth; });
+    if (wide > 1) throw new Error(`the sheet scrolls sideways by ${wide}`);
+  } },
+  { name: 'The phone, view only: no Try a change', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...finances, readOnly: true } }, run: async (page) => {
     await finTab(page, 'Pay', { timeout: 5000 });
     await page.waitForSelector('.fx-yearahead', { timeout: 5000 });
-    if (await page.$('.fx-yearahead button:text-is("Try a change")')) throw new Error('a phone offers Try a change');
+    if (await page.$('.fx-yearahead button:text-is("Try a change")')) throw new Error('a phone that may only look can try a change');
   } },
   { name: 'Finances: no year ahead without months read', screen: 'finances', mock: { finances: { ...finances, months: [] } }, run: async (page) => {
     await finTab(page, 'Pay', { timeout: 5000 });

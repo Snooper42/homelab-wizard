@@ -33,8 +33,7 @@ var OnTheMirror = []string{
 // what runs in its background, taking the homelab off it or moving it
 // (rule 6: never remotely), the homelab files' upgrade, a setup step's own
 // commands (some ask for the host's password), Finances' print (a page the
-// host's browser prints; Finances is frozen until its section), Finances' what-if (Pay's
-// Try a change: read on the host, not served to a phone yet), and Library's own on the host's
+// host's browser prints; Finances is frozen until its section), and Library's own on the host's
 // window: its folder pickers, Show in Finder, and what was dropped on it or chosen there, which
 // waits in that window to be organized.
 var OnlyOnHost = []string{
@@ -42,7 +41,7 @@ var OnlyOnHost = []string{
 	"StartRuntime", "InstallRuntime", "OpenNativeApp", "RevealReport", "EmailReport", "Background", "Health",
 	"UpgradeCheck",
 	"RunSetup", "RunSetupChoice",
-	"PrintFinances", "TryFinances", "FinancesBank", "FinancesConnectBank", "FinancesReadBank", "FinancesTurnOffBank",
+	"PrintFinances", "FinancesBank", "FinancesConnectBank", "FinancesReadBank", "FinancesTurnOffBank",
 	// Plaid's banks: its keys, its page in the host's browser, and a bank's end.
 	"FinancesPlaidKeys", "FinancesPlaidSignIn", "FinancesPlaidCheck", "FinancesPlaidDisconnect",
 	"TidyChooseFiles", "TidyPickFolder", "TidyPickMediaFolder", "TidyReveal", "TidyStaged", "TidyUnstage",
