@@ -281,6 +281,7 @@ func (w *watchRun) engineChecks(ctx context.Context) error {
 	// Stacks run outside the homelab (data/outside.json): checked and
 	// alerted about, never restarted.
 	w.results = append(w.results, h.outsideChecks(ctx, containers, time.Now())...)
+	w.signups(ctx)
 	w.followHome(ctx, report)
 	// Where the devices find AdGuard Home's DNS, and its settings.
 	w.results = append(w.results, h.Domain().DNSGuard(ctx, client, report, env, time.Now())...)
@@ -321,6 +322,19 @@ func (w *watchRun) lookAfter(ctx context.Context) ([]docker.Container, error) {
 		}
 	}
 	return containers, nil
+}
+
+// signups closes Vaultwarden's sign-ups left open past their time, and
+// fails a check while they are.
+func (w *watchRun) signups(ctx context.Context) {
+	if w.scheduled {
+		if err := w.h.CloseSignupsWhenDue(ctx, time.Now()); err != nil {
+			w.h.UI.Warn("closing Vaultwarden's sign-ups: %v", err)
+		}
+	}
+	if cli.SignupsOverdue(w.h.Root, time.Now()) {
+		w.results = append(w.results, health.Result{Name: "vaultwarden sign-ups", Err: errors.New("Vaultwarden still takes new accounts, past the time they were opened for")})
+	}
 }
 
 // followHome: the router gave this machine a new address: the apps' names
