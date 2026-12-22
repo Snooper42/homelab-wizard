@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -109,8 +110,11 @@ func TestPairKeepsTheTokenAndLooks(t *testing.T) {
 	if rec.RommOwed || rec.RommRefused || State(root, env, rec) != "on" {
 		t.Errorf("after: owed %v, refused %v, %q", rec.RommOwed, rec.RommRefused, State(root, env, rec))
 	}
-	if fi, err := os.Stat(filepath.Join(root, ".env")); err != nil || fi.Mode().Perm() != 0o600 {
-		t.Errorf(".env is %v, %v", fi.Mode(), err)
+	// Windows has no owner-only bits: its files always read 0666.
+	if fi, err := os.Stat(filepath.Join(root, ".env")); err != nil {
+		t.Fatal(err)
+	} else if runtime.GOOS != "windows" && fi.Mode().Perm() != 0o600 {
+		t.Errorf(".env is %v", fi.Mode())
 	}
 	if data, _ := os.ReadFile(media.RecordPath(root)); strings.Contains(string(data), secret) {
 		t.Error("the token is in Library's record")
