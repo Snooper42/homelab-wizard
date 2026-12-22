@@ -952,6 +952,7 @@ declare namespace finance {
     waiting?: string[];
     notYet?: string;
     inBalance?: string[];
+    skipped?: string[];
     logos?: Record<string, string>;
     logosAsked?: string[];
     logosTried?: string[];

@@ -45,8 +45,8 @@ export function CashFlowWidget({ v, L, open, ledger, showIn }: { v: finance.View
       <Stat value={<Amount value={m.left} sign tone="auto" />} caption="Left in a typical month" />
       <SplitBar label="A typical month's pay" parts={[{ label: 'Spent', value: m.spent, color: 'out' }, { label: 'Saved', value: m.saved, color: 'save' }, { label: 'Left', value: Math.max(0, m.left), color: 'in' }]} />
       <Tiles items={[
-        { label: 'Income', value: whole(m.in), tone: 'in' },
-        { label: 'Spending', value: whole(m.spent), tone: 'out' },
+        { label: 'Income', value: whole(m.in) },
+        { label: 'Spent', value: whole(m.spent), tone: 'out' },
         { label: 'Saved', value: m.in ? `${Math.round(((m.saved + m.viaPay) / (m.in + m.viaPay)) * 100)}%` : whole(m.saved), tone: 'save' },
       ]} />
       <LastMonths v={v} ledger={ledger} open={showIn} />

@@ -73,6 +73,10 @@ type Plan struct {
 	// that the household says it has already, by key (Past.Key): nothing
 	// more comes out for them. Any other payment that day still comes out.
 	InBalance []string `json:"inBalance,omitempty"`
+	// Skipped are days a payment won't be paid (a bill waived, or paid
+	// some other way), by key (Past.Key): nothing comes out for them, and
+	// they aren't asked about.
+	Skipped []string `json:"skipped,omitempty"`
 	// Logos are the household's own images for a brand, by its key ("chase"),
 	// or for a payment or account with none, by "name:" and its name in
 	// lower case: a small PNG, JPEG, or WebP as a data URL, made on the

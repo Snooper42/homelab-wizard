@@ -558,6 +558,38 @@ export const financesBillsSmokes = [
   } },
   // A bill paid in the ledger before with nothing for its last day, three days on: the Dashboard says so. One not followed
   // in the ledger, or due two days ago, is not said.
+  // Mark paid, Match and Skip on a bill not seen yet, each undone from its note.
+  { name: 'Finances: a bill not seen yet is marked paid, matched or skipped, with Undo', screen: 'finances', mock: { finances: { ...finances, paid: [...(finances.paid || []),
+    { payment: 'electric', due: '2026-09-18', date: '2026-09-17', amount: 140, planned: 140, transaction: 'x1' }] },
+    ledger: { rev: 'r1', transactions: [{ id: 'near', date: '2026-10-19', account: finances.checking, amount: -138.2, payee: 'City Power' }, { id: 'in', date: '2026-10-19', account: finances.checking, amount: 140, payee: 'Refund' }] } }, run: async (page) => {
+    const row = '.fx-missing li:has-text("Electric")', undo = '#undoNote button:text-is("Undo")';
+    const ledger = () => page.evaluate(() => window.__MOCK.ledger.transactions);
+    await page.waitForSelector(row, { timeout: 5000 });
+    await page.click(row + ' button:text-is("Mark paid")');
+    await page.waitForSelector('#undoNote:has-text("marked paid")', { timeout: 5000 });
+    let t = (await ledger()).filter((x) => x.payment === 'electric');
+    if (t.length !== 1 || t[0].date !== '2026-10-18' || !(t[0].amount < 0)) throw new Error('marked paid kept ' + JSON.stringify(t));
+    await page.click(undo);
+    await page.waitForFunction(() => window.__MOCK.ledger.transactions.length === 2, null, { timeout: 5000 });
+    await page.click(row + ' button:has-text("Match")');
+    const items = await page.$$eval(row + ' [role=menuitem]', (l) => l.map((e) => e.textContent));
+    if (items.length !== 1 || !items[0].includes('City Power')) throw new Error('Match offers ' + items.join(' | '));
+    await page.click(row + ' [role=menuitem]');
+    await page.waitForSelector('#undoNote:has-text("matched")', { timeout: 5000 });
+    if ((await ledger()).find((x) => x.id === 'near').payment !== 'electric') throw new Error('not matched');
+    await page.click(undo);
+    await page.waitForFunction(() => !window.__MOCK.ledger.transactions.some((x) => x.payment), null, { timeout: 5000 });
+    await page.click(row + ' button:text-is("Skip")');
+    await page.waitForSelector('#undoNote:has-text("skipped this time")', { timeout: 5000 });
+    await page.waitForSelector(row, { state: 'detached', timeout: 5000 });
+    await page.click(undo);
+    await page.waitForSelector(row, { timeout: 5000 });
+  } },
+  { name: 'The phone, view only: a bill not seen yet has no Mark paid, Match or Skip', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...finances, readOnly: true, paid: [...(finances.paid || []),
+    { payment: 'electric', due: '2026-09-18', date: '2026-09-17', amount: 140, planned: 140, transaction: 'x1' }] } }, run: async (page) => {
+    await page.waitForSelector('.fx-missing li:has-text("Electric")', { timeout: 5000 });
+    if (await page.$('.fx-missingdo')) throw new Error('a phone that may only look can change it');
+  } },
   { name: 'Finances: a bill paid before but not seen yet is said on the Dashboard', screen: 'finances', mock: { finances: { ...finances, paid: [...(finances.paid || []),
     { payment: 'electric', due: '2026-09-18', date: '2026-09-17', amount: 140, planned: 140, transaction: 'x1' },
     { payment: 'hoa', due: '2026-09-28', date: '2026-09-28', amount: 310, planned: 310, transaction: 'x2' }] } }, run: async (page) => {

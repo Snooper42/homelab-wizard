@@ -70,3 +70,9 @@
 /* Bills as a list or a calendar. */
 .fx-billview { display:flex; margin:0 0 var(--fin-gap); }
 .fx-billview .seg { width:auto; margin:0; }
+
+/* Sentence case under a figure, in Finances. */
+#finances .card-figurelabel { font-size:12px; letter-spacing:0; text-transform:none; }
+.fx-cominghead { margin:14px 0 2px; font-size:13px; font-weight:600; color:var(--muted); }
+.fx-missingdo { display:inline-flex; flex-wrap:wrap; gap:6px; }
+@media (max-width: 700px) { .fx-missing .alertlist li { flex-wrap:wrap; } .fx-missingdo { order:5; flex:1 1 100%; padding-left:42px; } }

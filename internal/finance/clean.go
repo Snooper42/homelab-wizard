@@ -29,6 +29,7 @@ func Clean(p Plan) (Plan, error) {
 		c.cleanLoans,
 		c.cleanPeople,
 		c.cleanPayments,
+		c.cleanSkipped,
 		c.cleanRest,
 	} {
 		if err := step(); err != nil {
@@ -126,6 +127,30 @@ func (c *cleaner) cleanSettings() error {
 	if p.CalendarKey == "" {
 		p.CalendarAmounts = false
 	}
+	return nil
+}
+
+// cleanSkipped keeps each skipped day once, of a payment the plan has.
+func (c *cleaner) cleanSkipped() error {
+	p := c.p
+	have, seen := map[string]bool{}, map[string]bool{}
+	for _, x := range p.Payments {
+		have[x.ID] = true
+	}
+	var kept []string
+	for _, k := range p.Skipped {
+		rest, ok := strings.CutPrefix(k, "payment:")
+		at := strings.LastIndex(rest, ":")
+		if !ok || at < 0 || !have[rest[:at]] || seen[k] {
+			continue
+		}
+		if _, err := day(rest[at+1:], time.UTC); err != nil {
+			continue
+		}
+		seen[k] = true
+		kept = append(kept, k)
+	}
+	p.Skipped = kept
 	return nil
 }
 
