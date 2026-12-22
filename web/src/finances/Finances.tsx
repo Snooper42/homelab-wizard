@@ -9,12 +9,14 @@ import { TrendWidget } from './widgets/Trend';
 import { PostPayWidget } from './widgets/Ledger';
 import { FireWidget } from './widgets/Fire';
 import { GoalsWidget } from './widgets/Goals';
+import { InvestTrends } from './widgets/InvestTrends';
 import { InvestmentsWidget, type InvestmentsProps } from './widgets/Investments';
 import { Card } from '../parts/Card';
 import { CardPage, CollectionPage } from './Collection';
 import { render } from '../parts/guard';
 import { HideAmounts } from './ui/HideAmounts';
 import { useEffect, useState } from 'preact/hooks';
+import { Segmented } from '../parts/Segmented';
 import { SideDropdown } from '../parts/SideMenu';
 import { MenuButton, type MenuItem } from '../parts/MenuButton';
 import { aheadCsv, aheadName, monthName, monthPage, planJson, planName } from './exportData';
@@ -79,6 +81,8 @@ export interface FinancesProps {
   /** Shown on a phone (the companion), not on the computer: what it may do there (no bank, no logo service, files saved
    *  rather than opened). */
   phone?: boolean;
+  /** A bank connected no longer lets the homelab in (on the computer). */
+  bankAgain?: boolean;
   /** The phone's compact layout (its dropdown, its own dashboard): the web page on a narrow screen. A wider browser (an iPad,
    *  a laptop) draws the desktop app's, with Finances' menu in the sidebar. */
   compact?: boolean;
@@ -101,7 +105,7 @@ const tabs: [string, string][] = pageList.map(([k, label]) => [k, label]);
 
 // An account's own page ("account:<id>") is under Accounts, a card's ("card:<id>") under its Collection.
 const pageFor = (tab: string) => (tab.startsWith('account:') ? 'accounts' : tab.startsWith('card:') ? 'collection' : tab);
-/** Which of Bills & paychecks' two pages it was left on, so it opens there again. */
+/** Which of Bills & paychecks' pages it was left on, so it opens there again. */
 let billsOn = 'recurring';
 /** Everything the ▾ beside the main action can add, in this order (the page's own main action left out). */
 const addAll: [What, string][] = [['transaction', 'Add a transaction'], ['payment', 'Add a payment'], ['person', 'Add a paycheck'], ['account', 'Add an account'], ['goal', 'Add a goal'], ['card', 'Add a card']];
@@ -136,7 +140,7 @@ function ExportMenu({ exp }: { exp: ReturnType<typeof useExport> }) {
   );
 }
 
-function FinancesScreen({ v, ledger, error, retry, tab, setTab, sel, pick, setSince, saveSettings, keep, edit: open, exportFile, printMonth, readReceipt, readCardPicture, readCardPrices, updatePrices, saveLedger, running, calendar, fromWallos, phone, compact, toggleHidden, group, setGroup, investments }: FinancesProps) {
+function FinancesScreen({ v, ledger, error, retry, tab, setTab, sel, pick, setSince, saveSettings, keep, edit: open, exportFile, printMonth, readReceipt, readCardPicture, readCardPrices, updatePrices, saveLedger, running, calendar, fromWallos, phone, bankAgain, compact, toggleHidden, group, setGroup, investments }: FinancesProps) {
   // A card's payoff with each paycheck is no payment of its own: it opens the card's form.
   const edit = (what: What, id?: string, kind?: string) => (cardOf(id) ? open('account', cardOf(id)) : open(what, id, kind));
   const L = v ? lookup(v.plan) : null;
@@ -171,14 +175,14 @@ function FinancesScreen({ v, ledger, error, retry, tab, setTab, sel, pick, setSi
     addEventListener('keydown', key);
     return () => removeEventListener('keydown', key);
   }, [v]);
-  if (tab === 'recurring' || tab === 'pay') billsOn = tab;
+  if (tab === 'recurring' || tab === 'calendar' || tab === 'pay') billsOn = tab;
   const back = from && from !== 'transactions' ? { label: tabs.find(([k]) => k === from)?.[1] || from, go: () => pickTab(from) } : undefined;
   const ro = !!v?.readOnly;
-  // Every number reads from the balances typed in (the oldest of checking's
-  // and the cards'), with what has happened since: a week old, they say so.
+  // Every number reads from the balances typed in (the oldest of checking's and the cards'), with what has happened since.
+  // One a week old says so on itself, with its Update (AccountRow, PaycheckWidget): no banner over the page.
   const age = v?.typed ? daysBetween(v.typed, v.today) : -1;
   const lead = (age < 0 ? (phone ? 'Typed in by you, kept on your homelab' : 'Typed in by you, kept on this machine')
-    : age === 0 ? 'Balances from today' : `Balances from ${dayShort(v.typed)}, with what's happened since` + (age >= 7 ? `: ${age} days ago${ro ? '' : ', bring them up to date with Update balances'}` : ''))
+    : age === 0 ? 'Balances from today' : `Balances from ${dayShort(v.typed)}`)
     + (ro ? ' · view only' : '');
   // Every page, once. On a phone allowed only to look, what changes anything is left out (may) and the cards beside a page
   // aren't drawn; a page it doesn't show (look: false) is the Dashboard.
@@ -193,20 +197,20 @@ function FinancesScreen({ v, ledger, error, retry, tab, setTab, sel, pick, setSi
     const pages: Record<string, { cards?: ComponentChildren; page: ComponentChildren; look?: false }> = {
       calendar: { cards: <CheckingWidget v={v} L={L} sel={Math.max(0, sel)} openDay={(day) => { showDay(day); fresh(); }} />,
         page: <Calendar key={may(freshAt)} v={v} L={L} ledger={ledger} edit={may(editAs)} /> },
-      transactions: { page: <Transactions v={v} L={L} ledger={ledger} edit={may(editAs)} readReceipt={ro ? readReceipt : undefined} saveLedger={may(saveLedger)} keep={may(keep)} logos={may(!phone)} bank={may(!phone && !mirrored())} back={back} summary={may(compact)} /> },
-      budgets: { look: false, page: <div class="fin"><div class="fx-board"><ThisMonthWidget v={v} ledger={ledger} /><BudgetsWidget v={v} edit={() => edit('budgets')} show={(category, month) => toTx({ category, month })} /></div></div> },
+      transactions: { page: <Transactions v={v} L={L} ledger={ledger} edit={may(editAs)} readReceipt={ro ? readReceipt : undefined} saveLedger={may(saveLedger)} keep={may(keep)} logos={may(!phone)} bank={may(!phone && !mirrored())} bankAgain={bankAgain} back={back} summary={may(compact)} /> },
+      budgets: { page: <div class="fin"><div class="fx-board"><ThisMonthWidget v={v} ledger={ledger} /><BudgetsWidget v={v} edit={may(() => edit('budgets'))} show={(category, month) => toTx({ category, month })} /></div></div> },
       reports: { cards: <TrendWidget v={v} ledger={ledger} openDay={(day) => { showDay(day); setTab('calendar'); }} openAccount={openAccount} />,
         page: <Reports v={v} ledger={ledger} exportFile={exportFile} open={toTx} flow={!compact && <MoneyFlowWidget v={v} L={L} ledger={ledger} edit={may(editAs)} />} /> },
       recurring: { cards: <><RenewingWidget v={v} L={L} edit={editAs} all={() => { openOn('subscriptions'); fresh(); }} /><SpendingWidget v={v} L={L} openKind={(f) => { openOn(f); fresh(); }} /></>,
         page: <Recurring key={may(freshAt)} v={v} L={L} edit={may(edit)} keep={may(keep)} running={running} fromWallos={may(fromWallos)} /> },
-      pay: { cards: <PaycheckWidget v={v} L={L} sel={Math.max(0, sel)} edit={editAs} />,
+      pay: { cards: <PaycheckWidget v={v} L={L} sel={Math.max(0, sel)} edit={editAs} update={(id) => edit('balances', id)} />,
         page: <Pay v={v} L={L} edit={may(edit)} saveSettings={may(saveSettings)} keep={may(keep)} calendar={may(calendar)} tryChange={may(phone || mirrored() ? undefined : () => edit('whatif'))} /> },
-      account: { page: <AccountPage v={v} L={L} ledger={ledger} id={id} done={() => setTab('accounts')} edit={may(() => edit('account', id))} update={may(() => edit('balances'))} toTx={toTx} editTx={may(editAs)} saveLedger={may(saveLedger)} keep={may(keep)} /> },
-      accounts: { page: <AccountsPage v={v} L={L} ledger={ledger} open={(id) => setTab('account:' + id)} add={may(() => edit('account'))}
+      account: { page: <AccountPage v={v} L={L} ledger={ledger} id={id} done={() => setTab('accounts')} edit={may(() => edit('account', id))} update={may(() => edit('balances', id))} toTx={toTx} editTx={may(editAs)} saveLedger={may(saveLedger)} keep={may(keep)} /> },
+      accounts: { page: <AccountsPage v={v} L={L} ledger={ledger} open={(id) => setTab('account:' + id)} add={may(() => edit('account'))} update={may((id: string) => edit('balances', id))}
         ahead={<PostPayWidget v={v} L={L} sel={Math.min(Math.max(0, sel), v.periods.length - 1)} pick={pick} update={may(() => edit('balances'))} />} /> },
       worth: { page: <NetWorth v={v} L={L} edit={may(edit)} open={(id) => setTab('account:' + id)} keep={may(keep)} group={group} setGroup={setGroup} /> },
       investments: { page: <InvestmentsPage v={v} ledger={ledger} keep={may(keep)} invest={may(investments)} open={(id) => setTab('account:' + id)} add={may(() => edit('account'))} /> },
-      goals: { page: <GoalsPage v={v} L={L} edit={may(editAs)} keep={may(keep)} /> },
+      goals: { page: <GoalsPage v={v} L={L} edit={may(editAs)} keep={may(keep)} tryChange={may(phone || mirrored() ? undefined : () => edit('whatif'))} /> },
       collection: { page: <CollectionPage v={v} open={(id) => setTab('card:' + id)} edit={may((id: string) => edit('card', id))} read={readCardPicture} update={may(updatePrices)} /> },
       card: { page: <CardPage v={v} id={id} done={() => setTab('collection')} edit={may(() => edit('card', id))} read={readCardPicture} prices={readCardPrices} /> },
       overview: { page: <Overview v={v} L={L} ledger={ledger} sel={sel} pick={pick} setSince={may(setSince)} keep={may(keep)} saveLedger={may(saveLedger)} add={may((w: What, k?: string) => edit(w, undefined, k))} edit={may(editAs)}
@@ -218,32 +222,32 @@ function FinancesScreen({ v, ledger, error, retry, tab, setTab, sel, pick, setSi
     return <>{!compact && !ro && p.cards && <PageCards>{p.cards}</PageCards>}{p.page}</>;
   };
   const addBtn = <button class="btn fx-primary" onClick={() => edit(what)} disabled={!v} title={what === 'transaction' ? 'Add a transaction (N)' : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>{label}</button>;
-  const updateBtn = !!v?.plan.accounts?.length && <button class="btn" onClick={() => edit('balances')}>Update balances</button>;
-  const eye = toggleHidden && v && <HideAmounts hidden={!!v.plan.hideAmounts} toggle={toggleHidden} small={!compact} />;
-  return (
-    <>
-      {compact ? <div class="row header">
-        <div><h1>Finances</h1><p class={'lead' + (age >= 7 ? ' warn' : '')}>{lead}</p></div>
-        {/* Export on its own, before the toolbar's capsule: it wraps by itself on a narrow screen, and the capsule keeps to what fits.
-            The two share a box at the header's top, level by their middles. */}
-        <div class="fx-headtools">
-          {v && <ExportMenu exp={exp} />}
-          {ro && v?.plan.hideAmounts && <div class="toolbar"><span class="pill">Amounts hidden</span></div>}
-          {!ro && <div class="toolbar">{eye}{updateBtn}{addBtn}</div>}
-        </div>
-      </div>
-        : <>
-          <h1 class="sr">Finances</h1>
-          <div class="fx-topbar">
-            <div class="toolbar fx-addsplit">{addBtn}<MenuButton cls="btn fx-primary fx-addmore" disabled={!v} menuLabel="Add and more"
+  const addSplit = <div class="toolbar fx-addsplit">{addBtn}<MenuButton cls="btn fx-primary fx-addmore" disabled={!v} menuLabel="Add and more"
               title="Add something else, update balances, or export"
               label={null}
               items={[...addAll.filter(([w]) => w !== what).map(([w, l]) => ({ label: l, onClick: () => edit(w) })),
                 ...(v?.plan.accounts?.length ? [{ label: 'Update balances', onClick: () => edit('balances') }] : []),
-                ...exp.items.map((x) => ({ ...x, label: x.label.startsWith('The ') ? `Export the${x.label.slice(3)}` : `Print ${x.label.replace(', to print', '')}` }))]} /></div>
+                ...exp.items.map((x) => ({ ...x, label: x.label.startsWith('The ') ? `Export the${x.label.slice(3)}` : `Print ${x.label.replace(', to print', '')}` }))]} /></div>;
+  const eye = toggleHidden && v && <HideAmounts hidden={!!v.plan.hideAmounts} toggle={toggleHidden} small={!compact} />;
+  return (
+    <>
+      {compact ? <div class="row header">
+        <div><h1>Finances</h1><p class="lead">{lead}</p></div>
+        {/* As on the computer: one Add, its ▾ holding everything else (another thing, Update balances, the exports). */}
+        <div class="fx-headtools">
+          {ro && v?.plan.hideAmounts && <span class="pill">Amounts hidden</span>}
+          {!ro && eye}
+          {ro ? v && <ExportMenu exp={exp} /> : addSplit}
+          {!ro && exp.said && <span class="muted fx-exportsaid" role="status">{exp.said}</span>}
+        </div>
+      </div>
+        : <>
+          <div class="fx-topbar">
+            <h1>{titleOf(tab)}</h1>
             <div id="finTopPeriod" class="fx-topperiod" />
             <div class="fx-topicons">
               {exp.said && <span class="muted fx-exportsaid" role="status">{exp.said}</span>}
+              {addSplit}
               {eye}
               {pageFor(tab) === 'overview' && <button type="button" class="iconbtn fx-arrangebtn" aria-label="Arrange the Dashboard" title="Arrange the Dashboard: move, resize or hide its cards"
                 onClick={() => dispatchEvent(new Event('homelab:arrange'))}>
@@ -251,14 +255,13 @@ function FinancesScreen({ v, ledger, error, retry, tab, setTab, sel, pick, setSi
               </button>}
             </div>
           </div>
-          {age >= 7 && <p class="lead warn fx-stale">{lead}</p>}
         </>}
       {/* On the computer and a wide browser, Finances' menu in the sidebar picks the page (FinMenu); a narrow phone has the same pages in one dropdown. */}
-      {compact && <div class="fintabs"><SideDropdown label="Finances" items={phoneMenu} here={pageFor(tab)} pick={pickTab} /></div>}
+      {compact && <div class="fintabs"><SideDropdown label="Finances" items={phoneMenu} here={lineFor(tab)} pick={pickTab} /></div>}
       <div class="finbody">
         {!v && error ? <Empty>The finances file could not be read: {error} <button class="small" onClick={retry}>Try again</button></Empty>
           : !v ? <Empty>Reading…</Empty>
-          : page(v, L!)}
+          : <>{(tab === 'recurring' || tab === 'calendar') && <div class="fx-billview"><Segmented label="Bills as" value={tab} options={[['recurring', 'List'], ['calendar', 'Calendar']]} pick={pickTab} /></div>}{page(v, L!)}</>}
       </div>
     </>
   );
@@ -281,6 +284,7 @@ function InvestmentsPage({ v, ledger, keep, invest, open, add }: { v: finance.Vi
         <InvestmentsWidget v={v} keep={keep} {...invest} />
         {!held && (g ? <Widget title={<>Accounts <span class="fx-sub"><Amount value={g.total} form="whole" /></span></>} span="all" kind="fx-acctgroup">
           <Rows kind="fx-rows">{g.accounts.map((a) => <AccountRow key={a.id} v={v} a={a} all={ledger?.transactions || []} open={open} />)}</Rows>
+          <InvestTrends v={v} accounts={g.accounts} />
         </Widget> : add && <Widget title="Accounts" span="all" kind="finstart">
           <Rows kind="fx-rows"><Row lead={<Mark kind="investment" name="Investments" />} title="A brokerage or retirement account" end={<button class="small" onClick={add}>Add an account</button>} /></Rows>
         </Widget>)}
@@ -291,12 +295,12 @@ function InvestmentsPage({ v, ledger, keep, invest, open, add }: { v: finance.Vi
 
 /** Goals, a screen of its own: each goal and what it needs, then financial independence. Add a goal is the page's own
  * main button, so the card doesn't say it again. */
-function GoalsPage({ v, L, edit, keep }: { v: finance.View; L: Lookup; edit?: (what: 'goal', id?: string) => void; keep?: FinancesProps['keep'] }) {
+function GoalsPage({ v, L, edit, keep, tryChange }: { v: finance.View; L: Lookup; edit?: (what: 'goal', id?: string, kind?: string) => void; keep?: FinancesProps['keep']; tryChange?: () => void }) {
   return (
     <div class="fin fx-goalspage">
       <div class="fx-board">
-        <GoalsWidget v={v} L={L} edit={edit} own />
-        <FireWidget v={v} L={L} keep={keep} />
+        <GoalsWidget v={v} L={L} edit={edit} keep={keep} own />
+        <FireWidget v={v} L={L} keep={keep} tryChange={tryChange} />
       </div>
     </div>
   );
@@ -310,7 +314,6 @@ const menuIcons: Record<string, string> = {
   transactions: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01',
   budgets: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2z',
   bills: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM12 7v8M14.5 8.5H10.8a1.6 1.6 0 0 0 0 3.2h2.4a1.6 1.6 0 0 1 0 3.2H9.5',
-  calendar: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
   goals: 'M5 21V4M5 4h12l-2.5 4L17 12H5',
   investments: 'M4 20h16M7 16v-5M12 16V7M17 16v-8',
   accounts: 'M3 9l9-5 9 5M5 9v9M10 9v9M14 9v9M19 9v9M3 20h18',
@@ -323,8 +326,8 @@ const menu: { key: string; label: string; pages: string[]; sub?: [string, string
   { key: 'overview', label: 'Dashboard', pages: ['overview'] },
   { key: 'transactions', label: 'Transactions', pages: ['transactions'] },
   { key: 'budgets', label: 'Budgets', pages: ['budgets'] },
-  { key: 'bills', label: 'Bills & paychecks', pages: ['recurring', 'pay'], sub: [['recurring', 'Recurring'], ['pay', 'Paychecks']] },
-  { key: 'calendar', label: 'Calendar', pages: ['calendar'] },
+  // The calendar is the bills' other view (List | Calendar over them), not a page of its own in the menu.
+  { key: 'bills', label: 'Bills & paychecks', pages: ['recurring', 'calendar', 'pay'], sub: [['recurring', 'Recurring'], ['pay', 'Paychecks']] },
   { key: 'goals', label: 'Goals', pages: ['goals'] },
   { key: 'accounts', label: 'Accounts', pages: ['accounts'] },
   { key: 'worth', label: 'Net worth', pages: ['worth'] },
@@ -335,8 +338,17 @@ const menu: { key: string; label: string; pages: string[]; sub?: [string, string
 /** The same pages for a phone's dropdown, one under another: a part with two pages is both. */
 const phoneMenu = menu.flatMap((m) => (m.sub || [[m.pages[0], m.label]]).map(([key, label]) => ({ key, label, icon: menuIcons[m.key] })));
 
+/** The menu's line a page is under: the calendar is Recurring's. */
+const lineFor = (tab: string) => (pageFor(tab) === 'calendar' ? 'recurring' : pageFor(tab));
+
+/** The page's name alone, as Library's pages have; the Dashboard is Finances. */
+function titleOf(tab: string): string {
+  const part = menu.find((m) => m.pages.includes(lineFor(tab)));
+  return !part || part.key === 'overview' ? 'Finances' : part.label;
+}
+
 function FinMenu({ tab, setTab }: { tab: string; setTab: (t: string) => void }) {
-  const here = pageFor(tab);
+  const here = lineFor(tab);
   useSideKept();
   return (
     <ul class="finmenu" aria-label="Finances">

@@ -313,6 +313,17 @@ export const financesAccountsSmokes = [
     await page.waitForSelector('.fx-owelist li:has-text("Amex Gold"):has-text("$0.00")', { timeout: 5000 });
     if (await page.isVisible('.fx-ownlist li:has-text("Amex Gold")')) throw new Error('a card paid off is listed as owned');
   } },
+  // What the form doesn't show stays: a new name once threw away the account's balance over time and its bank's link.
+  { name: 'Finances: an account renamed keeps its history and its bank', screen: 'finances',
+    mock: { finances: { ...finances, plan: { ...finances.plan, accounts: finances.plan.accounts.map((a) => (a.id === 'carloan' ? { ...a, updated: '2026-10-28', history: [{ date: '2026-09-01', amount: 100 }, { date: '2026-10-28', amount: a.balance }], simplefin: 'ACT-9' } : a)) } } }, run: async (page) => {
+    await finTab(page, 'Net worth', { timeout: 5000 });
+    await acctForm(page, '#finRoot .fx-owelist .rowopen:has(strong:text-is("Toyota Financial"))');
+    await page.fill('#finSheet label:has-text("Name") input', 'The RAV4');
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const loan = await page.evaluate(() => window.__MOCK.financesSaved?.[0]?.accounts.find((a) => a.id === 'carloan'));
+    if (loan?.name !== 'The RAV4' || loan.history?.length !== 2 || loan.simplefin !== 'ACT-9' || loan.updated !== '2026-10-28') throw new Error(`saved ${JSON.stringify(loan)}`);
+  } },
   { name: 'Finances: a loan keeps its interest rate', screen: 'finances', run: async (page) => {
     await finTab(page, 'Net worth', { timeout: 5000 });
     await acctForm(page, '#finRoot .fx-owelist .rowopen:has(strong:text-is("Toyota Financial"))');
@@ -437,7 +448,7 @@ export const financesAccountsSmokes = [
   { name: 'Finances: add collectibles', screen: 'finances', run: async (page) => {
     await finTab(page, 'Net worth', { timeout: 5000 });
     await finAdd(page, 'Add an account');
-    await page.click('#finSheet button.kindrow:has(strong:text-is("Collectibles"))');
+    await page.click('#finSheet button.kindrow:has(strong:text-is("Collection"))');
     if (await page.isVisible('#finSheet .brandpick')) throw new Error('collectibles ask for a bank');
     await page.fill('#finSheet label:has-text("Name") input', 'Pokémon cards');
     await page.fill('#finSheet label:has-text("Worth") input', '2400');
@@ -447,12 +458,12 @@ export const financesAccountsSmokes = [
     if (a?.kind !== 'collectible' || a.balance !== 2400 || a.name !== 'Pokémon cards') throw new Error(`saved ${JSON.stringify(a)}`);
   } },
   { name: 'Finances: collectibles are their own group, with and without the home and car', screen: 'finances', mock: { finances: collected }, run: async (page) => {
-    await page.waitForSelector('#finNav .fx-balance:has-text("Collectibles"):has-text("$2.40k")', { timeout: 5000 });
+    await page.waitForSelector('#finNav .fx-balance:has-text("Collection"):has-text("$2.40k")', { timeout: 5000 });
     await finTab(page, 'Net worth');
     await page.waitForSelector('.fx-ownlist li:has-text("Pokémon cards"):has-text("$2,400.00")', { timeout: 5000 });
-    await page.waitForSelector('.fx-worthchart .fx-legend li:has-text("Collectibles")', { timeout: 5000 });
+    await page.waitForSelector('.fx-worthchart .fx-legend li:has-text("Collection")', { timeout: 5000 });
     await page.click('.fx-worthchart [role=radio]:text-is("Without Home & car")');
-    await page.waitForSelector('.fx-worthchart .fx-legend li:has-text("Collectibles")', { timeout: 5000 });
+    await page.waitForSelector('.fx-worthchart .fx-legend li:has-text("Collection")', { timeout: 5000 });
     // A payment neither comes out of collectibles nor goes into them.
     await finTab(page, 'Recurring');
     await finAdd(page, 'Add a payment');
@@ -464,8 +475,8 @@ export const financesAccountsSmokes = [
     await acctForm(page, '#finRoot .fx-ownlist .rowopen:has(strong:text-is("Ring"))');
     await page.waitForSelector('#finSheet:not([hidden]) input:focus', { timeout: 5000 });
     const picks = await page.$$eval('#finSheet .kindswap [role=radio]', (bs) => bs.map((b) => b.textContent));
-    if (picks.join() !== 'Collectibles,Something else') throw new Error(`the kinds offered: ${picks}`);
-    await page.click('#finSheet .kindswap [role=radio]:text-is("Collectibles")');
+    if (picks.join() !== 'Collection,Something else') throw new Error(`the kinds offered: ${picks}`);
+    await page.click('#finSheet .kindswap [role=radio]:text-is("Collection")');
     await page.click('#finSheet button:text-is("Save")');
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
     const ring = await page.evaluate(() => window.__MOCK.financesSaved?.[0]?.accounts.find((a) => a.id === 'ring'));
@@ -564,9 +575,9 @@ export const financesAccountsSmokes = [
   // Collectibles: a tile of their own in the pay period card, a group in the sidebar, and in net worth.
   { name: 'Finances: collectibles in the pay period card, the sidebar, and net worth', screen: 'finances', mock: { finances: collected }, run: async (page) => {
     await finCardPage(page, '.fx-paycheck');
-    await page.waitForSelector('.fx-acctrow li:has(.fx-acctname:has-text("Collectibles")) .fx-amount:text-is("$2,400.00")', { timeout: 5000 });
+    await page.waitForSelector('.fx-acctrow li:has(.fx-acctname:has-text("Collection")) .fx-amount:text-is("$2,400.00")', { timeout: 5000 });
     const side = await page.$$eval('#finNav .fx-balance', (bs) => bs.map((b) => b.textContent.replace(/\s+/g, ' ').trim()));
-    if (!side.some((t) => t.includes('Collectibles') && t.includes('$2.40k'))) throw new Error(`the sidebar: ${side}`);
+    if (!side.some((t) => t.includes('Collection') && t.includes('$2.40k'))) throw new Error(`the sidebar: ${side}`);
     // $198,461.55 before them, and $2,400 of cards.
     if (!(await page.textContent('#finNav')).includes('$200.9k')) throw new Error(`net worth: ${await page.textContent('#finNav')}`);
   } },
@@ -600,7 +611,7 @@ export const financesAccountsSmokes = [
     }));
     if (!level) throw new Error('a balance is not at its row\'s right');
   } },
-  // UI PR 7: the tree's header is Accounts, with Expand all or Collapse all beside Hide amounts; the button says which it
+  // UI PR 7: the tree's header is Accounts, with Expand all or Collapse all beside it (Hide amounts is the top bar's alone); the button says which it
   // does and does it to every group; it is kept on this device, never in .env; each button's words open under it, inside
   // the sidebar; Net worth sits under a hairline, its name in line with the groups'.
   { name: 'Finances: the sidebar tree expands and collapses all, kept, its words inside the sidebar', screen: 'finances', run: async (page) => {
@@ -608,7 +619,7 @@ export const financesAccountsSmokes = [
     const head = (await page.textContent('#finNav .fx-balhead')).trim();
     if (head !== 'Accounts' || (await page.$eval('#finNav .fx-balhead', (e) => getComputedStyle(e).textTransform)) === 'uppercase') throw new Error('the header: ' + head);
     const icons = await page.$$eval('#finNav .fx-balicons > button', (bs) => bs.map((b) => b.className));
-    if (icons.length !== 2 || !/fx-balall/.test(icons[0]) || !/fx-eye/.test(icons[1])) throw new Error('the header buttons: ' + icons.join(' | '));
+    if (icons.length !== 1 || !/fx-balall/.test(icons[0])) throw new Error('the header buttons: ' + icons.join(' | '));
     const all = '#finNav .fx-balall';
     if ((await page.getAttribute(all, 'aria-label')) !== 'Collapse all') throw new Error('every group open, yet it says ' + await page.getAttribute(all, 'aria-label'));
     await page.click(all);
@@ -631,7 +642,7 @@ export const financesAccountsSmokes = [
     const sent = await page.evaluate(() => JSON.stringify(window.__MOCK.saved || {}));
     if (/folded|Expand|Collapse/.test(sent)) throw new Error('the fold went into Settings: ' + sent);
     // Each button's words: under it, at its right, inside the sidebar, not over the header.
-    for (const b of ['.fx-balall', '.fx-eye']) {
+    for (const b of ['.fx-balall']) {
       await page.hover('#finNav ' + b);
       const id = await page.getAttribute('#finNav ' + b, 'aria-describedby');
       await page.waitForSelector(`#${id}:visible`, { timeout: 3000 });
@@ -655,8 +666,8 @@ export const financesAccountsSmokes = [
     await page.waitForSelector('#finNav .fx-balall', { timeout: 5000 });
     await page.click('#finNav .fx-balall');
     await page.waitForFunction(() => !document.querySelector('#finNav .fx-balacct'), null, { timeout: 3000 });
-    await page.click('#finNav .fx-eye');
-    await page.waitForSelector('#finNav .fx-eye[aria-pressed="true"]', { timeout: 3000 });
+    await page.click('#finRoot .fx-eye');
+    await page.waitForSelector('#finRoot .fx-eye[aria-pressed="true"]', { timeout: 3000 });
     // Every amount the tree draws from the click on, read as each row arrives.
     await page.evaluate(() => {
       window.__seen = [];
@@ -668,7 +679,7 @@ export const financesAccountsSmokes = [
     if (!seen.length) throw new Error('nothing drawn');
     const shown = seen.filter((t) => /\d/.test(t));
     if (shown.length) throw new Error('a balance showed: ' + [...new Set(shown)].slice(0, 5).join(', '));
-    await page.click('#finNav .fx-eye');
+    await page.click('#finRoot .fx-eye');
   } },
   // Transactions' filters wrapped into a ragged second row. The search has the top row; the pickers share the next
   // row in equal widths, at a narrow window as at a wide one; what is in use is a row of chips under them, Clear last.
@@ -687,7 +698,7 @@ export const financesAccountsSmokes = [
     await page.selectOption('.fx-txselects select[aria-label="Category"]', { index: 1 });
     const [pickers, chip, clear] = await Promise.all([page.locator('.fx-txselects').boundingBox(), page.locator('.fx-txchip').first().boundingBox(), page.locator('.fx-txchips button:text-is("Clear")').boundingBox()]);
     if (chip.y < pickers.y + pickers.height || Math.abs(chip.y - clear.y) > chip.height || clear.x < chip.x + chip.width) throw new Error('the chips are not a row under the pickers, Clear last');
-    if (await page.locator('.fx-txfind button').count()) throw new Error('a button beside the search');
+    if (await page.locator('.fx-txfind button:visible').count()) throw new Error('a button beside the search');
   } })),
   // Sentence case on Finances' buttons, as everywhere ("Track From Then").
   { name: 'Finances: Net worth\'s Track from then says it in sentence case', screen: 'finances', run: async (page) => {

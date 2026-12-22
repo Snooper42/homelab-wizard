@@ -19,6 +19,9 @@ type Goal struct {
 	// Date is the day it is wanted by (YYYY-MM-DD); none, whenever.
 	Date   string      `json:"date,omitempty"`
 	Shares []GoalShare `json:"shares,omitempty"`
+	// Debt is a card or loan to pay off: Target is what it owed when the
+	// goal was set, and what has been paid since counts (no Shares then).
+	Debt string `json:"debt,omitempty"`
 }
 
 // GoalShare is the share of an account's balance that counts toward a goal.
@@ -53,6 +56,8 @@ type GoalNow struct {
 	Reaches string `json:"reaches,omitempty"`
 	// Behind says the pace reaches it after its day, or never.
 	Behind bool `json:"behind,omitempty"`
+	// Debt is the card or loan it pays off, when it is one.
+	Debt string `json:"debt,omitempty"`
 }
 
 // goalKinds are the accounts a goal can count: those that hold money.
@@ -83,6 +88,12 @@ func cleanGoals(p *Plan, id func(have, name, prefix string) string) error {
 			if _, err := day(g.Date, time.UTC); err != nil || len(g.Date) != 10 {
 				return fmt.Errorf("%s: no date %q (YYYY-MM-DD)", g.Name, g.Date)
 			}
+		}
+		if g.Debt != "" {
+			if k := kind[g.Debt]; k != Card && k != Loan {
+				return fmt.Errorf("%s: no card or loan %q to pay off", g.Name, g.Debt)
+			}
+			g.Shares = nil
 		}
 		seen := map[string]bool{}
 		for _, s := range g.Shares {
@@ -137,7 +148,13 @@ func goalsNow(p Plan, start map[string]float64, paydays []Payday, today time.Tim
 	for _, g := range p.Goals {
 		now := GoalNow{ID: g.ID, Name: g.Name, Target: g.Target, Date: g.Date}
 		grew, months := 0.0, 0.0
-		for _, s := range g.Shares {
+		shares, dir := g.Shares, 1.0
+		if g.Debt != "" {
+			// Paid down is what counts: the target less what is owed.
+			shares, dir = []GoalShare{{Account: g.Debt, Percent: 100}}, -1
+			now.Debt = g.Debt
+		}
+		for _, s := range shares {
 			a, ok := accounts[s.Account]
 			if !ok {
 				continue
@@ -164,11 +181,16 @@ func goalsNow(p Plan, start map[string]float64, paydays []Payday, today time.Tim
 			}
 			d, _ := day(then.Date, today.Location())
 			m := math.Max(today.Sub(d).Hours()/24/30.44, 1)
-			grew += (bal - then.Amount) * share / m
+			grew += dir * (bal - then.Amount) * share / m
 			months = math.Max(months, m)
 		}
-		now.Saved = cents(now.Saved)
-		now.Left = cents(math.Max(0, g.Target-now.Saved))
+		if g.Debt != "" {
+			now.Left = cents(math.Max(0, now.Saved))
+			now.Saved = cents(math.Max(0, g.Target-now.Left))
+		} else {
+			now.Saved = cents(now.Saved)
+			now.Left = cents(math.Max(0, g.Target-now.Saved))
+		}
 		if months > 0 {
 			now.Pace, now.Paced = cents(grew), true
 		}

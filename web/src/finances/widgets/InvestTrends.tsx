@@ -1,0 +1,75 @@
+// Investments' one trend line, and which accounts it adds up (the owner, Dec 2026: "one trend line that I can choose to only
+// show one, two together, all three"). It starts at the first day every picked account had a real balance, so an account
+// that came later is no cliff in it.
+import { useState } from 'preact/hooks';
+import { Segmented } from '../../parts/Segmented';
+import { Amount } from '../ui/Amount';
+import { AreaChart } from '../ui/charts';
+import { AcctMark } from '../Mark';
+import { worthOf, worthOn } from '../model';
+import { amountsHidden, compact, dayShort, isoDay, money } from '../money';
+
+const ranges: [string, string][] = [['1m', '1M'], ['3m', '3M'], ['ytd', 'YTD'], ['1y', '1Y'], ['all', 'All']];
+const saved = 'homelab.finances.investrange';
+const DAY = 86400000;
+const at = (day: string) => Date.parse(day + 'T12:00:00');
+/** How many days back a range goes; 0, all of it. */
+const reach = (range: string, today: string) => ({ '1m': 30, '3m': 91, ytd: Math.max(2, Math.round((at(today) - at(today.slice(0, 4) + '-01-01')) / DAY)), all: 0 } as Record<string, number>)[range] ?? 365;
+const firstOf = (a: finance.Account) => (a.history || []).map((p) => p.date).sort()[0];
+
+/** The days the line is drawn on: evenly to today, from the range's start or, if later, the day every account had a balance. */
+export function trendDays(accounts: finance.Account[], today: string, back: number): string[] {
+  const first = accounts.map(firstOf).filter((d): d is string => !!d).sort().at(-1);
+  if (!first || first >= today) return [];
+  const from = back ? Math.max(at(first), at(today) - back * DAY) : at(first);
+  const days = Math.round((at(today) - from) / DAY), n = Math.min(days, 60);
+  return n < 2 ? [] : Array.from({ length: n + 1 }, (_, i) => (i === n ? today : isoDay(new Date(from + Math.round((i * days) / n) * DAY))));
+}
+
+/** The accounts picked, none meaning all: from all, a tap shows that one alone; another adds to it; a tap again takes one off. */
+export function toggled(picked: string[], id: string, of: number): string[] {
+  const next = picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id];
+  return next.length === of ? [] : next;
+}
+
+export function AccountPicks({ v, accounts, picked, pick }: { v: finance.View; accounts: finance.Account[]; picked: string[]; pick: (ids: string[]) => void }) {
+  if (accounts.length < 2) return null;
+  return (
+    <div class="fx-picks" role="group" aria-label="Accounts shown">
+      <button type="button" class="fx-pick" aria-pressed={!picked.length} onClick={() => pick([])}><span>All accounts</span><Amount value={accounts.reduce((t, a) => t + worthOf(v, a), 0)} form="compact" /></button>
+      {accounts.map((a) => <button key={a.id} type="button" class="fx-pick" data-account={a.id} aria-pressed={picked.includes(a.id)} onClick={() => pick(toggled(picked, a.id, accounts.length))}>
+        <AcctMark a={a} size="sm" /><span>{a.name}</span><Amount value={worthOf(v, a)} form="compact" />
+      </button>)}
+    </div>
+  );
+}
+
+/** One line: what the accounts given come to together. */
+export function InvestTrend({ v, accounts }: { v: finance.View; accounts: finance.Account[] }) {
+  const [range, setRange] = useState(() => localStorage.getItem(saved) || '1y');
+  const days = trendDays(accounts, v.today, reach(range, v.today));
+  const values = days.map((d) => accounts.reduce((t, a) => t + (d === v.today ? worthOf(v, a) : worthOn(v, a, d)), 0));
+  const by = values.length ? values[values.length - 1] - values[0] : 0;
+  const share = values[0] ? Math.abs((by / values[0]) * 100).toFixed(1) + '%' : '';
+  const names = accounts.map((a) => a.name).join(' and ');
+  return (
+    <section class="fx-trend" aria-label="Trend">
+      <div class="fx-trendhead">
+        <span class="fx-trendby">{values.length ? <><Amount value={by} form="whole" sign tone="auto" />{!amountsHidden() && share && <span class={by < 0 ? 'fx-out' : 'fx-in'}> {by < 0 ? '−' : '+'}{share}</span>} <span class="fx-sub">since {dayShort(days[0])}</span></> : <span class="fx-sub">The line starts with the next balance</span>}</span>
+        <Segmented label="How far back" value={ranges.some(([k]) => k === range) ? range : '1y'} options={ranges} pick={(k) => { setRange(k); localStorage.setItem(saved, k); }} />
+      </div>
+      {values.length > 1 && <AreaChart values={values} zero={false} height={170} format={compact}
+        xLabels={[{ i: 0, label: dayShort(days[0]) }, { i: values.length - 1, label: 'Today' }]}
+        tip={(i) => <><div class="fx-caption">{i === values.length - 1 ? 'Today' : dayShort(days[i])}</div><Amount value={values[i]} form="full" />
+          {accounts.length > 1 && accounts.map((a) => <div key={a.id} class="fx-tiptotal"><span>{a.name}</span><Amount value={i === values.length - 1 ? worthOf(v, a) : worthOn(v, a, days[i])} form="whole" /></div>)}</>}
+        label={`${names} from ${dayShort(days[0])}, to ${money(values[values.length - 1])} today`} />}
+    </section>
+  );
+}
+
+/** The picks and the line on their own, for accounts typed in with nothing read from Ghostfolio. */
+export function InvestTrends({ v, accounts }: { v: finance.View; accounts: finance.Account[] }) {
+  const [picked, pick] = useState<string[]>([]);
+  if (!accounts.length) return null;
+  return <div class="fx-portfolio"><AccountPicks v={v} accounts={accounts} picked={picked} pick={pick} /><div class="fx-portmain"><InvestTrend v={v} accounts={picked.length ? accounts.filter((a) => picked.includes(a.id)) : accounts} /></div></div>;
+}

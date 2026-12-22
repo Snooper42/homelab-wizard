@@ -195,7 +195,7 @@ export const financesLogosSmokes = [
   // computer's FinancesFetchLogo), one with none says so, and Save keeps the ones got in the plan under their brand.
   { name: 'Finances: Logos gets the real logos from each company\'s website, and keeps them', screen: 'finances', mock: { noLogo: ['traderjoes.com'] }, run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });
-    await page.click('.fx-transactions button:text-is("Logos")');
+    await page.click('.fx-transactions button:has-text("Manage")'); await page.click('.fx-transactions [role=menuitem]:text-is("Logos")');
     await page.waitForSelector('#finSheet h2:text-is("Logos")', { timeout: 5000 });
     const costco = page.locator('#finSheet .logolist li:has-text("Costco")');
     if (await costco.locator('input').inputValue() !== 'costco.com') throw new Error('Costco\'s website was not guessed');

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -29,6 +30,7 @@ func Clean(p Plan) (Plan, error) {
 		c.cleanLoans,
 		c.cleanPeople,
 		c.cleanPayments,
+		c.cleanSkipped,
 		c.cleanRest,
 	} {
 		if err := step(); err != nil {
@@ -117,6 +119,16 @@ func (c *cleaner) cleanSettings() error {
 	if p.Growth < -10 || p.Growth > 20 || math.IsNaN(p.Growth) {
 		return fmt.Errorf("growth of %v%% a year: between -10 and 20", p.Growth)
 	}
+	if !(p.FireSpend >= 0) || math.IsInf(p.FireSpend, 0) {
+		return fmt.Errorf("a month's spending is nothing or more")
+	}
+	if p.FireSave != nil && (!(*p.FireSave >= 0) || math.IsInf(*p.FireSave, 0)) {
+		return fmt.Errorf("what is put by a month is nothing or more")
+	}
+	// An account that went counts no more.
+	p.FireAccounts = slices.DeleteFunc(slices.Clone(p.FireAccounts), func(id string) bool {
+		return !slices.ContainsFunc(p.Accounts, func(a Account) bool { return a.ID == id })
+	})
 	if _, err := time.Parse(time.RFC3339, p.HoldingsRead); p.HoldingsRead != "" && err != nil {
 		return fmt.Errorf("investments read at %q, which is no time", p.HoldingsRead)
 	}
@@ -126,6 +138,30 @@ func (c *cleaner) cleanSettings() error {
 	if p.CalendarKey == "" {
 		p.CalendarAmounts = false
 	}
+	return nil
+}
+
+// cleanSkipped keeps each skipped day once, of a payment the plan has.
+func (c *cleaner) cleanSkipped() error {
+	p := c.p
+	have, seen := map[string]bool{}, map[string]bool{}
+	for _, x := range p.Payments {
+		have[x.ID] = true
+	}
+	var kept []string
+	for _, k := range p.Skipped {
+		rest, ok := strings.CutPrefix(k, "payment:")
+		at := strings.LastIndex(rest, ":")
+		if !ok || at < 0 || !have[rest[:at]] || seen[k] {
+			continue
+		}
+		if _, err := day(rest[at+1:], time.UTC); err != nil {
+			continue
+		}
+		seen[k] = true
+		kept = append(kept, k)
+	}
+	p.Skipped = kept
 	return nil
 }
 

@@ -109,7 +109,9 @@ export function CollectionPage({ v, open, edit, read, update }: CollectionProps)
   const paid = cards.reduce((t, c) => t + cardPaid(c), 0);
   const latest = cards.map((c) => c.priceOn || '').sort().at(-1);
   // What the accounts the cards are kept in were worth on each day one was set, oldest first.
-  const days = [...new Set(held.flatMap((a) => (a.history || []).map((p) => p.date)))].sort();
+  // from the first day all of them have one (before it, the line would be flat, then jump).
+  const since = held.map((a) => a.history?.[0]?.date || '').sort().at(-1) || '';
+  const days = [...new Set(held.flatMap((a) => (a.history || []).map((p) => p.date)))].filter((d) => d >= since).sort();
   const values = days.map((d) => held.reduce((t, a) => t + worthOn(v, a, d), 0));
   return (
     <div class="fin">

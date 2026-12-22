@@ -5,7 +5,6 @@ import { Amount, Delta, Stat } from '../ui/Amount';
 import { AreaChart } from '../ui/charts';
 import { Dot } from '../ui/Legend';
 import { Widget } from '../ui/Widget';
-import { hideKeys } from '../ui/HideAmounts';
 import { Icon } from '../../Icon';
 import { grouped, netWorth, worthOf, worthByMonth } from '../model';
 import { compact, daysBetween, dayShort, money, tick } from '../money';
@@ -63,7 +62,7 @@ function HeadButton({ label, cls, pressed, expanded, onClick, children }: { labe
   );
 }
 
-function Balances({ v, go, toggle }: { v: finance.View; go: BalancesGo; toggle?: () => void }) {
+function Balances({ v, go }: { v: finance.View; go: BalancesGo }) {
   const open = go.group;
   const [folded, setFolded] = useState(readFolded);
   const list = grouped(v);
@@ -75,7 +74,6 @@ function Balances({ v, go, toggle }: { v: finance.View; go: BalancesGo; toggle?:
   const fold = (key: string) => keep(folded.includes(key) ? folded.filter((k) => k !== key) : [...folded, key]);
   // Every group open: the button folds them all; any folded: it opens them all.
   const allOpen = list.every((g) => !folded.includes(g.key));
-  const hidden = !!v.plan.hideAmounts;
   return (
     <div class="fx-balances" role="group" aria-label="Balances">
       <div class="fx-balheadrow">
@@ -84,9 +82,6 @@ function Balances({ v, go, toggle }: { v: finance.View; go: BalancesGo; toggle?:
           <HeadButton label={allOpen ? 'Collapse all' : 'Expand all'} cls="fx-balall" expanded={allOpen} onClick={() => keep(allOpen ? list.map((g) => g.key) : [])}>
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={allOpen ? 'M7 14l5-5 5 5M7 20l5-5 5 5' : 'M7 4l5 5 5-5M7 10l5 5 5-5'} /></svg>
           </HeadButton>
-          {toggle && <HeadButton label={`${hidden ? 'Show amounts' : 'Hide amounts'} (${hideKeys()})`} cls="fx-eye" pressed={hidden} onClick={toggle}>
-            <Icon name={hidden ? 'eye-off' : 'eye'} />
-          </HeadButton>}
         </span>
       </div>
       {list.map((g) => {
@@ -115,7 +110,7 @@ function Balances({ v, go, toggle }: { v: finance.View; go: BalancesGo; toggle?:
         );
       })}
       <div class="fx-balrow fx-baltotal"><span class="fx-balfold" aria-hidden="true" />
-        <div class="fx-balance total"><span class="fx-dotspace" aria-hidden="true" /><span class="fx-legendlabel">Net worth</span><span class={'fx-amount' + (hidden ? ' fx-masked' : '')}>{compact(netWorth(v))}</span></div></div>
+        <div class="fx-balance total"><span class="fx-dotspace" aria-hidden="true" /><span class="fx-legendlabel">Net worth</span><span class={'fx-amount' + (!!v.plan.hideAmounts ? ' fx-masked' : '')}>{compact(netWorth(v))}</span></div></div>
     </div>
   );
 }
@@ -164,6 +159,6 @@ function Balance({ v, g, open }: { v: finance.View; g: ReturnType<typeof grouped
   );
 }
 
-export function mountBalances(el: Element, v: finance.View | null, go: BalancesGo, toggle?: () => void) {
-  render(v ? <Balances v={v} go={go} toggle={toggle} /> : null, el);
+export function mountBalances(el: Element, v: finance.View | null, go: BalancesGo) {
+  render(v ? <Balances v={v} go={go} /> : null, el);
 }

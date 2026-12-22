@@ -13,10 +13,6 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/plaid"
 )
 
-// plaidLinkKey keeps a sign-in under way, so that one finished after this
-// command stopped is still picked up: at Plaid it has used one of the 10.
-const plaidLinkKey = "PLAID_LINK_SECRET"
-
 // How often a sign-in is asked after, and for how long; the tests hurry it.
 var plaidEvery, plaidFor = 3 * time.Second, 30 * time.Minute
 
@@ -44,7 +40,7 @@ func (h *Cmd) financesPlaid(ctx context.Context, args []string) error {
 	case "":
 		return h.plaidList(banks)
 	case "connect":
-		return h.plaidConnect(ctx, keys, banks, env[plaidLinkKey])
+		return h.plaidConnect(ctx, keys, banks, env[banksync.LinkKey])
 	case "reconnect", "disconnect":
 		b, called, err := h.plaidBank(banks, name)
 		if err != nil {
@@ -129,14 +125,8 @@ func (h *Cmd) plaidConnect(ctx context.Context, keys plaid.Keys, banks []plaid.B
 			return h.plaidKeep(ctx, keys, banks, signed)
 		}
 	}
-	if used := max(banksync.Load(h.Root).BanksEver, len(banks)); used >= plaid.MaxBanks {
-		return fmt.Errorf("Plaid's Trial plan takes %d banks ever, and all are used", plaid.MaxBanks)
-	}
-	l, err := plaid.Start(ctx, keys, "")
+	l, err := banksync.StartPlaid(ctx, h.Root, banksync.Banks{Keys: keys, Plaid: banks}, h.SetEnv)
 	if err != nil {
-		return err
-	}
-	if err := h.SetEnv(plaidLinkKey, l.Token); err != nil {
 		return err
 	}
 	signed, err := h.plaidWait(ctx, keys, l)
@@ -144,44 +134,29 @@ func (h *Cmd) plaidConnect(ctx context.Context, keys plaid.Keys, banks []plaid.B
 		return err
 	}
 	if len(signed) == 0 {
-		_ = h.SetEnv(plaidLinkKey, "")
+		_ = h.SetEnv(banksync.LinkKey, "")
 		return errors.New("no bank was connected: the sign-in was closed")
 	}
 	return h.plaidKeep(ctx, keys, banks, signed)
 }
 
-// plaidKeep takes the access token of each bank signed in to, and keeps it
-// at once: lost, its place in the Trial plan is gone. A bank connected
-// already isn't connected twice.
+// plaidKeep keeps each bank signed in to, and says so.
 func (h *Cmd) plaidKeep(ctx context.Context, keys plaid.Keys, banks []plaid.Bank, signed []plaid.Signed) error {
-	var bad error
+	joined, err := banksync.KeepSigned(ctx, h.Root, banksync.Banks{Keys: keys, Plaid: banks}, signed, h.SetEnv)
 	added := false
-	for _, s := range signed {
-		if slices.ContainsFunc(banks, func(b plaid.Bank) bool { return b.Institution == s.Institution }) {
-			h.UI.Warn("%s is connected already: kept as it was", s.Name)
+	for _, j := range joined {
+		if j.Had {
+			h.UI.Warn("%s is connected already: kept as it was", j.Name)
 			continue
-		}
-		access, err := plaid.Exchange(ctx, keys, s.Public)
-		if err != nil {
-			bad = errors.Join(bad, err)
-			continue
-		}
-		banks = append(banks, plaid.Bank{Institution: s.Institution, Access: access})
-		if err := h.SetEnv(plaid.BanksKey, plaid.Write(banks)); err != nil {
-			return errors.Join(bad, err)
 		}
 		added = true
-		_ = banksync.NoteBank(h.Root, s.Institution, s.Name, true)
-		h.UI.OK("%s is connected: %s", s.Name, countOf(s.Accounts, "account"))
-		h.Record("finances", "", h.Who(), "Connected "+s.Name+" through Plaid")
+		h.UI.OK("%s is connected: %s", j.Name, countOf(j.Accounts, "account"))
+		h.Record("finances", "", h.Who(), "Connected "+j.Name+" through Plaid")
 	}
-	if bad != nil {
-		return bad // the sign-in stays kept: connect again picks it up
-	}
-	if added {
+	if err == nil && added {
 		h.UI.Info("In Finances › Transactions › From the bank, bring each account in once. After that it's read every day.")
 	}
-	return h.SetEnv(plaidLinkKey, "")
+	return err
 }
 
 func (h *Cmd) plaidReconnect(ctx context.Context, keys plaid.Keys, b plaid.Bank, name string) error {
@@ -192,8 +167,7 @@ func (h *Cmd) plaidReconnect(ctx context.Context, keys plaid.Keys, b plaid.Bank,
 	if _, err := h.plaidWait(ctx, keys, l); err != nil {
 		return err
 	}
-	now := time.Now()
-	if _, err := banksync.FetchPlaid(ctx, keys, b.Access, now.AddDate(0, 0, -1), now); err != nil {
+	if err := banksync.SignedAgain(ctx, h.Root, keys, b); err != nil {
 		return fmt.Errorf("%s: %w", name, err)
 	}
 	h.UI.OK("%s is read again", name)

@@ -2,6 +2,7 @@ package finance
 
 import (
 	"math"
+	"slices"
 	"time"
 )
 
@@ -129,6 +130,7 @@ func (pr *projection) readEvents() {
 	}
 	pr.events = events(pr.p, pr.v.Checking, pr.start, pr.today, pr.end, pr.bal, pr.typed, waiting)
 	pr.events, pr.v.Paid = matchLedger(pr.p, pr.events, pr.l.Transactions, pr.start, pr.loc)
+	pr.events = slices.DeleteFunc(pr.events, func(e event) bool { return e.pay != nil && slices.Contains(pr.p.Skipped, e.key) })
 	pr.happened = map[string][]Transaction{}
 	for _, t := range pr.l.Transactions {
 		if t.Date <= dateOf(pr.today) {

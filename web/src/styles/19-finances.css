@@ -10,7 +10,7 @@
 .fx-invest > .fx-split { margin:0 0 8px; }
 .fx-invest .fx-legend { margin-bottom:14px; }
 .fx-holdings { width:100%; table-layout:fixed; border-collapse:collapse; font-variant-numeric:tabular-nums; border:1px solid var(--line); border-radius:var(--fin-radius-sm); border-spacing:0; overflow:hidden; }
-.fx-holdings thead th { font-size:11px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); text-align:left; padding:10px 14px; border-bottom:1px solid var(--line); }
+.fx-holdings thead th { font-size:12px; font-weight:600; color:var(--muted); text-align:left; padding:10px 14px; border-bottom:1px solid var(--line); }
 .fx-holdings .n { text-align:right; white-space:nowrap; }
 .fx-holdings thead th:nth-child(2) { width:6.5em; } .fx-holdings thead th:nth-child(3), .fx-holdings thead th:nth-child(4) { width:9.5em; } .fx-holdings thead th:nth-child(5) { width:15em; }
 .fx-holdings tbody tr > th { overflow:clip; }

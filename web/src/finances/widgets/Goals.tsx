@@ -1,6 +1,8 @@
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import { Empty } from '../../parts/Empty';
+import { MenuButton } from '../../parts/MenuButton';
 import { Row, Rows } from '../../parts/Row';
+import { showUndo } from '../../status/UndoNote';
 import { Amount } from '../ui/Amount';
 import { Widget } from '../ui/Widget';
 import { month } from '../model';
@@ -76,28 +78,64 @@ function WhatIf({ v, goals }: { v: finance.View; goals: finance.GoalNow[] }) {
   );
 }
 
-export function GoalsWidget({ v, L, edit, all, own }: { v: finance.View; L: Lookup; edit?: (what: 'goal', id?: string) => void; all?: () => void;
+/** The payment that reserves for a goal, by its name. */
+export const reserveName = (g: { name: string }) => `For ${g.name}`;
+
+/** Where a goal's money put by goes: the first account it counts that isn't checking, or the loan it pays off; none, it can't be reserved. */
+export function reserveInto(v: finance.View, g: finance.GoalNow): string | undefined {
+  const kind = (id: string) => (v.plan.accounts || []).find((a) => a.id === id)?.kind;
+  if (g.debt) return kind(g.debt) === 'loan' ? g.debt : undefined;
+  return v.plan.goals?.find((x) => x.id === g.id)?.shares?.map((s) => s.account).find((id) => kind(id) !== 'checking');
+}
+
+function ReserveMenu({ v, goals, keep }: { v: finance.View; goals: finance.GoalNow[]; keep: (plan: finance.Plan) => Promise<boolean> }) {
+  const [busy, setBusy] = useState(false);
+  const now = useRef(v.plan);
+  now.current = v.plan;
+  const save = async (words: string, payments: finance.Payment[]) => {
+    const was = v.plan.payments;
+    setBusy(true);
+    const ok = await keep({ ...v.plan, payments });
+    setBusy(false);
+    if (ok) showUndo(words, () => { keep({ ...now.current, payments: was }); });
+  };
+  const list = v.plan.payments || [];
+  const items = goals.flatMap((g) => {
+    const had = list.find((x) => x.name === reserveName(g)), to = reserveInto(v, g);
+    if (had) return [{ label: `Stop reserving for ${g.name}`, onClick: () => save(`Nothing reserved for ${g.name}`, list.filter((x) => x !== had)) }];
+    if (!to || !g.needsPaycheck || g.left <= 0) return [];
+    return [{ label: `${g.name} · ${money(g.needsPaycheck)}`, onClick: () => save(`${money(g.needsPaycheck!)} reserved for ${g.name} each paycheck`,
+      [...list, { id: '', name: reserveName(g), kind: 'savings', amount: g.needsPaycheck!, to, schedule: { every: 'paycheck', start: v.today } }]) }];
+  });
+  return items.length ? <MenuButton cls="small" label="Reserve each paycheck" menuLabel="Reserve each paycheck" title="Counted with the bills, so it isn't spent" disabled={busy} items={items} /> : null;
+}
+
+export function GoalsWidget({ v, L, edit, all, own, keep }: { v: finance.View; L: Lookup; edit?: (what: 'goal', id?: string) => void; all?: () => void;
   /** On Goals' own screen, whose main button adds one: no Add a goal of its own. */
-  own?: boolean }) {
+  own?: boolean;
+  /** Keeps the plan, for Reserve each paycheck; none on a phone allowed only to look. */
+  keep?: (plan: finance.Plan) => Promise<boolean> }) {
   const goals = v.goals || [];
   if (all && !goals.length) return null;
   // What the goals with a day need a month together, against what the plan puts by a month.
   const need = goals.reduce((t, g) => t + (g.needsMonth || 0), 0);
   const saved = goals.length ? month(v, L).saved : 0;
   return (
-    <Widget title="Goals" span="all" kind="fx-goals" open={all} openLabel="Open Goals" actions={!all && !own && edit && <button type="button" class="small" onClick={() => edit('goal')}>Add a goal</button>}>
+    <Widget title="Goals" span="all" kind="fx-goals" open={all} openLabel="Open Goals" actions={<>{!all && keep && <ReserveMenu v={v} goals={goals} keep={keep} />}{!all && !own && edit && <button type="button" class="small" onClick={() => edit('goal')}>Add a goal</button>}</>}>
       {!all && need > saved + 0.005 && <p class="fx-goalsshort fx-warn" role="note">Together the goals need {money(need)} a month to be there in time; the plan puts by {money(saved)} a month, {money(need - saved)} short.</p>}
       {goals.length ? <Rows kind="fx-rows">
         {goals.map((g) => {
           const share = g.target > 0 ? Math.min(100, (g.saved / g.target) * 100) : 0;
           const tone = g.left <= 0 ? 'done' : g.behind ? 'warn' : '';
-          return <Row key={g.id} title={g.name} sub={<span class={tone === 'warn' ? 'fx-warn' : ''}>{all ? goalBrief(g) : goalWords(g)}{tone === 'warn' && <span class="sr"> (behind)</span>}</span>}
+          const mark = g.left <= 0 ? ['ok', 'Reached'] : g.behind ? ['warn', 'Behind'] : g.date && g.paced ? ['ok', 'On track'] : null;
+          const kept = v.plan.payments?.find((x) => x.name === reserveName(g));
+          return <Row key={g.id} title={<>{g.name}{mark && <span class={`pill fx-goalpill ${mark[0]}`}>{mark[1]}</span>}</>} sub={<span class={tone === 'warn' ? 'fx-warn' : ''}>{all ? goalBrief(g) : goalWords(g)}{kept && ` · ${money(kept.amount)} reserved each paycheck`}</span>}
             when={<span class="fx-goalleft">{g.left <= 0 ? <Amount value={g.target} form="full" /> : <><Amount value={g.left} form="full" /> left</>}</span>} whenPlain
             onOpen={edit ? () => edit('goal', g.id) : undefined} openLabel={edit ? 'edit' : undefined}>
             <span class={'fx-budgetbar' + (tone === 'warn' ? ' warn' : '')} role="img" aria-label={`${g.name}: ${money(g.saved)} of ${money(g.target)}`}>
               <span style={{ width: `${Math.max(share, g.saved > 0 ? 1 : 0)}%` }} />
             </span>
-            <span class="fx-sub fx-goalsaved">{money(g.saved)} of {money(g.target)}{!all && goalPace(g) && <> · <span class={tone === 'warn' ? 'fx-warn' : ''}>{goalPace(g)}</span></>}</span>
+            <span class="fx-sub fx-goalsaved">{money(g.saved)} of {money(g.target)}{g.debt ? ' paid off' : ''}{!all && goalPace(g) && <> · <span class={tone === 'warn' ? 'fx-warn' : ''}>{goalPace(g)}</span></>}</span>
           </Row>;
         })}
       </Rows> : <Empty>{edit ? 'No goals yet: an emergency fund, a trip, a car. Say how much, by when, and which accounts count toward it, and see what it needs each paycheck.' : 'No goals yet.'}</Empty>}

@@ -25,7 +25,8 @@ export function ThisMonthWidget({ v, ledger }: { v: finance.View; ledger: financ
       <div class="fx-stats">
         <CardFigure figure={<Amount value={sum((t) => t.amount > 0)} form="whole" tone="in" />} label="Money in" />
         <CardFigure figure={<Amount value={outNow} form="whole" tone="out" />} label="Money out"
-          chip={before.length ? <span class="fx-txvs"><Chip dir={same ? 'flat' : outNow > outBefore ? 'up' : 'down'} good={same ? null : outNow < outBefore}
+          // With nothing in this month yet, there is nothing to have done well.
+          chip={before.length && thisMonth.length ? <span class="fx-txvs"><Chip dir={same ? 'flat' : outNow > outBefore ? 'up' : 'down'} good={same ? null : outNow < outBefore}
             value={same ? 'the same' : `${outNow > outBefore ? '+' : '−'}${money(Math.abs(outNow - outBefore))}`}
             words={`vs ${dayShort(lastMonthDay)} last month (${money(outBefore)})`} /></span> : undefined} />
         {/* What's kept, as Reports says it, with how many transactions it is. */}

@@ -1,6 +1,7 @@
 // Finances' smokes: payments, paychecks and the pay period, and their forms.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
-import { finances, ledger, moneyIn, movedIn, paidCards, since } from '../fixtures/finances.mjs';
+import { assertCleanLayout } from '../fixtures/layout.mjs';
+import { finances, ledger, moneyIn, movedIn, paidCards, ratedLoans, since } from '../fixtures/finances.mjs';
 import { acctForm, finAdd, finCardPage, finTab, flowTypical } from '../fixtures/steps-finances.mjs';
 
 export const financesBillsSmokes = [
@@ -244,7 +245,7 @@ export const financesBillsSmokes = [
     // spending without them, left over after them, and saved as a share of the pay with the 401(k) in, ($683 + $397) of
     // ($7,058 + $397), 14%.
     const flow = (await page.textContent('.fx-dash .fx-flow', { timeout: 5000 })).replace(/\s+/g, '');
-    for (const want of ['+$1,110', 'Spending$5,265', 'Saved14%']) if (!flow.includes(want)) throw new Error(`Cash flow, ${want}: ${flow}`);
+    for (const want of ['+$1,110', 'Spent$5,265', 'Saved14%']) if (!flow.includes(want)) throw new Error(`Cash flow, ${want}: ${flow}`);
     await finTab(page, 'Recurring', { timeout: 5000 });
     await page.click('#finRoot .fx-payments .seg button:has-text("Spending")');
     const names = await page.$$eval('.fx-payments li', (lis) => lis.map((li) => li.querySelector('.grow > strong')?.textContent));
@@ -375,6 +376,22 @@ export const financesBillsSmokes = [
     const kept = await page.evaluate(() => window.__MOCK.financesSaved?.at(-1)?.payments?.at(-1));
     if (kept?.name !== 'Gym' || kept.amount !== 100) throw new Error(`kept ${JSON.stringify(kept)}`);
   } },
+  // Extra on a debt: both orders side by side, the one picked read forward, and kept as a payment to that debt.
+  { name: 'Finances: Try a change puts extra on a debt, highest rate or smallest first', screen: 'finances', mock: { finances: { ...finances, loans: ratedLoans } }, run: async (page) => {
+    await finTab(page, 'Pay', { timeout: 5000 });
+    await page.click('.fx-yearahead button:text-is("Try a change")');
+    await page.click('#finSheet .finway [role=radio]:text-is("Extra on a debt")', { timeout: 5000 });
+    if (await page.locator('#finSheet .fx-debtway').count()) throw new Error('two ways with no amount');
+    await page.fill('#finSheet label:has-text("Extra a month") input', '200');
+    const ways = await page.$$eval('#finSheet .fx-debtway', (xs) => xs.map((x) => x.textContent));
+    if (ways.length !== 2 || !/^Highest rate first.*Debt-free [A-Z][a-z]{2} 20\d\d.*less interest$/.test(ways[0]) || !/^Smallest balance first/.test(ways[1])) throw new Error('the ways: ' + ways.join(' | '));
+    await assertCleanLayout(page);
+    await page.waitForSelector('#finSheet .fx-whatiftable tbody tr', { timeout: 5000 });
+    await page.click('#finSheet button:text-is("Keep it")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const kept = await page.evaluate(() => window.__MOCK.financesSaved.at(-1).payments.at(-1));
+    if (kept.to !== 'visa' || kept.amount !== 200 || !/^Extra on /.test(kept.name)) throw new Error(`kept ${JSON.stringify(kept)}`);
+  } },
   // A raise is a pay change on its day; a bill stopped ends on its last one: each is what is read forward, the rest as planned.
   { name: 'Finances: Try a change reads a raise and a bill stopped forward', screen: 'finances', run: async (page) => {
     await finTab(page, 'Pay', { timeout: 5000 });
@@ -481,7 +498,7 @@ export const financesBillsSmokes = [
     // Alex's 26 checks a year and Jordan's 12 into checking: $600 of card spending each, $1,900 a month, not the $1,200 of card
     // payments. A typical month is said on the Dashboard's Cash flow (F12: not on Recurring too).
     const spent = (await page.textContent('.fx-dash .fx-flow', { timeout: 5000 })).replace(/\s+/g, '');
-    if (!spent.includes('Spending$5,965')) throw new Error(`Spent: ${spent}`);
+    if (!spent.includes('Spent$5,965')) throw new Error(`Spent: ${spent}`);
     await finTab(page, 'Recurring');
     await page.waitForSelector('.fx-payments li:has-text("Chase Freedom"):has-text("With each paycheck · the card\'s balance")', { timeout: 5000 });
     await page.click('.fx-payments li:has-text("Chase Freedom") button');
@@ -558,6 +575,38 @@ export const financesBillsSmokes = [
   } },
   // A bill paid in the ledger before with nothing for its last day, three days on: the Dashboard says so. One not followed
   // in the ledger, or due two days ago, is not said.
+  // Mark paid, Match and Skip on a bill not seen yet, each undone from its note.
+  { name: 'Finances: a bill not seen yet is marked paid, matched or skipped, with Undo', screen: 'finances', mock: { finances: { ...finances, paid: [...(finances.paid || []),
+    { payment: 'electric', due: '2026-09-18', date: '2026-09-17', amount: 140, planned: 140, transaction: 'x1' }] },
+    ledger: { rev: 'r1', transactions: [{ id: 'near', date: '2026-10-19', account: finances.checking, amount: -138.2, payee: 'City Power' }, { id: 'in', date: '2026-10-19', account: finances.checking, amount: 140, payee: 'Refund' }] } }, run: async (page) => {
+    const row = '.fx-missing li:has-text("Electric")', undo = '#undoNote button:text-is("Undo")';
+    const ledger = () => page.evaluate(() => window.__MOCK.ledger.transactions);
+    await page.waitForSelector(row, { timeout: 5000 });
+    await page.click(row + ' button:text-is("Mark paid")');
+    await page.waitForSelector('#undoNote:has-text("marked paid")', { timeout: 5000 });
+    let t = (await ledger()).filter((x) => x.payment === 'electric');
+    if (t.length !== 1 || t[0].date !== '2026-10-18' || !(t[0].amount < 0)) throw new Error('marked paid kept ' + JSON.stringify(t));
+    await page.click(undo);
+    await page.waitForFunction(() => window.__MOCK.ledger.transactions.length === 2, null, { timeout: 5000 });
+    await page.click(row + ' button:has-text("Match")');
+    const items = await page.$$eval(row + ' [role=menuitem]', (l) => l.map((e) => e.textContent));
+    if (items.length !== 1 || !items[0].includes('City Power')) throw new Error('Match offers ' + items.join(' | '));
+    await page.click(row + ' [role=menuitem]');
+    await page.waitForSelector('#undoNote:has-text("matched")', { timeout: 5000 });
+    if ((await ledger()).find((x) => x.id === 'near').payment !== 'electric') throw new Error('not matched');
+    await page.click(undo);
+    await page.waitForFunction(() => !window.__MOCK.ledger.transactions.some((x) => x.payment), null, { timeout: 5000 });
+    await page.click(row + ' button:text-is("Skip")');
+    await page.waitForSelector('#undoNote:has-text("skipped this time")', { timeout: 5000 });
+    await page.waitForSelector(row, { state: 'detached', timeout: 5000 });
+    await page.click(undo);
+    await page.waitForSelector(row, { timeout: 5000 });
+  } },
+  { name: 'The phone, view only: a bill not seen yet has no Mark paid, Match or Skip', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...finances, readOnly: true, paid: [...(finances.paid || []),
+    { payment: 'electric', due: '2026-09-18', date: '2026-09-17', amount: 140, planned: 140, transaction: 'x1' }] } }, run: async (page) => {
+    await page.waitForSelector('.fx-missing li:has-text("Electric")', { timeout: 5000 });
+    if (await page.$('.fx-missingdo')) throw new Error('a phone that may only look can change it');
+  } },
   { name: 'Finances: a bill paid before but not seen yet is said on the Dashboard', screen: 'finances', mock: { finances: { ...finances, paid: [...(finances.paid || []),
     { payment: 'electric', due: '2026-09-18', date: '2026-09-17', amount: 140, planned: 140, transaction: 'x1' },
     { payment: 'hoa', due: '2026-09-28', date: '2026-09-28', amount: 310, planned: 310, transaction: 'x2' }] } }, run: async (page) => {
