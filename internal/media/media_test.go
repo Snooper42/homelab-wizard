@@ -715,3 +715,20 @@ func TestInboxSignatureSeesInsideTheAppsFolders(t *testing.T) {
 		t.Errorf("no downloads folder set, and %v", got)
 	}
 }
+
+func TestNewBooksGoToCalibreWebOnlyWhereItIsInstalled(t *testing.T) {
+	root := t.TempDir()
+	books := func(installed bool) map[string]any {
+		return Settings(Inputs{Root: root, Env: map[string]string{}, Home: root, Installed: func(id string) bool { return installed && id == "calibre-web" }})["books"].(map[string]any)
+	}
+	if _, ok := books(false)["ingest"]; ok {
+		t.Error("a folder for new books without Calibre-Web")
+	}
+	b := books(true)
+	if got, _ := b["ingest"].(string); filepath.Base(got) != "calibre-web-ingest" {
+		t.Errorf("ingest = %q", got)
+	}
+	if got, _ := b["ingest_failed"].(string); !strings.HasSuffix(filepath.ToSlash(got), "calibre-web/processed_books/failed") {
+		t.Errorf("ingest_failed = %q", got)
+	}
+}

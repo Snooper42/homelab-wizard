@@ -53,6 +53,8 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Warned weeks before a disk fills:** the watchdog keeps each disk's free space once a day, and when one is filling fast enough to be full within two weeks, an alert says which, how fast, and about when, before a full disk can stop the apps or damage their databases.
 - **Gold Tier apps:** `homelab apps` marks the household's core apps (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, Seerr, Sonarr, Radarr, Prowlarr, AdGuard Home, Tailscale, Duplicati) as *gold* and every other as *experimental*, and `homelab apps --gold` lists only the core; `--json` gives each app's `tier`. Nothing is removed.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **No more reference numbers under a payee:** the long number a card's file adds stays out of Transactions; your own notes still show.
+- **Books from Downloads have Undo:** Calibre-Web adds them, converted and repaired for Kindle, without being paused. The download goes to the Trash only once the book is in the library.
 - **Emblems in place of names:** nineteen more logos show the brand's own sign, like Aflac's duck, Chili's pepper, Planet Fitness's thumb and Kayak's letter tiles.
 - **Free software counts too:** Home › Subscriptions › *Free software* lists 21 paid programs, from Photoshop and SOLIDWORKS to Word and Excel, with the free ones that replace each and a link to their source. Those in your Applications folder are ticked by themselves, and what's ticked counts in *Saved*.
 - **More in Saved:** ChatGPT Plus, Notion Plus, Obsidian Sync, Rocket Money Premium and Nintendo Switch Online, for the apps that replace them.

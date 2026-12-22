@@ -224,6 +224,7 @@ final class PayeeLogos: @unchecked Sendable {
         static let longReference = #"(?:^|\s)(?=[A-Za-z0-9]*\d)(?=[A-Za-z0-9]*[A-Za-z])[A-Za-z0-9]{8,}(?=\s|$)"#
         static let achTail = #"(?:\s+(?:PPD|CCD|WEB|TEL))+$"#
         static let longNumber = #"\d{5,}"#
+        static let bareReference = #"^[\d\s#-]*\d{12,}[\d\s#-]*$|^(['"])[\d\s-]{5,}\1$"#
         static let bankCode = #"\b(?:PPD|CCD|WEB|TEL)\s*ID\b|\bXFER\b"#
         static let memoAndWording = #"^(.*\S)\s+\((.+)\)$"#
         // American Express's columns: the shop, its town (or website, or phone number), its state.
@@ -237,7 +238,7 @@ final class PayeeLogos: @unchecked Sendable {
         static let letter = #"[A-Za-z]"#
         static let caseless: Set<String> = [www, domain, cardDigits, store, zelle, cardPayment, achId, achTail, bankCode, site]
         static let all = [spaces, star, starReference, www, domain, date, phone, cardDigits, store, number, terminal, trailing, wordStart, apostropheS,
-                          zelle, cardPayment, achId, underscored, longReference, achTail, longNumber, bankCode, memoAndWording,
+                          zelle, cardPayment, achId, underscored, longReference, achTail, longNumber, bareReference, bankCode, memoAndWording,
                           gap, townColumn, lastWord, glued, gluedTown, lastTwoWords, site, letter]
     }
 
@@ -565,6 +566,8 @@ final class PayeeLogos: @unchecked Sendable {
     /// capitals the payee was made from (payees.ts's `bankWording`).
     func bankWording(_ note: String) -> Bool {
         let s = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        // A bare reference: only a long number, or one in quotes (American Express's).
+        if matches(s, P.bareReference) { return true }
         let letters = s.unicodeScalars.filter { (0x41...0x5A).contains($0.value) || (0x61...0x7A).contains($0.value) }
         let capitals = letters.filter { (0x41...0x5A).contains($0.value) }.count
         let shouting = letters.count >= 8 && Double(capitals) / Double(letters.count) > 0.7

@@ -339,6 +339,8 @@ const vectors = {
     ['FPL DIRECT DEBIT ELEC PYMT', 'FPL'], ['FPL DIRECT DEBIT ELEC PYMT', 'Electric'], ['Split with Sam', 'Trader Joe\'s'], ['', 'Netflix'],
     ['XFER TO SAVINGS 123', 'Savings'], ['for the kids (WEB ID: 2222 MAZDA FINANCIAL)', 'Mazda'], ['GROCERIES FOR THE WEEK', 'Kroger'],
     ['NETFLIX.COM', 'Netflix'], ['netflix.com', 'Netflix'], ['Order 123456 refund', 'Amazon'], ['  spaced note  ', 'X'],
+    ["'320261230004567891'", 'Kroger'], ["'320261230004567891' (KROGER 0118 SPRINGFIELD OH)", 'Kroger'], ['320261230004567891', ''],
+    ['Gift (KROGER 0118 SPRINGFIELD OH)', 'Kroger'], ['5551234567', 'Plumber'], ['12345', 'Plumber'],
   ].map(([note, payee]) => ({ note, payee, shown: web.shownNote(note, payee || undefined), bank: web.bankWording(note) })),
   alike: [
     ["Trader Joe's", "TRADER JOE'S STORE 552"], ['Roth IRA', 'TRANSFER TO ROTH'], ['Netflix', 'NETFLIX.COM'], ['Netflix', 'Hulu'], ['The Card', 'Debit card'],

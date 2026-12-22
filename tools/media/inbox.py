@@ -53,6 +53,7 @@ import sys
 import zipfile
 from pathlib import Path
 
+import books_handoff
 import games_file
 import inbox_check
 import inbox_file
@@ -166,7 +167,7 @@ def sweep(apply):
             all_ok = True
             for kind, paths in kinds.items():
                 if kind == "books":
-                    added, dupes = add_books(paths, apply)
+                    added, dupes = add_books(paths, apply, tried, waiting, item if zipped else None)
                     if apply and len(added) + len(dupes) < len(paths):
                         all_ok = False
                     filed.setdefault("books", []).extend(added)
@@ -221,12 +222,15 @@ def sweep(apply):
             shutil.rmtree(str(temp_root), ignore_errors=True)
         loose = stragglers(folder, minutes, holds)
         if loose:
-            added, _ = add_books(loose, apply)
+            added, _ = add_books(loose, apply, tried, waiting)
             filed.setdefault("books", []).extend(added)
         if apply:
             for d in mc.remove_empty_dirs(folder, keep_root=True, keep_top=True):
                 ui.to_log("       removed empty folder %s" % d)
     if apply:
+        rest = books_handoff.elsewhere(tried, inbox_folders()) if books_handoff.ingest() else []
+        if rest:
+            filed.setdefault("books", []).extend(add_books(rest, apply, tried, waiting)[0])
         note_waiting(tried, waiting)
         save(tried)
     n = sum(len(v) for v in filed.values())
@@ -271,9 +275,10 @@ def organize(want, paths, apply):
                     failed.append(str(item))
                 continue
             if kind == "books":
-                added, dupes = add_books(files, apply)
-                filed.setdefault("books", []).extend(added)
-                if apply and len(added) + len(dupes) < len(files):
+                held = []  # with Calibre-Web now: the next sweeps finish it
+                added, dupes = add_books(files, apply, None, held)
+                filed.setdefault("books", []).extend(added + [h["path"] for h in held])
+                if apply and len(added) + len(dupes) + len(held) < len(files):
                     failed.append(str(item))
                 continue
             if not apply:
