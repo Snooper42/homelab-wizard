@@ -1,5 +1,7 @@
 // Finances' smokes: reports, money flow, cash flow, budgets, categories and exports.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { assertCleanLayout } from '../fixtures/layout.mjs';
 import { host } from '../fixtures/home.mjs';
 import { finances, ledger, ledgerMonths } from '../fixtures/finances.mjs';
@@ -247,7 +249,9 @@ export const financesReportsSmokes = [
     await finTab(page, 'Transactions', { timeout: 5000 });
     if (await page.isVisible('.fx-budgets')) throw new Error('the budgets still push the transactions down');
     await finTab(page, 'Budgets', { timeout: 5000 });
-    const bars = await page.$$eval('.fx-budgets .fx-budgetbar', (b) => b.map((x) => Math.round(x.getBoundingClientRect().width)), { timeout: 5000 });
+    const bars = await page.$$eval('.fx-budgets li .fx-budgetbar', (b) => b.map((x) => Math.round(x.getBoundingClientRect().width)), { timeout: 5000 });
+    const all = Math.round((await page.locator('.fx-budgetall .fx-budgetbar').boundingBox()).width);
+    if (all < Math.max(...bars)) throw new Error(`all together ${all}, a budget ${bars}`);
     if (bars.length !== 3 || Math.min(...bars) < 150 || Math.max(...bars) - Math.min(...bars) > 1) throw new Error(`bars ${bars}`);
   } },
   // The Collection: made-up cards in a collectible account worth what they are.
@@ -596,6 +600,28 @@ export const financesReportsSmokes = [
     await page.click('.fx-budgets li:has(.fx-restlead):has-text("Utilities") button');
     await page.waitForSelector('#finMenu [aria-current="page"]:has-text("Transactions")', { timeout: 5000 });
     if (await page.inputValue('.fx-transactions select[aria-label="Category"]') !== 'Utilities') throw new Error('Utilities opened another category');
+  } },
+  // A month before: its own spending against the budgets as they are, all of them together on top, and no pace or days
+  // left, which are only this month's. Its transactions open for that month.
+  { name: 'Finances: Budgets looks back a month at a time, with all of them together', screen: 'finances', mock: { finances: { ...finances, budgetMonths: [finances.budgetMonths[0], { month: '2026-09', amount: 1050, spent: 1100, budgets: [
+    { category: 'Food', per: 'month', start: '2026-09-01', last: '2026-09-30', amount: 600, spent: 710, left: -110, pace: 600 }, { category: 'Car', per: 'month', start: '2026-09-01', last: '2026-09-30', amount: 300, spent: 295, left: 5, pace: 300 },
+    { category: 'Subscriptions', per: 'month', start: '2026-09-01', last: '2026-09-30', amount: 150, spent: 95, left: 55, pace: 150 }], unbudgeted: { start: '2026-09-01', last: '2026-09-30', spent: 40, categories: [{ category: 'Gifts', spent: 40 }] } }] } }, run: async (page) => {
+    if (await page.locator('.fx-budgetall, .fx-budgetmonth').count()) throw new Error('the months are on the Dashboard');
+    await finTab(page, 'Budgets', { timeout: 5000 });
+    const all = async () => (await page.textContent('.fx-budgetall')).replace(/\s+/g, ' ').trim();
+    if (!(await all()).includes('$398.05 of $1,050.00') || !(await all()).includes('$651.95 left')) throw new Error('this month: ' + await all());
+    if (await page.isEnabled('.fx-budgetmonth button[aria-label="The month after"]')) throw new Error('a month after this one');
+    await page.click('.fx-budgetmonth button[aria-label="The month before"]');
+    await page.waitForSelector('.fx-budgetmonth :text-is("September")', { timeout: 5000 });
+    if (!(await all()).includes('$50.00 over')) throw new Error('September: ' + await all());
+    const food = (await page.textContent('.fx-budgets li:has(.grow > strong:text-is("Food"))')).replace(/\s+/g, ' ');
+    if (!food.includes('$710.00 of $600.00') || !food.includes('$110.00 over') || /This month|a day/.test(food)) throw new Error('September’s food: ' + food);
+    if (await page.locator('.fx-budgets .fx-budgetbar > i').count()) throw new Error('a pace for a month that is over');
+    if (await page.isEnabled('.fx-budgetmonth button[aria-label="The month before"]')) throw new Error('a month before the first');
+    if (process.env.SMOKE_SHOTS) { mkdirSync(process.env.SMOKE_SHOTS, { recursive: true }); await page.locator('.fx-budgets').screenshot({ path: join(process.env.SMOKE_SHOTS, `budgets-past-${await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')}.png`) }); }
+    await page.click('.fx-budgets li:has(.grow > strong:text-is("Food")) button');
+    await page.waitForSelector('#finMenu [aria-current="page"]:has-text("Transactions")', { timeout: 5000 });
+    if (await page.inputValue('.fx-transactions select[aria-label="Category"]') !== 'Food') throw new Error('Food opened another category');
   } },
   { name: 'Finances: nothing outside the budgets, no Everything else', screen: 'finances', mock: { finances: { ...finances, unbudgeted: { start: '2026-10-01', last: '2026-10-31', spent: 0, categories: [] } } }, run: async (page) => {
     await finTab(page, 'Budgets', { timeout: 5000 });

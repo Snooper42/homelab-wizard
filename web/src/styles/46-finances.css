@@ -183,3 +183,11 @@ html:not(.kiosk) #finRoot .card .menuwrap { display:inline-block; }
 .ruleend { display:flex; align-items:center; gap:10px; min-height:32px; }
 .finform .ruleopts .rulesize { display:inline-flex; flex-wrap:wrap; align-items:center; gap:6px; font-size:13px; }
 .finform .ruleopts .rulesize input.amt { width:6em; }
+/* Budgets: a month at a time, and all of them together above the rows. */
+.fx-budgetmonth { display:inline-flex; align-items:center; gap:2px; margin-right:6px; font-size:13px; font-weight:600; }
+.fx-budgetmonth > span { min-width:5.5em; text-align:center; }
+.fx-budgetall { display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:baseline; gap:0 12px; padding:4px 0 14px; border-bottom:1px solid var(--line); font-size:13px; }
+.fx-budgetall strong { margin-right:8px; font-weight:600; }
+.fx-budgetall .fx-keep { color:var(--muted); }
+.fx-budgetall .fx-budgetleft { font-weight:600; }
+.fx-budgetall .fx-budgetbar { grid-column:1 / -1; }

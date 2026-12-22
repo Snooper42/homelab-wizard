@@ -745,6 +745,13 @@ declare namespace finance {
     rollover?: boolean;
     since?: string;
   }
+  interface BudgetMonth {
+    month: string;
+    budgets: finance.BudgetNow[];
+    unbudgeted?: finance.BudgetRest | null;
+    amount: number;
+    spent: number;
+  }
   interface BudgetNow {
     category: string;
     per: string;
@@ -1109,6 +1116,7 @@ declare namespace finance {
     found?: finance.Found[];
     budgets?: finance.BudgetNow[];
     unbudgeted?: finance.BudgetRest | null;
+    budgetMonths?: finance.BudgetMonth[];
     budgetIdeas?: finance.Budget[];
     goals?: finance.GoalNow[];
     loans?: finance.Payoff[];

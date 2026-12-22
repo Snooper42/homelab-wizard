@@ -291,7 +291,9 @@ func (pr *projection) readViews() {
 		v.Categories = DefaultCategories()
 	}
 	v.Budgets = budgetsNow(p, v.Categories, l, today)
-	v.Unbudgeted = budgetRest(p, v.Categories, l, today)
+	if v.BudgetMonths = budgetMonths(p, v.Categories, l, today); len(v.BudgetMonths) > 0 {
+		v.Unbudgeted = v.BudgetMonths[0].Unbudgeted
+	}
 	v.BudgetIdeas = budgetIdeas(v.Categories, l, today)
 	v.Found = findRecurring(p, l, today)
 	v.Worth = worth(p, today)
