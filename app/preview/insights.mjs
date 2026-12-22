@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const out = await build({ stdin: { contents: `export { insights, largeCharges } from './web/src/finances/insights'; export { changes, stretchBefore, worthOver, ranges } from './web/src/finances/reportData'; export { assetMix, kindOfHolding } from './web/src/finances/assetMix';`, resolveDir: root, loader: 'ts' }, bundle: true, format: 'esm', write: false, logLevel: 'warning', platform: 'neutral', mainFields: ['module', 'main'] });
+const out = await build({ stdin: { contents: `export { insights, largeCharges } from './web/src/finances/insights'; export { ruleFor, ruled, withRules, allRules } from './web/src/finances/importData'; export { changes, stretchBefore, worthOver, ranges } from './web/src/finances/reportData'; export { assetMix, kindOfHolding } from './web/src/finances/assetMix';`, resolveDir: root, loader: 'ts' }, bundle: true, format: 'esm', write: false, logLevel: 'warning', platform: 'neutral', mainFields: ['module', 'main'] });
 const m = await import('data:text/javascript;base64,' + Buffer.from(out.outputFiles[0].text).toString('base64'));
 let failed = 0;
 const same = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) { console.error(`insights: ${what}: ${JSON.stringify(got)}, not ${JSON.stringify(want)}`); failed++; } };
@@ -93,5 +93,14 @@ same('an old charge', m.insights([...base, tx('2026-11-05', -250, 'Verizon', 'Ut
 // A planned payment's charge (the mortgage, linked to it) is the plan's to say, however big; a transfer is no spending.
 same('planned and transfers', m.insights([...base, tx('2026-12-01', -3000, 'Mortgage', 'Home', { payment: 'mortgage' }), tx('2026-12-02', -5000, 'To savings', '', { to: 'sav' })], [], today).filter((i) => i.kind !== 'category'), []);
 
+// The rule for a transaction, as finance.RuleFor finds it (TestRuleFor): its name before a start, then the narrower.
+const rules = [{ match: 'Costco', category: 'Groceries' }, { match: 'Costco', category: 'Gas', min: 30, max: 60 }, { match: 'Costco', category: 'Card gas', min: 30, max: 60, account: 'amex' },
+  { match: 'Costco', prefix: true, category: 'Any' }, { match: 'Costco Travel', prefix: true, category: 'Travel' }, { match: 'Rent', category: 'Big', min: 1000 }];
+for (const [payee, account, amount, want] of [['COSTCO', 'chk', -12, 'Groceries'], ['Costco', 'chk', -30, 'Gas'], ['Costco', 'chk', 60, 'Gas'], ['Costco', 'chk', -60.01, 'Groceries'], ['Costco', 'amex', -45, 'Card gas'],
+  ['Costco 114', 'amex', -45, 'Any'], ['Costco Travel 9', 'chk', -900, 'Travel'], ['Costcode', 'chk', -45, ''], ['Rent', 'chk', -999.99, ''], ['Rent', 'chk', -2000, 'Big'], ['', 'chk', -45, '']])
+  same(`the rule for ${payee} ${amount} on ${account}`, m.ruleFor(rules, { payee, account, amount })?.category || '', want);
+const split = { id: 's', payee: 'Costco', amount: -40, account: 'chk', category: undefined, splits: [{ category: 'Food', amount: -40 }], tags: ['trip'] };
+same('a split one keeps its parts, and its tags', m.ruled(split, { match: 'Costco', category: 'Gas', tag: 'car' }), { ...split, tags: ['trip', 'car'] });
+same('rules apart', (({ rules: a, narrowRules: b }) => [a.length, b.length])(m.withRules({}, [...rules, { match: 'Clinic', tag: 'hsa' }])), [3, 4]);
 if (failed) process.exit(1);
 console.log('insights: ok');

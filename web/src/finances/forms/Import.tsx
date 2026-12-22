@@ -3,7 +3,7 @@ import { brandOf, Mark, payeeBrand } from '../Mark';
 import { dayLong as dayLongOf, money, owed, signed as signedOf } from '../money';
 import { cleanPayee, withoutTown } from '../payees';
 import { guessFor, paysBill } from '../guessCategory';
-import { alike, alreadyIn, chargesPlus, type Columns, csvTable, fromCsv, fromOfx, guessColumns, isOfx, paidDays, plannedFor, type Planned, renameFixes, ruleFor, wayOnly, wayOnlyFixes, renameMemory, withLearned } from '../importData';
+import { alike, allRules, alreadyIn, chargesPlus, type Columns, csvTable, fromCsv, fromOfx, guessColumns, isOfx, paidDays, plannedFor, type Planned, renameFixes, ruleFor, wayOnly, wayOnlyFixes, renameMemory, withLearned } from '../importData';
 import { bankAgain, Banks } from './Banks';
 import { AccountSelect, type EditProps, errorOf, Field, held, input, named, text, tick } from './shared';
 
@@ -100,8 +100,8 @@ export function ImportForm(props: EditProps) {
     const said = t.payee.replace(/\s+/g, ' ').trim();
     const payee = cleanPayee(withoutTown(t.payee, t.town)), raw = said && said.toLowerCase() !== payee.toLowerCase() ? said : undefined;
     // A rule for its name (Always do this for <payee>) first: its name and its category.
-    const rule = ruleFor(plan.rules, payee);
-    return { ...t, payee: rule?.payee || (raw && memory.get(payee.toLowerCase())) || payee, raw, ruled: rule?.category };
+    const rule = ruleFor(allRules(plan), { payee, amount: t.amount, account });
+    return { ...t, payee: rule?.payee || (raw && memory.get(payee.toLowerCase())) || payee, raw, ruled: rule?.category, tag: rule?.tag };
   });
   const fixes = wayOnlyFixes(found, account, have);
   const renames = renameFixes(found, account, have, fixes);
@@ -150,7 +150,7 @@ export function ImportForm(props: EditProps) {
     });
     const added: finance.Transaction[] = fresh.map((t, i) => {
       const g = guesses[i];
-      const x: finance.Transaction = { id: '', date: t.date, account, amount: t.amount, payee: t.payee || undefined, category: g.category, institution: (t.payee && lastLogo(t.payee)) || undefined, note: t.raw ? (t.memo ? `${t.memo} (${t.raw})` : t.raw) : t.memo || undefined, bank: t.id, payment: linkOf(i) || undefined, review: true };
+      const x: finance.Transaction = { id: '', date: t.date, account, amount: t.amount, payee: t.payee || undefined, category: g.category, institution: (t.payee && lastLogo(t.payee)) || undefined, note: t.raw ? (t.memo ? `${t.memo} (${t.raw})` : t.raw) : t.memo || undefined, bank: t.id, payment: linkOf(i) || undefined, tags: t.tag ? [t.tag] : undefined, review: true };
       // A move between the household's own accounts: out of this one to it, or out of it into this one (its leaving half kept).
       if (!g.account) return x;
       return t.amount < 0 ? { ...x, to: g.account, category: undefined, payment: undefined } : { ...x, account: g.account, to: account, amount: -t.amount, bank: undefined, toBank: t.id, category: undefined, payment: undefined };

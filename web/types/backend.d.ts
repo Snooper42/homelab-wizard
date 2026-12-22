@@ -1000,6 +1000,7 @@ declare namespace finance {
     fireSave?: number | null;
     cancelled?: finance.Cancelled[];
     rules?: finance.Rule[];
+    narrowRules?: finance.Rule[];
     quiet?: string[];
     calendarKey?: string;
     calendarAmounts?: boolean;
@@ -1029,6 +1030,10 @@ declare namespace finance {
     prefix?: boolean;
     payee?: string;
     category?: string;
+    min?: number;
+    max?: number;
+    account?: string;
+    tag?: string;
   }
   interface Schedule {
     every: string;

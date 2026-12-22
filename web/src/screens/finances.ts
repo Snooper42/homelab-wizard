@@ -199,7 +199,7 @@ function draw() {
   if (v) findLogos();
   if (v && $('finances').classList.contains('active') && !bankLooked) lookAtBank();
   // A form left open keeps what is typed in; its Save then builds on this plan.
-  if (editing && v && !v.readOnly) mountFinanceSheet($('finSheetBox'), { ...editing, plan: v.plan, checking: v.checking, start: v.start, dues: v.dues, cardSpend: v.cardSpend, today: v.today, budgetsNow: v.budgets, budgetIdeas: v.budgetIdeas, months: v.months, tryPlan: tryOn, loans: v.loans, categories: v.categories, ledger: ledgerData.value, save, saveLedger, receipts, openPaperless: openPaperless(), cardPictures, fetchLogo, fromApps: fromApps(), bank, close });
+  if (editing && v && !v.readOnly) mountFinanceSheet($('finSheetBox'), { ...editing, plan: v.plan, checking: v.checking, start: v.start, dues: v.dues, cardSpend: v.cardSpend, today: v.today, budgetsNow: v.budgets, budgetIdeas: v.budgetIdeas, months: v.months, tryPlan: tryOn, loans: v.loans, categories: v.categories, ledger: ledgerData.value, save, saveLedger, putBack, receipts, openPaperless: openPaperless(), cardPictures, fetchLogo, fromApps: fromApps(), bank, close });
   // Finances' own menu in the sidebar, while Finances shows (a narrow phone keeps its tabs).
   if (!compact()) mountFinMenu($('finMenu'), { tab, setTab: (t) => { tab = t; group = ''; navigate('finances'); draw(); tabChanged(); } });
   // The sidebar's balances, while Finances shows: a group opens Net worth on it (Investments its own screen), an account its
@@ -290,6 +290,11 @@ async function saveLedger(l: finance.Ledger): Promise<boolean> {
   }
 }
 
+function putBack(was: finance.Transaction[]) {
+  const now = ledgerData.value, back = new Map(was.map((t) => [t.id, t]));
+  if (now) saveLedger({ ...now, transactions: now.transactions.map((t) => back.get(t.id) || t) });
+}
+
 function setSince(key: string, state: SinceState) {
   const v = financesData.value!;
   // What waits now, by its key (NotYet, the day's paychecks before, is one of them), and what the balances have.
@@ -321,7 +326,7 @@ function open(what: What, id?: string, kind?: string) {
   const v = financesData.value;
   if (!v || v.readOnly) return;
   editing = { what, id, kind, n: ++opened };
-  mountFinanceSheet($('finSheetBox'), { ...editing, plan: v.plan, checking: v.checking, start: v.start, dues: v.dues, cardSpend: v.cardSpend, today: v.today, budgetsNow: v.budgets, budgetIdeas: v.budgetIdeas, months: v.months, tryPlan: tryOn, loans: v.loans, categories: v.categories, ledger: ledgerData.value, save, saveLedger, receipts, openPaperless: openPaperless(), cardPictures, fetchLogo, fromApps: fromApps(), bank, close });
+  mountFinanceSheet($('finSheetBox'), { ...editing, plan: v.plan, checking: v.checking, start: v.start, dues: v.dues, cardSpend: v.cardSpend, today: v.today, budgetsNow: v.budgets, budgetIdeas: v.budgetIdeas, months: v.months, tryPlan: tryOn, loans: v.loans, categories: v.categories, ledger: ledgerData.value, save, saveLedger, putBack, receipts, openPaperless: openPaperless(), cardPictures, fetchLogo, fromApps: fromApps(), bank, close });
   $('finSheet').hidden = false;
 }
 

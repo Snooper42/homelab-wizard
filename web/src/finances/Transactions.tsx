@@ -16,6 +16,7 @@ import { ThisMonthWidget } from './widgets/ThisMonth';
 import { balanceAfter, inHome, pastPeriods, rateOf, runsFrom } from './model';
 import { allPayments, dayLong, dayShort, type Lookup, money, moneyIn, monthName, owed, plural } from './money';
 import { tagsOf } from './reportData';
+import { allRules } from './importData';
 import { showUndo } from '../status/UndoNote';
 import { ReviewWidget } from './widgets/Review';
 import { type SyncBank, SyncButton } from './widgets/Sync';
@@ -416,7 +417,7 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
             <button type="button" class="small" onClick={() => edit('import')}>Import a file</button>
             <MenuButton cls="small" label="Manage" menuLabel="Manage" items={[
               { label: 'Categories', onClick: () => edit('categories') },
-              ...(v.plan.rules?.length ? [{ label: `Rules (${v.plan.rules.length})`, onClick: () => edit('rules') }] : []),
+              { label: allRules(v.plan).length ? `Rules (${allRules(v.plan).length})` : 'Rules', onClick: () => edit('rules') },
               ...(logos && all.length ? [{ label: 'Logos', onClick: () => edit('logos') }] : [])]} />
           </>}>
           {!!all.length && <div class="fx-txfilters" role="search" aria-label="Find transactions">
