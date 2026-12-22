@@ -26,6 +26,7 @@ import { mountSideGrip } from './parts/SideGrip';
 import { fadeMore } from './parts/sideFade';
 import { mountTips } from './parts/Tips';
 import { mountSideEdit } from './parts/SideEdit';
+import { mountCalcButton, toggleCalculator } from './parts/Calculator';
 import { sideChanged } from './parts/sideOrder';
 import { closeSheets } from './parts/Sheet';
 import { Swipe } from './swipe';
@@ -191,6 +192,7 @@ nav.label = (p: Place) => {
 { const side = document.querySelector<HTMLElement>('nav[aria-label="Screens"]'), box = document.getElementById('sideGrip'); if (side && box) mountSideGrip(box, side); }
 // Its rows and its side, customized in place (parts/SideEdit.tsx).
 { const [rows, foot, open] = ['sideEdit', 'sideEditFoot', 'sideEditBtn'].map((id) => document.getElementById(id)); if (rows && foot && open) mountSideEdit(rows, foot, open); }
+{ const calc = document.getElementById('calcOpen'); if (calc) mountCalcButton(calc); }
 // Its list fades where more waits past an edge, instead of a row cut in half (parts/sideFade.ts).
 { const list = document.querySelector<HTMLElement>('nav[aria-label="Screens"] > .navbody'); if (list) fadeMore(list); }
 /** A small arrow at that edge for a moment: where Back or Forward went. */
@@ -282,6 +284,12 @@ document.addEventListener('keydown', (e) => {
   // ? (Shift+/ on most keyboards) lists the keyboard shortcuts, the focus not in a field or a menu.
   if (e.key === '?' && !e.metaKey && !e.ctrlKey && !e.altKey && !target.closest?.('input, textarea, select, [contenteditable], [role=menu]')) {
     if (openShortcuts()) e.preventDefault();
+    return;
+  }
+  // = opens the calculator, or closes it, with nothing being typed.
+  if (e.key === '=' && !e.metaKey && !e.ctrlKey && !e.altKey && !document.documentElement.classList.contains('sheet-open') && !document.documentElement.classList.contains('kiosk') && !target.closest?.('input, textarea, select, [contenteditable], [role=menu]')) {
+    e.preventDefault();
+    toggleCalculator();
     return;
   }
   if (!(isMac ? e.metaKey : e.ctrlKey) || e.altKey) return;

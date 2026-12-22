@@ -54,6 +54,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Warned weeks before a disk fills:** the watchdog keeps each disk's free space once a day, and when one is filling fast enough to be full within two weeks, an alert says which, how fast, and about when, before a full disk can stop the apps or damage their databases.
 - **Gold Tier apps:** `homelab apps` marks the household's core apps (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, Seerr, Sonarr, Radarr, Prowlarr, AdGuard Home, Tailscale, Duplicati) as *gold* and every other as *experimental*, and `homelab apps --gold` lists only the core; `--json` gives each app's `tier`. Nothing is removed.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **A small calculator on every page:** at the end of Settings' row in the sidebar, or press `=`. It stays open as you move about, and a click copies the answer. Finances' amount fields take a sum too, like `12.50+30`.
 - **No more reference numbers under a payee:** the long number a card's file adds stays out of Transactions; your own notes still show.
 - **Books from Downloads have Undo:** Calibre-Web adds them, converted and repaired for Kindle, without being paused. The download goes to the Trash only once the book is in the library.
 - **Emblems in place of names:** nineteen more logos show the brand's own sign, like Aflac's duck, Chili's pepper, Planet Fitness's thumb and Kayak's letter tiles.
