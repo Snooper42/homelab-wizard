@@ -203,9 +203,20 @@ func (h *Cmd) moveIn(ctx context.Context, args []string) error {
 		if m, err = moving.ReadManifest(bundle); err != nil {
 			return err
 		}
-		if !*force && hasFiles(appdata.Dir(h.Root)) {
+		// What this same file's move left here, cut short, is its to replace,
+		// until an app has started on it.
+		half, ok := moving.Started(h.Root)
+		again := ok && half.From == m.From && half.Made.Equal(m.Made)
+		if again && !*force {
+			if err := h.stillHalfHere(ctx, "move in"); err != nil {
+				return err
+			}
+		}
+		if !again && !*force && hasFiles(appdata.Dir(h.Root)) {
 			return fmt.Errorf("this homelab folder already has apps' data (data/appdata); move into a new one, or add --force to replace it")
 		}
+	} else if half, ok := moving.Started(h.Root); ok {
+		return fmt.Errorf("the move from %s stopped before all its files were here: run homelab move in <its file> again", half.From)
 	} else if m, err = moving.LoadKept(kept); err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			return fmt.Errorf("usage: homelab move in <file from homelab move out>")

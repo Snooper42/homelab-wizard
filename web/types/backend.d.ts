@@ -409,6 +409,7 @@ declare namespace app {
     web?: string;
     checked: string;
     kit?: boolean;
+    unfinished?: boolean;
     appCommit?: string;
     appBehind: number;
     selfUpdates?: boolean;

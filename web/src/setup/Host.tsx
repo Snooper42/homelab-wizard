@@ -11,6 +11,8 @@ import { dateTimeText } from '../format';
 export interface UpgradeLine {
   error?: string;
   behind: number;
+  /** The last update got its files, but stopped before the apps started on them. */
+  unfinished?: boolean;
   appCommit?: string;
   previous?: upgrade.Point | null;
 }
@@ -102,7 +104,8 @@ export interface VersionProps {
  * handoff: one Updates card in place of Version and Updates apart; the build on hover). */
 export function Version({ i, upgrade: u, goBack }: VersionProps) {
   const state = !u ? null : u.error ? <span class="muted" title={u.error}>Couldn’t check</span>
-    : u.behind ? <span class="warn">{`${u.behind} new change${u.behind === 1 ? '' : 's'}`}</span> : <span class="ok">Up to date</span>;
+    : u.behind ? <span class="warn">{`${u.behind} new change${u.behind === 1 ? '' : 's'}`}</span>
+      : u.unfinished ? <span class="warn">Not finished</span> : <span class="ok">Up to date</span>;
   const p = u?.previous;
   return (
     <Rows>

@@ -1,6 +1,7 @@
 package backup
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -140,5 +141,43 @@ func TestCopyRecordsTakesAMembersOwnFinances(t *testing.T) {
 	want := []string{"members/anna/data/finance-ledger.json", "members/anna/data/finance-receipts/0123456789abcdef0123456789abcdef.jpg", "members/anna/data/finance.json"}
 	if got := listed(t, dst); !slices.Equal(got, want) {
 		t.Fatalf("copied %v, want %v", got, want)
+	}
+}
+
+// A records copy that can't be put in place leaves the last night's there,
+// and one cut off between its two renames is put back by the next.
+func TestCopyRecordsKeepsTheLastCopyWhenTheNewOneCannotGoIn(t *testing.T) {
+	data, dst := t.TempDir(), filepath.Join(t.TempDir(), RecordsFolder)
+	write(t, filepath.Join(data, "people.json"), "first")
+	if _, err := CopyRecords(data, dst); err != nil {
+		t.Fatal(err)
+	}
+	write(t, filepath.Join(data, "people.json"), "second")
+	putInPlace = func(string, string) error { return errors.New("no space left on device") }
+	t.Cleanup(func() { putInPlace = os.Rename })
+	if _, err := CopyRecords(data, dst); err == nil {
+		t.Error("a copy that did not go in is no error")
+	}
+	if got, _ := os.ReadFile(filepath.Join(dst, "people.json")); string(got) != "first" {
+		t.Fatalf("the last copy: %q", got)
+	}
+	if err := os.Rename(dst, dst+".old"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := CopyRecords(data, dst); err == nil {
+		t.Error("a copy that did not go in is no error")
+	}
+	if got, _ := os.ReadFile(filepath.Join(dst, "people.json")); string(got) != "first" {
+		t.Errorf("the copy set aside was not put back: %q", got)
+	}
+	putInPlace = os.Rename
+	if _, err := CopyRecords(data, dst); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := os.ReadFile(filepath.Join(dst, "people.json")); string(got) != "second" {
+		t.Errorf("the new copy: %q", got)
+	}
+	if _, err := os.Stat(dst + ".old"); !os.IsNotExist(err) {
+		t.Errorf("the copy set aside stayed: %v", err)
 	}
 }
