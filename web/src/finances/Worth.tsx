@@ -11,6 +11,7 @@ import { AcctMark, Mark } from './Mark';
 import { LoansWidget } from './widgets/Loans';
 import { firstKept, grouped, groups, netWorth, rateOf, todayOf, type WorthMonth, worthByMonth, worthOf, worthOn, worthStart } from './model';
 import { compact, daysBetween, dayShort, type Lookup, money, moneyIn, monthName, owed, parseDay, tick, whole } from './money';
+import { useWhose } from './whose';
 
 export interface NetWorthProps {
   v: finance.View;
@@ -37,10 +38,13 @@ export function ago(day: string | undefined, today: string): string {
 
 const month = (day: string) => monthName(day).slice(0, 3);
 
-export function NetWorth({ v, L, edit, open, keep, group, setGroup }: NetWorthProps) {
+export function NetWorth({ v: all, L, edit, open, keep, group, setGroup }: NetWorthProps) {
+  // Drawn from the accounts of whoever is picked; what is kept is kept in the whole plan.
+  const { shown: v, picker } = useWhose(all);
   const [range, setRange] = useState('3');
   const [counted, setCounted] = useState('all');
   const accounts = v.plan.accounts || [];
+  if (!accounts.length && picker) return <div class="fin">{picker}<Card kind="finstart"><Empty>None here.</Empty></Card></div>;
   if (!accounts.length && !edit) return <div class="fin"><Card kind="finstart"><Empty>No accounts typed in yet.</Empty></Card></div>;
   if (!accounts.length) {
     return (
@@ -98,6 +102,7 @@ export function NetWorth({ v, L, edit, open, keep, group, setGroup }: NetWorthPr
   };
   return (
     <div class="fin">
+      {picker}
       <div class="fx-board">
         <div class="fx-figurerow">
         <Widget title="Net worth" kind="fx-figurecard">
@@ -148,7 +153,7 @@ export function NetWorth({ v, L, edit, open, keep, group, setGroup }: NetWorthPr
             ...(months.some((m) => m.ahead) ? [{ label: 'Ahead, from your paychecks and bills', color: 'muted' as const, shape: 'dash' as const }] : []),
             ...(months.some((m) => m.estimated) ? [{ label: 'Before your first balance, worked back from your transactions', color: 'muted' as const, shape: 'dash' as const }] : []),
           ]} />
-          {!focus && <TrackFrom v={v} L={L} keep={keep} />}
+          {!focus && <TrackFrom v={all} L={L} keep={keep} />}
         </Widget>
 
         {(!focus || focus.accounts.some((a) => !owed(a.kind))) && (

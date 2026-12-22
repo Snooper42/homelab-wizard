@@ -723,6 +723,7 @@ declare namespace finance {
     charge?: number;
     loan?: string;
     detail?: string;
+    whose?: string;
     updated?: string;
     history?: finance.Point[];
     paidEach?: boolean;
@@ -1004,6 +1005,7 @@ declare namespace finance {
     holdingsRead?: string;
     readByHand?: boolean;
     rev?: string;
+    split?: string;
   }
   interface Point {
     date: string;

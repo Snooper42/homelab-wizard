@@ -3,7 +3,55 @@
 import { collected, finances, ledger, papersMock, ratedLoans } from '../fixtures/finances.mjs';
 import { acctForm, finAdd, finAt, finCardPage, finTab } from '../fixtures/steps-finances.mjs';
 
+// Two people paid, a savings of Sam's own and the 401(k) Alex's; everything else is shared.
+const twoOfThem = (() => {
+  const f = structuredClone(finances);
+  if (f.plan.people.length < 2) f.plan.people.push({ id: 'sam', name: 'Sam', net: 1000, schedule: { every: 'month', start: '2026-01-12' } });
+  const [one, two] = f.plan.people;
+  const mark = { k401: one.id, sav: two.id };
+  f.plan.accounts = f.plan.accounts.map((x) => (mark[x.id] ? { ...x, whose: mark[x.id] } : x));
+  return f;
+})();
+const [first, second] = twoOfThem.plan.people;
+
 export const financesAccountsSmokes = [
+  { name: 'Finances: Accounts and Net worth show whose are picked, and keep the choice', screen: 'finances', mock: { finances: twoOfThem }, run: async (page) => {
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    const names = () => page.locator('#finRoot .fx-acctgroup li strong').allTextContents();
+    const pick = (t) => page.click(`#finRoot .fx-whose [role=radio]:text-is("${t}")`, { timeout: 5000 });
+    const every = (await names()).length;
+    await pick(first.name);
+    if ((await names()).join() !== 'Fidelity 401(k)') throw new Error(`${first.name}'s: ${await names()}`);
+    await pick('Shared');
+    if ((await names()).length !== every - 2) throw new Error(`shared: ${await names()}`);
+    await pick(second.name);
+    await finTab(page, 'Net worth');
+    await page.waitForSelector(`#finRoot .fx-whose [role=radio][aria-checked=true]:text-is("${second.name}")`, { timeout: 5000 });
+    if (await page.locator('#finRoot li strong:text-is("Fidelity 401(k)")').count()) throw new Error('Net worth lists the other person’s');
+    await pick('All');
+    await page.waitForSelector('#finRoot li strong:text-is("Fidelity 401(k)")', { timeout: 5000 });
+  } },
+  { name: 'Finances: no Whose with no account marked, nor in the form for one person', screen: 'finances', mock: { finances: { ...finances, plan: { ...finances.plan, people: finances.plan.people.slice(0, 1) } } }, run: async (page) => {
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    await page.waitForSelector('#finRoot .fx-acctgroup', { timeout: 5000 });
+    if (await page.locator('.fx-whose').count()) throw new Error('whose is asked for nobody');
+    await finTab(page, 'Paychecks');
+    if (await page.locator('.fx-fair').count()) throw new Error('one person has bills split');
+  } },
+  { name: 'Finances: shared bills split evenly, or by income, and the parts add up', screen: 'finances', mock: { finances: twoOfThem }, run: async (page) => {
+    await finTab(page, 'Pay', { timeout: 5000 });
+    const parts = async () => (await page.locator('.fx-fair li').allTextContents()).map((t) => +t.replace(/,/g, '').match(/\$([\d.]+)/)[1]);
+    await page.waitForSelector('.fx-fair', { timeout: 5000 });
+    const even = await parts();
+    if (even.length !== 2 || Math.abs(even[0] - even[1]) > 0.011) throw new Error(`evenly: ${even}`);
+    await page.click('.fx-fair [role=radio]:text-is("By income")');
+    await page.waitForFunction(() => window.__MOCK.financesSaved?.length === 1, null, { timeout: 5000 });
+    const saved = await page.evaluate(() => window.__MOCK.financesSaved[0]);
+    if (saved.split !== 'income' || saved.accounts.length !== twoOfThem.plan.accounts.length) throw new Error(`saved ${saved.split}, ${saved.accounts.length} accounts`);
+    await page.waitForFunction(() => { const t = [...document.querySelectorAll('.fx-fair li .muted')].map((x) => x.textContent); return t.length && t[0] !== '50%'; }, null, { timeout: 5000 });
+    const by = await parts();
+    if (Math.abs(by[0] + by[1] - even[0] - even[1]) > 0.011) throw new Error(`the parts no longer add up: ${even} then ${by}`);
+  } },
   // Accounts, a page of its own, in the sidebar's groups: each account's balance, when it was
   // updated (in yellow once over a month), and a line of its last 90 days; a click opens its page, under Accounts.
   // Not Net worth: no What you own there.

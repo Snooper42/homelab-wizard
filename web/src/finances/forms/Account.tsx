@@ -56,6 +56,7 @@ export function AccountForm(props: EditProps) {
   const read = kind === 'loan' && firstDue ? papers({ original: num(original), rate: num(rate), firstDue, term: Math.round(num(term)), charge: num(charge) }, num(payment) || planMonthly, todayISO()) : null;
   const [loan, setLoan] = useState(a?.loan || '');
   const [detail, setDetail] = useState(a?.detail || '');
+  const [whose, setWhose] = useState(a?.whose || '');
   const [paidEach, setPaidEach] = useState(!!a?.paidEach);
   const [spend, setSpend] = useState(text(a?.spend));
   const worked = (a && props.cardSpend?.[a.id]) || 0;
@@ -94,7 +95,7 @@ export function AccountForm(props: EditProps) {
     const owesNow = read ? read.owed : num(balance);
     const retyped = !a || owesNow !== a.balance || (kind === 'card' && num(pending) !== (a.pending || 0));
     // What this form doesn't show stays: its balance over time, its bank's link, what it holds.
-    const next: finance.Account = { ...a, id: a?.id || '', kind, name: name.trim() || (real ? named(kind, brandName(real)) : ''), institution: brand || undefined, balance: owesNow, detail: detail.trim() || undefined, updated: retyped ? todayISO() : a?.updated,
+    const next: finance.Account = { ...a, id: a?.id || '', kind, name: name.trim() || (real ? named(kind, brandName(real)) : ''), institution: brand || undefined, balance: owesNow, detail: detail.trim() || undefined, whose: whose || undefined, updated: retyped ? todayISO() : a?.updated,
       pending: kind === 'card' ? num(pending) : undefined, rate: kind === 'savings' || kind === 'loan' || kind === 'card' ? num(rate) || undefined : undefined, original: kind === 'loan' ? num(original) : undefined,
       firstDue: kind === 'loan' && firstDue ? firstDue : undefined, payment: kind === 'loan' && num(payment) > 0 ? num(payment) : undefined,
       term: kind === 'loan' && num(term) > 0 ? Math.round(num(term)) : undefined, charge: kind === 'loan' && num(charge) > 0 ? num(charge) : undefined,
@@ -164,6 +165,7 @@ export function AccountForm(props: EditProps) {
       <OwnLogo value={img} set={setImg} what={real ? brandName(real) : said || 'this account'} fetchLogo={props.fetchLogo} guess={siteFor(real || brandOf(undefined, name, kind), name)} />
       <div class="formgrid">
         <Field label="Name"><input value={name} onInput={input(rename)} placeholder={real ? named(kind, brandName(brand)) : { checking: 'Chase Checking', savings: 'Savings', card: 'Chase Freedom', investment: 'Brokerage', retirement: '401(k)', loan: 'Car loan', home: 'Home', car: '2022 RAV4', collectible: 'Trading cards, jewelry', other: 'A boat' }[kind]} required={!brand} /></Field>
+        {(plan.people || []).length > 1 && <Field label="Whose"><select value={whose} onChange={(e) => setWhose(e.currentTarget.value)}><option value="">Shared</option>{plan.people!.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>}
         {!read && <MoneyField label={owes ? 'Owed' : held(kind) ? 'Worth' : 'Balance'} value={balance} set={setBalance} sign={sign} />}
         {kind === 'card' && <MoneyField label="Pending" value={pending} set={setPending} sign={sign} />}
         {kind === 'card' && <label class="fcheckbox wide"><input type="checkbox" checked={paidEach} onClick={tick(setPaidEach)} /> I pay it off in full with each paycheck</label>}

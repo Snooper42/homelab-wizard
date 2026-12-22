@@ -29,6 +29,7 @@ func Clean(p Plan) (Plan, error) {
 		c.cleanCancelled,
 		c.cleanLoans,
 		c.cleanPeople,
+		c.cleanWhose,
 		c.cleanPayments,
 		c.cleanSkipped,
 		c.cleanRest,
@@ -334,6 +335,24 @@ func cleanChanges(e *Earner) error {
 		if e.Changes[i].From == e.Changes[i-1].From {
 			return fmt.Errorf("%s: two pay changes on %s", e.Name, e.Changes[i].From)
 		}
+	}
+	return nil
+}
+
+// cleanWhose gives an account whose person has left the plan back to
+// everyone, and checks how shared bills are split.
+func (c *cleaner) cleanWhose() error {
+	here := map[string]bool{}
+	for _, e := range c.p.People {
+		here[e.ID] = true
+	}
+	for i := range c.p.Accounts {
+		if a := &c.p.Accounts[i]; !here[a.Whose] {
+			a.Whose = ""
+		}
+	}
+	if c.p.Split != "" && c.p.Split != "income" {
+		return fmt.Errorf("shared bills split %q: evenly, or by income", c.p.Split)
 	}
 	return nil
 }

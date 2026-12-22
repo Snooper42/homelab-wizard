@@ -147,6 +147,9 @@ type Plan struct {
 	// a plan read before another device saved, so one edit cannot quietly
 	// undo another. Empty skips the check.
 	Rev string `json:"rev,omitempty"`
+	// Split is how shared bills are divided between the people who are
+	// paid: "" evenly, "income" by what each takes home.
+	Split string `json:"split,omitempty"`
 }
 
 // Holiday calendars a payday can follow.
@@ -244,6 +247,8 @@ type Account struct {
 	Loan string `json:"loan,omitempty"`
 	// Detail is a few words: the last four digits, a car's year and model, an address.
 	Detail string `json:"detail,omitempty"`
+	// Whose is the person (Earner.ID) it belongs to; "" is everyone's.
+	Whose string `json:"whose,omitempty"`
 	// Updated is the day the balance was last typed in (YYYY-MM-DD).
 	Updated string `json:"updated,omitempty"`
 	// History is the balance on each day one was typed in, oldest first:
