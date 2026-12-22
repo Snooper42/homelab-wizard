@@ -1,4 +1,5 @@
 // What Finances' forms share: the props each is given, the fields and buttons they're made of, and saving.
+import { isSum, workOut } from '../../parts/sum';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { allBrands, brandName, brandsFor, Mark, ownLogo } from '../Mark';
 import { currencySign, parseAmount } from '../money';
@@ -74,7 +75,9 @@ let firstDay = '';
 export const startOn = (day: string) => { firstDay = day; };
 export const takeDay = () => { const d = firstDay; firstDay = ''; return d; };
 
-export const num = (s: string) => { const n = parseAmount(s); return isNaN(n) ? 0 : n; };
+/** What an amount field holds; a sum typed in it (12.50+30) is worked out, to the cent. */
+export const typedAmount = (s: string): number => (isSum(s) ? Math.round(workOut(s) * 100) / 100 : parseAmount(s));
+export const num = (s: string) => { const n = typedAmount(s); return isNaN(n) ? 0 : n; };
 export const text = (n?: number) => (n ? String(n) : '');
 /** An amount as a box starts with it: its cents in two places when it has any ($2512.40, not 2512.4), none when it has none. */
 export const cents = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2));

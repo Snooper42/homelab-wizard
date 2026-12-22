@@ -129,6 +129,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 |---|---|---|---|
 | ISSUE-0215 | Free software in Home › Subscriptions, not yet seen with the owner's own programs | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0216 | A book from Downloads added by Calibre-Web, not yet seen with the real one | Medium | MERGED |
+| ISSUE-0217 | The calculator, not yet seen on the Mac | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -213,6 +214,18 @@ Tested with a stand-in library and folder. To check, with Calibre-Web running an
 3. Library › Overview, *What I did today*: press **Undo** on the book. The file is back in Downloads, and the book is gone from Calibre-Web.
 
 Receipt: `ISSUE-0216: stayed until added yes/no, in Calibre-Web yes/no, nobody mailed yes/no, Undo brought it back yes/no`
+
+## ISSUE-0217: The calculator, not yet seen on the Mac
+
+Finances, Library and Home all have a small calculator: its button is at the end of *Settings*' row in the sidebar, `=` opens it, and ⌘K finds it. On a phone it is in Finances' heading. An amount field takes a sum too.
+
+Seen only in a test browser. On the Mac:
+
+1. Press `=` on Home. A small calculator opens in the corner. Type `12.50+30*2` and Return: it says **72.5**.
+2. Click the answer, then paste somewhere: `72.5`.
+3. In Finances, *Add a transaction*, type `12.50+30` as the amount and save: the transaction is **$42.50**.
+
+Receipt: `ISSUE-0217: 72.5 yes/no, pasted yes/no, $42.50 yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 
