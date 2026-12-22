@@ -212,7 +212,9 @@ function scrollsSideways(t: EventTarget | null, dx: number): boolean {
 // A two-finger swipe on a trackpad (swipe.ts); pinch-zoom (ctrlKey) is not one.
 addEventListener('wheel', (e) => {
   if (onPhone() || e.ctrlKey) return;
-  const now = performance.now();
+  // When the fingers moved, not when a busy page got to it: a page slow to draw where Back went read the rest of the
+  // same stroke as a second swipe, and went back twice.
+  const now = e.timeStamp;
   if (e.deltaX && Math.abs(e.deltaX) > Math.abs(e.deltaY) && scrollsSideways(e.target, e.deltaX)) { swipe.taken(e.deltaX, e.deltaY, now); return; }
   const way = swipe.feed(e.deltaX, e.deltaY, now, (e as WheelEvent & { webkitDirectionInvertedFromDevice?: boolean }).webkitDirectionInvertedFromDevice);
   if (way === 'back') goBack(); else if (way === 'forward') goForward();

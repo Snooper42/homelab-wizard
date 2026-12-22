@@ -535,11 +535,27 @@ export const homeLooksSmokes = [
     await page.waitForSelector('#app.active h1:has-text("Vikunja")', { timeout: 5000 });
     // A two-finger swipe: fingers to the right (the page moves left) is Back; to the left, Forward.
     await page.mouse.move(640, 400);
-    for (let i = 0; i < 6; i++) await page.mouse.wheel(-60, 0);
+    await page.evaluate(() => { window.__lastWheel = performance.now(); addEventListener('wheel', () => { window.__lastWheel = performance.now(); }, { capture: true, passive: true }); });
+    await Promise.all([1, 2, 3, 4, 5, 6].map(() => page.mouse.wheel(-60, 0))); // one stroke, not a wait for the page between its events
     await page.waitForFunction(() => document.querySelector('.screen.active')?.id === 'status', null, { timeout: 3000 });
-    await page.waitForTimeout(400);
-    for (let i = 0; i < 6; i++) await page.mouse.wheel(60, 0);
+    // The first swipe's last events can reach a busy page late: the pause is counted from the last of them, as the page
+    // counts it (swipePause), or the second swipe reads as the first going on.
+    await page.waitForFunction(() => performance.now() - window.__lastWheel > 400, null, { timeout: 3000 });
+    await Promise.all([1, 2, 3, 4, 5, 6].map(() => page.mouse.wheel(60, 0))); // one stroke, not a wait for the page between its events
     await page.waitForSelector('#app.active h1:has-text("Vikunja")', { timeout: 3000 });
+  } },
+  // One stroke is one step however long the page takes over it: a page slow to draw (held here past swipePause at its
+  // third event, where Back goes) read the rest of the stroke as a second swipe, and went back twice.
+  { name: 'One long swipe goes back once while the page is busy', screen: 'status', run: async (page) => {
+    await toBackups(page);
+    await page.click('nav button[data-screen="settings"]');
+    await page.evaluate(() => { let n = 0; window.__wheels = 0; addEventListener('wheel', () => { n++; if (n === 3) { const t = performance.now(); while (performance.now() - t < 450); } window.__wheels = n; }, { passive: true }); });
+    await page.mouse.move(640, 400);
+    await Promise.all([1, 2, 3, 4, 5, 6, 7, 8].map(() => page.mouse.wheel(-60, 0)));
+    await page.waitForFunction(() => window.__wheels >= 4, null, { timeout: 5000 });
+    await page.waitForTimeout(500);
+    const on = await page.evaluate(() => [document.querySelector('.screen.active')?.id, window.__wheels]);
+    if (on[0] !== 'backups') throw new Error(`one swipe back from Settings went to ${on[0]} (${on[1]} events)`);
   } },
   // The owner, Nov 12: Back from Finances' Recurring or Spending went straight to Status. Back steps through the tabs a
   // screen was on (Finances' and Tidy Up's), then to the screen before it; Forward steps back through them again.
