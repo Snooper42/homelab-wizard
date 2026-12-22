@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { Empty } from '../parts/Empty';
 import { Row, Rows } from '../parts/Row';
 import { Segmented } from '../parts/Segmented';
@@ -180,6 +180,9 @@ function SavedReports({ v, keep, now, suggest, show }: { v: finance.View; keep?:
   const [gone, setGone] = useState<finance.SavedReport[] | null>(null);
   const [busy, setBusy] = useState(false);
   const list = v.plan.reports || [];
+  // Each time it opens, not only the page's first (all autofocus does): the name is ready to type over.
+  const box = useRef<HTMLInputElement>(null), naming = name !== null;
+  useEffect(() => { if (naming) box.current?.select(); }, [naming]);
   const on = list.find((x) => sameReport(x, now));
   const plain = sameReport(now, { stretch: 'month' });
   const put = async (reports: finance.SavedReport[]) => { setBusy(true); const ok = await keep!({ ...v.plan, reports }); setBusy(false); return ok; };
@@ -197,7 +200,7 @@ function SavedReports({ v, keep, now, suggest, show }: { v: finance.View; keep?:
       {list.map((x) => <button type="button" key={x.name} class="fx-pick" aria-pressed={x === on} onClick={() => { setName(null); setGone(null); show(x === on ? { stretch: 'month' } : x); }}>{x.name}</button>)}
       {offers && <button type="button" class="small" onClick={() => { setGone(null); setName((suggest[0]?.toUpperCase() + suggest.slice(1)).slice(0, 40)); }}>Save report</button>}
       {keep && name !== null && !on && <form class="fx-savereport" onSubmit={save}>
-        <input aria-label="Report name" maxLength={40} value={name} autoFocus onFocus={(e) => e.currentTarget.select()} onInput={(e) => setName(e.currentTarget.value)}
+        <input aria-label="Report name" maxLength={40} value={name} ref={box} onInput={(e) => setName(e.currentTarget.value)}
           onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setName(null); } }} />
         <button type="submit" class="small" disabled={busy || !name.trim()}>Save</button>
         <button type="button" class="small" onClick={() => setName(null)}>Cancel</button>
