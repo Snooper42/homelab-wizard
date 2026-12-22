@@ -753,7 +753,7 @@ export const shellSmokes = [
       ['.fx-renewing', page2('Recurring')],
       ['.fx-budgets', page2('Transactions')],
       ['.fx-latest', page2('Transactions')],
-      ['.fx-checking', page2('Calendar')],
+      ['.fx-checking', '#finRoot .fx-billview [aria-checked="true"]:text-is("Calendar")'],
       ['.fx-paycheck', page2('Paychecks')],
       ['.fx-worthmini', page2('Net worth')],
       ['.fx-trend', '#finRoot .fx-account'],

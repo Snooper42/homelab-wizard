@@ -380,7 +380,7 @@ export const financesReportsSmokes = [
     await page.mouse.move(box.x + box.width * 0.86, box.y + box.height / 2);
     const day = await page.textContent('#finRoot .fx-lookback .fx-tip strong', { timeout: 5000 });
     await page.mouse.click(box.x + box.width * 0.86, box.y + box.height / 2);
-    await page.waitForSelector('#finMenu [aria-current="page"]:has-text("Calendar")', { timeout: 5000 });
+    await page.waitForSelector('#finRoot .fx-billview [aria-checked="true"]:text-is("Calendar")', { timeout: 5000 });
     const opened = await page.textContent('#finRoot .fx-dayone h2', { timeout: 5000 });
     if (!opened.includes(day.replace(/^\w+, /, ''))) throw new Error(`the tip said ${day}, the calendar opened ${opened}`);
   } },

@@ -16,6 +16,7 @@ import { CardPage, CollectionPage } from './Collection';
 import { render } from '../parts/guard';
 import { HideAmounts } from './ui/HideAmounts';
 import { useEffect, useState } from 'preact/hooks';
+import { Segmented } from '../parts/Segmented';
 import { SideDropdown } from '../parts/SideMenu';
 import { MenuButton, type MenuItem } from '../parts/MenuButton';
 import { aheadCsv, aheadName, monthName, monthPage, planJson, planName } from './exportData';
@@ -101,7 +102,7 @@ const tabs: [string, string][] = pageList.map(([k, label]) => [k, label]);
 
 // An account's own page ("account:<id>") is under Accounts, a card's ("card:<id>") under its Collection.
 const pageFor = (tab: string) => (tab.startsWith('account:') ? 'accounts' : tab.startsWith('card:') ? 'collection' : tab);
-/** Which of Bills & paychecks' two pages it was left on, so it opens there again. */
+/** Which of Bills & paychecks' pages it was left on, so it opens there again. */
 let billsOn = 'recurring';
 /** Everything the ▾ beside the main action can add, in this order (the page's own main action left out). */
 const addAll: [What, string][] = [['transaction', 'Add a transaction'], ['payment', 'Add a payment'], ['person', 'Add a paycheck'], ['account', 'Add an account'], ['goal', 'Add a goal'], ['card', 'Add a card']];
@@ -171,7 +172,7 @@ function FinancesScreen({ v, ledger, error, retry, tab, setTab, sel, pick, setSi
     addEventListener('keydown', key);
     return () => removeEventListener('keydown', key);
   }, [v]);
-  if (tab === 'recurring' || tab === 'pay') billsOn = tab;
+  if (tab === 'recurring' || tab === 'calendar' || tab === 'pay') billsOn = tab;
   const back = from && from !== 'transactions' ? { label: tabs.find(([k]) => k === from)?.[1] || from, go: () => pickTab(from) } : undefined;
   const ro = !!v?.readOnly;
   // Every number reads from the balances typed in (the oldest of checking's and the cards'), with what has happened since.
@@ -253,11 +254,11 @@ function FinancesScreen({ v, ledger, error, retry, tab, setTab, sel, pick, setSi
           </div>
         </>}
       {/* On the computer and a wide browser, Finances' menu in the sidebar picks the page (FinMenu); a narrow phone has the same pages in one dropdown. */}
-      {compact && <div class="fintabs"><SideDropdown label="Finances" items={phoneMenu} here={pageFor(tab)} pick={pickTab} /></div>}
+      {compact && <div class="fintabs"><SideDropdown label="Finances" items={phoneMenu} here={lineFor(tab)} pick={pickTab} /></div>}
       <div class="finbody">
         {!v && error ? <Empty>The finances file could not be read: {error} <button class="small" onClick={retry}>Try again</button></Empty>
           : !v ? <Empty>Reading…</Empty>
-          : page(v, L!)}
+          : <>{(tab === 'recurring' || tab === 'calendar') && <div class="fx-billview"><Segmented label="Bills as" value={tab} options={[['recurring', 'List'], ['calendar', 'Calendar']]} pick={pickTab} /></div>}{page(v, L!)}</>}
       </div>
     </>
   );
@@ -310,7 +311,6 @@ const menuIcons: Record<string, string> = {
   transactions: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01',
   budgets: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2z',
   bills: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM12 7v8M14.5 8.5H10.8a1.6 1.6 0 0 0 0 3.2h2.4a1.6 1.6 0 0 1 0 3.2H9.5',
-  calendar: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
   goals: 'M5 21V4M5 4h12l-2.5 4L17 12H5',
   investments: 'M4 20h16M7 16v-5M12 16V7M17 16v-8',
   accounts: 'M3 9l9-5 9 5M5 9v9M10 9v9M14 9v9M19 9v9M3 20h18',
@@ -323,8 +323,8 @@ const menu: { key: string; label: string; pages: string[]; sub?: [string, string
   { key: 'overview', label: 'Dashboard', pages: ['overview'] },
   { key: 'transactions', label: 'Transactions', pages: ['transactions'] },
   { key: 'budgets', label: 'Budgets', pages: ['budgets'] },
-  { key: 'bills', label: 'Bills & paychecks', pages: ['recurring', 'pay'], sub: [['recurring', 'Recurring'], ['pay', 'Paychecks']] },
-  { key: 'calendar', label: 'Calendar', pages: ['calendar'] },
+  // The calendar is the bills' other view (List | Calendar over them), not a page of its own in the menu.
+  { key: 'bills', label: 'Bills & paychecks', pages: ['recurring', 'calendar', 'pay'], sub: [['recurring', 'Recurring'], ['pay', 'Paychecks']] },
   { key: 'goals', label: 'Goals', pages: ['goals'] },
   { key: 'accounts', label: 'Accounts', pages: ['accounts'] },
   { key: 'worth', label: 'Net worth', pages: ['worth'] },
@@ -335,8 +335,11 @@ const menu: { key: string; label: string; pages: string[]; sub?: [string, string
 /** The same pages for a phone's dropdown, one under another: a part with two pages is both. */
 const phoneMenu = menu.flatMap((m) => (m.sub || [[m.pages[0], m.label]]).map(([key, label]) => ({ key, label, icon: menuIcons[m.key] })));
 
+/** The menu's line a page is under: the calendar is Recurring's. */
+const lineFor = (tab: string) => (pageFor(tab) === 'calendar' ? 'recurring' : pageFor(tab));
+
 function FinMenu({ tab, setTab }: { tab: string; setTab: (t: string) => void }) {
-  const here = pageFor(tab);
+  const here = lineFor(tab);
   return (
     <ul class="finmenu" aria-label="Finances">
       {menu.map((m) => {

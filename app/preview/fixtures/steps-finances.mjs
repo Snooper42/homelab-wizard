@@ -90,6 +90,11 @@ async function finCardPage(page, card, opts = {}) {
   return page.waitForSelector(`#finances.active ${card}`, { timeout: opts.timeout || 5000 });
 }
 async function finTab(page, name, opts = {}) {
+  // The calendar is Recurring's other view: List | Calendar over the bills.
+  if (name === 'Calendar') {
+    await finTab(page, 'Recurring', opts);
+    return page.click('#finRoot .fx-billview [role=radio]:text-is("Calendar")', { timeout: 5000, ...opts });
+  }
   // On the computer, Finances' menu in the sidebar (redesign-loop R2); a phone has one dropdown.
   if (await page.locator('#finMenu .finmenu').isVisible()) {
     const to = name === 'Pay' ? 'Paychecks' : name;

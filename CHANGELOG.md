@@ -157,7 +157,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 <!-- Lane B (Library, Finances): add a line just below this one. -->
 - **Finances, no banner:** a checking, savings or card balance a week old says so on its own row, with **Update** beside it (and beside the paycheck, for checking). It asks for that one balance and leaves the other accounts' dates alone.
 - **Finances on a phone, one Add:** the header's four buttons are one *Add* with the rest in its menu.
-- **Investments, account by account:** each account has its own trend, with its logo, worth and change, starting at its first real balance, on the computer and the phone. Tap one to see only its holdings. *Read now* is *Sync now*.
+- **Investments, laid out as a broker's page:** pick the accounts (one, two together, or all) and the balance, its one line (1M to All), the gain and the positions are of those. Positions are slim rows, the five largest first, the rest on a click. *Read now* is *Sync now*.
 - **Finances on a phone, one menu:** its two rows of tabs are one dropdown with every page, Budgets too, which a phone couldn't open before.
 - **Library on a phone, one menu:** the nine tabs across the top are one dropdown that opens as a list, each section with its icon and what waits there, as Home's is. What's shrinking reads whole on Movies and TV.
 - **Library's pages, fewer tabs:** Movies, TV and Books are narrowed by genre from one menu over the table; *All / Could shrink / Shrinking / Missing* and the *Genres* line are gone (genres counted before this are counted once more, from *To do*). Music's clean-up is a bar in five parts, with what each was on hover.

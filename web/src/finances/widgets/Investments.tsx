@@ -4,7 +4,7 @@ import { AreaChart } from '../ui/charts';
 import { Amount } from '../ui/Amount';
 import { type Hue } from '../ui/Legend';
 import { Spark } from '../../Spark';
-import { InvestTrends } from './InvestTrends';
+import { AccountPicks, InvestTrend } from './InvestTrends';
 import { Widget } from '../ui/Widget';
 import { Mark } from '../Mark';
 import { Row, Rows } from '../../parts/Row';
@@ -66,16 +66,20 @@ const shares = (n: number) => (amountsHidden() ? '•••' : n.toLocaleString(
 interface Line {
   key: string;
   account: finance.Account;
-  hue: Hue;
   h?: finance.Holding;
   /** Cash: what the account holds besides its holdings. */
   cash?: number;
 }
 
+/** How many holdings show before Show all. */
+const few = 5;
+
 export function InvestmentsWidget({ v, read, state = {}, keep, add, find, trades, follow }: InvestmentsProps) {
   const [open, setOpen] = useState('');
   const [adding, setAdding] = useState(false);
-  const [only, setOnly] = useState('');
+  const [picked, pick] = useState<string[]>([]);
+  const [all, setAll] = useState(false);
+  const [order, setOrder] = useState<'worth' | 'gain' | 'name'>('worth');
   const accounts = (v.plan.accounts || []).filter((a) => a.holdings?.length);
   const ever = !!v.plan.holdingsRead;
   // Never read: a first read is offered wherever one can be made; on a phone allowed only to look, nothing is shown.
@@ -103,43 +107,59 @@ export function InvestmentsWidget({ v, read, state = {}, keep, add, find, trades
       </Widget>
     );
   }
-  // Largest account first, its holdings largest first, then its cash.
+  // Every investment and retirement account can be picked, Ghostfolio's or typed in, largest first; everything below is of
+  // those picked (all, with none picked).
   const own = (a: finance.Account) => worthOf(v, a);
-  accounts.sort((a, b) => own(b) - own(a));
-  const lines: Line[] = accounts.flatMap((a, i) => {
-    const hue = ((i % 7) + 1) as Hue;
-    const held = [...a.holdings!].sort((x, y) => y.value - x.value);
-    const cash = Math.round((a.balance - held.reduce((t, h) => t + h.value, 0)) * 100) / 100;
-    return [...held.map((h) => ({ key: a.id + ':' + h.symbol, account: a, hue, h })), ...(cash >= 0.01 ? [{ key: a.id + ':cash', account: a, hue, cash }] : [])];
+  const every = (v.plan.accounts || []).filter((a) => a.holdings?.length || ['investment', 'retirement'].includes(a.kind)).sort((a, b) => own(b) - own(a));
+  const some = every.filter((a) => picked.includes(a.id));
+  const on = some.length ? some : every;
+  const lines: Line[] = on.filter((a) => a.holdings?.length).flatMap((a) => {
+    const cash = Math.round((a.balance - a.holdings!.reduce((t, h) => t + h.value, 0)) * 100) / 100;
+    return [...a.holdings!.map((h) => ({ key: a.id + ':' + h.symbol, account: a, h })), ...(cash >= 0.01 ? [{ key: a.id + ':cash', account: a, cash }] : [])];
   });
   // In the plan's currency: an account kept in another, at its rate.
   const inHome = (l: Line, n: number) => n * rateOf(v.plan, l.account);
-  const total = accounts.reduce((t, a) => t + own(a), 0);
+  const worth = (l: Line) => inHome(l, l.h ? l.h.value : l.cash!);
+  const gained = (l: Line) => (l.h && l.h.paid ? l.h.value / l.h.paid : 1);
+  const sorted = [...lines].sort((a, b) => (order === 'name' ? (a.h?.symbol || '~').localeCompare(b.h?.symbol || '~') : order === 'gain' ? gained(b) - gained(a) : 0) || worth(b) - worth(a));
+  const shown = all || sorted.length <= few + 1 ? sorted : sorted.slice(0, few);
+  const total = on.reduce((t, a) => t + own(a), 0);
   const paid = lines.reduce((t, l) => t + inHome(l, l.h ? l.h.paid : l.cash!), 0);
-  const gain = total - paid;
+  // What was paid is known only where the holdings are.
+  const gain = on.filter((a) => a.holdings?.length).reduce((t, a) => t + own(a), 0) - paid;
   const first = v.today.slice(0, 8) + '01';
-  const month = accounts.reduce((t, a) => t + own(a) - worthOn(v, a, first), 0);
+  const month = on.reduce((t, a) => t + own(a) - worthOn(v, a, first), 0);
   const before = total - month;
   const holdings = lines.filter((l) => l.h).length;
-  // Every investment and retirement account has its trend, Ghostfolio's or typed in; one picked leaves only its holdings.
-  const trending = (v.plan.accounts || []).filter((a) => a.holdings?.length || ['investment', 'retirement'].includes(a.kind)).sort((a, b) => own(b) - own(a));
-  const shown = lines.some((l) => l.account.id === only) ? lines.filter((l) => l.account.id === only) : lines;
   const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
   return (
     <Widget title={<>Investments <span class="fx-sub">from Ghostfolio{when ? `, ${when}` : ''}</span></>} span="all" kind="fx-invest" actions={button}>
       {form}
       {said}
+      {/* As a broker's own page is laid out: the accounts, what they come to, the line, then the positions. */}
+      <div class="fx-portfolio">
+      <AccountPicks v={v} accounts={every} picked={some.map((a) => a.id)} pick={pick} />
+      <div class="fx-portmain">
       <div class="fx-investfigs">
-        <div><div class="fx-caption">Total value</div><div class="fx-investfig"><Amount value={total} form="full" /></div><div class="fx-sub">{n(holdings, 'holding', 'holdings')} in {n(accounts.length, 'account', 'accounts')}</div></div>
-        <div><div class="fx-caption">You paid</div><div class="fx-investfig"><Amount value={paid} form="full" /></div><div class="fx-sub">what went in</div></div>
-        <div><div class="fx-caption">Gain</div><div class="fx-investfig"><Amount value={gain} form="full" sign tone="auto" /></div><div class="fx-sub">{amountsHidden() ? 'on what you paid' : `${share(gain, paid)} on what you paid`}</div></div>
+        <div><div class="fx-caption">Total value</div><div class="fx-investfig"><Amount value={total} form="full" /></div><div class="fx-sub">{n(holdings, 'holding', 'holdings')} in {n(on.length, 'account', 'accounts')}</div></div>
+        {!!lines.length && <>
+        <div><div class="fx-caption">You paid</div><div class="fx-investfig"><Amount value={paid} form="full" /></div></div>
+        <div><div class="fx-caption">Gain</div><div class="fx-investfig"><Amount value={gain} form="full" sign tone="auto" /></div><div class="fx-sub">{amountsHidden() ? '' : share(gain, paid)}</div></div>
+        </>}
         <div><div class="fx-caption">This month</div><div class="fx-investfig"><Amount value={month} form="full" sign tone="auto" /></div><div class="fx-sub">{amountsHidden() ? '' : share(month, before) + ' '}since {dayShort(first)}</div></div>
       </div>
-      <InvestTrends v={v} accounts={trending} picked={only} pick={(id) => setOnly(id)} />
-      <table class="fx-holdings">
-        <thead><tr><th scope="col">Holding</th><th scope="col" class="n">Shares</th><th scope="col" class="n">Price</th><th scope="col" class="n">You paid</th><th scope="col" class="n">Worth now</th><th scope="col" class="n">Gain</th><th scope="col" class="n">Year</th></tr></thead>
-        {shown.map((l) => <HoldingRow key={l.key} v={v} l={l} open={open === l.key} toggle={() => setOpen(open === l.key ? '' : l.key)} trades={trades} />)}
-      </table>
+      <InvestTrend v={v} accounts={on} />
+      </div></div>
+      {!!lines.length && <>
+        <div class="fx-holdhead"><h3>Positions</h3>
+          <select class="fx-payorder" aria-label="Order" value={order} onChange={(e) => setOrder((e.target as HTMLSelectElement).value as typeof order)}><option value="worth">Largest first</option><option value="gain">Best gain first</option><option value="name">By name</option></select></div>
+        <table class="fx-holdings">
+          <thead><tr><th scope="col">Holding</th><th scope="col" class="n">Shares</th><th scope="col" class="n">Price</th><th scope="col" class="n">You paid</th><th scope="col" class="n">Worth now</th><th scope="col" class="n">Gain</th><th scope="col" class="n">Year</th></tr></thead>
+          {shown.map((l) => <HoldingRow key={l.key} v={v} l={l} open={open === l.key} toggle={() => setOpen(open === l.key ? '' : l.key)} trades={trades} part={total ? worth(l) / total : 0} />)}
+        </table>
+        {sorted.length > shown.length ? <button type="button" class="small fx-showall" onClick={() => setAll(true)}>Show all {sorted.length}</button>
+          : all && sorted.length > few + 1 && <button type="button" class="small fx-showall" onClick={() => setAll(false)}>Show fewer</button>}
+      </>}
       <Watchlist v={v} keep={keep} follow={follow} find={find} />
       <Unmatched v={v} state={state} keep={keep} read={read} />
       {keep && read && (
@@ -172,7 +192,7 @@ function Watchlist({ v, keep, follow, find }: { v: finance.View; keep?: Investme
   return (
     <div class="fx-watch">
       <div class="fx-watchhead">
-        <div><h3>Watchlist</h3><p class="fx-sub">Followed, not owned: not in your worth</p></div>
+        <div><h3>Watchlist</h3>{!!list.length && <p class="fx-sub">Followed, not owned: not in your worth</p>}</div>
         {can && <button type="button" class="small" aria-expanded={adding} onClick={() => { setAdding(!adding); setProblem(''); }}>Follow a ticker</button>}
       </div>
       {adding && <div class="fx-watchadd">
@@ -201,7 +221,7 @@ function Watchlist({ v, keep, follow, find }: { v: finance.View; keep?: Investme
 const yearAgo = (day: string) => `${+day.slice(0, 4) - 1}${day.slice(4)}`;
 
 /** A holding's row (or an account's cash), and under it, when open, its worth at each read. */
-function HoldingRow({ v, l, open, toggle, trades }: { v: finance.View; l: Line; open: boolean; toggle: () => void; trades?: TradeOps }) {
+function HoldingRow({ v, l, open, toggle, trades, part }: { v: finance.View; l: Line; /** Its share of what the accounts shown come to. */ part: number; open: boolean; toggle: () => void; trades?: TradeOps }) {
   const a = l.account, cur = a.currency;
   const symbol = l.h ? l.h.symbol : 'Cash';
   const name = l.h ? l.h.name || l.h.symbol : 'Not in a holding';
@@ -211,7 +231,7 @@ function HoldingRow({ v, l, open, toggle, trades }: { v: finance.View; l: Line; 
   const trend = l.h ? (l.h.history || []).filter((p) => p.date >= yearAgo(v.today)).map((p) => p.amount) : [];
   const id = 'hold-' + l.key.replace(/[^A-Za-z0-9]+/g, '-');
   const mark = l.h ? <Mark brand={tickerBrand(l.h.symbol)} name={l.h.symbol} auto size="sm" /> : <Mark name="Cash" auto size="sm" />;
-  const who = <span class="fx-holdwho"><strong>{symbol}</strong><small title={l.h ? `${name} · ${a.name}` : a.name}>{a.name}</small></span>;
+  const who = <span class="fx-holdwho"><strong>{symbol}</strong><small title={l.h ? `${name} · ${a.name}` : a.name}>{a.name}{l.h && <span class="fx-holdunit"> · {shares(l.h.shares)} shares</span>}</small></span>;
   return (
     <tbody class={'fx-hold' + (open ? ' open' : '')}>
       <tr onClick={l.h ? toggle : undefined}>
@@ -221,8 +241,8 @@ function HoldingRow({ v, l, open, toggle, trades }: { v: finance.View; l: Line; 
         </th>
         <td class="n fx-holdshares">{l.h ? shares(l.h.shares) : ''}</td>
         <td class="n fx-holdprice">{l.h && l.h.shares > 0 ? <Amount value={l.h.value / l.h.shares} form="full" currency={cur} /> : ''}</td>
-        <td class="n fx-holdpaid"><span class="fx-holdunit">{l.h ? `${shares(l.h.shares)} shares, ` : ''}paid </span><Amount value={paid} form="full" currency={cur} /></td>
-        <td class="n fx-holdworth"><Amount value={worth} form="full" currency={cur} /></td>
+        <td class="n fx-holdpaid"><Amount value={paid} form="full" currency={cur} /></td>
+        <td class="n fx-holdworth"><Amount value={worth} form="full" currency={cur} /><small class="fx-holdpart" title="Of the accounts shown">{(part * 100).toFixed(part < 0.1 ? 1 : 0)}%</small></td>
         <td class="n fx-holdgain">{l.h && <><Amount value={gain} form="full" sign tone="auto" currency={cur} />{!amountsHidden() && <span class="fx-sub"> {share(gain, paid)}</span>}</>}</td>
         <td class={'n fx-holdtrend' + (trend.length > 1 && trend[trend.length - 1] < trend[0] ? ' down' : '')}>{trend.length > 1 && <Spark values={trend} w={72} h={20} title={`${l.h!.symbol} over the year: ${trend[trend.length - 1] < trend[0] ? 'down' : 'up'}`} />}</td>
       </tr>
@@ -236,6 +256,7 @@ function HoldingHistory({ v, h, cur }: { v: finance.View; h: finance.Holding; cu
   const pts = h.history || [];
   const each = (n: number) => (h.shares > 0 ? (amountsHidden() ? money(0) : moneyIn(n / h.shares, cur)) : '');
   const facts = h.shares > 0 ? <>
+    <p class="fx-sub">{h.name && h.name !== h.symbol ? h.name + '. ' : ''}{shares(h.shares)} shares, paid {amountsHidden() ? money(0) : moneyIn(h.paid, cur)}.</p>
     <p class="fx-sub">A share is worth {each(h.value)} now; they cost {each(h.paid)} each on average.</p>
     {h.recounted && <p class="fx-sub fx-recounted">Ghostfolio's holdings count disagreed with its buys and sales; this uses the buys and sales.</p>}
     {h.doubtful && <p class="fx-sub fx-doubtful">This looks wrong: check {h.symbol} in Ghostfolio. It's worth over a hundred times what was paid, and its buys and sales couldn't be read.</p>}
