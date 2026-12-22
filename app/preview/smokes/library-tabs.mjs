@@ -293,9 +293,10 @@ export const libraryTabsSmokes = [
     if (JSON.stringify(rows) !== JSON.stringify(['FrierenEpisode: 2', 'The Office (US)Season 2: 3, 4'])) throw new Error('rows: ' + JSON.stringify(rows));
     if (await page.locator('#tidyMissing button:not(.tidyfoldhead)').count()) throw new Error('a button on a list with nothing to do');
     if (await page.locator('#tidyTodo li:has-text("missing")').count()) throw new Error('the missing episodes are a row in To do too');
-    await page.click('#tidy .tidytvtable [role=radio]:has-text("Missing")');
-    await page.waitForFunction(() => [...document.querySelectorAll('#tidy .tidytvtable .tidytr[title] .t')].map((t) => t.textContent).join() === 'Frieren,The Office (US)', null, { timeout: 3000 })
-      .catch(async () => { throw new Error('Missing shows ' + await page.$$eval('#tidy .tidytvtable .tidytr[title] .t', (ts) => ts.map((t) => t.textContent).join())); });
+    // The table's own tabs (All, Missing) are gone: the fold says which shows, the table is every show.
+    if (await page.locator('#tidy .tidytvtable [role=radio]').count()) throw new Error('the table still has tabs');
+    const all = await page.$$eval('#tidy .tidytvtable .tidytr[title] .t', (ts) => ts.map((t) => t.textContent).sort().join());
+    if (all !== 'Bluey,Frieren,The Office (US)') throw new Error('the table shows ' + all);
   } },
   { name: 'Tidy Up: TV says which episodes Sonarr counts missing, a finale and a special', screen: 'tidy', mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'tv' ? { ...l, stage: 'scanned', last: { scan: tidyRun('scan', 2, { files: 800, bloated: 0, missing: 2, missing_from: 'sonarr', missing_list: [{ show: 'The Office (US)', season: 0, episodes: [3] }, { show: 'The Office (US)', season: 2, episodes: [22] }] }) } } : l)) } }, run: async (page) => {
     await tidyTab(page, 'TV');
