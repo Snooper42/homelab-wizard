@@ -306,6 +306,8 @@ export const financesDashboardSmokes = [
     await page.waitForTimeout(300);
     if (Math.abs((await top()) - y0) < 40) throw new Error('a swipe over a card did not scroll the page');
     if (await kept()) throw new Error('a swipe moved a card');
+    // The swipe's own momentum first: a touch while the page still glides is the page's (on a busy machine it glides past 300ms).
+    await page.evaluate(() => new Promise((done) => { const at = () => document.querySelector('#finRoot .fx-slot[data-card="spent"]').getBoundingClientRect().top; let y = at(), still = 0; const t = setInterval(() => { const n = at(); still = n === y ? still + 1 : 0; y = n; if (still >= 6) { clearInterval(t); done(); } }, 50); }));
     await card.evaluate((e) => e.scrollIntoView({ block: 'center' }));
     const b = await card.boundingBox(), y1 = await top();
     await touch('touchStart', b.x + 100, b.y + 200);
@@ -314,7 +316,7 @@ export const financesDashboardSmokes = [
     // The last touch is drawn on the next frame: waited for, then measured.
     await page.waitForFunction((x) => Math.abs(document.querySelector('#finRoot .fx-slot[data-card="spent"]').getBoundingClientRect().left - x) <= 4, b.x - 380, { timeout: 2000 }).catch(() => {});
     const now = await card.boundingBox();
-    if (Math.abs(now.x - (b.x - 380)) > 4 || Math.abs((await top()) - y1) > 4) throw new Error(`held and moved 380px left, it went ${b.x - now.x}, and the page scrolled`);
+    if (Math.abs(now.x - (b.x - 380)) > 4 || Math.abs((await top()) - y1) > 4) throw new Error(`held and moved 380px left, it went ${b.x - now.x}, and the page scrolled ${(await top()) - y1}`);
     await touch('touchEnd');
     await page.waitForFunction(() => localStorage.getItem('homelab.finances.layout'), null, { timeout: 3000 });
     await page.waitForTimeout(300);
