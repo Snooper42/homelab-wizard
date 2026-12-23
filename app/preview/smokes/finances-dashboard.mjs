@@ -65,6 +65,18 @@ export const financesDashboardSmokes = [
     await card.locator('button:text-is("Hide")').click();
     await card.waitFor({ state: 'detached', timeout: 5000 });
   } })),
+  // Safe to spend: one line first on a phone, and over the lead card on the computer; its working says what holds it.
+  ...['', 'The phone, '].map((where) => ({ name: `${where}Finances: Safe to spend is one number, and says how it adds up`, screen: 'finances', phone: where ? ['companion', 'finances', 'can-change'] : undefined, mock: {
+    finances: { ...finances, plan: { ...finances.plan, cushion: 200 } } }, run: async (page) => {
+    if (where) await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForSelector('#finRoot .fx-safe', { timeout: 5000 });
+    const free = Math.round((Math.min(...finances.days.map((d) => d.balance)) - 200) * 100) / 100;
+    const got = (await page.textContent('.fx-safe .fx-figure')).trim();
+    if (got !== '$' + free.toFixed(2)) throw new Error(`safe to spend ${got}, not ${free}`);
+    if (where && !(await page.evaluate(() => document.querySelector('#finRoot .fx-board > *')?.matches('.fx-safe')))) throw new Error('it is not first on the phone');
+    await page.click('.fx-safebtn');
+    await page.waitForSelector('.fx-working:has-text("Checking’s lowest"):has-text("Your cushion"):has-text("−$200.00")', { timeout: 5000 });
+  } })),
   { name: 'Finances: last month is not reviewed after the first week', screen: 'finances', mock: { finances: { ...finances, today: '2026-10-08' }, ledger: ledgerMonths }, run: async (page) => {
     await finTab(page, 'Dashboard', { timeout: 5000 });
     await page.waitForSelector('.fx-board .fx-widget, .fx-dash > *', { timeout: 5000 });

@@ -28,6 +28,7 @@ import { SinceWidget, type SinceState } from './widgets/Ledger';
 import { ComingUpWidget } from './widgets/ComingUp';
 import { GoalsWidget } from './widgets/Goals';
 import { LatestWidget } from './widgets/Latest';
+import { SafeWidget } from './widgets/Safe';
 import { ReviewWidget } from './widgets/Review';
 import { SpentWidget } from './widgets/Spent';
 import { InsightsWidget } from './widgets/Insights';
@@ -155,6 +156,7 @@ export function Overview({ v, L, sel, pick, add, edit, setSince, keep, saveLedge
       {!phone && <TopPeriod bar={bar} />}
       {phone ? <ArrangedBoard phone slots={[
         // First on a phone: what came round today is a tap each, before the ones typed in.
+        { id: 'safe', title: 'Safe to spend', width: 'full', node: !was && (!month || month.when === 'now') && <SafeWidget v={v} L={L} /> },
         { id: 'missing', title: 'Recurring', width: 'full', node: <RecurringWidget v={v} L={L} ledger={ledger} saveLedger={saveLedger} keep={keep} edit={add && (() => add('transaction'))} /> },
         { id: 'now', title: "Left after this paycheck's bills", width: 'full', node: !phone && <LeadWidget v={v} L={L} sel={p ? picked : 0} open={openPay} /> },
         { id: 'monthreview', title: 'Last month in review', width: 'full', node: <MonthReviewWidget v={v} ledger={ledger} open={openLastMonth} /> },
@@ -190,6 +192,7 @@ export function Overview({ v, L, sel, pick, add, edit, setSince, keep, saveLedge
         { id: 'missing', title: 'Recurring', width: 'full', node: <RecurringWidget v={v} L={L} ledger={ledger} saveLedger={saveLedger} keep={keep} edit={add && (() => add('transaction'))} /> },
         { id: 'prices', title: 'New prices', width: 'full', node: <PricesWidget v={v} L={L} keep={keep} /> },
         { id: 'averages', title: "Bills' averages", width: 'full', node: <AveragesWidget v={v} L={L} keep={keep} /> },
+        { id: 'safe', title: 'Safe to spend', width: 'full', node: !was && (!month || month.when === 'now') && <SafeWidget v={v} L={L} /> },
         { id: 'now', title: "Left after this paycheck's bills", width: 'full', node: <LeadWidget v={v} L={L} sel={p ? picked : 0} open={openPay} /> },
         { id: 'latest', title: 'Latest transactions', width: 'third', node: !read && <LatestWidget v={v} L={L} ledger={ledger} edit={edit} all={openTransactions} count={9} /> },
         { id: 'past', title: 'What happened', width: 'full', node: read && <PastWidget v={v} L={L} past={read} title={month?.when === 'now' ? 'So far this month' : undefined} ledger={ledger} edit={edit} /> },

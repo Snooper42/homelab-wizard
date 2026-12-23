@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const out = await build({ stdin: { contents: `export { insights, largeCharges } from './web/src/finances/insights'; export { whyOff, slips, offBy } from './web/src/finances/check'; export { moveRows, moveAccounts, moveIn, accountNamed } from './web/src/finances/moveIn'; export { ruleFor, ruled, withRules, allRules } from './web/src/finances/importData'; export { changes, stretchBefore, worthOver, ranges } from './web/src/finances/reportData'; export { assetMix, kindOfHolding } from './web/src/finances/assetMix'; export { recurringDue, transactionOf, maybePaid, skipKey } from './web/src/finances/recurring';`, resolveDir: root, loader: 'ts' }, bundle: true, format: 'esm', write: false, logLevel: 'warning', platform: 'neutral', mainFields: ['module', 'main'] });
+const out = await build({ stdin: { contents: `export { insights, largeCharges } from './web/src/finances/insights'; export { whyOff, slips, offBy } from './web/src/finances/check'; export { safeToSpend } from './web/src/finances/safe'; export { moveRows, moveAccounts, moveIn, accountNamed } from './web/src/finances/moveIn'; export { ruleFor, ruled, withRules, allRules } from './web/src/finances/importData'; export { changes, stretchBefore, worthOver, ranges } from './web/src/finances/reportData'; export { assetMix, kindOfHolding } from './web/src/finances/assetMix'; export { recurringDue, transactionOf, maybePaid, skipKey } from './web/src/finances/recurring';`, resolveDir: root, loader: 'ts' }, bundle: true, format: 'esm', write: false, logLevel: 'warning', platform: 'neutral', mainFields: ['module', 'main'] });
 const m = await import('data:text/javascript;base64,' + Buffer.from(out.outputFiles[0].text).toString('base64'));
 let failed = 0;
 const same = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) { console.error(`insights: ${what}: ${JSON.stringify(got)}, not ${JSON.stringify(want)}`); failed++; } };
@@ -62,6 +62,21 @@ const same = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(w
   same('nothing made up', one(3.33), []);
   same('a card owing more is a minus', m.offBy(visa, 110, 100), -10);
   same('slips', m.slips(45.2).includes(54.2) && m.slips(45.2).includes(452) && m.slips(45.2).includes(4.52) && !m.slips(45.2).includes(45.2), true);
+}
+
+// Safe to spend: the lowest day ahead is the limit, whichever paycheck it falls after; never under nothing.
+{
+  const day = (date, balance, events = []) => ({ date, balance, events });
+  const v = (more = {}, accounts = []) => ({ today: '2026-10-30', checking: 'chk', start: {}, days: [day('2026-10-30', 900), day('2026-11-06', 1400), day('2026-12-01', 760, [{ payment: 'ins', amount: -640 }, { payment: 'x', amount: -5 }]), day('2026-12-04', 1900)],
+    periods: [{ now: true, start: '2026-10-30' }, { start: '2026-11-06', pay: {} }], plan: { cushion: 500, accounts, payments: [{ id: 'cardpay', card: 'visa', amount: 0 }] }, ...more });
+  const L = { payment: { ins: { name: 'Insurance' } } };
+  const said = (view) => { const s = m.safeToSpend(view, L); return s && [s.free, s.short, s.day, s.cause, s.days, s.cards.length]; };
+  same('the lowest day ahead', said(v()), [260, 0, '2026-12-01', 'Insurance', 7, 0]);
+  const cards = [{ id: 'visa', name: 'Visa', kind: 'card', balance: 100 }, { id: 'amex', name: 'Amex', kind: 'card', balance: 200, pending: 10 }];
+  same('a card nothing pays is spent already; one with a payment is in the days', said(v({}, cards)), [50, 0, '2026-12-01', 'Insurance', 7, 1]);
+  same('short of the cushion', said(v({ days: [day('2026-10-30', 408)] })), [0, 92, '2026-10-30', '', 7, 0]);
+  same('no paycheck ahead', said(v({ periods: [{ now: true, start: '2026-10-30' }] }))[4], 0);
+  same('no checking', said(v({ checking: '' })), undefined);
 }
 
 // The stretch a report is set against, and what changed between the two.
