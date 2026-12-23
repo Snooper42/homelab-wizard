@@ -255,8 +255,8 @@ img.fx-cardpic { object-fit:cover; padding:0; }
 .fx-txday h3 { display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin:0 0 2px; font-size:13px; font-weight:600; color:var(--muted); }
 .fx-txday h3 .fx-txbal { color:var(--text); font-variant-numeric:tabular-nums; }
 .fx-txday h3 .fx-txdaysum { font-weight:500; font-variant-numeric:tabular-nums; }
-.fx-transactions .fx-txday h3 { background:var(--sunken); margin:6px -6px 2px; padding:7px 10px; border-radius:8px; }
-.fx-transactions .fx-txday + .fx-txday { margin-top:4px; }
+.fx-transactions .fx-txday h3 { background:var(--sunken); margin:2px -6px 2px; padding:7px 10px; border-radius:8px; }
+.fx-transactions .fx-txday + .fx-txday { margin-top:2px; }
 .fx-cattag { display:inline-flex; align-items:center; gap:6px; max-width:100%; padding:2px 10px; border-radius:999px; background:color-mix(in srgb, var(--fx-hue, var(--muted)) 14%, transparent); color:var(--text); font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .fx-cattag.plain { background:var(--sunken); color:var(--muted); }
 /* The words of a pill or a link, which are flex boxes: too long, they end in an ellipsis, not cut mid-letter. */

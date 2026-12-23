@@ -180,16 +180,15 @@ export function Overview({ v, L, sel, pick, add, edit, setSince, keep, saveLedge
           const from = month.when === 'now' ? isoDay(new Date(parseDay(v.today).getTime() + 864e5)) : month.start;
           return from <= month.last && <PlannedWidget v={v} L={L} title={month.when === 'now' ? 'Still to come' : 'The plan'} start={from} last={month.last} edit={edit} />;
         })() },
-        { id: 'paycheck', part: 'paycheck', title: 'This paycheck', width: 'full', node: p && <PaycheckWidget v={v} L={L} sel={picked} edit={edit} open={openPay} update={edit && ((id) => edit('balances', id))} /> },
+        { id: 'paycheck', part: 'paycheck', title: 'This paycheck', width: 'full', node: p && <PaycheckWidget brief v={v} L={L} sel={picked} edit={edit} open={openPay} update={edit && ((id) => edit('balances', id))} /> },
         { id: 'checking', part: 'paycheck', title: 'Checking ahead', width: 'half', node: <CheckingWidget v={v} L={L} sel={p ? picked : -1} openDay={openCalendar} /> },
         { id: 'trend', part: 'worth', title: 'Looking back', width: 'full', node: <TrendWidget v={v} ledger={ledger} openDay={openCalendar} openAccount={openAccount} /> },
-        { id: 'renewing', part: 'spending', title: 'Renewing soon', width: 'half', node: <RenewingWidget v={v} L={L} edit={edit} all={openSubscriptions} /> },
         { id: 'budgets', part: 'today', title: 'Budgets to watch', width: 'half', node: <BudgetsWidget v={v} only={toWatch} title="Budgets to watch" span={1} open={openTransactions} show={showIn && ((category, month) => showIn({ category, month }))} /> },
         { id: 'insights', part: 'today', title: 'Worth a look', width: 'half', node: <InsightsWidget v={v} ledger={ledger} show={showIn} /> },
+        { id: 'spent', part: 'spending', title: 'Spent this month', width: 'half', node: <SpentWidget v={v} ledger={ledger} open={showIn} /> },
+        { id: 'latest', part: 'spending', title: 'Latest transactions', width: 'half', node: <LatestWidget v={v} L={L} ledger={ledger} edit={edit} all={openTransactions} count={4} /> },
         { id: 'cashflow', part: 'spending', title: 'Cash flow', width: 'half', node: <CashFlowWidget v={v} L={L} open={openRecurring && (() => openRecurring())} ledger={ledger} showIn={showIn} /> },
         { id: 'spending', part: 'spending', title: 'Where it goes', width: 'half', node: <SpendingWidget v={v} L={L} open={openRecurring && (() => openRecurring())} openKind={openRecurring} /> },
-        { id: 'latest', part: 'spending', title: 'Latest transactions', width: 'half', node: <LatestWidget v={v} L={L} ledger={ledger} edit={edit} all={openTransactions} /> },
-        { id: 'spent', part: 'spending', title: 'Spent this month', width: 'half', node: <SpentWidget v={v} ledger={ledger} open={showIn} /> },
         { id: 'networth', part: 'worth', title: 'Net worth', width: 'full', node: <NetWorthWidget v={v} open={openWorth} /> },
       ] as (Slot & { part: DashPart })[]).filter((c) => parts.shows(c.part))} />
         : <ArrangedBoard kind="fx-dash" slots={[

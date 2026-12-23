@@ -346,6 +346,25 @@ export const financesCalendarSmokes = [
   } },
   // Renewing soon: the subscriptions due in the next week, soonest first, and what they come to; See all opens
   // Recurring's Subscriptions; with none due it is not drawn.
+  { name: 'The phone: the Dashboard leaves renewals to Coming up and Recurring', screen: 'finances', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
+    await finTab(page, 'Dashboard › Spending', { timeout: 5000 });
+    await page.waitForSelector('.fx-latest li', { timeout: 5000 });
+    if (await page.$('.fx-renewing')) throw new Error('Renewing soon is still on Spending');
+    const titles = await page.$$eval('#finRoot .fx-widget h2', (hs) => hs.map((h) => h.textContent.trim()));
+    if (!/^Spent/.test(titles[0]) || titles[1] !== 'Latest transactions') throw new Error(`Spending starts with ${titles}`);
+    if ((await page.locator('.fx-latest li').count()) !== 4) throw new Error('not the latest four');
+    await finTab(page, 'Dashboard › Paycheck');
+    await page.waitForSelector('.fx-paycheck li', { timeout: 5000 });
+    if (await page.$('.fx-paycheck .fx-acctrow, .fx-paycheck .fx-onpayday, .fx-paycheck .fx-stat')) throw new Error('the accounts, or what is left again, are still on the Dashboard; Paychecks has them');
+    // Recurring: now and the next paycheck, the rest on asking; what the homelab replaces comes after them.
+    await finTab(page, 'Recurring');
+    await page.waitForSelector('.fx-paycheckgroup', { timeout: 5000 });
+    if ((await page.locator('.fx-paycheckgroup').count()) !== 2) throw new Error('more than two paychecks before they are asked for');
+    if (await page.$('.fx-homelab ~ .fx-payments')) throw new Error('the homelab card is before the payments');
+    await page.click('.fx-payments button:text-is("Show later paychecks")');
+    if ((await page.locator('.fx-paycheckgroup li').count()) !== 18) throw new Error('not every payment');
+    if (await page.locator('.fx-payments button:text-is("Show later paychecks")').count()) throw new Error('still offered');
+  } },
   { name: 'Finances: Renewing soon says which subscriptions renew this week', screen: 'finances', run: async (page) => {
     await finCardPage(page, '.fx-renewing');
     await page.waitForSelector('.fx-renewing .fx-figure:has-text("$59.49")', { timeout: 5000 });

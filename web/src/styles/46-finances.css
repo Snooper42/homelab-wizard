@@ -440,8 +440,8 @@ html.companion .finform input[type=date]::-webkit-date-and-time-value { text-ali
 @media (max-width: 700px) { html.companion .fx-taprow input { font-size:16px; } }
 
 /* Recurring, by the paycheck that pays each: a heading with what it pays in all. */
-.fx-paycheckgroup + .fx-paycheckgroup { margin-top:10px; }
-.fx-paycheckgroup h3 { display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin:8px -6px 2px; padding:7px 10px; border-radius:8px; background:var(--sunken); font-size:13px; font-weight:600; font-variant-numeric:tabular-nums; }
+.fx-paycheckgroup + .fx-paycheckgroup { margin-top:4px; }
+.fx-paycheckgroup h3 { display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin:4px -6px 2px; padding:7px 10px; border-radius:8px; background:var(--sunken); font-size:13px; font-weight:600; font-variant-numeric:tabular-nums; }
 /* Accounts: the kinds beside each other where there is room, each as tall as its own list. */
 .fx-acctcols { grid-column:1 / -1; display:flex; flex-direction:column; gap:var(--fin-gap); }
 .fx-acctside { display:contents; }

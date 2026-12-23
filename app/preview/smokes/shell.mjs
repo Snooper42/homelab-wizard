@@ -839,7 +839,6 @@ export const shellSmokes = [
       ['.fx-spentmonth', page2('Transactions'), async () => { if ((await page.inputValue('.fx-txfilters select[aria-label="Month"]')) !== '2026-10') throw new Error('Spent this month: not October'); }],
       ['.fx-flow', page2('Recurring')],
       ['.fx-spend', page2('Recurring')],
-      ['.fx-renewing', page2('Recurring')],
       ['.fx-budgets', page2('Transactions')],
       ['.fx-latest', page2('Transactions')],
       ['.fx-checking', '#finRoot .fx-billview [aria-checked="true"]:text-is("Calendar")'],

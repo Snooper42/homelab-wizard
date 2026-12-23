@@ -166,7 +166,8 @@ function FoundWidget({ v, add }: { v: finance.View; add?: (x: finance.Payment) =
   );
 }
 
-export function Recurring({ v, L, edit, keep, running, fromWallos }: ListProps & { keep?: (plan: finance.Plan) => Promise<boolean>; running?: Running[]; fromWallos?: () => Promise<financeapps.Subscription[]> }) {
+export function Recurring({ v, L, edit, keep, running, fromWallos, phone }: ListProps & { /** One column: the payments first, the next paychecks' only until the rest are asked for. */ phone?: boolean; keep?: (plan: finance.Plan) => Promise<boolean>; running?: Running[]; fromWallos?: () => Promise<financeapps.Subscription[]> }) {
+  const [later, setLater] = useState(false);
   const [filter, setFilter] = useState(() => { const f = opening || 'all'; opening = ''; return f; });
   // Soonest first (by the next day each comes), or what each costs a month, largest first.
   const [order, setOrder] = useState<'next' | 'size'>('next');
@@ -188,6 +189,8 @@ export function Recurring({ v, L, edit, keep, running, fromWallos }: ListProps &
     return <span class="fx-kept fx-paidline">Paid {dayShort(pd.date)}{pd.due !== pd.date ? `, for ${dayShort(pd.due)}` : ''}{Math.abs(off) >= 0.005 && <>: {money(pd.amount)}, <span class={off > 0 ? 'fx-out' : 'fx-in'}>{off > 0 ? `${money(off)} more` : `${money(-off)} less`}</span> than planned</>}</span>;
   };
   // Soonest first is by the paycheck that pays them, each with what it pays in all.
+  const homelab = <HomelabWidget v={v} replaced={replacedBy(v.plan, running || [])} keep={keep} />;
+  const soon = phone && !later ? 2 : Infinity;
   const byCheck = order === 'next' && filter !== 'subscriptions';
   const amountOf = (x: finance.Payment) => (x.card && next[x.id] ? (next[x.id].period.rows.find((r) => r.payment === x.id)?.amount ?? x.amount) : x.amount);
   const checks: { key: string; name: string; out: number; list: finance.Payment[] }[] = [];
@@ -217,7 +220,7 @@ export function Recurring({ v, L, edit, keep, running, fromWallos }: ListProps &
   return (
     <div class="fin">
       <div class="fx-board">
-        <HomelabWidget v={v} replaced={replacedBy(v.plan, running || [])} keep={keep} />
+        {!phone && homelab}
         <FoundWidget v={v} add={keep && ((x) => { keep({ ...v.plan, payments: [...(v.plan.payments || []), x] }); })} />
         {keep && fromWallos && <WallosWidget v={v} read={fromWallos} keep={keep} />}
         <Widget title="Payments" span="all" kind="fx-payments"
@@ -228,13 +231,15 @@ export function Recurring({ v, L, edit, keep, running, fromWallos }: ListProps &
             </select></p>}
           {filter === 'subscriptions' ? <SubscriptionsSummary v={v} L={L} edit={edit ? (w, id) => edit(w, id) : undefined} />
             : !list.length ? <Rows kind="fx-rows">{!list.length && <li><Empty>{payments.length ? 'None of this kind.' : 'No payments yet: the mortgage, the car, subscriptions, a card\'s balance.'}</Empty></li>}</Rows>
-            : byCheck ? checks.map((c) => (
+            : byCheck ? <>{checks.slice(0, soon).map((c) => (
               <section key={c.key} class="fx-paycheckgroup" aria-label={c.name}>
                 <h3><span>{c.name}</span><Amount value={c.out} form="full" /></h3>
                 <Rows kind="fx-rows">{c.list.map(rowOf)}</Rows>
-              </section>))
+              </section>))}
+              {checks.length > soon && <p class="actions fx-more"><button type="button" class="small" onClick={() => setLater(true)}>Show later paychecks</button></p>}</>
             : <Rows kind="fx-rows">{list.map(rowOf)}</Rows>}
         </Widget>
+        {phone && homelab}
       </div>
     </div>
   );

@@ -170,6 +170,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0248 | Keep or let go, not yet run on the real library, Radarr and Sonarr | Low | MERGED |
 | ISSUE-0249 | Scan a receipt, not yet run on a real receipt | Low | MERGED |
 | ISSUE-0250 | Finances: Apple Pay adds the transaction itself | Low | MERGED |
+| ISSUE-0251 | Finances: every screen as tidy as Paychecks, and shorter on a phone | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -729,6 +730,18 @@ Tested here by sending purchases to it, not from a real iPhone. Apple now and th
 3. Look at its account. If it's the wrong one, change it: the next tap with that card goes to the right one.
 
 Receipt: `ISSUE-0250: added by itself: yes/no, shop and amount right: yes/no, account right the second time: yes/no`
+
+## ISSUE-0251: Finances: every screen as tidy as Paychecks, and shorter on a phone
+
+Finances' screens brought up to Paychecks: **Recurring** lists each payment under the paycheck that pays it, with what that paycheck pays in all; **Accounts** starts with what you own, owe and have together, its cards side by side, and the wide table under them is gone (*Paychecks › Forecast* has it); **Goals**, **Budgets** and **Net worth** say less, the rest on hover or a click away; **Transactions** has less empty space. On a phone, *Recurring* stops after the next paycheck until *Show later paychecks*, and the Dashboard's *Paycheck* and *Spending* are shorter.
+
+Tested here in Chromium at a computer's and an iPhone's size, light and dark, not on a real iPad or iPhone. To check:
+
+1. *Bills & paychecks › Recurring*: the headings are your next paychecks, each bill under the one that pays it.
+2. *Accounts*: the three figures on top add up, and no table is under the cards.
+3. On the iPhone: *Recurring* ends with *Show later paychecks*, and a tap shows the rest.
+
+Receipt: `ISSUE-0251: bills under the right paycheck: yes/no, Accounts adds up: yes/no, later paychecks on the iPhone: yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 
