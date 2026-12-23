@@ -1,0 +1,49 @@
+package diskspace
+
+import "path/filepath"
+
+// Disk is one disk as Settings › Storage draws it, on the computer and on
+// the web page (the app's own Disk says what each field is).
+type Disk struct {
+	Label     string `json:"label"`
+	Space     string `json:"space"`
+	Low       bool   `json:"low"`
+	Hint      string `json:"hint,omitempty"`
+	Name      string `json:"name,omitempty"`
+	Free      uint64 `json:"free"`
+	Total     uint64 `json:"total"`
+	Filling   bool   `json:"filling,omitempty"`
+	Grew      string `json:"grew,omitempty"`
+	Purgeable uint64 `json:"purgeable,omitempty"`
+	Parts     []Part `json:"parts,omitempty"`
+}
+
+// Disks reads the disks under the homelab folder and its folder settings.
+// purgeable says what macOS could free on one beyond what is free; nil where
+// nothing can ask it.
+func Disks(root, home string, env map[string]string, purgeable func(path string, free uint64) uint64) []Disk {
+	var out []Disk
+	warnAt := WarnPercent(env)
+	readings := LoadGrowth(GrowthPath(root))
+	grew := Grown(readings)
+	for _, v := range Check(Locations(root, home, env)) {
+		d := Disk{Label: v.Label(), Space: v.Describe(), Low: v.Low(), Free: v.Free, Total: v.Total, Filling: v.Filling(warnAt), Parts: Parts(readings, v)}
+		if purgeable != nil {
+			d.Purgeable = purgeable(v.Path, v.Free)
+		}
+		if d.Filling {
+			d.Grew = GrowthWords(OnDisk(grew, v), 3)
+		}
+		if drive := ExternalDrive(v.Path); drive != "" {
+			d.Name = filepath.Base(drive)
+			if len(drive) == 3 && drive[1] == ':' {
+				d.Name = "Drive " + drive[:2] // a Windows drive letter
+			}
+		}
+		if d.Low {
+			d.Hint = "Under " + Size(Threshold(v.Total)) + ": " + Advice
+		}
+		out = append(out, d)
+	}
+	return out
+}

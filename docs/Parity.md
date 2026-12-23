@@ -78,6 +78,7 @@ What a phone may do also depends on how it was paired, on every phone (the phone
 | An app that keeps crashing; and when Homelab Wizard itself stopped unexpectedly (its crash note) | yes | partly: the row says so, no crash card | yes: the row says so, and a note at the top of Status when Homelab Wizard stopped unexpectedly (which part, when), with Share the Report and Hide, once per crash (`CrashNote`; Hide kept on this device; not on a wall screen) | yes, as the iPhone | `LastCrash` |
 | The last Status while the computer can't be reached | on purpose: it's the computer | yes, over HTTPS | on purpose: the app keeps nothing on the device | on purpose | |
 | Away mode (the apps on the internet, when nothing answers) | on purpose | on purpose | yes | yes | |
+| Settings › Storage: each disk, what is free and what takes it | yes, with Measure now | yes, without Measure now | the largest folders, in Storage | as the iPhone | `Disks` |
 | A diagnostics report to share with a helper | yes | yes | yes, in Settings | yes | `Report`, `ReportLive` |
 | How many need a look, on the icon | yes (Dock, taskbar) | yes, where the page was added to the Home Screen or the Dock | yes, the tab's badge | yes, the sidebar's | |
 | The menu bar item (Open an app, Needs a look) | yes (menu bar or tray) | on purpose | on purpose: a phone has none | on purpose | |

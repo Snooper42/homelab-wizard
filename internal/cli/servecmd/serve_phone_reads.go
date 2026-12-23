@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -15,6 +16,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/core"
+	"github.com/Snooper42/homelab-wizard/internal/diskspace"
 	"github.com/Snooper42/homelab-wizard/internal/explain"
 	"github.com/Snooper42/homelab-wizard/internal/health"
 	"github.com/Snooper42/homelab-wizard/internal/history"
@@ -35,6 +37,11 @@ func (h *Cmd) phoneReads() map[string]companion.Method {
 			_, _, err := core.Containers(ctx)
 			return PhoneHost{OS: p.Name, Machine: p.Machine, Runtime: p.Runtime, Scheduler: p.Scheduler, Supported: p.Supported, RootOK: true, RuntimeOK: err == nil, Version: cli.Version}, nil
 		}),
+		// Settings › Storage's disks, on the owner's devices: what is free on each and what takes it.
+		"Disks": {Private: true, Call: func(context.Context, []json.RawMessage) (any, []string, error) {
+			home, _ := os.UserHomeDir()
+			return diskspace.Disks(root, home, core.Env(root), nil), nil, nil
+		}},
 		// The page theirs opens on, for a member who picked one.
 		"Screen": member(read(func(ctx context.Context, _ []json.RawMessage) (any, error) {
 			p, isMember, err := h.member(ctx)

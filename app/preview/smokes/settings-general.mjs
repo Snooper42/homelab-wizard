@@ -568,6 +568,27 @@ export const settingsGeneralSmokes = [
     await page.waitForSelector('#settingsNav .pagebtn[data-page="Apps"] .n:not(:empty)');
     if (await page.isVisible('#appsListCard')) throw new Error('the Apps list shows while searching');
   } },
+  // The owner, Dec 23 (an iPad): "Only two apps show up". The page left out every app whose settings are all the computer's.
+  ...[[1210, 834], [390, 844]].map(([width, height]) => ({ name: `Settings › Apps on the web page lists every installed app, the computer's settings only shown, ${width} wide`, screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width, height });
+    if (width > 700) await page.click('#settingsNav .pagebtn[data-page="Apps"]');
+    else await page.selectOption('#settingsPick select', 'Apps');
+    await page.waitForSelector('#appsListCard:not(.offpage) .boxrow.open', { timeout: 5000 });
+    const names = await page.$$eval('#appsListCard .boxrow .boxname', (n) => n.map((x) => x.textContent));
+    for (const app of ['Immich', 'Jellyfin', 'Paperless-ngx', 'Vaultwarden']) if (!names.includes(app)) throw new Error(`Apps leaves out ${app}: ${names.join(', ')}`);
+    // What this device may change keeps its field.
+    await page.click('#appsListCard .boxrow:has(.boxname:text-is("Paperless-ngx"))');
+    await page.waitForSelector('#setting-PAPERLESS_OCR_LANGUAGE input', { state: 'visible' });
+    await page.waitForSelector('#setting-PAPERLESS_PORT .fixedvalue', { state: 'visible' });
+    await page.click(width > 700 ? '#shellNav .back:has-text("Apps")' : '#shellNav .back:has-text("Apps"), .appspagehead button:has-text("Apps")');
+    await page.click('#appsListCard .boxrow:has(.boxname:text-is("Immich"))');
+    const port = page.locator('#setting-IMMICH_PORT');
+    await port.waitFor({ state: 'visible' });
+    if (await port.locator('input, select, button:not(.helptip)').count()) throw new Error('the port can be typed over from the web page');
+    if (!/^\d+$/.test((await port.locator('.fixedvalue').textContent()) || '')) throw new Error('the port shows no number');
+    if (!/^Set on the /.test((await page.locator('.setgroup:visible .boxhead').first().textContent()) || '')) throw new Error('nothing says where it is set');
+    if (await page.locator('#setting-IMMICH_DB_PASSWORD').count()) throw new Error('a password is listed on the web page');
+  } })),
   // Appearance (the Settings handoff): every control at its row's end as on every other page, System for following the
   // system, US spelling and Monochrome / Accent / Color for the tray icon, no "on this computer", and the chosen choice
   // in the accent, plain to see in light and dark.

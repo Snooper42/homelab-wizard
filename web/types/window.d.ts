@@ -17,6 +17,7 @@ interface Window {
 interface Backend {
   /** A diagnostics report with every secret removed, and who to send it to. */
   Report?(): Promise<{ text: string; helper: string }>;
+  Disks?(): Promise<app.Disk[] | null>;
   ReportLive?(): Promise<{ text: string; helper: string }>;
   /** A member's private Finances, as the computer keeps them (null: not private). Her own phone only. */
   FinancesSealed?(): Promise<import('../src/finances/seal').Envelope | null>;
