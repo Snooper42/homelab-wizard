@@ -318,7 +318,8 @@ button.kindrow:focus-visible { outline:2px solid var(--accent); outline-offset:-
 .fx-txcat { display:inline-flex; align-items:center; gap:6px; min-width:0; overflow-wrap:normal; }
 .fx-whenstack { display:flex; flex-direction:column; align-items:flex-end; gap:2px; white-space:nowrap; }
 .fx-pagecards { margin-bottom:var(--fin-gap); }
-@container (max-width: 760px) { .fx-widget.span2 { grid-column:auto; } }
+/* Two of the board's 340px columns fit from 696px: under it, one; from it, a wide card has the whole row. */
+@container (max-width: 695px) { .fx-widget.span2 { grid-column:auto; } }
 @container (min-width: 696px) and (max-width: 1051px) { .fx-board > .fx-bytag { grid-column:1 / -1; } }
 @container (min-width: 1052px) { .fx-calboard > .fx-calendar { grid-row:span 2; } }
 .fx-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; margin-left:auto; }

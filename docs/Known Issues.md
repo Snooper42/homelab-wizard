@@ -190,6 +190,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0260 | Music cleanup: copies, artists under several names, missing songs, leftovers | Low | MERGED |
 | ISSUE-0258 | A transaction added too soon could replace the whole history | High | READY FOR MAC VERIFICATION |
 | ISSUE-0261 | The category list was cut off by the form on an iPad | Medium | MERGED |
+| ISSUE-0262 | A narrow window squeezed the calendar, holdings and money flow | Medium | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -868,6 +869,16 @@ In Terminal, the look alone: `homelab media music cleanup`. It ends with what it
 **Check on an iPad:** Finances › Transactions › *Add a transaction*, type a place it doesn't know, and tap *Pick a category*. The whole list shows, and scrolls. With a keyboard attached, type `gas`: only matching ones are left.
 
 **Receipt:** `ISSUE-0261: whole list on the iPad: yes/no; typing searches it: yes/no`
+
+## ISSUE-0262: A narrow window squeezed the calendar, holdings and money flow
+
+**What happened:** in a window about half a laptop's screen wide, the calendar shared its row with the day beside it. Each day was a sliver, its logos in a pile and its amount cut off. At nearby widths, Investments cut its holdings' names and Reports' money flow wrote one label over another.
+
+**What changed:** the calendar has the whole row until there's room for both. Investments' positions are a line each in a narrow window, and the money flow's first names stop before the next label.
+
+**On the Mac:** Finances › Bills & paychecks › *Calendar*, then drag the window's edge slowly from wide to narrow. Every day stays wide enough for its amount. Do the same on **Investments** and **Reports**.
+
+**Receipt:** `ISSUE-0262: calendar whole at every width: yes/no; Investments and Reports too: yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

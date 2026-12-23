@@ -1,5 +1,6 @@
 // Finances' smokes: the calendar, its link, reminders and subscriptions.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
+import { assertCleanLayout } from '../fixtures/layout.mjs';
 import { finances, ledger, ledgerMonths } from '../fixtures/finances.mjs';
 import { finAdd, finCardPage, finMore, finTab } from '../fixtures/steps-finances.mjs';
 
@@ -106,6 +107,31 @@ export const financesCalendarSmokes = [
   } },
   // Further ahead: past the chart's days, a year of what is planned, with no balance; Lumora Pro, yearly on Oct 23, shows
   // in October 2027, and the calendar goes no further.
+  // A window made narrow (the owner's, Dec 23): the month kept half the width beside its day, and each day was a sliver.
+  { name: 'Finances: a squished window keeps the calendar, holdings and money flow readable', screen: 'finances', mock: { ledger: ledgerMonths }, run: async (page) => {
+    const at = async (tab, widths, more) => {
+      await page.setViewportSize({ width: 1280, height: 860 });
+      await finTab(page, tab);
+      for (const width of widths) {
+        await page.setViewportSize({ width, height: 860 });
+        await page.waitForTimeout(150);
+        await assertCleanLayout(page);
+        const bad = more && await page.evaluate(more);
+        if (bad) throw new Error(`${tab} at ${width}: ${bad}`);
+      }
+    };
+    await at('Calendar', [900, 980, 1000, 1020, 1040, 1180, 1340], () => {
+      const day = document.querySelector('.fx-month td').getBoundingClientRect().width;
+      const cut = [...document.querySelectorAll('.fx-daybal')].filter((e) => e.scrollWidth > e.clientWidth + 1).length;
+      return day < 72 ? `a day is ${Math.round(day)}px wide` : cut ? `${cut} amounts are cut` : '';
+    });
+    await at('Investments', [1040, 1100, 1180], () => {
+      const who = Math.min(...[...document.querySelectorAll('.fx-holdings .fx-holdwho')].map((e) => e.getBoundingClientRect().height));
+      const tall = Math.max(...[...document.querySelectorAll('.fx-holdings .fx-holdwho')].map((e) => e.getBoundingClientRect().height));
+      return !who || tall > 64 ? `a holding's name is ${Math.round(tall)}px tall` : '';
+    });
+    await at('Reports', [1040, 1100, 1180]);
+  } },
   { name: 'Finances: the calendar reads a year ahead, a yearly renewal in its month', screen: 'finances', run: async (page) => {
     await finTab(page, 'Calendar', { timeout: 5000 });
     await page.waitForSelector('.fx-calendar h2:has-text("October 2026")', { timeout: 5000 });

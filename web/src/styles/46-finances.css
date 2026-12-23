@@ -48,8 +48,12 @@
 .fx-invest > .fx-showall { width:fit-content; margin:10px 0 0; }
 .fx-holdings .fx-holdwho small { white-space:normal; overflow-wrap:anywhere; }
 @container invest (max-width: 720px) {
-  .fx-holdings tbody tr:first-child { grid-template-columns:minmax(0, 1fr) auto minmax(124px, auto); grid-template-areas:"who trend worth" "who trend gain"; align-items:center; column-gap:14px; row-gap:0; padding:8px 12px; }
   .fx-investfigs { grid-template-columns:repeat(3, minmax(0, 1fr)); }
+}
+@container invest (max-width: 880px) {
+  .fx-trendhead { flex-wrap:wrap; }
+  .fx-trendby { white-space:nowrap; }
+  .fx-holdings tbody tr:first-child { grid-template-columns:minmax(0, 1fr) auto minmax(124px, auto); grid-template-areas:"who trend worth" "who trend gain"; align-items:center; column-gap:14px; row-gap:0; padding:8px 12px; }
   .fx-holdprice, .fx-holdpaid, .fx-holdpart { display:none !important; }
   .fx-holdtrend { grid-area:trend; }
   .fx-holdworth { font-size:14px; }

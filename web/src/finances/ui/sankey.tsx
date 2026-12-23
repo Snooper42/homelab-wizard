@@ -9,6 +9,8 @@ interface Placed extends SankeyNode { x: number; y: number; h: number; share: nu
 /** Narrower than these, the first column is left out, then the second. */
 const midAt = 760, narrowAt = 480;
 const nodeW = 14, gap = 10;
+/** What the next column's pill takes of the first column's room. */
+const pillHalf = 52;
 
 export function Sankey({ nodes, links, label, money, pick, picked, height }: {
   nodes: SankeyNode[];
@@ -100,10 +102,10 @@ export function Sankey({ nodes, links, label, money, pick, picked, height }: {
           // In the middle, a box's words sit on it in a pill; at the ends, beside it. A short box in the middle gets one line.
           const style = mid && !small
             ? { left: `${Math.min(Math.max(p.x + nodeW / 2, 60), w - 60)}px`, top: `${p.y + p.h / 2}px` }
-            : { left: `${p.x + nodeW + 8}px`, top: `${end ? wordsAt.get(p.id) : p.y + p.h / 2}px`, maxWidth: `${(end ? labelW : last / Math.max(1, cols.length - 1)) - 12}px` };
+            : { left: `${p.x + nodeW + 8}px`, top: `${end ? wordsAt.get(p.id) : p.y + p.h / 2}px`, maxWidth: `${end ? labelW - 12 : last / Math.max(1, cols.length - 1) - nodeW - 8 - (p.col === cols[0] && cols.length > 2 ? pillHalf : 0)}px` };
           return (
             <button key={p.id} type="button" class={'fx-snode' + (mid && !small ? ' pill' : '') + (small ? ' one' : '') + (picked === p.id ? ' picked' : '') + (litNode(p.id) ? '' : ' off')} style={style}
-              aria-label={said(p)} aria-pressed={pick ? picked === p.id : undefined}
+              title={said(p)} aria-label={said(p)} aria-pressed={pick ? picked === p.id : undefined}
               onMouseEnter={() => setOn({ node: p.id })} onFocus={() => setOn({ node: p.id })} onBlur={() => setOn(null)}
               onClick={() => pick?.(p.id)}>
               <span class="fx-sname">{p.label}</span>
