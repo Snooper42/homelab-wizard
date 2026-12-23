@@ -22,11 +22,11 @@
 
 /* The sidebar's list: closer rows in a short window, so more of it shows, and a soft edge where more waits past it (the
  * owner, Dec 21: "Media automation" was sliced in half above Settings). parts/sideFade.ts says which edges. */
-html:not(.companion) nav > .navbody { --fade-top:0px; --fade-end:0px; }
-html:not(.companion) nav > .navbody[data-more~="above"] { --fade-top:44px; }
-html:not(.companion) nav > .navbody[data-more~="below"] { --fade-end:44px; }
+html nav > .navbody { --fade-top:0px; --fade-end:0px; }
+html nav > .navbody[data-more~="above"] { --fade-top:44px; }
+html nav > .navbody[data-more~="below"] { --fade-end:44px; }
 /* Off while a balance's hover card shows: it opens past the list's edge, and a mask would cut it off. */
-html:not(.companion) nav > .navbody:is([data-more~="above"], [data-more~="below"]):not(:has(.hovercard:not([hidden]))) { -webkit-mask-image:linear-gradient(to bottom, transparent, var(--text) var(--fade-top), var(--text) calc(100% - var(--fade-end)), transparent); mask-image:linear-gradient(to bottom, transparent, var(--text) var(--fade-top), var(--text) calc(100% - var(--fade-end)), transparent); }
+html nav > .navbody:is([data-more~="above"], [data-more~="below"]):not(:has(.hovercard:not([hidden]))) { -webkit-mask-image:linear-gradient(to bottom, transparent, var(--text) var(--fade-top), var(--text) calc(100% - var(--fade-end)), transparent); mask-image:linear-gradient(to bottom, transparent, var(--text) var(--fade-top), var(--text) calc(100% - var(--fade-end)), transparent); }
 @media (max-height: 880px) {
   @container window (min-width: 701px) { html:not(.companion) nav > .navbody .sidemenulist button:not(.sidefoldhead) { padding-top:4px; padding-bottom:4px; } }
 }
@@ -111,3 +111,20 @@ html.companion #calcOpen, html.side-editing #calcOpen { display:none; }
 @media (max-width: 700px) { html.companion .calc { right:12px; bottom:calc(76px + env(safe-area-inset-bottom)); width:248px; } html.companion .calckeys button { height:44px; } html.companion .calctop { height:32px; } html.companion .calctop .calcclose { width:32px; height:32px; top:0; } }
 /* A jump to a part of the screen stops below the shell's bar, not under it (the owner, Dec 22: an app's name cut in half). */
 main { scroll-padding-top:calc(var(--main-top, 26px) + var(--below-bar) + 12px); }
+
+/* The web page on an iPad or in a browser window keeps the Mac app's frame (the owner, Dec 23: "doesn't stick like the
+ * desktop app"): the sections stay at the sidebar's top and Settings at its foot, and only the list between them scrolls.
+ * No room above the name for a Mac window's buttons, which a browser has none of. */
+@container window (min-width: 701px) {
+  html.companion nav[aria-label="Screens"] { position:relative; overflow:clip; padding-top:20px; grid-template-rows:auto auto minmax(0, 1fr) auto auto auto; }
+  html.companion nav[aria-label="Screens"] > .navbody { display:block; align-self:stretch; min-height:0; overflow:hidden auto; overscroll-behavior:none; scrollbar-width:none; }
+  html.companion nav[aria-label="Screens"] > .navbody::-webkit-scrollbar { display:none; }
+  html.companion body { overflow:clip; }
+  /* Its top and its end are where it stops, as in the Mac app: an iPad pulled the whole page down off its bar (the owner,
+   * Dec 23). Pinched larger, it moves sideways too. */
+  html.companion main { overscroll-behavior:none; touch-action:manipulation; }
+}
+/* The shell's bar with nothing in it was a flat strip that cut the cards as they scrolled: it goes, and they scroll to the
+ * window's edge. It still drags the Mac's window; with the sidebar on the right it stays, under the Mac's own buttons. */
+html:not(.side-right.os-mac:not(.companion)) main > .shellnav:is(:empty, :not([data-over])) { background:none; }
+main > .shellnav[data-over]:not(:empty) { box-shadow:0 1px 0 var(--line); }

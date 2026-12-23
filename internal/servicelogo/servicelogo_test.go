@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/base64"
+	"encoding/json"
 	"image"
 	"image/png"
 	"os"
@@ -151,6 +152,43 @@ func TestEachServiceIsAskedOnceAndKept(t *testing.T) {
 	}
 	if data, _ := os.ReadFile(Path(root)); strings.Contains(string(data), "pk_test") {
 		t.Fatal("the key is in the record")
+	}
+}
+
+// A logo kept from before they were asked larger is asked once more, and stays when there's no larger one; a service
+// Logo.dev had none for is not asked again.
+func TestASmallerLogoIsAskedOnceMore(t *testing.T) {
+	root := home(t)
+	old := logo(t)
+	rows, _ := savings.Load(root)
+	var all []string
+	for _, r := range rows {
+		all = append(all, r.Replaces)
+	}
+	data, _ := json.Marshal(Kept{Logos: map[string]string{"Hulu (No Ads)": old, "YNAB": old}, Asked: all})
+	_ = os.MkdirAll(filepath.Dir(Path(root)), 0o755)
+	if err := os.WriteFile(Path(root), data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var b bytes.Buffer
+	if err := png.Encode(&b, image.NewRGBA(image.Rect(0, 0, side, side))); err != nil {
+		t.Fatal(err)
+	}
+	larger := "data:image/png;base64," + base64.StdEncoding.EncodeToString(b.Bytes())
+	f := &fake{found: map[string]string{"hulu.com": larger}}
+	answer(t, f)
+	Get(root, "pk_test")
+	l := settled(t, root, "pk_test")
+	if len(f.rounds[0]) != 2 {
+		t.Fatalf("asked %+v, want the two kept small", f.rounds[0])
+	}
+	if l.Logos["Hulu (No Ads)"] != larger || l.Logos["YNAB"] != old {
+		t.Fatal("want Hulu's larger one, and YNAB's as it was")
+	}
+	Get(root, "pk_test")
+	time.Sleep(50 * time.Millisecond)
+	if f.asked() != 1 {
+		t.Fatalf("asked again: %d rounds", f.asked())
 	}
 }
 

@@ -2127,6 +2127,7 @@ interface Backend {
     TidyStopElsewhere(arg1: number, arg2: string): Promise<void>;
     TidyUnstage(arg1: string): Promise<app.TidyStaged[]>;
     TidyUp(): Promise<library.TidyUp>;
+    TitleDoubleClick(): Promise<void>;
     TrayAtLogin(): Promise<boolean>;
     TryFinances(arg1: finance.Plan): Promise<finance.View>;
     Uninstall(arg1: app.UninstallOptions): Promise<void>;

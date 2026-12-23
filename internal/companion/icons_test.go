@@ -1,11 +1,14 @@
 package companion
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"image"
-	_ "image/png"
+	"image/png"
+	"io"
 	"io/fs"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -83,5 +86,60 @@ func TestHomeScreenIcons(t *testing.T) {
 	}
 	if !maskable {
 		t.Error("no maskable icon of 512 or more")
+	}
+}
+
+// A browser's tab shows the logo, not the address's first letter: the page
+// names it, and it's where a browser looks by itself, on a device not paired
+// yet too. See-through at its corners, so it sits on a light tab and a dark one.
+func TestTabIcon(t *testing.T) {
+	page := string(Page([]byte(`<html lang="en"><head></head></html>`)))
+	if n := strings.Count(page, `rel="icon"`); n != 1 || !strings.Contains(page, `<link rel="icon" type="image/png" sizes="96x96" href="favicon.png">`) {
+		t.Errorf("the page names %d tab icons:\n%s", n, page)
+	}
+	srv := httptest.NewServer((&Server{Files: web.Files()}).Handler())
+	defer srv.Close()
+	for _, path := range []string{"/favicon.ico", "/favicon.png"} {
+		res, err := srv.Client().Get(srv.URL + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		body, err := io.ReadAll(res.Body)
+		_ = res.Body.Close()
+		if err != nil || res.StatusCode != http.StatusOK || res.Header.Get("Content-Type") != "image/png" {
+			t.Fatalf("%s: %s, %s (%v)", path, res.Status, res.Header.Get("Content-Type"), err)
+		}
+		img, err := png.Decode(bytes.NewReader(body))
+		if err != nil {
+			t.Fatalf("%s: %v", path, err)
+		}
+		if b := img.Bounds(); b.Dx() != 96 || b.Dy() != 96 {
+			t.Errorf("%s is %v, not 96x96", path, b)
+		}
+		if _, _, _, a := img.At(0, 0).RGBA(); a != 0 {
+			t.Errorf("%s: its corner is not see-through", path)
+		}
+		if _, _, _, a := img.At(48, 20).RGBA(); a != 0xffff {
+			t.Errorf("%s: no shield in it", path)
+		}
+	}
+}
+
+// An app's logo is kept a day by the phone, so a visit doesn't ask for every
+// one again; the page's own files are still asked for each time, so an update
+// shows at once.
+func TestLogosAreKept(t *testing.T) {
+	s := &Server{Files: web.Files()}
+	for path, want := range map[string]string{"/applogos/192/pocket-id.png": "max-age=86400", "/applogos/pocket-id.png": "max-age=86400", "/companion.js": "no-cache"} {
+		rec := httptest.NewRecorder()
+		s.files(rec, httptest.NewRequest("GET", path, nil))
+		if got := rec.Header().Get("Cache-Control"); rec.Code != http.StatusOK || got != want {
+			t.Errorf("%s: %d, Cache-Control %q, not %q", path, rec.Code, got, want)
+		}
+	}
+	rec := httptest.NewRecorder()
+	s.files(rec, httptest.NewRequest("GET", "/applogos/none.png", nil))
+	if rec.Code != http.StatusNotFound || strings.Contains(rec.Header().Get("Cache-Control"), "max-age") {
+		t.Errorf("a logo that isn't there: %d, kept %q", rec.Code, rec.Header().Get("Cache-Control"))
 	}
 }

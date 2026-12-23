@@ -17,11 +17,11 @@ import (
 // is none of them.
 
 // OnTheMirror are the desktop app's methods that act on the computer the
-// window is on, never the host: its own look, Dock count, browser, menu bar
+// window is on, never the host: its own look, Dock count, title bar, browser, menu bar
 // item, app menu, own updates (with no homelab there, only the app's own
 // build), a file saved there, and the mirror's own pairing.
 var OnTheMirror = []string{
-	"Appearance", "SetAppearance", "SetAttention", "Open",
+	"Appearance", "SetAppearance", "SetAttention", "Open", "TitleDoubleClick",
 	"TrayAtLogin", "SetTrayAtLogin", "MenuEntry", "SetMenuEntry",
 	"PendingAppUpdate", "SetInstallOnQuit", "InstallAppUpdate", "ClearUpdated",
 	"UpdateState", "LookForUpdates", "UpdateNow",

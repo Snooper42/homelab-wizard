@@ -16,6 +16,24 @@ const reopen = async (page, keys) => {
 };
 
 export const homeLooksSmokes = [
+  // The owner, Dec 23: a double-click along the window's top fills the screen, as in other Mac apps. Over the sidebar and
+  // over the page, not on a tab or a row, nor lower down; and never on Windows or Linux, whose title bar is their own.
+  ...['MacIntel', 'Win32'].map((platform) => ({ name: `A double-click along the top of the window (${platform})`, screen: 'status', mock: { statusOpen: '', platform }, run: async (page) => {
+    const clicks = () => page.evaluate(() => window.__MOCK.titleClicks || 0);
+    const want = async (n, where) => { await page.waitForTimeout(120); if ((await clicks()) !== n) throw new Error(`${where}: asked ${await clicks()} times, not ${n}`); };
+    const mac = platform === 'MacIntel' ? 1 : 0;
+    await page.waitForSelector(homeRows, { timeout: 5000 });
+    await page.mouse.dblclick(150, 20);
+    await want(mac, 'over the sidebar');
+    const main = await page.$eval('main', (m) => { m.scrollTop = 300; const r = m.getBoundingClientRect(); return r.left + r.width / 2; });
+    await page.mouse.dblclick(main, 12);
+    await want(2 * mac, 'over the page, scrolled');
+    const row = await page.$eval('#statusSide button', (b) => { const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    await page.mouse.dblclick(row.x, row.y);
+    await want(2 * mac, 'on a row');
+    await page.mouse.dblclick(150, 500);
+    await want(2 * mac, 'below the rows');
+  } })),
   // The owner, Dec 18: no breadcrumb bar. A page from the sidebar has none at all; a page reached from another has one
   // button back to it, "‹ Security", which stays put as the page scrolls. Back and Forward through where the window has
   // been stay on the keys. Home → Security → Vaultwarden → ‹ Security → ⌘[ → ⌘].
@@ -350,6 +368,64 @@ export const homeLooksSmokes = [
     await page.goForward();
     await page.waitForSelector('#backups.active', { timeout: 5000 });
     if (!page.url().startsWith('file:')) throw new Error('the page left: ' + page.url());
+  } },
+  // The owner, Dec 23, on an iPad with its Magic Keyboard: "the swipe back and forth" did nothing. The page keeps the
+  // browser's own swipe from it, so the app's answers there too; once, where the browser answers as well; and after the
+  // page is read again, as an iPad does to a tab left a while.
+  { name: 'The web page on an iPad: a two-finger swipe goes back and forth, once each, after a reload too', screen: 'status', phone: ['companion', 'can-change', 'finances'], run: async (page) => {
+    await page.setViewportSize({ width: 1180, height: 820 });
+    const on = () => page.evaluate(() => document.querySelector('.screen.active')?.id);
+    // way: -1 fingers to the right (Back), 1 to the left. also: the browser goes the same way itself, this long after.
+    const swipe = (way, also = 0) => page.evaluate(([way, also]) => new Promise((done) => {
+      const frames = [2, 6, 12, 20, 26, 28, 26, 22, 16, 10, 7, 5, 3, 2, 1];
+      let i = 0;
+      const step = () => { if (i >= frames.length) return setTimeout(done, 500); document.elementFromPoint(700, 400).dispatchEvent(new WheelEvent('wheel', { deltaX: way * frames[i++], bubbles: true })); setTimeout(step, 16); };
+      step();
+      if (also) setTimeout(() => history.go(way), also);
+    }), [way, also]);
+    const at = async (want, what) => { await page.waitForTimeout(150); if ((await on()) !== want) throw new Error(`${what}: on ${await on()}, not ${want}`); };
+    await page.click('nav button[data-screen="settings"]');
+    await page.click('nav button[data-screen="finances"]');
+    await page.click('nav button[data-screen="tidy"]');
+    await swipe(-1); await at('finances', 'a swipe back');
+    await swipe(-1); await at('settings', 'another');
+    await swipe(1); await at('finances', 'a swipe forward');
+    // Pulled sideways a little, or up and down, it stays.
+    await page.evaluate(() => { for (const d of [[-30, 4], [-20, 60], [0, 90]]) document.elementFromPoint(700, 400).dispatchEvent(new WheelEvent('wheel', { deltaX: d[0], deltaY: d[1], bubbles: true })); });
+    await page.waitForTimeout(400); await at('finances', 'a scroll');
+    // Read again: the browser's entries still lead where they did.
+    const before = await page.evaluate(() => history.state.homelab);
+    // The server marks the page itself (internal/companion Page), before its script.
+    await page.addInitScript(() => { const mark = () => document.documentElement?.classList.add('preview', 'companion', 'can-change', 'finances'); mark(); if (!document.documentElement) new MutationObserver((_, o) => { if (document.documentElement) { mark(); o.disconnect(); } }).observe(document, { childList: true }); });
+    // Another tab of the same page went elsewhere meanwhile: its steps are its own.
+    await page.evaluate(() => localStorage.setItem('homelab.history', JSON.stringify({ back: [{ screen: 'backups' }], ahead: [], last: {} })));
+    await page.reload();
+    await page.waitForSelector('.screen.active', { timeout: 8000 });
+    await page.waitForTimeout(600);
+    const opened = await on(), n = await page.evaluate(() => history.state.homelab);
+    if (n < before) throw new Error(`the page numbers its steps from the start again: ${n}, after ${before}`);
+    await page.click('nav button[data-screen="tidy"]'); await at('tidy', 'Library');
+    await swipe(-1); await at(opened, 'a swipe back after a reload');
+    // Past the reload: the pages from before it, in their order.
+    const back = [];
+    for (let i = 0; i < n - before + 1; i++) { await swipe(-1); await page.waitForTimeout(150); back.push(await on()); }
+    if (back.at(-1) !== 'settings') throw new Error(`back past the reload went to ${back.join(', ')}, not to Settings`);
+    // Where the browser answers the swipe too, one step, and from then on only the browser's.
+    await page.click('nav button[data-screen="settings"]');
+    await page.click('nav button[data-screen="finances"]');
+    await page.click('nav button[data-screen="tidy"]');
+    await page.waitForTimeout(1100);
+    await swipe(-1, 330); await page.waitForTimeout(300); await at('finances', 'a swipe both answered');
+    await page.waitForTimeout(1100);
+    await swipe(-1, 330); await at('settings', "a swipe the browser's own by now");
+  } },
+  // Pulled past its top or its end the page stays (the owner, Dec 23: "I can pull so far down here").
+  { name: 'The web page on an iPad: nothing pulls it past its edges, and no bar beside the sidebar', screen: 'finances', phone: ['companion', 'can-change', 'finances'], run: async (page) => {
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await page.waitForSelector('#finances.active', { timeout: 5000 });
+    const css = await page.evaluate(() => Object.fromEntries(['html', 'body', 'main', 'nav[aria-label="Screens"] > .navbody'].map((q) => { const c = getComputedStyle(document.querySelector(q)); return [q, [c.overscrollBehaviorY, c.overscrollBehaviorX, c.scrollbarWidth]]; })));
+    for (const [q, [y, x]] of Object.entries(css)) if (y !== 'none' || x !== 'none') throw new Error(`${q} pulls past its edge: ${y} ${x}`);
+    if (css['nav[aria-label="Screens"] > .navbody'][2] !== 'none') throw new Error("the sidebar's list has a scroll bar");
   } },
   { name: 'Bigger text with the keyboard', screen: 'status', run: async (page) => {
     const mod = (await page.evaluate(() => navigator.platform)).startsWith('Mac') ? 'Meta' : 'Control';
