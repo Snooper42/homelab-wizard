@@ -29,7 +29,7 @@ What a phone may do also depends on how it was paired, on every phone (the phone
 
 - **yes:** it's there and does the same job.
 - **partly:** it's there, and the cell says what's missing.
-- **on purpose:** it's left out, and the cell says why. Most are one of three: a phone can't install apps or move files on the computer; a wall screen only looks; away from home only looks.
+- **on purpose:** it's left out, and the cell says why. Most are one of three: a phone can't remove apps or move files on the computer; a wall screen only looks; away from home only looks.
 - **gap:** it could be there and isn't yet. Each gap is a candidate to close (*Gaps*, at the bottom).
 
 ## Status
@@ -214,8 +214,9 @@ Each phone sees Finances at the level it was paired with: none, the money card, 
 
 | Feature | Computer | Phone's page | iPhone | iPad | Phone calls |
 |---|---|---|---|---|---|
-| Choose stacks, suggestions from what you use, two apps that do the same job, install | yes ([Host](<Host.md#setting-up>)) | yes, from a device that may make changes: Home's categories and All apps, each with Install | on purpose | on purpose | |
+| Choose stacks, suggestions from what you use, two apps that do the same job, install | yes ([Host](<Host.md#setting-up>)) | yes, from a device that may make changes: Home's categories and All apps, each with Install | partly: a category's **Add to** apps each open a page with what comes with it, the settings it needs, its warning and **Install** (Face ID, allowed changes), followed step by step and run to its end on the computer even if the phone goes; one app at a time, no stacks | yes, as the iPhone | `Plan`, `Install` |
 | A sheet for the fridge (each person's apps, printed) | yes | yes, from a device that may make changes: it opens in the browser, to print there | on purpose | on purpose | |
+| Connect apps: each link as it is made, Seerr signed in once, a link's fix | yes | yes (allowed changes) | yes: Setup's **Connect Apps** (Face ID, allowed changes) | yes, as the iPhone | `Wire`, `WireSeerr`, `FixQbitPassword`, `SaveSettings` |
 
 ## Alerts
 

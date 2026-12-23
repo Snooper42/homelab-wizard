@@ -18,6 +18,7 @@ struct ComputerView: View {
     @Environment(AppCoordinator.self) private var coordinator
     @Environment(DashboardViewModel.self) private var dashboard
     @Environment(AppActionsViewModel.self) private var actions
+    @Environment(ConnectAppsViewModel.self) private var connect
     /// The widget, on this device (WidgetSummaryStore).
     @State private var widgetOn = WidgetSummaryStore.isEnabled
     @State private var moneyWidgetOn = MoneyLineStore.isEnabled
@@ -54,6 +55,7 @@ struct ComputerView: View {
                 hostSection
                 fixSection
                 updateAllSection
+                if connect.canConnect { connectSection }
                 if actions.canCleanUp { cleanupSection }
             case .settings:
                 // The homelab, Setup, the household (its phones), Automatic Care, this device's; the rest a tap down.
@@ -148,6 +150,21 @@ struct ComputerView: View {
             TaskButton(task: .updateAll)
         } header: {
             Text("Updates")
+        }
+    }
+
+    /// Connect apps, as in the computer's More… menu.
+    private var connectSection: some View {
+        Section {
+            NavigationLink {
+                ConnectAppsView(
+                    connect: connect,
+                    name: { id in dashboard.app(id: id)?.name ?? dashboard.catalog?.entry(id)?.name ?? id },
+                    label: { key in SettingWords.label(key, apps: dashboard.catalog?.apps ?? []) }
+                )
+            } label: {
+                Label("Connect Apps", systemImage: "link")
+            }
         }
     }
 

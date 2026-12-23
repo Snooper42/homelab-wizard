@@ -115,7 +115,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0119 | Alerts from the web page itself, on an iPad, an iPhone and a browser, not yet received on a real one | Medium | MERGED |
 | ISSUE-0116 | Putting back AdGuard Home's settings, which never worked, not yet tried on the real Mac | Medium | MERGED |
 | ISSUE-0117 | A double-click along the top of the window, and the web page's sidebar on an iPad, not yet tried on the real ones | Low | MERGED |
-| ISSUE-0118 | Library, Update Apps and free software on the iPhone and iPad, not yet seen on a real one | Medium | MERGED |
+| ISSUE-0118 | Library, Update Apps, installs and Connect apps on the iPhone and iPad, not yet seen on a real one | Medium | MERGED |
 | ISSUE-0100 | TV's missing episodes, one row a show, not yet seen with the real Mac's Sonarr | Low | MERGED |
 | ISSUE-0108 | Settings › Devices, Setup and Backups › Skipped: a line a row, not yet seen on a real Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0109 | Calibre-Web Automated in Calibre-Web's place: the move, the ingest folder and Send to Kindle not yet run on a real Mac | High | READY FOR MAC VERIFICATION |
@@ -633,11 +633,11 @@ Found Dec 22 by making each command that stops something fail midway. `homelab a
 
 **Verify on the Mac (MERGED; the steps come once a release has it):** `./homelab adguard restore`. If it lists a change, run `./homelab adguard restore --apply`: the house loses names for a few seconds, then *AdGuard Home has its settings from … again*. `./homelab adguard check` then answers.
 
-## ISSUE-0118: Library, Update Apps and free software on the iPhone and iPad, not yet seen on a real one
+## ISSUE-0118: Library, Update Apps, installs and Connect apps on the iPhone and iPad, not yet seen on a real one
 
 The iPhone and iPad app had none of Library (the owner, Dec 23: bring it up to date with the Mac's). It now has a tab (a sidebar row on the iPad) with the libraries, what came lately, the drive's bar, a search across every library, each library's list, and a page for each item with its files and missing episodes (`apple-client/Shared/Views/LibraryView.swift`). It reads five of Library's own calls, to look at only (`phoneLibrary` in `internal/cli/servecmd/serve_phone.go`, `TestLibraryOnAPhoneOnlyLooks`), over https and never on a household member's phone.
 
-**Verify on the iPhone and iPad (MERGED; the steps come once a release has it):** put the new app on the phone (`./apple-client/scripts/update-phone.sh`), open **Library**: every library the Mac has, with its size. Open Movies, scroll past the first 60, sort by Largest, pick a genre. Open a film: its cover and **Open Jellyfin**. Turn Tailscale off: Library says why it can't be read. In Settings › Setup, **Update Apps** lists only the apps with an update; press **Update** on one: it says *Updated*, and the others wait. In Subscriptions, tick a program under **Free software**: the total goes up, on the Mac too. Backups › More › **Excluded folders** lists what the Mac's does.
+**Verify on the iPhone and iPad (MERGED; the steps come once a release has it):** put the new app on the phone (`./apple-client/scripts/update-phone.sh`), open **Library**: every library the Mac has, with its size. Open Movies, scroll past the first 60, sort by Largest, pick a genre. Open a film: its cover and **Open Jellyfin**. Turn Tailscale off: Library says why it can't be read. In Settings › Setup, **Update Apps** lists only the apps with an update; press **Update** on one: it says *Updated*, and the others wait. In Subscriptions, tick a program under **Free software**: the total goes up, on the Mac too. Backups › More › **Excluded folders** lists what the Mac's does. In a category, tap an app under **Add to** and press **Install**: it says each step, then *is ready* with **Open**; lock the phone halfway and it still finishes. Setup › **Connect Apps**: each link gets a tick or a reason.
 
 ## ISSUE-0121: Watching a container that isn't the homelab's, not yet tried on the real ones
 

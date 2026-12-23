@@ -154,6 +154,8 @@ answers.TidyItems = await App.TidyItems('movies', '', 'added', 0, 24, '');
 answers.TidyItemCovers = Object.fromEntries(answers.TidyItems.items.map((it) => [it.id, cover('movies', it.id)]));
 answers.TidyItem = { ...(await App.TidyItem('tv', 'Severance')), folder: '', art: cover('tv', 'Severance') };
 // What the computer answers (the contract the iPhone's tests read): every call, Phones and Setup with them.
+// Adding an app: RomM's page, with what comes with it.
+answers.Plan = await App.Plan(['romm']);
 const contract = JSON.parse(readFileSync(join(root, 'apple-client', 'Tests', 'Resources', 'CompanionContract.json'), 'utf8'));
 
 // Times become "@ago:<seconds>".

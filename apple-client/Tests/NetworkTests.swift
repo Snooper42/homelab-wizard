@@ -305,6 +305,73 @@ extension NetworkRuleTests {
         try JSONDecoder().decode([JSONValue].self, from: seen.body)
     }
 
+    // Connect apps: the links as they come, then the whole answer; refused or cut off, it says so and isn't taken for done.
+    @Test @MainActor func connectingAppsFollowsItsLines() async throws {
+        let (api, _) = client()
+        let device = try JSONDecoder().decode(DeviceInfo.self, from: Data(#"{"id":"abc123","name":"Test","canChange":true,"computer":{"version":"1","methods":["Wire","WireSeerr","FixQbitPassword"]}}"#.utf8))
+        var asked: [String] = []
+        let vm = ConnectAppsViewModel(api: api, device: { device }, authorize: { asked.append($0); return true })
+        #expect(vm.canConnect && !vm.hasRun)
+        let one = #"{"text":"Prowlarr → Sonarr","state":"done","app":"prowlarr"}"#, two = #"{"text":"qBittorrent","state":"failed","app":"qbittorrent","fix":"qbit-password"}"#
+        StubProtocol.reset { _ in (200, [:], Self.json(#"{"event":"link","data":\#(one)}"# + "\n" + #"{"result":[\#(one),\#(two)]}"# + "\n"), nil) }
+        await vm.connect()
+        #expect(StubProtocol.requests.map(\.url.path) == ["/api/call/Wire"] && asked.count == 1)
+        #expect(vm.links.map(\.app) == ["prowlarr", "qbittorrent"] && vm.hasRun && !vm.isRunning && vm.error == nil)
+
+        // Its fix, then connected again.
+        await vm.fix("qbit-password")
+        #expect(StubProtocol.requests.map(\.url.path).suffix(2) == ["/api/call/FixQbitPassword", "/api/call/Wire"])
+        await vm.fix("rm -rf")
+        #expect(StubProtocol.requests.count == 3)
+
+        // The sign-in goes with the call, and nowhere else.
+        await vm.signSeerrIn(user: " admin ", password: "made-up")
+        #expect(try Self.homelabArgs(try #require(StubProtocol.requests.last)) == [.string("admin"), .string("made-up")])
+        await vm.signSeerrIn(user: "  ", password: "made-up")
+        #expect(StubProtocol.requests.count == 4)
+
+        StubProtocol.reset { _ in (200, [:], Self.json(#"{"event":"link","data":\#(one)}"# + "\n"), nil) }
+        await vm.connect()
+        #expect(vm.error != nil && vm.links.count == 1)
+        StubProtocol.reset { _ in (200, [:], Self.json(#"{"error":"Docker isn't running"}"# + "\n"), nil) }
+        await vm.connect()
+        #expect(vm.error == "Docker isn't running" && vm.links.isEmpty)
+        StubProtocol.reset { _ in (403, [:], Self.json(#"{"error":"This device can only look"}"#), nil) }
+        await vm.connect()
+        #expect(vm.error?.contains("only look") == true && !vm.isRunning)
+    }
+
+    // Adding an app: planned first, asked for what it needs, then followed to its end; a lost link isn't called a failure.
+    @Test @MainActor func addingAnApp() async throws {
+        let (api, _) = client()
+        var asked: [String] = [], refreshed = 0
+        let vm = InstallViewModel(app: "mealie", api: api, authorize: { asked.append($0); return true }, didFinish: { refreshed += 1 })
+        StubProtocol.reset { _ in (200, [:], Self.json(#"{"result":{"ready":true,"start":[],"skips":[{"app":"mealie","reason":"set MEALIE_PASSWORD in .env first"}]}}"#), nil) }
+        await vm.read()
+        #expect(vm.asks == ["MEALIE_PASSWORD"] && !vm.canInstall && asked.isEmpty)
+        await vm.install(name: "Mealie")
+        #expect(StubProtocol.requests.count == 1)
+
+        vm.typed["MEALIE_PASSWORD"] = "made-up"
+        StubProtocol.reset { _ in (200, [:], Self.json(#"{"result":{"ready":true,"start":["mealie"],"skips":[]}}"#), nil) }
+        await vm.read()
+        #expect(vm.canInstall && vm.asks == ["MEALIE_PASSWORD"])
+        #expect(try Self.homelabArgs(try #require(StubProtocol.requests.last)) == [.array([.string("mealie")]), .object(["MEALIE_PASSWORD": .string("made-up")])])
+
+        StubProtocol.reset { _ in (200, [:], Self.json(#"{"event":"progress","data":{"step":1,"steps":3,"name":"env","done":false}}"# + "\n" + #"{"result":[{"id":"mealie","name":"Mealie"}]}"# + "\n"), nil) }
+        await vm.install(name: "Mealie")
+        #expect(StubProtocol.requests.map(\.url.path) == ["/api/call/Install"] && asked == ["Install Mealie."])
+        #expect(vm.phase == .done([StartedApp(id: "mealie", name: "Mealie", url: nil, next: nil)]) && vm.typed.isEmpty && refreshed == 1)
+
+        // Cut off on its way: the computer runs it to its end.
+        let cut = InstallViewModel(app: "mealie", api: api, authorize: { _ in true }, didFinish: {})
+        StubProtocol.reset { _ in (200, [:], Self.json(#"{"result":{"ready":true,"start":["mealie"]}}"#), nil) }
+        await cut.read()
+        StubProtocol.reset { _ in (200, [:], Self.json(#"{"event":"progress","data":{"step":1,"steps":3,"name":"env","done":false}}"# + "\n"), nil) }
+        await cut.install(name: "Mealie")
+        #expect(cut.phase == .carryingOn && cut.error == nil)
+    }
+
     @Test @MainActor func lookingForProblemsNeverApplies() async throws {
         StubProtocol.reset { _ in (200, [:], Self.json(#"{"result":null,"log":["Would restart immich"]}"#), nil) }
         let (vm, _) = tasks(canChange: true)

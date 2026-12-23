@@ -823,6 +823,49 @@ actor APIClient {
         }
     }
 
+    /// Gives qBittorrent the password in Settings, for Connect apps' own fix.
+    func fixQbitPassword() async throws {
+        let (request, endpoint) = try callRequest("FixQbitPassword", [])
+        Log.network.notice("FixQbitPassword")
+        _ = try await send(request, to: endpoint, using: actionSession)
+    }
+
+    /// A job that answers as it goes, a line at a time (`Wire`): its events, then how it ended.
+    func job(_ method: String, _ arguments: [JSONValue]) throws -> AsyncThrowingStream<JobLine, Error> {
+        let (request, endpoint) = try callRequest(method, arguments)
+        Log.network.notice("\(method, privacy: .public)")
+        let session = actionSession
+        return AsyncThrowingStream { continuation in
+            let task = Task.detached(priority: .userInitiated) {
+                do {
+                    let (bytes, response) = try await session.bytes(for: request)
+                    // Refused before it began: the computer's words are in the body.
+                    if let http = response as? HTTPURLResponse, http.statusCode != 200 {
+                        var body = Data()
+                        for try await byte in bytes where body.count < 64 * 1024 { body.append(byte) }
+                        try Self.check(response, from: endpoint, errorBody: body)
+                    }
+                    try Self.check(response, from: endpoint, errorBody: nil)
+                    let decoder = JSONDecoder()
+                    var lines = LineBuffer(maxLineBytes: Self.maxResponseBytes)
+                    var ended = false
+                    for try await byte in bytes {
+                        guard let line = try lines.append(byte), !line.isEmpty else { continue }
+                        let entry = try decoder.decode(JobLine.self, from: Data(line))
+                        if case .event = entry {} else { ended = true }
+                        continuation.yield(entry)
+                    }
+                    // Cut off before it said how it ended: not taken for done.
+                    guard ended else { throw APIError.transport(.networkConnectionLost) }
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: APIError.from(error))
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
     // MARK: Events
 
     /// The request for `/api/events`, with the token attached. Use it with

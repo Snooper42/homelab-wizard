@@ -15,6 +15,7 @@ struct DashboardView: View {
     @State private var actions: AppActionsViewModel
     @State private var tasks: HomelabTasksViewModel
     @State private var computer: ComputerViewModel
+    @State private var connect: ConnectAppsViewModel
     @State private var finances: FinancesViewModel
     private let api: APIClient
     /// Asks the computer again what this device may do (`/api/me`).
@@ -51,6 +52,7 @@ struct DashboardView: View {
                 }
             }
         ))
+        _connect = State(initialValue: ConnectAppsViewModel(api: coordinator.api, device: device, authorize: authorize))
         _finances = State(initialValue: FinancesViewModel(api: coordinator.api, device: device, authorize: authorize))
         _computer = State(initialValue: ComputerViewModel(
             api: coordinator.api,
@@ -88,6 +90,7 @@ struct DashboardView: View {
         .sensoryFeedback(.error, trigger: tasks.failureCount)
         .environment(actions)
         .environment(tasks)
+        .environment(connect)
         .environment(model)
         .environment(model.icons)
         .task { await model.loadCatalog() }
@@ -441,6 +444,10 @@ private struct PhoneStatus: View {
                 case .app(let id):
                     AppDetailView(app: model.app(id: id))
                         .zoomTransition(id: id, in: zoom)
+                case .add(let id):
+                    if let entry = model.catalog?.entry(id) {
+                        AddAppView(entry: entry, model: model, install: actions.installer(of: id))
+                    }
                 case .category(let id):
                     CategoryPage(model: model, id: id, zoom: zoom)
                 case .every:
@@ -471,6 +478,7 @@ private struct PhoneStatus: View {
                 // A category's page: Media, as the computer's picture.
                 if ScreenshotMode.shot == "category" { path.append(.category("media")) }
                 if ScreenshotMode.shot == "subscriptions" { path.append(.subscriptions) }
+                if ScreenshotMode.shot == "add" { path.append(contentsOf: [.category("media"), .add("romm")]) }
                 guard ScreenshotMode.shot == "app", let app = model.app(id: "vikunja") ?? model.latestApps.first else { return }
                 path.append(.app(app.id))
             }

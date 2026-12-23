@@ -9,6 +9,8 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 ### New
 
 <!-- The iPhone and iPad app (lane 4): add a line just below this one. -->
+- **Add an app from the iPhone and iPad:** tap one under *Add to* in a category: what it does, what comes with it, the settings it needs, then **Install**, step by step. It finishes on the computer even if you put the phone away.
+- **Connect apps on the iPhone and iPad:** Setup › Connect Apps links your apps to each other, each with a tick as it's done.
 - **Free software and excluded folders on the iPhone and iPad:** Subscriptions lists the paid programs a free one can stand in for, ticked when you use one and counted in what you save. Backups › More has *Excluded folders*: what no backup copies, why, and a button to add it.
 - **Library on the iPhone and iPad:** a tab of its own with your music, films, shows, books and games: what came lately, how the drive is filled, a search across all of them, and a page for each with its cover, files and missing episodes. **Open** starts it in Jellyfin, Navidrome or its own app. It only looks; nothing there changes a file.
 - **Storage with logos and fewer words:** on the iPhone and iPad, Settings › Storage shows each app's logo beside its folder's size, and says when it was measured (*5 hours ago*) instead of *Each app's folder, as the nightly backup measured it… Photos and films on their own drive aren't counted.* An app whose logo ships under its part's name (Immich, MoneyMatter) shows it everywhere, as on the computer.
@@ -267,6 +269,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Finances' cards in a narrow window:** cards picked a third wide go two across, then one, as the window narrows, instead of staying three across with each name a letter a line.
 - **This Month on the Homelab app's Transactions reads the computer's month:** it took the phone's own date where the rest of Finances takes the computer's, said *-$0* when nothing had gone out, and showed three zeros on a month with nothing in it yet. Now it follows the computer's today, nothing out is $0, and an empty month says *Nothing yet this month.* At the largest text its heading no longer fills the screen.
 <!-- Lane A (the system side): add a line just below this one. -->
+- Connect apps started from a phone or a browser runs to its end when the phone locks or the page closes. It stopped halfway.
 - **No empty page from ⌘1 or ⌘4 in a browser:** they went to screens the web page doesn't have.
 - **Quiet hours fits its box on the web page:** its times ended past the edge on an iPad.
 - The web page's pop-ups fit the screen, and are the same size as on the Mac. With bigger text (⌘+) every one ran off both sides of an iPad's: *Update apps*, *Connect apps* and the rest. The search and the bubbles did in a narrow window too.

@@ -490,6 +490,12 @@ final class AppActionsViewModel {
         }
     }
 
+    /// Adding the app `id`: nil where this device can't, or the computer doesn't answer it.
+    func installer(of id: AppStatus.ID) -> InstallViewModel? {
+        guard canChange, let computer = device()?.computer, computer.answers("Plan"), computer.answers("Install"), AppStatus.isValidID(id) else { return nil }
+        return InstallViewModel(app: id, api: api, authorize: authorize, didFinish: { [weak self] in await self?.liveEvents.refreshNow() })
+    }
+
     /// Ticking a free program: this device may, and the computer keeps it.
     var canTickFree: Bool { canChange && device()?.computer?.answers("SetFreeSoftware") == true }
     /// Why the last tick wasn't kept, said on Subscriptions.

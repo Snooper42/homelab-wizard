@@ -520,7 +520,7 @@ func allowed(d Device, m Method, encrypted bool) (int, string) {
 		return http.StatusForbidden, "a wall screen does not see this: use a phone, or Homelab Wizard on the computer"
 	}
 	if m.Private && !encrypted {
-		return http.StatusForbidden, "this needs the Tailscale (https) link on a phone; over the home Wi-Fi it is not sent"
+		return http.StatusForbidden, "this needs the https link on a phone; over the home Wi-Fi it is not sent"
 	}
 	if m.Finances != "" && !encrypted {
 		return http.StatusForbidden, "Finances on a phone need the Tailscale (https) link; over the home Wi-Fi they are not sent"

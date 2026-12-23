@@ -219,6 +219,8 @@ struct StatusCategory: Identifiable, Equatable {
 /// Where Status' stack goes: an app's page, a category's page, or every app.
 enum StatusPlace: Hashable {
     case app(AppStatus.ID)
+    /// An app of the catalog, to add.
+    case add(String)
     case category(String)
     case every
     case analytics
@@ -630,7 +632,7 @@ extension StatusCategory {
 }
 
 /// A category's page: its apps as tiles, each with its dot, its logo, one live line, Open or Start, and ⋯; then the
-/// catalog's others, faded, under *Add to <category>*. They're added on the computer.
+/// catalog's others, faded, under *Add to <category>*, each opening its page to add it.
 struct CategoryPage: View {
     let model: DashboardViewModel
     let id: String
@@ -668,7 +670,8 @@ struct CategoryPage: View {
                         .padding(.top, 8)
                     LazyVGrid(columns: columns, spacing: 12) {
                         ForEach(addShown) { entry in
-                            ShelfTile(entry: entry)
+                            NavigationLink(value: StatusPlace.add(entry.id)) { ShelfTile(entry: entry) }
+                                .buttonStyle(.plain)
                         }
                     }
                 }
@@ -829,7 +832,7 @@ struct ShelfTile: View {
         .opacity(0.55)
         .accessibilityElement(children: .combine)
         .accessibilityValue(narrow ? Text(verbatim: entry.description) : Text(verbatim: ""))
-        .accessibilityHint("Add it on the computer")
+        .accessibilityHint("Opens its page to add it")
     }
 }
 
