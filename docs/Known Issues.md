@@ -147,6 +147,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0228 | Transactions file themselves | Low | MERGED |
 | ISSUE-0229 | A paycheck typed into Transactions was counted twice | Low | MERGED |
 | ISSUE-0230 | Adding a transaction on the phone took the long form for a card or a day | Low | MERGED |
+| ISSUE-0231 | Finances: pages slid when a kind was picked, and cards left empty space between them | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -400,6 +401,19 @@ Receipt: `ISSUE-0229: Checking now before ___ after ___, paycheck in Transaction
 3. Press **Transfer**. Both accounts show without *More details*.
 
 Receipt: `ISSUE-0230: saved with one tap and an amount: yes/no, day picked in place: yes/no, transfer shows both accounts: yes/no`
+
+## ISSUE-0231: Finances: pages slid when a kind was picked, and cards left empty space between them
+
+**What was wrong.** On an iPad and a computer, picking *Cards* or *Bills* over Payments made the page slide, the choices with it: a shorter list left the page too short to stay scrolled where it was. And cards were laid out in rows, so a tall one left an empty stretch beside each short one, on the Dashboard most of all.
+
+**What changed.** What you click stays where it is on the screen, in Finances and Library, and the page gives the spare room back as you scroll. The Dashboard, Bills & paychecks, Paychecks and Reports put each card under the one above it, and one with nothing to sit beside takes the whole row.
+
+**Check on the iPad, then on the Mac.** In Finances:
+
+1. Open **Bills & paychecks**, scroll to *Payments*, and press *Cards*, *Bills* and *All*. The choices don't move.
+2. Open the **Dashboard** and scroll to its end. No empty stretch between two cards.
+
+Receipt: `ISSUE-0231: choices stay still: yes/no, no empty space between cards: yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

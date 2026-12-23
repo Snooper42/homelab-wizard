@@ -4,6 +4,8 @@ import { ThisMonthWidget } from './widgets/ThisMonth';
 import type { ComponentChildren } from 'preact';
 import { CheckingWidget } from './widgets/Checking';
 import { MonthBillsWidget } from './widgets/MonthBills';
+import { PackedBoard } from './ui/Packed';
+import { holdStill } from './ui/steady';
 import { MoneyFlowWidget, SpendingWidget } from './widgets/Flow';
 import { PaycheckWidget } from './widgets/Paycheck';
 import { RenewingWidget } from './widgets/Subscriptions';
@@ -278,7 +280,7 @@ function FinancesScreen({ v, ledger, error, retry, tab, setTab, sel, pick, setSi
 }
 
 function PageCards({ children }: { children: ComponentChildren }) {
-  return <div class="fin fx-pagecards"><div class="fx-board">{children}</div></div>;
+  return <div class="fin fx-pagecards"><PackedBoard>{children}</PackedBoard></div>;
 }
 
 /** Investments, a screen of its own: what Ghostfolio says each account holds; with nothing read from it, the investment
@@ -316,7 +318,7 @@ function GoalsPage({ v, L, edit, keep, tryChange }: { v: finance.View; L: Lookup
   );
 }
 
-export function mountFinances(el: Element, props: FinancesProps) { render(<FinancesScreen {...props} />, el); }
+export function mountFinances(el: HTMLElement, props: FinancesProps) { holdStill(el); render(<FinancesScreen {...props} />, el); }
 
 /** A menu line's icon, drawn in the sidebar's stroke. */
 const menuIcons: Record<string, string> = {
