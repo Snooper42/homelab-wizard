@@ -47,7 +47,11 @@ func TestAMemberSeesOnlyTheirApps(t *testing.T) {
 		Stopped:       stopped.Record{"vaultwarden": {}, "audiobookshelf": {}},
 		Missing:       2,
 	}
+	st.Apps[0].Start = "/setup"
 	got := servecmd.OnlyTheirs(st, sam)
+	if got.Apps[0].Start != "" {
+		t.Error("a member is led to where an app's first account is made")
+	}
 	if len(got.Apps) != 2 || got.Apps[0].ID != "immich-server" || got.Apps[1].ID != "audiobookshelf" {
 		t.Errorf("apps: %+v", got.Apps)
 	}

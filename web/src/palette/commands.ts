@@ -6,6 +6,7 @@ import { sendTo, targetsFor } from '../phone/send';
 import { $, asApp, hasScreen, isMac, mayChange, mod, onPhone } from '../core';
 import { openShortcuts } from './Shortcuts';
 import { toggleCalculator } from '../parts/Calculator';
+import { openAt } from '../status/openAt';
 
 export interface Command {
   id: string;
@@ -117,7 +118,7 @@ export function commands(): Command[] {
   for (const a of apps.sort((x, y) => x.name.localeCompare(y.name))) {
     const g = catalog?.categories.find((c) => c.id === entry(a.id)?.category)?.label || '';
     const also = `${a.id} ${g}`;
-    const url = a.address ? 'https://' + a.address : a.url || '';
+    const url = openAt(a);
     const running = a.state === 'running';
     const own = (verb: string, label: string, run: () => void, danger?: string) => add({ id: `app:${a.id}:${verb}`, label, hint: g, also, danger, run, app: { id: a.id, name: a.name } });
     if (running && url) own('open', `Open ${a.name}`, () => m.open(url));

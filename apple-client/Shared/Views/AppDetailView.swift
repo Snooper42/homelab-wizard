@@ -362,7 +362,7 @@ struct AppDetailView: View {
     @ViewBuilder
     private func roundButtons(for app: AppStatus) -> some View {
         let available = actions.available(for: app)
-        let url = app.address.flatMap { Self.httpsURL($0) }
+        let url = app.openAddress.flatMap { Self.httpsURL($0) }
         if url != nil || !available.filter({ Self.roundActions.contains($0) }).isEmpty || app.hasLogs {
             HStack(alignment: .top, spacing: 20) {
                 if let url {
@@ -653,7 +653,7 @@ struct AppDetailView: View {
     }
 
     /// Only https links open. The address may come without a scheme.
-    static func httpsURL(_ address: String) -> URL? {
+    nonisolated static func httpsURL(_ address: String) -> URL? {
         let text = address.contains("://") ? address : "https://" + address
         guard let url = URL(string: text), url.scheme?.lowercased() == "https", url.host != nil else { return nil }
         return url
