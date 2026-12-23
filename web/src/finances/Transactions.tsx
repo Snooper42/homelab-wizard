@@ -1,7 +1,7 @@
 import { RecurringWidget } from './widgets/Recurring';
 import { Crumbs } from '../parts/Crumbs';
 import { Fragment } from 'preact';
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Empty } from '../parts/Empty';
 import { MenuButton } from '../parts/MenuButton';
 import { Row, Rows } from '../parts/Row';
@@ -9,7 +9,7 @@ import { Amount, Stat } from './ui/Amount';
 import { Widget } from './ui/Widget';
 import { AcctMark, Mark, payeeBrand } from './Mark';
 import { hue } from './ui/Legend';
-import { paysBill } from './guessCategory';
+import { paysBill, sortable } from './guessCategory';
 import { joined, type Pair, pairs, suggestLinks, withLearned } from './importData';
 import { categoryHue } from './hues';
 import { BudgetsWidget } from './widgets/Budgets';
@@ -305,6 +305,8 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
   const isBare = (t: finance.Transaction) => !t.to && !t.payment && !catsOf(t).some(Boolean);
   const bareCount = all.filter(isBare).length;
   const bare = barePick && bareCount > 0;
+  // Those of them that say what they are, sorted in one go.
+  const sorts = useMemo(() => (bareCount && saveLedger ? sortable(ledger, v.plan, v.categories || [], isBare) : new Map<string, string>()), [ledger, v.plan, v.categories, !saveLedger]);
   const asked = q.trim().toLowerCase().replace(/([<>]=?)\s+/g, '$1').split(/\s+/).filter(Boolean).map((w) => ({ w, amount: amountAsked(w) }));
   // Every filter but the month: what the bars by month are drawn from, so a month picked on them keeps the others.
   const anyMonth = all.filter((t) => (!account || t.account === account || t.to === account)
@@ -374,6 +376,7 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
       saveLedger({ ...now, transactions: [...now.transactions.map((t) => back.get(t.id) || t), ...was.filter((t) => !there.has(t.id))] });
     });
   };
+  const sortThem = () => undoable(`${plural(sorts.size, 'transaction')} sorted`, all.filter((t) => sorts.has(t.id)), all.map((t) => (sorts.has(t.id) ? { ...t, category: sorts.get(t.id) } : t)));
   const removePicked = () => {
     if (!sure) { setSure(true); return; }
     const ids = new Set(chosen.map((t) => t.id));
@@ -454,6 +457,7 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
               <input type="search" class="fx-txsearch" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} placeholder="Search payee, category, amount, day" title="By amount too: &gt;100 or &lt;20" aria-label="Search transactions" />
               <button type="button" class="small fx-txfilterbtn" aria-expanded={filters} aria-controls="fxTxFilters" onClick={() => setFilters(!filters)}>Filters</button>
               {!!bareCount && <button type="button" class="small fx-txbare" aria-pressed={bare} onClick={() => { setBare(!bare); setCategory(''); }}>Uncategorized <span class="fx-sub">{bareCount.toLocaleString('en-US')}</span></button>}
+              {!!sorts.size && <button type="button" class="small fx-txsortall" disabled={busy} title="Give each its category" onClick={sortThem}>Sort {sorts.size.toLocaleString('en-US')}</button>}
             </div>
             <div id="fxTxFilters" class={'fx-txselects' + (filters ? ' open' : '')}>
             <select aria-label="Account" value={account} onChange={(e) => setAccount((e.target as HTMLSelectElement).value)}>

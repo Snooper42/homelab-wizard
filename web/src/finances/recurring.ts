@@ -1,6 +1,7 @@
 // What comes round by itself, ready to go into Transactions: each planned payment on its day, to add or to skip.
 import { daysBetween } from './money';
 import { kindNames } from './model';
+import { categoryFor } from './guessCategory';
 
 /** How long one is asked about, in days; and, on an account a bank or its file fills in, how long it is given to come in by itself. */
 const asked = 14, grace = 3;
@@ -53,7 +54,7 @@ export function transactionOf(v: finance.View, ledger: finance.Ledger | null | u
   if (institution) t.institution = institution;
   if (!x.payer && x.to) t.to = x.to;
   else {
-    const category = last?.category || (last?.splits?.length || x.payer ? undefined : kindNames.find(([k]) => k === x.kind)?.[1]);
+    const category = last?.category || (last?.splits?.length || x.payer ? undefined : categoryFor({ payee: x.name, amount: t.amount, account: t.account }, v.plan, v.categories || [], ledger, x) || kindNames.find(([k]) => k === x.kind)?.[1]);
     if (category) t.category = category;
   }
   return t;

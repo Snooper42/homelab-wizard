@@ -270,3 +270,12 @@ html:not(.kiosk) #finRoot .card .menuwrap { display:inline-block; }
 /* Under a budget gone over: cover it from another. In line with its name. */
 .fx-rows > li.fx-cover { border-top:0; padding-top:0; margin-top:-4px; padding-left:44px; }
 .fx-cover .menu { left:0; right:auto; }
+
+/* Quick add: what it is filed as, a tag to change, and the usual ones where the name says nothing. */
+.finform .fx-quickcats { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 4px; }
+.fx-txsortall { white-space:nowrap; }
+@media (max-width:640px) {
+  .finform label.field select, .finform label.field input:not([type=checkbox], [type=file]), .finform .moneyfield input { font-size:16px !important; }
+  .finform label.field select, .finform label.field > input:not([type=checkbox], [type=file]), .finform .moneyfield { min-height:44px; box-sizing:border-box; }
+}
+@media (max-width:640px) { .finform .fx-quickline .fx-cattagbtn, .finform .fx-quickcats button { min-height:44px; padding-inline:14px; } }

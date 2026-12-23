@@ -142,6 +142,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0225 | Library's drive saying when it fills, not yet seen on the real drive | Low | MERGED |
 | ISSUE-0226 | One shop by month, a budget covered from another, and a charge that came twice, not yet seen on the real plan | Low | MERGED |
 | ISSUE-0227 | Recurring transactions added or skipped with a tap, and saving after a payment lost its ID, not yet seen on the real plan | Low | MERGED |
+| ISSUE-0228 | Transactions file themselves | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -357,6 +358,17 @@ Tested with a made-up household only. On the phone and the Mac, with the release
 5. Add an ordinary transaction by hand: it saves.
 
 Receipt: `ISSUE-0227: Add worked on ___, Skip stayed gone yes/no, changed amount saved yes/no, by hand saved yes/no, red message: ___`
+
+## ISSUE-0228: Transactions file themselves
+
+Tested with a made-up household only. On the phone and the Mac, with the release that has it:
+
+1. Press **Add** and type `Chipotle`: its logo shows, and the tag under the amount says **Eating out**. Type `Shell` over it: **Gas**.
+2. Type a restaurant near you the app can't know by name, such as one with *Grill*, *Pizza* or *Cafe* in it: **Eating out** again.
+3. Type a name that says nothing, such as a friend's: a few categories show under it. Tap one and save. Add the same name again: it has that category already.
+4. Open **Transactions**. If some older ones have no category, **Sort** and a number is beside the search: press it, look them over, and press **Undo** if they're wrong.
+
+Receipt: `ISSUE-0228: Chipotle filed as ___, local place ___ filed as ___, name asked once yes/no, Sort did ___ of ___ right, wrong ones: ___`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

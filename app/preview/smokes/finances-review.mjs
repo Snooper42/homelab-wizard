@@ -26,12 +26,12 @@ export const financesReviewSmokes = [
   { name: 'Finances: To review starts with a large charge, then the uncategorized, and Edit opens one', screen: 'finances', mock: { ledger: { rev: 'r1', transactions: [
     ...['07', '08', '09'].map((m) => ({ id: 'v' + m, date: `2026-${m}-11`, account: 'chk', amount: -100, payee: 'Verizon', category: 'Utilities' })),
     { id: 'plain', date: '2026-10-30', account: 'chk', amount: -12, payee: 'Costco', category: 'Groceries', review: true },
-    { id: 'bare', date: '2026-10-29', account: 'chk', amount: -20, payee: 'Corner Shop', review: true },
+    { id: 'bare', date: '2026-10-29', account: 'chk', amount: -20, payee: 'Sam Lee', review: true },
     { id: 'big', date: '2026-10-28', account: 'chk', amount: -260, payee: 'Verizon', category: 'Utilities', review: true }] } }, run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });
     await page.waitForSelector('.fx-review h2:text-is("3 to review")', { timeout: 5000 });
     const order = await page.$$eval('.fx-review li .grow > strong', (xs) => xs.map((x) => x.textContent));
-    if (order.join() !== 'Verizon,Corner Shop,Costco') throw new Error('the order: ' + order);
+    if (order.join() !== 'Verizon,Sam Lee,Costco') throw new Error('the order: ' + order);
     const usual = await page.$$eval('.fx-review li .warn', (xs) => xs.map((x) => x.textContent));
     if (usual.join() !== 'Usually $100.00') throw new Error('what is usual: ' + usual);
     await page.click('.fx-review button[aria-label^="Edit Verizon"]');

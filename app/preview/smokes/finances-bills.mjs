@@ -639,7 +639,7 @@ export const financesBillsSmokes = [
     await page.click(row + ' button:text-is("Add")');
     await page.waitForSelector('#undoNote:has-text("Electric added")', { timeout: 5000 });
     const t = (await ledger()).filter((x) => x.payment === 'electric');
-    if (t.length !== 1 || t[0].date !== '2026-10-18' || t[0].amount !== -140 || t[0].category !== 'Utilities') throw new Error('added ' + JSON.stringify(t));
+    if (t.length !== 1 || t[0].date !== '2026-10-18' || t[0].amount !== -140 || t[0].category !== 'Electric') throw new Error('added ' + JSON.stringify(t));
     await page.waitForSelector(row, { state: 'detached', timeout: 5000 });
     await page.click(undo);
     await page.waitForFunction(() => window.__MOCK.ledger.transactions.length === 2, null, { timeout: 5000 });
