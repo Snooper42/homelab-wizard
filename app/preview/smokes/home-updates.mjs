@@ -61,7 +61,7 @@ export const homeUpdatesSmokes = [
   // is Updating, not stopped; an app stopped outside the job still says so.
   { name: 'Home holds still while a job updates apps; an app stopped outside it still shows', screen: 'status', run: async (page) => {
     await page.waitForSelector('#statusPanelCard .ovrow', { timeout: 8000 });
-    const rows = () => page.$$eval('#statusPanelCard .ovli', (ls) => ls.map((l) => `${l.querySelector('.ovname strong').textContent}|${Math.round(l.getBoundingClientRect().height)}|${l.querySelector('.ovrow .pill').className}|${l.querySelector('.ovrow .pill').textContent}|${l.querySelector('.ovfix') ? 'fix' : ''}`));
+    const rows = () => page.$$eval('#statusPanelCard .ovli', (ls) => ls.map((l) => `${l.querySelector('.ovname strong').textContent}|${Math.round(l.getBoundingClientRect().height)}|${l.querySelector('.ovrow :is(.pill, .ovrun)').className}|${l.querySelector('.ovrow :is(.pill, .ovrun)').textContent}|${l.querySelector('.ovfix') ? 'fix' : ''}`));
     const before = await rows();
     const stop = (ids) => page.evaluate((ids) => {
       const M = window.__MOCK;

@@ -5,6 +5,7 @@ import { jobFinished, jobStarted } from '../job/done';
 import { store } from '../store';
 import { appActions, pageOpener, pickStatusPart, setBackupProblems, statusById, statusData } from './status';
 import { h } from 'preact';
+import { catalog } from './choose';
 import { render } from '../parts/guard';
 import { cliProgress, endJob, startJob } from '../jobs';
 import { inTurn, waitWords } from '../job/queue';
@@ -30,6 +31,19 @@ export function loadBackups() { return Promise.all([jobsData.load(), backupsData
 /** Draws Backups again with the apps' state, which says why a stale copy is stale (status.ts calls it as that changes). */
 export function redrawBackups() { if (backupsData.value && !backupsData.error) drawBackups(); }
 
+/** Each app's state by its ID, and by its database's (immich-database is Immich's): a copy of a database opens its app, and
+ * says why it was skipped from the app (it said Removed: Home lists no database of its own). */
+function appsByCopy(): Record<string, api.AppStatus> | undefined {
+  if (!statusData.value) return undefined;
+  const all = catalog?.apps || [], by = { ...statusById };
+  for (const a of all) {
+    if (a.kind !== 'helper' || by[a.id]) continue;
+    const main = all.find((b) => b.kind !== 'helper' && b.stack === a.stack && statusById[b.id]);
+    if (main) by[a.id] = statusById[main.id];
+  }
+  return by;
+}
+
 function drawBackups() {
   if (backupsData.error) {
     mountCopyRows($('backupRows'), null);
@@ -43,9 +57,10 @@ function drawBackups() {
   const test = () => backupTask('restore-test', 'Testing a restore (a few minutes)…', 'Restore test passed', 'Restore test failed', true);
   const gaps = gapsData.error ? [] : gapsData.value || [];
   const addGap = () => backupTask('duplicati-setup', 'Adding the backup job…', 'Backup job added', 'Adding the job stopped');
-  mountBackupTiles($('backupTiles'), { o, os: osName, test: testable ? test : undefined, apps: statusData.value ? statusById : undefined, start: (a) => appActions.act(a, 'start') });
+  const apps = appsByCopy();
+  mountBackupTiles($('backupTiles'), { o, os: osName, test: testable ? test : undefined, apps });
   mountGaps($('gapsCard'), { gaps: gaps || [], add: addGap });
-  mountCopyRows($('backupRows'), { o, apps: statusData.value ? statusById : undefined, openApp: (app) => pageOpener.open(app) });
+  mountCopyRows($('backupRows'), { o, apps, openApp: (app) => pageOpener.open(app), start: (a) => appActions.act(a, 'start') });
   mountVault($('vaultCard'), { o });
   $('kopiaCard').hidden = !o.kopia;
   mountKopia($('kopiaCard'), o.kopia ? { k: o.kopia, test: () => backupTask('restore-test-kopia', "Testing Kopia's restore (a few minutes)…", "Kopia's restore test passed", "Kopia's restore test failed") } : null);

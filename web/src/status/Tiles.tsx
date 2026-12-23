@@ -90,15 +90,16 @@ export interface TilesProps {
   failed?: string;
   /** Each app's state in a few words, as its row says it (AppList's stateOf). */
   words?: (a: api.AppStatus) => string;
-  /** Start an app that needs you; Logs and Its page open its page (at its log). */
+  /** Start an app that needs you; its name opens its page. */
   start?: (a: api.AppStatus) => void;
-  logs?: (a: api.AppStatus) => void;
   open?: (a: api.AppStatus) => void;
   /** Opens Find an app (every app and the starter sets), from a homelab with no apps yet. */
   onChoose: () => void;
   /** Each card's own figures, read as that card draws: one that can't be read costs its card alone (CardGuard). */
   backups?: () => LastNight | null;
   openBackups?: () => void;
+  /** Opens Settings › Storage, from the machine's card. */
+  openStorage?: () => void;
   /** The last days as the watchdog saw them (ok, warn, bad), said on the Apps card's hover; null before they're read. */
   week?: () => { days: string[] } | null;
   /** Starts each stopped app; and shows them all in the list. */
@@ -186,12 +187,18 @@ export function Tiles(props: TilesProps) {
       {st ? <CardGuard id="statusApps" name="Apps"><AppsCard {...props} status={st} plainMain={topMain} /></CardGuard>
         : <Unread id="statusApps" name="Apps" why={failed || 'Not read yet'} />}
       <CardGuard id="statusBackups" name="Backups"><BackupsCard read={backups} open={openBackups} stopped={agentDown} /></CardGuard>
-      <CardGuard id={mac ? 'statusMac' : 'statusMachine'} name={thisMachine}><MachineTile mac={mac} machine={machine} appsMemory={appsMemory} updates={st?.updates} failed={st ? '' : failed} /></CardGuard>
+      <CardGuard id={mac ? 'statusMac' : 'statusMachine'} name={thisMachine}><MachineTile mac={mac} machine={machine} appsMemory={appsMemory} updates={st?.updates} failed={st ? '' : failed} open={props.openStorage} /></CardGuard>
     </>
   );
 }
 
-function AppsCard({ status: st, week: readWeek, words, start, logs, open, startAll, seeAll, seeOthers, fix, plainMain }: TilesProps & { plainMain: boolean }) {
+/** A card's name, which opens its page: the whole card answers the click (.ovtitle's ::after), its ›, as the rows below have
+ * one, saying so. Without a page (a wall screen) it is the name alone. */
+function CardTitle({ name, open, children }: { name: string; open?: () => void; children?: ComponentChildren }) {
+  return <div class="anthead"><h2>{open ? <button type="button" class="linkbtn ovtitle" onClick={open}>{name}</button> : name}</h2>{children}{open && <Icon name="chevron" />}</div>;
+}
+
+function AppsCard({ status: st, week: readWeek, words, start, open, startAll, seeAll, seeOthers, fix, plainMain }: TilesProps & { plainMain: boolean }) {
   const week = readWeek?.();
   // The other containers it watches count too, as their row does.
   const others = (st.others || []).filter((o) => o.watched), wrong = othersWrong(others);
@@ -199,40 +206,35 @@ function AppsCard({ status: st, week: readWeek, words, start, logs, open, startA
   const counted = st.apps.filter((a) => !awaitingJobs(a)).length + others.length;
   const trouble = st.apps.filter((a) => troubled(a, st.stopped));
   const fixing = st.apps.filter(attention);
-  const lower = (w: string) => w.charAt(0).toLowerCase() + w.slice(1);
   const one = trouble.length === 1 ? trouble[0] : null;
   const outages = week ? week.days.filter((d) => d === 'warn' || d === 'bad').length : 0;
   const span = week && week.days.length > 7 ? 'in two weeks' : 'this week';
   const main = plainMain ? 'btn small' : 'primary small';
   return (
     <Card kind="tile ovcard" id="statusApps">
-      <div class="anthead"><h2>Apps</h2></div>
+      <CardTitle name="Apps" open={seeAll} />
       <div class={'antfig' + (trouble.length + wrong.length ? ' warn' : '')}>{trouble.length + wrong.length > 0 && running < counted ? <>{running}<span class="muted"> of {counted} running</span></> : <>{running}<span class="muted"> running</span></>}</div>
       <div class="antline muted">
         {st.missing ? <span class="bad">{st.missing === 1 ? "1 of the homelab's own apps is down" : `${st.missing} of the homelab's own apps are down`}</span>
-          : one ? <span class="antwho"><AppMark id={one.id} name={one.name} icon="" small /><span class="antname" title={whyOf(one)}>{one.name} {lower(words ? words(one) : one.state)}</span></span>
-          : trouble.length ? <span class="antwho"><span class="antname">{troubleLine(trouble)}</span></span>
+          // One line whatever stopped (the owner, Dec 21): its name, which opens its page, and Start beside it. When it
+          // stopped and why are on hover and on its page, where its log is.
+          : one ? <span class="antwho"><AppMark id={one.id} name={one.name} icon="" small />
+            {open ? <button type="button" class="linkbtn antname" title={whyOf(one) || (words ? words(one) : undefined)} onClick={() => open(one)}>{troubleLine([one])}</button>
+              : <span class="antname" title={whyOf(one)}>{troubleLine([one])}</span>}
+            {start && one.state !== 'running' && <button type="button" class={main + ' antgo'} onClick={() => start(one)}>Start</button>}</span>
+          : trouble.length ? <span class="antwho">
+            {seeAll ? <button type="button" class="linkbtn antname" title={troubleLine(trouble)} onClick={seeAll}>{trouble.length} need a look</button>
+              : <span class="antname" title={troubleLine(trouble)}>{troubleLine(trouble)}</span>}
+            {startAll && trouble.some((a) => a.state === 'stopped') && <button type="button" class={main + ' antgo'} onClick={() => startAll(trouble)}>Start all</button>}</span>
           // Running, but Fix has something for them: named in amber, with × to close it (the owner, Dec 1).
           : fixing.length ? <span class="antwho antfix">{fix
             ? <button type="button" class="pillgo warn" title={fixing.map((a) => a.name).join(', ')} onClick={() => fix(fixing)}>{(({ verb, more }) => `${verb}${more}`)(fixAction(fixing))} · {fixing.length === 1 ? fixing[0].name : `${fixing.length} apps`}</button>
             : <span class="antname warn" title={fixing.map((a) => a.name).join(', ')}>{fixLine(fixing)}</span>}
             <button type="button" class="pillx warn" aria-label="Hide this warning" title="Hide this warning until something new goes wrong" onClick={() => dismiss(fixing)}><Icon name="x" /></button></span>
-          : wrong.length ? <span class="antwhat"><span class="warn" id="othersWrong" title={wrong.map((o) => `${o.name}: ${o.wrong}`).join('\n')}>{othersLine(wrong)}</span></span>
+          : wrong.length ? <span class="antwho" id="othersWrong" title={wrong.map((o) => `${o.name}: ${o.wrong}`).join('\n')}>{seeOthers
+            ? <button type="button" class="linkbtn antname warn" onClick={seeOthers}>{othersLine(wrong)}</button> : <span class="antname warn">{othersLine(wrong)}</span>}</span>
           // All well: two words, the last days' outages on hover (the owner, Dec 21: the cards were busy; one line each).
           : <span class="antok" title={week ? (outages ? `${outages} ${outages === 1 ? 'day' : 'days'} with an outage ${span}` : `No outage ${span}`) : undefined}>All good</span>}
-      </div>
-      <div class="antfoot">
-        {one ? <span class="ovacts">
-          {start && one.state !== 'running' && <button type="button" class={main} onClick={() => start(one)}><Icon name="start" />Start</button>}
-          {logs && one.state !== 'missing' && <button type="button" class="btn small" onClick={() => logs(one)}><Icon name="logs" />Logs</button>}
-          {open && <button type="button" class="iconbtn" aria-label={`${one.name}: its page`} title={`${one.name}: its page`} onClick={() => open(one)}><Icon name="more" /></button>}
-        </span>
-          : trouble.length ? <span class="ovacts">
-            {startAll && <button type="button" class={main} onClick={() => startAll(trouble)}><Icon name="start" />Start all</button>}
-            {seeAll && <button type="button" class="btn small" onClick={seeAll}>See them</button>}
-          </span>
-          : wrong.length && !fixing.length && seeOthers ? <span class="ovacts"><button type="button" class="btn small" onClick={seeOthers}>See {wrong.length === 1 ? 'it' : 'them'}</button></span>
-          : <span class="antempty" />}
       </div>
     </Card>
   );
@@ -242,7 +244,7 @@ function BackupsCard({ read, open: openBackups, stopped: agentDown }: { read?: (
   const backups = read?.();
   return (
     <Card kind="tile ovcard" id="statusBackups">
-      <div class="anthead"><h2>{openBackups ? <button type="button" class="linkbtn ovtitle" onClick={openBackups}>Backups</button> : 'Backups'}</h2></div>
+      <CardTitle name="Backups" open={openBackups} />
       <div class={'antfig' + (backups?.skipped.length || backups?.notYet?.length || agentDown ? ' warn' : '')}>{backups ? <>{backups.copied}<span class="muted"> of {backups.of} copied</span></> : '—'}</div>
       <div class="antline muted">{agentDown ? <span class="bad">None tonight: backups are stopped</span> : backups?.skipped.length || backups?.notYet?.length
         // A count in a word or two, the names on hover (the owner, Dec 21: four names ran over three lines).
@@ -254,10 +256,10 @@ function BackupsCard({ read, open: openBackups, stopped: agentDown }: { read?: (
 }
 
 /** This Mac as Setup read it, or the computer as a phone's page has it; the updates' word where neither is known. */
-function MachineTile({ mac: readMac, machine: readMachine, appsMemory: readMemory, updates: u, failed }: Pick<TilesProps, 'mac' | 'machine' | 'appsMemory'> & { updates?: api.Status['updates']; failed?: string }) {
+function MachineTile({ mac: readMac, machine: readMachine, appsMemory: readMemory, updates: u, failed, open }: Pick<TilesProps, 'mac' | 'machine' | 'appsMemory'> & { updates?: api.Status['updates']; failed?: string; open?: () => void }) {
   const mac = readMac?.(), m = readMachine?.(), appsMemory = readMemory?.();
-  if (mac) return <MacCard mac={mac} facts={m} appsMemory={appsMemory} updates={u} />;
-  if (m?.total) return <MachineCard m={m} appsMemory={appsMemory} updates={u} />;
+  if (mac) return <MacCard mac={mac} facts={m} appsMemory={appsMemory} updates={u} open={open} />;
+  if (m?.total) return <MachineCard m={m} appsMemory={appsMemory} updates={u} open={open} />;
   if (!u && failed) return <Unread id="statusMachine" name={thisMachine} why={failed} />;
   return (
     <Card kind="tile ovcard" id="statusMachine">
@@ -267,13 +269,13 @@ function MachineTile({ mac: readMac, machine: readMachine, appsMemory: readMemor
   );
 }
 
-function MachineCard({ m, appsMemory, updates: u }: { m: MachineFacts; appsMemory?: number; updates?: api.Status['updates'] }) {
+function MachineCard({ m, appsMemory, updates: u, open }: { m: MachineFacts; appsMemory?: number; updates?: api.Status['updates']; open?: () => void }) {
   const power = m.power === 'battery' ? { words: 'On battery', tone: 'warn' } : m.power === 'plugged' && !m.keptAwake ? { words: 'May sleep', tone: 'warn' } : null;
   // A mirror names the Mac as the Mac's own window does (This Mac); the phone's page, the computer.
-  return <Machine id="statusMachine" name={mirrored() ? thisMachine : 'This machine'} free={m.free} total={m.total} low={m.low} line={power ? <span class={power.tone}>{power.words}</span> : null} u={u} memory={m.memory} memoryUsed={m.memoryUsed} appsMemory={appsMemory} />;
+  return <Machine id="statusMachine" name={mirrored() ? thisMachine : 'This machine'} free={m.free} total={m.total} low={m.low} line={power ? <span class={power.tone}>{power.words}</span> : null} u={u} memory={m.memory} memoryUsed={m.memoryUsed} appsMemory={appsMemory} open={open} />;
 }
 
-function MacCard({ mac, facts: m, appsMemory, updates: u }: { mac: HealthProps; facts?: MachineFacts | null; appsMemory?: number; updates?: api.Status['updates'] }) {
+function MacCard({ mac, facts: m, appsMemory, updates: u, open }: { mac: HealthProps; facts?: MachineFacts | null; appsMemory?: number; updates?: api.Status['updates']; open?: () => void }) {
   const all = facts(mac);
   const stopped = mac.h.agent === 'stopped' || mac.h.agent === 'quit';
   const wrong = all.filter((f) => f.tone !== 'ok' && f.key !== 'disk' && !(stopped && f.key === 'agent')); // a stopped agent is the banner's
@@ -285,13 +287,13 @@ function MacCard({ mac, facts: m, appsMemory, updates: u }: { mac: HealthProps; 
   const hover = (x: app.Disk) => [x.space, x.grew && `Grew this week: ${x.grew}`].filter(Boolean).join('. ');
   return (
     <Machine id="statusMac" name={name} free={d?.free || 0} total={d?.total || 0} purgeable={d?.purgeable} low={!!d?.low} filling={!!d?.filling} u={u}
-      line={!filling.length && !wrong.length ? null : <>{[...filling.map((x) => <span key={x.label} class={diskTone(x) + ' diskfull'} title={hover(x)}>{x === d ? diskWord(x) : `${x.name || 'Drive'} ${diskWord(x).toLowerCase()}`}</span>),
+      line={!filling.length && !wrong.length ? null : <>{[...filling.map((x) => <span key={x.label} class={diskTone(x) + ' diskfull'} title={hover(x)}>{x === d ? diskWord(x) : d && filling.includes(d) && diskWord(x) === diskWord(d) ? `${x.name || 'Drive'} too` : `${x.name || 'Drive'} ${diskWord(x).toLowerCase()}`}</span>),
         ...wrong.map((f) => <span key={f.key} class={f.tone}>{f.short}</span>)].map((el, i) => <Fragment key={i}>{i ? ' · ' : ''}{el}</Fragment>)}</>}
-      memory={m?.memory} memoryUsed={m?.memoryUsed} appsMemory={appsMemory} />
+      memory={m?.memory} memoryUsed={m?.memoryUsed} appsMemory={appsMemory} open={open} />
   );
 }
 
-function Machine({ id, name, free, total, purgeable, low, filling, line, u, extra, memory, memoryUsed, appsMemory }: { id: string; name: string; free: number; total: number; purgeable?: number; low: boolean; filling?: boolean; line: ComponentChildren; u?: api.Status['updates']; extra?: ComponentChildren; memory?: number; memoryUsed?: number; appsMemory?: number }) {
+function Machine({ id, name, free, total, purgeable, low, filling, line, u, extra, memory, memoryUsed, appsMemory, open }: { open?: () => void; id: string; name: string; free: number; total: number; purgeable?: number; low: boolean; filling?: boolean; line: ComponentChildren; u?: api.Status['updates']; extra?: ComponentChildren; memory?: number; memoryUsed?: number; appsMemory?: number }) {
   // The machine's memory in use, as its own monitor says (the apps' alone read 1.7 of 16 GB on a Mac using 12.5, the
   // owner, Dec 19); the apps' sum where the machine's can't be told, and the apps' part beside it.
   const inUse = memoryUsed && memoryUsed >= (appsMemory || 0) ? memoryUsed : appsMemory;
@@ -304,12 +306,12 @@ function Machine({ id, name, free, total, purgeable, low, filling, line, u, extr
   const tone = diskTone({ low, filling });
   return (
     <Card kind="tile ovcard" id={id}>
-      <div class="anthead"><h2>{name}</h2>{u?.paused ? <span class="warn">Updates paused</span> : null}</div>
+      <CardTitle name={name} open={open}>{u?.paused ? <span class="warn">Updates paused</span> : null}</CardTitle>
       <div class={'antfig' + (tone ? ' ' + tone : '')} title={purgeableWords(purgeable) || undefined}>{total ? <>{diskBytes(free).replace(/ \S+$/, '')}<span class="muted"> {diskBytes(free).replace(/^\S+ /, '')} free</span></> : '—'}</div>
-      <div class="antline muted" id={id + 'Line'} title={memWords || undefined}>{line}{extra}
+      <div class="antline muted" id={id + 'Line'} title={memWords || undefined}><span class="antsay">{line}{extra}
         {tight ? <>{line ? ' · ' : ''}<span class="warn" id="memoryTight">Memory nearly full</span></> : null}
         {!line && !tight && total ? <span class="antused">{diskBytes(total - free)} of {diskBytes(total)} used</span> : null}
-        {!line && !tight && !total && memory ? <span class="antused">{memWords.replace(/^Memory: /, '')} memory</span> : null}</div>
+        {!line && !tight && !total && memory ? <span class="antused">{memWords.replace(/^Memory: /, '')} memory</span> : null}</span></div>
     </Card>
   );
 }

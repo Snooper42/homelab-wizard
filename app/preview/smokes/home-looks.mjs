@@ -951,7 +951,7 @@ export const homeLooksSmokes = [
     if (await page.locator('#statusPanel .ovfix, #statusApps .pillgo, #statusApps button:text-is("Start")').count()) throw new Error('a Fix or Start for a container the homelab never touches');
     // The one nobody watches is still the link's.
     if ((await page.textContent('#statusOthers')).trim() !== '1 other container ›') throw new Error('the link');
-    await page.click('#statusApps button:text-is("See it")');
+    await page.click('#othersWrong button');
     const tile = page.locator('#statusPart [data-container="garden-bot"]');
     await tile.waitFor({ timeout: 5000 });
     if ((await tile.locator('.catline').textContent()) !== 'Stopped' || (await tile.locator('.catline').getAttribute('title')) !== 'Stopped (exit code 1)') throw new Error('its tile');

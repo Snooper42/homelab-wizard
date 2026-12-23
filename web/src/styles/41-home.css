@@ -26,3 +26,31 @@
 nav .sidemenulist .sidedot + .total { margin-left:-2px; }
 /* On the web page at any width: what stopped comes before what is left to set up. */
 html.companion #status:has(#statusNote .notice) #setupOnStatus { display:none; }
+/* Home's cards: the whole card opens its page (its name's button covers it), a quiet › saying so, as the rows below; what
+   sits on it (Start, an app's name, a hover's words) stays above that. */
+#tiles .ovcard { position:relative; }
+#tiles .ovcard .anthead { display:flex; align-items:center; gap:8px; }
+#tiles .ovcard .anthead > .warn { font-size:12.5px; }
+#tiles .ovcard .anthead > .icon { width:16px; height:16px; margin-left:auto; color:var(--muted); }
+#tiles .ovtitle::after { content:""; position:absolute; inset:0; border-radius:20px; }
+#tiles .ovtitle:focus-visible { outline:none; }
+#tiles .ovtitle:focus-visible::after { outline:2px solid var(--accent); outline-offset:2px; }
+#tiles .ovcard:has(.ovtitle:hover) { border-color:var(--line-strong); }
+#tiles .ovcard .antline :is(button, [title]) { position:relative; z-index:1; }
+/* One line in each card, a button in it or not, so the three end level. */
+#tiles .antline { display:flex; align-items:center; min-height:28px; margin-top:4px; }
+#tiles .antwho { min-width:0; gap:8px; }
+#tiles .antwho .appmark.mini { margin-right:0; flex:none; }
+#tiles .antwho .antname { margin-left:0; }
+#tiles .antwho .linkbtn.antname { padding:0; text-align:left; white-space:nowrap; }
+#tiles .antwho .linkbtn.antname:hover { text-decoration:underline; text-underline-offset:2px; }
+#tiles .antwho .antgo { flex:none; margin:0; width:auto; }
+/* A category's row while all is well: a small dot and the count, no pill. */
+.ovrun { display:inline-flex; align-items:center; flex:none; font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums; }
+.ovrun .dot { width:7px; height:7px; box-shadow:none; }
+/* No line under the last row: it doubled the card's own edge. */
+#statusPanelCard .ovrows > li:last-child, #statusPanelCard .ovrows > li:nth-last-child(2):nth-child(odd) { border-bottom:0; }
+@container (max-width: 860px) { #statusPanelCard .ovrows > li:nth-last-child(2):nth-child(odd) { border-bottom:1px solid var(--line); } }
+@media (max-width: 700px) { #statusPanelCard .ovrows > li:nth-last-child(2):nth-child(odd) { border-bottom:1px solid var(--line); } .ovrun .pillword { display:none; } }
+/* A phone has the height for a long name, and no hover to finish a cut one. */
+@media (max-width:700px) { html.companion #tiles .antwho .antname { white-space:normal; overflow:visible; } }
