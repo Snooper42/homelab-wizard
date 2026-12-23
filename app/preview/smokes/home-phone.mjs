@@ -144,6 +144,29 @@ export const homePhoneSmokes = [
     }
     if (bad.length) throw new Error(bad.slice(0, 12).join('; '));
   } },
+  // Dec 23, 2026: Settings' menu was a grey "Page" and a small pop-up under Home's tall box with its icon and chevron.
+  { name: "Settings' menu on a phone is a box as Home's, and an alert's kind and a device's controls line up", screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.waitForSelector('#settingsPick select', { state: 'visible', timeout: 5000 });
+    await page.selectOption('#settingsPick select', 'Alerts');
+    await page.waitForSelector('#alertHistoryCard .alertlist li', { timeout: 5000 });
+    const seen = await page.evaluate(() => {
+      const box = (e) => e.getBoundingClientRect(), pick = document.querySelector('#settingsPick .pagepick'), sel = pick.querySelector('select'), row = document.querySelector('#alertHistoryCard .alertlist li');
+      return { word: box(pick.querySelector('span')).width, h: box(sel).height, sq: box(pick.querySelector('.sq')), sel: box(sel), wide: box(sel).width - box(pick).width,
+        kind: box(row.querySelector('.badge')).left - box(row.querySelector('.grow')).left, inside: pick.querySelectorAll('.sq, .chev').length };
+    });
+    if (seen.word > 2) throw new Error('the word Page still shows beside it');
+    if (Math.abs(seen.wide) > 1 || seen.h < 43) throw new Error('not a whole-width box to press: ' + JSON.stringify(seen));
+    if (seen.inside !== 2 || seen.sq.left < seen.sel.left || seen.sq.bottom > seen.sel.bottom) throw new Error('its square or chevron is not in the box');
+    if (Math.abs(seen.kind) > 2) throw new Error(`an alert's kind starts ${Math.round(seen.kind)}px off its words`);
+    await page.selectOption('#settingsPick select', 'Devices');
+    await page.waitForSelector('#phonesCard .alertlist > li > select', { state: 'visible', timeout: 5000 });
+    const four = await page.$eval('#phonesCard .alertlist > li', (li) => [...li.querySelectorAll(':scope > :is(select, button)')].map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.right, r.height].map(Math.round); }));
+    if (four.length !== 4 || new Set(four.map((f) => f[2])).size !== 1 || Math.abs(four[0][0] - four[2][0]) > 1 || Math.abs(four[1][1] - four[3][1]) > 1) throw new Error("a device's controls are not two by two: " + JSON.stringify(four));
+    await page.click('#tabbar button[data-screen="status"], nav button[data-screen="status"]');
+    await page.waitForSelector('#statusChips .sidedropbtn', { state: 'visible', timeout: 5000 });
+    const home = await page.$eval('#statusChips .sidedropbtn', (e) => e.getBoundingClientRect().height);
+    if (Math.abs(home - seen.h) > 1) throw new Error(`Settings' box is ${seen.h}px tall, Home's ${home}`);
+  } },
   { name: "On a phone, a stack's apps stay in their card, their words whole", screen: 'status', phone: ['companion', 'can-change'], mock: withOwnStack, run: async (page) => {
     await stackPage(page, 'cloud');
     const bad = await phoneFits(page, '#statusStore');

@@ -66,10 +66,13 @@ function PageButton({ name, active, counts, pick, inFold, apps }: { name: string
  * (big text in a small window): each group and fold its own heading. */
 function PagePicker({ groups, active, counts, pick, apps }: NavProps) {
   const option = (name: string) => { const n = matchesOf(name, counts, apps); return <option key={name} value={name}>{n ? `${name} (${n})` : name}</option>; };
+  // Its page's square before it, and a box as Home's drop-down has: the system's own pop-up still opens.
+  const here = apps?.includes(active) ? appsPage : active;
   return (
     <label class="pagepick">
-      <span>Page</span>
-      <select value={counts ? '' : apps?.includes(active) ? appsPage : active} onChange={(e) => pick(e.currentTarget.value)}>
+      <span class="sr">Page</span>
+      {!counts && iconOf(here) && <span class={'sq ' + (pageTints[here] || 'dark')} aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d={iconOf(here)} /></svg></span>}
+      <select value={counts ? '' : here} onChange={(e) => pick(e.currentTarget.value)}>
         {counts && <option value="" disabled>Matches on…</option>}
         {groups.filter((g) => g.items.length).flatMap((g) => {
           const pages = g.items.filter((i): i is string => typeof i === 'string');
@@ -80,6 +83,7 @@ function PagePicker({ groups, active, counts, pick, apps }: NavProps) {
           ];
         })}
       </select>
+      <svg class="icon chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
     </label>
   );
 }

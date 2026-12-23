@@ -141,11 +141,13 @@ export function CategoryPage({ label, apps, add, here, list, install, sets = [],
   const change = !list.companion || (document.documentElement.classList.contains('can-change') && !document.documentElement.classList.contains('kiosk'));
   const theirs = watch && <Others others={find ? others.filter((o) => plain(`${o.name} ${o.image || ''}`).includes(plain(find))) : others} change={change} watch={watch} />;
   const facts = [apps.length || !others.length ? `${apps.length} ${here.replace(/^On /, 'on ')}` : `${others.length} other container${others.length === 1 ? '' : 's'} ${here.replace(/^On /, 'on ')}`, apps.length ? `${running} running` : '', add.length ? `${add.length} to add` : ''].filter(Boolean).join(' · ');
+  // Nothing on it and nothing to add (Your own apps at first): no count of none, no box to search them.
+  const bare = !apps.length && !others.length && !add.length && !goes.length && !sets.length;
   return (
     <div class="catpage">
       <div class="row header">
-        <div><h1>{label}</h1><p class="lead">{facts}</p></div>
-        <label class="catfind"><Icon name="search" /><input type="search" placeholder="Find an app" aria-label="Find an app" value={find} autoFocus={!!typed} onInput={(e) => setFind((e.currentTarget as HTMLInputElement).value)} /></label>
+        <div><h1>{label}</h1>{!bare && <p class="lead">{facts}</p>}</div>
+        {!bare && <label class="catfind"><Icon name="search" /><input type="search" placeholder="Find an app" aria-label="Find an app" value={find} autoFocus={!!typed} onInput={(e) => setFind((e.currentTarget as HTMLInputElement).value)} /></label>}
       </div>
       {!find && goes.length > 0 && <>
         <h2 class="cathead">Goes with your apps <span class="n">{goes.length}</span></h2>
@@ -165,7 +167,7 @@ export function CategoryPage({ label, apps, add, here, list, install, sets = [],
       </>}
       {/* No app of your own yet: the containers first, what the page was opened for. */}
       {!apps.length && theirs}
-      {(!find || shown.length > 0) && (apps.length > 0 || !others.length) && <h2 class="cathead">{here} <span class="n">{apps.length}</span></h2>}
+      {!bare && (!find || shown.length > 0) && (apps.length > 0 || !others.length) && <h2 class="cathead">{here} <span class="n">{apps.length}</span></h2>}
       {!find && !apps.length && others.length > 0 && change && <h2 class="cathead">Add your own</h2>}
       {shown.length || (addOwn && change) ? <ul class="cattiles">{shown.map((a) => <Tile key={a.id} a={a} p={list} menu={menu} setMenu={setMenu} />)}
         {addOwn && change && <li class="cattile toadd opens addown" onClick={addOwn}>

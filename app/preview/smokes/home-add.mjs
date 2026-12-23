@@ -1145,5 +1145,11 @@ export const homeAddSmokes = [
     await page.waitForSelector('#statusPart .catpage h1:text-is("Your own apps")', { timeout: 5000 });
     if (await page.$('#statusPart .cattile.toadd:not(.addown)')) throw new Error('your own apps have a shelf');
     if (!(await page.$('#statusPart .cattile.addown'))) throw new Error('no Add your own app on your own apps');
+    // None yet: no "0 on this Mac", twice, nor a box to search nothing (Dec 23); an app's category has both.
+    const none = () => page.$$eval('#statusPart .catpage :is(.lead, .cathead, .catfind)', (l) => l.filter((e) => e.checkVisibility()).map((e) => e.className + ': ' + e.textContent.trim()));
+    if ((await none()).length) throw new Error('an empty page counts or searches nothing: ' + (await none()).join(', '));
+    await page.click('#statusSide button[data-key="media"]');
+    await page.waitForSelector('#statusPart .catpage h1:text-is("Media")', { timeout: 5000 });
+    if ((await none()).length < 3) throw new Error('Media lost its counts or its search: ' + (await none()).join(', '));
   } },
 ];

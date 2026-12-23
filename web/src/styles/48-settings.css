@@ -48,7 +48,6 @@ html .checklist > li > .more { grid-column:-2 / -1; }
   html.companion #settings > .savebar { top:calc(-1 * var(--main-top)); margin:calc(-1 * var(--main-top)) -14px 12px; padding:var(--main-top) 14px 10px; }
   html.companion #settings .boxend { flex:0 1 auto; }
   html.companion #genTimeZone { min-width:0; max-width:100%; }
-  html.companion #settings #phonesCard .alertlist > li > select { flex:1 1 40%; min-width:0; margin:0; }
   /* Test alone after a folder: Choose… is the computer's. */
   html.companion #settings #settingsForm:has(.group:not([hidden]) .setting:not([hidden]) .rowbtns > button) .setbox { --slot:84px; }
   html.companion .appslisttools { flex-wrap:wrap; gap:10px 16px; }
@@ -112,3 +111,18 @@ html :is(#settingsSide, #sideSearch) > #settingsSearch:focus { outline:2px solid
 /* The web page: an app's setting that is changed at the computer, only its value (the owner, Dec 23). */
 html #settings .setbox > .setting > .fixedvalue { grid-column:2 / -1; grid-row:1; justify-self:end; align-self:center; min-width:0; max-width:100%; color:var(--muted); overflow-wrap:anywhere; text-align:right; }
 @container (max-width: 560px) { html #settings .setbox > .setting > .fixedvalue { grid-column:1 / -1; grid-row:2; justify-self:start; text-align:left; } }
+/* The narrow page's drop-down of pages, as Home's: one box, the page's square, its name, a chevron. */
+@container window (max-width: 700px) {
+  html #settingsPick .pagepick { position:relative; display:block; font-size:15px; color:var(--text); }
+  html #settingsPick .pagepick select { appearance:none; -webkit-appearance:none; width:100%; min-height:44px; padding:8px 40px 8px 14px; border:1px solid var(--line); border-radius:12px; background:var(--panel); font-size:15px; font-weight:600; }
+  html #settingsPick .pagepick > .sq { position:absolute; left:14px; top:50%; transform:translateY(-50%); pointer-events:none; }
+  html #settingsPick .sq > .icon { display:block; width:14px; height:14px; color:var(--white); stroke:var(--white); stroke-width:2.2; }
+  html #settingsPick .pagepick > .sq + select { padding-left:46px; }
+  html #settingsPick .pagepick > .chev { position:absolute; right:14px; top:50%; transform:translateY(-50%); width:16px; height:16px; color:var(--muted); pointer-events:none; }
+}
+/* On a phone, what kind an alert is and when it came start under its words, not under its mark. */
+@media (max-width: 700px) {
+  html.companion #settings #phonesCard .alertlist > li > :is(select, button) { flex:1 1 calc(50% - 5px); max-width:none; min-width:0; height:38px; min-height:0; margin:0; justify-content:center; } /* a device's, two by two */
+  html.companion #alertHistoryCard .alertlist li > .grow + * { margin-left:22px; }
+  html.companion #alertHistoryCard .alertlist li > .grow ~ .when:not(.grow + .when) { margin-left:0; }
+}

@@ -2,10 +2,10 @@
  * The list on the left: a coloured square for each of Settings' own pages, the search at its top. The page's name in
  * the bar beside ‹ › (no title over the page). Each page a column of rounded boxes of rows, a small heading over each
  * box, the name on the left and its control at the right of its row, fields short. */
-.settingsnav .sq { display:inline-grid; place-items:center; flex:none; width:22px; height:22px; border-radius:6px; background:var(--sq, var(--mac-grey)); }
-.settingsnav .sq.grey { --sq:var(--mac-grey); } .settingsnav .sq.green { --sq:var(--tint-green); } .settingsnav .sq.blue { --sq:var(--tint-blue); }
-.settingsnav .sq.orange { --sq:var(--tint-orange); } .settingsnav .sq.red { --sq:var(--tint-red); } .settingsnav .sq.indigo { --sq:#5856d6; }
-.settingsnav .sq.purple { --sq:#af52de; } .settingsnav .sq.dark { --sq:#48484a; }
+:is(.settingsnav, .settingspick) .sq { display:inline-grid; place-items:center; flex:none; width:22px; height:22px; border-radius:6px; background:var(--sq, var(--mac-grey)); }
+:is(.settingsnav, .settingspick) .sq.grey { --sq:var(--mac-grey); } :is(.settingsnav, .settingspick) .sq.green { --sq:var(--tint-green); } :is(.settingsnav, .settingspick) .sq.blue { --sq:var(--tint-blue); }
+:is(.settingsnav, .settingspick) .sq.orange { --sq:var(--tint-orange); } :is(.settingsnav, .settingspick) .sq.red { --sq:var(--tint-red); } :is(.settingsnav, .settingspick) .sq.indigo { --sq:#5856d6; }
+:is(.settingsnav, .settingspick) .sq.purple { --sq:#af52de; } :is(.settingsnav, .settingspick) .sq.dark { --sq:#48484a; }
 html nav #settingsNav .pagebtn .sq > .icon, html nav #settingsNav .pagebtn.active .sq > .icon { display:block; width:14px; height:14px; padding:0; color:var(--white); stroke:var(--white); stroke-width:2.2; background:none; box-shadow:none; }
 html nav #settingsNav .pagebtn .pagename { gap:8px; }
 html nav #settingsNav .pagebtn { padding-top:3px; padding-bottom:3px; }
