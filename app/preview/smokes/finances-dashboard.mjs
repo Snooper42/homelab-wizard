@@ -65,6 +65,47 @@ export const financesDashboardSmokes = [
     await card.locator('button:text-is("Hide")').click();
     await card.waitFor({ state: 'detached', timeout: 5000 });
   } })),
+  // The Dashboard was nine screens of scrolling on a phone, Net worth and Reports over three: each part is three at most.
+  ...Object.entries({ Dashboard: ['Today', 'Paycheck', 'Spending', 'Worth'], 'Net worth': ['Over time', 'Accounts', 'Loans'], Reports: ['Summary', 'Where it went', 'Flow'] }).map(([where, parts]) => ({ name: `The phone: ${where} is a part at a time, none of it long`, screen: 'finances', phone: ['companion', 'finances', 'can-change'], mock: { ledger: ledgerMonths }, run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const seen = new Set();
+    for (const part of parts) {
+      await finTab(page, `${where} › ${part}`);
+      await page.waitForTimeout(250);
+      const tall = await page.evaluate(() => document.querySelector('main').scrollHeight);
+      if (tall > 844 * 3) throw new Error(`${part} is ${tall}px long, over three screens`);
+      if (process.env.SMOKE_SHOTS) { await page.setViewportSize({ width: 390, height: tall + 40 }); await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/part-${where}-${part}.png` }); await page.setViewportSize({ width: 390, height: 844 }); }
+      const cards = await page.evaluate(() => [...document.querySelectorAll('#finRoot .fx-widget > .card-head h2, #finRoot .fx-widget h2')].filter((e) => e.checkVisibility()).map((e) => e.textContent));
+      for (const c of new Set(cards)) { if (seen.has(c) && !/^(Net worth|Since|What's owed|Reports)/.test(c)) throw new Error(`${c} is in two parts`); seen.add(c); }
+    }
+  } })),
+  // The owner's picture (Dec 23): pointing at a part of the ring lights it and its row, and the rest fades; and back.
+  { name: 'Finances: a part of the ring pointed at is lit with its row, the rest faded', screen: 'finances', mock: { ledger: insightLedger }, run: async (page) => {
+    await page.waitForSelector('.fx-spentmonth .fx-slice', { timeout: 5000 });
+    await page.locator('.fx-spentmonth').scrollIntoViewIfNeeded();
+    const now = () => page.evaluate(() => ({ slices: [...document.querySelectorAll('.fx-spentmonth .fx-slice')].map((e) => +getComputedStyle(e).opacity), rows: [...document.querySelectorAll('.fx-spentmonth .fx-spentrows > li')].map((e) => +getComputedStyle(e).opacity), mid: document.querySelector('.fx-spentmonth .fx-donutcenter').textContent }));
+    const before = await now();
+    if ([...before.slices, ...before.rows].some((o) => o !== 1)) throw new Error('faded with nothing pointed at');
+    const lit = async (how) => {
+      await page.waitForTimeout(250);
+      const at = await now(), row = (await page.locator('.fx-spentmonth .fx-spentrows > li').nth(1).locator('strong').textContent()).trim();
+      if (at.slices.map((o) => o === 1).join() !== at.slices.map((_, i) => i === 1).join() || at.rows.map((o) => o === 1).join() !== at.rows.map((_, i) => i === 1).join()) throw new Error(`${how}: slices ${at.slices}, rows ${at.rows}`);
+      if (!at.mid.includes(row) || !at.mid.includes('%')) throw new Error(`${how}: the middle says ${at.mid}, not ${row}`);
+    };
+    const card = await page.locator('.fx-spentmonth').boundingBox();
+    await page.locator('.fx-spentmonth .fx-spentrows > li').nth(1).hover();
+    await lit('from its row');
+    if (process.env.SMOKE_SHOTS) await page.locator('.fx-spentmonth').screenshot({ path: `${process.env.SMOKE_SHOTS}/ring.png` });
+    if ((await page.locator('.fx-spentmonth').boundingBox()).height !== card.height) throw new Error('the card changed its size');
+    await page.mouse.move(5, 5);
+    await page.waitForTimeout(250);
+    if (JSON.stringify(await now()) !== JSON.stringify(before)) throw new Error('it stays faded once left');
+    // From the ring itself: a point on its second part.
+    const on = await page.evaluate(() => { const e = document.querySelectorAll('.fx-spentmonth .fx-slice')[1], r = e.ownerSVGElement.getBoundingClientRect(); for (let a = 0; a < 360; a += 3) { const x = r.left + r.width / 2 + Math.cos(a * Math.PI / 180) * r.width * 56 / 150, y = r.top + r.height / 2 + Math.sin(a * Math.PI / 180) * r.height * 56 / 150; if (document.elementFromPoint(x, y) === e) return [x, y]; } });
+    if (!on) throw new Error('the second part cannot be pointed at');
+    await page.mouse.move(...on);
+    await lit('from the ring');
+  } },
   // Safe to spend: one line first on a phone, and over the lead card on the computer; its working says what holds it.
   ...['', 'The phone, '].map((where) => ({ name: `${where}Finances: Safe to spend is one number, and says how it adds up`, screen: 'finances', phone: where ? ['companion', 'finances', 'can-change'] : undefined, mock: {
     finances: { ...finances, plan: { ...finances.plan, cushion: 200 } } }, run: async (page) => {
@@ -194,7 +235,7 @@ export const financesDashboardSmokes = [
     const from = await box('networth'), over = await box('latest');
     await page.mouse.move(from.x + 90, from.y + 150);
     await page.mouse.down();
-    await page.mouse.move(over.x + 190, Math.max(from.y - 200, 160), { steps: 12 });
+    await page.mouse.move(over.x > from.x ? over.x + 190 : over.x - 10, Math.max(from.y - 200, 160), { steps: 12 }); // past the side it is on
     await settle();
     const held = await box('networth'), away = await box('latest');
     if (Math.abs(held.x - over.x) > 3) throw new Error(`the card held is at ${held.x}, the pointer took it past the side, ${over.x}`);
@@ -270,6 +311,8 @@ export const financesDashboardSmokes = [
     await touch('touchStart', b.x + 100, b.y + 200);
     await page.waitForSelector('#finRoot .fx-slot[data-card="spent"].lifted', { timeout: 2000 });
     for (let i = 1; i <= 10; i++) await touch('touchMove', b.x + 100 - i * 38, b.y + 200);
+    // The last touch is drawn on the next frame: waited for, then measured.
+    await page.waitForFunction((x) => Math.abs(document.querySelector('#finRoot .fx-slot[data-card="spent"]').getBoundingClientRect().left - x) <= 4, b.x - 380, { timeout: 2000 }).catch(() => {});
     const now = await card.boundingBox();
     if (Math.abs(now.x - (b.x - 380)) > 4 || Math.abs((await top()) - y1) > 4) throw new Error(`held and moved 380px left, it went ${b.x - now.x}, and the page scrolled`);
     await touch('touchEnd');
@@ -353,23 +396,24 @@ export const financesDashboardSmokes = [
     if (out.length) throw new Error(out.slice(0, 5).join('; '));
   } })),
   { name: 'The phone, view only: Finances with nothing to edit, add, or save, in every view', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...finances, readOnly: true, payToday: finances.periods[1].pay } }, run: async (page) => {
-    await page.waitForSelector('#finances.active .fx-lead .card-figurevalue', { timeout: 5000 });
+    await page.waitForSelector('#finances.active .fx-safe .fx-figure', { timeout: 5000 });
     if (!(await page.textContent('#finances .lead')).includes('view only')) throw new Error('the heading does not say view only');
-    for (const view of ['Dashboard', 'Budgets', 'Recurring', 'Pay', 'Net worth']) {
+    for (const view of ['Dashboard', 'Dashboard › Paycheck', 'Dashboard › Spending', 'Dashboard › Worth', 'Budgets', 'Recurring', 'Pay', 'Net worth', 'Net worth › Accounts', 'Net worth › Loans', 'Reports', 'Reports › Flow']) {
       await finTab(page, view);
       await page.waitForTimeout(150);
       // What only looks may stay: an account's row on Net worth (it opens the account's page, which only looks: its own case),
-      // the views and ranges, the pay period's ‹ › and Today, Renewing soon's, Budgets to watch's, and Goals' See all, Coming up's Calendar, a paycheck's column, Show all, Open Net worth, the calculator (it saves nothing), Export (which saves a copy and changes nothing), checking's two figures (each shows how it adds up), a holding on Investments (it opens its worth at each read), and what opens Transactions on what is behind it (Latest transactions' See all, a category of Spent this month, a month of Cash flow's six, a budget), a card's title that opens what it sums up, the look back's account and how far back, and the order Recurring's payments are listed in.
-      const found = await page.evaluate(() => [...document.querySelectorAll('#finances button, #finances select, #finances input')].filter((e) => e.checkVisibility() && !e.closest('.calcopen, .seg, .fintabs, .finpost thead, .fx-clearfig, .fx-moneyflow, .fx-paycheck .fx-actions, #finPeriod, .fx-renewing .fx-actions, .fx-budgets .fx-actions, .fx-comingup .fx-actions, .fx-goals .fx-actions, .fx-more, .fx-export, .fx-holdings, .fx-latest .fx-actions, .fx-spentrows, .fx-monthbars, .fx-budgets .fx-rows, .fx-paytotal, .fx-ownlist .rowopen, .fx-owelist .rowopen, .fx-titleopen, .fx-trend .fx-actions') && !e.matches('button[aria-label^="Open "]')).map((e) => e.textContent.trim() || e.getAttribute('aria-label') || e.tagName));
+      // the views and ranges, the pay period's ‹ › and Today, Renewing soon's, Budgets to watch's, and Goals' See all, Coming up's Calendar, a paycheck's column, the forecast's (each draws an account or opens a paycheck to read), Show all, Open Net worth, the calculator (it saves nothing), Export (which saves a copy and changes nothing), checking's two figures (each shows how it adds up), a holding on Investments (it opens its worth at each read), and what opens Transactions on what is behind it (Latest transactions' See all, a category of Spent this month, a month of Cash flow's six, a budget), a card's title that opens what it sums up, the look back's account and how far back, and the order Recurring's payments are listed in.
+      const found = await page.evaluate(() => [...document.querySelectorAll('#finances button, #finances select, #finances input')].filter((e) => e.checkVisibility() && !e.closest('.calcopen, .seg, .fintabs, .fx-reportsum select, .fx-safe, .fx-showrest, .fx-forecast table, .fx-forecast [aria-label$=" paychecks"], .finpost thead, .fx-clearfig, .fx-moneyflow, .fx-paycheck .fx-actions, #finPeriod, .fx-renewing .fx-actions, .fx-budgets .fx-actions, .fx-comingup .fx-actions, .fx-goals .fx-actions, .fx-more, .fx-export, .fx-holdings, .fx-latest .fx-actions, .fx-spentrows, .fx-monthbars, .fx-budgets .fx-rows, .fx-paytotal, .fx-ownlist .rowopen, .fx-owelist .rowopen, .fx-titleopen, .fx-trend .fx-actions') && !e.matches('button[aria-label^="Open "]') && e.textContent !== 'Export CSV').map((e) => e.textContent.trim() || e.getAttribute('aria-label') || e.tagName));
       if (found.length) throw new Error(`${view}: ${found.join(', ')}`);
     }
+    await finTab(page, 'Net worth');
     // Net worth's change shows on a phone that may not make changes (.change once hid it).
     if (!(await page.isVisible('.fx-figurecard:has(h2:has-text("Since")) .fx-badge'))) throw new Error('the net worth change is hidden');
   } },
   ...[[390, 844], [320, 568]].map(([w, h]) => ({ name: `The phone, ${w}px: every Finances view fits, nothing slides sideways`, screen: 'finances', phone: ['companion', 'finances'], run: async (page) => {
     await page.setViewportSize({ width: w, height: h });
-    await page.waitForSelector('#finances.active .fx-lead .card-figurevalue', { timeout: 5000 });
-    for (const view of ['Dashboard', 'Budgets', 'Recurring', 'Pay', 'Net worth']) {
+    await page.waitForSelector('#finances.active .fx-safe .fx-figure', { timeout: 5000 });
+    for (const view of ['Dashboard', 'Dashboard › Paycheck', 'Dashboard › Spending', 'Dashboard › Worth', 'Budgets', 'Recurring', 'Pay', 'Net worth', 'Net worth › Accounts', 'Net worth › Loans', 'Reports', 'Reports › Flow']) {
       await finTab(page, view);
       await page.waitForTimeout(200);
       // Point at a chart, if the view has one, so its card shows.
@@ -385,7 +429,7 @@ export const financesDashboardSmokes = [
         const right = document.querySelector('main').getBoundingClientRect().right;
         for (const e of document.querySelectorAll('#finances button, #finances .fx-amount, #finances .num')) {
           const r = e.getBoundingClientRect();
-          if (e.checkVisibility() && r.width && r.right > right + 1 && !e.closest('.seg, .finpostscroll')) out.push(`${(e.textContent || '').trim().slice(0, 30)} ends at ${Math.round(r.right)}px`);
+          if (e.checkVisibility() && r.width && r.right > right + 1 && !e.closest('.seg, .finpostscroll, .fx-acctrow')) out.push(`${(e.textContent || '').trim().slice(0, 30)} ends at ${Math.round(r.right)}px`);
         }
         // A chart's card stays inside the chart's.
         for (const e of document.querySelectorAll('#finances .fx-tip')) {

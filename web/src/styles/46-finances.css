@@ -393,7 +393,7 @@ html.companion .finform input[type=date]::-webkit-date-and-time-value { text-ali
 .balwhy .fx-amount { font-weight:600; }
 .balwhy button { flex:none; }
 /* Safe to spend: one line, its working on a tap. */
-.fx-safe { padding:0; }
+#finRoot .fx-safe { padding:0; }
 #finRoot .fx-safebtn { all:unset; box-sizing:border-box; display:flex; align-items:center; justify-content:space-between; gap:16px; width:100%; padding:14px 22px; border-radius:inherit; cursor:pointer; }
 #finRoot .fx-safebtn:hover .fx-figure { color:var(--link); }
 #finRoot .fx-safebtn:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
@@ -401,3 +401,16 @@ html.companion .finform input[type=date]::-webkit-date-and-time-value { text-ali
 .fx-safewords .fx-sub { font-size:13px; }
 .fx-safebtn .fx-figure { flex:none; font-size:26px; font-weight:700; font-variant-numeric:tabular-nums; }
 @media (max-width: 700px) { #finRoot .fx-safebtn { padding:12px 18px; } }
+.fx-showrest { margin-top:12px; }
+.fx-payviews.fx-parts { margin-bottom:14px; }
+/* Pointed at, a part stays lit and the rest of its chart fades: a ring and its list, a month's column, a bar's piece. */
+.fx-slice, .fx-seg, .fx-donutrow li, .fx-split > span, .fx-monthbar { transition:opacity .15s, stroke-width .15s; }
+.fx-slice { cursor:pointer; }
+.fx-donutcenter { pointer-events:none; } /* it lies over the whole ring */
+.fx-donutrow.lighting .fx-slice:not(.on), .fx-stacked.lighting .fx-stackcol:not(.on) .fx-seg { opacity:.2; }
+.fx-donutrow.lighting .fx-slice.on { stroke-width:26; }
+.fx-donutrow.lighting li:not(.lit), .fx-monthbars:has(> :is(:hover, :focus-visible)) > :not(:hover, :focus-visible) { opacity:.35; }
+.fx-split:has(> :hover) > :not(:hover) { opacity:.25; }
+.fx-stacked.lighting .fx-netdot:not(.on) { opacity:.3; }
+.fx-donutname { max-width:84px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+@media (prefers-reduced-motion: reduce) { .fx-slice, .fx-seg, .fx-donutrow li, .fx-split > span, .fx-monthbar { transition:none; } }

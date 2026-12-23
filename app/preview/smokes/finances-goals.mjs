@@ -176,6 +176,7 @@ export const financesGoalsSmokes = [
   } },
   { name: 'The phone, view only: goals shown, none added or opened', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...finances, readOnly: true } }, run: async (page) => {
     // The Dashboard's goals: none opened, only the ↗ to Goals.
+    await finTab(page, 'Dashboard › Worth');
     await page.waitForSelector('.fx-board > .fx-goals li:has-text("Emergency fund")', { timeout: 5000 });
     if (await page.$('.fx-goals li button, .fx-goals input, .fx-goals select')) throw new Error('a phone allowed only to look can open or type into a goal on the Dashboard');
     await finTab(page, 'Goals', { timeout: 5000 });

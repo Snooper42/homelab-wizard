@@ -1,3 +1,4 @@
+import { useState } from 'preact/hooks';
 import { Empty } from '../../parts/Empty';
 import { Row, Rows } from '../../parts/Row';
 import { Amount, Stat } from '../ui/Amount';
@@ -44,8 +45,10 @@ export const soon = (today: string, day: string): string => {
   return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : `In ${plural(n, 'day')}`;
 };
 
-export function ComingUpWidget({ v, L, calendar }: { v: finance.View; L: Lookup; calendar?: () => void }) {
+export function ComingUpWidget({ v, L, calendar, few }: { v: finance.View; L: Lookup; calendar?: () => void; /** How many bills at first, the rest on asking (a phone). */ few?: number }) {
+  const [all, setAll] = useState(false);
   const bills = billsAhead(v, L);
+  const shown = few && !all && bills.length > few + 1 ? bills.slice(0, few) : bills;
   // What leaves checking: a card's charge is paid later, with the card.
   const out = bills.filter((b) => !b.charge).reduce((t, b) => t - b.e.amount, 0);
   const charged = bills.filter((b) => b.charge).length;
@@ -63,7 +66,7 @@ export function ComingUpWidget({ v, L, calendar }: { v: finance.View; L: Lookup;
         <Stat value={<Amount value={out} form="full" />} caption={`Out of checking in the next ${comingDays} days` + (charged ? ` · ${plural(charged, 'charge')} on cards` : '')} />
         {first && <p class="fx-sub fx-beforepay">{before > 0.005 ? `${money(before)} of it by ${who(first)}'s paycheck on ${dayShort(first.date)}` : `None of it by ${who(first)}'s paycheck on ${dayShort(first.date)}`}</p>}
         <Rows kind="fx-rows fx-comingrows">
-          {bills.map((b, i) => {
+          {shown.map((b, i) => {
             const x = L.payment[b.e.payment || ''];
             // Today and tomorrow in amber: the ones to have the money for now.
             const near = daysBetween(v.today, b.date) <= 1;
@@ -72,6 +75,7 @@ export function ComingUpWidget({ v, L, calendar }: { v: finance.View; L: Lookup;
               when={<Amount value={-b.e.amount} form="full" tone={b.charge ? 'muted' : ''} />} whenPlain />;
           })}
         </Rows>
+        {shown.length < bills.length && <button type="button" class="small fx-showrest" onClick={() => setAll(true)}>Show all {bills.length}</button>}
         {!!pays.length && <><h3 class="fx-cominghead">{pays.length === 1 ? 'Paycheck' : 'Paychecks'}</h3><Rows kind="fx-rows fx-comingpays">{pays.map(payLine)}</Rows></>}
       </> : <Empty>Nothing due in the next {comingDays} days.</Empty>}
     </Widget>

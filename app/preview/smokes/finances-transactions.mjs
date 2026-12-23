@@ -354,6 +354,7 @@ export const financesTransactionsSmokes = [
     await page.waitForSelector('.fx-transactions', { timeout: 5000 });
   } },
   { name: 'The phone, view only: the latest transactions open nothing', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...finances, readOnly: true } }, run: async (page) => {
+    await finTab(page, 'Dashboard › Spending');
     await page.waitForSelector('.fx-latest li', { timeout: 5000 });
     if (await page.$('.fx-latest li button')) throw new Error('a row can be opened to change');
   } },

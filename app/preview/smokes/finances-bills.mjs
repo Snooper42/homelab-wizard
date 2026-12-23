@@ -106,6 +106,7 @@ export const financesBillsSmokes = [
     await page.waitForSelector(card, { state: 'hidden', timeout: 5000 });
   } },
   { name: 'The phone, view only: a tap on checking after the paycheck shows how it adds up', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...finances, readOnly: true } }, run: async (page) => {
+    await finTab(page, 'Dashboard › Paycheck');
     await page.waitForSelector('.fx-clear #finAfterPay', { timeout: 5000 });
     await page.click('#finAfterPay');
     await page.waitForSelector('.fx-clear .hovercard:has(.fx-working):visible', { timeout: 5000 });
@@ -197,7 +198,7 @@ export const financesBillsSmokes = [
     if (!x || x.amount !== 900 || x.payer !== 'Sam' || x.from || x.card || x.to) throw new Error(`saved ${JSON.stringify(x)}`);
   } },
   { name: 'The phone, view only: money from someone shows, with nothing to change', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...moneyIn, readOnly: true } }, run: async (page) => {
-    await page.waitForSelector('#finances.active .fx-paycheck', { timeout: 5000 });
+    await finCardPage(page, '.fx-paycheck');
     await page.click('#finPeriod button[aria-label="The pay period before"]').catch(() => {});
     await page.waitForSelector('.fx-paycheck li:has-text("Mortgage share"):has-text("from Sam"):has-text("+$900.00")', { timeout: 5000 });
     if (await page.$('.fx-paycheck li:has-text("Mortgage share") button')) throw new Error('a phone that may only look can open the payment');
@@ -774,8 +775,8 @@ export const financesBillsSmokes = [
   // Taps one after another, faster than the homelab keeps them: every one counts. Add all, and its Undo, are one change.
   { name: 'The phone, Finances: Recurring, taps in a row all count, and Add all', screen: 'finances', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
     await page.waitForSelector('.fx-recurring li:has-text("HOA")', { timeout: 5000 });
-    const first = await page.evaluate(() => { const c = [...document.querySelectorAll('#finRoot .fx-board > *')]; return c[0]?.classList.contains('fx-recurring'); });
-    if (!first) throw new Error('not the first card on the phone');
+    const first = await page.evaluate(() => { const c = [...document.querySelectorAll('#finRoot .fx-board > *')]; return c[0]?.classList.contains('fx-safe') && c[1]?.classList.contains('fx-recurring'); });
+    if (!first) throw new Error('not first on the phone, under Safe to spend');
     for (const b of await page.$$('.fx-reclist button.small')) { const r = await b.boundingBox(); if (r.height < 44 || r.width < 44) throw new Error(`a button ${r.width}×${r.height}`); }
     if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/recurring-phone-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
     const n = await page.$$eval('.fx-reclist > li', (l) => l.length), had = await page.evaluate(() => window.__MOCK.ledger.transactions.length);

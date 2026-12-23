@@ -261,14 +261,18 @@ export const financesCalendarSmokes = [
   // money; savings and paychecks left out), then the goals, short, with See all; the computer's Dashboard is as it was.
   ...[[true, 'The phone: Finances opens with the bills coming up and the goals'], [false, 'Finances: the computer’s Dashboard has Coming up, as the picture']].map(([phone, name]) => ({ name, screen: 'finances', ...(phone ? { phone: ['companion', 'finances'] } : {}),
     mock: { finances: { ...finances, days: finances.days.map((d) => (d.date === '2026-11-05' ? { ...d, charges: [{ payment: 'spotify', amount: -11.99, card: 'visa', due: '2026-11-21' }] } : d)) } }, run: async (page) => {
-    await page.waitForSelector('#finances.active .fx-lead .card-figurevalue', { timeout: 5000 });
+    await page.waitForSelector(phone ? '#finances.active .fx-safe' : '#finances.active .fx-lead .card-figurevalue', { timeout: 5000 });
     if (!phone) {
       await page.waitForSelector('#finances .fx-board > .fx-comingup', { timeout: 5000 });
       if (await page.$('#finances .fx-board > .fx-goals')) throw new Error('the goals show on the computer’s Dashboard');
       return;
     }
-    const first = await page.evaluate(() => [...document.querySelectorAll('#finances .fx-board > .card')].slice(0, 3).map((e) => e.querySelector('h2')?.textContent));
-    if (first.join() !== 'Recurring,Coming up,Goals') throw new Error('the Dashboard opens with ' + first.join(', '));
+    const first = await page.evaluate(() => [...document.querySelectorAll('#finances .fx-board > .card')].slice(0, 3).map((e) => e.querySelector('h2, strong')?.textContent));
+    if (first.join() !== 'Safe to spend,Recurring,Coming up') throw new Error('the Dashboard opens with ' + first.join(', '));
+    // A few bills at first; the rest on asking.
+    if ((await page.$$('.fx-comingrows > li')).length !== 5) throw new Error('not five bills at first');
+    await page.click('.fx-comingup .fx-showrest');
+    if (await page.$('.fx-comingup .fx-showrest')) throw new Error('Show all stays once all show');
     // The paychecks are a list of their own (each person's initial leading), under the bills and never among them.
     // A day's spaces are non-breaking (F14: kept on one line); read as plain spaces.
     const all = await page.$$eval('.fx-comingup li', (ls) => ls.map((l) => ({ pay: !!l.querySelector('.fwhos'), text: l.textContent.replace(/\u00a0/g, ' ') })));
@@ -285,6 +289,9 @@ export const financesCalendarSmokes = [
     // The charge is paid with the card, so the total out of checking is the other bills'.
     const stat = await page.textContent('.fx-comingup .fx-stat');
     if (!stat.includes('$2,958.64') || !stat.includes('1 charge on cards')) throw new Error('the total reads ' + stat);
+    if (await page.$('.fx-board > :is(.fx-goals, .fx-lead, .fx-moneyflow, .fx-latest)')) throw new Error('another part’s card shows on Today');
+    await finTab(page, 'Dashboard › Worth');
+    await page.waitForSelector('.fx-board > .fx-goals li', { timeout: 3000 });
     if (await page.$('.fx-board > .fx-goals .fx-whatif, .fx-board > .fx-goals .fx-goalsshort, .fx-board > .fx-goals button:text-is("Add a goal")')) throw new Error('the Dashboard’s goals ask What if, or add');
     if (!(await page.textContent('.fx-goals li:has-text("Emergency fund")')).includes('$90.16 a paycheck, by Jun 30, 2028')) throw new Error('the goal does not say what it needs a paycheck');
     await page.click('.fx-goals button.fx-icon[aria-label="Open Goals"]');

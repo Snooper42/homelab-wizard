@@ -321,9 +321,23 @@ export const libraryOverviewSmokes = [
     await page.keyboard.press('Escape');
     await tidyTab(page, 'TV');
     await page.locator('#tidy .tidytvtable .tidyopen').first().click({ timeout: 5000 });
-    await page.waitForSelector('#tidyItem .tidyitemgaps li', { timeout: 5000 });
-    const gaps = await page.$$eval('#tidyItem .tidyitemgaps li', (ls) => ls.map((l) => [...l.children].map((c) => c.textContent)));
-    if (JSON.stringify(gaps) !== JSON.stringify([['Season 1', 'Missing 7–9, 12'], ['Specials', 'Missing 2']])) throw new Error(JSON.stringify(gaps));
+    // Its seasons, one open at a time, each episode by its number and name, the missing ones in their places: no file names,
+    // and no size for a stream (the owner's picture, Dec 23: "Pantheon.S01E06.PROPER.1080p…, 211 bytes").
+    await page.waitForSelector('#tidyItem .tidyseasons details', { timeout: 5000 });
+    const heads = await page.$$eval('#tidyItem .tidyseasons summary', (l) => l.map((e) => [...e.children].map((c) => c.textContent).join(': ')));
+    if (heads.join() !== 'Season 1: 4 missing,Season 2: 6 episodes,Specials: 1 missing') throw new Error('seasons: ' + heads.join());
+    const open = () => page.$$eval('#tidyItem .tidyseasons details[open] li', (l) => l.map((e) => [...e.children].map((c) => c.textContent).join(' ')));
+    if ((await open()).length) throw new Error('a show of many seasons opens with one unfolded');
+    await page.click('#tidyItem .tidyseasons summary:has-text("Season 1")');
+    const first = await open();
+    if (first[0] !== '1 Pilot 1.4 GB' || first[2] !== '3 Episode 3 1.4 GB' || first[6] !== '7 Episode 7 Missing' || first.length !== 10) throw new Error('season 1: ' + first.join(' | '));
+    if (process.env.SMOKE_SHOTS) { await page.waitForTimeout(400); await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/show.png` }); }
+    await page.click('#tidyItem .tidyseasons summary:has-text("Season 2")');
+    const second = await open();
+    if (second.length !== 6 || second[1] !== '2 The Long Way Round Stream') throw new Error('season 2: ' + second.join(' | '));
+    if (await page.$('#tidyItem .tidyitemgaps, #tidyItem .tidyitemfiles')) throw new Error('the files, or what is missing, are listed again');
+    if (/bytes|\.mkv|h264|S0\dE/.test(await page.innerText('#tidyItem'))) throw new Error('a file name shows');
+    await page.waitForSelector('#tidyItem .tidyitemfacts:has-text("12 episodes")', { timeout: 3000 });
   } },
   { name: 'Library: an album opens with its tracks and Navidrome; one that is gone says so', screen: 'tidy', mock: { status: { ...status, apps: [...status.apps.filter((a) => a.id !== 'navidrome'), { id: 'navidrome', name: 'Navidrome', category: 'Media', state: 'running', url: 'http://localhost:4533' }] } }, run: async (page) => {
     await tidyTab(page, 'Music');

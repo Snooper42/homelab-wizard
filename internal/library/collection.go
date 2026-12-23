@@ -118,6 +118,8 @@ type TidyItemDetail struct {
 	Minutes int    `json:"minutes,omitempty"`
 	// Missing is the episodes the last scan found missing from a show, a season each.
 	Missing []TidyGap `json:"missing,omitempty"`
+	// Guide is a show's seasons and episodes, read from its files' names: what its page lists in place of the files.
+	Guide []TidySeason `json:"guide,omitempty"`
 }
 
 // TidyGap is a season's missing episodes: Season 0 is the specials, -1 a show numbered without seasons.
@@ -1065,6 +1067,7 @@ func Item(root, kind, id string) (TidyItemDetail, error) {
 	d.pictured(home, kind, videos)
 	if kind == "tv" {
 		d.Missing = missingFrom(media.LoadRecord(root).Last[kind]["scan"].Result, id, d.Title)
+		d.Guide = guide(p)
 	}
 	best := 0
 	for x, n := range exts {

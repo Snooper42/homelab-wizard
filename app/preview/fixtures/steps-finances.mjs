@@ -84,12 +84,25 @@ async function flowTypical(page) {
   for (let i = 0; i < 40 && (await page.textContent('#finRoot .fx-moneyflow .fx-periodname')) !== 'A typical month'; i++) await page.click('#finRoot .fx-moneyflow button[aria-label="The month before"]');
   await page.waitForSelector('#finRoot .fx-moneyflow .fx-periodname:text-is("A typical month")', { timeout: 5000 });
 }
+/** The phone's Dashboard is in parts (Today, Paycheck, Spending, Worth): opens the one a card is in. */
+const dashPart = { '.fx-paycheck': 'Paycheck', '.fx-lead': 'Paycheck', '.fx-checking': 'Paycheck', '.finperiodbar': 'Paycheck', '.fx-spend': 'Spending', '.fx-renewing': 'Spending', '.fx-cashflow': 'Spending', '.fx-latest': 'Spending', '.fx-spentcard': 'Spending', '.fx-goals': 'Worth', '.fx-trend': 'Worth', '.fx-lookback': 'Worth', '.fx-networth': 'Worth' };
+async function finPart(page, name) {
+  await page.click(`#finRoot .fx-parts [role=radio]:text-is("${name}")`, { timeout: 30000 });
+}
 async function finCardPage(page, card, opts = {}) {
   await page.waitForSelector('#finances.active #finRoot .finbody', { timeout: opts.timeout || 30000 });
   if (await page.locator('#finMenu .finmenu').isVisible()) await finTab(page, movedTo[card], opts);
+  else if (movedTo[card] === 'Reports' && card === '.fx-moneyflow') await finTab(page, 'Reports › Flow');
+  else if (dashPart[card] && await page.locator('#finRoot .fx-parts').isVisible()) await finPart(page, dashPart[card]);
   return page.waitForSelector(`#finances.active ${card}`, { timeout: opts.timeout || 5000 });
 }
 async function finTab(page, name, opts = {}) {
+  // A phone's pages are in parts: 'Dashboard › Spending', 'Net worth › Loans', 'Reports › Flow'.
+  const [whole, some] = name.split(' › ');
+  if (some && whole !== 'Pay') {
+    await finTab(page, whole, opts);
+    return finPart(page, some);
+  }
   // Paychecks' own views: 'Pay › Income', 'Pay › More', and a phone's 'Pay › Paycheck'.
   if (name.startsWith('Pay › ')) {
     await finTab(page, 'Pay', opts);
@@ -118,4 +131,4 @@ async function acctForm(page, row, opts = {}) {
   await page.click('#finRoot .fx-account button:text-is("Edit")', { timeout: 5000 });
 }
 
-export { acctForm, finAdd, finAt, finCardPage, finMore, finTab, flowTypical, keptInPage, makePrivate, movedTo, receiptPicture };
+export { acctForm, finAdd, finAt, finCardPage, finMore, finPart, finTab, flowTypical, keptInPage, makePrivate, movedTo, receiptPicture };

@@ -148,6 +148,21 @@
 .tidyitemgaps ~ .tidyitemfiles { max-height:calc(24vh / var(--zoom, 1)); }
 #tidyItem .actions { margin:16px 0 0; }
 .tidyitemall { margin:10px 0 0; }
+/* A show's seasons: one open at a time, its episodes under it. */
+.tidyseasons { border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+.tidyseasons details + details { border-top:1px solid var(--line); }
+.tidyseasons summary { display:flex; align-items:center; gap:10px; padding:12px 14px; cursor:pointer; list-style:none; }
+.tidyseasons summary::-webkit-details-marker { display:none; }
+.tidyseasons summary::before { content:""; flex:none; width:7px; height:7px; border-right:2px solid var(--muted); border-bottom:2px solid var(--muted); transform:rotate(-45deg); transition:transform .15s; }
+.tidyseasons details[open] > summary::before { transform:rotate(45deg); }
+.tidyseasons summary > :last-child { margin-left:auto; font-size:13px; }
+.tidyseasons summary:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+.tidyseasons ol { list-style:none; margin:0; padding:0 14px 8px; }
+.tidyseasons li { display:flex; align-items:baseline; gap:12px; padding:9px 0; border-top:1px solid var(--line); font-size:14px; }
+.tidyseasons li > .grow { flex:1; min-width:0; overflow-wrap:anywhere; }
+.tidyseasons li > :last-child:not(.grow) { flex:none; font-size:13px; font-variant-numeric:tabular-nums; }
+.tidyseasons .tidyepn { flex:none; min-width:22px; color:var(--muted); font-variant-numeric:tabular-nums; text-align:right; }
+.tidyseasons li.gone > .grow { color:var(--muted); }
 @media (max-width: 700px) {
   html.companion #tidy .tidytable .tidytr.opens { height:52px; }
   #tidy .tidytr > .wide { display:none; }

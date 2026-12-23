@@ -73,6 +73,7 @@ export const financesReportsSmokes = [
     if ((await page.getAttribute('.fx-moneyflow button.fx-snode:has-text("Taxes")', 'aria-pressed')) !== 'true') throw new Error('the box picked does not say so');
   } },
   { name: 'The phone, view only: the money flow opens, with nothing to change', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...finances, readOnly: true } }, run: async (page) => {
+    await finTab(page, 'Reports › Flow');
     await page.waitForSelector('.fx-moneyflow .fx-sankey svg', { timeout: 5000 });
     await page.click('.fx-moneyflow button.fx-snode:has-text("Food")');
     await page.waitForSelector('.fx-flowpick li:has-text("Costco")', { timeout: 5000 });

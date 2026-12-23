@@ -208,7 +208,7 @@ export const financesAccountsSmokes = [
     await page.waitForSelector('#finRoot .fx-loanpick li:has-text("Trader Joe")', { timeout: 5000 });
   } },
   { name: 'The phone, view only: an account’s page has nothing to change', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...finances, readOnly: true } }, run: async (page) => {
-    await finTab(page, 'Net worth', { timeout: 5000 });
+    await finTab(page, 'Net worth › Accounts', { timeout: 5000 });
     await page.click('#finRoot .finbody li:has(strong:text-is("Chase Checking")) .rowopen', { timeout: 5000 });
     const acct = page.locator('#finRoot .fx-account');
     await acct.locator('h2:text-is("Chase Checking")').waitFor({ timeout: 5000 });
@@ -312,7 +312,7 @@ export const financesAccountsSmokes = [
     if (await page.evaluate(() => window.__MOCK.financesSaved?.length)) throw new Error('Pay more saved something');
   } },
   { name: 'The phone, view only: loans shown, nothing to type in', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...finances, readOnly: true } }, run: async (page) => {
-    await finTab(page, 'Net worth', { timeout: 5000 });
+    await finTab(page, 'Net worth › Loans', { timeout: 5000 });
     await page.waitForSelector('.fx-loans li:has-text("Mortgage")', { timeout: 5000 });
     if (await page.$('.fx-paymore, .fx-loans li button')) throw new Error('a phone allowed only to look can type into or open a loan');
   } },
