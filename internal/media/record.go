@@ -160,6 +160,9 @@ func (r *Record) Note(kind string, run Run) {
 			if strings.HasPrefix(id, "music-explicit-") {
 				delete(r.Last["music"], "explicit")
 			}
+			if strings.HasPrefix(id, "music-cleanup-") {
+				delete(r.Last["music"], "cleanup")
+			}
 		}
 	}
 	if text, sub := Describe(kind, run); text != "" {
@@ -235,6 +238,18 @@ func Describe(kind string, run Run) (text, sub string) {
 			return "", ""
 		}
 		return "Clean albums swapped", plural(num(res["swapped"]), "album") + " explicit now"
+	case "music cleanup":
+		n := num(res["done"])
+		if n == 0 {
+			return "", "" // a look
+		}
+		switch res["part"] {
+		case "twice":
+			return "Copies removed", plural(n, "copy") + " in the Trash, the better one kept"
+		case "artists":
+			return "One name per artist", plural(n, "artist")
+		}
+		return "Music put in its place", plural(n, "thing")
 	case "books review":
 		// It changes nothing (the review page is what to look at), but Books says it was done.
 		if n := num(res["changes"]); n > 0 {

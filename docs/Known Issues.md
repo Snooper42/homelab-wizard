@@ -186,6 +186,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0257 | Transactions keeps up with years of history, and a clear first day | Low | MERGED |
 | ISSUE-0258 | A transaction added too soon could replace the whole history | High | MERGED |
 | ISSUE-0259 | An emblem for every brand that showed only its name | Low | MERGED |
+| ISSUE-0260 | Music cleanup: copies, artists under several names, missing songs, leftovers | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -838,6 +839,22 @@ brand's colours for what it's known for, or its initials in a badge. They're dra
 artwork. A company whose logo is its short name (Gap, UBS, IHG) keeps it.
 
 On the Mac: **Finances › Transactions**, and **Finances › Bills & paychecks**. No row shows a long name squeezed into its circle.
+
+## ISSUE-0260: Music cleanup: copies, artists under several names, missing songs, leftovers
+
+Library › Music › *To do* has **Music cleanup**. **Check** reads the library and changes nothing. Then a row for each thing found: copies of the same music (**Remove…**), artists under several names (**Rename…**, with the name to keep), things out of place (**Tidy…**), and albums missing songs (**Show**, a list only). Each opens a list with a tick for every line. What goes, goes to the Trash; *Recently done* has **Undo**, which also puts names and moved songs back. A phone or another computer sees the lists and can't change anything.
+
+Two copies count as the same only when ffmpeg hears the same recording. Live, remix, deluxe and clean versions are left alone.
+
+Merged against made-up songs, never a real library. On the Mac:
+
+1. Library › Music › *To do* › **Music cleanup** › **Check**. The first look at a large library can take a while; a second is quick.
+2. Open each list and read it. Nothing in it should be a live, remix or deluxe version.
+3. In **Remove…**, untick all but one, press **Remove 1**, and check the better copy still plays.
+4. *Recently done* › **Undo**. The copy is back.
+5. Do the same with one artist in **Rename…**, then **Undo**. The old name is back in its songs.
+
+In Terminal, the look alone: `homelab media music cleanup`. It ends with what it found and changes nothing.
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

@@ -8,6 +8,7 @@ Only what is still in the Trash, with nothing in its old place now, goes back; t
 itself put in its place (an explicit song for a clean one) goes to the Trash first.
 A line naming something that isn't directly in the Trash of its old place's drive is never moved,
 nor one whose old place isn't inside a library, an inbox folder, a scrubber root or the reports folder.
+A song Music cleanup moved goes back to its place, and an artist it renamed gets the name back.
 Things in Windows' Recycle Bin are said by name: restore them from there (Restore).
 
 For apps: --events json prints one JSON object per line; exit codes 0 ok, 1 error.
@@ -15,6 +16,8 @@ For apps: --events json prints one JSON object per line; exit codes 0 ok, 1 erro
 import json
 import os
 import shutil
+import subprocess
+import tempfile
 from pathlib import Path
 
 import media_common as mc
@@ -39,6 +42,63 @@ def thrown(log, run):
     return out
 
 
+# ============================================================== what was moved or renamed, not thrown away
+def _note(line):
+    run, log = os.environ.get("HOMELAB_MEDIA_RUN"), os.environ.get("HOMELAB_MEDIA_TRASH_LOG")
+    if not run or not log:
+        return
+    Path(log).parent.mkdir(parents=True, exist_ok=True)
+    with open(log, "a", encoding="utf-8") as f:
+        f.write(json.dumps(dict(line, run=run, at=mc.datetime.now().strftime("%Y-%m-%dT%H:%M:%S"))) + "\n")
+
+
+def note_moved(src, dest):
+    """Noted before the move, so one cut off still has its Undo."""
+    _note({"from": str(src), "to": str(dest), "moved": True})
+
+
+def note_names(path, was, now):
+    """The artist names a song had and has, by where its file says them."""
+    _note({"from": str(path), "to": str(path), "was": was, "now": now})
+
+
+def move_back(e):
+    """Why a moved song stays, or "" once it's back."""
+    src, at = Path(e["from"]), Path(e["to"])
+    if not mc.in_media_root(src) or not mc.in_media_root(at):
+        return "%s: not in a folder Library looks after" % src.name
+    if not at.is_file():
+        return "" if src.exists() else "%s: no longer where it was put" % src.name
+    if src.exists():
+        return "%s: something else is in its place" % src.name
+    src.parent.mkdir(parents=True, exist_ok=True)
+    os.rename(str(at), str(src))
+    home = at.parent
+    while mc.in_media_root(home) and not any(home.iterdir()):  # the folder made for it
+        home.rmdir()
+        home = home.parent
+    return ""
+
+
+def names_back(renamed):
+    """The songs' own names written back, by the Python that can (Library's beets venv); how many couldn't be."""
+    from music_tidy_common import TIDY, venv_python
+    conf = ["--config", str(mc.mo.config.CFG_PATH)] if mc.mo.config.CFG_PATH else []
+    fd, tmp = tempfile.mkstemp(suffix=".json")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(renamed, f)
+        r = subprocess.run([str(venv_python()), TIDY, "names", tmp, "--events", "json"] + conf, capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", env=dict(os.environ, MUSIC_TIDY_CHILD="1"))
+        said = [json.loads(l) for l in r.stdout.splitlines() if l.startswith("{") and '"result"' in l]
+        return said[-1].get("stayed", []) if said else ["The artists' names couldn't be put back"]
+    except (OSError, ValueError) as e:
+        ui.to_log("NOTE   names: %s" % e)
+        return ["The artists' names couldn't be put back"]
+    finally:
+        os.unlink(tmp)
+
+
 def restore(run, log):
     ui.title("Undo", "putting back what was put in %s" % mc.trash_words("%TRASH%"))
     items = thrown(log, run)
@@ -46,9 +106,18 @@ def restore(run, log):
         mc.die("Nothing from that run is noted in the Trash.")
     if not mc.mo.confirm("Put %s back where they were?" % mc.fmt_n(len(items))):
         raise SystemExit(1)
-    restored, stayed, recycle = 0, [], []
+    restored, stayed, recycle, renamed = 0, [], [], []
     for e in reversed(items):  # newest first: a folder thrown after its files comes back first
         src, at = Path(e["from"]), Path(e["to"]) if e.get("to") else None
+        if e.get("was"):
+            if mc.in_media_root(src):
+                renamed.append({"path": str(src), "was": e["was"], "now": e.get("now") or {}})
+            continue
+        if e.get("moved"):
+            why = move_back(e)
+            restored += not why
+            stayed += [why] if why else []
+            continue
         if at is None:
             recycle.append(src.name)
             continue
@@ -79,6 +148,10 @@ def restore(run, log):
             info.unlink()
         restored += 1
         ui.to_log("       put back %s" % src)
+    if renamed:
+        kept = names_back(renamed)
+        restored += max(0, len(renamed) - len(kept))
+        stayed += kept
     ui.ok("Put %s back" % mc.fmt_n(restored))
     for s in stayed[:10]:
         ui.warn(s)

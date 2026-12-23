@@ -9,6 +9,7 @@ import { finAdd, finTab } from './steps-finances.mjs';
 import { tidyTab } from './steps-library.mjs';
 import { best, bestMock, bestNoKey, bestQuiet } from './library-best.mjs';
 import { clean, explicitTidy } from './library-explicit.mjs';
+import { cleanupTidy, found as cleanupFound } from './library-cleanup.mjs';
 import { mirrorMock, noHomelab } from './mirror.mjs';
 // Update apps' layout plan: Immich with a known newer release (on its v3 line), Tailscale whose version isn't labelled
 // (folded, no row), the rest up to date or not told, one held.
@@ -325,6 +326,7 @@ const layoutScreens = [
       for (const id of ['#bestLooking', '#bestDone']) if (await page.locator(id + ' [aria-expanded="false"]').count()) await page.click(id + ' button'); }, { mock: bestMock(b) }]),
   ['Library › TV, Best versions’ line', 'tidy', async (page) => { await tidyTab(page, 'TV'); await page.waitForSelector('#tidyBest', { timeout: 5000 }); }, { mock: bestMock(best) }],
   ...[['not looked for', undefined], ['none', []], ['some', clean]].map(([w, c]) => [`Library › Music, clean albums, ${w}`, 'tidy', async (page) => { await tidyTab(page, 'Music'); await page.waitForSelector('#tidyTodo li:has-text("lean albums")', { timeout: 5000 }); }, { mock: { folded: false, tidy: explicitTidy(c) } }]),
+  ...[['copies', 'Remove…'], ['artists', 'Rename…'], ['out of place', 'Tidy…'], ['missing songs', 'Show']].map(([w, b]) => [`Library › Music cleanup, ${w}`, 'tidy', async (page) => { await tidyTab(page, 'Music'); await page.click(`#tidyTodo button:text-is("${b}")`, { timeout: 5000 }); await page.waitForSelector('#tidySheet:not([hidden]) .tidyplangroups', { timeout: 5000 }); }, { mock: { tidy: cleanupTidy(cleanupFound) } }]),
   ['Library › Music, swapping clean albums', 'tidy', async (page) => { await tidyTab(page, 'Music'); await page.click('#tidyTodo button:text-is("Swap…")', { timeout: 5000 }); await page.waitForSelector('#tidySheet:not([hidden]) .tidyplangroups', { timeout: 5000 }); }, { mock: { folded: false, tidy: explicitTidy(clean) } }],
   ['Library › Books, a book to send', 'tidy', async (page) => { await tidyTab(page, 'Books'); await page.locator('#tidySendBook input[type=file]').setInputFiles({ name: 'The Left Hand of Darkness - Ursula K. Le Guin.epub', mimeType: 'application/epub+zip', buffer: Buffer.alloc(3 << 20, 'b') }); await page.waitForSelector('#tidySendBook select', { timeout: 5000 }); }],
   // A library hidden: Show under the shelf; and Games with its drive away (Drive not plugged in, never Not set up).

@@ -1,0 +1,165 @@
+"""Every song of the music library as Music cleanup needs it: its names, place, length and quality, read once and kept
+until its file changes; and the artist names inside a file, read and written whatever its format."""
+import unicodedata
+from pathlib import Path
+
+import media_common as mc
+from music_tags import DISC_DIR_RE, akey, album_key
+
+ui = mc.ui
+SONGS = {".mp3", ".m4a", ".flac", ".ogg", ".opus"}
+LOSSLESS = {".flac"}
+STATE = "music_songs"
+# Where a file writes who it's by. ARTISTS and ALBUMARTISTS are what Navidrome reads first, where they're there.
+NAMES = {"ARTIST", "ALBUMARTIST", "ALBUM ARTIST", "ALBUM_ARTIST", "ARTISTS", "ALBUMARTISTS"}
+OF_THE_FILE = {"TPE1", "TPE2", "\xa9ART", "aART"}
+VERSION = {"ALBUMVERSION", "MUSICBRAINZ_ALBUMCOMMENT", "MUSICBRAINZ ALBUM COMMENT"}
+ADVICE = {"ITUNESADVISORY", "RTNG"}
+
+
+def plain(s):
+    """A name to compare by: accents, case, punctuation and "&" against "and" don't count; a leading "The" doesn't either."""
+    s = "".join(c for c in unicodedata.normalize("NFKD", s or "") if not "\u0300" <= c <= "\u036f")
+    words = s.casefold().replace("&", " and ").split()
+    if len(words) > 1 and words[0] == "the":
+        words = words[1:]
+    return akey(" ".join(words))
+
+
+def bare(key):
+    k = str(key)
+    for prefix in ("TXXX:", "----:com.apple.iTunes:"):
+        if k.upper().startswith(prefix.upper()):
+            return k[len(prefix):].upper()
+    return k.upper()
+
+
+def _texts(v):
+    v = getattr(v, "text", v)
+    v = v if isinstance(v, (list, tuple)) else [v]
+    return [bytes(x).decode("utf-8", "replace") if isinstance(x, (bytes, bytearray)) else str(x) for x in v]
+
+
+def names_in(tags):
+    """{where: [names]} of who a file's tags say it's by."""
+    return {str(k): _texts(tags[k]) for k in list((tags or {}).keys()) if str(k) in OF_THE_FILE or bare(k) in NAMES}
+
+
+def set_names(path, values):
+    """Writes {where: [names]} into the file, and reads it back."""
+    import mutagen
+    f = mutagen.File(str(path))
+    for k, names in values.items():
+        old = f.tags[k]
+        if hasattr(old, "text"):
+            old.text = list(names)
+        elif isinstance(old, (list, tuple)) and old and isinstance(old[0], bytes):  # MP4's own-named tags are bytes
+            f.tags[k] = [type(old[0])(n.encode("utf-8")) for n in names]
+        else:
+            f.tags[k] = list(names)
+    f.save()
+    now = names_in(mutagen.File(str(path)).tags)
+    if any(now.get(k) != list(v) for k, v in values.items()):
+        raise RuntimeError("the names didn't take")
+
+
+def _first(tags, *keys):
+    for k in keys:
+        try:
+            v = [str(x).strip() for x in (tags.get(k) or []) if str(x).strip()]
+        except (KeyError, ValueError):
+            v = []
+        if v:
+            return v[0]
+    return ""
+
+
+def _two(s):
+    """"3/12" as (3, 12); 0 where it doesn't say."""
+    a, _, b = (s or "").partition("/")
+    return tuple(int(x) if x.strip().isdigit() else 0 for x in (a, b))
+
+
+def read(path):
+    import mutagen
+    easy, full = mutagen.File(str(path), easy=True), mutagen.File(str(path))
+    if easy is None or full is None:
+        return None
+    t, raw = easy.tags or {}, full.tags or {}
+    track, of = _two(_first(t, "tracknumber"))
+    disc, _ = _two(_first(t, "discnumber"))
+    of = of or _two(_first(t, "tracktotal", "totaltracks"))[0]
+    said = {bare(k): _texts(raw[k])[0].strip() for k in raw.keys() if bare(k) in VERSION | ADVICE and _texts(raw[k])}
+    info = full.info
+    return {"artist": _first(t, "artist"), "by": _first(t, "albumartist") or _first(t, "artist"), "album": _first(t, "album"),
+            "title": _first(t, "title"), "track": track, "of": of, "disc": disc, "len": round(info.length, 2),
+            "rate": int(getattr(info, "bitrate", 0) or 0), "alac": getattr(info, "codec", "") == "alac",
+            "names": sorted({n for v in names_in(raw).values() for n in v if n.strip()}),
+            "release": _first(t, "musicbrainz_albumid"), "artist_id": _first(t, "musicbrainz_albumartistid"),
+            "version": " ".join(said[k] for k in sorted(said) if k in VERSION),
+            "advice": next((said[k] for k in sorted(said) if k in ADVICE), "")}
+
+
+def library(lib):
+    """[song] of every song that can be read, each with p (its Path), rel, size and mark (what it was when read)."""
+    state = mc.load_state(STATE, {}) or {}
+    known, seen, out = state if isinstance(state, dict) else {}, {}, []
+    files = mc.walk_files(lib, SONGS)
+    with ui.progress(len(files), "Reading songs") as bar:
+        for f in files:
+            bar.update(note=f.name)
+            try:
+                st = f.stat()
+            except OSError:
+                continue
+            rel, mark = f.relative_to(lib).as_posix(), [st.st_size, st.st_mtime_ns]
+            old = known.get(rel)
+            if old and old.get("mark") == mark:
+                says = old["says"]
+            else:
+                try:
+                    says = read(f)
+                except Exception as e:  # a broken file is Damaged files' to say, not this one's
+                    ui.to_log("NOTE   %s can't be read: %s" % (rel, e))
+                    says = None
+            seen[rel] = {"mark": mark, "says": says}
+            if says:
+                out.append(dict(says, p=f, rel=rel, size=st.st_size, mark=mark))
+        bar.summary = "Read %s songs" % mc.fmt_n(len(files))
+    mc.save_state(STATE, seen)
+    return out
+
+
+def lossless(s):
+    return s["p"].suffix.lower() in LOSSLESS or s["alac"]
+
+
+def quality(s):
+    """Better sorts higher: lossless, then the bitrate, then the size."""
+    return (lossless(s), s["rate"], s["size"])
+
+
+def quality_words(songs):
+    s = min(songs, key=quality)
+    kind = "FLAC" if s["p"].suffix.lower() == ".flac" else "ALAC" if s["alac"] else {".mp3": "MP3", ".m4a": "AAC", ".ogg": "Ogg", ".opus": "Opus"}[s["p"].suffix.lower()]
+    return kind if lossless(s) else "%s %d" % (kind, round(s["rate"] / 1000))
+
+
+def folder_of(s):
+    """The album's folder: a disc's own folder (CD1) counts as the one it's in."""
+    d = s["p"].parent
+    return d.parent if DISC_DIR_RE.match(d.name) else d
+
+
+def disc_of(s):
+    m = DISC_DIR_RE.match(s["p"].parent.name)
+    return s["disc"] or (int(m.group(1)) if m else 1)
+
+
+def album_id(s):
+    """What makes two songs of one album: who it's by, its whole name (deluxe and live are others), and its version."""
+    return (plain(s["by"]), album_key(s["album"]), plain(s["version"])) if s["album"] and s["by"] else None
+
+
+def under(p, folder):
+    return Path(folder) == Path(p) or Path(folder) in Path(p).parents

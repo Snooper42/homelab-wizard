@@ -29,11 +29,18 @@ export function ConfirmSheet({ c, close }: { c: TidyConfirm | null; close: () =>
       (list) => setFound((f) => (f?.c === asked && f.busy ? { c: asked, list, picked: list.length === 1 ? list[0].id : undefined } : f)),
       (e) => setFound((f) => (f?.c === asked && f.busy ? { c: asked, error: errorText(e) } : f)));
   };
+  // The ticks and names belong to their question too.
+  const [chosen, setChosen] = useState<{ c: TidyConfirm | null; off: string[]; name: Record<string, string> }>({ c: null, off: [], name: {} });
+  const mine = chosen.c === c ? chosen : { c, off: [], name: {} };
+  const rows = (c?.picks || []).flatMap((g) => g.rows), on = rows.filter((r) => !mine.off.includes(r.id));
+  const flip = (ids: string[], tick: boolean) => setChosen({ ...mine, off: tick ? mine.off.filter((x) => !ids.includes(x)) : [...new Set([...mine.off, ...ids])] });
+  const picked = () => on.map((r) => (r.choices ? `${r.id}=${mine.name[r.id] || r.choices[0].value}` : r.id));
+  const alone = !!c?.onHost || !!c?.read;
   const typeAndForget = (key: string, v: string) => { type(key, v); if (look && (!c?.find?.needs || key === c.find.needs)) setFound(null); };
   return (
     <Sheet id="tidySheet" titleId="tidySheetTitle" onClose={close}>
       <h2 id="tidySheetTitle">{c?.title}</h2>
-      <p class="lead">{c?.lead}</p>
+      {c?.lead && <p class="lead">{c.lead}</p>}
       {!!c?.steps?.length && <ol class="tidyplan">{c.steps.map((s) => <li key={s}>{s}</li>)}</ol>}
       {!!c?.groups?.length && (
         <div class="tidyplangroups" tabIndex={0} role="region" aria-label="What goes where">
@@ -41,6 +48,23 @@ export function ConfirmSheet({ c, close }: { c: TidyConfirm | null; close: () =>
             <section key={g.name}>
               <h3>{g.name}<span class="muted">{g.n}</span></h3>
               <ul>{g.rows.map((r, i) => <li key={i}><span title={r.name}>{r.name}</span><span class="muted" title={r.sub}>{r.sub}</span></li>)}</ul>
+            </section>
+          ))}
+        </div>
+      )}
+      {!!c?.picks?.length && (
+        <div class="tidyplangroups tidypicks" tabIndex={0} role="region" aria-label="What changes">
+          {c.picks.map((g) => (
+            <section key={g.name}>
+              <h3>{alone ? g.name : <label><input type="checkbox" checked={g.rows.every((r) => !mine.off.includes(r.id))} onChange={(e) => flip(g.rows.map((r) => r.id), (e.target as HTMLInputElement).checked)} />{g.name}</label>}<span class="muted">{g.rows.length.toLocaleString()}</span></h3>
+              <ul>{g.rows.map((r) => (
+                <li key={r.id}>
+                  <label title={r.name}>{!alone && <input type="checkbox" checked={!mine.off.includes(r.id)} onChange={(e) => flip([r.id], (e.target as HTMLInputElement).checked)} />}<span>{r.name}</span></label>
+                  {r.choices && !alone
+                    ? <select aria-label={`Name to keep for ${r.name}`} value={mine.name[r.id] || r.choices[0].value} onChange={(e) => setChosen({ ...mine, name: { ...mine.name, [r.id]: (e.target as HTMLSelectElement).value } })}>{r.choices.map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}</select>
+                    : <span class="muted" title={r.sub}>{r.sub}</span>}
+                </li>
+              ))}</ul>
             </section>
           ))}
         </div>
@@ -76,12 +100,12 @@ export function ConfirmSheet({ c, close }: { c: TidyConfirm | null; close: () =>
         </div>
       )}
       <div class="actions">
-        <button class="small" onClick={close}>{c?.onHost ? 'Close' : 'Cancel'}</button>
-        {c?.onHost ? <OnHost what={c.action} /> : <button class={'primary small' + (sure ? ' confirm' : '')} disabled={!ready || (!!c?.find && !c.find.optional && !look?.picked)} onClick={() => {
+        <button class="small" onClick={close}>{alone ? 'Close' : 'Cancel'}</button>
+        {c?.onHost ? <OnHost what={c.action} /> : c?.read ? null : <button class={'primary small' + (sure ? ' confirm' : '')} disabled={!ready || (!!c?.picks && !on.length) || (!!c?.find && !c.find.optional && !look?.picked)} onClick={() => {
           if (c?.twice && !sure) { setSure(true); return; }
           close();
-          c?.go({ ...values(), ...(c.find ? { picked: look?.picked || '' } : {}) });
-        }}>{c?.twice && sure ? `Click again: ${c.action.toLowerCase()}` : c?.action}</button>}
+          c?.go({ ...values(), ...(c.find ? { picked: look?.picked || '' } : {}) }, picked());
+        }}>{c?.twice && sure ? `Click again: ${c.action.toLowerCase()}` : c?.picks ? `${c.action} ${on.length.toLocaleString()}` : c?.action}</button>}
       </div>
     </Sheet>
   );

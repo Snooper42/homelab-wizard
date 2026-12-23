@@ -137,6 +137,9 @@ func TestTidyArgsTakesOnlyWhatTheScreenSends(t *testing.T) {
 		{"books", "apply", []string{"--skip", "1049"}, "media books apply --skip 1049 --events json"},
 		// Tidy lyrics (Overview's and Music's): the songs' own lyrics set right, asking LRCLIB nothing.
 		{"music", "lyrics", []string{"--tidy"}, "media music lyrics --tidy --events json"},
+		// Music cleanup: the part, the lines ticked, and an artist's name to keep.
+		{"music", "cleanup", nil, "media music cleanup --events json"},
+		{"music", "cleanup", []string{"artists", "0123456789ab=Guns N' Roses", "--apply"}, "media music cleanup artists 0123456789ab=Guns N' Roses --apply --events json"},
 		// What I did today's Undo: one line of it.
 		{"inbox", "undo", []string{"0123456789ab"}, "media inbox undo 0123456789ab --events json"},
 		// Needs a look: the download, then what it is.
