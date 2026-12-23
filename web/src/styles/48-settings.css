@@ -67,3 +67,5 @@ html #settings #settingsForm .setbox > .setting.toggle > input.switch { grid-col
 html #settings #phonesCard .alertlist > li > select { flex:1 1 100px; min-width:0; max-width:max-content; }
 /* A device's pop-ups have their outline in dark too, as Settings' other ones: the Mac's shade is black, lost on the card. */
 html #settings #phonesCard select { border-color:var(--line-strong); }
+/* On the web page no buttons follow a field, so Quiet hours starts before the fields' column rather than end past the box. */
+html.companion #settings .setbox > .setting > .quietpick { justify-self:end; }

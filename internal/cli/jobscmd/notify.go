@@ -266,10 +266,11 @@ func (h *Cmd) notifyTest(ctx context.Context, args []string) error {
 	if len(args) > 1 {
 		topic = args[1]
 	}
-	if err := h.Ntfy().Publish(ctx, topic, notify.Message{Title: "Homelab test", Body: "If you can read this, alerts on " + topic + " work."}); err != nil {
+	to, err := h.SendNow(ctx, topic, notify.Message{Title: "Homelab test", Body: "If you can read this, alerts on " + topic + " work."})
+	if err != nil {
 		return err
 	}
-	h.UI.OK("sent a test message to %s", topic)
+	h.UI.OK("sent a test message to %s", to)
 	return nil
 }
 

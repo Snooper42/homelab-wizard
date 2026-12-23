@@ -224,7 +224,7 @@ Each phone sees Finances at the level it was paired with: none, the money card, 
 | Alerts on the computer's screen | yes (`DESKTOP_ALERTS`) | — | — | — | |
 | Buttons on alerts (Restart, Show Logs, Start) | — | on purpose: they open the iPhone app | yes: the app's page with the action waiting for a tap and Face ID | yes: the same, in the split view | |
 | Quiet hours, the memory alert, the weekly integrity check | yes, set on the computer, for every phone | yes | yes | yes | |
-| Alerts while the phone is locked | — | the ntfy app | the ntfy app (push from this app needs the paid Apple program) | the same | |
+| Alerts while the phone is locked | — | yes, on each device that turns them on in Settings › Alerts (an iPhone or iPad from its Home Screen icon); the ntfy app too | the ntfy app (push from this app needs the paid Apple program) | the same | `Push`, `SetPush` |
 
 ## Links, widgets and Siri
 
