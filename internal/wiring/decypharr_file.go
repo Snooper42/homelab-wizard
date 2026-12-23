@@ -129,7 +129,12 @@ func (w *Wirer) FileLinks(ctx context.Context, f *Filed, now time.Time) (FileRep
 		if err != nil {
 			return r, err
 		}
-		imported, err := w.importedFrom(ctx, g.Category, key, id)
+		swap, ours := w.Swaps[strings.ToLower(g.Hash)]
+		ours = ours && g.Category == "sonarr" && w.Links != nil
+		imported := false
+		if !ours { // a pack of ours may have been filed from before, for other episodes
+			imported, err = w.importedFrom(ctx, g.Category, key, id)
+		}
 		if err != nil {
 			return r, err
 		}
@@ -153,8 +158,13 @@ func (w *Wirer) FileLinks(ctx context.Context, f *Filed, now time.Time) (FileRep
 			continue
 		}
 		folder := path.Join(decypharrconf.StrmDir, name)
-		if g.Category == "radarr" && w.Links != nil {
-			state, err := w.fileFilm(ctx, key, id, folder)
+		if g.Category == "radarr" && w.Links != nil || ours {
+			var state filing
+			if ours {
+				state, err = w.fileSeason(ctx, key, id, folder, swap)
+			} else {
+				state, err = w.fileFilm(ctx, key, id, folder)
+			}
 			if err != nil {
 				return r, err
 			}

@@ -10,7 +10,7 @@ import (
 
 func rel(n, title, quality string, res int, size int64, episodes ...int) Release {
 	r := Release{GUID: title, Protocol: "torrent", Title: title, InfoHash: strings.Repeat(n, 40), Size: size, MappedMovieID: 7}
-	r.Quality.Quality.Name, r.Quality.Quality.Resolution = quality, res
+	r.Quality.Name, r.Quality.Resolution = quality, res
 	for _, id := range episodes {
 		r.MappedMovieID = 0
 		r.Episodes = append(r.Episodes, struct {
@@ -85,17 +85,21 @@ func TestChoose(t *testing.T) {
 	another.MappedMovieID = 8
 	film := []Release{rel("5", "web", "WEBDL-2160p", 2160, 20e9), limits, wrong, usenet, another,
 		rel("6", "film 3D", "Remux-1080p", 1080, 40e9), rel("9", "not ready", "Remux-2160p", 2160, 99e9)}
-	if got := titles(Choose(film, ready, []int{7}, 2160)); !slices.Equal(got, []string{"remux"}) {
+	if got := titles(Choose(film, ready, map[int]int{7: 0}, 2160)); !slices.Equal(got, []string{"remux"}) {
 		t.Errorf("the film gets %v", got)
 	}
-	if got := titles(Choose([]Release{rel("1", "Film GERMAN", "Remux-2160p", 2160, 80e9), rel("2", "small", "Remux-2160p", 2160, 50e9), rel("3", "large", "Remux-2160p", 2160, 60e9)}, ready, []int{7}, 2160)); !slices.Equal(got, []string{"large"}) {
+	if got := titles(Choose([]Release{rel("1", "Film GERMAN", "Remux-2160p", 2160, 80e9), rel("2", "small", "Remux-2160p", 2160, 50e9), rel("3", "large", "Remux-2160p", 2160, 60e9)}, ready, map[int]int{7: 0}, 2160)); !slices.Equal(got, []string{"large"}) {
 		t.Errorf("among equals: %v", got)
 	}
 	// A season: the best single episode, then the pack for the rest.
 	season := []Release{rel("1", "pack", "WEBDL-1080p", 1080, 30e9, 1, 2, 3), rel("2", "one", "Bluray-1080p Remux", 1080, 9e9, 2), rel("3", "again", "WEBDL-1080p", 1080, 3e9, 1), rel("4", "had", "Remux-2160p", 2160, 9e9, 9)}
-	got := Choose(season, ready, []int{1, 2, 3}, 2160)
+	got := Choose(season, ready, map[int]int{1: 0, 2: 0, 3: 0}, 2160)
 	if !slices.Equal(titles(got), []string{"one", "pack"}) || !slices.Equal(got[1].Covers, []int{1, 3}) {
 		t.Errorf("the season gets %+v", got)
+	}
+	// What's there already is only ever bettered.
+	if got := Choose(season, ready, map[int]int{1: 42, 2: 42, 3: 42}, 2160); !slices.Equal(titles(got), []string{"one"}) {
+		t.Errorf("a WEB season gets %v", titles(got))
 	}
 	if h := Hashes(append(film, film...)); len(h) != 6 {
 		t.Errorf("asked about %d, want the 6 torrents once each", len(h))

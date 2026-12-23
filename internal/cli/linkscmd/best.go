@@ -24,6 +24,9 @@ type BestData struct {
 	Looked int  `json:"looked"`
 	Sent   int  `json:"sent"`
 	Later  int  `json:"later"`
+	// Bettered is how many titles in the library were looked at for
+	// something better.
+	Bettered int `json:"bettered"`
 }
 
 // How long a round stays to file what it sent, and between two looks; a
@@ -86,6 +89,10 @@ func (h *Cmd) best(ctx context.Context, args []string) error {
 	}
 	filedPath := wiring.FiledPath(h.Root)
 	f := wiring.LoadFiled(filedPath)
+	w.Swaps = b.Swaps
+	if last := links.LoadReport(links.CheckPath(h.Root)); last != nil {
+		w.Gone, w.GoneAt = last.Gone, last.CheckedAt
+	}
 	file := func() error {
 		_, err := w.FileLinks(ctx, &f, time.Now())
 		return errors.Join(err, wiring.SaveFiled(filedPath, f))
@@ -99,6 +106,10 @@ func (h *Cmd) best(ctx context.Context, args []string) error {
 		top = 1080
 	}
 	r, err := w.BestLinks(ctx, &b, c.Cached, top, time.Now())
+	for _, l := range r.Sent { // one filed before, for something else, is to be filed again
+		delete(f.Done, strings.ToUpper(l.Hash))
+		delete(f.Tries, strings.ToUpper(l.Hash))
+	}
 	if now := wiring.LoadBest(bestPath); !now.On {
 		b.On = false // turned off meanwhile
 	}
@@ -124,9 +135,9 @@ func (h *Cmd) best(ctx context.Context, args []string) error {
 	}
 	switch {
 	case h.UI.JSON:
-		cli.Emit(h.UI, "links-best", BestData{On: b.On, Wanted: r.Wanted, Looked: r.Looked, Sent: len(r.Sent), Later: r.Later})
-	case r.Looked > 0:
-		h.UI.Info("Best versions: %d missing, %d looked for, %d sent.", r.Wanted, r.Looked, len(r.Sent))
+		cli.Emit(h.UI, "links-best", BestData{On: b.On, Wanted: r.Wanted, Looked: r.Looked, Sent: len(r.Sent), Later: r.Later, Bettered: r.Bettered})
+	case r.Looked+r.Bettered > 0:
+		h.UI.Info("Best versions: %d missing, %d looked for, %d of the library looked at, %d sent.", r.Wanted, r.Looked, r.Bettered, len(r.Sent))
 	}
 	return nil
 }

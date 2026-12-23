@@ -14,6 +14,7 @@ import (
 	"path"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/links"
 )
@@ -71,7 +72,7 @@ func (w *Wirer) fileFilm(ctx context.Context, key, download, folder string) (fil
 	if err != nil || id == 0 {
 		return nothing, err
 	}
-	if done, err := w.filedFrom(ctx, key, id, folder); err != nil || done {
+	if done, err := w.filedFrom(ctx, "radarr", key, id, folder, time.Time{}); err != nil || done {
 		return filed, err
 	}
 	at, err := w.Links(ctx, folder)
@@ -127,11 +128,10 @@ func (w *Wirer) fileFilm(ctx context.Context, key, download, folder string) (fil
 		"path": best["path"], "folderName": path.Base(folder), "movieId": id, "downloadId": download,
 		"quality": best["quality"], "languages": best["languages"], "releaseGroup": best["releaseGroup"], "indexerFlags": best["indexerFlags"],
 	}
-	for k, v := range file {
-		if v == nil {
-			delete(file, k)
-		}
+	if q := w.sentQuality(download, best["quality"]); q != nil {
+		file["quality"] = q
 	}
+	dropNil(file)
 	body := map[string]any{"name": "ManualImport", "importMode": "copy", "files": []any{file}}
 	return asked, w.call(ctx, "radarr", key, http.MethodPost, "command", body, nil)
 }
@@ -158,19 +158,21 @@ func (w *Wirer) filmOf(ctx context.Context, key, download string) (int, error) {
 
 // filedFrom is whether Radarr has filed the film from this link folder. Its
 // history names the download only while Radarr still follows it, so the
-// folder is what tells, and a film is never filed twice.
-func (w *Wirer) filedFrom(ctx context.Context, key string, id int, folder string) (bool, error) {
+// folder is what tells, and a film is never filed twice. The same for a
+// show in Sonarr. Only what was filed after since counts.
+func (w *Wirer) filedFrom(ctx context.Context, app, key string, id int, folder string, since time.Time) (bool, error) {
 	var records []struct {
-		EventType string `json:"eventType"`
+		EventType string    `json:"eventType"`
+		Date      time.Time `json:"date"`
 		Data      struct {
 			DroppedPath string `json:"droppedPath"`
 		} `json:"data"`
 	}
-	if err := w.call(ctx, "radarr", key, http.MethodGet, "history/movie?movieId="+strconv.Itoa(id), nil, &records); err != nil {
+	if err := w.call(ctx, app, key, http.MethodGet, map[string]string{"radarr": "history/movie?movieId=", "sonarr": "history/series?seriesId="}[app]+strconv.Itoa(id), nil, &records); err != nil {
 		return false, err
 	}
 	for _, r := range records {
-		if r.EventType == "downloadFolderImported" && strings.HasPrefix(r.Data.DroppedPath, folder+"/") {
+		if r.EventType == "downloadFolderImported" && !r.Date.Before(since) && strings.HasPrefix(r.Data.DroppedPath, folder+"/") {
 			return true, nil
 		}
 	}

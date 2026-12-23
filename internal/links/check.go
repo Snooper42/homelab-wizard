@@ -51,6 +51,9 @@ type Report struct {
 	// Held says why none was fetched again (the guard), in words; "" when
 	// nothing held it back.
 	Held string `json:"held,omitempty"`
+	// Gone is the paths of the links TorBox no longer has, when they are
+	// left to homelab links best to renew (Checker.Renew).
+	Gone []string `json:"gone,omitempty"`
 }
 
 // CheckPath is where the last check is kept.
@@ -96,7 +99,11 @@ type Checker struct {
 	// how many it asked for. Nil fetches none again.
 	Refetch func(ctx context.Context, files []LinkFile) (int, error)
 	Max     int // releases; 0 is Max
-	Now     func() time.Time
+	// Renew leaves every link gone to homelab links best (Report.Gone),
+	// which swaps each only once another plays: nothing is deleted, so no
+	// guard on how many, only on TorBox listing nothing.
+	Renew bool
+	Now   func() time.Time
 }
 
 // Guard is how many releases may look gone at once before the check holds
@@ -135,6 +142,14 @@ func (c Checker) Check(ctx context.Context, apply bool) (Report, error) {
 		return r, nil
 	case len(have) == 0:
 		r.Held = "TorBox listed nothing"
+		return r, nil
+	case c.Renew:
+		for _, files := range gone {
+			for _, f := range files {
+				r.Gone = append(r.Gone, f.Path)
+			}
+		}
+		sort.Strings(r.Gone)
 		return r, nil
 	case r.Broken > Guard(r.Links):
 		r.Held = fmt.Sprintf("%d at once: TorBox may be in trouble", r.Broken)

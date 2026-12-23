@@ -14,6 +14,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/decypharrconf"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
+	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/links"
 	"github.com/Snooper42/homelab-wizard/internal/notify"
 	"github.com/Snooper42/homelab-wizard/internal/wiring"
@@ -159,8 +160,8 @@ func (h *Cmd) library(ctx context.Context) ([]links.LinkFile, error) {
 }
 
 // folder is a grab's links by their path, read as the library's are, in a
-// throwaway container with Radarr's downloads mounted read-only where
-// Radarr sees them.
+// throwaway container with the downloads mounted read-only where Radarr
+// (or Sonarr) sees them.
 func (h *Cmd) folder(ctx context.Context, folder string) (map[string]string, error) {
 	client, err := h.Docker(ctx)
 	if err != nil {
@@ -170,11 +171,14 @@ func (h *Cmd) folder(ctx context.Context, folder string) (map[string]string, err
 	if err != nil {
 		return nil, err
 	}
-	st, m := detect.Analyze(h.Catalog, containers).State("radarr")
-	if st != detect.Running || m == nil {
-		return nil, nil
+	report := detect.Analyze(h.Catalog, containers)
+	var mounts []docker.Mount
+	for _, id := range []string{"radarr", "sonarr"} {
+		if st, m := report.State(id); st == detect.Running && m != nil {
+			mounts = append(mounts, m.Container.Mounts...)
+		}
 	}
-	for _, mt := range m.Container.Mounts {
+	for _, mt := range mounts {
 		if mt.Type != "bind" || !strings.HasPrefix(folder, mt.Target+"/") {
 			continue
 		}
@@ -185,7 +189,7 @@ func (h *Cmd) folder(ctx context.Context, folder string) (map[string]string, err
 		}
 		return links.ParseFolder(out, folder), nil
 	}
-	return nil, errors.New("Radarr doesn't see Decypharr's link folder")
+	return nil, errors.New("Radarr and Sonarr don't see Decypharr's link folder")
 }
 
 func (h *Cmd) gather(ctx context.Context) (Data, error) {
@@ -239,7 +243,7 @@ func (h *Cmd) check(ctx context.Context, args []string) error {
 		return err
 	}
 	// --max raises how many one run fetches again; the guard holds whatever it is.
-	c := links.Checker{Library: library, TorBox: TorBoxAPI, TorBoxKey: env["TORBOX_API_KEY"], Max: *most, Refetch: w.RefetchLinks}
+	c := links.Checker{Library: library, TorBox: TorBoxAPI, TorBoxKey: env["TORBOX_API_KEY"], Max: *most, Refetch: w.RefetchLinks, Renew: wiring.LoadBest(wiring.BestPath(h.Root)).On}
 	r, err := c.Check(ctx, *apply)
 	if err != nil {
 		if *apply {
@@ -269,6 +273,7 @@ func (h *Cmd) check(ctx context.Context, args []string) error {
 	switch {
 	case r.Held != "":
 		h.Alert(ctx, cli.DigestTopic, notify.Message{Title: "Homelab: link check held back", Body: fmt.Sprintf("%d links look gone from TorBox; none fetched again (%s).", r.Broken, r.Held), Priority: 4, Tags: []string{"link"}})
+	case len(r.Gone) > 0: // links best renews them, a few an hour
 	case r.Broken > r.Refetched:
 		h.Alert(ctx, cli.DigestTopic, notify.Message{Title: "Homelab: links broken", Body: fmt.Sprintf("%d no longer in TorBox; %d being fetched again, the rest next week.", r.Broken, r.Refetched), Priority: 3, Tags: []string{"link"}})
 	}
@@ -295,6 +300,7 @@ func (h *Cmd) file(ctx context.Context, args []string) error {
 	w := wiring.New(h.Catalog, containers, h.EnvMap(), home)
 	w.Wait = 20 * time.Second
 	w.Links = h.folder
+	w.Swaps = wiring.LoadBest(wiring.BestPath(h.Root)).Swaps
 	path := wiring.FiledPath(h.Root)
 	f := wiring.LoadFiled(path)
 	r, err := w.FileLinks(ctx, &f, time.Now())

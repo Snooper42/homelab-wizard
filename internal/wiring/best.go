@@ -13,10 +13,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -49,6 +51,8 @@ type Best struct {
 	Titles map[string]BestTry   `json:"titles,omitempty"` // by "film-7", "season-3-2"
 	Bad    map[string]time.Time `json:"bad,omitempty"`    // releases that filled nothing, by infohash
 	Sent   []time.Time          `json:"sent,omitempty"`   // this hour's
+	Swaps  map[string]Swap      `json:"swaps,omitempty"`  // what each release sent is for, by infohash, until it's filed
+	Looked map[string]Look      `json:"looked,omitempty"` // the library's titles looked at for something better
 }
 
 // BestTry is one title's looks so far.
@@ -73,6 +77,12 @@ func LoadBest(p string) Best {
 	if b.Bad == nil {
 		b.Bad = map[string]time.Time{}
 	}
+	if b.Swaps == nil {
+		b.Swaps = map[string]Swap{}
+	}
+	if b.Looked == nil {
+		b.Looked = map[string]Look{}
+	}
 	return b
 }
 
@@ -87,10 +97,11 @@ func SaveBest(p string, b Best) error {
 
 // BestReport is one round, in counts.
 type BestReport struct {
-	Wanted int        // titles missing now
-	Looked int        // of them, looked for this round
-	Sent   []SentLink // releases sent
-	Later  int        // left for another round: TorBox takes only so many an hour
+	Wanted   int        // titles missing now
+	Looked   int        // of them, looked for this round
+	Sent     []SentLink // releases sent
+	Bettered int        // of the library's titles, looked at for something better
+	Later    int        // left for another round: TorBox takes only so many an hour
 }
 
 // SentLink is a release sent, and the film (radarr) or show (sonarr) it is for.
@@ -105,7 +116,7 @@ type wanted struct {
 	app, key string
 	id       int // the film or the show
 	season   int
-	ids      []int // what's missing: the film's id, or the episodes'
+	ids      map[int]int // what's to fill or better: the film's id, or the episodes', with the grade there now
 }
 
 // BestLinks looks for the best version of what's wanted and due, keeping
@@ -167,7 +178,10 @@ func (w *Wirer) BestLinks(ctx context.Context, b *Best, ready func(context.Conte
 			}
 		}
 	}
-	return r, nil
+	if r.Looked > 0 { // what's missing goes first
+		return r, nil
+	}
+	return r, w.betterOne(ctx, b, &r, ready, top, now)
 }
 
 // tidy forgets what's no longer wanted, and what has run out.
@@ -193,6 +207,11 @@ func (b *Best) tidy(want []wanted, now time.Time) {
 		}
 	}
 	b.Sent = hour
+	for h, s := range b.Swaps {
+		if now.Sub(s.At) > 24*time.Hour {
+			delete(b.Swaps, h)
+		}
+	}
 }
 
 // wanted is the films and seasons monitored, out, and missing.
@@ -214,7 +233,7 @@ func (w *Wirer) wanted(ctx context.Context) ([]wanted, error) {
 		}
 		for _, m := range movies {
 			if m.Monitored && !m.HasFile && m.IsAvailable {
-				out = append(out, wanted{app: "radarr", key: "film-" + strconv.Itoa(m.ID), id: m.ID, ids: []int{m.ID}})
+				out = append(out, wanted{app: "radarr", key: "film-" + strconv.Itoa(m.ID), id: m.ID, ids: map[int]int{m.ID: 0}})
 			}
 		}
 	}
@@ -243,9 +262,9 @@ func (w *Wirer) wanted(ctx context.Context) ([]wanted, error) {
 				if !ok {
 					i = len(out)
 					seasons[k] = i
-					out = append(out, wanted{app: "sonarr", key: k, id: e.SeriesID, season: e.Season})
+					out = append(out, wanted{app: "sonarr", key: k, id: e.SeriesID, season: e.Season, ids: map[int]int{}})
 				}
-				out[i].ids = append(out[i].ids, e.ID)
+				out[i].ids[e.ID] = 0
 			}
 			if got += len(res.Records); len(res.Records) == 0 || got >= res.Total {
 				break
@@ -317,6 +336,7 @@ func (w *Wirer) sendBest(ctx context.Context, t wanted, b *Best, client int, rea
 			return sent, err // Decypharr or TorBox takes none now: later
 		}
 		sent = append(sent, p.Hash)
+		b.Swaps[p.Hash] = Swap{ID: t.id, Season: t.season, IDs: p.Covers, Quality: p.Release.Quality.Raw, At: now}
 	}
 	return sent, nil
 }
@@ -330,7 +350,7 @@ func (w *Wirer) searchOwnWay(ctx context.Context, t wanted) error {
 	}
 	body := map[string]any{"name": "MoviesSearch", "movieIds": []int{t.id}}
 	if t.app == "sonarr" {
-		body = map[string]any{"name": "EpisodeSearch", "episodeIds": t.ids}
+		body = map[string]any{"name": "EpisodeSearch", "episodeIds": slices.Sorted(maps.Keys(t.ids))}
 	}
 	return w.call(ctx, t.app, key, http.MethodPost, "command", body, nil)
 }

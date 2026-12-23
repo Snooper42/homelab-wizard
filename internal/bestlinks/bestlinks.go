@@ -6,28 +6,51 @@
 package bestlinks
 
 import (
+	"bytes"
 	"encoding/base32"
 	"encoding/hex"
+	"encoding/json"
 	"regexp"
 	"slices"
 	"strings"
 )
 
-// Release is one of Sonarr's or Radarr's search results (GET release).
-type Release struct {
-	GUID      string `json:"guid"`
-	IndexerID int    `json:"indexerId"`
-	Protocol  string `json:"protocol"`
-	Title     string `json:"title"`
-	InfoHash  string `json:"infoHash"`
-	MagnetURL string `json:"magnetUrl"`
-	Size      int64  `json:"size"`
-	Quality   struct {
+// Quality is a release's or a file's quality, as the apps say it, and Raw,
+// to hand back to them.
+type Quality struct {
+	Name       string
+	Resolution int
+	Raw        json.RawMessage
+}
+
+// UnmarshalJSON reads {"quality": {"name": …, "resolution": …}, …}.
+func (q *Quality) UnmarshalJSON(data []byte) error {
+	var v struct {
 		Quality struct {
 			Name       string `json:"name"`
 			Resolution int    `json:"resolution"`
 		} `json:"quality"`
-	} `json:"quality"`
+	}
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	q.Name, q.Resolution, q.Raw = v.Quality.Name, v.Quality.Resolution, bytes.Clone(data)
+	return nil
+}
+
+// Grade is the quality's grade (Grade).
+func (q Quality) Grade(top int) int { return Grade(q.Name, q.Resolution, top) }
+
+// Release is one of Sonarr's or Radarr's search results (GET release).
+type Release struct {
+	GUID          string   `json:"guid"`
+	IndexerID     int      `json:"indexerId"`
+	Protocol      string   `json:"protocol"`
+	Title         string   `json:"title"`
+	InfoHash      string   `json:"infoHash"`
+	MagnetURL     string   `json:"magnetUrl"`
+	Size          int64    `json:"size"`
+	Quality       Quality  `json:"quality"`
 	Rejections    []string `json:"rejections"`
 	MappedMovieID int      `json:"mappedMovieId"`
 	Episodes      []struct {
@@ -112,13 +135,14 @@ type Pick struct {
 }
 
 // Choose is the releases to send for what's wanted (a film's id, or a
-// season's episodes'), of those TorBox has ready: the best quality first,
-// each filling something those before it don't.
-func Choose(rels []Release, ready map[string]bool, wanted []int, top int) []Pick {
+// season's episodes', each with the grade it has now, 0 with none), of
+// those TorBox has ready: the best quality first, each bettering something
+// those before it don't.
+func Choose(rels []Release, ready map[string]bool, wanted map[int]int, top int) []Pick {
 	var all []Pick
 	for _, r := range rels {
 		h := r.Hash()
-		if r.Protocol != "torrent" || h == "" || !ready[h] || flat.MatchString(r.Title) || Grade(r.Quality.Quality.Name, r.Quality.Quality.Resolution, top) == 0 {
+		if r.Protocol != "torrent" || h == "" || !ready[h] || flat.MatchString(r.Title) || r.Quality.Grade(top) == 0 {
 			continue
 		}
 		if slices.ContainsFunc(r.Rejections, func(why string) bool { return !overlook.MatchString(why) }) {
@@ -129,11 +153,12 @@ func Choose(rels []Release, ready map[string]bool, wanted []int, top int) []Pick
 			has = append(has, e.ID)
 		}
 		var covers []int
-		for _, id := range wanted {
-			if id > 0 && slices.Contains(has, id) {
+		for id, now := range wanted {
+			if id > 0 && now < r.Quality.Grade(top) && slices.Contains(has, id) {
 				covers = append(covers, id)
 			}
 		}
+		slices.Sort(covers)
 		if len(covers) > 0 {
 			all = append(all, Pick{r, h, covers})
 		}
@@ -157,10 +182,7 @@ func Choose(rels []Release, ready map[string]bool, wanted []int, top int) []Pick
 // better orders two picks: the quality, then not a foreign edition, then
 // more of what's wanted, then more data an episode.
 func better(a, b Pick, top int) int {
-	q := func(p Pick) int {
-		return Grade(p.Release.Quality.Quality.Name, p.Release.Quality.Quality.Resolution, top)
-	}
-	if d := q(b) - q(a); d != 0 {
+	if d := b.Release.Quality.Grade(top) - a.Release.Quality.Grade(top); d != 0 {
 		return d
 	}
 	if x, y := foreign.MatchString(a.Release.Title), foreign.MatchString(b.Release.Title); x != y {

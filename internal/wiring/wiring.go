@@ -83,6 +83,13 @@ type Wirer struct {
 	// Links, when given, reads a grab's link folder, so a film is filed by
 	// its length (decypharr_film.go); without it Radarr scans the folder.
 	Links LinkFolder
+	// Swaps, when given, is what the releases homelab links best sent are
+	// for, by infohash (best.go).
+	Swaps map[string]Swap
+	// Gone is the library's links TorBox no longer has, at the last check
+	// (GoneAt), for homelab links best to renew.
+	Gone   []string
+	GoneAt time.Time
 
 	// Docker, when given, stops an app for a step that writes its files.
 	Docker *docker.Client

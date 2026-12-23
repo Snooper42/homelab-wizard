@@ -20,8 +20,10 @@ import (
 type bestHomelab struct {
 	w        *Wirer
 	films    string
-	episodes string
-	refuse   int // what a grab answers; 0 takes it
+	episodes string // missing
+	files    string // the show's
+	known    string // its episodes
+	refuse   int    // what a grab answers; 0 takes it
 	noClient bool
 	told     []string
 }
@@ -32,7 +34,7 @@ func bestRelease(n, quality string, res int, covers string) string {
 
 func newBestHomelab(t *testing.T) *bestHomelab {
 	t.Helper()
-	b := &bestHomelab{
+	b := &bestHomelab{files: "[]", known: "[]",
 		films:    `[{"id":7,"monitored":true,"hasFile":false,"isAvailable":true},{"id":8,"monitored":true,"hasFile":true,"isAvailable":true},{"id":9,"monitored":false,"isAvailable":true},{"id":10,"monitored":true,"isAvailable":false}]`,
 		episodes: `{"totalRecords":3,"records":[{"id":21,"seriesId":3,"seasonNumber":2},{"id":22,"seriesId":3,"seasonNumber":2},{"id":23,"seriesId":3,"seasonNumber":2}]}`,
 	}
@@ -43,6 +45,12 @@ func newBestHomelab(t *testing.T) *bestHomelab {
 				w.Write([]byte(b.films))
 			case p == "movie/7" || p == "series/3":
 				w.Write([]byte(`{"path":"/movies/Film (2002)"}`))
+			case p == "series":
+				w.Write([]byte(`[{"id":3,"path":"/tv/Show"}]`))
+			case p == "episodefile":
+				w.Write([]byte(b.files))
+			case p == "episode":
+				w.Write([]byte(b.known))
 			case p == "wanted/missing":
 				w.Write([]byte(b.episodes))
 			case p == "downloadclient":
