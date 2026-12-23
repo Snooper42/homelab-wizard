@@ -85,6 +85,29 @@ export const financesTransactionsSmokes = [
   } },
   // Quick add: N from anywhere in
   // Finances, who and how much, what it guessed on one line (the payee's last category and account, today), Enter saves.
+  // The same place again: a new one from an old, today, the old one left as it was, and nothing of its day's copied.
+  { name: 'Finances: Add again makes a new one like it, today', screen: 'finances', mock: { ledger: { rev: 'r1', transactions: [
+    { id: 't1', date: '2026-10-12', account: 'chk', amount: -84.12, payee: 'Kroger', category: 'Groceries', note: 'party food', tags: ['party'] }] } }, run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.click('#finRoot .rowopen:has-text("Kroger")', { timeout: 5000 });
+    await page.click('.txform button:text-is("Add again")', { timeout: 5000 });
+    await page.waitForSelector('#finSheet h2:text-is("Add a transaction")', { timeout: 3000 });
+    if (await page.locator('.txform button:text-is("Add again"), .txform button:text-is("Delete")').count()) throw new Error('the new one still offers what only a kept one has');
+    const amount = '.txform label:has-text("Amount") input';
+    if ((await page.inputValue('.txform input[aria-label="Paid to"]')) !== 'Kroger' || (await page.inputValue(amount)) !== '84.12') throw new Error('the place or the amount did not come along');
+    await page.fill(amount, '31.50');
+    await page.click('.txform button:text-is("Save")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const list = await page.evaluate(() => window.__MOCK.ledger.transactions);
+    const was = list.find((t) => t.id === 't1'), now = list.find((t) => t.id !== 't1');
+    if (list.length !== 2 || was.amount !== -84.12 || was.date !== '2026-10-12' || was.note !== 'party food') throw new Error('the old one changed: ' + JSON.stringify(list));
+    const today = await page.evaluate(() => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`; });
+    if (now.amount !== -31.5 || now.date !== today || now.category !== 'Groceries' || now.account !== 'chk' || now.note || now.tags) throw new Error('the new one: ' + JSON.stringify(now));
+    // Something typed and not saved: no way to lose it by a copy.
+    await page.click('#finRoot .rowopen:has-text("Kroger")', { timeout: 5000 });
+    await page.fill(amount, '99');
+    if (await page.locator('.txform button:text-is("Add again")').count()) throw new Error('Add again shows over changes not saved');
+  } },
   { name: 'Finances: quick add, two fields and Enter', screen: 'finances', run: async (page) => {
     await page.waitForSelector('#finRoot .fx-card, #finRoot .card', { timeout: 5000 });
     const costco = await page.evaluate(() => [...window.__MOCK.ledger.transactions].reverse().find((t) => t.payee === 'Costco'));

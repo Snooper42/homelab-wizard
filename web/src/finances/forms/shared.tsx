@@ -8,6 +8,8 @@ export type What = 'account' | 'person' | 'payment' | 'balances' | 'transaction'
 
 export interface EditProps {
   what: What;
+  /** Starts a new transaction from one kept (Add again). */
+  again?: (t: finance.Transaction) => void;
   /** What is changed; none adds one. */
   id?: string;
   /** A new account of this kind, past the choice of kind ("Add your checking account"). */
