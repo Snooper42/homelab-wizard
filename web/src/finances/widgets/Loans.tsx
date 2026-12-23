@@ -6,7 +6,7 @@ import { AreaChart } from '../ui/charts';
 import { Widget } from '../ui/Widget';
 import { AcctMark } from '../Mark';
 import { amortize, type Debt, payDown } from '../payoffPlan';
-import { currencySign, dayShort, type Lookup, money, monthName, parseAmount, perMonth, plural, tick } from '../money';
+import { amountsHidden, currencySign, dayShort, type Lookup, money, monthName, parseAmount, perMonth, plural, tick } from '../money';
 import { paydaysAMonth } from './Goals';
 
 /** "Mar 2029" from "2029-03". */
@@ -54,7 +54,7 @@ function Papers({ v, L, p }: { v: finance.View; L: Lookup; p: finance.Payoff }) 
     <div class="fx-papers">
       <Ring made={made} of={rows.length} />
       <div class="fx-papersfacts">
-        <p class="fx-papersdown"><strong>{money(down)}</strong> of {money(original)} paid down, {Math.round(share * 100)}%</p>
+        <p class="fx-papersdown"><strong>{money(down)}</strong> of {money(original)} paid down{!amountsHidden() && <>, {Math.round(share * 100)}%</>}</p>
         <div class="fx-papersbar" aria-hidden="true"><span style={{ width: `${(share * 100).toFixed(1)}%` }} /></div>
         {next && <p><strong>Next, {dayYear(next.date)}:</strong> {money(next.payment)}{next.interest > 0.005 ? <> ({money(next.principal)} pays it down, {money(next.interest)} is interest)</> : ', all of it paying it down'}.</p>}
         {(into.length > 1 || (into.length && rest > 0.005)) && <p><strong>Each month:</strong> {into.map((x) => `${x.name} ${money(x.amount)}`).join(', ')}{rest > 0.005 ? `, and ${money(rest)} paid another way` : ''}.</p>}

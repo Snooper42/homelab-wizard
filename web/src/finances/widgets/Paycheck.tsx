@@ -10,7 +10,7 @@ import { AcctMark, Mark, PayMark, Who } from '../Mark';
 import { kindName, todayOf, wantsUpdate } from '../model';
 import { ago } from '../Worth';
 import { updatedOn } from './Worth';
-import { compact, dayLong, dayShort, type Lookup, money, payOn, signed } from '../money';
+import { amountsHidden, compact, dayLong, dayShort, type Lookup, money, payOn, signed } from '../money';
 
 /** How many payments show before Show all. */
 const shown = 5;
@@ -107,7 +107,7 @@ export function PaycheckWidget({ v, L, sel, edit, open, update, pick, brief }: {
       </ul>}
       {!brief && <Stat value={<Amount value={p.left} tone={p.left < 0 ? 'out' : p.left < cushion ? 'warn' : ''} />}
         caption={<>{p.now ? `Checking on ${dayShort(p.last)}, before the next paycheck` : `Checking on ${dayShort(p.last)}, after its bills`}
-          {p.left < 0 ? <span class="fx-out">, short {money(-p.left)}</span> : p.left < cushion ? <span>, under your {compact(cushion)} cushion</span> : ''}</>}
+          {amountsHidden() ? '' : p.left < 0 ? <span class="fx-out">, short {money(-p.left)}</span> : p.left < cushion ? <span>, under your {compact(cushion)} cushion</span> : ''}</>}
         aside={!p.now && <Delta value={p.in - p.out} />} />}
       {!p.now && !brief && (() => {
         const day = v.days?.find((d) => d.date === p.pay!.date);

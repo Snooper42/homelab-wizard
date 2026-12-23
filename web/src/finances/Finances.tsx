@@ -20,7 +20,6 @@ import { CardPage, CollectionPage } from './Collection';
 import { render } from '../parts/guard';
 import { HideAmounts } from './ui/HideAmounts';
 import { CalcButton } from '../parts/Calculator';
-import { onPhone } from '../core';
 import { useEffect, useState } from 'preact/hooks';
 import { Segmented } from '../parts/Segmented';
 import { SideDropdown } from '../parts/SideMenu';
@@ -223,7 +222,7 @@ function FinancesScreen({ v, waiting, awayWith, ledger, error, unread, retry, ta
         page: <>{compact && <PageCards><MonthBillsWidget v={v} /></PageCards>}<Recurring key={may(freshAt)} phone={compact} v={v} L={L} edit={may(edit)} keep={may(keep)} running={running} fromWallos={may(fromWallos)} /></> },
       pay: { page: <Pay phone={compact} sel={Math.min(Math.max(0, sel), v.periods.length - 1)} pick={pick} tryPlan={may(tryPlan)} update={may((id: string) => edit('balances', id))} ledger={ledger} v={v} L={L} edit={may(edit)} saveSettings={may(saveSettings)} keep={may(keep)} calendar={may(calendar)} tryChange={may(() => edit('whatif', undefined, 'forecast'))} /> },
       account: { page: <AccountPage v={v} L={L} ledger={ledger} id={id} done={() => setTab('accounts')} edit={may(() => edit('account', id))} update={may(() => edit('balances', id))} toTx={toTx} editTx={may(editAs)} saveLedger={may(saveLedger)} keep={may(keep)} /> },
-      accounts: { page: <AccountsPage v={v} L={L} ledger={ledger} open={(id) => setTab('account:' + id)} add={may(() => edit('account'))} update={may((id: string) => edit('balances', id))} updateAll={may(() => edit('balances'))} /> },
+      accounts: { page: <AccountsPage v={v} L={L} ledger={ledger} open={(id) => setTab('account:' + id)} add={may(() => edit('account'))} update={may((id: string) => edit('balances', id))} updateAll={may(() => edit('balances'))} keep={may(keep)} /> },
       worth: { page: <NetWorth phone={compact} v={v} L={L} edit={may(edit)} open={(id) => setTab('account:' + id)} keep={may(keep)} group={group} setGroup={setGroup} /> },
       investments: { page: <InvestmentsPage v={v} ledger={ledger} keep={may(keep)} invest={may(investments)} open={(id) => setTab('account:' + id)} add={may(() => edit('account'))} /> },
       goals: { page: <GoalsPage v={v} L={L} edit={may(editAs)} keep={may(keep)} tryChange={may(() => edit('whatif'))} /> },
@@ -266,8 +265,6 @@ function FinancesScreen({ v, waiting, awayWith, ledger, error, unread, retry, ta
             <div class="fx-topicons">
               {exp.said && <span class="muted fx-exportsaid" role="status">{exp.said}</span>}
               {!awayWith && addSplit}
-              {/* On the computer it is in the sidebar. */}
-              {onPhone() && <CalcButton cls="iconbtn" />}
               {eye}
               {pageFor(tab) === 'overview' && <button type="button" class="iconbtn fx-arrangebtn" aria-label="Arrange the Dashboard" title="Arrange the Dashboard: move, resize or hide its cards"
                 onClick={() => dispatchEvent(new Event('homelab:arrange'))}>

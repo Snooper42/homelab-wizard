@@ -5,7 +5,7 @@ import { Amount, Stat } from './ui/Amount';
 import { IconButton, Widget } from './ui/Widget';
 import { PayMark, Who } from './Mark';
 import { inHome, kindName } from './model';
-import { compact, dayLong, dayShort, isoDay, type Lookup, money, parseDay, signed } from './money';
+import { amountsHidden, compact, dayLong, dayShort, isoDay, type Lookup, money, parseDay, signed } from './money';
 import { TxMark, txTitle } from './Transactions';
 import { startOn } from './Edit';
 
@@ -80,7 +80,7 @@ function daysOf(v: finance.View, ledger?: finance.Ledger | null): Record<string,
       out[d] = { date: d, balance: 0, events: [], charges: [], holiday: v.holidays?.[d], moved: [], low: false, past: true, ...recorded(d) };
     }
   }
-  for (const d of v.days || []) out[d.date] = { date: d.date, balance: d.balance, events: d.events || [], charges: d.charges || [], holiday: v.holidays?.[d.date], moved: moved[d.date] || [], low: !!cushion && d.balance < cushion, ...(d.date <= v.today ? recorded(d.date) : { spent: [], net: 0 }) };
+  for (const d of v.days || []) out[d.date] = { date: d.date, balance: d.balance, events: d.events || [], charges: d.charges || [], holiday: v.holidays?.[d.date], moved: moved[d.date] || [], low: !amountsHidden() && !!cushion && d.balance < cushion, ...(d.date <= v.today ? recorded(d.date) : { spent: [], net: 0 }) };
   // Further ahead, every day to a year from today: what falls on it, or nothing.
   const later = v.later || [];
   const ahead = Object.fromEntries(later.map((d) => [d.date, d]));

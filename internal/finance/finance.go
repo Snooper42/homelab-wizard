@@ -39,7 +39,11 @@ func Owed(kind string) bool { return kind == Card || kind == Loan }
 type Plan struct {
 	People   []Earner  `json:"people"`
 	Accounts []Account `json:"accounts"`
-	Payments []Payment `json:"payments"`
+	// AccountOrder is the order the screens list them in, the household's
+	// own: account IDs and "group:<kind of account>" (group:cash). The list
+	// above keeps its order, which says which checking the plan reads.
+	AccountOrder []string  `json:"accountOrder,omitempty"`
+	Payments     []Payment `json:"payments"`
 	// Cushion is the least checking should hold; a paycheck that leaves less is flagged.
 	Cushion float64 `json:"cushion"`
 	// TrackFrom is the day the household tracks its money from

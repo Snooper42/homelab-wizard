@@ -134,6 +134,81 @@ export const financesAccountsSmokes = [
     await page.click('#shellNav button.back');
     await list.waitFor({ timeout: 5000 });
   } },
+  // The owner (Dec 23): the accounts in their own order. A kind or an account is dragged by its handle or moved a place by an
+  // arrow; the sidebar follows, the plan's own list stays as it was, and Undo and Reset put it back.
+  { name: 'Finances: accounts and their kinds are put in your own order, and the sidebar follows', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    const names = (sel) => page.locator(sel).evaluateAll((all) => all.map((e) => e.textContent.trim()));
+    const saved = () => page.evaluate(() => (window.__MOCK.financesSaved || []).at(-1));
+    const is = async (what, got, want) => { if (JSON.stringify(await got()) !== JSON.stringify(want)) await page.waitForTimeout(300); const now = await got(); if (JSON.stringify(now) !== JSON.stringify(want)) throw new Error(`${what}: ${JSON.stringify(now)}, not ${JSON.stringify(want)}`); };
+    const rows = () => names('#finRoot .fx-moveacct'), kinds = () => names('#finRoot .fx-movename');
+    await page.click('#finRoot .fx-acctsum button:text-is("Arrange")');
+    await page.waitForSelector('#finRoot .fx-movegroups');
+    if (await page.locator('#finRoot .fx-acctsum, #finRoot .fx-acctgroup').count()) throw new Error('the page’s own cards are still there');
+    await assertCleanLayout(page);
+    const usual = await kinds(), first = await rows();
+    if (await page.isEnabled('#finRoot .fx-arrange button:text-is("Reset to the usual")')) throw new Error('Reset is offered with nothing moved');
+    await page.click('#finRoot button[aria-label="Move BofA Savings up"]');
+    await is('the accounts', rows, ['BofA Savings', 'Chase Checking', ...first.slice(2)]);
+    // At the top, its Up is off and the keyboard stays on the row.
+    const on = await page.evaluate(() => document.activeElement?.getAttribute('aria-label'));
+    if (on !== 'Move BofA Savings') throw new Error(`the keyboard is on ${on}`);
+    await page.keyboard.press('ArrowUp');
+    await is('past the top', rows, ['BofA Savings', 'Chase Checking', ...first.slice(2)]);
+    const at = await saved();
+    if (at.accounts.map((a) => a.id).join() !== (await page.evaluate(() => window.__MOCK.finances.plan.accounts.map((a) => a.id).join()))) throw new Error('the plan’s own list moved');
+    if (at.accounts.find((a) => a.kind === 'checking' || a.kind === 'savings').name !== 'Chase Checking') throw new Error('the plan reads another checking');
+    // A kind, dragged over the one above it.
+    const grip = await page.locator('#finRoot button[aria-label="Move Credit cards"]').boundingBox(), top = await page.locator('#finRoot button[aria-label="Move Cash"]').boundingBox();
+    await page.mouse.move(grip.x + 8, grip.y + 8); await page.mouse.down();
+    await page.mouse.move(grip.x + 8, grip.y - 20, { steps: 4 }); await page.mouse.move(top.x + 8, top.y - 4, { steps: 6 });
+    if (await page.locator('#finRoot .fx-movegroup.held').count() !== 1) throw new Error('the kind held isn’t raised');
+    await page.mouse.up();
+    await is('the kinds', kinds, ['Credit cards', 'Cash', ...usual.slice(2)]);
+    await is('the sidebar', () => names('#finNav .fx-balance:not(.total) .fx-legendlabel'), ['Credit cards', 'Cash', ...usual.slice(2)]);
+    await is('the sidebar’s accounts', async () => (await names('#finNav .fx-balname')).slice(0, 4), ['Chase Freedom', 'Amex Gold', 'BofA Savings', 'Chase Checking']);
+    await page.click('#finRoot .fx-arrange button:text-is("Undo")');
+    await is('Undo', kinds, usual);
+    await page.click('#finRoot button[aria-label="Move Loans up"]');
+    await page.click('#finRoot .fx-arrange button:text-is("Done")');
+    await is('the page', async () => (await names('#finRoot .fx-acctgroup h2')).map((t) => t.replace(/\$.*/, '')), ['Cash', 'Credit cards', 'Investments', 'Loans', 'Home & car']);
+    await page.click('#finRoot .fx-acctsum button:text-is("Arrange")');
+    await page.click('#finRoot .fx-arrange button:text-is("Reset to the usual")');
+    await is('Reset', kinds, usual); await is('Reset’s accounts', rows, first);
+    if ((await saved()).accountOrder.length) throw new Error('Reset kept an order');
+  } },
+  { name: 'The phone: an account is dragged to its place', screen: 'finances', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    await page.click('#finRoot .fx-acctsum button:text-is("Arrange")');
+    await assertCleanLayout(page);
+    const grip = page.locator('#finRoot button[aria-label="Move Roth IRA"]'), over = page.locator('#finRoot button[aria-label="Move Robinhood"]');
+    await grip.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+    const a = await grip.boundingBox(), b = await over.boundingBox();
+    if (a.height < 38) throw new Error(`the handle is ${a.height}px tall`);
+    await page.mouse.move(a.x + 10, a.y + 20); await page.mouse.down(); await page.mouse.move(b.x + 10, b.y + 6, { steps: 6 }); await page.mouse.up();
+    const list = await page.locator('#finRoot ul[aria-label="Investments"] .fx-moveacct').allTextContents();
+    if (list.join() !== 'Roth IRA,Robinhood,Fidelity 401(k)') throw new Error(`Investments: ${list.join()}`);
+    // From anywhere on the row, by a finger held a moment; one that moves at once scrolls, and moves nothing.
+    const names = () => page.locator('#finRoot ul[aria-label="Investments"] .fx-moveacct').allTextContents();
+    const finger = (hold) => page.evaluate(async (ms) => {
+      const row = (n) => [...document.querySelectorAll('#finRoot .fx-moverow')].find((r) => r.textContent.includes(n)).getBoundingClientRect();
+      const from = row('Fidelity 401(k)'), to = row('Roth IRA'), x = from.left + from.width / 2, y = from.top + from.height / 2;
+      const send = (type, at, on = window) => on.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', button: 0, clientX: x, clientY: at }));
+      send('pointerdown', y, document.elementFromPoint(x, y));
+      await new Promise((r) => setTimeout(r, ms));
+      for (let i = 1; i <= 5; i++) { send('pointermove', y + ((to.top + 4 - y) * i) / 5); await new Promise((r) => requestAnimationFrame(r)); }
+      send('pointerup', to.top + 4);
+    }, hold);
+    await finger(0);
+    if ((await names()).join() !== 'Roth IRA,Robinhood,Fidelity 401(k)') throw new Error(`a scroll moved an account: ${(await names()).join()}`);
+    await finger(350);
+    if ((await names()).join() !== 'Fidelity 401(k),Roth IRA,Robinhood') throw new Error(`held and dragged: ${(await names()).join()}`);
+  } },
+  { name: 'The phone: one allowed only to look has no Arrange on Accounts', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...finances, readOnly: true } }, run: async (page) => {
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    await page.waitForSelector('#finRoot .fx-acctsum');
+    if (await page.locator('#finRoot button:text-is("Arrange")').count()) throw new Error('Arrange shows');
+  } },
   // An account's page: every transaction with the balance after it (newest first, Show more for the rest), what's coming
   // up from it in the next month, and a card's next payment beside its balance. Its old Latest transactions is gone.
   { name: 'Finances: an account’s page has a register with the balance after each, and what’s coming up', screen: 'finances', run: async (page) => {

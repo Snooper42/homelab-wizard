@@ -6,7 +6,7 @@ import { Amount, Stat } from './ui/Amount';
 import { AreaChart } from './ui/charts';
 import { Widget } from './ui/Widget';
 import { worthOn } from './model';
-import { compact, dayShort, money, tick } from './money';
+import { amountsHidden, compact, dayShort, money, tick } from './money';
 
 /** One card's worth now: its price, as many times as it is kept. */
 export const cardWorth = (c: finance.Collected) => (c.price || 0) * Math.max(1, c.count || 1);
@@ -67,6 +67,7 @@ export function CardPicture({ c, large, read }: { c: finance.Collected; large?: 
 /** The gain on what was paid, when anything was: "+$137.40 (+305%)". */
 function Gain({ worth, paid }: { worth: number; paid: number }) {
   if (!(paid > 0.005)) return null;
+  if (amountsHidden()) return <span class="fx-cardgain"><Amount value={0} /></span>;
   const pct = Math.round(((worth - paid) / paid) * 100);
   return <span class="fx-cardgain"><Amount value={worth - paid} sign tone="auto" form="full" /> <span class={pct < 0 ? 'fx-out' : pct > 0 ? 'fx-in' : ''}>({pct > 0 ? '+' : ''}{pct}%)</span></span>;
 }

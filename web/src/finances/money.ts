@@ -16,7 +16,11 @@ export function setCurrency(c?: string) {
 }
 let hidden = false;
 /** Writes every amount as "$•••" from now on (true), or as it is. */
-export function setHidden(h: boolean) { hidden = !!h; }
+export function setHidden(h: boolean) {
+  hidden = !!h;
+  // Hidden, nothing on the page tells either: no red or green, no bar filled to where it is (46-finances.css).
+  if (typeof document !== 'undefined') document.documentElement.classList.toggle('amounts-hidden', hidden);
+}
 /** Whether amounts are hidden. */
 export const amountsHidden = (): boolean => hidden;
 const mask = (sign: string) => sign + '•••';

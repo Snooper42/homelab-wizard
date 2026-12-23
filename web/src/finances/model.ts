@@ -1,3 +1,4 @@
+import { ordered } from '../parts/sideOrder';
 import { allPayments, isoDay, type Lookup, owed, parseDay, payOn, perMonth, saving } from './money';
 
 /** A month of pay, and what it pays: spent, kept (savings, an investment, retirement), and left. */
@@ -73,11 +74,15 @@ export const groups: { key: string; name: string; kinds: string[]; color: number
   { key: 'loans', name: 'Loans', kinds: ['loan'], color: 7 },
 ];
 
-/** Each group with accounts in it: its accounts and their worth together. */
+/** A kind's own name in the plan's accountOrder, beside the accounts' IDs. */
+export const groupKey = (key: string) => 'group:' + key;
+
+/** Each group with accounts in it, in the household's order (Arrange, on Accounts): its accounts and their worth together. */
 export function grouped(v: finance.View): { key: string; name: string; color: number; accounts: finance.Account[]; total: number }[] {
   const accounts = v.plan.accounts || [];
-  return groups.map((g) => {
-    const list = accounts.filter((a) => g.kinds.includes(a.kind));
+  const order = v.plan.accountOrder || [];
+  return ordered(groups, (g) => groupKey(g.key), order).map((g) => {
+    const list = ordered(accounts.filter((a) => g.kinds.includes(a.kind)), (a) => a.id, order);
     return { key: g.key, name: g.name, color: g.color, accounts: list, total: list.reduce((t, a) => t + worthOf(v, a), 0) };
   }).filter((g) => g.accounts.length);
 }

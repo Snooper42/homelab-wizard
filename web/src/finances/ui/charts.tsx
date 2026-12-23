@@ -211,7 +211,7 @@ export function RingWithRows({ slices, center, size = 150, label, children }: { 
     <div ref={box} class={'fx-donutrow' + (on ? ' lighting' : '')} onPointerOver={(e) => { if (e.pointerType === 'mouse') point(e); }} onPointerLeave={(e) => { if (e.pointerType === 'mouse') setAt(-1); }}
       onFocusIn={(e: FocusEvent) => { if ((e.target as Element).matches(':focus-visible')) point(e); }} onFocusOut={() => setAt(-1)}>
       <div class="fx-donut" style={{ width: `${size}px`, height: `${size}px` }}>
-        <svg viewBox="0 0 150 150" role="img" aria-label={`${label}: ${said}`} onClick={(e: MouseEvent) => { const k = which(e); setAt((had) => ((e as PointerEvent).pointerType !== 'mouse' && had === k ? -1 : k)); }}>
+        <svg viewBox="0 0 150 150" role="img" aria-label={amountsHidden() ? label : `${label}: ${said}`} onClick={(e: MouseEvent) => { const k = which(e); setAt((had) => ((e as PointerEvent).pointerType !== 'mouse' && had === k ? -1 : k)); }}>
           {slices.map((s, i) => {
             const len = (Math.max(0, s.value) / total) * c;
             const el = <circle key={s.label} data-slice={i} class={'fx-slice ' + hue(s.color) + (i === at ? ' on' : '')} cx="75" cy="75" r={r} stroke-dasharray={`${Math.max(len - gap, 0.5).toFixed(2)} ${c.toFixed(2)}`} stroke-dashoffset={(-run).toFixed(2)} />;

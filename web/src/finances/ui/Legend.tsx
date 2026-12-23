@@ -1,3 +1,4 @@
+import { amountsHidden } from '../money';
 import type { ComponentChildren } from 'preact';
 
 /** A series colour: --cat-1 … --cat-8, or what it means. */
@@ -21,8 +22,8 @@ export function SplitBar({ parts, label, size = 'md' }: { parts: Part[]; label: 
   const total = parts.reduce((t, p) => t + Math.max(0, p.value), 0);
   const said = parts.filter((p) => p.value > 0).map((p) => `${p.label} ${Math.round((p.value / (total || 1)) * 100)}%`).join(', ');
   return (
-    <div class={'fx-split ' + size} role="img" aria-label={`${label}: ${said}`}>
-      {parts.filter((p) => p.value > 0).map((p) => <span key={p.label} class={hue(p.color)} style={{ flexGrow: p.value }} />)}
+    <div class={'fx-split ' + size} role="img" aria-label={amountsHidden() ? label : `${label}: ${said}`}>
+      {parts.filter((p) => p.value > 0).map((p) => <span key={p.label} class={hue(p.color)} style={{ flexGrow: amountsHidden() ? 1 : p.value }} />)}
     </div>
   );
 }

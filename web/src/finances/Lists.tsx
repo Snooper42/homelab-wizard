@@ -18,7 +18,7 @@ import { WallosWidget } from './widgets/Wallos';
 import { replacedBy, type Running } from './homelab';
 import { SubscriptionsSummary } from './widgets/Subscriptions';
 import { todayOf } from './model';
-import { allPayments, currencySign, dayLong, dayShort, daysBetween, type Lookup, money, parseAmount, payOn, perMonth, plural, saving, scheduleText, todayISO, whole, times } from './money';
+import { amountsHidden, allPayments, currencySign, dayLong, dayShort, daysBetween, type Lookup, money, parseAmount, payOn, perMonth, plural, saving, scheduleText, todayISO, whole, times } from './money';
 
 export interface ListProps {
   v: finance.View;
@@ -186,7 +186,7 @@ export function Recurring({ v, L, edit, keep, running, fromWallos, phone }: List
     const pd = (v.paid || []).filter((q) => q.payment === x.id && daysBetween(q.date, v.today) <= 42).sort((a, b) => b.date.localeCompare(a.date))[0];
     if (!pd) return null;
     const off = pd.amount - pd.planned;
-    return <span class="fx-kept fx-paidline">Paid {dayShort(pd.date)}{pd.due !== pd.date ? `, for ${dayShort(pd.due)}` : ''}{Math.abs(off) >= 0.005 && <>: {money(pd.amount)}, <span class={off > 0 ? 'fx-out' : 'fx-in'}>{off > 0 ? `${money(off)} more` : `${money(-off)} less`}</span> than planned</>}</span>;
+    return <span class="fx-kept fx-paidline">Paid {dayShort(pd.date)}{pd.due !== pd.date ? `, for ${dayShort(pd.due)}` : ''}{Math.abs(off) >= 0.005 && <>: {money(pd.amount)}{!amountsHidden() && <>, <span class={off > 0 ? 'fx-out' : 'fx-in'}>{off > 0 ? `${money(off)} more` : `${money(-off)} less`}</span> than planned</>}</>}</span>;
   };
   // Soonest first is by the paycheck that pays them, each with what it pays in all.
   const homelab = <HomelabWidget v={v} replaced={replacedBy(v.plan, running || [])} keep={keep} />;

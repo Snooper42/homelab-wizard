@@ -577,3 +577,30 @@ html.companion .finform input[type=date]::-webkit-date-and-time-value { text-ali
 /* No taxes: three tiles, not three and a hole. */
 .fx-flowstrip:not(:has(> :nth-child(4))) { grid-template-columns:repeat(3, minmax(0, 1fr)); }
 @container (max-width: 640px) { .fx-flowstrip:not(:has(> :nth-child(4))) { grid-template-columns:repeat(2, minmax(0, 1fr)); } .fx-flowstrip:not(:has(> :nth-child(4))) > :nth-child(3) { grid-column:1 / -1; } }
+/* Arrange, on Accounts: the kinds and the accounts in them, each with its handle and its arrows. */
+.fx-movelist { list-style:none; margin:0; padding:0; }
+.fx-movegroups { display:flex; flex-direction:column; gap:12px; box-sizing:border-box; width:100%; max-width:560px; margin:14px auto 0; }
+#finRoot .fx-movegroup .card { margin:0; }
+.fx-movename { display:inline-flex; align-items:center; gap:4px; }
+.fx-movegroup { cursor:grab; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+.fx-moverow { display:flex; align-items:center; gap:8px; min-height:38px; }
+.fx-moverow + .fx-moverow { border-top:1px solid var(--line); }
+.fx-moveacct { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; }
+.fx-movetools { display:inline-flex; flex:none; }
+.fx-movetools .iconbtn, .fx-movegrip.iconbtn { color:var(--muted); }
+.fx-movetools .icon, .fx-movegrip .icon { width:16px; height:16px; }
+.fx-movegrip.iconbtn { flex:none; width:24px; cursor:grab; touch-action:none; -webkit-user-select:none; user-select:none; }
+html.companion main .fx-movegrip.iconbtn { width:32px; }
+.fx-movegrip .icon { stroke-width:3; }
+.fx-nogrip { flex:none; width:24px; }
+html.companion .fx-nogrip { width:32px; }
+.fx-moverow.held { border-color:transparent; border-radius:var(--fin-radius-sm); background:var(--panel); box-shadow:0 0 0 1px var(--line), 0 6px 18px var(--shade-18); }
+#finRoot .fx-movegroup.held .card { box-shadow:0 0 0 1px var(--line), 0 6px 18px var(--shade-18); }
+html:has(.fx-movelist .held), html:has(.fx-movelist .held) * { cursor:grabbing !important; }
+
+/* Amounts hidden: nothing else tells either. No red or green, no bar or ring filled to where it is. */
+.amounts-hidden :is(#finances, #finNav, .fx-tip) :is(.fx-in, .fx-out, .fx-warn, .fx-save, .fx-change, .fx-gotin, .fx-holdtrend) { color: var(--muted); }
+.amounts-hidden #finances :is(.fx-budgetbar, .fx-papersbar) > :is(span, i) { width: 0 !important; }
+.amounts-hidden #finances .fx-goalring circle.on { stroke-dasharray: 0 999; stroke-linecap: butt; }
+/* What an amount's field holds is dots until it is the one being typed in. */
+.amounts-hidden :is(.finform, #finances) input[inputmode=decimal]:not(:focus) { -webkit-text-security: disc; }

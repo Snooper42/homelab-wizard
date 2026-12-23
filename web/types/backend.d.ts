@@ -1018,6 +1018,7 @@ declare namespace finance {
   interface Plan {
     people: finance.Earner[];
     accounts: finance.Account[];
+    accountOrder?: string[];
     payments: finance.Payment[];
     cushion: number;
     trackFrom?: string;

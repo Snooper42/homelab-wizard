@@ -12,7 +12,7 @@ import { Widget } from './ui/Widget';
 import { AcctMark, Mark } from './Mark';
 import { LoansWidget } from './widgets/Loans';
 import { firstKept, grouped, groups, rateOf, todayOf, type WorthMonth, worthByMonth, worthOf, worthOn, worthStart } from './model';
-import { compact, daysBetween, dayShort, type Lookup, money, moneyIn, monthName, owed, parseDay, tick, whole } from './money';
+import { amountsHidden, compact, daysBetween, dayShort, type Lookup, money, moneyIn, monthName, owed, parseDay, tick, whole } from './money';
 import { useWhose } from './whose';
 
 export interface NetWorthProps {
@@ -50,7 +50,7 @@ export function detailOf(v: finance.View, a: finance.Account): string {
     // Kept in another currency: its own figure first, as the bank shows it.
     a.currency && moneyIn(Math.abs(todayOf(v, a)) / rate, a.currency),
     loan ? `${money(todayOf(v, a) - todayOf(v, loan))} equity`
-      : a.original ? `${Math.round(Math.max(0, Math.min(1, (a.original - todayOf(v, a) / rate) / a.original)) * 100)}% of ${a.currency ? moneyIn(a.original, a.currency).replace(/\.\d\d$/, '') : whole(a.original)} paid`
+      : a.original && amountsHidden() ? '' : a.original ? `${Math.round(Math.max(0, Math.min(1, (a.original - todayOf(v, a) / rate) / a.original)) * 100)}% of ${a.currency ? moneyIn(a.original, a.currency).replace(/\.\d\d$/, '') : whole(a.original)} paid`
       : a.kind === 'card' && a.pending ? `${moneyIn(a.pending, a.currency)} pending` : '',
     // A car read from its purchase says so: what it cost, and when.
     a.kind === 'car' && a.bought && a.boughtOn && `bought for ${a.currency ? moneyIn(a.bought, a.currency) : whole(a.bought)}, ${monthName(a.boughtOn).slice(0, 3)} ${a.boughtOn.slice(0, 4)}`,
@@ -102,7 +102,7 @@ export function NetWorth({ v: all, L, edit, open, keep, group, setGroup, phone }
   const row = (a: finance.Account) => {
     const w = worthOf(v, a), d = w - worthOn(v, a, start.date);
     return <Row key={a.id} lead={<AcctMark a={a} />} title={a.name} sub={detailOf(v, a) || ago(a.updated, v.today)}
-      end={Math.abs(d) >= 0.5 ? <span class={'fx-change ' + (d > 0 ? 'fx-in' : 'fx-out')} title={`Since ${dayShort(start.date)}`}><span aria-hidden="true">{(d > 0) === (w >= 0) ? '↑ ' : '↓ '}</span>{compact(Math.abs(d))}<span class="fx-hidden"> {w >= 0 ? (d > 0 ? 'more' : 'less') : d > 0 ? 'less owed' : 'more owed'} since {dayShort(start.date)}</span></span> : undefined}
+      end={Math.abs(d) >= 0.5 && !amountsHidden() ? <span class={'fx-change ' + (d > 0 ? 'fx-in' : 'fx-out')} title={`Since ${dayShort(start.date)}`}><span aria-hidden="true">{(d > 0) === (w >= 0) ? '↑ ' : '↓ '}</span>{compact(Math.abs(d))}<span class="fx-hidden"> {w >= 0 ? (d > 0 ? 'more' : 'less') : d > 0 ? 'less owed' : 'more owed'} since {dayShort(start.date)}</span></span> : undefined}
       when={<Amount value={Math.abs(w)} form="full" />} whenPlain
       onOpen={open ? () => open(a.id) : edit ? () => edit('account', a.id) : undefined} openLabel={open ? 'open' : 'edit'} />;
   };

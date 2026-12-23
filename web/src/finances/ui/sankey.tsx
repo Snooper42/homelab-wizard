@@ -1,3 +1,4 @@
+import { amountsHidden } from '../money';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { type Hue, hue } from './Legend';
 
@@ -86,7 +87,7 @@ export function Sankey({ nodes, links, label, money, pick, picked, height }: {
   const lit = (from: string, to: string) => !on || (on.node ? on.node === from || on.node === to : false);
   const litNode = (id: string) => !on || (on.node ? on.node === id || ls.some((l) => (l.from === on.node && l.to === id) || (l.to === on.node && l.from === id)) : on.link !== undefined && (bands[on.link].l.from === id || bands[on.link].l.to === id));
   const pct = (n: number) => `${Math.round(n * 100)}%`;
-  const said = (p: Placed) => `${p.label}, ${money(p.value)}${p.share < 0.9995 ? `, ${pct(p.share)}` : ''}`;
+  const said = (p: Placed) => `${p.label}, ${money(p.value)}${p.share < 0.9995 && !amountsHidden() ? `, ${pct(p.share)}` : ''}`;
   const tip = on?.link !== undefined ? bands[on.link] : null;
   return (
     <figure class={'fx-sankey' + (narrow ? ' narrow' : '') + (on ? ' lit' : '')} ref={box} aria-label={label} style={{ height: `${H}px` }}
@@ -109,7 +110,7 @@ export function Sankey({ nodes, links, label, money, pick, picked, height }: {
               onMouseEnter={() => setOn({ node: p.id })} onFocus={() => setOn({ node: p.id })} onBlur={() => setOn(null)}
               onClick={() => pick?.(p.id)}>
               <span class="fx-sname">{p.label}</span>
-              <span class="fx-samt">{money(p.value)}{p.share < 0.9995 && <span class="fx-spct"> ({pct(p.share)})</span>}</span>
+              <span class="fx-samt">{money(p.value)}{p.share < 0.9995 && !amountsHidden() && <span class="fx-spct"> ({pct(p.share)})</span>}</span>
             </button>
           );
         })}

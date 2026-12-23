@@ -4,7 +4,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { assertCleanLayout } from '../fixtures/layout.mjs';
 import { host } from '../fixtures/home.mjs';
-import { finances, ledger, ledgerMonths } from '../fixtures/finances.mjs';
+import { collection, pokemon, finances, ledger, ledgerMonths } from '../fixtures/finances.mjs';
 import { finAt, finCardPage, finTab, flowTypical } from '../fixtures/steps-finances.mjs';
 
 export const financesReportsSmokes = [
@@ -257,14 +257,6 @@ export const financesReportsSmokes = [
   } },
   // The Collection: made-up cards in a collectible account worth what they are.
   ...(() => {
-    const pokemon = { id: 'pokemon-cards', name: 'Pokémon cards', kind: 'collectible', balance: 417.55, updated: '2026-10-29', history: [{ date: '2026-06-01', amount: 260 }, { date: '2026-10-29', amount: 417.55 }] };
-    const collection = [
-      { id: 'ember-fox', account: 'pokemon-cards', name: 'Ember Fox', set: 'Set A', number: '4/102', grade: 'Near mint', paid: 45, paidOn: '2025-11-03', price: 182.4, priceOn: '2026-10-29' },
-      { id: 'moon-moth', account: 'pokemon-cards', name: 'Moon Moth', grade: 'Graded 9', paid: 120, price: 150, priceOn: '2026-10-02', typed: true },
-      { id: 'tide-turtle', account: 'pokemon-cards', name: 'Tide Turtle', set: 'Set A', number: '2/102', paid: 30, price: 64.1, priceOn: '2026-10-29' },
-      { id: 'leaf-lizard', account: 'pokemon-cards', name: 'Leaf Lizard', set: 'Set B', number: '44/64', paid: 8.5, price: 11.25, priceOn: '2026-10-29' },
-      { id: 'volt-mouse', account: 'pokemon-cards', name: 'Volt Mouse', set: 'Promo', number: '25', paid: 12, price: 9.8, priceOn: '2026-10-29' },
-    ];
     const withCards = { finances: { ...finances, plan: { ...finances.plan, accounts: [...finances.plan.accounts, pokemon], collection } } };
     return [
       // The owner (Dec 19): sort the cards; and "15 cards, prices from Dec 13" never strands the 13.

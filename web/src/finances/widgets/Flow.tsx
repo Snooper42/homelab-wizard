@@ -10,7 +10,7 @@ import { counted, inHome, kindName, month, surplus, tracked } from '../model';
 import { byMonth } from '../reportData';
 import type { showTransactions } from '../Transactions';
 import { kindHueOf, ledgerMonths, monthFlow, savedHue, typicalFlow } from '../flowData';
-import { dayShort, type Lookup, money, monthName, whole } from '../money';
+import { amountsHidden, dayShort, type Lookup, money, monthName, whole } from '../money';
 
 function LastMonths({ v, ledger, open }: { v: finance.View; ledger?: finance.Ledger | null; open?: (f: Parameters<typeof showTransactions>[0]) => void }) {
   if (!ledger?.transactions.length) return null;
@@ -47,7 +47,7 @@ export function CashFlowWidget({ v, L, open, ledger, showIn }: { v: finance.View
       <Tiles items={[
         { label: 'Income', value: whole(m.in) },
         { label: 'Spent', value: whole(m.spent), tone: 'out' },
-        { label: 'Saved', value: m.in ? `${Math.round(((m.saved + m.viaPay) / (m.in + m.viaPay)) * 100)}%` : whole(m.saved), tone: 'save' },
+        { label: 'Saved', value: m.in && !amountsHidden() ? `${Math.round(((m.saved + m.viaPay) / (m.in + m.viaPay)) * 100)}%` : whole(m.saved), tone: 'save' },
       ]} />
       <LastMonths v={v} ledger={ledger} open={showIn} />
     </Widget>
@@ -94,7 +94,7 @@ export function MoneyFlowWidget({ v, L, ledger, edit, title = 'Money flow' }: { 
     if (p === typical && !months.length) return null;
   }
   const node = f.nodes.find((n) => n.id === picked);
-  const share = (n: number) => (f.income > 0.005 ? `${Math.round((n / f.income) * 100)}%` : '');
+  const share = (n: number, of: string) => (f.income > 0.005 && !amountsHidden() ? `${Math.round((n / f.income) * 100)}% ${of}` : '');
   const go = (i: number) => { setPeriod(periods[i]); setPicked(''); };
   const items = node ? [...node.items].sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount)) : [];
   const many = 40;
@@ -113,9 +113,9 @@ export function MoneyFlowWidget({ v, L, ledger, edit, title = 'Money flow' }: { 
       <div class="fx-flowstrip">
         {[
           { label: 'Income', hue: 'in' as const, value: f.income, sub: p === typical ? 'a month, before taxes' : 'this month' },
-          { label: 'Taxes', hue: 7, value: f.taxes, sub: `${share(f.taxes)} of income` },
-          { label: 'Expenses', hue: 'out' as const, value: f.expenses, sub: `${share(f.expenses)} of income` },
-          { label: f.saved < 0 ? 'Short' : 'Saved', hue: savedHue, value: Math.abs(f.saved), sub: f.saved < 0 ? 'more out than in' : `${share(f.saved)} savings rate` },
+          { label: 'Taxes', hue: 7, value: f.taxes, sub: share(f.taxes, 'of income') },
+          { label: 'Expenses', hue: 'out' as const, value: f.expenses, sub: share(f.expenses, 'of income') },
+          { label: f.saved < 0 && !amountsHidden() ? 'Short' : 'Saved', hue: savedHue, value: Math.abs(f.saved), sub: f.saved < 0 && !amountsHidden() ? 'more out than in' : share(f.saved, 'savings rate') },
         // No taxes in the plan or that month: no tile of $0.00.
         ].filter((t) => t.label !== 'Taxes' || t.value).map((t) => (
           <div key={t.label} class="fx-flowtile">
