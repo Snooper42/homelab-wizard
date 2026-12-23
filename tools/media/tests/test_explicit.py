@@ -2,6 +2,7 @@
 that answers as the real one does; songs are plain files, their tags and sound the fixture's."""
 import json
 import os
+import signal
 import sys
 import unittest
 import urllib.parse
@@ -252,6 +253,42 @@ class Explicit(Base):
             r = self.run_explicit()
         self.assertEqual((r["ok"], r["stopped"], r["swapped"]), (True, True, 1))
         self.assertEqual([a["album"] for a in r["clean"]], ["Z"])
+
+    @unittest.skipIf(os.name == "nt", "a Ctrl-C can't be sent to one process there")
+    def test_stop_during_the_swap_finishes_the_album_and_counts_it(self):
+        self.slskd.share("ann", "SOUR", SOUR)
+        real, n = os.replace, []
+
+        def pressed(a, b):
+            if ".explicit-" in str(a) and not n:
+                n.append(1)
+                signal.raise_signal(signal.SIGINT)
+            return real(a, b)
+        with mock.patch.object(ex.os, "replace", side_effect=pressed):
+            r = self.run_explicit()
+        self.assertEqual((r["ok"], r["stopped"], r["swapped"], r["clean"]), (True, True, 1, []))
+        self.assertEqual(self.names(), ["01 brutal.mp3", "02 traitor.mp3", "03 good 4 u.mp3"])
+
+    def test_a_failed_swap_never_moves_the_recycle_bin(self):
+        bin_ = self.tmp / "$Recycle.Bin"
+        bin_.mkdir()
+        self.slskd.share("ann", "SOUR", SOUR)
+
+        def binned(p, by=None):
+            Path(p).unlink()
+            return bin_
+        real, n = os.replace, []
+
+        def fails(a, b):
+            if ".explicit-" in str(a):
+                n.append(1)
+                if len(n) == 2:
+                    raise OSError("the drive went")
+            return real(a, b)
+        with mock.patch.object(mc, "trash", side_effect=binned), mock.patch.object(ex.os, "replace", side_effect=fails):
+            self.assertEqual(self.run_explicit()["swapped"], 0)
+        self.assertTrue(bin_.is_dir())
+        self.assertIn("01 brutal.mp3", self.names(), "the new song stays where the old one can't come back")
 
     def test_slskd_not_signed_in_or_refusing_is_said(self):
         for code, words in ((409, "isn't signed in"), (401, "turned down its key")):

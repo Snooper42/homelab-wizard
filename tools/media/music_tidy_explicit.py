@@ -263,8 +263,9 @@ def dress(new, old, tmp, album):
         raise RuntimeError("the album's names didn't take")
 
 
-def swap(tracks, new, album):
-    """All of an album's songs made ready first, then put in place. One that can't be, and nothing changes."""
+def swap(tracks, new, album, put):
+    """All of an album's songs made ready first, then put in place and added to put. One that can't be, and nothing
+    changes."""
     ready = []
     try:
         for n, t in enumerate(tracks):
@@ -282,18 +283,19 @@ def swap(tracks, new, album):
                     at = mc.trash(old, by=to)
                     done.append((old, to, at))
                     os.replace(str(tmp), str(to))
-            except OSError:
+            except Exception:
                 for old, to, at in reversed(done):
-                    if at and Path(at).exists():
+                    # In Windows' Recycle Bin (it doesn't say where): the new song stays.
+                    if at and Path(at).name != "$Recycle.Bin" and Path(at).exists():
                         if to.exists():
                             to.unlink()
                         shutil.move(str(at), str(old))
                 raise
+            put += [to for _, _, to in ready]
     finally:
         for tmp, _, _ in ready:
             if tmp.exists():
                 tmp.unlink()
-    return [to for _, _, to in ready]
 
 
 def tracks_of(album):
@@ -310,21 +312,21 @@ def tracks_of(album):
     return out
 
 
-def one(album, book, note):
-    """Swaps one album: (its new songs, "") or ([], why not)."""
+def one(album, book, note, put):
+    """Swaps one album, its new songs added to put: "", or why not."""
     tracks = tracks_of(album)
     if not tracks:
-        return [], "Its songs can't be read"
+        return "Its songs can't be read"
     note("%s: looking on Soulseek" % album["album"])
     copies, answers = soulseek.offers(album["artist"], album["album"], tracks)
     if not answers:
-        return [], "Soulseek shows nothing for it"
+        return "Soulseek shows nothing for it"
 
     def name(c):
         return "%s|%s" % (c["user"], c["folder"])
     copies = [c for c in copies if name(c) not in book["bad"]]
     if not copies:
-        return [], "Nobody shares a whole one now"
+        return "Nobody shares a whole one now"
     # Who didn't send within a day comes last.
     copies.sort(key=lambda c: time.time() - book["slow"].get(name(c), 0) < DAY)
     for c in copies[:COPIES]:
@@ -335,10 +337,11 @@ def one(album, book, note):
             note("%s: comparing" % album["album"])
             why = why_not(tracks, got.songs, c["says"])
             if not why:
-                return swap(tracks, got.songs, album["album"]), ""
+                swap(tracks, got.songs, album["album"], put)
+                return ""
             ui.to_log("NOTE   not this copy of %s: %s" % (album["album"], why))
             book["bad"].append(name(c))
-    return [], "None of the copies was right"
+    return "None of the copies was right"
 
 
 def explicit(args):
@@ -357,29 +360,27 @@ def explicit(args):
     keep_awake()
     state = mc.load_state(STATE, {}) or {}
     book = {"bad": state.get("bad") or [], "slow": state.get("slow") or {}}
-    swapped, songs, stopped, start = 0, [], False, time.time()
+    songs, stopped, start = [], False, time.time()
     with ui.progress(len(found), "Finding explicit albums") as bar:
         try:
             for i, album in enumerate(found):
                 if time.time() - start > LONGEST_RUN:
                     break
+                had = len(songs)
                 try:
-                    new, why = one(album, book, lambda s: bar.update(0, note=s))
+                    left[i]["why"] = one(album, book, lambda s: bar.update(0, note=s), songs)
                 except mc.Expected:
                     raise
                 except (RuntimeError, OSError) as e:
                     ui.to_log("NOTE   %s: %s" % (album["album"], e))
-                    new, why = [], "Couldn't be swapped"
-                if new:
-                    songs += new
-                    swapped += 1
-                left[i]["why"] = "" if new else why
-                left[i]["done"] = bool(new)
+                    left[i]["why"] = "Couldn't be swapped"
+                finally:
+                    left[i]["done"] = len(songs) > had  # a Stop during the swap waits for it: it counts
                 bar.update()
         except KeyboardInterrupt:
             stopped = True  # what was swapped is told, and its Undo stays
         except mc.Expected as e:
-            if not swapped:
+            if not songs:
                 raise
             ui.warn(str(e))
         finally:
@@ -387,6 +388,7 @@ def explicit(args):
             now = time.time()
             state.update(bad=book["bad"][-500:], slow={k: v for k, v in book["slow"].items() if now - v < DAY})
             mc.save_state(STATE, state)
+    swapped = sum(1 for x in left if x.get("done"))
     left = [{k: v for k, v in x.items() if k != "done"} for x in left if not x.get("done")]
     ui.ok("%s explicit now" % ("1 album is" if swapped == 1 else "%s albums are" % (mc.fmt_n(swapped) if swapped else "No")))
     if left:
