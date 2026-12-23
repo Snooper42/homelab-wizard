@@ -27,25 +27,33 @@
 .fx-watchadd { display:flex; flex-wrap:wrap; align-items:flex-end; gap:8px 10px; margin:10px 0; padding:10px 12px; border-radius:12px; background:var(--fin-accent-soft); }
 .fx-watchadd .fx-rows { flex-basis:100%; }
 .fx-watch .fx-change { font-size:12px; white-space:nowrap; margin:0 6px; }
-.fx-arrange { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px 10px; margin:0 0 10px; }
-.fx-arrangehint { flex:1 1 280px; font-size:13px; color:var(--fin-accent-ink); background:var(--fin-accent-soft); padding:8px 12px; border-radius:10px; }
-.fx-board.arranged { grid-template-columns:repeat(6, minmax(0, 1fr)); }
-.fx-board.arranged > .fx-slot { display:flex; flex-direction:column; gap:8px; min-width:0; grid-column:span 3; }
-.fx-board.arranged > .fx-slot.w-third { grid-column:span 2; }
-.fx-board.arranged > .fx-slot.w-full { grid-column:1 / -1; }
-.fx-board.arranged > .fx-slot > .card { flex:1; margin:0; }
-.fx-board.arranged > .fx-slot:not(:has(.card)) { display:none; }
-/* A narrower page: a third or a half takes half the row, then the whole row, whatever width was picked (each named, so
- * it outranks .w-third and .w-full above: a third kept three across in a split window, a letter a line). */
-@container (max-width: 860px) { .fx-board.arranged > .fx-slot:is(.w-third, .w-half) { grid-column:span 3; } }
-@container (max-width: 620px) { .fx-board.arranged > .fx-slot:is(.w-third, .w-half, .w-full) { grid-column:1 / -1; } }
-.fx-board.editing > .fx-slot > .card { outline:2px dashed var(--fin-accent); outline-offset:2px; }
-.fx-board.editing > .fx-slot.dragging { opacity:.5; }
-.fx-slotbar { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
-.fx-slotbar .grow { flex:1; }
-.fx-handle { cursor:grab; color:var(--muted); font-size:16px; letter-spacing:-2px; padding:2px 6px; user-select:none; }
-.fx-widths { display:inline-flex; gap:4px; }
-.fx-slotbar .fx-widths button.small.on { background:var(--fin-accent-soft); color:var(--fin-accent-ink); border-color:var(--fin-accent); font-weight:700; }
+.fx-arrange { position:sticky; top:0; z-index:6; box-sizing:border-box; padding:7px 8px 7px 14px; border:1px solid var(--line-strong); border-radius:14px; background:var(--panel); box-shadow:0 4px 16px rgba(0, 0, 0, .1); display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px 10px; margin:0 0 10px; }
+.fx-arrangehint { flex:1 1 280px; font-size:13px; color:var(--muted); }
+/* Arranged (Arrange.tsx): each card put in its place by the page, so one held can follow the pointer. */
+#finRoot .fx-board.arranged { display:block; position:relative; }
+.fx-board.arranged > .fx-slot { position:absolute; display:flex; flex-direction:column; box-sizing:border-box; min-width:0; }
+#finRoot .fx-board.arranged > .fx-slot > .card { flex:1; margin:0; }
+.fx-board.arranged > .fx-slot:not(:has(> .card)) { display:none; }
+.fx-spot { display:none; position:absolute; box-sizing:border-box; border-radius:16px; background:var(--fin-accent-soft); border:2px dashed var(--fin-accent); }
+.fx-board.held > .fx-spot { display:block; }
+.fx-board.editing > .fx-slot { cursor:grab; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+.fx-board.editing > .fx-slot > .card { pointer-events:none; }
+/* The card's own buttons give their corner to its menu. */
+.fx-board.editing > .fx-slot > .card > .row > .fx-actions { visibility:hidden; }
+.fx-board.editing > .fx-slot:focus-within { z-index:3; }
+.fx-board.editing > .fx-slot:is(.lifted, .sizing) { z-index:4; }
+.fx-board.editing > .fx-slot.lifted { cursor:grabbing; }
+.fx-board.editing > .fx-slot:is(.lifted, .sizing) > .card { box-shadow:0 14px 40px rgba(0, 0, 0, .28); outline:2px solid var(--fin-accent); }
+.fx-board.held .fx-slotmenu { visibility:hidden; }
+.fx-slotmenu { position:absolute; top:10px; right:14px; z-index:2; cursor:default; }
+.fx-slotmenu .iconbtn { width:36px; height:28px; border-color:var(--line-strong); background:var(--panel); color:var(--text); font-size:11px; letter-spacing:1px; }
+.fx-slotmenu .drop { display:none; }
+/* A side to pull: a short bar on the card's edge, with room round it for a finger. */
+.fx-edge { position:absolute; top:0; bottom:0; width:18px; cursor:ew-resize; touch-action:none; display:flex; align-items:center; }
+.fx-edge.left { left:0; justify-content:flex-start; }
+.fx-edge.right { right:0; justify-content:flex-end; }
+.fx-edge::before { content:''; width:5px; height:44px; max-height:60%; border-radius:3px; background:var(--fin-accent); }
+@media (pointer: coarse) { .fx-edge { width:32px; } .fx-slotmenu .iconbtn { width:44px; height:36px; } }
 .fx-hiddencards { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:var(--fin-gap); padding:12px 14px; border:1px dashed var(--line-strong); border-radius:12px; }
 @media (prefers-color-scheme: dark) and (prefers-contrast: no-preference) {
   main:has(> #finances.active), main:has(> #tidy.active) { background:var(--fin-night); }
