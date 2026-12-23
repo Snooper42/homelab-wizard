@@ -1,4 +1,5 @@
 import { placeOf, readTargets, showSent } from './phone/send';
+import { keepPush, onPushOpened } from './phone/push';
 import { progress } from './setup/Checklist';
 import { drawRemembered, leftStatus, loadStatus, pickStatusPart, refreshStatus, statusData, statusSideChanged, undoNow } from './screens/status';
 import { healthData, hostData, loadAppearance, loadHost, loadSetup, setupNav, stepsData } from './screens/setup';
@@ -323,6 +324,10 @@ window.addEventListener('load', async () => {
   window.runtime.EventsOn('status:changed', refreshStatus);
   // A page the computer sent this phone (Send to my phone): at the bottom, with Open.
   window.runtime.EventsOn('phone:open', (o) => showSent(o, goTo));
+  if (onPhone()) {
+    onPushOpened((link) => { const p = placeOf(link); if (p) goTo(p); }); // a notification tapped
+    keepPush().catch(() => {});
+  }
   void readTargets(); // the phones Send to my phone lists, read before a menu first asks
   // Open on the computer: a page a phone asked this window to show (the window has come forward already).
   window.runtime.EventsOn('open:link', (o) => { const p = placeOf(o.link); if (p) goTo(p); });

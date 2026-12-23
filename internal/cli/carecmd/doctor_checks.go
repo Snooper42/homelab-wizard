@@ -395,7 +395,7 @@ func (d *doctorRun) settingValues() {
 	if m["NTFY_PUBLISH_TOKEN"] != "" && m["NTFY_READ_TOKEN"] == "" {
 		u.Info("NTFY_READ_TOKEN is empty: run homelab notify setup again so the app can show recent alerts (it keeps the publishers' token)")
 	}
-	if m["NTFY_PUBLISH_TOKEN"] == "" {
+	if m["NTFY_PUBLISH_TOKEN"] == "" && !h.Pushes() {
 		u.Info("NTFY_PUBLISH_TOKEN is empty: alerts cannot be published (homelab notify setup)")
 	}
 	if domain && m["ADGUARD_PASSWORD"] == "" {

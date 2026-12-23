@@ -122,6 +122,12 @@ A misspelt field is an error, said by `./homelab outside` (the same checks, now)
 
 Every alert the homelab's own jobs send (the watchdog, backups, the weekly summary) also shows as a notification on the machine running the homelab: Notification Center on a Mac, the desktop's notifications on Linux, a toast on Windows. So alerts reach someone before the phone is set up, and while ntfy itself is down. `DESKTOP_ALERTS=false` in Settings sends them to the phone only. Until **Set up the alert token** has run, the screen is the only place they go.
 
+## On an iPad, a phone or a browser
+
+The web page can receive the alerts itself: open the homelab there, then Settings › Alerts › *Notifications*. They come with the page closed and the device locked, in the browser's own way, encrypted so only that device can read them, and `homelab notify test` reaches it. An iPhone or iPad takes them once the page is on its Home Screen (Share › *Add to Home Screen*). They need the `https` address.
+
+Each device turns them on for itself. A household member's device, a wall screen and one paired without encryption get none; an amount of money shows only where Finances may be seen. One that can't be reached gets the alert once it can. ntfy goes on beside them, or not at all if you never set it up.
+
 ## ntfy
 
 ntfy denies everything by default. `./homelab notify setup` creates the `homelab` user that every alert source publishes as, gives it write-only access to the topics below, saves its access token in `.env` (`NTFY_PUBLISH_TOKEN`, and the same as an `?auth=` parameter in `NTFY_PUBLISH_AUTH`), and removes anonymous write access. The watchdog uses it automatically; Duplicati gets it as a default option for every job (by `notify setup` itself, and by `duplicati setup`), and Uptime Kuma as described above. In Home mode the phone reaches ntfy over Tailscale, at home and away. *With a domain*, once the token exists, `./homelab domain setup` publishes ntfy through the tunnel, so the phone gets alerts away from home too.

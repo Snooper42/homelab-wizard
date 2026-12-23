@@ -50,7 +50,7 @@ const settingLabels = {
   AUDIOBOOKSHELF_API_KEY: 'Audiobookshelf API key', TDARR_API_KEY: 'Tdarr API key', TDARR_USER: 'Tdarr user name', TDARR_PASSWORD: 'Tdarr password',
   // Sonarr's, Radarr's and the rest's one login, and the logos Finances shows: no app of theirs names them.
   ARR_USER: 'Download apps’ user name', ARR_PASSWORD: 'Download apps’ password', LOGO_DEV_TOKEN: 'Logo.dev key',
-  NTFY_PUBLISH_AUTH: 'ntfy publish token', NTFY_READ_TOKEN: 'ntfy read-only token', MONEYMATTER_FRONTEND_IMAGE: 'MoneyMatter frontend image',
+  NTFY_PUBLISH_AUTH: 'ntfy publish token', WEB_PUSH_KEY: 'Web page alerts key', NTFY_READ_TOKEN: 'ntfy read-only token', MONEYMATTER_FRONTEND_IMAGE: 'MoneyMatter frontend image',
 };
 // The boxes a page's settings sit in, each with its small heading, as System Settings groups its rows (the owner's
 // pick, Dec 3); a setting not named here sits in a box with no heading, where its first such setting is on its page.
@@ -66,7 +66,7 @@ const settingBoxes: Record<string, string[]> = {
   Cloudflare: ['CLOUDFLARE_API_TOKEN', 'TUNNEL_TOKEN'],
   'Away from home': ['COMPANION_PROXY_KEY'],
   'On this screen': ['DESKTOP_ALERTS', 'QUIET_HOURS'],
-  'Push notifications': ['NTFY_PHONE_PASSWORD', 'NTFY_PORT', 'NTFY_PUBLISH_TOKEN', 'NTFY_PUBLISH_AUTH', 'NTFY_READ_TOKEN'],
+  'Push notifications': ['NTFY_PHONE_PASSWORD', 'NTFY_PORT', 'NTFY_PUBLISH_TOKEN', 'NTFY_PUBLISH_AUTH', 'NTFY_READ_TOKEN', 'WEB_PUSH_KEY'],
   'When something breaks': ['HELPER_EMAIL', 'HEARTBEAT_URL', 'OLLAMA_MODEL'],
   Updates: ['UPDATES_PAUSED', 'WATCHTOWER_SCHEDULE', 'UPDATE_CHANNEL', 'UPDATE_COPY_LIMIT', 'UPDATES_HELD'],
   'When an app breaks': ['AUTO_HEAL', 'AUTO_ROLLBACK'],

@@ -166,10 +166,11 @@
     }
     return value.then((v) => navigator.clipboard.writeText(String(v)));
   }
-  // The computer's own: the Dock's count of what needs attention has no place here.
+  // What this device does itself.
   const local = {
     Open: (url) => { window.open(url, '_blank', 'noopener'); },
-    SetAttention: () => Promise.resolve(),
+    // What needs attention, on the page's own icon where it was added to the Home Screen or the Dock.
+    SetAttention: (n) => Promise.resolve(n ? navigator.setAppBadge?.(n) : navigator.clearAppBadge?.()).catch(() => {}),
     CopySetting: (...args) => copied('CopySetting', args),
     CopyAppKey: (...args) => copied('CopyAppKey', args),
     // A page the computer opens in its browser (the recovery kit, a person's welcome page or sheet): opened here, in a
@@ -193,6 +194,9 @@
     try { localStorage.removeItem(KEY); localStorage.removeItem(LAST); } catch (e) { /* nothing kept */ }
     // A member's private Finances kept for offline: sealed, but this phone's no more (finances/privacy.ts).
     try { indexedDB.deleteDatabase('homelab-private'); } catch (e) { /* none kept */ }
+    // Nor its alerts: the homelab has dropped it, and the browser stops taking them.
+    navigator.serviceWorker?.getRegistration().then((r) => r?.pushManager?.getSubscription()).then((s) => s?.unsubscribe()).catch(() => {});
+    navigator.clearAppBadge?.().catch(() => {});
     pairForm('This phone is not paired, or it was removed on the Mac.');
   }
 
