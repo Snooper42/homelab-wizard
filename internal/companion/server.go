@@ -37,6 +37,11 @@ type Method struct {
 	// answers is theirs (Caller says whose): their own apps, their own
 	// Finances.
 	Member bool
+	// Own: a change a household member makes to what is theirs (their own
+	// Home, a stuck app of their own). Only a member's phone may call it, and
+	// only over an encrypted connection; it needs no leave to make changes,
+	// as it changes nothing of the homelab's for anyone else.
+	Own bool
 	// Finances is the Finances level a device needs to call it
 	// (FinancesView or FinancesEdit), over an encrypted connection only;
 	// "" for a method that is not about money.
@@ -542,6 +547,12 @@ func (s *Server) call(w http.ResponseWriter, r *http.Request) {
 func allowed(d Device, m Method, encrypted bool) (int, string) {
 	if d.Person != "" && !m.Member {
 		return http.StatusForbidden, "this is " + d.PersonName + "'s phone: it shows their own apps and their own Finances, not the rest of the homelab"
+	}
+	if m.Own && (d.Person == "" || d.Kiosk) {
+		return http.StatusForbidden, "this is for a household member's own phone"
+	}
+	if m.Own && (!encrypted || d.Unencrypted) {
+		return http.StatusForbidden, "changes from a phone need the Tailscale (https) link; over the home Wi-Fi it can only look"
 	}
 	if m.Change && d.CanChange && !encrypted {
 		return http.StatusForbidden, "changes from a phone need the Tailscale (https) link; over the home Wi-Fi it can only look"

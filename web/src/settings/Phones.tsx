@@ -9,6 +9,8 @@ import { Row, Rows } from '../parts/Row';
 
 export interface PhonesActions {
   setCanChange: (id: string, can: boolean) => Promise<void>;
+  /** Gives it to someone in the household, or back to you (''). */
+  setPerson: (id: string, username: string) => Promise<void>;
   /** "" hides Finances from the phone, "card" shows only the money card (a wall screen), "view" shows them, "edit" lets it change them. */
   setFinances: (id: string, level: string) => Promise<void>;
   /** Ends its changes and Finances in hours from now; 0: until you change it. */
@@ -70,12 +72,18 @@ function Pairing({ p, wall, asked, done }: { p: app.PhonePairing; wall: boolean;
 /** It may do more than look (make changes, or see Finances beyond the money card): that is what can end. */
 const more = (p: companion.Phone) => p.canChange || p.finances === 'view' || p.finances === 'edit';
 
-export function Phones({ phones, on }: { phones: companion.Phone[]; on: PhonesActions }) {
+export function Phones({ phones, people = [], on }: { phones: companion.Phone[]; people?: people.Person[]; on: PhonesActions }) {
   const [name, setName] = useState('');
   const [canChange, setCanChange] = useState(false);
   const [finances, setFinances] = useState('');
   const [pairing, setPairing] = useState<app.PhonePairing | null>(null);
   const [wall, setWall] = useState(false);
+  // Yours to look or to change, or someone's own: their apps and their Finances, nothing else.
+  const pickMay = async (p: companion.Phone, v: string) => {
+    if (v.startsWith('@')) return on.setPerson(p.id, v.slice(1));
+    if (p.person) await on.setPerson(p.id, '');
+    await on.setCanChange(p.id, v === 'change');
+  };
   // A wall screen pairs to look only, without Finances, whatever is picked for a phone.
   const pair = async (screen: boolean) => {
     try { setWall(screen); setPairing(await on.pair(name || (screen ? 'Wall screen' : ''), screen ? false : canChange, screen ? '' : finances)); } catch { /* shown by app.ts */ }
@@ -91,9 +99,11 @@ export function Phones({ phones, on }: { phones: companion.Phone[]; on: PhonesAc
               {/* The same controls on every phone, in the same places: what it may do, Finances, for how long, Remove.
                   What they say isn't said again under the name; a phone without them says why it only looks. */}
               {!p.unencrypted && (
-                <select class="changepick" aria-label={`What ${p.name} may do`} value={p.canChange ? 'change' : 'look'} onChange={(e) => on.setCanChange(p.id, e.currentTarget.value === 'change')}>
+                <select class="changepick" aria-label={`What ${p.name} may do`} value={p.person ? '@' + p.person : p.canChange ? 'change' : 'look'} onChange={(e) => pickMay(p, e.currentTarget.value)}>
                   <option value="look">Looks only</option>
                   <option value="change">Can make changes</option>
+                  {p.person && !people.some((x) => x.username === p.person) && <option value={'@' + p.person}>{p.personName || p.person}’s own</option>}
+                  {people.map((x) => <option key={x.username} value={'@' + x.username}>{x.name.split(' ')[0]}’s own</option>)}
                 </select>
               )}
               {!p.unencrypted && <FinancesPick paired value={p.finances || ''} set={(level) => on.setFinances(p.id, level)} label={`Finances on ${p.name}`} />}
@@ -124,4 +134,4 @@ export function Phones({ phones, on }: { phones: companion.Phone[]; on: PhonesAc
   );
 }
 
-export const mountPhones = (el: Element, props: { phones: companion.Phone[]; on: PhonesActions }) => render(<Phones {...props} />, el);
+export const mountPhones = (el: Element, props: { phones: companion.Phone[]; people?: people.Person[]; on: PhonesActions }) => render(<Phones {...props} />, el);

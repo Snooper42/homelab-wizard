@@ -148,6 +148,9 @@ async function assertCleanLayout(page, opts = {}) {
   if (found.length) throw new Error(`layout (${await page.evaluate(() => `${innerWidth}×${innerHeight}`)}): ` + found.slice(0, 6).join('; ') + (found.length > 6 ? ` and ${found.length - 6} more` : ''));
 }
 
+const household = { status: { ...status, apps: [...status.apps, { id: 'pocket-id', name: 'Pocket ID', state: 'running', health: 'healthy', url: 'http://localhost:1411' }] },
+  people: [{ username: 'anna', name: 'Anna Smith', email: 'anna@example.com', apps: ['immich-server', 'vikunja'], shares: ['bills'], lockFinances: true }, { username: 'sam', name: 'Sam Smith' }],
+  phones: [{ id: 'p9', name: 'Anna’s phone', person: 'anna', personName: 'Anna Smith', paired: hoursAgo(300), lastSeen: hoursAgo(3) }], privateFinances: { anna: hoursAgo(28) } };
 const layoutScreens = [
   ['Home, a bubble open', 'status', async (page) => {
     // Scrolled to first, in a short window: a scroll under the resting mouse sends the bubble away, as it should.
@@ -280,6 +283,10 @@ const layoutScreens = [
   ...[['Home', 'status', '#statusSide'], ['Library', 'tidy', '#tidyMenu'], ['Finances', 'finances', '#finMenu'], ['Settings', 'settings', '#settingsNav']].map(([name, screen, menu]) => [`${name}, the sidebar customized`, screen, async (page) => { await page.waitForSelector(`${menu} button`, { timeout: 8000 }); await page.hover(`${menu} button`); await page.click('.sideeditbtn'); await page.waitForSelector('#sideEdit .siderow'); }]),
   ['Home, the sidebar on the right', 'status', async (page) => { await page.waitForSelector('#statusSide button', { timeout: 8000 }); await page.hover('#statusSide button'); await page.click('.sideeditbtn'); await page.click('#sideEditFoot [role=radio]:has-text("Right")'); await page.click('.sidedone'); }],
   ...['Automatic care', 'Alerts', 'Access', 'This Mac', 'Appearance', 'People', 'Devices', 'Library', 'Vaultwarden', 'Immich', 'Other apps'].map((name) => [`Settings › ${name}`, 'settings', async (page) => { await settingsPage(page, name); }]),
+  // The household: a row each, and a person's sheet, just added with their phone's code, and with only some apps.
+  ['Settings › People, a household', 'settings', async (page) => { await settingsPage(page, 'People'); await page.waitForSelector('#household', { timeout: 5000 }); }, { mock: household }],
+  ["Settings › People, a person's sheet", 'settings', async (page) => { await settingsPage(page, 'People'); await page.click('#household .boxrow:has-text("Anna")', { timeout: 5000 }); await page.waitForSelector('#personSheet'); }, { mock: household }],
+  ["Settings › People, a phone's code", 'settings', async (page) => { await settingsPage(page, 'People'); await page.click('#household .boxrow:has-text("Sam")', { timeout: 5000 }); await page.click('#personPair'); await page.waitForSelector('#personSheet .paircode img'); }, { mock: household }],
   // Every Library setting: Komga's and Kavita's optional keys beside Comic Vine's.
   ['Settings › Library, every setting', 'settings', async (page) => { await settingsPage(page, 'Library'); await page.click('#settingsAll'); await page.waitForSelector('#setting-KAVITA_API_KEY', { state: 'visible', timeout: 5000 }); await page.waitForSelector('#setting-KOMGA_API_KEY', { state: 'visible', timeout: 3000 }); }],
   // A disk getting full (the Settings handoff, PR 2): the same yellow on Storage's bars as on Setup's tile and Home.
@@ -556,6 +563,10 @@ const webLayoutScreens = [
   // An iPad or a laptop draws Finances as the desktop app does (its menu in the sidebar); a phone keeps the tabs.
   ...['Dashboard', 'Transactions'].map((t) => [`Finances › ${t}`, 'finances', async (page) => { await finTab(page, t, { timeout: 5000 }); await page.waitForTimeout(300); }, { phone: ['companion', 'finances', 'can-change'] }]),
   ...['Goals', 'Investments'].map((t) => [`Finances › ${t}`, 'finances', async (page) => { await finTab(page, t, { timeout: 5000 }); await page.waitForTimeout(300); }, { phone: ['companion', 'finances'] }]),
+  // A household member's own Homelab (web/src/phone/mine).
+  ["A member's Home, an app not working", 'status', async (page) => { await page.waitForSelector('#mineHome .mineapp.stuck', { timeout: 5000 }); }, { phone: ['companion', 'finances'], mock: { person: 'anna', mineApps: ['immich-server', 'jellyfin', 'mealie', 'vaultwarden', 'seerr'], stuck: ['mealie'] } }],
+  ["A member's Edit", 'status', async (page) => { await page.click('#mineHome button:has-text("Edit")', { timeout: 5000 }); await page.waitForSelector('#mineEditSheet .minerow'); }, { phone: ['companion', 'finances'], mock: { person: 'anna', mineApps: ['immich-server', 'jellyfin', 'mealie'] } }],
+  ["A member's Library", 'tidy', async (page) => { await page.waitForSelector('#mineLibrary .minecovers li', { timeout: 5000 }); }, { phone: ['companion', 'finances'], mock: { person: 'anna', mineApps: ['jellyfin'] } }],
 ];
 const webLayoutSmokes = webLayoutScreens.flatMap(([label, screen, go, extra]) => [[390, 844], [768, 1024], [820, 1180], [1180, 820]].map(([w, h]) => ({
   name: `Layout: the web page's ${label} at ${w}×${h}`, screen, phone: ['companion', 'can-change'], ...(extra || {}), run: async (page) => {

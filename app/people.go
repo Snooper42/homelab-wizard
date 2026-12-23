@@ -28,25 +28,15 @@ func (a *App) People() ([]people.Person, error) {
 // PersonAction adds someone (action "add", with email and the apps they
 // use; none means every household app), makes a new welcome page and
 // sign-in link ("welcome"), gives them a new password in Jellyfin and
-// Navidrome on a fresh welcome page ("password"), or turns their sign-in
-// off ("remove"), as homelab person does, sending its output as "cli:log"
-// events.
+// Navidrome on a fresh welcome page ("password"), turns their sign-in off
+// ("remove"), or changes the apps they use ("apps") or what of the
+// household's money their phone shows ("share": bills, subscriptions,
+// budgets, in apps' place), as homelab person does, sending its output as
+// "cli:log" events.
 func (a *App) PersonAction(action, name, email string, apps []string) error {
-	args := []string{"person", action, name}
-	switch action {
-	case "add":
-		if email != "" {
-			args = append(args, "--email", email)
-		}
-		if len(apps) > 0 {
-			args = append(args, "--apps", strings.Join(apps, ","))
-		}
-	case "welcome", "remove", "password":
-	default:
-		return fmt.Errorf("unknown action %q", action)
-	}
-	if action != "welcome" {
-		args = append(args, "--apply")
+	args, err := people.Args(action, name, email, apps)
+	if err != nil {
+		return err
 	}
 	if !a.install.TryLock() {
 		return errors.New("another install or setup step is running")

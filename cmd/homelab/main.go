@@ -123,7 +123,8 @@ Jobs (launchd on macOS, systemd user units on Linux, Task Scheduler on Windows):
 Phones:
   homelab phone pair [--name N]        a one-time code for a phone (--can-change: it may
                                        start, stop, restart, and back up; --finances
-                                       view|edit: it sees Finances, or changes them too)
+                                       view|edit: it sees Finances, or changes them too;
+                                       --person N alone: that person's own phone)
   homelab phone [list]                 the paired phones
   homelab phone allow|read-only <id>   let a phone make changes, or only look
   homelab phone finances <id> off|card|view|edit
