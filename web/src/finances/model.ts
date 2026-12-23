@@ -1,4 +1,4 @@
-import { ordered } from '../parts/sideOrder';
+import { ordered } from '../parts/ordered';
 import { rateOf, todayOf } from './today';
 import { allPayments, isoDay, type Lookup, owed, parseDay, payOn, perMonth, saving } from './money';
 

@@ -4,6 +4,7 @@
 // page on an iPad or in a browser keeps its own, for that device.
 import { useEffect, useState } from 'preact/hooks';
 import { asApp, narrowScreen } from '../core';
+import { ordered } from './ordered';
 
 export type SideSection = 'home' | 'library' | 'finances' | 'settings';
 
@@ -53,14 +54,6 @@ export function useSideKept() {
     watching.add(f);
     return () => { watching.delete(f); };
   }, []);
-}
-
-/** items in the order kept. One it doesn't name (new since) goes after the row it usually follows. */
-export function ordered<T>(items: T[], key: (it: T) => string, order: string[]): T[] {
-  const named = (it: T) => order.includes(key(it));
-  const out = items.filter(named).sort((a, b) => order.indexOf(key(a)) - order.indexOf(key(b)));
-  items.forEach((it, i) => { if (!named(it)) out.splice(i ? out.indexOf(items[i - 1]) + 1 : 0, 0, it); });
-  return out;
 }
 
 // What each screen's menu last drew, every row of it, for the editor.
