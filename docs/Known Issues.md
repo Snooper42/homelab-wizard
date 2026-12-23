@@ -70,8 +70,8 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0064 | Settings' sidebar corner, pinned search and Apps not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0067 | Update apps' rows not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0066 | Home's More… items doing nothing in the real Mac app | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0068 | Finances' eye on the web page: a bare *403 Forbidden* | Medium | MERGED |
-| ISSUE-0078 | Saving Finances through the proxy refused by CrowdSec (too_many_args) | High | MERGED |
+| ISSUE-0068 | Finances' eye on the web page: a bare *403 Forbidden* | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0078 | Saving Finances through the proxy refused by CrowdSec (too_many_args) | High | READY FOR MAC VERIFICATION |
 | ISSUE-0079 | Storage's split bar and Measure now not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0076 | Remove old containers' rows not yet seen against the real Mac's old containers | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0083 | Job panels opened onto a raw command log | Low | READY FOR MAC VERIFICATION |
@@ -89,10 +89,10 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0065 | Settings' General, This Mac, Appearance and the disk colours not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0057 | An app to add's new page not yet looked at in the real Mac app | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0059 | Free space with what macOS purges, and the Mac's memory in use, not yet read on the real Mac | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0061 | Library went black after a resize: what failed to draw not yet seen | Medium | MERGED |
+| ISSUE-0061 | Library went black after a resize: what failed to draw not yet seen | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0062 | Homelab Wizard's own memory: the smaller logos not yet measured on the real Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0056 | Setup's three stages and Worth doing not yet seen on the real Mac's steps | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | MERGED |
+| ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0084 | Library's Not set up, Folder not found, Hide and Games not yet seen against the real Mac's drive | Medium | MERGED |
 | ISSUE-0085 | Library Overview's covers not yet read from the real Mac's libraries | Low | MERGED |
 | ISSUE-0086 | Library's pages on one shell not yet seen in the real Mac app | Low | MERGED |
@@ -112,7 +112,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0099 | The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0124 | OrbStack stopped or stuck: the alert and the night's jobs, not yet tried on the real Mac | Medium | MERGED |
 | ISSUE-0123 | An export without passwords, tokens and keys, not yet read over with the real apps' tables | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0122 | A new Pocket ID's first account, and its way in with no passkey, not yet seen on the Mac | Medium | MERGED |
+| ISSUE-0122 | A new Pocket ID's first account, and its way in with no passkey, not yet seen on the Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0121 | Watching a container that isn't the homelab's, not yet tried on the real ones | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0120 | The web page's own lock (Face ID), and its sidebar, calculator and shortcuts, not yet tried on a real iPad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0119 | Alerts from the web page itself, on an iPad, an iPhone and a browser, not yet received on a real one | Medium | READY FOR MAC VERIFICATION |
@@ -756,7 +756,7 @@ The owner (Dec 23), minutes after installing Pocket ID: "I'm stuck in this loop 
 
 Pocket ID's red line, *your SQLite database is stored on a network-attached drive*, is how it takes the folder OrbStack shares with it. Its database had no copy of its own in the nightly backup, only its folder's; now it has one, checked.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** `homelab sso signin` prints a link with `/lc/` in it; opened in a private window, it shows your Pocket ID account without a passkey. The morning after, `ls ~/Homelab/recovery-staging/databases/pocket-id` lists a `.sqlite.gz` file of that night.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.70.5):** `homelab sso signin` prints a link with `/lc/` in it; opened in a private window, it shows your Pocket ID account without a passkey. The morning after, `ls ~/Homelab/recovery-staging/databases/pocket-id` lists a `.sqlite.gz` file of that night.
 
 ---
 
@@ -995,7 +995,7 @@ The owner's Library hand-off (PR 1): a library's page is titled with its name al
 
 The owner (Dec 20): the Finances eye said *the homelab's proxy blocked it (CrowdSec)*; `cscli alerts list` showed `protocol error: too_many_args` (kind `waf`) from `192.168.107.1`, OrbStack's address for the Mac itself. CrowdSec 1.8.3, which the compose's `:latest` pulls, drops a request with more fields than `SecArgumentsLimit` (1,000 by default) instead of passing on what it couldn't inspect; a save of Finances sends the whole plan in one JSON body, over 1,000 keys and values. `config/crowdsec/appsec-big-uploads.yaml` now raises the limit to 100,000 (`SetArgumentsLimit`), so such a body is inspected in full and let through; no rule is turned off. The nightly proxy test sends a 5,000-field JSON body through the real proxy: it reaches ntfy, with no `too_many_args` alert.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** run `./homelab restart crowdsec`, then click the eye in Finances: amounts hide, no error. Then `docker exec $(docker ps -qf name=crowdsec | head -1) cscli alerts list -l 5` lists no new `too_many_args`.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.65.0):** run `./homelab restart crowdsec`, then click the eye in Finances: amounts hide, no error. Then `docker exec $(docker ps -qf name=crowdsec | head -1) cscli alerts list -l 5` lists no new `too_many_args`.
 
 ---
 
@@ -1090,7 +1090,7 @@ The Settings handoff, PR 4: *Quiet hours* became a switch and two hour pickers w
 
 Reported by the owner (Dec 19, DEV-20): showing the amounts on Finances › Transactions failed with a red *403 Forbidden*, on the Windows app connected to the Mac and on the web page at the homelab's own address from any device. The web page read only the homelab's own JSON answers; a refusal in plain text (the homelab turning away what came from outside the home and the tailnet) or a page from the proxy in front of it (CrowdSec, Nginx Proxy Manager) left it a bare *Forbidden*. It now says whose refusal it was, as the computer's mirror has since #1223. Proved against a stand-in only (`app/preview/companion.mjs`, which fails on the code before this fix). The refusal itself is not fixed here: which one it is shows in the new message, and in `./homelab compose crowdsec exec crowdsec cscli alerts list --limit 10` right after it happens.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** on the web page at the homelab's address, open Finances › Transactions and click the eye. Either the amounts show, or the red message says who refused (for example *the homelab's proxy blocked it (CrowdSec)*); never a bare *Forbidden*. Paste that message and the `cscli alerts list` output back.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.63.2):** on the web page at the homelab's address, open Finances › Transactions and click the eye. Either the amounts show, or the red message says who refused (for example *the homelab's proxy blocked it (CrowdSec)*); never a bare *Forbidden*. Paste that message and the `cscli alerts list` output back.
 
 ---
 
@@ -1154,7 +1154,7 @@ The owner's Mac (Dec 19): a click on a column of Analytics' Apps table jumped th
 
 The owner's Mac (Dec 19): after moving around the app and resizing the window to half, Library showed its title and nothing under it, on every section, until the app was quit. The preview never failed so, at any width. No page had a guard: a part that throws while drawing leaves Preact's page half drawn for good. Every mount now draws through one (`web/src/parts/guard.tsx`): the part shows *Couldn’t show this* with **Try again** and **Copy details**, the rest of the app keeps working, and the next drawing (another section, Check again) tries again (`A page that fails to draw says so, and comes back`, which fails without it). The cause in Library itself is not yet known.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** if Library or any page shows *Couldn’t show this*, click **Copy details** and paste it back: that names the cause. **Try again** or ⌘R brings the page back without quitting.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.62.6):** if Library or any page shows *Couldn’t show this*, click **Copy details** and paste it back: that names the cause. **Try again** or ⌘R brings the page back without quitting.
 
 ---
 
@@ -1274,7 +1274,7 @@ DEV-10: a homelab with no app yet opens on the Welcome (five starter cards, Star
 
 Seen Dec 2026 (DEV-20): in the Windows app showing the Mac's homelab, Finances' show-amounts eye gave a bare *403 Forbidden*. The eye saves the whole Finances plan. Every refusal the Mac's companion makes on a paired computer carries its reason as JSON, which the app shows, so the bare status came from an answer without it: the companion's guard (a caller not at home or on the tailnet, plain text), or the proxy in front of it, whose CrowdSec AppSec check blocks a request it takes for an attack with its block page. The app now says which (`refusedWhy`, `TestARefusalSaysWho`). Not yet known: which one refused the eye.
 
-**Verify on the Windows PC (MERGED; the steps come once a release has it):** press the eye in Finances and note the message; on the Mac, list CrowdSec's recent alerts.
+**Verify on the Windows PC (READY FOR MAC VERIFICATION, from v0.60.8):** press the eye in Finances and note the message; on the Mac, list CrowdSec's recent alerts.
 
 ---
 
