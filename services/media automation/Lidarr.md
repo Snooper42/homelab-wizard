@@ -68,6 +68,7 @@ Navidrome sees new albums at its next hourly scan.
 
 - [Prowlarr](<Prowlarr.md>) adds and updates the indexers, using Lidarr's API key.
 - [qBittorrent](<qBittorrent.md>) is the download client: host `gluetun`, port `8082`.
+- [Decypharr](<Decypharr.md>), once installed, is its first download client: albums come from TorBox as real songs, and qBittorrent only takes what Decypharr can't. Library files both.
 - [Navidrome](<../media/Navidrome.md>) reads the same folder, read-only, at `/Volumes/Media/music` and scans it every hour; [Feishin](<../media/Feishin.md>) plays it from Navidrome.
 - `./homelab wire` adds Lidarr to Prowlarr and qBittorrent to Lidarr (category `music`). See [Prowlarr](<Prowlarr.md#connects-to>).
 - `.env`: `LIDARR_PORT`, `MEDIA_ROOT`, `DOWNLOADS_ROOT`, `PUID`, `PGID`, `TZ`.

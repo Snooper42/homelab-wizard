@@ -279,7 +279,14 @@ func answers(url string) error {
 // up waits until each app runs, is not starting, and its page answers.
 func (l *lab) up(as []realApp) {
 	l.t.Helper()
+	var waiting string
+	defer func() { // the wait gave up: the app's own log says why
+		if waiting != "" {
+			_, _ = l.try("logs", waiting)
+		}
+	}()
 	for _, a := range as {
+		waiting = a.id
 		waitFor(l.t, a.id+" up and answering", 10*time.Minute, func() error {
 			s, ok := l.status()[a.id]
 			switch {
@@ -295,6 +302,7 @@ func (l *lab) up(as []realApp) {
 			return answers(strings.TrimRight(s.URL, "/") + a.page)
 		})
 	}
+	waiting = ""
 }
 
 // url is an app's address on this machine.

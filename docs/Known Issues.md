@@ -117,6 +117,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0107 | Jellyfin installing itself from the Welcome, and a new Mac set up from zero, not yet seen on a real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0106 | An app's Store page: the install over its header, and Install for an app that runs | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0111 | The iPhone app's Home cards and hidden amounts, level with the Mac's, not yet seen on the real iPhone | Low | MERGED |
+| ISSUE-0115 | Lidarr's albums through TorBox, as real songs, not yet tried on the real Mac | Low | MERGED |
 | ISSUE-0114 | Update apps' simple list, and Apply new settings' own sheet, not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0112 | Update apps and Fix it while they run and once done, and Fix it's disk row, not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0110 | The sidebar customized in place, and on the right, not yet tried in the real Mac app | Low | READY FOR MAC VERIFICATION |
@@ -574,6 +575,12 @@ An install under way kept its bar in Install's corner, against the category and 
 The iPhone and iPad app is part of 1.0 (the owner, Dec 21), after a hold from Nov 29. Its three Status cards now say one line each, as the Mac's do: *All good*, *2 skipped* (Backups names them), and what's used of the drive; no squares, no bar. A card that can't be read says so, with *Copy Details*. A hidden amount reads `$•••` with its own currency's sign, and never a plus, a minus or a colour that says which way it went: some pages still showed one. **Update All Apps** and **Look for Problems** are a row per app, as the computer's sheets: *Update ready* then *Updated*, *Restart* then *Fixed*, and the command's own words under Details. Built and tested by CI's Mac only; there is no Swift compiler where it was written.
 
 **Verify on the iPhone (MERGED; the steps come once a release has it):** put the newest app on it (`./apple-client/scripts/update-phone.sh`). Status: each card is a title, a figure and one line. Finances with amounts hidden: every figure is `$•••`, with no + or − before it, on its home, Cash Flow, Reports and Transactions. Settings › Setup › Update All Apps: a row per app, and nothing changes until *Update Them*.
+
+## ISSUE-0115: Lidarr's albums through TorBox, as real songs, not yet tried on the real Mac
+
+The owner (Dec 22): connect the music and TorBox automation. Connect apps makes Decypharr Lidarr's first download client, qBittorrent second (`internal/wiring/decypharr.go`). Decypharr writes links by default, which Navidrome can't play; a grab sent with *Sequential Order* is downloaded instead (read in Decypharr v2.7's and v2.7.2's source, `pkg/server/qbit/http.go`), so only Lidarr's client has it on. The songs land in `downloads/music`, which Library files. Decypharr writes each song under its final name from the first byte, so the inbox asks it first which albums aren't finished (`internal/cli/mediacmd/media_inbox_decypharr.go`). Proved against fakes of both apps, never with a TorBox account.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** with Decypharr and Lidarr running, Home › More… › **Connect apps**: *Decypharr is the first download client for Lidarr*. In Lidarr, search one album you don't have and pick a release: Decypharr's page shows it, real songs (megabytes, not `.strm`) appear in `downloads/music`, and after a few minutes Library files the album into Music. Then grab one episode in Sonarr: it is still a small link.
 
 ## ISSUE-0114: Update apps' simple list, and Apply new settings' own sheet, not yet seen on the real Mac
 

@@ -4,7 +4,7 @@ version: 0.68.0
 
 # Decypharr
 
-Films and shows from TorBox, without filling the drive.
+Films, shows, and music from TorBox.
 
 <!-- BEGIN homelab:generated (./homelab docs rewrites this block) -->
 | | |
@@ -22,7 +22,9 @@ Films and shows from TorBox, without filling the drive.
 
 ## Purpose
 
-Films and shows from TorBox without filling the drive. Sonarr and Radarr send a grab to Decypharr as if it were qBittorrent; TorBox fetches it, and Decypharr leaves a small `.strm` link file where the download would have been. Sonarr and Radarr file the link into the library, and [Jellyfin](<../media/Jellyfin.md>) plays it straight from TorBox.
+Films, shows, and music from TorBox. Films and shows don't fill the drive: Sonarr and Radarr send a grab to Decypharr as if it were qBittorrent; TorBox fetches it, and Decypharr leaves a small `.strm` link file where the download would have been. Sonarr and Radarr file the link into the library, and [Jellyfin](<../media/Jellyfin.md>) plays it straight from TorBox.
+
+Music arrives as real songs, in `${DOWNLOADS_ROOT}/music`: [Lidarr](<Lidarr.md>) sends Decypharr its albums, and Library files them into Music, with Undo, like any download. [Navidrome](<../media/Navidrome.md>) can't play a link.
 
 It needs a paid TorBox plan.
 
@@ -32,9 +34,10 @@ It needs a paid TorBox plan.
 2. Install writes Decypharr's first settings file: link files on, written to `/downloads/strm`, nothing copied to the drive, and TorBox allowed to fetch releases it doesn't have ready yet.
 3. Sign in at its page with `DECYPHARR_API_TOKEN` as the password (⚙ Sign-in details shows it).
 4. Connect apps (`./homelab wire`) does the rest:
-   - Sonarr and Radarr get Decypharr as their first download client, ahead of qBittorrent, which only takes a torrent Decypharr can't.
+   - Sonarr, Radarr, and Lidarr get Decypharr as their first download client, ahead of qBittorrent, which only takes a torrent Decypharr can't.
    - Decypharr learns each app's address and key, which it signs them in with.
-   - Each app files the links itself, and never removes a finished grab from Decypharr.
+   - Lidarr's client has *Sequential Order* on, which Decypharr takes, for Lidarr's grabs alone, to mean download the songs instead of writing links. Leave it on.
+   - Sonarr and Radarr file the links themselves, and never remove a finished grab from Decypharr.
    - Bazarr leaves link files unopened.
    - Sonarr and Radarr keep wanting a link that is fetched again (they don't unmonitor what's deleted).
    - The address in the link files follows the household's, a domain or tailnet set up later included.
@@ -47,6 +50,12 @@ It needs a paid TorBox plan.
 - A filed link plays through Decypharr's entry for that release, so Sonarr and Radarr are set never to remove a finished grab from Decypharr.
 - The address in each link file is Decypharr's household address (`https://decypharr.<domain>`, or the tailnet address in Home mode), so it plays on every device that can reach the homelab.
 - The TorBox key and the sign-in token come from `.env` at every start. The settings file the install writes holds neither; Decypharr then keeps its own copy of the TorBox key in `config.json`, readable only by you.
+
+## Its music
+
+- Decypharr writes a song under its final name while it is still downloading, so before each sweep of the inbox the homelab asks it which albums aren't finished. Those wait where they are, as does the whole `music` folder while Decypharr is stopped or doesn't answer.
+- An album of several discs whose discs use the same file names (`CD1/01.flac`, `CD2/01.flac`) arrives with only one of each: Decypharr keeps one file per name. Pick a release with different names, or send that one to qBittorrent.
+- [DroppedNeedle](<DroppedNeedle.md>)'s requests don't come this way: it only knows slskd and Usenet. For TorBox, add the artist or album in Lidarr.
 
 ## Its links
 
@@ -62,6 +71,7 @@ Decypharr's page in the app has a **Links** card: how many play, how many TorBox
 |---|---|
 | Settings | `data/appdata/decypharr/config.json` (`/app/config.json`) |
 | Link files waiting to be filed | `${DOWNLOADS_ROOT}/strm` → `/downloads/strm` |
+| Albums waiting to be filed | `${DOWNLOADS_ROOT}/music` → `/downloads/music` |
 | Logs | `data/appdata/decypharr/logs/` |
 
 ## Backup
@@ -70,6 +80,7 @@ Its settings are in the nightly backup with the rest of `data/appdata`. The link
 
 ## Troubleshooting
 
+- **An album stays in downloads, *Decypharr couldn't finish it*.** Remove it on Decypharr's page and search again in Lidarr.
 - **A title plays in another language.** TorBox only has what was grabbed; block that release in Sonarr or Radarr (Activity › History › ✕ and blocklist) and search again.
 - **Playback stops after a month.** TorBox drops a file nobody has played for 30 days. The Sunday check finds it and has Sonarr or Radarr fetch it again; to do it sooner, search the episode or film in Sonarr or Radarr.
 - **Sonarr or Radarr says the download folder doesn't exist.** Plug in the media drive and connect apps again: it makes `${DOWNLOADS_ROOT}/sonarr` and `${DOWNLOADS_ROOT}/radarr`.
