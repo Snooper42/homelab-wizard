@@ -184,6 +184,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0256 | A month to swipe through on the phone, and tidier Budgets, Recurring and Library | Low | MERGED |
 | ISSUE-0257 | Transactions keeps up with years of history, and a clear first day | Low | MERGED |
 | ISSUE-0258 | A transaction added too soon could replace the whole history | High | MERGED |
+| ISSUE-ISSUE-0259 | An emblem for every brand that showed only its name | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -815,6 +816,14 @@ A transaction added before the list had been read, or while it couldn't be read,
 2. Open the app and press **N** straight away on Finances, add a small transaction, then look at Transactions: it is there, with all the others.
 
 **Receipt:** `ISSUE-0258: history whole: yes/no; one added at once joined the others: yes/no`
+
+## ISSUE-ISSUE-0259: An emblem for every brand that showed only its name
+
+Finances shows an emblem for each of the brands that had only their name until now, 463 of them: a plain shape in the
+brand's colours for what it's known for, or its initials in a badge. They're drawn for the app, not the companies' own
+artwork. A company whose logo is its short name (Gap, UBS, IHG) keeps it.
+
+On the Mac: **Finances › Transactions**, and **Finances › Bills & paychecks**. No row shows a long name squeezed into its circle.
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 
