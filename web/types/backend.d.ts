@@ -753,6 +753,12 @@ declare namespace finance {
     amount: number;
     spent: number;
   }
+  interface BudgetMove {
+    day: string;
+    from: string;
+    to: string;
+    amount: number;
+  }
   interface BudgetNow {
     category: string;
     per: string;
@@ -760,6 +766,7 @@ declare namespace finance {
     last: string;
     amount: number;
     rolled?: number;
+    moved?: number;
     spent: number;
     left: number;
     pace: number;
@@ -931,6 +938,19 @@ declare namespace finance {
     net: number;
     gross?: number;
   }
+  interface PayDue {
+    person: string;
+    due: string;
+    amount: number;
+  }
+  interface PayIn {
+    person: string;
+    due: string;
+    date: string;
+    amount: number;
+    planned: number;
+    transaction: string;
+  }
   interface Payday {
     date: string;
     people: string[];
@@ -1000,7 +1020,9 @@ declare namespace finance {
     collection?: finance.Collected[];
     categories?: finance.Category[];
     budgets?: finance.Budget[];
+    budgetMoves?: finance.BudgetMove[];
     goals?: finance.Goal[];
+    reports?: finance.SavedReport[];
     withdraw?: number;
     growth?: number;
     fireAccounts?: string[];
@@ -1043,6 +1065,14 @@ declare namespace finance {
     account?: string;
     tag?: string;
   }
+  interface SavedReport {
+    name: string;
+    stretch: string;
+    from?: string;
+    to?: string;
+    account?: string;
+    tag?: string;
+  }
   interface Schedule {
     every: string;
     start: string;
@@ -1075,6 +1105,7 @@ declare namespace finance {
     category?: string;
     note?: string;
     payment?: string;
+    pay?: string;
     notPlanned?: boolean;
     extra?: boolean;
     toBank?: string;
@@ -1099,6 +1130,8 @@ declare namespace finance {
     typed: string;
     start: Record<string, number>;
     since: finance.Past[];
+    payIn?: finance.PayIn[];
+    payDue?: finance.PayDue[];
     periods: finance.Period[];
     paydays: finance.Payday[];
     before?: finance.Payday[];
@@ -1292,6 +1325,8 @@ declare namespace library {
     name?: string;
     free: number;
     total: number;
+    fullOn?: string;
+    grew?: string;
   }
   interface TidyDriveChoice {
     root: string;

@@ -20,6 +20,7 @@ type event struct {
 	key     string
 	waiting bool
 	person  *Earner
+	arrived bool   // a paycheck in the ledger already: only its deductions are the plan's
 	why     string // a paycheck moved early: why
 	due     time.Time
 	pay     *Payment
@@ -51,6 +52,7 @@ func Project(p Plan, today time.Time, periods int) View {
 // typed in, up to today, moves that balance. One on or before that day is
 // in the balance already; one dated ahead counts once its day comes.
 func ProjectWith(p Plan, l Ledger, today time.Time, periods int) View {
+	l = mendLinks(l, p, func(Transaction) bool { return true })
 	loc := today.Location()
 	today = time.Date(today.Year(), today.Month(), today.Day(), 0, 0, 0, 0, loc)
 	pr := &projection{
@@ -95,7 +97,7 @@ func events(p Plan, checking string, start, today, end time.Time, bal map[string
 			if d.Before(start) {
 				continue
 			}
-			ev := event{was: d, key: "pay:" + e.ID + ":" + dateOf(d), person: e.On(d), why: why, due: due}
+			ev := event{was: d, key: payKey(e.ID, dateOf(d)), person: e.On(d), why: why, due: due}
 			add(ev)
 			if p.NotYet == dateOf(d) && !d.After(today) {
 				out[len(out)-1].waiting, out[len(out)-1].day = true, today

@@ -270,6 +270,29 @@ func (w Watched) Priced(day string, price float64) Watched {
 	return w
 }
 
+// Filled is w with the days Ghostfolio has its price for put in, its own
+// over any kept (a split puts every day before it right), oldest first.
+func (w Watched) Filled(days []Point) Watched {
+	by := map[string]float64{}
+	for _, list := range [][]Point{w.History, days} {
+		for _, p := range list {
+			if isDay(p.Date) && p.Amount > 0 && !math.IsInf(p.Amount, 0) {
+				by[p.Date] = p.Amount
+			}
+		}
+	}
+	h := make([]Point, 0, len(by))
+	for day, price := range by {
+		h = append(h, Point{Date: day, Amount: price})
+	}
+	sort.Slice(h, func(i, j int) bool { return h[i].Date < h[j].Date })
+	if len(h) > maxWatchedHistory {
+		h = h[len(h)-maxWatchedHistory:]
+	}
+	w.History = h
+	return w
+}
+
 // The most a followed ticker's words may take (N57): a phone allowed to
 // edit Finances sends them, and each read of the plan carries them.
 const (

@@ -97,8 +97,34 @@
 /* Sentence case under a figure, in Finances. */
 #finances .card-figurelabel { font-size:12px; letter-spacing:0; text-transform:none; }
 .fx-cominghead { margin:14px 0 2px; font-size:13px; font-weight:600; color:var(--muted); }
-.fx-missingdo { display:inline-flex; flex-wrap:wrap; gap:6px; }
-@media (max-width: 700px) { .fx-missing .alertlist li { flex-wrap:wrap; } .fx-missingdo { order:5; flex:1 1 100%; padding-left:42px; } }
+/* Recurring, on its day: who, how much and when; Skip and Add at the end, a thumb's size on a phone. */
+.fx-recurring { container-type:inline-size; }
+.fx-reclist { list-style:none; margin:0; padding:0; }
+.fx-reclist > li { display:flex; align-items:center; gap:8px; min-width:0; padding:4px 0; border-top:1px solid var(--line); }
+.fx-reclist > li:first-child { border-top:0; }
+.fx-reclist button.small { flex:none; justify-content:center; }
+.fx-recface { flex:1; min-width:0; display:flex; align-items:center; gap:12px; box-sizing:border-box; margin:0; padding:6px 4px; border:0; border-radius:8px; background:none; color:inherit; font:inherit; text-align:left; }
+button.fx-recface { cursor:pointer; }
+button.fx-recface:hover { background:var(--shade-025); }
+button.fx-recface:focus-visible { outline:2px solid var(--fin-accent); outline-offset:-2px; }
+@media (prefers-color-scheme: dark) { button.fx-recface:hover { background:var(--glow-04); } }
+@media (forced-colors: active) { button.fx-recface:focus-visible { outline-color:Highlight; } }
+.fx-recname { min-width:0; display:grid; gap:1px; }
+.fx-recname > * { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.fx-recname .muted { font-size:13px; }
+.fx-recface .fwho { width:32px; height:32px; }
+#finances .fx-recadd { background:var(--fin-accent); border-color:var(--fin-accent); color:var(--fin-accent-text); font-weight:600; }
+#finances .fx-recadd:hover { filter:brightness(1.06); color:var(--fin-accent-text); }
+#finances .fx-recadd:focus-visible { outline:2px solid var(--fin-accent); outline-offset:2px; }
+@media (forced-colors: active) { #finances .fx-recadd { forced-color-adjust:none; background:ButtonText; color:ButtonFace; } }
+.fx-recmore { margin-top:8px; }
+@container (max-width: 520px) {
+  .fx-reclist > li { padding:2px 0; gap:6px; }
+  #finances .fx-reclist > li > button.small, #finances .fx-reclist > li > .menuwrap > button.small { min-height:44px; min-width:56px; padding:0 12px; }
+  .fx-recface { padding:8px 0; gap:10px; }
+  .fx-reclist > li:has(.menuwrap) { flex-wrap:wrap; justify-content:flex-end; }
+  .fx-reclist > li:has(.menuwrap) .fx-recface { flex:1 0 100%; }
+}
 /* Nothing shown is linked to a planned payment: no column of dashes. */
 .fx-txnolinks .fx-rows .fx-txlinked { display:none !important; }
 @container fxtx (min-width: 760px) {
@@ -218,3 +244,39 @@ html:not(.kiosk) #finRoot .card .menuwrap { display:inline-block; }
 /* Whose pay: its pencil beside the name on a phone too, the words under the name breaking instead. */
 :is(#finRoot, #tidyRoot) .card.fx-widget.fx-person > .row { flex-wrap:nowrap; }
 .fx-person > .row > :first-child { min-width:0; }
+
+/* Reports kept by name, over what narrows one. */
+.fx-savedreports { align-items:center; }
+#finRoot .fx-savedreports .fx-pick { max-width:100%; overflow-wrap:anywhere; text-align:left; }
+.fx-savereport { display:inline-flex; flex-wrap:wrap; align-items:center; gap:6px; margin:0; }
+.fx-savereport input { font:inherit; font-size:13px; width:15em; max-width:100%; min-height:32px; padding:4px 10px; border:1px solid var(--line-strong); border-radius:8px; background:var(--panel); color:var(--text); }
+.fx-savereport input:focus { outline:2px solid var(--fin-accent); outline-offset:0; border-color:var(--fin-accent); }
+.fx-savedreports > .fx-sub { display:inline-flex; align-items:center; gap:8px; margin:0; }
+
+/* Investments set against a followed ticker: its line dashed, keyed beside its words. */
+.fx-line.beside { stroke:var(--muted); stroke-width:2; stroke-dasharray:2 5; }
+.fx-besidekey { display:inline-block; width:18px; margin-right:8px; border-top:2px dotted var(--muted); vertical-align:middle; }
+.fx-trendhead .fx-against { max-width:11em; margin-left:auto; }
+@media (max-width:640px) { .fx-trendhead:has(.fx-against) { gap:8px; } .fx-trendhead .fx-against { max-width:7.5em; } }
+
+/* A search, category or tag by month: twelve small bars, each a button. */
+.fx-txmonths { display:flex; align-items:flex-end; gap:4px; margin:4px 0 12px; }
+.fx-txmonths button { flex:1 1 0; min-width:0; max-width:56px; padding:0; border:0; background:none; color:var(--muted); font:inherit; font-size:11px; cursor:pointer; display:grid; gap:3px; }
+.fx-txmonthbar { height:40px; display:flex; align-items:flex-end; border-bottom:1px solid var(--line); }
+.fx-txmonthbar i { width:100%; border-radius:3px 3px 0 0; background:var(--accent); opacity:.45; }
+.fx-txmonths button:hover i, .fx-txmonths button[aria-pressed="true"] i { opacity:1; }
+.fx-txmonths button[aria-pressed="true"] { color:var(--text); font-weight:600; }
+.fx-txusual { padding-left:12px; display:grid; text-align:right; white-space:nowrap; }
+
+/* Under a budget gone over: cover it from another. In line with its name. */
+.fx-rows > li.fx-cover { border-top:0; padding-top:0; margin-top:-4px; padding-left:44px; }
+.fx-cover .menu { left:0; right:auto; }
+
+/* Quick add: what it is filed as, a tag to change, and the usual ones where the name says nothing. */
+.finform .fx-quickcats { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 4px; }
+.fx-txsortall { white-space:nowrap; }
+@media (max-width:640px) {
+  .finform label.field select, .finform label.field input:not([type=checkbox], [type=file]), .finform .moneyfield input { font-size:16px !important; }
+  .finform label.field select, .finform label.field > input:not([type=checkbox], [type=file]), .finform .moneyfield { min-height:44px; box-sizing:border-box; }
+}
+@media (max-width:640px) { .finform .fx-quickline .fx-cattagbtn, .finform .fx-quickcats button { min-height:44px; padding-inline:14px; } }

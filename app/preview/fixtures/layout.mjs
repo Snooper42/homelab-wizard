@@ -244,6 +244,7 @@ const layoutScreens = [
   ['The mirror › Settings › This Mac', 'settings', async (page) => { await settingsPage(page, 'This Mac'); await page.waitForSelector('#uninstallHostOnly', { timeout: 3000 }); }, { mock: mirrorMock }],
   ['The mirror › Home › Backups, moving', 'status', async (page) => { await toStatusPart(page, 'backups'); await page.click('#moveCard summary', { timeout: 5000 }); await page.waitForSelector('#moveHostOnly', { timeout: 5000 }); }, { mock: mirrorMock }],
   ['The mirror › Library', 'tidy', async (page) => { await page.waitForSelector('#tidyRoot .tidyneeds .hostonly', { timeout: 5000 }); }, { mock: mirrorMock }],
+  ['Library, the drive nearly full and what grew', 'tidy', async (page) => { await page.click('#tidyDrive button.tidyfull', { timeout: 5000 }); await page.waitForSelector('.tidygrew', { timeout: 5000 }); }, { mock: { tidy: { ...tidy, drive: { ...tidy.drive, fullOn: new Date(Date.now() + 20 * 864e5).toISOString().slice(0, 10), grew: 'TV +212 GB, Movies +88 GB, Music +3.1 GB' } } } }],
   ['Library › Needs a look, downloads Radarr or Sonarr read otherwise', 'tidy', async (page) => { await page.waitForSelector('#tidy .tidyneedslook li:has-text("Sonarr says")', { timeout: 5000 }); }, { mock: { tidy: arrNeeds } }],
   ['The web page › Library › Needs a look, downloads Radarr or Sonarr read otherwise', 'tidy', async (page) => { await page.waitForSelector('#tidy .tidyneedslook li:has-text("Sonarr says")', { timeout: 5000 }); }, { mock: { tidy: arrNeeds }, phone: ['companion', 'can-change'] }],
   ['The mirror › Library, with what is Mac-only in its lists', 'tidy', async (page) => { await page.waitForSelector('#tidy .tidyneedslook li', { timeout: 5000 }); }, { mock: mirrorTidyBusy }],
@@ -316,6 +317,8 @@ const layoutScreens = [
   // Folded, as a first visit draws them: Needs you, Today, Undo and Recently done on the front page; To do on Music.
   ['Library, found in every library', 'tidy', async (page) => { await page.fill('#tidyLibraries input[aria-label="Find in every library"]', 'e', { timeout: 5000 }); await page.waitForSelector('#tidy .tidyfound[aria-busy="false"] section', { timeout: 5000 }); }],
   ['Finances › Reports, any days', 'finances', async (page) => { await finTab(page, 'Reports'); await page.click('.fx-reportsum [role=radio]:text-is("Dates")', { timeout: 5000 }); await page.waitForSelector('.fx-reportdates', { timeout: 5000 }); }],
+  ['Finances › Reports, naming one to save', 'finances', async (page) => { await finTab(page, 'Reports'); await page.click('.fx-reportsum [role=radio]:text-is("This year")', { timeout: 5000 }); await page.click('.fx-savedreports button:text-is("Save report")', { timeout: 5000 }); await page.waitForSelector('.fx-savereport input', { timeout: 5000 }); }],
+  ['Finances › Budgets, covering one gone over', 'finances', async (page) => { await finTab(page, 'Budgets'); await page.click('.fx-cover button', { timeout: 5000 }); await page.waitForSelector('.fx-cover .menu', { timeout: 5000 }); }],
   ['Library, folded', 'tidy', async (page) => { await page.waitForSelector('#tidyNeeds .tidyfoldhead[aria-expanded="false"]', { timeout: 5000 }); }, { mock: { folded: true } }],
   ['Library › Movies, folded', 'tidy', async (page) => { await tidyTab(page, 'Movies'); await page.waitForSelector('#tidy .tidygenre', { timeout: 5000 }); }, { mock: { folded: true } }],
   ['Library › Movies, one genre', 'tidy', async (page) => { await tidyTab(page, 'Movies'); await page.selectOption('#tidy .tidygenre', 'genre:Drama', { timeout: 5000 }); await page.waitForTimeout(200); }],
@@ -384,7 +387,7 @@ const layoutScreens = [
   ['Finances › Transactions, filtered', 'finances', async (page) => { await finTab(page, 'Transactions'); await page.fill('.fx-txsearch', 'groceries'); await page.selectOption('.fx-txfilters select[aria-label="In or out"]', 'out'); await page.waitForSelector('.fx-txchip', { timeout: 5000 }); }],
   ['Finances › Transactions, a transfer to check', 'finances', async (page) => { await finTab(page, 'Transactions'); await page.click('.fx-tocheck button:text-is("Review")', { timeout: 5000 }); await page.waitForSelector('.fx-pairs li', { timeout: 5000 }); }, { mock: { ledger: { ...ledgerData, transactions: [...ledgerData.transactions,
     { id: 'o1', date: '2026-10-28', account: 'chk', amount: -500, payee: 'TRANSFER TO SAVINGS' }, { id: 'i1', date: '2026-10-29', account: 'sav', amount: 500, payee: 'TRANSFER FROM CHECKING' }] } } }],
-  ['Finances › Transactions, to review', 'finances', async (page) => { await finTab(page, 'Transactions'); await page.waitForSelector('.fx-review li', { timeout: 5000 }); await page.click('.fx-review li:has-text("Corner Bakery") .fx-cattagbtn'); await page.click('.fx-catmenu .fx-catopt:text-is("Eating out")'); await page.waitForSelector('.fx-review .fx-reviewed', { timeout: 5000 }); }, { mock: { ledger: reviewLedger } }],
+  ['Finances › Transactions, to review', 'finances', async (page) => { await finTab(page, 'Transactions'); await page.waitForSelector('.fx-review li', { timeout: 5000 }); await page.click('.fx-review li:has-text("Corner Bakery") .fx-cattagbtn'); await page.click('.fx-catmenu .fx-catopt:text-is("Groceries")'); await page.waitForSelector('.fx-review .fx-reviewed', { timeout: 5000 }); }, { mock: { ledger: reviewLedger } }],
   ...['Chase Checking', 'Chase Freedom'].map((name) => [`Finances › Accounts › ${name}`, 'finances', async (page) => { await finTab(page, 'Accounts'); await page.click(`#finRoot .fx-accounts li:has(strong:text-is("${name}")) .rowopen`, { timeout: 5000 }); await page.waitForSelector('#finRoot .fx-register', { timeout: 5000 }); }]),
   ['Settings', 'settings', async (page) => { await page.waitForSelector('#settingsNav', { timeout: 5000 }); }],
   // The owner, Dec 1: × beside each yellow pill on Home, and Apply with × on an app's page.
@@ -506,7 +509,8 @@ const layoutSmokes = layoutScreens.flatMap(([label, screen, go, extra]) => [[128
     if (process.env.SMOKE_SHOTS) await page.setViewportSize({ width: w, height: Math.max(h, await page.evaluate(() => document.querySelector('main').scrollHeight + 60)) });
   } })));
 // Where a screen may break a rule on purpose, and why.
-const layoutAllow = {};
+// The menu floats over what is under it, past the card's end when its row is the last but one.
+const layoutAllow = { 'Finances › Budgets, covering one gone over': { allow: ['.fx-cover .menu'] } };
 const webLayoutScreens = [
   ['All apps, its stacks', 'status', toStacks, { mock: withOwnStack }],
   ['New stack', 'status', async (page) => { await newStack(page); await page.fill('#stackName', 'Cloud'); await page.check('#stackSheet input[data-app="nextcloud"]'); }],

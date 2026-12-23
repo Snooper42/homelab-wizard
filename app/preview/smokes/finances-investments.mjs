@@ -173,6 +173,49 @@ export const financesInvestmentsSmokes = [
     const month = await page.textContent('.fx-investfigs > div:has(.fx-caption:text-is("This month"))');
     if (!month.includes('Put in $600') || month.includes('%')) throw new Error(`This month: ${month}`);
   } })),
+  // Set against a followed ticker: the same money in it, deposits and all, where what was put in is known; else only how the
+  // ticker did. One with no prices that far back says so; nothing is said once it's set back.
+  ...[['on the computer', undefined], ['on a phone', ['companion', 'finances']]].map(([where, phone]) => ({ name: `Finances: Investments set against a followed ticker, ${where}`, screen: 'finances', ...(phone ? { phone } : {}),
+    mock: { finances: { ...finances, plan: { ...finances.plan, accounts: finances.plan.accounts.map((a) => (a.id === 'k401' ? { ...a, paidIn: [{ date: '2026-09-01', amount: 25000 }, { date: '2026-10-15', amount: 25600 }] } : a)),
+      watch: [{ symbol: 'VOO', name: 'Vanguard S&P 500 ETF', dataSource: 'YAHOO', currency: 'USD', since: '2026-10-30', from: 120, price: 120, history: Array.from({ length: 43 }, (_, i) => new Date(Date.UTC(2026, 8, 18 + i)).toISOString().slice(0, 10)).map((date) => ({ date, amount: date < '2026-10-15' ? 100 : 120 })) },
+        { symbol: 'GLBX', dataSource: 'YAHOO', currency: 'USD', since: '2026-10-29', from: 45, price: 48, history: [{ date: '2026-10-29', amount: 45 }, { date: '2026-10-30', amount: 48 }] },
+        { symbol: 'EUX', dataSource: 'YAHOO', currency: 'EUR', since: '2026-10-29', from: 45, price: 48, history: [{ date: '2026-10-30', amount: 48 }] }] } } }, run: async (page) => {
+    if (phone) await page.setViewportSize({ width: 390, height: 844 });
+    await finTab(page, 'Investments', { timeout: 5000 });
+    await page.click('#finRoot .fx-trendhead [role=radio]:text-is("1M")', { timeout: 5000 });
+    const pick = '#finRoot .fx-trendhead select[aria-label="Compare with"]', says = '#finRoot .fx-beside';
+    const offered = await page.$$eval(pick + ' option', (o) => o.map((x) => x.textContent));
+    if (offered.join() !== 'Compare,S&P 500 (VOO),GLBX') throw new Error('offered: ' + offered);
+    if (await page.$(says + ', #finRoot .fx-line.beside')) throw new Error('compared before it was asked');
+    await page.selectOption(pick, 'VOO');
+    await page.waitForFunction((s) => document.querySelector(s)?.textContent === 'VOO +20.0% over the same days', says, { timeout: 3000 });
+    if (await page.$('#finRoot .fx-line.beside')) throw new Error('a line drawn with what was put in unknown');
+    await page.click('#finRoot .fx-pick[data-account="k401"]');
+    await page.waitForSelector('#finRoot .fx-line.beside', { timeout: 3000 });
+    // Worth the same on the first day, up 20%, and the 600 put in on the day it had risen already.
+    const n = (s) => Number(s.replace(/[^0-9]/g, ''));
+    const label = await page.getAttribute('#finRoot .fx-trend figure', 'aria-label'), end = Number(label.match(/to \$([\d,.]+) today/)[1].replace(/,/g, ''));
+    const by = (await page.textContent('.fx-trendby')).split('since')[0], start = end - n(by) * (/−/.test(by) ? -1 : 1);
+    const [, same, apart, way] = (await page.textContent(says)).match(/In VOO (.*?) · You’re (.*?) (ahead|behind)$/) || [];
+    if (Math.abs(n(same) - (start * 1.2 + 600)) > 2 || Math.abs(n(apart) - Math.abs(end - n(same))) > 2 || way !== (end < n(same) ? 'behind' : 'ahead')) throw new Error(`${start} to ${end}: ${await page.textContent(says)}`);
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    if (over > 0) throw new Error(`the page scrolls sideways by ${over}`);
+    await page.selectOption(pick, 'GLBX');
+    await page.waitForFunction((s) => /^No GLBX prices back to .* yet$/.test(document.querySelector(s)?.textContent), says, { timeout: 3000 });
+    if (await page.$('#finRoot .fx-line.beside')) throw new Error('a line drawn without its prices');
+    await page.selectOption(pick, '');
+    await page.waitForFunction((s) => !document.querySelector(s), says, { timeout: 3000 });
+    await page.selectOption(pick, 'VOO');
+    await page.waitForSelector('#finRoot .fx-line.beside', { timeout: 3000 });
+  } })),
+  // Nothing followed yet: the S&P 500 is offered, and picking it follows VOO.
+  { name: 'Finances: Investments offers the S&P 500 to compare with', screen: 'finances', mock: { status: runningToo('ghostfolio'), quotes: { VOO: 556.25 } }, run: async (page) => {
+    await finTab(page, 'Investments', { timeout: 5000 });
+    await page.selectOption('#finRoot select[aria-label="Compare with"]', { label: 'S&P 500 (VOO)' }, { timeout: 5000 });
+    await page.waitForSelector('#finRoot .fx-beside:has-text("No VOO prices back to")', { timeout: 3000 });
+    const followed = await page.evaluate(() => window.__MOCK.followed);
+    if (String(followed) !== 'VOO') throw new Error('followed: ' + followed);
+  } },
   // The Watchlist: tickers followed without owning them, priced at each read, never in the worth.
   // Follow a ticker looks one up and follows it; Unfollow takes it off; one Ghostfolio has no price for says so.
   { name: 'Finances: the Watchlist follows a ticker, says its change since, and unfollows', screen: 'finances', mock: { status: runningToo('ghostfolio'), quotes: { VOO: 556.25 },

@@ -140,6 +140,13 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0220 | Library's New row, search, picture sizes and videos that won't open, not yet seen on the real drive | Low | MERGED |
 | ISSUE-0221 | Investments: money put in told from gain, not yet seen on the real accounts | Low | MERGED |
 | ISSUE-0222 | Library's Not watched, not yet seen with the real Jellyfin | Low | MERGED |
+| ISSUE-0223 | Finances' saved reports, not yet seen on the real plan | Low | MERGED |
+| ISSUE-0224 | Investments set against the market, not yet seen with the real Ghostfolio | Low | MERGED |
+| ISSUE-0225 | Library's drive saying when it fills, not yet seen on the real drive | Low | MERGED |
+| ISSUE-0226 | One shop by month, a budget covered from another, and a charge that came twice, not yet seen on the real plan | Low | MERGED |
+| ISSUE-0227 | Recurring transactions added or skipped with a tap, and saving after a payment lost its ID, not yet seen on the real plan | Low | MERGED |
+| ISSUE-0228 | Transactions file themselves | Low | MERGED |
+| ISSUE-0229 | A paycheck typed into Transactions was counted twice | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -303,6 +310,83 @@ Tested with a stand-in for Jellyfin only.
 
 Receipt: `ISSUE-0222: Not watched offered yes/no, biggest first yes/no, a watched film in it: ___`
 
+## ISSUE-0223: Finances' saved reports, not yet seen on the real plan
+
+**On the Mac**, once a release has it:
+
+1. Finances › Reports. Pick **This year** and one account, then **Save report**, type a name, and press Return.
+2. Pick another page, come back to Reports, and click the name: the same stretch and account are on.
+3. Open Reports on your phone: the name is there too.
+
+Receipt: `ISSUE-0223: saved and opened again yes/no, on the phone yes/no`
+
+## ISSUE-0224: Investments set against the market, not yet seen with the real Ghostfolio
+
+Tested with a stand-in for Ghostfolio only; the address and its answer were read from Ghostfolio's own source.
+
+**On the Mac**, once a release has it, with Ghostfolio running:
+
+1. Finances › Investments, pick **1M**, and in *Compare* pick **S&P 500 (VOO)**. VOO goes on the Watchlist.
+2. If it says there are no VOO prices that far back, press **Sync now** a few minutes later: Ghostfolio gathers them the first time.
+3. It says how VOO did over the same days. Once what you put in is known for the whole range, it says what the same money in VOO would be, with a dashed line.
+
+Receipt: `ISSUE-0224: compared yes/no, what it said: ___`
+
+## ISSUE-0225: Library's drive saying when it fills, not yet seen on the real drive
+
+**On the Mac**, once a release has it and the watchdog has run for a week:
+
+1. Library › Overview, the drive. If it's filling, it says *Full around* a month (or a day, in yellow, when it's under a month off). A drive that isn't filling, or is over a year from full, says nothing.
+2. Click it: what grew most this week shows under it.
+
+Receipt: `ISSUE-0225: Full around ___, This week: ___`
+
+## ISSUE-0226: One shop by month, a budget covered from another, and a charge that came twice, not yet seen on the real plan
+
+**On the Mac**, once a release has it:
+
+1. Finances › Transactions: search a shop you use every month. Small bars show what it came to each month; click one, and only that month is listed.
+2. Finances › Budgets: one gone over has **Cover … from**. Pick another: the first is no longer over, the other has that much less left. **Undo** puts both back.
+3. Dashboard › *Worth a look*: anything that says *Charged twice?* is two of the same charge a day apart at most.
+
+Receipt: `ISSUE-0226: bars right yes/no, covered and undone yes/no, Charged twice said of: ___ (right yes/no)`
+
+## ISSUE-0227: Recurring transactions added or skipped with a tap, and saving after a payment lost its ID, not yet seen on the real plan
+
+Tested with a made-up household only. On the phone and the Mac, with the release that has it:
+
+1. Open Finances on the phone. **Recurring** is the first card: each bill, subscription and transfer whose day came in the last two weeks and isn't in Transactions yet.
+2. Press **Add** on Apple Savings (or any transfer). It goes from the list, and Transactions has it on its day, between the two accounts. No red message.
+3. Press **Skip** on one: nothing is added, and it isn't asked about again. **Undo** on the note brings it back.
+4. Tap the name of a bill that came to another amount: the form opens filled in, on the amount. Change it and save.
+5. Add an ordinary transaction by hand: it saves.
+
+Receipt: `ISSUE-0227: Add worked on ___, Skip stayed gone yes/no, changed amount saved yes/no, by hand saved yes/no, red message: ___`
+
+## ISSUE-0228: Transactions file themselves
+
+Tested with a made-up household only. On the phone and the Mac, with the release that has it:
+
+1. Press **Add** and type `Chipotle`: its logo shows, and the tag under the amount says **Eating out**. Type `Shell` over it: **Gas**.
+2. Type a restaurant near you the app can't know by name, such as one with *Grill*, *Pizza* or *Cafe* in it: **Eating out** again.
+3. Type a name that says nothing, such as a friend's: a few categories show under it. Tap one and save. Add the same name again: it has that category already.
+4. Open **Transactions**. If some older ones have no category, **Sort** and a number is beside the search: press it, look them over, and press **Undo** if they're wrong.
+
+Receipt: `ISSUE-0228: Chipotle filed as ___, local place ___ filed as ___, name asked once yes/no, Sort did ___ of ___ right, wrong ones: ___`
+
+## ISSUE-0229: A paycheck typed into Transactions was counted twice
+
+**What was wrong.** A paycheck typed into Transactions was added to the account, and the plan's own paycheck for that payday was added too, so checking read too high until its balance was typed in again. Recurring listed bills and transfers but no paychecks.
+
+**What changed.** A paycheck in Transactions takes its payday's place, so it counts once: money into the person's account within 4 days of the payday, for the same amount, or called a paycheck and for about as much. Its deductions, like a 401(k), still go where they go. A payday with none in Transactions is in Recurring for two weeks, with **Add** and **Skip**. Skip only stops it asking: the plan counts the paycheck as before.
+
+**Check on the Mac.** In Finances, after a payday that is not in Transactions yet:
+
+1. Note *Checking now* on the Dashboard. In **Recurring**, press **Add** beside the paycheck. *Checking now* stays the same, and the paycheck is in Transactions once.
+2. Press **Undo**. The paycheck is back in Recurring, and *Checking now* has not moved.
+
+Receipt: `ISSUE-0229: Checking now before ___ after ___, paycheck in Transactions once: yes/no`
+
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 
 **On the Mac**, once a release has it:
@@ -345,7 +429,7 @@ Receipt: `ISSUE-0208: step 1 ended with ___, moves.tsv still there yes/no, undo 
 Tested with a made-up household only. To check on the Mac, with the release that has it:
 
 1. Open Finances › Investments and click one account, then a second: the line, the figure and the positions follow the ones picked. *All accounts* brings them all back.
-2. If the Dashboard has *Bills not seen yet*, press **Skip** on one, then **Undo**: it goes, then comes back.
+2. If the Dashboard has *Recurring*, press **Skip** on one, then **Undo**: it goes, then comes back.
 3. Open Finances › Goals: each goal with a day says *On track* or *Behind*, and *Financial independence* has a year.
 4. Open Finances on the phone, then Transactions: the list starts under the month's three figures, and **Filters** opens the pop-ups.
 

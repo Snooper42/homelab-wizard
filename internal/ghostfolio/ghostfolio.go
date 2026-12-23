@@ -19,6 +19,9 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
+
+	"github.com/Snooper42/homelab-wizard/internal/finance"
 )
 
 // Base is Ghostfolio's API on this machine, at its port.
@@ -169,22 +172,41 @@ func (g Session) Call(ctx context.Context, method, path string, body, v any) err
 // quote is today's price of a symbol, as Ghostfolio's data provider
 // gives it (/symbols since 2.x, /symbol before), in its currency.
 func (g Session) quote(ctx context.Context, dataSource, symbol string) (price float64, currency string, ok bool) {
+	price, currency, _, ok = g.quoteBack(ctx, dataSource, symbol, 0)
+	return price, currency, ok
+}
+
+// quoteBack is quote, and the price on each of the days before it that
+// Ghostfolio has kept one for, as far back as asked.
+func (g Session) quoteBack(ctx context.Context, dataSource, symbol string, days int) (price float64, currency string, back []finance.Point, ok bool) {
 	var got struct {
 		Currency    string `json:"currency"`
 		MarketPrice num    `json:"marketPrice"`
+		History     []struct {
+			Date  string `json:"date"`
+			Value num    `json:"value"`
+		} `json:"historicalData"`
 	}
 	path, ok := symbolPath(dataSource, symbol)
 	if !ok {
-		return 0, "", false
+		return 0, "", nil, false
+	}
+	if days > 0 {
+		path += "?includeHistoricalData=" + strconv.Itoa(days)
 	}
 	err := g.Read(ctx, "/symbols"+path, &got)
 	if errors.As(err, new(missing)) {
 		err = g.Read(ctx, "/symbol"+path, &got)
 	}
 	if err != nil || float64(got.MarketPrice) <= 0 {
-		return 0, "", false
+		return 0, "", nil, false
 	}
-	return float64(got.MarketPrice), strings.ToUpper(strings.TrimSpace(got.Currency)), true
+	for _, p := range got.History {
+		if len(p.Date) >= len(time.DateOnly) {
+			back = append(back, finance.Point{Date: p.Date[:len(time.DateOnly)], Amount: float64(p.Value)})
+		}
+	}
+	return float64(got.MarketPrice), strings.ToUpper(strings.TrimSpace(got.Currency)), back, true
 }
 
 // symbolPath is "/<dataSource>/<symbol>" for Ghostfolio's addresses of a

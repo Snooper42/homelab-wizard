@@ -96,9 +96,10 @@ export const financesTransactionsSmokes = [
       if (await page.locator(`#finSheet ${sel}`).count()) throw new Error(`${sel} shows before More details`);
     }
     await page.keyboard.type('Costco');
-    const line = page.locator('#finSheet .fx-quickline > span').first();
+    const line = page.locator('#finSheet .fx-quickline > span:not(.fx-catpick)').first(), filed = page.locator('#finSheet .fx-quickline .fx-cattagbtn');
     const acct = await page.evaluate((id) => window.__MOCK.finances.plan.accounts.find((a) => a.id === id).name, costco.account);
-    if ((await line.textContent()) !== `${costco.category} · ${acct} · Today`) throw new Error('the line says ' + (await line.textContent()));
+    if (!(await filed.textContent()).startsWith(costco.category)) throw new Error('filed as ' + (await filed.textContent()));
+    if ((await line.textContent()) !== `${acct} · Today`) throw new Error('the line says ' + (await line.textContent()));
     await page.keyboard.press('Tab');
     await page.keyboard.type('12.50');
     await page.keyboard.press('Enter');
@@ -107,6 +108,76 @@ export const financesTransactionsSmokes = [
     const today = await page.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
     const want = { payee: 'Costco', amount: -12.5, category: costco.category, account: costco.account, date: today };
     for (const [k, v] of Object.entries(want)) if (t[k] !== v) throw new Error(`${k}: ${t[k]}, not ${v}`);
+  } },
+  // Filed by itself as it is typed, on the phone too: a chain, a local place by its words; one that says nothing is one tap, then known.
+  ...[false, true].map((phone) => ({ name: `Finances: a new transaction files itself${phone ? ', on the phone' : ''}`, screen: 'finances', phone: phone ? ['companion', 'finances', 'can-change'] : undefined, run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    const tag = page.locator('#finSheet .fx-quickline .fx-cattagbtn'), chips = page.locator('#finSheet .fx-quickcats button');
+    const open = async (who) => {
+      if (phone) await page.click('#finRoot .fx-addsplit > .btn');
+      else await finAdd(page, 'Add a transaction');
+      await page.waitForSelector('#finSheet .fx-quickline', { timeout: 5000 });
+      if (who) await page.fill('#finSheet label:has-text("Paid to") input', who);
+    };
+    const kept = async (how) => {
+      await page.fill('#finSheet label:has-text("Amount") input', '12.50');
+      await page.waitForTimeout(100);
+      if (phone && how) await page.screenshot({ path: `${process.env.SMOKE_SHOTS || '/tmp'}/filed-${how}-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
+      await page.click('#finSheet button[type=submit]');
+      await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+      return page.evaluate(() => window.__MOCK.ledgerSaved.at(-1).transactions.at(-1).category);
+    };
+    await open('');
+    if (await chips.count()) throw new Error('categories offered before a name');
+    for (const [who, want] of [['Chipotle', 'Eating out'], ['Shell', 'Gas'], ["Luigi's Pizzeria", 'Eating out']]) {
+      await page.fill('#finSheet label:has-text("Paid to") input', who);
+      if (!(await tag.textContent()).startsWith(want)) throw new Error(`${who} is filed as ${await tag.textContent()}`);
+    }
+    if (await chips.count()) throw new Error('categories offered for a place it knows');
+    // Under 16px, an iPhone zooms the page in when a field is tapped.
+    if (phone) {
+      // Come to rest first: it slides in at 98% of its size, and a 44px field measures 43 on the way.
+      await page.evaluate(() => Promise.all(document.getElementById('finSheet').getAnimations().map((x) => x.finished)));
+      const small = await page.$$eval('#finSheet .finform label.field input', (xs) => xs.filter((x) => parseFloat(getComputedStyle(x).fontSize) < 16 || (x.closest('.moneyfield') || x).getBoundingClientRect().height < 44).length);
+      if (small) throw new Error(`${small} fields too small to tap`);
+    }
+    if ((await kept('known')) !== 'Eating out') throw new Error('kept in another');
+    // Nothing says what Sam is: the usual ones wait, one tap, and Sam is known from then on.
+    await open('Sam');
+    await page.locator('#finSheet label:has-text("Paid to") input').blur();
+    await chips.first().waitFor({ timeout: 3000 });
+    if ((await chips.count()) > 4) throw new Error('too many offered');
+    if (phone) await page.screenshot({ path: `${process.env.SMOKE_SHOTS || '/tmp'}/filed-unknown-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
+    const picked = (await chips.first().textContent()).trim();
+    await chips.first().click();
+    if (await chips.count()) throw new Error('still asked once picked');
+    if ((await kept()) !== picked) throw new Error('not kept as picked');
+    await open('sam');
+    if (!(await tag.textContent()).startsWith(picked)) throw new Error('Sam is asked about again');
+    // Changed on its tag, the pick stays whatever is typed after.
+    await tag.click();
+    await page.fill('.fx-catmenu input', 'Travel');
+    await page.click('.fx-catmenu .fx-catopt:text-is("Travel")');
+    if (await page.locator('#finSheet').isHidden()) throw new Error('picking a category closed the form');
+    await page.fill('#finSheet label:has-text("Paid to") input', 'Chipotle');
+    if ((await kept()) !== 'Travel') throw new Error('the one picked was argued with');
+  } })),
+  // The ones in already: Sort takes those that say what they are, and Undo puts them back; a bank's, just in, sort themselves.
+  { name: 'Finances: Sort files the uncategorized ones, with Undo, and a bank’s file themselves', screen: 'finances', mock: { ledger: { rev: 'r1', transactions: [
+    { id: 'a', date: '2026-10-28', account: 'chk', amount: -11, payee: 'Chipotle' }, { id: 'b', date: '2026-10-28', account: 'chk', amount: -40, payee: 'Shell' }, { id: 'c', date: '2026-10-27', account: 'chk', amount: -5, payee: 'Sam' },
+    { id: 'd', date: '2026-10-29', account: 'chk', amount: -30, payee: 'Oak Street Dental', bank: 'x1', review: true }, { id: 'e', date: '2026-10-29', account: 'chk', amount: -3, payee: 'Zelle', bank: 'x2', review: true }] } }, run: async (page) => {
+    const cats = () => page.evaluate(() => window.__MOCK.ledger.transactions.map((t) => `${t.id}:${t.category || ''}`).sort().join(' '));
+    await page.waitForFunction(() => window.__MOCK.ledgerSaved?.length === 1, null, { timeout: 5000 }).catch(() => { throw new Error('the bank’s were not filed'); });
+    if ((await cats()) !== 'a: b: c: d:Health e:') throw new Error('by itself: ' + await cats());
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.click('.fx-txsortall:text-is("Sort 2")');
+    await page.waitForFunction(() => window.__MOCK.ledgerSaved.length === 2, null, { timeout: 5000 });
+    if ((await cats()) !== 'a:Eating out b:Gas c: d:Health e:') throw new Error('sorted: ' + await cats());
+    await page.waitForSelector('.fx-txsortall', { state: 'detached', timeout: 3000 });
+    await page.click('button:text-is("Undo")');
+    await page.waitForFunction(() => window.__MOCK.ledgerSaved.length === 3, null, { timeout: 5000 });
+    if ((await cats()) !== 'a: b: c: d:Health e:') throw new Error('undone: ' + await cats());
+    await page.waitForSelector('.fx-txsortall:text-is("Sort 2")', { timeout: 3000 });
   } },
   { name: 'Finances: More details opens the rest, and a transaction opened to edit shows it all', screen: 'finances', run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });
@@ -596,11 +667,15 @@ export const financesTransactionsSmokes = [
   // ones not listed too, and Undo puts them back.
   { name: 'Finances: the Dashboard reviews with a typed category, and All look right takes all five', screen: 'finances', mock: { ledger: reviewLedger }, run: async (page) => {
     await page.waitForSelector('.fx-dash .fx-review h2:text-is("5 to review")', { timeout: 5000 });
+    // The bakery files itself, and still waits to be looked over.
+    await page.waitForFunction(() => window.__MOCK.ledgerSaved?.length === 1, null, { timeout: 5000 });
+    const own = await page.evaluate(() => window.__MOCK.ledgerSaved[0].transactions.filter((t) => t.review).map((t) => t.category || ''));
+    if (own.join() !== 'Groceries,Eating out,Groceries,,') throw new Error('filed by themselves: ' + own);
     await page.click('.fx-dash .fx-review li:has-text("Venmo Sam") .fx-cattagbtn');
     await page.keyboard.type('refu');
     if (JSON.stringify(await page.locator('.fx-catmenu .fx-catopt').allTextContents()) !== '["Refunds"]') throw new Error('the search does not narrow the categories');
     await page.keyboard.press('Enter');
-    await page.waitForFunction(() => window.__MOCK.ledgerSaved?.length === 1, null, { timeout: 5000 });
+    await page.waitForFunction(() => window.__MOCK.ledgerSaved?.length === 2, null, { timeout: 5000 });
     let txs = await page.evaluate(() => window.__MOCK.ledgerSaved.at(-1).transactions);
     const venmo = txs.find((t) => t.payee === 'Venmo Sam');
     if (venmo.review || venmo.category !== 'Refunds') throw new Error(`the typed category saved ${JSON.stringify(venmo)}`);
@@ -817,7 +892,7 @@ export const financesTransactionsSmokes = [
     await finMore(page); // the rest of a new one is behind More details (quick add)
     // A planned payment fills in what is still empty.
     await page.selectOption('#finSheet label:has-text("Pays a planned payment") select', 'netflix');
-    if ((await page.inputValue('#finSheet label:has-text("Paid to") input')) !== 'Netflix' || (await page.inputValue('#finSheet label:has-text("Amount") input')) !== '15.49' || (await page.inputValue('#finSheet label:has-text("Category") input')) !== 'Subscriptions') throw new Error('the planned payment did not fill the form');
+    if ((await page.inputValue('#finSheet label:has-text("Paid to") input')) !== 'Netflix' || (await page.inputValue('#finSheet label:has-text("Amount") input')) !== '15.49' || (await page.inputValue('#finSheet label:has-text("Category") input')) !== 'Streaming and music') throw new Error('the planned payment did not fill the form: ' + (await page.inputValue('#finSheet label:has-text("Category") input')));
     await page.waitForSelector('#finSheet .formhead .fmark.logo', { timeout: 5000 });
     await page.click('#finSheet button:text-is("Save")');
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
@@ -844,10 +919,10 @@ export const financesTransactionsSmokes = [
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
     saved = await page.evaluate(() => window.__MOCK.ledgerSaved?.at(-1)?.transactions);
     if (saved.some((t) => t.payee === 'Shell') || saved.length !== 7) throw new Error(`after delete: ${saved.map((t) => t.payee)}`);
-    // Between my accounts needs the account it went into.
+    // A transfer needs the account it went into.
     await finAdd(page, 'Add a transaction');
     await finMore(page); // the rest of a new one is behind More details (quick add)
-    await page.click('#finSheet .kindswap [role=radio]:text-is("Between my accounts")');
+    await page.click('#finSheet .kindswap [role=radio]:text-is("Transfer")');
     await page.fill('#finSheet label:has-text("Amount") input', '100');
     await page.click('#finSheet button:text-is("Save")');
     await page.waitForSelector('#finSheet .formerr:has-text("Pick the account it went into")', { timeout: 5000 });

@@ -26,12 +26,12 @@ export const financesReviewSmokes = [
   { name: 'Finances: To review starts with a large charge, then the uncategorized, and Edit opens one', screen: 'finances', mock: { ledger: { rev: 'r1', transactions: [
     ...['07', '08', '09'].map((m) => ({ id: 'v' + m, date: `2026-${m}-11`, account: 'chk', amount: -100, payee: 'Verizon', category: 'Utilities' })),
     { id: 'plain', date: '2026-10-30', account: 'chk', amount: -12, payee: 'Costco', category: 'Groceries', review: true },
-    { id: 'bare', date: '2026-10-29', account: 'chk', amount: -20, payee: 'Corner Shop', review: true },
+    { id: 'bare', date: '2026-10-29', account: 'chk', amount: -20, payee: 'Sam Lee', review: true },
     { id: 'big', date: '2026-10-28', account: 'chk', amount: -260, payee: 'Verizon', category: 'Utilities', review: true }] } }, run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });
     await page.waitForSelector('.fx-review h2:text-is("3 to review")', { timeout: 5000 });
     const order = await page.$$eval('.fx-review li .grow > strong', (xs) => xs.map((x) => x.textContent));
-    if (order.join() !== 'Verizon,Corner Shop,Costco') throw new Error('the order: ' + order);
+    if (order.join() !== 'Verizon,Sam Lee,Costco') throw new Error('the order: ' + order);
     const usual = await page.$$eval('.fx-review li .warn', (xs) => xs.map((x) => x.textContent));
     if (usual.join() !== 'Usually $100.00') throw new Error('what is usual: ' + usual);
     await page.click('.fx-review button[aria-label^="Edit Verizon"]');
@@ -43,7 +43,7 @@ export const financesReviewSmokes = [
     await finTab(page, 'Transactions', { timeout: 5000 });
     if (await page.locator('.fx-review').count()) throw new Error('To review shows before anything was brought in');
     await page.click('.fx-transactions button:text-is("Import a file")');
-    const csv = 'Date,Description,Amount\n10/29/2026,STARBUCKS STORE 123,-6.45\n10/29/2026,CORNER BAKERY CAFE,-12.30\n10/30/2026,STARBUCKS STORE 123,-4.10\n';
+    const csv = 'Date,Description,Amount\n10/29/2026,STARBUCKS STORE 123,-6.45\n10/29/2026,JAMIE LEE,-12.30\n10/30/2026,STARBUCKS STORE 123,-4.10\n';
     await page.setInputFiles('#finSheet .importfile input[type=file]', { name: 'chase.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
     await page.click('#finSheet button:text-is("Bring in 3")');
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
@@ -64,7 +64,7 @@ export const financesReviewSmokes = [
     await page.waitForSelector(sb, { state: 'detached', timeout: 5000 });
     await page.waitForSelector('.fx-review h2:text-is("2 to review")', { timeout: 5000 });
     // Another category picked from its tag: fixed and taken at once; the row stays, done.
-    const cb = '.fx-review li:has-text("Corner Bakery")';
+    const cb = '.fx-review li:has-text("Jamie Lee")';
     await page.waitForSelector(cb + ' .fx-cattagbtn.fx-catnone:text("Pick a category")', { timeout: 5000 });
     await page.click(cb + ' .fx-cattagbtn');
     await page.waitForSelector('.fx-catmenu .fx-catsearch:focus', { timeout: 5000 });
@@ -73,7 +73,7 @@ export const financesReviewSmokes = [
     await page.waitForFunction(() => window.__MOCK.ledgerSaved.length === 3, null, { timeout: 5000 });
     txs = await page.evaluate(() => window.__MOCK.ledgerSaved.at(-1).transactions);
     const fixed = txs.find((t) => t.amount === -12.3);
-    if (!fixed || fixed.payee !== 'Corner Bakery Cafe' || fixed.review || fixed.category !== 'Eating out') throw new Error(`a fix saved ${JSON.stringify(fixed)}`);
+    if (!fixed || fixed.payee !== 'Jamie Lee' || fixed.review || fixed.category !== 'Eating out') throw new Error(`a fix saved ${JSON.stringify(fixed)}`);
     await page.waitForSelector(cb + ' .fx-reviewed', { timeout: 5000 });
     if (await page.locator(cb + ' .fx-reviewok').count()) throw new Error('a fixed row still offers ✓');
     await page.waitForSelector('.fx-review h2:text-is("1 to review")', { timeout: 5000 });
@@ -83,7 +83,7 @@ export const financesReviewSmokes = [
     await page.click('.fx-catmenu .fx-catopt:text-is("Eating out")');
     await page.waitForFunction(() => window.__MOCK.financesSaved?.length === 1, null, { timeout: 5000 });
     const rules = await page.evaluate(() => window.__MOCK.financesSaved[0].rules);
-    if (JSON.stringify(rules) !== JSON.stringify([{ match: 'Corner Bakery Cafe', category: 'Eating out' }])) throw new Error(`rules ${JSON.stringify(rules)}`);
+    if (JSON.stringify(rules) !== JSON.stringify([{ match: 'Jamie Lee', category: 'Eating out' }])) throw new Error(`rules ${JSON.stringify(rules)}`);
     // The last one through its form: saved, it is looked over.
     await page.click('.fx-txday li:has-text("Starbucks"):has-text("6.45") .rowopen');
     await page.waitForSelector('#finSheet:not([hidden])', { timeout: 5000 });

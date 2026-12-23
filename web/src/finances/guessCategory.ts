@@ -1,7 +1,9 @@
-import { brandOf, hintOf, paysAlike, subTypeName, suggestType } from './Mark';
+import { brandOf, hintOf, payeeBrand, paysAlike, subTypeName, suggestType } from './Mark';
 import { brands } from './logos';
+import { filedFor, kept } from './filing';
+import { allRules, ruleFor } from './importData';
 
-/** Brands (logos.ts) and the category each is mostly. */
+/** The bill each brand (logos.ts) is, for telling which planned payment one pays (samePurpose); what a transaction is filed as is filing.ts's. */
 const brandCategory: Record<string, string> = Object.fromEntries(Object.entries({
   Groceries: 'costco walmart kroger wholefoods traderjoes aldi publix safeway lidl tesco instacart',
   Gas: 'shell chevron exxon bp',
@@ -106,7 +108,12 @@ export function guessFor(t: { payee?: string; amount: number; raw?: string; kind
       const c = n && have.get(n.toLowerCase());
       // Money in takes an income category, money out a spending one.
       if (c && !!c.income === t.amount > 0) return c.name;
+      // The household's own word for it (Restaurants for Eating out), before a name less sure.
+      const own = n && t.amount < 0 ? kept(n, categories, false) : undefined;
+      if (own) return own;
     }
+    // None of them kept, by any name: Other, where the household keeps one, for what is plainly none of the rest.
+    for (const n of names) { const own = n && t.amount < 0 ? kept(n, categories) : undefined; if (own) return own; }
     return undefined;
   };
   if (last && have.has(last.toLowerCase())) return { category: categories.find((c) => c.name.toLowerCase() === last.toLowerCase())!.name };
@@ -115,12 +122,53 @@ export function guessFor(t: { payee?: string; amount: number; raw?: string; kind
     ? (/ (payroll|salary|direct dep|dir dep|paycheck) /.test(words) ? 'Paycheck' : / interest /.test(words) ? 'Interest' : / (refund|return) /.test(words) ? 'Refunds' : undefined)
     : / (fee|fees|overdraft) /.test(words) ? 'Fees and interest' : undefined;
   const brand = payee ? brandOf(undefined, payee) : undefined;
+  const filed = payee ? filedFor(brand, payee, t.amount) : undefined;
+  // Money back from a shop is a refund.
+  const back = t.amount > 0 && brand && filed ? 'Refunds' : undefined;
   const sub = brand ? suggestType(brand, payee) : '';
   const hint = hintOf(undefined, payee);
   // A game store bought from, with no Gaming category kept, is Shopping.
   const otherwise = brand && brandCategory[brand] === 'Gaming' ? 'Shopping' : undefined;
   // The file's own word for it (its Category column) when nothing about the payee says.
-  return { category: pick(...(pays ? paymentCategory(pays) : []), fromWords, brand && brandCategory[brand], sub ? subTypeName(sub) : undefined, hint && hintCategory[hint], otherwise, ...bankKinds(t.kind)) };
+  return { category: pick(...(pays ? paymentCategory(pays) : []), fromWords, back, filed, sub ? subTypeName(sub) : undefined, hint && hintCategory[hint], otherwise, ...bankKinds(t.kind)) };
+}
+
+/** What a transaction files itself as, with nobody asked: by a rule; as its payee, or its brand, was filed last; else by what
+ *  the place is. None for a move between accounts, or a place that says nothing. */
+export function categoryFor(t: { payee?: string; amount: number; account: string; raw?: string }, plan: finance.Plan, categories: finance.Category[], ledger?: finance.Ledger | null, pays?: finance.Payment): string | undefined {
+  const payee = (t.payee || '').trim();
+  if (!payee && !pays) return undefined;
+  const rule = ruleFor(allRules(plan), t)?.category;
+  if (rule) return rule;
+  const before = [...(ledger?.transactions || [])].reverse().filter((q) => q.payee && q.category && !q.to);
+  const name = payee.toLowerCase(), brand = payee ? payeeBrand(undefined, payee) : undefined;
+  const same = before.find((q) => q.payee!.trim().toLowerCase() === name);
+  if (same) return same.category;
+  // Another of the same chain ("Chipotle 1024"), money the same way: only when all its words say the same, so Costco Gas isn't Costco's.
+  const filed = brand && filedFor(brand, payee, t.amount);
+  const chain = filed ? before.find((q) => q.amount > 0 === t.amount > 0 && payeeBrand(q.institution, q.payee) === brand && filedFor(brand, q.payee!, q.amount) === filed) : undefined;
+  return guessFor({ ...t, payee }, t.account, plan, categories, chain?.category, pays).category;
+}
+
+/** The few categories a household files the most under, likeliest first; the everyday ones where the ledger is new. */
+export function usualCategories(ledger: finance.Ledger | null | undefined, categories: finance.Category[], income: boolean): string[] {
+  const n = new Map<string, number>();
+  for (const t of (ledger?.transactions || []).slice(-300)) if (t.category && !t.to) n.set(t.category.toLowerCase(), (n.get(t.category.toLowerCase()) || 0) + 1);
+  const fit = categories.filter((c) => !!c.income === income);
+  const most = fit.filter((c) => n.has(c.name.toLowerCase())).sort((a, b) => n.get(b.name.toLowerCase())! - n.get(a.name.toLowerCase())!).map((c) => c.name);
+  const everyday = income ? fit.map((c) => c.name) : ['Eating out', 'Groceries', 'Shopping', 'Gas'].map((c) => kept(c, categories, false)).filter((c): c is string => !!c);
+  return [...new Set([...most, ...everyday])].slice(0, 4);
+}
+
+/** The transactions with no category that say what they are, each with the one it takes. */
+export function sortable(ledger: finance.Ledger | null | undefined, plan: finance.Plan, categories: finance.Category[], which: (t: finance.Transaction) => boolean): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const t of ledger?.transactions || []) {
+    if (t.category || t.to || t.splits?.length || !which(t)) continue;
+    const c = categoryFor({ payee: t.payee, amount: t.amount, account: t.account }, plan, categories, ledger, plan.payments?.find((x) => x.id === t.payment));
+    if (c) out.set(t.id, c);
+  }
+  return out;
 }
 
 /** The kinds of planned payment a payee may pay by what it is: bills, never a spending or saving envelope. */

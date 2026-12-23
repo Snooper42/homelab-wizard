@@ -263,8 +263,8 @@ export const financesCalendarSmokes = [
       if (await page.$('#finances .fx-board > .fx-goals')) throw new Error('the goals show on the computer’s Dashboard');
       return;
     }
-    const first = await page.evaluate(() => [...document.querySelectorAll('#finances .fx-board > .card')].slice(0, 2).map((e) => e.querySelector('h2')?.textContent));
-    if (first.join() !== 'Coming up,Goals') throw new Error('the Dashboard opens with ' + first.join(', '));
+    const first = await page.evaluate(() => [...document.querySelectorAll('#finances .fx-board > .card')].slice(0, 3).map((e) => e.querySelector('h2')?.textContent));
+    if (first.join() !== 'Recurring,Coming up,Goals') throw new Error('the Dashboard opens with ' + first.join(', '));
     // The paychecks are a list of their own (each person's initial leading), under the bills and never among them.
     // A day's spaces are non-breaking (F14: kept on one line); read as plain spaces.
     const all = await page.$$eval('.fx-comingup li', (ls) => ls.map((l) => ({ pay: !!l.querySelector('.fwhos'), text: l.textContent.replace(/\u00a0/g, ' ') })));

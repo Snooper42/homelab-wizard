@@ -29,19 +29,28 @@ export function CategoryPick({ category, options, categories, label, always, dis
   const btn = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const close = (refocus?: boolean) => { setOpen(false); setQ(''); setRule(false); if (refocus) btn.current?.focus(); };
+  const place = () => {
+    const m = box.current, b = btn.current?.getBoundingClientRect();
+    if (m && b) putInside(m, b.right - m.getBoundingClientRect().width, b.bottom + 6, b.top - 6);
+  };
   useEffect(() => {
     if (!open) return;
     const outside = (e: Event) => { if (!box.current?.contains(e.target as Node) && !btn.current?.contains(e.target as Node)) close(); };
-    // Fixed in the window: a scroll would leave it behind, so it closes.
-    const scrolled = (e: Event) => { if (!box.current?.contains(e.target as Node)) close(); };
+    // Fixed in the window: it goes along with a scroll (a phone's keyboard opening makes one), and closes once its tag is out of sight.
+    const scrolled = (e: Event) => {
+      if (box.current?.contains(e.target as Node)) return;
+      const b = btn.current?.getBoundingClientRect();
+      if (!b || b.bottom < 0 || b.top > innerHeight) close();
+      else place();
+    };
     document.addEventListener('mousedown', outside, true);
     document.addEventListener('scroll', scrolled, true);
     return () => { document.removeEventListener('mousedown', outside, true); document.removeEventListener('scroll', scrolled, true); };
   }, [open]);
   useLayoutEffect(() => {
-    const m = box.current, b = btn.current?.getBoundingClientRect();
-    if (!open || !m || !b) return;
-    putInside(m, b.right - m.getBoundingClientRect().width, b.bottom + 6, b.top - 6);
+    const m = box.current;
+    if (!open || !m) return;
+    place();
     // The category now in view, at the list's middle.
     const list = m.querySelector<HTMLElement>('.fx-catopts'), on = m.querySelector<HTMLElement>('.fx-catopt.on');
     if (list && on) list.scrollTop = on.offsetTop - list.offsetTop - (list.clientHeight - on.offsetHeight) / 2;

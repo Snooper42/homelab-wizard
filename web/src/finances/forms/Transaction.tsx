@@ -4,10 +4,13 @@ import { Mark, ownKey, payeeBrand } from '../Mark';
 import { allPayments, currencySign, dayShort, money, signOf, todayISO } from '../money';
 import { taxTags } from '../reportData';
 import { siteFor } from '../sites';
-import { paysBill } from '../guessCategory';
+import { categoryFor, paysBill, usualCategories } from '../guessCategory';
+import { CategoryPick } from '../CategoryPick';
+import { categoryHue } from '../hues';
+import { hue } from '../ui/Legend';
 import { paidDays, plannedFor, allRules, ruleFor, withRules, withLearned } from '../importData';
 import { ReceiptView, TxMark } from '../Transactions';
-import { AccountSelect, Actions, BrandPick, type EditProps, Field, MoneyField, OwnLogo, asDataURL, categories, cents, held, input, money2, named, num, takeDay, tick, useSaving, withLogo, hadLogo } from './shared';
+import { AccountSelect, Actions, BrandPick, type EditProps, Field, MoneyField, OwnLogo, asDataURL, categories, cents, held, input, money2, named, num, takeDay, takeDraft, tick, useSaving, withLogo, hadLogo } from './shared';
 
 /** The most a receipt may hold (internal/finance's MaxReceipt). */
 const maxReceipt = 2 << 20;
@@ -74,22 +77,25 @@ function Receipt({ name, set, receipts }: { name?: string; set: (name: string | 
 export function TransactionForm(props: EditProps) {
   const { plan, checking, ledger } = props;
   const t = (ledger?.transactions || []).find((q) => q.id === props.id);
+  // A new one filled in from a planned payment: only what differed is left to type.
+  const [draft] = useState(() => (t ? undefined : takeDraft()));
+  const from = t || draft;
   const accounts = (plan.accounts || []).filter((a) => !held(a.kind));
   const payments = allPayments(plan);
-  const [way, setWay] = useState(t?.to ? 'move' : t && t.amount > 0 ? 'in' : 'out');
-  const [payee, setPayee] = useState(t?.payee || '');
-  const [amount, setAmount] = useState(t ? cents(Math.abs(t.amount)) : '');
-  const [date, setDate] = useState(() => t?.date || takeDay() || todayISO());
-  const [account, setAccount] = useState(t?.account || checking || accounts[0]?.id || '');
+  const [way, setWay] = useState(from?.to ? 'move' : from && from.amount > 0 ? 'in' : 'out');
+  const [payee, setPayee] = useState(from?.payee || '');
+  const [amount, setAmount] = useState(from ? cents(Math.abs(from.amount)) : '');
+  const [date, setDate] = useState(() => from?.date || takeDay() || todayISO());
+  const [account, setAccount] = useState(from?.account || checking || accounts[0]?.id || '');
   // Quick add: a new one asks only who and how much, with what
   // it guessed on one line and the rest a click away (More details). Editing one shows it all.
   const [more, setMore] = useState(!!t);
-  const acctPicked = useRef(!!t);
-  const [to, setTo] = useState(t?.to || '');
-  const [category, setCategory] = useState(t?.category || '');
-  const [payment, setPayment] = useState(t?.payment || '');
+  const acctPicked = useRef(!!from);
+  const [to, setTo] = useState(from?.to || '');
+  const [catPicked, setCategory] = useState(from?.category || '');
+  const [payment, setPayment] = useState(from?.payment || '');
   // Picked by hand (None too); until then, the planned payment it plainly pays, as it is typed.
-  const [paymentPicked, setPaymentPicked] = useState(!!t?.payment || !!t?.notPlanned);
+  const [paymentPicked, setPaymentPicked] = useState(!!from?.payment || !!t?.notPlanned);
   const [note, setNote] = useState(t?.note || '');
   // Parts across categories, as typed (amounts without a sign: the whole's way), and tags, comma between.
   const [parts, setParts] = useState((t?.splits || []).map((sp) => ({ category: sp.category, amount: money2(Math.abs(sp.amount)), note: sp.note || '' })));
@@ -109,12 +115,12 @@ export function TransactionForm(props: EditProps) {
   // The household's categories first (each under its group's name), then any typed before that is not one of them.
   const named = (props.categories || []).map((c) => c.name);
   const categoryList = [...named, ...past((q) => q.category).filter((c) => !named.some((n) => n.toLowerCase() === c.toLowerCase()))];
-  // A new one's category is what its payee had last, until one is typed.
-  const catTyped = useRef(!!t);
-  const lastFor = (who: string) => [...(ledger?.transactions || [])].reverse().find((q) => q.payee && q.payee.toLowerCase() === who.trim().toLowerCase() && q.category)?.category;
+  // A new one files itself (categoryFor, below) until a category is picked here; one opened to change keeps what it has.
+  const catTyped = useRef(!!t || !!draft?.category);
+  const pickCategory = (c: string) => { catTyped.current = true; setCategory(c); };
   // Its logo: picked by hand ("none" for none), else the one its payee had last, else found in its name.
   const logoFor = (who: string) => [...(ledger?.transactions || [])].reverse().find((q) => q.institution && q.payee && q.payee.toLowerCase() === who.trim().toLowerCase())?.institution;
-  const [logo, setLogo] = useState(t?.institution || '');
+  const [logo, setLogo] = useState(from?.institution || '');
   const logoPicked = useRef(!!t?.institution);
   const [picking, setPicking] = useState(false);
   // The payee's own image (a file, or its real logo from its website): kept in the plan, under its brand or its name.
@@ -126,7 +132,6 @@ export function TransactionForm(props: EditProps) {
   const acctFor = (who: string) => [...(ledger?.transactions || [])].reverse().find((q) => !q.to && q.payee && q.payee.toLowerCase() === who.trim().toLowerCase() && accounts.some((a) => a.id === q.account))?.account;
   const typePayee = (who: string) => {
     setPayee(who);
-    if (!catTyped.current) setCategory(lastFor(who) || '');
     if (!logoPicked.current) setLogo(logoFor(who) || '');
     if (!acctPicked.current) setAccount(acctFor(who) || checking || accounts[0]?.id || '');
   };
@@ -139,7 +144,7 @@ export function TransactionForm(props: EditProps) {
   // Always do this for its name as it came in: a rule (Plan.Rules) its next imports follow, and its other transactions
   // take the name, and the category where they had none. Offered once it is renamed or given a category.
   const [always, setAlways] = useState(false);
-  const canAlways = !!t && !!oldPayee && way !== 'move' && !parts.length && (payee.trim().toLowerCase() !== oldPayee.toLowerCase() || !!category.trim());
+  const canAlways = !!t && !!oldPayee && way !== 'move' && !parts.length && (payee.trim().toLowerCase() !== oldPayee.toLowerCase() || !!catPicked.trim());
   // For that name only, or every name starting with some words: starting with the new name when it starts the old one
   // (Pine Pest Control 80 renamed Pine Pest Control), until picked.
   const startsOld = (n: string) => !!n && oldPayee.toLowerCase().startsWith(n.toLowerCase() + ' ');
@@ -163,6 +168,14 @@ export function TransactionForm(props: EditProps) {
     ? plannedFor({ date, amount: way === 'in' ? num(amount) : -num(amount), payee: payee.trim() }, account, payments.filter((x) => !x.card), props.dues || {}, checking, paidDays(others, props.dues || {}), withLearned(paysBill, others)) : undefined;
   const linked = paymentPicked ? payment : guess?.payment || '';
   const guessed = guess && payments.find((x) => x.id === guess.payment);
+  // What it is filed as, worked out as the payee, the amount, the way and the account are typed.
+  const pays = payments.find((x) => x.id === linked);
+  const auto = catTyped.current || way === 'move' || !(payee.trim() || pays) ? ''
+    : categoryFor({ payee, amount: (way === 'in' ? 1 : -1) * (num(amount) || 1), account }, plan, props.categories || [], ledger, pays) || (pays && categories.find(([k]) => k === pays.kind)?.[1]) || '';
+  const category = catTyped.current ? catPicked : auto;
+  // A place it can't tell: the ones used most, one tap away, once its name is typed.
+  const [named1, setNamed1] = useState(false);
+  const quick = !more && named1 && !category && way !== 'move' && payee.trim() ? usualCategories(ledger, props.categories || [], way === 'in') : [];
   const choose = (id: string) => {
     setPaymentPicked(true);
     setPayment(id);
@@ -170,7 +183,7 @@ export function TransactionForm(props: EditProps) {
     if (!x) return;
     if (!payee.trim()) setPayee(x.name);
     if (!amount.trim() && x.amount) setAmount(cents(x.amount));
-    if (!category.trim()) setCategory(categories.find(([k]) => k === x.kind)?.[1] || '');
+    if (catTyped.current && !category.trim()) setCategory(categories.find(([k]) => k === x.kind)?.[1] || '');
     if (x.card && way !== 'move') setWay('out');
   };
   const keepLedger = async (list: finance.Transaction[], rules?: finance.Rule[]) => {
@@ -195,6 +208,8 @@ export function TransactionForm(props: EditProps) {
       note: note.trim() || undefined, payment: linked || undefined, notPlanned: paymentPicked && !payment && (!!t?.notPlanned || !!plannedFor({ date, amount: way === 'in' ? n : -n, payee: payee.trim() }, account, payments.filter((x) => !x.card), props.dues || {}, checking, paidDays(others, props.dues || {}), withLearned(paysBill, others))) || undefined, to: way === 'move' ? to : undefined, institution: way === 'move' ? undefined : logo || undefined,
       splits: used.length > 1 ? used.map((sp) => ({ category: sp.category.trim(), amount: way === 'in' ? num(sp.amount) : -num(sp.amount), note: sp.note.trim() || undefined })) : undefined,
       tags: tagList, receipt, paperless: docNo || undefined };
+    // Whose paycheck it is, from Recurring.
+    next.pay = way === 'in' && !next.payment ? from?.pay : undefined;
     // One part alone is the whole: its category is the transaction's. Split, the categories are the parts'.
     if (used.length === 1) next.category = used[0].category.trim();
     if (used.length > 1) next.category = undefined;
@@ -217,20 +232,24 @@ export function TransactionForm(props: EditProps) {
   return (
     <form class="finform" onSubmit={submit} {...watch}>
       <div class="formhead">{img && way !== 'move' ? <Mark brand={logo && logo !== 'none' ? logo : payeeBrand(undefined, payee)} name={payee || '?'} img={img} size="lg" /> : <TxMark t={{ id: '', date, account, amount: 0, payee, institution: logo || undefined, category, to: way === 'move' ? to || 'x' : undefined }} categories={props.categories} size="lg" />}<h2 id="finSheetTitle">{t ? (t.payee || 'Transfer') : 'Add a transaction'}</h2></div>
-      <div class="kindswap"><Segmented label="What it was" value={way} pick={setWay} options={[['out', 'Money out'], ['in', 'Money in'], ['move', 'Between my accounts']]} /></div>
+      <div class="kindswap"><Segmented label="What it was" value={way} pick={setWay} options={[['out', 'Money out'], ['in', 'Money in'], ['move', 'Transfer']]} /></div>
       <div class="formgrid">
-        <Field label={way === 'in' ? 'From' : way === 'move' ? 'What for (optional)' : 'Paid to'}><input value={payee} onInput={input(typePayee)} autoFocus={!t} list="finPayees" placeholder={way === 'in' ? 'Alex\'s paycheck' : way === 'move' ? 'Emergency fund' : 'Costco'} /></Field>
-        <MoneyField label="Amount" value={amount} set={setAmount} sign={(() => { const c = accounts.find((q) => q.id === account)?.currency; return c ? signOf(c) : undefined; })()} />
+        <Field label={way === 'in' ? 'From' : way === 'move' ? 'What for (optional)' : 'Paid to'}><input value={payee} onInput={input(typePayee)} onBlur={() => setNamed1(true)} autoFocus={!from} list="finPayees" placeholder={way === 'in' ? 'Alex\'s paycheck' : way === 'move' ? 'Emergency fund' : 'Costco'} /></Field>
+        <MoneyField label="Amount" value={amount} set={setAmount} focus={!!draft} sign={(() => { const c = accounts.find((q) => q.id === account)?.currency; return c ? signOf(c) : undefined; })()} />
         {!more && <p class="wide fx-quickline">
-          <span>{[way !== 'move' && (category.trim() || 'No category'), accounts.find((a) => a.id === account)?.name, date === todayISO() ? 'Today' : dayShort(date)].filter(Boolean).join(' · ')}</span>
+          {way !== 'move' && <CategoryPick category={category.trim()} options={named.filter((n) => !!props.categories?.find((c) => c.name === n)?.income === (way === 'in'))} categories={props.categories} label="Category" pick={pickCategory} />}
+          <span>{[accounts.find((a) => a.id === account)?.name, date === todayISO() ? 'Today' : dayShort(date)].filter(Boolean).join(' · ')}</span>
           {guessed && <span class="muted"> · pays {guessed.name}</span>}
           <button type="button" class="small" aria-expanded="false" onClick={() => setMore(true)}>More details</button>
         </p>}
+        {!!quick.length && <div class="wide fx-quickcats" role="group" aria-label="File it as">
+          {quick.map((c) => <button key={c} type="button" class={'fx-cattag fx-cattagbtn ' + hue(categoryHue(c, props.categories))} onClick={() => pickCategory(c)}><span class="fx-cattagdot" aria-hidden="true" />{c}</button>)}
+        </div>}
         {more && <>
         <Field label="Day"><input type="date" value={date} onInput={input(setDate)} required /></Field>
         <AccountSelect label={way === 'in' ? 'Into' : way === 'move' ? 'Out of' : 'Out of, or charged to'} value={account} set={(a) => { acctPicked.current = true; setAccount(a); }} accounts={accounts} />
         {way === 'move' && <AccountSelect label="Into" value={to} set={setTo} accounts={accounts.filter((a) => a.id !== account)} none="Pick one" />}
-        {way !== 'move' && !parts.length && <Field label="Category"><input value={category} onInput={input((c) => { catTyped.current = true; setCategory(c); })} list="finCategories" placeholder="Groceries" /></Field>}
+        {way !== 'move' && !parts.length && <Field label="Category"><input value={category} onInput={input(pickCategory)} list="finCategories" placeholder="Groceries" /></Field>}
         <Field label="Pays a planned payment"><select value={linked} onChange={input(choose)}>
           <option value="">None</option>
           {payments.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
