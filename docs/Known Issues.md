@@ -140,50 +140,50 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0300 | Best versions: requests, the library's links and dropped links, not yet run on the real homelab | Medium | MERGED |
 | ISSUE-0301 | A requested film came back as its trailer | Medium | MERGED |
 | ISSUE-0215 | Free software in Home › Subscriptions, not yet seen with the owner's own programs | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0216 | A book from Downloads added by Calibre-Web, not yet seen with the real one | Medium | MERGED |
-| ISSUE-0217 | The calculator, not yet seen on the Mac | Low | MERGED |
-| ISSUE-0218 | Reports for any dates, rules, past budgets and the month's bills, not yet seen on the real plan | Low | MERGED |
-| ISSUE-0219 | Moving in from Monarch, Mint or YNAB with one file, not yet run on a real export | Low | MERGED |
-| ISSUE-0220 | Library's New row, search, picture sizes and videos that won't open, not yet seen on the real drive | Low | MERGED |
-| ISSUE-0221 | Investments: money put in told from gain, not yet seen on the real accounts | Low | MERGED |
-| ISSUE-0222 | Library's Not watched, not yet seen with the real Jellyfin | Low | MERGED |
-| ISSUE-0223 | Finances' saved reports, not yet seen on the real plan | Low | MERGED |
-| ISSUE-0224 | Investments set against the market, not yet seen with the real Ghostfolio | Low | MERGED |
-| ISSUE-0225 | Library's drive saying when it fills, not yet seen on the real drive | Low | MERGED |
-| ISSUE-0226 | One shop by month, a budget covered from another, and a charge that came twice, not yet seen on the real plan | Low | MERGED |
-| ISSUE-0227 | Recurring transactions added or skipped with a tap, and saving after a payment lost its ID, not yet seen on the real plan | Low | MERGED |
-| ISSUE-0228 | Transactions file themselves | Low | MERGED |
-| ISSUE-0229 | A paycheck typed into Transactions was counted twice | Low | MERGED |
-| ISSUE-0230 | Adding a transaction on the phone took the long form for a card or a day | Low | MERGED |
-| ISSUE-0231 | Finances: pages slid when a kind was picked, and cards left empty space between them | Low | MERGED |
-| ISSUE-0232 | A transaction added away from home was lost | Low | MERGED |
-| ISSUE-0233 | Finances: arranging the Dashboard was fiddly | Low | MERGED |
-| ISSUE-0234 | In a browser, pop-ups ran past the window and Esc did nothing on an iPad | Low | MERGED |
-| ISSUE-0235 | Finances' forms were wide and long | Low | MERGED |
-| ISSUE-0236 | Paychecks didn't say what each account comes to | Low | MERGED |
-| ISSUE-0237 | A balance that is off didn't say why | Low | MERGED |
-| ISSUE-0238 | The inbox filed replaced albums back into Music | Low | MERGED |
-| ISSUE-0239 | Finances didn't say what can be spent today | Low | MERGED |
-| ISSUE-0240 | Finances on an iPhone was screens of scrolling, and its charts didn't answer a touch | Low | MERGED |
-| ISSUE-0241 | A show's page in Library was a list of file names | Low | MERGED |
-| ISSUE-0242 | Tonight, something to watch by time and mood, not yet seen with the real Jellyfin | Low | MERGED |
-| ISSUE-0243 | Returns, refunds and free trials on the Dashboard, not yet used on the owner's own | Low | MERGED |
-| ISSUE-0244 | Which card to use, from the rewards typed in, not yet used at a till | Low | MERGED |
-| ISSUE-0245 | Carry on, one shelf of what you're partway through, not yet seen with the real Jellyfin and Audiobookshelf | Low | MERGED |
-| ISSUE-0246 | Ripped songs read now and then for silent damage, not yet run on the real music drive | Low | MERGED |
-| ISSUE-0247 | Transactions asked in plain words, and the year in review, not yet seen with the owner's own | Low | MERGED |
-| ISSUE-0248 | Keep or let go, not yet run on the real library, Radarr and Sonarr | Low | MERGED |
-| ISSUE-0249 | Scan a receipt, not yet run on a real receipt | Low | MERGED |
-| ISSUE-0250 | Finances: Apple Pay adds the transaction itself | Low | MERGED |
-| ISSUE-0251 | Finances: every screen as tidy as Paychecks, and shorter on a phone | Low | MERGED |
-| ISSUE-0252 | Complete a set: films missing from a series | Low | MERGED |
+| ISSUE-0216 | A book from Downloads added by Calibre-Web, not yet seen with the real one | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0217 | The calculator, not yet seen on the Mac | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0218 | Reports for any dates, rules, past budgets and the month's bills, not yet seen on the real plan | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0219 | Moving in from Monarch, Mint or YNAB with one file, not yet run on a real export | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0220 | Library's New row, search, picture sizes and videos that won't open, not yet seen on the real drive | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0221 | Investments: money put in told from gain, not yet seen on the real accounts | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0222 | Library's Not watched, not yet seen with the real Jellyfin | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0223 | Finances' saved reports, not yet seen on the real plan | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0224 | Investments set against the market, not yet seen with the real Ghostfolio | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0225 | Library's drive saying when it fills, not yet seen on the real drive | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0226 | One shop by month, a budget covered from another, and a charge that came twice, not yet seen on the real plan | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0227 | Recurring transactions added or skipped with a tap, and saving after a payment lost its ID, not yet seen on the real plan | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0228 | Transactions file themselves | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0229 | A paycheck typed into Transactions was counted twice | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0230 | Adding a transaction on the phone took the long form for a card or a day | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0231 | Finances: pages slid when a kind was picked, and cards left empty space between them | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0232 | A transaction added away from home was lost | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0233 | Finances: arranging the Dashboard was fiddly | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0234 | In a browser, pop-ups ran past the window and Esc did nothing on an iPad | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0235 | Finances' forms were wide and long | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0236 | Paychecks didn't say what each account comes to | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0237 | A balance that is off didn't say why | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0238 | The inbox filed replaced albums back into Music | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0239 | Finances didn't say what can be spent today | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0240 | Finances on an iPhone was screens of scrolling, and its charts didn't answer a touch | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0241 | A show's page in Library was a list of file names | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0242 | Tonight, something to watch by time and mood, not yet seen with the real Jellyfin | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0243 | Returns, refunds and free trials on the Dashboard, not yet used on the owner's own | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0244 | Which card to use, from the rewards typed in, not yet used at a till | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0245 | Carry on, one shelf of what you're partway through, not yet seen with the real Jellyfin and Audiobookshelf | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0246 | Ripped songs read now and then for silent damage, not yet run on the real music drive | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0247 | Transactions asked in plain words, and the year in review, not yet seen with the owner's own | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0248 | Keep or let go, not yet run on the real library, Radarr and Sonarr | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0249 | Scan a receipt, not yet run on a real receipt | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0250 | Finances: Apple Pay adds the transaction itself | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0251 | Finances: every screen as tidy as Paychecks, and shorter on a phone | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0252 | Complete a set: films missing from a series | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0200 | slskd's folder in Needs you, and each album in the apps' folders filed by itself, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0201 | The bank read by itself each day not yet seen on the real Mac with a real SimpleFIN link | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0202 | Games from Downloads filed into RomM's folders, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0213 | A book sent from the phone to one person's Kindle, not yet seen with the real Calibre-Web and a real Kindle | Medium | MERGED |
+| ISSUE-0213 | A book sent from the phone to one person's Kindle, not yet seen with the real Calibre-Web and a real Kindle | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0211 | Library's big jobs only at the Mac, not yet seen on the real phone | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0210 | Whose each account is, shared bills, and each member's own reminders, not yet seen with the real household | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0209 | Pending charges from the bank, and what's on the cards already, not yet seen with the real banks | Low | READY FOR MAC VERIFICATION |
