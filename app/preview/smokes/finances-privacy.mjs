@@ -207,6 +207,10 @@ export const financesPrivacySmokes = [
             if (line && /••• ?(over|short|more|less|under|above|below)\b/.test(line)) left.push(`which way: ${line}`);
             if (line && !el.closest('button, a, [role=tooltip]') && Math.max(r, g, b) - Math.min(r, g, b) > 60) left.push(`in colour: ${line} (${el.tagName} ${el.className} in ${el.parentElement.className})`);
           }
+          for (const s of document.querySelectorAll('.fx-holdtrend .spark')) {
+            const [r, g, b] = getComputedStyle(s).color.match(/[\d.]+/g).map(Number);
+            if (Math.max(r, g, b) - Math.min(r, g, b) > 60) left.push(`a holding's line in colour, in ${s.closest('li, tr')?.textContent}`);
+          }
           for (const f of document.querySelectorAll('.fx-budgetbar > span')) if (f.getBoundingClientRect().width > 1) left.push(`a bar filled: ${f.parentElement.getAttribute('aria-label')}`);
           return [...new Set(left)].slice(0, 40);
         });

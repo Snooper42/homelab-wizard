@@ -599,7 +599,7 @@ html.companion .fx-nogrip { width:32px; }
 html:has(.fx-movelist .held), html:has(.fx-movelist .held) * { cursor:grabbing !important; }
 
 /* Amounts hidden: nothing else tells either. No red or green, no bar or ring filled to where it is. */
-.amounts-hidden :is(#finances, #finNav, .fx-tip) :is(.fx-in, .fx-out, .fx-warn, .fx-save, .fx-change, .fx-gotin, .fx-holdtrend) { color: var(--muted); }
+.amounts-hidden :is(#finances, #finNav, .fx-tip) :is(.fx-in, .fx-out, .fx-warn, .fx-save, .fx-change, .fx-gotin, .fx-holdtrend, .fx-holdtrend .spark) { color: var(--muted); }
 .amounts-hidden #finances :is(.fx-budgetbar, .fx-papersbar) > :is(span, i) { width: 0 !important; }
 .amounts-hidden #finances .fx-goalring circle.on { stroke-dasharray: 0 999; stroke-linecap: butt; }
 /* What an amount's field holds is dots until it is the one being typed in. */

@@ -229,7 +229,7 @@ function Watchlist({ v, keep, follow, find }: { v: finance.View; keep?: Investme
         const ch = w.from ? (w.price || 0) / w.from - 1 : 0;
         return <Row key={w.symbol} lead={<Mark brand={tickerBrand(w.symbol)} name={w.symbol} auto size="sm" />} title={w.symbol}
           sub={`${w.name ? w.name + ' · ' : ''}followed since ${w.since ? dayShort(w.since) : 'today'}`}
-          end={<>{pts.length > 1 && <span class={'fx-holdtrend' + (ch < 0 ? ' down' : '')}><Spark values={pts} w={72} h={20} title={`${w.symbol} since it was followed: ${ch < 0 ? 'down' : 'up'}`} /></span>}
+          end={<>{pts.length > 1 && <span class={'fx-holdtrend' + (ch < 0 ? ' down' : '')}><Spark values={pts} w={72} h={20} title={`${w.symbol} since it was followed${amountsHidden() ? '' : ch < 0 ? ': down' : ': up'}`} /></span>}
             {!!w.from && !amountsHidden() && <span class={'fx-change ' + (ch >= 0 ? 'fx-in' : 'fx-out')}>{ch >= 0 ? '+' : '−'}{Math.abs(ch * 100).toFixed(1)}% since {w.since ? dayShort(w.since) : 'today'}</span>}
             {keep && can && <button type="button" class="small" onClick={() => unfollow(w.symbol)}>Unfollow</button>}</>}
           when={moneyIn(w.price || 0, w.currency)} whenPlain />;
@@ -265,7 +265,7 @@ function HoldingRow({ v, l, open, toggle, trades, add, part, own }: { /** On its
         <td class="n fx-holdpaid"><Amount value={paid} form="full" currency={cur} /></td>
         <td class="n fx-holdworth"><Amount value={worth} form="full" currency={cur} />{!amountsHidden() && <small class="fx-holdpart" title="Of the accounts shown">{(part * 100).toFixed(part < 0.1 ? 1 : 0)}%</small>}</td>
         <td class="n fx-holdgain">{l.h && <><Amount value={gain} form="full" sign tone="auto" currency={cur} />{!amountsHidden() && <span class="fx-sub"> {share(gain, paid)}</span>}</>}</td>
-        <td class={'n fx-holdtrend' + (trend.length > 1 && trend[trend.length - 1] < trend[0] ? ' down' : '')}>{trend.length > 1 && <Spark values={trend} w={72} h={20} title={`${l.h!.symbol} over the year: ${trend[trend.length - 1] < trend[0] ? 'down' : 'up'}`} />}</td>
+        <td class={'n fx-holdtrend' + (trend.length > 1 && trend[trend.length - 1] < trend[0] ? ' down' : '')}>{trend.length > 1 && <Spark values={trend} w={72} h={20} title={`${l.h!.symbol} over the year${amountsHidden() ? '' : trend[trend.length - 1] < trend[0] ? ': down' : ': up'}`} />}</td>
       </tr>
       {l.h && open && <tr class="fx-holddetail" id={id}><td colSpan={7}><HoldingDetail v={v} account={a} h={l.h} trades={trades} add={add} /></td></tr>}
     </tbody>
