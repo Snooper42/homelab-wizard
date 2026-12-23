@@ -1001,4 +1001,64 @@ export const financesTransactionsSmokes = [
     if (await page.$('.fx-transactions :text("None match")')) throw new Error('filtered by a category with nothing in it');
     if ((await page.inputValue('.fx-txfilters select[aria-label="Category"]')) !== '') throw new Error('the menu still has a pick');
   } },
+  // A form is a narrow card in the middle, whole, whatever the window and the text size. In a browser it was as wide as the
+  // window, and with larger text cut off at both sides (the owner's iPad, Dec 23).
+  ...[['an iPad', 1210, 780, 1.2], ['a browser', 1440, 900, 1], ['a phone', 390, 844, 1], ['a phone, larger text', 390, 844, 1.2], ['the app', 1280, 800, 1]].map(([where, w, h, zoom]) => ({
+    name: `Finances: the forms are a neat card, whole on ${where}`, screen: 'finances', ...(where === 'the app' ? {} : { phone: ['companion', 'finances', 'can-change'] }), run: async (page) => {
+      await page.setViewportSize({ width: w, height: h });
+      await page.evaluate((z) => document.documentElement.style.setProperty('--zoom', String(z)), zoom);
+      const whole = async (what) => {
+        await page.waitForSelector('#finSheet:not([hidden]) .finform', { timeout: 5000 });
+        await page.waitForTimeout(250);
+        const r = await page.evaluate(() => { const s = document.querySelector('#finSheet'), b = s.getBoundingClientRect(); return { l: b.left, r: innerWidth - b.right, t: b.top, b: innerHeight - b.bottom, w: b.width, over: s.scrollWidth - s.clientWidth }; });
+        if (r.l < 8 || r.r < 8 || r.t < 8 || r.b < 8 || Math.abs(r.l - r.r) > 2 || r.over > 0) throw new Error(`${what}: not whole and centred: ${JSON.stringify(r)}`);
+        if (w > 700 && r.w > 520 * zoom) throw new Error(`${what}: ${Math.round(r.w)}px wide`);
+        const row = await page.$eval('#finSheet label.field:has-text("Amount"), #finSheet label.field:has-text("Take-home")', (e) => { const a = e.getBoundingClientRect(), c = e.querySelector('.moneyfield').getBoundingClientRect(); return { h: a.height, beside: c.left - a.left }; });
+        if (row.h > 62 * zoom || row.beside < 60) throw new Error(`${what}: a detail is not on one line: ${JSON.stringify(row)}`);
+      };
+      await finTab(page, 'Transactions', { timeout: 5000 });
+      await page.click('.fx-transactions li:has-text("Costco") button, .fx-transactions :text("Costco")');
+      await whole('a transaction');
+      if (process.env.SMOKE_SHOTS) { mkdirSync(process.env.SMOKE_SHOTS, { recursive: true }); await page.screenshot({ path: join(process.env.SMOKE_SHOTS, `form-${where.replace(/\W+/g, '-')}.png`) }); }
+      await page.click('#finSheet .sheetx');
+      await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+      await finTab(page, 'Pay');
+      await page.click('.fx-person button[aria-label^="Edit"]');
+      await whole('a paycheck');
+    } })),
+  // Any pop-up in a browser is the app's: centred, no wider than it needs, and whole with larger text.
+  ...[[1210, 780, 1.2], [1440, 900, 1], [820, 1180, 1]].map(([w, h, zoom]) => ({ name: `The web page: a pop-up is centred and whole at ${w}px, text size ${zoom}`, screen: 'finances', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: w, height: h });
+    await page.evaluate((z) => document.documentElement.style.setProperty('--zoom', String(z)), zoom);
+    await finAdd(page, 'Add an account', { timeout: 5000 });
+    await page.waitForSelector('#finSheet:not([hidden]) button.kindrow', { timeout: 5000 });
+    await page.waitForTimeout(250);
+    const r = await page.$eval('#finSheet', (e) => { const b = e.getBoundingClientRect(); return { l: b.left, r: innerWidth - b.right, b: innerHeight - b.bottom, w: b.width }; });
+    if (r.l < 20 || Math.abs(r.l - r.r) > 2 || r.b < 8 || r.w > 722 * zoom) throw new Error(JSON.stringify(r));
+  } })),
+  // Escape by whichever name the browser gives it, ⌘. , the ✕, and a tap on the dimmed page; what was typed is asked about first.
+  { name: 'Finances: a form closes by Escape as an iPad says it, by ✕, and by a tap outside', screen: 'finances', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    const open = async () => { await page.click('.fx-transactions :text("Costco")'); await page.waitForSelector('#finSheet:not([hidden]) .finform', { timeout: 5000 }); };
+    const gone = (how) => page.waitForSelector('#finSheet', { state: 'hidden', timeout: 3000 }).catch(() => { throw new Error(`${how} did not close it`); });
+    const key = (init) => page.evaluate((k) => { document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...k })); }, init);
+    await open(); if (!(await page.evaluate(() => document.activeElement.matches('#finSheet input')))) throw new Error('the first field is not focused'); await key({ key: 'UIKeyInputEscape' }); await gone('Escape in a field on an iPad');
+    await open(); await key({ key: '.', metaKey: true }); await gone('⌘.');
+    await open(); await page.keyboard.press('Escape'); await gone('Escape');
+    await open(); await page.evaluate(() => document.activeElement.blur()); await page.keyboard.press('Escape'); await gone('Escape with nothing focused');
+    // A full stop typed is a full stop.
+    await open(); await page.keyboard.press('.'); if (await page.isHidden('#finSheet')) throw new Error('a full stop closed it');
+    // Typed in: ✕ asks once, then drops it.
+    await page.click('#finSheet .sheetx'); await page.waitForSelector('#finSheet .formerr:has-text("Nothing here is saved")', { timeout: 3000 });
+    await page.click('#finSheet .sheetx'); await gone('✕');
+    const touch = (moved) => page.evaluate((dy) => {
+      const at = (y) => new Touch({ identifier: 1, target: document.body, clientX: 20, clientY: y });
+      document.body.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, cancelable: true, touches: [at(400)], changedTouches: [at(400)] }));
+      return !document.body.dispatchEvent(new TouchEvent('touchend', { bubbles: true, cancelable: true, touches: [], changedTouches: [at(400 + dy)] }));
+    }, moved);
+    await open(); await touch(60); if (await page.isHidden('#finSheet')) throw new Error('a swipe outside closed it');
+    if (!(await touch(0))) throw new Error('the tap goes on to what is under it'); await gone('a tap outside');
+    if (await page.evaluate(() => window.__MOCK.ledgerSaved?.length)) throw new Error('closing it saved something');
+  } },
 ];

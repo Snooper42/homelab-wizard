@@ -140,6 +140,9 @@ export const financesBillsSmokes = [
   // The picker's 640 logos held the form back for seconds: only those near the view are drawn, the rest as they come to it.
   { name: 'Finances: the logo picker draws the logos in view, and the rest as they are scrolled to', screen: 'finances', run: async (page) => {
     await finAdd(page, 'Add a payment', { timeout: 5000 });
+    // The logos are a click away: the form is its details, not a wall of them.
+    if (await page.$('#finSheet .brandgrid')) throw new Error('Add a payment opens on its logos');
+    await page.click('#finSheet button:text-is("Change logo")');
     const grid = page.locator('#finSheet .brandgrid');
     await grid.locator('.fmark.logo').first().waitFor({ timeout: 5000 });
     const tiles = await grid.locator('button').count(), drawn = await grid.locator('.fmark.logo').count();
@@ -159,6 +162,7 @@ export const financesBillsSmokes = [
     let presses = 0;
     while (!(await onName()) && presses < 6) { await page.keyboard.press('Tab'); presses++; }
     if (!(await onName())) throw new Error('Tab took more than 5 presses to reach Name');
+    await page.click('#finSheet button:text-is("Change logo")');
     // The grid: one stop, its picked tile (None, for a new one); the arrows move inside it, Space picks.
     let stops = 0, inGrid = false;
     for (let i = 0; i < 40 && !inGrid; i++) { await page.keyboard.press('Tab'); stops++; inGrid = await page.evaluate(() => !!document.activeElement?.closest('#finSheet .brandgrid')); }

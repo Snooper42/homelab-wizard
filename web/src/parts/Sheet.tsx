@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
+import { wireEscape } from './escapeKey';
 
 const field = 'input:not([disabled]):not([type=hidden]):not([type=checkbox]):not([type=file]):not([hidden]), select:not([disabled]), textarea:not([disabled])';
 const openSheets = () => [...document.querySelectorAll<HTMLElement>('.panel.sheet:not([hidden])')];
@@ -14,10 +15,27 @@ const stops = (sheet: HTMLElement) => [...sheet.querySelectorAll<HTMLElement>('b
 const closer = (sheet: HTMLElement) => sheet.querySelector<HTMLButtonElement>('button[data-closes]:not([disabled])')
   || [...sheet.querySelectorAll<HTMLButtonElement>('button:not([disabled])')].find((b) => /^(Close|Cancel|Hide|Done)$/.test(b.textContent!.trim()));
 
+// A tap on the dimmed screen. An iPhone or iPad sends no click for one on the bare page, so it is told by the touch itself,
+// and the click that might still follow is stopped: it would land on what was under the sheet.
+function touches() {
+  let from: Touch | null = null;
+  document.addEventListener('touchstart', (e) => { from = e.touches.length === 1 && e.target === document.body && openSheets().length ? e.touches[0] : null; }, { passive: true });
+  document.addEventListener('touchend', (e) => {
+    const start = from, end = e.changedTouches[0];
+    from = null;
+    const open = openSheets().pop();
+    if (!start || !open || Math.hypot(end.clientX - start.clientX, end.clientY - start.clientY) > 10) return;
+    e.preventDefault();
+    closer(open)?.click();
+  }, { passive: false });
+}
+
 let listening = false;
 function keys() {
   if (listening) return;
   listening = true;
+  wireEscape();
+  touches();
   let downOnDim = false;
   document.addEventListener('mousedown', (e) => { downOnDim = e.target === document.body && openSheets().length > 0; }, true);
   document.addEventListener('click', (e) => {
@@ -46,8 +64,8 @@ function keys() {
   });
 }
 
-/** onClose: called when the last open sheet closes. */
-export function Sheet({ id, titleId, onClose, children }: { id: string; titleId: string; onClose?: () => void; children: ComponentChildren }) {
+/** onClose: called when the last open sheet closes. x: a ✕ in its corner, which presses its own Cancel or Close. */
+export function Sheet({ id, titleId, onClose, x, children }: { id: string; titleId: string; onClose?: () => void; x?: boolean; children: ComponentChildren }) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     keys();
@@ -62,7 +80,7 @@ export function Sheet({ id, titleId, onClose, children }: { id: string; titleId:
       shown = !panel.hidden;
       document.documentElement.classList.toggle('sheet-open', openSheets().length > 0);
       if (!panel.hidden) {
-        const first = () => panel.querySelector<HTMLElement>(field) || panel.querySelector<HTMLElement>('button:not([disabled])') || panel;
+        const first = () => panel.querySelector<HTMLElement>(field) || panel.querySelector<HTMLElement>('button:not([disabled], .sheetx)') || panel;
         if (!panel.contains(document.activeElement)) {
           before = document.activeElement;
           // Into the sheet at once, not a frame later: a key pressed in that frame (N, then typing straight away, on a
@@ -88,7 +106,10 @@ export function Sheet({ id, titleId, onClose, children }: { id: string; titleId:
     seen.observe(panel, { attributes: true, attributeFilter: ['hidden'] });
     return () => seen.disconnect();
   }, []);
-  return <div ref={ref} id={id} class="panel sheet" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} hidden>{children}</div>;
+  return <div ref={ref} id={id} class="panel sheet" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} hidden>
+    {x && <button type="button" class="iconbtn sheetx" aria-label="Close" title="Close" onClick={() => closer(ref.current!)?.click()}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>}
+    {children}
+  </div>;
 }
 
 /** Closes every open sheet, as its own Close would (leaving for another place: Back, Forward). False if one stays. */

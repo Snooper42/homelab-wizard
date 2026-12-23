@@ -471,6 +471,10 @@ export const financesReportsSmokes = [
     if (!/\$75\.00/.test(await said())) throw new Error('2025: ' + await said());
     await finTab(page, 'Transactions', { timeout: 5000 });
     await page.click('.fx-transactions :text("Lunch")');
+    // The tax tags wait behind Taxes, for one that has none.
+    await page.waitForSelector('#finSheet .fx-extras', { timeout: 5000 });
+    if (await page.$('#finSheet .fx-taxtags')) throw new Error('the tax tags are out on one that is not for taxes');
+    await page.click('#finSheet .fx-extras button:text-is("Taxes")');
     await page.click('#finSheet .fx-taxtags button:text-is("FSA")', { timeout: 5000 });
     if (await page.inputValue('#finSheet label:has-text("Tags") input') !== 'fsa') throw new Error('not tagged');
     await page.click('#finSheet .fx-taxtags button:text-is("FSA")');

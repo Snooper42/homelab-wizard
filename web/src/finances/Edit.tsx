@@ -21,7 +21,7 @@ export type { What, EditProps, BankOps };
 
 function FinanceSheet({ edit }: { edit: EditProps | null }) {
   return (
-    <Sheet id="finSheet" titleId="finSheetTitle">
+    <Sheet id="finSheet" titleId="finSheetTitle" x>
       {edit?.what === 'payment' && <PaymentForm key={'p' + edit.n} {...edit} />}
       {edit?.what === 'account' && <AccountForm key={'a' + edit.n} {...edit} />}
       {edit?.what === 'person' && <PersonForm key={'e' + edit.n} {...edit} />}

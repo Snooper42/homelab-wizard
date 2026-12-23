@@ -316,7 +316,7 @@ button.kindrow:focus-visible { outline:2px solid var(--accent); outline-offset:-
   .worthbar > span, .worthbar.eq > span, .fcheck .meterbar > span, .finrows .bar > span { forced-color-adjust:none; background:Highlight; }
   .fcheck.low .meterbar > span { background:repeating-linear-gradient(135deg, Highlight 0 2px, Canvas 2px 4px); }
 }
-@media (max-width: 560px) { .finform .formgrid { grid-template-columns:1fr; } .dedrow { grid-template-columns:1fr 1fr; } }
+@media (max-width: 560px) { .finform .formgrid { grid-template-columns:1fr; } .dedrow { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } .dedrow > * { min-width:0; } }
 @media (forced-colors: active) { .fmark, .fwho, .fcheck .meterbar > span, .worthbar > span { forced-color-adjust:none; } .fcheck.on { outline:2px solid Highlight; } }
 
 .alertlist li.opens { display:block; padding:0; }
