@@ -326,10 +326,10 @@ extension NetworkRuleTests {
         let (vm, _) = tasks(canChange: true)
         await vm.run(.updateAll)
         #expect(try Self.homelabArgs(try #require(StubProtocol.requests.first)) == [.string("update-all"), .string(""), .bool(false)])
-        #expect(vm.output?.isPreview == true && vm.output?.title == "What Would Be Updated")
-        #expect(HomelabTask.updateAll.applyTitle == "Update Them")
+        #expect(vm.output?.isPreview == true && vm.output?.title == "Update Apps")
+        #expect(HomelabTask.updateAll.applyTitle == "Update All")
 
-        // Only Update Them applies.
+        // Only Update All applies.
         StubProtocol.reset { _ in (200, [:], Self.json(#"{"result":null,"log":["Updated: Photos, Movies."]}"#), nil) }
         await vm.run(.updateAll, apply: true)
         #expect(try Self.homelabArgs(try #require(StubProtocol.requests.first)) == [.string("update-all"), .string(""), .bool(true)])
@@ -358,7 +358,7 @@ extension NetworkRuleTests {
         #expect(vm.checkError != nil && !vm.isChecking)
     }
 
-    // From a computer that gives plans, Update All is a row per app: read, never applied, until Update Them.
+    // From a computer that gives plans, Update All is a row per app: read, never applied, until Update All.
     @Test @MainActor func updateAllIsARowPerApp() async throws {
         let before = #"{"result":{"apps":[{"id":"immich","name":"Immich","news":"new","running":"v2.1.0","newest":"v2.2.0","image":"ready"},{"id":"mealie","name":"Mealie","news":"","image":"current"}],"held":[]}}"#
         let after = #"{"result":{"apps":[{"id":"immich","name":"Immich","news":"current","running":"v2.2.0","image":"current"},{"id":"mealie","name":"Mealie","news":"","image":"current"}],"held":[]}}"#
@@ -368,14 +368,26 @@ extension NetworkRuleTests {
         let vm = HomelabTasksViewModel(api: api, device: { device }, authorize: { _ in true }, didFinish: { _ in })
         await vm.run(.updateAll)
         #expect(StubProtocol.requests.map(\.url.path) == ["/api/call/UpdatePlan"])
-        #expect(vm.output?.isPreview == true && vm.output?.plan?.rows.map(\.status) == ["Update ready"])
+        #expect(vm.output?.isPreview == true && vm.output?.plan?.rows.map(\.button) == ["Update"] && vm.output?.title == "1 Update Ready")
 
         StubProtocol.reset { request in
             request.url?.path == "/api/call/Homelab" ? (200, [:], Self.json(#"{"result":null,"log":["Updated: Immich."]}"#), nil) : (200, [:], Self.json(after), nil)
         }
         await vm.run(.updateAll, apply: true)
         #expect(StubProtocol.requests.map(\.url.path) == ["/api/call/Homelab", "/api/call/UpdatePlan"])
-        #expect(vm.output?.isPreview == false && vm.output?.plan?.rows.map(\.status) == ["Updated"])
+        #expect(vm.output?.isPreview == false && vm.output?.plan?.rows.map(\.status) == ["Updated"] && vm.output?.title == "Updated 1 App")
+
+        // An app's own button updates it alone; refused, it says so and offers it again.
+        StubProtocol.reset { _ in (200, [:], Self.json(before), nil) }
+        await vm.run(.updateAll)
+        StubProtocol.reset { _ in (500, [:], Self.json(#"{"error":"exit status 1","log":["no space left on device"]}"#), nil) }
+        await vm.update(try #require(vm.output?.plan?.rows.first))
+        #expect(StubProtocol.requests.map(\.url.path) == ["/api/call/AppAction"])
+        #expect(try Self.homelabArgs(try #require(StubProtocol.requests.first)) == [.string("immich"), .string("update")])
+        #expect(vm.output?.title == "1 App Didn't Update" && vm.output?.plan?.rows.first?.button == "Try Again" && vm.output?.lines.contains("no space left on device") == true)
+        StubProtocol.reset { _ in (200, [:], Self.json(#"{"result":null,"log":["Updated: Immich."]}"#), nil) }
+        await vm.update(try #require(vm.output?.plan?.rows.first))
+        #expect(vm.output?.title == "Updated 1 App" && vm.output?.isPreview == false && vm.updating == nil && vm.running == nil)
     }
 
     @Test @MainActor func aLookOnlyDeviceOrARefusedPromptSendsNothing() async {

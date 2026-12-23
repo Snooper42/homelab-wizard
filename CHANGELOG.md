@@ -9,6 +9,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 ### New
 
 <!-- The iPhone and iPad app (lane 4): add a line just below this one. -->
+- **Free software and excluded folders on the iPhone and iPad:** Subscriptions lists the paid programs a free one can stand in for, ticked when you use one and counted in what you save. Backups › More has *Excluded folders*: what no backup copies, why, and a button to add it.
 - **Library on the iPhone and iPad:** a tab of its own with your music, films, shows, books and games: what came lately, how the drive is filled, a search across all of them, and a page for each with its cover, files and missing episodes. **Open** starts it in Jellyfin, Navidrome or its own app. It only looks; nothing there changes a file.
 - **Storage with logos and fewer words:** on the iPhone and iPad, Settings › Storage shows each app's logo beside its folder's size, and says when it was measured (*5 hours ago*) instead of *Each app's folder, as the nightly backup measured it… Photos and films on their own drive aren't counted.* An app whose logo ships under its part's name (Immich, MoneyMatter) shows it everywhere, as on the computer.
 <!-- Lane A (the system side): add a line just below this one. -->
@@ -151,6 +152,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Jobs without the log:** every job panel shows a moving bar and how it went in a few words; the command log stays folded under Show details.
 
 <!-- The iPhone and iPad app (lane 4): add a line just below this one. -->
+- **Update apps on the iPhone and iPad:** only the apps with an update, each with its own **Update**, and **Update All** for the lot. Everything else is one line. An app that didn't update says so, with **Try Again**.
 - **Subscriptions' logos:** ngrok, Pocket Casts, Pushbullet, Feedly, Trakt, WeTransfer, Ghostfolio, DC Universe and changedetection.io drawn by their own marks, UptimeRobot, Marvel, Adobe Acrobat and Raindrop.io in their colours; a monogram names the service, not its plan (*U*, not *US*). All bundled with the app, nothing looked up by name.
 - **Heavy apps, said in place:** an app holding over twice its usual memory (and over 1 GB) says *Using 2.8 GB* in amber on its tile, where Restart and Stop are a click away in its ⋯ menu.
 - **Transactions in a narrow window:** a *Sort* pop-up (newest, oldest, amount, payee, category, account) where the column names that sort are hidden; the filters stay whole and the buttons sit in a row from the left.

@@ -170,6 +170,13 @@ struct BackupsView: View {
                     if let jobs = backups.jobs { Text("\(jobs.count)") }
                 }
             }
+            if !backups.gaps.isEmpty {
+                NavigationLink {
+                    page("Excluded Folders") { excluded }
+                } label: {
+                    IconTileLabel(title: "Excluded folders", systemImage: "folder.fill", tint: TileColour.teal) { Text("\(backups.gaps.count)") }
+                }
+            }
             NavigationLink {
                 page("Restore Tests") { restore(o) }
             } label: {
@@ -204,6 +211,24 @@ struct BackupsView: View {
     }
 
     // MARK: Sections
+
+    /// What no backup job copies, each with why, and the button for the ones the homelab can add.
+    @ViewBuilder
+    private var excluded: some View {
+        Section {
+            ForEach(backups.gaps) { gap in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: gap.name).fontWeight(.semibold)
+                    Text(verbatim: gap.why).font(.callout).foregroundStyle(Theme.secondaryInk)
+                    Text(verbatim: gap.path).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        if backups.gaps.contains(where: { $0.job != nil }) {
+            Section { TaskButton(task: .backupJobs) }
+        }
+    }
 
     private func summary(_ o: BackupOverview) -> some View {
         Section {
@@ -343,6 +368,7 @@ struct BackupsView: View {
             Section("Duplicati") {
                 Text("None yet")
                     .foregroundStyle(.secondary)
+                TaskButton(task: .backupJobs)
             }
         } else if let error = backups.jobsError {
             Section("Duplicati") {

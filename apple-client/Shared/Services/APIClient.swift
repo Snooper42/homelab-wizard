@@ -378,7 +378,7 @@ actor APIClient {
         case .updateAll: "UpdatePlan"
         case .cleanup: "CleanupPlan"
         case .fix: "FixPlan"
-        case .backup, .restoreTest: nil
+        case .backup, .restoreTest, .backupJobs: nil
         }
     }
 
@@ -394,7 +394,7 @@ actor APIClient {
             case .updateAll: return TaskPlan(try decoder.decode(CallEnvelope<UpdatePlan>.self, from: data).result)
             case .fix: return TaskPlan(try decoder.decode(CallEnvelope<FixPlan>.self, from: data).result)
             case .cleanup: return TaskPlan(try decoder.decode(CallEnvelope<CleanupPlan>.self, from: data).result)
-            case .backup, .restoreTest: return nil
+            case .backup, .restoreTest, .backupJobs: return nil
             }
         } catch {
             Log.network.error("The \(method, privacy: .public) answer couldn't be decoded")
@@ -755,6 +755,13 @@ actor APIClient {
     func snoozeCheck(_ check: String, hours: Int) async throws {
         let (request, endpoint) = try callRequest("SnoozeCheck", [.string(check), .number(Double(hours))])
         Log.network.notice("SnoozeCheck for \(hours, privacy: .public) hours")
+        _ = try await send(request, to: endpoint, using: actionSession)
+    }
+
+    /// Keeps whether a free program stands in for a paid one (SetFreeSoftware), as its tick on the computer.
+    func setFreeSoftware(_ replaces: String, used: Bool) async throws {
+        let (request, endpoint) = try callRequest("SetFreeSoftware", [.string(replaces), .bool(used)])
+        Log.network.notice("SetFreeSoftware")
         _ = try await send(request, to: endpoint, using: actionSession)
     }
 

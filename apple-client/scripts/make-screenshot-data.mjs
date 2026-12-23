@@ -59,7 +59,10 @@ const more = [
   ['m20', '2026-10-30', 'visa', -6.75, 'Blue Bottle Coffee', 'Eating out'],
 ].map(([id, date, account, amount, payee, category, extra = {}]) => ({ id, date, account, amount, payee, ...(category ? { category } : {}), ...extra }));
 const ledgerFull = { ...ledgerMonths, transactions: [...ledgerMonths.transactions, ...more].sort((x, y) => x.date.localeCompare(y.date)) };
-const M = structuredClone({ ...mock, ledger: ledgerFull, phone: ['companion', 'can-change'] });
+const M = structuredClone({ ...mock, ledger: ledgerFull, phone: ['companion', 'can-change'],
+  freeSoftware: mock.freeSoftware.map((f) => ({ ...f, used: /^(Photoshop|Illustrator|Microsoft 365)/.test(f.replaces), apps: f.apps.map((x) => ({ ...x, here: /^(GIMP|Inkscape|LibreOffice)$/.test(x.name) })) })),
+  backupGaps: [{ name: 'The synced Files (Syncthing)', path: '/Users/me/homelab/data/sync', job: 'Homelab Files', why: 'No backup job copies it' },
+    { name: 'Movies and TV', path: '/Volumes/Media', why: 'Too big for a nightly copy' }] });
 const window = { __MOCK: M };
 const store = new Map();
 const context = vm.createContext({
@@ -70,7 +73,7 @@ context.Navigator.prototype = {};
 vm.runInContext(readFileSync(join(preview, 'mock.js'), 'utf8'), context);
 const App = window.go.main.App;
 
-const methods = ['Status', 'LastStatus', 'Catalog', 'Backups', 'DuplicatiJobs', 'Host', 'Settings', 'Finances', 'FinancesLedger', 'FinancesWall', 'UpdatePlan'];
+const methods = ['Status', 'LastStatus', 'Catalog', 'Backups', 'DuplicatiJobs', 'Host', 'Settings', 'Finances', 'FinancesLedger', 'FinancesWall', 'UpdatePlan', 'SavingsRows', 'FreeSoftware', 'BackupGaps'];
 const answers = {};
 for (const m of methods) answers[m] = await App[m]();
 // A phone's Settings comes wrapped, with the keys only the computer may change (serve.go's phoneSettings).

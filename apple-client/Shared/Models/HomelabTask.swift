@@ -20,6 +20,8 @@ enum HomelabTask: String, Sendable, CaseIterable, Identifiable {
     /// `homelab cleanup`: the stopped containers an older setup left behind. With apply, they're removed; their
     /// volumes and folders never are from a phone.
     case cleanup
+    /// `homelab duplicati setup --apply`: makes the off-site backup jobs the homelab doesn't have yet.
+    case backupJobs = "duplicati-setup"
 
     var id: Self { self }
 
@@ -29,16 +31,16 @@ enum HomelabTask: String, Sendable, CaseIterable, Identifiable {
     /// The plan's title, and the button under it that applies it.
     var previewTitle: String {
         switch self {
-        case .updateAll: "What Would Be Updated"
+        case .updateAll: "Update Apps"
         case .cleanup: "What Would Be Removed"
-        case .fix, .backup, .restoreTest: "What Fix Would Do"
+        case .fix, .backup, .restoreTest, .backupJobs: "What Fix Would Do"
         }
     }
     var applyTitle: String {
         switch self {
-        case .updateAll: "Update Them"
+        case .updateAll: "Update All"
         case .cleanup: "Remove Them"
-        case .fix, .backup, .restoreTest: "Fix These"
+        case .fix, .backup, .restoreTest, .backupJobs: "Fix These"
         }
     }
 
@@ -47,8 +49,9 @@ enum HomelabTask: String, Sendable, CaseIterable, Identifiable {
         case .backup: "Back Up Now"
         case .restoreTest: "Test a Restore"
         case .fix: "Look for Problems"
-        case .updateAll: "Update All Apps"
+        case .updateAll: "Update Apps"
         case .cleanup: "Remove Old Containers"
+        case .backupJobs: "Add the Backup Jobs"
         }
     }
 
@@ -57,8 +60,9 @@ enum HomelabTask: String, Sendable, CaseIterable, Identifiable {
         case .backup: "Backing up…"
         case .restoreTest: "Testing a restore…"
         case .fix: "Looking for problems…"
-        case .updateAll: "Working…"
+        case .updateAll: "Checking…"
         case .cleanup: "Working…"
+        case .backupJobs: "Adding…"
         }
     }
 
@@ -69,6 +73,7 @@ enum HomelabTask: String, Sendable, CaseIterable, Identifiable {
         case .fix: "wrench.and.screwdriver"
         case .updateAll: "arrow.down.circle"
         case .cleanup: "shippingbox"
+        case .backupJobs: "plus.circle"
         }
     }
 
@@ -80,6 +85,7 @@ enum HomelabTask: String, Sendable, CaseIterable, Identifiable {
         case .fix: apply ? "Fix the problems found on your homelab." : "Look for problems on your homelab."
         case .updateAll: apply ? "Update every app that has an update." : "See which apps have an update."
         case .cleanup: apply ? "Remove the old containers." : "Look for old containers."
+        case .backupJobs: "Add the off-site backup jobs."
         }
     }
 }
@@ -180,8 +186,9 @@ struct TaskOutcome: Equatable {
         case .backup: "Backup Didn't Finish"
         case .restoreTest: "The Restore Test Didn't Finish"
         case .fix: "Look for Problems Didn't Finish"
-        case .updateAll: "Update All Didn't Finish"
+        case .updateAll: "Update Apps Didn't Finish"
         case .cleanup: "Remove Old Containers Didn't Finish"
+        case .backupJobs: "Adding the Backup Jobs Didn't Finish"
         }
     }
 }

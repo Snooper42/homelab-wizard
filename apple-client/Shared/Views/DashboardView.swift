@@ -46,7 +46,7 @@ struct DashboardView: View {
             didFinish: { [weak dashboard] task in
                 // Read again what the job changed.
                 switch task {
-                case .backup, .restoreTest: await dashboard?.backups.load()
+                case .backup, .restoreTest, .backupJobs: await dashboard?.backups.load()
                 case .fix, .updateAll, .cleanup: await dashboard?.refresh()
                 }
             }
@@ -297,7 +297,7 @@ private struct PhoneDashboard: View {
 }
 
 #if SCREENSHOTS
-/// Update All Apps' rows, over Setup, which has its button.
+/// Update Apps' rows, over Setup, which has its button.
 private struct ScreenshotUpdates: View {
     @Environment(HomelabTasksViewModel.self) private var tasks
     let computer: ComputerViewModel
@@ -313,7 +313,7 @@ extension ScreenshotMode {
     @MainActor static var screen: DashboardViewModel.SidebarItem? {
         switch shot {
         case nil: nil
-        case "status", "app", "category": .status(.all)
+        case "status", "app", "category", "subscriptions": .status(.all)
         case "library", "library-movies", "library-item": .library
         case "backups": .backups
         case "setup": .setup
@@ -470,6 +470,7 @@ private struct PhoneStatus: View {
                 guard path.isEmpty, model.hasLoaded else { return }
                 // A category's page: Media, as the computer's picture.
                 if ScreenshotMode.shot == "category" { path.append(.category("media")) }
+                if ScreenshotMode.shot == "subscriptions" { path.append(.subscriptions) }
                 guard ScreenshotMode.shot == "app", let app = model.app(id: "vikunja") ?? model.latestApps.first else { return }
                 path.append(.app(app.id))
             }

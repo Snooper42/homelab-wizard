@@ -490,6 +490,31 @@ final class AppActionsViewModel {
         }
     }
 
+    /// Ticking a free program: this device may, and the computer keeps it.
+    var canTickFree: Bool { canChange && device()?.computer?.answers("SetFreeSoftware") == true }
+    /// Why the last tick wasn't kept, said on Subscriptions.
+    private(set) var freeError: String?
+
+    /// Says whether a free program stands in for a paid one. True when the computer kept it.
+    func tickFree(_ replaces: String, used: Bool) async -> Bool {
+        guard !isBusy, canTickFree else { return false }
+        isBusy = true
+        defer { isBusy = false }
+        guard await authorize("Change what your free software replaces.") else { return false }
+        freeError = nil
+        do {
+            try await api.setFreeSoftware(replaces, used: used)
+            successCount += 1
+            return true
+        } catch {
+            let apiError = APIError.from(error)
+            Log.ui.error("SetFreeSoftware failed: \(apiError.logName, privacy: .public)")
+            freeError = apiError.errorDescription
+            failureCount += 1
+            return false
+        }
+    }
+
     /// Remove Old Containers: this device may, and the computer gives its rows.
     var canCleanUp: Bool { canChange && device()?.computer?.answers("CleanupPlan") == true }
 

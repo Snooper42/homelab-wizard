@@ -16,16 +16,20 @@ struct TaskPlanTests {
         let p = try update(#"{"apps":[{"id":"a","name":"A","news":"new","running":"1.0","newest":"1.1","image":"ready"},{"id":"b","name":"B","news":"","image":"ready"},{"id":"c","name":"C","news":"new","running":"2.0","newest":"3.0","image":"current"},{"id":"d","name":"D","news":"new","running":"4.0","newest":"4.1"},{"id":"e","name":"E","news":""}],"held":[{"id":"h","name":"Vaultwarden"}]}"#)
         #expect(p.rows.map(\.name) == ["A", "B", "D"])
         #expect(p.rows.map(\.detail) == ["1.0 → 1.1", "", "4.0 → 4.1"])
-        #expect(p.rest.map(\.name) == ["E", "C"] && p.rest.map(\.status) == ["Can't check", "Up to date"])
-        #expect(p.restTitle == "1 up to date · 1 can't check" && p.held == "Held: Vaultwarden" && p.canApply)
+        #expect(p.rest.map(\.name) == ["E", "C"] && p.rest.map(\.status) == ["Couldn't be checked", "Up to date"])
+        // Each has its own button, and one line says what to expect.
+        #expect(p.rows.allSatisfy { $0.button == "Update" && $0.status.isEmpty } && p.rest.allSatisfy { $0.button == nil })
+        #expect(p.updateTitle == "3 Updates Ready" && p.say == "Each app restarts as it updates")
+        #expect(p.restTitle == "1 other app is up to date · 1 couldn't be checked" && p.held == "Updates off: Vaultwarden" && p.canApply)
     }
 
     @Test func nothingToUpdate() throws {
         let fine = try update(#"{"apps":[{"id":"a","name":"A","news":"current","image":"current"}],"held":[]}"#)
-        #expect(fine.rows.isEmpty && fine.clear == "Every app up to date" && fine.allClear && !fine.canApply)
-        // Not known is never said to be up to date, and can still be tried.
+        #expect(fine.rows.isEmpty && fine.clear == "Everything is up to date" && fine.allClear && !fine.canApply && fine.say.isEmpty)
+        #expect(fine.updateTitle == "Everything Is Up to Date" && fine.restTitle == "1 app is up to date")
+        // Not known is never said to be up to date, and there is no update to press for, as on the computer.
         let unknown = try update(#"{"apps":[{"id":"a","name":"A","news":""}],"held":[]}"#)
-        #expect(unknown.clear == "No update found" && !unknown.allClear && unknown.canApply)
+        #expect(unknown.updateTitle == "No Updates Found" && unknown.clear == "Some apps couldn't be checked right now" && !unknown.allClear && !unknown.canApply)
     }
 
     @Test func fixSaysWhatIsWrongAndWhatItDoes() throws {
@@ -64,6 +68,20 @@ struct TaskPlanTests {
         // A registry that doesn't answer afterwards: never said to be updated.
         let ready = try update(#"{"apps":[{"id":"a","name":"A","image":"ready"}],"held":[]}"#)
         let silent = try update(#"{"apps":[{"id":"a","name":"A"}],"held":[]}"#)
-        #expect(ready.after(silent, done: "Updated", not: "Not updated").rows.map(\.status) == ["Can't check"])
+        #expect(ready.after(silent, done: "Updated", not: "Not updated").rows.map(\.status) == ["Couldn't be checked"])
+    }
+
+    // One app by its own button: Updated, or that it didn't and Try Again; the others wait, and Update All leaves it be.
+    @Test func oneAppAtATime() throws {
+        let two = try update(#"{"apps":[{"id":"a","name":"A","image":"ready"},{"id":"b","name":"B","image":"ready"}],"held":[]}"#)
+        let one = two.updated("a", worked: true)
+        #expect(one.rows.map(\.status) == ["Updated", ""] && one.rows.map(\.button) == [nil, "Update"] && one.updateTitle == "1 Update Ready" && !one.say.isEmpty)
+        let failed = one.updated("b", worked: false)
+        #expect(failed.rows.map(\.button) == [nil, "Try Again"] && failed.updateTitle == "1 App Didn't Update" && failed.say.isEmpty)
+        let both = failed.updated("b", worked: true)
+        #expect(both.updateTitle == "Updated 2 Apps" && both.rows.allSatisfy { $0.button == nil })
+        // Update All after it, with the other registry silent: the one done stays done.
+        let silent = try update(#"{"apps":[{"id":"a","name":"A"},{"id":"b","name":"B","image":"current"}],"held":[]}"#)
+        #expect(one.after(silent, done: "Updated", not: "Not updated").rows.map(\.status) == ["Updated", "Updated"])
     }
 }
