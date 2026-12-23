@@ -44,5 +44,7 @@ export function answer(q: ask.Question, txs: finance.Transaction[], cats: financ
   const out: Answer = { amount: sum(range), about, none: !of.some(inside) };
   const before = q.compare ? stretchBefore(range, today, first) : null;
   if (before) out.than = { amount: sum(before.now) - sum(before.then), name: before.name };
+  // None this time is still less than some the time before.
+  if (out.than?.amount) out.none = false;
   return out;
 }

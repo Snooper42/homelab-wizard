@@ -38,6 +38,9 @@ same('the largest', q({ what: 'largest' }).lines.map((l) => l.amount).join(), '1
 same('the largest in a category, by its part', q({ what: 'largest', categories: ['Home'] }).lines[0].amount, 40);
 same('where most went', q({ what: 'payees' }).lines[0].name, 'Store');
 same('what on', q({ what: 'categories' }).lines.map((l) => l.name).join(), 'Food,Home');
+same('none now and none before', q({ ...week, payee: 'nobody', compare: true }).none, true);
+same('none this week, less than the week before', q({ from: '2026-12-13', to: '2026-12-17', categories: ['Eating out'], compare: true }).than.amount, -30);
+same('and it is not called nothing', q({ from: '2026-12-13', to: '2026-12-17', categories: ['Eating out'], compare: true }).none, false);
 same('nothing there', q({ payee: 'nobody' }).none, true);
 same('not about spending', q({ what: 'other' }), null);
 if (failed) process.exit(1);
