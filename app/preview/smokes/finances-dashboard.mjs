@@ -98,7 +98,7 @@ export const financesDashboardSmokes = [
     await card.waitFor({ state: 'detached', timeout: 5000 });
   } })),
   // The Dashboard was nine screens of scrolling on a phone, Net worth and Reports over three: each part is three at most.
-  ...Object.entries({ Dashboard: ['Today', 'Paycheck', 'Spending', 'Worth'], 'Net worth': ['Over time', 'Accounts', 'Loans'], Reports: ['Summary', 'Where it went', 'Flow'] }).map(([where, parts]) => ({ name: `The phone: ${where} is a part at a time, none of it long`, screen: 'finances', phone: ['companion', 'finances', 'can-change'], mock: { ledger: ledgerMonths }, run: async (page) => {
+  ...Object.entries({ Dashboard: ['Today', 'Paycheck', 'Spending', 'Worth'], 'Net worth': ['Over time', 'Loans'], Reports: ['Summary', 'Where it went', 'Flow'] }).map(([where, parts]) => ({ name: `The phone: ${where} is a part at a time, none of it long`, screen: 'finances', phone: ['companion', 'finances', 'can-change'], mock: { ledger: ledgerMonths }, run: async (page) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const seen = new Set();
     for (const part of parts) {
@@ -442,7 +442,7 @@ export const financesDashboardSmokes = [
     }
     await finTab(page, 'Net worth');
     // Net worth's change shows on a phone that may not make changes (.change once hid it).
-    if (!(await page.isVisible('.fx-figurecard:has(h2:has-text("Since")) .fx-badge'))) throw new Error('the net worth change is hidden');
+    if (!(await page.isVisible('.fx-worthchart .fx-stat .fx-badge'))) throw new Error('the net worth change is hidden');
   } },
   ...[[390, 844], [320, 568]].map(([w, h]) => ({ name: `The phone, ${w}px: every Finances view fits, nothing slides sideways`, screen: 'finances', phone: ['companion', 'finances'], run: async (page) => {
     await page.setViewportSize({ width: w, height: h });
@@ -716,7 +716,7 @@ export const financesDashboardSmokes = [
     const low = await page.$eval('.fx-lead', (e) => Math.round(e.getBoundingClientRect().bottom));
     if (worth.y < low || worth.y - low > 60) throw new Error(`lead ${JSON.stringify(lead)}, net worth ${JSON.stringify(worth)}`);
     await finTab(page, 'Net worth', { timeout: 5000 });
-    const own = await box('.fx-ownlist'), owe = await box('.fx-owelist');
+    const own = await box('.fx-moved'), owe = await box('.fx-heading');
     if (own.y !== owe.y || owe.x <= own.x) throw new Error(`own ${JSON.stringify(own)}, owe ${JSON.stringify(owe)}`);
     await finTab(page, 'Reports');
     await page.waitForSelector('.fx-bytag', { timeout: 5000 });

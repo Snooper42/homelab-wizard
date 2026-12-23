@@ -36,7 +36,11 @@
 #tidy .tidyshrinkline .dot { width:7px; height:7px; border-radius:50%; background:var(--cat-7); margin-right:6px; }
 #tidy .tidyshrinkline strong { color:var(--text); }
 @media (prefers-reduced-motion: reduce) { #tidy .tidyfoldarrow { transition:none; } }
-@media (max-width: 760px) { #tidy .tidylibs .ovrows { grid-template-columns:minmax(0, 1fr); } #tidy .tidylibs .ovrows li:nth-last-child(2):nth-child(odd) { border-bottom:1px solid var(--line); } }
+@media (max-width: 480px) { #tidy .tidyfoldersbtn .tidyandwhen { display:none; } }
+/* Two across on a phone too: eight rows one under another took its whole screen. What's wrong with one goes under its name. */
+@media (max-width: 760px) { #tidy .tidylibs .ovrows { grid-template-columns:repeat(2, minmax(0, 1fr)); column-gap:16px; } #tidy .tidylibs .ovrow { display:grid; grid-template-columns:34px minmax(0, 1fr); column-gap:10px; min-height:44px; padding:8px 0; } #tidy .tidylibs .ovlogos { grid-row:1 / span 2; align-self:center; } #tidy .tidylibs .ovname { grid-column:2; grid-row:1 / span 2; margin:0; } #tidy .tidylibs .ovrow:has(.tidyaway) .ovname { grid-row:1; } #tidy .tidylibs .tidyaway { grid-column:2; grid-row:2; } #tidy .tidylibs .ovchev { display:none; } }
+@media (max-width: 350px) { #tidy .tidylibs .ovrows { column-gap:8px; } #tidy .tidylibs .ovrow { grid-template-columns:26px minmax(0, 1fr); column-gap:7px; } #tidy .tidylibs .ovlogos { width:26px; } #tidy .tidylibs .ovlogos .tidyicon { width:26px; height:26px; border-radius:8px; } }
+@media (max-width: 300px) { #tidy .tidylibs .ovrows { grid-template-columns:minmax(0, 1fr); } #tidy .tidylibs .ovrows li:nth-last-child(2):nth-child(odd) { border-bottom:1px solid var(--line); } }
 #tidy .tidyfoldrows { list-style:none; margin:0; padding:0; }
 #tidy .tidyfoldrows > li + li { border-top:1px solid var(--line); }
 #tidy .tidyfoldrows .boxname strong { font-weight:inherit; }

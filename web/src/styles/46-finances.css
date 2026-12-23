@@ -472,6 +472,8 @@ html.companion .finform input[type=date]::-webkit-date-and-time-value { text-ali
 /* What is known, offered as a field is typed in: a few, right under it. */
 .fx-suggest { position:relative; display:block; min-width:0; }
 .fx-suggest > input { width:100%; box-sizing:border-box; }
+/* Beside its button in the selection's bar: as wide as the field was, so the bar stays on one line. */
+.fx-txpickcat .fx-suggest { width:130px; }
 .fx-suggestions { position:absolute; z-index:5; top:calc(100% + 4px); left:0; min-width:100%; width:max-content; max-width:min(280px, calc(100vw / var(--zoom, 1) - 48px)); box-sizing:border-box; margin:0; padding:4px; list-style:none; border:1px solid var(--line-strong); border-radius:10px; background:var(--panel); box-shadow:var(--shadow); font-size:13px; font-weight:400; text-align:left; }
 .fx-suggestions > li { padding:7px 10px; border-radius:7px; color:var(--text); cursor:pointer; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .fx-suggestions > li:hover, .fx-suggestions > li.on { background:var(--fin-accent-soft); }
@@ -501,3 +503,70 @@ html.companion .finform input[type=date]::-webkit-date-and-time-value { text-ali
   #finSheet .fx-catedit > label > :is(input, select) { min-height:44px; font-size:16px; }
   .fx-suggestions > li { padding-block:12px; }
 }
+/* Budgets: a category and its amount a line; how often and rolling over open under it. */
+.fx-budgetline { display:flex; align-items:center; gap:8px; }
+.fx-budgetline > .fx-catrow { flex:1; min-width:0; }
+.fx-budgetline > .fx-catrow .fx-sub { display:block; font-size:12px; font-weight:400; }
+.fx-budgetline > .moneyfield { flex:none; width:7em; box-sizing:border-box; }
+.fx-budgetline > .moneyfield input { width:100%; min-width:0; text-align:right; }
+.fx-budgetlast { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.fx-budgetlast .fcheckbox { margin:0; font-size:13px; }
+@media (max-width: 700px) { #finSheet .fx-budgetline .moneyfield input { min-height:42px !important; font-size:16px; } }
+/* A purchase a line, its day a thin heading: twice as many to a screen on the Mac. */
+@container fxtx (min-width: 700px) {
+  .fx-transactions .fx-txday h3 { padding:4px 10px; margin-top:0; }
+  .fx-transactions .fx-txday + .fx-txday { margin-top:-8px; }
+  .fx-transactions .fx-rows li.opens > .rowopen, .fx-transactions .fx-rows li:not(.opens):not(.fx-receiptshown) { padding-block:6px; }
+}
+@container (max-width: 600px) {
+  .fx-wide { display:none; }
+}
+/* The month stays a grid on a phone, not the shared list of cards a table becomes there. */
+@media (max-width: 700px) {
+  html.companion .fx-month { display:table; border:0; box-shadow:none; }
+  html.companion .fx-month thead { display:table-header-group; }
+  html.companion .fx-month tbody { display:table-row-group; }
+  html.companion .fx-month tr { display:table-row; border:0; }
+  html.companion .fx-month :is(td, th), html.companion .fx-month td:first-child { display:table-cell; border:0; }
+  html.companion .fx-month tbody td, html.companion.os-mac .fx-month tbody td, html.companion .fx-month tbody td:nth-child(3) { padding:0; }
+  html.companion .fx-month tbody td.fx-off { padding:6px 0 4px; }
+  html.companion .fx-month td .fx-day { width:100%; }
+}
+/* A goal a card: a ring round its icon, what is left large, what it needs under it. */
+.fx-goalcards { list-style:none; margin:14px 0 0; padding:0; display:grid; grid-template-columns:repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap:14px; }
+.fx-goalcards > li { position:relative; display:flex; flex-direction:column; min-width:0; padding:16px; border:1px solid var(--line); border-radius:14px; }
+.fx-goalcards > li:has(.rowopen):hover { border-color:var(--line-strong); }
+.fx-goalcards > li:only-child { max-width:460px; }
+.fx-goaltop { display:flex; align-items:center; gap:14px; }
+.fx-goalring { position:relative; flex:none; display:grid; place-items:center; width:60px; height:60px; }
+.fx-goalring > svg { position:absolute; inset:0; transform:rotate(-90deg); }
+.fx-goalring circle { fill:none; stroke:var(--line); stroke-width:5; }
+.fx-goalring circle.on { stroke:var(--fin-in); stroke-linecap:butt; }
+.fx-goalring.warn circle.on { stroke:var(--warn); }
+.fx-goalname { flex:1; min-width:0; }
+.fx-goalname strong { display:block; font-size:16px; font-weight:600; overflow-wrap:anywhere; }
+.fx-goalname > .rowopen { display:block; width:100%; margin:0; padding:0; border:0; background:none; box-shadow:none; color:var(--text); font:inherit; text-align:left; cursor:pointer; }
+/* The whole card opens it; a button on it stays its own. */
+.fx-goalname > .rowopen::after { content:''; position:absolute; inset:0; border-radius:14px; }
+.fx-goalname > .rowopen:focus-visible { outline:none; }
+.fx-goalname > .rowopen:focus-visible::after { outline:2px solid var(--fin-accent); outline-offset:2px; }
+.fx-goalname > .fx-goalsaved { margin-top:2px; font-size:13px; }
+.fx-goaltop > .fx-goalpill { flex:none; align-self:flex-start; margin:0; }
+.fx-goalfig { display:flex; align-items:baseline; gap:6px; margin:14px 0 4px; font-size:24px; font-weight:700; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
+.fx-goalfig > .fx-sub { font-size:14px; font-weight:400; letter-spacing:0; }
+.fx-goalfig > .fx-goalshare { margin-left:auto; }
+.fx-goalcards p { margin:2px 0 0; font-size:13px; }
+.fx-goalcards p.fx-warn { color:var(--warn); }
+.fx-goalsshort + .fx-goalcards { margin-top:4px; }
+.fx-goalfoot { position:relative; z-index:1; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-top:auto; padding-top:12px; pointer-events:none; }
+.fx-goalfoot > button { pointer-events:auto; }
+.fx-goalfoot:empty { display:none; }
+.fx-goals > .fx-whatif { margin:6px 0 0; padding:0 0 14px; border-top:0; border-bottom:1px solid var(--line); }
+/* What moved it: its accounts under the kind pressed. */
+.alertlist.fx-rows > li.fx-movedin { display:block; padding:0 0 6px 44px; border-top:0; }
+.fx-moved .fx-budgetbar { margin-top:7px; }
+@container (max-width: 1051px) { .fx-widget.span2.fx-moved { grid-column:auto; } }
+@container (max-width: 700px) { .alertlist.fx-rows > li.fx-movedin { padding-left:12px; } }
+/* No taxes: three tiles, not three and a hole. */
+.fx-flowstrip:not(:has(> :nth-child(4))) { grid-template-columns:repeat(3, minmax(0, 1fr)); }
+@container (max-width: 640px) { .fx-flowstrip:not(:has(> :nth-child(4))) { grid-template-columns:repeat(2, minmax(0, 1fr)); } .fx-flowstrip:not(:has(> :nth-child(4))) > :nth-child(3) { grid-column:1 / -1; } }

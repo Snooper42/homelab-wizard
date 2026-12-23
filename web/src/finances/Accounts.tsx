@@ -6,7 +6,7 @@ import { BestCardWidget } from './widgets/BestCard';
 import { Widget } from './ui/Widget';
 import { AcctMark, Mark } from './Mark';
 import { useWhose } from './whose';
-import { ago } from './Worth';
+import { ago, detailOf } from './Worth';
 import { staleDays, updatedOn } from './widgets/Worth';
 import { balanceSeries, grouped, wantsUpdate, worthOf } from './model';
 import { daysBetween, type Lookup } from './money';
@@ -74,8 +74,10 @@ export function AccountRow({ v, a, all, open, update }: { v: finance.View; a: fi
   const day = updatedOn(a);
   const again = wantsUpdate(v, a);
   const late = again || (!!day && daysBetween(day, v.today) > staleDays);
-  const said = day ? ago(day, v.today) : '';
-  const sub = said ? said[0].toUpperCase() + said.slice(1) : '';
+  const said = day ? ago(day, v.today).replace(/^updated /i, '') : '';
+  const when = said ? said[0].toUpperCase() + said.slice(1) : '';
+  // When it was updated: said of one getting old, and of one with nothing else to say.
+  const detail = detailOf(v, a), sub = detail && !late ? detail : [when, detail].filter(Boolean).join(' · ');
   const { values } = balanceSeries(v, a, all, trendDays);
   const moved = values.some((x) => Math.abs(x - values[0]) >= 0.5);
   const w = worthOf(v, a);

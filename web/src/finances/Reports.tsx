@@ -14,7 +14,7 @@ import { HighlightRows } from './widgets/MonthReview';
 import { iconOf } from './Transactions';
 import type { showTransactions } from './Transactions';
 import { counted, inHome, tracked } from './model';
-import { amountsHidden, currencyCode, dayShort, money, monthName, parseDay, plural, tick } from './money';
+import { amountsHidden, currencyCode, dayShort, money, monthName, parseDay, plural, tick, times } from './money';
 import { byCategory, byMonth, byTag, changes, highlights, stretchBefore, worthOver, categoryTrend, csvName, ranges, tagsOf, isTaxed, taxYear, taxYears, toCsv, topPayees, totals, twelveMonths, yearOnYear } from './reportData';
 import { categoryHue } from './hues';
 
@@ -137,7 +137,7 @@ export function Reports({ v, ledger, keep, exportFile, open, flow, lookBack, pho
           </Widget>}
           {parts.shows('where') && <Widget title="Where it went" kind="fx-payees" actions={everyPayee.length > 5 && <button type="button" class="small" aria-expanded={allPayees} onClick={() => setAllPayees(!allPayees)}>{allPayees ? 'Show fewer' : `Show all ${everyPayee.length}`}</button>}>
             {payees.length ? <Rows kind="fx-rows">
-              {payees.map((p) => <Row key={p.payee} lead={<Mark brand={payeeBrand(undefined, p.payee)} name={p.payee} auto />} title={p.payee} sub={plural(p.count, 'time')}
+              {payees.map((p) => <Row key={p.payee} lead={<Mark brand={payeeBrand(undefined, p.payee)} name={p.payee} auto />} title={p.payee} sub={times(p.count)}
                 when={<Amount value={p.amount} form="full" />} whenPlain onOpen={opens({ q: p.payee })} openLabel="see its transactions" />)}
             </Rows> : <Empty>Nothing paid out in this stretch.</Empty>}
           </Widget>}
@@ -247,7 +247,10 @@ function Taxes({ txs, save }: { txs: finance.Transaction[]; save?: (year: string
 function Trend({ v, txs, groups, group, pick, open }: { v: finance.View; txs: finance.Transaction[]; groups: { name: string }[]; group: string; pick: (name: string) => void; open?: (f: Parameters<typeof showTransactions>[0]) => void }) {
   const cats = v.categories || [];
   const g = groups.find((x) => x.name === group) || groups[0];
-  const trend = categoryTrend(txs, cats, g.name, v.today).filter((m) => tracked(v, m.month));
+  const all = categoryTrend(txs, cats, g.name, v.today).filter((m) => tracked(v, m.month));
+  // From the first month anything was spent on it, at least three: not months of nothing before.
+  const began = all.findIndex((m) => Math.abs(m.amount) > 0.005);
+  const trend = all.slice(Math.min(began < 0 ? all.length : began, Math.max(0, all.length - 3)));
   const yoy = yearOnYear(txs, cats, g.name, v.today);
   const d = parseDay(v.today);
   const lastYear = `${monthName(v.today)} ${d.getFullYear() - 1}`;
@@ -259,12 +262,12 @@ function Trend({ v, txs, groups, group, pick, open }: { v: finance.View; txs: fi
       </select>}>
       <p class="fx-sub fx-yoy">
         This month to {dayShort(v.today)}: <Amount value={yoy.now} form="full" />
-        {yoy.then === null ? '. A year before is not in the transactions yet.'
+        {yoy.then === null ? ''
           : <>; the same days of {lastYear}: <Amount value={yoy.then} form="full" />{Math.abs(diff) < 0.005 ? ', the same.' : yoy.then > 0
             ? `, ${money(Math.abs(diff))} ${diff > 0 ? 'more' : 'less'} (${Math.round((Math.abs(diff) / yoy.then) * 100)}%).` : '.'}</>}
       </p>
       <StackedBars lineless format={tick} height={180}
-        label={`${g.name}: what was spent each of the last 12 months. The table under it has every number.`}
+        label={`${g.name}: what was spent each month, from ${trend[0]?.label || 'now'}. The table under it has every number.`}
         // In the category's own colour, as it is drawn everywhere else (hues.ts).
         columns={trend.map((t) => ({ label: t.label, up: [{ value: Math.max(0, t.amount), color: categoryHue(g.name, cats) || 'out' }], down: [], line: 0 }))}
         onPick={open && g.name !== 'No category' ? (i) => open({ category: g.name, month: trend[i].month }) : undefined}

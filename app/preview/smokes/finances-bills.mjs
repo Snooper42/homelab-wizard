@@ -123,7 +123,7 @@ export const financesBillsSmokes = [
     await page.click('#finPeriod button[aria-label="The pay period after"]');
     await page.waitForSelector('#finPeriod h2:has-text("Jordan")', { timeout: 5000 });
     if ((await page.textContent('.fx-lead .card-figurevalue')) === first) throw new Error('picking another paycheck changed nothing');
-    for (const [tab, sel] of [['Recurring', '.fx-payments li:has-text("Netflix")'], ['Pay › Income', '.fx-person h2:has-text("Alex")'], ['Net worth', '.fx-ownlist li:has-text("RAV4")'], ['Dashboard', '.fx-lead']]) {
+    for (const [tab, sel] of [['Recurring', '.fx-payments li:has-text("Netflix")'], ['Pay › Income', '.fx-person h2:has-text("Alex")'], ['Accounts', '.fx-acctgroup li:has-text("RAV4")'], ['Dashboard', '.fx-lead']]) {
       await finTab(page, tab);
       await page.waitForSelector(sel, { timeout: 5000 });
     }
@@ -686,8 +686,8 @@ export const financesBillsSmokes = [
     if ((await page.inputValue('#finSheet label:has-text("Spending on it between paychecks") input')) !== '450') throw new Error('its spending is not 450');
   } },
   { name: 'Finances: a card paid off by a payment cannot be paid off with each paycheck too', screen: 'finances', run: async (page) => {
-    await finTab(page, 'Net worth', { timeout: 5000 });
-    await acctForm(page, '.fx-owelist li:has-text("Chase Freedom") button');
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    await acctForm(page, '.fx-acctgroup li:has-text("Chase Freedom") button');
     await page.check('#finSheet label:has-text("I pay it off in full with each paycheck") input');
     await page.fill('#finSheet label:has-text("Spending on it between paychecks") input', '450');
     await page.click('#finSheet button:text-is("Save")');

@@ -45,6 +45,11 @@ const monthOf = (day: string) => day.slice(0, 7);
 const addMonths = (month: string, n: number) => { const d = parseDay(month + '-01'); return isoDay(new Date(d.getFullYear(), d.getMonth() + n, 1)).slice(0, 7); };
 const addDays = (day: string, n: number) => { const d = parseDay(day); return isoDay(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)); };
 const monthTitle = (month: string) => parseDay(month + '-01').toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+/** A phone's day: a dot for money in, one for money out, and a ring for what goes on a card. */
+function Dots({ d }: { d: DayInfo }) {
+  const moves = [...d.events.map((e) => e.amount), ...d.spent.filter((t) => !t.to).map((t) => t.amount)];
+  return <span class="fx-daydots" aria-hidden="true">{moves.some((n) => n > 0) && <i class="fx-doti" />}{moves.some((n) => n < 0) && <i class="fx-doto" />}{!!d.charges.length && <i class="fx-dotc" />}</span>;
+}
 const weekday = (day: string, form: 'short' | 'long') => parseDay(day).toLocaleDateString(undefined, { weekday: form });
 
 /** How far back the calendar shows what was recorded: a year, from the 1st of its month. */
@@ -129,6 +134,8 @@ export function Calendar({ v, L, ledger, edit }: CalendarProps) {
   // The day the keys moved to: focused once it is drawn (in another month too).
   const focusing = useRef('');
   const grid = useRef<HTMLTableElement>(null);
+  // Where a finger went down: across, it turns the month, as a phone's calendar does.
+  const swipe = useRef<[number, number] | null>(null);
   useEffect(() => {
     if (!focusing.current) return;
     grid.current?.querySelector<HTMLButtonElement>(`button[data-day="${focusing.current}"]`)?.focus();
@@ -188,8 +195,15 @@ export function Calendar({ v, L, ledger, edit }: CalendarProps) {
             <IconButton icon="prev" label="The month before" onClick={() => turn(-1)} disabled={month <= monthOf(first)} />
             <IconButton icon="next" label="The month after" onClick={() => turn(1)} disabled={month >= monthOf(last)} />
           </>}>
-          <p class="fx-sub fx-lead">{month < monthOf(from) ? pastLead(inMonth.map((d) => days[d]).filter(Boolean)) : lowCount ? `Checking falls under your ${compact(cushion)} cushion on ${lowCount === 1 ? '1 day' : `${lowCount} days`} this month.` : month > monthOf(read) ? `What is planned this month. Checking is read ahead to ${dayShort(read)}, so no balance shows.` : last > read ? `Checking each day to ${dayShort(read)}; after it, what is planned, to ${dayShort(last)}${last.slice(0, 4) !== v.today.slice(0, 4) ? `, ${last.slice(0, 4)}` : ''}.` : `From today to ${dayShort(last)}, as far as Finances reads ahead.`}</p>
-          <table class="fx-month" ref={grid} aria-label={`${monthTitle(month)}: paydays, payments, and checking each day`}>
+          <p class="fx-sub fx-lead">{month < monthOf(from) ? pastLead(inMonth.map((d) => days[d]).filter(Boolean)) : lowCount ? `Under your ${compact(cushion)} cushion on ${lowCount === 1 ? '1 day' : `${lowCount} days`}` : month > monthOf(read) ? `What is planned; balances are read to ${dayShort(read)}` : last > read ? <span class="fx-wide">Balances to {dayShort(read)}, then what is planned</span> : null}</p>
+          <table class="fx-month" ref={grid} onTouchStart={(e) => { const t = e.touches[0]; swipe.current = e.touches.length === 1 ? [t.clientX, t.clientY] : null; }}
+            onTouchEnd={(e) => {
+              const at = swipe.current, t = e.changedTouches[0];
+              swipe.current = null;
+              if (!at || Math.abs(t.clientX - at[0]) < 60 || Math.abs(t.clientY - at[1]) > 40) return;
+              const n = t.clientX < at[0] ? 1 : -1;
+              if (n > 0 ? month < monthOf(last) : month > monthOf(first)) turn(n);
+            }} aria-label={`${monthTitle(month)}: paydays, payments, and checking each day`}>
             <thead><tr>{heads.map((d) => <th key={d} scope="col" abbr={weekday(d, 'long')}>{weekday(d, 'short')}</th>)}</tr></thead>
             <tbody>
               {weeks.map((w, i) => <tr key={i}>{w.map((d, k) => {
@@ -210,6 +224,7 @@ export function Calendar({ v, L, ledger, edit }: CalendarProps) {
                         {info.spent.slice(0, shownMarks).map((t) => <TxMark key={t.id} t={t} size="sm" categories={v.categories} />)}
                         {info.spent.length > shownMarks && <span class="fx-moremarks">+{info.spent.length - shownMarks}</span>}
                       </span>
+                      <Dots d={info} />
                       {info.spent.some((t) => !t.to) && <span class={'fx-daybal' + (info.net > 0 ? ' fx-in' : '')} aria-hidden="true">{info.net > 0 ? '+' : ''}{compact(info.net)}</span>}
                     </button>
                   </td>
@@ -226,6 +241,7 @@ export function Calendar({ v, L, ledger, edit }: CalendarProps) {
                         {marks.slice(0, shownMarks).map((e, j) => <Lead key={j} e={e} L={L} size="sm" />)}
                         {marks.length > shownMarks && <span class="fx-moremarks">+{marks.length - shownMarks}</span>}
                       </span>
+                      <Dots d={info} />
                       {!info.later && <span class={'fx-daybal' + (info.low ? ' fx-out' : '')} aria-hidden="true">{compact(info.balance)}</span>}
                     </button>
                   </td>
@@ -237,9 +253,11 @@ export function Calendar({ v, L, ledger, edit }: CalendarProps) {
             {month <= monthOf(from) && first < from && <li><span class="fx-key fx-keypast" /><span class="fx-legendlabel">What your transactions recorded</span></li>}
             <li><span class={'fx-key' + (cushion ? ' fx-keylow' : '')} /><span class="fx-legendlabel">{cushion ? `Under your ${compact(cushion)} cushion` : 'Checking at the end of the day'}</span></li>
             <li><span class="fx-key fx-keyhol" /><span class="fx-legendlabel">Bank holiday</span></li>
+            <li class="fx-dotkey"><i class="fx-doti" /><span class="fx-legendlabel">In</span></li>
+            <li class="fx-dotkey"><i class="fx-doto" /><span class="fx-legendlabel">Out</span></li>
+            <li class="fx-dotkey"><i class="fx-dotc" /><span class="fx-legendlabel">On a card</span></li>
             <li><span class="fx-movedtag">moved</span><span class="fx-legendlabel">A payday moved before a weekend or holiday</span></li>
           </ul>
-          <WeekList v={v} L={L} days={days} inMonth={inMonth} col={col} cushion={cushion} edit={edit} />
         </Widget>
         {picked && <DayCard v={v} L={L} d={picked} cushion={cushion} edit={edit} read={read} />}
         <MonthCard L={L} month={month} ds={inMonth.map((d) => days[d]).filter(Boolean)} cushion={cushion} today={v.today} />
@@ -282,10 +300,10 @@ function MonthCard({ L, month, ds, cushion, today }: { L: Lookup; month: string;
 /** A month before today in words: what its transactions came to. */
 function pastLead(ds: DayInfo[]): string {
   const all = ds.flatMap((d) => d.spent).filter((t) => !t.to);
-  if (!all.length) return 'Nothing was recorded this month. Days before today show what your transactions recorded.';
+  if (!all.length) return 'Nothing recorded';
   const out = ds.reduce((n, d) => n + d.spent.filter((t) => !t.to && t.amount < 0).length, 0);
   const net = ds.reduce((n, d) => n + d.net, 0);
-  return `What your transactions recorded: ${out === 1 ? '1 payment' : `${out} payments`} out, ${signed(net)} in all.`;
+  return `${out === 1 ? '1 payment' : `${out} payments`} out, ${signed(net)} in all`;
 }
 
 /** The day picked: checking after it, and each paycheck and payment on it; before today, what was recorded. */
@@ -305,7 +323,7 @@ function DayCard({ v, L, d, cushion, edit, read }: { v: finance.View; L: Lookup;
       {d.later ? <p class="fx-sub fx-daynote">What is planned for the day. Checking is read ahead to {dayShort(read)}, so its balance is not shown.</p> : <Stat value={<Amount value={d.balance} tone={d.balance < 0 ? 'out' : d.low ? 'warn' : ''} />}
         caption={<>In checking at the end of the day{d.low && <span>, under your {compact(cushion)} cushion</span>}</>} />}
       {(d.holiday || !!d.moved.length) && <p class="fx-sub fx-daynote">{[d.holiday && `${d.holiday}: the banks are closed.`, ...d.moved.map((m) => movedText(m, L) + '.')].filter(Boolean).join(' ')}</p>}
-      <DayRows L={L} d={d} edit={edit} />
+      {(!!d.events.length || !!d.charges.length || !d.spent.length) && <DayRows L={L} d={d} edit={edit} />}
       {!!d.spent.length && <><h3 class="fx-daysub">Recorded today</h3><TxRows v={v} L={L} d={d} edit={edit} /></>}
     </Widget>
   );
@@ -347,40 +365,5 @@ function DayRows({ L, d, edit }: { L: Lookup; d: DayInfo; edit?: CalendarProps['
       })}
       {!d.events.length && !d.charges.length && <li><Empty>Nothing comes or goes.</Empty></li>}
     </Rows>
-  );
-}
-
-/** Narrow: the month week by week, each day something happens with what moves and checking after. */
-function WeekList({ v, L, days, inMonth, col, cushion, edit }: { v: finance.View; L: Lookup; days: Record<string, DayInfo>; inMonth: string[]; col: (day: string) => number; cushion: number; edit?: CalendarProps['edit'] }) {
-  const busy = inMonth.filter((d) => days[d] && (days[d].events.length || days[d].charges.length || days[d].spent.length || days[d].holiday || days[d].low));
-  // Each busy day under the first day of its week.
-  const weeks: string[][] = [];
-  let from = '';
-  for (const d of busy) {
-    const w = addDays(d, -col(d));
-    if (w !== from) { weeks.push([]); from = w; }
-    weeks[weeks.length - 1].push(d);
-  }
-  return (
-    <div class="fx-weeks">
-      {weeks.map((w) => (
-        <section key={w[0]} class="fx-week" aria-label={`Week of ${dayShort(w[0])}`}>
-          {w.map((d) => {
-            const info = days[d];
-            return (
-              <div key={d} class={'fx-weekday' + (info.low ? ' fx-low' : '')}>
-                <h3><span>{dayLong(d)}{d === v.today ? ', today' : ''}{info.holiday ? ` · ${info.holiday}` : ''}</span>
-                  {info.past ? info.spent.some((t) => !t.to) && <span class="fx-daybal">{signed(info.net)}<span class="fx-sub"> recorded</span></span>
-                    : !info.later && <span class={'fx-daybal' + (info.low ? ' fx-out' : '')}>{money(info.balance)}<span class="fx-sub"> after{info.low ? `, under ${compact(cushion)}` : ''}</span></span>}</h3>
-                {!!info.moved.length && <p class="fx-sub fx-daynote">{info.moved.map((m) => movedText(m, L)).join('. ')}.</p>}
-                {!!(info.events.length || info.charges.length) && <DayRows L={L} d={info} edit={edit} />}
-                {!!info.spent.length && <TxRows v={v} L={L} d={info} edit={edit} />}
-              </div>
-            );
-          })}
-        </section>
-      ))}
-      {!busy.length && <Empty>Nothing comes or goes this month.</Empty>}
-    </div>
   );
 }

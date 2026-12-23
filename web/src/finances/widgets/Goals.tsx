@@ -1,10 +1,12 @@
+import { type ComponentChildren } from 'preact';
 import { useRef, useState } from 'preact/hooks';
 import { Empty } from '../../parts/Empty';
-import { MenuButton } from '../../parts/MenuButton';
 import { Row, Rows } from '../../parts/Row';
 import { showUndo } from '../../status/UndoNote';
 import { Amount } from '../ui/Amount';
 import { Widget } from '../ui/Widget';
+import { Mark } from '../Mark';
+import { kindHueOf } from '../hues';
 import { month } from '../model';
 import { currencySign, daysBetween, dayShort, type Lookup, money, monthName, parseAmount } from '../money';
 
@@ -38,6 +40,14 @@ export function paydaysAMonth(v: finance.View): number {
 /** The month (YYYY-MM) n months on from a day. */
 const monthsOn = (day: string, n: number) => { const d = new Date(+day.slice(0, 4), +day.slice(5, 7) - 1 + n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
 
+/** A goal's icon, from its name; one with none of these is money put by. */
+const goalKinds: [string, RegExp][] = [
+  ['insurance', /emergency|rainy|cushion|safety/i], ['trip', /trip|travel|vacation|holiday|flight|cruise|honeymoon/i], ['home', /house|home|down ?payment|condo|roof|kitchen|renovat/i],
+  ['car', /\bcar\b|truck|vehicle|\bev\b/i], ['school', /school|college|tuition|529|university/i], ['health', /medical|dental|surgery|health|baby/i],
+  ['retirement', /retire/i], ['collectible', /wedding|ring\b/i], ['gaming', /console|gaming|\bpc\b/i], ['software', /laptop|computer|macbook/i], ['trip', /japan|italy|europe|disney|hawaii/i]];
+const goalHue = (kind: string) => kindHueOf(kind) || 1;
+export const goalKind = (g: finance.GoalNow) => (g.debt ? 'loans' : goalKinds.find(([, re]) => re.test(g.name))?.[0] || 'savings');
+
 function WhatIf({ v, goals }: { v: finance.View; goals: finance.GoalNow[] }) {
   const open = goals.filter((g) => g.left > 0);
   const [id, setId] = useState('');
@@ -64,7 +74,7 @@ function WhatIf({ v, goals }: { v: finance.View; goals: finance.GoalNow[] }) {
       <p class="fx-sub" role="status">
         {months > 0 && <>At {money(n)} a paycheck (about {money(n * per)} a month), {g.name} gets there by {monthOf(reaches)}{due ? (gap > 0 ? `, ${gap} month${gap === 1 ? '' : 's'} after its day` : gap < 0 ? `, ${-gap} month${gap === -1 ? '' : 's'} before its day` : ', the month of its day') : ''}. </>}
         {paychecks > 0 && <>By {byDay(day)}, it needs {money(g.left / paychecks)} a paycheck ({paychecks} paychecks).</>}
-        {!months && !paychecks && 'Nothing is saved.'}
+        {!months && !paychecks && 'Nothing is saved'}
       </p>
     </section>
   );
@@ -80,27 +90,69 @@ export function reserveInto(v: finance.View, g: finance.GoalNow): string | undef
   return v.plan.goals?.find((x) => x.id === g.id)?.shares?.map((s) => s.account).find((id) => kind(id) !== 'checking');
 }
 
-function ReserveMenu({ v, goals, keep }: { v: finance.View; goals: finance.GoalNow[]; keep: (plan: finance.Plan) => Promise<boolean> }) {
+/** Puts a goal's share by with each paycheck, or stops it, with Undo. */
+function Reserve({ v, g, keep }: { v: finance.View; g: finance.GoalNow; keep: (plan: finance.Plan) => Promise<boolean> }) {
   const [busy, setBusy] = useState(false);
   const now = useRef(v.plan);
   now.current = v.plan;
+  const list = v.plan.payments || [];
   const save = async (words: string, payments: finance.Payment[]) => {
-    const was = v.plan.payments;
+    const was = list;
     setBusy(true);
     const ok = await keep({ ...v.plan, payments });
     setBusy(false);
     if (ok) showUndo(words, () => { keep({ ...now.current, payments: was }); });
   };
-  const list = v.plan.payments || [];
-  const items = goals.flatMap((g) => {
-    const had = list.find((x) => x.name === reserveName(g)), to = reserveInto(v, g);
-    if (had) return [{ label: `Stop reserving for ${g.name}`, onClick: () => save(`Nothing reserved for ${g.name}`, list.filter((x) => x !== had)) }];
-    if (!to || !g.needsPaycheck || g.left <= 0) return [];
-    return [{ label: `${g.name} · ${money(g.needsPaycheck)}`, onClick: () => save(`${money(g.needsPaycheck!)} reserved for ${g.name} each paycheck`,
-      [...list, { id: '', name: reserveName(g), kind: 'savings', amount: g.needsPaycheck!, to, schedule: { every: 'paycheck', start: v.today } }]) }];
-  });
-  return items.length ? <MenuButton cls="small" label="Reserve each paycheck" menuLabel="Reserve each paycheck" title="Counted with the bills, so it isn't spent" disabled={busy} items={items} /> : null;
+  const had = list.find((x) => x.name === reserveName(g)), to = reserveInto(v, g);
+  if (had) return <button type="button" class="small" disabled={busy} aria-label={`Stop reserving for ${g.name}`} onClick={() => save(`Nothing reserved for ${g.name}`, list.filter((x) => x !== had))}>Stop reserving</button>;
+  if (!to || !g.needsPaycheck || g.left <= 0) return null;
+  return <button type="button" class="small" disabled={busy} title="Counted with the bills, so it isn't spent" aria-label={`Reserve ${money(g.needsPaycheck)} each paycheck for ${g.name}`}
+    onClick={() => save(`${money(g.needsPaycheck!)} reserved for ${g.name} each paycheck`, [...list, { id: '', name: reserveName(g), kind: 'savings', amount: g.needsPaycheck!, to, schedule: { every: 'paycheck', start: v.today } }])}>Reserve {money(g.needsPaycheck)}</button>;
 }
+
+/** How far a goal is, as a ring round its icon. */
+function Ring({ share, tone, label, children }: { share: number; tone: string; label: string; children: ComponentChildren }) {
+  const r = 26, round = 2 * Math.PI * r;
+  return (
+    <span class={'fx-goalring' + (tone ? ' ' + tone : '')} role="img" aria-label={label}>
+      <svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r={r} /><circle cx="30" cy="30" r={r} class="on" stroke-dasharray={`${(round * share) / 100} ${round}`} /></svg>
+      {children}
+    </span>
+  );
+}
+
+/** Each goal a card of its own: how far it is, what it needs, and whether it gets there in time. */
+function GoalCards({ v, goals, edit, keep }: { v: finance.View; goals: finance.GoalNow[]; edit?: (what: 'goal', id?: string) => void; keep?: (plan: finance.Plan) => Promise<boolean> }) {
+  return (
+    <ul class="fx-goalcards">
+      {goals.map((g) => {
+        const share = g.target > 0 ? Math.max(0, Math.min(100, (g.saved / g.target) * 100)) : 0;
+        const tone = g.left <= 0 ? 'done' : g.behind ? 'warn' : '';
+        const mark = goalMark(g), kind = goalKind(g), pace = goalPace(g);
+        const kept = v.plan.payments?.find((x) => x.name === reserveName(g));
+        return (
+          <li key={g.id}>
+            <div class="fx-goaltop">
+              <Ring share={share} tone={tone} label={`${g.name}: ${money(g.saved)} of ${money(g.target)}`}><Mark kind={kind} name={g.name} hue={goalHue(kind)} /></Ring>
+              <div class="fx-goalname">
+                {edit ? <button type="button" class="rowopen" onClick={() => edit('goal', g.id)}><strong>{g.name}</strong><span class="sr">, edit</span></button> : <strong>{g.name}</strong>}
+                <span class="fx-sub fx-goalsaved">{money(g.saved)} of {money(g.target)}{g.debt ? ' paid off' : ''}</span>
+              </div>
+              {mark && <span class={`pill fx-goalpill ${mark[0]}`}>{mark[1]}</span>}
+            </div>
+            <div class="fx-goalfig"><Amount value={g.left <= 0 ? g.target : g.left} /><span class="fx-sub">{g.left <= 0 ? '' : ' left'}</span><span class="fx-sub fx-goalshare">{Math.floor(share)}%</span></div>
+            <p class={'fx-sub' + (tone === 'warn' ? ' fx-warn' : '')} title={g.needsMonth ? `${money(g.needsMonth)} a month` : undefined}>{goalBrief(g)}</p>
+            {pace && pace !== goalBrief(g) && <p class={'fx-sub' + (tone === 'warn' ? ' fx-warn' : '')} title={g.pace > 0 ? `${money(g.pace)} a month lately` : undefined}>{pace}</p>}
+            {(kept || keep) && <div class="fx-goalfoot">{kept && <span class="fx-sub">{money(kept.amount)} reserved each paycheck</span>}{keep && <Reserve v={v} g={g} keep={keep} />}</div>}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Reached, Behind, or On track, once it can be said. */
+const goalMark = (g: finance.GoalNow): [string, string] | null => (g.left <= 0 ? ['ok', 'Reached'] : g.behind ? ['warn', 'Behind'] : g.date && g.paced ? ['ok', 'On track'] : null);
 
 export function GoalsWidget({ v, L, edit, all, own, keep }: { v: finance.View; L: Lookup; edit?: (what: 'goal', id?: string) => void; all?: () => void;
   /** On Goals' own screen, whose main button adds one: no Add a goal of its own. */
@@ -108,30 +160,31 @@ export function GoalsWidget({ v, L, edit, all, own, keep }: { v: finance.View; L
   /** Keeps the plan, for Reserve each paycheck; none on a phone allowed only to look. */
   keep?: (plan: finance.Plan) => Promise<boolean> }) {
   const goals = v.goals || [];
+  const [asking, setAsking] = useState(false);
   if (all && !goals.length) return null;
   // What the goals with a day need a month together, against what the plan puts by a month.
   const need = goals.reduce((t, g) => t + (g.needsMonth || 0), 0);
   const saved = goals.length ? month(v, L).saved : 0;
   return (
-    <Widget title="Goals" span="all" kind="fx-goals" open={all} openLabel="Open Goals" actions={<>{!all && keep && <ReserveMenu v={v} goals={goals} keep={keep} />}{!all && !own && edit && <button type="button" class="small" onClick={() => edit('goal')}>Add a goal</button>}</>}>
+    <Widget title="Goals" span="all" kind="fx-goals" open={all} openLabel="Open Goals" actions={<>{!all && edit && goals.some((g) => g.left > 0) && <button type="button" class="small" aria-expanded={asking} title="Another amount, or another day" onClick={() => setAsking(!asking)}>What if</button>}{!all && !own && edit && <button type="button" class="small" onClick={() => edit('goal')}>Add a goal</button>}</>}>
       {!all && need > saved + 0.005 && <p class="fx-goalsshort fx-warn" role="note"><strong>{money(need - saved)} a month short</strong> <span class="fx-keep">{money(need)} needed, {money(saved)} put by</span></p>}
-      {goals.length ? <Rows kind="fx-rows">
+      {edit && !all && asking && <WhatIf v={v} goals={goals} />}
+      {goals.length && !all ? <GoalCards v={v} goals={goals} edit={edit} keep={keep} /> : goals.length ? <Rows kind="fx-rows">
         {goals.map((g) => {
           const share = g.target > 0 ? Math.min(100, (g.saved / g.target) * 100) : 0;
           const tone = g.left <= 0 ? 'done' : g.behind ? 'warn' : '';
-          const mark = g.left <= 0 ? ['ok', 'Reached'] : g.behind ? ['warn', 'Behind'] : g.date && g.paced ? ['ok', 'On track'] : null;
+          const mark = goalMark(g);
           const kept = v.plan.payments?.find((x) => x.name === reserveName(g));
-          return <Row key={g.id} title={<>{g.name}{mark && <span class={`pill fx-goalpill ${mark[0]}`}>{mark[1]}</span>}</>} sub={<span class={tone === 'warn' ? 'fx-warn' : ''} title={g.needsMonth ? `${money(g.needsMonth)} a month` : undefined}>{goalBrief(g)}{kept && ` · ${money(kept.amount)} reserved each paycheck`}</span>}
+          return <Row key={g.id} lead={<Mark kind={goalKind(g)} name={g.name} hue={goalHue(goalKind(g))} />} title={<>{g.name}{mark && <span class={`pill fx-goalpill ${mark[0]}${mark[1] === 'On track' ? ' fx-ontrack' : ''}`}>{mark[1]}</span>}</>} sub={<span class={tone === 'warn' ? 'fx-warn' : ''} title={g.needsMonth ? `${money(g.needsMonth)} a month` : undefined}>{goalBrief(g)}{kept && ` · ${money(kept.amount)} reserved each paycheck`}</span>}
             when={<span class="fx-goalleft">{g.left <= 0 ? <Amount value={g.target} form="full" /> : <><Amount value={g.left} form="full" /> left</>}</span>} whenPlain
             onOpen={edit ? () => edit('goal', g.id) : undefined} openLabel={edit ? 'edit' : undefined}>
             <span class={'fx-budgetbar' + (tone === 'warn' ? ' warn' : '')} role="img" aria-label={`${g.name}: ${money(g.saved)} of ${money(g.target)}`}>
               <span style={{ width: `${Math.max(share, g.saved > 0 ? 1 : 0)}%` }} />
             </span>
-            <span class="fx-sub fx-goalsaved">{money(g.saved)} of {money(g.target)}{g.debt ? ' paid off' : ''}{!all && goalPace(g) && <> · <span class={'fx-keep' + (tone === 'warn' ? ' fx-warn' : '')} title={g.pace > 0 ? `${money(g.pace)} a month lately` : undefined}>{goalPace(g)}</span></>}</span>
+            <span class="fx-sub fx-goalsaved">{money(g.saved)} of {money(g.target)}{g.debt ? ' paid off' : ''}</span>
           </Row>;
         })}
-      </Rows> : <Empty>{edit ? 'No goals yet: an emergency fund, a trip, a car. Say how much, by when, and which accounts count toward it, and see what it needs each paycheck.' : 'No goals yet.'}</Empty>}
-      {edit && !all && <WhatIf v={v} goals={goals} />}
+      </Rows> : <Empty>{edit ? 'No goals yet: an emergency fund, a trip, a car.' : 'No goals yet.'}</Empty>}
     </Widget>
   );
 }

@@ -16,7 +16,7 @@ const coverURL = (kind: string, id: string) => {
 };
 
 // Covers a phone asked for: the rows in view within a moment of each other go in one call, and what came is kept (the
-// last thousand), so scrolling back asks for nothing.
+// last four hundred, four pages: memory stays flat however long it's browsed), so scrolling back asks for nothing.
 const kept = new Map<string, string>();
 let asked: { kind: string; id: string; act: TidyActions; got: (u: string) => void }[] = [];
 let soon: number | undefined;
@@ -35,7 +35,7 @@ function askCover(act: TidyActions, kind: string, id: string, got: (u: string) =
             kept.set(k + '/' + a.id, r?.[a.id] || '');
             a.got(r?.[a.id] || '');
           }
-          for (const key of kept.keys()) { if (kept.size <= 1000) break; kept.delete(key); }
+          for (const key of kept.keys()) { if (kept.size <= 400) break; kept.delete(key); }
         }, () => {});
       }
     }

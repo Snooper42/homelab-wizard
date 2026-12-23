@@ -291,6 +291,22 @@ export const libraryOverviewSmokes = [
     if (!h || !c || Math.abs(h.top - c.top) > 4 || c.left < h.right) throw new Error(`the name at ${JSON.stringify(h)}, its count at ${JSON.stringify(c)}`);
   } },
   // On a phone, one dropdown that opens as a list, not a grid of nine tabs (the owner, Dec 22).
+  // Eight libraries one under another took a phone's whole screen before anything new showed: two across, a full name each.
+  { name: 'The web page on a phone: Library’s libraries are two across, in under half a screen', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.click('nav button[data-screen="tidy"]');
+    await page.waitForSelector('#tidyLibraries .ovrows li', { timeout: 5000 });
+    for (const [w, h] of [[320, 640], [390, 844]]) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.waitForTimeout(150);
+      const got = await page.$$eval('#tidyLibraries .ovrows > li', (l) => l.map((e) => { const r = e.getBoundingClientRect(), n = e.querySelector('strong'), a = e.querySelector('.tidyaway'); return { x: Math.round(r.x), h: r.height, cut: n.scrollWidth > n.clientWidth + 1 || (a && a.scrollWidth > a.clientWidth + 1), name: n.textContent, out: n.getBoundingClientRect().right > r.right + 1 }; }));
+      if (new Set(got.map((g) => g.x)).size !== 2) throw new Error(`${w}px: not two across`);
+      const bad = got.find((g) => g.cut || g.out || g.h < 44);
+      if (bad) throw new Error(`${w}px: ${JSON.stringify(bad)}`);
+      const tall = await page.$eval('#tidyLibraries .ovrows', (e) => e.getBoundingClientRect().height);
+      if (tall > h / 2) throw new Error(`${w}px: ${Math.round(tall)}px of a ${h}px screen`);
+    }
+  } },
   { name: 'The web page on a phone: Library’s sections are one dropdown, stacked', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.click('nav button[data-screen="tidy"]');

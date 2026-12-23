@@ -201,3 +201,6 @@ export const saving = (kind?: string): boolean => kind === 'savings' || kind ===
 
 /** Whether an account kind is a debt (what it holds is owed). */
 export const owed = (kind: string): boolean => kind === 'card' || kind === 'loan';
+
+/** How often, in words: Once, 3 times. */
+export const times = (n: number) => (n === 1 ? 'Once' : `${n} times`);

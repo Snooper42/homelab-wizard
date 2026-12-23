@@ -1113,7 +1113,7 @@ export const homeLooksSmokes = [
     await page.click(back);
     await page.waitForSelector('#statusSide [aria-current="page"][data-key="find"]', { timeout: 5000 });
     await page.click('nav button[data-screen="finances"]');
-    await finTab(page, 'Net worth', { timeout: 5000 });
+    await finTab(page, 'Accounts', { timeout: 5000 });
     await page.click('#finRoot .finbody li:has(strong:text-is("Chase Checking")) .rowopen', { timeout: 5000 });
     await page.waitForSelector(back, { timeout: 5000 });
     if ((await page.textContent(back)).trim() !== 'Accounts') throw new Error(`the account's page: ${await page.textContent('#shellNav')}`);

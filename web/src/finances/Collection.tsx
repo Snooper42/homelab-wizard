@@ -119,7 +119,6 @@ export function CollectionPage({ v, open, edit, read, update }: CollectionProps)
         <Widget title={<>Collection{cards.length ? <span class="fx-sub fx-collcount"> <span>{cards.length === 1 ? '1 card' : `${cards.length} cards`}{latest ? ',' : ''}</span>{latest && <span> prices from {dayShort(latest)}</span>}</span> : null}</>} span="all" kind="fx-collection"
           actions={<>
             {update && cards.length > 0 && <button type="button" class="small" disabled={busy} onClick={run}>Update prices</button>}
-            {edit && <button type="button" class="small" onClick={() => edit()}>Add a card</button>}
           </>}>
           {said && <p class="fx-sub fx-pricesaid" role="status">{said}</p>}
           {cards.length ? <>
@@ -128,7 +127,7 @@ export function CollectionPage({ v, open, edit, read, update }: CollectionProps)
             {values.length > 1 && <AreaChart values={values} xLabels={[0, values.length - 1].map((i) => ({ i, label: i === values.length - 1 ? 'Today' : dayShort(days[i]) }))} zero={false} height={160} format={compact}
               label={`The collection's worth on each day a price was set, from ${dayShort(days[0])}: ${money(values[values.length - 1])} now`}
               tip={(i) => <><strong>{dayShort(days[i])}</strong><br />{money(values[i])}</>} />}
-          </> : <Empty>{edit ? 'No cards yet: add one with what it says on it, what you paid and what it is worth now. Your cards are kept in their own account, so they count in your net worth.' : 'No cards yet.'}</Empty>}
+          </> : <Empty>{edit ? 'No cards yet. They count in your net worth.' : 'No cards yet.'}</Empty>}
         </Widget>
         {!!cards.length && <Widget title="Cards" span="all" kind="fx-cards"
           actions={cards.length > 1 ? <select class="fx-cardsort" aria-label="Sort cards" value={order} onChange={(e) => { const k = (e.target as HTMLSelectElement).value as CardSort; keepCardSort(k); setOrder(k); }}>

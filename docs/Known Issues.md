@@ -180,6 +180,8 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0252 | Complete a set: films missing from a series | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0253 | The phone's Transactions list takes too much scrolling | Low | MERGED |
 | ISSUE-0254 | An iPhone opens a list over Add a transaction | Low | MERGED |
+| ISSUE-0255 | Net worth without the repeats, and a card for each goal | Low | MERGED |
+| ISSUE-0256 | A month to swipe through on the phone, and tidier Budgets, Recurring and Library | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -771,6 +773,28 @@ On a phone, Finances › Transactions showed about five purchases to a screen: t
 
 On an iPhone, tapping *Add a transaction* opened a list of every place ever typed, over the form: Safari shows the whole of a browser's own list as soon as its field is active. Now nothing opens by itself. As a place is typed, up to four it could be show under it with their logos, the ones used most first, and one tapped fills in its name, category and account. Category, tag and currency fields offer a few the same way. **Manage › Categories** is a line for each category, and the one tapped opens to change its name, group and icon, or delete it. A group renamed keeps the categories under it. **Verify on the Mac:** none of it runs there; on the iPhone, open Finances and tap **Add**: no list covers the form. Type two letters of a place you use, and tap it under the field. Then open Transactions › Manage › Categories and tap one. Receipt: `ISSUE-0254: a list over the form yes/no, places offered as typed yes/no, Categories is one line each yes/no`
 
+## ISSUE-0255: Net worth without the repeats, and a card for each goal
+
+Net worth said again what the Dashboard and Accounts say (every account and its balance, and the figure three times), and Goals was two thin rows. Net worth is now one chart under its figure, then *What moved it* (each kind of account by what it added or took, its accounts a press away), *Where it's heading* (when it reaches the next round figures at the pace it has gone) and the loans. Each goal is a card: a ring round its icon, what is left, what it needs a paycheck, and **Reserve** on it. An account's equity, share paid off, pending charges and own currency are on Accounts.
+
+**On the Mac**
+1. Finances › Net worth. The figure is over the chart, and no list repeats every account. In *What moved it*, press **Loans**: your loans open under it, and the amounts add up to the change over the chart.
+2. *Where it's heading* has up to three round figures with a month each.
+3. Finances › Goals. Each goal is a card. **Reserve** on one puts its share by with each paycheck; **Undo** takes it back.
+4. Finances › Accounts. A home says its equity and a loan how much of it is paid.
+
+**Receipt:** `ISSUE-0255: net worth moved by ___, goals ___ cards, Reserve and Undo worked: yes/no`
+
+## ISSUE-0256: A month to swipe through on the phone, and tidier Budgets, Recurring and Library
+
+The Finances calendar on a phone was a list of weeks. It is a month now: a dot for money in, out, or on a card, a swipe to turn the month, and the pressed day opens under it. Budgets opens a line at a time, Recurring's lines are short, and Transactions on the Mac fits more on a screen. Library's front page shows its libraries two across on a phone, a library with no genres counted says so once, and a phone keeps the last 400 covers in memory, not 1,000.
+
+**On your iPhone** (the web page)
+1. Finances › Recurring › Calendar. A month shows. Swipe left: the next month. Press a day with a dot: what happens that day opens under the month.
+2. Library. The eight libraries are two across, all on one screen.
+
+**Receipt:** `ISSUE-0256: month and swipe worked: yes/no, libraries two across: yes/no`
+
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 
 **On the Mac**, once a release has it:
@@ -837,7 +861,7 @@ The genre count now keeps each film's, show's and book's genre (`~/.homelab-medi
 
 **Verify on the Mac:**
 
-1. Library › Movies › *To do* › **Count genres**. When it ends, a genre menu stands over the films; **Drama** lists only dramas.
+1. Library › Movies › *To do* › *Genres not counted yet* › **Count**. When it ends, a genre menu stands over the films; **Drama** lists only dramas.
 2. On the phone, open Library: one dropdown says *Overview*; tapped, it lists every section, and **Movies** opens Movies.
 
 ---

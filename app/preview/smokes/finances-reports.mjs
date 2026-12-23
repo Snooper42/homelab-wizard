@@ -309,7 +309,8 @@ export const financesReportsSmokes = [
       } },
       { name: 'Finances: Add a card keeps it in a new Pokémon cards account', screen: 'finances', run: async (page) => {
         await finTab(page, 'Collection', { timeout: 5000 });
-        await page.click('#finRoot .fx-collection button:text-is("Add a card")');
+        if (await page.$('#finRoot .fx-collection button:text-is("Add a card")')) throw new Error('Add a card twice on one page');
+        await page.click('#finRoot .fx-addsplit > button >> nth=0');
         await page.waitForSelector('#finSheet:not([hidden]) h2:text-is("Add a card")', { timeout: 5000 });
         await page.fill('#finSheet label:has-text("Name") input', 'Ember Fox');
         await page.fill('#finSheet label:has-text("Number") input', '4/102');
@@ -353,7 +354,7 @@ export const financesReportsSmokes = [
       { name: 'The phone, view only: the Collection shows, with nothing to add or change', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...withCards.finances, readOnly: true } }, run: async (page) => {
         await finTab(page, 'Collection', { timeout: 5000 });
         await page.waitForSelector('#finRoot .fx-cards li', { timeout: 5000 });
-        if (await page.$('#finRoot .fx-collection button:text-is("Add a card")')) throw new Error('a look-only phone can add a card');
+        if (await page.$('#finRoot .fx-addsplit, #finRoot button:text-is("Add a card")')) throw new Error('a look-only phone can add a card');
         if (await page.$('#finRoot .fx-collection button:text-is("Update prices")')) throw new Error('a look-only phone can update the prices');
         await page.click('#finRoot .fx-cards li:has-text("Ember Fox") button.rowopen');
         await page.waitForSelector('#finRoot .fx-card h2:text-is("Ember Fox")', { timeout: 5000 });
@@ -602,6 +603,9 @@ export const financesReportsSmokes = [
     await page.click('.fx-budgets button:text-is("Edit budgets")');
     await page.waitForSelector('#finSheet:not([hidden]) h2:text-is("Budgets")', { timeout: 5000 });
     await page.fill('#finSheet input[aria-label="Budget 1 amount"]', '700');
+    // A line each: only the category and its amount until one is pressed.
+    if (await page.$('#finSheet .budgetlist select, #finSheet .budgetlist .fcheckbox')) throw new Error('every budget is open at once');
+    await page.click('#finSheet .budgetlist li:nth-child(2) .fx-catrow');
     await page.click('#finSheet button[aria-label="Remove budget 2"]');
     await page.click('#finSheet button:text-is("Add a budget")');
     await page.selectOption('#finSheet select[aria-label="Budget 3 category"]', 'Food');
@@ -726,7 +730,7 @@ export const financesReportsSmokes = [
     // An empty row left from Add a budget goes; Food (Groceries is one of its own) and Car (budgeted) aren't offered.
     await page.click('#finSheet button:text-is("Add a budget")');
     await page.click('#finSheet button:text-is("From what was spent")');
-    const rows = await page.$$eval('#finSheet .budgetlist li', (ls) => ls.map((l) => [l.querySelector('select').value, l.querySelector('input[inputmode]').value, l.querySelectorAll('select')[1].value]));
+    const rows = await page.$$eval('#finSheet .budgetlist li', (ls) => ls.map((l) => [l.querySelector('.fx-catrow .fx-cut').firstChild.textContent, l.querySelector('input[inputmode]').value, l.querySelector('.fx-catrow .fx-sub') ? 'other' : 'month']));
     if (JSON.stringify(rows) !== JSON.stringify([['Groceries', '400', 'month'], ['Car', '300', 'month'], ['Shopping', '120', 'month'], ['Utilities', '100', 'month']])) throw new Error(`the form: ${JSON.stringify(rows)}`);
     if (await page.locator('#finSheet button:text-is("From what was spent")').count()) throw new Error('From what was spent offered with every idea taken');
     await page.click('#finSheet button:text-is("Save")');

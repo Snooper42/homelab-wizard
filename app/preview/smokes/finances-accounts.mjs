@@ -62,7 +62,7 @@ export const financesAccountsSmokes = [
     await pick('Shared');
     if ((await names()).length !== every - 2) throw new Error(`shared: ${await names()}`);
     await pick(second.name);
-    await finTab(page, 'Net worth');
+    await finTab(page, 'Accounts');
     await page.waitForSelector(`#finRoot .fx-whose [role=radio][aria-checked=true]:text-is("${second.name}")`, { timeout: 5000 });
     if (await page.locator('#finRoot li strong:text-is("Fidelity 401(k)")').count()) throw new Error('Net worth lists the other person’s');
     await pick('All');
@@ -120,12 +120,12 @@ export const financesAccountsSmokes = [
     const order = ['Cash', 'Credit cards', 'Investments', 'Home & car', 'Loans'];
     if (heads.length !== order.length || heads.some((h, i) => !h.startsWith(order[i]))) throw new Error(`the groups: ${heads.join(' | ')}`);
     const row = (name) => list.locator(`li:has(strong:text-is("${name}"))`);
-    if ((await row('Chase Checking').locator('.muted').textContent()).trim() !== 'Updated today') throw new Error(`checking: ${await row('Chase Checking').textContent()}`);
+    if ((await row('Chase Checking').locator('.muted').textContent()).trim() !== 'Today') throw new Error(`checking: ${await row('Chase Checking').textContent()}`);
     const old = row('Fidelity 401(k)').locator('.warn');
-    if (!(await old.count()) || (await old.textContent()).trim() !== 'Updated Sep 10') throw new Error(`the old one isn't marked: ${await row('Fidelity 401(k)').textContent()}`);
+    if (!(await old.count()) || (await old.textContent()).trim() !== 'Sep 10') throw new Error(`the old one isn't marked: ${await row('Fidelity 401(k)').textContent()}`);
     if (!(await row('Chase Checking').locator('svg.spark').count())) throw new Error('no trend line');
     if (!(await row('Chase Checking').textContent()).includes('$2,512.40')) throw new Error(`checking's balance: ${await row('Chase Checking').textContent()}`);
-    if (await page.locator('#finRoot .fx-ownlist, #finRoot .fx-worthchart').count()) throw new Error('Net worth shows on Accounts');
+    if (await page.locator('#finRoot .fx-moved, #finRoot .fx-worthchart').count()) throw new Error('Net worth shows on Accounts');
     await row('Chase Checking').locator('.rowopen').click();
     await page.locator('#finRoot .fx-account h2:text-is("Chase Checking")').waitFor({ timeout: 5000 });
     const back = (await page.textContent('#shellNav button.back')).trim();
@@ -189,7 +189,7 @@ export const financesAccountsSmokes = [
   // account's own page: its balance and a chart of it, its latest transactions, and Update balance and Edit as buttons;
   // Back goes back to Net worth.
   { name: 'Finances: an account opens its own page, with its chart and latest transactions', screen: 'finances', run: async (page) => {
-    await finTab(page, 'Net worth', { timeout: 5000 });
+    await finTab(page, 'Accounts', { timeout: 5000 });
     await page.click('#finRoot .finbody li:has(strong:text-is("Chase Checking")) .rowopen', { timeout: 5000 });
     const acct = page.locator('#finRoot .fx-account');
     await acct.locator('h2:text-is("Chase Checking")').waitFor({ timeout: 5000 });
@@ -210,7 +210,7 @@ export const financesAccountsSmokes = [
     await page.waitForSelector('#finMenu [aria-current="page"]:has-text("Transactions")', { timeout: 5000 });
     const picked = await page.evaluate(() => [...document.querySelectorAll('#finRoot select')].map((s) => s.selectedOptions[0]?.textContent || '').join('|'));
     if (!picked.includes('Chase Checking')) throw new Error(`Transactions opened on ${picked}`);
-    // Back: the account's page, then Net worth.
+    // Back: the account's page, then Accounts.
     await page.keyboard.press('Meta+BracketLeft');
     await acct.locator('h2:text-is("Chase Checking")').waitFor({ timeout: 3000 });
     await page.keyboard.press('Meta+BracketLeft');
@@ -224,8 +224,8 @@ export const financesAccountsSmokes = [
     { id: 'z1', date: '2026-10-01', account: 'chk', amount: -1845, payee: 'Zelle to Sam', category: 'Housing', payment: 'mortgagepay' },
     { id: 'z2', date: '2026-09-01', account: 'chk', amount: -1945, payee: 'Zelle to Sam', category: 'Housing', payment: 'mortgagepay' },
     { id: 'z3', date: '2026-10-29', account: 'chk', amount: -1845, payee: 'Zelle to Sam', category: 'Housing' }] } }, run: async (page) => {
-    await finTab(page, 'Net worth', { timeout: 5000 });
-    await page.click('#finRoot .fx-owelist .rowopen:has(strong:text-is("Mortgage"))', { timeout: 5000 });
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    await page.click('#finRoot .fx-acctgroup .rowopen:has(strong:text-is("Mortgage"))', { timeout: 5000 });
     const loan = page.locator('#finRoot .fx-account .fx-loan');
     await loan.waitFor({ timeout: 5000 });
     const facts = await loan.locator('.fx-loanfacts').textContent();
@@ -252,7 +252,7 @@ export const financesAccountsSmokes = [
     await page.waitForSelector('#finRoot .fx-loanpick li:has-text("Trader Joe")', { timeout: 5000 });
   } },
   { name: 'The phone, view only: an account’s page has nothing to change', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...finances, readOnly: true } }, run: async (page) => {
-    await finTab(page, 'Net worth › Accounts', { timeout: 5000 });
+    await finTab(page, 'Accounts', { timeout: 5000 });
     await page.click('#finRoot .finbody li:has(strong:text-is("Chase Checking")) .rowopen', { timeout: 5000 });
     const acct = page.locator('#finRoot .fx-account');
     await acct.locator('h2:text-is("Chase Checking")').waitFor({ timeout: 5000 });
@@ -279,8 +279,8 @@ export const financesAccountsSmokes = [
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
     let plan = await page.evaluate(() => window.__MOCK.financesSaved.at(-1));
     if (plan.accounts.find((a) => a.id === 'sav').balance !== 6600 || plan.accounts.find((a) => a.id === 'chk').balance !== 2512.4) throw new Error(`saved ${JSON.stringify(plan.accounts.slice(0, 2))}`);
-    await finTab(page, 'Net worth');
-    await page.waitForSelector('.fin li:has-text("BofA Savings") .line:has-text("€6,500.00 · ")', { timeout: 5000 });
+    await finTab(page, 'Accounts');
+    await page.waitForSelector('.fin li:has-text("BofA Savings") .line:has-text("€6,500.00")', { timeout: 5000 });
     await finTab(page, 'Pay › More');
     await page.click('.fx-paysettings button:text-is("Show")', { timeout: 5000 });
     await page.waitForSelector('.finrates label:has-text("1 EUR is"):has-text("BofA Savings")', { timeout: 5000 });
@@ -323,9 +323,9 @@ export const financesAccountsSmokes = [
   } },
   // A car read from its purchase: Net worth says what it cost and when; its form keeps the purchase, and a new one needs its day.
   { name: "Finances: a car's worth read from what it cost and when", screen: 'finances', run: async (page) => {
-    await finTab(page, 'Net worth', { timeout: 5000 });
-    await page.waitForSelector('.fx-ownlist li:has-text("RAV4") .line:has-text("bought for $32,000, Mar 2022")', { timeout: 5000 });
-    await acctForm(page, '.fx-ownlist li:has-text("RAV4") button');
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    await page.waitForSelector('.fx-acctgroup li:has-text("RAV4") .line:has-text("bought for $32,000, Mar 2022")', { timeout: 5000 });
+    await acctForm(page, '.fx-acctgroup li:has-text("RAV4") button');
     if ((await page.inputValue('#finSheet label:has-text("Bought for") input')) !== '32000' || (await page.inputValue('#finSheet label:has-text("Bought on") input')) !== '2022-03-15' || (await page.inputValue('#finSheet label:has-text("How it holds its value") select')) !== 'holds') throw new Error('the purchase is not in the form');
     await page.waitForSelector('#finSheet .formsub:has-text("At its age it is worth about $"):has-text("falls from the day you type it")', { timeout: 5000 });
     await page.selectOption('#finSheet label:has-text("How it holds its value") select', 'fast');
@@ -365,23 +365,38 @@ export const financesAccountsSmokes = [
     await page.waitForSelector('.fx-loans li:has-text("Mortgage")', { timeout: 5000 });
     if (await page.$('.fx-paymore, .fx-loans li button')) throw new Error('a phone allowed only to look can type into or open a loan');
   } },
-  { name: 'Finances: net worth by month, what is owned and owed, and each account\'s change', screen: 'finances', run: async (page) => {
+  { name: 'Finances: net worth by month, what moved it, and where it is heading', screen: 'finances', run: async (page) => {
     await finTab(page, 'Net worth', { timeout: 5000 });
     // Kept months, then the months ahead faded, and net worth's line through both.
     await page.waitForSelector('.fx-worthchart .fx-stackcol:not(.ahead)', { timeout: 5000 });
     await page.waitForSelector('.fx-worthchart .fx-stackcol.ahead', { timeout: 5000 });
     await page.waitForSelector('.fx-worthchart .fx-netline.ahead', { timeout: 5000 });
-    const since = (await page.textContent('.fx-figurecard:has(h2:has-text("Since"))')).replace(/\s+/g, '');
-    if (!since.includes('SinceJul31') || !since.includes('+$20,298') || !since.includes('+11.4%')) throw new Error(`the change: ${since}`);
-    // What is owned and owed, account by account, largest first, each with its change.
-    await page.waitForSelector('.fx-ownlist h2:has-text("$498,812")', { timeout: 5000 });
-    const owned = await page.$$eval('.fx-ownlist li strong', (l) => l.map((e) => e.textContent));
-    if (owned[0] !== 'Home' || !owned.includes('BofA Savings')) throw new Error(`owned: ${owned}`);
-    await page.waitForSelector('.fx-ownlist li:has-text("BofA Savings"):has-text("updated today") .fx-change.fx-in', { timeout: 5000 });
-    await page.waitForSelector('.fx-owelist li:has-text("Toyota Financial"):has-text("53% of $24,000 paid") .fx-change:has-text("less owed")', { timeout: 5000 });
+    // The figure and how it moved are the chart's own heading; the accounts' balances are Accounts' (and the sidebar's), not said again.
+    const since = async () => (await page.textContent('.fx-worthchart .fx-stat')).replace(/\s+/g, '');
+    const said = await since();
+    if (!said.includes('$198,461.55') || !said.includes('sinceJul31') || !said.includes('+$20,298.90') || !said.includes('+11.4%')) throw new Error(`the figure: ${said}`);
+    if (await page.locator('.fx-figurecard, .fx-ownlist, .fx-owelist').count()) throw new Error('the figures, or every account, are said again under the chart');
+    // What moved it: the kinds, the most first, adding up to the change; a press shows a kind's accounts.
+    const moved = await page.$$eval('.fx-moved > ul > li', (l) => l.map((e) => [e.querySelector('strong').textContent, e.querySelector('.fx-amount')?.textContent || '']));
+    if (moved.map((m) => m[0]).join() !== 'Loans,Investments,Cash,Credit cards,Home & car') throw new Error(`what moved it: ${JSON.stringify(moved)}`);
+    const sum = moved.reduce((t, m) => t + (+m[1].replace(/[^0-9]/g, '') || 0) * (/^[−-]/.test(m[1].trim()) ? -1 : 1), 0);
+    if (Math.abs(sum - 20299) > 3) throw new Error(`what moved it adds up to ${sum}`);
+    if (await page.$('.fx-movedin')) throw new Error('a kind is open before it is pressed');
+    await page.click('.fx-moved .rowopen:has(strong:text-is("Loans"))');
+    await page.waitForSelector('.fx-movedin li:has-text("Toyota Financial"):has-text("53% of $24,000 paid") .fx-change:has-text("less owed")', { timeout: 5000 });
+    await page.click('.fx-moved .rowopen:has(strong:text-is("Loans"))');
+    await page.waitForSelector('.fx-movedin', { state: 'detached', timeout: 5000 });
+    // Where it's heading: the next round figures, at the pace it has gone.
+    const heading = (await page.textContent('.fx-heading')).replace(/\s+/g, ' ');
+    if (!/\$200,000\s*Nov 2026.*\$250,000\s*Jun 2027.*\$300,000\s*Jan 2028.*\+\$6,\d{3} a month since Jul 31/.test(heading)) throw new Error(`where it's heading: ${heading}`);
+    // Without the home and car, their loans go too, and the pace is what is left's.
+    await page.click('.fx-worthchart [role=radio]:text-is("Without Home & car")');
+    await page.waitForFunction(() => !/Home & car|Loans/.test(document.querySelector('.fx-moved').textContent), null, { timeout: 5000 });
+    if (!(await since()).includes('$68,601.55')) throw new Error(`without the home and car: ${await since()}`);
+    await page.click('.fx-worthchart [role=radio]:text-is("Everything")');
     // A longer range reads back only as far as balances were kept.
     await page.click('.fx-worthchart [role=radio]:text-is("1 year")');
-    await page.waitForSelector('.fx-figurecard h2:has-text("Since Jul 31")', { timeout: 5000 });
+    if (!(await since()).includes('sinceJul31')) throw new Error(`a year: ${await since()}`);
   } },
   // A home and its mortgage set the scale, and cash was a sliver: a home or car stands as its equity, and
   // without them what is left gets a scale of its own. Net worth is the same either way.
@@ -419,16 +434,15 @@ export const financesAccountsSmokes = [
     await page.hover('.fx-worthchart .fx-stackcol >> nth=1');
     await page.waitForSelector('.fx-worthchart .fx-tip:has-text("Aug 31"):has-text("Net worth")', { timeout: 5000 });
   } },
-  { name: 'Finances: a card paid off is still under what is owed', screen: 'finances', mock: { finances: { ...finances, start: { ...finances.start, amex: 0 }, plan: { ...finances.plan, accounts: finances.plan.accounts.map((a) => (a.id === 'amex' ? { ...a, balance: 0 } : a)) } } }, run: async (page) => {
-    await finTab(page, 'Net worth', { timeout: 5000 });
-    await page.waitForSelector('.fx-owelist li:has-text("Amex Gold"):has-text("$0.00")', { timeout: 5000 });
-    if (await page.isVisible('.fx-ownlist li:has-text("Amex Gold")')) throw new Error('a card paid off is listed as owned');
+  { name: 'Finances: a card paid off is still a card', screen: 'finances', mock: { finances: { ...finances, start: { ...finances.start, amex: 0 }, plan: { ...finances.plan, accounts: finances.plan.accounts.map((a) => (a.id === 'amex' ? { ...a, balance: 0 } : a)) } } }, run: async (page) => {
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    await page.waitForSelector('.fx-acctgroup li:has-text("Amex Gold"):has-text("$0.00")', { timeout: 5000 });
   } },
   // What the form doesn't show stays: a new name once threw away the account's balance over time and its bank's link.
   { name: 'Finances: an account renamed keeps its history and its bank', screen: 'finances',
     mock: { finances: { ...finances, plan: { ...finances.plan, accounts: finances.plan.accounts.map((a) => (a.id === 'carloan' ? { ...a, updated: '2026-10-28', history: [{ date: '2026-09-01', amount: 100 }, { date: '2026-10-28', amount: a.balance }], simplefin: 'ACT-9' } : a)) } } }, run: async (page) => {
-    await finTab(page, 'Net worth', { timeout: 5000 });
-    await acctForm(page, '#finRoot .fx-owelist .rowopen:has(strong:text-is("Toyota Financial"))');
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    await acctForm(page, '#finRoot .fx-acctgroup .rowopen:has(strong:text-is("Toyota Financial"))');
     await page.fill('#finSheet label:has-text("Name") input', 'The RAV4');
     await page.click('#finSheet button:text-is("Save")');
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
@@ -436,8 +450,8 @@ export const financesAccountsSmokes = [
     if (loan?.name !== 'The RAV4' || loan.history?.length !== 2 || loan.simplefin !== 'ACT-9' || loan.updated !== '2026-10-28') throw new Error(`saved ${JSON.stringify(loan)}`);
   } },
   { name: 'Finances: a loan keeps its interest rate', screen: 'finances', run: async (page) => {
-    await finTab(page, 'Net worth', { timeout: 5000 });
-    await acctForm(page, '#finRoot .fx-owelist .rowopen:has(strong:text-is("Toyota Financial"))');
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    await acctForm(page, '#finRoot .fx-acctgroup .rowopen:has(strong:text-is("Toyota Financial"))');
     // The sheet puts its cursor in the first field a frame after it opens; typing before then can land there.
     await page.waitForSelector('#finSheet:not([hidden]) input:focus', { timeout: 5000 });
     await page.fill('#finSheet label:has-text("Interest (APR)") input', '4.9');
@@ -467,8 +481,8 @@ export const financesAccountsSmokes = [
   } },
   // Its form: the papers' fields, what it owes worked out as they are typed, no Owed to type, and all of it saved.
   { name: "Finances: a loan's papers in its form", screen: 'finances', run: async (page) => {
-    await finTab(page, 'Net worth', { timeout: 5000 });
-    await acctForm(page, '#finRoot .fx-owelist .rowopen:has(strong:text-is("Toyota Financial"))');
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    await acctForm(page, '#finRoot .fx-acctgroup .rowopen:has(strong:text-is("Toyota Financial"))');
     await page.waitForSelector('#finSheet:not([hidden]) input:focus', { timeout: 5000 });
     await page.waitForSelector('#finSheet .formsub:has-text("With the day its first payment was due")', { timeout: 5000 });
     // $24,000 at no interest, $400 a month from the first of this month a year ago: thirteen due before today (twelve on the 1st).
@@ -488,8 +502,8 @@ export const financesAccountsSmokes = [
     if (loan?.firstDue !== iso || loan.payment !== 400 || loan.term !== 60 || loan.charge || loan.balance !== 24000 - made * 400 || !loan.updated) throw new Error(`saved ${JSON.stringify({ ...loan, history: undefined })}`);
   } },
   { name: 'Finances: deleting an account asks about the payments that use it', screen: 'finances', run: async (page) => {
-    await finTab(page, 'Net worth', { timeout: 5000 });
-    await acctForm(page, '#finRoot .fx-ownlist .rowopen:has(strong:text-is("BofA Savings"))');
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    await acctForm(page, '#finRoot .fx-acctgroup .rowopen:has(strong:text-is("BofA Savings"))');
     await page.click('#finSheet button:text-is("Delete")');
     await page.waitForSelector('#finSheet .formerr:has-text("“Savings” uses it")', { timeout: 5000 });
     await page.click('#finSheet button:text-is("Delete it and them")');
@@ -571,7 +585,8 @@ export const financesAccountsSmokes = [
   { name: 'Finances: collectibles are their own group, with and without the home and car', screen: 'finances', mock: { finances: collected }, run: async (page) => {
     await page.waitForSelector('#finNav .fx-balance:has-text("Collection"):has-text("$2.40k")', { timeout: 5000 });
     await finTab(page, 'Net worth');
-    await page.waitForSelector('.fx-ownlist li:has-text("Pokémon cards"):has-text("$2,400.00")', { timeout: 5000 });
+    await page.click('.fx-moved .rowopen:has(strong:text-is("Collection"))');
+    await page.waitForSelector('.fx-movedin li:has-text("Pokémon cards"):has-text("$2,400.00")', { timeout: 5000 });
     await page.waitForSelector('.fx-worthchart .fx-legend li:has-text("Collection")', { timeout: 5000 });
     await page.click('.fx-worthchart [role=radio]:text-is("Without Home & car")');
     await page.waitForSelector('.fx-worthchart .fx-legend li:has-text("Collection")', { timeout: 5000 });
@@ -582,8 +597,8 @@ export const financesAccountsSmokes = [
     if (options.includes('Pokémon cards')) throw new Error('a payment can use collectibles');
   } },
   { name: 'Finances: something typed in as Other can be made collectibles', screen: 'finances', mock: { finances: { ...finances, start: { ...finances.start, ring: 3000 }, plan: { ...finances.plan, accounts: [...finances.plan.accounts, { id: 'ring', name: 'Ring', kind: 'other', balance: 3000 }] } } }, run: async (page) => {
-    await finTab(page, 'Net worth', { timeout: 5000 });
-    await acctForm(page, '#finRoot .fx-ownlist .rowopen:has(strong:text-is("Ring"))');
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    await acctForm(page, '#finRoot .fx-acctgroup .rowopen:has(strong:text-is("Ring"))');
     await page.waitForSelector('#finSheet:not([hidden]) input:focus', { timeout: 5000 });
     const picks = await page.$$eval('#finSheet .kindswap [role=radio]', (bs) => bs.map((b) => b.textContent));
     if (picks.join() !== 'Collection,Something else') throw new Error(`the kinds offered: ${picks}`);
@@ -614,8 +629,8 @@ export const financesAccountsSmokes = [
   } },
   // An account's form lists its last balances as kept, newest first, each with how it moved from the one before.
   { name: 'Finances: an account\'s form says its balances lately', screen: 'finances', run: async (page) => {
-    await finTab(page, 'Net worth', { timeout: 5000 });
-    await acctForm(page, '.fx-ownlist li:has-text("Chase Checking") button');
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    await acctForm(page, '.fx-acctgroup li:has-text("Chase Checking") button');
     await page.waitForSelector('#finSheet .paidlately h3:text-is("Balances lately")', { timeout: 5000 });
     const rows = await page.$$eval('#finSheet .paidlately li', (l) => l.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
     if (rows.length !== 6 || rows[0] !== 'Fri, Oct 30+$55.50$2,512.40' || rows[5] !== 'Fri, Sep 25+$30.84$2,333.57') throw new Error(`rows: ${JSON.stringify(rows)}`);
@@ -670,15 +685,15 @@ export const financesAccountsSmokes = [
     const legend = (await card.locator('.fx-legend li').allTextContents()).map((t) => t.trim());
     for (const name of ['Chase Checking', 'BofA Savings']) if (!legend.includes(name)) throw new Error(`no ${name} in the legend: ${legend}`);
     if (legend.some((n) => /Robinhood|Roth|Fidelity|Amex|Mortgage/.test(n))) throw new Error(`another group's account in it: ${legend}`);
-    const listed = await page.$$eval('#finRoot .fx-ownlist li strong', (s) => s.map((e) => e.textContent.trim()));
+    const listed = await page.$$eval('#finRoot .fx-grouplist li strong', (s) => s.map((e) => e.textContent.trim()));
     if (listed.some((n) => /Robinhood|Roth|Fidelity|Home/.test(n)) || !listed.includes('Chase Checking')) throw new Error(`listed: ${listed}`);
-    if (await page.isVisible('#finRoot .fx-owelist')) throw new Error('What you owe shows for Cash');
+    if ((await page.textContent('#finRoot .fx-grouplist h2')).trim() !== 'What you own') throw new Error('Cash is not said to be owned');
     await card.locator('button:text-is("Show everything")').click();
     await card.waitFor({ state: 'detached', timeout: 2000 });
-    if (!(await page.$$eval('#finRoot .fx-ownlist li strong', (s) => s.map((e) => e.textContent))).some((n) => /Robinhood/.test(n))) throw new Error('Show everything left the list narrowed');
+    if (await page.isVisible('#finRoot .fx-grouplist') || !(await page.isVisible('#finRoot .fx-moved'))) throw new Error('Show everything left the list narrowed');
     await page.click('#finNav .fx-balance:has-text("Loans")');
     await page.waitForSelector('#finRoot .fx-groupcard h2:has-text("Loans")', { timeout: 3000 });
-    if (await page.isVisible('#finRoot .fx-ownlist')) throw new Error('What you own shows for Loans');
+    if ((await page.textContent('#finRoot .fx-grouplist h2')).trim() !== 'What you owe') throw new Error('Loans are not said to be owed');
     await finTab(page, 'Dashboard');
     await finTab(page, 'Net worth');
     if (await page.isVisible('#finRoot .fx-groupcard')) throw new Error('another view did not forget the group');
