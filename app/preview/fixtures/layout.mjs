@@ -7,6 +7,7 @@ import { tidy, absMatched, absTidy, gamesBiosTidy, gamesFiled, gamesToFile, game
 import { findApp, installSheet, newStack, pick, settingsPage, stackPage, toStacks, toStatusPart, webSettingsPage } from './steps.mjs';
 import { finTab } from './steps-finances.mjs';
 import { tidyTab } from './steps-library.mjs';
+import { best, bestMock, bestNoKey, bestQuiet } from './library-best.mjs';
 import { mirrorMock, noHomelab } from './mirror.mjs';
 // Update apps' layout plan: Immich with a known newer release (on its v3 line), Tailscale whose version isn't labelled
 // (folded, no row), the rest up to date or not told, one held.
@@ -311,6 +312,10 @@ const layoutScreens = [
   ['Library › Inbox', 'tidy', async (page) => { await tidyTab(page, 'Inbox'); }],
   ['Library › Movies, Tdarr not answering', 'tidy', async (page) => { await tidyTab(page, 'Movies'); await page.waitForSelector('#tidy .tidyshrink .warn', { timeout: 5000 }); }, { mock: { tidy: tidyAway } }],
   ...['Music', 'Movies', 'TV', 'Books', 'Audiobooks', 'Comics', 'Games', 'Podcasts'].map((t) => [`Library › ${t}`, 'tidy', async (page) => { await tidyTab(page, t); }]),
+  ...[['on its way', best], ['nothing missing', bestQuiet], ['off', { ...best, on: false }], ['no TorBox key', bestNoKey]].map(([w, b]) => [`Library › Movies, Best versions, ${w}`, 'tidy',
+    async (page) => { await tidyTab(page, 'Movies'); await page.click('#tidyBest button', { timeout: 5000 }); await page.waitForSelector('#bestSheet:not([hidden])', { timeout: 5000 });
+      for (const id of ['#bestLooking', '#bestDone']) if (await page.locator(id + ' [aria-expanded="false"]').count()) await page.click(id + ' button'); }, { mock: bestMock(b) }]),
+  ['Library › TV, Best versions’ line', 'tidy', async (page) => { await tidyTab(page, 'TV'); await page.waitForSelector('#tidyBest', { timeout: 5000 }); }, { mock: bestMock(best) }],
   ['Library › Books, a book to send', 'tidy', async (page) => { await tidyTab(page, 'Books'); await page.locator('#tidySendBook input[type=file]').setInputFiles({ name: 'The Left Hand of Darkness - Ursula K. Le Guin.epub', mimeType: 'application/epub+zip', buffer: Buffer.alloc(3 << 20, 'b') }); await page.waitForSelector('#tidySendBook select', { timeout: 5000 }); }],
   // A library hidden: Show under the shelf; and Games with its drive away (Drive not plugged in, never Not set up).
   // Folded, as a first visit draws them: Needs you, Today, Undo and Recently done on the front page; To do on Music.

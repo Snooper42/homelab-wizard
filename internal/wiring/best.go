@@ -53,13 +53,60 @@ type Best struct {
 	Sent   []time.Time          `json:"sent,omitempty"`   // this hour's
 	Swaps  map[string]Swap      `json:"swaps,omitempty"`  // what each release sent is for, by infohash, until it's filed
 	Looked map[string]Look      `json:"looked,omitempty"` // the library's titles looked at for something better
+	Done   []BestDone           `json:"done,omitempty"`   // the last ones filed, the newest first
+}
+
+// BestDone is a title that got its best version.
+type BestDone struct {
+	App     string    `json:"app"`
+	Name    string    `json:"name"`
+	Season  *int      `json:"season,omitempty"` // a show's; 0 is its specials
+	Quality string    `json:"quality,omitempty"`
+	Better  bool      `json:"better,omitempty"` // in place of a link the library had
+	At      time.Time `json:"at"`
+}
+
+// bestDone is how many of Done are kept.
+const bestDone = 20
+
+// Arrived notes which of the releases sent are filed now, and is whether
+// any was.
+func (b *Best) Arrived(f Filed) bool {
+	var got []BestDone
+	for h, s := range b.Swaps {
+		at, ok := f.Done[strings.ToUpper(h)]
+		if !ok || s.Said || s.Name == "" || at.Before(s.At) {
+			continue
+		}
+		s.Said = true
+		b.Swaps[h] = s
+		d := BestDone{App: s.App, Name: s.Name, Better: s.Better, At: at}
+		if s.App == "sonarr" {
+			d.Season = &s.Season
+		}
+		var q bestlinks.Quality
+		if json.Unmarshal(s.Quality, &q) == nil {
+			d.Quality = q.Name
+		}
+		got = append(got, d)
+	}
+	if len(got) == 0 {
+		return false
+	}
+	b.Done = append(got, b.Done...)
+	sort.SliceStable(b.Done, func(i, j int) bool { return b.Done[i].At.After(b.Done[j].At) })
+	b.Done = b.Done[:min(len(b.Done), bestDone)]
+	return true
 }
 
 // BestTry is one title's looks so far.
 type BestTry struct {
-	Looks int       `json:"looks"`
-	Next  time.Time `json:"next"`
-	Sent  []string  `json:"sent,omitempty"` // the last look's releases
+	App    string    `json:"app,omitempty"`
+	Name   string    `json:"name,omitempty"`
+	Season int       `json:"season,omitempty"`
+	Looks  int       `json:"looks"`
+	Next   time.Time `json:"next"`
+	Sent   []string  `json:"sent,omitempty"` // the last look's releases
 }
 
 // BestPath is where it's kept.
@@ -114,7 +161,9 @@ type SentLink struct {
 // wanted is a film, or a season's missing episodes.
 type wanted struct {
 	app, key string
-	id       int // the film or the show
+	name     string // the film's or the show's
+	better   bool   // the library has it, as a link
+	id       int    // the film or the show
 	season   int
 	ids      map[int]int // what's to fill or better: the film's id, or the episodes', with the grade there now
 }
@@ -161,6 +210,7 @@ func (w *Wirer) BestLinks(ctx context.Context, b *Best, ready func(context.Conte
 			return r, err
 		}
 		try.Looks++
+		try.App, try.Name, try.Season = t.app, t.name, t.season
 		try.Next, try.Sent = now.Add(bestWaits[min(try.Looks, len(bestWaits))-1]), sent
 		if len(sent) > 0 {
 			try.Next = now.Add(bestFiling)
@@ -223,17 +273,18 @@ func (w *Wirer) wanted(ctx context.Context) ([]wanted, error) {
 			return nil, err
 		}
 		var movies []struct {
-			ID          int  `json:"id"`
-			Monitored   bool `json:"monitored"`
-			HasFile     bool `json:"hasFile"`
-			IsAvailable bool `json:"isAvailable"`
+			ID          int    `json:"id"`
+			Title       string `json:"title"`
+			Monitored   bool   `json:"monitored"`
+			HasFile     bool   `json:"hasFile"`
+			IsAvailable bool   `json:"isAvailable"`
 		}
 		if err := w.call(ctx, "radarr", key, http.MethodGet, "movie", nil, &movies); err != nil {
 			return nil, err
 		}
 		for _, m := range movies {
 			if m.Monitored && !m.HasFile && m.IsAvailable {
-				out = append(out, wanted{app: "radarr", key: "film-" + strconv.Itoa(m.ID), id: m.ID, ids: map[int]int{m.ID: 0}})
+				out = append(out, wanted{app: "radarr", key: "film-" + strconv.Itoa(m.ID), name: m.Title, id: m.ID, ids: map[int]int{m.ID: 0}})
 			}
 		}
 	}
@@ -250,9 +301,12 @@ func (w *Wirer) wanted(ctx context.Context) ([]wanted, error) {
 					ID       int `json:"id"`
 					SeriesID int `json:"seriesId"`
 					Season   int `json:"seasonNumber"`
+					Series   struct {
+						Title string `json:"title"`
+					} `json:"series"`
 				} `json:"records"`
 			}
-			q := url.Values{"page": {strconv.Itoa(page)}, "pageSize": {"500"}, "monitored": {"true"}}
+			q := url.Values{"page": {strconv.Itoa(page)}, "pageSize": {"500"}, "monitored": {"true"}, "includeSeries": {"true"}}
 			if err := w.call(ctx, "sonarr", key, http.MethodGet, "wanted/missing?"+q.Encode(), nil, &res); err != nil {
 				return nil, err
 			}
@@ -262,7 +316,7 @@ func (w *Wirer) wanted(ctx context.Context) ([]wanted, error) {
 				if !ok {
 					i = len(out)
 					seasons[k] = i
-					out = append(out, wanted{app: "sonarr", key: k, id: e.SeriesID, season: e.Season, ids: map[int]int{}})
+					out = append(out, wanted{app: "sonarr", key: k, name: e.Series.Title, id: e.SeriesID, season: e.Season, ids: map[int]int{}})
 				}
 				out[i].ids[e.ID] = 0
 			}
@@ -336,7 +390,7 @@ func (w *Wirer) sendBest(ctx context.Context, t wanted, b *Best, client int, rea
 			return sent, err // Decypharr or TorBox takes none now: later
 		}
 		sent = append(sent, p.Hash)
-		b.Swaps[p.Hash] = Swap{ID: t.id, Season: t.season, IDs: p.Covers, Quality: p.Release.Quality.Raw, At: now}
+		b.Swaps[p.Hash] = Swap{App: t.app, Name: t.name, Better: t.better, ID: t.id, Season: t.season, IDs: p.Covers, Quality: p.Release.Quality.Raw, At: now}
 	}
 	return sent, nil
 }

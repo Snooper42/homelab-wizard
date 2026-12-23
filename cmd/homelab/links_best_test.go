@@ -31,7 +31,7 @@ func TestLinksBest(t *testing.T) {
 	radarr := serve(func(w http.ResponseWriter, r *http.Request) {
 		switch p := strings.TrimPrefix(r.URL.Path, "/api/v3/"); {
 		case p == "movie":
-			w.Write([]byte(`[{"id":7,"monitored":true,"isAvailable":true}]`))
+			w.Write([]byte(`[{"id":7,"title":"Film","monitored":true,"isAvailable":true}]`))
 		case p == "movie/7":
 			w.Write([]byte(`{"id":7,"runtime":100,"path":"/movies/Film (2002)"}`))
 		case p == "downloadclient":
@@ -112,7 +112,12 @@ func TestLinksBest(t *testing.T) {
 	if _, ok := wiring.LoadFiled(wiring.FiledPath(root)).Done[strings.ToUpper(hash)]; !ok {
 		t.Error("the round ended before it was filed")
 	}
-	if strings.Contains(out, "key") {
+	out, code = homelabCmd(t, root, "", "--json", "links", "best", "--status")
+	line.Data = linkscmd.BestData{}
+	if err := json.Unmarshal([]byte(out), &line); err != nil || code != 0 || line.Data.Status == nil || !line.Data.Status.Key || len(line.Data.Status.Done) != 1 || line.Data.Status.Done[0].Name != "Film" || len(sent) != 1 {
+		t.Errorf("the status (exit %d): %s", code, out)
+	}
+	if strings.Contains(out, "tkey") || strings.Contains(out, "jkey") {
 		t.Errorf("a key was shown: %s", out)
 	}
 	if out, code := homelabCmd(t, root, "", "links", "best", "--off"); code != 0 || wiring.LoadBest(wiring.BestPath(root)).On {

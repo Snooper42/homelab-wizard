@@ -33,7 +33,11 @@ const (
 
 // Swap is what a release was sent for: the film, or episodes of a show.
 type Swap struct {
-	ID      int             `json:"id"` // the film's or the show's
+	App     string          `json:"app,omitempty"`
+	Name    string          `json:"name,omitempty"`
+	Better  bool            `json:"better,omitempty"` // for a link the library had
+	Said    bool            `json:"said,omitempty"`   // filed, and in Best.Done
+	ID      int             `json:"id"`               // the film's or the show's
 	Season  int             `json:"season,omitempty"`
 	IDs     []int           `json:"ids"`
 	Quality json.RawMessage `json:"quality,omitempty"` // as the search said it
@@ -109,8 +113,9 @@ func (w *Wirer) due(ctx context.Context, b *Best, top int, now time.Time) (*want
 			return nil, err
 		}
 		var movies []struct {
-			ID   int         `json:"id"`
-			File libraryFile `json:"movieFile"`
+			ID    int         `json:"id"`
+			Title string      `json:"title"`
+			File  libraryFile `json:"movieFile"`
 		}
 		if err := w.call(ctx, "radarr", key, http.MethodGet, "movie", nil, &movies); err != nil {
 			return nil, err
@@ -121,7 +126,7 @@ func (w *Wirer) due(ctx context.Context, b *Best, top int, now time.Time) (*want
 				continue
 			}
 			if g, due := grade(k, m.File); due {
-				return &wanted{app: "radarr", key: k, id: m.ID, ids: map[int]int{m.ID: g}}, nil
+				return &wanted{app: "radarr", key: k, name: m.Title, better: true, id: m.ID, ids: map[int]int{m.ID: g}}, nil
 			}
 		}
 	}
@@ -133,8 +138,9 @@ func (w *Wirer) due(ctx context.Context, b *Best, top int, now time.Time) (*want
 		return nil, err
 	}
 	var shows []struct {
-		ID   int    `json:"id"`
-		Path string `json:"path"`
+		ID    int    `json:"id"`
+		Title string `json:"title"`
+		Path  string `json:"path"`
 	}
 	if err := w.call(ctx, "sonarr", key, http.MethodGet, "series", nil, &shows); err != nil {
 		return nil, err
@@ -163,7 +169,7 @@ func (w *Wirer) due(ctx context.Context, b *Best, top int, now time.Time) (*want
 			sk := fmt.Sprintf("season-%d-%d", s.ID, e.Season)
 			if g, due := grade(sk, f); due {
 				if seasons[e.Season] == nil {
-					seasons[e.Season] = &wanted{app: "sonarr", key: sk, id: s.ID, season: e.Season, ids: map[int]int{}}
+					seasons[e.Season] = &wanted{app: "sonarr", key: sk, name: s.Title, better: true, id: s.ID, season: e.Season, ids: map[int]int{}}
 				}
 				seasons[e.Season].ids[e.ID] = g
 			}

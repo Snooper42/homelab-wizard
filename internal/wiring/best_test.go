@@ -266,3 +266,45 @@ func TestSeerrWaits(t *testing.T) {
 		t.Errorf("no Seerr: %v", err)
 	}
 }
+
+// What was sent is said to have arrived once it's filed, once, with its
+// name; a record from before names were kept is never shown nameless.
+func TestBestArrivedAndStatus(t *testing.T) {
+	h, b, now := newBestHomelab(t), on(), time.Now()
+	h.films = `[{"id":7,"title":"Film","monitored":true,"hasFile":false,"isAvailable":true}]`
+	h.episodes = `{"totalRecords":2,"records":[{"id":21,"seriesId":3,"seasonNumber":0,"series":{"title":"Show"}},{"id":31,"seriesId":4,"seasonNumber":1,"series":{"title":"Another"}}]}`
+	b.Titles["season-9-9"] = BestTry{}
+	r, err := h.round(t, b, now, "2")
+	if err != nil || len(r.Sent) != 1 {
+		t.Fatalf("%+v, %v", r, err)
+	}
+	b.Titles["film-99"] = BestTry{Next: now}
+	d := b.Status(true)
+	if !d.On || !d.Status.Key || len(d.Status.Done) != 0 || len(d.Status.Waiting) != 3 {
+		t.Fatalf("%+v", d.Status)
+	}
+	film, another, show := d.Status.Waiting[0], d.Status.Waiting[1], d.Status.Waiting[2]
+	if film.Name != "Film" || !film.Coming || film.Season != nil || another.Name != "Another" || another.Coming || show.Name != "Show" || show.Season == nil || *show.Season != 0 {
+		t.Fatalf("%+v", d.Status.Waiting)
+	}
+	f := Filed{Done: map[string]time.Time{}}
+	if b.Arrived(f) {
+		t.Fatal("arrived before it was filed")
+	}
+	f.Done[strings.ToUpper(r.Sent[0].Hash)] = now.Add(time.Minute)
+	if !b.Arrived(f) || b.Arrived(f) || len(b.Done) != 1 {
+		t.Fatalf("not said once: %+v", b.Done)
+	}
+	if x := b.Done[0]; x.App != "radarr" || x.Name != "Film" || x.Quality != "Remux-2160p" || x.Better || x.Season != nil {
+		t.Errorf("%+v", x)
+	}
+	// The newest first, and only so many.
+	for i := range 2 * bestDone {
+		hash := fmt.Sprint(i)
+		b.Swaps[hash] = Swap{App: "sonarr", Name: "Show", Better: true, Season: i, At: now}
+		f.Done[hash] = now.Add(time.Duration(i+2) * time.Minute)
+	}
+	if b.Arrived(f); len(b.Done) != bestDone || *b.Done[0].Season != 2*bestDone-1 || !b.Done[0].Better {
+		t.Errorf("kept %d, first %+v", len(b.Done), b.Done[0])
+	}
+}

@@ -16,18 +16,8 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/wiring"
 )
 
-// BestData is homelab links best --json's data (a versioned contract: add
-// fields only).
-type BestData struct {
-	On     bool `json:"on"`
-	Wanted int  `json:"wanted"`
-	Looked int  `json:"looked"`
-	Sent   int  `json:"sent"`
-	Later  int  `json:"later"`
-	// Bettered is how many titles in the library were looked at for
-	// something better.
-	Bettered int `json:"bettered"`
-}
+// BestData is its --json data.
+type BestData = wiring.BestData
 
 // How long a round stays to file what it sent, and between two looks; a
 // test shortens them.
@@ -42,15 +32,25 @@ var (
 // it's on; it starts off.
 func (h *Cmd) best(ctx context.Context, args []string) error {
 	fs := cli.NewFlags("links best")
-	on, off := fs.Bool("on", false, ""), fs.Bool("off", false, "")
+	on, off, status := fs.Bool("on", false, ""), fs.Bool("off", false, ""), fs.Bool("status", false, "")
 	if _, err := cli.ParseFlags(fs, args); err != nil {
 		return err
 	}
-	if *on && *off {
-		return errors.New("--on or --off, not both")
+	if *on && *off || *status && (*on || *off) {
+		return errors.New("one of --on, --off and --status")
 	}
 	bestPath := wiring.BestPath(h.Root)
 	b := wiring.LoadBest(bestPath)
+	env := h.EnvMap()
+	if *status {
+		d := b.Status(env["TORBOX_API_KEY"] != "")
+		if h.UI.JSON {
+			cli.Emit(h.UI, "links-best", d)
+			return nil
+		}
+		h.UI.Printf("Best versions: %s. %d looked for now, %d arrived lately.\n", map[bool]string{true: "on", false: "off"}[b.On], len(d.Status.Waiting), len(d.Status.Done))
+		return nil
+	}
 	if !*on && !*off && !b.On {
 		if h.UI.JSON {
 			cli.Emit(h.UI, "links-best", BestData{})
@@ -59,7 +59,6 @@ func (h *Cmd) best(ctx context.Context, args []string) error {
 		}
 		return nil
 	}
-	env := h.EnvMap()
 	if *on && env["TORBOX_API_KEY"] == "" {
 		return errors.New("no TorBox key in Sign-in details")
 	}
@@ -78,7 +77,7 @@ func (h *Cmd) best(ctx context.Context, args []string) error {
 			return err
 		}
 		if h.UI.JSON {
-			cli.Emit(h.UI, "links-best", BestData{On: b.On})
+			cli.Emit(h.UI, "links-best", b.Status(env["TORBOX_API_KEY"] != ""))
 		} else {
 			h.UI.OK("Best versions: %s", map[bool]string{true: "on", false: "off"}[b.On])
 		}
@@ -113,6 +112,7 @@ func (h *Cmd) best(ctx context.Context, args []string) error {
 	if now := wiring.LoadBest(bestPath); !now.On {
 		b.On = false // turned off meanwhile
 	}
+	b.Arrived(f)
 	if err := errors.Join(err, wiring.SaveBest(bestPath, b)); err != nil && len(r.Sent) == 0 {
 		return err
 	} else if err != nil {
@@ -129,6 +129,12 @@ func (h *Cmd) best(ctx context.Context, args []string) error {
 		}
 	}
 	if len(r.Sent) > 0 {
+		if now := wiring.LoadBest(bestPath); b.Arrived(f) {
+			b.On = now.On
+			if err := wiring.SaveBest(bestPath, b); err != nil {
+				h.UI.Warn("%v", err)
+			}
+		}
 		if err := h.tellJellyfin(ctx, w, r.Sent); err != nil {
 			h.UI.Warn("%v", err)
 		}
