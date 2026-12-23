@@ -67,7 +67,7 @@ const brandsOf: Record<string, string> = {
 /** Brands that say nothing of what the money was for: banks, cards, brokers and ways to pay; free software; and names on a shirt. */
 const sayNothing = new Set(`marvel waze yelp freecad blender gimp krita inkscape kdenlive audacity languagetool joplin rustdesk obsstudio drawio penpot musescore ardour bruno vlcplayer librecad sweethome3d
   scribus darktable utmapp pearcleaner buzztranscribe libreoffice ghostfolio fiverr upwork equitable klarna square stripe afterpay applepay googlepay zelle westernunion moneygram remitly xoom brinks citynational
-  bankunited amerant spacecoast seacoastbank`.split(/\s+/));
+  bankunited amerant spacecoast seacoastbank comenity`.split(/\s+/));
 
 /** A brand's category by the app's own name, or none. */
 export const filedAs: Record<string, string> = Object.fromEntries(Object.entries(brandsOf).flatMap(([c, l]) => l.trim().split(/\s+/).map((b) => [b, c])));
