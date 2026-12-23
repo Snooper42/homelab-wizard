@@ -116,7 +116,13 @@ func updateState(info UpgradeInfo, pending *PendingUpdate, looked time.Time) Upd
 	if info.Kit && s.App {
 		s.Files = 0
 	}
-	s.Finish = info.Kit && s.Files > 0
+	// The files are here, but the apps did not start on them: the same step
+	// again, which carries on from there.
+	left := info.Unfinished && info.Behind == 0
+	if left {
+		s.Files = 1
+	}
+	s.Finish = (info.Kit || left) && s.Files > 0
 	switch {
 	case info.Ahead > 0:
 		s.State, s.Blocked = "blocked", "The homelab folder has changes of its own, so it cannot update by itself: Upgrading.md says what to do"

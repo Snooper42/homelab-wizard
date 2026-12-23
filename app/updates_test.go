@@ -135,6 +135,25 @@ func TestUpdateNowFiles(t *testing.T) {
 	}
 }
 
+// An update whose files are in but whose apps did not start is not done: it
+// waits as a Finish, and Try again runs it, in place of saying it is done
+// with the apps on the old version.
+func TestUpdateNowFinishesOneThatStoppedHalfway(t *testing.T) {
+	a, w := testApp(t)
+	a.upgradeMu.Lock()
+	a.lastUpgrade = &upgrade.Check{Version: "0.15.0", Unfinished: true}
+	a.upgradeMu.Unlock()
+	if s := a.UpdateState(); s.State != "ready" || !s.Finish || s.App {
+		t.Fatalf("an unfinished update: %+v", s)
+	}
+	if err := a.UpdateNow(); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(w.lines("cli:log"), "homelab upgrade --apply") {
+		t.Errorf("it was not finished: %v", w.lines("cli:log"))
+	}
+}
+
 // Updated to … shows within the hour after the update, not later.
 func TestLoadUpdated(t *testing.T) {
 	testApp(t)

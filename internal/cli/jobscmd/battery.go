@@ -69,26 +69,13 @@ func (h *Cmd) BatterySaver(ctx context.Context, client *docker.Client, container
 		if len(apps) == 0 && len(finishing) == 0 {
 			return
 		}
-		var paused []string
-		for _, pa := range h.ByProject(apps) {
-			if err := client.Compose(ctx, h.Project(pa.File), pa.Profiles, append([]string{"stop"}, pa.IDs...)...); err != nil {
-				h.UI.Warn("battery saver: stop %s: %v", strings.Join(pa.IDs, ", "), err)
-				continue
-			}
-			paused = append(paused, pa.IDs...)
-		}
-		if len(apps) > 0 {
-			h.UI.Info("on battery: paused %s until it is plugged in", cli.Names(apps))
+		paused := h.pauseApps(ctx, client, path, apps)
+		if len(paused) > 0 {
+			h.UI.Info("on battery: paused %s until it is plugged in", cli.Names(paused))
 		}
 		if len(finishing) > 0 {
 			h.UI.Info("on battery: Tdarr finishes the video it is on, then pauses too")
 			if err := battery.Finish(path, finishing, held); err != nil {
-				h.UI.Warn("battery saver: %v", err)
-			}
-		}
-		// Added to what another run paused meanwhile, never over it.
-		if len(paused) > 0 {
-			if err := battery.Pause(path, paused, time.Now()); err != nil {
 				h.UI.Warn("battery saver: %v", err)
 			}
 		}
@@ -171,23 +158,61 @@ func (h *Cmd) pauseFinished(ctx context.Context, client *docker.Client, containe
 			done = append(done, id)
 		}
 	}
-	var paused []string
+	if paused := h.pauseApps(ctx, client, path, apps); len(paused) > 0 {
+		h.UI.Info("on battery: Tdarr finished its video; paused until it is plugged in")
+		for _, a := range paused {
+			done = append(done, a.ID)
+		}
+	}
+	if err := battery.Finished(path, done); err != nil {
+		h.UI.Warn("battery saver: %v", err)
+	}
+}
+
+// pauseApps stops apps for the battery saver and returns those it stopped.
+// They go in its record first, added to what another run paused meanwhile:
+// cut off between the two, or with the record unwritable, an app would stay
+// stopped with nothing to start it once plugged in. A project that will not
+// stop is tried app by app, as some of its apps may have stopped already,
+// and only what still fails leaves the record.
+func (h *Cmd) pauseApps(ctx context.Context, client *docker.Client, path string, apps []*catalog.App) []*catalog.App {
+	if len(apps) == 0 {
+		return nil
+	}
+	ids := make([]string, len(apps))
+	for i, a := range apps {
+		ids[i] = a.ID
+	}
+	if err := battery.Pause(path, ids, time.Now()); err != nil {
+		h.UI.Warn("battery saver: %v", err)
+		return nil
+	}
+	var failed []string
 	for _, pa := range h.ByProject(apps) {
-		if err := client.Compose(ctx, h.Project(pa.File), pa.Profiles, append([]string{"stop"}, pa.IDs...)...); err != nil {
-			h.UI.Warn("battery saver: stop %s: %v", strings.Join(pa.IDs, ", "), err)
+		stop := func(ids ...string) error {
+			return client.Compose(ctx, h.Project(pa.File), pa.Profiles, append([]string{"stop"}, ids...)...)
+		}
+		if stop(pa.IDs...) == nil {
 			continue
 		}
-		paused = append(paused, pa.IDs...)
+		// The job itself is ending: Docker may stop them yet, so they stay
+		// the saver's to start. Those still running then need no start.
+		if ctx.Err() != nil {
+			break
+		}
+		for _, id := range pa.IDs {
+			if err := stop(id); err != nil {
+				h.UI.Warn("battery saver: stop %s: %v", id, err)
+				failed = append(failed, id)
+			}
+		}
 	}
-	if len(paused) > 0 {
-		h.UI.Info("on battery: Tdarr finished its video; paused until it is plugged in")
-		if err := battery.Pause(path, paused, time.Now()); err != nil {
+	if len(failed) > 0 {
+		if err := battery.Resume(path, failed); err != nil {
 			h.UI.Warn("battery saver: %v", err)
 		}
 	}
-	if err := battery.Finished(path, append(done, paused...)); err != nil {
-		h.UI.Warn("battery saver: %v", err)
-	}
+	return slices.DeleteFunc(slices.Clone(apps), func(a *catalog.App) bool { return slices.Contains(failed, a.ID) })
 }
 
 // giveBackTdarr, on power, gives Tdarr back the workers the saver held

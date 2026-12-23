@@ -176,6 +176,64 @@ func TestMoveInStopsForMissingFolders(t *testing.T) {
 	}
 }
 
+// A move in that stops with some of its files here (the drive pulled out,
+// the disk full) is never carried on with half of them, and its file again
+// needs no --force: what is here came from it. Another move's file does.
+func TestMoveInRunAgainAfterStoppingHalfway(t *testing.T) {
+	clitest.FakeDocker(t, nil)
+	fakeSystemctl(t)
+	old, media := clitest.RepoCopy(t)
+	for _, d := range []string{"photos", "downloads"} {
+		_ = os.MkdirAll(filepath.Join(media, d), 0o755)
+	}
+	mealie := filepath.Join("data", "appdata", "mealie", "mealie.db")
+	_ = os.MkdirAll(filepath.Dir(filepath.Join(old, mealie)), 0o755)
+	_ = os.WriteFile(filepath.Join(old, mealie), []byte("recipes"), 0o600)
+	bundle, other := filepath.Join(t.TempDir(), "move.tar"), filepath.Join(t.TempDir(), "other.tar")
+	for _, to := range []string{bundle, other} {
+		if out, code := homelabCmd(t, old, "", "move", "out", "--to", to, "--apply"); code != 0 {
+			t.Fatalf("move out: exit %d:\n%s", code, out)
+		}
+	}
+	whole, err := os.ReadFile(bundle)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Cut short inside its last file, past the tar's 1024 closing bytes.
+	if err := os.WriteFile(bundle, whole[:len(whole)-1536], 0o600); err != nil {
+		t.Fatal(err)
+	}
+	fresh, _ := clitest.RepoCopy(t)
+	_ = os.Remove(filepath.Join(fresh, ".env"))
+	if out, code := homelabCmd(t, fresh, "", "move", "in", bundle, "--apply"); code == 0 || !strings.Contains(out, "unpacking") {
+		t.Fatalf("half a file (exit %d):\n%s", code, out)
+	}
+	if got, _ := os.ReadFile(filepath.Join(fresh, mealie)); string(got) != "recipes" {
+		t.Fatalf("no apps' data here yet, so this proves nothing: %q", got)
+	}
+	if out, code := homelabCmd(t, fresh, "", "move", "in", "--apply"); code == 0 || !strings.Contains(out, "stopped before all its files were here") {
+		t.Errorf("carried on with half the files (exit %d):\n%s", code, out)
+	}
+	if out, code := homelabCmd(t, fresh, "", "move", "in", other, "--apply"); code == 0 || !strings.Contains(out, "already has apps' data") {
+		t.Errorf("another move's file (exit %d):\n%s", code, out)
+	}
+	if err := os.WriteFile(bundle, whole, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	// Set up afresh after it failed, and used: what is here is newer than the backup.
+	clitest.FakeDocker(t, []docker.FakeContainer{{Name: "homelab_mealie-mealie-1", Image: "x", Project: "homelab_mealie", Service: "mealie"}})
+	if out, code := homelabCmd(t, fresh, "", "move", "in", bundle, "--apply"); code == 0 || !strings.Contains(out, "apps have started here since") {
+		t.Fatalf("replaced a homelab in use (exit %d):\n%s", code, out)
+	}
+	clitest.FakeDocker(t, nil)
+	if out, code := homelabCmd(t, fresh, "", "move", "in", bundle, "--apply"); code != 0 {
+		t.Fatalf("its file again (exit %d):\n%s", code, out)
+	}
+	if _, err := os.Stat(filepath.Join(fresh, "data", "homelab-move-started.json")); !os.IsNotExist(err) {
+		t.Errorf("still marked as half here: %v", err)
+	}
+}
+
 func TestMoveInFromAnotherSystem(t *testing.T) {
 	clitest.FakeDocker(t, nil)
 	fakeSystemctl(t)

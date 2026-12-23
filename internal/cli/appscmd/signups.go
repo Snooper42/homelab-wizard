@@ -4,18 +4,15 @@ import (
 	"cmp"
 	"context"
 	"fmt"
-	"strconv"
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
-	"github.com/Snooper42/homelab-wizard/internal/envfile"
 )
 
-const signupsKey = "VAULTWARDEN_SIGNUPS_ALLOWED"
-
 // Signups opens Vaultwarden sign-ups for a while, then closes them: on
-// time, on Ctrl-C, or as soon as homelab signups close runs elsewhere.
-func (h *Cmd) Signups(ctx context.Context, args []string) error {
+// time, on Ctrl-C, or as soon as homelab signups close runs elsewhere. If
+// this ends before it can, the jobs close them (jobscmd.CloseSignupsWhenDue).
+func (h *Cmd) Signups(ctx context.Context, args []string) (err error) {
 	fs := cli.NewFlags("signups")
 	apply := cli.ApplyFlag(fs)
 	dur := fs.Duration("for", 10*time.Minute, "")
@@ -30,15 +27,15 @@ func (h *Cmd) Signups(ctx context.Context, args []string) error {
 	u := h.UI
 	switch action {
 	case "status":
-		if signupsOpen(h.EnvMap()) {
+		if cli.SignupsOpen(h.Root, h.EnvMap()) {
 			u.Printf("Vaultwarden sign-ups are open (homelab signups close).\n")
 		} else {
 			u.Printf("Vaultwarden sign-ups are closed.\n")
 		}
 		return nil
 	case "close":
-		if err := h.setSignups(ctx, false); err != nil {
-			return err
+		if err := h.CloseSignups(ctx); err != nil {
+			return stillOpen(err)
 		}
 		u.OK("sign-ups closed")
 		return nil
@@ -54,17 +51,17 @@ func (h *Cmd) Signups(ctx context.Context, args []string) error {
 				// The command's context may be cancelled (Ctrl-C), so close with a fresh one.
 				cctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 				defer cancel()
-				if err := h.setSignups(cctx, false); err != nil {
-					u.Fail("closing sign-ups: %v (run homelab signups close)", err)
+				if cerr := h.CloseSignups(cctx); cerr != nil {
+					err = stillOpen(cerr)
 					return
 				}
 			}
 			u.OK("sign-ups closed")
 		}()
-		if err := h.setSignups(ctx, true); err != nil {
+		deadline := time.Now().Add(*dur)
+		if err := h.OpenSignups(ctx, deadline); err != nil {
 			return err
 		}
-		deadline := time.Now().Add(*dur)
 		env := h.EnvMap()
 		local := "http://localhost:" + cmp.Or(env["VAULTWARDEN_PORT"], "8087")
 		if addr := h.Jobs().HouseholdAddress("vaultwarden", env); addr != "" {
@@ -81,7 +78,7 @@ func (h *Cmd) Signups(ctx context.Context, args []string) error {
 				return nil
 			case <-tick.C:
 			}
-			if !signupsOpen(h.EnvMap()) {
+			if !cli.SignupsOpen(h.Root, h.EnvMap()) {
 				closedElsewhere = true
 				return nil
 			}
@@ -98,28 +95,8 @@ func (h *Cmd) Signups(ctx context.Context, args []string) error {
 	return fmt.Errorf("unknown signups command %q (status, open, close)", action)
 }
 
-func signupsOpen(env map[string]string) bool {
-	v, _ := strconv.ParseBool(env[signupsKey])
-	return v
-}
-
-// setSignups records the setting in .env and recreates Vaultwarden with it.
-func (h *Cmd) setSignups(ctx context.Context, open bool) error {
-	f, err := envfile.Load(h.EnvFile)
-	if err != nil {
-		return err
-	}
-	f.Set(signupsKey, strconv.FormatBool(open))
-	if err := f.Save(); err != nil {
-		return err
-	}
-	a, ok := h.Catalog.Get("vaultwarden")
-	if !ok {
-		return fmt.Errorf("the catalog has no vaultwarden app")
-	}
-	client, err := h.Docker(ctx)
-	if err != nil {
-		return err
-	}
-	return client.Compose(ctx, h.Project(a.File), a.Profiles, "up", "--detach", a.ID)
+// stillOpen is a close that failed: Vaultwarden may still run with sign-ups
+// open, whatever .env says by now.
+func stillOpen(err error) error {
+	return fmt.Errorf("Vaultwarden may still take new accounts, and is tried again by itself (or run homelab signups close): %w", err)
 }
