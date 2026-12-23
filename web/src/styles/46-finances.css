@@ -279,4 +279,22 @@ html:not(.kiosk) #finRoot .card .menuwrap { display:inline-block; }
   .finform label.field select, .finform label.field input:not([type=checkbox], [type=file]), .finform .moneyfield input { font-size:16px !important; }
   .finform label.field select, .finform label.field > input:not([type=checkbox], [type=file]), .finform .moneyfield { min-height:44px; box-sizing:border-box; }
 }
-@media (max-width:640px) { .finform .fx-quickline .fx-cattagbtn, .finform .fx-quickcats button { min-height:44px; padding-inline:14px; } }
+/* The account and the day, picked in place: the real control lies over its words, so a tap opens the phone's own list. */
+.fx-quickpick { position:relative; display:inline-flex; align-items:center; gap:5px; box-sizing:border-box; max-width:100%; min-height:28px; padding:0 10px; border:1px solid var(--line-strong); border-radius:999px; white-space:nowrap; }
+.fx-quickpick:hover { background:var(--shade-025); }
+.fx-quickpick:focus-within { outline:2px solid var(--fin-accent); outline-offset:1px; }
+.fx-quickname { overflow:hidden; text-overflow:ellipsis; }
+.fx-quickcaret { color:var(--muted); font-size:10px; }
+.fx-quickpick > select, .fx-quickpick > input { position:absolute; inset:0; width:100%; height:100%; margin:0; padding:0; border:0; opacity:0; cursor:pointer; font-size:16px; }
+.fx-quickplace { display:inline-flex; align-items:center; gap:7px; max-width:100%; min-height:32px; padding:0 12px 0 6px; border:1px solid var(--line-strong); border-radius:999px; background:none; color:var(--text); font:inherit; font-size:13px; cursor:pointer; }
+.fx-quickplace:hover { background:var(--shade-025); }
+.fx-quickplace > span:last-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+@media (prefers-color-scheme: dark) { .fx-quickpick:hover, .fx-quickplace:hover { background:var(--glow-04); } }
+@media (max-width:640px) {
+  .finform .fx-quickline .fx-cattagbtn, .finform .fx-quickcats button { min-height:44px; padding-inline:14px; }
+  .finform .fx-quickcats .fx-quickplace { padding-inline:8px 14px; }
+  .fx-quickpick { min-height:44px; padding:0 14px; }
+  /* Right under the name they fill in. */
+  .finform .formgrid:has(> .fx-quickplaces) > label.field:first-child { order:-2; }
+  .finform .formgrid > .fx-quickplaces { order:-1; margin:0 0 12px; }
+}

@@ -145,6 +145,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0227 | Recurring transactions added or skipped with a tap, and saving after a payment lost its ID, not yet seen on the real plan | Low | MERGED |
 | ISSUE-0228 | Transactions file themselves | Low | MERGED |
 | ISSUE-0229 | A paycheck typed into Transactions was counted twice | Low | MERGED |
+| ISSUE-0230 | Adding a transaction on the phone took the long form for a card or a day | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -384,6 +385,20 @@ Receipt: `ISSUE-0228: Chipotle filed as ___, local place ___ filed as ___, name 
 2. Press **Undo**. The paycheck is back in Recurring, and *Checking now* has not moved.
 
 Receipt: `ISSUE-0229: Checking now before ___ after ___, paycheck in Transactions once: yes/no`
+
+## ISSUE-0230: Adding a transaction on the phone took the long form for a card or a day
+
+**What was wrong.** On the phone, buying on another card or adding yesterday's lunch meant opening the whole long form, and a transfer could not be saved without it: its other account was hidden there. A place gone to every week was typed each time.
+
+**What changed.** A new transaction shows its account and day under the amount, each picked with a tap, and a transfer shows both accounts. The places typed most are under *Paid to* with their logos: one tap fills in the name, its category and its account, and puts the cursor on the amount. A new place starts on the account most of the last ten purchases typed by hand were on.
+
+**Check on the phone.** In Finances, press **Add**:
+
+1. Tap one of the places under *Paid to*. The cursor is on the amount; type it and press **Save**. That is all it takes.
+2. Press **Add** again and tap **Today**. The phone's own calendar opens; pick yesterday, and it says so.
+3. Press **Transfer**. Both accounts show without *More details*.
+
+Receipt: `ISSUE-0230: saved with one tap and an amount: yes/no, day picked in place: yes/no, transfer shows both accounts: yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 
