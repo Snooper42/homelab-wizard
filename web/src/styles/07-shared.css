@@ -434,7 +434,12 @@ html.sheet-open body::after { content:""; position:fixed; inset:0; z-index:39; b
 html.os-mac .panel.sheet:not([hidden]) { border-radius:14px; }
 html.os-windows .panel.sheet:not([hidden]) { border-radius:8px; }
 html.os-linux .panel.sheet:not([hidden]) { border-radius:14px; }
-html.companion .panel.sheet:not([hidden]) { width:calc(100vw - 24px); max-height:85vh; }
+/* A phone's own: nearly its whole width. A browser or an iPad has the app's, centred, whatever its text size. */
+@media (max-width: 700px) { html.companion .panel.sheet:not([hidden]) { width:calc(100vw / var(--zoom, 1) - 24px); max-height:calc(85vh / var(--zoom, 1)); max-height:calc(85dvh / var(--zoom, 1)); } }
+.sheetx { position:sticky; top:0; z-index:2; float:right; width:30px; height:30px; margin:0 -6px 0 10px; padding:0; display:grid; place-items:center; border:0; border-radius:50%; background:var(--panel); color:var(--muted); cursor:pointer; }
+.sheetx:hover { color:var(--text); }
+.sheetx svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; }
+@media (pointer: coarse) { .sheetx { width:44px; height:44px; margin:-7px -13px -7px 6px; } }
 
 .progress { margin:2px 0 12px; }
 .progress .track { height:6px; border-radius:3px; background:var(--line); overflow:hidden; }
