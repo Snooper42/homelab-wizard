@@ -69,3 +69,11 @@ html #settings #phonesCard .alertlist > li > select { flex:1 1 100px; min-width:
 html #settings #phonesCard select { border-color:var(--line-strong); }
 /* On the web page no buttons follow a field, so Quiet hours starts before the fields' column rather than end past the box. */
 html.companion #settings .setbox > .setting > .quietpick { justify-self:end; }
+/* Each page's name over its boxes, in line with their words' edge; Storage's Measure now at its right. */
+#settingsTitle { margin:0 0 16px; }
+html #settings .settingsmain { position:relative; }
+#storageDisks .disksbar { position:absolute; top:4px; right:0; margin:0; }
+#settingsTitle[hidden] { display:none; }
+@container window (max-width: 700px) { #settingsTitle { display:none; } #storageDisks .disksbar { position:static; margin:0 0 8px; } } /* its drop-down says it */
+/* A switch at the end of a row ends where the pop-up over it does. */
+html #settings :is(.boxend > input.switch, #installOnQuit) { margin:0; }

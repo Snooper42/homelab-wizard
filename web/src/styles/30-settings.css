@@ -69,7 +69,7 @@ html #settings .settingsmain > .card.alerts > .row:first-child .muted { font-siz
 html #settings .cardbody { padding:4px 14px 10px; }
 html #settings .cardbody > .alertlist > li { padding-top:9px; padding-bottom:9px; }
 /* The line atop the page (an app stopped) lines up with the column of boxes under it. */
-/* Show all settings: under the boxes, at their right. */
+/* Advanced settings: under the boxes, at their right. */
 #settings #settingsAll:not([hidden]) { display:block; width:fit-content; margin:-12px 12px 22px auto; }
 /* The list: a fold's name on one line; a page among the folds (Other apps) lined up with their names. */
 html nav #settingsNav .navfold > span:first-child { display:block; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }

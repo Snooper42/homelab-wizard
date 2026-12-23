@@ -133,7 +133,7 @@ Nothing else to run. What is new:
 
 - Setup › **Do the steps I can** runs every ready step in turn. Each step now says what it gives you first.
 - Status: categories where everything runs fold into one line; each app row has a phone button (its address as a QR code) and, for the proxy, AdGuard, Duplicati, and PsiTransfer, a key button with the sign-in. **This week**, **What the apps keep**, and an *x% up this week* badge are new. **Protection** has **Fix** when the proxy stops enforcing CrowdSec's bans, and the watchdog card has **Fix it**.
-- Settings shows the everyday settings first (**Show all settings** for the rest), and **People** adds and removes household members (it needs Pocket ID).
+- Settings shows the everyday settings first (**Advanced settings** for the rest), and **People** adds and removes household members (it needs Pocket ID).
 - Backups › **Moving to a new machine**: **Move out…** and **Move in…**.
 - Choose apps has a shorter plan (the rest under **Details**), and the *Media automation* preset now includes qBittorrent with Gluetun, its VPN, and Seerr.
 - Tailscale needs no auth key: Setup's tailnet step (or `./homelab tailnet login`) opens Tailscale's sign-in page. A `TAILSCALE_AUTHKEY` you already set still works.

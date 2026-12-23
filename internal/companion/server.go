@@ -3,7 +3,9 @@ package companion
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"crypto/subtle"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -703,7 +705,23 @@ func (s *Server) files(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-cache")
-	_, _ = w.Write(Page(page))
+	_, _ = w.Write(s.freshIcons(Page(page)))
+}
+
+// freshIcons gives the page's icons an address that changes with their
+// picture. Safari remembers that a site had none and doesn't ask the same
+// address again, so its tab kept a letter after the logo was there (the
+// owner's iPad, Dec 23).
+func (s *Server) freshIcons(page []byte) []byte {
+	for _, name := range []string{"favicon.png", "icon-180.png"} {
+		icon, err := fs.ReadFile(s.Files, name)
+		if err != nil {
+			continue
+		}
+		sum := sha256.Sum256(icon)
+		page = bytes.Replace(page, []byte(`href="`+name+`"`), []byte(`href="`+name+`?v=`+hex.EncodeToString(sum[:4])+`"`), 1)
+	}
+	return page
 }
 
 // Page turns the desktop app's index.html into the phone's.

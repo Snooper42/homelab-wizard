@@ -36,7 +36,7 @@ export const settingsPeopleSmokes = [
     await page.waitForSelector('#settings.active', { timeout: 8000 });
     if (await page.isVisible('#settingsPick select')) await page.selectOption('#settingsPick select', 'Devices');
     else await page.click('#settingsNav .pagebtn[data-page="Devices"]', { timeout: 5000 });
-    await page.locator('#phonesCard h2:has-text("Devices")').first().waitFor({ timeout: 5000 });
+    await page.locator('#phonesCard h2:has-text("Paired")').first().waitFor({ timeout: 5000 });
     for (const b of ['#pairPhone:text-is("Pair a phone")', '#pairWall:text-is("Pair a wall screen")']) if (!(await page.locator(b).count())) throw new Error('missing ' + b);
     if (await page.locator('#settingsNav .pagebtn[data-page="Phones"], #settingsPick option[value="Phones"]').count()) throw new Error('a Phones page is still listed');
     if (/\bPhones\b/.test(await page.textContent('#settingsNav').catch(() => '') || '')) throw new Error('the list still says Phones');
@@ -352,7 +352,7 @@ export const settingsPeopleSmokes = [
   } },
   { name: 'Add a person needs Pocket ID', screen: 'settings', run: async (page) => {
     await page.click('#settingsNav .pagebtn[data-page="People"]', { timeout: 5000 }); 
-    await page.waitForSelector('#peopleCard button:has-text("Set up the household’s sign-in")', { timeout: 5000 });
+    await page.waitForSelector('#peopleCard .setbox:has-text("One sign-in for everyone") button:text-is("Set up")', { timeout: 5000 });
   } },
   { name: 'Add a person', screen: 'settings', mock: { status: { ...status, apps: [...status.apps, { id: 'pocket-id', name: 'Pocket ID', state: 'running', health: 'healthy', url: 'http://localhost:1411' }] } }, run: async (page) => {
     await page.click('#settingsNav .pagebtn[data-page="People"]', { timeout: 5000 }); 
@@ -479,7 +479,7 @@ export const settingsPeopleSmokes = [
     await page.selectOption('#phonesCard select[aria-label="What Kitchen iPad may do"]', 'change');
     await page.waitForFunction(() => document.querySelector('#phonesCard select[aria-label="What Kitchen iPad may do"]').value === 'change');
     await page.click('#phonesCard li:has-text("Kitchen iPad") button:has-text("Remove")');
-    await page.waitForSelector('#phonesCard .row:has-text("1 paired")');
+    await page.waitForSelector('#phonesCard .row:has-text("Paired"):has(> .muted:text-is("1"))');
     if (await page.isVisible('#phonesCard li:has-text("Kitchen iPad")')) throw new Error('the removed phone is still listed');
   } },
   // Usability task 6 (items 6 to 10): a phone and a wall screen pair as two choices, each with its own QR code

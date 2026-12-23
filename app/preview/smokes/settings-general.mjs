@@ -8,6 +8,14 @@ export const settingsGeneralSmokes = [
   // Each protection has its own switch, on by default, on Settings › Storage, in words, not keys.
   // Settings says little, as System Settings does (the owner, Dec 2): on every page, the sentences that sat under a
   // row or a heading are gone from what shows, and those a person may need are behind the ⓘ beside it.
+  { name: 'Settings › General, Devices and This Mac: a switch ends where the pop-up or button by it does', screen: 'settings', run: async (page) => {
+    for (const [name, sel] of [['General', '#genTimeZone, #trayAtLogin'], ['Devices', '#phoneCanChange, #phoneFinances'], ['This Mac', '#installOnQuit, #lookNow']]) {
+      await settingsPage(page, name);
+      await page.waitForSelector(sel.split(',')[0], { timeout: 5000 });
+      const ends = await page.$$eval(sel, (els) => els.filter((e) => e.checkVisibility()).map((e) => Math.round(e.getBoundingClientRect().right)));
+      if (ends.length !== 2 || ends[0] !== ends[1]) throw new Error(`${name} ends at ${ends.join(' and ')}`);
+    }
+  } },
   { name: 'Settings says little: every page without its old sentences, the ones kept behind ⓘ', screen: 'settings', mock: { alertLog: [] }, run: async (page) => {
     const pages = {
       // General is the basics only (the owner, Dec 19): the other pages' ⓘ went with their rows.
@@ -171,7 +179,6 @@ export const settingsGeneralSmokes = [
     if ((await pinned()) !== before) throw new Error(`the search moved with the list: ${before} → ${await pinned()}`);
     await page.evaluate(() => { document.querySelector('nav .navbody').scrollTop = 0; });
     if (await page.locator('#settings .savebar #settingsSearch').count()) throw new Error('the search is still over the page');
-    if (await page.locator('#settings h1:visible').count()) throw new Error('a title over the page');
     if (await page.locator('#settings .savebar:visible').count()) throw new Error('an empty bar over the page');
     await settingsPage(page, 'Storage');
     await page.waitForSelector('#settingsNav .pagebtn.active[data-page="Storage"]', { timeout: 5000 });
@@ -203,12 +210,12 @@ export const settingsGeneralSmokes = [
     await page.click('#uninstallClose');
     await page.waitForSelector('#uninstallSheet', { state: 'hidden', timeout: 5000 });
     // The quirks the owner asked fixed (Dec 3): People's, Phones' and
-    // Alerts sent's titles sit over their box, not in it; Show all settings at the boxes' right; a fold's name on one
+    // Alerts sent's titles sit over their box, not in it; Advanced settings at the boxes' right; a fold's name on one
     // line and Other apps lined up with the folds' names; a phone's pop-ups all alike.
     await settingsPage(page, 'Storage');
     const edges = (sel) => page.$eval(sel, (x) => { const b = x.getBoundingClientRect(); return { left: Math.round(b.left), right: Math.round(b.right) }; });
     const [all, box] = [await edges('#settingsAll'), await edges('#settingsForm .group:not([hidden]) .setbox')];
-    if (Math.abs(all.right - (box.right - 12)) > 2) throw new Error(`Show all settings ends at ${all.right}, the box at ${box.right}`);
+    if (Math.abs(all.right - (box.right - 12)) > 2) throw new Error(`Advanced settings ends at ${all.right}, the box at ${box.right}`);
     for (const [name, card] of [['Devices', '#phonesCard'], ['Alerts', '#alertHistoryCard'], ['People', '#peopleCard']]) {
       await settingsPage(page, name);
       const [head, body] = await page.$$eval(`${card} > :is(h2, .row:first-child), ${card} > .cardbody`, (e) => e.map((x) => x.getBoundingClientRect()).map((b) => ({ top: b.top, bottom: b.bottom })));
@@ -247,6 +254,35 @@ export const settingsGeneralSmokes = [
     await page.click('#statusCount');
     await page.waitForSelector('#status.screen.active', { timeout: 5000 });
   } })),
+  // The bar that said which page this is went on Dec 18: each page says its own name again, once; an app's page has its
+  // logo and name instead, and the drop-down of a narrow window says it there.
+  { name: 'Settings: each page says its name, once', screen: 'settings', run: async (page) => {
+    for (const name of ['General', 'People', 'Devices', 'Automatic care', 'Alerts', 'Access', 'This Mac', 'Storage', 'Appearance', 'Library', 'Apps']) {
+      await settingsPage(page, name);
+      await page.waitForSelector(`#settingsTitle:visible:text-is("${name}")`, { timeout: 5000 });
+      const again = await page.$$eval('.settingsmain :is(h2, h3)', (hs, n) => hs.filter((h) => h.checkVisibility() && h.textContent.trim() === n).length, name);
+      if (again) throw new Error(`${name} is said again over its box`);
+    }
+    await settingsPage(page, 'AdGuard Home');
+    if (await page.isVisible('#settingsTitle')) throw new Error('an app’s page has two titles');
+    await page.fill('#settingsSearch', 'port');
+    await page.waitForSelector('#settingsTitle:visible:text-is("Search results")', { timeout: 5000 });
+    await page.fill('#settingsSearch', '');
+    await page.setViewportSize({ width: 600, height: 800 });
+    await page.waitForSelector('#settingsPick select', { state: 'visible', timeout: 5000 });
+    if (await page.isVisible('#settingsTitle')) throw new Error('the title over its own drop-down');
+  } },
+  // A saved password is dots, not a sentence in the field ("set · leave empty to keep"); one not there says so.
+  { name: 'Settings: a saved password is dots, one not saved says Not set, and saving leaves it alone', screen: 'settings', run: async (page) => {
+    await settingsPage(page, 'Access');
+    const [saved, none] = await page.$$eval('#setting-CLOUDFLARE_API_TOKEN input, #setting-TUNNEL_TOKEN input', (i) => i.map((x) => [x.placeholder, x.value, x.type]));
+    if (!/^•+$/.test(saved[0]) || saved[1] || saved[2] !== 'password') throw new Error('the saved token: ' + saved);
+    if (none[0] !== 'Not set' || none[1]) throw new Error('the missing token: ' + none);
+    await page.fill('#setting-HOMELAB_DOMAIN input', 'home.example.org');
+    await page.click('#saveSettings');
+    await page.waitForFunction(() => window.__MOCK.saved, null, { timeout: 5000 });
+    if (Object.keys(await page.evaluate(() => window.__MOCK.saved)).join() !== 'HOMELAB_DOMAIN') throw new Error('it saved more than the domain');
+  } },
   { name: 'Settings: the everyday ones first, Test saves what was typed', screen: 'settings', run: async (page) => {
     await page.click('#settingsNav .pagebtn[data-page="Storage"]', { timeout: 5000 }); 
     await page.waitForSelector('#setting-MEDIA_ROOT', { state: 'visible', timeout: 5000 });
@@ -343,7 +379,7 @@ export const settingsGeneralSmokes = [
     for (const key of ['PLEX_URL', 'PLEX_TOKEN', 'TIDY_MUSIC_ENGINE', 'TIDY_INBOX_FOLDERS', 'TDARR_API_KEY', 'COMICVINE_API_KEY']) {
       if (await page.isVisible(`#setting-${key}`)) throw new Error(`${key} up front`);
     }
-    if ((await page.locator('#settingsAll').innerText()).trim() !== 'Show all settings (14 more)') throw new Error(`the fold: ${await page.locator('#settingsAll').innerText()}`);
+    if ((await page.locator('#settingsAll').innerText()).trim() !== 'Advanced settings') throw new Error(`the fold: ${await page.locator('#settingsAll').innerText()}`);
     // The values .env has: Trash for leftovers on, lyrics in the file, HEVC, filing as things arrive. Nothing saved by opening.
     if (!(await page.locator('#setting-TIDY_SCRUB input').isChecked())) throw new Error('Clear leftovers off');
     for (const [key, want] of [['TIDY_INBOX_WHEN', 'arrive'], ['TIDY_LYRICS', 'embed'], ['TIDY_VIDEO_CODEC', 'hevc'], ['TIDY_TDARR_PACE', 'fast']]) {
