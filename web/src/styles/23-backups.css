@@ -1,9 +1,8 @@
 .genletter { display:inline-flex; align-items:center; justify-content:center; flex:none; width:26px; height:26px; border-radius:50%; background:var(--accent-soft); color:var(--accent); font-weight:700; font-size:12px; }
 .bkboard { display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); gap:14px; margin:4px 0 18px; }
-.bkboard > .bklast { grid-column:span 4; }
-.bkboard > .bkneeds { grid-column:span 2; }
+.bkboard > .bklast { grid-column:span 6; }
 .bkboard > #restoreTile, .bkboard > #offsiteTile { grid-column:span 3; }
-@container (max-width: 824px) { .bkboard { grid-template-columns:repeat(2, minmax(0, 1fr)); } .bkboard > :is(.bklast, .bkneeds) { grid-column:1 / -1; } .bkboard > :is(#restoreTile, #offsiteTile) { grid-column:auto; } }
+@container (max-width: 824px) { .bkboard { grid-template-columns:repeat(2, minmax(0, 1fr)); } .bkboard > .bklast { grid-column:1 / -1; } .bkboard > :is(#restoreTile, #offsiteTile) { grid-column:auto; } }
 @container (max-width: 520px) { .bkboard { grid-template-columns:minmax(0, 1fr); } .bkboard > * { grid-column:auto !important; } }
 .bkcard { display:flex; flex-direction:column; min-width:0; padding:18px 20px; }
 .bkcard > h2, .bkcard > .row h2 { margin:0; font-size:15px; text-transform:none; letter-spacing:0; color:var(--text); }
@@ -24,8 +23,6 @@
 .bkfacts dt { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); }
 .bkfacts dd { margin:2px 0 0; font-size:15px; font-weight:700; overflow-wrap:anywhere; }
 @container (max-width: 520px) { .bkfacts { grid-template-columns:minmax(0, 1fr); } }
-.bkcount { margin-left:8px; padding:0 7px; border-radius:999px; background:var(--warn-soft); color:var(--warn); font-size:12px; font-weight:600; }
-.bkneeds .bkneedlist .btn, .bkneeds .bkneedlist button.small { width:auto; margin:0; }
 
 /* Two columns only where a name has room; a long one wraps, never cut (they were cut to four letters: Mon… and Mon…). */
 @container (min-width: 1240px) {
@@ -54,7 +51,7 @@ html.companion .bkfacts dt { font-size:10px; }
 html.companion .bkfacts dd { margin:0; font-size:13px; white-space:nowrap; }
 html.companion .bkcard { padding:14px 16px; }
 html.companion .bkboard { grid-template-columns:repeat(2, minmax(0, 1fr)) !important; }
-html.companion .bkboard > :is(.bklast, .bkneeds) { grid-column:1 / -1 !important; }
+html.companion .bkboard > .bklast { grid-column:1 / -1 !important; }
 html.companion .bkboard > :is(#restoreTile, #offsiteTile) { grid-column:auto !important; }
 html.companion .bkcard .value { font-size:21px; }
 html.companion .bkboard > :is(#restoreTile, #offsiteTile) .value { font-size:19px; }
