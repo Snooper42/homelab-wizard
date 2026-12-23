@@ -267,9 +267,9 @@
 #tidy .tidyfull.warn { color:var(--warn); font-weight:600; }
 #tidy .tidygrew { margin:0 0 8px; font-size:12px; }
 /* Tonight: three posters across, their words under each on a phone and beside each on a wider page. */
-#tidy .tidytonight .tidytonightpick { display:flex; gap:8px; min-width:0; }
-#tidy .tidytonight select { width:auto; min-width:0; margin:0; padding:5px 8px; border:1px solid var(--line-strong); border-radius:8px; background:var(--panel); color:var(--text); font:inherit; font-size:13px; }
-#tidy .tidytonight ul { list-style:none; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:14px; margin:12px 0 8px; padding:0; }
+#tidy .tidytonight .tidytonightpick { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; min-width:0; }
+#tidy .tidytonight select { width:auto; min-width:0; max-width:100%; margin:0; padding:5px 8px; border:1px solid var(--line-strong); border-radius:8px; background:var(--panel); color:var(--text); font:inherit; font-size:13px; }
+#tidy .tidytonight ul { list-style:none; display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap:14px; margin:12px 0 8px; padding:0; }
 #tidy .tidytonight li button { all:unset; box-sizing:border-box; display:flex; gap:12px; width:100%; border-radius:8px; cursor:pointer; }
 #tidy .tidytonight li button:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
 #tidy .tidytonight li button:hover img { filter:brightness(1.08); }
@@ -279,6 +279,7 @@
 #tidy .tidytonight .tidytonightwords strong { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; font-size:14px; font-weight:600; }
 #tidy .tidytonight ul[aria-busy=true] { opacity:.6; }
 @media (max-width: 700px) {
+  #tidy .tidytonight ul { grid-template-columns:repeat(3, minmax(0, 1fr)); }
   #tidy .tidytonight li button { flex-direction:column; gap:6px; }
   #tidy .tidytonight :is(img, .tidytonightnone) { width:100%; }
   #tidy .tidytonight .tidytonightyear { display:none; }

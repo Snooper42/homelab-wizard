@@ -10,7 +10,7 @@ export const financesCalendarSmokes = [
     await page.click('.fx-paysettings button:text-is("Show")', { timeout: 5000 });
     await page.waitForSelector(".finreminders legend:text-is(\"Reminders through the homelab's ntfy\")", { timeout: 5000 });
     const on = await page.$$eval('.finreminders input[type=checkbox]', (bs) => bs.map((b) => b.checked));
-    if (on.join() !== 'true,true,true,true') throw new Error(`to start: ${on}`);
+    if (on.join() !== 'true,true,true,true,true') throw new Error(`to start: ${on}`); // the fifth: what's to chase
     await page.click('.finreminders label:has-text("A bill or card due tomorrow") input');
     await page.waitForFunction(() => window.__MOCK.financesSaved?.length === 1, null, { timeout: 5000 });
     if (JSON.stringify(await page.evaluate(() => window.__MOCK.financesSaved.at(-1).quiet)) !== '["due"]') throw new Error('due not kept off');
