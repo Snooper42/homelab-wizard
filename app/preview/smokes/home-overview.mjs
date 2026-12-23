@@ -484,7 +484,10 @@ export const homeOverviewSmokes = [
     if (bad.length) throw new Error(bad.join('; '));
   } })),
   { name: 'A running app that does not answer needs a look', screen: 'status', mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'vikunja' ? { ...a, notAnswering: 'HTTP 502' } : a)) } }, run: async (page) => {
-    await page.waitForSelector('#statusApps .antline:has-text("Vikunja"):has-text("not answering")', { timeout: 5000 });
+    // With Mealie stopped beside it, the card counts them on its one line and names both on hover.
+    const said = page.locator('#statusApps .antname:text-is("2 need a look")');
+    await said.waitFor({ timeout: 5000 });
+    if (!/Vikunja not answering/.test(await said.getAttribute('title'))) throw new Error('the card’s hover: ' + await said.getAttribute('title'));
     await page.waitForSelector('#fixIt:not([hidden])');
     // Its category says the same of it: it runs, so it never "stopped" (Mealie, beside it, did).
     const line = await page.textContent('.ovrow[data-key="household"] .ovname .muted');
@@ -518,8 +521,10 @@ export const homeOverviewSmokes = [
     if (await page.$('#overnightLine, .overnight')) throw new Error('an Overnight line');
   } },
   { name: 'A crash loop shows first, in red', screen: 'status', mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'navidrome' ? { ...a, health: 'restarting', restarts: 7 } : a)) } }, run: async (page) => {
-    // The Apps card names it first; Media's row on the overview is amber, with its fix; its tile says it's restarting, in red.
-    await page.waitForSelector('#tiles:has-text("Navidrome")', { timeout: 5000 });
+    // The Apps card names it first, on hover; Media's row on the overview is amber, with its fix; its tile says it's restarting, in red.
+    const said = page.locator('#statusApps .antname:text-is("2 need a look")');
+    await said.waitFor({ timeout: 5000 });
+    if (!/^Navidrome /.test(await said.getAttribute('title'))) throw new Error('the card’s hover: ' + await said.getAttribute('title'));
     await page.waitForSelector('#statusPanel .ovli:has(.ovrow[data-key="media"]) .ovfix', { timeout: 3000 });
     await findApp(page, '');
     await page.waitForSelector('#statusPart .cattile:has(.catname:text-is("Navidrome")) .catline.bad:has-text("Restarting")', { timeout: 3000 });
