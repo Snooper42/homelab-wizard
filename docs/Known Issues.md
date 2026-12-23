@@ -905,11 +905,11 @@ In Terminal, the look alone: `homelab media music cleanup`. It ends with what it
 
 ## ISSUE-0265: Going back landed on Overview, and the browser's lists covered text fields
 
-On an iPad, going back (a swipe, or the browser's Back) opened Overview after a wait, not the page before. Safari also put its own list of past entries over a text field, and Settings and the calculator in the sidebar weren't in line.
+**What happened:** on an iPad, going back (a swipe, or the browser's Back) opened Overview after a wait, not the page before. Safari also put its own list of past entries over a text field, and Settings and the calculator in the sidebar weren't in line.
 
-**Fix:** each step back opens the page it was, account pages among them. The app's text fields ask the browser for no suggestions; its own matches still show. The calculator's button stands level with Settings.
+**What changed:** each step back opens the page it was, account pages among them. The app's text fields ask the browser for no suggestions; its own matches still show. The calculator's button stands level with Settings.
 
-**Check on a Mac** (and an iPad, in Safari; the tests run in Chromium):
+**On an iPad, in Safari** (the tests run in Chromium):
 
 1. *Finances › Accounts*, open an account, open *Reports*, then swipe back twice. Expect the account, then *Accounts*.
 2. *Add a transaction*, then tap *Paid to*. Expect no list from the browser over the form.
