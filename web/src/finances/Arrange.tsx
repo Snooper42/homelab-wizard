@@ -1,8 +1,10 @@
-import type { ComponentChildren } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
-import { PackedBoard } from './ui/Packed';
+import { type ComponentChildren } from 'preact';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { MenuButton } from '../parts/MenuButton';
+import { PackedBoard, type Box } from './ui/Packed';
+import { choices, columns, flow, nearest, spanOf, widthFor, widths, type Width } from './ui/flow';
 
-export type Width = 'third' | 'half' | 'full';
+export type { Width } from './ui/flow';
 
 /** What a device keeps: the cards' order (by id), the hidden ones, and each card's width when picked. */
 export interface Layout { order: string[]; hidden: string[]; widths: Record<string, Width> }
@@ -11,7 +13,7 @@ export interface Layout { order: string[]; hidden: string[]; widths: Record<stri
 export interface Slot { id: string; title: string; width: Width; node: ComponentChildren }
 
 const key = 'homelab.finances.layout';
-const widths: Width[] = ['third', 'half', 'full'];
+const widthName: Record<Width, string> = { third: 'A third', half: 'Half', two: 'Two thirds', full: 'Whole row' };
 
 /** The layout this device keeps, or none (the usual board). */
 export function readLayout(): Layout | null {
@@ -38,72 +40,309 @@ export function ordered(slots: Slot[], l: Layout | null): Slot[] {
   return [...named, ...slots.filter((s) => at(s.id) < 0)];
 }
 
+/** A card as it stood on the usual board: known by its classes, each kind of card having its own. */
+interface Stood { kind: string; left: number; top: number; share: number; wide: number }
+
+function stood(board: Element | null): Stood[] {
+  const b = board as HTMLElement | null, all = b?.getBoundingClientRect();
+  if (!b || !all?.width) return [];
+  return [...b.children].filter((e) => (e as HTMLElement).offsetHeight).map((e) => { const r = e.getBoundingClientRect(); return { kind: e.className, left: r.left, top: r.top, share: r.width / all.width, wide: b.offsetWidth }; });
+}
+
+/** The usual board as a layout, so arranging begins from what was on the screen. */
+function seen(was: Stood[], now: Element | null): Layout | null {
+  const cards = [...(now?.querySelectorAll<HTMLElement>(':scope > .fx-slot') || [])].flatMap((e) => {
+    const at = was.find((w) => w.kind === e.querySelector(':scope > .card')?.className);
+    return at ? [{ id: e.dataset.card!, at }] : [];
+  });
+  if (!cards.length) return null;
+  cards.sort((a, b) => (Math.abs(a.at.top - b.at.top) > 2 ? a.at.top - b.at.top : a.at.left - b.at.left));
+  return { order: cards.map((c) => c.id), hidden: [], widths: Object.fromEntries(cards.map((c) => [c.id, widthFor(c.at.share, c.at.wide)])) };
+}
+
+/** A gap this short under a card is taken by the card itself, so the bottoms line up. */
+const slack = 150;
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+interface Grab {
+  kind: 'move' | 'left' | 'right'; id: string; el: HTMLElement; pointer: number; from: Layout;
+  /** Where the pointer went down, where it is now, and where the card was, in the window. */
+  x: number; y: number; nowX: number; nowY: number; box: { left: number; top: number; width: number };
+  scale: number; lifted: boolean; hold: number; frame: number; scroller: Element;
+}
+
+/** What scrolls the board. */
+function scrollerOf(e: Element): Element {
+  for (let p = e.parentElement; p; p = p.parentElement) if (/auto|scroll/.test(getComputedStyle(p).overflowY) && p.scrollHeight > p.clientHeight + 1) return p;
+  return document.scrollingElement || document.documentElement;
+}
+
+/** The cards where they were put. While arranging: a card is dragged from anywhere on it (held first, on a touch
+ *  screen, so a swipe still scrolls), its sides resize it, and the others make room as it goes. */
+function FlowBoard({ shown, layout, editing, change, hide }: { shown: Slot[]; layout: Layout; editing: boolean; change: (l: Layout) => void; hide: (id: string) => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const spot = useRef<HTMLDivElement>(null);
+  const live = useRef(layout);
+  const grab = useRef<Grab | null>(null);
+  const [wide, setWide] = useState(0);
+  if (!grab.current) live.current = layout;
+  const slotWidth = (id: string) => live.current.widths[id] || shown.find((s) => s.id === id)?.width || 'half';
+
+  /** Puts every card in its place; animate: from where it is seen now. */
+  const lay = (animate?: boolean) => {
+    const board = ref.current;
+    if (!board?.offsetWidth) return;
+    const g = grab.current, W = board.offsetWidth, gap = parseFloat(getComputedStyle(board).columnGap) || 0;
+    const col = (W + gap) / columns;
+    const at = (id: string) => { const i = live.current.order.indexOf(id); return i < 0 ? 1e6 : i; };
+    const els = ([...board.children] as HTMLElement[]).filter((e) => e.dataset.card)
+      .map((e, i) => ({ e, i })).sort((a, b) => at(a.e.dataset.card!) - at(b.e.dataset.card!) || a.i - b.i).map((x) => x.e);
+    const was = animate && !calm() ? new Map(els.map((e) => [e, e.getBoundingClientRect()])) : null;
+    const tall = board.style.height;
+    for (const e of els) {
+      for (const c of e.children) if (c.classList.contains('card')) (c as HTMLElement).inert = editing;
+      e.style.minHeight = '';
+      if (!(g?.lifted && g.kind !== 'move' && g.el === e)) e.style.width = `${spanOf(slotWidth(e.dataset.card!), W) * col - gap}px`;
+    }
+    const cards = els.filter((e) => e.querySelector(':scope > .card'));
+    const boxes: Box[] = cards.map((e) => ({ span: spanOf(slotWidth(e.dataset.card!), W), h: e.offsetHeight }));
+    const { spots, tall: end } = flow(boxes, gap);
+    board.style.height = `${Math.max(0, end - gap)}px`;
+    cards.forEach((e, i) => {
+      const s = spots[i], foot = s.top + boxes[i].h + gap;
+      const under = Math.min(end, ...spots.filter((q, j) => q.top >= foot - 1 && q.col < s.col + boxes[i].span && s.col < q.col + boxes[j].span).map((q) => q.top));
+      const h = under - foot <= slack ? under - s.top - gap : boxes[i].h;
+      if (g?.lifted && g.el === e) {
+        const p = spot.current!;
+        p.style.left = `${s.col * col}px`; p.style.top = `${s.top}px`; p.style.width = `${boxes[i].span * col - gap}px`; p.style.height = `${boxes[i].h}px`;
+        return;
+      }
+      if (h > boxes[i].h) e.style.minHeight = `${h}px`;
+      e.style.left = `${s.col * col}px`; e.style.top = `${s.top}px`;
+    });
+    if (was && tall) {
+      const scale = board.getBoundingClientRect().width / W || 1;
+      for (const e of cards) {
+        if (g?.lifted && g.el === e) continue;
+        const a = was.get(e)!;
+        e.getAnimations().forEach((x) => x.cancel());
+        const b = e.getBoundingClientRect(), dx = (a.left - b.left) / scale, dy = (a.top - b.top) / scale;
+        if (a.width && Math.abs(dx) + Math.abs(dy) > 1) e.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 200, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      }
+    }
+    setWide(W);
+  };
+
+  // As each render leaves it: a change glides, the first one doesn't.
+  const drawn = useRef(false);
+  useLayoutEffect(() => { if (!grab.current) lay(drawn.current && editing); drawn.current = true; });
+  const again = useRef(lay);
+  again.current = lay;
+  useEffect(() => {
+    const board = ref.current!;
+    let soon = 0;
+    const later = () => { if (!soon) soon = requestAnimationFrame(() => { soon = 0; again.current(); }); };
+    const sizes = new ResizeObserver(later);
+    const watch = () => { sizes.disconnect(); sizes.observe(board); for (const e of board.children) sizes.observe(e); };
+    watch();
+    // One made taller to line up holds that height as what is in it goes: looked at again when its contents change.
+    const inside = new MutationObserver((l) => { if (l.some((m) => m.target === board)) watch(); later(); });
+    inside.observe(board, { childList: true, subtree: true, characterData: true });
+    return () => { sizes.disconnect(); inside.disconnect(); cancelAnimationFrame(soon); };
+  }, []);
+
+  /** The held card under the pointer, and the others round it. */
+  const follow = () => {
+    const g = grab.current, board = ref.current;
+    if (!g?.lifted || !board) return;
+    const r = board.getBoundingClientRect(), W = board.offsetWidth, gap = parseFloat(getComputedStyle(board).columnGap) || 0, col = (W + gap) / columns;
+    let left = (g.box.left + (g.kind === 'move' ? g.nowX - g.x : 0) - r.left) / g.scale;
+    if (g.kind === 'move') left = Math.max(0, Math.min(W - g.el.offsetWidth, left)); // never past the page's sides
+    const top = (g.box.top + (g.kind === 'move' ? g.nowY - g.y : 0) - r.top) / g.scale;
+    if (g.kind !== 'move') {
+      const by = (g.nowX - g.x) / g.scale, was = g.box.width / g.scale, least = spanOf(choices(W)[0], W) * col - gap;
+      const w = Math.min(Math.max(g.kind === 'right' ? was + by : was - by, least), g.kind === 'right' ? W - left : was + left);
+      if (g.kind === 'left') left += was - w;
+      g.el.style.width = `${w}px`;
+      const next = widthFor((w + gap) / (W + gap), W);
+      if (spanOf(next, W) !== spanOf(slotWidth(g.id), W)) live.current = { ...live.current, widths: { ...live.current.widths, [g.id]: next } };
+    }
+    g.el.style.left = `${left}px`;
+    g.el.style.top = `${top}px`;
+    // The place in the order nearest to where it is held.
+    const els = new Map(([...board.children] as HTMLElement[]).filter((e) => e.dataset.card && e.querySelector(':scope > .card')).map((e) => [e.dataset.card!, e]));
+    const ids = live.current.order.filter((id) => els.has(id)), others = ids.filter((id) => id !== g.id);
+    const box = (id: string): Box => ({ span: spanOf(slotWidth(id), W), h: els.get(id)!.offsetHeight });
+    const to = nearest(others.map(box), box(g.id), ids.indexOf(g.id), { col: left / col, top }, gap, col);
+    others.splice(to, 0, g.id);
+    const moved = others.join() !== ids.join();
+    if (moved) live.current = { ...live.current, order: [...others, ...live.current.order.filter((id) => !others.includes(id))] };
+    const sign = moved || g.kind !== 'move' ? JSON.stringify([live.current.order, live.current.widths]) : '';
+    if (sign && sign !== board.dataset.sign) { board.dataset.sign = sign; lay(true); }
+  };
+
+  const lift = () => {
+    const g = grab.current, board = ref.current;
+    if (!g || g.lifted || !board) return;
+    clearTimeout(g.hold);
+    const r = g.el.getBoundingClientRect();
+    g.box = { left: r.left, top: r.top, width: r.width };
+    g.x = g.nowX; g.y = g.nowY;
+    g.lifted = true;
+    g.scroller = scrollerOf(board);
+    try { g.el.setPointerCapture(g.pointer); } catch { /* let go already */ }
+    g.el.classList.add(g.kind === 'move' ? 'lifted' : 'sizing');
+    board.classList.add('held');
+    lay();
+    follow();
+    // Held near the window's top or bottom, the page goes on.
+    const run = () => {
+      const h = grab.current;
+      if (h !== g) return;
+      if (g.kind === 'move') {
+        const top = Math.max(0, g.scroller.getBoundingClientRect().top), low = Math.min(innerHeight, g.scroller === document.scrollingElement ? innerHeight : g.scroller.getBoundingClientRect().bottom);
+        const by = g.nowY < top + 60 ? g.nowY - top - 60 : g.nowY > low - 60 ? g.nowY - low + 60 : 0;
+        if (by) { const s = g.scroller.scrollTop; g.scroller.scrollTop += Math.max(-16, Math.min(16, by / 4)); if (g.scroller.scrollTop !== s) follow(); }
+      }
+      g.frame = requestAnimationFrame(run);
+    };
+    g.frame = requestAnimationFrame(run);
+  };
+
+  /** Let go: kept where it would land, or (Escape, a call coming in) back as it was. */
+  const drop = (kept: boolean) => {
+    const g = grab.current;
+    if (!g) return;
+    clearTimeout(g.hold);
+    cancelAnimationFrame(g.frame);
+    if (!g.lifted) { grab.current = null; return; }
+    const after = live.current, same = JSON.stringify(after) === JSON.stringify(g.from);
+    if (!kept) live.current = g.from;
+    grab.current = null;
+    g.el.classList.remove('lifted', 'sizing');
+    ref.current?.classList.remove('held');
+    delete ref.current?.dataset.sign;
+    lay(true);
+    if (kept && !same) change(after);
+  };
+  const letGo = useRef(drop);
+  letGo.current = drop;
+  useEffect(() => {
+    if (!editing) return;
+    const board = ref.current!;
+    // Once a card is held, the finger moves it, not the page.
+    const still = (e: TouchEvent) => { if (grab.current?.lifted && e.cancelable) e.preventDefault(); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && grab.current?.lifted) { e.preventDefault(); e.stopPropagation(); letGo.current(false); } };
+    board.addEventListener('touchmove', still, { passive: false });
+    addEventListener('keydown', esc, true);
+    return () => { board.removeEventListener('touchmove', still); removeEventListener('keydown', esc, true); letGo.current(false); };
+  }, [editing]);
+
+  const down = (e: PointerEvent, id: string) => {
+    if (!editing || grab.current || e.button !== 0 || !e.isPrimary || (e.target as Element).closest('.fx-slotmenu')) return;
+    const el = e.currentTarget as HTMLElement, board = ref.current!;
+    const side = (e.target as HTMLElement).dataset.side as 'left' | 'right' | undefined;
+    // The window's text size zooms the page: a pointer's pixels are not the board's.
+    const scale = board.getBoundingClientRect().width / (board.offsetWidth || 1) || 1;
+    // Every card has its place in the order, one new since it was kept too.
+    live.current = { ...live.current, order: [...live.current.order, ...shown.map((s) => s.id).filter((x) => !live.current.order.includes(x))] };
+    const g: Grab = { kind: side || 'move', id, el, pointer: e.pointerId, from: live.current, x: e.clientX, y: e.clientY, nowX: e.clientX, nowY: e.clientY, box: { left: 0, top: 0, width: 0 }, scale, lifted: false, hold: 0, frame: 0, scroller: el };
+    grab.current = g;
+    if (side) { e.preventDefault(); lift(); } else if (e.pointerType === 'touch') g.hold = window.setTimeout(lift, 220);
+  };
+  const go = (e: PointerEvent) => {
+    const g = grab.current;
+    if (!g || e.pointerId !== g.pointer) return;
+    const far = Math.hypot(e.clientX - g.x, e.clientY - g.y);
+    if (!g.lifted && e.pointerType === 'touch') { if (far > 10) drop(false); return; } // a swipe: the page's
+    if (!g.lifted && far < 4) return;
+    if (!g.lifted) lift();
+    g.nowX = e.clientX; g.nowY = e.clientY;
+    follow();
+  };
+
+  const step = (id: string, by: number) => {
+    const ids = shown.map((s) => s.id), i = ids.indexOf(id), j = i + by;
+    if (j < 0 || j >= ids.length) return;
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+    change({ ...layout, order: [...ids, ...layout.order.filter((x) => !ids.includes(x))] });
+    back(id);
+  };
+  /** The menu's button focused again, once its card has moved in the page. */
+  const back = (id: string) => setTimeout(() => ref.current?.querySelector<HTMLElement>(`[data-card="${id}"] .fx-slotmenu button`)?.focus({ preventScroll: true }));
+  const sizes = choices(wide || 1000);
+  return (
+    <div ref={ref} class={'fx-board arranged' + (editing ? ' editing' : '')}>
+      {shown.map((s, i) => (
+        <div key={s.id} class="fx-slot" data-card={s.id} data-width={layout.widths[s.id] || s.width}
+          onPointerDown={(e) => down(e, s.id)} onPointerMove={go} onPointerUp={() => drop(true)} onPointerCancel={() => drop(false)}>
+          {s.node}
+          {editing && <>
+            <span class="fx-slotmenu"><MenuButton cls="iconbtn" title="More" menuLabel={s.title}
+              label={<><span class="sr">{s.title}: more</span><span aria-hidden="true">•••</span></>}
+              items={[
+                ...(i > 0 ? [{ label: 'Move earlier', onClick: () => step(s.id, -1) }] : []),
+                ...(i < shown.length - 1 ? [{ label: 'Move later', onClick: () => step(s.id, 1) }] : []),
+                ...(sizes.length > 1 ? sizes.filter((w) => spanOf(w, wide) !== spanOf(layout.widths[s.id] || s.width, wide)).map((w) => ({ label: widthName[w], onClick: () => { change({ ...layout, widths: { ...layout.widths, [s.id]: w } }); back(s.id); } })) : []),
+                { label: 'Hide', onClick: () => hide(s.id) },
+              ]} /></span>
+            {sizes.length > 1 && <><i class="fx-edge left" data-side="left" title="Drag to resize" /><i class="fx-edge right" data-side="right" title="Drag to resize" /></>}
+          </>}
+        </div>
+      ))}
+      <div ref={spot} class="fx-spot" aria-hidden="true" />
+    </div>
+  );
+}
+
 export function ArrangedBoard({ slots, phone, kind }: { slots: Slot[]; phone?: boolean; /** A look of its own for the usual board (fx-dash: the Dashboard's grid). */ kind?: string }) {
   const [layout, setLayout] = useState<Layout | null>(readLayout);
   const [editing, setEditing] = useState(false);
-  const [dragged, setDragged] = useState('');
+  /** The usual board as it stood when arranging began, until something changes. */
+  const [start, setStart] = useState<Layout | null>(null);
+  const [past, setPast] = useState<(Layout | null)[]>([]);
+  const whole = useRef<HTMLDivElement>(null);
+  const was = useRef<Stood[]>([]);
   // The top bar's customise button (Finances.tsx) starts arranging; the Done here ends it.
-  useEffect(() => { const start = () => setEditing(true); addEventListener('homelab:arrange', start); return () => removeEventListener('homelab:arrange', start); }, []);
+  useEffect(() => {
+    const begin = () => {
+      was.current = stood(whole.current?.querySelector('.fx-board:not(.arranged)') || null);
+      setPast([]);
+      setEditing(true);
+    };
+    addEventListener('homelab:arrange', begin);
+    return () => removeEventListener('homelab:arrange', begin);
+  }, []);
+  // Before it is painted: the usual board's order and widths, as they stood.
+  useLayoutEffect(() => {
+    if (editing && was.current.length) setStart(seen(was.current, whole.current?.querySelector('.fx-board.arranged') || null));
+    was.current = [];
+  }, [editing]);
   const present = slots.filter((s) => !!s.node);
   // On a phone, or never arranged: the usual board, exactly as it was drawn before.
   if (phone) return <div class="fx-board">{present.map((s) => s.node)}</div>;
-  const button = <div class="fx-arrange">{editing
-    ? <><span class="fx-arrangehint">Kept on this device.</span>
-      <button type="button" class="btn" onClick={() => { keepLayout(null); setLayout(null); }}>Reset to the usual</button>
-      <button type="button" class="btn fx-primary" onClick={() => setEditing(false)}>Done</button></>
-    : null}</div>;
-  if (!layout && !editing) return <PackedBoard kind={kind}>{present.map((s) => s.node)}</PackedBoard>;
-  const all = ordered(present, layout);
-  const hidden = new Set(layout?.hidden || []);
-  const shown = all.filter((s) => !hidden.has(s.id));
-  const widthOf = (s: Slot) => layout?.widths[s.id] || s.width;
-  const save = (l: Layout) => { keepLayout(l); setLayout(l); };
-  const base = (): Layout => layout ? { ...layout, widths: { ...layout.widths }, hidden: [...layout.hidden] } : { order: all.map((s) => s.id), hidden: [], widths: {} };
-  const reorder = (ids: string[]) => {
-    // The new order of what shows, the hidden kept after it as they were.
-    const l = base();
-    save({ ...l, order: [...ids, ...all.map((s) => s.id).filter((id) => !ids.includes(id))] });
-  };
-  const move = (id: string, by: number) => {
-    const ids = shown.map((s) => s.id), i = ids.indexOf(id), j = i + by;
-    if (i < 0 || j < 0 || j >= ids.length) return;
-    [ids[i], ids[j]] = [ids[j], ids[i]];
-    reorder(ids);
-  };
-  const dropOn = (target: string) => {
-    if (!dragged || dragged === target) return;
-    const ids = shown.map((s) => s.id).filter((id) => id !== dragged);
-    ids.splice(ids.indexOf(target), 0, dragged);
-    reorder(ids);
-    setDragged('');
-  };
-  const setWidth = (id: string, w: Width) => { const l = base(); l.widths[id] = w; save(l); };
-  const hide = (id: string, off: boolean) => { const l = base(); save({ ...l, hidden: off ? [...l.hidden, id] : l.hidden.filter((x) => x !== id) }); };
+  if (!layout && !editing) {
+    return <div ref={whole}><PackedBoard kind={kind}>{present.map((s) => s.node)}</PackedBoard></div>;
+  }
+  const now: Layout = layout || start || { order: present.map((s) => s.id), hidden: [], widths: {} };
+  const all = ordered(present, now);
+  const hidden = new Set(now.hidden);
+  const put = (l: Layout | null) => { keepLayout(l); setLayout(l); };
+  const change = (l: Layout) => { setPast((p) => [...p, layout]); put(l); };
+  const hide = (id: string, off: boolean) => change({ ...now, hidden: off ? [...now.hidden, id] : now.hidden.filter((x) => x !== id) });
   return (
-    <>
-      {editing && button}
-      <div class={'fx-board arranged' + (editing ? ' editing' : '')}>
-        {shown.map((s, i) => (
-          <div key={s.id} class={'fx-slot w-' + widthOf(s) + (dragged === s.id ? ' dragging' : '')} data-card={s.id}
-            onDragOver={editing ? (e) => e.preventDefault() : undefined} onDrop={editing ? (e) => { e.preventDefault(); dropOn(s.id); } : undefined}>
-            {editing && <div class="fx-slotbar">
-              <span class="fx-handle" draggable onDragStart={(e) => { setDragged(s.id); e.dataTransfer?.setData('text/plain', s.id); }} onDragEnd={() => setDragged('')} title="Drag to move" aria-hidden="true">⋮⋮</span>
-              <button type="button" class="small" aria-label={`Move ${s.title} up`} disabled={i === 0} onClick={() => move(s.id, -1)}>▲</button>
-              <button type="button" class="small" aria-label={`Move ${s.title} down`} disabled={i === shown.length - 1} onClick={() => move(s.id, 1)}>▼</button>
-              <span class="grow" />
-              <span class="fx-widths" role="group" aria-label={`${s.title}'s width`}>
-                {widths.map((w) => <button key={w} type="button" class={'small' + (widthOf(s) === w ? ' on' : '')} aria-pressed={widthOf(s) === w} onClick={() => setWidth(s.id, w)}>{w === 'third' ? '⅓' : w === 'half' ? '½' : 'Full'}<span class="sr">{w === 'third' ? ' a third' : w === 'half' ? ' half' : ' the whole row'}</span></button>)}
-              </span>
-              <button type="button" class="small" onClick={() => hide(s.id, true)}>Hide<span class="sr"> {s.title}</span></button>
-            </div>}
-            {s.node}
-          </div>
-        ))}
-      </div>
+    <div ref={whole}>
+      {editing && <div class="fx-arrange">
+        <span class="fx-arrangehint">{matchMedia('(pointer: coarse)').matches ? 'Hold a card to move it. Pull a side to resize.' : 'Drag a card to move it. Pull a side to resize.'}</span>
+        <button type="button" class="btn" disabled={!past.length} onClick={() => { put(past[past.length - 1]); setPast(past.slice(0, -1)); }}>Undo</button>
+        <button type="button" class="btn" disabled={!layout} onClick={() => { setPast([...past, layout]); put(null); }}>Reset to the usual</button>
+        <button type="button" class="btn fx-primary" onClick={() => setEditing(false)}>Done</button>
+      </div>}
+      <FlowBoard shown={all.filter((s) => !hidden.has(s.id))} layout={now} editing={editing} change={change} hide={(id) => hide(id, true)} />
       {editing && hidden.size > 0 && <div class="fx-hiddencards">
-        <span class="muted">Hidden:</span>
+        <span class="muted">Hidden</span>
         {all.filter((s) => hidden.has(s.id)).map((s) => <button key={s.id} type="button" class="small" onClick={() => hide(s.id, false)}>+ {s.title}</button>)}
       </div>}
-    </>
+    </div>
   );
 }

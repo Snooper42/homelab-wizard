@@ -282,6 +282,33 @@ export const financesSourcesSmokes = [
     await page.click('.finpost button:text-is("Update balances")');
     await page.waitForSelector('#finSheet:not([hidden]) h2:text-is("Update balances")', { timeout: 5000 });
   } },
+  // Checked against the bank: a charge typed in twice is found from the difference alone, and one click with Save takes
+  // the second out and keeps the bank's figure; one on its way is kept in the balance; and one with no reason can be added.
+  ...['', 'The phone, '].map((where) => ({ name: `${where}Finances: a balance that is off says why, and is put right`, screen: 'finances', phone: where ? ['companion', 'finances', 'can-change'] : undefined, mock: {
+    finances: { ...finances, plan: { ...finances.plan, accounts: finances.plan.accounts.map((a) => (a.id === 'chk' ? { ...a, updated: '2026-10-25' } : a)) } },
+    ledger: { ...ledger, transactions: [...ledger.transactions, { id: 'dup', date: '2026-10-29', account: 'chk', amount: -48.2, payee: 'Shell' }] } }, run: async (page) => {
+    if (where) await page.setViewportSize({ width: 390, height: 844 });
+    const open = async () => { await finTab(page, 'Accounts', { timeout: 5000 }); await page.click('#finRoot li:has(strong:text-is("Chase Checking"))'); await page.click('#finRoot button:text-is("Update balance")', { timeout: 5000 }); await page.waitForSelector('#finSheet h2:text-is("Update Chase Checking")', { timeout: 5000 }); };
+    await open();
+    if (await page.$('#finSheet .balwhy')) throw new Error('a reason with nothing off');
+    await page.fill('#finSheet #bal-chk', '2560.60');
+    await page.waitForSelector('#finSheet .balwhy li:has-text("Shell, Oct 29, is in twice")', { timeout: 5000 });
+    await page.fill('#finSheet #bal-chk', '2500.00');
+    await page.waitForSelector('#finSheet .balwhy li:has-text("Nothing in Transactions explains it")', { timeout: 5000 });
+    if (await page.$('#finSheet .balwhy li:has-text("twice")')) throw new Error('the last reason stayed');
+    await page.click('#finSheet .balwhy button:text-is("Add $12.40 out")');
+    await page.fill('#finSheet #bal-chk', '2560.60');
+    await page.click('#finSheet .balwhy button:text-is("Remove one")', { timeout: 5000 });
+    await page.waitForSelector('#finSheet .balwhy button[aria-pressed=true]:has-text("Remove one")', { timeout: 5000 });
+    if (!where) await assertCleanLayout(page);
+    const out = await page.evaluate(() => { const f = document.querySelector('#finSheet .balancelist').getBoundingClientRect(); return [...document.querySelectorAll('#finSheet .balancelist li *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.right > f.right + 1; }).map((e) => e.className || e.tagName); });
+    if (out.length) throw new Error(`past the form's edge: ${out}`);
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const [led, plan] = await page.evaluate(() => [window.__MOCK.ledgerSaved, window.__MOCK.financesSaved]);
+    if (led?.length !== 1 || led[0].transactions.filter((t) => t.payee === 'Shell').length !== 1 || led[0].transactions.some((t) => t.payee === 'Balance correction')) throw new Error(`the ledger kept: ${JSON.stringify(led?.at(-1)?.transactions.slice(-3))}`);
+    if (plan?.length !== 1 || plan[0].accounts.find((a) => a.id === 'chk').balance !== 2560.6) throw new Error('the balance kept is not the bank\'s');
+  } })),
   { name: 'Finances: a balance box left empty keeps the balance', screen: 'finances', run: async (page) => {
     await finAdd(page, 'Update balances', { timeout: 5000 });
     await page.waitForSelector('#finSheet input#bal-chk:focus', { timeout: 5000 });

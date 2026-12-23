@@ -261,7 +261,7 @@ export const homePhoneSmokes = [
     if (await page.isVisible('nav button[data-screen="finances"]')) throw new Error('Finances in the tab bar of a phone not allowed them');
     await page.evaluate(() => document.documentElement.classList.add('finances'));
     await page.click('nav button[data-screen="finances"]', { timeout: 2000 });
-    await page.waitForSelector('#finances.active .fx-lead .card-figurevalue', { timeout: 5000 });
+    await page.waitForSelector('#finances.active .fx-safe .fx-figure', { timeout: 5000 });
   } },
   { name: 'Send a report shows only on the phone', screen: 'status', run: async (page) => {
     if (await page.isVisible('#phoneReport')) throw new Error('Send a report shows on the Mac');

@@ -3,6 +3,7 @@ import { Card } from '../parts/Card';
 import { Empty } from '../parts/Empty';
 import { Row, Rows } from '../parts/Row';
 import { Segmented } from '../parts/Segmented';
+import { useParts } from './ui/Parts';
 import { Amount, Delta, Stat } from './ui/Amount';
 import { StackedBars } from './ui/charts';
 import { Dot, type Hue, Legend } from './ui/Legend';
@@ -14,6 +15,8 @@ import { compact, daysBetween, dayShort, type Lookup, money, moneyIn, monthName,
 import { useWhose } from './whose';
 
 export interface NetWorthProps {
+  /** A phone: a part at a time. */
+  phone?: boolean;
   v: finance.View;
   L: Lookup;
   /** Opens the form for one, or a new one; none on a phone allowed only to look. */
@@ -38,7 +41,8 @@ export function ago(day: string | undefined, today: string): string {
 
 const month = (day: string) => monthName(day).slice(0, 3);
 
-export function NetWorth({ v: all, L, edit, open, keep, group, setGroup }: NetWorthProps) {
+export function NetWorth({ v: all, L, edit, open, keep, group, setGroup, phone }: NetWorthProps) {
+  const parts = useParts(phone && !group, 'Net worth', [['time', 'Over time'], ['accounts', 'Accounts'], ['loans', 'Loans']]);
   // Drawn from the accounts of whoever is picked; what is kept is kept in the whole plan.
   const { shown: v, picker } = useWhose(all);
   const [range, setRange] = useState('3');
@@ -103,6 +107,7 @@ export function NetWorth({ v: all, L, edit, open, keep, group, setGroup }: NetWo
   return (
     <div class="fin">
       {picker}
+      {parts.bar}
       <div class="fx-board">
         <div class="fx-figurerow">
         <Widget title="Net worth" kind="fx-figurecard">
@@ -121,7 +126,7 @@ export function NetWorth({ v: all, L, edit, open, keep, group, setGroup }: NetWo
         </div>
 
         {focus && <GroupCard v={v} focus={focus} months={months} range={range} setRange={setRange} clear={() => setGroup?.('')} />}
-        <Widget title="Net worth by month" span="all" kind="fx-worthchart"
+        {parts.shows('time') && <Widget title="Net worth by month" span="all" kind="fx-worthchart"
           actions={<>
             {hasHome && <Segmented label="What it counts" value={counted} pick={setCounted} options={[['all', 'Everything'], ['liquid', 'Without Home & car']]} />}
             <Segmented label="How far back" value={range} pick={setRange} options={ranges.map(([k, t]) => [k, t])} />
@@ -154,19 +159,19 @@ export function NetWorth({ v: all, L, edit, open, keep, group, setGroup }: NetWo
             ...(months.some((m) => m.estimated) ? [{ label: 'Before your first balance, worked back from your transactions', color: 'muted' as const, shape: 'dash' as const }] : []),
           ]} />
           {!focus && <TrackFrom v={all} L={L} keep={keep} />}
-        </Widget>
+        </Widget>}
 
-        {(!focus || focus.accounts.some((a) => !owed(a.kind))) && (
+        {parts.shows('accounts') && (!focus || focus.accounts.some((a) => !owed(a.kind))) && (
           <Widget title={<>What you own <span class="fx-sub"><Amount value={owned.filter(inFocus).reduce((t, a) => t + worthOf(v, a), 0)} form="whole" /></span></>} kind="fx-ownlist" span={focus && !focus.accounts.some((a) => owed(a.kind)) ? 'all' : 2}>
             <Rows kind="fx-rows">{sorted(owned.filter(inFocus)).map(row)}</Rows>
           </Widget>
         )}
-        {(!focus || focus.accounts.some((a) => owed(a.kind))) && (
+        {parts.shows('accounts') && (!focus || focus.accounts.some((a) => owed(a.kind))) && (
           <Widget title={<>What you owe <span class="fx-sub"><Amount value={focus ? debts.filter(inFocus).reduce((t, a) => t - worthOf(v, a), 0) : owes} form="whole" /></span></>} kind="fx-owelist" span={focus ? 'all' : undefined}>
             {debts.filter(inFocus).length ? <Rows kind="fx-rows">{sorted(debts.filter(inFocus)).map(row)}</Rows> : <Empty>Nothing owed.</Empty>}
           </Widget>
         )}
-        <LoansWidget v={v} L={L} edit={edit} />
+        {parts.shows('loans') && <LoansWidget v={v} L={L} edit={edit} />}
       </div>
     </div>
   );

@@ -2368,7 +2368,12 @@
    "end": 4536.36,
    "low": 3542.05,
    "lowDate": "2026-11-18",
-   "paychecks": 2
+   "paychecks": 2,
+   "accounts": {
+    "checking": 4536.36,
+    "savings": 5411.94,
+    "visa": 50
+   }
   },
   {
    "month": "2026-12",
@@ -2378,7 +2383,12 @@
    "end": 11675.87,
    "low": 4336.36,
    "lowDate": "2026-12-01",
-   "paychecks": 6
+   "paychecks": 6,
+   "accounts": {
+    "checking": 11675.87,
+    "savings": 6031.79,
+    "visa": 58.06
+   }
   },
   {
    "month": "2027-01",
@@ -2388,7 +2398,12 @@
    "end": 14365.38,
    "low": 10075.87,
    "lowDate": "2027-01-01",
-   "paychecks": 3
+   "paychecks": 3,
+   "accounts": {
+    "checking": 14365.38,
+    "savings": 6453.28,
+    "visa": 58.06
+   }
   },
   {
    "month": "2027-02",
@@ -2398,7 +2413,12 @@
    "end": 18274.89,
    "low": 13985.38,
    "lowDate": "2027-02-01",
-   "paychecks": 4
+   "paychecks": 4,
+   "accounts": {
+    "checking": 18274.89,
+    "savings": 6874.05,
+    "visa": 32.14
+   }
   },
   {
    "month": "2027-03",
@@ -2408,7 +2428,12 @@
    "end": 22364.4,
    "low": 18074.89,
    "lowDate": "2027-03-01",
-   "paychecks": 4
+   "paychecks": 4,
+   "accounts": {
+    "checking": 22364.4,
+    "savings": 7298.61,
+    "visa": 58.06
+   }
   },
   {
    "month": "2027-04",
@@ -2418,7 +2443,12 @@
    "end": 27853.91,
    "low": 22164.4,
    "lowDate": "2027-04-01",
-   "paychecks": 5
+   "paychecks": 5,
+   "accounts": {
+    "checking": 27853.91,
+    "savings": 7723.92,
+    "visa": 50
+   }
   },
   {
    "month": "2027-05",
@@ -2428,7 +2458,12 @@
    "end": 30543.42,
    "low": 26253.91,
    "lowDate": "2027-05-01",
-   "paychecks": 3
+   "paychecks": 3,
+   "accounts": {
+    "checking": 30543.42,
+    "savings": 8151.68,
+    "visa": 58.06
+   }
   },
   {
    "month": "2027-06",
@@ -2438,7 +2473,12 @@
    "end": 34632.93,
    "low": 30343.42,
    "lowDate": "2027-06-01",
-   "paychecks": 4
+   "paychecks": 4,
+   "accounts": {
+    "checking": 34632.93,
+    "savings": 8580.09,
+    "visa": 50
+   }
   },
   {
    "month": "2027-07",
@@ -2448,7 +2488,12 @@
    "end": 41772.44,
    "low": 34432.93,
    "lowDate": "2027-07-01",
-   "paychecks": 6
+   "paychecks": 6,
+   "accounts": {
+    "checking": 41772.44,
+    "savings": 9211.1,
+    "visa": 58.06
+   }
   },
   {
    "month": "2027-08",
@@ -2458,7 +2503,12 @@
    "end": 44461.95,
    "low": 40172.44,
    "lowDate": "2027-08-01",
-   "paychecks": 3
+   "paychecks": 3,
+   "accounts": {
+    "checking": 44461.95,
+    "savings": 9643.77,
+    "visa": 58.06
+   }
   },
   {
    "month": "2027-09",
@@ -2468,7 +2518,12 @@
    "end": 48551.46,
    "low": 44261.95,
    "lowDate": "2027-09-01",
-   "paychecks": 4
+   "paychecks": 4,
+   "accounts": {
+    "checking": 48551.46,
+    "savings": 10076.95,
+    "visa": 50
+   }
   },
   {
    "month": "2027-10",
@@ -2478,7 +2533,12 @@
    "end": 52640.97,
    "low": 48351.46,
    "lowDate": "2027-10-01",
-   "paychecks": 4
+   "paychecks": 4,
+   "accounts": {
+    "checking": 52640.97,
+    "savings": 10512.86,
+    "visa": 58.06
+   }
   }
  ],
  "worth": [

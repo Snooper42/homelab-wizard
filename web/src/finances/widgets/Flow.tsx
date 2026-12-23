@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { Empty } from '../../parts/Empty';
 import { Row, Rows } from '../../parts/Row';
 import { Amount, Stat, Tiles } from '../ui/Amount';
-import { Donut } from '../ui/charts';
+import { RingWithRows } from '../ui/charts';
 import { Sankey } from '../ui/sankey';
 import { Dot, Legend, SplitBar } from '../ui/Legend';
 import { IconButton, Widget } from '../ui/Widget';
@@ -64,13 +64,12 @@ export function SpendingWidget({ v, L, open, openKind }: { v: finance.View; L: L
   return (
     <Widget title="Where it goes" kind="fx-spend" open={open} openLabel="Open Recurring: a typical month, payment by payment">
       <Stat value={<Amount value={m.spent} />} caption="Spent in a typical month" />
-      <div class="fx-donutrow">
-        <Donut slices={slices} label="A typical month's spending" center={<><strong>{whole(m.spent)}</strong>a month</>} />
+      <RingWithRows slices={slices} label="A typical month's spending" center={<><strong>{whole(m.spent)}</strong>a month</>}>
         {/* Each kind opens Recurring on its payments (Home and the other bills on Bills). */}
         {openKind ? <Rows kind="fx-rows fx-spentrows">
           {slices.slice(0, 6).map((s) => <Row key={s.kind} lead={<Dot color={s.color} />} title={s.label} when={<Amount value={s.value} form="whole" />} whenPlain onOpen={() => openKind(filterOf(s.kind))} openLabel="see its payments" />)}
         </Rows> : <Legend items={slices.slice(0, 6).map((s) => ({ label: s.label, color: s.color, value: whole(s.value) }))} />}
-      </div>
+      </RingWithRows>
     </Widget>
   );
 }

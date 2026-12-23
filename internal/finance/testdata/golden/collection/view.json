@@ -1912,7 +1912,13 @@
    "end": 2730,
    "low": 630,
    "lowDate": "2026-11-28",
-   "paychecks": 1
+   "paychecks": 1,
+   "accounts": {
+    "binder": 460.6,
+    "car-loan": 7931.85,
+    "checking": 2730,
+    "k401": 15690
+   }
   },
   {
    "month": "2026-12",
@@ -1922,7 +1928,13 @@
    "end": 4760,
    "low": 2660,
    "lowDate": "2026-12-28",
-   "paychecks": 1
+   "paychecks": 1,
+   "accounts": {
+    "binder": 460.6,
+    "car-loan": 7665.09,
+    "checking": 4760,
+    "k401": 15980
+   }
   },
   {
    "month": "2027-01",
@@ -1932,7 +1944,13 @@
    "end": 6910,
    "low": 4810,
    "lowDate": "2027-01-28",
-   "paychecks": 1
+   "paychecks": 1,
+   "accounts": {
+    "binder": 460.6,
+    "car-loan": 7396.85,
+    "checking": 6910,
+    "k401": 16270
+   }
   },
   {
    "month": "2027-02",
@@ -1942,7 +1960,13 @@
    "end": 9060,
    "low": 7000,
    "lowDate": "2027-02-20",
-   "paychecks": 1
+   "paychecks": 1,
+   "accounts": {
+    "binder": 460.6,
+    "car-loan": 7123.33,
+    "checking": 9060,
+    "k401": 16560
+   }
   },
   {
    "month": "2027-03",
@@ -1952,7 +1976,13 @@
    "end": 11090,
    "low": 8990,
    "lowDate": "2027-03-28",
-   "paychecks": 1
+   "paychecks": 1,
+   "accounts": {
+    "binder": 460.6,
+    "car-loan": 6852.1,
+    "checking": 11090,
+    "k401": 16850
+   }
   },
   {
    "month": "2027-04",
@@ -1962,7 +1992,13 @@
    "end": 13240,
    "low": 11140,
    "lowDate": "2027-04-28",
-   "paychecks": 1
+   "paychecks": 1,
+   "accounts": {
+    "binder": 460.6,
+    "car-loan": 6578.19,
+    "checking": 13240,
+    "k401": 17140
+   }
   },
   {
    "month": "2027-05",
@@ -1972,7 +2008,13 @@
    "end": 15390,
    "low": 13330,
    "lowDate": "2027-05-20",
-   "paychecks": 1
+   "paychecks": 1,
+   "accounts": {
+    "binder": 460.6,
+    "car-loan": 6303.94,
+    "checking": 15390,
+    "k401": 17430
+   }
   },
   {
    "month": "2027-06",
@@ -1982,7 +2024,13 @@
    "end": 17420,
    "low": 15320,
    "lowDate": "2027-06-28",
-   "paychecks": 1
+   "paychecks": 1,
+   "accounts": {
+    "binder": 460.6,
+    "car-loan": 6027.1,
+    "checking": 17420,
+    "k401": 17720
+   }
   },
   {
    "month": "2027-07",
@@ -1992,7 +2040,13 @@
    "end": 19570,
    "low": 17470,
    "lowDate": "2027-07-28",
-   "paychecks": 1
+   "paychecks": 1,
+   "accounts": {
+    "binder": 460.6,
+    "car-loan": 5749.79,
+    "checking": 19570,
+    "k401": 18010
+   }
   },
   {
    "month": "2027-08",
@@ -2002,7 +2056,13 @@
    "end": 21720,
    "low": 19620,
    "lowDate": "2027-08-28",
-   "paychecks": 1
+   "paychecks": 1,
+   "accounts": {
+    "binder": 460.6,
+    "car-loan": 5470.96,
+    "checking": 21720,
+    "k401": 18300
+   }
   },
   {
    "month": "2027-09",
@@ -2012,7 +2072,13 @@
    "end": 23750,
    "low": 21650,
    "lowDate": "2027-09-28",
-   "paychecks": 1
+   "paychecks": 1,
+   "accounts": {
+    "binder": 460.6,
+    "car-loan": 5189.65,
+    "checking": 23750,
+    "k401": 18590
+   }
   },
   {
    "month": "2027-10",
@@ -2022,7 +2088,13 @@
    "end": 25900,
    "low": 23800,
    "lowDate": "2027-10-28",
-   "paychecks": 1
+   "paychecks": 1,
+   "accounts": {
+    "binder": 460.6,
+    "car-loan": 4907.72,
+    "checking": 25900,
+    "k401": 18880
+   }
   }
  ],
  "worth": [

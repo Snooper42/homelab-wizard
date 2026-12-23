@@ -635,6 +635,9 @@ func (pr *projection) chart(d time.Time, k string, ahead bool, ev, charges []Eve
 		if m.End < m.Low {
 			m.Low, m.LowDate = m.End, k
 		}
+		if d.AddDate(0, 0, 1).Month() != d.Month() {
+			m.Accounts = rounded(pr.bal)
+		}
 	}
 	if ahead && len(v.Days) >= chartDays && d.Before(pr.yearOn) && len(ev)+len(charges) > 0 {
 		v.Later = append(v.Later, Day{Date: k, Events: ev, Charges: charges})

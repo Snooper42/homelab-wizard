@@ -157,8 +157,15 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0230 | Adding a transaction on the phone took the long form for a card or a day | Low | MERGED |
 | ISSUE-0231 | Finances: pages slid when a kind was picked, and cards left empty space between them | Low | MERGED |
 | ISSUE-0232 | A transaction added away from home was lost | Low | MERGED |
+| ISSUE-0233 | Finances: arranging the Dashboard was fiddly | Low | MERGED |
 | ISSUE-0234 | In a browser, pop-ups ran past the window and Esc did nothing on an iPad | Low | MERGED |
+| ISSUE-0235 | Finances' forms were wide and long | Low | MERGED |
+| ISSUE-0236 | Paychecks didn't say what each account comes to | Low | MERGED |
+| ISSUE-0237 | A balance that is off didn't say why | Low | MERGED |
 | ISSUE-0238 | The inbox filed replaced albums back into Music | Low | MERGED |
+| ISSUE-0239 | Finances didn't say what can be spent today | Low | MERGED |
+| ISSUE-0240 | Finances on an iPhone was screens of scrolling, and its charts didn't answer a touch | Low | MERGED |
+| ISSUE-0241 | A show's page in Library was a list of file names | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -462,6 +469,20 @@ Receipt: `ISSUE-0231: choices stay still: yes/no, no empty space between cards: 
 
 Receipt: `ISSUE-0232: waited on the phone: yes/no, still there after reopening: yes/no, saved once by itself: yes/no`
 
+## ISSUE-0233: Finances: arranging the Dashboard was fiddly
+
+On the Dashboard, *Arrange* moved a card only by a small handle, showed nothing until it was dropped, and sized one with three small buttons. Now a card is dragged from anywhere on it and the others make room as it goes; either side pulled resizes it, to a third, half, two thirds or the whole row; and arranging starts from the board as it stands. On a touch screen a card is held a moment first, so a swipe still scrolls. **•••** on a card has the same moves for a keyboard. The layout stays on each device; a phone's cards stack as before.
+
+To check, on the Mac and then the iPad:
+
+1. Finances › Dashboard, then the **Arrange** button at the top right. Nothing should move.
+2. Drag *Net worth* by its middle to another column. On the iPad, hold it for a moment first. The others slide out of its way, and it lands on the dashed outline.
+3. Pull a card's side. It follows your pointer or finger, and lands on the nearest width.
+4. On the iPad, swipe over a card: the page scrolls and no card moves.
+5. **Undo** twice, then **Done**.
+
+Receipt: `ISSUE-0233: Mac drag and resize: yes/no, iPad drag and resize: yes/no, iPad swipe scrolls: yes/no`
+
 ## ISSUE-0234: In a browser, pop-ups ran past the window and Esc did nothing on an iPad
 
 In a browser every pop-up was as wide as the window, whatever the window, and took no account of the text size: with larger text both its sides were cut off, on an iPad most of all. The size meant for phones is now for phones alone; a browser and an iPad have the app's, in the middle. Safari on an iPad calls a hardware keyboard's Escape by another name while a field has the focus, so it closed nothing; that name, and ⌘. on a keyboard without the key, now count as Escape in every menu and pop-up. A tap on the dimmed page closes one on an iPad too, and Finances' have a **✕**. What was typed is asked about before it is dropped, as with Cancel.
@@ -476,6 +497,48 @@ On the iPhone, open a show in Library and add an account in Finances. Each is as
 
 Receipt: `ISSUE-0234: whole and centred: yes/no, Esc: yes/no, ✕: yes/no, tap outside: yes/no, bright on the iPhone: yes/no`
 
+## ISSUE-0235: Finances' forms were wide and long
+
+Finances' forms had two wide columns, every extra laid out whether it was used or not, and in *Add a payment* a wall of logos in the middle. Now a form is a narrow card, a detail to a line: its name on the left, what it is on the right. *Split it*, *Add a receipt*, *Paperless*, *Taxes* and *Change logo* are one row of buttons, each opening what it is for; one already used shows by itself.
+
+To check, on the Mac and then the iPad:
+
+1. Finances › Transactions, then a transaction. It is a narrow card, all of it in sight.
+2. **Split it** opens its parts, and **Taxes** its three tags. **Cancel** twice drops it.
+3. Bills & paychecks › Paychecks › **Income**, then the pencil by a name. The same card, with a box around each list and date.
+
+Receipt: `ISSUE-0235: narrow and whole on the Mac: yes/no, on the iPad: yes/no`
+
+## ISSUE-0236: Paychecks didn't say what each account comes to
+
+Finances › Bills & paychecks › **Paychecks** now answers what each account will hold after each paycheck. It is in parts, so a phone doesn't scroll one long page: **Forecast**, **Income** and **More** (and **Paycheck** on a phone, where the forecast's headings open it).
+
+The forecast's figures are the plan's own, read forward: nothing in it is a guess, and nothing tried is saved until **Keep it**.
+
+To check, on the Mac and then on the iPhone:
+
+1. Finances › Bills & paychecks › Paychecks. A column for each paycheck, a row for each account. The first column's *Starts with* is checking's balance now.
+2. Click an account's name. The chart draws that account.
+3. **By month**, then **›** to the last month: each account at each month's end.
+4. **Try a change** › *Save more*, an amount, **Add to forecast**. The table shows the difference under each figure. **Clear** takes it off, and the plan is as it was.
+5. On the iPhone, tap a paycheck's heading: that paycheck opens, with where it goes.
+
+Receipt: `ISSUE-0236: starts with my balance: yes/no, by month: yes/no, try a change and clear: yes/no, paycheck opens on the iPhone: yes/no`
+
+## ISSUE-0237: A balance that is off didn't say why
+
+**Update balance** (an account's page, Accounts, and **Update balances**) now says why a balance differs from what was expected. It reads only Transactions and the plan: one in twice, two digits swapped, money in typed as money out, one still on its way, one on another account, a planned payment not out yet or early. Each has one button that puts it right with **Save**; pressed again, it doesn't. With nothing that explains it, **Add** keeps the difference as a transaction of its own. Nothing changes before Save.
+
+To check, on the Mac or the phone:
+
+1. Finances › Transactions, add one of $5.00 at a shop to checking, dated today, twice.
+2. Accounts › checking › **Update balance**. Type what the bank shows.
+3. If it is off by one of them, the pop-up says that one is in twice. **Remove one**, then **Save**: one is left in Transactions, and the balance is the bank's.
+
+A balance typed in today counts today's transactions as in it already, so step 3 needs a balance last typed in before today.
+
+Receipt: `ISSUE-0237: said why: yes/no, one left after Save: yes/no, balance is the bank's: yes/no`
+
 ## ISSUE-0238: The inbox filed replaced albums back into Music
 
 Lidarr, Sonarr and Radarr can keep what they replace in a recycling bin, `recycle` in `DOWNLOADS_ROOT`. The inbox took each album in it for a new download and filed it, so a clean album came back beside the explicit one that replaced it. It now leaves that folder alone: nothing in it is filed, trashed or listed in *Needs you*. Anything already filed back stays in Music.
@@ -486,6 +549,51 @@ To check, on the Mac, in the homelab folder:
 2. `ls "$(grep '^DOWNLOADS_ROOT=' .env | cut -d= -f2)/recycle"` lists what the apps replaced, still there.
 
 Receipt: `ISSUE-0238: recycle named in the preview: yes/no, folder still there: yes/no`
+
+## ISSUE-0239: Finances didn't say what can be spent today
+
+**Safe to spend** is one line at the top of the Dashboard on a phone, and over the paycheck card on the computer. It is checking's lowest day before the plan's next three months run out, less your cushion and what is on a card no planned payment covers. Below it is what that is a day until the next paycheck. Tap it for how it adds up.
+
+To check, on the iPhone:
+
+1. Finances › Dashboard. **Safe to spend** is the first line.
+2. Tap it. The lowest day, your cushion and any card add up to the figure.
+3. Add a transaction of $10.00 from checking dated today, then look again: with checking's balance typed in before today, it is $10.00 lower. Remove it, and the figure is back.
+
+Receipt: `ISSUE-0239: first on the phone: yes/no, adds up: yes/no, $10 lower after the transaction: yes/no`
+
+## ISSUE-0240: Finances on an iPhone was screens of scrolling, and its charts didn't answer a touch
+
+On an iPhone the Dashboard was nine screens of scrolling, Net worth and Reports over three. Each is now in parts, one at a time, no card in two of them:
+
+- **Dashboard:** Today, Paycheck, Spending, Worth
+- **Net worth:** Over time, Accounts, Loans
+- **Reports:** Summary, Where it went, Flow
+
+*Coming up* has the next five bills, and **Show all**. On the computer and an iPad each page is whole, as before.
+
+Point at a part of a chart, or touch it: it stays lit with its row, the rest fades, and the ring's middle says that part's amount and share.
+
+To check:
+
+1. On the iPhone, Finances › Dashboard: the four parts fill the row, and none is over three screens.
+2. On the Mac, point at a row under *Where the money went*. Its piece of the ring is lit, the others faded. Move away: all are back.
+3. On the iPhone, touch a piece of that ring: the same. Touch it again: all are back.
+
+Receipt: `ISSUE-0240: parts on the iPhone: yes/no, lit on the Mac: yes/no, lit on the iPhone: yes/no`
+
+## ISSUE-0241: A show's page in Library was a list of file names
+
+A show's page in Library listed its files: a release's name cut short, a stream as "211 bytes". It now lists its seasons, each with how many episodes it has or lacks. One unfolds at a time: each episode by its number and name, the missing ones in their places, a size only for a video on the drive. A name comes from the `.nfo` beside the episode or from a tidy file name; with neither it reads *Episode 6*, and the file's own name shows on hover.
+
+It only reads names: a stream or a link is never opened, followed or moved.
+
+To check, on the iPhone:
+
+1. Library › TV, then a show you stream. Its seasons are folded, with no file names and no bytes.
+2. Tap a season. Its episodes are in order.
+
+Receipt: `ISSUE-0241: seasons folded: yes/no, episodes in order: yes/no, any without a name: ___`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

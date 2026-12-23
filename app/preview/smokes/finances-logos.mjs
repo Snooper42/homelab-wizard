@@ -137,6 +137,7 @@ export const financesLogosSmokes = [
     // A payment with no brand keeps one by its name.
     await finTab(page, 'Recurring');
     await page.click('.fx-payments li:has(.grow > strong:text-is("HOA")) button');
+    await page.click('#finSheet button:text-is("Change logo")');
     await page.click('#finSheet .ownlogo button:text-is("Use your own image for HOA")');
     await page.setInputFiles('#finSheet .ownlogo input[type=file]', { name: 'hoa.png', mimeType: 'image/png', buffer: png });
     await page.waitForSelector('#finSheet .formhead .fmark.own img', { timeout: 5000 });

@@ -173,7 +173,7 @@ function draw() {
   // Hide amounts, as the plan keeps it: every device that shows it follows.
   setHidden(!!v?.plan.hideAmounts);
   mountFinances($('finRoot'), {
-    v, ledger: (!away.on && ledgerData.value) || null, tab, sel: sel ?? (v && !v.periods[0]?.now ? 0 : 1),
+    v, ledger: (!away.on && ledgerData.value) || null, tab, tryPlan: tryOn, sel: sel ?? (v && !v.periods[0]?.now ? 0 : 1),
     error: financesData.error ? errorText(financesData.error) : undefined,
     retry: () => { financesData.load(); },
     setTab: (t) => { tab = t; group = ''; draw(); tabChanged(); },
@@ -437,7 +437,7 @@ function formView(): finance.View | undefined {
   const b = away.on ? readBare() : null;
   return b ? { plan: { accounts: b.accounts }, checking: b.checking, categories: b.categories, today: todayISO() } as unknown as finance.View : undefined;
 }
-const sheetFor = (v: finance.View) => ({ ...editing!, plan: v.plan, checking: v.checking, start: v.start, dues: v.dues, cardSpend: v.cardSpend, today: v.today, budgetsNow: v.budgets, budgetIdeas: v.budgetIdeas, months: v.months, tryPlan: tryOn, loans: v.loans, categories: v.categories, ledger: ledgerData.value, save, saveLedger, putBack, receipts: away.on ? undefined : receipts, openPaperless: openPaperless(), cardPictures, fetchLogo, fromApps: fromApps(), bank, close });
+const sheetFor = (v: finance.View) => ({ ...editing!, plan: v.plan, checking: v.checking, start: v.start, dues: v.dues, since: v.since, cardSpend: v.cardSpend, today: v.today, budgetsNow: v.budgets, budgetIdeas: v.budgetIdeas, months: v.months, tryPlan: tryOn, loans: v.loans, categories: v.categories, ledger: ledgerData.value, save, saveLedger, putBack, receipts: away.on ? undefined : receipts, openPaperless: openPaperless(), cardPictures, fetchLogo, fromApps: fromApps(), bank, close });
 
 /** Opens a Finances form (Add a transaction, Update balances), as the screen's own buttons do; nothing on a phone that may only look. */
 export function openFinanceForm(what: What, id?: string, kind?: string) { open(what, id, kind); }
