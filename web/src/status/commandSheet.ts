@@ -30,6 +30,21 @@ export async function showQR(a) {
   mountSheet($('cliActions'), vnode(PhoneCode, { url, img, tailnet: /\.ts\.net(:|$)/.test(a.address), phoneApp: catalog?.apps.find((c) => c.id === a.id)?.phone, close: closeCli }));
   panel.scrollIntoView({ block: 'nearest' });
 }
+/** Into Pocket ID with no passkey yet (the owner, Dec 23: its sign-in page only went round): where the account is made while
+ * nobody has one, else a link that signs its admin in once. Shown to scan, as the passkeys may live on another device. */
+export async function showWayIn(a: api.AppStatus) {
+  if (sheetBusy()) return;
+  if (cliStop) cliStop();
+  let way, img;
+  try { way = await go().WayIntoPocketID(); img = await go().QR(way.link); } catch (e) { return showError(e); }
+  freshSheet();
+  $('cliPanel').hidden = false;
+  $('cliTitle').textContent = way.username ? `Sign ${way.username} in to ${a.name}` : `Make your ${a.name} account`;
+  $('cliLog').hidden = true;
+  mountSheet($('cliActions'), vnode(PhoneCode, { url: way.link, img, tailnet: /\.ts\.net(:|\/|$)/.test(way.link), open: () => go().Open(way.link).catch(showError), close: closeCli,
+    say: way.username ? 'Works once, for 15 minutes. Then My Account › Add passkey.' : 'On the device that keeps your passkeys.' }));
+  $('cliPanel').scrollIntoView({ block: 'nearest' });
+}
 // What the last command left in the sheet (Update apps' rows, its plan line, bar and details) goes before another
 // opens it (the owner, Dec 21: slskd's sign-in details under AdGuard Home's "Updated ✓" and "12 up to date").
 function freshSheet() {

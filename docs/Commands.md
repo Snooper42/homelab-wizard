@@ -169,6 +169,7 @@ Single sign-on with Pocket ID (needs a domain):
 ```bash
 ./homelab sso                      # which apps sign in with Pocket ID
 ./homelab sso setup                # connect the rest: their clients in Pocket ID, their settings
+./homelab sso signin               # no passkey: where to make the first account, or a link that works once
 ```
 
 ## Phones

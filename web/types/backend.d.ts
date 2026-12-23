@@ -134,6 +134,10 @@ declare namespace api {
     status: api.Status;
     at: string;
   }
+  interface SignInWay {
+    link: string;
+    username?: string;
+  }
   interface Skip {
     app: string;
     reason: string;
@@ -2186,6 +2190,7 @@ interface Backend {
     UsageHistory(arg1: number): Promise<usage.History>;
     WatchContainer(arg1: string, arg2: boolean): Promise<void>;
     Watchdog(): Promise<health.Summary>;
+    WayIntoPocketID(): Promise<api.SignInWay>;
     Weekly(): Promise<app.Weekly>;
     Wire(): Promise<wiring.Link[]>;
     WireSeerr(arg1: string, arg2: string): Promise<wiring.Link[]>;

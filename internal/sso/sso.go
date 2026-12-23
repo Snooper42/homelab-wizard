@@ -16,6 +16,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -300,6 +301,58 @@ func (p *PocketID) CreateUser(ctx context.Context, u User) (User, error) {
 	var out User
 	err := p.call(ctx, http.MethodPost, "/users", u, &out)
 	return out, err
+}
+
+// keyUser is the account Pocket ID makes for its STATIC_API_KEY: an admin
+// nobody signs in as.
+const keyUser = "00000000-0000-0000-0000-000000000000"
+
+// Users are the people with an account, the API key's own left out.
+func (p *PocketID) Users(ctx context.Context) ([]User, error) {
+	var out struct {
+		Data []User `json:"data"`
+	}
+	if err := p.call(ctx, http.MethodGet, "/users?pagination%5Blimit%5D=100", nil, &out); err != nil {
+		return nil, err
+	}
+	return slices.DeleteFunc(out.Data, func(u User) bool { return u.ID == keyUser || strings.HasPrefix(u.Username, "static-api-user") }), nil
+}
+
+// WayIn is the address to open to get into Pocket ID without a passkey:
+// its first page, where the admin's account is made, while nobody has one;
+// else a link that signs a person in once, so they can add their passkey.
+// username picks who; empty is its only admin.
+func (p *PocketID) WayIn(ctx context.Context, issuer, username string, ttl time.Duration) (link, who string, err error) {
+	users, err := p.Users(ctx)
+	if err != nil {
+		return "", "", err
+	}
+	if len(users) == 0 {
+		return strings.TrimRight(issuer, "/") + "/setup", "", nil
+	}
+	var can []User
+	for _, u := range users {
+		if !u.Disabled && (username == "" && u.IsAdmin || username != "" && (strings.EqualFold(u.Username, username) || u.Email != nil && strings.EqualFold(*u.Email, username))) {
+			can = append(can, u)
+		}
+	}
+	names := func(l []User) string {
+		var s []string
+		for _, u := range l {
+			s = append(s, u.Username)
+		}
+		return strings.Join(s, ", ")
+	}
+	switch {
+	case len(can) > 1:
+		return "", "", fmt.Errorf("say who: %s", names(can))
+	case len(can) == 0 && username != "":
+		return "", "", fmt.Errorf("no one in Pocket ID is called %s (there: %s)", username, names(users))
+	case len(can) == 0:
+		return "", "", fmt.Errorf("Pocket ID has no admin: say who (there: %s)", names(users))
+	}
+	link, err = p.SignInLink(ctx, issuer, can[0].ID, ttl)
+	return link, can[0].Username, err
 }
 
 // SetDisabled turns a person's sign-in off (their data stays in every

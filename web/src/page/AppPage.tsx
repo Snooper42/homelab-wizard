@@ -229,6 +229,7 @@ function People({ p }: { p: AppPageProps }) {
   return (
     <Card kind="alerts pagecard" id="appPeople">
       <CardHead title={people ? 'Who uses it' : 'Signing in'}>
+        {on.wayIn && p.a.state === 'running' && <button class="small" title="With no passkey yet, or none that works" onClick={on.wayIn}>No passkey?</button>}
         {!!entry?.login?.length && <button class="small" onClick={() => on.signIn()}><Icon name="key" />Sign-in details</button>}
       </CardHead>
       {people && (people.length

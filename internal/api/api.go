@@ -438,3 +438,11 @@ func ReadCompose(root, text, category string) (Pasted, error) {
 	}
 	return Pasted{Apps: specs, Left: append([]string{}, left...)}, nil
 }
+
+// SignInWay is how to get into Pocket ID without a passkey (homelab sso
+// signin): where the first account is made, Username empty, or a link that
+// signs Username in once. It is a way in: never logged or kept.
+type SignInWay struct {
+	Link     string `json:"link"`
+	Username string `json:"username,omitempty"`
+}
