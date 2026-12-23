@@ -111,7 +111,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0098 | Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0099 | The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0124 | OrbStack stopped or stuck: the alert and the night's jobs, not yet tried on the real Mac | Medium | MERGED |
-| ISSUE-0123 | An export without passwords, tokens and keys, not yet read over with the real apps' tables | Medium | MERGED |
+| ISSUE-0123 | An export without passwords, tokens and keys, not yet read over with the real apps' tables | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0122 | A new Pocket ID's first account, and its way in with no passkey, not yet seen on the Mac | Medium | MERGED |
 | ISSUE-0121 | Watching a container that isn't the homelab's, not yet tried on the real ones | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0120 | The web page's own lock (Face ID), and its sidebar, calculator and shortcuts, not yet tried on a real iPad | Medium | READY FOR MAC VERIFICATION |
@@ -772,7 +772,7 @@ With OrbStack stopped, no alert was sent at all: ntfy runs in it. With OrbStack 
 
 `homelab export` wrote every table of every app's database as CSV: people's password hashes, sign-in tokens and the keys apps hold for each other, in a folder made to be taken elsewhere. They are left out now, by the names of tables, columns and settings (`internal/export/secrets.go`), and Paperless's own export loses its passwords. An export made before still has them.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** `ls -d ~/Homelab/export-*` lists earlier exports, if any: move those to the Trash. Then `homelab export --apply`, and `grep -rlE '\$2[aby]\$|pbkdf2|argon2' ~/Homelab/export-*/tables` prints nothing.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.70.4):** `ls -d ~/Homelab/export-*` lists earlier exports, if any: move those to the Trash. Then `homelab export --apply`, and `grep -rlE '\$2[aby]\$|pbkdf2|argon2' ~/Homelab/export-*/tables` prints nothing.
 
 ---
 
