@@ -146,6 +146,11 @@ const maxName = 60
 // letter, too long) is asked without asking. Anything else (no answer in
 // time, a 500, a stand-in while Logo.dev fetches) is left for the next round.
 func LookUp(ctx context.Context, token string, asks []Ask) Looked {
+	return LookUpAt(ctx, token, asks, LogoSize)
+}
+
+// LookUpAt is LookUp for logos side pixels square.
+func LookUpAt(ctx context.Context, token string, asks []Ask, side int) Looked {
 	var out Looked
 	if strings.TrimSpace(token) == "" {
 		return out
@@ -168,7 +173,7 @@ func LookUp(ctx context.Context, token string, asks []Ask) Looked {
 				continue
 			}
 			one, cancel := context.WithTimeout(ctx, 10*time.Second)
-			l, err = logoDev(one, path, label, token, LogoSize/2)
+			l, err = logoDev(one, path, label, token, side/2)
 			cancel()
 			if !errors.Is(err, ErrNoLogo) && !errors.Is(err, errNotImage) {
 				break

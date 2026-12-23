@@ -111,6 +111,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0098 | Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0099 | The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0116 | Putting back AdGuard Home's settings, which never worked, not yet tried on the real Mac | Medium | MERGED |
+| ISSUE-0117 | A double-click along the top of the window, and the web page's sidebar on an iPad, not yet tried on the real ones | Low | MERGED |
 | ISSUE-0100 | TV's missing episodes, one row a show, not yet seen with the real Mac's Sonarr | Low | MERGED |
 | ISSUE-0108 | Settings › Devices, Setup and Backups › Skipped: a line a row, not yet seen on a real Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0109 | Calibre-Web Automated in Calibre-Web's place: the move, the ingest folder and Send to Kindle not yet run on a real Mac | High | READY FOR MAC VERIFICATION |
@@ -436,6 +437,14 @@ The inbox took each folder directly in downloads for one download, the apps' own
 Found Dec 22 by making each command that stops something fail midway. `homelab adguard restore --apply` ran `docker run … stop <container>` in place of `docker stop <container>`, so it always failed before changing anything; its test looked for *stop* anywhere in the call. It now goes through `WhileStopped` (`internal/docker/exec.go`), which starts AdGuard Home again whatever happens (`internal/cli/domaincmd/dnsguard.go`, `TestAdguardRestoreThatFailsStartsItAgain`).
 
 **Verify on the Mac (MERGED; the steps come once a release has it):** `./homelab adguard restore`. If it lists a change, run `./homelab adguard restore --apply`: the house loses names for a few seconds, then *AdGuard Home has its settings from … again*. `./homelab adguard check` then answers.
+
+## ISSUE-0117: A double-click along the top of the window, and the web page's sidebar on an iPad, not yet tried on the real ones
+
+The Mac's title bar is hidden behind the sidebar (`app/main.go`), so a double-click there did nothing (the owner, Dec 23). The page now answers it over the sidebar's top and the page's (`web/src/parts/titlebar.ts`), and the app does what macOS's own setting says (`app/titlebar.go`, `TestTitleDoubleClick`). Tests can't move a real window.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** double-click beside the red, yellow and green buttons: the window fills the screen; again, and it goes back to its size. The same over the page's top. Dragging there still moves the window.
+
+**And on the iPad:** open the homelab's page and scroll the sidebar: Home, Library and Finances stay at its top and Settings at its foot. Pinch in on an app's logo: it stays sharp. Pull the page down from its top: it stays where it is, and no scroll bar shows beside the sidebar. With a Magic Keyboard, swipe two fingers right: back one page; left: forward one page, one step a swipe. Tests send the swipe Chromium's way; only an iPad shows whether Safari answers it as well. The browser's tab shows the shield; one that still shows a letter kept it from before: close that tab and open the page again. Open an app you don't have (Security › Pocket ID), with the page zoomed as you keep it: *‹ Security* in full, and its logo.
 
 ## ISSUE-0109: Calibre-Web Automated in Calibre-Web's place, not yet run on a real Mac
 

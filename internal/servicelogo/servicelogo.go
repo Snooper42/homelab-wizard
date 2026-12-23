@@ -15,6 +15,7 @@ import (
 	"encoding/json"
 	"image/png"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -32,7 +33,12 @@ func Path(root string) string { return filepath.Join(root, "data", "service-logo
 type Kept struct {
 	Logos map[string]string `json:"logos,omitempty"`
 	Asked []string          `json:"asked,omitempty"`
+	// Sharp are the services asked at side. A logo kept before that, at a smaller one, is asked once more.
+	Sharp []string `json:"sharp,omitempty"`
 }
+
+// side is what a logo is asked at, in pixels: sharp on a tablet with the page pinched four times larger.
+const side = 256
 
 // Logos is what Subscriptions draws: whether the logo service is on (the
 // household's key), each logo kept, and whether a round is asking now (the
@@ -45,9 +51,9 @@ type Logos struct {
 	Stopped string `json:"stopped,omitempty"`
 }
 
-// The most a logo may be (a 96 px PNG is a few KB) and the most kept.
+// The most a logo may be (one of side is some 10 KB, a photo of a logo more) and the most kept.
 const (
-	maxLogo = 64 << 10
+	maxLogo = 192 << 10
 	maxKept = 500
 )
 
@@ -74,6 +80,9 @@ func keep(root string, found map[string]string, asked []string) error {
 			if a = strings.TrimSpace(a); a != "" && !seen[a] && len(k.Asked) < maxKept {
 				seen[a] = true
 				k.Asked = append(k.Asked, a)
+			}
+			if !slices.Contains(k.Sharp, a) && slices.Contains(k.Asked, a) {
+				k.Sharp = append(k.Sharp, a)
 			}
 		}
 		for key, img := range found {
@@ -107,7 +116,7 @@ func isLogo(img string) bool {
 	return err == nil && c.Width > 0 && c.Width <= 512 && c.Height <= 512
 }
 
-// Asks are the services in docs/Savings.md not asked yet, each by its website.
+// Asks are the services in docs/Savings.md not asked yet, and those whose logo was kept smaller than side, each by its website.
 func Asks(root string, k Kept) []sitelogo.Ask {
 	rows, err := savings.Load(root)
 	if err != nil {
@@ -115,12 +124,12 @@ func Asks(root string, k Kept) []sitelogo.Ask {
 	}
 	asked := map[string]bool{}
 	for _, a := range k.Asked {
-		asked[a] = true
+		asked[a] = k.Logos[a] == "" || slices.Contains(k.Sharp, a)
 	}
 	var out []sitelogo.Ask
 	for _, r := range rows {
 		site := savings.Site(r.Replaces)
-		if site == "" || asked[r.Replaces] || k.Logos[r.Replaces] != "" {
+		if site == "" || asked[r.Replaces] {
 			continue
 		}
 		asked[r.Replaces] = true
@@ -136,8 +145,10 @@ var (
 	stopped = map[string]string{}
 )
 
-// lookUp is sitelogo.LookUp; the tests answer for it.
-var lookUp = sitelogo.LookUp
+// lookUp is sitelogo.LookUpAt side; the tests answer for it.
+var lookUp = func(ctx context.Context, token string, asks []sitelogo.Ask) sitelogo.Looked {
+	return sitelogo.LookUpAt(ctx, token, asks, side)
+}
 
 // Get is what Subscriptions draws, at once: the logos kept. With the
 // household's key, and services not asked yet, it starts a round on this

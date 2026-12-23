@@ -3,7 +3,7 @@
 import { guides } from '../fixtures/base.mjs';
 import { host, pageMock, pastedRead, settings, status, withOwnStack } from '../fixtures/home.mjs';
 import { backendCalls, diffCalls } from '../fixtures/browser.mjs';
-import { closeSheet, findApp, homeRows, installSheet, newStack, pick, stackPage, toBackups, toStacks, toStatusPart } from '../fixtures/steps.mjs';
+import { closeSheet, findApp, homeRows, installSheet, newStack, openAppPage, pick, stackPage, toBackups, toStacks, toStatusPart } from '../fixtures/steps.mjs';
 
 // Update all apps now, running 13 apps in two steps, the second naming them all; held open after.
 const updateAllApps = ['sonarr', 'radarr', 'lidarr', 'prowlarr', 'bazarr', 'qbittorrent', 'sabnzbd', 'seerr', 'flaresolverr', 'gluetun', 'decypharr', 'slskd', 'droppedneedle'];
@@ -199,7 +199,19 @@ export const homeAddSmokes = [
       if (r.strip.length) throw new Error('above the bar, the page shows through: ' + r.strip.join(', '));
       if (r.gap.some((g) => Math.abs(g) > 1)) throw new Error(`the bar stops short of main's edges: ${r.gap.join('px left, ')}px right`);
       const alpha = /\/\s*([\d.]+)\)$/.exec(r.bg) || /rgba\([^)]*,\s*([\d.]+)\)$/.exec(r.bg);
-      if (alpha && Number(alpha[1]) < 1) throw new Error('the bar is see-through: ' + r.bg);
+      // With nothing in it, it paints nothing: a flat strip there cut the cards as they scrolled (Dec 23).
+      if (Number(alpha?.[1]) !== 0) throw new Error('an empty bar paints a strip: ' + r.bg);
+      // With ‹ in it: nothing painted at rest (a strip with a hard edge, the owner's iPad, Dec 23), solid once the page
+      // is scrolled under it, and nothing again at the top.
+      await page.evaluate(() => { document.querySelector('main').scrollTop = 0; });
+      await openAppPage(page, 'Vikunja');
+      await page.waitForSelector('#shellNav button.back', { timeout: 5000 });
+      const isSolid = (c) => /^rgb\([^)]*\)$|^color\([^/)]*\)$/.test(c);
+      const at = async (y) => { await page.evaluate(async (to) => { const m = document.querySelector('main'); m.scrollTop = to; await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); }, y); return page.$eval('#shellNav', (b) => getComputedStyle(b).backgroundColor); };
+      await page.evaluate(() => { document.querySelector('main > .screen.active').style.minHeight = '3000px'; });
+      const rest = await at(0), solid = await at(300), again = await at(0);
+      if (isSolid(rest) || isSolid(again)) throw new Error(`a strip across the top at rest: ${rest}, ${again}`);
+      if (!isSolid(solid)) throw new Error('the bar is see-through over the page: ' + solid);
     } })),
   // The owner, Dec 3: Cloudflare Tunnel, never set up (Tailscale instead), showed red as Not running on Home and in
   // Settings. Status leaves an app not set up out, as an optional one (internal/api's NotSetUp): its tile is one to
