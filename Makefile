@@ -192,6 +192,7 @@ frontend-check: $(PAGE)
 	node app/preview/insights.mjs
 	node app/preview/filing.mjs
 	node app/preview/packed.mjs
+	node app/preview/waiting.mjs
 	node app/preview/sums.mjs
 
 # Builds web/src into web/dist/app.js and style.css, which are not committed.

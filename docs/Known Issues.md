@@ -148,6 +148,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0229 | A paycheck typed into Transactions was counted twice | Low | MERGED |
 | ISSUE-0230 | Adding a transaction on the phone took the long form for a card or a day | Low | MERGED |
 | ISSUE-0231 | Finances: pages slid when a kind was picked, and cards left empty space between them | Low | MERGED |
+| ISSUE-0232 | A transaction added away from home was lost | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -414,6 +415,20 @@ Receipt: `ISSUE-0230: saved with one tap and an amount: yes/no, day picked in pl
 2. Open the **Dashboard** and scroll to its end. No empty stretch between two cards.
 
 Receipt: `ISSUE-0231: choices stay still: yes/no, no empty space between cards: yes/no`
+
+## ISSUE-0232: A transaction added away from home was lost
+
+**What was wrong.** With the phone out of reach of home (Tailscale off, no signal), a transaction typed in was refused and lost, and Finances opened there said only that the file could not be read.
+
+**What changed.** On a phone or the web page, a transaction added while home doesn't answer waits on the phone, under *Waiting for home*, and is saved by itself once it does. Each has its own ID from the start, so one that got through with its answer lost is never saved twice. One home refuses says why and keeps none of the others back. Finances opened away from home offer *Add a transaction*. For that the phone keeps the accounts' names, the categories and the last places typed, with no amount or balance; both go when it is paired again as someone else's. Private Finances are as before: their changes wait sealed. Anything but adding, changing a balance or a bill, still needs home.
+
+**Check on the phone.** With Finances open:
+
+1. Turn Tailscale off, away from the home Wi-Fi, and add a transaction. It shows under *Waiting for home*.
+2. Close the page and open it again. *Away from home* still lists it.
+3. Turn Tailscale back on and wait half a minute. The card goes, and the transaction is in Transactions once.
+
+Receipt: `ISSUE-0232: waited on the phone: yes/no, still there after reopening: yes/no, saved once by itself: yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

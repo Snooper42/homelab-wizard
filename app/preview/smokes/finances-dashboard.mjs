@@ -499,11 +499,13 @@ export const financesDashboardSmokes = [
   { name: 'Finances: no card sits alone with half its row empty', screen: 'finances', run: async (page) => {
     const box = (sel) => page.$eval(sel, (e) => { const r = e.getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width) }; });
     const row = async (sel) => page.$eval(sel, (e) => { const b = e.parentElement.getBoundingClientRect(), r = e.getBoundingClientRect(); return Math.round(r.right - r.left) / Math.round(b.width); });
-    // The Dashboard's grid: Latest transactions beside the lead card, on its row; Net worth starts the next.
+    // The Dashboard's grid: Latest transactions beside the lead card, on its row; Net worth comes right under it.
     await page.waitForSelector('.fx-worthmini', { timeout: 5000 });
     const lead = await box('.fx-lead'), latest = await box('.fx-latest'), worth = await box('.fx-worthmini');
     if (latest.y !== lead.y || latest.x <= lead.x + lead.w - 1) throw new Error(`lead ${JSON.stringify(lead)}, latest ${JSON.stringify(latest)}`);
-    if (worth.x !== lead.x || worth.y <= lead.y) throw new Error(`lead ${JSON.stringify(lead)}, net worth ${JSON.stringify(worth)}`);
+    // Packed, a card goes in whichever column leaves no hole: Net worth right under those two, in any of them.
+    const low = await page.$eval('.fx-lead', (e) => Math.round(e.getBoundingClientRect().bottom));
+    if (worth.y < low || worth.y - low > 60) throw new Error(`lead ${JSON.stringify(lead)}, net worth ${JSON.stringify(worth)}`);
     await finTab(page, 'Net worth', { timeout: 5000 });
     const own = await box('.fx-ownlist'), owe = await box('.fx-owelist');
     if (own.y !== owe.y || owe.x <= own.x) throw new Error(`own ${JSON.stringify(own)}, owe ${JSON.stringify(owe)}`);

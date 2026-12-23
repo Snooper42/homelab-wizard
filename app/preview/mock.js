@@ -898,6 +898,22 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
   // example household's view, with her plan in it). M.passkey: Face ID's
   // passkey stands in, giving the same secret each time ('noprf': a passkey
   // that gives none, so a passphrase instead).
+  // Plain Finances on a phone away from home (M.unreachable); M.answerLost: the next ledger is kept, its answer lost on the way;
+  // M.refusePayee: home won't keep a ledger naming it. As with a member's below, mock.next is the page opened again.
+  if (!M.person) {
+    try { const next = sessionStorage.getItem('mock.next'); if (next) { Object.assign(M, JSON.parse(next)); sessionStorage.removeItem('mock.next'); } } catch { /* none */ }
+    const gone = () => later(null).then(() => { throw Object.assign(new Error("The homelab can't be reached from here: at home, or with Tailscale on, it can."), { name: 'Away' }); });
+    for (const name of ['Finances', 'SaveFinances', 'FinancesLedger', 'SaveFinancesLedger', 'FinancesShared']) {
+      const there = app[name];
+      app[name] = async (...args) => {
+        if (M.unreachable) return gone();
+        if (name === 'SaveFinancesLedger' && M.refusePayee && args[0].transactions.some((t) => t.payee === M.refusePayee)) throw new Error(`${M.refusePayee}: no account "gone"`);
+        const r = await there(...args);
+        if (name === 'SaveFinancesLedger' && M.answerLost) { M.answerLost = false; M.unreachable = true; return gone(); }
+        return r;
+      };
+    }
+  }
   if (M.person) {
     window.phoneMe = Promise.resolve({ person: M.person, personName: 'Anna', finances: M.phoneFinances || 'edit', computer: { hostOnly: M.hostOnly || [], hostOnlyJobs: M.hostOnlyJobs || [] } });
     // M.away: the computer doesn't answer (as companion.js says it: an Away error); M.meAway, nor does /api/me.

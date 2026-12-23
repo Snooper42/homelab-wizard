@@ -19,12 +19,17 @@ export function stack(boxes: Box[], cols: number, gap: number, at: number[]): { 
   return { spots, ends, tall: Math.max(0, ...ends) };
 }
 
+/** A hole this tall is worth moving a card for. */
+const worth = 140;
+
 /** How good a placing is, lower better: the board's height, then the first cards first. */
 function cost(boxes: Box[], cols: number, gap: number, at: number[]): number {
   const { spots, tall } = stack(boxes, cols, gap, at);
   let late = 0;
   spots.forEach((s, i) => { for (let j = i + 1; j < spots.length; j++) if (spots[j].top < s.top - 1 || (Math.abs(spots[j].top - s.top) <= 1 && spots[j].col < s.col)) late++; });
-  return tall + late * 6;
+  // Beside a wide first card (the Dashboard's lead) goes the second: they are the page's two that matter most.
+  const apart = boxes.length > 1 && boxes[0].span > 1 && boxes[0].span + boxes[1].span <= cols && spots[1].top > spots[0].top;
+  return tall + late * 6 + (apart ? 1e5 : 0);
 }
 
 /** The columns that leave the least empty: every way tried while there are few, else each into the shortest. */
@@ -50,8 +55,6 @@ export function place(boxes: Box[], cols: number, gap: number): number[] {
   return best;
 }
 
-/** A hole this tall is worth moving a card for. */
-const worth = 140;
 /** A gap this short under a column's last card is taken by the card itself, so the bottoms line up. */
 const slack = 150;
 

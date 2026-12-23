@@ -17,6 +17,7 @@ const at = place(board, 2, gap), { tall } = stack(board, 2, gap, at);
 ok(`two columns come to ${tall}, not the shortest`, tall <= (board.reduce((t, b) => t + b.h + gap, 0) / 2) + 60);
 ok('the first card is not at the top left', at[0] === 0);
 ok('two of a height swapped', JSON.stringify(place([box(300), box(300)], 2, gap)) === '[0,1]');
+ok('the second card is not beside a wide first one', JSON.stringify(place([box(500, 2), box(530), box(340), box(280), box(950)], 3, gap).slice(0, 2)) === '[0,2]');
 ok('nothing to place', place([], 3, gap).length === 0);
 
 // Any cards, any columns: none over another, none past the edge, in their order down each column; past ten too.
