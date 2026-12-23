@@ -9,6 +9,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 ### New
 
 <!-- The iPhone and iPad app (lane 4): add a line just below this one. -->
+- **Finances on the iPhone and iPad, level with the Mac's:** Budgets has *Everything Else*, this month's spending no budget covers. What a bank's file brought in waits in *Review* there too, and reviewed on one is reviewed on all, with Undo.
 - **Add an app from the iPhone and iPad:** tap one under *Add to* in a category: what it does, what comes with it, the settings it needs, then **Install**, step by step. It finishes on the computer even if you put the phone away.
 - **Connect apps on the iPhone and iPad:** Setup › Connect Apps links your apps to each other, each with a tick as it's done.
 - **Free software and excluded folders on the iPhone and iPad:** Subscriptions lists the paid programs a free one can stand in for, ticked when you use one and counted in what you save. Backups › More has *Excluded folders*: what no backup copies, why, and a button to add it.

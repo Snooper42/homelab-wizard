@@ -1299,6 +1299,7 @@ final class FinancesViewModel {
 
     /// Whether a transaction came in since this phone last looked, and isn't reviewed yet.
     func isNew(_ t: FinanceTransaction) -> Bool {
+        if waitsForReview(t) { return true }
         #if SCREENSHOTS
         // The screenshots: the five newest, as if they came in since.
         return ledger?.newestFirst.prefix(5).contains { $0.id == t.id } ?? false
@@ -1306,6 +1307,20 @@ final class FinancesViewModel {
         guard let seenKey, let seenTransactions else { return false }
         return seenTransactions.isNew(t.id, key: seenKey)
         #endif
+    }
+
+    /// Brought in from a bank's file and not looked over yet, where this device may say it is.
+    func waitsForReview(_ t: FinanceTransaction) -> Bool { t.review && canAddTransactions }
+
+    /// Reviewed, tapped here: those that wait on the computer too (To review) are taken off its list, with Undo.
+    func looksRight(_ transactions: [FinanceTransaction]) async {
+        let waiting = transactions.filter { waitsForReview($0) }.map(\.id)
+        if !waiting.isEmpty {
+            let words = waiting.count == 1 ? "Reviewed." : "Reviewed \(waiting.count)."
+            guard await review([.review(ids: waiting, false)], undo: [.review(ids: waiting, true)], words: words,
+                               reason: waiting.count == 1 ? "Mark a transaction reviewed." : "Mark \(waiting.count) transactions reviewed.") else { return }
+        }
+        markReviewed(transactions)
     }
 
     /// How many transactions are new.

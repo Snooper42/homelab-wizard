@@ -121,6 +121,9 @@ func awayWords(_ change: LedgerChange, finances: FinancesViewModel) -> String {
         if case .string(let id)? = out["id"] { return "\(payee(id)): two rows again" }
         return "Two rows again"
     case .apart(let ids, let on): return "\(payee(ids.first ?? "")): \(on ? "not one transfer" : "might be one transfer")"
+    case .review(let ids, let on):
+        if ids.count > 1 { return "\(ids.count) transactions \(on ? "to review" : "reviewed")" }
+        return "\(payee(ids.first ?? "")): \(on ? "to review" : "reviewed")"
     }
 }
 

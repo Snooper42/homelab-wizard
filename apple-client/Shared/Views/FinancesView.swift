@@ -1504,6 +1504,9 @@ private struct FinanceBudgetsPage: View {
                             }
                         }
                     }
+                    if !view.budgets.isEmpty, let rest = view.unbudgeted, rest.isWorthShowing {
+                        BudgetRestRows(rest: rest, view: view, finances: finances)
+                    }
                     if view.budgets.isEmpty {
                         Text(finances.canEditPlan ? "No budgets yet: set how much a category may take a month or a pay period, and see what's left as you go."
                                                   : "No budgets yet.")
@@ -1552,6 +1555,51 @@ private struct FinanceBudgetsPage: View {
         }
     }
 
+}
+
+/// Everything Else: this month's spending no budget covers, its categories a tap away.
+private struct BudgetRestRows: View {
+    let rest: FinanceBudgetRest
+    let view: FinancesPlanView
+    let finances: FinancesViewModel
+
+    var body: some View {
+        DisclosureGroup {
+            ForEach(rest.categories) { spend in
+                if spend.category.isEmpty {
+                    row("No category", spend.spent)
+                } else {
+                    NavigationLink {
+                        TransactionsView(finances: finances, filter: rest.transactionsFilter(spend.category))
+                    } label: {
+                        row(spend.category, spend.spent)
+                    }
+                }
+            }
+        } label: {
+            HStack(spacing: 12) {
+                LogoCircle(category: "Everything else", categories: view.categories, size: 36)
+                Text("Everything Else").font(.body.weight(.medium))
+                Spacer(minLength: 8)
+                HStack(spacing: 3) {
+                    Money(value: rest.spent, currency: view.plan.currency, finances: finances).fontWeight(.semibold)
+                    Text("spent")
+                }
+            }
+            .padding(.vertical, 4)
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    private func row(_ name: String, _ spent: Double) -> some View {
+        HStack(spacing: 12) {
+            LogoCircle(category: name, categories: view.categories, size: 28)
+            Text(verbatim: name)
+            Spacer(minLength: 8)
+            Money(value: spent, currency: view.plan.currency, finances: finances)
+        }
+        .accessibilityElement(children: .combine)
+    }
 }
 
 /// One budget, as the computer's row: its category's mark, what's left (or
@@ -1829,7 +1877,7 @@ private struct ReviewInboxPage: View {
             if items.count > 1 {
                 ToolbarItem(placement: .primaryAction) {
                     Button("All Reviewed") {
-                        withAnimation(.snappy) { finances.markReviewed(items) }
+                        Task { await finances.looksRight(items) }
                     }
                 }
             }
@@ -1961,7 +2009,9 @@ private struct ReviewInboxPage: View {
             if let category, category != t.category {
                 guard await finances.setCategory(t, to: category) else { return }
             }
-            withAnimation(.snappy) { finances.markReviewed([t]) }
+            // One put in another category is looked over with it.
+            if let category, category != t.category { return withAnimation(.snappy) { finances.markReviewed([t]) } }
+            await finances.looksRight([t])
         }
     }
 }
@@ -4381,7 +4431,8 @@ struct TransactionsView: View {
             if newCount > 0 {
                 ToolbarItem(placement: .secondaryAction) {
                     Button {
-                        finances.markReviewed(finances.ledger?.transactions.filter { finances.isNew($0) } ?? [])
+                        let new = finances.ledger?.transactions.filter { finances.isNew($0) } ?? []
+                        Task { await finances.looksRight(new) }
                     } label: {
                         Label("Mark All Reviewed", systemImage: "checkmark.circle")
                     }
@@ -4480,7 +4531,7 @@ struct TransactionsView: View {
         .swipeActions(edge: .leading) {
             if isNew {
                 Button {
-                    finances.markReviewed([t])
+                    Task { await finances.looksRight([t]) }
                 } label: {
                     Label("Reviewed", systemImage: "checkmark")
                 }
@@ -4782,7 +4833,7 @@ private struct TransactionDetailView: View {
                     }
                     if finances.isNew(t) {
                         Button {
-                            finances.markReviewed([t])
+                            Task { await finances.looksRight([t]) }
                         } label: {
                             // The icon in the button's white: in a list a Label's icon takes the accent,
                             // violet on the violet button, so it didn't show.

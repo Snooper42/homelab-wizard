@@ -635,6 +635,21 @@ enum LedgerEdit {
         return .object(root)
     }
 
+    /// The rows `ids` looked over (To review), or waiting again (its Undo); nil when none is there.
+    static func settingReview(_ ids: [String], _ review: Bool, in ledger: JSONValue) -> JSONValue? {
+        guard !ids.isEmpty, case .object(var root) = ledger, case .array(var all)? = root["transactions"] else { return nil }
+        var changed = false
+        for (n, t) in all.enumerated() {
+            guard case .string(let id)? = t["id"], ids.contains(id), case .object(var entry) = t else { continue }
+            entry["review"] = review ? .bool(true) : nil
+            all[n] = .object(entry)
+            changed = true
+        }
+        guard changed else { return nil }
+        root["transactions"] = .array(all)
+        return .object(root)
+    }
+
     /// `ledger` without the transaction `id`, or nil when it has none by that id.
     static func removing(id: String, from ledger: JSONValue) -> JSONValue? {
         guard !id.isEmpty, case .object(var root) = ledger, case .array(let all)? = root["transactions"] else { return nil }
@@ -700,6 +715,7 @@ enum LedgerEdit {
         entry["category"] = category.isEmpty ? nil : .string(category)
         let note = t.note.trimmingCharacters(in: .whitespacesAndNewlines)
         entry["note"] = note.isEmpty ? nil : .string(note)
+        entry["review"] = nil
         all[index] = .object(entry)
         root["transactions"] = .array(all)
         return .object(root)
@@ -718,6 +734,8 @@ enum LedgerEdit {
         if case .string(let to)? = entry["to"], !to.isEmpty { return nil }
         if case .array(let splits)? = entry["splits"], !splits.isEmpty { return nil }
         entry["category"] = category.isEmpty ? nil : .string(category)
+        // A category picked is looked over, as on the computer.
+        entry["review"] = nil
         all[index] = .object(entry)
         root["transactions"] = .array(all)
         return .object(root)
