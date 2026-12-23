@@ -239,23 +239,31 @@ func ok(yes bool) int {
 
 // A served method that changes something says so, so a phone that may only
 // look is refused it: every one that doesn't is listed here, read and found
-// to change nothing. A new one is read before it joins them.
+// to change nothing. A new one is read before it joins them. The two a
+// household member may change of their own (Method.Own) are named apart.
 func TestEveryChangeIsMarkedAsOne(t *testing.T) {
 	s, _ := auditServer(t)
-	var reads []string
+	var reads, own []string
 	for name, m := range s.Methods {
-		if !m.Change && m.Finances != companion.FinancesEdit {
+		switch {
+		case m.Own:
+			own = append(own, name)
+		case !m.Change && m.Finances != companion.FinancesEdit:
 			reads = append(reads, name)
 		}
 	}
 	slices.Sort(reads)
+	slices.Sort(own)
+	if got := strings.Join(own, " "); got != "RestartMine SaveMyHome" {
+		t.Errorf("what a member may change of their own: %s", got)
+	}
 	if got := strings.Join(reads, " "); got != servedReads {
 		t.Errorf("the methods that say they only read:\n%s\nwant:\n%s", got, servedReads)
 	}
 }
 
 // SetPush keeps where the calling device's own browser takes its alerts, and nothing of the homelab's.
-const servedReads = `AlertLog Alerts Answers AppGuide AppIcon AppPeople AppUpdatePlan BackupGaps Backups Catalog CleanupPlan Downloads DownloadsPrivate DuplicatiJobs ExplainLogs Explainer Finances FinancesCalendar FinancesCardPicture FinancesCardPrices FinancesLedger FinancesReceipt FinancesSealed FinancesSealedReceipt FinancesShared FinancesWall FixPlan FreeSoftware History HomeDNS Host Kept LastCrash LastStatus Logs OpenSheet People PrivateFinances Protection Push QR ReleaseNotes Report SavingsHistory SavingsRows Screen SendTargets SetPush SettingTests Settings Setup SignInDetails Status StatusBoard StatusFolds Storage SubscriptionLogos TailnetDevices TestSetting TidyArtwork TidyBookState TidyCarryOn TidyCover TidyDrives TidyFindAlbums TidyFindTitles TidyItem TidyItemCovers TidyItems TidyLetGo TidyLock TidyNewest TidyPlace TidyReaders TidyReview TidySets TidyTonight TidyUp TryFinances Unkept UpdatePlan Usage UsageHistory Watchdog Weekly`
+const servedReads = `AlertLog Alerts Answers AppGuide AppIcon AppPeople AppUpdatePlan BackupGaps Backups Catalog CleanupPlan Downloads DownloadsPrivate DuplicatiJobs ExplainLogs Explainer Finances FinancesCalendar FinancesCardPicture FinancesCardPrices FinancesLedger FinancesReceipt FinancesSealed FinancesSealedReceipt FinancesShared FinancesWall FixPlan FreeSoftware History HomeDNS Host Kept LastCrash LastStatus Logs MyCovers MyHome MyItem MyItems MyLibrary MyNewest OpenSheet People PrivateFinances Protection Push QR ReleaseNotes Report SavingsHistory SavingsRows Screen SendTargets SetPush SettingTests Settings Setup SignInDetails Status StatusBoard StatusFolds Storage SubscriptionLogos TailnetDevices TestSetting TidyArtwork TidyBookState TidyCarryOn TidyCover TidyDrives TidyFindAlbums TidyFindTitles TidyItem TidyItemCovers TidyItems TidyLetGo TidyLock TidyNewest TidyPlace TidyReaders TidyReview TidySets TidyTonight TidyUp TryFinances Unkept UpdatePlan Usage UsageHistory Watchdog Weekly`
 
 // The headers on every answer, the page's and a refusal's: no script but the
 // page's own, no other site's frame around it, no address passed on.
