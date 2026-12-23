@@ -16,6 +16,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/backup"
 	"github.com/Snooper42/homelab-wizard/internal/battery"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/backupcmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/domaincmd"
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
@@ -300,6 +301,7 @@ func (w *watchRun) engineChecks(ctx context.Context) error {
 	// alerted about, never restarted.
 	w.results = append(w.results, h.outsideChecks(ctx, containers, time.Now())...)
 	w.signups(ctx)
+	w.halfDatabase(ctx)
 	w.followHome(ctx, report)
 	// Where the devices find AdGuard Home's DNS, and its settings.
 	w.results = append(w.results, h.Domain().DNSGuard(ctx, client, report, env, time.Now())...)
@@ -352,6 +354,23 @@ func (w *watchRun) signups(ctx context.Context) {
 	}
 	if cli.SignupsOverdue(w.h.Root, time.Now()) {
 		w.results = append(w.results, health.Result{Name: "vaultwarden sign-ups", Err: errors.New("Vaultwarden still takes new accounts, past the time they were opened for")})
+	}
+}
+
+// halfDatabase puts back a database whose upgrade ended halfway, and fails a
+// check while it is so.
+func (w *watchRun) halfDatabase(ctx context.Context) {
+	db := backupcmd.HalfDBUpgrade(w.h.Root)
+	if db == "" || w.h.JobRunning() {
+		return
+	}
+	if w.scheduled {
+		if err := w.h.UndoDBUpgradeWhenDue(ctx); err != nil {
+			w.h.UI.Warn("%v", err)
+		}
+	}
+	if backupcmd.HalfDBUpgrade(w.h.Root) != "" {
+		w.results = append(w.results, health.Result{Name: db + " upgrade", Err: fmt.Errorf("%s's upgrade stopped halfway: homelab db upgrade %s puts it back as it was", db, db)})
 	}
 }
 

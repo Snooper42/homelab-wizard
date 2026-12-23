@@ -6,9 +6,11 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/backupcmd"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
+	"github.com/Snooper42/homelab-wizard/internal/turn"
 )
 
 // StartWhenDue starts the apps stopped for a while (homelab stop --until)
@@ -93,15 +95,36 @@ func (h *Cmd) CloseSignupsWhenDue(ctx context.Context, now time.Time) error {
 	return nil
 }
 
+// UndoDBUpgradeWhenDue puts back a database whose upgrade ended halfway (this
+// machine restarted, say). An error says it is halfway still.
+func (h *Cmd) UndoDBUpgradeWhenDue(ctx context.Context) error {
+	// The upgrade itself may still be running: it holds the turn.
+	if backupcmd.HalfDBUpgrade(h.Root) == "" || h.JobRunning() {
+		return nil
+	}
+	// Given back at the end: the awake job's process goes on for days.
+	release, err := turn.Take(ctx, h.Root, "Putting a database back", func(turn.Ticket) {})
+	if err != nil {
+		return err
+	}
+	defer release()
+	return h.Backup().UndoHalfDBUpgrade(ctx, false)
+}
+
 // ResumeStopped runs StartWhenDue every PowerEvery, beside ResumeOnPower in
 // the awake job, so an app stopped until 9 PM starts within a minute of it.
 // It asks Docker only while the record holds something.
 func (h *Cmd) ResumeStopped(ctx context.Context) {
+	undone := false
 	for {
 		select {
 		case <-ctx.Done():
 			return
 		case <-time.After(PowerEvery):
+		}
+		if !undone && backupcmd.HalfDBUpgrade(h.Root) != "" && !h.JobRunning() {
+			undone = true // tried once here, soon; after that by each watchdog
+			_ = h.UndoDBUpgradeWhenDue(ctx)
 		}
 		// A failure is said by the watchdog, not every minute.
 		_ = h.CloseSignupsWhenDue(ctx, time.Now())
