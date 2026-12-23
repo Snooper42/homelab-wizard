@@ -3,6 +3,7 @@
 // Status (screens/status.ts) owns the rows it marks as pending and reads Status again after.
 import { h as vnode } from 'preact';
 import { $, errorText, go, showError } from '../core';
+import { state } from './state';
 import { bgEnd, bgHide, bgProgress, bgStart, waitForBg } from '../job/Background';
 import { inTurn, waitWords } from '../job/queue';
 import { clearJob, cliProgress, startJob } from '../jobs';
@@ -10,12 +11,10 @@ import { catalog } from '../screens/choose';
 import { settingLabel } from '../settings/words';
 import { loadStatus, offerUndo, pending, refreshUnkept, setPending } from '../screens/status';
 import { Buttons, mountSheet, PhoneCode, type SheetButton, type SignInGroup, type SignInRow, SignIns } from '../sheets/Sheet';
-import { ReleaseNotes } from './ReleaseNotes';
-import { type FixRow, FixRows, fixedTitle, fixLabel, fixRows } from './FixRows';
-import { afterUpdate, type UpdateView, UpdateRows, updateView } from './UpdateRows';
+import { type FixRow, FixRows, fixedTitle, fixLabel, fixRows, fixSaid, mendRows } from './FixRows';
+import { afterUpdate, oneView, updateTitle, type UpdateView, UpdateRows, updateView, updateWhy, waiting, whyOf } from './UpdateRows';
 import { afterCleanup, type CleanupRow, CleanupRows, cleanupRows } from './CleanupRows';
 import { pageOpener } from './actions';
-import { versionOf } from '../page/words';
 
 // Open on a phone: the app's address as a QR code for the phone's camera.
 export async function showQR(a) {
@@ -180,28 +179,8 @@ export function showDetails(a) {
   panel.scrollIntoView({ block: 'nearest' });
 }
 
-// Update: what it brings first (its newer releases' notes), then Update
-// runs it in the same panel.
-export function showUpdate(a) {
-  if (sheetBusy()) return;
-  const panel = $('cliPanel');
-  if (cliStop) cliStop();
-  panel.hidden = false;
-  $('cliTitle').textContent = `Update ${a.name}`;
-  $('cliLog').hidden = true;
-  cliProgress(null);
-  mountSheet($('cliActions'), vnode(ReleaseNotes, {
-    key: a.id,
-    name: a.name,
-    version: versionOf(a.image, a.imageId),
-    load: () => go().ReleaseNotes(a.id),
-    onUpdate: () => runAppAction(a, 'update'),
-    onCancel: closeCli,
-    open: (url) => go().Open(url),
-  }));
-  panel.scrollIntoView({ block: 'nearest' });
-}
-
+// Update from an app's page: the Update apps sheet with that app alone (the owner, Dec 22: made for a first-time user).
+export function showUpdate(a: api.AppStatus) { return updateFlow(a); }
 
 let cliStop = null; // the open flow's log listener
 export async function cliFlow(title, action, target, confirmLabel, plain = false) {
@@ -336,7 +315,7 @@ export async function fixFlow() {
       // What's still in the plan didn't work; what's gone was fixed.
       let still = new Set<string>();
       try { still = new Set(fixRows(await go().FixPlan()).map((r) => r.key)); } catch { still = new Set(rows.map((r) => r.key)); }
-      const done = rows.map((r): FixRow => ({ ...r, state: still.has(r.key) ? 'failed' : 'fixed' }));
+      const done = rows.map((r): FixRow => (still.has(r.key) ? { ...r, state: 'failed', said: r.id && fixSaid(log.textContent || '', r.id) } : { ...r, state: 'fixed' }));
       draw(done);
       const bad = done.some((r) => r.state === 'failed');
       // Done, the bar goes and the title says how it went (the owner, Dec 21: Freeing space · 2 of 2 stayed over the
@@ -349,6 +328,59 @@ export async function fixFlow() {
   ]);
 }
 
+/** Home's amber buttons (Apply new settings, Restart, Start): does it at once to the apps it names, a row for each. It
+ * ran with nothing on screen, and a long download or a failure looked like nothing happened (the owner, Dec 22). */
+export async function mendFlow(apps: api.AppStatus[]) {
+  if (sheetBusy()) return;
+  const panel = $('cliPanel'), log = $('cliLog');
+  freshSheet();
+  if (cliStop) cliStop();
+  clearJob('cli');
+  cliProgress(null);
+  log.hidden = false;
+  log.textContent = '';
+  panel.hidden = false;
+  const close = () => { panel.hidden = true; };
+  const logs = (id: string) => { close(); pageOpener.open(id); requestAnimationFrame(() => document.getElementById('appLog')?.scrollIntoView({ block: 'start' })); };
+  const settings = apps.every((a) => a.settingsChanged && a.state !== 'missing');
+  const title = settings ? 'Applying new settings' : `Fixing ${apps.length === 1 ? apps[0].name : `${apps.length} apps`}`;
+  let rows = mendRows(apps).map((r): FixRow => ({ ...r, state: 'working', doing: 'Waiting' }));
+  const set = (id: string, to: Partial<FixRow>) => { rows = rows.map((r) => (r.id === id ? { ...r, ...to } : r)); mountSheet($('cliApps'), vnode(FixRows, { rows, logs })); };
+  $('cliTitle').textContent = title;
+  runInSheet(title);
+  set('', {});
+  cliButtons([hideButton]);
+  let bad = false;
+  await inTurn(title, async () => {
+    startJob('cli', true);
+    for (const a of apps) {
+      const action = a.state === 'missing' ? 'start' : 'restart';
+      let said = '';
+      set(a.id, { doing: undefined });
+      const off = window.runtime.EventsOn('cli:log', (line: string) => {
+        log.textContent += line + '\n';
+        log.scrollTop = log.scrollHeight;
+        said += line + '\n';
+        if (downloading.test(line)) set(a.id, { doing: 'Downloading…' });
+      });
+      try {
+        await go().AppAction(a.id, action);
+        set(a.id, { state: 'fixed' });
+      } catch (e) {
+        bad = true;
+        log.textContent += errorText(e) + '\n';
+        set(a.id, { state: 'failed', said: `${errorText(e)}\n${said}` });
+      } finally { if (typeof off === 'function') off(); }
+    }
+    bgEnd(bad);
+  }, (behind) => { log.textContent += waitWords(behind) + '…\n'; bgProgress(0, waitWords(behind)); });
+  cliProgress(null);
+  $('cliTitle').textContent = !settings ? fixedTitle(rows) : !bad ? 'New settings applied' : rows.some((r) => r.state === 'fixed') ? 'Some settings not applied' : 'New settings not applied';
+  const failed = apps.filter((a) => rows.some((r) => r.id === a.id && r.state === 'failed'));
+  cliButtons(bad ? [{ label: 'Try again', onClick: () => { void mendFlow(failed); } }, { label: 'Done', primary: true, onClick: close }] : [{ label: 'Done', primary: true, onClick: close }]);
+  await loadStatus();
+}
+
 /** The apps an update's log says moved to a new image (SayUpdated's "Updated: Immich v3.4.3 → v4.0.0, ntfy (a newer build)."). */
 export function updatedNames(log: string): string[] {
   const line = log.split('\n').map((l) => l.trim()).find((l) => l.startsWith('Updated: ') && !l.includes('homelab rollback'));
@@ -356,70 +388,69 @@ export function updatedNames(log: string): string[] {
   return line.slice('Updated: '.length).replace(/\.$/, '').split(', ').map((e) => e.replace(/ \(a newer build\)$/, '').replace(/ \S+ → \S+$/, ''));
 }
 
-// Update apps (the owner, Dec 19: "Hideous"; the Fix it sheet's way): a row per app with an update ready, what it
-// runs → the newest where known, What's new on its right; the rest folded in a count; the held in a line. Update all runs
-// homelab update --all --apply, its log under Show details; then each row says Updated or Not updated · Logs.
-export async function updateFlow() {
+/** The apps an update says it didn't update, by id ("not updated: navidrome, ntfy (the rest were)"). */
+export function notUpdated(log: string): string[] {
+  const m = /not updated: (.+?) \(the rest were\)/.exec(log);
+  return m ? m[1].split(', ') : [];
+}
+
+// Update apps (the owner, Dec 22: for someone who has never updated an app; the simple list they picked): the apps with
+// an update, each with its own Update, and Update all beside the title when there's more than one; nothing to press but
+// Close when there's none. It runs in the rows' place, a logo and a bar per app, its log under Show details; then each
+// row says how it went, and the ones left can still be updated.
+export async function updateFlow(only?: api.AppStatus) {
   if (sheetBusy()) return;
-  const panel = $('cliPanel'), log = $('cliLog'), details = $('cliDetails') as HTMLDetailsElement, plan = $('cliPlan');
+  const panel = $('cliPanel'), log = $('cliLog'), details = $('cliDetails') as HTMLDetailsElement;
   if (cliStop) cliStop();
-  clearJob('cli');
-  cliProgress(null);
+  freshSheet();
   panel.hidden = false;
   log.hidden = false;
   log.textContent = '';
-  details.open = false;
-  $('cliTitle').textContent = 'Update apps';
+  $('cliTitle').textContent = only ? 'Looking for an update…' : 'Looking for updates…';
+  mountSheet($('cliApps'), vnode('div', { class: 'updlooking' }));
   let open = true;
   const close = () => { open = false; panel.hidden = true; };
-  const logs = (id: string) => { close(); pageOpener.open(id); requestAnimationFrame(() => document.getElementById('appLog')?.scrollIntoView({ block: 'start' })); };
-  const draw = (view: UpdateView) => mountSheet($('cliApps'), vnode(UpdateRows, { view, open: (url: string) => { go().Open(url); }, logs }));
-  mountSheet($('cliApps'), null);
-  plan.textContent = 'Looking…';
-  plan.hidden = false;
   cliButtons([{ label: 'Cancel', onClick: close }]);
   let view: UpdateView;
-  try { view = updateView(await go().UpdatePlan()); } catch (e) { showError(e); close(); return; }
+  try { view = only ? oneView(await go().AppUpdatePlan(only.id), only.id, only.name) : updateView(await go().UpdatePlan()); } catch (e) { showError(e); close(); return; }
   if (!open) return;
-  plan.hidden = true;
-  plan.textContent = '';
-  if (!view.total) {
-    $('cliTitle').textContent = 'Nothing to update';
-    draw(view);
-    cliButtons([{ label: 'Close', primary: true, onClick: close }]);
-    return;
-  }
-  const n = view.rows.length;
-  draw(view);
-  const run = async () => {
-    const title = 'Update all apps now';
-    // Running: the job's own rows (a logo and a bar per app, jobs.ts) in the rows' place, its log under Show details.
+  const run = async (ids: string[]) => {
+    const all = ids.length > 1, one = view.rows.find((r) => r.id === ids[0])!;
+    const title = all ? 'Updating apps' : `Updating ${one.name}`;
+    $('cliTitle').textContent = title;
+    // Running: the job's own rows (jobs.ts) in the rows' place.
     clearJob('cli');
-    details.open = true;
+    details.open = false;
+    log.textContent = '';
     runInSheet(title);
     cliButtons([hideButton]);
     const off = window.runtime.EventsOn('cli:log', (line) => { log.textContent += line + '\n'; log.scrollTop = log.scrollHeight; });
-    let failed = false;
+    let problem = '';
     try {
       await inTurn(title, async () => {
-        startJob('cli', false, view.rows.map((r) => r.id));
-        try { await go().Homelab('update-all', '', true); } catch (err) { failed = true; throw err; } finally { bgEnd(failed); }
+        startJob('cli', false, ids);
+        try { await (all ? go().Homelab('update-all', '', true) : go().AppAction(one.id, 'update')); } catch (err) { problem = errorText(err); throw err; } finally { bgEnd(!!problem); }
       }, (behind) => { log.textContent += waitWords(behind) + '…\n'; bgProgress(0, waitWords(behind)); });
-    } catch (err) { log.textContent += errorText(err) + '\n'; }
+    } catch (err) { problem ||= errorText(err); log.textContent += errorText(err) + '\n'; }
     if (typeof off === 'function') off();
-    details.open = false;
-    // Done, the bar goes (the title and rows say it); a failure keeps it, red, with where to look.
-    cliProgress(failed ? 'failed' : null);
-    const moved = updatedNames(log.textContent || '');
-    draw(afterUpdate(view, moved));
-    $('cliTitle').textContent = moved.length ? `Updated ${moved.length} ${moved.length === 1 ? 'app' : 'apps'}` : 'Nothing updated';
-    cliButtons([{ label: 'Done', primary: true, onClick: close }]);
-    loadStatus();
+    cliProgress(null);
+    await loadStatus();
+    // Which didn't work: the ones the command names; with none named, every one asked for that didn't move.
+    const said = log.textContent || '', moved = updatedNames(said), named = notUpdated(said + problem);
+    const failed = !problem ? [] : named.length ? named : ids.filter((id) => !moved.includes(view.rows.find((r) => r.id === id)?.name || ''));
+    const up = (id: string) => state.lastStatus?.apps.find((a) => a.id === id)?.state === 'running';
+    view = afterUpdate(view, ids, moved, failed, (id) => (ids.length > 1 ? whyOf(`${said}\n${problem}`, id) : updateWhy(said + problem)), up);
+    show();
   };
-  // Every app's image is pulled, whatever its releases say (a rebuilt image keeps its version): Update all either way.
-  cliButtons(n
-    ? [{ label: 'Cancel', onClick: close }, { label: 'Update all', primary: true, onClick: run }]
-    : [{ label: 'Update all', onClick: run }, { label: 'Close', primary: true, onClick: close }]);
+  const show = () => {
+    const left = waiting(view), ran = view.rows.some((r) => r.state && r.state !== 'unknown');
+    $('cliTitle').textContent = updateTitle(view);
+    mountSheet($('cliApps'), vnode(UpdateRows, { view, update: run, load: (id: string) => go().ReleaseNotes(id), open: (url: string) => { go().Open(url); }, page: (id: string) => { close(); pageOpener.open(id); } }));
+    const shut: SheetButton = { label: ran ? 'Done' : 'Close', primary: !left.length, onClick: close };
+    cliButtons(left.length > 1 ? [shut, { label: 'Update all', primary: true, onClick: () => run(left.map((r) => r.id)) }]
+      : !view.rows.length && view.unknown.length ? [{ label: 'Check again', onClick: () => { void updateFlow(); } }, shut] : [shut]);
+  };
+  show();
 }
 
 // Remove old containers (the owner's yes to the mock-up, Dec 19): a row per old container from homelab cleanup --json,

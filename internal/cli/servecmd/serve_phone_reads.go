@@ -147,27 +147,17 @@ func (h *Cmd) phoneReads() map[string]companion.Method {
 		}),
 		// What Update apps would update (homelab update --all --json), for its sheet's rows on a phone that may run it:
 		// it only reads.
-		"UpdatePlan": read(func(ctx context.Context, _ []json.RawMessage) (any, error) {
-			lines, err := h.runSelfFor(ctx, 2*time.Minute, "--json", "update", "--all")
-			for _, line := range lines {
-				var l struct {
-					Type string         `json:"type"`
-					Data api.UpdatePlan `json:"data"`
-				}
-				if json.Unmarshal([]byte(line), &l) == nil && l.Type == "update-plan" {
-					if l.Data.Apps == nil {
-						l.Data.Apps = []api.UpdateApp{}
-					}
-					if l.Data.Held == nil {
-						l.Data.Held = []api.FixApp{}
-					}
-					return l.Data, nil
-				}
+		"UpdatePlan": read(func(ctx context.Context, _ []json.RawMessage) (any, error) { return h.readUpdates(ctx, "--all") }),
+		// The same for one app, from its page.
+		"AppUpdatePlan": read(func(ctx context.Context, args []json.RawMessage) (any, error) {
+			var id string
+			if len(args) > 0 {
+				_ = json.Unmarshal(args[0], &id)
 			}
-			if err == nil {
-				err = errors.New("Update apps said nothing")
+			if err := h.containerApp(id); err != nil {
+				return nil, err
 			}
-			return nil, err
+			return h.readUpdates(ctx, id, "--check")
 		}),
 		// Which old containers Remove old containers would remove (homelab cleanup --json), for its sheet's rows: it
 		// only reads. Volumes are never in it (deleting data stays on the computer).
@@ -481,4 +471,28 @@ func (h *Cmd) phoneReads() map[string]companion.Method {
 			return map[string]string{"text": strings.Join(lines, "\n") + "\n", "helper": strings.TrimSpace(h.EnvMap()["HELPER_EMAIL"])}, nil, nil
 		}},
 	}
+}
+
+// readUpdates is homelab update's plan, as the page reads it.
+func (h *Cmd) readUpdates(ctx context.Context, args ...string) (api.UpdatePlan, error) {
+	lines, err := h.runSelfFor(ctx, 2*time.Minute, append([]string{"--json", "update"}, args...)...)
+	for _, line := range lines {
+		var l struct {
+			Type string         `json:"type"`
+			Data api.UpdatePlan `json:"data"`
+		}
+		if json.Unmarshal([]byte(line), &l) == nil && l.Type == "update-plan" {
+			if l.Data.Apps == nil {
+				l.Data.Apps = []api.UpdateApp{}
+			}
+			if l.Data.Held == nil {
+				l.Data.Held = []api.FixApp{}
+			}
+			return l.Data, nil
+		}
+	}
+	if err == nil {
+		err = errors.New("Update apps said nothing")
+	}
+	return api.UpdatePlan{}, err
 }

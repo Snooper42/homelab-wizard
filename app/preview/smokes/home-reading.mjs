@@ -154,16 +154,16 @@ export const homeReadingSmokes = [
     await page.keyboard.press('Escape');
     await page.waitForSelector('#cliPanel', { state: 'hidden', timeout: 3000 });
     if (await page.evaluate(() => document.documentElement.classList.contains('sheet-open'))) throw new Error('the screen stayed dimmed');
-    await page.waitForSelector('#bgJob .bgjob.running .bgtitle:text-is("Update all apps now")', { timeout: 3000 });
+    await page.waitForSelector('#bgJob .bgjob.running .bgtitle:text-is("Updating apps")', { timeout: 3000 });
     // Another command waits for it, saying so, and leaves its sheet be.
     await page.click('#updateAll');
-    await page.waitForSelector('#error:not([hidden]):has-text("Wait for “Update all apps now” to finish")', { timeout: 3000 });
+    await page.waitForSelector('#error:not([hidden]):has-text("Wait for “Updating apps” to finish")', { timeout: 3000 });
     if (await page.isVisible('#cliPanel')) throw new Error('a second command took the sheet');
     // The rest of the app is there to use meanwhile.
     await toBackups(page);
     // A job of another screen waits its turn, saying so, and the chip says what is next.
     await page.click('#backupNow');
-    await page.waitForSelector('#backupPanel:not([hidden]) #backupTitle:has-text("Waiting for “Update all apps now” to finish, then: Backing up…")', { timeout: 3000 });
+    await page.waitForSelector('#backupPanel:not([hidden]) #backupTitle:has-text("Waiting for “Updating apps” to finish, then: Backing up…")', { timeout: 3000 });
     await page.waitForSelector('#bgJob .bgnext:text-is("Then: Backing up")', { timeout: 3000 });
     if ((await page.evaluate(() => window.__MOCK.homelabRan || [])).includes('backup')) throw new Error('the backup ran beside the command');
     // Done: the chip says so, and brings back the sheet, which says how it went.

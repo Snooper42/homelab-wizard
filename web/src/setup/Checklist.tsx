@@ -47,7 +47,7 @@ function Actions({ s, running, on }: { s: setup.Step; running: boolean; on: Chec
       : <button class="small" onClick={() => on.fill(s.settings!)}>Fill in settings</button>),
     runs && <button class="small" disabled={running} onClick={() => on.run(s)}>{s.runLabel || 'Run'}</button>,
     ...(open ? (s.choices || []).map((c, ci) => <button class="small choice" disabled={running} onClick={() => on.run(s, ci)}>{c.label}</button>) : []),
-    open && s.open && <ActionLink onClick={() => on.open(s.open!)}>{'Open ' + s.open.replace(/^https?:\/\//, '').replace(/\/$/, '')}</ActionLink>,
+    open && s.open && <ActionLink title={s.open} onClick={() => on.open(s.open!)}>{'Open ' + placeName(s.open)}</ActionLink>,
     open && s.id === 'vaultwarden' && <button class="small" onClick={on.closeSignups}>Close sign-ups now</button>,
     s.manual && s.state !== 'waiting' && (
       <label class="small"><input type="checkbox" checked={s.state === 'done'} onChange={(e) => on.markDone(s, e.currentTarget.checked)} /> Done</label>
@@ -55,6 +55,15 @@ function Actions({ s, running, on }: { s: setup.Step; running: boolean; on: Chec
     open && stageOf(s) >= 3 && <ActionLink cls="notneeded" onClick={() => on.skip(s, true)}>Not needed</ActionLink>,
   ].filter(Boolean);
   return items.length ? <div class="actions">{items}</div> : null;
+}
+
+/** Where a step's link goes, by name (the address is on hover): Tailscale, not login.tailscale.com/admin/dns. */
+export function placeName(url: string): string {
+  let host = '';
+  try { host = new URL(url).hostname; } catch { return url; }
+  if (host === 'localhost' || /^[\d.]+$/.test(host)) return 'its page';
+  const site = [['tailscale.com', 'Tailscale'], ['cloudflare.com', 'Cloudflare'], ['healthchecks.io', 'Healthchecks']].find(([d]) => host === d || host.endsWith('.' + d));
+  return site ? site[1] : host;
 }
 
 /** A step's part of Setup: 1 readies this machine, 2 connects the phones, 3 is optional (internal/setup's stages). */

@@ -3,6 +3,7 @@
 import { crashed, setup, status, stoppedByItself, watchdog } from '../fixtures/home.mjs';
 import { findApp, homeCount, homeRows, tileWords, toSetup, toStatusPart } from '../fixtures/steps.mjs';
 import { finAdd } from '../fixtures/steps-finances.mjs';
+import { assertCleanLayout } from '../fixtures/layout.mjs';
 
 export const homeOverviewSmokes = [
   // The owner, Dec 4: "It's not just pinned!!! it's everything that shows up": with the window made narrow, the whole
@@ -74,7 +75,7 @@ export const homeOverviewSmokes = [
       await page.waitForTimeout(250);
       const g = await gap(rows);
       if (g < 12 || g > 24) throw new Error(`${what}: ${g}px between its rows and its buttons`);
-      await page.click('#cliActions button:text-is("Cancel")');
+      await page.click(`#cliActions button:text-is("${what === 'Update apps' ? 'Close' : 'Cancel'}")`);
       await page.waitForSelector('#cliPanel', { state: 'hidden', timeout: 5000 });
     }
   } },
@@ -109,6 +110,48 @@ export const homeOverviewSmokes = [
     await page.waitForSelector('#cliPanel', { state: 'hidden', timeout: 3000 });
     await page.waitForSelector('#appLog', { timeout: 5000 });
   } },
+  // The owner (Dec 22, 0.69.1): Apply new settings, pressed for Calibre-Web Automated, showed nothing: its new image was
+  // coming down, and a failure would have said nothing either. It opens a sheet that says how it goes, then why it
+  // didn't work in a few words, what the command said on hover and never in the row (negative), with Try again.
+  { name: 'Apply new settings shows it at work, and why it didn’t work', screen: 'status', mock: {
+    status: { ...status, missing: 0, apps: status.apps.map((a) => (a.id === 'navidrome' ? { ...a, settingsChanged: true } : { ...a, state: 'running', health: 'healthy', notAnswering: '' })) },
+    actionLog: { restart: [' Image crocodilestick/calibre-web-automated:latest Pulling'] }, actionDelay: 900,
+    actionError: 'homelab restart: open /Volumes/Media/Books/metadata.db: operation not permitted' }, run: async (page) => {
+    await page.evaluate(() => localStorage.removeItem('homelab.dismissed'));
+    await page.click('#statusApps .pillgo:has-text("Apply new settings")', { timeout: 5000 });
+    const row = page.locator('#cliPanel .fixrows li[data-key="navidrome"]');
+    await row.locator('.fixdo:has-text("Downloading…")').waitFor({ timeout: 5000 });
+    if ((await page.textContent('#cliTitle')) !== 'Applying new settings') throw new Error(`the title: ${await page.textContent('#cliTitle')}`);
+    await assertCleanLayout(page);
+    await row.locator('.bad:text-is("Didn’t work")').waitFor({ timeout: 8000 });
+    if ((await page.textContent('#cliTitle')) !== 'New settings not applied') throw new Error(`the title once done: ${await page.textContent('#cliTitle')}`);
+    const why = row.locator('.fixname .muted');
+    if ((await why.textContent()) !== 'Its files couldn’t be read: allow Homelab under Privacy & Security › Files & Folders') throw new Error(`why: ${await why.textContent()}`);
+    if (!/operation not permitted/.test(await why.getAttribute('title'))) throw new Error('what the command said is not on hover');
+    if (/metadata\.db|homelab restart|Settings changed|Downloading/.test(await page.textContent('#cliPanel .fixrows'))) throw new Error('the command’s words, or an old state, are in the row');
+    await assertCleanLayout(page);
+    // Tried again and done: applied, Done alone, and the amber gone from Home.
+    await page.evaluate(() => { window.__MOCK.actionError = ''; });
+    await page.click('#cliActions button:text-is("Try again")');
+    await page.waitForSelector('#cliTitle:text-is("New settings applied")', { timeout: 8000 });
+    if ((await page.$$eval('#cliActions button', (bs) => bs.map((b) => b.textContent.trim()))).join('|') !== 'Done') throw new Error('not Done alone');
+    await page.click('#cliActions button:text-is("Done")');
+    await page.waitForSelector('#statusApps .antfix', { state: 'detached', timeout: 5000 });
+  } },
+  // The same from homelab fix's own log: each app's reason on its row.
+  { name: 'Fix it says why an app didn’t take its new settings', screen: 'status', mock: {
+    fixPlan: { runtime: true, items: [{ kind: 'changed', apps: [{ id: 'navidrome', name: 'Navidrome' }] }] },
+    fixPlanAfter: { runtime: true, items: [{ kind: 'changed', apps: [{ id: 'navidrome', name: 'Navidrome' }] }] },
+    status: { ...status, apps: status.apps.map((a) => (a.id === 'navidrome' ? { ...a, settingsChanged: true } : { ...a, state: 'running', health: 'healthy', notAnswering: '' })) },
+    cliLog: { fix: ['[1/1] Recreating the apps whose settings changed', '  ! recreate navidrome, komga: copying /Volumes/Media/Books/metadata.db: the database is damaged: page 4'] } }, run: async (page) => {
+    await page.evaluate(() => localStorage.removeItem('homelab.dismissed'));
+    await page.click('#fixIt', { timeout: 5000 });
+    await page.click('#cliActions button:has-text("Fix 1 app")', { timeout: 5000 });
+    const why = page.locator('#cliPanel .fixrows li[data-key="changed:navidrome"]:has(.bad) .fixname .muted');
+    await why.waitFor({ timeout: 8000 });
+    if ((await why.textContent()) !== 'Its library’s database is damaged, so it was left as it is') throw new Error(`why: ${await why.textContent()}`);
+    await assertCleanLayout(page);
+  } },
   // The owner (Dec 21, 0.68.0): Fix it after Update apps kept the old job on screen: its bar at Freeing space · 2 of 2
   // over the finished rows, under Fix 4 things. The run starts clean, keeps its own rows, and ends with no bar.
   { name: 'Fix it after an update: none of its rows or bar, and a title that says how it went', screen: 'status', mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'navidrome' ? { ...a, health: 'restarting', restarts: 7 } : a)) },
@@ -117,8 +160,7 @@ export const homeOverviewSmokes = [
     fixPlan: { runtime: true, items: [{ kind: 'changed', apps: [{ id: 'prowlarr', name: 'Prowlarr' }] }, { kind: 'space' }] },
     fixPlanAfter: { runtime: true, items: [{ kind: 'space' }] } }, run: async (page) => {
     await page.click('#updateAll', { timeout: 5000 });
-    await page.click('#cliActions button:text-is("Update all")', { timeout: 5000 });
-    await page.waitForSelector('#cliApps .jobapps li', { timeout: 5000 });
+    await page.click('#cliApps li[data-key="mealie"] button:text-is("Update")', { timeout: 5000 });
     await page.click('#cliActions button:text-is("Done")', { timeout: 15000 });
     await page.click('#fixIt', { timeout: 5000 });
     await page.click('#cliActions button:text-is("Fix 2 things")', { timeout: 5000 });

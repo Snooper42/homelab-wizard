@@ -49,6 +49,3 @@
 :has(> ul.jobapps) { container-type:inline-size; }
 @container (max-width: 560px) { .jobapps li { grid-template-columns:20px 26px 1fr 64px; } .jobwords { grid-column:3 / 5; grid-row:2; } }
 
-.notes { flex:1 1 100%; min-width:0; }
-.notes .release { border-top:1px solid var(--line); padding:10px 0; }
-.notes .release .row { justify-content:space-between; gap:12px; }

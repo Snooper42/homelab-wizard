@@ -137,7 +137,7 @@ struct StopChoiceTests {
         #expect(apps.map(\.needsAttention) == [true, false, false, true, false, true, false])
         #expect(apps[2].detailLine == "Starts with the scheduled jobs (Setup)")
         #expect(apps[3].detailLine == "Not running" && apps[4].detailLine == "Runs elsewhere")
-        #expect(apps[5].detailLine == "Restarting" && apps[6].detailLine == "Running (native app)")
+        #expect(apps[5].detailLine == "Restarting" && apps[6].detailLine == "Running")
     }
 
     @Test func theSummaryReadsLikeTheComputersTiles() throws {

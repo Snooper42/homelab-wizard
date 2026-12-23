@@ -15,6 +15,7 @@
 #welcomeByHand ul { list-style:none; margin:0; padding:0; }
 #welcomeByHand li { display:flex; align-items:center; justify-content:space-between; padding:8px 0; }
 #welcomeByHand li + li { border-top:1px solid var(--line); }
+#welcomeByHand small { display:block; margin-top:2px; }
 #welcomeByHand button { width:auto; margin:0; }
 /* A picked card keeps its outline under the pointer: in dark, the hover's own shadow took it. */
 html.os-mac .starter.on:hover { box-shadow:0 0 0 2px var(--accent); }

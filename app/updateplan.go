@@ -14,10 +14,20 @@ import (
 
 // UpdatePlan reads what Update apps would update and what each update brings (homelab update --all --json): the
 // sheet's rows, and read again after Update all, which moved on. It only reads.
-func (a *App) UpdatePlan() (api.UpdatePlan, error) {
+func (a *App) UpdatePlan() (api.UpdatePlan, error) { return a.readUpdates("--all") }
+
+// AppUpdatePlan is UpdatePlan for one app, held or not: its page's Check for an update.
+func (a *App) AppUpdatePlan(id string) (api.UpdatePlan, error) {
+	if err := a.container(id); err != nil {
+		return api.UpdatePlan{}, err
+	}
+	return a.readUpdates(id, "--check")
+}
+
+func (a *App) readUpdates(args ...string) (api.UpdatePlan, error) {
 	ctx, cancel := context.WithTimeout(a.ctx, 2*time.Minute)
 	defer cancel()
-	out, err := core.CLIContext(ctx, a.root, "--json", "update", "--all").Output()
+	out, err := core.CLIContext(ctx, a.root, append([]string{"--json", "update"}, args...)...).Output()
 	if err != nil {
 		return api.UpdatePlan{}, fmt.Errorf("what Update apps would do: %w", err)
 	}
