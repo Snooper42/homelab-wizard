@@ -213,7 +213,7 @@ function FinancesScreen({ v, waiting, awayWith, ledger, error, retry, tab, setTa
     const pages: Record<string, { cards?: ComponentChildren; page: ComponentChildren; look?: false }> = {
       calendar: { cards: <CheckingWidget v={v} L={L} sel={Math.max(0, sel)} openDay={(day) => { showDay(day); fresh(); }} />,
         page: <Calendar key={may(freshAt)} v={v} L={L} ledger={ledger} edit={may(editAs)} /> },
-      transactions: { page: <Transactions sync={may(sync)} v={v} L={L} ledger={ledger} edit={may(editAs)} readReceipt={ro ? readReceipt : undefined} saveLedger={may(saveLedger)} keep={may(keep)} logos={may(!phone)} tap={may(applePay)} bank={may(!phone && !mirrored())} bankAgain={bankAgain} back={back} summary={may(compact)} /> },
+      transactions: { page: <Transactions sync={may(sync)} v={v} L={L} ledger={ledger} edit={may(editAs)} readReceipt={ro ? readReceipt : undefined} saveLedger={may(saveLedger)} keep={may(keep)} logos={may(!phone)} tap={may(applePay)} bank={may(!phone && !mirrored())} bankAgain={bankAgain} back={back} phone={compact} /> },
       budgets: { page: <div class="fin"><div class="fx-board"><ThisMonthWidget v={v} ledger={ledger} /><BudgetsWidget v={v} edit={may(() => edit('budgets'))} keep={may(keep)} show={(category, month) => toTx({ category, month })} /></div></div> },
       // The report first; one account's balance, looked back at, under its figures and flow.
       reports: { page: <Reports phone={compact} lookBack={<TrendWidget v={v} ledger={ledger} openDay={(day) => { showDay(day); setTab('calendar'); }} openAccount={openAccount} />} v={v} ledger={ledger} keep={may(keep)} exportFile={exportFile} open={toTx} flow={<MoneyFlowWidget v={v} L={L} ledger={ledger} edit={may(editAs)} />} /> },

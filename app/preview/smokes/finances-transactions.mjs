@@ -464,6 +464,32 @@ export const financesTransactionsSmokes = [
     const names2 = await left('.fx-transactions li .grow > strong');
     if (xs.length === 1 && xs[0] > names2[0] + 200) throw new Error('at 800px, still in columns');
   } },
+  // A phone's list starts sooner and goes further: no month over it, two buttons not five, and a purchase in two lines.
+  { name: 'The phone: Transactions fits twice as many, with Select and Import a file in Manage', screen: 'finances', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.waitForSelector('.fx-txday li:has-text("Costco")', { timeout: 5000 });
+    const bar = '.fx-transactions .fx-actions';
+    for (const gone of ['.fx-txsum', `${bar} > button:text-is("Select")`, `${bar} > button:text-is("Import a file")`]) if (await page.$(gone)) throw new Error(`still over the list: ${gone}`);
+    if (await page.isVisible('.fx-txsortpick')) throw new Error('the sort shows before Filters is asked for');
+    // Costco: the account beside its category, not under it; a transfer says from where to where, whole.
+    const [cat, acct] = await page.$eval('.fx-txday li:has-text("Costco")', (li) => ['.fx-txcat', '.fx-txacct'].map((q) => { const r = li.querySelector(q).getBoundingClientRect(); return r.top + r.height / 2; }));
+    if (Math.abs(cat - acct) > 4) throw new Error(`the account is ${Math.round(acct - cat)}px off its category's line`);
+    const moved = await page.$eval('.fx-txday li:has-text("\u2192")', (li) => { const e = li.querySelector('.fx-txacctname'); return { pill: !!li.querySelector('.fx-txcat').getClientRects().length, cut: e.scrollWidth > e.clientWidth + 1 }; });
+    if (moved.pill || moved.cut) throw new Error('a transfer: ' + JSON.stringify(moved));
+    // The sort is with the filters; one other than newest first stays in sight once they fold.
+    await page.click('.fx-txfilterbtn');
+    await page.selectOption('.fx-txsortpick', { label: 'Amount, most out first' });
+    await page.click('.fx-txfilterbtn');
+    if (!(await page.isVisible('.fx-txsortpick'))) throw new Error('sorted another way, with nothing to say so');
+    await page.click(`${bar} button:has-text("Manage")`);
+    await page.click('[role=menuitem]:text-is("Select")');
+    await page.waitForSelector('.fx-txpick', { timeout: 5000 });
+    await page.click(`${bar} > button:text-is("Done")`);
+    await page.waitForSelector('.fx-txpick', { state: 'detached', timeout: 5000 });
+    await page.click(`${bar} button:has-text("Manage")`);
+    await page.click('[role=menuitem]:text-is("Import a file")');
+    await page.waitForSelector('#finSheet:not([hidden]) h2:text-is("Import a file")', { timeout: 5000 });
+  } },
   { name: 'The phone: Transactions is the list, no columns to sort', screen: 'finances', phone: ['companion', 'finances'], run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });
     // The list starts near the top: no budgets before it, and the pop-ups wait behind Filters.

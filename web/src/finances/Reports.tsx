@@ -84,6 +84,8 @@ export function Reports({ v, ledger, keep, exportFile, open, flow, lookBack, pho
   // A row opens what is behind it on Transactions: in the same month or year, else every month.
   const inMonth = key === 'month' || key === 'last' ? r.from.slice(0, 7) : key === 'year' || key === 'before' ? 'year:' + r.from.slice(0, 4) : undefined;
   const opens = (f: { category?: string; q?: string; month?: string }) => (open ? () => open({ ...f, month: f.month || inMonth }) : undefined);
+  const stretches: [string, string][] = [...all.map((x): [string, string] => [x.key, x.label]), ['dates', 'Dates']];
+  const stretch = (k: string) => { if (k === 'dates' && !days.from) setDays({ from: r.from, to: r.to > v.today ? v.today : r.to }); setKey(k); };
   return (
     <div class="fin">
       {parts.bar}
@@ -93,7 +95,9 @@ export function Reports({ v, ledger, keep, exportFile, open, flow, lookBack, pho
             suggest={[only?.name, picked, dates ? r.label : r.key === 'all' ? '' : r.label.toLowerCase()].filter(Boolean).join(', ')}
             show={(x) => { setKey(x.stretch); setDays({ from: x.from || '', to: x.to || '' }); setAcct(x.account || ''); setTag(x.tag || ''); setSaved(''); }} />
           <div class="fx-reportfilters">
-          <Segmented label="Which stretch" value={r.key} pick={(k) => { if (k === 'dates' && !days.from) setDays({ from: r.from, to: r.to > v.today ? v.today : r.to }); setKey(k); }} options={[...all.map((x): [string, string] => [x.key, x.label]), ['dates', 'Dates']]} />
+          {/* A phone hasn't the width for every stretch side by side: the last was cut off. */}
+          {phone ? <select class="fx-reporttag" aria-label="Which stretch" value={r.key} onChange={(e) => stretch((e.target as HTMLSelectElement).value)}>{stretches.map(([k, label]) => <option key={k} value={k}>{label}</option>)}</select>
+            : <Segmented label="Which stretch" value={r.key} pick={stretch} options={stretches} />}
           {dates && <span class="fx-reportdates">
             <input type="date" aria-label="From" value={days.from} onChange={(e) => setDays({ ...days, from: (e.target as HTMLInputElement).value })} />
             <span aria-hidden="true">to</span>
@@ -111,7 +115,7 @@ export function Reports({ v, ledger, keep, exportFile, open, flow, lookBack, pho
           <div class="fx-stats">
             <Stat value={<Amount value={sum.in} form="whole" tone="in" />} caption="Money in" />
             <Stat value={<Amount value={sum.out} form="whole" tone="out" />} caption="Money out" />
-            <Stat value={<Amount value={sum.in - sum.out} form="whole" sign tone="auto" />} caption={sum.in < sum.out ? 'More out than in' : sum.in > 0.005 && !amountsHidden() ? `Kept, ${Math.round(((sum.in - sum.out) / sum.in) * 100)}% of what came in` : 'Kept'} />
+            <Stat value={<Amount value={sum.in - sum.out} form="whole" sign tone="auto" />} caption={sum.in < sum.out ? 'More out than in' : sum.in > 0.005 && !amountsHidden() ? `Kept, ${Math.round(((sum.in - sum.out) / sum.in) * 100)}%${phone ? '' : ' of what came in'}` : 'Kept'} />
             {worth && <Stat value={<Amount value={worth.to - worth.from} form="whole" sign tone="auto" />} caption="Net worth" />}
           </div>
           <p class="fx-sub fx-exported" role="status">{saved}</p>

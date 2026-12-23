@@ -796,6 +796,19 @@ export const financesReportsSmokes = [
     await page.selectOption('.fx-reportsum select[aria-label="Account"]', { label: other.find((x) => x !== 'Every account' && x !== 'Chase Checking') });
     await page.waitForFunction((was) => ![...document.querySelectorAll('.fx-reportsum .fx-stat')].some((x) => x.textContent.replace(/\s+/g, '') === was), all, { timeout: 5000 });
   } },
+  // On a phone the stretches are a pop-up, each in full (the last was cut off), and what was kept is one line.
+  { name: 'The phone: Reports picks its stretch from a pop-up, nothing cut off', screen: 'finances', phone: ['companion', 'finances'], run: async (page) => {
+    await finTab(page, 'Reports', { timeout: 5000 });
+    await page.waitForSelector('.fx-reportfilters select[aria-label="Which stretch"]', { timeout: 5000 });
+    if (await page.$('.fx-reportfilters [role=radiogroup], .fx-reportfilters .segmented')) throw new Error('the row of stretches is still there');
+    await page.waitForFunction(() => [...document.querySelectorAll('.fx-reportsum .fx-caption')].some((e) => /^Kept, \d+%$/.test(e.textContent)), null, { timeout: 5000 });
+    await page.selectOption('.fx-reportfilters select[aria-label="Which stretch"]', { label: 'Dates' });
+    await page.waitForSelector('.fx-reportdates input[aria-label="From"]', { timeout: 5000 });
+    // On the smallest iPhone too, both days stay inside the card.
+    await page.setViewportSize({ width: 320, height: 640 });
+    const over = await page.$eval('.fx-reportdates', (e) => Math.round(Math.max(...[...e.children].map((c) => c.getBoundingClientRect().right)) - e.closest('.card').getBoundingClientRect().right));
+    if (over > 0) throw new Error(`the days run ${over}px past the card`);
+  } },
   // A report narrowed is kept by name, opened with a click, and taken away with an Undo; This month has nothing to save.
   ...[['on the computer', {}], ['on a phone', { phone: ['companion', 'finances', 'can-change'], small: true }]].map(([where, { small, ...o }]) => ({
     name: `Finances: a report is saved by name, opened again and removed ${where}`, screen: 'finances', mock: { ledger: ledgerMonths }, ...o, run: async (page) => {
@@ -846,9 +859,9 @@ export const financesReportsSmokes = [
   { name: 'The phone, view only: a saved report opens, with no Save or Remove', screen: 'finances', phone: ['companion', 'finances'], mock: { ledger: ledgerMonths, finances: { ...finances, readOnly: true, plan: { ...finances.plan, reports: [{ name: 'Three months', stretch: 'three' }] } } }, run: async (page) => {
     await finTab(page, 'Reports', { timeout: 5000 });
     await page.click('.fx-savedreports .fx-pick:text-is("Three months")', { timeout: 5000 });
-    await page.waitForSelector('.fx-reportsum [role=radio][aria-checked=true]:text-is("3 months")', { timeout: 3000 });
+    await page.waitForFunction(() => document.querySelector('.fx-reportsum select[aria-label="Which stretch"]')?.selectedOptions[0].textContent === '3 months', null, { timeout: 3000 });
     if (await page.$('.fx-savedreports button:text-is("Remove")')) throw new Error('Remove is offered');
-    await page.click('.fx-reportsum [role=radio]:text-is("Last month")');
+    await page.selectOption('.fx-reportsum select[aria-label="Which stretch"]', { label: 'Last month' });
     if (await page.$('.fx-savedreports button:text-is("Save report")')) throw new Error('Save is offered');
   } },
   { name: 'Finances: reports with no transactions say so', screen: 'finances', mock: { ledger: null }, run: async (page) => {

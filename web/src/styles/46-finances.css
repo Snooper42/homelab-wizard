@@ -144,21 +144,32 @@ button.fx-recface:focus-visible { outline:2px solid var(--fin-accent); outline-o
 .fx-firecounts .fx-fireset input.wide { width:6em; }
 /* The phone's page hides Home's menus (they change the computer); Finances' own stay: a phone allowed only to look is given none. */
 html:not(.kiosk) #finRoot .card .menuwrap { display:inline-block; }
-/* Transactions on a phone: the month in one line, the pop-ups behind Filters, a row in two lines, and no budgets first (they have their page). */
+/* Transactions on a phone: the pop-ups behind Filters (the sort among them), and a row in two lines, its account after its category. */
 .fx-txfind > .fx-txfilterbtn { display:none; }
 @media (max-width: 700px) {
   .fx-txsum .fx-stats { grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px; }
   .fx-txsum .card-figurevalue { font-size:20px; }
   .fx-txsum .fx-txvs { display:none; }
-  #finRoot .fx-board:has(.fx-transactions) .fx-budgets { display:none; }
   .fx-txfind > .fx-txfilterbtn { display:inline-flex; }
   .fx-txfind { flex-wrap:wrap; }
-  .fx-txfilters .fx-txsearch { flex:1 1 180px; }
+  .fx-txfilters .fx-txsearch { flex:1 1 140px; }
   .fx-txselects:not(.open) { display:none; }
   .fx-transactions .fx-rows .fx-txcat + .fx-txsep { display:none; }
   .fx-transactions .fx-rows .fx-txcat { margin-right:6px; }
   .fx-transactions .fx-rows .fx-txacct .fmark { display:none; }
-  .fx-transactions .fx-txday h3 { margin-top:10px; }
+  .fx-transactions .fx-txday h3 { margin-top:4px; padding-block:5px; }
+  .fx-transactions .fx-txday + .fx-txday { margin-top:-8px; }
+  /* A transfer's line says from where to where: no pill to say it's one. */
+  .fx-transactions .fx-rows .fx-txcat.fx-txmoved { display:none; }
+  #finRoot .fx-transactions .fx-rows .grow > .line { display:flex; flex-wrap:wrap; align-items:center; }
+  #finRoot .fx-transactions .fx-rows .when { min-width:0; }
+  .fx-transactions .fx-txsummary { gap:4px 12px; margin-top:4px; font-size:12px; }
+  .fx-transactions .fx-rows .grow > .line > .fx-txacct { flex:1 1 4em; }
+  .fx-transactions .fx-rows .fx-txextra:not(:empty) { flex:1 1 100%; }
+  .fx-transactions .fx-rows .fx-txextra > .fx-txnote:first-child > .fx-txsep { display:none; }
+  .fx-transactions > .row > .fx-actions { flex:0 1 auto; margin-left:auto; }
+  .fx-transactions .fx-txfilters:has(.fx-txselects:not(.open)) ~ .fx-txsummary > .fx-txsortpick.plain { display:none; }
+  .fx-kepton { display:none; }
 }
 .fmark.stock svg { width:54%; height:54%; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 
@@ -451,3 +462,10 @@ html.companion .finform input[type=date]::-webkit-date-and-time-value { text-ali
 .fx-goalsshort .fx-keep { margin-left:6px; }
 .fx-startson summary { cursor:pointer; color:var(--muted); font-size:13px; }
 .fx-startson[open] summary { margin-bottom:8px; }
+/* Reports on a phone: the stretch across, its dates under it, then the account and the tag side by side. */
+@media (max-width: 700px) {
+  .fx-reportfilters > select { flex:1 1 0; min-width:0; max-width:none; }
+  .fx-reportfilters > select[aria-label="Which stretch"], .fx-reportfilters > .fx-reportdates { flex:1 1 100%; }
+  .fx-reportdates { flex-wrap:wrap; }
+  .fx-reportdates input { flex:1 1 130px; padding-inline:6px; }
+}

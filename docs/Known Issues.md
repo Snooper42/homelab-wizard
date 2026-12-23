@@ -177,6 +177,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0250 | Finances: Apple Pay adds the transaction itself | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0251 | Finances: every screen as tidy as Paychecks, and shorter on a phone | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0252 | Complete a set: films missing from a series | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0253 | The phone's Transactions list takes too much scrolling | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -759,6 +760,10 @@ Tested here with a stand-in for Radarr and Seerr, not the real ones. The list co
 2. **Request** on one you want: it says *Requested*, and Seerr's own page lists it.
 
 Receipt: `ISSUE-0252: Complete a set lists films really missing: yes/no, the request is in Seerr: yes/no`
+
+## ISSUE-0253: The phone's Transactions list takes too much scrolling
+
+On a phone, Finances › Transactions showed about five purchases to a screen: the month's figures, a row of buttons and a two-line summary came first, and each purchase took three lines. Now Select and Import a file are in **Manage**, the sort is with the filters (and stays in sight when it isn't newest first), the month's figures are on Budgets, and a purchase is two lines, its account beside its category. A transfer says from where to where. In Reports, the stretch is a pop-up: *This year* was cut off. **Verify on the Mac:** none of it runs there; on the iPhone, open Finances › Transactions and see each purchase in two lines, its account beside its category; open **Manage** and find *Select* and *Import a file*; open Reports and pick *Dates* from the first pop-up. Receipt: `ISSUE-0253: purchases on one screen ___, Select in Manage: yes/no, Reports' dates fit: yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

@@ -30,7 +30,7 @@ export function ThisMonthWidget({ v, ledger }: { v: finance.View; ledger: financ
             value={same ? 'the same' : `${outNow > outBefore ? '+' : '−'}${money(Math.abs(outNow - outBefore))}`}
             words={`vs ${dayShort(lastMonthDay)} last month (${money(outBefore)})`} /></span> : undefined} />
         {/* What's kept, as Reports says it, with how many transactions it is. */}
-        <CardFigure figure={<Amount value={sum(() => true)} form="whole" sign tone="auto" />} label={`Kept · ${plural(thisMonth.length, 'transaction')}`} />
+        <CardFigure figure={<Amount value={sum(() => true)} form="whole" sign tone="auto" />} label={<>Kept<span class="fx-kepton"> · {plural(thisMonth.length, 'transaction')}</span></>} />
       </div>
     </Widget>
   );
