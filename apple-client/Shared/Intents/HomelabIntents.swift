@@ -48,8 +48,10 @@ final class IntentInbox {
         switch link {
         case .app(let id, let then):
             post(Request(app: id, action: then?.change, fromLink: true, logs: then == .logs))
-        case .status, .tidyInbox:
+        case .status:
             screen = .status(.all)
+        case .library:
+            screen = .library
         case .backups:
             screen = .backups
         case .finances(let page):
@@ -102,15 +104,15 @@ final class IntentInbox {
         return .open(app.id, then: request.fromLink ? .ask(action) : .run(action))
     }
 
-    /// Where a screen a link asked for lands on this device: Backups and
-    /// Setup are the owner's, and Finances is only where this device may
+    /// Where a screen a link asked for lands on this device: Library, Backups
+    /// and Setup are the owner's, and Finances is only where this device may
     /// see the plan. Anything this device doesn't have is Status.
     static func landing(
         _ screen: DashboardViewModel.SidebarItem,
         isMember: Bool,
         canSeeFinances: Bool
     ) -> DashboardViewModel.SidebarItem {
-        if isMember, screen == .backups || screen == .setup { return .status(.all) }
+        if isMember, screen == .library || screen == .backups || screen == .setup { return .status(.all) }
         if screen == .finances, !canSeeFinances { return .status(.all) }
         return screen
     }

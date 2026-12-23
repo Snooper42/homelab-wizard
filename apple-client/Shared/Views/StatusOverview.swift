@@ -32,9 +32,9 @@ struct OverviewApps: Equatable {
         days = Self.days(watchdog, now: now, calendar: calendar)
     }
 
-    /// "22" over "running", or "21" over "of 22 running" when one isn't.
+    /// "22" over "running", or "21" over "of 22 running" when one isn't (one that runs but doesn't answer does).
     var figure: String { "\(running)" }
-    var unit: String { trouble.isEmpty ? "running" : "of \(counted) running" }
+    var unit: String { trouble.isEmpty || running >= counted ? "running" : "of \(counted) running" }
     var alert: Bool { !trouble.isEmpty }
 
     /// The one app that stopped or isn't well: named with its logo, and its buttons.
@@ -178,20 +178,21 @@ struct StatusCategory: Identifiable, Equatable {
     var stopped: [String] { apps.filter(\.needsAttention).map(\.name) }
     var running: Int { apps.filter(\.isRunning).count }
 
-    /// "Nginx Proxy Manager, AdGuard Home +2"; "Mealie stopped · Vikunja" when one stopped.
+    /// "Nginx Proxy Manager, AdGuard Home +2" when all is well. Else what needs a look, and only that, in the Apps card's
+    /// words: "Mealie stopped" ("+1" for an app that is fine read as two stopped).
     var line: String {
-        let stopped = self.stopped
-        if stopped.isEmpty, let summary { return summary }
+        let trouble = apps.filter(\.needsAttention)
+        if !trouble.isEmpty { return OverviewApps.troubleLine(trouble) }
+        if let summary { return summary }
         let names = apps.map(\.name)
-        let lead = stopped.isEmpty ? names : ["\(stopped.joined(separator: ", ")) stopped"] + names.filter { !stopped.contains($0) }
-        // Two while they fit on the row beside the logos, else one (web/src/status/CategoryPanel.tsx's lineFits).
-        let shown = lead.count > 1 && lead[0].count + lead[1].count <= 18 ? 2 : 1
-        return lead.prefix(shown).joined(separator: stopped.isEmpty ? ", " : " · ") + (lead.count > shown ? " +\(lead.count - shown)" : "")
+        // Two while they fit on the row beside the logos, else one.
+        let shown = names.count > 1 && names[0].count + names[1].count <= 18 ? 2 : 1
+        return names.prefix(shown).joined(separator: ", ") + (names.count > shown ? " +\(names.count - shown)" : "")
     }
 
     /// "4 running" when all of them run, "1 of 2 running" in amber when one doesn't.
     var pill: (words: String, fine: Bool) {
-        stopped.isEmpty ? ("\(running) running", true) : ("\(running) of \(apps.count) running", false)
+        stopped.isEmpty ? ("\(running) running", true) : (running < apps.count ? "\(running) of \(apps.count) running" : "\(running) running", false)
     }
 
     /// What VoiceOver says for its row: "Network, 4 running: Nginx Proxy Manager, AdGuard Home, …".
@@ -570,7 +571,7 @@ struct TileLine: Equatable {
             case "starting": return TileLine(tone: .warn, words: "Starting")
             default: break
             }
-            if let problem = a.notAnswering, !problem.isEmpty { return TileLine(tone: .bad, words: "Not answering: \(problem)") }
+            if !(a.notAnswering ?? "").isEmpty { return TileLine(tone: .bad, words: "Not answering") }
             if a.health == "native" { return TileLine(tone: .ok, words: "Running") }
             return TileLine(tone: .ok, words: a.startedAt.map { upFor($0, now: now) } ?? "Running")
         }

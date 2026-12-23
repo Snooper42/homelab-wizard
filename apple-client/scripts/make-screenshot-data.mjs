@@ -11,6 +11,7 @@ import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import vm from 'node:vm';
+import { deflateSync } from 'node:zlib';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..');
@@ -118,6 +119,37 @@ answers.SignInDetails = [
   { app: 'vikunja', key: 'VIKUNJA_PASSWORD', label: 'Vikunja: password', section: 'sign-in', saved: true },
   { app: 'vikunja', key: 'app:vikunja', label: 'Vikunja: its API key', section: 'paste', saved: false },
 ];
+// Library: its front page as the phone reads it, the newest, the films' list and a show's page, every cover a made-up
+// picture (a plain blend of two colours). The app takes PNG and JPEG only, never the preview's SVG.
+const crcs = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+const chunk = (type, body) => {
+  const all = Buffer.concat([Buffer.from(type), body]), size = Buffer.alloc(4), sum = Buffer.alloc(4);
+  size.writeUInt32BE(body.length);
+  sum.writeUInt32BE((all.reduce((c, b) => crcs[(c ^ b) & 255] ^ (c >>> 8), 0xffffffff) ^ 0xffffffff) >>> 0);
+  return Buffer.concat([size, all, sum]);
+};
+const hsl = (h, s, l) => [0, 8, 4].map((n) => { const k = (n + h / 30) % 12; return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); });
+function cover(kind, id) {
+  const tall = !['music', 'audiobooks', 'podcasts'].includes(kind), w = tall ? 40 : 60, h = 60;
+  const hue = ([...id].reduce((t, ch) => t + ch.charCodeAt(0), 0) * 47) % 360, from = hsl(hue, 0.45, 0.58), to = hsl((hue + 40) % 360, 0.5, 0.28);
+  const rows = Buffer.alloc((w * 3 + 1) * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let c = 0; c < 3; c++) {
+    const t = (x / w + y / h * 2) / 3;
+    rows[y * (w * 3 + 1) + 1 + x * 3 + c] = Math.round(from[c] + (to[c] - from[c]) * t);
+  }
+  const head = Buffer.alloc(13);
+  head.writeUInt32BE(w, 0); head.writeUInt32BE(h, 4); head[8] = 8; head[9] = 2;
+  return 'data:image/png;base64,' + Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', deflateSync(rows, { level: 9 })), chunk('IEND', Buffer.alloc(0))]).toString('base64');
+}
+const lib = await App.TidyUp();
+const plain = ({ kind, folder, found, size, notSetUp, hidden, shrinking }) => ({ kind, folder, found, size, notSetUp, hidden,
+  ...(shrinking ? { shrinking: { left: shrinking.left, on: shrinking.on.map(({ name, percent }) => ({ name, percent })) } } : {}) });
+answers.TidyUp = { libraries: lib.libraries.map((l) => plain({ ...l, found: l.found || l.kind === 'audiobooks', size: l.size || (l.kind === 'audiobooks' ? 64e9 : 0) })), games: plain(lib.games), podcastsFolder: plain(lib.podcastsFolder),
+  checks: [{ id: 'drive', ok: true }], drive: lib.drive, today: [{ id: '1', kind: 'movies', title: 'Heat (1995)' }, { id: '2', kind: 'music', title: 'OK Computer' }], needs: [] };
+answers.TidyNewest = (await App.TidyNewest()).map((n) => ({ ...n, art: cover(n.kind, n.item.id) }));
+answers.TidyItems = await App.TidyItems('movies', '', 'added', 0, 24, '');
+answers.TidyItemCovers = Object.fromEntries(answers.TidyItems.items.map((it) => [it.id, cover('movies', it.id)]));
+answers.TidyItem = { ...(await App.TidyItem('tv', 'Severance')), folder: '', art: cover('tv', 'Severance') };
 // What the computer answers (the contract the iPhone's tests read): every call, Phones and Setup with them.
 const contract = JSON.parse(readFileSync(join(root, 'apple-client', 'Tests', 'Resources', 'CompanionContract.json'), 'utf8'));
 

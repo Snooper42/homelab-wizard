@@ -17,6 +17,7 @@ struct SelectedAppFocus {
 /// Picks a screen in the window in front (Mac and iPad): set by the dashboard.
 struct ScreenChoice {
     let canSeeFinances: Bool
+    let hasLibrary: Bool
     let pick: @MainActor (DashboardViewModel.SidebarItem) -> Void
 }
 
@@ -63,8 +64,8 @@ struct FinancesCommands: Commands {
     }
 }
 
-/// ⌘2 to ⌘6 pick a screen, the same numbers as on the computer (Choose apps
-/// is its ⌘1 and Tidy Up its ⌘7, there only). In the View menu, as there.
+/// ⌘2 to ⌘7 pick a screen, the same numbers as on the computer (Choose apps
+/// is its ⌘1, there only). In the View menu, as there.
 struct ScreenCommands: Commands {
     @FocusedValue(\.screenChoice) private var choice
 
@@ -84,6 +85,8 @@ struct ScreenCommands: Commands {
             button(.settings)
             button(.finances)
                 .disabled(!(choice?.canSeeFinances ?? false))
+            button(.library)
+                .disabled(!(choice?.hasLibrary ?? false))
             Divider()
         }
     }
