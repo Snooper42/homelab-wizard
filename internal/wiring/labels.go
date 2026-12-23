@@ -67,13 +67,25 @@ func labelOf(rest string) string {
 }
 
 // signInSettings are the settings a failed or manual sign-in needs put right:
-// DroppedNeedle's own login, or the *arr apps' and SABnzbd's shared one.
+// DroppedNeedle's or ReadMeABook's own login, or the *arr apps' and SABnzbd's shared one.
 func signInSettings(l Link) []string {
 	if !strings.HasSuffix(l.Text, "signs in with the login in Sign-in details") {
 		return nil
 	}
 	if l.App == "droppedneedle" {
 		return []string{"DROPPEDNEEDLE_PASSWORD", "DROPPEDNEEDLE_USER"}
+	}
+	if l.App == "readmeabook" {
+		// Its sign-in sets it up whole, so it can also want another app's.
+		for _, k := range []string{"AUDIOBOOKSHELF_API_KEY", "QBITTORRENT_PASSWORD"} {
+			if strings.Contains(l.Detail, k) {
+				return []string{k}
+			}
+		}
+		if strings.Contains(l.Detail, "READMEABOOK_PASSWORD") {
+			return []string{"READMEABOOK_PASSWORD", "READMEABOOK_USER"}
+		}
+		return nil
 	}
 	return []string{"ARR_PASSWORD"}
 }

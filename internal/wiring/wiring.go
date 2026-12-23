@@ -107,11 +107,13 @@ type Wirer struct {
 	fixes   map[string]string // a step's one-click fix, by its text (Link.Fix)
 	// needleToken is DroppedNeedle's sign-in for the run (droppedneedle.go).
 	needleToken string
+	// bookToken is ReadMeABook's (readmeabook.go).
+	bookToken string
 }
 
 // Wireable are the apps wiring connects to each other (or explains how to
 // connect). Calibre-Web isn't one: its step takes a mail account, no other app.
-var Wireable = []string{"prowlarr", "sonarr", "radarr", "lidarr", "bazarr", "seerr", "qbittorrent", "sabnzbd", "flaresolverr", "decypharr", "droppedneedle"}
+var Wireable = []string{"prowlarr", "sonarr", "radarr", "lidarr", "bazarr", "seerr", "qbittorrent", "sabnzbd", "flaresolverr", "decypharr", "droppedneedle", "readmeabook"}
 
 // New is a Wirer for the catalog apps running among containers.
 func New(c *catalog.Catalog, containers []docker.Container, env map[string]string, home string) *Wirer {
@@ -341,6 +343,7 @@ func (w *Wirer) steps() []step {
 		out = append(out, step{seerrStep, w.seerrSetup})
 	}
 	out = append(out, w.needleSteps()...)
+	out = append(out, w.bookSteps()...)
 	if _, set, _ := calibre.MailFrom(w.Env); set && w.has(calibre.Service) {
 		out = append(out, step{w.name(calibre.Service) + " sends to Kindle from your mail account", w.kindleMail})
 	}
@@ -368,7 +371,7 @@ func (w *Wirer) Plan() []Link {
 
 // Apply makes each link, reporting each one as it finishes.
 func (w *Wirer) Apply(ctx context.Context, progress func(Link)) []Link {
-	w.keys, w.notUp, w.needleToken = map[string]string{}, map[string]error{}, ""
+	w.keys, w.notUp, w.needleToken, w.bookToken = map[string]string{}, map[string]error{}, "", ""
 	links := []Link{}
 	failedWith := map[string]string{} // each app's first failure, by app
 	for _, s := range w.steps() {
@@ -386,7 +389,7 @@ func (w *Wirer) Apply(ctx context.Context, progress func(Link)) []Link {
 		}
 		if l.State == "failed" {
 			// The same cause as an earlier link of its app, or the sign-in that link failed: blocked by it.
-			if first, ok := failedWith[l.App]; errors.Is(err, errNeedleNoSession) || ok && l.App != "" && first == l.Detail {
+			if first, ok := failedWith[l.App]; errors.Is(err, errNeedleNoSession) || errors.Is(err, errBookNoSession) || ok && l.App != "" && first == l.Detail {
 				l.Blocked = true
 			} else if l.App != "" {
 				failedWith[l.App] = l.Detail

@@ -92,6 +92,7 @@ Every app, where it lives, and how to reach it. The tables are generated from th
 | [Linkwarden](<../services/documents/Linkwarden.md>) | https://bookmarks.example.com | http://localhost:3060 | `./homelab install linkwarden` |
 | [Nextcloud](<../services/cloud and files/Nextcloud.md>) | https://cloud.example.com | http://localhost:8089 | `./homelab install nextcloud` |
 | [Paperless-AI](<../services/documents/Paperless-AI.md>) | https://docs-ai.example.com | http://localhost:8011 | `./homelab install paperless-ai` |
+| [ReadMeABook](<../services/media automation/ReadMeABook.md>) | https://readmeabook.example.com | http://localhost:3035 | `./homelab install readmeabook` |
 | [RomM](<../services/media/RomM.md>) | https://games.example.com | http://localhost:7676 | `./homelab install romm` |
 | [Tandoor](<../services/household/Tandoor.md>) | https://recipes.example.com | http://localhost:8093 | `./homelab install tandoor` |
 
@@ -133,6 +134,7 @@ Every app, where it lives, and how to reach it. The tables are generated from th
 | `nextcloud-redis` | `homelab_nextcloud` | `docker.io/valkey/valkey:9-alpine` |  |
 | `paperless-db` | `homelab_paperless` | `docker.io/library/postgres:18` | Daily dump |
 | `paperless-broker` | `homelab_paperless` | `docker.io/valkey/valkey:9-alpine` |  |
+| `readmeabook-db` | `homelab_readmeabook` | `docker.io/library/postgres:18` | Daily dump |
 | `romm-db` | `homelab_romm` | `docker.io/library/postgres:17` | Daily dump |
 | `tandoor-db` | `homelab_tandoor` | `docker.io/library/postgres:18` | Daily dump |
 

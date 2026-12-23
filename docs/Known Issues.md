@@ -117,6 +117,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0133 | The domain's certificate renewed with a new Cloudflare token, not yet tried against the real Cloudflare and Let's Encrypt | High | READY FOR MAC VERIFICATION |
 | ISSUE-0131 | Send a report from an iPad, and a click on Home's number, not yet tried against the real Mac's apps | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0128 | The Ask box, with a real key from Claude, OpenAI or Google, not yet tried on the Mac | Low | MERGED |
+| ISSUE-0129 | ReadMeABook, one request for an audiobook from its page to Audiobookshelf, not yet tried on the Mac | Low | MERGED |
 | ISSUE-0126 | A person's own Homelab on their phone, from the code to Finances locked with Face ID, not yet tried on a real iPhone | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0125 | Home's cards as links and Backups' one list of what was skipped, not yet seen with the real Mac's apps | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0124 | OrbStack stopped or stuck: the alert and the night's jobs, not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
@@ -1173,6 +1174,14 @@ A question typed in the small box beside the calculator is read by the company w
 **Verify on the Mac (MERGED; the steps come once a release has it):** copy a key, click the small star beside *Settings*, then **Paste key**. It should say who answers at the bottom right within a few seconds. Ask *How much did I spend this month?*: the figure should be the one Finances › Reports shows for *This month*.
 
 ---
+
+## ISSUE-0129: ReadMeABook, one request for an audiobook from its page to Audiobookshelf, not yet tried on the Mac
+
+**Status:** MERGED. ReadMeABook 1.4, qBittorrent and a PostgreSQL ran for real in the build's container, with a stand-in for Prowlarr and Audiobookshelf: one request was found, downloaded, copied into its own folder in downloads, and its download cleared away once the book was listed. Not yet: a real site, a real book, and Library filing it on the Mac.
+
+**To check:** install ReadMeABook from the Store, press **Connect apps**, open it, search for a book and press **Request**.
+
+**Shows:** Connect apps lists five links for ReadMeABook, each ticked. The book is in Audiobookshelf within about ten minutes of its download ending, and in ReadMeABook it says *Available*.
 
 ## ISSUE-0126: A person's own Homelab on their phone, from the code to Finances locked with Face ID, not yet tried on a real iPhone
 

@@ -667,6 +667,14 @@ export const homeAddSmokes = [
     const [b, s] = [await page.locator('#installBtn').boundingBox(), await page.locator('#statusStore').boundingBox()];
     if (Math.abs(b.x + b.width - s.x - s.width) > 1) throw new Error(`Install stops ${Math.round(s.x + s.width - b.x - b.width)}px short of the page's edge`);
   } },
+  { name: 'ReadMeABook installs without asking anything, and brings its database', screen: 'status', run: async (page) => {
+    await pick(page, 'readmeabook');
+    await page.waitForSelector('#installBtn:not([disabled])', { timeout: 5000 });
+    if (await page.locator('#inputs .fieldName').count()) throw new Error(`asks for: ${(await page.locator('#inputs .fieldName').allTextContents()).join(' | ')}`);
+    const said = await page.textContent('main');
+    if (!/Audiobookshelf/.test(said)) throw new Error("doesn't say it goes with Audiobookshelf");
+    if (/READMEABOOK_|readmeabook-db/.test(said)) throw new Error('a setting or its database named by its code');
+  } },
   { name: 'DroppedNeedle installs without asking anything', screen: 'status', run: async (page) => {
     await pick(page, 'droppedneedle');
     // It alone, nothing to fill in: Install by its name, the Plan card's "Installs 1 app" not shown (Dec 19).

@@ -207,6 +207,8 @@ Each app's port on this machine is a variable named `<APP>_PORT` (for example `V
 | `SLSKD_USER`, `SLSKD_PASSWORD` | `admin`, made at install. slskd's page sign-in |
 | `SLSKD_API_KEY` | Secret, made at install. The key DroppedNeedle asks slskd with |
 | `DROPPEDNEEDLE_USER`, `DROPPEDNEEDLE_PASSWORD` | `admin`, made at install. DroppedNeedle's admin; Connect apps makes the account |
+| `READMEABOOK_USER`, `READMEABOOK_PASSWORD` | `admin`, made at install. ReadMeABook's admin; Connect apps makes the account |
+| `READMEABOOK_DB_PASSWORD`, `READMEABOOK_DB_VERSION` | Made at install, `18`. ReadMeABook's own PostgreSQL |
 
 ## Adding a variable
 

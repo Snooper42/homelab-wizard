@@ -145,6 +145,42 @@ func TestInboxTorrentHolds(t *testing.T) {
 	}
 }
 
+// TestInboxLeavesReadMeABookItsDownloads: qBittorrent's folder for
+// ReadMeABook waits for it while its container is there, running or not; the
+// folder it copies finished books into never does.
+func TestInboxLeavesReadMeABookItsDownloads(t *testing.T) {
+	root, _ := clitest.RepoCopy(t)
+	h, err := newCmd(&ui.UI{Out: &bytes.Buffer{}}, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	env := map[string]string{"DOWNLOADS_ROOT": "/Volumes/Big/downloads"}
+	for _, running := range []bool{true, false} {
+		clitest.FakeDocker(t, []docker.FakeContainer{{Name: "homelab_readmeabook-readmeabook-1", Image: "x", Running: running, Project: "homelab_readmeabook", Service: "readmeabook"}})
+		if err := h.inboxTorrents(context.Background(), env); err != nil {
+			t.Fatal(err)
+		}
+		data, err := os.ReadFile(media.TorrentsPath(root))
+		var got torrentHolds
+		if err != nil || json.Unmarshal(data, &got) != nil || len(got.Held) != 1 || got.Held[0].Path != filepath.FromSlash("/Volumes/Big/downloads/readmeabook-downloads") {
+			t.Fatalf("running %v: held %s (%v)", running, data, err)
+		}
+	}
+	folders := media.AppFolders(env, "/home/me")
+	for _, n := range []string{wiring.BookInbox, wiring.BookRaw} {
+		if !slices.Contains(folders, filepath.FromSlash("/Volumes/Big/downloads/"+n)) {
+			t.Errorf("%s isn't one of the apps' own folders: %v", n, folders)
+		}
+	}
+	clitest.FakeDocker(t, nil)
+	if err := h.inboxTorrents(context.Background(), env); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(media.TorrentsPath(root)); !os.IsNotExist(err) {
+		t.Fatalf("not installed: something is still held (%v)", err)
+	}
+}
+
 // TestInboxLeavesSlskdToDroppedNeedle: with DroppedNeedle's container there,
 // stopped or running, the inbox holds slskd's folder for it; without it,
 // slskd's downloads are the inbox's as before (the owner, Dec 18).
