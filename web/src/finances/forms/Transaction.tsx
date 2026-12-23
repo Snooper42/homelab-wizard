@@ -203,6 +203,10 @@ export function TransactionForm(props: EditProps) {
   // As one is typed, the few typed before that it could be, those gone to most first. They go a moment after the field
   // is left: gone at once, what was pressed next would move from under the finger.
   const [typing, setTyping] = useState(false);
+  const leave = useRef(0);
+  // Back in the field before then, it stays: the last leaving is called off.
+  const stay = () => window.clearTimeout(leave.current);
+  useEffect(() => stay, []);
   const alike = typing ? matching(payee, knownPlaces(ledger), 4) : [];
   const amountBox = useRef<HTMLDivElement>(null);
   const goTo = (who: string) => { typePayee(who); amountBox.current?.querySelector<HTMLInputElement>('.moneyfield input')?.focus(); };
@@ -287,7 +291,7 @@ export function TransactionForm(props: EditProps) {
       <div class="formhead">{img && way !== 'move' ? <Mark brand={logo && logo !== 'none' ? logo : payeeBrand(undefined, payee)} name={payee || '?'} img={img} size="lg" /> : <TxMark t={{ id: '', date, account, amount: 0, payee, institution: logo || undefined, category, to: way === 'move' ? to || 'x' : undefined }} categories={props.categories} size="lg" />}<h2 id="finSheetTitle">{t ? (t.payee || 'Transfer') : 'Add a transaction'}</h2></div>
       <div class="kindswap"><Segmented label="What it was" value={way} pick={turn} options={[['out', 'Money out'], ['in', 'Money in'], ['move', 'Transfer']]} /></div>
       <div class="formgrid" ref={amountBox}>
-        <Field label={way === 'in' ? 'From' : way === 'move' ? 'What for (optional)' : 'Paid to'}><input value={payee} onInput={input((s) => { setTyping(true); typePayee(s); })} onBlur={() => window.setTimeout(() => { setNamed1(true); setTyping(false); }, 200)} autoFocus={!from} autocomplete="off" aria-label={way === 'in' ? 'From' : way === 'move' ? 'What for' : 'Paid to'} placeholder={way === 'in' ? 'Alex\'s paycheck' : way === 'move' ? 'Emergency fund' : 'Costco'} /></Field>
+        <Field label={way === 'in' ? 'From' : way === 'move' ? 'What for (optional)' : 'Paid to'}><input value={payee} onInput={input((s) => { stay(); setTyping(true); typePayee(s); })} onFocus={stay} onBlur={() => { stay(); leave.current = window.setTimeout(() => { setNamed1(true); setTyping(false); }, 200); }} autoFocus={!from} autocomplete="off" aria-label={way === 'in' ? 'From' : way === 'move' ? 'What for' : 'Paid to'} placeholder={way === 'in' ? 'Alex\'s paycheck' : way === 'move' ? 'Emergency fund' : 'Costco'} /></Field>
         <MoneyField label="Amount" value={amount} set={setAmount} focus={!!draft} sign={(() => { const c = accounts.find((q) => q.id === account)?.currency; return c ? signOf(c) : undefined; })()} />
         {!more && <p class="wide fx-quickline">
           {way !== 'move' && !!(payee.trim() || category.trim()) && <CategoryPick category={category.trim()} options={named.filter((n) => !!props.categories?.find((c) => c.name === n)?.income === (way === 'in'))} categories={props.categories} label="Category" pick={pickCategory} />}
