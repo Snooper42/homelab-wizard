@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { wireEscape } from './escapeKey';
+import { fromFront, toFront } from './topLayer';
 
 const field = 'input:not([disabled]):not([type=hidden]):not([type=checkbox]):not([type=file]):not([hidden]), select:not([disabled]), textarea:not([disabled])';
 const openSheets = () => [...document.querySelectorAll<HTMLElement>('.panel.sheet:not([hidden])')];
@@ -79,6 +80,7 @@ export function Sheet({ id, titleId, onClose, x, children }: { id: string; title
       if (shown === !panel.hidden) return;
       shown = !panel.hidden;
       document.documentElement.classList.toggle('sheet-open', openSheets().length > 0);
+      if (panel.hidden) fromFront(panel); else toFront(panel);
       if (!panel.hidden) {
         const first = () => panel.querySelector<HTMLElement>(field) || panel.querySelector<HTMLElement>('button:not([disabled], .sheetx)') || panel;
         if (!panel.contains(document.activeElement)) {

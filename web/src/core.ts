@@ -1,6 +1,7 @@
 // What every part of the frontend uses: the Go methods, finding elements,
 // saying an error, and which system this is.
 
+import { toFront } from './parts/topLayer';
 import { mirrorApp, mirrored } from './mirror';
 
 export const go = () => (mirrored() ? mirrorApp(window.go.main.App) : window.go.main.App);
@@ -33,6 +34,7 @@ export function showError(e) {
   const el = $('error');
   $('errorText').textContent = String((e && e.message) || e);
   el.hidden = false;
+  toFront(el);
   hideErrorIn(errorShown);
 }
 

@@ -4,6 +4,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { finances, ledger, ledgerMonths, reviewLedger, financesPending } from '../fixtures/finances.mjs';
 import { finAdd, finCardPage, finMore, finTab } from '../fixtures/steps-finances.mjs';
+import { tidyTab } from '../fixtures/steps-library.mjs';
 
 export const financesTransactionsSmokes = [
   // Found by a whole year, by any dates, and by an amount and more; the found ones tagged at once, with Undo.
@@ -1039,6 +1040,41 @@ export const financesTransactionsSmokes = [
     if (r.l < 20 || Math.abs(r.l - r.r) > 2 || r.b < 8 || r.w > 722 * zoom) throw new Error(JSON.stringify(r));
   } })),
   // Escape by whichever name the browser gives it, ⌘. , the ✕, and a tap on the dimmed page; what was typed is asked about first.
+  // Safari keeps layout containment on every query container, which stacks each on its own: the sheet was drawn under its own
+  // dimmed screen there, and the tab bar over its buttons (the owner's iPhone, Dec 23). Chromium does the same once told to.
+  ...[['finances', 'Finances', async (page) => { await page.click('#finRoot .toolbar .fx-primary', { timeout: 10000 }); return '#finSheet'; }],
+    ['tidy', 'Library', async (page) => { await tidyTab(page, 'Movies'); await page.click('#tidy .tidytable .tidytr:has-text("Heat") [role=cell]:last-child', { timeout: 10000 }); return '#tidyItem'; }]].map(([screen, where, opens]) => ({ name: `The phone: a pop-up is in front of its dimmed screen and the tab bar, in Safari too, ${where}`, screen, phone: ['companion', 'finances', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 640 });
+    await page.waitForTimeout(300);
+    await page.evaluate(() => { for (const e of document.querySelectorAll('*')) if (getComputedStyle(e).containerType !== 'normal') e.style.contain = 'layout'; });
+    const sheet = await opens(page);
+    await page.waitForSelector(`${sheet}:not([hidden])`, { timeout: 5000 });
+    await page.waitForTimeout(300);
+    const found = await page.evaluate((q) => {
+      const s = document.querySelector(q), r = s.getBoundingClientRect(), out = [];
+      if (!s.matches(':popover-open')) out.push('not in the top layer');
+      if (r.top < 0 || r.bottom > innerHeight || r.left < 0 || r.right > innerWidth) out.push(`it leaves the screen (${[r.left, r.top, r.right, r.bottom].map(Math.round)})`);
+      for (const b of [...s.querySelectorAll('button')].filter((e) => e.checkVisibility())) {
+        const c = b.getBoundingClientRect(), x = c.left + c.width / 2, y = c.top + c.height / 2;
+        if (y > r.top && y < r.bottom && !s.contains(document.elementFromPoint(x, y))) out.push(`something is over ${b.textContent || b.getAttribute('aria-label')}`);
+      }
+      // Its own colours and edge, not the browser's for a popover.
+      const c = getComputedStyle(s);
+      if (c.color !== getComputedStyle(document.body).color) out.push(`its text is ${c.color}`);
+      if (c.borderTopWidth !== '1px' || c.marginTop !== '0px') out.push(`its edge is ${c.borderTopWidth}, its margin ${c.marginTop}`);
+      return out;
+    }, sheet);
+    if (found.length) throw new Error(found.join('; '));
+    // The dimmed screen is behind it: as bright with it as without.
+    const at = await page.locator(sheet).boundingBox();
+    const shot = async () => (await page.screenshot({ animations: 'disabled', caret: 'hide', clip: { x: at.x + 20, y: at.y + 20, width: at.width - 40, height: at.height - 40 } })).toString('base64');
+    const lit = await shot();
+    await page.addStyleTag({ content: 'html.sheet-open body::after { display:none !important; }' });
+    if (await shot() !== lit) throw new Error('the dimmed screen is over it');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector(sheet, { state: 'hidden', timeout: 3000 });
+    if (await page.$(`${sheet}:popover-open`)) throw new Error('closed, it stays in the top layer');
+  } })),
   { name: 'Finances: a form closes by Escape as an iPad says it, by ✕, and by a tap outside', screen: 'finances', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
     await page.setViewportSize({ width: 1180, height: 820 });
     await finTab(page, 'Transactions', { timeout: 5000 });

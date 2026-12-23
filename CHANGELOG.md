@@ -55,11 +55,16 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Warned weeks before a disk fills:** the watchdog keeps each disk's free space once a day, and when one is filling fast enough to be full within two weeks, an alert says which, how fast, and about when, before a full disk can stop the apps or damage their databases.
 - **Gold Tier apps:** `homelab apps` marks the household's core apps (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, Seerr, Sonarr, Radarr, Prowlarr, AdGuard Home, Tailscale, Duplicati) as *gold* and every other as *experimental*, and `homelab apps --gold` lists only the core; `--json` gives each app's `tier`. Nothing is removed.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **Library: a show's page is its seasons,** folded, each episode by number and name, the missing ones in their places. No more file names or "211 bytes".
+- **Finances on a phone scrolls far less:** the Dashboard, Net worth and Reports are in parts, one at a time. Point at or touch part of a chart and it lights up with its row, the rest faded.
+- **Finances: Safe to spend.** One line at the top says what you can spend today, after bills, savings, your cushion and what's on your cards, and what that is a day until payday. Tap it to see how it adds up.
 - **Finances: check an account against your bank.** Type the balance your bank shows, and if it's off the app says why (a charge in twice, swapped digits, one still on its way, one on the wrong account) with a button that puts it right. On a phone, Update balances is half as long.
 - **Finances: a forecast on Paychecks.** What every account holds after each paycheck, or at each month's end, a year ahead. Try a raise, a bill, a one-off or saving more and see each figure move, then keep it or clear it. Each part is a tab of its own, so a phone scrolls far less.
 - **Finances: smaller, tidier forms.** Adding or editing anything is a narrow card with a detail to a line; splitting, receipts, taxes and logos open when you want them.
 - Finances: drag a Dashboard card from anywhere on it and the others make room; pull its side to resize it; Undo while arranging (ISSUE-0233).
+- **Replaced albums stay replaced:** Library no longer files what Lidarr, Sonarr and Radarr put in their recycling bin (`recycle` in downloads) back into your libraries.
 - In a browser and on an iPad, every pop-up is in the middle and whole, whatever the text size, and closes with Esc or a tap outside it; Finances' have a ✕.
+- On an iPhone, a pop-up is bright and in front: it was drawn under its own dimmed page, and the tab bar covered its buttons.
 - **Finances, on the phone: a transaction added away from home waits, and saves by itself.** With the homelab out of reach, what you add stays on the phone and goes in once, when home answers. (ISSUE-0232)
 Finances: picking a kind of payment no longer moves the page, and the Dashboard, Bills & paychecks, Paychecks and Reports leave no empty space between their cards.
 - **Adding a transaction takes fewer taps:** pick the card, the day or a transfer's accounts in place, and the places you go most are one tap.
