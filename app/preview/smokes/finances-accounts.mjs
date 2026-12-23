@@ -215,6 +215,11 @@ export const financesAccountsSmokes = [
     if (await acct.locator('button:text-is("Edit"), button:text-is("Update balance")').count()) throw new Error('a view-only phone can change it');
     if (!(await acct.locator('.fx-acctlatest li').count())) throw new Error('no latest transactions');
   } },
+  { name: 'The phone: Accounts is the list, with no sideways table under it', screen: 'finances', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    await page.waitForSelector('#finRoot .fx-accounts', { timeout: 5000 });
+    if (await page.$('#finRoot .finpost')) throw new Error('the paycheck-by-paycheck table is still there; the Forecast has it');
+  } },
   // An account kept in euros, at $1.10: Update balances asks for it in euros, Net worth shows both, and the rate is kept in
   // Pay › Paydays and money (one of nothing or less refused); with no such account there is no rate to set.
   { name: 'Finances: an account in euros in Update balances, Net worth, and the rates', screen: 'finances', mock: {
