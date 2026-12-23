@@ -193,6 +193,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0262 | A narrow window squeezed the calendar, holdings and money flow | Medium | MERGED |
 | ISSUE-0263 | The forecast's card ran its date into the amount | Low | MERGED |
 | ISSUE-0264 | A new credit card offered banks only, not stores | Medium | MERGED |
+| ISSUE-0265 | Going back landed on Overview, and the browser's lists covered text fields | Medium | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -901,6 +902,19 @@ In Terminal, the look alone: `homelab media music cleanup`. It ends with what it
 **On the Mac:** Finances › Net worth › Add an account › *Credit card*. Search *BestBuy*, then *JC Penny*, and pick one: its logo and name fill in. Cancel when done.
 
 **Receipt:** `ISSUE-0264: Best Buy found: yes/no; JCPenney found: yes/no`
+
+## ISSUE-0265: Going back landed on Overview, and the browser's lists covered text fields
+
+On an iPad, going back (a swipe, or the browser's Back) opened Overview after a wait, not the page before. Safari also put its own list of past entries over a text field, and Settings and the calculator in the sidebar weren't in line.
+
+**Fix:** each step back opens the page it was, account pages among them. The app's text fields ask the browser for no suggestions; its own matches still show. The calculator's button stands level with Settings.
+
+**Check on a Mac** (and an iPad, in Safari; the tests run in Chromium):
+
+1. *Finances › Accounts*, open an account, open *Reports*, then swipe back twice. Expect the account, then *Accounts*.
+2. *Add a transaction*, then tap *Paid to*. Expect no list from the browser over the form.
+
+**Receipt:** `ISSUE-0265: back opens the page before: yes/no; nothing pops up over a field: yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 
