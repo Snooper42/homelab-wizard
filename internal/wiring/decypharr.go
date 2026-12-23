@@ -16,6 +16,12 @@ package wiring
 // lays what is sent over its settings; arrs and app_url apply without a
 // restart. A new app_url rewrites every link file, so it is sent only when
 // it differs.
+//
+// Lidarr's grabs are real songs instead: Navidrome reads music from the
+// drive and can't play a link. Lidarr asks for its downloads in order
+// (Sequential Order), which Decypharr takes, for that grab alone, to mean
+// download it (pkg/server/qbit, v2.7), whatever its own default. They land
+// in downloads/music, where qBittorrent's albums do, and Library files both.
 
 import (
 	"context"
@@ -25,6 +31,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -37,10 +44,19 @@ import (
 var decypharrCategory = map[string]struct{ field, value string }{
 	"sonarr": {"tvCategory", "sonarr"},
 	"radarr": {"movieCategory", "radarr"},
+	"lidarr": {"musicCategory", DecypharrMusic},
 }
 
-// decypharrApps are the apps that send Decypharr their grabs.
-var decypharrApps = []string{"sonarr", "radarr"}
+// DecypharrMusic is Decypharr's folder in downloads for Lidarr's albums:
+// qBittorrent's own for Lidarr, which the inbox files.
+const DecypharrMusic = "music"
+
+// decypharrApps are the apps that send Decypharr their grabs; linkApps are
+// those that get link files for them.
+var (
+	decypharrApps = []string{"sonarr", "radarr", "lidarr"}
+	linkApps      = []string{"sonarr", "radarr"}
+)
 
 // isDecypharr is Decypharr's entry among an app's download clients: a
 // QBittorrent client at Decypharr, or one named for it (added by hand).
@@ -77,7 +93,7 @@ func (w *Wirer) decypharrSteps() []step {
 			}})
 		}
 	}
-	for _, id := range decypharrApps {
+	for _, id := range linkApps {
 		id := id
 		if w.has(id) {
 			out = append(out, step{w.name(id) + " keeps a link fetched again wanted", func(ctx context.Context) (string, string, error) {
@@ -274,26 +290,32 @@ func (w *Wirer) decypharrClient(ctx context.Context, id string) (string, string,
 		return w.decypharrManual(err)
 	}
 	w.decypharrFolder(id)
-	cat := decypharrCategory[id]
+	cat, asLinks := decypharrCategory[id], slices.Contains(linkApps, id)
 	want := map[string]any{"host": "decypharr", "port": decypharrconf.Port, "username": w.Apps[id].Internal, "password": key, cat.field: cat.value}
+	if !asLinks {
+		want["sequentialOrder"] = true
+	}
 	state, detail, err := w.ensureWhere(ctx, id, key, "downloadclient", isDecypharr, want, func() (resource, error) {
 		r, err := w.fromSchema(ctx, id, key, "downloadclient", "QBittorrent", want)
 		if err == nil {
 			r["name"], r["enable"], r["priority"] = "Decypharr", true, float64(1)
-			r["removeCompletedDownloads"] = false
+			if asLinks {
+				r["removeCompletedDownloads"] = false
+			}
 		}
 		return r, err
 	})
 	if err != nil {
 		return "", "", err
 	}
-	kept, err := w.decypharrKeepsGrabs(ctx, id, key)
-	if err != nil {
-		return "", "", err
-	}
-	mapped, err := w.linkFolderMapping(ctx, id, key)
-	if err != nil {
-		return "", "", err
+	var kept, mapped bool
+	if asLinks {
+		if kept, err = w.decypharrKeepsGrabs(ctx, id, key); err != nil {
+			return "", "", err
+		}
+		if mapped, err = w.linkFolderMapping(ctx, id, key); err != nil {
+			return "", "", err
+		}
 	}
 	second, err := w.qbitSecond(ctx, id, key)
 	if err != nil {

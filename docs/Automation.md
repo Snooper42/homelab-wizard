@@ -70,7 +70,7 @@ The background agent runs `./homelab update --all` at 4 AM (`WATCHTOWER_SCHEDULE
 | [Open WebUI](<../services/documents/Open WebUI.md>) | `ghcr.io/open-webui/open-webui:main` |
 | [Changedetection.io](<../services/documents/Changedetection.io.md>) | `ghcr.io/dgtlmoon/changedetection.io:latest` |
 | [Memos](<../services/documents/Memos.md>) | `neosmemo/memos:stable` |
-| [Kiwix](<../services/documents/Kiwix.md>) | `ghcr.io/kiwix/kiwix-serve:latest` |
+| [Kiwix](<../services/documents/Kiwix.md>) | `ghcr.io/kiwix/kiwix-serve:3.8.2` |
 | [Wallos](<../services/finance/Wallos.md>) | `bellamy/wallos:latest` |
 | [Actual Budget](<../services/finance/Actual Budget.md>) | `actualbudget/actual-server:latest` |
 | [Navidrome](<../services/media/Navidrome.md>) | `deluan/navidrome:latest` |

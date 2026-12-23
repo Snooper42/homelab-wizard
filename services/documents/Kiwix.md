@@ -10,7 +10,7 @@ Wikipedia and other reference libraries, readable offline.
 | | |
 |---|---|
 | Service | `kiwix` in `compose/documents.yaml` (project `homelab_documents`) |
-| Image | `ghcr.io/kiwix/kiwix-serve:latest` |
+| Image | `ghcr.io/kiwix/kiwix-serve:3.8.2` |
 | Category | Documents |
 | Starts with `./homelab up` | No: optional, `./homelab install kiwix` |
 | Address | https://kiwix.example.com (LAN, through Nginx Proxy Manager) |

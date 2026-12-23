@@ -365,7 +365,7 @@ Over 70 apps in nine categories: the baseline ones start with the homelab, the r
 | [SABnzbd](<services/media automation/SABnzbd.md>) | Usenet downloader, preferred over torrents; it has no network except the ProtonVPN tunnel | Optional: `./homelab install sabnzbd` | https://sabnzbd.example.com |  |
 | [DroppedNeedle](<services/media automation/DroppedNeedle.md>) | Music requests and discovery | Optional: `./homelab install droppedneedle` | https://droppedneedle.example.com |  |
 | [slskd](<services/media automation/slskd.md>) | Music from Soulseek; it has no network except the ProtonVPN tunnel | Optional: `./homelab install slskd` | https://slskd.example.com |  |
-| [Decypharr](<services/media automation/Decypharr.md>) | Films and shows from TorBox, without filling the drive | Optional: `./homelab install decypharr` | https://decypharr.example.com |  |
+| [Decypharr](<services/media automation/Decypharr.md>) | Films, shows, and music from TorBox | Optional: `./homelab install decypharr` | https://decypharr.example.com |  |
 | [Gluetun](<services/media automation/Gluetun.md>) | ProtonVPN tunnel that qBittorrent's, SABnzbd's and slskd's traffic is forced through | Optional: `./homelab install gluetun` |  |  |
 
 ### Household

@@ -82,7 +82,7 @@ func First(appURL string) ([]byte, error) {
 		UseAuth: true,
 		Debrids: []debrid{{Name: "torbox", Provider: "torbox", DownloadUncached: true}},
 		Folder:  "/downloads",
-		Cats:    []string{"sonarr", "radarr"},
+		Cats:    []string{"sonarr", "radarr", "music"},
 		Action:  "none",
 		Naming:  FolderNaming,
 		Strm:    strm{Enabled: true, Path: StrmDir},

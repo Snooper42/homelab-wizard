@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/decypharrconf"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/media"
 	"github.com/Snooper42/homelab-wizard/internal/wiring"
@@ -115,11 +116,11 @@ func needleHolds(env map[string]string, root, home string) []torrentHold {
 
 // writeTorrentHolds writes what the inbox waits for where it reads it: what
 // qBittorrent (running, qbit) still has in hand, and slskd's and SABnzbd's
-// folders for DroppedNeedle while it is installed. With neither, nothing is held, and the file
-// goes.
-func writeTorrentHolds(ctx context.Context, root string, env map[string]string, home string, qbit *wiring.App, needle bool) error {
+// folders for DroppedNeedle while it is installed, and more (Decypharr's
+// albums). With none of them, nothing is held, and the file goes.
+func writeTorrentHolds(ctx context.Context, root string, env map[string]string, home string, qbit *wiring.App, needle bool, more ...torrentHold) error {
 	p := media.TorrentsPath(root)
-	if qbit == nil && !needle {
+	if qbit == nil && !needle && len(more) == 0 {
 		if err := os.Remove(p); err != nil && !os.IsNotExist(err) {
 			return err
 		}
@@ -132,6 +133,7 @@ func writeTorrentHolds(ctx context.Context, root string, env map[string]string, 
 	if needle {
 		holds.Held = append(holds.Held, needleHolds(env, root, home)...)
 	}
+	holds.Held = append(holds.Held, more...)
 	data, err := json.Marshal(holds)
 	if err != nil {
 		return err
@@ -145,21 +147,55 @@ func writeTorrentHolds(ctx context.Context, root string, env map[string]string, 
 // inboxTorrents is writeTorrentHolds with qBittorrent and DroppedNeedle as
 // Docker sees them now: DroppedNeedle counts while its container exists,
 // running or not, as a stopped one still takes slskd's downloads once it
-// starts. Docker unread: as if neither were there (the inbox then files as
-// before, on what the files themselves say).
+// starts. Decypharr's albums count while it and Lidarr are installed. Docker
+// unread: as if neither were there (the inbox then files on what the files
+// themselves say), but for Decypharr's music, whose files say nothing: cut
+// off with Docker, half a song has its final name. It waits wherever both
+// have settings here.
 func (h *Cmd) inboxTorrents(ctx context.Context, env map[string]string) error {
 	var qbit *wiring.App
 	needle := false
+	var more []torrentHold
+	read := false
 	if client, err := h.Docker(ctx); err == nil {
 		if containers, err := client.Containers(ctx); err == nil {
+			read = true
 			report := detect.Analyze(h.Catalog, containers)
 			running := func(id string) bool { st, _ := report.State(id); return st == detect.Running }
-			if a, ok := wiring.AppsFrom(h.Catalog, running, h.EnvMap(), HomeDir())["qbittorrent"]; ok {
+			apps := wiring.AppsFrom(h.Catalog, running, h.EnvMap(), HomeDir())
+			if a, ok := apps["qbittorrent"]; ok {
 				qbit = &a
 			}
-			st, _ := report.State("droppedneedle")
-			needle = st != detect.NotInstalled
+			installed := func(id string) bool { st, _ := report.State(id); return st != detect.NotInstalled }
+			if installed("decypharr") && installed("lidarr") {
+				var dx *wiring.App
+				if a, ok := apps["decypharr"]; ok {
+					dx = &a
+				}
+				more = decypharrHolds(ctx, dx, env, h.Root, HomeDir())
+			}
+			needle = installed("droppedneedle")
 		}
 	}
-	return writeTorrentHolds(ctx, h.Root, env, HomeDir(), qbit, needle)
+	if !read && h.decypharrHadMusic() {
+		more = decypharrHolds(ctx, nil, env, h.Root, HomeDir())
+	}
+	return writeTorrentHolds(ctx, h.Root, env, HomeDir(), qbit, needle, more...)
+}
+
+// decypharrHadMusic is whether Decypharr and Lidarr have run here, by the
+// settings each keeps in its own folder: all there is to go on while Docker
+// can't be read.
+func (h *Cmd) decypharrHadMusic() bool {
+	apps := wiring.AppsFrom(h.Catalog, func(string) bool { return true }, h.EnvMap(), HomeDir())
+	for id, file := range map[string]string{"decypharr": decypharrconf.Path, "lidarr": "config.xml"} {
+		dir := apps[id].ConfigDir
+		if dir == "" {
+			return false
+		}
+		if _, err := os.Stat(filepath.Join(dir, file)); err != nil {
+			return false
+		}
+	}
+	return true
 }

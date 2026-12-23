@@ -451,3 +451,88 @@ func TestDecypharrTokenFromItsOwnAuthFile(t *testing.T) {
 		t.Fatalf("clients: %+v", sonarr["downloadclient"])
 	}
 }
+
+// Lidarr gets real songs, not links: its grabs ask Decypharr to download
+// (Sequential Order), into the folder qBittorrent's albums land in. No path
+// mapping, no link settings, and qBittorrent second. Sonarr's grabs still
+// ask for links. A second run changes nothing.
+func TestLidarrGetsRealSongsFromDecypharr(t *testing.T) {
+	fields := func(cat string) resource {
+		return template("QBittorrent", "host", "port", "username", "password", cat, "sequentialOrder")
+	}
+	sonarrURL, sonarr := fakeArr(t, "skey", map[string][]resource{"downloadclient": {fields("tvCategory")}})
+	tmpl := fields("musicCategory")
+	tmpl["removeCompletedDownloads"] = true
+	lidarrURL, lidarr := fakeArr(t, "lkey", map[string][]resource{"downloadclient": {tmpl}})
+	qb := fields("musicCategory")
+	qb["id"], qb["name"], qb["priority"] = float64(1), "qBittorrent", float64(1)
+	setFieldOf(qb, "host", "gluetun")
+	lidarr["downloadclient"] = append(lidarr["downloadclient"], qb)
+
+	cfg := map[string]any{"arrs": []any{}}
+	dxURL, posts, mu := fakeDecypharr(t, "dtoken", cfg)
+	downloads := t.TempDir()
+	w := &Wirer{
+		Apps: map[string]App{
+			"sonarr":    {ID: "sonarr", Name: "Sonarr", URL: sonarrURL, Internal: "http://sonarr:8989", ConfigDir: configDir(t, "skey")},
+			"lidarr":    {ID: "lidarr", Name: "Lidarr", URL: lidarrURL, Internal: "http://lidarr:8686", ConfigDir: configDir(t, "lkey")},
+			"decypharr": {ID: "decypharr", Name: "Decypharr", URL: dxURL, Internal: "http://decypharr:8282"},
+		},
+		Env:  map[string]string{"DECYPHARR_API_TOKEN": "dtoken", "DOWNLOADS_ROOT": downloads},
+		Wait: time.Second,
+	}
+	got := linkStates(w.Apply(context.Background(), nil))
+	if l := got["Decypharr is the first download client for Lidarr"]; l.State != "done" || l.Detail != "qBittorrent second" {
+		t.Fatalf("lidarr: %+v", l)
+	}
+	if _, ok := got["Lidarr keeps a link fetched again wanted"]; ok {
+		t.Fatal("Lidarr has no links to fetch again")
+	}
+	client := func(list []resource) resource {
+		for _, r := range list {
+			if r["name"] == "Decypharr" {
+				return r
+			}
+		}
+		return nil
+	}
+	dx := client(lidarr["downloadclient"])
+	if dx == nil || field(dx, "musicCategory") != "music" || field(dx, "sequentialOrder") != true || field(dx, "username") != "http://lidarr:8686" ||
+		field(dx, "password") != "lkey" || dx["priority"] != float64(1) || dx["removeCompletedDownloads"] != true {
+		t.Fatalf("Decypharr in Lidarr: %+v", dx)
+	}
+	if s := client(sonarr["downloadclient"]); s == nil || field(s, "sequentialOrder") == true || s["removeCompletedDownloads"] != false {
+		t.Fatalf("Sonarr's grabs would fill the drive: %+v", s)
+	}
+	if len(lidarr["remotepathmapping"]) != 0 {
+		t.Fatalf("Lidarr's albums are where Decypharr says: %+v", lidarr["remotepathmapping"])
+	}
+	mu.Lock()
+	if a := arrEntry(cfg, "music"); a == nil || a["host"] != "http://lidarr:8686" || a["token"] != "lkey" || a["download_uncached"] != true {
+		t.Fatalf("Lidarr in Decypharr: %+v", a)
+	}
+	before := posts["arrs"]
+	mu.Unlock()
+	if fi, err := os.Stat(filepath.Join(downloads, "music")); err != nil || !fi.IsDir() {
+		t.Fatalf("the music downloads folder: %v", err)
+	}
+	for _, l := range w.Apply(context.Background(), nil) {
+		if strings.Contains(l.Text, "Decypharr") && l.State != "already" {
+			t.Fatalf("second run: %+v", l)
+		}
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if posts["arrs"] != before {
+		t.Fatal("second run sent Decypharr's apps again")
+	}
+
+	// Set back by hand to links, which Navidrome can't play: corrected.
+	setFieldOf(dx, "sequentialOrder", false)
+	mu.Unlock()
+	l := linkStates(w.Apply(context.Background(), nil))["Decypharr is the first download client for Lidarr"]
+	mu.Lock()
+	if l.State != "done" || !strings.Contains(l.Detail, "sequentialOrder") {
+		t.Fatalf("not corrected: %+v", l)
+	}
+}

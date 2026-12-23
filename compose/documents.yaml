@@ -126,7 +126,8 @@ services:
 
   kiwix:
     <<: *service
-    image: ghcr.io/kiwix/kiwix-serve:latest
+    # 4.0.0 (Dec 22, 2026) only restarts, set up like this: 3.8 until the nightly's real Docker run passes on it.
+    image: ghcr.io/kiwix/kiwix-serve:3.8.2
     profiles: [optional]
     # Every .zim file in the folder joins the library each time it starts
     # (homelab restart kiwix after adding one); kiwix-serve also follows
