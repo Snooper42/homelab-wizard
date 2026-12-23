@@ -110,6 +110,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0096 | A long trackpad swipe back not yet tried on the real Mac's trackpad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0098 | Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0099 | The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0123 | An export without passwords, tokens and keys, not yet read over with the real apps' tables | Medium | MERGED |
 | ISSUE-0121 | Watching a container that isn't the homelab's, not yet tried on the real ones | Low | MERGED |
 | ISSUE-0120 | The web page's own lock (Face ID), and its sidebar, calculator and shortcuts, not yet tried on a real iPad | Medium | MERGED |
 | ISSUE-0119 | Alerts from the web page itself, on an iPad, an iPhone and a browser, not yet received on a real one | Medium | MERGED |
@@ -638,6 +639,14 @@ Found Dec 22 by making each command that stops something fail midway. `homelab a
 The iPhone and iPad app had none of Library (the owner, Dec 23: bring it up to date with the Mac's). It now has a tab (a sidebar row on the iPad) with the libraries, what came lately, the drive's bar, a search across every library, each library's list, and a page for each item with its files and missing episodes (`apple-client/Shared/Views/LibraryView.swift`). It reads five of Library's own calls, to look at only (`phoneLibrary` in `internal/cli/servecmd/serve_phone.go`, `TestLibraryOnAPhoneOnlyLooks`), over https and never on a household member's phone.
 
 **Verify on the iPhone and iPad (MERGED; the steps come once a release has it):** put the new app on the phone (`./apple-client/scripts/update-phone.sh`), open **Library**: every library the Mac has, with its size. Open Movies, scroll past the first 60, sort by Largest, pick a genre. Open a film: its cover and **Open Jellyfin**. Turn Tailscale off: Library says why it can't be read. In Settings › Setup, **Update Apps** lists only the apps with an update; press **Update** on one: it says *Updated*, and the others wait. In Subscriptions, tick a program under **Free software**: the total goes up, on the Mac too. Backups › More › **Excluded folders** lists what the Mac's does. In a category, tap an app under **Add to** and press **Install**: it says each step, then *is ready* with **Open**; lock the phone halfway and it still finishes. Setup › **Connect Apps**: each link gets a tick or a reason. Finances › Budgets ends with **Everything Else**. Before pairing (or after Unpair), **Look Around a Sample First** opens a sample; Stop on an app says it's a sample, and **Pair Yours** returns.
+
+## ISSUE-0123: An export without passwords, tokens and keys, not yet read over with the real apps' tables
+
+`homelab export` wrote every table of every app's database as CSV: people's password hashes, sign-in tokens and the keys apps hold for each other, in a folder made to be taken elsewhere. They are left out now, by the names of tables, columns and settings (`internal/export/secrets.go`), and Paperless's own export loses its passwords. An export made before still has them.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** `ls -d ~/Homelab/export-*` lists earlier exports, if any: move those to the Trash. Then `homelab export --apply`, and `grep -rlE '\$2[aby]\$|pbkdf2|argon2' ~/Homelab/export-*/tables` prints nothing.
+
+---
 
 ## ISSUE-0121: Watching a container that isn't the homelab's, not yet tried on the real ones
 
