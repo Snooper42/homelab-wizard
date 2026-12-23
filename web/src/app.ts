@@ -143,6 +143,7 @@ function visit(p: Place) {
 export const here = (): Place | undefined => trail.current;
 /** Opens a place as a click would (a page the computer sent the phone): an app's page, or a screen on its tab. */
 export function goTo(p: Place) {
+  navigated = true;
   if (p.app) return openApp(p.app);
   if (p.tab !== undefined && tabbed[p.screen]?.now() !== p.tab) tabbed[p.screen]?.put(p.tab);
   navigate(p.screen);
@@ -350,6 +351,7 @@ window.addEventListener('load', async () => {
     // A wall screen (the companion's kiosk mode) shows Status only.
     if (document.documentElement.classList.contains('kiosk')) return show('status');
     const screen = await go().Screen();
+    if (navigated && onPhone()) return; // a notification tapped opened its page meanwhile
     if (screen) return screen.startsWith('app:') ? openApp(screen.slice(4)) : navigate(screen);
     if (!steps) return show('status');
     // Until the first-time setup is done, the app opens on it.

@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -112,7 +113,7 @@ func TestADeviceTurnsItsAlertsOnAndOff(t *testing.T) {
 			t.Errorf("%s was taken", bad)
 		}
 	}
-	if fi, err := os.Stat(filepath.Join(root, ".env")); err != nil || fi.Mode().Perm() != 0o600 {
+	if fi, err := os.Stat(filepath.Join(root, ".env")); err != nil || (runtime.GOOS != "windows" && fi.Mode().Perm() != 0o600) {
 		t.Errorf(".env: %v %v", fi, err)
 	}
 	if _, _, err := h.PhoneMethods()["Push"].Call(context.Background(), nil); err == nil {

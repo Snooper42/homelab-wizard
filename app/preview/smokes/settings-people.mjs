@@ -95,9 +95,13 @@ export const settingsPeopleSmokes = [
   } },
   // A tap on one opens its page: in the window that's open (from the service worker), or the address a new one opens at.
   { name: 'The web page: an alert tapped opens its page', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    // The rest of the page comes after it, as on a phone away from home: it stays on what was tapped, never on Home.
+    await page.addInitScript(() => { addEventListener('DOMContentLoaded', () => { const app = window.go.main.App, was = app.Screen; app.Screen = async () => { await new Promise((r) => { setTimeout(r, 700); }); setTimeout(() => { window.__OPENED = true; }, 100); return was(); }; }); });
     await withPush(page, { granted: true, was: 'https://web.push.apple.com/before', at: '#open=' + encodeURIComponent('homelab://app/vikunja') });
     await page.waitForSelector('#app.active h1:has-text("Vikunja")', { timeout: 8000 });
     if (await page.evaluate(() => location.hash)) throw new Error('the address keeps the link');
+    await page.waitForFunction(() => window.__OPENED, null, { timeout: 8000 });
+    if (!(await page.isVisible('#app.active h1:has-text("Vikunja")'))) throw new Error('left what was tapped once the page was read: ' + await page.evaluate(() => document.querySelector('.screen.active').id));
     // This browser changed its address on its own: sent on, with no first alert again.
     await page.waitForFunction(() => window.__MOCK.pushed?.length, null, { timeout: 5000 });
     const sent = await page.evaluate(() => window.__MOCK.pushed);
