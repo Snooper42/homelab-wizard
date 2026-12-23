@@ -703,6 +703,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     // A library's items (app/tidy.go's TidyItems): made-up albums (or films, books…), M.tidyItemCount of them (60 unless
     // set: the memory check sets 2,000), M.tidyItems[kind] when a smoke sets its own; found, sorted and paged as the Mac does.
     TidyItems: (kind, query, sortBy, offset, limit, only) => {
+      if (M.tidyItemsError) return Promise.reject(new Error(M.tidyItemsError));
       const all = (M.tidyItems?.[kind] || (kind === 'movies' || kind === 'tv' ? tidyVideos(kind, M.tidyItemCount ?? 40) : kind === 'books' ? tidyBooks(M.tidyItemCount ?? 40) : kind === 'audiobooks' ? tidyAudiobooks(M.tidyItemCount ?? 40) : kind === 'comics' ? tidyComics(M.tidyItemCount ?? 40) : kind === 'games' ? tidyGames(M.tidyItemCount ?? 40) : kind === 'podcasts' ? tidyPodcasts(M.tidyItemCount ?? 12) : tidyMadeUp(kind, M.tidyItemCount ?? 60))).slice();
       const q = (query || '').toLowerCase().trim();
       // Missing: the shows the last TV scan listed (missing_list).

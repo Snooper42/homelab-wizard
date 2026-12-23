@@ -108,6 +108,7 @@ export function ItemTable({ act, kind, cols, find, empty, one, label, cls, lead,
   const only = [genre, show].filter(Boolean).join('|');
   const [got, setGot] = useState<library.TidyItems | null>(null);
   const [why, setWhy] = useState('');
+  const [tries, setTries] = useState(0);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const fit = () => {
@@ -131,7 +132,7 @@ export function ItemTable({ act, kind, cols, find, empty, one, label, cls, lead,
       act.items?.(kind, query, (desc ? '-' : '') + sort, page * PAGE, PAGE, only).then((r) => { if (on) { setGot(r); setWhy(''); } }, (e) => { if (on) setWhy(String(e?.message || e)); });
     }, query ? 200 : 0);
     return () => { on = false; window.clearTimeout(t); };
-  }, [kind, query, sort, desc, page, only]);
+  }, [kind, query, sort, desc, page, only, tries]);
   if (!act.items) return null;
   const items = got?.items || [], total = got?.total || 0;
   // On a phone, who made it sits under the name (51-library.css reads data-by) and only the last figure keeps its column.
@@ -166,7 +167,7 @@ export function ItemTable({ act, kind, cols, find, empty, one, label, cls, lead,
         <label class="catfind"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
           <input type="search" placeholder={find} aria-label={find} value={query} onInput={(e) => setQuery((e.target as HTMLInputElement).value)} /></label>
       </div>
-      {why && <p class="warn" role="alert">This library couldn't be read: {why}</p>}
+      {why && <p class="warn" role="alert">This library couldn't be read: {why} <button type="button" class="small" onClick={() => setTries(tries + 1)}>Try again</button></p>}
       <div class="tidytable" role="table" aria-label={label} aria-rowcount={total} ref={box}>
         <div class="tidytr tidythead" role="row"><span role="columnheader"><span class="sr">Cover</span></span>{cols.map(head)}</div>
         {items.map((it) => (

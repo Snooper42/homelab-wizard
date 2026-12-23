@@ -408,6 +408,17 @@ export const libraryTabsSmokes = [
     if (await page.locator('#tidy .tidyneeds li:has-text("unfinished shrink")').count()) throw new Error('the row stayed after the copies went');
   } },
   // Films missing from a series some of which are here: folded to a line, each a button away from Seerr.
+  // A drive pulled out, then back: said over the table, and read again without leaving the page.
+  { name: 'Library: a library that can’t be read is tried again', screen: 'tidy', mock: { tidyItemsError: 'the drive Media is not connected' }, run: async (page) => {
+    await tidyTab(page, 'Music');
+    const said = '#tidy [role=alert]:has-text("This library couldn\'t be read")';
+    await page.waitForSelector(`${said}:has-text("Media is not connected")`, { timeout: 5000 });
+    if (await page.locator('#tidy .tidytable :text("No albums here yet")').count()) throw new Error('it says the library is empty');
+    await page.evaluate(() => { window.__MOCK.tidyItemsError = ''; });
+    await page.click(`${said} button:text-is("Try again")`);
+    await page.waitForSelector('#tidy .tidytable .tidytr.opens', { timeout: 5000 });
+    if (await page.locator(said).count()) throw new Error('it still says it can’t be read');
+  } },
   ...[[1280, 800], [1024, 720], null].map((size) => ({ name: `Library: Complete a set${size ? ` at ${size[0]}` : ', on a phone'}`, screen: size ? 'tidy' : 'status', ...(size ? {} : { phone: ['companion', 'can-change'] }),
     mock: { folded: true, tidySets: { requests: true, sets: [
       { name: 'The Lord of the Rings', have: 2, of: 3, missing: [{ id: 122, title: 'The Return of the King', year: 2003 }] },
