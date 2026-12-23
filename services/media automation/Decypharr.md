@@ -61,6 +61,8 @@ It needs a paid TorBox plan.
 
 Each Sunday at 05:00 the homelab reads every link file in Sonarr's and Radarr's library folders and asks TorBox which of their releases it still has (`./homelab links check`, run by the agent). For up to five releases it no longer has, the app that filed the link deletes it, keeps the episode or film wanted and searches again. The folders are read in a throwaway container, read-only and offline, so the scheduled job needn't be allowed onto the drive. If TorBox lists nothing, or more look gone at once than an outage would explain (a tenth, at least five), it fetches none and sends an alert instead.
 
+With **Best versions** on (Library › Movies or TV), the check runs every day at 05:00 instead, and nothing is deleted: each title TorBox dropped is fetched again within the day, before anything is made better, a few an hour, and its old link goes only once the new one plays. So a library of links lasts, though TorBox keeps a file nobody plays for only 30 days.
+
 Decypharr's own repair isn't used: v2.7 reads TorBox's list once per start, so it would count every release added since as gone.
 
 Decypharr's page in the app has a **Links** card: how many play, how many TorBox dropped, what's on its way, and when they were last checked. `./homelab links` says the same in Terminal (`--json` for scripts); `./homelab links check` previews a check, and `--apply` runs one; `--max 30` fetches up to 30 again in that run, the guard still holding.
@@ -82,7 +84,7 @@ Its settings are in the nightly backup with the rest of `data/appdata`. The link
 
 - **An album stays in downloads, *Decypharr couldn't finish it*.** Remove it on Decypharr's page and search again in Lidarr.
 - **A title plays in another language.** TorBox only has what was grabbed; block that release in Sonarr or Radarr (Activity › History › ✕ and blocklist) and search again.
-- **Playback stops after a month.** TorBox drops a file nobody has played for 30 days. The Sunday check finds it and has Sonarr or Radarr fetch it again; to do it sooner, search the episode or film in Sonarr or Radarr.
+- **Playback stops after a month.** TorBox drops a file nobody has played for 30 days. The check finds it and has it fetched again, within a day with **Best versions** on, else on Sunday; to do it sooner, search the episode or film in Sonarr or Radarr.
 - **Sonarr or Radarr says the download folder doesn't exist.** Plug in the media drive and connect apps again: it makes `${DOWNLOADS_ROOT}/sonarr` and `${DOWNLOADS_ROOT}/radarr`.
 - **Connect apps says Decypharr turned down the sign-in token.** Connect apps signs in with the token in Decypharr's own `data/appdata/decypharr/auth.json` (Decypharr 2.7 ignores `DECYPHARR_API_TOKEN` itself), so this means that file has none: make one on Decypharr's settings page and connect again. A Decypharr installed by the homelab starts with the token from ⚙ Sign-in details in that file.
 - **A new domain or tailnet.** Connecting apps rewrites every link file to the new address, once. Sonarr and Radarr keep them filed.

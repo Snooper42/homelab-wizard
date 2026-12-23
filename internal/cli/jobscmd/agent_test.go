@@ -212,6 +212,24 @@ func TestAgentWatches(t *testing.T) {
 	wantCalls(t, "asleep 7 minutes", ran(), watchdog)
 }
 
+// With the best versions on, what TorBox dropped is looked for every day.
+func TestAgentsLinksDailyWithBestVersions(t *testing.T) {
+	a, ran := newAgent(t)
+	if err := wiring.SaveBest(wiring.BestPath(a.h.Root), wiring.Best{On: true}); err != nil {
+		t.Fatal(err)
+	}
+	wednesday := time.Date(2026, 12, 23, 5, 0, 0, 0, time.Local)
+	if err := saveAgentState(a.state, agentState{LastLinks: wednesday.AddDate(0, 0, -1)}); err != nil {
+		t.Fatal(err)
+	}
+	a.checkLinks(wednesday.Add(-time.Minute))
+	wantCalls(t, "before 05:00", ran())
+	a.checkLinks(wednesday)
+	wantCalls(t, "Wednesday 05:00", ran(), "links_check_--apply")
+	a.checkLinks(wednesday.Add(time.Hour))
+	wantCalls(t, "an hour on", ran())
+}
+
 // Decypharr's links: checked once a week and remembered beside the backup's time, filed every five minutes.
 func TestAgentsLinks(t *testing.T) {
 	a, ran := newAgent(t)
