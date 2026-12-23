@@ -117,8 +117,18 @@ export function amountAsked(w: string): ((amount: number) => boolean) | null {
   return (a) => (m[1] === '>' ? Math.abs(a) >= n : Math.abs(a) <= n);
 }
 
-const wordsOf = (t: finance.Transaction, L: Lookup): string => [t.payee, ...catsOf(t), t.note, ...(t.tags || []), L.account[t.account]?.name, t.to && L.account[t.to]?.name,
-  Math.abs(t.amount).toFixed(2), Math.abs(t.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), dayShort(t.date)].filter(Boolean).join(' ').toLowerCase();
+/** What of a transaction the search reads, its accounts' names aside: worked out once for each (years of them took two seconds a letter
+ * typed), and let go with it. A change makes a new one. */
+const withCommas = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const ownWords = new WeakMap<finance.Transaction, string>();
+const wordsOf = (t: finance.Transaction, L: Lookup): string => {
+  let own = ownWords.get(t);
+  if (own === undefined) {
+    own = [t.payee, ...catsOf(t), t.note, ...(t.tags || []), Math.abs(t.amount).toFixed(2), withCommas.format(Math.abs(t.amount)), dayShort(t.date)].filter(Boolean).join(' ').toLowerCase();
+    ownWords.set(t, own);
+  }
+  return [own, L.account[t.account]?.name, t.to && L.account[t.to]?.name].filter(Boolean).join(' ').toLowerCase();
+};
 
 function PairsWidget({ L, ledger, save }: { L: Lookup; ledger: finance.Ledger; save: (l: finance.Ledger) => Promise<boolean> }) {
   const [busy, setBusy] = useState(false);
@@ -158,8 +168,9 @@ function PairsWidget({ L, ledger, save }: { L: Lookup; ledger: finance.Ledger; s
  * which opens their two lists under it. None, no bar. */
 function ToCheckBar({ v, L, ledger, save }: { v: finance.View; L: Lookup; ledger: finance.Ledger; save: (l: finance.Ledger) => Promise<boolean> }) {
   const [open, setOpen] = useState(false);
-  const transfers = pairs(ledger.transactions).length;
-  const payments = suggestLinks(ledger.transactions, allPayments(v.plan).filter((x) => !x.card), v.dues || {}, v.checking, withLearned(paysBill, ledger.transactions)).size;
+  // Every transaction is looked at: only when they or the plan change, never for each letter searched.
+  const transfers = useMemo(() => pairs(ledger.transactions).length, [ledger.transactions]);
+  const payments = useMemo(() => suggestLinks(ledger.transactions, allPayments(v.plan).filter((x) => !x.card), v.dues || {}, v.checking, withLearned(paysBill, ledger.transactions)).size, [ledger.transactions, v.plan, v.dues, v.checking]);
   if (!transfers && !payments) return null;
   const words = [transfers && plural(transfers, 'transfer'), payments && plural(payments, 'planned payment')].filter(Boolean).join(' · ');
   return (

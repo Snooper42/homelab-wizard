@@ -237,8 +237,19 @@ const models: Record<string, string> = Object.fromEntries(Object.entries({
   audi: 'a3|a4|a6|q3|q5|q7|e tron',
 }).flatMap(([make, list]) => list.split('|').map((m) => [m, make])));
 
+/** The brands found so far, by name and kind: the same few shops are asked about once for every transaction. */
+const brandsFound = new Map<string, string | undefined>();
 export function brandOf(institution: string | undefined, name: string | undefined, kind?: string): string | undefined {
   if (institution) return institution;
+  const key = (kind || '') + '|' + (name || '');
+  if (brandsFound.has(key)) return brandsFound.get(key);
+  if (brandsFound.size >= 2000) brandsFound.clear();
+  const b = findBrand(name, kind);
+  brandsFound.set(key, b);
+  return b;
+}
+
+function findBrand(name: string | undefined, kind?: string): string | undefined {
   // Something else and collectibles pick no brand (a ring is no doorbell).
   if (kind === 'other' || kind === 'collectible') return undefined;
   const w = words(name || '');

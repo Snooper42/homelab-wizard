@@ -466,6 +466,27 @@ export const financesTransactionsSmokes = [
   } },
   // An iPhone opens the whole of a browser's own list over the form the moment its field is tapped. The places typed
   // before show under the field instead, a few, and only once something is typed.
+  // Years of transactions: each letter searched read every date and matched every shop's name again (two seconds a letter with
+  // 8,000). Counted, not timed: a letter typed after the first says almost no dates of its own.
+  { name: 'Finances: years of transactions, and a letter searched does its work once', screen: 'finances', mock: { ledger: { ...ledger, transactions: [...ledger.transactions,
+    ...Array.from({ length: 6000 }, (_, i) => ({ id: `y${i}`, date: new Date(Date.UTC(2026, 9, 20) - Math.floor(i / 5) * 864e5).toISOString().slice(0, 10), account: 'chk', amount: -(5 + (i * 37) % 180), payee: ['Kroger', 'Costco', 'Shell', 'Target'][i % 4], category: 'Groceries' }))] } }, run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 15000 });
+    await page.waitForSelector('.fx-txsearch', { timeout: 15000 });
+    await page.fill('.fx-txsearch', 'k');
+    await page.waitForSelector('.fx-transactions h2:has-text("of 6,"), .fx-transactions :text("transactions of 6")', { timeout: 15000 });
+    await page.evaluate(() => { window.__days = 0; const say = Date.prototype.toLocaleDateString; Date.prototype.toLocaleDateString = function (...a) { window.__days++; return say.apply(this, a); }; });
+    await page.fill('.fx-txsearch', 'kro');
+    await page.waitForFunction(() => { const l = [...document.querySelectorAll('.fx-transactions .fx-rows li')]; return l.length > 20 && l.every((r) => /kroger/i.test(r.textContent)); }, null, { timeout: 15000 });
+    const days = await page.evaluate(() => window.__days);
+    if (days > 1000) throw new Error(`a letter searched said ${days} dates`);
+    if (await page.locator('.fx-transactions .fx-rows li').count() > 200) throw new Error('every row drawn at once');
+    // What is searched for still finds a day, an amount and an account.
+    for (const [q, hit] of [['oct 3', /Oct/], ['117.00', /117\.00/]]) {
+      await page.fill('.fx-txsearch', q);
+      await page.waitForFunction(() => document.querySelectorAll('.fx-transactions .fx-rows li').length > 0, null, { timeout: 15000 });
+      if (!hit.test(await page.locator('.fx-transactions').textContent())) throw new Error(q + ' found nothing of it');
+    }
+  } },
   { name: 'The phone: a new transaction opens with nothing over it, and offers a few places as one is typed', screen: 'finances', phone: ['companion', 'finances', 'can-change'],
     mock: { ledger: { ...ledger, transactions: [...ledger.transactions, ...['Cosmo Pizza', 'Coffee Corner', 'Taco Company', 'Copper Pot', 'Ace Hardware', 'Costco', 'Costco'].map((payee, i) => ({ id: `p${i}`, date: '2026-10-20', account: 'chk', amount: -9, payee, category: 'Eating out' }))] } }, run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });
