@@ -275,6 +275,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Finances' cards in a narrow window:** cards picked a third wide go two across, then one, as the window narrows, instead of staying three across with each name a letter a line.
 - **This Month on the Homelab app's Transactions reads the computer's month:** it took the phone's own date where the rest of Finances takes the computer's, said *-$0* when nothing had gone out, and showed three zeros on a month with nothing in it yet. Now it follows the computer's today, nothing out is $0, and an empty month says *Nothing yet this month.* At the largest text its heading no longer fills the screen.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **An export holds no passwords:** `homelab export` wrote every table of every app's database, people's password hashes, sign-in tokens and apps' keys with them. They're left out now. An export you made before still has them: move it to the Trash.
 - Connect apps started from a phone or a browser runs to its end when the phone locks or the page closes. It stopped halfway.
 - **No empty page from ⌘1 or ⌘4 in a browser:** they went to screens the web page doesn't have.
 - **Quiet hours fits its box on the web page:** its times ended past the edge on an iPad.

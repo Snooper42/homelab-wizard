@@ -3,11 +3,14 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
+	"github.com/Snooper42/homelab-wizard/internal/export"
 )
 
 func TestExport(t *testing.T) {
@@ -102,5 +105,58 @@ func TestExportCountsOnlyTheVaultsItCopied(t *testing.T) {
 	readme, err := os.ReadFile(filepath.Join(out, "README.html"))
 	if err != nil || !strings.Contains(string(readme), "1 encrypted vault exports") || strings.Contains(string(readme), "2 encrypted vault exports") {
 		t.Errorf("the README's count: %v\n%s", err, readme)
+	}
+}
+
+// An export is made to be carried off, so nothing in it lets someone in (rule 5): a database that is only sign-ins and
+// keys isn't read at all, and Paperless's own export comes without its people's and mail accounts' passwords.
+func TestExportHoldsNoPasswords(t *testing.T) {
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
+		{Name: "vaultwarden", Image: "vaultwarden/server", Running: true, Project: "homelab_security", Service: "vaultwarden"},
+		{Name: "paperless", Image: "ghcr.io/paperless-ngx/paperless-ngx", Running: true, Project: "homelab_paperless", Service: "paperless"},
+	})
+	root, _ := clitest.RepoCopy(t, "")
+	from := filepath.Join(root, "appdata", "paperless", "export")
+	if err := os.MkdirAll(from, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for name, body := range map[string]string{"lease.pdf": "a lease", "manifest.json": `[{"fields": {"username": "sam", "password": "planted-hash"}}, {"fields": {"title": "Lease"}}]`} {
+		if err := os.WriteFile(filepath.Join(from, name), []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	out := filepath.Join(t.TempDir(), "export")
+	if o, code := homelabCmd(t, root, "", "export", "--to", out, "--apply"); code != 0 || strings.Contains(o, "Vaultwarden: every table") {
+		t.Fatalf("exit %d:\n%s", code, o)
+	}
+	if log := clitest.ReadCalls(t, calls); strings.Contains(log, "--volumes-from vaultwarden") {
+		t.Errorf("Vaultwarden's database was read:\n%s", log)
+	}
+	manifest, err := os.ReadFile(filepath.Join(out, "documents", "manifest.json"))
+	if err != nil || strings.Contains(string(manifest), "planted-hash") || !strings.Contains(string(manifest), `"title": "Lease"`) {
+		t.Errorf("manifest.json: %s, %v", manifest, err)
+	}
+	if pdf, err := os.ReadFile(filepath.Join(out, "documents", "lease.pdf")); err != nil || string(pdf) != "a lease" {
+		t.Errorf("the document: %q, %v", pdf, err)
+	}
+}
+
+// Each network and security app whose database is copied at night is named as one the export leaves alone, or read
+// here and found to hold the household's own data; so a new one is decided on, not exported by default.
+func TestExportDecidesOnEverySecurityApp(t *testing.T) {
+	exported := []string{"frigate"} // what its cameras saw; its sign-ins are left out by name
+	c, err := catalog.Load(clitest.RepoDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, a := range c.Apps {
+		if a.Meta.Dump != "" && (a.Meta.Category == "network" || a.Meta.Category == "security") && !slices.Contains(export.Locks, a.ID) && !slices.Contains(exported, a.ID) {
+			t.Errorf("%s's database would be exported: is it sign-ins and keys (export.Locks)?", a.ID)
+		}
+	}
+	for _, id := range export.Locks {
+		if _, ok := c.Get(id); !ok {
+			t.Errorf("export.Locks names %s, which the catalog doesn't have", id)
+		}
 	}
 }
