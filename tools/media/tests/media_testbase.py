@@ -73,7 +73,7 @@ class Base(unittest.TestCase):
         self.trash_dir = self.tmp / "Trash"
         self.trash_dir.mkdir()
 
-        def fake_trash(p, dry_run=False):
+        def fake_trash(p, dry_run=False, by=None):
             p = Path(p)
             if not p.exists() or dry_run:
                 return None

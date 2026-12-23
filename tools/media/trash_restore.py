@@ -4,7 +4,8 @@ Undo: put back what one run put in the Trash, each thing where it was.
 
   python3 trash_restore.py restore <run>   the run's id, as the app's record names it (it asks)
 
-Only what is still in the Trash, with nothing in its old place now, goes back; the rest is said.
+Only what is still in the Trash, with nothing in its old place now, goes back; the rest is said. What the run
+itself put in its place (an explicit song for a clean one) goes to the Trash first.
 A line naming something that isn't directly in the Trash of its old place's drive is never moved,
 nor one whose old place isn't inside a library, an inbox folder, a scrubber root or the reports folder.
 Things in Windows' Recycle Bin are said by name: restore them from there (Restore).
@@ -60,6 +61,11 @@ def restore(run, log):
         if not at.exists() and not at.is_symlink():
             stayed.append("%s: no longer in the Trash" % src.name)
             continue
+        # What took its place (a clean song's explicit one) goes to the Trash first: beside it, under its name, or
+        # under the same name with another ending.
+        by = Path(e["by"]) if e.get("by") else None
+        if by and by.parent == src.parent and by.stem == src.stem and by.is_file():
+            mc._trash(by)
         if src.exists():
             stayed.append("%s: something else is in its place" % src.name)
             continue

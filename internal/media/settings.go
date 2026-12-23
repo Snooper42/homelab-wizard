@@ -229,6 +229,12 @@ func Settings(in Inputs) map[string]any {
 		servers["kavita"] = map[string]any{"url": "http://localhost:" + port("KAVITA_PORT", "5500"), "kinds": []string{"comics"}}
 	}
 	s["servers"] = servers
+	// slskd, for the explicit albums: where it answers, and where its finished
+	// songs are (its key is in the engine's environment, SLSKD_API_KEY).
+	if installed("slskd") {
+		downloads := expand(or(env["DOWNLOADS_ROOT"], "/Volumes/Media/downloads"), in.Home)
+		s["soulseek"] = map[string]any{"url": "http://localhost:" + port("SLSKD_PORT", "5030"), "downloads": filepath.Join(downloads, "soulseek")}
+	}
 	return s
 }
 
@@ -252,7 +258,7 @@ func Write(root string, s map[string]any) (string, error) {
 // (never from a command line or the settings file).
 var SecretKeys = []string{"JELLYFIN_API_KEY", "NAVIDROME_ADMIN_USER", "NAVIDROME_ADMIN_PASSWORD", "PLEX_TOKEN",
 	"AUDIOBOOKSHELF_API_KEY", "TDARR_API_KEY", "TDARR_USER", "TDARR_PASSWORD", "SONARR_API_KEY", "RADARR_API_KEY",
-	"COMICVINE_API_KEY", "KOMGA_API_KEY", "KAVITA_API_KEY"}
+	"COMICVINE_API_KEY", "KOMGA_API_KEY", "KAVITA_API_KEY", "SLSKD_API_KEY"}
 
 // Environ is the engines' environment: this one, with their keys from .env.
 func Environ(env map[string]string) []string {

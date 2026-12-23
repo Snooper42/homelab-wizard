@@ -70,7 +70,7 @@ var OnlyOnHostJobs = []string{
 	"music free-space", "music delete-backup", "movies dedupe", "tv dedupe", "movies leftovers", "tv leftovers", "inbox discard",
 	"music undo", "books undo", "audiobooks undo", "inbox undo", "trash restore",
 	"inbox organize", "comics file", "comics undo", "games file", "games undo", "games bios",
-	"music run", "music finalize", "music lyrics", "music genres", "music playlists", "music file",
+	"music run", "music finalize", "music lyrics", "music genres", "music playlists", "music file", "music explicit",
 	"movies run", "movies collect", "movies file", "tv run", "tv collect", "tv file",
 	"audiobooks run", "audiobooks file", "books apply", "books build",
 	"inbox scan", "scrubber scan",
@@ -78,7 +78,7 @@ var OnlyOnHostJobs = []string{
 
 // looks are the arguments that make one of OnlyOnHostJobs only look, changing nothing: exactly
 // these, so none can be added beside them.
-var looks = map[string]string{"music lyrics": "--check", "music genres": "", "inbox scan": ""}
+var looks = map[string]string{"music lyrics": "--check", "music genres": "", "music explicit": "", "inbox scan": ""}
 
 // IsHostOnlyJob is whether Library's job kind and action, with these arguments, needs someone at the host.
 func IsHostOnlyJob(kind, action string, args ...string) bool {

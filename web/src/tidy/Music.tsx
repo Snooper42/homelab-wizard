@@ -63,7 +63,7 @@ export function MusicPage({ l, d, job, act, rows }: { l: library.TidyLibrary; d:
           <Fold id="tidyTodo" kind="tidyneeds tidytodo" head="To do" sub={count(chores.length, 'thing')}>
             {chores.map((t, i) => <FoldRow key={t.kind + t.title + i} lead={<LibIcon kind={t.kind} />} name={t.hint ? <>{t.title}<Hover label="" cls="helptip tidyhint" lazy tip={t.hint} /></> : t.title}
               sub={t.sub ? <span class={t.warn ? 'warn' : undefined}>{t.sub}</span> : undefined}
-              end={t.go && (t.go.onHost ? <OnHost /> : <Go label={t.go.label} primary={t === main} job={job} onClick={t.go.run} />)} />)}
+              end={<>{t.also && <button type="button" class="small" onClick={t.also.run}>{t.also.label}</button>}{t.go && (t.go.onHost ? <OnHost /> : <Go label={t.go.label} primary={t === main} job={job} onClick={t.go.run} />)}</>} />)}
           </Fold>
         )}
         <DoneWidget d={d} job={job} act={act} kind="music" boxed max={3} />

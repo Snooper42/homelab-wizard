@@ -7,7 +7,7 @@ export const names: Record<string, string> = { music: 'Music', books: 'Books', m
 const titles: Record<string, string> = {
   'music scan': 'Scanning your music', 'music run': 'Tidying your music', 'music finalize': 'Swapping in your cleaned library',
   'music verify': 'Checking nothing went missing', 'music free-space': 'Freeing the space', 'music undo': 'Putting the old library back',
-  'music navidrome-cleanup': 'Tidying Navidrome', 'music playlists': 'Making playlists', 'music lyrics': 'Adding lyrics',
+  'music navidrome-cleanup': 'Tidying Navidrome', 'music playlists': 'Making playlists', 'music explicit': 'Finding clean albums', 'music lyrics': 'Adding lyrics',
   'music genres': 'Checking genres', 'music genre-counts': 'Counting your genres', 'movies genre-counts': "Counting your films' genres", 'tv genre-counts': "Counting your shows' genres", 'books genre-counts': "Counting your books' genres", 'books review': 'Reviewing your books', 'books apply': 'Tidying your books', 'books undo': 'Undoing the last apply', 'books build': 'Making your Calibre library', 'inbox undo': 'Putting it back', 'inbox name': 'Filing it as you named it', 'inbox leave': 'Leaving it be',
   'movies scan': 'Scanning your films', 'movies run': 'Handing films to Tdarr', 'movies collect': "Collecting Tdarr's work",
   'tv scan': 'Scanning your TV', 'movies dedupe': 'Removing the extra copies', 'movies leftovers': 'Keeping the originals', 'tv leftovers': 'Keeping the originals', 'trash restore': 'Putting it back', 'movies posters': 'Asking Jellyfin for posters', 'tv posters': 'Asking Jellyfin for posters', 'tv dedupe': 'Removing the extra copies', 'tv run': 'Handing episodes to Tdarr', 'tv collect': "Collecting Tdarr's work",
@@ -18,6 +18,7 @@ const titles: Record<string, string> = {
 /** A job's name in words, never its command ("free-space"): for its panel, the lock's card, and one that stopped part-way. */
 export function jobTitle(kind: string, action: string, args: string[] = []): string {
   if (kind === 'music' && action === 'lyrics' && args.includes('--tidy')) return 'Tidying lyrics';
+  if (kind === 'music' && action === 'explicit' && args.includes('--apply')) return 'Swapping clean albums';
   return titles[`${kind} ${action}`] || `${names[kind] || kind}: ${action.replace(/-/g, ' ')}`;
 }
 /** A size as the engines write it (internal/media's Bytes, video_engine's human): 1000 to a KB, as the Finder and
