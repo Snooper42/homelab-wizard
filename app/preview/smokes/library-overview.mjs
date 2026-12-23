@@ -1,12 +1,38 @@
 // Library's smokes for Overview and the whole screen: what needs your OK, the first line, the shelf, every card's edges and
 // headings, the theme, a narrow window, VoiceOver and the health line.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
+import { assertCleanLayout } from '../fixtures/layout.mjs';
 import { status } from '../fixtures/home.mjs';
 import { tidy, tidyRun } from '../fixtures/library.mjs';
 import { tidyItem, tidyTab } from '../fixtures/steps-library.mjs';
 import { homeCount } from '../fixtures/steps.mjs';
 
+const cover = (c, w, h) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="${c}"/></svg>`)}`;
+const carrying = [
+  { kind: 'podcasts', title: 'Tuesday', sub: 'The Daily', percent: 40, left: 12, app: 'audiobookshelf', path: '/item/p1', art: cover('#357', 240, 240) },
+  { kind: 'tv', title: 'The Bear', sub: 'S1 E2', percent: 33, left: 20, app: 'jellyfin', path: '/web/#/details?id=e2', art: cover('#754', 160, 240) },
+  { kind: 'audiobooks', title: 'Dune', sub: 'Frank Herbert', percent: 40, left: 360, app: 'audiobookshelf', path: '/item/b1' },
+  { kind: 'movies', title: 'Heat', sub: '1995', percent: 50, app: 'jellyfin', path: '/web/#/details?id=m1' },
+];
+
 export const libraryOverviewSmokes = [
+  // What was left partway, on one shelf: each opens in its app where it stopped. Nothing left, no card.
+  { name: 'Library: nothing partway, no Carry on', screen: 'tidy', run: async (page) => {
+    await page.waitForSelector('#tidyNew, .tidynew', { timeout: 5000 });
+    if (await page.$('#tidyCarry')) throw new Error('an empty Carry on');
+  } },
+  ...[[1280, 800], [1024, 720], null].map((size) => ({ name: `Library: Carry on${size ? ` at ${size[0]}` : ', on a phone'}`, screen: size ? 'tidy' : 'status', ...(!size && { phone: ['companion', 'can-change'] }), mock: { tidyCarry: carrying }, run: async (page) => {
+    if (size) await page.setViewportSize({ width: size[0], height: size[1] }); else await page.click('nav button[data-screen="tidy"]');
+    await page.waitForSelector('#tidyCarry li', { timeout: 5000 });
+    const rows = await page.$$eval('#tidyCarry li button', (l) => l.map((b) => [...b.children].slice(1).map((e) => e.textContent).join('/')));
+    if (rows.join() !== 'Tuesday/12 min left,The Bear/S1 E2,Dune/6 h left,Heat/1995') throw new Error('rows: ' + rows);
+    if (process.env.SMOKE_SHOTS) await page.locator('#tidyCarry').screenshot({ path: `${process.env.SMOKE_SHOTS}/carry-${size ? size[0] : 'phone'}-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
+    await assertCleanLayout(page);
+    await page.click('#tidyCarry li:has-text("The Bear") button');
+    await page.waitForFunction(() => window.__MOCK.opened, null, { timeout: 5000 });
+    const went = await page.evaluate(() => window.__MOCK.opened);
+    if (!/^https?:\/\/[^/]+\/web\/#\/details\?id=e2$/.test(went)) throw new Error('went to ' + went);
+  } })),
   // Every card on Tidy Up holds its words and buttons inside its edges, as Status's do (its own cards once had none),
   // on every tab and while a job runs.
   { name: 'Tidy Up: every card keeps its contents off its edges', screen: 'tidy', mock: { tidyHold: true, tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'audiobooks' ? { ...l, found: true } : l)) }, tidyEvents: { 'audiobooks scan': [{ type: 'step', n: 1, total: 2, text: 'Reading' }, { type: 'progress', label: 'Books', done: 5, total: 20, note: 'Dune' }] } }, run: async (page) => {

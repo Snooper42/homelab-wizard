@@ -1333,6 +1333,16 @@ declare namespace library {
     cover: boolean;
     held: boolean;
   }
+  interface TidyCarry {
+    kind: string;
+    title: string;
+    sub?: string;
+    art?: string;
+    percent?: number;
+    left?: number;
+    app: string;
+    path: string;
+  }
   interface TidyChange {
     field: string;
     old: string;
@@ -2174,6 +2184,7 @@ interface Backend {
     TestSetting(arg1: string): Promise<setup.Result>;
     TidyArtwork(arg1: string): Promise<string[]>;
     TidyBookState(arg1: string, arg2: number): Promise<library.SentBook>;
+    TidyCarryOn(): Promise<library.TidyCarry[]>;
     TidyChooseBios(arg1: boolean): Promise<boolean>;
     TidyChooseFiles(): Promise<app.TidyStaged[]>;
     TidyConnectRomm(): Promise<library.TidyUp>;

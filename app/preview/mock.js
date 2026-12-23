@@ -721,6 +721,8 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
         .filter(([kind, id, , long, genre]) => (!minutes || long <= minutes) && (!mood || genre === mood) && !shown.includes(`${kind}/${id}`));
       return later({ picks: all.slice(0, 3).map(([kind, title, year, long, genre]) => ({ kind, item: { id: title, title, year, added: 0, cover: true }, art: window.__tidyCover(kind, title), minutes: long, genre })), moods: ['Funny', 'Tense', 'Drama', 'Family'], more: all.length > 3 });
     },
+    // What was left partway: M.tidyCarry when a smoke or a picture sets some.
+    TidyCarryOn: () => later(M.tidyCarry ?? []),
     // What came lately, for the front page's New row: M.tidyNew when a smoke sets its own ([]: nothing new).
     TidyNewest: () => later(M.tidyNew ?? [['movies', 'Dune: Part Two', '2024'], ['music', 'In Rainbows', 'Radiohead · 2007'], ['books', 'Project Hail Mary', 'Andy Weir'], ['tv', 'Severance', '2 seasons'], ['movies', 'Arrival', '2016'], ['music', 'Blonde', 'Frank Ocean · 2016'], ['books', 'Piranesi', 'Susanna Clarke'], ['movies', 'Heat', '1995'], ['music', 'Kind of Blue', 'Miles Davis · 1959'], ['tv', 'The Bear', '3 seasons'], ['books', 'Circe', 'Madeline Miller'], ['movies', 'Spirited Away', '2001']]
       .map(([kind, title, sub], i) => ({ kind, item: { id: `${title}`, title, sub, year: '', added: Math.floor(Date.now() / 1000) - i * 90000, cover: true }, art: window.__tidyCover(kind, title) }))),

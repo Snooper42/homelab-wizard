@@ -164,6 +164,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0242 | Tonight, something to watch by time and mood, not yet seen with the real Jellyfin | Low | MERGED |
 | ISSUE-0243 | Returns, refunds and free trials on the Dashboard, not yet used on the owner's own | Low | MERGED |
 | ISSUE-0244 | Which card to use, from the rewards typed in, not yet used at a till | Low | MERGED |
+| ISSUE-0245 | Carry on, one shelf of what you're partway through, not yet seen with the real Jellyfin and Audiobookshelf | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -636,6 +637,23 @@ To check, on the iPhone:
 2. Add a grocery purchase on the card that gives less: the better one is offered under the category.
 
 Receipt: `ISSUE-0244: listed: yes/no, offered: yes/no, one tap switched it: yes/no`
+
+## ISSUE-0245: Carry on, one shelf of what you're partway through, not yet seen with the real Jellyfin and Audiobookshelf
+
+Library's front page has **Carry on**: films and shows from Jellyfin, audiobooks and podcasts from Audiobookshelf, that you started and didn't finish, the last touched first. Each opens in its app where you left it. Six at most, none left alone for two months.
+
+- It reads both apps on this Mac only, with the keys in Settings. An app with no key, or not answering, is left out.
+- Jellyfin knows everyone's; only its administrator's is shown, so nobody sees what others here are watching.
+- Books on a Kindle and comics aren't in it.
+
+Tried with stand-ins for both apps, not the real ones.
+
+To check, on the iPhone or the Mac:
+
+1. Stop a film, a show or an audiobook partway. Open Library: it is in **Carry on**, with how far in along its foot.
+2. Tap it: its app opens at that title.
+
+Receipt: `ISSUE-0245: shows what I started: yes/no, opened the right one: yes/no, anything of somebody else's: yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

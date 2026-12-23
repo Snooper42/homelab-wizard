@@ -149,6 +149,9 @@ func (a *App) TidyTonight(minutes int, mood string, shown []string) library.Tidy
 	return library.Tonight(a.root, minutes, mood, shown)
 }
 
+// TidyCarryOn is what the owner is partway through, watching or listening, for Library's front page.
+func (a *App) TidyCarryOn() []library.TidyCarry { return library.CarryOn(a.root) }
+
 // TidyNewest is what the libraries were given lately, with covers, for Library's front page.
 func (a *App) TidyNewest() []library.TidyNew { return library.Newest(a.root) }
 

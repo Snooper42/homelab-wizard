@@ -11,6 +11,7 @@ import { FindBox, Found } from './Find';
 import { InboxWidget, NeedsLookWidget, TodayWidget } from './Inbox';
 import { PlacesWidget } from './Places';
 import { Newest } from './Newest';
+import { CarryOn } from './CarryOn';
 import { Tonight } from './Tonight';
 import { diskBytes } from '../format';
 import { Card, CardHead } from '../parts/Card';
@@ -24,6 +25,7 @@ export function Overview({ d, job, act, review, pick, placing, folders }: { d: l
     <div class="tidyfront">
       {folders && <div class="fx-board"><InboxWidget d={d} job={job} act={act} /></div>}
       <Libraries d={d} act={act} pick={pick} />
+      <CarryOn act={act} />
       <Newest act={act} at={job?.ended ? job.started : 1} />
       <Tonight act={act} />
       <Drive d={d} />

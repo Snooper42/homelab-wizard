@@ -133,6 +133,15 @@ function draw() {
       },
       items: (kind, query, sortBy, offset, limit, only) => Promise.resolve(go().TidyItems(kind, query, sortBy, offset, limit, only || '')),
       // None from a computer whose app is older than this.
+      carryOn: {
+        list: () => Promise.resolve(go().TidyCarryOn()).then((a) => a || [], () => []),
+        open: (id, path) => {
+          const url = () => { const a = statusData.value?.apps?.find((x) => (x.id === id || x.id === id + '-container') && x.state === 'running'); return a && (a.address ? 'https://' + a.address : a.url); };
+          const show = () => { const u = url(); if (!u) return false; Promise.resolve(go().Open(u.replace(/\/$/, '') + path)).catch(showError); return true; };
+          // Library the first screen opened: where the app is comes with the apps' state.
+          if (!show()) statusData.fresh(60_000).then(() => { if (!show()) showError(new Error('That app isn’t running')); }, showError);
+        },
+      },
       newest: () => Promise.resolve(go().TidyNewest()).then((a) => a || [], () => []),
       tonight: (minutes, mood, shown) => Promise.resolve(go().TidyTonight(minutes, mood, shown)).catch(() => null),
       artwork: (kind) => Promise.resolve(go().TidyArtwork(kind)).then((a) => a || [], () => []),
