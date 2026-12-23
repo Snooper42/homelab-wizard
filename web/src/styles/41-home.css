@@ -51,7 +51,7 @@ html #tiles .ovtitle:is(:hover, :active) { color:var(--text); text-decoration:no
 .ovrun .dot { width:7px; height:7px; box-shadow:none; }
 /* No line under the last row: it doubled the card's own edge. */
 #statusPanelCard .ovrows > li:last-child, #statusPanelCard .ovrows > li:nth-last-child(2):nth-child(odd) { border-bottom:0; }
-@container (max-width: 860px) { #statusPanelCard .ovrows > li:nth-last-child(2):nth-child(odd) { border-bottom:1px solid var(--line); } }
+@container (max-width: 620px) { #statusPanelCard .ovrows > li:nth-last-child(2):nth-child(odd) { border-bottom:1px solid var(--line); } }
 @media (max-width: 700px) { #statusPanelCard .ovrows > li:nth-last-child(2):nth-child(odd) { border-bottom:1px solid var(--line); } .ovrun .pillword { display:none; } }
 /* A phone has the height for a long name, and no hover to finish a cut one. */
 @media (max-width:700px) { html.companion #tiles .antwho .antname { white-space:normal; overflow:visible; } }
@@ -159,3 +159,43 @@ html.lockfirst #finances > :not(#finPrivate, #finShared) { display:none !importa
 #cliPanel:has(.fixrows, .fixclear, .updrows, .updlooking, #cliApps li) > #cliActions { margin:12px 0 0; padding:12px 20px; border-top:1px solid var(--line); }
 html #cliPanel:has(.updrows > .fixrows) #cliActions button.primary:not(:only-child) { top:10px; right:20px; }
 html .updrows .updrest .fixrows { max-height:none; }
+/* Your own apps: the other containers and Add your own app as rows in a box, as Settings has (the owner, Dec 23). */
+.boxes { max-width:700px; margin:0 0 20px; }
+.boxes .appmark.mini { margin:0; flex:none; }
+.appmark.othermark { display:inline-grid; place-items:center; background:var(--sunken); color:var(--muted); }
+.appmark.othermark .icon { width:55%; height:55%; fill:none; stroke:currentColor; stroke-width:2; }
+.otheralerts { display:inline-flex; align-items:center; gap:10px; margin:0; font-size:13px; color:var(--muted); }
+.otheralerts .switch { margin:0; }
+.boxes .boxsub .bad { color:var(--bad); }
+/* On a phone, the drop-down over the page says its name already. */
+@media (max-width: 700px) { html.companion .catpage .row.header h1 { position:absolute; width:1px; height:1px; margin:0; overflow:hidden; clip-path:inset(50%); } }
+/* Home in colour (the owner, Dec 23: "a lot of empty space... more lively"): each card a mark and a wash of its own colour,
+   three side by side on an iPad with its sidebar, and on a phone one short row each, its figure at the right. */
+.homemark { --mark:var(--tint-blue); display:inline-grid; place-items:center; flex:none; width:30px; height:30px; border-radius:8px; color:var(--white); background:linear-gradient(160deg, color-mix(in srgb, var(--mark) 82%, var(--white)), var(--mark)); box-shadow:0 2px 6px color-mix(in srgb, var(--mark) 30%, transparent); }
+.homemark.backups, #statusBackups { --mark:var(--tint-green); } .homemark.machine, :is(#statusMac, #statusMachine) { --mark:#5856d6; } .homemark.setup, #setupOnStatusCard { --mark:var(--tint-orange); } #statusApps { --mark:var(--tint-blue); }
+.homemark .icon, #tiles .ovcard .homemark .icon { width:17px; height:17px; margin:0; fill:none; stroke:currentColor; stroke-width:2; color:var(--white); }
+#tiles .ovcard .anthead { gap:10px; }
+#tiles .antfig { margin-top:8px; }
+@media (prefers-contrast: no-preference) {
+  html #tiles .ovcard, html #status #setupOnStatusCard { background:radial-gradient(120% 130% at 0 0, color-mix(in srgb, var(--mark) 13%, transparent), transparent 62%), color-mix(in srgb, var(--panel) 82%, transparent); border-color:color-mix(in srgb, var(--mark) 18%, var(--line)); }
+}
+@media (prefers-color-scheme: dark) and (prefers-contrast: no-preference) {
+  html #tiles .ovcard, html #status #setupOnStatusCard { background:radial-gradient(120% 130% at 0 0, color-mix(in srgb, var(--mark) 24%, transparent), transparent 62%), var(--glow-04); border-color:color-mix(in srgb, var(--mark) 26%, var(--glow-1)); }
+}
+.antok { display:inline-flex; align-items:center; gap:6px; color:var(--ok); font-weight:500; }
+.antok .icon { width:14px; height:14px; stroke-width:2.6; }
+#setupOnStatus #setupOnStatusCard { padding:14px 20px 16px; border-radius:20px; }
+#setupOnStatus #setupOnStatusCard h2 { display:flex; align-items:center; gap:10px; }
+#setupOnStatus #setupOnStatusCard h2 .n { color:var(--muted); font-size:13px; font-weight:500; }
+#setupOnStatusCard .setupnext { list-style:none; margin:6px 0 0; padding:0 0 0 40px; color:var(--muted); font-size:13px; }
+@media (max-width: 700px) {
+  html.companion #tiles.tiles { gap:10px; }
+  html.companion #tiles .ovcard { display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:center; padding:14px 16px; }
+  html.companion #tiles .ovcard .anthead { grid-area:1 / 1; justify-content:flex-start; min-width:0; }
+  html.companion #tiles .ovcard .anthead > .icon { display:none; }
+  html.companion #tiles .antfig { grid-area:1 / 2; margin:0; font-size:24px; text-align:right; }
+  html.companion #tiles .antfig .muted { font-size:13px; }
+  html.companion #tiles .antline { grid-area:2 / 1 / auto / -1; min-height:0; margin:2px 0 0 40px; }
+  html.companion #tiles .antline:empty { display:none; }
+  #setupOnStatus #setupOnStatusCard { padding:14px 16px; }
+}

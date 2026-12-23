@@ -9,6 +9,7 @@ import { keptRestarting } from './stopFor';
 import { dismiss, isDismissed, reason } from './dismissed';
 import { AppMark } from '../parts/AppMark';
 import { othersLine, othersWrong } from './Others';
+import { HomeMark, type homeMarks } from './HomeMark';
 import { Icon } from '../Icon';
 import { CardGuard, Unread } from './CardGuard';
 import { facts, type HealthProps, StartAgent } from '../setup/Health';
@@ -194,8 +195,8 @@ export function Tiles(props: TilesProps) {
 
 /** A card's name, which opens its page: the whole card answers the click (.ovtitle's ::after), its ›, as the rows below have
  * one, saying so. Without a page (a wall screen) it is the name alone. */
-function CardTitle({ name, open, children }: { name: string; open?: () => void; children?: ComponentChildren }) {
-  return <div class="anthead"><h2>{open ? <button type="button" class="linkbtn ovtitle" onClick={open}>{name}</button> : name}</h2>{children}{open && <Icon name="chevron" />}</div>;
+function CardTitle({ name, mark, open, children }: { name: string; mark: keyof typeof homeMarks; open?: () => void; children?: ComponentChildren }) {
+  return <div class="anthead"><HomeMark of={mark} /><h2>{open ? <button type="button" class="linkbtn ovtitle" onClick={open}>{name}</button> : name}</h2>{children}{open && <Icon name="chevron" />}</div>;
 }
 
 function AppsCard({ status: st, week: readWeek, words, start, open, startAll, seeAll, seeOthers, fix, plainMain }: TilesProps & { plainMain: boolean }) {
@@ -212,7 +213,7 @@ function AppsCard({ status: st, week: readWeek, words, start, open, startAll, se
   const main = plainMain ? 'btn small' : 'primary small';
   return (
     <Card kind="tile ovcard" id="statusApps">
-      <CardTitle name="Apps" open={seeAll} />
+      <CardTitle mark="apps" name="Apps" open={seeAll} />
       <div class={'antfig' + (trouble.length + wrong.length ? ' warn' : '')}>{trouble.length + wrong.length > 0 && running < counted ? <>{running}<span class="muted"> of {counted} running</span></> : <>{running}<span class="muted"> running</span></>}</div>
       <div class="antline muted">
         {st.missing ? <span class="bad">{st.missing === 1 ? "1 of the homelab's own apps is down" : `${st.missing} of the homelab's own apps are down`}</span>
@@ -234,7 +235,7 @@ function AppsCard({ status: st, week: readWeek, words, start, open, startAll, se
           : wrong.length ? <span class="antwho" id="othersWrong" title={wrong.map((o) => `${o.name}: ${o.wrong}`).join('\n')}>{seeOthers
             ? <button type="button" class="linkbtn antname warn" onClick={seeOthers}>{othersLine(wrong)}</button> : <span class="antname warn">{othersLine(wrong)}</span>}</span>
           // All well: two words, the last days' outages on hover (the owner, Dec 21: the cards were busy; one line each).
-          : <span class="antok" title={week ? (outages ? `${outages} ${outages === 1 ? 'day' : 'days'} with an outage ${span}` : `No outage ${span}`) : undefined}>All good</span>}
+          : <span class="antok" title={week ? (outages ? `${outages} ${outages === 1 ? 'day' : 'days'} with an outage ${span}` : `No outage ${span}`) : undefined}><Icon name="check" />All good</span>}
       </div>
     </Card>
   );
@@ -244,7 +245,7 @@ function BackupsCard({ read, open: openBackups, stopped: agentDown }: { read?: (
   const backups = read?.();
   return (
     <Card kind="tile ovcard" id="statusBackups">
-      <CardTitle name="Backups" open={openBackups} />
+      <CardTitle mark="backups" name="Backups" open={openBackups} />
       <div class={'antfig' + (backups?.skipped.length || backups?.notYet?.length || agentDown ? ' warn' : '')}>{backups ? <>{backups.copied}<span class="muted"> of {backups.of} copied</span></> : '—'}</div>
       <div class="antline muted">{agentDown ? <span class="bad">None tonight: backups are stopped</span> : backups?.skipped.length || backups?.notYet?.length
         // A count in a word or two, the names on hover (the owner, Dec 21: four names ran over three lines).
@@ -306,7 +307,7 @@ function Machine({ id, name, free, total, purgeable, low, filling, line, u, extr
   const tone = diskTone({ low, filling });
   return (
     <Card kind="tile ovcard" id={id}>
-      <CardTitle name={name} open={open}>{u?.paused ? <span class="warn">Updates paused</span> : null}</CardTitle>
+      <CardTitle mark="machine" name={name} open={open}>{u?.paused ? <span class="warn">Updates paused</span> : null}</CardTitle>
       <div class={'antfig' + (tone ? ' ' + tone : '')} title={purgeableWords(purgeable) || undefined}>{total ? <>{diskBytes(free).replace(/ \S+$/, '')}<span class="muted"> {diskBytes(free).replace(/^\S+ /, '')} free</span></> : '—'}</div>
       <div class="antline muted" id={id + 'Line'} title={memWords || undefined}><span class="antsay">{line}{extra}
         {tight ? <>{line ? ' · ' : ''}<span class="warn" id="memoryTight">Memory nearly full</span></> : null}

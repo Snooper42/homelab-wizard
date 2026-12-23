@@ -7,7 +7,7 @@ import { mountAlertHistory } from '../settings/AlertHistory';
 import { mountOwn } from '../settings/Own';
 import { mountUninstall, type UninstallActions } from '../settings/Uninstall';
 import { store } from '../store';
-import { appsPage, mountNav, mountPagePicker, type NavGroup } from '../settings/Nav';
+import { appsPage, mountFront, mountNav, mountPagePicker, type NavGroup } from '../settings/Nav';
 import { type AppsListPage, mountAppsList } from '../settings/AppsList';
 import { hostData, lastSteps, renderAppearance, setTrayAtLogin, stepsData } from './setup';
 import { signIn } from '../setup/Host';
@@ -19,7 +19,7 @@ import { catalog } from './choose';
 import { keepsTabs, tabChanged } from '../tabs';
 import { appActions, pageOpener, statusById } from './status';
 import { show } from '../app';
-import { $, $1, errorText, go, onPhone, remote, showError, thisMachine } from '../core';
+import { $, $1, compact, errorText, go, narrowScreen, onPhone, remote, showError, thisMachine } from '../core';
 import { mirrorHost, mirrored } from '../mirror';
 
 export const changed: Record<string, string> = {};
@@ -150,8 +150,8 @@ export function drawSettings(afresh: boolean, scroll: boolean) {
   everydayCount = list.filter((s) => wanted.has(s.key)).length;
   moreCount = list.length - everydayCount;
   if (focus.length) settingsPage = pages.find((pg) => pg.items.some((s) => s.key === focus[0]))?.name || settingsPage;
-  if (!settingsPage) settingsPage = 'General';
-  if (!pages.some((pg) => pg.name === settingsPage) && !extraPages.includes(settingsPage) && settingsPage !== appsPage) settingsPage = pages[0]?.name || '';
+  if (!settingsPage) settingsPage = settingsFront;
+  if (settingsPage !== settingsFront && !pages.some((pg) => pg.name === settingsPage) && !extraPages.includes(settingsPage) && settingsPage !== appsPage) settingsPage = pages[0]?.name || '';
   form = { pages, wanted, focus, checks, testable: testable!, label: settingLabel, unit: settingUnit, choices: settingChoice, box: (key) => (atComputer.has(key) ? `Set on the ${thisMachine.replace('This ', '')}` : settingBox(key)), fixed: atComputer, view: settingsView(), on: formActions,
     phone: remote(), readOnly: onPhone() && !document.documentElement.classList.contains('can-change') };
   renderSettingsNav(pages);
@@ -211,6 +211,8 @@ const formActions: FormActions = {
 
 // The page Settings shows; People and Phones are pages of their own.
 let settingsPage = '';
+/** On a phone, Settings opens on the list of its pages, as the iPhone's own does (the owner, Dec 23: worse than on the iPad). */
+export const settingsFront = 'Settings';
 const extraPages = ['General', 'Appearance', 'People', 'Devices', ...(onPhone() ? ['Storage'] : [])];
 
 const pageGroups: [string, string[]][] = [
@@ -301,8 +303,12 @@ function saySaved(keys: string[]) {
 
 function filterSettings() {
   if (!form) return;
+  const phoneSized = compact(), front = phoneSized && settingsPage === settingsFront;
+  if (settingsPage === settingsFront && !front) settingsPage = 'General'; // the list is beside the page
   form = { ...form, view: settingsView() };
   const searching = !!form.view.query.trim();
+  $('settings').classList.toggle('listed', phoneSized);
+  $('settings').classList.toggle('front', front);
   // General draws its own rows (General.tsx); a search still finds them, as form rows.
   const board = !searching && settingsPage === 'General';
   mountForm($('settingsForm'), board ? { ...form, pages: form.pages.map((pg) => (pg.name === 'General' ? { ...pg, items: [] } : pg)) } : form, formVersion);
@@ -320,7 +326,8 @@ function filterSettings() {
   renderSettingsNav(form.pages); // Setup in the list or not (DEV-12), as Setup shows now
   const nav = { groups: navGroups, active: onSetup() ? setupPage : settingsPage, counts: searching ? sh.counts : null, pick: pickSettingsPage, apps: appNavPages.map((p) => p.name) };
   mountNav($('settingsNav'), nav);
-  mountPagePicker($('settingsPick'), nav);
+  if (phoneSized) mountFront($('settingsPick'), { ...nav, front, searching, app: !!appShown, open: pickSettingsPage, home: settingsFront });
+  else mountPagePicker($('settingsPick'), nav);
   placeSearch();
   renderGeneral();
   $('settingsForm').classList.toggle('searching', searching);
@@ -330,7 +337,7 @@ function filterSettings() {
   $('settingsAll').setAttribute('aria-expanded', String(settingsShowAll));
   // Each page says its name, as Home's and Backups' do (it was in the bar over the page, which is gone since Dec 18). An
   // app's own page has its logo and name; where the pages are a drop-down, that says it.
-  $('settingsTitle').textContent = searching ? 'Search results' : settingsPage;
+  $('settingsTitle').textContent = searching && !front ? 'Search results' : settingsPage;
   $('settingsTitle').hidden = !searching && !!appShown;
 }
 $('settingsSearch').oninput = filterSettings;
@@ -348,6 +355,7 @@ function placeSearch() {
   else if (!inList && search.parentElement === row) $('settingsTools').insertBefore(search, $('saveSettings'));
 }
 new ResizeObserver(() => placeSearch()).observe(document.body);
+narrowScreen.addEventListener('change', () => filterSettings());
 new MutationObserver(() => placeSearch()).observe($('settings'), { attributes: true, attributeFilter: ['class'] });
 /** Settings' list in the sidebar again: Setup shown or left, or its steps changed. */
 export function settingsNavChanged() { if (form) filterSettings(); }

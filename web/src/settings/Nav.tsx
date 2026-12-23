@@ -2,6 +2,8 @@ import { render } from '../parts/guard';
 import { useState } from 'preact/hooks';
 import { Icon } from '../Icon';
 import { arrange, useSideKept } from '../parts/sideOrder';
+import { Crumbs } from '../parts/Crumbs';
+import { Box, BoxRow } from './Box';
 
 /** A folded set of pages: a category of apps, or the apps not installed. */
 export interface NavFold { label: string; pages: string[] }
@@ -117,6 +119,22 @@ export function Nav({ groups: all, active, counts, pick, apps }: NavProps) {
     </>
   );
 }
+
+/** A phone's Settings: its front, every page as a row in boxes, as the iPhone's Settings has; a page, only its way back
+ * (an app's own has ‹ Apps already: AppsList.tsx). */
+interface FrontProps extends NavProps { front: boolean; searching: boolean; app: boolean; home: string; open: (page: string) => void }
+function Front({ groups, front, searching, app, home, open, counts, apps }: FrontProps) {
+  if (!front) return app ? null : <Crumbs trail={[{ label: home, go: () => open(home) }]} here="" />;
+  // While searching, only the pages with matches: the settings found are under them.
+  const rows = (g: NavGroup) => g.items.filter((n): n is string => typeof n === 'string' && (!searching || matchesOf(n, counts, apps) > 0));
+  return <div class="frontlist">{groups.filter((g) => rows(g).length).map((g, i) => (
+    <Box key={g.head || i} head={g.head || undefined}>{rows(g).map((name) => (
+      <BoxRow key={name} id={name} name={name} onOpen={() => open(name)} end={searching ? matchesOf(name, counts, apps) : undefined}
+        lead={<span class={'sq ' + (pageTints[name] || 'dark')} aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d={iconOf(name)} /></svg></span>} />
+    ))}</Box>
+  ))}</div>;
+}
+export function mountFront(el: Element, props: FrontProps) { render(<Front {...props} />, el); }
 
 export function mountNav(el: Element, props: NavProps) { render(<Nav {...props} />, el); }
 /** The drop-down alone, over the page, for the computer whose list is in the sidebar: a small window's rail has no room for it. */

@@ -1055,7 +1055,7 @@ export const homeAddSmokes = [
   } },
   { name: 'Add your own app offers every category, Documents first picked', screen: 'status', run: async (page) => {
     await page.click('#statusSide button[data-key="own"]', { timeout: 5000 });
-    await page.click('#statusPart .cattile.addown');
+    await page.click('#statusPart [data-page="addown"]');
     await page.waitForSelector('#customSheet:not([hidden]) #cCategory', { timeout: 5000 });
     const [n, value] = await page.evaluate(() => [document.querySelectorAll('#cCategory option').length, document.getElementById('cCategory').value]);
     const want = await page.evaluate(() => window.__MOCK.catalog.categories.length);
@@ -1066,7 +1066,7 @@ export const homeAddSmokes = [
   { name: 'Add your own app closes every way, and stays closed', screen: 'status', run: async (page) => {
     await page.click('#statusSide button[data-key="own"]', { timeout: 5000 });
     const open = async (how) => {
-      await page.click('#statusPart .cattile.addown');
+      await page.click('#statusPart [data-page="addown"]');
       await page.waitForSelector('#customSheet:not([hidden])', { timeout: 3000 });
       await how();
       await page.waitForSelector('#customSheet', { state: 'hidden', timeout: 3000 }).catch(() => { throw new Error('still open after ' + how.name); });
@@ -1144,7 +1144,7 @@ export const homeAddSmokes = [
     await page.click('#statusSide button[data-key="own"]');
     await page.waitForSelector('#statusPart .catpage h1:text-is("Your own apps")', { timeout: 5000 });
     if (await page.$('#statusPart .cattile.toadd:not(.addown)')) throw new Error('your own apps have a shelf');
-    if (!(await page.$('#statusPart .cattile.addown'))) throw new Error('no Add your own app on your own apps');
+    if (!(await page.$('#statusPart [data-page="addown"]'))) throw new Error('no Add your own app on your own apps');
     // None yet: no "0 on this Mac", twice, nor a box to search nothing (Dec 23); an app's category has both.
     const none = () => page.$$eval('#statusPart .catpage :is(.lead, .cathead, .catfind)', (l) => l.filter((e) => e.checkVisibility()).map((e) => e.className + ': ' + e.textContent.trim()));
     if ((await none()).length) throw new Error('an empty page counts or searches nothing: ' + (await none()).join(', '));

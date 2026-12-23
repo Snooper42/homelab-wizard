@@ -202,6 +202,10 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Remove old containers, as a list:** Home's *More… › Clean up old containers* shows a row per old container (its app's logo, name and old image) with *Remove N*, then *Removed ✓* on each; the command's words wait under *Show details*.
 - **Bills on the Homelab app shows a pay period as the computer does:** on the iPhone and iPad, each pay period starts with whose paycheck it is, says what checking holds on payday once its own payments are out and what the period itself comes to, lists every account after it with what changed, and says under each bill how it's paid: its kind, on a card, from another account, or from someone else.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **Home in colour:** *Apps*, *Backups* and *This Mac* each have a mark and a color of their own. They stay side by side on an iPad with its sidebar, where each took the whole width, and on an iPhone each is one short row.
+- **Settings on an iPhone's web page is a list of its pages,** each with its color, as the iPhone's own Settings is. A page has *‹ Settings* at its top.
+- **Tap the tab you're on to go home:** in an iPhone's browser, *Home* goes back to Home's first page from a category or an app, and *Library*, *Finances* and *Settings* to theirs.
+- **Your own apps, tidier:** a container that isn't the homelab's is a row with its name in plain words and an *Alerts* switch, in place of a tile with **Watch**.
 - **Connect apps, easier to read:** an app opens to tidy rows, what's set on the left and its value, or a tick, on the right, with one arrow that turns.
 - **Subscriptions:** picking a shorter list no longer moves the page, and *Saved* has its categories in it instead of an empty half.
 - **Settings on a phone:** its menu of pages is one tall box with the page's icon, as Home's is, a device's choices sit two by two, and an alert's kind and time line up with its words. *Your own apps* with none yet shows only *Add your own app*.

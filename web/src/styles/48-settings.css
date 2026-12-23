@@ -73,7 +73,7 @@ html.companion #settings .setbox > .setting > .quietpick { justify-self:end; }
 html #settings .settingsmain { position:relative; }
 #storageDisks .disksbar { position:absolute; top:4px; right:0; margin:0; }
 #settingsTitle[hidden] { display:none; }
-@container window (max-width: 700px) { #settingsTitle { display:none; } #storageDisks .disksbar { position:static; margin:0 0 8px; } } /* its drop-down says it */
+@container window (max-width: 700px) { #settings:not(.listed) #settingsTitle { display:none; } #storageDisks .disksbar { position:static; margin:0 0 8px; } } /* its drop-down says it */
 /* A switch at the end of a row ends where the pop-up over it does. */
 html #settings :is(.boxend > input.switch, #installOnQuit) { margin:0; }
 /* People: a row each, and a person's own sheet (PersonSheet.tsx) in Connect apps' shape. */
@@ -110,7 +110,7 @@ html #settings #peopleCard .jobdetails { margin:0 12px; }
 html :is(#settingsSide, #sideSearch) > #settingsSearch:focus { outline:2px solid color-mix(in srgb, var(--accent) 70%, transparent); outline-offset:-2px; border-color:transparent; }
 /* The web page: an app's setting that is changed at the computer, only its value (the owner, Dec 23). */
 html #settings .setbox > .setting > .fixedvalue { grid-column:2 / -1; grid-row:1; justify-self:end; align-self:center; min-width:0; max-width:100%; color:var(--muted); overflow-wrap:anywhere; text-align:right; }
-@container (max-width: 560px) { html #settings .setbox > .setting > .fixedvalue { grid-column:1 / -1; grid-row:2; justify-self:start; text-align:left; } }
+@container (max-width: 560px) { html #settings .setbox > .setting:has(> .fixedvalue) { display:flex; } html #settings .setbox > .setting:has(> .fixedvalue) .key { flex:0 1 auto; } html #settings .setbox > .setting > .fixedvalue { margin-left:auto; } }
 /* The narrow page's drop-down of pages, as Home's: one box, the page's square, its name, a chevron. */
 @container window (max-width: 700px) {
   html #settingsPick .pagepick { position:relative; display:block; font-size:15px; color:var(--text); }
@@ -126,3 +126,22 @@ html #settings .setbox > .setting > .fixedvalue { grid-column:2 / -1; grid-row:1
   html.companion #alertHistoryCard .alertlist li > .grow + * { margin-left:22px; }
   html.companion #alertHistoryCard .alertlist li > .grow ~ .when:not(.grow + .when) { margin-left:0; }
 }
+/* The web page's Settings on a phone, as the iPhone's own: the title, the search, then every page as a row; on a page,
+ * its title, with the way back in the bar over it (the owner, Dec 23: worse than on the iPad). */
+html.companion #settings.listed #settingsTitle { margin:0 0 14px; }
+html.companion #settings.listed.front.active { display:flex; flex-direction:column; }
+#settings.listed.front > .settingscols, #settings.listed.front .settingsmain { display:contents; }
+#settings.listed.front .settingsmain > * { order:3; }
+#settings.listed.front .settingsmain > #settingsTitle { order:0; }
+html.companion #settings.listed.front > .savebar { order:1; position:static; margin:0 0 16px; padding:0; border:0; background:none; -webkit-backdrop-filter:none; backdrop-filter:none; }
+#settings.listed.front > #settingsPick { order:2; margin:0; }
+#settings.listed.front:not(:has(#settingsForm.searching)) .settingsmain > :not(#settingsTitle) { display:none; }
+#settings.listed:not(.front) #settingsSearch { display:none; }
+#settings.listed:not(.front) > .savebar:not(:has(#saveSettings:not([hidden]), #settingsSaved:not([hidden]))) { display:none; }
+#settings.listed:not(.front) > #settingsPick { margin:0; }
+#settings.listed:not(.front) > .settingscols { margin-top:-10px; }
+@media (max-width: 700px) { html.companion .shellnav .crumbs .back.up { height:40px; font-size:16px; } }
+#settings.listed .frontlist .boxrow { min-height:50px; gap:14px; font-size:16px; }
+#settings.listed .frontlist .sq { width:29px; height:29px; border-radius:7px; }
+html #settings.listed #settingsPick .frontlist .sq > .icon { width:18px; height:18px; stroke-width:2; }
+#settings.listed .frontlist .boxrow + .boxrow { border-top:0; box-shadow:inset 0 .5px 0 var(--line); }
