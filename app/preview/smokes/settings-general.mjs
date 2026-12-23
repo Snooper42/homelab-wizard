@@ -216,11 +216,15 @@ export const settingsGeneralSmokes = [
     const edges = (sel) => page.$eval(sel, (x) => { const b = x.getBoundingClientRect(); return { left: Math.round(b.left), right: Math.round(b.right) }; });
     const [all, box] = [await edges('#settingsAll'), await edges('#settingsForm .group:not([hidden]) .setbox')];
     if (Math.abs(all.right - (box.right - 12)) > 2) throw new Error(`Advanced settings ends at ${all.right}, the box at ${box.right}`);
-    for (const [name, card] of [['Devices', '#phonesCard'], ['Alerts', '#alertHistoryCard'], ['People', '#peopleCard']]) {
+    for (const [name, card] of [['Devices', '#phonesCard'], ['Alerts', '#alertHistoryCard']]) {
       await settingsPage(page, name);
       const [head, body] = await page.$$eval(`${card} > :is(h2, .row:first-child), ${card} > .cardbody`, (e) => e.map((x) => x.getBoundingClientRect()).map((b) => ({ top: b.top, bottom: b.bottom })));
       if (!body || head.bottom > body.top) throw new Error(`${name}'s title is not over its box`);
     }
+    // People's boxes each have their own, over them.
+    await settingsPage(page, 'People');
+    const boxes = await page.$$eval('#peopleCard .setgroup', (e) => e.map((g) => { const h = g.querySelector(':scope > .boxhead'), b = g.querySelector(':scope > .setbox'); return { head: h?.textContent, over: !!h && !!b && h.getBoundingClientRect().bottom <= b.getBoundingClientRect().top }; }));
+    if (!boxes.length || boxes.some((b) => !b.over)) throw new Error(`People's titles are not over their boxes: ${JSON.stringify(boxes)}`);
     await settingsPage(page, 'Devices');
     const radii = await page.$$eval('#phonesCard .alertlist li:first-child select', (e) => [...new Set(e.map((x) => getComputedStyle(x).borderRadius + ' ' + getComputedStyle(x).paddingLeft))]);
     if (radii.length !== 1) throw new Error(`a phone's pop-ups differ: ${radii.join(' | ')}`);
