@@ -15,7 +15,7 @@ const brandsOf: Record<string, string> = {
     dutchbros pfchangs redlobster longhorn tgifridays redrobin bonefishgrill carrabbas cavagrill qdoba moessouthwest deltaco carlsjr hardees jackinthebox steaknshake elpolloloco potbelly papamurphys
     marcospizza modpizza insomniacookies nothingbundtcakes auntieannes cinnabon`,
   Shopping: `amazon target ebay etsy bestbuy ikea kohls macys nordstrom gap oldnavy uniqlo hm zara wayfair sephora nike adidas dollargeneral dollartree familydollar fivebelow barnesandnoble booksamillion
-    thriftbooks kobo jcpenney tjmaxx marshalls homegoods ross burlington lululemon shein temu victoriassecret bathandbodyworks ulta dickssportinggoods academysports rei hobbylobby michaels joann staples
+    thriftbooks kobo sears bloomingdales saks neimanmarcus dillards belk anntaylor harleydavidson jared overstock hsn lanebryant torrid brooksbrothers sweetwater raymour eddiebauer talbots chicos coach fingerhut boscovs vonmaur jcpenney tjmaxx marshalls homegoods ross burlington lululemon shein temu victoriassecret bathandbodyworks ulta dickssportinggoods academysports rei hobbylobby michaels joann staples
     officedepot underarmour puma newbalance aliexpress alibaba newegg samsung sony dell hp bose sonos logitech razer corsair ubiquiti dji stockx northface americaneagle microcenter williamssonoma anker
     gopro skechers vans mercari bedbathbeyond crateandbarrel westelm potterybarn ashleyfurniture roomstogo cityfurniture lazboy mattressfirm containerstore bhphoto abercrombie bananarepublic jcrew levis
     hollister forever21 urbanoutfitters menswearhouse dsw footlocker famousfootwear crocs birkenstock patagoniaclothing michaelkors katespade tiffany zales kayjewelers bassproshops cabelas westmarine

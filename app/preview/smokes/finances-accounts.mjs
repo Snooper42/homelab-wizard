@@ -549,6 +549,33 @@ export const financesAccountsSmokes = [
     const a = plan.accounts.find((x) => x.name === 'UK pension');
     if (a?.currency !== 'GBP' || a.balance !== 20000 || plan.rates?.GBP !== 1.27) throw new Error(`saved ${JSON.stringify(a)} ${JSON.stringify(plan.rates)}`);
   } },
+  // A store's own card (the owner, Dec 23): searching "BestBuy" for a new credit card found nothing, though its logo was here.
+  { name: 'Finances: a new credit card finds a store by its name, run together or a letter off', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Net worth');
+    await finAdd(page, 'Add an account');
+    await page.click('#finSheet button.kindrow:has(strong:text-is("Credit card"))');
+    const tiles = () => page.$$eval('#finSheet .brandgrid button > span:not(.fmark)', (bs) => bs.map((b) => b.textContent));
+    const all = await tiles();
+    for (const n of ['Chase', 'Best Buy', 'JCPenney', 'Target', 'Sears']) if (!all.includes(n)) throw new Error(`${n} is not offered for a card`);
+    if (all.indexOf('Best Buy') < all.indexOf('Chase')) throw new Error('stores come before the banks');
+    if (all.includes('Another bank')) throw new Error('a card is still another bank');
+    for (const [q, want] of [['BestBuy', 'Best Buy'], ['JC Penny', 'JCPenney'], ['bofa', 'Bank of America'], ['harley', 'Harley-Davidson'], ['Zales', 'Zales']]) {
+      await page.fill('#finSheet .brandsearch', q);
+      const found = await tiles();
+      if (found[0] !== want || await page.$('#finSheet .brandnone')) throw new Error(`${q} found ${found}`);
+    }
+    await page.fill('#finSheet .brandsearch', 'qqqqqq');
+    await page.waitForSelector('#finSheet .brandnone:has-text("None by that name: pick Another card")', { timeout: 5000 });
+    await page.fill('#finSheet .brandsearch', 'BestBuy');
+    await page.click('#finSheet .brandgrid button:has-text("Best Buy")');
+    await page.waitForSelector('#finSheet .brandgrid button.on .fmark.logo', { timeout: 5000 });
+    await assertCleanLayout(page);
+    await page.fill('#finSheet label:has-text("Owed") input', '120');
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const a = (await page.evaluate(() => window.__MOCK.financesSaved.at(-1))).accounts.at(-1);
+    if (a.name !== 'Best Buy' || a.institution !== 'bestbuy' || a.kind !== 'card') throw new Error(`saved ${JSON.stringify(a)}`);
+  } },
   { name: 'Finances: a bank found by search names the account, and a search alone is not typing', screen: 'finances', run: async (page) => {
     await finTab(page, 'Net worth', { timeout: 5000 });
     await finAdd(page, 'Add an account');

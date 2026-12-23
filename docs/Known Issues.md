@@ -192,6 +192,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0261 | The category list was cut off by the form on an iPad | Medium | MERGED |
 | ISSUE-0262 | A narrow window squeezed the calendar, holdings and money flow | Medium | MERGED |
 | ISSUE-0263 | The forecast's card ran its date into the amount | Low | MERGED |
+| ISSUE-0264 | A new credit card offered banks only, not stores | Medium | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -890,6 +891,16 @@ In Terminal, the look alone: `homelab media music cleanup`. It ends with what it
 **On the Mac:** Finances › Paychecks, and point along the *Forecast* line. Pick another paycheck in the table: the shading and the bold date follow it.
 
 **Receipt:** `ISSUE-0263: forecast card reads clearly: yes/no; bold date under the shading: yes/no`
+
+## ISSUE-0264: A new credit card offered banks only, not stores
+
+**What happened:** adding a credit card offered only banks. Searching for a store with its own card, such as Best Buy or JCPenney, found nothing.
+
+**What changed:** store cards are listed after the banks, and the search looks at every brand the app draws. Spaces don't matter and one letter may be off ("BestBuy", "JC Penny"). 24 stores without a logo have one.
+
+**On the Mac:** Finances › Net worth › Add an account › *Credit card*. Search *BestBuy*, then *JC Penny*, and pick one: its logo and name fill in. Cancel when done.
+
+**Receipt:** `ISSUE-0264: Best Buy found: yes/no; JCPenney found: yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 
