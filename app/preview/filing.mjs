@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const out = await build({ stdin: { contents: `export { filedAs, leftOut, wordsFiled, kept } from './web/src/finances/filing'; export { categoryFor, sortable } from './web/src/finances/guessCategory'; export { brands } from './web/src/finances/logos';`, resolveDir: root, loader: 'ts' }, bundle: true, format: 'esm', write: false, platform: 'neutral', mainFields: ['module', 'main'], logLevel: 'error' });
+const out = await build({ stdin: { contents: `export { filedAs, leftOut, wordsFiled, kept } from './web/src/finances/filing'; export { categoryFor, sortable, usualAccount, usualPlaces } from './web/src/finances/guessCategory'; export { brands } from './web/src/finances/logos';`, resolveDir: root, loader: 'ts' }, bundle: true, format: 'esm', write: false, platform: 'neutral', mainFields: ['module', 'main'], logLevel: 'error' });
 const m = await import('data:text/javascript;base64,' + Buffer.from(out.outputFiles[0].text).toString('base64'));
 let failed = 0;
 const same = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) { console.error(`filing: ${what}: ${JSON.stringify(got)}, not ${JSON.stringify(want)}`); failed++; } };
@@ -63,4 +63,15 @@ same('what it pays', file('Acme 1', -9, { pays: { id: 'n', name: 'Netflix', kind
 
 // The ones in already with none: only those, never a move, a split, or one with a category.
 same('sorted', [...m.sortable({ transactions: [tx('Chipotle', ''), tx('Shell', 'Travel'), tx('Target', '', { to: 'sav' }), tx('Aldi', '', { splits: [{ category: 'Food', amount: -9 }] }), tx('Zelle', '')] }, { accounts: [] }, cats, () => true)], [['Chipotle', 'Eating out']]);
+// The places gone to, and the card in the wallet: only what was typed by hand, and only once it is a habit.
+const went = (payee, account = 'visa', more = {}) => tx(payee, '', { account, ...more });
+const wallet = { transactions: [went('Chipotle'), went('Shell'), went('chipotle'), went('Shell'), went('Chipotle'), went('Once'), went('Rent', 'chk', { payment: 'rent' }), went('Rent', 'chk', { payment: 'rent' }), went('Aldi', 'chk', { bank: 'ALDI 1' }), went('Aldi', 'chk', { bank: 'ALDI 2' }), went('Acme', 'chk', { amount: 9 }), went('Acme', 'chk', { amount: 9 })] };
+const accts = [{ id: 'chk' }, { id: 'visa' }];
+same('the places gone to', m.usualPlaces(wallet).join(), 'Chipotle,Shell');
+same('none yet', m.usualPlaces(null).join(), '');
+same('the card in the wallet', m.usualAccount(wallet, accts), 'visa');
+same('too few to say', m.usualAccount({ transactions: [went('A'), went('B')] }, accts), undefined);
+same('half and half', m.usualAccount({ transactions: ['chk', 'visa', 'chk', 'visa', 'chk', 'visa'].map((a) => went('A', a)) }, accts), undefined);
+same('an account gone', m.usualAccount(wallet, [{ id: 'chk' }]), undefined);
+
 if (failed) process.exit(1);

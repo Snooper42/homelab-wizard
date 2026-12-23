@@ -6,6 +6,44 @@ import { finances, insightLedger, ledgerMonths } from '../fixtures/finances.mjs'
 import { finCardPage, finTab } from '../fixtures/steps-finances.mjs';
 
 export const financesDashboardSmokes = [
+  // The cards packed: no hole left beside a short one, none over another, on each page whose cards are of all heights.
+  ...[1000, 1366].map((width) => ({ name: `Finances: cards leave no empty space between them at ${width}`, screen: 'finances', mock: { ledger: insightLedger }, run: async (page) => {
+    await page.setViewportSize({ width, height: 800 });
+    const look = () => page.evaluate(() => {
+      const out = [];
+      for (const board of [...document.querySelectorAll('#finRoot .fx-board.packed')].filter((b) => b.offsetHeight)) {
+        const o = board.getBoundingClientRect(), cards = [...board.children].filter((e) => e.offsetHeight).map((e) => ({ name: e.querySelector('h2')?.textContent || e.textContent.slice(0, 30), r: e.getBoundingClientRect() }));
+        let full = 0;
+        for (const [i, a] of cards.entries()) {
+          full += (a.r.width + 16) * (a.r.height + 16);
+          if (a.r.right > o.right + 1) out.push(`${a.name} runs past the edge`);
+          for (const b of cards.slice(i + 1)) if (a.r.left < b.r.right - 1 && b.r.left < a.r.right - 1 && a.r.top < b.r.bottom - 1 && b.r.top < a.r.bottom - 1) out.push(`${a.name} is over ${b.name}`);
+        }
+        const share = full / ((o.width + 16) * o.height);
+        if (share < 0.92) out.push(`only ${Math.round(share * 100)}% of the board from ${cards[0]?.name} is cards`);
+      }
+      return out;
+    });
+    for (const tab of ['Dashboard', 'Bills & paychecks', 'Paychecks', 'Reports']) {
+      await finTab(page, tab, { timeout: 5000 });
+      await page.waitForSelector('#finRoot .fx-board.packed', { timeout: 5000 });
+      await page.waitForTimeout(300);
+      const bad = await look();
+      if (bad.length) throw new Error(`${tab}: ${bad.join('; ')}`);
+    }
+    // A card whose list grows pushes what is under it down, and gives the room back.
+    await finTab(page, 'Dashboard', { timeout: 5000 });
+    await page.waitForSelector('.fx-dash.packed .fx-latest li', { timeout: 5000 });
+    const tall = () => page.evaluate(() => document.querySelector('.fx-dash').offsetHeight);
+    const before = await tall();
+    await page.evaluate(() => { const d = document.createElement('div'); d.id = 'grown'; d.style.height = '700px'; d.style.flexShrink = 0; document.querySelector('.fx-dash .fx-latest').append(d); });
+    await page.waitForTimeout(200);
+    const over = (await look()).filter((x) => x.includes(' is over '));
+    if (over.length || (await tall()) <= before) throw new Error('a taller card: ' + over.join('; '));
+    await page.evaluate(() => document.getElementById('grown').remove());
+    await page.waitForTimeout(200);
+    if (Math.abs((await tall()) - before) > 150) throw new Error(`it stays ${await tall()} tall, from ${before}`);
+  } })),
   // The month just ended, in the first week of the next: its figures, a click from its report, and gone once hidden or
   // once the week is over.
   ...[false, true].map((phone) => ({ name: `Finances: last month in review, the first week of the next${phone ? ', on a phone' : ''}`, screen: 'finances', ...(phone && { phone: 'companion' }), mock: { finances: { ...finances, today: '2026-10-03' }, ledger: ledgerMonths }, run: async (page) => {
@@ -461,11 +499,13 @@ export const financesDashboardSmokes = [
   { name: 'Finances: no card sits alone with half its row empty', screen: 'finances', run: async (page) => {
     const box = (sel) => page.$eval(sel, (e) => { const r = e.getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width) }; });
     const row = async (sel) => page.$eval(sel, (e) => { const b = e.parentElement.getBoundingClientRect(), r = e.getBoundingClientRect(); return Math.round(r.right - r.left) / Math.round(b.width); });
-    // The Dashboard's grid: Latest transactions beside the lead card, on its row; Net worth starts the next.
+    // The Dashboard's grid: Latest transactions beside the lead card, on its row; Net worth comes right under it.
     await page.waitForSelector('.fx-worthmini', { timeout: 5000 });
     const lead = await box('.fx-lead'), latest = await box('.fx-latest'), worth = await box('.fx-worthmini');
     if (latest.y !== lead.y || latest.x <= lead.x + lead.w - 1) throw new Error(`lead ${JSON.stringify(lead)}, latest ${JSON.stringify(latest)}`);
-    if (worth.x !== lead.x || worth.y <= lead.y) throw new Error(`lead ${JSON.stringify(lead)}, net worth ${JSON.stringify(worth)}`);
+    // Packed, a card goes in whichever column leaves no hole: Net worth right under those two, in any of them.
+    const low = await page.$eval('.fx-lead', (e) => Math.round(e.getBoundingClientRect().bottom));
+    if (worth.y < low || worth.y - low > 60) throw new Error(`lead ${JSON.stringify(lead)}, net worth ${JSON.stringify(worth)}`);
     await finTab(page, 'Net worth', { timeout: 5000 });
     const own = await box('.fx-ownlist'), owe = await box('.fx-owelist');
     if (own.y !== owe.y || owe.x <= own.x) throw new Error(`own ${JSON.stringify(own)}, owe ${JSON.stringify(owe)}`);

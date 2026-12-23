@@ -92,14 +92,14 @@ export const financesTransactionsSmokes = [
     await page.waitForFunction(() => document.activeElement?.closest('label')?.textContent?.startsWith('Paid to'), null, { timeout: 3000 })
       .catch(() => { throw new Error('Paid to has not the cursor'); });
     // The rest waits behind More details: none of it shows yet.
-    for (const sel of ['label:has-text("Note") input', 'label:has-text("Tags") input', 'button:text-is("Split it")', 'button:text-is("Change logo")', 'label:has-text("Day") input', 'label:has-text("Category") input']) {
+    for (const sel of ['label:has-text("Note") input', 'label:has-text("Tags") input', 'button:text-is("Split it")', 'button:text-is("Change logo")', 'label.field:has-text("Day") input', 'label.field:has-text("Category") input']) {
       if (await page.locator(`#finSheet ${sel}`).count()) throw new Error(`${sel} shows before More details`);
     }
     await page.keyboard.type('Costco');
-    const line = page.locator('#finSheet .fx-quickline > span:not(.fx-catpick)').first(), filed = page.locator('#finSheet .fx-quickline .fx-cattagbtn');
+    const line = page.locator('#finSheet .fx-quickline'), filed = page.locator('#finSheet .fx-quickline .fx-cattagbtn');
     const acct = await page.evaluate((id) => window.__MOCK.finances.plan.accounts.find((a) => a.id === id).name, costco.account);
     if (!(await filed.textContent()).startsWith(costco.category)) throw new Error('filed as ' + (await filed.textContent()));
-    if ((await line.textContent()) !== `${acct} · Today`) throw new Error('the line says ' + (await line.textContent()));
+    if ((await line.locator('.fx-quickname').textContent()) !== acct || !(await line.locator('.fx-quickpick:has(input)').textContent()).startsWith('Today')) throw new Error('the line says ' + (await line.textContent()));
     await page.keyboard.press('Tab');
     await page.keyboard.type('12.50');
     await page.keyboard.press('Enter');
@@ -109,6 +109,41 @@ export const financesTransactionsSmokes = [
     const want = { payee: 'Costco', amount: -12.5, category: costco.category, account: costco.account, date: today };
     for (const [k, v] of Object.entries(want)) if (t[k] !== v) throw new Error(`${k}: ${t[k]}, not ${v}`);
   } },
+  // The card, the day and a transfer's other account are picked on the line itself; the places typed most are one tap.
+  ...[false, true].map((phone) => ({ name: `Finances: a new transaction's account and day in place, and the places you go${phone ? ', on the phone' : ''}`, screen: 'finances', phone: phone ? ['companion', 'finances', 'can-change'] : undefined,
+    mock: { ledger: { rev: 'r1', transactions: ['Chipotle', 'Shell', 'Chipotle', 'Shell', 'Chipotle', 'Corner Shop'].map((payee, i) => ({ id: 'p' + i, date: `2026-10-${10 + i}`, account: finances.checking, amount: -9 - i, payee })) } }, run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    const open = async () => { if (phone) await page.click('#finRoot .fx-addsplit > .btn'); else await finAdd(page, 'Add a transaction'); await page.waitForSelector('#finSheet .fx-quickline', { timeout: 5000 }); };
+    const saved = async (which) => { await page.click('#finSheet button[type=submit]'); await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 }); return (await page.evaluate(() => window.__MOCK.ledgerSaved.at(-1).transactions)).filter(which); };
+    await open();
+    const places = await page.$$eval('#finSheet .fx-quickplace', (l) => l.map((b) => b.textContent.trim().replace(/^[A-Z](?=[A-Z])/, '')));
+    if (places.join() !== 'Chipotle,Shell') throw new Error('places: ' + places);
+    if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/places-${phone ? 'phone' : 'mac'}-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
+    if (phone) await page.evaluate(() => Promise.all(document.getElementById('finSheet').getAnimations().map((x) => x.finished)));
+    if (phone) for (const b of await page.$$('#finSheet .fx-quickplace, #finSheet .fx-quickpick')) { const r = await b.boundingBox(); if (r.height < 44) throw new Error(`${await b.textContent()} is ${r.height} tall`); }
+    if (await page.locator('#finSheet .fx-cattagbtn').count()) throw new Error('asks for a category before a name');
+    if (phone) { const [a, b] = [await page.locator('#finSheet .fx-quickplaces').boundingBox(), await page.locator('#finSheet .moneyfield').boundingBox()]; if (a.y > b.y) throw new Error('the places are under the amount'); }
+    await page.click('#finSheet .fx-quickplace:has-text("Chipotle")');
+    if (await page.locator('#finSheet .fx-quickplace').count()) throw new Error('places offered once one is picked');
+    if (!(await page.evaluate(() => !!document.activeElement?.closest('.moneyfield')))) throw new Error('the cursor is not on the amount');
+    await page.keyboard.type('14.20');
+    const card = await page.evaluate(() => window.__MOCK.finances.plan.accounts.find((a) => a.kind === 'card').id);
+    await page.selectOption('#finSheet .fx-quickpick select', card);
+    await page.fill('#finSheet .fx-quickpick input[type=date]', '2026-10-28');
+    if (!(await page.textContent('#finSheet .fx-quickpick:has(input)')).includes('Oct 28')) throw new Error('the day still says ' + (await page.textContent('#finSheet .fx-quickpick:has(input)')));
+    const [t, twice] = await saved((x) => x.amount === -14.2);
+    if (twice || t.payee !== 'Chipotle' || t.amount !== -14.2 || t.account !== card || t.date !== '2026-10-28' || t.category !== 'Eating out') throw new Error('kept ' + JSON.stringify(t));
+    // A transfer says where to, without More details.
+    await open();
+    await page.click('#finSheet .kindswap button:text-is("Transfer")');
+    if (await page.locator('#finSheet .fx-quickplace').count()) throw new Error('places offered for a transfer');
+    const to = await page.evaluate(() => window.__MOCK.finances.plan.accounts.find((a) => a.kind === 'savings').id);
+    await page.selectOption('#finSheet .fx-quickpick select[aria-label="Into"]', to);
+    await page.fill('#finSheet label:has-text("Amount") input', '50');
+    if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/transfer-${phone ? 'phone' : 'mac'}-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
+    const [moved] = await saved((x) => x.amount === -50);
+    if (moved?.to !== to || moved.account !== finances.checking || moved.amount !== -50) throw new Error('moved ' + JSON.stringify(moved));
+  } })),
   // Filed by itself as it is typed, on the phone too: a chain, a local place by its words; one that says nothing is one tap, then known.
   ...[false, true].map((phone) => ({ name: `Finances: a new transaction files itself${phone ? ', on the phone' : ''}`, screen: 'finances', phone: phone ? ['companion', 'finances', 'can-change'] : undefined, run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });

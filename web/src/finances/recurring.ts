@@ -38,7 +38,8 @@ export function recurringDue(v: finance.View, ledger?: finance.Ledger | null): W
       if (late < (self ? grace : 0) || late > asked || due < x.schedule.start) continue;
       if (self && !paid.some((p) => p.payment === x.id && p.due < due)) continue;
       const w = { payment: x.id, due };
-      if (skipped.has(skipKey(w)) || paid.some((p) => p.payment === x.id && p.due === due)) continue;
+      // On its day in the ledger: added on a phone still away from home, the plan hasn't heard of it yet.
+      if (skipped.has(skipKey(w)) || paid.some((p) => p.payment === x.id && p.due === due) || ledger?.transactions?.some((t) => t.payment === x.id && t.date === due)) continue;
       out.push(w);
     }
   }

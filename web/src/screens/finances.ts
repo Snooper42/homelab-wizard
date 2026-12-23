@@ -18,13 +18,23 @@ import { mountPrivate } from '../finances/Private';
 import { mountShared } from '../finances/Shared';
 import { logoAsks } from '../finances/logoService';
 import { sortable } from '../finances/guessCategory';
+import { added, bareOf, hold, keepBare, left, named, placesLedger, readBare, sendable, setWaiting, waiting, withHeld } from '../finances/waiting';
 
 installPrivate();
 
 export const financesData = store(() => go().Finances());
+// Finances not read and home not answering: what this phone knows by name is enough to add a transaction with.
+financesData.watch(() => {
+  if (!holds() || financesData.value || !isAway(financesData.error) || away.on) return;
+  const b = readBare();
+  if (!b) return;
+  away.on = true;
+  home = placesLedger(b);
+  ledgerData.set(withHeld(home, waiting()));
+});
 financesData.watch(draw);
 // What actually happened, beside the plan: read with it, kept as it is.
-export const ledgerData = store(() => go().FinancesLedger());
+export const ledgerData = store(async () => shown(await go().FinancesLedger()));
 ledgerData.watch(draw);
 // On a member's phone, what the household shares with her: read with hers, shown locked or not.
 export const sharedData = store(() => householdShared());
@@ -158,12 +168,12 @@ function draw() {
   const locked = privateState() === 'locked' || isLocked(financesData.error);
   $('finRoot').hidden = locked;
   // The plan is read for the sidebar on every screen: a failure is said on Finances only.
-  if (financesData.error && !locked && $('finances').classList.contains('active')) showError(financesData.error);
+  if (financesData.error && !locked && !away.on && $('finances').classList.contains('active')) showError(financesData.error);
   const v = financesData.value || null;
   // Hide amounts, as the plan keeps it: every device that shows it follows.
   setHidden(!!v?.plan.hideAmounts);
   mountFinances($('finRoot'), {
-    v, ledger: ledgerData.value || null, tab, sel: sel ?? (v && !v.periods[0]?.now ? 0 : 1),
+    v, ledger: (!away.on && ledgerData.value) || null, tab, sel: sel ?? (v && !v.periods[0]?.now ? 0 : 1),
     error: financesData.error ? errorText(financesData.error) : undefined,
     retry: () => { financesData.load(); },
     setTab: (t) => { tab = t; group = ''; draw(); tabChanged(); },
@@ -189,6 +199,8 @@ function draw() {
     // Wallos's subscriptions while Wallos runs, on the computer and the web page alike.
     fromWallos: !wallosRunning() ? undefined : () => go().FinancesFromWallos(),
     phone,
+    waiting: waiting().items,
+    awayWith: !v && away.on ? readBare() : null,
     bankAgain: bankStopped,
     sync: bank ? undefined : syncBank,
     compact: compact(),
@@ -196,11 +208,13 @@ function draw() {
     // behind Status, which may not see the Ghostfolio that answers; when it does not answer, the card says so.
     investments: !v || v.readOnly ? undefined : { read: readInvestments, state: invest, add: addInvestment, find: (q: string) => go().FinancesFindSymbol(q), trades: tradeOps, follow: async (sym: app.AppSymbol) => { financesData.set(await go().FinancesFollow(sym)); } },
   });
+  // Kept for adding one away from home; a phone that may only look, or whose Finances are private, keeps none.
+  if (phone && v && ledgerData.value && !away.on) keepBare(holds() && !v.readOnly ? bareOf(v, ledgerData.value) : null);
   if (v) readEachMorning(v);
-  if (v) { findLogos(); sortArrivals(); }
+  if (v && !away.on) { findLogos(); sortArrivals(); }
   if (v && $('finances').classList.contains('active') && !bankLooked) lookAtBank();
   // A form left open keeps what is typed in; its Save then builds on this plan.
-  if (editing && v && !v.readOnly) mountFinanceSheet($('finSheetBox'), { ...editing, plan: v.plan, checking: v.checking, start: v.start, dues: v.dues, cardSpend: v.cardSpend, today: v.today, budgetsNow: v.budgets, budgetIdeas: v.budgetIdeas, months: v.months, tryPlan: tryOn, loans: v.loans, categories: v.categories, ledger: ledgerData.value, save, saveLedger, putBack, receipts, openPaperless: openPaperless(), cardPictures, fetchLogo, fromApps: fromApps(), bank, close });
+  if (editing && formView()) mountFinanceSheet($('finSheetBox'), sheetFor(formView()!));
   // Finances' own menu in the sidebar, while Finances shows (a narrow phone keeps its tabs).
   if (!compact()) mountFinMenu($('finMenu'), { tab, setTab: (t) => { tab = t; group = ''; navigate('finances'); draw(); tabChanged(); } });
   // The sidebar's balances, while Finances shows: a group opens Net worth on it (Investments its own screen), an account its
@@ -249,7 +263,7 @@ async function sortArrivals() {
   found.forEach((_, id) => sortedOnce.add(id));
   sorting = true;
   try {
-    ledgerData.set(await go().SaveFinancesLedger({ ...l, transactions: l.transactions.map((t) => (found.has(t.id) ? { ...t, category: found.get(t.id) } : t)) }));
+    ledgerData.set(shown(await go().SaveFinancesLedger(sendable({ ...l, transactions: l.transactions.map((t) => (found.has(t.id) ? { ...t, category: found.get(t.id) } : t)) }))));
     financesData.load();
   } catch { ledgerData.load(); }
   sorting = false;
@@ -283,30 +297,108 @@ async function save(plan: finance.Plan): Promise<boolean> {
     financesData.set(await go().SaveFinances(plan));
     return true;
   } catch (e) {
-    showError(e);
+    showError(isAway(e) ? new Error('Your homelab can’t be reached from here, so this wasn’t saved.') : e);
     financesData.load();
     return false;
   }
 }
 
-/** Keeps the ledger; as with the plan, after a failure it is read again, the form kept open over it. */
 /** Receipts, kept on the homelab as soon as one is picked; a transaction names its own. */
 const receipts = { save: (dataURL: string) => go().SaveFinancesReceipt(dataURL), read: (name: string) => go().FinancesReceipt(name) };
 const cardPictures = { save: (dataURL: string) => go().SaveFinancesCardPicture(dataURL), read: (name: string) => go().FinancesCardPicture(name) };
 // A company's real logo from its website, asked by the computer (the desktop app); a phone has none to ask with.
 const fetchLogo = (site: string) => go().FinancesFetchLogo(site);
 
+/** The ledger as home last said it, without what waits on this phone; away from the start, the places it knows by name (away.on). */
+let home: finance.Ledger | null = null;
+const away = { on: false };
+/** Finances a phone may keep an addition for: not private ones, which hold their own changes sealed (privacy.ts). */
+const holds = () => phone && (privateState() === 'none' || privateState() === 'plain');
+const isAway = (e: unknown) => (e as Error | null)?.name === 'Away' || e instanceof TypeError;
+
+/** Home's ledger, just read or saved, with what still waits on this phone shown in it. */
+function shown(l: finance.Ledger): finance.Ledger {
+  home = l;
+  away.on = false;
+  if (!phone) return l;
+  if (waiting().items.length || waiting().gone.length) setWaiting(left(waiting(), l));
+  return withHeld(l, waiting());
+}
+const patience = 8000;
+/** p, or away once home has been silent for so long. */
+const soon = <T>(p: Promise<T>): Promise<T> => new Promise((yes, no) => {
+  const t = setTimeout(() => no(Object.assign(new Error('The homelab can’t be reached from here.'), { name: 'Away' })), patience);
+  p.then(yes, no).finally(() => clearTimeout(t));
+});
+
+/** Keeps the ledger; as with the plan, after a failure it is read again, the form kept open over it. */
 async function saveLedger(l: finance.Ledger): Promise<boolean> {
+  // On a phone, one only added can wait there: home silent for a few seconds is as good as away.
+  if (phone) l = named(l);
+  const plus = holds() && home ? added(home, l) : null;
+  const wait = () => {
+    if (!plus || !setWaiting(hold(waiting(), plus))) return false;
+    ledgerData.set(withHeld(home!, waiting()));
+    return true;
+  };
+  // Opened away from home: there is no ledger here to save, only what was added.
+  if (away.on) { if (wait()) { void sendWaiting(); return true; } showError(new Error('This phone could not keep it: its storage is full or turned off.')); return false; }
   try {
-    ledgerData.set(await go().SaveFinancesLedger(l));
+    const kept = go().SaveFinancesLedger(sendable(l));
+    ledgerData.set(shown(await (plus ? soon(kept) : kept)));
     // What happened moves the balances and pays planned payments: the plan is read forward again.
     financesData.load();
     return true;
   } catch (e) {
-    showError(e);
+    if (isAway(e) && wait()) return true;
+    showError(isAway(e) ? new Error('Your homelab can’t be reached from here, so this wasn’t saved.') : e);
     ledgerData.load();
     return false;
   }
+}
+
+// Sends what waits once home answers: read first, so what got through already is not sent again. One home refuses (its account
+// gone) is said on it and left for its own form; the others go.
+let sending = false;
+async function sendWaiting() {
+  if (sending || editing || !phone || privateState() === 'locked') return;
+  if (!waiting().gone.length && !waiting().items.some((i) => !i.why)) {
+    // Nothing to send: Finances opened away from home are read once it answers.
+    if (away.on && document.visibilityState === 'visible') { sending = true; await loadFinances(); sending = false; }
+    return;
+  }
+  sending = true;
+  const refused = (e: unknown) => !isAway(e) && !/changed on another device/.test(String((e as Error | null)?.message));
+  const send = async (ids: Set<string>) => {
+    const now = shown(await soon(go().FinancesLedger()));
+    const some = { ...waiting(), items: waiting().items.filter((i) => ids.has(i.t.id)) };
+    if (!some.items.length && !some.gone.length) return void ledgerData.set(now);
+    const saved = await soon(go().SaveFinancesLedger(withHeld(home!, some)));
+    // What changed on the phone meanwhile waits for the next try.
+    const sent = new Set(some.items.map((i) => JSON.stringify(i.t)));
+    setWaiting({ ...waiting(), items: waiting().items.filter((i) => !sent.has(JSON.stringify(i.t))), gone: waiting().gone.filter((id) => !some.gone.includes(id)) });
+    ledgerData.set(shown(saved));
+  };
+  try {
+    const ids = waiting().items.filter((i) => !i.why).map((i) => i.t.id);
+    try { await send(new Set(ids)); } catch (e) {
+      if (!refused(e)) throw e;
+      for (const id of ids) {
+        try { await send(new Set([id])); } catch (why) {
+          if (!refused(why)) throw why;
+          setWaiting({ ...waiting(), items: waiting().items.map((x) => (x.t.id === id ? { ...x, why: errorText(why) } : x)) });
+        }
+      }
+      ledgerData.set(withHeld(home!, waiting()));
+    }
+    await financesData.load();
+  } catch { /* still away: the next try */ }
+  sending = false;
+}
+if (phone) {
+  addEventListener('online', () => { void sendWaiting(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void sendWaiting(); });
+  setInterval(() => { void sendWaiting(); }, 15000);
 }
 
 function putBack(was: finance.Transaction[], only = false) {
@@ -338,14 +430,23 @@ export function toggleHideAmounts() {
   save(plan);
 }
 
+/** What a form is opened on: the plan as it stands; opened away from home, the names this phone kept, to add a transaction with. */
+function formView(): finance.View | undefined {
+  const v = financesData.value;
+  if (v) return v.readOnly ? undefined : v;
+  const b = away.on ? readBare() : null;
+  return b ? { plan: { accounts: b.accounts }, checking: b.checking, categories: b.categories, today: todayISO() } as unknown as finance.View : undefined;
+}
+const sheetFor = (v: finance.View) => ({ ...editing!, plan: v.plan, checking: v.checking, start: v.start, dues: v.dues, cardSpend: v.cardSpend, today: v.today, budgetsNow: v.budgets, budgetIdeas: v.budgetIdeas, months: v.months, tryPlan: tryOn, loans: v.loans, categories: v.categories, ledger: ledgerData.value, save, saveLedger, putBack, receipts: away.on ? undefined : receipts, openPaperless: openPaperless(), cardPictures, fetchLogo, fromApps: fromApps(), bank, close });
+
 /** Opens a Finances form (Add a transaction, Update balances), as the screen's own buttons do; nothing on a phone that may only look. */
 export function openFinanceForm(what: What, id?: string, kind?: string) { open(what, id, kind); }
 
 function open(what: What, id?: string, kind?: string) {
-  const v = financesData.value;
-  if (!v || v.readOnly) return;
+  const v = formView();
+  if (!v || (away.on && what !== 'transaction')) return;
   editing = { what, id, kind, n: ++opened };
-  mountFinanceSheet($('finSheetBox'), { ...editing, plan: v.plan, checking: v.checking, start: v.start, dues: v.dues, cardSpend: v.cardSpend, today: v.today, budgetsNow: v.budgets, budgetIdeas: v.budgetIdeas, months: v.months, tryPlan: tryOn, loans: v.loans, categories: v.categories, ledger: ledgerData.value, save, saveLedger, putBack, receipts, openPaperless: openPaperless(), cardPictures, fetchLogo, fromApps: fromApps(), bank, close });
+  mountFinanceSheet($('finSheetBox'), sheetFor(v));
   $('finSheet').hidden = false;
 }
 

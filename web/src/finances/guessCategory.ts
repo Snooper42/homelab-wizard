@@ -160,6 +160,28 @@ export function usualCategories(ledger: finance.Ledger | null | undefined, categ
   return [...new Set([...most, ...everyday])].slice(0, 4);
 }
 
+/** Typed by hand and spent: not a planned payment, a transfer, or a row a bank or its file brought. */
+const byHand = (t: finance.Transaction) => t.amount < 0 && !t.to && !t.payment && !t.bank && !!t.payee?.trim();
+
+/** The places a household types the most lately, likeliest first: one tap in place of typing the name. Been to once, a place isn't one yet. */
+export function usualPlaces(ledger: finance.Ledger | null | undefined): string[] {
+  const n = new Map<string, { name: string; times: number }>();
+  for (const t of (ledger?.transactions || []).filter(byHand).slice(-120)) {
+    const k = t.payee!.trim().toLowerCase();
+    n.set(k, { name: t.payee!.trim(), times: (n.get(k)?.times || 0) + 1 });
+  }
+  return [...n.values()].filter((x) => x.times > 1).sort((a, b) => b.times - a.times).slice(0, 4).map((x) => x.name);
+}
+
+/** The account most of the last few purchases typed by hand were on (the card in the wallet), once there are three of them. */
+export function usualAccount(ledger: finance.Ledger | null | undefined, accounts: finance.Account[]): string | undefined {
+  const last = (ledger?.transactions || []).filter((t) => byHand(t) && accounts.some((a) => a.id === t.account)).slice(-10);
+  const n = new Map<string, number>();
+  for (const t of last) n.set(t.account, (n.get(t.account) || 0) + 1);
+  const [most] = [...n].sort((a, b) => b[1] - a[1]);
+  return most && most[1] >= 3 && most[1] > last.length / 2 ? most[0] : undefined;
+}
+
 /** The transactions with no category that say what they are, each with the one it takes. */
 export function sortable(ledger: finance.Ledger | null | undefined, plan: finance.Plan, categories: finance.Category[], which: (t: finance.Transaction) => boolean): Map<string, string> {
   const out = new Map<string, string>();
