@@ -1,4 +1,4 @@
-import { ordered } from '../parts/sideOrder';
+import { ordered } from '../parts/ordered';
 import { allPayments, isoDay, type Lookup, owed, parseDay, payOn, perMonth, saving } from './money';
 
 /** A month of pay, and what it pays: spent, kept (savings, an investment, retirement), and left. */
