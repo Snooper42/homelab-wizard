@@ -186,7 +186,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0255 | Net worth without the repeats, and a card for each goal | Low | MERGED |
 | ISSUE-0256 | A month to swipe through on the phone, and tidier Budgets, Recurring and Library | Low | MERGED |
 | ISSUE-0257 | Transactions keeps up with years of history, and a clear first day | Low | MERGED |
-| ISSUE-0258 | A transaction added too soon could replace the whole history | High | MERGED |
+| ISSUE-0258 | A transaction added too soon could replace the whole history | High | READY FOR MAC VERIFICATION |
 | ISSUE-0261 | The category list was cut off by the form on an iPad | Medium | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
