@@ -5,7 +5,7 @@ import { finances, insightLedger, ledger as ledgerData, reviewLedger, financesPe
 import { openUpdateAllRunning, storeGuide, updateAllRunning, wiredLinks, openUpdateAllGetting, updateFour } from '../smokes/home-add.mjs';
 import { tidy, absMatched, absTidy, gamesBiosTidy, gamesFiled, gamesToFile, gamesUnseen, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, comicsNoTagger, comicsUnchecked, arrNeeds, mirrorTidyBusy, podsBehind, podsDown, podsUp, tidyAway } from './library.mjs';
 import { findApp, installSheet, newStack, pick, settingsPage, stackPage, toStacks, toStatusPart, webSettingsPage } from './steps.mjs';
-import { finTab } from './steps-finances.mjs';
+import { finAdd, finTab } from './steps-finances.mjs';
 import { tidyTab } from './steps-library.mjs';
 import { mirrorMock, noHomelab } from './mirror.mjs';
 // Update apps' layout plan: Immich with a known newer release (on its v3 line), Tailscale whose version isn't labelled
@@ -376,7 +376,7 @@ const layoutScreens = [
   ['Finances › Budgets, made from what was spent', 'finances', async (page) => { await finTab(page, 'Budgets'); await page.click('.fx-budgets button:text-is("Edit budgets")', { timeout: 5000 }); await page.click('#finSheet button:text-is("From what was spent")', { timeout: 5000 }); },
     { mock: { finances: { ...finances, budgetIdeas: [{ category: 'Shopping', amount: 120 }, { category: 'Utilities', amount: 100 }, { category: 'Health', amount: 40 }] } } }],
   // A raise ahead: listed under the take-home on Pay, and its rows in the paycheck's form.
-  ['Finances › Update balances, two off and why', 'finances', async (page) => { await finAdd(page, 'Update balances', { timeout: 5000 }); await page.fill('#finSheet #bal-chk', '2560.60'); await page.fill('#finSheet #bal-visa', '1300'); await page.waitForSelector('#finSheet .balwhy >> nth=1', { timeout: 5000 }); }, { mock: { ledger } }],
+  ['Finances › Update balances, two off and why', 'finances', async (page) => { await finAdd(page, 'Update balances', { timeout: 5000 }); await page.fill('#finSheet #bal-chk', '2560.60'); await page.fill('#finSheet #bal-visa', '1300'); await page.waitForSelector('#finSheet .balwhy >> nth=1', { timeout: 5000 }); }, { mock: { ledger: ledgerData } }],
   ['Finances › Pay, by month, every account', 'finances', async (page) => { await finTab(page, 'Pay'); await page.click('.fx-forecast [role=radio]:text-is("By month")', { timeout: 5000 }); await page.click('.fx-forecast button:text-is("Investments and loans")', { timeout: 5000 }); }],
   ['Finances › Pay, its settings and months open', 'finances', async (page) => { await finTab(page, 'Pay › More'); await page.click('.fx-paysettings button:text-is("Show")', { timeout: 5000 }); await page.$$eval('.fx-paymonth', (ms) => ms.forEach((m) => { m.open = true; })); }],
   ['Finances › Pay, a raise ahead', 'finances', async (page) => { await finTab(page, 'Pay › Income'); await page.waitForSelector('.fx-paychanges li', { timeout: 5000 }); }, { mock: { finances: { ...finances, plan: { ...finances.plan, people: finances.plan.people.map((e) => (e.id === 'jordan' ? { ...e, changes: [{ from: '2026-12-01', net: 2500, gross: 3300 }, { from: '2027-01-01', net: 2650 }] } : e)) } } } }],
