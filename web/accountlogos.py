@@ -7,7 +7,8 @@ set large, so it reads at 18 points and is sharp at any size. Nothing is asked
 of a website, and no logo service is needed. The names are the outlines of
 Montserrat and Zilla Slab (SIL Open Font License), so no font ships.
 Some keep the brand's exact shape instead: logomarks.json, from open collections
-(THIRD-PARTY-LOGOS.txt says which).
+(THIRD-PARTY-LOGOS.txt says which). emblems.json is plain shapes from Material
+Design Icons (Apache 2.0), Phosphor and Fluent Emoji (MIT), for a brand known by that thing.
 They are their owners' trademarks, shown only beside the account they name.
 
     pip install fonttools brotli
@@ -1040,6 +1041,8 @@ def tidy(body):
 
 
 def main():
+    # An emblem for a brand whose name was all it had: plain shapes from open icon sets, in its colours.
+    MARKS.update({k: tuple(v) for k, v in json.loads(pathlib.Path(__file__).with_name("emblems.json").read_text()).items()})
     MARKS.update({k: tuple(v) for k, v in json.loads(pathlib.Path(__file__).with_name("logomarks.json").read_text()).items()})
     out = ["// Written by web/accountlogos.py; change the drawings there. The accounts' logos drawn for the app, each a 48 by 48 tile",
            "// in the company's colours. The lettering is outlines of Montserrat and Zilla Slab (SIL Open Font License 1.1).",
