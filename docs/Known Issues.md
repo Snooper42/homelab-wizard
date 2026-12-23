@@ -151,6 +151,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0231 | Finances: pages slid when a kind was picked, and cards left empty space between them | Low | MERGED |
 | ISSUE-0232 | A transaction added away from home was lost | Low | MERGED |
 | ISSUE-0234 | In a browser, pop-ups ran past the window and Esc did nothing on an iPad | Low | MERGED |
+| ISSUE-0238 | The inbox filed replaced albums back into Music | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -445,6 +446,17 @@ To check, on the iPad with its keyboard, in Safari:
 On the iPhone, open a show in Library and add an account in Finances. Each is as bright as the rest of the app was, with the page dimmed behind it, and its buttons are clear of the tab bar. (Safari stacked the page's sections apart, so the dimmed page was drawn over the pop-up. Pop-ups, errors and the calculator are now in the browser's top layer.)
 
 Receipt: `ISSUE-0234: whole and centred: yes/no, Esc: yes/no, ✕: yes/no, tap outside: yes/no, bright on the iPhone: yes/no`
+
+## ISSUE-0238: The inbox filed replaced albums back into Music
+
+Lidarr, Sonarr and Radarr can keep what they replace in a recycling bin, `recycle` in `DOWNLOADS_ROOT`. The inbox took each album in it for a new download and filed it, so a clean album came back beside the explicit one that replaced it. It now leaves that folder alone: nothing in it is filed, trashed or listed in *Needs you*. Anything already filed back stays in Music.
+
+To check, on the Mac, in the homelab folder:
+
+1. `./homelab media inbox` (a preview: it moves nothing). No line names something in `recycle`.
+2. `ls "$(grep '^DOWNLOADS_ROOT=' .env | cut -d= -f2)/recycle"` lists what the apps replaced, still there.
+
+Receipt: `ISSUE-0238: recycle named in the preview: yes/no, folder still there: yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

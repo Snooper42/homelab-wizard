@@ -665,6 +665,19 @@ class InboxAppFolders(Base):
             self.assertTrue((self.d / name).is_dir(), name)
             self.assertNotIn(str(self.d / name), self.trashed)
 
+    def test_what_the_apps_replaced_is_never_filed_back(self):
+        # Lidarr's recycling bin is downloads/recycle: the clean copy an explicit one replaced went back into Music.
+        old = self.touch(self.d / "recycle" / "Artist" / "Album" / "01.mp3", age=7200)
+        book = self.touch(self.d / "Recycle Bin" / "Author" / "A Book.epub", age=7200)
+        self.touch(self.d / "soulseek" / "Recycle" / "01.mp3", age=7200)  # an album of that name is an album
+        mc.save_state("inbox", {"failed": {str(self.d / "recycle"): 1}, "why": {str(self.d / "recycle"): {"why": "?"}}})
+        self.sweep()
+        self.assertEqual(self.calls, [("music", [str(Path("soulseek/Recycle"))])])
+        self.assertTrue(old.exists() and book.exists())
+        self.assertEqual([t for t in self.trashed if Path(t).relative_to(self.d).parts[0] != "soulseek"], [])
+        self.assertEqual(self.results()[-1]["waiting"], [])
+        self.assertEqual(json.loads(self.needs.read_text()), [])
+
     def test_one_album_that_cant_be_filed_holds_up_no_other_and_is_named_itself(self):
         self.touch(self.d / "droppedneedle" / "Artist" / "First" / "01.mp3", age=7200)
         self.touch(self.d / "droppedneedle" / "Artist" / "Second" / "01.mp3", age=7200)
