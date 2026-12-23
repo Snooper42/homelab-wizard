@@ -113,9 +113,9 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0124 | OrbStack stopped or stuck: the alert and the night's jobs, not yet tried on the real Mac | Medium | MERGED |
 | ISSUE-0123 | An export without passwords, tokens and keys, not yet read over with the real apps' tables | Medium | MERGED |
 | ISSUE-0122 | A new Pocket ID's first account, and its way in with no passkey, not yet seen on the Mac | Medium | MERGED |
-| ISSUE-0121 | Watching a container that isn't the homelab's, not yet tried on the real ones | Low | MERGED |
-| ISSUE-0120 | The web page's own lock (Face ID), and its sidebar, calculator and shortcuts, not yet tried on a real iPad | Medium | MERGED |
-| ISSUE-0119 | Alerts from the web page itself, on an iPad, an iPhone and a browser, not yet received on a real one | Medium | MERGED |
+| ISSUE-0121 | Watching a container that isn't the homelab's, not yet tried on the real ones | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0120 | The web page's own lock (Face ID), and its sidebar, calculator and shortcuts, not yet tried on a real iPad | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0119 | Alerts from the web page itself, on an iPad, an iPhone and a browser, not yet received on a real one | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0116 | Putting back AdGuard Home's settings, which never worked, not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0117 | A double-click along the top of the window, and the web page's sidebar on an iPad, not yet tried on the real ones | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0118 | Library, Update Apps, installs and Connect apps on the iPhone and iPad, not yet seen on a real one | Medium | MERGED |
@@ -730,13 +730,13 @@ The inbox took each folder directly in downloads for one download, the apps' own
 
 With *Lock with Face ID or Touch ID* on (Settings › Devices, on the web page), the homelab answers that device nothing until the passkey its browser keeps signs for it (`internal/companion/lock.go`), and asks again before a change. Proven: only that passkey, at that address, with the person verified, for a challenge just asked, opens it, and a copied token gets nothing (`lock_test.go`); the page against a real `homelab serve` with a browser's stand-in Face ID. Not proven: Safari's own Face ID and Touch ID, and Android's.
 
-**Verify on the iPad (MERGED; the steps come once a release has it):** open the homelab at its `https://` address, Settings › Devices, and turn on *Lock with Face ID or Touch ID*: it asks twice, once to make the passkey and once to try it. Close the page and open it again: *Homelab is locked*, then your Home. Leave it for over a minute and come back: it asks again. Restart an app more than five minutes later: it asks first. Then, at the foot of the sidebar, press the button at the right, drag a row, and press **Done**: the order stays after the page is opened again.
+**Verify on the iPad (READY FOR MAC VERIFICATION, from v0.70.2):** open the homelab at its `https://` address, Settings › Devices, and turn on *Lock with Face ID or Touch ID*: it asks twice, once to make the passkey and once to try it. Close the page and open it again: *Homelab is locked*, then your Home. Leave it for over a minute and come back: it asks again. Restart an app more than five minutes later: it asks first. Then, at the foot of the sidebar, press the button at the right, drag a row, and press **Done**: the order stays after the page is opened again.
 
 ## ISSUE-0119: Alerts from the web page itself, on an iPad, an iPhone and a browser, not yet received on a real one
 
 The homelab sends each alert to the browsers that asked for it (`internal/webpush`, `internal/cli/push.go`), beside ntfy. Proven: the encryption gives the standard's own example byte for byte (RFC 8291), who is told what, what is sent late, and the page's part against a stand-in for the browser's. Not proven: that Apple's, Google's and Mozilla's servers take it, and that a locked iPad shows it.
 
-**Verify on the iPad (MERGED; the steps come once a release has it):** open the homelab at its `https://` address in Safari, Share › *Add to Home Screen*, and open it from there. Settings › Alerts › *Notifications* on: the iPad asks once, then *Alerts are on* comes. Lock it, and on the Mac run `./homelab notify test`: the test alert shows on the locked screen, and a tap opens the homelab.
+**Verify on the iPad (READY FOR MAC VERIFICATION, from v0.70.2):** open the homelab at its `https://` address in Safari, Share › *Add to Home Screen*, and open it from there. Settings › Alerts › *Notifications* on: the iPad asks once, then *Alerts are on* comes. Lock it, and on the Mac run `./homelab notify test`: the test alert shows on the locked screen, and a tap opens the homelab.
 
 ## ISSUE-0116: Putting back AdGuard Home's settings, which never worked, not yet tried on the real Mac
 
@@ -780,7 +780,7 @@ With OrbStack stopped, no alert was sent at all: ntfy runs in it. With OrbStack 
 
 Home names the containers that aren't the homelab's, and **Watch** has the watchdog check one (`internal/outside/others.go`). Proven against a fake `docker` (`TestWatchAnotherContainer`), not on a Mac's own containers.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** on Home press *2 other containers ›*, then **Watch** on each: the link goes and Your own apps says *2 running*. `./homelab outside` lists both, passing. Stop one in OrbStack: within half an hour Home says *<name> stopped* and an alert comes. Start it again: the warning goes.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.70.1):** on Home press *2 other containers ›*, then **Watch** on each: the link goes and Your own apps says *2 running*. `./homelab outside` lists both, passing. Stop one in OrbStack: within half an hour Home says *<name> stopped* and an alert comes. Start it again: the warning goes.
 
 ## ISSUE-0117: A double-click along the top of the window, and the web page's sidebar on an iPad, not yet tried on the real ones
 
