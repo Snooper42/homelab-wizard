@@ -71,6 +71,7 @@ func ProjectWith(p Plan, l Ledger, today time.Time, periods int) View {
 	v.Before = paydaysBefore(pr.p, v.Checking, today)
 	// The goals, once today's balances and the paydays ahead are read.
 	v.Goals = goalsNow(pr.p, v.Start, v.Paydays, today)
+	v.Back = waitingFor(l.inHome(p))
 	v.Loans = loansNow(pr.p, v.Start, today)
 	return v
 }

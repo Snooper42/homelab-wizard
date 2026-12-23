@@ -71,7 +71,7 @@ function CalendarFeed({ v, calendar, busy, set }: { v: finance.View; calendar: (
 }
 
 /** The reminders Finances sends, as the household reads them (internal/finance's RemindKinds). */
-const reminders: [string, string][] = [['due', 'A bill or card due tomorrow'], ['cushion', 'Three days before a paycheck leaves checking under the cushion'], ['renewal', 'A week before a yearly payment renews'], ['balances', 'Each week the balances go without an update']];
+const reminders: [string, string][] = [['due', 'A bill or card due tomorrow'], ['cushion', 'Three days before a paycheck leaves checking under the cushion'], ['renewal', 'A week before a yearly payment renews'], ['balances', 'Each week the balances go without an update'], ['chase', 'A free trial about to end, or money not back yet']];
 const calendars: [string, string][] = [['us', 'US bank holidays'], ['uk', 'UK bank holidays (England and Wales)'], ['none', 'Weekends only']];
 
 function Settings({ v, save, calendar }: { v: finance.View; save: SaveSettings; calendar?: () => Promise<string> }) {

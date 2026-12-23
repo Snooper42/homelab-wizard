@@ -12,17 +12,19 @@ import (
 // ntfy, each kind on one day only so a nightly run sends it once: a bill
 // or card due tomorrow; three days before a paycheck that will leave
 // checking under the cushion; a yearly payment renewing in a week; and,
-// weekly from the seventh day, balances not typed in since. A kind named
-// in Plan.Quiet is not sent.
+// weekly from the seventh day, balances not typed in since; and what to
+// chase, a free trial about to be charged for and a refund that's late. A
+// kind named in Plan.Quiet is not sent.
 const (
 	RemindDue      = "due"
 	RemindCushion  = "cushion"
 	RemindRenewal  = "renewal"
 	RemindBalances = "balances"
+	RemindChase    = "chase"
 )
 
 // RemindKinds are the kinds, in the order Finances lists them.
-var RemindKinds = []string{RemindDue, RemindCushion, RemindRenewal, RemindBalances}
+var RemindKinds = []string{RemindDue, RemindCushion, RemindRenewal, RemindBalances, RemindChase}
 
 // Reminder is one message: its kind, a title, and its words.
 type Reminder struct {
@@ -97,6 +99,9 @@ func Reminders(v View, today time.Time, money func(float64) string) []Reminder {
 				out = append(out, Reminder{RemindBalances, fmt.Sprintf("Balances last updated %d days ago", days), "Finances reads ahead from them: Update balances when you can."})
 			}
 		}
+	}
+	if !quiet[RemindChase] {
+		out = append(out, chase(v, day0, money)...)
 	}
 	return out
 }

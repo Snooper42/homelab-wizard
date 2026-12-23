@@ -22,6 +22,7 @@ export function PaymentForm(props: EditProps) {
   const [person, setPerson] = useState(x?.schedule.person || '');
   const [start, setStart] = useState(() => x?.schedule.start || takeDay() || todayISO());
   const [day2, setDay2] = useState(String(x?.schedule.day2 || 15));
+  const [trial, setTrial] = useState(!!x?.trial);
   const [until, setUntil] = useState(x?.schedule.until || '');
   const [kind, setKind] = useState(x?.kind || 'home');
   const [from, setFrom] = useState(x?.from || checking || '');
@@ -37,6 +38,8 @@ export function PaymentForm(props: EditProps) {
   const opened = ownKey(brandOf(x?.institution, x?.name), x?.name);
   const had = hadLogo(plan, opened);
   const [img, setImg] = useState(had);
+  // A trial is a subscription's, until its first charge.
+  const canTry = !comesIn && !card && (kind === 'subscriptions' || trial) && start >= todayISO();
   const suggested = suggestType(brand, name);
   const { busy, keep, touched, watch } = useSaving(props);
   const [problem, setProblem] = useState('');
@@ -51,7 +54,7 @@ export function PaymentForm(props: EditProps) {
       schedule: { every, start, day2: every === 'twice a month' ? num(day2) : undefined, person: every === 'paycheck' ? person : undefined, until: until && every !== 'once' ? until : undefined },
       // From someone outside: out of none of the household's accounts, into checking unless another is picked.
       ...(comesIn ? { payer: payer.trim(), to: to && to !== checking ? to : undefined } : { from: from === checking ? undefined : from || undefined, to: to || undefined, card: card || undefined }),
-      type: kind === 'subscriptions' && type ? type : undefined };
+      type: kind === 'subscriptions' && type ? type : undefined, trial: (canTry && trial) || undefined };
     const list = (plan.payments || []).slice();
     const at = list.findIndex((q) => q.id === x?.id);
     if (at >= 0) list[at] = p; else list.push(p);
@@ -86,6 +89,7 @@ export function PaymentForm(props: EditProps) {
             <AccountSelect label="Goes into" value={to} set={setTo} accounts={accounts.filter((a) => a.id !== from && !held(a.kind))} none="Nowhere (a bill)" />
             <AccountSelect label="Pays off a card" value={card} set={setCard} accounts={accounts.filter((a) => a.kind === 'card')} none="No" />
           </>}
+        {canTry && <label class="fcheckbox wide" title="Finances reminds you two days before"><input type="checkbox" checked={trial} onClick={tick(setTrial)} /> Free trial until {dayLongOf(start)}</label>}
         <label class="fcheckbox wide"><input type="checkbox" checked={estimate} onClick={tick(setEstimate)} /> The amount changes each time (an estimate)</label>
       </div>
       {x && <PaidLately x={x} ledger={props.ledger} />}

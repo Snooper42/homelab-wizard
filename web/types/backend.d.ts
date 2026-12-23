@@ -915,6 +915,13 @@ declare namespace finance {
     from: string;
     why: string;
   }
+  interface Owing {
+    transaction: string;
+    payee: string;
+    institution?: string;
+    amount: number;
+    by?: string;
+  }
   interface Paid {
     payment: string;
     due: string;
@@ -973,6 +980,7 @@ declare namespace finance {
     card?: string;
     type?: string;
     payer?: string;
+    trial?: boolean;
   }
   interface Payoff {
     account: string;
@@ -1118,6 +1126,8 @@ declare namespace finance {
     bank?: string;
     receipt?: string;
     paperless?: number;
+    back?: number;
+    backBy?: string;
     review?: boolean;
   }
   interface Unposted {
@@ -1132,6 +1142,7 @@ declare namespace finance {
     typed: string;
     start: Record<string, number>;
     since: finance.Past[];
+    back?: finance.Owing[];
     payIn?: finance.PayIn[];
     payDue?: finance.PayDue[];
     periods: finance.Period[];

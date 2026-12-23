@@ -98,7 +98,7 @@
 #finances .card-figurelabel { font-size:12px; letter-spacing:0; text-transform:none; }
 .fx-cominghead { margin:14px 0 2px; font-size:13px; font-weight:600; color:var(--muted); }
 /* Recurring, on its day: who, how much and when; Skip and Add at the end, a thumb's size on a phone. */
-.fx-recurring { container-type:inline-size; }
+:is(.fx-recurring, .fx-chase) { container-type:inline-size; }
 .fx-reclist { list-style:none; margin:0; padding:0; }
 .fx-reclist > li { display:flex; align-items:center; gap:8px; min-width:0; padding:4px 0; border-top:1px solid var(--line); }
 .fx-reclist > li:first-child { border-top:0; }
@@ -122,6 +122,7 @@ button.fx-recface:focus-visible { outline:2px solid var(--fin-accent); outline-o
   .fx-reclist > li { padding:2px 0; gap:6px; }
   #finances .fx-reclist > li > button.small, #finances .fx-reclist > li > .menuwrap > button.small { min-height:44px; min-width:56px; padding:0 12px; }
   .fx-recface { padding:8px 0; gap:10px; }
+  .fx-chase .fx-recname > span { white-space:normal; }
   .fx-reclist > li:has(.menuwrap) { flex-wrap:wrap; justify-content:flex-end; }
   .fx-reclist > li:has(.menuwrap) .fx-recface { flex:1 0 100%; }
 }

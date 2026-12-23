@@ -468,6 +468,9 @@ type Payment struct {
 	// day, out of none of the household's accounts, and starts no pay
 	// period as a paycheck does.
 	Payer string `json:"payer,omitempty"`
+	// Trial is a free trial: its first payment, on Schedule.Start, is the
+	// first one charged, and there is time to cancel until then.
+	Trial bool `json:"trial,omitempty"`
 }
 
 // Dates are the days a schedule comes from from through to: its own, or

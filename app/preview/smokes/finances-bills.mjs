@@ -808,6 +808,60 @@ export const financesBillsSmokes = [
     const left = await page.$$eval('.fx-reclist > li strong', (l) => l.map((e) => e.textContent));
     if (left.join() !== 'Electric') throw new Error('left: ' + left);
   } },
+  // What to follow up: a trial kept or cancelled, and money that came back; each undone. No such thing, no card.
+  { name: 'Finances: nothing to chase, no card', screen: 'finances', run: async (page) => {
+    await page.waitForSelector('.fx-recurring', { timeout: 5000 });
+    if (await page.$('.fx-chase')) throw new Error('an empty To chase');
+  } },
+  ...[[1280, 800], [1024, 720], null].map((size) => ({ name: `Finances: To chase, a trial and money back${size ? ` at ${size[0]}` : ', on a phone'}`, screen: 'finances', ...(!size && { phone: ['companion', 'finances', 'can-change'] }),
+    mock: { ledger: { rev: 'r1', transactions: [{ id: 'ret', date: '2026-10-10', account: finances.checking, amount: -80, payee: 'Target', category: 'Shopping', back: 42.1, backBy: '2026-10-24' }] },
+      finances: { ...finances, back: [{ transaction: 'ret', payee: 'Target', amount: 42.1, by: '2026-10-24' }], plan: { ...finances.plan, payments: [...finances.plan.payments, { id: 'hulu', name: 'Hulu', amount: 17.99, kind: 'subscriptions', trial: true, schedule: { every: 'month', start: '2026-11-01' } }, { id: 'far', name: 'Far off', amount: 5, kind: 'subscriptions', trial: true, schedule: { every: 'month', start: '2026-12-20' } }] } } }, run: async (page) => {
+    if (size) await page.setViewportSize({ width: size[0], height: size[1] });
+    await page.waitForSelector('.fx-chase li', { timeout: 5000 });
+    const rows = (await page.$$eval('.fx-chase li .fx-recname', (l) => l.map((e) => e.textContent.replace(/\s+/g, ' '))));
+    if (rows.length !== 2 || !/^HuluTrial ends .*Nov.* then \$17\.99/.test(rows[0]) || !/^Target\$42\.10 back · due .*24/.test(rows[1])) throw new Error('rows: ' + rows.join(' | '));
+    if (await page.$$eval('.fx-chase .fx-recname > *', (l) => l.some((e) => e.scrollWidth > e.clientWidth + 1))) throw new Error('a line cut short');
+    if (!size) for (const b of await page.$$('.fx-chase button.small')) { const r = await b.boundingBox(); if (r.height < 44 || r.width < 44) throw new Error(`a button ${r.width}×${r.height}`); }
+    if (process.env.SMOKE_SHOTS) await page.locator('.fx-chase').screenshot({ path: `${process.env.SMOKE_SHOTS}/chase-${size ? size[0] : 'phone'}-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
+    await assertCleanLayout(page);
+    const undo = '#undoNote button:text-is("Undo")', hulu = () => page.evaluate(() => window.__MOCK.finances.plan.payments.find((x) => x.id === 'hulu') || null);
+    await page.click('.fx-chase li:has-text("Target") button:text-is("Got it")');
+    await page.waitForFunction(() => window.__MOCK.ledger.transactions.some((t) => t.amount === 42.1 && t.payee === 'Target' && t.category === 'Shopping'), null, { timeout: 5000 });
+    await page.click(undo);
+    await page.waitForFunction(() => window.__MOCK.ledger.transactions.length === 1, null, { timeout: 5000 });
+    await page.click('.fx-chase li:has-text("Hulu") button:text-is("Cancelled")');
+    await page.waitForSelector('.fx-chase li:has-text("Hulu")', { state: 'detached', timeout: 5000 });
+    if (await hulu()) throw new Error('still on the plan');
+    await page.click(undo);
+    await page.waitForSelector('.fx-chase li:has-text("Hulu")', { timeout: 5000 });
+    await page.click('.fx-chase li:has-text("Hulu") button:text-is("Keep")');
+    await page.waitForSelector('.fx-chase li:has-text("Hulu")', { state: 'detached', timeout: 5000 });
+    const kept = await hulu();
+    if (!kept || kept.trial) throw new Error('kept: ' + JSON.stringify(kept));
+  } })),
+  { name: 'Finances: a transaction asks for its money back, a new subscription starts as a trial', screen: 'finances', mock: { ledger: { rev: 'r1', transactions: [{ id: 'ret', date: '2026-10-10', account: finances.checking, amount: -80, payee: 'Target', category: 'Shopping' }] } }, run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.click('#finRoot button:has-text("Target")', { timeout: 5000 });
+    await page.click('.txform button:text-is("Money back")');
+    const amt = page.locator('.txform label:has-text("Coming back") input');
+    if (Number(await amt.inputValue()) !== 80) throw new Error('starts at ' + await amt.inputValue());
+    if (!(await page.inputValue('.txform label:has-text("By") input[type=date]'))) throw new Error('no day to start from');
+    if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/chase-form-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
+    await amt.fill('90'); await page.click('.txform button[type=submit]');
+    await page.waitForSelector('.txform :text("More is coming back than it cost.")', { timeout: 5000 });
+    await amt.fill('42.10'); await page.click('.txform button[type=submit]');
+    await page.waitForFunction(() => window.__MOCK.ledger.transactions[0].back === 42.1 && window.__MOCK.ledger.transactions[0].backBy, null, { timeout: 5000 });
+    await finTab(page, 'Recurring', { timeout: 5000 });
+    await finAdd(page, 'Add a payment', { timeout: 5000 });
+    await page.fill('.finform input[placeholder="Mortgage"]', 'Hulu');
+    await page.fill('.finform label:has-text("Amount") input', '17.99');
+    const box = '.finform label:has-text("Free trial until")';
+    await page.click(box, { timeout: 5000 });
+    // Only a subscription has one.
+    await page.selectOption('.finform label:has-text("Category") select', 'subscriptions');
+    await page.click('.finform button[type=submit]');
+    await page.waitForFunction(() => window.__MOCK.finances.plan.payments.some((x) => x.name === 'Hulu' && x.trial), null, { timeout: 5000 });
+  } },
   // A payday with no paycheck in Transactions: added as money in, said to be theirs, or skipped; each undone.
   { name: 'Finances: Recurring adds, matches or skips a paycheck, with Undo', screen: 'finances', mock: { ledger: { rev: 'r1', transactions: [{ id: 'typed', date: '2026-10-22', account: finances.checking, amount: 1200, payee: 'Acme' }] },
     finances: { ...finances, paid: [], payIn: [], payDue: [{ person: 'alex', due: '2026-10-23', amount: 2150 }], plan: { ...finances.plan, payments: finances.plan.payments.filter((x) => x.id === 'electric') } } }, run: async (page) => {

@@ -162,6 +162,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0240 | Finances on an iPhone was screens of scrolling, and its charts didn't answer a touch | Low | MERGED |
 | ISSUE-0241 | A show's page in Library was a list of file names | Low | MERGED |
 | ISSUE-0242 | Tonight, something to watch by time and mood, not yet seen with the real Jellyfin | Low | MERGED |
+| ISSUE-0243 | Returns, refunds and free trials on the Dashboard, not yet used on the owner's own | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -604,6 +605,23 @@ To check:
 3. **Show others** a few times: none comes back.
 
 Receipt: `ISSUE-0242: Tonight shows: yes/no, fits the time and mood: yes/no, one already watched offered: ___`
+
+## ISSUE-0243: Returns, refunds and free trials on the Dashboard, not yet used on the owner's own
+
+The Dashboard has **To chase**: free trials that end within two weeks, and money still to come back. Nothing to follow up, no card.
+
+- **Money back:** open a purchase, **Money back**, how much and by when. It leaves the list once a transaction brings that much in from the same place, or with **Got it**, which adds one.
+- **A free trial:** a new subscription has *Free trial until* its first charge. **Keep** ends the trial; **Cancelled** takes it off the plan. Each has Undo.
+- **Reminders:** two days before a trial ends, and on the day the money was due, then weekly. One switch in Finances' Settings turns both off.
+
+Tried with made-up data. The reminders go the way Finances' others do.
+
+To check, on the iPhone or the Mac:
+
+1. Mark a purchase **Money back**, with yesterday as its day: it is in *To chase*, in orange.
+2. Press **Got it**: the money is in Transactions and the row is gone. **Undo** brings it back.
+
+Receipt: `ISSUE-0243: listed: yes/no, Got it added it and the row went: yes/no, Undo: yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

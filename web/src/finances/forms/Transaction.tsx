@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Segmented } from '../../parts/Segmented';
 import { Mark, ownKey, payeeBrand } from '../Mark';
-import { allPayments, currencySign, dayShort, money, signOf, todayISO } from '../money';
+import { allPayments, currencySign, dayShort, isoDay, money, signOf, todayISO } from '../money';
 import { taxTags } from '../reportData';
 import { siteFor } from '../sites';
 import { categoryFor, paysBill, usualAccount, usualCategories, usualPlaces } from '../guessCategory';
@@ -116,6 +116,10 @@ export function TransactionForm(props: EditProps) {
   // What few need, each a button until it is asked for or already has something in it.
   const hasPaperless = !!props.receipts && !!(props.openPaperless || t?.paperless);
   const [papers, setPapers] = useState(!!t?.paperless);
+  // Money waited for: how much of it is coming back, and by when.
+  const [back, setBack] = useState(t?.back ? money2(t.back) : '');
+  const [backBy, setBackBy] = useState(t?.backBy || '');
+  const [backing, setBacking] = useState(!!t?.back);
   const [taxing, setTaxing] = useState(taxTags.some(([tag]) => t?.tags?.includes(tag)));
   const setPart = (i: number, k: string, val: string) => setParts(parts.map((sp, j) => (j === i ? { ...sp, [k]: val } : sp)));
   const placed = parts.reduce((sum, sp) => sum + num(sp.amount), 0);
@@ -220,14 +224,14 @@ export function TransactionForm(props: EditProps) {
     e.preventDefault();
     const n = num(amount);
     const used = way === 'move' ? [] : parts.filter((sp) => sp.category.trim() || num(sp.amount));
-    const wrong = !(n > 0) ? 'Type how much it was.' : doc.trim() && !docNo ? 'Paste the document’s link from Paperless, or its number.' : way === 'move' && !to ? 'Pick the account it went into.' : way === 'move' && to === account ? 'It went into another account: pick that one.' : way !== 'move' && !payee.trim() ? 'Who was paid, or who paid?' : !date ? 'Pick the day.'
+    const wrong = !(n > 0) ? 'Type how much it was.' : doc.trim() && !docNo ? 'Paste the document’s link from Paperless, or its number.' : way === 'move' && !to ? 'Pick the account it went into.' : way === 'move' && to === account ? 'It went into another account: pick that one.' : way !== 'move' && !payee.trim() ? 'Who was paid, or who paid?' : !date ? 'Pick the day.' : way === 'out' && backing && num(back) > n + 0.004 ? 'More is coming back than it cost.'
       : used.some((sp) => !sp.category.trim()) ? 'Give each part a category.' : used.length && Math.abs(used.reduce((sum, sp) => sum + num(sp.amount), 0) - n) >= 0.005 ? `The parts come to ${money(used.reduce((sum, sp) => sum + num(sp.amount), 0))}, not ${money(n)}.` : '';
     setProblem(wrong);
     if (wrong) return;
     const next: finance.Transaction = { ...(t || {}), review: undefined, id: t?.id || '', date, account, amount: way === 'in' ? n : -n, payee: payee.trim() || undefined, category: category.trim() || undefined,
       note: note.trim() || undefined, payment: linked || undefined, notPlanned: paymentPicked && !payment && (!!t?.notPlanned || !!plannedFor({ date, amount: way === 'in' ? n : -n, payee: payee.trim() }, account, payments.filter((x) => !x.card), props.dues || {}, checking, paidDays(others, props.dues || {}), withLearned(paysBill, others))) || undefined, to: way === 'move' ? to : undefined, institution: way === 'move' ? undefined : logo || undefined,
       splits: used.length > 1 ? used.map((sp) => ({ category: sp.category.trim(), amount: way === 'in' ? num(sp.amount) : -num(sp.amount), note: sp.note.trim() || undefined })) : undefined,
-      tags: tagList, receipt, paperless: docNo || undefined };
+      tags: tagList, receipt, paperless: docNo || undefined, back: (way === 'out' && backing && num(back)) || undefined, backBy: (way === 'out' && backing && num(back) > 0 && backBy) || undefined };
     // Whose paycheck it is, from Recurring.
     next.pay = way === 'in' && !next.payment ? from?.pay : undefined;
     // One part alone is the whole: its category is the transaction's. Split, the categories are the parts'.
@@ -298,9 +302,17 @@ export function TransactionForm(props: EditProps) {
         {way !== 'move' && !parts.length && <button type="button" class="small" onClick={split}>Split it</button>}
         {props.receipts && !receipt && <Receipt name={receipt} set={setReceipt} receipts={props.receipts} />}
         {hasPaperless && !papers && <button type="button" class="small" title="Link its document in Paperless" onClick={() => setPapers(true)}>Paperless</button>}
+        {way === 'out' && !backing && <button type="button" class="small" title="You're waiting to have money back: a return, a refund" onClick={() => { setBacking(true); setBack(back || amount); setBackBy(backBy || isoDay(new Date(Date.now() + 14 * 864e5))); }}>Money back</button>}
         {way !== 'move' && !taxing && <button type="button" class="small" title="Tag it for taxes: Reports adds the year up" onClick={() => setTaxing(true)}>Taxes</button>}
         {way !== 'move' && <button type="button" class="small" aria-expanded={picking} onClick={() => setPicking(!picking)}>{picking ? 'Done with the logo' : 'Change logo'}</button>}
       </div>}
+      {more && way === 'out' && backing && <>
+        <h3 class="formsub">Money back <button type="button" class="small" onClick={() => { setBacking(false); setBack(''); setBackBy(''); }}>Not waiting</button></h3>
+        <div class="formgrid">
+          <MoneyField label="Coming back" value={back} set={setBack} />
+          <Field label="By"><input type="date" value={backBy} onInput={input(setBackBy)} /></Field>
+        </div>
+      </>}
       {more && way !== 'move' && taxing && <p class="fx-taxtags" role="group" aria-label="For taxes">{taxTags.map(([tag, name]) => <button key={tag} type="button" class="small" aria-pressed={tagList.includes(tag)} title={`Tag it ${tag}: Reports adds the year up`} onClick={() => setTagText((tagList.includes(tag) ? tagList.filter((x) => x !== tag) : [...tagList, tag]).join(', '))}>{name}</button>)}</p>}
       {more && way !== 'move' && (picking || (logoPicked.current && !!payee.trim())) && <div class="txlogo">
         {!picking && <span class="muted">Every transaction to {payee.trim()} shows its logo.</span>}
