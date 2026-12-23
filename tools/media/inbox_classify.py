@@ -40,6 +40,20 @@ def is_app_folder(p):
     return any(os.path.normcase(str(mc.expand(f))).casefold() == key for f in mc.cfg("inbox", "app_folders") or [])
 
 
+# Where Lidarr, Sonarr and Radarr put what they replaced (their recycling bin, downloads/recycle): the copy a better one
+# took the place of, so filing it brings the old one back (the owner, Dec 23: clean songs back in Music).
+RECYCLE = {"recycle", "recycled", "recycle bin", "recyclebin", ".recycle"}
+
+
+def is_recycle(p, folder):
+    """The apps' recycling bin, directly in an inbox folder, or anything in it. An album called Recycle deeper down isn't."""
+    try:
+        parts = Path(p).relative_to(folder).parts
+    except ValueError:
+        return False
+    return bool(parts) and parts[0].casefold() in RECYCLE and (Path(folder) / parts[0]).is_dir()
+
+
 def albums_in(d, depth=3):
     """The albums under one entry of an app's songs folder: DroppedNeedle files Artist/Album, so Artist isn't one."""
     if not d.is_dir() or d.is_symlink() or not depth:
@@ -57,6 +71,8 @@ def downloads_in(folder, holds=([], None)):
     homelab leaves it whole to another app (slskd's, to DroppedNeedle): that isn't waiting on anyone."""
     out = []
     for item in sorted(folder.iterdir()):
+        if is_recycle(item, folder):
+            continue
         if not (is_app_folder(item) and item.is_dir()):
             out.append(item)
         elif not any(path == item for path, _ in holds[0]):

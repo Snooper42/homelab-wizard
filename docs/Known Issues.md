@@ -154,6 +154,8 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0230 | Adding a transaction on the phone took the long form for a card or a day | Low | MERGED |
 | ISSUE-0231 | Finances: pages slid when a kind was picked, and cards left empty space between them | Low | MERGED |
 | ISSUE-0232 | A transaction added away from home was lost | Low | MERGED |
+| ISSUE-0234 | In a browser, pop-ups ran past the window and Esc did nothing on an iPad | Low | MERGED |
+| ISSUE-0238 | The inbox filed replaced albums back into Music | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -456,6 +458,31 @@ Receipt: `ISSUE-0231: choices stay still: yes/no, no empty space between cards: 
 3. Turn Tailscale back on and wait half a minute. The card goes, and the transaction is in Transactions once.
 
 Receipt: `ISSUE-0232: waited on the phone: yes/no, still there after reopening: yes/no, saved once by itself: yes/no`
+
+## ISSUE-0234: In a browser, pop-ups ran past the window and Esc did nothing on an iPad
+
+In a browser every pop-up was as wide as the window, whatever the window, and took no account of the text size: with larger text both its sides were cut off, on an iPad most of all. The size meant for phones is now for phones alone; a browser and an iPad have the app's, in the middle. Safari on an iPad calls a hardware keyboard's Escape by another name while a field has the focus, so it closed nothing; that name, and ⌘. on a keyboard without the key, now count as Escape in every menu and pop-up. A tap on the dimmed page closes one on an iPad too, and Finances' have a **✕**. What was typed is asked about before it is dropped, as with Cancel.
+
+To check, on the iPad with its keyboard, in Safari:
+
+1. Finances › Transactions, then a transaction. The pop-up is in the middle, with space on every side.
+2. Press **Esc**. It closes. Open it again and press **✕**, then again and tap outside it.
+3. Type a letter in it, then **Esc**: it asks first, and a second **Esc** closes it.
+
+On the iPhone, open a show in Library and add an account in Finances. Each is as bright as the rest of the app was, with the page dimmed behind it, and its buttons are clear of the tab bar. (Safari stacked the page's sections apart, so the dimmed page was drawn over the pop-up. Pop-ups, errors and the calculator are now in the browser's top layer.)
+
+Receipt: `ISSUE-0234: whole and centred: yes/no, Esc: yes/no, ✕: yes/no, tap outside: yes/no, bright on the iPhone: yes/no`
+
+## ISSUE-0238: The inbox filed replaced albums back into Music
+
+Lidarr, Sonarr and Radarr can keep what they replace in a recycling bin, `recycle` in `DOWNLOADS_ROOT`. The inbox took each album in it for a new download and filed it, so a clean album came back beside the explicit one that replaced it. It now leaves that folder alone: nothing in it is filed, trashed or listed in *Needs you*. Anything already filed back stays in Music.
+
+To check, on the Mac, in the homelab folder:
+
+1. `./homelab media inbox` (a preview: it moves nothing). No line names something in `recycle`.
+2. `ls "$(grep '^DOWNLOADS_ROOT=' .env | cut -d= -f2)/recycle"` lists what the apps replaced, still there.
+
+Receipt: `ISSUE-0238: recycle named in the preview: yes/no, folder still there: yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 
