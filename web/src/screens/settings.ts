@@ -17,6 +17,7 @@ import { settingsPages } from '../settings/pages';
 import { everyday, keyApp, settingBox, settingChoice, settingLabel, settingUnit } from '../settings/words';
 import { catalog } from './choose';
 import { keepsTabs, tabChanged } from '../tabs';
+import { connections } from '../settings/connections';
 import { appActions, pageOpener, statusById } from './status';
 import { show } from '../app';
 import { $, $1, errorText, go, onPhone, remote, showError, thisMachine } from '../core';
@@ -204,10 +205,10 @@ const formActions: FormActions = {
 
 // The page Settings shows; People and Phones are pages of their own.
 let settingsPage = '';
-const extraPages = ['General', 'Appearance', 'People', 'Devices'];
+const extraPages = ['General', 'Appearance', 'People', 'Devices', 'Connections'];
 
 const pageGroups: [string, string[]][] = [
-  ['', ['Setup', 'General', 'People', 'Devices', 'Automatic care', 'Alerts', 'Access']],
+  ['', ['Setup', 'General', 'People', 'Devices', 'Connections', 'Automatic care', 'Alerts', 'Access']],
   // Machine, not the machine's own name again over its page (the Settings handoff).
   ['Machine', [thisMachine, 'Storage', 'Appearance', 'Library']],
 ];
@@ -217,7 +218,7 @@ let navGroups: NavGroup[] = [];
 function renderSettingsNav(pages) {
   const installed = (name) => Object.values(statusById || {}).some((a) => a.name === name && a.state !== 'missing');
   // Appearance is the computer's own window: on the web page, People and Phones.
-  const general = [...pages.filter((p) => p.kind === 'general').map((p) => p.name), ...(onPhone() ? ['General', 'People', 'Devices'] : [...(setupListed || onSetup() ? [setupPage] : []), ...extraPages])];
+  const general = [...pages.filter((p) => p.kind === 'general').map((p) => p.name), ...(onPhone() ? ['General', 'People', 'Devices', 'Connections'] : [...(setupListed || onSetup() ? [setupPage] : []), ...extraPages])].filter((n) => n !== 'Connections' || connections.may());
   const apps = pages.filter((p) => p.kind === 'app');
   const known = Object.keys(statusById || {}).length > 0;
   const mine = known ? apps.filter((p) => installed(p.name) || p.name === 'Other apps') : apps;
@@ -304,7 +305,8 @@ function filterSettings() {
   const appShown = appNavPages.find((p) => p.name === settingsPage) || null;
   $('appsListCard').classList.toggle('offpage', searching || (settingsPage !== appsPage && !appShown));
   mountAppsList($('appsListCard'), { pages: settingsPage === appsPage ? appNavPages : [], pick: pickSettingsPage, app: appShown });
-  for (const [id, name] of [['thisMacCard', thisMachine], ['uninstallGroup', thisMachine], ['storageDisks', 'Storage'], ['appearanceCard', 'Appearance'], ['peopleCard', 'People'], ['phonesCard', 'Devices'], ['tailnetCard', 'Devices'], ['alertHistoryCard', 'Alerts']]) $(id).classList.toggle('offpage', searching || settingsPage !== name);
+  for (const [id, name] of [['thisMacCard', thisMachine], ['uninstallGroup', thisMachine], ['storageDisks', 'Storage'], ['appearanceCard', 'Appearance'], ['peopleCard', 'People'], ['phonesCard', 'Devices'], ['tailnetCard', 'Devices'], ['alertHistoryCard', 'Alerts'], ['connectionsCard', 'Connections']]) $(id).classList.toggle('offpage', searching || settingsPage !== name);
+  connections.show(!searching && settingsPage === 'Connections');
   const own = onPhone() && !searching && (settingsPage === 'Alerts' || settingsPage === 'Devices') ? settingsPage : '';
   $('ownCard').classList.toggle('offpage', !own);
   mountOwn($('ownCard'), own); // this device's own alerts and lock: the web page's alone
@@ -339,6 +341,7 @@ new ResizeObserver(() => placeSearch()).observe(document.body);
 new MutationObserver(() => placeSearch()).observe($('settings'), { attributes: true, attributeFilter: ['class'] });
 /** Settings' list in the sidebar again: Setup shown or left, or its steps changed. */
 export function settingsNavChanged() { if (form) filterSettings(); }
+connections.changed = settingsNavChanged;
 
 // A Setup step's settings: Settings opens at the first of them, each
 // marked, keeping what was typed (read first if never read).

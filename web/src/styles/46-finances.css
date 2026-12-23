@@ -697,3 +697,10 @@ p.fx-sharecount { margin:0 0 10px; }
 .fx-linkmany .fmark + .fmark { margin-left:-16px; }
 #finSheet .fx-pickacct { flex:none; width:46%; max-width:210px; min-height:34px; padding:5px 8px; border:1px solid var(--line-strong); border-radius:7px; background:var(--sunken); color:var(--text); font:inherit; font-size:14px; }
 @media (max-width:700px), (pointer:coarse) { #finSheet .fx-pickacct { font-size:16px; min-height:40px; } }
+/* Settings › Connections. */
+#connectionsCard .alertlist li { align-items:center; }
+html #settings #connectionsCard .setbox + .row { margin:22px 12px 6px; }
+html #settings #connectionsCard .setbox + .row h2 { margin:0; color:var(--muted); font-size:12px; }
+.connhead { display:flex; align-items:center; gap:8px; margin-left:auto; }
+html.companion #connectionsCard .alertlist li { flex-wrap:nowrap; }
+html.companion #connectionsCard .alertlist li .grow { flex-basis:0; min-width:0; }

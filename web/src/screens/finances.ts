@@ -1,7 +1,7 @@
 import { bankAgain } from '../finances/forms/Connect';
 import { mountFinanceSheet, type What } from '../finances/Edit';
 import { mountFinMenu, mountFinances } from '../finances/Finances';
-import { isoDay, setHidden, todayISO } from '../finances/money';
+import { dayShort, isoDay, setHidden, todayISO } from '../finances/money';
 import { mountBalances } from '../finances/widgets/Worth';
 import type { SinceState } from '../finances/widgets/Ledger';
 import type { InvestState } from '../finances/widgets/Investments';
@@ -13,7 +13,9 @@ import { $, compact, errorText, go, narrowScreen, onPhone, showError } from '../
 import { navigate } from '../app';
 import { mirrored } from '../mirror';
 import { keepsTabs, tabChanged } from '../tabs';
+import { connections } from '../settings/connections';
 import { householdShared, installPrivate, isLocked, lock, privateState, watchPrivate } from '../finances/privacy';
+import { type ConnectionsProps, mountConnections, type Service } from '../finances/Connections';
 import { mountPrivate } from '../finances/Private';
 import { mountShared } from '../finances/Shared';
 import { logoAsks } from '../finances/logoService';
@@ -230,6 +232,7 @@ function draw() {
   if (v && $('finances').classList.contains('active') && !bankLooked) lookAtBank();
   // A form left open keeps what is typed in; its Save then builds on this plan.
   if (editing && formView()) mountFinanceSheet($('finSheetBox'), sheetFor(formView()!));
+  drawConnections();
   // Finances' own menu in the sidebar, while Finances shows (a narrow phone keeps its tabs).
   if (!compact()) mountFinMenu($('finMenu'), { tab, setTab: (t) => { tab = t; group = ''; navigate('finances'); draw(); tabChanged(); } });
   // The sidebar's balances, while Finances shows: a group opens Net worth on it (Investments its own screen), an account its
@@ -463,6 +466,37 @@ function formView(): finance.View | undefined {
 }
 const sheetFor = (v: finance.View) => ({ ...editing!, plan: v.plan, checking: v.checking, start: v.start, dues: v.dues, since: v.since, cardSpend: v.cardSpend, today: v.today, budgetsNow: v.budgets, budgetIdeas: v.budgetIdeas, months: v.months, tryPlan: tryOn, loans: v.loans, categories: v.categories, ledger: ledgerData.value, save, saveLedger, putBack, receipts: away.on ? undefined : receipts, openPaperless: openPaperless(), cardPictures, fetchLogo, fromApps: fromApps(), bank, link: away.on ? undefined : link, sync: syncBank, tap: tapPay, close });
 
+/** Whether Settings lists what Finances reads from: to the household's own devices that may change Finances. */
+const mayConnect = () => !!financesData.value && !financesData.value.readOnly && privateState() === 'none';
+let connectionsShown = false, couldConnect = false;
+// Settings › Connections, drawn while it shows, and again as anything in it changes.
+let planAsked = false;
+connections.may = () => {
+  // A phone reads the plan as Finances opens: Settings opened first asks for it once, and lists the page as it comes.
+  if (phone && !planAsked && !financesData.value && document.documentElement.classList.contains('finances')) { planAsked = true; void financesData.load(); }
+  return mayConnect();
+};
+connections.show = (on) => { connectionsShown = on; drawConnections(); };
+function drawConnections() {
+  if (mayConnect() !== couldConnect) { couldConnect = mayConnect(); connections.changed(); }
+  const v = financesData.value;
+  const to = (t: string) => () => { tab = t; group = ''; navigate('finances'); draw(); tabChanged(); };
+  let props: ConnectionsProps | null = null;
+  if (connectionsShown && mayConnect() && v) {
+    // The newest an iPhone's Shortcut added, for its line.
+    const tap = (ledgerData.value?.transactions || []).filter((t) => t.tap).reduce((d, t) => (t.date > d ? t.date : d), '');
+    const services: (Service | false)[] = [
+      runs('ghostfolio') && { id: 'ghostfolio', name: 'Ghostfolio', app: 'ghostfolio', what: 'Investments', last: v.plan.holdingsRead, label: v.plan.holdingsRead ? 'Open' : 'Connect', open: to('investments') },
+      runs('firefly-iii') && { id: 'firefly-iii', name: 'Firefly III', app: 'firefly-iii', what: 'Balances, when you ask', label: 'Read', open: () => openFromSettings('balances', 'accounts') },
+      wallosRunning() && { id: 'wallos', name: 'Wallos', app: 'wallos', what: 'Subscriptions, when you ask', label: 'Open', open: to('bills') },
+      !!openPaperless() && { id: 'paperless', name: 'Paperless', app: 'paperless', what: 'Receipts you link', label: 'Open', open: to('transactions') },
+      { id: 'applepay', name: 'Apple Pay', brand: 'applepay', what: tap ? `Last added ${dayShort(tap)}` : 'Adds what you tap to pay', label: tap ? 'Manage' : 'Connect', open: () => openFromSettings('applepay', 'transactions') },
+    ];
+    props = { banks: link.state, sync: syncBank, connect: () => openFromSettings('connect', 'accounts'), services: services.filter((s): s is Service => !!s), seen: bankSeen };
+  }
+  mountConnections($('connectionsCard'), props);
+}
+
 /** Opens a Finances form (Add a transaction, Update balances), as the screen's own buttons do; nothing on a phone that may only look. */
 export function openFinanceForm(what: What, id?: string, kind?: string) { open(what, id, kind); }
 
@@ -474,7 +508,10 @@ function open(what: What, id?: string, kind?: string) {
   $('finSheet').hidden = false;
 }
 
-function close() { const was = editing?.what; editing = null; $('finSheet').hidden = true; if (was === 'bank' || was === 'connect') { bankSeen++; lookAtBank(); draw(); } }
+function close() { const was = editing?.what, back = fromSettings; fromSettings = false; editing = null; $('finSheet').hidden = true; if (was === 'bank' || was === 'connect') { bankSeen++; lookAtBank(); draw(); } if (back) navigate('settings'); }
+// The sheet is Finances' own: opened from Settings it shows over the page it belongs to, and closing it goes back there.
+let fromSettings = false;
+function openFromSettings(what: What, page: string) { tab = page; group = ''; navigate('finances'); draw(); open(what); fromSettings = true; }
 
 // The sheet is drawn, closed, once at start.
 mountFinanceSheet($('finSheetBox'), null);

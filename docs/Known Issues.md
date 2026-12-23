@@ -204,6 +204,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0273 | Budgets took a form to change, and never said what was left to budget | Low | MERGED |
 | ISSUE-0274 | Bank Sync was hard to find, and missing on iPad and phone | Medium | MERGED |
 | ISSUE-0275 | Connecting a bank was a plain form, on the Mac only | Low | MERGED |
+| ISSUE-0276 | Nothing listed what the app is connected to | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -1038,6 +1039,19 @@ In Terminal, the look alone: `homelab media music cleanup`. It ends with what it
 4. On the iPad, Accounts › **Manage** › **Add a bank** › **Continue** › **Open Plaid**. Expect Plaid's page in a new tab. Close it and cancel unless you want a second bank.
 
 **Receipt:** `ISSUE-0275: bank connected from the app: yes/no; accounts matched right: yes/no; Plaid's page opens on the iPad: yes/no`
+
+## ISSUE-0276: Nothing listed what the app is connected to
+
+**What happened:** nothing said in one place what the app reads from, or whether a bank wanted a sign-in.
+
+**What changed:** Settings › *Connections* lists each bank, SimpleFIN, and the apps here that Finances reads from (Ghostfolio, Firefly III, Wallos, Paperless, Apple Pay), when each was last read, and the button to connect or fix it. On a phone or iPad too, for one allowed to change Finances.
+
+**On the Mac:**
+
+1. Settings › **Connections**. Expect your banks (or *Off*) and the apps you run.
+2. Press the button beside a bank. Expect its window, and Settings again once it closes.
+
+**Receipt:** `ISSUE-0276: Connections lists what I use: yes/no; closing a window comes back to Settings: yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

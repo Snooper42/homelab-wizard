@@ -4,6 +4,7 @@ import { assertCleanLayout } from '../fixtures/layout.mjs';
 import { runningToo, withWallos } from '../fixtures/home.mjs';
 import { wallosSubs, finances, ledger } from '../fixtures/finances.mjs';
 import { finAdd, finTab } from '../fixtures/steps-finances.mjs';
+import { settingsPage } from '../fixtures/steps.mjs';
 
 export const financesSourcesSmokes = [
   // From Firefly III: each account found by its name fills its box (the difference shown), one not matched said; then saved.
@@ -240,6 +241,39 @@ export const financesSourcesSmokes = [
     if (await page.locator('#plaidSecret').count()) throw new Error('a key is asked for on a phone');
   } },
   // Bank Sync on Accounts: set up on the homelab's own computer, and anywhere else where that is, or Sync now.
+  // Settings › Connections: each service Finances reads from, how it stands, and what to press about it.
+  { name: 'Settings: Connections lists the banks and apps, and reconnects one', screen: 'settings', mock: { plaidKeys: true, plaidBanks: [{ id: 'ins_chase', name: 'Chase', again: true }, { id: 'ins_amex', name: 'American Express' }], bankQuick: { on: true, last: '2026-10-30T07:10:00Z', again: true } }, run: async (page) => {
+    await settingsPage(page, 'Connections');
+    await page.waitForSelector('#connectionsCard li:has-text("Chase") .warn:text-is("Sign in again")', { timeout: 5000 });
+    await page.waitForSelector('#connectionsCard li:has-text("American Express"):has-text("Read ") button:text-is("Manage")', { timeout: 5000 });
+    await page.waitForSelector('#connectionsCard li:has-text("Apple Pay") button', { timeout: 5000 });
+    await assertCleanLayout(page);
+    // Its sheet opens in Finances, and closing it comes back here.
+    await page.click('#connectionsCard button[aria-label="Reconnect Chase"]');
+    await page.waitForSelector('#finSheet:not([hidden]) button[aria-label="Reconnect Chase"]', { timeout: 5000 });
+    await assertCleanLayout(page);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#settings.active #connectionsCard li', { timeout: 5000 });
+    if (await page.isVisible('#finSheet')) throw new Error('the sheet is still up');
+    await settingsPage(page, 'Alerts');
+    if (await page.locator('#connectionsCard li').count()) throw new Error('still there on Alerts');
+  } },
+  { name: 'Settings: Connections with no bank offers to connect one', screen: 'settings', run: async (page) => {
+    await settingsPage(page, 'Connections');
+    await page.click('#connectionsCard li:has-text("Your banks"):has-text("Off") button:text-is("Connect a bank")', { timeout: 5000 });
+    await page.waitForSelector('#finSheet h2:text-is("Connect your bank")', { timeout: 5000 });
+    if (await page.locator('#connectionsCard button:text-is("Sync now")').count()) throw new Error('Sync now with no bank');
+  } },
+  { name: 'The phone: Connections is in Settings for one that may change Finances', screen: 'status', phone: ['companion', 'finances', 'can-change'], mock: { finances, ledger }, run: async (page) => {
+    await page.click('nav button[data-screen="settings"]', { timeout: 5000 });
+    await page.selectOption('#settingsPick select', 'Connections', { timeout: 5000 });
+    await page.waitForSelector('#connectionsCard button:text-is("Connect a bank")', { timeout: 5000 });
+    await assertCleanLayout(page);
+  } },
+  { name: 'The phone: Connections is not in Settings for one that may only look', screen: 'settings', phone: ['companion', 'finances'], mock: { finances: { ...finances, readOnly: true }, ledger }, run: async (page) => {
+    await page.waitForSelector('#settingsPick select', { timeout: 5000 });
+    if (await page.locator('#settingsPick option[value="Connections"]').count()) throw new Error('Connections for one that may only look');
+  } },
   { name: 'Finances: Bank Sync is on Accounts, and connects a bank', screen: 'finances', run: async (page) => {
     await finTab(page, 'Accounts', { timeout: 5000 });
     await page.waitForSelector('.fx-banksync:has-text("Off")', { timeout: 5000 });
