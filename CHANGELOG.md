@@ -265,6 +265,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 ### Fixed
 
 <!-- The iPhone and iPad app (lane 4): add a line just below this one. -->
+- **Only what's wrong on a category's row:** on the iPhone and iPad an app that runs but doesn't answer says *Navidrome not answering*, not *stopped*, as on the Mac.
 - **The background job's card holds still:** while an update runs with its sheet hidden, the card in the sidebar keeps one size and look, hovered or not, and once done; its tooltip is gone.
 - **Steady from screen to screen:** on the Mac, Settings no longer draws the sidebar's Home, Library and Finances and the page higher than the other screens do; Home › Backups' *Last backup* stays on one line.
 - **Home holds still while apps update:** an app being updated in the background says *Updating*; its category no longer flashes a stopped line, an amber count and *Fix* while it restarts.

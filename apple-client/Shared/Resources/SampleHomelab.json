@@ -52,6 +52,7 @@
     "OpenOnComputer",
     "Phones",
     "Protection",
+    "Push",
     "ReleaseNotes",
     "Report",
     "RunSetupStep",
@@ -67,6 +68,7 @@
     "Screen",
     "SetAppSetting",
     "SetFreeSoftware",
+    "SetPush",
     "SetStatusFolds",
     "SetUpdatesPaused",
     "Settings",
@@ -3311,6 +3313,14 @@
      "value": ""
     },
     {
+     "key": "WEB_PUSH_KEY",
+     "section": "Notifications",
+     "help": "The key the homelab signs notifications to the web page's devices with, made when the first one turns them on (Settings > Alerts there). Emptied, each turns them on again.",
+     "secret": true,
+     "set": true,
+     "value": ""
+    },
+    {
      "key": "NTFY_PHONE_PASSWORD",
      "section": "Notifications",
      "help": "The phone's ntfy login (user \"phone\"), made by notify setup; copy it from Settings.",
@@ -6456,7 +6466,7 @@
       ]
      }
     ],
-    "holdingsRead": "@ago:4647160"
+    "holdingsRead": "@ago:4647164"
    },
    "today": "2026-10-30",
    "checking": "chk",
@@ -12977,7 +12987,7 @@
      "title": "Dune: Part Two",
      "sub": "2024",
      "year": "",
-     "added": 1797990880,
+     "added": 1797990883,
      "cover": true
     },
     "art": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAA8CAIAAACb22+3AAADGUlEQVR42r3Q51JTYRSF4X0zCqFjIPROgNCR3pIAARFJ770XEtI7IgpiQcSCiIpYUC9Mv3OSQ/AC9sz6/8x6ISv6k135nVn5lVm+Si9fpZd+ppd+pITfU8JvKcFlUvA1yb9I8C8Si18Si5/jC5/i8+ex+Y+xubPY3Fl09kN09jQ68z4y8y4y/TY8/SY8dRKeOglNvg5NHocmXgXHj4LjL7fvviAbex4YexYYPfSPPvWPHEDmWiUkoyYFl0k+pVJkYuE/lSJnTyOMOkWpOfI4eEOlyALVP7wPhWrB0RsqIRfOGTU6d+Moo14fnTgKjh9tF6qjhwGaHDnYGt7fGn4CmHn9I4QkG3oMmHlp0je05xvcA8y8efWRd3AXMPPm1IFd78BDwMzLqJ7+HcDMy6ie/ixg5vUScsfDy7p5GcDM6+nPengZNy/j7ksDZl4PRbr7Uq7eJGDmZVRXbwIw8+bUnoSzJw6YeRnVyY0BZl5XT5xWHdwoYOZ1cmNObtTRHXV0RwAzL6VGHN1he1cYMPMStSts7wrZO4OAmdeeV22d24CZl1FtHQHAzGvrDNo6iGpt9wNm3n9HadXavgWYeWnS2uaztPkAM29e9VpaPYCZ19Lms7QS1dziBsy8jGpucQFmXnNeNTU7ATOvucVlbiaqqckBmHkJ2ewwNTmMTXbAzEuTxkabsdEGmHnzqtXQYAHMvMZGm4FSDfVmwMxraMip+noTYOY1NFj0lKqvMwJmXprU1xl1HANg5iVknUHH0es4esDMq+NQaq1OW6sFzLw6jl5LqdoaDWDmZVQNWw2YebU1Wg2latgqwMyrqVFr2Go1W6W+owTMvBqKJKtWAGZeSlWoquWqajlg5s2pVTJVlRQw89KqskqqrJQAZl5GVVaIATMvISsligqxomITMPMqKwlJVv4AMPPSpLx8Q162AZh58+p9Wdk6YObNqaXrstJ7gJmXUaUla4CZl1GlJauAmVdGyDUpa1XCEgFmXmnJqpQlkrBEkuIVwMwrpUhJ8bK4aAkw8zKquEgImHlz6m3h5m0BYOZl1M1b/L9MmZp6JCdifQAAAABJRU5ErkJggg=="
@@ -12989,7 +12999,7 @@
      "title": "In Rainbows",
      "sub": "Radiohead · 2007",
      "year": "",
-     "added": 1797900880,
+     "added": 1797900883,
      "cover": true
     },
     "art": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADwAAAA8CAIAAAC1nk4lAAACTElEQVR42tXOiTaUYQAG4PdmZMlkSSORLNm3kWT+fZvFzEnWkDVChMguopBQSlIqpciFdb7/Lt5zngt4ELiIBi6izj/XedQ+j9pnEfssYv0VzD+u04hxGjF+C/qveuGkXjup134K6g9B+e46DsvHYfmbIH11HYX9R2H/F6HuMFR3GLr32XUQqj0I1X4S7n507Qdr9oM1H4Q77117weq9YPVu0Lcb9O0EfDuBqncCuLpV24HK7QC4upVvBXB1K7YEcHUrNp3yTQdc3fINp2zDAVe37I0Arm7pawFc3dJ1p2TdAVe3ZM0uWbPB1S1+JYCrW7xqF63a4OoWrdiFKza4uoUvBXB1C5atgmULXN2CJev2kgWurrBogaubv2jlL1jg6uYvWHnzFri6efNm3pwJrm7unJk7a4KrmzNr5syY4OrmzJi3Xpjg6grTJri62dNG9pQBrm72lHHzuQGurjBpgKubNWlkTRjg6mZOGJnjBri6meP6jWc6uLrCmA6ubsaYnjGqg6ubMapff6qDqyuM6ODqpo9o6cMauLreYc07pIGr6x3Srj3RwNUVBjVwddMGtbQBDVzdtAH16mMVXF2hXwVXN7VfTe1TwdVN7VNTelVwdVN61eQeFVzd5B4luVsBVzepW0nqUsDVTepSrjxSwNUVOhVwdT2diqdDAVfX0yEntsvg6ia2y5cfyuDqCm0yuLoJbXJCqwyubkKrHN8ig6sb3yLFN0vg6sY1S3FNEri6cU1SbKMErm5so3TpgQSurtAggasb0+CPue//D9b5eJXP7tvWAAAAAElFTkSuQmCC"
@@ -13001,7 +13011,7 @@
      "title": "Project Hail Mary",
      "sub": "Andy Weir",
      "year": "",
-     "added": 1797810880,
+     "added": 1797810883,
      "cover": true
     },
     "art": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAA8CAIAAACb22+3AAADhklEQVR42r3Qh1aScRiA8fdmyo0KMpQpypCp4EIUBK0scyHKEhA1yZ0bt4C4tSwtV6bVhXX+38fHsRt4r+B3ngfaz/+2nf1pO/3jPPntPH5yHD06Dh5b93+1ph7sez/tyZ+2xL0tfteye9uyc9u8fWPdurZu/Gha/9G09t0Su7KsXjauXDYuf2tY+tqweFG/cFE//6Vu7nPd7HntzLl5+sw8dWqaPDVNnNR8PK6JHlWPH1V/ODSOHgBRCfnbefTkOHx0HPzKqLbkvS1x3xK/o8nmrRvrJq1+f6Z+I+ri1zT5iai1/6knRI0e11Bk9RhRDSP7QKlPtNpK1Ad76uFZaEa9fqZeWVavnoVm1M+MemaeOjNToSYSepwOHTugVUMkBZh7jYTcNwyn9OE9wNxriKT0lKoLJQFzrz68pw/t6YJJ3VACMPfqQ0ldMKkdSmgDccDcqwsmtIGE1h/X+HYBc682EKdVjXcHMPdq/Lsa326VZ6dqcBsw92q8O7SqHtgCzL1Vnm01par6NwFzr3pgS+0mqsq1AZh71e5NVf+m0rWh7FsHzL0qQm4oe9cVPWuAuVfZt06riu4YYO6lyLXKrljl+1XA3KvojtFqRecKYO6t7IpVdK5WvFuRv10GzL0ZVd6xBJh7idqxLH+zVP56ETD3yjuWyylV9moBMPem1fYFWds8YO6VvSKqtG1e6vwEmHszqqR1DjD3Sp3zEgdRxfZZwNybUcW2GcDcK7HPiW2z4pYZUfM0YO4V22ZFlCq0TgHmXlHzjMg6LWyaElomAXOvkFLLLJNljROAuZeojZNlDROl9R8Bc29GFdRFAXNvKa3WRgXmccDcW1qXVvmmD4C5V1Ab5VMqr3oMMPfyTeP8GqLyjKOAuZdHqVzjKNcwAph7ecYxrmGUqx8p0UUAc29G5WgjgLm3RDdSoo1wNMOcqmHA3MuoYbY6DJh7OZphtjrMVoWKlSHA3MuowWJFEDD30mpR5VBRxRBg7i1W0GqgUB4AzL2M6mfJ/IC5t1AeKCz3s2Q+ltQHmHsZ1Vsg8QLmXpbUVyDxFog9+SIPYO5l1MF84SBg7i0QefKFg3llA3mlA4C5l1HduQI3YO4lqsCdy+/P5fUD5t5cSs3huXK4LsDcm1ZL+rI5fYC5N4fryiZqbxa7FzD3MmpPVlEPYO7NZvdmFfe8LOp+WdgNmHsZtesFq+sfoZAdnmcNTt4AAAAASUVORK5CYII="
@@ -13013,7 +13023,7 @@
      "title": "Severance",
      "sub": "2 seasons",
      "year": "",
-     "added": 1797720880,
+     "added": 1797720883,
      "cover": true
     },
     "art": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAA8CAIAAACb22+3AAADLUlEQVR42r3QhVpTYRjA8fdqQLqUDqntnOVZnZ11EhJjLOmQUhRFQEVQWrpBuhQvzOfbdza5gvcKfs//D97oX2/k0RN59IT/eEK/PaEHd/DBHbh3t9+5229d/ltX242r7drlu3K2XjlbL50tF87mc0fzuaPpzPHql6Px1N54am84sdcf2+uPbHVHNu+hzXtg8+xb3ftW957VtWtx7locOxbHtsW+ZbZtmW2bZusGeClJ1eCDO3j/RL0hqo+ql86WuNp0RlVCNp5QlZB1h0T1HFip6qLqzhN102wlqtmyDvHQmBq4dwfuiOqn6rXLd+30JUIv/odSteHE3nD8RD0gqhi6Z3VSddtiT6gbZuuGybJuMv8EzL1myzpVTaY1wNxLyJhqElYBcy8hTWuCsCoYVwBzr8m0SlWBXwbMvYKwQlWBXwLMvYJxWeCXjYYlo2ERMPcK/BJR9YtG/QJg7jUaFomqW+B1PwBzr1G/QFVe+x0w9xoJSVReMw+Ye2MkUQ3cHGDu5TXzPEdUg/obYO7luTmqGlSzgLmXkDFVr/wKmHsNqlmq6hVfAHNvQtXLPwPm3oSqk88A5l5Rlc3oZNOAuVdHVXZax04B5l5RZaa0zCfA3JtQtdJJwNyrZaa0UqJqJR8Bcy9RJUTV1H4AzL1ayaSmlqiamgnA3JtQNdXvAXOvpkZUuap3gLlXUz3BxVSuchww93JVosq9fAuYexOquuINYO7lKsfVMVVdMQaYe0W1fExdPgqYe6mqKhtVlY0A5l5RLR1RlQ4D5t6EqioZAsy9RC0ZVpYMKYtfA+ZeohYTVVk0CJh7iVpEVEXhIGDujasDioIBwNyrLKRqvyK/HzD3Kgqo2id/0QeYexX5VO2VP+8FzL1xtUee1wOYe+NqtyyvGzD3impulyy3CzD3impOpyynEzD3imp2B5vdAZh742qUzYoC5l42u4PNirJZETYzAph7iZoZYTPDTEYYMPcSNSPMZISY9BBg7mVENcikBQFzL5NO1YA0NQCYe5m0oJSo7dKUdsDcK02lql/6zA+Ye+NqmyS5DTD3SlP8EqL6JMk+wNwrqkmtkqTWf7Vejj+uGRvwAAAAAElFTkSuQmCC"
@@ -13025,7 +13035,7 @@
      "title": "Arrival",
      "sub": "2016",
      "year": "",
-     "added": 1797630880,
+     "added": 1797630883,
      "cover": true
     },
     "art": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAA8CAIAAACb22+3AAADZElEQVR42r3Q+T/acRzA8fc/M3eOuY/cRI6So3Q4itmMokOnEkoKHQpRbnLbGHZvtv1he3w+fWvnz++/4Pl4veDH9dD3K8W3K8XjpfzrpfzLxeDni8FP5wMfzwY+nPW/P+1/d9r39qTv4UR2H5PdxaRvjiW3R5KbI/HrQ/Grw97rg96rA9HlvuhiT3i+Jzzb7Tnd7TnZ6Y7tdB9vdx1FOw+jnQcRwX5EsLfVsbvVsbPJ3w7zo2Ee/K2e/672UVX2EJPdx6R3x3+olOwl5L6IkHuU3E2Q212EjHYSMiKgZMf2Jj8a5kfCvK2Ndni8VFBSzoSeU/Ls31Dp7bHk5khCQ8W/Qvf/FxpXI1TdEjChROXF1c31dsDcG9lg1PB6G2Du3dwg5MZa2/paK2DuTaproVbA3JtQW0LBFsDcuxZqDYVagsGW1SAXMPcy6io3sMoFzL3BIJeqzf5AM2DuDaxy/YFmX6DZ628CzL1UbfL6m1b8HMDcy6g+zrKPA5h7V/xNyz7Okq/R420EzL1E9RLVvdIAmHuT6uJKA2DudXsJ6VquX1iuB8y9SdW5VAeYe12UdCzVzXtqAXNvUp3z1ALmXoeHqu7aWXcNYO6d8xDS7q6ZWawGzL1EXSSqzVUNmHvti9VUrbK6qgBzr81VbXVVTS9UWRYqAXMvVSstC5VmJxsw9xLVSVSTgw2Ye83OSpOTbXSwDY4KwNxrcrCNjgrDfIV+vhww9ybVqblywNwbJ3VzZdrZMsDcm1Q19lLA3KubZVS1vQQw92pmS9X20kl7ycRMCWDuJeoMUVW2YsDcS9Vila1YaS0CzL2EtBWPW4vGrEWAuVdpK6Jq4cvpQsDcS9Rpoo5aCgBzLyGnC19YCp6b8wFz76ilIK6OmPMBcy+jmvKfmZ4C5t4RMyGHTU+HjHmAuTepKgx5gLl32BhXc+WGXMDcqzDmyQ25g/rcAX0OYO5Nqv1T2YC5d1CfM6DP6ZvKlumyAXNv/xSjSnUswNxLVZZUy5JoswBzr1THkmhZYm1WryYLMPcm1EyROhMw94o1jCpUZwDmXpEmU6jO7JnM6J7MAMy9QnUGVdO7JtIBcy9RJ4jaqUoDzL2EnEgTqNI6VKmAuZdRlal8ZSpg7k2oKbzxFMDcy1em8sZT2sdT2sae/AT5wbWK6rRFfQAAAABJRU5ErkJggg=="
@@ -13037,7 +13047,7 @@
      "title": "Blonde",
      "sub": "Frank Ocean · 2016",
      "year": "",
-     "added": 1797540880,
+     "added": 1797540883,
      "cover": true
     },
     "art": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADwAAAA8CAIAAAC1nk4lAAACq0lEQVR42tXOBzsiABwH4N+XsffmjDMOhZR2aejizjkNSiSlQYkkVLJFGkLZ54Yb7oPd032L//O8H+DF0+jfp9HXR/Xro/rPg/r3w/tf9zk/71Uvd6qXu5EftyPfc5TfbpRfb5TPWcVzVvElo3jKyJ8y8sdr+cO17P5Kdn81fHc5fJsjvUlLs2lp9kKSuZBcpyRXKfFVSnyZFKeTonRCdJEQphLCZFyYjAsS54L4uSAe45/H+LEYP3bGOzvjnZ7yoqfcaJR7EuUeR4eOT4aOTjiHx5yDHPb+EXsPtLpH7L3DwV3Q6h4ORg4GI6DVPWDtHLDCoNXdZ4X2B0Kg1d0bCO71b4NWdzdnC7S6u32bkb4AaHUjfYEd5gZodXeY/jDTD1rdMGM9zPCBVjfE8IV610CrG+xdDfZ4Qasb7PFu96yAVne727PV7QGt7la3e/PdMmh1/1sCrW6gyxXocoJWd6PLudHpAK2uv9Pu77SDVtffsbjeYQOt7nq71dduBa2ur33B99YCWt21nHnQ6q62mVfbzKDV9bbNeVtnQavrbTWttJpAq7vSMuNpMYJW19NsdDcbQKvrbp52v5kCre5yjh60uktNuqUmHWh1XU1aV6MGtLquRo2zcRK0us6Gz46GCdDqOuonHPWfQKtrrx+3142DVnex7uNi3QfQ6tpqx2y1Y6DVtdWOWmvUoNW11qgXat6DVnehWmWpVoFW11I9YqlSglZ3vkoxX6kAra65Um6ulIFW11whm6sYBq3uXIV0tlwCWt3ZcompXAxaXVOZyFQmAq3uTJlwplQAWl1jqcBYwgetrqGEZyjhglbXUMydLh4Cre50MWeqiANa3akitr5oELS6+kKWvpAFWl1d4YCuoB+0utqCfm1+H2h1tflMTT4TtLqaPMZkXu8/smMbDgFvTecAAAAASUVORK5CYII="
@@ -13049,7 +13059,7 @@
      "title": "Piranesi",
      "sub": "Susanna Clarke",
      "year": "",
-     "added": 1797450880,
+     "added": 1797450883,
      "cover": true
     },
     "art": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAA8CAIAAACb22+3AAADS0lEQVR42r3U51fTUBjH8eevQaZMAUWWAklT0qRNmzZp2rSlDAVayhAQZDhwK242iCzZsmTj+sP09ja1vvAlzzm/95/zfM89F34FO34G238G23/UtH2vaf1GFjkLtJwGWk4C4ZNA6NgfOvI3H/qbDv1NB77Gfd/Nr2Q39vSGXb1hR6/f0eu2vbVb3tov3uAXb82mp2bDE1j3+Nc9/jXNt6rpq5q+onmX3Z7PZNqS272ouoGShho5C1A1fBIIH/tDx/5mqh74Gg31xp5O1fodvX7b+1fd9CSoWkxd0fQVN1W1Jbe2pLoXVXVBVSFK/lVPY2rs0KOEQ/cTDt2NHVq3RdQgVTc8AaquaT5D9S4nqIuGOq8qgJl3gajKvKrMKS7AzDuvKvOKa05xfVKcgJl3zlBnFRkw835SnFT96HIAZt5ZRZ51EXXGZQfMvB8NddolAWbeGUOdckqAmXfaZZ92SlNO26TTBph5p2KqdcJpBcy8k4Y6LouAmXfCaZ2QxXFZHJMFwMw7TlRhTBZGZQtg5h0z1BEHD5h5R2XLqIOoHxzVgJl3xMFT9b3DDJh54+o7OweYeYlqJ+pbOweYeQ3V9MZuAsy8hsq+lljAzEtUiaivJAYw80ZV5pXEDEtVgJk3qlYNS1UvbZWAmZeoNqK+sFUAZt5hWyVVn9uuA2bel7YKqj6zXgPMvES1EvWptRww88bVJ9ZywMxrqGWPxTLAzEtUseyxWPpILAXMvHH1oVgCmHmjaslDsWRIKAbMvEQVioeE4gfCVcDMG1fvC0WAmXdIuErVe5YrgJn3gVB030LUu5bLgJk3rg5aCgEzb1wd5AsBMy9R+cIBvuDP4Pzz/nPoAF/Qz+f38/mAmZeqfXx+X/UlwMzbHyXvkOXBeb/exLxRNa+XLBcw81K1pzq3x5wDmHl7CZl725xz25wNmHl7CJnTbc7uNmcBZl6qdpmzurhMwMxLVC6rk8vs5DLhPD6H/+Wl6i3u4i3uImDmpWoHl9FhygDMvEQ1ZbSTpcN5v97EvFE1vY0sDTDzRtW0VlNaK5sKmHmJyqZF2NQImwKYeVsJmdrCprSwyYCZN0LIlDCbHGYuAGZeojLJIeZCiEkCzLxUbWaSmpmk3wIOicERD4laAAAAAElFTkSuQmCC"
@@ -13061,7 +13071,7 @@
      "title": "Heat",
      "sub": "1995",
      "year": "",
-     "added": 1797360880,
+     "added": 1797360883,
      "cover": true
     },
     "art": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAA8CAIAAACb22+3AAADFElEQVR42r3Q51YTYRSF4XMz0nvvLdQAEZEqHfznTMpMJskkmdRJQhEEBFFUEARFUBQEKSIgemGu882Q4A2ctfb/Z+0XHv+NTfyJTdzExm+i47+jY9fRsavo6FVk9DIy8isychEZvlCHf6pD5+rQmTp4pg6chgdOwo9+4PqPQ/1Hob7vuN7DYO9BsOcbrvtroHs/0PUl8PAzrnPP37nrf/AJ17Hj6/jou//BB0xFMqFe6urwRQRJpg6eqYOn4YR6HEqoh6j2HGgkql1xdc+fUHcSqmnbB7p6jWriaFw9v6Oe3FGPQn1Hd47G1f3/1V1d1clb1bSlAGVepiqmLaX9vQKUeU3bSjtT2zYVoMwbV9s2vECZV1NbN7yt77xAmbdt06upxnUvUOaNq8Y1D1DmNTK1Zc3T8tYDlHmN6x5NbX7jAcq8LWueZqY2vXYDZd642rTqBsq8mtq46m585QbKvHG14aUbKPPeqnLDigyUeRuYWr8i17+QgTJvXDUsy0CZt35FNjC1bskFlHkNy7Jh2VW35Kp77gLKvIYlXa1ddAFlXiSZWrPgBMq8tYu6WjPvBMq8SC44q+ed1c+cQJm3Zl5Xq+YcQJkXSaZWzjqAMm/VnK5WPnUAZd6qWV2tmHEAZV4kUZXKpyWgzFsxo6vlUxJQ5kVyWiqbksomJaDMWz6lqfbSmB0o85ZN6mpJ1A6UeUtjuloSsQNl3tKorharIlDmRTIiFqtiUVgEyrzFqq4WhUSgzItkWCwMiYVBASjzFoV0tSAgAGXewqCgqfl+ASjzFgSEAj+q+T4bUOZF1YdqnmIDyrz5PiFPQTXXawPKvKh6Uc312IAybx4jczzWHLcVKPOi6kY1W7YCZV5UZVSzXFagzJstW7NdqGY5LUCZN5uRWU5LpsMClHk1MtNhyZAsQJkXVQnVDLsZKPOiarek283pohko82YwMl00pwlmoMyLqoBqmo0HyryMNKfa+FQrD5R50xiZauVTLDxQ5tXIFAufbOaAMi+qZlSTeQ4o86LKc0k8l8RxQJk3mZFJHHfvCfcPWrqASZW3eAMAAAAASUVORK5CYII="
@@ -13073,7 +13083,7 @@
      "title": "Kind of Blue",
      "sub": "Miles Davis · 1959",
      "year": "",
-     "added": 1797270880,
+     "added": 1797270883,
      "cover": true
     },
     "art": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADwAAAA8CAIAAAC1nk4lAAACpUlEQVR42tXOhVaaARgA0O9pnE6nTunubikpqU03BQRBkRJEBEWwe8bsmDpj1owZD7bzP8Z3zn2AC5Pv/uq7v/rmq7z5Kq++iVdf+cVbfvGO/yOMPXtKz57Sk6f45C4+ukcf3YUHd+GhY+QvIX/fkb93Dd+5cneu3K0ze+vM3jiHbpyZa0fm2pH+Q0hd2ZNX9uSlPXFpS1zYBi9s8XNb/Lx94Deh/6w9dmaNnVqjp9boiaXvxBL5RQgfm8PH5t4jc+jIHDo0BQ9NwQNT4MAY2Df27BsBV7d7z9i91wa4ut93CYCr+22nrWvHALi6XduGzm0D4Op2bum/bukBV/fLTwLg6vo3df5NHeDq+jZ03g0d4Op617WedS3g6nrWtO41DeDqdvwgAK6ua1XjWlUDrq5zRe1YUQOurmNZbV9WAa6ufUllW1IBrq5tSdW+qARcXeui0rqgBFxdy4LCMq8AXF3zvMI0pwBcXdOc3DgrB1xd46y8bUYOuLqGGZlhWga4uvppmX5KCri6uimpdlIKuLraSammKgFcXU1Voq5IAFdXVZGoJsSAq6ucECvLYsDVVZRF8nER4OrKx0WyMRHg6srGhNKSEHB1JSWhpCgEXF1xUSAeFQCurmhUICrwAVdXWOALRviAqysY4fPzPMDV5ed5vGEe4Opyh3ncHBdwdTk5LifLBVxddpbDGuIAri5riMPMcABXl5lhM9JswNWlp9n0FBtwdWkpFi3JAlxdapJFSTABV5eSYJIHmYCrSx5kkuIMwNVtjTNaBxiAq9sywGjppwOu7ud+enOMDri6zTFaU5QGuLpNUVpjHw1wdRv7qJ8iVMDVbYhQG8JUwNWtD1PqeymAq/uxl1IXIgOubl2IXBskA65ubZD8IUACXN2aAKmmh/QfMDCAqM7lBi0AAAAASUVORK5CYII="
@@ -13085,7 +13095,7 @@
      "title": "The Bear",
      "sub": "3 seasons",
      "year": "",
-     "added": 1797180880,
+     "added": 1797180883,
      "cover": true
     },
     "art": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAA8CAIAAACb22+3AAADYElEQVR42r3Qd1eScRjG8fvVtNTSQpbwIPCwNyIge9jQUtwiLlBx4ci9SstVWZqjtHLk6IV1fjy/nnwF9znX/59zfWHyT/XETfX4TXzsOp67iuUuY6OXsZHf0eGL6NB5ZPA8kj2LDJyG+3+F+3+F+n6GMj+C6ZNg70mw5zjQ/T3Q9c3f+c2fOvKnDn0dB77kQVX7flXb16rWPW/Lnrd519P0hazxs7thx534VFn/qbLuo+vVBxdM3MTHr6lKSV49i2TPwpxKyJ+hNKce31KP/KkjX8ehL3ngS+5zqve2SsjP7gSnfqTqy20XEPXqlnoRHbqgR7OnnModJSp/9L96SFV6lFN3Pf/VHXdihztaWfeBUytqtyoAM+/LbVdtXq3ZdAJmXkJuVbzYdD7fcAJm3ppNqj5bdwBm3hcbVH363gGYeZ+vOzi1+p0dMPMSMq/G1+yAmZeQ7+yxNXts1QaYeeNr9tiaLbpqi7y1AWbe2CqnWsNvrICZN/qWqqEVK2DmDb/hVEtw2QKYeUMr1uCKJbBsCSyZATNvcJmo/iWzb9EMmHkDS1StWjABZl7/IlW98ybAzMurnjkjYOb1Lpg8edU9awTMvJ55o3vOWDlrdM0YADNvXjW4ZgwV0wbAzMurzik9YObNq3rnlN7xWg+YeZ3TegdRdfZJHWDmdUzp7a91tkmdbUILmHk51TqhtYxrATMvr5rHNICZl1dNOQ1g5jX/U42jLGDmNY1pjDmNYZQ1jLCAmdeYYw2jrH6E1Q2rATNvXlXrhtXaITVg5uVVzaAKMPNqiarSDKrYrAow82qGVCxRleoBJWDmZQdV6qxSNaBU9pcDZl5eLe8rB8y8vKrIKAAzL68yGQVg5lX0lTMZBZNWyNMMYOZlMgp5WiHrZcp6GcDMK08zRO1hpD1ywMybV+XSbrmkWw6YeanaJRd3yQAzr4SoMnGnTNQpA8y84i5CClNlwlQZYObl1NKOMkGHFDDzUjUpfZKUAmZeqrZLH7dLADPvE05tk5S0SQAz7+N2aUmbpLhVUtwqBsy8nPqoRfywRQyYeYtbxURtFhc1iwAzb14VFTWJCptEgJmXqo2igkYhYOYtbCJkQYPwQYMQMPMWNBLyfqL0XqIUMPNStb70br0AMPNStU5wp07wF0YErjRSaPqqAAAAAElFTkSuQmCC"
@@ -13097,7 +13107,7 @@
      "title": "Circe",
      "sub": "Madeline Miller",
      "year": "",
-     "added": 1797090880,
+     "added": 1797090883,
      "cover": true
     },
     "art": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAA8CAIAAACb22+3AAADXklEQVR42r3S906aYRiG8edkWvfeCm4cuAegoKKiVasoskEFZO+hbJyIuNvard21B9Z8L+ZLm9Sk//gcwS/3lRtmfp2I7k5EP9PTP9LT34+nvh1PfU1NfklNfj4SfjoS3iYnbpITN4fjHw/HPxyMvT8QvNsXvN3nv9njv94bvd4dfbU78nJn5MUO7yrBu0xwL+Lc8zjnLMY5jQ2fRIfS0aHjyGAqMngUHkiGB5Kh/sNQ/0Gwbz8Iors0UY+JmiLqEVGTE7d/kWOEFBCSf71L1B2iJnhXCe5lnHsR55zHOGex4dMoUSNEDRM1NEDI/v1g39527+42iMjQjDpJVOH/qA8NfUClh2bU3p0twMxLqz2JLcDMmyF74oHueAAw896rsUB31A+YeTNqV9TfFfEDZt7umJ+oPnbYB5h5uyL+rrCPHfKxg17AzMsmamfQ27ntBcy87JCXqJ6OLQ9g5u3c9nZsUWp7wA2YeSk14Gn3u9t9bsDM2xFwt/vdbT5Xm9cFmHlpleVxAmbeNq+rzeNiuZ0slxMw87I8Tpbb2epytDodgJmXVlscdsDM2+pytBC12W4HzLwtDnuL3d5sszVbbYCZl1abLFbAzNtsszURtdFsBcy8TRZrk9naaLI0miyAmbeRqA1GS8OmGTDz0mq9wQyYeRuM5npKNTH1JsDMW28w1+tNTJ2JuWEEzLy0ylg3AmZeps7IoNTNurVNwMzLWDcy1ii1TmsAzLyE3KzVGGrVBsDMW6c1EFVfo9IDZl5arVbqADNvjUpfo9RXK3TVch1g5q1R6oi6USXbAMy81QpdFVErpeuAmbdKdq9Wrq4DZt4MWSFZq1hZA8y8tFq+rAXMvLRaJtYCZt7yZW25WFu2pClb0gBm3nt1UVP6XA2Pklf+77xlS5pSopYsqAEzb+mimqiqknkVYOYtXVCXzKuK51TFz5Tw2O/9My+tFs0qATNv8ZySqIrCGQVg5i2aVRbNUGqhSA6YeSlVpCiclhdMyQEzb6FIXkCpsvxJGWDmpdV8oRQw8xZQpCxvQpo3LgXMvPlCKVFXc8dWATMvreYKJICZN5eoOQJJDl8CmHlzCZkzupI9sgKYeXP4kmyiZvGWATMvrWZxlwEzbzYhn3LETzliwMx7rw6Lnwwt/QYZdaudhItVDwAAAABJRU5ErkJggg=="
@@ -13109,7 +13119,7 @@
      "title": "Spirited Away",
      "sub": "2001",
      "year": "",
-     "added": 1797000880,
+     "added": 1797000883,
      "cover": true
     },
     "art": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAA8CAIAAACb22+3AAADcklEQVR42r3S5VaiYRiF4edkRrAbAzsRJFVsBGNsQUUESQsUC5CyQLAb0Wlj6sBmXuJbOmv++hzBtfa9Ntz3/r7r+XXX8zPc/SPc/f1W9hySPYWkjzfSh5uub9ddX68kX64kny87P150frjouD9vvztvD5+13Z62hU5bb05ar09aro5bLo+aL46azw/FZ4fi04Omk2DTcbDxKNBwGGg42BcF/aKAX7jvE/r3BHt7gt1d/g5Q6m33863sKSR7DEkfbqSEvI6Rn4jaEVPPXqvHlCom6kHT6UGEDDZGyIbgvijgF+37hX6f0EepO7xtCPdEhkbVF0P/Uc9fq9TQ49dDo2rgteoT+n0Cou7yY+oObwsw8+7yCbnN825zPYCZl6hcom7VuwEz7zbXu0VUl7feCZh5t7huonKcHs4mYOb1xlUP2wGYeb2cTQ/H4Wbb3WwbYOb1sCNqnc1VtwGYed1suyuiOllrgJnXVbfhYq07WWubtauAmdcZVzdrVwAzr5NFSEeN1VGzDJh5KdVevQSYeR01VntEtVVbADOvvXrJXm2xVZk3qhYBM68trq5XLgBmXqJWLqxXzq9XzAFm3qi6VjG3VjELmHkpdbXcBJh5o+RquXGlzACYeSnVWqYHzLwrZRG1VGct1QJm3pUyvbVUt1yqXS6ZAcy8RC0h6lKxBjDzErJEs1SsthRPA2ZeSjUXqQAzr6VYbSkiqpmpBMy8liKVuWhqkalcZE4CZl4zM6IWTi4UTgBm3kUmIRcKx+cLFICZl1Ln8uWAmXe+IKbO5Y8BZt75AkLO5o/O5o0AZl6i5o2a8kZMjGHAzPt3qClv2MQYMjIGATOviTFsZAwZcwcNuQOAmZdS9Tn9gJnXkDtgyO3X57zXZ/cBZl5DDlF12X267F7AzBtXe7RZ3fA2eUf/m1eX3avNIupMpgww81KqJlMKmHlnsmQzmVJNRpcmQwJv/d6XQ6OqOkOiTu8EzLyUOp3WDph5CZneMZ3WrkprA8y8lDqV2gqYeVVpbarU1qnUlqmUZsDMG1WVKc3KFDFg5o2pyeLJ5CbAzKtMIeRkcuNEUgNg5qXU8SQRYOadSGqcSBKNJwoViQLAzDseVxV0PmDmJSpdIKfz5TQeYOZV0PlyOk9O447R6gEzr5zOG6NxxxLqRxM4gJk3rrJH3tX9AaVDuwW3APEcAAAAAElFTkSuQmCC"
@@ -13126,7 +13136,7 @@
      "year": "1995",
      "size": 42100000000,
      "shrink": "shrinking",
-     "added": 1797990880,
+     "added": 1797990883,
      "cover": true,
      "quality": "1080p"
     },
@@ -13137,7 +13147,7 @@
      "year": "2024",
      "size": 18400000000,
      "shrink": "could",
-     "added": 1797987280,
+     "added": 1797987283,
      "cover": true,
      "quality": "4K"
     },
@@ -13148,7 +13158,7 @@
      "year": "2016",
      "size": 9200000000,
      "shrink": "",
-     "added": 1797983680,
+     "added": 1797983683,
      "cover": true,
      "quality": "1080p"
     },
@@ -13159,7 +13169,7 @@
      "year": "2017",
      "size": 31700000000,
      "shrink": "could",
-     "added": 1797980080,
+     "added": 1797980083,
      "cover": true,
      "quality": "720p"
     },
@@ -13170,7 +13180,7 @@
      "year": "2001",
      "size": 6800000000,
      "shrink": "",
-     "added": 1797976480,
+     "added": 1797976483,
      "cover": true,
      "quality": "1080p"
     },
@@ -13181,7 +13191,7 @@
      "year": "1982",
      "size": 24000000000,
      "shrink": "shrinking",
-     "added": 1797972880,
+     "added": 1797972883,
      "cover": true,
      "quality": "",
      "unreadable": true
@@ -13193,7 +13203,7 @@
      "year": "2017",
      "size": 7100000000,
      "shrink": "",
-     "added": 1797969280,
+     "added": 1797969283,
      "cover": false,
      "quality": "SD"
     },
@@ -13204,7 +13214,7 @@
      "year": "2019",
      "size": 8900000000,
      "shrink": "",
-     "added": 1797965680,
+     "added": 1797965683,
      "cover": true,
      "quality": "1080p"
     },
@@ -13215,7 +13225,7 @@
      "year": "2015",
      "size": 27500000000,
      "shrink": "could",
-     "added": 1797962080,
+     "added": 1797962083,
      "cover": true,
      "quality": "1080p"
     },
@@ -13226,7 +13236,7 @@
      "year": "2023",
      "size": 5400000000,
      "shrink": "",
-     "added": 1797958480,
+     "added": 1797958483,
      "cover": true,
      "quality": "4K"
     },
@@ -13237,7 +13247,7 @@
      "year": "1998",
      "size": 12200000000,
      "shrink": "",
-     "added": 1797954880,
+     "added": 1797954883,
      "cover": true,
      "quality": "1080p"
     },
@@ -13248,7 +13258,7 @@
      "year": "1979",
      "size": 22800000000,
      "shrink": "could",
-     "added": 1797951280,
+     "added": 1797951283,
      "cover": true,
      "quality": "720p"
     },
@@ -13259,7 +13269,7 @@
      "year": "1995",
      "size": 42100000000,
      "shrink": "shrinking",
-     "added": 1797947680,
+     "added": 1797947683,
      "cover": true,
      "quality": "1080p"
     },
@@ -13270,7 +13280,7 @@
      "year": "2024",
      "size": 18400000000,
      "shrink": "could",
-     "added": 1797944080,
+     "added": 1797944083,
      "cover": false,
      "quality": "4K"
     },
@@ -13281,7 +13291,7 @@
      "year": "2016",
      "size": 9200000000,
      "shrink": "",
-     "added": 1797940480,
+     "added": 1797940483,
      "cover": true,
      "quality": "SD"
     },
@@ -13292,7 +13302,7 @@
      "year": "2017",
      "size": 31700000000,
      "shrink": "could",
-     "added": 1797936880,
+     "added": 1797936883,
      "cover": true,
      "quality": "1080p"
     },
@@ -13303,7 +13313,7 @@
      "year": "2001",
      "size": 6800000000,
      "shrink": "",
-     "added": 1797933280,
+     "added": 1797933283,
      "cover": true,
      "quality": "1080p"
     },
@@ -13314,7 +13324,7 @@
      "year": "1982",
      "size": 24000000000,
      "shrink": "shrinking",
-     "added": 1797929680,
+     "added": 1797929683,
      "cover": true,
      "quality": "4K"
     },
@@ -13325,7 +13335,7 @@
      "year": "2017",
      "size": 7100000000,
      "shrink": "",
-     "added": 1797926080,
+     "added": 1797926083,
      "cover": true,
      "quality": "1080p"
     },
@@ -13336,7 +13346,7 @@
      "year": "2019",
      "size": 8900000000,
      "shrink": "",
-     "added": 1797922480,
+     "added": 1797922483,
      "cover": true,
      "quality": "720p"
     },
@@ -13347,7 +13357,7 @@
      "year": "2015",
      "size": 27500000000,
      "shrink": "could",
-     "added": 1797918880,
+     "added": 1797918883,
      "cover": false,
      "quality": "1080p"
     },
@@ -13358,7 +13368,7 @@
      "year": "2023",
      "size": 5400000000,
      "shrink": "",
-     "added": 1797915280,
+     "added": 1797915283,
      "cover": true,
      "quality": "4K"
     },
@@ -13369,7 +13379,7 @@
      "year": "1998",
      "size": 12200000000,
      "shrink": "",
-     "added": 1797911680,
+     "added": 1797911683,
      "cover": true,
      "quality": "SD"
     },
@@ -13380,7 +13390,7 @@
      "year": "1979",
      "size": 22800000000,
      "shrink": "could",
-     "added": 1797908080,
+     "added": 1797908083,
      "cover": true,
      "quality": "1080p"
     }
