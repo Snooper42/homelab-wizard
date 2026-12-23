@@ -148,6 +148,7 @@ declare namespace api {
     apps: api.AppStatus[];
     missing: number;
     unmatched: number;
+    others?: outside.Other[];
     savings: number;
     pinned?: string[];
     updates: updates.State;
@@ -1679,6 +1680,18 @@ declare namespace notify {
   }
 }
 
+declare namespace outside {
+  interface Other {
+    name: string;
+    image?: string;
+    state: string;
+    since?: string | null;
+    wrong?: string;
+    watched?: boolean;
+    listed?: boolean;
+  }
+}
+
 declare namespace people {
   interface Person {
     username: string;
@@ -2186,6 +2199,7 @@ interface Backend {
     UpgradeCheck(arg1: boolean): Promise<app.UpgradeInfo>;
     Usage(): Promise<docker.Stat[]>;
     UsageHistory(arg1: number): Promise<usage.History>;
+    WatchContainer(arg1: string, arg2: boolean): Promise<void>;
     Watchdog(): Promise<health.Summary>;
     Weekly(): Promise<app.Weekly>;
     Wire(): Promise<wiring.Link[]>;

@@ -377,3 +377,9 @@ func (a *App) FreeSoftware() ([]savings.Free, error) { return savings.LoadFree(a
 func (a *App) SetFreeSoftware(replaces string, used bool) error {
 	return savings.SetFree(a.root, replaces, used)
 }
+
+// WatchContainer has the watchdog check a container that isn't the homelab's and alert when it stops, or stop doing so
+// (Home › Your own apps). The container itself is never touched.
+func (a *App) WatchContainer(name string, on bool) error {
+	return core.Watch(a.ctx, a.root, name, on)
+}

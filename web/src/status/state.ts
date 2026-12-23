@@ -7,7 +7,9 @@ import type { MachineFacts } from './Tiles';
 
 // Status' menu in the sidebar (parts/SideMenu): Overview, then each category, your own apps last; a pick shows that
 // category's page (status/CategoryPage) in place of the overview.
-export interface StatusPart { id: string; label: string; apps: api.AppStatus[]; add: api.App[] }
+export interface StatusPart { id: string; label: string; apps: api.AppStatus[]; add: api.App[];
+  /** Your own apps' other containers that are watched. */
+  others?: outside.Other[] }
 
 // The latest status, best effort: empty while the runtime is down. A binding of its own, as the other screens read
 // it (screens/status.ts passes it on); setStatusById changes it.

@@ -6,6 +6,8 @@ import { type AppListProps, Actions, matches, stateOf } from './AppList';
 import { whyOf } from './Tiles';
 import { RowMenu } from './RowMenu';
 import { heavyWords } from './memory';
+import { Others } from './Others';
+import { upFor } from './upFor';
 
 export interface CategoryPageProps {
   /** Its name, as the menu has it. */
@@ -27,6 +29,9 @@ export interface CategoryPageProps {
   newStack?: () => void;
   /** Your own apps: a tile that opens Add your own app. */
   addOwn?: () => void;
+  /** Your own apps: the containers that aren't the homelab's, and Watch. */
+  others?: outside.Other[];
+  watch?: (name: string, on: boolean) => Promise<void>;
   /** The shelf's heading: "Add to Media", "Add apps". */
   addLabel?: string;
   /** Apps that go with ones you run (All apps), first, as Choose apps suggested them. */
@@ -41,12 +46,6 @@ const plainOf = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''
 const wordsOf = (x: api.App) => plainOf([x.name, x.description, ...(x.aliases || []), ...(x.replaces || [])].join(' '));
 
 const doing: Record<string, string> = { start: 'Starting…', stop: 'Stopping…', restart: 'Restarting…', update: 'Updating…', rollback: 'Rolling back…' };
-
-/** How long it's been up, as a tile says it: "Up 6 days". */
-export function upFor(since: string, now = Date.now()): string {
-  const mins = Math.max(0, Math.round((now - new Date(since).getTime()) / 60000)), hours = Math.round(mins / 60);
-  return mins < 2 ? 'Up a minute' : mins < 60 ? `Up ${mins} min` : hours < 48 ? `Up ${hours} ${hours === 1 ? 'hour' : 'hours'}` : `Up ${Math.round(hours / 24)} days`;
-}
 
 /** A tile's dot and its one live line: what its button is doing, else its state (how long it's been up when well). */
 export function tileLine(a: api.AppStatus, p: Pick<AppListProps, 'pending' | 'batteryPaused' | 'held'> & Partial<Pick<AppListProps, 'memory' | 'catalog'>>, now = Date.now()): [string, string] {
@@ -128,7 +127,7 @@ function SetTile({ set, catalog, icons, install, change }: { set: api.Preset; ca
   );
 }
 
-export function CategoryPage({ label, apps, add, here, list, install, sets = [], installSet, newStack, addOwn, addLabel, goes = [], find: typed = '' }: CategoryPageProps) {
+export function CategoryPage({ label, apps, add, here, list, install, sets = [], installSet, newStack, addOwn, others = [], watch, addLabel, goes = [], find: typed = '' }: CategoryPageProps) {
   const [menu, setMenu] = useState<MenuAt | null>(null);
   const [find, setFind] = useState(typed);
   const running = apps.filter((a) => a.state === 'running').length;
@@ -140,7 +139,8 @@ export function CategoryPage({ label, apps, add, here, list, install, sets = [],
   const toAdd = find ? add.filter((x) => words(x).includes(plain(find))) : add;
   const setsShown = find ? sets.filter((x) => plain(x.name + ' ' + (x.description || '')).includes(plain(find))) : sets;
   const change = !list.companion || (document.documentElement.classList.contains('can-change') && !document.documentElement.classList.contains('kiosk'));
-  const facts = [`${apps.length} ${here.replace(/^On /, 'on ')}`, apps.length ? `${running} running` : '', add.length ? `${add.length} to add` : ''].filter(Boolean).join(' · ');
+  const theirs = watch && <Others others={find ? others.filter((o) => plain(`${o.name} ${o.image || ''}`).includes(plain(find))) : others} change={change} watch={watch} />;
+  const facts = [apps.length || !others.length ? `${apps.length} ${here.replace(/^On /, 'on ')}` : `${others.length} other container${others.length === 1 ? '' : 's'} ${here.replace(/^On /, 'on ')}`, apps.length ? `${running} running` : '', add.length ? `${add.length} to add` : ''].filter(Boolean).join(' · ');
   return (
     <div class="catpage">
       <div class="row header">
@@ -163,7 +163,10 @@ export function CategoryPage({ label, apps, add, here, list, install, sets = [],
           {setsShown.map((x) => <SetTile key={x.id} set={x} catalog={list.catalog} icons={list.icons} install={installSet} change={change} />)}
         </ul>
       </>}
-      {(!find || shown.length > 0) && <h2 class="cathead">{here} <span class="n">{apps.length}</span></h2>}
+      {/* No app of your own yet: the containers first, what the page was opened for. */}
+      {!apps.length && theirs}
+      {(!find || shown.length > 0) && (apps.length > 0 || !others.length) && <h2 class="cathead">{here} <span class="n">{apps.length}</span></h2>}
+      {!find && !apps.length && others.length > 0 && change && <h2 class="cathead">Add your own</h2>}
       {shown.length || (addOwn && change) ? <ul class="cattiles">{shown.map((a) => <Tile key={a.id} a={a} p={list} menu={menu} setMenu={setMenu} />)}
         {addOwn && change && <li class="cattile toadd opens addown" onClick={addOwn}>
           <span class="appmark ownmark" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16zM3.27 6.96 12 12.01l8.73-5.05M12 22.08V12" /></svg></span>
@@ -171,7 +174,8 @@ export function CategoryPage({ label, apps, add, here, list, install, sets = [],
           <span class="catline">Any container image</span>
           <span class="catbtn"><button type="button" class="small" onClick={(e) => { e.stopPropagation(); addOwn(); }}>Add</button></span>
         </li>}</ul>
-        : !find && <p class="muted catnone">None yet</p>}
+        : !find && !others.length && <p class="muted catnone">None yet</p>}
+      {apps.length > 0 && theirs}
       {add.length > 0 && <>
         <h2 class="cathead">{addLabel || `Add to ${label}`} <span class="n">{add.length}</span></h2>
         {toAdd.length ? <ul class="cattiles">{toAdd.map((x) => <Shelf key={x.id} app={x} icon={list.icons?.[x.id] || ''} install={install} change={change} />)}</ul>
