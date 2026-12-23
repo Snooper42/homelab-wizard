@@ -110,9 +110,13 @@ html.kiosk #calcOpen, html.side-editing #calcOpen { display:none; }
 .calckeys button:hover { background:color-mix(in srgb, var(--text) 12%, var(--sunken)); }
 .calckeys button.op { color:var(--link); font-weight:600; }
 .calckeys button.eq { grid-column:span 2; background:var(--primary); color:var(--primary-text); font-weight:600; }
-.calc :is(.calcanswer, .calcclose, .calckeys button):focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+.calc :is(.calcanswer, .calcclose, .calcask, .calckeys button):focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
 @media (max-width: 700px) { html.companion .calc { right:12px; bottom:calc(76px + env(safe-area-inset-bottom)); width:248px; } html.companion .calckeys button { height:44px; } html.companion .calctop { height:32px; } html.companion .calctop .calcclose { width:32px; height:32px; top:0; } }
-/* Ask (ask/Ask.tsx): the calculator's button's neighbour, and a small box like its own. Not where Finances isn't. */
+/* Ask (ask/Ask.tsx): the calculator's button's neighbour (on a phone: in the calculator's own corner), and a small box
+   like its own. Not where Finances isn't. */
+.calctop .calcask { display:none; }
+@media (max-width: 700px) { html.companion .calctop .calcask { position:absolute; left:-4px; top:0; display:grid; place-items:center; width:36px; height:32px; margin:0; padding:0; border:0; border-radius:8px; background:none; color:var(--link); cursor:pointer; } }
+.calcask .icon { width:18px; height:18px; margin:0; stroke-width:1.8; }
 html.companion:not(.finances) .askopen { display:none !important; }
 .askbox { position:fixed; right:18px; bottom:18px; z-index:40; box-sizing:border-box; width:300px; padding:0 14px 12px; border:1px solid var(--line-strong); border-radius:14px; background:var(--panel); color:var(--text); font-size:13px; box-shadow:0 12px 32px var(--shade-18); outline:none; }
 .askbox:popover-open { inset:auto 18px 18px auto; margin:0; overflow:visible; }

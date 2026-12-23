@@ -187,7 +187,8 @@ export const shellSmokes = [
     mock: { finances, ledger, person: 'anna', passkey: true, ask: { with: 'claude', name: 'Claude' }, askSays: { what: 'spent', from: '2000-01-01', to: '2099-12-31' } }, run: async (page) => {
       const shot = shooter(page);
       await makePrivate(page);
-      await page.click('#finances .askopen', { timeout: 5000 });
+      await page.click('#finances .calcopen', { timeout: 5000 });
+      await page.click('.calc .calcask');
       await page.locator('.askbox .asktries button').first().click({ timeout: 5000 });
       await page.waitForSelector('.askbox .askfig', { timeout: 5000 });
       // Who answers, and nothing of what it costs: that's whoever pays for the key.
@@ -199,18 +200,24 @@ export const shellSmokes = [
       await page.click('.askbox button:text-is("Unlock")');
       await page.waitForSelector('#finances.active', { timeout: 5000 });
     } },
-  { name: 'Ask on the phone: opens from Finances, above the tabs, with room for a thumb; not on a device without Finances', screen: 'finances', phone: ['companion', 'finances', 'can-change'],
+  { name: 'Ask on the phone: opens from the calculator in Finances, above the tabs, with room for a thumb; not on a device without Finances', screen: 'finances', phone: ['companion', 'finances', 'can-change'],
     mock: { finances, ledger, ask: { with: 'claude', name: 'Claude' }, askSays: { what: 'categories', from: '2000-01-01', to: '2099-12-31' } }, run: async (page) => {
       const shot = shooter(page);
       if (await page.locator('nav :is(.askopen, .calcopen)').filter({ visible: true }).count()) throw new Error('the sidebar’s buttons are in the tab bar');
-      await page.click('#finances .askopen', { timeout: 5000 });
+      await page.click('#finances .calcopen', { timeout: 5000 });
+      await page.click('.calc .calcask');
       await page.waitForSelector('.askbox .asktries button', { timeout: 5000 });
+      if (await page.locator('.calc, #finances .askopen').count()) throw new Error('the calculator stays open under it, or its icon is in the heading too');
       const box = await page.locator('.askbox').boundingBox(), tabs = await page.locator('nav[aria-label="Screens"]').boundingBox(), field = await page.locator('.askbox .askfield').boundingBox();
       if (box.x < 0 || box.x + box.width > page.viewportSize().width || box.y + box.height > tabs.y) throw new Error(`the box ${JSON.stringify(box)}, the tabs ${JSON.stringify(tabs)}`);
       if (field.height < 44) throw new Error('the field is ' + field.height + ' high');
       await page.locator('.askbox .asktries button').first().click();
       await page.waitForSelector('.askbox .asklist li', { timeout: 5000 });
       await shot('ask-phone');
+      await page.keyboard.press('Escape');
+      await page.click('#finances .calcopen');
+      await page.waitForSelector('.calc .calcask');
+      await shot('ask-phone-calc');
       await page.evaluate(() => document.documentElement.classList.remove('finances'));
       if (await page.locator('.askopen').filter({ visible: true }).count()) throw new Error('its button shows where Finances doesn’t');
     } },
