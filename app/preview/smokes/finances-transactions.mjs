@@ -90,7 +90,7 @@ export const financesTransactionsSmokes = [
     { id: 't1', date: '2026-10-12', account: 'chk', amount: -84.12, payee: 'Kroger', category: 'Groceries' }, { id: 't2', date: '2026-10-13', account: 'chk', amount: -20, payee: 'Costco', category: 'Groceries' }] } }, run: async (page) => {
     await page.waitForSelector('#finRoot .fx-card, #finRoot .card', { timeout: 5000 });
     await page.keyboard.press('n');
-    await page.fill('.txform input[aria-label="Paid to"]', 'Target', { timeout: 3000 });
+    await page.fill('.txform label:has-text("Paid to") input', 'Target', { timeout: 3000 });
     await page.fill('.txform label:has-text("Amount") input', '12');
     await page.click('.txform button:text-is("Save")');
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 15000 });
@@ -107,7 +107,7 @@ export const financesTransactionsSmokes = [
       await assertCleanLayout(page);
     }
     await page.keyboard.press('n');
-    await page.fill('.txform input[aria-label="Paid to"]', 'Target', { timeout: 3000 });
+    await page.fill('.txform label:has-text("Paid to") input', 'Target', { timeout: 3000 });
     await page.fill('.txform label:has-text("Amount") input', '12');
     await page.click('.txform button:text-is("Save")');
     await page.waitForSelector(':text("so this wasn’t saved")', { timeout: 5000 });
