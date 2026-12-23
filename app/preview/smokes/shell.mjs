@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { byHand, firstSteps, noEngineSteps, host, longWeek, pageMock, setup, status } from '../fixtures/home.mjs';
 import { finances, ledger } from '../fixtures/finances.mjs';
 import { tidy, tidyAt, tidyRun, tidyYesterday } from '../fixtures/library.mjs';
-import { finTab, keptInPage, makePrivate } from '../fixtures/steps-finances.mjs';
+import { finPart, finTab, keptInPage, makePrivate } from '../fixtures/steps-finances.mjs';
 import { tidyTab } from '../fixtures/steps-library.mjs';
 import { assertCleanLayout, popupsWhole } from '../fixtures/layout.mjs';
 import { mirrorSmokes } from '../fixtures/mirror.mjs';
@@ -855,6 +855,8 @@ export const shellSmokes = [
     ];
     for (const [card, there, more] of cards) {
       await finTab(page, 'Dashboard', { timeout: 5000 });
+      // A phone's Dashboard is in parts: the one the card is in.
+      if (phone) for (const part of ['Today', 'Paycheck', 'Spending', 'Worth']) { await finPart(page, part); if (await page.locator(`#finRoot ${card}`).count()) break; }
       const title = page.locator(`#finRoot ${card} button.fx-titleopen`);
       if (!(await title.count())) { if (phone && (card === '.fx-latest')) continue; throw new Error(`${card}: its title opens nothing`); }
       await title.scrollIntoViewIfNeeded();

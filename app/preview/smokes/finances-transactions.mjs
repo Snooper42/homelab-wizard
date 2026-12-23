@@ -628,6 +628,8 @@ export const financesTransactionsSmokes = [
     await page.click('.fx-txday li:has-text("Costco") button');
     const more = page.locator('#finSheet button:text-is("More details")');
     if (await more.count()) await more.click();
+    if (await page.locator('#finSheet .fx-paperless').count()) throw new Error('the Paperless box shows before it is asked for');
+    await page.click('#finSheet button:text-is("Paperless")');
     const doc = page.locator('#finSheet .fx-paperless input');
     await doc.fill('the receipt');
     await page.click('#finSheet .finactions button:text-is("Save")');
@@ -1151,7 +1153,9 @@ export const financesTransactionsSmokes = [
     // The dimmed screen is behind it: as bright with it as without.
     const at = await page.locator(sheet).boundingBox();
     const shot = async () => (await page.screenshot({ animations: 'disabled', caret: 'hide', clip: { x: at.x + 20, y: at.y + 20, width: at.width - 40, height: at.height - 40 } })).toString('base64');
-    const lit = await shot();
+    // As it settles: a logo still coming in is not the dimmed screen.
+    let lit = await shot();
+    for (let i = 0; i < 10; i++) { await page.waitForTimeout(100); const next = await shot(); if (next === lit) break; lit = next; }
     await page.addStyleTag({ content: 'html.sheet-open body::after { display:none !important; }' });
     if (await shot() !== lit) throw new Error('the dimmed screen is over it');
     await page.keyboard.press('Escape');

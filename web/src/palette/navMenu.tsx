@@ -2,7 +2,7 @@
 import { openContextMenu, type ContextEntry } from '../parts/ContextMenu';
 import { financesData, openFinanceForm, toggleHideAmounts } from '../screens/finances';
 import { navigate, reloadScreen } from '../app';
-import { $, $$, onPhone } from '../core';
+import { $, $$, asApp, mayChange } from '../core';
 import { editSide } from '../parts/sideOrder';
 
 /** Opens screen, then runs fn once it shows. */
@@ -12,7 +12,7 @@ const on = (screen: string, fn: () => void) => () => { navigate(screen); fn(); }
 export const navItems = (screen: string): ContextEntry[] => [...screenItems(screen), '-', { label: 'Customize sidebar', run: on(screen, () => editSide(true)) }];
 function screenItems(screen: string): ContextEntry[] {
   const again = { label: 'Check again', run: on(screen, () => reloadScreen()) };
-  if (screen === 'status') {
+  if (screen === 'status' && mayChange()) {
     const items: ContextEntry[] = [again, '-', { label: 'Update all apps…', run: on('status', () => $('updateAll').click()), disabled: ($('updateAll') as HTMLButtonElement).disabled }];
     if (!$('fixIt').hidden) items.push({ label: 'Fix it', run: on('status', () => $('fixIt').click()) });
     items.push({ label: 'Back up now', run: on('backups', () => $('backupNow').click()), disabled: ($('backupNow') as HTMLButtonElement).disabled });
@@ -35,12 +35,12 @@ export function wireNavMenus() {
     const screen = b.dataset.screen!, name = b.querySelector('span')?.textContent?.trim() || screen;
     const open = (x: number, y: number) => openContextMenu(name, x, y, navItems(screen));
     b.addEventListener('contextmenu', (e) => {
-      if (onPhone()) return;
+      if (!asApp()) return;
       e.preventDefault();
       open(e.clientX, e.clientY);
     });
     b.addEventListener('keydown', (e) => {
-      if (onPhone() || !(e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey))) return;
+      if (!asApp() || !(e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey))) return;
       e.preventDefault();
       const r = b.getBoundingClientRect();
       open(r.left + 12, r.bottom + 4);

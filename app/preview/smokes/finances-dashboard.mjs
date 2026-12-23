@@ -4,7 +4,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { finances, insightLedger, ledgerMonths } from '../fixtures/finances.mjs';
 import { assertCleanLayout } from '../fixtures/layout.mjs';
-import { finCardPage, finTab } from '../fixtures/steps-finances.mjs';
+import { finCardPage, finPart, finTab } from '../fixtures/steps-finances.mjs';
 
 export const financesDashboardSmokes = [
   // The cards packed: no hole left beside a short one, none over another, on each page whose cards are of all heights.
@@ -530,6 +530,7 @@ export const financesDashboardSmokes = [
   // and forward on one line, the name wrapping between them.
   ...[390, 213].map((w) => ({ name: `Finances: the period bar's arrows on one line with its name, on the phone at ${w}px`, screen: 'finances', phone: ['companion', 'finances'], run: async (page) => {
     await page.setViewportSize({ width: w, height: 700 });
+    await finPart(page, 'Paycheck');
     await page.waitForSelector('#finances.active #finPeriod h2', { timeout: 5000 });
     for (const by of ['Paycheck', 'Month']) {
       await page.click(`#finPeriod [role=radio]:text-is("${by}")`);
