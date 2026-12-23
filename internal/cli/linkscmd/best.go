@@ -70,7 +70,7 @@ func (h *Cmd) best(ctx context.Context, args []string) error {
 		return errors.New("Decypharr isn't running in the homelab")
 	}
 	w.HTTP = &http.Client{Timeout: 5 * time.Minute} // a search asks every site
-	w.Links = h.folder
+	w.Links, w.CopyLink = h.folder, h.copyLink
 	if *on || *off {
 		b.On = *on // kept first, so a round running now stops steering Seerr
 		if err := errors.Join(wiring.SaveBest(bestPath, b), w.SeerrWaits(ctx, *on)); err != nil {

@@ -189,11 +189,12 @@ func (w *Wirer) due(ctx context.Context, b *Best, top int, now time.Time) (*want
 }
 
 type episode struct {
-	ID      int `json:"id"`
-	FileID  int `json:"episodeFileId"`
-	Season  int `json:"seasonNumber"`
-	Number  int `json:"episodeNumber"`
-	Runtime int `json:"runtime"`
+	ID      int    `json:"id"`
+	FileID  int    `json:"episodeFileId"`
+	Season  int    `json:"seasonNumber"`
+	Number  int    `json:"episodeNumber"`
+	Title   string `json:"title"`
+	Runtime int    `json:"runtime"`
 }
 
 // season is a show's files by their number, and its episodes.
@@ -252,6 +253,7 @@ func (w *Wirer) fileSeason(ctx context.Context, key, download, folder string, s 
 	type found struct {
 		item resource
 		ids  []int
+		as   string // the name to file it under, when its own has the wrong number
 	}
 	var good []found
 	taken := map[int]bool{}
@@ -261,7 +263,14 @@ func (w *Wirer) fileSeason(ctx context.Context, key, download, folder string, s 
 		if at[p] == "" || opened >= seasonLinks {
 			continue
 		}
-		ids := episodesOf(it, s, byNumber)
+		ids, as := episodesOf(it, s, byNumber), ""
+		if len(ids) < 2 && ofThisShow(it, s.ID) {
+			if e := byTitle(p, s.Season, episodes); e != nil {
+				if ids, as = []int{e.ID}, renumbered(p, e); as != "" && w.CopyLink == nil {
+					continue
+				}
+			}
+		}
 		minutes, ok := 0, len(ids) > 0
 		for _, id := range ids {
 			e, wants := want[id]
@@ -285,7 +294,7 @@ func (w *Wirer) fileSeason(ctx context.Context, key, download, folder string, s 
 		for _, id := range ids {
 			taken[id] = true
 		}
-		good = append(good, found{it, ids})
+		good = append(good, found{it, ids, as})
 	}
 	// A file of two episodes goes only when both have another.
 	for n := -1; n != len(good); {
@@ -311,10 +320,17 @@ func (w *Wirer) fileSeason(ctx context.Context, key, download, folder string, s 
 	if len(good) == 0 {
 		return nothing, nil
 	}
-	var send []any
+	send := map[string][]any{} // by how they're filed: a copy of ours is moved
 	for _, g := range good {
+		mode, from := "copy", g.item["path"]
+		if g.as != "" {
+			if err := w.CopyLink(ctx, g.item["path"].(string), g.as); err != nil {
+				return nothing, err
+			}
+			mode, from = "move", g.as
+		}
 		file := map[string]any{
-			"path": g.item["path"], "folderName": path.Base(folder), "seriesId": s.ID, "episodeIds": g.ids, "downloadId": download,
+			"path": from, "folderName": path.Base(folder), "seriesId": s.ID, "episodeIds": g.ids, "downloadId": download,
 			"quality": g.item["quality"], "languages": g.item["languages"], "releaseGroup": g.item["releaseGroup"],
 			"indexerFlags": g.item["indexerFlags"], "releaseType": g.item["releaseType"],
 		}
@@ -322,9 +338,86 @@ func (w *Wirer) fileSeason(ctx context.Context, key, download, folder string, s 
 			file["quality"] = q
 		}
 		dropNil(file)
-		send = append(send, file)
+		send[mode] = append(send[mode], file)
 	}
-	return asked, w.call(ctx, "sonarr", key, http.MethodPost, "command", map[string]any{"name": "ManualImport", "importMode": "copy", "files": send}, nil)
+	for _, mode := range []string{"copy", "move"} {
+		if len(send[mode]) == 0 {
+			continue
+		}
+		if err := w.call(ctx, "sonarr", key, http.MethodPost, "command", map[string]any{"name": "ManualImport", "importMode": mode, "files": send[mode]}, nil); err != nil {
+			return nothing, err
+		}
+	}
+	return asked, nil
+}
+
+// ofThisShow is whether Sonarr takes a link for this show, or can't tell.
+func ofThisShow(it resource, show int) bool {
+	s, ok := it["series"].(map[string]any)
+	return !ok || s["id"] == float64(show)
+}
+
+// untitled is a title that says nothing: Episode 5.
+var untitled = regexp.MustCompile(`^(episode|part|chapter)\d`)
+
+// byTitle is the episode whose title a link's name gives after its number;
+// nil with none. Some releases count a season another way than Sonarr, and
+// only the title settles which episode it is (Robot Chicken's season 11).
+func byTitle(p string, season int, episodes []episode) *episode {
+	name := path.Base(p)
+	at := numbered.FindStringSubmatchIndex(name)
+	if at == nil {
+		return nil
+	}
+	if n, _ := strconv.Atoi(name[at[2]:at[3]]); n != season {
+		return nil
+	}
+	rest := plainTitle(name[at[5]:])
+	var best *episode
+	longest, same := 0, false
+	for i, e := range episodes {
+		t := plainTitle(e.Title)
+		if e.Season != season || len(t) < 8 || untitled.MatchString(t) || !strings.HasPrefix(rest, t) {
+			continue
+		}
+		switch {
+		case len(t) > longest:
+			best, longest, same = &episodes[i], len(t), false
+		case len(t) == longest:
+			same = true
+		}
+	}
+	if same {
+		return nil
+	}
+	return best
+}
+
+// renumbered is a link's path with this episode's number in its name; ""
+// when it has it already.
+func renumbered(p string, e *episode) string {
+	dir, name := path.Split(p)
+	at := numbered.FindStringSubmatchIndex(name)
+	if at == nil {
+		return ""
+	}
+	if n, _ := strconv.Atoi(name[at[4]:at[5]]); n == e.Number {
+		return ""
+	}
+	return dir + name[:at[4]] + fmt.Sprintf("%02d", e.Number) + name[at[5]:]
+}
+
+var accents = strings.NewReplacer("&", "and", "á", "a", "à", "a", "â", "a", "ä", "a", "ã", "a", "å", "a", "ç", "c", "é", "e", "è", "e", "ê", "e", "ë", "e",
+	"í", "i", "ì", "i", "î", "i", "ï", "i", "ñ", "n", "ó", "o", "ò", "o", "ô", "o", "ö", "o", "õ", "o", "ú", "u", "ù", "u", "û", "u", "ü", "u")
+
+// plainTitle is a title's letters and digits alone, as release names have them.
+func plainTitle(s string) string {
+	return strings.Map(func(r rune) rune {
+		if r >= 'a' && r <= 'z' || r >= '0' && r <= '9' {
+			return r
+		}
+		return -1
+	}, accents.Replace(strings.ToLower(s)))
 }
 
 // episodesOf is which of the show's episodes Sonarr takes a link for; when

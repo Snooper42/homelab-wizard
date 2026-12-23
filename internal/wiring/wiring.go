@@ -83,6 +83,9 @@ type Wirer struct {
 	// Links, when given, reads a grab's link folder, so a film is filed by
 	// its length (decypharr_film.go); without it Radarr scans the folder.
 	Links LinkFolder
+	// CopyLink copies a link beside itself under another name, for Sonarr
+	// to file; without it a link whose name has the wrong number stays.
+	CopyLink func(ctx context.Context, from, to string) error
 	// Swaps, when given, is what the releases homelab links best sent are
 	// for, by infohash (best.go).
 	Swaps map[string]Swap

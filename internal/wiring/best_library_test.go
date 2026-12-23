@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -141,7 +142,7 @@ func seasonHomelab(t *testing.T, items string, videos map[string][]byte) (*Wirer
 		case "episodefile":
 			w.Write([]byte(`[{"id":1,"path":"/tv/Show/1.strm"},{"id":2,"path":"/tv/Show/2.mkv"},{"id":3,"path":"/tv/Show/3-4.strm"}]`))
 		case "episode":
-			w.Write([]byte(`[{"id":21,"episodeFileId":1,"seasonNumber":2,"episodeNumber":1},{"id":22,"episodeFileId":2,"seasonNumber":2,"episodeNumber":2},{"id":23,"episodeFileId":3,"seasonNumber":2,"episodeNumber":3},{"id":24,"episodeFileId":3,"seasonNumber":2,"episodeNumber":4},{"id":25,"seasonNumber":2,"episodeNumber":5,"runtime":44}]`))
+			w.Write([]byte(`[{"id":21,"episodeFileId":1,"seasonNumber":2,"episodeNumber":1},{"id":22,"episodeFileId":2,"seasonNumber":2,"episodeNumber":2},{"id":23,"episodeFileId":3,"seasonNumber":2,"episodeNumber":3},{"id":24,"episodeFileId":3,"seasonNumber":2,"episodeNumber":4},{"id":25,"seasonNumber":2,"episodeNumber":5,"title":"A Title of Five","runtime":44}]`))
 		case "manualimport":
 			w.Write([]byte(items))
 		case "command":
@@ -231,6 +232,99 @@ func TestFilesASeasonSentFor(t *testing.T) {
 		*history = `[{"eventType":"downloadFolderImported","date":"` + time.Now().UTC().Format(time.RFC3339) + `","data":{"droppedPath":"/downloads/strm/Show.S02/e1.strm"}}]`
 		if r, err := w.FileLinks(context.Background(), &f, time.Now().Add(time.Hour)); err != nil || r.Filed != 1 {
 			t.Errorf("%s: filed, yet %+v, %v", name, r, err)
+		}
+	}
+}
+
+// A release that counts the season another way: the title in a link's name
+// says which episode it is, and it's filed under a name with that number.
+func TestFilesByTheTitle(t *testing.T) {
+	const dir = "/downloads/strm/Show.S02/"
+	eps := []episode{
+		{ID: 21, Season: 2, Number: 1, Title: "The Long Way Home"},
+		{ID: 22, Season: 2, Number: 2, Title: "Happy Russian Deathdog Dolloween 2 U"},
+		{ID: 23, Season: 2, Number: 3, Title: "The Long Way"},
+		{ID: 24, Season: 2, Number: 4, Title: "Episode 4"},
+		{ID: 25, Season: 2, Number: 5, Title: "Café & Croissants"},
+		{ID: 26, Season: 2, Number: 6, Title: "Up"},
+		{ID: 27, Season: 2, Number: 7, Title: "Same Name Twice"},
+		{ID: 28, Season: 2, Number: 8, Title: "Same Name Twice"},
+		{ID: 31, Season: 1, Number: 1, Title: "Another Season's"},
+	}
+	for name, want := range map[string]struct {
+		id int
+		as string
+	}{
+		"Show.S02E01.Happy.Russian.Deathdog.Dolloween.2.U.1080p.strm": {22, "Show.S02E02.Happy.Russian.Deathdog.Dolloween.2.U.1080p.strm"},
+		"Show.S02E02.Happy.Russian.Deathdog.Dolloween.2.U.1080p.strm": {22, ""},
+		"Show S02E09 The Long Way Home 1080p.strm":                    {21, "Show S02E01 The Long Way Home 1080p.strm"},
+		"Show.s02e9.Cafe.and.Croissants.strm":                         {25, "Show.s02e05.Cafe.and.Croissants.strm"},
+		"Show.S02E07.Episode.4.strm":                                  {},
+		"Show.S02E07.Up.1080p.strm":                                   {},
+		"Show.S02E09.Same.Name.Twice.strm":                            {},
+		"Show.S02E07.1080p.WEB.strm":                                  {},
+		"Show.S02E01.Another.Seasons.strm":                            {},
+		"Show.S01E01.The.Long.Way.Home.strm":                          {},
+		"The.Long.Way.Home.strm":                                      {},
+	} {
+		e := byTitle(dir+name, 2, eps)
+		if want.id == 0 {
+			if e != nil {
+				t.Errorf("%s: taken for %q", name, e.Title)
+			}
+			continue
+		}
+		if e == nil || e.ID != want.id {
+			t.Errorf("%s: %+v, want %d", name, e, want.id)
+			continue
+		}
+		if want.as != "" {
+			want.as = dir + want.as
+		}
+		if as := renumbered(dir+name, e); as != want.as {
+			t.Errorf("%s: filed as %q, want %q", name, as, want.as)
+		}
+	}
+}
+
+// Filed so end to end: a copy with the right number is moved in, the rest
+// are copied; with no way to copy, a wrong number is never filed.
+func TestFilesARenumberedCopy(t *testing.T) {
+	items := "[" + item("Show.S02E01.A.Title.Of.Five", `{"id":21}`) + "," + item("e1", `{"id":21}`) + "]"
+	videos := map[string][]byte{"Show.S02E01.A.Title.Of.Five": aVideo(44, 100), "e1": aVideo(22, 100)}
+	for _, can := range []bool{true, false} {
+		w, asked, _ := seasonHomelab(t, items, videos)
+		all := w.Links
+		w.Links = func(ctx context.Context, f string) (map[string]string, error) {
+			at, err := all(ctx, f)
+			at[f+"/Show.S02E01.A.Title.Of.Five.strm"] = "https://links.example.org/stream/" + filmHash + "/Show.S02E01.A.Title.Of.Five"
+			return at, err
+		}
+		var copied []string
+		if can {
+			w.CopyLink = func(_ context.Context, from, to string) error { copied = append(copied, from, to); return nil }
+		}
+		f := LoadFiled("nowhere")
+		if _, err := w.FileLinks(context.Background(), &f, time.Now()); err != nil {
+			t.Fatal(err)
+		}
+		got := map[string]string{}
+		for _, b := range *asked {
+			for _, x := range b["files"].([]any) {
+				file := x.(map[string]any)
+				got[fmt.Sprint(file["episodeIds"])] = fmt.Sprint(b["importMode"], " ", file["path"])
+			}
+		}
+		const dir = "/downloads/strm/Show.S02/"
+		want := map[string]string{"[21]": "copy " + dir + "e1.strm"}
+		if can {
+			want["[25]"] = "move " + dir + "Show.S02E05.A.Title.Of.Five.strm"
+			if !slices.Equal(copied, []string{dir + "Show.S02E01.A.Title.Of.Five.strm", dir + "Show.S02E05.A.Title.Of.Five.strm"}) {
+				t.Errorf("copied %q", copied)
+			}
+		}
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("copying %v: filed %v, want %v", can, got, want)
 		}
 	}
 }

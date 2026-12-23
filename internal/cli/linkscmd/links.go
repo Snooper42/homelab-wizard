@@ -192,6 +192,27 @@ func (h *Cmd) folder(ctx context.Context, folder string) (map[string]string, err
 	return nil, errors.New("Radarr and Sonarr don't see Decypharr's link folder")
 }
 
+// copyLink copies a link beside itself, inside Sonarr's container, never
+// over another file.
+func (h *Cmd) copyLink(ctx context.Context, from, to string) error {
+	client, err := h.Docker(ctx)
+	if err != nil {
+		return err
+	}
+	containers, err := client.Containers(ctx)
+	if err != nil {
+		return err
+	}
+	st, m := detect.Analyze(h.Catalog, containers).State("sonarr")
+	if st != detect.Running || m == nil {
+		return errors.New("Sonarr isn't running")
+	}
+	if _, err := client.Exec(ctx, m.Container.Name, "sh", "-c", `[ -e "$2" ] || cp -p "$1" "$2"`, "sh", from, to); err != nil {
+		return fmt.Errorf("couldn't name a link by its episode: %w", err)
+	}
+	return nil
+}
+
 func (h *Cmd) gather(ctx context.Context) (Data, error) {
 	a, ok, err := h.decypharr(ctx)
 	if err != nil || !ok {
@@ -299,7 +320,7 @@ func (h *Cmd) file(ctx context.Context, args []string) error {
 	home, _ := os.UserHomeDir()
 	w := wiring.New(h.Catalog, containers, h.EnvMap(), home)
 	w.Wait = 20 * time.Second
-	w.Links = h.folder
+	w.Links, w.CopyLink = h.folder, h.copyLink
 	w.Swaps = wiring.LoadBest(wiring.BestPath(h.Root)).Swaps
 	path := wiring.FiledPath(h.Root)
 	f := wiring.LoadFiled(path)
