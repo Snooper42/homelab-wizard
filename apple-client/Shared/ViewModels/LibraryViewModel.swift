@@ -131,6 +131,8 @@ final class LibraryListModel {
 
     @ObservationIgnored private let api: APIClient
     @ObservationIgnored private var generation = 0
+    /// What the items here answer.
+    @ObservationIgnored private var answered: Ask?
 
     static let pageSize = 60
 
@@ -140,6 +142,11 @@ final class LibraryListModel {
         ask = Ask(query: query)
     }
 
+    /// The first page, unless it's what the list shows already: back from an item, it stays where it was scrolled to.
+    func loadIfAsked() async {
+        if answered != ask { await load() }
+    }
+
     /// The first page of what's asked for now.
     func load() async {
         generation += 1
@@ -147,9 +154,11 @@ final class LibraryListModel {
         // A letter at a time: wait for the typing to pause.
         if hasLoaded, !ask.query.isEmpty { try? await Task.sleep(for: .milliseconds(300)) }
         guard mine == generation, !Task.isCancelled else { return }
+        let asking = ask
         do {
-            let page = try await api.libraryPage(kind, query: ask.query, sort: ask.sort, only: ask.only, limit: Self.pageSize)
+            let page = try await api.libraryPage(kind, query: asking.query, sort: asking.sort, only: asking.only, limit: Self.pageSize)
             guard mine == generation else { return }
+            answered = asking
             items = page.items
             total = page.total
             genres = page.genres
@@ -158,6 +167,7 @@ final class LibraryListModel {
         } catch {
             guard mine == generation, !Task.isCancelled else { return }
             self.error = APIError.from(error).errorDescription
+            answered = nil
         }
         hasLoaded = true
     }

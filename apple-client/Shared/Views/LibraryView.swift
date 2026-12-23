@@ -422,7 +422,7 @@ struct LibraryListPage: View {
         .navigationTitle(model.kind.title)
         .searchable(text: $model.ask.query, prompt: "Find")
         .toolbar { ToolbarItem(placement: .primaryAction) { menu } }
-        .task(id: model.ask) { await model.load() }
+        .task(id: model.ask) { await model.loadIfAsked() }
         .refreshable { await model.load() }
     }
 

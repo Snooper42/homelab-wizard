@@ -325,6 +325,8 @@ final class AppCoordinator {
 
     func didPair(_ device: DeviceInfo) {
         pairingNotice = nil
+        // The sample homelab, left by closing the app, kept some too.
+        forgetTheHomelab()
         self.device = device
         serverName = (try? keychain.loadCredential())?.endpoint.displayName
         // The app left the screen while the pairing request was out: it is
@@ -347,13 +349,7 @@ final class AppCoordinator {
     func unpair() {
         lastOwnerAuth = nil
         liveEvents.clear()
-        // The Finances kept for offline go with the pairing (and their key, with the credential).
-        OfflineFinances.onThisDevice.forget()
-        PrivateOffline.onThisDevice.forget()
-        AwayChanges.onThisDevice.forget()
-        // What was looked at there says nothing of the next one: paired again, only what comes in afterwards is new.
-        TransactionsSeen.forget()
-        ChangeMemory.forget()
+        forgetTheHomelab()
         Task { await PrivateReminders.cancel() }
         do {
             try keychain.deleteCredential()
@@ -367,6 +363,16 @@ final class AppCoordinator {
         MoneyLineStore.isEnabled = false
         WidgetSummaryStore.reloadWidget()
         route = .pairing
+    }
+
+    /// What this device kept of the homelab: Finances for offline, the changes waiting, and what was looked at there,
+    /// which says nothing of the next one (paired again, only what comes in afterwards is new).
+    private func forgetTheHomelab() {
+        OfflineFinances.onThisDevice.forget()
+        PrivateOffline.onThisDevice.forget()
+        AwayChanges.onThisDevice.forget()
+        TransactionsSeen.forget()
+        ChangeMemory.forget()
     }
 
     private func handleUnauthorized() {

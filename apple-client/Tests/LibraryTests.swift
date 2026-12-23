@@ -151,9 +151,15 @@ extension NetworkRuleTests {
         // One that moved up a place isn't there twice.
         #expect(list.items.map(\.id) == ["a", "b", "c"])
         await list.loadMore()
+        // Back from an item: the list stays as far as it was scrolled, and asks for nothing.
+        await list.loadIfAsked()
+        #expect(list.items.count == 3)
         #expect(StubProtocol.requests.map(\.url.path) == ["/api/call/TidyItems", "/api/call/TidyItems"])
         #expect(try Self.arguments(StubProtocol.requests[0]) == [.string("movies"), .string(""), .string("-size"), .number(0), .number(60), .string("genre:Drama")])
         #expect(try Self.arguments(StubProtocol.requests[1])[3] == .number(2))
+        list.ask.genre = nil
+        await list.loadIfAsked()
+        #expect(StubProtocol.requests.count == 3 && list.items.map(\.id) == ["a", "b"])
     }
 
     @Test @MainActor func aLibraryThatCannotBeReadSaysWhy() async {
