@@ -5,10 +5,64 @@ import { finances } from '../fixtures/finances.mjs';
 import { finAdd, finTab } from '../fixtures/steps-finances.mjs';
 
 const scorePlan = (scores, more) => ({ finances: { ...finances, plan: { ...finances.plan, scores, ...more } } });
+const eventPlan = (events, more) => ({ finances: { ...finances, plan: { ...finances.plan, events, ...more } } });
+const lifeEvents = [{ id: 'e1', kind: 'child', name: 'Have a child', on: '2028-06', monthly: 900, years: 18 }, { id: 'e2', kind: 'home', name: 'A bigger home', on: '2031-03', amount: 550000, down: 150000, rate: 6.5, sell: true }, { id: 'e4', kind: 'retire', name: 'Retire', on: '2055-06' }];
 const alex = finances.plan.people[0].id;
 const twoScores = [{ id: 's1', who: alex, on: '2026-08-01', score: 731, kind: 'fico' }, { id: 's2', who: alex, on: '2026-10-12', score: 742, kind: 'fico' }];
 
 export const financesGoalsSmokes = [
+  // The years ahead: net worth decades out, each life event a flag to drag to another month, press to change, or move by keyboard.
+  { name: 'Finances: the years ahead, an event dragged, moved by keyboard, and opened', screen: 'finances', mock: eventPlan(lifeEvents), run: async (page) => {
+    await finTab(page, 'Net worth', { timeout: 5000 });
+    const card = page.locator('.fx-years'), flag = card.locator('.fx-flag:text-is("A bigger home")');
+    await flag.scrollIntoViewIfNeeded();
+    await assertCleanLayout(page);
+    const said = () => page.locator('.fx-years .fx-stat').innerText();
+    const before = await said(), box = await flag.boundingBox(), plot = await card.locator('.fx-plot').boundingBox();
+    await page.mouse.move(box.x + 20, box.y + 10); await page.mouse.down();
+    await page.mouse.move(plot.x + plot.width / 2, box.y + 10, { steps: 8 });
+    await card.locator('.fx-flag.held').waitFor();
+    if (await said() === before) throw new Error('The forecast holds still while an event is dragged');
+    await page.mouse.up();
+    const on = () => page.evaluate(() => window.__MOCK.financesSaved?.at(-1)?.events.find((e) => e.id === 'e2').on);
+    await page.waitForFunction(() => window.__MOCK.financesSaved?.length === 1);
+    if (!/^204[12]-/.test(await on())) throw new Error(`Dropped halfway through 30 years, it is ${await on()}`);
+    if (await page.locator('#finSheet[open]').count()) throw new Error('Letting go of an event opened it');
+    await flag.focus(); await page.keyboard.press('Shift+ArrowLeft');
+    await page.waitForFunction(() => window.__MOCK.financesSaved?.length === 2, null, { timeout: 5000 });
+    await page.click('.fx-years .fx-flag:text-is("Retire")');
+    await page.waitForSelector('#finSheet h2:text-is("Retire")');
+  } },
+  { name: 'Finances: an event is added to the years ahead, and the plan is as it was', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Net worth', { timeout: 5000 });
+    if (await page.locator('.fx-years .fx-flag').count()) throw new Error('An event nobody added');
+    await page.click('.fx-years button:text-is("Add an event")');
+    await page.click('#finSheet button:text-is("A cost")');
+    await page.click('#finSheet button[type=submit]');
+    await page.waitForSelector('#finSheet :text("Type an amount.")');
+    await page.locator('#finSheet label:has-text("Cost once") input').fill('9000');
+    await page.click('#finSheet button[type=submit]');
+    await page.waitForFunction(() => window.__MOCK.financesSaved?.at(-1)?.events?.length === 1);
+    const p = await page.evaluate(() => window.__MOCK.financesSaved.at(-1));
+    if (p.events[0].kind !== 'cost' || p.events[0].amount !== 9000) throw new Error(JSON.stringify(p.events));
+    if (p.payments.length !== finances.plan.payments.length || JSON.stringify(p.goals) !== JSON.stringify(finances.plan.goals)) throw new Error('The plan changed with it');
+  } },
+  { name: 'Finances: the years ahead say nothing with amounts hidden', screen: 'finances', mock: eventPlan([{ id: 'e4', kind: 'retire', name: 'Retire', on: '2027-01' }], { hideAmounts: true }), run: async (page) => {
+    await finTab(page, 'Net worth', { timeout: 5000 });
+    await page.waitForSelector('.fx-years .fx-flag');
+    const text = await page.locator('.fx-years').innerText();
+    if (/\$\d|runs out|growth|about /i.test(text)) throw new Error(`Hidden, it says ${text}`);
+  } },
+  { name: 'Finances: the years ahead say when money runs out', screen: 'finances', mock: eventPlan([{ id: 'e4', kind: 'retire', name: 'Retire', on: '2027-01', amount: 60000 }]), run: async (page) => {
+    await finTab(page, 'Net worth', { timeout: 5000 });
+    await page.waitForSelector('.fx-years .fx-stat:has-text("Money runs out")');
+  } },
+  { name: 'The phone, view only: the years ahead shown, nothing to move or add', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...finances, readOnly: true, plan: { ...finances.plan, events: lifeEvents } } }, run: async (page) => {
+    await finTab(page, 'Net worth', { timeout: 5000 });
+    await page.click('#finRoot .fx-parts button:text-is("Ahead")');
+    await page.waitForSelector('.fx-years .fx-flag:disabled');
+    if (await page.locator('.fx-years button:has-text("Add"), .fx-years button:has-text("What it counts"), .fx-years .fx-flag:enabled').count()) throw new Error('It can be changed');
+  } },
   // Credit scores: typed in by hand, a trend for each person and kind, the kinds never compared.
   { name: 'Finances: a credit score is typed in, and a second makes a trend', screen: 'finances', mock: scorePlan(twoScores.slice(0, 1)), run: async (page) => {
     await finTab(page, 'Net worth', { timeout: 5000 });

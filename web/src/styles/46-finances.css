@@ -629,5 +629,14 @@ p.fx-sharecount { margin:0 0 10px; }
 #finances .fx-scorefig { font-size: 34px; line-height: 1; font-variant-numeric: tabular-nums; }
 #finances .fx-scoreall { align-self: flex-start; }
 #finances .fx-score .fx-mark { background: var(--accent); }
-.finform .fx-goalstarts button[aria-pressed='true'] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+#finSheet .finform .fx-goalstarts button[aria-pressed='true'] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
 .finform .fx-scorekind { margin: 12px 0 16px; }
+
+/* The years ahead: each event a flag over the chart, its stem down to the line. */
+#finances .fx-yearsplot .fx-stem { position: absolute; bottom: 0; border-left: 1px dashed var(--line-strong); pointer-events: none; }
+#finances .fx-yearsplot .fx-stem.held { border-left: 2px solid var(--accent); }
+#finances .fx-yearsplot .fx-flag { position: absolute; z-index: 2; max-width: 150px; padding: 3px 10px; border: 1px solid var(--accent); border-radius: 999px; background: var(--panel); color: var(--text); font-size: 12px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+#finances .fx-yearsplot .fx-flag:disabled { cursor: default; opacity: 1; }
+#finances .fx-yearsplot .fx-flag.held { background: var(--accent); color: var(--panel); cursor: grabbing; z-index: 3; }
+#finances .fx-years .fx-tiprow { justify-content: space-between; }
+#finances .fx-years .fx-tiprow > :nth-child(2) { flex: none; }

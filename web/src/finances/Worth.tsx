@@ -11,6 +11,7 @@ import { StackedBars } from './ui/charts';
 import { Dot, type Hue, Legend } from './ui/Legend';
 import { Widget } from './ui/Widget';
 import { AcctMark, Mark } from './Mark';
+import { YearsWidget } from './widgets/Years';
 import { ScoresWidget } from './widgets/Scores';
 import { LoansWidget } from './widgets/Loans';
 import { firstKept, grouped, groups, rateOf, todayOf, type WorthMonth, worthByMonth, worthOf, worthOn, worthStart } from './model';
@@ -23,7 +24,7 @@ export interface NetWorthProps {
   v: finance.View;
   L: Lookup;
   /** Opens the form for one, or a new one; none on a phone allowed only to look. */
-  edit?: (what: 'account' | 'person' | 'payment' | 'goal' | 'score', id?: string, kind?: string) => void;
+  edit?: (what: 'account' | 'person' | 'payment' | 'goal' | 'score' | 'event', id?: string, kind?: string) => void;
   /** Opens an account's own page (its row's click; Edit is a button there). */
   open?: (id: string) => void;
   /** Keeps the plan as it is given (the FIRE estimate's assumptions); none on a phone allowed only to look. */
@@ -60,7 +61,7 @@ export function detailOf(v: finance.View, a: finance.Account): string {
 }
 
 export function NetWorth({ v: all, L, edit, open, keep, group, setGroup, phone }: NetWorthProps) {
-  const parts = useParts(phone && !group, 'Net worth', [['time', 'Over time'], ['loans', 'Loans'], ['credit', 'Credit']]);
+  const parts = useParts(phone && !group, 'Net worth', [['time', 'Over time'], ['ahead', 'Ahead'], ['loans', 'Loans'], ['credit', 'Credit']]);
   // Drawn from the accounts of whoever is picked; what is kept is kept in the whole plan.
   const { shown: v, picker } = useWhose(all);
   const [range, setRange] = useState('3');
@@ -152,7 +153,7 @@ export function NetWorth({ v: all, L, edit, open, keep, group, setGroup, phone }
         </Widget>}
 
         {!focus && parts.shows('time') && <Place id="moved" title="What moved it"><Moved v={v} start={start.date} without={homeToo ? undefined : 'property'} row={row} /></Place>}
-        {!focus && parts.shows('time') && <Place id="heading" title="Where it’s heading"><Heading now={nowAt} then={thenAt} since={start.date} today={v.today} /></Place>}
+        {!focus && parts.shows('ahead') && <Place id="years" title="The years ahead"><YearsWidget v={v} L={L} edit={edit} keep={all === v ? keep : undefined} /></Place>}
         {focus && <Widget title={focus.accounts.every((a) => owed(a.kind)) ? 'What you owe' : 'What you own'} span="all" kind="fx-grouplist"><Rows kind="fx-rows">{sorted(focus.accounts).map(row)}</Rows></Widget>}
         {parts.shows('loans') && <Place id="loans" title="Loans"><LoansWidget v={v} L={L} edit={edit} /></Place>}
         {!focus && parts.shows('credit') && <Place id="credit" title="Credit scores"><ScoresWidget v={all} L={L} edit={edit} /></Place>}
@@ -278,23 +279,4 @@ export function milestones(now: number, count = 3): number[] {
   const out: number[] = now < 0 ? [0] : [];
   for (let size = 1000; out.length < count && size <= 1e9; size *= 10) for (const k of [1, 1.5, 2, 2.5, 3, 4, 5, 7.5]) if (k * size > now && out.length < count) out.push(k * size);
   return out;
-}
-
-/** When it reaches the next round figures, at the pace it has gone. */
-function Heading({ now, then, since, today }: { now: number; then: number; since: string; today: string }) {
-  const months = daysBetween(since, today) / 30.44;
-  const pace = months > 0.5 ? (now - then) / months : 0;
-  const at = (to: number) => { const d = parseDay(today); return new Date(d.getFullYear(), d.getMonth() + Math.ceil((to - now) / pace), 1); };
-  // Past fifty years says nothing.
-  const list = pace > 0.5 ? milestones(now).filter((to) => (to - now) / pace < 600) : [];
-  if (months <= 0.5) return null;
-  return (
-    <Widget title="Where it's heading" kind="fx-heading">
-      {list.length ? <>
-        <Rows kind="fx-rows">{list.map((to) => { const d = at(to); return <Row key={to} title={to ? <Amount value={to} form="whole" /> : 'Out of debt'}
-          when={d.toLocaleDateString(undefined, { month: 'short', year: 'numeric' })} whenPlain />; })}</Rows>
-        <p class="fx-sub"><Amount value={pace} sign form="whole" /> a month since {dayShort(since)}</p>
-      </> : <Empty>Not growing since {dayShort(since)}.</Empty>}
-    </Widget>
-  );
 }

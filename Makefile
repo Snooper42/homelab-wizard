@@ -194,6 +194,7 @@ frontend-check: $(PAGE)
 	node app/preview/jobwords.mjs
 	node app/preview/bankfiles.mjs
 	node app/preview/insights.mjs
+	node app/preview/years.mjs
 	node app/preview/filing.mjs
 	node app/preview/packed.mjs
 	node app/preview/waiting.mjs

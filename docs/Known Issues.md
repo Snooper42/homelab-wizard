@@ -198,6 +198,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0267 | Hidden amounts still told how things stood | High | MERGED |
 | ISSUE-0268 | An account's page showed little more than its balance | Medium | MERGED |
 | ISSUE-0269 | Nowhere to keep a credit score | Low | MERGED |
+| ISSUE-0270 | Net worth read a few months ahead, not years | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -967,6 +968,16 @@ In Terminal, the look alone: `homelab media music cleanup`. It ends with what it
 **On the Mac:** *Finances › Net worth › Credit scores › Add a score*. Type one for an earlier day, then today's.
 
 **Receipt:** `ISSUE-0269: both scores kept yes/no, the trend drawn yes/no, on the Dashboard yes/no`
+
+## ISSUE-0270: Net worth read a few months ahead, not years
+
+**What happened:** *Net worth* carried the last few months on for good, and said nothing of a home, a child or retiring.
+
+**What changed:** *Net worth › The years ahead* reads net worth 10 to 40 years out, in today's money, from what is put by, growth, and each loan as it is paid. Life events (a home, a child, a cost, money in, retiring) sit on the line: drag one to another month, or press it to change it. It says when money would run out. Nothing else in Finances reads the events. It took the place of *Where it's heading*.
+
+**On the Mac:** *Finances › Net worth › The years ahead › Add an event*. Add *Retire*, then drag it ten years earlier.
+
+**Receipt:** `ISSUE-0270: the event dragged yes/no, the figure changed with it yes/no, still there after reopening yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

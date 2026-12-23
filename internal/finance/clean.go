@@ -35,6 +35,7 @@ func Clean(p Plan) (Plan, error) {
 		c.cleanPeople,
 		c.cleanWhose,
 		c.cleanScores,
+		c.cleanEvents,
 		c.cleanPayments,
 		c.cleanSkipped,
 		c.cleanRest,
@@ -59,6 +60,9 @@ func idsOf(p Plan) map[string]bool {
 	}
 	for _, g := range p.Goals {
 		out[g.ID] = true
+	}
+	for _, e := range p.Events {
+		out[e.ID] = true
 	}
 	for _, s := range p.Scores {
 		out[s.ID] = true

@@ -123,6 +123,8 @@ type Plan struct {
 	Goals []Goal `json:"goals,omitempty"`
 	// Scores are credit scores typed in by hand (scores.go).
 	Scores []Score `json:"scores,omitempty"`
+	// Events are what Net worth's long forecast counts, years off (events.go).
+	Events []LifeEvent `json:"events,omitempty"`
 	// Reports are the ones kept by name on Reports, to open again.
 	Reports []SavedReport `json:"reports,omitempty"`
 	// Withdraw is the share (percent) of what is invested that could be

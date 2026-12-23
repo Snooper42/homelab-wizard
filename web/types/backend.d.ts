@@ -906,6 +906,18 @@ declare namespace finance {
     transactions: finance.Transaction[];
     rev?: string;
   }
+  interface LifeEvent {
+    id: string;
+    kind: string;
+    name: string;
+    on: string;
+    amount?: number;
+    monthly?: number;
+    years?: number;
+    down?: number;
+    rate?: number;
+    sell?: boolean;
+  }
   interface MonthAhead {
     month: string;
     in: number;
@@ -1041,6 +1053,7 @@ declare namespace finance {
     budgetMoves?: finance.BudgetMove[];
     goals?: finance.Goal[];
     scores?: finance.Score[];
+    events?: finance.LifeEvent[];
     reports?: finance.SavedReport[];
     withdraw?: number;
     growth?: number;

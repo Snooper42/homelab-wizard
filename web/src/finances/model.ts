@@ -1,4 +1,5 @@
 import { ordered } from '../parts/sideOrder';
+import { rateOf, todayOf } from './today';
 import { allPayments, isoDay, type Lookup, owed, parseDay, payOn, perMonth, saving } from './money';
 
 /** A month of pay, and what it pays: spent, kept (savings, an investment, retirement), and left. */
@@ -40,12 +41,6 @@ export function month(v: finance.View, L: Lookup): Month {
 /** A payment kind as people say it. */
 export const kindName = (kind: string): string => ({ home: 'Home', utilities: 'Utilities', car: 'Car', subscriptions: 'Subscriptions', loans: 'Loans', cards: 'Cards', spending: 'Spending', savings: 'Saving', other: 'Other' })[kind] || kind;
 
-/** How much of the plan's currency one of an account's is (its rate); 1 for the plan's own. */
-export function rateOf(plan: finance.Plan, a?: finance.Account): number {
-  const c = a?.currency?.toUpperCase();
-  return (c && plan.rates?.[c]) || 1;
-}
-
 export function inHome(plan: finance.Plan, txs: finance.Transaction[]): finance.Transaction[] {
   if (!plan.rates || !Object.keys(plan.rates).length) return txs;
   const rate = new Map((plan.accounts || []).map((a) => [a.id, rateOf(plan, a)]));
@@ -55,9 +50,6 @@ export function inHome(plan: finance.Plan, txs: finance.Transaction[]): finance.
     return r === 1 ? t : { ...t, amount: r2(t.amount * r), splits: t.splits?.map((sp) => ({ ...sp, amount: r2(sp.amount * r) })) };
   });
 }
-
-/** Each account today (as typed in, with what has happened since), in the plan's currency: what is there, or for a card or loan what is owed. */
-export const todayOf = (v: finance.View, a: finance.Account): number => v.start?.[a.id] ?? (a.kind === 'card' ? a.balance + (a.pending || 0) : a.balance) * rateOf(v.plan, a);
 
 /** Its worth today: what is there as a plus, what is owed as a minus. */
 export const worthOf = (v: finance.View, a: finance.Account): number => (owed(a.kind) ? -todayOf(v, a) : todayOf(v, a));
@@ -258,3 +250,5 @@ export const tracked = (v: finance.View, month: string) => !v.plan.trackFrom || 
 
 /** A planned payment's kinds, and what each is called: a transaction that pays one is filed under it until it had a category. */
 export const kindNames: [string, string][] = [['home', 'Home'], ['utilities', 'Utilities'], ['car', 'Car'], ['subscriptions', 'Subscriptions'], ['loans', 'Loans'], ['cards', 'Cards'], ['spending', 'Spending'], ['savings', 'Saving'], ['other', 'Other']];
+
+export { rateOf, todayOf };

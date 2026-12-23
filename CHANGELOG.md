@@ -67,6 +67,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Warned weeks before a disk fills:** the watchdog keeps each disk's free space once a day, and when one is filling fast enough to be full within two weeks, an alert says which, how fast, and about when, before a full disk can stop the apps or damage their databases.
 - **Gold Tier apps:** `homelab apps` marks the household's core apps (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, Seerr, Sonarr, Radarr, Prowlarr, AdGuard Home, Tailscale, Duplicati) as *gold* and every other as *experimental*, and `homelab apps --gold` lists only the core; `--json` gives each app's `tier`. Nothing is removed.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **The years ahead.** Net worth up to 40 years out, with a home, a child or retiring on the line to drag to another year. (ISSUE-0270)
 - **Credit scores.** Type in each person's score when you check it, and see how it has gone: *Net worth › Credit scores*, and a card on the Dashboard. (ISSUE-0269)
 - An account's page does more: holdings with share counts you can change, a collection's cards, and transactions found and added there.
 - With amounts hidden, nothing gives them away: no "over", colours, bar lengths or percentages, and *Edit budgets* is hidden too.

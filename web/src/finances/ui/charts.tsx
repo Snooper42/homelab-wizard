@@ -51,6 +51,8 @@ export interface AreaChartProps {
   zero?: boolean;
   /** Not from zero: the least its scale spans, so a small move doesn't fill the chart. */
   least?: number;
+  /** Laid over the plot, placed by percent across it: events to drag. */
+  over?: ComponentChildren;
   /** Its y axis and grid (the default); off, a bare trend. */
   axis?: boolean;
   /** It grows into the room its card leaves, height its least (a card stretched to its row's height). */
@@ -62,7 +64,7 @@ export interface AreaChartProps {
 }
 
 /** An area over steps, its line in the accent, with marks on it and a card for the step pointed at. */
-export function AreaChart({ values, beside, xLabels, marks = [], threshold, aheadFrom, behindTo, band, height = 200, format, tip, label, zero = true, least = 0, axis: showAxis = true, fill, onPick, stepped }: AreaChartProps) {
+export function AreaChart({ values, beside, xLabels, marks = [], threshold, aheadFrom, behindTo, band, height = 200, format, tip, label, zero = true, least = 0, over, axis: showAxis = true, fill, onPick, stepped }: AreaChartProps) {
   const [at, setAt] = useState(-1);
   const n = values.length;
   // Filling, the plot is as tall as the room it is given, measured, so the line and the pin stay on its scale.
@@ -109,6 +111,7 @@ export function AreaChart({ values, beside, xLabels, marks = [], threshold, ahea
             {cut < n - 1 && <path class="fx-line ahead" d={path(cut, n - 1)} vector-effect="non-scaling-stroke" />}
           </svg>
           {marks.map((m, k) => <span key={k} class={'fx-mark fx-h-' + m.tone} style={{ left: `${pct(m.i)}%`, top: `${y(values[m.i])}px` }} />)}
+          {over}
           {at >= 0 && <>
             <span class="fx-cross" style={{ left: `${pct(at)}%` }} />
             <span class="fx-pin" style={{ left: `${pct(at)}%`, top: `${y(values[at])}px` }} />

@@ -509,7 +509,7 @@ export const financesAccountsSmokes = [
     await page.waitForSelector('.fx-loans li:has-text("Mortgage")', { timeout: 5000 });
     if (await page.$('.fx-paymore, .fx-loans li button')) throw new Error('a phone allowed only to look can type into or open a loan');
   } },
-  { name: 'Finances: net worth by month, what moved it, and where it is heading', screen: 'finances', run: async (page) => {
+  { name: 'Finances: net worth by month, what moved it, and the years ahead', screen: 'finances', run: async (page) => {
     await finTab(page, 'Net worth', { timeout: 5000 });
     // Kept months, then the months ahead faded, and net worth's line through both.
     await page.waitForSelector('.fx-worthchart .fx-stackcol:not(.ahead)', { timeout: 5000 });
@@ -530,9 +530,9 @@ export const financesAccountsSmokes = [
     await page.waitForSelector('.fx-movedin li:has-text("Toyota Financial"):has-text("53% of $24,000 paid") .fx-change:has-text("less owed")', { timeout: 5000 });
     await page.click('.fx-moved .rowopen:has(strong:text-is("Loans"))');
     await page.waitForSelector('.fx-movedin', { state: 'detached', timeout: 5000 });
-    // Where it's heading: the next round figures, at the pace it has gone.
-    const heading = (await page.textContent('.fx-heading')).replace(/\s+/g, ' ');
-    if (!/\$200,000\s*Nov 2026.*\$250,000\s*Jun 2027.*\$300,000\s*Jan 2028.*\+\$6,\d{3} a month since Jul 31/.test(heading)) throw new Error(`where it's heading: ${heading}`);
+    // The years ahead took the place of Where it's heading, which read a few months on for good.
+    if (await page.locator('.fx-heading').count() || (await page.textContent('#finRoot')).includes('Where it’s heading')) throw new Error('two readings of where it is going');
+    await page.waitForSelector('.fx-years .fx-stat:has-text("in today’s money")', { timeout: 5000 });
     // Without the home and car, their loans go too, and the pace is what is left's.
     await page.click('.fx-worthchart [role=radio]:text-is("Without Home & car")');
     await page.waitForFunction(() => !/Home & car|Loans/.test(document.querySelector('.fx-moved').textContent), null, { timeout: 5000 });
