@@ -39,13 +39,13 @@ The household's document archive. Scan or drop a file in, and Paperless reads it
 
 2. Sign in at `https://<TAILSCALE_HOST>:8010` in Home mode, or `https://docs.example.com` with a domain, turn on two-factor authentication (Profile), and create accounts for the family.
 3. Add correspondents, document types, and tags as documents arrive; let matching learn from them.
-4. Drop files into `appdata/paperless/consume` (or upload in the web UI or the mobile apps) to import.
+4. Drop files anywhere on the Homelab Wizard window and press **Add** (a copy goes into `appdata/paperless/consume`), or upload in the web UI or the mobile apps.
 
 ## How it works
 
 - A Python (Django) web app on port 8000, with Celery workers in the same container that do the slow work: importing, OCR, and training the matching model.
 - Three containers: `paperless` (web app and workers), `paperless-db` (PostgreSQL 18, the database), and `paperless-broker` (Valkey, the task queue between the web app and the workers). The database and broker are only on the stack's own network; `paperless` also joins the shared `homelab` network for the proxy.
-- The consumer watches `consume`. Each new file is OCRed with OCRmyPDF and Tesseract in `PAPERLESS_OCR_LANGUAGE`, gets a searchable PDF/A copy and a thumbnail, and is filed in `media`. The original is kept unchanged next to it.
+- The consumer looks in `consume` every 10 seconds. Each new file is OCRed with OCRmyPDF and Tesseract in `PAPERLESS_OCR_LANGUAGE`, gets a searchable PDF/A copy and a thumbnail, and is filed in `media`. The original is kept unchanged next to it.
 - A full-text index (Whoosh) in `data/index` powers search. A classifier learns from your past choices to suggest the correspondent, document type, tags, and storage path for new documents.
 - `PAPERLESS_URL` must match the address you open, or sign-in fails with a CSRF error. Files are written as `USERMAP_UID`/`USERMAP_GID` (`PUID`/`PGID`), so you own them on this Mac.
 - It is the one app in this group that is also public, through the [Cloudflare Tunnel](<../network/Cloudflare Tunnel.md>).

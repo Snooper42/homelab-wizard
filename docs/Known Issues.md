@@ -116,6 +116,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0134 | Problems on an app's page, and the look through every log, not yet tried against the real Mac's apps | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0133 | The domain's certificate renewed with a new Cloudflare token, not yet tried against the real Cloudflare and Let's Encrypt | High | READY FOR MAC VERIFICATION |
 | ISSUE-0131 | Send a report from an iPad, and a click on Home's number, not yet tried against the real Mac's apps | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0130 | Files dropped on the window and added to Paperless-ngx, Immich and Library, not yet tried on the Mac | Low | MERGED |
 | ISSUE-0128 | The Ask box, with a real key from Claude, OpenAI or Google, not yet tried on the Mac | Low | MERGED |
 | ISSUE-0129 | ReadMeABook, one request for an audiobook from its page to Audiobookshelf, not yet tried on the Mac | Low | MERGED |
 | ISSUE-0126 | A person's own Homelab on their phone, from the code to Finances locked with Face ID, not yet tried on a real iPhone | Medium | READY FOR MAC VERIFICATION |
@@ -1174,6 +1175,14 @@ A question typed in the small box beside the calculator is read by the company w
 **Verify on the Mac (MERGED; the steps come once a release has it):** copy a key, click the small star beside *Settings*, then **Paste key**. It should say who answers at the bottom right within a few seconds. Ask *How much did I spend this month?*: the figure should be the one Finances › Reports shows for *This month*.
 
 ---
+
+## ISSUE-0130: Files dropped on the window and added to Paperless-ngx, Immich and Library, not yet tried on the Mac
+
+**Status:** MERGED. Tested with a stand-in for Immich and a temporary folder for Paperless-ngx. Not yet: a drop from the Finder on a page other than Library, the real Immich taking a photo, and Paperless-ngx noticing the copy through the container.
+
+**To check:** on Home, drop a PDF and a photo on the window together. Paste an Immich key when asked (**Get a key** opens where one is made), then press **Add 2 files**.
+
+**Shows:** each file with the app it goes to, then *Added*. The document is in Paperless-ngx within a minute or two and the photo in Immich, and both files are still where they were on the Mac. The same photo dropped again says *Already there*.
 
 ## ISSUE-0129: ReadMeABook, one request for an audiobook from its page to Audiobookshelf, not yet tried on the Mac
 

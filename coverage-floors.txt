@@ -49,6 +49,7 @@ internal/dockerapi 82
 internal/docs 92
 internal/domain 83  # target 70
 internal/downloads 68
+internal/dropin 85
 internal/duplicati 86
 internal/engine 79
 internal/envfile 79

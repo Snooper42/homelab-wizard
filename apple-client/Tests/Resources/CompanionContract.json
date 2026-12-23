@@ -229,7 +229,13 @@
         "BestVersions",
         "SetBestVersions",
         "MeasureStorage",
-        "WayIntoPocketID"
+        "WayIntoPocketID",
+        "DropBox",
+        "DropChoose",
+        "DropOff",
+        "DropSend",
+        "DropStop",
+        "DropKey"
       ],
       "hostOnlyJobs": [
         "music free-space",

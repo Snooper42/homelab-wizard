@@ -225,6 +225,25 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     AppIcon: (id) => later(M.icons?.[id] || ''),
     Explainer: () => later(M.explainer || ''),
     LogProblems: (id) => later(M.logProblems?.[id] || { app: id, name: id, problems: [], help: '' }),
+    // Drop anything: M.drop is the box as it stands; Choose files… adds M.dropChosen; M.dropSays is what became of each,
+    // by name (a word that isn't one is why it failed); a key with "bad" in it is refused.
+    DropBox: () => later(M.drop || { files: [], needsKey: false, immichUrl: '' }),
+    DropChoose: () => { M.drop = { needsKey: false, immichUrl: 'http://localhost:8013', ...M.drop, files: [...(M.drop?.files || []), ...(M.dropChosen || [])] }; return later(M.drop); },
+    DropOff: (id) => { M.drop = { ...M.drop, files: (M.drop?.files || []).filter((f) => id && f.id !== id) }; return later(M.drop); },
+    DropSend: (id, to) => {
+      const f = M.drop.files.find((x) => x.id === id), said = M.dropSays?.[f.name];
+      (window.dropSent ||= []).push([f.name, to]);
+      if (f.files) setTimeout(() => emit('drop:step', { id, done: Math.round(f.files / 3) }), 40);
+      if (typeof said === 'string') return new Promise((_, no) => setTimeout(() => no(said), 60));
+      M.drop = { ...M.drop, files: M.drop.files.filter((x) => x.id !== id) };
+      return later({ added: f.files || 1, had: 0, skipped: 0, ...said }, M.dropWait ?? 60);
+    },
+    DropStop: () => { window.dropStopped = true; return later(null); },
+    DropKey: (key) => {
+      if (key.includes('bad')) return Promise.reject('Immich doesn’t know that key: copy a new one from its Account settings');
+      M.drop = { ...M.drop, needsKey: false };
+      return later(M.drop, 100);
+    },
     // Ask: M.ask is the box as it stands, M.askSays what a question comes to; a key with "bad" in it is refused.
     AskState: () => later({ with: '', name: '', ollama: false, asked: 0, dollars: 0, limit: 5, ...M.ask }),
     SetAsk: (set) => {

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { render } from '../parts/guard';
 import { MenuButton } from '../parts/MenuButton';
 import { Corner } from '../parts/Corner';
-import { openPage, pasted } from '../parts/paste';
+import { PasteKey } from '../parts/PasteKey';
 import { errorText, go, mayChange, onPhone } from '../core';
 import { dayShort, money, whole } from '../finances/money';
 import { isLocked, privateState } from '../finances/privacy';
@@ -24,27 +24,11 @@ const limits = [1, 5, 20];
 const sees = (st: ask.State) => (st.with === 'ollama' ? 'Stays on the homelab' : `${st.name} sees your question and your categories’ names, never an amount`);
 
 function Start({ st, use }: { st: ask.State; use: (s: ask.Set) => Promise<void> }) {
-  const [busy, setBusy] = useState(false);
-  const [bad, setBad] = useState('');
-  const [field, setField] = useState(false);
-  const give = async (set: ask.Set) => {
-    setBusy(true); setBad('');
-    try { await use(set); } catch (e) { setBad(errorText(e)); setBusy(false); }
-  };
-  const paste = async () => { const text = await pasted(); if (text) give({ paste: text }); else setField(true); };
   if (!mayChange()) return <p class="askline muted">{onPhone() ? 'No key yet: add one on the computer' : 'No key yet'}</p>;
   return (
-    <div class="askstart" onPaste={(e) => { const text = e.clipboardData?.getData('text').trim(); if (text && !busy) { e.preventDefault(); give({ paste: text }); } }}>
-      <p class="askline">Paste a Claude, OpenAI or Google key</p>
-      {field && <input type="password" class="askfield" aria-label="Key" placeholder="Paste it here" autocomplete="off" autoFocus disabled={busy} />}
-      <div class="askrow">
-        {!field && <button type="button" class="btn primary" disabled={busy} onClick={paste}>{busy ? 'Checking…' : 'Paste key'}</button>}
-        {field && busy && <span class="muted" role="status">Checking…</span>}
-        <MenuButton label="Get a key" menuLabel="Get a key from" disabled={busy} items={pages.map(([name, link]) => ({ label: name, onClick: () => openPage(link) }))} />
-      </div>
-      {bad && <p class="askline bad" role="alert">{bad[0].toUpperCase() + bad.slice(1)}</p>}
-      {st.ollama && <button type="button" class="linkbtn" disabled={busy} onClick={() => give({ ollama: true })}>Or use Ollama here, no key</button>}
-    </div>
+    <PasteKey line="Paste a Claude, OpenAI or Google key" pages={pages} give={(key) => use({ paste: key })}>
+      {(busy, work) => st.ollama && <button type="button" class="linkbtn" disabled={busy} onClick={() => work(() => use({ ollama: true }))}>Or use Ollama here, no key</button>}
+    </PasteKey>
   );
 }
 

@@ -31,6 +31,7 @@ import { mountTips } from './parts/Tips';
 import { mountTitleBar } from './parts/titlebar';
 import { mountSideEdit } from './parts/SideEdit';
 import { mountCalcButton, toggleCalculator } from './parts/Calculator';
+import { hearDrops } from './drop/Drop';
 import { sideChanged } from './parts/sideOrder';
 import { closeSheets } from './parts/Sheet';
 import { noFill } from './parts/noFill';
@@ -357,6 +358,7 @@ window.addEventListener('load', async () => {
   void readTargets(); // the phones Send to my phone lists, read before a menu first asks
   // Open on the computer: a page a phone asked this window to show (the window has come forward already).
   window.runtime.EventsOn('open:link', (o) => { const p = placeOf(o.link); if (p) goTo(p); });
+  hearDrops();
   followJobs();
   resumeBackup();
   window.runtime.EventsOn('refresh', reloadScreen);

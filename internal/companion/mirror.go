@@ -58,6 +58,8 @@ var OnlyOnHost = []string{
 	"MeasureStorage",
 	// Pocket ID's No passkey?: a link that signs its admin in, so only at the host.
 	"WayIntoPocketID",
+	// Drop anything (app/drop.go): files on the host, dropped on its own window, and the key it adds photos with.
+	"DropBox", "DropChoose", "DropOff", "DropSend", "DropStop", "DropKey",
 }
 
 // OnlyOnHostJobs are Library's jobs (TidyRun's kind and action) that need someone at the host

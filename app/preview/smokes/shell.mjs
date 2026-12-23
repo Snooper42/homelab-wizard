@@ -93,6 +93,87 @@ export const shellSmokes = [
     if (key.height < 44) throw new Error('a key ' + key.height + ' high');
     if (process.env.SMOKE_SHOTS) { mkdirSync(process.env.SMOKE_SHOTS, { recursive: true }); await page.screenshot({ path: join(process.env.SMOKE_SHOTS, `calc-phone-${await page.evaluate(() => document.documentElement.dataset.theme || 'light')}.png`) }); }
   } },
+  // The owner (Dec 23): drop anything, "drag a file onto the shelf and it goes to the right app".
+  { name: 'Drop anything: a file dropped shows the app it goes to, one press adds it, and Library’s go to Library', screen: 'status',
+    mock: { drop: { files: [], needsKey: true, immichUrl: 'http://localhost:8013' }, dropSays: { 'Lease 2027.pdf': { added: 0, had: 1 }, 'Broken.pdf': 'paperless-ngx has no folder to take files from: start it once' } }, run: async (page) => {
+      const shot = shooter(page);
+      const drop = (files, more = {}) => page.evaluate(([f, m]) => { const M = window.__MOCK; M.drop = { ...M.drop, ...m, files: [...M.drop.files, ...f] }; window.__emit('drop:files', M.drop); }, [files, more]);
+      const file = (id, name, to, more = {}) => ({ id, name, size: 2_400_000, files: 0, to, wants: '', ...more });
+      if (await page.locator('.dropbox').count()) throw new Error('open before anything was dropped');
+      const [d, a] = await page.evaluate(() => ['.dropopen', '.askopen'].map((s) => document.querySelector('nav ' + s).getBoundingClientRect().toJSON()));
+      const words = await page.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector('nav button[data-screen="settings"] > span')); return r.getBoundingClientRect().right; });
+      if (d.right > a.left || Math.abs(a.y - d.y) > 1 || d.left < words + 4) throw new Error(`its button ${JSON.stringify([d, a, words])}`);
+      // The narrowest sidebar: it leaves room for Settings' name.
+      const clear = () => page.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector('nav button[data-screen="settings"] > span')); return [...document.querySelectorAll('nav #calcOpen button')].filter((b) => b.offsetWidth).map((b) => Math.round(b.getBoundingClientRect().left - r.getBoundingClientRect().right)); });
+      await page.evaluate(() => { document.documentElement.style.setProperty('--side-w', '180px'); document.documentElement.classList.add('side-sized'); });
+      const narrow = await clear();
+      if (narrow.length !== 2 || narrow[0] < 4) throw new Error('in a narrow sidebar: ' + narrow);
+      await page.evaluate(() => { document.documentElement.style.removeProperty('--side-w'); document.documentElement.classList.remove('side-sized'); });
+      if ((await clear()).length !== 3) throw new Error('not back in the usual one');
+      await page.click('nav .dropopen');
+      await page.waitForSelector('.dropbox button:text-is("Choose files…")', { timeout: 5000 });
+      await page.mouse.move(600, 200);
+      await shot('drop-empty');
+      const at = await page.locator('.dropbox').boundingBox(), view = page.viewportSize();
+      if (Math.abs(view.width - at.x - at.width - 18) > 1 || Math.abs(view.height - at.y - at.height - 18) > 1) throw new Error('not in the corner: ' + JSON.stringify(at));
+      await page.locator('.dropbox').press('Escape');
+      if (await page.locator('.dropbox').count()) throw new Error('Escape left it open');
+      // Dropped: the box comes by itself, each file with the app it goes to.
+      await drop([file('d1', 'Lease 2027.pdf', ['paperless', 'library']), file('d2', 'Lake trip with a long name that goes on and on', ['immich-server', 'paperless'], { files: 214, size: 1_900_000_000 }),
+        file('d3', 'Dune.epub', ['library']), file('d4', 'setup.exe', []), file('d5', 'Podcast.opml', [], { wants: 'Immich' }), file('d6', 'Broken.pdf', ['paperless', 'library'])]);
+      await page.waitForSelector('.droplist li:nth-child(6)', { timeout: 5000 });
+      const says = () => page.locator('.droplist li').evaluateAll((l) => l.map((x) => { const at = x.querySelector('.dropto'); return at.selectedOptions ? at.selectedOptions[0].textContent : at.textContent; }));
+      if ((await says()).join() !== 'Paperless-ngx,Immich,Library,No app for it,Needs Immich,Paperless-ngx') throw new Error('where they go: ' + await says());
+      if (await page.evaluate(() => window.dropSent)) throw new Error('sent before Add');
+      // Immich's key first, once; one it doesn't know is said, and nothing goes.
+      if (await page.locator('.dropbox button:has-text("Add ")').count()) throw new Error('Add with no key');
+      await page.mouse.move(600, 200);
+      await shot('drop-key');
+      await page.evaluate(() => { window.__MOCK.clipboard = 'bad'; });
+      await page.click('.dropbox button:text-is("Paste key")');
+      await page.waitForSelector('.dropbox .askstart .bad:has-text("Immich doesn’t know that key")', { timeout: 5000 });
+      if (await page.evaluate(() => window.dropSent)) throw new Error('sent with no key');
+      // Another place for one, and one taken off.
+      const where = page.locator('.droplist li:nth-child(6) select');
+      if ((await where.locator('option').allInnerTexts()).join() !== 'Paperless-ngx,Library') throw new Error('where the last one can go');
+      await where.selectOption('library');
+      if ((await says()).at(-1) !== 'Library') throw new Error('it wasn’t moved');
+      await where.selectOption('paperless');
+      await shot('drop-badkey');
+      await page.click('.droplist button[aria-label="Take setup.exe off"]');
+      await page.waitForFunction(() => document.querySelectorAll('.droplist li').length === 5, null, { timeout: 5000 });
+      await page.evaluate(() => { window.__MOCK.clipboard = ' the-key-from-immich '; window.__MOCK.dropWait = 400; });
+      await page.click('.dropbox button:text-is("Paste key")');
+      await page.waitForSelector('.droplist li:nth-child(2) .dropto:text-is("71 of 214")', { timeout: 5000 });
+      await shot('drop-going');
+      await page.waitForSelector('.dropbox button:has-text("Add 1 file")', { timeout: 8000 });
+      if ((await says()).join() !== 'Already there,214 added,Waiting in Library,Needs Immich,Paperless-ngx') throw new Error('what became of them: ' + await says());
+      if (!(await page.locator('.droplist li:nth-child(5) .bad:has-text("Paperless-ngx has no folder")').count())) throw new Error('not why the last one failed');
+      if ((await page.locator('.dropbox').innerHTML()).includes('the-key-from')) throw new Error('the key is on the page');
+      if (JSON.stringify(await page.evaluate(() => window.dropSent)) !== JSON.stringify([['Lease 2027.pdf', 'paperless'], ['Lake trip with a long name that goes on and on', 'immich-server'], ['Dune.epub', 'library'], ['Broken.pdf', 'paperless']])) throw new Error('sent ' + JSON.stringify(await page.evaluate(() => window.dropSent)));
+      await page.mouse.move(600, 200);
+      await shot('drop-done');
+      await page.click('.droplist button[aria-label="Take Broken.pdf off"]');
+      await page.click('.dropbox button:text-is("Open Library")', { timeout: 5000 });
+      await page.waitForSelector('#tidy.active', { timeout: 5000 });
+      if (await page.locator('.dropbox').count()) throw new Error('Open Library left the box open');
+      // On Library's own page: straight to its list, with no box; a photo still asks.
+      await drop([file('d7', 'Heat (1995).mkv', ['library'])]);
+      await page.waitForFunction(() => window.dropSent.at(-1).join() === 'Heat (1995).mkv,library', null, { timeout: 5000 });
+      await page.waitForTimeout(150);
+      if (await page.locator('.dropbox').count()) throw new Error('the box opened over Library’s own list');
+      await drop([file('d8', 'IMG_2.jpg', ['immich-server', 'paperless'])]);
+      await page.waitForSelector('.dropbox .dropname:text-is("IMG_2.jpg")', { timeout: 5000 });
+      if (await page.locator('.droplist li').count() !== 1) throw new Error('what was closed came back');
+      await page.locator('.dropbox').press('Escape');
+      if (await page.evaluate(() => window.__MOCK.drop.files.length)) throw new Error('closed, and it still waits');
+      await page.keyboard.press('Meta+k'); await page.keyboard.type('add files');
+      await page.waitForSelector('#palette [role=option]:has-text("Add files"), .palette [role=option]:has-text("Add files")', { timeout: 5000 });
+    } },
+  { name: 'The phone: no Add files, whose files aren’t on the homelab', screen: 'finances', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
+    await page.waitForSelector('#finances .calcopen', { timeout: 5000 });
+    if (await page.locator('.dropopen').count()) throw new Error('its button is on the phone');
+  } },
   // The owner (Dec 23): a small AI helper beside the calculator, its key added "with no friction": one paste.
   { name: 'Ask: one paste adds a key, a question comes back added up here, and only its words are sent', screen: 'status',
     mock: { finances, ledger, askSays: { what: 'spent', from: '2000-01-01', to: '2099-12-31' } }, run: async (page) => {
