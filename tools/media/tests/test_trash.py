@@ -17,6 +17,11 @@ from media_testbase import Base  # noqa: E402
 
 
 class Trash(Base):
+    def setUp(self):
+        super().setUp()
+        # A drive with room, however full this machine's is: with little, today's trash would be emptied too.
+        mock.patch.object(mc, "free_percent", return_value=50.0).start()
+
     def test_linux_trash_is_recoverable(self):
         self.trash.stop()
         if mc.IS_MAC or mc.IS_WINDOWS:
