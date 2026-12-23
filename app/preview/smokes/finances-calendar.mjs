@@ -6,7 +6,8 @@ import { finAdd, finCardPage, finMore, finTab } from '../fixtures/steps-finances
 export const financesCalendarSmokes = [
   // The reminders through ntfy, each on to start and kept off or on again as it is ticked.
   { name: 'Finances: reminders turned off and on again', screen: 'finances', run: async (page) => {
-    await finTab(page, 'Pay', { timeout: 5000 });
+    await finTab(page, 'Pay › More', { timeout: 5000 });
+    await page.click('.fx-paysettings button:text-is("Show")', { timeout: 5000 });
     await page.waitForSelector(".finreminders legend:text-is(\"Reminders through the homelab's ntfy\")", { timeout: 5000 });
     const on = await page.$$eval('.finreminders input[type=checkbox]', (bs) => bs.map((b) => b.checked));
     if (on.join() !== 'true,true,true,true') throw new Error(`to start: ${on}`);
@@ -21,7 +22,8 @@ export const financesCalendarSmokes = [
   // The calendar feed: a link made with a random key (with amounts, as asked), shown to copy; a new one replaces the key,
   // amounts go off, and Turn it off takes the key away.
   { name: 'Finances: a calendar link made, made again, and turned off', screen: 'finances', run: async (page) => {
-    await finTab(page, 'Pay', { timeout: 5000 });
+    await finTab(page, 'Pay › More', { timeout: 5000 });
+    await page.click('.fx-paysettings button:text-is("Show")', { timeout: 5000 });
     await page.waitForSelector('.fincalendar legend:text-is("Calendar feed")', { timeout: 5000 });
     await page.click('.fincalendar label:has-text("With amounts") input');
     await page.click('.fincalendar button:text-is("Make a calendar link")');
@@ -44,12 +46,14 @@ export const financesCalendarSmokes = [
     await page.waitForSelector('.fincalendar button:text-is("Make a calendar link")', { timeout: 5000 });
   } },
   { name: 'Finances: a calendar link says why it cannot be made here', screen: 'finances', mock: { calendarProblem: 'the calendar needs Tailscale or the homelab\'s own domain: it is never sent over the home Wi-Fi', finances: { ...finances, plan: { ...finances.plan, calendarKey: 'a'.repeat(48) } } }, run: async (page) => {
-    await finTab(page, 'Pay', { timeout: 5000 });
+    await finTab(page, 'Pay › More', { timeout: 5000 });
+    await page.click('.fx-paysettings button:text-is("Show")', { timeout: 5000 });
     await page.waitForSelector('.fincalendar .formerr:has-text("never sent over the home Wi-Fi")', { timeout: 5000 });
     if (await page.$('.fincalendar input[aria-label="Calendar link"]')) throw new Error('a link with nowhere to serve it');
   } },
   { name: 'The phone: a calendar link, as on the computer', screen: 'finances', phone: ['companion', 'finances'], run: async (page) => {
-    await finTab(page, 'Pay', { timeout: 5000 });
+    await finTab(page, 'Pay › More', { timeout: 5000 });
+    await page.click('.fx-paysettings button:text-is("Show")', { timeout: 5000 });
     await page.waitForSelector('.finreminders', { timeout: 5000 });
     await page.waitForSelector('.fincalendar', { timeout: 5000 });
   } },

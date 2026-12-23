@@ -152,6 +152,8 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0232 | A transaction added away from home was lost | Low | MERGED |
 | ISSUE-0233 | Finances: arranging the Dashboard was fiddly | Low | MERGED |
 | ISSUE-0234 | In a browser, pop-ups ran past the window and Esc did nothing on an iPad | Low | MERGED |
+| ISSUE-0235 | Finances' forms were wide and long | Low | MERGED |
+| ISSUE-0236 | Paychecks didn't say what each account comes to | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -458,6 +460,34 @@ To check, on the iPad with its keyboard, in Safari:
 3. Type a letter in it, then **Esc**: it asks first, and a second **Esc** closes it.
 
 Receipt: `ISSUE-0234: whole and centred: yes/no, Esc: yes/no, ✕: yes/no, tap outside: yes/no`
+
+## ISSUE-0235: Finances' forms were wide and long
+
+Finances' forms had two wide columns, every extra laid out whether it was used or not, and in *Add a payment* a wall of logos in the middle. Now a form is a narrow card, a detail to a line: its name on the left, what it is on the right. *Split it*, *Add a receipt*, *Paperless*, *Taxes* and *Change logo* are one row of buttons, each opening what it is for; one already used shows by itself.
+
+To check, on the Mac and then the iPad:
+
+1. Finances › Transactions, then a transaction. It is a narrow card, all of it in sight.
+2. **Split it** opens its parts, and **Taxes** its three tags. **Cancel** twice drops it.
+3. Bills & paychecks › Paychecks › **Income**, then the pencil by a name. The same card, with a box around each list and date.
+
+Receipt: `ISSUE-0235: narrow and whole on the Mac: yes/no, on the iPad: yes/no`
+
+## ISSUE-0236: Paychecks didn't say what each account comes to
+
+Finances › Bills & paychecks › **Paychecks** now answers what each account will hold after each paycheck. It is in parts, so a phone doesn't scroll one long page: **Forecast**, **Income** and **More** (and **Paycheck** on a phone, where the forecast's headings open it).
+
+The forecast's figures are the plan's own, read forward: nothing in it is a guess, and nothing tried is saved until **Keep it**.
+
+To check, on the Mac and then on the iPhone:
+
+1. Finances › Bills & paychecks › Paychecks. A column for each paycheck, a row for each account. The first column's *Starts with* is checking's balance now.
+2. Click an account's name. The chart draws that account.
+3. **By month**, then **›** to the last month: each account at each month's end.
+4. **Try a change** › *Save more*, an amount, **Add to forecast**. The table shows the difference under each figure. **Clear** takes it off, and the plan is as it was.
+5. On the iPhone, tap a paycheck's heading: that paycheck opens, with where it goes.
+
+Receipt: `ISSUE-0236: starts with my balance: yes/no, by month: yes/no, try a change and clear: yes/no, paycheck opens on the iPhone: yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

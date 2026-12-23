@@ -175,17 +175,12 @@ html:not(.kiosk) #finRoot .card .menuwrap { display:inline-block; }
 .fx-whose { margin:0 0 var(--gap, 16px); }
 .fx-paperless { display:flex; gap:8px; align-items:center; }
 .fx-paperless input { flex:1; min-width:0; }
-/* On a phone: a short trend, so a name keeps its words; a month of the year ahead is its name, then its four figures named. */
+/* On a phone: a short trend, so a name keeps its words. */
 @media (max-width: 600px) {
   .fx-accttrend { margin:0 6px 0 4px; }
   .fx-accttrend .spark { width:44px; }
   .alertlist.fx-rows li.opens > .rowopen:has(.fx-accttrend) { gap:8px; }
   html.companion .fx-acctgroup .alertlist li .when { min-width:0; margin-left:0; }
-  html.companion table.fx-yeartable thead { display:none; }
-  html.companion table.fx-yeartable tbody tr { display:grid; grid-template-columns:1fr 1fr; gap:6px 16px; padding:12px 14px; }
-  html.companion table.fx-yeartable tbody th { grid-column:1 / -1; padding:0; border:0; display:flex; justify-content:space-between; align-items:baseline; }
-  html.companion table.fx-yeartable tbody td { display:flex; justify-content:space-between; gap:8px; padding:0; border:0; flex:none; min-width:0; text-align:right; }
-  html.companion table.fx-yeartable tbody td::before { content:attr(data-label); color:var(--muted); font-size:13px; font-weight:400; }
 }
 /* Reports' filters: a row under the title, the days typed beside them; each wraps whole. */
 .fx-reportfilters { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 14px; }
@@ -326,3 +321,67 @@ html.companion .finform label.field select { padding-right:28px; background-imag
 html.companion .finform input[type=date]::-webkit-date-and-time-value { text-align:left; }
 @media (min-width:701px) { #finSheet:not([hidden]) { top:max(16px, calc(6vh / var(--zoom, 1))); max-height:min(calc(88vh / var(--zoom, 1)), 760px); } }
 .finform .paylogo { margin:8px 0 4px; }
+/* Paychecks' forecast: every account after each paycheck or month, a column each, over the account drawn. */
+.fx-foretop { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 20px; margin-bottom:12px; }
+.fx-tries { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; margin:0 0 12px; padding:8px 10px; border-radius:var(--fin-radius-sm); background:var(--sunken); }
+.fx-trychip { display:inline-flex; align-items:center; gap:4px; padding:2px 2px 2px 10px; border-radius:999px; background:var(--card); box-shadow:inset 0 0 0 1px var(--line); font-size:13px; }
+#finRoot .fx-trychip button { min-width:26px; min-height:26px; padding:0; border:0; border-radius:50%; background:none; box-shadow:none; color:var(--muted); font-size:12px; }
+#finRoot .fx-trychip button:hover { color:var(--text); background:var(--shade-04); }
+.fx-tryend { display:inline-flex; gap:6px; margin-left:auto; }
+.fx-forenav { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:32px; margin:10px 0 2px; }
+.fx-foresteps { display:inline-flex; align-items:center; gap:4px; font-size:13px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+#finRoot table.fx-foretable { width:100%; table-layout:fixed; border-collapse:separate; border-spacing:0; border:0; border-radius:0; box-shadow:none; overflow:visible; background:none; font-variant-numeric:tabular-nums; font-size:14px; }
+#finRoot .fx-foretable tr > :first-child { width:176px; text-align:left; }
+#finRoot .fx-foretable :is(td, thead th) { text-align:right; }
+#finRoot .fx-foretable tr > * { padding:7px 8px; border:0; background:none; font-size:14px; font-weight:400; vertical-align:middle; }
+#finRoot .fx-foretable tbody tr + tr > * { border-top:1px solid var(--line); }
+#finRoot .fx-foretable th { color:var(--text); }
+#finRoot .fx-foretable tr > :first-child { padding-left:0; }
+#finRoot .fx-foretable thead th > :is(span, button > span) { display:block; }
+#finRoot .fx-foretable thead th span { display:block; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#finRoot .fx-foretable thead th .fx-sub { font-weight:400; font-size:12px; }
+#finRoot .fx-foretable button { display:block; width:100%; min-height:0; margin:0; padding:0; border:0; background:none; box-shadow:none; color:inherit; font:inherit; text-align:inherit; cursor:pointer; }
+#finRoot .fx-foretable tbody button { display:flex; align-items:center; gap:8px; }
+#finRoot .fx-foretable tbody button span:last-child { min-width:0; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+#finRoot .fx-foretable button:hover { color:var(--link); }
+#finRoot .fx-foretable button:focus-visible { outline:2px solid var(--fin-accent); outline-offset:2px; border-radius:4px; }
+#finRoot .fx-foretable .on { background:var(--fin-band); }
+#finRoot .fx-foretable thead .on { border-radius:8px 8px 0 0; }
+#finRoot .fx-foretable tbody + tbody tr:first-child > * { border-top:1px solid var(--line); }
+#finRoot .fx-foretable.fx-foretable .fx-foresum tr > th { color:var(--muted); }
+#finRoot .fx-foretable.fx-foretable .fx-foresum tr:nth-child(4) > :is(th, td) { color:var(--text); font-weight:700; }
+#finRoot .fx-foretable .fx-foredrawn th button { font-weight:700; }
+.fx-forediff { display:block; font-size:12px; font-weight:600; }
+#finRoot .fx-forebox.narrow .fx-foretable tr > :first-child { width:98px; }
+#finRoot .fx-forebox.narrow .fx-foretable tr > * { padding-inline:4px; font-size:13px; }
+#finRoot .fx-forebox.narrow .fx-foretable tr > :first-child { padding-left:0; }
+.fx-goes { margin:4px 0 12px; }
+.fx-goes .fx-legend { margin-top:8px; justify-content:flex-start; gap:6px 16px; }
+/* Next paychecks: a month a line, opened for its paydays. */
+.fx-paymonth + .fx-paymonth { margin-top:0; }
+.fx-paymonth > summary { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:40px; list-style:none; cursor:pointer; border-top:1px solid var(--line); font-size:14px; font-weight:600; }
+.fx-paymonth:first-of-type > summary { border-top:0; }
+.fx-paymonth > summary::-webkit-details-marker { display:none; }
+.fx-paymonth > summary > span:first-child { display:flex; flex-wrap:wrap; align-items:center; gap:2px 6px; min-width:0; }
+.fx-paymonth > summary > span:first-child::before { content:""; width:5px; height:5px; margin:0 6px 0 2px; border:solid var(--muted); border-width:0 1.6px 1.6px 0; transform:rotate(-45deg); }
+.fx-paymonth[open] > summary > span:first-child::before { transform:rotate(45deg); }
+.fx-paymonth > summary .fx-sub { font-weight:400; }
+/* On a phone a table is a list; this one stays a table, its columns as many as fit. */
+@media (max-width: 700px) {
+  html.companion #finRoot table.fx-foretable { display:table; }
+  html.companion #finRoot table.fx-foretable thead { display:table-header-group; }
+  html.companion #finRoot table.fx-foretable tbody { display:table-row-group; }
+  html.companion #finRoot table.fx-foretable tr { display:table-row; border:0; }
+  html.companion #finRoot table.fx-foretable tr > * { display:table-cell; min-width:0; padding:9px 4px; }
+  html.companion #finRoot table.fx-foretable tr > :first-child { padding-left:0; }
+  html.companion #finRoot table.fx-foretable tbody tr + tr > *, html.companion #finRoot table.fx-foretable tbody + tbody tr:first-child > * { border-top:1px solid var(--line); }
+  #finRoot .fx-foretable button { min-height:26px; }
+}
+.fx-payviews { margin-bottom:0; }
+@media (max-width: 700px) {
+  .fx-payviews .seg { display:flex; }
+  .fx-payviews .seg > * { flex:1 1 auto; }
+  /* The accounts of the paycheck shown: one row to swipe, not three to scroll past. */
+  .fx-paycheck .fx-acctrow { display:flex; overflow-x:auto; scroll-snap-type:x proximity; margin-inline:-18px; padding:2px 18px 4px; scrollbar-width:none; }
+  .fx-paycheck .fx-acctrow > li { flex:0 0 138px; scroll-snap-align:center; }
+}

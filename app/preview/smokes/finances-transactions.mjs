@@ -439,6 +439,7 @@ export const financesTransactionsSmokes = [
   { name: 'Finances: typing a payee picks its logo in view, and its category', screen: 'finances', run: async (page) => {
     await finAdd(page, 'Add a payment', { timeout: 5000 });
     const category = () => page.inputValue('#finSheet label:has-text("Category") select');
+    await page.click('#finSheet button:text-is("Change logo")');
     const inView = () => page.$eval('#finSheet .brandgrid', (g) => { const on = g.querySelector('.on'); if (!on) return false; const a = g.getBoundingClientRect(), b = on.getBoundingClientRect(); return b.top >= a.top - 1 && b.bottom <= a.bottom + 1; });
     for (const [name, want] of [['Netflix', 'subscriptions'], ['Toyota payment', 'car'], ['Verizon', 'utilities'], ['Costco run', 'spending']]) {
       await page.fill('#finSheet label:has-text("Name") input', name);
@@ -1022,7 +1023,7 @@ export const financesTransactionsSmokes = [
       if (process.env.SMOKE_SHOTS) { mkdirSync(process.env.SMOKE_SHOTS, { recursive: true }); await page.screenshot({ path: join(process.env.SMOKE_SHOTS, `form-${where.replace(/\W+/g, '-')}.png`) }); }
       await page.click('#finSheet .sheetx');
       await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
-      await finTab(page, 'Pay');
+      await finTab(page, 'Pay › Income');
       await page.click('.fx-person button[aria-label^="Edit"]');
       await whole('a paycheck');
     } })),

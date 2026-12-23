@@ -275,9 +275,6 @@ img.fx-cardpic { object-fit:cover; padding:0; }
 .fx-beforepay { margin:-8px 0 0; }
 .fx-paytotal strong { color:var(--text); }
 .fx-paytotal { display:flex; flex-wrap:wrap; align-items:baseline; column-gap:4px; } .fx-paytotal .fx-payorder { margin-left:auto; }
-.fx-paymonth + .fx-paymonth { margin-top:14px; }
-.fx-paymonth h3 { display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin:0 0 2px; padding-bottom:6px; border-bottom:1px solid var(--line); font-size:14px; font-weight:600; font-variant-numeric:tabular-nums; }
-.fx-paymonth h3 .fx-sub { font-weight:400; }
 .fx-txnote { font-style:italic; }
 /* Two even rows at every width (the owner, Nov 29: the filters wrapped into a ragged second row): the search across the
  * top, with Show all at its end; under it the pickers in one row, each the same width (on a phone, two to a row, an odd

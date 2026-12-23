@@ -353,7 +353,8 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       (M.tried ??= []).push(plan);
       const base = M.finances || {};
       const more = (plan.payments || []).length - (base.plan?.payments || []).length;
-      return later({ ...base, plan, months: (base.months || []).map((m, i) => ({ ...m, end: m.end - 100 * more * (i + 1), low: m.low - 100 * more * (i + 1) })) });
+      const off = (accounts, by) => (accounts ? { ...accounts, [base.checking]: accounts[base.checking] - by } : accounts);
+      return later({ ...base, plan, periods: (base.periods || []).map((p, i) => ({ ...p, left: p.left - 100 * more * i, accounts: off(p.accounts, 100 * more * i) })), months: (base.months || []).map((m, i) => ({ ...m, end: m.end - 100 * more * (i + 1), low: m.low - 100 * more * (i + 1), accounts: off(m.accounts, 100 * more * (i + 1)) })) });
     },
     // The ledger: a week of what actually happened to the example household (ledger.json, from internal/finance's
     // TestPreview, with finance.json read forward from it); ledger: null for none yet; ledgerConflict: the first save is

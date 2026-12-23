@@ -24,10 +24,10 @@ export const financesAccountsSmokes = [
     await pick('All');
     await page.waitForSelector('#finRoot li strong:text-is("Fidelity 401(k)")', { timeout: 5000 });
   } },
-  ...['Accounts', 'Net worth', 'Pay'].map((tab) => ({ name: `The phone: whose accounts and shared bills fit, ${tab}`, screen: 'finances', phone: ['companion', 'finances', 'can-change'], mock: { finances: financesTwo }, run: async (page) => {
+  ...['Accounts', 'Net worth', 'Pay', 'Pay › More'].map((tab) => ({ name: `The phone: whose accounts and shared bills fit, ${tab}`, screen: 'finances', phone: ['companion', 'finances', 'can-change'], mock: { finances: financesTwo }, run: async (page) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await finTab(page, tab, { timeout: 5000 });
-    await page.locator(tab === 'Pay' ? '.fx-fair' : '.fx-whose').scrollIntoViewIfNeeded({ timeout: 5000 });
+    await page.locator({ Pay: '.fx-foretable', 'Pay › More': '.fx-fair' }[tab] || '.fx-whose').scrollIntoViewIfNeeded({ timeout: 5000 });
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     if (wide > 0) throw new Error(`the page scrolls sideways by ${wide}`);
     // A name keeps its words whole: "Chase Checking" on two lines at most, never a few letters a line.
@@ -35,21 +35,23 @@ export const financesAccountsSmokes = [
       const cut = await page.evaluate(() => [...document.querySelectorAll('#finRoot .fx-acctgroup li strong')].filter((n) => n.getBoundingClientRect().height > 2.6 * parseFloat(getComputedStyle(n).fontSize) * 1.35 || n.parentElement.clientWidth < 100).map((n) => n.textContent));
       if (cut.length) throw new Error(`names squeezed: ${cut.join(', ')}`);
     }
-    // Each month of the year ahead says what its figures are, all in its own rows.
+    // The forecast keeps its headings on a phone, two columns at least, each figure whole.
     if (tab === 'Pay') {
-      const labels = await page.evaluate(() => [...document.querySelector('.fx-yeartable tbody tr').querySelectorAll('td')].map((c) => getComputedStyle(c, '::before').content.replace(/"/g, '')));
-      if (labels.join() !== 'Comes in,Goes out,Ends at,Lowest') throw new Error(`the year ahead's figures: ${labels}`);
+      const heads = await page.$$eval('.fx-foretable thead th', (hs) => hs.filter((h) => h.offsetHeight > 0).map((h) => h.textContent));
+      if (heads.length < 3 || !heads[0].startsWith('Now') || !heads[1].startsWith('Nov 6')) throw new Error(`the forecast's columns: ${heads}`);
+      const cut = await page.$$eval('.fx-foretable td .fx-amount', (as) => as.filter((a) => a.getBoundingClientRect().left < a.closest('td').getBoundingClientRect().left - 1).map((a) => a.textContent));
+      if (cut.length) throw new Error(`figures cut: ${cut}`);
     }
   } })),
   { name: 'Finances: no Whose with no account marked, nor in the form for one person', screen: 'finances', mock: { finances: { ...finances, plan: { ...finances.plan, people: finances.plan.people.slice(0, 1) } } }, run: async (page) => {
     await finTab(page, 'Accounts', { timeout: 5000 });
     await page.waitForSelector('#finRoot .fx-acctgroup', { timeout: 5000 });
     if (await page.locator('.fx-whose').count()) throw new Error('whose is asked for nobody');
-    await finTab(page, 'Paychecks');
+    await finTab(page, 'Pay › More');
     if (await page.locator('.fx-fair').count()) throw new Error('one person has bills split');
   } },
   { name: 'Finances: shared bills split evenly, or by income, and the parts add up', screen: 'finances', mock: { finances: financesTwo }, run: async (page) => {
-    await finTab(page, 'Pay', { timeout: 5000 });
+    await finTab(page, 'Pay › More', { timeout: 5000 });
     const parts = async () => (await page.locator('.fx-fair li').allTextContents()).map((t) => +t.replace(/,/g, '').match(/\$([\d.]+)/)[1]);
     await page.waitForSelector('.fx-fair', { timeout: 5000 });
     const even = await parts();
@@ -230,7 +232,8 @@ export const financesAccountsSmokes = [
     if (plan.accounts.find((a) => a.id === 'sav').balance !== 6600 || plan.accounts.find((a) => a.id === 'chk').balance !== 2512.4) throw new Error(`saved ${JSON.stringify(plan.accounts.slice(0, 2))}`);
     await finTab(page, 'Net worth');
     await page.waitForSelector('.fin li:has-text("BofA Savings") .line:has-text("€6,500.00 · ")', { timeout: 5000 });
-    await finTab(page, 'Pay');
+    await finTab(page, 'Pay › More');
+    await page.click('.fx-paysettings button:text-is("Show")', { timeout: 5000 });
     await page.waitForSelector('.finrates label:has-text("1 EUR is"):has-text("BofA Savings")', { timeout: 5000 });
     if ((await page.inputValue('.finrates input[aria-label="1 EUR in USD"]')) !== '1.1') throw new Error('the rate is not shown');
     await page.fill('.finrates input[aria-label="1 EUR in USD"]', '0');
@@ -245,7 +248,8 @@ export const financesAccountsSmokes = [
     if (await page.$('.finrates .formerr')) throw new Error('the problem stayed');
   } },
   { name: 'Finances: with every account in one currency, no rates are asked for', screen: 'finances', run: async (page) => {
-    await finTab(page, 'Pay', { timeout: 5000 });
+    await finTab(page, 'Pay › More', { timeout: 5000 });
+    await page.click('.fx-paysettings button:text-is("Show")', { timeout: 5000 });
     await page.waitForSelector('.finsettings', { timeout: 5000 });
     if (await page.$('.finrates')) throw new Error('rates asked for with no account in another currency');
   } },

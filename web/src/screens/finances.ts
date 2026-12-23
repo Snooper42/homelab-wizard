@@ -173,7 +173,7 @@ function draw() {
   // Hide amounts, as the plan keeps it: every device that shows it follows.
   setHidden(!!v?.plan.hideAmounts);
   mountFinances($('finRoot'), {
-    v, ledger: (!away.on && ledgerData.value) || null, tab, sel: sel ?? (v && !v.periods[0]?.now ? 0 : 1),
+    v, ledger: (!away.on && ledgerData.value) || null, tab, tryPlan: tryOn, sel: sel ?? (v && !v.periods[0]?.now ? 0 : 1),
     error: financesData.error ? errorText(financesData.error) : undefined,
     retry: () => { financesData.load(); },
     setTab: (t) => { tab = t; group = ''; draw(); tabChanged(); },

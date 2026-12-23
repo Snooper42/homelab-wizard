@@ -907,6 +907,7 @@ declare namespace finance {
     low: number;
     lowDate: string;
     paychecks: number;
+    accounts?: Record<string, number>;
   }
   interface Moved {
     person: string;

@@ -90,6 +90,11 @@ async function finCardPage(page, card, opts = {}) {
   return page.waitForSelector(`#finances.active ${card}`, { timeout: opts.timeout || 5000 });
 }
 async function finTab(page, name, opts = {}) {
+  // Paychecks' own views: 'Pay › Income', 'Pay › More', and a phone's 'Pay › Paycheck'.
+  if (name.startsWith('Pay › ')) {
+    await finTab(page, 'Pay', opts);
+    return page.click(`#finRoot .fx-payviews [role=radio]:text-is("${name.slice(6)}")`, { timeout: 5000, ...opts });
+  }
   // The calendar is Recurring's other view: List | Calendar over the bills.
   if (name === 'Calendar') {
     await finTab(page, 'Recurring', opts);
