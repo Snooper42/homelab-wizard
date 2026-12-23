@@ -279,3 +279,31 @@ func TestRebuildReplacesEnvWhole(t *testing.T) {
 		t.Errorf(".env: %v %v", fi.Mode(), err)
 	}
 }
+
+// Without the Secrets passphrase nothing is opened or written, and it says where to give it; a wrong one is no better.
+func TestRebuildNeedsThePassphrase(t *testing.T) {
+	clitest.FakeDocker(t, nil)
+	fakeSystemctl(t)
+	folder := t.TempDir()
+	backupJob(t, folder, "secrets", "sesame", map[string]string{"homelab.env": "TZ=Europe/Madrid\n"})
+	backupJob(t, folder, "appdata", "open-the-rest", map[string]string{"mealie/mealie.db": "recipes"})
+	fresh, _ := clitest.RepoCopy(t)
+	env := filepath.Join(fresh, ".env")
+	_ = os.Remove(env)
+	for _, c := range []struct{ given, want string }{
+		{"", "DUPLICATI_SECRETS_PASSPHRASE is needed"},
+		{"not-sesame", ""},
+	} {
+		t.Setenv("DUPLICATI_SECRETS_PASSPHRASE", c.given)
+		out, code := homelabCmd(t, fresh, "", "rebuild", folder, "--apply")
+		if code == 0 || !strings.Contains(out, c.want) || c.given != "" && strings.Contains(out, c.given) {
+			t.Errorf("%q: exit %d:\n%s", c.given, code, out)
+		}
+		if _, err := os.Stat(env); err == nil {
+			t.Errorf("%q: an .env was written", c.given)
+		}
+		if _, err := os.Stat(filepath.Join(fresh, "data", "appdata", "mealie", "mealie.db")); err == nil {
+			t.Errorf("%q: apps' data was written", c.given)
+		}
+	}
+}

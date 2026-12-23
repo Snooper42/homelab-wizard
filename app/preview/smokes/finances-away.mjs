@@ -16,7 +16,9 @@ const back = (page) => page.evaluate(() => { window.__MOCK.unreachable = false; 
 const there = (page, who) => page.evaluate((w) => (window.__MOCK.ledger?.transactions || []).filter((t) => t.payee === w).length, who);
 const none = (page) => page.waitForSelector(card, { state: 'detached', timeout: 8000 });
 const again = async (page, next) => {
-  await page.evaluate((n) => sessionStorage.setItem('mock.next', JSON.stringify(n)), next);
+  // What the page kept, carried over the reload: on a busy machine Chromium can lose what was written just before one.
+  await page.addInitScript(() => { for (const [k, v] of JSON.parse(sessionStorage.getItem('smoke.kept') || '[]')) if (localStorage.getItem(k) === null) localStorage.setItem(k, v); sessionStorage.removeItem('smoke.kept'); });
+  await page.evaluate((n) => { sessionStorage.setItem('smoke.kept', JSON.stringify(Object.entries(localStorage))); sessionStorage.setItem('mock.next', JSON.stringify(n)); }, next);
   await page.reload();
   await page.evaluate((c) => document.documentElement.classList.add('preview', ...c), phone);
   await page.click('nav button[data-screen="finances"]');

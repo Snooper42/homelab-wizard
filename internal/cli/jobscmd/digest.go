@@ -63,7 +63,7 @@ func (h *Cmd) SendWeekly(ctx context.Context) {
 		_ = json.Unmarshal(data, &state)
 	}
 	if !digest.Due(time.Now(), state.LastSent) || h.EnvMap()["NTFY_PUBLISH_TOKEN"] == "" && !h.Pushes() {
-		return // not Sunday, sent already, or alerts not set up yet
+		return // sent since Sunday, or alerts not set up yet
 	}
 	title, body, _ := h.weekly(ctx)
 	h.UI.Info("sending the weekly summary: %s", title)

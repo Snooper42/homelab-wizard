@@ -1,7 +1,7 @@
-/* Backups (UI PR 4): with nothing skipped, the three cards share one row; Each app's columns named, its rows opening
+/* Backups (UI PR 4): the three cards share one row; Each app's columns named, its rows opening
    the app's page; what no backup copies folded under it. */
-#backupTiles:not(:has(> .bkneeds)) > .bkcard.bklast { flex-basis:300px; }
-#backupTiles:not(:has(> .bkneeds)) > .bkcard:not(.bklast) { flex-basis:170px; }
+#backupTiles > .bkcard.bklast { flex-basis:300px; }
+#backupTiles > .bkcard:not(.bklast) { flex-basis:170px; }
 table.copies tr.colhead th { font-size:11px; font-weight:600; color:var(--muted); text-align:left; padding:2px 8px 6px; border:0; background:none; white-space:nowrap; }
 table.copies tr.colhead th.name { padding-left:32px; }
 table.copies tr.colhead th:is(.size, .kept, .nights) { text-align:right; }

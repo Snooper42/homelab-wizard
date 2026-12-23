@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -91,6 +92,15 @@ func FakeDockerMain(d string, args []string) int {
 		_ = os.Remove(p)
 		_ = os.MkdirAll(filepath.Join(p, "in-the-way"), 0o755)
 	}
+	// FAKE_ON_STOP=src>dst: a stop keeps src as it is then in dst, as what
+	// this machine would find if it went down there.
+	if hook := os.Getenv("FAKE_ON_STOP"); hook != "" && slices.Contains(args, "stop") {
+		if src, dst, ok := strings.Cut(hook, ">"); ok {
+			if data, err := os.ReadFile(src); err == nil {
+				_ = os.WriteFile(dst, data, 0o600)
+			}
+		}
+	}
 	// FAKE_ON_RESTART=src>dst: a restart copies src over dst, as another
 	// process saving a record while this one restarts an app.
 	if hook := os.Getenv("FAKE_ON_RESTART"); hook != "" && has(" restart ") {
@@ -132,6 +142,10 @@ func FakeDockerMain(d string, args []string) int {
 			fmt.Fprintln(os.Stderr, "docker: error pulling image configuration: download failed after attempts=1: "+busy)
 			return 125
 		}
+	}
+	// A file named frozen: open, and never answering the commands in it.
+	if data, err := os.ReadFile(filepath.Join(d, "frozen")); err == nil && slices.Contains(strings.Fields(string(data)), arg(0)) {
+		time.Sleep(time.Minute)
 	}
 	switch arg(0) {
 	case "info":

@@ -136,7 +136,7 @@ export const homeAnalyticsSmokes = [
     // owner, Dec 4).
     await page.waitForSelector(homeRows, { timeout: 8000 });
     const rows = await page.$$eval('#statusPanelCard .ovrow', (rs) => rs.filter((r) => r.checkVisibility()).map((r) => {
-      const name = r.querySelector('.ovname strong').getBoundingClientRect(), pill = r.querySelector('.pill').getBoundingClientRect(), row = r.getBoundingClientRect();
+      const name = r.querySelector('.ovname strong').getBoundingClientRect(), pill = r.querySelector('.pill, .ovrun').getBoundingClientRect(), row = r.getBoundingClientRect();
       return { row: r.textContent.trim().slice(0, 24), oneLine: name.height < 26, pillIn: pill.right <= row.right + 1 && pill.top >= row.top - 1 };
     }));
     const bad = rows.filter((r) => !r.oneLine || !r.pillIn);

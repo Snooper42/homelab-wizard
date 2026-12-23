@@ -380,21 +380,52 @@ export const homeOverviewSmokes = [
     await page.waitForSelector('#statusPart .cattile:has(.catname:text-is("Navidrome")) .catline:has-text("Paused on battery")');
   } },
   // The Apps card (the owner's web-wide pictures, Nov 25; never "needs you"): one app stopped is named with what
-  // happened, with Start, Logs and its page; two or more, Start all and See them; all well, how many run and the week.
-  { name: 'Status: the Apps card names the app that stopped, with Start, Logs and its page', screen: 'status', mock: (() => { const m = stoppedByItself(); m.status.apps = m.status.apps.map((a) => (a.id === 'vikunja' ? { ...a, state: 'running', health: 'healthy' } : a)); return m; })(), run: async (page) => {
+  // happened, with Start; two or more, Start all; all well, how many run and the week.
+  { name: 'Status: the Apps card names the app that stopped, with Start, on the one line the other cards have', screen: 'status', mock: (() => { const m = stoppedByItself(); m.status.apps = m.status.apps.map((a) => (a.id === 'vikunja' ? { ...a, state: 'running', health: 'healthy' } : a)); return m; })(), run: async (page) => {
     const card = '#statusApps';
     await page.waitForSelector(`${card} .antfig.warn`, { timeout: 5000 });
-    await page.waitForSelector(`${card} .antline:has-text("Mealie stopped at 3:12 AM: it ran out of memory")`);
-    if (/needs? you/i.test(await page.textContent(card))) throw new Error('the card says needs you');
-    await page.click(`${card} button:has-text("Start")`);
+    const name = page.locator(`${card} .antname:text-is("Mealie stopped")`);
+    await name.waitFor({ timeout: 5000 });
+    // When and why are on hover (they ran over three lines), and on its page.
+    if (!/Stopped at 3:12 AM: it ran out of memory/.test(await name.getAttribute('title') || '')) throw new Error('the hover: ' + await name.getAttribute('title'));
+    if (/needs? you|ran out of memory/i.test(await page.textContent(card))) throw new Error('the card says more than its name and state');
+    // Start is on that line, so the three cards are level (the owner, Dec 21: one line each); no row of buttons under it.
+    if (await page.locator(`${card} :is(.antfoot, .ovacts), ${card} button:has-text("Logs")`).count()) throw new Error('the row of buttons is still there');
+    const cards = await page.$$eval('#tiles > .ovcard', (cs) => cs.map((c) => { const l = c.querySelector('.antline').getBoundingClientRect(), r = c.getBoundingClientRect(); return { h: Math.round(r.height), under: Math.round(r.bottom - l.bottom) }; }));
+    if (cards.some((c) => c.h !== cards[0].h || c.under > 24)) throw new Error('empty room under a card’s line: ' + JSON.stringify(cards));
+    await page.click(`${card} button:text-is("Start")`);
     await page.waitForFunction(() => window.__MOCK.calls.AppAction >= 1, null, { timeout: 5000 });
-    await page.click(`${card} button:has-text("Logs")`);
-    await page.waitForSelector('#app.active #appLog', { timeout: 5000 });
+    if (!(await page.isVisible('#status.active #tiles'))) throw new Error('Start left the page');
+    await name.click();
+    await page.waitForSelector('#app.active h1:has-text("Mealie")', { timeout: 5000 });
   } },
-  { name: 'Status: the Apps card with two stopped offers Start all and See them', screen: 'status', mock: stoppedByItself(), run: async (page) => {
-    await page.waitForSelector('#statusApps .antline:has-text("Mealie, Vikunja stopped")', { timeout: 5000 });
-    // See them: All apps, where every app is.
-    await page.click('#statusApps button:has-text("See them")');
+  // Each card opens what it's about wherever it is clicked, with a › saying so, as the rows below; This Mac had no way in.
+  ...[['statusApps', "#statusPart .catpage h1:text-is('All apps')"], ['statusBackups', '#backups.active'], ['statusMac', '#settings.active #storageDisks']].map(([id, there]) => ({
+    name: `Home: a click anywhere on the ${id.slice(6)} card opens its page`, screen: 'status', mock: { statusOpen: '' }, run: async (page) => {
+      const card = page.locator('#' + id);
+      await card.locator('.anthead > .icon').waitFor({ timeout: 5000 });
+      const b = await card.boundingBox();
+      await page.mouse.click(b.x + b.width - 30, b.y + b.height - 12);
+      await page.waitForSelector(there, { state: 'visible', timeout: 5000 });
+    } })),
+  // Quiet while all is well: a dot and the count; only trouble has a coloured pill. No line under the last row.
+  { name: 'Home: healthy categories are quiet, only trouble is in colour, and the last row has no line', screen: 'status', mock: { statusOpen: '' }, run: async (page) => {
+    await page.waitForSelector('#statusPanelCard .ovrun', { timeout: 5000 });
+    if (await page.locator('#statusPanelCard .pill.ok').count()) throw new Error('green pills are still there');
+    const amber = await page.$$eval('#statusPanelCard .pill.warn:not(.ovfix)', (ps) => ps.length);
+    if (amber !== 1) throw new Error(`${amber} amber pills for one stopped app`);
+    for (const width of [1280, 1000]) {
+      await page.setViewportSize({ width, height: 800 });
+      const lines = await page.evaluate(() => { const card = document.getElementById('statusPanelCard').getBoundingClientRect(); return [...document.querySelectorAll('#statusPanelCard .ovrows > li')].filter((l) => parseFloat(getComputedStyle(l).borderBottomWidth) && card.bottom - l.getBoundingClientRect().bottom < 20).length; });
+      if (lines) throw new Error(`a line under the last row at ${width}`);
+    }
+  } },
+  { name: 'Status: the Apps card with two stopped offers Start all, and opens them all', screen: 'status', mock: stoppedByItself(), run: async (page) => {
+    const line = page.locator('#statusApps .antname:text-is("2 need a look")');
+    await line.waitFor({ timeout: 5000 });
+    if ((await line.getAttribute('title')) !== 'Mealie, Vikunja stopped') throw new Error('the hover: ' + await line.getAttribute('title'));
+    // All apps, where every app is.
+    await line.click();
     await page.waitForSelector('#statusPart .catpage h1:text-is("All apps")', { timeout: 5000 });
     await page.waitForSelector('#statusPart .cattile:has(.catname:text-is("Vikunja"))', { state: 'visible', timeout: 5000 });
     await toStatusPart(page, 'overview');
@@ -453,7 +484,10 @@ export const homeOverviewSmokes = [
     if (bad.length) throw new Error(bad.join('; '));
   } })),
   { name: 'A running app that does not answer needs a look', screen: 'status', mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'vikunja' ? { ...a, notAnswering: 'HTTP 502' } : a)) } }, run: async (page) => {
-    await page.waitForSelector('#statusApps .antline:has-text("Vikunja"):has-text("not answering")', { timeout: 5000 });
+    // With Mealie stopped beside it, the card counts them on its one line and names both on hover.
+    const said = page.locator('#statusApps .antname:text-is("2 need a look")');
+    await said.waitFor({ timeout: 5000 });
+    if (!/Vikunja not answering/.test(await said.getAttribute('title'))) throw new Error('the card’s hover: ' + await said.getAttribute('title'));
     await page.waitForSelector('#fixIt:not([hidden])');
     // Its category says the same of it: it runs, so it never "stopped" (Mealie, beside it, did).
     const line = await page.textContent('.ovrow[data-key="household"] .ovname .muted');
@@ -487,8 +521,10 @@ export const homeOverviewSmokes = [
     if (await page.$('#overnightLine, .overnight')) throw new Error('an Overnight line');
   } },
   { name: 'A crash loop shows first, in red', screen: 'status', mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'navidrome' ? { ...a, health: 'restarting', restarts: 7 } : a)) } }, run: async (page) => {
-    // The Apps card names it first; Media's row on the overview is amber, with its fix; its tile says it's restarting, in red.
-    await page.waitForSelector('#tiles:has-text("Navidrome")', { timeout: 5000 });
+    // The Apps card names it first, on hover; Media's row on the overview is amber, with its fix; its tile says it's restarting, in red.
+    const said = page.locator('#statusApps .antname:text-is("2 need a look")');
+    await said.waitFor({ timeout: 5000 });
+    if (!/^Navidrome /.test(await said.getAttribute('title'))) throw new Error('the card’s hover: ' + await said.getAttribute('title'));
     await page.waitForSelector('#statusPanel .ovli:has(.ovrow[data-key="media"]) .ovfix', { timeout: 3000 });
     await findApp(page, '');
     await page.waitForSelector('#statusPart .cattile:has(.catname:text-is("Navidrome")) .catline.bad:has-text("Restarting")', { timeout: 3000 });

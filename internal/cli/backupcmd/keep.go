@@ -19,6 +19,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
+	"github.com/Snooper42/homelab-wizard/internal/stopped"
 	"github.com/Snooper42/homelab-wizard/internal/updates"
 )
 
@@ -142,6 +143,9 @@ func (h *Cmd) CopyBeforeUpdate(ctx context.Context, client *docker.Client, a *ca
 		}
 		sizes[i] = n
 	}
+	if err := stopped.NoteForAJob(stopped.Path(h.Root), time.Now(), a.ID); err != nil {
+		return cp, err
+	}
 	if err := client.Compose(ctx, h.Project(a.File), a.Profiles, "stop", a.ID); err != nil {
 		return cp, err
 	}
@@ -223,6 +227,14 @@ func (h *Cmd) CopySaid(cp backup.UpdateCopy) string {
 	return s
 }
 
+// jobDone notes that apps stopped for a job (none named: all of them) run
+// again, or are to stay stopped.
+func (h *Cmd) jobDone(ids ...string) {
+	if err := stopped.JobDone(stopped.Path(h.Root), ids...); err != nil {
+		h.UI.Warn("could not keep which apps were stopped on purpose: %v", err)
+	}
+}
+
 // putBack restores a copy: it stops the app, sets today's data aside in
 // recovery-staging/rolled-back/<app>/<time>/ (the rollback never deletes
 // it), puts each folder and volume back from the copy, and loads its
@@ -242,6 +254,9 @@ func (h *Cmd) putBack(ctx context.Context, client *docker.Client, a *catalog.App
 		}
 		aside = fmt.Sprintf("%s-%d", base, n)
 	}
+	if err := stopped.NoteForAJob(stopped.Path(h.Root), time.Now(), a.ID); err != nil {
+		return "", err
+	}
 	if err := client.Compose(ctx, h.Project(a.File), a.Profiles, "stop", a.ID); err != nil {
 		return "", err
 	}
@@ -251,7 +266,11 @@ func (h *Cmd) putBack(ctx context.Context, client *docker.Client, a *catalog.App
 		}
 	}
 	// From here on, what fails has changed the app's data: the caller must
-	// not start it on what is half put back (errPartlyPutBack).
+	// not start it on what is half put back (errPartlyPutBack), and nor may
+	// the awake job, should this end here.
+	if err := stopped.JobDone(stopped.Path(h.Root), a.ID); err != nil {
+		return aside, fmt.Errorf("so nothing was put back: %w", err)
+	}
 	for _, m := range cp.Mounts {
 		if err := loadVolume(ctx, client, m.Source, filepath.Join(cp.Dir, m.Archive)); err != nil {
 			return aside, partly(fmt.Errorf("putting back %s (today's is in %s): %w", m.Source, h.Rel(aside), err))
@@ -331,6 +350,8 @@ func (h *Cmd) CopyUpdating(ctx context.Context, client *docker.Client, ids []str
 			// An interrupted update too: the copy had stopped it.
 			if serr := client.Compose(context.WithoutCancel(ctx), h.Project(a.File), a.Profiles, "start", a.ID); serr != nil {
 				h.UI.Warn("%s: starting it again failed too: %v", a.Name(), serr)
+			} else {
+				h.jobDone(a.ID)
 			}
 			_ = os.RemoveAll(cp.Dir)
 			notCopied = append(notCopied, id)

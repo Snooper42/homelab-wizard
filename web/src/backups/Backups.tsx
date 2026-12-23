@@ -137,12 +137,11 @@ const drivesOf = (copies: backup.Copy[]) => [...new Set(copies.map((c) => driveN
 
 export interface BackupTilesProps {
   o: backup.Overview; os: string; test?: () => void;
-  /** Each app's state by its ID (Status'), to say why a copy is stale and offer Start. */
+  /** Each app's state by its ID (Status'), to name what no backup copies. */
   apps?: Record<string, api.AppStatus>;
-  start?: (a: api.AppStatus) => void;
 }
 
-export function BackupTiles({ o, os, test, apps, start }: BackupTilesProps) {
+export function BackupTiles({ o, os, test, apps }: BackupTilesProps) {
   const copies = sortedCopies(o);
   const fresh = copies.filter((c) => c.state === 'fresh');
   const stale = copies.filter((c) => c.state === 'stale');
@@ -152,9 +151,8 @@ export function BackupTiles({ o, os, test, apps, start }: BackupTilesProps) {
   const run = lastRunWords(o.lastRun);
   const lastNight = run.title === 'Last night' && !never(o.lastRun);
   // Every copy that isn't in last night's count as copied (the owner, Dec 18: "17 of 18 copied" beside "Every copy is
-  // up to date"): skipped, waiting for a drive, or not copied yet (an app added since), each named in Skipped.
+  // up to date"): skipped, waiting for a drive, or not copied yet (an app added since), each group first in Each app.
   const none = copies.filter((c) => c.state === 'none');
-  const needs = [...stale, ...paused, ...none];
   const missed = [...stale, ...none];
   return (
     <>
@@ -166,27 +164,12 @@ export function BackupTiles({ o, os, test, apps, start }: BackupTilesProps) {
           chip={missed.length ? <span class="bkskipped">{missed.length === 1 ? `${missed[0].name} ${missed[0].state === 'none' ? 'not copied yet' : 'skipped'}` : `${missed.length} not copied`}</span> : undefined} />
         {!!o.nights?.length && <Nights nights={o.nights} name={(id) => copies.find((c) => c.app === id)?.name || apps?.[id]?.name || id} />}
         {!copies.length && <p class="bksub">None yet</p>}
-        {/* The apps waiting for a drive aren't in the count above: said here, so it and Skipped's below add up (Home audit B2). */}
-        {!!paused.length && <p class="bksub bkwaiting">{paused.length === 1 ? `${paused[0].name} waits` : `${paused.length} wait`} for {drivesOf(paused)}</p>}
         <dl class="bkfacts">
           <div><dt>Next</dt><dd>Tonight, {clockText(new Date(new Date().setHours(3, 30, 0, 0)))}</dd></div>
           <div><dt>{lastNight ? "Last night's size" : 'Its size'}</dt><dd>{size ? bytes(size) : '—'}</dd></div>
           <div><dt>Kept</dt><dd>{kept ? `${kept} ${kept === 1 ? 'night' : 'nights'}` : '—'}</dd></div>
         </dl>
       </Card>
-      {/* Only when something wasn't copied: a card saying all is well only took the place of the others. */}
-      {!!needs.length && (
-        <Card kind="bkcard bkneeds" id="needsYou">
-          {/* Its count is the rows it lists, the paused ones waiting for a drive as well (it said 1 over three rows). */}
-          <CardHead title={<>Skipped<span class="bkcount">{needs.length}</span></>} />
-          <Rows kind="bkneedlist">{needs.map((c) => {
-            const a = c.app ? apps?.[c.app] : undefined;
-            return <Row key={c.id} lead={<AppMark id={c.app} name={c.name} icon="" small />} dot={c.state === 'stale' ? 'bad' : c.state === 'none' ? '' : 'warn'} title={c.name}
-              sub={c.state === 'paused' ? `Waiting for ${driveName(c.waitingFor || '')}` : c.state === 'none' ? 'Not copied yet · tonight' : staleWhy(c, apps) || `Last copied ${ago(c.newest)}`}
-              end={c.state === 'stale' && a && a.state !== 'running' && start ? <button type="button" class="small" onClick={() => start(a)}>Start</button> : undefined} />;
-          })}</Rows>
-        </Card>
-      )}
       <RestoreTile t={o.restoreTest || ({} as backup.RestoreLog)} due={o.restoreDue} test={test} />
       <Card kind="bkcard" id="offsiteTile">
         <CardHead title="Off-site" />
@@ -209,17 +192,18 @@ export function leftOut(apps?: Record<string, api.AppStatus>): string {
 
 interface CopyGroup { key: string; label: string; tone: Tone; copies: backup.Copy[]; note: string }
 
-/** The copies in groups: stale, up to date, paused, not copied yet. */
+/** The copies in groups, what needs a look first: skipped, not copied yet, waiting for a drive (its label says which), then
+ * up to date. Each is said here alone: a Skipped card above listed the same apps again (the owner, Dec 23). */
 export function copyGroups(o: backup.Overview): CopyGroup[] {
   const copies = sortedCopies(o);
   const of = (state: string) => copies.filter((c) => c.state === state);
   const paused = of('paused'), none = of('none');
+  const names = (cs: backup.Copy[]) => cs.map((c) => c.name).join(', ');
   return [
-    { key: 'stale', label: 'Out of date', tone: 'bad' as Tone, copies: of('stale'), note: '' },
+    { key: 'stale', label: 'Skipped', tone: 'bad' as Tone, copies: of('stale'), note: '' },
+    { key: 'none', label: 'Not copied yet', tone: '' as Tone, copies: none, note: `${names(none)}, tonight` },
+    { key: 'paused', label: `Waiting for ${drivesOf(paused)}`, tone: '' as Tone, copies: paused, note: names(paused) },
     { key: 'fresh', label: 'Up to date', tone: 'ok' as Tone, copies: of('fresh'), note: '' },
-    { key: 'paused', label: 'Paused', tone: '' as Tone, copies: paused,
-      note: `${paused.map((c) => c.name).join(', ')} ${paused.length === 1 ? 'waits' : 'wait'} for ${drivesOf(paused)}` },
-    { key: 'none', label: 'Not copied yet', tone: '' as Tone, copies: none, note: `${none.map((c) => c.name).join(', ')}, tonight` },
   ].filter((g) => g.copies.length);
 }
 
@@ -269,8 +253,12 @@ function SortHead({ cls, label, by, sort, set, hidden }: { cls: string; label: s
   );
 }
 
+interface CopyRowsProps { o: backup.Overview; apps?: Record<string, api.AppStatus>; openApp?: (app: string) => void;
+  /** Starts the app a skipped copy waits for. */
+  start?: (a: api.AppStatus) => void }
+
 /** Each database copy or volume archive, in groups; stale and up to date open, the rest folded with their names. */
-export function CopyRows({ o, apps, openApp }: { o: backup.Overview; apps?: Record<string, api.AppStatus>; openApp?: (app: string) => void }) {
+export function CopyRows({ o, apps, openApp, start }: CopyRowsProps) {
   const [picked, setPicked] = useState<Record<string, boolean>>({});
   const [sort, setSort] = useState<CopySort>(null);
   const groups = copyGroups(o);
@@ -279,6 +267,7 @@ export function CopyRows({ o, apps, openApp }: { o: backup.Overview; apps?: Reco
   if (!groups.length) return <tr><td colSpan={cols} class="muted">No installed app has a database to dump yet.</td></tr>;
   // An app's row opens its page, where its backup and Restore are (not a database or volume of no app's own).
   const opens = (c: backup.Copy) => !!(openApp && c.app && apps?.[c.app] && apps[c.app].state !== 'missing');
+  const startable = (c: backup.Copy) => !!(start && c.app && apps?.[c.app] && apps[c.app].state === 'stopped');
   return (
     <>
       {/* Its columns named; twice, for the two columns of rows a wide window has (one hidden otherwise). */}
@@ -299,8 +288,9 @@ export function CopyRows({ o, apps, openApp }: { o: backup.Overview; apps?: Reco
             </th>
           </tr>,
           ...(open ? sortCopies(g.copies, sort).map((c) => (
-            <tr key={c.id} class={'copy ' + c.state + (c.shrank ? ' shrank' : '') + (opens(c) ? ' opens' : '')} onClick={opens(c) ? () => openApp!(c.app!) : undefined}>
-              <td class="name">{c.shrank && <span class="dot bad" title="Under half the night before's" />}<AppMark id={c.app} name={c.name} icon="" small />{c.name}
+            <tr key={c.id} class={'copy ' + c.state + (c.shrank ? ' shrank' : '') + (opens(c) ? ' opens' : '')} onClick={opens(c) ? () => openApp!(apps![c.app!].id) : undefined}>
+              <td class="name"><span class="copywho">{c.shrank && <span class="dot bad" title="Under half the night before's" />}<AppMark id={c.app} name={c.name} icon="" small /><span class="copyname">{c.name}</span>
+                {c.state === 'stale' && startable(c) && <button type="button" class="small change" aria-label={`Start ${c.name}`} onClick={(e) => { e.stopPropagation(); start!(apps![c.app!]); }}>Start</button>}</span>
                 {c.shrank && <span class="note bad">Under half the night before's {bytes(c.before || 0)}</span>}
                 {c.state === 'stale' && staleWhy(c, apps) && <span class="note muted">{staleWhy(c, apps)}</span>}
               </td>
@@ -308,11 +298,11 @@ export function CopyRows({ o, apps, openApp }: { o: backup.Overview; apps?: Reco
               <td class="size muted" title={c.before ? `The night before: ${bytes(c.before)}` : undefined}>
                 {bytes(c.size)}{!c.shrank && changed(c) && <span class="was"> (was {bytes(c.before || 0)})</span>}
               </td>
-              <td class="kept muted">{c.count ? `${c.count} kept` : '—'}</td>
+              <td class="kept muted">{c.count ? <>{c.count}<span class="keptword"> kept</span></> : '—'}</td>
               {!!nights.length && <td class="nights" aria-label={`The last ${Math.min(7, nights.length)} nights`}>
                 {appNights(nights, c.app || c.id).map((n) => <span key={n.date} class={'dot ' + resultTone(n.result)} title={`${nightDate(n.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}: ${n.result || 'not copied yet'}`} />)}
               </td>}
-              <td class="go">{opens(c) && <button type="button" class="iconbtn" aria-label={`Open ${c.name}`} onClick={(e) => { e.stopPropagation(); openApp!(c.app!); }}>›</button>}</td>
+              <td class="go">{opens(c) && <button type="button" class="iconbtn" aria-label={`Open ${c.name}`} onClick={(e) => { e.stopPropagation(); openApp!(apps![c.app!].id); }}>›</button>}</td>
             </tr>
           )) : []),
         ];
@@ -418,7 +408,7 @@ export function KopiaLine({ k, test }: { k: backup.Engine; test: () => void }) {
 
 export const mountKopia = (el: Element, props: { k: backup.Engine; test: () => void } | null) => render(props && <KopiaLine {...props} />, el);
 export const mountBackupTiles = (el: Element, props: BackupTilesProps) => render(<BackupTiles {...props} />, el);
-export const mountCopyRows = (el: Element, props: { o: backup.Overview; apps?: Record<string, api.AppStatus>; openApp?: (app: string) => void } | null) => render(props && <CopyRows {...props} />, el);
+export const mountCopyRows = (el: Element, props: CopyRowsProps | null) => render(props && <CopyRows {...props} />, el);
 export const mountVault = (el: Element, props: { o: backup.Overview }) => render(<Vault {...props} />, el);
 export const mountJobs = (el: Element, props: JobsProps) => render(<Jobs {...props} />, el);
 

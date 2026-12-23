@@ -20,7 +20,7 @@ export const homeChecksSmokes = [
   { name: 'Home says a disk is getting full in yellow, in a few words', screen: 'status', mock: { host: { ...host, disks: fillingDisks } }, run: async (page) => {
     await toStatusPart(page, 'overview');
     await page.waitForSelector('#statusMac .antfig.warn', { timeout: 5000 });
-    const own = page.locator('#statusMac .diskfull.warn:text-is("Getting full")'), drive = page.locator('#statusMac .diskfull.warn:text-is("Hobbies getting full")');
+    const own = page.locator('#statusMac .diskfull.warn:text-is("Getting full")'), drive = page.locator('#statusMac .diskfull.warn:text-is("Hobbies too")');
     await drive.waitFor({ timeout: 5000 });
     if ((await own.count()) !== 1) throw new Error("this Mac's own disk isn't said");
     if ((await drive.getAttribute('title')) !== '97 GB free of 931 GB (10%). Grew this week: TV +12 GB, Music +3.0 GB') throw new Error('on hover: ' + (await drive.getAttribute('title')));
@@ -34,10 +34,10 @@ export const homeChecksSmokes = [
     await page.clock.install();
     await page.reload();
     await toStatusPart(page, 'overview');
-    await page.waitForSelector('#statusMac .diskfull:text-is("Hobbies getting full")', { timeout: 5000 });
+    await page.waitForSelector('#statusMac .diskfull:text-is("Hobbies too")', { timeout: 5000 });
     await page.evaluate((disks) => { window.__MOCK.host = { ...window.__MOCK.host, disks }; }, [fillingDisks[0], { ...fillingDisks[1], space: '300 GB free of 931 GB (32%)', free: 300e9, filling: false, grew: '' }]);
     await page.clock.runFor(6 * 60000);
-    await page.waitForSelector('#statusMac .diskfull:text-is("Hobbies getting full")', { state: 'detached', timeout: 5000 });
+    await page.waitForSelector('#statusMac .diskfull:has-text("Hobbies")', { state: 'detached', timeout: 5000 });
     if (!(await page.locator('#statusMac .diskfull:text-is("Getting full")').count())) throw new Error("this Mac's disk, still at 10%, lost its words");
   } },
   // Room on every disk, or the heads-up switched off (Settings › Storage, 0): no yellow, and none of its words.

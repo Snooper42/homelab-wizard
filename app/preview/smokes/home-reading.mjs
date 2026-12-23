@@ -205,6 +205,14 @@ export const homeReadingSmokes = [
     await page.waitForSelector('#statusNote .notice .bad:has-text("start it in Terminal: open -a OrbStack")', { timeout: 5000 });
     if (await page.isDisabled('#statusNote .notice button')) throw new Error('Start stayed busy after it failed');
   } },
+  // Open and never answering: Start would do nothing, so the note says what does.
+  { name: 'With the runtime frozen, Home says to quit it, with no Start', screen: 'status', mock: { statusError: "OrbStack doesn't answer: quit it and open it again" }, run: async (page) => {
+    await page.waitForSelector('#statusNote .notice strong:text-is("OrbStack isn’t responding")', { timeout: 5000 });
+    const said = await page.textContent('#statusNote .notice');
+    if (!said.includes('Quit it and open it again.')) throw new Error(`no word on what to do: ${said}`);
+    if (/until it starts|not running|isn’t running/.test(said)) throw new Error(`said to be stopped: ${said}`);
+    if (await page.isVisible('#statusNote .notice button')) throw new Error('a Start that does nothing');
+  } },
   { name: 'With the runtime down, Status says so, then shows the apps once it answers', screen: 'status', mock: { statusError: 'the container runtime is not running' }, run: async (page) => {
     // Named for this machine's runtime (OrbStack in the preview), with Start beside it (the owner, Nov 28).
     await page.waitForSelector('#statusNote .notice strong:has-text("OrbStack isn’t running")', { timeout: 5000 });

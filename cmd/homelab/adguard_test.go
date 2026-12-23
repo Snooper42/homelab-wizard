@@ -61,6 +61,45 @@ func TestAdGuardSetupAnswersTheWizard(t *testing.T) {
 	}
 }
 
+// The login is in .env before AdGuard Home is given it, so a setup cut short leaves none that nobody knows; and one
+// AdGuard refused is given again, the same.
+func TestAdGuardSetupKeepsTheLoginFirst(t *testing.T) {
+	clitest.FakeDocker(t, []docker.FakeContainer{
+		{Name: "adguard-home", Image: "adguard/adguardhome:latest", Running: true, Project: "homelab_network", Service: "adguard-home"},
+	})
+	var envPath string
+	var given, kept []string
+	setupSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/control/install/configure" {
+			return
+		}
+		var body struct{ Password string }
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		env, _ := envfile.Load(envPath)
+		v, _ := env.Get("ADGUARD_PASSWORD")
+		given, kept = append(given, body.Password), append(kept, v)
+		w.WriteHeader(500)
+	}))
+	defer setupSrv.Close()
+	u, _ := url.Parse(setupSrv.URL)
+	root, _ := clitest.RepoCopy(t, "HOMELAB_DOMAIN=", "ADGUARD_SETUP_PORT="+u.Port(), "ADGUARD_PASSWORD=")
+	envPath = filepath.Join(root, ".env")
+	for range 2 {
+		out, code := homelabCmd(t, root, "", "adguard", "setup")
+		if code == 0 || !strings.Contains(out, "500") {
+			t.Fatalf("a refused setup (exit %d):\n%s", code, out)
+		}
+	}
+	if len(given) != 2 || given[0] == "" || given[0] != given[1] || kept[0] != given[0] {
+		t.Error("the login AdGuard was given was not in .env already, or changed the second time")
+	}
+	for _, p := range given {
+		if out, _ := homelabCmd(t, root, "", "adguard", "setup"); strings.Contains(out, p) {
+			t.Error("the password is in what the command says")
+		}
+	}
+}
+
 func TestAdGuardSetupWithoutAdGuard(t *testing.T) {
 	clitest.FakeDocker(t, nil)
 	root, _ := clitest.RepoCopy(t, "HOMELAB_DOMAIN=")

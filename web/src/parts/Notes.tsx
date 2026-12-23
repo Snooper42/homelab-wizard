@@ -11,6 +11,8 @@ export function StatusNote({ text, down, runtime, start }: { text: string; down?
   const [failed, setFailed] = useState('');
   if (!down) return <>{text}</>;
   const off = /not running/.test(down);
+  // Open and never answering: opening it again does nothing, so no Start.
+  const frozen = /doesn.t answer/.test(down);
   const name = runtime || 'The container runtime';
   const click = async () => {
     setBusy(true);
@@ -19,9 +21,9 @@ export function StatusNote({ text, down, runtime, start }: { text: string; down?
   };
   return (
     <Card kind="notice">
-      <strong>{off ? `${name} isn’t running` : 'Home can’t read the apps right now'}</strong>
-      {!(off && start) && <div class="muted">{down}</div>}
-      <div class="muted">Every app is paused until it starts.</div>
+      <strong>{off ? `${name} isn’t running` : frozen ? `${name} isn’t responding` : 'Home can’t read the apps right now'}</strong>
+      {!(off && start) && <div class="muted">{frozen ? 'Quit it and open it again.' : down}</div>}
+      {!frozen && <div class="muted">Every app is paused until it starts.</div>}
       {off && start && <div class="actions"><button type="button" class="primary small" disabled={busy} onClick={click}>{busy ? 'Starting…' : `Start ${runtime || 'it'}`}</button></div>}
       {failed && <div class="bad">{failed}</div>}
     </Card>

@@ -10,6 +10,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/cli/backupcmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
+	"github.com/Snooper42/homelab-wizard/internal/stopped"
 )
 
 // fakeSystemctl stands in for systemctl, so installing and removing the
@@ -69,6 +70,12 @@ func TestMoveOutAndIn(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(fresh, "data", "homelab-move-done.json")); err != nil {
 		t.Error("the move is not marked done")
 	}
+	// The old machine stays stopped, and the new one takes no job's note along.
+	for _, root := range []string{old, fresh} {
+		if r := stopped.Load(stopped.Path(root)); len(r) != 0 {
+			t.Errorf("%s: noted as stopped by a job: %+v", root, r)
+		}
+	}
 	if out, code := homelabCmd(t, fresh, "", "move", "in", bundle, "--apply"); code == 0 || !strings.Contains(out, "already has apps' data") {
 		t.Errorf("moving in twice (exit %d):\n%s", code, out)
 	}
@@ -92,7 +99,16 @@ func TestAMoveThatCannotPackStartsOnlyWhatRan(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(bundle, "in the way"), 0o755); err != nil {
 		t.Fatal(err)
 	}
+	seen := filepath.Join(t.TempDir(), "stopped.json")
+	t.Setenv("FAKE_ON_STOP", stopped.Path(old)+">"+seen)
 	out, code := homelabCmd(t, old, "", "move", "out", "--to", bundle, "--apply")
+	// What ran was noted as it stopped, for a machine that goes down while it packs.
+	if r := stopped.Load(seen); len(r) != 1 || r["ghostfolio-db"].Why != stopped.ForAJob {
+		t.Errorf("noted as they stopped: %+v", r)
+	}
+	if r := stopped.Load(stopped.Path(old)); len(r) != 0 {
+		t.Errorf("still noted once started again: %+v", r)
+	}
 	if code == 0 || !strings.Contains(out, "the apps are started again") {
 		t.Fatalf("exit %d:\n%s", code, out)
 	}

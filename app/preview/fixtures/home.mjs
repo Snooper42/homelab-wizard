@@ -134,14 +134,14 @@ const backups = {
     { id: 'mealie', app: 'mealie', name: 'Mealie', newest: hoursAgo(80), size: 640e3, count: 7, state: 'stale' },
     { id: 'komga', app: 'komga', name: 'Komga', newest: hoursAgo(13 * 24), size: 4.6e6, count: 7, state: 'paused', waitingFor: '/Volumes/Hobbies' },
     { id: 'kavita', app: 'kavita', name: 'Kavita', newest: hoursAgo(13 * 24), size: 1.2e6, count: 7, state: 'paused', waitingFor: '/Volumes/Hobbies' },
-    { id: 'moneymatter-attachments', app: 'moneymatter', name: 'MoneyMatter (attachments)', volume: true, newest: hoursAgo(7.5), size: 22e6, count: 7, state: 'fresh' },
+    { id: 'moneymatter-attachments', app: 'moneymatter-backend', name: 'MoneyMatter (attachments)', volume: true, newest: hoursAgo(7.5), size: 22e6, count: 7, state: 'fresh' },
   ],
   // The last fourteen nights (quality-loop Q4 (a)): every app copied, but Mealie stopped the last three (its copy is 3
   // days old) and Komga and Kavita out of them while they wait for the Hobbies drive.
   nights: Array.from({ length: 14 }, (_, k) => {
     const d = new Date(); d.setDate(d.getDate() - (13 - k));
     const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    return { date, apps: { ...Object.fromEntries(dumped.map(([id]) => [id, 'copied'])), mealie: k >= 11 ? 'stopped' : 'copied', moneymatter: 'copied' } };
+    return { date, apps: { ...Object.fromEntries(dumped.map(([id]) => [id, 'copied'])), mealie: k >= 11 ? 'stopped' : 'copied', 'moneymatter-backend': 'copied' } };
   }),
 };
 const duplicatiJobs = [

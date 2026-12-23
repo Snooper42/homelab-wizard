@@ -34,6 +34,11 @@ type Stop struct {
 // KeptRestarting is the watchdog's stop of an app in a crash loop.
 const KeptRestarting = "restarting"
 
+// ForAJob is a job's stop of an app for the moments it needs it still (the
+// copy before its update). The job starts it again itself; noted, one that
+// ended first (this machine restarted) doesn't leave the app down.
+const ForAJob = "job"
+
 // Record is every app stopped on purpose, by app ID.
 type Record map[string]Stop
 
@@ -92,6 +97,40 @@ func Update(path string, change func(Record) bool) error {
 		}
 		data, err := json.MarshalIndent(r, "", "  ")
 		return append(data, '\n'), err == nil
+	})
+}
+
+// NoteForAJob notes that a job is about to stop ids for a moment, due to start
+// again as soon as no job runs. One a person stopped stays theirs.
+func NoteForAJob(path string, now time.Time, ids ...string) error {
+	return Update(path, func(r Record) bool {
+		before := len(r)
+		for _, id := range ids {
+			if !r.Has(id) {
+				r[id] = Job(now)
+			}
+		}
+		return len(r) != before
+	})
+}
+
+// Job is a job's stop made now, due at once.
+func Job(now time.Time) Stop {
+	now = now.Truncate(time.Second)
+	return Stop{Since: now, Until: now, Why: ForAJob}
+}
+
+// JobDone takes that back: ids (none: every one a job stopped) run again, or
+// must not be started.
+func JobDone(path string, ids ...string) error {
+	return Update(path, func(r Record) bool {
+		before := len(r)
+		for id, s := range r {
+			if s.Why == ForAJob && (len(ids) == 0 || slices.Contains(ids, id)) {
+				delete(r, id)
+			}
+		}
+		return len(r) != before
 	})
 }
 

@@ -36,7 +36,8 @@ export function CategoryPanel({ rows, icons, open, fix, still }: PanelProps) {
             <span class="ovlogos" aria-hidden="true">{r.apps.slice(0, 3).map((a) => <AppMark key={a.id} id={a.id} name={a.name} icon={icons?.[a.id] || ''} small />)}
               {others.slice(0, Math.max(0, 3 - r.apps.length)).map((o) => <AppMark key={'other:' + o.name} id={imageApp(o.image)} name={capital(o.name)} icon="" small />)}</span>
             <span class="ovname"><strong>{r.label}</strong>{line && <span class="muted">{line}</span>}</span>
-            <span class={'pill ' + (warn ? 'warn' : 'ok')}>{!warn && <Icon name="check" />}<span>{running < total && warn ? `${running} of ${total}` : running}<span class="pillword"> running</span></span></span>
+            {/* Quiet while all is well (eight green pills said nothing): a small dot and the count; amber only for trouble. */}
+            <span class={warn ? 'pill warn' : 'ovrun'}>{!warn && <i class="dot ok" aria-hidden="true" />}<span>{running < total && warn ? `${running} of ${total}` : running}<span class="pillword"> running</span></span></span>
           </>;
           return (
             <li key={r.id} class="ovli">

@@ -5,6 +5,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/Snooper42/homelab-wizard/internal/docker"
 )
 
 func TestEveryProfileHasItsHints(t *testing.T) {
@@ -31,6 +33,12 @@ func TestUnreachable(t *testing.T) {
 	}
 	if got := For("darwin").Unreachable(refused); !strings.Contains(got, "is not running") {
 		t.Errorf("darwin has no access step: %s", got)
+	}
+	// Open but frozen is not "not running": opening it again alone doesn't help.
+	for goos, want := range map[string]string{"darwin": "OrbStack doesn't answer: quit it", "windows": "Docker Desktop doesn't answer: quit it", "linux": "systemctl restart docker"} {
+		if got := For(goos).Unreachable(docker.ErrFrozen); !strings.Contains(got, want) || strings.Contains(got, "not running") {
+			t.Errorf("%s, frozen: %s", goos, got)
+		}
 	}
 }
 

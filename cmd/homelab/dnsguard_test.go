@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/cli/domaincmd"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
@@ -19,6 +20,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/dnsguard"
 	"github.com/Snooper42/homelab-wizard/internal/health"
 	"github.com/Snooper42/homelab-wizard/internal/history"
+	"github.com/Snooper42/homelab-wizard/internal/stopped"
 	"github.com/Snooper42/homelab-wizard/internal/tailnet"
 )
 
@@ -458,6 +460,8 @@ func TestAdguardRestoreThatFailsStartsItAgain(t *testing.T) {
 	// its place: the write fails after the stop.
 	conf := dnsguard.ConfigFile(dir)
 	t.Setenv("FAKE_ON_STOP_BLOCK", conf)
+	seen := filepath.Join(t.TempDir(), "stopped.json")
+	t.Setenv("FAKE_ON_STOP", stopped.Path(root)+">"+seen)
 	out, code := homelabCmd(t, root, "", "adguard", "restore", "--apply")
 	if code == 0 || !strings.Contains(out, "putting back AdGuard Home's settings") {
 		t.Fatalf("a failed restore should say so (exit %d):\n%s", code, out)
@@ -465,5 +469,9 @@ func TestAdguardRestoreThatFailsStartsItAgain(t *testing.T) {
 	c := clitest.ReadCalls(t, calls)
 	if stop, start := strings.Index(c, "\nstop homelab_network-adguard-home-1"), strings.LastIndex(c, "\nstart homelab_network-adguard-home-1"); stop < 0 || start < stop {
 		t.Fatalf("AdGuard Home was left stopped:\n%s", c)
+	}
+	// Noted as it stopped: started again even if this machine went down there.
+	if r := stopped.Load(seen); r[cli.AdguardID].Why != stopped.ForAJob {
+		t.Errorf("not noted as it stopped: %+v", r)
 	}
 }

@@ -63,6 +63,8 @@ func TestALookIsOnlyALook(t *testing.T) {
 		{"music", "genres", nil, false},
 		{"music", "genres", []string{"--apply"}, true},
 		{"music", "genres", []string{"--app"}, true},
+		{"music", "explicit", nil, false},
+		{"music", "explicit", []string{"--apply"}, true},
 		{"inbox", "scan", nil, false},
 		{"inbox", "scan", []string{"--apply"}, true},
 	} {

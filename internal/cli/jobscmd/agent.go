@@ -161,15 +161,60 @@ func (a *agentRun) olderPlist() {
 
 // run runs homelab with args as its own process, into the job log name.
 func (a *agentRun) run(name string, args ...string) error {
+	return a.runIn(a.ctx, name, args...)
+}
+
+// watchdogLimit is far past any watchdog run, one that rolls an update back
+// included. The timetable waits for it, so one held for good (by a Docker that
+// stopped answering halfway) would be the last check, and the last backup.
+var watchdogLimit = time.Hour
+
+// runFor is run, stopped after limit: context.DeadlineExceeded then.
+func (a *agentRun) runFor(limit time.Duration, name string, args ...string) error {
+	ctx, cancel := context.WithTimeout(a.ctx, limit)
+	defer cancel()
+	err := a.runIn(ctx, name, args...)
+	if err != nil && a.ctx.Err() == nil && ctx.Err() != nil {
+		return ctx.Err()
+	}
+	return err
+}
+
+func (a *agentRun) runIn(ctx context.Context, name string, args ...string) error {
 	f, err := cli.OpenJobLog(a.h.LogsDir(), name, cli.JobLogLimit)
 	if err != nil {
 		return err
 	}
 	defer f.Close()
 	fmt.Fprintf(f, "\n== %s\n", time.Now().Format(time.RFC3339))
-	c := procattr.Hide(exec.CommandContext(a.ctx, a.self, args...))
+	c := procattr.Hide(exec.CommandContext(ctx, a.self, args...))
 	c.Dir, c.Stdout, c.Stderr = a.h.Root, f, f
 	return c.Run()
+}
+
+// watchAfter is how long a night's job may run before the watchdog runs beside
+// it: past what one takes, so one held by a Docker that stopped answering
+// halfway doesn't keep that from being said. The job itself is left to end:
+// stopped halfway, it could leave an app stopped.
+var watchAfter = 2 * time.Hour
+
+// runWatched is run for a night's job, which the timetable waits for.
+func (a *agentRun) runWatched(name string, args ...string) {
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		_ = a.run(name, args...)
+	}()
+	for wait := watchAfter; ; wait = min(WatchdogEvery, watchAfter) {
+		select {
+		case <-done:
+			return
+		case <-time.After(wait):
+			now := time.Now()
+			a.lastTick = now // held up here, not asleep
+			a.watch(now)
+		}
+	}
 }
 
 // always runs an always-on part: it comes back a minute after failing; one
@@ -327,7 +372,9 @@ func (a *agentRun) watch(now time.Time) {
 			a.h.UI.Warn("agent: AdGuard Home is not answering DNS: checking every app now")
 		}
 		a.lastWatch = now
-		_ = a.run("watchdog", "watchdog", "--quiet")
+		if errors.Is(a.runFor(watchdogLimit, "watchdog", "watchdog", "--quiet"), context.DeadlineExceeded) {
+			a.h.UI.Warn("agent: the watchdog took over %s, so it was stopped", watchdogLimit)
+		}
 	}
 	a.lastTick = now
 }
@@ -343,7 +390,7 @@ func (a *agentRun) nightly(now time.Time) {
 			return // the updates wait too: the copy of the data comes first
 		}
 		h.nightlyJob("backup", now)
-		_ = a.run("backup", "backup", "--apply")
+		a.runWatched("backup", "backup", "--apply")
 		if a.ctx.Err() != nil {
 			return
 		}
@@ -357,7 +404,7 @@ func (a *agentRun) nightly(now time.Time) {
 				return
 			}
 			h.nightlyJob("update", now)
-			_ = a.run("update", "update", "--all", "--nightly", "--apply")
+			a.runWatched("update", "update", "--all", "--nightly", "--apply")
 			if a.ctx.Err() != nil {
 				return
 			}

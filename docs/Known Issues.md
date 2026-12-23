@@ -70,8 +70,8 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0064 | Settings' sidebar corner, pinned search and Apps not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0067 | Update apps' rows not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0066 | Home's More… items doing nothing in the real Mac app | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0068 | Finances' eye on the web page: a bare *403 Forbidden* | Medium | MERGED |
-| ISSUE-0078 | Saving Finances through the proxy refused by CrowdSec (too_many_args) | High | MERGED |
+| ISSUE-0068 | Finances' eye on the web page: a bare *403 Forbidden* | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0078 | Saving Finances through the proxy refused by CrowdSec (too_many_args) | High | READY FOR MAC VERIFICATION |
 | ISSUE-0079 | Storage's split bar and Measure now not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0076 | Remove old containers' rows not yet seen against the real Mac's old containers | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0083 | Job panels opened onto a raw command log | Low | READY FOR MAC VERIFICATION |
@@ -89,10 +89,10 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0065 | Settings' General, This Mac, Appearance and the disk colours not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0057 | An app to add's new page not yet looked at in the real Mac app | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0059 | Free space with what macOS purges, and the Mac's memory in use, not yet read on the real Mac | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0061 | Library went black after a resize: what failed to draw not yet seen | Medium | MERGED |
+| ISSUE-0061 | Library went black after a resize: what failed to draw not yet seen | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0062 | Homelab Wizard's own memory: the smaller logos not yet measured on the real Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0056 | Setup's three stages and Worth doing not yet seen on the real Mac's steps | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | MERGED |
+| ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0084 | Library's Not set up, Folder not found, Hide and Games not yet seen against the real Mac's drive | Medium | MERGED |
 | ISSUE-0085 | Library Overview's covers not yet read from the real Mac's libraries | Low | MERGED |
 | ISSUE-0086 | Library's pages on one shell not yet seen in the real Mac app | Low | MERGED |
@@ -106,26 +106,28 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0095 | Library's one-line job cards and TV's counts not yet seen against the real Mac's TV library | Medium | MERGED |
 | ISSUE-0092 | Books' review line and table not yet seen with the real Mac's Calibre library | Medium | MERGED |
 | ISSUE-0094 | Update apps' shorter list not yet seen against the real Mac's apps; Calibre-Web, qBittorrent and Audiobookshelf staying behind not yet explained | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0113 | The app's own hover bubbles, in place of the system's that stayed on screen, not yet seen in the real Mac app | Low | MERGED |
+| ISSUE-0113 | The app's own hover bubbles, in place of the system's that stayed on screen, not yet seen in the real Mac app | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0096 | A long trackpad swipe back not yet tried on the real Mac's trackpad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0098 | Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0099 | The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0123 | An export without passwords, tokens and keys, not yet read over with the real apps' tables | Medium | MERGED |
-| ISSUE-0122 | A new Pocket ID's first account, and its way in with no passkey, not yet seen on the Mac | Medium | MERGED |
-| ISSUE-0121 | Watching a container that isn't the homelab's, not yet tried on the real ones | Low | MERGED |
-| ISSUE-0120 | The web page's own lock (Face ID), and its sidebar, calculator and shortcuts, not yet tried on a real iPad | Medium | MERGED |
-| ISSUE-0119 | Alerts from the web page itself, on an iPad, an iPhone and a browser, not yet received on a real one | Medium | MERGED |
-| ISSUE-0116 | Putting back AdGuard Home's settings, which never worked, not yet tried on the real Mac | Medium | MERGED |
-| ISSUE-0117 | A double-click along the top of the window, and the web page's sidebar on an iPad, not yet tried on the real ones | Low | MERGED |
-| ISSUE-0118 | Library, Update Apps, installs and Connect apps on the iPhone and iPad, not yet seen on a real one | Medium | MERGED |
+| ISSUE-0125 | Home's cards as links and Backups' one list of what was skipped, not yet seen with the real Mac's apps | Low | MERGED |
+| ISSUE-0124 | OrbStack stopped or stuck: the alert and the night's jobs, not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0123 | An export without passwords, tokens and keys, not yet read over with the real apps' tables | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0122 | A new Pocket ID's first account, and its way in with no passkey, not yet seen on the Mac | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0121 | Watching a container that isn't the homelab's, not yet tried on the real ones | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0120 | The web page's own lock (Face ID), and its sidebar, calculator and shortcuts, not yet tried on a real iPad | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0119 | Alerts from the web page itself, on an iPad, an iPhone and a browser, not yet received on a real one | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0116 | Putting back AdGuard Home's settings, which never worked, not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0117 | A double-click along the top of the window, and the web page's sidebar on an iPad, not yet tried on the real ones | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0118 | Library, Update Apps, installs and Connect apps on the iPhone and iPad, not yet seen on a real one | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0100 | TV's missing episodes, one row a show, not yet seen with the real Mac's Sonarr | Low | MERGED |
 | ISSUE-0108 | Settings › Devices, Setup and Backups › Skipped: a line a row, not yet seen on a real Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0109 | Calibre-Web Automated in Calibre-Web's place: the move, the ingest folder and Send to Kindle not yet run on a real Mac | High | READY FOR MAC VERIFICATION |
 | ISSUE-0107 | Jellyfin installing itself from the Welcome, and a new Mac set up from zero, not yet seen on a real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0106 | An app's Store page: the install over its header, and Install for an app that runs | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0111 | The iPhone app's Home cards and hidden amounts, level with the Mac's, not yet seen on the real iPhone | Low | MERGED |
-| ISSUE-0115 | Lidarr's albums through TorBox, as real songs, not yet tried on the real Mac | Low | MERGED |
-| ISSUE-0114 | Update apps' simple list, and Apply new settings' own sheet, not yet seen on the real Mac | Low | MERGED |
+| ISSUE-0111 | The iPhone app's Home cards and hidden amounts, level with the Mac's, not yet seen on the real iPhone | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0115 | Lidarr's albums through TorBox, as real songs, not yet tried on the real Mac | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0114 | Update apps' simple list, and Apply new settings' own sheet, not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0112 | Update apps and Fix it while they run and once done, and Fix it's disk row, not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0110 | The sidebar customized in place, and on the right, not yet tried in the real Mac app | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0105 | Update apps comparing each image with its registry not yet seen with the real Mac's apps | Medium | READY FOR MAC VERIFICATION |
@@ -138,8 +140,9 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 
 | ID | Title | Severity | Status |
 |---|---|---|---|
-| ISSUE-0300 | Best versions: requests, the library's links and dropped links, not yet run on the real homelab | Medium | MERGED |
-| ISSUE-0301 | A requested film came back as its trailer | Medium | MERGED |
+| ISSUE-0300 | Best versions: requests, the library's links and dropped links, not yet run on the real homelab | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0302 | Clean albums swapped for explicit ones, not yet run from the app on the real library | Medium | MERGED |
+| ISSUE-0301 | A requested film came back as its trailer | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0215 | Free software in Home › Subscriptions, not yet seen with the owner's own programs | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0216 | A book from Downloads added by Calibre-Web, not yet seen with the real one | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0217 | The calculator, not yet seen on the Mac | Low | READY FOR MAC VERIFICATION |
@@ -203,11 +206,24 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 
 ---
 
+## ISSUE-0302: Clean albums swapped for explicit ones, not yet run from the app on the real library
+
+Library › Music lists the albums named as the clean version, and swaps them for explicit ones from Soulseek. Proved with real MP3 and M4A files and a stand-in for slskd, not yet with the real slskd and library.
+
+**On the Mac**, with slskd running and signed in:
+
+1. Library › Music › *To do* › *Clean albums* › **Check**. It says how many; nothing changes.
+2. **Swap…** lists them. **Swap** again starts it; it can take up to two hours, and **Stop** keeps what is done.
+3. *Recently done* says *Clean albums swapped*. Play a swapped album: the words are there, and its name, order and cover are as before.
+4. **Undo** on that line puts the clean songs back (only if you want to try it: the next swap downloads them again).
+
+Receipt: `ISSUE-0302: ___ clean, ___ swapped, plays explicit yes/no, names and cover right yes/no`
+
 ## ISSUE-0300: Best versions: requests, the library's links and dropped links, not yet run on the real homelab
 
 `homelab links best` (Library › Movies or TV › *Best versions*), off until turned on. Every minute it looks for what Seerr sent, and takes the best version TorBox has ready, sent through Decypharr only, so nothing big lands on the drive. After that it goes through the links the library has, and replaces any TorBox dropped. An episode a release numbers differently is filed by its title. Filing was tried with a real Sonarr; TorBox, Seerr, Decypharr and Infuse only as fakes.
 
-**On the Mac**, once a release has it. The standalone script must not run beside it: turn it off first (`python3 ~/Downloads/media-fix.py --background off`).
+**On the Mac**, on 0.70.0 or newer. The standalone script must not run beside it: turn it off first (`python3 ~/Downloads/media-fix.py --background off`).
 
 1. Library › Movies › *Best versions* › **Turn on…** › **Turn on**. The line says *On*, or how many it's looking for.
 2. Ask for a film in Seerr that has been out on disc for a while. Within a few minutes the sheet has it under *On the way*, then *Arrived* with its quality (*4K Remux*).
@@ -221,7 +237,7 @@ Receipt: `ISSUE-0300: film after ___ minutes as ___, plays whole yes/no, season 
 
 The owner asked for a film and Infuse played a clip. The release had the film's extras beside it, and Radarr was told to file the whole folder, so each video was filed as the film in turn and the last one stayed. `homelab links file` now reads how long each link is and gives Radarr only the one as long as the film (`internal/wiring/decypharr_film.go`, `TestLinksFileTakesTheFilm`), with Best versions on or off.
 
-**On the Mac**, once a release has it: ask for a film in Seerr and play it in Infuse.
+**On the Mac**, on 0.70.0 or newer: ask for a film in Seerr and play it in Infuse.
 
 Receipt: `ISSUE-0301: ___ (film) plays whole yes/no`
 
@@ -960,25 +976,25 @@ The inbox took each folder directly in downloads for one download, the apps' own
 
 With *Lock with Face ID or Touch ID* on (Settings › Devices, on the web page), the homelab answers that device nothing until the passkey its browser keeps signs for it (`internal/companion/lock.go`), and asks again before a change. Proven: only that passkey, at that address, with the person verified, for a challenge just asked, opens it, and a copied token gets nothing (`lock_test.go`); the page against a real `homelab serve` with a browser's stand-in Face ID. Not proven: Safari's own Face ID and Touch ID, and Android's.
 
-**Verify on the iPad (MERGED; the steps come once a release has it):** open the homelab at its `https://` address, Settings › Devices, and turn on *Lock with Face ID or Touch ID*: it asks twice, once to make the passkey and once to try it. Close the page and open it again: *Homelab is locked*, then your Home. Leave it for over a minute and come back: it asks again. Restart an app more than five minutes later: it asks first. Then, at the foot of the sidebar, press the button at the right, drag a row, and press **Done**: the order stays after the page is opened again.
+**Verify on the iPad (READY FOR MAC VERIFICATION, from v0.70.2):** open the homelab at its `https://` address, Settings › Devices, and turn on *Lock with Face ID or Touch ID*: it asks twice, once to make the passkey and once to try it. Close the page and open it again: *Homelab is locked*, then your Home. Leave it for over a minute and come back: it asks again. Restart an app more than five minutes later: it asks first. Then, at the foot of the sidebar, press the button at the right, drag a row, and press **Done**: the order stays after the page is opened again.
 
 ## ISSUE-0119: Alerts from the web page itself, on an iPad, an iPhone and a browser, not yet received on a real one
 
 The homelab sends each alert to the browsers that asked for it (`internal/webpush`, `internal/cli/push.go`), beside ntfy. Proven: the encryption gives the standard's own example byte for byte (RFC 8291), who is told what, what is sent late, and the page's part against a stand-in for the browser's. Not proven: that Apple's, Google's and Mozilla's servers take it, and that a locked iPad shows it.
 
-**Verify on the iPad (MERGED; the steps come once a release has it):** open the homelab at its `https://` address in Safari, Share › *Add to Home Screen*, and open it from there. Settings › Alerts › *Notifications* on: the iPad asks once, then *Alerts are on* comes. Lock it, and on the Mac run `./homelab notify test`: the test alert shows on the locked screen, and a tap opens the homelab.
+**Verify on the iPad (READY FOR MAC VERIFICATION, from v0.70.2):** open the homelab at its `https://` address in Safari, Share › *Add to Home Screen*, and open it from there. Settings › Alerts › *Notifications* on: the iPad asks once, then *Alerts are on* comes. Lock it, and on the Mac run `./homelab notify test`: the test alert shows on the locked screen, and a tap opens the homelab.
 
 ## ISSUE-0116: Putting back AdGuard Home's settings, which never worked, not yet tried on the real Mac
 
 Found Dec 22 by making each command that stops something fail midway. `homelab adguard restore --apply` ran `docker run … stop <container>` in place of `docker stop <container>`, so it always failed before changing anything; its test looked for *stop* anywhere in the call. It now goes through `WhileStopped` (`internal/docker/exec.go`), which starts AdGuard Home again whatever happens (`internal/cli/domaincmd/dnsguard.go`, `TestAdguardRestoreThatFailsStartsItAgain`).
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** `./homelab adguard restore`. If it lists a change, run `./homelab adguard restore --apply`: the house loses names for a few seconds, then *AdGuard Home has its settings from … again*. `./homelab adguard check` then answers.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.69.4):** `./homelab adguard restore`. If it lists a change, run `./homelab adguard restore --apply`: the house loses names for a few seconds, then *AdGuard Home has its settings from … again*. `./homelab adguard check` then answers.
 
 ## ISSUE-0118: Library, Update Apps, installs and Connect apps on the iPhone and iPad, not yet seen on a real one
 
 The iPhone and iPad app had none of Library (the owner, Dec 23: bring it up to date with the Mac's). It now has a tab (a sidebar row on the iPad) with the libraries, what came lately, the drive's bar, a search across every library, each library's list, and a page for each item with its files and missing episodes (`apple-client/Shared/Views/LibraryView.swift`). It reads five of Library's own calls, to look at only (`phoneLibrary` in `internal/cli/servecmd/serve_phone.go`, `TestLibraryOnAPhoneOnlyLooks`), over https and never on a household member's phone.
 
-**Verify on the iPhone and iPad (MERGED; the steps come once a release has it):** put the new app on the phone (`./apple-client/scripts/update-phone.sh`), open **Library**: every library the Mac has, with its size. Open Movies, scroll past the first 60, sort by Largest, pick a genre. Open a film: its cover and **Open Jellyfin**. Turn Tailscale off: Library says why it can't be read. In Settings › Setup, **Update Apps** lists only the apps with an update; press **Update** on one: it says *Updated*, and the others wait. In Subscriptions, tick a program under **Free software**: the total goes up, on the Mac too. Backups › More › **Excluded folders** lists what the Mac's does. In a category, tap an app under **Add to** and press **Install**: it says each step, then *is ready* with **Open**; lock the phone halfway and it still finishes. Setup › **Connect Apps**: each link gets a tick or a reason. Finances › Budgets ends with **Everything Else**. Before pairing (or after Unpair), **Look Around a Sample First** opens a sample; Stop on an app says it's a sample, and **Pair Yours** returns.
+**Verify on the iPhone and iPad (READY FOR MAC VERIFICATION, from v0.70.3):** put the new app on the phone (`./apple-client/scripts/update-phone.sh`), open **Library**: every library the Mac has, with its size. Open Movies, scroll past the first 60, sort by Largest, pick a genre. Open a film: its cover and **Open Jellyfin**. Turn Tailscale off: Library says why it can't be read. In Settings › Setup, **Update Apps** lists only the apps with an update; press **Update** on one: it says *Updated*, and the others wait. In Subscriptions, tick a program under **Free software**: the total goes up, on the Mac too. Backups › More › **Excluded folders** lists what the Mac's does. In a category, tap an app under **Add to** and press **Install**: it says each step, then *is ready* with **Open**; lock the phone halfway and it still finishes. Setup › **Connect Apps**: each link gets a tick or a reason. Finances › Budgets ends with **Everything Else**. Before pairing (or after Unpair), **Look Around a Sample First** opens a sample; Stop on an app says it's a sample, and **Pair Yours** returns.
 
 ## ISSUE-0122: A new Pocket ID's first account, and its way in with no passkey, not yet seen on the Mac
 
@@ -986,7 +1002,23 @@ The owner (Dec 23), minutes after installing Pocket ID: "I'm stuck in this loop 
 
 Pocket ID's red line, *your SQLite database is stored on a network-attached drive*, is how it takes the folder OrbStack shares with it. Its database had no copy of its own in the nightly backup, only its folder's; now it has one, checked.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** `homelab sso signin` prints a link with `/lc/` in it; opened in a private window, it shows your Pocket ID account without a passkey. The morning after, `ls ~/Homelab/recovery-staging/databases/pocket-id` lists a `.sqlite.gz` file of that night.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.70.5):** `homelab sso signin` prints a link with `/lc/` in it; opened in a private window, it shows your Pocket ID account without a passkey. The morning after, `ls ~/Homelab/recovery-staging/databases/pocket-id` lists a `.sqlite.gz` file of that night.
+
+---
+
+## ISSUE-0125: Home's cards as links and Backups' one list of what was skipped, not yet seen with the real Mac's apps
+
+A stopped app made Home's first card twice as tall as the others, and Backups listed what was skipped in a card of its own and again under *Each app*. Each card is one line now and opens its page (`web/src/status/Tiles.tsx`), and *Each app* leads with what was skipped (`web/src/backups/Backups.tsx`). Tests use made-up apps, and a database's app is found by its stack in the catalog.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** on Home, click an empty part of each of the three cards: All apps, Backups, and Settings › Storage open. On Backups, every row under *Each app* has a › but one whose app was removed, and *Immich database* opens Immich.
+
+---
+
+## ISSUE-0124: OrbStack stopped or stuck: the alert and the night's jobs, not yet tried on the real Mac
+
+With OrbStack stopped, no alert was sent at all: ntfy runs in it. With OrbStack open but not answering, the watchdog waited for it for good, and the background agent waited for the watchdog, so no check, backup or update ran again until a restart. Now the engine has a minute to answer, a watchdog run has an hour, and the alert shows on the Mac's screen and goes to the web page's devices.
+
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.70.6):** quit OrbStack from its menu, then run `homelab watchdog` twice. The second run shows *Homelab: something is down* on the Mac's screen, and on an iPad or phone with the web page's notifications on. Open OrbStack, wait a minute, and run it once more: *Homelab: recovered*.
 
 ---
 
@@ -994,7 +1026,7 @@ Pocket ID's red line, *your SQLite database is stored on a network-attached driv
 
 `homelab export` wrote every table of every app's database as CSV: people's password hashes, sign-in tokens and the keys apps hold for each other, in a folder made to be taken elsewhere. They are left out now, by the names of tables, columns and settings (`internal/export/secrets.go`), and Paperless's own export loses its passwords. An export made before still has them.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** `ls -d ~/Homelab/export-*` lists earlier exports, if any: move those to the Trash. Then `homelab export --apply`, and `grep -rlE '\$2[aby]\$|pbkdf2|argon2' ~/Homelab/export-*/tables` prints nothing.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.70.4):** `ls -d ~/Homelab/export-*` lists earlier exports, if any: move those to the Trash. Then `homelab export --apply`, and `grep -rlE '\$2[aby]\$|pbkdf2|argon2' ~/Homelab/export-*/tables` prints nothing.
 
 ---
 
@@ -1002,13 +1034,13 @@ Pocket ID's red line, *your SQLite database is stored on a network-attached driv
 
 Home names the containers that aren't the homelab's, and **Watch** has the watchdog check one (`internal/outside/others.go`). Proven against a fake `docker` (`TestWatchAnotherContainer`), not on a Mac's own containers.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** on Home press *2 other containers ›*, then **Watch** on each: the link goes and Your own apps says *2 running*. `./homelab outside` lists both, passing. Stop one in OrbStack: within half an hour Home says *<name> stopped* and an alert comes. Start it again: the warning goes.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.70.1):** on Home press *2 other containers ›*, then **Watch** on each: the link goes and Your own apps says *2 running*. `./homelab outside` lists both, passing. Stop one in OrbStack: within half an hour Home says *<name> stopped* and an alert comes. Start it again: the warning goes.
 
 ## ISSUE-0117: A double-click along the top of the window, and the web page's sidebar on an iPad, not yet tried on the real ones
 
 The Mac's title bar is hidden behind the sidebar (`app/main.go`), so a double-click there did nothing (the owner, Dec 23). The page now answers it over the sidebar's top and the page's (`web/src/parts/titlebar.ts`), and the app does what macOS's own setting says (`app/titlebar.go`, `TestTitleDoubleClick`). Tests can't move a real window.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** double-click beside the red, yellow and green buttons: the window fills the screen; again, and it goes back to its size. The same over the page's top. Dragging there still moves the window.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.69.8):** double-click beside the red, yellow and green buttons: the window fills the screen; again, and it goes back to its size. The same over the page's top. Dragging there still moves the window.
 
 **And on the iPad:** open the homelab's page and scroll the sidebar: Home, Library and Finances stay at its top and Settings at its foot. Pinch in on an app's logo: it stays sharp. Pull the page down from its top: it stays where it is, and no scroll bar shows beside the sidebar. With a Magic Keyboard, swipe two fingers right: back one page; left: forward one page, one step a swipe. Tests send the swipe Chromium's way; only an iPad shows whether Safari answers it as well. The browser's tab shows the shield; one that still shows a letter kept it from before: close that tab and open the page again. Open an app you don't have (Security › Pocket ID), with the page zoomed as you keep it: *‹ Security* in full, and its logo.
 
@@ -1050,19 +1082,19 @@ An install under way kept its bar in Install's corner, against the category and 
 
 The iPhone and iPad app is part of 1.0 (the owner, Dec 21), after a hold from Nov 29. Its three Status cards now say one line each, as the Mac's do: *All good*, *2 skipped* (Backups names them), and what's used of the drive; no squares, no bar. A card that can't be read says so, with *Copy Details*. A hidden amount reads `$•••` with its own currency's sign, and never a plus, a minus or a colour that says which way it went: some pages still showed one. **Update Apps** and **Look for Problems** are a row per app, as the computer's sheets: *Update ready* then *Updated*, *Restart* then *Fixed*, and the command's own words under Details. Built and tested by CI's Mac only; there is no Swift compiler where it was written.
 
-**Verify on the iPhone (MERGED; the steps come once a release has it):** put the newest app on it (`./apple-client/scripts/update-phone.sh`). Status: each card is a title, a figure and one line. Finances with amounts hidden: every figure is `$•••`, with no + or − before it, on its home, Cash Flow, Reports and Transactions. Settings › Setup › Update Apps: a row per app, and nothing changes until *Update All*.
+**Verify on the iPhone (READY FOR MAC VERIFICATION, from v0.69.3):** put the newest app on it (`./apple-client/scripts/update-phone.sh`). Status: each card is a title, a figure and one line. Finances with amounts hidden: every figure is `$•••`, with no + or − before it, on its home, Cash Flow, Reports and Transactions. Settings › Setup › Update Apps: a row per app, and nothing changes until *Update All*.
 
 ## ISSUE-0115: Lidarr's albums through TorBox, as real songs, not yet tried on the real Mac
 
 The owner (Dec 22): connect the music and TorBox automation. Connect apps makes Decypharr Lidarr's first download client, qBittorrent second (`internal/wiring/decypharr.go`). Decypharr writes links by default, which Navidrome can't play; a grab sent with *Sequential Order* is downloaded instead (read in Decypharr v2.7's and v2.7.2's source, `pkg/server/qbit/http.go`), so only Lidarr's client has it on. The songs land in `downloads/music`, which Library files. Decypharr writes each song under its final name from the first byte, so the inbox asks it first which albums aren't finished (`internal/cli/mediacmd/media_inbox_decypharr.go`). Proved against fakes of both apps, never with a TorBox account.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** with Decypharr and Lidarr running, Home › More… › **Connect apps**: *Decypharr is the first download client for Lidarr*. In Lidarr, search one album you don't have and pick a release: Decypharr's page shows it, real songs (megabytes, not `.strm`) appear in `downloads/music`, and after a few minutes Library files the album into Music. Then grab one episode in Sonarr: it is still a small link.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.69.7):** with Decypharr and Lidarr running, Home › More… › **Connect apps**: *Decypharr is the first download client for Lidarr*. In Lidarr, search one album you don't have and pick a release: Decypharr's page shows it, real songs (megabytes, not `.strm`) appear in `downloads/music`, and after a few minutes Library files the album into Music. Then grab one episode in Sonarr: it is still a small link.
 
 ## ISSUE-0114: Update apps' simple list, and Apply new settings' own sheet, not yet seen on the real Mac
 
 The owner (Dec 22): the updates screen must be clear to someone using it for the first time, and picked the simple list. Only the apps with an update have a row, each with its own *Update* (`web/src/status/UpdateRows.tsx`). The same day *Apply new settings* looked stuck for Calibre-Web Automated: its new image was downloading and Home showed nothing. Home's amber buttons now open a sheet that says how each app goes (`mendFlow` in `web/src/status/commandSheet.ts`). Proved against the mock-up backend only.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** Home › Update apps: a row only for an app with an update, and one quiet line for the rest. *What's new* opens under its row. *Update* on one: only that app restarts, and its row says *Updated*. With none left, it says *Everything is up to date*. When Home next offers *Apply new settings*, press it: a sheet says *Downloading…* or *Fixing…*, then *New settings applied*, and the amber goes. On an app's page, *Check for an update* opens the same sheet with that app alone.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.69.5):** Home › Update apps: a row only for an app with an update, and one quiet line for the rest. *What's new* opens under its row. *Update* on one: only that app restarts, and its row says *Updated*. With none left, it says *Everything is up to date*. When Home next offers *Apply new settings*, press it: a sheet says *Downloading…* or *Fixing…*, then *New settings applied*, and the amber goes. On an app's page, *Check for an update* opens the same sheet with that app alone.
 
 ## ISSUE-0112: Update apps and Fix it while they run and once done, and Fix it's disk row, not yet seen on the real Mac
 
@@ -1128,7 +1160,7 @@ The owner (Dec 21): "If I swipe diagonally it'll go forward or back too." A swip
 
 The owner (Dec 22, v0.69.1): the bubble with Network's apps stayed over Home's heading, away from its row. The Mac's web view draws a `title`'s bubble itself and can leave it there when the page moves under it. The app draws it now (`web/src/parts/tips.ts`), and takes it away on a scroll, a click, a key, or once its row is no longer under the pointer. Proved in Chromium only.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** rest the pointer on *Network* on Home: one bubble, beside it. Scroll: it goes. Rest on it again, then move to *System*: only System's bubble shows. Switch to another app with it open: it goes.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.69.4):** rest the pointer on *Network* on Home: one bubble, beside it. Scroll: it goes. Rest on it again, then move to *System*: only System's bubble shows. Switch to another app with it open: it goes.
 
 ## ISSUE-0096: A long trackpad swipe back not yet tried on the real Mac's trackpad
 
@@ -1217,7 +1249,7 @@ The owner's Library hand-off (PR 1): a library's page is titled with its name al
 
 The owner (Dec 20): the Finances eye said *the homelab's proxy blocked it (CrowdSec)*; `cscli alerts list` showed `protocol error: too_many_args` (kind `waf`) from `192.168.107.1`, OrbStack's address for the Mac itself. CrowdSec 1.8.3, which the compose's `:latest` pulls, drops a request with more fields than `SecArgumentsLimit` (1,000 by default) instead of passing on what it couldn't inspect; a save of Finances sends the whole plan in one JSON body, over 1,000 keys and values. `config/crowdsec/appsec-big-uploads.yaml` now raises the limit to 100,000 (`SetArgumentsLimit`), so such a body is inspected in full and let through; no rule is turned off. The nightly proxy test sends a 5,000-field JSON body through the real proxy: it reaches ntfy, with no `too_many_args` alert.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** run `./homelab restart crowdsec`, then click the eye in Finances: amounts hide, no error. Then `docker exec $(docker ps -qf name=crowdsec | head -1) cscli alerts list -l 5` lists no new `too_many_args`.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.65.0):** run `./homelab restart crowdsec`, then click the eye in Finances: amounts hide, no error. Then `docker exec $(docker ps -qf name=crowdsec | head -1) cscli alerts list -l 5` lists no new `too_many_args`.
 
 ---
 
@@ -1312,7 +1344,7 @@ The Settings handoff, PR 4: *Quiet hours* became a switch and two hour pickers w
 
 Reported by the owner (Dec 19, DEV-20): showing the amounts on Finances › Transactions failed with a red *403 Forbidden*, on the Windows app connected to the Mac and on the web page at the homelab's own address from any device. The web page read only the homelab's own JSON answers; a refusal in plain text (the homelab turning away what came from outside the home and the tailnet) or a page from the proxy in front of it (CrowdSec, Nginx Proxy Manager) left it a bare *Forbidden*. It now says whose refusal it was, as the computer's mirror has since #1223. Proved against a stand-in only (`app/preview/companion.mjs`, which fails on the code before this fix). The refusal itself is not fixed here: which one it is shows in the new message, and in `./homelab compose crowdsec exec crowdsec cscli alerts list --limit 10` right after it happens.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** on the web page at the homelab's address, open Finances › Transactions and click the eye. Either the amounts show, or the red message says who refused (for example *the homelab's proxy blocked it (CrowdSec)*); never a bare *Forbidden*. Paste that message and the `cscli alerts list` output back.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.63.2):** on the web page at the homelab's address, open Finances › Transactions and click the eye. Either the amounts show, or the red message says who refused (for example *the homelab's proxy blocked it (CrowdSec)*); never a bare *Forbidden*. Paste that message and the `cscli alerts list` output back.
 
 ---
 
@@ -1376,7 +1408,7 @@ The owner's Mac (Dec 19): a click on a column of Analytics' Apps table jumped th
 
 The owner's Mac (Dec 19): after moving around the app and resizing the window to half, Library showed its title and nothing under it, on every section, until the app was quit. The preview never failed so, at any width. No page had a guard: a part that throws while drawing leaves Preact's page half drawn for good. Every mount now draws through one (`web/src/parts/guard.tsx`): the part shows *Couldn’t show this* with **Try again** and **Copy details**, the rest of the app keeps working, and the next drawing (another section, Check again) tries again (`A page that fails to draw says so, and comes back`, which fails without it). The cause in Library itself is not yet known.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** if Library or any page shows *Couldn’t show this*, click **Copy details** and paste it back: that names the cause. **Try again** or ⌘R brings the page back without quitting.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.62.6):** if Library or any page shows *Couldn’t show this*, click **Copy details** and paste it back: that names the cause. **Try again** or ⌘R brings the page back without quitting.
 
 ---
 
@@ -1496,7 +1528,7 @@ DEV-10: a homelab with no app yet opens on the Welcome (five starter cards, Star
 
 Seen Dec 2026 (DEV-20): in the Windows app showing the Mac's homelab, Finances' show-amounts eye gave a bare *403 Forbidden*. The eye saves the whole Finances plan. Every refusal the Mac's companion makes on a paired computer carries its reason as JSON, which the app shows, so the bare status came from an answer without it: the companion's guard (a caller not at home or on the tailnet, plain text), or the proxy in front of it, whose CrowdSec AppSec check blocks a request it takes for an attack with its block page. The app now says which (`refusedWhy`, `TestARefusalSaysWho`). Not yet known: which one refused the eye.
 
-**Verify on the Windows PC (MERGED; the steps come once a release has it):** press the eye in Finances and note the message; on the Mac, list CrowdSec's recent alerts.
+**Verify on the Windows PC (READY FOR MAC VERIFICATION, from v0.60.8):** press the eye in Finances and note the message; on the Mac, list CrowdSec's recent alerts.
 
 ---
 

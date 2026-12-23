@@ -322,7 +322,8 @@ export const homeLooksSmokes = [
     // late above moves the pixels.
     const atTop = () => page.evaluate(() => { const m = document.querySelector('main').getBoundingClientRect(), bar = document.getElementById('shellNav').getBoundingClientRect(); return document.elementFromPoint(m.left + m.width / 2, Math.max(m.top + 60, bar.bottom + 30))?.closest('label, li, h2, summary, p, tr, .card')?.textContent.trim().slice(0, 60) || ''; });
     await page.waitForSelector('#backups.active #copiesCard', { timeout: 5000 });
-    await page.setViewportSize({ width: 1280, height: 500 });
+    // Low enough that Home, its cards one line each, still has somewhere to scroll.
+    await page.setViewportSize({ width: 1280, height: 420 });
     await page.waitForFunction(() => document.querySelector('main').scrollHeight > 1100, null, { timeout: 5000 });
     await scrollTo(600);
     const chose = await top(), shown = await atTop();
@@ -951,7 +952,7 @@ export const homeLooksSmokes = [
     if (await page.locator('#statusPanel .ovfix, #statusApps .pillgo, #statusApps button:text-is("Start")').count()) throw new Error('a Fix or Start for a container the homelab never touches');
     // The one nobody watches is still the link's.
     if ((await page.textContent('#statusOthers')).trim() !== '1 other container ›') throw new Error('the link');
-    await page.click('#statusApps button:text-is("See it")');
+    await page.click('#othersWrong button');
     const tile = page.locator('#statusPart [data-container="garden-bot"]');
     await tile.waitFor({ timeout: 5000 });
     if ((await tile.locator('.catline').textContent()) !== 'Stopped' || (await tile.locator('.catline').getAttribute('title')) !== 'Stopped (exit code 1)') throw new Error('its tile');

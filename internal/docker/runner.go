@@ -37,6 +37,9 @@ func (r ExecRunner) Output(ctx context.Context, name string, args ...string) ([]
 	cmd := procattr.Hide(exec.CommandContext(ctx, name, args...))
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
+	// Stopped at a time limit, a child of its own that still holds the
+	// output is not waited for.
+	cmd.WaitDelay = 5 * time.Second
 	out, err := cmd.Output()
 	if err != nil {
 		return out, failed(name, args, stderr.String(), err)

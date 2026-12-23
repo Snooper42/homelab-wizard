@@ -6,7 +6,7 @@ import { findApp } from '../fixtures/steps.mjs';
 
 // How far a copy's note starts from its app's name, in px.
 const noteOff = (row) => row.locator('td.name').evaluate((td) => { const at = (n) => { const r = document.createRange(); r.selectNodeContents(n); return r.getBoundingClientRect().left; };
-  return at(td.querySelector('.note')) - at([...td.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim())); });
+  return at(td.querySelector('.note')) - at(td.querySelector('.copyname')); });
 
 export const homeBackupsSmokes = [
   // In the app's smallest window (app/window.go) "3 days ago" took three lines, with room beside it.
@@ -43,19 +43,19 @@ export const homeBackupsSmokes = [
     await head('App');
     const names = await fresh();
     if (names.join('|') !== names.slice().sort((x, y) => x.localeCompare(y, undefined, { sensitivity: 'base' })).join('|')) throw new Error('App: not A to Z: ' + names.join(', '));
-    // The groups stay: Out of date still heads its rows, apart from Up to date.
+    // The groups stay: Skipped still heads its rows, apart from Up to date.
     const groups = await page.$$eval('#backupRows tr.grouphead .foldbtn', (bs) => bs.map((b) => b.textContent.replace(/[▾▸]/g, '').trim()));
-    if (!groups.includes('Out of date') || !groups.includes('Up to date')) throw new Error('the groups went: ' + groups.join(', '));
-    const staleAfterFresh = await page.evaluate(() => { const rows = [...document.querySelectorAll('#backupRows tr.copy')]; const f = rows.findIndex((r) => r.classList.contains('fresh')); return rows.some((r, i) => i > f && r.classList.contains('stale')); });
+    if (!groups.includes('Skipped') || !groups.includes('Up to date')) throw new Error('the groups went: ' + groups.join(', '));
+    const staleAfterFresh = await page.evaluate(() => { const rows = [...document.querySelectorAll('#backupRows tr.copy')]; const f = rows.findIndex((r) => r.classList.contains('fresh')); return rows.some((r, i) => i > f && !r.classList.contains('fresh')); });
     if (staleAfterFresh) throw new Error('an out-of-date app sorted in among the up-to-date ones');
     await head('Last backup');
     if ((await page.getAttribute('#backupRows tr.colhead th.when', 'aria-sort')) !== 'descending') throw new Error('Last backup does not say newest first');
     if ((await page.getAttribute('#backupRows tr.colhead th.name', 'aria-sort')) !== 'none') throw new Error('App still says it sorts');
   } },
-  { name: 'Backups on a phone: each skipped app’s name beside its logo, and the cards padded', screen: 'backups', phone: ['companion', 'can-change'], run: async (page) => {
-    await page.waitForSelector('#needsYou .bkneedlist li', { timeout: 5000 });
-    const rows = await page.$$eval('#needsYou .bkneedlist li', (ls) => ls.map((l) => { const m = l.querySelector('.appmark').getBoundingClientRect(); const n = l.querySelector('.grow strong').getBoundingClientRect(); return { name: l.querySelector('.grow strong').textContent, beside: n.top < m.bottom && n.left > m.right }; }));
-    if (rows.some((r) => !r.beside)) throw new Error('names below their logos: ' + rows.filter((r) => !r.beside).map((r) => r.name).join(', '));
+  { name: 'Backups on a phone: each app’s name beside its logo, and the cards padded', screen: 'backups', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.waitForSelector('tr.copy.stale .copywho', { timeout: 5000 });
+    const rows = await page.$$eval('tr.copy .copywho', (ls) => ls.filter((l) => l.checkVisibility()).map((l) => { const m = l.querySelector('.appmark').getBoundingClientRect(); const n = l.querySelector('.copyname').getBoundingClientRect(); return { name: l.querySelector('.copyname').textContent, beside: n.top < m.bottom && n.left > m.right + 4 }; }));
+    if (rows.some((r) => !r.beside)) throw new Error('names not beside their logos: ' + rows.filter((r) => !r.beside).map((r) => r.name).join(', '));
     const pads = await page.$$eval('#backupTiles > .bkcard', (cs) => cs.map((c) => [c.id, Math.round(c.querySelector('h2, .row').getBoundingClientRect().left - c.getBoundingClientRect().left)]));
     if (pads.some(([, p]) => p < 8)) throw new Error('a card without padding: ' + JSON.stringify(pads));
   } },
@@ -131,18 +131,35 @@ export const homeBackupsSmokes = [
     await page.waitForFunction(() => document.querySelector('#statusSide button[data-key="backups"] .count')?.textContent.trim() === '1', null, { timeout: 5000 });
     if ((await page.textContent('#statusCount')).trim() !== '') throw new Error(`Status badges a running app: ${await page.textContent('#statusCount')}`);
   } },
-  // Backups as the redesign's picture (redesign-loop R7): Last night says what was skipped, and Skipped lists it with its
-  // fix: Mealie's copy is out of date because Mealie is stopped, so Start, which starts it; the paused ones wait for their drive.
-  { name: 'Backups: Skipped lists a skipped copy with Start, and the paused ones waiting for their drive', screen: 'backups', mock: { backups: { ...backups, copies: backups.copies.map((c) => (c.id === 'mealie' ? { ...c, state: 'stale', newest: new Date(Date.now() - 80 * 3600e3).toISOString() } : c)) } }, run: async (page) => {
+  // What was skipped, said once (the owner, Dec 23): the Skipped card above listed the apps of Each app's own groups again,
+  // and Last night said the drive's a third time. Each app leads with them: Mealie's row with Start, which starts it; the
+  // paused ones under the drive they wait for, folded, with no button.
+  { name: 'Backups: Each app leads with what was skipped, Start on its row, and says it once', screen: 'backups', mock: { backups: { ...backups, copies: backups.copies.map((c) => (c.id === 'mealie' ? { ...c, state: 'stale', newest: new Date(Date.now() - 80 * 3600e3).toISOString() } : c)) } }, run: async (page) => {
     await page.waitForSelector('#copiesTile .bkskipped:text-is("Mealie skipped")', { timeout: 5000 });
-    await page.waitForSelector('#needsYou li:has-text("Mealie"):has-text("stopped")', { timeout: 5000 });
-    await page.waitForSelector('#needsYou li:has-text("Komga"):has-text("Waiting for the Hobbies drive")');
-    if (await page.locator('#needsYou li:has-text("Komga") button').count()) throw new Error('a paused copy offers a button');
-    // The count beside Skipped is the rows under it, the paused ones too.
-    const [count, rows] = await page.evaluate(() => [document.querySelector('#needsYou .bkcount')?.textContent.trim(), document.querySelectorAll('#needsYou .bkneedlist li').length]);
-    if (count !== String(rows)) throw new Error(`Skipped says ${count} over ${rows} rows`);
-    await page.click('#needsYou li:has-text("Mealie") button:text-is("Start")');
+    const groups = await page.$$eval('#backupRows tr.copygroup .foldbtn', (bs) => bs.map((b) => b.textContent.replace(/[▾▸]/g, '').trim()));
+    if (groups.join('|') !== 'Skipped|Waiting for the Hobbies drive|Up to date') throw new Error('the groups: ' + groups.join(', '));
+    if (await page.locator('#needsYou, .bkneeds, #copiesTile .bkwaiting').count()) throw new Error('the Skipped card, or the drive on Last night, is still there');
+    const said = (await page.$eval('#backups', (e) => e.innerText)).match(/Hobbies drive/g) || [];
+    if (said.length !== 1) throw new Error(`the Hobbies drive is said ${said.length} times`);
+    await page.click('tr.copygroup.paused .foldbtn');
+    if (await page.locator('tr.copy.paused button:has-text("Start")').count()) throw new Error('a paused copy offers Start');
+    await page.click('tr.copy.stale:has-text("Mealie") button:text-is("Start")');
     await page.waitForFunction(() => window.__MOCK.calls.AppAction >= 1, null, { timeout: 5000 });
+    if (await page.isVisible('#app.active')) throw new Error('Start opened the app’s page too');
+  } },
+  // A database is no app of Home's: its row opens the app it belongs to, and a skipped one says why from that app. It said
+  // "Removed" of an app that was only stopped, and had no arrow.
+  { name: 'Backups: a skipped database says its app stopped, not Removed, and opens the app', screen: 'backups', mock: {
+    status: { ...status, apps: status.apps.map((a) => (a.id === 'immich-server' ? { ...a, state: 'stopped', health: '' } : a)) },
+    backups: { ...backups, copies: backups.copies.map((c) => (c.id === 'immich-database' ? { ...c, state: 'stale', newest: new Date(Date.now() - 80 * 3600e3).toISOString() } : c)) } }, run: async (page) => {
+    const row = page.locator('tr.copy.stale:has-text("Immich database")');
+    await row.locator('.note:text-is("Stopped")').waitFor({ timeout: 5000 });
+    if (/Removed/.test(await row.textContent())) throw new Error('it says Removed');
+    // Every row has its arrow: a database's and a volume's too.
+    const without = await page.$$eval('tr.copy:not(.opens)', (rs) => rs.filter((r) => r.checkVisibility()).map((r) => r.querySelector('.copyname').textContent));
+    if (without.length) throw new Error('no arrow on: ' + without.join(', '));
+    await row.locator('td.when').click();
+    await page.waitForSelector('#app.active h1:has-text("Immich")', { timeout: 5000 });
   } },
   // The media drive is never in the nightly backup (the owner, Dec 21): Off-site says what it leaves out, by the apps
   // that play it, with why on its ⓘ; without them, nothing.
@@ -160,10 +177,10 @@ export const homeBackupsSmokes = [
     if (await page.locator('#leftOut').count()) throw new Error('Off-site speaks of media with no app that plays it');
   } },
   // Nothing skipped (the owner, Dec 18): no card saying so, the three others in one row.
-  { name: 'Backups: nothing skipped, no Skipped card, three cards in a row', screen: 'backups', mock: { backups: { ...backups, copies: backups.copies.filter((c) => c.state === 'fresh') } }, run: async (page) => {
+  { name: 'Backups: nothing skipped, no Skipped group, three cards in a row', screen: 'backups', mock: { backups: { ...backups, copies: backups.copies.filter((c) => c.state === 'fresh') } }, run: async (page) => {
     await page.waitForSelector('#copiesTile .value', { timeout: 5000 });
     await page.waitForTimeout(200);
-    if (await page.locator('#needsYou').count()) throw new Error('a Skipped card with nothing skipped');
+    if (await page.locator('#needsYou, tr.copygroup.stale').count()) throw new Error('Skipped shows with nothing skipped');
     if (/Every copy is up to date|needs you/i.test(await page.textContent('#backups'))) throw new Error('Backups says all is well in words');
     const v = (await page.textContent('#copiesTile .value')).replace(/\s+/g, ' ').trim();
     if (!/^(\d+) of \1 copied$/.test(v)) throw new Error(`Last night: ${v}`);
@@ -175,21 +192,21 @@ export const homeBackupsSmokes = [
   { name: 'Backups: an app not copied yet is named where it is counted', screen: 'backups', mock: { backups: { ...backups, copies: backups.copies.filter((c) => c.state === 'fresh').map((c, i) => (i === 0 ? { ...c, state: 'none', newest: '0001-01-01T00:00:00Z' } : c)) } }, run: async (page) => {
     const name = await page.evaluate(() => window.__MOCK.backups.copies.find((c) => c.state === 'none').name);
     await page.waitForSelector(`#copiesTile .bkskipped:text-is("${name} not copied yet")`, { timeout: 5000 });
-    await page.waitForSelector(`#needsYou li:has-text("${name}"):has-text("Not copied yet")`, { timeout: 5000 });
-    if ((await page.textContent('#needsYou .bkcount')).trim() !== '1') throw new Error('Skipped does not count it');
+    await page.waitForSelector(`tr.copygroup.none:has-text("Not copied yet") .names:text-is("${name}, tonight")`, { timeout: 5000 });
+    if ((await page.textContent('tr.copygroup.none .n')).trim() !== '1') throw new Error('Not copied yet does not count it');
     await page.click('nav button[data-screen="status"]');
     await page.click('#statusSide button[data-key="overview"]');
     // Home counts it in a few words, the name on hover (the owner, Dec 21).
     await page.waitForSelector(`#backupsNotYet:text-is("1 not copied yet")[title="${name}"]`, { timeout: 5000 });
   } },
   { name: 'Backups: copies paused while their apps wait for a drive, the place named, one line a copy', screen: 'backups', run: async (page) => {
-    await page.waitForSelector('#needsYou li:has-text("Komga"):has-text("Waiting for the Hobbies drive")', { timeout: 5000 });
+    await page.waitForSelector('tr.copygroup.paused:has-text("Waiting for the Hobbies drive")', { timeout: 5000 });
     const value = await page.textContent('#copiesTile .value');
     if (value.replace(/\s+/g, ' ').trim() !== '11 of 12 copied') throw new Error(`copies up to date: ${value}`);
     await page.waitForSelector('#offsiteTile .value:text-is("Proton Drive")', { timeout: 5000 });
     await page.waitForSelector('#offsiteTile:has-text("homelab-backups")');
-    // Paused is folded, with its names and why; stale and up to date are open.
-    await page.waitForSelector('tr.copygroup.paused:not(.open) .names:text-is("Komga, Kavita wait for the Hobbies drive")');
+    // Paused is folded, with its names, its label saying why; stale and up to date are open.
+    await page.waitForSelector('tr.copygroup.paused:not(.open) .names:text-is("Komga, Kavita")');
     if (await page.isVisible('tr.copy.paused')) throw new Error('the paused copies show before their group is opened');
     await page.waitForSelector('tr.copygroup.stale.open + tr.copy.stale:has-text("Mealie")');
     // Why it's stale starts under its name, not between its logo and its name.
@@ -298,14 +315,13 @@ export const homeBackupsSmokes = [
       throw new Error('Add ran no duplicati setup: ' + ran);
     }
   } },
-  // Each app's columns named, its rows opening the app's page (a database of no app's own opens nothing), no dot
+  // Each app's columns named, its rows opening the app's page (a database, its app's: tested above), no dot
   // before the name; one time format on the screen.
   { name: 'Backups: each app\'s columns named, a row opens its app, one time format', screen: 'backups', run: async (page) => {
     await page.waitForSelector('#backupRows tr.colhead', { timeout: 5000 });
     const heads = await page.$$eval('#backupRows tr.colhead:not(.colhead2) th', (t) => t.map((x) => x.textContent.trim()).filter(Boolean));
     if (heads.join('|') !== 'App|Last backup|Size|Kept|History') throw new Error(`its columns: ${heads.join('|')}`);
     if (await page.locator('#backupRows tr.copy:not(.shrank) td.name .dot').count()) throw new Error('a dot before the names (only a copy that shrank keeps its red one)');
-    if (await page.locator('#backupRows tr.copy:has-text("Immich database") td.go button').count()) throw new Error('a database of no app\'s own opens something');
     const facts = await page.textContent('#copiesTile .bkfacts');
     if (/\b0\d:\d\d\b/.test(facts) || !/\d:\d\d [AP]M/.test(facts)) throw new Error(`a 24-hour time beside 12-hour ones: ${facts}`);
     await page.click('#backupRows tr.copy:has-text("Vikunja")');
@@ -437,19 +453,16 @@ export const homeBackupsSmokes = [
     const text = await page.$eval('#backups', (e) => e.innerText);
     const bad = text.match(/\bStale\b|sampled|Open Duplicati/i);
     if (bad) throw new Error(`Backups says "${bad[0]}"`);
-    if (!/Mealie\s+Stopped/.test(text)) throw new Error('the skipped copy doesn’t say why');
+    if (!/Mealie\s+(Start\s+)?Stopped/.test(text)) throw new Error('the skipped copy doesn’t say why');
     if (/files checked|Encrypted before it leaves|Out of date:/.test(text)) throw new Error('Backups explains itself in sentences');
   } },
-  // Last night's count leaves out the apps waiting for a drive; it says so under it, so the count and Skipped's add up
-  // (Home audit B2: "11 of 12 copied · Mealie skipped" above "Skipped 3").
-  { name: "Backups: last night's count says who waits for a drive, so it and Skipped add up", screen: 'backups', run: async (page) => {
-    await page.waitForSelector('#needsYou .bkcount', { timeout: 5000 });
-    const waiting = (await page.textContent('#copiesTile .bkwaiting')).trim();
-    if (waiting !== '2 wait for the Hobbies drive') throw new Error('it says: ' + waiting);
-    const skipped = Number(await page.textContent('#needsYou .bkcount'));
-    const chip = (await page.textContent('#copiesTile .bkskipped')).trim();
-    const stale = /^(\d+) skipped$/.test(chip) ? Number(chip.match(/^(\d+)/)[1]) : 1;
-    if (stale + 2 !== skipped) throw new Error(`${chip} and 2 waiting, beside Skipped ${skipped}`);
+  // Last night's count leaves out the apps waiting for a drive, so every copy is in it or under that drive (Home audit B2:
+  // "11 of 12 copied · Mealie skipped" above "Skipped 3").
+  { name: "Backups: last night's count and the groups under it add up", screen: 'backups', run: async (page) => {
+    await page.waitForSelector('tr.copygroup.stale', { timeout: 5000 });
+    const n = (k) => page.$eval(`tr.copygroup.${k} .n`, (e) => Number(e.textContent));
+    const [copied, of] = (await page.textContent('#copiesTile .value')).match(/\d+/g).map(Number);
+    if (copied !== await n('fresh') || of !== copied + await n('stale')) throw new Error(`${copied} of ${of} copied, over ${await n('fresh')} up to date and ${await n('stale')} skipped`);
   } },
   // The owner's Home, Nov 28 ("this still looks a bit like shit"): with backups and checks stopped, the worst news leads
   // the page with its Start, not small words in This Mac's card; the Backups card says none runs tonight.

@@ -131,6 +131,8 @@ main { scroll-padding-top:calc(var(--main-top, 26px) + var(--below-bar) + 12px);
  * window's edge. It still drags the Mac's window; with the sidebar on the right it stays, under the Mac's own buttons. */
 /* The web page's own lock (web/dist/companion.js): nothing of the page shows while it is locked, and a small box asks before a change. */
 html.locked body > :not(#lockBox) { opacity:0; }
+/* A pop-up or an error shown in the browser's top layer (popover) is outside its parent's opacity, and in front of the lock if it came later. */
+html.locked :popover-open { visibility:hidden; }
 #lockBox { border:0; padding:0; background:var(--bg); color:var(--text); }
 #lockBox.locked { width:100%; height:100%; max-width:none; max-height:none; margin:0; }
 #lockBox.locked[open] { display:grid; place-items:center; }
