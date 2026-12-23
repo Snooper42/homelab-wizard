@@ -16,6 +16,7 @@ One sign-in with passkeys for the household's apps (OpenID Connect)
 | Address | https://id.example.com (LAN, through Nginx Proxy Manager) |
 | On this machine | http://localhost:1411 (`POCKET_ID_PORT`) |
 | Data | `data/appdata/pocket-id` → `/app/data` |
+| Database dump | Daily by `./homelab backup` into `recovery-staging/databases/pocket-id` |
 | Updates | Nightly at 4 AM, with a copy of its data first |
 | Also known as | sso, oidc, passkeys |
 <!-- END homelab:generated -->
@@ -81,12 +82,12 @@ In Home mode (the default), Pocket ID is on the tailnet: it opens at home and aw
 
 ## Useful commands
 
-If every admin passkey is lost, `one-time-access-token` makes a one-time sign-in link for that user. The `curl` line shows the discovery document apps read.
+If every admin passkey is lost, `sso signin` makes a one-time sign-in link. The `curl` line shows the discovery document apps read.
 
 ```zsh
 ./homelab logs pocket-id -f
 ./homelab compose pocket-id restart pocket-id
-./homelab compose pocket-id exec pocket-id /app/pocket-id one-time-access-token <username>
+./homelab sso signin
 curl -s http://localhost:1411/.well-known/openid-configuration
 ```
 
@@ -98,9 +99,11 @@ curl -s http://localhost:1411/.well-known/openid-configuration
 
 ## Backup
 
-The database and keys are in `data/appdata/pocket-id`, covered by the AppData job.
+The database and keys are in `data/appdata/pocket-id`, covered by the AppData job. The nightly backup also makes a checked copy of the database.
 
 ## Troubleshooting
 
+- **Its sign-in page only goes round:** it takes passkeys alone, so with none it lets nobody in. On the Mac, Pocket ID's page › **No passkey?** (or `./homelab sso signin`) opens where the first account is made, or a link that signs you in once, for 15 minutes.
+- **"Your SQLite database is stored on a network-attached drive":** on a Mac, OrbStack shares the homelab's folder with the containers in a way Pocket ID takes for a network drive. It's on the Mac's own disk. The nightly backup makes a checked copy of the database.
 - **"Passkeys are not supported":** open it through `https://id.example.com`; passkeys need HTTPS on the real name.
 - **Changing the domain:** passkeys are tied to `id.example.com`. After moving to another domain, everyone registers again.

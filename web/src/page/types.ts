@@ -22,6 +22,8 @@ export interface AppPageActions {
   phone: () => void;
   /** Its sign-in details (the ⚙): address, logins, keys, what opens the backups, each to copy. */
   signIn: () => void;
+  /** Pocket ID, at the computer: into it with no passkey. */
+  wayIn?: () => void;
   /** Copies text and says what was copied. */
   /** Opens an app's page to add it (Home › its tile). */
   addApp?: (id: string) => void;

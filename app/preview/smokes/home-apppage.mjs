@@ -2,6 +2,12 @@
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { pageMock, protection, qbit, sampleIcon, status, stoppedByItself, tinyIcon, watchdog } from '../fixtures/home.mjs';
 import { homeRows, openAppPage } from '../fixtures/steps.mjs';
+import { assertCleanLayout } from '../fixtures/layout.mjs';
+
+// Pocket ID on the homelab's domain, once someone has an account; and just installed, when nobody has.
+const pocket = { ...status.apps.find((a) => a.id === 'vaultwarden'), id: 'pocket-id', name: 'Pocket ID', url: 'http://localhost:1411', address: 'id.example.test' };
+const pocketIn = { ...status, apps: [...status.apps, pocket] };
+const pocketNew = { ...status, apps: [...status.apps, { ...pocket, start: '/setup' }] };
 
 export const homeAppPageSmokes = [
   { name: 'Open an app on a phone, from its page', screen: 'app:vaultwarden', run: async (page) => {
@@ -300,6 +306,45 @@ export const homeAppPageSmokes = [
   { name: "An app's log offers Dozzle while it runs", screen: 'app:vikunja', mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'dozzle' ? { ...a, state: 'running', health: 'healthy', url: 'http://localhost:9999' } : a)) } }, run: async (page) => {
     await page.click('#appLog a:has-text("Dozzle")', { timeout: 5000 });
     if ((await page.evaluate(() => window.__MOCK.opened)) !== 'http://localhost:9999') throw new Error('Dozzle did not open');
+  } },
+  // The owner (Dec 23) had just installed Pocket ID: with no account yet its sign-in page only went round. Open goes where
+  // the first account is made, the page still shows the plain address, and No passkey? is for this computer alone.
+  { name: "A new Pocket ID opens where the first account is made", screen: 'app:pocket-id', mock: { status: pocketNew }, run: async (page) => {
+    await openAppPage(page, 'Pocket ID');
+    await page.click('#app .pagehead button.primary:text-is("Open")', { timeout: 5000 });
+    const at = await page.evaluate(() => window.__MOCK.opened);
+    if (at !== 'https://id.example.test/setup') throw new Error(`Open went to ${at}`);
+    const shown = await page.textContent('#app .facts');
+    if (!shown.includes('id.example.test') || shown.includes('/setup')) throw new Error(`the address shows as: ${shown}`);
+    await page.click('#app button:text-is("No passkey?")');
+    await page.waitForSelector('#cliTitle:text-is("Make your Pocket ID account")', { timeout: 5000 });
+    if (!(await page.isVisible('#cliActions img'))) throw new Error('no code to scan');
+    await page.evaluate(() => { window.__MOCK.opened = ''; });
+    await page.click('#cliActions button:text-is("Open here")');
+    if ((await page.evaluate(() => window.__MOCK.opened)) !== 'https://id.example.test/setup') throw new Error('Open here did not open it');
+    await assertCleanLayout(page);
+  } },
+  { name: 'No passkey? signs the admin of Pocket ID in once', screen: 'app:pocket-id', mock: { status: pocketIn, wayIn: { link: 'https://id.example.test/lc/once', username: 'sam' } }, run: async (page) => {
+    await openAppPage(page, 'Pocket ID');
+    await page.click('#app .pagehead button.primary:text-is("Open")', { timeout: 5000 });
+    if ((await page.evaluate(() => window.__MOCK.opened)) !== 'https://id.example.test') throw new Error('one with an account opened somewhere else');
+    await page.click('#app button:text-is("No passkey?")');
+    await page.waitForSelector('#cliTitle:text-is("Sign sam in to Pocket ID")', { timeout: 5000 });
+    const words = await page.textContent('#cliActions');
+    if (!words.includes('Works once, for 15 minutes')) throw new Error(`the sheet says: ${words}`);
+    if (words.includes('Point the phone’s camera')) throw new Error('two sentences on what to do');
+    await assertCleanLayout(page);
+  } },
+  { name: "No passkey? is on Pocket ID's page alone, and only on the homelab's own computer", screen: 'app:vikunja', run: async (page) => {
+    await openAppPage(page, 'Vikunja');
+    if (await page.isVisible('#app button:text-is("No passkey?")')) throw new Error("No passkey? shows on Vikunja's page");
+  } },
+  { name: 'The web page opens a new Pocket ID at its first page, and has no No passkey?', screen: 'app:pocket-id', phone: ['companion', 'can-change'], mock: { status: pocketNew }, run: async (page) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.waitForSelector('#app .pagehead button.primary:text-is("Open")', { timeout: 5000 });
+    if (await page.isVisible('#app button:text-is("No passkey?")')) throw new Error('a browser is offered a way in');
+    await page.click('#app .pagehead button.primary:text-is("Open")');
+    if ((await page.evaluate(() => window.__MOCK.opened)) !== 'https://id.example.test/setup') throw new Error('Open went somewhere else');
   } },
   { name: 'No Explain without a local model', screen: 'app:vikunja', run: async (page) => {
     await page.waitForSelector('#appLog .applog .line', { timeout: 5000 });

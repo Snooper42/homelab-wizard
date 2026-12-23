@@ -161,6 +161,7 @@ func OnlyTheirs(st api.Status, p people.Person) api.Status {
 	out := api.Status{Checking: st.Checking, Apps: []api.AppStatus{}}
 	for _, a := range st.Apps {
 		if p.Uses(a.ID) {
+			a.Start = "" // whoever makes Pocket ID's first account runs it: not a member's to be led to
 			out.Apps = append(out.Apps, a)
 		}
 	}

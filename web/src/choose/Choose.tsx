@@ -6,6 +6,7 @@ import { Empty } from '../parts/Empty';
 import { AppMark } from '../parts/AppMark';
 import { type Walkthrough, walkthroughs } from './walkthroughs';
 import { questions } from './questions';
+import { openAt } from '../status/openAt';
 
 /** A starter's symbol and tint, as an app's icon in System Settings, and what it is in a few words (its whole description on hover). */
 const starterLooks: Record<string, [string, string, string]> = {
@@ -93,7 +94,7 @@ function AppRow({ a, p }: { a: api.App; p: GroupsProps }) {
   const native = a.kind === 'native';
   const st = p.status[a.id];
   const [stateText, stateCls] = (st && stateBadge[st.state]) || [];
-  const target = st?.state === 'running' ? (st.address ? 'https://' + st.address : st.url) : '';
+  const target = st?.state === 'running' ? openAt(st) : '';
   // Links inside the label must not toggle the checkbox.
   const quiet = (fn: () => void) => (e: Event) => { e.preventDefault(); e.stopPropagation(); fn(); };
   // Buttons, so Tab reaches them (usability task 3, item 21: a link with no address is skipped).

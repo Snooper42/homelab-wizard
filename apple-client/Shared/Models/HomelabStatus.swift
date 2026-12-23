@@ -61,6 +61,9 @@ struct AppStatus: Codable, Sendable, Equatable, Identifiable, Hashable {
     let url: String?
     /// Its address on the homelab domain.
     let address: String?
+    /// The page to open it at while it is new: Pocket ID's `/setup`, until
+    /// someone has an account.
+    var start: String? = nil
     /// When it last started (RFC 3339), while running.
     let since: String?
     let restarts: Int?
@@ -93,11 +96,14 @@ struct AppStatus: Codable, Sendable, Equatable, Identifiable, Hashable {
     var pausedOnBattery = false
 
     enum CodingKeys: String, CodingKey {
-        case id, name, state, health, container, url, address, since, restarts, startedBy
+        case id, name, state, health, container, url, address, start, since, restarts, startedBy
         case updatedAt, held, updateDays, quiet, pinned, reach, waitingFor, notAnswering, settingsChanged, stoppedAt, stoppedWhy
     }
 
     var isRunning: Bool { state == "running" }
+
+    /// Where Open takes it: its address, at the page a new one starts on.
+    var openAddress: String? { address.map { $0 + (start ?? "") } }
 
     /// Whether it needs a look, as the computer's Needs a look counts it
     /// (`troubled` in web/src/status/Tiles.tsx): unwell, not answering,

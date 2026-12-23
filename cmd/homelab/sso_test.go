@@ -85,3 +85,44 @@ func TestSSOInHomeMode(t *testing.T) {
 		t.Errorf("exit %d:\n%s", code, out)
 	}
 }
+
+// Into Pocket ID with no passkey (homelab sso signin): its first page while
+// nobody has an account, then a link that works once, for its admin or the
+// one named; the app reads the same as JSON.
+func TestSSOSignIn(t *testing.T) {
+	clitest.FakeDocker(t, []docker.FakeContainer{{Name: "pocket-id", Image: "ghcr.io/pocket-id/pocket-id:v2", Running: true, Project: "homelab_security", Service: "pocket-id"}})
+	users := `[]`
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Header.Get("X-API-Key") != "the-api-key-0123456789":
+			w.WriteHeader(http.StatusUnauthorized)
+		case r.Method == http.MethodPost && r.URL.Path == "/api/users/u-1/one-time-access-token":
+			w.WriteHeader(http.StatusCreated)
+			_, _ = w.Write([]byte(`{"token":"once-only"}`))
+		case r.URL.Path == "/api/users":
+			_, _ = w.Write([]byte(`{"data":` + users + `}`))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer srv.Close()
+	u, _ := url.Parse(srv.URL)
+	root, _ := clitest.RepoCopy(t, "HOMELAB_DOMAIN=example.com", "POCKET_ID_PORT="+u.Port(), "POCKET_ID_API_KEY=the-api-key-0123456789")
+
+	out, code := homelabCmd(t, root, "", "sso", "signin")
+	if code != 0 || !strings.Contains(out, "https://id.example.com/setup") {
+		t.Fatalf("nobody has an account (exit %d):\n%s", code, out)
+	}
+	users = `[{"id":"u-1","username":"sam","isAdmin":true}]`
+	out, code = homelabCmd(t, root, "", "sso", "signin")
+	if code != 0 || !strings.Contains(out, "https://id.example.com/lc/once-only") || strings.Contains(out, "/setup") {
+		t.Errorf("sam's link (exit %d):\n%s", code, out)
+	}
+	out, code = homelabCmd(t, root, "", "--json", "sso", "signin")
+	if code != 0 || !strings.Contains(out, `"type":"sso-signin"`) || !strings.Contains(out, `"username":"sam"`) || !strings.Contains(out, "/lc/once-only") {
+		t.Errorf("as JSON (exit %d):\n%s", code, out)
+	}
+	if out, code = homelabCmd(t, root, "", "sso", "signin", "alex"); code == 0 || !strings.Contains(out, "alex") || strings.Contains(out, "once-only") {
+		t.Errorf("a name nobody has (exit %d):\n%s", code, out)
+	}
+}

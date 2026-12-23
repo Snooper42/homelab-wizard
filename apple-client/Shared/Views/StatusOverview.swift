@@ -785,7 +785,7 @@ struct AppTile: View {
             .controlSize(.small)
             .font(.subheadline.weight(.semibold))
             .disabled(actions.isBusy)
-        } else if app.isRunning, let address = app.address, let url = AppDetailView.httpsURL(address) {
+        } else if app.isRunning, let address = app.openAddress, let url = AppDetailView.httpsURL(address) {
             Button { openURL(url) } label: {
                 Label("Open", systemImage: "arrow.up.right")
             }

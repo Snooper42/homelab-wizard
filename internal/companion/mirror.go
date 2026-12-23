@@ -56,6 +56,8 @@ var OnlyOnHost = []string{
 	// Storage's Measure now (and Home's Check now): a walk of the host's own drives, which a phone
 	// sees as the bar the host last measured.
 	"MeasureStorage",
+	// Pocket ID's No passkey?: a link that signs its admin in, so only at the host.
+	"WayIntoPocketID",
 }
 
 // OnlyOnHostJobs are Library's jobs (TidyRun's kind and action) that need someone at the host

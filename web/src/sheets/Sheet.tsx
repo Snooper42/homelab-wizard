@@ -51,18 +51,23 @@ export interface PhoneCodeProps {
   tailnet: boolean;
   /** The app's own phone app, if it has one. */
   phoneApp?: string;
+  /** Said first, in place of the camera's own line. */
+  say?: string;
+  /** Opens it on this computer too. */
+  open?: () => void;
   close: () => void;
 }
 
 /** Open on a phone: the address as a QR code for the phone's camera. */
-export function PhoneCode({ url, img, tailnet, phoneApp, close }: PhoneCodeProps) {
+export function PhoneCode({ url, img, tailnet, phoneApp, say, open, close }: PhoneCodeProps) {
   return (
     <div class="pairing">
       <img src={img} alt={`QR code for ${url}`} width={180} height={180} />
       <div>
-        <p>Point the phone’s camera at the code and tap the link. <code>{url}</code></p>
+        <p>{say || 'Point the phone’s camera at the code and tap the link.'} <code>{url}</code></p>
         <p class="muted">{tailnet ? 'The phone needs the Tailscale app, signed in to the same tailnet; then it works at home and away.' : 'The phone needs to be on the home Wi-Fi (or on Tailscale away from home).'}</p>
         {phoneApp && <p class="muted">Its phone app: {phoneApp}.</p>}
+        {open && <button class="small primary" onClick={open}>Open here</button>}{open && ' '}
         <button class="small" onClick={close}>Close</button>
       </div>
     </div>
