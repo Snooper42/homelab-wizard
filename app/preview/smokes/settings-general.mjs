@@ -8,6 +8,14 @@ export const settingsGeneralSmokes = [
   // Each protection has its own switch, on by default, on Settings › Storage, in words, not keys.
   // Settings says little, as System Settings does (the owner, Dec 2): on every page, the sentences that sat under a
   // row or a heading are gone from what shows, and those a person may need are behind the ⓘ beside it.
+  { name: 'Settings › General, Devices and This Mac: a switch ends where the pop-up or button by it does', screen: 'settings', run: async (page) => {
+    for (const [name, sel] of [['General', '#genTimeZone, #trayAtLogin'], ['Devices', '#phoneCanChange, #phoneFinances'], ['This Mac', '#installOnQuit, #lookNow']]) {
+      await settingsPage(page, name);
+      await page.waitForSelector(sel.split(',')[0], { timeout: 5000 });
+      const ends = await page.$$eval(sel, (els) => els.filter((e) => e.checkVisibility()).map((e) => Math.round(e.getBoundingClientRect().right)));
+      if (ends.length !== 2 || ends[0] !== ends[1]) throw new Error(`${name} ends at ${ends.join(' and ')}`);
+    }
+  } },
   { name: 'Settings says little: every page without its old sentences, the ones kept behind ⓘ', screen: 'settings', mock: { alertLog: [] }, run: async (page) => {
     const pages = {
       // General is the basics only (the owner, Dec 19): the other pages' ⓘ went with their rows.

@@ -75,3 +75,5 @@ html #settings .settingsmain { position:relative; }
 #storageDisks .disksbar { position:absolute; top:4px; right:0; margin:0; }
 #settingsTitle[hidden] { display:none; }
 @container window (max-width: 700px) { #settingsTitle { display:none; } #storageDisks .disksbar { position:static; margin:0 0 8px; } } /* its drop-down says it */
+/* A switch at the end of a row ends where the pop-up over it does. */
+html #settings :is(.boxend > input.switch, #installOnQuit) { margin:0; }
