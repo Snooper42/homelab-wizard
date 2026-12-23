@@ -167,6 +167,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0245 | Carry on, one shelf of what you're partway through, not yet seen with the real Jellyfin and Audiobookshelf | Low | MERGED |
 | ISSUE-0246 | Ripped songs read now and then for silent damage, not yet run on the real music drive | Low | MERGED |
 | ISSUE-0247 | Transactions asked in plain words, and the year in review, not yet seen with the owner's own | Low | MERGED |
+| ISSUE-0248 | Keep or let go, not yet run on the real library, Radarr and Sonarr | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -689,6 +690,19 @@ To check, on the iPhone or the Mac:
 3. Reports, This year: *Highlights* has places you know.
 
 Receipt: `ISSUE-0247: matched Reports: yes/no, a question it got wrong: ___`
+
+## ISSUE-0248: Keep or let go, not yet run on the real library, Radarr and Sonarr
+
+**Keep or let go** is on Library's front page: the films and shows nobody has watched, here a month or more, one at a time, the biggest first. A swipe left (or *Let go*) marks it, a swipe right (or *Keep*) leaves it be for a year; *Undo last* takes an answer back. A phone or a web page only marks. *Needs you* then has *N films to let go* on this computer, whose *Let go…* asks once, puts their folders in the Trash and has Radarr or Sonarr stop looking for them. *Undo* puts them back (they stay unmonitored there). A folder with a link or a `.strm` in it is never offered and never moved, and one somebody has watched since stays.
+
+To check on the Mac, with one film you don't want:
+
+1. Library on the iPhone: *Keep or let go*, *Go through*, swipe one left. *Done*.
+2. On the iPhone, *Needs you* has *1 film to let go*, with *Only on the Mac*.
+3. On the Mac, the same row: *Let go…*, *Put them in the Trash*. The film is in the Trash, and Radarr shows it unmonitored.
+4. *Undo* on its line: the film is back in its folder and plays.
+
+Receipt: `ISSUE-0248: marked on the phone: yes/no, in the Trash: yes/no, back after Undo and plays: yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

@@ -184,6 +184,8 @@ export function carryOn(s: { kind: string; action: string; flags?: string[] | nu
     'movies leftovers': `The copies left go to ${d.trash}; the originals stay.`,
     'tv leftovers': `The copies left go to ${d.trash}; the originals stay.`,
   };
+  // Stopped part-way: what is left is still marked, in Needs you.
+  if (s.action === 'letgo') return { label: 'Look', run: () => pick(s.kind as TidyTab) };
   if (asks[what]) {
     return { label: 'Carry on…', run: () => act.ask({ title: `Carry on: ${title.charAt(0).toLowerCase() + title.slice(1)}?`, action: 'Carry on', lead: `It stopped part-way. It picks up where it left off. ${asks[what]}`, go: () => act.run(s.kind, s.action, [], true) }) };
   }

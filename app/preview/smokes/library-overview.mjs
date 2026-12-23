@@ -15,6 +15,10 @@ const carrying = [
   { kind: 'movies', title: 'Heat', sub: '1995', percent: 50, app: 'jellyfin', path: '/web/#/details?id=m1' },
 ];
 
+// Three nobody has watched, as Keep or let go has them: the biggest first.
+const unwatched = [['movies', 'Waterworld', '1995', 135, 'Action', 48e9], ['tv', 'The Alienist', '', 49, 'Drama', 31e9], ['movies', 'Clue', '1985', 94, 'Comedy', 2e9]]
+  .map(([kind, title, year, minutes, genre, size]) => ({ kind, minutes, genre, item: { id: title, title, year, size, added: 0, cover: true } }));
+
 export const libraryOverviewSmokes = [
   // What was left partway, on one shelf: each opens in its app where it stopped. Nothing left, no card.
   { name: 'Library: nothing partway, no Carry on', screen: 'tidy', run: async (page) => {
@@ -599,6 +603,57 @@ export const libraryOverviewSmokes = [
       await page.click('#tidyTonight li button');
       await page.waitForSelector('#tidyItem:not([hidden]) h2:text-is("The Bear")', { timeout: 5000 });
     } })),
+  // Keep or let go: marks only, one at a time, by a swipe or a press; the Trash is the host's, from Needs you.
+  ...[[1280, 800], [1024, 720], null].map((size) => ({ name: `Library: Keep or let go${size ? ` at ${size[0]}` : ', on a phone'}`, screen: size ? 'tidy' : 'status', ...(!size && { phone: ['companion', 'can-change'] }), mock: { tidyLetGo: unwatched }, run: async (page) => {
+    if (size) await page.setViewportSize({ width: size[0], height: size[1] }); else { await page.setViewportSize({ width: 390, height: 844 }); await page.click('nav button[data-screen="tidy"]'); }
+    const shot = async (what) => { if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/letgo-${what}-${size ? size[0] : 'phone'}-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` }); };
+    await page.waitForSelector('#tidyLetGoCard p:has-text("3 unwatched")', { timeout: 5000 });
+    await page.locator('#tidyLetGoCard').scrollIntoViewIfNeeded();
+    await assertCleanLayout(page);
+    await shot('card');
+    await page.click('#tidyLetGoCard button');
+    const now = (t) => page.waitForSelector(`#tidyLetGo .tidyletgowhat strong:text-is("${t}")`, { timeout: 5000 });
+    await now('Waterworld');
+    await assertCleanLayout(page);
+    // A little push springs back; a long one to the left lets it go.
+    const swipe = async (by) => { const b = await page.locator('#tidyLetGo .tidyletgocard').boundingBox(); await page.mouse.move(b.x + 90, b.y + 90); await page.mouse.down(); await page.mouse.move(b.x + 90 + by, b.y + 95, { steps: 6 }); if (Math.abs(by) > 100) { await page.waitForSelector(`#tidyLetGo .tidyletgosay:text-is("${by < 0 ? 'Let go' : 'Keep'}")`, { timeout: 5000 }); await shot('swipe'); } await page.mouse.up(); };
+    await swipe(-30);
+    await now('Waterworld');
+    if (await page.evaluate(() => window.__MOCK.tidyDecided?.length)) throw new Error('a small push was an answer');
+    await swipe(-120);
+    await now('The Alienist');
+    await page.waitForSelector('#tidyLetGo [role=status]:text-is("2 left · 1 to let go · 48 GB")', { timeout: 5000 });
+    await page.click('#tidyLetGo button:text-is("Keep")');
+    await now('Clue');
+    await page.click('#tidyLetGo button:text-is("Undo last")');
+    await now('The Alienist');
+    await page.click('#tidyLetGo button:text-is("Let go")');
+    await now('Clue');
+    await page.click('#tidyLetGo button:text-is("Keep")');
+    await page.waitForSelector('#tidyLetGo p:text-is("All gone through")', { timeout: 5000 });
+    await shot('end');
+    const said = await page.evaluate(() => window.__MOCK.tidyDecided.map((d) => d.join('/')).join());
+    if (said !== 'movies/Waterworld/go,tv/The Alienist/keep,tv/The Alienist/,tv/The Alienist/go,movies/Clue/keep') throw new Error('marks: ' + said);
+    await page.click('#tidyLetGo button:text-is("Done")');
+    await page.waitForSelector('#tidyLetGo', { state: 'detached', timeout: 5000 });
+    await page.waitForSelector('#tidyLetGoCard', { state: 'detached', timeout: 5000 });
+    if (await page.evaluate(() => (window.__MOCK.tidyRuns || []).length)) throw new Error('going through them ran a job');
+  } })),
+  ...[false, true].map((phone) => ({ name: `Library: what was let go goes in the Trash ${phone ? 'only at the Mac, says the phone' : 'after a yes'}`, screen: phone ? 'status' : 'tidy', ...(phone && { phone: ['companion', 'can-change'] }), mock: { folded: false, tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'movies' ? { ...l, going: [{ kind: 'movies', id: 'Waterworld (1995)', title: 'Waterworld', size: 48e9 }, { kind: 'movies', id: 'Clue (1985)', title: 'Clue', size: 2e9 }] } : l)) } }, run: async (page) => {
+    if (phone) { await page.setViewportSize({ width: 390, height: 844 }); await page.click('nav button[data-screen="tidy"]'); }
+    const row = '#tidyNeeds li:has-text("2 films to let go")';
+    await page.waitForSelector(row, { timeout: 5000 });
+    if (process.env.SMOKE_SHOTS) await page.locator('#tidyNeeds').screenshot({ path: `${process.env.SMOKE_SHOTS}/letgo-needs-${phone ? 'phone' : 'mac'}-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
+    if (phone) { if (await page.locator(`${row} button:text-is("Let go…"):enabled`).count()) throw new Error('a phone can put films in the Trash'); return; }
+    await page.click(`${row} button:text-is("Let go…")`);
+    await page.waitForSelector('#tidySheet h2:text-is("Put 2 films in the Trash?")', { timeout: 5000 });
+    await assertCleanLayout(page);
+    if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/letgo-ask-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
+    await page.click('#tidySheet button:text-is("Put them in the Trash")');
+    await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).length, null, { timeout: 5000 });
+    const runs = await page.evaluate(() => window.__MOCK.tidyRuns);
+    if (JSON.stringify(runs[0]) !== JSON.stringify(['movies', 'letgo', ['Waterworld (1995)', 'Clue (1985)'], true])) throw new Error(JSON.stringify(runs));
+  } })),
   { name: 'Library: with nothing unwatched, or no Jellyfin, there is no Tonight', screen: 'tidy', mock: { tidyTonight: { picks: [], moods: [] } }, run: async (page) => {
     await page.waitForSelector('#tidyDrive .storagebar', { timeout: 5000 });
     await page.waitForTimeout(150);

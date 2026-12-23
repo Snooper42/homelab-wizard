@@ -87,6 +87,9 @@ func screenArgs(kind, action string, args []string, staged func([]string) ([]str
 		case a == "--skip" && i+1 < len(args) && tidyIDs.MatchString(args[i+1]):
 			out = append(out, a, args[i+1])
 			i++
+		case action == "letgo" && a != "" && !strings.ContainsAny(a, `/\`) && !strings.HasPrefix(a, "-") && !strings.HasPrefix(a, "."):
+			// A film's or show's own folder, by name: Prepare holds each to what was marked.
+			out = append(out, a)
 		case kind == "trash" && tidyRunID.MatchString(a):
 			out = append(out, a)
 			runs++

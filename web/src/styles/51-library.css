@@ -300,3 +300,25 @@
 #tidy .tidycarrybar i { display:block; height:100%; background:var(--accent); }
 #tidy .tidycarry li button > :is(strong, .muted) { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 #tidy .tidycarry li strong { font-size:13px; font-weight:600; }
+/* Keep or let go: one line on the front page; its sheet, one at a time. */
+#tidy .tidyletgoline { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+#tidy .tidyletgoline :is(h2, p) { margin:0; }
+#tidyLetGo:not([hidden]) { width:min(360px, calc(100vw / var(--zoom, 1) - 32px)); padding:20px; text-align:center; overflow-x:hidden; }
+#tidyLetGo h2 { margin:0 0 14px; font-size:17px; }
+#tidyLetGo .tidyletgoart { position:relative; width:190px; aspect-ratio:2 / 3; margin:0 auto 14px; }
+#tidyLetGo .tidyletgoart :is(img, .tidyletgoblank) { display:block; width:100%; height:100%; object-fit:cover; border-radius:12px; background:var(--sunken); }
+#tidyLetGo .tidyletgoart .under { position:absolute; inset:0; transform:scale(.94) translateY(12px); opacity:.45; }
+#tidyLetGo .tidyletgocard { position:relative; height:100%; touch-action:pan-y; cursor:grab; user-select:none; -webkit-user-select:none; transition:transform .18s ease-out; }
+#tidyLetGo .tidyletgocard.moving { cursor:grabbing; transition:none; }
+#tidyLetGo .tidyletgoblank { display:grid; place-items:center; }
+#tidyLetGo .tidyletgosay { position:absolute; top:12px; left:50%; transform:translateX(-50%); padding:4px 12px; border-radius:99px; background:var(--panel); color:var(--text); font-size:14px; font-weight:600; white-space:nowrap; }
+#tidyLetGo .tidyletgosay.go { color:var(--bad); }
+#tidyLetGo .tidyletgowhat { display:flex; flex-direction:column; gap:2px; min-height:62px; font-size:13px; overflow-wrap:anywhere; }
+#tidyLetGo .tidyletgowhat strong { font-size:16px; font-weight:600; }
+#tidyLetGo .tidyletgopick { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:14px 0 10px; }
+#tidyLetGo .tidyletgopick button { justify-content:center; min-height:40px; margin:0; text-align:center; }
+#tidyLetGo .tidyletgosum { margin:0; font-size:13px; font-variant-numeric:tabular-nums; }
+#tidyLetGo .tidyletgonone { padding:40px 0; font-size:15px; }
+#tidyLetGo .actions { display:flex; justify-content:space-between; align-items:center; margin:12px 0 0; }
+html.companion #tidyLetGo :is(.tidyletgopick, .actions) button { min-height:44px; }
+@media (prefers-reduced-motion: reduce) { #tidyLetGo .tidyletgocard { transition:none; } }

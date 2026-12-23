@@ -1397,6 +1397,12 @@ declare namespace library {
     name: string;
     count: number;
   }
+  interface TidyGoing {
+    kind: string;
+    id: string;
+    title: string;
+    size: number;
+  }
   interface TidyInbox {
     folders: string[];
     gone?: string[];
@@ -1466,6 +1472,13 @@ declare namespace library {
     genres?: library.TidyGenre[];
     filters?: library.TidyFilter[];
   }
+  interface TidyLetGo {
+    cards: library.TidyPick[];
+    left: number;
+    size: number;
+    going: library.TidyGoing[];
+    reading?: boolean;
+  }
   interface TidyLibrary {
     kind: string;
     folder: string;
@@ -1481,6 +1494,7 @@ declare namespace library {
     shrinking?: library.TidyShrinking | null;
     comicVineKey?: boolean;
     damaged?: string[];
+    going?: library.TidyGoing[];
     notSetUp?: boolean;
     hidden?: boolean;
     inUse?: string;
@@ -2190,12 +2204,14 @@ interface Backend {
     TidyChooseFiles(): Promise<app.TidyStaged[]>;
     TidyConnectRomm(): Promise<library.TidyUp>;
     TidyCover(arg1: number, arg2: string): Promise<string>;
+    TidyDecide(arg1: string, arg2: string, arg3: string): Promise<void>;
     TidyDrives(): Promise<library.TidyDriveChoice[]>;
     TidyFindAlbums(arg1: string, arg2: string): Promise<media.Album[]>;
     TidyFindTitles(arg1: string, arg2: string): Promise<media.Title[]>;
     TidyItem(arg1: string, arg2: string): Promise<library.TidyItemDetail>;
     TidyItemCovers(arg1: string, arg2: string[]): Promise<Record<string, string>>;
     TidyItems(arg1: string, arg2: string, arg3: string, arg4: number, arg5: number, arg6: string): Promise<library.TidyItems>;
+    TidyLetGo(): Promise<library.TidyLetGo>;
     TidyLock(): Promise<library.TidyRunning>;
     TidyNewest(): Promise<library.TidyNew[]>;
     TidyPickFolder(): Promise<string>;

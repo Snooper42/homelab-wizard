@@ -721,6 +721,13 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
         .filter(([kind, id, , long, genre]) => (!minutes || long <= minutes) && (!mood || genre === mood) && !shown.includes(`${kind}/${id}`));
       return later({ picks: all.slice(0, 3).map(([kind, title, year, long, genre]) => ({ kind, item: { id: title, title, year, added: 0, cover: true }, art: window.__tidyCover(kind, title), minutes: long, genre })), moods: ['Funny', 'Tense', 'Drama', 'Family'], more: all.length > 3 });
     },
+    // Keep or let go: none unless a smoke or a picture sets M.tidyLetGo; each mark is kept in M.tidyMarks.
+    TidyLetGo: () => { const g = M.tidyLetGo, marks = M.tidyMarks ||= {};
+      if (!g) return later({ cards: [], left: 0, size: 0, going: [] });
+      const at = (p) => `${p.kind}/${p.item.id}`, open = g.filter((p) => !marks[at(p)]);
+      return later({ cards: open.slice(0, 12).map((p) => ({ ...p, art: window.__tidyCover(p.kind, p.item.id) })), left: open.length, size: open.reduce((n, p) => n + p.item.size, 0),
+        going: g.filter((p) => marks[at(p)] === 'go').map((p) => ({ kind: p.kind, id: p.item.id, title: p.item.title, size: p.item.size })) }); },
+    TidyDecide: (kind, id, choice) => { (M.tidyMarks ||= {})[`${kind}/${id}`] = choice; (M.tidyDecided ||= []).push([kind, id, choice]); return later(null); },
     // What was left partway: M.tidyCarry when a smoke or a picture sets some.
     TidyCarryOn: () => later(M.tidyCarry ?? []),
     // What came lately, for the front page's New row: M.tidyNew when a smoke sets its own ([]: nothing new).

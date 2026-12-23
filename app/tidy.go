@@ -149,6 +149,14 @@ func (a *App) TidyTonight(minutes int, mood string, shown []string) library.Tidy
 	return library.Tonight(a.root, minutes, mood, shown)
 }
 
+// TidyLetGo is the unwatched films and shows to go through, and those let go so far.
+func (a *App) TidyLetGo() library.TidyLetGo { return library.LetGo(a.root) }
+
+// TidyDecide marks one of them "keep" or "go", or takes the mark back (""). Nothing is moved.
+func (a *App) TidyDecide(kind, id, choice string) error {
+	return library.Decide(a.root, kind, id, choice)
+}
+
 // TidyCarryOn is what the owner is partway through, watching or listening, for Library's front page.
 func (a *App) TidyCarryOn() []library.TidyCarry { return library.CarryOn(a.root) }
 

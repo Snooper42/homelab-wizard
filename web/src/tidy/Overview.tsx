@@ -13,6 +13,7 @@ import { PlacesWidget } from './Places';
 import { Newest } from './Newest';
 import { CarryOn } from './CarryOn';
 import { Tonight } from './Tonight';
+import { LetGo } from './LetGo';
 import { diskBytes } from '../format';
 import { Card, CardHead } from '../parts/Card';
 import { segments, StorageLegend, StorageParts } from '../parts/storage';
@@ -28,6 +29,7 @@ export function Overview({ d, job, act, review, pick, placing, folders }: { d: l
       <CarryOn act={act} />
       <Newest act={act} at={job?.ended ? job.started : 1} />
       <Tonight act={act} />
+      <LetGo act={act} />
       <Drive d={d} />
       <NeedsLookWidget d={d} job={job} act={act} todos={needsFor(d, act, review, pick)} pick={pick} />
       <TodayWidget d={d} job={job} act={act} boxed />

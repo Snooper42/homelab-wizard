@@ -76,7 +76,16 @@ func (h *Cmd) libraryMethods() map[string]companion.Method {
 			return library.Artwork(root, kind), nil
 		}),
 		"TidyCarryOn": read(func(context.Context, []json.RawMessage) (any, error) { return library.CarryOn(root), nil }),
-		"TidyNewest":  read(func(context.Context, []json.RawMessage) (any, error) { return library.Newest(root), nil }),
+		"TidyLetGo":   read(func(context.Context, []json.RawMessage) (any, error) { return library.LetGo(root), nil }),
+		// Only a mark: what is let go moves on the host alone (companion.OnlyOnHostJobs).
+		"TidyDecide": change(func(_ context.Context, args []json.RawMessage) (any, error) {
+			var kind, id, choice string
+			if arg(args, 0, &kind) != nil || arg(args, 1, &id) != nil || arg(args, 2, &choice) != nil {
+				return nil, errors.New("Library didn't get what it needs for that")
+			}
+			return nil, library.Decide(root, kind, id, choice)
+		}),
+		"TidyNewest": read(func(context.Context, []json.RawMessage) (any, error) { return library.Newest(root), nil }),
 		"TidyTonight": read(func(_ context.Context, args []json.RawMessage) (any, error) {
 			var minutes int
 			var mood string

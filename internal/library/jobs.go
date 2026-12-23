@@ -183,6 +183,12 @@ func Prepare(root, kind, action string, args []string, yes bool, staged func([]s
 	if kind == "inbox" && NeedsAnswer(action) && !NeedsListed(root, args[0]) {
 		return nil, errors.New("that download isn't waiting in Needs a look any more")
 	}
+	// Let go moves only what was marked, and is still unwatched.
+	if action == "letgo" {
+		if err := letGoArgs(root, kind, args); err != nil {
+			return nil, err
+		}
+	}
 	return cli, nil
 }
 
