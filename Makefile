@@ -89,9 +89,13 @@ phone-finance-framework:
 # Each package's test coverage against its floor in coverage-floors.txt
 # (CI runs it): raise a floor as tests are added, never lower it without a
 # reason in the pull request.
+# The commands (internal/cli) are tested through cmd/homelab, so what those tests run there counts too.
+COMMANDS := /(cmd/homelab|internal/cli(/.*)?)$$
 coverage: $(PAGE)
 	@mkdir -p bin
-	go test -count=1 -coverprofile=bin/cover.out ./... > /dev/null
+	go test -count=1 -coverprofile=bin/cover.out $$(go list ./... | grep -vE '$(COMMANDS)') > /dev/null
+	go test -count=1 -coverprofile=bin/cover-cli.out -coverpkg=./cmd/homelab,./internal/cli/... ./cmd/homelab ./internal/cli/... > /dev/null
+	tail -n +2 bin/cover-cli.out >> bin/cover.out
 	cd app && go test -count=1 -coverprofile=../bin/cover-app.out ./... > /dev/null
 	tail -n +2 bin/cover-app.out >> bin/cover.out
 	go run ./internal/tools/coverfloor bin/cover.out coverage-floors.txt
