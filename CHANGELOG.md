@@ -66,6 +66,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Warned weeks before a disk fills:** the watchdog keeps each disk's free space once a day, and when one is filling fast enough to be full within two weeks, an alert says which, how fast, and about when, before a full disk can stop the apps or damage their databases.
 - **Gold Tier apps:** `homelab apps` marks the household's core apps (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, Seerr, Sonarr, Radarr, Prowlarr, AdGuard Home, Tailscale, Duplicati) as *gold* and every other as *experimental*, and `homelab apps --gold` lists only the core; `--json` gives each app's `tier`. Nothing is removed.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **Finances:** a transaction added before the list has been read joins it. It could replace the whole list.
 **Library › Movies has *Complete a set*:** the films missing from a series you've started, each with a **Request** button that asks Seerr.
 - **Finances: tidier screens.** Recurring lists each bill under the paycheck that pays it, with a total for each. Accounts starts with what you own and owe, its cards side by side. Goals, Budgets, Net worth and Transactions take less room, and a phone scrolls far less.
 - **Finances: Apple Pay adds the transaction itself.** *Transactions › Manage › Apple Pay* gives your iPhone a Shortcut's address and key; each tap to pay is then added and filed by itself. The key can only add a purchase.

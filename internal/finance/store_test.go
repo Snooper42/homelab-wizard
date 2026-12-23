@@ -71,9 +71,12 @@ func TestSaveRefusesAPlanReadBeforeAnotherSave(t *testing.T) {
 	if data, _ := os.ReadFile(path); strings.Contains(string(data), `"rev"`) {
 		t.Errorf("the rev was written into the file:\n%s", data)
 	}
-	// A plan without a rev (an older caller) is saved as before.
-	if _, err := Save(path, Plan{Cushion: 1}); err != nil {
+	// A plan without a rev was never read: it can't take the place of the one kept.
+	if _, err := Save(path, Plan{Cushion: 1}); !errors.Is(err, ErrChanged) {
 		t.Errorf("a plan without a rev: %v", err)
+	}
+	if got, _ := Load(path); got.Cushion != 900 {
+		t.Errorf("a plan without a rev replaced the one kept: cushion %v", got.Cushion)
 	}
 }
 

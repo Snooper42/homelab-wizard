@@ -177,6 +177,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0250 | Finances: Apple Pay adds the transaction itself | Low | MERGED |
 | ISSUE-0251 | Finances: every screen as tidy as Paychecks, and shorter on a phone | Low | MERGED |
 | ISSUE-0252 | Complete a set: films missing from a series | Low | MERGED |
+| ISSUE-0258 | A transaction added too soon could replace the whole history | High | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -759,6 +760,16 @@ Tested here with a stand-in for Radarr and Seerr, not the real ones. The list co
 2. **Request** on one you want: it says *Requested*, and Seerr's own page lists it.
 
 Receipt: `ISSUE-0252: Complete a set lists films really missing: yes/no, the request is in Seerr: yes/no`
+
+## ISSUE-0258: A transaction added too soon could replace the whole history
+
+A transaction added before the list had been read, or while it couldn't be read, was saved as the whole list: every one before it was gone. The computer now refuses any save of the transactions or the plan from a page that never read them. One added before the list is in joins it, and Transactions says when it can't be read, with **Try again**.
+
+**On the Mac**
+1. Finances › Transactions: check that your history goes back as far as you remember.
+2. Open the app and press **N** straight away on Finances, add a small transaction, then look at Transactions: it is there, with all the others.
+
+**Receipt:** `ISSUE-0258: history whole: yes/no; one added at once joined the others: yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 
