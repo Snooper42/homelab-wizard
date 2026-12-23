@@ -5,6 +5,9 @@ import SwiftUI
 struct AppCoordinatorView: View {
     @Environment(AppCoordinator.self) private var coordinator
     @Environment(\.scenePhase) private var scenePhase
+    /// Whether this is the sample homelab, and how to look around it (true) or leave it.
+    var isSample = false
+    var look: @MainActor (Bool) -> Void = { _ in }
 
     var body: some View {
         ZStack {
@@ -18,7 +21,7 @@ struct AppCoordinatorView: View {
                     }
                 }
             case .pairing:
-                PairingView(api: coordinator.api, notice: coordinator.pairingNotice) { device in
+                PairingView(api: coordinator.api, notice: coordinator.pairingNotice, lookAround: { look(true) }) { device in
                     coordinator.didPair(device)
                 }
                 .transition(.opacity)
@@ -28,6 +31,9 @@ struct AppCoordinatorView: View {
             case .unlocked:
                 DashboardView(coordinator: coordinator)
                     .transition(.opacity)
+                    .safeAreaInset(edge: .top, spacing: 0) {
+                        if isSample { SampleBar { look(false) } }
+                    }
                     // A page the computer sent (Send to my phone): Open goes there as a link does.
                     .overlay(alignment: .bottom) {
                         if let page = coordinator.liveEvents.sent, let link = page.deepLink {
@@ -54,6 +60,10 @@ struct AppCoordinatorView: View {
         }
         #endif
         .task { coordinator.bootstrap() }
+        // Unpairing the sample leaves it.
+        .onChange(of: coordinator.route) { _, route in
+            if isSample, route == .pairing { look(false) }
+        }
         // A link into the app (homelab://): kept until the unlocked
         // dashboard takes it. It changes nothing by itself.
         .onOpenURL { url in IntentInbox.shared.open(DeepLink.parse(url)) }
@@ -65,5 +75,24 @@ struct AppCoordinatorView: View {
         // nothing about the homelab until the next unlock.
         .onDisappear { coordinator.lock(promptOnReturn: true) }
         #endif
+    }
+}
+
+/// Atop every screen of the sample homelab: what it is, and the way to one's own.
+private struct SampleBar: View {
+    let leave: () -> Void
+
+    var body: some View {
+        HStack {
+            Text("Sample homelab").foregroundStyle(Theme.secondaryInk)
+            Spacer(minLength: 12)
+            Button("Pair Yours", action: leave).fontWeight(.semibold)
+        }
+        .font(.subheadline)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .background(Theme.surface)
+        .overlay(alignment: .bottom) { Divider() }
+        .accessibilityElement(children: .contain)
     }
 }

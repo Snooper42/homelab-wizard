@@ -8,12 +8,14 @@ struct PairingView: View {
     @State private var scanning = false
     @State private var cameraRefused = false
     private let notice: String?
+    private let lookAround: @MainActor () -> Void
 
     private enum Field: Hashable { case server, code, name }
 
-    init(api: APIClient, notice: String?, onPaired: @escaping @MainActor (DeviceInfo) -> Void) {
+    init(api: APIClient, notice: String?, lookAround: @escaping @MainActor () -> Void, onPaired: @escaping @MainActor (DeviceInfo) -> Void) {
         _model = State(initialValue: PairingViewModel(api: api, onPaired: onPaired))
         self.notice = notice
+        self.lookAround = lookAround
     }
 
     var body: some View {
@@ -32,6 +34,11 @@ struct PairingView: View {
                 codeSection
                 nameSection
                 submitSection
+                Section {
+                    Button("Look Around a Sample First", action: lookAround)
+                        .frame(maxWidth: .infinity)
+                }
+                .listRowBackground(Color.clear)
             }
             .formStyle(.grouped)
             .themedCanvas()

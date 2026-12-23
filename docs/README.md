@@ -65,6 +65,7 @@ The full app list with addresses and ports is in [Inventory](<Inventory.md>). It
 | [Architecture](<Architecture.md>) | Diagrams of the traffic paths and the engine, the Compose projects, a night of jobs |
 | [Networking](<Networking.md>) | The LAN, DNS, the Docker network, and Cloudflare |
 | [Security](<Security.md>) | The security posture, its standards, and the review of what is reachable from outside |
+| [Privacy](<Privacy.md>) | What the iPhone and iPad app keeps and sends: the page the App Store links to |
 | [Usability](<Usability.md>) | The household's tasks, tried end to end, and whether each is getting easier |
 | [Redesign](<Redesign.md>) | What every screen is being rebuilt toward, on the computer and the iPhone: the mocks, the pattern, and the new work behind them |
 | [Storage](<Storage.md>) | Folders, volumes, and the paths Duplicati sees |

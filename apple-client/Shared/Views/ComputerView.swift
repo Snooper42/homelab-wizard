@@ -18,6 +18,7 @@ struct ComputerView: View {
     @Environment(AppCoordinator.self) private var coordinator
     @Environment(DashboardViewModel.self) private var dashboard
     @Environment(AppActionsViewModel.self) private var actions
+    @Environment(ConnectAppsViewModel.self) private var connect
     /// The widget, on this device (WidgetSummaryStore).
     @State private var widgetOn = WidgetSummaryStore.isEnabled
     @State private var moneyWidgetOn = MoneyLineStore.isEnabled
@@ -54,6 +55,7 @@ struct ComputerView: View {
                 hostSection
                 fixSection
                 updateAllSection
+                if connect.canConnect { connectSection }
                 if actions.canCleanUp { cleanupSection }
             case .settings:
                 // The homelab, Setup, the household (its phones), Automatic Care, this device's; the rest a tap down.
@@ -148,6 +150,21 @@ struct ComputerView: View {
             TaskButton(task: .updateAll)
         } header: {
             Text("Updates")
+        }
+    }
+
+    /// Connect apps, as in the computer's More… menu.
+    private var connectSection: some View {
+        Section {
+            NavigationLink {
+                ConnectAppsView(
+                    connect: connect,
+                    name: { id in dashboard.app(id: id)?.name ?? dashboard.catalog?.entry(id)?.name ?? id },
+                    label: { key in SettingWords.label(key, apps: dashboard.catalog?.apps ?? []) }
+                )
+            } label: {
+                Label("Connect Apps", systemImage: "link")
+            }
         }
     }
 
@@ -623,9 +640,10 @@ struct TaskOutputView: View {
                 .padding()
             }
             .safeAreaInset(edge: .bottom) {
-                if output.isPreview {
+                // One app left has its own button.
+                if output.isPreview, output.task != .updateAll || output.plan.map({ $0.rows.count { $0.button != nil } > 1 }) ?? true {
                     VStack(spacing: 6) {
-                        Button(role: .destructive) {
+                        Button(role: output.task == .updateAll ? nil : .destructive) {
                             tasks.start(output.task, apply: true)
                         } label: {
                             Text(output.task.applyTitle).fontWeight(.semibold).frame(maxWidth: .infinity)
@@ -634,9 +652,11 @@ struct TaskOutputView: View {
                         .tint(Theme.accentFill)
                         .controlSize(.large)
                         .disabled(tasks.running != nil)
-                        Text("Nothing has changed yet.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                        if output.task != .updateAll {
+                            Text("Nothing has changed yet.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
                     }
                     .padding()
                     .background(.bar)
@@ -672,6 +692,7 @@ struct TaskOutputView: View {
 /// alone folded under their count.
 struct TaskPlanRows: View {
     let plan: TaskPlan
+    @Environment(HomelabTasksViewModel.self) private var tasks
     @State private var open = false
 
     var body: some View {
@@ -682,6 +703,9 @@ struct TaskPlanRows: View {
                     .foregroundStyle(plan.allClear ? Theme.success : Theme.ink)
                     .padding(.vertical, 6)
             } else {
+                if !plan.say.isEmpty {
+                    Text(verbatim: plan.say).font(.subheadline).foregroundStyle(Theme.secondaryInk)
+                }
                 list(plan.rows)
             }
             if !plan.rest.isEmpty {
@@ -712,18 +736,32 @@ struct TaskPlanRows: View {
                     }
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: row.name).fontWeight(.semibold).foregroundStyle(Theme.ink)
-                        if !row.detail.isEmpty {
+                        if row.button != nil, row.tone == .bad {
+                            Text("Didn't update").font(.footnote).foregroundStyle(Theme.danger)
+                        } else if !row.detail.isEmpty {
                             Text(verbatim: row.detail).font(.footnote).foregroundStyle(Theme.secondaryInk)
                         }
                     }
                     Spacer(minLength: 8)
-                    Text(verbatim: row.status)
-                        .font(.subheadline)
-                        .multilineTextAlignment(.trailing)
-                        .foregroundStyle(tint(row.tone))
+                    if tasks.updating == row.id {
+                        ProgressView().controlSize(.small).accessibilityLabel("Updating \(row.name)")
+                    } else if let button = row.button {
+                        Button(button) { Task { await tasks.update(row) } }
+                            .buttonStyle(.bordered)
+                            .buttonBorderShape(.capsule)
+                            .tint(Theme.accent)
+                            .fontWeight(.semibold)
+                            .disabled(tasks.running != nil)
+                            .accessibilityLabel("\(button), \(row.name)")
+                    } else {
+                        Text(verbatim: row.status)
+                            .font(.subheadline)
+                            .multilineTextAlignment(.trailing)
+                            .foregroundStyle(tint(row.tone))
+                    }
                 }
                 .padding(.vertical, 10)
-                .accessibilityElement(children: .combine)
+                .accessibilityElement(children: row.button == nil ? .combine : .contain)
                 if row.id != rows.last?.id { Divider() }
             }
         }

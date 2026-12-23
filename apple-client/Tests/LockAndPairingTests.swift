@@ -111,6 +111,21 @@ struct LockStateMachineTests {
         #expect(c.route == .locked)
     }
 
+    // Looking around before pairing: a homelab that isn't there, opened without a prompt; nothing can be changed.
+    @Test func theSampleHomelab() async throws {
+        let c = AppCoordinator.sample()
+        c.bootstrap()
+        await c.unlock()
+        #expect(c.route == .unlocked)
+        #expect(try await c.api.status().apps.isEmpty == false)
+        #expect(try await c.api.call("Catalog", as: AppCatalog.self).apps.isEmpty == false)
+        await #expect(throws: APIError.server(status: 400, message: "This is a sample, so it stops here. Pair your own homelab to do this.")) {
+            try await c.api.call("SaveSettings", [.object([:])], as: JSONValue.self)
+        }
+        c.unpair()
+        #expect(c.route == .pairing && c.device == nil)
+    }
+
     @Test func anUnreadableKeychainFailsClosed() {
         let store = FakeCredentialStore(Self.credential())
         store.failLoad = true

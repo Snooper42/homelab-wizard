@@ -154,6 +154,7 @@ enum Palette {
     private static func screenWords(_ screen: DashboardViewModel.SidebarItem) -> String {
         switch screen {
         case .status: "apps running"
+        case .library: "music movies films tv shows books audiobooks comics games podcasts"
         case .backups: "backup restore"
         case .finances: "money budget bills"
         case .setup: ""

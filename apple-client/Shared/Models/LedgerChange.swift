@@ -23,6 +23,8 @@ enum LedgerChange: Codable, Sendable, Equatable {
     case unjoin(out: JSONValue, into: JSONValue)
     /// Said not one transfer, or not any more (its Undo).
     case apart(ids: [String], Bool)
+    /// To review: looked over (false), or waiting again (true, its Undo).
+    case review(ids: [String], Bool)
 
     /// `ledger` with this change made, or nil when it can't be. `accounts`
     /// are the plan's, for a transaction's account.
@@ -39,6 +41,7 @@ enum LedgerChange: Codable, Sendable, Equatable {
         case .join(let out, let into): LedgerEdit.joining(out: out, into: into, in: ledger)
         case .unjoin(let out, let into): LedgerEdit.unjoining(out: out, into: into, in: ledger)
         case .apart(let ids, let on): LedgerEdit.settingApart(ids, on, in: ledger)
+        case .review(let ids, let on): LedgerEdit.settingReview(ids, on, in: ledger)
         }
     }
 
@@ -49,7 +52,7 @@ enum LedgerChange: Codable, Sendable, Equatable {
         case .update(let id, _), .category(let id, _), .delete(let id), .move(let id, _), .fix(let id, _),
              .link(let id, _), .unlink(let id), .join(let id, _): id
         case .unjoin(let out, _): Self.id(of: out)
-        case .apart(let ids, _): ids.first
+        case .apart(let ids, _), .review(let ids, _): ids.first
         }
     }
 
@@ -73,7 +76,7 @@ enum LedgerChange: Codable, Sendable, Equatable {
             out.removeAll { if case .category(let other, _) = $0 { return other == id }; return false }
         case .move:
             out.removeAll { if case .move(let other, _) = $0 { return other == id }; return false }
-        case .add, .fix, .link, .unlink, .join, .unjoin, .apart:
+        case .add, .fix, .link, .unlink, .join, .unjoin, .apart, .review:
             break
         }
         out.append(change)

@@ -73,12 +73,12 @@ struct BudgetsPageTests {
     }
 
     @Test func addsOneAsTheComputersFormDoes() throws {
-        let edited = try #require(FinancePlanEdit.addingBudget(category: " Coffee ", amount: 60.004, perPaycheck: false, rollover: true, in: plan))
+        let edited = try #require(FinancePlanEdit.addingBudget(category: " Coffee ", amount: 60.004, perPaycheck: false, rollover: true, since: "2026-11-07", in: plan))
         let list = budgets(edited)
         #expect(list.count == 3)
-        #expect(list[2] == .object(["category": .string("Coffee"), "amount": .number(60), "rollover": .bool(true)]))
+        #expect(list[2] == .object(["category": .string("Coffee"), "amount": .number(60), "rollover": .bool(true), "since": .string("2026-11-07")]))
         #expect(edited["rev"] == .string("r3"))
-        let paid = try #require(FinancePlanEdit.addingBudget(category: "Fuel", amount: 80, perPaycheck: true, rollover: false, in: plan))
+        let paid = try #require(FinancePlanEdit.addingBudget(category: "Fuel", amount: 80, perPaycheck: true, rollover: false, since: "2026-11-07", in: plan))
         #expect(budgets(paid)[2] == .object(["category": .string("Fuel"), "amount": .number(80), "per": .string("paycheck")]))
         // One a category, whatever its case; a category picked; more than nothing.
         #expect(FinancePlanEdit.addingBudget(category: "groceries", amount: 50, perPaycheck: false, rollover: false, in: plan) == nil)
@@ -87,6 +87,22 @@ struct BudgetsPageTests {
         // The first budget a plan has.
         let none = try JSONDecoder().decode(JSONValue.self, from: Data(#"{"rev":"r1"}"#.utf8))
         #expect(budgets(FinancePlanEdit.addingBudget(category: "Coffee", amount: 60, perPaycheck: false, rollover: false, in: none)).count == 1)
+    }
+
+    // One kept on the phone by an earlier build, with no day in it, still reads.
+    @Test func aWaitingBudgetFromBefore() throws {
+        let old = Data(#"{"addBudget":{"category":"Coffee","amount":60,"perPaycheck":false,"rollover":true}}"#.utf8)
+        #expect(try JSONDecoder().decode(FinanceChange.self, from: old) == .addBudget(category: "Coffee", amount: 60, perPaycheck: false, rollover: true))
+    }
+
+    // From what was spent: only for a group with no budget of its own, nor one of its categories.
+    @Test func ideas() throws {
+        let view = try JSONDecoder.homelab().decode(FinancesPlanView.self, from: Data(#"""
+        {"today":"2026-11-07","plan":{},"categories":[{"name":"Food"},{"name":"Groceries","parent":"Food"},{"name":"Shopping"},{"name":"Travel"}],
+         "budgets":[{"category":"groceries","amount":400,"spent":10,"left":390,"start":"2026-11-01","last":"2026-11-30"}],
+         "budgetIdeas":[{"category":"Food","amount":620},{"category":"Shopping","amount":120},{"category":"Travel","amount":90}]}
+        """#.utf8))
+        #expect(view.openIdeas.map(\.category) == ["Shopping", "Travel"] && view.openIdeas[0].amount == 120)
     }
 
     @Test func removesOne() throws {

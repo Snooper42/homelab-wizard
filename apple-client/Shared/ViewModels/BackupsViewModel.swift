@@ -10,6 +10,8 @@ import Observation
 final class BackupsViewModel {
     private(set) var overview: BackupOverview?
     private(set) var jobs: [DuplicatiJob]?
+    /// What no backup job copies, and why (`BackupGaps`); empty while Duplicati can't be asked.
+    private(set) var gaps: [BackupGap] = []
     private(set) var overviewError: String?
     private(set) var jobsError: String?
     private(set) var isLoading = false
@@ -42,9 +44,12 @@ final class BackupsViewModel {
         let api = self.api
         async let overviewResult = Self.capture { try await api.call("Backups", as: BackupOverview.self) }
         async let jobsResult = Self.capture { try await api.call("DuplicatiJobs", as: [DuplicatiJob]?.self) }
-        let (o, j) = await (overviewResult, jobsResult)
+        // Duplicati off, or a computer older than the call: nothing to list, and the jobs say why.
+        async let gapsResult = Self.capture { try await api.call("BackupGaps", as: [BackupGap]?.self) }
+        let (o, j, g) = await (overviewResult, jobsResult, gapsResult)
         guard mine == generation else { return }
 
+        gaps = (try? g.get()) ?? []
         switch o {
         case .success(let value): overview = value; overviewError = nil
         case .failure(let error): overviewError = error.errorDescription

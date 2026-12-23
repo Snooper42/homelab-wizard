@@ -13,15 +13,13 @@ import Foundation
 ///     homelab://backups
 ///     homelab://finances
 ///     homelab://finances/<page>
-///     homelab://tidy/inbox
+///     homelab://library (homelab://tidy/inbox, its name before, opens it too)
 enum DeepLink: Equatable, Sendable {
     case status
     case app(id: String, then: Then?)
     case backups
     case finances(page: FinancePage?)
-    /// Tidy Up's Inbox lives on the computer; on the phone it opens Status
-    /// until Tidy Up's questions come to the phone.
-    case tidyInbox
+    case library
 
     /// What an app link asks for once its page is open.
     enum Then: String, Sendable, CaseIterable {
@@ -86,8 +84,10 @@ enum DeepLink: Equatable, Sendable {
         case ("finances", 1):
             guard let page = FinancePage(rawValue: parts[0].lowercased()) else { return .finances(page: nil) }
             return .finances(page: page)
+        case ("library", 0):
+            return .library
         case ("tidy", 1) where parts[0].lowercased() == "inbox":
-            return .tidyInbox
+            return .library
         case ("app", 1):
             guard isAppID(parts[0]) else { return .status }
             let asked = query.filter { $0.name == "do" }

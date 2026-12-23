@@ -12,6 +12,7 @@
     "AppAction",
     "AppIcon",
     "AppPeople",
+    "AppUpdatePlan",
     "Backups",
     "Catalog",
     "CheckNow",
@@ -35,9 +36,11 @@
     "FinancesSealed",
     "FinancesSealedReceipt",
     "FinancesShared",
+    "FinancesSync",
     "FinancesUpdatePrices",
     "FinancesWall",
     "FixPlan",
+    "FreeSoftware",
     "History",
     "Homelab",
     "Host",
@@ -49,6 +52,7 @@
     "OpenOnComputer",
     "Phones",
     "Protection",
+    "Push",
     "ReleaseNotes",
     "Report",
     "RunSetupStep",
@@ -63,6 +67,8 @@
     "SavingsRows",
     "Screen",
     "SetAppSetting",
+    "SetFreeSoftware",
+    "SetPush",
     "SetStatusFolds",
     "SetUpdatesPaused",
     "Settings",
@@ -74,6 +80,12 @@
     "StatusFolds",
     "StopUntil",
     "SubscriptionLogos",
+    "TidyItem",
+    "TidyItemCovers",
+    "TidyItems",
+    "TidyNewest",
+    "TidyUp",
+    "TryFinances",
     "UnsealFinances",
     "UpdatePlan",
     "Usage",
@@ -100,12 +112,17 @@
     "RunSetup",
     "RunSetupChoice",
     "PrintFinances",
-    "TryFinances",
     "FinancesBank",
     "FinancesConnectBank",
     "FinancesReadBank",
     "FinancesTurnOffBank",
+    "FinancesPlaidKeys",
+    "FinancesPlaidSignIn",
+    "FinancesPlaidCheck",
+    "FinancesPlaidDisconnect",
     "TidyChooseFiles",
+    "TidyChooseBios",
+    "TidyConnectRomm",
     "TidyPickFolder",
     "TidyPickMediaFolder",
     "TidyReveal",
@@ -132,7 +149,28 @@
     "trash restore",
     "inbox organize",
     "comics file",
-    "comics undo"
+    "comics undo",
+    "games file",
+    "games undo",
+    "games bios",
+    "music run",
+    "music finalize",
+    "music lyrics",
+    "music genres",
+    "music playlists",
+    "music file",
+    "movies run",
+    "movies collect",
+    "movies file",
+    "tv run",
+    "tv collect",
+    "tv file",
+    "audiobooks run",
+    "audiobooks file",
+    "books apply",
+    "books build",
+    "inbox scan",
+    "scrubber scan"
    ]
   }
  },
@@ -1070,6 +1108,9 @@
      ],
      "public": false,
      "phone": "Obsidian, with the Self-hosted LiveSync plugin",
+     "replaces": [
+      "Obsidian Sync"
+     ],
      "memory": 100
     },
     {
@@ -1235,6 +1276,9 @@
      "tier": "experimental",
      "public": false,
      "warning": "needs Ollama running on this machine, outside a container so it can use the GPU (homelab doctor shows how to install it here), then ollama pull llama3.2",
+     "replaces": [
+      "ChatGPT Plus"
+     ],
      "memory": 700
     },
     {
@@ -1294,6 +1338,9 @@
       "docmost-redis"
      ],
      "public": false,
+     "replaces": [
+      "Notion Plus"
+     ],
      "memory": 300
     },
     {
@@ -1398,6 +1445,9 @@
       "WALLOS_API_KEY"
      ],
      "public": false,
+     "replaces": [
+      "Rocket Money Premium"
+     ],
      "memory": 100
     },
     {
@@ -1667,6 +1717,9 @@
       "romm-db"
      ],
      "public": false,
+     "replaces": [
+      "Nintendo Switch Online + Expansion Pack"
+     ],
      "memory": 300
     },
     {
@@ -1928,10 +1981,11 @@
      "id": "decypharr",
      "name": "Decypharr",
      "category": "media-automation",
-     "description": "Films and shows from TorBox, without filling the drive",
+     "description": "Films, shows, and music from TorBox",
      "kind": "optional",
      "tier": "experimental",
      "goesWith": {
+      "lidarr": "Its albums download from TorBox.",
       "radarr": "Its films stream from TorBox.",
       "sonarr": "Its shows stream from TorBox."
      },
@@ -2304,8 +2358,7 @@
     "sabnzbd",
     "flaresolverr",
     "decypharr",
-    "droppedneedle",
-    "calibre-web"
+    "droppedneedle"
    ]
   },
   "Backups": {
@@ -2471,23 +2524,6 @@
     }
    ],
    "nights": [
-    {
-     "date": "2026-12-09",
-     "apps": {
-      "nginx-proxy-manager": "copied",
-      "vaultwarden": "copied",
-      "uptime-kuma": "copied",
-      "ntfy": "copied",
-      "navidrome": "copied",
-      "audiobookshelf": "copied",
-      "immich-database": "copied",
-      "paperless-db": "copied",
-      "moneymatter-db": "copied",
-      "vikunja": "copied",
-      "mealie": "copied",
-      "moneymatter": "copied"
-     }
-    },
     {
      "date": "2026-12-10",
      "apps": {
@@ -2671,7 +2707,7 @@
       "paperless-db": "copied",
       "moneymatter-db": "copied",
       "vikunja": "copied",
-      "mealie": "stopped",
+      "mealie": "copied",
       "moneymatter": "copied"
      }
     },
@@ -2694,6 +2730,23 @@
     },
     {
      "date": "2026-12-22",
+     "apps": {
+      "nginx-proxy-manager": "copied",
+      "vaultwarden": "copied",
+      "uptime-kuma": "copied",
+      "ntfy": "copied",
+      "navidrome": "copied",
+      "audiobookshelf": "copied",
+      "immich-database": "copied",
+      "paperless-db": "copied",
+      "moneymatter-db": "copied",
+      "vikunja": "copied",
+      "mealie": "stopped",
+      "moneymatter": "copied"
+     }
+    },
+    {
+     "date": "2026-12-23",
      "apps": {
       "nginx-proxy-manager": "copied",
       "vaultwarden": "copied",
@@ -2786,7 +2839,7 @@
    "rootOK": true,
    "runtimeOK": true,
    "runtimeFound": "OrbStack, engine 28.4.0",
-   "version": "0.67.0",
+   "version": "0.68.0",
    "disks": [
     {
      "label": "homelab folder, backups, Jellyfin data",
@@ -3255,6 +3308,14 @@
      "key": "NTFY_READ_TOKEN",
      "section": "Notifications",
      "help": "A read-only token for the desktop app's list of recent alerts (notify setup).",
+     "secret": true,
+     "set": true,
+     "value": ""
+    },
+    {
+     "key": "WEB_PUSH_KEY",
+     "section": "Notifications",
+     "help": "The key the homelab signs notifications to the web page's devices with, made when the first one turns them on (Settings > Alerts there). Emptied, each turns them on again.",
      "secret": true,
      "set": true,
      "value": ""
@@ -4503,6 +4564,14 @@
      "key": "ROMM_SCREENSCRAPER_PASSWORD",
      "section": "App settings and secrets",
      "help": "",
+     "secret": true,
+     "set": true,
+     "value": ""
+    },
+    {
+     "key": "ROMM_SCAN_TOKEN",
+     "section": "App settings and secrets",
+     "help": "Library › Games › Connect RomM fills this in once you approve it in RomM: it can start a scan, and nothing else.",
      "secret": true,
      "set": true,
      "value": ""
@@ -6397,7 +6466,7 @@
       ]
      }
     ],
-    "holdingsRead": "@ago:4562186"
+    "holdingsRead": "@ago:4647164"
    },
    "today": "2026-10-30",
    "checking": "chk",
@@ -11172,6 +11241,56 @@
      }
     ]
    },
+   "budgetMonths": [
+    {
+     "month": "2026-10",
+     "budgets": [
+      {
+       "category": "Food",
+       "per": "month",
+       "start": "2026-10-01",
+       "last": "2026-10-31",
+       "amount": 600,
+       "spent": 149.85,
+       "left": 450.15,
+       "pace": 580.65
+      },
+      {
+       "category": "Car",
+       "per": "month",
+       "start": "2026-10-01",
+       "last": "2026-10-31",
+       "amount": 300,
+       "spent": 48.2,
+       "left": 251.8,
+       "pace": 290.32
+      },
+      {
+       "category": "Subscriptions",
+       "per": "month",
+       "start": "2026-10-01",
+       "last": "2026-10-31",
+       "amount": 150,
+       "spent": 200,
+       "left": -50,
+       "pace": 145.16
+      }
+     ],
+     "unbudgeted": {
+      "start": "2026-10-01",
+      "last": "2026-10-31",
+      "spent": 95,
+      "categories": [
+       {
+        "category": "Utilities",
+        "spent": 95
+       }
+      ]
+     },
+     "amount": 1050,
+     "spent": 398.05
+    }
+   ],
    "goals": [
     {
      "id": "emergency",
@@ -11794,12 +11913,875 @@
     {
      "id": "mealie",
      "name": "Mealie",
-     "news": "current",
-     "running": "v2.8.0"
+     "news": "",
+     "image": "ready"
     }
    ],
    "held": []
   },
+  "SavingsRows": [
+   {
+    "apps": [
+     "adguard-home"
+    ],
+    "replaces": "NextDNS Pro",
+    "kind": "Direct",
+    "monthly": 1.99,
+    "annual": 19.9,
+    "condition": "Every device uses 192.168.1.10 for DNS, or the tailnet's DNS setting points at it",
+    "counted": true
+   },
+   {
+    "apps": [
+     "cloudflared",
+     "nginx-proxy-manager"
+    ],
+    "replaces": "ngrok Hobbyist",
+    "kind": "Equivalent",
+    "monthly": 10,
+    "annual": 96,
+    "condition": "Public apps reach you through your own tunnel and proxy instead of a paid tunnel service",
+    "counted": true
+   },
+   {
+    "apps": [
+     "vaultwarden"
+    ],
+    "replaces": "1Password Families",
+    "kind": "Direct",
+    "monthly": 7.99,
+    "annual": 71.88,
+    "condition": "Everyone's passwords live in Vaultwarden (Bitwarden Families would be $47.88)",
+    "counted": true
+   },
+   {
+    "apps": [
+     "uptime-kuma"
+    ],
+    "replaces": "UptimeRobot Solo",
+    "kind": "Equivalent",
+    "monthly": 10,
+    "annual": 108,
+    "condition": "Monitors set up as in Monitoring",
+    "counted": true
+   },
+   {
+    "apps": [
+     "ntfy"
+    ],
+    "replaces": "Pushbullet Pro",
+    "kind": "Equivalent",
+    "monthly": 4.99,
+    "annual": 39.99,
+    "condition": "Alerts and pushes go through ntfy",
+    "counted": true
+   },
+   {
+    "apps": [
+     "crowdsec"
+    ],
+    "replaces": "Cloudflare Pro (WAF)",
+    "kind": "Equivalent",
+    "monthly": 25,
+    "annual": 240,
+    "condition": "CrowdSec and the proxy's bouncer block attacks on public apps, the job of a paid web application firewall",
+    "counted": true
+   },
+   {
+    "apps": [
+     "frigate"
+    ],
+    "replaces": "Google Home Premium Standard (formerly Nest Aware)",
+    "kind": "Equivalent",
+    "monthly": 10,
+    "annual": 100,
+    "condition": "The household's cameras are recorded and watched by Frigate instead of a camera maker's cloud plan (cameras that give an RTSP stream; Nest cameras do not)",
+    "counted": true
+   },
+   {
+    "apps": [
+     "duplicati"
+    ],
+    "replaces": "Backblaze Personal Backup",
+    "kind": "Direct",
+    "monthly": 9,
+    "annual": 99,
+    "condition": "Backups run nightly and pass the monthly restore test; storage stays on your Proton Drive plan",
+    "counted": true
+   },
+   {
+    "apps": [
+     "dozzle"
+    ],
+    "replaces": "Papertrail (paid plan)",
+    "kind": "Equivalent",
+    "monthly": 7,
+    "annual": 84,
+    "condition": "Container logs are read and searched in Dozzle instead of a hosted log service; counted at 12 × monthly",
+    "counted": true
+   },
+   {
+    "apps": [
+     "filebrowser"
+    ],
+    "replaces": "Dropbox Plus",
+    "kind": "Equivalent",
+    "monthly": 11.99,
+    "annual": 119.88,
+    "condition": "Files are shared from the media drive instead of cloud storage",
+    "counted": false
+   },
+   {
+    "apps": [
+     "immich-server"
+    ],
+    "replaces": "iCloud+ 2 TB",
+    "kind": "Direct",
+    "monthly": 9.99,
+    "annual": 119.88,
+    "condition": "Phones back up photos to Immich instead of iCloud Photos; no annual plan exists",
+    "counted": true
+   },
+   {
+    "apps": [
+     "nextcloud"
+    ],
+    "replaces": "Dropbox Plus",
+    "kind": "Equivalent",
+    "monthly": 11.99,
+    "annual": 119.88,
+    "condition": "The family's files sync to their phones and computers through Nextcloud instead of Dropbox; with File Browser too, Dropbox Plus is counted once, here and on Home",
+    "counted": true
+   },
+   {
+    "apps": [
+     "psitransfer"
+    ],
+    "replaces": "WeTransfer Starter",
+    "kind": "Equivalent",
+    "monthly": 8,
+    "annual": 84,
+    "condition": "Large files are sent from the homelab instead of a transfer service ($7 a month billed yearly)",
+    "counted": true
+   },
+   {
+    "apps": [
+     "couchdb"
+    ],
+    "replaces": "Obsidian Sync",
+    "kind": "Direct",
+    "monthly": 5,
+    "annual": 48,
+    "condition": "Obsidian notes sync between devices through your own server",
+    "counted": true
+   },
+   {
+    "apps": [
+     "paperless"
+    ],
+    "replaces": "Evernote Advanced",
+    "kind": "Direct",
+    "monthly": 24.99,
+    "annual": 249.99,
+    "condition": "Documents are scanned into Paperless (Advanced is Evernote's tier without a note cap)",
+    "counted": true
+   },
+   {
+    "apps": [
+     "stirling-pdf"
+    ],
+    "replaces": "Adobe Acrobat Pro",
+    "kind": "Direct",
+    "monthly": 29.99,
+    "annual": 239.88,
+    "condition": "OCR, redaction, comparing, and signing are done in Stirling PDF",
+    "counted": true
+   },
+   {
+    "apps": [
+     "freshrss"
+    ],
+    "replaces": "Feedly Pro",
+    "kind": "Direct",
+    "monthly": 8,
+    "annual": 72,
+    "condition": "Feeds are read through FreshRSS",
+    "counted": true
+   },
+   {
+    "apps": [
+     "karakeep"
+    ],
+    "replaces": "Raindrop.io Pro",
+    "kind": "Direct",
+    "monthly": 3,
+    "annual": 28,
+    "condition": "Bookmarks and read-later live in Karakeep, with its full-text search and page archives",
+    "counted": false
+   },
+   {
+    "apps": [
+     "linkwarden"
+    ],
+    "replaces": "Raindrop.io Pro",
+    "kind": "Direct",
+    "monthly": 3,
+    "annual": 28,
+    "condition": "Shared bookmark collections live in Linkwarden, each page kept; with Karakeep too, Raindrop.io is counted once, here and on Home",
+    "counted": true
+   },
+   {
+    "apps": [
+     "changedetection"
+    ],
+    "replaces": "changedetection.io (hosted)",
+    "kind": "Direct",
+    "monthly": 8.99,
+    "annual": 107.88,
+    "condition": "Pages are watched by your own copy instead of the hosted service; no annual plan exists",
+    "counted": true
+   },
+   {
+    "apps": [
+     "docmost"
+    ],
+    "replaces": "Notion Plus",
+    "kind": "Equivalent",
+    "monthly": 12,
+    "annual": 120,
+    "condition": "The household's wiki and shared pages live in Docmost; one member's price",
+    "counted": true
+   },
+   {
+    "apps": [
+     "open-webui"
+    ],
+    "replaces": "ChatGPT Plus",
+    "kind": "Equivalent",
+    "monthly": 20,
+    "annual": 240,
+    "condition": "Questions go to models on your own computer, which are smaller than ChatGPT's; no annual plan exists",
+    "counted": true
+   },
+   {
+    "apps": [
+     "moneymatter-frontend"
+    ],
+    "replaces": "YNAB",
+    "kind": "Direct",
+    "monthly": 14.99,
+    "annual": 109,
+    "condition": "The budget lives in MoneyMatter",
+    "counted": false
+   },
+   {
+    "apps": [
+     "actual-budget"
+    ],
+    "replaces": "YNAB",
+    "kind": "Direct",
+    "monthly": 14.99,
+    "annual": 109,
+    "condition": "The budget lives in Actual Budget, an envelope budget like YNAB's; with MoneyMatter too, YNAB is counted once, here and on Home",
+    "counted": true
+   },
+   {
+    "apps": [
+     "firefly-iii"
+    ],
+    "replaces": "Monarch Money Core",
+    "kind": "Equivalent",
+    "monthly": 14.99,
+    "annual": 99.99,
+    "condition": "The household's accounts and budgets are kept in Firefly III instead of a hosted tracker (bank files come in through its importer, not a live bank sync)",
+    "counted": true
+   },
+   {
+    "apps": [
+     "ghostfolio"
+    ],
+    "replaces": "Ghostfolio Premium",
+    "kind": "Direct",
+    "monthly": null,
+    "annual": 40,
+    "condition": "Investments are tracked in your own copy instead of the hosted one (market data comes from free sources)",
+    "counted": true
+   },
+   {
+    "apps": [
+     "wallos"
+    ],
+    "replaces": "Rocket Money Premium",
+    "kind": "Equivalent",
+    "monthly": 7,
+    "annual": 84,
+    "condition": "Subscriptions and their renewals are tracked in Wallos; the lowest price Rocket Money takes",
+    "counted": true
+   },
+   {
+    "apps": [
+     "jellyfin"
+    ],
+    "replaces": "Plex Pass",
+    "kind": "Direct",
+    "monthly": 6.99,
+    "annual": 69.99,
+    "condition": "Jellyfin is the media server",
+    "counted": true
+   },
+   {
+    "apps": [
+     "jellyfin"
+    ],
+    "replaces": "Netflix Standard",
+    "kind": "Library",
+    "monthly": 19.99,
+    "annual": 239.88,
+    "condition": "Your own library; no annual plan exists",
+    "counted": true
+   },
+   {
+    "apps": [
+     "jellyfin"
+    ],
+    "replaces": "Hulu (No Ads)",
+    "kind": "Library",
+    "monthly": 18.99,
+    "annual": 227.88,
+    "condition": "Your own library; no annual plan exists",
+    "counted": true
+   },
+   {
+    "apps": [
+     "jellyfin"
+    ],
+    "replaces": "Disney+ Premium",
+    "kind": "Library",
+    "monthly": 21.49,
+    "annual": 214.99,
+    "condition": "Your own library",
+    "counted": true
+   },
+   {
+    "apps": [
+     "jellyfin"
+    ],
+    "replaces": "HBO Max Standard",
+    "kind": "Library",
+    "monthly": 18.49,
+    "annual": 184.99,
+    "condition": "Your own library",
+    "counted": true
+   },
+   {
+    "apps": [
+     "jellyfin"
+    ],
+    "replaces": "Peacock Premium Plus",
+    "kind": "Library",
+    "monthly": 19.99,
+    "annual": 199.99,
+    "condition": "Your own library",
+    "counted": true
+   },
+   {
+    "apps": [
+     "jellyfin"
+    ],
+    "replaces": "Paramount+ Premium",
+    "kind": "Library",
+    "monthly": 13.99,
+    "annual": 139.99,
+    "condition": "Your own library",
+    "counted": true
+   },
+   {
+    "apps": [
+     "jellyfin"
+    ],
+    "replaces": "Apple TV",
+    "kind": "Library",
+    "monthly": 14.99,
+    "annual": 119,
+    "condition": "Your own library",
+    "counted": true
+   },
+   {
+    "apps": [
+     "navidrome",
+     "feishin"
+    ],
+    "replaces": "Spotify Premium Family",
+    "kind": "Library",
+    "monthly": 21.99,
+    "annual": 263.88,
+    "condition": "Your music library covers what the household plays; no annual plan exists",
+    "counted": true
+   },
+   {
+    "apps": [
+     "audiobookshelf"
+    ],
+    "replaces": "Audible Premium Plus",
+    "kind": "Library",
+    "monthly": 14.95,
+    "annual": 149.5,
+    "condition": "Audiobooks you own (for example DRM-free purchases)",
+    "counted": true
+   },
+   {
+    "apps": [
+     "audiobookshelf"
+    ],
+    "replaces": "Pocket Casts Plus",
+    "kind": "Direct",
+    "monthly": 3.99,
+    "annual": 39.99,
+    "condition": "Podcasts sync across devices through Audiobookshelf",
+    "counted": true
+   },
+   {
+    "apps": [
+     "calibre-web"
+    ],
+    "replaces": "Kindle Unlimited",
+    "kind": "Library",
+    "monthly": 11.99,
+    "annual": 143.88,
+    "condition": "Reading comes from your own e-book library; counted at 12 × monthly",
+    "counted": true
+   },
+   {
+    "apps": [
+     "komga"
+    ],
+    "replaces": "Marvel Unlimited",
+    "kind": "Library",
+    "monthly": 9.99,
+    "annual": 68.99,
+    "condition": "Comics come from your own collection",
+    "counted": true
+   },
+   {
+    "apps": [
+     "komga"
+    ],
+    "replaces": "DC Universe Infinite",
+    "kind": "Library",
+    "monthly": 7.99,
+    "annual": 74.99,
+    "condition": "Comics come from your own collection",
+    "counted": true
+   },
+   {
+    "apps": [
+     "romm"
+    ],
+    "replaces": "Nintendo Switch Online + Expansion Pack",
+    "kind": "Library",
+    "monthly": null,
+    "annual": 49.99,
+    "condition": "Classic games come from your own collection; one person's membership",
+    "counted": true
+   },
+   {
+    "apps": [
+     "sonarr",
+     "radarr",
+     "seerr"
+    ],
+    "replaces": "Trakt VIP",
+    "kind": "Equivalent",
+    "monthly": null,
+    "annual": 60,
+    "condition": "Sonarr and Radarr calendars and Seerr's watchlist do the tracking and release alerts",
+    "counted": true
+   },
+   {
+    "apps": [
+     "mealie"
+    ],
+    "replaces": "Plan to Eat",
+    "kind": "Direct",
+    "monthly": 5.95,
+    "annual": 49,
+    "condition": "Recipes and meal plans live in Mealie",
+    "counted": false
+   },
+   {
+    "apps": [
+     "tandoor"
+    ],
+    "replaces": "Plan to Eat",
+    "kind": "Direct",
+    "monthly": 5.95,
+    "annual": 49,
+    "condition": "Recipes, meal plans, and shopping lists live in Tandoor; with Mealie too, Plan to Eat is counted once, here and on Home",
+    "counted": true
+   },
+   {
+    "apps": [
+     "vikunja"
+    ],
+    "replaces": "Todoist Pro",
+    "kind": "Direct",
+    "monthly": 7,
+    "annual": 60,
+    "condition": "To-dos and projects live in Vikunja",
+    "counted": true
+   },
+   {
+    "apps": [
+     "grocy"
+    ],
+    "replaces": "AnyList Complete (household)",
+    "kind": "Equivalent",
+    "monthly": null,
+    "annual": 14.99,
+    "condition": "Shopping lists and what is in the cupboards are kept in Grocy",
+    "counted": true
+   },
+   {
+    "apps": [
+     "home-assistant"
+    ],
+    "replaces": "Homey Premium",
+    "kind": "Equivalent",
+    "monthly": 2.99,
+    "annual": 35.88,
+    "condition": "Devices and automations run in Home Assistant instead of a hosted smart-home platform (Homey's free tier stops at 5 devices); no annual plan exists",
+    "counted": true
+   }
+  ],
+  "FreeSoftware": [
+   {
+    "replaces": "Photoshop and Lightroom",
+    "group": "Adobe",
+    "monthly": 19.99,
+    "annual": 239.88,
+    "apps": [
+     {
+      "name": "GIMP",
+      "url": "https://github.com/GNOME/gimp",
+      "here": true
+     },
+     {
+      "name": "Krita",
+      "url": "https://github.com/KDE/krita",
+      "here": false
+     },
+     {
+      "name": "darktable",
+      "url": "https://github.com/darktable-org/darktable",
+      "here": false
+     }
+    ],
+    "used": true
+   },
+   {
+    "replaces": "Illustrator",
+    "group": "Adobe",
+    "monthly": 22.99,
+    "annual": 275.88,
+    "apps": [
+     {
+      "name": "Inkscape",
+      "url": "https://github.com/inkscape/inkscape",
+      "here": true
+     }
+    ],
+    "used": true
+   },
+   {
+    "replaces": "InDesign",
+    "group": "Adobe",
+    "monthly": 22.99,
+    "annual": 275.88,
+    "apps": [
+     {
+      "name": "Scribus",
+      "url": "https://github.com/scribusproject/scribus",
+      "here": false
+     }
+    ],
+    "used": false
+   },
+   {
+    "replaces": "Premiere Pro",
+    "group": "Adobe",
+    "monthly": 22.99,
+    "annual": 275.88,
+    "apps": [
+     {
+      "name": "Kdenlive",
+      "url": "https://github.com/KDE/kdenlive",
+      "here": false
+     }
+    ],
+    "used": false
+   },
+   {
+    "replaces": "Audition",
+    "group": "Adobe",
+    "monthly": 22.99,
+    "annual": 275.88,
+    "apps": [
+     {
+      "name": "Audacity",
+      "url": "https://github.com/audacity/audacity",
+      "here": false
+     }
+    ],
+    "used": false
+   },
+   {
+    "replaces": "SOLIDWORKS for Makers",
+    "group": "CAD and 3D",
+    "monthly": 4,
+    "annual": 48,
+    "apps": [
+     {
+      "name": "FreeCAD",
+      "url": "https://github.com/FreeCAD/FreeCAD",
+      "here": false
+     }
+    ],
+    "used": false
+   },
+   {
+    "replaces": "AutoCAD LT",
+    "group": "CAD and 3D",
+    "monthly": 45,
+    "annual": 540,
+    "apps": [
+     {
+      "name": "LibreCAD",
+      "url": "https://github.com/LibreCAD/LibreCAD",
+      "here": false
+     }
+    ],
+    "used": false
+   },
+   {
+    "replaces": "Maya Indie",
+    "group": "CAD and 3D",
+    "monthly": 27.5,
+    "annual": 330,
+    "apps": [
+     {
+      "name": "Blender",
+      "url": "https://github.com/blender/blender",
+      "here": false
+     }
+    ],
+    "used": false
+   },
+   {
+    "replaces": "SketchUp Go",
+    "group": "CAD and 3D",
+    "monthly": 19.99,
+    "annual": 129,
+    "apps": [
+     {
+      "name": "Sweet Home 3D",
+      "url": "https://sourceforge.net/projects/sweethome3d/",
+      "here": false
+     }
+    ],
+    "used": false
+   },
+   {
+    "replaces": "Microsoft 365 (Word, Excel, PowerPoint)",
+    "group": "Office and writing",
+    "monthly": 9.99,
+    "annual": 99.99,
+    "apps": [
+     {
+      "name": "ONLYOFFICE",
+      "url": "https://github.com/ONLYOFFICE/DesktopEditors",
+      "here": false
+     },
+     {
+      "name": "LibreOffice",
+      "url": "https://github.com/LibreOffice/core",
+      "here": true
+     }
+    ],
+    "used": true
+   },
+   {
+    "replaces": "Grammarly Pro",
+    "group": "Office and writing",
+    "monthly": 30,
+    "annual": 144,
+    "apps": [
+     {
+      "name": "LanguageTool",
+      "url": "https://github.com/languagetool-org/languagetool",
+      "here": false
+     },
+     {
+      "name": "Harper",
+      "url": "https://github.com/Automattic/harper",
+      "here": false
+     }
+    ],
+    "used": false
+   },
+   {
+    "replaces": "Lucidchart",
+    "group": "Office and writing",
+    "monthly": 9,
+    "annual": 108,
+    "apps": [
+     {
+      "name": "draw.io",
+      "url": "https://github.com/jgraph/drawio-desktop",
+      "here": false
+     }
+    ],
+    "used": false
+   },
+   {
+    "replaces": "Pro Tools Artist",
+    "group": "Audio and video",
+    "monthly": 9.99,
+    "annual": 99,
+    "apps": [
+     {
+      "name": "Ardour",
+      "url": "https://github.com/Ardour/ardour",
+      "here": false
+     }
+    ],
+    "used": false
+   },
+   {
+    "replaces": "Sibelius Artist",
+    "group": "Audio and video",
+    "monthly": 8.25,
+    "annual": 99,
+    "apps": [
+     {
+      "name": "MuseScore",
+      "url": "https://github.com/musescore/MuseScore",
+      "here": false
+     }
+    ],
+    "used": false
+   },
+   {
+    "replaces": "Camtasia",
+    "group": "Audio and video",
+    "monthly": 14.99,
+    "annual": 179.88,
+    "apps": [
+     {
+      "name": "OBS Studio",
+      "url": "https://github.com/obsproject/obs-studio",
+      "here": false
+     }
+    ],
+    "used": false
+   },
+   {
+    "replaces": "Otter.ai Pro",
+    "group": "Audio and video",
+    "monthly": 16.99,
+    "annual": 99.96,
+    "apps": [
+     {
+      "name": "Buzz",
+      "url": "https://github.com/chidiwilliams/buzz",
+      "here": false
+     }
+    ],
+    "used": false
+   },
+   {
+    "replaces": "Parallels Desktop",
+    "group": "Computer and code",
+    "monthly": 8.33,
+    "annual": 99.99,
+    "apps": [
+     {
+      "name": "UTM",
+      "url": "https://github.com/utmapp/UTM",
+      "here": false
+     }
+    ],
+    "used": false
+   },
+   {
+    "replaces": "CleanMyMac",
+    "group": "Computer and code",
+    "monthly": 3.33,
+    "annual": 39.95,
+    "apps": [
+     {
+      "name": "Pearcleaner",
+      "url": "https://github.com/alienator88/Pearcleaner",
+      "here": false
+     }
+    ],
+    "used": false
+   },
+   {
+    "replaces": "TeamViewer Remote Access",
+    "group": "Computer and code",
+    "monthly": 24.9,
+    "annual": 298.8,
+    "apps": [
+     {
+      "name": "RustDesk",
+      "url": "https://github.com/rustdesk/rustdesk",
+      "here": false
+     }
+    ],
+    "used": false
+   },
+   {
+    "replaces": "Figma Professional",
+    "group": "Computer and code",
+    "monthly": 20,
+    "annual": 192,
+    "apps": [
+     {
+      "name": "Penpot",
+      "url": "https://github.com/penpot/penpot",
+      "here": false
+     }
+    ],
+    "used": false
+   },
+   {
+    "replaces": "Postman Solo",
+    "group": "Computer and code",
+    "monthly": 12,
+    "annual": 108,
+    "apps": [
+     {
+      "name": "Bruno",
+      "url": "https://github.com/usebruno/bruno",
+      "here": false
+     }
+    ],
+    "used": false
+   }
+  ],
+  "BackupGaps": [
+   {
+    "name": "The synced Files (Syncthing)",
+    "path": "/Users/me/homelab/data/sync",
+    "job": "Homelab Files",
+    "why": "No backup job copies it"
+   },
+   {
+    "name": "Movies and TV",
+    "path": "/Volumes/Media",
+    "why": "Too big for a nightly copy"
+   }
+  ],
   "Phones": [
    {
     "id": "a1b2c3",
@@ -11912,7 +12894,694 @@
     "section": "paste",
     "saved": false
    }
-  ]
+  ],
+  "TidyUp": {
+   "libraries": [
+    {
+     "kind": "music",
+     "folder": "/Volumes/Hobbies/music",
+     "found": true,
+     "size": 520000000000
+    },
+    {
+     "kind": "books",
+     "folder": "/Volumes/Hobbies/Books",
+     "found": true,
+     "size": 12000000000
+    },
+    {
+     "kind": "movies",
+     "folder": "/Volumes/Hobbies/movies",
+     "found": true,
+     "size": 1400000000000,
+     "shrinking": {
+      "left": 4,
+      "on": [
+       {
+        "name": "Heat (1995)",
+        "percent": 40
+       }
+      ]
+     }
+    },
+    {
+     "kind": "tv",
+     "folder": "/Volumes/Hobbies/tv",
+     "found": true,
+     "size": 820000000000
+    },
+    {
+     "kind": "audiobooks",
+     "folder": "/Volumes/Hobbies/audiobooks",
+     "found": true,
+     "size": 64000000000
+    },
+    {
+     "kind": "comics",
+     "folder": "/Volumes/Hobbies/comics",
+     "found": false,
+     "size": 0,
+     "notSetUp": true
+    }
+   ],
+   "games": {
+    "folder": "/Volumes/Hobbies/games",
+    "found": true,
+    "size": 4200000000
+   },
+   "podcastsFolder": {
+    "folder": "/Volumes/Hobbies/podcasts",
+    "found": true,
+    "size": 40300000000
+   },
+   "checks": [
+    {
+     "id": "drive",
+     "ok": true
+    }
+   ],
+   "drive": {
+    "name": "Hobbies",
+    "free": 1200000000000,
+    "total": 4000000000000
+   },
+   "today": [
+    {
+     "id": "1",
+     "kind": "movies",
+     "title": "Heat (1995)"
+    },
+    {
+     "id": "2",
+     "kind": "music",
+     "title": "OK Computer"
+    }
+   ],
+   "needs": []
+  },
+  "TidyNewest": [
+   {
+    "kind": "movies",
+    "item": {
+     "id": "Dune: Part Two",
+     "title": "Dune: Part Two",
+     "sub": "2024",
+     "year": "",
+     "added": 1797990883,
+     "cover": true
+    },
+    "art": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAA8CAIAAACb22+3AAADGUlEQVR42r3Q51JTYRSF4X0zCqFjIPROgNCR3pIAARFJ770XEtI7IgpiQcSCiIpYUC9Mv3OSQ/AC9sz6/8x6ISv6k135nVn5lVm+Si9fpZd+ppd+pITfU8JvKcFlUvA1yb9I8C8Si18Si5/jC5/i8+ex+Y+xubPY3Fl09kN09jQ68z4y8y4y/TY8/SY8dRKeOglNvg5NHocmXgXHj4LjL7fvviAbex4YexYYPfSPPvWPHEDmWiUkoyYFl0k+pVJkYuE/lSJnTyOMOkWpOfI4eEOlyALVP7wPhWrB0RsqIRfOGTU6d+Moo14fnTgKjh9tF6qjhwGaHDnYGt7fGn4CmHn9I4QkG3oMmHlp0je05xvcA8y8efWRd3AXMPPm1IFd78BDwMzLqJ7+HcDMy6ie/ixg5vUScsfDy7p5GcDM6+nPengZNy/j7ksDZl4PRbr7Uq7eJGDmZVRXbwIw8+bUnoSzJw6YeRnVyY0BZl5XT5xWHdwoYOZ1cmNObtTRHXV0RwAzL6VGHN1he1cYMPMStSts7wrZO4OAmdeeV22d24CZl1FtHQHAzGvrDNo6iGpt9wNm3n9HadXavgWYeWnS2uaztPkAM29e9VpaPYCZ19Lms7QS1dziBsy8jGpucQFmXnNeNTU7ATOvucVlbiaqqckBmHkJ2ewwNTmMTXbAzEuTxkabsdEGmHnzqtXQYAHMvMZGm4FSDfVmwMxraMip+noTYOY1NFj0lKqvMwJmXprU1xl1HANg5iVknUHH0es4esDMq+NQaq1OW6sFzLw6jl5LqdoaDWDmZVQNWw2YebU1Wg2latgqwMyrqVFr2Go1W6W+owTMvBqKJKtWAGZeSlWoquWqajlg5s2pVTJVlRQw89KqskqqrJQAZl5GVVaIATMvISsligqxomITMPMqKwlJVv4AMPPSpLx8Q162AZh58+p9Wdk6YObNqaXrstJ7gJmXUaUla4CZl1GlJauAmVdGyDUpa1XCEgFmXmnJqpQlkrBEkuIVwMwrpUhJ8bK4aAkw8zKquEgImHlz6m3h5m0BYOZl1M1b/L9MmZp6JCdifQAAAABJRU5ErkJggg=="
+   },
+   {
+    "kind": "music",
+    "item": {
+     "id": "In Rainbows",
+     "title": "In Rainbows",
+     "sub": "Radiohead · 2007",
+     "year": "",
+     "added": 1797900883,
+     "cover": true
+    },
+    "art": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADwAAAA8CAIAAAC1nk4lAAACTElEQVR42tXOiTaUYQAG4PdmZMlkSSORLNm3kWT+fZvFzEnWkDVChMguopBQSlIqpciFdb7/Lt5zngt4ELiIBi6izj/XedQ+j9pnEfssYv0VzD+u04hxGjF+C/qveuGkXjup134K6g9B+e46DsvHYfmbIH11HYX9R2H/F6HuMFR3GLr32XUQqj0I1X4S7n507Qdr9oM1H4Q77117weq9YPVu0Lcb9O0EfDuBqncCuLpV24HK7QC4upVvBXB1K7YEcHUrNp3yTQdc3fINp2zDAVe37I0Arm7pawFc3dJ1p2TdAVe3ZM0uWbPB1S1+JYCrW7xqF63a4OoWrdiFKza4uoUvBXB1C5atgmULXN2CJev2kgWurrBogaubv2jlL1jg6uYvWHnzFri6efNm3pwJrm7unJk7a4KrmzNr5syY4OrmzJi3Xpjg6grTJri62dNG9pQBrm72lHHzuQGurjBpgKubNWlkTRjg6mZOGJnjBri6meP6jWc6uLrCmA6ubsaYnjGqg6ubMapff6qDqyuM6ODqpo9o6cMauLreYc07pIGr6x3Srj3RwNUVBjVwddMGtbQBDVzdtAH16mMVXF2hXwVXN7VfTe1TwdVN7VNTelVwdVN61eQeFVzd5B4luVsBVzepW0nqUsDVTepSrjxSwNUVOhVwdT2diqdDAVfX0yEntsvg6ia2y5cfyuDqCm0yuLoJbXJCqwyubkKrHN8ig6sb3yLFN0vg6sY1S3FNEri6cU1SbKMErm5so3TpgQSurtAggasb0+CPue//D9b5eJXP7tvWAAAAAElFTkSuQmCC"
+   },
+   {
+    "kind": "books",
+    "item": {
+     "id": "Project Hail Mary",
+     "title": "Project Hail Mary",
+     "sub": "Andy Weir",
+     "year": "",
+     "added": 1797810883,
+     "cover": true
+    },
+    "art": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAA8CAIAAACb22+3AAADhklEQVR42r3Qh1aScRiA8fdmyo0KMpQpypCp4EIUBK0scyHKEhA1yZ0bt4C4tSwtV6bVhXX+38fHsRt4r+B3ngfaz/+2nf1pO/3jPPntPH5yHD06Dh5b93+1ph7sez/tyZ+2xL0tfteye9uyc9u8fWPdurZu/Gha/9G09t0Su7KsXjauXDYuf2tY+tqweFG/cFE//6Vu7nPd7HntzLl5+sw8dWqaPDVNnNR8PK6JHlWPH1V/ODSOHgBRCfnbefTkOHx0HPzKqLbkvS1x3xK/o8nmrRvrJq1+f6Z+I+ri1zT5iai1/6knRI0e11Bk9RhRDSP7QKlPtNpK1Ad76uFZaEa9fqZeWVavnoVm1M+MemaeOjNToSYSepwOHTugVUMkBZh7jYTcNwyn9OE9wNxriKT0lKoLJQFzrz68pw/t6YJJ3VACMPfqQ0ldMKkdSmgDccDcqwsmtIGE1h/X+HYBc682EKdVjXcHMPdq/Lsa326VZ6dqcBsw92q8O7SqHtgCzL1Vnm01par6NwFzr3pgS+0mqsq1AZh71e5NVf+m0rWh7FsHzL0qQm4oe9cVPWuAuVfZt06riu4YYO6lyLXKrljl+1XA3KvojtFqRecKYO6t7IpVdK5WvFuRv10GzL0ZVd6xBJh7idqxLH+zVP56ETD3yjuWyylV9moBMPem1fYFWds8YO6VvSKqtG1e6vwEmHszqqR1DjD3Sp3zEgdRxfZZwNybUcW2GcDcK7HPiW2z4pYZUfM0YO4V22ZFlCq0TgHmXlHzjMg6LWyaElomAXOvkFLLLJNljROAuZeojZNlDROl9R8Bc29GFdRFAXNvKa3WRgXmccDcW1qXVvmmD4C5V1Ab5VMqr3oMMPfyTeP8GqLyjKOAuZdHqVzjKNcwAph7ecYxrmGUqx8p0UUAc29G5WgjgLm3RDdSoo1wNMOcqmHA3MuoYbY6DJh7OZphtjrMVoWKlSHA3MuowWJFEDD30mpR5VBRxRBg7i1W0GqgUB4AzL2M6mfJ/IC5t1AeKCz3s2Q+ltQHmHsZ1Vsg8QLmXpbUVyDxFog9+SIPYO5l1MF84SBg7i0QefKFg3llA3mlA4C5l1HduQI3YO4lqsCdy+/P5fUD5t5cSs3huXK4LsDcm1ZL+rI5fYC5N4fryiZqbxa7FzD3MmpPVlEPYO7NZvdmFfe8LOp+WdgNmHsZtesFq+sfoZAdnmcNTt4AAAAASUVORK5CYII="
+   },
+   {
+    "kind": "tv",
+    "item": {
+     "id": "Severance",
+     "title": "Severance",
+     "sub": "2 seasons",
+     "year": "",
+     "added": 1797720883,
+     "cover": true
+    },
+    "art": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAA8CAIAAACb22+3AAADLUlEQVR42r3QhVpTYRjA8fdqQLqUDqntnOVZnZ11EhJjLOmQUhRFQEVQWrpBuhQvzOfbdza5gvcKfs//D97oX2/k0RN59IT/eEK/PaEHd/DBHbh3t9+5229d/ltX242r7drlu3K2XjlbL50tF87mc0fzuaPpzPHql6Px1N54am84sdcf2+uPbHVHNu+hzXtg8+xb3ftW957VtWtx7locOxbHtsW+ZbZtmW2bZusGeClJ1eCDO3j/RL0hqo+ql86WuNp0RlVCNp5QlZB1h0T1HFip6qLqzhN102wlqtmyDvHQmBq4dwfuiOqn6rXLd+30JUIv/odSteHE3nD8RD0gqhi6Z3VSddtiT6gbZuuGybJuMv8EzL1myzpVTaY1wNxLyJhqElYBcy8hTWuCsCoYVwBzr8m0SlWBXwbMvYKwQlWBXwLMvYJxWeCXjYYlo2ERMPcK/BJR9YtG/QJg7jUaFomqW+B1PwBzr1G/QFVe+x0w9xoJSVReMw+Ye2MkUQ3cHGDu5TXzPEdUg/obYO7luTmqGlSzgLmXkDFVr/wKmHsNqlmq6hVfAHNvQtXLPwPm3oSqk88A5l5Rlc3oZNOAuVdHVXZax04B5l5RZaa0zCfA3JtQtdJJwNyrZaa0UqJqJR8Bcy9RJUTV1H4AzL1ayaSmlqiamgnA3JtQNdXvAXOvpkZUuap3gLlXUz3BxVSuchww93JVosq9fAuYexOquuINYO7lKsfVMVVdMQaYe0W1fExdPgqYe6mqKhtVlY0A5l5RLR1RlQ4D5t6EqioZAsy9RC0ZVpYMKYtfA+ZeohYTVVk0CJh7iVpEVEXhIGDujasDioIBwNyrLKRqvyK/HzD3Kgqo2id/0QeYexX5VO2VP+8FzL1xtUee1wOYe+NqtyyvGzD3impulyy3CzD3impOpyynEzD3imp2B5vdAZh742qUzYoC5l42u4PNirJZETYzAph7iZoZYTPDTEYYMPcSNSPMZISY9BBg7mVENcikBQFzL5NO1YA0NQCYe5m0oJSo7dKUdsDcK02lql/6zA+Ye+NqmyS5DTD3SlP8EqL6JMk+wNwrqkmtkqTWf7Vejj+uGRvwAAAAAElFTkSuQmCC"
+   },
+   {
+    "kind": "movies",
+    "item": {
+     "id": "Arrival",
+     "title": "Arrival",
+     "sub": "2016",
+     "year": "",
+     "added": 1797630883,
+     "cover": true
+    },
+    "art": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAA8CAIAAACb22+3AAADZElEQVR42r3Q+T/acRzA8fc/M3eOuY/cRI6So3Q4itmMokOnEkoKHQpRbnLbGHZvtv1he3w+fWvnz++/4Pl4veDH9dD3K8W3K8XjpfzrpfzLxeDni8FP5wMfzwY+nPW/P+1/d9r39qTv4UR2H5PdxaRvjiW3R5KbI/HrQ/Grw97rg96rA9HlvuhiT3i+Jzzb7Tnd7TnZ6Y7tdB9vdx1FOw+jnQcRwX5EsLfVsbvVsbPJ3w7zo2Ee/K2e/672UVX2EJPdx6R3x3+olOwl5L6IkHuU3E2Q212EjHYSMiKgZMf2Jj8a5kfCvK2Ndni8VFBSzoSeU/Ls31Dp7bHk5khCQ8W/Qvf/FxpXI1TdEjChROXF1c31dsDcG9lg1PB6G2Du3dwg5MZa2/paK2DuTaproVbA3JtQW0LBFsDcuxZqDYVagsGW1SAXMPcy6io3sMoFzL3BIJeqzf5AM2DuDaxy/YFmX6DZ628CzL1UbfL6m1b8HMDcy6g+zrKPA5h7V/xNyz7Okq/R420EzL1E9RLVvdIAmHuT6uJKA2DudXsJ6VquX1iuB8y9SdW5VAeYe12UdCzVzXtqAXNvUp3z1ALmXoeHqu7aWXcNYO6d8xDS7q6ZWawGzL1EXSSqzVUNmHvti9VUrbK6qgBzr81VbXVVTS9UWRYqAXMvVSstC5VmJxsw9xLVSVSTgw2Ye83OSpOTbXSwDY4KwNxrcrCNjgrDfIV+vhww9ybVqblywNwbJ3VzZdrZMsDcm1Q19lLA3KubZVS1vQQw92pmS9X20kl7ycRMCWDuJeoMUVW2YsDcS9Vila1YaS0CzL2EtBWPW4vGrEWAuVdpK6Jq4cvpQsDcS9Rpoo5aCgBzLyGnC19YCp6b8wFz76ilIK6OmPMBcy+jmvKfmZ4C5t4RMyGHTU+HjHmAuTepKgx5gLl32BhXc+WGXMDcqzDmyQ25g/rcAX0OYO5Nqv1T2YC5d1CfM6DP6ZvKlumyAXNv/xSjSnUswNxLVZZUy5JoswBzr1THkmhZYm1WryYLMPcm1EyROhMw94o1jCpUZwDmXpEmU6jO7JnM6J7MAMy9QnUGVdO7JtIBcy9RJ4jaqUoDzL2EnEgTqNI6VKmAuZdRlal8ZSpg7k2oKbzxFMDcy1em8sZT2sdT2sae/AT5wbWK6rRFfQAAAABJRU5ErkJggg=="
+   },
+   {
+    "kind": "music",
+    "item": {
+     "id": "Blonde",
+     "title": "Blonde",
+     "sub": "Frank Ocean · 2016",
+     "year": "",
+     "added": 1797540883,
+     "cover": true
+    },
+    "art": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADwAAAA8CAIAAAC1nk4lAAACq0lEQVR42tXOBzsiABwH4N+XsffmjDMOhZR2aejizjkNSiSlQYkkVLJFGkLZ54Yb7oPd032L//O8H+DF0+jfp9HXR/Xro/rPg/r3w/tf9zk/71Uvd6qXu5EftyPfc5TfbpRfb5TPWcVzVvElo3jKyJ8y8sdr+cO17P5Kdn81fHc5fJsjvUlLs2lp9kKSuZBcpyRXKfFVSnyZFKeTonRCdJEQphLCZFyYjAsS54L4uSAe45/H+LEYP3bGOzvjnZ7yoqfcaJR7EuUeR4eOT4aOTjiHx5yDHPb+EXsPtLpH7L3DwV3Q6h4ORg4GI6DVPWDtHLDCoNXdZ4X2B0Kg1d0bCO71b4NWdzdnC7S6u32bkb4AaHUjfYEd5gZodXeY/jDTD1rdMGM9zPCBVjfE8IV610CrG+xdDfZ4Qasb7PFu96yAVne727PV7QGt7la3e/PdMmh1/1sCrW6gyxXocoJWd6PLudHpAK2uv9Pu77SDVtffsbjeYQOt7nq71dduBa2ur33B99YCWt21nHnQ6q62mVfbzKDV9bbNeVtnQavrbTWttJpAq7vSMuNpMYJW19NsdDcbQKvrbp52v5kCre5yjh60uktNuqUmHWh1XU1aV6MGtLquRo2zcRK0us6Gz46GCdDqOuonHPWfQKtrrx+3142DVnex7uNi3QfQ6tpqx2y1Y6DVtdWOWmvUoNW11qgXat6DVnehWmWpVoFW11I9YqlSglZ3vkoxX6kAra65Um6ulIFW11whm6sYBq3uXIV0tlwCWt3ZcompXAxaXVOZyFQmAq3uTJlwplQAWl1jqcBYwgetrqGEZyjhglbXUMydLh4Cre50MWeqiANa3akitr5oELS6+kKWvpAFWl1d4YCuoB+0utqCfm1+H2h1tflMTT4TtLqaPMZkXu8/smMbDgFvTecAAAAASUVORK5CYII="
+   },
+   {
+    "kind": "books",
+    "item": {
+     "id": "Piranesi",
+     "title": "Piranesi",
+     "sub": "Susanna Clarke",
+     "year": "",
+     "added": 1797450883,
+     "cover": true
+    },
+    "art": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAA8CAIAAACb22+3AAADS0lEQVR42r3U51fTUBjH8eevQaZMAUWWAklT0qRNmzZp2rSlDAVayhAQZDhwK242iCzZsmTj+sP09ja1vvAlzzm/95/zfM89F34FO34G238G23/UtH2vaf1GFjkLtJwGWk4C4ZNA6NgfOvI3H/qbDv1NB77Gfd/Nr2Q39vSGXb1hR6/f0eu2vbVb3tov3uAXb82mp2bDE1j3+Nc9/jXNt6rpq5q+onmX3Z7PZNqS272ouoGShho5C1A1fBIIH/tDx/5mqh74Gg31xp5O1fodvX7b+1fd9CSoWkxd0fQVN1W1Jbe2pLoXVXVBVSFK/lVPY2rs0KOEQ/cTDt2NHVq3RdQgVTc8AaquaT5D9S4nqIuGOq8qgJl3gajKvKrMKS7AzDuvKvOKa05xfVKcgJl3zlBnFRkw835SnFT96HIAZt5ZRZ51EXXGZQfMvB8NddolAWbeGUOdckqAmXfaZZ92SlNO26TTBph5p2KqdcJpBcy8k4Y6LouAmXfCaZ2QxXFZHJMFwMw7TlRhTBZGZQtg5h0z1BEHD5h5R2XLqIOoHxzVgJl3xMFT9b3DDJh54+o7OweYeYlqJ+pbOweYeQ3V9MZuAsy8hsq+lljAzEtUiaivJAYw80ZV5pXEDEtVgJk3qlYNS1UvbZWAmZeoNqK+sFUAZt5hWyVVn9uuA2bel7YKqj6zXgPMvES1EvWptRww88bVJ9ZywMxrqGWPxTLAzEtUseyxWPpILAXMvHH1oVgCmHmjaslDsWRIKAbMvEQVioeE4gfCVcDMG1fvC0WAmXdIuErVe5YrgJn3gVB030LUu5bLgJk3rg5aCgEzb1wd5AsBMy9R+cIBvuDP4Pzz/nPoAF/Qz+f38/mAmZeqfXx+X/UlwMzbHyXvkOXBeb/exLxRNa+XLBcw81K1pzq3x5wDmHl7CZl725xz25wNmHl7CJnTbc7uNmcBZl6qdpmzurhMwMxLVC6rk8vs5DLhPD6H/+Wl6i3u4i3uImDmpWoHl9FhygDMvEQ1ZbSTpcN5v97EvFE1vY0sDTDzRtW0VlNaK5sKmHmJyqZF2NQImwKYeVsJmdrCprSwyYCZN0LIlDCbHGYuAGZeojLJIeZCiEkCzLxUbWaSmpmk3wIOicERD4laAAAAAElFTkSuQmCC"
+   },
+   {
+    "kind": "movies",
+    "item": {
+     "id": "Heat",
+     "title": "Heat",
+     "sub": "1995",
+     "year": "",
+     "added": 1797360883,
+     "cover": true
+    },
+    "art": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAA8CAIAAACb22+3AAADFElEQVR42r3Q51YTYRSF4XMz0nvvLdQAEZEqHfznTMpMJskkmdRJQhEEBFFUEARFUBQEKSIgemGu882Q4A2ctfb/Z+0XHv+NTfyJTdzExm+i47+jY9fRsavo6FVk9DIy8isychEZvlCHf6pD5+rQmTp4pg6chgdOwo9+4PqPQ/1Hob7vuN7DYO9BsOcbrvtroHs/0PUl8PAzrnPP37nrf/AJ17Hj6/jou//BB0xFMqFe6urwRQRJpg6eqYOn4YR6HEqoh6j2HGgkql1xdc+fUHcSqmnbB7p6jWriaFw9v6Oe3FGPQn1Hd47G1f3/1V1d1clb1bSlAGVepiqmLaX9vQKUeU3bSjtT2zYVoMwbV9s2vECZV1NbN7yt77xAmbdt06upxnUvUOaNq8Y1D1DmNTK1Zc3T8tYDlHmN6x5NbX7jAcq8LWueZqY2vXYDZd642rTqBsq8mtq46m585QbKvHG14aUbKPPeqnLDigyUeRuYWr8i17+QgTJvXDUsy0CZt35FNjC1bskFlHkNy7Jh2VW35Kp77gLKvIYlXa1ddAFlXiSZWrPgBMq8tYu6WjPvBMq8SC44q+ed1c+cQJm3Zl5Xq+YcQJkXSaZWzjqAMm/VnK5WPnUAZd6qWV2tmHEAZV4kUZXKpyWgzFsxo6vlUxJQ5kVyWiqbksomJaDMWz6lqfbSmB0o85ZN6mpJ1A6UeUtjuloSsQNl3tKorharIlDmRTIiFqtiUVgEyrzFqq4WhUSgzItkWCwMiYVBASjzFoV0tSAgAGXewqCgqfl+ASjzFgSEAj+q+T4bUOZF1YdqnmIDyrz5PiFPQTXXawPKvKh6Uc312IAybx4jczzWHLcVKPOi6kY1W7YCZV5UZVSzXFagzJstW7NdqGY5LUCZN5uRWU5LpsMClHk1MtNhyZAsQJkXVQnVDLsZKPOiarek283pohko82YwMl00pwlmoMyLqoBqmo0HyryMNKfa+FQrD5R50xiZauVTLDxQ5tXIFAufbOaAMi+qZlSTeQ4o86LKc0k8l8RxQJk3mZFJHHfvCfcPWrqASZW3eAMAAAAASUVORK5CYII="
+   },
+   {
+    "kind": "music",
+    "item": {
+     "id": "Kind of Blue",
+     "title": "Kind of Blue",
+     "sub": "Miles Davis · 1959",
+     "year": "",
+     "added": 1797270883,
+     "cover": true
+    },
+    "art": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADwAAAA8CAIAAAC1nk4lAAACpUlEQVR42tXOhVaaARgA0O9pnE6nTunubikpqU03BQRBkRJEBEWwe8bsmDpj1owZD7bzP8Z3zn2AC5Pv/uq7v/rmq7z5Kq++iVdf+cVbfvGO/yOMPXtKz57Sk6f45C4+ukcf3YUHd+GhY+QvIX/fkb93Dd+5cneu3K0ze+vM3jiHbpyZa0fm2pH+Q0hd2ZNX9uSlPXFpS1zYBi9s8XNb/Lx94Deh/6w9dmaNnVqjp9boiaXvxBL5RQgfm8PH5t4jc+jIHDo0BQ9NwQNT4MAY2Df27BsBV7d7z9i91wa4ut93CYCr+22nrWvHALi6XduGzm0D4Op2bum/bukBV/fLTwLg6vo3df5NHeDq+jZ03g0d4Op617WedS3g6nrWtO41DeDqdvwgAK6ua1XjWlUDrq5zRe1YUQOurmNZbV9WAa6ufUllW1IBrq5tSdW+qARcXeui0rqgBFxdy4LCMq8AXF3zvMI0pwBcXdOc3DgrB1xd46y8bUYOuLqGGZlhWga4uvppmX5KCri6uimpdlIKuLraSammKgFcXU1Voq5IAFdXVZGoJsSAq6ucECvLYsDVVZRF8nER4OrKx0WyMRHg6srGhNKSEHB1JSWhpCgEXF1xUSAeFQCurmhUICrwAVdXWOALRviAqysY4fPzPMDV5ed5vGEe4Opyh3ncHBdwdTk5LifLBVxddpbDGuIAri5riMPMcABXl5lhM9JswNWlp9n0FBtwdWkpFi3JAlxdapJFSTABV5eSYJIHmYCrSx5kkuIMwNVtjTNaBxiAq9sywGjppwOu7ud+enOMDri6zTFaU5QGuLpNUVpjHw1wdRv7qJ8iVMDVbYhQG8JUwNWtD1PqeymAq/uxl1IXIgOubl2IXBskA65ubZD8IUACXN2aAKmmh/QfMDCAqM7lBi0AAAAASUVORK5CYII="
+   },
+   {
+    "kind": "tv",
+    "item": {
+     "id": "The Bear",
+     "title": "The Bear",
+     "sub": "3 seasons",
+     "year": "",
+     "added": 1797180883,
+     "cover": true
+    },
+    "art": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAA8CAIAAACb22+3AAADYElEQVR42r3Qd1eScRjG8fvVtNTSQpbwIPCwNyIge9jQUtwiLlBx4ci9SstVWZqjtHLk6IV1fjy/nnwF9znX/59zfWHyT/XETfX4TXzsOp67iuUuY6OXsZHf0eGL6NB5ZPA8kj2LDJyG+3+F+3+F+n6GMj+C6ZNg70mw5zjQ/T3Q9c3f+c2fOvKnDn0dB77kQVX7flXb16rWPW/Lnrd519P0hazxs7thx534VFn/qbLuo+vVBxdM3MTHr6lKSV49i2TPwpxKyJ+hNKce31KP/KkjX8ehL3ngS+5zqve2SsjP7gSnfqTqy20XEPXqlnoRHbqgR7OnnModJSp/9L96SFV6lFN3Pf/VHXdihztaWfeBUytqtyoAM+/LbVdtXq3ZdAJmXkJuVbzYdD7fcAJm3ppNqj5bdwBm3hcbVH363gGYeZ+vOzi1+p0dMPMSMq/G1+yAmZeQ7+yxNXts1QaYeeNr9tiaLbpqi7y1AWbe2CqnWsNvrICZN/qWqqEVK2DmDb/hVEtw2QKYeUMr1uCKJbBsCSyZATNvcJmo/iWzb9EMmHkDS1StWjABZl7/IlW98ybAzMurnjkjYOb1Lpg8edU9awTMvJ55o3vOWDlrdM0YADNvXjW4ZgwV0wbAzMurzik9YObNq3rnlN7xWg+YeZ3TegdRdfZJHWDmdUzp7a91tkmdbUILmHk51TqhtYxrATMvr5rHNICZl1dNOQ1g5jX/U42jLGDmNY1pjDmNYZQ1jLCAmdeYYw2jrH6E1Q2rATNvXlXrhtXaITVg5uVVzaAKMPNqiarSDKrYrAow82qGVCxRleoBJWDmZQdV6qxSNaBU9pcDZl5eLe8rB8y8vKrIKAAzL68yGQVg5lX0lTMZBZNWyNMMYOZlMgp5WiHrZcp6GcDMK08zRO1hpD1ywMybV+XSbrmkWw6YeanaJRd3yQAzr4SoMnGnTNQpA8y84i5CClNlwlQZYObl1NKOMkGHFDDzUjUpfZKUAmZeqrZLH7dLADPvE05tk5S0SQAz7+N2aUmbpLhVUtwqBsy8nPqoRfywRQyYeYtbxURtFhc1iwAzb14VFTWJCptEgJmXqo2igkYhYOYtbCJkQYPwQYMQMPMWNBLyfqL0XqIUMPNStb70br0AMPNStU5wp07wF0YErjRSaPqqAAAAAElFTkSuQmCC"
+   },
+   {
+    "kind": "books",
+    "item": {
+     "id": "Circe",
+     "title": "Circe",
+     "sub": "Madeline Miller",
+     "year": "",
+     "added": 1797090883,
+     "cover": true
+    },
+    "art": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAA8CAIAAACb22+3AAADXklEQVR42r3S906aYRiG8edkWvfeCm4cuAegoKKiVasoskEFZO+hbJyIuNvard21B9Z8L+ZLm9Sk//gcwS/3lRtmfp2I7k5EP9PTP9LT34+nvh1PfU1NfklNfj4SfjoS3iYnbpITN4fjHw/HPxyMvT8QvNsXvN3nv9njv94bvd4dfbU78nJn5MUO7yrBu0xwL+Lc8zjnLMY5jQ2fRIfS0aHjyGAqMngUHkiGB5Kh/sNQ/0Gwbz8Iors0UY+JmiLqEVGTE7d/kWOEFBCSf71L1B2iJnhXCe5lnHsR55zHOGex4dMoUSNEDRM1NEDI/v1g39527+42iMjQjDpJVOH/qA8NfUClh2bU3p0twMxLqz2JLcDMmyF74oHueAAw896rsUB31A+YeTNqV9TfFfEDZt7umJ+oPnbYB5h5uyL+rrCPHfKxg17AzMsmamfQ27ntBcy87JCXqJ6OLQ9g5u3c9nZsUWp7wA2YeSk14Gn3u9t9bsDM2xFwt/vdbT5Xm9cFmHlpleVxAmbeNq+rzeNiuZ0slxMw87I8Tpbb2epytDodgJmXVlscdsDM2+pytBC12W4HzLwtDnuL3d5sszVbbYCZl1abLFbAzNtsszURtdFsBcy8TRZrk9naaLI0miyAmbeRqA1GS8OmGTDz0mq9wQyYeRuM5npKNTH1JsDMW28w1+tNTJ2JuWEEzLy0ylg3AmZeps7IoNTNurVNwMzLWDcy1ii1TmsAzLyE3KzVGGrVBsDMW6c1EFVfo9IDZl5arVbqADNvjUpfo9RXK3TVch1g5q1R6oi6USXbAMy81QpdFVErpeuAmbdKdq9Wrq4DZt4MWSFZq1hZA8y8tFq+rAXMvLRaJtYCZt7yZW25WFu2pClb0gBm3nt1UVP6XA2Pklf+77xlS5pSopYsqAEzb+mimqiqknkVYOYtXVCXzKuK51TFz5Tw2O/9My+tFs0qATNv8ZySqIrCGQVg5i2aVRbNUGqhSA6YeSlVpCiclhdMyQEzb6FIXkCpsvxJGWDmpdV8oRQw8xZQpCxvQpo3LgXMvPlCKVFXc8dWATMvreYKJICZN5eoOQJJDl8CmHlzCZkzupI9sgKYeXP4kmyiZvGWATMvrWZxlwEzbzYhn3LETzliwMx7rw6Lnwwt/QYZdaudhItVDwAAAABJRU5ErkJggg=="
+   },
+   {
+    "kind": "movies",
+    "item": {
+     "id": "Spirited Away",
+     "title": "Spirited Away",
+     "sub": "2001",
+     "year": "",
+     "added": 1797000883,
+     "cover": true
+    },
+    "art": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAA8CAIAAACb22+3AAADcklEQVR42r3S5VaiYRiF4edkRrAbAzsRJFVsBGNsQUUESQsUC5CyQLAb0Wlj6sBmXuJbOmv++hzBtfa9Ntz3/r7r+XXX8zPc/SPc/f1W9hySPYWkjzfSh5uub9ddX68kX64kny87P150frjouD9vvztvD5+13Z62hU5bb05ar09aro5bLo+aL46azw/FZ4fi04Omk2DTcbDxKNBwGGg42BcF/aKAX7jvE/r3BHt7gt1d/g5Q6m33863sKSR7DEkfbqSEvI6Rn4jaEVPPXqvHlCom6kHT6UGEDDZGyIbgvijgF+37hX6f0EepO7xtCPdEhkbVF0P/Uc9fq9TQ49dDo2rgteoT+n0Cou7yY+oObwsw8+7yCbnN825zPYCZl6hcom7VuwEz7zbXu0VUl7feCZh5t7huonKcHs4mYOb1xlUP2wGYeb2cTQ/H4Wbb3WwbYOb1sCNqnc1VtwGYed1suyuiOllrgJnXVbfhYq07WWubtauAmdcZVzdrVwAzr5NFSEeN1VGzDJh5KdVevQSYeR01VntEtVVbADOvvXrJXm2xVZk3qhYBM68trq5XLgBmXqJWLqxXzq9XzAFm3qi6VjG3VjELmHkpdbXcBJh5o+RquXGlzACYeSnVWqYHzLwrZRG1VGct1QJm3pUyvbVUt1yqXS6ZAcy8RC0h6lKxBjDzErJEs1SsthRPA2ZeSjUXqQAzr6VYbSkiqpmpBMy8liKVuWhqkalcZE4CZl4zM6IWTi4UTgBm3kUmIRcKx+cLFICZl1Ln8uWAmXe+IKbO5Y8BZt75AkLO5o/O5o0AZl6i5o2a8kZMjGHAzPt3qClv2MQYMjIGATOviTFsZAwZcwcNuQOAmZdS9Tn9gJnXkDtgyO3X57zXZ/cBZl5DDlF12X267F7AzBtXe7RZ3fA2eUf/m1eX3avNIupMpgww81KqJlMKmHlnsmQzmVJNRpcmQwJv/d6XQ6OqOkOiTu8EzLyUOp3WDph5CZneMZ3WrkprA8y8lDqV2gqYeVVpbarU1qnUlqmUZsDMG1WVKc3KFDFg5o2pyeLJ5CbAzKtMIeRkcuNEUgNg5qXU8SQRYOadSGqcSBKNJwoViQLAzDseVxV0PmDmJSpdIKfz5TQeYOZV0PlyOk9O447R6gEzr5zOG6NxxxLqRxM4gJk3rrJH3tX9AaVDuwW3APEcAAAAAElFTkSuQmCC"
+   }
+  ],
+  "TidyItems": {
+   "kind": "movies",
+   "total": 40,
+   "items": [
+    {
+     "id": "Heat (1995)",
+     "title": "Heat",
+     "sub": "1995",
+     "year": "1995",
+     "size": 42100000000,
+     "shrink": "shrinking",
+     "added": 1797990883,
+     "cover": true,
+     "quality": "1080p"
+    },
+    {
+     "id": "Dune: Part Two (2024)",
+     "title": "Dune: Part Two",
+     "sub": "2024",
+     "year": "2024",
+     "size": 18400000000,
+     "shrink": "could",
+     "added": 1797987283,
+     "cover": true,
+     "quality": "4K"
+    },
+    {
+     "id": "Arrival (2016)",
+     "title": "Arrival",
+     "sub": "2016",
+     "year": "2016",
+     "size": 9200000000,
+     "shrink": "",
+     "added": 1797983683,
+     "cover": true,
+     "quality": "1080p"
+    },
+    {
+     "id": "Blade Runner 2049 (2017)",
+     "title": "Blade Runner 2049",
+     "sub": "2017",
+     "year": "2017",
+     "size": 31700000000,
+     "shrink": "could",
+     "added": 1797980083,
+     "cover": true,
+     "quality": "720p"
+    },
+    {
+     "id": "Spirited Away (2001)",
+     "title": "Spirited Away",
+     "sub": "2001",
+     "year": "2001",
+     "size": 6800000000,
+     "shrink": "",
+     "added": 1797976483,
+     "cover": true,
+     "quality": "1080p"
+    },
+    {
+     "id": "The Thing (1982)",
+     "title": "The Thing",
+     "sub": "1982",
+     "year": "1982",
+     "size": 24000000000,
+     "shrink": "shrinking",
+     "added": 1797972883,
+     "cover": true,
+     "quality": "",
+     "unreadable": true
+    },
+    {
+     "id": "Paddington 2 (2017)",
+     "title": "Paddington 2",
+     "sub": "2017",
+     "year": "2017",
+     "size": 7100000000,
+     "shrink": "",
+     "added": 1797969283,
+     "cover": false,
+     "quality": "SD"
+    },
+    {
+     "id": "Parasite (2019)",
+     "title": "Parasite",
+     "sub": "2019",
+     "year": "2019",
+     "size": 8900000000,
+     "shrink": "",
+     "added": 1797965683,
+     "cover": true,
+     "quality": "1080p"
+    },
+    {
+     "id": "Mad Max: Fury Road (2015)",
+     "title": "Mad Max: Fury Road",
+     "sub": "2015",
+     "year": "2015",
+     "size": 27500000000,
+     "shrink": "could",
+     "added": 1797962083,
+     "cover": true,
+     "quality": "1080p"
+    },
+    {
+     "id": "Past Lives (2023)",
+     "title": "Past Lives",
+     "sub": "2023",
+     "year": "2023",
+     "size": 5400000000,
+     "shrink": "",
+     "added": 1797958483,
+     "cover": true,
+     "quality": "4K"
+    },
+    {
+     "id": "Ronin (1998)",
+     "title": "Ronin",
+     "sub": "1998",
+     "year": "1998",
+     "size": 12200000000,
+     "shrink": "",
+     "added": 1797954883,
+     "cover": true,
+     "quality": "1080p"
+    },
+    {
+     "id": "Alien (1979)",
+     "title": "Alien",
+     "sub": "1979",
+     "year": "1979",
+     "size": 22800000000,
+     "shrink": "could",
+     "added": 1797951283,
+     "cover": true,
+     "quality": "720p"
+    },
+    {
+     "id": "Heat 2 (1995)",
+     "title": "Heat 2",
+     "sub": "1995",
+     "year": "1995",
+     "size": 42100000000,
+     "shrink": "shrinking",
+     "added": 1797947683,
+     "cover": true,
+     "quality": "1080p"
+    },
+    {
+     "id": "Dune: Part Two 2 (2024)",
+     "title": "Dune: Part Two 2",
+     "sub": "2024",
+     "year": "2024",
+     "size": 18400000000,
+     "shrink": "could",
+     "added": 1797944083,
+     "cover": false,
+     "quality": "4K"
+    },
+    {
+     "id": "Arrival 2 (2016)",
+     "title": "Arrival 2",
+     "sub": "2016",
+     "year": "2016",
+     "size": 9200000000,
+     "shrink": "",
+     "added": 1797940483,
+     "cover": true,
+     "quality": "SD"
+    },
+    {
+     "id": "Blade Runner 2049 2 (2017)",
+     "title": "Blade Runner 2049 2",
+     "sub": "2017",
+     "year": "2017",
+     "size": 31700000000,
+     "shrink": "could",
+     "added": 1797936883,
+     "cover": true,
+     "quality": "1080p"
+    },
+    {
+     "id": "Spirited Away 2 (2001)",
+     "title": "Spirited Away 2",
+     "sub": "2001",
+     "year": "2001",
+     "size": 6800000000,
+     "shrink": "",
+     "added": 1797933283,
+     "cover": true,
+     "quality": "1080p"
+    },
+    {
+     "id": "The Thing 2 (1982)",
+     "title": "The Thing 2",
+     "sub": "1982",
+     "year": "1982",
+     "size": 24000000000,
+     "shrink": "shrinking",
+     "added": 1797929683,
+     "cover": true,
+     "quality": "4K"
+    },
+    {
+     "id": "Paddington 2 2 (2017)",
+     "title": "Paddington 2 2",
+     "sub": "2017",
+     "year": "2017",
+     "size": 7100000000,
+     "shrink": "",
+     "added": 1797926083,
+     "cover": true,
+     "quality": "1080p"
+    },
+    {
+     "id": "Parasite 2 (2019)",
+     "title": "Parasite 2",
+     "sub": "2019",
+     "year": "2019",
+     "size": 8900000000,
+     "shrink": "",
+     "added": 1797922483,
+     "cover": true,
+     "quality": "720p"
+    },
+    {
+     "id": "Mad Max: Fury Road 2 (2015)",
+     "title": "Mad Max: Fury Road 2",
+     "sub": "2015",
+     "year": "2015",
+     "size": 27500000000,
+     "shrink": "could",
+     "added": 1797918883,
+     "cover": false,
+     "quality": "1080p"
+    },
+    {
+     "id": "Past Lives 2 (2023)",
+     "title": "Past Lives 2",
+     "sub": "2023",
+     "year": "2023",
+     "size": 5400000000,
+     "shrink": "",
+     "added": 1797915283,
+     "cover": true,
+     "quality": "4K"
+    },
+    {
+     "id": "Ronin 2 (1998)",
+     "title": "Ronin 2",
+     "sub": "1998",
+     "year": "1998",
+     "size": 12200000000,
+     "shrink": "",
+     "added": 1797911683,
+     "cover": true,
+     "quality": "SD"
+    },
+    {
+     "id": "Alien 2 (1979)",
+     "title": "Alien 2",
+     "sub": "1979",
+     "year": "1979",
+     "size": 22800000000,
+     "shrink": "could",
+     "added": 1797908083,
+     "cover": true,
+     "quality": "1080p"
+    }
+   ],
+   "genres": [
+    {
+     "name": "Drama",
+     "count": 5
+    },
+    {
+     "name": "Action",
+     "count": 5
+    },
+    {
+     "name": "Comedy",
+     "count": 5
+    },
+    {
+     "name": "Thriller",
+     "count": 5
+    },
+    {
+     "name": "Science Fiction",
+     "count": 5
+    },
+    {
+     "name": "Animation",
+     "count": 5
+    },
+    {
+     "name": "Horror",
+     "count": 5
+    },
+    {
+     "name": "Documentary",
+     "count": 5
+    }
+   ],
+   "filters": [
+    {
+     "only": "quality:4K",
+     "count": 9
+    },
+    {
+     "only": "quality:1080p",
+     "count": 20
+    },
+    {
+     "only": "quality:720p",
+     "count": 5
+    },
+    {
+     "only": "quality:SD",
+     "count": 5
+    },
+    {
+     "only": "nocover",
+     "count": 5
+    },
+    {
+     "only": "unreadable",
+     "count": 1
+    }
+   ]
+  },
+  "TidyItemCovers": {
+   "Heat (1995)": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAA8CAIAAACb22+3AAAC8ElEQVR42r3QeTtUcRjG8efNVMhShrEzdmbsu7NvM3PODIVkLRRSKkWpsWVNdtmVUOqFdf3O+TnmFTzXdf//ue4vaP+a1L9kylWT8ico/yaTLoPSRVA8D4rnAeFXQDgL8D/JuB8B9tRgTwzmxGCOjcYjo/HQaDg0Gg70+n29fk+v29Prvuu1u3rtjr9mx1+97a/e8ldt+as2/ZUbvsp1X8W6r2LNV/7NB0S9alKuglS9vFEJ+SvAn1HyRj0OUw90S6WkqdaEq5th6hpVy1Z9oJpHLZWSF2FHbfU0TD0i6s3R/bCju4Ss2Q5TN4hqH7XUsq9ewMxbvkrV0hUvYOYlpKmWLHsBM2/pClVLlryAmbd0maieJa9n0QuYeUuWqOpe0AAzr2fR61nU3Auae14DzLyEXNCK57XiLxpg5nXPU7VoTgPMvIQ01cJZDTDzFs1Zqlo4owJm3qJZohbMqAXTKmDmLZyhav6UCph5C6apmh9SATMvIafUvJCa91kBzLz5IarmflIAM29eSM011ZxJBTDz2mrORwUw89pq9gcFMPPmTCrZpuqakAEzr6nKrgnZNS4DZl6XqWaNy1nvZcDMa6uZ72TAzJs1LmeaasaYDJh5r1Up460EmHltNf2NBJh5M8akdFNNey0BZl5bTRuVADNvmqmmjkqpr0TAzGurKS9FwMxrq8kjImDmTblWk1+IgJnXVpOGRcDMmzwiJpmqc0gAzLy26hwUADOvc1hwDgmJg0LicwEw89pqwjMBMPPaqoPAiHkTLHVAcAzwgJnXVHlHPx/fzwNmXscAIeP7+Pt9PGDmpepTMsDMa6n3npABZl6q9nJxvRxg5qVqDxfbwwFm3jhL7SYDzLxU7eJiujjAzBvbTciYTi66kwXMvFTtYKM7WMDMa6l3H5MBZl6qtrNR7Sxg5qXqIzLAzBtlqpFtbGQbA5h5qdrKRLQygJk3so2QES3MnRYGMPNS9SEZYOa11NsPyAAzL1WbmVvNjf8BnqC1md2X7e8AAAAASUVORK5CYII=",
+   "Dune: Part Two (2024)": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAA8CAIAAACb22+3AAAC4klEQVR42r3Q11ZTURSF4fU09N4RC+khvZxUUkgREQgpJIRAKGLBggULiiCCGEQQkSJFEFF8MMc+e2fnwvs1xrz/xvwhPPY3nL0IZS9Co39CI79DmfNg5jw4/CuYPgsM/SRLnXYlT7oGf5Aljv3xI3/s0B879EUPfAPffZF9b2Tf27/n7dv19u54enc8N795erY7b3wl695yX/9CFt50hzZcwc9kgXVn1ycIU1JUGcnV1GlBTRz7uRo9KKj9e1Rl5P9qeNMd3nRRNbBOVad/DdhRrqbPAlxNnhTU+BFVGcnVvt2C2rPdSdXurYIa2uAqIUXV6csBZl5C+tccvpzD+xEw8zp9Oao6PKuAmZeQomrv/ACYeR2eVara3SuAmZeQomp3LQNmXkK6V2yuZZvzPWDmtbuWqWpzLAFmXkKKqmB/B5h5bY4lqgq2RcDMS0hRFYQFwMxLSNuiVViwWt8CZl5BWKCq1TIPmHkJKaoW8xvAzGu1zFPVYnoNmHkJKaoW4xxg5qWq2ThnNrwCzLxcNetfAmZerpp0LwAzL1dN2ueAmdeUV02aWcDMS1WjZtbY8Qww83LVqH4KmHm5alA9Acy8XDUoHwNmXkNeNShmADMvVfWKGb38EWDm5ape9hAw83JVJ30AmHm5qpPcB8y8uryqa58GzLxU1bZPa6/dA8y8XNVevQuYebmquXIHMPNyVXP5NmDm1eRVTdsUYOalakfbVMelW4CZl6sijJiXqa2T6tZJwMzL1JYJdcsEYOZVU7V5XN08Dph5qapqGlM1jQFmXqY2ZlWNWcDMy9SGUWXDKGDmZWr9iLJ+BDDzKqlal1HWZQAzL1UVtcOK2mHAzMvUmrSiJg2YeZlaPSSvHgLMvEytSsmrUoCZV07VyqS8MgmYeakqqxiUVQwCZl6mlidk5QnAzMvUsri0LA6YeZlaGpOWxgAzr5SqJVFpSRQw81JVUjwgKR4AzLxMLYpIiiL/AItnlGCx/n/QAAAAAElFTkSuQmCC",
+   "Arrival (2016)": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAA8CAIAAACb22+3AAADUUlEQVR42r3QaTfiYRiA8fvLjH3fCVMSWUKRLaKYMYO0qSTSRvtCJSl7ss6+72NmPtic5yn/OXPGvL0/we9cF/y6nv55NfXjaurmUv79Uv7tQvb1QvblfPLz+eSns4mPZxMf0tL3aem70/G3qfE3qbHXJ5JXJ5KXx6MvjkefH408Oxp5ejj85HD4+mDoan/ocn/wYm/wfE98lhSnkwOnif5Uov9kV3S8KzqKCw/jwoOdvv1Y316sF+5Wz6ialhL1dJyqY3eoh1Q9yKiDVBVTdSCr7lI1TtWdP2pyuwdurqYoKf9v6CkNTY1RUkLJjDpM1aG/1CRVE/+qfVTtzaiJaA9g7k1u9ya2e3ajPfGoADD3UlUQjwp2It2AuZeoEaLGwt2AuXcnIohFurfDXdFwF2DujYWputUV2eoEzL2MGt7sBMy9GXJrs2Mz1AGYexk1FOID5l6q8kNBfjDYDph7QyF+MMgPBNv9gXbA3Hurtvn8bYC5NxDIql4/DzD3+gJtXn+bx89z+3iAudfr53l8PLev1eVtBcy9jOr0cgFzL1W5Tg93w9MCmHudXu6Gh7vuaXG4WwBzL6PaXRzA3LvubnG4OXYXx+ZiA+Zeu5tjc3GsLrbFyQbMvTYX2+pkW5z31zbuA+ZeRjVvNAPm3gy5ut68st4EmHsZ1eRoAsy9RHUQddneCJh7CeloNNobl+wswNybVW0sg40FmHuNdhZVG/TWBsDca7Cx9LYGnbVh0VIPmHv11qyqtdQB5l6dtT6jatbqAHOv1lKvWatTr9WpzLWAuZeqtSpzrdJcA5h7s+pqzcJqDWDuVZoJqVitnl+pBsy9jDpnqgLMvYqVrDprqgTMvXMrVbOmqsemykfLlYC5l6jLRJ0xVgDmXqpWzBgrHhrLAXMvJSseLJVPL5UD5t5btWzKUAaYe4lqIKpcXwqYewlpKJPpS2X6EsDcKzeUyvSlk7qSCV0JYO5lVOliMWDupWqxdLF4XFsEmHsJuVg8pi2SaIsAc++tWjiqKQTMvUTVEHVEXQCYewmpKRxWFwypCwBz74imgKiq/EFVPmDuZVSxMg8w9xJSlTegzOtfyAXMvWJlVhUt5ALm3ls1R6jIAcy9ooVcoSKnT5HTO3/vNy8lsF1uOk4WAAAAAElFTkSuQmCC",
+   "Blade Runner 2049 (2017)": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAA8CAIAAACb22+3AAADlUlEQVR42r3Sd1dSARzG8d+rqQTZQxGQvaegiKggYFbmBMSF4t574kDN1XLkKkvL0l5Y5168N/6oc+qc+r2C73k+54Hv1Rt31em78PpteO1baPVraOVrMHUTXP5StfS5avFzYOE6MH/ln/vkn/1UOfOxcvqyYupDxeSH8on35eMXvrFz3+h52chZ2fCpd+jEO3hSOvCutP/Y03fk6T0q6Tks6T4o7jooTrx1d75xd7x2tb92tb0qan1ZFIe7cPo2vH4bIqvBlZtg6qaKrAYWrwPz1/65Kyr5sWLqkkq+941dUMkz79AplXzn6Tsmk0clycNiovrWTVZdRPVVEVl1xvedLZAZ+i1r6JesoVdZQy+zhl5kDT3NGnp8P/Rn9U1W9SVV3XPEAJN339my74ztOaK7jghg8u45yKo9smNvBkzeXaq6bWsCTN4de/OOvWnb1vjC1gCYvNs2smpt2LLWAybvC6q6aakDTN4ta/2WtW7T8nzDUguYvJsWsmquTZufASbvhqV2w/wsbX66bnoCmLxpqrpmqgFM3nUTWTXWrBofAybvmqlmzfh41Vi9YggDJu8qVU0ZQoDJu2Igq/rQsj4ImLwpQyilDy7rq5Z0AcDkpauLOj9g8i7ryKrWv6CtBEzeJZ1/UVu5oK2Y15QDJi9dndP4AJN3QUNW1b5ZdRlg8s5rfHPqslm1d0ZVCpi8dHVa5QFM3lmVd0blmVaWTCmLAZOXrk4q3IDJS1cnFC7A5J1SuCcVronCovFCJ2Dy0tUxuQMweenqqNwOmLzjcseY3D4qs43IrIDJS1eHpRbA5CWqUqI6VGAGTN4RqWVYah4qMA0WGAGTl64OSAyAwSu756Wr/RI9YPIOSgwDEn1/vq4vXwuYvHS1N08DmLx0tTdPBZi8fURS3SNW9YiVgMmbqSbFyqRIAZi8PWJlUqzoFhV2i+SAyZsUEdUuobxLKANM3kw1IZQlBFLA5O0SyhJCaaegoJMvAUzehICodvAlHfx8wOTNVNv5+e28PPj3vOLf8naQyTaeuI0nAkzeTLWVK2rlCgGTN1ONc4VxjgD+93uJofx73lauMM4VtHD4LRweYPLGOUQ1xubF2FzA5M1Uo2xulMUBTN4YmxtlcyIsdoTFAkzeKIuoNueymnNzAZM3wiKSTbnMJiYDfs0r/UtewR/xElUms5HJaGTmACZvptrAyGlgPAJM3kYmkaxnPKzPefAD7RbEDWlhJucAAAAASUVORK5CYII=",
+   "Spirited Away (2001)": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAA8CAIAAACb22+3AAAC8klEQVR42r3QeTsVYRzG8d+biex07Pu+k4Rk9pkzc85xzpA9W6FUSqmU7DuJQkSSXS+s63memXFewe+67v8/1/2Ff6b72tSuTe3KVC8D6kVAuQgo5wH5LCCfBqRTv3TiF//6xWO/cOwX/vj5o0buN1nDYWPDQePDX2T1+776Pd+Dn2R1u766HV/ttrd221vzw3v/O1n1lrd603PvG1nVhqfqq+cuUFK7CljqeZB64hepapGOehik7vsclZC7vlqq1jjqVpC6Yavrnkq4MrXLG5WQZ0FHHfUoSD2wVIvcCzq6Yx29UTct1SKZumZUAmbedVtdNSoAM++aUblmVKwaFStGOWDmXbXVZaMcMPOuWGrZklEGmHmXbXVRLwXMvEtG2ZJO1AW9FDDzLuqlVC2Z10sAM++Crc7pxYCZd56oxXN68axeBJh555jqLppxFwFm3llLLZx2FwJm3hlbnXIXAGbeaVuddBcAZt4pdwFV879o+YCZd9JWJ7Q8wMxL1bwJLe+zlguYeR31k5YLmHkddVzLAcy8VM0Z13I+qtmAmZeoKlE/qNmAmXdczaZq1ns1CzDzOuqYmgmYeamaOaZmvlMzADOvpSoZb5UMwMzrqKNKOmDmpWr6qJL+RkkDzLyO+lpJA8y8o0oaVVNH5FTAzOuor+QUwMzrqC/lZMDMOyKnMPWFnAyYeR11WE4CzLxUTRqWk55LiYCZ11GfSYmAmXdYSqRqwpCUAJh5HXVQigfMvI46KLkAM+8QIeMHJNeA6ALMvEQVXU/J7gBmXqreeUIWB5h5mdovxvWLcYCZl6l9YmyfGAuYeZnaK8T2CjGAmZepPUJMjxANmHl7CRnTLUR3C9GAmZepj8miADMvVaO6hKguPhIw8zK1k4/s5CMBMy9TO/iIDj4CMPMytZ0sHDDzMrWND2/jwwEzbzslW/mwVi4MMPMytYULa+FuA2beVko+IgsFzLxMbeZCm7lQwMzL1CYupIkLAcy8TDW5ELPh1n/A3r75/Pg4RQAAAABJRU5ErkJggg==",
+   "The Thing (1982)": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAA8CAIAAACb22+3AAADJ0lEQVR42r3Q51YTYRSF4XMzQkKH0JIQCBAghCIdRDr+EEgmfZKZSa8TUHpHiopSFAVRFKTrhbm+mSHEGzhr7f/P2i+8+Ds5+mdy9D4xcp8YuUsM3yaGb/ihG37omh+84gcv4wO/yfov4v3nsb5fsec/yXrPor0/os++k/WcRnq+RbpPIt3Hka7jcNfXcOeXcOdRuOMo1P451P4p1HYYbDsIth4EW/eDLXuBlo+Bpx8CIKl3Keo1P3RF1IHLB/Ii3pdUz1LU00hSlUhB7TgKdQjko7r/n9q8GwBJvSVqytEU9TyWohJSVB+PnqQcTVUPH9WWvSAhJdXf/N4PmHmTatM7P2Dmbd71Nwlq41s/YOZ9UH2NOz7AzCuqDTu+hm0fYOZt3JFUw5YPMPM2bIuq17DpBcy8hi2i1m966994ATOvYVNS9RsewMxLSEGtW/cAZl79hle/TtS6NQ9g5tULZO2ap3aVA8y8RF0las0KB5h5ibpC1JplDjDziqRumdMtsYCZl6hLnG6RrV5kATOvbomrXmSrF9iqBRYw80rqPFs1zwBmXkmdYyrnGMDMWzVPyMpZRjvLAGZeSZ1htNNuwMyrFdSKaXfFazdg5tXOuEW1/JUbMPNWTLvLBVUz5QLMvILq0ky5NJMuwMybVMsSLsDMq5lylQmqmqcBM6+g0mqeVsdpwMxLSJ5WxWlVjAbMvOq4pCqjTsDMq4rRqphTGXWWRpyAmVcZldTSsBMw8yojouooCTkAM29p2FkSImpx0AGYeYkaJGpxwAGYeUWyKGAv8tsBMy9R/UQt9NkBMy9RfURVeG2AmbfQZy/02hUem8JjA8y8ksrZCjgbYOZVeAhZwNryWStg5pVUxprPWAEzr6jmua15Litg5k2qubQFMPMm1RynBTDz5j6oOQ4LYOZNqtl2M2DmzXFasgU1y2YGzLzZDrOoZlnNgJlXVDOt5kwLBZh5s6ySmmGmADNvpoUS1QyKAsy8hDRTcoqSm0yAmTeDouSUSW4yyYwmwMxLSEFNnzABZl6Z0SSbIGr6uBEw88oEMm3cmDZmBMy86QKZNmZ88tL4DxXHgMuiewh8AAAAAElFTkSuQmCC",
+   "Paddington 2 (2017)": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAA8CAIAAACb22+3AAADc0lEQVR42r3QZ1tSARiA4ffXlGxkKlNAEZGhAgoCAlJZmUzFgYK4F+69V2rOynJmWvbDus45cS4+9Pn9Bff1PPBq609w8zm48dy4/rtx7Vdg9Smw8uRffvQv/fQtPvgWHhrmfzTM3Xtn77wzd57pW8/UjXvy2p29rp+4qh//7hr95hr55hy+dA59rRv8Ujfwpbb/c23fhSNz7ug9t6fP7KlTW8+prfukJnlc0/WpuvNTdcdRVfshkOrvPPXRv/ToX/zpW3jwEeSPhtl778ydlyBvPZM37uy1myCv6sco9TJP/fw/9SRPPaJUa+IAgiTZuPorsPIUIEPz1Ps89SZP/e4iVSehfq0j1VpCvXCQqr33zJ4+s6Xo0GM6tCpxaG07sLZ+BMy9VYkDSrXE9wFzr7Xto4VUzbE9wNxrie9bYvvm6J45sguYey2xPUo1hXcAc685umuK7JpCO5Ut24C51xTeodTKD1uAudcU2qZUY/MmYO4lyS3j+82KdxuAudfYvEmpFW/XAXOv8f0GpRqa1gBzL0muG96slb9eBcy9hqY1Si1/tQKYew1vVilVH1wGzL0kuaJvXC4LLAHmXn1wmVLL/IuAuZdQ/UulvsXShgXA3EurOu88YO6lVZ1nDjD36rwLOs+81j2nrZ8FzL20qnHNAOZeWtU4pwFzr8Y1q3HOlNRNl9ROAeZeWlU7JgFzL62qbVnA3Kt2TKntkypbVlUzAZh7aVVZPQ6Ye1U1WVX1hLJqXGkdA8y9SlJVWMcUllHA3EurcvMIYO5VWMYU5lG5aURWOQyYe+U5VWYcAsy9tFpcMQiYe2XG4eKKoWLDYFH5AGDupdUifT9g7v2nlvVLS/sAc2+RfkBKqhJdBjD30qpEmwHMvVJdn0SbkWh6xSW9gLlXos2ICTUtUqcBc29OTYlUKcDcK1anRaqUSNkjVPQA5l6RKiUk1G6BvBsw9+bUpECWBMy9Qnm3QJYUFHcVFnUB5l6BLFlIqJ18aSdg7iVUaSdf0sEXdwDmXj6p8sTtPFE7YO7NqQmuMAGYe3midp4wwRW0cQvbAHMvl1Q5ha0cfitg7s2pcTYvDph7OfxWDi/O5sbYnBhg7mWTKosTZbGjgLk3p0aYzAhg7mWxoyxWhMkMMxlhwNzLJFUGI8QoCAHmXiYjzCgIMV62FLxo+Qstx8OEKrAu7wAAAABJRU5ErkJggg==",
+   "Parasite (2019)": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAA8CAIAAACb22+3AAADMElEQVR42r3QdVuTYRjG4fvLKDBqdPdoBqN7DAYSsi7WrFgnbIxJCKKECmJjovjB9Hne8QJ+gPs4rv/P4/rBn9TsdUr8e0v8a2vmKjlzlZz+mZz+sSn6vin6lpj6mpj6khBexoWX8cnP8clPGxMfN8Y/rI+/Xx97tz72NjZ6ERu9iI68iY6cR4fPIsOvI0OvwkMvw4On4cHT0MBJqP842H8U7HsR7Hse6D0M9D4LCA78ggN/D1xv3aqEvKcKqcqSd9RYWqXkyHlk+CwyRNVBqg6chAaOQ/1H/6mEFOz7e576uuGeypCb5ChR7x2doORd9f5RVg3dqpTsOySqgKo9+z6i7vm6ATMvq+56+YCZd8/Xvefl73r5O94uwMxLSaJue7oAM++Ol7/t6Xri6Ux5OgEzb1p1d265OwAzL6sm3R2AmTfl7iDqWvvmWjtg5k3eqIm1NsDMy5BxV1vc1QqYeRl1w9W67mwFzLw3akvM2QKYeVk16mgGzLysGnE0A2beqJOQEQcvbOcBZt6Iozns4IXsvJC9CTDzUrUpaG8K2BoBMy+r+m2NgJk3aEurvtUGwMzrJ2vwrTZ4V+sBMy8lieqx1gNmXoZ0W+vWrHWAmZdVXZZawMxLVEuty1LrtNQAZl5WdZhrADOv01LrNBPVbq4GzLwMaTNV20xVgJmXUVdNVVZTFWDm/XeUqMZKi7ESMPOyqtlYAZh506qhwmQoB8y8ZmOFiapGfTlg5jUZKoyGcoO+3KAvA8y8VC3T68tWVkoBMy+r6lZKATOvXl9K1RKtrgQw8+puVI2uGDDzaldKNFRVa4sAMy8hdcUqbZFSWwSYedXatKrQFAJmXqoWKjSFck0BYOZVatKqTF0AmHnlmkIZUblSNRcw88rUBVI1V6LmSlT5gJmXqCrusir/sSoPMPNKVPmMuqTMA8y8RFUSdVGZC5h5l4iau6jMXVDkAGZeShJ1XpEDmHkXFLnzipxH8uw5eTZg5mXVWTkHMPOmVRlHLOMAZt45OYeqWTOyLMDMK2ZUada0NBMw887ICCmSZookGYCZl1GnJBlCSQZg5r1RH04uPwTMvKw6sfzgL6GClhf7rg4KAAAAAElFTkSuQmCC",
+   "Mad Max: Fury Road (2015)": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAA8CAIAAACb22+3AAADa0lEQVR42r3Q+T/acRzA8fc/M7cQcpRrbipypBJSNtsQ0kGJHCHSfZGziIocs5PZbPvDts+39sXjsZ/ff8Hz8XrB7+uhX1eKn1eKh0v5j0v594vB+8Tgt4Ts7lx2ez7w9WzgS7z/c7z/U6zvY6zvQ1R6E+19f9p7fSK5OpFcRsSJiPj8WHR2JIof9cTCPdGw8DQkPDnsjhx2Hx90HR10hvc7Q3sdh3sdB7uC/V3B3k777k77TrANHtWLlHqXkN2eywh5RpFxioxJb6JSQp72EvJEchERJ46fqsJoSHga6qbULqLu/08NEjW4zYeHSwUVKr+/eB76VI0+VyNJVUSpPfHwc/XgUaXIjqehwWDb9jZ/a4sPmHuD2yk1sMUDzL2UygsEeP4AFzD3BrZ4/gDPF+B6/VzA3EtUP9frb/X4WgFzb1J1+1pd3hbA3OvxpVSntwUw97p9LUT1NDs8zYC51+ltcXia7Z5mm7sJMPcS1d1kczdtuhoBcy+tWp2NgLl309VkdTVuOBvWnQ2AuTelOhosjnrA3Eura/Z6wNybJFftdSu2OsDcS6tmWy1g7l21E3J5s3Zp8yVg7qXVRetLwNxLVCtRFzZqAHMvIa01po2a+fVqwNz7NzSpzq1XA+Ze00Y1US1VRksVYO6dW682WqpmLVWGtUrA3EvUtUrDWqV+tQIw99Lq9EoFYO7Vr1bOUKpuhQOYeymVozNztGY2YO7VrXC0Zo7GzFYvswFzr9bM1iyz1cvlU0vlgLmXVlWLZYC5l5BL5ZOLZROLpYC5V7VURtSF0vGFUsDcS6tKUwlg7k2SY6aS0XkWYO6l1ZF5FmDuHTOxRudZ7+aK384VA+bekX/qG2MRYO4lqpGow7OFgLmXkMai17OFrwyFgLl3eDalDhmYgLmXUplDeqZCXwCYe4cMTIWeKdcXDM4UAOZeos4UDM7ky6bzAXMvrQ7o8gBzLyGn8/t1eX06BmDuHZjOI6qWIdUyAHNvvy5PqmX0ahkSTS5g7iWqJleiyRWrcwBzL62KpnIAc69YnStS5/RMZQunsgFzb0pVZXersgBzL612TWYB5l5CqrI6JzM7JjIBc2/XZEoVTGQA5l5KzRCMZ7SNpwPmXsFERjul8pXpgLmXqMp0vjKNN5YGmHv5ynSeMo07ltY6+uIPBf26pbq21B8AAAAASUVORK5CYII=",
+   "Past Lives (2023)": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAA8CAIAAACb22+3AAADOElEQVR42r3Q51ITYRiG4fdkBBIIvUOooROk956olPTeN8mmF1IoKl0FEUSKWLCAgB6Y8+1uMuQE3pnn/zXPDdJ/ScnfpOQhMf+QmL9PzN3F5/7EZ2/jszexmZvYzO/Y9K+V6Z8rUz9Wpq6jk9fRie/RiW+R8a+R8S+RsavI2FV49HN49DI8chEaOQ8Nn4WGz4JDn4JDp8HBj4GBk8DAcaD/2N//wd935O977+s99PUe+J4eeIFT7xPzd5kqIYk6xaiT19FJQj5Ww2MMOXoZGrkIDZ8/Ik8DKZWQ/UeZ6jtvz1svpNQUeRufSavs0ccqQ7JqxtHzjKODJ5kqSx6So6za88YDmHnTqnjfA5h5e956xYzavecBzLzifValu3dpwMwr3iNq1y7dtUMDZt5uhuzaoTu33YCZl6jbdOeWu3PLDZh5O7cJ2bHp7th0AWZeTn3tan/lAsy8HZvudkZte+kCzLwp1dm24QTMvKzauuFsXXcCZt62DU5tWaMAM2/rurN1nWpZo1pWKcDMy5KiVUqUdABmXqImKVHC0ZxwAGZeUZJqTjia446muAMw83JqzN60YgfMvGm1MWoHzLxNMXsjozZEbICZl1FtDRFbQ9gGmHkJGbHVh231IStg5m0Ic2pd0AqYeVmyLmgVBiyAmZeoAavQbxH6LYCZl1N9llqfBTDzCv2ErPVaajxmwMzLqOYaj7mGNgNm3hpGrabN1W4TYOZNq1UuE2DmrXabWLXSaQTMvFUuTq2kjICZt8ppqqSIWuEwAmZelqywG8rtBsDMy6k2MsDMW86oZVZDmUUPmHnTaqlZD5h5y6x6Vi0x6QAzb2lKLTHqADNvqYlTiw06wMxLSKJqi/RawMxbbNAV64lapNMCZt5ihizUagu1GsDMy6iaQo2mQKMBzLycqtbkq9SAmbcgpeYr1YCZN60KFGrAzJuvUguIqsqTqwAzr0DBqXkyFWDmFciJmitT5S4rATNvHkPmLiv5S0rAzEvUJSV/UclfVABmXj6j8hYUvAUFYOblLxKS90KR81wOmHl5C4ocRs1+JgfMvGk1WyoHzLysmiWVZ0lkgJk3WyrPksqyJLIn87L/Sl6LscrneyUAAAAASUVORK5CYII=",
+   "Ronin (1998)": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAA8CAIAAACb22+3AAADKklEQVR42r3Q51YTYRSF4XM19Cq9SncyJWWSSSaTRkIoUpLQe0dRASsgvUkXpKMgRcULc33zZSJXcNba/5+1X/jrb3vwtz74W/9Utfyuav5FFrr3Be98wVtf4NbXdONt+ultvPY2XHsbrirrf1Q+/05Wd+mpvfDUnntqzj3VZ+7qU7f/xF114q46dvmOXN5vZJWHLs+B03PgdH91uvadrj2Hc8/h2HU4dhwKUFJTQ/c+qgZufYEbojZS9cpbr6l1l2G15txTc0ZUP1WP3T5NrSRqmFRVQjp3iarsKMq2YgeV/K/eRVT1aFglpKZ66i4eqaeP1CNNPXyk7j9SdzR1S5EBM++2YqfqpmIDzLxbikzVL3YrYObdVORNO1E37FbAzPslrErrdgkw826EVcuabAHMvOt2aV0m6qpsBsy8a0Q1r8rmFVkEzLyrRBVXZHHZZgLMvCuaumQzAmbeZZuJqos2A2DmXbIZqbpg1QNm3kVNnbfqATPvgpWqwpxVAMy882GV/yzxgJl3TlNnJQ4w86oqNytxMxILmHlVlZ2R2GmLDjDzRtRPFgYw885IOqp+tDwDzLzTFoaqH8wVgJk3or43VwBmXk0tf2cuB8y8mlr21lwGmHnDqlg2JZYCZl5VLZ0SSyfFEsDMq6olk2LJhFgMmHnDqqn4jakIMPNOisVUfW16Cph5J0xFVH1lKgTMvBF13FgImHmJaiwcNxa8NBYAZl5NzX9hzAfMvBF1zJAHmHmJasgbM+SNGnIBM6+q5o4ackcMOYCZN6IO67MBM++oIWdET9RhfRZg5h0hZPaQPmtInwmYeak6qM8cFDIBMy9VB4SMASEDMPMOCkTtF9L7hXTAzEvVPiG9j08DzLyqmtbLp/XyTwAzb59K9pClAmZeqnbzqd1cCmDm7eFTu/nULi6li0sGzLzdfEoXl9LJJXdySYCZl6odXFIHmwSYeanazia2s4mAmZeqbWxCG5sAmHmp2somtOriATOvqsa36OJbdHGAmVdV45rJYgEzL1VDutiQLgYw8zYTMjbIxASZaMDMG9LFBJmYABMdYKIAMy9Vm5ioJibqH4WViRjGvzYpAAAAAElFTkSuQmCC",
+   "Alien (1979)": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAA8CAIAAACb22+3AAADBUlEQVR42r3Q51rTYBjG8edkZO+9995bhmy/2aRpmqZNk66kqCiIiiJ7gywFmcoeHpi+eZu0R/Bc1/39d91/+Bt8+RQcfQqOPmojD9rIvTZ8rw3faUO36tCNOnijDl6rA1fqwGWg/zLQ/yfw4neg78Lfd+HvPff3nvl7Tv09p77uE1/3se/5L7KuI2/XobfzJ1nHD2/7gaf9wNO272nb87Tuelp3lZYdpeW70gyEjFDvtOE7NaReqwNENUhTPY9QT8Jq1xFRO3W1g6iEbN83VaV1x1C3lSZ41EYfwiohbyOOXoWPhtUzqhrkccTRw9DRsLoXUkMkVbfkJsDMu600b8tE3ZQbATPvFlEbN+XGDbkBMPNuGuq6uwEw826E1Po1dz1g5l031FV3HWDmXTPUFXcdYOZdddfpau2yVAuYeVcMdUmqAcy8y1LtslSzJNUsStWAmXfJUBekasDMu0hVV9W8qwow8y4Y6pyrEjDzzhvqrKsSMPPOuSp1teKbswIw884a6oyzHDDz6mr5jLP8q7MMMPOa6hdnGWDmNdVpsRQw8xJVLJ0WSz+LJYCZ11Q/iSWAmXdaLNHV4o+OYsDMa6pTjiLAzKurRVOOog+OQsDMa6qTjkLAzGuqE0IBYObV1YIJoeC9kA+YeSeFkPpOyAfMvBNCvq7mjQt5gJk3pNrz3tpzATOvqb6x5wBm3nF7LlVf23MAM6+pjvHZgJlXV7PH+OwgnwWYeU1V47MAM+8Yn6WrmSqfCZh5TTVgywDMvES1ETVgSwfMvCohM/y29P8DzLxU9dnSfVwaYObV1TQvl+blUgEzL1U9XKqHSwXMvFRVuBSFSwHMvFSVuRTZmgyYeanqtia7rUmAmVcmZLJkTZKsSYCZl6ouskTAzKuriU420ckmAGZeqopsgsgmAGZeqjrYeAcbD5h5qSqw8QITB5h5qWpn4uxMHGDmFVhC8kwsz8QCZl6q2shiADOvrsZwTAxniQbMvES1xFgt0VZLNGDmpSpriWItUYCZl6qMJYp59ewfA897H7fR5vMAAAAASUVORK5CYII=",
+   "Heat 2 (1995)": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAA8CAIAAACb22+3AAADBElEQVR42r3QZ1vTUBjG8efLyCote6+yNyJLBNm+sk3aNEmbdLcKiKIIKLI3iIKCoKDs4QfTc04S+gme67rf/677D3+jz+6iQ3fRodvI4E1k8DoycB0ZuIr0X4b7L8J9F+G+83DvWbj3NNRzGur5E3r6O9R9Euo+CXYdB7t+BZ/8JOs8CnQeBh7/IOs4CHTs+9u/k7V987fu+Vv3fC27vpavvkdfyJp3vM2fvQ+BkDHqVYx6Hu6lqkYa6nGMenSvEvIg0E7VNkPdjVF3dHXb2wS3kaGbe5WQlzFHz+6PUjXYTUmmauRhzNF97ShVfa2UZKpGMnXL2wSYebd1dVNtBMy8W2SNm2rjhtoAmHk3VU1dVxsAM++GptavqfWAmXddV1eVOsDMu6bWrylEXVHqADPvqlJH1dplpRYw867o6pJSA5h5l4las+SpWfRUA2beJV1d8FQDZt5FTa2a91QBZt4FXZ1zVwJm3nldnXVXAmbeOU8lVSs+uSsAM++srs64ywEzL1XLZ9zlH+UywMxrqB/kMsDMOyNr6rRcCph5qVo6LZdOyVbAzGuok5IVMPNOy9YpyToplbyXSgAzr6FOSMWAmZeqxRNS8TupCDDzaqpY9FYsAsy8hjouFgJmXqoWjouFb8QCwMxrqK9dBYCZd1wsoGr+mCsfMPMa6itXHmDmNdRRVy5g5h1z5TF1RMgFzLyGOizkAGbeUSF3RMgZFnJeCtmAmddQXwjZgJl3WMimalbUmQWYeYnqJGrEmQmYeQ014swAzLxRQmaGnRn/B5h5mRpyZIQc6YCZl6rpQbI0wMzL1IAjLeBIA8y8TPU7Uv18KmDmZaqPT/XxKYCZl6lePsXLWwAzr4+QKSpvUXkLYOZlqsJbFM4MmHmpavZwZg+XDJh5FUKa3Vyym0sGzLxMlTmTzJkAMy9TJc4k2ZMAMy9R7SbRniTakwAzr0RJlz3RZU8EzLxMFcgSADMvVROctgSnLR4w8zLVYYt32OIBMy9TeVscb4sDzLxM5Wxx3PMH/wBwl2zmSRlPEgAAAABJRU5ErkJggg==",
+   "Dune: Part Two 2 (2024)": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAA8CAIAAACb22+3AAAC90lEQVR42r3Q11bUUBiG4f9mBIbee+8dJsmkJ5NkBjwCZJDeUVBRUVERAelSlSIC0kTQC3PtZBPnwON/re/8Wd8L9/8Em3+TNd0Gm24CwV9kgetA4GfAugqYV5Z5aRkXlnFu+c8t/5ml/zD1U1M7NdUTUz02le9k8pEhfzOkQ0M8NMQDQ9g3hD0/v+fnv/p9X8i4XT+7o7PbOrOtM1u6d1MHot4Gm24DjkrI64DlqJdh6pml26p2amonYeqRIR8ZkqMe/EfldsPULao2bujQ7By9CTtK1Dvywj0aph6bynHYUVfdN4T9O9JVd/6p3k2qNn7WADOvd4OqDesaYOYlpK3Wr2mAmbdhnar1qxpg5iXkmla3qtWtaICZt36VqrXLKmDmJeSKWrus1iypgJm3dpmqNYsqYOYl5JJavahWf1IBM2/NIlWrFlTAzEtIoiqV8wpg5q1aoGrlnAKYeQk5r1TMKRUfFcDMWzlH1fJZBTDzEtJWyz7IgJm3fJaqZTMyYOZ11NIZufS9DJh5XbXknQyYeUtn5BJbLX4rA2ZeVy2elgAzr61KRdNS0RsJMPO6auFrCTDzFk1LhbZa8EoCzLyuWjAlAWZeR82fEvNfioCZ11XzXoiAmTd/Ssyz1dznImDmddXcSREw8zpqzqSY80wAzLyumv1UAMy8rpr1RADMvNl3ataEAJh5HTVzQsgcFwAzr6tmPOYBM6+rpj/iATNvxjjvqOljPGDmddS0MT5tlAfMvK6aOsoDZl6qjvApIz7AzJtKVF/KMBlg5qXqkC95yAeYeVOGCZk86Esa9AFmXqoO+BIHbBgtb5Kj9nOJ/Rxg5qVqH5fQxwFm3sR+Qib0cvG9HGDmpWoPF9fDAWbeeEft5uK6WcDMS9UuNraLBcy8cd1cbBcb28nGdLKAmZeqD8kAM2+MrUZ3kAFmXqqGWE+IAcy80R2sJ8R62pmodgYw83pCDFEfkAFm3ihbjWwjA8y8VG1lIloZwMwb2UbIiBbmXov3LwOrePaSGHqvAAAAAElFTkSuQmCC",
+   "Arrival 2 (2016)": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAA8CAIAAACb22+3AAAD9UlEQVR42r3Vh1KaWRiH8fdm1t6igigWLIB0rGBDihs3ydpREFEUEAuKYkNURFTsvWJDSPbCds6hLDuTTGZn850r+M37zH/Oga8df4U138KaryF1+F0dCqqCQdXbm/L1Vfny0v780v70rAg8KR6f2u4DbXePrbcPLTcPLdf3zVd3zZd3TRe3TWc38tNr+cm17PhKdnTZeHjReHDR4D9v2Dur3z2r853W7ZzUeo9rt49rPEc1W4fSjQOp+0CyDmHNt5AmHFKH3tXvQVXwLVFVBJ4R+RBouw+0RtV7pF7eNV/cNp3H1SvZ8VXj0WWU3D+vR+rpPyoij2o2I6pfsu4XuyCkQYdGVeXbq/LlNXZoXH1EKj60BR+K1Rs5VmOHxtWzqLpzUuc9qd2OqIdSrErcfonLL17bF68Cybx+iWsfq3uiFSCZd1+8tida2RMt7wqXgGTePdHKLlZ9QieQzLsrWvYJnT7B4o5gAUjm9QmdO1j18h1AMu+OYNErcHj589v8OSCZ18t3bPPnt3lzHp4dSObFqt3Dm92qngGSeT08u6caqZvcaSCZdwup05vcqQ2uDUjm3YyoHJubMwkk824gddLNsa6zLUAyrzumuthmIJl3nW1dZ5tdVRNrVeNAMq8rpq5WmoBkXqRWmlYrx1YqRoFk3ri6XGEEknmxalyuGFkqNwDJvEgtR6qTNQwk82J12MnSL7J0QDLvEgurZbqFsiEgmdfJ0i2WDS2UDS6UaoFkXqSWDjpKtY6SASCZF6sD8yX98yV9QDJvRJ0r6Zsr7gWSeZFa3Gsv7rEzu4Fk3og6y+yeZXYBNXn1381rZ/bMMrtmiv6cKfoCJPNG1OmiL9OFn4FkXqx+ni78NMX4A6heb/zQGXzoFFZtjE4gmXeq8JON0WljfJws+B1I5rUxOicLkGqldwDV603Mi8iCDitdY6GrgWReK73DQtdYaGozTQUk81roGjNNZaYpJ/Lb4det9+d5zTTVBFbH8xRAMu9EvnIiXzGe12bKawXq86rjecdj6lhuC1Cz3o/fzWvKazPltozlNo9+aAKSecdiqvGDHKheb2LeUaTKjTmykZxGoOJx+FFeY0w1ZDfAv/MaKM07ktM4ktNgyK4fzqoDknkN2VFVn1UL/+dr+695sVqrz6rRZUqB6vUm5kVqJlKHMiRAxePwo7z6TKkuUzKUIR7MEAHV603MG1XTRdp0IZDMi1WhNl0wkMYHqteL1WjeuNqfxgOq15uYV5smGEjj9adW96dy4dfllf00b0TtS+X2pXCAZF6kpnB6U9i9yVVA9XoT80bUnuSqnuRKoHq9iXl7UxDZnVTRnVQOJPNG1K6k8q7fWH8DrlTQbbIihTEAAAAASUVORK5CYII=",
+   "Blade Runner 2049 2 (2017)": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAA8CAIAAACb22+3AAADVUlEQVR42r3U51ZTURCG4bkaBZUuCqSSnhBSSC+QShEILZUeehGkKVJVkN6U3qR7Ya6dfU7gjz+ZK3jW965ZA/6Bv/7+B1/fg6/v3td75+259XbferpuPPFrT/zK3Xnl7vjjbr90tV24Wi9credlLWdlzadlsdPS6Elp9NgZOXKGj5yhQ0fwwNG072jatzf+tjf8stfv2er2bIFdW2DHWrtjrdm2VG9ZPmxaqjbNVRvmynVIqPe+3ntvD1VvGJWSj+q5q4VRS2MnRI0cEzJ8+KgSkqg2ViVk7fYTdcNcSVRzxRqwQ++83VS9flTbL12smiDPyFCiHjNq6NAZPKAqO5Squ4xas22t3nqirpsr1k3la6byVcDMa65YI6p/1eRfAcy8pvJVk3/V6Fsxen8CZl6Tf4WqRs8yYOY1+n5S1eBeAsy8Ru+yIaEaXD8AM6/Bs0TVkrLvgJmXkAm1pPQbYOZNkETVOxcBM2+CJKresQCYeRPkot6+oLPPA2ZevWOBqLZ5nW0OMPPq7PNEtc5pLbOAmVdnm6Oq1jwDmHm11lmqakxfATOv1jJDVY1xGjDzJtViwxfAzKsxMmpxyWfAzKsxTBeXEFWtnwLMvETVE1WtmwTMvETVTam1k2rtBGDmpWqRZqJIMw6YeRm1eLxIPQaYeamqUo+pij4BZt6kqlKNAmZeqipVo0rlCGDmTapKxUfAzKtUMqpCPgyYeZWKEYWcqArZEGDmJaqMqHLpIGDmVciG5dIhuWRQLhkAzLyMKh6QifsBM69cMigTD8hE/bLCPsDMm1Slwl7AzJtUpYIewMwrZVUJvxsw8yZVCa8LMPNK+Iwq5nYBZl4Jr1vC7RJz42JOHJ49r+AxL1E5cTGnU1TQCZh5iVrQKcrvEOV3AGZeRs1rL8xrh+e+3qd5GfV9W+G7NsDMy6qthbmtgJmXqsLcFuHbFsDMy6rNwpxmwMxLVUFOTJAdA8y8whyqRgVZUXiO5/C/vILsmCArys+K8DMjgJmXqJkRfmaYnxEGzLxEzQjz00O89BA89/U+zcvPCPPSQ7y0IC8tCJh5GfVNE/d1E2Dm5aUFuURt5L5qBMy8rNrASW0AzLysWs9JqQfMvJxUqtYVvKwDzLycFKoGCl4E/gGU4KOlHSU72QAAAABJRU5ErkJggg==",
+   "Spirited Away 2 (2001)": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAA8CAIAAACb22+3AAAC8klEQVR42r3Q11YTURiG4f9mhNB77zX03hFE4MxMMjOZJFMzk2IBKyoKgoKgKFXpKAgKXphr7ynmCv61vvNnfS/Ep//Gp27iUzexyevY5J/Y3d9kE1fRicvonV9k4xfR8fPI2E+y2z8io2fG6KkxcmqMnBjDx8bwkT50pA8d6oMH+uC+PrAfHvge7v8W7t8L9+2Fe3e13h2tZ0fr2da6t7TuTbVrU+36qnZ+AapeJ6hXUUcl5EVk7Nwi/6snCeqhpQ7s64Skah9RNUvdNlW1m5JUVTs2IDZFSVO1yMuEo456lqAeG8PHCUcPEo6a6m6CukVU+6ipKh2fATOv2rmhUFVp/wSYeSlJVKVtHTDzEpKqctsaYOZV2teJ2romt34EzLxK25qpyi2rgJmXkFSVW1YAMy8lV+XmFan5A2DmlVtWTFVqeg+YeSlJVMm9DJh5CUlVyb0EmHmlpmXJvSw2LomN7wAzr+ReMlWxYREw8xKSqmLDAmDmpeSiWL8Qqn8LmHnFhgVTDdW9Acy8RK0jaqh2HjDzOmqo9jVg5nXUYM0rwMwbqp0P1hA1WP0SMPM6arB6DjDzBqupWjUXqHoBmHkdNVD5HDDzErWSqIGKZ4CZ11EDFU8BM6+jCuVPADMvWTlRhbLHgJlXsFWhbBYw8wplVC2dFUpnADOvqfpLZ/wljwAzr6P6ix8CZl5/iaX6ix8AZl5H5YvuA2ZesiKi8oVxwMzrqHxhDDDz8oVULYjxBVHAzOuoXH4EMPPyBTGOqlwegfHycvmmanB5BmDmtVWdzdUBMy9Rc3U2N8zmhAEzr61qbI4GmHktNVtls1XAzGurii9LAcy8tir7MmXAzOvLMlXJlykBZl5bFX0ZImDmJWqG6M0IedNDgJnXVoPe9CBg5rXUtIA3LQCYeW1VYFIFwMxrq34m1Q+Yeb2pVE3hmRQeMPPaKse4OMDMS1QXx7hYTzILmHkZF+chqs+T7APMvJaa5PUkeQEzr60y924x/wDAp3sfpUz+aAAAAABJRU5ErkJggg==",
+   "The Thing 2 (1982)": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAA8CAIAAACb22+3AAADPElEQVR42r3QZ1cSYBjG8fvLpLgVN06cuPdiCWJpJggiONgbBEHAgUwpbdhWy8pV2QfrPA/j5Dn29j7nev871x/+JGfvkpLfh5JfhzM/EzO3CfFtXHwTF13HRFex6cvY9I+o8HtU+C0iuIgIvob5X8K88wPe+QH3LMQ9DU19Dk192p/8uD/5YW/i/d7Eu93xt7vjJztjb8hGXwdHXgVHXgaGjwPDR/6hF/6h59uDye3BQ98A3B3eU2/i4uu46ComuoxNX0aFRI0IqMrPqmcH3NMQl5L/quNUHTtJk6OUHDl+SE34+oGoCaqmjsYfOHoRflC9d/R/6pF/mJB+Qia3B1Jq3NsPmHkTvoE4VWPePsDMmyKj3r7IVi9g5iXqFlHDnl7AzJtRew48PYCZN5xRQ+5uwMxLSE/Pvrt7z90NmHlD7m6qdu1udgFmXqJuEnXHxQHMvFTl7Lg4QVcnYObd2eQEqRpwdgJm3qCLE3B1+p0d284OwMwbcKZVn6MdMPMS1UFUr70dMPP6HO1UbduytwFmXq+jfcve5rG3uW2tgJmXqq1uW+umrQUw83psadVlbQHMvES1EtVpYQNmXkJa2U4L22FpBsy8TivbYWHbLc02czNg5nVYmqnaZDU3AWZeuzmtWkyNgJnXam6ymhotpkazsQEw8xLS1GgyNhiNDYCZN6saDPWAmZeq9QZDvd5QB5h5jYa0qtPXAWbeFKnTs7Q6FmDm1enrtHqWRsfa0NUCZt6suq6tAcy8Gl1tSl3T1gBm3nVtWl3VVANm3hSp1lSrNqoAM29WXdmoAsy8ak0VVSuV65WAmTerLq9XAGZeShJVsVYOmHkpWSFfK19aLQfMvFlVtsoEzLxUZcpWmVJ1GWDmlWXURXUZYOaVqpmL6rJn6tIFVSlg5iWqiqhPV0oAM29WnV8pBsy8C6qSlDqnLAbMvPMrJXNUfaIsAsy8KfKxsmh2uRAw8xJ1magSRSFg5s2oBTOKAsDMK8moYnk+YOYlpKJAJM+flucDZl6xPJ+qecKlPMDMS9QlogpkDMDMS1WGQMbgy3IBM69gicGnKk+aC5h5+TIGT5bLleZMSXMAMy9PmlYnFx/9BQvnpXmVX+kLAAAAAElFTkSuQmCC",
+   "Paddington 2 2 (2017)": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAA8CAIAAACb22+3AAADUUlEQVR42r3Qh1qSYRiA4fdoysxcZcresmXLFAQ0zY0CKoKKe1euXLn33jN3B9b18f1QR/AewX09Dwz+KRt4Let/9fe9+Pue/b1Pvp4nX/ejt+vBG7/3xu9LO3+XdtyVtt96Yree6I0neu1uu3JHrkpaL0taLkqaz13hc1f4zBU6dQZPnE0njsZjR+DIETi0Nxza6w/sdfu22n1bzZ6tZtdavWOt2in+ul1cuVUMRH0hau+zj6iP/1RCEtVD1BtP9Mbddu2OXLkjl/+pZ67QmZNRjxmVkCl1z1azZ63etVbtWKu2GbVi0wL9NPSZhvq6H6iaDL0joTEamlAp2XLhak6FnjqbqHrkCBwlQw9sjLrLqJSs3LJUbFq+bFgAcy8hE2r5uhkw9xJyw1y+bi5bMwPmXkKum/1rZv+qCTD3lq0R1bdq8q6YAHOvf9VE1dJlI2Du9a0wqmfJCJh7vctGqroXDYC517PEqCW/DIC5171ooKprQQ+YewmZUJ3zesDcS8gFvWNe75jTAeZe5zxR7XM626wOMPc65nRUtc4UAeZe+yyjFv8sAsy9tpkiqlqmtYC5N6Wap7SAudeSVE2TGsDca57WmhKqcUIDmHtNU1rjpMYwoTGMqwFzL1X142rdDzVg7k2pRd9VgLk3pWq/qQBzb0rVjCkBc29KVY8qAXOvJqmqRpSAuVc9plQRVaEcVgDmXtWoUjmiUAwrFEMKwNxLVfmQXD4oB8y9VC0clMsG5IC5N6kWSvsLAXNvSpX0FQLm3qQqE/fKAHOvJKmKemSAuVfcJxMRVSrslgLmXlGvTNgjFXRLBV1SwNxLVX6XhB+XAOZeqvLiEm5cAph7GbVTwukUA+behCrmdIjZHWLA3Muo7WJWuwgw97KJKmLFRAUxEWDuZbUTsiAqyo8KAXNvQYyQ+W3Cz21CwNybHyVkXkSYFxEA5t6EKvjUKvjYKgDMvYzaIsht4QPm3oTKz23m5zTzAXMvo4b52WEeYO7NoWqIlxXiAebe7DCPqEFeZpALmHuzQrzMIC+zifuhiQuYezODhMxo5GY0cgBzL1XfBzjpAQ5g7s1o5BC1gfOugQ2Yexm1np1WzwbMvekNbKLWsd/WsQBzbxpVa1lvall/AanwqJCMuac9AAAAAElFTkSuQmCC",
+   "Parasite 2 (2019)": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAA8CAIAAACb22+3AAADSElEQVR42r3Q5VaiURSA4X0zY4tid2NLmZQBxoSCiSIIiIQC0oJgi4VizYzTPXNhs84HnKXL//sKnvW+cD/6707x907x51b++1b+62bk583Ij+vh7/Hhb/Ghr1dDX64GP18OforJPsZkHy6kDxeS9+eSd+fit2fi+1PR3ano9mTg5mTgOtofP+6/Ou67POqLHfVeHPaeH/acHXSf7HdH94XHe8KjPcHhruBgh7+/w9+L8HaBqjeMev1YZchLhoxJHy6kDCkh5JmYkKcihhyIRxny+DHZc/pY3X2qhrk7cKtgQuXJ0OunoZc09JlKQ6PPQ1PqHlX5RI3wkmqYGwHMvREeIcPc8HbXNmDuDXMj211EDXWGAHMvVYOdQcDcG+oKhTqDwY6tYEcAMPcm1K2OwFa7HzD3UjXQ7gPMvQky0Ob1t3kAcy9Vfa1uwNzrb/P4W92+VpevZRMw91LV2+IEzL2+Vpe3ZdPb7PQ0OwBzr7fF6W12eJrtbs4GYO71pFQ3Zx0w93o4RHU1rbuabIC5180hpKvJutloAcy9ribbZiNRnQ1mwNxLVUfDGmDudTaanQ1rjgaTo34VMPcStZ6o9jojYO511JvsjLpRZwDMvfY6o73OsFGrX69dAcy9Gyl1vUYHmHuJWqOz1Wht1cuAuZeq1moNYO611WitjGqpWgLMvdZqjbVqyVK1aK5UA+ZeS0o1Vy4A5l5LJaNWLKxVzAPmXnMlIdcq5kzls4C5l6qrZTOAuddUnlRXy6YBc6+pnJDGMpWxVAmYe4laSlRDyRRg7jWWqgyMqi+ZBMy9hpIpQ8mkvvjNSvFrwNyrT6krRa8Acy9VdYUTgLmXkEUvdYUT2sJxwNxL1eWCMcDcqy0c1xaMLReMLrMVgLk3oWrYCg1bDph7k2q+fCl/BDD3atiEXMofXswbAsy9VFWzBgFz72JeUlWzZIC5dzGPkGqWdCFXAph71SzZQi5R53PEgLmXqnM5IsDcO58rns8RzWUPzGX3A+behDqb3T+b1QeYe6k6k9ULmHsT5Exmz3RmN2DupaoqQwiYe6czu6czhKoMgSqdD5h7qapM5wHmXlWGQJnOV6bxptK4gLlXmc5TpnGn0romX3T+B9ZhupVZa1rzAAAAAElFTkSuQmCC",
+   "Mad Max: Fury Road 2 (2015)": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAA8CAIAAACb22+3AAAD7ElEQVR42r3VB1NaWRjG8ffLrAVFsWtEQRQQEAQVlCol2c0mawOs2LBgIxY0ig1RUURRERWxG90PtnPuFXJ3JplMdnPPJ/jN+59nzoG/3z6+WB5eLPfP5rsv5tsn0/WTKf5ovHowxu6bL++bL+4M57eG6I0+cqM/vdadxLXHV9rwleYopjm8VIcu1MGLpv3zpr1oY+CscfdMtRNRbZ8q/SdK30nD5nH9Rrh+PVy3dlS3eqjwhhQrIfnnA/lSsHYRXiwPz5a7Z/PtF/PNk+n6kaLeGc7vDNFb/dmNPnKt+6rGNIcxTehSfXChDp4nVdVuRLUdUfpPlVsnDV/VI6R6DxUrIcXyQULdl3ng2YIOfVWN8Qdj7IFyaFKN647j2vCVljiUVJuQGm0MRCmHkuoxUtfD9cShpCpHarB2KVjr2Zct7MnmAWfe/YQakM4Bzrx7soU96VxAOrtb8wlw5g0k1J0aN+DMu4tU945kZlsyDTjz7iRUv3gKcObdRuqUXzy5JZ4AnHn9YkIVTfhELsCZdwupLp9ofLN6DHDm9YlcvmqkbghHAWfeTaSObghH1oVOwJl3g1QFzjXBMODMu47U4TXB0Cp/EHDmXUuoXv4A4My7yh9a5Q94q/pXqhyAM683oS5X9gHOvEit7Fuu7P3M6wGceZPqEq8bcOYl1O4lXtdiRSfgzIvUCqR6uHbAmZdQ7R6ubYFrBZx5F7mEyrHOczoAZ14P17rA6ZjntM+VtwHOvEgtR+psWSvgzEuorbNlLZ/K/gKceZOqm/0RcOZFKvujm/1hpvRPwJk3qU6Xvgd68tq+mddd+mGm9P30mz+m3vwOP5938D/nTaqTJe8AZ15CfTdZ8nai2AJ0r9dNOXSq5FV1FZuB7vVS8xKq2VVsGi8yAs68SC1C6lhhM9C9XmpeV5FxvKh5rNAwWqgHnHnHCwm1QD9SoAOceQlVN1KgdeZr4Net98d5k6ozTw04847ka5356uG8puG8RqA/L+VQQh3KaxzKVQE96zV9My9Sc1WDucrBnAbAmZdUB3IaBnLqge71UvMSan0/q66fpQA6Hofv5SVVB0vhyJbDv/N20pq3n6VwsOR92bV9WTLAmdeRjdTeLFlvlhT+z9f2s3kJVdqTVdPDlADd66XmRSqzppsp6c4UAx2Pw/fy9jAl3UxxV6aoK7Ma6F4vNS+pdmZUd2YIAWdeQhXaMwR2Bh/oXi+hvuYlVRuDb2NUAd3rpea1MwQ2RpU1vdKazoNfl7fuh3lJtSOd15FWATjzIjWtoj2N257KAbrXS81Lqm2pnLbUcqB7vdS87WmIbE0pa01hA868pNqSwm75rfQftDCrEVN6JJsAAAAASUVORK5CYII=",
+   "Past Lives 2 (2023)": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAA8CAIAAACb22+3AAADh0lEQVR42r3Q51qadxiA8edk6t4oDkSNe2tkyUbJVqYgeyN7CipLWQ5MbLPTkXSk7YG171+u96MfnyP4XfcN/94++aeh/Luh/H6z+9fN7p/XO39c7/x+pfh2pfh6Kf/tUv5rXfZLXfZzTfqlJv1SlXyuij9VxB8rog9l0fuy8N2F8O3F9k/n2z+eC+5Kgjcl/usi/7bIaxR4NwXudZ5zleNc5rbqZ1u1s8fV08eV083yyebFyQY8qMqIKiWq5HNV8qkq/lgRf6iI3pdFhBQScvuuJLgr8d8U+a+LvNsCr1Hg3uQfUs+z6/C9oaTIpqogqpxS60StEbVK1ApRy7T6QCj3Ks+5zHHqua1aU90k6sa9WsqsA+be8+xGKbtezKwXMmuAuZeoa4XMWv54FTD3UuoxpebSq4C5N99UV87SK4C5N3e8epZeOU2vnKSWAXMvpaYoNZtcBsy9p6lloi5lkkuAuTebWs4kl44TS+nEImDuJepiOrGYii8A5l5aTcYXAHNvKr6YjC8kY/OJ2Dxg7k3GFxKx+XhsPhadA8y9tBqNzgHm3nh0jlIjs5HILGDujUbnIpHZcGQ2FJ4BzL2UGp4JhWeCoWnA3EurgdA0YO4NhmcCoemj0PRR8BFg7g0Q0h985AtMAeZeWvUGpgBzrz84RdRJz9EkYO71Bqb+J91Hky7/BGDuJeqEyz/h9LMBc6/bT1Qf2+FjA+Zep3/C4WPbfWy7dxww9xJ13OYdt3pZgLnX7iWqh2XxsABzr83LIuqY2T0GmHstHpbZM2Zyjx26RgFzr9ndVI2uEcDca3KP3qsG5whg7jW6Rg3OkQPniN4xDJh7iTqsdwzrHEzA3EurWjsTMPfqHUydnam1D2lsQ4C5V2tnauxDatuQyjYImHtpdd/KAMy9atugykqpexYGYO7dtw7uWRmvLIyXlgHA3LtnYbyyDLw0D7ww9wPmXlp9buoHzL0vmmrfM1MfYO59bup/Zup7etj35LAXMPfSqtLYA5h7nx723qu7hh7A3Ks09u4ae3YMPQpDN2DuJWq3wtAtP+gCzL2UekCpMn0XYO6VN9VOqb4TMPfKDrqk+k6JvlOs6wDMvZSqo1SRtgMw90p0HURtF2rbAXOvSNch1LZva9oFmjbA3EvUNoGmja9uBcy9tMpTtwLmXr66jadu5alauKoWwNzLU7dyVS0cVcvW/g//AU1jr9QgqpnMAAAAAElFTkSuQmCC",
+   "Ronin 2 (1998)": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAA8CAIAAACb22+3AAAC8ElEQVR42r3Q9VKUYRjG4edkJBaW7qW7u77OLWbIJZZGUFHAwEAQFARFWmmUUvTAnPf9gj2CZ+b+/5r7B236vzbtL5l651f/+JXfZPKtX77xS9d+6donXvnES5/wi4z/6eMuvNy5lz33smde5tTLnHhbT7ytx56WI0/Loaf50NP8w9P03dN04Gk8cDfsuxv23PV77vpdd92Ou25br93Wa7f0mm9A1bsQ9dZWKXnlEy5N8l49C1GPTdUkqdp44L5Xd0PULUPVqzehTaOkoZrkTchRW70IUU+Jen/0KOSooe6HqDtEtY4aql79FTDz6jWbhqpXfQHMvJQkqla5AZh5CUlVrXIdMPNqVRtErVjXKj4DZl6tct1QtfI1wMxLSKpq5auAmZeSa1rZqlr2CTDzauWrKlXV0o+AmZeSRFVLVgAzLyGpqpYsA2ZetXSFqMXLavEHwMyrliwbqlK0BJh5CUlVpWgRMPNSckkpXFQK3wNmXqVo0VCVggXAzEvUAqIq+e8AM6+tyvlvATOvUrAgU1XOewOYeYmaR1Q59zVg5rVVOXceMPPKuVTNmZdzXgFmXluVsl8CZl45Z17KJqqU9QIw89qqlPUcMPPaqpQ5B5h5yTKJKrlmATOvrYquGcDMK7nmRNesmDEjZjwDzLy2KqY/Bcy8tiqmTQNmXjHdVMW0J4CZ11aF1MeAmVdMmxZSiSqkPALMvLYqpEwBZl4hharJU0LyJGDmtVUh6SFg5rVVPpHAeHmFpEmeqBN84gRg5rXUcT5hHDDzEjVhnE8Y4+PHADOvpY7y8aOAmddU40a4uBHAzMvHj3JEHeZihwEzr6UOcTFDgJmXizXUQS5mEDDzWmqQcwYBMy9RnUHOOcBGDwBmXs4ZZInaz0b3A2ZeU43qY6P6ADOvpfayjl7AzGupAdYRAMy8rIOqkT1MZA9g5mUdAYao3UxEN2DmJWpENxPRxYR3AWZeS+1kwjsBM6+phnUwYR2AmddS21sftP8HM3Snpyn9uvQAAAAASUVORK5CYII=",
+   "Alien 2 (1979)": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAA8CAIAAACb22+3AAADN0lEQVR42r3QB1YTYRRA4bcZKaGF3nvvvUNIQUGFTMpMJr0RCOkJIQUUCyrNAiiiiAKWhXn+mWSADbwVfOde2J7/t634u6X4syX/nZTfJGU3Sdl1QnqVkP6Kz/2Mz13GJT9ikovY7EVs9vvmzLfN6fPo9Nfo1Fl06svG5OeNydPIxGlk4iQyfhwe/xQe+xga+xAafR8aPQqOHAWHDwPDB4Gh/cDQnn/wnX/wrX/gjW9g19e/C1v31Ouk7OpWlXCqQM6cC+rGrXoSmTgOjx+Hxzh1lFNHjoIjh8Hhg8Dw/l3Vl1Jfe/tewV2VJxOp0MvYfZWQ02e36v3QMAklavCeuucf4kM5tX/Xy6nevpeAuVdQPb0vAHMvRxLV07MDmHsJ2bvj6dlZ73kOmHs9vYRc73623r0NmHt51d297e7aAsy9guruSgLmXncXUdc6k2udCcDc6+5K8upaRxww9/LkakdstT0GmHvT6qarPQqYe1NqW9TVtgGYewV1pTUCmHsFdaU1DJh7XRy50hJ2toQAcy+nhpwtQWdzEDD3ErU56GwOOJr8gLlXUB1NPsDc60ir9kYvYO51NPkcjUS1N3gAcy8hGz32Bo+tYR0w9/Kkrd5tq18DzL2Caq1bBcy9tnq3tY6o1loXYO4VVEvtCmDutda5LJxqqXEC5l6eNNc4zNUOwNybVu3mahtg7jVXE9VUZTNVWQFzr6CaKi2AuZdXjZUWY4UZMPeaKi3GSrOxwmyoMAHmXk41GSqMhnIjYO4larnRUG7Ql+kBc6+g6stYwNxrKOPUUpYt1QHmXn0Zy6tsCQOYe/WlOraUYUsYXTENmHvZEoYtoXXFWl2xBjD36tIqU6QGzL1ELSIqU6gCzL1MWqULKcDcyxSpmEKKFlO0WAmYe2miKmnxsrZgGTD30mKllqhL2vyngLlXW5BSNflPAHOvtmBJw6mavMeAuZcjiarOXQTMvYTMW1TnLqpzFwBzL6cuqHIeqXIeAuZeQVWJ5gFzL69SonlKpADMvSoRp2YrqGw5YO6lRAoqW6HMliuzZIC5l+JIZZZ0OVMKmHvT6txypgQw96bUDMlSxixg7hXUpQcz/wFjxJYXPc1HeAAAAABJRU5ErkJggg=="
+  },
+  "TidyItem": {
+   "id": "Severance",
+   "title": "Severance",
+   "added": 0,
+   "folder": "",
+   "files": [
+    {
+     "name": "Season 01/Severance - S01E01.mkv",
+     "size": 1400000000
+    },
+    {
+     "name": "Season 01/Severance - S01E02.mkv",
+     "size": 1400000000
+    },
+    {
+     "name": "Season 01/Severance - S01E03.mkv",
+     "size": 1400000000
+    },
+    {
+     "name": "Season 01/Severance - S01E04.mkv",
+     "size": 1400000000
+    },
+    {
+     "name": "Season 01/Severance - S01E05.mkv",
+     "size": 1400000000
+    },
+    {
+     "name": "Season 01/Severance - S01E06.mkv",
+     "size": 1400000000
+    },
+    {
+     "name": "Season 02/Severance - S02E01.mkv",
+     "size": 1400000000
+    },
+    {
+     "name": "Season 02/Severance - S02E02.mkv",
+     "size": 1400000000
+    },
+    {
+     "name": "Season 02/Severance - S02E03.mkv",
+     "size": 1400000000
+    },
+    {
+     "name": "Season 02/Severance - S02E04.mkv",
+     "size": 1400000000
+    },
+    {
+     "name": "Season 02/Severance - S02E05.mkv",
+     "size": 1400000000
+    },
+    {
+     "name": "Season 02/Severance - S02E06.mkv",
+     "size": 1400000000
+    }
+   ],
+   "size": 16800000000,
+   "format": "MKV",
+   "art": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAA8CAIAAACb22+3AAADLUlEQVR42r3QhVpTYRjA8fdqQLqUDqntnOVZnZ11EhJjLOmQUhRFQEVQWrpBuhQvzOfbdza5gvcKfs//D97oX2/k0RN59IT/eEK/PaEHd/DBHbh3t9+5229d/ltX242r7drlu3K2XjlbL50tF87mc0fzuaPpzPHql6Px1N54am84sdcf2+uPbHVHNu+hzXtg8+xb3ftW957VtWtx7locOxbHtsW+ZbZtmW2bZusGeClJ1eCDO3j/RL0hqo+ql86WuNp0RlVCNp5QlZB1h0T1HFip6qLqzhN102wlqtmyDvHQmBq4dwfuiOqn6rXLd+30JUIv/odSteHE3nD8RD0gqhi6Z3VSddtiT6gbZuuGybJuMv8EzL1myzpVTaY1wNxLyJhqElYBcy8hTWuCsCoYVwBzr8m0SlWBXwbMvYKwQlWBXwLMvYJxWeCXjYYlo2ERMPcK/BJR9YtG/QJg7jUaFomqW+B1PwBzr1G/QFVe+x0w9xoJSVReMw+Ye2MkUQ3cHGDu5TXzPEdUg/obYO7luTmqGlSzgLmXkDFVr/wKmHsNqlmq6hVfAHNvQtXLPwPm3oSqk88A5l5Rlc3oZNOAuVdHVXZax04B5l5RZaa0zCfA3JtQtdJJwNyrZaa0UqJqJR8Bcy9RJUTV1H4AzL1ayaSmlqiamgnA3JtQNdXvAXOvpkZUuap3gLlXUz3BxVSuchww93JVosq9fAuYexOquuINYO7lKsfVMVVdMQaYe0W1fExdPgqYe6mqKhtVlY0A5l5RLR1RlQ4D5t6EqioZAsy9RC0ZVpYMKYtfA+ZeohYTVVk0CJh7iVpEVEXhIGDujasDioIBwNyrLKRqvyK/HzD3Kgqo2id/0QeYexX5VO2VP+8FzL1xtUee1wOYe+NqtyyvGzD3impulyy3CzD3impOpyynEzD3imp2B5vdAZh742qUzYoC5l42u4PNirJZETYzAph7iZoZYTPDTEYYMPcSNSPMZISY9BBg7mVENcikBQFzL5NO1YA0NQCYe5m0oJSo7dKUdsDcK02lql/6zA+Ye+NqmyS5DTD3SlP8EqL6JMk+wNwrqkmtkqTWf7Vejj+uGRvwAAAAAElFTkSuQmCC",
+   "cover": true,
+   "quality": "1080p",
+   "genre": "Drama",
+   "missing": [
+    {
+     "season": 1,
+     "episodes": [
+      7,
+      8,
+      9,
+      12
+     ]
+    },
+    {
+     "season": 0,
+     "episodes": [
+      2
+     ]
+    }
+   ]
+  },
+  "Plan": {
+   "ready": true,
+   "requested": [
+    "romm"
+   ],
+   "added": {
+    "romm-db": "romm"
+   },
+   "notes": [],
+   "start": [
+    "romm-db",
+    "romm"
+   ],
+   "skips": [],
+   "portChanges": [],
+   "folders": [],
+   "networks": [],
+   "problems": [],
+   "warnings": [],
+   "envChanges": []
+  }
  },
  "cards": {
   "watchdog": {
@@ -11925,10 +13594,6 @@
    },
    "days": {
     "vikunja": {
-     "2026-12-16": [
-      96,
-      96
-     ],
      "2026-12-17": [
       96,
       96
@@ -11938,11 +13603,11 @@
       96
      ],
      "2026-12-19": [
-      93,
+      96,
       96
      ],
      "2026-12-20": [
-      96,
+      93,
       96
      ],
      "2026-12-21": [
@@ -11950,17 +13615,16 @@
       96
      ],
      "2026-12-22": [
+      96,
+      96
+     ],
+     "2026-12-23": [
       40,
       40
      ]
     }
    },
    "daily": [
-    {
-     "date": "2026-12-09",
-     "failed": 0,
-     "runs": 96
-    },
     {
      "date": "2026-12-10",
      "failed": 0,
@@ -12023,6 +13687,11 @@
     },
     {
      "date": "2026-12-22",
+     "failed": 0,
+     "runs": 96
+    },
+    {
+     "date": "2026-12-23",
      "failed": 0,
      "runs": 96
     }
@@ -12182,10 +13851,6 @@
   ],
   "savings": [
    {
-    "date": "2026-10-24",
-    "annual": 2991
-   },
-   {
     "date": "2026-10-25",
     "annual": 2991
    },
@@ -12231,7 +13896,7 @@
    },
    {
     "date": "2026-11-05",
-    "annual": 3112
+    "annual": 2991
    },
    {
     "date": "2026-11-06",
@@ -12303,7 +13968,7 @@
    },
    {
     "date": "2026-11-23",
-    "annual": 3232
+    "annual": 3112
    },
    {
     "date": "2026-11-24",
@@ -12371,7 +14036,7 @@
    },
    {
     "date": "2026-12-10",
-    "annual": 3292
+    "annual": 3232
    },
    {
     "date": "2026-12-11",
@@ -12419,6 +14084,10 @@
    },
    {
     "date": "2026-12-22",
+    "annual": 3292
+   },
+   {
+    "date": "2026-12-23",
     "annual": 3292
    }
   ],

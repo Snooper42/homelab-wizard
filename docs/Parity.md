@@ -29,7 +29,7 @@ What a phone may do also depends on how it was paired, on every phone (the phone
 
 - **yes:** it's there and does the same job.
 - **partly:** it's there, and the cell says what's missing.
-- **on purpose:** it's left out, and the cell says why. Most are one of three: a phone can't install apps or move files on the computer; a wall screen only looks; away from home only looks.
+- **on purpose:** it's left out, and the cell says why. Most are one of three: a phone can't remove apps or move files on the computer; a wall screen only looks; away from home only looks.
 - **gap:** it could be there and isn't yet. Each gap is a candidate to close (*Gaps*, at the bottom).
 
 ## Status
@@ -53,7 +53,7 @@ What a phone may do also depends on how it was paired, on every phone (the phone
 | Open on the Computer: the computer's window goes to the page the phone is on (an app's page, Status, Backups, Finances) | yes, follows it | on purpose: the computer's own page is a click away there | yes, a phone allowed to change things (no Face ID: it changes no data) | yes, as the iPhone | `OpenOnComputer` |
 | A native app (Jellyfin) started from Status | yes ([Host](<Host.md#running>)) | on purpose: it runs on the computer | on purpose | on purpose | |
 | Pin to the top | yes | yes, from the app's page | yes, from the app's page | yes | `SetAppSetting` |
-| Update all, and an update's notes | yes | yes, from a device that may make changes: **Update apps**, as the computer's | yes: **Update…** in an app's Actions shows what it brings first, as the computer's (one line, the newest five releases with the start of each one's notes and Full Notes, then Update after Face ID, through `AppAction`'s `update`); and **Update All Apps** (Setup, beside Look for Problems): which apps have an update and which wait or are held, then **Update Them** after Face ID, one at a time, running to the end on the computer even if the phone goes; on a phone that can make changes, never a wall screen or a member's phone | yes, as the iPhone | `AppUpdatePlan`, `ReleaseNotes`, `AppAction`, `Homelab`, `UpdatePlan` (Update apps' rows: what each app's update brings, read before it runs) |
+| Update all, and an update's notes | yes | yes, from a device that may make changes: **Update apps**, as the computer's | yes: **Update…** in an app's Actions shows what it brings first, as the computer's (one line, the newest five releases with the start of each one's notes and Full Notes, then Update after Face ID, through `AppAction`'s `update`); and **Update Apps** (Setup, beside Look for Problems): only the apps with an update, each with its own **Update**, and **Update All** for more than one, after Face ID, one at a time, running to the end on the computer even if the phone goes; on a phone that can make changes, never a wall screen or a member's phone | yes, as the iPhone | `AppUpdatePlan`, `ReleaseNotes`, `AppAction`, `Homelab`, `UpdatePlan` (Update apps' rows: what each app's update brings, read before it runs) |
 | Updates held, and holding them | yes | yes, from the app's page | yes, from the app's page | yes | `SetUpdatesPaused` |
 | Check again, Fix it (Look for problems) | yes | yes (allowed changes) | yes, in Setup (allowed changes) | yes | `Homelab`, `FixPlan` (its rows: what Fix it would do, read before and after) |
 | Remove old containers (Home's More…): a row per old container whose app the homelab now runs, then Removed ✓ | yes | yes (the containers only; their volumes are deleted only on the computer) | yes: Setup's **Remove Old Containers**, the same rows | yes, as the iPhone | `Homelab`, `CleanupPlan` (its rows, read before and after) |
@@ -66,9 +66,9 @@ What a phone may do also depends on how it was paired, on every phone (the phone
 | Protection (what CrowdSec stopped today) | yes | yes | yes | yes | `Protection` |
 | Savings, and what the apps have saved month by month | yes | yes | yes | yes | `SavingsHistory` |
 | Home › Your own apps › Other containers: what runs here that isn't the homelab's, and **Watch**, an alert when one stops | yes | yes (allowed changes) | no: it alerts as the others do | no, as the iPhone | `Status`, `WatchContainer` |
-| Home › Subscriptions › Free software: paid programs a free one replaces, ticked when used, each with its source | yes | yes | coming: the iPhone's Subscriptions (clearout 2d) | as the iPhone | `FreeSoftware`, `SetFreeSoftware` |
-| Home › Subscriptions: each paid service once, its price a month and a year, the apps that replace it | yes | yes | coming: the iPhone's Subscriptions (clearout 2d) | as the iPhone | `SavingsRows`, `SubscriptionLogos` |
-| Home › Analytics: the processor, memory and drives, the apps' use over a day, a week or a month | yes | yes | coming: the iPhone's Analytics (clearout 2c) reads the `usage` card now, the history next | as the iPhone | `StatusBoard`, `UsageHistory` |
+| Home › Subscriptions › Free software: paid programs a free one replaces, ticked when used, each with its source | yes | yes | yes | as the iPhone | `FreeSoftware`, `SetFreeSoftware` |
+| Home › Subscriptions: each paid service once, its price a month and a year, the apps that replace it | yes | yes | yes | as the iPhone | `SavingsRows`, `SubscriptionLogos` |
+| Home › Analytics: the processor, memory and drives, the apps' use over a day, a week or a month | yes | yes | yes: **Analytics** on Status | yes, as the iPhone | `StatusBoard`, `UsageHistory` |
 | Recent alerts | yes | yes | yes | yes | `Alerts` |
 | **Every alert…**: the 90 days the computer kept | yes | yes | yes | yes: **Every Alert** on Recent Alerts opens beside the list, in the app's place | `AlertLog` |
 | **Snooze…** on an open alert of Every alert (its watchdog check still fails) | yes | yes (allowed changes) | yes, Face ID | yes | `SnoozeCheck` |
@@ -109,6 +109,7 @@ What a phone may do also depends on how it was paired, on every phone (the phone
 | Back up now, Test a restore | yes | yes (allowed changes) | yes, Face ID | yes | `Homelab` |
 | Last night (how many copied, when, where to, what was skipped) and Needs you in one list, Start beside a stopped app's copy | yes | yes | yes | yes | `Backups`, `AppAction` |
 | The restore test and off-site as two cards: the result in big, when and what it checked; where to, encrypted, the second copy | yes | yes | yes | yes | `Backups` |
+| **Excluded folders**: what no backup copies, why, and **Add** for one the homelab can | yes | yes | yes: Backups › More, with **Add the Backup Jobs** after Face ID | as the iPhone | `BackupGaps`, `Homelab` |
 | Browse the backups (Duplicati's own page) | yes | on purpose: kept to the computer | on purpose | on purpose | |
 | Move the homelab to another drive; the recovery kit | yes | on purpose: they move or write files on the computer | on purpose | on purpose | |
 | Backups on a household member's phone | — | on purpose: the owner's only | on purpose | on purpose | |
@@ -156,8 +157,8 @@ Each phone sees Finances at the level it was paired with: none, the money card, 
 | Import a bank file, or one from Monarch, Mint or YNAB with every account in it, with its categories; Rules (**Always do this for "…"**) | yes | yes | yes: **⋯ › Import a File** on Transactions reads a CSV (its columns guessed and changeable) or an OFX/QFX on the device, as the computer's (`BankFile`, `BankImport`), each payee cleaned with its last category or its rule's, the ones already in skipped, offline too; a row that plainly pays a planned payment linked to it (changeable on the row), and a category guessed from the company, its words or the file's own Category column, or a move to or from the household's own account (`BankGuess`). rows brought in before fixed (CREDIT or DEBIT ones given their payee, the bank's own words a clearer name, no category the one guessed). **⋯ › Rules** lists them to change or remove, and **Always do this for…** on a changed transaction makes one, changing the ones already in too (`PayeeRules`; saved while the Homelab answers, as they change the plan for every device) | yes, as the iPhone | `SaveFinancesLedger` |
 | From the bank: your own banks through SimpleFIN Bridge (a setup code; each account matched once, brought in as a bank's file is, its balance the bank's) | yes | on purpose: the access link stays on the computer | on purpose (and on hold) | on purpose | `FinancesConnectBank`, `FinancesReadBank` (host only) |
 | **Sync now**: the homelab reads its connected banks at once, as its daily read does, and says how many came in | in From the bank | yes, for one that may change Finances; it gets counts, never a link or a key | on purpose | on purpose | `FinancesSync` |
-| Budgets' Everything else (this month's spending no budget covers, its categories a click away), budgets made from what was spent (**From what was spent**: each spending group's average month lately), rollover adding up from the month it was turned on | yes: on Budgets, and Budgets' form | yes, on Budgets | no (the iPhone app is on hold): its rows don't show Everything else, and a budget it adds rolls over from last time only | no | `Finances`, `SaveFinances` |
-| To review: what a bank's file brings in waits to be looked over; **OK** takes its category, another picked fixes it, **Always for this payee** makes a Rule, **All look right** | yes: on Transactions, and a few on the Dashboard | yes, on Transactions | no (the iPhone app is on hold) | no | `SaveFinancesLedger`, `SaveFinances` |
+| Budgets' Everything else (this month's spending no budget covers, its categories a click away), budgets made from what was spent (**From what was spent**: each spending group's average month lately), rollover adding up from the month it was turned on | yes: on Budgets, and Budgets' form | yes, on Budgets | yes: **Everything Else** under the budgets, its categories a tap away and each category's transactions another; *Add a Budget* lists **From what was spent** a group at a time, and rolls over from the month it's added | as the iPhone | `Finances`, `SaveFinances` |
+| To review: what a bank's file brings in waits to be looked over; **OK** takes its category, another picked fixes it, **Always for this payee** makes a Rule, **All look right** | yes: on Transactions, and a few on the Dashboard | yes, on Transactions | yes: they have the new ones' dot on Transactions and wait in **Review**; **Reviewed**, **Mark All Reviewed** or another category takes them off everyone's list, with Undo (Face ID), also away from home; **Always do this for "…"** in the form | yes, as the iPhone | `SaveFinancesLedger`, `SaveFinances` |
 | Import from Firefly III, Ghostfolio or Wallos | yes | on purpose: the computer asks those apps | on purpose | on purpose | |
 | Real logos from each company's website | yes | on purpose: the computer asks the website, a phone has nothing to ask with | on purpose | on purpose | |
 | The household's own pictures for a logo (picked, or got from a website), drawn first | yes | yes | yes (before Nov 12 a letter or an icon: the app never read them) | yes | `Finances` (the plan's `logos`) |
@@ -182,6 +183,7 @@ Each phone sees Finances at the level it was paired with: none, the money card, 
 | Needs a look: It's a film…, It's an episode…, Look it up, Name these songs… | yes | yes, as the Inbox | on purpose for now | on purpose for now | |
 | Music, Books, Films and Shows; where the libraries live; a Calibre library | yes | yes, as the Inbox: freeing the space, removing duplicates and deleting the backup are *Only on the Mac* | on purpose | on purpose | `TidyReview`, `TidyDrives` |
 | Comics: Add a Comic Vine key, Check against Comic Vine, File, Undo | yes | yes, as the Inbox: Check runs from there; File and its Undo are *Only on the Mac* (`companion.OnlyOnHostJobs`) | on purpose | on purpose | `TidyUp`, `TidyRun` |
+| Library to look at: the libraries, what came lately, the drive, each library's items (found, sorted, by genre), an item's page and the app that opens it | yes | yes | yes, not on a member's phone | yes, as the iPhone | `TidyUp`, `TidyNewest`, `TidyItems`, `TidyItem`, `TidyItemCovers` |
 | `homelab media` from a terminal | yes, on every system ([Host](<Host.md>)) | — | — | — | |
 
 ## Setup
@@ -214,8 +216,9 @@ Each phone sees Finances at the level it was paired with: none, the money card, 
 
 | Feature | Computer | Phone's page | iPhone | iPad | Phone calls |
 |---|---|---|---|---|---|
-| Choose stacks, suggestions from what you use, two apps that do the same job, install | yes ([Host](<Host.md#setting-up>)) | yes, from a device that may make changes: Home's categories and All apps, each with Install | on purpose | on purpose | |
+| Choose stacks, suggestions from what you use, two apps that do the same job, install | yes ([Host](<Host.md#setting-up>)) | yes, from a device that may make changes: Home's categories and All apps, each with Install | partly: a category's **Add to** apps each open a page with what comes with it, the settings it needs, its warning and **Install** (Face ID, allowed changes), followed step by step and run to its end on the computer even if the phone goes; one app at a time, no stacks | yes, as the iPhone | `Plan`, `Install` |
 | A sheet for the fridge (each person's apps, printed) | yes | yes, from a device that may make changes: it opens in the browser, to print there | on purpose | on purpose | |
+| Connect apps: each link as it is made, Seerr signed in once, a link's fix | yes | yes (allowed changes) | yes: Setup's **Connect Apps** (Face ID, allowed changes) | yes, as the iPhone | `Wire`, `WireSeerr`, `FixQbitPassword`, `SaveSettings` |
 
 ## Alerts
 
