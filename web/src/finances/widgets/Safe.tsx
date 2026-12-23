@@ -1,3 +1,4 @@
+import { Card } from '../../parts/Card';
 import { useHoverCard } from '../../parts/Hover';
 import { Amount } from '../ui/Amount';
 import { compact, dayShort, type Lookup, money } from '../money';
@@ -23,7 +24,7 @@ export function SafeWidget({ v, L }: { v: finance.View; L: Lookup }) {
   const { on, card, show } = useHoverCard<HTMLButtonElement>(s ? <Working s={s} /> : null, { wide: true });
   if (!s) return null;
   return (
-    <section class="card fx-widget spanall fx-safe">
+    <Card kind="fx-widget spanall fx-safe">
       <button type="button" class="fx-safebtn" {...on} onClick={() => show(true)}>
         <span class="fx-safewords"><strong>Safe to spend</strong>
           <span class="fx-sub">{s.short ? <>{compact(s.low)} on {dayShort(s.day)} is under your cushion</> : s.days > 1 ? <>{money(s.free / s.days)} a day until {dayShort(s.until)}</> : s.until ? 'Payday is tomorrow' : 'For the next three months'}</span></span>
@@ -31,6 +32,6 @@ export function SafeWidget({ v, L }: { v: finance.View; L: Lookup }) {
         <span class="sr">How it adds up</span>
       </button>
       {card}
-    </section>
+    </Card>
   );
 }
