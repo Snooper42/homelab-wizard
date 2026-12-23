@@ -162,6 +162,7 @@ const (
 // unpaired one gets nothing, a phone that may only look changes nothing, a
 // household member's reaches only what is theirs, a wall screen no
 // settings, and over plain Wi-Fi nothing private, no money, and no change.
+// What a member may change of their own (Own) is theirs alone.
 // The method itself never runs for a caller refused.
 func TestEveryRouteChecksWhoAsks(t *testing.T) {
 	s, store := auditServer(t)
@@ -194,16 +195,17 @@ func TestEveryRouteChecksWhoAsks(t *testing.T) {
 				who, from, token string
 				want             int
 			}{
-				{"the owner, on the tailnet", onTailnet, owner, ok(true)},
+				{"the owner, on the tailnet", onTailnet, owner, ok(!m.Own)},
 				{"nobody paired", onTailnet, "", 401},
 				{"a made-up token", onTailnet, "not-a-token", 401},
 				{"a phone removed", onTailnet, gone, 401},
 				{"the internet", "203.0.113.7", owner, 403},
-				{"one that may only look", onTailnet, looker, ok(!m.Change && m.Finances != companion.FinancesEdit)},
-				{"one without Finances", onTailnet, noMoney, ok(m.Finances == "")},
+				{"one that may only look", onTailnet, looker, ok(!m.Own && !m.Change && m.Finances != companion.FinancesEdit)},
+				{"one without Finances", onTailnet, noMoney, ok(!m.Own && m.Finances == "")},
 				{"a member's", onTailnet, maya, ok(m.Member && !m.Change)},
-				{"a wall screen", onTailnet, wall, ok(!m.Change && !m.Private && m.Finances == "")},
-				{"the owner, over plain Wi-Fi", onWiFi, owner, ok(!m.Change && !m.Private && m.Finances == "")},
+				{"a member's, over plain Wi-Fi", onWiFi, maya, ok(m.Member && !m.Own && !m.Change && !m.Private && m.Finances == "")},
+				{"a wall screen", onTailnet, wall, ok(!m.Own && !m.Change && !m.Private && m.Finances == "")},
+				{"the owner, over plain Wi-Fi", onWiFi, owner, ok(!m.Own && !m.Change && !m.Private && m.Finances == "")},
 			} {
 				ran = ""
 				code, _, body := ask(h, c.from, c.token, http.MethodPost, "/api/call/"+name, "[]")

@@ -168,6 +168,9 @@ type pairing struct {
 	CanChange bool      `json:"canChange"`
 	Finances  string    `json:"finances,omitempty"`
 	Expires   time.Time `json:"expires"`
+	// Person and PersonName: the household member whose phone it will be.
+	Person     string `json:"person,omitempty"`
+	PersonName string `json:"personName,omitempty"`
 }
 
 type state struct {
@@ -321,6 +324,20 @@ func (s *Store) NewPairing(name string, canChange bool, finances string) (string
 	if err != nil {
 		return "", err
 	}
+	return s.newPairing(pairing{Name: strings.TrimSpace(name), CanChange: canChange, Finances: finances})
+}
+
+// NewPersonPairing makes a one-time code for a household member's phone
+// (username and name, as people.json has them): from its first moment it is
+// theirs, and never sees the owner's homelab.
+func (s *Store) NewPersonPairing(username, name string) (string, error) {
+	if username == "" {
+		return "", errors.New("whose phone is it?")
+	}
+	return s.newPairing(pairing{Name: name + "’s phone", Finances: FinancesEdit, Person: username, PersonName: name})
+}
+
+func (s *Store) newPairing(p pairing) (string, error) {
 	b := make([]byte, 8)
 	for i := range b {
 		n, err := rand.Int(rand.Reader, big.NewInt(int64(len(codeAlphabet))))
@@ -333,7 +350,8 @@ func (s *Store) NewPairing(name string, canChange bool, finances string) (string
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return code, s.update(func(st *state) bool {
-		st.Pairings = append(st.Pairings, pairing{CodeHash: hash(code), Name: strings.TrimSpace(name), CanChange: canChange, Finances: finances, Expires: s.Now().Add(PairFor)})
+		p.CodeHash, p.Expires = hash(code), s.Now().Add(PairFor)
+		st.Pairings = append(st.Pairings, p)
 		return true
 	})
 }
@@ -370,7 +388,7 @@ func (s *Store) Pair(code, name string) (Device, string, error) {
 			if name == "" {
 				name = "Phone"
 			}
-			d = Device{ID: hex.EncodeToString(idBytes), Name: name, TokenHash: hash(token), CanChange: p.CanChange, Finances: p.Finances, Paired: s.Now()}
+			d = Device{ID: hex.EncodeToString(idBytes), Name: name, TokenHash: hash(token), CanChange: p.CanChange, Finances: p.Finances, Paired: s.Now(), Person: p.Person, PersonName: p.PersonName}
 			st.Devices = append(st.Devices, d)
 			paired = true
 			return true

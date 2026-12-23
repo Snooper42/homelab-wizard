@@ -55,7 +55,7 @@ func (h *Cmd) phoneFinances() map[string]companion.Method {
 		// A save from a phone is refused, as on the computer, when the
 		// plan changed after the phone read it (finance.ErrChanged).
 		"SaveFinances": {Member: true, Finances: companion.FinancesEdit, Call: func(ctx context.Context, args []json.RawMessage) (any, []string, error) {
-			froot, err := h.plainFinanceRoot(ctx)
+			froot, err := h.plainFinanceWrite(ctx)
 			if err != nil {
 				return nil, nil, err
 			}
@@ -88,7 +88,7 @@ func (h *Cmd) phoneFinances() map[string]companion.Method {
 		}},
 		// Try a change: the plan sent, read forward and kept nowhere.
 		"TryFinances": {Member: true, Finances: companion.FinancesView, Call: func(ctx context.Context, args []json.RawMessage) (any, []string, error) {
-			froot, err := h.plainFinanceRoot(ctx)
+			froot, err := h.plainFinanceWrite(ctx)
 			if err != nil {
 				return nil, nil, err
 			}
@@ -134,7 +134,7 @@ func (h *Cmd) phoneFinances() map[string]companion.Method {
 			return l, nil, err
 		}},
 		"SaveFinancesLedger": {Member: true, Finances: companion.FinancesEdit, Call: func(ctx context.Context, args []json.RawMessage) (any, []string, error) {
-			froot, err := h.plainFinanceRoot(ctx)
+			froot, err := h.plainFinanceWrite(ctx)
 			if err != nil {
 				return nil, nil, err
 			}
@@ -270,7 +270,7 @@ func (h *Cmd) phoneFinances() map[string]companion.Method {
 			return r, nil, err
 		}},
 		"SaveFinancesReceipt": {Member: true, Finances: companion.FinancesEdit, Call: func(ctx context.Context, args []json.RawMessage) (any, []string, error) {
-			froot, err := h.plainFinanceRoot(ctx)
+			froot, err := h.plainFinanceWrite(ctx)
 			if err != nil {
 				return nil, nil, err
 			}
@@ -376,6 +376,12 @@ func (h *Cmd) phoneFinances() map[string]companion.Method {
 			}
 			if _, err := finance.SaveLedger(finance.LedgerPath(froot), l, saved); err != nil {
 				return nil, nil, err
+			}
+			// They asked for it plain: the computer may keep it so from here on.
+			if d, _ := companion.Caller(ctx); d.Person != "" {
+				if err := h.unlockForGood(d.Person); err != nil {
+					return nil, nil, err
+				}
 			}
 			if err := finance.RemoveSealed(finance.SealedPath(froot), was); err != nil {
 				return nil, nil, err
