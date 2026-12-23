@@ -202,6 +202,29 @@ def smile(c, y=31.0, w=22.0):
 
 HALF = 'opacity=".55" '
 
+
+def badge(letters, frame, c=W, inside=None):
+    """A long name's initials in a badge: a ring, a shield, a house, a diamond, a hexagon, a square, or over bars."""
+    n = len(letters)
+    size = {1: (15, 17), 2: (19, 13), 3: (21, 10.5)}[n]
+    word = lambda y=24.0, k=1.0, ink=c: text(letters, 24, y, size[0] * k, size[1] * k, ink)
+    line = 'stroke-linejoin="round" stroke-linecap="round" '
+    if frame == "ring":
+        return f'<circle cx="24" cy="24" r="15.500" fill="none" stroke="{c}" stroke-width="2.600"/>' + word(k=.95)
+    if frame == "shield":
+        return st("M24 8.500 37 13V24.500C37 32 31.500 37 24 40 16.500 37 11 32 11 24.500V13z", 2.6, c, line) + word(23.5, .9)
+    if frame == "diamond":
+        return st("M24 6.500 41.500 24 24 41.500 6.500 24z", 2.6, c, line) + word(k=.9)
+    if frame == "hexagon":
+        return st("M24 7.500 38.500 15.800V32.200L24 40.500 9.500 32.200V15.800z", 2.6, c, line) + word(k=.95)
+    if frame == "solid":
+        return f'<rect x="10" y="10" width="28" height="28" rx="6" fill="{c}"/>' + word(ink=inside)
+    if frame == "bars":
+        return word(20.5, 1.2) + fl("M12 32H36V34.600H12zM16 37H32V39.200H16z", c)
+    if frame == "arc":
+        return word(26, 1.1) + st("M11 16.500C17 8.500 31 8.500 37 16.500", 2.8, c, line)
+    raise ValueError(frame)
+
 # key: (background, drawing)
 MARKS = {
     # Banks
@@ -988,6 +1011,20 @@ NEW = {
 }
 
 
+# A long name with no emblem people know: its initials, by the kind of business.
+BADGES = {
+    "marcus": "M ring", "comerica": "C bars", "firstcitizens": "FC bars", "firsthorizon": "FH arc", "webster": "W bars",
+    "valleybank": "V arc", "schoolsfirst": "SF ring", "netspend": "N hexagon", "creditone": "C1 ring", "synchrony": "S hexagon",
+    "edwardjones": "EJ diamond", "m1finance": "M1 ring", "johnhancock": "JH bars", "lincolnfinancial": "LF shield",
+    "americanfunds": "AF bars", "lplfinancial": "LPL ring", "stifel": "S diamond", "firstnational": "FN bars", "principal": "P arc",
+    "blackrock": "BR solid", "nelnet": "N arc", "greenlight": "G ring", "amcplus": "A+ solid", "lafitness": "LA arc",
+    "24hourfitness": "24 ring", "athleta": "A hexagon", "fabletics": "F diamond", "bombas": "B hexagon", "cinnabon": "C arc",
+    "zaxbys": "Z ring", "papajohns": "PJ arc", "jcpenney": "JCP solid", "tjmaxx": "TJ solid", "meijer": "M arc",
+    "stopandshop": "S&S ring", "shoprite": "SR ring", "winco": "W hexagon", "thehomedepot": "HD solid", "mercuryinsurance": "M shield",
+    "ambetter": "A shield", "alamorent": "A diamond", "conoco": "C diamond", "murphyusa": "MU hexagon", "remitly": "R arc",
+    "adobelightroom": "Lr solid", "adobeaudition": "Au solid",
+}
+
 # How far a drawing moves to stand in the middle of its circle: its ink's own middle, as drawn, isn't there.
 NUDGE = {
     "venmo": (1.63, -0.5),
@@ -1041,6 +1078,11 @@ def tidy(body):
 
 
 def main():
+    for k, v in BADGES.items():
+        letters, frame = v.split()
+        bg = MARKS[k][0]
+        pale = int(bg[1:3], 16) * .3 + int(bg[3:5], 16) * .59 + int(bg[5:7], 16) * .11 > 175
+        MARKS[k] = (bg, badge(letters, frame, "#1c1c1e" if pale else W, bg))
     # An emblem for a brand whose name was all it had: plain shapes from open icon sets, in its colours.
     MARKS.update({k: tuple(v) for k, v in json.loads(pathlib.Path(__file__).with_name("emblems.json").read_text()).items()})
     MARKS.update({k: tuple(v) for k, v in json.loads(pathlib.Path(__file__).with_name("logomarks.json").read_text()).items()})
