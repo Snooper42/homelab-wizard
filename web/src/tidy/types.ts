@@ -61,6 +61,8 @@ export interface TidyActions {
   /** A page of a library's items matching query, sorted by sortBy (read, never written). */
   /** What the libraries were given lately, with covers (the front page's New row). */
   newest?: () => Promise<library.TidyNew[]>;
+  /** Three unwatched films or shows, by length and mood, none of them already shown. */
+  tonight?: (minutes: number, mood: string, shown: string[]) => Promise<library.TidyTonight | null>;
   items?: (kind: string, query: string, sortBy: string, offset: number, limit: number, only?: string) => Promise<library.TidyItems>;
   /** Send a book: who it can go to, its next piece (base64), and where it is. */
   sendBook?: {

@@ -76,6 +76,15 @@ func (h *Cmd) libraryMethods() map[string]companion.Method {
 			return library.Artwork(root, kind), nil
 		}),
 		"TidyNewest": read(func(context.Context, []json.RawMessage) (any, error) { return library.Newest(root), nil }),
+		"TidyTonight": read(func(_ context.Context, args []json.RawMessage) (any, error) {
+			var minutes int
+			var mood string
+			var shown []string
+			if arg(args, 0, &minutes) != nil || arg(args, 1, &mood) != nil || arg(args, 2, &shown) != nil {
+				return nil, errors.New("TidyTonight takes minutes, a mood and what was shown")
+			}
+			return library.Tonight(root, minutes, mood, shown), nil
+		}),
 		"TidyItems": read(func(_ context.Context, args []json.RawMessage) (any, error) {
 			var kind, query, sortBy, only string
 			var offset, limit int

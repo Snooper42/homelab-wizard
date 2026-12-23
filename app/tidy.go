@@ -144,6 +144,11 @@ func (a *App) TidyArtwork(kind string) []string {
 	return library.Artwork(a.root, kind)
 }
 
+// TidyTonight is a few unwatched films and shows, by how long there is and by mood, none of them already shown.
+func (a *App) TidyTonight(minutes int, mood string, shown []string) library.TidyTonight {
+	return library.Tonight(a.root, minutes, mood, shown)
+}
+
 // TidyNewest is what the libraries were given lately, with covers, for Library's front page.
 func (a *App) TidyNewest() []library.TidyNew { return library.Newest(a.root) }
 

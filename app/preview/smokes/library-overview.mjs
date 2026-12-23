@@ -520,7 +520,7 @@ export const libraryOverviewSmokes = [
   { name: 'Library: Overview opens on the libraries and the drive split by library, with no figures', screen: 'tidy', run: async (page) => {
     await page.waitForSelector('#tidyDrive .storagebar', { timeout: 5000 });
     const order = await page.$$eval('#tidy .tidyfront > *', (es) => es.map((e) => e.id));
-    if (JSON.stringify(order.slice(0, 4)) !== JSON.stringify(['tidyLibraries', 'tidyNew', 'tidyDrive', 'tidyNeeds'])) throw new Error('the order: ' + JSON.stringify(order));
+    if (JSON.stringify(order.slice(0, 5)) !== JSON.stringify(['tidyLibraries', 'tidyNew', 'tidyTonight', 'tidyDrive', 'tidyNeeds'])) throw new Error('the order: ' + JSON.stringify(order));
     const head = (await page.textContent('#tidyDrive .tidydrivehead')).replace(/\s+/g, ' ').trim();
     if (head !== 'Hobbies2.8 TB of 4.0 TB used') throw new Error('the drive says ' + head);
     const legend = await page.$$eval('#tidyDrive .dlegend li', (ls) => ls.map((l) => l.textContent));
@@ -549,6 +549,34 @@ export const libraryOverviewSmokes = [
     await page.waitForSelector('#tidyDrive .storagebar', { timeout: 5000 });
     await page.waitForTimeout(150);
     if (await page.locator('#tidyNew').count()) throw new Error('an empty New row');
+  } },
+  // Tonight: three nobody has watched, by length and mood; the pick is kept on this device; others are other ones.
+  ...[['on the Mac', {}], ['on a phone', { phone: ['companion', 'can-change'], small: true }]].map(([where, { small, ...o }]) => ({
+    name: `Library: Tonight picks something unwatched by length and mood ${where}`, screen: small ? 'status' : 'tidy', ...o, run: async (page) => {
+      const there = async () => { if (small) { await page.setViewportSize({ width: 390, height: 844 }); await page.click('nav button[data-screen="tidy"]', { timeout: 8000 }); } await page.waitForSelector('#tidyTonight li img', { state: 'visible', timeout: 5000 }); };
+      await there();
+      const names = () => page.$$eval('#tidyTonight li strong', (es) => es.map((e) => e.textContent).join());
+      if ((await names()) !== 'Paddington 2,Clue,The Bear') throw new Error('first: ' + (await names()));
+      const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      if (over > 0) throw new Error(`the page scrolls sideways by ${over}`);
+      await page.click('#tidyTonight button:text-is("Show others")');
+      await page.waitForSelector('#tidyTonight li strong:text-is("Prisoners")', { timeout: 5000 });
+      if (/Clue/.test(await names())) throw new Error('one shown before again: ' + (await names()));
+      await page.selectOption('#tidyTonight select[aria-label="How long"]', '45');
+      await page.waitForSelector('#tidyTonight li:only-child strong:text-is("The Bear")', { timeout: 5000 });
+      await page.selectOption('#tidyTonight select[aria-label="Mood"]', 'Tense');
+      await page.waitForSelector('#tidyTonight p:text-is("Nothing unwatched fits")', { timeout: 5000 });
+      if (await page.locator('#tidyTonight button:text-is("Show others")').count()) throw new Error('offers others with none');
+      await page.selectOption('#tidyTonight select[aria-label="Mood"]', '');
+      await page.waitForSelector('#tidyTonight li strong:text-is("The Bear")', { timeout: 5000 });
+      if (JSON.parse(await page.evaluate(() => localStorage.getItem('homelab.library.tonight'))).minutes !== 45) throw new Error('the length picked was not kept');
+      await page.click('#tidyTonight li button');
+      await page.waitForSelector('#tidyItem:not([hidden]) h2:text-is("The Bear")', { timeout: 5000 });
+    } })),
+  { name: 'Library: with nothing unwatched, or no Jellyfin, there is no Tonight', screen: 'tidy', mock: { tidyTonight: { picks: [], moods: [] } }, run: async (page) => {
+    await page.waitForSelector('#tidyDrive .storagebar', { timeout: 5000 });
+    await page.waitForTimeout(150);
+    if (await page.locator('#tidyTonight').count()) throw new Error('an empty Tonight');
   } },
   // One search over every library: a find opens its own page, Show all opens that library on the same words, and cleared,
   // the libraries are back.

@@ -1463,6 +1463,13 @@ declare namespace library {
     item: library.TidyItem;
     art: string;
   }
+  interface TidyPick {
+    kind: string;
+    item: library.TidyItem;
+    art?: string;
+    minutes?: number;
+    genre?: string;
+  }
   interface TidyPlace {
     root: string;
     libraries: library.TidyPlaceShelf[];
@@ -1504,6 +1511,12 @@ declare namespace library {
     on: library.TidyVideoOn[];
     each?: number | null;
     doneAt?: number | null;
+  }
+  interface TidyTonight {
+    picks: library.TidyPick[];
+    moods: string[];
+    more?: boolean;
+    reading?: boolean;
   }
   interface TidyUp {
     libraries: library.TidyLibrary[];
@@ -2172,6 +2185,7 @@ interface Backend {
     TidyStaged(): Promise<app.TidyStaged[]>;
     TidyStop(): Promise<void>;
     TidyStopElsewhere(arg1: number, arg2: string): Promise<void>;
+    TidyTonight(arg1: number, arg2: string, arg3: string[]): Promise<library.TidyTonight>;
     TidyUnstage(arg1: string): Promise<app.TidyStaged[]>;
     TidyUp(): Promise<library.TidyUp>;
     TitleDoubleClick(): Promise<void>;

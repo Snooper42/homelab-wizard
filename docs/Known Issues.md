@@ -161,6 +161,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0239 | Finances didn't say what can be spent today | Low | MERGED |
 | ISSUE-0240 | Finances on an iPhone was screens of scrolling, and its charts didn't answer a touch | Low | MERGED |
 | ISSUE-0241 | A show's page in Library was a list of file names | Low | MERGED |
+| ISSUE-0242 | Tonight, something to watch by time and mood, not yet seen with the real Jellyfin | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -589,6 +590,20 @@ To check, on the iPhone:
 2. Tap a season. Its episodes are in order.
 
 Receipt: `ISSUE-0241: seasons folded: yes/no, episodes in order: yes/no, any without a name: ___`
+
+## ISSUE-0242: Tonight, something to watch by time and mood, not yet seen with the real Jellyfin
+
+Library's front page has **Tonight**: three films or shows nobody here has watched, by how long there is and by mood. **Show others** gives three more, never one already shown until all have been. Each opens its page, with the app that plays it.
+
+It reads Jellyfin on this Mac only (its key in Settings), and keeps nothing but the two picks, on the device they were made on. Without Jellyfin, or with everything watched, it isn't there. Tried with a stand-in for Jellyfin, not a real one.
+
+To check:
+
+1. Library, on the iPhone or the Mac. **Tonight** is under *New*, within a few seconds of the first visit.
+2. Pick *Under 90 min* and a mood. What it shows fits both, and nobody here has watched it.
+3. **Show others** a few times: none comes back.
+
+Receipt: `ISSUE-0242: Tonight shows: yes/no, fits the time and mood: yes/no, one already watched offered: ___`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

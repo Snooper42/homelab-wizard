@@ -13,8 +13,16 @@ import (
 )
 
 type watchedList struct {
-	at time.Time
-	by map[string]bool // a film's or show's folder name (lower case), each Jellyfin knows → somebody has watched it
+	at    time.Time
+	by    map[string]bool       // a film's or show's folder name (lower case), each Jellyfin knows → somebody has watched it
+	about map[string]jellyAbout // the same names → how long it is and what kind (tonight.go)
+}
+
+// jellyAbout is what Jellyfin knows of a film, or of a show's episodes.
+type jellyAbout struct {
+	minutes int
+	genres  []string
+	rating  float64 // out of ten; 0 unrated
 }
 
 var watches = struct {
@@ -37,9 +45,9 @@ func knownWatched(root string) map[string]bool {
 	if stale && !watches.fetching[base] {
 		watches.fetching[base] = true
 		go func() {
-			by := watchedIn(base, key)
+			by, about := watchedIn(base, key)
 			watches.Lock()
-			watches.by[base] = watchedList{at: time.Now(), by: by}
+			watches.by[base] = watchedList{at: time.Now(), by: by, about: about}
 			delete(watches.fetching, base)
 			watches.Unlock()
 		}()
@@ -47,22 +55,33 @@ func knownWatched(root string) map[string]bool {
 	return w.by
 }
 
+// knownAbout is what came with knownWatched's last answer.
+func knownAbout(root string) map[string]jellyAbout {
+	base, _ := jellyfinAt(root)
+	watches.Lock()
+	defer watches.Unlock()
+	return watches.by[base].about
+}
+
 type jellyItems struct {
 	Items []struct {
-		ID     string `json:"Id"`
-		Series string `json:"SeriesId"`
-		Path   string `json:"Path"`
-		Type   string `json:"Type"`
+		ID     string   `json:"Id"`
+		Series string   `json:"SeriesId"`
+		Path   string   `json:"Path"`
+		Type   string   `json:"Type"`
+		Ticks  int64    `json:"RunTimeTicks"` // ten million a second
+		Genres []string `json:"Genres"`
+		Rating float64  `json:"CommunityRating"`
 	} `json:"Items"`
 }
 
 // watchedIn is every film and show Jellyfin has, and whether anybody watched any of it; nil when any of it couldn't be read.
-func watchedIn(base, key string) map[string]bool {
+func watchedIn(base, key string) (map[string]bool, map[string]jellyAbout) {
 	var users []struct {
 		ID string `json:"Id"`
 	}
 	if get(base+"/Users", key, 4<<20, &users) != nil || len(users) == 0 {
-		return nil
+		return nil, nil
 	}
 	seen := map[string]bool{}
 	for _, u := range users {
@@ -70,7 +89,7 @@ func watchedIn(base, key string) map[string]bool {
 			q := url.Values{"userId": {u.ID}, "Recursive": {"true"}, "IncludeItemTypes": {"Movie,Episode"}, "Filters": {how}, "EnableImages": {"false"}}
 			var body jellyItems
 			if u.ID == "" || get(base+"/Items?"+q.Encode(), key, 64<<20, &body) != nil {
-				return nil
+				return nil, nil
 			}
 			for _, it := range body.Items {
 				seen[it.ID] = true
@@ -80,18 +99,19 @@ func watchedIn(base, key string) map[string]bool {
 			}
 		}
 	}
-	q := url.Values{"Recursive": {"true"}, "IncludeItemTypes": {"Movie,Series"}, "Fields": {"Path"}, "EnableImages": {"false"}}
+	q := url.Values{"Recursive": {"true"}, "IncludeItemTypes": {"Movie,Series"}, "Fields": {"Path,Genres"}, "EnableImages": {"false"}}
 	var body jellyItems
 	if get(base+"/Items?"+q.Encode(), key, 32<<20, &body) != nil {
-		return nil
+		return nil, nil
 	}
-	by := map[string]bool{}
+	by, about := map[string]bool{}, map[string]jellyAbout{}
 	for _, it := range body.Items {
 		if name := folderOf(it.Path, it.Type); name != "" {
 			by[name] = by[name] || seen[it.ID] // two cuts in one folder: either watched is the film watched
+			about[name] = jellyAbout{minutes: int(it.Ticks / 600_000_000), genres: it.Genres, rating: it.Rating}
 		}
 	}
-	return by
+	return by, about
 }
 
 // folderOf is the name (lower case) of the folder a film's or show's Jellyfin Path is: a film's Path is its video, a

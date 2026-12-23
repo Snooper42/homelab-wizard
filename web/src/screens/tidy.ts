@@ -134,6 +134,7 @@ function draw() {
       items: (kind, query, sortBy, offset, limit, only) => Promise.resolve(go().TidyItems(kind, query, sortBy, offset, limit, only || '')),
       // None from a computer whose app is older than this.
       newest: () => Promise.resolve(go().TidyNewest()).then((a) => a || [], () => []),
+      tonight: (minutes, mood, shown) => Promise.resolve(go().TidyTonight(minutes, mood, shown)).catch(() => null),
       artwork: (kind) => Promise.resolve(go().TidyArtwork(kind)).then((a) => a || [], () => []),
       // Fetches ffmpeg; once it's in, the job that wanted it runs again.
       install: async (after) => {
