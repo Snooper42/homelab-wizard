@@ -1,6 +1,6 @@
 // Package export writes the household's data in open formats into one
 // folder, to keep or to take to another service: every database's tables
-// as CSV, Paperless's own export (documents with their tags), Immich's
+// as CSV (without what lets someone in, secrets.go), Paperless's own export (documents with their tags), Immich's
 // albums as CSV beside the original photos, and the encrypted password
 // vault exports. Nothing in it needs the homelab to read.
 package export
@@ -65,13 +65,18 @@ func PostgresTables(ctx context.Context, ex Execer, container, dir string) (int,
 			if len(f) != 3 {
 				continue
 			}
+			if lockTable(f[1]) {
+				continue
+			}
 			name := f[1]
 			if f[0] != "public" {
 				name = f[0] + "." + f[1]
 			}
 			path := filepath.Join(dir, fileName(db), fileName(name)+".csv")
 			if err := toFile(path, func(w io.Writer) error {
-				return psql(ctx, ex, w, container, db, `\copy (select * from `+f[2]+`) to stdout with (format csv, header)`)
+				return scrubbed(w, func(w io.Writer) error {
+					return psql(ctx, ex, w, container, db, `\copy (select * from `+f[2]+`) to stdout with (format csv, header)`)
+				})
 			}); err != nil {
 				return n, fmt.Errorf("%s: %s.%s: %w", container, db, name, err)
 			}
@@ -143,12 +148,11 @@ func untar(r io.Reader, dir, suffix string) (int, error) {
 			return n, err
 		}
 		name := filepath.Base(h.Name)
-		if h.Typeflag != tar.TypeReg || !strings.HasSuffix(name, suffix) {
+		if h.Typeflag != tar.TypeReg || !strings.HasSuffix(name, suffix) || lockTable(strings.TrimSuffix(name, suffix)) {
 			continue
 		}
 		if err := toFile(filepath.Join(dir, fileName(strings.TrimSuffix(name, suffix))+suffix), func(w io.Writer) error {
-			_, err := io.Copy(w, tr) // #nosec G110 -- the CSVs come from the app's own database on this machine
-			return err
+			return scrub(w, tr)
 		}); err != nil {
 			return n, err
 		}
