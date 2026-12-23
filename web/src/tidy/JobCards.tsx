@@ -193,7 +193,7 @@ export function carryOn(s: { kind: string; action: string; flags?: string[] | nu
 /** A films', TV's, or audiobooks' job stopped for want of ffmpeg, where the app can fetch it: Install, then the job again. */
 export function installFix(job: TidyJob, d: library.TidyUp | null | undefined, act: TidyActions) {
   const ff = d?.checks.find((c) => c.id === 'ffmpeg' && !c.ok && c.install);
-  if (!job.ended || job.ended.ok || !ff || !['movies', 'tv', 'audiobooks'].includes(job.kind)) return undefined;
+  if (!job.ended || job.ended.ok || !ff || !(['movies', 'tv', 'audiobooks'].includes(job.kind) || `${job.kind} ${job.action}` === 'music explicit')) return undefined;
   return { label: 'Install ffmpeg', run: () => act.install({ kind: job.kind, action: job.action }) };
 }
 

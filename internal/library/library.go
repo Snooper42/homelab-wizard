@@ -101,6 +101,9 @@ type TidyLibrary struct {
 	// ComicVineKey: comics only, whether Settings has a Comic Vine key
 	// (COMICVINE_API_KEY), never the key; without one, Check asks for it.
 	ComicVineKey bool `json:"comicVineKey,omitempty"`
+	// Soulseek: music only, whether slskd is set up (its key and a Soulseek
+	// sign-in in Settings), so clean albums can be swapped for explicit ones.
+	Soulseek bool `json:"soulseek,omitempty"`
 	// NotSetUp: never had a folder or a run, and its drive is there (a
 	// library that is away is never this; see notSetUp).
 	NotSetUp bool `json:"notSetUp,omitempty"`
@@ -180,8 +183,10 @@ func Read(ctx context.Context, root string) (TidyUp, error) {
 		lib.Shrinking = engineShrinking(home, kind, time.Now())
 		lib.Size = sizes[kind].Bytes
 		if kind == "comics" {
-			v := strings.TrimSpace(env["COMICVINE_API_KEY"])
-			lib.ComicVineKey = v != "" && !strings.HasPrefix(v, "__")
+			lib.ComicVineKey = isSet(env["COMICVINE_API_KEY"])
+		}
+		if kind == "music" {
+			lib.Soulseek = isSet(env["SLSKD_API_KEY"]) && isSet(env["SOULSEEK_USER"])
 		}
 		if lib.Found && kind == "books" && !media.IsCalibreLibrary(lib.Folder) {
 			lib.NoCalibre, lib.Loose = true, media.LooseBooks(lib.Folder)
@@ -318,6 +323,12 @@ func driveName(p, user string) string {
 		}
 	}
 	return ""
+}
+
+// isSet is whether a setting from .env has a value of its own, not the example's __REPLACE_ME__.
+func isSet(v string) bool {
+	v = strings.TrimSpace(v)
+	return v != "" && !strings.HasPrefix(v, "__")
 }
 
 func offSetting(v string) bool {

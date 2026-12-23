@@ -46,7 +46,9 @@ var actions = map[string]map[string]Action{
 		"playlists":         {Script: "music_tidy.py", Lock: true},
 		"lyrics":            {Script: "music_tidy.py", Lock: true, Power: true},
 		"genre-counts":      {Script: "music_tidy.py"},
-		"file":              {Script: "music_tidy.py", Lock: true},
+		// The clean albums; with --apply, swapped for explicit ones from Soulseek.
+		"explicit": {Script: "music_tidy.py", Lock: true},
+		"file":     {Script: "music_tidy.py", Lock: true},
 	},
 	"books": {
 		// books_run.py starts books_organizer.py (from outside, changed only on purpose)

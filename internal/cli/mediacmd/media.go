@@ -23,7 +23,8 @@ const mediaUsage = `homelab media: Library, your music, books, films, TV, and au
                                            checked build in ~/.homelab-media/bin): no Terminal
   homelab media <library> <action> [...]   run an engine; library is music, books, movies, tv, or audiobooks
       music       scan, run, finalize, verify, free-space, navidrome-cleanup, playlists,
-                  lyrics [--check], genres [--apply], genre-counts, undo, delete-backup,
+                  lyrics [--check], genres [--apply], genre-counts, explicit [--apply]
+                  (clean albums swapped for explicit ones from Soulseek), undo, delete-backup,
                   file <paths>, status
       books       review [--skip 12,34], apply, undo, genre-counts, status,
                   build [--yes] (a Calibre library from a folder of books with none)

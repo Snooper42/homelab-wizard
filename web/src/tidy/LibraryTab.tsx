@@ -9,6 +9,7 @@ import { MusicPage } from './Music';
 import { type Todo, todosFor, toolFor, toolsRow } from './todos';
 import { hostOnlyJob } from '../mirror';
 import { genreAsk, genresOf } from './widgets';
+import { explicitRow } from './explicit';
 import { VideoPage } from './Video';
 import { BooksPage } from './Books';
 import { ShelfPage } from './Shelf';
@@ -24,6 +25,7 @@ export function LibraryTab({ kind, d, job, act, review, reviewError, reloadRevie
     if (!genres || n(genres.result?.to_fix) > 0) extra.push({ kind: 'music', title: n(genres?.result?.to_fix) ? `${count(n(genres!.result!.to_fix), 'song')} outside your 14 genres` : 'Fold every song into one of your 14 genres', sub: '', hint: 'Looks first: you see the list before anything changes', go: { label: 'Check genres', run: () => act.run('music', 'genres'), quiet: true } });
     if ((l.stage === 'swapped' || l.stage === 'verified' || l.stage === 'freed') && !last(l, 'navidrome-cleanup')?.ok) extra.push({ kind: 'music', title: 'Tidy Navidrome after the swap', sub: '', hint: 'A full scan, and the old paths it still lists removed', go: { label: 'Tidy Navidrome', run: () => act.run('music', 'navidrome-cleanup'), quiet: true } });
     if (!last(l, 'playlists')?.ok) extra.push({ kind: 'music', title: 'A smart playlist for each genre', sub: '', hint: 'Navidrome fills them by itself as music is added', go: { label: 'Make playlists', onHost: hostOnlyJob('music', 'playlists'), run: () => act.run('music', 'playlists'), quiet: true } });
+    if (l.soulseek) extra.push(explicitRow(l, act, d.trash));
     // Lyrics always have a row here once checked: when, and Check again; what the check counted is behind ⓘ (the rows
     // above already say what to add or tidy). Before, a check that found nothing to tidy or add left no lyrics option anywhere.
     const lr = last(l, 'lyrics'), ly = lr?.result;

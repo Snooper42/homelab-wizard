@@ -139,6 +139,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ID | Title | Severity | Status |
 |---|---|---|---|
 | ISSUE-0300 | Best versions: requests, the library's links and dropped links, not yet run on the real homelab | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0302 | Clean albums swapped for explicit ones, not yet run from the app on the real library | Medium | MERGED |
 | ISSUE-0301 | A requested film came back as its trailer | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0215 | Free software in Home › Subscriptions, not yet seen with the owner's own programs | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0216 | A book from Downloads added by Calibre-Web, not yet seen with the real one | Medium | MERGED |
@@ -184,6 +185,19 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0203 | A bank read through Plaid not yet seen on the real Mac with real Plaid keys | Medium | READY FOR MAC VERIFICATION |
 
 ---
+
+## ISSUE-0302: Clean albums swapped for explicit ones, not yet run from the app on the real library
+
+Library › Music lists the albums named as the clean version, and swaps them for explicit ones from Soulseek. Proved with real MP3 and M4A files and a stand-in for slskd, not yet with the real slskd and library.
+
+**On the Mac**, with slskd running and signed in:
+
+1. Library › Music › *To do* › *Clean albums* › **Check**. It says how many; nothing changes.
+2. **Swap…** lists them. **Swap** again starts it; it can take up to two hours, and **Stop** keeps what is done.
+3. *Recently done* says *Clean albums swapped*. Play a swapped album: the words are there, and its name, order and cover are as before.
+4. **Undo** on that line puts the clean songs back (only if you want to try it: the next swap downloads them again).
+
+Receipt: `ISSUE-0302: ___ clean, ___ swapped, plays explicit yes/no, names and cover right yes/no`
 
 ## ISSUE-0300: Best versions: requests, the library's links and dropped links, not yet run on the real homelab
 
