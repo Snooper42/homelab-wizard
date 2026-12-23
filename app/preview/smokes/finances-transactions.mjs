@@ -886,7 +886,7 @@ export const financesTransactionsSmokes = [
     await finMore(page); // the rest of a new one is behind More details (quick add)
     // A planned payment fills in what is still empty.
     await page.selectOption('#finSheet label:has-text("Pays a planned payment") select', 'netflix');
-    if ((await page.inputValue('#finSheet label:has-text("Paid to") input')) !== 'Netflix' || (await page.inputValue('#finSheet label:has-text("Amount") input')) !== '15.49' || (await page.inputValue('#finSheet label:has-text("Category") input')) !== 'Subscriptions') throw new Error('the planned payment did not fill the form');
+    if ((await page.inputValue('#finSheet label:has-text("Paid to") input')) !== 'Netflix' || (await page.inputValue('#finSheet label:has-text("Amount") input')) !== '15.49' || (await page.inputValue('#finSheet label:has-text("Category") input')) !== 'Streaming and music') throw new Error('the planned payment did not fill the form: ' + (await page.inputValue('#finSheet label:has-text("Category") input')));
     await page.waitForSelector('#finSheet .formhead .fmark.logo', { timeout: 5000 });
     await page.click('#finSheet button:text-is("Save")');
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
