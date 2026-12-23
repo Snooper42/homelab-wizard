@@ -192,6 +192,31 @@ func (a *agentRun) runIn(ctx context.Context, name string, args ...string) error
 	return c.Run()
 }
 
+// watchAfter is how long a night's job may run before the watchdog runs beside
+// it: past what one takes, so one held by a Docker that stopped answering
+// halfway doesn't keep that from being said. The job itself is left to end:
+// stopped halfway, it could leave an app stopped.
+var watchAfter = 2 * time.Hour
+
+// runWatched is run for a night's job, which the timetable waits for.
+func (a *agentRun) runWatched(name string, args ...string) {
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		_ = a.run(name, args...)
+	}()
+	for wait := watchAfter; ; wait = min(WatchdogEvery, watchAfter) {
+		select {
+		case <-done:
+			return
+		case <-time.After(wait):
+			now := time.Now()
+			a.lastTick = now // held up here, not asleep
+			a.watch(now)
+		}
+	}
+}
+
 // always runs an always-on part: it comes back a minute after failing; one
 // that exits cleanly was switched off in .env, and is looked at again later.
 func (a *agentRun) always(name string, args ...string) {
@@ -365,7 +390,7 @@ func (a *agentRun) nightly(now time.Time) {
 			return // the updates wait too: the copy of the data comes first
 		}
 		h.nightlyJob("backup", now)
-		_ = a.run("backup", "backup", "--apply")
+		a.runWatched("backup", "backup", "--apply")
 		if a.ctx.Err() != nil {
 			return
 		}
@@ -379,7 +404,7 @@ func (a *agentRun) nightly(now time.Time) {
 				return
 			}
 			h.nightlyJob("update", now)
-			_ = a.run("update", "update", "--all", "--nightly", "--apply")
+			a.runWatched("update", "update", "--all", "--nightly", "--apply")
 			if a.ctx.Err() != nil {
 				return
 			}

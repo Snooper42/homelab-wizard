@@ -59,7 +59,7 @@ These monitors check that each app answers on the Docker network. They do not pr
 
 `./homelab watchdog` runs every 15 minutes (a part of the background agent; [Automation](<Automation.md#scheduled-jobs>)) and checks:
 
-- that the container runtime (OrbStack on a Mac) is running and answers. One that is open but gives no answer within a minute counts as down, so nothing waits on it. Down on two runs in a row, it alerts as a serious one, unless `homelab quit` stopped it;
+- that the container runtime (OrbStack on a Mac) is running and answers. One that is open but gives no answer within a minute counts as down, so nothing waits on it, and a nightly job it holds for over two hours has the watchdog run beside it. Down on two runs in a row, it alerts as a serious one, unless `homelab quit` stopped it;
 - every app the homelab runs: a container that is unhealthy or keeps restarting (Docker counts one waiting to be restarted as running, so this is checked apart), a baseline app that is not running, and, for apps without a health check, whether the web page answers on this Mac. Optional apps that are stopped and the tunnel before it has a token are left alone;
 - *with a domain*, every public hostname, resolved through public DNS (Cloudflare 1.1.1.1), so the request takes the same path as a visitor's;
 - each running app's newest database dump, which fails when it is over 26 hours old (backups that quietly stopped);

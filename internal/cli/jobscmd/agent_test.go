@@ -314,3 +314,34 @@ func TestAgentStopsAWatchdogThatHangs(t *testing.T) {
 		t.Error("the agent ended with it")
 	}
 }
+
+// A night's job held for hours is left to end, with the watchdog running beside it; one that ends in time runs alone.
+func TestAgentWatchesBesideALongNight(t *testing.T) {
+	a, ran := newAgent(t)
+	a.runWatched("backup", "backup", "--apply")
+	wantCalls(t, "a quick backup", ran(), "backup_--apply")
+	saved := watchAfter
+	watchAfter = time.Second
+	t.Cleanup(func() { watchAfter = saved })
+	ctx, stop := context.WithCancel(context.Background())
+	defer stop()
+	a.ctx = ctx
+	t.Setenv(agentCalls+"_SLOW", "backup")
+	over := make(chan struct{})
+	go func() { defer close(over); a.runWatched("backup", "backup", "--apply") }()
+	deadline := time.Now().Add(30 * time.Second)
+	for time.Now().Before(deadline) {
+		if data, _ := os.ReadFile(os.Getenv(agentCalls)); strings.Contains(string(data), "watchdog") {
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	select {
+	case <-over:
+		t.Error("the backup was not left to end")
+	default:
+	}
+	stop()
+	<-over
+	wantCalls(t, "a held backup", ran(), "backup_--apply", "watchdog_--quiet")
+}
