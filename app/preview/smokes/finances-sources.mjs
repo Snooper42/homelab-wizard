@@ -210,6 +210,11 @@ export const financesSourcesSmokes = [
     await page.click('.fx-banksync button:text-is("Set up")');
     await page.waitForSelector('#finSheet:not([hidden]) h2:text-is("Connect your bank")', { timeout: 5000 });
   } },
+  { name: 'Finances: Bank Sync connected with no account matched asks for them, never Set up', screen: 'finances', mock: { bankOn: true, bankQuick: { on: false, unmatched: true } }, run: async (page) => {
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    await page.waitForSelector('.fx-banksync:has-text("Pick the accounts to bring in") button:text-is("Finish")', { timeout: 5000 });
+    if (await page.locator('.fx-banksync button:text-is("Set up")').count()) throw new Error('a connected bank is still to set up');
+  } },
   { name: 'The phone: Bank Sync says where it is set up', screen: 'finances', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
     await finTab(page, 'Accounts', { timeout: 5000 });
     await page.waitForSelector('.fx-banksync:has-text("Set up in the Mac app, on Accounts")', { timeout: 5000 });

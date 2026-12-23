@@ -499,6 +499,7 @@ declare namespace banksync {
     added: number;
     pending: number;
     again: boolean;
+    unmatched?: boolean;
   }
 }
 

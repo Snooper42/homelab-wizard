@@ -42,6 +42,13 @@ func TestSyncNow(t *testing.T) {
 	if q, err := SyncNow(ctx, t.TempDir(), Banks{}, noon, false); err != nil || q.On {
 		t.Errorf("no bank: %+v %v", q, err)
 	}
+	// Connected, with none of its accounts matched to the plan's: not on, and said, so its setup is finished.
+	if q, err := SyncNow(ctx, t.TempDir(), banks, noon, false); err != nil || q.On || !q.Unmatched {
+		t.Errorf("connected, none matched: %+v %v", q, err)
+	}
+	if q, _ := SyncNow(ctx, t.TempDir(), Banks{}, noon, false); q.Unmatched {
+		t.Errorf("no bank, accounts to match: %+v", q)
+	}
 	if _, err := SyncNow(ctx, t.TempDir(), Banks{}, noon, true); !errors.Is(err, ErrNotSet) {
 		t.Errorf("no bank, read: %v", err)
 	}

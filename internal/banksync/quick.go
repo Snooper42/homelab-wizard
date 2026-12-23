@@ -17,6 +17,9 @@ type Quick struct {
 	Pending int    `json:"pending"`
 	// Again: a bank wants the household, at the computer.
 	Again bool `json:"again"`
+	// Unmatched: a bank is connected, and none of its accounts is one of
+	// the plan's yet, so nothing is read.
+	Unmatched bool `json:"unmatched,omitempty"`
 }
 
 // SyncNow is the daily read, now (read), or only how it stands. A bank that
@@ -26,7 +29,8 @@ func SyncNow(ctx context.Context, root string, banks Banks, now time.Time, read 
 	if err != nil {
 		return Quick{}, err
 	}
-	q := Quick{On: banks.On() && matched(p) && !finance.HasSealed(root)}
+	open := banks.On() && !finance.HasSealed(root)
+	q := Quick{On: open && matched(p), Unmatched: open && !matched(p)}
 	if !q.On {
 		if read {
 			return q, ErrNotSet
