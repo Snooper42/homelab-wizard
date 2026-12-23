@@ -9,6 +9,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/domain"
+	"github.com/Snooper42/homelab-wizard/internal/people"
 )
 
 // QR is an app's address as a QR code (an SVG data: URL), for opening it
@@ -50,6 +51,42 @@ func (a *App) PairPhone(name string, canChange bool, finances string) (PhonePair
 	if err != nil {
 		return PhonePairing{}, err
 	}
+	return a.pairing(code)
+}
+
+// PairPerson makes a one-time code for a household member's phone: it is
+// theirs from the moment they scan it, with their own apps and their own
+// Finances, and never shows the homelab itself.
+func (a *App) PairPerson(username string) (PhonePairing, error) {
+	who, err := people.Member(a.root, username)
+	if err != nil {
+		return PhonePairing{}, err
+	}
+	code, err := companion.NewStore(companion.StorePath(a.root)).NewPersonPairing(who.Username, who.Name)
+	if err != nil {
+		return PhonePairing{}, err
+	}
+	return a.pairing(code)
+}
+
+// SetPhonePerson gives a phone to a household member, or back to you with
+// "". Theirs shows only their own apps and their own Finances.
+func (a *App) SetPhonePerson(id, username string) ([]companion.Phone, error) {
+	store := companion.NewStore(companion.StorePath(a.root))
+	name := ""
+	if username != "" {
+		who, err := people.Member(a.root, username)
+		if err != nil {
+			return store.Phones(), err
+		}
+		name = who.Name
+	}
+	_, err := store.SetPerson(id, username, name)
+	return store.Phones(), err
+}
+
+func (a *App) pairing(code string) (PhonePairing, error) {
+	var err error
 	env := core.Env(a.root)
 	lan, _ := domain.LANAddress()
 	p := PhonePairing{Code: code, Links: companion.Links(env, lan, code), Off: strings.EqualFold(env["PHONE_COMPANION"], "false")}

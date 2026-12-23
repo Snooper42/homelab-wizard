@@ -29,6 +29,13 @@ async function withPush(page, o) {
   await settingsPage(page, 'Alerts');
 }
 
+const withPocket = { ...status, apps: [...status.apps, { id: 'pocket-id', name: 'Pocket ID', state: 'running', health: 'healthy', url: 'http://localhost:1411' }] };
+const openPerson = async (page, name) => {
+  await page.click('#settingsNav .pagebtn[data-page="People"]', { timeout: 5000 });
+  await page.click(`#household .boxrow:has-text("${name}")`, { timeout: 5000 });
+  await page.waitForSelector('#personSheet', { timeout: 3000 });
+};
+
 export const settingsPeopleSmokes = [
   // The owner, Dec 3: Settings › Phones lists a MacBook, an iPhone, a PC and a wall screen: it is Devices. Its words
   // with it; Pair a phone and Pair a wall screen stay. No Phones page is left.
@@ -36,7 +43,7 @@ export const settingsPeopleSmokes = [
     await page.waitForSelector('#settings.active', { timeout: 8000 });
     if (await page.isVisible('#settingsPick select')) await page.selectOption('#settingsPick select', 'Devices');
     else await page.click('#settingsNav .pagebtn[data-page="Devices"]', { timeout: 5000 });
-    await page.locator('#phonesCard h2:has-text("Devices")').first().waitFor({ timeout: 5000 });
+    await page.locator('#phonesCard h2:has-text("Paired")').first().waitFor({ timeout: 5000 });
     for (const b of ['#pairPhone:text-is("Pair a phone")', '#pairWall:text-is("Pair a wall screen")']) if (!(await page.locator(b).count())) throw new Error('missing ' + b);
     if (await page.locator('#settingsNav .pagebtn[data-page="Phones"], #settingsPick option[value="Phones"]').count()) throw new Error('a Phones page is still listed');
     if (/\bPhones\b/.test(await page.textContent('#settingsNav').catch(() => '') || '')) throw new Error('the list still says Phones');
@@ -352,47 +359,96 @@ export const settingsPeopleSmokes = [
   } },
   { name: 'Add a person needs Pocket ID', screen: 'settings', run: async (page) => {
     await page.click('#settingsNav .pagebtn[data-page="People"]', { timeout: 5000 }); 
-    await page.waitForSelector('#peopleCard button:has-text("Set up the household’s sign-in")', { timeout: 5000 });
+    await page.waitForSelector('#peopleCard .setbox:has-text("One sign-in for everyone") button:text-is("Set up")', { timeout: 5000 });
   } },
-  { name: 'Add a person', screen: 'settings', mock: { status: { ...status, apps: [...status.apps, { id: 'pocket-id', name: 'Pocket ID', state: 'running', health: 'healthy', url: 'http://localhost:1411' }] } }, run: async (page) => {
-    await page.click('#settingsNav .pagebtn[data-page="People"]', { timeout: 5000 }); 
+  { name: 'Add a person', screen: 'settings', mock: { status: withPocket }, run: async (page) => {
+    await page.click('#settingsNav .pagebtn[data-page="People"]', { timeout: 5000 });
     await page.fill('#personName', 'Anna Smith', { timeout: 5000 });
     await page.fill('#personEmail', 'anna@example.com');
+    if ((await page.inputValue('#personApps')) !== 'all') throw new Error('All the apps is not the first choice');
+    await page.selectOption('#personApps', 'some');
     await page.click('#peopleCard label.check:has-text("Vikunja") input');
     await page.click('#addPerson');
-    await page.waitForSelector('#peopleCard li:has-text("Anna Smith")', { timeout: 5000 });
+    // Their sheet opens by itself, with how to get them started first; the welcome page only when asked for.
+    const sheet = page.locator('#personSheet');
+    await sheet.waitFor({ timeout: 5000 });
     const [act] = await page.evaluate(() => window.__MOCK.personActions);
     if (act.join('|') !== 'add|Anna Smith|anna@example.com|vikunja') throw new Error(`asked ${act}`);
-    // Usability task 7, item 13: said on the screen, with ways to hand over the welcome page, not opened by itself.
-    const note = page.locator('#personAdded');
-    await note.waitFor({ timeout: 5000 });
-    if (!/Anna Smith is added/.test(await note.textContent())) throw new Error(`the note: ${await note.textContent()}`);
     if (await page.evaluate(() => window.__MOCK.opened)) throw new Error('the welcome page opened by itself');
-    if (!/don't email it.*fridge sheet/s.test(await note.textContent())) throw new Error('the note does not say the welcome page is theirs alone, and what to send instead');
-    await note.locator('button:text-is("Show their sign-in to scan")').click();
+    if ((await sheet.locator('.persontop').innerText()).replace(/\s+/g, ' ').trim() !== 'A Anna Smith Added') throw new Error('its top: ' + await sheet.locator('.persontop').innerText());
+    if ((await sheet.locator('.boxhead').first().innerText()) !== 'Get Anna started') throw new Error('getting started is not first');
+    await sheet.locator('button:text-is("Show it")').click();
     await page.waitForFunction(() => window.__MOCK.opened === 'anna', null, { timeout: 3000 });
-    await note.locator('button:text-is("Open the fridge sheet")').click();
+    await sheet.locator('button:text-is("Open")').click();
     await page.waitForFunction(() => window.__MOCK.openedSheet === 'anna', null, { timeout: 3000 });
-    await note.locator('button:text-is("Done")').click();
-    await page.waitForSelector('#personAdded', { state: 'detached', timeout: 3000 });
+    // The code for their phone, in place of its row.
+    await page.click('#personPair');
+    await sheet.locator('.paircode img').waitFor({ timeout: 3000 });
+    if ((await page.evaluate(() => window.__MOCK.pairedPerson)) !== 'anna') throw new Error('the code is not hers');
+    if (await page.locator('#personPair, #personOnlyLooks').count()) throw new Error('Show the code stays beside the code, or it warns over https');
+    await sheet.locator('button:text-is("Done")').click();
+    await page.waitForSelector('#personSheet', { state: 'hidden', timeout: 3000 });
+    // Said once, in the sheet: not a note on the page, nor buttons in the row.
+    await page.waitForSelector('#household .boxrow:has-text("Anna Smith"):has-text("1 app"):has-text("No phone yet")', { timeout: 3000 });
+    if (await page.locator('#personAdded, .addednote, #household button button, #household button:text-is("Welcome page")').count()) throw new Error('the old note or buttons stayed on the page');
+  } },
+  // Someone's own sheet: which apps, what of your Finances, and Save only once something changed.
+  { name: 'Settings › People: their apps, what you share, and a new sign-in, in their sheet', screen: 'settings', mock: { status: withPocket, people: [{ username: 'anna', name: 'Anna Smith', apps: ['vikunja'], shares: ['bills'], lockFinances: true }], phones: [{ id: 'p9', name: 'Anna’s phone', person: 'anna', personName: 'Anna Smith', paired: '2026-11-01T10:00:00Z', lastSeen: '2026-11-13T10:00:00Z' }] }, run: async (page) => {
+    await openPerson(page, 'Anna Smith');
+    const sheet = page.locator('#personSheet');
+    if (await page.locator('#personSave, #personAdded').count()) throw new Error('Save, or Added, before anything changed');
+    if (!/Anna’s phone/.test(await sheet.locator('.setgroup').first().innerText())) throw new Error('her phone is not listed');
+    if ((await page.locator('#personPair').innerText()) !== 'Add another') throw new Error('not Add another with a phone paired');
+    if ((await page.locator('#personFinances').innerText()) !== 'Not set up yet') throw new Error('her Finances: ' + await page.locator('#personFinances').innerText());
+    await page.selectOption('#personUses', 'all');
+    await page.click('#share-budgets');
+    await page.click('#personSave');
+    await page.waitForFunction(() => window.__MOCK.personActions?.length === 2, null, { timeout: 3000 });
+    const did = await page.evaluate(() => window.__MOCK.personActions.map((a) => [a[0], a[1], (a[3] || []).join('+')].join(' ')));
+    if (did.join('|') !== 'apps anna |share anna bills+budgets') throw new Error('asked ' + did.join('|'));
+    await page.waitForSelector('#personSave', { state: 'detached', timeout: 3000 });
+    await sheet.locator('.boxrow:has-text("New sign-in link") button').click();
+    await page.waitForFunction(() => window.__MOCK.opened === 'anna', null, { timeout: 3000 });
+    // Remove asks once more, then closes the sheet and takes the row away.
+    await page.click('#personRemove');
+    if ((await page.evaluate(() => window.__MOCK.personActions.length)) !== 3) throw new Error('Remove did not ask first');
+    await page.click('#personRemove');
+    await page.waitForSelector('#personSheet', { state: 'hidden', timeout: 3000 });
+    await page.waitForSelector('#household', { state: 'detached', timeout: 3000 });
+  } },
+  // Over plain Wi-Fi their phone gets neither Finances nor the Library: said under the code.
+  { name: 'Settings › People: their code over the home Wi-Fi only says what it lacks', screen: 'settings', mock: { status: withPocket, people: [{ username: 'anna', name: 'Anna Smith' }], pairLinks: ['http://192.168.1.10:8099/#pair=K7QX4MRA'] }, run: async (page) => {
+    await openPerson(page, 'Anna Smith');
+    await page.click('#personPair');
+    await page.waitForSelector('#personOnlyLooks', { timeout: 3000 });
+  } },
+  // Devices says whose a phone is, and gives it to someone or back to you.
+  { name: 'Settings › Devices: a phone given to someone, and back', screen: 'settings', mock: { status: withPocket, people: [{ username: 'anna', name: 'Anna Smith' }] }, run: async (page) => {
+    await page.click('#settingsNav .pagebtn[data-page="Devices"]', { timeout: 5000 });
+    const pick = page.locator('#phonesCard li:has-text("Kitchen iPad") select').first();
+    await pick.selectOption({ label: 'Anna’s own' });
+    await page.waitForFunction(async () => (await window.go.main.App.Phones()).some((p) => p.name === 'Kitchen iPad' && p.person === 'anna'), null, { timeout: 3000 });
+    await pick.selectOption('look');
+    await page.waitForFunction(async () => (await window.go.main.App.Phones()).some((p) => p.name === 'Kitchen iPad' && !p.person), null, { timeout: 3000 });
   } },
   // Usability task 7, item 14: at 320px with big text (1.25×, as the tester's picture), a person's row keeps their
   // name in words and its buttons wrap under it, none past the card's right edge.
   { name: 'Settings › People at 320px with big text: names in words, buttons inside the card', screen: 'settings', mock: { status: { ...status, apps: [...status.apps, { id: 'pocket-id', name: 'Pocket ID', state: 'running', health: 'healthy', url: 'http://localhost:1411' }] }, people: [{ username: 'anna', name: 'Anna Smith', email: 'anna.smith@example.com' }] }, run: async (page) => {
     await page.click('#settingsNav .pagebtn[data-page="People"]', { timeout: 5000 });
-    await page.waitForSelector('#peopleCard li:has-text("Anna Smith")', { timeout: 5000 });
+    await page.waitForSelector('#household .boxrow:has-text("Anna Smith")', { timeout: 5000 });
     await page.setViewportSize({ width: 320, height: 640 });
     await page.evaluate(() => document.documentElement.style.setProperty('--zoom', '1.25'));
     await page.waitForTimeout(200);
     const bad = await page.$eval('#peopleCard', (card) => {
       const edge = card.getBoundingClientRect().right + 1, out = [];
-      for (const el of card.querySelectorAll('li strong, li button')) {
+      for (const el of card.querySelectorAll('.boxname, .boxend, button, input, select')) {
         const r = el.getBoundingClientRect();
-        if (r.right > edge) out.push(`${el.textContent} past the edge`);
+        if (r.right > edge) out.push(`${el.id || el.className || el.textContent} ${Math.round(r.right - edge)}px past the edge`);
       }
-      const name = card.querySelector('li strong');
+      const name = card.querySelector('#household .boxname');
       const line = parseFloat(getComputedStyle(name).lineHeight) || parseFloat(getComputedStyle(name).fontSize) * 1.3;
-      if (name.getBoundingClientRect().height > line * 2.2) out.push(`the name on ${Math.round(name.getBoundingClientRect().height / line)} lines`);
+      const words = document.createRange(); words.selectNode(name.firstChild);
+      if (words.getBoundingClientRect().height > line * 2.2) out.push(`the name on ${Math.round(words.getBoundingClientRect().height / line)} lines`);
       return out;
     });
     if (bad.length) throw new Error(bad.join('; '));
@@ -407,28 +463,25 @@ export const settingsPeopleSmokes = [
   } },
   // Usability task 7, item 16: People in plain words: no "passkey", no bare "Pocket ID", the films and music
   // password named on its button, and All the apps a choice of its own beside Only these.
-  { name: 'Settings › People in plain words, All the apps a choice of its own', screen: 'settings', mock: { status: { ...status, apps: [...status.apps, { id: 'pocket-id', name: 'Pocket ID', state: 'running', health: 'healthy', url: 'http://localhost:1411' }] }, people: [{ username: 'anna', name: 'Anna Smith' }] }, run: async (page) => {
-    await page.click('#settingsNav .pagebtn[data-page="People"]', { timeout: 5000 });
-    await page.waitForSelector('#peopleCard li:has-text("Anna Smith")', { timeout: 5000 });
+  { name: 'Settings › People in plain words', screen: 'settings', mock: { status: withPocket, people: [{ username: 'anna', name: 'Anna Smith' }] }, run: async (page) => {
+    await openPerson(page, 'Anna Smith');
     const text = await page.$eval('#peopleCard', (c) => c.innerText);
-    if (/passkey|Infuse|Reset password|none ticked/i.test(text)) throw new Error(`words: ${text.match(/passkey|Infuse|Reset password|none ticked/i)[0]}`);
-    if (/Pocket ID/.test(text.replace(/the Pocket ID app|\(Pocket ID\)/g, ''))) throw new Error('Pocket ID named without saying what it is');
-    if (!(await page.locator('#peopleCard li button:text-is("New music and films password")').count())) throw new Error('the password is not named on its button');
-    await page.click('#peopleCard details.addperson > summary');
-    if (!(await page.isChecked('#personAllApps'))) throw new Error('All the apps is not the first choice');
-    await page.click('#peopleCard label.check:has-text("Vikunja") input');
-    if (!(await page.isChecked('#personOnlyApps'))) throw new Error('ticking an app did not pick Only these');
-    await page.check('#personAllApps');
-    if (await page.isChecked('#peopleCard label.check:has-text("Vikunja") input')) throw new Error('All the apps left an app ticked');
+    if (/passkey|Infuse|Reset password|none ticked|username/i.test(text)) throw new Error(`words: ${text.match(/passkey|Infuse|Reset password|none ticked|username/i)[0]}`);
+    if (/Pocket ID/.test(text)) throw new Error('Pocket ID named without saying what it is');
+    if (!/New music and films password/.test(text)) throw new Error('the password is not named');
+    if (await page.locator('#peopleCard .helptip, #peopleCard [title]').evaluateAll((l) => l.some((e) => /passkey|Pocket ID/i.test(e.title || '')))) throw new Error('jargon on hover');
   } },
-  // A member who keeps her Finances private (private-finances.md 3.3): her row says so and when she last saved,
+  // A member who keeps their Finances locked (private-finances.md 3.3): their sheet says so and when they last saved,
   // and nothing more; Remove's title says the owner can delete them but never open them.
-  { name: 'Settings › People: a member’s private Finances, the fact only', screen: 'settings', mock: { status: { ...status, apps: [...status.apps, { id: 'pocket-id', name: 'Pocket ID', state: 'running', health: 'healthy', url: 'http://localhost:1411' }] }, people: [{ username: 'anna', name: 'Anna Smith' }, { username: 'sam', name: 'Sam Smith' }], privateFinances: { anna: '2026-11-13T15:04:00-05:00' } }, run: async (page) => {
-    await page.click('#settingsNav .pagebtn[data-page="People"]', { timeout: 5000 });
-    const anna = page.locator('#peopleCard li:has-text("Anna Smith")');
-    await anna.locator(':text("Keeps their Finances private (last saved Nov 13)")').waitFor({ timeout: 5000 });
-    if (await page.locator('#peopleCard li:has-text("Sam Smith"):has-text("private")').count()) throw new Error('Sam’s row says private');
-    if (!/delete .*never open/.test(await anna.locator('button:has-text("Remove")').getAttribute('title'))) throw new Error('Remove doesn’t say their Finances can be deleted but never opened');
+  { name: 'Settings › People: a member’s private Finances, the fact only', screen: 'settings', mock: { status: withPocket, people: [{ username: 'anna', name: 'Anna Smith' }, { username: 'sam', name: 'Sam Smith' }], privateFinances: { anna: '2026-11-13T15:04:00-05:00' } }, run: async (page) => {
+    await openPerson(page, 'Anna Smith');
+    const row = page.locator('#personSheet .boxrow:has(#personFinances)');
+    if ((await page.innerText('#personFinances')) !== 'Locked' || !/Saved Nov 13/.test(await row.innerText())) throw new Error('her Finances: ' + await row.innerText());
+    if (!/delete .*never open/.test(await page.getAttribute('#personRemove', 'title'))) throw new Error('Remove doesn’t say their Finances can be deleted but never opened');
+    await page.click('#personSheet button:text-is("Done")');
+    await openPerson(page, 'Sam Smith');
+    if ((await page.innerText('#personFinances')) !== 'Not locked') throw new Error('Sam’s: ' + await page.innerText('#personFinances'));
+    if (/delete/.test(await page.getAttribute('#personRemove', 'title'))) throw new Error('Sam’s Remove speaks of locked Finances');
   } },
   // With no https link yet (no domain, no Tailscale), a phone pairs over the
   // home Wi-Fi and can only look, without Finances, whatever was picked:
@@ -479,7 +532,7 @@ export const settingsPeopleSmokes = [
     await page.selectOption('#phonesCard select[aria-label="What Kitchen iPad may do"]', 'change');
     await page.waitForFunction(() => document.querySelector('#phonesCard select[aria-label="What Kitchen iPad may do"]').value === 'change');
     await page.click('#phonesCard li:has-text("Kitchen iPad") button:has-text("Remove")');
-    await page.waitForSelector('#phonesCard .row:has-text("1 paired")');
+    await page.waitForSelector('#phonesCard .row:has-text("Paired"):has(> .muted:text-is("1"))');
     if (await page.isVisible('#phonesCard li:has-text("Kitchen iPad")')) throw new Error('the removed phone is still listed');
   } },
   // Usability task 6 (items 6 to 10): a phone and a wall screen pair as two choices, each with its own QR code

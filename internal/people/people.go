@@ -33,6 +33,9 @@ type Person struct {
 	// Shares are what of the household's money their phone shows them, to
 	// look at: bills, subscriptions, budgets (homelab person share).
 	Shares []string `json:"shares,omitempty"`
+	// LockFinances: their own Finances are locked from the start, so the
+	// computer never keeps them where whoever runs it could read them.
+	LockFinances bool `json:"lockFinances,omitempty"`
 }
 
 // Uses reports whether the person uses an app.

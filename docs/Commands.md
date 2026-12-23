@@ -177,6 +177,7 @@ Single sign-on with Pocket ID (needs a domain):
 ```bash
 ./homelab phone pair --name "My iPhone"   # a one-time code and the links to open on the phone (--can-change: it may make changes;
                                           #   --finances view|edit: it sees Finances, or changes them too)
+./homelab phone pair --person anna        # Anna's own phone: her apps, the Library to browse, and Finances only she can open
 ./homelab phone list                      # paired phones, what they may do, when last seen
 ./homelab phone allow <id>                # may start, stop, restart, and back up
 ./homelab phone read-only <id>

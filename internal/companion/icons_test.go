@@ -10,8 +10,10 @@ import (
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	"github.com/Snooper42/homelab-wizard/web"
 )
@@ -122,6 +124,42 @@ func TestTabIcon(t *testing.T) {
 		if _, _, _, a := img.At(48, 20).RGBA(); a != 0xffff {
 			t.Errorf("%s: no shield in it", path)
 		}
+	}
+}
+
+// Safari doesn't ask again for an icon it once found missing: the page's icons
+// have an address of their picture's own, which answers, and which a new
+// picture changes.
+func TestIconsHaveTheirPicturesAddress(t *testing.T) {
+	icons := regexp.MustCompile(`href="((?:favicon|icon-180)\.png\?v=[0-9a-f]{8})"`)
+	named := func(s *Server) []string {
+		rec := httptest.NewRecorder()
+		s.files(rec, httptest.NewRequest("GET", "/", nil))
+		out := []string{}
+		for _, m := range icons.FindAllStringSubmatch(rec.Body.String(), -1) {
+			out = append(out, m[1])
+		}
+		return out
+	}
+	s := &Server{Files: web.Files()}
+	now := named(s)
+	if len(now) != 2 {
+		t.Fatalf("the page's icons are %q, not the tab's and the Home Screen's", now)
+	}
+	for _, path := range now {
+		rec := httptest.NewRecorder()
+		s.files(rec, httptest.NewRequest("GET", "/"+path, nil))
+		if rec.Code != http.StatusOK || rec.Header().Get("Content-Type") != "image/png" {
+			t.Errorf("%s: %d, %s", path, rec.Code, rec.Header().Get("Content-Type"))
+		}
+	}
+	index, err := fs.ReadFile(web.Files(), "index.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	other := named(&Server{Files: fstest.MapFS{"index.html": {Data: index}, "favicon.png": {Data: []byte("another")}, "icon-180.png": {Data: []byte("picture")}}})
+	if len(other) != 2 || other[0] == now[0] || other[1] == now[1] {
+		t.Errorf("another picture has the same address: %q and %q", now, other)
 	}
 }
 

@@ -146,23 +146,28 @@ func count(n int, one, many string) string {
 	return fmt.Sprintf("%d %s", n, many)
 }
 
-// NextCheck is when the weekly check next runs: Sunday at CheckHour, in
-// the computer's time zone.
-func NextCheck(now time.Time) time.Time {
+// NextCheck is when the check next runs: at CheckHour in the computer's
+// time zone, on Sunday, or every day where homelab links best renews what
+// is gone (Checker.Renew): nobody then waits a week for a title to play.
+func NextCheck(now time.Time, daily bool) time.Time {
 	slot := time.Date(now.Year(), now.Month(), now.Day(), CheckHour, 0, 0, 0, now.Location())
-	for slot.Weekday() != time.Sunday || !slot.After(now) {
+	for !slot.After(now) || !daily && slot.Weekday() != time.Sunday {
 		slot = slot.AddDate(0, 0, 1)
 	}
 	return slot
 }
 
-// CheckHour is when on Sunday the check runs: 05:00, after the night's
+// CheckHour is when the check runs: 05:00, after the night's
 // backup (03:30) and updates (04:00), before the household plays.
 const CheckHour = 5
 
-// Due is whether the weekly check runs now: past this week's Sunday 05:00
-// and none since.
-func Due(now, last time.Time) bool {
-	slot := NextCheck(now).AddDate(0, 0, -7)
+// Due is whether the check runs now: past its last time, this week's
+// Sunday 05:00 or the day's, and none since.
+func Due(now, last time.Time, daily bool) bool {
+	days := 7
+	if daily {
+		days = 1
+	}
+	slot := NextCheck(now, daily).AddDate(0, 0, -days)
 	return !now.Before(slot) && last.Before(slot)
 }

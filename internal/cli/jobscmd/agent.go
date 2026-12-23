@@ -114,7 +114,7 @@ type agentRun struct {
 	// minutes, and the watchdog's next run should not wait for it.
 	verifying   atomic.Bool
 	verifyTried time.Time
-	// Decypharr's links, Sunday at 05:00 (internal/links), beside the
+	// Decypharr's links, at 05:00 on Sunday or each day (internal/links), beside the
 	// timetable too: TorBox's list can take a while to read.
 	checkingLinks atomic.Bool
 	// Decypharr's finished grabs, filed every few minutes (homelab links
@@ -452,11 +452,13 @@ func (a *agentRun) verify(now time.Time) {
 	}
 }
 
-// checkLinks runs homelab links check --apply once a week; with no
+// checkLinks runs homelab links check --apply once a week, or once a day
+// with the best versions on, which renew what TorBox dropped; with no
 // Decypharr in the homelab it says so and changes nothing. Like the night's
 // jobs, one that can't run yet or is cut short is still due.
 func (a *agentRun) checkLinks(now time.Time) {
-	if !links.Due(now, loadAgentState(a.state).LastLinks) || a.checkingLinks.Load() || !a.dockerAnswers("weekly links check") || !a.checkingLinks.CompareAndSwap(false, true) {
+	daily := wiring.LoadBest(wiring.BestPath(a.h.Root)).On
+	if !links.Due(now, loadAgentState(a.state).LastLinks, daily) || a.checkingLinks.Load() || !a.dockerAnswers("links check") || !a.checkingLinks.CompareAndSwap(false, true) {
 		return
 	}
 	a.wg.Add(1)

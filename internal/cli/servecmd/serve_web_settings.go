@@ -56,24 +56,9 @@ func (h *Cmd) webSettingsMethods() map[string]companion.Method {
 			if len(args) > 3 {
 				_ = json.Unmarshal(args[3], &apps)
 			}
-			if strings.HasPrefix(name, "-") || strings.HasPrefix(email, "-") {
-				return nil, nil, errors.New("a name or an address, not a flag")
-			}
-			cmd := []string{"person", action, name}
-			switch action {
-			case "add":
-				if email != "" {
-					cmd = append(cmd, "--email", email)
-				}
-				if len(apps) > 0 {
-					cmd = append(cmd, "--apps", strings.Join(apps, ","))
-				}
-			case "welcome", "remove", "password":
-			default:
-				return nil, nil, fmt.Errorf("unknown action %q", action)
-			}
-			if action != "welcome" {
-				cmd = append(cmd, "--apply")
+			cmd, err := people.Args(action, name, email, apps)
+			if err != nil {
+				return nil, nil, err
 			}
 			lines, err := h.runSelf(ctx, cmd...)
 			return nil, append([]string{"$ homelab " + strings.Join(cmd, " ")}, lines...), err
@@ -140,6 +125,20 @@ type webPairing struct {
 	Off    bool     `json:"off"`
 }
 
+func pairingFor(root, code string) (webPairing, error) {
+	env := core.Env(root)
+	lan, _ := domain.LANAddress()
+	p := webPairing{Code: code, Links: companion.Links(env, lan, code), Off: strings.EqualFold(env["PHONE_COMPANION"], "false")}
+	if len(p.Links) == 0 {
+		return p, nil
+	}
+	var err error
+	if p.QR, err = companion.QRDataURL(p.Links[0]); err == nil {
+		p.WallQR, err = companion.QRDataURL(p.Links[0] + "&kiosk")
+	}
+	return p, err
+}
+
 // webPhoneMethods are Phones, as on the computer. Taking the homelab off
 // the machine is not here, nor anything else that deletes the apps' data or
 // the backups (the owner, Nov 27, 2026): a phone left unlocked at home must
@@ -167,15 +166,43 @@ func (h *Cmd) webPhoneMethods() map[string]companion.Method {
 			if err != nil {
 				return nil, nil, err
 			}
-			env := core.Env(root)
-			lan, _ := domain.LANAddress()
-			p := webPairing{Code: code, Links: companion.Links(env, lan, code), Off: strings.EqualFold(env["PHONE_COMPANION"], "false")}
-			if len(p.Links) > 0 {
-				if p.QR, err = companion.QRDataURL(p.Links[0]); err == nil {
-					p.WallQR, err = companion.QRDataURL(p.Links[0] + "&kiosk")
-				}
-			}
+			p, err := pairingFor(root, code)
 			return p, nil, err
+		}},
+		// A household member's phone: hers from the moment she scans it.
+		"PairPerson": {Change: true, Private: true, Call: func(_ context.Context, args []json.RawMessage) (any, []string, error) {
+			a, err := strArgs(args, 1)
+			if err != nil {
+				return nil, nil, errors.New("PairPerson takes a person")
+			}
+			who, err := people.Member(root, a[0])
+			if err != nil {
+				return nil, nil, err
+			}
+			code, err := store().NewPersonPairing(who.Username, who.Name)
+			if err != nil {
+				return nil, nil, err
+			}
+			p, err := pairingFor(root, code)
+			return p, nil, err
+		}},
+		"SetPhonePerson": {Change: true, Private: true, Call: func(_ context.Context, args []json.RawMessage) (any, []string, error) {
+			var username string
+			id, err := phoneArgs(args, "whose it is", &username)
+			if err != nil {
+				return nil, nil, err
+			}
+			st := store()
+			if username == "" {
+				_, err = st.SetPerson(id, "", "")
+				return st.Phones(), nil, err
+			}
+			who, err := people.Member(root, username)
+			if err != nil {
+				return nil, nil, err
+			}
+			_, err = st.SetPerson(id, who.Username, who.Name)
+			return st.Phones(), nil, err
 		}},
 		"SetPhoneCanChange": {Change: true, Private: true, Call: func(_ context.Context, args []json.RawMessage) (any, []string, error) {
 			var on bool

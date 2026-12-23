@@ -17,6 +17,14 @@
     kiosk = localStorage.getItem(KIOSK) === '1';
   } catch (e) { kiosk = /(?:^|[#&])kiosk(?:&|$)/.test(location.hash); }
   if (kiosk) document.documentElement.classList.add('kiosk');
+  // Someone of the household's own phone (/api/me's person): marked before the first draw, from what the last visit
+  // learned, so the owner's Home never shows first.
+  const MEMBER = 'homelab.companion.member';
+  const member = (is) => {
+    document.documentElement.classList.toggle('member', is && !kiosk);
+    try { is ? localStorage.setItem(MEMBER, '1') : localStorage.removeItem(MEMBER); } catch (e) { /* learned again */ }
+  };
+  try { if (localStorage.getItem(MEMBER)) member(true); } catch (e) { /* learned from /api/me */ }
   const emit = (name, data) => (listeners[name] || []).forEach((fn) => fn(data));
   let token = '';
   try { token = localStorage.getItem(KEY) || ''; } catch (e) { /* private browsing: pair each visit */ }
@@ -36,7 +44,7 @@
   // says Status is from then; the next Status that comes through puts it
   // away. Nothing else is kept, and all of it goes when the phone is unpaired.
   const LAST = 'homelab.companion.lastStatus';
-  const KEPT = ['StatusBoard', 'Host', 'Catalog', 'Appearance'];
+  const KEPT = ['StatusBoard', 'Host', 'Catalog', 'Appearance', 'MyHome'];
   const keptAll = () => { try { return JSON.parse(localStorage.getItem(LAST) || 'null'); } catch (e) { return null; } };
   const keep = (method, result) => {
     if (lockId) return; // a locked device keeps nothing to read
@@ -337,6 +345,7 @@
 
   function forget() {
     token = '';
+    member(false);
     try { localStorage.removeItem(KEY); localStorage.removeItem(LAST); } catch (e) { /* nothing kept */ }
     lockIs('');
     document.getElementById('lockBox')?.remove();
@@ -402,6 +411,7 @@
     if (r.status === 401) return forget();
     const d = await r.json().catch(() => ({}));
     if (r.ok && (d.lock || '') !== lockId) lockIs(d.lock || '');
+    if (r.ok) member(!!d.person);
     told(d);
     document.documentElement.classList.toggle('can-change', !!d.canChange);
     document.documentElement.classList.toggle('finances', !kiosk && (d.finances === 'view' || d.finances === 'edit'));

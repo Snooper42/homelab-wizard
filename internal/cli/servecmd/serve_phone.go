@@ -295,7 +295,7 @@ func (h *Cmd) phoneLibrary() map[string]companion.Method {
 // for one allowed to make changes.
 func (h *Cmd) PhoneMethods() map[string]companion.Method {
 	methods := map[string]companion.Method{}
-	for _, group := range []map[string]companion.Method{h.phoneReads(), h.phoneLibrary(), h.phoneFinances(), h.phoneChanges(), h.phonePush()} {
+	for _, group := range []map[string]companion.Method{h.phoneReads(), h.phoneLibrary(), h.phoneFinances(), h.phoneChanges(), h.phonePush(), h.phoneMine()} {
 		for name, m := range group {
 			if _, twice := methods[name]; twice {
 				panic("phone method " + name + " is in two groups")
