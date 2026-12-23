@@ -1116,6 +1116,16 @@
   "visa": 1324.65
  },
  "since": [],
+ "payIn": [
+  {
+   "person": "jordan",
+   "due": "2026-10-26",
+   "date": "2026-10-26",
+   "amount": 2400,
+   "planned": 2400,
+   "transaction": "t4"
+  }
+ ],
  "periods": [
   {
    "now": true,

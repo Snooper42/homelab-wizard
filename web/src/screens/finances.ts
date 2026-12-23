@@ -17,6 +17,7 @@ import { householdShared, installPrivate, isLocked, lock, privateState, watchPri
 import { mountPrivate } from '../finances/Private';
 import { mountShared } from '../finances/Shared';
 import { logoAsks } from '../finances/logoService';
+import { sortable } from '../finances/guessCategory';
 
 installPrivate();
 
@@ -196,7 +197,7 @@ function draw() {
     investments: !v || v.readOnly ? undefined : { read: readInvestments, state: invest, add: addInvestment, find: (q: string) => go().FinancesFindSymbol(q), trades: tradeOps, follow: async (sym: app.AppSymbol) => { financesData.set(await go().FinancesFollow(sym)); } },
   });
   if (v) readEachMorning(v);
-  if (v) findLogos();
+  if (v) { findLogos(); sortArrivals(); }
   if (v && $('finances').classList.contains('active') && !bankLooked) lookAtBank();
   // A form left open keeps what is typed in; its Save then builds on this plan.
   if (editing && v && !v.readOnly) mountFinanceSheet($('finSheetBox'), { ...editing, plan: v.plan, checking: v.checking, start: v.start, dues: v.dues, cardSpend: v.cardSpend, today: v.today, budgetsNow: v.budgets, budgetIdeas: v.budgetIdeas, months: v.months, tryPlan: tryOn, loans: v.loans, categories: v.categories, ledger: ledgerData.value, save, saveLedger, putBack, receipts, openPaperless: openPaperless(), cardPictures, fetchLogo, fromApps: fromApps(), bank, close });
@@ -234,6 +235,24 @@ async function findLogos() {
   // Drawn with what was kept, which starts the next round of what is left.
   if (r?.view) financesData.set(r.view);
   else logosIdle = Date.now();
+}
+
+// What a bank brings in takes its category by itself: each still waiting under To review with none, that says what it is. Tried
+// once for each, and quietly: one it can't keep waits there as it is.
+const sortedOnce = new Set<string>();
+let sorting = false;
+async function sortArrivals() {
+  const v = financesData.value, l = ledgerData.value;
+  if (sorting || !v || v.readOnly || !l || editing || privateState() === 'locked') return;
+  const found = sortable(l, v.plan, v.categories || [], (t) => !!t.review && !sortedOnce.has(t.id));
+  if (!found.size) return;
+  found.forEach((_, id) => sortedOnce.add(id));
+  sorting = true;
+  try {
+    ledgerData.set(await go().SaveFinancesLedger({ ...l, transactions: l.transactions.map((t) => (found.has(t.id) ? { ...t, category: found.get(t.id) } : t)) }));
+    financesData.load();
+  } catch { ledgerData.load(); }
+  sorting = false;
 }
 
 async function exportFile(name: string, text: string): Promise<string> {

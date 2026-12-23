@@ -59,6 +59,8 @@ type Fake struct {
 	// for; NoActivities: listing the buys and sales fails (500).
 	Held         map[string]float64
 	NoActivities bool
+	// Back are the prices it has kept of a symbol, by day.
+	Back map[string]map[string]float64
 }
 
 // New starts a fake with these accounts (each an id, name and currency).
@@ -147,7 +149,13 @@ func (f *Fake) serve(w http.ResponseWriter, r *http.Request) {
 			http.NotFound(w, r)
 			return
 		}
-		_ = json.NewEncoder(w).Encode(map[string]any{"currency": "USD", "dataSource": parts[0], "symbol": parts[len(parts)-1], "marketPrice": price})
+		back := []map[string]any{}
+		if r.URL.Query().Get("includeHistoricalData") != "" {
+			for day, p := range f.Back[parts[len(parts)-1]] {
+				back = append(back, map[string]any{"date": day + "T00:00:00.000Z", "value": p})
+			}
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"currency": "USD", "dataSource": parts[0], "symbol": parts[len(parts)-1], "marketPrice": price, "historicalData": back})
 	case path == "/symbol/lookup":
 		q := r.URL.Query().Get("query")
 		items := []map[string]string{}

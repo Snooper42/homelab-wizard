@@ -492,6 +492,32 @@ export const financesDashboardSmokes = [
     await page.waitForSelector('.fx-transactions', { timeout: 5000 });
     if ((await page.inputValue('.fx-transactions .fx-txsearch')) !== 'Netflix') throw new Error(`searched for ${await page.inputValue('.fx-transactions .fx-txsearch')}`);
   } },
+  // The same shop, account and sum a day apart is listed first, as a question.
+  { name: 'Finances: Worth a look asks about a charge that came twice', screen: 'finances', mock: { ledger: { ...insightLedger, transactions: [...insightLedger.transactions, ...['28', '29'].map((d) => ({ id: 'two' + d, date: '2026-10-' + d, account: 'chk', amount: -48.2, payee: 'Kroger', category: 'Groceries' }))] } }, run: async (page) => {
+    await page.waitForSelector('.fx-insights li', { timeout: 5000 });
+    const row = (await page.textContent('.fx-insights li')).replace(/\s+/g, ' ').trim();
+    if (!/Kroger.*Charged twice\? · Oct 29.*\$48\.20/.test(row)) throw new Error('first: ' + row);
+  } },
+  // A payee searched, or a category or tag picked, by month: a bar picks its month and keeps the search; again lets it go.
+  ...[['on the Mac', {}], ['on a phone', { screen: 'status', phone: ['companion', 'finances'], small: true }]].map(([where, { small, ...o }]) => ({
+    name: `Finances: one payee by month ${where}`, screen: 'finances', ...o, mock: { ledger: insightLedger }, run: async (page) => {
+      if (small) { await page.setViewportSize({ width: 390, height: 844 }); await page.click('nav button[data-screen="finances"]', { timeout: 8000 }); }
+      await page.click('.fx-insights li:has-text("Netflix") .rowopen', { timeout: 8000 });
+      const bars = '.fx-txmonths button';
+      await page.waitForSelector(bars, { state: 'visible', timeout: 5000 });
+      const says = await page.$$eval(bars, (bs) => bs.map((b) => b.getAttribute('aria-label')));
+      if (JSON.stringify(says) !== JSON.stringify(['July 2026: $15.99', 'August 2026: $15.99', 'September 2026: $15.99', 'October 2026: $17.99'])) throw new Error(JSON.stringify(says));
+      if ((await page.textContent('.fx-txusual')).replace(/\s+/g, ' ') !== '$16a month') throw new Error('a month: ' + (await page.textContent('.fx-txusual')));
+      const count = () => page.$eval('.fx-txsummary strong', (e) => e.textContent);
+      await page.click(bars + ':nth-of-type(2)');
+      await page.waitForSelector(bars + '[aria-pressed="true"]');
+      if ((await count()) !== '1' || (await page.$$(bars)).length !== 4) throw new Error('August alone: ' + (await count()));
+      await page.locator('.fx-txmonths').scrollIntoViewIfNeeded();
+      if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error('the page scrolls sideways');
+      await page.click(bars + ':nth-of-type(2)');
+      await page.waitForFunction(() => document.querySelector('.fx-txsummary strong').textContent === '4');
+      await page.locator('.fx-txmonths').scrollIntoViewIfNeeded();
+    } })),
   { name: 'Finances: no Worth a look while the ledger is too new to know what is usual', screen: 'finances', run: async (page) => {
     await page.waitForSelector('#finRoot .fx-card, #finRoot .card', { timeout: 5000 });
     await page.waitForTimeout(300);

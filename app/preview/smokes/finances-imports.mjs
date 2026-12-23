@@ -254,11 +254,11 @@ export const financesImportsSmokes = [
     await page.waitForSelector('#finSheet .formsub:has-text("0 to bring in")', { timeout: 5000 });
     await page.waitForSelector('#finSheet .formsub:has-text("2 brought in before, given clearer names")', { timeout: 2000 });
     await page.waitForSelector('#finSheet .formsub:has-text("1 already in, skipped")', { timeout: 2000 });
-    await page.click('#finSheet button:text-is("Fix 2")');
+    await page.click('#finSheet button:text-is("Fix 3")');
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
     const txs = await page.evaluate(() => window.__MOCK.ledgerSaved?.at(-1)?.transactions);
     const by = (id) => txs.find((t) => t.id === id);
-    if (txs.length !== 3 || by('m1').payee !== 'Acme Cruises' || by('m1').category !== 'Pay' || by('m2').payee !== 'Car payment' || by('m3').payee !== 'Apple Savings') throw new Error(`renamed ${JSON.stringify(txs)}`);
+    if (txs.length !== 3 || by('m1').payee !== 'Acme Cruises' || by('m1').category !== 'Pay' || by('m2').payee !== 'Car payment' || by('m2').category !== 'Car' || by('m3').payee !== 'Apple Savings') throw new Error(`renamed ${JSON.stringify(txs)}`);
   } },
   { name: 'Finances: an import fills in what each row is plainly for, and money between your own accounts moves', screen: 'finances', mock: { finances: { ...finances, plan: { ...finances.plan, accounts: [...finances.plan.accounts, { id: 'apple', name: 'Apple Savings', kind: 'savings', balance: 1000 }] } } }, run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });

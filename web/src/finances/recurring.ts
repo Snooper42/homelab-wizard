@@ -1,0 +1,87 @@
+// What comes round by itself, ready to go into Transactions: each planned payment on its day, to add or to skip.
+import { daysBetween } from './money';
+import { kindNames } from './model';
+import { categoryFor } from './guessCategory';
+
+/** How long one is asked about, in days; and, on an account a bank or its file fills in, how long it is given to come in by itself. */
+const asked = 14, grace = 3;
+
+/** One of a payment's days, or a person's payday, not in Transactions yet. */
+export interface Waiting { payment: string; due: string; person?: string }
+
+/** Its name in Plan.Skipped. */
+export const skipKey = (w: Waiting) => (w.person ? `pay:${w.person}:${w.due}` : `payment:${w.payment}:${w.due}`);
+
+/** An account whose transactions come in by themselves: matched to a bank, or with a bank's rows in it lately. */
+export function filledIn(v: finance.View, ledger: finance.Ledger | null | undefined, account: string): boolean {
+  return !!v.plan.accounts?.find((a) => a.id === account)?.simplefin
+    || (ledger?.transactions || []).some((t) => !!t.bank && (t.account === account || t.to === account) && daysBetween(t.date, v.today) <= 45);
+}
+
+/** The account it happens on: where money in goes, or what it comes out of. */
+const accountOf = (v: finance.View, x: finance.Payment) => (x.payer ? x.to : x.from) || v.checking;
+
+/** Each payment's days from two weeks ago to today that nothing in Transactions pays and that weren't skipped, the oldest first.
+ *  One on an account that fills itself in waits a few days for it, and is asked about only once the ledger has had one. */
+export function recurringDue(v: finance.View, ledger?: finance.Ledger | null): Waiting[] {
+  if (!ledger?.transactions?.length && !v.paid?.length) return [];
+  const paid = v.paid || [], skipped = new Set(v.plan.skipped || []);
+  const out: Waiting[] = [];
+  for (const x of v.plan.payments || []) {
+    if (x.card || !(x.amount > 0)) continue;
+    const had = paid.some((p) => p.payment === x.id);
+    // An allowance (groceries, gas) is spent a bit at a time: no one transaction, unless one has paid it before.
+    if (x.kind === 'spending' && !had) continue;
+    const self = filledIn(v, ledger, accountOf(v, x));
+    for (const due of v.dues?.[x.id] || []) {
+      const late = daysBetween(due, v.today);
+      if (late < (self ? grace : 0) || late > asked || due < x.schedule.start) continue;
+      if (self && !paid.some((p) => p.payment === x.id && p.due < due)) continue;
+      const w = { payment: x.id, due };
+      if (skipped.has(skipKey(w)) || paid.some((p) => p.payment === x.id && p.due === due)) continue;
+      out.push(w);
+    }
+  }
+  // The paydays the ledger has no paycheck for (View.payDue): on an account its bank fills in, once it has had one.
+  for (const { person, due } of v.payDue || []) {
+    if (ledger?.transactions?.some((t) => t.pay === person && t.date === due)) continue;
+    const self = filledIn(v, ledger, v.plan.people?.find((p) => p.id === person)?.account || v.checking);
+    if (self && (daysBetween(due, v.today) < grace || !v.payIn?.some((p) => p.person === person && p.due < due))) continue;
+    out.push({ payment: '', person, due });
+  }
+  return out.sort((a, b) => a.due.localeCompare(b.due) || a.payment.localeCompare(b.payment));
+}
+
+/** The transaction one makes: its amount, on its day, between its accounts, under what its payee was last filed as. */
+export function transactionOf(v: finance.View, ledger: finance.Ledger | null | undefined, w: Waiting): finance.Transaction {
+  if (w.person) {
+    const e = v.plan.people!.find((q) => q.id === w.person)!, amount = v.payDue?.find((p) => p.person === w.person && p.due === w.due)?.amount || e.net;
+    // As the last one was typed, else by the person's name.
+    const had = (ledger?.transactions || []).filter((t) => t.pay === e.id || v.payIn?.some((p) => p.person === e.id && p.transaction === t.id)).at(-1);
+    const t: finance.Transaction = { id: '', date: w.due, account: e.account || v.checking, amount, payee: had?.payee || `${e.name}’s paycheck`, pay: e.id };
+    const category = had?.category || categoryFor({ payee: 'Paycheck', amount, account: t.account }, v.plan, v.categories || []);
+    if (category) t.category = category;
+    if (had?.institution) t.institution = had.institution;
+    return t;
+  }
+  const x = v.plan.payments!.find((q) => q.id === w.payment)!;
+  const last = [...(ledger?.transactions || [])].reverse().find((t) => t.payment === x.id || t.payee?.toLowerCase() === x.name.toLowerCase());
+  const t: finance.Transaction = { id: '', date: w.due, account: accountOf(v, x), amount: x.payer ? x.amount : -x.amount, payee: x.name, payment: x.id };
+  const institution = last?.institution || x.institution;
+  if (institution) t.institution = institution;
+  if (!x.payer && x.to) t.to = x.to;
+  else {
+    const category = last?.category || (last?.splits?.length || x.payer ? undefined : categoryFor({ payee: x.name, amount: t.amount, account: t.account }, v.plan, v.categories || [], ledger, x) || kindNames.find(([k]) => k === x.kind)?.[1]);
+    if (category) t.category = category;
+  }
+  return t;
+}
+
+/** What may be it already: a transaction near its day that pays nothing planned, for about as much. */
+export function maybePaid(v: finance.View, ledger: finance.Ledger | null | undefined, w: Waiting): finance.Transaction[] {
+  const want = transactionOf(v, ledger, w);
+  const off = (t: finance.Transaction) => Math.abs(t.amount - want.amount);
+  return (ledger?.transactions || []).filter((t) => !t.payment && !t.pay && !t.notPlanned && !v.payIn?.some((p) => p.transaction === t.id) && !t.to === !want.to && t.amount * want.amount > 0
+    && off(t) <= Math.max(1, Math.abs(want.amount) * 0.25) && Math.abs(daysBetween(w.due, t.date)) <= 16)
+    .sort((a, b) => off(a) - off(b) || b.date.localeCompare(a.date)).slice(0, 4);
+}

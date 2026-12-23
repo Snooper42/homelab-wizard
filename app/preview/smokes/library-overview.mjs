@@ -481,6 +481,26 @@ export const libraryOverviewSmokes = [
     await page.waitForSelector('#statusApps, #status.active', { timeout: 8000 });
     if (await page.isVisible('nav button[data-screen="tidy"]')) throw new Error(`Library is in the sidebar on ${who}`);
   } })),
+  // The drive says about when it fills: a day (in yellow) while it's a month off, else its month; what grew is a click away.
+  ...[['on the Mac', {}], ['on a phone', { screen: 'status', phone: ['companion', 'can-change'], small: true }]].map(([where, { small, ...o }]) => ({
+    name: `Library: the drive says when it fills and what grew ${where}`, screen: 'tidy', ...o, mock: { tidy: { ...tidy, drive: { ...tidy.drive, fullOn: new Date(Date.now() + 20 * 864e5).toISOString().slice(0, 10), grew: 'TV +212 GB, Movies +88 GB, Music +3.1 GB' } } }, run: async (page) => {
+      if (small) { await page.setViewportSize({ width: 390, height: 844 }); await page.click('nav button[data-screen="tidy"]', { timeout: 8000 }); }
+      const full = '#tidyDrive button.tidyfull';
+      await page.waitForSelector(full, { state: 'visible', timeout: 5000 });
+      if (!/^Full around [A-Z][a-z]{2} \d+$/.test(await page.textContent(full)) || !(await page.$(full + '.warn'))) throw new Error('three weeks off: ' + (await page.textContent(full)));
+      if (await page.$('.tidygrew')) throw new Error('what grew shows before it is asked for');
+      await page.click(full);
+      if ((await page.textContent('#tidyDrive .tidygrew', { timeout: 3000 })) !== 'This week: TV +212 GB, Movies +88 GB, Music +3.1 GB') throw new Error('what grew: ' + (await page.textContent('#tidyDrive .tidygrew')));
+      await page.locator('#tidyDrive').scrollIntoViewIfNeeded();
+      const [is, plain] = await page.$eval(full, (b) => [getComputedStyle(b).color, getComputedStyle(b.parentElement).color]);
+      if (is === plain) throw new Error('the warning loses its colour under the pointer');
+      const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      if (over > 0) throw new Error(`the page scrolls sideways by ${over}`);
+    } })),
+  { name: 'Library: a drive months from full says the month, with no warning', screen: 'tidy', mock: { tidy: { ...tidy, drive: { ...tidy.drive, fullOn: new Date(Date.now() + 120 * 864e5).toISOString().slice(0, 10) } } }, run: async (page) => {
+    await page.waitForSelector('#tidyDrive span.tidyfull', { timeout: 5000 });
+    if (!/^Full around [A-Z][a-z]+$/.test(await page.textContent('#tidyDrive .tidyfull')) || await page.$('#tidyDrive .tidyfull.warn, #tidyDrive button.tidyfull')) throw new Error('said ' + (await page.textContent('#tidyDrive .tidyfull')));
+  } },
   // Overview as Home's: the libraries, then the drive as one bar split by library with each size, then the folded lines.
   // No figures across the top (the owner, Dec 20: not the three boxes).
   { name: 'Library: Overview opens on the libraries and the drive split by library, with no figures', screen: 'tidy', run: async (page) => {

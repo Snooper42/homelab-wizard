@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -12,14 +14,31 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/finance"
 )
 
+// lookBack is how far back a followed ticker's prices are read: a year,
+// for Investments to be set against it, and what weekends take.
+const lookBack = 372
+
+// priced is a followed ticker with its price on day and the days before.
+// One Ghostfolio has kept few days of is asked for (an admin's token may;
+// another's is refused, and that is all): they are there at a later read.
+func (g Session) priced(ctx context.Context, w finance.Watched, day string) (finance.Watched, string, bool) {
+	price, currency, back, ok := g.quoteBack(ctx, w.DataSource, w.Symbol, lookBack)
+	if !ok {
+		return w, "", false
+	}
+	if path, ok := symbolPath(w.DataSource, w.Symbol); ok && len(back) < lookBack/2 {
+		_ = g.Call(ctx, http.MethodPost, "/admin/gather"+path, nil, nil)
+	}
+	back = slices.DeleteFunc(back, func(p finance.Point) bool { return p.Date >= day })
+	return w.Filled(back).Priced(day, price), currency, true
+}
+
 // priceWatched prices each followed ticker again on day; one Ghostfolio
 // has no price for keeps its last.
 func (g Session) priceWatched(ctx context.Context, list []finance.Watched, day string) []finance.Watched {
 	out := make([]finance.Watched, 0, len(list))
 	for _, w := range list {
-		if price, _, ok := g.quote(ctx, w.DataSource, w.Symbol); ok {
-			w = w.Priced(day, price)
-		}
+		w, _, _ = g.priced(ctx, w, day)
 		out = append(out, w)
 	}
 	return out
@@ -48,15 +67,15 @@ func FollowInto(ctx context.Context, root string, s Symbol) (finance.Plan, error
 	if err != nil {
 		return p, err
 	}
-	price, currency, ok := g.quote(ctx, s.DataSource, symbol)
+	day := time.Now().Format("2006-01-02")
+	w, currency, ok := g.priced(ctx, finance.Watched{Symbol: symbol, Name: strings.TrimSpace(s.Name), DataSource: s.DataSource, Since: day}, day)
 	if !ok {
 		return p, fmt.Errorf("Ghostfolio has no price for %s right now: try again later, or another ticker", symbol)
 	}
 	if currency == "" {
 		currency = strings.ToUpper(strings.TrimSpace(s.Currency))
 	}
-	day := time.Now().Format("2006-01-02")
-	w := finance.Watched{Symbol: symbol, Name: strings.TrimSpace(s.Name), DataSource: s.DataSource, Currency: currency, Since: day, From: price}.Priced(day, price)
+	w.Currency, w.From = currency, w.Price
 	p.Watch = append(p.Watch, w)
 	return finance.Save(path, p)
 }

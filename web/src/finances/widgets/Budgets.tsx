@@ -3,6 +3,8 @@ import { Empty } from '../../parts/Empty';
 import { Row, Rows } from '../../parts/Row';
 import { Amount } from '../ui/Amount';
 import { IconButton, Widget } from '../ui/Widget';
+import { MenuButton } from '../../parts/MenuButton';
+import { showUndo } from '../../status/UndoNote';
 import { Mark } from '../Mark';
 import { iconOf } from '../Transactions';
 import { daysBetween, dayShort, money, monthName } from '../money';
@@ -14,9 +16,11 @@ export const budgetTone = (b: finance.BudgetNow): 'out' | 'warn' | '' => (b.left
 /** Worth a look on the Dashboard: over, ahead of its pace, or nine tenths gone. */
 export const toWatch = (b: finance.BudgetNow): boolean => budgetTone(b) !== '' || b.spent >= b.amount * 0.9;
 
-export function BudgetsWidget({ v, edit, only, open, title = 'Budgets', span = 'all', show }: { v: finance.View; edit?: () => void; only?: (b: finance.BudgetNow) => boolean; open?: () => void; title?: string; span?: 1 | 2 | 'all';
+export function BudgetsWidget({ v, edit, only, open, title = 'Budgets', span = 'all', show, keep }: { v: finance.View; edit?: () => void; only?: (b: finance.BudgetNow) => boolean; open?: () => void; title?: string; span?: 1 | 2 | 'all';
   /** Shows a budget's transactions: its category, in its month (a budget a paycheck, every month). */
-  show?: (category: string, month?: string) => void }) {
+  show?: (category: string, month?: string) => void;
+  /** Keeps the plan: with it, a budget gone over can be covered from another. */
+  keep?: (plan: finance.Plan) => Promise<boolean> }) {
   // The month looked at, by how many back; this one opens. A month before is the budgets as they are now.
   const months = only ? [] : v.budgetMonths || [];
   const [back, setBack] = useState(0);
@@ -29,6 +33,24 @@ export function BudgetsWidget({ v, edit, only, open, title = 'Budgets', span = '
   const rest = !only && list.length && others && others.spent > 0.005 ? others : null;
   const [restOpen, setRestOpen] = useState(false);
   if (only && !list.length) return null;
+  // Budgets that could give to one gone over, the most left first: never a group and one of its own, which share their money.
+  const groupOf = (c: string) => (v.categories || []).find((x) => x.name.toLowerCase() === c.toLowerCase())?.parent?.toLowerCase();
+  const givers = (b: finance.BudgetNow) => (v.budgets || []).filter((x) => x.left > 0.005 && x.category !== b.category
+    && groupOf(x.category) !== b.category.toLowerCase() && groupOf(b.category) !== x.category.toLowerCase()).sort((x, y) => y.left - x.left);
+  const given = (b: finance.BudgetNow) => (v.plan.budgetMoves || []).filter((m) => m.to === b.category && m.day >= b.start && m.day <= b.last);
+  const move = async (words: string, moves: finance.BudgetMove[]) => {
+    const was = v.plan.budgetMoves;
+    if (await keep!({ ...v.plan, budgetMoves: moves.length ? moves : undefined })) showUndo(words, () => { keep!({ ...v.plan, budgetMoves: was }); });
+  };
+  const coverRow = (b: finance.BudgetNow) => {
+    if (!keep || past) return null;
+    const from = b.left < -0.005 ? givers(b) : [], had = given(b);
+    if (!from.length && !had.length) return null;
+    const items = [...from.map((x) => { const n = Math.round(Math.min(-b.left, x.left) * 100) / 100;
+      return { label: `${x.category} · ${money(x.left)} left`, onClick: () => { move(`${money(n)} from ${x.category} to ${b.category}`, [...(v.plan.budgetMoves || []), { day: v.today, from: x.category, to: b.category, amount: n }]); } }; }),
+    ...(had.length ? [{ label: 'Give back what was moved', onClick: () => { move(`${b.category} as it was set`, (v.plan.budgetMoves || []).filter((m) => !had.includes(m))); } }] : [])];
+    return <li key={'cover:' + b.category} class="fx-cover"><MenuButton cls="small" label={from.length ? `Cover ${money(-b.left)} from` : 'Moved'} menuLabel={`${from.length ? 'Cover' : 'What was moved to'} ${b.category}`} items={items} foot={from.length ? `For this ${b.per === 'paycheck' ? 'pay period' : 'month'} only` : undefined} /></li>;
+  };
   return (
     <Widget title={title} span={span} kind="fx-budgets" open={open} openLabel="Open Budgets"
       actions={(months.length > 1 || edit) && <>
@@ -57,12 +79,13 @@ export function BudgetsWidget({ v, edit, only, open, title = 'Budgets', span = '
           // end is in the line under the name, so this says only the sum, short enough for one line on a phone.
           const days = Math.max(1, daysBetween(v.today, b.last) + 1);
           const daily = b.left > 0.005 && b.last >= v.today ? `${money(b.left / days)} ${days > 1 ? 'a day' : 'today'}` : '';
-          return <Row key={b.category} lead={<Mark kind={icon} type={icon} name={b.category} hue={hue} />} title={b.category}
+          return [<Row key={b.category} lead={<Mark kind={icon} type={icon} name={b.category} hue={hue} />} title={b.category}
             // Its parts break apart on a narrow card, never inside one ("$200.00 / of $150.00").
             sub={<>
               {b.per === 'paycheck' && past ? <><span class="fx-keep">{dayShort(b.start)} to {dayShort(b.last)}</span>{' · '}</> : !past && <><span class="fx-keep">{b.per === 'paycheck' ? 'This pay period' : 'This month'}, to {dayShort(b.last)}</span>{' · '}</>}
               <span class="fx-keep">{money(b.spent)} of {money(b.amount)}</span>
               {!!b.rolled && <>{' '}<span class="fx-keep fx-rolled">({b.rolled > 0 ? 'with' : 'less'} {money(Math.abs(b.rolled))} rolled over)</span></>}
+              {!!b.moved && <>{' '}<span class="fx-keep fx-rolled">({money(Math.abs(b.moved))} moved {b.moved > 0 ? 'in' : 'out'})</span></>}
             </>}
             when={<span class={'fx-budgetleft' + (tone ? ' fx-' + tone : '')}>{b.left < 0 ? <>{money(-b.left)} over</> : <><Amount value={b.left} form="full" /> left</>}{daily && <span class="fx-budgetday">{daily}</span>}</span>} whenPlain
             onOpen={show && (() => show(b.category, past ? past.month : b.per === 'paycheck' ? undefined : b.start.slice(0, 7)))} openLabel={show ? 'see its transactions' : undefined}>
@@ -70,7 +93,7 @@ export function BudgetsWidget({ v, edit, only, open, title = 'Budgets', span = '
               <span style={{ width: `${share}%` }} />
               {!past && <i style={{ left: `${pace}%` }} />}
             </span>
-          </Row>;
+          </Row>, coverRow(b)];
         })}
         {rest && <Row lead={<Mark kind="other" type="other" name="Everything else" hue={categoryHue('Everything else', v.categories)} />} title="Everything else"
           sub={past ? undefined : <span class="fx-keep">This month, to {dayShort(rest.last)}</span>}
