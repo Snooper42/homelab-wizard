@@ -191,6 +191,71 @@ export const homeAnalyticsSmokes = [
     if (strip !== 'rgba(0, 0, 0, 0)') throw new Error('a strip over the top of the page: ' + strip);
   } })),
   // Every logo stays sharp when the page is pinched larger (the owner, Dec 23): the full copy, not the small one stretched.
+  // The owner, Dec 23 ("bring the web page to 100%"): on an iPad or in a browser it has the app's own extras.
+  ...[[1180, 820], [820, 1180]].map(([width, height]) => ({ name: `The web page's sidebar is customized in place, at ${width}×${height}`, screen: 'status', phone: ['companion', 'can-change', 'finances'], run: async (page) => {
+    await page.setViewportSize({ width, height });
+    await page.waitForSelector('#statusSide button', { timeout: 8000 });
+    const names = () => page.$$eval('#statusSide .sidemenulist button:not(.sidefoldhead)', (bs) => bs.map((b) => b.textContent.trim()));
+    const before = await names();
+    await page.hover('nav[aria-label="Screens"]');
+    await page.click('#sideEditBtn button');
+    const handle = page.locator('#sideEdit .sidehandle').nth(1);
+    await handle.waitFor({ timeout: 5000 });
+    await handle.focus();
+    await page.keyboard.press('ArrowDown');
+    if (await page.isVisible('#calcOpen .calcopen')) throw new Error('the calculator shows while editing');
+    await page.click('#sideEditFoot button:text-is("Right")');
+    const at = await page.$eval('nav[aria-label="Screens"]', (n) => Math.round(n.getBoundingClientRect().right));
+    if (at !== width) throw new Error(`on the right it ends at ${at}, not ${width}`);
+    // No window buttons to clear here: the page starts as high as before.
+    if (await page.$eval('main', (m) => parseFloat(getComputedStyle(m).paddingTop)) > 40) throw new Error('a gap for the Mac’s window buttons');
+    await page.click('#sideEditFoot button:text-is("Done")');
+    const after = await names();
+    if (after[1] !== before[2] || after[2] !== before[1]) throw new Error(`the rows: ${before.join(', ')} → ${after.join(', ')}`);
+    // A phone's width has its bar at the bottom, whatever side was picked.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForFunction(() => !document.documentElement.classList.contains('side-right'));
+    if (await page.locator('#sideEditBtn button, #calcOpen .calcopen').filter({ visible: true }).count()) throw new Error('the sidebar’s buttons show on a phone');
+  } })),
+  { name: "The web page has the app's calculator, shortcuts, menus and commands", screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await page.waitForSelector('#statusSide button', { timeout: 8000 });
+    await page.hover('nav[aria-label="Screens"]');
+    const near = await page.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.getElementById('foot')); return document.querySelector('#sideEditBtn button').getBoundingClientRect().left - r.getBoundingClientRect().right; });
+    if (near < 4) throw new Error(`the free space is ${near}px from the button beside it`);
+    await page.click('#calcOpen .calcopen');
+    await page.waitForSelector('.calc', { timeout: 5000 });
+    await page.click('.calc .calcclose');
+    await page.keyboard.press('Shift+?');
+    await page.waitForSelector('#keysSheet:not([hidden])', { timeout: 5000 });
+    const keys = await page.$eval('#keysSheet', (s) => s.innerText);
+    for (const no of ['Choose apps', 'Setup', 'Finances']) if (new RegExp(`\\t${no}$`, 'm').test(keys)) throw new Error('a key for a screen the page doesn’t have: ' + no);
+    for (const yes of ['Library', 'Backups', 'Settings']) if (!keys.includes(yes)) throw new Error('no key for ' + yes);
+    await page.keyboard.press('Escape');
+    // ⌘1 and ⌘4 are screens the page doesn't have: nothing happens, not an empty page.
+    for (const k of ['1', '4']) { await page.keyboard.press(`Meta+${k}`); await page.waitForTimeout(80); if (!(await page.isVisible('#status.active'))) throw new Error(`${k} left Home`); }
+    await page.click('nav button[data-screen="status"]', { button: 'right' });
+    await page.locator('[role=menu] [role=menuitem]:has-text("Update all apps")').waitFor({ timeout: 5000 });
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Meta+k');
+    await page.waitForSelector('#palette .palfield', { timeout: 5000 });
+    await page.keyboard.type('restart vikunja');
+    await page.locator('[role=option]:has-text("Restart Vikunja")').first().waitFor({ timeout: 5000 });
+  } },
+  { name: "The web page on a device that only looks: ⌘K and the sidebar's menu change nothing", screen: 'status', phone: ['companion'], run: async (page) => {
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await page.waitForSelector('#statusSide button', { timeout: 8000 });
+    await page.click('nav button[data-screen="status"]', { button: 'right' });
+    await page.locator('[role=menu] [role=menuitem]:has-text("Customize sidebar")').waitFor({ timeout: 5000 });
+    if (await page.locator('[role=menuitem]:has-text("Update all apps"), [role=menuitem]:has-text("Back up now")').count()) throw new Error('the menu offers a change');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Meta+k');
+    await page.waitForSelector('#palette .palfield', { timeout: 5000 });
+    for (const [type, no] of [['update', 'Update all apps'], ['back up', 'Back up now'], ['restart', 'Restart'], ['stop', 'Stop ']]) {
+      await page.fill('#palette .palfield', type);
+      if (await page.locator(`[role=option]:has-text("${no}")`).count()) throw new Error('⌘K offers ' + no);
+    }
+  } },
   { name: "The web page's logos: small copies until it's pinched larger, then the full ones", screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
     await page.setViewportSize({ width: 820, height: 1180 });
     await page.waitForSelector('#statusApps .appmark img[srcset]', { timeout: 8000 });

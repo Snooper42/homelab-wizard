@@ -17,7 +17,7 @@ import { openShortcuts } from './palette/Shortcuts';
 import { undoShown } from './status/UndoNote';
 import { arrivePlace, leavePlace } from './place';
 import { wireNavMenus } from './palette/navMenu';
-import { $, $$, $1, go, isMac, minute, mod, onPhone, remote, showError } from './core';
+import { $, $$, $1, go, hasScreen, isMac, minute, mod, onPhone, remote, showError } from './core';
 import { h as vnode } from 'preact';
 import { render } from './parts/guard';
 import { onTabChange, tabbed } from './tabs';
@@ -303,7 +303,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === ',') {
     e.preventDefault();
     navigate('settings');
-  } else if (n >= 1 && n <= screens.length && screens[n - 1] !== 'welcome') {
+  } else if (n >= 1 && n <= screens.length && screens[n - 1] !== 'welcome' && (!onPhone() || hasScreen(screens[n - 1]))) {
     e.preventDefault();
     navigate(screens[n - 1]);
   } else if (e.key.toLowerCase() === 'r') {

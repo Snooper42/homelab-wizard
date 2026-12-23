@@ -95,6 +95,8 @@ type Device struct {
 	PersonName string `json:"personName,omitempty"`
 	// Push is where its browser takes notifications, once turned on there; nil: off.
 	Push *webpush.Subscription `json:"push,omitempty"`
+	// Lock is its Face ID lock, once turned on there; nil: off.
+	Lock *Lock `json:"lock,omitempty"`
 }
 
 // Phone is a paired phone as the screens show it (no token hash).

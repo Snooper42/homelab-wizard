@@ -1,6 +1,6 @@
 // The web page's Back and Forward are the browser's: each step the page takes is one of its entries, numbered from where
 // the page opened. And the two-finger swipe on a trackpad, in the app and on the web page alike (swipe.ts).
-import { isMac, narrowScreen, onPhone } from './core';
+import { asApp, isMac, onPhone } from './core';
 import { Swipe } from './swipe';
 
 // The numbers go on after the page is read again, as an iPad does to a tab left a while: from 0 again, an older entry's
@@ -65,7 +65,7 @@ function scrollsSideways(t: EventTarget | null, dx: number): boolean {
 }
 // On the web page too, but for a phone's width and a wall screen (the owner, Dec 23, on an iPad's Magic Keyboard: "the
 // swipe back and forth"): the page keeps the browser's own from it (overscroll-behavior), so nothing answered.
-const none = () => browserSwipes || (onPhone() && (narrowScreen.matches || document.documentElement.classList.contains('kiosk')));
+const none = () => browserSwipes || !asApp();
 // An iPad's deltas follow the fingers, but say they don't (webkitDirectionInvertedFromDevice is false there).
 const iPad = /iPhone|iPad|iPod/.test(navigator.userAgent) || (isMac && navigator.maxTouchPoints > 1);
 type Wheel = WheelEvent & { webkitDirectionInvertedFromDevice?: boolean };

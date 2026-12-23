@@ -53,7 +53,7 @@ What a phone may do also depends on how it was paired, on every phone (the phone
 | Open on the Computer: the computer's window goes to the page the phone is on (an app's page, Status, Backups, Finances) | yes, follows it | on purpose: the computer's own page is a click away there | yes, a phone allowed to change things (no Face ID: it changes no data) | yes, as the iPhone | `OpenOnComputer` |
 | A native app (Jellyfin) started from Status | yes ([Host](<Host.md#running>)) | on purpose: it runs on the computer | on purpose | on purpose | |
 | Pin to the top | yes | yes, from the app's page | yes, from the app's page | yes | `SetAppSetting` |
-| Update all, and an update's notes | yes | on purpose: no notes for the page yet, so no blind update | yes: **Update…** in an app's Actions shows what it brings first, as the computer's (one line, the newest five releases with the start of each one's notes and Full Notes, then Update after Face ID, through `AppAction`'s `update`); and **Update All Apps** (Setup, beside Look for Problems): which apps have an update and which wait or are held, then **Update Them** after Face ID, one at a time, running to the end on the computer even if the phone goes; on a phone that can make changes, never a wall screen or a member's phone | yes, as the iPhone | `AppUpdatePlan`, `ReleaseNotes`, `AppAction`, `Homelab`, `UpdatePlan` (Update apps' rows: what each app's update brings, read before it runs) |
+| Update all, and an update's notes | yes | yes, from a device that may make changes: **Update apps**, as the computer's | yes: **Update…** in an app's Actions shows what it brings first, as the computer's (one line, the newest five releases with the start of each one's notes and Full Notes, then Update after Face ID, through `AppAction`'s `update`); and **Update All Apps** (Setup, beside Look for Problems): which apps have an update and which wait or are held, then **Update Them** after Face ID, one at a time, running to the end on the computer even if the phone goes; on a phone that can make changes, never a wall screen or a member's phone | yes, as the iPhone | `AppUpdatePlan`, `ReleaseNotes`, `AppAction`, `Homelab`, `UpdatePlan` (Update apps' rows: what each app's update brings, read before it runs) |
 | Updates held, and holding them | yes | yes, from the app's page | yes, from the app's page | yes | `SetUpdatesPaused` |
 | Check again, Fix it (Look for problems) | yes | yes (allowed changes) | yes, in Setup (allowed changes) | yes | `Homelab`, `FixPlan` (its rows: what Fix it would do, read before and after) |
 | Remove old containers (Home's More…): a row per old container whose app the homelab now runs, then Removed ✓ | yes | yes (the containers only; their volumes are deleted only on the computer) | yes: Setup's **Remove Old Containers**, the same rows | yes, as the iPhone | `Homelab`, `CleanupPlan` (its rows, read before and after) |
@@ -79,7 +79,7 @@ What a phone may do also depends on how it was paired, on every phone (the phone
 | The last Status while the computer can't be reached | on purpose: it's the computer | yes, over HTTPS | on purpose: the app keeps nothing on the device | on purpose | |
 | Away mode (the apps on the internet, when nothing answers) | on purpose | on purpose | yes | yes | |
 | A diagnostics report to share with a helper | yes | yes | yes, in Settings | yes | `Report` |
-| How many need a look, on the icon | yes (Dock, taskbar) | on purpose: a web page has no badge | yes, the tab's badge | yes, the sidebar's | |
+| How many need a look, on the icon | yes (Dock, taskbar) | yes, where the page was added to the Home Screen or the Dock | yes, the tab's badge | yes, the sidebar's | |
 | The menu bar item (Open an app, Needs a look) | yes (menu bar or tray) | on purpose | on purpose: a phone has none | on purpose | |
 
 ## An app's page
@@ -196,10 +196,10 @@ Each phone sees Finances at the level it was paired with: none, the money card, 
 |---|---|---|---|---|---|
 | The homelab's settings (`.env`), by section, searchable | yes | yes: the everyday ones a phone may change (its clock, quiet hours, alerts, updates, Tidy Up's choices; never a secret, an app's folders, image or sign-in, or what it connects through: N52), saved with allowed changes; none on a wall screen | yes; the everyday ones change with allowed changes, behind Face ID | yes | `Settings`, `SaveSettings` |
 | Secrets and the settings a phone connects through | yes | on purpose: changed on the computer only | on purpose | on purpose | |
-| An app's Sign-in details (the ⚙): copy a password or key into the password manager, and its **Saved** tick | yes: the ⚙ on Status and each app's page | not yet | yes: **Sign-in Details** on each app's page, with a dot while one isn't ticked Saved; the rows by label, never a value; Copy and the tick on a phone that can make changes, over https, Face ID before each copy, onto this device's clipboard only (not Universal Clipboard) for 90 seconds, never shown; each copy in the app's history on the computer; none on a member's phone or a wall screen | yes, as the iPhone | `SignInDetails`, `CopySignIn`, `MarkSignInSaved` |
-| Phones: pair, look only or changes, Finances level, For a day/week/month, remove | yes | on purpose: a phone can't give itself more | partly: This Device (how it paired, Unpair here), and Settings › Devices (the owner's yes, Nov 19): every other paired phone and iPad, whose, what it may do now and when it was last seen, and only less from there (Looks Only from Now, less of Finances, Remove This Phone, each after Face ID; on a phone that can make changes, not a member's or a wall screen); pairing a phone or giving one more stays on the computer's, on purpose | partly, as the iPhone | `Phones`, `LowerPhone` |
-| People in the household, and what's shared with them | yes | on purpose | on purpose | on purpose | |
-| Devices on your tailnet | yes | on purpose | on purpose | on purpose | |
+| An app's Sign-in details (the ⚙): copy a password or key into the password manager, and its **Saved** tick | yes: the ⚙ on Status and each app's page | yes, from a device that may make changes, over https: the ⚙ on an app's page | yes: **Sign-in Details** on each app's page, with a dot while one isn't ticked Saved; the rows by label, never a value; Copy and the tick on a phone that can make changes, over https, Face ID before each copy, onto this device's clipboard only (not Universal Clipboard) for 90 seconds, never shown; each copy in the app's history on the computer; none on a member's phone or a wall screen | yes, as the iPhone | `SignInDetails`, `CopySignIn`, `MarkSignInSaved` |
+| Phones: pair, look only or changes, Finances level, For a day/week/month, remove | yes | yes, from a device that may make changes: Settings › Devices | partly: This Device (how it paired, Unpair here), and Settings › Devices (the owner's yes, Nov 19): every other paired phone and iPad, whose, what it may do now and when it was last seen, and only less from there (Looks Only from Now, less of Finances, Remove This Phone, each after Face ID; on a phone that can make changes, not a member's or a wall screen); pairing a phone or giving one more stays on the computer's, on purpose | partly, as the iPhone | `Phones`, `LowerPhone` |
+| People in the household, and what's shared with them | yes | yes, from a device that may make changes: Settings › People | on purpose | on purpose | |
+| Devices on your tailnet | yes | yes, in Settings › Devices | on purpose | on purpose | |
 | Quiet hours | yes | yes, as a setting | yes, as a setting | yes | |
 | Settings in the redesign's order: Household (phones), then Automatic Care (nightly updates, restart, undo, quiet hours, alerts) | yes: Settings › General | yes: Settings › General, the app's list beside it (a pop-up of pages on a phone) | yes | yes | `SaveSettings`, `SetUpdatesPaused` |
 | The lock (Face ID), the widget's switch, **Alerts From** | — | — | yes | yes | |
@@ -212,8 +212,8 @@ Each phone sees Finances at the level it was paired with: none, the money card, 
 
 | Feature | Computer | Phone's page | iPhone | iPad | Phone calls |
 |---|---|---|---|---|---|
-| Choose stacks, suggestions from what you use, two apps that do the same job, install | yes ([Host](<Host.md#setting-up>)) | on purpose: a phone can't install apps | on purpose | on purpose | |
-| A sheet for the fridge (each person's apps, printed) | yes | on purpose: printed from the computer | on purpose | on purpose | |
+| Choose stacks, suggestions from what you use, two apps that do the same job, install | yes ([Host](<Host.md#setting-up>)) | yes, from a device that may make changes: Home's categories and All apps, each with Install | on purpose | on purpose | |
+| A sheet for the fridge (each person's apps, printed) | yes | yes, from a device that may make changes: it opens in the browser, to print there | on purpose | on purpose | |
 
 ## Alerts
 
@@ -237,13 +237,15 @@ Each phone sees Finances at the level it was paired with: none, the money card, 
 
 | Feature | Computer | Phone's page | iPhone | iPad | Phone calls |
 |---|---|---|---|---|---|
-| A screen's key (⌘2 to ⌘6, Ctrl on Windows and Linux) | yes | on purpose: tabs at the bottom | on purpose: tabs | yes | |
+| A screen's key (⌘2 to ⌘6, Ctrl on Windows and Linux) | yes | yes, on an iPad or in a browser, for the screens it has | on purpose: tabs | yes | |
 | Finances' pages and Import from the keyboard | no: its tabs and Import button, with no keys of their own | on purpose: no keyboard | on purpose | yes: the Finances menu, ⌥⌘1 to ⌥⌘9 for its pages (as a link opens them), ⇧⌘I for Import a File on Transactions | |
-| Type a command (⌘K) and the sheet of shortcuts (?) | yes | on purpose: no keyboard | on purpose | partly: ⌘K opens the palette (`CommandPaletteView`, `Palette.commands` as commands.ts), with screens, Finances' pages, each app's Open, Restart, Start, Stop (asked twice) and Logs, each group's, Back Up Now, Show or Hide Amounts, Import a File and Add a Transaction; no sheet of shortcuts (holding ⌘ shows the menus' own) | |
-| Pointer hover on rows and cards | yes | on purpose: no pointer | on purpose | yes: a list's rows, and every card and round action (`PressableButtonStyle`) | |
+| Type a command (⌘K) and the sheet of shortcuts (?) | yes | yes, on an iPad or in a browser; what changes something only from a device that may make changes | on purpose | partly: ⌘K opens the palette (`CommandPaletteView`, `Palette.commands` as commands.ts), with screens, Finances' pages, each app's Open, Restart, Start, Stop (asked twice) and Logs, each group's, Back Up Now, Show or Hide Amounts, Import a File and Add a Transaction; no sheet of shortcuts (holding ⌘ shows the menus' own) | |
+| Pointer hover on rows and cards | yes | yes, with a pointer | on purpose | yes: a list's rows, and every card and round action (`PressableButtonStyle`) | |
 | A window of any size (resized, beside another) | yes | yes | — | yes: Stage Manager and Split View; three columns only where they fit (`startsWithSidebar`), the iPhone's tabs when narrow, keeping the screen and the app open across (`placeKey`, `phoneStatusPath`) | |
-| Back and Forward between screens and their tabs (⌘[ ⌘], mouse buttons, a swipe; Finances' and Tidy Up's tabs are steps too) | yes | on purpose: tabs at the bottom | yes, the system's Back | yes | |
-| Right-click the sidebar for a screen's own menu | yes ([Host](<Host.md>): the Mac's menus differ) | on purpose | on purpose | partly: a right-click menu on an app's row | |
+| Back and Forward between screens and their tabs (⌘[ ⌘], mouse buttons, a swipe; Finances' and Tidy Up's tabs are steps too) | yes | yes, with the browser's own Back and Forward | yes, the system's Back | yes | |
+| A lock of its own: Face ID as it opens, after it was left, and before a change | on purpose: the computer's own lock | yes: Settings › Devices, over https | yes | yes | `/api/lock` |
+| The sidebar's rows in your own order, some hidden, on the left or the right; the calculator (=) | yes | yes, on an iPad or in a browser, kept on that device | on purpose: tabs | the system's sidebar | |
+| Right-click the sidebar for a screen's own menu | yes ([Host](<Host.md>): the Mac's menus differ) | yes, on an iPad or in a browser | on purpose | partly: a right-click menu on an app's row | |
 | Remember where you were on each screen | yes | yes | yes | yes | |
 
 ## Gaps
