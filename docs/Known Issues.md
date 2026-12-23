@@ -110,6 +110,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0096 | A long trackpad swipe back not yet tried on the real Mac's trackpad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0098 | Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0099 | The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0126 | A person's own Homelab on their phone, from the code to Finances locked with Face ID, not yet tried on a real iPhone | Medium | MERGED |
 | ISSUE-0125 | Home's cards as links and Backups' one list of what was skipped, not yet seen with the real Mac's apps | Low | MERGED |
 | ISSUE-0124 | OrbStack stopped or stuck: the alert and the night's jobs, not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0123 | An export without passwords, tokens and keys, not yet read over with the real apps' tables | Medium | READY FOR MAC VERIFICATION |
@@ -951,6 +952,11 @@ Pocket ID's red line, *your SQLite database is stored on a network-attached driv
 
 ---
 
+## ISSUE-0126: A person's own Homelab on their phone, from the code to Finances locked with Face ID, not yet tried on a real iPhone
+
+Someone added in Settings › People gets a page of their own: their apps, the Library to browse, and Finances locked from the first day. It is tested in Chromium with a made-up household. Face ID, Tailscale on the other phone and the page on the Home Screen are Apple's, and only a real iPhone shows them.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** Settings › People › Add, pick two apps, and scan the code with the other iPhone, which is signed in to your Tailscale. It opens on *Good morning* (or afternoon) with their name and those two apps, with the tabs Home, Library and Finances alone. Finances asks for Face ID and shows 16 words before anything else. In Terminal, `./homelab phone list` names the phone as theirs.
 ## ISSUE-0125: Home's cards as links and Backups' one list of what was skipped, not yet seen with the real Mac's apps
 
 A stopped app made Home's first card twice as tall as the others, and Backups listed what was skipped in a card of its own and again under *Each app*. Each card is one line now and opens its page (`web/src/status/Tiles.tsx`), and *Each app* leads with what was skipped (`web/src/backups/Backups.tsx`). Tests use made-up apps, and a database's app is found by its stack in the catalog.

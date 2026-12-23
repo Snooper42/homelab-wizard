@@ -563,6 +563,10 @@ const webLayoutScreens = [
   // An iPad or a laptop draws Finances as the desktop app does (its menu in the sidebar); a phone keeps the tabs.
   ...['Dashboard', 'Transactions'].map((t) => [`Finances › ${t}`, 'finances', async (page) => { await finTab(page, t, { timeout: 5000 }); await page.waitForTimeout(300); }, { phone: ['companion', 'finances', 'can-change'] }]),
   ...['Goals', 'Investments'].map((t) => [`Finances › ${t}`, 'finances', async (page) => { await finTab(page, t, { timeout: 5000 }); await page.waitForTimeout(300); }, { phone: ['companion', 'finances'] }]),
+  // A household member's own Homelab (web/src/phone/mine).
+  ["A member's Home, an app not working", 'status', async (page) => { await page.waitForSelector('#mineHome .mineapp.stuck', { timeout: 5000 }); }, { phone: ['companion', 'finances'], mock: { person: 'anna', mineApps: ['immich', 'jellyfin', 'mealie', 'vaultwarden', 'seerr'], stuck: ['mealie'] } }],
+  ["A member's Edit", 'status', async (page) => { await page.click('#mineHome button:has-text("Edit")', { timeout: 5000 }); await page.waitForSelector('#mineEditSheet .minerow'); }, { phone: ['companion', 'finances'], mock: { person: 'anna', mineApps: ['immich', 'jellyfin', 'mealie'] } }],
+  ["A member's Library", 'tidy', async (page) => { await page.waitForSelector('#mineLibrary .minecovers li', { timeout: 5000 }); }, { phone: ['companion', 'finances'], mock: { person: 'anna', mineApps: ['jellyfin'] } }],
 ];
 const webLayoutSmokes = webLayoutScreens.flatMap(([label, screen, go, extra]) => [[390, 844], [768, 1024], [820, 1180], [1180, 820]].map(([w, h]) => ({
   name: `Layout: the web page's ${label} at ${w}×${h}`, screen, phone: ['companion', 'can-change'], ...(extra || {}), run: async (page) => {

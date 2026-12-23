@@ -126,6 +126,20 @@ export const homeMineSmokes = [
     await home(page);
     if (await page.$('.minefail')) throw new Error('it still says so');
   } },
+  { name: 'Mine: nothing runs off the side of the narrowest phone', screen: 'status', phone, mock: { person: 'anna', ...apps, shared, stuck: ['immich'] }, run: async (page) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    const wide = async (where) => { const by = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (by > 0) throw new Error(`${where} is ${by}px too wide`); };
+    await home(page);
+    await wide('Home');
+    await page.click('#mineHome button:has-text("Edit")');
+    await page.waitForSelector('#mineEditSheet .minerow');
+    const out = await page.evaluate(() => { const r = document.querySelector('#mineEditSheet').getBoundingClientRect(); return [...document.querySelectorAll('#mineEditSheet :is(button, input)')].filter((e) => e.checkVisibility() && (e.getBoundingClientRect().right > r.right || e.getBoundingClientRect().left < r.left)).map((e) => e.id || e.className || e.textContent); });
+    if (out.length) throw new Error('Edit is cut off: ' + out.join());
+    await page.keyboard.press('Escape');
+    await page.click('nav button[data-screen="tidy"]');
+    await page.waitForSelector('#mineLibrary .minecovers li', { timeout: 5000 });
+    await wide('the Library');
+  } },
   { name: 'Mine: without Finances on this phone there is no money and no Finances tab', screen: 'status', phone: ['companion'], mock: { person: 'anna', ...apps, phoneFinances: 'none', shared }, run: async (page) => {
     await home(page);
     const tabs = (await shown(page, 'nav button[data-screen] > span:first-of-type')).join();

@@ -140,3 +140,6 @@ html.lockfirst #finances > :not(#finPrivate, #finShared) { display:none !importa
 .minemove .switch { margin-left:8px; }
 #mineEditSheet .minerow { font-size:14px; }
 #mineEditSheet .swatches { flex-wrap:wrap; justify-content:flex-end; }
+#mineEditSheet .boxrow:has(.seg) { flex-wrap:wrap; }
+#mineEditSheet .boxrow:has(.seg) .boxend { max-width:100%; }
+@media (max-width: 360px) { #mineEditSheet .minebody { padding-inline:12px; } }
