@@ -142,6 +142,12 @@ export const shellSmokes = [
       await page.waitForSelector('.askbox .asklist li', { timeout: 5000 });
       if (await page.locator('.askbox .askfig').count()) throw new Error('the last figure stays over a list');
       await shot('ask-list');
+      // Against the time before it: this month, with last month's same days.
+      const month = await page.evaluate(() => { const d = new Date(), iso = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; return { from: iso(new Date(d.getFullYear(), d.getMonth(), 1)), to: iso(d) }; });
+      await page.evaluate((m) => { window.__MOCK.askSays = { what: 'spent', categories: ['Eating out'], compare: true, ...m }; }, month);
+      await page.fill('.askbox .askfield', 'More on eating out than last month?'); await page.keyboard.press('Enter');
+      await page.waitForSelector('.askbox:has-text("Eating out · ")', { timeout: 5000 });
+      await shot('ask-compare');
       await page.evaluate(() => { window.__MOCK.askSays = { what: 'other' }; });
       await page.fill('.askbox .askfield', 'Should I buy a boat?'); await page.keyboard.press('Enter');
       await page.waitForSelector('.askbox:has-text("Only what you spent or earned")', { timeout: 5000 });
@@ -165,7 +171,7 @@ export const shellSmokes = [
       await page.locator('[role=option]:has-text("Ask about your money")').first().click({ timeout: 5000 });
       await page.waitForSelector('.askbox', { timeout: 5000 });
     } },
-  { name: 'Ask: this machine’s Ollama needs no key and shows no cost, a clipboard that can’t be read gets a field, and private Finances stay locked', screen: 'status',
+  { name: 'Ask: this machine’s Ollama needs no key and shows no cost, and a clipboard that can’t be read gets a field', screen: 'status',
     mock: { finances, ledger, ask: { ollama: true } }, run: async (page) => {
       const shot = shooter(page);
       await page.click('nav .askopen');
@@ -176,6 +182,22 @@ export const shellSmokes = [
       await page.click('.askbox .askwho:has-text("Ollama")', { timeout: 5000 });
       const menu = await page.innerText('.askbox [role=menu]');
       if (/\$/.test(menu) || !menu.includes('Use a key instead')) throw new Error('Ollama’s menu: ' + menu);
+    } },
+  { name: 'Ask about private Finances: locked with them, the answer gone too', screen: 'finances', phone: ['companion', 'finances'],
+    mock: { finances, ledger, person: 'anna', passkey: true, ask: { with: 'claude', name: 'Claude' }, askSays: { what: 'spent', from: '2000-01-01', to: '2099-12-31' } }, run: async (page) => {
+      const shot = shooter(page);
+      await makePrivate(page);
+      await page.click('#finances .askopen', { timeout: 5000 });
+      await page.locator('.askbox .asktries button').first().click({ timeout: 5000 });
+      await page.waitForSelector('.askbox .askfig', { timeout: 5000 });
+      // Who answers, and nothing of what it costs: that's whoever pays for the key.
+      if (await page.locator('.askbox button.askwho').count()) throw new Error('a member may change who answers');
+      await page.click('nav button[data-screen="status"]');
+      await page.waitForSelector('.askbox:has-text("Finances are locked") button:text-is("Unlock")', { timeout: 5000 });
+      if (/\$\d/.test(await page.innerText('.askbox'))) throw new Error('the answer outlived the lock');
+      await shot('ask-locked');
+      await page.click('.askbox button:text-is("Unlock")');
+      await page.waitForSelector('#finances.active', { timeout: 5000 });
     } },
   { name: 'Ask on the phone: opens from Finances, above the tabs, with room for a thumb; not on a device without Finances', screen: 'finances', phone: ['companion', 'finances', 'can-change'],
     mock: { finances, ledger, ask: { with: 'claude', name: 'Claude' }, askSays: { what: 'categories', from: '2000-01-01', to: '2099-12-31' } }, run: async (page) => {

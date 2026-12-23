@@ -89,6 +89,9 @@ function Asking({ st, change, after }: { st: ask.State; change: (s: ask.Set) => 
   const ready = !!financesData.value && !!ledgerData.value;
   useEffect(() => { field.current?.focus(); }, [ready]);
   const locked = privateState() === 'locked' || isLocked(financesData.error);
+  // Nothing of an answer outlives the lock.
+  if (locked) last = null;
+  useEffect(() => { if (locked) setSaid(null); }, [locked]);
   if (locked) return <div class="askstart"><p class="askline">Finances are locked</p><div class="askrow"><button type="button" class="btn primary" onClick={() => navigate('finances')}>Unlock</button></div></div>;
   const v = financesData.value, txs = ledgerData.value?.transactions;
   if (!v || !txs) return financesData.error || ledgerData.error ? <p class="askline bad" role="alert">Couldn’t read Finances</p> : <p class="askline muted" role="status">One moment…</p>;
