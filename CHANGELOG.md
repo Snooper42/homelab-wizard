@@ -56,6 +56,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Gold Tier apps:** `homelab apps` marks the household's core apps (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, Seerr, Sonarr, Radarr, Prowlarr, AdGuard Home, Tailscale, Duplicati) as *gold* and every other as *experimental*, and `homelab apps --gold` lists only the core; `--json` gives each app's `tier`. Nothing is removed.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
 - In a browser and on an iPad, every pop-up is in the middle and whole, whatever the text size, and closes with Esc or a tap outside it; Finances' have a ✕.
+- On an iPhone, a pop-up is bright and in front: it was drawn under its own dimmed page, and the tab bar covered its buttons.
 - **Finances, on the phone: a transaction added away from home waits, and saves by itself.** With the homelab out of reach, what you add stays on the phone and goes in once, when home answers. (ISSUE-0232)
 Finances: picking a kind of payment no longer moves the page, and the Dashboard, Bills & paychecks, Paychecks and Reports leave no empty space between their cards.
 - **Adding a transaction takes fewer taps:** pick the card, the day or a transfer's accounts in place, and the places you go most are one tap.

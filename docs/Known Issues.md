@@ -442,7 +442,9 @@ To check, on the iPad with its keyboard, in Safari:
 2. Press **Esc**. It closes. Open it again and press **✕**, then again and tap outside it.
 3. Type a letter in it, then **Esc**: it asks first, and a second **Esc** closes it.
 
-Receipt: `ISSUE-0234: whole and centred: yes/no, Esc: yes/no, ✕: yes/no, tap outside: yes/no`
+On the iPhone, open a show in Library and add an account in Finances. Each is as bright as the rest of the app was, with the page dimmed behind it, and its buttons are clear of the tab bar. (Safari stacked the page's sections apart, so the dimmed page was drawn over the pop-up. Pop-ups, errors and the calculator are now in the browser's top layer.)
+
+Receipt: `ISSUE-0234: whole and centred: yes/no, Esc: yes/no, ✕: yes/no, tap outside: yes/no, bright on the iPhone: yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 
