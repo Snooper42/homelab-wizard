@@ -63,4 +63,13 @@ export function ShellNav() {
   );
 }
 
-export const mountShellNav = (el: Element) => render(<ShellNav />, el);
+/** Solid only while the page is scrolled under it: at rest it was a flat strip with a hard edge across the top. */
+function underPage(el: HTMLElement) {
+  const main = el.closest('main');
+  const mark = () => el.toggleAttribute('data-over', (main?.scrollTop || 0) > 2);
+  main?.addEventListener('scroll', mark, { passive: true });
+  listeners.add(() => requestAnimationFrame(mark)); // another page keeps or loses its place without a scroll
+  mark();
+}
+
+export const mountShellNav = (el: HTMLElement) => { render(<ShellNav />, el); underPage(el); };

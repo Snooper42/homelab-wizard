@@ -24,4 +24,7 @@ var (
 	windowSetSize      = runtime.WindowSetSize
 	windowSetPosition  = runtime.WindowSetPosition
 	screenGetAll       = runtime.ScreenGetAll
+	// The title bar's double-click (titlebar.go).
+	windowToggleMaximise = runtime.WindowToggleMaximise
+	windowMinimise       = runtime.WindowMinimise
 )

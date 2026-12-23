@@ -260,6 +260,8 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     SetTrayAtLogin: (on) => { M.trayAtLogin = on; return later(null); },
     Answers: () => later(M.answers || {}),
     Appearance: () => later({ theme: 'system', accent: '', contrast: 'system', layout: 'classic', icon: '', motion: 'system', transparency: 'system', ...M.look }),
+    // Counted, for the smoke: the window itself is the app's.
+    TitleDoubleClick: () => { M.titleClicks = (M.titleClicks || 0) + 1; return later(null); },
     SetAppearance: (look) => { M.look = look; return later(look); },
     // Offered only by the Linux AppImage (mock: menuEntry set).
     MenuEntry: () => later(M.menuEntry ? { available: true, added: !!M.menuEntry.added } : { available: false, added: false }),
