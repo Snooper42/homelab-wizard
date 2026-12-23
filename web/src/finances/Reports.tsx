@@ -250,10 +250,11 @@ function Trend({ v, txs, groups, group, pick, open }: { v: finance.View; txs: fi
   const cats = v.categories || [];
   const g = groups.find((x) => x.name === group) || groups[0];
   const all = categoryTrend(txs, cats, g.name, v.today).filter((m) => tracked(v, m.month));
-  // From the first month anything was spent on it, at least three: not months of nothing before.
-  const began = all.findIndex((m) => Math.abs(m.amount) > 0.005);
-  const trend = all.slice(Math.min(began < 0 ? all.length : began, Math.max(0, all.length - 3)));
   const yoy = yearOnYear(txs, cats, g.name, v.today);
+  // From the first month anything was spent on it, at least three: not months of nothing before. With something spent a
+  // year ago, all twelve: a month of nothing since is part of the trend.
+  const began = yoy.then ? 0 : all.findIndex((m) => Math.abs(m.amount) > 0.005);
+  const trend = all.slice(Math.min(began < 0 ? all.length : began, Math.max(0, all.length - 3)));
   const d = parseDay(v.today);
   const lastYear = `${monthName(v.today)} ${d.getFullYear() - 1}`;
   const diff = yoy.then === null ? 0 : yoy.now - yoy.then;

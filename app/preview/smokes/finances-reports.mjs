@@ -798,9 +798,12 @@ export const financesReportsSmokes = [
     await page.waitForSelector('.fx-trend h2:text-is("Car, month by month")', { timeout: 5000 });
     if ((await yoy()) !== 'This month to Oct 30: $48.20; the same days of October 2025: $0.00.') throw new Error(`Car a year before: ${await yoy()}`);
   } },
-  { name: "Finances: a category's trend says when a year before is not in yet", screen: 'finances', mock: { ledger: ledgerMonths }, run: async (page) => {
+  { name: "Finances: a category's trend with no year before says only this month, and starts where the spending does", screen: 'finances', mock: { ledger: ledgerMonths }, run: async (page) => {
     await finTab(page, 'Reports', { timeout: 5000 });
-    await page.waitForSelector('.fx-trend .fx-yoy:has-text("A year before is not in the transactions yet.")', { timeout: 5000 });
+    const said = (await page.textContent('.fx-trend .fx-yoy', { timeout: 5000 })).replace(/\s+/g, ' ').trim();
+    if (said !== 'This month to Oct 30: $149.85') throw new Error(`a year before that is not in: ${said}`);
+    const rows = await page.$$eval('.fx-trend table.sr tbody tr', (rs) => rs.map((r) => r.textContent));
+    if (rows.length !== 3 || rows[0] !== 'August 2026$120.00') throw new Error(`trend: ${rows.join(' | ')}`);
   } },
   // Any days, one account, and what changed against the stretch before: the filters under the title, not in it.
   { name: 'Finances: Reports for one account, over any days, with what changed', screen: 'finances', mock: { ledger: { ...ledgerMonths, transactions: [{ id: 'h0', date: '2026-08-02', account: 'chk', amount: -10, payee: 'Shell', category: 'Gas' }, ...ledgerMonths.transactions] } }, run: async (page) => {
