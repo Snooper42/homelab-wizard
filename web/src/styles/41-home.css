@@ -86,9 +86,10 @@ html.lockfirst #finances > :not(#finPrivate, #finShared) { display:none !importa
 .minesub { max-width:100%; font-size:12px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .minesub.warn { color:var(--warn); }
 .minesaid { margin:0; font-size:12px; text-align:center; }
-.minemoney { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 10px; width:100%; text-align:left; font:inherit; color:var(--text); cursor:pointer; }
+.mine > .minemoney { padding:0; }
+.minemoney button { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 10px; width:100%; padding:16px 20px; border:0; border-radius:inherit; background:none; text-align:left; font:inherit; color:var(--text); cursor:pointer; }
 .minemoney .minelabel { flex:1; font-size:15px; font-weight:600; white-space:nowrap; }
-.minemoney > .muted { font-size:13px; }
+.minemoney .muted { font-size:13px; }
 .minemoney:hover { border-color:var(--line-strong); }
 .minemoney .icon { align-self:center; flex:none; width:16px; height:16px; color:var(--muted); }
 .mineshared li { display:flex; align-items:baseline; gap:12px; padding:9px 0; border-top:1px solid var(--line); }

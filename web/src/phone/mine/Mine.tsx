@@ -79,10 +79,10 @@ export function MineHome({ me, failed, apps, money, shared, finances, edit, agai
       {show.length ? <ul>{show.map((a) => <App key={a.id} a={a} stuck={stuck.has(a.id)} again={again} />)}</ul>
         : <Empty>{!apps ? 'Reading your apps…' : all.length ? 'You took every app off. Edit brings them back.' : 'No apps yet.'}</Empty>}
     </Card>
-    {line && <button type="button" class="card minemoney" onClick={() => navigate('finances')}>
+    {line && <Card kind="minemoney"><button type="button" onClick={() => navigate('finances')}>
       <span class="minelabel">My money</span><strong>{line[0]}</strong><span class="muted">{line[1]}</span>
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6" /></svg>
-    </button>}
+    </button></Card>}
     {finances && shared && <SharedCard s={shared} />}
   </div>;
 }

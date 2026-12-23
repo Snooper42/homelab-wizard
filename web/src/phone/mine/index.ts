@@ -19,7 +19,7 @@ let may = '';
 function look(home: Home) {
   applyAppearance({ theme: home.look || 'system', accent: home.colour || '', icon: '', contrast: 'system', layout: 'classic', motion: 'system', transparency: 'system' } as tray.Appearance);
 }
-const box = (screen: string, id: string) => document.getElementById(id) || document.getElementById(screen)!.appendChild(Object.assign(document.createElement('div'), { id }));
+const box = (id: string) => document.getElementById(id)!;
 const showing = (id: string) => !!document.getElementById(id)?.classList.contains('active');
 
 let saving = Promise.resolve();
@@ -37,9 +37,9 @@ function draw() {
   root.classList.toggle('lockfirst', !!me?.lockFirst && may === 'edit');
   if (me) look(me.home);
   render(h(MineHome, { me, failed: homeData.error, apps, money: financesData.value, shared: sharedData.value, finances,
-    edit: () => { document.getElementById('mineEditSheet')!.hidden = false; }, again: () => Promise.all([homeData.load(), statusData.load()]) }), box('status', 'mineHome'));
-  render(h(MineLibrary, { apps: apps || [], on: showing('tidy') }), box('tidy', 'mineLibrary'));
-  render(me ? h(Edit, { me, apps: apps || [], finances, set: save, close: () => {} }) : null, box('status', 'mineEditBox'));
+    edit: () => { document.getElementById('mineEditSheet')!.hidden = false; }, again: () => Promise.all([homeData.load(), statusData.load()]) }), box('mineHome'));
+  render(h(MineLibrary, { apps: apps || [], on: showing('tidy') }), box('mineLibrary'));
+  render(me ? h(Edit, { me, apps: apps || [], finances, set: save, close: () => {} }) : null, box('mineEditBox'));
 }
 
 const theirs = ['status', 'tidy', 'finances'];
