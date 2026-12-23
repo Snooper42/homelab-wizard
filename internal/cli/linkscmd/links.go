@@ -321,7 +321,13 @@ func (h *Cmd) file(ctx context.Context, args []string) error {
 	w := wiring.New(h.Catalog, containers, h.EnvMap(), home)
 	w.Wait = 20 * time.Second
 	w.Links, w.CopyLink = h.folder, h.copyLink
-	w.Swaps = wiring.LoadBest(wiring.BestPath(h.Root)).Swaps
+	b := wiring.LoadBest(wiring.BestPath(h.Root))
+	w.Swaps = b.Swaps
+	if !b.On { // turned off while Seerr couldn't be told
+		if err := h.steerSeerr(ctx, w, &b, false); err != nil {
+			h.UI.Warn("Seerr: %v", err)
+		}
+	}
 	path := wiring.FiledPath(h.Root)
 	f := wiring.LoadFiled(path)
 	r, err := w.FileLinks(ctx, &f, time.Now())

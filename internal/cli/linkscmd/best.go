@@ -73,7 +73,7 @@ func (h *Cmd) best(ctx context.Context, args []string) error {
 	w.Links, w.CopyLink = h.folder, h.copyLink
 	if *on || *off {
 		b.On = *on // kept first, so a round running now stops steering Seerr
-		if err := errors.Join(wiring.SaveBest(bestPath, b), w.SeerrWaits(ctx, *on)); err != nil {
+		if err := errors.Join(wiring.SaveBest(bestPath, b), h.steerSeerr(ctx, w, &b, *on)); err != nil {
 			return err
 		}
 		if h.UI.JSON {
@@ -83,7 +83,10 @@ func (h *Cmd) best(ctx context.Context, args []string) error {
 		}
 		return nil
 	}
-	if err := w.SeerrWaits(ctx, true); err != nil {
+	// With no Decypharr or key nothing is looked for here, so Seerr's own way is back.
+	_, able := w.Apps["decypharr"]
+	able = able && env["TORBOX_API_KEY"] != ""
+	if err := h.steerSeerr(ctx, w, &b, able); err != nil {
 		h.UI.Warn("Seerr: %v", err) // the rest doesn't need it
 	}
 	filedPath := wiring.FiledPath(h.Root)
@@ -98,6 +101,12 @@ func (h *Cmd) best(ctx context.Context, args []string) error {
 	}
 	if err := file(); err != nil {
 		return err
+	}
+	if !able {
+		if h.UI.JSON {
+			cli.Emit(h.UI, "links-best", BestData{On: b.On})
+		}
+		return nil
 	}
 	c := links.Checker{TorBox: TorBoxAPI, TorBoxKey: env["TORBOX_API_KEY"]}
 	top := 2160
@@ -146,6 +155,18 @@ func (h *Cmd) best(ctx context.Context, args []string) error {
 		h.UI.Info("Best versions: %d missing, %d looked for, %d of the library looked at, %d sent.", r.Wanted, r.Looked, r.Bettered, len(r.Sent))
 	}
 	return nil
+}
+
+// steerSeerr is SeerrWaits, with what it changed kept at once: a round cut
+// off after it still knows what to undo.
+func (h *Cmd) steerSeerr(ctx context.Context, w *wiring.Wirer, b *wiring.Best, wait bool) error {
+	had, p := b.Seerr, wiring.BestPath(h.Root)
+	err := w.SeerrWaits(ctx, b, wait)
+	if b.Seerr != had {
+		b.On = wiring.LoadBest(p).On // turned on or off meanwhile
+		err = errors.Join(err, wiring.SaveBest(p, *b))
+	}
+	return err
 }
 
 // tellJellyfin names the folders that changed, so what was requested shows

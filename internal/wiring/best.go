@@ -48,6 +48,7 @@ var ownSearch = map[int]bool{2: true, 5: true, 9: true}
 // Best is what's kept between rounds (BestPath).
 type Best struct {
 	On     bool                 `json:"on"`
+	Seerr  bool                 `json:"seerr,omitempty"`  // Seerr was told to leave the search to the homelab (SeerrWaits)
 	Titles map[string]BestTry   `json:"titles,omitempty"` // by "film-7", "season-3-2"
 	Bad    map[string]time.Time `json:"bad,omitempty"`    // releases that filled nothing, by infohash
 	Sent   []time.Time          `json:"sent,omitempty"`   // this hour's
@@ -411,8 +412,13 @@ func (w *Wirer) searchOwnWay(ctx context.Context, t wanted) error {
 
 // SeerrWaits sets whether Seerr leaves the search to the homelab
 // (preventSearch): with it on, the app's own quick pick never gets in
-// before the best one. Any other setting of Seerr's stays as it is.
-func (w *Wirer) SeerrWaits(ctx context.Context, wait bool) error {
+// before the best one. Any other setting of Seerr's stays as it is. b.Seerr
+// says it was done here: only that is undone, and while Seerr can't be
+// reached it is kept, to undo later, or no request would be searched for.
+func (w *Wirer) SeerrWaits(ctx context.Context, b *Best, wait bool) error {
+	if !wait && !b.Seerr {
+		return nil
+	}
 	key, initialized := w.seerrKey()
 	if !w.has("seerr") || !initialized || key == "" {
 		return nil
@@ -432,11 +438,13 @@ func (w *Wirer) SeerrWaits(ctx context.Context, wait bool) error {
 			delete(s, "id") // Seerr refuses it in the body
 			s["preventSearch"] = wait
 			body, _ := json.Marshal(s)
+			b.Seerr = b.Seerr || wait
 			if err := w.send(ctx, "seerr", http.MethodPut, fmt.Sprintf("%s/%v", path, id), header, body, nil); err != nil {
 				return err
 			}
 		}
 	}
+	b.Seerr = b.Seerr && wait
 	return nil
 }
 

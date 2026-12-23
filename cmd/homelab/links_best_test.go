@@ -18,6 +18,53 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/wiring"
 )
 
+// Seerr leaves the search to the homelab only while the homelab can do it.
+func TestLinksBestGivesSeerrItsSearchBack(t *testing.T) {
+	waits := map[string]bool{}
+	seerr := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		app := strings.Split(strings.TrimPrefix(r.URL.Path, "/api/v1/settings/"), "/")[0]
+		if r.Method == http.MethodPut {
+			var s struct {
+				Wait bool `json:"preventSearch"`
+			}
+			json.NewDecoder(r.Body).Decode(&s)
+			waits[app] = s.Wait
+			return
+		}
+		json.NewEncoder(w).Encode([]map[string]any{{"id": 0, "preventSearch": waits[app]}})
+	}))
+	defer seerr.Close()
+	dx := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Write([]byte(`{"total":0,"torrents":[]}`))
+	}))
+	defer dx.Close()
+	su, _ := url.Parse(seerr.URL)
+	du, _ := url.Parse(dx.URL)
+	decypharr := docker.FakeContainer{Name: "homelab_media_automation-decypharr-1", Image: "cy01/blackhole:latest", Running: true, Project: "homelab_media_automation", Service: "decypharr"}
+	seer := docker.FakeContainer{Name: "homelab_media_automation-seerr-1", Image: "ghcr.io/seerr-team/seerr:latest", Running: true, Project: "homelab_media_automation", Service: "seerr"}
+	root, _ := clitest.RepoCopy(t, "DECYPHARR_PORT="+du.Port(), "SEERR_PORT="+su.Port(), "DECYPHARR_API_TOKEN=dtok", "TORBOX_API_KEY=tkey")
+	conf := filepath.Join(root, "data", "appdata", "seerr")
+	os.MkdirAll(conf, 0o755)
+	os.WriteFile(filepath.Join(conf, "settings.json"), []byte(`{"main":{"apiKey":"k"},"public":{"initialized":true}}`), 0o600)
+	for _, step := range []struct {
+		say  string
+		up   []docker.FakeContainer
+		args []string
+		wait bool
+	}{
+		{"turned on", []docker.FakeContainer{decypharr, seer}, []string{"best", "--on"}, true},
+		{"Decypharr gone", []docker.FakeContainer{seer}, []string{"best"}, false},
+		{"Decypharr back", []docker.FakeContainer{decypharr, seer}, []string{"best"}, true},
+		{"turned off, Seerr stopped", []docker.FakeContainer{decypharr}, []string{"best", "--off"}, true},
+		{"Seerr back", []docker.FakeContainer{decypharr, seer}, []string{"file"}, false},
+	} {
+		clitest.FakeDocker(t, step.up)
+		if out, code := homelabCmd(t, root, "", append([]string{"links"}, step.args...)...); code != 0 || waits["radarr"] != step.wait || waits["sonarr"] != step.wait {
+			t.Fatalf("%s: Seerr waits %v (exit %d):\n%s", step.say, waits, code, out)
+		}
+	}
+}
+
 // homelab links best, from off to a requested film filed and Jellyfin told.
 func TestLinksBest(t *testing.T) {
 	const hash = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"

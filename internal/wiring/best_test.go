@@ -251,19 +251,30 @@ func TestSeerrWaits(t *testing.T) {
 	dir := t.TempDir()
 	os.WriteFile(filepath.Join(dir, "settings.json"), []byte(`{"main":{"apiKey":"k"},"public":{"initialized":true}}`), 0o600)
 	w := &Wirer{Apps: map[string]App{"seerr": {ID: "seerr", Name: "Seerr", URL: srv.URL, ConfigDir: dir}}}
+	var b Best
 	for _, c := range []struct {
 		wait bool
 		puts int
-	}{{true, 2}, {true, 2}, {false, 4}} {
-		if err := w.SeerrWaits(context.Background(), c.wait); err != nil || puts != c.puts {
-			t.Fatalf("wait %v: %d changes, %v", c.wait, puts, err)
+	}{{false, 0}, {true, 2}, {true, 2}, {false, 4}, {false, 4}} {
+		if err := w.SeerrWaits(context.Background(), &b, c.wait); err != nil || puts != c.puts || b.Seerr != c.wait {
+			t.Fatalf("wait %v: %d changes, kept %v, %v", c.wait, puts, b.Seerr, err)
 		}
 		if s := servers["radarr"][0]; s["preventSearch"] != c.wait || s["name"] != "Radarr" || servers["radarr"][1]["preventSearch"] != false {
 			t.Fatalf("wait %v left %v", c.wait, servers)
 		}
 	}
-	if err := (&Wirer{}).SeerrWaits(context.Background(), true); err != nil {
-		t.Errorf("no Seerr: %v", err)
+	// Seerr stopped: what's to undo is kept. Its own setting, on before
+	// Best versions was, is left on after it.
+	b.Seerr = true
+	if err := (&Wirer{}).SeerrWaits(context.Background(), &b, false); err != nil || !b.Seerr {
+		t.Errorf("no Seerr: kept %v, %v", b.Seerr, err)
+	}
+	b.Seerr = false
+	servers["radarr"][0]["preventSearch"], servers["sonarr"][0]["preventSearch"] = true, true
+	for _, wait := range []bool{true, false} {
+		if err := w.SeerrWaits(context.Background(), &b, wait); err != nil || puts != 4 || b.Seerr {
+			t.Errorf("the owner's own setting: wait %v, %d changes, kept %v, %v", wait, puts, b.Seerr, err)
+		}
 	}
 }
 
