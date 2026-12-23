@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { Empty } from '../../parts/Empty';
+import { Blank } from '../ui/Blank';
 import { Row, Rows } from '../../parts/Row';
 import { Amount } from '../ui/Amount';
 import { IconButton, Widget } from '../ui/Widget';
@@ -79,7 +79,7 @@ export function BudgetsWidget({ v, table, plan, edit, only, open, title = 'Budge
           <span aria-live="polite" title={past ? 'Against your budgets as they are now' : undefined}>{nameOf(month.month)}</span>
           <IconButton icon="next" label="The month after" disabled={!back} onClick={() => setBack(back - 1)} />
         </span>}
-        {edit && <button type="button" class="small" onClick={edit}>{v.budgets?.length ? 'Edit budgets' : 'Set budgets'}</button>}
+        {edit && !!v.budgets?.length && <button type="button" class="small" onClick={edit}>Edit budgets</button>}
       </>}>
       {plan && !past && <div class="fx-tobudget">
         <span><strong>{amountsHidden() || plan.left > -0.005 ? 'Left to budget' : 'Budgeted too much'}</strong> <span class={'fx-tobudgetsum' + (!amountsHidden() && plan.left < -0.005 ? ' fx-out' : '')}>{amountsHidden() ? <Amount value={0} /> : whole(Math.abs(plan.left))}</span></span>
@@ -146,7 +146,7 @@ export function BudgetsWidget({ v, table, plan, edit, only, open, title = 'Budge
             when={money(c.spent)} whenPlain
             onOpen={show && c.category ? () => show(c.category, rest.start.slice(0, 7)) : undefined} openLabel={show && c.category ? 'see its transactions' : undefined} />;
         })}
-      </Rows> : <Empty>{edit ? 'No budgets yet: set how much a category may take a month or a paycheck, and see what is left as you go.' : 'No budgets yet.'}</Empty>}
+      </Rows> : <Blank icon="budgets" label="Set budgets" go={edit}>No budgets yet</Blank>}
     </Widget>
   );
 }

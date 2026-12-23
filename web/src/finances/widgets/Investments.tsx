@@ -1,4 +1,5 @@
 import { assetMix, mixKinds } from '../assetMix';
+import { Blank } from '../ui/Blank';
 import { Legend, SplitBar } from '../ui/Legend';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Segmented } from '../../parts/Segmented';
@@ -9,7 +10,6 @@ import { Spark } from '../../Spark';
 import { AccountPicks, InvestTrend, paidInBy } from './InvestTrends';
 import { Widget } from '../ui/Widget';
 import { Mark } from '../Mark';
-import { Empty } from '../../parts/Empty';
 import { Row, Rows } from '../../parts/Row';
 import { tickerBrand } from '../tickers';
 import { rateOf, worthOf, worthOn } from '../model';
@@ -374,7 +374,7 @@ export function AccountHoldings({ v, a, invest = {}, all }: { v: finance.View; a
           <thead><tr><th scope="col">Holding</th><th scope="col" class="n">Shares</th><th scope="col" class="n">Price</th><th scope="col" class="n">You paid</th><th scope="col" class="n">Worth now</th><th scope="col" class="n">Gain</th><th scope="col" class="n">Year</th></tr></thead>
           {lines.map((l) => <HoldingRow key={l.key} v={v} l={l} open={open === l.key} toggle={() => setOpen(open === l.key ? '' : l.key)} trades={trades} add={add} own most={mostGained(v, lines)} part={total ? (l.h ? l.h.value : l.cash!) / total : 0} />)}
         </table>
-      </> : !adding && <Empty>No holdings yet.</Empty>}
+      </> : !adding && <Blank icon="investments">No holdings yet</Blank>}
     </Widget>
   );
 }

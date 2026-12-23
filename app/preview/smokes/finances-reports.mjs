@@ -774,7 +774,7 @@ export const financesReportsSmokes = [
   { name: 'Finances: with no budgets, Budgets says what they are for', screen: 'finances', mock: { finances: { ...finances, budgets: undefined, plan: { ...finances.plan, budgets: undefined } } }, run: async (page) => {
     await finTab(page, 'Budgets', { timeout: 5000 });
     await page.waitForSelector('.fx-budgets button:text-is("Set budgets")', { timeout: 5000 });
-    await page.waitForSelector('.fx-budgets :text("No budgets yet: set how much a category may take")', { timeout: 5000 });
+    await page.waitForSelector('.fx-budgets .fx-blank:has-text("No budgets yet") button:text-is("Set budgets")', { timeout: 5000 });
   } },
   // The Dashboard's Budgets to watch: only those over, ahead of their pace, or nine tenths gone; See all opens Transactions.
   { name: 'Finances: the Dashboard shows the budgets to watch', screen: 'finances', run: async (page) => {
@@ -932,7 +932,7 @@ export const financesReportsSmokes = [
   } },
   { name: 'Finances: reports with no transactions say so', screen: 'finances', mock: { ledger: null }, run: async (page) => {
     await finTab(page, 'Reports', { timeout: 5000 });
-    await page.waitForSelector('.fin :text("No transactions yet.")', { timeout: 5000 });
+    await page.waitForSelector('.fin .fx-blank:has-text("Reports start with your first transaction")', { timeout: 5000 });
   } },
   // One colour per category, everywhere: Food (the third top category, so the third colour) on a transaction with no logo,
   // its budget, its row and bar on Reports, and its box in the money flow; a payment's kind takes its category's colour

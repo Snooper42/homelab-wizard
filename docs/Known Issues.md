@@ -205,6 +205,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0274 | Bank Sync was hard to find, and missing on iPad and phone | Medium | MERGED |
 | ISSUE-0275 | Connecting a bank was a plain form, on the Mac only | Low | MERGED |
 | ISSUE-0276 | Nothing listed what the app is connected to | Low | MERGED |
+| ISSUE-0277 | An empty Finances page was a line of grey text | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -1052,6 +1053,16 @@ In Terminal, the look alone: `homelab media music cleanup`. It ends with what it
 2. Press the button beside a bank. Expect its window, and Settings again once it closes.
 
 **Receipt:** `ISSUE-0276: Connections lists what I use: yes/no; closing a window comes back to Settings: yes/no`
+
+## ISSUE-0277: An empty Finances page was a line of grey text
+
+**What happened:** a page with nothing in it was a line of grey text.
+
+**What changed:** Transactions, Budgets, Bills, Goals, Collection, Investments and Reports show their icon, a few words and the one button that starts them.
+
+**On the Mac:** nothing to do unless one of yours is empty: expect its icon and one button.
+
+**Receipt:** `ISSUE-0277: an empty page shows its icon and button: yes/no/none empty`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

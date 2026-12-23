@@ -1,4 +1,5 @@
 import { ArrangedBoard, Place } from './Arrange';
+import { Blank } from './ui/Blank';
 import { Crumbs } from '../parts/Crumbs';
 import { useState } from 'preact/hooks';
 import { Empty } from '../parts/Empty';
@@ -196,7 +197,7 @@ function Register({ v, L, a, all, mine, toTx, editTx }: { v: finance.View; L: Lo
             onOpen={editTx ? () => editTx('transaction', t.id) : undefined} openLabel={editTx ? 'edit' : undefined} />;
         })}</Rows>
         {found.length > shown && <p class="fx-more"><button type="button" class="small" onClick={() => setShown(shown + registerPage * 2)}>Show more</button></p>}
-      </> : <Empty>No transactions yet.</Empty>}
+      </> : <Blank icon="transactions">No transactions yet</Blank>}
     </Widget>
   );
 }

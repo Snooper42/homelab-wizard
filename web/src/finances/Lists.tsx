@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { Blank } from './ui/Blank';
 import { Card } from '../parts/Card';
 import { Empty } from '../parts/Empty';
 import { Row, Rows } from '../parts/Row';
@@ -231,7 +232,7 @@ export function Recurring({ v, L, edit, keep, running, fromWallos, phone }: List
               <option value="next">Soonest first</option><option value="size">Largest first</option>
             </select></p>}
           {filter === 'subscriptions' ? <SubscriptionsSummary v={v} L={L} edit={edit ? (w, id) => edit(w, id) : undefined} />
-            : !list.length ? <Rows kind="fx-rows">{!list.length && <li><Empty>{payments.length ? 'None of this kind.' : 'No payments yet: the mortgage, the car, subscriptions, a card\'s balance.'}</Empty></li>}</Rows>
+            : !list.length ? (payments.length ? <Empty>None of this kind.</Empty> : <Blank icon="bills" label="Add a payment" go={edit && (() => edit('payment'))}>No payments yet</Blank>)
             : byCheck ? <>{checks.slice(0, soon).map((c) => (
               <section key={c.key} class="fx-paycheckgroup" aria-label={c.name}>
                 <h3><span>{c.name}</span><Amount value={c.out} form="full" /></h3>

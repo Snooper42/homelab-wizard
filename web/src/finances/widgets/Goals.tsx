@@ -1,6 +1,6 @@
 import { type ComponentChildren } from 'preact';
+import { Blank } from '../ui/Blank';
 import { useRef, useState } from 'preact/hooks';
-import { Empty } from '../../parts/Empty';
 import { Row, Rows } from '../../parts/Row';
 import { showUndo } from '../../status/UndoNote';
 import { Amount } from '../ui/Amount';
@@ -184,7 +184,7 @@ export function GoalsWidget({ v, L, edit, all, own, keep }: { v: finance.View; L
             <span class="fx-sub fx-goalsaved">{money(g.saved)} of {money(g.target)}{g.debt ? ' paid off' : ''}</span>
           </Row>;
         })}
-      </Rows> : <Empty>{edit ? 'No goals yet: an emergency fund, a trip, a car.' : 'No goals yet.'}</Empty>}
+      </Rows> : <Blank icon="goals" label="Add a goal" go={edit && (() => edit('goal'))}>No goals yet</Blank>}
     </Widget>
   );
 }

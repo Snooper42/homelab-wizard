@@ -1253,7 +1253,7 @@ export const financesTransactionsSmokes = [
   } },
   { name: 'Finances: no transactions yet says how to add one', screen: 'finances', mock: { ledger: null }, run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });
-    await page.waitForSelector('.fx-transactions :text("No transactions yet: add what you spend")', { timeout: 5000 });
+    await page.waitForSelector('.fx-transactions .fx-blank:has-text("No transactions yet") button:text-is("Add a transaction")', { timeout: 5000 });
   } },
   // A filter whose last transaction is deleted lets go: its menu would say Every category over an empty list.
   { name: 'Finances: a transaction filter lets go when its last transaction goes', screen: 'finances', run: async (page) => {

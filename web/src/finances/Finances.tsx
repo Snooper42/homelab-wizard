@@ -1,3 +1,4 @@
+import { Blank, pageIcons } from './ui/Blank';
 import { arrange as startArranging, ArrangedBoard, Place } from './Arrange';
 import { startIn } from './forms/shared';
 import type { SyncBank } from './widgets/Sync';
@@ -303,7 +304,7 @@ function InvestmentsPage({ v, ledger, keep, invest, open, add }: { v: finance.Vi
   open: (id: string) => void; add?: () => void }) {
   const g = grouped(v).find((x) => x.key === 'investments');
   const held = (v.plan.accounts || []).some((a) => a.holdings?.length);
-  if (!g && !held && !invest) return <div class="fin"><Card kind="finstart"><Empty>No investments yet.</Empty></Card></div>;
+  if (!g && !held && !invest) return <div class="fin"><Card kind="finstart"><Blank icon="investments">No investments yet</Blank></Card></div>;
   return (
     <div class="fin fx-investpage">
       <div class="fx-board">
@@ -335,18 +336,6 @@ function GoalsPage({ v, L, edit, keep, tryChange, phone }: { phone?: boolean; v:
 export function mountFinances(el: HTMLElement, props: FinancesProps) { holdStill(el); render(<FinancesScreen {...props} />, el); }
 
 /** A menu line's icon, drawn in the sidebar's stroke. */
-const menuIcons: Record<string, string> = {
-  overview: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
-  transactions: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01',
-  budgets: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2z',
-  bills: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM12 7v8M14.5 8.5H10.8a1.6 1.6 0 0 0 0 3.2h2.4a1.6 1.6 0 0 1 0 3.2H9.5',
-  goals: 'M5 21V4M5 4h12l-2.5 4L17 12H5',
-  investments: 'M4 20h16M7 16v-5M12 16V7M17 16v-8',
-  accounts: 'M3 9l9-5 9 5M5 9v9M10 9v9M14 9v9M19 9v9M3 20h18',
-  worth: 'M3 17l6-6 4 4 8-8M15 7h6v6',
-  collection: 'M7 3h10v18H7zM10 7h4',
-  reports: 'M12 3a9 9 0 1 0 9 9h-9zM15 3.5A9 9 0 0 1 20.5 9H15z',
-};
 
 const menu: { key: string; label: string; pages: string[]; sub?: [string, string][] }[] = [
   { key: 'overview', label: 'Dashboard', pages: ['overview'] },
@@ -362,7 +351,7 @@ const menu: { key: string; label: string; pages: string[]; sub?: [string, string
   { key: 'reports', label: 'Reports', pages: ['reports'] },
 ];
 /** The same pages for a phone's dropdown, one under another: a part with two pages is both. */
-const phoneMenu = menu.flatMap((m) => (m.sub || [[m.pages[0], m.label]]).map(([key, label]) => ({ key, label, icon: menuIcons[m.key] })));
+const phoneMenu = menu.flatMap((m) => (m.sub || [[m.pages[0], m.label]]).map(([key, label]) => ({ key, label, icon: pageIcons[m.key] })));
 
 /** The menu's line a page is under: the calendar is Recurring's. */
 const lineFor = (tab: string) => (pageFor(tab) === 'calendar' ? 'recurring' : pageFor(tab));
@@ -378,13 +367,13 @@ function FinMenu({ tab, setTab }: { tab: string; setTab: (t: string) => void }) 
   useSideKept();
   return (
     <ul class="finmenu" aria-label="Finances">
-      {arrange('finances', '', menu, (m) => ({ key: m.key, label: m.label, icon: menuIcons[m.key], keep: m.key === 'overview' })).map((m) => {
+      {arrange('finances', '', menu, (m) => ({ key: m.key, label: m.label, icon: pageIcons[m.key], keep: m.key === 'overview' })).map((m) => {
         const open = m.pages.includes(here);
         return (
           <li key={m.key}>
             <button type="button" class={'finmenuitem' + (open ? ' on' : '')} aria-current={open && !m.sub ? 'page' : undefined}
               onClick={() => setTab(m.sub ? billsOn : m.pages[0])}>
-              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={menuIcons[m.key]} /></svg><span>{m.label}</span>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={pageIcons[m.key]} /></svg><span>{m.label}</span>
             </button>
             {open && m.sub && <ul class="finsubmenu">{m.sub.map(([t, label]) => (
               <li key={t}><button type="button" class={'finmenuitem sub' + (here === t ? ' on' : '')} aria-current={here === t ? 'page' : undefined} onClick={() => setTab(t)}>{label}</button></li>

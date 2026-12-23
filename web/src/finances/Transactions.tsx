@@ -1,4 +1,5 @@
 import { RecurringWidget } from './widgets/Recurring';
+import { Blank } from './ui/Blank';
 import { Suggest } from './forms/Suggest';
 import { Crumbs } from '../parts/Crumbs';
 import { Fragment } from 'preact';
@@ -581,7 +582,7 @@ export function Transactions({ unread, v, L, ledger, edit, readReceipt, saveLedg
               </Rows>
             </section>
           </Fragment>))}
-          {!all.length && <Empty>{edit ? 'No transactions yet: add what you spend with Add a transaction, as it happens or from the receipt.' : 'No transactions yet.'}</Empty>}
+          {!all.length && <Blank icon="transactions" label="Add a transaction" go={edit && (() => edit('transaction'))}>No transactions yet</Blank>}
           {list.length > upTo && <p class="fx-txmore"><button type="button" class="small" onClick={() => setDrawn({ key: filterKey, n: upTo + txPage })}>Show {Math.min(txPage, list.length - upTo)} more</button>
             <span class="fx-sub">{upTo} of {list.length} shown, {sort.by === 'date' ? (sort.up ? 'oldest first' : 'newest first') : `by ${sort.by}`}</span></p>}
           {!!all.length && !shown.length && <Empty>{said ? 'Nothing for that' : 'None match: try fewer words, or Show all.'}</Empty>}

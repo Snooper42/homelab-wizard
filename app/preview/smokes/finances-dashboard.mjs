@@ -125,7 +125,7 @@ export const financesDashboardSmokes = [
     await page.waitForSelector('#finRoot button:text-is("Add a paycheck")', { timeout: 5000 });
     await gone('a countdown to a paycheck nobody typed in', '#finRoot :text("Until the next paycheck")');
     await finTab(page, 'Reports');
-    await page.waitForSelector('#finRoot :text("No transactions yet.")', { timeout: 5000 });
+    await page.waitForSelector('#finRoot .fx-blank:has-text("Reports start with your first transaction")', { timeout: 5000 });
     await gone('a row of zeros', '#finRoot .fx-stats');
     await finTab(page, 'Net worth');
     await page.waitForSelector('#finRoot .fx-worthchart .fx-seg', { timeout: 5000 });
