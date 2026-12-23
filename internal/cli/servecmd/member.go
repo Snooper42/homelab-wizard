@@ -24,9 +24,9 @@ import (
 // A household member's phone (homelab phone person <phone> <name>): it
 // sees only the apps they use (homelab person apps), their own Finances
 // in a file of their own, and of the household's money only what the
-// owner shares with them (homelab person share), to look at. It starts or
-// stops no app, and nothing else of the homelab answers it
-// (companion.Method.Member).
+// owner shares with them (homelab person share), to look at. It may bring
+// back one of their own apps that is stuck (serve_phone_mine.go), stops
+// none, and nothing else of the homelab answers it (companion.Method.Member).
 
 // memberName is a username safe as a folder's name: what people.json
 // makes (lowercase letters, digits, dots, dashes, underscores), never
