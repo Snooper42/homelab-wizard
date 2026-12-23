@@ -182,6 +182,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0254 | An iPhone opens a list over Add a transaction | Low | MERGED |
 | ISSUE-0255 | Net worth without the repeats, and a card for each goal | Low | MERGED |
 | ISSUE-0256 | A month to swipe through on the phone, and tidier Budgets, Recurring and Library | Low | MERGED |
+| ISSUE-0257 | Transactions keeps up with years of history, and a clear first day | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -794,6 +795,15 @@ The Finances calendar on a phone was a list of weeks. It is a month now: a dot f
 2. Library. The eight libraries are two across, all on one screen.
 
 **Receipt:** `ISSUE-0256: month and swipe worked: yes/no, libraries two across: yes/no`
+
+## ISSUE-0257: Transactions keeps up with years of history, and a clear first day
+
+With a few years of transactions, Transactions took over a second to open and about two seconds for each letter searched: every letter looked for unlinked bills, wrote out every date and matched every shop's name again. Each is done once now. And with only an account typed in, pages no longer show rows of zeros, *Safe to spend* before a bill is known, or a countdown to a paycheck nobody typed in.
+
+**On the Mac**
+1. Finances › Transactions, with all your history. Type a shop's name in the search: the list follows as you type.
+
+**Receipt:** `ISSUE-0257: search kept up as I typed: yes/no, about ___ transactions`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 
