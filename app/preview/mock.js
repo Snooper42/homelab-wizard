@@ -670,6 +670,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       M.people ||= [];
       if (action === 'add') M.people.push({ username: name.split(' ')[0].toLowerCase(), name, email, apps, added: new Date().toISOString(), removed: '0001-01-01T00:00:00Z' });
       if (action === 'remove') M.people = M.people.filter((p) => p.username !== name);
+      if (action === 'apps' || action === 'share') M.people = M.people.map((p) => (p.username === name ? { ...p, [action === 'apps' ? 'apps' : 'shares']: apps } : p));
       M.personActions = [...(M.personActions || []), [action, name, email, apps]];
       emit('cli:log', `$ homelab person ${action} ${name}`);
       return later(null, 200);
@@ -690,6 +691,8 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       { name: 'Mortgage', institution: 'wellsfargo', date: '2026-11-01', amount: 1845 },
       { name: 'Netflix', institution: 'netflix', date: '2026-11-03', amount: 15.49 },
       { name: 'Internet', date: '2026-11-09', amount: 70 }] }),
+    PairPerson: (username) => { M.pairedPerson = username; return later({ code: 'K7QX4MRA', links: M.pairLinks || ['https://homelab.example.com/#pair=K7QX4MRA'], qr: qrStandIn, wallQR: qrStandIn, off: false }); },
+    SetPhonePerson(id, username) { const who = (M.people || []).find((p) => p.username === username); M.phones = M.phones.map((p) => (p.id === id ? { ...p, person: username || undefined, personName: who?.name, canChange: false } : p)); return later(M.phones); },
     SetPhoneFinances(id, level) { M.phones = M.phones.map((p) => (p.id === id ? { ...p, finances: level || undefined } : p)); return later(M.phones); },
     SetPhoneCanChange(id, on) { M.phones = M.phones.map((p) => (p.id === id ? { ...p, canChange: on } : p)); return later(M.phones); },
     SetPhoneUntil(id, hours) { M.phones = M.phones.map((p) => (p.id === id ? { ...p, until: hours ? new Date(Date.now() + hours * 36e5).toISOString() : undefined } : p)); return later(M.phones); },
