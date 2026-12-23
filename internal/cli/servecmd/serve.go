@@ -17,6 +17,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/engine"
+	"github.com/Snooper42/homelab-wizard/internal/tapadd"
 	"github.com/Snooper42/homelab-wizard/web"
 )
 
@@ -47,7 +48,7 @@ func (h *Cmd) Serve(ctx context.Context, args []string) error {
 	go companion.FollowSent(ctx, h.Root, time.Second, func(sent companion.Sent) {
 		changes.Publish(engine.Change{Open: &engine.Open{Device: sent.Device, Link: sent.Link, Title: sent.Title}})
 	})
-	s := &companion.Server{Store: companion.NewStore(companion.StorePath(h.Root)), Methods: h.ServedMethods(), Version: cli.Version, Files: web.Files(), Changes: changes, Calendar: h.financeCalendar,
+	s := &companion.Server{Store: companion.NewStore(companion.StorePath(h.Root)), Methods: h.ServedMethods(), Version: cli.Version, Files: web.Files(), Changes: changes, Calendar: h.financeCalendar, AddSpend: (&tapadd.Taker{Root: h.Root}).Add,
 		ProxyKey: func() string { return h.EnvMap()["COMPANION_PROXY_KEY"] }, ForMember: h.ForMember}
 	// Every address is taken before any is served, so a taken one stops
 	// the companion at once rather than leaving it half there.

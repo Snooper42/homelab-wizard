@@ -32,9 +32,11 @@ export interface TransactionsProps {
   /** The ledger; null until it is read. */
   ledger: finance.Ledger | null;
   /** Opens a transaction's form, or the categories; none on a phone allowed only to look. */
-  edit?: (what: 'transaction' | 'categories' | 'budgets' | 'import' | 'bank' | 'logos' | 'rules', id?: string) => void;
+  edit?: (what: 'transaction' | 'categories' | 'budgets' | 'import' | 'bank' | 'logos' | 'rules' | 'applepay', id?: string) => void;
   /** Whether Logos is offered: the computer can ask a company's website for its real logo; a phone can't. */
   logos?: boolean;
+  /** Offers the iPhone's Apple Pay Shortcut: to the household's own devices, not a member's. */
+  tap?: boolean;
   /** Whether From the bank is offered: SimpleFIN is read on the computer only. */
   bank?: boolean;
   /** A bank connected no longer lets the homelab in. */
@@ -219,7 +221,7 @@ const columns: [TxSort['by'], string, boolean][] = [['date', 'Date', false], ['p
 let opening: { category?: string; month?: string; q?: string; account?: string } = {};
 export const showTransactions = (f: { category?: string; month?: string; q?: string; account?: string }) => { opening = f; };
 
-export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep, logos, bank, bankAgain, sync, back, summary = true }: TransactionsProps) {
+export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep, logos, bank, bankAgain, tap, sync, back, summary = true }: TransactionsProps) {
   // Taken once, as it opens: a later visit opens on everything.
   const [first] = useState(() => { const f = opening; opening = {}; return f; });
   // The receipt shown under its row, on a phone allowed only to look: read, still reading, or why not.
@@ -456,7 +458,8 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
             <MenuButton cls="small" label="Manage" menuLabel="Manage" items={[
               { label: 'Categories', onClick: () => edit('categories') },
               { label: allRules(v.plan).length ? `Rules (${allRules(v.plan).length})` : 'Rules', onClick: () => edit('rules') },
-              ...(logos && all.length ? [{ label: 'Logos', onClick: () => edit('logos') }] : [])]} />
+              ...(logos && all.length ? [{ label: 'Logos', onClick: () => edit('logos') }] : []),
+              ...(tap ? [{ label: 'Apple Pay', onClick: () => edit('applepay') }] : [])]} />
           </>}>
           {!!all.length && <div class="fx-txfilters" role="search" aria-label="Find transactions">
             <div class="fx-txfind">

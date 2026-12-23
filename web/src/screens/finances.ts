@@ -196,6 +196,7 @@ function draw() {
     saveLedger,
     running: runningApps(),
     calendar: () => go().FinancesCalendar(),
+    applePay: privateState() === 'none',
     // Wallos's subscriptions while Wallos runs, on the computer and the web page alike.
     fromWallos: !wallosRunning() ? undefined : () => go().FinancesFromWallos(),
     phone,
@@ -263,7 +264,7 @@ async function sortArrivals() {
   found.forEach((_, id) => sortedOnce.add(id));
   sorting = true;
   try {
-    ledgerData.set(shown(await go().SaveFinancesLedger(sendable({ ...l, transactions: l.transactions.map((t) => (found.has(t.id) ? { ...t, category: found.get(t.id) } : t)) }))));
+    ledgerData.set(shown(await go().SaveFinancesLedger(sendable({ ...l, transactions: l.transactions.map((t) => (found.has(t.id) ? { ...t, category: found.get(t.id), review: t.tap && !t.unsure ? undefined : t.review } : t)) }))));
     financesData.load();
   } catch { ledgerData.load(); }
   sorting = false;
@@ -305,6 +306,8 @@ async function save(plan: finance.Plan): Promise<boolean> {
 
 /** Receipts, kept on the homelab as soon as one is picked; a transaction names its own. */
 const receipts = { save: (dataURL: string) => go().SaveFinancesReceipt(dataURL), read: (name: string) => go().FinancesReceipt(name), words: (name: string) => go().ReadFinancesReceipt(name) };
+/** What Apple Pay paid, sent by the iPhone's own Shortcut. */
+const tapPay = (what: string) => go().FinancesTap(what);
 const cardPictures = { save: (dataURL: string) => go().SaveFinancesCardPicture(dataURL), read: (name: string) => go().FinancesCardPicture(name) };
 // A company's real logo from its website, asked by the computer (the desktop app); a phone has none to ask with.
 const fetchLogo = (site: string) => go().FinancesFetchLogo(site);
@@ -437,7 +440,7 @@ function formView(): finance.View | undefined {
   const b = away.on ? readBare() : null;
   return b ? { plan: { accounts: b.accounts }, checking: b.checking, categories: b.categories, today: todayISO() } as unknown as finance.View : undefined;
 }
-const sheetFor = (v: finance.View) => ({ ...editing!, plan: v.plan, checking: v.checking, start: v.start, dues: v.dues, since: v.since, cardSpend: v.cardSpend, today: v.today, budgetsNow: v.budgets, budgetIdeas: v.budgetIdeas, months: v.months, tryPlan: tryOn, loans: v.loans, categories: v.categories, ledger: ledgerData.value, save, saveLedger, putBack, receipts: away.on ? undefined : receipts, openPaperless: openPaperless(), cardPictures, fetchLogo, fromApps: fromApps(), bank, close });
+const sheetFor = (v: finance.View) => ({ ...editing!, plan: v.plan, checking: v.checking, start: v.start, dues: v.dues, since: v.since, cardSpend: v.cardSpend, today: v.today, budgetsNow: v.budgets, budgetIdeas: v.budgetIdeas, months: v.months, tryPlan: tryOn, loans: v.loans, categories: v.categories, ledger: ledgerData.value, save, saveLedger, putBack, receipts: away.on ? undefined : receipts, openPaperless: openPaperless(), cardPictures, fetchLogo, fromApps: fromApps(), bank, tap: tapPay, close });
 
 /** Opens a Finances form (Add a transaction, Update balances), as the screen's own buttons do; nothing on a phone that may only look. */
 export function openFinanceForm(what: What, id?: string, kind?: string) { open(what, id, kind); }

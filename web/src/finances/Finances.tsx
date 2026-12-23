@@ -68,6 +68,8 @@ export interface FinancesProps {
   edit: (what: What, id?: string, kind?: string) => void;
   /** The calendar feed's link (Pay › Paydays and money); on the computer only. */
   calendar?: () => Promise<string>;
+  /** Offers the iPhone's Apple Pay Shortcut (Transactions › Manage): not on a member's phone, whose Finances are their own. */
+  applePay?: boolean;
   /** Transactions added on this phone, waiting for home to answer. */
   waiting?: Held['items'];
   /** Opened away from home: what this phone knows by name, to add one with. */
@@ -155,7 +157,7 @@ function ExportMenu({ exp }: { exp: ReturnType<typeof useExport> }) {
   );
 }
 
-function FinancesScreen({ v, waiting, awayWith, ledger, error, retry, tab, setTab, sel, pick, setSince, saveSettings, keep, edit: open, exportFile, printMonth, readReceipt, readCardPicture, tryPlan, readCardPrices, updatePrices, saveLedger, running, calendar, fromWallos, phone, sync, bankAgain, compact, toggleHidden, group, setGroup, investments }: FinancesProps) {
+function FinancesScreen({ v, waiting, awayWith, ledger, error, retry, tab, setTab, sel, pick, setSince, saveSettings, keep, edit: open, exportFile, printMonth, readReceipt, readCardPicture, tryPlan, readCardPrices, updatePrices, saveLedger, running, calendar, applePay, fromWallos, phone, sync, bankAgain, compact, toggleHidden, group, setGroup, investments }: FinancesProps) {
   // A card's payoff with each paycheck is no payment of its own: it opens the card's form.
   const edit = (what: What, id?: string, kind?: string) => (cardOf(id) ? open('account', cardOf(id)) : open(what, id, kind));
   const L = v ? lookup(v.plan) : null;
@@ -212,7 +214,7 @@ function FinancesScreen({ v, waiting, awayWith, ledger, error, retry, tab, setTa
     const pages: Record<string, { cards?: ComponentChildren; page: ComponentChildren; look?: false }> = {
       calendar: { cards: <CheckingWidget v={v} L={L} sel={Math.max(0, sel)} openDay={(day) => { showDay(day); fresh(); }} />,
         page: <Calendar key={may(freshAt)} v={v} L={L} ledger={ledger} edit={may(editAs)} /> },
-      transactions: { page: <Transactions sync={may(sync)} v={v} L={L} ledger={ledger} edit={may(editAs)} readReceipt={ro ? readReceipt : undefined} saveLedger={may(saveLedger)} keep={may(keep)} logos={may(!phone)} bank={may(!phone && !mirrored())} bankAgain={bankAgain} back={back} summary={may(compact)} /> },
+      transactions: { page: <Transactions sync={may(sync)} v={v} L={L} ledger={ledger} edit={may(editAs)} readReceipt={ro ? readReceipt : undefined} saveLedger={may(saveLedger)} keep={may(keep)} logos={may(!phone)} tap={may(applePay)} bank={may(!phone && !mirrored())} bankAgain={bankAgain} back={back} summary={may(compact)} /> },
       budgets: { page: <div class="fin"><div class="fx-board"><ThisMonthWidget v={v} ledger={ledger} /><BudgetsWidget v={v} edit={may(() => edit('budgets'))} keep={may(keep)} show={(category, month) => toTx({ category, month })} /></div></div> },
       // The report first; one account's balance, looked back at, under its figures and flow.
       reports: { page: <Reports phone={compact} lookBack={<TrendWidget v={v} ledger={ledger} openDay={(day) => { showDay(day); setTab('calendar'); }} openAccount={openAccount} />} v={v} ledger={ledger} keep={may(keep)} exportFile={exportFile} open={toTx} flow={<MoneyFlowWidget v={v} L={L} ledger={ledger} edit={may(editAs)} />} /> },

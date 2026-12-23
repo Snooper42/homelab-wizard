@@ -82,6 +82,11 @@ type Transaction struct {
 	// not looked over yet: it waits under To review until its category is
 	// taken or fixed.
 	Review bool `json:"review,omitempty"`
+	// Tap is the card Apple Pay said paid it, by its name in Wallet, when
+	// the phone added it (internal/tapadd): the next tap with it goes on the
+	// same account. Unsure is one whose account was a guess.
+	Tap    string `json:"tap,omitempty"`
+	Unsure bool   `json:"unsure,omitempty"`
 }
 
 // Split is a part of a transaction in a category of its own.
@@ -312,6 +317,8 @@ func CleanLedger(l Ledger, p Plan) (Ledger, error) {
 				return l, fmt.Errorf("%s: no day %q to have it back by", what, t.BackBy)
 			}
 		}
+		t.Tap = strings.TrimSpace(t.Tap)
+		t.Unsure = t.Unsure && t.Review // Looked over, it is sure.
 		t.Tags = tags(t.Tags)
 		t.ID = ledgerID(t.ID, used)
 		out = append(out, t)

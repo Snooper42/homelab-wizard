@@ -146,6 +146,44 @@ export const financesTransactionsSmokes = [
     const [moved] = await saved((x) => x.amount === -50);
     if (moved?.to !== to || moved.account !== finances.checking || moved.amount !== -50) throw new Error('moved ' + JSON.stringify(moved));
   } })),
+  // Apple Pay: an iPhone Shortcut's address and key, made, renewed and turned off (each asked again); why it can't be.
+  ...[false, true].map((phone) => ({ name: `Finances: Apple Pay set up for an iPhone${phone ? ', on the phone' : ''}`, screen: phone ? 'status' : 'finances', mock: { tapProblem: 'this needs Tailscale or the homelab\'s own domain' }, phone: phone ? ['companion', 'finances', 'can-change'] : undefined, run: async (page) => {
+    if (phone) { await page.setViewportSize({ width: 390, height: 844 }); await page.click('nav button[data-screen="finances"]'); }
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.click('.fx-transactions button:text-is("Manage")');
+    await page.click('[role="menuitem"]:text-is("Apple Pay")');
+    await page.click('#finSheet button:text-is("Set it up")', { timeout: 5000 });
+    await page.waitForSelector('#finSheet .formerr:has-text("needs Tailscale")', { timeout: 5000 });
+    if (await page.locator('#finSheet .fx-taprow').count()) throw new Error('steps with nowhere to send');
+    await page.evaluate(() => { window.__MOCK.tapProblem = ''; });
+    await page.click('#finSheet button:text-is("Set it up")');
+    await page.waitForSelector('#finSheet .fx-tapsteps', { timeout: 5000 });
+    const row = (label) => page.inputValue(`#finSheet input[aria-label="${label}"]`);
+    const key = await row('Text');
+    if (await row('Address') !== 'https://homelab.tail1.ts.net:8099/finances/add' || await row('Key') !== 'Authorization' || !/^\d{48}$/.test(key)) throw new Error(`given ${await row('Address')} ${key}`);
+    if (await page.locator('#finSheet button:text-is("Set it up")').count()) throw new Error('still offers to set it up');
+    await assertCleanLayout(page, { root: '#finSheet' });
+    if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/applepay-${phone ? 'phone' : 'mac'}-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
+    await page.click('#finSheet button:text-is("New key")');
+    if (await row('Text') !== key) throw new Error('a new key at one click');
+    await page.click('#finSheet button:text-is("Click again: the Shortcut stops")');
+    await page.waitForFunction((k) => document.querySelector('#finSheet input[aria-label="Text"]')?.value !== k, key, { timeout: 5000 });
+    await page.click('#finSheet button:text-is("Turn off")');
+    await page.click('#finSheet button:text-is("Click again: the Shortcut stops")');
+    await page.waitForSelector('#finSheet button:text-is("Set it up")', { timeout: 5000 });
+    if (await page.locator('#finSheet .fx-taprow').count()) throw new Error('the key still shown, turned off');
+    const asked = await page.evaluate(() => window.__MOCK.tapped.filter(Boolean).join());
+    if (asked !== 'on,on,on,off') throw new Error('asked ' + asked);
+  } })),
+  // What Apple Pay sent: filed and done when its card is known; one whose card was a guess stays to look over.
+  { name: 'Finances: what Apple Pay paid files itself, and a guessed card waits to be looked over', screen: 'finances', mock: { ledger: { rev: 'r1', transactions: [
+    { id: 'p1', date: '2026-10-29', account: finances.plan.accounts.find((a) => a.kind === 'card').id, amount: -9.4, payee: 'Chipotle', tap: 'Freedom', review: true }, { id: 'p2', date: '2026-10-29', account: finances.plan.accounts.find((a) => a.kind === 'card').id, amount: -31, payee: 'Kroger', tap: 'Some Card', unsure: true, review: true }] } }, run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.waitForFunction(() => window.__MOCK.ledgerSaved?.length || window.__MOCK.ledger.transactions[0].category, null, { timeout: 5000 });
+    const [a, b] = await page.evaluate(() => (window.__MOCK.ledgerSaved?.at(-1) || window.__MOCK.ledger).transactions);
+    if (a.category !== 'Eating out' || a.review || a.tap !== 'Freedom') throw new Error('kept ' + JSON.stringify(a));
+    if (!b.category || !b.review || !b.unsure) throw new Error('guessed one ' + JSON.stringify(b));
+  } },
   // Filed by itself as it is typed, on the phone too: a chain, a local place by its words; one that says nothing is one tap, then known.
   ...[false, true].map((phone) => ({ name: `Finances: a new transaction files itself${phone ? ', on the phone' : ''}`, screen: 'finances', phone: phone ? ['companion', 'finances', 'can-change'] : undefined, run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });

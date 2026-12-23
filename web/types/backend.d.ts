@@ -1134,6 +1134,8 @@ declare namespace finance {
     back?: number;
     backBy?: string;
     review?: boolean;
+    tap?: string;
+    unsure?: boolean;
   }
   interface Unposted {
     date: string;
@@ -1951,6 +1953,14 @@ declare namespace tailnet {
   }
 }
 
+declare namespace tapadd {
+  interface Link {
+    on: boolean;
+    url?: string;
+    key?: string;
+  }
+}
+
 declare namespace tray {
   interface Appearance {
     theme: string;
@@ -2121,6 +2131,7 @@ interface Backend {
     FinancesReadInvestments(): Promise<app.InvestmentsRead>;
     FinancesReceipt(arg1: string): Promise<string>;
     FinancesSync(arg1: boolean): Promise<banksync.Quick>;
+    FinancesTap(arg1: string): Promise<tapadd.Link>;
     FinancesTurnOffBank(): Promise<app.BankState>;
     FinancesUpdatePrices(): Promise<cardprice.Result>;
     FinancesWall(): Promise<finance.Wall>;

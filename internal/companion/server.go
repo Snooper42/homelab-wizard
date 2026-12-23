@@ -79,6 +79,10 @@ type Server struct {
 	// bills as iCalendar), ok false for a key that is not the plan's; nil
 	// leaves /finances.ics out.
 	Calendar func(key string) (ics []byte, ok bool)
+	// AddSpend keeps a purchase an iPhone's Shortcut sends, by the
+	// Shortcut's own key, which can do nothing else, and answers it in a
+	// line; nil leaves /finances/add out.
+	AddSpend func(key string, body []byte) (said string, err error)
 	// Now is the clock; nil is time.Now.
 	Now func() time.Time
 
@@ -107,6 +111,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/events", s.events)
 	mux.HandleFunc("/manifest.webmanifest", manifest)
 	mux.HandleFunc("GET /finances.ics", s.calendar)
+	mux.HandleFunc("POST /finances/add", s.addSpend)
 	mux.HandleFunc("GET /favicon.ico", s.favicon)
 	mux.HandleFunc("/", s.files)
 	return s.guard(mux)
@@ -241,6 +246,32 @@ func (s *Server) calendar(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/calendar; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	_, _ = w.Write(ics)
+}
+
+// addSpend takes a purchase from an iPhone's Shortcut: by its key, in a
+// header so no log keeps it, over an encrypted connection only.
+func (s *Server) addSpend(w http.ResponseWriter, r *http.Request) {
+	if s.AddSpend == nil {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	if !s.encrypted(r) {
+		http.Error(w, "this needs the Tailscale (https) link; over the home Wi-Fi it is not taken", http.StatusForbidden)
+		return
+	}
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 4<<10))
+	if err != nil {
+		http.Error(w, "that is more than a purchase", http.StatusRequestEntityTooLarge)
+		return
+	}
+	said, err := s.AddSpend(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "), body)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	_, _ = io.WriteString(w, said+"\n")
 }
 
 func writeJSON(w http.ResponseWriter, code int, v any) {

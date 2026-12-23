@@ -428,3 +428,13 @@ html.companion .finform input[type=date]::-webkit-date-and-time-value { text-ali
 .finform .fx-scan button { white-space:normal; text-align:left; }
 @media (max-width: 700px) { html.companion .finform :is(.fx-better, .fx-scan) button { min-height:44px; padding-inline:14px; } }
 .finform .fx-reward { grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto; }
+
+/* Apple Pay: what goes into the iPhone's Shortcut, a step at a time. */
+.fx-tap > p { margin:0 0 12px; }
+.fx-tapsteps { margin:0 0 12px; padding-left:20px; display:flex; flex-direction:column; gap:12px; font-size:13px; }
+.fx-tapsteps ul { margin:6px 0 0; padding-left:18px; }
+.fx-taprow { display:flex; align-items:center; gap:8px; margin-top:6px; }
+.fx-taprow > span { flex:none; width:54px; color:var(--muted); font-size:12px; }
+.fx-taprow input { flex:1; min-width:0; font:inherit; font-size:12px; padding:6px 8px; border:1px solid var(--line-strong); border-radius:7px; background:var(--sunken); color:var(--text); }
+.fx-tap .finactions .grow { flex:1; }
+@media (max-width: 700px) { html.companion .fx-taprow input { font-size:16px; } }

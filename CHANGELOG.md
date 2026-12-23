@@ -55,6 +55,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Warned weeks before a disk fills:** the watchdog keeps each disk's free space once a day, and when one is filling fast enough to be full within two weeks, an alert says which, how fast, and about when, before a full disk can stop the apps or damage their databases.
 - **Gold Tier apps:** `homelab apps` marks the household's core apps (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, Seerr, Sonarr, Radarr, Prowlarr, AdGuard Home, Tailscale, Duplicati) as *gold* and every other as *experimental*, and `homelab apps --gold` lists only the core; `--json` gives each app's `tier`. Nothing is removed.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **Finances: Apple Pay adds the transaction itself.** *Transactions › Manage › Apple Pay* gives your iPhone a Shortcut's address and key; each tap to pay is then added and filed by itself. The key can only add a purchase.
 - **Scan a receipt, in Finances:** a photo fills in the place, the amount and the day of a new transaction, and can split it by what each thing is. It's read on your own computer (ISSUE-0249).
 - **Keep or let go, in Library:** swipe through what nobody has watched, on your phone or here; this computer then puts what you let go in the Trash, with Undo (ISSUE-0248).
 - **Ask your money, in Finances:** type *groceries since June* or *biggest purchase this year* in Transactions and get the figure; the year in review is on the Dashboard in January (ISSUE-0247).

@@ -169,6 +169,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0247 | Transactions asked in plain words, and the year in review, not yet seen with the owner's own | Low | MERGED |
 | ISSUE-0248 | Keep or let go, not yet run on the real library, Radarr and Sonarr | Low | MERGED |
 | ISSUE-0249 | Scan a receipt, not yet run on a real receipt | Low | MERGED |
+| ISSUE-0250 | Finances: Apple Pay adds the transaction itself | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -716,6 +717,18 @@ Tested here with drawn receipts, not photos of real ones. To check on the Mac:
 3. *Save*. The transaction has *Receipt* under it, and opens it.
 
 Receipt: `ISSUE-0249: place: right/wrong/empty, amount: right/wrong/empty, day: right/wrong/empty, split offered: yes/no`
+
+## ISSUE-0250: Finances: Apple Pay adds the transaction itself
+
+**Apple Pay**, under *Transactions › Manage*, gives an iPhone Shortcut what it needs to add each tap by itself: the shop, the amount and the card, filed in its category like one typed in. A card is matched to its account by name, or by where its last tap was kept; a guess waits in *To review*. The Shortcut's key is made here, kept in `.env` only (`FINANCES_TAP_SECRET`), and can do nothing but add a purchase, at most 40 an hour; the same tap sent twice within two minutes is one. It is taken over https only (Tailscale or the domain), never through Cloudflare, and never over the home Wi-Fi unencrypted.
+
+Tested here by sending purchases to it, not from a real iPhone. Apple now and then sends a tap late, or without its shop: that one is added as *Apple Pay*. To check:
+
+1. On the iPhone, Finances: *Transactions*, *Manage*, *Apple Pay*, *Set it up*. Follow the four steps in Shortcuts.
+2. With Tailscale on, pay for something small by tapping the phone. It shows in Transactions within a minute, with its logo and category.
+3. Look at its account. If it's the wrong one, change it: the next tap with that card goes to the right one.
+
+Receipt: `ISSUE-0250: added by itself: yes/no, shop and amount right: yes/no, account right the second time: yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

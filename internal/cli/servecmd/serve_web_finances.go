@@ -18,6 +18,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/finance"
 	"github.com/Snooper42/homelab-wizard/internal/financeapps"
 	"github.com/Snooper42/homelab-wizard/internal/sitelogo"
+	"github.com/Snooper42/homelab-wizard/internal/tapadd"
 )
 
 // webFinanceMethods are part 4's methods.
@@ -84,6 +85,16 @@ func (h *Cmd) webFinanceMethods() map[string]companion.Method {
 			}
 			return base + "/finances.ics?key=" + p.CalendarKey, nil, nil
 		}},
+		// The iPhone Shortcut that adds what Apple Pay paid: "" says how it
+		// stands, "on" makes a key (a new one, when it has one), "off" ends it.
+		// Its key goes only to a device that may change Finances.
+		"FinancesTap": edit(func(_ context.Context, args []json.RawMessage) (any, error) {
+			var do string
+			if len(args) != 1 || json.Unmarshal(args[0], &do) != nil {
+				return nil, errors.New("FinancesTap takes on, off, or nothing")
+			}
+			return tapadd.Set(root, companion.SecureBase(core.Env(root)), do)
+		}),
 	}
 }
 

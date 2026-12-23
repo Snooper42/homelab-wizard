@@ -521,6 +521,13 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     // The calendar feed's link for the plan's key, over the tailnet; calendarProblem: no https address to give.
     FinancesCalendar: () => (M.calendarProblem ? later(null).then(() => { throw new Error(M.calendarProblem); })
       : later(M.finances?.plan?.calendarKey ? `https://homelab.tail1.ts.net:8099/finances.ics?key=${M.finances.plan.calendarKey}` : '')),
+    // The iPhone's Apple Pay Shortcut: tapLink how it stands, each thing asked kept in tapped; tapProblem why it can't be on.
+    FinancesTap: (what) => {
+      (M.tapped ??= []).push(what);
+      if (what === 'on' && M.tapProblem) return later(null).then(() => { throw new Error(M.tapProblem); });
+      if (what) M.tapLink = what === 'on' ? { on: true, url: 'https://homelab.tail1.ts.net:8099/finances/add', key: String(M.tapped.length).repeat(48) } : { on: false };
+      return later(M.tapLink || { on: false });
+    },
     // An export saved where the dialog said: exportPick, '' for cancelled; each kept in exported.
     ExportFinances: (name, text) => { (M.exported ??= []).push({ name, text }); return later(M.exportPick ?? `/Users/alex/Downloads/${name}`); },
     // A month to print: kept in M.printed; the app opens it in the browser.

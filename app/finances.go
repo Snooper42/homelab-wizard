@@ -16,6 +16,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/history"
 	"github.com/Snooper42/homelab-wizard/internal/people"
 	"github.com/Snooper42/homelab-wizard/internal/receiptread"
+	"github.com/Snooper42/homelab-wizard/internal/tapadd"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
@@ -132,6 +133,12 @@ func (a *App) SaveFinancesCardPicture(dataURL string) (string, error) {
 // FinancesCardPicture reads a card's kept picture back as a data URL.
 func (a *App) FinancesCardPicture(name string) (string, error) {
 	return finance.ReadCardPicture(finance.CardPicturesDir(a.root), name)
+}
+
+// FinancesTap is the iPhone Shortcut that adds what Apple Pay paid: how it
+// stands (""), turned on with a new key ("on"), or off ("off").
+func (a *App) FinancesTap(do string) (tapadd.Link, error) {
+	return tapadd.Set(a.root, companion.SecureBase(core.Env(a.root)), do)
 }
 
 // FinancesCalendar is the calendar feed's link for the plan's key, for a
