@@ -70,6 +70,9 @@ func TestAskFromAPhone(t *testing.T) {
 	if data, _ := os.ReadFile(env); strings.Contains(string(data), "PLANTED") {
 		t.Error("the key stays though Ollama was picked")
 	}
+	if ask := m["Ask"]; ask.Finances != companion.FinancesView || !ask.Member {
+		t.Errorf("Ask needs a phone that sees Finances, over https: %+v", ask)
+	}
 	q := []json.RawMessage{json.RawMessage(`"how much?"`), json.RawMessage(`["Food"]`)}
 	if _, _, err := m["Ask"].Call(wall, q); err == nil || asked != 0 {
 		t.Errorf("a wall screen asked: %v", err)
