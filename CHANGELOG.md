@@ -68,7 +68,8 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Gold Tier apps:** `homelab apps` marks the household's core apps (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, Seerr, Sonarr, Radarr, Prowlarr, AdGuard Home, Tailscale, Duplicati) as *gold* and every other as *experimental*, and `homelab apps --gold` lists only the core; `--json` gives each app's `tier`. Nothing is removed.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
 - **Music cleanup** in Library › Music: finds copies of the same album or song, artists under several names, albums missing songs, and songs or leftovers out of place. You tick what to change, and Undo puts it back.
-- **Finances:** 463 more brands show an emblem in place of their name squeezed into a circle
+- **Finances:** 463 more brands show an emblem in place of their name squeezed into a circle.
+- **Finances:** the category list in *Add a transaction* shows whole on an iPad and a phone.
 - **Finances:** a transaction added before the list has been read joins it. It could replace the whole list.
 - **Finances:** Transactions opens and searches at once with years of history, and a new setup says one next thing on each page instead of rows of zeros.
 - **On the phone:** the Finances calendar is a month you swipe through, and Library's front page shows every library at once.

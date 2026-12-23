@@ -475,6 +475,9 @@ html.companion .finform input[type=date]::-webkit-date-and-time-value { text-ali
 /* Beside its button in the selection's bar: as wide as the field was, so the bar stays on one line. */
 .fx-txpickcat .fx-suggest { width:130px; }
 .fx-suggestions { position:absolute; z-index:5; top:calc(100% + 4px); left:0; min-width:100%; width:max-content; max-width:min(280px, calc(100vw / var(--zoom, 1) - 48px)); box-sizing:border-box; margin:0; padding:4px; list-style:none; border:1px solid var(--line-strong); border-radius:10px; background:var(--panel); box-shadow:var(--shadow); font-size:13px; font-weight:400; text-align:left; }
+.fx-catmenu:focus { outline:none; }
+.fx-suggestions:popover-open { position:fixed; inset:auto; min-width:140px; }
+.fx-catmenu:popover-open { inset:auto; margin:0; color:var(--text); overflow:visible; }
 .fx-suggestions > li { padding:7px 10px; border-radius:7px; color:var(--text); cursor:pointer; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .fx-suggestions > li:hover, .fx-suggestions > li.on { background:var(--fin-accent-soft); }
 /* Categories: a line each, and the one pressed opens under it. */

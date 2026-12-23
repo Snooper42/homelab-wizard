@@ -1,5 +1,7 @@
 import type { JSX } from 'preact';
-import { useId, useState } from 'preact/hooks';
+import { useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { putAt } from '../../parts/place';
+import { toFront } from '../../parts/topLayer';
 
 /** What was typed, looked for in what is known: names starting with it first, then ones with a word starting with it; the same name in full isn't offered. */
 export function matching(typed: string, known: string[], most: number): string[] {
@@ -26,6 +28,24 @@ export function Suggest({ value, set, known, ...rest }: { value: string; set: (s
   const [open, setOpen] = useState(false);
   const [at, setAt] = useState(-1);
   const list = open ? matching(value, known, 5) : [];
+  const box = useRef<HTMLUListElement>(null);
+  const some = !!list.length;
+  // In front of the form, which cuts off what hangs over its edge: under the field, or over it where there's no room
+  // (a phone's keyboard takes the window's foot).
+  const put = () => {
+    const l = box.current, f = l?.parentElement?.querySelector('input')?.getBoundingClientRect();
+    if (!l || !f) return;
+    const view = window.visualViewport, foot = view ? view.offsetTop + view.height : innerHeight, h = l.getBoundingClientRect().height;
+    putAt(l, Math.max(8, Math.min(f.left, innerWidth - l.getBoundingClientRect().width - 8)), f.bottom + 4 + h > foot - 8 && f.top - 4 - h > 8 ? f.top - 4 - h : f.bottom + 4);
+  };
+  useLayoutEffect(() => {
+    if (!some || !box.current) return;
+    toFront(box.current);
+    document.addEventListener('scroll', put, true);
+    window.visualViewport?.addEventListener('resize', put);
+    return () => { document.removeEventListener('scroll', put, true); window.visualViewport?.removeEventListener('resize', put); };
+  }, [some]);
+  useLayoutEffect(put);
   const pick = (s: string) => { set(s); setOpen(false); setAt(-1); };
   return (
     <span class="fx-suggest">
@@ -38,7 +58,7 @@ export function Suggest({ value, set, known, ...rest }: { value: string; set: (s
           else if (e.key === 'Enter' && list[at]) { e.preventDefault(); pick(list[at]); }
           else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setOpen(false); }
         }} />
-      {!!list.length && <ul id={id} class="fx-suggestions" role="listbox">
+      {some && <ul id={id} ref={box} class="fx-suggestions" role="listbox">
         {/* Pressed, not clicked: the field keeps its place, and the list is still there to be let go of. */}
         {list.map((s, i) => <li key={s} id={`${id}-${i}`} role="option" aria-selected={i === at} class={i === at ? 'on' : undefined} onMouseDown={(e) => e.preventDefault()} onClick={(e) => { e.preventDefault(); pick(s); }}>{s}</li>)}
       </ul>}
