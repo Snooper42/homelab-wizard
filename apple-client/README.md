@@ -235,7 +235,7 @@ engine's `/v1/*` routes to devices. It wraps them:
 | Live (`/v1/events`) | `GET /api/events` | SSE: `data: <engine.Change>`, plus a `: still here` heartbeat every 30 s |
 | Back up now, Test a restore, Fix | `POST /api/call/Homelab` `["backup"\|"restore-test"\|"fix", "", apply]` | Changes. Fix runs first without `apply` (a plan), then with it |
 | App settings | `POST /api/call/SetAppSetting` `[id, "updates"\|"alerts"\|"pinned", bool]` | A change: hold or release updates, watchdog alerts on or off, pin to the top |
-| Computer | `Host`, `SetUpdatesPaused` `[bool]` (a change), `Report` (secrets removed by the computer; up to 3 min) | |
+| Computer | `Host`, `SetUpdatesPaused` `[bool]` (a change), `Report` and `ReportLive`, the same with a word every few seconds (secrets removed by the computer; up to 4 min) | |
 | Start / Stop / Restart / Roll back | `POST /api/call/AppAction` `[id, "start"\|"stop"\|"restart"\|"rollback"]`; Stop for a while is `StopUntil` `[id, RFC 3339]` | Needs `canChange` and https. One change from a phone at a time. `{result: null, log}`, or 500 `{error, log}` |
 
 All requests after pairing send `Authorization: Bearer <token>`. The token
