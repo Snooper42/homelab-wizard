@@ -47,6 +47,9 @@ export const settingsGeneralSmokes = [
     await page.waitForSelector('#setting-BACKUP_DESTINATION .rowword .hovercard:not([hidden]):has-text("Backups leave this machine")', { timeout: 3000 });
     // A setting with a few known values is a pop-up of them, named.
     await settingsPage(page, 'Other apps');
+    // Named for people, never by their code.
+    const names = await page.textContent('#settingsForm');
+    for (const code of ['Arr user', 'Arr password', 'Logo dev token', 'Simplefin']) if (names.includes(code)) throw new Error(`a setting is called ${code}`);
     // Each row straight after the one before in its box: a rarely changed one (.more) once had a 16px gap above it.
     // (Boxes stand apart from each other on purpose, as System Settings' do: the owner's pick, Dec 3.)
     const gaps = await page.$$eval('#settingsForm .group:not([hidden]) .setbox', (boxes) => boxes.flatMap((box) => {

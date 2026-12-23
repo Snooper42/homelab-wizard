@@ -71,7 +71,7 @@ html.kiosk:not(.unpaired) #kioskClock { display:block; position:fixed; top:18px;
 #pairCode { font-family:var(--mono); letter-spacing:.12em; text-transform:uppercase; }
 
 @media (max-width: 700px) {
-  html.companion body { flex-direction:column-reverse; height:100vh; height:100dvh; -webkit-user-select:auto; user-select:auto; }
+  html.companion body { flex-direction:column-reverse; height:calc(100vh / var(--zoom, 1)); height:calc(100dvh / var(--zoom, 1)); -webkit-user-select:auto; user-select:auto; }
   html.companion nav { width:auto; flex-direction:row; justify-content:space-around; gap:4px; padding:6px 8px calc(6px + env(safe-area-inset-bottom)); }
   html.companion nav .brand, html.companion nav .foot { display:none; }
   html.companion nav button { flex-direction:column; gap:2px; padding:6px 14px; font-size:11px; }
@@ -434,7 +434,9 @@ html.sheet-open body::after { content:""; position:fixed; inset:0; z-index:39; b
 html.os-mac .panel.sheet:not([hidden]) { border-radius:14px; }
 html.os-windows .panel.sheet:not([hidden]) { border-radius:8px; }
 html.os-linux .panel.sheet:not([hidden]) { border-radius:14px; }
-html.companion .panel.sheet:not([hidden]) { width:calc(100vw - 24px); max-height:85vh; }
+/* The web page's pop-ups are the Mac app's: the same width, centred. On a phone alone they take the width of the screen.
+ * --zoom is the text size (app.ts): a width or height of the window is divided by it, or the pop-up runs off the page. */
+@media (max-width: 700px) { html.companion .panel.sheet:not([hidden]) { width:calc(100vw / var(--zoom, 1) - 24px); max-height:calc(85vh / var(--zoom, 1)); max-height:calc(85dvh / var(--zoom, 1)); } }
 
 .progress { margin:2px 0 12px; }
 .progress .track { height:6px; border-radius:3px; background:var(--line); overflow:hidden; }

@@ -147,7 +147,13 @@ async function assertCleanLayout(page, opts = {}) {
 }
 
 const layoutScreens = [
-  ['Home, a bubble open', 'status', async (page) => { await page.hover('.ovrow[data-key="network"]', { timeout: 5000, position: { x: 90, y: 20 } }); await page.waitForSelector('.tip:not([hidden])', { timeout: 3000 }); }],
+  ['Home, a bubble open', 'status', async (page) => {
+    // Scrolled to first, in a short window: a scroll under the resting mouse sends the bubble away, as it should.
+    await page.locator('.ovrow[data-key="network"]').scrollIntoViewIfNeeded({ timeout: 5000 });
+    await page.waitForTimeout(150);
+    await page.hover('.ovrow[data-key="network"]', { timeout: 5000, position: { x: 90, y: 20 } });
+    await page.waitForSelector('.tip:not([hidden])', { timeout: 3000 });
+  }],
   // The sidebar dragged to its widest (the owner, Dec 18): each page reflows in what is left, nothing clipped.
   ...[['Home', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusApps', { timeout: 8000 }); }],
     ['Install slskd', 'status', async (page) => { await pick(page, 'slskd'); await page.click('#inputs button.info', { timeout: 5000 }); await page.waitForSelector('#inputs .walk', { timeout: 5000 }); }],
@@ -499,7 +505,9 @@ const layoutScreens = [
   ['Store › Open WebUI, installed', 'status', async (page) => { await findApp(page, 'Open WebUI'); await installSheet(page, 'open-webui'); await page.waitForSelector('#storeNotes .storeworks', { timeout: 5000 }); await page.click('#installBtn:not([disabled])', { timeout: 5000 }); await page.waitForSelector('#installClose', { timeout: 8000 }); },
     { mock: { status: { ...status, apps: status.apps.filter((a) => a.id !== 'open-webui') }, guides: { 'open-webui': storeGuide } } }],
 ];
-const layoutSmokes = layoutScreens.flatMap(([label, screen, go, extra]) => [[1280, 800], [1024, 720]].map(([w, h]) => ({
+// The system's screens in the app's smallest window too (app/window.go's minWidth and minHeight).
+const smallest = (screen) => (['tidy', 'finances'].includes(screen) ? [] : [[860, 560]]);
+const layoutSmokes = layoutScreens.flatMap(([label, screen, go, extra]) => [[1280, 800], [1024, 720], ...smallest(screen)].map(([w, h]) => ({
   name: `Layout: ${label} at ${w}×${h}`, screen, ...(extra || {}), run: async (page) => {
     await page.setViewportSize({ width: w, height: h });
     await go(page);

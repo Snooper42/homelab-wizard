@@ -187,3 +187,33 @@ func TestKeepsFilingIsOneLine(t *testing.T) {
 		t.Fatalf("%+v", l)
 	}
 }
+
+// LazyLibrarian's own setting says whether the step is done: it used to say
+// To do by hand for ever, with the interval at 0 (the owner, Dec 22, 2026).
+func TestLazyLibrarianStepIsDoneOnceItsIntervalIsZero(t *testing.T) {
+	for name, c := range map[string]struct{ ini, want string }{
+		"set to 0":                   {"[GENERAL]\nhomepage = home\n\n[SEARCHSCAN]\nscan_interval = 0\n", "already"},
+		"an older file's upper case": {"[SearchScan]\r\nSCAN_INTERVAL=0\r\n", "already"},
+		"still running":              {"[SEARCHSCAN]\nscan_interval = 10\n", "manual"},
+		"its default, not written":   {"[SEARCHSCAN]\nsearch_bookinterval = 0\n", "manual"},
+		"another section's":          {"[OTHER]\nscan_interval = 0\n", "manual"},
+		"no file yet":                {"", "manual"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			if c.ini != "" {
+				if err := os.WriteFile(filepath.Join(dir, "config.ini"), []byte(c.ini), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			w := &Wirer{Apps: map[string]App{"lazylibrarian": {ID: "lazylibrarian", Name: "LazyLibrarian", ConfigDir: dir}}}
+			links := w.HandOver(context.Background(), nil)
+			if len(links) != 1 || links[0].State != c.want {
+				t.Fatalf("got %+v, want one %s", links, c.want)
+			}
+			if (links[0].Detail == "") != (c.want == "already") {
+				t.Errorf("how to do it, when it is done, or none when it isn't: %q", links[0].Detail)
+			}
+		})
+	}
+}

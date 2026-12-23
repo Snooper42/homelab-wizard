@@ -650,6 +650,9 @@ export const homeAddSmokes = [
     // It alone, nothing to fill in: Install by its name, the Plan card's "Installs 1 app" not shown (Dec 19).
     await page.waitForSelector('#storePlan #installBtn:not([disabled])', { timeout: 5000 });
     if (await page.isVisible('#storePlan .planLead')) throw new Error('a Plan card for the one app');
+    // No guide and no plan card beside them: its facts start at the page's edge, not half way across it.
+    const [facts, head] = await page.evaluate(() => ['#storeFacts', '#storeHead'].map((s) => Math.round(document.querySelector(s).getBoundingClientRect().left)));
+    if (facts !== head) throw new Error(`its facts start ${facts - head}px in, beside nothing`);
     if (await page.locator('#inputs .fieldName').count()) throw new Error(`asks for: ${(await page.locator('#inputs .fieldName').allTextContents()).join(' | ')}`);
     if (/DROPPEDNEEDLE_|SLSKD_/.test(await page.textContent('main'))) throw new Error('a setting named by its code');
   } },

@@ -4,7 +4,9 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"os"
 	"path"
+	"path/filepath"
 	"strings"
 )
 
@@ -65,10 +67,41 @@ func (w *Wirer) handOverSteps() []step {
 	}
 	if w.has("lazylibrarian") {
 		steps = append(steps, step{"LazyLibrarian leaves finished downloads for Library", func(context.Context) (string, string, error) {
+			if w.lazyLeavesDownloads() {
+				return "already", "", nil
+			}
 			return "manual", "In LazyLibrarian › Settings › Searching, set Post-Processing Interval to 0; Library picks its books up from the download folder", nil
 		}})
 	}
 	return steps
+}
+
+// lazyLeavesDownloads is whether LazyLibrarian's Post-Processing Interval is
+// already 0, as its config.ini has it (it writes only what isn't its default,
+// which is 10 minutes: no line is not 0). A file that can't be read, or has
+// none, leaves the step to do by hand.
+func (w *Wirer) lazyLeavesDownloads() bool {
+	dir := w.Apps["lazylibrarian"].ConfigDir
+	if dir == "" {
+		return false
+	}
+	data, err := os.ReadFile(filepath.Join(dir, "config.ini"))
+	if err != nil {
+		return false
+	}
+	section := ""
+	for _, line := range strings.Split(string(data), "\n") {
+		line = strings.TrimSpace(line)
+		if strings.HasPrefix(line, "[") && strings.HasSuffix(line, "]") {
+			section = strings.Trim(line, "[]")
+			continue
+		}
+		key, value, found := strings.Cut(line, "=")
+		if found && strings.EqualFold(section, "SearchScan") && strings.EqualFold(strings.TrimSpace(key), "scan_interval") {
+			return strings.TrimSpace(value) == "0"
+		}
+	}
+	return false
 }
 
 // setConfig sets one field of an *arr config resource (GET it, change the

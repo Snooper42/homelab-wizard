@@ -79,7 +79,7 @@ export const homeReadingSmokes = [
     await toStatusPart(page, 'analytics');
       // The pages' answers came in the same request: an app's tile on All apps says it, with nothing read again.
       await findApp(page, '');
-      await page.waitForSelector('#statusPart .cattile:has(.catname:text-is("Vikunja")) .catline:has-text("Not answering: HTTP 502")', { state: 'attached', timeout: 2000 });
+      await page.waitForSelector('#statusPart .cattile:has(.catname:text-is("Vikunja")) .catline:text-is("Not answering")', { state: 'attached', timeout: 2000 });
       const reads = ['Status', 'StatusBoard', 'Watchdog', 'LastCrash', 'SavingsHistory', 'Alerts', 'Storage', 'Usage', 'Weekly', 'Protection', 'Answers'];
       const asked = Object.entries(await backendCalls(page)).filter(([k]) => reads.includes(k)).map(([k, n]) => `${k} ×${n}`);
       if (asked.join(', ') !== 'StatusBoard ×1') throw new Error('Status asked: ' + asked.join(', '));

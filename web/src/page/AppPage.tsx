@@ -14,7 +14,7 @@ import { MenuButton } from '../parts/MenuButton';
 import { Row, Rows } from '../parts/Row';
 import { Segmented } from '../parts/Segmented';
 import { Sheet } from '../parts/Sheet';
-import { Tile } from '../status/Tiles';
+import { Tile, whyOf } from '../status/Tiles';
 import { stopChoices } from '../status/stopFor';
 import { dismiss, isDismissed, reason } from '../status/dismissed';
 import { DevicesDNS } from './DevicesDNS';
@@ -89,7 +89,7 @@ function Header({ p }: { p: AppPageProps }) {
                 <button type="button" class="pillact" disabled={busy} title="Restart it with its new settings" onClick={() => on.act('restart')}>Apply new settings</button>
                 <button type="button" class="pillx" aria-label="Hide this warning" title="Hide this warning until something new goes wrong" onClick={() => { dismiss([a]); setClosed(true); }}><Icon name="x" /></button>
               </span>
-            ) : <span class={'pill ' + tone}><span class={'dot ' + tone} />{words}{up && ` · ${up}`}</span>}
+            ) : <span class={'pill ' + tone} title={words === 'Not answering' ? whyOf(a) : undefined}><span class={'dot ' + tone} />{words}{up && ` · ${up}`}</span>}
           </div>
           {p.next?.[0] && !pending && (
             <p class="stopnext" role="note">{p.next[0]}{p.next[1] && <span class="change"> {p.next[1]}</span>}

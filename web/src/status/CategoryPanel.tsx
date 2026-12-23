@@ -2,15 +2,12 @@ import { render } from '../parts/guard';
 import { AppMark } from '../parts/AppMark';
 import { Card } from '../parts/Card';
 import { Icon } from '../Icon';
-import { attention, fixAction } from './Tiles';
+import { attention, fixAction, troubleLine } from './Tiles';
 import { dismiss } from './dismissed';
 
 export interface PanelRow { id: string; label: string; apps: api.AppStatus[]; stopped: string[];
   /** What its line says in place of its apps' names while none stopped (Media automation's, arr item 8). */
   summary?: string }
-
-/** How many letters two names may have together and still fit on a row beside the logos, on a phone too (the iPhone's StatusCategory.line). */
-const lineFits = 18;
 
 /** still: a wall screen's, where nothing is pressed: each row is its words, no button (its buttons are never shown). */
 export function CategoryPanel({ rows, icons, open, fix, still }: PanelProps) {
@@ -22,11 +19,10 @@ export function CategoryPanel({ rows, icons, open, fix, still }: PanelProps) {
         {rows.map((r) => {
           const running = r.apps.filter((a) => a.state === 'running').length;
           const names = r.apps.map((a) => a.name);
-          // A stopped app named first, then the others: two while they fit on the row, else one, and a count.
-          const lead = r.stopped.length ? [`${r.stopped.join(', ')} stopped`, ...names.filter((n) => !r.stopped.includes(n))] : names;
-          const shown = lead.length > 1 && lead[0].length + lead[1].length <= lineFits ? 2 : 1;
-          // Its apps' names only when one stopped: the row is its name otherwise (the owner, Dec 1: "way less words").
-          const line = r.stopped.length ? lead.slice(0, shown).join(' · ') + (lead.length > shown ? ` +${lead.length - shown}` : '') : '';
+          // What needs a look, in the Apps card's words (a running app that doesn't answer never stopped), and only that:
+          // "Mealie stopped +1" counted an app that was fine, and read as two stopped. None: the row is its name otherwise
+          // (the owner, Dec 1: "way less words"), and every app's is on hover.
+          const line = r.stopped.length ? troubleLine(r.apps.filter((a) => r.stopped.includes(a.name))) : '';
           const warn = r.stopped.length > 0;
           // Those Fix repairs, said on their row: an amber pill beside the running count, so "Fix 3 apps" up top
           // matches what the rows show, with × to close it until something new goes wrong (the owner, Dec 1). The ×
@@ -35,7 +31,7 @@ export function CategoryPanel({ rows, icons, open, fix, still }: PanelProps) {
           const inside = <>
             <span class="ovlogos" aria-hidden="true">{r.apps.slice(0, 3).map((a) => <AppMark key={a.id} id={a.id} name={a.name} icon={icons?.[a.id] || ''} small />)}</span>
             <span class="ovname"><strong>{r.label}</strong>{line && <span class="muted">{line}</span>}</span>
-            <span class={'pill ' + (warn ? 'warn' : 'ok')}>{!warn && <Icon name="check" />}<span>{warn ? `${running} of ${r.apps.length}` : running}<span class="pillword"> running</span></span></span>
+            <span class={'pill ' + (warn ? 'warn' : 'ok')}>{!warn && <Icon name="check" />}<span>{running < r.apps.length && warn ? `${running} of ${r.apps.length}` : running}<span class="pillword"> running</span></span></span>
           </>;
           return (
             <li key={r.id} class="ovli">

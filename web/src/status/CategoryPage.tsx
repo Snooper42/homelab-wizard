@@ -3,6 +3,7 @@ import { useState } from 'preact/hooks';
 import { AppMark } from '../parts/AppMark';
 import { Icon } from '../Icon';
 import { type AppListProps, Actions, matches, stateOf } from './AppList';
+import { whyOf } from './Tiles';
 import { RowMenu } from './RowMenu';
 import { heavyWords } from './memory';
 
@@ -95,7 +96,7 @@ function Tile({ a, p, menu, setMenu }: { a: api.AppStatus; p: AppListProps; menu
         <Icon name="more" /></button>}
       <AppMark id={a.id} name={a.name} icon={p.icons?.[a.id] || ''} />
       <strong class="catname">{a.name}</strong>
-      <span class={'catline' + (cls === 'bad' ? ' bad' : '')} title={line}>{said || line}</span>
+      <span class={'catline' + (cls === 'bad' ? ' bad' : '')} title={line === 'Not answering' ? whyOf(a) : line}>{said || line}</span>
       <span class="catbtn"><Actions a={a} entry={entry} busy={p.busy || (!!pend && !pend.failed)} os={p.os} on={p.on} marks /></span>
       {menu?.id === a.id && <RowMenu a={a} x={menu.x} y={menu.y} up={menu.up} native={entry?.kind === 'native'} busy={p.busy} companion={p.companion} on={p.on.menu} close={close} said={say} />}
     </li>
