@@ -37,6 +37,7 @@ declare namespace api {
     container?: string;
     url?: string;
     address?: string;
+    start?: string;
     since?: string;
     restarts?: number;
     startedBy?: string;
@@ -133,6 +134,10 @@ declare namespace api {
   interface Reading {
     status: api.Status;
     at: string;
+  }
+  interface SignInWay {
+    link: string;
+    username?: string;
   }
   interface Skip {
     app: string;
@@ -909,6 +914,7 @@ declare namespace finance {
     low: number;
     lowDate: string;
     paychecks: number;
+    accounts?: Record<string, number>;
   }
   interface Moved {
     person: string;
@@ -1340,6 +1346,14 @@ declare namespace library {
     backups?: boolean;
     current?: boolean;
   }
+  interface TidyEpisode {
+    number: number;
+    to?: number;
+    title?: string;
+    file: string;
+    size?: number;
+    stream?: boolean;
+  }
   interface TidyFilter {
     only: string;
     count: number;
@@ -1419,6 +1433,7 @@ declare namespace library {
     genre?: string;
     minutes?: number;
     missing?: library.TidyGap[];
+    guide?: library.TidySeason[];
   }
   interface TidyItemFile {
     name: string;
@@ -1483,6 +1498,11 @@ declare namespace library {
   interface TidyRunning {
     lock?: media.Lock | null;
     now: media.Following;
+  }
+  interface TidySeason {
+    number: number;
+    episodes: library.TidyEpisode[];
+    size?: number;
   }
   interface TidyShrinking {
     at: number;
@@ -2186,6 +2206,7 @@ interface Backend {
     UsageHistory(arg1: number): Promise<usage.History>;
     WatchContainer(arg1: string, arg2: boolean): Promise<void>;
     Watchdog(): Promise<health.Summary>;
+    WayIntoPocketID(): Promise<api.SignInWay>;
     Weekly(): Promise<app.Weekly>;
     Wire(): Promise<wiring.Link[]>;
     WireSeerr(arg1: string, arg2: string): Promise<wiring.Link[]>;

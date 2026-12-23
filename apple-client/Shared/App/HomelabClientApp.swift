@@ -5,20 +5,27 @@ import SwiftUI
 @main
 struct HomelabClientApp: App {
     #if SCREENSHOTS
-    // The screenshots build: the sample homelab (Shared/Screenshots).
-    @State private var coordinator = AppCoordinator(keychain: ScreenshotCredentials(), biometrics: ScreenshotOwner(),
-                                                    protocolClasses: [ScreenshotURLProtocol.self])
+    // The screenshots build: the sample homelab (SampleHomelab).
+    @State private var coordinator = AppCoordinator.sample()
     #else
     @State private var coordinator = AppCoordinator()
     #endif
+    /// Looking around the sample homelab, in place of one's own, until it's left.
+    @State private var sample: AppCoordinator?
+
+    private var shown: AppCoordinator { sample ?? coordinator }
 
     var body: some Scene {
         WindowGroup(id: AppWindows.main) {
-            AppCoordinatorView()
-                .environment(coordinator)
+            AppCoordinatorView(isSample: sample != nil, look: { on in
+                sample?.unpair()
+                sample = on ? AppCoordinator.sample() : nil
+            })
+            .environment(shown)
+            .id(ObjectIdentifier(shown))
         }
         .commands {
-            HomelabCommands(coordinator: coordinator)
+            HomelabCommands(coordinator: shown)
             AppMenuCommands()
             ScreenCommands()
             FinancesCommands()

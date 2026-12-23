@@ -9,8 +9,18 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 ### New
 
 <!-- The iPhone and iPad app (lane 4): add a line just below this one. -->
+- **From what was spent** on the iPhone and iPad: *Add a Budget* lists a typical month for each group without one; tap it and its category and amount are filled in.
+- **Look around before you pair:** the iPhone and iPad app opens a sample homelab from its first screen, every page filled with made-up data. Nothing is sent, and **Pair Yours** leaves it.
+- **Finances on the iPhone and iPad, level with the Mac's:** Budgets has *Everything Else*, this month's spending no budget covers. What a bank's file brought in waits in *Review* there too, and reviewed on one is reviewed on all, with Undo.
+- **Add an app from the iPhone and iPad:** tap one under *Add to* in a category: what it does, what comes with it, the settings it needs, then **Install**, step by step. It finishes on the computer even if you put the phone away.
+- **Connect apps on the iPhone and iPad:** Setup › Connect Apps links your apps to each other, each with a tick as it's done.
+- **Free software and excluded folders on the iPhone and iPad:** Subscriptions lists the paid programs a free one can stand in for, ticked when you use one and counted in what you save. Backups › More has *Excluded folders*: what no backup copies, why, and a button to add it.
+- **Library on the iPhone and iPad:** a tab of its own with your music, films, shows, books and games: what came lately, how the drive is filled, a search across all of them, and a page for each with its cover, files and missing episodes. **Open** starts it in Jellyfin, Navidrome or its own app. It only looks; nothing there changes a file.
 - **Storage with logos and fewer words:** on the iPhone and iPad, Settings › Storage shows each app's logo beside its folder's size, and says when it was measured (*5 hours ago*) instead of *Each app's folder, as the nightly backup measured it… Photos and films on their own drive aren't counted.* An app whose logo ships under its part's name (Immich, MoneyMatter) shows it everywhere, as on the computer.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **Into Pocket ID the first time:** just installed, its **Open** goes to the page where you make your account and first passkey; its sign-in page only sent you round. Lost your passkey? **No passkey?** on its page in the Mac app gives a link that signs you in once, to open there or scan (`homelab sso signin`). Its database now gets its own checked copy each night.
+- **Lock the web page with Face ID:** Settings › Devices on an iPad, a phone or in a browser. It asks as the page opens, a minute after you leave it, and before a change, with Face ID, Touch ID, a fingerprint or the device's code. The homelab itself holds it to that: a locked device is answered nothing.
+- **The web page has the rest of the app's:** on an iPad or in a browser, move or hide the sidebar's rows and put it on the right, open the calculator, press ? for the shortcuts, right-click a screen for its menu, and find every command with ⌘K (Update all apps, Back up now, start or restart an app), kept for that device.
 - **Alerts on your iPad, phone or browser, without another app:** open the homelab's web page there, then Settings › Alerts and turn on *Notifications*. They come while the page is closed or the iPad is locked, a tap opens the app they're about, and the icon counts them. On an iPhone or iPad, add the page to the Home Screen first. They're encrypted for that one device, and an amount of money shows only where Finances may be seen. ntfy goes on as before.
 - **Bring in your other containers:** *2 other containers ›* on Home now names each one, with how long it's been up and **Watch**. A watched one counts under Your own apps, says so there when it stops, and alerts you. The homelab only looks: it never starts, stops or updates one.
 - **Music from TorBox:** with Decypharr and Lidarr installed, Connect apps sends Lidarr's albums to TorBox first. They arrive as real songs, not links, and Library files them into Music, with Undo. An album Decypharr hasn't finished waits in downloads.
@@ -57,6 +67,16 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Warned weeks before a disk fills:** the watchdog keeps each disk's free space once a day, and when one is filling fast enough to be full within two weeks, an alert says which, how fast, and about when, before a full disk can stop the apps or damage their databases.
 - **Gold Tier apps:** `homelab apps` marks the household's core apps (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, Seerr, Sonarr, Radarr, Prowlarr, AdGuard Home, Tailscale, Duplicati) as *gold* and every other as *experimental*, and `homelab apps --gold` lists only the core; `--json` gives each app's `tier`. Nothing is removed.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **Library: a show's page is its seasons,** folded, each episode by number and name, the missing ones in their places. No more file names or "211 bytes".
+- **Finances on a phone scrolls far less:** the Dashboard, Net worth and Reports are in parts, one at a time. Point at or touch part of a chart and it lights up with its row, the rest faded.
+- **Finances: Safe to spend.** One line at the top says what you can spend today, after bills, savings, your cushion and what's on your cards, and what that is a day until payday. Tap it to see how it adds up.
+- **Finances: check an account against your bank.** Type the balance your bank shows, and if it's off the app says why (a charge in twice, swapped digits, one still on its way, one on the wrong account) with a button that puts it right. On a phone, Update balances is half as long.
+- **Finances: a forecast on Paychecks.** What every account holds after each paycheck, or at each month's end, a year ahead. Try a raise, a bill, a one-off or saving more and see each figure move, then keep it or clear it. Each part is a tab of its own, so a phone scrolls far less.
+- **Finances: smaller, tidier forms.** Adding or editing anything is a narrow card with a detail to a line; splitting, receipts, taxes and logos open when you want them.
+- Finances: drag a Dashboard card from anywhere on it and the others make room; pull its side to resize it; Undo while arranging (ISSUE-0233).
+- **Replaced albums stay replaced:** Library no longer files what Lidarr, Sonarr and Radarr put in their recycling bin (`recycle` in downloads) back into your libraries.
+- On an iPad and in a browser, a pop-up closes with Esc or a tap outside it; Finances' have a ✕.
+- On an iPhone, a pop-up is bright and in front: it was drawn under its own dimmed page, and the tab bar covered its buttons.
 - **Best versions:** Library › Movies and TV have it: turned on, a film or show asked for in Seerr gets the best version TorBox has ready (4K Remux first), as a link, usually within minutes. The links you already have are bettered a few at a time, and a link TorBox dropped is replaced. Files on the drive stay as they are. Needs Decypharr and a TorBox key.
 - **Finances, on the phone: a transaction added away from home waits, and saves by itself.** With the homelab out of reach, what you add stays on the phone and goes in once, when home answers. (ISSUE-0232)
 Finances: picking a kind of payment no longer moves the page, and the Dashboard, Bills & paychecks, Paychecks and Reports leave no empty space between their cards.
@@ -145,6 +165,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Jobs without the log:** every job panel shows a moving bar and how it went in a few words; the command log stays folded under Show details.
 
 <!-- The iPhone and iPad app (lane 4): add a line just below this one. -->
+- **Update apps on the iPhone and iPad:** only the apps with an update, each with its own **Update**, and **Update All** for the lot. Everything else is one line. An app that didn't update says so, with **Try Again**.
 - **Subscriptions' logos:** ngrok, Pocket Casts, Pushbullet, Feedly, Trakt, WeTransfer, Ghostfolio, DC Universe and changedetection.io drawn by their own marks, UptimeRobot, Marvel, Adobe Acrobat and Raindrop.io in their colours; a monogram names the service, not its plan (*U*, not *US*). All bundled with the app, nothing looked up by name.
 - **Heavy apps, said in place:** an app holding over twice its usual memory (and over 1 GB) says *Using 2.8 GB* in amber on its tile, where Restart and Stop are a click away in its ⋯ menu.
 - **Transactions in a narrow window:** a *Sort* pop-up (newest, oldest, amount, payee, category, account) where the column names that sort are hidden; the filters stay whole and the buttons sit in a row from the left.
@@ -253,12 +274,18 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 ### Fixed
 
 <!-- The iPhone and iPad app (lane 4): add a line just below this one. -->
+- **A budget added on the iPhone rolls over from now:** with *Rolls Over* on, it also carried last month's leftover, from before there was a budget.
+- **Only what's wrong on a category's row:** on the iPhone and iPad an app that runs but doesn't answer says *Navidrome not answering*, not *stopped*, as on the Mac.
+- **Only what's wrong on a category's row:** on the iPhone and iPad an app that runs but doesn't answer says *Navidrome not answering*, not *stopped*, as on the Mac.
 - **The background job's card holds still:** while an update runs with its sheet hidden, the card in the sidebar keeps one size and look, hovered or not, and once done; its tooltip is gone.
 - **Steady from screen to screen:** on the Mac, Settings no longer draws the sidebar's Home, Library and Finances and the page higher than the other screens do; Home › Backups' *Last backup* stays on one line.
 - **Home holds still while apps update:** an app being updated in the background says *Updating*; its category no longer flashes a stopped line, an amber count and *Fix* while it restarts.
 - **Finances' cards in a narrow window:** cards picked a third wide go two across, then one, as the window narrows, instead of staying three across with each name a letter a line.
 - **This Month on the Homelab app's Transactions reads the computer's month:** it took the phone's own date where the rest of Finances takes the computer's, said *-$0* when nothing had gone out, and showed three zeros on a month with nothing in it yet. Now it follows the computer's today, nothing out is $0, and an empty month says *Nothing yet this month.* At the largest text its heading no longer fills the screen.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **An export holds no passwords:** `homelab export` wrote every table of every app's database, people's password hashes, sign-in tokens and apps' keys with them. They're left out now. An export you made before still has them: move it to the Trash.
+- Connect apps started from a phone or a browser runs to its end when the phone locks or the page closes. It stopped halfway.
+- **No empty page from ⌘1 or ⌘4 in a browser:** they went to screens the web page doesn't have.
 - **Quiet hours fits its box on the web page:** its times ended past the edge on an iPad.
 - The web page's pop-ups fit the screen, and are the same size as on the Mac. With bigger text (⌘+) every one ran off both sides of an iPad's: *Update apps*, *Connect apps* and the rest. The search and the bubbles did in a narrow window too.
 - On a phone, Settings' list of pages is no longer half hidden under Search settings, and nothing runs off the right edge: *Quiet hours*, the time zone, *Show uninstalled* and a stack's apps did, out of reach. Long names go on to a second line instead of *Nginx Proxy Mana…*, Backups' rows line up, and when OrbStack stops Home says so before *Finish setting up*.

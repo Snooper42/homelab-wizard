@@ -121,6 +121,10 @@ struct FinancesPlanView: Decodable, Sendable, Equatable {
     /// The computer marks this for a device allowed only to look.
     let readOnly: Bool
     let budgets: [FinanceBudget]
+    /// This month's spending no budget covers, with budgets set.
+    let unbudgeted: FinanceBudgetRest?
+    /// Budgets from what was spent: each spending group's typical month, for those without one yet.
+    let budgetIdeas: [FinanceBudgetIdea]
     let goals: [FinanceGoal]
     let loans: [FinancePayoff]
     /// The plan's categories, or the defaults while it has none.
@@ -150,7 +154,7 @@ struct FinancesPlanView: Decodable, Sendable, Equatable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case today, checking, start, periods, plan, readOnly, budgets, goals, loans, categories, since, checkingNow, afterPay, worthEstimated, dues, days, before
+        case today, checking, start, periods, plan, readOnly, budgets, unbudgeted, budgetIdeas, goals, loans, categories, since, checkingNow, afterPay, worthEstimated, dues, days, before
     }
 
     init(from decoder: Decoder) throws {
@@ -164,6 +168,8 @@ struct FinancesPlanView: Decodable, Sendable, Equatable {
         readOnly = try c.decodeIfPresent(Bool.self, forKey: .readOnly) ?? false
         // These are extras: one that doesn't read costs only itself.
         budgets = ((try? c.decodeIfPresent([FinanceBudget].self, forKey: .budgets)) ?? nil) ?? []
+        unbudgeted = (try? c.decodeIfPresent(FinanceBudgetRest.self, forKey: .unbudgeted)) ?? nil
+        budgetIdeas = ((try? c.decodeIfPresent([FinanceBudgetIdea].self, forKey: .budgetIdeas)) ?? nil) ?? []
         goals = ((try? c.decodeIfPresent([FinanceGoal].self, forKey: .goals)) ?? nil) ?? []
         loans = ((try? c.decodeIfPresent([FinancePayoff].self, forKey: .loans)) ?? nil) ?? []
         categories = ((try? c.decodeIfPresent([FinanceCategory].self, forKey: .categories)) ?? nil) ?? []
@@ -175,6 +181,13 @@ struct FinancesPlanView: Decodable, Sendable, Equatable {
         let days = ((try? c.decodeIfPresent([DayBalance].self, forKey: .days)) ?? nil) ?? []
         dayBalances = Dictionary(days.map { ($0.date, $0.balance) }, uniquingKeysWith: { first, _ in first })
         before = ((try? c.decodeIfPresent([FinancePayday].self, forKey: .before)) ?? nil) ?? []
+    }
+
+    /// The ideas for a group with no budget of its own, nor for any category in it.
+    var openIdeas: [FinanceBudgetIdea] {
+        let parents = Dictionary(categories.map { ($0.name.lowercased(), ($0.parent ?? "").lowercased()) }, uniquingKeysWith: { a, _ in a })
+        let taken = Set(budgets.flatMap { [$0.category.lowercased(), parents[$0.category.lowercased()] ?? ""] })
+        return budgetIdeas.filter { !taken.contains($0.category.lowercased()) }
     }
 
     /// The keys waiting now: what `Plan.waiting` should hold, as the computer reads it.
@@ -802,8 +815,10 @@ struct FinanceTransaction: Decodable, Sendable, Equatable, Identifiable {
     /// as the transaction is.
     let splits: [FinanceSplit]
     var hasReceipt: Bool { receipt != nil }
+    /// Brought in from a bank's file and not looked over yet, by anyone (the computer's To review).
+    let review: Bool
 
-    enum CodingKeys: String, CodingKey { case id, date, account, amount, payee, institution, payment, notPlanned, extra, category, note, to, tags, receipt, splits }
+    enum CodingKeys: String, CodingKey { case id, date, account, amount, payee, institution, payment, notPlanned, extra, category, note, to, tags, receipt, splits, review }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -822,6 +837,7 @@ struct FinanceTransaction: Decodable, Sendable, Equatable, Identifiable {
         tags = try c.decodeIfPresent([String].self, forKey: .tags) ?? []
         let name = try c.decodeIfPresent(String.self, forKey: .receipt) ?? ""
         receipt = ReceiptCodec.isValidName(name) ? name : nil
+        review = ((try? c.decodeIfPresent(Bool.self, forKey: .review)) ?? nil) ?? false
         let splits = ((try? c.decodeIfPresent([JSONValue].self, forKey: .splits)) ?? nil) ?? []
         isSplit = !splits.isEmpty
         if case .string(let first)? = splits.first?["category"] { splitCategory = first } else { splitCategory = nil }
@@ -841,6 +857,47 @@ struct FinanceTransaction: Decodable, Sendable, Equatable, Identifiable {
 }
 
 // MARK: - Budgets, goals and loans (parts of `finance.View`)
+
+/// A budget made from what was spent (`finance.budgetIdeas`): its group's average a month lately, rounded up to ten.
+struct FinanceBudgetIdea: Decodable, Sendable, Equatable, Identifiable {
+    let category: String
+    let amount: Double
+    var id: String { category }
+}
+
+/// This month's spending no budget covers (`finance.BudgetRest`): Budgets' Everything else.
+struct FinanceBudgetRest: Decodable, Sendable, Equatable {
+    struct Spend: Decodable, Sendable, Equatable, Identifiable {
+        /// "" for what has none.
+        let category: String
+        let spent: Double
+        var id: String { category }
+    }
+
+    let start: Date?
+    let spent: Double
+    let categories: [Spend]
+
+    enum CodingKeys: String, CodingKey { case start, spent, categories }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        start = LocalDay.parse(try c.decodeIfPresent(String.self, forKey: .start))
+        spent = try c.decodeIfPresent(Double.self, forKey: .spent) ?? 0
+        categories = try c.decodeIfPresent([Spend].self, forKey: .categories) ?? []
+    }
+
+    /// Whether there's anything to say.
+    var isWorthShowing: Bool { spent > 0.005 }
+
+    /// The transactions of one of its categories, this month.
+    func transactionsFilter(_ category: String, calendar: Calendar = .current) -> TransactionFilter {
+        var f = TransactionFilter()
+        f.category = category
+        if let start { f.month = calendar.dateInterval(of: .month, for: start)?.start }
+        return f
+    }
+}
 
 /// One budget this month or pay period (`finance.BudgetNow`).
 struct FinanceBudget: Decodable, Sendable, Equatable, Identifiable {

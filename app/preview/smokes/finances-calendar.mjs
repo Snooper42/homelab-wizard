@@ -6,7 +6,8 @@ import { finAdd, finCardPage, finMore, finTab } from '../fixtures/steps-finances
 export const financesCalendarSmokes = [
   // The reminders through ntfy, each on to start and kept off or on again as it is ticked.
   { name: 'Finances: reminders turned off and on again', screen: 'finances', run: async (page) => {
-    await finTab(page, 'Pay', { timeout: 5000 });
+    await finTab(page, 'Pay › More', { timeout: 5000 });
+    await page.click('.fx-paysettings button:text-is("Show")', { timeout: 5000 });
     await page.waitForSelector(".finreminders legend:text-is(\"Reminders through the homelab's ntfy\")", { timeout: 5000 });
     const on = await page.$$eval('.finreminders input[type=checkbox]', (bs) => bs.map((b) => b.checked));
     if (on.join() !== 'true,true,true,true') throw new Error(`to start: ${on}`);
@@ -21,7 +22,8 @@ export const financesCalendarSmokes = [
   // The calendar feed: a link made with a random key (with amounts, as asked), shown to copy; a new one replaces the key,
   // amounts go off, and Turn it off takes the key away.
   { name: 'Finances: a calendar link made, made again, and turned off', screen: 'finances', run: async (page) => {
-    await finTab(page, 'Pay', { timeout: 5000 });
+    await finTab(page, 'Pay › More', { timeout: 5000 });
+    await page.click('.fx-paysettings button:text-is("Show")', { timeout: 5000 });
     await page.waitForSelector('.fincalendar legend:text-is("Calendar feed")', { timeout: 5000 });
     await page.click('.fincalendar label:has-text("With amounts") input');
     await page.click('.fincalendar button:text-is("Make a calendar link")');
@@ -44,12 +46,14 @@ export const financesCalendarSmokes = [
     await page.waitForSelector('.fincalendar button:text-is("Make a calendar link")', { timeout: 5000 });
   } },
   { name: 'Finances: a calendar link says why it cannot be made here', screen: 'finances', mock: { calendarProblem: 'the calendar needs Tailscale or the homelab\'s own domain: it is never sent over the home Wi-Fi', finances: { ...finances, plan: { ...finances.plan, calendarKey: 'a'.repeat(48) } } }, run: async (page) => {
-    await finTab(page, 'Pay', { timeout: 5000 });
+    await finTab(page, 'Pay › More', { timeout: 5000 });
+    await page.click('.fx-paysettings button:text-is("Show")', { timeout: 5000 });
     await page.waitForSelector('.fincalendar .formerr:has-text("never sent over the home Wi-Fi")', { timeout: 5000 });
     if (await page.$('.fincalendar input[aria-label="Calendar link"]')) throw new Error('a link with nowhere to serve it');
   } },
   { name: 'The phone: a calendar link, as on the computer', screen: 'finances', phone: ['companion', 'finances'], run: async (page) => {
-    await finTab(page, 'Pay', { timeout: 5000 });
+    await finTab(page, 'Pay › More', { timeout: 5000 });
+    await page.click('.fx-paysettings button:text-is("Show")', { timeout: 5000 });
     await page.waitForSelector('.finreminders', { timeout: 5000 });
     await page.waitForSelector('.fincalendar', { timeout: 5000 });
   } },
@@ -257,30 +261,37 @@ export const financesCalendarSmokes = [
   // money; savings and paychecks left out), then the goals, short, with See all; the computer's Dashboard is as it was.
   ...[[true, 'The phone: Finances opens with the bills coming up and the goals'], [false, 'Finances: the computer’s Dashboard has Coming up, as the picture']].map(([phone, name]) => ({ name, screen: 'finances', ...(phone ? { phone: ['companion', 'finances'] } : {}),
     mock: { finances: { ...finances, days: finances.days.map((d) => (d.date === '2026-11-05' ? { ...d, charges: [{ payment: 'spotify', amount: -11.99, card: 'visa', due: '2026-11-21' }] } : d)) } }, run: async (page) => {
-    await page.waitForSelector('#finances.active .fx-lead .card-figurevalue', { timeout: 5000 });
+    await page.waitForSelector(phone ? '#finances.active .fx-safe' : '#finances.active .fx-lead .card-figurevalue', { timeout: 5000 });
     if (!phone) {
       await page.waitForSelector('#finances .fx-board > .fx-comingup', { timeout: 5000 });
       if (await page.$('#finances .fx-board > .fx-goals')) throw new Error('the goals show on the computer’s Dashboard');
       return;
     }
-    const first = await page.evaluate(() => [...document.querySelectorAll('#finances .fx-board > .card')].slice(0, 3).map((e) => e.querySelector('h2')?.textContent));
-    if (first.join() !== 'Recurring,Coming up,Goals') throw new Error('the Dashboard opens with ' + first.join(', '));
+    const first = await page.evaluate(() => [...document.querySelectorAll('#finances .fx-board > .card')].slice(0, 3).map((e) => e.querySelector('h2, strong')?.textContent));
+    if (first.join() !== 'Safe to spend,Recurring,Coming up') throw new Error('the Dashboard opens with ' + first.join(', '));
+    // A few bills at first; the rest on asking.
+    if ((await page.$$('.fx-comingrows > li')).length !== 5) throw new Error('not five bills at first');
+    await page.click('.fx-comingup .fx-showrest');
+    if (await page.$('.fx-comingup .fx-showrest')) throw new Error('Show all stays once all show');
     // The paychecks are a list of their own (each person's initial leading), under the bills and never among them.
     // A day's spaces are non-breaking (F14: kept on one line); read as plain spaces.
     const all = await page.$$eval('.fx-comingup li', (ls) => ls.map((l) => ({ pay: !!l.querySelector('.fwhos'), text: l.textContent.replace(/\u00a0/g, ' ') })));
     const pay = all.find((r) => r.pay);
-    if (!pay || !pay.text.includes("Alex's paycheck") || !pay.text.includes('In 7 days, Fri, Nov 6') || !pay.text.includes('+$2,150.00')) throw new Error('no paycheck: ' + all.map((r) => r.text).join(' | '));
+    if (!pay || !pay.text.includes("Alex's paycheck") || !pay.text.includes('Fri, Nov 6') || !pay.text.includes('+$2,150.00')) throw new Error('no paycheck: ' + all.map((r) => r.text).join(' | '));
     if (await page.$('.fx-comingrows .fwhos') || !(await page.$('.fx-comingpays .fwhos'))) throw new Error('the paychecks are among the bills');
     if (!(await page.textContent('.fx-comingup .fx-beforepay')).includes("$2,104.49 of it by Alex's paycheck on Nov 6")) throw new Error('before payday reads ' + await page.textContent('.fx-comingup .fx-beforepay'));
     const rows = all.filter((r) => !r.pay).map((r) => r.text);
-    if (!rows.some((r) => r.includes('Mortgage') && r.includes('In 2 days, Sun, Nov 1') && r.includes('$1,845.00'))) throw new Error('no Mortgage in 2 days: ' + rows.join(' | '));
-    if (!rows[0].includes('Tomorrow, Sat, Oct 31')) throw new Error('the first is not tomorrow’s: ' + rows[0]);
+    if (!rows.some((r) => r.includes('Mortgage') && r.includes('Sun, Nov 1') && !r.includes('In 2 days') && r.includes('$1,845.00'))) throw new Error('no Mortgage in 2 days: ' + rows.join(' | '));
+    if (!rows[0].includes('Tomorrow')) throw new Error('the first is not tomorrow’s: ' + rows[0]);
     if (!rows.some((r) => r.includes('Spotify') && r.includes('on Chase Freedom, due Nov 21') && r.includes('$11.99'))) throw new Error('the card’s charge is not on its card: ' + rows.join(' | '));
     if (rows.some((r) => /Savings|paycheck/.test(r))) throw new Error('savings or a paycheck is listed as a bill');
     if (rows.some((r) => r.includes('Nov 13'))) throw new Error('a bill past the two weeks is listed');
     // The charge is paid with the card, so the total out of checking is the other bills'.
     const stat = await page.textContent('.fx-comingup .fx-stat');
     if (!stat.includes('$2,958.64') || !stat.includes('1 charge on cards')) throw new Error('the total reads ' + stat);
+    if (await page.$('.fx-board > :is(.fx-goals, .fx-lead, .fx-moneyflow, .fx-latest)')) throw new Error('another part’s card shows on Today');
+    await finTab(page, 'Dashboard › Worth');
+    await page.waitForSelector('.fx-board > .fx-goals li', { timeout: 3000 });
     if (await page.$('.fx-board > .fx-goals .fx-whatif, .fx-board > .fx-goals .fx-goalsshort, .fx-board > .fx-goals button:text-is("Add a goal")')) throw new Error('the Dashboard’s goals ask What if, or add');
     if (!(await page.textContent('.fx-goals li:has-text("Emergency fund")')).includes('$90.16 a paycheck, by Jun 30, 2028')) throw new Error('the goal does not say what it needs a paycheck');
     await page.click('.fx-goals button.fx-icon[aria-label="Open Goals"]');

@@ -54,7 +54,7 @@ func TestCompanionContract(t *testing.T) {
 		t.Fatal(err)
 	}
 	store := companion.NewStore(filepath.Join(t.TempDir(), "phones.json"))
-	s := &companion.Server{Store: store, Methods: h.serveCmd().PhoneMethods(), Version: "1.2.3"}
+	s := &companion.Server{Store: store, Methods: h.serveCmd().ServedMethods(), Version: "1.2.3"}
 	me := s.MeFor(companion.Device{ID: "a1b2c3", Name: "Phone", CanChange: true, Finances: companion.FinancesEdit})
 	if me.Computer == nil || !slices.Contains(me.Computer.Methods, "Status") {
 		t.Fatalf("the computer says it can do: %+v", me.Computer)

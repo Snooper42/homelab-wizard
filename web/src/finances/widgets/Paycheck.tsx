@@ -3,7 +3,9 @@ import { useState } from 'preact/hooks';
 import { Rows, Row } from '../../parts/Row';
 import { Empty } from '../../parts/Empty';
 import { Amount, Delta, Stat } from '../ui/Amount';
-import { Widget } from '../ui/Widget';
+import { Legend, SplitBar } from '../ui/Legend';
+import { IconButton, Widget } from '../ui/Widget';
+import { goesTo } from './Forecast';
 import { AcctMark, Mark, PayMark, Who } from '../Mark';
 import { kindName, todayOf, wantsUpdate } from '../model';
 import { ago } from '../Worth';
@@ -71,7 +73,7 @@ function tiles(v: finance.View, L: Lookup, i: number): Tile[] {
   return out;
 }
 
-export function PaycheckWidget({ v, L, sel, edit, open, update }: { v: finance.View; L: Lookup; sel: number; edit?: (what: 'payment', id: string) => void; /** Types checking's balance in again. */ update?: (id: string) => void; /** Shows Paychecks, every period ahead. */ open?: () => void }) {
+export function PaycheckWidget({ v, L, sel, edit, open, update, pick }: { /** Steps to the paycheck before or after (Paychecks): its bar shows too. */ pick?: (i: number) => void; v: finance.View; L: Lookup; sel: number; edit?: (what: 'payment', id: string) => void; /** Types checking's balance in again. */ update?: (id: string) => void; /** Shows Paychecks, every period ahead. */ open?: () => void }) {
   const [all, setAll] = useState(false);
   const i = Math.min(sel, v.periods.length - 1);
   const p = v.periods[i];
@@ -83,7 +85,8 @@ export function PaycheckWidget({ v, L, sel, edit, open, update }: { v: finance.V
   const checking = update && (v.plan.accounts || []).find((a) => a.id === v.checking && wantsUpdate(v, a));
   return (
     <Widget title={p.now ? 'Until the next paycheck' : 'This paycheck'} kind="fx-paycheck" span="all" open={open} openLabel="Open Paychecks"
-      actions={checking && <button type="button" class="small fx-updatechk" title={`${checking.name}, ${ago(updatedOn(checking), v.today)}`} onClick={() => update!(checking.id)}>Update checking</button>}>
+      actions={<>{checking && <button type="button" class="small fx-updatechk" title={`${checking.name}, ${ago(updatedOn(checking), v.today)}`} onClick={() => update!(checking.id)}>Update checking</button>}
+        {pick && <><IconButton icon="prev" label="The paycheck before" disabled={i === 0} onClick={() => pick(i - 1)} /><IconButton icon="next" label="The next paycheck" disabled={i >= v.periods.length - 1} onClick={() => pick(i + 1)} /></>}</>}>
       <p class="fx-sub fx-lead fx-dates">{dayShort(p.start)} – {dayShort(p.last)}{p.now ? ', from today' : ''}</p>
       {!!row.length && <ul class="fx-acctrow" aria-label="Each account after this paycheck's bills">
         {row.map((t) => {
@@ -108,6 +111,10 @@ export function PaycheckWidget({ v, L, sel, edit, open, update }: { v: finance.V
       {!p.now && (() => {
         const day = v.days?.find((d) => d.date === p.pay!.date);
         return day && <p class="fx-sub fx-onpayday">On payday, {dayShort(p.pay!.date)}, once its own payments are out: <strong><Amount value={day.balance} form="full" tone={day.balance < 0 ? 'out' : ''} /></strong></p>;
+      })()}
+      {pick && !p.now && (() => {
+        const parts = goesTo(v, L, p);
+        return parts.length > 1 && <div class="fx-goes"><SplitBar label="Where it goes" parts={parts} /><Legend layout="inline" items={parts.map((x) => ({ label: x.label, color: x.color, value: <Amount value={x.value} form="whole" /> }))} /></div>;
       })()}
       <Rows kind="fx-rows">
         {!p.now && <Row lead={<Who name={L.person[p.pay!.people[0]]?.name} n={L.order[p.pay!.people[0]] ?? 0} />} title={`${names(p.pay!.people, L)}'s paycheck`} sub={dayLong(p.pay!.date)}

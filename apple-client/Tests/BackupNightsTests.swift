@@ -54,4 +54,13 @@ import Testing
         let o = try JSONDecoder.homelab().decode(BackupOverview.self, from: Data(#"{"copies":[]}"#.utf8))
         #expect(o.nights.isEmpty && o.lastNights().isEmpty)
     }
+
+    // What no backup copies: a folder the homelab can add names its job, the media library doesn't.
+    @Test func theFoldersLeftOut() throws {
+        let gaps = try JSONDecoder.homelab().decode([BackupGap].self, from: Data(#"""
+        [{"name":"The synced Files","path":"/Users/me/homelab/data/sync","job":"Homelab Files","why":"No job copies it"},
+         {"name":"Movies and TV","path":"/Volumes/Media","why":"Too big for a nightly copy","job":""},{}]
+        """#.utf8))
+        #expect(gaps.map(\.job) == ["Homelab Files", nil, nil] && gaps[1].why == "Too big for a nightly copy" && gaps[2].name.isEmpty)
+    }
 }

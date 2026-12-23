@@ -652,3 +652,26 @@ enum BackupsLayout {
         asked >= 2 && width >= twoFrom ? 2 : 1
     }
 }
+
+/// A folder no backup job copies (`duplicati.Gap`, the `BackupGaps` call).
+struct BackupGap: Decodable, Sendable, Equatable, Identifiable {
+    /// What it holds: "The synced Files".
+    let name: String
+    let path: String
+    /// The job the homelab can add for it; nil when it can't (the media library, too big for a nightly copy).
+    let job: String?
+    let why: String
+
+    var id: String { path }
+
+    enum CodingKeys: String, CodingKey { case name, path, job, why }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        name = try c.decodeIfPresent(String.self, forKey: .name) ?? ""
+        path = try c.decodeIfPresent(String.self, forKey: .path) ?? ""
+        let j = try c.decodeIfPresent(String.self, forKey: .job)
+        job = (j?.isEmpty ?? true) ? nil : j
+        why = try c.decodeIfPresent(String.self, forKey: .why) ?? ""
+    }
+}

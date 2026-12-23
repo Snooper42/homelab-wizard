@@ -14,7 +14,9 @@ struct DeepLinkTests {
         #expect(try Self.parse("homelab://backups") == .backups)
         #expect(try Self.parse("homelab://finances") == .finances(page: nil))
         #expect(try Self.parse("homelab://finances/budgets") == .finances(page: .budgets))
-        #expect(try Self.parse("homelab://tidy/inbox") == .tidyInbox)
+        #expect(try Self.parse("homelab://library") == .library)
+        // Its name before Library.
+        #expect(try Self.parse("homelab://tidy/inbox") == .library)
         #expect(try Self.parse("homelab://app/immich") == .app(id: "immich", then: nil))
         #expect(try Self.parse("homelab://app/radarr?do=restart") == .app(id: "radarr", then: .restart))
         #expect(try Self.parse("homelab://app/radarr?do=start") == .app(id: "radarr", then: .start))
@@ -69,8 +71,8 @@ struct DeepLinkTests {
         #expect(inbox.screen == .backups)
         inbox.open(.finances(page: .budgets))
         #expect(inbox.screen == .finances && inbox.financePage == .budgets)
-        inbox.open(.tidyInbox)
-        #expect(inbox.screen == .status(.all))
+        inbox.open(.library)
+        #expect(inbox.screen == .library)
     }
 
     private static func apps() throws -> [AppStatus] {
@@ -114,10 +116,11 @@ struct DeepLinkTests {
 
     @Test @MainActor func aScreenLandsWhereThisDeviceHasIt() {
         // The owner's device has them all.
-        for screen: DashboardViewModel.SidebarItem in [.status(.all), .backups, .finances, .setup, .settings] {
+        for screen: DashboardViewModel.SidebarItem in [.status(.all), .library, .backups, .finances, .setup, .settings] {
             #expect(IntentInbox.landing(screen, isMember: false, canSeeFinances: true) == screen)
         }
-        // A member's: no Backups or Setup.
+        // A member's: no Library, Backups or Setup.
+        #expect(IntentInbox.landing(.library, isMember: true, canSeeFinances: true) == .status(.all))
         #expect(IntentInbox.landing(.backups, isMember: true, canSeeFinances: true) == .status(.all))
         #expect(IntentInbox.landing(.setup, isMember: true, canSeeFinances: true) == .status(.all))
         #expect(IntentInbox.landing(.finances, isMember: true, canSeeFinances: true) == .finances)

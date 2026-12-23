@@ -113,6 +113,10 @@ export function TransactionForm(props: EditProps) {
   const [receipt, setReceipt] = useState(t?.receipt);
   const [doc, setDoc] = useState(t?.paperless ? String(t.paperless) : '');
   const docNo = documentOf(doc);
+  // What few need, each a button until it is asked for or already has something in it.
+  const hasPaperless = !!props.receipts && !!(props.openPaperless || t?.paperless);
+  const [papers, setPapers] = useState(!!t?.paperless);
+  const [taxing, setTaxing] = useState(taxTags.some(([tag]) => t?.tags?.includes(tag)));
   const setPart = (i: number, k: string, val: string) => setParts(parts.map((sp, j) => (j === i ? { ...sp, [k]: val } : sp)));
   const placed = parts.reduce((sum, sp) => sum + num(sp.amount), 0);
   const split = () => setParts(parts.length ? [...parts, { category: '', amount: '', note: '' }] : [{ category: category.trim(), amount: amount.trim(), note: '' }, { category: '', amount: '', note: '' }]);
@@ -246,7 +250,7 @@ export function TransactionForm(props: EditProps) {
   };
   const remove = () => keepLedger((ledger?.transactions || []).filter((q) => q.id !== t?.id));
   return (
-    <form class="finform" onSubmit={submit} {...watch}>
+    <form class="finform txform" onSubmit={submit} {...watch}>
       <div class="formhead">{img && way !== 'move' ? <Mark brand={logo && logo !== 'none' ? logo : payeeBrand(undefined, payee)} name={payee || '?'} img={img} size="lg" /> : <TxMark t={{ id: '', date, account, amount: 0, payee, institution: logo || undefined, category, to: way === 'move' ? to || 'x' : undefined }} categories={props.categories} size="lg" />}<h2 id="finSheetTitle">{t ? (t.payee || 'Transfer') : 'Add a transaction'}</h2></div>
       <div class="kindswap"><Segmented label="What it was" value={way} pick={turn} options={[['out', 'Money out'], ['in', 'Money in'], ['move', 'Transfer']]} /></div>
       <div class="formgrid" ref={amountBox}>
@@ -276,9 +280,8 @@ export function TransactionForm(props: EditProps) {
           <option value="">None</option>
           {payments.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
         </select>{guessed && <small class="muted fx-looks">Looks like {guessed.name}, planned {money(guessed.amount)}</small>}</Field>
-        <Field label="Note" wide><input value={note} onInput={input(setNote)} /></Field>
-        <Field label="Tags (a comma between)" wide><input value={tagText} onInput={input(setTagText)} placeholder="vacation, tax" /></Field>
-        {way !== 'move' && <p class="wide fx-taxtags" role="group" aria-label="For taxes">{taxTags.map(([tag, name]) => <button key={tag} type="button" class="small" aria-pressed={tagList.includes(tag)} title={`Tag it ${tag}: Reports adds the year up`} onClick={() => setTagText((tagList.includes(tag) ? tagList.filter((x) => x !== tag) : [...tagList, tag]).join(', '))}>{name}</button>)}</p>}
+        <Field label="Note"><input value={note} onInput={input(setNote)} /></Field>
+        <Field label="Tags"><input value={tagText} onInput={input(setTagText)} placeholder="vacation, tax" /></Field>
         </>}
       </div>
       {canAlways && <label class="fcheckbox always"><input type="checkbox" checked={always} onClick={tick(setAlways)} /> Always do this for “{oldPayee}”, and for every import from now on</label>}
@@ -291,14 +294,21 @@ export function TransactionForm(props: EditProps) {
         {inCount > 0 && <label class="fcheckbox"><input type="checkbox" checked={applyIn} onClick={tick(setApplyIn)} /> Also change the {inCount === 1 ? 'one' : inCount} already in</label>}
       </div>}
       {renamesToo > 0 && !(always && canAlways) && <label class="fcheckbox renameall"><input type="checkbox" checked={renameAll} onClick={tick(setRenameAll)} /> Rename {renamesToo === 1 ? 'the other transaction' : `the ${renamesToo} other transactions`} from “{oldPayee}” too, and ones imported later</label>}
-      {more && way !== 'move' && <div class="txlogo">
-        <button type="button" class="small" aria-expanded={picking} onClick={() => setPicking(!picking)}>{picking ? 'Done with the logo' : 'Change logo'}</button>
-        {!picking && logoPicked.current && payee.trim() && <span class="muted">Every transaction to {payee.trim()} shows it.</span>}
+      {more && <div class="fx-extras" role="group" aria-label="More for this one">
+        {way !== 'move' && !parts.length && <button type="button" class="small" onClick={split}>Split it</button>}
+        {props.receipts && !receipt && <Receipt name={receipt} set={setReceipt} receipts={props.receipts} />}
+        {hasPaperless && !papers && <button type="button" class="small" title="Link its document in Paperless" onClick={() => setPapers(true)}>Paperless</button>}
+        {way !== 'move' && !taxing && <button type="button" class="small" title="Tag it for taxes: Reports adds the year up" onClick={() => setTaxing(true)}>Taxes</button>}
+        {way !== 'move' && <button type="button" class="small" aria-expanded={picking} onClick={() => setPicking(!picking)}>{picking ? 'Done with the logo' : 'Change logo'}</button>}
+      </div>}
+      {more && way !== 'move' && taxing && <p class="fx-taxtags" role="group" aria-label="For taxes">{taxTags.map(([tag, name]) => <button key={tag} type="button" class="small" aria-pressed={tagList.includes(tag)} title={`Tag it ${tag}: Reports adds the year up`} onClick={() => setTagText((tagList.includes(tag) ? tagList.filter((x) => x !== tag) : [...tagList, tag]).join(', '))}>{name}</button>)}</p>}
+      {more && way !== 'move' && (picking || (logoPicked.current && !!payee.trim())) && <div class="txlogo">
+        {!picking && <span class="muted">Every transaction to {payee.trim()} shows its logo.</span>}
         {picking && <BrandPick kind="" value={logo === 'none' ? '' : logo} set={(k) => { logoPicked.current = true; setLogo(k || 'none'); }} payment />}
         {picking && payee.trim() && <OwnLogo value={img} set={setImg} what={payee.trim()} fetchLogo={props.fetchLogo} guess={siteFor(logo && logo !== 'none' ? logo : payeeBrand(undefined, payee.trim()), payee.trim())} />}
       </div>}
-      {more && way !== 'move' && <>
-        <h3 class="formsub">Split across categories <span class="muted">{parts.length ? (Math.abs(placed - num(amount)) < 0.005 ? 'all of it placed' : `${money(num(amount) - placed)} left to place`) : ''}</span></h3>
+      {more && way !== 'move' && !!parts.length && <>
+        <h3 class="formsub">Split across categories <span class="muted">{Math.abs(placed - num(amount)) < 0.005 ? 'all of it placed' : `${money(num(amount) - placed)} left to place`}</span></h3>
         {parts.map((sp, i) => (
           <div class="dedrow" key={i}>
             <input aria-label={`Part ${i + 1} category`} value={sp.category} placeholder="Groceries" list="finCategories" onInput={(ev) => setPart(i, 'category', (ev.target as HTMLInputElement).value)} />
@@ -307,14 +317,14 @@ export function TransactionForm(props: EditProps) {
             <button type="button" class="small" aria-label={`Remove part ${i + 1}`} onClick={() => setParts(parts.filter((_, j) => j !== i))}>Remove</button>
           </div>
         ))}
-        <p><button type="button" class="small addded" onClick={split}>{parts.length ? 'Add a part' : 'Split it'}</button></p>
+        <p><button type="button" class="small addded" onClick={split}>Add a part</button></p>
       </>}
-      {more && props.receipts && <>
+      {more && props.receipts && !!receipt && <>
         <h3 class="formsub">Receipt</h3>
         <Receipt name={receipt} set={setReceipt} receipts={props.receipts} />
-        {(props.openPaperless || t?.paperless) && <div class="formgrid"><Field label="In Paperless" wide><span class="fx-paperless"><input value={doc} onInput={input(setDoc)} placeholder="A document’s link or number" />
-          {!!docNo && props.openPaperless && <button type="button" class="small" onClick={() => props.openPaperless!(docNo)}>Open</button>}</span></Field></div>}
       </>}
+      {more && hasPaperless && papers && <div class="formgrid"><Field label="In Paperless" wide><span class="fx-paperless"><input value={doc} onInput={input(setDoc)} placeholder="A document’s link or number" />
+        {!!docNo && props.openPaperless && <button type="button" class="small" onClick={() => props.openPaperless!(docNo)}>Open</button>}</span></Field></div>}
       <datalist id="finPayees">{past((q) => q.payee).map((x) => <option key={x} value={x} />)}</datalist>
       <datalist id="finCategories">{categoryList.map((x) => <option key={x} value={x} />)}</datalist>
       <Actions busy={busy || saving} exists={!!t} remove={remove} close={props.close} problem={problem} touched={touched} />

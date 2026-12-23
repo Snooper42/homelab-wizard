@@ -164,6 +164,8 @@ services:
     x-homelab:
       url: POCKET_ID_URL
       name: Pocket ID
+      # The household's passkeys: a copy it can be started from, not its folder read while it writes.
+      dump: sqlite:/app/data/pocket-id.db
       keys: [POCKET_ID_API_KEY]
       # A new release waits 3 days before the nightly update takes it (item 87).
       hold: 3

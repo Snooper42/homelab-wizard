@@ -3,9 +3,10 @@ import { catalog } from '../screens/choose';
 import { financesData, toggleHideAmounts } from '../screens/finances';
 import { here, navigate, reloadScreen } from '../app';
 import { sendTo, targetsFor } from '../phone/send';
-import { $, isMac, mod, onPhone } from '../core';
+import { $, asApp, hasScreen, isMac, mayChange, mod, onPhone } from '../core';
 import { openShortcuts } from './Shortcuts';
 import { toggleCalculator } from '../parts/Calculator';
+import { openAt } from '../status/openAt';
 
 export interface Command {
   id: string;
@@ -69,13 +70,13 @@ function sendable(): { link: string; title: string } | null {
 const onStatus = (fn: () => void) => () => { navigate('status'); fn(); };
 
 export function commands(): Command[] {
-  const phone = onPhone();
+  const phone = onPhone(), change = mayChange();
   const list: Command[] = [];
   const add = (c: Command) => list.push(c);
   // The commands used now and then.
   add({ id: 'reload', label: 'Check again', hint: mod + 'R', also: 'reload refresh', run: () => reloadScreen() });
   add({ id: 'calculator', label: 'Calculator', hint: '=', also: 'calc sum add up maths', run: () => { setTimeout(toggleCalculator); } });
-  if (!phone) {
+  if (change) {
     add({ id: 'checknow', label: 'Check now', also: 'run every check refresh sync watchdog', run: onStatus(() => $('checkNow').click()) });
     add({ id: 'updateall', label: 'Update all apps', also: 'upgrade everything', run: onStatus(() => $('updateAll').click()) });
     add({ id: 'backupnow', label: 'Back up now', also: 'backup', run: () => { navigate('backups'); $('backupNow').click(); } });
@@ -84,11 +85,11 @@ export function commands(): Command[] {
   const fin = financesData.value;
   if (fin && !fin.readOnly) add({ id: 'hide', label: fin.plan.hideAmounts ? 'Show amounts' : 'Hide amounts', hint: isMac ? '⌘⇧H' : 'Ctrl+Shift+H', also: 'money privacy blur', run: toggleHideAmounts });
   // Opened once the palette has closed and put the focus back, where the sheet returns it.
-  if (!phone) add({ id: 'shortcuts', label: 'Keyboard shortcuts', hint: '?', also: 'keys help', run: () => { requestAnimationFrame(() => requestAnimationFrame(() => openShortcuts())); } });
+  if (asApp()) add({ id: 'shortcuts', label: 'Keyboard shortcuts', hint: '?', also: 'keys help', run: () => { requestAnimationFrame(() => requestAnimationFrame(() => openShortcuts())); } });
   const page = sendable();
   if (page && !phone) for (const t of targetsFor(page.link)) add({ id: `send:${t.id}`, label: `Send ${page.title} to ${t.name}`, also: 'send to my phone open on', run: () => sendTo(t, page.link, page.title) });
   for (const [id, label, key, also] of screenList) {
-    if (phone && (id === 'setup' || id === 'choose')) continue;
+    if (phone && !hasScreen(id)) continue;
     add({ id: 'screen:' + id, label, hint: mod + key, also: 'screen go ' + also, run: () => navigate(id) });
   }
 
@@ -101,7 +102,7 @@ export function commands(): Command[] {
   const m = rowActions.menu;
 
   // Each group's Start, Restart, and Stop, as its menu on Status has them.
-  if (!phone && !busy) {
+  if (change && !busy) {
     for (const g of catalog?.categories || []) {
       const mine = apps.filter((a) => entry(a.id)?.category === g.id && container(a));
       const running = mine.filter((a) => a.state === 'running'), stopped = mine.filter(startable);
@@ -117,12 +118,12 @@ export function commands(): Command[] {
   for (const a of apps.sort((x, y) => x.name.localeCompare(y.name))) {
     const g = catalog?.categories.find((c) => c.id === entry(a.id)?.category)?.label || '';
     const also = `${a.id} ${g}`;
-    const url = a.address ? 'https://' + a.address : a.url || '';
+    const url = openAt(a);
     const running = a.state === 'running';
     const own = (verb: string, label: string, run: () => void, danger?: string) => add({ id: `app:${a.id}:${verb}`, label, hint: g, also, danger, run, app: { id: a.id, name: a.name } });
     if (running && url) own('open', `Open ${a.name}`, () => m.open(url));
     own('page', `${a.name}’s page`, () => pageOpener.open(a.id));
-    if (container(a) && !phone && !busy) {
+    if (container(a) && change && !busy) {
       if (a.state === 'stopped') own('start', `Start ${a.name}`, onStatus(() => m.act(a, 'start')));
       if (running) own('restart', `Restart ${a.name}`, onStatus(() => m.act(a, 'restart')));
       if (running) own('stop', `Stop ${a.name}`, onStatus(() => m.act(a, 'stop')), `stop ${a.name}`);

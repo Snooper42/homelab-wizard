@@ -1,12 +1,17 @@
 package main
 
 import (
+	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/api"
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/people"
 )
@@ -75,4 +80,34 @@ func (a *App) OpenSheet(username string) error {
 		return errors.New("no sheet yet: make a new welcome page")
 	}
 	return core.OpenFile(path)
+}
+
+// WayIntoPocketID is the address that gets into Pocket ID with no passkey
+// (homelab sso signin): where the first account is made, or a link that signs
+// its admin in once. Only this window has it: no phone or web page can ask.
+func (a *App) WayIntoPocketID() (api.SignInWay, error) {
+	ctx, cancel := context.WithTimeout(a.ctx, time.Minute)
+	defer cancel()
+	out, err := core.CLIContext(ctx, a.root, "--json", "sso", "signin").Output()
+	return wayIn(out, err)
+}
+
+// wayIn reads homelab sso signin --json: its "sso-signin" line, or why not.
+func wayIn(out []byte, failed error) (api.SignInWay, error) {
+	for _, line := range strings.Split(string(out), "\n") {
+		var l struct {
+			Type string        `json:"type"`
+			Data api.SignInWay `json:"data"`
+		}
+		if json.Unmarshal([]byte(line), &l) == nil && l.Type == "sso-signin" && l.Data.Link != "" {
+			return l.Data, nil
+		}
+	}
+	var exit *exec.ExitError
+	if errors.As(failed, &exit) {
+		if why := strings.TrimSpace(string(exit.Stderr)); why != "" {
+			return api.SignInWay{}, errors.New(why)
+		}
+	}
+	return api.SignInWay{}, errors.New("Pocket ID gave no way in: is it running?")
 }

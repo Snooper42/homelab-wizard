@@ -110,10 +110,14 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0096 | A long trackpad swipe back not yet tried on the real Mac's trackpad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0098 | Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0099 | The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0123 | An export without passwords, tokens and keys, not yet read over with the real apps' tables | Medium | MERGED |
+| ISSUE-0122 | A new Pocket ID's first account, and its way in with no passkey, not yet seen on the Mac | Medium | MERGED |
 | ISSUE-0121 | Watching a container that isn't the homelab's, not yet tried on the real ones | Low | MERGED |
+| ISSUE-0120 | The web page's own lock (Face ID), and its sidebar, calculator and shortcuts, not yet tried on a real iPad | Medium | MERGED |
 | ISSUE-0119 | Alerts from the web page itself, on an iPad, an iPhone and a browser, not yet received on a real one | Medium | MERGED |
 | ISSUE-0116 | Putting back AdGuard Home's settings, which never worked, not yet tried on the real Mac | Medium | MERGED |
 | ISSUE-0117 | A double-click along the top of the window, and the web page's sidebar on an iPad, not yet tried on the real ones | Low | MERGED |
+| ISSUE-0118 | Library, Update Apps, installs and Connect apps on the iPhone and iPad, not yet seen on a real one | Medium | MERGED |
 | ISSUE-0100 | TV's missing episodes, one row a show, not yet seen with the real Mac's Sonarr | Low | MERGED |
 | ISSUE-0108 | Settings › Devices, Setup and Backups › Skipped: a line a row, not yet seen on a real Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0109 | Calibre-Web Automated in Calibre-Web's place: the move, the ingest folder and Send to Kindle not yet run on a real Mac | High | READY FOR MAC VERIFICATION |
@@ -154,6 +158,15 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0230 | Adding a transaction on the phone took the long form for a card or a day | Low | MERGED |
 | ISSUE-0231 | Finances: pages slid when a kind was picked, and cards left empty space between them | Low | MERGED |
 | ISSUE-0232 | A transaction added away from home was lost | Low | MERGED |
+| ISSUE-0233 | Finances: arranging the Dashboard was fiddly | Low | MERGED |
+| ISSUE-0234 | In a browser, pop-ups ran past the window and Esc did nothing on an iPad | Low | MERGED |
+| ISSUE-0235 | Finances' forms were wide and long | Low | MERGED |
+| ISSUE-0236 | Paychecks didn't say what each account comes to | Low | MERGED |
+| ISSUE-0237 | A balance that is off didn't say why | Low | MERGED |
+| ISSUE-0238 | The inbox filed replaced albums back into Music | Low | MERGED |
+| ISSUE-0239 | Finances didn't say what can be spent today | Low | MERGED |
+| ISSUE-0240 | Finances on an iPhone was screens of scrolling, and its charts didn't answer a touch | Low | MERGED |
+| ISSUE-0241 | A show's page in Library was a list of file names | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -457,6 +470,132 @@ Receipt: `ISSUE-0231: choices stay still: yes/no, no empty space between cards: 
 
 Receipt: `ISSUE-0232: waited on the phone: yes/no, still there after reopening: yes/no, saved once by itself: yes/no`
 
+## ISSUE-0233: Finances: arranging the Dashboard was fiddly
+
+On the Dashboard, *Arrange* moved a card only by a small handle, showed nothing until it was dropped, and sized one with three small buttons. Now a card is dragged from anywhere on it and the others make room as it goes; either side pulled resizes it, to a third, half, two thirds or the whole row; and arranging starts from the board as it stands. On a touch screen a card is held a moment first, so a swipe still scrolls. **•••** on a card has the same moves for a keyboard. The layout stays on each device; a phone's cards stack as before.
+
+To check, on the Mac and then the iPad:
+
+1. Finances › Dashboard, then the **Arrange** button at the top right. Nothing should move.
+2. Drag *Net worth* by its middle to another column. On the iPad, hold it for a moment first. The others slide out of its way, and it lands on the dashed outline.
+3. Pull a card's side. It follows your pointer or finger, and lands on the nearest width.
+4. On the iPad, swipe over a card: the page scrolls and no card moves.
+5. **Undo** twice, then **Done**.
+
+Receipt: `ISSUE-0233: Mac drag and resize: yes/no, iPad drag and resize: yes/no, iPad swipe scrolls: yes/no`
+
+## ISSUE-0234: In a browser, pop-ups ran past the window and Esc did nothing on an iPad
+
+In a browser every pop-up was as wide as the window, whatever the window, and took no account of the text size: with larger text both its sides were cut off, on an iPad most of all. The size meant for phones is now for phones alone; a browser and an iPad have the app's, in the middle. Safari on an iPad calls a hardware keyboard's Escape by another name while a field has the focus, so it closed nothing; that name, and ⌘. on a keyboard without the key, now count as Escape in every menu and pop-up. A tap on the dimmed page closes one on an iPad too, and Finances' have a **✕**. What was typed is asked about before it is dropped, as with Cancel.
+
+To check, on the iPad with its keyboard, in Safari:
+
+1. Finances › Transactions, then a transaction. The pop-up is in the middle, with space on every side.
+2. Press **Esc**. It closes. Open it again and press **✕**, then again and tap outside it.
+3. Type a letter in it, then **Esc**: it asks first, and a second **Esc** closes it.
+
+On the iPhone, open a show in Library and add an account in Finances. Each is as bright as the rest of the app was, with the page dimmed behind it, and its buttons are clear of the tab bar. (Safari stacked the page's sections apart, so the dimmed page was drawn over the pop-up. Pop-ups, errors and the calculator are now in the browser's top layer.)
+
+Receipt: `ISSUE-0234: whole and centred: yes/no, Esc: yes/no, ✕: yes/no, tap outside: yes/no, bright on the iPhone: yes/no`
+
+## ISSUE-0235: Finances' forms were wide and long
+
+Finances' forms had two wide columns, every extra laid out whether it was used or not, and in *Add a payment* a wall of logos in the middle. Now a form is a narrow card, a detail to a line: its name on the left, what it is on the right. *Split it*, *Add a receipt*, *Paperless*, *Taxes* and *Change logo* are one row of buttons, each opening what it is for; one already used shows by itself.
+
+To check, on the Mac and then the iPad:
+
+1. Finances › Transactions, then a transaction. It is a narrow card, all of it in sight.
+2. **Split it** opens its parts, and **Taxes** its three tags. **Cancel** twice drops it.
+3. Bills & paychecks › Paychecks › **Income**, then the pencil by a name. The same card, with a box around each list and date.
+
+Receipt: `ISSUE-0235: narrow and whole on the Mac: yes/no, on the iPad: yes/no`
+
+## ISSUE-0236: Paychecks didn't say what each account comes to
+
+Finances › Bills & paychecks › **Paychecks** now answers what each account will hold after each paycheck. It is in parts, so a phone doesn't scroll one long page: **Forecast**, **Income** and **More** (and **Paycheck** on a phone, where the forecast's headings open it).
+
+The forecast's figures are the plan's own, read forward: nothing in it is a guess, and nothing tried is saved until **Keep it**.
+
+To check, on the Mac and then on the iPhone:
+
+1. Finances › Bills & paychecks › Paychecks. A column for each paycheck, a row for each account. The first column's *Starts with* is checking's balance now.
+2. Click an account's name. The chart draws that account.
+3. **By month**, then **›** to the last month: each account at each month's end.
+4. **Try a change** › *Save more*, an amount, **Add to forecast**. The table shows the difference under each figure. **Clear** takes it off, and the plan is as it was.
+5. On the iPhone, tap a paycheck's heading: that paycheck opens, with where it goes.
+
+Receipt: `ISSUE-0236: starts with my balance: yes/no, by month: yes/no, try a change and clear: yes/no, paycheck opens on the iPhone: yes/no`
+
+## ISSUE-0237: A balance that is off didn't say why
+
+**Update balance** (an account's page, Accounts, and **Update balances**) now says why a balance differs from what was expected. It reads only Transactions and the plan: one in twice, two digits swapped, money in typed as money out, one still on its way, one on another account, a planned payment not out yet or early. Each has one button that puts it right with **Save**; pressed again, it doesn't. With nothing that explains it, **Add** keeps the difference as a transaction of its own. Nothing changes before Save.
+
+To check, on the Mac or the phone:
+
+1. Finances › Transactions, add one of $5.00 at a shop to checking, dated today, twice.
+2. Accounts › checking › **Update balance**. Type what the bank shows.
+3. If it is off by one of them, the pop-up says that one is in twice. **Remove one**, then **Save**: one is left in Transactions, and the balance is the bank's.
+
+A balance typed in today counts today's transactions as in it already, so step 3 needs a balance last typed in before today.
+
+Receipt: `ISSUE-0237: said why: yes/no, one left after Save: yes/no, balance is the bank's: yes/no`
+
+## ISSUE-0238: The inbox filed replaced albums back into Music
+
+Lidarr, Sonarr and Radarr can keep what they replace in a recycling bin, `recycle` in `DOWNLOADS_ROOT`. The inbox took each album in it for a new download and filed it, so a clean album came back beside the explicit one that replaced it. It now leaves that folder alone: nothing in it is filed, trashed or listed in *Needs you*. Anything already filed back stays in Music.
+
+To check, on the Mac, in the homelab folder:
+
+1. `./homelab media inbox` (a preview: it moves nothing). No line names something in `recycle`.
+2. `ls "$(grep '^DOWNLOADS_ROOT=' .env | cut -d= -f2)/recycle"` lists what the apps replaced, still there.
+
+Receipt: `ISSUE-0238: recycle named in the preview: yes/no, folder still there: yes/no`
+
+## ISSUE-0239: Finances didn't say what can be spent today
+
+**Safe to spend** is one line at the top of the Dashboard on a phone, and over the paycheck card on the computer. It is checking's lowest day before the plan's next three months run out, less your cushion and what is on a card no planned payment covers. Below it is what that is a day until the next paycheck. Tap it for how it adds up.
+
+To check, on the iPhone:
+
+1. Finances › Dashboard. **Safe to spend** is the first line.
+2. Tap it. The lowest day, your cushion and any card add up to the figure.
+3. Add a transaction of $10.00 from checking dated today, then look again: with checking's balance typed in before today, it is $10.00 lower. Remove it, and the figure is back.
+
+Receipt: `ISSUE-0239: first on the phone: yes/no, adds up: yes/no, $10 lower after the transaction: yes/no`
+
+## ISSUE-0240: Finances on an iPhone was screens of scrolling, and its charts didn't answer a touch
+
+On an iPhone the Dashboard was nine screens of scrolling, Net worth and Reports over three. Each is now in parts, one at a time, no card in two of them:
+
+- **Dashboard:** Today, Paycheck, Spending, Worth
+- **Net worth:** Over time, Accounts, Loans
+- **Reports:** Summary, Where it went, Flow
+
+*Coming up* has the next five bills, and **Show all**. On the computer and an iPad each page is whole, as before.
+
+Point at a part of a chart, or touch it: it stays lit with its row, the rest fades, and the ring's middle says that part's amount and share.
+
+To check:
+
+1. On the iPhone, Finances › Dashboard: the four parts fill the row, and none is over three screens.
+2. On the Mac, point at a row under *Where the money went*. Its piece of the ring is lit, the others faded. Move away: all are back.
+3. On the iPhone, touch a piece of that ring: the same. Touch it again: all are back.
+
+Receipt: `ISSUE-0240: parts on the iPhone: yes/no, lit on the Mac: yes/no, lit on the iPhone: yes/no`
+
+## ISSUE-0241: A show's page in Library was a list of file names
+
+A show's page in Library listed its files: a release's name cut short, a stream as "211 bytes". It now lists its seasons, each with how many episodes it has or lacks. One unfolds at a time: each episode by its number and name, the missing ones in their places, a size only for a video on the drive. A name comes from the `.nfo` beside the episode or from a tidy file name; with neither it reads *Episode 6*, and the file's own name shows on hover.
+
+It only reads names: a stream or a link is never opened, followed or moved.
+
+To check, on the iPhone:
+
+1. Library › TV, then a show you stream. Its seasons are folded, with no file names and no bytes.
+2. Tap a season. Its episodes are in order.
+
+Receipt: `ISSUE-0241: seasons folded: yes/no, episodes in order: yes/no, any without a name: ___`
+
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 
 **On the Mac**, once a release has it:
@@ -586,6 +725,12 @@ The inbox took each folder directly in downloads for one download, the apps' own
 
 <!-- Lane A (the system side): add an issue just below this one. -->
 
+## ISSUE-0120: The web page's own lock (Face ID), and its sidebar, calculator and shortcuts, not yet tried on a real iPad
+
+With *Lock with Face ID or Touch ID* on (Settings › Devices, on the web page), the homelab answers that device nothing until the passkey its browser keeps signs for it (`internal/companion/lock.go`), and asks again before a change. Proven: only that passkey, at that address, with the person verified, for a challenge just asked, opens it, and a copied token gets nothing (`lock_test.go`); the page against a real `homelab serve` with a browser's stand-in Face ID. Not proven: Safari's own Face ID and Touch ID, and Android's.
+
+**Verify on the iPad (MERGED; the steps come once a release has it):** open the homelab at its `https://` address, Settings › Devices, and turn on *Lock with Face ID or Touch ID*: it asks twice, once to make the passkey and once to try it. Close the page and open it again: *Homelab is locked*, then your Home. Leave it for over a minute and come back: it asks again. Restart an app more than five minutes later: it asks first. Then, at the foot of the sidebar, press the button at the right, drag a row, and press **Done**: the order stays after the page is opened again.
+
 ## ISSUE-0119: Alerts from the web page itself, on an iPad, an iPhone and a browser, not yet received on a real one
 
 The homelab sends each alert to the browsers that asked for it (`internal/webpush`, `internal/cli/push.go`), beside ntfy. Proven: the encryption gives the standard's own example byte for byte (RFC 8291), who is told what, what is sent late, and the page's part against a stand-in for the browser's. Not proven: that Apple's, Google's and Mozilla's servers take it, and that a locked iPad shows it.
@@ -597,6 +742,30 @@ The homelab sends each alert to the browsers that asked for it (`internal/webpus
 Found Dec 22 by making each command that stops something fail midway. `homelab adguard restore --apply` ran `docker run … stop <container>` in place of `docker stop <container>`, so it always failed before changing anything; its test looked for *stop* anywhere in the call. It now goes through `WhileStopped` (`internal/docker/exec.go`), which starts AdGuard Home again whatever happens (`internal/cli/domaincmd/dnsguard.go`, `TestAdguardRestoreThatFailsStartsItAgain`).
 
 **Verify on the Mac (MERGED; the steps come once a release has it):** `./homelab adguard restore`. If it lists a change, run `./homelab adguard restore --apply`: the house loses names for a few seconds, then *AdGuard Home has its settings from … again*. `./homelab adguard check` then answers.
+
+## ISSUE-0118: Library, Update Apps, installs and Connect apps on the iPhone and iPad, not yet seen on a real one
+
+The iPhone and iPad app had none of Library (the owner, Dec 23: bring it up to date with the Mac's). It now has a tab (a sidebar row on the iPad) with the libraries, what came lately, the drive's bar, a search across every library, each library's list, and a page for each item with its files and missing episodes (`apple-client/Shared/Views/LibraryView.swift`). It reads five of Library's own calls, to look at only (`phoneLibrary` in `internal/cli/servecmd/serve_phone.go`, `TestLibraryOnAPhoneOnlyLooks`), over https and never on a household member's phone.
+
+**Verify on the iPhone and iPad (MERGED; the steps come once a release has it):** put the new app on the phone (`./apple-client/scripts/update-phone.sh`), open **Library**: every library the Mac has, with its size. Open Movies, scroll past the first 60, sort by Largest, pick a genre. Open a film: its cover and **Open Jellyfin**. Turn Tailscale off: Library says why it can't be read. In Settings › Setup, **Update Apps** lists only the apps with an update; press **Update** on one: it says *Updated*, and the others wait. In Subscriptions, tick a program under **Free software**: the total goes up, on the Mac too. Backups › More › **Excluded folders** lists what the Mac's does. In a category, tap an app under **Add to** and press **Install**: it says each step, then *is ready* with **Open**; lock the phone halfway and it still finishes. Setup › **Connect Apps**: each link gets a tick or a reason. Finances › Budgets ends with **Everything Else**. Before pairing (or after Unpair), **Look Around a Sample First** opens a sample; Stop on an app says it's a sample, and **Pair Yours** returns.
+
+## ISSUE-0122: A new Pocket ID's first account, and its way in with no passkey, not yet seen on the Mac
+
+The owner (Dec 23), minutes after installing Pocket ID: "I'm stuck in this loop with Pocket ID. I'm trying to create a passkey for the first time". Its sign-in page takes passkeys alone, so with no account yet it has nobody to let in, and nothing pointed to `/setup`, where the first one is made. Status now asks Pocket ID, with the homelab's own key, whether anyone has an account; until someone does, every **Open** goes to `/setup`. **No passkey?** on its page (the computer only) and `homelab sso signin` give that page, or a link that signs its admin in once, for 15 minutes.
+
+Pocket ID's red line, *your SQLite database is stored on a network-attached drive*, is how it takes the folder OrbStack shares with it. Its database had no copy of its own in the nightly backup, only its folder's; now it has one, checked.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** `homelab sso signin` prints a link with `/lc/` in it; opened in a private window, it shows your Pocket ID account without a passkey. The morning after, `ls ~/Homelab/recovery-staging/databases/pocket-id` lists a `.sqlite.gz` file of that night.
+
+---
+
+## ISSUE-0123: An export without passwords, tokens and keys, not yet read over with the real apps' tables
+
+`homelab export` wrote every table of every app's database as CSV: people's password hashes, sign-in tokens and the keys apps hold for each other, in a folder made to be taken elsewhere. They are left out now, by the names of tables, columns and settings (`internal/export/secrets.go`), and Paperless's own export loses its passwords. An export made before still has them.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** `ls -d ~/Homelab/export-*` lists earlier exports, if any: move those to the Trash. Then `homelab export --apply`, and `grep -rlE '\$2[aby]\$|pbkdf2|argon2' ~/Homelab/export-*/tables` prints nothing.
+
+---
 
 ## ISSUE-0121: Watching a container that isn't the homelab's, not yet tried on the real ones
 
@@ -648,9 +817,9 @@ An install under way kept its bar in Install's corner, against the category and 
 
 ## ISSUE-0111: The iPhone app's Home cards and hidden amounts, level with the Mac's, not yet seen on the real iPhone
 
-The iPhone and iPad app is part of 1.0 (the owner, Dec 21), after a hold from Nov 29. Its three Status cards now say one line each, as the Mac's do: *All good*, *2 skipped* (Backups names them), and what's used of the drive; no squares, no bar. A card that can't be read says so, with *Copy Details*. A hidden amount reads `$•••` with its own currency's sign, and never a plus, a minus or a colour that says which way it went: some pages still showed one. **Update All Apps** and **Look for Problems** are a row per app, as the computer's sheets: *Update ready* then *Updated*, *Restart* then *Fixed*, and the command's own words under Details. Built and tested by CI's Mac only; there is no Swift compiler where it was written.
+The iPhone and iPad app is part of 1.0 (the owner, Dec 21), after a hold from Nov 29. Its three Status cards now say one line each, as the Mac's do: *All good*, *2 skipped* (Backups names them), and what's used of the drive; no squares, no bar. A card that can't be read says so, with *Copy Details*. A hidden amount reads `$•••` with its own currency's sign, and never a plus, a minus or a colour that says which way it went: some pages still showed one. **Update Apps** and **Look for Problems** are a row per app, as the computer's sheets: *Update ready* then *Updated*, *Restart* then *Fixed*, and the command's own words under Details. Built and tested by CI's Mac only; there is no Swift compiler where it was written.
 
-**Verify on the iPhone (MERGED; the steps come once a release has it):** put the newest app on it (`./apple-client/scripts/update-phone.sh`). Status: each card is a title, a figure and one line. Finances with amounts hidden: every figure is `$•••`, with no + or − before it, on its home, Cash Flow, Reports and Transactions. Settings › Setup › Update All Apps: a row per app, and nothing changes until *Update Them*.
+**Verify on the iPhone (MERGED; the steps come once a release has it):** put the newest app on it (`./apple-client/scripts/update-phone.sh`). Status: each card is a title, a figure and one line. Finances with amounts hidden: every figure is `$•••`, with no + or − before it, on its home, Cash Flow, Reports and Transactions. Settings › Setup › Update Apps: a row per app, and nothing changes until *Update All*.
 
 ## ISSUE-0115: Lidarr's albums through TorBox, as real songs, not yet tried on the real Mac
 

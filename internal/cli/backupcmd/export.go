@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -98,7 +99,7 @@ func (h *Cmd) newExport(ctx context.Context, args []string) (*exportRun, error) 
 	}
 	report := detect.Analyze(h.Catalog, containers)
 	for _, a := range h.Catalog.Apps {
-		if a.Meta.Dump == "" {
+		if a.Meta.Dump == "" || slices.Contains(export.Locks, a.ID) {
 			continue
 		}
 		if ctr, ok := cli.RunningContainer(report, a.ID); ok {
@@ -175,7 +176,7 @@ func (e *exportRun) tables() {
 	}
 	if tables > 0 {
 		e.sum.Parts = append(e.sum.Parts, export.Part{Folder: "tables/", Title: "Every app's data as tables",
-			What:      fmt.Sprintf("%d CSV files, one per table, in a folder per app and database: budgets and transactions, holdings, recipes, bookmarks, tasks, and the rest.", tables),
+			What:      fmt.Sprintf("%d CSV files, one per table, in a folder per app and database: budgets and transactions, holdings, recipes, bookmarks, tasks, and the rest. Passwords, sign-in tokens and keys are left out.", tables),
 			Elsewhere: "Each opens in Numbers, Excel, or Google Sheets. Most services import CSV with a column mapping."})
 	}
 }
@@ -189,11 +190,13 @@ func (e *exportRun) documents() {
 			e.fail("Paperless-ngx: %v", err)
 		} else if n, sz, err := export.CopyTree(filepath.Join(e.h.Root, "appdata", "paperless", "export"), filepath.Join(e.out, "documents")); err != nil {
 			e.fail("Paperless-ngx: copying its export: %v", err)
+		} else if err := export.ScrubJSON(filepath.Join(e.out, "documents", "manifest.json")); err != nil {
+			e.fail("Paperless-ngx: taking the passwords out of its export: %v", err)
 		} else {
 			e.u.OK("Paperless-ngx: %d files (%s)", n, cli.Size(sz))
 			e.sum.Parts = append(e.sum.Parts, export.Part{Folder: "documents/", Title: "Documents (Paperless-ngx)",
 				What:      "Every original document, its archived PDF with the recognised text, and manifest.json with each one's title, date, tags, correspondent, and type.",
-				Elsewhere: "Another Paperless-ngx takes the folder as it is (document_importer). Anything else takes the PDFs; manifest.json says which tags each had."})
+				Elsewhere: "Another Paperless-ngx takes the folder as it is (document_importer); its people then choose a new password. Anything else takes the PDFs; manifest.json says which tags each had."})
 		}
 	}
 }

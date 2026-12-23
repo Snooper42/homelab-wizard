@@ -48,8 +48,9 @@ enum IconDecoder {
         return nil
     }
 
-    /// Decodes a small thumbnail, or nil when the image is too large or broken.
-    static func thumbnail(from data: Data) -> CGImage? {
+    /// Decodes a small thumbnail, or nil when the image is too large or broken. An app's icon at most 128
+    /// pixels; Library's covers are drawn larger, and say how large.
+    static func thumbnail(from data: Data, maxPixels: Int = thumbnailPixels) -> CGImage? {
         let options = [kCGImageSourceShouldCache: false] as CFDictionary
         guard let source = CGImageSourceCreateWithData(data as CFData, options),
               CGImageSourceGetCount(source) > 0
@@ -66,9 +67,21 @@ enum IconDecoder {
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
             kCGImageSourceShouldCacheImmediately: true,
-            kCGImageSourceThumbnailMaxPixelSize: thumbnailPixels,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixels,
         ] as CFDictionary
         return CGImageSourceCreateThumbnailAtIndex(source, 0, thumb)
+    }
+}
+
+extension IconDecoder {
+    /// A cover from the computer's `data:` URL, under the icons' rules (raster only, sniffed, size-capped),
+    /// decoded off the main actor. "" (it has none) is nil.
+    static func cover(fromDataURL url: String, maxPixels: Int) async -> DecodedIcon? {
+        guard !url.isEmpty else { return nil }
+        return await Task.detached(priority: .utility) {
+            guard let payload = payload(fromDataURL: url), let image = thumbnail(from: payload.data, maxPixels: maxPixels) else { return nil }
+            return DecodedIcon(image: image)
+        }.value
     }
 }
 

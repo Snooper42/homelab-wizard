@@ -216,7 +216,7 @@ jobs:
   # The iPhone app in the simulator, each screen in light and dark, as
   # pictures to look at (the iphone-screenshots artifact): built with the
   # SCREENSHOTS flag, which pairs it with the sample homelab in
-  # apple-client/Screenshots/data.json (Shared/Screenshots); the app people
+  # apple-client/Shared/Resources/SampleHomelab.json; the app people
   # run is built without it. A build error fails the job; a picture that
   # doesn't come is only missing from the set.
   screenshots:
@@ -316,7 +316,7 @@ jobs:
           APP="$(ls -d "$RUNNER_TEMP"/shots/Build/Products/Debug-iphonesimulator/*.app | grep -v Widget | head -1)"
           BID="$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")"
           mkdir -p "$RUNNER_TEMP/pictures"
-          shots="status backups finances spending inbox loading transactions transaction budgets bills recurring cashflow calendar paychecks review accounts investments goals setup updates settings settings-all phones storage lock app category"
+          shots="status subscriptions library library-movies library-item backups finances spending inbox loading transactions transaction budgets bills recurring cashflow calendar paychecks review accounts investments goals setup updates settings settings-all phones storage lock app category add"
           # shoot <simulator> <file>: the picture, and again up to three times, six seconds apart, while it's a
           # plain white or black screen (the app still opening is a small file). Every picture goes through it:
           # the largest text had no retake, and ipad-land-large-transactions was plain white (Nov 19).
@@ -332,10 +332,6 @@ jobs:
           take() {
             local dev="$1" pre="$2" looks="$3" extras="$4"
             xcrun simctl install "$dev" "$APP"
-            local data
-            data="$(xcrun simctl get_app_container "$dev" "$BID" data)"
-            mkdir -p "$data/Documents"
-            cp Screenshots/data.json "$data/Documents/screenshot-data.json"
             xcrun simctl status_bar "$dev" override --time 9:41 --dataNetwork wifi --wifiBars 3 --cellularBars 4 --batteryState charged --batteryLevel 100 || true
             for look in $looks; do
               xcrun simctl ui "$dev" appearance "$look"
@@ -408,7 +404,7 @@ jobs:
         run: |
           out="$RUNNER_TEMP/docs-pictures/docs/images"
           mkdir -p "$out"
-          for shot in status app category backups finances spending transactions budgets investments lock settings; do
+          for shot in status library app category backups finances spending transactions budgets investments lock settings; do
             for look in light dark; do
               src="$RUNNER_TEMP/pictures/$look-$shot.png"
               [ -f "$src" ] || { echo "no $look-$shot to keep"; continue; }

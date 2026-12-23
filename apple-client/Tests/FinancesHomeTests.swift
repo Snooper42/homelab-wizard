@@ -212,4 +212,26 @@ struct SpendingTests {
         #expect(LedgerEdit.settingCategory(id: "s", to: "Home", in: raw) == nil)
         #expect(LedgerEdit.settingCategory(id: "zz", to: "Home", in: raw) == nil)
     }
+
+    // To review: looked over and back, all together, everything else kept; a category picked or an edit looks it over too.
+    @Test func toReview() throws {
+        let raw = try JSONDecoder.homelab().decode(JSONValue.self, from: Data(#"""
+        {"rev":"r1","transactions":[
+          {"id":"a","date":"2026-10-08","account":"chk","amount":-5,"payee":"Shop","review":true,"bankId":"x1"},
+          {"id":"b","date":"2026-10-08","account":"chk","amount":-6,"payee":"Cafe","review":true},
+          {"id":"c","date":"2026-10-08","account":"chk","amount":-7,"payee":"Gym"}]}
+        """#.utf8))
+        func waiting(_ ledger: JSONValue?) -> [String] {
+            guard case .array(let all)? = ledger?["transactions"] else { return [] }
+            return all.compactMap { t in t["review"] == .bool(true) ? { if case .string(let id)? = t["id"] { id } else { nil } }() : nil }
+        }
+        #expect(waiting(raw) == ["a", "b"])
+        let done = try #require(LedgerChange.review(ids: ["a", "b"], false).apply(to: raw, accounts: ["chk"]))
+        #expect(waiting(done).isEmpty)
+        #expect(LedgerChange.review(ids: ["a", "b"], true).apply(to: done, accounts: ["chk"]) == raw)
+        #expect(LedgerChange.review(ids: ["gone"], false).apply(to: raw, accounts: ["chk"]) == nil)
+        #expect(waiting(LedgerEdit.settingCategory(id: "a", to: "Food", in: raw)) == ["b"])
+        let t = try JSONDecoder.homelab().decode([FinanceTransaction].self, from: Data(#"[{"id":"a","review":true},{"id":"b"}]"#.utf8))
+        #expect(t.map(\.review) == [true, false])
+    }
 }

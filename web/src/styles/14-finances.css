@@ -170,7 +170,8 @@ html .fx-month td { padding:0; vertical-align:top; height:92px; border-radius:va
 .balsum .ok { color:var(--ok); font-weight:600; } .balsum .bad { color:var(--bad); font-weight:600; }
 .balancelist .moneyfield { width:100%; }
 .balancelist .pendingfield .moneyfield { width:7.5em; flex:none; }
-@media (max-width: 560px) { .balancelist li, .balancelist.cards li { grid-template-columns:24px 9em auto; } .balancelist label.grow { grid-column:2 / -1; } .balancelist li > .moneyfield { grid-column:2; } }
+/* On a phone the box stays beside the name, so the list is half as long; a card's pending goes under it. */
+@media (max-width: 560px) { .balancelist li, .balancelist.cards li { grid-template-columns:24px minmax(0, 1fr) 7.6em; gap:8px 10px; } .balancelist .pendingfield { grid-column:3; flex-direction:row-reverse; justify-content:flex-start; } .balancelist .pendingfield .moneyfield { width:7.6em; } .balancelist .pendingfield small { white-space:nowrap; } }
 .ownlogo { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:8px 0 4px; }
 .ownlogo .getlogo { display:inline-flex; align-items:center; gap:6px; flex:1 1 300px; min-width:0; }
 .ownlogo .getlogo input, .logolist input { flex:1 1 auto; min-width:0; font:inherit; font-size:13px; min-height:30px; padding:4px 9px; border:1px solid var(--line-strong); border-radius:7px; background:var(--panel); color:var(--text); }
@@ -275,9 +276,6 @@ img.fx-cardpic { object-fit:cover; padding:0; }
 .fx-beforepay { margin:-8px 0 0; }
 .fx-paytotal strong { color:var(--text); }
 .fx-paytotal { display:flex; flex-wrap:wrap; align-items:baseline; column-gap:4px; } .fx-paytotal .fx-payorder { margin-left:auto; }
-.fx-paymonth + .fx-paymonth { margin-top:14px; }
-.fx-paymonth h3 { display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin:0 0 2px; padding-bottom:6px; border-bottom:1px solid var(--line); font-size:14px; font-weight:600; font-variant-numeric:tabular-nums; }
-.fx-paymonth h3 .fx-sub { font-weight:400; }
 .fx-txnote { font-style:italic; }
 /* Two even rows at every width (the owner, Nov 29: the filters wrapped into a ragged second row): the search across the
  * top, with Show all at its end; under it the pickers in one row, each the same width (on a phone, two to a row, an odd

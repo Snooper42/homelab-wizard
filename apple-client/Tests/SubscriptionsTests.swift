@@ -53,6 +53,26 @@ struct SubscriptionsTests {
         #expect(s.lead == "$0 a year · $0.00 a month")
     }
 
+    // Free software: what's ticked counts in the total, Adobe's never more than all of Creative Cloud, and only an https
+    // source opens.
+    @Test func freeSoftwareCountsWhatYouUse() throws {
+        let free = try JSONDecoder.homelab().decode([FreeOffer].self, from: Data(#"""
+        [{"replaces":"Photoshop and Lightroom","group":"Adobe","monthly":19.99,"annual":239.88,"used":true,"apps":[{"name":"GIMP","url":"https://github.com/GNOME/gimp","here":true},{"name":"Odd","url":"javascript:alert(1)"}]},
+         {"replaces":"Illustrator","group":"Adobe","annual":275.88,"used":true,"apps":null},
+         {"replaces":"InDesign","group":"Adobe","annual":275.88,"used":true},
+         {"replaces":"AutoCAD LT","group":"CAD and 3D","annual":540,"used":false}]
+        """#.utf8))
+        #expect(free[0].apps.map { $0.link != nil } == [true, false] && free[0].apps[0].here && free[1].apps.isEmpty)
+        let groups = FreeOffer.groups(free)
+        #expect(groups.map(\.label) == ["Adobe", "CAD and 3D"] && groups.map(\.year) == [779.88, 0])
+        let s = SubscriptionsSummary.from(offers: offers, running: ["vaultwarden"], catalog: catalog)
+        let all = s.adding(free: free)
+        #expect(abs(all.year - s.year - 779.88) < 0.001 && abs(all.month - s.month - 779.88 / 12) < 0.001)
+        #expect(all.parts.map(\.label) == ["Free software", "Security"] && all.now == s.now)
+        // None ticked: the page as it was, with no part of nothing.
+        #expect(s.adding(free: [free[3]]) == s && s.adding(free: []) == s)
+    }
+
     @Test func theRowsAsTheComputerSendsThem() throws {
         let rows = try JSONDecoder.homelab().decode([SubscriptionOffer].self, from: Data(#"[{"apps":["immich"],"replaces":"Google One 2 TB (photos)","kind":"Equivalent","monthly":9.99,"annual":99.99,"condition":"","counted":true},{"replaces":"Old"}]"#.utf8))
         #expect(rows[0].service == "Google One 2 TB" && rows[0].counted)

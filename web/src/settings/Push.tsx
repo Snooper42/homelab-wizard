@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { errorText } from '../core';
 import { Hover } from '../parts/Hover';
-import { render } from '../parts/guard';
 import { pushOn, pushProblem, thisDevice, turnPushOff, turnPushOn } from '../phone/push';
 import { Box, BoxRow } from './Box';
 
@@ -26,5 +25,3 @@ export function Push() {
     </Box>
   );
 }
-
-export const mountPush = (el: Element, show: boolean) => render(show && <Push />, el);

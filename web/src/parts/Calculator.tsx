@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { render } from './guard';
 import { isMac } from '../core';
 import { workOut } from './sum';
+import { toFront } from './topLayer';
 
 const keys = ['C', '⌫', '%', '÷', '7', '8', '9', '×', '4', '5', '6', '−', '1', '2', '3', '+', '0', '.', '='];
 const said: Record<string, string> = { C: 'Clear', '⌫': 'Delete', '%': 'Percent', '÷': 'Divide', '×': 'Times', '−': 'Minus', '+': 'Plus', '.': 'Point', '=': 'Equals' };
@@ -40,7 +41,7 @@ function Calculator({ close }: { close: () => void }) {
   const [moved, setMoved] = useState(place);
   const box = useRef<HTMLDivElement>(null);
   const tap = (key: string) => { kept = press(kept, key); setAt(kept); setCopied(false); };
-  useEffect(() => { box.current?.focus(); }, []);
+  useEffect(() => { if (box.current) { toFront(box.current); box.current.focus(); } }, []);
   const n = workOut(at.sum.replace(/[+−×÷]+$/, ''));
   const answer = at.sum && !Number.isNaN(n) ? write(n) : '';
   const copy = () => {

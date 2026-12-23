@@ -27,6 +27,8 @@ struct TransactionsSeen: Equatable, Sendable {
         defaults.set(data, forKey: Self.storeKey)
     }
 
+    static func forget(_ defaults: UserDefaults = .standard) { defaults.removeObject(forKey: storeKey) }
+
     /// Every transaction there now, as seen: the first look.
     static func firstLook(_ ids: some Sequence<String>, key: SymmetricKey) -> TransactionsSeen {
         var seen = TransactionsSeen(hashes: [])

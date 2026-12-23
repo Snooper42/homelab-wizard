@@ -27,6 +27,8 @@ final class CardsViewModel {
     /// Every subscription the apps replace, at its price (`SavingsRows`), read once Subscriptions or its row shows.
     private(set) var offers: [SubscriptionOffer]?
     private(set) var offersError: String?
+    /// The paid programs a free one can stand in for (`FreeSoftware`); empty on a computer that doesn't send them.
+    private(set) var free: [FreeOffer] = []
 
     init(api: APIClient, liveEvents: LiveEventManager) {
         self.api = api
@@ -165,6 +167,23 @@ final class CardsViewModel {
             Log.network.error("SavingsRows failed: \(apiError.logName, privacy: .public)")
             offersError = apiError.errorDescription
         }
+    }
+
+    /// The free programs, read with the offers and again each time Subscriptions opens: a tick can come from another device.
+    func readFree() async {
+        do {
+            free = try await api.call("FreeSoftware", as: [FreeOffer]?.self) ?? []
+        } catch is CancellationError {
+            return
+        } catch {
+            // An older computer has none: the page is as it was before them.
+            Log.network.error("FreeSoftware failed: \(APIError.from(error).logName, privacy: .public)")
+        }
+    }
+
+    /// The tick a person just set, shown at once.
+    func markFree(_ replaces: String, used: Bool) {
+        if let i = free.firstIndex(where: { $0.replaces == replaces }) { free[i].used = used }
     }
 
     /// The yearly saving each day, as the nightly backup recorded it (the "savings" card).

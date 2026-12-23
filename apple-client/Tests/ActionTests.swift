@@ -346,7 +346,7 @@ struct SidebarPlaceTests {
     }
 
     @Test func roundTrips() {
-        let all: [DashboardViewModel.SidebarItem] = [.backups, .finances, .setup, .settings] + DashboardViewModel.Filter.allCases.map { .status($0) }
+        let all: [DashboardViewModel.SidebarItem] = [.library, .backups, .finances, .setup, .settings] + DashboardViewModel.Filter.allCases.map { .status($0) }
         for item in all {
             #expect(DashboardViewModel.SidebarItem(storageKey: item.storageKey) == item)
         }
@@ -361,10 +361,10 @@ struct SidebarPlaceTests {
     }
 
     @Test func theComputersOrderNamesAndShortcuts() {
-        let screens: [DashboardViewModel.SidebarItem] = [.status(.all), .backups, .finances, .setup, .settings]
-        #expect(screens.map(\.title) == ["Status", "Backups", "Finances", "Setup", "Settings"])
-        // As on the computer: ⌘2 Status, ⌘3 Backups, ⌘4 Setup, ⌘5 Settings, ⌘6 Finances.
-        #expect(screens.map(\.shortcut) == ["2", "3", "6", "4", "5"])
+        let screens: [DashboardViewModel.SidebarItem] = [.status(.all), .library, .backups, .finances, .setup, .settings]
+        #expect(screens.map(\.title) == ["Status", "Library", "Backups", "Finances", "Setup", "Settings"])
+        // As on the computer: ⌘2 Status, ⌘3 Backups, ⌘4 Setup, ⌘5 Settings, ⌘6 Finances, ⌘7 Library.
+        #expect(screens.map(\.shortcut) == ["2", "7", "3", "6", "4", "5"])
         // Every Status filter highlights the one Status row.
         #expect(DashboardViewModel.SidebarItem.status(.attention).row == .status(.all))
         #expect(DashboardViewModel.SidebarItem.backups.row == .backups)

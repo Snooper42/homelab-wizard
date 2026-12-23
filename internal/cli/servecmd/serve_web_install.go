@@ -140,6 +140,12 @@ func installArgs(args []json.RawMessage) ([]string, map[string]string, error) {
 	return tokens, set, nil
 }
 
+// toTheEnd is ctx for a change that runs to its end on the computer once begun, even if the device that asked for it
+// goes; limit is the longest it may take.
+func toTheEnd(ctx context.Context, limit time.Duration) (context.Context, context.CancelFunc) {
+	return context.WithTimeout(context.WithoutCancel(ctx), limit)
+}
+
 // webInstallMethods are part 2's methods.
 func (h *Cmd) webInstallMethods() map[string]companion.Method {
 	root := h.Root
@@ -155,6 +161,9 @@ func (h *Cmd) webInstallMethods() map[string]companion.Method {
 		home, _ := os.UserHomeDir()
 		w := wiring.New(c, containers, core.Env(root), home)
 		w.JellyfinAdmin, w.Docker = admin, client
+		// As an install: a phone that locks its screen or loses the link doesn't leave the apps half connected.
+		ctx, cancel := toTheEnd(ctx, 30*time.Minute)
+		defer cancel()
 		return w.Apply(ctx, func(l wiring.Link) { event("link", l) }), nil
 	}
 	return map[string]companion.Method{

@@ -25,6 +25,7 @@ import { Log } from './Log';
 import { AppPageActions, AppPageProps, Day } from './types';
 import { dayTone, doneSub, memory, onInternet, uptime, versionOf, weekShare, weekWords, weekdaysText, when } from './words';
 import { CopyButton, Switch } from './controls';
+import { openAt } from '../status/openAt';
 const doing: Record<string, string> = { start: 'Starting…', stop: 'Stopping…', restart: 'Restarting…', update: 'Updating…', rollback: 'Rolling back…' };
 
 /** A day's bar in words: up, or how many checks it missed and, for the day it was last down, why. */
@@ -59,7 +60,7 @@ function Header({ p }: { p: AppPageProps }) {
   const [tone, words] = pending && !pending.failed ? ['warn', pending.note || doing[pending.action] || 'Working…']
     : newSettings ? (closed ? ['ok', 'Running'] : ['warn', 'New settings']) : p.state;
   const up = tone === 'ok' && a.state === 'running' && !pending ? uptime(a.since) : '';
-  const url = a.address ? 'https://' + a.address : a.url || '';
+  const url = openAt(a);
   const run = (action: string, label: string, title: string, danger = false) => (
     <button class={'btn change' + (danger ? ' danger' : '')} title={title} disabled={busy} onClick={() => on.act(action)}>{label}</button>
   );
@@ -119,7 +120,7 @@ function Header({ p }: { p: AppPageProps }) {
 
 function Facts({ p }: { p: AppPageProps }) {
   const { a, entry, usage, disk, days, backup: o, on } = p;
-  const url = a.address ? 'https://' + a.address : a.url || '';
+  const url = openAt({ ...a, start: '' });
   const seen = { watching: p.watching, stopped: a.state === 'stopped' };
   const [weekValue, weekWhy] = weekWords(days, p.outages, Date.now(), seen);
   // Its backup, one time in one place (the owner, Dec 18: the strip said 11:32 PM, Settings 11:26 PM): its own
@@ -225,10 +226,11 @@ function Done({ on }: { on: AppPageActions }) {
 
 function People({ p }: { p: AppPageProps }) {
   const { entry, people, on } = p;
-  if (!people && !entry?.login?.length) return null;
+  if (!people && !entry?.login?.length && !(on.wayIn && p.a.state === 'running')) return null;
   return (
     <Card kind="alerts pagecard" id="appPeople">
       <CardHead title={people ? 'Who uses it' : 'Signing in'}>
+        {on.wayIn && p.a.state === 'running' && <button class="small" title="With no passkey yet, or none that works" onClick={on.wayIn}>No passkey?</button>}
         {!!entry?.login?.length && <button class="small" onClick={() => on.signIn()}><Icon name="key" />Sign-in details</button>}
       </CardHead>
       {people && (people.length

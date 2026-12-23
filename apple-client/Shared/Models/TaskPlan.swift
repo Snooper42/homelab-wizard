@@ -60,9 +60,11 @@ struct TaskPlan: Sendable, Equatable {
         let name: String
         /// "2.1.0 → 2.2.0", or why: "Not answering".
         let detail: String
-        /// "Update ready", "Restart", "Updated".
+        /// "Restart", "Updated"; empty on a row with a button of its own.
         let status: String
         let tone: Tone
+        /// The row's own button: "Update", or "Try Again" once it didn't.
+        var button: String? = nil
     }
 
     /// What it would change, or changed.
@@ -76,11 +78,24 @@ struct TaskPlan: Sendable, Equatable {
     let clear: String
     /// Whether nothing at all is wrong, so the words get a tick.
     let allClear: Bool
+    /// One line over the rows, of what to expect; empty when there's nothing to say.
+    var say = ""
 
-    /// Whether there's anything for the apply button to do. An app its registry didn't answer for may have an update.
-    var canApply: Bool { !rows.isEmpty || rest.contains { $0.status == Self.cantCheck } }
+    /// Whether there's anything for the apply button to do.
+    var canApply: Bool { !rows.isEmpty }
 
-    static let cantCheck = "Can't check"
+    static let cantCheck = "Couldn't be checked"
+
+    /// Update apps' title, as the computer's sheet has it: how many are ready, or how it went.
+    var updateTitle: String {
+        func apps(_ n: Int) -> String { "\(n) \(n == 1 ? "App" : "Apps")" }
+        let failed = rows.count { $0.tone == .bad }, updated = rows.count { $0.tone == .good }
+        let ready = rows.count { $0.button != nil && $0.tone != .bad }
+        if failed > 0 { return "\(apps(failed)) Didn't Update" }
+        if ready > 0 { return "\(ready) \(ready == 1 ? "Update" : "Updates") Ready" }
+        if updated > 0 { return "Updated \(apps(updated))" }
+        return allClear ? "Everything Is Up to Date" : "No Updates Found"
+    }
 
     init(_ p: UpdatePlan) {
         var ready: [Row] = [], current: [Row] = [], unknown: [Row] = []
@@ -89,7 +104,7 @@ struct TaskPlan: Sendable, Equatable {
             let newer = a.news == "new" && !from.isEmpty
             if a.image == "ready" || ((a.image ?? "").isEmpty && newer) {
                 let to = newer ? a.newest ?? "" : ""
-                ready.append(Row(id: a.id, app: a.id, name: a.name, detail: to.isEmpty ? from : "\(from) → \(to)", status: "Update ready", tone: .ready))
+                ready.append(Row(id: a.id, app: a.id, name: a.name, detail: to.isEmpty ? from : "\(from) → \(to)", status: "", tone: .ready, button: "Update"))
             } else if a.image == "current" || a.news == "current" {
                 current.append(Row(id: a.id, app: a.id, name: a.name, detail: from, status: "Up to date", tone: .quiet))
             } else {
@@ -98,11 +113,12 @@ struct TaskPlan: Sendable, Equatable {
         }
         rows = ready
         rest = unknown + current
-        restTitle = [current.isEmpty ? "" : "\(current.count) up to date", unknown.isEmpty ? "" : "\(unknown.count) can't check"]
+        restTitle = [current.isEmpty ? "" : "\(current.count) \(ready.isEmpty ? "" : "other ")\(current.count == 1 ? "app is" : "apps are") up to date", unknown.isEmpty ? "" : "\(unknown.count) couldn't be checked"]
             .filter { !$0.isEmpty }.joined(separator: " · ")
-        held = p.held.isEmpty ? "" : "Held: " + p.held.map(\.name).joined(separator: ", ")
-        clear = unknown.isEmpty ? "Every app up to date" : "No update found"
+        held = p.held.isEmpty ? "" : "Updates off: " + p.held.map(\.name).joined(separator: ", ")
+        clear = unknown.isEmpty ? "Everything is up to date" : "Some apps couldn't be checked right now"
         allClear = unknown.isEmpty
+        say = ready.isEmpty ? "" : "Each app restarts as it updates"
     }
 
     init(_ p: FixPlan) {
@@ -166,10 +182,23 @@ struct TaskPlan: Sendable, Equatable {
         let left = Set(now.rows.map(key))
         let unknown = Set(now.rest.filter { $0.status == Self.cantCheck }.map(\.id))
         return TaskPlan(rows: rows.map { row in
+            // One already done on its own keeps its word.
+            if row.tone == .good { return row }
             let (status, tone): (String, Tone) = blind || left.contains(key(row)) ? (not, .bad)
                 : unknown.contains(row.id) ? (Self.cantCheck, .quiet)
                 : (done, .good)
             return Row(id: row.id, app: row.app, name: row.name, detail: row.detail, status: status, tone: tone)
         }, from: self)
+    }
+
+    /// The same rows once one app was updated by its own button: Updated, or that it didn't, to try again.
+    func updated(_ id: String, worked: Bool) -> TaskPlan {
+        var plan = TaskPlan(rows: rows.map { row in
+            guard row.id == id else { return row }
+            return Row(id: row.id, app: row.app, name: row.name, detail: row.detail, status: worked ? "Updated" : "",
+                       tone: worked ? .good : .bad, button: worked ? nil : "Try Again")
+        }, from: self)
+        plan.say = plan.rows.contains { $0.button == "Update" } ? say : ""
+        return plan
     }
 }

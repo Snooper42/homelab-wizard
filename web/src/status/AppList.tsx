@@ -6,6 +6,7 @@ import { heavyWords } from './memory';
 import { type RowMenuActions } from './RowMenu';
 import { type Seen } from './changed';
 import { hostOnlyWords, mirrored } from '../mirror';
+import { openAt } from './openAt';
 
 export interface Group {
   label: string;
@@ -152,14 +153,14 @@ export function Actions({ a, entry, busy, os, on, marks }: { a: api.AppStatus; e
     if (entry.macApp && a.state !== 'running' && mirrored()) return <span class="muted hostonly">{hostOnlyWords}</span>;
     if (entry.macApp && a.state !== 'running') return <NativeButton a={a} title={title} label={os === 'mac' ? 'Open' : 'Start'} open={() => on.openNative(a)} />;
     // A tile has one button always: Open, in the browser, while it runs.
-    const page = a.address ? 'https://' + a.address : a.url;
+    const page = openAt(a);
     return marks && a.state === 'running' && page ? <button class="small rowmain" title={`Open ${a.name}`} onClick={() => on.open(page)}>{mark('open')}Open</button> : null;
   }
   if (a.state === 'elsewhere') return null;
   if (a.state === 'missing') return <button class="small" onClick={() => on.install(a)}>{mark('update')}Install</button>;
   // A phone that only looks has no Start (html.companion:not(.can-change) hides .change): it says where to start it.
   if (a.state !== 'running') return <><button class={'small rowmain change' + (marks ? ' primary' : '')} title={`Start ${a.name}`} disabled={busy} onClick={() => on.act(a, 'start')}>{mark('start')}Start</button><span class="lookonly muted">Start it from the computer</span></>;
-  const url = a.address ? 'https://' + a.address : a.url;
+  const url = openAt(a);
   // ⇧-click (Shift-click): its address on this machine instead of the domain, for when the domain does not answer.
   const local = a.address && a.url ? a.url : '';
   return url ? <button class="small rowmain" title={local ? `Open ${a.name} (${shift(os)}click: on this machine, ${local.replace(/^http:\/\//, '')})` : `Open ${a.name}`} onClick={(e) => on.open(local && e.shiftKey ? local : url)}>{mark('open')}Open</button> : null;

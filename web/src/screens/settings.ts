@@ -4,7 +4,7 @@ import { inTurn, waitWords } from '../job/queue';
 import { type FormActions, formProblem, type FormProps, mountForm, type Page as FormPage, shown as shownSettings, type View as FormView } from '../settings/Form';
 import { mountGeneral } from '../settings/General';
 import { mountAlertHistory } from '../settings/AlertHistory';
-import { mountPush } from '../settings/Push';
+import { mountOwn } from '../settings/Own';
 import { mountUninstall, type UninstallActions } from '../settings/Uninstall';
 import { store } from '../store';
 import { appsPage, mountNav, mountPagePicker, type NavGroup } from '../settings/Nav';
@@ -305,9 +305,9 @@ function filterSettings() {
   $('appsListCard').classList.toggle('offpage', searching || (settingsPage !== appsPage && !appShown));
   mountAppsList($('appsListCard'), { pages: settingsPage === appsPage ? appNavPages : [], pick: pickSettingsPage, app: appShown });
   for (const [id, name] of [['thisMacCard', thisMachine], ['uninstallGroup', thisMachine], ['storageDisks', 'Storage'], ['appearanceCard', 'Appearance'], ['peopleCard', 'People'], ['phonesCard', 'Devices'], ['tailnetCard', 'Devices'], ['alertHistoryCard', 'Alerts']]) $(id).classList.toggle('offpage', searching || settingsPage !== name);
-  const push = onPhone() && !searching && settingsPage === 'Alerts';
-  $('pushCard').classList.toggle('offpage', !push);
-  mountPush($('pushCard'), push); // this device's own alerts: the web page's alone
+  const own = onPhone() && !searching && (settingsPage === 'Alerts' || settingsPage === 'Devices') ? settingsPage : '';
+  $('ownCard').classList.toggle('offpage', !own);
+  mountOwn($('ownCard'), own); // this device's own alerts and lock: the web page's alone
   loadAlertHistory();
   if ($('settingsNav').parentElement !== $('settingsSide')) $('settingsSide').appendChild($('settingsNav'));
   renderSettingsNav(form.pages); // Setup in the list or not (DEV-12), as Setup shows now

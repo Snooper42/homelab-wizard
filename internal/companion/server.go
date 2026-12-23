@@ -84,6 +84,10 @@ type Server struct {
 
 	mu       sync.Mutex
 	failures []time.Time // recent wrong pairing codes
+	// open are the unlocks of devices with a lock, by the hash of what their page sends; asked, the
+	// challenges their passkeys are to sign, by device (lock.go). Kept in memory: a restart locks them.
+	open  map[string]unlocked
+	asked map[string]challenge
 }
 
 func (s *Server) now() time.Time {
@@ -102,6 +106,7 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/pair", s.pair)
 	mux.HandleFunc("/api/me", s.me)
+	mux.HandleFunc("/api/lock", s.lock)
 	mux.HandleFunc("GET /api/hello", s.hello)
 	mux.HandleFunc("/api/call/", s.call)
 	mux.HandleFunc("GET /api/events", s.events)
@@ -271,6 +276,8 @@ type Me struct {
 	// Person is the household member whose phone it is; "" for the owner's.
 	Person     string `json:"person,omitempty"`
 	PersonName string `json:"personName,omitempty"`
+	// Lock is its passkey's id while its Face ID lock is on (lock.go), which its page asks for; "" when off.
+	Lock string `json:"lock,omitempty"`
 	// Computer is what the computer can do; nil from one older than this.
 	Computer *Computer `json:"computer,omitempty"`
 }
@@ -302,7 +309,11 @@ type Computer struct {
 var Features = []string{"tunnel", "away"}
 
 func meOf(d Device) Me {
-	return Me{ID: d.ID, Name: d.Name, CanChange: d.CanChange, Finances: d.Finances, Person: d.Person, PersonName: d.PersonName}
+	m := Me{ID: d.ID, Name: d.Name, CanChange: d.CanChange, Finances: d.Finances, Person: d.Person, PersonName: d.PersonName}
+	if d.Lock != nil {
+		m.Lock = d.Lock.Credential
+	}
+	return m
 }
 
 // MeFor is d's /api/me answer, with what this computer can do.
@@ -435,6 +446,11 @@ func (s *Server) call(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusUnauthorized, "this phone is not paired")
 		return
 	}
+	open, fresh := s.opened(d, r)
+	if !open {
+		failLocked(w, "locked")
+		return
+	}
 	name := strings.TrimPrefix(r.URL.Path, "/api/call/")
 	if IsHostOnly(name) {
 		// Someone at this computer does it (rule 6 for taking the homelab off or moving it):
@@ -449,6 +465,10 @@ func (s *Server) call(w http.ResponseWriter, r *http.Request) {
 	}
 	if code, msg := allowed(d, m, s.encrypted(r)); code != 0 {
 		fail(w, code, msg)
+		return
+	}
+	if m.Change && !fresh {
+		failLocked(w, "again")
 		return
 	}
 	var args []json.RawMessage
@@ -497,10 +517,10 @@ func allowed(d Device, m Method, encrypted bool) (int, string) {
 		return http.StatusForbidden, "this phone can look but not change anything: on the computer, homelab phone allow " + d.ID
 	}
 	if m.Private && d.Kiosk {
-		return http.StatusForbidden, "a wall screen does not see Settings: use a phone, or Homelab Wizard on the computer"
+		return http.StatusForbidden, "a wall screen does not see this: use a phone, or Homelab Wizard on the computer"
 	}
 	if m.Private && !encrypted {
-		return http.StatusForbidden, "Settings on a phone need the https link; over the home Wi-Fi they are not sent"
+		return http.StatusForbidden, "this needs the https link on a phone; over the home Wi-Fi it is not sent"
 	}
 	if m.Finances != "" && !encrypted {
 		return http.StatusForbidden, "Finances on a phone need the Tailscale (https) link; over the home Wi-Fi they are not sent"
@@ -557,6 +577,10 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusUnauthorized, "this phone is not paired")
 		return
 	}
+	if open, _ := s.opened(d, r); !open {
+		failLocked(w, "locked")
+		return
+	}
 	if s.Changes == nil || (d.Person != "" && s.ForMember == nil) {
 		fail(w, http.StatusNotFound, "no changes to follow")
 		return
@@ -574,7 +598,12 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request) {
 			case <-ctx.Done():
 				return
 			case <-tick.C:
-				if _, ok := s.device(r); !ok {
+				now, ok := s.device(r)
+				if ok {
+					// A page that follows changes is open, so its unlock lasts; locked again, it is cut off.
+					ok, _ = s.opened(now, r)
+				}
+				if !ok {
 					cancel()
 					return
 				}

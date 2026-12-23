@@ -5,8 +5,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const out = await build({ stdin: { contents: "export { place, stack } from './web/src/finances/ui/Packed';", resolveDir: root, loader: 'ts' }, bundle: true, write: false, format: 'esm', platform: 'node', jsx: 'automatic', jsxImportSource: 'preact' });
-const { place, stack } = await import('data:text/javascript;base64,' + Buffer.from(out.outputFiles[0].text).toString('base64'));
+const out = await build({ stdin: { contents: "export { place, stack } from './web/src/finances/ui/Packed'; export { flow, nearest, spanOf, widthFor, choices } from './web/src/finances/ui/flow';", resolveDir: root, loader: 'ts' }, bundle: true, write: false, format: 'esm', platform: 'node', jsx: 'automatic', jsxImportSource: 'preact' });
+const { place, stack, flow, nearest, spanOf, widthFor, choices } = await import('data:text/javascript;base64,' + Buffer.from(out.outputFiles[0].text).toString('base64'));
 let failed = 0;
 const ok = (what, yes) => { if (!yes) { console.error('packed: ' + what); failed++; } };
 const gap = 16, box = (h, span = 1) => ({ h, span });
@@ -29,5 +29,18 @@ for (let i = 0; i < 300; i++) {
   const over = spots.some((a, x) => a.col + cards[x].span > cols || spots.some((b, y) => y > x && a.col < b.col + cards[y].span && b.col < a.col + cards[x].span && b.top < a.top + cards[x].h + gap));
   ok(`cards ${JSON.stringify(cards)} in ${cols} overlap or leave their order`, !over);
 }
+
+// Arranged by hand (ui/flow.ts): in their order, none over another, and one held goes where it is held.
+for (let i = 0; i < 300; i++) {
+  const cards = Array.from({ length: 1 + rand(14) }, () => box(80 + rand(900), [2, 3, 4, 6][rand(4)])), { spots } = flow(cards, gap);
+  ok(`arranged ${JSON.stringify(cards)} overlap`, !spots.some((a, x) => a.col + cards[x].span > 6 || spots.some((b, y) => y !== x && a.col < b.col + cards[y].span && b.col < a.col + cards[x].span && a.top < b.top + cards[y].h && b.top < a.top + cards[x].h)));
+  // Held right over another place it can have, it takes that place.
+  const held = cards.pop(), to = rand(cards.length + 1), want = flow([...cards.slice(0, to), held, ...cards.slice(to)], gap).spots[to];
+  const got = nearest(cards, held, cards.length, want, gap, 180), there = flow([...cards.slice(0, got), held, ...cards.slice(got)], gap).spots[got];
+  ok(`held over ${JSON.stringify(want)} it went to ${JSON.stringify(there)}`, Math.hypot((there.col - want.col) * 180, there.top - want.top) <= 24);
+}
+ok('a small move of the pointer moved a card', nearest([box(300, 3), box(300, 3)], box(300, 3), 0, { col: 0.3, top: 20 }, gap, 180) === 0);
+ok('a third is not half of a middling board', spanOf('third', 800) === 3 && spanOf('two', 800) === 6 && spanOf('half', 600) === 6);
+ok('widths picked by hand', widthFor(0.6, 1200) === 'two' && widthFor(0.36, 1200) === 'third' && widthFor(0.4, 800) === 'half' && widthFor(0.9, 800) === 'full' && choices(500).length === 1);
 if (failed) process.exit(1);
 console.log('packed: ok');

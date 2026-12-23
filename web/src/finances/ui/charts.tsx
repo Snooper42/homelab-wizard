@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { amountsHidden, whole } from '../money';
 import { type Hue, hue } from './Legend';
 
 /** Round steps for an axis from lo to hi, about count of them, zero among them when it is in range. */
@@ -153,7 +154,7 @@ export function StackedBars({ columns, height = 260, format, tip, label, lineles
   const cx = (i: number) => ((i + 0.5) / n) * 1000;
   const line = (from: number, to: number) => columns.slice(from, to + 1).map((c, k) => `${cx(from + k).toFixed(1)},${y(c.line).toFixed(1)}`).join(' ');
   return (
-    <figure class="fx-chart fx-stacked" aria-label={label}>
+    <figure class={'fx-chart fx-stacked' + (at >= 0 ? ' lighting' : '')} aria-label={label}>
       <div class="fx-plotrow">
         <Axis marks={marks} y={y} format={format} />
         <div class="fx-plot" style={{ height: `${height}px` }} onPointerLeave={() => setAt(-1)}>
@@ -183,23 +184,44 @@ export function StackedBars({ columns, height = 260, format, tip, label, lineles
   );
 }
 
-/** A ring split in proportion, with what it adds up to in the middle. */
-export function Donut({ slices, center, size = 150, label }: { slices: { label: string; value: number; color: Hue }[]; center: ComponentChildren; size?: number; label: string }) {
+/**
+ * A ring split in proportion with its list beside it, lit together: what is pointed at, touched or reached with Tab stays,
+ * its row with it, and the rest fades; the middle says that part's name, share and amount in place of the whole's.
+ * children is the list, a row for each slice, in order.
+ */
+export function RingWithRows({ slices, center, size = 150, label, children }: { slices: { label: string; value: number; color: Hue }[]; center: ComponentChildren; size?: number; label: string; children: ComponentChildren }) {
+  const [at, setAt] = useState(-1);
+  const box = useRef<HTMLDivElement>(null);
   const total = slices.reduce((t, s) => t + Math.max(0, s.value), 0) || 1;
   const r = 56, c = 2 * Math.PI * r, gap = slices.length > 1 ? 2 : 0;
   let run = 0;
-  const said = slices.map((s) => `${s.label} ${Math.round((s.value / total) * 100)}%`).join(', ');
+  const share = (v: number) => `${Math.round((v / total) * 100)}%`;
+  const said = slices.map((s) => `${s.label} ${share(s.value)}`).join(', ');
+  const on = slices[at];
+  // The rows are the shared list's: marked where they are, not redrawn with a prop of their own.
+  useLayoutEffect(() => { box.current?.querySelectorAll(':scope > ul > li').forEach((li, i) => li.classList.toggle('lit', i === at)); });
+  const which = (e: Event) => {
+    const t = e.target as Element, li = t.closest('li');
+    if (li) return [...li.parentElement!.children].indexOf(li);
+    const k = t.closest('[data-slice]')?.getAttribute('data-slice');
+    return k ? +k : -1;
+  };
+  const point = (e: Event) => { const k = which(e); setAt(k < slices.length ? k : -1); };
   return (
-    <div class="fx-donut" style={{ width: `${size}px`, height: `${size}px` }}>
-      <svg viewBox="0 0 150 150" role="img" aria-label={`${label}: ${said}`}>
-        {slices.map((s) => {
-          const len = (Math.max(0, s.value) / total) * c;
-          const el = <circle key={s.label} class={'fx-slice ' + hue(s.color)} cx="75" cy="75" r={r} stroke-dasharray={`${Math.max(len - gap, 0.5).toFixed(2)} ${c.toFixed(2)}`} stroke-dashoffset={(-run).toFixed(2)} />;
-          run += len;
-          return el;
-        })}
-      </svg>
-      <div class="fx-donutcenter">{center}</div>
+    <div ref={box} class={'fx-donutrow' + (on ? ' lighting' : '')} onPointerOver={(e) => { if (e.pointerType === 'mouse') point(e); }} onPointerLeave={(e) => { if (e.pointerType === 'mouse') setAt(-1); }}
+      onFocusIn={(e: FocusEvent) => { if ((e.target as Element).matches(':focus-visible')) point(e); }} onFocusOut={() => setAt(-1)}>
+      <div class="fx-donut" style={{ width: `${size}px`, height: `${size}px` }}>
+        <svg viewBox="0 0 150 150" role="img" aria-label={`${label}: ${said}`} onClick={(e: MouseEvent) => { const k = which(e); setAt((had) => ((e as PointerEvent).pointerType !== 'mouse' && had === k ? -1 : k)); }}>
+          {slices.map((s, i) => {
+            const len = (Math.max(0, s.value) / total) * c;
+            const el = <circle key={s.label} data-slice={i} class={'fx-slice ' + hue(s.color) + (i === at ? ' on' : '')} cx="75" cy="75" r={r} stroke-dasharray={`${Math.max(len - gap, 0.5).toFixed(2)} ${c.toFixed(2)}`} stroke-dashoffset={(-run).toFixed(2)} />;
+            run += len;
+            return el;
+          })}
+        </svg>
+        <div class="fx-donutcenter">{on ? <><strong>{whole(on.value)}</strong><span class="fx-donutname">{on.label}</span>{!amountsHidden() && <span>{share(on.value)}</span>}</> : center}</div>
+      </div>
+      {children}
     </div>
   );
 }
