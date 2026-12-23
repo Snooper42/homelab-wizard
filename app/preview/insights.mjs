@@ -6,10 +6,62 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const out = await build({ stdin: { contents: `export { insights, largeCharges } from './web/src/finances/insights'; export { whyOff, slips, offBy } from './web/src/finances/check'; export { safeToSpend } from './web/src/finances/safe'; export { moveRows, moveAccounts, moveIn, accountNamed } from './web/src/finances/moveIn'; export { ruleFor, ruled, withRules, allRules } from './web/src/finances/importData'; export { changes, stretchBefore, worthOver, ranges } from './web/src/finances/reportData'; export { assetMix, kindOfHolding } from './web/src/finances/assetMix'; export { recurringDue, transactionOf, maybePaid, skipKey } from './web/src/finances/recurring';`, resolveDir: root, loader: 'ts' }, bundle: true, format: 'esm', write: false, logLevel: 'warning', platform: 'neutral', mainFields: ['module', 'main'] });
+const out = await build({ stdin: { contents: `export { highlights } from './web/src/finances/reportData'; export { understand, answer } from './web/src/finances/ask'; export { partsOf, shopOf } from './web/src/finances/receiptRead'; export { insights, largeCharges } from './web/src/finances/insights'; export { whyOff, slips, offBy } from './web/src/finances/check'; export { safeToSpend } from './web/src/finances/safe'; export { moveRows, moveAccounts, moveIn, accountNamed } from './web/src/finances/moveIn'; export { ruleFor, ruled, withRules, allRules } from './web/src/finances/importData'; export { changes, stretchBefore, worthOver, ranges } from './web/src/finances/reportData'; export { assetMix, kindOfHolding } from './web/src/finances/assetMix'; export { recurringDue, transactionOf, maybePaid, skipKey } from './web/src/finances/recurring';`, resolveDir: root, loader: 'ts' }, bundle: true, format: 'esm', write: false, logLevel: 'warning', platform: 'neutral', mainFields: ['module', 'main'] });
 const m = await import('data:text/javascript;base64,' + Buffer.from(out.outputFiles[0].text).toString('base64'));
 let failed = 0;
 const same = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) { console.error(`insights: ${what}: ${JSON.stringify(got)}, not ${JSON.stringify(want)}`); failed++; } };
+
+// What stood out in a year: planned bills, transfers and other years left out; one place that is both said once.
+{
+  const t = (payee, date, amount, more = {}) => ({ id: payee + date, payee, date, amount, account: 'chk', ...more });
+  const list = [...Array(9)].map((_, i) => t('Cafe', `2026-0${i + 1}-05`, -5)).concat([t('Store', '2026-02-01', -300), t('Store', '2026-03-01', -200), t('Rent', '2026-04-01', -1500, { payment: 'rent' }),
+    t('Fridge Co', '2026-05-09', -450), t('Sav', '2026-05-10', -9000, { to: 'sav' }), t('Old', '2025-05-09', -9999), t('Pay', '2026-05-09', 5000)]);
+  const r = { from: '2026-01-01', to: '2026-12-31' };
+  same('what stood out', m.highlights(list, r).map((h) => [h.what, h.name, h.sub || '', h.amount].join('|')), ['Most spent at|Store|2 times|500', 'Most visited|Cafe|9 times|45', 'Biggest purchase|Fridge Co|May 9|450', 'Most expensive month|April||1505']);
+  same('too few to say', m.highlights(list.slice(0, 5), r), []);
+}
+
+// A receipt: its shop, and its parts, only when the things add up; the tax shared out, to the cent.
+{
+  const cats = ['Groceries', 'Home', 'Personal care', 'Shopping', 'Eating out', 'Other'].map((name) => ({ name }));
+  const items = [['GG MILK', 4.19, 'grocery'], ['BANANAS', 1.77], ['TOWEL SET', 12, 'home'], ['TOOTHPASTE', 4.49]].map(([name, amount, section]) => ({ name, amount, section }));
+  const parts = (r, total, shop) => m.partsOf(r, total, shop, cats).map((p) => [p.category, p.amount, p.note].join('|'));
+  same('split by item', parts({ items, tax: 1.15 }, 23.6, 'Shopping'), ['Home|12.61|TOWEL SET', 'Groceries|6.27|GG MILK, BANANAS', 'Personal care|4.72|TOOTHPASTE']);
+  same('the tax unread', parts({ items }, 23.6, 'Shopping').length, 3);
+  same('things that miss some', parts({ items: items.slice(1), tax: 1.15 }, 23.6, 'Shopping'), []);
+  same('all of a kind', parts({ items: items.slice(0, 2) }, 5.96, 'Groceries'), []);
+  same('a restaurant', parts({ items, tax: 1.15 }, 23.6, 'Eating out'), []);
+  same('the shop', [['123 456', 'SUPER TARGET', '100 Main Street'], ['WELCOME', '22 Oak Street', 'CORNER MARKET'], ["Luigi's Pizzeria"], ['12/20/2026']].map(m.shopOf), ['Target', 'Corner Market', "Luigi's Pizzeria", '']);
+}
+
+// Asked in plain words: the days, the category and what is wanted; plain words are left a plain search.
+{
+  const cats = ['Eating out', 'Groceries', 'Gas', 'Car', 'Fun', 'Income'];
+  const said = (q) => { const a = m.understand(q, '2026-10-30', cats); return a && [a.want, a.from || '', a.to || '', a.when, a.category || '', a.way || '', a.words].join('|'); };
+  for (const [q, want] of [
+    ['costco', null], ['eating out', null], ['march of dimes', null], ['>100', null], ['oct 28', null], ['may', null], ['total wine', null], ['total on gas', 'sum||||Gas||'],
+    ['eating out since June', 'sum|2026-06-01|2026-10-30|since June|Eating out||'],
+    ['How much did I spend at Costco last month?', 'sum|2026-09-01|2026-09-30|last month||out|costco'],
+    ['how much on restaurants in december', 'sum|2025-12-01|2025-12-31|in December 2025|Eating out||'],
+    ['biggest purchase this year', 'biggest|2026-01-01|2026-12-31|this year||out|'],
+    ['what was my biggest charge in 2025', 'biggest|2025-01-01|2025-12-31|in 2025||out|'],
+    ['how often do I go to Starbucks', 'often||||||starbucks'],
+    ['how much do we spend on groceries a month', 'average||||Groceries|out|'],
+    ['average gas', 'average||||Gas||'],
+    ['bed bath and beyond last 3 months', 'sum|2026-07-31|2026-10-30|in the last 3 months|||bed bath and beyond'],
+    ['spent on fun from june to august', 'sum|2026-06-01|2026-08-31|June to August|Fun|out|'],
+    ['groceries from november to january', 'sum|2025-11-01|2026-01-31|November 2025 to January|Groceries||'],
+    ['kroger since july 4', 'sum|2026-07-04|2026-10-30|since Jul 4|||kroger'],
+    ['how much did I make last year', 'sum|2025-01-01|2025-12-31|last year||in|'],
+    ['last 7 days', 'sum|2026-10-24|2026-10-30|in the last 7 days|||'],
+    ['yesterday', 'sum|2026-10-29|2026-10-29|yesterday|||'],
+  ]) same(q, said(q), want);
+  const t = (id, date, amount, more = {}) => ({ id, date, amount, account: 'chk', payee: id, ...more });
+  const list = [t('a', '2026-08-01', -30), t('b', '2026-09-01', -50.5), t('c', '2026-10-01', -20), t('move', '2026-10-02', -900, { to: 'sav' }), t('ahead', '2026-11-05', -400)];
+  const got = m.answer(list, (x) => x.amount, m.understand('costco since august', '2026-10-30', cats), '2026-10-30');
+  same('what it comes to', [got.n, got.total, got.monthly, got.biggest.id, got.every], [3, -100.5, -40.25, 'b', 30]);
+  same('nothing found', m.answer([], (x) => x.amount, m.understand('yesterday', '2026-10-30', cats), '2026-10-30').n, 0);
+}
 
 // What comes round by itself: each day nothing has paid, for two weeks, from the day itself.
 {

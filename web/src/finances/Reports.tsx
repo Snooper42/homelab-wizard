@@ -10,18 +10,19 @@ import { PackedBoard } from './ui/Packed';
 import { useParts } from './ui/Parts';
 import { Widget } from './ui/Widget';
 import { Mark, payeeBrand } from './Mark';
+import { HighlightRows } from './widgets/MonthReview';
 import { iconOf } from './Transactions';
 import type { showTransactions } from './Transactions';
 import { counted, inHome, tracked } from './model';
 import { amountsHidden, currencyCode, dayShort, money, monthName, parseDay, plural, tick } from './money';
-import { byCategory, byMonth, byTag, changes, stretchBefore, worthOver, categoryTrend, csvName, ranges, tagsOf, isTaxed, taxYear, taxYears, toCsv, topPayees, totals, twelveMonths, yearOnYear } from './reportData';
+import { byCategory, byMonth, byTag, changes, highlights, stretchBefore, worthOver, categoryTrend, csvName, ranges, tagsOf, isTaxed, taxYear, taxYears, toCsv, topPayees, totals, twelveMonths, yearOnYear } from './reportData';
 import { categoryHue } from './hues';
 
 /** Opens Reports, the next time it is shown, on a stretch of ranges'. */
 export const showReport = (key: string) => { opening = key; };
 let opening = '';
 
-export function Reports({ v, ledger, keep, exportFile, open, flow, lookBack, phone }: { v: finance.View; ledger: finance.Ledger | null;
+export function Reports({ unread, v, ledger, keep, exportFile, open, flow, lookBack, phone }: { /** Finances says over it that it can't be read. */ unread?: boolean; v: finance.View; ledger: finance.Ledger | null;
   /** Saves the plan, for a report kept by name; none where nothing can be changed. */
   keep?: (plan: finance.Plan) => Promise<boolean>;
   exportFile?: (name: string, text: string) => Promise<string>;
@@ -43,7 +44,7 @@ export function Reports({ v, ledger, keep, exportFile, open, flow, lookBack, pho
   const [trendOf, setTrendOf] = useState('');
   // Every payee, not the five largest (Show all); back to five with Show fewer.
   const [allPayees, setAllPayees] = useState(false);
-  if (!ledger) return <div class="fin"><Empty>Reading…</Empty></div>;
+  if (!ledger) return unread ? null : <div class="fin"><Empty>Reading…</Empty></div>;
   // From Track from on (the rest stay in Transactions), so no month shows spending with nothing in.
   const kept = counted(v, ledger.transactions);
   const tags = tagsOf(kept);
@@ -63,6 +64,7 @@ export function Reports({ v, ledger, keep, exportFile, open, flow, lookBack, pho
   const changed = against ? changes(txs, v.categories || [], against.now, against.then) : [];
   const worth = !picked && !only && r.key !== 'all' ? worthOver(v.worth || [], r) : null;
   const sum = totals(txs, r);
+  const stood = highlights(txs, r);
   const groups = byCategory(txs, v.categories || [], r);
   const months = byMonth(txs, r).filter((m) => tracked(v, m.month));
   const everyPayee = topPayees(txs, r, Infinity);
@@ -81,7 +83,7 @@ export function Reports({ v, ledger, keep, exportFile, open, flow, lookBack, pho
   const spent = groups.reduce((s, g) => s + g.amount, 0);
   // A row opens what is behind it on Transactions: in the same month or year, else every month.
   const inMonth = key === 'month' || key === 'last' ? r.from.slice(0, 7) : key === 'year' || key === 'before' ? 'year:' + r.from.slice(0, 4) : undefined;
-  const opens = (f: { category?: string; q?: string }) => (open ? () => open({ ...f, month: inMonth }) : undefined);
+  const opens = (f: { category?: string; q?: string; month?: string }) => (open ? () => open({ ...f, month: f.month || inMonth }) : undefined);
   return (
     <div class="fin">
       {parts.bar}
@@ -135,6 +137,7 @@ export function Reports({ v, ledger, keep, exportFile, open, flow, lookBack, pho
                 when={<Amount value={p.amount} form="full" />} whenPlain onOpen={opens({ q: p.payee })} openLabel="see its transactions" />)}
             </Rows> : <Empty>Nothing paid out in this stretch.</Empty>}
           </Widget>}
+          {parts.shows('sum') && (r.key === 'year' || r.key === 'before') && !!stood.length && <Widget title="Highlights" kind="fx-standout"><HighlightRows list={stood} see={open && ((f) => opens(f)?.())} /></Widget>}
           {parts.shows('sum') && !!changed.length && <Widget title="What changed" kind="fx-changed">
             <p class="fx-sub">Against {against!.name}{r.to > v.today && !dates ? ', the same days' : ''}</p>
             <Rows kind="fx-rows">

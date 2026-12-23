@@ -75,7 +75,35 @@ func (h *Cmd) libraryMethods() map[string]companion.Method {
 			}
 			return library.Artwork(root, kind), nil
 		}),
+		"TidyCarryOn": read(func(context.Context, []json.RawMessage) (any, error) { return library.CarryOn(root), nil }),
+		"TidySets":    read(func(ctx context.Context, _ []json.RawMessage) (any, error) { return library.Sets(ctx, root) }),
+		// Asks Seerr for one film; nothing in the library changes.
+		"TidyRequest": change(func(ctx context.Context, args []json.RawMessage) (any, error) {
+			var id int
+			if arg(args, 0, &id) != nil {
+				return nil, errors.New("Library didn't get which film")
+			}
+			return nil, library.Request(ctx, root, id)
+		}),
+		"TidyLetGo": read(func(context.Context, []json.RawMessage) (any, error) { return library.LetGo(root), nil }),
+		// Only a mark: what is let go moves on the host alone (companion.OnlyOnHostJobs).
+		"TidyDecide": change(func(_ context.Context, args []json.RawMessage) (any, error) {
+			var kind, id, choice string
+			if arg(args, 0, &kind) != nil || arg(args, 1, &id) != nil || arg(args, 2, &choice) != nil {
+				return nil, errors.New("Library didn't get what it needs for that")
+			}
+			return nil, library.Decide(root, kind, id, choice)
+		}),
 		"TidyNewest": read(func(context.Context, []json.RawMessage) (any, error) { return library.Newest(root), nil }),
+		"TidyTonight": read(func(_ context.Context, args []json.RawMessage) (any, error) {
+			var minutes int
+			var mood string
+			var shown []string
+			if arg(args, 0, &minutes) != nil || arg(args, 1, &mood) != nil || arg(args, 2, &shown) != nil {
+				return nil, errors.New("TidyTonight takes minutes, a mood and what was shown")
+			}
+			return library.Tonight(root, minutes, mood, shown), nil
+		}),
 		"TidyItems": read(func(_ context.Context, args []json.RawMessage) (any, error) {
 			var kind, query, sortBy, only string
 			var offset, limit int

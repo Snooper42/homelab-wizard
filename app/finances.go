@@ -15,6 +15,8 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/finance"
 	"github.com/Snooper42/homelab-wizard/internal/history"
 	"github.com/Snooper42/homelab-wizard/internal/people"
+	"github.com/Snooper42/homelab-wizard/internal/receiptread"
+	"github.com/Snooper42/homelab-wizard/internal/tapadd"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
@@ -90,6 +92,16 @@ func (a *App) SaveFinancesReceipt(dataURL string) (string, error) {
 	return finance.SaveReceipt(finance.ReceiptsDir(a.root), dataURL)
 }
 
+// ReadFinancesReceipt reads the words of a kept receipt's photo, on this
+// computer: where it was, the day, the total, and the things bought.
+func (a *App) ReadFinancesReceipt(name string) (receiptread.Receipt, error) {
+	path, err := finance.ReceiptFile(finance.ReceiptsDir(a.root), name)
+	if err != nil {
+		return receiptread.Receipt{}, err
+	}
+	return receiptread.Read(context.Background(), path)
+}
+
 // FinancesReceipt reads a kept receipt back as a data URL.
 func (a *App) FinancesReceipt(name string) (string, error) {
 	return finance.ReadReceipt(finance.ReceiptsDir(a.root), name)
@@ -121,6 +133,12 @@ func (a *App) SaveFinancesCardPicture(dataURL string) (string, error) {
 // FinancesCardPicture reads a card's kept picture back as a data URL.
 func (a *App) FinancesCardPicture(name string) (string, error) {
 	return finance.ReadCardPicture(finance.CardPicturesDir(a.root), name)
+}
+
+// FinancesTap is the iPhone Shortcut that adds what Apple Pay paid: how it
+// stands (""), turned on with a new key ("on"), or off ("off").
+func (a *App) FinancesTap(do string) (tapadd.Link, error) {
+	return tapadd.Set(a.root, companion.SecureBase(core.Env(a.root)), do)
 }
 
 // FinancesCalendar is the calendar feed's link for the plan's key, for a

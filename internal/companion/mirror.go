@@ -67,7 +67,7 @@ var OnlyOnHost = []string{
 // of book fixes, filing all that waits). From a phone, a browser or another computer: looking, one
 // download at a time, and Stop.
 var OnlyOnHostJobs = []string{
-	"music free-space", "music delete-backup", "movies dedupe", "tv dedupe", "movies leftovers", "tv leftovers", "inbox discard",
+	"music free-space", "music delete-backup", "movies dedupe", "tv dedupe", "movies leftovers", "tv leftovers", "movies letgo", "tv letgo", "inbox discard",
 	"music undo", "books undo", "audiobooks undo", "inbox undo", "trash restore",
 	"inbox organize", "comics file", "comics undo", "games file", "games undo", "games bios",
 	"music run", "music finalize", "music lyrics", "music genres", "music playlists", "music file", "music explicit",

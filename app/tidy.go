@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/history"
 	"github.com/Snooper42/homelab-wizard/internal/library"
@@ -143,6 +144,30 @@ func (a *App) TidyReview() ([]library.TidyBook, error) {
 func (a *App) TidyArtwork(kind string) []string {
 	return library.Artwork(a.root, kind)
 }
+
+// TidyTonight is a few unwatched films and shows, by how long there is and by mood, none of them already shown.
+func (a *App) TidyTonight(minutes int, mood string, shown []string) library.TidyTonight {
+	return library.Tonight(a.root, minutes, mood, shown)
+}
+
+// TidySets are the film series with some films here and some missing.
+func (a *App) TidySets() (library.TidySets, error) {
+	return library.Sets(context.Background(), a.root)
+}
+
+// TidyRequest asks Seerr for one of those missing films, by its number at TMDB.
+func (a *App) TidyRequest(id int) error { return library.Request(context.Background(), a.root, id) }
+
+// TidyLetGo is the unwatched films and shows to go through, and those let go so far.
+func (a *App) TidyLetGo() library.TidyLetGo { return library.LetGo(a.root) }
+
+// TidyDecide marks one of them "keep" or "go", or takes the mark back (""). Nothing is moved.
+func (a *App) TidyDecide(kind, id, choice string) error {
+	return library.Decide(a.root, kind, id, choice)
+}
+
+// TidyCarryOn is what the owner is partway through, watching or listening, for Library's front page.
+func (a *App) TidyCarryOn() []library.TidyCarry { return library.CarryOn(a.root) }
 
 // TidyNewest is what the libraries were given lately, with covers, for Library's front page.
 func (a *App) TidyNewest() []library.TidyNew { return library.Newest(a.root) }

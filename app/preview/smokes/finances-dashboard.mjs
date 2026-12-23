@@ -3,6 +3,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { finances, insightLedger, ledgerMonths } from '../fixtures/finances.mjs';
+import { assertCleanLayout } from '../fixtures/layout.mjs';
 import { finCardPage, finPart, finTab } from '../fixtures/steps-finances.mjs';
 
 export const financesDashboardSmokes = [
@@ -46,6 +47,37 @@ export const financesDashboardSmokes = [
   } })),
   // The month just ended, in the first week of the next: its figures, a click from its report, and gone once hidden or
   // once the week is over.
+  // All January: the year just ended in place of December, and what stood out in it; each opens its transactions of that year.
+  ...[false, true].map((phone) => ({ name: `Finances: the year in review, in January${phone ? ', on a phone' : ''}`, screen: phone ? 'status' : 'finances', ...(phone && { phone: ['companion', 'finances'] }), mock: { finances: { ...finances, today: '2027-01-20' }, ledger: insightLedger }, run: async (page) => {
+    if (phone) { await page.setViewportSize({ width: 390, height: 844 }); await page.click('nav button[data-screen="finances"]', { timeout: 8000 }); }
+    if (!phone) await finTab(page, 'Dashboard', { timeout: 5000 });
+    const card = page.locator('.fx-yearreview');
+    await card.waitFor({ timeout: 5000 });
+    const text = (await card.innerText()).replace(/\s+/g, ' ');
+    if (!/2026 in review/.test(text) || !/Most spent at · \d+ times/.test(text) || !/Biggest purchase/.test(text) || !/Most expensive month/.test(text) || /December in review/.test(text)) throw new Error(`reads ${text}`);
+    await assertCleanLayout(page);
+    if (process.env.SMOKE_SHOTS) await card.screenshot({ path: join(process.env.SMOKE_SHOTS, `yearreview-${phone ? 'phone' : 'mac'}-${await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')}.png`) });
+    if (phone) return;
+    await card.locator('li:has-text("Most spent at") .rowopen').click();
+    await page.waitForSelector('.fx-transactions .fx-txchip:has-text("2026")', { timeout: 5000 });
+    if (!(await page.inputValue('.fx-txsearch'))) throw new Error('searched for nothing');
+  } })),
+  // Asked in words: one figure and what it is of, the list narrowed to it; plain words stay a plain search.
+  ...[['at 1280', 1280, {}], ['at 1024', 1024, {}], ['on a phone', 390, { screen: 'status', phone: ['companion', 'finances'] }]].map(([where, w, o]) => ({ name: `Finances: asked in plain words ${where}`, screen: 'finances', ...o, mock: { ledger: insightLedger }, run: async (page) => {
+    await page.setViewportSize({ width: w, height: w === 1024 ? 720 : 800 });
+    if (w === 390) { await page.click('nav button[data-screen="finances"]', { timeout: 8000 }); await page.click('.fx-insights li:has-text("Netflix") .rowopen', { timeout: 8000 }); } else await finTab(page, 'Transactions', { timeout: 5000 });
+    const says = async (q) => { await page.fill('.fx-txsearch', q); await page.waitForTimeout(80); return (await page.$('.fx-answer')) ? (await page.locator('.fx-answer').innerText()).replace(/\s+/g, ' ').trim() : ''; };
+    for (const [q, want] of [
+      ['netflix', /^$/],
+      ['How much did I spend at Netflix since August?', /^\$49\.97 at “netflix” since August 3 transactions/],
+      ['biggest charge last month', /^\$151\.00 last month T-Mobile|^\$[\d.]+ last month .+, Sep \d+$/],
+      ['how often do I go to Corner Bakery', /^\d+ times at “corner bakery” about every \d+ days · \$/],
+      ['groceries yesterday', /^None on Groceries yesterday$/],
+      ['average eating out', /^\$300\.00 a month on Eating out \$1,315\.00 in all$/],
+    ]) { const got = await says(q); if (!want.test(got)) throw new Error(`${q}: ${got}`); }
+    await assertCleanLayout(page);
+    if (process.env.SMOKE_SHOTS) await page.screenshot({ path: join(process.env.SMOKE_SHOTS, `asked-${w}-${await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')}.png`) });
+  } })),
   ...[false, true].map((phone) => ({ name: `Finances: last month in review, the first week of the next${phone ? ', on a phone' : ''}`, screen: 'finances', ...(phone && { phone: 'companion' }), mock: { finances: { ...finances, today: '2026-10-03' }, ledger: ledgerMonths }, run: async (page) => {
     if (!phone) await finTab(page, 'Dashboard', { timeout: 5000 });
     const card = page.locator('.fx-monthreview');
@@ -431,7 +463,7 @@ export const financesDashboardSmokes = [
         const right = document.querySelector('main').getBoundingClientRect().right;
         for (const e of document.querySelectorAll('#finances button, #finances .fx-amount, #finances .num')) {
           const r = e.getBoundingClientRect();
-          if (e.checkVisibility() && r.width && r.right > right + 1 && !e.closest('.seg, .finpostscroll, .fx-acctrow')) out.push(`${(e.textContent || '').trim().slice(0, 30)} ends at ${Math.round(r.right)}px`);
+          if (e.checkVisibility() && r.width && r.right > right + 1 && !e.closest('.seg, .fx-acctrow')) out.push(`${(e.textContent || '').trim().slice(0, 30)} ends at ${Math.round(r.right)}px`);
         }
         // A chart's card stays inside the chart's.
         for (const e of document.querySelectorAll('#finances .fx-tip')) {
@@ -564,10 +596,10 @@ export const financesDashboardSmokes = [
     await page.click('#finPeriod button:text-is("Today")');
     await page.waitForSelector('.fx-lead', { timeout: 5000 });
     await page.waitForSelector('.fx-latest', { timeout: 5000 });
-    // Accounts' paycheck-by-paycheck grid reads the plan's periods only: a pick before now leaves it on now.
+    // Paychecks' Forecast reads the plan's periods only: a pick before now leaves it on now.
     await page.click('#finPeriod button[aria-label="The pay period before"]');
-    await finTab(page, 'Accounts');
-    await page.waitForSelector('.finpost tbody tr', { timeout: 5000 });
+    await finTab(page, 'Pay');
+    await page.waitForSelector('.fx-foretable thead button[aria-pressed=true]:has-text("Now")', { timeout: 5000 });
   } },
   // Step 4, PR 3: By month on the period bar. The example's today is Oct 30: October is so far (from the ledger) and
   // still to come (the plan's Oct 31); November is the plan; September is what happened (nothing kept that month).

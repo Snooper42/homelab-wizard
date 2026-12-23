@@ -1,5 +1,6 @@
 // The libraries, as things to do: what each could do now, in the order to do them, and their rows.
 import { hostOnlyJob } from '../mirror';
+import { diskBytes } from '../format';
 import type { TidyActions, TidyTab } from './types';
 import { about, count, last, lead, lib, LIBRARIES, n, names, present, reviewApplied, tdarrAway, things } from './words';
 
@@ -38,6 +39,16 @@ export function todosFor(l: library.TidyLibrary, d: library.TidyUp, act: TidyAct
   const k = l.kind, out: Todo[] = [];
   const scan = last(l, 'scan')?.result;
   if (k === 'music') {
+    // Songs that read differently from before with nobody having touched them (the guard, a few a day).
+    const hurt = l.damaged || [];
+    if (hurt.length) {
+      const song = (p: string) => (p.split(/[\\/]/).pop() || p).replace(/\.[^.]+$/, '');
+      out.push({ kind: k, look: true, title: `${count(hurt.length, 'song')} may be damaged`, sub: hurt.slice(0, 3).map(song).join(', ') + (hurt.length > 3 ? `, and ${hurt.length - 3} more` : ''),
+        hint: 'Changed on the drive by itself. A backup may still have the good one.',
+        go: { label: 'Look…', quiet: true, run: () => act.ask({ title: `${count(hurt.length, 'song')} may be damaged`, action: hurt.length > 1 ? 'They play fine' : 'It plays fine',
+          lead: 'Play each to the end. If one skips, bring it back from a backup: this goes away by itself.',
+          steps: [...hurt.slice(0, 6), ...(hurt.length > 6 ? [`And ${hurt.length - 6} more`] : [])], go: () => act.run('music', 'fine') }) } });
+    }
     const run = last(l, 'run')?.result, files = n(scan?.files), songs = n(run?.in_library);
     const swap = () => act.ask({
       title: 'Swap in your tidy library?', action: 'Swap in',
@@ -112,6 +123,18 @@ export function todosFor(l: library.TidyLibrary, d: library.TidyUp, act: TidyAct
           lead: `${count(left, 'copy', 'copies')} go to ${d.trash}, each only once its original still plays and is the same length. Undo puts them back.`,
           steps: [...list.slice(0, 4).map((x) => `${file(x.copy)} goes; ${file(x.original)} stays`), ...(list.length > 4 ? [`And ${list.length - 4} more`] : [])],
           go: () => act.run(k, 'leftovers', [], true),
+        }) } });
+    }
+    // What was let go on the phone or here (Keep or let go), until it's in the Trash.
+    const going = l.going || [];
+    if (going.length) {
+      const what = (m: number) => count(m, k === 'tv' ? 'show' : 'film'), bytes = going.reduce((t, g) => t + g.size, 0);
+      out.push({ kind: k, title: `${what(going.length)} to let go`, sub: going.slice(0, 3).map((g) => g.title).join(', ') + (going.length > 3 ? `, and ${going.length - 3} more` : ''), gain: bytes,
+        go: { label: 'Let go…', risky: true, onHost: hostOnlyJob(k, 'letgo'), run: () => act.ask({
+          title: `Put ${what(going.length)} in the Trash?`, action: 'Put them in the Trash',
+          lead: `${lead(diskBytes(bytes))}, to ${d.trash}. ${k === 'tv' ? 'Sonarr' : 'Radarr'} stops looking for ${going.length === 1 ? 'it' : 'them'}. Undo puts ${going.length === 1 ? 'it' : 'them'} back.`,
+          steps: [...going.slice(0, 8).map((g) => `${g.title} · ${diskBytes(g.size)}`), ...(going.length > 8 ? [`And ${going.length - 8} more`] : [])],
+          go: () => act.run(k, 'letgo', going.map((g) => g.id), true),
         }) } });
     }
     // What Jellyfin shows with no poster (the scan asks it), until it's been asked to look again.

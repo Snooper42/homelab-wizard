@@ -371,7 +371,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     // The ledger: a week of what actually happened to the example household (ledger.json, from internal/finance's
     // TestPreview, with finance.json read forward from it); ledger: null for none yet; ledgerConflict: the first save is
     // refused as another device's would be.
-    FinancesLedger: () => later(M.ledger || { rev: 'new', transactions: [] }),
+    FinancesLedger: () => (M.ledgerError ? Promise.reject(new Error(M.ledgerError)) : later(M.ledger || { rev: 'new', transactions: [] }, M.ledgerMs)),
     // Receipts kept (receiptsSaved, each data URL sent) and read back by name (receipts, name → data URL).
     SaveFinancesReceipt: (url) => {
       (M.receiptsSaved ??= []).push(url);
@@ -379,6 +379,8 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       (M.receipts ??= {})[name] = url;
       return later(name);
     },
+    // What a receipt's photo says: receiptSays, or nothing read.
+    ReadFinancesReceipt: (name) => { (M.receiptsRead ??= []).push(name); return M.receiptProblem ? later(null).then(() => { throw new Error(M.receiptProblem); }) : later(M.receiptSays || { read: false }); },
     FinancesReceipt: (name) => (M.receipts?.[name] ? later(M.receipts[name]) : later(null).then(() => { throw new Error(`the receipt ${name} is not kept here any more`); })),
     // The bank through SimpleFIN (opt-in) or Plaid (plaidBanks, plaidKeys; signedIn ends a sign-in, plaidOpened counts the pages opened): connected when bankOn; Connect takes a setup code (bankCodeProblem: why SimpleFIN
     // refused it; each code kept in bankCodes); a read gives bankRead, or the example's two accounts; Turn off forgets it.
@@ -523,6 +525,13 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     // The calendar feed's link for the plan's key, over the tailnet; calendarProblem: no https address to give.
     FinancesCalendar: () => (M.calendarProblem ? later(null).then(() => { throw new Error(M.calendarProblem); })
       : later(M.finances?.plan?.calendarKey ? `https://homelab.tail1.ts.net:8099/finances.ics?key=${M.finances.plan.calendarKey}` : '')),
+    // The iPhone's Apple Pay Shortcut: tapLink how it stands, each thing asked kept in tapped; tapProblem why it can't be on.
+    FinancesTap: (what) => {
+      (M.tapped ??= []).push(what);
+      if (what === 'on' && M.tapProblem) return later(null).then(() => { throw new Error(M.tapProblem); });
+      if (what) M.tapLink = what === 'on' ? { on: true, url: 'https://homelab.tail1.ts.net:8099/finances/add', key: String(M.tapped.length).repeat(48) } : { on: false };
+      return later(M.tapLink || { on: false });
+    },
     // An export saved where the dialog said: exportPick, '' for cancelled; each kept in exported.
     ExportFinances: (name, text) => { (M.exported ??= []).push({ name, text }); return later(M.exportPick ?? `/Users/alex/Downloads/${name}`); },
     // A month to print: kept in M.printed; the app opens it in the browser.
@@ -724,6 +733,25 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       return later({ id, title: base, added: 0, folder: `/Users/sam/Hobbies/${kind}/${id}`, files, size: files.reduce((t, f) => t + f.size, 0), format, art: window.__tidyCover(kind, id), cover: true, ...(kind === 'music' ? { lyrics: 9 } : {}), ...(kind === 'movies' ? { quality: '4K', minutes: 170, genre: 'Crime' } : {}),
         ...(kind === 'tv' ? { guide: [1, 2].map((s) => ({ number: s, size: s === 1 ? 8.4e9 : 0, episodes: ['Pilot', 'The Long Way Round', '', 'Halves', 'What Came After', 'Home'].map((title, i) => ({ number: i + 1, title, file: `Season 0${s}/${base}.S0${s}E0${i + 1}.1080p.WEB.h264-grp.${s === 1 ? 'mkv' : 'strm'}`, ...(s === 1 ? { size: 1.4e9 } : { stream: true }) })) })), quality: '1080p', genre: 'Drama', missing: [{ season: 1, episodes: [7, 8, 9, 12] }, { season: 0, episodes: [2] }] } : {}) });
     },
+    // Tonight's picks: M.tidyTonight when a smoke sets its own ({ picks: [] }: nothing unwatched).
+    TidyTonight: (minutes, mood, shown) => {
+      if (M.tidyTonight) return later(M.tidyTonight);
+      const all = [['movies', 'Paddington 2', '2017', 104, 'Family'], ['movies', 'Clue', '1985', 94, 'Funny'], ['tv', 'The Bear', '', 30, 'Drama'], ['movies', 'The Grand Budapest Hotel', '2014', 99, 'Funny'], ['movies', 'Prisoners', '2013', 153, 'Tense']]
+        .filter(([kind, id, , long, genre]) => (!minutes || long <= minutes) && (!mood || genre === mood) && !shown.includes(`${kind}/${id}`));
+      return later({ picks: all.slice(0, 3).map(([kind, title, year, long, genre]) => ({ kind, item: { id: title, title, year, added: 0, cover: true }, art: window.__tidyCover(kind, title), minutes: long, genre })), moods: ['Funny', 'Tense', 'Drama', 'Family'], more: all.length > 3 });
+    },
+    // Complete a set: none unless a smoke or a picture sets M.tidySets; each request is kept in M.tidyRequested (M.requestFails: refused).
+    TidySets: () => later(M.tidySets ?? { sets: [], requests: true }),
+    TidyRequest: (id) => { if (M.requestFails) return Promise.reject(new Error(M.requestFails)); (M.tidyRequested ||= []).push(id); return later(null); },
+    // Keep or let go: none unless a smoke or a picture sets M.tidyLetGo; each mark is kept in M.tidyMarks.
+    TidyLetGo: () => { const g = M.tidyLetGo, marks = M.tidyMarks ||= {};
+      if (!g) return later({ cards: [], left: 0, size: 0, going: [] });
+      const at = (p) => `${p.kind}/${p.item.id}`, open = g.filter((p) => !marks[at(p)]);
+      return later({ cards: open.slice(0, 12).map((p) => ({ ...p, art: window.__tidyCover(p.kind, p.item.id) })), left: open.length, size: open.reduce((n, p) => n + p.item.size, 0),
+        going: g.filter((p) => marks[at(p)] === 'go').map((p) => ({ kind: p.kind, id: p.item.id, title: p.item.title, size: p.item.size })) }); },
+    TidyDecide: (kind, id, choice) => { (M.tidyMarks ||= {})[`${kind}/${id}`] = choice; (M.tidyDecided ||= []).push([kind, id, choice]); return later(null); },
+    // What was left partway: M.tidyCarry when a smoke or a picture sets some.
+    TidyCarryOn: () => later(M.tidyCarry ?? []),
     // What came lately, for the front page's New row: M.tidyNew when a smoke sets its own ([]: nothing new).
     TidyNewest: () => later(M.tidyNew ?? [['movies', 'Dune: Part Two', '2024'], ['music', 'In Rainbows', 'Radiohead · 2007'], ['books', 'Project Hail Mary', 'Andy Weir'], ['tv', 'Severance', '2 seasons'], ['movies', 'Arrival', '2016'], ['music', 'Blonde', 'Frank Ocean · 2016'], ['books', 'Piranesi', 'Susanna Clarke'], ['movies', 'Heat', '1995'], ['music', 'Kind of Blue', 'Miles Davis · 1959'], ['tv', 'The Bear', '3 seasons'], ['books', 'Circe', 'Madeline Miller'], ['movies', 'Spirited Away', '2001']]
       .map(([kind, title, sub], i) => ({ kind, item: { id: `${title}`, title, sub, year: '', added: Math.floor(Date.now() / 1000) - i * 90000, cover: true }, art: window.__tidyCover(kind, title) }))),

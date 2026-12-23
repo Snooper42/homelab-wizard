@@ -14,21 +14,13 @@ const monthOf = (ym: string) => `${monthName(ym + '-01').slice(0, 3)} ${ym.slice
 /** A goal's day with its year, as it is often a year or more away: "Jun 30, 2028". */
 const byDay = (d: string) => `${dayShort(d)}, ${d.slice(0, 4)}`;
 
-/** What a goal needs to be there by its day, a paycheck first, as this app thinks in paychecks. */
-export function goalWords(g: finance.GoalNow): string {
-  if (g.left <= 0) return 'Reached';
-  if (g.needsPaycheck && g.needsMonth) return `${money(g.needsPaycheck)} a paycheck (${money(g.needsMonth)} a month) to be there by ${byDay(g.date!)}`;
-  if (g.needsMonth) return `${money(g.needsMonth)} a month to be there by ${byDay(g.date!)}`;
-  return g.date ? `Wanted by ${byDay(g.date)}` : 'No day set';
-}
-
-/** How its accounts' pace stands, for under its bar: "$889.78 a month lately: there by May 2027". */
+/** How its accounts' pace stands, for under its bar: "There by May 2027 at this pace". */
 export function goalPace(g: finance.GoalNow): string {
   if (g.left <= 0 || !g.paced) return '';
-  return g.pace > 0 ? `${money(g.pace)} a month lately: there by ${monthOf(g.reaches!)}` : 'Not growing lately';
+  return g.pace > 0 ? `There by ${monthOf(g.reaches!)} at this pace` : 'Not growing lately';
 }
 
-/** What a goal needs, short, for the phone's Dashboard: "$90.16 a paycheck, by Jun 30, 2028". */
+/** What a goal needs, a paycheck first, as this app thinks in paychecks: "$90.16 a paycheck, by Jun 30, 2028". */
 export function goalBrief(g: finance.GoalNow): string {
   if (g.left <= 0) return 'Reached';
   if (g.needsPaycheck) return `${money(g.needsPaycheck)} a paycheck, by ${byDay(g.date!)}`;
@@ -72,7 +64,7 @@ function WhatIf({ v, goals }: { v: finance.View; goals: finance.GoalNow[] }) {
       <p class="fx-sub" role="status">
         {months > 0 && <>At {money(n)} a paycheck (about {money(n * per)} a month), {g.name} gets there by {monthOf(reaches)}{due ? (gap > 0 ? `, ${gap} month${gap === 1 ? '' : 's'} after its day` : gap < 0 ? `, ${-gap} month${gap === -1 ? '' : 's'} before its day` : ', the month of its day') : ''}. </>}
         {paychecks > 0 && <>By {byDay(day)}, it needs {money(g.left / paychecks)} a paycheck ({paychecks} paychecks).</>}
-        {!months && !paychecks && 'Type an amount a paycheck, or a day, to see what it changes. Nothing is saved.'}
+        {!months && !paychecks && 'Nothing is saved.'}
       </p>
     </section>
   );
@@ -122,20 +114,20 @@ export function GoalsWidget({ v, L, edit, all, own, keep }: { v: finance.View; L
   const saved = goals.length ? month(v, L).saved : 0;
   return (
     <Widget title="Goals" span="all" kind="fx-goals" open={all} openLabel="Open Goals" actions={<>{!all && keep && <ReserveMenu v={v} goals={goals} keep={keep} />}{!all && !own && edit && <button type="button" class="small" onClick={() => edit('goal')}>Add a goal</button>}</>}>
-      {!all && need > saved + 0.005 && <p class="fx-goalsshort fx-warn" role="note">Together the goals need {money(need)} a month to be there in time; the plan puts by {money(saved)} a month, {money(need - saved)} short.</p>}
+      {!all && need > saved + 0.005 && <p class="fx-goalsshort fx-warn" role="note"><strong>{money(need - saved)} a month short</strong> <span class="fx-keep">{money(need)} needed, {money(saved)} put by</span></p>}
       {goals.length ? <Rows kind="fx-rows">
         {goals.map((g) => {
           const share = g.target > 0 ? Math.min(100, (g.saved / g.target) * 100) : 0;
           const tone = g.left <= 0 ? 'done' : g.behind ? 'warn' : '';
           const mark = g.left <= 0 ? ['ok', 'Reached'] : g.behind ? ['warn', 'Behind'] : g.date && g.paced ? ['ok', 'On track'] : null;
           const kept = v.plan.payments?.find((x) => x.name === reserveName(g));
-          return <Row key={g.id} title={<>{g.name}{mark && <span class={`pill fx-goalpill ${mark[0]}`}>{mark[1]}</span>}</>} sub={<span class={tone === 'warn' ? 'fx-warn' : ''}>{all ? goalBrief(g) : goalWords(g)}{kept && ` · ${money(kept.amount)} reserved each paycheck`}</span>}
+          return <Row key={g.id} title={<>{g.name}{mark && <span class={`pill fx-goalpill ${mark[0]}`}>{mark[1]}</span>}</>} sub={<span class={tone === 'warn' ? 'fx-warn' : ''} title={g.needsMonth ? `${money(g.needsMonth)} a month` : undefined}>{goalBrief(g)}{kept && ` · ${money(kept.amount)} reserved each paycheck`}</span>}
             when={<span class="fx-goalleft">{g.left <= 0 ? <Amount value={g.target} form="full" /> : <><Amount value={g.left} form="full" /> left</>}</span>} whenPlain
             onOpen={edit ? () => edit('goal', g.id) : undefined} openLabel={edit ? 'edit' : undefined}>
             <span class={'fx-budgetbar' + (tone === 'warn' ? ' warn' : '')} role="img" aria-label={`${g.name}: ${money(g.saved)} of ${money(g.target)}`}>
               <span style={{ width: `${Math.max(share, g.saved > 0 ? 1 : 0)}%` }} />
             </span>
-            <span class="fx-sub fx-goalsaved">{money(g.saved)} of {money(g.target)}{g.debt ? ' paid off' : ''}{!all && goalPace(g) && <> · <span class={tone === 'warn' ? 'fx-warn' : ''}>{goalPace(g)}</span></>}</span>
+            <span class="fx-sub fx-goalsaved">{money(g.saved)} of {money(g.target)}{g.debt ? ' paid off' : ''}{!all && goalPace(g) && <> · <span class={'fx-keep' + (tone === 'warn' ? ' fx-warn' : '')} title={g.pace > 0 ? `${money(g.pace)} a month lately` : undefined}>{goalPace(g)}</span></>}</span>
           </Row>;
         })}
       </Rows> : <Empty>{edit ? 'No goals yet: an emergency fund, a trip, a car. Say how much, by when, and which accounts count toward it, and see what it needs each paycheck.' : 'No goals yet.'}</Empty>}

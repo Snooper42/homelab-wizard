@@ -170,6 +170,18 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0239 | Finances didn't say what can be spent today | Low | MERGED |
 | ISSUE-0240 | Finances on an iPhone was screens of scrolling, and its charts didn't answer a touch | Low | MERGED |
 | ISSUE-0241 | A show's page in Library was a list of file names | Low | MERGED |
+| ISSUE-0242 | Tonight, something to watch by time and mood, not yet seen with the real Jellyfin | Low | MERGED |
+| ISSUE-0243 | Returns, refunds and free trials on the Dashboard, not yet used on the owner's own | Low | MERGED |
+| ISSUE-0244 | Which card to use, from the rewards typed in, not yet used at a till | Low | MERGED |
+| ISSUE-0245 | Carry on, one shelf of what you're partway through, not yet seen with the real Jellyfin and Audiobookshelf | Low | MERGED |
+| ISSUE-0246 | Ripped songs read now and then for silent damage, not yet run on the real music drive | Low | MERGED |
+| ISSUE-0247 | Transactions asked in plain words, and the year in review, not yet seen with the owner's own | Low | MERGED |
+| ISSUE-0248 | Keep or let go, not yet run on the real library, Radarr and Sonarr | Low | MERGED |
+| ISSUE-0249 | Scan a receipt, not yet run on a real receipt | Low | MERGED |
+| ISSUE-0250 | Finances: Apple Pay adds the transaction itself | Low | MERGED |
+| ISSUE-0251 | Finances: every screen as tidy as Paychecks, and shorter on a phone | Low | MERGED |
+| ISSUE-0252 | Complete a set: films missing from a series | Low | MERGED |
+| ISSUE-0258 | A transaction added too soon could replace the whole history | High | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -611,6 +623,170 @@ To check, on the iPhone:
 2. Tap a season. Its episodes are in order.
 
 Receipt: `ISSUE-0241: seasons folded: yes/no, episodes in order: yes/no, any without a name: ___`
+
+## ISSUE-0242: Tonight, something to watch by time and mood, not yet seen with the real Jellyfin
+
+Library's front page has **Tonight**: three films or shows nobody here has watched, by how long there is and by mood. **Show others** gives three more, never one already shown until all have been. Each opens its page, with the app that plays it.
+
+It reads Jellyfin on this Mac only (its key in Settings), and keeps nothing but the two picks, on the device they were made on. Without Jellyfin, or with everything watched, it isn't there. Tried with a stand-in for Jellyfin, not a real one.
+
+To check:
+
+1. Library, on the iPhone or the Mac. **Tonight** is under *New*, within a few seconds of the first visit.
+2. Pick *Under 90 min* and a mood. What it shows fits both, and nobody here has watched it.
+3. **Show others** a few times: none comes back.
+
+Receipt: `ISSUE-0242: Tonight shows: yes/no, fits the time and mood: yes/no, one already watched offered: ___`
+
+## ISSUE-0243: Returns, refunds and free trials on the Dashboard, not yet used on the owner's own
+
+The Dashboard has **To chase**: free trials that end within two weeks, and money still to come back. Nothing to follow up, no card.
+
+- **Money back:** open a purchase, **Money back**, how much and by when. It leaves the list once a transaction brings that much in from the same place, or with **Got it**, which adds one.
+- **A free trial:** a new subscription has *Free trial until* its first charge. **Keep** ends the trial; **Cancelled** takes it off the plan. Each has Undo.
+- **Reminders:** two days before a trial ends, and on the day the money was due, then weekly. One switch in Finances' Settings turns both off.
+
+Tried with made-up data. The reminders go the way Finances' others do.
+
+To check, on the iPhone or the Mac:
+
+1. Mark a purchase **Money back**, with yesterday as its day: it is in *To chase*, in orange.
+2. Press **Got it**: the money is in Transactions and the row is gone. **Undo** brings it back.
+
+Receipt: `ISSUE-0243: listed: yes/no, Got it added it and the row went: yes/no, Undo: yes/no`
+
+## ISSUE-0244: Which card to use, from the rewards typed in, not yet used at a till
+
+A card keeps what it gives back: Accounts, a card, **Edit**, **Add its rewards**, a percent on everything and more on some categories. With two cards filled in, Accounts lists the best card for each. Adding a purchase on another card offers the better one; one tap switches to it. It never switches by itself.
+
+Nothing is looked up: the percents are the ones typed in. A category with none of its own takes its group's.
+
+To check, on the iPhone:
+
+1. Type the rewards of two cards. Accounts shows **Best card for**.
+2. Add a grocery purchase on the card that gives less: the better one is offered under the category.
+
+Receipt: `ISSUE-0244: listed: yes/no, offered: yes/no, one tap switched it: yes/no`
+
+## ISSUE-0245: Carry on, one shelf of what you're partway through, not yet seen with the real Jellyfin and Audiobookshelf
+
+Library's front page has **Carry on**: films and shows from Jellyfin, audiobooks and podcasts from Audiobookshelf, that you started and didn't finish, the last touched first. Each opens in its app where you left it. Six at most, none left alone for two months.
+
+- It reads both apps on this Mac only, with the keys in Settings. An app with no key, or not answering, is left out.
+- Jellyfin knows everyone's; only its administrator's is shown, so nobody sees what others here are watching.
+- Books on a Kindle and comics aren't in it.
+
+Tried with stand-ins for both apps, not the real ones.
+
+To check, on the iPhone or the Mac:
+
+1. Stop a film, a show or an audiobook partway. Open Library: it is in **Carry on**, with how far in along its foot.
+2. Tap it: its app opens at that title.
+
+Receipt: `ISSUE-0245: shows what I started: yes/no, opened the right one: yes/no, anything of somebody else's: yes/no`
+
+## ISSUE-0246: Ripped songs read now and then for silent damage, not yet run on the real music drive
+
+A drive can lose a few bytes of a song with nobody touching it, and the next backup then keeps the damaged copy. Once a day, after 03:00, homelab reads songs for ten minutes and compares each with how it read before. One with the same size and date that reads differently is said in **Needs you**: *1 song may be damaged*, with which.
+
+- It only ever reads. It never changes, moves or replaces a song.
+- **They play fine** takes the songs as they are now. One brought back from a backup goes off the list by itself the next day.
+- Each song is read again about once a month. The first pass only learns how each one reads, so damage from before then can't be seen.
+- A tag editor that keeps a file's old date looks the same as damage: listen, then **They play fine**.
+- It stops when a Library job starts, and does nothing while the drive is away.
+
+Tried on made-up files, not a real drive.
+
+To check, on the Mac, a day or two after the update:
+
+1. `python3 -c 'import json; print(len(json.load(open("data/music-guard.json"))["songs"]))'` in the homelab folder prints how many songs it has read, more each day.
+2. Library, **Needs you**: no songs listed, unless one changed.
+
+Receipt: `ISSUE-0246: songs read: ___, damaged listed: ___`
+
+## ISSUE-0247: Transactions asked in plain words, and the year in review, not yet seen with the owner's own
+
+**Transactions' search answers questions.** *eating out since June*, *biggest purchase this year*, *how often do I go to Costco*, *average groceries*: one figure over the list, which narrows to what was asked. It is worked out on the device, from words the app knows; nothing is sent anywhere. Plain words search as before.
+
+**The year in review** is on the Dashboard all January: money in, out, kept, where most went, the place visited most, the biggest purchase and the most expensive month. Reports has the same under *Highlights* for This year and Last year. Planned bills are left out of the places and the biggest purchase.
+
+To check, on the iPhone or the Mac:
+
+1. Finances, Transactions: type *eating out this month*. The figure matches Reports' *Eating out* for This month.
+2. Type a shop's name alone: the list as before, no figure over it.
+3. Reports, This year: *Highlights* has places you know.
+
+Receipt: `ISSUE-0247: matched Reports: yes/no, a question it got wrong: ___`
+
+## ISSUE-0248: Keep or let go, not yet run on the real library, Radarr and Sonarr
+
+**Keep or let go** is on Library's front page: the films and shows nobody has watched, here a month or more, one at a time, the biggest first. A swipe left (or *Let go*) marks it, a swipe right (or *Keep*) leaves it be for a year; *Undo last* takes an answer back. A phone or a web page only marks. *Needs you* then has *N films to let go* on this computer, whose *Let go…* asks once, puts their folders in the Trash and has Radarr or Sonarr stop looking for them. *Undo* puts them back (they stay unmonitored there). A folder with a link or a `.strm` in it is never offered and never moved, and one somebody has watched since stays.
+
+To check on the Mac, with one film you don't want:
+
+1. Library on the iPhone: *Keep or let go*, *Go through*, swipe one left. *Done*.
+2. On the iPhone, *Needs you* has *1 film to let go*, with *Only on the Mac*.
+3. On the Mac, the same row: *Let go…*, *Put them in the Trash*. The film is in the Trash, and Radarr shows it unmonitored.
+4. *Undo* on its line: the film is back in its folder and plays.
+
+Receipt: `ISSUE-0248: marked on the phone: yes/no, in the Trash: yes/no, back after Undo and plays: yes/no`
+
+## ISSUE-0249: Scan a receipt, not yet run on a real receipt
+
+**Scan a receipt**, in *Add a transaction*, takes a photo (or a PDF, which is only kept) and fills in the place, the amount and the day, whichever are still empty. When the things on it add up to the total, *Split:* offers them by category, the tax shared out. The words are read on the homelab's own computer: by macOS's text recognition on a Mac, by Tesseract on Linux where it is installed. Nothing is sent anywhere. One it can't read is kept, and typed by hand. Private Finances on a phone are sealed before they reach the homelab, so their receipts are kept but not read.
+
+Tested here with drawn receipts, not photos of real ones. To check on the Mac:
+
+1. On the iPhone, Finances: *Add a transaction*, *Scan a receipt*, and photograph a grocery receipt. The place, the amount and the day are filled in.
+2. On a Target or Costco receipt with more than groceries on it, *Split:* shows the parts. Press it: the parts add up to the total.
+3. *Save*. The transaction has *Receipt* under it, and opens it.
+
+Receipt: `ISSUE-0249: place: right/wrong/empty, amount: right/wrong/empty, day: right/wrong/empty, split offered: yes/no`
+
+## ISSUE-0250: Finances: Apple Pay adds the transaction itself
+
+**Apple Pay**, under *Transactions › Manage*, gives an iPhone Shortcut what it needs to add each tap by itself: the shop, the amount and the card, filed in its category like one typed in. A card is matched to its account by name, or by where its last tap was kept; a guess waits in *To review*. The Shortcut's key is made here, kept in `.env` only (`FINANCES_TAP_SECRET`), and can do nothing but add a purchase, at most 40 an hour; the same tap sent twice within two minutes is one. It is taken over https only (Tailscale or the domain), never through Cloudflare, and never over the home Wi-Fi unencrypted.
+
+Tested here by sending purchases to it, not from a real iPhone. Apple now and then sends a tap late, or without its shop: that one is added as *Apple Pay*. To check:
+
+1. On the iPhone, Finances: *Transactions*, *Manage*, *Apple Pay*, *Set it up*. Follow the four steps in Shortcuts.
+2. With Tailscale on, pay for something small by tapping the phone. It shows in Transactions within a minute, with its logo and category.
+3. Look at its account. If it's the wrong one, change it: the next tap with that card goes to the right one.
+
+Receipt: `ISSUE-0250: added by itself: yes/no, shop and amount right: yes/no, account right the second time: yes/no`
+
+## ISSUE-0251: Finances: every screen as tidy as Paychecks, and shorter on a phone
+
+Finances' screens brought up to Paychecks: **Recurring** lists each payment under the paycheck that pays it, with what that paycheck pays in all; **Accounts** starts with what you own, owe and have together, its cards side by side, and the wide table under them is gone (*Paychecks › Forecast* has it); **Goals**, **Budgets** and **Net worth** say less, the rest on hover or a click away; **Transactions** has less empty space. On a phone, *Recurring* stops after the next paycheck until *Show later paychecks*, and the Dashboard's *Paycheck* and *Spending* are shorter.
+
+Tested here in Chromium at a computer's and an iPhone's size, light and dark, not on a real iPad or iPhone. To check:
+
+1. *Bills & paychecks › Recurring*: the headings are your next paychecks, each bill under the one that pays it.
+2. *Accounts*: the three figures on top add up, and no table is under the cards.
+3. On the iPhone: *Recurring* ends with *Show later paychecks*, and a tap shows the rest.
+
+Receipt: `ISSUE-0251: bills under the right paycheck: yes/no, Accounts adds up: yes/no, later paychecks on the iPhone: yes/no`
+
+## ISSUE-0252: Complete a set: films missing from a series
+
+**Complete a set**, on Library's Movies: the films missing from a series some of which are here, by series, those nearest to complete first, each with **Request**, which asks Seerr for it. Films not out yet, and those Radarr was told never to add, aren't listed.
+
+Tested here with a stand-in for Radarr and Seerr, not the real ones. The list comes from Radarr, which rests most of the day: it is read within a few minutes of Radarr's next start (every 12 hours, or when something is requested). To check:
+
+1. *Library › Movies*: *Complete a set* says how many films, in how many series; **Show** lists them.
+2. **Request** on one you want: it says *Requested*, and Seerr's own page lists it.
+
+Receipt: `ISSUE-0252: Complete a set lists films really missing: yes/no, the request is in Seerr: yes/no`
+
+## ISSUE-0258: A transaction added too soon could replace the whole history
+
+A transaction added before the list had been read, or while it couldn't be read, was saved as the whole list: every one before it was gone. The computer now refuses any save of the transactions or the plan from a page that never read them. One added before the list is in joins it, and Transactions says when it can't be read, with **Try again**.
+
+**On the Mac**
+1. Finances › Transactions: check that your history goes back as far as you remember.
+2. Open the app and press **N** straight away on Finances, add a small transaction, then look at Transactions: it is there, with all the others.
+
+**Receipt:** `ISSUE-0258: history whole: yes/no; one added at once joined the others: yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

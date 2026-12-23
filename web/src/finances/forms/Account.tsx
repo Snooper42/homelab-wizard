@@ -5,6 +5,7 @@ import { currencyCode, dayLong as dayLongOf, money, moneyIn, monthName, owed, pe
 import { papers } from '../payoffPlan';
 import { siteFor } from '../sites';
 import { carFromPrice } from '../model';
+import { rewardRows, Rewards } from './Rewards';
 import { AccountSelect, Actions, BrandPick, type EditProps, Field, MoneyField, OwnLogo, cents, held, input, money2, named, num, text, tick, useSaving, withLogo, hadLogo } from './shared';
 
 /** The kinds of account, as adding one lists them: in groups, each with what it is for. */
@@ -58,6 +59,7 @@ export function AccountForm(props: EditProps) {
   const [detail, setDetail] = useState(a?.detail || '');
   const [whose, setWhose] = useState(a?.whose || '');
   const [paidEach, setPaidEach] = useState(!!a?.paidEach);
+  const [rewards, setRewards] = useState(() => rewardRows(a));
   const [spend, setSpend] = useState(text(a?.spend));
   const worked = (a && props.cardSpend?.[a.id]) || 0;
   // A car's purchase: what it cost, when, and how it holds its value; Finances reads its worth from them.
@@ -82,6 +84,7 @@ export function AccountForm(props: EditProps) {
     e.preventDefault();
     const wrong = !name.trim() && !real ? 'Give it a name, or pick its bank.' : num(balance) < 0 && (owed(kind) || held(kind)) ? 'Type it without a minus.'
       : kind === 'card' && paidEach && payer ? `“${payer.name}” pays it off already: delete that payment, or leave this off.` : kind === 'card' && paidEach && num(spend) < 0 ? 'Type the spending without a minus.'
+      : kind === 'card' && rewards.some((r) => num(r.percent) < 0 || num(r.percent) > 100) ? 'A reward is a percent, as 3.' : kind === 'card' && rewards.some((r, i) => rewards.findIndex((q) => q.category === r.category) !== i) ? 'One reward for each category.'
       : kind === 'loan' && firstDue && !(num(original) > 0) ? 'Type what was borrowed, or leave the first payment day empty.'
       : kind === 'loan' && firstDue && !(num(payment) > 0) && !(planMonthly > 0) ? 'Type each payment, or leave the first payment day empty.'
       : kind === 'loan' && (num(term) < 0 || num(term) !== Math.round(num(term))) ? 'The number of payments is a whole number, as 36.'
@@ -100,6 +103,7 @@ export function AccountForm(props: EditProps) {
       firstDue: kind === 'loan' && firstDue ? firstDue : undefined, payment: kind === 'loan' && num(payment) > 0 ? num(payment) : undefined,
       term: kind === 'loan' && num(term) > 0 ? Math.round(num(term)) : undefined, charge: kind === 'loan' && num(charge) > 0 ? num(charge) : undefined,
       loan: kind === 'home' || kind === 'car' ? loan || undefined : undefined,
+      rewards: kind === 'card' && rewards.some((r) => num(r.percent) > 0) ? rewards.filter((r) => num(r.percent) > 0).map((r) => ({ category: r.category || undefined, percent: num(r.percent) })) : undefined,
       paidEach: kind === 'card' && paidEach ? true : undefined, spend: kind === 'card' && paidEach ? num(spend) || undefined : undefined, currency: foreign ? code : undefined,
       bought: kind === 'car' && num(bought) > 0 ? num(bought) : undefined, boughtOn: kind === 'car' && num(bought) > 0 ? boughtOn : undefined, holds: kind === 'car' && num(bought) > 0 ? holds || undefined : undefined };
     const list = (plan.accounts || []).slice();
@@ -197,6 +201,7 @@ export function AccountForm(props: EditProps) {
         {foreign && sign && num(xrate) > 0 && num(balance) !== 0 && <p class="formsub muted wide">{moneyIn(num(balance), code)} is about {money(num(balance) * num(xrate))} at this rate, typed in by you: Finances never looks a rate up.</p>}
         <datalist id="finCurrencies">{['USD', 'EUR', 'GBP', 'CAD', 'AUD', 'NZD', 'JPY', 'CHF', 'SEK', 'NOK', 'DKK', 'MXN', 'INR'].filter((c) => c !== home).map((c) => <option key={c} value={c} />)}</datalist>
       </div>
+      {kind === 'card' && <Rewards rows={rewards} set={setRewards} categories={props.categories} />}
       {a && <BalancesLately a={a} />}
       <Actions busy={busy} exists={!!a} remove={remove} close={props.close} problem={problem} touched={touched} uses={uses} removeAll={() => without(true)} />
     </form>

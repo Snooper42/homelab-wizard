@@ -118,7 +118,7 @@ func (l Ledger) inHome(p Plan) Ledger {
 	out := make([]Transaction, len(l.Transactions))
 	for i, t := range l.Transactions {
 		if r := rate[t.Account]; r != 0 && r != 1 {
-			t.Amount = cents(t.Amount * r)
+			t.Amount, t.Back = cents(t.Amount*r), cents(t.Back*r)
 			if len(t.Splits) > 0 {
 				s := make([]Split, len(t.Splits))
 				for j, x := range t.Splits {

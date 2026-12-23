@@ -173,6 +173,8 @@ func TestLibraryWorksFromTheMirror(t *testing.T) {
 	// The collection's pages read from the host (covers stay the host window's own).
 	l.call(t, "TidyItems", "movies", "", "", 0, 20).served(t, "TidyItems")
 	l.call(t, "TidyNewest").served(t, "TidyNewest")
+	l.call(t, "TidyCarryOn").served(t, "TidyCarryOn")
+	l.call(t, "TidyTonight", 90, "Funny", []string{}).served(t, "TidyTonight")
 	downloads := filepath.Join(l.home, "Downloads")
 	_ = os.MkdirAll(downloads, 0o755)
 	l.call(t, "TidySetInbox", []string{downloads}, "daily").served(t, "TidySetInbox")

@@ -782,7 +782,7 @@ final class PayeeLogos: @unchecked Sendable {
         "gaming": "gamecontroller", "news": "newspaper", "fitness": "dumbbell", "cloud": "cloud",
         "software": "laptopcomputer", "food": "fork.knife", "phone": "iphone", "internet": "wifi",
         "water": "drop", "heat": "flame", "insurance": "shield", "trash": "trash", "health": "heart",
-        "school": "book", "minus": "minus",
+        "school": "book", "minus": "minus", "month": "calendar",
     ]
 
     /// "#rrggbb" as 0xRRGGBB, or nil.

@@ -17,6 +17,8 @@ import { ThisMonthWidget } from './widgets/ThisMonth';
 import { balanceAfter, inHome, pastPeriods, rateOf, runsFrom } from './model';
 import { allPayments, dayLong, dayShort, type Lookup, money, moneyIn, monthName, owed, plural } from './money';
 import { tagsOf } from './reportData';
+import { understand } from './ask';
+import { AnswerLine } from './widgets/Answer';
 import { allRules } from './importData';
 import { showUndo } from '../status/UndoNote';
 import { ReviewWidget } from './widgets/Review';
@@ -24,15 +26,19 @@ import { type SyncBank, SyncButton } from './widgets/Sync';
 import { shownNote } from './payees';
 
 export interface TransactionsProps {
+  /** Finances says over it that it can't be read. */
+  unread?: boolean;
   summary?: boolean;
   v: finance.View;
   L: Lookup;
   /** The ledger; null until it is read. */
   ledger: finance.Ledger | null;
   /** Opens a transaction's form, or the categories; none on a phone allowed only to look. */
-  edit?: (what: 'transaction' | 'categories' | 'budgets' | 'import' | 'bank' | 'logos' | 'rules', id?: string) => void;
+  edit?: (what: 'transaction' | 'categories' | 'budgets' | 'import' | 'bank' | 'logos' | 'rules' | 'applepay', id?: string) => void;
   /** Whether Logos is offered: the computer can ask a company's website for its real logo; a phone can't. */
   logos?: boolean;
+  /** Offers the iPhone's Apple Pay Shortcut: to the household's own devices, not a member's. */
+  tap?: boolean;
   /** Whether From the bank is offered: SimpleFIN is read on the computer only. */
   bank?: boolean;
   /** A bank connected no longer lets the homelab in. */
@@ -217,7 +223,7 @@ const columns: [TxSort['by'], string, boolean][] = [['date', 'Date', false], ['p
 let opening: { category?: string; month?: string; q?: string; account?: string } = {};
 export const showTransactions = (f: { category?: string; month?: string; q?: string; account?: string }) => { opening = f; };
 
-export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep, logos, bank, bankAgain, sync, back, summary = true }: TransactionsProps) {
+export function Transactions({ unread, v, L, ledger, edit, readReceipt, saveLedger, keep, logos, bank, bankAgain, tap, sync, back, summary = true }: TransactionsProps) {
   // Taken once, as it opens: a later visit opens on everything.
   const [first] = useState(() => { const f = opening; opening = {}; return f; });
   // The receipt shown under its row, on a phone allowed only to look: read, still reading, or why not.
@@ -272,7 +278,7 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
     document.addEventListener('keydown', keys);
     return () => document.removeEventListener('keydown', keys);
   }, [picking]);
-  if (!ledger) return <div class="fin"><Empty>Reading…</Empty></div>;
+  if (!ledger) return unread ? null : <div class="fin"><Empty>Reading…</Empty></div>;
   const all = ledger.transactions;
   // What each came to in the plan's currency, so the totals add up (an account may keep another).
   const home = new Map(inHome(v.plan, all).map((t) => [t.id, t]));
@@ -307,18 +313,22 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
   const bare = barePick && bareCount > 0;
   // Those of them that say what they are, sorted in one go.
   const sorts = useMemo(() => (bareCount && saveLedger ? sortable(ledger, v.plan, v.categories || [], isBare) : new Map<string, string>()), [ledger, v.plan, v.categories, !saveLedger]);
-  const asked = q.trim().toLowerCase().replace(/([<>]=?)\s+/g, '$1').split(/\s+/).filter(Boolean).map((w) => ({ w, amount: amountAsked(w) }));
+  // Asked in words ("eating out since June"): the days and the category come out of them, the rest is searched for.
+  const said = understand(q, v.today, cats);
+  const asked = (said ? said.words : q).trim().toLowerCase().replace(/([<>]=?)\s+/g, '$1').split(/\s+/).filter(Boolean).map((w) => ({ w, amount: amountAsked(w) }));
   // Every filter but the month: what the bars by month are drawn from, so a month picked on them keeps the others.
   const anyMonth = all.filter((t) => (!account || t.account === account || t.to === account)
     && (!category || inCategory(t, category))
     && (!bare || isBare(t))
     && (!tag || !!t.tags?.includes(tag))
     && (!way || (way === 'move' ? !!t.to : !t.to && (way === 'in' ? t.amount > 0 : t.amount < 0)))
+    && (!said || ((!said.from || t.date >= said.from) && (!said.to || t.date <= said.to) && (!said.category || inCategory(t, said.category)) && (!said.way || (!t.to && (said.way === 'in' ? t.amount > 0 : t.amount < 0)))))
     && asked.every(({ w, amount }) => (amount ? amount(t.amount) : wordsOf(t, L).includes(w))));
   const shown = !month ? anyMonth : anyMonth.filter((t) => (span ? t.date >= span.start && t.date <= span.last : t.date.startsWith(month)));
   // What of it the category picked takes: a split one's own parts, so the totals are the category's.
-  const inPick = (x: string) => x === category || groupOf.get(x.toLowerCase())?.toLowerCase() === category.toLowerCase();
-  const partOf = (t: finance.Transaction) => { const h = home.get(t.id) || t; return category && h.splits?.length ? h.splits.reduce((n, x) => n + (inPick(x.category) ? x.amount : 0), 0) : h.amount; };
+  const onlyCat = category || said?.category || '';
+  const inPick = (x: string) => x === onlyCat || groupOf.get(x.toLowerCase())?.toLowerCase() === onlyCat.toLowerCase();
+  const partOf = (t: finance.Transaction) => { const h = home.get(t.id) || t; return onlyCat && h.splits?.length ? h.splits.reduce((n, x) => n + (inPick(x.category) ? x.amount : 0), 0) : h.amount; };
   const filtered = shown.length !== all.length;
   // Each filter in use, as a chip that takes it off (DEV-13); Clear takes them all off.
   const ways: Record<string, string> = { out: 'Money out', in: 'Money in', move: 'Between my accounts' };
@@ -425,7 +435,7 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
     const opens = picking ? (e: MouseEvent) => toggle(t.id, e.shiftKey) : edit ? () => edit('transaction', t.id) : t.receipt && readReceipt ? () => look(t) : undefined;
     const open = !picking && seen?.id === t.id ? seen : null;
     return <Fragment key={t.id}><Row lead={<span class="fx-txlead">{picking && <span class={'fx-check' + (on ? ' on' : '')} aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" /></svg></span>}<TxMark t={t} categories={v.categories} /></span>} title={txTitle(t, L)}
-      sub={<>{dated && <span class="fx-txdate">{dayShort(t.date)}<span class="fx-txsep"> · </span></span>}<span class="fx-txcat" title={what}><span class={'fx-cattag' + (t.to || !catHue ? ' plain' : ' ' + hue(catHue))}>{!t.to && !!catHue && <span class="fx-cattagdot" aria-hidden="true" />}<span class="fx-cut">{what}</span></span></span><span class="fx-txsep"> · </span><span class="fx-txacct" title={where}>{a && <AcctMark a={a} size="sm" />}<span class="fx-txacctname">{where}</span></span><span class="fx-txlinked">{t.payment && L.payment[t.payment] ? <><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1" /></svg><span class="fx-cut">{L.payment[t.payment].name}</span></> : <span class="fx-sub" aria-label="Not linked">—</span>}</span><span class="fx-txextra">{t.payment && L.payment[t.payment] && <span class="fx-txpays"><span class="fx-txsep"> · </span>pays {L.payment[t.payment].name}</span>}{t.receipt && <span class="fx-txreceipt"><span class="fx-txsep"> · </span>Receipt</span>}{shownNote(t.note, t.payee) && <span class="fx-txnote"><span class="fx-txsep"> · </span>{shownNote(t.note, t.payee)}</span>}{!!t.tags?.length && <span class="fx-txtags">{t.tags.map((x) => <span key={x} class="fx-tag">{x}</span>)}</span>}</span></>}
+      sub={<>{dated && <span class="fx-txdate">{dayShort(t.date)}<span class="fx-txsep"> · </span></span>}<span class="fx-txcat" title={what}><span class={'fx-cattag' + (t.to || !catHue ? ' plain' : ' ' + hue(catHue))}>{!t.to && !!catHue && <span class="fx-cattagdot" aria-hidden="true" />}<span class="fx-cut">{what}</span></span></span><span class="fx-txsep"> · </span><span class="fx-txacct" title={where}>{a && <AcctMark a={a} size="sm" />}<span class="fx-txacctname">{where}</span></span><span class="fx-txlinked">{t.payment && L.payment[t.payment] ? <><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1" /></svg><span class="fx-cut">{L.payment[t.payment].name}</span></> : <span class="fx-hidden">Not linked</span>}</span><span class="fx-txextra">{t.payment && L.payment[t.payment] && L.payment[t.payment].name !== t.payee && <span class="fx-txpays"><span class="fx-txsep"> · </span>pays {L.payment[t.payment].name}</span>}{t.receipt && <span class="fx-txreceipt"><span class="fx-txsep"> · </span>Receipt</span>}{shownNote(t.note, t.payee) && <span class="fx-txnote"><span class="fx-txsep"> · </span>{shownNote(t.note, t.payee)}</span>}{!!t.tags?.length && <span class="fx-txtags">{t.tags.map((x) => <span key={x} class="fx-tag">{x}</span>)}</span>}</span></>}
       when={<Amount value={t.amount} sign={t.amount > 0} tone={t.amount > 0 && !t.to ? 'in' : ''} form="full" currency={a?.currency} />} whenPlain
       onOpen={opens} pressed={picking ? on : undefined} openLabel={picking ? undefined : edit ? 'edit' : opens ? (open ? 'hide the receipt' : 'see the receipt') : undefined} />
       {open && <li class="fx-receiptshown">{open.url ? <ReceiptView url={open.url} /> : open.problem ? <span class="formerr bad" role="alert">{open.problem}</span> : <span class="muted" role="status">Reading the receipt…</span>}</li>}
@@ -450,11 +460,12 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
             <MenuButton cls="small" label="Manage" menuLabel="Manage" items={[
               { label: 'Categories', onClick: () => edit('categories') },
               { label: allRules(v.plan).length ? `Rules (${allRules(v.plan).length})` : 'Rules', onClick: () => edit('rules') },
-              ...(logos && all.length ? [{ label: 'Logos', onClick: () => edit('logos') }] : [])]} />
+              ...(logos && all.length ? [{ label: 'Logos', onClick: () => edit('logos') }] : []),
+              ...(tap ? [{ label: 'Apple Pay', onClick: () => edit('applepay') }] : [])]} />
           </>}>
           {!!all.length && <div class="fx-txfilters" role="search" aria-label="Find transactions">
             <div class="fx-txfind">
-              <input type="search" class="fx-txsearch" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} placeholder="Search payee, category, amount, day" title="By amount too: &gt;100 or &lt;20" aria-label="Search transactions" />
+              <input type="search" class="fx-txsearch" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} placeholder="Search, or ask: groceries since June" title="By amount too: &gt;100 or &lt;20" aria-label="Search transactions" />
               <button type="button" class="small fx-txfilterbtn" aria-expanded={filters} aria-controls="fxTxFilters" onClick={() => setFilters(!filters)}>Filters</button>
               {!!bareCount && <button type="button" class="small fx-txbare" aria-pressed={bare} onClick={() => { setBare(!bare); setCategory(''); }}>Uncategorized <span class="fx-sub">{bareCount.toLocaleString('en-US')}</span></button>}
               {!!sorts.size && <button type="button" class="small fx-txsortall" disabled={busy} title="Give each its category" onClick={sortThem}>Sort {sorts.size.toLocaleString('en-US')}</button>}
@@ -499,6 +510,7 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
               <button type="button" class="linkbtn fx-txclear" onClick={() => { setQ(''); setAccount(''); setCategory(''); setMonthPick(''); setWay(''); setTag(''); setBare(false); }}>Clear</button>
             </div>}
           </div>}
+          {said && <AnswerLine a={said} txs={shown} amount={partOf} today={v.today} name={(t) => txTitle(t, L)} open={edit && ((id) => edit('transaction', id))} />}
           {picking && <div class="fx-txpick" role="group" aria-label="The selected transactions">
             <span class="fx-txpicked" role="status">{chosen.length ? `${plural(chosen.length, 'transaction')} selected` : 'None selected: click a row to select it'}</span>
             {chosen.length < shown.length
@@ -532,7 +544,7 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
             <select class="fx-txsortpick" aria-label="Sort" value={sortValue(sort)} onChange={(e) => setSort(sortOf((e.target as HTMLSelectElement).value))}>
               {sortChoices.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
             </select></p>}
-          {!picking && !!(q.trim() || category || tag) && <TxMonths txs={anyMonth} amt={partOf} today={v.today} picked={months.includes(month) ? month : ''} pick={setMonthPick} />}
+          {!picking && !!(q.trim() || category || tag) && <TxMonths txs={anyMonth} amt={partOf} today={v.today} bare={!!said} picked={months.includes(month) ? month : ''} pick={setMonthPick} />}
           {!!shown.length && <div class="fx-txhead" role="group" aria-label="Sort the transactions by">
             {columns.map(([by, label, up]) => {
               const on = sort.by === by;
@@ -560,7 +572,7 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
           {!all.length && <Empty>{edit ? 'No transactions yet: add what you spend with Add a transaction, as it happens or from the receipt.' : 'No transactions yet.'}</Empty>}
           {list.length > upTo && <p class="fx-txmore"><button type="button" class="small" onClick={() => setDrawn({ key: filterKey, n: upTo + txPage })}>Show {Math.min(txPage, list.length - upTo)} more</button>
             <span class="fx-sub">{upTo} of {list.length} shown, {sort.by === 'date' ? (sort.up ? 'oldest first' : 'newest first') : `by ${sort.by}`}</span></p>}
-          {!!all.length && !shown.length && <Empty>None match: try fewer words, or Show all.</Empty>}
+          {!!all.length && !shown.length && <Empty>{said ? 'Nothing for that' : 'None match: try fewer words, or Show all.'}</Empty>}
         </Widget>
       </div>
     </div>
@@ -569,7 +581,7 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
 
 /** What a search, a category or a tag came to in each of the last twelve months, as bars: a click picks that month, or
  *  lets it go. From its first month on; none until two of them have any. */
-function TxMonths({ txs, amt, today, picked, pick }: { txs: finance.Transaction[]; amt: (t: finance.Transaction) => number; today: string; picked: string; pick: (month: string) => void }) {
+function TxMonths({ txs, amt, today, bare, picked, pick }: { bare?: boolean; txs: finance.Transaction[]; amt: (t: finance.Transaction) => number; today: string; picked: string; pick: (month: string) => void }) {
   const now = today.slice(0, 7), y = +now.slice(0, 4), m = +now.slice(5);
   const sums = new Map<string, number>();
   for (const t of txs) if (!t.to && t.date <= today) sums.set(t.date.slice(0, 7), (sums.get(t.date.slice(0, 7)) || 0) + amt(t));
@@ -591,7 +603,7 @@ function TxMonths({ txs, amt, today, picked, pick }: { txs: finance.Transaction[
         return <button type="button" key={x.key} aria-pressed={picked === x.key} aria-label={says} title={says} onClick={() => pick(picked === x.key ? '' : x.key)}>
           <span class="fx-txmonthbar" aria-hidden="true"><i style={{ height: `${h}%` }} /></span><span aria-hidden="true">{monthName(x.key + '-01').slice(0, 3)}</span></button>;
       })}
-      {usual > 0.005 && <span class="fx-txusual"><strong><Amount value={usual} form="whole" /></strong><span class="fx-sub">a month</span></span>}
+      {!bare && usual > 0.005 && <span class="fx-txusual"><strong><Amount value={usual} form="whole" /></strong><span class="fx-sub">a month</span></span>}
     </div>
   );
 }

@@ -711,6 +711,58 @@ func TestCalendarFeed(t *testing.T) {
 	}
 }
 
+// What Apple Pay paid, sent by an iPhone's Shortcut: by its key in a header,
+// over an encrypted connection only, never through Cloudflare, no longer
+// than a purchase.
+func TestAddSpend(t *testing.T) {
+	var took []string
+	s := &Server{Store: NewStore(t.TempDir() + "/phones.json"), AddSpend: func(key string, body []byte) (string, error) {
+		if key != "right" {
+			return "", errors.New("not this homelab's")
+		}
+		took = append(took, string(body))
+		return "Added: Cafe, 4.50", nil
+	}}
+	post := func(addr, key, body string, header ...string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(http.MethodPost, "/finances/add", strings.NewReader(body))
+		r.RemoteAddr = addr
+		r.Header.Set("Authorization", key)
+		for i := 0; i+1 < len(header); i += 2 {
+			r.Header.Set(header[i], header[i+1])
+		}
+		w := httptest.NewRecorder()
+		s.Handler().ServeHTTP(w, r)
+		return w
+	}
+	const tailnet = "100.101.102.103:5000"
+	if w := post(tailnet, "right", `{"shop":"Cafe"}`); w.Code != 200 || w.Body.String() != "Added: Cafe, 4.50\n" || w.Header().Get("Cache-Control") != "no-store" {
+		t.Errorf("over the tailnet: %d %q", w.Code, w.Body)
+	}
+	if w := post(tailnet, "Bearer right", "{}"); w.Code != 200 {
+		t.Errorf("as a bearer: %d", w.Code)
+	}
+	if len(took) != 2 || took[0] != `{"shop":"Cafe"}` {
+		t.Fatalf("took %q", took)
+	}
+	for what, w := range map[string]*httptest.ResponseRecorder{
+		"a wrong key":         post(tailnet, "wrong", "{}"),
+		"over the home Wi-Fi": post("192.168.1.20:5000", "right", "{}"),
+		"through Cloudflare":  post(tailnet, "right", "{}", "Cf-Ray", "8a1"),
+		"far too much":        post(tailnet, "right", strings.Repeat("x", 5000)),
+	} {
+		if w.Code < 400 {
+			t.Errorf("%s: %d %q", what, w.Code, w.Body)
+		}
+	}
+	if len(took) != 2 {
+		t.Errorf("took %q", took[2:])
+	}
+	s.AddSpend = nil
+	if w := post(tailnet, "right", "{}"); w.Code != 404 {
+		t.Errorf("not taken here: %d", w.Code)
+	}
+}
+
 // The companion's https address: the domain's, else the tailnet's, else none.
 func TestSecureBase(t *testing.T) {
 	for _, c := range []struct {

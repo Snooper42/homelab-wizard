@@ -101,6 +101,10 @@ type TidyLibrary struct {
 	// ComicVineKey: comics only, whether Settings has a Comic Vine key
 	// (COMICVINE_API_KEY), never the key; without one, Check asks for it.
 	ComicVineKey bool `json:"comicVineKey,omitempty"`
+	// Damaged, music only: songs that changed on the drive by themselves, by path under the library.
+	Damaged []string `json:"damaged,omitempty"`
+	// Going, films and shows only: those marked to let go, waiting for this computer to put them in the Trash.
+	Going []TidyGoing `json:"going,omitempty"`
 	// NotSetUp: never had a folder or a run, and its drive is there (a
 	// library that is away is never this; see notSetUp).
 	NotSetUp bool `json:"notSetUp,omitempty"`
@@ -182,6 +186,12 @@ func Read(ctx context.Context, root string) (TidyUp, error) {
 		lib.Counts, lib.Waiting = engineCounts(home, kind)
 		lib.Shrinking = engineShrinking(home, kind, time.Now())
 		lib.Size = sizes[kind].Bytes
+		if kind == "music" {
+			lib.Damaged = media.DamagedSongs(root)
+		}
+		if kind == "movies" || kind == "tv" {
+			lib.Going = going(root, kind)
+		}
 		if kind == "comics" {
 			lib.ComicVineKey = isSet(env["COMICVINE_API_KEY"])
 		}

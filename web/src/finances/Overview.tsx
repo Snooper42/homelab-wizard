@@ -9,6 +9,7 @@ import { InvestSummaryWidget } from './widgets/InvestSummary';
 import { LeadWidget } from './widgets/Now';
 import { PricesWidget } from './widgets/Prices';
 import { MonthReviewWidget } from './widgets/MonthReview';
+import { ChaseWidget } from './widgets/Chase';
 import { RecurringWidget } from './widgets/Recurring';
 import { AveragesWidget } from './widgets/Averages';
 import { CashFlowWidget, MoneyFlowWidget, SpendingWidget } from './widgets/Flow';
@@ -62,6 +63,7 @@ export interface OverviewProps {
   openGoals?: () => void;
   /** Opens Reports on the month before this one. */
   openLastMonth?: () => void;
+  openLastYear?: () => void;
   /** Shows Recurring's Subscriptions. */
   openSubscriptions?: () => void;
   /** Shows Recurring: a typical month, payment by payment; with a filter, on those payments (Bills, Cards…). */
@@ -116,7 +118,7 @@ function TopPeriod({ bar }: { bar: PeriodBarProps | null }) {
   return null;
 }
 
-export function Overview({ v, L, sel, pick, add, edit, setSince, keep, saveLedger, ledger, openWorth, openInvestments, openGoals, openLastMonth, openSubscriptions, openRecurring, openTransactions, openBudgets, openCalendar, openPay, openAccount, showIn, phone }: OverviewProps) {
+export function Overview({ v, L, sel, pick, add, edit, setSince, keep, saveLedger, ledger, openWorth, openInvestments, openGoals, openLastMonth, openLastYear, openSubscriptions, openRecurring, openTransactions, openBudgets, openCalendar, openPay, openAccount, showIn, phone }: OverviewProps) {
   // The period bar: by paycheck (now and the paychecks ahead, the plan's; before now, what happened, from the ledger)
   // or by month (before this one from the ledger, this one so far and then the plan, after it the plan).
   const [by, setByState] = useState<PeriodBy>(readBy);
@@ -164,7 +166,8 @@ export function Overview({ v, L, sel, pick, add, edit, setSince, keep, saveLedge
         // First on a phone: what came round today is a tap each, before the ones typed in.
         { id: 'safe', part: 'today', title: 'Safe to spend', width: 'full', node: <SafeWidget v={v} L={L} /> },
         { id: 'missing', part: 'today', title: 'Recurring', width: 'full', node: <RecurringWidget v={v} L={L} ledger={ledger} saveLedger={saveLedger} keep={keep} edit={add && (() => add('transaction'))} /> },
-        { id: 'monthreview', part: 'today', title: 'Last month in review', width: 'full', node: <MonthReviewWidget v={v} ledger={ledger} open={openLastMonth} /> },
+        { id: 'chase', part: 'today', title: 'To chase', width: 'full', node: <ChaseWidget v={v} L={L} ledger={ledger} saveLedger={saveLedger} keep={keep} edit={edit} /> },
+        { id: 'monthreview', part: 'today', title: 'Last month in review', width: 'full', node: <MonthReviewWidget v={v} ledger={ledger} open={openLastMonth} openYear={openLastYear} see={showIn && ((f) => showIn({ ...f, month: f.month || `year:${Number(v.today.slice(0, 4)) - 1}` }))} /> },
         { id: 'since', part: 'today', title: 'Since the balances', width: 'full', node: !!v.since?.length && <SinceWidget v={v} L={L} set={setSince} /> },
         { id: 'prices', part: 'today', title: 'New prices', width: 'full', node: <PricesWidget v={v} L={L} keep={keep} /> },
         { id: 'averages', part: 'today', title: "Bills' averages", width: 'full', node: <AveragesWidget v={v} L={L} keep={keep} /> },
@@ -177,23 +180,23 @@ export function Overview({ v, L, sel, pick, add, edit, setSince, keep, saveLedge
           const from = month.when === 'now' ? isoDay(new Date(parseDay(v.today).getTime() + 864e5)) : month.start;
           return from <= month.last && <PlannedWidget v={v} L={L} title={month.when === 'now' ? 'Still to come' : 'The plan'} start={from} last={month.last} edit={edit} />;
         })() },
-        { id: 'paycheck', part: 'paycheck', title: 'This paycheck', width: 'full', node: p && <PaycheckWidget v={v} L={L} sel={picked} edit={edit} open={openPay} update={edit && ((id) => edit('balances', id))} /> },
+        { id: 'paycheck', part: 'paycheck', title: 'This paycheck', width: 'full', node: p && <PaycheckWidget brief v={v} L={L} sel={picked} edit={edit} open={openPay} update={edit && ((id) => edit('balances', id))} /> },
         { id: 'checking', part: 'paycheck', title: 'Checking ahead', width: 'half', node: <CheckingWidget v={v} L={L} sel={p ? picked : -1} openDay={openCalendar} /> },
         { id: 'trend', part: 'worth', title: 'Looking back', width: 'full', node: <TrendWidget v={v} ledger={ledger} openDay={openCalendar} openAccount={openAccount} /> },
-        { id: 'renewing', part: 'spending', title: 'Renewing soon', width: 'half', node: <RenewingWidget v={v} L={L} edit={edit} all={openSubscriptions} /> },
         { id: 'budgets', part: 'today', title: 'Budgets to watch', width: 'half', node: <BudgetsWidget v={v} only={toWatch} title="Budgets to watch" span={1} open={openTransactions} show={showIn && ((category, month) => showIn({ category, month }))} /> },
         { id: 'insights', part: 'today', title: 'Worth a look', width: 'half', node: <InsightsWidget v={v} ledger={ledger} show={showIn} /> },
+        { id: 'spent', part: 'spending', title: 'Spent this month', width: 'half', node: <SpentWidget v={v} ledger={ledger} open={showIn} /> },
+        { id: 'latest', part: 'spending', title: 'Latest transactions', width: 'half', node: <LatestWidget v={v} L={L} ledger={ledger} edit={edit} all={openTransactions} count={4} /> },
         { id: 'cashflow', part: 'spending', title: 'Cash flow', width: 'half', node: <CashFlowWidget v={v} L={L} open={openRecurring && (() => openRecurring())} ledger={ledger} showIn={showIn} /> },
         { id: 'spending', part: 'spending', title: 'Where it goes', width: 'half', node: <SpendingWidget v={v} L={L} open={openRecurring && (() => openRecurring())} openKind={openRecurring} /> },
-        { id: 'latest', part: 'spending', title: 'Latest transactions', width: 'half', node: <LatestWidget v={v} L={L} ledger={ledger} edit={edit} all={openTransactions} /> },
-        { id: 'spent', part: 'spending', title: 'Spent this month', width: 'half', node: <SpentWidget v={v} ledger={ledger} open={showIn} /> },
         { id: 'networth', part: 'worth', title: 'Net worth', width: 'full', node: <NetWorthWidget v={v} open={openWorth} /> },
       ] as (Slot & { part: DashPart })[]).filter((c) => parts.shows(c.part))} />
         : <ArrangedBoard kind="fx-dash" slots={[
         { id: 'review', title: 'To review', width: 'full', node: ledger && saveLedger && <ReviewWidget v={v} L={L} ledger={ledger} save={saveLedger} keep={keep} few={3} all={openTransactions} /> },
-        { id: 'monthreview', title: 'Last month in review', width: 'full', node: <MonthReviewWidget v={v} ledger={ledger} open={openLastMonth} /> },
+        { id: 'monthreview', title: 'Last month in review', width: 'full', node: <MonthReviewWidget v={v} ledger={ledger} open={openLastMonth} openYear={openLastYear} see={showIn && ((f) => showIn({ ...f, month: f.month || `year:${Number(v.today.slice(0, 4)) - 1}` }))} /> },
         { id: 'since', title: 'Since the balances', width: 'full', node: !!v.since?.length && <SinceWidget v={v} L={L} set={setSince} /> },
         { id: 'missing', title: 'Recurring', width: 'full', node: <RecurringWidget v={v} L={L} ledger={ledger} saveLedger={saveLedger} keep={keep} edit={add && (() => add('transaction'))} /> },
+        { id: 'chase', title: 'To chase', width: 'full', node: <ChaseWidget v={v} L={L} ledger={ledger} saveLedger={saveLedger} keep={keep} edit={edit} /> },
         { id: 'prices', title: 'New prices', width: 'full', node: <PricesWidget v={v} L={L} keep={keep} /> },
         { id: 'averages', title: "Bills' averages", width: 'full', node: <AveragesWidget v={v} L={L} keep={keep} /> },
         { id: 'safe', title: 'Safe to spend', width: 'full', node: !was && (!month || month.when === 'now') && <SafeWidget v={v} L={L} /> },

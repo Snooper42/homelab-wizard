@@ -45,7 +45,7 @@ export const financesGoalsSmokes = [
   // Cancelled it takes it out and keeps it, and the total of those cancelled because of the homelab shows under them.
   { name: 'Finances: payments the homelab does the job of, and one cancelled', screen: 'finances', run: async (page) => {
     await finTab(page, 'Recurring', { timeout: 5000 });
-    await page.waitForSelector('.fx-homelab li:has-text("Netflix"):has-text("Jellyfin is running: Netflix still costs $185.88 a year")', { timeout: 5000 });
+    await page.waitForSelector('.fx-homelab li:has-text("Netflix"):has-text("Jellyfin is running"):has-text("$185.88 a year")', { timeout: 5000 });
     const rows = await page.$$eval('.fx-homelab li', (ls) => ls.map((l) => l.querySelector('.grow > strong').textContent));
     if (rows.join() !== 'Netflix,Spotify') throw new Error(`replaced: ${rows}`);
     if (await page.$('.fx-homelab .fx-cancelled')) throw new Error('a total with nothing cancelled');
@@ -87,17 +87,17 @@ export const financesGoalsSmokes = [
   { name: 'Finances: goals say what is left, what they need, and their pace', screen: 'finances', run: async (page) => {
     await finTab(page, 'Goals', { timeout: 5000 });
     // What it needs (a paycheck first) under its name; under its bar, what is saved and the pace lately.
-    await page.waitForSelector('.fx-goals li:has-text("Emergency fund"):has-text("$5,500.00 left"):has-text("$90.16 a paycheck ($274.91 a month) to be there by Jun 30, 2028")', { timeout: 5000 });
+    await page.waitForSelector('.fx-goals li:has-text("Emergency fund"):has-text("$5,500.00 left"):has-text("$90.16 a paycheck, by Jun 30, 2028")', { timeout: 5000 });
     const saved = (await page.textContent('.fx-goals li:has-text("Emergency fund") .fx-goalsaved', { timeout: 5000 })).replace(/\s+/g, ' ').trim();
-    if (saved !== '$6,500.00 of $12,000.00 · $889.78 a month lately: there by May 2027') throw new Error(`under the bar: ${saved}`);
-    await page.waitForSelector('.fx-goals li:has-text("Japan trip") .fx-warn:has-text("there by Oct 2031")', { timeout: 5000 });
+    if (saved !== '$6,500.00 of $12,000.00 · There by May 2027 at this pace') throw new Error(`under the bar: ${saved}`);
+    await page.waitForSelector('.fx-goals li:has-text("Japan trip") .fx-warn:has-text("There by Oct 2031")', { timeout: 5000 });
     await page.waitForSelector('.fx-goals li:has-text("Japan trip") .fx-budgetbar.warn', { timeout: 5000 });
     if (await page.$('.fx-goals li:has-text("Emergency fund") .fx-warn')) throw new Error('a goal on pace is marked behind');
   } },
   // The goals together need more a month than the plan puts by: said over them. What if: another amount a paycheck, or another day.
   { name: 'Finances: goals that need more than is put by, and what if', screen: 'finances', run: async (page) => {
     await finTab(page, 'Goals', { timeout: 5000 });
-    await page.waitForSelector('.fx-goals .fx-goalsshort:has-text("Together the goals need $1,060.78 a month to be there in time"):has-text("short")', { timeout: 5000 });
+    await page.waitForSelector('.fx-goals .fx-goalsshort:has-text("$377.45 a month short"):has-text("$1,060.78 needed, $683.33 put by")', { timeout: 5000 });
     await page.selectOption('.fx-whatif select[aria-label="Which goal"]', 'japan');
     await page.waitForSelector('.fx-whatif [role=status]:has-text("Nothing is saved")', { timeout: 5000 });
     await page.fill('.fx-whatif input[aria-label="Put by a paycheck"]', '300');
