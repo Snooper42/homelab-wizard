@@ -137,7 +137,7 @@ html.lockfirst #finances > :not(#finPrivate, #finShared) { display:none !importa
 .minemove { display:flex; align-items:center; gap:4px; }
 .minemove .iconbtn svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .minemove .iconbtn:disabled { opacity:.25; }
-.minemove .switch { margin-left:8px; }
+.minemove .switch { margin:0 0 0 8px; }
 #mineEditSheet .minerow { font-size:14px; }
 #mineEditSheet .swatches { display:grid; grid-template-columns:repeat(5, auto); }
 #mineEditSheet .boxrow:has(.seg) { flex-wrap:wrap; }
