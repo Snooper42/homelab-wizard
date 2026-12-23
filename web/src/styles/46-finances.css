@@ -263,6 +263,8 @@ html:not(.kiosk) #finRoot .card .menuwrap { display:inline-block; }
 .fx-txmonths button:hover i, .fx-txmonths button[aria-pressed="true"] i { opacity:1; }
 .fx-txmonths button[aria-pressed="true"] { color:var(--text); font-weight:600; }
 .fx-txusual { padding-left:12px; display:grid; text-align:right; white-space:nowrap; }
+.fx-answer { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 8px; margin:12px 0 4px; }
+.fx-answer strong { font-size:20px; font-variant-numeric:tabular-nums; }
 
 /* Under a budget gone over: cover it from another. In line with its name. */
 .fx-rows > li.fx-cover { border-top:0; padding-top:0; margin-top:-4px; padding-left:44px; }

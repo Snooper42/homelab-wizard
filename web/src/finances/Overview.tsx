@@ -63,6 +63,7 @@ export interface OverviewProps {
   openGoals?: () => void;
   /** Opens Reports on the month before this one. */
   openLastMonth?: () => void;
+  openLastYear?: () => void;
   /** Shows Recurring's Subscriptions. */
   openSubscriptions?: () => void;
   /** Shows Recurring: a typical month, payment by payment; with a filter, on those payments (Bills, Cards…). */
@@ -117,7 +118,7 @@ function TopPeriod({ bar }: { bar: PeriodBarProps | null }) {
   return null;
 }
 
-export function Overview({ v, L, sel, pick, add, edit, setSince, keep, saveLedger, ledger, openWorth, openInvestments, openGoals, openLastMonth, openSubscriptions, openRecurring, openTransactions, openBudgets, openCalendar, openPay, openAccount, showIn, phone }: OverviewProps) {
+export function Overview({ v, L, sel, pick, add, edit, setSince, keep, saveLedger, ledger, openWorth, openInvestments, openGoals, openLastMonth, openLastYear, openSubscriptions, openRecurring, openTransactions, openBudgets, openCalendar, openPay, openAccount, showIn, phone }: OverviewProps) {
   // The period bar: by paycheck (now and the paychecks ahead, the plan's; before now, what happened, from the ledger)
   // or by month (before this one from the ledger, this one so far and then the plan, after it the plan).
   const [by, setByState] = useState<PeriodBy>(readBy);
@@ -166,7 +167,7 @@ export function Overview({ v, L, sel, pick, add, edit, setSince, keep, saveLedge
         { id: 'safe', part: 'today', title: 'Safe to spend', width: 'full', node: <SafeWidget v={v} L={L} /> },
         { id: 'missing', part: 'today', title: 'Recurring', width: 'full', node: <RecurringWidget v={v} L={L} ledger={ledger} saveLedger={saveLedger} keep={keep} edit={add && (() => add('transaction'))} /> },
         { id: 'chase', part: 'today', title: 'To chase', width: 'full', node: <ChaseWidget v={v} L={L} ledger={ledger} saveLedger={saveLedger} keep={keep} edit={edit} /> },
-        { id: 'monthreview', part: 'today', title: 'Last month in review', width: 'full', node: <MonthReviewWidget v={v} ledger={ledger} open={openLastMonth} /> },
+        { id: 'monthreview', part: 'today', title: 'Last month in review', width: 'full', node: <MonthReviewWidget v={v} ledger={ledger} open={openLastMonth} openYear={openLastYear} see={showIn && ((f) => showIn({ ...f, month: f.month || `year:${Number(v.today.slice(0, 4)) - 1}` }))} /> },
         { id: 'since', part: 'today', title: 'Since the balances', width: 'full', node: !!v.since?.length && <SinceWidget v={v} L={L} set={setSince} /> },
         { id: 'prices', part: 'today', title: 'New prices', width: 'full', node: <PricesWidget v={v} L={L} keep={keep} /> },
         { id: 'averages', part: 'today', title: "Bills' averages", width: 'full', node: <AveragesWidget v={v} L={L} keep={keep} /> },
@@ -193,7 +194,7 @@ export function Overview({ v, L, sel, pick, add, edit, setSince, keep, saveLedge
       ] as (Slot & { part: DashPart })[]).filter((c) => parts.shows(c.part))} />
         : <ArrangedBoard kind="fx-dash" slots={[
         { id: 'review', title: 'To review', width: 'full', node: ledger && saveLedger && <ReviewWidget v={v} L={L} ledger={ledger} save={saveLedger} keep={keep} few={3} all={openTransactions} /> },
-        { id: 'monthreview', title: 'Last month in review', width: 'full', node: <MonthReviewWidget v={v} ledger={ledger} open={openLastMonth} /> },
+        { id: 'monthreview', title: 'Last month in review', width: 'full', node: <MonthReviewWidget v={v} ledger={ledger} open={openLastMonth} openYear={openLastYear} see={showIn && ((f) => showIn({ ...f, month: f.month || `year:${Number(v.today.slice(0, 4)) - 1}` }))} /> },
         { id: 'since', title: 'Since the balances', width: 'full', node: !!v.since?.length && <SinceWidget v={v} L={L} set={setSince} /> },
         { id: 'missing', title: 'Recurring', width: 'full', node: <RecurringWidget v={v} L={L} ledger={ledger} saveLedger={saveLedger} keep={keep} edit={add && (() => add('transaction'))} /> },
         { id: 'chase', title: 'To chase', width: 'full', node: <ChaseWidget v={v} L={L} ledger={ledger} saveLedger={saveLedger} keep={keep} edit={edit} /> },

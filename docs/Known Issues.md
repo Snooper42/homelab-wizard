@@ -166,6 +166,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0244 | Which card to use, from the rewards typed in, not yet used at a till | Low | MERGED |
 | ISSUE-0245 | Carry on, one shelf of what you're partway through, not yet seen with the real Jellyfin and Audiobookshelf | Low | MERGED |
 | ISSUE-0246 | Ripped songs read now and then for silent damage, not yet run on the real music drive | Low | MERGED |
+| ISSUE-0247 | Transactions asked in plain words, and the year in review, not yet seen with the owner's own | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -674,6 +675,20 @@ To check, on the Mac, a day or two after the update:
 2. Library, **Needs you**: no songs listed, unless one changed.
 
 Receipt: `ISSUE-0246: songs read: ___, damaged listed: ___`
+
+## ISSUE-0247: Transactions asked in plain words, and the year in review, not yet seen with the owner's own
+
+**Transactions' search answers questions.** *eating out since June*, *biggest purchase this year*, *how often do I go to Costco*, *average groceries*: one figure over the list, which narrows to what was asked. It is worked out on the device, from words the app knows; nothing is sent anywhere. Plain words search as before.
+
+**The year in review** is on the Dashboard all January: money in, out, kept, where most went, the place visited most, the biggest purchase and the most expensive month. Reports has the same under *Highlights* for This year and Last year. Planned bills are left out of the places and the biggest purchase.
+
+To check, on the iPhone or the Mac:
+
+1. Finances, Transactions: type *eating out this month*. The figure matches Reports' *Eating out* for This month.
+2. Type a shop's name alone: the list as before, no figure over it.
+3. Reports, This year: *Highlights* has places you know.
+
+Receipt: `ISSUE-0247: matched Reports: yes/no, a question it got wrong: ___`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

@@ -55,6 +55,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Warned weeks before a disk fills:** the watchdog keeps each disk's free space once a day, and when one is filling fast enough to be full within two weeks, an alert says which, how fast, and about when, before a full disk can stop the apps or damage their databases.
 - **Gold Tier apps:** `homelab apps` marks the household's core apps (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, Seerr, Sonarr, Radarr, Prowlarr, AdGuard Home, Tailscale, Duplicati) as *gold* and every other as *experimental*, and `homelab apps --gold` lists only the core; `--json` gives each app's `tier`. Nothing is removed.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **Ask your money, in Finances:** type *groceries since June* or *biggest purchase this year* in Transactions and get the figure; the year in review is on the Dashboard in January (ISSUE-0247).
 - **Damaged songs are caught, in Library:** songs are read a few minutes a day, and one that changed on the drive by itself is said while a backup may still have the good one (ISSUE-0246).
 - **Carry on, in Library:** the films, shows, audiobooks and podcasts you're partway through on one shelf, each opening where you left it (ISSUE-0245).
 - **Best card for each purchase:** type what each card gives back once, and Finances says which to use (ISSUE-0244).

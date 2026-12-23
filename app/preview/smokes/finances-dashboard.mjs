@@ -3,6 +3,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { finances, insightLedger, ledgerMonths } from '../fixtures/finances.mjs';
+import { assertCleanLayout } from '../fixtures/layout.mjs';
 import { finCardPage, finTab } from '../fixtures/steps-finances.mjs';
 
 export const financesDashboardSmokes = [
@@ -46,6 +47,37 @@ export const financesDashboardSmokes = [
   } })),
   // The month just ended, in the first week of the next: its figures, a click from its report, and gone once hidden or
   // once the week is over.
+  // All January: the year just ended in place of December, and what stood out in it; each opens its transactions of that year.
+  ...[false, true].map((phone) => ({ name: `Finances: the year in review, in January${phone ? ', on a phone' : ''}`, screen: phone ? 'status' : 'finances', ...(phone && { phone: ['companion', 'finances'] }), mock: { finances: { ...finances, today: '2027-01-20' }, ledger: insightLedger }, run: async (page) => {
+    if (phone) { await page.setViewportSize({ width: 390, height: 844 }); await page.click('nav button[data-screen="finances"]', { timeout: 8000 }); }
+    if (!phone) await finTab(page, 'Dashboard', { timeout: 5000 });
+    const card = page.locator('.fx-yearreview');
+    await card.waitFor({ timeout: 5000 });
+    const text = (await card.innerText()).replace(/\s+/g, ' ');
+    if (!/2026 in review/.test(text) || !/Most spent at · \d+ times/.test(text) || !/Biggest purchase/.test(text) || !/Most expensive month/.test(text) || /December in review/.test(text)) throw new Error(`reads ${text}`);
+    await assertCleanLayout(page);
+    if (process.env.SMOKE_SHOTS) await card.screenshot({ path: join(process.env.SMOKE_SHOTS, `yearreview-${phone ? 'phone' : 'mac'}-${await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')}.png`) });
+    if (phone) return;
+    await card.locator('li:has-text("Most spent at") .rowopen').click();
+    await page.waitForSelector('.fx-transactions .fx-txchip:has-text("2026")', { timeout: 5000 });
+    if (!(await page.inputValue('.fx-txsearch'))) throw new Error('searched for nothing');
+  } })),
+  // Asked in words: one figure and what it is of, the list narrowed to it; plain words stay a plain search.
+  ...[['at 1280', 1280, {}], ['at 1024', 1024, {}], ['on a phone', 390, { screen: 'status', phone: ['companion', 'finances'] }]].map(([where, w, o]) => ({ name: `Finances: asked in plain words ${where}`, screen: 'finances', ...o, mock: { ledger: insightLedger }, run: async (page) => {
+    await page.setViewportSize({ width: w, height: w === 1024 ? 720 : 800 });
+    if (w === 390) { await page.click('nav button[data-screen="finances"]', { timeout: 8000 }); await page.click('.fx-insights li:has-text("Netflix") .rowopen', { timeout: 8000 }); } else await finTab(page, 'Transactions', { timeout: 5000 });
+    const says = async (q) => { await page.fill('.fx-txsearch', q); await page.waitForTimeout(80); return (await page.$('.fx-answer')) ? (await page.locator('.fx-answer').innerText()).replace(/\s+/g, ' ').trim() : ''; };
+    for (const [q, want] of [
+      ['netflix', /^$/],
+      ['How much did I spend at Netflix since August?', /^\$49\.97 at “netflix” since August 3 transactions/],
+      ['biggest charge last month', /^\$151\.00 last month T-Mobile|^\$[\d.]+ last month .+, Sep \d+$/],
+      ['how often do I go to Corner Bakery', /^\d+ times at “corner bakery” about every \d+ days · \$/],
+      ['groceries yesterday', /^None on Groceries yesterday$/],
+      ['average eating out', /^\$300\.00 a month on Eating out \$1,315\.00 in all$/],
+    ]) { const got = await says(q); if (!want.test(got)) throw new Error(`${q}: ${got}`); }
+    await assertCleanLayout(page);
+    if (process.env.SMOKE_SHOTS) await page.screenshot({ path: join(process.env.SMOKE_SHOTS, `asked-${w}-${await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')}.png`) });
+  } })),
   ...[false, true].map((phone) => ({ name: `Finances: last month in review, the first week of the next${phone ? ', on a phone' : ''}`, screen: 'finances', ...(phone && { phone: 'companion' }), mock: { finances: { ...finances, today: '2026-10-03' }, ledger: ledgerMonths }, run: async (page) => {
     if (!phone) await finTab(page, 'Dashboard', { timeout: 5000 });
     const card = page.locator('.fx-monthreview');

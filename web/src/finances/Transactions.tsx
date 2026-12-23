@@ -17,6 +17,8 @@ import { ThisMonthWidget } from './widgets/ThisMonth';
 import { balanceAfter, inHome, pastPeriods, rateOf, runsFrom } from './model';
 import { allPayments, dayLong, dayShort, type Lookup, money, moneyIn, monthName, owed, plural } from './money';
 import { tagsOf } from './reportData';
+import { understand } from './ask';
+import { AnswerLine } from './widgets/Answer';
 import { allRules } from './importData';
 import { showUndo } from '../status/UndoNote';
 import { ReviewWidget } from './widgets/Review';
@@ -307,18 +309,22 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
   const bare = barePick && bareCount > 0;
   // Those of them that say what they are, sorted in one go.
   const sorts = useMemo(() => (bareCount && saveLedger ? sortable(ledger, v.plan, v.categories || [], isBare) : new Map<string, string>()), [ledger, v.plan, v.categories, !saveLedger]);
-  const asked = q.trim().toLowerCase().replace(/([<>]=?)\s+/g, '$1').split(/\s+/).filter(Boolean).map((w) => ({ w, amount: amountAsked(w) }));
+  // Asked in words ("eating out since June"): the days and the category come out of them, the rest is searched for.
+  const said = understand(q, v.today, cats);
+  const asked = (said ? said.words : q).trim().toLowerCase().replace(/([<>]=?)\s+/g, '$1').split(/\s+/).filter(Boolean).map((w) => ({ w, amount: amountAsked(w) }));
   // Every filter but the month: what the bars by month are drawn from, so a month picked on them keeps the others.
   const anyMonth = all.filter((t) => (!account || t.account === account || t.to === account)
     && (!category || inCategory(t, category))
     && (!bare || isBare(t))
     && (!tag || !!t.tags?.includes(tag))
     && (!way || (way === 'move' ? !!t.to : !t.to && (way === 'in' ? t.amount > 0 : t.amount < 0)))
+    && (!said || ((!said.from || t.date >= said.from) && (!said.to || t.date <= said.to) && (!said.category || inCategory(t, said.category)) && (!said.way || (!t.to && (said.way === 'in' ? t.amount > 0 : t.amount < 0)))))
     && asked.every(({ w, amount }) => (amount ? amount(t.amount) : wordsOf(t, L).includes(w))));
   const shown = !month ? anyMonth : anyMonth.filter((t) => (span ? t.date >= span.start && t.date <= span.last : t.date.startsWith(month)));
   // What of it the category picked takes: a split one's own parts, so the totals are the category's.
-  const inPick = (x: string) => x === category || groupOf.get(x.toLowerCase())?.toLowerCase() === category.toLowerCase();
-  const partOf = (t: finance.Transaction) => { const h = home.get(t.id) || t; return category && h.splits?.length ? h.splits.reduce((n, x) => n + (inPick(x.category) ? x.amount : 0), 0) : h.amount; };
+  const onlyCat = category || said?.category || '';
+  const inPick = (x: string) => x === onlyCat || groupOf.get(x.toLowerCase())?.toLowerCase() === onlyCat.toLowerCase();
+  const partOf = (t: finance.Transaction) => { const h = home.get(t.id) || t; return onlyCat && h.splits?.length ? h.splits.reduce((n, x) => n + (inPick(x.category) ? x.amount : 0), 0) : h.amount; };
   const filtered = shown.length !== all.length;
   // Each filter in use, as a chip that takes it off (DEV-13); Clear takes them all off.
   const ways: Record<string, string> = { out: 'Money out', in: 'Money in', move: 'Between my accounts' };
@@ -454,7 +460,7 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
           </>}>
           {!!all.length && <div class="fx-txfilters" role="search" aria-label="Find transactions">
             <div class="fx-txfind">
-              <input type="search" class="fx-txsearch" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} placeholder="Search payee, category, amount, day" title="By amount too: &gt;100 or &lt;20" aria-label="Search transactions" />
+              <input type="search" class="fx-txsearch" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} placeholder="Search, or ask: groceries since June" title="By amount too: &gt;100 or &lt;20" aria-label="Search transactions" />
               <button type="button" class="small fx-txfilterbtn" aria-expanded={filters} aria-controls="fxTxFilters" onClick={() => setFilters(!filters)}>Filters</button>
               {!!bareCount && <button type="button" class="small fx-txbare" aria-pressed={bare} onClick={() => { setBare(!bare); setCategory(''); }}>Uncategorized <span class="fx-sub">{bareCount.toLocaleString('en-US')}</span></button>}
               {!!sorts.size && <button type="button" class="small fx-txsortall" disabled={busy} title="Give each its category" onClick={sortThem}>Sort {sorts.size.toLocaleString('en-US')}</button>}
@@ -499,6 +505,7 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
               <button type="button" class="linkbtn fx-txclear" onClick={() => { setQ(''); setAccount(''); setCategory(''); setMonthPick(''); setWay(''); setTag(''); setBare(false); }}>Clear</button>
             </div>}
           </div>}
+          {said && <AnswerLine a={said} txs={shown} amount={partOf} today={v.today} name={(t) => txTitle(t, L)} open={edit && ((id) => edit('transaction', id))} />}
           {picking && <div class="fx-txpick" role="group" aria-label="The selected transactions">
             <span class="fx-txpicked" role="status">{chosen.length ? `${plural(chosen.length, 'transaction')} selected` : 'None selected: click a row to select it'}</span>
             {chosen.length < shown.length
@@ -532,7 +539,7 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
             <select class="fx-txsortpick" aria-label="Sort" value={sortValue(sort)} onChange={(e) => setSort(sortOf((e.target as HTMLSelectElement).value))}>
               {sortChoices.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
             </select></p>}
-          {!picking && !!(q.trim() || category || tag) && <TxMonths txs={anyMonth} amt={partOf} today={v.today} picked={months.includes(month) ? month : ''} pick={setMonthPick} />}
+          {!picking && !!(q.trim() || category || tag) && <TxMonths txs={anyMonth} amt={partOf} today={v.today} bare={!!said} picked={months.includes(month) ? month : ''} pick={setMonthPick} />}
           {!!shown.length && <div class="fx-txhead" role="group" aria-label="Sort the transactions by">
             {columns.map(([by, label, up]) => {
               const on = sort.by === by;
@@ -560,7 +567,7 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
           {!all.length && <Empty>{edit ? 'No transactions yet: add what you spend with Add a transaction, as it happens or from the receipt.' : 'No transactions yet.'}</Empty>}
           {list.length > upTo && <p class="fx-txmore"><button type="button" class="small" onClick={() => setDrawn({ key: filterKey, n: upTo + txPage })}>Show {Math.min(txPage, list.length - upTo)} more</button>
             <span class="fx-sub">{upTo} of {list.length} shown, {sort.by === 'date' ? (sort.up ? 'oldest first' : 'newest first') : `by ${sort.by}`}</span></p>}
-          {!!all.length && !shown.length && <Empty>None match: try fewer words, or Show all.</Empty>}
+          {!!all.length && !shown.length && <Empty>{said ? 'Nothing for that' : 'None match: try fewer words, or Show all.'}</Empty>}
         </Widget>
       </div>
     </div>
@@ -569,7 +576,7 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
 
 /** What a search, a category or a tag came to in each of the last twelve months, as bars: a click picks that month, or
  *  lets it go. From its first month on; none until two of them have any. */
-function TxMonths({ txs, amt, today, picked, pick }: { txs: finance.Transaction[]; amt: (t: finance.Transaction) => number; today: string; picked: string; pick: (month: string) => void }) {
+function TxMonths({ txs, amt, today, bare, picked, pick }: { bare?: boolean; txs: finance.Transaction[]; amt: (t: finance.Transaction) => number; today: string; picked: string; pick: (month: string) => void }) {
   const now = today.slice(0, 7), y = +now.slice(0, 4), m = +now.slice(5);
   const sums = new Map<string, number>();
   for (const t of txs) if (!t.to && t.date <= today) sums.set(t.date.slice(0, 7), (sums.get(t.date.slice(0, 7)) || 0) + amt(t));
@@ -591,7 +598,7 @@ function TxMonths({ txs, amt, today, picked, pick }: { txs: finance.Transaction[
         return <button type="button" key={x.key} aria-pressed={picked === x.key} aria-label={says} title={says} onClick={() => pick(picked === x.key ? '' : x.key)}>
           <span class="fx-txmonthbar" aria-hidden="true"><i style={{ height: `${h}%` }} /></span><span aria-hidden="true">{monthName(x.key + '-01').slice(0, 3)}</span></button>;
       })}
-      {usual > 0.005 && <span class="fx-txusual"><strong><Amount value={usual} form="whole" /></strong><span class="fx-sub">a month</span></span>}
+      {!bare && usual > 0.005 && <span class="fx-txusual"><strong><Amount value={usual} form="whole" /></strong><span class="fx-sub">a month</span></span>}
     </div>
   );
 }
