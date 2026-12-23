@@ -110,6 +110,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0096 | A long trackpad swipe back not yet tried on the real Mac's trackpad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0098 | Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0099 | The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0121 | Watching a container that isn't the homelab's, not yet tried on the real ones | Low | MERGED |
 | ISSUE-0116 | Putting back AdGuard Home's settings, which never worked, not yet tried on the real Mac | Medium | MERGED |
 | ISSUE-0117 | A double-click along the top of the window, and the web page's sidebar on an iPad, not yet tried on the real ones | Low | MERGED |
 | ISSUE-0100 | TV's missing episodes, one row a show, not yet seen with the real Mac's Sonarr | Low | MERGED |
@@ -589,6 +590,12 @@ The inbox took each folder directly in downloads for one download, the apps' own
 Found Dec 22 by making each command that stops something fail midway. `homelab adguard restore --apply` ran `docker run … stop <container>` in place of `docker stop <container>`, so it always failed before changing anything; its test looked for *stop* anywhere in the call. It now goes through `WhileStopped` (`internal/docker/exec.go`), which starts AdGuard Home again whatever happens (`internal/cli/domaincmd/dnsguard.go`, `TestAdguardRestoreThatFailsStartsItAgain`).
 
 **Verify on the Mac (MERGED; the steps come once a release has it):** `./homelab adguard restore`. If it lists a change, run `./homelab adguard restore --apply`: the house loses names for a few seconds, then *AdGuard Home has its settings from … again*. `./homelab adguard check` then answers.
+
+## ISSUE-0121: Watching a container that isn't the homelab's, not yet tried on the real ones
+
+Home names the containers that aren't the homelab's, and **Watch** has the watchdog check one (`internal/outside/others.go`). Proven against a fake `docker` (`TestWatchAnotherContainer`), not on a Mac's own containers.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** on Home press *2 other containers ›*, then **Watch** on each: the link goes and Your own apps says *2 running*. `./homelab outside` lists both, passing. Stop one in OrbStack: within half an hour Home says *<name> stopped* and an alert comes. Start it again: the warning goes.
 
 ## ISSUE-0117: A double-click along the top of the window, and the web page's sidebar on an iPad, not yet tried on the real ones
 

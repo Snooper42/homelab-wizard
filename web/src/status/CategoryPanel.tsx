@@ -4,10 +4,13 @@ import { Card } from '../parts/Card';
 import { Icon } from '../Icon';
 import { attention, fixAction, troubleLine } from './Tiles';
 import { dismiss } from './dismissed';
+import { capital, imageApp, othersLine, othersWrong } from './Others';
 
 export interface PanelRow { id: string; label: string; apps: api.AppStatus[]; stopped: string[];
   /** What its line says in place of its apps' names while none stopped (Media automation's, arr item 8). */
-  summary?: string }
+  summary?: string;
+  /** The other containers it watches (Your own apps): counted, and said when one stopped. No Fix: it only looks. */
+  others?: outside.Other[] }
 
 /** still: a wall screen's, where nothing is pressed: each row is its words, no button (its buttons are never shown). */
 export function CategoryPanel({ rows, icons, open, fix, still }: PanelProps) {
@@ -17,21 +20,23 @@ export function CategoryPanel({ rows, icons, open, fix, still }: PanelProps) {
     <Card kind="ovpanel" id="statusPanelCard">
       <ul class="ovrows">
         {rows.map((r) => {
-          const running = r.apps.filter((a) => a.state === 'running').length;
-          const names = r.apps.map((a) => a.name);
+          const others = r.others || [], wrong = othersWrong(others), total = r.apps.length + others.length;
+          const running = r.apps.filter((a) => a.state === 'running').length + others.length - wrong.length;
+          const names = [...r.apps, ...others].map((a) => a.name);
           // What needs a look, in the Apps card's words (a running app that doesn't answer never stopped), and only that:
           // "Mealie stopped +1" counted an app that was fine, and read as two stopped. None: the row is its name otherwise
           // (the owner, Dec 1: "way less words"), and every app's is on hover.
-          const line = r.stopped.length ? troubleLine(r.apps.filter((a) => r.stopped.includes(a.name))) : '';
-          const warn = r.stopped.length > 0;
+          const line = [r.stopped.length ? troubleLine(r.apps.filter((a) => r.stopped.includes(a.name))) : '', othersLine(wrong)].filter(Boolean).join(' · ');
+          const warn = r.stopped.length + wrong.length > 0;
           // Those Fix repairs, said on their row: an amber pill beside the running count, so "Fix 3 apps" up top
           // matches what the rows show, with × to close it until something new goes wrong (the owner, Dec 1). The ×
           // and the chevron sit beside the row's button, never in it: a button can't hold another.
           const fix = r.apps.filter(attention);
           const inside = <>
-            <span class="ovlogos" aria-hidden="true">{r.apps.slice(0, 3).map((a) => <AppMark key={a.id} id={a.id} name={a.name} icon={icons?.[a.id] || ''} small />)}</span>
+            <span class="ovlogos" aria-hidden="true">{r.apps.slice(0, 3).map((a) => <AppMark key={a.id} id={a.id} name={a.name} icon={icons?.[a.id] || ''} small />)}
+              {others.slice(0, Math.max(0, 3 - r.apps.length)).map((o) => <AppMark key={'other:' + o.name} id={imageApp(o.image)} name={capital(o.name)} icon="" small />)}</span>
             <span class="ovname"><strong>{r.label}</strong>{line && <span class="muted">{line}</span>}</span>
-            <span class={'pill ' + (warn ? 'warn' : 'ok')}>{!warn && <Icon name="check" />}<span>{running < r.apps.length && warn ? `${running} of ${r.apps.length}` : running}<span class="pillword"> running</span></span></span>
+            <span class={'pill ' + (warn ? 'warn' : 'ok')}>{!warn && <Icon name="check" />}<span>{running < total && warn ? `${running} of ${total}` : running}<span class="pillword"> running</span></span></span>
           </>;
           return (
             <li key={r.id} class="ovli">

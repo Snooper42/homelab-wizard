@@ -65,6 +65,7 @@ What a phone may do also depends on how it was paired, on every phone (the phone
 | **Check now** (the small reload icon beside Find an app on Home): the watchdog's checks at once, a fixed warning gone | yes | yes (allowed changes) | yes (allowed changes): **Check Now** on Status's Watchdog card | yes, as the iPhone | `CheckNow` |
 | Protection (what CrowdSec stopped today) | yes | yes | yes | yes | `Protection` |
 | Savings, and what the apps have saved month by month | yes | yes | yes | yes | `SavingsHistory` |
+| Home › Your own apps › Other containers: what runs here that isn't the homelab's, and **Watch**, an alert when one stops | yes | yes (allowed changes) | no: it alerts as the others do | no, as the iPhone | `Status`, `WatchContainer` |
 | Home › Subscriptions › Free software: paid programs a free one replaces, ticked when used, each with its source | yes | yes | coming: the iPhone's Subscriptions (clearout 2d) | as the iPhone | `FreeSoftware`, `SetFreeSoftware` |
 | Home › Subscriptions: each paid service once, its price a month and a year, the apps that replace it | yes | yes | coming: the iPhone's Subscriptions (clearout 2d) | as the iPhone | `SavingsRows`, `SubscriptionLogos` |
 | Home › Analytics: the processor, memory and drives, the apps' use over a day, a week or a month | yes | yes | coming: the iPhone's Analytics (clearout 2c) reads the `usage` card now, the history next | as the iPhone | `StatusBoard`, `UsageHistory` |

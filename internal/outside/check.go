@@ -56,6 +56,31 @@ func failed(name, why string) health.Result {
 	return health.Result{Name: name, Err: errors.New(why)}
 }
 
+// wrong is what is wrong with a container, "" when it runs and isn't
+// unhealthy. Never its own words: an alert carries this.
+func wrong(c docker.Container) string {
+	switch {
+	case c.State == "restarting":
+		return "keeps restarting"
+	case !c.Running && c.OOMKilled:
+		return "stopped: it ran out of memory"
+	case !c.Running && c.ExitCode != 0:
+		return fmt.Sprintf("stopped (exit code %d)", c.ExitCode)
+	case !c.Running:
+		return "stopped"
+	case c.Health == "unhealthy":
+		return "running but unhealthy"
+	}
+	return ""
+}
+
+func result(name, wrong string) health.Result {
+	if wrong != "" {
+		return failed(name, wrong)
+	}
+	return passed(name)
+}
+
 // containers: each of the project's containers runs and isn't unhealthy,
 // except those kept stopped on purpose; each listed service has one.
 func (s Stack) containers(all []docker.Container) []health.Result {
@@ -71,21 +96,8 @@ func (s Stack) containers(all []docker.Container) []health.Result {
 		switch {
 		case slices.Contains(s.Stopped, svc) && !c.Running:
 			// Stopped on purpose: nothing to say.
-		case !c.Running:
-			why := "stopped"
-			if c.ExitCode != 0 {
-				why = fmt.Sprintf("stopped (exit code %d)", c.ExitCode)
-			}
-			if c.OOMKilled {
-				why = "stopped: it ran out of memory"
-			}
-			out = append(out, failed(n, why))
-		case c.State == "restarting":
-			out = append(out, failed(n, "keeps restarting"))
-		case c.Health == "unhealthy":
-			out = append(out, failed(n, "running but unhealthy"))
 		default:
-			out = append(out, passed(n))
+			out = append(out, result(n, wrong(c)))
 		}
 	}
 	for _, svc := range s.Services {

@@ -605,6 +605,12 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       if (apply && action === 'fix') M.fixPlan = M.fixPlanAfter || { runtime: true, items: [] };
       if (apply && action === 'remove') M.status = { ...M.status, apps: M.status.apps.map((a) => (a.id === target ? { ...a, state: 'missing', health: undefined, since: undefined } : a)) };
     },
+    async WatchContainer(name, on) {
+      (M.watchSet ||= []).push([name, on]);
+      await later(null);
+      if (M.watchError) throw new Error(M.watchError);
+      M.status = { ...M.status, others: (M.status.others || []).map((o) => (o.name === name ? { ...o, watched: on || undefined } : o)).filter((o) => o.watched || o.state !== 'gone') };
+    },
     // settingDelay: a slow change (ms); settingError: it fails with it.
     async SetAppSetting(id, setting, on) {
       (M.settingsSet ||= []).push([id, setting, on]);

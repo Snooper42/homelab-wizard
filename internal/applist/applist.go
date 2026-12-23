@@ -40,6 +40,10 @@ var (
 	// away off|on <app>, an app's page › Reach it away from home). A public
 	// app installed new starts on it. It was never a .env key.
 	HomeOnly = List{File: "home-only.json"}
+	// Watched are the containers that aren't the homelab's which the
+	// watchdog checks and alerts about, by their names (homelab outside
+	// watch|unwatch <container>, Home › Your own apps). Never a .env key.
+	Watched = List{File: "watched.json"}
 
 	Moved = []List{AlertsOff, Pinned}
 )

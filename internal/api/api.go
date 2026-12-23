@@ -13,6 +13,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/compose"
 	"github.com/Snooper42/homelab-wizard/internal/custom"
 	"github.com/Snooper42/homelab-wizard/internal/install"
+	"github.com/Snooper42/homelab-wizard/internal/outside"
 	"github.com/Snooper42/homelab-wizard/internal/ports"
 	"github.com/Snooper42/homelab-wizard/internal/savings"
 	"github.com/Snooper42/homelab-wizard/internal/stacks"
@@ -275,6 +276,9 @@ type Status struct {
 	Missing int `json:"missing"`
 	// Unmatched counts running containers that are not catalog apps.
 	Unmatched int `json:"unmatched"`
+	// Others are the containers that aren't the homelab's: those running,
+	// and the ones it watches, whatever became of them. Never a member's.
+	Others []outside.Other `json:"others,omitempty"`
 	// Savings is what the running apps replace in subscriptions a year,
 	// from docs/Savings.md.
 	Savings float64 `json:"savings"`

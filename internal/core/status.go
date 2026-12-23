@@ -11,6 +11,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/engine"
+	"github.com/Snooper42/homelab-wizard/internal/outside"
 	"github.com/Snooper42/homelab-wizard/internal/releases"
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
 )
@@ -112,4 +113,18 @@ func ReleaseNotes(ctx context.Context, root, id string) (releases.Preview, error
 		return releases.Preview{}, fmt.Errorf("%s is not running", a.Name())
 	}
 	return releases.For(ctx, releases.CachePath(root), id, a.Meta.Releases, m.Container.Image, m.Container.Labels)
+}
+
+// Watch has the watchdog check a container that isn't the homelab's, by
+// name, or stop checking it (Home › Your own apps, homelab outside watch).
+func Watch(ctx context.Context, root, name string, on bool) error {
+	c, err := Catalog(root)
+	if err != nil {
+		return err
+	}
+	_, containers, err := Containers(ctx)
+	if err != nil {
+		return err
+	}
+	return outside.Watch(root, name, on, outside.Others(root, detect.Analyze(c, containers).Unmatched, containers))
 }

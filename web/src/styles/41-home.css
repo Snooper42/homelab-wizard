@@ -24,3 +24,5 @@
   /* Nothing runs: that first, not under what is left to set up. */
   html.companion #status:has(#statusNote .notice) #setupOnStatus { display:none; }
 }
+/* A row with both a dot and a count (Your own apps) keeps its whole name. */
+nav .sidemenulist .sidedot + .total { margin-left:-2px; }
