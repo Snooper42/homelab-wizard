@@ -293,6 +293,47 @@ export const financesTransactionsSmokes = [
     await page.fill('#finSheet label:has-text("Paid to") input', 'Chipotle');
     if ((await kept()) !== 'Travel') throw new Error('the one picked was argued with');
   } })),
+  // The category's list is whole wherever its tag is: a form cuts off what hangs over its edge (the owner's iPad, Dec 23).
+  ...[['an iPad', 1180, 820], ['a small window', 1024, 720], ['a phone', 390, 844]].map(([w, width, height]) => ({ name: `Finances: a new transaction's category list is whole, on ${w}`, screen: 'finances', ...(width < 400 ? { phone: ['companion', 'finances'] } : {}), run: async (page) => {
+    await page.setViewportSize({ width, height });
+    await finTab(page, 'Transactions');
+    await page.click('#finances button:text-is("Add a transaction"):visible, #finances button[aria-label="Add a transaction"]:visible', { timeout: 5000 });
+    await page.fill('#finSheet label:has-text("Paid to") input', 'Holy Smokes');
+    await page.click('#finSheet .fx-cattagbtn', { timeout: 5000 });
+    await page.waitForSelector('.fx-catmenu .fx-catsearch:focus', { timeout: 5000 });
+    const bad = await page.evaluate(() => {
+      const m = document.querySelector('.fx-catmenu'), r = m.getBoundingClientRect(), t = document.querySelector('#finSheet .fx-cattagbtn').getBoundingClientRect();
+      const seen = (x, y) => m.contains(document.elementFromPoint(x, y));
+      const out = [[r.left + 6, r.top + 6], [r.right - 6, r.top + 6], [r.left + 6, r.bottom - 6], [r.right - 6, r.bottom - 6]].filter(([x, y]) => !seen(x, y)).map((p) => `cut off at ${p.map(Math.round)}`);
+      if (m.querySelector('.fx-catopts').scrollTop) out.push('with none picked, it does not start at its top');
+      if (Math.abs(r.left - t.left) > 2) out.push(`it starts at ${Math.round(r.left)}, its tag at ${Math.round(t.left)}`);
+      return out;
+    });
+    if (bad.length) throw new Error(bad.join('; '));
+    // The focus on the list itself, as touch leaves it: a key typed goes to its search.
+    await page.evaluate(() => document.querySelector('.fx-catmenu').focus());
+    await page.keyboard.type('gas');
+    if (await page.inputValue('.fx-catsearch') !== 'gas' || await page.locator('.fx-catopt').first().textContent() !== 'Gas') throw new Error('typing did not search the list');
+    await page.keyboard.press('Escape');
+    if (await page.locator('.fx-catmenu').count() || await page.locator('#finSheet').isHidden()) throw new Error('Esc closes the list, and only the list');
+    // A split's: the same, styled as the fields beside it, and by touch no keyboard opens over the list.
+    await page.click('#finSheet button:text-is("More details")');
+    await page.click('#finSheet button:has-text("Split")');
+    const last = page.locator('#finSheet .dedrow [role=combobox]').last();
+    await last.pressSequentially('g');
+    const part = await last.evaluate((f) => {
+      const l = f.parentElement.querySelector('.fx-suggestions'), r = l.getBoundingClientRect(), out = [];
+      for (const [x, y] of [[r.left + 6, r.top + 8], [r.right - 6, r.bottom - 8]]) if (!l.contains(document.elementFromPoint(x, y))) out.push(`a part's list is cut off at ${Math.round(x)},${Math.round(y)}`);
+      const b = f.getBoundingClientRect();
+      if (r.top < b.bottom && r.bottom > b.top) out.push('it covers what is typed');
+      const note = f.closest('.dedrow').querySelector('input[aria-label$="note"]');
+      for (const k of ['borderTopWidth', 'borderRadius', 'backgroundColor']) if (getComputedStyle(f)[k] !== getComputedStyle(note)[k]) out.push(`a part's category has another ${k} than its note`);
+      return out;
+    });
+    if (part.length) throw new Error(part.join('; '));
+    await page.click('#finSheet .fx-suggestions li:text-is("Gas")');
+    if (await last.inputValue() !== 'Gas' || await page.locator('.fx-suggestions').count()) throw new Error('the one picked is not in, or the list stayed');
+  } })),
   // The ones in already: Sort takes those that say what they are, and Undo puts them back; a bank's, just in, sort themselves.
   { name: 'Finances: Sort files the uncategorized ones, with Undo, and a bank’s file themselves', screen: 'finances', mock: { ledger: { rev: 'r1', transactions: [
     { id: 'a', date: '2026-10-28', account: 'chk', amount: -11, payee: 'Chipotle' }, { id: 'b', date: '2026-10-28', account: 'chk', amount: -40, payee: 'Shell' }, { id: 'c', date: '2026-10-27', account: 'chk', amount: -5, payee: 'Sam' },

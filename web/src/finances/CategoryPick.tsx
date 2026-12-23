@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { putInside } from '../parts/place';
+import { toFront } from '../parts/topLayer';
 import { hue } from './ui/Legend';
 import { categoryHue } from './hues';
 
@@ -31,7 +32,10 @@ export function CategoryPick({ category, options, categories, label, always, dis
   const close = (refocus?: boolean) => { setOpen(false); setQ(''); setRule(false); if (refocus) btn.current?.focus(); };
   const place = () => {
     const m = box.current, b = btn.current?.getBoundingClientRect();
-    if (m && b) putInside(m, b.right - m.getBoundingClientRect().width, b.bottom + 6, b.top - 6);
+    if (!m || !b) return;
+    // From the tag's own left edge; where there's no room that way (a list's right side), ending at its right.
+    const w = m.getBoundingClientRect().width;
+    putInside(m, b.left + w <= innerWidth - 8 ? b.left : b.right - w, b.bottom + 6, b.top - 6);
   };
   useEffect(() => {
     if (!open) return;
@@ -50,11 +54,13 @@ export function CategoryPick({ category, options, categories, label, always, dis
   useLayoutEffect(() => {
     const m = box.current;
     if (!open || !m) return;
+    toFront(m); // out of the form it is in, which cuts off what hangs over its edge
     place();
-    // The category now in view, at the list's middle.
+    // The category now in view, at the list's middle; none yet, the list from its start.
     const list = m.querySelector<HTMLElement>('.fx-catopts'), on = m.querySelector<HTMLElement>('.fx-catopt.on');
-    if (list && on) list.scrollTop = on.offsetTop - list.offsetTop - (list.clientHeight - on.offsetHeight) / 2;
-    m.querySelector<HTMLInputElement>('input[type=search]')?.focus();
+    if (list && on && category) list.scrollTop = on.offsetTop - list.offsetTop - (list.clientHeight - on.offsetHeight) / 2;
+    // By touch the list is what's wanted: its search would open the keyboard over it.
+    (matchMedia('(pointer: coarse)').matches ? m : m.querySelector<HTMLInputElement>('input[type=search]'))?.focus({ preventScroll: true });
   }, [open]);
   const words = q.trim().toLowerCase();
   const shown = [...options.filter((c) => !words || c.toLowerCase().includes(words)), ...(!words || 'no category'.includes(words) ? [''] : [])];
@@ -68,9 +74,12 @@ export function CategoryPick({ category, options, categories, label, always, dis
         {!!category && !!n && <span class="fx-cattagdot" aria-hidden="true" />}{category || 'Pick a category'}<span class="drop" aria-hidden="true">▾</span>
       </button>
       {open && (
-        <div ref={box} id={id} class="menu fx-catmenu" role="group" aria-label={label}
+        <div ref={box} id={id} class="menu fx-catmenu" tabIndex={-1} role="group" aria-label={label}
           onKeyDown={(e) => {
             if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); return; }
+            // An iPad's own keyboard: what is typed goes to the search, whatever in the list has the focus.
+            const find = box.current?.querySelector<HTMLInputElement>('input[type=search]');
+            if (e.key.length === 1 && e.key !== ' ' && !e.metaKey && !e.ctrlKey && !e.altKey && e.target !== find) { find?.focus({ preventScroll: true }); return; }
             if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
             const m = opts(), at = m.indexOf(document.activeElement as HTMLButtonElement);
             if (!m.length) return;
