@@ -46,10 +46,10 @@ func (h *Cmd) isApp(name string) bool {
 	return ok && a.ID == name
 }
 
-// DownPriority is the down alert's priority: the vault unreachable is
-// serious, so it sounds in the quiet hours too; anything else is high.
+// DownPriority is the down alert's priority: the vault unreachable, by
+// itself or with every app, is serious, so it sounds in the quiet hours too; anything else is high.
 func DownPriority(failed []health.Result) int {
-	if slices.ContainsFunc(failed, func(r health.Result) bool { return r.Name == "vaultwarden" }) {
+	if slices.ContainsFunc(failed, func(r health.Result) bool { return r.Name == "vaultwarden" || r.Name == engineCheck }) {
 		return notify.Serious
 	}
 	return 4
@@ -185,14 +185,21 @@ func (h *Cmd) Watchdog(ctx context.Context, args []string) error {
 	}
 	defer release()
 	w := &watchRun{h: h, scheduled: !*onDemand, env: h.EnvMap(), engineUp: true}
-	if w.client, err = h.Docker(ctx); err != nil {
-		w.engineUp = false
-		w.results = append(w.results, health.Result{Name: "docker engine", Err: fmt.Errorf("%s is not running", h.Host.Runtime)})
+	if w.client, err = h.Docker(ctx); err == nil {
+		// Its info answers and its containers don't: no better than stopped.
+		_, err = docker.Answer(ctx, docker.AnswerWait, w.client.Containers)
 	}
-	if w.engineUp {
-		if err := w.engineChecks(ctx); err != nil {
-			return err
-		}
+	if err == nil {
+		err = w.engineChecks(ctx)
+	}
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	if err != nil {
+		w.engineUp = false
+		w.results = append(w.results, health.Result{Name: engineCheck, Err: errors.New(engineDown(h.Host.Runtime, err))})
+	} else {
+		w.results = append(w.results, health.Result{Name: engineCheck, Status: 200})
 	}
 	w.disks(ctx)
 	// Home-only apps checked to be home only, as the internet sees their
@@ -220,6 +227,17 @@ func (h *Cmd) Watchdog(ctx context.Context, args []string) error {
 		h.UI.Printf("\n  %s\n", h.UI.Green(fmt.Sprintf("All %d checks passed.", len(w.results))))
 	}
 	return nil
+}
+
+// engineCheck is the check that the container engine runs and answers.
+const engineCheck = "docker engine"
+
+// engineDown says what a stopped engine, or one that doesn't answer, means.
+func engineDown(runtime string, err error) string {
+	if errors.Is(err, docker.ErrFrozen) {
+		return runtime + " doesn't answer, so no app works: quit it and open it again"
+	}
+	return runtime + " is not running, so no app works: open it"
 }
 
 // watchRun is one watchdog run: each method is a stage, in the order they
@@ -501,6 +519,10 @@ func (w *watchRun) alertChanges(ctx context.Context) {
 			h.UI.Info("sent %d alert(s) ntfy couldn't take before", n)
 		}
 	}
+	// Everything the homelab runs stopped by homelab quit is no news.
+	if !w.engineUp && h.Quitted() {
+		return
+	}
 	failed, recovered := w.failed, w.recovered
 	// Apps whose alerts are off (homelab notify off) are still checked,
 	// and shown, but not alerted about.
@@ -528,7 +550,9 @@ func (w *watchRun) alertChanges(ctx context.Context) {
 			}
 		}
 	}
-	if len(failed) > 0 && w.engineUp {
+	// With the engine down ntfy is too: the alert shows on this machine and
+	// goes to the web page's devices, and to ntfy once it answers.
+	if len(failed) > 0 {
 		var lines []string
 		for _, r := range failed {
 			lines = append(lines, core.DownLine(r))
@@ -545,7 +569,7 @@ func (w *watchRun) alertChanges(ctx context.Context) {
 	if w.engineUp {
 		h.ClearAlerts(w.results, now)
 	}
-	if len(recovered) > 0 && w.engineUp {
+	if len(recovered) > 0 {
 		h.Alert(ctx, "tunnel-watchdog", notify.Message{Title: "Homelab: recovered", Body: strings.Join(recovered, ", ") + " answering again", Tags: []string{"white_check_mark"}})
 	}
 }

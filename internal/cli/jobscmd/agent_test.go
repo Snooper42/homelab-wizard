@@ -296,3 +296,21 @@ func TestAgentStops(t *testing.T) {
 	stop()
 	wantCalls(t, "stopped", ran(), "serve")
 }
+
+// A watchdog held for good is stopped, so the night's jobs still run after it.
+func TestAgentStopsAWatchdogThatHangs(t *testing.T) {
+	a, ran := newAgent(t)
+	saved := watchdogLimit
+	watchdogLimit = 2 * time.Second
+	t.Cleanup(func() { watchdogLimit = saved })
+	t.Setenv(agentCalls+"_SLOW", "watchdog")
+	start := time.Now()
+	a.watch(start)
+	if took := time.Since(start); took > 30*time.Second {
+		t.Errorf("the agent waited %s for it", took)
+	}
+	wantCalls(t, "held", ran(), "watchdog_--quiet")
+	if a.ctx.Err() != nil {
+		t.Error("the agent ended with it")
+	}
+}

@@ -59,7 +59,7 @@ These monitors check that each app answers on the Docker network. They do not pr
 
 `./homelab watchdog` runs every 15 minutes (a part of the background agent; [Automation](<Automation.md#scheduled-jobs>)) and checks:
 
-- that the container runtime (OrbStack on a Mac) is running;
+- that the container runtime (OrbStack on a Mac) is running and answers. One that is open but gives no answer within a minute counts as down, so nothing waits on it. Down on two runs in a row, it alerts as a serious one, unless `homelab quit` stopped it;
 - every app the homelab runs: a container that is unhealthy or keeps restarting (Docker counts one waiting to be restarted as running, so this is checked apart), a baseline app that is not running, and, for apps without a health check, whether the web page answers on this Mac. Optional apps that are stopped and the tunnel before it has a token are left alone;
 - *with a domain*, every public hostname, resolved through public DNS (Cloudflare 1.1.1.1), so the request takes the same path as a visitor's;
 - each running app's newest database dump, which fails when it is over 26 hours old (backups that quietly stopped);
@@ -89,7 +89,7 @@ The nightly backup also sends Finances' reminders to the same topic, each on its
 
 ### External heartbeat
 
-When OrbStack (or the whole Mac) is down, ntfy is down too, so it cannot say so. With `HEARTBEAT_URL` set, every watchdog run also pings an outside monitor: the URL when all checks pass, `<URL>/fail` with the failures otherwise. Create a free check at healthchecks.io with a 15-minute period and a 15-minute grace, give it your phone's or email alerts, and put its ping URL in `HEARTBEAT_URL` (the app's Settings screen, or `.env`). If the pings stop, because the Mac is off, asleep, or offline, or launchd stopped running the watchdog, healthchecks.io alerts you.
+When OrbStack is down, ntfy is down too: the alert shows on this Mac's screen and goes to the web page's devices with notifications on, and to ntfy once it is back. When the whole Mac is down, nothing on it can say so. With `HEARTBEAT_URL` set, every watchdog run also pings an outside monitor: the URL when all checks pass, `<URL>/fail` with the failures otherwise. Create a free check at healthchecks.io with a 15-minute period and a 15-minute grace, give it your phone's or email alerts, and put its ping URL in `HEARTBEAT_URL` (the app's Settings screen, or `.env`). If the pings stop, because the Mac is off, asleep, or offline, or launchd stopped running the watchdog, healthchecks.io alerts you.
 
 ### Containers run outside the homelab
 

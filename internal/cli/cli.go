@@ -132,8 +132,8 @@ func (h *Homelab) Docker(ctx context.Context) (*docker.Client, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%w (%s)", err, h.Host.InstallRuntime)
 	}
-	if _, err := c.Info(ctx); err != nil {
-		return nil, fmt.Errorf("%s, then retry.\n    %v", h.Host.Unreachable(err), err)
+	if _, err := docker.Answer(ctx, docker.AnswerWait, c.Info); err != nil {
+		return nil, fmt.Errorf("%s, then retry.\n    %w", h.Host.Unreachable(err), err)
 	}
 	// Run from the app (which reads the steps as JSON): Compose's progress
 	// as JSON too, for the app's row per app. In a terminal, the same rows,

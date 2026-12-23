@@ -99,6 +99,11 @@ func Env(root string) map[string]string {
 	return env.Map()
 }
 
+// answerWait is how long the engine has to list the containers for a screen:
+// under the 20 seconds the window waits for the agent's reading, so what it
+// hears is that the engine doesn't answer, not that the agent didn't.
+var answerWait = 15 * time.Second
+
 // Containers lists the containers, with a hint when the runtime is not up.
 func Containers(ctx context.Context) (*docker.Client, []docker.Container, error) {
 	p := host.Current()
@@ -106,7 +111,7 @@ func Containers(ctx context.Context) (*docker.Client, []docker.Container, error)
 	if err != nil {
 		return nil, nil, fmt.Errorf("%w: %s", err, p.InstallRuntime)
 	}
-	containers, err := client.Containers(ctx)
+	containers, err := docker.Answer(ctx, answerWait, client.Containers)
 	if err != nil {
 		return nil, nil, docker.Explained{Msg: p.Unreachable(err), Err: err}
 	}

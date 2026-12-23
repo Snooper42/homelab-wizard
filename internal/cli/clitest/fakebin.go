@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -132,6 +133,10 @@ func FakeDockerMain(d string, args []string) int {
 			fmt.Fprintln(os.Stderr, "docker: error pulling image configuration: download failed after attempts=1: "+busy)
 			return 125
 		}
+	}
+	// A file named frozen: open, and never answering the commands in it.
+	if data, err := os.ReadFile(filepath.Join(d, "frozen")); err == nil && slices.Contains(strings.Fields(string(data)), arg(0)) {
+		time.Sleep(time.Minute)
 	}
 	switch arg(0) {
 	case "info":
