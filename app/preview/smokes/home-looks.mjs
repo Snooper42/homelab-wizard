@@ -289,7 +289,7 @@ export const homeLooksSmokes = [
   { name: 'The web page has the computer\'s: an app\'s page, Update apps, the recovery kit', screen: 'app:vikunja', phone: ['companion', 'can-change'], run: async (page) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.waitForSelector('#app.active', { timeout: 5000 });
-    for (const [what, sel] of [['Open on a phone', '#app button.openphone'], ['the sign-in ⚙', '#app button.gear'], ['Remove', '#app .remove button']]) {
+    for (const [what, sel] of [['Open on a phone', '#app button.openphone'], ['the sign-in ⚙', '#app button.gear'], ['Remove', '#appMore button.danger']]) {
       if (!(await page.isVisible(sel))) throw new Error(`no ${what} on an app's page`);
     }
     await page.click('#app button.openphone');
@@ -308,7 +308,7 @@ export const homeLooksSmokes = [
   { name: 'The web page on a device that only looks: no Update apps, no Remove', screen: 'app:vikunja', phone: ['companion'], run: async (page) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.waitForSelector('#app.active', { timeout: 5000 });
-    if (await page.isVisible('#app .remove button')) throw new Error('Remove shows on a device that only looks');
+    if (await page.isVisible('#appMore button.danger')) throw new Error('Remove shows on a device that only looks');
     await page.click('nav button[data-screen=status]');
     await page.waitForSelector('#status.active', { timeout: 5000 });
     if (await page.isVisible('#updateAll')) throw new Error('Update apps shows on a device that only looks');

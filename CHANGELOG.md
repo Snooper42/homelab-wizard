@@ -204,6 +204,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 <!-- Lane A (the system side): add a line just below this one. -->
 - **Connect apps, easier to read:** an app opens to tidy rows, what's set on the left and its value, or a tick, on the right, with one arrow that turns.
 - **Subscriptions:** picking a shorter list no longer moves the page, and *Saved* has its categories in it instead of an empty half.
+- **Fix it, Update apps and an app's page, calmer:** both pop-ups look like Connect apps, their title and buttons staying put while the rows scroll. An app's page gives its version in a word (*Latest*), with the image on hover, **Add…** sits beside *Who uses it* and opens People itself, and Remove is with the other buttons. Analytics' chart gives each time once.
 - **Settings, page by page:** each page starts with its name, a saved password shows as dots with **Copy**, the settings most people never touch are behind *Advanced settings*, and switches, pop-ups and buttons end on one line.
 - **Home, calmer:** the three cards stay one line each when an app stops, with **Start** right there; when and why it stopped is on hover and on its page. Click anywhere on a card to open it: All apps, Backups, or Storage in Settings. Categories are a quiet count, and only trouble is in colour.
 - **Backups says what was skipped once:** *Each app* starts with the skipped ones, each with **Start** when that's all it needs, then the ones waiting for a drive, then the rest. The separate Skipped card is gone.

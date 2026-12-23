@@ -760,7 +760,7 @@ export const homeAddSmokes = [
         const address = [...document.querySelectorAll('#app .tile .value')].find((v) => v.textContent.includes('household-projects'));
         if (!address) out.push('no address shown');
         else if (address.scrollWidth > address.clientWidth + 1 || getComputedStyle(address).textOverflow === 'ellipsis') out.push('the address is cut short');
-        for (const e of document.querySelectorAll('#app h1, #app .remove button')) if (e.getBoundingClientRect().right > screen.right + 1) out.push(`${e.textContent.trim().slice(0, 30)} sticks out`);
+        for (const e of document.querySelectorAll('#app h1, #appMore button.danger')) if (e.getBoundingClientRect().right > screen.right + 1) out.push(`${e.textContent.trim().slice(0, 30)} sticks out`);
         return out;
       });
       if (bad.length) throw new Error(bad.join('; '));

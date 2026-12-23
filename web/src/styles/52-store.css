@@ -57,3 +57,6 @@ aside.plan.installed > #installDetails { order:1; margin-top:12px; }
 #connectSheet .connecttick { width:15px; height:15px; flex:none; fill:none; stroke:var(--ok); stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round; }
 @media (max-width: 480px) { #connectSheet .connectset { margin-left:10px; } }
 @media (prefers-reduced-motion: reduce) { #connectSheet .connectchev { transition:none; } }
+/* A card with nothing in it yet says so on one line, under its title. */
+.pagecard .empty { padding:4px 0 2px; }
+.pagecard > .actions { flex-wrap:wrap; }

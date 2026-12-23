@@ -95,7 +95,8 @@ function Chart({ values, at, kind, label, mark }: { values: number[]; at: number
     const r = (e.currentTarget as Element).getBoundingClientRect();
     setHover(Math.max(0, Math.min(values.length - 1, Math.round(((e.clientX - r.left) / Math.max(1, r.width)) * (values.length - 1)))));
   };
-  const ticks = at.length > 1 ? [at[0], at[Math.floor((at.length - 1) / 2)], at[at.length - 1]] : [];
+  // Its start, middle and Now; a window just opened has all of them in one minute, and says that minute once.
+  const ticks = at.length > 1 ? [...new Set([clock(at[0]), clock(at[Math.floor((at.length - 1) / 2)])])].filter((t) => t !== clock(at[at.length - 1])).concat('Now') : [];
   return (
     <figure class={'antimeline ' + kind}>
       <figcaption>{label}{hover >= 0 && <span class="antread">{clock(at[hover])} · {mark(values[hover])}</span>}</figcaption>
@@ -109,7 +110,7 @@ function Chart({ values, at, kind, label, mark }: { values: number[]; at: number
         </svg>
         <span class="antmarks" aria-hidden="true">{[0.75, 0.5, 0.25].map((f) => <span key={f}>{mark(top * f)}</span>)}</span>
       </div>
-      {ticks.length > 0 && <div class="antticks" aria-hidden="true">{ticks.map((t, i) => <span key={i}>{i === 2 ? 'Now' : clock(t)}</span>)}</div>}
+      {ticks.length > 0 && <div class="antticks" aria-hidden="true">{ticks.map((t) => <span key={t}>{t}</span>)}</div>}
     </figure>
   );
 }

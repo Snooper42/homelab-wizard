@@ -60,10 +60,10 @@ export const homeOverviewSmokes = [
   // Fix N apps runs it and each row says Fixed. No raw log on show (it's under Show details, closed), no "Fix these".
   // The owner (Dec 20, a picture of Fix 1 app): the sheet's buttons sat 2px under its rows. Fix it, Update apps and
   // Remove old containers leave the same clear gap between their rows and their buttons as at the sheet's sides.
-  { name: 'Fix it, Update apps and Remove old containers keep a clear gap above their buttons', screen: 'status', mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'navidrome' ? { ...a, health: 'restarting', restarts: 7 } : a)) },
+  { name: 'Fix it, Update apps and Remove old containers keep a clear gap, then a line, above their buttons', screen: 'status', mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'navidrome' ? { ...a, health: 'restarting', restarts: 7 } : a)) },
     fixPlan: { runtime: true, items: [{ kind: 'changed', apps: [{ id: 'prowlarr', name: 'Prowlarr' }] }] },
     updatePlan: { apps: [{ id: 'navidrome', name: 'Navidrome', news: 'new', running: '0.53.3', newest: '0.54.0', releases: 1, page: 'https://github.com/navidrome/navidrome/releases' }, { id: 'mealie', name: 'Mealie', news: 'current' }], held: [] } }, run: async (page) => {
-    const gap = (rows) => page.evaluate((sel) => { const l = document.querySelector(sel).getBoundingClientRect(), b = document.querySelector('#cliActions button').getBoundingClientRect(); return Math.round(b.top - l.bottom); }, rows);
+    const gap = (rows) => page.evaluate((sel) => { const l = document.querySelector(sel).getBoundingClientRect(), f = document.querySelector('#cliActions').getBoundingClientRect(), b = document.querySelector('#cliActions button:not(.primary)').getBoundingClientRect(); return [Math.round(f.top - l.bottom), Math.round(b.top - f.top)]; }, rows);
     const sheets = [
       ['Fix it', async () => page.click('#fixIt'), '#cliPanel .fixrows'],
       ['Update apps', async () => page.click('#updateAll'), '#cliApps .updrows'],
@@ -74,7 +74,7 @@ export const homeOverviewSmokes = [
       await page.waitForSelector(rows + ' li', { timeout: 5000 });
       await page.waitForTimeout(250);
       const g = await gap(rows);
-      if (g < 12 || g > 24) throw new Error(`${what}: ${g}px between its rows and its buttons`);
+      if (g.some((px) => px < 12 || px > 18)) throw new Error(`${what}: ${g[0]}px from its rows to the line, ${g[1]}px from the line to its buttons`);
       await page.click(`#cliActions button:text-is("${what === 'Update apps' ? 'Close' : 'Cancel'}")`);
       await page.waitForSelector('#cliPanel', { state: 'hidden', timeout: 5000 });
     }

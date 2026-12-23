@@ -137,7 +137,7 @@ function Facts({ p }: { p: AppPageProps }) {
         sub={<>{there ? '' : url ? onInternet(a, entry) && 'Also on the internet' : 'No web page'}{url && <CopyButton text={url} copy={on.copy} />}</>} />
       <Tile label="Memory" value={a.state !== 'running' ? <span class="muted">—</span> : usage ? memory(usage.mem) : <span class="muted">{usage === null ? 'Not measured' : '…'}</span>}
         sub={a.state !== 'running' ? 'Not running' : ''} />
-      <Tile label="This week" value={weekValue} tone={weekShare(days) < 0.99 ? 'warn' : ''} title={weekWhy || undefined} sub={<Week days={days} outages={p.outages} />} />
+      <Tile label="This week" value={days.some((d) => d.all) ? weekValue : <span class="muted">{weekValue}</span>} tone={weekShare(days) < 0.99 ? 'warn' : ''} title={weekWhy || undefined} sub={<Week days={days} outages={p.outages} />} />
       <Tile label="Last backup" tone={late ? 'warn' : ''} id="appBackup"
         value={!container ? <span class="muted">Outside the homelab</span> : !o ? <span class="muted">…</span> : never(last) ? <span class="muted">Not yet</span> : <>{when(last)}{!late && <span class="ok"> <Icon name="check" /></span>}</>}
         sub={<>{o && !never(o.restoreTest?.lastTest) ? `Tested ${dayText(new Date(o.restoreTest.lastTest), { day: 'numeric', month: 'short' })}` : o ? 'Not tested yet' : ''}<ActionLink onClick={on.openBackups}>Backups ›</ActionLink></>} />
@@ -160,9 +160,9 @@ function Updates({ p }: { p: AppPageProps }) {
     if (!updates) on.setting('updates', true);
     if ((v === 'days') !== ownDays) on.setting('sundays', v === 'days');
   };
-  const version = versionOf(a.image, a.imageId);
+  const [version, image] = versionOf(a.image, a.imageId);
   const rows: ComponentChildren[] = [];
-  if (version) rows.push(<Row key="version" title="Version" end={<span class="version" title={a.image}>{version}</span>} />);
+  if (version) rows.push(<Row key="version" title="Version" end={<span class="version" title={image}>{version}</span>} />);
   if (container) {
     rows.push(<Row key="when" title="Schedule" end={
       <span class={'updwhen' + (busy || 'updates' in switching || 'sundays' in switching ? ' busy' : '')}>
@@ -233,11 +233,11 @@ function People({ p }: { p: AppPageProps }) {
       <CardHead title={people ? 'Who uses it' : 'Signing in'}>
         {on.wayIn && p.a.state === 'running' && <button class="small" title="With no passkey yet, or none that works" onClick={on.wayIn}>No passkey?</button>}
         {!!entry?.login?.length && <button class="small" onClick={() => on.signIn()}><Icon name="key" />Sign-in details</button>}
+        {people && <button class="small" title="Settings › People" onClick={on.openPeople}>Add…</button>}
       </CardHead>
       {people && (people.length
         ? <Rows>{people.map((x) => <Row key={x.username} lead={<span class="initial" aria-hidden="true">{(x.name || x.username).slice(0, 1)}</span>} title={x.name || x.username} sub={x.email} />)}</Rows>
-        : <Empty>Nobody in the household uses it yet.</Empty>)}
-      {people && <p class="muted foot"><ActionLink onClick={on.openPeople}>Add someone in Settings › People</ActionLink></p>}
+        : <Empty>Nobody yet.</Empty>)}
     </Card>
   );
 }
@@ -267,12 +267,8 @@ function More({ p }: { p: AppPageProps }) {
       <CardHead title="More">{null}</CardHead>
       <div class="actions">
         <button class="small change" disabled={p.busy} title="Dumps every database and copies the settings now, as the nightly backup does" onClick={p.on.backupNow}>Back up now</button>
+        {container && <button class="small danger change" disabled={p.busy} title="Backs it up first; its container goes, its data stays in the homelab folder" onClick={p.on.remove}>Remove {p.a.name}…</button>}
       </div>
-      {container && (
-        <div class="remove">
-          <button class="small danger change" disabled={p.busy} title="Backs it up first; its container goes, its data stays in the homelab folder" onClick={p.on.remove}>Remove {p.a.name}…</button>
-        </div>
-      )}
     </Card>
   );
 }

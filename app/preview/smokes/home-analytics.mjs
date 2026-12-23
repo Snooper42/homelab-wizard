@@ -648,6 +648,9 @@ export const homeAnalyticsSmokes = [
     if (new Set(tops.map((t) => t.join())).size !== 1) throw new Error('the three cards differ in place or height: ' + JSON.stringify(tops));
     await page.clock.runFor(65000);
     await page.waitForSelector('#statusPart .antimeline.cpu svg', { timeout: 5000 });
+    // A minute since it opened: that minute once, then Now, not the same time over and over.
+    const ticks = await page.$$eval('.antimeline.cpu .antticks span', (ss) => ss.map((s) => s.textContent));
+    if (ticks[ticks.length - 1] !== 'Now' || new Set(ticks).size !== ticks.length) throw new Error('the times under the chart: ' + ticks.join(', '));
     const mem = await page.$$eval('#antApps tbody tr', (rs) => rs.map((r) => r.querySelector('.antmem').textContent));
     const bytes = (t) => parseFloat(t) * (/GB/.test(t) ? 1e3 : 1);
     for (let i = 1; i < mem.length; i++) if (bytes(mem[i]) > bytes(mem[i - 1])) throw new Error('not heaviest first: ' + mem.join(', '));

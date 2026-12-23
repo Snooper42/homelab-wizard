@@ -124,6 +124,18 @@ export const homeAppPageSmokes = [
   { name: 'qBittorrent’s page when the check can’t be read', screen: 'app:qbittorrent', mock: { status: { ...status, apps: [...status.apps, qbit] } }, run: async (page) => {
     await page.locator('#appPrivate').getByText("Can't check right now.").waitFor({ timeout: 5000 });
   } },
+  { name: 'An app’s page: Latest with its image on hover, and an empty card is one line', screen: 'app:mealie', run: async (page) => {
+    const v = page.locator('#appUpdates .version');
+    await v.waitFor({ timeout: 5000 });
+    if ((await v.textContent()) !== 'Latest' || !/mealie:latest · 0c1d2e3f4a5b/.test(await v.getAttribute('title'))) throw new Error(`the version: ${await v.textContent()}, on hover ${await v.getAttribute('title')}`);
+    for (const id of ['appPeople', 'appDone']) {
+      const h = await page.$eval(`#${id}`, (c) => c.getBoundingClientRect().height);
+      if (h > 110) throw new Error(`#${id} is ${h}px tall with nothing in it`);
+    }
+    if (await page.locator('#appPeople .foot, #appMore .remove').count()) throw new Error('the line under Who uses it, or the one over Remove, is still there');
+    await page.click('#appPeople button:text-is("Add…")');
+    await page.waitForSelector('#settings.active #peopleCard', { timeout: 5000 });
+  } },
   { name: 'Other apps’ pages have no Downloads are private card', screen: 'app:vikunja', run: async (page) => {
     await page.waitForSelector('#appUpdates', { timeout: 5000 });
     if (await page.locator('#appPrivate').count()) throw new Error('Vikunja\'s page shows Downloads are private');

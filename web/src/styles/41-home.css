@@ -145,3 +145,17 @@ html.lockfirst #finances > :not(#finPrivate, #finShared) { display:none !importa
 #mineEditSheet .boxrow:has(.seg) .boxend { max-width:100%; }
 @media (max-width: 360px) { #mineEditSheet .minebody { padding-inline:12px; } }
 .minesaid::first-letter { text-transform:uppercase; }
+/* Analytics' three cards are as tall as what they say; one tick alone (Now) sits at the chart's end. */
+.anttiles .card { min-height:0; }
+.antfoot { height:auto; padding-top:16px; }
+.antticks > :only-child { margin-left:auto; }
+/* Fix it, Update apps and Remove old containers in Connect apps' frame: the title over a line, the rows between, the
+   buttons under another, and only the rows scroll. */
+#cliPanel:not([hidden]):has(.fixrows, .fixclear, .updrows, .updlooking, #cliApps li) { display:flex; flex-direction:column; overflow:hidden; padding:0; }
+#cliPanel:has(.fixrows, .fixclear, .updrows, .updlooking, #cliApps li) > * { flex:none; margin-inline:20px; }
+#cliPanel:has(.fixrows, .fixclear, .updrows, .updlooking, #cliApps li) > #cliTitle { margin:0 0 12px; padding:16px 20px 10px; border-bottom:1px solid var(--line); font-size:17px; }
+#cliPanel:has(.fixrows, .fixclear, .updrows, .updlooking, #cliApps li) > #cliApps { flex:0 1 auto; min-height:0; margin-inline:0; padding:0 20px; overflow:auto; overscroll-behavior:contain; }
+#cliPanel:has(.fixrows, .fixclear, .updrows, .updlooking, #cliApps li) > #cliDetails { margin-top:12px; }
+#cliPanel:has(.fixrows, .fixclear, .updrows, .updlooking, #cliApps li) > #cliActions { margin:12px 0 0; padding:12px 20px; border-top:1px solid var(--line); }
+html #cliPanel:has(.updrows > .fixrows) #cliActions button.primary:not(:only-child) { top:10px; right:20px; }
+html .updrows .updrest .fixrows { max-height:none; }
