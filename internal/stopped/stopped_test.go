@@ -234,3 +234,36 @@ func TestSaveAndUpdateFailPlainly(t *testing.T) {
 		t.Error("updated without its lock")
 	}
 }
+
+// A job's stop is due at once, for the job that never came back to start it
+// again; one a person made before stays theirs, and is not the job's to forget.
+func TestAJobsStops(t *testing.T) {
+	path, now := Path(t.TempDir()), time.Date(2026, 12, 23, 4, 0, 0, 0, time.UTC)
+	if err := (Record{"plex": {Since: now.Add(-time.Hour)}}).Save(path); err != nil {
+		t.Fatal(err)
+	}
+	if err := NoteForAJob(path, now, "immich", "mealie", "plex"); err != nil {
+		t.Fatal(err)
+	}
+	r := Load(path)
+	if got := r.Due(now); !slices.Equal(got, []string{"immich", "mealie"}) || r["immich"].Why != ForAJob || r["plex"].Why != "" {
+		t.Fatalf("due %v of %+v", got, r)
+	}
+	if err := NoteForAJob(path, now.Add(time.Minute), "immich"); err != nil || !Load(path)["immich"].Since.Equal(now) {
+		t.Errorf("noted twice: %+v %v", Load(path)["immich"], err)
+	}
+
+	// One runs again; then the job is over.
+	if err := JobDone(path, "immich", "plex"); err != nil {
+		t.Fatal(err)
+	}
+	if got := Load(path).IDs(); !slices.Equal(got, []string{"mealie", "plex"}) {
+		t.Errorf("kept %v, want mealie and plex", got)
+	}
+	if err := JobDone(path); err != nil {
+		t.Fatal(err)
+	}
+	if got := Load(path).IDs(); !slices.Equal(got, []string{"plex"}) {
+		t.Errorf("kept %v, want only the person's", got)
+	}
+}

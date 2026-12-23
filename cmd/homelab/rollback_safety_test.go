@@ -17,6 +17,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/cli/jobscmd"
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
+	"github.com/Snooper42/homelab-wizard/internal/stopped"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 	"github.com/Snooper42/homelab-wizard/internal/updates"
 )
@@ -147,6 +148,10 @@ func TestARollbackThatPutsBackOnlyPartLeavesTheAppStopped(t *testing.T) {
 	}
 	if strings.Contains(log, "up --detach --no-deps --force-recreate ntfy") {
 		t.Fatalf("started on half put-back data:\n%s", log)
+	}
+	// Nor by the awake job, which starts what a job left stopped.
+	if r := stopped.Load(stopped.Path(root)); len(r) != 0 {
+		t.Fatalf("to be started on half put-back data: %+v", r)
 	}
 	if dirs, _ := filepath.Glob(filepath.Join(root, "recovery-staging", "rolled-back", "ntfy", "*", "*.tar.gz")); len(dirs) != 2 {
 		t.Errorf("today's data set aside before anything was put back: %v", dirs)

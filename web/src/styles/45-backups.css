@@ -4,22 +4,23 @@ table.copies tr.colhead th .sorthead:hover, table.copies tr.colhead th .sorthead
 table.copies tr.colhead th .sorthead:focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:3px; }
 table.copies tr.colhead th .sortarrow { font-size:10px; margin-left:3px; }
 
-/* Skipped: a row a line, the name on the left and why on the right, as the settings' rows read. */
-#needsYou .bkneedlist > li { align-items:center; padding-top:7px; padding-bottom:7px; }
-#needsYou .bkneedlist > li > .dot { margin-top:0; }
-#needsYou .bkneedlist > li > .grow { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 12px; }
-#needsYou .bkneedlist > li > .grow > :last-child { margin:0 0 0 auto; }
 /* Each app: what's wrong with a copy (Stopped, Under half the night before's) starts under its name, past its logo, and
  * past the dot of one that shrank. */
 #copiesCard table.copies tr.copy td.name .note { margin-left:34px; }
-#copiesCard table.copies tr.copy.shrank td.name .note { margin-left:50px; }
+#copiesCard table.copies tr.copy.shrank td.name .note { margin-left:56px; }
 /* On a phone each app is two lines, so the columns' headings have no column to head; when, how big and how many kept
  * start under the app's name. */
 @media (max-width: 700px) {
   html.companion #copiesCard table.copies tr.colhead { display:none; }
   html.companion #copiesCard table.copies tr.copygroup { padding:0; }
   html.companion #copiesCard table.copies tr.copy td.when { padding-left:52px; padding-right:0; }
-  html.companion #copiesCard table.copies tr.copy :is(td.size, td.kept) { padding-left:4px; padding-right:0; }
+  html.companion #copiesCard table.copies tr.copy :is(td.size, td.kept) { padding-left:0; padding-right:0; margin-left:0; }
+  html.companion #copiesCard table.copies tr.copy:not(#x) td.when { padding-right:0; }
+  html.companion #copiesCard table.copies tr.copy td.go { margin-left:auto; }
+  /* The off-site jobs' second line, read from the left as the copies' is. */
+  html.companion #dupCard .alertlist.jobs :is(.size, .when) { min-width:0; text-align:left; }
+  html.companion #dupCard .alertlist.jobs .size + .when { margin-left:0; }
+  html.companion #dupCard .alertlist.jobs .size + .when::before { content:"·"; margin:0 6px; }
 }
 /* When a copy was made is one line in any window (3 / days / ago at 860 px, with room beside it); it wraps only for big
  * text, where the page is as narrow as a phone's. */
@@ -27,3 +28,27 @@ table.copies tr.colhead th .sortarrow { font-size:10px; margin-left:3px; }
   #copiesCard #backupRows > tr.copy > td.when { white-space:nowrap; }
   #copiesCard table.copies tr.colhead th { white-space:nowrap; }
 }
+/* The three cards as Home's: a name in the page's ink, then the figure (they were small grey labels). */
+#backupTiles .bkcard > h2, #backupTiles .bkcard > .row h2 { font-size:15px; font-weight:600; color:var(--text); }
+#backupTiles .card-figurevalue, #backupTiles #restoreTile .value, #backupTiles #offsiteTile .value, #backupTiles #copiesTile .card-figurevalue > .value { font-size:22px; font-weight:700; letter-spacing:-.02em; }
+/* Too narrow for three (an iPad upright): last night across, the other two side by side under it. */
+@container (max-width: 700px) { #backupTiles > .bkcard.bklast { flex-basis:100%; } }
+#backupTiles .bkcard .value small { font-size:15px; letter-spacing:0; }
+/* A copy's logo, name and Start on one middle line, level with its when, size and nights. */
+table.copies tr.copy td { vertical-align:middle; }
+.copywho { display:flex; align-items:center; gap:8px; min-height:26px; }
+.copywho > .appmark { flex:none; margin:0; }
+.copywho > .dot.bad { flex:none; }
+.copyname { min-width:0; overflow-wrap:anywhere; }
+.copywho > button.small { margin:0 0 0 auto; width:auto; flex:none; }
+/* Each column's name starts, or ends, where its figures do. */
+#copiesCard table.copies tr.colhead th { padding-left:14px; padding-right:14px; }
+#copiesCard table.copies tr.colhead th.name { padding-left:32px; }
+#copiesCard table.copies tr.colhead th.go { padding:0; }
+/* "7" under Kept; the word only where the columns have no headings (a phone's two lines). */
+.keptword { display:none; }
+@media (max-width: 700px) { html.companion .keptword { display:inline; } }
+/* A finished job's card, rounded as the cards around it, its name level with its buttons. */
+#backupPanel { border-radius:18px; padding:14px 20px; }
+#backupPanel > .row { align-items:center; }
+#backupPanel > .row h2 { margin:0; }

@@ -147,7 +147,7 @@ export const homeAppsSmokes = [
   // error, a port taken), with a red dot, and the headline names it; one Docker gave no reason for says only when.
   // Its own row still offers Start.
   { name: 'Stopped by itself: its tile says when and why, and it needs a look', screen: 'status', mock: stoppedByItself(), run: async (page) => {
-    await page.waitForSelector('#statusApps .antline:has-text("Mealie")', { timeout: 5000 });
+    await page.waitForSelector('#statusApps .antname[title*="Mealie"]', { timeout: 5000 });
     if (!(await tileWords(page, 'Mealie')).includes('Stopped at 3:12 AM: it ran out of memory')) throw new Error('Mealie says: ' + await tileWords(page, 'Mealie'));
     const mealie = await appTile(page, 'Mealie');
     if (!(await mealie.locator('.dot.bad').count())) throw new Error('an app that ran out of memory has no red dot');

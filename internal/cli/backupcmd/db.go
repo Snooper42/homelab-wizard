@@ -48,6 +48,9 @@ func (h *Cmd) DbCmd(ctx context.Context, args []string) error {
 	if !ok || a.Meta.Version == "" {
 		return fmt.Errorf("%s is not a database homelab db upgrade knows (%s)", pos[0], strings.Join(can, ", "))
 	}
+	if HalfDBUpgrade(h.Root) != "" {
+		return h.undoOnly(ctx, *apply)
+	}
 	key := a.Meta.Version
 	cur, err := strconv.Atoi(strings.TrimSpace(h.EnvMap()[key]))
 	if err != nil {
@@ -145,7 +148,11 @@ func (h *Cmd) DbCmd(ctx context.Context, args []string) error {
 		}
 		return fmt.Errorf("stopping them first (nothing was changed, and they run again): %w", err)
 	}
+	note := dbHalf{App: a.ID, From: cur, To: *to, Archive: archive, Others: IDs(others)}
 	step := func() error {
+		if err := note.save(h.Root); err != nil {
+			return fmt.Errorf("noting that it is under way: %w", err)
+		}
 		if layout == pgDataDir {
 			if err := client.RunTo(ctx, io.Discard, "-v", volume+":/v", "alpine:3", "sh", "-c", "rm -rf /v/* /v/.[!.]* /v/..?*"); err != nil {
 				return fmt.Errorf("emptying %s: %w", volume, err)
@@ -176,12 +183,18 @@ func (h *Cmd) DbCmd(ctx context.Context, args []string) error {
 		if berr := h.pgBack(ctx, client, a, key, cur, volume, archive); berr != nil {
 			return fmt.Errorf("the upgrade failed (%v), and going back failed too: %w; the dump is %s and the archive %s (docs/Disaster Recovery.md)", err, berr, h.Rel(dump), h.Rel(archive))
 		}
+		if ferr := forgetDBHalf(h.Root); ferr != nil {
+			u.Warn("%v", ferr)
+		}
 		if len(others) > 0 {
 			if serr := client.Compose(ctx, p, profiles, append([]string{"up", "--detach"}, IDs(others)...)...); serr != nil {
 				u.Warn("%s did not start again: homelab start %s", strings.Join(IDs(others), ", "), strings.Join(IDs(others), " "))
 			}
 		}
 		return fmt.Errorf("the upgrade failed and %s is back on PostgreSQL %d: %w", a.ID, cur, err)
+	}
+	if err := forgetDBHalf(h.Root); err != nil {
+		return fmt.Errorf("the upgrade is done, but its note stays, and would undo it: %w (delete %s)", err, h.Rel(dbHalfPath(h.Root)))
 	}
 	u.OK("%s runs PostgreSQL %d with the data loaded", a.ID, *to)
 	if len(others) > 0 {

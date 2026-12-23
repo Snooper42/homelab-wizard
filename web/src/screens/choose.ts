@@ -19,7 +19,7 @@ import { mountStackSheet } from '../choose/StackSheet';
 import type { Crumb } from '../parts/Crumbs';
 import { goBack, navigate } from '../app';
 import { icons as appIcons } from '../status/appIcons';
-import { openAt } from '../status/openAt';
+import { openAt, openNew } from '../status/openAt';
 
 // Choose apps
 export let catalog: api.Catalog | null = null;
@@ -380,7 +380,8 @@ $('installBtn').onclick = async () => {
         const a = catalog.apps.find((x) => x.id === id);
         return a && a.kind !== 'helper' ? [{ name: a.name, what: a.description, by: appName(by) }] : [];
       });
-      mountStarted($('started'), { started, also, open: (url) => go().Open(url), close: closeInstall });
+      await loadStatus().catch(() => {}); // their addresses: Open takes a new app where every other Open does
+      mountStarted($('started'), { started: started.map((s) => ({ ...s, url: openNew(s, statusById[s.id]) })), also, open: (url) => go().Open(url), close: closeInstall });
       // The card is the finished install's now: its plan, Install, bar and rows give way (Show details stays, folded).
       $('started').closest('aside')?.classList.add('installed');
       ($('installDetails') as HTMLDetailsElement).open = false;

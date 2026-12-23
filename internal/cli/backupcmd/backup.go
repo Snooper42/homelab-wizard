@@ -88,6 +88,9 @@ func (h *Cmd) Backup(ctx context.Context, args []string) error {
 	b.nightly(ctx)
 	if len(b.failures) > 0 {
 		b.alertFailed(ctx)
+		// A step that fails every night takes neither of these with it.
+		h.remindVaultExport(ctx)
+		h.SendWeekly(ctx)
 		return fmt.Errorf("%d backup step(s) failed", len(b.failures))
 	}
 	h.remindRestoreTest(ctx)

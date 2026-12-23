@@ -10,7 +10,21 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/calibre"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
+	"github.com/Snooper42/homelab-wizard/internal/stopped"
 )
+
+// atStop looks at the moment a container is stopped.
+type atStop struct {
+	*docker.FakeRunner
+	look func()
+}
+
+func (r atStop) Output(ctx context.Context, bin string, args ...string) ([]byte, error) {
+	if args[0] == "stop" {
+		r.look()
+	}
+	return r.FakeRunner.Output(ctx, bin, args...)
+}
 
 // Calibre-Web is given the mail account in .env while it is stopped, once;
 // with no account set there is no such link.
@@ -36,6 +50,9 @@ func TestKindleMail(t *testing.T) {
 		t.Fatalf("no account is set, yet: %+v", got)
 	}
 	w.Env = map[string]string{"KINDLE_SMTP_HOST": "smtp.example.test", "KINDLE_SMTP_USER": "books@example.test", "KINDLE_SMTP_PASSWORD": "kindle-secret"}
+	w.Stopped = stopped.Path(t.TempDir())
+	noted := ""
+	w.Docker.Runner = atStop{fake, func() { noted = stopped.Load(w.Stopped)[calibre.Service].Why }}
 	got := w.Apply(context.Background(), nil)
 	if len(got) != 1 || got[0].State != "done" || got[0].App != calibre.Service || got[0].Label != "Send to Kindle" {
 		t.Fatalf("first: %+v", got)
@@ -43,6 +60,9 @@ func TestKindleMail(t *testing.T) {
 	calls := strings.Join(fake.Calls, "\n")
 	if stop, start := strings.Index(calls, "stop books-1"), strings.Index(calls, "start books-1"); stop < 0 || start < stop {
 		t.Errorf("stopped, then started again:\n%s", calls)
+	}
+	if noted != stopped.ForAJob || len(stopped.Load(w.Stopped)) != 0 {
+		t.Errorf("noted %q as it stopped, and after: %+v", noted, stopped.Load(w.Stopped))
 	}
 	if strings.Contains(calls, "kindle-secret") {
 		t.Error("the password is in a command")

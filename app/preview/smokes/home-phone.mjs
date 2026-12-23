@@ -277,6 +277,11 @@ export const homePhoneSmokes = [
     if (await page.locator('#tiles h2:text-is("Updates")').count()) throw new Error('an Updates card with nothing to say');
     if (!/Can’t read/.test(await page.textContent('#statusMachine'))) throw new Error("this machine's card: " + await page.textContent('#statusMachine'));
   } },
+  { name: 'With the runtime down, the web page on an iPad says so first, not what is left to set up', screen: 'status', phone: ['companion', 'can-change'], mock: { statusError: 'OrbStack is not running: open -a OrbStack' }, run: async (page) => {
+    await page.setViewportSize({ width: 1210, height: 834 });
+    await page.waitForSelector('#statusNote .notice strong:has-text("OrbStack isn’t running")', { timeout: 5000 });
+    if (await page.isVisible('#setupOnStatus > *')) throw new Error('Finish setting up, over what stopped');
+  } },
   { name: 'Kiosk mode shows Status only, without buttons', screen: 'status', run: async (page) => {
     await page.evaluate(() => document.documentElement.classList.add('companion', 'kiosk'));
     await page.waitForSelector(homeRows, { timeout: 5000 });

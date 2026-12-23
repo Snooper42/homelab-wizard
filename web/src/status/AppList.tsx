@@ -6,7 +6,7 @@ import { heavyWords } from './memory';
 import { type RowMenuActions } from './RowMenu';
 import { type Seen } from './changed';
 import { hostOnlyWords, mirrored } from '../mirror';
-import { openAt } from './openAt';
+import { besides, openAt } from './openAt';
 
 export interface Group {
   label: string;
@@ -162,7 +162,7 @@ export function Actions({ a, entry, busy, os, on, marks }: { a: api.AppStatus; e
   if (a.state !== 'running') return <><button class={'small rowmain change' + (marks ? ' primary' : '')} title={`Start ${a.name}`} disabled={busy} onClick={() => on.act(a, 'start')}>{mark('start')}Start</button><span class="lookonly muted">Start it from the computer</span></>;
   const url = openAt(a);
   // ⇧-click (Shift-click): its address on this machine instead of the domain, for when the domain does not answer.
-  const local = a.address && a.url ? a.url : '';
+  const local = besides(a);
   return url ? <button class="small rowmain" title={local ? `Open ${a.name} (${shift(os)}click: on this machine, ${local.replace(/^http:\/\//, '')})` : `Open ${a.name}`} onClick={(e) => on.open(local && e.shiftKey ? local : url)}>{mark('open')}Open</button> : null;
 }
 

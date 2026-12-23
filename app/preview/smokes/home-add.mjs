@@ -247,6 +247,8 @@ export const homeAddSmokes = [
     await page.waitForSelector('#plan .planLead:has-text("Installs 1 app")', { timeout: 5000 });
     await page.click('#installBtn');
     await page.waitForSelector('#started .readyhead', { timeout: 10000 });
+    // It answers on the computer alone, so this device is offered no Open that would go to its own localhost.
+    if (!/^http:\/\/localhost/.test(await page.evaluate(() => window.__MOCK.urls.qbittorrent)) || await page.locator('#started button:text-is("Open")').count()) throw new Error('an Open that leads nowhere here');
     const refused = await page.evaluate(() => window.__MOCK.refused);
     if (refused.length) throw new Error('refused as the computer\'s own: ' + [...new Set(refused)].join(', '));
   } },
@@ -362,6 +364,10 @@ export const homeAddSmokes = [
     await page.waitForSelector('#installClose', { timeout: 8000 });
     await page.waitForSelector('#storeFacts dt:text-is("To know")', { timeout: 3000 });
     if (await page.locator('#storeFacts dt:text-is("Before you install")').count()) throw new Error('Before you install, beside its Ready card');
+    // Its Open takes it where every other Open does: its own address, not this machine's port.
+    await page.click('#started .readyacts button:text-is("Open")', { timeout: 5000 });
+    const went = await page.evaluate(() => window.__MOCK.opened);
+    if (went !== 'https://mac.tail0000.ts.net:3080') throw new Error('Open went to ' + JSON.stringify(went));
     await page.click('#installClose', { timeout: 8000 });
     await page.waitForSelector('#statusStore', { state: 'hidden', timeout: 5000 });
     await page.evaluate(() => window.dispatchEvent(new MouseEvent('mouseup', { button: 4 })));

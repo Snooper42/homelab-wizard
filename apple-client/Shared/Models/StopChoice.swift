@@ -60,6 +60,8 @@ struct StopRecord: Codable, Sendable, Equatable, Hashable {
     let restarts: Int
 
     static let keptRestartingWhy = "restarting"
+    /// Stopped by the homelab for a moment: the copy before its update.
+    static let forAJobWhy = "job"
 
     enum CodingKeys: String, CodingKey { case since, until, why, restarts }
 
@@ -83,6 +85,7 @@ struct StopRecord: Codable, Sendable, Equatable, Hashable {
         if keptRestarting {
             return restarts > 0 ? "Stopped: it restarted \(restarts) times in an hour" : "Stopped: it restarted many times in an hour"
         }
+        if why == Self.forAJobWhy { return "Back in a moment" }
         guard let until else { return "Stopped by you" }
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: until)).day ?? 0
         let time = until.formatted(date: .omitted, time: .shortened)

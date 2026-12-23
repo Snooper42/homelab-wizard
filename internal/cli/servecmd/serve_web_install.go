@@ -26,6 +26,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/custom"
 	"github.com/Snooper42/homelab-wizard/internal/procattr"
 	"github.com/Snooper42/homelab-wizard/internal/stacks"
+	"github.com/Snooper42/homelab-wizard/internal/stopped"
 	"github.com/Snooper42/homelab-wizard/internal/wiring"
 )
 
@@ -160,7 +161,7 @@ func (h *Cmd) webInstallMethods() map[string]companion.Method {
 		}
 		home, _ := os.UserHomeDir()
 		w := wiring.New(c, containers, core.Env(root), home)
-		w.JellyfinAdmin, w.Docker = admin, client
+		w.JellyfinAdmin, w.Docker, w.Stopped = admin, client, stopped.Path(h.Root)
 		// As an install: a phone that locks its screen or loses the link doesn't leave the apps half connected.
 		ctx, cancel := toTheEnd(ctx, 30*time.Minute)
 		defer cancel()
