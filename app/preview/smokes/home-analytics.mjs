@@ -168,6 +168,38 @@ export const homeAnalyticsSmokes = [
     if (strip.shown !== want.length || strip.cols !== want.length || strip.names.join() !== want.join()) throw new Error(`the strip: ${JSON.stringify(strip)}`);
     if (strip.names.some((x) => !x)) throw new Error('a section with no name under its icon: ' + JSON.stringify(strip));
   } })),
+  // The sidebar keeps its frame as the Mac app's does (the owner, Dec 23: "the iPad web page doesn't stick like the desktop
+  // app"): the sections and Settings stay where they are and only the list between them scrolls; and nothing painted over
+  // the page's top cuts its cards as they scroll.
+  ...[['status', 1180, 700], ['finances', 1180, 600], ['settings', 820, 500]].map(([screen, w, h]) => ({ name: `The web page's sidebar stays put as its list scrolls, ${screen} at ${w}×${h}`, screen, phone: ['companion', 'can-change', 'finances'], run: async (page) => {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForFunction(() => { const l = document.querySelector('nav[aria-label="Screens"] > .navbody'); return l.scrollHeight > l.clientHeight + 40; }, null, { timeout: 8000 });
+    const at = () => page.evaluate(() => {
+      const box = (q) => { const r = document.querySelector(q).getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom)]; };
+      return { name: box('nav .brand'), home: box('nav button[data-screen="status"]'), settings: box('nav > button[data-screen="settings"]'), foot: box('nav > #foot') };
+    });
+    const before = await at();
+    if (before.name[0] < 0 || before.name[0] > 24 || before.foot[1] > h) throw new Error('not all in the window: ' + JSON.stringify(before));
+    await page.hover('nav[aria-label="Screens"] > .navbody');
+    await page.mouse.wheel(0, 2000);
+    await page.waitForFunction(() => { const l = document.querySelector('nav[aria-label="Screens"] > .navbody'); return l.scrollTop + l.clientHeight >= l.scrollHeight - 2; }, null, { timeout: 5000 });
+    await page.evaluate(() => { document.querySelector('nav[aria-label="Screens"]').scrollTop = 300; });
+    const after = await at();
+    if (JSON.stringify(after) !== JSON.stringify(before)) throw new Error(`it moved: ${JSON.stringify(before)} then ${JSON.stringify(after)}`);
+    if (await page.evaluate(() => document.querySelector('main').scrollTop)) throw new Error('the page scrolled with the list');
+    const strip = await page.$eval('#shellNav:empty', (b) => getComputedStyle(b).backgroundColor);
+    if (strip !== 'rgba(0, 0, 0, 0)') throw new Error('a strip over the top of the page: ' + strip);
+  } })),
+  // Every logo stays sharp when the page is pinched larger (the owner, Dec 23): the full copy, not the small one stretched.
+  { name: "The web page's logos: small copies until it's pinched larger, then the full ones", screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await page.waitForSelector('#statusApps .appmark img[srcset]', { timeout: 8000 });
+    const shown = () => page.$$eval('#statusApps .appmark img[srcset]', (l) => [...new Set(l.map((i) => (i.currentSrc.match(/applogos\/(\d+)\//) || [0, 'full'])[1]))].join());
+    if ((await shown()).includes('full')) throw new Error('the full logos before a pinch: ' + await shown());
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setPageScaleFactor', { pageScaleFactor: 3 });
+    await page.waitForFunction(() => [...document.querySelectorAll('#statusApps .appmark img[srcset]')].every((i) => /applogos\/[^/]+$/.test(i.currentSrc) && i.naturalWidth), null, { timeout: 5000 });
+  } },
   // The bar (the owner, Dec 18): nothing on a page of the sidebar, Home and Settings, on an iPhone and an iPad alike; on
   // an app's page, one ‹ back to where it was opened from, with no › beside it.
   ...[[390, 844], [820, 1180]].map(([w, h]) => ({ name: `The web page's bar at ${w}×${h}`, screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {

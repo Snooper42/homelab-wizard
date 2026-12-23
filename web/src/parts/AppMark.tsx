@@ -1,7 +1,7 @@
 // An app's mark: the logo the app ships for it, else its own icon, else its first letter (an app's page; Status's
 // categories, small), in that order as the iPhone app's AppIconView.
 
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { appLogos } from '../status/appLogos';
 
 /** The app whose logo an id shows: its own, else its app's, for a helper (immich-database, paperless-db, moneymatter-db)
@@ -20,11 +20,26 @@ export const shippedLogo = (id?: string) => { const l = logoId(id); return l ? `
  * megabyte once decoded, and All apps shows every one. */
 const shippedSizes = (src: string) => src.replace(/^applogos\/(.+)$/, 'applogos/96/$1 96w, applogos/192/$1 192w, applogos/$1 512w');
 
+/** Pinched larger (an iPad's Safari picks a picture by its size on the page, never by the pinch): the full logos from
+ * then on, so none blurs. */
+let pinched = false;
+const pinch = globalThis.visualViewport;
+function usePinched(): boolean {
+  const [is, set] = useState(pinched);
+  useEffect(() => {
+    if (pinched || !pinch) { set(pinched); return; }
+    const look = () => { if (pinch.scale > 1.2) { pinched = true; set(true); pinch.removeEventListener('resize', look); } };
+    pinch.addEventListener('resize', look);
+    return () => pinch.removeEventListener('resize', look);
+  }, []);
+  return is;
+}
+
 export function AppMark({ name, icon: own, small, id, quiet }: { name: string; icon: string; small?: boolean; id?: string;
   /** Its letter drawn by the stylesheet, out of the text (an app's row on Status, whose words the row's text is). */
   quiet?: boolean }) {
   const shipped = shippedLogo(id), icon = shipped || own;
-  const [broken, setBroken] = useState('');
+  const [broken, setBroken] = useState(''), full = usePinched();
   const [drawn, setDrawn] = useState({ of: '', size: '' });
   if (!icon || broken === icon) {
     return quiet ? <span class={'appmark quiet' + (small ? ' mini' : '')} aria-hidden="true" data-letter={name.slice(0, 1)} />
@@ -37,7 +52,7 @@ export function AppMark({ name, icon: own, small, id, quiet }: { name: string; i
     <span class={'appmark icon' + (size === 'fill' || (shipped && icon === shipped) ? ' fill' : '') + (small ? ' mini' : '')} aria-hidden="true">
       <img src={icon} alt="" class={size === 'small' ? 'small' : ''} onError={() => setBroken(icon)}
         // The largest a mark is drawn: 34 pt small (Overview's logos), 88 pt else (an app to add's head).
-        {...(shipped && icon === shipped ? { srcset: shippedSizes(shipped), sizes: small ? '34px' : '88px' } : {})}
+        {...(shipped && icon === shipped ? { srcset: shippedSizes(shipped), sizes: full ? '512px' : small ? '34px' : '88px' } : {})}
         onLoad={(e) => measure((e.currentTarget as HTMLImageElement).naturalWidth)} />
     </span>
   );

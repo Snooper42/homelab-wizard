@@ -3,7 +3,7 @@
 import { guides } from '../fixtures/base.mjs';
 import { host, pageMock, pastedRead, settings, status, withOwnStack } from '../fixtures/home.mjs';
 import { backendCalls, diffCalls } from '../fixtures/browser.mjs';
-import { closeSheet, findApp, homeRows, installSheet, newStack, pick, stackPage, toBackups, toStacks, toStatusPart } from '../fixtures/steps.mjs';
+import { closeSheet, findApp, homeRows, installSheet, newStack, openAppPage, pick, stackPage, toBackups, toStacks, toStatusPart } from '../fixtures/steps.mjs';
 
 // Update all apps now, running 13 apps in two steps, the second naming them all; held open after.
 const updateAllApps = ['sonarr', 'radarr', 'lidarr', 'prowlarr', 'bazarr', 'qbittorrent', 'sabnzbd', 'seerr', 'flaresolverr', 'gluetun', 'decypharr', 'slskd', 'droppedneedle'];
@@ -199,7 +199,14 @@ export const homeAddSmokes = [
       if (r.strip.length) throw new Error('above the bar, the page shows through: ' + r.strip.join(', '));
       if (r.gap.some((g) => Math.abs(g) > 1)) throw new Error(`the bar stops short of main's edges: ${r.gap.join('px left, ')}px right`);
       const alpha = /\/\s*([\d.]+)\)$/.exec(r.bg) || /rgba\([^)]*,\s*([\d.]+)\)$/.exec(r.bg);
-      if (alpha && Number(alpha[1]) < 1) throw new Error('the bar is see-through: ' + r.bg);
+      // With nothing in it, it paints nothing: a flat strip there cut the cards as they scrolled (Dec 23).
+      if (Number(alpha?.[1]) !== 0) throw new Error('an empty bar paints a strip: ' + r.bg);
+      // With ‹ in it, it's solid.
+      await page.evaluate(() => { document.querySelector('main').scrollTop = 0; });
+      await openAppPage(page, 'Vikunja');
+      await page.waitForSelector('#shellNav button.back', { timeout: 5000 });
+      const solid = await page.$eval('#shellNav', (b) => getComputedStyle(b).backgroundColor);
+      if (!/^rgb\([^)]*\)$|^color\([^/)]*\)$/.test(solid)) throw new Error('the bar is see-through: ' + solid);
     } })),
   // The owner, Dec 3: Cloudflare Tunnel, never set up (Tailscale instead), showed red as Not running on Home and in
   // Settings. Status leaves an app not set up out, as an optional one (internal/api's NotSetUp): its tile is one to
