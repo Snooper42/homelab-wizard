@@ -407,6 +407,50 @@ export const libraryTabsSmokes = [
     await page.waitForSelector('#tidy .tidyneeds li', { timeout: 5000 });
     if (await page.locator('#tidy .tidyneeds li:has-text("unfinished shrink")').count()) throw new Error('the row stayed after the copies went');
   } },
+  // Films missing from a series some of which are here: folded to a line, each a button away from Seerr.
+  ...[[1280, 800], [1024, 720], null].map((size) => ({ name: `Library: Complete a set${size ? ` at ${size[0]}` : ', on a phone'}`, screen: size ? 'tidy' : 'status', ...(size ? {} : { phone: ['companion', 'can-change'] }),
+    mock: { folded: true, tidySets: { requests: true, sets: [
+      { name: 'The Lord of the Rings', have: 2, of: 3, missing: [{ id: 122, title: 'The Return of the King', year: 2003 }] },
+      { name: 'Mad Max', have: 2, of: 4, missing: [{ id: 9355, title: 'Mad Max Beyond Thunderdome', year: 1985, asked: true }, { id: 786892, title: 'Furiosa: A Mad Max Saga', year: 2024 }] },
+      ...Array.from({ length: 8 }, (_, i) => ({ name: `Series ${i + 1}`, have: 1, of: 2, missing: [{ id: 1000 + i, title: `Part ${i + 1}`, year: 2000 + i }] }))] } }, async run(page) {
+    await page.setViewportSize(size ? { width: size[0], height: size[1] } : { width: 390, height: 844 });
+    if (!size) { await page.click('nav button[data-screen="tidy"]'); await page.waitForSelector('#tidy .tidytabs .sidedropbtn', { state: 'visible', timeout: 5000 }); }
+    await tidyTab(page, 'Movies');
+    await page.waitForSelector('#tidySets .tidyfoldhead', { timeout: 5000 });
+    if ((await page.textContent('#tidySets .tidyfoldsub')).trim() !== '11 films, in 10 series') throw new Error('the folded line: ' + await page.textContent('#tidySets .tidyfoldsub'));
+    if (await page.locator('#tidySets li').count()) throw new Error('its rows show while folded');
+    await page.click('#tidySets .tidyfoldhead');
+    const rows = await page.$$eval('#tidySets li', (ls) => ls.slice(0, 5).map((l) => l.innerText.replace(/\s+/g, ' ').trim()));
+    const want = ['The Lord of the Rings · 2 of 3', 'The Return of the King 2003 Request', 'Mad Max · 2 of 4', 'Mad Max Beyond Thunderdome 1985 Requested', 'Furiosa: A Mad Max Saga 2024 Request'];
+    if (JSON.stringify(rows) !== JSON.stringify(want)) throw new Error('rows: ' + JSON.stringify(rows));
+    await page.locator('#tidySets').scrollIntoViewIfNeeded();
+    await assertCleanLayout(page);
+    await page.click('#tidySets button[aria-label="Request The Return of the King"]');
+    await page.waitForSelector('#tidySets li:has-text("The Return of the King") :text-is("Requested")', { timeout: 5000 });
+    if (await page.locator('#tidySets button[aria-label="Request The Return of the King"]').count()) throw new Error('it can be asked for twice');
+    // Refused: said, and the button is still there to try again.
+    await page.evaluate(() => { window.__MOCK.requestFails = "Seerr isn't running, or isn't set up yet"; });
+    await page.click('#tidySets button[aria-label^="Request Furiosa"]');
+    await page.waitForSelector("text=Seerr isn't running", { timeout: 5000 });
+    if (!(await page.locator('#tidySets button[aria-label^="Request Furiosa"]').isEnabled())) throw new Error('a refused one is gone');
+    const asked = await page.evaluate(() => window.__MOCK.tidyRequested);
+    if (JSON.stringify(asked) !== '[122]') throw new Error('asked for ' + JSON.stringify(asked));
+    if (await page.locator('#tidySets :text-is("Part 8")').count()) throw new Error('every series at once');
+    await page.click('#tidySets button:text-is("Show all 10")');
+    await page.waitForSelector('#tidySets :text-is("Part 8")', { timeout: 5000 });
+  } })),
+  { name: 'Library: Complete a set without Seerr has no button, and with nothing missing no line', screen: 'tidy', mock: { folded: true, tidySets: { sets: [{ name: 'Alien', have: 1, of: 2, missing: [{ id: 679, title: 'Aliens', year: 1986 }] }] } }, async run(page) {
+    await tidyTab(page, 'Movies');
+    await page.click('#tidySets .tidyfoldhead');
+    await page.waitForSelector('#tidySets li:has-text("Aliens")', { timeout: 5000 });
+    if (await page.locator('#tidySets li button').count()) throw new Error('a Request with nothing to take it');
+    await tidyTab(page, 'TV');
+    if (await page.locator('#tidySets').count()) throw new Error("it's on TV too");
+    await page.evaluate(() => { window.__MOCK.tidySets = { sets: [], requests: true }; });
+    await tidyTab(page, 'Movies');
+    await page.waitForSelector('#tidy .tidyfilmtable', { timeout: 5000 });
+    if (await page.locator('#tidySets').count()) throw new Error('a line with nothing under it');
+  } },
   // Episodes missing from a season, said on TV's tab with where, and nothing to press.
   // TV's missing episodes: a fold of their own (not a row in To do), each show with its season and episodes, where the list
   // came from on hover; the Missing filter shows those shows alone.

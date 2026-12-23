@@ -173,6 +173,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0249 | Scan a receipt, not yet run on a real receipt | Low | MERGED |
 | ISSUE-0250 | Finances: Apple Pay adds the transaction itself | Low | MERGED |
 | ISSUE-0251 | Finances: every screen as tidy as Paychecks, and shorter on a phone | Low | MERGED |
+| ISSUE-0252 | Complete a set: films missing from a series | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -744,6 +745,17 @@ Tested here in Chromium at a computer's and an iPhone's size, light and dark, no
 3. On the iPhone: *Recurring* ends with *Show later paychecks*, and a tap shows the rest.
 
 Receipt: `ISSUE-0251: bills under the right paycheck: yes/no, Accounts adds up: yes/no, later paychecks on the iPhone: yes/no`
+
+## ISSUE-0252: Complete a set: films missing from a series
+
+**Complete a set**, on Library's Movies: the films missing from a series some of which are here, by series, those nearest to complete first, each with **Request**, which asks Seerr for it. Films not out yet, and those Radarr was told never to add, aren't listed.
+
+Tested here with a stand-in for Radarr and Seerr, not the real ones. The list comes from Radarr, which rests most of the day: it is read within a few minutes of Radarr's next start (every 12 hours, or when something is requested). To check:
+
+1. *Library › Movies*: *Complete a set* says how many films, in how many series; **Show** lists them.
+2. **Request** on one you want: it says *Requested*, and Seerr's own page lists it.
+
+Receipt: `ISSUE-0252: Complete a set lists films really missing: yes/no, the request is in Seerr: yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

@@ -148,6 +148,10 @@ function draw() {
         decide: (kind, id, choice) => Promise.resolve(go().TidyDecide(kind, id, choice)).then(() => true, (e) => { showError(e); return false; }),
         changed: () => { tidyData.load(); },
       },
+      sets: {
+        list: () => Promise.resolve(go().TidySets()).catch(() => null),
+        request: (id) => Promise.resolve(go().TidyRequest(id)).then(() => true, (e) => { showError(e); return false; }),
+      },
       tonight: (minutes, mood, shown) => Promise.resolve(go().TidyTonight(minutes, mood, shown)).catch(() => null),
       artwork: (kind) => Promise.resolve(go().TidyArtwork(kind)).then((a) => a || [], () => []),
       // Fetches ffmpeg; once it's in, the job that wanted it runs again.

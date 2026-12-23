@@ -76,7 +76,16 @@ func (h *Cmd) libraryMethods() map[string]companion.Method {
 			return library.Artwork(root, kind), nil
 		}),
 		"TidyCarryOn": read(func(context.Context, []json.RawMessage) (any, error) { return library.CarryOn(root), nil }),
-		"TidyLetGo":   read(func(context.Context, []json.RawMessage) (any, error) { return library.LetGo(root), nil }),
+		"TidySets":    read(func(ctx context.Context, _ []json.RawMessage) (any, error) { return library.Sets(ctx, root) }),
+		// Asks Seerr for one film; nothing in the library changes.
+		"TidyRequest": change(func(ctx context.Context, args []json.RawMessage) (any, error) {
+			var id int
+			if arg(args, 0, &id) != nil {
+				return nil, errors.New("Library didn't get which film")
+			}
+			return nil, library.Request(ctx, root, id)
+		}),
+		"TidyLetGo": read(func(context.Context, []json.RawMessage) (any, error) { return library.LetGo(root), nil }),
 		// Only a mark: what is let go moves on the host alone (companion.OnlyOnHostJobs).
 		"TidyDecide": change(func(_ context.Context, args []json.RawMessage) (any, error) {
 			var kind, id, choice string

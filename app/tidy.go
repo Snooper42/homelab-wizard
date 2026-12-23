@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/history"
 	"github.com/Snooper42/homelab-wizard/internal/library"
@@ -148,6 +149,14 @@ func (a *App) TidyArtwork(kind string) []string {
 func (a *App) TidyTonight(minutes int, mood string, shown []string) library.TidyTonight {
 	return library.Tonight(a.root, minutes, mood, shown)
 }
+
+// TidySets are the film series with some films here and some missing.
+func (a *App) TidySets() (library.TidySets, error) {
+	return library.Sets(context.Background(), a.root)
+}
+
+// TidyRequest asks Seerr for one of those missing films, by its number at TMDB.
+func (a *App) TidyRequest(id int) error { return library.Request(context.Background(), a.root, id) }
 
 // TidyLetGo is the unwatched films and shows to go through, and those let go so far.
 func (a *App) TidyLetGo() library.TidyLetGo { return library.LetGo(a.root) }

@@ -15,6 +15,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
 	"github.com/Snooper42/homelab-wizard/internal/downloads"
+	"github.com/Snooper42/homelab-wizard/internal/library"
 	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
 	"github.com/Snooper42/homelab-wizard/internal/media"
 	"github.com/Snooper42/homelab-wizard/internal/notify"
@@ -163,6 +164,7 @@ func (h *Cmd) mediaHealth(ctx context.Context, env map[string]string, now time.T
 	if err != nil {
 		return
 	}
+	_ = library.KeepSets(ctx, h.Root, apps) // Radarr is up now; not read: the next pass tries again
 	st := loadMediaHealth(h.Root)
 	said := mediaHealthIn(ctx, apps, st, notify.LoadQuiet(h.Root, env), now)
 	_ = st.save(h.Root)

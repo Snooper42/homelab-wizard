@@ -1549,6 +1549,22 @@ declare namespace library {
     episodes: library.TidyEpisode[];
     size?: number;
   }
+  interface TidySet {
+    name: string;
+    have: number;
+    of: number;
+    missing: library.TidySetFilm[];
+  }
+  interface TidySetFilm {
+    id: number;
+    title: string;
+    year?: number;
+    asked?: boolean;
+  }
+  interface TidySets {
+    sets: library.TidySet[];
+    requests?: boolean;
+  }
   interface TidyShrinking {
     at: number;
     left: number;
@@ -2259,6 +2275,7 @@ interface Backend {
     TidyPickMediaFolder(): Promise<string>;
     TidyPlace(arg1: string): Promise<library.TidyPlace>;
     TidyReaders(): Promise<library.Reader[]>;
+    TidyRequest(arg1: number): Promise<void>;
     TidyReveal(arg1: string): Promise<void>;
     TidyReview(): Promise<library.TidyBook[]>;
     TidyRun(arg1: string, arg2: string, arg3: string[], arg4: boolean): Promise<void>;
@@ -2267,6 +2284,7 @@ interface Backend {
     TidySetInbox(arg1: string[], arg2: string): Promise<library.TidyUp>;
     TidySetMediaRoot(arg1: string): Promise<library.TidyUp>;
     TidySetPace(arg1: string): Promise<library.TidyUp>;
+    TidySets(): Promise<library.TidySets>;
     TidyStaged(): Promise<app.TidyStaged[]>;
     TidyStop(): Promise<void>;
     TidyStopElsewhere(arg1: number, arg2: string): Promise<void>;

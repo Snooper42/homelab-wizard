@@ -739,6 +739,9 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
         .filter(([kind, id, , long, genre]) => (!minutes || long <= minutes) && (!mood || genre === mood) && !shown.includes(`${kind}/${id}`));
       return later({ picks: all.slice(0, 3).map(([kind, title, year, long, genre]) => ({ kind, item: { id: title, title, year, added: 0, cover: true }, art: window.__tidyCover(kind, title), minutes: long, genre })), moods: ['Funny', 'Tense', 'Drama', 'Family'], more: all.length > 3 });
     },
+    // Complete a set: none unless a smoke or a picture sets M.tidySets; each request is kept in M.tidyRequested (M.requestFails: refused).
+    TidySets: () => later(M.tidySets ?? { sets: [], requests: true }),
+    TidyRequest: (id) => { if (M.requestFails) return Promise.reject(new Error(M.requestFails)); (M.tidyRequested ||= []).push(id); return later(null); },
     // Keep or let go: none unless a smoke or a picture sets M.tidyLetGo; each mark is kept in M.tidyMarks.
     TidyLetGo: () => { const g = M.tidyLetGo, marks = M.tidyMarks ||= {};
       if (!g) return later({ cards: [], left: 0, size: 0, going: [] });

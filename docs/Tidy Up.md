@@ -131,6 +131,8 @@ A film or episode already in the library twice (the same title and year, or the 
 
 TV's scan also says which episodes are missing. Where Sonarr is running, it asks Sonarr (`/api/v3/wanted/missing`, with the key from its `config.xml`): an episode counts when it's monitored, has no file, and has aired, so a missing season finale is found, and a special (season 0, said as *specials*) when it's monitored. Where Sonarr isn't installed, is resting, or doesn't answer, it reads the files instead: a gap in a season's numbering (*S02E01, E02, E05*: E03 and E04), specials left out; one missing after a season's last episode is past what the files can tell. Sonarr is never started just to count. The ⓘ beside the row says which (*From Sonarr* or *From gaps in the file names*), and so does the scan's result (`missing_from`: `sonarr` or `names`).
 
+**Complete a set**, on Movies, lists the films missing from a series some of which are here, from Radarr's own collections: out already, not here, and not on Radarr's exclusion list. It is read while Radarr is up and kept in `data/film-sets.json` for while it rests. **Request** asks Seerr for one film, the way its own page does, so its limits and approvals hold.
+
 With Jellyfin set up here (its address and `JELLYFIN_API_KEY`), the films' and TV's scan also asks it which films or shows in that library it shows with no poster. **Fetch posters** (`homelab media movies posters`, `tv posters`) asks Jellyfin to look for those alone again; images are only added, never replaced.
 
 ## Podcasts
