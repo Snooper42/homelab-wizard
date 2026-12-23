@@ -243,6 +243,7 @@ Each phone sees Finances at the level it was paired with: none, the money card, 
 | Pointer hover on rows and cards | yes | yes, with a pointer | on purpose | yes: a list's rows, and every card and round action (`PressableButtonStyle`) | |
 | A window of any size (resized, beside another) | yes | yes | — | yes: Stage Manager and Split View; three columns only where they fit (`startsWithSidebar`), the iPhone's tabs when narrow, keeping the screen and the app open across (`placeKey`, `phoneStatusPath`) | |
 | Back and Forward between screens and their tabs (⌘[ ⌘], mouse buttons, a swipe; Finances' and Tidy Up's tabs are steps too) | yes | yes, with the browser's own Back and Forward | yes, the system's Back | yes | |
+| A lock of its own: Face ID as it opens, after it was left, and before a change | on purpose: the computer's own lock | yes: Settings › Devices, over https | yes | yes | `/api/lock` |
 | The sidebar's rows in your own order, some hidden, on the left or the right; the calculator (=) | yes | yes, on an iPad or in a browser, kept on that device | on purpose: tabs | the system's sidebar | |
 | Right-click the sidebar for a screen's own menu | yes ([Host](<Host.md>): the Mac's menus differ) | yes, on an iPad or in a browser | on purpose | partly: a right-click menu on an app's row | |
 | Remember where you were on each screen | yes | yes | yes | yes | |

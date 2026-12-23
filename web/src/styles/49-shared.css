@@ -129,5 +129,18 @@ main { scroll-padding-top:calc(var(--main-top, 26px) + var(--below-bar) + 12px);
 }
 /* The shell's bar with nothing in it was a flat strip that cut the cards as they scrolled: it goes, and they scroll to the
  * window's edge. It still drags the Mac's window; with the sidebar on the right it stays, under the Mac's own buttons. */
+/* The web page's own lock (web/dist/companion.js): nothing of the page shows while it is locked, and a small box asks before a change. */
+html.locked body > :not(#lockBox) { opacity:0; }
+#lockBox { border:0; padding:0; background:var(--bg); color:var(--text); }
+#lockBox.locked { width:100%; height:100%; max-width:none; max-height:none; margin:0; }
+#lockBox.locked[open] { display:grid; place-items:center; }
+#lockBox.again { width:min(320px, calc(100% - 40px)); border-radius:16px; background:var(--panel); box-shadow:0 20px 60px var(--shade-3); }
+#lockBox.again::backdrop { background:var(--shade-45); }
+.lockin { display:flex; flex-direction:column; align-items:center; gap:12px; padding:24px 20px 20px; text-align:center; }
+.lockin h1 { margin:0; font-size:20px; }
+.locknote { margin:0; max-width:300px; color:var(--muted); }
+.locknote:empty { display:none; }
+.lockbtns { display:flex; gap:8px; margin-top:4px; }
+.lockbtns button { justify-content:center; text-align:center; min-width:104px; min-height:36px; margin:0; border-radius:8px; }
 html:not(.side-right.os-mac:not(.companion)) main > .shellnav:is(:empty, :not([data-over])) { background:none; }
 main > .shellnav[data-over]:not(:empty) { box-shadow:0 1px 0 var(--line); }
