@@ -355,6 +355,7 @@ export const financesTransactionsSmokes = [
     await page.waitForSelector('.fx-transactions', { timeout: 5000 });
   } },
   { name: 'The phone, view only: the latest transactions open nothing', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...finances, readOnly: true } }, run: async (page) => {
+    await finTab(page, 'Dashboard › Spending');
     await page.waitForSelector('.fx-latest li', { timeout: 5000 });
     if (await page.$('.fx-latest li button')) throw new Error('a row can be opened to change');
   } },
@@ -440,6 +441,7 @@ export const financesTransactionsSmokes = [
   { name: 'Finances: typing a payee picks its logo in view, and its category', screen: 'finances', run: async (page) => {
     await finAdd(page, 'Add a payment', { timeout: 5000 });
     const category = () => page.inputValue('#finSheet label:has-text("Category") select');
+    await page.click('#finSheet button:text-is("Change logo")');
     const inView = () => page.$eval('#finSheet .brandgrid', (g) => { const on = g.querySelector('.on'); if (!on) return false; const a = g.getBoundingClientRect(), b = on.getBoundingClientRect(); return b.top >= a.top - 1 && b.bottom <= a.bottom + 1; });
     for (const [name, want] of [['Netflix', 'subscriptions'], ['Toyota payment', 'car'], ['Verizon', 'utilities'], ['Costco run', 'spending']]) {
       await page.fill('#finSheet label:has-text("Name") input', name);
@@ -587,6 +589,8 @@ export const financesTransactionsSmokes = [
     await page.click('.fx-txday li:has-text("Costco") button');
     const more = page.locator('#finSheet button:text-is("More details")');
     if (await more.count()) await more.click();
+    if (await page.locator('#finSheet .fx-paperless').count()) throw new Error('the Paperless box shows before it is asked for');
+    await page.click('#finSheet button:text-is("Paperless")');
     const doc = page.locator('#finSheet .fx-paperless input');
     await doc.fill('the receipt');
     await page.click('#finSheet .finactions button:text-is("Save")');
@@ -1002,6 +1006,31 @@ export const financesTransactionsSmokes = [
     if (await page.$('.fx-transactions :text("None match")')) throw new Error('filtered by a category with nothing in it');
     if ((await page.inputValue('.fx-txfilters select[aria-label="Category"]')) !== '') throw new Error('the menu still has a pick');
   } },
+  // A form is a narrow card in the middle, whole, whatever the window and the text size. In a browser it was as wide as the
+  // window, and with larger text cut off at both sides (the owner's iPad, Dec 23).
+  ...[['an iPad', 1210, 780, 1.2], ['a browser', 1440, 900, 1], ['a phone', 390, 844, 1], ['a phone, larger text', 390, 844, 1.2], ['the app', 1280, 800, 1]].map(([where, w, h, zoom]) => ({
+    name: `Finances: the forms are a neat card, whole on ${where}`, screen: 'finances', ...(where === 'the app' ? {} : { phone: ['companion', 'finances', 'can-change'] }), run: async (page) => {
+      await page.setViewportSize({ width: w, height: h });
+      await page.evaluate((z) => document.documentElement.style.setProperty('--zoom', String(z)), zoom);
+      const whole = async (what) => {
+        await page.waitForSelector('#finSheet:not([hidden]) .finform', { timeout: 5000 });
+        await page.waitForTimeout(250);
+        const r = await page.evaluate(() => { const s = document.querySelector('#finSheet'), b = s.getBoundingClientRect(); return { l: b.left, r: innerWidth - b.right, t: b.top, b: innerHeight - b.bottom, w: b.width, over: s.scrollWidth - s.clientWidth }; });
+        if (r.l < 8 || r.r < 8 || r.t < 8 || r.b < 8 || Math.abs(r.l - r.r) > 2 || r.over > 0) throw new Error(`${what}: not whole and centred: ${JSON.stringify(r)}`);
+        if (w > 700 && r.w > 520 * zoom) throw new Error(`${what}: ${Math.round(r.w)}px wide`);
+        const row = await page.$eval('#finSheet label.field:has-text("Amount"), #finSheet label.field:has-text("Take-home")', (e) => { const a = e.getBoundingClientRect(), c = e.querySelector('.moneyfield').getBoundingClientRect(); return { h: a.height, beside: c.left - a.left }; });
+        if (row.h > 62 * zoom || row.beside < 60) throw new Error(`${what}: a detail is not on one line: ${JSON.stringify(row)}`);
+      };
+      await finTab(page, 'Transactions', { timeout: 5000 });
+      await page.click('.fx-transactions li:has-text("Costco") button, .fx-transactions :text("Costco")');
+      await whole('a transaction');
+      if (process.env.SMOKE_SHOTS) { mkdirSync(process.env.SMOKE_SHOTS, { recursive: true }); await page.screenshot({ path: join(process.env.SMOKE_SHOTS, `form-${where.replace(/\W+/g, '-')}.png`) }); }
+      await page.click('#finSheet .sheetx');
+      await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+      await finTab(page, 'Pay › Income');
+      await page.click('.fx-person button[aria-label^="Edit"]');
+      await whole('a paycheck');
+    } })),
   // Any pop-up in a browser is the app's: centred, no wider than it needs, and whole with larger text.
   ...[[1210, 780, 1.2], [1440, 900, 1], [820, 1180, 1]].map(([w, h, zoom]) => ({ name: `The web page: a pop-up is centred and whole at ${w}px, text size ${zoom}`, screen: 'finances', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
     await page.setViewportSize({ width: w, height: h });
@@ -1041,9 +1070,22 @@ export const financesTransactionsSmokes = [
     // The dimmed screen is behind it: as bright with it as without.
     const at = await page.locator(sheet).boundingBox();
     const shot = async () => (await page.screenshot({ animations: 'disabled', caret: 'hide', clip: { x: at.x + 20, y: at.y + 20, width: at.width - 40, height: at.height - 40 } })).toString('base64');
-    const lit = await shot();
+    // As it settles: a logo still coming in is not the dimmed screen.
+    let lit = await shot();
+    for (let i = 0; i < 10; i++) { await page.waitForTimeout(100); const next = await shot(); if (next === lit) break; lit = next; }
     await page.addStyleTag({ content: 'html.sheet-open body::after { display:none !important; }' });
-    if (await shot() !== lit) throw new Error('the dimmed screen is over it');
+    // Dimming darkens nearly every pixel; the browser drawing it again may round one by a shade (Dec 23: 1 of 109,536, by 1).
+    const dimmed = await page.evaluate(async (shots) => {
+      const [a, b] = await Promise.all(shots.map(async (s) => {
+        const img = await createImageBitmap(new Blob([Uint8Array.from(atob(s), (c) => c.charCodeAt(0))], { type: 'image/png' }));
+        const c = new OffscreenCanvas(img.width, img.height).getContext('2d'); c.drawImage(img, 0, 0);
+        return c.getImageData(0, 0, img.width, img.height).data;
+      }));
+      let off = 0;
+      for (let i = 0; i < a.length; i += 4) if ([0, 1, 2].some((k) => Math.abs(a[i + k] - b[i + k]) > 1)) off++;
+      return a.length === b.length ? off : -1;
+    }, [lit, await shot()]);
+    if (dimmed) throw new Error(`the dimmed screen is over it: ${dimmed} pixels change`);
     await page.keyboard.press('Escape');
     await page.waitForSelector(sheet, { state: 'hidden', timeout: 3000 });
     if (await page.$(`${sheet}:popover-open`)) throw new Error('closed, it stays in the top layer');

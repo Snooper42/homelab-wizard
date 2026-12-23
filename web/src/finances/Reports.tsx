@@ -7,6 +7,7 @@ import { Amount, Delta, Stat } from './ui/Amount';
 import { StackedBars } from './ui/charts';
 import { Dot } from './ui/Legend';
 import { PackedBoard } from './ui/Packed';
+import { useParts } from './ui/Parts';
 import { Widget } from './ui/Widget';
 import { Mark, payeeBrand } from './Mark';
 import { iconOf } from './Transactions';
@@ -20,16 +21,19 @@ import { categoryHue } from './hues';
 export const showReport = (key: string) => { opening = key; };
 let opening = '';
 
-export function Reports({ v, ledger, keep, exportFile, open, flow, lookBack }: { v: finance.View; ledger: finance.Ledger | null;
+export function Reports({ v, ledger, keep, exportFile, open, flow, lookBack, phone }: { v: finance.View; ledger: finance.Ledger | null;
   /** Saves the plan, for a report kept by name; none where nothing can be changed. */
   keep?: (plan: finance.Plan) => Promise<boolean>;
   exportFile?: (name: string, text: string) => Promise<string>;
   /** Money flow, under the stretch's figures (the one place it is on the computer). */
   flow?: ComponentChildren;
+  /** A phone: a part at a time. */
+  phone?: boolean;
   /** One account's balance over time, last. */
   lookBack?: ComponentChildren;
   /** Opens Transactions filtered to a row's category or payee (and its month or year). */
   open?: (f: Parameters<typeof showTransactions>[0]) => void; }) {
+  const parts = useParts(phone, 'Reports', [['sum', 'Summary'], ['where', 'Where it went'], ['flow', 'Flow']]);
   const [key, setKey] = useState(() => { const k = opening || 'month'; opening = ''; return k; });
   const [saved, setSaved] = useState('');
   const [tag, setTag] = useState('');
@@ -80,8 +84,9 @@ export function Reports({ v, ledger, keep, exportFile, open, flow, lookBack }: {
   const opens = (f: { category?: string; q?: string }) => (open ? () => open({ ...f, month: inMonth }) : undefined);
   return (
     <div class="fin">
+      {parts.bar}
       <PackedBoard>
-        <Widget title={picked ? `Reports, tagged ${picked}` : 'Reports'} span="all" kind="fx-reportsum" actions={exportFile && !!txs.length && <button type="button" class="small" onClick={save}>Export CSV</button>}>
+        {!parts.shows('flow') || !phone ? <Widget title={picked ? `Reports, tagged ${picked}` : 'Reports'} span="all" kind="fx-reportsum" actions={exportFile && !!txs.length && <button type="button" class="small" onClick={save}>Export CSV</button>}>
           <SavedReports v={v} keep={keep} now={{ stretch: r.key, from: dates ? a : undefined, to: dates ? b : undefined, account: only?.id, tag: picked || undefined }}
             suggest={[only?.name, picked, dates ? r.label : r.key === 'all' ? '' : r.label.toLowerCase()].filter(Boolean).join(', ')}
             show={(x) => { setKey(x.stretch); setDays({ from: x.from || '', to: x.to || '' }); setAcct(x.account || ''); setTag(x.tag || ''); setSaved(''); }} />
@@ -108,10 +113,10 @@ export function Reports({ v, ledger, keep, exportFile, open, flow, lookBack }: {
             {worth && <Stat value={<Amount value={worth.to - worth.from} form="whole" sign tone="auto" />} caption="Net worth" />}
           </div>
           <p class="fx-sub fx-exported" role="status">{saved}</p>
-        </Widget>
-        {flow}
-        {!txs.length ? <Widget title="Nothing yet" span="all"><Empty>No transactions yet.</Empty></Widget> : <>
-          <Widget title="Spending by category" kind="fx-bycat">
+        </Widget> : null}
+        {parts.shows('flow') && flow}
+        {!txs.length ? (!parts.shows('flow') || !phone) && <Widget title="Nothing yet" span="all"><Empty>No transactions yet.</Empty></Widget> : <>
+          {parts.shows('where') && <Widget title="Spending by category" kind="fx-bycat">
             {groups.length ? <Rows kind="fx-rows">
               {groups.map((g) => {
                 const icon = iconOf(v.categories, g.name), hue = categoryHue(g.name, v.categories);
@@ -123,14 +128,14 @@ export function Reports({ v, ledger, keep, exportFile, open, flow, lookBack }: {
                 </Row>;
               })}
             </Rows> : <Empty>Nothing spent in this stretch.</Empty>}
-          </Widget>
-          <Widget title="Where it went" kind="fx-payees" actions={everyPayee.length > 5 && <button type="button" class="small" aria-expanded={allPayees} onClick={() => setAllPayees(!allPayees)}>{allPayees ? 'Show fewer' : `Show all ${everyPayee.length}`}</button>}>
+          </Widget>}
+          {parts.shows('where') && <Widget title="Where it went" kind="fx-payees" actions={everyPayee.length > 5 && <button type="button" class="small" aria-expanded={allPayees} onClick={() => setAllPayees(!allPayees)}>{allPayees ? 'Show fewer' : `Show all ${everyPayee.length}`}</button>}>
             {payees.length ? <Rows kind="fx-rows">
               {payees.map((p) => <Row key={p.payee} lead={<Mark brand={payeeBrand(undefined, p.payee)} name={p.payee} auto />} title={p.payee} sub={plural(p.count, 'time')}
                 when={<Amount value={p.amount} form="full" />} whenPlain onOpen={opens({ q: p.payee })} openLabel="see its transactions" />)}
             </Rows> : <Empty>Nothing paid out in this stretch.</Empty>}
-          </Widget>
-          {!!changed.length && <Widget title="What changed" kind="fx-changed">
+          </Widget>}
+          {parts.shows('sum') && !!changed.length && <Widget title="What changed" kind="fx-changed">
             <p class="fx-sub">Against {against!.name}{r.to > v.today && !dates ? ', the same days' : ''}</p>
             <Rows kind="fx-rows">
               {changed.map((c) => {
@@ -141,15 +146,15 @@ export function Reports({ v, ledger, keep, exportFile, open, flow, lookBack }: {
               })}
             </Rows>
           </Widget>}
-          {!!tagged.length && <Widget title="By tag" kind="fx-bytag">
+          {parts.shows('where') && !!tagged.length && <Widget title="By tag" kind="fx-bytag">
             <Rows kind="fx-rows">
               {tagged.map((x) => <Row key={x.tag} title={<span class="fx-tag">{x.tag}</span>} sub={plural(x.count, 'transaction')}
                 when={<Amount value={x.amount} form="full" />} whenPlain onOpen={() => setTag(x.tag)} openLabel="see only these" />)}
             </Rows>
           </Widget>}
-          <Taxes txs={inHome(v.plan, ledger.transactions)} save={exportFile && ((year) => exportFile(`taxes-${year}.csv`, toCsv(ledger.transactions.filter((t) => isTaxed(t) && !t.to), { key: year, label: year, from: `${year}-01-01`, to: `${year}-12-31` }, account, v.plan.rates && Object.keys(v.plan.rates).length ? (id) => v.plan.accounts?.find((a) => a.id === id)?.currency || currencyCode() : undefined)))} />
-          {!!yearGroups.length && <Trend v={v} txs={txs} groups={yearGroups} group={trendOf} pick={setTrendOf} open={open} />}
-          {months.length > 1 && <Widget title="In and out, month by month" span="all" kind="fx-inout">
+          {parts.shows('sum') && <Taxes txs={inHome(v.plan, ledger.transactions)} save={exportFile && ((year) => exportFile(`taxes-${year}.csv`, toCsv(ledger.transactions.filter((t) => isTaxed(t) && !t.to), { key: year, label: year, from: `${year}-01-01`, to: `${year}-12-31` }, account, v.plan.rates && Object.keys(v.plan.rates).length ? (id) => v.plan.accounts?.find((a) => a.id === id)?.currency || currencyCode() : undefined)))} />}
+          {parts.shows('sum') && !!yearGroups.length && <Trend v={v} txs={txs} groups={yearGroups} group={trendOf} pick={setTrendOf} open={open} />}
+          {parts.shows('sum') && months.length > 1 && <Widget title="In and out, month by month" span="all" kind="fx-inout">
             <StackedBars format={tick} height={220}
               label={`Money in above the line and out below it, each month ${r.label.toLowerCase()}; the line is what was kept. The table under it has every number.`}
               columns={months.map((m) => ({ label: m.label, up: [{ value: m.in, color: 'in' }], down: [{ value: m.out, color: 'out' }], line: m.in - m.out }))}
@@ -166,7 +171,7 @@ export function Reports({ v, ledger, keep, exportFile, open, flow, lookBack }: {
             </table>
           </Widget>}
         </>}
-        {lookBack}
+        {parts.shows('flow') && lookBack}
       </PackedBoard>
     </div>
   );

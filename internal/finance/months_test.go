@@ -39,6 +39,15 @@ func TestMonthsAhead(t *testing.T) {
 	if dec.Paychecks != 4 || dec.In != 3*2150+2400 || dec.Saved != 2*200 {
 		t.Errorf("December: %+v", dec)
 	}
+	// Every account comes to something at a month's end, and checking's is the month's own end.
+	for i, m := range v.Months {
+		if m.Accounts[v.Checking] != m.End {
+			t.Errorf("month %d: checking %v among the accounts, want its end %v", i, m.Accounts[v.Checking], m.End)
+		}
+		if len(m.Accounts) != len(p.Accounts) {
+			t.Errorf("month %d holds %d accounts, want %d", i, len(m.Accounts), len(p.Accounts))
+		}
+	}
 	// A raise from Jan 1 shows in January's money in, and every end after it.
 	p.People[1].Changes = []PayChange{{From: "2027-01-01", Net: 2600}}
 	r := Project(p, date("2026-10-30"), Ahead)

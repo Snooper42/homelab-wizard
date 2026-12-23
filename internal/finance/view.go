@@ -249,6 +249,8 @@ type MonthAhead struct {
 	Low       float64 `json:"low"`
 	LowDate   string  `json:"lowDate"`
 	Paychecks int     `json:"paychecks"`
+	// Accounts is each account at the month's end, by ID, as a Period's is.
+	Accounts map[string]float64 `json:"accounts,omitempty"`
 }
 
 type Day struct {

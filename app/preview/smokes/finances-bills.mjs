@@ -107,6 +107,7 @@ export const financesBillsSmokes = [
     await page.waitForSelector(card, { state: 'hidden', timeout: 5000 });
   } },
   { name: 'The phone, view only: a tap on checking after the paycheck shows how it adds up', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...finances, readOnly: true } }, run: async (page) => {
+    await finTab(page, 'Dashboard › Paycheck');
     await page.waitForSelector('.fx-clear #finAfterPay', { timeout: 5000 });
     await page.click('#finAfterPay');
     await page.waitForSelector('.fx-clear .hovercard:has(.fx-working):visible', { timeout: 5000 });
@@ -122,7 +123,7 @@ export const financesBillsSmokes = [
     await page.click('#finPeriod button[aria-label="The pay period after"]');
     await page.waitForSelector('#finPeriod h2:has-text("Jordan")', { timeout: 5000 });
     if ((await page.textContent('.fx-lead .card-figurevalue')) === first) throw new Error('picking another paycheck changed nothing');
-    for (const [tab, sel] of [['Recurring', '.fx-payments li:has-text("Netflix")'], ['Pay', '.fx-person h2:has-text("Alex")'], ['Net worth', '.fx-ownlist li:has-text("RAV4")'], ['Dashboard', '.fx-lead']]) {
+    for (const [tab, sel] of [['Recurring', '.fx-payments li:has-text("Netflix")'], ['Pay › Income', '.fx-person h2:has-text("Alex")'], ['Net worth', '.fx-ownlist li:has-text("RAV4")'], ['Dashboard', '.fx-lead']]) {
       await finTab(page, tab);
       await page.waitForSelector(sel, { timeout: 5000 });
     }
@@ -141,6 +142,9 @@ export const financesBillsSmokes = [
   // The picker's 640 logos held the form back for seconds: only those near the view are drawn, the rest as they come to it.
   { name: 'Finances: the logo picker draws the logos in view, and the rest as they are scrolled to', screen: 'finances', run: async (page) => {
     await finAdd(page, 'Add a payment', { timeout: 5000 });
+    // The logos are a click away: the form is its details, not a wall of them.
+    if (await page.$('#finSheet .brandgrid')) throw new Error('Add a payment opens on its logos');
+    await page.click('#finSheet button:text-is("Change logo")');
     const grid = page.locator('#finSheet .brandgrid');
     await grid.locator('.fmark.logo').first().waitFor({ timeout: 5000 });
     const tiles = await grid.locator('button').count(), drawn = await grid.locator('.fmark.logo').count();
@@ -160,6 +164,7 @@ export const financesBillsSmokes = [
     let presses = 0;
     while (!(await onName()) && presses < 6) { await page.keyboard.press('Tab'); presses++; }
     if (!(await onName())) throw new Error('Tab took more than 5 presses to reach Name');
+    await page.click('#finSheet button:text-is("Change logo")');
     // The grid: one stop, its picked tile (None, for a new one); the arrows move inside it, Space picks.
     let stops = 0, inGrid = false;
     for (let i = 0; i < 40 && !inGrid; i++) { await page.keyboard.press('Tab'); stops++; inGrid = await page.evaluate(() => !!document.activeElement?.closest('#finSheet .brandgrid')); }
@@ -194,7 +199,7 @@ export const financesBillsSmokes = [
     if (!x || x.amount !== 900 || x.payer !== 'Sam' || x.from || x.card || x.to) throw new Error(`saved ${JSON.stringify(x)}`);
   } },
   { name: 'The phone, view only: money from someone shows, with nothing to change', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...moneyIn, readOnly: true } }, run: async (page) => {
-    await page.waitForSelector('#finances.active .fx-paycheck', { timeout: 5000 });
+    await finCardPage(page, '.fx-paycheck');
     await page.click('#finPeriod button[aria-label="The pay period before"]').catch(() => {});
     await page.waitForSelector('.fx-paycheck li:has-text("Mortgage share"):has-text("from Sam"):has-text("+$900.00")', { timeout: 5000 });
     if (await page.$('.fx-paycheck li:has-text("Mortgage share") button')) throw new Error('a phone that may only look can open the payment');
@@ -262,7 +267,7 @@ export const financesBillsSmokes = [
     await page.waitForSelector('.fx-payments li:has-text("To savings"):has-text("With each of Alex\'s paychecks")', { timeout: 5000 });
   } },
   { name: 'Finances: a paycheck\'s deductions show without its gross', screen: 'finances', mock: { finances: { ...finances, plan: { ...finances.plan, people: finances.plan.people.map((e) => (e.id === 'alex' ? { ...e, gross: 0 } : e)) } } }, run: async (page) => {
-    await finTab(page, 'Pay', { timeout: 5000 });
+    await finTab(page, 'Pay › Income', { timeout: 5000 });
     await page.waitForSelector('.fx-person:has-text("Alex") li:has-text("401(k)"):has-text("into Fidelity 401(k)")', { timeout: 5000 });
     if (await page.isVisible('.fx-person:has-text("Alex") li:has-text("Gross")')) throw new Error('a gross of $0 is listed');
   } },
@@ -314,7 +319,8 @@ export const financesBillsSmokes = [
     await page.waitForSelector('.fx-paycheck li:has-text("From savings"):has-text("from BofA Savings") .fx-in:has-text("+$500.00")', { timeout: 5000 });
     // It counts toward what the paycheck leaves: $331.86 without it.
     await page.waitForSelector('.fx-paycheck .fx-badge.fx-in:has-text("+$831.86")', { timeout: 5000 });
-    await finTab(page, 'Pay');
+    await finTab(page, 'Pay › Income');
+    await page.$$eval('.fx-paymonth', (ms) => ms.forEach((m) => { m.open = true; }));
     await page.waitForSelector('.fx-paydays li:has-text("Sam (into BofA Savings)"):has-text("+$640.00")', { timeout: 5000 });
   } },
   { name: 'Finances: Recurring keeps saving apart from spending', screen: 'finances', run: async (page) => {
@@ -332,10 +338,11 @@ export const financesBillsSmokes = [
   // Pay's next paychecks month by month, each with how many and what they bring: December has four (Alex's Jan 1 moved
   // to Dec 31), and January, read to its end, is whole.
   { name: 'Finances: the next paychecks by month, each with its total', screen: 'finances', run: async (page) => {
-    await finTab(page, 'Pay', { timeout: 5000 });
-    const heads = await page.$$eval('.fx-paydays .fx-paymonth h3', (hs) => hs.map((h) => h.textContent.replace(/\s+/g, ' ').trim()));
-    const want = ['November · 3 paychecks+$6,700.00', 'December · 4 paychecks+$8,850.00', 'January 2027 · 3 paychecks+$6,700.00'];
+    await finTab(page, 'Pay › Income', { timeout: 5000 });
+    const heads = await page.$$eval('.fx-paydays .fx-paymonth summary', (hs) => hs.map((h) => h.textContent.replace(/\s+/g, ' ').trim()));
+    const want = ['November · 3 paychecks+$6,700.00', 'December · 4 paychecks, one extra+$8,850.00', 'January 2027 · 3 paychecks+$6,700.00'];
     if (JSON.stringify(heads) !== JSON.stringify(want)) throw new Error(`months: ${JSON.stringify(heads)}`);
+    await page.$$eval('.fx-paymonth', (ms) => ms.forEach((m) => { m.open = true; }));
     await page.waitForSelector('.fx-paymonth[aria-label="December"] li:has-text("Thu, Dec 31"):has-text("New Year")', { timeout: 5000 });
   } },
   // Recurring's payments say what those shown come to a month and a year (All: the typical month's spent and saved
@@ -383,7 +390,7 @@ export const financesBillsSmokes = [
   // Pay: each person's take-home a year too; one with no gross or deductions typed in says what they would show, with
   // Add them opening the form. None on a phone allowed only to look.
   { name: 'Finances: Pay says a year\'s take-home, and asks for the gross where none is typed', screen: 'finances', run: async (page) => {
-    await finTab(page, 'Pay', { timeout: 5000 });
+    await finTab(page, 'Pay › Income', { timeout: 5000 });
     await page.waitForSelector('.fx-person:has-text("Alex") .fx-caption:text-is("Take-home, each paycheck · about $55,900 a year")', { timeout: 5000 });
     await page.waitForSelector('.fx-person:has-text("Jordan") .fx-caption:text-is("Take-home, each paycheck · about $28,800 a year")', { timeout: 5000 });
     if (await page.$('.fx-person:has-text("Alex") .fx-payhint')) throw new Error('Alex, with a gross, is asked for one');
@@ -392,7 +399,7 @@ export const financesBillsSmokes = [
   } },
   // A raise from a day on: typed in Jordan's form, saved oldest first; Pay then lists it under the take-home, with how much more.
   { name: 'Finances: a raise typed into a paycheck is saved and listed ahead on Pay', screen: 'finances', run: async (page) => {
-    await finTab(page, 'Pay', { timeout: 5000 });
+    await finTab(page, 'Pay › Income', { timeout: 5000 });
     if (await page.$('.fx-paychanges')) throw new Error('pay changes are listed with none typed in');
     await page.click('.fx-person:has-text("Jordan") button[aria-label="Edit Jordan\'s pay"]');
     await page.waitForSelector('#finSheet:not([hidden]) h2:text-is("Jordan")', { timeout: 5000 });
@@ -416,26 +423,101 @@ export const financesBillsSmokes = [
   } },
   // A raise already in: the take-home shown, and the year's, are the pay now; the change before today is no longer listed.
   { name: 'Finances: a raise already in is the take-home Pay shows', screen: 'finances', mock: { finances: { ...finances, plan: { ...finances.plan, people: finances.plan.people.map((e) => (e.id === 'jordan' ? { ...e, changes: [{ from: '2026-10-01', net: 2500 }] } : e)) } } }, run: async (page) => {
-    await finTab(page, 'Pay', { timeout: 5000 });
+    await finTab(page, 'Pay › Income', { timeout: 5000 });
     await page.waitForSelector('.fx-person:has-text("Jordan") .fx-caption:text-is("Take-home, each paycheck · about $30,000 a year")', { timeout: 5000 });
     if (await page.$('.fx-person:has-text("Jordan") .fx-paychanges')) throw new Error('a change before today is listed as ahead');
   } },
-  // The year ahead: checking month by month, the low under the cushion in yellow with its day on hover; none with no months read.
-  { name: 'Finances: Pay shows the year ahead, month by month', screen: 'finances', run: async (page) => {
+  // The forecast: every account after each paycheck, or each month for a year; a column picked is the paycheck under it.
+  { name: 'Finances: Paychecks says what every account comes to after each paycheck, and each month', screen: 'finances', run: async (page) => {
     await finTab(page, 'Pay', { timeout: 5000 });
-    const rows = await page.$$eval('.fx-yeartable tbody tr', (rs) => rs.map((r) => [...r.children].map((c) => c.textContent.trim())));
-    if (rows.length !== 12) throw new Error(`${rows.length} months`);
-    const nov = rows[1];
-    if (!nov[0].startsWith('November') || !nov[0].includes('3 paychecks') || nov[1] !== '$6,700.00' || nov[3] !== '$2,710.12' || nov[4] !== '$407.91') throw new Error(`November: ${JSON.stringify(nov)}`);
-    if (!rows[0][0].includes('From today') || rows.slice(1).some((r) => r[0].includes('From today'))) throw new Error(`from today on the wrong month: ${JSON.stringify(rows.map((r) => r[0]))}`);
-    const low = page.locator('.fx-yeartable tbody tr:nth-child(2) .fx-yearlow');
-    if (!(await low.getAttribute('class')).includes('fx-warn') || (await low.getAttribute('title')) !== 'On Nov 5' && (await low.getAttribute('title')) !== 'On 5 Nov') throw new Error(`November's low: ${await low.getAttribute('class')} ${await low.getAttribute('title')}`);
-    if ((await page.getAttribute('.fx-yeartable tbody tr:nth-child(4) .fx-yearlow', 'class')).includes('fx-warn')) throw new Error("January's low, over the cushion, is yellow");
+    const row = (name) => page.locator(`.fx-foretable tbody tr:has(th:has-text("${name}"))`).evaluate((r) => [...r.querySelectorAll('td')].map((c) => c.textContent.trim()));
+    await page.waitForSelector('.fx-foretable tbody tr:has-text("BofA Savings")', { timeout: 5000 });
+    const at = async (name, want) => { const got = (await row(name)).slice(0, 3); if (got.join() !== want) throw new Error(`${name}: ${got.join(' ')}`); };
+    await at('Starts with', '$2,512,$408,$740'); await at('Comes in', '$0,$2,150,$2,150'); await at('Goes out', '−$2,104,−$1,818,−$1,820');
+    await at('Chase Checking', '$408,$740,$1,070'); await at('BofA Savings', '$6,504,$6,712,$6,915'); await at('Amex Gold', '−$386,−$110,−$160');
+    if (!(await page.textContent('.fx-foretop .fx-stat, .fx-foretop')).includes('$407.91')) throw new Error('checking\'s lowest is not said');
+    if (!(await page.$('.fx-foretable tbody tr:has(th:has-text("Chase Checking")) td .fx-warn:text-is("$408")'))) throw new Error('under the cushion is not yellow');
+    if (await page.$('.fx-foretable th:has-text("Mortgage")')) throw new Error('loans show before they are asked for');
+    await page.click('.fx-forecast button:text-is("Investments and loans")');
+    await page.waitForSelector('.fx-foretable th:has-text("Mortgage")', { timeout: 5000 });
+    // A paycheck picked is the one under it; stepped on there, it stays in sight here.
+    await page.click('.fx-foretable thead button:has-text("Nov 25")');
+    await page.waitForSelector('.fx-paycheck .fx-dates:text-is("Nov 25 – Dec 3")', { timeout: 5000 });
+    for (let i = 0; i < 9; i++) await page.click('.fx-paycheck button[aria-label="The next paycheck"]');
+    await page.waitForSelector('.fx-foretable thead button[aria-pressed="true"]:has-text("Feb 26")', { timeout: 5000 });
+    if (await page.isEnabled('.fx-paycheck button[aria-label="The next paycheck"]')) throw new Error('steps past the last paycheck');
+    // An account picked is the one drawn.
+    await page.click('.fx-foretable th button:has-text("BofA Savings")');
+    await page.waitForSelector('.fx-forecast figure[aria-label^="BofA Savings after each paycheck"]', { timeout: 5000 });
+    await page.click('.fx-forecast [role=radio]:text-is("By month")');
+    await page.waitForFunction(() => document.querySelector('.fx-foretable thead th')?.textContent.startsWith('Oct'), null, { timeout: 5000 });
+    await at('Chase Checking', '$2,312,$2,710,$5,769');
+    await at('Lowest', '$2,312,$408,$850');
+    if (await page.$('.fx-yeartable, .fx-yearahead')) throw new Error('the old year ahead table is still there');
+    if (await page.$('.fx-foretable thead button')) throw new Error('a month can be picked as a paycheck');
+  } },
+  // Changes tried together stay on the forecast, each figure with how far it is from the plan; nothing is saved until Keep them.
+  ...[['', undefined], ['The phone: ', ['companion', 'finances', 'can-change']]].map(([who, phone]) => ({ name: `${who}Finances: changes tried together show on the forecast, and Keep them saves them`, screen: 'finances', phone, run: async (page) => {
+    if (phone) await page.setViewportSize({ width: 390, height: 844 });
+    await finTab(page, 'Pay', { timeout: 5000 });
+    if (await page.$('.fx-tries, .fx-forediff')) throw new Error('something is tried before it was');
+    const add = async (kind, fill) => {
+      await page.click('.fx-forecast button:text-is("Try a change")', { timeout: 5000 });
+      await page.click(`#finSheet .finway [role=radio]:text-is("${kind}")`, { timeout: 5000 });
+      await fill();
+      await page.click('#finSheet button:text-is("Add to forecast")', { timeout: 5000 });
+      await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    };
+    await add('One-off', async () => {
+      await page.selectOption('#finSheet label:has-text("Money") select', 'in');
+      await page.fill('#finSheet label:has-text("Name") input', 'Tax refund');
+      await page.fill('#finSheet label:has-text("Amount") input', '900');
+    });
+    await page.waitForSelector('.fx-trychip:has-text("Tax refund"):has-text("+$900")', { timeout: 5000 });
+    await add('Save more', async () => { await page.fill('#finSheet label:has-text("Amount") input', '150'); });
+    await page.waitForSelector('.fx-trychip:has-text("Into BofA Savings"):has-text("each paycheck")', { timeout: 5000 });
+    // The mock takes $100 off for each one added, from the first paycheck on: two, $200.
+    await page.waitForSelector('.fx-foretable tr:has(th:has-text("Chase Checking")) .fx-forediff :text-is("−$200")', { timeout: 5000 });
+    if (await page.evaluate(() => window.__MOCK.financesSaved?.length)) throw new Error('trying saved the plan');
+    await assertCleanLayout(page);
+    await page.click('.fx-trychip:has-text("Tax refund") button');
+    await page.waitForSelector('.fx-foretable tr:has(th:has-text("Chase Checking")) .fx-forediff :text-is("−$100")', { timeout: 5000 });
+    await page.click('.fx-tries button:text-is("Keep it")');
+    await page.waitForSelector('.fx-tries', { state: 'detached', timeout: 5000 });
+    const saved = await page.evaluate(() => window.__MOCK.financesSaved.at(-1).payments.at(-1));
+    if (saved.to !== 'sav' || saved.amount !== 150 || saved.schedule.every !== 'paycheck') throw new Error(`kept ${JSON.stringify(saved)}`);
+    if (await page.evaluate(() => window.__MOCK.financesSaved.at(-1).payments.some((x) => x.name === 'Tax refund'))) throw new Error('one dropped was kept');
+  } })),
+  // On a phone each part is a view of its own, not one long page; a paycheck's heading opens it.
+  { name: 'The phone: Paychecks is a part at a time, and a paycheck opens from the forecast', screen: 'finances', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await finTab(page, 'Pay', { timeout: 5000 });
+    await page.waitForSelector('.fx-foretable', { timeout: 5000 });
+    const tall = async (what) => { const h = await page.evaluate(() => document.querySelector('#finRoot').getBoundingClientRect().height); if (h > 1700) throw new Error(`${what} is ${Math.round(h)}px of scrolling`); };
+    if (await page.$('.fx-paycheck, .fx-person, .fx-fair, .fx-paysettings')) throw new Error('more than the forecast is on the forecast');
+    await tall('the forecast');
+    await page.click('.fx-foretable thead button >> nth=1');
+    await page.waitForSelector('.fx-paycheck .fx-dates:text-is("Nov 6 – Nov 19")', { timeout: 5000 });
+    if (await page.$('.fx-forecast')) throw new Error('the forecast is still over the paycheck');
+    await tall('a paycheck');
+    for (const [view, sel] of [['Income', '.fx-person'], ['More', '.fx-paysettings']]) {
+      await page.click(`.fx-payviews [role=radio]:text-is("${view}")`);
+      await page.waitForSelector(sel, { timeout: 5000 });
+      await tall(view);
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      if (wide > 0) throw new Error(`${view} scrolls sideways by ${wide}`);
+    }
+  } },
+  // The paychecks before now, from Transactions: what was spent on each.
+  { name: 'Finances: Paychecks lists the past ones with what was spent', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Pay › Income', { timeout: 5000 });
+    await page.waitForSelector('.fx-pastpay li:has-text("Oct 26"):has-text("$48.20 spent"):has-text("+$2,351.80")', { timeout: 5000 });
+    if ((await page.textContent('.fx-pastpay li:has-text("Oct 23")')).includes('−')) throw new Error('a paycheck not in Transactions reads as a loss');
   } },
   // Try a change: a new bill read forward against the year as planned, nothing kept until Keep it; Keep it saves the bill.
   { name: 'Finances: Try a change shows a new bill against the year ahead, and Keep it saves it', screen: 'finances', run: async (page) => {
     await finTab(page, 'Pay', { timeout: 5000 });
-    await page.click('.fx-yearahead button:text-is("Try a change")');
+    await page.click('.fx-forecast button:text-is("Try a change")');
     await page.waitForSelector('#finSheet:not([hidden]) h2:text-is("Try a change")', { timeout: 5000 });
     await page.click('#finSheet .finway [role=radio]:text-is("A new bill")');
     await page.waitForSelector('#finSheet .fx-whatifwait:text-is("Type how much.")', { timeout: 5000 });
@@ -457,7 +539,7 @@ export const financesBillsSmokes = [
   // Extra on a debt: both orders side by side, the one picked read forward, and kept as a payment to that debt.
   { name: 'Finances: Try a change puts extra on a debt, highest rate or smallest first', screen: 'finances', mock: { finances: { ...finances, loans: ratedLoans } }, run: async (page) => {
     await finTab(page, 'Pay', { timeout: 5000 });
-    await page.click('.fx-yearahead button:text-is("Try a change")');
+    await page.click('.fx-forecast button:text-is("Try a change")');
     await page.click('#finSheet .finway [role=radio]:text-is("Extra on a debt")', { timeout: 5000 });
     if (await page.locator('#finSheet .fx-debtway').count()) throw new Error('two ways with no amount');
     await page.fill('#finSheet label:has-text("Extra a month") input', '200');
@@ -473,7 +555,7 @@ export const financesBillsSmokes = [
   // A raise is a pay change on its day; a bill stopped ends on its last one: each is what is read forward, the rest as planned.
   { name: 'Finances: Try a change reads a raise and a bill stopped forward', screen: 'finances', run: async (page) => {
     await finTab(page, 'Pay', { timeout: 5000 });
-    await page.click('.fx-yearahead button:text-is("Try a change")');
+    await page.click('.fx-forecast button:text-is("Try a change")');
     await page.waitForSelector('#finSheet:not([hidden]) h2:text-is("Try a change")', { timeout: 5000 });
     await page.selectOption('#finSheet label:has-text("Who") select', 'jordan');
     await page.fill('#finSheet label:has-text("Take-home per check from then") input', '2600');
@@ -493,7 +575,7 @@ export const financesBillsSmokes = [
   { name: 'The phone: Try a change reads the plan forward at the homelab, and keeps nothing until asked', screen: 'finances', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await finTab(page, 'Pay', { timeout: 5000 });
-    await page.click('.fx-yearahead button:text-is("Try a change")', { timeout: 5000 });
+    await page.click('.fx-forecast button:text-is("Try a change")', { timeout: 5000 });
     await page.click('#finSheet .finway [role=radio]:text-is("Extra on a debt")', { timeout: 5000 });
     await page.fill('#finSheet label:has-text("Extra a month") input', '200');
     await page.waitForFunction(() => window.__MOCK.tried?.length > 0, null, { timeout: 5000 });
@@ -503,13 +585,13 @@ export const financesBillsSmokes = [
   } },
   { name: 'The phone, view only: no Try a change', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...finances, readOnly: true } }, run: async (page) => {
     await finTab(page, 'Pay', { timeout: 5000 });
-    await page.waitForSelector('.fx-yearahead', { timeout: 5000 });
-    if (await page.$('.fx-yearahead button:text-is("Try a change")')) throw new Error('a phone that may only look can try a change');
+    await page.waitForSelector('.fx-foretable', { timeout: 5000 });
+    if (await page.$('.fx-forecast button:text-is("Try a change")')) throw new Error('a phone that may only look can try a change');
   } },
   { name: 'Finances: no year ahead without months read', screen: 'finances', mock: { finances: { ...finances, months: [] } }, run: async (page) => {
     await finTab(page, 'Pay', { timeout: 5000 });
-    await page.waitForSelector('.fx-person', { timeout: 5000 });
-    if (await page.$('.fx-yearahead')) throw new Error('the year ahead shows with nothing in it');
+    await page.waitForSelector('.fx-foretable', { timeout: 5000 });
+    if (await page.$('.fx-forecast [role=radio]:text-is("By month")')) throw new Error('the year ahead shows with nothing in it');
   } },
   // Recurring's payments soonest first, or by what each costs a month, largest first (the mortgage, then the card paid in
   // full, then groceries every Saturday: $866.67 a month).
@@ -694,8 +776,8 @@ export const financesBillsSmokes = [
   // Taps one after another, faster than the homelab keeps them: every one counts. Add all, and its Undo, are one change.
   { name: 'The phone, Finances: Recurring, taps in a row all count, and Add all', screen: 'finances', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
     await page.waitForSelector('.fx-recurring li:has-text("HOA")', { timeout: 5000 });
-    const first = await page.evaluate(() => { const c = [...document.querySelectorAll('#finRoot .fx-board > *')]; return c[0]?.classList.contains('fx-recurring'); });
-    if (!first) throw new Error('not the first card on the phone');
+    const first = await page.evaluate(() => { const c = [...document.querySelectorAll('#finRoot .fx-board > *')]; return c[0]?.classList.contains('fx-safe') && c[1]?.classList.contains('fx-recurring'); });
+    if (!first) throw new Error('not first on the phone, under Safe to spend');
     for (const b of await page.$$('.fx-reclist button.small')) { const r = await b.boundingBox(); if (r.height < 44 || r.width < 44) throw new Error(`a button ${r.width}×${r.height}`); }
     if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/recurring-phone-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
     const n = await page.$$eval('.fx-reclist > li', (l) => l.length), had = await page.evaluate(() => window.__MOCK.ledger.transactions.length);
@@ -888,13 +970,16 @@ export const financesBillsSmokes = [
     await page.waitForSelector('#finSheet:not([hidden]) .formerr:has-text("Nothing here is saved")', { timeout: 5000 });
   } },
   { name: 'Finances: Pay keeps the bank holidays and currency picked', screen: 'finances', run: async (page) => {
-    await finTab(page, 'Pay', { timeout: 5000 });
+    await finTab(page, 'Pay › More', { timeout: 5000 });
+    if (await page.$('.finsettings')) throw new Error('the settings are open before they are asked for');
+    await page.click('.fx-paysettings button:text-is("Show")', { timeout: 5000 });
     await page.selectOption('.finsettings select >> nth=0', 'uk');
     await page.waitForFunction(() => window.__MOCK.financesSaved?.length === 1, null, { timeout: 5000 });
     await page.selectOption('.finsettings select >> nth=1', 'GBP');
     await page.waitForFunction(() => window.__MOCK.financesSaved?.length === 2, null, { timeout: 5000 });
     const saved = await page.evaluate(() => window.__MOCK.financesSaved[1]);
     if (saved.holidays !== 'uk' || saved.currency !== 'GBP') throw new Error(`saved ${saved.holidays} ${saved.currency}`);
+    await page.click('.fx-payviews [role=radio]:text-is("Income")');
     await page.waitForSelector('.fx-person:has-text("£")', { timeout: 5000 });
   } },
 ];

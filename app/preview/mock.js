@@ -365,7 +365,8 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       (M.tried ??= []).push(plan);
       const base = M.finances || {};
       const more = (plan.payments || []).length - (base.plan?.payments || []).length;
-      return later({ ...base, plan, months: (base.months || []).map((m, i) => ({ ...m, end: m.end - 100 * more * (i + 1), low: m.low - 100 * more * (i + 1) })) });
+      const off = (accounts, by) => (accounts ? { ...accounts, [base.checking]: accounts[base.checking] - by } : accounts);
+      return later({ ...base, plan, periods: (base.periods || []).map((p, i) => ({ ...p, left: p.left - 100 * more * i, accounts: off(p.accounts, 100 * more * i) })), months: (base.months || []).map((m, i) => ({ ...m, end: m.end - 100 * more * (i + 1), low: m.low - 100 * more * (i + 1), accounts: off(m.accounts, 100 * more * (i + 1)) })) });
     },
     // The ledger: a week of what actually happened to the example household (ledger.json, from internal/finance's
     // TestPreview, with finance.json read forward from it); ledger: null for none yet; ledgerConflict: the first save is
@@ -721,7 +722,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
         : [{ name: `${base}.${kind === 'books' ? 'epub' : 'mkv'}`, size: kind === 'books' ? 2.1e6 : 18.4e9 }];
       const format = { music: 'FLAC', books: 'EPUB' }[kind] || 'MKV';
       return later({ id, title: base, added: 0, folder: `/Users/sam/Hobbies/${kind}/${id}`, files, size: files.reduce((t, f) => t + f.size, 0), format, art: window.__tidyCover(kind, id), cover: true, ...(kind === 'music' ? { lyrics: 9 } : {}), ...(kind === 'movies' ? { quality: '4K', minutes: 170, genre: 'Crime' } : {}),
-        ...(kind === 'tv' ? { quality: '1080p', genre: 'Drama', missing: [{ season: 1, episodes: [7, 8, 9, 12] }, { season: 0, episodes: [2] }] } : {}) });
+        ...(kind === 'tv' ? { guide: [1, 2].map((s) => ({ number: s, size: s === 1 ? 8.4e9 : 0, episodes: ['Pilot', 'The Long Way Round', '', 'Halves', 'What Came After', 'Home'].map((title, i) => ({ number: i + 1, title, file: `Season 0${s}/${base}.S0${s}E0${i + 1}.1080p.WEB.h264-grp.${s === 1 ? 'mkv' : 'strm'}`, ...(s === 1 ? { size: 1.4e9 } : { stream: true }) })) })), quality: '1080p', genre: 'Drama', missing: [{ season: 1, episodes: [7, 8, 9, 12] }, { season: 0, episodes: [2] }] } : {}) });
     },
     // What came lately, for the front page's New row: M.tidyNew when a smoke sets its own ([]: nothing new).
     TidyNewest: () => later(M.tidyNew ?? [['movies', 'Dune: Part Two', '2024'], ['music', 'In Rainbows', 'Radiohead · 2007'], ['books', 'Project Hail Mary', 'Andy Weir'], ['tv', 'Severance', '2 seasons'], ['movies', 'Arrival', '2016'], ['music', 'Blonde', 'Frank Ocean · 2016'], ['books', 'Piranesi', 'Susanna Clarke'], ['movies', 'Heat', '1995'], ['music', 'Kind of Blue', 'Miles Davis · 1959'], ['tv', 'The Bear', '3 seasons'], ['books', 'Circe', 'Madeline Miller'], ['movies', 'Spirited Away', '2001']]

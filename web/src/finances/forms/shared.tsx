@@ -21,6 +21,8 @@ export interface EditProps {
   start?: Record<string, number>;
   /** Each payment's days near today (View.Dues): what a bank's file's rows are matched to. */
   dues?: Record<string, string[]>;
+  /** What the plan took to have happened since the balances were typed in (View.Since): what one that is off is checked against. */
+  since?: finance.Past[];
   /** Each card paid off with each paycheck: what goes on it between paychecks, as the ledger says (View.CardSpend). */
   cardSpend?: Record<string, number>;
   /** Today (View.Today), each budget now (View.Budgets), and budgets made from what was spent (View.BudgetIdeas): Budgets' form. */

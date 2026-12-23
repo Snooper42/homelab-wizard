@@ -10,7 +10,9 @@ import { IconButton, Widget } from './ui/Widget';
 import { brandOf, kindForBrand, Mark, PayMark, Who } from './Mark';
 import { SetAsideWidget } from './widgets/SetAside';
 import { FairWidget } from './widgets/Fair';
-import { YearAheadWidget } from './widgets/YearAhead';
+import { ForecastWidget } from './widgets/Forecast';
+import { PastPaychecks } from './widgets/PastPaychecks';
+import { PaycheckWidget } from './widgets/Paycheck';
 import { HomelabWidget } from './widgets/Homelab';
 import { WallosWidget } from './widgets/Wallos';
 import { replacedBy, type Running } from './homelab';
@@ -75,6 +77,7 @@ const calendars: [string, string][] = [['us', 'US bank holidays'], ['uk', 'UK ba
 function Settings({ v, save, calendar }: { v: finance.View; save: SaveSettings; calendar?: () => Promise<string> }) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
+  const [shown, setShown] = useState(false);
   const currency = v.plan.currency || 'USD', holidays = v.plan.holidays || 'us', rates = v.plan.rates || {};
   const keep = async (s: { currency: string; holidays: string; rates?: Record<string, number>; quiet?: string[]; calendarKey?: string; calendarAmounts?: boolean }) => { setBusy(true); await save({ rates: v.plan.rates, quiet: v.plan.quiet, calendarKey: v.plan.calendarKey, calendarAmounts: v.plan.calendarAmounts, ...s }); setBusy(false); };
   // A reminder on or off: kept at once, as the household's quiet ones.
@@ -89,8 +92,8 @@ function Settings({ v, save, calendar }: { v: finance.View; save: SaveSettings; 
     keep({ currency, holidays, rates: { ...rates, [code]: n } });
   };
   return (
-    <Widget title="Paydays and money" span="all">
-      <div class="finsettings">
+    <Widget title="Paydays and money" span="all" kind="fx-paysettings" actions={<button type="button" class="small" aria-expanded={shown} onClick={() => setShown(!shown)}>{shown ? 'Hide' : 'Show'}</button>}>
+      {!shown ? <p class="fx-sub">Holidays, currency, reminders{calendar ? ', calendar feed' : ''}</p> : <><div class="finsettings">
         <label class="field">A payday on a weekend or <select disabled={busy} value={holidays} onChange={(e) => keep({ currency, holidays: (e.target as HTMLSelectElement).value })}>{calendars.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select> comes the business day before</label>
         <label class="field">Amounts in <select disabled={busy} value={currency} onChange={(e) => keep({ currency: (e.target as HTMLSelectElement).value, holidays })}>{(currencies.includes(currency) ? currencies : [currency, ...currencies]).map((c) => <option key={c} value={c}>{c}</option>)}</select></label>
       </div>
@@ -106,7 +109,7 @@ function Settings({ v, save, calendar }: { v: finance.View; save: SaveSettings; 
         <legend>Reminders through the homelab's ntfy</legend>
         {reminders.map(([kind, words]) => <label key={kind} class="fcheckbox"><input type="checkbox" disabled={busy} checked={!quiet.includes(kind)} onClick={remind(kind)} /> {words}</label>)}
       </fieldset>
-      {calendar && <CalendarFeed v={v} calendar={calendar} busy={busy} set={(key, amounts) => keep({ currency, holidays, calendarKey: key, calendarAmounts: amounts })} />}
+      {calendar && <CalendarFeed v={v} calendar={calendar} busy={busy} set={(key, amounts) => keep({ currency, holidays, calendarKey: key, calendarAmounts: amounts })} />}</>}
     </Widget>
   );
 }
@@ -227,7 +230,11 @@ export function Recurring({ v, L, edit, keep, running, fromWallos }: ListProps &
   );
 }
 
-export function Pay({ v, L, edit, saveSettings, keep, calendar, tryChange }: ListProps & { saveSettings?: SaveSettings; keep?: (plan: finance.Plan) => Promise<boolean>; calendar?: () => Promise<string>; /** Opens Try a change. */ tryChange?: () => void }) {
+/** Paychecks a part at a time: balances ahead, the paycheck picked (a phone's own view), who is paid, and the rest. */
+type PayView = 'forecast' | 'check' | 'income' | 'more';
+
+export function Pay({ v, L, edit, saveSettings, keep, calendar, tryChange, tryPlan, sel, pick, update, ledger, phone }: ListProps & { /** One column: the paycheck picked is a view of its own, not under the forecast. */ phone?: boolean; sel: number; pick: (i: number) => void; update?: (id: string) => void; ledger?: finance.Ledger | null; tryPlan?: (plan: finance.Plan) => Promise<finance.View>; saveSettings?: SaveSettings; keep?: (plan: finance.Plan) => Promise<boolean>; calendar?: () => Promise<string>; /** Opens Try a change. */ tryChange?: () => void }) {
+  const [view, setView] = useState<PayView>('forecast');
   const people = v.plan.people || [];
   // Every paycheck ahead, a check into savings too, which says where it goes.
   // The next ten paydays, and the rest of the last one's month when it was read, so each month's total is the whole month.
@@ -242,10 +249,16 @@ export function Pay({ v, L, edit, saveSettings, keep, calendar, tryChange }: Lis
   // The last month is whole when a payday after it was read; otherwise it is said to run to its last one.
   const wholeMonth = (m: string) => read.some((p) => p.date.slice(0, 7) > m);
   const monthWord = (m: string) => new Date(+m.slice(0, 4), +m.slice(5, 7) - 1, 1).toLocaleDateString(undefined, m.slice(0, 4) === v.today.slice(0, 4) ? { month: 'long' } : { month: 'long', year: 'numeric' });
+  // Someone paid every two weeks gets a third check in some months: worth planning around.
+  const spare = (list: finance.Payday[]) => people.find((e) => e.schedule.every === '2 weeks' && list.filter((p) => p.people.includes(e.id)).length > 2)?.name;
   const into = (id: string) => { const to = L.person[id]?.account; return to && to !== v.checking ? L.account[to]?.name || to : ''; };
   return (
     <div class="fin">
-      <PackedBoard>
+      <div class="fx-payviews"><Segmented label="Paychecks" value={view} pick={(k) => setView(k as PayView)} options={[['forecast', 'Forecast'], ...(phone ? [['check', 'Paycheck']] : []), ['income', 'Income'], ['more', 'More']] as [string, string][]} /></div>
+      <PackedBoard key={view}>
+        {view === 'forecast' && <ForecastWidget v={v} L={L} sel={sel} pick={pick} open={phone ? (i) => { pick(i); setView('check'); } : undefined} tryChange={tryChange} tryPlan={tryPlan} keep={keep} />}
+        {(view === 'check' || view === 'forecast' && !phone) && <PaycheckWidget v={v} L={L} sel={sel} pick={pick} edit={edit && ((what, id) => edit(what, id))} update={update} />}
+        {view === 'income' && <>
         {people.map((typed) => {
           // As paid today; the changes still ahead are listed under it.
           const e = payOn(typed, v.today);
@@ -277,25 +290,28 @@ export function Pay({ v, L, edit, saveSettings, keep, calendar, tryChange }: Lis
         })}
         {edit && <button type="button" class="finadd" onClick={() => edit('person')}><span aria-hidden="true">+</span>Add someone who gets paid</button>}
         {!people.length && !edit && <Card><Empty>No paychecks typed in yet.</Empty></Card>}
-        {!!paydays.length && <Widget title="Next paychecks" span="all" kind="fx-paydays">
+        {!!paydays.length && <Widget title="Next paychecks" kind="fx-paydays">
           {/* Month by month, each with what it brings in all: a month with a third paycheck stands out. */}
           {months.map(({ month: m, list }) => (
-            <section key={m} class="fx-paymonth" aria-label={monthWord(m)}>
-              <h3><span>{monthWord(m)}<span class="fx-sub"> · {plural(list.length, 'paycheck')}{wholeMonth(m) ? '' : `, to ${dayShort(list.at(-1)!.date)}`}</span></span>
-                <Amount value={list.reduce((n, p) => n + p.total, 0)} sign tone="in" form="full" /></h3>
+            <details key={m} class="fx-paymonth" aria-label={monthWord(m)}>
+              <summary><span>{monthWord(m)}<span class="fx-sub"> · {plural(list.length, 'paycheck')}{spare(list) && <span class="fx-in" title={`${spare(list)} is paid three times this month`}>, one extra</span>}{wholeMonth(m) ? '' : `, to ${dayShort(list.at(-1)!.date)}`}</span></span>
+                <Amount value={list.reduce((n, p) => n + p.total, 0)} sign tone="in" form="full" /></summary>
               <Rows kind="fx-rows">
                 {list.map((p) => <Row key={p.date} lead={<span class="fwhos">{p.people.map((id) => <Who key={id} name={L.person[id]?.name} n={L.order[id] ?? 0} />)}</span>}
                   title={dayLong(p.date)} sub={p.people.map((id) => L.person[id]?.name + (into(id) ? ` (into ${into(id)})` : '')).join(' and ')}
                   end={(p.moved || []).map((mv) => <span key={mv.person} class="fx-badge fx-muted">{mv.why.charAt(0).toUpperCase() + mv.why.slice(1)}, from {dayShort(mv.from)}</span>)}
                   when={<Amount value={p.total} sign tone="in" form="full" />} whenPlain />)}
               </Rows>
-            </section>
+            </details>
           ))}
         </Widget>}
-        <YearAheadWidget v={v} tryChange={tryChange} />
+        <PastPaychecks v={v} L={L} ledger={ledger} />
+        </>}
+        {view === 'more' && <>
         <FairWidget v={v} L={L} keep={keep} />
         <SetAsideWidget v={v} keep={keep} />
         {saveSettings && <Settings v={v} save={saveSettings} calendar={calendar} />}
+        </>}
       </PackedBoard>
     </div>
   );

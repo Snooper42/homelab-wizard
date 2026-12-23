@@ -57,6 +57,7 @@ export function PaymentForm(props: EditProps) {
     if (at >= 0) list[at] = p; else list.push(p);
     keep({ ...plan, payments: list, ...withLogo(plan, ownKey(brand, p.name), img, opened, had) });
   };
+  const [logos, setLogos] = useState(false);
   const remove = () => keep({ ...plan, payments: (plan.payments || []).filter((q) => q.id !== x?.id) });
   return (
     <form class="finform" onSubmit={submit} {...watch}>
@@ -68,8 +69,9 @@ export function PaymentForm(props: EditProps) {
         {comesIn && <Field label="From"><input value={payer} onInput={input(setPayer)} placeholder="Who sends it" /></Field>}
         <MoneyField label={!comesIn && card ? 'Other spending on it each time (each pays the balance)' : 'Amount'} value={amount} set={setAmount} />
       </div>
-      <BrandPick kind={kind} value={brand === 'none' ? '' : brand} set={(k) => { picked.current = true; setBrand(k || 'none'); follow(k); if (k && !name.trim()) setName(brandName(k)); }} payment />
-      <OwnLogo value={img} set={setImg} what={brand && brand !== 'none' ? brandName(brand) : name.trim() || 'this payment'} fetchLogo={props.fetchLogo} guess={siteFor(brand || brandOf(undefined, name, kind), name)} />
+      <p class="paylogo"><button type="button" class="small" aria-expanded={logos} onClick={() => setLogos(!logos)}>{logos ? 'Done with the logo' : 'Change logo'}</button></p>
+      {logos && <><BrandPick kind={kind} value={brand === 'none' ? '' : brand} set={(k) => { picked.current = true; setBrand(k || 'none'); follow(k); if (k && !name.trim()) setName(brandName(k)); }} payment />
+      <OwnLogo value={img} set={setImg} what={brand && brand !== 'none' ? brandName(brand) : name.trim() || 'this payment'} fetchLogo={props.fetchLogo} guess={siteFor(brand || brandOf(undefined, name, kind), name)} /></>}
       <div class="formgrid">
         <Field label="Category"><select value={kind} onChange={input((k) => { kindPicked.current = true; setKind(k); })}>{categories.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></Field>
         {kind === 'subscriptions' && <Field label="Type"><select value={type} onChange={input(setType)}>

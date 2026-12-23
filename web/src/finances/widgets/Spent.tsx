@@ -1,7 +1,7 @@
 import { Empty } from '../../parts/Empty';
 import { Row, Rows } from '../../parts/Row';
 import { Amount, Stat } from '../ui/Amount';
-import { Donut } from '../ui/charts';
+import { RingWithRows } from '../ui/charts';
 import { Dot, type Hue } from '../ui/Legend';
 import { Widget } from '../ui/Widget';
 import { counted, inHome } from '../model';
@@ -28,13 +28,12 @@ export function SpentWidget({ v, ledger, open, days, title }: { v: finance.View;
     <Widget title={days ? 'Where it went' : title || 'Spent this month'} kind="fx-spentmonth"
       open={open && (() => open(inMonth ? { month: month.from.slice(0, 7) } : {}))} openLabel={inMonth ? `Open ${monthName(month.from)}'s transactions` : 'Open Transactions'}>
       <Stat value={<Amount value={total} />} caption={days ? `From your transactions, ${dayShort(days.from)} – ${dayShort(days.to)}` : `From your transactions, to ${dayShort(v.today)}`} />
-      {groups.length ? <div class="fx-donutrow">
-        <Donut slices={slices} label={days ? 'Spending by category in these days' : "This month's spending by category"} center={<><strong>{whole(total)}</strong>{days ? 'spent' : 'so far'}</>} />
+      {groups.length ? <RingWithRows slices={slices} label={days ? 'Spending by category in these days' : "This month's spending by category"} center={<><strong>{whole(total)}</strong>{days ? 'spent' : 'so far'}</>}>
         <Rows kind="fx-rows fx-spentrows">
           {slices.map((s) => <Row key={s.label} lead={<Dot color={s.color} />} title={s.label} when={<Amount value={s.value} form="whole" />} whenPlain
             onOpen={open && s.label !== 'Everything else' && s.label !== 'No category' ? () => open(inMonth ? { category: s.label, month: month.from.slice(0, 7) } : { category: s.label }) : undefined} openLabel="see its transactions" />)}
         </Rows>
-      </div> : <Empty>{days ? 'Nothing spent in these days.' : 'Nothing spent yet this month.'}</Empty>}
+      </RingWithRows> : <Empty>{days ? 'Nothing spent in these days.' : 'Nothing spent yet this month.'}</Empty>}
     </Widget>
   );
 }

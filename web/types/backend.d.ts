@@ -914,6 +914,7 @@ declare namespace finance {
     low: number;
     lowDate: string;
     paychecks: number;
+    accounts?: Record<string, number>;
   }
   interface Moved {
     person: string;
@@ -1345,6 +1346,14 @@ declare namespace library {
     backups?: boolean;
     current?: boolean;
   }
+  interface TidyEpisode {
+    number: number;
+    to?: number;
+    title?: string;
+    file: string;
+    size?: number;
+    stream?: boolean;
+  }
   interface TidyFilter {
     only: string;
     count: number;
@@ -1424,6 +1433,7 @@ declare namespace library {
     genre?: string;
     minutes?: number;
     missing?: library.TidyGap[];
+    guide?: library.TidySeason[];
   }
   interface TidyItemFile {
     name: string;
@@ -1488,6 +1498,11 @@ declare namespace library {
   interface TidyRunning {
     lock?: media.Lock | null;
     now: media.Following;
+  }
+  interface TidySeason {
+    number: number;
+    episodes: library.TidyEpisode[];
+    size?: number;
   }
   interface TidyShrinking {
     at: number;
