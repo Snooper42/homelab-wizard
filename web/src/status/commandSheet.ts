@@ -280,7 +280,8 @@ export async function cliFlow(title, action, target, confirmLabel, plain = false
 // Fix it (the owner's mock-up, Dec 19): a row per app it would fix, from what homelab fix --json says, so the sheet
 // and Fix it never disagree; Nothing to fix with Close alone when there's none. Fix N apps runs it, its log under
 // Show details; then the plan is read again, and each row says Fixed, or Didn't work with its app's Logs.
-export async function fixFlow() {
+// now: from Home's number (clearNumbers.tsx), it's run at once, and the sheet goes when everything is fixed.
+export async function fixFlow(now = false) {
   if (sheetBusy()) return;
   const panel = $('cliPanel'), log = $('cliLog'), details = $('cliDetails') as HTMLDetailsElement, plan = $('cliPlan');
   if (cliStop) cliStop();
@@ -303,6 +304,7 @@ export async function fixFlow() {
   try { rows = fixRows(await go().FixPlan()); } catch (e) { showError(e); close(); return; }
   if (!open) return;
   plan.hidden = true;
+  if (!rows.length && now) return close();
   if (!rows.length) {
     $('cliTitle').textContent = 'Nothing to fix';
     draw(rows);
@@ -312,37 +314,39 @@ export async function fixFlow() {
   const label = fixLabel(rows);
   $('cliTitle').textContent = label;
   draw(rows);
-  cliButtons([
-    { label: 'Cancel', onClick: close },
-    { label, primary: true, onClick: async () => {
-      const title = label;
-      draw(rows.map((r) => ({ ...r, state: 'working' })));
-      runInSheet(title);
-      cliButtons([hideButton]);
-      const off = window.runtime.EventsOn('cli:log', (line) => { log.textContent += line + '\n'; log.scrollTop = log.scrollHeight; });
-      let failed = false;
-      try {
-        await inTurn(title, async () => {
-          startJob('cli', true);
-          try { await go().Homelab('fix', '', true); } catch (err) { failed = true; throw err; } finally { bgEnd(failed); }
-        }, (behind) => { log.textContent += waitWords(behind) + '…\n'; bgProgress(0, waitWords(behind)); });
-      } catch (err) { log.textContent += errorText(err) + '\n'; }
-      if (typeof off === 'function') off();
-      // What's still in the plan didn't work; what's gone was fixed.
-      let still = new Set<string>();
-      try { still = new Set(fixRows(await go().FixPlan()).map((r) => r.key)); } catch { still = new Set(rows.map((r) => r.key)); }
-      const done = rows.map((r): FixRow => (still.has(r.key) ? { ...r, state: 'failed', said: r.id && fixSaid(log.textContent || '', r.id) } : { ...r, state: 'fixed' }));
-      draw(done);
-      const bad = done.some((r) => r.state === 'failed');
-      // Done, the bar goes and the title says how it went (the owner, Dec 21: Freeing space · 2 of 2 stayed over the
-      // finished rows, under Fix 4 things).
-      cliProgress(failed && !bad ? 'failed' : null);
-      $('cliTitle').textContent = fixedTitle(done);
-      cliButtons(bad ? [{ label: 'Try again', onClick: () => { void fixFlow(); } }, { label: 'Done', primary: true, onClick: close }] : [{ label: 'Done', primary: true, onClick: close }]);
-      loadStatus();
-    } },
-  ]);
+  const run = async () => {
+    const title = label;
+    draw(rows.map((r) => ({ ...r, state: 'working' })));
+    runInSheet(title);
+    cliButtons([hideButton]);
+    const off = window.runtime.EventsOn('cli:log', (line) => { log.textContent += line + '\n'; log.scrollTop = log.scrollHeight; });
+    let failed = false;
+    try {
+      await inTurn(title, async () => {
+        startJob('cli', true);
+        try { await go().Homelab('fix', '', true); } catch (err) { failed = true; throw err; } finally { bgEnd(failed); }
+      }, (behind) => { log.textContent += waitWords(behind) + '…\n'; bgProgress(0, waitWords(behind)); });
+    } catch (err) { log.textContent += errorText(err) + '\n'; }
+    if (typeof off === 'function') off();
+    // What's still in the plan didn't work; what's gone was fixed.
+    let still = new Set<string>();
+    try { still = new Set(fixRows(await go().FixPlan()).map((r) => r.key)); } catch { still = new Set(rows.map((r) => r.key)); }
+    const done = rows.map((r): FixRow => (still.has(r.key) ? { ...r, state: 'failed', said: r.id && fixSaid(log.textContent || '', r.id) } : { ...r, state: 'fixed' }));
+    draw(done);
+    const bad = done.some((r) => r.state === 'failed');
+    // Done, the bar goes and the title says how it went (the owner, Dec 21: Freeing space · 2 of 2 stayed over the
+    // finished rows, under Fix 4 things).
+    cliProgress(failed && !bad ? 'failed' : null);
+    $('cliTitle').textContent = fixedTitle(done);
+    cliButtons(bad ? [{ label: 'Try again', onClick: () => { void fixFlow(); } }, { label: 'Done', primary: true, onClick: close }] : [{ label: 'Done', primary: true, onClick: close }]);
+    loadStatus();
+    if (now && !bad) setTimeout(() => { if (open && $('cliTitle').textContent === fixedTitle(done)) close(); }, 1200);
+  };
+  if (now) return run();
+  cliButtons([{ label: 'Cancel', onClick: close }, { label, primary: true, onClick: () => { void run(); } }]);
 }
+/** Starts apps that stopped by themselves, each saying so in its row. */
+export const startStopped = (apps: api.AppStatus[]) => Promise.all(apps.map((a) => runQuietly(a, 'start')));
 
 /** Home's amber buttons (Apply new settings, Restart, Start): does it at once to the apps it names, a row for each. It
  * ran with nothing on screen, and a long download or a failure looked like nothing happened (the owner, Dec 22). */

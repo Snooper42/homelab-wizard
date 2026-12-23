@@ -479,15 +479,59 @@ func (h *Cmd) phoneReads() map[string]companion.Method {
 		// share with a helper (as Make a diagnostics report on the Mac).
 		// Private, as Settings are: it lists every setting that is no secret.
 		"Report": {Private: true, Call: func(ctx context.Context, _ []json.RawMessage) (any, []string, error) {
-			ctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
-			defer cancel()
-			lines, err := h.runSelf(ctx, "report", "--stdout")
-			if err != nil {
-				return nil, nil, fmt.Errorf("making the report: %w", err)
-			}
-			return map[string]string{"text": strings.Join(lines, "\n") + "\n", "helper": strings.TrimSpace(h.EnvMap()["HELPER_EMAIL"])}, nil, nil
+			v, err := h.phoneReport(ctx)
+			return v, nil, err
+		}},
+		// The same for the web page, with a word every few seconds: it takes a minute or more, and a browser (Safari
+		// above all) or the proxy in front gives up on an answer that says nothing that long.
+		"ReportLive": {Private: true, Stream: func(ctx context.Context, _ []json.RawMessage, result func(any, error), event func(string, any)) {
+			stillAt(ctx, reportEvery, func(n int) { event("report:still", n) }, func() { result(h.phoneReport(ctx)) })
 		}},
 	}
+}
+
+// reportEvery is how often ReportLive says it's still at it.
+const reportEvery = 5 * time.Second
+
+// reportWait is how long a phone's report may take: a minute more than homelab report gives itself.
+const reportWait = 5 * time.Minute
+
+// phoneReport is homelab report, as a phone or the web page shares it.
+func (h *Cmd) phoneReport(ctx context.Context) (map[string]string, error) {
+	ctx, cancel := context.WithTimeout(ctx, reportWait)
+	defer cancel()
+	lines, err := h.runSelfFor(ctx, reportWait, "report", "--stdout")
+	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		return nil, errors.New("the report took too long: try again in a few minutes")
+	}
+	if err != nil {
+		return nil, fmt.Errorf("making the report: %w", err)
+	}
+	return map[string]string{"text": strings.Join(lines, "\n") + "\n", "helper": strings.TrimSpace(h.EnvMap()["HELPER_EMAIL"])}, nil
+}
+
+// stillAt runs work, calling still with how many times it has every so often, until work ends or ctx does. It has
+// stopped calling by the time it returns.
+func stillAt(ctx context.Context, every time.Duration, still func(n int), work func()) {
+	done, stopped := make(chan struct{}), make(chan struct{})
+	go func() {
+		defer close(stopped)
+		t := time.NewTicker(every)
+		defer t.Stop()
+		for n := 1; ; n++ {
+			select {
+			case <-done:
+				return
+			case <-ctx.Done():
+				return
+			case <-t.C:
+				still(n)
+			}
+		}
+	}()
+	work()
+	close(done)
+	<-stopped
 }
 
 // readUpdates is homelab update's plan, as the page reads it.

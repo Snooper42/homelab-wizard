@@ -237,7 +237,8 @@ export const settingsGeneralSmokes = [
     await page.waitForSelector('#settings .savebar #settingsSearch:visible', { timeout: 5000 });
   } },
   // Usability task 7, item 15, since the line atop every screen went (the owner, Dec 10): with an app stopped, Home's
-  // count shows whole and uncovered in the sidebar, and a click on it opens Home, at full width and at 320px with big text.
+  // count shows whole and uncovered in the sidebar, and a click on it starts the app and takes the count away (the owner,
+  // Dec 23), at full width and at 320px with big text.
   ...[[1280, 800, '1'], [320, 640, '1.25']].map(([w, h, zoom]) => ({ name: `Settings with an app stopped: Home's count shows whole, ${w}px`, screen: 'settings', run: async (page) => {
     await page.setViewportSize({ width: w, height: h });
     await page.evaluate((z) => document.documentElement.style.setProperty('--zoom', z), zoom);
@@ -256,7 +257,26 @@ export const settingsGeneralSmokes = [
     });
     if (!c.shown || covered.length) throw new Error(covered.join('; ') || 'the count is hidden');
     await page.click('#statusCount');
-    await page.waitForSelector('#status.screen.active', { timeout: 5000 });
+    await page.waitForFunction(() => document.getElementById('statusCount').textContent.trim() === '', null, { timeout: 8000 });
+    if (!(await page.isVisible('#settings.screen.active'))) throw new Error('the count left Settings');
+    if (await page.isVisible('#numbersSheet')) throw new Error('a list with nothing left on it');
+  } })),
+  // The owner, Dec 23 (an iPad): Search settings' blue ring was cut off at the top and both sides. It's drawn inside the field.
+  ...[[1280, 800, []], [1210, 834, ['companion', 'can-change']]].map(([width, height, phone]) => ({ name: `Settings: Search settings' ring shows whole, ${width}px`, screen: 'settings', phone, run: async (page) => {
+    await page.setViewportSize({ width, height });
+    await page.focus('#settingsSearch');
+    const cut = await page.$eval('#settingsSearch', (el) => {
+      const s = getComputedStyle(el), out = s.outlineStyle === 'none' ? 0 : parseFloat(s.outlineOffset) + parseFloat(s.outlineWidth), r = el.getBoundingClientRect(), box = { l: r.left - out, r: r.right + out, t: r.top - out, b: r.bottom + out };
+      if (s.outlineStyle === 'none' || parseFloat(s.outlineWidth) < 2) return ['no ring'];
+      const by = [];
+      for (let p = el.parentElement; p; p = p.parentElement) {
+        const o = getComputedStyle(p), q = p.getBoundingClientRect();
+        if (o.overflowX !== 'visible' && (box.l < q.left - 0.5 || box.r > q.right + 0.5)) by.push(`${p.id || p.className || p.tagName}'s sides`);
+        if (o.overflowY !== 'visible' && (box.t < q.top - 0.5 || box.b > q.bottom + 0.5)) by.push(`${p.id || p.className || p.tagName}'s top or bottom`);
+      }
+      return by;
+    });
+    if (cut.length) throw new Error('the ring is cut off by ' + cut.join(', '));
   } })),
   // The bar that said which page this is went on Dec 18: each page says its own name again, once; an app's page has its
   // logo and name instead, and the drop-down of a narrow window says it there.

@@ -106,3 +106,6 @@ html #settings #peopleCard .jobdetails { margin:0 12px; }
 #settings .paircode > :is(p, details) { grid-column:1 / -1; margin:6px 0 0; font-size:12px; }
 #settings .paircode details code { overflow-wrap:anywhere; }
 @container window (max-width: 480px) { #settings .paircode { grid-template-columns:1fr; justify-items:start; } }
+/* Search settings' highlight is drawn inside the field: the list it tops scrolls, and cut an outside one off at the top
+ * and both sides (the owner, Dec 23). */
+html :is(#settingsSide, #sideSearch) > #settingsSearch:focus { outline:2px solid color-mix(in srgb, var(--accent) 70%, transparent); outline-offset:-2px; border-color:transparent; }

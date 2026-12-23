@@ -698,6 +698,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     SetPhoneUntil(id, hours) { M.phones = M.phones.map((p) => (p.id === id ? { ...p, until: hours ? new Date(Date.now() + hours * 36e5).toISOString() : undefined } : p)); return later(M.phones); },
     RemovePhone(id) { M.phones = M.phones.filter((p) => p.id !== id); return later(M.phones); },
     Report: () => later({ text: 'Homelab report\n', helper: '' }, 300),
+    ReportLive: () => (M.reportError ? Promise.reject(new Error(M.reportError)) : later({ text: 'Homelab report\n', helper: '' }, 1500)),
     // Tidy Up (M.tidy): what the screen reads, and its jobs: each run is kept
     // in M.tidyRuns and plays M.tidyEvents["kind action"] as media:event.
     TidyUp: () => later(M.tidy),

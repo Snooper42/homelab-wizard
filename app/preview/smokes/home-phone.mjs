@@ -268,6 +268,30 @@ export const homePhoneSmokes = [
     await page.evaluate(() => document.documentElement.classList.add('companion'));
     await page.waitForSelector('#phoneReport', { state: 'visible', timeout: 2000 });
   } },
+  // The owner, Dec 23: it stayed on Making the report…. Made, the button is Share the report, for a tap of its own (Safari
+  // opens its share sheet only from one); closed without sharing it's still there; shared, it's Send a report again.
+  { name: 'Send a report counts while it works, then shares from its own tap', screen: 'status', phone: ['companion'], run: async (page) => {
+    await page.evaluate(() => {
+      window.__shared = [];
+      navigator.canShare = () => true;
+      navigator.share = async (d) => { window.__shared.push(d.files[0].name); if (window.__shared.length === 1) throw new DOMException('closed', 'AbortError'); };
+    });
+    await page.click('#phoneReport');
+    await page.waitForSelector('#phoneReport[disabled]:has-text("0:01")', { timeout: 4000 });
+    await page.waitForSelector('#phoneReport:text-is("Share the report"):not([disabled])', { timeout: 5000 });
+    if (await page.evaluate(() => window.__shared.length)) throw new Error('shared with no tap');
+    await page.click('#phoneReport');
+    await page.waitForFunction(() => window.__shared.length === 1);
+    if ((await page.textContent('#phoneReport')) !== 'Share the report') throw new Error('gone though it was not shared');
+    await page.click('#phoneReport');
+    await page.waitForSelector('#phoneReport:text-is("Send a report"):not([disabled])', { timeout: 2000 });
+    if ((await page.evaluate(() => window.__MOCK.calls.ReportLive)) !== 1) throw new Error('made more than once');
+  } },
+  { name: 'Send a report that fails says why and can be pressed again', screen: 'status', phone: ['companion'], mock: { reportError: 'the report took too long: try again in a few minutes' }, run: async (page) => {
+    await page.click('#phoneReport');
+    await page.waitForSelector('#phoneReport:text-is("Send a report"):not([disabled])', { timeout: 4000 });
+    await page.waitForSelector(':text("the report took too long")', { timeout: 2000 });
+  } },
   { name: "With the runtime down, the phone's page says so, with no Start", screen: 'status', phone: ['companion', 'can-change'], mock: { statusError: 'OrbStack is not running: open -a OrbStack' }, run: async (page) => {
     await page.waitForSelector('#statusNote .notice strong:has-text("OrbStack isn’t running")', { timeout: 5000 });
     if (await page.isVisible('#statusNote .notice button')) throw new Error('a Start button on the phone');

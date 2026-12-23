@@ -98,6 +98,7 @@
         "RemovePhone",
         "RemoveStack",
         "Report",
+        "ReportLive",
         "RestartMine",
         "RunSetupStep",
         "SaveFinances",

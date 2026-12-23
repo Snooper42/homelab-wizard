@@ -64,6 +64,7 @@ func (h *Cmd) runSelfJSON(ctx context.Context, limit time.Duration, set map[stri
 	c := procattr.Hide(exec.CommandContext(ctx, exe, append([]string{"--root", h.Root, "--no-color", "--json"}, args...)...))
 	c.Dir = h.Root
 	c.Env = append(os.Environ(), cli.ActorEnv+"="+cli.WhoAsked(ctx))
+	c.WaitDelay = selfWaitDelay
 	c.Stdin = strings.NewReader(in.String())
 	out, err := c.StdoutPipe()
 	if err != nil {
@@ -113,6 +114,7 @@ func (h *Cmd) runSelfInput(ctx context.Context, limit time.Duration, stdin strin
 	c := procattr.Hide(exec.CommandContext(ctx, exe, append([]string{"--root", h.Root, "--no-color"}, args...)...))
 	c.Dir = h.Root
 	c.Env = append(os.Environ(), cli.ActorEnv+"="+cli.WhoAsked(ctx))
+	c.WaitDelay = selfWaitDelay
 	c.Stdin = strings.NewReader(stdin)
 	out, err := c.CombinedOutput()
 	text := h.withoutSecrets(strings.TrimRight(string(out), "\n"))

@@ -110,6 +110,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0096 | A long trackpad swipe back not yet tried on the real Mac's trackpad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0098 | Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0099 | The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0131 | Send a report from an iPad, and a click on Home's number, not yet tried against the real Mac's apps | Medium | MERGED |
 | ISSUE-0126 | A person's own Homelab on their phone, from the code to Finances locked with Face ID, not yet tried on a real iPhone | Medium | MERGED |
 | ISSUE-0125 | Home's cards as links and Backups' one list of what was skipped, not yet seen with the real Mac's apps | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0124 | OrbStack stopped or stuck: the alert and the night's jobs, not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
@@ -930,6 +931,14 @@ The inbox took each folder directly in downloads for one download, the apps' own
 ---
 
 <!-- Lane A (the system side): add an issue just below this one. -->
+
+## ISSUE-0131: Send a report from an iPad, and a click on Home's number, not yet tried against the real Mac's apps
+
+The report takes a minute or more on a Mac with many apps, and Safari's share sheet is Apple's: both are only tested in Chromium with a made-up homelab. So is the number that a click puts right.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** on the iPad's page, Home › Send a report counts up, then says *Share the report*; a tap opens the share sheet with *homelab-report.txt*. In Terminal, `time ./homelab report --stdout | tail -3` ends in under 4 minutes, and `./homelab report --stdout | grep -c "cut short"` says how many checks were too slow (0 is best). With an app stopped, a click on Home's number starts it and the number goes.
+
+---
 
 ## ISSUE-0120: The web page's own lock (Face ID), and its sidebar, calculator and shortcuts, not yet tried on a real iPad
 
