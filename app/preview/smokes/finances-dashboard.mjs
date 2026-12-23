@@ -2,7 +2,7 @@
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { finances, insightLedger, ledgerMonths } from '../fixtures/finances.mjs';
+import { financesFirst, finances, insightLedger, ledgerMonths } from '../fixtures/finances.mjs';
 import { assertCleanLayout } from '../fixtures/layout.mjs';
 import { finCardPage, finPart, finTab } from '../fixtures/steps-finances.mjs';
 
@@ -112,6 +112,25 @@ export const financesDashboardSmokes = [
     }
   } })),
   // The owner's picture (Dec 23): pointing at a part of the ring lights it and its row, and the rest fades; and back.
+  // The first day, with one account typed in: each page says the one next thing, never figures nothing stands behind.
+  { name: 'Finances: with one account and nothing else, no zeros or promises', screen: 'finances', mock: { finances: financesFirst, ledger: { transactions: [] } }, run: async (page) => {
+    await page.waitForSelector('#finRoot h2:has-text("Start with three things")', { timeout: 5000 });
+    const gone = async (what, sel) => { if (await page.locator(sel).filter({ visible: true }).count()) throw new Error(what); };
+    await gone('Safe to spend before a bill is known', '#finRoot .fx-safe');
+    await gone('a paycheck picked with none', '#finRoot .fx-legendlabel:text-is("The paycheck picked")');
+    await finTab(page, 'Recurring');
+    await page.waitForSelector('#finRoot :text("No payments yet")', { timeout: 5000 });
+    await gone('filters over no payments', '#finRoot .fx-payments .seg');
+    await finTab(page, 'Pay');
+    await page.waitForSelector('#finRoot button:text-is("Add a paycheck")', { timeout: 5000 });
+    await gone('a countdown to a paycheck nobody typed in', '#finRoot :text("Until the next paycheck")');
+    await finTab(page, 'Reports');
+    await page.waitForSelector('#finRoot :text("No transactions yet.")', { timeout: 5000 });
+    await gone('a row of zeros', '#finRoot .fx-stats');
+    await finTab(page, 'Net worth');
+    await page.waitForSelector('#finRoot .fx-worthchart .fx-seg', { timeout: 5000 });
+    await gone('a debt drawn with nothing owed', '#finRoot .fx-worthchart .fx-seg.foot, #finRoot .fx-worthchart .fx-legendlabel:text-is("Owed")');
+  } },
   { name: 'Finances: a part of the ring pointed at is lit with its row, the rest faded', screen: 'finances', mock: { ledger: insightLedger }, run: async (page) => {
     await page.waitForSelector('.fx-spentmonth .fx-slice', { timeout: 5000 });
     await page.locator('.fx-spentmonth').scrollIntoViewIfNeeded();

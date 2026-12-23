@@ -86,6 +86,8 @@ export function Reports({ v, ledger, keep, exportFile, open, flow, lookBack, pho
   const opens = (f: { category?: string; q?: string; month?: string }) => (open ? () => open({ ...f, month: f.month || inMonth }) : undefined);
   const stretches: [string, string][] = [...all.map((x): [string, string] => [x.key, x.label]), ['dates', 'Dates']];
   const stretch = (k: string) => { if (k === 'dates' && !days.from) setDays({ from: r.from, to: r.to > v.today ? v.today : r.to }); setKey(k); };
+  // Nothing kept at all: no row of zeros over it.
+  if (!ledger.transactions.length) return <div class="fin"><div class="fx-board"><Widget title="Reports" span="all"><Empty>No transactions yet.</Empty></Widget></div></div>;
   return (
     <div class="fin">
       {parts.bar}

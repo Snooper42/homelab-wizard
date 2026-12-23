@@ -225,7 +225,7 @@ export function Recurring({ v, L, edit, keep, running, fromWallos, phone }: List
         <FoundWidget v={v} add={keep && ((x) => { keep({ ...v.plan, payments: [...(v.plan.payments || []), x] }); })} />
         {keep && fromWallos && <WallosWidget v={v} read={fromWallos} keep={keep} />}
         <Widget title="Payments" span="all" kind="fx-payments"
-          actions={<Segmented label="Show" value={filter} pick={setFilter} options={[['all', `All ${count('all')}`], ['bills', `Bills ${count('bills')}`], ['cards', `Cards ${count('cards')}`], ['subscriptions', `Subscriptions ${count('subscriptions')}`], ['spending', `Spending ${count('spending')}`], ['saving', `Saving ${count('saving')}`]]} />}>
+          actions={!!payments.length && <Segmented label="Show" value={filter} pick={setFilter} options={[['all', `All ${count('all')}`], ['bills', `Bills ${count('bills')}`], ['cards', `Cards ${count('cards')}`], ['subscriptions', `Subscriptions ${count('subscriptions')}`], ['spending', `Spending ${count('spending')}`], ['saving', `Saving ${count('saving')}`]]} />}>
           {filter !== 'subscriptions' && !!list.length && <p class="fx-sub fx-paytotal"><span class="fx-paysum">About <strong><Amount value={outMonth} form="full" /></strong> a month<span class="fx-wide">, <Amount value={outMonth * 12} form="whole" /> a year</span>{inMonth > 0.005 && <><span class="fx-wide">; <Amount value={inMonth} form="full" sign tone="in" /> a month comes in</span></>}</span>
             <select class="fx-payorder" aria-label="Order" value={order} onChange={(e) => setOrder((e.target as HTMLSelectElement).value as 'next' | 'size')}>
               <option value="next">Soonest first</option><option value="size">Largest first</option>
@@ -268,6 +268,14 @@ export function Pay({ v, L, edit, saveSettings, keep, calendar, tryChange, tryPl
   // Someone paid every two weeks gets a third check in some months: worth planning around.
   const spare = (list: finance.Payday[]) => people.find((e) => e.schedule.every === '2 weeks' && list.filter((p) => p.people.includes(e.id)).length > 2)?.name;
   const into = (id: string) => { const to = L.person[id]?.account; return to && to !== v.checking ? L.account[to]?.name || to : ''; };
+  // Nobody paid yet: the one thing to do, not a countdown to a paycheck nobody typed in. The settings stay a tab away once there is one.
+  if (!people.length && edit) return (
+    <div class="fin"><div class="fx-board">
+      <Widget title="Paychecks" span="all" kind="finstart"><Rows kind="fx-rows">
+        <Row lead={<Mark kind="savings" name="Pay" />} title="Who gets paid, and when" sub="Every other Friday, the 26th, twice a month" end={<button type="button" class="small" onClick={() => edit('person')}>Add a paycheck</button>} />
+      </Rows></Widget>
+    </div></div>
+  );
   return (
     <div class="fin">
       <div class="fx-payviews"><Segmented label="Paychecks" value={view} pick={(k) => setView(k as PayView)} options={[['forecast', 'Forecast'], ...(phone ? [['check', 'Paycheck']] : []), ['income', 'Income'], ['more', 'More']] as [string, string][]} /></div>

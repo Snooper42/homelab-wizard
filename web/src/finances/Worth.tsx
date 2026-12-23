@@ -95,6 +95,7 @@ export function NetWorth({ v: all, L, edit, open, keep, group, setGroup, phone }
     return { up, down: m.owes - m.secured + (homeToo ? Math.max(-equity, 0) : 0), net: homeToo ? m.net : m.net - equity };
   };
   const nowAt = bars(months.find((m) => m.date === v.today)!).net, thenAt = bars(start).net;
+  const anyOwed = months.some((m) => bars(m).down > 0.005);
   const owedName = netted ? 'Other debts' : 'Owed';
   const netName = homeToo ? 'Net worth' : 'Net worth without Home & car';
   const sorted = (list: finance.Account[]) => [...list].sort((a, b) => Math.abs(worthOf(v, b)) - Math.abs(worthOf(v, a)));
@@ -123,7 +124,7 @@ export function NetWorth({ v: all, L, edit, open, keep, group, setGroup, phone }
             columns={months.map((m) => ({
               label: m.date === v.today ? 'Now' : month(m.date),
               up: bars(m).up.map(({ value, color }) => ({ value, color })),
-              down: [{ value: bars(m).down, color: 8 }],
+              down: anyOwed ? [{ value: bars(m).down, color: 8 }] : [],
               line: bars(m).net,
               ahead: m.ahead,
               estimated: m.estimated,
@@ -140,7 +141,7 @@ export function NetWorth({ v: all, L, edit, open, keep, group, setGroup, phone }
             }} />
           <Legend layout="inline" items={[
             ...keys.map((g) => ({ label: named(g), color: g.color })),
-            { label: owedName, color: 8 },
+            ...(anyOwed ? [{ label: owedName, color: 8 }] : []),
             { label: netName, color: 'muted', shape: 'line' },
             ...(months.some((m) => m.ahead) ? [{ label: 'Ahead', color: 'muted' as const, shape: 'dash' as const }] : []),
             ...(months.some((m) => m.estimated) ? [{ label: 'Worked back', color: 'muted' as const, shape: 'dash' as const }] : []),
