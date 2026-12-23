@@ -233,7 +233,7 @@ function People({ p }: { p: AppPageProps }) {
       <CardHead title={people ? 'Who uses it' : 'Signing in'}>
         {on.wayIn && p.a.state === 'running' && <button class="small" title="With no passkey yet, or none that works" onClick={on.wayIn}>No passkey?</button>}
         {!!entry?.login?.length && <button class="small" onClick={() => on.signIn()}><Icon name="key" />Sign-in details</button>}
-        {people && <button class="small" title="Settings › People" onClick={on.openPeople}>Add…</button>}
+        {people && <button class="small change" title="Settings › People" onClick={on.openPeople}>Add…</button>}
       </CardHead>
       {people && (people.length
         ? <Rows>{people.map((x) => <Row key={x.username} lead={<span class="initial" aria-hidden="true">{(x.name || x.username).slice(0, 1)}</span>} title={x.name || x.username} sub={x.email} />)}</Rows>

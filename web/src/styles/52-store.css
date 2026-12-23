@@ -60,5 +60,6 @@ aside.plan.installed > #installDetails { order:1; margin-top:12px; }
 /* A card with nothing in it yet says so on one line, under its title. */
 .pagecard .empty { padding:4px 0 2px; }
 .pagecard > .actions { flex-wrap:wrap; }
+#appMore .actions button { max-width:100%; white-space:normal; text-align:left; }
 /* An empty guide still took a place no area names: two more columns and their gaps, 80px between Install and the edge. */
 #storeNotes:empty { display:none; }
