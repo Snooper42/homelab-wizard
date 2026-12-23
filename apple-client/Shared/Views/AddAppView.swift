@@ -65,7 +65,7 @@ struct AddAppView: View {
                         Text(verbatim: next).font(.callout).foregroundStyle(Theme.secondaryInk)
                     }
                     // Its address as Status has it for this device; the install's own is the computer's.
-                    if let address = model.app(id: s.id)?.address, let url = AppDetailView.httpsURL(address) {
+                    if let address = model.app(id: s.id)?.openAddress, let url = AppDetailView.httpsURL(address) {
                         Button("Open \(s.name)") { openURL(url) }
                     }
                 }

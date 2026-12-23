@@ -19,6 +19,7 @@ import { mountStackSheet } from '../choose/StackSheet';
 import type { Crumb } from '../parts/Crumbs';
 import { goBack, navigate } from '../app';
 import { icons as appIcons } from '../status/appIcons';
+import { openAt } from '../status/openAt';
 
 // Choose apps
 export let catalog: api.Catalog | null = null;
@@ -93,7 +94,7 @@ export function showStore(key: string, trail: Crumb[]) {
   dressInstall();
 }
 /** Where an installed app opens: its own address (the tailnet's, or the domain's when one is set), else this machine's. */
-const storeURL = (id: string) => { const a = statusById?.[id]; return a?.state === 'running' ? (a.address ? 'https://' + a.address : a.url || '') : ''; };
+const storeURL = (id: string) => { const a = statusById?.[id]; return a?.state === 'running' ? openAt(a) : ''; };
 /** The state of the page's one app: '' for a set, or an app not installed. */
 const storeState = () => { const s = shown && !shown.startsWith('set:') ? statusById?.[shown]?.state || '' : ''; return s === 'missing' ? '' : s; };
 /** The page's button: Install, Start for an app that is stopped, Open for one that runs (gone when it has no page). It sits

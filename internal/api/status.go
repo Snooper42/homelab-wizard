@@ -171,6 +171,7 @@ func statusOf(ctx context.Context, c *catalog.Catalog, containers []docker.Conta
 			s.Address = tailAddress[a.ID] // Home mode, or kept to the tailnet
 		}
 		s.URL = ports.AppWebURL(c, a, lookup)
+		s.Start = firstPage(ctx, s, env)
 		if r := hist.Apps[a.ID]; r != nil && r.Previous != "" {
 			s.UpdatedAt = r.Updated.UTC().Format(time.RFC3339)
 		}

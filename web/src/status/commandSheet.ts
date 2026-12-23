@@ -15,11 +15,12 @@ import { type FixRow, FixRows, fixedTitle, fixLabel, fixRows, fixSaid, mendRows 
 import { afterUpdate, oneView, updateTitle, type UpdateView, UpdateRows, updateView, updateWhy, waiting, whyOf } from './UpdateRows';
 import { afterCleanup, type CleanupRow, CleanupRows, cleanupRows } from './CleanupRows';
 import { pageOpener } from './actions';
+import { openAt } from './openAt';
 
 // Open on a phone: the app's address as a QR code for the phone's camera.
 export async function showQR(a) {
   if (sheetBusy()) return;
-  const panel = $('cliPanel'), url = 'https://' + a.address;
+  const panel = $('cliPanel'), url = openAt(a);
   if (cliStop) cliStop();
   let img;
   try { img = await go().QR(url); } catch (e) { return showError(e); }
@@ -41,7 +42,7 @@ export async function showWayIn(a: api.AppStatus) {
   $('cliPanel').hidden = false;
   $('cliTitle').textContent = way.username ? `Sign ${way.username} in to ${a.name}` : `Make your ${a.name} account`;
   $('cliLog').hidden = true;
-  mountSheet($('cliActions'), vnode(PhoneCode, { url: way.link, img, tailnet: /\.ts\.net(:|\/|$)/.test(way.link), open: () => go().Open(way.link).catch(showError), close: closeCli,
+  mountSheet($('cliActions'), vnode(PhoneCode, { url: way.link, img, tailnet: /\.ts\.net(:|\/|$)/.test(way.link), open: async () => { try { await go().Open(way.link); } catch (e) { showError(e); } }, close: closeCli,
     say: way.username ? 'Works once, for 15 minutes. Then My Account › Add passkey.' : 'On the device that keeps your passkeys.' }));
   $('cliPanel').scrollIntoView({ block: 'nearest' });
 }
@@ -99,7 +100,7 @@ export async function showSignIn(a: api.AppStatus) {
   if (entry?.keyFile) paste.unshift({ label: 'API key', shown: '••••••••', copy: () => go().CopyAppKey(a.id), kept: !!keptNow['app:' + a.id], keep: keep('app:' + a.id) });
   if (paste.length) groups.push({ title: 'Paste into another app', rows: paste });
   if (entry?.recovery?.length) groups.push({ title: 'Keep safe', note: 'Without this the backups can’t be opened.', rows: entry.recovery.map(row) });
-  const url = a.address ? 'https://' + a.address : a.url || '';
+  const url = openAt(a);
   freshSheet();
   panel.hidden = false;
   $('cliTitle').textContent = `${a.name}: sign-in details`;

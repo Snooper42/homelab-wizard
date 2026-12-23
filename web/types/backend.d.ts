@@ -37,6 +37,7 @@ declare namespace api {
     container?: string;
     url?: string;
     address?: string;
+    start?: string;
     since?: string;
     restarts?: number;
     startedBy?: string;

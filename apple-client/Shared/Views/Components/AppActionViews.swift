@@ -98,7 +98,7 @@ struct AppMenuItems: View {
         if let address = app.address, let url = AppDetailView.httpsURL(address) {
             if app.isRunning {
                 Button {
-                    openURL(url)
+                    openURL(app.openAddress.flatMap(AppDetailView.httpsURL) ?? url)
                 } label: {
                     Label("Open", systemImage: "safari")
                 }

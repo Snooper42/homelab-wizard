@@ -362,7 +362,7 @@ struct AppDetailView: View {
     @ViewBuilder
     private func roundButtons(for app: AppStatus) -> some View {
         let available = actions.available(for: app)
-        let url = app.address.flatMap { Self.httpsURL($0) }
+        let url = app.openAddress.flatMap { Self.httpsURL($0) }
         if url != nil || !available.filter({ Self.roundActions.contains($0) }).isEmpty || app.hasLogs {
             HStack(alignment: .top, spacing: 20) {
                 if let url {

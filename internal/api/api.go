@@ -313,10 +313,13 @@ type AppStatus struct {
 	State     string `json:"state"`            // running, stopped, elsewhere, missing, or not running
 	Health    string `json:"health,omitempty"` // healthy, unhealthy, starting, restarting (a crash loop), or native
 	Container string `json:"container,omitempty"`
-	URL       string `json:"url,omitempty"`      // on this machine
-	Address   string `json:"address,omitempty"`  // on the homelab domain
-	Since     string `json:"since,omitempty"`    // when it last started (RFC 3339), while running
-	Restarts  int    `json:"restarts,omitempty"` // restarts by its restart policy since it was created
+	URL       string `json:"url,omitempty"`     // on this machine
+	Address   string `json:"address,omitempty"` // on the homelab domain
+	// Start is the page to open it at, after either address, while it is
+	// new: Pocket ID's /setup until someone has an account.
+	Start    string `json:"start,omitempty"`
+	Since    string `json:"since,omitempty"`    // when it last started (RFC 3339), while running
+	Restarts int    `json:"restarts,omitempty"` // restarts by its restart policy since it was created
 	// StartedBy is why it last started, while running: you, updated,
 	// nightly, fix, watchdog, battery, drive, timer (internal/started);
 	// update (one noticed then, by whoever made it); or docker (its restart

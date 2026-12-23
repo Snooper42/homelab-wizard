@@ -15,6 +15,20 @@ struct AwayModeTests {
         try JSONDecoder.homelab().decode(AppCatalog.self, from: Data(json.utf8))
     }
 
+    /// A new Pocket ID opens where its first account is made; with an account, at its address.
+    @Test func aNewAppOpensAtItsFirstPage() throws {
+        let apps = try Self.status(#"""
+        {"apps":[
+          {"id":"pocket-id","name":"Pocket ID","state":"running","address":"id.example.com","start":"/setup"},
+          {"id":"immich","name":"Immich","state":"running","address":"photos.example.com"},
+          {"id":"seerr","name":"Seerr","state":"running"}
+        ],"missing":0,"unmatched":0,"savings":0}
+        """#).apps
+        #expect(apps.map(\.openAddress) == ["id.example.com/setup", "photos.example.com", nil])
+        #expect(apps[0].openAddress.flatMap { AppDetailView.httpsURL($0) }?.absoluteString == "https://id.example.com/setup")
+        #expect(apps[0].address == "id.example.com")
+    }
+
     @Test func onlyAppsOnTheInternetWithAnHttpsAddressByName() throws {
         let status = try Self.status(#"""
         {"apps":[

@@ -228,7 +228,7 @@ function draw() {
       open: (url) => go().Open(url),
       phone: () => appActions.phone(a),
       signIn: () => appActions.signIn(a),
-      wayIn: a.id === 'pocket-id' && !companion ? () => showWayIn(a) : undefined,
+      wayIn: a.id === 'pocket-id' && !companion && !mirrored() ? () => showWayIn(a) : undefined,
       // The app's clipboard, or the browser's on a phone.
       copy: async (text) => {
         if (window.runtime.ClipboardSetText) await window.runtime.ClipboardSetText(text); else await navigator.clipboard.writeText(text);

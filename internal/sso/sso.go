@@ -318,6 +318,9 @@ func (p *PocketID) Users(ctx context.Context) ([]User, error) {
 	return slices.DeleteFunc(out.Data, func(u User) bool { return u.ID == keyUser || strings.HasPrefix(u.Username, "static-api-user") }), nil
 }
 
+// SetupPage is where a new Pocket ID's first account is made.
+const SetupPage = "/setup"
+
 // WayIn is the address to open to get into Pocket ID without a passkey:
 // its first page, where the admin's account is made, while nobody has one;
 // else a link that signs a person in once, so they can add their passkey.
@@ -328,7 +331,7 @@ func (p *PocketID) WayIn(ctx context.Context, issuer, username string, ttl time.
 		return "", "", err
 	}
 	if len(users) == 0 {
-		return strings.TrimRight(issuer, "/") + "/setup", "", nil
+		return strings.TrimRight(issuer, "/") + SetupPage, "", nil
 	}
 	var can []User
 	for _, u := range users {

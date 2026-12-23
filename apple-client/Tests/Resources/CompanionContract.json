@@ -203,7 +203,8 @@
         "Links",
         "BestVersions",
         "SetBestVersions",
-        "MeasureStorage"
+        "MeasureStorage",
+        "WayIntoPocketID"
       ],
       "hostOnlyJobs": [
         "music free-space",

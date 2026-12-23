@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { stopChoices } from './stopFor';
 import { putInside } from '../parts/place';
+import { openAt } from './openAt';
 
 /** What the row's menu does; app.ts runs each. */
 export interface RowMenuActions {
@@ -68,7 +69,7 @@ export function RowMenu({ a, x, y, up, native, busy, companion, on, close, said 
   const showLater = (to: boolean) => { setLater(to); setSure(false); requestAnimationFrame(() => (to ? items()[0] : box.current?.querySelector<HTMLButtonElement>('.stoplater'))?.focus()); };
   const showSend = (to: boolean) => { setSending(to); setSure(false); requestAnimationFrame(() => (to ? items()[0] : box.current?.querySelector<HTMLButtonElement>('.sendphone'))?.focus()); };
   const pick = (fn: () => void) => () => { close(true); fn(); };
-  const url = a.address ? 'https://' + a.address : a.url || '';
+  const url = openAt(a);
   const running = a.state === 'running', stopped = a.state === 'stopped';
   const item = (label: string, fn: () => void, opts: { cls?: string; disabled?: boolean } = {}) =>
     <button type="button" role="menuitem" class={opts.cls} disabled={opts.disabled} onClick={fn}>{label}</button>;
