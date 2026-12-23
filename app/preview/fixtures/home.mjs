@@ -30,6 +30,11 @@ const longWeek = { title: 'Homelab this week: 4 things to look at', problems: 4,
 // qBittorrent, running in the VPN's network (media automation is opt-in, so it's added where a check needs it).
 const qbit = { id: 'qbittorrent', name: 'qBittorrent', state: 'running', health: 'healthy', url: 'http://localhost:8082' };
 const status = { apps, missing: 0, unmatched: 0, savings: 3292, updates: { paused: false, schedule: 'daily at 04:00' } };
+// Two containers that aren't the homelab's: one with a logo here (none for the first), as detect finds them.
+const otherContainers = [
+  { name: 'garden-bot', image: 'ghcr.io/example/garden-bot:1.4', state: 'running', since: new Date(Date.now() - 72 * 36e5).toISOString() },
+  { name: 'portainer', image: 'portainer/portainer-ce:latest', state: 'running', since: new Date(Date.now() - 5 * 36e5).toISOString() },
+];
 // What each app replaces at its price, as Status › Subscriptions reads it: docs/Savings.md's per-app tables.
 const savingsRows = readFileSync(join(root, 'docs', 'Savings.md'), 'utf8').split('\n').filter((l) => /^\| \[/.test(l)).flatMap((l) => {
   const c = l.split('|').slice(1, -1).map((x) => x.trim());
@@ -334,4 +339,4 @@ const noEngineSteps = [
 const firstSteps = [{ id: 'started', title: 'The homelab is started', why: "Your homelab's own apps start.", state: 'todo', run: [['up', '--apply']], runLabel: 'Start the homelab' }];
 // An app the computer installs itself, as the plan says it on a Mac without Homebrew.
 const byHand = { jellyfin: 'runs natively on this Mac, so you install it yourself: see https://jellyfin.org/downloads/server' };
-export { alertLogRich, byHand, firstSteps, freeSoftware, noEngineSteps, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, notesAsked, notesNone, notesView, actionLog, alertLog, alerts, apps, backups, blocked, cliLog, cliPreview, cliSteps, crashed, dnsOnMac, dnsReached, dnsUnreached, done, dumped, duplicatiJobs, envFor, fillingDisks, health, help, history, host, installed, logs, longWeek, memoryHigh, navidromeLog, ownStack, pageMock, pastedRead, people, phones, protection, qbit, redDot, runningToo, sampleIcon, savingsHistory, savingsRows, section, settings, setup, status, stoppedByItself, tests, tinyIcon, update, upgrade, usage, usageSeries, watchdog, withOwnStack, withWallos };
+export { alertLogRich, byHand, firstSteps, freeSoftware, noEngineSteps, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, notesAsked, notesNone, notesView, actionLog, alertLog, alerts, apps, backups, blocked, cliLog, cliPreview, cliSteps, crashed, dnsOnMac, dnsReached, dnsUnreached, done, dumped, duplicatiJobs, envFor, fillingDisks, health, help, history, host, installed, logs, longWeek, memoryHigh, navidromeLog, ownStack, pageMock, pastedRead, people, phones, protection, qbit, redDot, runningToo, sampleIcon, savingsHistory, savingsRows, section, settings, setup, status, stoppedByItself, tests, tinyIcon, update, upgrade, usage, usageSeries, watchdog, withOwnStack, withWallos , otherContainers };

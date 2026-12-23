@@ -8,7 +8,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/applist"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/health"
@@ -16,8 +18,8 @@ import (
 )
 
 // outsideChecks are the checks of the stacks run outside the homelab
-// (data/outside.json, internal/outside): their containers, mounts, jobs
-// and addresses, alerted about as the homelab's own are. They are never
+// (data/outside.json, internal/outside), their containers, mounts, jobs
+// and addresses, and of the containers watched by name, alerted about as the homelab's own are. They are never
 // restarted: only appChecks' apps are healed. A job's own words and an
 // address are someone else's text, bound for an alert: .env's secrets and
 // anything shaped like a password or token are hidden first, as in a log a
@@ -27,11 +29,9 @@ func (h *Cmd) outsideChecks(ctx context.Context, containers []docker.Container, 
 	if err != nil {
 		return []health.Result{{Name: "outside stacks", Err: errors.New(h.Serve().PhoneLog(err.Error()))}}
 	}
-	if len(stacks) == 0 {
-		return nil
-	}
 	results := outside.Checks(ctx, stacks, outside.Env{Containers: containers, Now: now,
 		HTTP: &http.Client{Timeout: 10 * time.Second}, Mounted: diskspace.Mounted})
+	results = append(results, outside.Watched(h.Root, containers)...)
 	for i, r := range results {
 		if r.Err != nil {
 			results[i].Err = errors.New(h.Serve().PhoneLog(r.Err.Error()))
@@ -40,18 +40,27 @@ func (h *Cmd) outsideChecks(ctx context.Context, containers []docker.Container, 
 	return results
 }
 
-// OutsideCmd is homelab outside: the outside stacks' checks, now.
+// OutsideCmd is homelab outside: the outside stacks' and watched
+// containers' checks, now; and watch|unwatch <container>.
 func (h *Cmd) OutsideCmd(ctx context.Context, args []string) error {
 	fs := cli.NewFlags("outside")
-	if _, err := cli.ParseFlags(fs, args); err != nil {
+	rest, err := cli.ParseFlags(fs, args)
+	if err != nil {
 		return err
+	}
+	if len(rest) > 0 {
+		return h.watch(ctx, rest)
 	}
 	stacks, err := outside.Load(h.Root)
 	if err != nil {
 		return err
 	}
-	if len(stacks) == 0 {
-		h.UI.Info("no outside stacks: list one in %s to have the watchdog check it (docs/Monitoring.md, Stacks run outside the homelab)", outside.File(h.Root))
+	watched, err := applist.Watched.Read(h.Root)
+	if err != nil {
+		return err
+	}
+	if len(stacks) == 0 && len(watched) == 0 {
+		h.UI.Info("no outside stacks: list one in %s to have the watchdog check it (docs/Monitoring.md, Stacks run outside the homelab), or watch one container: homelab outside watch <container>", outside.File(h.Root))
 		return nil
 	}
 	client, err := h.Docker(ctx)
@@ -78,6 +87,25 @@ func (h *Cmd) OutsideCmd(ctx context.Context, args []string) error {
 	for _, s := range stacks {
 		names = append(names, s.Name)
 	}
+	names = append(names, watched...)
 	h.UI.Printf("\n  %s\n", h.UI.Green("All of "+strings.Join(names, ", ")+" checks passed."))
+	return nil
+}
+
+// watch is homelab outside watch|unwatch <container>: the watchdog checks a
+// container that isn't the homelab's, and alerts when it stops. The
+// homelab never touches the container itself.
+func (h *Cmd) watch(ctx context.Context, args []string) error {
+	if len(args) != 2 || (args[0] != "watch" && args[0] != "unwatch") {
+		return errors.New("usage: homelab outside | homelab outside watch|unwatch <container>")
+	}
+	if err := core.Watch(ctx, h.Root, args[1], args[0] == "watch"); err != nil {
+		return err
+	}
+	if args[0] == "watch" {
+		h.UI.OK("the watchdog alerts when %s stops (homelab outside unwatch %s)", args[1], args[1])
+	} else {
+		h.UI.OK("%s is no longer watched", args[1])
+	}
 	return nil
 }

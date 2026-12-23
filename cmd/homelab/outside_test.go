@@ -13,9 +13,11 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
+	"github.com/Snooper42/homelab-wizard/internal/cli/servecmd"
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/outside"
+	"github.com/Snooper42/homelab-wizard/internal/people"
 )
 
 // A stack run outside the homelab (data/outside.json) is checked and
@@ -134,3 +136,48 @@ func TestOutsideChecksHideSecrets(t *testing.T) {
 
 // quote is s as a JSON string (a Windows path's backslashes).
 func quote(s string) string { return `"` + strings.ReplaceAll(s, `\`, `\\`) + `"` }
+
+// A container that isn't the homelab's, watched from the page or a terminal:
+// the watchdog checks it from then on, and never touches it. A household
+// member's phone isn't told it is there.
+func TestWatchAnotherContainer(t *testing.T) {
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
+		{Name: "bot", Image: "me/bot:1", Running: true, Health: "unhealthy"},
+		{Name: "sonarr", Image: "lscr.io/linuxserver/sonarr", Running: true, Project: "homelab_media", Service: "sonarr"},
+	})
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=", "DESKTOP_ALERTS=false")
+	if out, _ := homelabCmd(t, root, "", "watchdog"); strings.Contains(out, "bot: ") {
+		t.Errorf("checked without being watched:\n%s", out)
+	}
+	if out, code := homelabCmd(t, root, "", "outside", "watch", "sonarr"); code == 0 || !strings.Contains(out, "outside the homelab") {
+		t.Errorf("the homelab's own Sonarr (exit %d):\n%s", code, out)
+	}
+	if out, code := homelabCmd(t, root, "", "outside", "watch"); code == 0 || !strings.Contains(out, "usage") {
+		t.Errorf("no name (exit %d):\n%s", code, out)
+	}
+	if out, code := homelabCmd(t, root, "", "outside", "watch", "bot"); code != 0 {
+		t.Fatalf("watch (exit %d):\n%s", code, out)
+	}
+	if out, code := homelabCmd(t, root, "", "outside"); code == 0 || !strings.Contains(out, "bot: running but unhealthy") {
+		t.Errorf("homelab outside (exit %d):\n%s", code, out)
+	}
+	if out, _ := homelabCmd(t, root, "", "watchdog"); !strings.Contains(out, "bot: running but unhealthy") {
+		t.Errorf("the watchdog:\n%s", out)
+	}
+	st, err := core.Status(t.Context(), root)
+	if err != nil || len(st.Others) != 1 || !st.Others[0].Watched || st.Unmatched != 1 {
+		t.Fatalf("Status: %+v, %v", st.Others, err)
+	}
+	if theirs := servecmd.OnlyTheirs(st, people.Person{}); len(theirs.Others) != 0 || theirs.Unmatched != 0 {
+		t.Errorf("a member's phone is told of %+v", theirs.Others)
+	}
+	if out, code := homelabCmd(t, root, "", "outside", "unwatch", "bot"); code != 0 {
+		t.Fatalf("unwatch (exit %d):\n%s", code, out)
+	}
+	if out, _ := homelabCmd(t, root, "", "watchdog"); strings.Contains(out, "bot: ") {
+		t.Errorf("still checked:\n%s", out)
+	}
+	if log := clitest.ReadCalls(t, calls); strings.Contains(log, "restart bot") || strings.Contains(log, "stop bot") || strings.Contains(log, "rm bot") {
+		t.Errorf("the container was touched:\n%s", log)
+	}
+}

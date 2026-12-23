@@ -8,6 +8,7 @@ import { Card } from '../parts/Card';
 import { keptRestarting } from './stopFor';
 import { dismiss, isDismissed, reason } from './dismissed';
 import { AppMark } from '../parts/AppMark';
+import { othersLine, othersWrong } from './Others';
 import { Icon } from '../Icon';
 import { CardGuard, Unread } from './CardGuard';
 import { facts, type HealthProps, StartAgent } from '../setup/Health';
@@ -105,6 +106,8 @@ export interface TilesProps {
   /** The yellow's action: restarts (or starts) the apps it names, which applies their new settings. */
   fix?: (apps: api.AppStatus[]) => void;
   seeAll?: () => void;
+  /** Opens Your own apps, where a watched container that stopped is. */
+  seeOthers?: () => void;
   /** The watchdog's words when the household's devices can't reach AdGuard Home's DNS (this Mac's address moved, say):
    * what changed, then how to fix it for good. Across the top, as the worst news on the page. */
   dns?: string;
@@ -188,10 +191,12 @@ export function Tiles(props: TilesProps) {
   );
 }
 
-function AppsCard({ status: st, week: readWeek, words, start, logs, open, startAll, seeAll, fix, plainMain }: TilesProps & { plainMain: boolean }) {
+function AppsCard({ status: st, week: readWeek, words, start, logs, open, startAll, seeAll, seeOthers, fix, plainMain }: TilesProps & { plainMain: boolean }) {
   const week = readWeek?.();
-  const running = st.apps.filter((a) => a.state === 'running');
-  const counted = st.apps.filter((a) => !awaitingJobs(a)).length;
+  // The other containers it watches count too, as their row does.
+  const others = (st.others || []).filter((o) => o.watched), wrong = othersWrong(others);
+  const running = st.apps.filter((a) => a.state === 'running').length + others.length - wrong.length;
+  const counted = st.apps.filter((a) => !awaitingJobs(a)).length + others.length;
   const trouble = st.apps.filter((a) => troubled(a, st.stopped));
   const fixing = st.apps.filter(attention);
   const lower = (w: string) => w.charAt(0).toLowerCase() + w.slice(1);
@@ -202,7 +207,7 @@ function AppsCard({ status: st, week: readWeek, words, start, logs, open, startA
   return (
     <Card kind="tile ovcard" id="statusApps">
       <div class="anthead"><h2>Apps</h2></div>
-      <div class={'antfig' + (trouble.length ? ' warn' : '')}>{trouble.length && running.length < counted ? <>{running.length}<span class="muted"> of {counted} running</span></> : <>{running.length}<span class="muted"> running</span></>}</div>
+      <div class={'antfig' + (trouble.length + wrong.length ? ' warn' : '')}>{trouble.length + wrong.length > 0 && running < counted ? <>{running}<span class="muted"> of {counted} running</span></> : <>{running}<span class="muted"> running</span></>}</div>
       <div class="antline muted">
         {st.missing ? <span class="bad">{st.missing === 1 ? "1 of the homelab's own apps is down" : `${st.missing} of the homelab's own apps are down`}</span>
           : one ? <span class="antwho"><AppMark id={one.id} name={one.name} icon="" small /><span class="antname" title={whyOf(one)}>{one.name} {lower(words ? words(one) : one.state)}</span></span>
@@ -212,6 +217,7 @@ function AppsCard({ status: st, week: readWeek, words, start, logs, open, startA
             ? <button type="button" class="pillgo warn" title={fixing.map((a) => a.name).join(', ')} onClick={() => fix(fixing)}>{(({ verb, more }) => `${verb}${more}`)(fixAction(fixing))} · {fixing.length === 1 ? fixing[0].name : `${fixing.length} apps`}</button>
             : <span class="antname warn" title={fixing.map((a) => a.name).join(', ')}>{fixLine(fixing)}</span>}
             <button type="button" class="pillx warn" aria-label="Hide this warning" title="Hide this warning until something new goes wrong" onClick={() => dismiss(fixing)}><Icon name="x" /></button></span>
+          : wrong.length ? <span class="antwhat"><span class="warn" id="othersWrong" title={wrong.map((o) => `${o.name}: ${o.wrong}`).join('\n')}>{othersLine(wrong)}</span></span>
           // All well: two words, the last days' outages on hover (the owner, Dec 21: the cards were busy; one line each).
           : <span class="antok" title={week ? (outages ? `${outages} ${outages === 1 ? 'day' : 'days'} with an outage ${span}` : `No outage ${span}`) : undefined}>All good</span>}
       </div>
@@ -225,6 +231,7 @@ function AppsCard({ status: st, week: readWeek, words, start, logs, open, startA
             {startAll && <button type="button" class={main} onClick={() => startAll(trouble)}><Icon name="start" />Start all</button>}
             {seeAll && <button type="button" class="btn small" onClick={seeAll}>See them</button>}
           </span>
+          : wrong.length && !fixing.length && seeOthers ? <span class="ovacts"><button type="button" class="btn small" onClick={seeOthers}>See {wrong.length === 1 ? 'it' : 'them'}</button></span>
           : <span class="antempty" />}
       </div>
     </Card>

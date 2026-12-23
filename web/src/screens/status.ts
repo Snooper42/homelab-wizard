@@ -1,6 +1,7 @@
 import { ago, bytes } from '../format';
 import { hostData, healthData } from './setup';
 import { attention, mountTiles, troubled } from '../status/Tiles';
+import { othersWrong } from '../status/Others';
 import { forgetMended, onDismiss } from '../status/dismissed';
 import { machineNow, onMachine } from '../status/machine';
 import { mountWallCard } from '../status/WallCard';
@@ -107,6 +108,7 @@ function drawTiles(st: api.Status | null, failed = '') {
     startAll: (apps) => { groupAct(apps.filter((a) => a.state === 'stopped'), 'start', () => {}); },
     fix: fixGroup,
     seeAll: () => pickStatusPart('find'),
+    seeOthers: () => pickStatusPart('own'),
     // On a wall screen the card's title is its name, not a button (the wall shows none).
     openBackups: document.documentElement.classList.contains('kiosk') ? undefined : () => navigate('backups'),
     mac: remote() ? undefined : thisMac,
@@ -193,14 +195,14 @@ function renderAppList(st: api.Status) {
     ...(pinned.length ? [{ id: 'pinned', label: 'Pinned', apps: pinned, add: [] as api.App[] }] : []),
     ...cats.map((c) => ({ id: c.id, label: c.id === automation ? 'Media automation' : c.label, apps: st.apps.filter((a) => catOf[a.id] === c.id),
       add: (catalog?.apps || []).filter((x) => x.category === c.id && x.kind !== 'helper' && !installed.has(x.id) && !(c.id === automation && x.id === 'seerr')) })),
-    { id: 'own', label: 'Your own apps', apps: own, add: [] },
+    { id: 'own', label: 'Your own apps', apps: own, add: [], others: (st.others || []).filter((o) => o.watched) },
   ];
   // Seerr sits in Media (above): its shelf too.
   const seerr = (catalog?.apps || []).find((x) => x.id === 'seerr');
   const media = state.statusParts.find((p) => p.id === 'media');
   if (seerr && media && !installed.has('seerr') && !media.add.includes(seerr)) media.add.push(seerr);
-  state.statusSide = state.statusParts.map((p) => ({ key: p.id, label: p.label, icon: sideIcons[p.id] || sideIcons.other, total: p.apps.length,
-    dot: p.apps.some((a) => troubled(a, st.stopped)) }));
+  state.statusSide = state.statusParts.map((p) => ({ key: p.id, label: p.label, icon: sideIcons[p.id] || sideIcons.other, total: p.apps.length + (p.others?.length || 0),
+    dot: p.apps.some((a) => troubled(a, st.stopped)) || othersWrong(p.others).length > 0 }));
   drawStatusSide();
   drawStatusPart();
   drawPanel();
@@ -208,10 +210,10 @@ function renderAppList(st: api.Status) {
 
 // The overview's apps: its categories, one row each (the owner, Dec 4: no list of every app under them).
 export function drawPanel() {
-  const rows = state.statusParts.filter((p) => p.id !== 'pinned' && p.apps.length);
+  const rows = state.statusParts.filter((p) => p.id !== 'pinned' && p.apps.length + (p.others?.length || 0) > 0);
   $('statusAppsHead').hidden = !rows.length;
   mountCategoryPanel($('statusPanel'), !rows.length ? null : {
-    rows: rows.map((p) => ({ id: p.id, label: p.label, apps: p.apps, stopped: p.apps.filter((a) => state.lastStatus && troubled(a, state.lastStatus.stopped)).map((a) => a.name), summary: summaries[p.id] })),
+    rows: rows.map((p) => ({ id: p.id, label: p.label, apps: p.apps, others: p.others, stopped: p.apps.filter((a) => state.lastStatus && troubled(a, state.lastStatus.stopped)).map((a) => a.name), summary: summaries[p.id] })),
     icons, open: (id) => pickStatusPart(id), fix: fixGroup, still: document.documentElement.classList.contains('kiosk'),
   });
 }
@@ -345,11 +347,11 @@ function drawStatus() {
     state.batteryPaused.size ? `On battery: ${state.batteryPaused.size} app${state.batteryPaused.size === 1 ? '' : 's'} paused until this computer is plugged in (Settings › Battery saver).` : '',
     ].filter(Boolean).join(' ') });
   // Containers no catalog app knows: a link on the right, not a sentence (the owner, Dec 18), to Your own apps, where
-  // one is added as your own app.
+  // each has Watch. Those watched are in its row, so the link counts the rest, and goes when none are left.
   $('statusOthers').onclick = () => pickStatusPart('own');
-  // Containers no catalog app knows: a link on the right, not a sentence (the owner, Dec 18).
-  $('statusOthers').hidden = !st.unmatched;
-  $('statusOthers').textContent = st.unmatched === 1 ? '1 other container ›' : `${st.unmatched} other containers ›`;
+  const loose = st.others ? st.others.filter((o) => !o.watched).length : st.unmatched;
+  $('statusOthers').hidden = !loose;
+  $('statusOthers').textContent = loose === 1 ? '1 other container ›' : `${loose} other containers ›`;
 }
 
 let wallAt = 0;

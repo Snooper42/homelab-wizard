@@ -83,6 +83,7 @@
         "UpdatePlan",
         "Usage",
         "UsageHistory",
+        "WatchContainer",
         "Watchdog"
       ],
       "features": [
