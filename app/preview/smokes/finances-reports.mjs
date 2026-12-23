@@ -617,6 +617,35 @@ export const financesReportsSmokes = [
     // Ticked today, it rolls over from today's pay period on (F13): the day it was turned on is kept.
     if (JSON.stringify(b) !== JSON.stringify([{ category: 'Food', amount: 700 }, { category: 'Subscriptions', amount: 150 }, { category: 'Utilities', amount: 50, per: 'paycheck', rollover: true, since: '2026-10-30' }])) throw new Error(`saved ${JSON.stringify(b)}`);
   } },
+  // In columns on a computer, what is planned changed where it stands: Enter keeps it (Undo puts it back), Esc doesn't.
+  { name: 'Finances: Budgets in columns, a planned amount changed in place', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Budgets', { timeout: 5000 });
+    const saved = () => page.evaluate(() => window.__MOCK.financesSaved?.at(-1)?.budgets?.[0].amount);
+    if ((await page.textContent('.fx-tobudget')).replace(/\s+/g, ' ').trim() !== 'Left to budget $2,781$7,058 in · $2,544 bills · $683 saved · $1,050 budgets') throw new Error(await page.textContent('.fx-tobudget'));
+    if (/ of \$/.test(await page.textContent('.fx-budgets'))) throw new Error('what was spent is said twice');
+    const food = page.locator('.fx-planned input[aria-label="Food budget"]');
+    await food.fill('900'); await food.press('Escape');
+    if (await food.inputValue() !== '600') throw new Error('Esc left ' + await food.inputValue());
+    await food.fill('0'); await food.press('Enter');
+    if (await food.inputValue() !== '600' || await saved() !== undefined) throw new Error('nothing was kept as a budget');
+    await food.fill('650'); await food.press('Enter');
+    await page.waitForSelector('.fx-tobudgetsum:text-is("$2,731")', { timeout: 5000 });
+    if (await saved() !== 650) throw new Error('saved ' + await saved());
+    await page.click('button:text-is("Undo")', { timeout: 5000 });
+    await page.waitForSelector('.fx-tobudgetsum:text-is("$2,781")', { timeout: 5000 });
+    await assertCleanLayout(page);
+    // Hidden, nothing is left to read or change.
+    await page.click('#finRoot .fx-eye');
+    await page.waitForFunction(() => !document.querySelector('.fx-planned'), null, { timeout: 5000 });
+    const text = await page.textContent('.fx-budgets');
+    if (/\d/.test(text)) throw new Error('hidden, still: ' + text);
+  } },
+  { name: 'The phone: Budgets keeps its rows, with what is left to budget', screen: 'finances', phone: ['companion', 'finances'], run: async (page) => {
+    await finTab(page, 'Budgets', { timeout: 5000 });
+    await page.waitForSelector('.fx-tobudgetsum:text-is("$2,781")', { timeout: 5000 });
+    if (await page.locator('.fx-budgethead, .fx-planned').count()) throw new Error('columns on a phone');
+    await assertCleanLayout(page);
+  } },
   // One gone over is covered from another with money left, for this month only; Undo puts it back, and what was moved can
   // be given back later. A budget with money left offers nothing.
   { name: 'Finances: a budget gone over is covered from another', screen: 'finances', run: async (page) => {
@@ -641,7 +670,7 @@ export const financesReportsSmokes = [
     budgets: finances.budgets.map((b) => (b.category === 'Subscriptions' ? { ...b, amount: b.amount + 50, moved: 50, left: 0 } : b.category === 'Food' ? { ...b, amount: b.amount - 50, moved: -50, left: b.left - 50 } : b)) } }, run: async (page) => {
     await finTab(page, 'Budgets', { timeout: 5000 });
     const sub = (cat) => page.textContent(`.fx-budgets li:has(.grow > strong:text-is("${cat}")) .grow > .muted`, { timeout: 5000 });
-    if (!(await sub('Subscriptions')).includes('($50.00 moved in)') || !(await sub('Food')).includes('($50.00 moved out)')) throw new Error((await sub('Subscriptions')) + ' / ' + (await sub('Food')));
+    if (!(await sub('Subscriptions')).includes('$50.00 moved in') || !(await sub('Food')).includes('$50.00 moved out')) throw new Error((await sub('Subscriptions')) + ' / ' + (await sub('Food')));
     if ((await page.$$('.fx-cover')).length !== 1) throw new Error('not one line of what was moved');
     await page.click('.fx-cover button:has-text("Moved")');
     await page.click('.fx-cover [role=menuitem]:text-is("Give back what was moved")');
@@ -656,9 +685,11 @@ export const financesReportsSmokes = [
     budgets: finances.budgets.map((b) => (b.category === 'Food' ? { ...b, amount: 640, rolled: 40, left: 490.15 } : b.category === 'Car' ? { ...b, amount: 270, rolled: -30, left: 221.8 } : b)) } }, run: async (page) => {
     await finTab(page, 'Budgets', { timeout: 5000 });
     const sub = (cat) => page.textContent(`.fx-budgets li:has(.grow > strong:text-is("${cat}")) .grow > .muted`, { timeout: 5000 });
-    if (!(await sub('Food')).includes('(with $40.00 rolled over)')) throw new Error(`Food: ${await sub('Food')}`);
-    if (!(await sub('Car')).includes('(less $30.00 rolled over)')) throw new Error(`Car: ${await sub('Car')}`);
-    if ((await sub('Subscriptions')).includes('rolled')) throw new Error(`Subscriptions: ${await sub('Subscriptions')}`);
+    if (!(await sub('Food')).includes('+$40.00 rolled over')) throw new Error(`Food: ${await sub('Food')}`);
+    if (!(await sub('Car')).includes('−$30.00 rolled over')) throw new Error(`Car: ${await sub('Car')}`);
+    // Planned is the budget as it was set; what rolled over is said beside it.
+    if (await page.inputValue('.fx-planned input[aria-label="Food budget"]') !== '600') throw new Error('planned counts what rolled over');
+    if (await page.locator('.fx-budgets li:has(.grow > strong:text-is("Subscriptions")) :text("rolled")').count()) throw new Error('Subscriptions rolled over');
     if (await page.locator('.fx-budgets :text("from last time")').count()) throw new Error('a budget still says "from last time"');
     await page.click('.fx-budgets button:text-is("Edit budgets")');
     await page.waitForSelector('#finSheet:not([hidden]) h2:text-is("Budgets")', { timeout: 5000 });
@@ -696,13 +727,13 @@ export const financesReportsSmokes = [
     if (await page.locator('.fx-budgetall, .fx-budgetmonth').count()) throw new Error('the months are on the Dashboard');
     await finTab(page, 'Budgets', { timeout: 5000 });
     const all = async () => (await page.textContent('.fx-budgetall')).replace(/\s+/g, ' ').trim();
-    if (!(await all()).includes('$398.05 of $1,050.00') || !(await all()).includes('$651.95 left')) throw new Error('this month: ' + await all());
+    if (!/\$1,050\.00\s*\$398\.05/.test(await all()) || !(await all()).includes('$651.95 left')) throw new Error('this month: ' + await all());
     if (await page.isEnabled('.fx-budgetmonth button[aria-label="The month after"]')) throw new Error('a month after this one');
     await page.click('.fx-budgetmonth button[aria-label="The month before"]');
     await page.waitForSelector('.fx-budgetmonth :text-is("September")', { timeout: 5000 });
     if (!(await all()).includes('$50.00 over')) throw new Error('September: ' + await all());
     const food = (await page.textContent('.fx-budgets li:has(.grow > strong:text-is("Food"))')).replace(/\s+/g, ' ');
-    if (!food.includes('$710.00 of $600.00') || !food.includes('$110.00 over') || /This month|a day/.test(food)) throw new Error('September’s food: ' + food);
+    if (!/\$600\.00\s*\$710\.00/.test(food) || !food.includes('$110.00 over') || /This month|a day/.test(food)) throw new Error('September’s food: ' + food);
     if (await page.locator('.fx-budgets .fx-budgetbar > i').count()) throw new Error('a pace for a month that is over');
     if (await page.isEnabled('.fx-budgetmonth button[aria-label="The month before"]')) throw new Error('a month before the first');
     if (process.env.SMOKE_SHOTS) { mkdirSync(process.env.SMOKE_SHOTS, { recursive: true }); await page.locator('.fx-budgets').screenshot({ path: join(process.env.SMOKE_SHOTS, `budgets-past-${await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')}.png`) }); }

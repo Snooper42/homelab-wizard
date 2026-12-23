@@ -14,6 +14,8 @@ export interface Month {
   byKind: { kind: string; amount: number }[];
   /** Money from someone outside the household (a share of the mortgage), each a month: in In too. */
   others: { name: string; payer: string; amount: number }[];
+  /** Each payment that is spent, and what it comes to a month. */
+  list: { payment: finance.Payment; amount: number }[];
 }
 
 export function month(v: finance.View, L: Lookup): Month {
@@ -35,7 +37,7 @@ export function month(v: finance.View, L: Lookup): Month {
   for (const x of spentList) kinds[x.kind || 'other'] = (kinds[x.kind || 'other'] || 0) + each(x);
   const byKind = Object.entries(kinds).map(([kind, amount]) => ({ kind, amount })).filter((k) => k.amount > 0.005).sort((a, b) => b.amount - a.amount);
   const all = income + others.reduce((t, o) => t + o.amount, 0);
-  return { in: all, spent, saved, left: all - spent - saved, viaPay, byKind, others };
+  return { in: all, spent, saved, left: all - spent - saved, viaPay, byKind, others, list: spentList.map((payment) => ({ payment, amount: each(payment) })) };
 }
 
 /** A payment kind as people say it. */

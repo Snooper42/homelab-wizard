@@ -67,6 +67,8 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Warned weeks before a disk fills:** the watchdog keeps each disk's free space once a day, and when one is filling fast enough to be full within two weeks, an alert says which, how fast, and about when, before a full disk can stop the apps or damage their databases.
 - **Gold Tier apps:** `homelab apps` marks the household's core apps (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, Seerr, Sonarr, Radarr, Prowlarr, AdGuard Home, Tailscale, Duplicati) as *gold* and every other as *experimental*, and `homelab apps --gold` lists only the core; `--json` gives each app's `tier`. Nothing is removed.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **Bank Sync on Accounts.** Set up on the Mac, and on an iPad or phone, how it stands and Sync now. (ISSUE-0274)
+- **Budgets in columns.** Planned, spent, and left on a Mac or iPad, each planned amount changed where it stands, and what is left to budget. (ISSUE-0273)
 - **Spending so far.** This month's spending day by day over last month's, on the Dashboard. (ISSUE-0272)
 - **Investments against the market.** Tick the S&P 500, US stocks, overseas or bonds to draw them beside yours, and see what each holding made or lost as a bar. (ISSUE-0271)
 - **The years ahead.** Net worth up to 40 years out, with a home, a child or retiring on the line to drag to another year. (ISSUE-0270)

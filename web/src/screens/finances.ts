@@ -152,7 +152,7 @@ const bank = phone || mirrored() ? undefined : {
 
 // Whether a bank connected stopped letting the homelab in: looked at (from what the daily read kept, asking no bank) as
 // Finances is first shown, and as the bank's sheet closes.
-let bankStopped = false, bankLooked = false;
+let bankStopped = false, bankLooked = false, bankSeen = 0;
 function lookAtBank() {
   bankLooked = true;
   bank?.state().then((st) => { const now = bankAgain(st); if (now !== bankStopped) { bankStopped = now; draw(); } }, () => {});
@@ -205,6 +205,8 @@ function draw() {
     awayWith: !v && away.on ? readBare() : null,
     bankAgain: bankStopped,
     sync: bank ? undefined : syncBank,
+    bankStands: syncBank,
+    bankSeen,
     compact: compact(),
     // Read now and Add a holding wherever Finances may be changed (the computer, a phone allowed to change it): never hidden
     // behind Status, which may not see the Ghostfolio that answers; when it does not answer, the card says so.
@@ -461,7 +463,7 @@ function open(what: What, id?: string, kind?: string) {
   $('finSheet').hidden = false;
 }
 
-function close() { const was = editing?.what; editing = null; $('finSheet').hidden = true; if (was === 'bank') lookAtBank(); }
+function close() { const was = editing?.what; editing = null; $('finSheet').hidden = true; if (was === 'bank') { bankSeen++; lookAtBank(); draw(); } }
 
 // The sheet is drawn, closed, once at start.
 mountFinanceSheet($('finSheetBox'), null);

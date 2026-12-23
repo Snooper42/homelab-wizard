@@ -4,7 +4,7 @@ version: 0.68.0
 
 # Bank sync: the choices
 
-Researched Dec 4, 2026. SimpleFIN Bridge was chosen first, with Plaid's free Trial beside it for a bank SimpleFIN can't read (*Plaid*, below). **Built:** Finances › Transactions › **From the bank**, on the computer only, off until a setup code is pasted there (`Decisions.md`), then read by itself once a day (*The daily read*, below).
+Researched Dec 4, 2026. SimpleFIN Bridge was chosen first, with Plaid's free Trial beside it for a bank SimpleFIN can't read (*Plaid*, below). **Built:** Finances › Accounts › **Bank Sync** (or Transactions › **From the bank**), on the computer only, off until a setup code is pasted there (`Decisions.md`), then read by itself once a day (*The daily read*, below).
 
 Every choice below means an outside service reads the bank. None of them can be self-hosted for US banks: the banks only hand data to registered aggregators, so the homelab can at most hold the read-only key and do the rest at home.
 

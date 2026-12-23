@@ -201,6 +201,8 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0270 | Net worth read a few months ahead, not years | Low | MERGED |
 | ISSUE-0271 | Investments compared with one ticker at a time | Low | MERGED |
 | ISSUE-0272 | Nothing said whether this month's spending runs ahead | Low | MERGED |
+| ISSUE-0273 | Budgets took a form to change, and never said what was left to budget | Low | MERGED |
+| ISSUE-0274 | Bank Sync was hard to find, and missing on iPad and phone | Medium | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -1000,6 +1002,26 @@ In Terminal, the look alone: `homelab media music cleanup`. It ends with what it
 **On the Mac:** *Finances › Dashboard*: *Spending so far*, on a day after the first of a month.
 
 **Receipt:** `ISSUE-0272: two lines yes/no, the figure is right yes/no`
+
+## ISSUE-0273: Budgets took a form to change, and never said what was left to budget
+
+**What happened:** Budgets showed what was left, but changing one meant opening a form, and nothing said how much of the pay was still unbudgeted.
+
+**What changed:** On a Mac or iPad, Budgets is in columns: planned, spent, and left. Type over a planned amount to change it; Undo puts it back. *Left to budget* says what a typical month has left once bills, saving, and budgets are taken out.
+
+**On the Mac:** *Finances › Budgets*: change a planned amount and press Return, then Undo.
+
+**Receipt:** `ISSUE-0273: changed in place yes/no, Undo yes/no, left to budget right yes/no`
+
+## ISSUE-0274: Bank Sync was hard to find, and missing on iPad and phone
+
+**What happened:** Bank Sync could only be found as *From the bank* on Transactions, in the Mac app. An iPad or phone said nothing about it.
+
+**What changed:** *Accounts* has a *Bank Sync* line: **Set up** or **Manage** in the Mac app, and on a phone or iPad where to set it up, or **Sync now** once a bank is connected. Keys and setup codes are still typed on the Mac only.
+
+**On the Mac:** *Finances › Accounts*: *Bank Sync* opens *Connect your bank*. On the iPad, the same line says where to set it up, or has **Sync now**.
+
+**Receipt:** `ISSUE-0274: Mac opens it yes/no, iPad says so yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

@@ -3,6 +3,7 @@ import { Empty } from '../parts/Empty';
 import { Row, Rows } from '../parts/Row';
 import { Spark } from '../Spark';
 import { Amount, Tiles } from './ui/Amount';
+import { BankSyncRow, type SyncBank } from './widgets/Sync';
 import { BestCardWidget } from './widgets/BestCard';
 import { Widget } from './ui/Widget';
 import { ArrangeAccounts } from './ArrangeAccounts';
@@ -30,11 +31,16 @@ export interface AccountsProps {
   update?: (id: string) => void;
   /** Keeps the plan, for the accounts' order; none on a phone allowed only to look. */
   keep?: (plan: finance.Plan) => Promise<boolean>;
+  /** How Bank Sync stands; its setup on the homelab's own computer. None on a phone allowed only to look. */
+  sync?: SyncBank;
+  setUpBank?: () => void;
+  bankSeen?: number;
 }
 
 /** Every account, in the sidebar's groups: its balance, when it was updated (in yellow once over a month), and its last
  * 90 days as a line; a click opens its page. */
-export function AccountsPage({ v, ledger, open, add, updateAll, update, keep }: AccountsProps) {
+export function AccountsPage({ v, ledger, open, add, updateAll, update, keep, sync, setUpBank, bankSeen }: AccountsProps) {
+  const bankSync = sync && <BankSyncRow sync={sync} setUp={setUpBank} seen={bankSeen} />;
   const { shown, picker } = useWhose(v);
   const [arranging, setArranging] = useState(false);
   const list = grouped(shown);
@@ -42,6 +48,7 @@ export function AccountsPage({ v, ledger, open, add, updateAll, update, keep }: 
     return <div class="fin fx-accounts"><div class="fx-board"><Widget title="Accounts" span="all" kind="finstart">
       {add ? <Rows kind="fx-rows"><Row lead={<Mark kind="checking" name="Accounts" />} title="Bank accounts, cards, and investments" end={<button class="small" onClick={add}>Add an account</button>} /></Rows>
         : <Empty>No accounts typed in yet.</Empty>}
+      {bankSync}
     </Widget></div></div>;
   }
   if (arranging && keep) return <ArrangeAccounts v={v} keep={keep} done={() => setArranging(false)} />;
@@ -58,6 +65,7 @@ export function AccountsPage({ v, ledger, open, add, updateAll, update, keep }: 
           {updateAll && <button type="button" class="small" onClick={updateAll}>Update balances</button>}
         </>}>
           <Tiles items={[{ label: 'You own', value: <Amount value={own} form="whole" /> }, { label: 'You owe', value: <Amount value={owe} form="whole" /> }, { label: 'Together', value: <Amount value={own - owe} form="whole" /> }]} />
+          {bankSync}
         </Widget>}
         {!!list.length && <div class="fx-acctcols">{sides(list).map((side, n) => <div key={n} class="fx-acctside">{side.map((g) => (
           <Widget key={g.key} title={g.name} span="all" kind="fx-acctgroup" actions={<strong class="fx-acctsumof"><Amount value={Math.abs(g.total)} form="whole" /></strong>}>

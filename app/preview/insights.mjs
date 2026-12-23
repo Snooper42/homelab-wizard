@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const out = await build({ stdin: { contents: `export { highlights, spendingPace } from './web/src/finances/reportData'; export { understand, answer } from './web/src/finances/ask'; export { partsOf, shopOf } from './web/src/finances/receiptRead'; export { insights, largeCharges } from './web/src/finances/insights'; export { whyOff, slips, offBy } from './web/src/finances/check'; export { safeToSpend } from './web/src/finances/safe'; export { moveRows, moveAccounts, moveIn, accountNamed } from './web/src/finances/moveIn'; export { ruleFor, ruled, withRules, allRules } from './web/src/finances/importData'; export { changes, stretchBefore, worthOver, ranges } from './web/src/finances/reportData'; export { assetMix, kindOfHolding } from './web/src/finances/assetMix'; export { recurringDue, transactionOf, maybePaid, skipKey } from './web/src/finances/recurring';`, resolveDir: root, loader: 'ts' }, bundle: true, format: 'esm', write: false, logLevel: 'warning', platform: 'neutral', mainFields: ['module', 'main'] });
+const out = await build({ stdin: { contents: `export { leftToBudget } from './web/src/finances/budgetPlan'; export { highlights, spendingPace } from './web/src/finances/reportData'; export { understand, answer } from './web/src/finances/ask'; export { partsOf, shopOf } from './web/src/finances/receiptRead'; export { insights, largeCharges } from './web/src/finances/insights'; export { whyOff, slips, offBy } from './web/src/finances/check'; export { safeToSpend } from './web/src/finances/safe'; export { moveRows, moveAccounts, moveIn, accountNamed } from './web/src/finances/moveIn'; export { ruleFor, ruled, withRules, allRules } from './web/src/finances/importData'; export { changes, stretchBefore, worthOver, ranges } from './web/src/finances/reportData'; export { assetMix, kindOfHolding } from './web/src/finances/assetMix'; export { recurringDue, transactionOf, maybePaid, skipKey } from './web/src/finances/recurring';`, resolveDir: root, loader: 'ts' }, bundle: true, format: 'esm', write: false, logLevel: 'warning', platform: 'neutral', mainFields: ['module', 'main'] });
 const m = await import('data:text/javascript;base64,' + Buffer.from(out.outputFiles[0].text).toString('base64'));
 let failed = 0;
 const same = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) { console.error(`insights: ${what}: ${JSON.stringify(got)}, not ${JSON.stringify(want)}`); failed++; } };
@@ -271,5 +271,19 @@ same('Mint', m.moveRows('Date,Description,Original Description,Amount,Transactio
 same('YNAB', m.moveRows('Account,Flag,Date,Payee,Category Group/Category,Category Group,Category,Memo,Outflow,Inflow,Cleared\nA,,10/02/2026,Cafe,Fun: Coffee,Fun,Coffee,,$4.50,$0.00,Cleared\nB,,10/03/2026,Pay,,,,,$0.00,$20.00,Cleared')?.map((r) => [r.amount, r.category || '']), [[-4.5, 'Coffee'], [20, '']]);
 same('one account’s file is a bank’s', m.moveRows('Date,Description,Amount,Account\n10/02/2026,Cafe,-4.50,A\n10/03/2026,Shop,-5.50,A'), null);
 same('which account', ['Chase Checking (...1111)', 'chase freedom', 'Chase', 'Rewards Card'].map((n) => m.accountNamed(n, [{ id: 'a', name: 'Chase Checking' }, { id: 'b', name: 'Chase Freedom' }, { id: 'c', name: 'Rewards Card' }])), ['a', 'b', '', 'c']);
+// What a month has left to budget: pay, less saving, the bills no budget covers, and the budgets.
+{
+  const v = { today: '2026-10-30', checking: 'chk', categories: [{ name: 'Food' }, { name: 'Restaurants', parent: 'Food' }, { name: 'Subscriptions' }, { name: 'Home' }],
+    plan: { accounts: [{ id: 'chk', kind: 'checking' }, { id: 'sav', kind: 'savings' }], people: [{ id: 'a', name: 'Alex', net: 1000, schedule: { every: 'twice a month', start: '2026-01-01' } }],
+      payments: [{ id: 'rent', name: 'Rent', amount: 600, kind: 'home', schedule: { every: 'month', start: '2026-01-01' } }, { id: 'nf', name: 'Netflix', amount: 15, kind: 'subscriptions', schedule: { every: 'month', start: '2026-01-01' } },
+        { id: 'card', name: 'Rewards Card', amount: 300, kind: 'cards', schedule: { every: 'month', start: '2026-01-01' } }, { id: 's', name: 'Put by', amount: 100, kind: 'savings', to: 'sav', schedule: { every: 'month', start: '2026-01-01' } }],
+      budgets: [{ category: 'Food', amount: 400 }, { category: 'Restaurants', amount: 100 }, { category: 'Gas', amount: 50, per: 'paycheck' }] } };
+  const L = { account: { chk: v.plan.accounts[0], sav: v.plan.accounts[1] }, person: {}, order: {}, payment: {} };
+  // The restaurants are part of Food; gas is 50 twice a month; the card's payment is spending budgeted where it was made.
+  same('left to budget', m.leftToBudget(v, L), { in: 2000, bills: 615, saved: 100, budgets: 500, left: 785 });
+  v.plan.budgets.push({ category: 'Home', amount: 700 });
+  same('a bill its budget covers is not counted twice', m.leftToBudget(v, L), { in: 2000, bills: 15, saved: 100, budgets: 1200, left: 685 });
+  same('no budgets, nothing to say', m.leftToBudget({ ...v, plan: { ...v.plan, budgets: undefined } }, L), null);
+}
 if (failed) process.exit(1);
 console.log('insights: ok');

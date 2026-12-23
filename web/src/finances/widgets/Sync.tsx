@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'preact/hooks';
 import { errorText } from '../../core';
 import { ago } from '../../format';
+import { Row, Rows } from '../../parts/Row';
+import { Mark } from '../Mark';
 
 /** Reads the banks now (true), or only says how they stand. */
 export type SyncBank = (read: boolean) => Promise<banksync.Quick>;
@@ -26,4 +28,15 @@ export function SyncButton({ sync }: { sync: SyncBank }) {
     {said && <span class={said.bad ? 'fx-sub bad' : 'fx-sub'} role={said.bad ? 'alert' : 'status'}>{said.text}</span>}
     {q.again && !said?.bad && <span class="fx-sub warn" title="A bank wants you to sign in again">Reconnect on the Mac</span>}
   </span>;
+}
+
+/** Bank Sync, on Accounts: whether the banks are read here, and the way to turn it on. It is set up in the app on the homelab's
+ *  own computer (setUp), as a bank's key never passes through a page; anywhere else says where. */
+export function BankSyncRow({ sync, setUp, seen }: { sync: SyncBank; setUp?: () => void; /** Counts up as the bank's sheet closes: asked again then. */ seen?: number }) {
+  const [q, setQ] = useState<banksync.Quick | null>(null);
+  useEffect(() => { sync(false).then(setQ, () => {}); }, [seen]);
+  if (!q) return null;
+  const sub = q.again ? (setUp ? 'A bank wants you to sign in again' : 'Reconnect in the Mac app') : q.on ? (q.last ? `Read ${ago(q.last)}` : 'Read every day') : setUp ? 'Off' : 'Set up in the Mac app, on Accounts';
+  return <Rows kind="fx-rows fx-banksync"><Row lead={<Mark kind="checking" type="checking" name="Bank Sync" stock />} title="Bank Sync" sub={sub} subTone={q.again ? 'warn' : ''}
+    end={setUp ? <button type="button" class="small" onClick={setUp}>{q.again ? 'Reconnect' : q.on ? 'Manage' : 'Set up'}</button> : q.on ? <SyncButton key={seen} sync={sync} /> : undefined} /></Rows>;
 }

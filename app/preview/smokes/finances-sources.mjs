@@ -202,6 +202,25 @@ export const financesSourcesSmokes = [
     await page.waitForSelector('#finSheet h2:text-is("From the bank")', { timeout: 8000 });
     await page.waitForSelector('#finSheet .formsub:has-text("2 to bring in")', { timeout: 5000 });
   } },
+  // Bank Sync on Accounts: set up on the homelab's own computer, and anywhere else where that is, or Sync now.
+  { name: 'Finances: Bank Sync is on Accounts, and Set up opens it', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    await page.waitForSelector('.fx-banksync:has-text("Off")', { timeout: 5000 });
+    await assertCleanLayout(page);
+    await page.click('.fx-banksync button:text-is("Set up")');
+    await page.waitForSelector('#finSheet:not([hidden]) h2:text-is("Connect your bank")', { timeout: 5000 });
+  } },
+  { name: 'The phone: Bank Sync says where it is set up', screen: 'finances', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    await page.waitForSelector('.fx-banksync:has-text("Set up in the Mac app, on Accounts")', { timeout: 5000 });
+    if (await page.locator('.fx-banksync button').count()) throw new Error('a button that does nothing here');
+    await assertCleanLayout(page);
+  } },
+  { name: 'The phone: Bank Sync reads a connected bank from Accounts', screen: 'finances', phone: ['companion', 'finances', 'can-change'], mock: { finances, ledger, bankQuick: { on: true, last: '2026-10-30T06:00:00Z' } }, run: async (page) => {
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    await page.click('.fx-banksync button:text-is("Sync now")', { timeout: 5000 });
+    await page.waitForSelector('.fx-banksync [role=status]:text-is("Nothing new")', { timeout: 5000 });
+  } },
   { name: 'The phone: no From the bank (SimpleFIN is read on the computer only)', screen: 'finances', phone: ['companion', 'finances'], run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });
     await page.waitForSelector('.fx-transactions', { timeout: 5000 });
