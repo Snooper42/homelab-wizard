@@ -44,7 +44,16 @@ export function CategoriesForm(props: EditProps) {
       return { ...t, category: cat, splits };
     });
     setBusy(true);
-    let ok = await props.save({ ...plan, categories });
+    // The budgets and rules follow as the transactions do: a budget for one deleted joins its group's if that has none,
+    // and a rule left giving nothing goes.
+    const budgeted = new Set<string>();
+    const kept = [...(plan.budgets || [])].map((b) => ({ ...b, category: now(b.category) || '', own: now(b.category) === b.category }))
+      .sort((a, b) => +b.own - +a.own).filter((b) => { const k = b.category.toLowerCase(); if (!k || budgeted.has(k)) return false; budgeted.add(k); return true; });
+    const order = (plan.budgets || []).map((b) => (now(b.category) || '').toLowerCase());
+    const budgets = kept.sort((a, b) => order.indexOf(a.category.toLowerCase()) - order.indexOf(b.category.toLowerCase())).map(({ own: _, ...b }) => b);
+    const budgetMoves = (plan.budgetMoves || []).map((m) => ({ ...m, from: now(m.from) || '', to: now(m.to) || '' })).filter((m) => m.from && m.to && m.from !== m.to);
+    const ruled = (rs?: finance.Rule[]) => { const x = (rs || []).map((r) => ({ ...r, category: now(r.category) })).filter((r) => r.category || r.payee || r.tag); return x.length ? x : undefined; };
+    let ok = await props.save({ ...plan, categories, budgets: budgets.length ? budgets : undefined, budgetMoves: budgetMoves.length ? budgetMoves : undefined, rules: ruled(plan.rules), narrowRules: ruled(plan.narrowRules) });
     if (ok && changed && props.saveLedger) ok = await props.saveLedger({ ...(ledger || { transactions: [] }), transactions });
     setBusy(false);
     if (ok) props.close();

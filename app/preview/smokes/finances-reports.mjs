@@ -510,6 +510,26 @@ export const financesReportsSmokes = [
     if (await page.evaluate(() => window.__MOCK.exported?.length)) throw new Error('the phone asked the computer to save');
     await page.waitForSelector('.fx-exported:has-text("Downloaded finances-2026-10-01-to-2026-10-31.csv")', { timeout: 5000 });
   } },
+  // Renamed, a category's budget, what was moved to it and its rules go by the new name; one deleted hands its budget to
+  // its group only when the group has none, and a rule that gave only that category goes.
+  { name: 'Finances: a category renamed takes its budget and rules with it', screen: 'finances', mock: { finances: { ...finances, plan: { ...finances.plan,
+    budgets: [{ category: 'Food', amount: 600 }, { category: 'Groceries', amount: 400 }, { category: 'Gas', amount: 90 }, { category: 'Eating out', amount: 80 }],
+    budgetMoves: [{ day: '2026-10-20', from: 'Food', to: 'Groceries', amount: 5 }],
+    rules: [{ match: 'KROGER', category: 'Groceries' }, { match: 'SHELL', payee: 'Shell', category: 'Gas' }] } } }, run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.click('.fx-transactions button:has-text("Manage")'); await page.click('.fx-transactions [role=menuitem]:text-is("Categories")');
+    const row = (name) => `#finSheet .catlist li[data-was="${name}"]`;
+    await page.fill(`${row('Groceries')} input[aria-label="Name"]`, 'Food shopping', { timeout: 5000 });
+    await page.click(`${row('Gas')} button:text-is("Delete")`);
+    await page.click(`${row('Eating out')} button:text-is("Delete")`);
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const p = await page.evaluate(() => window.__MOCK.financesSaved.at(-1));
+    const got = JSON.stringify([p.budgets, p.budgetMoves, p.rules]);
+    const want = JSON.stringify([[{ category: 'Food', amount: 600 }, { category: 'Food shopping', amount: 400 }, { category: 'Car', amount: 90 }], [{ day: '2026-10-20', from: 'Food', to: 'Food shopping', amount: 5 }],
+      [{ match: 'KROGER', category: 'Food shopping' }, { match: 'SHELL', payee: 'Shell', category: 'Car' }]]);
+    if (got !== want) throw new Error(got);
+  } },
   // The categories: renamed on every transaction, deleted into its group, each name once.
   { name: 'Finances: categories renamed and deleted, the transactions following', screen: 'finances', run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });
