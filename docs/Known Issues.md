@@ -111,6 +111,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0098 | Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0099 | The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0121 | Watching a container that isn't the homelab's, not yet tried on the real ones | Low | MERGED |
+| ISSUE-0119 | Alerts from the web page itself, on an iPad, an iPhone and a browser, not yet received on a real one | Medium | MERGED |
 | ISSUE-0116 | Putting back AdGuard Home's settings, which never worked, not yet tried on the real Mac | Medium | MERGED |
 | ISSUE-0117 | A double-click along the top of the window, and the web page's sidebar on an iPad, not yet tried on the real ones | Low | MERGED |
 | ISSUE-0100 | TV's missing episodes, one row a show, not yet seen with the real Mac's Sonarr | Low | MERGED |
@@ -584,6 +585,12 @@ The inbox took each folder directly in downloads for one download, the apps' own
 ---
 
 <!-- Lane A (the system side): add an issue just below this one. -->
+
+## ISSUE-0119: Alerts from the web page itself, on an iPad, an iPhone and a browser, not yet received on a real one
+
+The homelab sends each alert to the browsers that asked for it (`internal/webpush`, `internal/cli/push.go`), beside ntfy. Proven: the encryption gives the standard's own example byte for byte (RFC 8291), who is told what, what is sent late, and the page's part against a stand-in for the browser's. Not proven: that Apple's, Google's and Mozilla's servers take it, and that a locked iPad shows it.
+
+**Verify on the iPad (MERGED; the steps come once a release has it):** open the homelab at its `https://` address in Safari, Share › *Add to Home Screen*, and open it from there. Settings › Alerts › *Notifications* on: the iPad asks once, then *Alerts are on* comes. Lock it, and on the Mac run `./homelab notify test`: the test alert shows on the locked screen, and a tap opens the homelab.
 
 ## ISSUE-0116: Putting back AdGuard Home's settings, which never worked, not yet tried on the real Mac
 

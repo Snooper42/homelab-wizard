@@ -24,6 +24,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
+	"github.com/Snooper42/homelab-wizard/internal/webpush"
 )
 
 // Port is where homelab serve listens.
@@ -92,6 +93,8 @@ type Device struct {
 	Person string `json:"person,omitempty"`
 	// PersonName is their name, kept with it to show.
 	PersonName string `json:"personName,omitempty"`
+	// Push is where its browser takes notifications, once turned on there; nil: off.
+	Push *webpush.Subscription `json:"push,omitempty"`
 }
 
 // Phone is a paired phone as the screens show it (no token hash).
@@ -537,6 +540,39 @@ func (s *Store) MarkUnencrypted(id string) (Device, error) {
 		d.Finances = ""
 		return nil
 	})
+}
+
+// SetPush turns a device's notifications on (where its browser takes them) or, with nil, off. Never on
+// a household member's, as the alerts are the owner's, a wall screen's, nor one paired without encryption.
+func (s *Store) SetPush(id string, sub *webpush.Subscription) (Device, error) {
+	return s.change(id, func(d *Device) error {
+		if sub != nil {
+			switch {
+			case d.Person != "":
+				return errors.New("the homelab's alerts are its owner's")
+			case d.Kiosk:
+				return fmt.Errorf("%s %w", d.Name, ErrKiosk)
+			case d.Unencrypted:
+				return fmt.Errorf("%s %w", d.Name, ErrUnencrypted)
+			}
+			if err := sub.Check(); err != nil {
+				return err
+			}
+		}
+		d.Push = sub
+		return nil
+	})
+}
+
+// DropPush turns a device's notifications off, if they are still sub: a browser that takes no more.
+func (s *Store) DropPush(id string, sub webpush.Subscription) error {
+	_, err := s.change(id, func(d *Device) error {
+		if d.Push != nil && *d.Push == sub {
+			d.Push = nil
+		}
+		return nil
+	})
+	return err
 }
 
 func hash(s string) string {

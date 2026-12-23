@@ -232,6 +232,9 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     BackupGaps: () => (M.duplicatiError ? Promise.reject(new Error(M.duplicatiError)) : later(M.backupGaps || [])),
     Alerts: () => later(M.alerts || []),
     AlertLog: () => later(M.alertLog || []),
+    // This device's notifications (serve_phone_push.go): M.pushed what SetPush was sent, M.pushFails its answer.
+    Push: (make) => { if (make) M.pushKey = 'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4'; return later({ on: !!M.pushSub, key: M.pushKey }); },
+    SetPush: (sub, quiet) => { (M.pushed ??= []).push({ endpoint: sub?.endpoint || null, quiet: !!quiet }); if (sub && M.pushFails) return Promise.reject(new Error(M.pushFails)); M.pushSub = sub; return later(null); },
     // privacy: qBittorrent's page's Downloads are private (wiring.Privacy); none: it can't be read.
     DownloadsPrivate: () => (M.privacy ? later(M.privacy) : Promise.reject(new Error('qBittorrent is not installed'))),
     Protection: () => (M.protection ? later(M.protection) : Promise.reject(new Error('CrowdSec and the proxy are not both running'))),

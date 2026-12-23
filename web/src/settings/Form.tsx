@@ -3,7 +3,11 @@ import { render } from '../parts/guard';
 import { useState } from 'preact/hooks';
 import { Hover } from '../parts/Hover';
 import { copiedFor } from '../page/controls';
+import { onPhone, thisMachine } from '../core';
 import { clockText } from '../format';
+
+/** A box's heading; on the web page the computer's own notifications are said to be the computer's, not this screen's. */
+const headed = (head: string) => (head === 'On this screen' && onPhone() ? `On the ${thisMachine.replace('This ', '')}` : head);
 
 /** A setting's text field: hidden as it's typed when it's a secret (Preact 11 types a password field apart from a text one). */
 function textField(secret: boolean, field: Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'role' | 'list'>) {
@@ -241,7 +245,7 @@ export function Form(p: FormProps) {
           <h2 hidden={!searching}>{pg.name}</h2>
           {boxes(pg.items, p.box).map(([head, items]) => (
             <div class="setgroup" key={'box:' + head} data-box={head} hidden={!items.some((s) => show.keys.has(s.key))}>
-              {head && <h3 class="boxhead">{head}</h3>}
+              {head && <h3 class="boxhead">{headed(head)}</h3>}
               <div class="setbox">
                 {items.map((s) => <Row key={s.key} s={s} page={pg} p={p} value={edits[s.key]} hidden={!show.keys.has(s.key)} edit={edit} />)}
               </div>

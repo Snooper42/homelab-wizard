@@ -37,12 +37,14 @@ func (h *Homelab) Alert(ctx context.Context, topic string, m notify.Message) {
 	if !strings.EqualFold(env["DESKTOP_ALERTS"], "false") {
 		_ = DesktopNotify(ctx, m.Title, m.Body)
 	}
+	m = notify.Hush(m, env[notify.QuietHoursKey], AlertNow())
+	h.Push(ctx, topic, m)
 	if env["NTFY_PUBLISH_TOKEN"] == "" {
 		return // phone alerts are not set up yet (Set up the alert token)
 	}
 	// Overnight (QUIET_HOURS, 22-7 by default) it reaches the phone without
 	// a sound, unless it is serious.
-	if err := h.Ntfy().Publish(ctx, topic, notify.Hush(m, env[notify.QuietHoursKey], AlertNow())); err != nil {
+	if err := h.Ntfy().Publish(ctx, topic, m); err != nil {
 		h.UI.Warn("could not send the alert: %v", err)
 		// Said once only (an app going down), it would never reach the
 		// phone: the watchdog sends it once ntfy answers.
