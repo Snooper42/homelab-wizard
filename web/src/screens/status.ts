@@ -26,7 +26,7 @@ import { loadSeen, saveSeen } from '../status/changed';
 import { cleanupFlow, cliFlow, fixFlow, mendFlow, updateFlow } from '../status/commandSheet';
 // cliFlow is the command sheet's (status/commandSheet.ts); the other screens take it from here, as before.
 export { cliFlow };
-import { $, go, osName, remote, showError, thisMachine } from '../core';
+import { $, go, onPhone, osName, remote, showError, thisMachine } from '../core';
 import { setStatusById, state, statusById } from '../status/state';
 // The latest status is Home's state's (status/state.ts); the other screens take it from here, as before.
 export { statusById };
@@ -150,6 +150,9 @@ export function renderTiles(st: api.Status) {
   $('fixIt').textContent = fixN === 1 ? 'Fix 1 app' : `Fix ${fixN} apps`;
   $('fixIt').title = fixable.map((a) => `${a.name}: ${a.settingsChanged && a.state === 'running' && a.health !== 'unhealthy' && !a.notAnswering ? 'its settings changed' : a.state === 'missing' ? 'missing' : a.notAnswering ? 'not answering' : 'unwell'}`).join('\n');
 }
+
+// A household member's own Homelab, on their phone: after every screen is there, as it draws in Home's and Library's places.
+if (onPhone()) void import('../phone/mine');
 
 // Before the first reading (a first run, with no last reading to show): said, not a blank page (Home audit F6).
 mountStatusNote($('statusNote'), { text: 'Reading the apps…' });

@@ -29,10 +29,32 @@ func (h *Cmd) PhoneCmd(ctx context.Context, args []string) error {
 		name := fs.String("name", "", "")
 		change := fs.Bool("can-change", false, "")
 		money := fs.String("finances", "", "")
+		person := fs.String("person", "", "")
 		if _, err := cli.ParseFlags(fs, args); err != nil {
 			return err
 		}
-		code, err := store.NewPairing(*name, *change, *money)
+		who := people.Person{}
+		if *person != "" {
+			list, err := people.Load(people.Path(h.Root))
+			if err != nil {
+				return err
+			}
+			i, ok := people.Find(list, *person)
+			if !ok || !list[i].Active() {
+				return fmt.Errorf("%s is not in the household (homelab person list)", *person)
+			}
+			if *change || *money != "" || *name != "" {
+				return fmt.Errorf("a person's phone shows their own apps and their own Finances: --person goes alone")
+			}
+			who = list[i]
+		}
+		pair := func() (string, error) {
+			if who.Username != "" {
+				return store.NewPersonPairing(who.Username, who.Name)
+			}
+			return store.NewPairing(*name, *change, *money)
+		}
+		code, err := pair()
 		if err != nil {
 			return err
 		}
@@ -49,6 +71,10 @@ func (h *Cmd) PhoneCmd(ctx context.Context, args []string) error {
 			}
 		}
 		u.Printf("\n  %s\n", u.Dim("Then, in Safari: Share › Add to Home Screen."))
+		if who.Username != "" {
+			u.Printf("  %s\n", u.Dim("It will be "+who.Name+"'s: their own apps and their own Finances, nothing else."))
+			return nil
+		}
 		if !*change {
 			u.Printf("  %s\n", u.Dim("It can look but not change anything; homelab phone allow <phone> lets it start, stop, and back up."))
 		}

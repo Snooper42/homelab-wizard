@@ -13,6 +13,7 @@ import { homeBackupsSmokes } from './home-backups.mjs';
 import { homeAnalyticsSmokes } from './home-analytics.mjs';
 import { homeUpdatesSmokes } from './home-updates.mjs';
 import { homeLooksSmokes } from './home-looks.mjs';
+import { homeMineSmokes } from './home-mine.mjs';
 
 export const homeSmokes = [
   ...homeOverviewSmokes,
@@ -28,4 +29,5 @@ export const homeSmokes = [
   ...homeAnalyticsSmokes,
   ...homeUpdatesSmokes,
   ...homeLooksSmokes,
+  ...homeMineSmokes,
 ];

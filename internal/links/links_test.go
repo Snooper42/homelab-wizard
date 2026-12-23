@@ -153,22 +153,46 @@ func TestWeeklyAtSundayFive(t *testing.T) {
 	loc := time.FixedZone("EST", -5*3600)
 	sat := time.Date(2026, 12, 19, 22, 0, 0, 0, loc)
 	sun5 := time.Date(2026, 12, 20, 5, 0, 0, 0, loc)
-	if n := NextCheck(sat); !n.Equal(sun5) {
+	if n := NextCheck(sat, false); !n.Equal(sun5) {
 		t.Fatalf("next after Saturday night: %v", n)
 	}
-	if n := NextCheck(sun5); !n.Equal(sun5.AddDate(0, 0, 7)) {
+	if n := NextCheck(sun5, false); !n.Equal(sun5.AddDate(0, 0, 7)) {
 		t.Fatalf("next at Sunday 05:00: %v", n)
 	}
-	if Due(sat, time.Time{}.Add(time.Hour)) != true {
+	if Due(sat, time.Time{}.Add(time.Hour), false) != true {
 		t.Fatal("never checked, yet not due")
 	}
-	if Due(sat, sat.Add(-time.Hour)) {
+	if Due(sat, sat.Add(-time.Hour), false) {
 		t.Fatal("due again before Sunday")
 	}
-	if !Due(sun5.Add(time.Minute), sat) {
+	if !Due(sun5.Add(time.Minute), sat, false) {
 		t.Fatal("not due on Sunday after 05:00")
 	}
-	if Due(sun5.Add(2*time.Hour), sun5.Add(time.Minute)) {
+	if Due(sun5.Add(2*time.Hour), sun5.Add(time.Minute), false) {
 		t.Fatal("due twice on one Sunday")
+	}
+}
+
+// Every day at 05:00 where what is gone is renewed.
+func TestDailyAtFive(t *testing.T) {
+	loc := time.FixedZone("EST", -5*3600)
+	wed5 := time.Date(2026, 12, 23, 5, 0, 0, 0, loc)
+	if n := NextCheck(wed5.Add(-time.Hour), true); !n.Equal(wed5) {
+		t.Fatalf("next before 05:00: %v", n)
+	}
+	if n := NextCheck(wed5, true); !n.Equal(wed5.AddDate(0, 0, 1)) {
+		t.Fatalf("next at 05:00: %v", n)
+	}
+	for _, c := range []struct {
+		now, last time.Time
+		want      bool
+	}{
+		{wed5.Add(time.Minute), wed5.Add(-24 * time.Hour), true},
+		{wed5.Add(-time.Minute), wed5.Add(-20 * time.Hour), false},
+		{wed5.Add(3 * time.Hour), wed5.Add(time.Minute), false},
+	} {
+		if got := Due(c.now, c.last, true); got != c.want {
+			t.Errorf("at %v, last %v: due %v", c.now, c.last, got)
+		}
 	}
 }

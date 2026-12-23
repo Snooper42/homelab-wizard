@@ -24,9 +24,9 @@ import (
 // A household member's phone (homelab phone person <phone> <name>): it
 // sees only the apps they use (homelab person apps), their own Finances
 // in a file of their own, and of the household's money only what the
-// owner shares with them (homelab person share), to look at. It starts or
-// stops no app, and nothing else of the homelab answers it
-// (companion.Method.Member).
+// owner shares with them (homelab person share), to look at. It may bring
+// back one of their own apps that is stuck (serve_phone_mine.go), stops
+// none, and nothing else of the homelab answers it (companion.Method.Member).
 
 // memberName is a username safe as a folder's name: what people.json
 // makes (lowercase letters, digits, dots, dashes, underscores), never
@@ -91,6 +91,10 @@ func (h *Cmd) FinanceRoot(ctx context.Context) (string, error) {
 // written for her again.
 var ErrPrivate = errors.New("your Finances are private: they open on your own phone, with Face ID or your recovery code, not from the computer")
 
+// ErrLockFirst is a plain Finances call from a member's phone whose
+// Finances are locked from the start, before they have set their lock.
+var ErrLockFirst = errors.New("your Finances are locked from the start: set up your lock first, on this phone")
+
 // plainFinanceRoot is FinanceRoot for the plain Finances calls: a member's
 // whose Finances are private is refused.
 func (h *Cmd) plainFinanceRoot(ctx context.Context) (string, error) {
@@ -107,6 +111,37 @@ func (h *Cmd) plainFinanceRoot(ctx context.Context) (string, error) {
 // errNotHers is a sealed Finances call from any phone but a household
 // member's own.
 var errNotHers = errors.New("private Finances are a household member's own, on her own phone: this phone isn't one")
+
+// plainFinanceWrite is plainFinanceRoot for a call that sends amounts here
+// to keep or to work out: refused before the lock of a member whose
+// Finances are locked from the start. Reading then finds the usual empty
+// plan, which their lock is made around.
+func (h *Cmd) plainFinanceWrite(ctx context.Context) (string, error) {
+	froot, err := h.plainFinanceRoot(ctx)
+	if err != nil {
+		return froot, err
+	}
+	if p, isMember, _ := h.member(ctx); isMember && lockFirst(h.Root, p) {
+		return "", ErrLockFirst
+	}
+	return froot, nil
+}
+
+// unlockForGood notes that a member turned their privacy off themselves:
+// their Finances are kept plain from then on, as they were told.
+func (h *Cmd) unlockForGood(username string) error {
+	path := people.Path(h.Root)
+	list, err := people.Load(path)
+	if err != nil {
+		return err
+	}
+	i, ok := people.Find(list, username)
+	if !ok || !list[i].LockFinances {
+		return nil
+	}
+	list[i].LockFinances = false
+	return people.Save(path, list)
+}
 
 // sealedRoot is a member's own folder, for the sealed Finances calls: only
 // her own phone reaches it. The owner's phones, a wall screen, and a phone
@@ -186,6 +221,27 @@ func OnlyTheirs(st api.Status, p people.Person) api.Status {
 	return out
 }
 
+// usedBy is st without the homelab's machinery, for someone who uses every
+// household app (Person.Apps names none): their page is not where Nginx
+// Proxy Manager is looked after.
+func (h *Cmd) usedBy(st api.Status, p people.Person) api.Status {
+	if len(p.Apps) > 0 {
+		return st
+	}
+	theirs := h.theirs(p)
+	st.Apps = slices.DeleteFunc(slices.Clone(st.Apps), func(a api.AppStatus) bool { return !theirs(a.ID) })
+	st.Pinned = slices.DeleteFunc(slices.Clone(st.Pinned), func(id string) bool { return !theirs(id) })
+	st.BatteryPaused = slices.DeleteFunc(slices.Clone(st.BatteryPaused), func(id string) bool { return !theirs(id) })
+	kept := stopped.Record{}
+	for id, s := range st.Stopped {
+		if theirs(id) {
+			kept[id] = s
+		}
+	}
+	st.Stopped = kept
+	return st
+}
+
 // ForCaller is Status for whoever asked: whole for the owner's phone, only
 // theirs for a member's.
 func (h *Cmd) ForCaller(ctx context.Context, st api.Status) (api.Status, error) {
@@ -196,7 +252,7 @@ func (h *Cmd) ForCaller(ctx context.Context, st api.Status) (api.Status, error) 
 	if !isMember {
 		return st, nil
 	}
-	return OnlyTheirs(st, p), nil
+	return OnlyTheirs(h.usedBy(st, p), p), nil
 }
 
 // ForMember is what a member's phone follows on /api/events: the changes
@@ -207,13 +263,14 @@ func (h *Cmd) ForMember(d companion.Device, c engine.Change) (engine.Change, boo
 		return engine.Change{}, false
 	}
 	out := engine.Change{Runtime: c.Runtime, Again: c.Again}
+	theirs := h.theirs(p)
 	for _, id := range c.Apps {
-		if p.Uses(id) {
+		if theirs(id) {
 			out.Apps = append(out.Apps, id)
 		}
 	}
 	if c.Status != nil {
-		st := OnlyTheirs(*c.Status, p)
+		st := OnlyTheirs(h.usedBy(*c.Status, p), p)
 		out.Status = &st
 	}
 	if len(c.Apps) > 0 && len(out.Apps) == 0 && !c.Runtime && !c.Again {

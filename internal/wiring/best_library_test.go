@@ -87,6 +87,28 @@ func TestLibraryRenewsADroppedLink(t *testing.T) {
 	}
 }
 
+// What nobody can play comes first: a show's dropped link before a film
+// that could only be better, and the film after it.
+func TestLibraryRenewsBeforeItBetters(t *testing.T) {
+	h, b, now := newBestHomelab(t), on(), time.Now()
+	h.films, h.episodes = webFilm, `{}`
+	h.known = `[{"id":21,"episodeFileId":1,"seasonNumber":2},{"id":22,"episodeFileId":2,"seasonNumber":2}]`
+	h.files = `[{"id":1,"path":"/tv/Show/a.strm","quality":{"quality":{"name":"Remux-2160p","resolution":2160}}},{"id":2,"path":"/tv/Show/b.strm","quality":{"quality":{"name":"HDTV-720p","resolution":720}}}]`
+	h.w.Gone, h.w.GoneAt = []string{"/tv/Show/a.strm"}, now.Add(-time.Minute)
+	r, err := h.round(t, b, now, "3")
+	if err != nil || len(r.Sent) != 1 || !slices.Equal(b.Swaps[r.Sent[0].Hash].IDs, []int{21}) {
+		t.Fatalf("first: %+v %+v, %v", r, b.Swaps, err)
+	}
+	if r, err := h.round(t, b, now.Add(time.Minute), "2"); err != nil || len(r.Sent) != 1 || b.Swaps[r.Sent[0].Hash].ID != 7 {
+		t.Fatalf("then: %+v %+v, %v", r, b.Swaps, err)
+	}
+	// Dropped again at a later check: renewed again, at once.
+	h.w.GoneAt = now.Add(time.Hour)
+	if r, _ := h.round(t, b, now.Add(2*time.Hour), "3"); len(r.Sent) != 1 || !slices.Equal(b.Swaps[r.Sent[0].Hash].IDs, []int{21}) {
+		t.Fatalf("dropped again: %+v %+v", r, b.Swaps)
+	}
+}
+
 func TestLibraryLookThatFailedCountsForADay(t *testing.T) {
 	h, b, now := newBestHomelab(t), on(), time.Now()
 	h.episodes, h.films = `{}`, webFilm
