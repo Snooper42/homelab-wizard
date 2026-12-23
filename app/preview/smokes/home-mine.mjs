@@ -2,7 +2,7 @@
 const phone = ['companion', 'finances'];
 const due = (n) => new Date(Date.now() + n * 864e5).toLocaleDateString('en-CA');
 const shared = { currency: 'USD', shares: ['bills'], bills: [{ name: 'Mortgage', amount: 1450, date: due(9) }, { name: 'Electricity', amount: 96.4, estimate: true, date: due(3) }] };
-const apps = { mineApps: ['immich', 'jellyfin', 'mealie', 'vaultwarden', 'seerr', 'audiobookshelf', 'navidrome'] };
+const apps = { mineApps: ['immich-server', 'jellyfin', 'mealie', 'vaultwarden', 'seerr', 'audiobookshelf', 'navidrome'] };
 const home = (page) => page.waitForSelector('#mineHome .mineapp', { timeout: 5000 });
 const shown = (page, sel) => page.evaluate((s) => [...document.querySelectorAll(s)].filter((e) => e.checkVisibility()).map((e) => e.textContent.trim()), sel);
 
@@ -20,21 +20,21 @@ export const homeMineSmokes = [
     if (!/Electricity.*≈ \$96\.40/.test(first)) throw new Error('the next bill is not first: ' + first);
     await page.waitForFunction(() => /left|short/.test(document.querySelector('.minemoney strong')?.textContent || ''), null, { timeout: 5000 });
   } },
-  { name: 'Mine: an app that isn’t working says so, and restarts from their phone', screen: 'status', phone, mock: { person: 'anna', ...apps, stuck: ['immich'] }, run: async (page) => {
+  { name: 'Mine: an app that isn’t working says so, and restarts from their phone', screen: 'status', phone, mock: { person: 'anna', ...apps, stuck: ['immich-server'] }, run: async (page) => {
     await home(page);
-    const app = '.mineapp[data-app=immich]';
+    const app = '.mineapp[data-app=immich-server]';
     await page.waitForSelector(`${app} .minesub:text-is("Not working")`, { timeout: 5000 });
     if ((await page.$$('.mineapp button.small')).length !== 1) throw new Error('Restart is on an app that works');
     await page.click(`${app} button.small`);
     await page.waitForSelector(`${app}:not(.stuck)`, { timeout: 5000 });
     const did = await page.evaluate(() => window.__MOCK.restarted);
-    if (did.join() !== 'immich') throw new Error('restarted ' + did);
+    if (did.join() !== 'immich-server') throw new Error('restarted ' + did);
     if (await page.$(`${app} button.small`)) throw new Error('Restart is still there');
   } },
-  { name: 'Mine: a restart that failed says so under the app', screen: 'status', phone, mock: { person: 'anna', ...apps, stuck: ['immich'], restartError: 'it didn’t restart: ask whoever runs the homelab' }, run: async (page) => {
+  { name: 'Mine: a restart that failed says so under the app', screen: 'status', phone, mock: { person: 'anna', ...apps, stuck: ['immich-server'], restartError: 'it didn’t restart: ask whoever runs the homelab' }, run: async (page) => {
     await home(page);
-    await page.click('.mineapp[data-app=immich] button.small');
-    await page.waitForSelector('.mineapp[data-app=immich] .minesaid:has-text("ask whoever runs")', { timeout: 5000 });
+    await page.click('.mineapp[data-app=immich-server] button.small');
+    await page.waitForSelector('.mineapp[data-app=immich-server] .minesaid:has-text("ask whoever runs")', { timeout: 5000 });
   } },
   { name: 'Mine: Edit moves and hides apps, and keeps the theme, the color and the first page', screen: 'status', phone, mock: { person: 'anna', ...apps }, run: async (page) => {
     await home(page);
@@ -126,7 +126,7 @@ export const homeMineSmokes = [
     await home(page);
     if (await page.$('.minefail')) throw new Error('it still says so');
   } },
-  { name: 'Mine: nothing runs off the side of the narrowest phone', screen: 'status', phone, mock: { person: 'anna', ...apps, shared, stuck: ['immich'] }, run: async (page) => {
+  { name: 'Mine: nothing runs off the side of the narrowest phone', screen: 'status', phone, mock: { person: 'anna', ...apps, shared, stuck: ['immich-server'] }, run: async (page) => {
     await page.setViewportSize({ width: 320, height: 568 });
     const wide = async (where) => { const by = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (by > 0) throw new Error(`${where} is ${by}px too wide`); };
     await home(page);
