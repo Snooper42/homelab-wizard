@@ -7,6 +7,7 @@ import { BalancesForm } from './forms/Balances';
 import { BudgetsForm } from './forms/Budgets';
 import { CardForm } from './forms/Card';
 import { CategoriesForm } from './forms/Categories';
+import { ConnectForm } from './forms/Connect';
 import { GoalForm } from './forms/Goal';
 import { ImportForm } from './forms/Import';
 import { LogosForm } from './forms/Logos';
@@ -40,6 +41,7 @@ function FinanceSheet({ edit }: { edit: EditProps | null }) {
       {edit?.what === 'categories' && <CategoriesForm key={'c' + edit.n} {...edit} />}
       {edit?.what === 'budgets' && <BudgetsForm key={'g' + edit.n} {...edit} />}
       {(edit?.what === 'import' || edit?.what === 'bank') && <ImportForm key={'i' + edit.n} {...edit} />}
+      {edit?.what === 'connect' && edit.link && <ConnectForm key={'h' + edit.n} plan={edit.plan} link={edit.link} host={edit.bank} save={edit.save} sync={edit.sync!} close={edit.close} />}
       {edit?.what === 'logos' && <LogosForm key={'l' + edit.n} {...edit} />}
       {edit?.what === 'rules' && <RulesForm key={'r' + edit.n} {...edit} />}
       {edit?.what === 'applepay' && <ApplePayForm key={'y' + edit.n} {...edit} />}

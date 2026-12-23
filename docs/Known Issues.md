@@ -203,6 +203,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0272 | Nothing said whether this month's spending runs ahead | Low | MERGED |
 | ISSUE-0273 | Budgets took a form to change, and never said what was left to budget | Low | MERGED |
 | ISSUE-0274 | Bank Sync was hard to find, and missing on iPad and phone | Medium | MERGED |
+| ISSUE-0275 | Connecting a bank was a plain form, on the Mac only | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -1022,6 +1023,21 @@ In Terminal, the look alone: `homelab media music cleanup`. It ends with what it
 **On the Mac:** *Finances › Accounts*: *Bank Sync* opens *Connect your bank*. On the iPad, the same line says where to set it up, or has **Sync now**.
 
 **Receipt:** `ISSUE-0274: Mac opens it yes/no, iPad says so yes/no`
+
+## ISSUE-0275: Connecting a bank was a plain form, on the Mac only
+
+**What happened:** connecting a bank was a plain form on the Mac app's Transactions, and nowhere on an iPad or phone.
+
+**What changed:** *Connect a bank* on Accounts, on the Mac, an iPad and a phone allowed to change Finances. You sign in on Plaid's own page in its own window, the app sees it come in and asks which account is which, and an account you don't have yet can be added there. Plaid's keys, a SimpleFIN setup code and *Disconnect* stay on the Mac. A bank's account is never offered into another bank's.
+
+**On the Mac:** (needs Plaid's free Trial keys from dashboard.plaid.com; each bank uses 1 of its 10 for good)
+
+1. Finances › Accounts › **Connect a bank** › **Continue**. Paste the keys, then **Open Plaid**. Expect Plaid's page in your browser.
+2. Sign in to one bank. Expect the app to say it is connected within a few seconds, and list its accounts.
+3. Check each account's pick, then **Bring them in**. Expect how many came in, waiting under *To review*.
+4. On the iPad, Accounts › **Manage** › **Add a bank** › **Continue** › **Open Plaid**. Expect Plaid's page in a new tab. Close it and cancel unless you want a second bank.
+
+**Receipt:** `ISSUE-0275: bank connected from the app: yes/no; accounts matched right: yes/no; Plaid's page opens on the iPad: yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

@@ -1,4 +1,4 @@
-import { bankAgain } from '../finances/forms/Banks';
+import { bankAgain } from '../finances/forms/Connect';
 import { mountFinanceSheet, type What } from '../finances/Edit';
 import { mountFinMenu, mountFinances } from '../finances/Finances';
 import { isoDay, setHidden, todayISO } from '../finances/money';
@@ -137,16 +137,27 @@ let opened = 0;
 // The form open in the sheet, drawn again over each plan read while it is.
 let editing: { what: What; id?: string; kind?: string; n: number } | null = null;
 const phone = document.documentElement.classList.contains('companion');
-/** The bank through SimpleFIN Bridge (opt-in), on the computer only: the setup code and the access link never pass through a
- *  page or a phone (companion.OnlyOnHost). */
-const bank = phone || mirrored() ? undefined : {
+/** Connecting a bank, wherever Finances may be changed: Plaid's own page opens beside this one, and only its address passes
+ *  through here. A browser opens it as a window it can close again; the app, and a web app kept on a Home Screen, in the browser. */
+const link = {
   state: () => go().FinancesBank(),
-  connect: (code: string) => go().FinancesConnectBank(code),
-  read: () => go().FinancesReadBank(),
-  turnOff: () => go().FinancesTurnOffBank(),
-  plaidKeys: (client: string, secret: string) => go().FinancesPlaidKeys(client, secret),
   signIn: (id: string) => go().FinancesPlaidSignIn(id),
   signedIn: () => go().FinancesPlaidCheck(),
+  read: () => go().FinancesReadBank(),
+  open: (url: string) => {
+    if (!phone) { go().Open(url); return null; }
+    if (matchMedia('(display-mode: standalone)').matches) { window.open(url, '_blank', 'noopener'); return null; }
+    // Its way back to this page is cut before it goes there.
+    const w = window.open('', '_blank', `popup,width=480,height=760,left=${Math.max(0, Math.round((screen.width - 480) / 2))},top=80`);
+    if (w) { w.opener = null; w.location.href = url; }
+    return w;
+  },
+};
+/** What only the homelab's own computer does: a key or a setup code never passes through a page or a phone (companion.OnlyOnHost). */
+const bank = phone || mirrored() ? undefined : {
+  connect: (code: string) => go().FinancesConnectBank(code),
+  turnOff: () => go().FinancesTurnOffBank(),
+  plaidKeys: (client: string, secret: string) => go().FinancesPlaidKeys(client, secret),
   disconnect: (id: string) => go().FinancesPlaidDisconnect(id),
 };
 
@@ -155,7 +166,7 @@ const bank = phone || mirrored() ? undefined : {
 let bankStopped = false, bankLooked = false, bankSeen = 0;
 function lookAtBank() {
   bankLooked = true;
-  bank?.state().then((st) => { const now = bankAgain(st); if (now !== bankStopped) { bankStopped = now; draw(); } }, () => {});
+  if (bank) link.state().then((st) => { const now = bankAgain(st); if (now !== bankStopped) { bankStopped = now; draw(); } }, () => {});
 }
 
 // A browser turned or resized across a phone's width (an iPad in Split View) changes the layout: tabs, or the menu.
@@ -450,7 +461,7 @@ function formView(): finance.View | undefined {
   const b = away.on ? readBare() : null;
   return b ? { plan: { accounts: b.accounts }, checking: b.checking, categories: b.categories, today: todayISO() } as unknown as finance.View : undefined;
 }
-const sheetFor = (v: finance.View) => ({ ...editing!, plan: v.plan, checking: v.checking, start: v.start, dues: v.dues, since: v.since, cardSpend: v.cardSpend, today: v.today, budgetsNow: v.budgets, budgetIdeas: v.budgetIdeas, months: v.months, tryPlan: tryOn, loans: v.loans, categories: v.categories, ledger: ledgerData.value, save, saveLedger, putBack, receipts: away.on ? undefined : receipts, openPaperless: openPaperless(), cardPictures, fetchLogo, fromApps: fromApps(), bank, tap: tapPay, close });
+const sheetFor = (v: finance.View) => ({ ...editing!, plan: v.plan, checking: v.checking, start: v.start, dues: v.dues, since: v.since, cardSpend: v.cardSpend, today: v.today, budgetsNow: v.budgets, budgetIdeas: v.budgetIdeas, months: v.months, tryPlan: tryOn, loans: v.loans, categories: v.categories, ledger: ledgerData.value, save, saveLedger, putBack, receipts: away.on ? undefined : receipts, openPaperless: openPaperless(), cardPictures, fetchLogo, fromApps: fromApps(), bank, link: away.on ? undefined : link, sync: syncBank, tap: tapPay, close });
 
 /** Opens a Finances form (Add a transaction, Update balances), as the screen's own buttons do; nothing on a phone that may only look. */
 export function openFinanceForm(what: What, id?: string, kind?: string) { open(what, id, kind); }
@@ -463,7 +474,7 @@ function open(what: What, id?: string, kind?: string) {
   $('finSheet').hidden = false;
 }
 
-function close() { const was = editing?.what; editing = null; $('finSheet').hidden = true; if (was === 'bank') { bankSeen++; lookAtBank(); draw(); } }
+function close() { const was = editing?.what; editing = null; $('finSheet').hidden = true; if (was === 'bank' || was === 'connect') { bankSeen++; lookAtBank(); draw(); } }
 
 // The sheet is drawn, closed, once at start.
 mountFinanceSheet($('finSheetBox'), null);

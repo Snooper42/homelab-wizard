@@ -90,8 +90,6 @@
 .fx-debtway[aria-checked="true"] { border-color:var(--fin-accent); background:var(--fin-accent-soft); }
 
 /* Your banks: how one is connected. */
-.fx-bankway { display:flex; margin:14px 0 8px; }
-.fx-bankway .seg { width:auto; margin:0; }
 #fromBank.warn { color:var(--warn); }
 
 /* Bills as a list or a calendar. */
@@ -319,7 +317,7 @@ html:not(.kiosk) #finRoot .card .menuwrap { display:inline-block; }
 #finRoot .card.fx-widget.fx-waiting .fx-waitingnote { margin:0; }
 @media (max-width:640px) { #finRoot .fx-waiting button.primary { min-height:44px; } }
 /* A form is a narrow card: a detail to a line, its name on the left and what it is on the right. */
-#finSheet:has(.formgrid, .fincats):not([hidden]) { width:min(500px, calc(100vw / var(--zoom, 1) - 24px)); }
+#finSheet:has(.formgrid, .fincats, .fx-connect):not([hidden]) { width:min(500px, calc(100vw / var(--zoom, 1) - 24px)); }
 #finSheet:has(.txform):not([hidden]) { width:min(460px, calc(100vw / var(--zoom, 1) - 24px)); }
 #finSheet .formhead h2 { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 #finSheet .formgrid { grid-template-columns:minmax(0, 1fr); gap:0; margin-top:8px; }
@@ -676,3 +674,26 @@ p.fx-sharecount { margin:0 0 10px; }
 /* A narrow card of accounts: the short trend too, so a name isn't broken mid-word. */
 .fx-acctgroup > ul.fx-rows { container:acctgroup / inline-size; }
 @container acctgroup (max-width: 400px) { .fx-accttrend { margin:0 6px 0 4px; } .fx-accttrend .spark { width:44px; } }
+/* Connect your bank: the homelab and the bank side by side, what is read, and which account is which. */
+.fx-linkhead { clear:both; text-align:center; margin:-20px 0 16px; }
+#finSheet .fx-linkhead h2 { margin:14px 0 4px; font-size:18px; }
+.fx-linkhead p { margin:0; }
+.fx-linkpair { display:inline-flex; align-items:center; gap:6px; }
+.fx-linkpair i { width:4px; height:4px; border-radius:50%; background:var(--line-strong); }
+.fx-linkpair .fmark, .fx-linkhome { width:52px; height:52px; border-radius:50%; }
+.fx-linkhome { display:grid; place-items:center; background:var(--accent-soft); }
+.fx-linkhome svg { width:28px; height:28px; fill:var(--accent); }
+.fx-linkfacts { list-style:none; margin:0 auto 6px; padding:0; max-width:340px; }
+.fx-linkfacts li { display:grid; gap:2px; padding:10px 0; border-top:1px solid var(--line); }
+.fx-linkfacts li:first-child { border-top:0; }
+.fx-linkfacts span { font-size:13px; }
+.fx-waiting { display:flex; justify-content:center; align-items:center; gap:10px; margin:18px 0; }
+.fx-waiting .spin { width:16px; height:16px; border-radius:50%; border:2px solid var(--line-strong); border-top-color:var(--accent); animation:tidyspin .8s linear infinite; }
+@media (prefers-reduced-motion:reduce) { .fx-waiting .spin { animation-duration:3s; } }
+.fx-allin { text-align:center; }
+.fx-connect .fx-matches li { align-items:center; }
+.fx-linkmany { display:inline-flex; }
+.fx-linkmany .fmark { box-shadow:0 0 0 2px var(--panel); }
+.fx-linkmany .fmark + .fmark { margin-left:-16px; }
+#finSheet .fx-pickacct { flex:none; width:46%; max-width:210px; min-height:34px; padding:5px 8px; border:1px solid var(--line-strong); border-radius:7px; background:var(--sunken); color:var(--text); font:inherit; font-size:14px; }
+@media (max-width:700px), (pointer:coarse) { #finSheet .fx-pickacct { font-size:16px; min-height:40px; } }

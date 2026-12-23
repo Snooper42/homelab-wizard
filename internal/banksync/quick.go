@@ -2,9 +2,11 @@ package banksync
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/finance"
+	"github.com/Snooper42/homelab-wizard/internal/simplefin"
 )
 
 // Quick is Sync now's answer, for a page or a phone too: whether a bank is
@@ -54,4 +56,21 @@ func SyncNow(ctx context.Context, root string, banks Banks, now time.Time, read 
 		}
 	}
 	return q, err
+}
+
+// ReadForScreen is every account the banks have, to be matched on a screen.
+// What some answered is shown, and why another didn't among its problems.
+func ReadForScreen(ctx context.Context, root string, banks Banks, now time.Time) (simplefin.Read, error) {
+	if !banks.On() {
+		return simplefin.Read{}, errors.New("no bank connected: connect one, with a SimpleFIN setup code or through Plaid")
+	}
+	read, simple, others := ReadAll(ctx, root, banks, now)
+	bad := errors.Join(simple, others)
+	if len(read.Accounts) == 0 && bad != nil {
+		return simplefin.Read{}, bad
+	}
+	if bad != nil {
+		read.Problems = append(read.Problems, bad.Error())
+	}
+	return read, nil
 }

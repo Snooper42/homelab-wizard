@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -19,6 +20,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/finance"
 	"github.com/Snooper42/homelab-wizard/internal/ghostfolio"
 	"github.com/Snooper42/homelab-wizard/internal/ghostfolio/ghostfoliotest"
+	"github.com/Snooper42/homelab-wizard/internal/plaid"
 	"github.com/Snooper42/homelab-wizard/internal/settings"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
@@ -179,6 +181,67 @@ func TestPhoneFinances(t *testing.T) {
 	}
 	if code, _ := call(editor, "FinancesSync", "[true]"); code != 500 {
 		t.Errorf("a sync with no bank: %d", code)
+	}
+	// Connect a bank: from one that may change Finances, never a key or a way to end one.
+	for _, m := range []string{"FinancesBank", "FinancesPlaidSignIn", "FinancesPlaidCheck", "FinancesReadBank"} {
+		if code, _ := call(looker, m, "[]"); code != 403 {
+			t.Errorf("%s from a phone allowed only to look: %d", m, code)
+		}
+	}
+	for _, m := range []string{"FinancesPlaidKeys", "FinancesPlaidDisconnect", "FinancesConnectBank", "FinancesTurnOffBank"} {
+		if code, _ := call(editor, m, `["a","b"]`); code == 200 {
+			t.Errorf("%s was taken from a phone", m)
+		}
+	}
+	if code, out := call(editor, "FinancesPlaidSignIn", `[""]`); code != 500 || !strings.Contains(string(out["error"]), "Plaid") {
+		t.Errorf("a sign-in with no keys: %d %s", code, out["error"])
+	}
+	const secret = "plaid-secret-for-the-test"
+	env := filepath.Join(root, ".env")
+	was, err := os.ReadFile(env)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(env, append(was, []byte("\nPLAID_CLIENT_ID=client-1\nPLAID_SECRET="+secret+"\n")...), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	over := false
+	bank := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.URL.Path == "/link/token/create":
+			fmt.Fprint(w, `{"link_token":"link-token-1","hosted_link_url":"https://secure.example.test/hl/1"}`)
+		case r.URL.Path == "/link/token/get" && !over:
+			fmt.Fprint(w, `{"link_sessions":[]}`)
+		case r.URL.Path == "/link/token/get":
+			fmt.Fprint(w, `{"link_sessions":[{"finished_at":"x","results":{"item_add_results":[{"public_token":"p","accounts":[{}],"institution":{"institution_id":"ins_3","name":"Example Bank"}}]}}]}`)
+		case r.URL.Path == "/item/public_token/exchange":
+			fmt.Fprint(w, `{"access_token":"access-token-1"}`)
+		default:
+			fmt.Fprint(w, `{"total_transactions":0,"accounts":[{"account_id":"A","name":"Everyday","type":"depository","subtype":"savings","balances":{"current":10}}],"transactions":[]}`)
+		}
+	}))
+	wasBase := plaid.Base
+	plaid.Base = bank.URL
+	t.Cleanup(func() { bank.Close(); plaid.Base = wasBase })
+	said := ""
+	ask := func(method, body, want string) {
+		t.Helper()
+		code, out := call(editor, method, body)
+		said += string(out["result"]) + string(out["error"])
+		if code != 200 || !strings.Contains(string(out["result"]), want) {
+			t.Errorf("%s: %d %s %s, want %s", method, code, out["result"], out["error"], want)
+		}
+	}
+	ask("FinancesBank", "[]", `"plaid":true`)
+	ask("FinancesPlaidSignIn", `[""]`, "https://secure.example.test/hl/1")
+	ask("FinancesPlaidCheck", "[]", `"over":false`)
+	over = true
+	ask("FinancesPlaidCheck", "[]", `"names":["Example Bank"]`)
+	ask("FinancesReadBank", "[]", `"kind":"savings"`)
+	for _, never := range []string{secret, "client-1", "link-token-1", "access-token-1"} {
+		if strings.Contains(said, never) {
+			t.Errorf("a phone was given %s", never)
+		}
 	}
 	if code, _ := call(editor, "SaveFinances", "[]"); code != 500 {
 		t.Errorf("a save without the plan: %d", code)

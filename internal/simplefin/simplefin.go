@@ -109,9 +109,12 @@ type Transaction struct {
 // (below zero for what a card or loan owes) on its day, and its
 // transactions, oldest first.
 type Account struct {
-	ID           string        `json:"id"`
-	Name         string        `json:"name"`
-	Bank         string        `json:"bank,omitempty"`
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	Bank string `json:"bank,omitempty"`
+	// Kind is what it is, where the bank says (Plaid): one of finance's
+	// account kinds. SimpleFIN doesn't say.
+	Kind         string        `json:"kind,omitempty"`
 	Currency     string        `json:"currency,omitempty"`
 	Balance      float64       `json:"balance"`
 	BalanceDate  string        `json:"balanceDate,omitempty"`

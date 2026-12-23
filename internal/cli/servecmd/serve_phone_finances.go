@@ -21,6 +21,9 @@ import (
 // phoneFinances are the phone methods for Finances, as far as each phone's finances level reaches.
 func (h *Cmd) phoneFinances() map[string]companion.Method {
 	root := h.Root
+	// Its token never leaves the homelab: the phone gets the page's address.
+	var signIn banksync.SignIn
+	banks := func() banksync.Banks { return banksync.BanksOf(core.Env(root)) }
 	return map[string]companion.Method{
 		// Finances, for the phones allowed them (Settings › Phones): the
 		// same plan the computer keeps, read forward the same way. A phone
@@ -85,6 +88,43 @@ func (h *Cmd) phoneFinances() map[string]companion.Method {
 				h.RecordFinances(root, cli.WhoAsked(ctx), "Synced the bank")
 			}
 			return q, nil, err
+		}},
+		// Connect a bank from a phone or a page: how the banks stand, Plaid's
+		// own page to sign in on, how that went, and what the banks have, to
+		// match each account once. The household's only, and only for one that
+		// may change Finances. A key, a setup code, and Disconnect stay on the
+		// host (companion.OnlyOnHost).
+		"FinancesBank": {Finances: companion.FinancesEdit, Call: func(context.Context, []json.RawMessage) (any, []string, error) {
+			return banksync.StateOf(root, banks()), nil, nil
+		}},
+		"FinancesPlaidSignIn": {Finances: companion.FinancesEdit, Call: func(ctx context.Context, args []json.RawMessage) (any, []string, error) {
+			var bank string
+			if len(args) != 1 || json.Unmarshal(args[0], &bank) != nil {
+				return nil, nil, errors.New("FinancesPlaidSignIn takes the bank, or none for a new one")
+			}
+			ctx, cancel := context.WithTimeout(ctx, time.Minute)
+			defer cancel()
+			url, err := signIn.Begin(ctx, root, banks(), core.Env(root)[banksync.LinkKey], bank, h.SetEnv)
+			return url, nil, err
+		}},
+		"FinancesPlaidCheck": {Finances: companion.FinancesEdit, Call: func(ctx context.Context, _ []json.RawMessage) (any, []string, error) {
+			// A phone put away while it waits must not lose a bank just signed in to.
+			ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Minute)
+			defer cancel()
+			out, err := signIn.Check(ctx, root, banks(), h.SetEnv)
+			if out.Over {
+				out.State = banksync.StateOf(root, banks())
+				for _, name := range out.Names {
+					h.RecordFinances(root, cli.WhoAsked(ctx), "Connected "+name+" through Plaid")
+				}
+			}
+			return out, nil, err
+		}},
+		"FinancesReadBank": {Finances: companion.FinancesEdit, Call: func(ctx context.Context, _ []json.RawMessage) (any, []string, error) {
+			ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+			defer cancel()
+			read, err := banksync.ReadForScreen(ctx, root, banks(), time.Now())
+			return read, nil, err
 		}},
 		// Try a change: the plan sent, read forward and kept nowhere.
 		"TryFinances": {Member: true, Finances: companion.FinancesView, Call: func(ctx context.Context, args []json.RawMessage) (any, []string, error) {

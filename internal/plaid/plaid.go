@@ -248,6 +248,7 @@ func Fetch(ctx context.Context, k Keys, access string, since, now time.Time) (si
 				ID       string `json:"account_id"`
 				Name     string `json:"name"`
 				Type     string `json:"type"`
+				Subtype  string `json:"subtype"`
 				Balances struct {
 					Current  *float64 `json:"current"`
 					Currency string   `json:"iso_currency_code"`
@@ -273,7 +274,7 @@ func Fetch(ctx context.Context, k Keys, access string, since, now time.Time) (si
 			if _, in := at[a.ID]; in || a.ID == "" {
 				continue
 			}
-			acc := simplefin.Account{ID: Prefix + a.ID, Name: strings.TrimSpace(a.Name), Currency: a.Balances.Currency, Transactions: []simplefin.Transaction{}}
+			acc := simplefin.Account{ID: Prefix + a.ID, Name: strings.TrimSpace(a.Name), Kind: kindOf(a.Type, a.Subtype), Currency: a.Balances.Currency, Transactions: []simplefin.Transaction{}}
 			if b := a.Balances.Current; b != nil {
 				acc.Balance, acc.BalanceDate = *b, asOf
 				if a.Type == "credit" || a.Type == "loan" {
@@ -311,6 +312,31 @@ func first(s ...string) string {
 		if x = strings.TrimSpace(x); x != "" {
 			return x
 		}
+	}
+	return ""
+}
+
+// kindOf is an account's kind here (finance.Account.Kind) by Plaid's type
+// and subtype; "" when they don't say.
+func kindOf(kind, sub string) string {
+	switch kind {
+	case "depository":
+		switch sub {
+		case "savings", "money market", "cd", "hsa":
+			return "savings"
+		}
+		return "checking"
+	case "credit":
+		return "card"
+	case "loan":
+		return "loan"
+	case "investment", "brokerage":
+		for _, s := range []string{"ira", "401", "403", "457", "roth", "pension", "retirement", "keogh", "thrift"} {
+			if strings.Contains(sub, s) {
+				return "retirement"
+			}
+		}
+		return "investment"
 	}
 	return ""
 }

@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { allBrands, brandName, brandsFor, Mark, ownLogo, searchBrands } from '../Mark';
 import { currencySign, parseAmount } from '../money';
 
-export type What = 'account' | 'person' | 'payment' | 'balances' | 'transaction' | 'categories' | 'budgets' | 'import' | 'bank' | 'goal' | 'logos' | 'rules' | 'applepay' | 'card' | 'score' | 'event' | 'whatif';
+export type What = 'account' | 'person' | 'payment' | 'balances' | 'transaction' | 'categories' | 'budgets' | 'import' | 'bank' | 'connect' | 'goal' | 'logos' | 'rules' | 'applepay' | 'card' | 'score' | 'event' | 'whatif';
 
 export interface EditProps {
   what: What;
@@ -61,19 +61,28 @@ export interface EditProps {
   /** The bank through SimpleFIN Bridge (opt-in), on the computer only: whether it's connected, connecting with
    *  a setup code, reading it, and turning it off (app/financebank.go). */
   bank?: BankOps;
+  /** Connecting a bank, anywhere Finances may be changed (Connect.tsx), and reading the banks now. */
+  link?: LinkOps;
+  sync?: (read: boolean) => Promise<banksync.Quick>;
   close: () => void;
 }
 
-/** The bank's connections, on the computer: their state, a setup code, Plaid's keys and sign-in (signedIn: over yet?), a read. */
-export interface BankOps {
-  state: () => Promise<app.BankState>;
-  connect: (code: string) => Promise<app.BankState>;
+/** Connecting a bank anywhere Finances may be changed: how the banks stand, Plaid's page to sign in on ('' when one signed in to before is
+ *  picked up), over yet?, what they have, and a window for that page (null where a browser gives none back). */
+export interface LinkOps {
+  state: () => Promise<banksync.BankState>;
+  signIn: (bank: string) => Promise<string>;
+  signedIn: () => Promise<banksync.BankSignIn>;
   read: () => Promise<simplefin.Read>;
-  turnOff: () => Promise<app.BankState>;
-  plaidKeys: (client: string, secret: string) => Promise<app.BankState>;
-  signIn: (bank: string) => Promise<void>;
-  signedIn: () => Promise<app.BankSignIn>;
-  disconnect: (bank: string) => Promise<app.BankState>;
+  open: (url: string) => Window | null;
+}
+
+/** What only the homelab's own computer does: SimpleFIN's setup code, Plaid's keys, a bank's end. */
+export interface BankOps {
+  connect: (code: string) => Promise<banksync.BankState>;
+  turnOff: () => Promise<banksync.BankState>;
+  plaidKeys: (client: string, secret: string) => Promise<banksync.BankState>;
+  disconnect: (bank: string) => Promise<banksync.BankState>;
 }
 
 /** What an error says, for the form. */

@@ -415,7 +415,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     },
     FinancesTurnOffBank: () => { M.bankOn = false; return later(bankState()); },
     FinancesPlaidKeys: (client, secret) => { M.plaidKeys = !!client && !!secret; return later(bankState()); },
-    FinancesPlaidSignIn: (id) => { (M.plaidOpened ??= []).push(id); M.signedIn = false; return later(null); },
+    FinancesPlaidSignIn: (id) => { (M.plaidOpened ??= []).push(id); M.signedIn = false; return later('https://secure.example.test/hl/1'); },
     FinancesPlaidCheck: () => {
       if (!M.signedIn) return later({ over: false, names: [], state: bankState() });
       const id = M.plaidOpened.at(-1);
