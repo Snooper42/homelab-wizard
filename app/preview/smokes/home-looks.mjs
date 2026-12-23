@@ -16,6 +16,24 @@ const reopen = async (page, keys) => {
 };
 
 export const homeLooksSmokes = [
+  // The owner, Dec 23: a double-click along the window's top fills the screen, as in other Mac apps. Over the sidebar and
+  // over the page, not on a tab or a row, nor lower down; and never on Windows or Linux, whose title bar is their own.
+  ...['MacIntel', 'Win32'].map((platform) => ({ name: `A double-click along the top of the window (${platform})`, screen: 'status', mock: { statusOpen: '', platform }, run: async (page) => {
+    const clicks = () => page.evaluate(() => window.__MOCK.titleClicks || 0);
+    const want = async (n, where) => { await page.waitForTimeout(120); if ((await clicks()) !== n) throw new Error(`${where}: asked ${await clicks()} times, not ${n}`); };
+    const mac = platform === 'MacIntel' ? 1 : 0;
+    await page.waitForSelector(homeRows, { timeout: 5000 });
+    await page.mouse.dblclick(150, 20);
+    await want(mac, 'over the sidebar');
+    const main = await page.$eval('main', (m) => { m.scrollTop = 300; const r = m.getBoundingClientRect(); return r.left + r.width / 2; });
+    await page.mouse.dblclick(main, 12);
+    await want(2 * mac, 'over the page, scrolled');
+    const row = await page.$eval('#statusSide button', (b) => { const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    await page.mouse.dblclick(row.x, row.y);
+    await want(2 * mac, 'on a row');
+    await page.mouse.dblclick(150, 500);
+    await want(2 * mac, 'below the rows');
+  } })),
   // The owner, Dec 18: no breadcrumb bar. A page from the sidebar has none at all; a page reached from another has one
   // button back to it, "‹ Security", which stays put as the page scrolls. Back and Forward through where the window has
   // been stay on the keys. Home → Security → Vaultwarden → ‹ Security → ⌘[ → ⌘].

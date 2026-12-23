@@ -25,6 +25,7 @@ import { mountShellNav, shellNavChanged } from './parts/Crumbs';
 import { mountSideGrip } from './parts/SideGrip';
 import { fadeMore } from './parts/sideFade';
 import { mountTips } from './parts/Tips';
+import { mountTitleBar } from './parts/titlebar';
 import { mountSideEdit } from './parts/SideEdit';
 import { mountCalcButton, toggleCalculator } from './parts/Calculator';
 import { sideChanged } from './parts/sideOrder';
@@ -245,6 +246,7 @@ $$('nav button[data-screen]').forEach((b) => {
 // A right-click on a screen in the sidebar: its own menu (palette/navMenu.tsx).
 wireNavMenus();
 mountTips();
+mountTitleBar();
 
 let textSize = 1;
 function setTextSize(z) {
