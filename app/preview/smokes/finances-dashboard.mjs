@@ -451,12 +451,12 @@ export const financesDashboardSmokes = [
   { name: 'The phone, view only: Finances with nothing to edit, add, or save, in every view', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...finances, readOnly: true, payToday: finances.periods[1].pay } }, run: async (page) => {
     await page.waitForSelector('#finances.active .fx-safe .fx-figure', { timeout: 5000 });
     if (!(await page.textContent('#finances .lead')).includes('view only')) throw new Error('the heading does not say view only');
-    for (const view of ['Dashboard', 'Dashboard › Paycheck', 'Dashboard › Spending', 'Dashboard › Worth', 'Budgets', 'Recurring', 'Pay', 'Net worth', 'Net worth › Accounts', 'Net worth › Loans', 'Reports', 'Reports › Flow']) {
+    for (const view of ['Dashboard', 'Dashboard › Paycheck', 'Dashboard › Spending', 'Dashboard › Worth', 'Budgets', 'Recurring', 'Pay', 'Net worth', 'Net worth › Loans', 'Reports', 'Reports › Flow']) {
       await finTab(page, view);
       await page.waitForTimeout(150);
       // What only looks may stay: an account's row on Net worth (it opens the account's page, which only looks: its own case),
       // the views and ranges, the pay period's ‹ › and Today, Renewing soon's, Budgets to watch's, and Goals' See all, Coming up's Calendar, a paycheck's column, the forecast's (each draws an account or opens a paycheck to read), Show all, Open Net worth, the calculator (it saves nothing), Export (which saves a copy and changes nothing), checking's two figures (each shows how it adds up), a holding on Investments (it opens its worth at each read), and what opens Transactions on what is behind it (Latest transactions' See all, a category of Spent this month, a month of Cash flow's six, a budget), a card's title that opens what it sums up, the look back's account and how far back, and the order Recurring's payments are listed in.
-      const found = await page.evaluate(() => [...document.querySelectorAll('#finances button, #finances select, #finances input')].filter((e) => e.checkVisibility() && !e.closest('.calcopen, .seg, .fintabs, .fx-reportsum select, .fx-safe, .fx-showrest, .fx-forecast table, .fx-forecast [aria-label$=" paychecks"], .finpost thead, .fx-clearfig, .fx-moneyflow, .fx-paycheck .fx-actions, #finPeriod, .fx-renewing .fx-actions, .fx-budgets .fx-actions, .fx-comingup .fx-actions, .fx-goals .fx-actions, .fx-more, .fx-export, .fx-holdings, .fx-latest .fx-actions, .fx-spentrows, .fx-monthbars, .fx-budgets .fx-rows, .fx-paytotal, .fx-ownlist .rowopen, .fx-owelist .rowopen, .fx-titleopen, .fx-trend .fx-actions') && !e.matches('button[aria-label^="Open "]') && e.textContent !== 'Export CSV').map((e) => e.textContent.trim() || e.getAttribute('aria-label') || e.tagName));
+      const found = await page.evaluate(() => [...document.querySelectorAll('#finances button, #finances select, #finances input')].filter((e) => e.checkVisibility() && !e.closest('.calcopen, .seg, .fintabs, .fx-reportsum select, .fx-safe, .fx-showrest, .fx-forecast table, .fx-forecast [aria-label$=" paychecks"], .finpost thead, .fx-clearfig, .fx-moneyflow, .fx-paycheck .fx-actions, #finPeriod, .fx-renewing .fx-actions, .fx-budgets .fx-actions, .fx-comingup .fx-actions, .fx-goals .fx-actions, .fx-more, .fx-export, .fx-holdings, .fx-latest .fx-actions, .fx-spentrows, .fx-monthbars, .fx-budgets .fx-rows, .fx-paytotal, .fx-ownlist .rowopen, .fx-owelist .rowopen, .fx-titleopen, .fx-trend .fx-actions') && !/, (show|hide) its accounts$/.test(e.getAttribute('aria-label') || e.textContent) && !e.matches('button[aria-label^="Open "]') && e.textContent !== 'Export CSV').map((e) => e.textContent.trim() || e.getAttribute('aria-label') || e.tagName));
       if (found.length) throw new Error(`${view}: ${found.join(', ')}`);
     }
     await finTab(page, 'Net worth');
@@ -466,7 +466,7 @@ export const financesDashboardSmokes = [
   ...[[390, 844], [320, 568]].map(([w, h]) => ({ name: `The phone, ${w}px: every Finances view fits, nothing slides sideways`, screen: 'finances', phone: ['companion', 'finances'], run: async (page) => {
     await page.setViewportSize({ width: w, height: h });
     await page.waitForSelector('#finances.active .fx-safe .fx-figure', { timeout: 5000 });
-    for (const view of ['Dashboard', 'Dashboard › Paycheck', 'Dashboard › Spending', 'Dashboard › Worth', 'Budgets', 'Recurring', 'Pay', 'Net worth', 'Net worth › Accounts', 'Net worth › Loans', 'Reports', 'Reports › Flow']) {
+    for (const view of ['Dashboard', 'Dashboard › Paycheck', 'Dashboard › Spending', 'Dashboard › Worth', 'Budgets', 'Recurring', 'Pay', 'Net worth', 'Net worth › Loans', 'Reports', 'Reports › Flow']) {
       await finTab(page, view);
       await page.waitForTimeout(200);
       // Point at a chart, if the view has one, so its card shows.
@@ -807,7 +807,9 @@ export const financesDashboardSmokes = [
   // and the calendar's key for checking not drawn as under a cushion.
   { name: 'Finances: a new plan, only checking, says so plainly', screen: 'finances', mock: { finances: { ...finances, plan: { accounts: [{ id: 'chk', name: 'Checking', kind: 'checking', balance: 1200, updated: '2026-10-30' }] }, checking: 'chk', periods: finances.periods.slice(0, 1).map((p) => ({ ...p, rows: [], in: 0, out: 0, saved: 0 })), paydays: [], loans: [], goals: [], budgets: [], found: [], investments: undefined } }, run: async (page) => {
     await finTab(page, 'Net worth', { timeout: 5000 });
-    await page.waitForSelector('.fx-say:text-is("Nothing owed: no card balance, no loan.")', { timeout: 5000 });
+    await page.waitForSelector('#finRoot .fx-worthchart', { timeout: 5000 });
+    // Nothing owed: no card about loans, and nothing said of it.
+    if (await page.locator('#finRoot :text("Nothing owed"), #finRoot .fx-loans').count()) throw new Error('Net worth talks of loans there are none of');
     // A typical month with no paychecks: Recurring and the Dashboard's Cash flow leave no caption hanging on a "·" (F12: the
     // typical month's own card, which said "In · no paychecks yet", went from Recurring).
     await finTab(page, 'Recurring');
