@@ -97,8 +97,33 @@
 /* Sentence case under a figure, in Finances. */
 #finances .card-figurelabel { font-size:12px; letter-spacing:0; text-transform:none; }
 .fx-cominghead { margin:14px 0 2px; font-size:13px; font-weight:600; color:var(--muted); }
-.fx-missingdo { display:inline-flex; flex-wrap:wrap; gap:6px; }
-@media (max-width: 700px) { .fx-missing .alertlist li { flex-wrap:wrap; } .fx-missingdo { order:5; flex:1 1 100%; padding-left:42px; } }
+/* Recurring, on its day: who, how much and when; Skip and Add at the end, a thumb's size on a phone. */
+.fx-recurring { container-type:inline-size; }
+.fx-reclist { list-style:none; margin:0; padding:0; }
+.fx-reclist > li { display:flex; align-items:center; gap:8px; min-width:0; padding:4px 0; border-top:1px solid var(--line); }
+.fx-reclist > li:first-child { border-top:0; }
+.fx-reclist button.small { flex:none; justify-content:center; }
+.fx-recface { flex:1; min-width:0; display:flex; align-items:center; gap:12px; box-sizing:border-box; margin:0; padding:6px 4px; border:0; border-radius:8px; background:none; color:inherit; font:inherit; text-align:left; }
+button.fx-recface { cursor:pointer; }
+button.fx-recface:hover { background:var(--shade-025); }
+button.fx-recface:focus-visible { outline:2px solid var(--fin-accent); outline-offset:-2px; }
+@media (prefers-color-scheme: dark) { button.fx-recface:hover { background:var(--glow-04); } }
+@media (forced-colors: active) { button.fx-recface:focus-visible { outline-color:Highlight; } }
+.fx-recname { min-width:0; display:grid; gap:1px; }
+.fx-recname > * { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.fx-recname .muted { font-size:13px; }
+#finances .fx-recadd { background:var(--fin-accent); border-color:var(--fin-accent); color:var(--fin-accent-text); font-weight:600; }
+#finances .fx-recadd:hover { filter:brightness(1.06); color:var(--fin-accent-text); }
+#finances .fx-recadd:focus-visible { outline:2px solid var(--fin-accent); outline-offset:2px; }
+@media (forced-colors: active) { #finances .fx-recadd { forced-color-adjust:none; background:ButtonText; color:ButtonFace; } }
+.fx-recmore { margin-top:8px; }
+@container (max-width: 520px) {
+  .fx-reclist > li { padding:2px 0; gap:6px; }
+  #finances .fx-reclist > li > button.small, #finances .fx-reclist > li > .menuwrap > button.small { min-height:44px; min-width:56px; padding:0 12px; }
+  .fx-recface { padding:8px 0; gap:10px; }
+  .fx-reclist > li:has(.menuwrap) { flex-wrap:wrap; justify-content:flex-end; }
+  .fx-reclist > li:has(.menuwrap) .fx-recface { flex:1 0 100%; }
+}
 /* Nothing shown is linked to a planned payment: no column of dashes. */
 .fx-txnolinks .fx-rows .fx-txlinked { display:none !important; }
 @container fxtx (min-width: 760px) {

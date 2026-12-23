@@ -141,6 +141,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0224 | Investments set against the market, not yet seen with the real Ghostfolio | Low | MERGED |
 | ISSUE-0225 | Library's drive saying when it fills, not yet seen on the real drive | Low | MERGED |
 | ISSUE-0226 | One shop by month, a budget covered from another, and a charge that came twice, not yet seen on the real plan | Low | MERGED |
+| ISSUE-0227 | Recurring transactions added or skipped with a tap, and saving after a payment lost its ID, not yet seen on the real plan | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -345,6 +346,18 @@ Receipt: `ISSUE-0225: Full around ___, This week: ___`
 
 Receipt: `ISSUE-0226: bars right yes/no, covered and undone yes/no, Charged twice said of: ___ (right yes/no)`
 
+## ISSUE-0227: Recurring transactions added or skipped with a tap, and saving after a payment lost its ID, not yet seen on the real plan
+
+Tested with a made-up household only. On the phone and the Mac, with the release that has it:
+
+1. Open Finances on the phone. **Recurring** is the first card: each bill, subscription and transfer whose day came in the last two weeks and isn't in Transactions yet.
+2. Press **Add** on Apple Savings (or any transfer). It goes from the list, and Transactions has it on its day, between the two accounts. No red message.
+3. Press **Skip** on one: nothing is added, and it isn't asked about again. **Undo** on the note brings it back.
+4. Tap the name of a bill that came to another amount: the form opens filled in, on the amount. Change it and save.
+5. Add an ordinary transaction by hand: it saves.
+
+Receipt: `ISSUE-0227: Add worked on ___, Skip stayed gone yes/no, changed amount saved yes/no, by hand saved yes/no, red message: ___`
+
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 
 **On the Mac**, once a release has it:
@@ -387,7 +400,7 @@ Receipt: `ISSUE-0208: step 1 ended with ___, moves.tsv still there yes/no, undo 
 Tested with a made-up household only. To check on the Mac, with the release that has it:
 
 1. Open Finances › Investments and click one account, then a second: the line, the figure and the positions follow the ones picked. *All accounts* brings them all back.
-2. If the Dashboard has *Bills not seen yet*, press **Skip** on one, then **Undo**: it goes, then comes back.
+2. If the Dashboard has *Recurring*, press **Skip** on one, then **Undo**: it goes, then comes back.
 3. Open Finances › Goals: each goal with a day says *On track* or *Behind*, and *Financial independence* has a year.
 4. Open Finances on the phone, then Transactions: the list starts under the month's three figures, and **Filters** opens the pop-ups.
 

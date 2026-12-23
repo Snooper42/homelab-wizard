@@ -630,21 +630,20 @@ export const financesBillsSmokes = [
     const payee = await page.locator('#finSheet label.field').filter({ hasText: /^Paid to/ }).locator('input').inputValue();
     if (payee !== 'Corner Cafe') throw new Error(`Paid to became ${payee}`);
   } },
-  // A bill paid in the ledger before with nothing for its last day, three days on: the Dashboard says so. One not followed
-  // in the ledger, or due two days ago, is not said.
-  // Mark paid, Match and Skip on a bill not seen yet, each undone from its note.
-  { name: 'Finances: a bill not seen yet is marked paid, matched or skipped, with Undo', screen: 'finances', mock: { finances: { ...finances, paid: [...(finances.paid || []),
-    { payment: 'electric', due: '2026-09-18', date: '2026-09-17', amount: 140, planned: 140, transaction: 'x1' }] },
-    ledger: { rev: 'r1', transactions: [{ id: 'near', date: '2026-10-19', account: finances.checking, amount: -138.2, payee: 'City Power' }, { id: 'in', date: '2026-10-19', account: finances.checking, amount: 140, payee: 'Refund' }] } }, run: async (page) => {
-    const row = '.fx-missing li:has-text("Electric")', undo = '#undoNote button:text-is("Undo")';
+  // Recurring: each planned payment on its day, added or skipped with a tap, each undone from its note.
+  { name: 'Finances: Recurring adds, matches or skips one, with Undo', screen: 'finances', mock: { ledger: { rev: 'r1', transactions: [{ id: 'near', date: '2026-10-19', account: finances.checking, amount: -138.2, payee: 'City Power' }, { id: 'in', date: '2026-10-19', account: finances.checking, amount: 140, payee: 'Refund' }] } }, run: async (page) => {
+    const row = '.fx-recurring li:has-text("Electric")', undo = '#undoNote button:text-is("Undo")';
     const ledger = () => page.evaluate(() => window.__MOCK.ledger.transactions);
-    await page.waitForSelector(row, { timeout: 5000 });
-    await page.click(row + ' button:text-is("Mark paid")');
-    await page.waitForSelector('#undoNote:has-text("marked paid")', { timeout: 5000 });
-    let t = (await ledger()).filter((x) => x.payment === 'electric');
-    if (t.length !== 1 || t[0].date !== '2026-10-18' || !(t[0].amount < 0)) throw new Error('marked paid kept ' + JSON.stringify(t));
+    await page.waitForSelector(row + ':has-text("Sun, Oct 18")', { timeout: 5000 });
+    if (await page.$('text=/Bills? not seen yet|Mark paid/')) throw new Error('the old card is still there');
+    await page.click(row + ' button:text-is("Add")');
+    await page.waitForSelector('#undoNote:has-text("Electric added")', { timeout: 5000 });
+    const t = (await ledger()).filter((x) => x.payment === 'electric');
+    if (t.length !== 1 || t[0].date !== '2026-10-18' || t[0].amount !== -140 || t[0].category !== 'Utilities') throw new Error('added ' + JSON.stringify(t));
+    await page.waitForSelector(row, { state: 'detached', timeout: 5000 });
     await page.click(undo);
     await page.waitForFunction(() => window.__MOCK.ledger.transactions.length === 2, null, { timeout: 5000 });
+    await page.waitForSelector(row, { timeout: 5000 });
     await page.click(row + ' button:has-text("Match")');
     const items = await page.$$eval(row + ' [role=menuitem]', (l) => l.map((e) => e.textContent));
     if (items.length !== 1 || !items[0].includes('City Power')) throw new Error('Match offers ' + items.join(' | '));
@@ -656,21 +655,62 @@ export const financesBillsSmokes = [
     await page.click(row + ' button:text-is("Skip")');
     await page.waitForSelector('#undoNote:has-text("skipped this time")', { timeout: 5000 });
     await page.waitForSelector(row, { state: 'detached', timeout: 5000 });
+    if ((await ledger()).length !== 2) throw new Error('a skip changed the transactions');
     await page.click(undo);
     await page.waitForSelector(row, { timeout: 5000 });
   } },
-  { name: 'The phone, view only: a bill not seen yet has no Mark paid, Match or Skip', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...finances, readOnly: true, paid: [...(finances.paid || []),
-    { payment: 'electric', due: '2026-09-18', date: '2026-09-17', amount: 140, planned: 140, transaction: 'x1' }] } }, run: async (page) => {
-    await page.waitForSelector('.fx-missing li:has-text("Electric")', { timeout: 5000 });
-    if (await page.$('.fx-missingdo')) throw new Error('a phone that may only look can change it');
+  // Taps one after another, faster than the homelab keeps them: every one counts. Add all, and its Undo, are one change.
+  { name: 'The phone, Finances: Recurring, taps in a row all count, and Add all', screen: 'finances', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
+    await page.waitForSelector('.fx-recurring li:has-text("HOA")', { timeout: 5000 });
+    const first = await page.evaluate(() => { const c = [...document.querySelectorAll('#finRoot .fx-board > *')]; return c[0]?.classList.contains('fx-recurring'); });
+    if (!first) throw new Error('not the first card on the phone');
+    for (const b of await page.$$('.fx-reclist button.small')) { const r = await b.boundingBox(); if (r.height < 44 || r.width < 44) throw new Error(`a button ${r.width}×${r.height}`); }
+    if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/recurring-phone-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
+    const n = await page.$$eval('.fx-reclist > li', (l) => l.length), had = await page.evaluate(() => window.__MOCK.ledger.transactions.length);
+    await page.evaluate(() => { for (const b of [...document.querySelectorAll('.fx-recadd')].slice(0, 2)) b.click(); });
+    await page.waitForFunction((k) => window.__MOCK.ledger.transactions.length === k, had + 2, { timeout: 5000 });
+    if (n > 2) await page.waitForFunction((k) => document.querySelectorAll('.fx-reclist > li').length === k, n - 2, { timeout: 5000 });
+    // Again on Transactions, where one is added on the go: it lists the same, and nothing twice.
+    const pays = await page.evaluate(() => window.__MOCK.ledger.transactions.filter((t) => t.payment).map((t) => t.payment + t.date));
+    if (new Set(pays).size !== pays.length) throw new Error('one was added twice: ' + pays);
   } },
-  { name: 'Finances: a bill paid before but not seen yet is said on the Dashboard', screen: 'finances', mock: { finances: { ...finances, paid: [...(finances.paid || []),
-    { payment: 'electric', due: '2026-09-18', date: '2026-09-17', amount: 140, planned: 140, transaction: 'x1' },
-    { payment: 'hoa', due: '2026-09-28', date: '2026-09-28', amount: 310, planned: 310, transaction: 'x2' }] } }, run: async (page) => {
-    await page.waitForSelector('.fx-missing li:has-text("Electric"):has-text("Due Sun, Oct 18, 12 days ago")', { timeout: 5000 });
-    if ((await page.$$('.fx-missing li')).length !== 1) throw new Error('more than Electric is said: ' + await page.textContent('.fx-missing'));
-    await page.click('.fx-missing button:text-is("Transactions")');
-    await page.waitForSelector('.fx-transactions', { timeout: 5000 });
+  { name: 'Finances: Recurring, Add all adds each once and its Undo takes back only those', screen: 'finances', run: async (page) => {
+    await page.waitForSelector('.fx-recurring button:text-matches("^Add all")', { timeout: 5000 });
+    if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/recurring-mac-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
+    const had = await page.evaluate(() => window.__MOCK.ledger.transactions.map((t) => t.id)), n = await page.$$eval('.fx-reclist > li', (l) => l.length);
+    await page.click('.fx-recurring button:text-matches("^Add all")');
+    await page.waitForSelector(`#undoNote:has-text("${n} added")`, { timeout: 5000 });
+    await page.waitForSelector('.fx-recurring', { state: 'detached', timeout: 5000 });
+    if (await page.evaluate(() => window.__MOCK.ledger.transactions.length) !== had.length + n) throw new Error('not each once');
+    await page.click('#undoNote button:text-is("Undo")');
+    await page.waitForFunction((k) => window.__MOCK.ledger.transactions.length === k, had.length, { timeout: 5000 });
+    if (JSON.stringify(await page.evaluate(() => window.__MOCK.ledger.transactions.map((t) => t.id))) !== JSON.stringify(had)) throw new Error('Undo took another');
+    await page.waitForSelector('.fx-recurring', { timeout: 5000 });
+  } },
+  // Its name opens the form filled in, the cursor on the amount: a bill that came to something else is one number.
+  { name: 'Finances: Recurring, one that came to another amount', screen: 'finances', run: async (page) => {
+    await page.click('.fx-recurring li:has-text("Electric") .fx-recface', { timeout: 5000 });
+    await page.waitForSelector('#finSheet form', { timeout: 5000 });
+    await page.waitForFunction(() => document.activeElement?.closest('.moneyfield') && document.activeElement.value === '140', null, { timeout: 5000 });
+    await page.keyboard.type('151.20');
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const t = await page.evaluate(() => window.__MOCK.ledger.transactions.filter((x) => x.payment === 'electric'));
+    if (t.length !== 1 || t[0].amount !== -151.2 || t[0].date !== '2026-10-18') throw new Error(JSON.stringify(t));
+    await page.waitForSelector('.fx-recurring li:has-text("Electric")', { state: 'detached', timeout: 5000 });
+    // The next new one starts empty.
+    await page.keyboard.press('n');
+    await page.waitForSelector('#finSheet form', { timeout: 5000 });
+    if (await page.inputValue('#finSheet .moneyfield input')) throw new Error('the next new one is filled in too');
+  } },
+  { name: 'Finances: Recurring, one that isn’t kept comes back', screen: 'finances', mock: { ledgerConflict: true }, run: async (page) => {
+    await page.click('.fx-recurring li:has-text("Electric") button:text-is("Add")', { timeout: 5000 });
+    await page.waitForSelector('text=/changed on another device/', { timeout: 5000 });
+    await page.waitForSelector('.fx-recurring li:has-text("Electric") button:text-is("Add")', { timeout: 5000 });
+  } },
+  { name: 'The phone, view only: Recurring has nothing to press', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...finances, readOnly: true } }, run: async (page) => {
+    await page.waitForSelector('.fx-recurring li:has-text("Electric")', { timeout: 5000 });
+    if (await page.$('.fx-recurring button')) throw new Error('a phone that may only look can change it');
   } },
   // A subscription charged the same new price twice in a row: the Dashboard asks to update the plan; Keep is remembered on
   // this device, Update keeps the new amount. Charged a new price once, it asks nothing.

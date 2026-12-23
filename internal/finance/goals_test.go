@@ -2,6 +2,7 @@ package finance
 
 import (
 	"math"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -32,8 +33,9 @@ func TestCleanGoals(t *testing.T) {
 	}
 	p := household()
 	p.Goals = []Goal{{Name: " Emergency fund ", Target: 10000.004, Shares: []GoalShare{{Account: "sav", Percent: 60}, {Account: "chk", Percent: 10}}}, {Name: "Car", Target: 5000, Shares: []GoalShare{{Account: "sav", Percent: 40}}}}
+	// The car payment is "car" already, and its transactions name it: the goal takes another ID.
 	got, err := Clean(p)
-	if err != nil || got.Goals[0].ID != "emergency-fund" || got.Goals[0].Name != "Emergency fund" || got.Goals[0].Target != 10000 || got.Goals[1].ID != "car" {
+	if err != nil || got.Goals[0].ID != "emergency-fund" || got.Goals[0].Name != "Emergency fund" || got.Goals[0].Target != 10000 || got.Goals[1].ID != "car-2" || !slices.ContainsFunc(got.Payments, func(x Payment) bool { return x.ID == "car" && x.Name == "Car payment" }) {
 		t.Fatalf("cleaned %+v %v", got.Goals, err)
 	}
 }

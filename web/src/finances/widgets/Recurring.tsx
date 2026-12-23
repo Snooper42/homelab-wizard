@@ -1,0 +1,102 @@
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { MenuButton } from '../../parts/MenuButton';
+import { Amount } from '../ui/Amount';
+import { Widget } from '../ui/Widget';
+import { PayMark } from '../Mark';
+import { showUndo } from '../../status/UndoNote';
+import { startWith } from '../forms/shared';
+import { dayLong, dayShort, daysBetween, type Lookup, money } from '../money';
+import { maybePaid, recurringDue, skipKey, transactionOf, type Waiting } from '../recurring';
+
+export interface RecurringProps {
+  v: finance.View;
+  L: Lookup;
+  /** The ledger and the plan, and keeping them (Add, Match, Skip); none on a phone allowed only to look. */
+  ledger?: finance.Ledger | null;
+  saveLedger?: (l: finance.Ledger) => Promise<boolean>;
+  keep?: (plan: finance.Plan) => Promise<boolean>;
+  /** Opens a new transaction's form, filled in with the one tapped. */
+  edit?: () => void;
+}
+
+/** How many show before Show all. */
+const few = 5;
+
+/** What comes round by itself, on its day: added to Transactions with one tap, or skipped. Nothing to show, no card. */
+export function RecurringWidget({ v, L, ledger, saveLedger, keep, edit }: RecurringProps) {
+  // Both as now: for the next of several taps, and for an Undo pressed after they changed.
+  const now = useRef({ ledger, plan: v.plan });
+  now.current = { ledger, plan: v.plan };
+  // Tapped, on their way: gone from the list at once, back if they weren't kept. One is saved after another, each on what
+  // the last left, so taps in a row all count.
+  const [gone, setGone] = useState<Set<string>>(new Set());
+  const line = useRef<Promise<unknown>>(Promise.resolve());
+  const [all, setAll] = useState(false);
+  const due = recurringDue(v, ledger).filter((w) => L.payment[w.payment]);
+  useEffect(() => {
+    const still = new Set(due.map(skipKey));
+    setGone((g) => { const left = [...g].filter((k) => still.has(k)); return left.length === g.size ? g : new Set(left); });
+  }, [v]);
+  const list = due.filter((w) => !gone.has(skipKey(w)));
+  if (!list.length) return null;
+  const hide = (ws: Waiting[], on: boolean) => setGone((g) => { const next = new Set(g); for (const w of ws) if (on) next.add(skipKey(w)); else next.delete(skipKey(w)); return next; });
+  /** Does one change once those before it are kept and shown, and offers its Undo. */
+  const run = (ws: Waiting[], words: string, go: () => Promise<boolean>, undo: () => Promise<unknown>) => {
+    hide(ws, true);
+    const next = line.current.then(async () => {
+      const was = now.current;
+      const ok = await go().catch(() => false);
+      if (!ok) { hide(ws, false); return; }
+      showUndo(words, () => { line.current = line.current.then(() => undo()).then(() => hide(ws, false), () => hide(ws, false)); });
+      // Drawn with what was kept before the next is built on it.
+      for (let i = 0; i < 40 && now.current.ledger === was.ledger && now.current.plan === was.plan; i++) await new Promise((r) => setTimeout(r, 25));
+    });
+    line.current = next;
+  };
+  const add = (ws: Waiting[]) => {
+    let had = new Set<string>();
+    const name = L.payment[ws[0].payment].name;
+    run(ws, ws.length === 1 ? `${name} added` : `${ws.length} added`, () => {
+      const l = now.current.ledger!;
+      had = new Set(l.transactions.map((t) => t.id));
+      return saveLedger!({ ...l, transactions: [...l.transactions, ...ws.map((w) => transactionOf(v, l, w))] });
+    }, () => {
+      const l = now.current.ledger!, mine = new Set(ws.map(skipKey));
+      return saveLedger!({ ...l, transactions: l.transactions.filter((t) => had.has(t.id) || !mine.has(skipKey({ payment: t.payment || '', due: t.date }))) });
+    });
+  };
+  const match = (w: Waiting, id: string) => {
+    const link = (payment: string | undefined) => { const l = now.current.ledger!; return saveLedger!({ ...l, transactions: l.transactions.map((t) => (t.id === id ? { ...t, payment } : t)) }); };
+    run([w], `${L.payment[w.payment].name} matched`, () => link(w.payment), () => link(undefined));
+  };
+  const skip = (w: Waiting) => run([w], `${L.payment[w.payment].name} skipped this time`,
+    () => keep!({ ...now.current.plan, skipped: [...(now.current.plan.skipped || []), skipKey(w)] }),
+    () => { const p = now.current.plan; return keep!({ ...p, skipped: (p.skipped || []).filter((k) => k !== skipKey(w)) }); });
+  const dayOf = (d: string) => { const n = daysBetween(d, v.today); return n === 0 ? 'Today' : n === 1 ? 'Yesterday' : dayLong(d); };
+  const canAdd = !!saveLedger && !!ledger;
+  const shown = all || list.length <= few + 1 ? list : list.slice(0, few);
+  return (
+    <Widget title="Recurring" span="all" kind="fx-recurring"
+      actions={canAdd && list.length > 1 && <button type="button" class="small" title="Adds each to Transactions, on its day" onClick={() => add(list)}>Add all {list.length}</button>}>
+      <ul class="fx-reclist">
+        {shown.map((w) => {
+          const x = L.payment[w.payment], t = transactionOf(v, ledger, w);
+          const could = canAdd ? maybePaid(v, ledger, w) : [];
+          const face = <>
+            <PayMark x={x} />
+            <span class="fx-recname"><strong>{x.name}</strong>
+              <span class="muted"><Amount value={t.amount} sign={t.amount > 0} tone={t.amount > 0 ? 'in' : ''} form="full" /> · {dayOf(w.due)}</span></span>
+          </>;
+          return <li key={skipKey(w)}>
+            {canAdd && edit ? <button type="button" class="fx-recface" title="Change it first" onClick={() => { startWith(t); edit(); }}>{face}<span class="sr">, change it first</span></button> : <span class="fx-recface">{face}</span>}
+            {!!could.length && <MenuButton cls="small" label="Match" menuLabel={`What was ${x.name}`} title="It's one of your transactions"
+              items={could.map((q) => ({ label: `${q.payee || q.category || 'A transaction'} · ${dayShort(q.date)} · ${money(Math.abs(q.amount))}`, onClick: () => match(w, q.id) }))} />}
+            {keep && <button type="button" class="small" aria-label={`Skip ${x.name}`} title="Not this time" onClick={() => skip(w)}>Skip</button>}
+            {canAdd && <button type="button" class="small fx-recadd" aria-label={`Add ${x.name}`} title="Adds it to Transactions, on its day" onClick={() => add([w])}>Add</button>}
+          </li>;
+        })}
+      </ul>
+      {shown.length < list.length && <button type="button" class="small fx-recmore" onClick={() => setAll(true)}>Show all {list.length}</button>}
+    </Widget>
+  );
+}

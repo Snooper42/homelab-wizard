@@ -517,7 +517,22 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
         M.ledgerConflict = false;
         return later(null).then(() => { throw new Error('Finances were changed on another device after this was read. The latest is shown now: check your change and save it again'); });
       }
-      const transactions = l.transactions.map((t, i) => ({ ...t, id: t.id || `n${i + 1}` })).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+      // A new one's ID is its own (the engine's ledgerID), never one another has.
+      const ids = new Set(l.transactions.map((t) => t.id));
+      const newID = (i) => { let n = i + 1; while (ids.has('n' + n)) n++; ids.add('n' + n); return 'n' + n; };
+      const transactions = l.transactions.map((t, i) => ({ ...t, id: t.id || newID(i) })).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+      // What it says was paid (matchLedger's own rules are internal/finance's tests'): each link kept now pays its nearest day.
+      if (M.finances?.dues) {
+        const was = M.ledger?.transactions || [], linked = (list) => new Map(list.filter((t) => t.payment).map((t) => [t.id, t]));
+        const before = linked(was), after = linked(transactions), days = (a, b) => Math.abs(new Date(a) - new Date(b)) / 864e5;
+        const paid = (M.finances.paid || []).filter((p) => !before.has(p.transaction) || after.get(p.transaction)?.payment === p.payment);
+        for (const t of after.values()) {
+          if (before.get(t.id)?.payment === t.payment || paid.some((p) => p.transaction === t.id)) continue;
+          const due = (M.finances.dues[t.payment] || []).filter((d) => days(d, t.date) <= 16 && !paid.some((p) => p.payment === t.payment && p.due === d)).sort((a, b) => days(a, t.date) - days(b, t.date))[0];
+          if (due) paid.push({ payment: t.payment, due, date: t.date, amount: Math.abs(t.amount), planned: Math.abs(t.amount), transaction: t.id });
+        }
+        M.finances = { ...M.finances, paid };
+      }
       (M.ledgerSaved ??= []).push(l); M.ledger = { rev: 'r' + (M.ledgerSaved.length + 1), transactions }; return later(M.ledger); },
     Storage: () => later(M.storage || { when: new Date(Date.now() - 5 * 3600e3).toISOString(), photos: [{ name: 'Anna Smith', email: 'anna@example.com', bytes: 412e9 }, { name: 'Ben Smith', email: 'ben@example.com', bytes: 168e9 }], apps: [{ app: 'paperless', bytes: 18.4e9 }, { app: 'navidrome', bytes: 2.1e9 }, { app: 'vaultwarden', bytes: 41e6 }], volumes: [{ app: 'immich-pgdata', bytes: 3.2e9 }, { app: 'immich-model-cache', bytes: 1.1e9 }, { app: 'moneymatter-db', bytes: 212e6 }] }),
     SettingTests: () => later(['ADGUARD_PASSWORD', 'ADGUARD_USER', 'BACKUP_DESTINATION', 'CLOUDFLARE_API_TOKEN', 'DUPLICATI_PASSWORD', 'HEARTBEAT_URL', 'MEDIA_ROOT', 'NPM_API_EMAIL', 'NPM_API_PASSWORD', 'NTFY_PHONE_PASSWORD', 'NTFY_PUBLISH_TOKEN', 'NTFY_READ_TOKEN', 'TUNNEL_TOKEN']),

@@ -338,7 +338,7 @@ button.kindrow:focus-visible { outline:2px solid var(--accent); outline-offset:-
 .fx-widget.spanall { grid-column:1 / -1; }
 .fx-board.fx-dash { grid-template-columns:repeat(3, minmax(0, 1fr)); grid-auto-flow:row dense; align-items:start; }
 .fx-board.fx-dash > .fx-widget { grid-column:auto; }
-.fx-board.fx-dash > :is(.fx-review, .fx-since, .fx-missing, .fx-prices, .fx-averages, .fx-past, .fx-planned) { grid-column:1 / -1; }
+.fx-board.fx-dash > :is(.fx-review, .fx-since, .fx-recurring, .fx-prices, .fx-averages, .fx-past, .fx-planned) { grid-column:1 / -1; }
 .fx-board.fx-dash > .fx-lead { grid-column:span 2; }
 .fx-board.fx-dash > .fx-latest { grid-row:span 2; align-self:stretch; }
 .fx-board.fx-dash > .fx-budgets { grid-column:span 2; }

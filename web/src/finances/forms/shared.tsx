@@ -1,6 +1,6 @@
 // What Finances' forms share: the props each is given, the fields and buttons they're made of, and saving.
 import { isSum, workOut } from '../../parts/sum';
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { allBrands, brandName, brandsFor, Mark, ownLogo } from '../Mark';
 import { currencySign, parseAmount } from '../money';
 
@@ -78,6 +78,11 @@ let firstDay = '';
 export const startOn = (day: string) => { firstDay = day; };
 export const takeDay = () => { const d = firstDay; firstDay = ''; return d; };
 
+/** What the next new transaction starts filled in with (a recurring one, its amount to change first), taken once by its form. */
+let firstDraft: finance.Transaction | undefined;
+export const startWith = (t: finance.Transaction) => { firstDraft = t; };
+export const takeDraft = () => { const t = firstDraft; firstDraft = undefined; return t; };
+
 /** What an amount field holds; a sum typed in it (12.50+30) is worked out, to the cent. */
 export const typedAmount = (s: string): number => (isSum(s) ? Math.round(workOut(s) * 100) / 100 : parseAmount(s));
 export const num = (s: string) => { const n = typedAmount(s); return isNaN(n) ? 0 : n; };
@@ -88,7 +93,8 @@ export const money2 = (n?: number) => (n ? cents(n) : '');
 export const input = (set: (s: string) => void) => (e: Event) => set((e.target as HTMLInputElement).value);
 
 const everies: [string, string][] = [['month', 'Monthly'], ['2 weeks', 'Every 2 weeks'], ['week', 'Weekly'], ['twice a month', 'Twice a month'], ['3 months', 'Every 3 months'], ['year', 'Yearly'], ['once', 'Once']];
-export const categories: [string, string][] = [['home', 'Home'], ['utilities', 'Utilities'], ['car', 'Car'], ['subscriptions', 'Subscriptions'], ['loans', 'Loans'], ['cards', 'Cards'], ['spending', 'Spending'], ['savings', 'Saving'], ['other', 'Other']];
+export { kindNames as categories } from '../model';
+import { kindNames as categories } from '../model';
 /** The name an account takes from its bank when none is typed: "Fidelity brokerage". */
 export const named = (kind: string, b: string) => ({ checking: `${b} Checking`, savings: `${b} Savings`, investment: `${b} brokerage`, retirement: `${b} retirement`, loan: `${b} loan` }[kind] || b);
 /** Worth what is typed in, and nothing is paid out of them or into them. */
@@ -243,8 +249,10 @@ export function Field({ label, children, wide }: { label: string; children: any;
   return <label class={'field' + (wide ? ' wide' : '')}>{label}{children}</label>;
 }
 
-export function MoneyField({ label, value, set, hint, sign }: { label: string; value: string; set: (s: string) => void; hint?: string; sign?: string }) {
-  return <Field label={label}><span class="moneyfield"><span aria-hidden="true">{sign || currencySign()}</span><input inputmode="decimal" value={value} placeholder={hint || '0.00'} onInput={input(set)} /></span></Field>;
+export function MoneyField({ label, value, set, hint, sign, focus }: { label: string; value: string; set: (s: string) => void; hint?: string; sign?: string; /** The field to change first: focused, all of it selected. */ focus?: boolean }) {
+  const box = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (focus) { box.current?.focus(); box.current?.select(); } }, []);
+  return <Field label={label}><span class="moneyfield"><span aria-hidden="true">{sign || currencySign()}</span><input ref={box} inputmode="decimal" value={value} placeholder={hint || '0.00'} onInput={input(set)} /></span></Field>;
 }
 
 export function AccountSelect({ label, value, set, accounts, none }: { label: string; value: string; set: (s: string) => void; accounts: finance.Account[]; none?: string }) {

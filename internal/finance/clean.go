@@ -16,7 +16,7 @@ var notID = regexp.MustCompile(`[^a-z0-9]+`)
 // wrong: a name left empty, an unknown kind or schedule, an account that
 // does not exist.
 func Clean(p Plan) (Plan, error) {
-	c := &cleaner{p: &p, used: map[string]bool{}}
+	c := &cleaner{p: &p, used: map[string]bool{}, taken: idsOf(p)}
 	// The order matters: accounts get their IDs before anything points at
 	// them, and people theirs before payments name who is paid.
 	for _, step := range []func() error{
@@ -41,11 +41,35 @@ func Clean(p Plan) (Plan, error) {
 	return p, nil
 }
 
-// cleaner is one Clean: the plan being cleaned, the IDs given so far, and
-// the accounts by ID once they are settled.
+// idsOf is every ID the plan has already. The ledger, the skipped days and
+// the goals name things by them, so a new account called as a payment is
+// never takes the payment's.
+func idsOf(p Plan) map[string]bool {
+	out := map[string]bool{}
+	for _, a := range p.Accounts {
+		out[a.ID] = true
+	}
+	for _, x := range p.Collection {
+		out[x.ID] = true
+	}
+	for _, g := range p.Goals {
+		out[g.ID] = true
+	}
+	for _, e := range p.People {
+		out[e.ID] = true
+	}
+	for _, x := range p.Payments {
+		out[x.ID] = true
+	}
+	return out
+}
+
+// cleaner is one Clean: the plan being cleaned, the IDs given so far, those
+// it came with, and the accounts by ID once they are settled.
 type cleaner struct {
 	p        *Plan
 	used     map[string]bool
+	taken    map[string]bool
 	accounts map[string]Account
 }
 
@@ -60,7 +84,7 @@ func (c *cleaner) id(have, name, prefix string) string {
 		base = prefix
 	}
 	out := base
-	for i := 2; c.used[out]; i++ {
+	for i := 2; c.used[out] || c.taken[out]; i++ {
 		out = fmt.Sprintf("%s-%d", base, i)
 	}
 	c.used[out] = true

@@ -1,3 +1,4 @@
+import { RecurringWidget } from './widgets/Recurring';
 import { Crumbs } from '../parts/Crumbs';
 import { Fragment } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
@@ -432,6 +433,7 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
       {/* Opened from another page (a report's row, a Dashboard card): the way back to it. */}
       {back && <Crumbs trail={[{ label: back.label, go: back.go }]} here="Transactions" />}
       <div class="fx-board">
+        <RecurringWidget v={v} L={L} ledger={ledger} saveLedger={saveLedger} keep={keep} edit={edit && (() => edit('transaction'))} />
         {summary && <ThisMonthWidget v={v} ledger={ledger} />}
         {saveLedger && <ReviewWidget v={v} L={L} ledger={ledger} save={saveLedger} keep={keep} open={edit && ((id) => edit('transaction', id))} />}
         {saveLedger && <ToCheckBar v={v} L={L} ledger={ledger} save={saveLedger} />}

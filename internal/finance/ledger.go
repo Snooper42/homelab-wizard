@@ -6,6 +6,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -126,7 +127,17 @@ func ParseLedger(data []byte) (Ledger, error) {
 // and whole, as Save does the plan: one read before another device saved
 // is refused with ErrChanged, and the ledger saved comes back with its new
 // Rev.
+//
+// A transaction kept already may pay a payment the plan has no more: it is
+// linked again, or to nothing (mendLinks), never a reason to refuse the rest.
 func SaveLedger(path string, l Ledger, p Plan) (Ledger, error) {
+	if kept, err := LoadLedger(path); err == nil {
+		had := map[string]string{}
+		for _, t := range kept.Transactions {
+			had[t.ID] = t.Payment
+		}
+		l = mendLinks(l, p, func(t Transaction) bool { return t.ID != "" && had[t.ID] == t.Payment })
+	}
 	l, err := CleanLedger(l, p)
 	if err != nil {
 		return l, err
@@ -147,6 +158,48 @@ func SaveLedger(path string, l Ledger, p Plan) (Ledger, error) {
 	// remove one leaves it for the next save.
 	_ = pruneReceipts(receiptsBeside(path), l, time.Now())
 	return l, nil
+}
+
+// mendLinks is the ledger with each link to a payment the plan has no more
+// put right: to the payment of the transaction's own name (the one of its
+// amount, of several), as a payment once lost its ID to an account named
+// the same; else to none, for one kept says the ledger had already. Any
+// other stays as it is, for CleanLedger to refuse.
+func mendLinks(l Ledger, p Plan, kept func(Transaction) bool) Ledger {
+	have := map[string]bool{}
+	for _, x := range p.WithCards() {
+		have[x.ID] = true
+	}
+	var out []Transaction
+	for i, t := range l.Transactions {
+		if t.Payment == "" || have[t.Payment] {
+			continue
+		}
+		if out == nil {
+			out = slices.Clone(l.Transactions)
+		}
+		var named, same []string
+		for _, x := range p.Payments {
+			if strings.EqualFold(strings.TrimSpace(x.Name), strings.TrimSpace(t.Payee)) {
+				named = append(named, x.ID)
+				if math.Abs(cents(x.Amount)-math.Abs(cents(t.Amount))) < 0.005 {
+					same = append(same, x.ID)
+				}
+			}
+		}
+		if len(named) != 1 {
+			named = same
+		}
+		if len(named) == 1 {
+			out[i].Payment = named[0]
+		} else if kept(t) {
+			out[i].Payment = ""
+		}
+	}
+	if out != nil {
+		l.Transactions = out
+	}
+	return l
 }
 
 // CleanLedger checks each transaction against the plan and tidies it: a

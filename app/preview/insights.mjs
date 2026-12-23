@@ -6,10 +6,35 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const out = await build({ stdin: { contents: `export { insights, largeCharges } from './web/src/finances/insights'; export { moveRows, moveAccounts, moveIn, accountNamed } from './web/src/finances/moveIn'; export { ruleFor, ruled, withRules, allRules } from './web/src/finances/importData'; export { changes, stretchBefore, worthOver, ranges } from './web/src/finances/reportData'; export { assetMix, kindOfHolding } from './web/src/finances/assetMix';`, resolveDir: root, loader: 'ts' }, bundle: true, format: 'esm', write: false, logLevel: 'warning', platform: 'neutral', mainFields: ['module', 'main'] });
+const out = await build({ stdin: { contents: `export { insights, largeCharges } from './web/src/finances/insights'; export { moveRows, moveAccounts, moveIn, accountNamed } from './web/src/finances/moveIn'; export { ruleFor, ruled, withRules, allRules } from './web/src/finances/importData'; export { changes, stretchBefore, worthOver, ranges } from './web/src/finances/reportData'; export { assetMix, kindOfHolding } from './web/src/finances/assetMix'; export { recurringDue, transactionOf, maybePaid, skipKey } from './web/src/finances/recurring';`, resolveDir: root, loader: 'ts' }, bundle: true, format: 'esm', write: false, logLevel: 'warning', platform: 'neutral', mainFields: ['module', 'main'] });
 const m = await import('data:text/javascript;base64,' + Buffer.from(out.outputFiles[0].text).toString('base64'));
 let failed = 0;
 const same = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) { console.error(`insights: ${what}: ${JSON.stringify(got)}, not ${JSON.stringify(want)}`); failed++; } };
+
+// What comes round by itself: each day nothing has paid, for two weeks, from the day itself.
+{
+  const pay = (id, more = {}) => ({ id, name: id, amount: 50, kind: 'subscriptions', schedule: { every: 'month', start: '2026-01-01' }, ...more });
+  const view = (more = {}) => ({ today: '2026-10-30', checking: 'chk', paid: [], plan: { accounts: [{ id: 'chk', kind: 'checking' }, { id: 'bank', kind: 'card', simplefin: 'x' }, { id: 'sav', kind: 'savings' }], skipped: ['payment:skipped:2026-10-20'], payments: [
+    pay('today'), pay('late'), pay('old'), pay('ahead'), pay('skipped'), pay('done'), pay('card', { card: 'visa' }), pay('nothing', { amount: 0 }), pay('new', { schedule: { every: 'month', start: '2026-10-25' } }),
+    pay('food', { kind: 'spending' }), pay('weekly', { from: 'chk', to: 'sav', kind: 'savings' }), pay('rent in', { payer: 'Sam', to: 'sav' }), pay('bank new', { from: 'bank' }), pay('bank had', { from: 'bank' }), pay('bank fresh', { from: 'bank' })] },
+    dues: { today: ['2026-09-30', '2026-10-30'], late: ['2026-10-16'], old: ['2026-10-15'], ahead: ['2026-10-31'], skipped: ['2026-10-20'], done: ['2026-10-21'], card: ['2026-10-21'], nothing: ['2026-10-21'], new: ['2026-10-20', '2026-10-25'],
+      food: ['2026-10-24'], weekly: ['2026-10-19', '2026-10-26'], 'rent in': ['2026-10-29'], 'bank new': ['2026-10-20'], 'bank had': ['2026-10-20'], 'bank fresh': ['2026-10-28'] }, ...more });
+  const paid = ['done:2026-10-21', 'bank had:2026-09-20', 'bank fresh:2026-09-28'].map((k) => ({ payment: k.split(':')[0], due: k.split(':')[1] }));
+  const ledger = { transactions: [{ id: '1', date: '2026-10-01', account: 'chk', amount: -9, payee: 'late', category: 'Fun', payment: 'late' }] };
+  const said = (v, l) => m.recurringDue(v, l).map((w) => `${w.payment} ${w.due.slice(5)}`);
+  same('what came round', said(view({ paid }), ledger), ['late 10-16', 'weekly 10-19', 'bank had 10-20', 'new 10-25', 'weekly 10-26', 'rent in 10-29', 'today 10-30']);
+  same('an allowance once paid by one transaction', said(view({ paid: [...paid, { payment: 'food', due: '2026-10-17' }] }), ledger).includes('food 10-24'), true);
+  same('an account whose bank file comes in', said(view({ paid }), { transactions: [{ id: '2', date: '2026-10-12', account: 'chk', amount: -9, bank: 'f' }] }).filter((x) => !x.startsWith('rent')), ['bank had 10-20']);
+  same('no transactions kept: nothing asked', said(view(), { transactions: [] }), []);
+  const v = view({ paid });
+  same('a transfer, no category', m.transactionOf(v, ledger, { payment: 'weekly', due: '2026-10-26' }), { id: '', date: '2026-10-26', account: 'chk', amount: -50, payee: 'weekly', payment: 'weekly', to: 'sav' });
+  same('money in, where it goes', m.transactionOf(v, ledger, { payment: 'rent in', due: '2026-10-29' }), { id: '', date: '2026-10-29', account: 'sav', amount: 50, payee: 'rent in', payment: 'rent in' });
+  same('its last category', m.transactionOf(v, ledger, { payment: 'late', due: '2026-10-16' }).category, 'Fun');
+  same('its kind, with none before', m.transactionOf(v, ledger, { payment: 'today', due: '2026-10-30' }).category, 'Subscriptions');
+  const near = (more) => ({ id: 'n', date: '2026-10-15', account: 'chk', amount: -49, payee: 'X', ...more });
+  const may = (...ts) => m.maybePaid(v, { transactions: ts.map((t, i) => ({ ...near(t), id: String(i) })) }, { payment: 'late', due: '2026-10-16' }).map((t) => t.id);
+  same('what may be it', may({}, { amount: -80 }, { amount: 50 }, { payment: 'today' }, { notPlanned: true }, { to: 'sav' }, { date: '2026-09-20' }, { amount: -50 }), ['7', '0']);
+}
 
 // The stretch a report is set against, and what changed between the two.
 {

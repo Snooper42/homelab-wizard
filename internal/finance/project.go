@@ -51,6 +51,7 @@ func Project(p Plan, today time.Time, periods int) View {
 // typed in, up to today, moves that balance. One on or before that day is
 // in the balance already; one dated ahead counts once its day comes.
 func ProjectWith(p Plan, l Ledger, today time.Time, periods int) View {
+	l = mendLinks(l, p, func(Transaction) bool { return true })
 	loc := today.Location()
 	today = time.Date(today.Year(), today.Month(), today.Day(), 0, 0, 0, 0, loc)
 	pr := &projection{
