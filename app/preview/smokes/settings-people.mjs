@@ -479,7 +479,7 @@ export const settingsPeopleSmokes = [
     await page.selectOption('#phonesCard select[aria-label="What Kitchen iPad may do"]', 'change');
     await page.waitForFunction(() => document.querySelector('#phonesCard select[aria-label="What Kitchen iPad may do"]').value === 'change');
     await page.click('#phonesCard li:has-text("Kitchen iPad") button:has-text("Remove")');
-    await page.waitForSelector('#phonesCard .row:has-text("1 paired")');
+    await page.waitForSelector('#phonesCard .row:has-text("Paired"):has(> .muted:text-is("1"))');
     if (await page.isVisible('#phonesCard li:has-text("Kitchen iPad")')) throw new Error('the removed phone is still listed');
   } },
   // Usability task 6 (items 6 to 10): a phone and a wall screen pair as two choices, each with its own QR code
