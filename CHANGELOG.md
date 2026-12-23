@@ -86,6 +86,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **To chase, on Finances' Dashboard:** money you're waiting to have back, and free trials about to charge you, with a reminder for each (ISSUE-0243).
 - **Library: Tonight.** Say how long you have and what you're in the mood for, and get three films or shows nobody at home has watched. Show others gives three more.
 - **Library: a show's page is its seasons,** folded, each episode by number and name, the missing ones in their places. No more file names or "211 bytes".
+- **Clean albums become explicit ones:** Library › Music lists the albums that are the clean version, and *Swap* replaces them from Soulseek once every song matches. The clean songs go to the Trash, with *Undo*.
 - **Finances on a phone scrolls far less:** the Dashboard, Net worth and Reports are in parts, one at a time. Point at or touch part of a chart and it lights up with its row, the rest faded.
 - **Finances: Safe to spend.** One line at the top says what you can spend today, after bills, savings, your cushion and what's on your cards, and what that is a day until payday. Tap it to see how it adds up.
 - **Finances: check an account against your bank.** Type the balance your bank shows, and if it's off the app says why (a charge in twice, swapped digits, one still on its way, one on the wrong account) with a button that puts it right. On a phone, Update balances is half as long.

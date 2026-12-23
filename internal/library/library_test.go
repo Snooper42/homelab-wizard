@@ -162,3 +162,34 @@ func TestReadSaysWhetherComicsHasAKey(t *testing.T) {
 		}
 	}
 }
+
+// Clean albums are offered only with slskd set up: its key and a Soulseek
+// sign-in, neither the example's own, and neither ever in Library's data.
+func TestReadSaysWhetherSoulseekIsSetUp(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	for _, c := range []struct {
+		env  string
+		want bool
+	}{
+		{"SLSKD_API_KEY=slskd-real-key-31\nSOULSEEK_USER=soul-user-31\n", true},
+		{"SLSKD_API_KEY=slskd-real-key-31\nSOULSEEK_USER=__REPLACE_ME__\n", false},
+		{"SLSKD_API_KEY=slskd-real-key-31\n", false}, {"", false},
+	} {
+		root := t.TempDir()
+		if err := os.WriteFile(filepath.Join(root, ".env"), []byte(c.env), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		got, err := Read(t.Context(), root)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, l := range got.Libraries {
+			if l.Soulseek != (c.want && l.Kind == "music") {
+				t.Errorf("%q: %s says %v", c.env, l.Kind, l.Soulseek)
+			}
+		}
+		if raw, _ := json.Marshal(got); strings.Contains(string(raw), "real-key-31") || strings.Contains(string(raw), "soul-user-31") {
+			t.Error("the Soulseek sign-in is in Library's data")
+		}
+	}
+}

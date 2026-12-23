@@ -156,6 +156,10 @@ func (r *Record) Note(kind string, run Run) {
 					r.Activity[i].Undo = ""
 				}
 			}
+			// The clean albums are back: what the swap left as still clean isn't so any more, so Music asks for a new look.
+			if strings.HasPrefix(id, "music-explicit-") {
+				delete(r.Last["music"], "explicit")
+			}
 		}
 	}
 	if text, sub := Describe(kind, run); text != "" {
@@ -226,6 +230,11 @@ func Describe(kind string, run Run) (text, sub string) {
 		return "Lyrics added", plural(num(res["added"]), "song") + " · " + plural(num(res["upgraded"]), "plain one") + " now time-synced"
 	case "music genres":
 		return "Genres folded into yours", plural(num(res["applied"]), "song")
+	case "music explicit":
+		if num(res["swapped"]) == 0 {
+			return "", ""
+		}
+		return "Clean albums swapped", plural(num(res["swapped"]), "album") + " explicit now"
 	case "books review":
 		// It changes nothing (the review page is what to look at), but Books says it was done.
 		if n := num(res["changes"]); n > 0 {

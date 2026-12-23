@@ -1504,6 +1504,7 @@ declare namespace library {
     damaged?: string[];
     going?: library.TidyGoing[];
     notSetUp?: boolean;
+    soulseek?: boolean;
     hidden?: boolean;
     inUse?: string;
   }
