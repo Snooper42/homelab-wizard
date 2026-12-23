@@ -1460,8 +1460,8 @@ declare namespace library {
     loose?: number;
     shrinking?: library.TidyShrinking | null;
     comicVineKey?: boolean;
-    soulseek?: boolean;
     notSetUp?: boolean;
+    soulseek?: boolean;
     hidden?: boolean;
     inUse?: string;
   }

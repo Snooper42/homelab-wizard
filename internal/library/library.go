@@ -101,12 +101,12 @@ type TidyLibrary struct {
 	// ComicVineKey: comics only, whether Settings has a Comic Vine key
 	// (COMICVINE_API_KEY), never the key; without one, Check asks for it.
 	ComicVineKey bool `json:"comicVineKey,omitempty"`
-	// Soulseek: music only, whether slskd is set up (its key and a Soulseek
-	// sign-in in Settings), so clean albums can be swapped for explicit ones.
-	Soulseek bool `json:"soulseek,omitempty"`
 	// NotSetUp: never had a folder or a run, and its drive is there (a
 	// library that is away is never this; see notSetUp).
 	NotSetUp bool `json:"notSetUp,omitempty"`
+	// Soulseek: music only, whether slskd is set up (its key and a Soulseek
+	// sign-in in Settings), so clean albums can be swapped for explicit ones.
+	Soulseek bool `json:"soulseek,omitempty"`
 	// Hidden: left out of Library (TIDY_HIDDEN).
 	Hidden bool `json:"hidden,omitempty"`
 	// InUse says what it has under way, so it can't be hidden; "" when
