@@ -374,7 +374,7 @@ html.companion .finform input[type=date]::-webkit-date-and-time-value { text-ali
   html.companion #finRoot table.fx-foretable tr { display:table-row; border:0; }
   html.companion #finRoot table.fx-foretable tr > * { display:table-cell; min-width:0; padding:9px 4px; }
   html.companion #finRoot table.fx-foretable tr > :first-child { padding-left:0; }
-  html.companion #finRoot table.fx-foretable tbody tr + tr > *, html.companion #finRoot table.fx-foretable tbody + tbody tr:first-child > * { border-top:1px solid var(--line); }
+  html.companion #finRoot table.fx-foretable tbody tr + tr > *, html.companion #finRoot table.fx-foretable tbody + tbody tr:first-child > * { border-top:1px solid var(--line) !important; /* over a phone's list, whose cells have none */ }
   #finRoot .fx-foretable button { min-height:26px; }
 }
 .fx-payviews { margin-bottom:0; }
@@ -385,3 +385,10 @@ html.companion .finform input[type=date]::-webkit-date-and-time-value { text-ali
   .fx-paycheck .fx-acctrow { display:flex; overflow-x:auto; scroll-snap-type:x proximity; margin-inline:-18px; padding:2px 18px 4px; scrollbar-width:none; }
   .fx-paycheck .fx-acctrow > li { flex:0 0 138px; scroll-snap-align:center; }
 }
+/* Update balances: why one is off, under it. */
+.balwhy { grid-column:2 / -1; list-style:none; margin:0; padding:2px 12px; border-radius:10px; background:var(--fin-band); }
+.balancelist .balwhy li { display:flex; align-items:center; gap:10px; min-height:40px; padding:6px 0; font-size:13px; }
+.balancelist .balwhy li + li { border-top:1px solid var(--line); }
+.balwhy .grow { flex:1; min-width:0; }
+.balwhy .fx-amount { font-weight:600; }
+.balwhy button { flex:none; }

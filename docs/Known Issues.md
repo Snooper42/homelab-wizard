@@ -154,6 +154,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0234 | In a browser, pop-ups ran past the window and Esc did nothing on an iPad | Low | MERGED |
 | ISSUE-0235 | Finances' forms were wide and long | Low | MERGED |
 | ISSUE-0236 | Paychecks didn't say what each account comes to | Low | MERGED |
+| ISSUE-0237 | A balance that is off didn't say why | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -488,6 +489,20 @@ To check, on the Mac and then on the iPhone:
 5. On the iPhone, tap a paycheck's heading: that paycheck opens, with where it goes.
 
 Receipt: `ISSUE-0236: starts with my balance: yes/no, by month: yes/no, try a change and clear: yes/no, paycheck opens on the iPhone: yes/no`
+
+## ISSUE-0237: A balance that is off didn't say why
+
+**Update balance** (an account's page, Accounts, and **Update balances**) now says why a balance differs from what was expected. It reads only Transactions and the plan: one in twice, two digits swapped, money in typed as money out, one still on its way, one on another account, a planned payment not out yet or early. Each has one button that puts it right with **Save**; pressed again, it doesn't. With nothing that explains it, **Add** keeps the difference as a transaction of its own. Nothing changes before Save.
+
+To check, on the Mac or the phone:
+
+1. Finances › Transactions, add one of $5.00 at a shop to checking, dated today, twice.
+2. Accounts › checking › **Update balance**. Type what the bank shows.
+3. If it is off by one of them, the pop-up says that one is in twice. **Remove one**, then **Save**: one is left in Transactions, and the balance is the bank's.
+
+A balance typed in today counts today's transactions as in it already, so step 3 needs a balance last typed in before today.
+
+Receipt: `ISSUE-0237: said why: yes/no, one left after Save: yes/no, balance is the bank's: yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

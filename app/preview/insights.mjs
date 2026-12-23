@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const out = await build({ stdin: { contents: `export { insights, largeCharges } from './web/src/finances/insights'; export { moveRows, moveAccounts, moveIn, accountNamed } from './web/src/finances/moveIn'; export { ruleFor, ruled, withRules, allRules } from './web/src/finances/importData'; export { changes, stretchBefore, worthOver, ranges } from './web/src/finances/reportData'; export { assetMix, kindOfHolding } from './web/src/finances/assetMix'; export { recurringDue, transactionOf, maybePaid, skipKey } from './web/src/finances/recurring';`, resolveDir: root, loader: 'ts' }, bundle: true, format: 'esm', write: false, logLevel: 'warning', platform: 'neutral', mainFields: ['module', 'main'] });
+const out = await build({ stdin: { contents: `export { insights, largeCharges } from './web/src/finances/insights'; export { whyOff, slips, offBy } from './web/src/finances/check'; export { moveRows, moveAccounts, moveIn, accountNamed } from './web/src/finances/moveIn'; export { ruleFor, ruled, withRules, allRules } from './web/src/finances/importData'; export { changes, stretchBefore, worthOver, ranges } from './web/src/finances/reportData'; export { assetMix, kindOfHolding } from './web/src/finances/assetMix'; export { recurringDue, transactionOf, maybePaid, skipKey } from './web/src/finances/recurring';`, resolveDir: root, loader: 'ts' }, bundle: true, format: 'esm', write: false, logLevel: 'warning', platform: 'neutral', mainFields: ['module', 'main'] });
 const m = await import('data:text/javascript;base64,' + Buffer.from(out.outputFiles[0].text).toString('base64'));
 let failed = 0;
 const same = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) { console.error(`insights: ${what}: ${JSON.stringify(got)}, not ${JSON.stringify(want)}`); failed++; } };
@@ -34,6 +34,34 @@ const same = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(w
   const near = (more) => ({ id: 'n', date: '2026-10-15', account: 'chk', amount: -49, payee: 'X', ...more });
   const may = (...ts) => m.maybePaid(v, { transactions: ts.map((t, i) => ({ ...near(t), id: String(i) })) }, { payment: 'late', due: '2026-10-16' }).map((t) => t.id);
   same('what may be it', may({}, { amount: -80 }, { amount: 50 }, { payment: 'today' }, { notPlanned: true }, { to: 'sav' }, { date: '2026-09-20' }, { amount: -50 }), ['7', '0']);
+}
+
+// An account that is off from its bank: each reason alone, what a click does about it, and none made up.
+{
+  const chk = { id: 'chk', name: 'Checking', kind: 'checking', updated: '2026-10-20' }, visa = { id: 'visa', name: 'Visa', kind: 'card', updated: '2026-10-20' };
+  const plan = { accounts: [chk, visa], payments: [{ id: 'gym', name: 'Gym', amount: 30, kind: 'subscriptions', schedule: { every: 'month', start: '2026-01-02' } }, { id: 'rent', name: 'Rent', amount: 900, kind: 'bills', schedule: { every: 'month', start: '2026-01-25' } }] };
+  const known = { today: '2026-10-30', checking: 'chk', dues: { gym: ['2026-11-02'], rent: ['2026-10-25'] }, since: [{ key: 'payment:rent:2026-10-25', date: '2026-10-25', payment: 'rent', amount: 900 }] };
+  const tx = (id, date, amount, payee, more = {}) => ({ id, date, account: 'chk', amount, payee, ...more });
+  const list = [tx('a', '2026-10-21', -45.2, 'Kroger'), tx('b', '2026-10-28', -12, 'Cafe'), tx('c', '2026-10-29', -12, 'cafe'), tx('d', '2026-10-27', -60, 'Shell'), tx('e', '2026-10-23', -77, 'Books', { account: 'visa' }), tx('f', '2026-10-19', -33, 'Early bird'), tx('g', '2026-10-22', -18, 'Bank row', { bank: 'x' })];
+  const why = (diff, a = chk, k = known, l = list) => m.whyOff(a, diff, plan, { transactions: l }, k);
+  const one = (diff, ...more) => why(diff, ...more).map((w) => w.key.split(':')[0] + (w.fix ? ': ' + w.fix : ''));
+  same('nothing off, nothing said', why(0), []);
+  same('in twice', one(12), ['twice: Remove one']);
+  same('one of the two goes', why(12)[0].ledger(list).filter((t) => t.payee.toLowerCase() === 'cafe').length, 1);
+  same('digits swapped', [one(2.7), why(2.7).map((w) => w.amount)], [['slip: Fix it'], [-42.5]]);
+  same('digits put right', why(2.7)[0].ledger(list)[0].amount, -42.5);
+  same('the wrong way round', [one(120), why(120)[0].ledger(list)[3].amount], [['turned: Turn it around'], 60]);
+  same('assumed out, not yet', [one(900), why(900)[0].plan(plan).waiting], [['waits: Not yet'], ['payment:rent:2026-10-25']]);
+  same('still on its way', [one(60), why(60)[0].coming], [['way: On its way'], -60]);
+  same('two on their way', [one(72), why(72)[0].coming], [['way: On their way'], -72]);
+  same('never got there', one(45.2), ['gone: Remove it']);
+  same('on another account', [one(-77), why(-77)[0].ledger(list)[4].account], [['moved: Move it here'], 'chk']);
+  same('came early', [one(-30), why(-30)[0].ledger(list).at(-1).payment, why(-30)[0].ledger(list).at(-1).date], [['early: Add it'], 'gym', '2026-10-30']);
+  same('before the last balance', one(-33), ['before']);
+  same('one from the bank is never doubted', one(18), []);
+  same('nothing made up', one(3.33), []);
+  same('a card owing more is a minus', m.offBy(visa, 110, 100), -10);
+  same('slips', m.slips(45.2).includes(54.2) && m.slips(45.2).includes(452) && m.slips(45.2).includes(4.52) && !m.slips(45.2).includes(45.2), true);
 }
 
 // The stretch a report is set against, and what changed between the two.
