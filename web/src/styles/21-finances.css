@@ -27,7 +27,7 @@
 .fx-watchadd { display:flex; flex-wrap:wrap; align-items:flex-end; gap:8px 10px; margin:10px 0; padding:10px 12px; border-radius:12px; background:var(--fin-accent-soft); }
 .fx-watchadd .fx-rows { flex-basis:100%; }
 .fx-watch .fx-change { font-size:12px; white-space:nowrap; margin:0 6px; }
-.fx-arrange { position:sticky; top:0; z-index:6; box-sizing:border-box; padding:7px 8px 7px 14px; border:1px solid var(--line-strong); border-radius:14px; background:var(--panel); box-shadow:0 4px 16px rgba(0, 0, 0, .1); display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px 10px; margin:0 0 10px; }
+.fx-arrange { position:sticky; top:0; z-index:6; box-sizing:border-box; padding:7px 8px 7px 14px; border:1px solid var(--line-strong); border-radius:14px; background:var(--panel); box-shadow:0 4px 16px var(--shade-12); display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px 10px; margin:0 0 10px; }
 .fx-arrangehint { flex:1 1 280px; font-size:13px; color:var(--muted); }
 /* Arranged (Arrange.tsx): each card put in its place by the page, so one held can follow the pointer. */
 #finRoot .fx-board.arranged { display:block; position:relative; }
@@ -43,7 +43,7 @@
 .fx-board.editing > .fx-slot:focus-within { z-index:3; }
 .fx-board.editing > .fx-slot:is(.lifted, .sizing) { z-index:4; }
 .fx-board.editing > .fx-slot.lifted { cursor:grabbing; }
-.fx-board.editing > .fx-slot:is(.lifted, .sizing) > .card { box-shadow:0 14px 40px rgba(0, 0, 0, .28); outline:2px solid var(--fin-accent); }
+.fx-board.editing > .fx-slot:is(.lifted, .sizing) > .card { box-shadow:0 14px 40px var(--shade-25); outline:2px solid var(--fin-accent); }
 .fx-board.held .fx-slotmenu { visibility:hidden; }
 .fx-slotmenu { position:absolute; top:10px; right:14px; z-index:2; cursor:default; }
 .fx-slotmenu .iconbtn { width:36px; height:28px; border-color:var(--line-strong); background:var(--panel); color:var(--text); font-size:11px; letter-spacing:1px; }
