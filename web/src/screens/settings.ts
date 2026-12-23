@@ -326,7 +326,8 @@ function placeSearch() {
   // The web page's sidebar is its own (an iPad, a browser): the search at the top of the list, as it was.
   const search = $('settingsSearch'), side = $('settingsSide'), row = onPhone() ? side : $('sideSearch');
   if (!$('settings').classList.contains('active') && !onSetup()) return;
-  const inList = getComputedStyle(side).display !== 'none';
+  // Customize sidebar hides the list only while it's edited: the search stays with it, not over the page's first card.
+  const inList = document.documentElement.classList.contains('side-editing') || getComputedStyle(side).display !== 'none';
   if (inList && search.parentElement !== row) row.insertBefore(search, row.firstChild);
   else if (!inList && search.parentElement === row) $('settingsTools').insertBefore(search, $('saveSettings'));
 }

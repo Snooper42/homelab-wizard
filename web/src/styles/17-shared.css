@@ -1,4 +1,4 @@
-#undoNote { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); z-index:40; max-width:calc(100vw - 32px); }
+#undoNote { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); z-index:40; max-width:calc(100vw / var(--zoom, 1) - 32px); }
 .undonote { display:flex; align-items:center; gap:12px; padding:8px 8px 8px 16px; border-radius:12px; background:var(--panel); box-shadow:0 0 0 1px var(--line), 0 10px 30px var(--shade-18); font-size:14px; }
 .undowords { min-width:0; overflow-wrap:anywhere; }
 .undonote .undobtn { border:0; background:none; padding:4px 8px; border-radius:6px; font:inherit; font-weight:600; color:var(--link); }
@@ -6,7 +6,7 @@
 .undonote .iconbtn { width:26px; height:26px; font-size:16px; }
 html.palette-open #palette::before { content:""; position:fixed; inset:0; z-index:44; background:var(--shade-12); }
 @media (prefers-color-scheme: dark) { html.palette-open #palette::before { background:var(--shade-3); } }
-.palette { position:fixed; z-index:45; top:max(12vh, 48px); left:50%; transform:translateX(-50%); width:min(600px, calc(100vw - 32px)); display:flex; flex-direction:column; max-height:min(480px, 76vh); background:var(--panel); border-radius:14px; box-shadow:0 0 0 1px var(--line), 0 18px 50px var(--shade-25); overflow:hidden; font-size:14px; }
+.palette { position:fixed; z-index:45; top:max(calc(12vh / var(--zoom, 1)), 48px); left:50%; transform:translateX(-50%); width:min(600px, calc(100vw / var(--zoom, 1) - 32px)); display:flex; flex-direction:column; max-height:min(480px, calc(76vh / var(--zoom, 1))); background:var(--panel); border-radius:14px; box-shadow:0 0 0 1px var(--line), 0 18px 50px var(--shade-25); overflow:hidden; font-size:14px; }
 .palette .palfield { width:100%; box-sizing:border-box; padding:14px 16px; border:0; border-bottom:1px solid var(--line); border-radius:0; background:none; color:var(--text); font:inherit; font-size:17px; outline:none; }
 .palette .pallist { list-style:none; margin:0; padding:6px; overflow-y:auto; }
 .palette .pallist:empty { display:none; }

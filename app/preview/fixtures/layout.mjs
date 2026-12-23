@@ -7,6 +7,7 @@ import { tidy, absMatched, absTidy, gamesBiosTidy, gamesFiled, gamesToFile, game
 import { findApp, installSheet, newStack, pick, settingsPage, stackPage, toStacks, toStatusPart, webSettingsPage } from './steps.mjs';
 import { finAdd, finTab } from './steps-finances.mjs';
 import { tidyTab } from './steps-library.mjs';
+import { best, bestMock, bestNoKey, bestQuiet } from './library-best.mjs';
 import { mirrorMock, noHomelab } from './mirror.mjs';
 // Update apps' layout plan: Immich with a known newer release (on its v3 line), Tailscale whose version isn't labelled
 // (folded, no row), the rest up to date or not told, one held.
@@ -147,7 +148,13 @@ async function assertCleanLayout(page, opts = {}) {
 }
 
 const layoutScreens = [
-  ['Home, a bubble open', 'status', async (page) => { await page.hover('.ovrow[data-key="network"]', { timeout: 5000, position: { x: 90, y: 20 } }); await page.waitForSelector('.tip:not([hidden])', { timeout: 3000 }); }],
+  ['Home, a bubble open', 'status', async (page) => {
+    // Scrolled to first, in a short window: a scroll under the resting mouse sends the bubble away, as it should.
+    await page.locator('.ovrow[data-key="network"]').scrollIntoViewIfNeeded({ timeout: 5000 });
+    await page.waitForTimeout(150);
+    await page.hover('.ovrow[data-key="network"]', { timeout: 5000, position: { x: 90, y: 20 } });
+    await page.waitForSelector('.tip:not([hidden])', { timeout: 3000 });
+  }],
   // The sidebar dragged to its widest (the owner, Dec 18): each page reflows in what is left, nothing clipped.
   ...[['Home', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusApps', { timeout: 8000 }); }],
     ['Install slskd', 'status', async (page) => { await pick(page, 'slskd'); await page.click('#inputs button.info', { timeout: 5000 }); await page.waitForSelector('#inputs .walk', { timeout: 5000 }); }],
@@ -312,6 +319,10 @@ const layoutScreens = [
   ['Library › Inbox', 'tidy', async (page) => { await tidyTab(page, 'Inbox'); }],
   ['Library › Movies, Tdarr not answering', 'tidy', async (page) => { await tidyTab(page, 'Movies'); await page.waitForSelector('#tidy .tidyshrink .warn', { timeout: 5000 }); }, { mock: { tidy: tidyAway } }],
   ...['Music', 'Movies', 'TV', 'Books', 'Audiobooks', 'Comics', 'Games', 'Podcasts'].map((t) => [`Library › ${t}`, 'tidy', async (page) => { await tidyTab(page, t); }]),
+  ...[['on its way', best], ['nothing missing', bestQuiet], ['off', { ...best, on: false }], ['no TorBox key', bestNoKey]].map(([w, b]) => [`Library › Movies, Best versions, ${w}`, 'tidy',
+    async (page) => { await tidyTab(page, 'Movies'); await page.click('#tidyBest button', { timeout: 5000 }); await page.waitForSelector('#bestSheet:not([hidden])', { timeout: 5000 });
+      for (const id of ['#bestLooking', '#bestDone']) if (await page.locator(id + ' [aria-expanded="false"]').count()) await page.click(id + ' button'); }, { mock: bestMock(b) }]),
+  ['Library › TV, Best versions’ line', 'tidy', async (page) => { await tidyTab(page, 'TV'); await page.waitForSelector('#tidyBest', { timeout: 5000 }); }, { mock: bestMock(best) }],
   ['Library › Books, a book to send', 'tidy', async (page) => { await tidyTab(page, 'Books'); await page.locator('#tidySendBook input[type=file]').setInputFiles({ name: 'The Left Hand of Darkness - Ursula K. Le Guin.epub', mimeType: 'application/epub+zip', buffer: Buffer.alloc(3 << 20, 'b') }); await page.waitForSelector('#tidySendBook select', { timeout: 5000 }); }],
   // A library hidden: Show under the shelf; and Games with its drive away (Drive not plugged in, never Not set up).
   // Folded, as a first visit draws them: Needs you, Today, Undo and Recently done on the front page; To do on Music.
@@ -507,7 +518,9 @@ const layoutScreens = [
   ['Store › Open WebUI, installed', 'status', async (page) => { await findApp(page, 'Open WebUI'); await installSheet(page, 'open-webui'); await page.waitForSelector('#storeNotes .storeworks', { timeout: 5000 }); await page.click('#installBtn:not([disabled])', { timeout: 5000 }); await page.waitForSelector('#installClose', { timeout: 8000 }); },
     { mock: { status: { ...status, apps: status.apps.filter((a) => a.id !== 'open-webui') }, guides: { 'open-webui': storeGuide } } }],
 ];
-const layoutSmokes = layoutScreens.flatMap(([label, screen, go, extra]) => [[1280, 800], [1024, 720]].map(([w, h]) => ({
+// The system's screens in the app's smallest window too (app/window.go's minWidth and minHeight).
+const smallest = (screen) => (['tidy', 'finances'].includes(screen) ? [] : [[860, 560]]);
+const layoutSmokes = layoutScreens.flatMap(([label, screen, go, extra]) => [[1280, 800], [1024, 720], ...smallest(screen)].map(([w, h]) => ({
   name: `Layout: ${label} at ${w}×${h}`, screen, ...(extra || {}), run: async (page) => {
     await page.setViewportSize({ width: w, height: h });
     await go(page);

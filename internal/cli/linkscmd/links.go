@@ -8,11 +8,13 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/decypharrconf"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
+	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/links"
 	"github.com/Snooper42/homelab-wizard/internal/notify"
 	"github.com/Snooper42/homelab-wizard/internal/wiring"
@@ -39,6 +41,9 @@ func (h *Cmd) Links(ctx context.Context, args []string) error {
 	}
 	if len(args) > 0 && args[0] == "file" {
 		return h.file(ctx, args[1:])
+	}
+	if len(args) > 0 && args[0] == "best" {
+		return h.best(ctx, args[1:])
 	}
 	fs := cli.NewFlags("links")
 	asJSON := fs.Bool("json", false, "")
@@ -154,6 +159,60 @@ func (h *Cmd) library(ctx context.Context) ([]links.LinkFile, error) {
 	return links.ParseLibrary(out), nil
 }
 
+// folder is a grab's links by their path, read as the library's are, in a
+// throwaway container with the downloads mounted read-only where Radarr
+// (or Sonarr) sees them.
+func (h *Cmd) folder(ctx context.Context, folder string) (map[string]string, error) {
+	client, err := h.Docker(ctx)
+	if err != nil {
+		return nil, err
+	}
+	containers, err := client.Containers(ctx)
+	if err != nil {
+		return nil, err
+	}
+	report := detect.Analyze(h.Catalog, containers)
+	var mounts []docker.Mount
+	for _, id := range []string{"radarr", "sonarr"} {
+		if st, m := report.State(id); st == detect.Running && m != nil {
+			mounts = append(mounts, m.Container.Mounts...)
+		}
+	}
+	for _, mt := range mounts {
+		if mt.Type != "bind" || !strings.HasPrefix(folder, mt.Target+"/") {
+			continue
+		}
+		out, err := client.Runner.Output(ctx, client.Bin, "run", "--rm", "--network", "none",
+			"--mount", "type=bind,src="+mt.Source+",dst="+mt.Target+",readonly", libraryImage, "sh", "-c", `[ -d "$1" ] || exit 0; `+links.ReadLibraryScript, "sh", folder)
+		if err != nil {
+			return nil, fmt.Errorf("couldn't read a download's link files: %w", err)
+		}
+		return links.ParseFolder(out, folder), nil
+	}
+	return nil, errors.New("Radarr and Sonarr don't see Decypharr's link folder")
+}
+
+// copyLink copies a link beside itself, inside Sonarr's container, never
+// over another file.
+func (h *Cmd) copyLink(ctx context.Context, from, to string) error {
+	client, err := h.Docker(ctx)
+	if err != nil {
+		return err
+	}
+	containers, err := client.Containers(ctx)
+	if err != nil {
+		return err
+	}
+	st, m := detect.Analyze(h.Catalog, containers).State("sonarr")
+	if st != detect.Running || m == nil {
+		return errors.New("Sonarr isn't running")
+	}
+	if _, err := client.Exec(ctx, m.Container.Name, "sh", "-c", `[ -e "$2" ] || cp -p "$1" "$2"`, "sh", from, to); err != nil {
+		return fmt.Errorf("couldn't name a link by its episode: %w", err)
+	}
+	return nil
+}
+
 func (h *Cmd) gather(ctx context.Context) (Data, error) {
 	a, ok, err := h.decypharr(ctx)
 	if err != nil || !ok {
@@ -205,7 +264,7 @@ func (h *Cmd) check(ctx context.Context, args []string) error {
 		return err
 	}
 	// --max raises how many one run fetches again; the guard holds whatever it is.
-	c := links.Checker{Library: library, TorBox: TorBoxAPI, TorBoxKey: env["TORBOX_API_KEY"], Max: *most, Refetch: w.RefetchLinks}
+	c := links.Checker{Library: library, TorBox: TorBoxAPI, TorBoxKey: env["TORBOX_API_KEY"], Max: *most, Refetch: w.RefetchLinks, Renew: wiring.LoadBest(wiring.BestPath(h.Root)).On}
 	r, err := c.Check(ctx, *apply)
 	if err != nil {
 		if *apply {
@@ -235,6 +294,7 @@ func (h *Cmd) check(ctx context.Context, args []string) error {
 	switch {
 	case r.Held != "":
 		h.Alert(ctx, cli.DigestTopic, notify.Message{Title: "Homelab: link check held back", Body: fmt.Sprintf("%d links look gone from TorBox; none fetched again (%s).", r.Broken, r.Held), Priority: 4, Tags: []string{"link"}})
+	case len(r.Gone) > 0: // links best renews them, a few an hour
 	case r.Broken > r.Refetched:
 		h.Alert(ctx, cli.DigestTopic, notify.Message{Title: "Homelab: links broken", Body: fmt.Sprintf("%d no longer in TorBox; %d being fetched again, the rest next week.", r.Broken, r.Refetched), Priority: 3, Tags: []string{"link"}})
 	}
@@ -260,6 +320,14 @@ func (h *Cmd) file(ctx context.Context, args []string) error {
 	home, _ := os.UserHomeDir()
 	w := wiring.New(h.Catalog, containers, h.EnvMap(), home)
 	w.Wait = 20 * time.Second
+	w.Links, w.CopyLink = h.folder, h.copyLink
+	b := wiring.LoadBest(wiring.BestPath(h.Root))
+	w.Swaps = b.Swaps
+	if !b.On { // turned off while Seerr couldn't be told
+		if err := h.steerSeerr(ctx, w, &b, false); err != nil {
+			h.UI.Warn("Seerr: %v", err)
+		}
+	}
 	path := wiring.FiledPath(h.Root)
 	f := wiring.LoadFiled(path)
 	r, err := w.FileLinks(ctx, &f, time.Now())

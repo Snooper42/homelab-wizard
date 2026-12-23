@@ -179,6 +179,11 @@ export const homeLooksSmokes = [
     // Open on one screen, it follows to the next, each with its own rows.
     await page.hover('#settingsNav .pagebtn');
     await page.click('.sideeditbtn');
+    // Settings' search stays with its list: it came over the page, on top of its first row.
+    await page.waitForSelector('#sideEdit .siderow');
+    await page.waitForTimeout(200);
+    if (await page.locator('#settingsTools > #settingsSearch').count()) throw new Error("Search settings came over the page's first card");
+    if (!(await page.locator('#sideSearch > #settingsSearch').count())) throw new Error('Search settings left the sidebar');
     await page.click('nav > button[data-screen="status"]');
     await page.waitForSelector('#sideEdit .siderow[data-key="overview"]', { timeout: 3000 });
     if (!(await page.isDisabled('.sidereset'))) throw new Error('Home was never changed, but Reset is offered');

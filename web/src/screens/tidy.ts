@@ -2,6 +2,7 @@
 // the running job's events (media:event) for the job panel.
 import { hiddenOf, jobTitle, tabNow } from '../tidy/words';
 import { mountTidy, mountTidyMenu, mountTidySheet } from '../tidy/Tidy';
+import { mountBestSheet } from '../tidy/BestSheet';
 import type { TidyConfirm, TidyJob, TidyTab } from '../tidy/types';
 import { store } from '../store';
 import { navigate } from '../app';
@@ -38,6 +39,26 @@ const appsFor = (kind: string) => (opensWith[kind] || []).flatMap((id) => {
   const url = a && (a.address ? 'https://' + a.address : a.url);
   return a && url ? [{ id, name: a.name, url }] : [];
 });
+// Best versions (homelab links best): read on this Mac, with Decypharr running.
+let best: wiring.BestData | null = null;
+let bestBusy = false, bestError = '', bestOpened = 0;
+function loadBest() {
+  if (remote()) return;
+  Promise.resolve(statusData.fresh(60_000)).then(() => {
+    if (!statusData.value?.apps?.some((a) => a.id === 'decypharr' && a.state === 'running')) { best = null; return draw(); }
+    return Promise.resolve(go().BestVersions()).then((d) => { if (!bestBusy) best = d; draw(); drawBest(); });
+  }).catch(() => { /* not read: its line stays away */ });
+}
+function drawBest() {
+  mountBestSheet($('bestSheetBox'), { data: best, busy: bestBusy, error: bestError, opened: bestOpened,
+    set: async (on) => {
+      bestBusy = true; bestError = ''; drawBest();
+      try { best = await go().SetBestVersions(on); } catch (e) { bestError = errorText(e); }
+      bestBusy = false; drawBest(); draw();
+    },
+    settings: () => { $('bestSheet').hidden = true; showSettings(['TORBOX_API_KEY']); },
+    close: () => { const s = $('bestSheet'); if (!s.hidden) s.hidden = true; } });
+}
 // A job this window didn't start (the agent's Collect, a terminal's run): followed every few seconds while it holds the lock.
 let running: library.TidyRunning | null = null;
 let following: number | undefined;
@@ -90,6 +111,7 @@ function draw() {
         draw();
         Promise.resolve(go().TidyStopElsewhere(lock.pid, lock.start)).catch((e) => { stoppingElsewhere = ''; showError(e); draw(); });
       },
+      best: best ? { data: best, open: () => { bestError = ''; bestOpened++; drawBest(); $('bestSheet').hidden = false; loadBest(); } } : undefined,
       ask: (c) => { confirm = c; drawSheet(); $('tidySheet').hidden = false; },
       openItem: (kind, it) => {
         opened = { kind, it, apps: appsFor(kind) };
@@ -183,6 +205,9 @@ function drawSheet() { mountTidySheet($('tidySheetBox'), confirm, () => { const 
 }); }
 
 tidyData.watch(draw);
+// Best versions is read again each time Library is.
+let bestAt = 0;
+tidyData.watch(() => { if (tidyData.at && tidyData.at !== bestAt) { bestAt = tidyData.at; loadBest(); } });
 // Back from installing a tool another way (Terminal, Calibre's installer): the checks are read again
 // as the window comes back, so the screen says it's found without a click.
 window.addEventListener('focus', () => {
@@ -245,3 +270,4 @@ async function run(kind: string, action: string, args: string[] = [], yes = fals
 }
 
 drawSheet();
+drawBest();

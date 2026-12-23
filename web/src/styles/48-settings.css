@@ -41,3 +41,29 @@ html .checklist > li.open > :is(.actions, .more) { align-self:start; }
 #pairBox #pairing > .pairing { margin:0; padding:0; border:0; }
 #pairBox .pairwifi + button { margin-top:10px; }
 html .checklist > li > .more { grid-column:-2 / -1; }
+/* Quiet hours on a narrow page (a phone, an iPad upright, a small window): its hours under its name, not past the edge. */
+@container (max-width: 560px) { html #settings .setbox > .setting:has(> .quietpick) { display:flex; } }
+/* On a phone: the search clear of the page picker under it, and every control inside its box. */
+@media (max-width: 700px) {
+  html.companion #settings > .savebar { top:calc(-1 * var(--main-top)); margin:calc(-1 * var(--main-top)) -14px 12px; padding:var(--main-top) 14px 10px; }
+  html.companion #settings .boxend { flex:0 1 auto; }
+  html.companion #genTimeZone { min-width:0; max-width:100%; }
+  html.companion #settings #phonesCard .alertlist > li > select { flex:1 1 40%; min-width:0; margin:0; }
+  /* Test alone after a folder: Choose… is the computer's. */
+  html.companion #settings #settingsForm:has(.group:not([hidden]) .setting:not([hidden]) .rowbtns > button) .setbox { --slot:84px; }
+  html.companion .appslisttools { flex-wrap:wrap; gap:10px 16px; }
+  html.companion .appslisttools .search.compact { flex-basis:100%; max-width:none; }
+  html.companion .appslistall { flex:1; justify-content:space-between; margin:0 14px; }
+}
+/* A name's ⓘ stays with its last word: it hangs in room kept for it, so it never goes on to a line by itself. */
+html #settings .setting .key:has(> .helptip:last-child) { padding-right:28px; }
+html #settings .setting .key > .helptip:last-child { margin-right:-21px; }
+/* A switch's name has the room no field takes. */
+html #settings #settingsForm .setbox > .setting.toggle .key { grid-column:1 / 3; }
+html #settings #settingsForm .setbox > .setting.toggle > input.switch { grid-column:3; }
+/* Every accent on one line in the smallest window. */
+#appearanceCard .swatches { gap:6px; flex-wrap:nowrap; }
+/* A device's pop-ups and Remove on one line, in the smallest window too: the pop-ups give way, not Remove. */
+html #settings #phonesCard .alertlist > li > select { flex:1 1 100px; min-width:0; max-width:max-content; }
+/* A device's pop-ups have their outline in dark too, as Settings' other ones: the Mac's shade is black, lost on the card. */
+html #settings #phonesCard select { border-color:var(--line-strong); }

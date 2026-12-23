@@ -5,6 +5,37 @@ import { host, status, update, upgrade, watchdog } from '../fixtures/home.mjs';
 import { homeCount, settingsPage, thisMachinePage } from '../fixtures/steps.mjs';
 
 export const settingsMachineSmokes = [
+  // In the app's smallest window (app/window.go): a device's Remove was alone on a line of its own at the left, the last
+  // accent dropped under the others, and a name's ⓘ went on to a line by itself.
+  { name: 'Settings in the smallest window: a device’s controls, the accents, and a name with its ⓘ each stay together', screen: 'settings', run: async (page) => {
+    await page.setViewportSize({ width: 860, height: 560 });
+    const mid = (sel) => page.$$eval(sel, (es) => es.map((e) => { const r = e.getBoundingClientRect(); return Math.round(r.top + r.height / 2); }));
+    const oneLine = (ys) => ys.length > 1 && Math.max(...ys) - Math.min(...ys) <= 3;
+    await settingsPage(page, 'Devices');
+    await page.waitForSelector('#phonesCard .alertlist > li select', { timeout: 5000 });
+    const row = await mid('#phonesCard .alertlist > li:first-child > :is(select, button)');
+    if (row.length !== 4 || !oneLine(row)) throw new Error('a device’s three pop-ups and Remove, at ' + row.join(', '));
+    // In dark a pop-up's outline was black on a near-black card, so it read as plain words.
+    const faint = await page.$$eval('#phonesCard select', (es) => es.filter((e) => e.offsetParent).filter((e) => {
+      const c = getComputedStyle(e); const rgb = (v) => (v.match(/[\d.]+/g) || []).map(Number);
+      const [b, g] = [rgb(c.borderTopColor), rgb(c.backgroundColor)]; const alpha = b[3] ?? 1;
+      return Math.max(...[0, 1, 2].map((i) => Math.abs(b[i] - g[i]) * alpha)) < 16;
+    }).map((e) => e.className || e.id));
+    if (faint.length) throw new Error('no outline to be seen: ' + faint.join(', '));
+    await settingsPage(page, 'Appearance');
+    await page.waitForSelector('#appearanceCard .swatches', { timeout: 5000 });
+    const dots = await page.$$eval('#appearanceCard .swatches', (gs) => gs.filter((g) => g.offsetParent).map((g) => [...g.children].map((e) => Math.round(e.getBoundingClientRect().top + e.getBoundingClientRect().height / 2))));
+    if (!dots.length || !dots.every(oneLine)) throw new Error('the accents: ' + JSON.stringify(dots));
+    for (const name of ['Library', 'Storage', 'Access', 'Other apps']) {
+      await settingsPage(page, name);
+      const alone = await page.$$eval('#settings .setting .key > .helptip:last-child', (tips) => tips.filter((t) => t.offsetParent && t.previousElementSibling).filter((t) => {
+        const words = document.createRange(); words.selectNodeContents(t.previousElementSibling);
+        const last = [...words.getClientRects()].filter((r) => r.width).pop(); const tip = t.getBoundingClientRect();
+        return !last || tip.top > last.bottom;
+      }).map((t) => t.previousElementSibling.textContent));
+      if (alone.length) throw new Error(`Settings › ${name}: the ⓘ alone under ` + alone.join(', '));
+    }
+  } },
   // Under 5%: the red as before, and no yellow banner beside it.
   // The owner, Dec 4: Settings said 53 GB free of 460 GB where macOS said 99.22 GB of 494.38 GB. Disks are counted as the
   // Finder counts them (1000 to a KB), and what macOS could purge besides is said on hover, not on the page.

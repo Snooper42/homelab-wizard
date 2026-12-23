@@ -80,6 +80,20 @@ type Wirer struct {
 	// the run forgets it.
 	JellyfinAdmin *JellyfinAdmin
 
+	// Links, when given, reads a grab's link folder, so a film is filed by
+	// its length (decypharr_film.go); without it Radarr scans the folder.
+	Links LinkFolder
+	// CopyLink copies a link beside itself under another name, for Sonarr
+	// to file; without it a link whose name has the wrong number stays.
+	CopyLink func(ctx context.Context, from, to string) error
+	// Swaps, when given, is what the releases homelab links best sent are
+	// for, by infohash (best.go).
+	Swaps map[string]Swap
+	// Gone is the library's links TorBox no longer has, at the last check
+	// (GoneAt), for homelab links best to renew.
+	Gone   []string
+	GoneAt time.Time
+
 	// Docker, when given, stops an app for a step that writes its files.
 	Docker *docker.Client
 
@@ -470,7 +484,7 @@ func (w *Wirer) call(ctx context.Context, id, key, method, path string, body, ou
 		return err
 	}
 	defer resp.Body.Close()
-	data, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	data, _ := io.ReadAll(io.LimitReader(resp.Body, 64<<20))
 	if resp.StatusCode/100 != 2 {
 		return &statusError{refusal(w.name(id), resp.Status, data), resp.StatusCode}
 	}
