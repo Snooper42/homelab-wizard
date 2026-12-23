@@ -98,6 +98,26 @@ export function byCategory(txs: finance.Transaction[], cats: finance.Category[],
     .filter((g) => g.amount >= 0.005).sort((a, b) => b.amount - a.amount);
 }
 
+export interface Pace { /** Spent by the end of each day this month, to today. */ now: number[]; /** Last month's, held level to this month's end where it is shorter. */ then: number[]; /** Last month's first and last day. */ before: string; beforeEnd: string }
+
+/** Spending added up day by day, this month's and last month's; null without spending in a last month the ledger holds whole. */
+export function spendingPace(txs: finance.Transaction[], cats: finance.Category[], today: string): Pace | null {
+  const income = incomeOf(cats), y = +today.slice(0, 4), m = +today.slice(5, 7);
+  const daysIn = (yy: number, mm: number) => new Date(Date.UTC(yy, mm, 0)).getUTCDate();
+  const py = m === 1 ? y - 1 : y, pm = m === 1 ? 12 : m - 1, prev = `${py}-${String(pm).padStart(2, '0')}`;
+  const first = txs.reduce((a, t) => (t.date < a ? t.date : a), today);
+  const days = Math.max(daysIn(y, m), daysIn(py, pm));
+  const run = (month: string, n: number) => {
+    const by = new Array<number>(n).fill(0);
+    for (const t of txs) if (t.date.startsWith(month) && +t.date.slice(8) <= n) by[+t.date.slice(8) - 1] += parts(t, income).reduce((a, p) => a + p.amount, 0);
+    let sum = 0;
+    return by.map((d) => Math.round((sum += d) * 100) / 100);
+  };
+  const then = run(prev, days);
+  if (first > prev + '-01' || then[days - 1] < 0.5) return null;
+  return { now: run(today.slice(0, 7), +today.slice(8, 10)), then, before: prev + '-01', beforeEnd: `${prev}-${daysIn(py, pm)}` };
+}
+
 export interface Month { month: string; label: string; in: number; out: number }
 
 /** Money in and out each month of a range, outside transfers. */

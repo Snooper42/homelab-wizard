@@ -1,5 +1,6 @@
 // Finances' smokes: Investments, the Watchlist and Ghostfolio.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
+import { assertCleanLayout } from '../fixtures/layout.mjs';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { runningToo, status } from '../fixtures/home.mjs';
@@ -15,7 +16,7 @@ export const financesInvestmentsSmokes = [
     for (const [sel, what] of [['.fx-invest', 'Investments'], ['.fx-goals', 'Goals'], ['.fx-fire', 'Financial independence'], ['.finpost', 'the accounts paycheck by paycheck']]) {
       if (await page.locator(`#finRoot ${sel}`).count()) throw new Error(`${what} still on Net worth`);
     }
-    for (const sel of ['.fx-moved', '.fx-heading', '.fx-loans']) if (!(await page.locator(`#finRoot ${sel}`).count())) throw new Error(`${sel} gone from Net worth`);
+    for (const sel of ['.fx-moved', '.fx-years', '.fx-loans']) if (!(await page.locator(`#finRoot ${sel}`).count())) throw new Error(`${sel} gone from Net worth`);
     await finTab(page, 'Investments', { timeout: 5000 });
     await page.locator('#finRoot .fx-invest').waitFor({ timeout: 5000 });
     if ((await finAt(page)) !== 'Investments') throw new Error(`the menu marks ${await finAt(page)}`);
@@ -179,36 +180,52 @@ export const financesInvestmentsSmokes = [
     if (phone) await page.setViewportSize({ width: 390, height: 844 });
     await finTab(page, 'Investments', { timeout: 5000 });
     await page.click('#finRoot .fx-trendhead [role=radio]:text-is("1M")', { timeout: 5000 });
-    const pick = '#finRoot .fx-trendhead select[aria-label="Compare with"]', says = '#finRoot .fx-beside';
-    const offered = await page.$$eval(pick + ' option', (o) => o.map((x) => x.textContent));
-    if (offered.join() !== 'Compare,S&P 500 (VOO),GLBX') throw new Error('offered: ' + offered);
-    if (await page.$(says + ', #finRoot .fx-line.beside')) throw new Error('compared before it was asked');
-    await page.selectOption(pick, 'VOO');
-    await page.waitForFunction((s) => document.querySelector(s)?.textContent === 'VOO +20.0% over the same days', says, { timeout: 3000 });
-    if (await page.$('#finRoot .fx-line.beside')) throw new Error('a line drawn with what was put in unknown');
+    const card = (sym) => `#finRoot .fx-comparecard[data-symbol="${sym}"]`, line = '#finRoot .fx-line.against';
+    if (phone) { if (await page.$('#finRoot .fx-comparecard')) throw new Error('the cards are out before a tap'); await page.click('#finRoot .fx-askcompare'); }
+    // Cards to tick took the place of the list: one kept in another currency is not offered.
+    if (await page.$('#finRoot .fx-trendhead select')) throw new Error('the list to compare with is still there');
+    const offered = await page.$$eval('#finRoot .fx-comparecard > span', (o) => o.map((x) => x.textContent));
+    if (!['S&P 500,US stocks,Overseas,Bonds,GLBX', 'S&P 500,GLBX'].includes(offered.join())) throw new Error('offered: ' + offered);
+    if (await page.$(line + ', #finRoot .fx-comparecard[aria-pressed="true"]')) throw new Error('compared before it was asked');
+    if (await page.textContent(card('VOO') + ' b') !== '+20.0%') throw new Error('VOO: ' + await page.textContent(card('VOO')));
+    await page.click(card('VOO'));
+    await page.waitForSelector('#finRoot .fx-noline', { timeout: 3000 });
+    if (await page.$(line)) throw new Error('a line drawn with what was put in unknown');
     await page.click('#finRoot .fx-pick[data-account="k401"]');
-    await page.waitForSelector('#finRoot .fx-line.beside', { timeout: 3000 });
+    await page.waitForSelector(line, { timeout: 3000, state: 'attached' });
+    if (await page.$('#finRoot .fx-noline')) throw new Error('a line, and it says there is none');
     // Worth the same on the first day, up 20%, and the 600 put in on the day it had risen already.
     const n = (s) => Number(s.replace(/[^0-9]/g, ''));
     const label = await page.getAttribute('#finRoot .fx-trend figure', 'aria-label'), end = Number(label.match(/to \$([\d,.]+) today/)[1].replace(/,/g, ''));
     const by = (await page.textContent('.fx-trendby')).split('since')[0], start = end - n(by) * (/−/.test(by) ? -1 : 1);
-    const [, same, apart, way] = (await page.textContent(says)).match(/In VOO (.*?) · You’re (.*?) (ahead|behind)$/) || [];
-    if (Math.abs(n(same) - (start * 1.2 + 600)) > 2 || Math.abs(n(apart) - Math.abs(end - n(same))) > 2 || way !== (end < n(same) ? 'behind' : 'ahead')) throw new Error(`${start} to ${end}: ${await page.textContent(says)}`);
+    const [, apart, way] = (await page.textContent(card('VOO') + ' small')).match(/^(.*?) (ahead|behind)$/) || [];
+    const same = start * 1.2 + 600;
+    if (Math.abs(n(apart) - Math.abs(end - same)) > 2 || way !== (end < same ? 'behind' : 'ahead')) throw new Error(`${start} to ${end}, ${same} in VOO: ${await page.textContent(card('VOO'))}`);
     const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     if (over > 0) throw new Error(`the page scrolls sideways by ${over}`);
-    await page.selectOption(pick, 'GLBX');
-    await page.waitForFunction((s) => /^No GLBX prices back to .* yet$/.test(document.querySelector(s)?.textContent), says, { timeout: 3000 });
-    if (await page.$('#finRoot .fx-line.beside')) throw new Error('a line drawn without its prices');
-    await page.selectOption(pick, '');
-    await page.waitForFunction((s) => !document.querySelector(s), says, { timeout: 3000 });
-    await page.selectOption(pick, 'VOO');
-    await page.waitForSelector('#finRoot .fx-line.beside', { timeout: 3000 });
+    // Two at once; one with no prices that far back says so, and draws nothing.
+    await page.click(card('GLBX'));
+    await page.waitForSelector(card('GLBX') + ':has-text("No price on")', { timeout: 3000 });
+    if (await page.locator(line).count() !== 1) throw new Error('a line drawn without its prices');
+    await assertCleanLayout(page);
+    await page.click(card('VOO'));
+    await page.waitForSelector(line, { state: 'detached', timeout: 3000 });
+    if (await page.getAttribute(card('GLBX'), 'aria-pressed') !== 'true') throw new Error('taking one off took both');
+  } })),
+  // Each holding's bar: right for a gain, left for a loss, the longest the most any did; none with amounts hidden.
+  ...[false, true].map((hideAmounts) => ({ name: `Finances: each holding has a gain bar${hideAmounts ? ', none with amounts hidden' : ''}`, screen: 'finances', mock: { finances: { ...finances, plan: { ...finances.plan, hideAmounts } } }, run: async (page) => {
+    await finTab(page, 'Investments', { timeout: 5000 });
+    await page.waitForSelector('#finRoot .fx-holdgain', { timeout: 5000, state: 'attached' });
+    const bars = await page.$$eval('#finRoot .fx-invest .fx-hold', (rows) => rows.map((r) => { const b = r.querySelector('.fx-gainbar'); return { said: r.querySelector('.fx-holdgain').textContent, down: b?.classList.contains('down'), wide: b && parseFloat(b.firstChild.style.width) }; }).filter((x) => x.said));
+    if (hideAmounts) { if (bars.some((b) => b.wide !== null)) throw new Error('A bar gives a hidden gain away'); return; }
+    if (!bars.length || bars.some((b) => b.down !== b.said.startsWith('−'))) throw new Error(JSON.stringify(bars));
+    if (Math.max(...bars.map((b) => b.wide)) > 50) throw new Error('A bar runs past its half');
   } })),
   // Nothing followed yet: the S&P 500 is offered, and picking it follows VOO.
   { name: 'Finances: Investments offers the S&P 500 to compare with', screen: 'finances', mock: { status: runningToo('ghostfolio'), quotes: { VOO: 556.25 } }, run: async (page) => {
     await finTab(page, 'Investments', { timeout: 5000 });
-    await page.selectOption('#finRoot select[aria-label="Compare with"]', { label: 'S&P 500 (VOO)' }, { timeout: 5000 });
-    await page.waitForSelector('#finRoot .fx-beside:has-text("No VOO prices back to")', { timeout: 3000 });
+    await page.click('#finRoot .fx-comparecard:has-text("S&P 500")', { timeout: 5000 });
+    await page.waitForSelector('#finRoot .fx-comparecard[aria-pressed="true"]:has-text("No price on")', { timeout: 3000 });
     const followed = await page.evaluate(() => window.__MOCK.followed);
     if (String(followed) !== 'VOO') throw new Error('followed: ' + followed);
   } },

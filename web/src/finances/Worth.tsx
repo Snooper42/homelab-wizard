@@ -255,7 +255,7 @@ function Moved({ v, start, without, row }: { v: finance.View; start: string; /**
   }).filter((g) => g.accounts.length).sort((a, b) => Math.abs(b.change) - Math.abs(a.change));
   const most = Math.max(...list.map((g) => Math.abs(g.change)), 1);
   return (
-    <Widget title={<>What moved it <span class="fx-sub">since {dayShort(start)}</span></>} span={2} kind="fx-moved">
+    <Widget title={<>What moved it <span class="fx-sub">since {dayShort(start)}</span></>} span="all" kind="fx-moved">
       <Rows kind="fx-rows">
         {list.flatMap((g) => {
           const on = open === g.key, debt = g.total < 0 || ['cards', 'loans'].includes(g.key), still = Math.abs(g.change) < 0.5;

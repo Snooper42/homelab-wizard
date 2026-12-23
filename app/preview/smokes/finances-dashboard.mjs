@@ -255,6 +255,21 @@ export const financesDashboardSmokes = [
     await page.waitForSelector('#finRoot .fx-board:not(.arranged) .fx-widget', { timeout: 3000 });
     if (await page.evaluate(() => localStorage.getItem('homelab.finances.layout'))) throw new Error('Reset kept the layout');
   } },
+  // Spending so far: this month's line over last month's, and how they stand on the same day; hidden, neither tells.
+  ...[['on the computer', {}], ['on a phone', { phone: ['companion', 'finances'] }], ['with amounts hidden', { hide: true }]].map(([where, { phone, hide }]) => ({ name: `Finances: spending so far against last month, ${where}`, screen: 'finances', ...(phone ? { phone } : {}),
+    mock: { ledger: ledgerMonths, ...(hide ? { finances: { ...finances, plan: { ...finances.plan, hideAmounts: true } } } : {}) }, run: async (page) => {
+    if (phone) { await page.setViewportSize({ width: 390, height: 844 }); await page.click('#finRoot .fx-parts button:text-is("Spending")', { timeout: 5000 }); }
+    const card = page.locator('#finRoot .fx-pace');
+    await card.waitFor({ timeout: 5000 });
+    const text = (await card.innerText()).replace(/\s+/g, ' ');
+    if (hide) {
+      if (/less|more|same|\$\d/.test(text) || await card.locator('.beside').count()) throw new Error(`Hidden, it says ${text}`);
+      return;
+    }
+    if (!/\$[\d,]+ (less|more) than by Sep 30/.test(text) || await card.locator('.fx-line.beside').count() !== 1) throw new Error(text);
+    if (await card.locator('.fx-line.ahead').count()) throw new Error('A line drawn past today');
+    await assertCleanLayout(page);
+  } })),
   // The owner, Dec 23: "being able to drag around each window. Easier and more natural feeling resizing."
   { name: 'Finances: arranging, a card is dragged from anywhere on it and a side pulled resizes it, the others making room as it goes', screen: 'finances', mock: { ledger: ledgerMonths }, run: async (page) => {
     const shot = async (name) => { if (process.env.SMOKE_SHOTS) { mkdirSync(process.env.SMOKE_SHOTS, { recursive: true }); await page.screenshot({ path: join(process.env.SMOKE_SHOTS, `${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}-${name}.png`) }); } };
@@ -735,8 +750,7 @@ export const financesDashboardSmokes = [
     const low = await page.$eval('.fx-lead', (e) => Math.round(e.getBoundingClientRect().bottom));
     if (worth.y < low || worth.y - low > 60) throw new Error(`lead ${JSON.stringify(lead)}, net worth ${JSON.stringify(worth)}`);
     await finTab(page, 'Net worth', { timeout: 5000 });
-    const own = await box('.fx-moved'), owe = await box('.fx-heading');
-    if (own.y !== owe.y || owe.x <= own.x) throw new Error(`own ${JSON.stringify(own)}, owe ${JSON.stringify(owe)}`);
+    if ((await row('.fx-moved')) < 0.99) throw new Error('What moved it leaves a hole beside it');
     await finTab(page, 'Reports');
     await page.waitForSelector('.fx-bytag', { timeout: 5000 });
     if ((await row('.fx-bytag')) < 0.99) throw new Error('By tag takes half its row');

@@ -126,6 +126,8 @@ export function InvestmentsWidget({ v, read, state = {}, keep, add, find, trades
   const gained = (l: Line) => (l.h && l.h.paid ? l.h.value / l.h.paid : 1);
   const sorted = [...lines].sort((a, b) => (order === 'name' ? (a.h?.symbol || '~').localeCompare(b.h?.symbol || '~') : order === 'gain' ? gained(b) - gained(a) : 0) || worth(b) - worth(a));
   const shown = all || sorted.length <= few + 1 ? sorted : sorted.slice(0, few);
+  // The most any of them made or lost: the longest bar.
+  const most = mostGained(v, lines);
   const total = on.reduce((t, a) => t + own(a), 0);
   const paid = lines.reduce((t, l) => t + inHome(l, l.h ? l.h.paid : l.cash!), 0);
   // What was paid is known only where the holdings are.
@@ -161,7 +163,7 @@ export function InvestmentsWidget({ v, read, state = {}, keep, add, find, trades
           <select class="fx-payorder" aria-label="Order" value={order} onChange={(e) => setOrder((e.target as HTMLSelectElement).value as typeof order)}><option value="worth">Largest first</option><option value="gain">Best gain first</option><option value="name">By name</option></select></div>
         <table class="fx-holdings">
           <thead><tr><th scope="col">Holding</th><th scope="col" class="n">Shares</th><th scope="col" class="n">Price</th><th scope="col" class="n">You paid</th><th scope="col" class="n">Worth now</th><th scope="col" class="n">Gain</th><th scope="col" class="n">Year</th></tr></thead>
-          {shown.map((l) => <HoldingRow key={l.key} v={v} l={l} open={open === l.key} toggle={() => setOpen(open === l.key ? '' : l.key)} trades={trades} add={add} part={total ? worth(l) / total : 0} />)}
+          {shown.map((l) => <HoldingRow key={l.key} v={v} l={l} open={open === l.key} toggle={() => setOpen(open === l.key ? '' : l.key)} trades={trades} add={add} part={total ? worth(l) / total : 0} most={most} />)}
         </table>
         {sorted.length > shown.length ? <button type="button" class="small fx-showall" onClick={() => setAll(true)}>Show all {sorted.length}</button>
           : all && sorted.length > few + 1 && <button type="button" class="small fx-showall" onClick={() => setAll(false)}>Show fewer</button>}
@@ -242,7 +244,10 @@ function Watchlist({ v, keep, follow, find }: { v: finance.View; keep?: Investme
 const yearAgo = (day: string) => `${+day.slice(0, 4) - 1}${day.slice(4)}`;
 
 /** A holding's row (or an account's cash), and under it, when open, its worth at each read. */
-function HoldingRow({ v, l, open, toggle, trades, add, part, own }: { /** On its account's own page: named by what it is, not by the account. */ own?: boolean; v: finance.View; l: Line; /** Its share of what the accounts shown come to. */ part: number; open: boolean; toggle: () => void; trades?: TradeOps; add?: InvestmentsProps['add'] }) {
+/** The most any holding made or lost, in the plan's currency. */
+const mostGained = (v: finance.View, lines: Line[]) => Math.max(0, ...lines.map((l) => (l.h ? Math.abs(l.h.value - l.h.paid) * rateOf(v.plan, l.account) : 0)));
+
+function HoldingRow({ v, l, open, toggle, trades, add, part, own, most = 0 }: { /** What the longest gain bar stands for. */ most?: number; /** On its account's own page: named by what it is, not by the account. */ own?: boolean; v: finance.View; l: Line; /** Its share of what the accounts shown come to. */ part: number; open: boolean; toggle: () => void; trades?: TradeOps; add?: InvestmentsProps['add'] }) {
   const a = l.account, cur = a.currency;
   const symbol = l.h ? l.h.symbol : 'Cash';
   const name = l.h ? l.h.name || l.h.symbol : 'Not in a holding';
@@ -264,7 +269,7 @@ function HoldingRow({ v, l, open, toggle, trades, add, part, own }: { /** On its
         <td class="n fx-holdprice">{l.h && l.h.shares > 0 ? <Amount value={l.h.value / l.h.shares} form="full" currency={cur} /> : ''}</td>
         <td class="n fx-holdpaid"><Amount value={paid} form="full" currency={cur} /></td>
         <td class="n fx-holdworth"><Amount value={worth} form="full" currency={cur} />{!amountsHidden() && <small class="fx-holdpart" title="Of the accounts shown">{(part * 100).toFixed(part < 0.1 ? 1 : 0)}%</small>}</td>
-        <td class="n fx-holdgain">{l.h && <><Amount value={gain} form="full" sign tone="auto" currency={cur} />{!amountsHidden() && <span class="fx-sub"> {share(gain, paid)}</span>}</>}</td>
+        <td class="n fx-holdgain">{l.h && <><Amount value={gain} form="full" sign tone="auto" currency={cur} />{!amountsHidden() && <span class="fx-sub"> {share(gain, paid)}</span>}{!amountsHidden() && most > 0 && <span class={'fx-gainbar' + (gain < 0 ? ' down' : '')} aria-hidden="true"><i style={{ width: `${(Math.abs(gain) * rateOf(v.plan, a) / most) * 50}%` }} /></span>}</>}</td>
         <td class={'n fx-holdtrend' + (trend.length > 1 && trend[trend.length - 1] < trend[0] ? ' down' : '')}>{trend.length > 1 && <Spark values={trend} w={72} h={20} title={`${l.h!.symbol} over the year${amountsHidden() ? '' : trend[trend.length - 1] < trend[0] ? ': down' : ': up'}`} />}</td>
       </tr>
       {l.h && open && <tr class="fx-holddetail" id={id}><td colSpan={7}><HoldingDetail v={v} account={a} h={l.h} trades={trades} add={add} /></td></tr>}
@@ -367,7 +372,7 @@ export function AccountHoldings({ v, a, invest = {}, all }: { v: finance.View; a
         </dl>
         <table class="fx-holdings">
           <thead><tr><th scope="col">Holding</th><th scope="col" class="n">Shares</th><th scope="col" class="n">Price</th><th scope="col" class="n">You paid</th><th scope="col" class="n">Worth now</th><th scope="col" class="n">Gain</th><th scope="col" class="n">Year</th></tr></thead>
-          {lines.map((l) => <HoldingRow key={l.key} v={v} l={l} open={open === l.key} toggle={() => setOpen(open === l.key ? '' : l.key)} trades={trades} add={add} own part={total ? (l.h ? l.h.value : l.cash!) / total : 0} />)}
+          {lines.map((l) => <HoldingRow key={l.key} v={v} l={l} open={open === l.key} toggle={() => setOpen(open === l.key ? '' : l.key)} trades={trades} add={add} own most={mostGained(v, lines)} part={total ? (l.h ? l.h.value : l.cash!) / total : 0} />)}
         </table>
       </> : !adding && <Empty>No holdings yet.</Empty>}
     </Widget>

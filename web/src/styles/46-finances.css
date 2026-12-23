@@ -264,11 +264,9 @@ html:not(.kiosk) #finRoot .card .menuwrap { display:inline-block; }
 .fx-savereport input:focus { outline:2px solid var(--fin-accent); outline-offset:0; border-color:var(--fin-accent); }
 .fx-savedreports > .fx-sub { display:inline-flex; align-items:center; gap:8px; margin:0; }
 
-/* Investments set against a followed ticker: its line dashed, keyed beside its words. */
+/* What a line is set against (a plan not kept, the years without the events): dashed. */
 .fx-line.beside { stroke:var(--muted); stroke-width:2; stroke-dasharray:2 5; }
 .fx-besidekey { display:inline-block; width:18px; margin-right:8px; border-top:2px dotted var(--muted); vertical-align:middle; }
-.fx-trendhead .fx-against { max-width:11em; margin-left:auto; }
-@media (max-width:640px) { .fx-trendhead:has(.fx-against) { gap:8px; } .fx-trendhead .fx-against { max-width:7.5em; } }
 
 /* A search, category or tag by month: twelve small bars, each a button. */
 .fx-txmonths { display:flex; align-items:flex-end; gap:4px; margin:4px 0 12px; }
@@ -640,3 +638,20 @@ p.fx-sharecount { margin:0 0 10px; }
 #finances .fx-yearsplot .fx-flag.held { background: var(--accent); color: var(--panel); cursor: grabbing; z-index: 3; }
 #finances .fx-years .fx-tiprow { justify-content: space-between; }
 #finances .fx-years .fx-tiprow > :nth-child(2) { flex: none; }
+
+/* Investments set against the market: a card to tick for each, its box and its line in one colour. */
+.fx-line.against { stroke: var(--fx-hue); stroke-width: 2; }
+.fx-compare { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 12px 0 0; }
+#finRoot .fx-comparecard { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; align-content: start; column-gap: 8px; margin: 0; padding: 5px 10px; border: 1px solid var(--line); border-radius: 10px; background: none; color: var(--text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+#finRoot .fx-comparecard:hover { background: var(--shade-04); }
+#finRoot .fx-comparecard[aria-pressed='true'] { border-color: var(--fx-hue); }
+.fx-comparecard > i { width: 14px; height: 14px; border: 2px solid var(--fx-hue); border-radius: 4px; }
+.fx-comparecard[aria-pressed='true'] > i { background: var(--fx-hue); }
+.fx-comparecard > b { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.fx-comparecard > small { grid-column: 2 / -1; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+#finRoot .fx-askcompare { margin: 0 0 0 auto; }
+
+/* What each holding made or lost, from the middle out, the longest the most any did. */
+.fx-gainbar { position: relative; display: block; height: 4px; margin-top: 5px; border-radius: 2px; background: linear-gradient(var(--line-strong), var(--line-strong)) center / 1px 100% no-repeat, var(--shade-04); }
+.fx-gainbar i { position: absolute; top: 0; bottom: 0; left: 50%; min-width: 2px; border-radius: 0 2px 2px 0; background: var(--fin-in); }
+.fx-gainbar.down i { left: auto; right: 50%; border-radius: 2px 0 0 2px; background: var(--fin-out); }

@@ -33,6 +33,7 @@ import { LatestWidget } from './widgets/Latest';
 import { useParts } from './ui/Parts';
 import { SafeWidget } from './widgets/Safe';
 import { ReviewWidget } from './widgets/Review';
+import { PaceWidget } from './widgets/Pace';
 import { SpentWidget } from './widgets/Spent';
 import { InsightsWidget } from './widgets/Insights';
 import { TrendWidget } from './widgets/Trend';
@@ -186,6 +187,7 @@ export function Overview({ v, L, sel, pick, add, edit, setSince, keep, saveLedge
         { id: 'trend', part: 'worth', title: 'Looking back', width: 'full', node: <TrendWidget v={v} ledger={ledger} openDay={openCalendar} openAccount={openAccount} /> },
         { id: 'budgets', part: 'today', title: 'Budgets to watch', width: 'half', node: <BudgetsWidget v={v} only={toWatch} title={amountsHidden() ? 'Budgets' : 'Budgets to watch'} span={1} open={openTransactions} show={showIn && ((category, month) => showIn({ category, month }))} /> },
         { id: 'insights', part: 'today', title: 'Worth a look', width: 'half', node: <InsightsWidget v={v} ledger={ledger} show={showIn} /> },
+        { id: 'pace', part: 'spending', title: 'Spending so far', width: 'half', node: <PaceWidget v={v} ledger={ledger} open={showIn} /> },
         { id: 'spent', part: 'spending', title: 'Spent this month', width: 'half', node: <SpentWidget v={v} ledger={ledger} open={showIn} /> },
         { id: 'latest', part: 'spending', title: 'Latest transactions', width: 'half', node: <LatestWidget v={v} L={L} ledger={ledger} edit={edit} all={openTransactions} count={4} /> },
         { id: 'cashflow', part: 'spending', title: 'Cash flow', width: 'half', node: <CashFlowWidget v={v} L={L} open={openRecurring && (() => openRecurring())} ledger={ledger} showIn={showIn} /> },
@@ -211,6 +213,7 @@ export function Overview({ v, L, sel, pick, add, edit, setSince, keep, saveLedge
         })() },
         { id: 'networth', title: 'Net worth', width: 'third', node: <NetWorthWidget v={v} open={openWorth} /> },
         { id: 'cashflow', title: 'Cash flow', width: 'third', node: <CashFlowWidget v={v} L={L} open={openRecurring && (() => openRecurring())} ledger={ledger} showIn={showIn} /> },
+        { id: 'pace', title: 'Spending so far', width: 'third', node: !was && (!month || month.when === 'now') && <PaceWidget v={v} ledger={ledger} open={showIn} /> },
         { id: 'spent', title: 'Where the money went', width: 'third', node: !(month?.when === 'ahead') && <SpentWidget v={v} ledger={ledger} open={showIn} days={spentDays} title={spentDays ? undefined : 'Where the money went'} /> },
         { id: 'comingup', title: 'Coming up', width: 'third', node: <ComingUpWidget v={v} L={L} calendar={openCalendar} /> },
         { id: 'budgets', title: 'Budgets to watch', width: 'half', node: <BudgetsWidget v={v} only={toWatch} title={amountsHidden() ? 'Budgets' : 'Budgets to watch'} span={1} open={openBudgets || openTransactions} show={showIn && ((category, month) => showIn({ category, month }))} /> },

@@ -27,7 +27,8 @@ export function SpentWidget({ v, ledger, open, days, title }: { v: finance.View;
   return (
     <Widget title={days ? 'Where it went' : title || 'Spent this month'} kind="fx-spentmonth"
       open={open && (() => open(inMonth ? { month: month.from.slice(0, 7) } : {}))} openLabel={inMonth ? `Open ${monthName(month.from)}'s transactions` : 'Open Transactions'}>
-      <Stat value={<Amount value={total} />} caption={days ? `From your transactions, ${dayShort(days.from)} – ${dayShort(days.to)}` : `From your transactions, to ${dayShort(v.today)}`} />
+      {/* The ring's middle says this month's total; days picked say which they are too. */}
+      {(days || !groups.length) && <Stat value={<Amount value={total} />} caption={days ? `From your transactions, ${dayShort(days.from)} – ${dayShort(days.to)}` : `From your transactions, to ${dayShort(v.today)}`} />}
       {groups.length ? <RingWithRows slices={slices} label={days ? 'Spending by category in these days' : "This month's spending by category"} center={<><strong>{whole(total)}</strong>{days ? 'spent' : 'so far'}</>}>
         <Rows kind="fx-rows fx-spentrows">
           {slices.map((s) => <Row key={s.label} lead={<Dot color={s.color} />} title={s.label} when={<Amount value={s.value} form="whole" />} whenPlain

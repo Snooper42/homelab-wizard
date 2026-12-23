@@ -199,6 +199,8 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0268 | An account's page showed little more than its balance | Medium | MERGED |
 | ISSUE-0269 | Nowhere to keep a credit score | Low | MERGED |
 | ISSUE-0270 | Net worth read a few months ahead, not years | Low | MERGED |
+| ISSUE-0271 | Investments compared with one ticker at a time | Low | MERGED |
+| ISSUE-0272 | Nothing said whether this month's spending runs ahead | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -978,6 +980,26 @@ In Terminal, the look alone: `homelab media music cleanup`. It ends with what it
 **On the Mac:** *Finances › Net worth › The years ahead › Add an event*. Add *Retire*, then drag it ten years earlier.
 
 **Receipt:** `ISSUE-0270: the event dragged yes/no, the figure changed with it yes/no, still there after reopening yes/no`
+
+## ISSUE-0271: Investments compared with one ticker at a time
+
+**What happened:** *Investments* could be set against one ticker at a time, from a list, and nothing showed which holding made or lost the most.
+
+**What changed:** Cards under the line (S&P 500, US stocks, Overseas, Bonds, and any ticker followed) are ticked to draw each in its own colour, two or more at once. Each says how it did over the same days, and how far ahead or behind you are. *Positions* has a bar for what each holding made or lost. *Net worth › What moved it* fills its row.
+
+**On the Mac:** *Finances › Investments*: tick *S&P 500* and *Bonds*. The first tick follows the ticker, so its line starts once its prices are read.
+
+**Receipt:** `ISSUE-0271: two cards ticked yes/no, a gain bar on each holding yes/no`
+
+## ISSUE-0272: Nothing said whether this month's spending runs ahead
+
+**What happened:** The Dashboard said what was spent this month, not whether that is more or less than usual for the day.
+
+**What changed:** *Spending so far* draws this month's spending day by day over last month's, and says how much more or less it is than by the same day. It shows once Transactions holds the whole of last month. *Where the money went* no longer says the same total twice.
+
+**On the Mac:** *Finances › Dashboard*: *Spending so far*, on a day after the first of a month.
+
+**Receipt:** `ISSUE-0272: two lines yes/no, the figure is right yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

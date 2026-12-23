@@ -5,6 +5,7 @@ import { useState } from 'preact/hooks';
 import { Segmented } from '../../parts/Segmented';
 import { Amount } from '../ui/Amount';
 import { AreaChart } from '../ui/charts';
+import { Dot, hue, type Hue } from '../ui/Legend';
 import { AcctMark } from '../Mark';
 import { rateOf, worthOf, worthOn } from '../model';
 import { amountsHidden, compact, dayShort, isoDay, money } from '../money';
@@ -64,7 +65,14 @@ export function sameMoneyIn(v: finance.View, accounts: finance.Account[], w: fin
 
 const against = 'homelab.finances.investagainst';
 /** What most people set their own against, offered before anything is followed. */
-const market = { symbol: 'VOO', name: 'Vanguard S&P 500 ETF', currency: 'USD', dataSource: 'YAHOO' };
+const markets: { symbol: string; label: string; name: string }[] = [
+  { symbol: 'VOO', label: 'S&P 500', name: 'Vanguard S&P 500 ETF' },
+  { symbol: 'VTI', label: 'US stocks', name: 'Vanguard Total Stock Market ETF' },
+  { symbol: 'VXUS', label: 'Overseas', name: 'Vanguard Total International Stock ETF' },
+  { symbol: 'BND', label: 'Bonds', name: 'Vanguard Total Bond Market ETF' },
+];
+/** How many cards show before More. */
+const fewCards = 6;
 
 /** The accounts picked, none meaning all: from all, a tap shows that one alone; another adds to it; a tap again takes one off. */
 export function toggled(picked: string[], id: string, of: number): string[] {
@@ -95,47 +103,62 @@ export function InvestTrend({ v, accounts, follow }: { v: finance.View; accounts
   const from = days.length ? paidInBy(v, accounts, days[0]) : undefined, to = paidInBy(v, accounts, v.today);
   const put = from !== undefined && to !== undefined && Math.abs(to - from) >= 0.5 ? to - from : undefined;
   const names = accounts.map((a) => a.name).join(' and ');
-  // Set against a followed ticker, in the plan's own currency.
-  const [other, setOther] = useState(() => localStorage.getItem(against) || '');
+  // Set against followed tickers, in the plan's own currency: each a card to tick, its line in its own colour.
+  const [ticked, setTicked] = useState(() => (localStorage.getItem(against) || '').split(',').filter(Boolean));
   const [said, setSaid] = useState('');
+  const [more, setMore] = useState(false);
+  // On a phone they come at a tap, or while one is ticked.
+  const [asked, ask] = useState(() => !matchMedia('(max-width: 640px)').matches || !!ticked.length);
   const home = v.plan.currency || 'USD';
   const list = (v.plan.watch || []).filter((w) => (w.currency || home) === home);
-  const w = list.find((x) => x.symbol === other);
-  const offers = !!follow && home === market.currency && !(v.plan.watch || []).some((x) => x.symbol === market.symbol);
-  const compare = async (symbol: string) => {
+  const cards = [
+    ...markets.map((m) => ({ ...m, w: list.find((x) => x.symbol === m.symbol) })).filter((m) => m.w || (follow && home === 'USD')),
+    ...list.filter((x) => !markets.some((m) => m.symbol === x.symbol)).map((w) => ({ symbol: w.symbol, label: w.symbol, name: w.name || w.symbol, w })),
+  ].map((c, i) => {
+    const on = !!c.w && ticked.includes(c.symbol), was = c.w && days.length ? priceOn(c.w, days[0]) : undefined, is = c.w && priceOn(c.w, v.today);
+    return { ...c, on, color: ((i % 7) + 2) as Hue, by: was && is ? is / was - 1 : undefined, same: on && days.length ? sameMoneyIn(v, accounts, c.w!, days, values[0]) : undefined };
+  });
+  const drawn = cards.filter((c) => c.same);
+  const tick = async (c: (typeof cards)[number]) => {
     setSaid('');
-    if (symbol === market.symbol && offers) {
+    if (!c.w) {
       setSaid('Looking…');
-      try { await follow!(market); setSaid(''); } catch (e) { setSaid(String((e as Error)?.message || e)); return; }
+      try { await follow!({ symbol: c.symbol, name: c.name, currency: 'USD', dataSource: 'YAHOO' }); setSaid(''); } catch (e) { setSaid(String((e as Error)?.message || e)); return; }
     }
-    setOther(symbol); localStorage.setItem(against, symbol);
+    setTicked((was) => {
+      const next = c.on ? was.filter((x) => x !== c.symbol) : [...new Set([...was, c.symbol])];
+      localStorage.setItem(against, next.join(','));
+      return next;
+    });
   };
-  const same = w && days.length ? sameMoneyIn(v, accounts, w, days, values[0]) : undefined;
-  const was = w && days.length ? priceOn(w, days[0]) : undefined, is = w && priceOn(w, v.today);
-  const ahead = same ? values[values.length - 1] - same[same.length - 1] : 0;
   return (
     <section class="fx-trend" aria-label="Trend">
       <div class="fx-trendhead">
         <span class="fx-trendby">{values.length ? <><Amount value={by} form="whole" sign tone="auto" />{!amountsHidden() && share && put === undefined && <span class={by < 0 ? 'fx-out' : 'fx-in'}> {by < 0 ? '−' : '+'}{share}</span>} <span class="fx-sub">since {dayShort(days[0])}</span></> : <span class="fx-sub">The line starts with the next balance</span>}</span>
-        {values.length > 1 && (!!list.length || offers) && <select class="fx-reporttag fx-against" aria-label="Compare with" value={w ? w.symbol : ''} onChange={(e) => compare(e.currentTarget.value)}>
-          <option value="">Compare</option>
-          {offers && <option value={market.symbol}>S&P 500 (VOO)</option>}
-          {list.map((x) => <option key={x.symbol} value={x.symbol}>{x.symbol === market.symbol ? 'S&P 500 (VOO)' : x.symbol}</option>)}
-        </select>}
+        {values.length > 1 && !!cards.length && !asked && <button type="button" class="small fx-askcompare" onClick={() => ask(true)}>Compare</button>}
         <Segmented label="How far back" value={ranges.some(([k]) => k === range) ? range : '1y'} options={ranges} pick={(k) => { setRange(k); localStorage.setItem(saved, k); }} />
       </div>
       {put !== undefined && <p class="fx-sub fx-trendput">{put < 0 ? 'Taken out' : 'Put in'} <Amount value={Math.abs(put)} form="whole" /> · Gain <Amount value={by - put} form="whole" sign tone="auto" /></p>}
-      {said && <p class="fx-sub fx-trendput" role="status">{said}</p>}
-      {w && values.length > 1 && <p class="fx-sub fx-trendput fx-beside" title={`The same money in ${w.symbol} instead, by its price alone: the dividends it paid are not counted.`}>{same
-        ? <><i class="fx-besidekey" aria-hidden="true" />In {w.symbol} <Amount value={same[same.length - 1]} form="whole" /> · You’re <Amount value={Math.abs(ahead)} form="whole" /> {ahead < 0 ? 'behind' : 'ahead'}</>
-        : was && is ? (amountsHidden() ? '' : `${w.symbol} ${is < was ? '−' : '+'}${Math.abs((is / was - 1) * 100).toFixed(1)}% over the same days`)
-          : `No ${w.symbol} prices back to ${dayShort(days[0])} yet`}</p>}
-      {values.length > 1 && <AreaChart values={values} beside={same} zero={false} height={170} format={compact}
+      {values.length > 1 && <AreaChart values={values} against={drawn.map((c) => ({ values: c.same!, color: c.color }))} zero={false} height={150} format={compact}
         xLabels={[{ i: 0, label: dayShort(days[0]) }, { i: values.length - 1, label: 'Today' }]}
         tip={(i) => <><div class="fx-caption">{i === values.length - 1 ? 'Today' : dayShort(days[i])}</div><Amount value={values[i]} form="full" />
-          {same && <div class="fx-tiptotal"><span>In {w!.symbol}</span><Amount value={same[i]} form="whole" /></div>}
+          {drawn.map((c) => <div key={c.symbol} class="fx-tiptotal"><span><Dot color={c.color} /> In {c.label}</span><Amount value={c.same![i]} form="whole" /></div>)}
           {accounts.length > 1 && accounts.map((a) => <div key={a.id} class="fx-tiptotal"><span>{a.name}</span><Amount value={i === values.length - 1 ? worthOf(v, a) : worthOn(v, a, days[i])} form="whole" /></div>)}</>}
         label={`${names} from ${dayShort(days[0])}, to ${money(values[values.length - 1])} today`} />}
+      {values.length > 1 && !!cards.length && asked && <div class="fx-compare" role="group" aria-label="Compare with">
+        {(more ? cards : cards.filter((c, i) => i < fewCards || c.on)).map((c) => {
+          const apart = c.same ? values[values.length - 1] - c.same[c.same.length - 1] : 0;
+          return <button key={c.symbol} type="button" class={'fx-comparecard ' + hue(c.color)} data-symbol={c.symbol} aria-pressed={c.on} onClick={() => tick(c)}
+            title={`The same money in ${c.name} instead, by its price alone: the dividends it paid are not counted.`}>
+            <i aria-hidden="true" /><span>{c.label}</span>
+            {!amountsHidden() && c.by !== undefined && <b class={c.by < 0 ? 'fx-out' : 'fx-in'}>{c.by < 0 ? '−' : '+'}{Math.abs(c.by * 100).toFixed(1)}%</b>}
+            <small>{c.same ? <><Amount value={Math.abs(apart)} form="whole" /> {apart < 0 ? 'behind' : 'ahead'}</> : c.on && c.by === undefined ? `No price on ${dayShort(days[0])}` : c.symbol}</small>
+          </button>;
+        })}
+        {!more && cards.some((c, i) => i >= fewCards && !c.on) && <button type="button" class="small" onClick={() => setMore(true)}>More</button>}
+      </div>}
+      {cards.some((c) => c.on && c.by !== undefined && !c.same) && <p class="fx-sub fx-trendput fx-noline">No line: what you had put in by {dayShort(days[0])} isn’t known</p>}
+      {said && <p class="fx-sub fx-trendput" role="status">{said}</p>}
     </section>
   );
 }
