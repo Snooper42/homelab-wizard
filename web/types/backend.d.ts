@@ -736,6 +736,7 @@ declare namespace finance {
     history?: finance.Point[];
     paidEach?: boolean;
     spend?: number;
+    rewards?: finance.Reward[];
     currency?: string;
     bought?: number;
     boughtOn?: string;
@@ -921,6 +922,13 @@ declare namespace finance {
     from: string;
     why: string;
   }
+  interface Owing {
+    transaction: string;
+    payee: string;
+    institution?: string;
+    amount: number;
+    by?: string;
+  }
   interface Paid {
     payment: string;
     due: string;
@@ -979,6 +987,7 @@ declare namespace finance {
     card?: string;
     type?: string;
     payer?: string;
+    trial?: boolean;
   }
   interface Payoff {
     account: string;
@@ -1052,6 +1061,10 @@ declare namespace finance {
     date: string;
     amount: number;
   }
+  interface Reward {
+    category?: string;
+    percent: number;
+  }
   interface Row {
     date: string;
     payment: string;
@@ -1124,7 +1137,11 @@ declare namespace finance {
     bank?: string;
     receipt?: string;
     paperless?: number;
+    back?: number;
+    backBy?: string;
     review?: boolean;
+    tap?: string;
+    unsure?: boolean;
   }
   interface Unposted {
     date: string;
@@ -1138,6 +1155,7 @@ declare namespace finance {
     typed: string;
     start: Record<string, number>;
     since: finance.Past[];
+    back?: finance.Owing[];
     payIn?: finance.PayIn[];
     payDue?: finance.PayDue[];
     periods: finance.Period[];
@@ -1323,6 +1341,16 @@ declare namespace library {
     cover: boolean;
     held: boolean;
   }
+  interface TidyCarry {
+    kind: string;
+    title: string;
+    sub?: string;
+    art?: string;
+    percent?: number;
+    left?: number;
+    app: string;
+    path: string;
+  }
   interface TidyChange {
     field: string;
     old: string;
@@ -1376,6 +1404,12 @@ declare namespace library {
   interface TidyGenre {
     name: string;
     count: number;
+  }
+  interface TidyGoing {
+    kind: string;
+    id: string;
+    title: string;
+    size: number;
   }
   interface TidyInbox {
     folders: string[];
@@ -1446,6 +1480,13 @@ declare namespace library {
     genres?: library.TidyGenre[];
     filters?: library.TidyFilter[];
   }
+  interface TidyLetGo {
+    cards: library.TidyPick[];
+    left: number;
+    size: number;
+    going: library.TidyGoing[];
+    reading?: boolean;
+  }
   interface TidyLibrary {
     kind: string;
     folder: string;
@@ -1460,6 +1501,8 @@ declare namespace library {
     loose?: number;
     shrinking?: library.TidyShrinking | null;
     comicVineKey?: boolean;
+    damaged?: string[];
+    going?: library.TidyGoing[];
     notSetUp?: boolean;
     soulseek?: boolean;
     hidden?: boolean;
@@ -1469,6 +1512,13 @@ declare namespace library {
     kind: string;
     item: library.TidyItem;
     art: string;
+  }
+  interface TidyPick {
+    kind: string;
+    item: library.TidyItem;
+    art?: string;
+    minutes?: number;
+    genre?: string;
   }
   interface TidyPlace {
     root: string;
@@ -1505,12 +1555,34 @@ declare namespace library {
     episodes: library.TidyEpisode[];
     size?: number;
   }
+  interface TidySet {
+    name: string;
+    have: number;
+    of: number;
+    missing: library.TidySetFilm[];
+  }
+  interface TidySetFilm {
+    id: number;
+    title: string;
+    year?: number;
+    asked?: boolean;
+  }
+  interface TidySets {
+    sets: library.TidySet[];
+    requests?: boolean;
+  }
   interface TidyShrinking {
     at: number;
     left: number;
     on: library.TidyVideoOn[];
     each?: number | null;
     doneAt?: number | null;
+  }
+  interface TidyTonight {
+    picks: library.TidyPick[];
+    moods: string[];
+    more?: boolean;
+    reading?: boolean;
   }
   interface TidyUp {
     libraries: library.TidyLibrary[];
@@ -1723,6 +1795,22 @@ declare namespace progress {
   }
 }
 
+declare namespace receiptread {
+  interface Item {
+    name: string;
+    amount: number;
+    section?: string;
+  }
+  interface Receipt {
+    read: boolean;
+    top?: string[];
+    day?: string;
+    total?: number;
+    tax?: number;
+    items?: receiptread.Item[];
+  }
+}
+
 declare namespace releases {
   interface Preview {
     app: string;
@@ -1900,6 +1988,14 @@ declare namespace tailnet {
   }
 }
 
+declare namespace tapadd {
+  interface Link {
+    on: boolean;
+    url?: string;
+    key?: string;
+  }
+}
+
 declare namespace tray {
   interface Appearance {
     theme: string;
@@ -2070,6 +2166,7 @@ interface Backend {
     FinancesReadInvestments(): Promise<app.InvestmentsRead>;
     FinancesReceipt(arg1: string): Promise<string>;
     FinancesSync(arg1: boolean): Promise<banksync.Quick>;
+    FinancesTap(arg1: string): Promise<tapadd.Link>;
     FinancesTurnOffBank(): Promise<app.BankState>;
     FinancesUpdatePrices(): Promise<cardprice.Result>;
     FinancesWall(): Promise<finance.Wall>;
@@ -2116,6 +2213,7 @@ interface Backend {
     Protection(): Promise<crowdsec.Protection>;
     QR(arg1: string): Promise<string>;
     ReadCompose(arg1: string, arg2: string): Promise<api.Pasted>;
+    ReadFinancesReceipt(arg1: string): Promise<receiptread.Receipt>;
     RecoveryKit(): Promise<void>;
     ReleaseNotes(arg1: string): Promise<releases.Preview>;
     RemovePhone(arg1: string): Promise<companion.Phone[]>;
@@ -2164,22 +2262,26 @@ interface Backend {
     TestSetting(arg1: string): Promise<setup.Result>;
     TidyArtwork(arg1: string): Promise<string[]>;
     TidyBookState(arg1: string, arg2: number): Promise<library.SentBook>;
+    TidyCarryOn(): Promise<library.TidyCarry[]>;
     TidyChooseBios(arg1: boolean): Promise<boolean>;
     TidyChooseFiles(): Promise<app.TidyStaged[]>;
     TidyConnectRomm(): Promise<library.TidyUp>;
     TidyCover(arg1: number, arg2: string): Promise<string>;
+    TidyDecide(arg1: string, arg2: string, arg3: string): Promise<void>;
     TidyDrives(): Promise<library.TidyDriveChoice[]>;
     TidyFindAlbums(arg1: string, arg2: string): Promise<media.Album[]>;
     TidyFindTitles(arg1: string, arg2: string): Promise<media.Title[]>;
     TidyItem(arg1: string, arg2: string): Promise<library.TidyItemDetail>;
     TidyItemCovers(arg1: string, arg2: string[]): Promise<Record<string, string>>;
     TidyItems(arg1: string, arg2: string, arg3: string, arg4: number, arg5: number, arg6: string): Promise<library.TidyItems>;
+    TidyLetGo(): Promise<library.TidyLetGo>;
     TidyLock(): Promise<library.TidyRunning>;
     TidyNewest(): Promise<library.TidyNew[]>;
     TidyPickFolder(): Promise<string>;
     TidyPickMediaFolder(): Promise<string>;
     TidyPlace(arg1: string): Promise<library.TidyPlace>;
     TidyReaders(): Promise<library.Reader[]>;
+    TidyRequest(arg1: number): Promise<void>;
     TidyReveal(arg1: string): Promise<void>;
     TidyReview(): Promise<library.TidyBook[]>;
     TidyRun(arg1: string, arg2: string, arg3: string[], arg4: boolean): Promise<void>;
@@ -2188,9 +2290,11 @@ interface Backend {
     TidySetInbox(arg1: string[], arg2: string): Promise<library.TidyUp>;
     TidySetMediaRoot(arg1: string): Promise<library.TidyUp>;
     TidySetPace(arg1: string): Promise<library.TidyUp>;
+    TidySets(): Promise<library.TidySets>;
     TidyStaged(): Promise<app.TidyStaged[]>;
     TidyStop(): Promise<void>;
     TidyStopElsewhere(arg1: number, arg2: string): Promise<void>;
+    TidyTonight(arg1: number, arg2: string, arg3: string[]): Promise<library.TidyTonight>;
     TidyUnstage(arg1: string): Promise<app.TidyStaged[]>;
     TidyUp(): Promise<library.TidyUp>;
     TitleDoubleClick(): Promise<void>;

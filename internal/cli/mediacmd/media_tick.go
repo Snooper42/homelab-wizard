@@ -24,6 +24,8 @@ const (
 	podcastsEvery = 30 * time.Minute
 	// Games are looked over once a day (the scan moves nothing), so Library says what there is to file by itself.
 	gamesEvery = 24 * time.Hour
+	// guardFor is how long, once a day after the scrubber, songs are read for damage (media.GuardMusic).
+	guardFor = 10 * time.Minute
 )
 
 // mediaTick is the agent's minute for Tidy Up: the inbox when Downloads
@@ -81,6 +83,11 @@ func (h *Cmd) mediaTick(ctx context.Context) error {
 	h.restArr(ctx, env, now)
 	if !off(env["TIDY_SCRUB"]) && scrubDue(now, rec.LastScrub) {
 		if err := h.mediaEngine(ctx, "scrubber", "scan", []string{"--apply"}); err != nil && !errors.Is(err, media.ErrBusy) {
+			errs = append(errs, err)
+		}
+	}
+	if scrubDue(now, media.GuardLast(h.Root)) && !media.Held(h.Root) {
+		if err := media.GuardMusic(ctx, h.Root, media.Library(env, home, "music"), now, guardFor, func() bool { return media.Held(h.Root) }); err != nil {
 			errs = append(errs, err)
 		}
 	}

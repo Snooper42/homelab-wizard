@@ -98,7 +98,7 @@
 #finances .card-figurelabel { font-size:12px; letter-spacing:0; text-transform:none; }
 .fx-cominghead { margin:14px 0 2px; font-size:13px; font-weight:600; color:var(--muted); }
 /* Recurring, on its day: who, how much and when; Skip and Add at the end, a thumb's size on a phone. */
-.fx-recurring { container-type:inline-size; }
+:is(.fx-recurring, .fx-chase) { container-type:inline-size; }
 .fx-reclist { list-style:none; margin:0; padding:0; }
 .fx-reclist > li { display:flex; align-items:center; gap:8px; min-width:0; padding:4px 0; border-top:1px solid var(--line); }
 .fx-reclist > li:first-child { border-top:0; }
@@ -122,6 +122,7 @@ button.fx-recface:focus-visible { outline:2px solid var(--fin-accent); outline-o
   .fx-reclist > li { padding:2px 0; gap:6px; }
   #finances .fx-reclist > li > button.small, #finances .fx-reclist > li > .menuwrap > button.small { min-height:44px; min-width:56px; padding:0 12px; }
   .fx-recface { padding:8px 0; gap:10px; }
+  .fx-chase .fx-recname > span { white-space:normal; }
   .fx-reclist > li:has(.menuwrap) { flex-wrap:wrap; justify-content:flex-end; }
   .fx-reclist > li:has(.menuwrap) .fx-recface { flex:1 0 100%; }
 }
@@ -262,6 +263,8 @@ html:not(.kiosk) #finRoot .card .menuwrap { display:inline-block; }
 .fx-txmonths button:hover i, .fx-txmonths button[aria-pressed="true"] i { opacity:1; }
 .fx-txmonths button[aria-pressed="true"] { color:var(--text); font-weight:600; }
 .fx-txusual { padding-left:12px; display:grid; text-align:right; white-space:nowrap; }
+.fx-answer { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 8px; margin:12px 0 4px; }
+.fx-answer strong { font-size:20px; font-variant-numeric:tabular-nums; }
 
 /* Under a budget gone over: cover it from another. In line with its name. */
 .fx-rows > li.fx-cover { border-top:0; padding-top:0; margin-top:-4px; padding-left:44px; }
@@ -417,3 +420,34 @@ html.companion .finform input[type=date]::-webkit-date-and-time-value { text-ali
 @media (prefers-reduced-motion: reduce) { .fx-slice, .fx-seg, .fx-donutrow li, .fx-split > span, .fx-monthbar { transition:none; } }
 /* Income, Spent and Saved stay side by side in the narrowest card: two and one below left a hole. */
 @container fxtiles (max-width: 291px) and (min-width: 200px) { #finRoot .fx-flow .fx-tiles { grid-template-columns:repeat(3, auto); } #finRoot .fx-flow .fx-tile { border-left:1px solid var(--line); padding-left:10px; } #finRoot .fx-flow .fx-tile:first-child { border-left:0; padding-left:0; } .fx-flow .fx-tilevalue { font-size:14px; } }
+/* Which card to use: what it gives, at the row's end, and the offer under a new transaction. */
+.fx-bestcards { container-type:inline-size; }
+.fx-bestpct { margin-left:auto; font-weight:600; font-variant-numeric:tabular-nums; }
+.finform .fx-better, .finform .fx-scan { margin:0; }
+.finform .fx-scan { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; }
+.finform .fx-scan button { white-space:normal; text-align:left; }
+@media (max-width: 700px) { html.companion .finform :is(.fx-better, .fx-scan) button { min-height:44px; padding-inline:14px; } }
+.finform .fx-reward { grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto; }
+
+/* Apple Pay: what goes into the iPhone's Shortcut, a step at a time. */
+.fx-tap > p { margin:0 0 12px; }
+.fx-tapsteps { margin:0 0 12px; padding-left:20px; display:flex; flex-direction:column; gap:12px; font-size:13px; }
+.fx-tapsteps ul { margin:6px 0 0; padding-left:18px; }
+.fx-taprow { display:flex; align-items:center; gap:8px; margin-top:6px; }
+.fx-taprow > span { flex:none; width:54px; color:var(--muted); font-size:12px; }
+.fx-taprow input { flex:1; min-width:0; font:inherit; font-size:12px; padding:6px 8px; border:1px solid var(--line-strong); border-radius:7px; background:var(--sunken); color:var(--text); }
+.fx-tap .finactions .grow { flex:1; }
+@media (max-width: 700px) { html.companion .fx-taprow input { font-size:16px; } }
+
+/* Recurring, by the paycheck that pays each: a heading with what it pays in all. */
+.fx-paycheckgroup + .fx-paycheckgroup { margin-top:4px; }
+.fx-paycheckgroup h3 { display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin:4px -6px 2px; padding:7px 10px; border-radius:8px; background:var(--sunken); font-size:13px; font-weight:600; font-variant-numeric:tabular-nums; }
+/* Accounts: the kinds beside each other where there is room, each as tall as its own list. */
+.fx-acctcols { grid-column:1 / -1; display:flex; flex-direction:column; gap:var(--fin-gap); }
+.fx-acctside { display:contents; }
+#finRoot .fx-acctcols .card { margin:0; }
+@container (min-width: 700px) { .fx-acctcols { flex-direction:row; align-items:flex-start; } .fx-acctside { flex:1; min-width:0; display:flex; flex-direction:column; gap:var(--fin-gap); } }
+.fx-acctsumof { font-size:14px; font-variant-numeric:tabular-nums; }
+.fx-goalsshort .fx-keep { margin-left:6px; }
+.fx-startson summary { cursor:pointer; color:var(--muted); font-size:13px; }
+.fx-startson[open] summary { margin-bottom:8px; }

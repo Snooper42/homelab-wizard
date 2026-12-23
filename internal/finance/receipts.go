@@ -83,12 +83,21 @@ func SaveReceipt(dir, dataURL string) (string, error) {
 	return name, lockedfile.Write(path, b, 0o600)
 }
 
-// ReadReceipt returns a kept receipt as a data URL.
-func ReadReceipt(dir, name string) (string, error) {
+// ReceiptFile is where a kept receipt is, by its name.
+func ReceiptFile(dir, name string) (string, error) {
 	if !receiptName.MatchString(name) {
 		return "", fmt.Errorf("no receipt %q", name)
 	}
-	b, err := os.ReadFile(filepath.Join(dir, name))
+	return filepath.Join(dir, name), nil
+}
+
+// ReadReceipt returns a kept receipt as a data URL.
+func ReadReceipt(dir, name string) (string, error) {
+	path, err := ReceiptFile(dir, name)
+	if err != nil {
+		return "", err
+	}
+	b, err := os.ReadFile(path)
 	if os.IsNotExist(err) {
 		return "", fmt.Errorf("the receipt %s is not kept here any more", name)
 	}

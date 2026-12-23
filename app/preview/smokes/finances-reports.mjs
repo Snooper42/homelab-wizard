@@ -646,7 +646,7 @@ export const financesReportsSmokes = [
     if (names !== 'Food,Car,Subscriptions,Everything else') throw new Error(`Budgets lists ${names}`);
     const rest = '.fx-budgets li:has(.grow > strong:text-is("Everything else"))';
     const said = (await page.textContent(rest)).replace(/\s+/g, ' ').trim();
-    if (!said.includes('This month, to Oct 31') || !said.includes('$107.50 spent')) throw new Error(`Everything else says ${said}`);
+    if (said.includes('to Oct 31') || !said.includes('$107.50 spent')) throw new Error(`Everything else says ${said}`);
     if (await page.locator(`${rest} .fx-budgetbar`).count()) throw new Error('Everything else has a bar with no budget to fill');
     if (await page.locator('.fx-budgets li .grow > strong:text-is("Utilities")').count()) throw new Error('its categories shown before it was opened');
     await page.click(`${rest} button`);

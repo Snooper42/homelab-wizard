@@ -292,7 +292,7 @@ var logName = regexp.MustCompile(`^([a-z]+)-([a-z-]+)-\d{8}-\d{6}\.jsonl$`)
 // quietWhenNothing are the runs that change files, but whose result says
 // when they changed none (media.Describe makes no line for them then).
 var quietWhenNothing = map[string]bool{
-	"movies collect": true, "tv collect": true, "movies dedupe": true, "tv dedupe": true, "movies leftovers": true, "tv leftovers": true,
+	"movies collect": true, "tv collect": true, "movies dedupe": true, "tv dedupe": true, "movies leftovers": true, "tv leftovers": true, "movies letgo": true, "tv letgo": true,
 	"movies posters": true, "tv posters": true, "scrubber scan": true, "inbox scan": true, "trash restore": true,
 }
 

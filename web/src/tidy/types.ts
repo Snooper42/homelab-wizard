@@ -61,6 +61,14 @@ export interface TidyActions {
   /** A page of a library's items matching query, sorted by sortBy (read, never written). */
   /** What the libraries were given lately, with covers (the front page's New row). */
   newest?: () => Promise<library.TidyNew[]>;
+  /** Three unwatched films or shows, by length and mood, none of them already shown. */
+  /** What the owner is partway through, and opening one in its app. */
+  carryOn?: { list: () => Promise<library.TidyCarry[]>; open: (app: string, path: string) => void };
+  /** Keep or let go: the ones to go through, a mark (false: it wasn't taken), and that the marks changed. */
+  letGo?: { list: () => Promise<library.TidyLetGo | null>; decide: (kind: string, id: string, choice: string) => Promise<boolean>; changed: () => void };
+  /** Complete a set: the series with a film missing, and asking Seerr for one (false: it wasn't taken). */
+  sets?: { list: () => Promise<library.TidySets | null>; request: (id: number) => Promise<boolean> };
+  tonight?: (minutes: number, mood: string, shown: string[]) => Promise<library.TidyTonight | null>;
   items?: (kind: string, query: string, sortBy: string, offset: number, limit: number, only?: string) => Promise<library.TidyItems>;
   /** Send a book: who it can go to, its next piece (base64), and where it is. */
   sendBook?: {

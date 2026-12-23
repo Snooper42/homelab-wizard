@@ -8,7 +8,7 @@ import { finAdd, finAt, finTab } from '../fixtures/steps-finances.mjs';
 
 export const financesInvestmentsSmokes = [
   // F12, Tidy the structure: Investments and Goals are screens of their own; Net worth is about net
-  // worth (its figures, its chart, what's owned and owed, the loans); the accounts paycheck by paycheck are on Accounts.
+  // worth (its figures, its chart, what's owned and owed, the loans); the accounts paycheck by paycheck are Paychecks' Forecast.
   { name: 'Finances: Investments and Goals are screens of their own, and Net worth is about net worth', screen: 'finances', run: async (page) => {
     await finTab(page, 'Net worth', { timeout: 5000 });
     await page.locator('#finRoot .fx-worthchart').waitFor({ timeout: 5000 });
@@ -37,7 +37,8 @@ export const financesInvestmentsSmokes = [
     await page.waitForSelector('#finSheet h2:text-is("Add a goal")', { timeout: 5000 });
     await page.keyboard.press('Escape');
     await finTab(page, 'Accounts', { timeout: 5000 });
-    await page.locator('#finRoot .fx-accounts .finpost').first().waitFor({ timeout: 5000 });
+    await page.locator('#finRoot .fx-accounts .fx-acctsum').waitFor({ timeout: 5000 });
+    if (await page.locator('#finRoot .fx-accounts table').count()) throw new Error('Accounts still has the paycheck-by-paycheck table');
   } },
   { name: 'Finances: the Dashboard’s Investments and the sidebar’s Investments open the Investments screen', screen: 'finances', run: async (page) => {
     await page.locator('.fx-dash .fx-investsum').waitFor({ timeout: 5000 });

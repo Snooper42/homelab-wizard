@@ -132,8 +132,9 @@ func money(x any) bool {
 }
 
 // write replaces a Finances file with data, owner-only, when the file is
-// still the one read (its rev was), or with no rev to check; it returns
-// the new rev. The computer's app and the phones' server each save;
+// still the one read (its rev was); it returns the new rev. With no rev
+// nothing was read, so it is only ever a first file, never written over
+// one there is. The computer's app and the phones' server each save;
 // within one, a save is checked and written before the next is.
 func write(path, was string, data []byte) (string, error) {
 	saving.Lock()
@@ -143,15 +144,13 @@ func write(path, was string, data []byte) (string, error) {
 	// process (the app, or the phones' server) takes too.
 	var refused error
 	err := lockedfile.Update(path, 0o600, func(old []byte) ([]byte, bool) {
-		if was != "" {
-			now := noFile
-			if old != nil {
-				now = rev(old)
-			}
-			if now != was {
-				refused = ErrChanged
-				return nil, false
-			}
+		now := noFile
+		if old != nil {
+			now = rev(old)
+		}
+		if now != was && (was != "" || old != nil) {
+			refused = ErrChanged
+			return nil, false
 		}
 		return data, true
 	})

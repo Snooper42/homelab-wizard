@@ -11,7 +11,6 @@ import { holdStill } from './ui/steady';
 import { MoneyFlowWidget, SpendingWidget } from './widgets/Flow';
 import { RenewingWidget } from './widgets/Subscriptions';
 import { TrendWidget } from './widgets/Trend';
-import { PostPayWidget } from './widgets/Ledger';
 import { FireWidget } from './widgets/Fire';
 import { GoalsWidget } from './widgets/Goals';
 import { InvestTrends } from './widgets/InvestTrends';
@@ -55,6 +54,8 @@ export interface FinancesProps {
   ledger: finance.Ledger | null;
   /** Why it could not be read, and reading it again. */
   error?: string;
+  /** The transactions couldn't be read: why, and reading them again. */
+  unread?: { why: string; again: () => void };
   retry: () => void;
   tab: string;
   setTab: (tab: string) => void;
@@ -68,6 +69,8 @@ export interface FinancesProps {
   edit: (what: What, id?: string, kind?: string) => void;
   /** The calendar feed's link (Pay › Paydays and money); on the computer only. */
   calendar?: () => Promise<string>;
+  /** Offers the iPhone's Apple Pay Shortcut (Transactions › Manage): not on a member's phone, whose Finances are their own. */
+  applePay?: boolean;
   /** Transactions added on this phone, waiting for home to answer. */
   waiting?: Held['items'];
   /** Opened away from home: what this phone knows by name, to add one with. */
@@ -155,7 +158,7 @@ function ExportMenu({ exp }: { exp: ReturnType<typeof useExport> }) {
   );
 }
 
-function FinancesScreen({ v, waiting, awayWith, ledger, error, retry, tab, setTab, sel, pick, setSince, saveSettings, keep, edit: open, exportFile, printMonth, readReceipt, readCardPicture, tryPlan, readCardPrices, updatePrices, saveLedger, running, calendar, fromWallos, phone, sync, bankAgain, compact, toggleHidden, group, setGroup, investments }: FinancesProps) {
+function FinancesScreen({ v, waiting, awayWith, ledger, error, unread, retry, tab, setTab, sel, pick, setSince, saveSettings, keep, edit: open, exportFile, printMonth, readReceipt, readCardPicture, tryPlan, readCardPrices, updatePrices, saveLedger, running, calendar, applePay, fromWallos, phone, sync, bankAgain, compact, toggleHidden, group, setGroup, investments }: FinancesProps) {
   // A card's payoff with each paycheck is no payment of its own: it opens the card's form.
   const edit = (what: What, id?: string, kind?: string) => (cardOf(id) ? open('account', cardOf(id)) : open(what, id, kind));
   const L = v ? lookup(v.plan) : null;
@@ -212,24 +215,22 @@ function FinancesScreen({ v, waiting, awayWith, ledger, error, retry, tab, setTa
     const pages: Record<string, { cards?: ComponentChildren; page: ComponentChildren; look?: false }> = {
       calendar: { cards: <CheckingWidget v={v} L={L} sel={Math.max(0, sel)} openDay={(day) => { showDay(day); fresh(); }} />,
         page: <Calendar key={may(freshAt)} v={v} L={L} ledger={ledger} edit={may(editAs)} /> },
-      transactions: { page: <Transactions sync={may(sync)} v={v} L={L} ledger={ledger} edit={may(editAs)} readReceipt={ro ? readReceipt : undefined} saveLedger={may(saveLedger)} keep={may(keep)} logos={may(!phone)} bank={may(!phone && !mirrored())} bankAgain={bankAgain} back={back} summary={may(compact)} /> },
+      transactions: { page: <Transactions unread={!!unread} sync={may(sync)} v={v} L={L} ledger={ledger} edit={may(editAs)} readReceipt={ro ? readReceipt : undefined} saveLedger={may(saveLedger)} keep={may(keep)} logos={may(!phone)} tap={may(applePay)} bank={may(!phone && !mirrored())} bankAgain={bankAgain} back={back} summary={may(compact)} /> },
       budgets: { page: <div class="fin"><div class="fx-board"><ThisMonthWidget v={v} ledger={ledger} /><BudgetsWidget v={v} edit={may(() => edit('budgets'))} keep={may(keep)} show={(category, month) => toTx({ category, month })} /></div></div> },
       // The report first; one account's balance, looked back at, under its figures and flow.
-      reports: { page: <Reports phone={compact} lookBack={<TrendWidget v={v} ledger={ledger} openDay={(day) => { showDay(day); setTab('calendar'); }} openAccount={openAccount} />} v={v} ledger={ledger} keep={may(keep)} exportFile={exportFile} open={toTx} flow={<MoneyFlowWidget v={v} L={L} ledger={ledger} edit={may(editAs)} />} /> },
+      reports: { page: <Reports unread={!!unread} phone={compact} lookBack={<TrendWidget v={v} ledger={ledger} openDay={(day) => { showDay(day); setTab('calendar'); }} openAccount={openAccount} />} v={v} ledger={ledger} keep={may(keep)} exportFile={exportFile} open={toTx} flow={<MoneyFlowWidget v={v} L={L} ledger={ledger} edit={may(editAs)} />} /> },
       recurring: { cards: <><MonthBillsWidget v={v} /><RenewingWidget v={v} L={L} edit={editAs} all={() => { openOn('subscriptions'); fresh(); }} /><SpendingWidget v={v} L={L} openKind={(f) => { openOn(f); fresh(); }} /></>,
-        page: <>{compact && <PageCards><MonthBillsWidget v={v} /></PageCards>}<Recurring key={may(freshAt)} v={v} L={L} edit={may(edit)} keep={may(keep)} running={running} fromWallos={may(fromWallos)} /></> },
+        page: <>{compact && <PageCards><MonthBillsWidget v={v} /></PageCards>}<Recurring key={may(freshAt)} phone={compact} v={v} L={L} edit={may(edit)} keep={may(keep)} running={running} fromWallos={may(fromWallos)} /></> },
       pay: { page: <Pay phone={compact} sel={Math.min(Math.max(0, sel), v.periods.length - 1)} pick={pick} tryPlan={may(tryPlan)} update={may((id: string) => edit('balances', id))} ledger={ledger} v={v} L={L} edit={may(edit)} saveSettings={may(saveSettings)} keep={may(keep)} calendar={may(calendar)} tryChange={may(() => edit('whatif', undefined, 'forecast'))} /> },
       account: { page: <AccountPage v={v} L={L} ledger={ledger} id={id} done={() => setTab('accounts')} edit={may(() => edit('account', id))} update={may(() => edit('balances', id))} toTx={toTx} editTx={may(editAs)} saveLedger={may(saveLedger)} keep={may(keep)} /> },
-      accounts: { page: <AccountsPage v={v} L={L} ledger={ledger} open={(id) => setTab('account:' + id)} add={may(() => edit('account'))} update={may((id: string) => edit('balances', id))}
-        // On a phone the Forecast says it, a tap away; here it was a sideways table under the list.
-        ahead={compact ? undefined : (shown) => <PostPayWidget v={shown} L={L} sel={Math.min(Math.max(0, sel), v.periods.length - 1)} pick={pick} update={may(() => edit('balances'))} />} /> },
+      accounts: { page: <AccountsPage v={v} L={L} ledger={ledger} open={(id) => setTab('account:' + id)} add={may(() => edit('account'))} update={may((id: string) => edit('balances', id))} updateAll={may(() => edit('balances'))} /> },
       worth: { page: <NetWorth phone={compact} v={v} L={L} edit={may(edit)} open={(id) => setTab('account:' + id)} keep={may(keep)} group={group} setGroup={setGroup} /> },
       investments: { page: <InvestmentsPage v={v} ledger={ledger} keep={may(keep)} invest={may(investments)} open={(id) => setTab('account:' + id)} add={may(() => edit('account'))} /> },
       goals: { page: <GoalsPage v={v} L={L} edit={may(editAs)} keep={may(keep)} tryChange={may(() => edit('whatif'))} /> },
       collection: { page: <CollectionPage v={v} open={(id) => setTab('card:' + id)} edit={may((id: string) => edit('card', id))} read={readCardPicture} update={may(updatePrices)} /> },
       card: { page: <CardPage v={v} id={id} done={() => setTab('collection')} edit={may(() => edit('card', id))} read={readCardPicture} prices={readCardPrices} /> },
       overview: { page: <Overview v={v} L={L} ledger={ledger} sel={sel} pick={pick} setSince={may(setSince)} keep={may(keep)} saveLedger={may(saveLedger)} add={may((w: What, k?: string) => edit(w, undefined, k))} edit={may(editAs)}
-        openWorth={() => setTab('worth')} openInvestments={() => setTab('investments')} openGoals={() => setTab('goals')} openLastMonth={() => { showReport('last'); setTab('reports'); }} openSubscriptions={() => { openOn('subscriptions'); setTab('recurring'); }} openRecurring={openRecurring}
+        openWorth={() => setTab('worth')} openInvestments={() => setTab('investments')} openGoals={() => setTab('goals')} openLastMonth={() => { showReport('last'); setTab('reports'); }} openLastYear={() => { showReport('before'); setTab('reports'); }} openSubscriptions={() => { openOn('subscriptions'); setTab('recurring'); }} openRecurring={openRecurring}
         openTransactions={() => toTx({})} openBudgets={may(compact ? undefined : () => setTab('budgets'))} showIn={toTx} openCalendar={openCalendar} openPay={() => setTab('pay')} openAccount={openAccount} phone={compact} /> },
     };
     const at = pages[tab.startsWith('account:') ? 'account' : tab.startsWith('card:') ? 'card' : tab];
@@ -281,7 +282,8 @@ function FinancesScreen({ v, waiting, awayWith, ledger, error, retry, tab, setTa
         {waiting && (!v || pageFor(tab) === 'overview' || tab === 'transactions') && <WaitingHome items={waiting} accounts={(v ? v.plan.accounts : awayWith?.accounts) || []} categories={(v || awayWith)?.categories} open={(id) => open('transaction', id)} add={awayWith ? () => open('transaction') : undefined} />}
         {!v && awayWith ? null : !v && error ? <Empty>The finances file could not be read: {error} <button class="small" onClick={retry}>Try again</button></Empty>
           : !v ? <Empty>Reading…</Empty>
-          : <>{(tab === 'recurring' || tab === 'calendar') && <div class="fx-billview"><Segmented label="Bills as" value={tab} options={[['recurring', 'List'], ['calendar', 'Calendar']]} pick={pickTab} /></div>}{page(v, L!)}</>}
+          : <>{unread && !ledger && <div class="fin fx-unread"><Card kind="finnote" role="alert"><span class="grow"><strong>Transactions can't be read.</strong> {unread.why}</span><button type="button" class="small" onClick={unread.again}>Try again</button></Card></div>}
+            {(tab === 'recurring' || tab === 'calendar') && <div class="fx-billview"><Segmented label="Bills as" value={tab} options={[['recurring', 'List'], ['calendar', 'Calendar']]} pick={pickTab} /></div>}{page(v, L!)}</>}
       </div>
     </>
   );

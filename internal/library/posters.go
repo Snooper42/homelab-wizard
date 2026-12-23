@@ -117,14 +117,19 @@ func posterOf(root, folder string) []byte {
 
 // get asks Jellyfin, the key in its header; into a []byte as it came, else as JSON. Errors never carry the key.
 func get(u, key string, limit int64, into any) error {
+	return fetch(u, "X-Emby-Token", key, limit, into)
+}
+
+// fetch asks an app on this computer, its key in the header it reads it from.
+func fetch(u, header, key string, limit int64, into any) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
 	if err != nil {
 		return err
 	}
-	req.Header.Set("X-Emby-Token", key)
-	res, err := posterClient.Do(req) // #nosec G107 G704 -- Jellyfin on this computer (127.0.0.1), its port from .env
+	req.Header.Set(header, key)
+	res, err := posterClient.Do(req) // #nosec G107 G704 -- an app on this computer (127.0.0.1), its port from .env
 	if err != nil {
 		return err
 	}

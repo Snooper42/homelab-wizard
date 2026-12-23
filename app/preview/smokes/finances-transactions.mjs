@@ -3,6 +3,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { finances, ledger, ledgerMonths, reviewLedger, financesPending } from '../fixtures/finances.mjs';
+import { assertCleanLayout } from '../fixtures/layout.mjs';
 import { finAdd, finCardPage, finMore, finTab } from '../fixtures/steps-finances.mjs';
 import { tidyTab } from '../fixtures/steps-library.mjs';
 
@@ -84,6 +85,39 @@ export const financesTransactionsSmokes = [
   } },
   // Quick add: N from anywhere in
   // Finances, who and how much, what it guessed on one line (the payee's last category and account, today), Enter saves.
+  // The list slow to come, or not readable: one added then goes in with the rest, or isn't saved and says so. Never over them.
+  { name: 'Finances: one added before the list is read joins it', screen: 'finances', mock: { ledgerMs: 4000, ledger: { rev: 'r1', transactions: [
+    { id: 't1', date: '2026-10-12', account: 'chk', amount: -84.12, payee: 'Kroger', category: 'Groceries' }, { id: 't2', date: '2026-10-13', account: 'chk', amount: -20, payee: 'Costco', category: 'Groceries' }] } }, run: async (page) => {
+    await page.waitForSelector('#finRoot .fx-card, #finRoot .card', { timeout: 5000 });
+    await page.keyboard.press('n');
+    await page.fill('.txform label:has-text("Paid to") input', 'Target', { timeout: 3000 });
+    await page.fill('.txform label:has-text("Amount") input', '12');
+    await page.click('.txform button:text-is("Save")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 15000 });
+    const list = await page.evaluate(() => window.__MOCK.ledger.transactions.map((t) => t.payee).sort().join());
+    if (list !== 'Costco,Kroger,Target') throw new Error('kept: ' + list);
+  } },
+  { name: 'Finances: transactions that can’t be read say so, are tried again, and nothing is saved over them', screen: 'finances', mock: { ledgerError: 'the ledger has a comma out of place', ledger: { rev: 'r1', transactions: [
+    { id: 't1', date: '2026-10-12', account: 'chk', amount: -84.12, payee: 'Kroger', category: 'Groceries' }] } }, run: async (page) => {
+    const said = '#finRoot [role=alert]:has-text("Transactions can\'t be read")';
+    for (const tab of ['Transactions', 'Reports']) {
+      await finTab(page, tab, { timeout: 5000 });
+      await page.waitForSelector(said, { timeout: 5000 });
+      if (await page.locator('#finRoot :text-is("Reading…")').filter({ visible: true }).count()) throw new Error(`${tab} still says it is reading`);
+      await assertCleanLayout(page);
+    }
+    await page.keyboard.press('n');
+    await page.fill('.txform label:has-text("Paid to") input', 'Target', { timeout: 3000 });
+    await page.fill('.txform label:has-text("Amount") input', '12');
+    await page.click('.txform button:text-is("Save")');
+    await page.waitForSelector(':text("so this wasn’t saved")', { timeout: 5000 });
+    if (!(await page.isVisible('.txform')) || (await page.evaluate(() => window.__MOCK.ledger.transactions.length)) !== 1) throw new Error('the form closed, or something was saved');
+    await page.evaluate(() => { window.__MOCK.ledgerError = ''; });
+    await page.click('.txform button:text-is("Save")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    if ((await page.evaluate(() => window.__MOCK.ledger.transactions.map((t) => t.payee).sort().join())) !== 'Kroger,Target') throw new Error('not both kept');
+    if (await page.locator(said).count()) throw new Error('it still says it can’t be read');
+  } },
   { name: 'Finances: quick add, two fields and Enter', screen: 'finances', run: async (page) => {
     await page.waitForSelector('#finRoot .fx-card, #finRoot .card', { timeout: 5000 });
     const costco = await page.evaluate(() => [...window.__MOCK.ledger.transactions].reverse().find((t) => t.payee === 'Costco'));
@@ -145,6 +179,44 @@ export const financesTransactionsSmokes = [
     const [moved] = await saved((x) => x.amount === -50);
     if (moved?.to !== to || moved.account !== finances.checking || moved.amount !== -50) throw new Error('moved ' + JSON.stringify(moved));
   } })),
+  // Apple Pay: an iPhone Shortcut's address and key, made, renewed and turned off (each asked again); why it can't be.
+  ...[false, true].map((phone) => ({ name: `Finances: Apple Pay set up for an iPhone${phone ? ', on the phone' : ''}`, screen: phone ? 'status' : 'finances', mock: { tapProblem: 'this needs Tailscale or the homelab\'s own domain' }, phone: phone ? ['companion', 'finances', 'can-change'] : undefined, run: async (page) => {
+    if (phone) { await page.setViewportSize({ width: 390, height: 844 }); await page.click('nav button[data-screen="finances"]'); }
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.click('.fx-transactions button:text-is("Manage")');
+    await page.click('[role="menuitem"]:text-is("Apple Pay")');
+    await page.click('#finSheet button:text-is("Set it up")', { timeout: 5000 });
+    await page.waitForSelector('#finSheet .formerr:has-text("needs Tailscale")', { timeout: 5000 });
+    if (await page.locator('#finSheet .fx-taprow').count()) throw new Error('steps with nowhere to send');
+    await page.evaluate(() => { window.__MOCK.tapProblem = ''; });
+    await page.click('#finSheet button:text-is("Set it up")');
+    await page.waitForSelector('#finSheet .fx-tapsteps', { timeout: 5000 });
+    const row = (label) => page.inputValue(`#finSheet input[aria-label="${label}"]`);
+    const key = await row('Text');
+    if (await row('Address') !== 'https://homelab.tail1.ts.net:8099/finances/add' || await row('Key') !== 'Authorization' || !/^\d{48}$/.test(key)) throw new Error(`given ${await row('Address')} ${key}`);
+    if (await page.locator('#finSheet button:text-is("Set it up")').count()) throw new Error('still offers to set it up');
+    await assertCleanLayout(page, { root: '#finSheet' });
+    if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/applepay-${phone ? 'phone' : 'mac'}-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
+    await page.click('#finSheet button:text-is("New key")');
+    if (await row('Text') !== key) throw new Error('a new key at one click');
+    await page.click('#finSheet button:text-is("Click again: the Shortcut stops")');
+    await page.waitForFunction((k) => document.querySelector('#finSheet input[aria-label="Text"]')?.value !== k, key, { timeout: 5000 });
+    await page.click('#finSheet button:text-is("Turn off")');
+    await page.click('#finSheet button:text-is("Click again: the Shortcut stops")');
+    await page.waitForSelector('#finSheet button:text-is("Set it up")', { timeout: 5000 });
+    if (await page.locator('#finSheet .fx-taprow').count()) throw new Error('the key still shown, turned off');
+    const asked = await page.evaluate(() => window.__MOCK.tapped.filter(Boolean).join());
+    if (asked !== 'on,on,on,off') throw new Error('asked ' + asked);
+  } })),
+  // What Apple Pay sent: filed and done when its card is known; one whose card was a guess stays to look over.
+  { name: 'Finances: what Apple Pay paid files itself, and a guessed card waits to be looked over', screen: 'finances', mock: { ledger: { rev: 'r1', transactions: [
+    { id: 'p1', date: '2026-10-29', account: finances.plan.accounts.find((a) => a.kind === 'card').id, amount: -9.4, payee: 'Chipotle', tap: 'Freedom', review: true }, { id: 'p2', date: '2026-10-29', account: finances.plan.accounts.find((a) => a.kind === 'card').id, amount: -31, payee: 'Kroger', tap: 'Some Card', unsure: true, review: true }] } }, run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.waitForFunction(() => window.__MOCK.ledgerSaved?.length || window.__MOCK.ledger.transactions[0].category, null, { timeout: 5000 });
+    const [a, b] = await page.evaluate(() => (window.__MOCK.ledgerSaved?.at(-1) || window.__MOCK.ledger).transactions);
+    if (a.category !== 'Eating out' || a.review || a.tap !== 'Freedom') throw new Error('kept ' + JSON.stringify(a));
+    if (!b.category || !b.review || !b.unsure) throw new Error('guessed one ' + JSON.stringify(b));
+  } },
   // Filed by itself as it is typed, on the phone too: a chain, a local place by its words; one that says nothing is one tap, then known.
   ...[false, true].map((phone) => ({ name: `Finances: a new transaction files itself${phone ? ', on the phone' : ''}`, screen: 'finances', phone: phone ? ['companion', 'finances', 'can-change'] : undefined, run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });
@@ -628,6 +700,50 @@ export const financesTransactionsSmokes = [
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
     t = await page.evaluate(() => window.__MOCK.ledgerSaved.at(-1).transactions.find((q) => q.id === 't7'));
     if (t.receipt) throw new Error(`still ${t.receipt}`);
+  } },
+  // A new one from its receipt: the photo is read at home and fills in what is empty; what was typed stays; it splits by item.
+  { name: 'Finances: a receipt scanned fills in a new transaction, split by item', screen: 'finances', mock: { receiptSays: { read: true, top: ['CORNER MARKET', '100 Main Street'], day: '2026-10-28', total: 23.6, tax: 1.15, items: [{ name: 'GG MILK', amount: 4.19, section: 'grocery' }, { name: 'BANANAS', amount: 1.77, section: 'grocery' }, { name: 'TOWEL SET', amount: 12, section: 'home' }, { name: 'TOOTHPASTE', amount: 4.49 }] } }, run: async (page) => {
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+    const scan = () => page.setInputFiles('#finSheet input[aria-label="A receipt to read"]', { name: 'r.png', mimeType: 'image/png', buffer: png });
+    const box = (name) => page.locator(`#finSheet label:has-text("${name}") input`).first().inputValue();
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await finAdd(page, 'Add a transaction');
+    await scan();
+    await page.waitForSelector('#finSheet .fx-scan:has-text("Read from the receipt")', { timeout: 5000 });
+    if (await box('Paid to') !== 'Corner Market' || await box('Amount') !== '23.60' || !(await page.textContent('#finSheet .fx-quickline')).includes('Oct 28')) throw new Error(`filled in ${await box('Paid to')} ${await box('Amount')} ${await page.textContent('#finSheet .fx-quickline')}`);
+    if (await page.$('#finSheet button:text-is("Scan a receipt")')) throw new Error('still asks for a receipt it has');
+    await assertCleanLayout(page);
+    await page.click('#finSheet .fx-scan button:has-text("Split:")');
+    await page.waitForSelector('#finSheet .formsub:has-text("all of it placed")', { timeout: 5000 });
+    if (await page.$('#finSheet .fx-scan')) throw new Error('still offers the split it made');
+    await page.click('#finSheet button.primary');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const t = await page.evaluate(() => window.__MOCK.ledgerSaved.at(-1).transactions.at(-1));
+    if (t.payee !== 'Corner Market' || t.amount !== -23.6 || t.date !== '2026-10-28' || !t.receipt || t.splits?.length < 2 || Math.abs(t.splits.reduce((n, p) => n + p.amount, 0) + 23.6) > 0.005) throw new Error(`saved ${JSON.stringify(t)}`);
+    // What was typed first is kept.
+    await finAdd(page, 'Add a transaction');
+    await page.fill('#finSheet input[list="finPayees"]', 'Costco');
+    await page.locator('#finSheet label:has-text("Amount") input').fill('80');
+    await scan();
+    await page.waitForSelector('#finSheet .fx-scan:has-text("Read from the receipt")', { timeout: 5000 });
+    if (await box('Paid to') !== 'Costco' || await box('Amount') !== '80') throw new Error('a receipt wrote over what was typed');
+    if (await page.$('#finSheet .fx-scan button')) throw new Error('a split that does not add up is offered');
+  } },
+  { name: 'Finances: a receipt it can\'t read is kept, on a phone', screen: 'status', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.click('nav button[data-screen="finances"]');
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.click('#finRoot .fx-addsplit > .btn');
+    await page.setInputFiles('#finSheet input[aria-label="A receipt to read"]', { name: 'r.png', mimeType: 'image/png', buffer: png });
+    await page.waitForSelector('#finSheet .fx-scan:has-text("The receipt is kept")', { timeout: 5000 });
+    await assertCleanLayout(page);
+    await page.fill('#finSheet input[list="finPayees"]', 'Costco');
+    await page.locator('#finSheet label:has-text("Amount") input').fill('12');
+    await page.click('#finSheet button.primary');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const t = await page.evaluate(() => window.__MOCK.ledgerSaved.at(-1).transactions.at(-1));
+    if (!t.receipt || t.amount !== -12) throw new Error(`saved ${JSON.stringify(t)}`);
   } },
   // A PDF is kept as it is and shown in a frame; one over 2 MB, or a file that is no picture, is refused with why.
   { name: 'Finances: a PDF receipt, and one refused', screen: 'finances', run: async (page) => {

@@ -1,4 +1,4 @@
-import { isoDay, monthName, parseDay } from './money';
+import { dayShort, isoDay, monthName, parseDay } from './money';
 
 export interface Range { key: string; label: string; from: string; to: string }
 
@@ -125,6 +125,27 @@ export function topPayees(txs: finance.Transaction[], r: Range, n = 5): Payee[] 
     by.set(key, p);
   }
   return [...by.values()].sort((a, b) => b.amount - a.amount).slice(0, n);
+}
+
+export interface Highlight { what: string; name: string; sub?: string; amount: number; q?: string; month?: string }
+
+/** What stood out over a year, outside the planned bills: where most went, the place gone to most, the biggest purchase
+ *  and the dearest month. None without a few of each to choose from. */
+export function highlights(txs: finance.Transaction[], r: Range): Highlight[] {
+  const bought = txs.filter((t) => !t.to && !t.payment && t.amount < 0 && t.payee && inRange(t, r));
+  if (bought.length < 12) return [];
+  const places = topPayees(bought, r, Infinity), most = places[0];
+  const often = [...places].sort((a, b) => b.count - a.count || b.amount - a.amount)[0];
+  const top = bought.reduce((a, b) => (b.amount < a.amount ? b : a));
+  const months = new Map<string, number>();
+  for (const t of txs) if (!t.to && t.amount < 0 && inRange(t, r)) months.set(t.date.slice(0, 7), (months.get(t.date.slice(0, 7)) || 0) - t.amount);
+  const dear = [...months].sort((a, b) => b[1] - a[1])[0];
+  return [
+    { what: 'Most spent at', name: most.payee, sub: most.count > 1 ? `${most.count} times` : undefined, amount: most.amount, q: most.payee },
+    ...(often.count > 2 && often.payee !== most.payee ? [{ what: 'Most visited', name: often.payee, sub: `${often.count} times`, amount: often.amount, q: often.payee }] : []),
+    { what: 'Biggest purchase', name: top.payee!, sub: dayShort(top.date), amount: -top.amount, q: top.payee },
+    ...(months.size > 2 ? [{ what: 'Most expensive month', name: monthName(dear[0] + '-01'), amount: dear[1], month: dear[0] }] : []),
+  ];
 }
 
 /** Money in and out in a range, outside transfers. */

@@ -11,6 +11,7 @@ import type { Todo } from './todos';
 import { DoneWidget, PACES } from './widgets';
 import { ItemTable } from './Table';
 import { BestStrip } from './BestSheet';
+import { Sets } from './Sets';
 
 /** What Tdarr is shrinking, in one line: the video, how far, how long, how many after it; how fast it goes; Apply. */
 function ShrinkStrip({ l, d, job, act, pace }: { l: library.TidyLibrary; d: library.TidyUp; job: TidyJob | null; act: TidyActions; pace?: string }) {
@@ -65,6 +66,7 @@ export function VideoPage({ l, d, job, act, rows, pace }: { l: library.TidyLibra
               sub={x.said ? x.which[0] : x.seasons > 1 ? `${count(x.episodes, 'episode')} · ${count(x.seasons, 'season')}` : count(x.episodes, 'episode')} />)}
           </Fold>
         )}
+        {!tv && act.sets && <Sets sets={act.sets} />}
         <DoneWidget d={d} job={job} act={act} kind={l.kind} boxed max={6} />
       </div>
       <ItemTable key={l.kind} act={act} kind={l.kind} one={tv ? 'show' : 'film'} label={tv ? 'Shows' : 'Films'} cls={tv ? 'tidytvtable' : 'tidyfilmtable'}

@@ -29,7 +29,7 @@ declare global {
 }
 
 // The calls the page answers itself once her Finances are sealed.
-const PLAIN = new Set(['Finances', 'SaveFinances', 'TryFinances', 'FinancesLedger', 'SaveFinancesLedger', 'FinancesReceipt', 'SaveFinancesReceipt']);
+const PLAIN = new Set(['Finances', 'SaveFinances', 'TryFinances', 'FinancesLedger', 'SaveFinancesLedger', 'FinancesReceipt', 'SaveFinancesReceipt', 'ReadFinancesReceipt']);
 const LOCK_AFTER = 5 * 60000;
 
 let state: State = 'none';
@@ -211,6 +211,8 @@ async function answer(method: string, args: unknown[]): Promise<unknown> {
         throw isAway(e) ? new Error('A receipt waits until the homelab answers: add it again when you’re home.') : e;
       });
     }
+    // Sealed here, home can't read it: kept, and typed by hand.
+    case 'ReadFinancesReceipt': return { read: false };
     case 'FinancesReceipt': return seal.openText(key, me.person!, await sealedCalls().FinancesSealedReceipt(String(args[0])));
   }
   return pass();

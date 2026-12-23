@@ -102,7 +102,11 @@ func TestReadingScreens(t *testing.T) {
 	if link, err := a.FinancesCalendar(); err != nil || link != "" {
 		t.Fatalf("a calendar with no key: %q %v", link, err)
 	}
-	keyed := plan
+	read, err := a.Finances()
+	if err != nil {
+		t.Fatal(err)
+	}
+	keyed := read.Plan
 	keyed.CalendarKey = strings.Repeat("k3y", 12)
 	if _, err := a.SaveFinances(keyed); err != nil {
 		t.Fatal(err)

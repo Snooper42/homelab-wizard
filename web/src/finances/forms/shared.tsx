@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { allBrands, brandName, brandsFor, Mark, ownLogo } from '../Mark';
 import { currencySign, parseAmount } from '../money';
 
-export type What = 'account' | 'person' | 'payment' | 'balances' | 'transaction' | 'categories' | 'budgets' | 'import' | 'bank' | 'goal' | 'logos' | 'rules' | 'card' | 'whatif';
+export type What = 'account' | 'person' | 'payment' | 'balances' | 'transaction' | 'categories' | 'budgets' | 'import' | 'bank' | 'goal' | 'logos' | 'rules' | 'applepay' | 'card' | 'whatif';
 
 export interface EditProps {
   what: What;
@@ -46,8 +46,10 @@ export interface EditProps {
   putBack?: (was: finance.Transaction[], only?: boolean) => void;
   /** The homelab's apps Update balances reads from on a click (Firefly III, Ghostfolio), those running; on the computer only. */
   fromApps?: { name: string; read: () => Promise<{ name: string; balance: number; currency?: string }[]> }[];
-  /** Keeps a receipt (a data URL) and gives its name; reads one back by its name. */
-  receipts?: { save: (dataURL: string) => Promise<string>; read: (name: string) => Promise<string> };
+  /** Keeps a receipt (a data URL) and gives its name; reads one back by its name; and what its photo says, read at home. */
+  receipts?: { save: (dataURL: string) => Promise<string>; read: (name: string) => Promise<string>; words?: (name: string) => Promise<receiptread.Receipt> };
+  /** The iPhone Shortcut that adds what Apple Pay paid: how it stands (''), a new key ('on'), or none ('off'). */
+  tap?: (what: string) => Promise<tapadd.Link>;
   /** Opens a document in Paperless by its number; only where Paperless is here to open. */
   openPaperless?: (id: number) => void;
   /** Keeps a card's own photo (a data URL) and gives its name; reads one back by its name. */

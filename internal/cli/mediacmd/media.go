@@ -28,7 +28,8 @@ const mediaUsage = `homelab media: Library, your music, books, films, TV, and au
                   file <paths>, status
       books       review [--skip 12,34], apply, undo, genre-counts, status,
                   build [--yes] (a Calibre library from a folder of books with none)
-      movies, tv  scan, run (into Tdarr's queue), collect, dedupe, leftovers, posters, file <paths>, genre-counts, status
+      movies, tv  scan, run (into Tdarr's queue), collect, dedupe, leftovers, posters, file <paths>, genre-counts, status,
+                  letgo <names> (to %[1]s: Library's Keep or let go)
       audiobooks  scan, run (one .m4b a book), file <paths>, match (through Audiobookshelf), undo, status
       comics      scan (match against Comic Vine; changes nothing), file [--apply] (as the scan
                   matched, Comic Vine's details written in), undo [--apply], status
@@ -114,6 +115,10 @@ func (h *Cmd) Media(ctx context.Context, args []string) error {
 	}
 	if len(args) < 2 {
 		return fmt.Errorf("homelab media %s <%s>", args[0], strings.Join(media.Actions(args[0]), "|"))
+	}
+	// Songs that read differently were listened to, and play: only the record of how they read changes.
+	if args[0] == "music" && args[1] == "fine" {
+		return media.SongsFine(h.Root)
 	}
 	if args[0] == "games" && args[1] == "connect" {
 		return h.connectRomm(ctx)

@@ -22,6 +22,7 @@ const kindIcons: Record<string, string> = {
   spending: 'M3 3h2l2.5 12h11L21 7H6.5M9 20h.01M18 20h.01',
   collectible: 'M6 3h12l4 6-10 12L2 9zM11 3 8 9l4 12 4-12-3-6M2 9h20',
   other: 'M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8',
+  month: 'M3 5h18v16H3zM3 10h18M8 2v5M16 2v5',
   clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',
   // What a payment is for, read from its name when no brand is.
   streaming: 'M2 7h20v13H2zM7 2l5 5 5-5',

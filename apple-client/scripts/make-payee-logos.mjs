@@ -376,5 +376,10 @@ for (const [path, text] of files) {
   console.log(`wrote ${path.slice(repo.length + 1)} (${Math.round(text.length / 1024)} KB)`);
 }
 console.log(`${brands.length} brands, ${brands.filter((b) => b.path).length} with a mark`);
-if (stale) process.exit(1);
+// Each of the screens' glyphs needs its SF Symbol (PayeeLogos.symbols), told here and not only by the Mac's tests.
+const swift = readFileSync(join(client, 'Shared', 'Models', 'PayeeLogos.swift'), 'utf8');
+const table = swift.match(/static let symbols: \[String: String\] = \[([\s\S]*?)\n {4}\]/)?.[1] || '';
+const without = m.glyphs.filter((g) => !table.includes(`"${g}": "`));
+if (without.length) console.error(`no SF Symbol for ${without.join(', ')}: add it to PayeeLogos.symbols`);
+if (stale || without.length) process.exit(1);
 

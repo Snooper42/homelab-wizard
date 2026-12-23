@@ -73,14 +73,15 @@ function tiles(v: finance.View, L: Lookup, i: number): Tile[] {
   return out;
 }
 
-export function PaycheckWidget({ v, L, sel, edit, open, update, pick }: { /** Steps to the paycheck before or after (Paychecks): its bar shows too. */ pick?: (i: number) => void; v: finance.View; L: Lookup; sel: number; edit?: (what: 'payment', id: string) => void; /** Types checking's balance in again. */ update?: (id: string) => void; /** Shows Paychecks, every period ahead. */ open?: () => void }) {
+export function PaycheckWidget({ v, L, sel, edit, open, update, pick, brief }: { /** The phone's Dashboard: the first few, and no accounts (Paychecks, a tap away, has them all). */ brief?: boolean; /** Steps to the paycheck before or after (Paychecks): its bar shows too. */ pick?: (i: number) => void; v: finance.View; L: Lookup; sel: number; edit?: (what: 'payment', id: string) => void; /** Types checking's balance in again. */ update?: (id: string) => void; /** Shows Paychecks, every period ahead. */ open?: () => void }) {
   const [all, setAll] = useState(false);
+  const few = brief ? 4 : shown;
   const i = Math.min(sel, v.periods.length - 1);
   const p = v.periods[i];
   if (!p) return null;
-  const rows = all ? p.rows : p.rows.slice(0, shown);
+  const rows = all ? p.rows : p.rows.slice(0, few);
   const cushion = v.plan.cushion || 0;
-  const row = tiles(v, L, i);
+  const row = brief ? [] : tiles(v, L, i);
   // Everything here starts from checking: a week old, it asks for it again.
   const checking = update && (v.plan.accounts || []).find((a) => a.id === v.checking && wantsUpdate(v, a));
   return (
@@ -104,11 +105,11 @@ export function PaycheckWidget({ v, L, sel, edit, open, update, pick }: { /** St
           );
         })}
       </ul>}
-      <Stat value={<Amount value={p.left} tone={p.left < 0 ? 'out' : p.left < cushion ? 'warn' : ''} />}
+      {!brief && <Stat value={<Amount value={p.left} tone={p.left < 0 ? 'out' : p.left < cushion ? 'warn' : ''} />}
         caption={<>{p.now ? `Checking on ${dayShort(p.last)}, before the next paycheck` : `Checking on ${dayShort(p.last)}, after its bills`}
           {p.left < 0 ? <span class="fx-out">, short {money(-p.left)}</span> : p.left < cushion ? <span>, under your {compact(cushion)} cushion</span> : ''}</>}
-        aside={!p.now && <Delta value={p.in - p.out} />} />
-      {!p.now && (() => {
+        aside={!p.now && <Delta value={p.in - p.out} />} />}
+      {!p.now && !brief && (() => {
         const day = v.days?.find((d) => d.date === p.pay!.date);
         return day && <p class="fx-sub fx-onpayday">On payday, {dayShort(p.pay!.date)}, once its own payments are out: <strong><Amount value={day.balance} form="full" tone={day.balance < 0 ? 'out' : ''} /></strong></p>;
       })()}
@@ -130,7 +131,7 @@ export function PaycheckWidget({ v, L, sel, edit, open, update, pick }: { /** St
         })}
         {!p.rows.length && <li><Empty>Nothing to pay before the next paycheck.</Empty></li>}
       </Rows>
-      {p.rows.length > shown && <p class="actions fx-more"><button type="button" class="small" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${p.rows.length} payments`}</button></p>}
+      {p.rows.length > few && <p class="actions fx-more"><button type="button" class="small" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${p.rows.length} payments`}</button></p>}
     </Widget>
   );
 }

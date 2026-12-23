@@ -7,6 +7,7 @@ import { showIn } from './Inbox';
 import { LibIcon } from './shared';
 import { size } from './words';
 import { ranges } from './Video';
+import { lasts } from './Tonight';
 
 /** What was opened: its library, its row, and the apps that open that library (those running, with their address). */
 export interface OpenedItem { kind: string; it: library.TidyItem; apps: { id: string; name: string; url: string }[] }
@@ -17,7 +18,6 @@ const FEW = 8;
 type Line = { n: number; ep?: library.TidyEpisode };
 const many = (n: number, one: string) => (n === 1 ? `1 ${one}` : `${n.toLocaleString()} ${one}s`);
 
-const lasts = (m: number) => (m < 60 ? `${m} min` : m % 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m / 60} h`);
 const seasonOf = (n: number) => (n === 0 ? 'Specials' : n > 0 ? `Season ${n}` : 'Episodes');
 
 export function ItemPage({ o, read, open, reveal, close }: { o: OpenedItem | null; read: (kind: string, id: string) => Promise<library.TidyItemDetail>;

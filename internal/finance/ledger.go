@@ -74,10 +74,19 @@ type Transaction struct {
 	// Paperless is its document in Paperless-ngx, by the document's number
 	// there; never an address, which can change.
 	Paperless int `json:"paperless,omitempty"`
+	// Back is money the household waits to have back from it (a return, a
+	// refund), and BackBy the day it should be here by: waitingFor.
+	Back   float64 `json:"back,omitempty"`
+	BackBy string  `json:"backBy,omitempty"`
 	// Review is one brought in from a bank's file that the household has
 	// not looked over yet: it waits under To review until its category is
 	// taken or fixed.
 	Review bool `json:"review,omitempty"`
+	// Tap is the card Apple Pay said paid it, by its name in Wallet, when
+	// the phone added it (internal/tapadd): the next tap with it goes on the
+	// same account. Unsure is one whose account was a guess.
+	Tap    string `json:"tap,omitempty"`
+	Unsure bool   `json:"unsure,omitempty"`
 }
 
 // Split is a part of a transaction in a category of its own.
@@ -297,6 +306,19 @@ func CleanLedger(l Ledger, p Plan) (Ledger, error) {
 			// Split, the categories are the parts'.
 			t.Category = ""
 		}
+		// Only money out, and no more than went out, can come back.
+		if t.Back = cents(t.Back); t.Back <= 0 || t.Amount >= 0 || t.To != "" {
+			t.Back, t.BackBy = 0, ""
+		} else if t.Back > -t.Amount+0.005 {
+			return l, fmt.Errorf("%s: %.2f back is more than it cost", what, t.Back)
+		}
+		if t.BackBy = strings.TrimSpace(t.BackBy); t.BackBy != "" {
+			if _, err := day(t.BackBy, time.UTC); err != nil || len(t.BackBy) != 10 {
+				return l, fmt.Errorf("%s: no day %q to have it back by", what, t.BackBy)
+			}
+		}
+		t.Tap = strings.TrimSpace(t.Tap)
+		t.Unsure = t.Unsure && t.Review // Looked over, it is sure.
 		t.Tags = tags(t.Tags)
 		t.ID = ledgerID(t.ID, used)
 		out = append(out, t)

@@ -82,7 +82,7 @@ export function BudgetsWidget({ v, edit, only, open, title = 'Budgets', span = '
           return [<Row key={b.category} lead={<Mark kind={icon} type={icon} name={b.category} hue={hue} />} title={b.category}
             // Its parts break apart on a narrow card, never inside one ("$200.00 / of $150.00").
             sub={<>
-              {b.per === 'paycheck' && past ? <><span class="fx-keep">{dayShort(b.start)} to {dayShort(b.last)}</span>{' · '}</> : !past && <><span class="fx-keep">{b.per === 'paycheck' ? 'This pay period' : 'This month'}, to {dayShort(b.last)}</span>{' · '}</>}
+              {b.per === 'paycheck' && past ? <><span class="fx-keep">{dayShort(b.start)} to {dayShort(b.last)}</span>{' · '}</> : !past && b.per === 'paycheck' && <><span class="fx-keep">To {dayShort(b.last)}</span>{' · '}</>}
               <span class="fx-keep">{money(b.spent)} of {money(b.amount)}</span>
               {!!b.rolled && <>{' '}<span class="fx-keep fx-rolled">({b.rolled > 0 ? 'with' : 'less'} {money(Math.abs(b.rolled))} rolled over)</span></>}
               {!!b.moved && <>{' '}<span class="fx-keep fx-rolled">({money(Math.abs(b.moved))} moved {b.moved > 0 ? 'in' : 'out'})</span></>}
@@ -96,7 +96,6 @@ export function BudgetsWidget({ v, edit, only, open, title = 'Budgets', span = '
           </Row>, coverRow(b)];
         })}
         {rest && <Row lead={<Mark kind="other" type="other" name="Everything else" hue={categoryHue('Everything else', v.categories)} />} title="Everything else"
-          sub={past ? undefined : <span class="fx-keep">This month, to {dayShort(rest.last)}</span>}
           when={<span class="fx-budgetleft"><Amount value={rest.spent} form="full" /> spent</span>} whenPlain
           onOpen={() => setRestOpen(!restOpen)} pressed={restOpen} openLabel="its categories" />}
         {rest && restOpen && rest.categories.map((c) => {

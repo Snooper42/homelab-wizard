@@ -281,6 +281,45 @@ class Duplicates(Base):
         self.assertTrue(movies_organizer.Movies().keep_originals())
         self.assertEqual((self.results()[-1]["removed"], self.trashed), (0, []))
 
+    def test_let_go_puts_whole_folders_in_the_trash_and_stops_radarr(self):
+        f = self.films()
+        self.touch(f["up"].with_name("Up (2009).en.srt"))
+        mc.mo.config.CFG["arr"] = {"radarr": {"url": "http://radarr:7878"}}
+        mock.patch.dict(os.environ, {"RADARR_API_KEY": "k"}).start()
+        films = [{"id": 7, "path": "/data/media/movies/Up (2009)", "monitored": True},
+                 {"id": 8, "path": "/data/media/movies/Ronin (1998)", "monitored": False},
+                 {"id": 9, "path": "/data/media/movies/Heat (1995)", "monitored": True}]
+        self.http_mock.side_effect = lambda method, url, *a, **k: films if url.endswith("/api/v3/movie") else {}
+        self.assertTrue(movies_organizer.Movies().let_go(["Up (2009)", "Ronin (1998)"]))
+        self.assertEqual(sorted(self.trashed), sorted(str(f[k].parent) for k in ("up", "ronin720")))
+        res = self.results()[-1]
+        self.assertEqual((res["action"], res["ok"], res["removed"], res["untold"]), ("letgo", True, 2, []))
+        self.assertGreaterEqual(res["freed"], 26000)
+        self.assertTrue(f["heat"].exists())
+        told = [c[0] for c in self.http_mock.call_args_list if c[0][0] == "PUT"]
+        self.assertEqual([(t[1], t[2]) for t in told],
+                         [("http://radarr:7878/api/v3/movie/editor", {"movieIds": [7], "monitored": False})],
+                         "only the ones let go, and only those it still looks for")
+
+    def test_let_go_leaves_streams_links_and_anything_outside(self):
+        f = self.films()
+        self.touch(f["ronin4k"].with_name("Ronin (1998).strm"))
+        away = self.touch(self.tmp / "torbox" / "Dune (2021)" / "Dune (2021).mkv")
+        (self.lib["movies"] / "Dune (2021)").symlink_to(away.parent)
+        self.assertFalse(movies_organizer.Movies().let_go(["Ronin (1998)", "Dune (2021)", "..", "", "../torbox", "Gone (1999)"]))
+        self.assertEqual(self.trashed, [])
+        self.assertEqual((self.results()[-1]["removed"], len(self.results()[-1]["kept"])), (0, 6))
+        self.assertTrue(away.exists())
+
+    def test_let_go_says_when_radarr_could_not_be_told(self):
+        f = self.films()
+        mc.mo.config.CFG["arr"] = {"radarr": {"url": "http://radarr:7878"}}
+        mock.patch.dict(os.environ, {"RADARR_API_KEY": "k"}).start()
+        self.http_mock.side_effect = RuntimeError("no answer")
+        movies_organizer.Movies().let_go(["Up (2009)"])
+        self.assertEqual(self.trashed, [str(f["up"].parent)])
+        self.assertEqual(self.results()[-1]["untold"], ["Up (2009)"])
+
     def test_nothing_twice(self):
         self.films()
         for k in ("Heat.1995.1080p.BluRay.x264.mkv",):

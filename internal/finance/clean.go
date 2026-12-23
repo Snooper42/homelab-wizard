@@ -123,6 +123,9 @@ func (c *cleaner) cleanAccounts() error {
 		if a.Kind != Card {
 			a.PaidEach, a.Spend = false, 0
 		}
+		if err := cleanRewards(a); err != nil {
+			return err
+		}
 		a.Spend = math.Max(0, a.Spend)
 		if err := cleanCar(a); err != nil {
 			return err
@@ -439,6 +442,8 @@ func (c *cleaner) cleanPayments() error {
 		if a := c.accounts[x.Card]; x.Card != "" && a.PaidEach {
 			return fmt.Errorf("%s: %s is paid off with each paycheck already; turn that off on the card, or delete this payment", x.Name, a.Name)
 		}
+		// Someone else's money, or a card's balance, is never on trial.
+		x.Trial = x.Trial && x.Payer == "" && x.Card == ""
 		x.Type = strings.ToLower(strings.TrimSpace(x.Type))
 		x.ID = c.id(x.ID, x.Name, "payment")
 	}

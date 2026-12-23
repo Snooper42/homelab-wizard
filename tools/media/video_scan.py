@@ -1,4 +1,6 @@
 """The video engine's scan: what each video is, and the same film or episode found twice."""
+import os
+import re
 from pathlib import Path
 
 import media_common as mc
@@ -199,6 +201,68 @@ class VideoScan:
             if extra:
                 out.append({"keep": str(keep), "extra": [str(p) for p, _ in extra], "bytes": sum(r["size"] for _, r in extra)})
         return out
+
+    # ------------------------------------------------------------------ let go
+    ARR = {"movies": ("radarr", "RADARR_API_KEY", "movie", "movieIds"), "tv": ("sonarr", "SONARR_API_KEY", "series", "seriesIds")}
+
+    def stop_fetching(self, folders):
+        """Radarr or Sonarr stops looking for these (unmonitored), or it would fetch each again. The names it
+        couldn't be told about: it isn't answering. Not installed, or none of its own: nothing to tell."""
+        app, secret, what, ids = self.ARR[self.kind]
+        url, key = ((mc.cfg("arr", app) or {}).get("url") or "").rstrip("/"), mc.secret(secret)
+        if not url or not key:
+            return []
+        try:
+            have = mc.http_json("GET", "%s/api/v3/%s" % (url, what), headers={"X-Api-Key": key}, timeout=30, max_bytes=64 * 1024 * 1024) or []
+            want = {mc.name_key(f.name) for f in folders}
+            mine = [x["id"] for x in have if x.get("monitored") and mc.name_key(re.split(r"[\\/]", (x.get("path") or "").rstrip("\\/"))[-1]) in want]
+            if mine:
+                mc.http_json("PUT", "%s/api/v3/%s/editor" % (url, what), {ids: mine, "monitored": False}, {"X-Api-Key": key}, timeout=30)
+        except (RuntimeError, AttributeError, KeyError, TypeError, ValueError):
+            return [f.name for f in folders]
+        return []
+
+    def let_go(self, names):
+        """Put these films or shows, by their folder's name, in the Trash: each a folder of its own in this library,
+        with only files in it (a link or a stream is another app's). Undo puts them back."""
+        self.load()
+        ui.title("%s library" % self.kind.title(), "let go, to %s" % mc.trash_words("%TRASH%"))
+        folders, kept = [], []
+        for name in dict.fromkeys(names):
+            f = self.lib / name
+            if name in ("", ".", "..") or "/" in name or "\\" in name or f.is_symlink() or not f.is_dir():
+                ui.warn("%s: not a folder in the library; left" % name)
+                kept.append(name)
+            elif any(p.is_symlink() or p.suffix.lower() == ".strm" for p in f.rglob("*")):
+                ui.warn("%s: streamed, not files of its own; left" % name)
+                kept.append(name)
+            else:
+                folders.append(f)
+        if not folders:
+            ui.ok("Nothing to let go")
+            ui.result(action="letgo", ok=not kept, removed=0, freed=0, kept=kept)
+            return not kept
+        if not mc.mo.confirm("Put %s in %s?" % (mc.fmt_n(len(folders)), mc.trash_words("%TRASH%"))):
+            raise SystemExit(1)
+        untold = self.stop_fetching(folders)
+        if untold:
+            ui.warn("%s isn't answering, so it may fetch them again" % self.ARR[self.kind][0].title())
+        servers = mc.Servers()
+        removed, freed = 0, 0
+        for f in folders:
+            size = sum(p.stat().st_size for p in f.rglob("*") if p.is_file())
+            mc.trash(f)
+            removed += 1
+            freed += size
+            for k in [k for k in self.state["files"] if k.startswith(str(f) + os.sep)]:
+                del self.state["files"][k]
+            self.note("letgo", path=str(f))
+            servers.ping(f, self.kind)
+        self.state["freed"] = self.state.get("freed", 0) + freed
+        self.save()
+        ui.ok(mc.trash_words("%s went to %TRASH% · %s freed") % (mc.fmt_n(removed), human(freed)))
+        ui.result(action="letgo", ok=not kept, removed=removed, freed=freed, kept=kept, untold=untold, told=servers.sent)
+        return not kept
 
     def dedupe(self):
         """Put the extra copies the last scan found in the Trash, each checked again first."""

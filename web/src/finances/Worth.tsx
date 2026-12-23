@@ -234,9 +234,11 @@ function TrackFrom({ v, L, keep }: { v: finance.View; L: Lookup; keep?: (plan: f
   const short = back.filter((b) => b.how === 'transactions' && b.lowest < -0.005 && ['checking', 'savings'].includes(L.account[b.account]?.kind || ''));
   return (
     <div class="fx-goesback">
+      <details class="fx-startson">
+        <summary>{v.plan.trackFrom ? `Tracked from ${dayShort(v.plan.trackFrom)}, ${v.plan.trackFrom.slice(0, 4)}` : `Starts ${dayShort(first)}, ${first.slice(0, 4)}`}</summary>
       <p class="fx-sub">{v.plan.trackFrom
-        ? <>Tracked from {dayShort(v.plan.trackFrom)}, {v.plan.trackFrom.slice(0, 4)}: the charts, reports and net worth start there, and transactions before it stay in your list without counting.{v.worthEstimated?.length ? <> Net worth before your first balance ({dayShort(first)}) is worked back from your transactions.</> : null}</>
-        : <>Net worth starts at your first balance, {dayShort(first)}{first.slice(0, 4) !== v.today.slice(0, 4) ? `, ${first.slice(0, 4)}` : ''}, and the charts count every transaction.</>}</p>
+        ? <>The charts, reports and net worth start there. Transactions before it stay in your list, not counted.{v.worthEstimated?.length ? <> Net worth before your first balance ({dayShort(first)}) is worked back from your transactions.</> : null}</>
+        : <>Your first balance.</>}</p>
       {keep && <div class="fx-goesbackform">
         <label>Track from <input type="date" name="trackFrom" value={day} max={v.today} onInput={(e) => setDay((e.target as HTMLInputElement).value)} /></label>
         <button type="button" class="small" disabled={busy || day === (v.plan.trackFrom || '') || (!!day && day > v.today)} onClick={() => save(day)}>Track from then</button>
@@ -251,6 +253,7 @@ function TrackFrom({ v, L, keep }: { v: finance.View; L: Lookup; keep?: (plan: f
             when={<Amount value={b.start} form="whole" />} whenPlain />;
         })}</Rows>
       </details>}
+      </details>
       {short.map((b) => <p key={b.account} class="fx-say fx-warn">{L.account[b.account]?.name || b.account} would be under nothing on {dayShort(b.lowestOn || '')}: the transactions before then are missing money that came in. Import that month's file, or type that day's balance.</p>)}
     </div>
   );

@@ -23,9 +23,9 @@ export function HomelabWidget({ v, replaced, keep }: { v: finance.View; replaced
       {!!replaced.length && <Rows kind="fx-rows">
         {replaced.map((r) => (
           <Row key={r.payment.id} lead={<PayMark x={r.payment} />} title={r.payment.name}
-            sub={`${and(r.apps)} ${r.apps.length > 1 ? 'are' : 'is'} running: ${r.payment.name} still costs ${money(year(r.payment))} a year`}
+            sub={`${and(r.apps)} ${r.apps.length > 1 ? 'are' : 'is'} running`}
             end={keep && <button type="button" class="small" onClick={() => cancel(r)}>Cancelled it</button>}
-            when={<Amount value={year(r.payment)} form="full" />} whenPlain />
+            when={<><Amount value={year(r.payment)} form="full" /> a year</>} whenPlain />
         ))}
       </Rows>}
       {!!cancelled.length && <p class="fx-sub fx-cancelled">Cancelled because of the homelab: <strong>{money(total)} a year</strong> ({cancelled.map((c) => c.name).join(', ')}).</p>}
