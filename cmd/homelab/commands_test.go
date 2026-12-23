@@ -106,7 +106,32 @@ func TestUpgradeAppliesThenGoesBack(t *testing.T) {
 	git(dev, "push", "-q", "origin", "main", "--tags")
 	released(t, root)
 
+	// The apps do not start on the new files (OrbStack quit, the disk
+	// full): the next upgrade finishes it, and is not "up to date".
+	t.Setenv("FAKE_FAILS", "up --detach")
 	out, code := homelabCmd(t, root, "", "upgrade", "--apply")
+	if code == 0 || !strings.Contains(out, "the files are updated; homelab upgrade carries on from here") {
+		t.Fatalf("an up that fails (exit %d):\n%s", code, out)
+	}
+	t.Setenv("FAKE_FAILS", "")
+	if out, _ := homelabCmd(t, root, "", "upgrade"); !strings.Contains(out, "stopped before the apps started") || strings.Contains(out, "up to date") {
+		t.Fatalf("after an up that failed:\n%s", out)
+	}
+	before := len(clitest.ReadCalls(t, calls))
+	if out, code := homelabCmd(t, root, "", "upgrade", "--apply"); code != 0 {
+		t.Fatalf("finishing the upgrade (exit %d):\n%s", code, out)
+	}
+	if log := clitest.ReadCalls(t, calls)[before:]; !strings.Contains(log, "up --detach") {
+		t.Fatalf("finishing did not start the apps:\n%s", log)
+	}
+	if out, code := homelabCmd(t, root, "", "upgrade"); code != 0 || !strings.Contains(out, "up to date with v0.17.1") {
+		t.Fatalf("once finished (exit %d):\n%s", code, out)
+	}
+	if out, code := homelabCmd(t, root, "", "upgrade", "--back", "--apply"); code != 0 {
+		t.Fatalf("going back (exit %d):\n%s", code, out)
+	}
+
+	out, code = homelabCmd(t, root, "", "upgrade", "--apply")
 	if code != 0 || !strings.Contains(out, "now at v0.17.1") || !strings.Contains(out, "checked to come from the project's own release build") {
 		t.Fatalf("upgrade --apply (exit %d):\n%s", code, out)
 	}

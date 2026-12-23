@@ -143,6 +143,16 @@ export const homeUpdatesSmokes = [
     await page.waitForSelector('#versionRows .helptip .hovercard:has-text("Build 0123456")', { state: 'attached', timeout: 5000 });
     if ((await page.textContent('#versionInfo')).includes('0123456')) throw new Error('the build is on the line: ' + await page.textContent('#versionInfo'));
   } },
+  // The files came in but the apps did not start on them: it carries on by itself, once, and This Mac never says it is
+  // up to date meanwhile.
+  { name: 'An update that stopped before its apps started is finished by itself, and not called up to date', screen: 'status', mock: { update: { state: 'ready', app: false, files: 1, finish: true }, upgrade: { ...upgrade, behind: 0, changes: [], unfinished: true } }, run: async (page) => {
+    await page.waitForFunction(() => window.__MOCK.calls.UpdateNow === 1, null, { timeout: 5000 });
+    await page.click('nav button[data-screen="settings"]');
+    await thisMachinePage(page);
+    await page.waitForSelector('#upgradeState .warn:text-is("Not finished")', { timeout: 5000 });
+    if (await page.locator('#versionInfo:has-text("Up to date")').count()) throw new Error('an unfinished update is called up to date');
+    if (await page.evaluate(() => window.__MOCK.calls.UpdateNow) !== 1) throw new Error('it ran more than once');
+  } },
   { name: 'A copy that cannot replace itself offers its download', screen: 'status', mock: { host: { ...host, os: 'Windows 11', machine: 'this machine' }, update: { state: 'blocked', version: '0.15.0', app: true, files: 0, blocked: 'This copy of the app cannot replace itself: download the new one', page: 'https://github.com/o/r/releases/tag/v0.15.0' } }, run: async (page) => {
     await page.click('#updateDownload', { timeout: 5000 });
     const opened = await page.evaluate(() => window.__MOCK.opened || '');

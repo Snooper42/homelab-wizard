@@ -247,3 +247,42 @@ func statNow(path string) (os.FileInfo, error) {
 	defer f.Close()
 	return f.Stat()
 }
+
+// An update of a folder the app made that stopped with some of its files
+// written, run again, keeps the way back noted before it: noted anew, going
+// back would bring a mix of the two versions.
+func TestAnUpdateRunAgainKeepsTheWayBack(t *testing.T) {
+	src, home := t.TempDir(), filepath.Join(t.TempDir(), "h")
+	write(t, filepath.Join(src, "VERSION"), "0.1.0\n")
+	write(t, filepath.Join(src, "compose.yaml"), "services: {}\n")
+	path := filepath.Join(t.TempDir(), kit.FileName)
+	f, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := kit.Pack(f, src, []string{"VERSION", "compose.yaml"}, "0.1.0", "aaaaaaaaaa"); err != nil {
+		t.Fatal(err)
+	}
+	f.Close()
+	if _, err := kit.Extract(path, home); err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	if _, err := Mark(ctx, home, Check{Version: "0.1.0"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := Begin(home); err != nil {
+		t.Fatal(err)
+	}
+	write(t, filepath.Join(home, "VERSION"), "0.2.0\n") // one file in, then the disk filled up
+	p, err := Mark(ctx, home, Check{Version: "0.2.0"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := Back(ctx, home, p); err != nil {
+		t.Fatal(err)
+	}
+	if v, _ := os.ReadFile(filepath.Join(home, "VERSION")); strings.TrimSpace(string(v)) != "0.1.0" || p.Version != "0.1.0" {
+		t.Errorf("back at %q, noted as %q", v, p.Version)
+	}
+}

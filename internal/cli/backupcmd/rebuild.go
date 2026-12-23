@@ -19,6 +19,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/compose"
+	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/domain"
 	"github.com/Snooper42/homelab-wizard/internal/duplicati"
@@ -28,7 +29,8 @@ import (
 )
 
 // rebuildMark is kept while a rebuild runs, so running it again after a
-// missing folder is fixed carries on without restoring the files again.
+// missing folder is fixed carries on without restoring the files again. Its
+// Restored is zero until every file is back.
 const rebuildMark = "homelab-rebuild.json"
 
 // rebuildState is what rebuildMark holds.
@@ -68,12 +70,20 @@ func (h *Cmd) Rebuild(ctx context.Context, args []string) error {
 	}
 	u := h.UI
 	mark := filepath.Join(h.Root, "data", rebuildMark)
-	restored := false
+	started, restored := false, false
 	if data, err := os.ReadFile(mark); err == nil {
 		var st rebuildState
-		restored = json.Unmarshal(data, &st) == nil && st.From == folder
+		started = json.Unmarshal(data, &st) == nil && st.From == folder
+		restored = started && !st.Restored.IsZero()
 	}
-	if !restored && !*force && hasFiles(appdata.Dir(h.Root)) {
+	// What a rebuild cut short put here is its own, to replace, until an app
+	// has started on it.
+	if started && !restored && !*force {
+		if err := h.stillHalfHere(ctx, "rebuild"); err != nil {
+			return err
+		}
+	}
+	if !started && !*force && hasFiles(appdata.Dir(h.Root)) {
 		return errors.New("this homelab folder already has apps' data (data/appdata); rebuild into a new one, or add --force to replace it")
 	}
 
@@ -104,6 +114,15 @@ func (h *Cmd) Rebuild(ctx context.Context, args []string) error {
 			return err
 		}
 		image := h.duplicatiImage()
+		// From here on the folder holds what this restores: noted first, so
+		// one that fails halfway is run again as it was, without --force.
+		data, _ := json.Marshal(rebuildState{From: folder})
+		if err := os.MkdirAll(filepath.Dir(mark), 0o755); err != nil {
+			return err
+		}
+		if err := os.WriteFile(mark, data, 0o600); err != nil {
+			return err
+		}
 		staging := h.StagingDir("secrets")
 		if err := h.hydrateBackup(ctx, filepath.Join(folder, "secrets")); err != nil {
 			return fmt.Errorf("Homelab Secrets: %w", err)
@@ -147,7 +166,7 @@ func (h *Cmd) Rebuild(ctx context.Context, args []string) error {
 		if cat, err := catalog.Load(h.Root); err == nil {
 			h.Catalog = cat
 		}
-		data, _ := json.Marshal(rebuildState{From: folder, Restored: time.Now()})
+		data, _ = json.Marshal(rebuildState{From: folder, Restored: time.Now()})
 		if err := os.WriteFile(mark, data, 0o600); err != nil {
 			return err
 		}
@@ -172,6 +191,25 @@ func (h *Cmd) Rebuild(ctx context.Context, args []string) error {
 		}
 	}
 	h.leftToDo(pinned, more...)
+	return nil
+}
+
+// stillHalfHere refuses to replace what a rebuild or a move cut short left
+// here once apps have started on it: from then on it is a homelab of its
+// own, with data newer than the backup's. No app starts before every file is
+// back, so an app's container (running or not) says one was started since.
+func (h *Cmd) stillHalfHere(ctx context.Context, what string) error {
+	client, err := h.Docker(ctx)
+	if err != nil {
+		return err
+	}
+	containers, err := client.Containers(ctx)
+	if err != nil {
+		return err
+	}
+	if n := len(detect.Analyze(h.Catalog, containers).Summary()); n > 0 && hasFiles(appdata.Dir(h.Root)) {
+		return fmt.Errorf("the last %s stopped halfway, and apps have started here since: add --force to replace their data (data/appdata)", what)
+	}
 	return nil
 }
 

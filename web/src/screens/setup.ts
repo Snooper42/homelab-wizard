@@ -219,7 +219,7 @@ async function loadUpgrade(force: boolean) {
     if (host) { host = { ...host, upgrade: { error: String((e && e.message) || e), behind: 0 } }; renderHost(); }
     return;
   }
-  if (host) { host = { ...host, upgrade: { behind: c.behind, appCommit: c.appCommit, previous: c.previous } }; renderHost(); }
+  if (host) { host = { ...host, upgrade: { behind: c.behind, unfinished: c.unfinished, appCommit: c.appCommit, previous: c.previous } }; renderHost(); }
 }
 window.runtime?.EventsOn?.('update:state', () => { if (host?.i.rootOK) loadUpgrade(false); });
 // The sidebar's foot (parts/Foot.tsx): this system, the version, and an update waiting.

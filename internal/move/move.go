@@ -21,6 +21,11 @@ import (
 // ManifestName is the bundle's first entry, and where move in keeps it.
 const ManifestName = "homelab-move.json"
 
+// startedName holds the manifest while Unpack writes the files: ManifestName
+// takes its place once they are all there, so a move cut short is never
+// taken for one to carry on with half its files.
+const startedName = "homelab-move-started.json"
+
 // Manifest says where a bundle came from and what ran there.
 type Manifest struct {
 	Made    time.Time `json:"made"`
@@ -43,7 +48,7 @@ var Newest = []string{"recovery-staging/databases", "recovery-staging/volumes"}
 // queue (data/turns), a record's lock (*.lock), and a save half made
 // (*.tmp…).
 func skip(rel string) bool {
-	if rel == filepath.Join("data", ManifestName) {
+	if rel == filepath.Join("data", ManifestName) || rel == filepath.Join("data", startedName) {
 		return true
 	}
 	if turns := filepath.Join("data", "turns"); rel == turns || strings.HasPrefix(rel, turns+string(filepath.Separator)) {
@@ -211,6 +216,13 @@ func LoadKept(path string) (Manifest, error) {
 	return m, json.Unmarshal(data, &m)
 }
 
+// Started is the manifest of a move whose files are only partly unpacked in
+// root; ok is false when there is none.
+func Started(root string) (m Manifest, ok bool) {
+	m, err := LoadKept(filepath.Join(root, "data", startedName))
+	return m, err == nil
+}
+
 // Unpack writes the bundle into root, keeping the manifest as
 // data/homelab-move.json. Names that would land outside root are refused,
 // and nothing is written through a link to outside it (os.Root): a move
@@ -231,6 +243,11 @@ func Unpack(path, root string) (Manifest, int, error) {
 		return m, 0, err
 	}
 	defer r.Close()
+	keep := func(name string, when time.Time) error {
+		data, _ := json.MarshalIndent(m, "", "  ")
+		return writeFile(r, filepath.Join("data", name), 0o600, when, strings.NewReader(string(data)))
+	}
+	var made time.Time
 	tr := tar.NewReader(f)
 	n := 0
 	for {
@@ -246,10 +263,10 @@ func Unpack(path, root string) (Manifest, int, error) {
 			if err := json.NewDecoder(tr).Decode(&m); err != nil {
 				return m, n, fmt.Errorf("the move file's manifest: %w", err)
 			}
-			data, _ := json.MarshalIndent(m, "", "  ")
-			if err := writeFile(r, filepath.Join("data", ManifestName), 0o600, h.ModTime, strings.NewReader(string(data))); err != nil {
+			if err := keep(startedName, h.ModTime); err != nil {
 				return m, n, err
 			}
+			made = h.ModTime
 			continue
 		}
 		if !filepath.IsLocal(name) {
@@ -281,7 +298,10 @@ func Unpack(path, root string) (Manifest, int, error) {
 	if m.Made.IsZero() {
 		return m, n, errors.New("the move file has no manifest (homelab move out makes one)")
 	}
-	return m, n, nil
+	if err := keep(ManifestName, made); err != nil {
+		return m, n, err
+	}
+	return m, n, r.Remove(filepath.Join("data", startedName))
 }
 
 // writeFile writes name inside r.
