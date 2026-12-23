@@ -105,28 +105,32 @@ def library(lib):
     state = mc.load_state(STATE, {}) or {}
     known, seen, out = state if isinstance(state, dict) else {}, {}, []
     files = mc.walk_files(lib, SONGS)
-    with ui.progress(len(files), "Reading songs") as bar:
-        for f in files:
-            bar.update(note=f.name)
-            try:
-                st = f.stat()
-            except OSError:
-                continue
-            rel, mark = f.relative_to(lib).as_posix(), [st.st_size, st.st_mtime_ns]
-            old = known.get(rel)
-            if old and old.get("mark") == mark:
-                says = old["says"]
-            else:
+    whole = False
+    try:
+        with ui.progress(len(files), "Reading songs") as bar:
+            for f in files:
+                bar.update(note=f.name)
                 try:
-                    says = read(f)
-                except Exception as e:  # a broken file is Damaged files' to say, not this one's
-                    ui.to_log("NOTE   %s can't be read: %s" % (rel, e))
-                    says = None
-            seen[rel] = {"mark": mark, "says": says}
-            if says:
-                out.append(dict(says, p=f, rel=rel, size=st.st_size, mark=mark))
-        bar.summary = "Read %s songs" % mc.fmt_n(len(files))
-    mc.save_state(STATE, seen)
+                    st = f.stat()
+                except OSError:
+                    continue
+                rel, mark = f.relative_to(lib).as_posix(), [st.st_size, st.st_mtime_ns]
+                old = known.get(rel)
+                if old and old.get("mark") == mark:
+                    says = old["says"]
+                else:
+                    try:
+                        says = read(f)
+                    except Exception as e:  # a broken file is Damaged files' to say, not this one's
+                        ui.to_log("NOTE   %s can't be read: %s" % (rel, e))
+                        says = None
+                seen[rel] = {"mark": mark, "says": says}
+                if says:
+                    out.append(dict(says, p=f, rel=rel, size=st.st_size, mark=mark))
+            bar.summary = "Read %s songs" % mc.fmt_n(len(files))
+        whole = True
+    finally:  # stopped part way: what was read is kept, and the next look goes on from there
+        mc.save_state(STATE, seen if whole else dict(known, **seen))
     return out
 
 

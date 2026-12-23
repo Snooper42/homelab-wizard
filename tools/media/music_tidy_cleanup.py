@@ -148,20 +148,24 @@ def bin_twice(row, lib, _):
 # ============================================================== one name per artist
 def artists(songs, _lib, _book):
     """[{id, names: [{name, songs}]}], the name most songs have first. Two artists MusicBrainz tells apart stay two."""
-    used, ids = defaultdict(Counter), defaultdict(lambda: defaultdict(set))
+    used, ids, theirs, keys = defaultdict(Counter), defaultdict(lambda: defaultdict(set)), defaultdict(list), {}
     for s in songs:
         for name in s["names"]:
-            used[plain(name)][name] += 1
+            if name not in keys:
+                keys[name] = plain(name)
+            key = keys[name]
+            used[key][name] += 1
+            if not theirs[key] or theirs[key][-1] is not s:
+                theirs[key].append(s)
             if s["artist_id"] and name == s["by"]:
-                ids[plain(name)][name].add(s["artist_id"])
+                ids[key][name].add(s["artist_id"])
     out = []
     for key, names in used.items():
         known = [ids[key][n] for n in names if ids[key][n]]
         if len(names) < 2 or not key or any(not a & b for a in known for b in known):
             continue
         order = sorted(names, key=lambda n: (-names[n], n.isupper() or n.islower(), n))
-        out.append({"id": ident("artist", key), "names": [{"name": n, "songs": names[n]} for n in order], "_songs":
-                    [s for s in songs if any(plain(n) == key for n in s["names"])], "_key": key})
+        out.append({"id": ident("artist", key), "names": [{"name": n, "songs": names[n]} for n in order], "_songs": theirs[key], "_key": key})
     return sorted(out, key=lambda r: r["names"][0]["name"].casefold())
 
 
@@ -197,8 +201,9 @@ def rename_artist(row, lib, name):
 
 
 # ============================================================== albums missing a song
-def missing(songs, _lib, book):
-    """Albums with a gap: more songs than half are there, and MusicBrainz names the ones that aren't."""
+def missing(songs, _lib, book, ask=True):
+    """Albums with a gap: more songs than half are there, and MusicBrainz names the ones that aren't (without ask, only
+    where it already has)."""
     by_album, out = defaultdict(list), []
     for s in songs:
         if album_id(s) and s["track"]:
@@ -214,7 +219,7 @@ def missing(songs, _lib, book):
         gone = [(d, n) for d, top in sorted(want.items()) for n in range(1, top + 1) if (d, n) not in have]
         if gone and len(gone) <= len(have):
             gaps.append((v, have, gone))
-    known, asked, refused = book.setdefault("releases", {}), 0, 0
+    known, asked, refused = book.setdefault("releases", {}), 0, 0 if ask else 2
     with ui.progress(len(gaps), "Naming the missing songs") as bar:
         for v, have, gone in gaps:
             s = v[0]
@@ -417,7 +422,7 @@ FIX = {"twice": bin_twice, "artists": rename_artist, "loose": tidy_loose}
 DOING = {"twice": "Removing copies", "artists": "Renaming artists", "loose": "Putting songs in place"}
 
 
-def look(lib, parts=PARTS):
+def look(lib, parts=PARTS, ask=True):
     """{part: [rows]}, a part None where it can't be looked for (no ffmpeg to hear two copies by)."""
     songs, book = library(lib), mc.load_state(STATE, {}) or {}
     found = {}
@@ -425,6 +430,9 @@ def look(lib, parts=PARTS):
         for part in parts:
             if part == "twice" and not mc.which("ffmpeg", mc.cfg("tools", "ffmpeg")):
                 found[part] = None
+                continue
+            if part == "missing":
+                found[part] = missing(songs, lib, book, ask)
                 continue
             found[part] = FIND[part](songs, lib, book.setdefault("heard", {}) if part == "twice" else book)
     finally:
@@ -459,7 +467,7 @@ def cleanup(args):
                 stopped = True  # what's done is told, and its Undo stays
         if failed:
             ui.warn("%s couldn't be changed" % mc.fmt_n(len(failed)))
-    found = look(lib)
+    found = look(lib, ask=not (part and args.apply))  # after a fix nothing new is asked: its result shouldn't wait
     told = []
     if done:
         servers = mc.Servers()

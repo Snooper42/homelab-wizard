@@ -187,6 +187,14 @@ class Cleanup(Base):
         self.run_it()
         self.assertEqual(self.http_mock.call_count, 1)
 
+    def test_a_fix_never_waits_on_musicbrainz(self):
+        self.two_names()
+        for p in self.album("Mac/Rumours", of=4):
+            if "Dreams" in p.name:
+                p.unlink()
+        did = self.run_it("artists")
+        self.assertEqual((did["done"], did["counts"]["missing"], self.http_mock.call_count), (1, 1, 0))
+
     def test_another_editions_list_names_nothing_and_offline_gives_the_number(self):
         for p in self.album("Mac/Rumours", of=4):
             if "Dreams" in p.name:
@@ -238,6 +246,18 @@ class Cleanup(Base):
         with mock.patch.dict(cu.FIX, {"loose": mock.Mock(side_effect=[True, KeyboardInterrupt])}):
             did = self.run_it("loose")
         self.assertEqual((did["done"], did["stopped"], cu.FIX["loose"]), (1, True, real))
+
+
+class Reading(Base):
+    def test_a_read_stopped_part_way_goes_on_from_there(self):
+        for i in range(4):
+            self.touch(self.lib["music"] / ("%d.mp3" % i))
+        read = mock.Mock(side_effect=[{"n": 0}, {"n": 1}, KeyboardInterrupt])
+        with mock.patch.object(ms, "read", read), self.assertRaises(KeyboardInterrupt):
+            ms.library(self.lib["music"])
+        with mock.patch.object(ms, "read", return_value={"n": 2}) as again:
+            self.assertEqual(len(ms.library(self.lib["music"])), 4)
+        self.assertEqual(again.call_count, 2)
 
 
 class Undo(Base):
