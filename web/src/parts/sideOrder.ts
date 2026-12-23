@@ -1,9 +1,9 @@
 // The sidebar as this computer keeps it (the owner, Dec 22): each screen's rows in their own order, the ones hidden, and
 // the side of the window it sits on. Kept here (localStorage), never .env, as its width is. A menu asks arrange() for its
 // rows as it draws and useSideKept() to draw again when they change; SideEdit.tsx is where they are changed. The web
-// page's own sidebar stays as it is.
+// page on an iPad or in a browser keeps its own, for that device.
 import { useEffect, useState } from 'preact/hooks';
-import { onPhone } from '../core';
+import { asApp, narrowScreen } from '../core';
 
 export type SideSection = 'home' | 'library' | 'finances' | 'settings';
 
@@ -68,7 +68,6 @@ const drawn: Record<SideSection, Map<string, SideGroup>> = { home: new Map(), li
 
 /** A menu's rows as this computer keeps them: its order, without the hidden ones (all: with them, as a search shows). */
 export function arrange<T>(section: SideSection, head: string, items: T[], row: (it: T) => SideRow, all = false): T[] {
-  if (onPhone()) return items;
   const rows = items.map(row), was = drawn[section].get(head);
   if (JSON.stringify(was?.rows) !== JSON.stringify(rows)) {
     drawn[section].set(head, { head, rows });
@@ -112,13 +111,14 @@ export function resetRows(section: SideSection) { delete kept[section]; keep(); 
 
 export const onRight = () => right;
 /** Marks the page with the side kept (html.side-right). */
-export function applySide() { document.documentElement.classList.toggle('side-right', right && !onPhone()); }
+export function applySide() { document.documentElement.classList.toggle('side-right', right && asApp()); }
+narrowScreen.addEventListener('change', applySide); // a phone's width has its bar at the bottom
 export function setRight(on: boolean) { right = on; applySide(); keep(); }
 
 let editing = false;
 export const editingSide = () => editing;
 export function editSide(on: boolean) {
-  editing = on && !onPhone();
+  editing = on && asApp();
   document.documentElement.classList.toggle('side-editing', editing);
   sideChanged();
 }

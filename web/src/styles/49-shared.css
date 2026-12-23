@@ -34,12 +34,13 @@ html nav > .navbody:is([data-more~="above"], [data-more~="below"]):not(:has(.hov
 /* The sidebar customized in place, and on either side of the window (the owner, Dec 22; parts/SideEdit.tsx). */
 #sideEditBtn { position:absolute; right:7px; bottom:9px; z-index:4; }
 html nav > #sideEditBtn { grid-column:auto; grid-row:auto; }
-html.companion :is(#sideEdit, #sideEditFoot, #sideEditBtn), html.side-editing nav > #foot, :is(#sideEdit, #sideEditFoot):empty { display:none; }
+html.kiosk :is(#sideEdit, #sideEditFoot, #sideEditBtn), html.side-editing nav > #foot, :is(#sideEdit, #sideEditFoot):empty { display:none; }
 #sideEditBtn button.sideeditbtn { display:grid; place-items:center; width:22px; height:24px; margin:0; padding:0; border:0; border-radius:7px; background:none; box-shadow:none; color:var(--muted); opacity:0; }
 nav:is(:hover, :focus-within) #sideEditBtn button.sideeditbtn { opacity:1; }
 #sideEditBtn button.sideeditbtn:hover { background:color-mix(in srgb, var(--muted) 18%, transparent); color:var(--text); }
 :is(#sideEditBtn, #sideEdit) button .icon { width:16px; height:16px; margin:0; padding:0; background:none; box-shadow:none; color:inherit; stroke-width:1.8; }
-html:not(.companion) nav > #foot { padding-right:20px; }
+nav > #foot { padding-right:20px; }
+html.companion #sideEditBtn { right:1px; }
 #sideEdit ul { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:2px; }
 #sideEdit .siderowhead { margin:12px 8px 4px; font-size:12px; font-weight:600; color:var(--muted); }
 #sideEdit .siderow { display:flex; align-items:center; min-height:30px; border-radius:7px; background:color-mix(in srgb, var(--muted) 9%, transparent); --wails-draggable:no-drag; }
@@ -64,7 +65,7 @@ html:has(#sideEdit .siderow.held), html:has(#sideEdit .siderow.held) * { cursor:
 #sideEditFoot .sideeditdone button { flex:1; justify-content:center; margin:0; padding:5px 10px; border:1px solid var(--line-strong); border-radius:7px; background:var(--panel); color:var(--text); font-size:13px; font-weight:500; text-align:center; }
 #sideEditFoot .sideeditdone button:disabled { opacity:.45; }
 #sideEditFoot .sideeditdone button.sidedone { border-color:transparent; background:var(--primary); color:var(--primary-text); }
-@container window (max-width: 700px) { #sideEdit, #sideEditFoot, #sideEditBtn { display:none; } html:not(.companion) nav > #foot { padding-right:8px; } }
+@container window (max-width: 700px) { #sideEdit, #sideEditFoot, #sideEditBtn { display:none; } html nav > #foot { padding-right:8px; } }
 @container window (min-width: 701px) { html.side-editing nav > .navbody > :not(#sideEdit) { display:none !important; } }
 html.side-right body { flex-direction:row-reverse; }
 html.side-right #sideGrip { right:auto; left:0; }
@@ -72,8 +73,8 @@ html.side-right .sidegrip::after { right:auto; left:0; }
 html.side-right:is(.os-mac, .os-linux):not(.islands) main { box-shadow:inset -1px 0 0 var(--line); }
 html.side-right.os-windows:not(.islands) main { border-top-left-radius:0; border-top-right-radius:8px; box-shadow:inset -1px 1px 0 var(--line); }
 /* The Mac's window buttons then stand over the page: its top clears them. */
-html.side-right.os-mac main { padding-top:52px; --main-top:52px; }
-html.side-right.islands.os-mac main { padding-top:44px; --main-top:44px; }
+html.side-right.os-mac:not(.companion) main { padding-top:52px; --main-top:52px; }
+html.side-right.islands.os-mac:not(.companion) main { padding-top:44px; --main-top:44px; }
 @media (prefers-color-scheme: dark) {
   #sideEdit .siderow.held { background:color-mix(in srgb, var(--text) 24%, var(--panel)); }
   #sideEditFoot .seg button.on { background:color-mix(in srgb, var(--text) 20%, var(--panel)); }
@@ -89,7 +90,9 @@ nav #calcOpen .calcopen { position:relative; top:-33px; display:grid; place-item
 nav #calcOpen .calcopen:hover { background:color-mix(in srgb, var(--muted) 18%, transparent); color:var(--text); }
 nav #calcOpen .calcopen .icon { width:16px; height:16px; margin:0; padding:0; background:none; box-shadow:none; color:inherit; stroke-width:1.8; }
 nav #calcOpen .calcopen:focus-visible { outline:2px solid var(--accent); outline-offset:-1px; }
-html.companion #calcOpen, html.side-editing #calcOpen { display:none; }
+html.kiosk #calcOpen, html.side-editing #calcOpen { display:none; }
+/* No pointer to hover with: an iPad shows both all the time. */
+@media (hover: none) { #sideEditBtn button.sideeditbtn, nav #calcOpen .calcopen { opacity:1; } }
 @container window (max-width: 700px) { #calcOpen { display:none; } }
 .calcopen.btn .icon { margin:0; }
 .calc { position:fixed; right:18px; bottom:18px; z-index:40; box-sizing:border-box; width:216px; padding:0 10px 10px; border:1px solid var(--line-strong); border-radius:14px; background:var(--panel); color:var(--text); box-shadow:0 12px 32px var(--shade-18); outline:none; }

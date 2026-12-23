@@ -11,6 +11,13 @@ export const narrowScreen = matchMedia('(max-width: 700px)');
 /** Whether the web page draws the phone's compact layout (tabs, its own dashboard): on a narrow screen only. On an iPad
  *  or a laptop's browser it draws the desktop app's. What the page may do stays onPhone's. */
 export const compact = () => onPhone() && narrowScreen.matches;
+/** Whether the page is the app's own size and has its extras (the sidebar's rows to move, the calculator, the menus and
+ *  keys): the app always, the web page on an iPad or in a browser; not a phone's width, nor a wall screen. */
+export const asApp = () => !onPhone() || (!narrowScreen.matches && !document.documentElement.classList.contains('kiosk'));
+/** Whether the web page has a screen: its button in the sidebar shows, or it's Backups (Home's own) or Settings. */
+export const hasScreen = (id: string) => id === 'backups' || !!document.querySelector<HTMLElement>(`nav button[data-screen="${id}"]`)?.checkVisibility();
+/** Whether this window may change the homelab: the app, and a paired device allowed to. */
+export const mayChange = () => !onPhone() || (document.documentElement.classList.contains('can-change') && !document.documentElement.classList.contains('kiosk'));
 /** Whether the homelab's computer is another one: the phone companion's page, or a mirror of it on another computer
  *  (mirror.ts). What only the host's own window has (its disks read here, its health, its background jobs) isn't asked. */
 export const remote = () => onPhone() || mirrored();
