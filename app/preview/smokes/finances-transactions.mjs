@@ -136,6 +136,8 @@ export const financesTransactionsSmokes = [
     if (await chips.count()) throw new Error('categories offered for a place it knows');
     // Under 16px, an iPhone zooms the page in when a field is tapped.
     if (phone) {
+      // Come to rest first: it slides in at 98% of its size, and a 44px field measures 43 on the way.
+      await page.evaluate(() => Promise.all(document.getElementById('finSheet').getAnimations().map((x) => x.finished)));
       const small = await page.$$eval('#finSheet .finform label.field input', (xs) => xs.filter((x) => parseFloat(getComputedStyle(x).fontSize) < 16 || (x.closest('.moneyfield') || x).getBoundingClientRect().height < 44).length);
       if (small) throw new Error(`${small} fields too small to tap`);
     }
