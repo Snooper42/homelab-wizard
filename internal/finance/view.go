@@ -18,6 +18,10 @@ type View struct {
 	// to have happened since they were typed in, oldest first, and each
 	// that is waiting (Plan.Waiting), so the household can say which have not.
 	Since []Past `json:"since"`
+	// PayIn are the paychecks the ledger has, each in place of its payday;
+	// PayDue the paydays of the last two weeks it has none for.
+	PayIn  []PayIn  `json:"payIn,omitempty"`
+	PayDue []PayDue `json:"payDue,omitempty"`
 	// Periods are now (until the next paycheck) and each paycheck after it.
 	Periods []Period `json:"periods"`
 	// Paydays are the paychecks ahead, wherever they land: a check into

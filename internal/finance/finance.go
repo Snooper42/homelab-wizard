@@ -79,6 +79,8 @@ type Plan struct {
 	// Skipped are days a payment won't be paid (a bill waived, or paid
 	// some other way), by key (Past.Key): nothing comes out for them, and
 	// they aren't asked about.
+	// A paycheck's ("pay:<person>:<date>") only says its transaction isn't
+	// to be asked for: the plan counts it as ever.
 	Skipped []string `json:"skipped,omitempty"`
 	// Logos are the household's own images for a brand, by its key ("chase"),
 	// or for a payment or account with none, by "name:" and its name in

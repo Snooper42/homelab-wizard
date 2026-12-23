@@ -694,6 +694,33 @@ export const financesBillsSmokes = [
     const left = await page.$$eval('.fx-reclist > li strong', (l) => l.map((e) => e.textContent));
     if (left.join() !== 'Electric') throw new Error('left: ' + left);
   } },
+  // A payday with no paycheck in Transactions: added as money in, said to be theirs, or skipped; each undone.
+  { name: 'Finances: Recurring adds, matches or skips a paycheck, with Undo', screen: 'finances', mock: { ledger: { rev: 'r1', transactions: [{ id: 'typed', date: '2026-10-22', account: finances.checking, amount: 1200, payee: 'Acme' }] },
+    finances: { ...finances, paid: [], payIn: [], payDue: [{ person: 'alex', due: '2026-10-23', amount: 2150 }], plan: { ...finances.plan, payments: finances.plan.payments.filter((x) => x.id === 'electric') } } }, run: async (page) => {
+    const row = '.fx-recurring li:has-text("paycheck")', undo = '#undoNote button:text-is("Undo")';
+    const ledger = () => page.evaluate(() => window.__MOCK.ledger.transactions);
+    await page.waitForSelector(row + ':has-text("Alex\u2019s paycheck")', { timeout: 5000 });
+    if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/paycheck-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
+    await page.click(row + ' button:text-is("Add")');
+    await page.waitForSelector('#undoNote:has-text("paycheck added")', { timeout: 5000 });
+    const t = (await ledger()).filter((x) => x.pay === 'alex');
+    if (t.length !== 1 || t[0].date !== '2026-10-23' || t[0].amount !== 2150 || t[0].payment) throw new Error('added ' + JSON.stringify(t));
+    await page.waitForSelector(row, { state: 'detached', timeout: 5000 });
+    await page.click(undo);
+    await page.waitForFunction(() => window.__MOCK.ledger.transactions.length === 1, null, { timeout: 5000 });
+    await page.waitForSelector(row, { timeout: 5000 });
+    await page.click(row + ' button:text-is("Skip")');
+    await page.waitForSelector('#undoNote:has-text("skipped this time")', { timeout: 5000 });
+    if (!(await page.evaluate(() => window.__MOCK.financesSaved.at(-1).skipped)).includes('pay:alex:2026-10-23')) throw new Error('not skipped');
+    if ((await ledger()).length !== 1) throw new Error('a skip changed the transactions');
+    await page.click(undo);
+    await page.waitForSelector(row, { timeout: 5000 });
+    // Its name opens the form, and what is saved there is still said to be Alex's.
+    await page.click(row + ' .fx-recface');
+    await page.waitForSelector('#finSheet form', { timeout: 5000 });
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => window.__MOCK.ledger.transactions.some((x) => x.pay === 'alex' && x.amount === 2150), null, { timeout: 5000 });
+  } },
   // Its name opens the form filled in, the cursor on the amount: a bill that came to something else is one number.
   { name: 'Finances: Recurring, one that came to another amount', screen: 'finances', run: async (page) => {
     await page.click('.fx-recurring li:has-text("Electric") .fx-recface', { timeout: 5000 });

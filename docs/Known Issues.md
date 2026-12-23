@@ -143,6 +143,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0226 | One shop by month, a budget covered from another, and a charge that came twice, not yet seen on the real plan | Low | MERGED |
 | ISSUE-0227 | Recurring transactions added or skipped with a tap, and saving after a payment lost its ID, not yet seen on the real plan | Low | MERGED |
 | ISSUE-0228 | Transactions file themselves | Low | MERGED |
+| ISSUE-0229 | A paycheck typed into Transactions was counted twice | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -369,6 +370,19 @@ Tested with a made-up household only. On the phone and the Mac, with the release
 4. Open **Transactions**. If some older ones have no category, **Sort** and a number is beside the search: press it, look them over, and press **Undo** if they're wrong.
 
 Receipt: `ISSUE-0228: Chipotle filed as ___, local place ___ filed as ___, name asked once yes/no, Sort did ___ of ___ right, wrong ones: ___`
+
+## ISSUE-0229: A paycheck typed into Transactions was counted twice
+
+**What was wrong.** A paycheck typed into Transactions was added to the account, and the plan's own paycheck for that payday was added too, so checking read too high until its balance was typed in again. Recurring listed bills and transfers but no paychecks.
+
+**What changed.** A paycheck in Transactions takes its payday's place, so it counts once: money into the person's account within 4 days of the payday, for the same amount, or called a paycheck and for about as much. Its deductions, like a 401(k), still go where they go. A payday with none in Transactions is in Recurring for two weeks, with **Add** and **Skip**. Skip only stops it asking: the plan counts the paycheck as before.
+
+**Check on the Mac.** In Finances, after a payday that is not in Transactions yet:
+
+1. Note *Checking now* on the Dashboard. In **Recurring**, press **Add** beside the paycheck. *Checking now* stays the same, and the paycheck is in Transactions once.
+2. Press **Undo**. The paycheck is back in Recurring, and *Checking now* has not moved.
+
+Receipt: `ISSUE-0229: Checking now before ___ after ___, paycheck in Transactions once: yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

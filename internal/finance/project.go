@@ -20,6 +20,7 @@ type event struct {
 	key     string
 	waiting bool
 	person  *Earner
+	arrived bool   // a paycheck in the ledger already: only its deductions are the plan's
 	why     string // a paycheck moved early: why
 	due     time.Time
 	pay     *Payment
@@ -96,7 +97,7 @@ func events(p Plan, checking string, start, today, end time.Time, bal map[string
 			if d.Before(start) {
 				continue
 			}
-			ev := event{was: d, key: "pay:" + e.ID + ":" + dateOf(d), person: e.On(d), why: why, due: due}
+			ev := event{was: d, key: payKey(e.ID, dateOf(d)), person: e.On(d), why: why, due: due}
 			add(ev)
 			if p.NotYet == dateOf(d) && !d.After(today) {
 				out[len(out)-1].waiting, out[len(out)-1].day = true, today

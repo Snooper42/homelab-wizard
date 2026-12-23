@@ -131,6 +131,9 @@ func (pr *projection) readEvents() {
 	pr.events = events(pr.p, pr.v.Checking, pr.start, pr.today, pr.end, pr.bal, pr.typed, waiting)
 	pr.events, pr.v.Paid = matchLedger(pr.p, pr.events, pr.l.Transactions, pr.start, pr.loc)
 	pr.events = slices.DeleteFunc(pr.events, func(e event) bool { return e.pay != nil && slices.Contains(pr.p.Skipped, e.key) })
+	pr.v.PayIn = matchPay(pr.p, pr.v.Checking, pr.l.Transactions, pr.today)
+	pr.v.PayDue = payDues(pr.p, pr.v.PayIn, pr.today)
+	pr.arrive()
 	pr.happened = map[string][]Transaction{}
 	for _, t := range pr.l.Transactions {
 		if t.Date <= dateOf(pr.today) {
@@ -160,7 +163,10 @@ func (pr *projection) sides(e *event) []side {
 		if to == "" {
 			to = checking
 		}
-		out := []side{{to, e.person.Net}}
+		var out []side
+		if !e.arrived {
+			out = append(out, side{to, e.person.Net})
+		}
 		for _, ded := range e.person.Deductions {
 			if ded.Account != "" {
 				out = append(out, side{ded.Account, ded.Amount})
@@ -190,7 +196,7 @@ func (pr *projection) sides(e *event) []side {
 // to hold it (or it waits), with its amount as counted.
 func (pr *projection) list(e *event) {
 	today, checking := pr.today, pr.v.Checking
-	if e.was.After(today) {
+	if e.was.After(today) || e.arrived {
 		return
 	}
 	past := Past{Key: e.key, Date: dateOf(e.was), Waiting: e.waiting, Typed: !e.waiting, InBalance: e.pay != nil && !e.waiting && pr.inBalance[e.key]}
@@ -276,7 +282,7 @@ func (pr *projection) cardSpending() {
 	checking := pr.v.Checking
 	for i := range pr.events {
 		e := &pr.events[i]
-		if e.person != nil && !e.day.Before(pr.today) && pr.counts(e, checking) && (e.person.Account == "" || e.person.Account == checking) {
+		if e.person != nil && !e.arrived && !e.day.Before(pr.today) && pr.counts(e, checking) && (e.person.Account == "" || e.person.Account == checking) {
 			pr.checks++
 		}
 	}
@@ -462,7 +468,7 @@ func (pr *projection) ledgerDay(d time.Time, k string) {
 func (pr *projection) payday(todays []*event, k string, ahead bool) (pd *Payday, into bool) {
 	checking := pr.v.Checking
 	for _, e := range todays {
-		if e.person == nil || !ahead {
+		if e.person == nil || e.arrived || !ahead {
 			continue
 		}
 		counted := false
@@ -506,6 +512,9 @@ func (pr *projection) paychecks(d time.Time, todays []*event) {
 			if pr.counts(e, s.account) {
 				move(pr.bal, pr.kind, s.account, s.amount)
 			}
+		}
+		if e.arrived {
+			continue // its transaction says so
 		}
 		pr.note(d, Step{People: []string{e.person.ID}}, before)
 	}

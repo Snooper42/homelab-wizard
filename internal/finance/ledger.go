@@ -42,6 +42,9 @@ type Transaction struct {
 	Note        string `json:"note,omitempty"`
 	// Payment is the planned payment it pays, by ID, when it pays one.
 	Payment string `json:"payment,omitempty"`
+	// Pay is whose paycheck it is, by the person's ID, when the household
+	// said (matchPay finds the rest).
+	Pay string `json:"pay,omitempty"`
 	// NotPlanned is one the household said pays no planned payment, though
 	// it looked like one: it is not offered as one again.
 	NotPlanned bool `json:"notPlanned,omitempty"`
@@ -263,6 +266,10 @@ func CleanLedger(l Ledger, p Plan) (Ledger, error) {
 		}
 		if t.Payment != "" && !payments[t.Payment] {
 			return l, fmt.Errorf("%s: no planned payment %q", what, t.Payment)
+		}
+		// A paycheck is money in, to somebody the plan has, and pays nothing planned.
+		if t.Amount <= 0 || t.To != "" || t.Payment != "" || !slices.ContainsFunc(p.People, func(e Earner) bool { return e.ID == t.Pay }) {
+			t.Pay = ""
 		}
 		// Linked, it pays one.
 		t.NotPlanned = t.NotPlanned && t.Payment == ""

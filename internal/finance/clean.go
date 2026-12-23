@@ -169,21 +169,23 @@ func (c *cleaner) cleanSettings() error {
 	return nil
 }
 
-// cleanSkipped keeps each skipped day once, of a payment the plan has.
+// cleanSkipped keeps each skipped day once, of a payment or a person the plan has.
 func (c *cleaner) cleanSkipped() error {
 	p := c.p
 	have, seen := map[string]bool{}, map[string]bool{}
 	for _, x := range p.Payments {
-		have[x.ID] = true
+		have["payment:"+x.ID] = true
+	}
+	for _, e := range p.People {
+		have["pay:"+e.ID] = true
 	}
 	var kept []string
 	for _, k := range p.Skipped {
-		rest, ok := strings.CutPrefix(k, "payment:")
-		at := strings.LastIndex(rest, ":")
-		if !ok || at < 0 || !have[rest[:at]] || seen[k] {
+		at := strings.LastIndex(k, ":")
+		if at < 0 || !have[k[:at]] || seen[k] {
 			continue
 		}
-		if _, err := day(rest[at+1:], time.UTC); err != nil {
+		if _, err := day(k[at+1:], time.UTC); err != nil {
 			continue
 		}
 		seen[k] = true

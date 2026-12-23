@@ -938,6 +938,19 @@ declare namespace finance {
     net: number;
     gross?: number;
   }
+  interface PayDue {
+    person: string;
+    due: string;
+    amount: number;
+  }
+  interface PayIn {
+    person: string;
+    due: string;
+    date: string;
+    amount: number;
+    planned: number;
+    transaction: string;
+  }
   interface Payday {
     date: string;
     people: string[];
@@ -1092,6 +1105,7 @@ declare namespace finance {
     category?: string;
     note?: string;
     payment?: string;
+    pay?: string;
     notPlanned?: boolean;
     extra?: boolean;
     toBank?: string;
@@ -1116,6 +1130,8 @@ declare namespace finance {
     typed: string;
     start: Record<string, number>;
     since: finance.Past[];
+    payIn?: finance.PayIn[];
+    payDue?: finance.PayDue[];
     periods: finance.Period[];
     paydays: finance.Payday[];
     before?: finance.Payday[];
