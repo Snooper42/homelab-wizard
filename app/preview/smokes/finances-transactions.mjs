@@ -1074,7 +1074,18 @@ export const financesTransactionsSmokes = [
     let lit = await shot();
     for (let i = 0; i < 10; i++) { await page.waitForTimeout(100); const next = await shot(); if (next === lit) break; lit = next; }
     await page.addStyleTag({ content: 'html.sheet-open body::after { display:none !important; }' });
-    if (await shot() !== lit) throw new Error('the dimmed screen is over it');
+    // Dimming darkens nearly every pixel; the browser drawing it again may round one by a shade (Dec 23: 1 of 109,536, by 1).
+    const dimmed = await page.evaluate(async (shots) => {
+      const [a, b] = await Promise.all(shots.map(async (s) => {
+        const img = await createImageBitmap(new Blob([Uint8Array.from(atob(s), (c) => c.charCodeAt(0))], { type: 'image/png' }));
+        const c = new OffscreenCanvas(img.width, img.height).getContext('2d'); c.drawImage(img, 0, 0);
+        return c.getImageData(0, 0, img.width, img.height).data;
+      }));
+      let off = 0;
+      for (let i = 0; i < a.length; i += 4) if ([0, 1, 2].some((k) => Math.abs(a[i + k] - b[i + k]) > 1)) off++;
+      return a.length === b.length ? off : -1;
+    }, [lit, await shot()]);
+    if (dimmed) throw new Error(`the dimmed screen is over it: ${dimmed} pixels change`);
     await page.keyboard.press('Escape');
     await page.waitForSelector(sheet, { state: 'hidden', timeout: 3000 });
     if (await page.$(`${sheet}:popover-open`)) throw new Error('closed, it stays in the top layer');
