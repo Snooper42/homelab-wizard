@@ -184,7 +184,8 @@ Each phone sees Finances at the level it was paired with: none, the money card, 
 | Needs a look: It's a film…, It's an episode…, Look it up, Name these songs… | yes | yes, as the Inbox | on purpose for now | on purpose for now | |
 | Music, Books, Films and Shows; where the libraries live; a Calibre library | yes | yes, as the Inbox: freeing the space, removing duplicates and deleting the backup are *Only on the Mac* | on purpose | on purpose | `TidyReview`, `TidyDrives` |
 | Comics: Add a Comic Vine key, Check against Comic Vine, File, Undo | yes | yes, as the Inbox: Check runs from there; File and its Undo are *Only on the Mac* (`companion.OnlyOnHostJobs`) | on purpose | on purpose | `TidyUp`, `TidyRun` |
-| Library to look at: the libraries, what came lately, the drive, each library's items (found, sorted, by genre), an item's page and the app that opens it | yes | yes | yes, not on a member's phone | yes, as the iPhone | `TidyUp`, `TidyNewest`, `TidyItems`, `TidyItem`, `TidyItemCovers` |
+| Library to look at: the libraries, what came lately, the drive, each library's items (found, sorted, by genre), an item's page and the app that opens it | yes | yes | yes, not on a member's phone (its own, below) | yes, as the iPhone | `TidyUp`, `TidyNewest`, `TidyItems`, `TidyItem`, `TidyItemCovers` |
+| A household member's own Homelab: their apps in their order, their colour, look and first page, kept on the homelab for each of their phones; a restart for an app of theirs that isn't working; the Library to browse | — (Settings › People adds them and shows the code for their phone) | yes | gap | gap | `MyHome`, `SaveMyHome`, `RestartMine`, `MyLibrary`, `MyNewest`, `MyItems`, `MyItem`, `MyCovers` |
 | `homelab media` from a terminal | yes, on every system ([Host](<Host.md>)) | — | — | — | |
 
 ## Setup

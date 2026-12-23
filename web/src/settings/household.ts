@@ -14,9 +14,10 @@ export async function loadPhones() {
   const card = $('phonesCard');
   let phones: companion.Phone[];
   try { phones = await go().Phones(); } catch { card.hidden = true; return; }
+  const list = await Promise.resolve().then(() => go().People()).catch(() => []);
   renderGeneral();
   card.hidden = false;
-  mountPhones(card, { phones: phones || [], on: phonesActions });
+  mountPhones(card, { phones: phones || [], people: (list || []).filter((p) => !p.removed || p.removed.startsWith('0001')), on: phonesActions });
 }
 // Devices on your tailnet (Phones' page): Tailscale's own list; hidden
 // while Tailscale is not running here.
@@ -31,6 +32,7 @@ export async function loadTailnet() {
 
 const phonesActions: PhonesActions = {
   setCanChange: async (id, can) => { try { await go().SetPhoneCanChange(id, can); } catch (e) { showError(e); } loadPhones(); },
+  setPerson: async (id, username) => { try { await go().SetPhonePerson(id, username); } catch (e) { showError(e); } loadPhones(); },
   remove: async (id) => { try { await go().RemovePhone(id); } catch (e) { showError(e); } loadPhones(); },
   setFinances: async (id, level) => { try { await go().SetPhoneFinances(id, level); } catch (e) { showError(e); } loadPhones(); },
   setUntil: async (id, hours) => { try { await go().SetPhoneUntil(id, hours); } catch (e) { showError(e); } loadPhones(); },
@@ -45,9 +47,9 @@ export const usedByPeople = (a: api.AppStatus, entry?: api.App) => !!(a.address 
   && (!['network', 'system', 'security'].includes(entry?.category || '') || a.id === 'vaultwarden');
 let peopleView: PeopleProps | null = null;
 let peopleLog = '';
-let justAdded: PeopleProps['justAdded'];
+let shown: PeopleProps['shown'];
 function renderPeople() {
-  if (peopleView) mountPeople($('peopleCard'), { ...peopleView, log: peopleLog, justAdded });
+  if (peopleView) mountPeople($('peopleCard'), { ...peopleView, log: peopleLog, shown });
 }
 export async function loadPeople() {
   const card = $('peopleCard');
@@ -56,11 +58,12 @@ export async function loadPeople() {
   renderGeneral();
   // Who keeps their Finances private: the fact and the day, nothing more (a computer from before: none).
   const privateFinances = await go().PrivateFinances().catch(() => ({}));
+  const phones = await Promise.resolve().then(() => go().Phones()).catch(() => []);
   card.hidden = false;
   const catOf = Object.fromEntries((catalog?.apps || []).map((x) => [x.id, x]));
   const personal = st.apps.filter((a) => a.state === 'running' && usedByPeople(a, catOf[a.id]));
   peopleLog = '';
-  peopleView = { people: list || [], pocket: st.apps.some((a) => a.id === 'pocket-id' && a.state === 'running'), apps: personal.map((a) => ({ id: a.id, name: a.name })), log: '', on: peopleActions, privateFinances };
+  peopleView = { people: list || [], pocket: st.apps.some((a) => a.id === 'pocket-id' && a.state === 'running'), apps: personal.map((a) => ({ id: a.id, name: a.name })), phones: phones || [], log: '', on: peopleActions, privateFinances };
   renderPeople();
 }
 const peopleActions: PeopleActions = {
@@ -79,12 +82,14 @@ const peopleActions: PeopleActions = {
   openWelcome: (username) => { go().OpenWelcome(username).catch(showError); },
   openSheet: (username) => { go().OpenSheet(username).catch(showError); },
   installPocket: () => openInstall(['pocket-id']),
-  // Said on the screen, with ways to hand them their welcome page, rather than opened by itself.
+  // Their sheet opens: how to get them started, first.
   added: async (name) => {
     const added = (await go().People()).find((p) => p.name === name);
-    justAdded = added ? { name: added.name, username: added.username } : undefined;
+    shown = added ? { username: added.username, fresh: true } : undefined;
     await loadPeople();
   },
-  doneAdding: () => { justAdded = undefined; renderPeople(); },
+  open: (username) => { shown = { username, fresh: false }; renderPeople(); },
+  close: () => { shown = undefined; renderPeople(); void loadPeople(); void loadPhones(); }, // a phone may have paired meanwhile
+  pair: async (username) => { try { return await go().PairPerson(username); } catch (e) { showError(e); throw e; } },
   reload: () => loadPeople(),
 };

@@ -18,7 +18,9 @@ Everyone in Settings › People whose phone is theirs (Settings › Devices) alr
 
 ## Private or not
 
-Her Finances start out *not* private: the homelab can read them, so it can remind her of a bill (`homelab notify person <name>`, to a topic only her phone reads). Nobody else's phone or page can open them either way. Private, only her phone can read them, and what the homelab does for her stops (below).
+From someone's code in Settings › People (or `homelab phone pair --person`), Finances are locked from the first day: her phone asks her to make them private before anything is saved. If she loses her Face ID and her recovery code, nobody can open them again.
+
+Someone whose phone was paired before that starts out *not* private: the homelab can read them, so it can remind her of a bill (`homelab notify person <name>`, to a topic only her phone reads). Nobody else's phone or page can open them either way. Private, only her phone can read them, and what the homelab does for her stops (below).
 
 ## How she opens them
 

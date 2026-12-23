@@ -157,7 +157,7 @@ func (r *personRun) add(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	p := people.Person{Username: user, Name: name, Email: r.email, PocketID: made.ID, Added: time.Now(), Apps: uses}
+	p := people.Person{Username: user, Name: name, Email: r.email, PocketID: made.ID, Added: time.Now(), Apps: uses, LockFinances: true}
 	r.list = append(r.list, p)
 	if err := people.Save(r.path, r.list); err != nil {
 		return err

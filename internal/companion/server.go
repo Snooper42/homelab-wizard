@@ -3,7 +3,9 @@ package companion
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"crypto/subtle"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -35,6 +37,11 @@ type Method struct {
 	// answers is theirs (Caller says whose): their own apps, their own
 	// Finances.
 	Member bool
+	// Own: a change a household member makes to what is theirs (their own
+	// Home, a stuck app of their own). Only a member's phone may call it, and
+	// only over an encrypted connection; it needs no leave to make changes,
+	// as it changes nothing of the homelab's for anyone else.
+	Own bool
 	// Finances is the Finances level a device needs to call it
 	// (FinancesView or FinancesEdit), over an encrypted connection only;
 	// "" for a method that is not about money.
@@ -541,6 +548,12 @@ func allowed(d Device, m Method, encrypted bool) (int, string) {
 	if d.Person != "" && !m.Member {
 		return http.StatusForbidden, "this is " + d.PersonName + "'s phone: it shows their own apps and their own Finances, not the rest of the homelab"
 	}
+	if m.Own && (d.Person == "" || d.Kiosk) {
+		return http.StatusForbidden, "this is for a household member's own phone"
+	}
+	if m.Own && (!encrypted || d.Unencrypted) {
+		return http.StatusForbidden, "changes from a phone need the Tailscale (https) link; over the home Wi-Fi it can only look"
+	}
 	if m.Change && d.CanChange && !encrypted {
 		return http.StatusForbidden, "changes from a phone need the Tailscale (https) link; over the home Wi-Fi it can only look"
 	}
@@ -703,7 +716,23 @@ func (s *Server) files(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-cache")
-	_, _ = w.Write(Page(page))
+	_, _ = w.Write(s.freshIcons(Page(page)))
+}
+
+// freshIcons gives the page's icons an address that changes with their
+// picture. Safari remembers that a site had none and doesn't ask the same
+// address again, so its tab kept a letter after the logo was there (the
+// owner's iPad, Dec 23).
+func (s *Server) freshIcons(page []byte) []byte {
+	for _, name := range []string{"favicon.png", "icon-180.png"} {
+		icon, err := fs.ReadFile(s.Files, name)
+		if err != nil {
+			continue
+		}
+		sum := sha256.Sum256(icon)
+		page = bytes.Replace(page, []byte(`href="`+name+`"`), []byte(`href="`+name+`?v=`+hex.EncodeToString(sum[:4])+`"`), 1)
+	}
+	return page
 }
 
 // Page turns the desktop app's index.html into the phone's.

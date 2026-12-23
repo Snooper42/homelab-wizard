@@ -1803,6 +1803,7 @@ declare namespace people {
     removed: string;
     apps?: string[];
     shares?: string[];
+    lockFinances?: boolean;
   }
 }
 
@@ -2226,6 +2227,7 @@ interface Backend {
     OpenNativeApp(arg1: string): Promise<void>;
     OpenSheet(arg1: string): Promise<void>;
     OpenWelcome(arg1: string): Promise<void>;
+    PairPerson(arg1: string): Promise<app.PhonePairing>;
     PairPhone(arg1: string, arg2: boolean, arg3: string): Promise<app.PhonePairing>;
     PendingAppUpdate(): Promise<app.PendingUpdate | null>;
     People(): Promise<people.Person[]>;
@@ -2265,6 +2267,7 @@ interface Backend {
     SetMenuEntry(arg1: boolean): Promise<void>;
     SetPhoneCanChange(arg1: string, arg2: boolean): Promise<companion.Phone[]>;
     SetPhoneFinances(arg1: string, arg2: string): Promise<companion.Phone[]>;
+    SetPhonePerson(arg1: string, arg2: string): Promise<companion.Phone[]>;
     SetPhoneUntil(arg1: string, arg2: number): Promise<companion.Phone[]>;
     SetStatusFolds(arg1: Record<string, boolean>): Promise<void>;
     SetTrayAtLogin(arg1: boolean): Promise<void>;

@@ -69,3 +69,40 @@ html #settings #phonesCard .alertlist > li > select { flex:1 1 100px; min-width:
 html #settings #phonesCard select { border-color:var(--line-strong); }
 /* On the web page no buttons follow a field, so Quiet hours starts before the fields' column rather than end past the box. */
 html.companion #settings .setbox > .setting > .quietpick { justify-self:end; }
+/* Each page's name over its boxes, in line with their words' edge; Storage's Measure now at its right. */
+#settingsTitle { margin:0 0 16px; }
+html #settings .settingsmain { position:relative; }
+#storageDisks .disksbar { position:absolute; top:4px; right:0; margin:0; }
+#settingsTitle[hidden] { display:none; }
+@container window (max-width: 700px) { #settingsTitle { display:none; } #storageDisks .disksbar { position:static; margin:0 0 8px; } } /* its drop-down says it */
+/* A switch at the end of a row ends where the pop-up over it does. */
+html #settings :is(.boxend > input.switch, #installOnQuit) { margin:0; }
+/* People: a row each, and a person's own sheet (PersonSheet.tsx) in Connect apps' shape. */
+html #settings #peopleCard .initial { display:inline-flex; align-items:center; justify-content:center; flex:none; width:28px; height:28px; margin:0; border-radius:50%; background:var(--accent-soft); color:var(--link); font-weight:600; font-size:13px; }
+html #settings #peopleCard .boxend :is(input:not([type=checkbox]), select) { width:auto; max-width:100%; margin:0; padding:5px 9px; box-sizing:border-box; border:1px solid var(--line-strong); border-radius:7px; background:var(--sunken); color:var(--text); font:inherit; font-size:13px; }
+html #settings #addPersonBox .boxend { flex:0 1 260px; min-width:0; }
+html #settings #addPersonBox .boxend input { flex:1; min-width:0; }
+html #settings #addPersonBox .boxend select { flex:1; }
+html #settings #peopleCard .boxend.muted, html #settings #peopleCard #household .boxend { flex:0 1 auto; }
+#peopleCard .boxrow { flex-wrap:wrap; }
+html #settings #peopleCard .deviceicon { margin-right:0; }
+html #settings #peopleCard .jobdetails { margin:0 12px; }
+#personSheet:not([hidden]) { display:flex; flex-direction:column; overflow:hidden; padding:0; width:min(520px, calc(100vw - 24px)); }
+#personSheet .persontop { display:flex; align-items:center; gap:10px; padding:14px 20px; border-bottom:1px solid var(--line); }
+#personSheet .persontop h2 { margin:0; font-size:17px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#personSheet .persontop > :last-child:not(h2) { margin-left:auto; font-size:13px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#personSheet .personbody { flex:1 1 auto; min-height:0; overflow:auto; overscroll-behavior:contain; padding:16px 20px 4px; }
+#personSheet .personbody > .setgroup { margin-bottom:18px; }
+#personSheet .personfoot { display:flex; align-items:center; gap:8px; padding:12px 20px; border-top:1px solid var(--line); }
+#personSheet .personfoot .grow { flex:1; }
+#personSheet .boxname .helptip { margin-left:4px; }
+#settings .apppicks { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:2px 12px; padding:4px 14px 10px; }
+#settings .apppicks .check { display:flex; align-items:center; gap:8px; min-width:0; padding:4px 0; margin:0; }
+#settings .apppicks .check > :is(.appmark, .brandicon, img) { margin:0; }
+#settings .apppicks .check > span:last-child { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#settings .paircode { display:grid; grid-template-columns:auto 1fr; gap:4px 18px; align-items:center; padding:14px; }
+#settings .paircode img { display:block; padding:8px; border-radius:10px; background:var(--white); }
+#settings .paircode ol { margin:0; padding-left:20px; line-height:1.9; }
+#settings .paircode > :is(p, details) { grid-column:1 / -1; margin:6px 0 0; font-size:12px; }
+#settings .paircode details code { overflow-wrap:anywhere; }
+@container window (max-width: 480px) { #settings .paircode { grid-template-columns:1fr; justify-items:start; } }

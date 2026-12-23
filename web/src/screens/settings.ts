@@ -321,7 +321,12 @@ function filterSettings() {
   $('settingsForm').classList.toggle('searching', searching);
   $('settingsNone').hidden = sh.keys.size > 0 || !searching;
   $('settingsAll').hidden = searching || !sh.pageMore;
-  $('settingsAll').textContent = settingsShowAll ? 'Show the everyday settings only' : `Show all settings (${sh.pageMore} more)`;
+  $('settingsAll').textContent = settingsShowAll ? 'Hide advanced settings' : 'Advanced settings';
+  $('settingsAll').setAttribute('aria-expanded', String(settingsShowAll));
+  // Each page says its name, as Home's and Backups' do (it was in the bar over the page, which is gone since Dec 18). An
+  // app's own page has its logo and name; where the pages are a drop-down, that says it.
+  $('settingsTitle').textContent = searching ? 'Search results' : settingsPage;
+  $('settingsTitle').hidden = !searching && !!appShown;
 }
 $('settingsSearch').oninput = filterSettings;
 // The search sits at the top of the list on the left, as System Settings' does; over the page where the list is
