@@ -687,6 +687,13 @@ export const financesBillsSmokes = [
     if (JSON.stringify(await page.evaluate(() => window.__MOCK.ledger.transactions.map((t) => t.id))) !== JSON.stringify(had)) throw new Error('Undo took another');
     await page.waitForSelector('.fx-recurring', { timeout: 5000 });
   } },
+  { name: 'Finances: Recurring, Add all leaves one that was typed in already', screen: 'finances', mock: { ledger: { rev: 'r1', transactions: [{ id: 'near', date: '2026-10-19', account: finances.checking, amount: -138.2, payee: 'City Power' }] },
+    finances: { ...finances, paid: [], plan: { ...finances.plan, payments: finances.plan.payments.filter((x) => ['electric', 'hoa', 'rothpay'].includes(x.id)) } } }, run: async (page) => {
+    await page.click('.fx-recurring button:text-is("Add 2")', { timeout: 5000 });
+    await page.waitForFunction(() => window.__MOCK.ledger.transactions.length === 3, null, { timeout: 5000 });
+    const left = await page.$$eval('.fx-reclist > li strong', (l) => l.map((e) => e.textContent));
+    if (left.join() !== 'Electric') throw new Error('left: ' + left);
+  } },
   // Its name opens the form filled in, the cursor on the amount: a bill that came to something else is one number.
   { name: 'Finances: Recurring, one that came to another amount', screen: 'finances', run: async (page) => {
     await page.click('.fx-recurring li:has-text("Electric") .fx-recface', { timeout: 5000 });

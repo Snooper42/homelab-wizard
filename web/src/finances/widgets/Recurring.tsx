@@ -74,14 +74,17 @@ export function RecurringWidget({ v, L, ledger, saveLedger, keep, edit }: Recurr
     () => { const p = now.current.plan; return keep!({ ...p, skipped: (p.skipped || []).filter((k) => k !== skipKey(w)) }); });
   const dayOf = (d: string) => { const n = daysBetween(d, v.today); return n === 0 ? 'Today' : n === 1 ? 'Yesterday' : dayLong(d); };
   const canAdd = !!saveLedger && !!ledger;
+  // One that looks typed in already (its Match) is for a person to say: Add all leaves it.
+  const could = new Map(list.map((w) => [skipKey(w), canAdd ? maybePaid(v, ledger, w) : []]));
+  const sure = list.filter((w) => !could.get(skipKey(w))!.length);
   const shown = all || list.length <= few + 1 ? list : list.slice(0, few);
   return (
     <Widget title="Recurring" span="all" kind="fx-recurring"
-      actions={canAdd && list.length > 1 && <button type="button" class="small" title="Adds each to Transactions, on its day" onClick={() => add(list)}>Add all {list.length}</button>}>
+      actions={canAdd && sure.length > 1 && <button type="button" class="small" title={sure.length < list.length ? 'Leaves the ones that look added already' : 'Adds each to Transactions, on its day'} onClick={() => add(sure)}>{sure.length < list.length ? `Add ${sure.length}` : `Add all ${list.length}`}</button>}>
       <ul class="fx-reclist">
         {shown.map((w) => {
           const x = L.payment[w.payment], t = transactionOf(v, ledger, w);
-          const could = canAdd ? maybePaid(v, ledger, w) : [];
+          const maybe = could.get(skipKey(w))!;
           const face = <>
             <PayMark x={x} />
             <span class="fx-recname"><strong>{x.name}</strong>
@@ -89,8 +92,8 @@ export function RecurringWidget({ v, L, ledger, saveLedger, keep, edit }: Recurr
           </>;
           return <li key={skipKey(w)}>
             {canAdd && edit ? <button type="button" class="fx-recface" title="Change it first" onClick={() => { startWith(t); edit(); }}>{face}<span class="sr">, change it first</span></button> : <span class="fx-recface">{face}</span>}
-            {!!could.length && <MenuButton cls="small" label="Match" menuLabel={`What was ${x.name}`} title="It's one of your transactions"
-              items={could.map((q) => ({ label: `${q.payee || q.category || 'A transaction'} · ${dayShort(q.date)} · ${money(Math.abs(q.amount))}`, onClick: () => match(w, q.id) }))} />}
+            {!!maybe.length && <MenuButton cls="small" label="Match" menuLabel={`What was ${x.name}`} title="It's one of your transactions"
+              items={maybe.map((q) => ({ label: `${q.payee || q.category || 'A transaction'} · ${dayShort(q.date)} · ${money(Math.abs(q.amount))}`, onClick: () => match(w, q.id) }))} />}
             {keep && <button type="button" class="small" aria-label={`Skip ${x.name}`} title="Not this time" onClick={() => skip(w)}>Skip</button>}
             {canAdd && <button type="button" class="small fx-recadd" aria-label={`Add ${x.name}`} title="Adds it to Transactions, on its day" onClick={() => add([w])}>Add</button>}
           </li>;
