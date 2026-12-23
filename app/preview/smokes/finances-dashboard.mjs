@@ -842,4 +842,33 @@ export const financesDashboardSmokes = [
     await page.click('#finSheet button:text-is("Cancel")');
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
   } },
+  // The owner, Dec 23: "Most screens should have this customizability if possible and feasible."
+  ...[['Reports', 'finances.reports', 'flow', 'fx-reportsum'], ['Net worth', 'finances.worth', 'moved', 'fx-worthchart'], ['Budgets', 'finances.budgets', 'budgets', 'month'], ['Goals', 'finances.goals', 'fire', 'goals'], ['Paychecks', 'finances.pay.forecast', 'check', 'forecast']].map(([name, key, second, first]) => (
+  { name: `Finances: ${name} is arranged as the Dashboard is, and only that page`, screen: 'finances', mock: { ledger: ledgerMonths }, run: async (page) => {
+    await finTab(page, name);
+    const ids = () => page.$$eval('#finRoot .fx-board.arranged > .fx-slot', (l) => l.filter((x) => x.querySelector('.card')).map((x) => x.dataset.card));
+    await page.click('#finRoot button[aria-label="Arrange this page"]', { timeout: 5000 });
+    await page.waitForSelector(`#finRoot .fx-slot[data-card="${second}"] .fx-slotmenu`, { timeout: 5000 });
+    const was = await ids();
+    if (was[0] !== first || was[1] !== second) throw new Error(`it didn't start as it stood: ${was.join(' ')}`);
+    await assertCleanLayout(page);
+    // Dragged by its top to over the first; a window tall enough for both.
+    await page.setViewportSize({ width: 1280, height: 2000 }); await page.waitForTimeout(200);
+    const from = await page.locator(`#finRoot .fx-slot[data-card="${second}"]`).boundingBox(), to = await page.locator(`#finRoot .fx-slot[data-card="${first}"]`).boundingBox();
+    await page.mouse.move(from.x + 200, from.y + 30); await page.mouse.down();
+    await page.mouse.move(from.x + 200, from.y - 10, { steps: 4 }); await page.mouse.move(to.x + 200, to.y + 4, { steps: 10 }); await page.waitForTimeout(200); await page.mouse.up();
+    await page.waitForFunction(([k, id]) => JSON.parse(localStorage.getItem(`homelab.${k}.layout`) || '{}').order?.[0] === id, [key, second], { timeout: 3000 }).catch(async () => { throw new Error('dragged up, it stayed: ' + (await page.evaluate((k) => localStorage.getItem(`homelab.${k}.layout`), key))); });
+    const kept = await page.evaluate((k) => [JSON.parse(localStorage.getItem(`homelab.${k}.layout`))?.order?.[0], Object.keys(localStorage).filter((x) => /^homelab\..*layout$/.test(x)).length], key);
+    if (kept[0] !== second || kept[1] !== 1) throw new Error(`kept: ${kept.join(', ')}`);
+    await page.click('#finRoot button:text-is("Done")');
+    if (await page.locator('#finRoot .fx-slotmenu, #finRoot .fx-edge, #finRoot .fx-arrange').count()) throw new Error('the arranging controls stayed after Done');
+    await finTab(page, 'Dashboard');
+    if (await page.locator('#finRoot .fx-board.arranged').count()) throw new Error("the Dashboard took this page's layout");
+    await finTab(page, name);
+    await page.waitForSelector('#finRoot .fx-board.arranged', { timeout: 5000 });
+    await page.click('#finRoot button[aria-label="Arrange this page"]');
+    await page.click('#finRoot button:text-is("Reset to the usual")');
+    await page.click('#finRoot button:text-is("Done")');
+    await page.waitForSelector('#finRoot .fx-board:not(.arranged) .fx-widget', { timeout: 3000 });
+  } })),
 ];

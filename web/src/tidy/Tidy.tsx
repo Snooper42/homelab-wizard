@@ -1,4 +1,6 @@
 // The Library screen: its header, tabs, the job cards, and Overview or a library's tab; its mounts for screens/tidy.ts.
+import { arrange as startArranging } from '../finances/Arrange';
+import { compact } from '../core';
 import { holdStill } from '../finances/ui/steady';
 import { hostOnlyJob } from '../mirror';
 import { render } from '../parts/guard';
@@ -98,6 +100,8 @@ export function TidyScreen(p: TidyProps) {
           {act.choose && !organizing && <button type="button" class="btn" title="Or drop files on Library" onClick={act.choose}>Choose files…</button>}
           <button type="button" class={'btn tidyfoldersbtn' + (folders ? ' on' : '')} aria-expanded={folders} title="The folders watched, and when they're tidied" onClick={() => setFolders(!folders)}>Folders<span class="tidyandwhen"> and when…</span></button>
           {d && !hostOnlyJob('inbox', 'scan') && <Elsewhere.Provider value={other ? jobTitle(other.kind, other.action, other.flags || []) : ''}><Go label="Tidy up now" job={job} onClick={() => act.run('inbox', 'scan', ['--apply'])} /></Elsewhere.Provider>}
+          {d && tab === 'overview' && !compact() && <button type="button" class="iconbtn fx-arrangebtn" aria-label="Arrange Library" title="Move or hide its cards" onClick={() => startArranging('library')}>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4" /></svg></button>}
         </div>
       </div>
       {/* On a phone the sidebar's menu is one dropdown, as Home's is: each section with its icon and what waits there. */}
@@ -119,7 +123,7 @@ export function TidyScreen(p: TidyProps) {
       {!d ? (!p.error && <Empty>Reading…</Empty>) : (
         <Elsewhere.Provider value={other ? jobTitle(other.kind, other.action, other.flags || []) : ''}>
           <Demoted.Provider value={organizing || (!!job && stateOf(job) === 'paused')}><div class="finbody tidybody tidydrop">
-            {tab === 'games' ? <GamesTab d={d} job={job} act={act} /> : tab === 'podcasts' ? <PodcastsTab d={d} job={job} act={act} /> : tab === 'overview' || !lib(d, tab) ? <Overview d={d} job={job} act={act} review={p.review} pick={p.pick} placing={p.placing} folders={folders} />
+            {tab === 'games' ? <GamesTab d={d} job={job} act={act} /> : tab === 'podcasts' ? <PodcastsTab d={d} job={job} act={act} /> : tab === 'overview' || !lib(d, tab) ? <Overview d={d} job={job} act={act} review={p.review} pick={p.pick} placing={p.placing} folders={folders} phone={compact()} />
               : <LibraryTab kind={tab} d={d} job={job} act={act} review={p.review} reviewError={p.reviewError} reloadReview={p.reloadReview} skip={p.skip} toggle={p.toggle} pick={p.pick} reviewing={p.reviewing} />}
           </div></Demoted.Provider>
         </Elsewhere.Provider>

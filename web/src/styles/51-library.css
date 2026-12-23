@@ -1,7 +1,9 @@
 /* Library's front page as Home's overview (Dec 20): the libraries as Home's two-column list, the drive as one bar split
    by library, and the rest folded to one line each. */
-#tidy .tidyfront > .card { padding:10px 20px 6px; margin:0 0 16px; }
-#tidy .tidyfront > .card h2 { font-size:15px; font-weight:600; margin:4px 0 0; }
+/* Under the card's own menu while arranging. */
+#tidyRoot .fx-board.editing :is(.catfind, .card-end, select) { visibility:hidden; }
+#tidy .tidyfront > .card, #tidy .tidyfront .fx-slot > .card { padding:10px 20px 6px; margin:0 0 16px; }
+#tidy .tidyfront > .card h2, #tidy .tidyfront .fx-slot > .card h2 { font-size:15px; font-weight:600; margin:4px 0 0; }
 #tidy .tidylibs .ovrows li:last-child, #tidy .tidylibs .ovrows li:nth-last-child(2):nth-child(odd) { border-bottom:0; }
 #tidy .tidylibs .ovrow { padding:12px 0; }
 #tidy .tidylibs .ovlogos { width:34px; align-items:center; }

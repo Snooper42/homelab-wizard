@@ -5,7 +5,7 @@ import { Row, Rows } from '../parts/Row';
 import { Segmented } from '../parts/Segmented';
 import { Amount, Stat } from './ui/Amount';
 import { type Hue, Legend, type Part, SplitBar } from './ui/Legend';
-import { PackedBoard } from './ui/Packed';
+import { ArrangedBoard, Place } from './Arrange';
 import { IconButton, Widget } from './ui/Widget';
 import { brandOf, kindForBrand, Mark, PayMark, Who } from './Mark';
 import { SetAsideWidget } from './widgets/SetAside';
@@ -279,9 +279,9 @@ export function Pay({ v, L, edit, saveSettings, keep, calendar, tryChange, tryPl
   return (
     <div class="fin">
       <div class="fx-payviews"><Segmented label="Paychecks" value={view} pick={(k) => setView(k as PayView)} options={[['forecast', 'Forecast'], ...(phone ? [['check', 'Paycheck']] : []), ['income', 'Income'], ['more', 'More']] as [string, string][]} /></div>
-      <PackedBoard key={view}>
-        {view === 'forecast' && <ForecastWidget v={v} L={L} sel={sel} pick={pick} open={phone ? (i) => { pick(i); setView('check'); } : undefined} tryChange={tryChange} tryPlan={tryPlan} keep={keep} />}
-        {(view === 'check' || view === 'forecast' && !phone) && <PaycheckWidget v={v} L={L} sel={sel} pick={pick} edit={edit && ((what, id) => edit(what, id))} update={update} />}
+      <ArrangedBoard page={`finances.pay.${view}`} phone={phone}>
+        {view === 'forecast' && <Place id="forecast" title="Forecast"><ForecastWidget v={v} L={L} sel={sel} pick={pick} open={phone ? (i) => { pick(i); setView('check'); } : undefined} tryChange={tryChange} tryPlan={tryPlan} keep={keep} /></Place>}
+        {(view === 'check' || view === 'forecast' && !phone) && <Place id="check" title="This paycheck"><PaycheckWidget v={v} L={L} sel={sel} pick={pick} edit={edit && ((what, id) => edit(what, id))} update={update} /></Place>}
         {view === 'income' && <>
         {people.map((typed) => {
           // As paid today; the changes still ahead are listed under it.
@@ -290,7 +290,7 @@ export function Pay({ v, L, edit, saveSettings, keep, calendar, tryChange, tryPl
           const ded = e.deductions || [];
           const taken = ded.reduce((t, d) => t + d.amount, 0);
           return (
-            <Widget key={e.id} kind="fx-person" title={<span class="fx-who"><Who name={e.name} n={L.order[e.id] ?? 0} size="lg" /><span>{e.name}<span class="fx-sub">{scheduleText(e.schedule)} · into {L.account[e.account || v.checking]?.name || 'checking'}</span></span></span>}
+            <Place key={e.id} id={`person:${e.id}`} title={e.name} width="half"><Widget kind="fx-person" title={<span class="fx-who"><Who name={e.name} n={L.order[e.id] ?? 0} size="lg" /><span>{e.name}<span class="fx-sub">{scheduleText(e.schedule)} · into {L.account[e.account || v.checking]?.name || 'checking'}</span></span></span>}
               actions={edit && <IconButton icon="edit" label={`Edit ${e.name}'s pay`} onClick={() => edit('person', e.id)} />}>
               <Stat value={<Amount value={e.net} />} caption={<>Take-home, each paycheck · about {whole(e.net * perMonth(e.schedule) * 12)} a year</>} />
               {/* No gross or deductions yet: say what they would show, and open the form for them. */}
@@ -309,10 +309,9 @@ export function Pay({ v, L, edit, saveSettings, keep, calendar, tryChange, tryPl
                 {!!e.gross && <Row title="Gross" when={<Amount value={e.gross} form="full" />} whenPlain />}
                 {ded.map((d, i) => <Row key={i} title={d.name} sub={d.account ? 'into ' + (L.account[d.account]?.name || d.account) : ''} when={<Amount value={-d.amount} form="full" />} whenPlain />)}
               </Rows>}
-            </Widget>
+            </Widget></Place>
           );
         })}
-        {edit && <button type="button" class="finadd" onClick={() => edit('person')}><span aria-hidden="true">+</span>Add someone who gets paid</button>}
         {!people.length && !edit && <Card><Empty>No paychecks typed in yet.</Empty></Card>}
         {!!paydays.length && <Widget title="Next paychecks" kind="fx-paydays">
           {/* Month by month, each with what it brings in all: a month with a third paycheck stands out. */}
@@ -329,14 +328,15 @@ export function Pay({ v, L, edit, saveSettings, keep, calendar, tryChange, tryPl
             </details>
           ))}
         </Widget>}
-        <PastPaychecks v={v} L={L} ledger={ledger} />
+        <Place id="past" title="Past paychecks"><PastPaychecks v={v} L={L} ledger={ledger} /></Place>
         </>}
         {view === 'more' && <>
-        <FairWidget v={v} L={L} keep={keep} />
-        <SetAsideWidget v={v} keep={keep} />
-        {saveSettings && <Settings v={v} save={saveSettings} calendar={calendar} />}
+        <Place id="fair" title="Fair split"><FairWidget v={v} L={L} keep={keep} /></Place>
+        <Place id="setaside" title="Set aside for bills"><SetAsideWidget v={v} keep={keep} /></Place>
+        {saveSettings && <Place id="settings" title="Paydays and money"><Settings v={v} save={saveSettings} calendar={calendar} /></Place>}
         </>}
-      </PackedBoard>
+      </ArrangedBoard>
+      {view === 'income' && edit && <button type="button" class="finadd" onClick={() => edit('person')}><span aria-hidden="true">+</span>Add someone who gets paid</button>}
     </div>
   );
 }

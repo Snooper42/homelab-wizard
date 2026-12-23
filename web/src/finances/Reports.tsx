@@ -6,7 +6,7 @@ import { Segmented } from '../parts/Segmented';
 import { Amount, Delta, Stat } from './ui/Amount';
 import { StackedBars } from './ui/charts';
 import { Dot } from './ui/Legend';
-import { PackedBoard } from './ui/Packed';
+import { ArrangedBoard, Place } from './Arrange';
 import { useParts } from './ui/Parts';
 import { Widget } from './ui/Widget';
 import { Mark, payeeBrand } from './Mark';
@@ -91,7 +91,7 @@ export function Reports({ unread, v, ledger, keep, exportFile, open, flow, lookB
   return (
     <div class="fin">
       {parts.bar}
-      <PackedBoard>
+      <ArrangedBoard page="finances.reports" phone={phone}>
         {!parts.shows('flow') || !phone ? <Widget title={picked ? `Reports, tagged ${picked}` : 'Reports'} span="all" kind="fx-reportsum" actions={exportFile && !!txs.length && <button type="button" class="small" onClick={save}>Export CSV</button>}>
           <SavedReports v={v} keep={keep} now={{ stretch: r.key, from: dates ? a : undefined, to: dates ? b : undefined, account: only?.id, tag: picked || undefined }}
             suggest={[only?.name, picked, dates ? r.label : r.key === 'all' ? '' : r.label.toLowerCase()].filter(Boolean).join(', ')}
@@ -122,7 +122,7 @@ export function Reports({ unread, v, ledger, keep, exportFile, open, flow, lookB
           </div>
           <p class="fx-sub fx-exported" role="status">{saved}</p>
         </Widget> : null}
-        {parts.shows('flow') && flow}
+        {parts.shows('flow') && flow && <Place id="flow" title="Money flow">{flow}</Place>}
         {!txs.length ? (!parts.shows('flow') || !phone) && <Widget title="Nothing yet" span="all"><Empty>No transactions yet.</Empty></Widget> : <>
           {parts.shows('where') && <Widget title="Spending by category" kind="fx-bycat">
             {groups.length ? <Rows kind="fx-rows">
@@ -161,8 +161,8 @@ export function Reports({ unread, v, ledger, keep, exportFile, open, flow, lookB
                 when={<Amount value={x.amount} form="full" />} whenPlain onOpen={() => setTag(x.tag)} openLabel="see only these" />)}
             </Rows>
           </Widget>}
-          {parts.shows('sum') && <Taxes txs={inHome(v.plan, ledger.transactions)} save={exportFile && ((year) => exportFile(`taxes-${year}.csv`, toCsv(ledger.transactions.filter((t) => isTaxed(t) && !t.to), { key: year, label: year, from: `${year}-01-01`, to: `${year}-12-31` }, account, v.plan.rates && Object.keys(v.plan.rates).length ? (id) => v.plan.accounts?.find((a) => a.id === id)?.currency || currencyCode() : undefined)))} />}
-          {parts.shows('sum') && !!yearGroups.length && <Trend v={v} txs={txs} groups={yearGroups} group={trendOf} pick={setTrendOf} open={open} />}
+          {parts.shows('sum') && <Place id="taxes" title="For taxes" width="half"><Taxes txs={inHome(v.plan, ledger.transactions)} save={exportFile && ((year) => exportFile(`taxes-${year}.csv`, toCsv(ledger.transactions.filter((t) => isTaxed(t) && !t.to), { key: year, label: year, from: `${year}-01-01`, to: `${year}-12-31` }, account, v.plan.rates && Object.keys(v.plan.rates).length ? (id) => v.plan.accounts?.find((a) => a.id === id)?.currency || currencyCode() : undefined)))} /></Place>}
+          {parts.shows('sum') && !!yearGroups.length && <Place id="trend" title="Month by month"><Trend v={v} txs={txs} groups={yearGroups} group={trendOf} pick={setTrendOf} open={open} /></Place>}
           {parts.shows('sum') && months.length > 1 && <Widget title="In and out, month by month" span="all" kind="fx-inout">
             <StackedBars format={tick} height={220}
               label={`Money in above the line and out below it, each month ${r.label.toLowerCase()}; the line is what was kept. The table under it has every number.`}
@@ -180,8 +180,8 @@ export function Reports({ unread, v, ledger, keep, exportFile, open, flow, lookB
             </table>
           </Widget>}
         </>}
-        {parts.shows('flow') && lookBack}
-      </PackedBoard>
+        {parts.shows('flow') && lookBack && <Place id="lookback" title="One account, looked back at">{lookBack}</Place>}
+      </ArrangedBoard>
     </div>
   );
 }

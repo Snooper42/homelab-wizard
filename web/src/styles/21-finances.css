@@ -30,20 +30,20 @@
 .fx-arrange { position:sticky; top:0; z-index:6; box-sizing:border-box; padding:7px 8px 7px 14px; border:1px solid var(--line-strong); border-radius:14px; background:var(--panel); box-shadow:0 4px 16px var(--shade-12); display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px 10px; margin:0 0 10px; }
 .fx-arrangehint { flex:1 1 280px; font-size:13px; color:var(--muted); }
 /* Arranged (Arrange.tsx): each card put in its place by the page, so one held can follow the pointer. */
-#finRoot .fx-board.arranged { display:block; position:relative; }
+#finRoot .fx-board.arranged, #tidyRoot .fx-board.arranged { display:block; position:relative; }
 .fx-board.arranged > .fx-slot { position:absolute; display:flex; flex-direction:column; box-sizing:border-box; min-width:0; }
-#finRoot .fx-board.arranged > .fx-slot > .card { flex:1; margin:0; }
-.fx-board.arranged > .fx-slot:not(:has(> .card)) { display:none; }
+:is(#finRoot, #tidyRoot) .fx-board.arranged > .fx-slot > :is(.card, .setgroup) { flex:1; margin:0; }
+.fx-board.arranged > .fx-slot:not(:has(> .card, > .setgroup)) { display:none; }
 .fx-spot { display:none; position:absolute; box-sizing:border-box; border-radius:16px; background:var(--fin-accent-soft); border:2px dashed var(--fin-accent); }
 .fx-board.held > .fx-spot { display:block; }
 .fx-board.editing > .fx-slot { cursor:grab; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
-.fx-board.editing > .fx-slot > .card { pointer-events:none; }
+.fx-board.editing > .fx-slot > :is(.card, .setgroup) { pointer-events:none; }
 /* The card's own buttons give their corner to its menu. */
 .fx-board.editing > .fx-slot > .card > .row > .fx-actions { visibility:hidden; }
 .fx-board.editing > .fx-slot:focus-within { z-index:3; }
 .fx-board.editing > .fx-slot:is(.lifted, .sizing) { z-index:4; }
 .fx-board.editing > .fx-slot.lifted { cursor:grabbing; }
-.fx-board.editing > .fx-slot:is(.lifted, .sizing) > .card { box-shadow:0 14px 40px var(--shade-25); outline:2px solid var(--fin-accent); }
+.fx-board.editing > .fx-slot:is(.lifted, .sizing) > :is(.card, .setgroup) { box-shadow:0 14px 40px var(--shade-25); outline:2px solid var(--fin-accent); }
 .fx-board.held .fx-slotmenu { visibility:hidden; }
 .fx-slotmenu { position:absolute; top:10px; right:14px; z-index:2; cursor:default; }
 .fx-slotmenu .iconbtn { width:36px; height:28px; border-color:var(--line-strong); background:var(--panel); color:var(--text); font-size:11px; letter-spacing:1px; }

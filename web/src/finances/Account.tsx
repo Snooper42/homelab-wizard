@@ -1,3 +1,4 @@
+import { ArrangedBoard, Place } from './Arrange';
 import { Crumbs } from '../parts/Crumbs';
 import { useState } from 'preact/hooks';
 import { Empty } from '../parts/Empty';
@@ -27,6 +28,8 @@ export interface AccountProps {
   ledger: finance.Ledger | null;
   /** The account's id. */
   id: string;
+  /** A phone: its cards one under another, as they come. */
+  phone?: boolean;
   /** Back to Accounts. */
   done: () => void;
   /** Its form (Edit); none on a phone allowed only to look. */
@@ -53,7 +56,7 @@ export interface AccountProps {
   keep?: (plan: finance.Plan) => Promise<boolean>;
 }
 
-export function AccountPage({ v, L, ledger, id, done, edit, update, toTx, editTx, saveLedger, keep, invest, toInvestments, openCard, toCollection, addCard, readCard }: AccountProps) {
+export function AccountPage({ v, L, ledger, id, done, edit, update, toTx, editTx, saveLedger, keep, invest, toInvestments, openCard, toCollection, addCard, readCard, phone }: AccountProps) {
   const [span, setSpan] = useState('90');
   const [allAhead, setAllAhead] = useState(false);
   const a = (v.plan.accounts || []).find((x) => x.id === id);
@@ -82,7 +85,7 @@ export function AccountPage({ v, L, ledger, id, done, edit, update, toTx, editTx
           {(edit || update) && <span class="actions">{edit && <button class="btn" onClick={edit}>Edit</button>}{update && <button class="btn fx-primary" onClick={update}>Update balance</button>}</span>}
         </div>
       </div>
-      <div class="fx-board">
+      <ArrangedBoard page={`finances.account.${a.kind}`} phone={phone}>
         <Widget title={owes ? 'Owed today' : a.kind === 'home' || a.kind === 'car' || a.kind === 'collectible' ? 'Worth today' : 'Balance today'} span="all" kind="fx-acctbalance"
           actions={<Segmented label="How far back" value={span} pick={setSpan} options={spans.map(([k, t]) => [k, t] as [string, string])} />}>
           <Stat size="lg" value={<Amount value={Math.abs(todayOf(v, a))} />}
@@ -95,9 +98,9 @@ export function AccountPage({ v, L, ledger, id, done, edit, update, toTx, editTx
             tip={(i) => <><strong>{dayShort(steps[i])}</strong><br />{money(values[i])}</>} />
           <p class="fx-sub">{runs ? `Lowest ${money(values[low])}, ${dayShort(steps[low])}. Worked from the balance typed in ${dayShort(a.updated!)} through its transactions.` : 'From the balances typed in over time.'}</p>
         </Widget>
-        {(a.kind === 'investment' || a.kind === 'retirement') && <AccountHoldings v={v} a={a} invest={invest} all={toInvestments} />}
-        {a.kind === 'collectible' && <AccountCards v={v} a={a} open={openCard} all={toCollection} add={addCard} read={readCard} />}
-        {a.kind === 'loan' && <LoanSection v={v} L={L} ledger={ledger} a={a} saveLedger={saveLedger} keepPlan={keep} />}
+        {(a.kind === 'investment' || a.kind === 'retirement') && <Place id="holdings" title="Holdings"><AccountHoldings v={v} a={a} invest={invest} all={toInvestments} /></Place>}
+        {a.kind === 'collectible' && <Place id="cards" title="Cards"><AccountCards v={v} a={a} open={openCard} all={toCollection} add={addCard} read={readCard} /></Place>}
+        {a.kind === 'loan' && <Place id="loan" title="Loan"><LoanSection v={v} L={L} ledger={ledger} a={a} saveLedger={saveLedger} keepPlan={keep} /></Place>}
         {!!ahead.length && <Widget title="Coming up" span="all" kind="fx-acctcoming">
           <Rows kind="fx-rows">{ahead.slice(0, allAhead ? ahead.length : aheadFirst).map((c, i) => <Row key={c.date + i}
             lead={c.people ? <span class="fwhos">{c.people.map((id) => <Who key={id} name={L.person[id]?.name} n={L.order[id] ?? 0} />)}</span> : <PayMark x={L.payment[c.payment!]} />}
@@ -105,8 +108,8 @@ export function AccountPage({ v, L, ledger, id, done, edit, update, toTx, editTx
             sub={`${soon(v.today, c.date)}, ${dayShort(c.date)}`} when={<Amount value={c.amount} sign tone={c.amount > 0 ? 'in' : ''} form="full" currency={a.currency} />} whenPlain />)}</Rows>
           {!allAhead && ahead.length > aheadFirst && <p class="fx-more"><button type="button" class="small" onClick={() => setAllAhead(true)}>Show all {ahead.length}</button></p>}
         </Widget>}
-        {(!quiet.includes(a.kind) || !!mine.length) && <Register v={v} L={L} a={a} all={all} mine={mine} toTx={toTx} editTx={editTx} />}
-      </div>
+        {(!quiet.includes(a.kind) || !!mine.length) && <Place id="transactions" title="Transactions"><Register v={v} L={L} a={a} all={all} mine={mine} toTx={toTx} editTx={editTx} /></Place>}
+      </ArrangedBoard>
     </div>
   );
 }

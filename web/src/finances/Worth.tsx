@@ -1,3 +1,4 @@
+import { ArrangedBoard, Place } from './Arrange';
 import { type JSX } from 'preact';
 import { useState } from 'preact/hooks';
 import { Card } from '../parts/Card';
@@ -110,8 +111,8 @@ export function NetWorth({ v: all, L, edit, open, keep, group, setGroup, phone }
     <div class="fin">
       {picker}
       {parts.bar}
-      <div class="fx-board">
-        {focus && <GroupCard v={v} focus={focus} months={months} range={range} setRange={setRange} clear={() => setGroup?.('')} />}
+      <ArrangedBoard page={focus ? 'finances.worth.group' : 'finances.worth'} phone={phone}>
+        {focus && <Place id="group" title={focus.name}><GroupCard v={v} focus={focus} months={months} range={range} setRange={setRange} clear={() => setGroup?.('')} /></Place>}
         {parts.shows('time') && <Widget title={netName} span="all" kind="fx-worthchart"
           actions={<>
             {hasHome && <Segmented label="What it counts" value={counted} pick={setCounted} options={[['all', 'Everything'], ['liquid', 'Without Home & car']]} />}
@@ -149,11 +150,11 @@ export function NetWorth({ v: all, L, edit, open, keep, group, setGroup, phone }
           {!focus && <TrackFrom v={all} L={L} keep={keep} />}
         </Widget>}
 
-        {!focus && parts.shows('time') && <Moved v={v} start={start.date} without={homeToo ? undefined : 'property'} row={row} />}
-        {!focus && parts.shows('time') && <Heading now={nowAt} then={thenAt} since={start.date} today={v.today} />}
+        {!focus && parts.shows('time') && <Place id="moved" title="What moved it"><Moved v={v} start={start.date} without={homeToo ? undefined : 'property'} row={row} /></Place>}
+        {!focus && parts.shows('time') && <Place id="heading" title="Where it’s heading"><Heading now={nowAt} then={thenAt} since={start.date} today={v.today} /></Place>}
         {focus && <Widget title={focus.accounts.every((a) => owed(a.kind)) ? 'What you owe' : 'What you own'} span="all" kind="fx-grouplist"><Rows kind="fx-rows">{sorted(focus.accounts).map(row)}</Rows></Widget>}
-        {parts.shows('loans') && <LoansWidget v={v} L={L} edit={edit} />}
-      </div>
+        {parts.shows('loans') && <Place id="loans" title="Loans"><LoansWidget v={v} L={L} edit={edit} /></Place>}
+      </ArrangedBoard>
     </div>
   );
 }

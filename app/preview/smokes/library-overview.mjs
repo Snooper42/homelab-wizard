@@ -797,4 +797,35 @@ export const libraryOverviewSmokes = [
     const [todo, albums] = await page.$$eval('#tidyTodo, #tidy .tidyalbums', (es) => es.map((e) => e.getBoundingClientRect()));
     if (albums.top - todo.bottom > 90) throw new Error(`the albums start ${Math.round(albums.top - todo.bottom)}px under To do`);
   } },
+  { name: 'Library: its front page is arranged up and down, a card hidden and put back, and Reset', screen: 'tidy', run: async (page) => {
+    await page.waitForSelector('#tidyRoot .tidyfront .tidylibs', { timeout: 5000 });
+    const ids = () => page.$$eval('#tidyRoot .fx-board.arranged > .fx-slot', (l) => l.filter((x) => x.offsetHeight).map((x) => x.dataset.card));
+    await page.click('#tidyRoot button[aria-label="Arrange Library"]', { timeout: 5000 });
+    await page.waitForSelector('#tidyRoot .fx-slot[data-card="drive"] .fx-slotmenu', { timeout: 5000 });
+    await page.waitForFunction(() => document.querySelector('#tidyRoot .fx-slot[data-card="newest"]')?.offsetHeight, null, { timeout: 5000 });
+    const was = await ids();
+    if (was[0] !== 'libraries' || was.indexOf('newest') > was.indexOf('drive')) throw new Error(`it didn't start as it stood: ${was.join(' ')}`);
+    // One card a row: nothing to pull wider.
+    if (await page.locator('#tidyRoot .fx-edge').count()) throw new Error('a card has sides to pull');
+    await assertCleanLayout(page);
+    const pick = async (id, what) => { await page.click(`#tidyRoot .fx-slot[data-card="${id}"] .fx-slotmenu button[aria-haspopup]`); await page.click(`#tidyRoot .fx-slot[data-card="${id}"] [role=menuitem]:text-is("${what}")`); };
+    await pick('drive', 'Move earlier');
+    if ((await ids()).indexOf('drive') !== was.indexOf('drive') - 1) throw new Error(`Drive didn't move up: ${(await ids()).join(' ')}`);
+    await pick('newest', 'Hide');
+    await page.waitForSelector('#tidyRoot .fx-hiddencards button:text-is("+ New")', { timeout: 3000 });
+    await page.click('#tidyRoot button:text-is("Done")');
+    if (await page.locator('#tidyRoot .fx-slotmenu, #tidyRoot .fx-arrange, #tidyRoot .fx-hiddencards').count()) throw new Error('the arranging controls stayed after Done');
+    if ((await ids()).includes('newest')) throw new Error('New still shows');
+    await assertCleanLayout(page);
+    await page.click('#tidyRoot button[aria-label="Arrange Library"]');
+    await page.click('#tidyRoot .fx-hiddencards button:text-is("+ New")');
+    await page.click('#tidyRoot button:text-is("Reset to the usual")');
+    await page.click('#tidyRoot button:text-is("Done")');
+    await page.waitForSelector('#tidyRoot .tidyfront > .card', { timeout: 3000 });
+    if (await page.evaluate(() => localStorage.getItem('homelab.library.layout'))) throw new Error('Reset kept the layout');
+  } },
+  { name: 'Library: no arranging button on a phone', screen: 'tidy', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
+    await page.waitForSelector('#tidyRoot .tidylibs', { timeout: 5000 });
+    if (await page.locator('.fx-arrangebtn').isVisible().catch(() => false)) throw new Error('a phone has the arranging button');
+  } },
 ];
