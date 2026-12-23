@@ -106,7 +106,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0095 | Library's one-line job cards and TV's counts not yet seen against the real Mac's TV library | Medium | MERGED |
 | ISSUE-0092 | Books' review line and table not yet seen with the real Mac's Calibre library | Medium | MERGED |
 | ISSUE-0094 | Update apps' shorter list not yet seen against the real Mac's apps; Calibre-Web, qBittorrent and Audiobookshelf staying behind not yet explained | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0113 | The app's own hover bubbles, in place of the system's that stayed on screen, not yet seen in the real Mac app | Low | MERGED |
+| ISSUE-0113 | The app's own hover bubbles, in place of the system's that stayed on screen, not yet seen in the real Mac app | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0096 | A long trackpad swipe back not yet tried on the real Mac's trackpad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0098 | Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0099 | The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
@@ -116,17 +116,17 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0121 | Watching a container that isn't the homelab's, not yet tried on the real ones | Low | MERGED |
 | ISSUE-0120 | The web page's own lock (Face ID), and its sidebar, calculator and shortcuts, not yet tried on a real iPad | Medium | MERGED |
 | ISSUE-0119 | Alerts from the web page itself, on an iPad, an iPhone and a browser, not yet received on a real one | Medium | MERGED |
-| ISSUE-0116 | Putting back AdGuard Home's settings, which never worked, not yet tried on the real Mac | Medium | MERGED |
-| ISSUE-0117 | A double-click along the top of the window, and the web page's sidebar on an iPad, not yet tried on the real ones | Low | MERGED |
+| ISSUE-0116 | Putting back AdGuard Home's settings, which never worked, not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0117 | A double-click along the top of the window, and the web page's sidebar on an iPad, not yet tried on the real ones | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0118 | Library, Update Apps, installs and Connect apps on the iPhone and iPad, not yet seen on a real one | Medium | MERGED |
 | ISSUE-0100 | TV's missing episodes, one row a show, not yet seen with the real Mac's Sonarr | Low | MERGED |
 | ISSUE-0108 | Settings › Devices, Setup and Backups › Skipped: a line a row, not yet seen on a real Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0109 | Calibre-Web Automated in Calibre-Web's place: the move, the ingest folder and Send to Kindle not yet run on a real Mac | High | READY FOR MAC VERIFICATION |
 | ISSUE-0107 | Jellyfin installing itself from the Welcome, and a new Mac set up from zero, not yet seen on a real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0106 | An app's Store page: the install over its header, and Install for an app that runs | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0111 | The iPhone app's Home cards and hidden amounts, level with the Mac's, not yet seen on the real iPhone | Low | MERGED |
-| ISSUE-0115 | Lidarr's albums through TorBox, as real songs, not yet tried on the real Mac | Low | MERGED |
-| ISSUE-0114 | Update apps' simple list, and Apply new settings' own sheet, not yet seen on the real Mac | Low | MERGED |
+| ISSUE-0111 | The iPhone app's Home cards and hidden amounts, level with the Mac's, not yet seen on the real iPhone | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0115 | Lidarr's albums through TorBox, as real songs, not yet tried on the real Mac | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0114 | Update apps' simple list, and Apply new settings' own sheet, not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0112 | Update apps and Fix it while they run and once done, and Fix it's disk row, not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0110 | The sidebar customized in place, and on the right, not yet tried in the real Mac app | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0105 | Update apps comparing each image with its registry not yet seen with the real Mac's apps | Medium | READY FOR MAC VERIFICATION |
@@ -742,7 +742,7 @@ The homelab sends each alert to the browsers that asked for it (`internal/webpus
 
 Found Dec 22 by making each command that stops something fail midway. `homelab adguard restore --apply` ran `docker run … stop <container>` in place of `docker stop <container>`, so it always failed before changing anything; its test looked for *stop* anywhere in the call. It now goes through `WhileStopped` (`internal/docker/exec.go`), which starts AdGuard Home again whatever happens (`internal/cli/domaincmd/dnsguard.go`, `TestAdguardRestoreThatFailsStartsItAgain`).
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** `./homelab adguard restore`. If it lists a change, run `./homelab adguard restore --apply`: the house loses names for a few seconds, then *AdGuard Home has its settings from … again*. `./homelab adguard check` then answers.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.69.4):** `./homelab adguard restore`. If it lists a change, run `./homelab adguard restore --apply`: the house loses names for a few seconds, then *AdGuard Home has its settings from … again*. `./homelab adguard check` then answers.
 
 ## ISSUE-0118: Library, Update Apps, installs and Connect apps on the iPhone and iPad, not yet seen on a real one
 
@@ -786,7 +786,7 @@ Home names the containers that aren't the homelab's, and **Watch** has the watch
 
 The Mac's title bar is hidden behind the sidebar (`app/main.go`), so a double-click there did nothing (the owner, Dec 23). The page now answers it over the sidebar's top and the page's (`web/src/parts/titlebar.ts`), and the app does what macOS's own setting says (`app/titlebar.go`, `TestTitleDoubleClick`). Tests can't move a real window.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** double-click beside the red, yellow and green buttons: the window fills the screen; again, and it goes back to its size. The same over the page's top. Dragging there still moves the window.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.69.8):** double-click beside the red, yellow and green buttons: the window fills the screen; again, and it goes back to its size. The same over the page's top. Dragging there still moves the window.
 
 **And on the iPad:** open the homelab's page and scroll the sidebar: Home, Library and Finances stay at its top and Settings at its foot. Pinch in on an app's logo: it stays sharp. Pull the page down from its top: it stays where it is, and no scroll bar shows beside the sidebar. With a Magic Keyboard, swipe two fingers right: back one page; left: forward one page, one step a swipe. Tests send the swipe Chromium's way; only an iPad shows whether Safari answers it as well. The browser's tab shows the shield; one that still shows a letter kept it from before: close that tab and open the page again. Open an app you don't have (Security › Pocket ID), with the page zoomed as you keep it: *‹ Security* in full, and its logo.
 
@@ -828,19 +828,19 @@ An install under way kept its bar in Install's corner, against the category and 
 
 The iPhone and iPad app is part of 1.0 (the owner, Dec 21), after a hold from Nov 29. Its three Status cards now say one line each, as the Mac's do: *All good*, *2 skipped* (Backups names them), and what's used of the drive; no squares, no bar. A card that can't be read says so, with *Copy Details*. A hidden amount reads `$•••` with its own currency's sign, and never a plus, a minus or a colour that says which way it went: some pages still showed one. **Update Apps** and **Look for Problems** are a row per app, as the computer's sheets: *Update ready* then *Updated*, *Restart* then *Fixed*, and the command's own words under Details. Built and tested by CI's Mac only; there is no Swift compiler where it was written.
 
-**Verify on the iPhone (MERGED; the steps come once a release has it):** put the newest app on it (`./apple-client/scripts/update-phone.sh`). Status: each card is a title, a figure and one line. Finances with amounts hidden: every figure is `$•••`, with no + or − before it, on its home, Cash Flow, Reports and Transactions. Settings › Setup › Update Apps: a row per app, and nothing changes until *Update All*.
+**Verify on the iPhone (READY FOR MAC VERIFICATION, from v0.69.3):** put the newest app on it (`./apple-client/scripts/update-phone.sh`). Status: each card is a title, a figure and one line. Finances with amounts hidden: every figure is `$•••`, with no + or − before it, on its home, Cash Flow, Reports and Transactions. Settings › Setup › Update Apps: a row per app, and nothing changes until *Update All*.
 
 ## ISSUE-0115: Lidarr's albums through TorBox, as real songs, not yet tried on the real Mac
 
 The owner (Dec 22): connect the music and TorBox automation. Connect apps makes Decypharr Lidarr's first download client, qBittorrent second (`internal/wiring/decypharr.go`). Decypharr writes links by default, which Navidrome can't play; a grab sent with *Sequential Order* is downloaded instead (read in Decypharr v2.7's and v2.7.2's source, `pkg/server/qbit/http.go`), so only Lidarr's client has it on. The songs land in `downloads/music`, which Library files. Decypharr writes each song under its final name from the first byte, so the inbox asks it first which albums aren't finished (`internal/cli/mediacmd/media_inbox_decypharr.go`). Proved against fakes of both apps, never with a TorBox account.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** with Decypharr and Lidarr running, Home › More… › **Connect apps**: *Decypharr is the first download client for Lidarr*. In Lidarr, search one album you don't have and pick a release: Decypharr's page shows it, real songs (megabytes, not `.strm`) appear in `downloads/music`, and after a few minutes Library files the album into Music. Then grab one episode in Sonarr: it is still a small link.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.69.7):** with Decypharr and Lidarr running, Home › More… › **Connect apps**: *Decypharr is the first download client for Lidarr*. In Lidarr, search one album you don't have and pick a release: Decypharr's page shows it, real songs (megabytes, not `.strm`) appear in `downloads/music`, and after a few minutes Library files the album into Music. Then grab one episode in Sonarr: it is still a small link.
 
 ## ISSUE-0114: Update apps' simple list, and Apply new settings' own sheet, not yet seen on the real Mac
 
 The owner (Dec 22): the updates screen must be clear to someone using it for the first time, and picked the simple list. Only the apps with an update have a row, each with its own *Update* (`web/src/status/UpdateRows.tsx`). The same day *Apply new settings* looked stuck for Calibre-Web Automated: its new image was downloading and Home showed nothing. Home's amber buttons now open a sheet that says how each app goes (`mendFlow` in `web/src/status/commandSheet.ts`). Proved against the mock-up backend only.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** Home › Update apps: a row only for an app with an update, and one quiet line for the rest. *What's new* opens under its row. *Update* on one: only that app restarts, and its row says *Updated*. With none left, it says *Everything is up to date*. When Home next offers *Apply new settings*, press it: a sheet says *Downloading…* or *Fixing…*, then *New settings applied*, and the amber goes. On an app's page, *Check for an update* opens the same sheet with that app alone.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.69.5):** Home › Update apps: a row only for an app with an update, and one quiet line for the rest. *What's new* opens under its row. *Update* on one: only that app restarts, and its row says *Updated*. With none left, it says *Everything is up to date*. When Home next offers *Apply new settings*, press it: a sheet says *Downloading…* or *Fixing…*, then *New settings applied*, and the amber goes. On an app's page, *Check for an update* opens the same sheet with that app alone.
 
 ## ISSUE-0112: Update apps and Fix it while they run and once done, and Fix it's disk row, not yet seen on the real Mac
 
@@ -906,7 +906,7 @@ The owner (Dec 21): "If I swipe diagonally it'll go forward or back too." A swip
 
 The owner (Dec 22, v0.69.1): the bubble with Network's apps stayed over Home's heading, away from its row. The Mac's web view draws a `title`'s bubble itself and can leave it there when the page moves under it. The app draws it now (`web/src/parts/tips.ts`), and takes it away on a scroll, a click, a key, or once its row is no longer under the pointer. Proved in Chromium only.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** rest the pointer on *Network* on Home: one bubble, beside it. Scroll: it goes. Rest on it again, then move to *System*: only System's bubble shows. Switch to another app with it open: it goes.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.69.4):** rest the pointer on *Network* on Home: one bubble, beside it. Scroll: it goes. Rest on it again, then move to *System*: only System's bubble shows. Switch to another app with it open: it goes.
 
 ## ISSUE-0096: A long trackpad swipe back not yet tried on the real Mac's trackpad
 
