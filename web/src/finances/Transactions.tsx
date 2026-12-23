@@ -1,4 +1,5 @@
 import { RecurringWidget } from './widgets/Recurring';
+import { Suggest } from './forms/Suggest';
 import { Crumbs } from '../parts/Crumbs';
 import { Fragment } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -514,11 +515,11 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
               : <button type="button" class="small" disabled={busy} onClick={() => pick(new Set())}>Select none</button>}
             {!!chosen.length && <>
               <span class="fx-txpickcat">
-                <input value={catFor} onInput={(e) => setCatFor((e.target as HTMLInputElement).value)} list="fxPickCategories" placeholder="Category" aria-label="Category for the selected" />
+                <Suggest value={catFor} set={setCatFor} known={[...new Set([...(v.categories || []).map((c) => c.name), ...cats])]} placeholder="Category" aria-label="Category for the selected" />
                 <button type="button" class="small" disabled={busy} onClick={categorize}>{catFor.trim() ? 'Set category' : 'Clear category'}</button>
               </span>
               <span class="fx-txpickcat">
-                <input value={tagFor} onInput={(e) => setTagFor((e.target as HTMLInputElement).value)} list="fxPickTags" placeholder="Tag" aria-label="Tag for the selected" />
+                <Suggest value={tagFor} set={setTagFor} known={tags} placeholder="Tag" aria-label="Tag for the selected" />
                 <button type="button" class="small" disabled={busy || !tagFor.trim()} onClick={tagThem}>Add tag</button>
               </span>
               {into.length > 1 && <select class="fx-txpickmove" aria-label="Move the selected to an account" value="" disabled={busy} onChange={(e) => { const a = (e.target as HTMLSelectElement).value; if (a) moveTo(a); }}>
@@ -528,8 +529,6 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
               <button type="button" class="small danger" disabled={busy} onClick={removePicked}>{sure ? `Click again to delete ${plural(chosen.length, 'transaction')}` : `Delete ${chosen.length}`}</button>
             </>}
             {problem && <span class="formerr bad" role="alert">{problem}</span>}
-            <datalist id="fxPickTags">{tags.map((x) => <option key={x} value={x} />)}</datalist>
-            <datalist id="fxPickCategories">{[...new Set([...(v.categories || []).map((c) => c.name), ...cats])].map((c) => <option key={c} value={c} />)}</datalist>
           </div>}
           {runs && !!shown.length && <p class="fx-sub fx-txrunning">After each day, what {acct!.name} {owed(acct!.kind) ? 'owed' : 'held'}: worked from the {moneyIn(acct!.balance, acct!.currency)} typed in on {dayShort(acct!.updated!)} through these transactions.</p>}
           {!!shown.length && <p class="fx-sub fx-txsummary"><span><strong>{shown.length.toLocaleString('en-US')}</strong> {shown.length === 1 ? 'transaction' : 'transactions'}</span>

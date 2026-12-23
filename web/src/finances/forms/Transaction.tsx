@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { Suggest, matching } from './Suggest';
 import { Segmented } from '../../parts/Segmented';
 import { Mark, ownKey, payeeBrand } from '../Mark';
 import { allPayments, currencySign, dayShort, isoDay, money, signOf, todayISO } from '../money';
 import { taxTags } from '../reportData';
 import { betterCard, percentText } from '../rewards';
 import { siteFor } from '../sites';
-import { categoryFor, paysBill, usualAccount, usualCategories, usualPlaces } from '../guessCategory';
+import { categoryFor, paysBill, usualAccount, usualCategories, knownPlaces, usualPlaces } from '../guessCategory';
 import { CategoryPick } from '../CategoryPick';
 import { categoryHue } from '../hues';
 import { hue } from '../ui/Legend';
@@ -199,6 +200,10 @@ export function TransactionForm(props: EditProps) {
   const quick = !more && named1 && !category && way !== 'move' && payee.trim() ? usualCategories(ledger, props.categories || [], way === 'in') : [];
   // Before anything is typed, the places typed most: one tap, and the amount is all that's left.
   const places = !more && !from && way === 'out' && !payee.trim() ? usualPlaces(ledger) : [];
+  // As one is typed, the few typed before that it could be, those gone to most first. They go a moment after the field
+  // is left: gone at once, what was pressed next would move from under the finger.
+  const [typing, setTyping] = useState(false);
+  const alike = typing ? matching(payee, knownPlaces(ledger), 4) : [];
   const amountBox = useRef<HTMLDivElement>(null);
   const goTo = (who: string) => { typePayee(who); amountBox.current?.querySelector<HTMLInputElement>('.moneyfield input')?.focus(); };
   // Money in lands in checking, not on the card things are bought with, until an account is picked.
@@ -282,7 +287,7 @@ export function TransactionForm(props: EditProps) {
       <div class="formhead">{img && way !== 'move' ? <Mark brand={logo && logo !== 'none' ? logo : payeeBrand(undefined, payee)} name={payee || '?'} img={img} size="lg" /> : <TxMark t={{ id: '', date, account, amount: 0, payee, institution: logo || undefined, category, to: way === 'move' ? to || 'x' : undefined }} categories={props.categories} size="lg" />}<h2 id="finSheetTitle">{t ? (t.payee || 'Transfer') : 'Add a transaction'}</h2></div>
       <div class="kindswap"><Segmented label="What it was" value={way} pick={turn} options={[['out', 'Money out'], ['in', 'Money in'], ['move', 'Transfer']]} /></div>
       <div class="formgrid" ref={amountBox}>
-        <Field label={way === 'in' ? 'From' : way === 'move' ? 'What for (optional)' : 'Paid to'}><input value={payee} onInput={input(typePayee)} onBlur={() => setNamed1(true)} autoFocus={!from} list="finPayees" placeholder={way === 'in' ? 'Alex\'s paycheck' : way === 'move' ? 'Emergency fund' : 'Costco'} /></Field>
+        <Field label={way === 'in' ? 'From' : way === 'move' ? 'What for (optional)' : 'Paid to'}><input value={payee} onInput={input((s) => { setTyping(true); typePayee(s); })} onBlur={() => window.setTimeout(() => { setNamed1(true); setTyping(false); }, 200)} autoFocus={!from} autocomplete="off" aria-label={way === 'in' ? 'From' : way === 'move' ? 'What for' : 'Paid to'} placeholder={way === 'in' ? 'Alex\'s paycheck' : way === 'move' ? 'Emergency fund' : 'Costco'} /></Field>
         <MoneyField label="Amount" value={amount} set={setAmount} focus={!!draft} sign={(() => { const c = accounts.find((q) => q.id === account)?.currency; return c ? signOf(c) : undefined; })()} />
         {!more && <p class="wide fx-quickline">
           {way !== 'move' && !!(payee.trim() || category.trim()) && <CategoryPick category={category.trim()} options={named.filter((n) => !!props.categories?.find((c) => c.name === n)?.income === (way === 'in'))} categories={props.categories} label="Category" pick={pickCategory} />}
@@ -299,17 +304,20 @@ export function TransactionForm(props: EditProps) {
           {offered && <button type="button" class="small" onClick={() => { setParts(offered.map((p) => ({ category: p.category, amount: money2(p.amount), note: p.note }))); setMore(true); }}>Split: {offered.map((p) => `${p.category} ${money(p.amount)}`).join(' · ')}</button>}
         </p>}
         {better && <p class="wide fx-better"><button type="button" class="small" title={`Pay with ${better.card.name}`} onClick={() => pickAccount(better.card.id)}>{better.card.name} gives {percentText(better.percent)} back</button></p>}
+        {!!alike.length && <div class="wide fx-quickcats fx-quickplaces" role="group" aria-label="Typed before">
+          {alike.map((p) => <button key={p} type="button" class="fx-quickplace" onMouseDown={(e) => e.preventDefault()} onClick={() => { setTyping(false); goTo(p); }}><Mark brand={logoFor(p) || payeeBrand(undefined, p)} name={p} size="sm" /><span>{p}</span></button>)}
+        </div>}
         {!!places.length && <div class="wide fx-quickcats fx-quickplaces" role="group" aria-label="Places you go">
           {places.map((p) => <button key={p} type="button" class="fx-quickplace" onClick={() => goTo(p)}><Mark brand={logoFor(p) || payeeBrand(undefined, p)} name={p} size="sm" /><span>{p}</span></button>)}
         </div>}
-        {!!quick.length && <div class="wide fx-quickcats" role="group" aria-label="File it as">
+        {!!quick.length && !alike.length && <div class="wide fx-quickcats" role="group" aria-label="File it as">
           {quick.map((c) => <button key={c} type="button" class={'fx-cattag fx-cattagbtn ' + hue(categoryHue(c, props.categories))} onClick={() => pickCategory(c)}><span class="fx-cattagdot" aria-hidden="true" />{c}</button>)}
         </div>}
         {more && <>
         <Field label="Day"><input type="date" value={date} onInput={input(setDate)} required /></Field>
         <AccountSelect label={way === 'in' ? 'Into' : way === 'move' ? 'Out of' : 'Out of, or charged to'} value={account} set={(a) => { acctPicked.current = true; setAccount(a); }} accounts={accounts} />
         {way === 'move' && <AccountSelect label="Into" value={to} set={setTo} accounts={accounts.filter((a) => a.id !== account)} none="Pick one" />}
-        {way !== 'move' && !parts.length && <Field label="Category"><input value={category} onInput={input(pickCategory)} list="finCategories" placeholder="Groceries" /></Field>}
+        {way !== 'move' && !parts.length && <Field label="Category"><Suggest value={category} set={pickCategory} known={categoryList} placeholder="Groceries" /></Field>}
         <Field label="Pays a planned payment"><select value={linked} onChange={input(choose)}>
           <option value="">None</option>
           {payments.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
@@ -353,7 +361,7 @@ export function TransactionForm(props: EditProps) {
         <h3 class="formsub">Split across categories <span class="muted">{Math.abs(placed - num(amount)) < 0.005 ? 'all of it placed' : `${money(num(amount) - placed)} left to place`}</span></h3>
         {parts.map((sp, i) => (
           <div class="dedrow" key={i}>
-            <input aria-label={`Part ${i + 1} category`} value={sp.category} placeholder="Groceries" list="finCategories" onInput={(ev) => setPart(i, 'category', (ev.target as HTMLInputElement).value)} />
+            <Suggest aria-label={`Part ${i + 1} category`} value={sp.category} placeholder="Groceries" known={categoryList} set={(s) => setPart(i, 'category', s)} />
             <span class="moneyfield"><span aria-hidden="true">{currencySign()}</span><input aria-label={`Part ${i + 1} amount`} inputmode="decimal" value={sp.amount} onInput={(ev) => setPart(i, 'amount', (ev.target as HTMLInputElement).value)} /></span>
             <input aria-label={`Part ${i + 1} note`} value={sp.note} placeholder="Note" onInput={(ev) => setPart(i, 'note', (ev.target as HTMLInputElement).value)} />
             <button type="button" class="small" aria-label={`Remove part ${i + 1}`} onClick={() => setParts(parts.filter((_, j) => j !== i))}>Remove</button>
@@ -367,8 +375,6 @@ export function TransactionForm(props: EditProps) {
       </>}
       {more && hasPaperless && papers && <div class="formgrid"><Field label="In Paperless" wide><span class="fx-paperless"><input value={doc} onInput={input(setDoc)} placeholder="A document’s link or number" />
         {!!docNo && props.openPaperless && <button type="button" class="small" onClick={() => props.openPaperless!(docNo)}>Open</button>}</span></Field></div>}
-      <datalist id="finPayees">{past((q) => q.payee).map((x) => <option key={x} value={x} />)}</datalist>
-      <datalist id="finCategories">{categoryList.map((x) => <option key={x} value={x} />)}</datalist>
       <Actions busy={busy || saving} exists={!!t} remove={remove} close={props.close} problem={problem} touched={touched} />
     </form>
   );

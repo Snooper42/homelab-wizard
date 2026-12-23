@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { Suggest } from './Suggest';
 import { Segmented } from '../../parts/Segmented';
 import { brandName, brandOf, Mark, ownKey } from '../Mark';
 import { currencyCode, dayLong as dayLongOf, money, moneyIn, monthName, owed, perMonth, signOf, todayISO } from '../money';
@@ -196,10 +197,9 @@ export function AccountForm(props: EditProps) {
         </select></Field>}
         {fromPrice !== undefined && <p class="formsub muted wide">At its age it is worth about {moneyIn(fromPrice, sign ? code : undefined)}, falling a little each month. What you type as its worth counts instead, and falls from the day you type it.</p>}
         <Field label={{ home: 'Address', car: 'Year and model', card: 'Last 4 digits', checking: 'Last 4 digits', savings: 'Last 4 digits' }[kind] || 'Note'}><input value={detail} onInput={input(setDetail)} /></Field>
-        <Field label={`Currency, if not ${home}`}><input value={currency} onInput={input(typeCurrency)} list="finCurrencies" maxLength={3} placeholder={home} autocapitalize="characters" /></Field>
+        <Field label={`Currency, if not ${home}`}><Suggest value={currency} set={typeCurrency} known={['USD', 'EUR', 'GBP', 'CAD', 'AUD', 'NZD', 'JPY', 'CHF', 'SEK', 'NOK', 'DKK', 'MXN', 'INR'].filter((c) => c !== home)} maxLength={3} placeholder={home} autocapitalize="characters" /></Field>
         {foreign && <Field label={`1 ${code} is, in ${home}`}><input inputmode="decimal" value={xrate} onInput={input(setXrate)} placeholder="1.08" /></Field>}
         {foreign && sign && num(xrate) > 0 && num(balance) !== 0 && <p class="formsub muted wide">{moneyIn(num(balance), code)} is about {money(num(balance) * num(xrate))} at this rate, typed in by you: Finances never looks a rate up.</p>}
-        <datalist id="finCurrencies">{['USD', 'EUR', 'GBP', 'CAD', 'AUD', 'NZD', 'JPY', 'CHF', 'SEK', 'NOK', 'DKK', 'MXN', 'INR'].filter((c) => c !== home).map((c) => <option key={c} value={c} />)}</datalist>
       </div>
       {kind === 'card' && <Rewards rows={rewards} set={setRewards} categories={props.categories} />}
       {a && <BalancesLately a={a} />}

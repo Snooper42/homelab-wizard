@@ -524,8 +524,12 @@ export const financesReportsSmokes = [
     await finTab(page, 'Transactions', { timeout: 5000 });
     await page.click('.fx-transactions button:has-text("Manage")'); await page.click('.fx-transactions [role=menuitem]:text-is("Categories")');
     const row = (name) => `#finSheet .catlist li[data-was="${name}"]`;
+    const opened = (name) => page.click(`${row(name)} .fx-catrow`, { timeout: 5000 });
+    await opened('Groceries');
     await page.fill(`${row('Groceries')} input[aria-label="Name"]`, 'Food shopping', { timeout: 5000 });
+    await opened('Gas');
     await page.click(`${row('Gas')} button:text-is("Delete")`);
+    await opened('Eating out');
     await page.click(`${row('Eating out')} button:text-is("Delete")`);
     await page.click('#finSheet button:text-is("Save")');
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
@@ -541,7 +545,10 @@ export const financesReportsSmokes = [
     await page.click('.fx-transactions button:has-text("Manage")'); await page.click('.fx-transactions [role=menuitem]:text-is("Categories")');
     await page.waitForSelector('#finSheet:not([hidden]) h2:text-is("Categories")', { timeout: 5000 });
     const row = (name) => `#finSheet .catlist li[data-was="${name}"]`;
+    const opened = (name) => page.click(`${row(name)} .fx-catrow`, { timeout: 5000 });
+    await opened('Groceries');
     await page.fill(`${row('Groceries')} input[aria-label="Name"]`, 'Food shopping');
+    await opened('Gas');
     await page.click(`${row('Gas')} button:text-is("Delete")`);
     // Two of a name are refused, then put right.
     await page.click('#finSheet button:text-is("Add a category")');
@@ -557,6 +564,29 @@ export const financesReportsSmokes = [
     const txs = await page.evaluate(() => window.__MOCK.ledgerSaved?.at(-1)?.transactions);
     const cat = (payee) => txs?.find((t) => t.payee === payee)?.category;
     if (cat("Trader Joe's") !== 'Food shopping' || cat('Costco') !== 'Food shopping' || cat('Shell') !== 'Car' || cat('Verizon') !== 'Utilities') throw new Error(`the ledger: ${JSON.stringify(txs?.map((t) => [t.payee, t.category]))}`);
+  } },
+  // A line each, one open at a time; a group renamed keeps its own, and what opens is whole on the screen.
+  { name: 'The phone: Categories is a line each, one opened to change', screen: 'finances', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.click('.fx-transactions button:has-text("Manage")'); await page.click('.fx-transactions [role=menuitem]:text-is("Categories")');
+    const row = (name) => `#finSheet .catlist li[data-was="${name}"]`;
+    await page.waitForSelector(row('Food'), { timeout: 5000 });
+    if (await page.$('#finSheet .catlist :is(input, select), #finSheet .catlist button:text-is("Delete")')) throw new Error('fields or Delete show before one is opened');
+    const tall = await page.$eval(row('Food'), (e) => e.offsetHeight);
+    if (tall > 52) throw new Error(`a category is ${tall}px tall`);
+    await page.click(`${row('Food')} .fx-catrow`);
+    await page.fill(`${row('Food')} input[aria-label="Name"]`, '');
+    await page.fill(`${row('Food')} input[aria-label="Name"]`, 'Eats');
+    await page.click(`${row('Groceries')} .fx-catrow`);
+    if ((await page.$$('#finSheet .fx-catedit')).length !== 1) throw new Error('two are open at once');
+    const del = page.locator(`${row('Groceries')} button:text-is("Delete")`);
+    const [b, foot] = [await del.boundingBox(), await page.locator('#finSheet button:text-is("Save")').boundingBox()];
+    if (b.y + b.height > foot.y) throw new Error('Delete is under the form’s own buttons');
+    if (await del.evaluate((e) => e.scrollWidth > e.clientWidth + 1)) throw new Error('Delete does not fit its button');
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const cats = await page.evaluate(() => window.__MOCK.financesSaved.at(-1).categories);
+    if (cats.find((c) => c.name === 'Groceries')?.parent !== 'Eats' || cats.some((c) => c.parent === 'Food')) throw new Error('a group renamed lost what was under it: ' + JSON.stringify(cats.filter((c) => /Groc|Eat|Food/.test(c.name))));
   } },
   // Budgets: each category's this month from the ledger, what is left or how far over; Edit budgets changes them.
   { name: 'Finances: budgets say what is left, and over in red', screen: 'finances', run: async (page) => {

@@ -464,6 +464,40 @@ export const financesTransactionsSmokes = [
     const names2 = await left('.fx-transactions li .grow > strong');
     if (xs.length === 1 && xs[0] > names2[0] + 200) throw new Error('at 800px, still in columns');
   } },
+  // An iPhone opens the whole of a browser's own list over the form the moment its field is tapped. The places typed
+  // before show under the field instead, a few, and only once something is typed.
+  { name: 'The phone: a new transaction opens with nothing over it, and offers a few places as one is typed', screen: 'finances', phone: ['companion', 'finances', 'can-change'],
+    mock: { ledger: { ...ledger, transactions: [...ledger.transactions, ...['Cosmo Pizza', 'Coffee Corner', 'Taco Company', 'Copper Pot', 'Ace Hardware', 'Costco', 'Costco'].map((payee, i) => ({ id: `p${i}`, date: '2026-10-20', account: 'chk', amount: -9, payee, category: 'Eating out' }))] } }, run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.click('#finRoot .fx-addsplit > button >> nth=0');
+    const who = '.txform input[aria-label="Paid to"]', alike = '.txform [aria-label="Typed before"] button';
+    await page.waitForSelector(who, { timeout: 5000 });
+    if (await page.$('.txform datalist, .txform input[list]')) throw new Error('the browser’s own list is still there');
+    if (await page.$(`${alike}, .txform [role=listbox]`)) throw new Error('a list shows before anything is typed');
+    await page.locator(who).pressSequentially('co');
+    await page.waitForSelector(alike, { timeout: 5000 });
+    const names = await page.$$eval(alike + ' > span:last-child', (l) => l.map((b) => b.textContent.trim()));
+    if (names.length !== 4 || names[0] !== 'Costco' || names.includes('Ace Hardware')) throw new Error('offered ' + names.join(', '));
+    // More details, pressed while they show, is still under the finger.
+    const more = await page.locator('.txform button:text-is("More details")').boundingBox();
+    await page.mouse.move(more.x + more.width / 2, more.y + more.height / 2); await page.mouse.down(); await page.waitForTimeout(80); await page.mouse.up();
+    await page.waitForSelector('.txform label:has-text("Category") input', { timeout: 3000 });
+    // One picked fills in its name and category, and the amount is next.
+    await page.fill(who, 'cosm');
+    await page.click(`${alike}:has-text("Cosmo Pizza")`);
+    if ((await page.inputValue(who)) !== 'Cosmo Pizza' || (await page.inputValue('.txform label:has-text("Category") input')) !== 'Eating out') throw new Error('the place picked did not fill the form');
+    if (!(await page.evaluate(() => !!document.activeElement.closest('.moneyfield')))) throw new Error('the amount is not next');
+    if (await page.$(alike)) throw new Error('the places stay once one is picked');
+    // The category's own few, by the keys too; Escape lets go of them and not of the form.
+    const cat = '.txform label:has-text("Category") input';
+    await page.fill(cat, 'gr');
+    await page.waitForSelector('.txform [role=option]:text-is("Groceries")', { timeout: 3000 });
+    await page.press(cat, 'Escape');
+    if (await page.$('.txform [role=option]') || !(await page.isVisible('.txform'))) throw new Error('Escape did not let go of the list alone');
+    await page.fill(cat, 'gro');
+    await page.press(cat, 'ArrowDown'); await page.press(cat, 'Enter');
+    if ((await page.inputValue(cat)) !== 'Groceries') throw new Error('the keys did not pick it: ' + (await page.inputValue(cat)));
+  } },
   // A phone's list starts sooner and goes further: no month over it, two buttons not five, and a purchase in two lines.
   { name: 'The phone: Transactions fits twice as many, with Select and Import a file in Manage', screen: 'finances', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });
@@ -715,7 +749,7 @@ export const financesTransactionsSmokes = [
     if (t.payee !== 'Corner Market' || t.amount !== -23.6 || t.date !== '2026-10-28' || !t.receipt || t.splits?.length < 2 || Math.abs(t.splits.reduce((n, p) => n + p.amount, 0) + 23.6) > 0.005) throw new Error(`saved ${JSON.stringify(t)}`);
     // What was typed first is kept.
     await finAdd(page, 'Add a transaction');
-    await page.fill('#finSheet input[list="finPayees"]', 'Costco');
+    await page.fill('#finSheet input[aria-label="Paid to"]', 'Costco');
     await page.locator('#finSheet label:has-text("Amount") input').fill('80');
     await scan();
     await page.waitForSelector('#finSheet .fx-scan:has-text("Read from the receipt")', { timeout: 5000 });
@@ -731,7 +765,7 @@ export const financesTransactionsSmokes = [
     await page.setInputFiles('#finSheet input[aria-label="A receipt to read"]', { name: 'r.png', mimeType: 'image/png', buffer: png });
     await page.waitForSelector('#finSheet .fx-scan:has-text("The receipt is kept")', { timeout: 5000 });
     await assertCleanLayout(page);
-    await page.fill('#finSheet input[list="finPayees"]', 'Costco');
+    await page.fill('#finSheet input[aria-label="Paid to"]', 'Costco');
     await page.locator('#finSheet label:has-text("Amount") input').fill('12');
     await page.click('#finSheet button.primary');
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
@@ -767,7 +801,8 @@ export const financesTransactionsSmokes = [
     await page.fill('#finSheet label:has-text("Paid to") input', 'Corner Market');
     if ((await page.inputValue('#finSheet label:has-text("Category") input')) !== 'Groceries') throw new Error('the payee did not bring its category');
     await page.waitForSelector('#finSheet .formhead .fmark.icon[data-icon="spending"]', { timeout: 5000 });
-    await page.waitForSelector('#finCategories option[value="Eating out"]', { state: 'attached', timeout: 5000 });
+    await page.fill('#finSheet label:has-text("Category") input', 'eat');
+    await page.waitForSelector('#finSheet [role=option]:text-is("Eating out")', { timeout: 5000 });
     // Typed by hand, the category stays when the payee changes.
     await page.fill('#finSheet label:has-text("Category") input', 'Gifts and giving');
     await page.fill('#finSheet label:has-text("Paid to") input', 'Shell');

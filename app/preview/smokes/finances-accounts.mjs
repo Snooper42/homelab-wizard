@@ -38,7 +38,7 @@ export const financesAccountsSmokes = [
     await page.evaluate(() => { document.querySelector('main').scrollTop = 0; });
     await finTab(page, 'Transactions', { timeout: 5000 });
     if (size) await finAdd(page, 'Add a transaction', { timeout: 5000 }); else await page.click('#finRoot .fx-addsplit > .btn');
-    await page.fill('.txform input[list=finPayees]', 'Kroger');
+    await page.fill('.txform input[aria-label="Paid to"]', 'Kroger');
     await page.selectOption('.txform select[aria-label="Paid from"]', 'flat');
     await page.waitForSelector('.fx-better button:text-is("Amex Gold gives 4% back")', { timeout: 5000 });
     if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/better-${size ? size[0] : 'phone'}-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
@@ -46,7 +46,7 @@ export const financesAccountsSmokes = [
     if (await page.inputValue('.txform select[aria-label="Paid from"]') !== 'gold') throw new Error('not switched');
     if (await page.$('.fx-better')) throw new Error('still offered on the best card');
     // Neither is better there: the flat one is, and it isn't offered on itself.
-    await page.fill('.txform input[list=finPayees]', 'Shell');
+    await page.fill('.txform input[aria-label="Paid to"]', 'Shell');
     await page.waitForSelector('.fx-better button:text-is("Citi Double Cash gives 2% back")', { timeout: 5000 });
   } })),
   { name: 'Finances: Accounts and Net worth show whose are picked, and keep the choice', screen: 'finances', mock: { finances: financesTwo }, run: async (page) => {

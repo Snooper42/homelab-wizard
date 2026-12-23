@@ -9,20 +9,35 @@ const categoryIcons: [string, string][] = [['', 'None'], ['home', 'Home'], ['uti
   ['food', 'Food'], ['spending', 'Shopping cart'], ['car', 'Car'], ['insurance', 'Insurance'], ['subscriptions', 'Repeat'], ['streaming', 'TV'], ['music', 'Music'], ['software', 'Software'],
   ['cloud', 'Cloud'], ['gaming', 'Games'], ['news', 'News'], ['fitness', 'Fitness'], ['health', 'Health'], ['school', 'School'], ['savings', 'Money in'], ['trash', 'Trash'], ['other', 'Box']];
 
+/** What just opened, whole on the screen. */
+const inView = (e: HTMLElement | null) => { if (e && !e.dataset.seen) { e.dataset.seen = '1'; e.closest('li')!.scrollIntoView({ block: 'nearest' }); } };
+
+type Row = { id: number; was: string; name: string; /** Its group's row, by ID: a group renamed keeps what is under it. */ under?: number; icon: string; income: boolean };
+
 export function CategoriesForm(props: EditProps) {
   const { plan, ledger } = props;
-  const [rows, setRows] = useState(() => (props.categories || []).map((c) => ({ was: c.name, name: c.name, parent: c.parent || '', icon: c.icon || '', income: !!c.income })));
+  const [rows, setRows] = useState<Row[]>(() => {
+    const all = props.categories || [];
+    return all.map((c, id) => { const under = c.parent ? all.findIndex((g) => g.name === c.parent) : -1; return { id, was: c.name, name: c.name, under: under < 0 ? undefined : under, icon: c.icon || '', income: !!c.income }; });
+  });
+  // One open to change at a time; the rest are a line each.
+  const [open, setOpen] = useState<number | undefined>();
   const [busy, setBusy] = useState(false);
   const [touched, setTouched] = useState(false);
   const [problem, setProblem] = useState('');
-  const set = (i: number, k: 'name' | 'parent' | 'icon', val: string) => { setTouched(true); setRows(rows.map((r, j) => (j === i ? { ...r, [k]: val } : r))); };
+  const set = (id: number, to: Partial<Row>) => { setTouched(true); setRows(rows.map((r) => (r.id === id ? { ...r, ...to } : r))); };
+  const rowOf = (id?: number) => rows.find((r) => r.id === id);
+  const parentOf = (r: Row) => rowOf(r.under)?.name.trim() || undefined;
   // A group is one with no group of its own: two levels, no more.
-  const groups = rows.filter((r) => !r.parent && r.name.trim());
-  const ordered = groups.flatMap((g) => [g, ...rows.filter((r) => r.parent === g.name)]).concat(rows.filter((r) => (r.parent && !groups.some((g) => g.name === r.parent)) || (!r.parent && !r.name.trim())));
+  const groups = rows.filter((r) => r.under === undefined);
+  const ordered = groups.flatMap((g) => [g, ...rows.filter((r) => r.under === g.id)]);
   const submit = async (e: Event) => {
     e.preventDefault();
     const names = rows.map((r) => r.name.trim().toLowerCase());
     const twice = names.find((n, i) => n && names.indexOf(n) !== i);
+    // The one to put right opens.
+    const bad = rows.findIndex((r) => !r.name.trim()), again = rows.map((r) => r.name.trim().toLowerCase()).lastIndexOf(twice || '\n');
+    if (bad >= 0 || again >= 0) setOpen(rows[bad >= 0 ? bad : again].id);
     const wrong = names.some((n) => !n) ? 'Give each category a name, or delete it.' : twice ? `Two categories are called “${rows.find((r) => r.name.trim().toLowerCase() === twice)!.name.trim()}”.` : '';
     setProblem(wrong);
     if (wrong) return;
@@ -35,7 +50,7 @@ export function CategoriesForm(props: EditProps) {
       if (!gone) return old; // typed on a transaction, never one of the list
       return gone.parent ? now(gone.parent) : undefined;
     };
-    const categories = rows.map((r) => ({ name: r.name.trim(), parent: (r.parent && renamed.get(r.parent)) || r.parent || undefined, icon: r.icon || undefined, income: r.income || undefined }));
+    const categories = rows.map((r) => ({ name: r.name.trim(), parent: parentOf(r), icon: r.icon || undefined, income: r.income || undefined }));
     let changed = false;
     const transactions = (ledger?.transactions || []).map((t) => {
       const cat = now(t.category), splits = t.splits?.map((sp) => ({ ...sp, category: now(sp.category) || 'Other' }));
@@ -59,33 +74,42 @@ export function CategoriesForm(props: EditProps) {
     setBusy(false);
     if (ok) props.close();
   };
-  const add = () => { setTouched(true); setRows([...rows, { was: '', name: '', parent: '', icon: '', income: false }]); };
+  const add = () => { const id = Math.max(-1, ...rows.map((r) => r.id)) + 1; setTouched(true); setRows([...rows, { id, was: '', name: '', icon: '', income: false }]); setOpen(id); };
+  const remove = (r: Row) => { setTouched(true); setOpen(undefined); setRows(rows.filter((q) => q !== r).map((c) => (c.under === r.id ? { ...c, under: r.under } : c))); };
+  const hues = rows.map((q) => ({ name: q.name, parent: parentOf(q), income: q.income }));
   return (
     <form class="finform fincats" onSubmit={submit}>
       <div class="formhead"><h2 id="finSheetTitle">Categories</h2></div>
-      <p class="formsub muted">Renaming changes every transaction.</p>
-      <ul class="catlist">
+      <p class="fx-catadd"><button type="button" class="small addded" onClick={add}>Add a category</button></p>
+      <ul class="catlist fx-cats">
         {ordered.map((r) => {
-          const i = rows.indexOf(r);
+          // With no icon of its own, its group's, as its transactions show.
+          const icon = r.icon || rowOf(r.under)?.icon || undefined, on = open === r.id;
           return (
-            <li key={i} class={r.parent ? 'sub' : ''} data-was={r.was || undefined}>
-              {/* With no icon of its own, its group's, as its transactions show. */}
-              <Mark kind={r.icon || rows.find((g) => g.name === r.parent)?.icon || undefined} type={r.icon || rows.find((g) => g.name === r.parent)?.icon || undefined} name={r.name || '?'} size="sm"
-                hue={r.income ? undefined : categoryHue(r.parent || r.name, rows.map((q) => ({ name: q.name, parent: q.parent || undefined, income: q.income })))} />
-              <input aria-label="Name" value={r.name} onInput={(ev) => set(i, 'name', (ev.target as HTMLInputElement).value)} />
-              <select aria-label={`${r.name || 'Category'}'s group`} value={r.parent} onChange={(ev) => set(i, 'parent', (ev.target as HTMLSelectElement).value)}>
-                <option value="">No group</option>
-                {groups.filter((g) => g !== r && !rows.some((c) => c.parent === r.name && r.name)).map((g) => <option key={g.name} value={g.name}>Under {g.name}</option>)}
-              </select>
-              <select aria-label={`${r.name || 'Category'}'s icon`} value={r.icon} onChange={(ev) => set(i, 'icon', (ev.target as HTMLSelectElement).value)}>
-                {categoryIcons.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
-              </select>
-              <button type="button" class="small" aria-label={`Delete ${r.name || 'this category'}`} onClick={() => { setTouched(true); setRows(rows.filter((_, j) => j !== i).map((c) => (c.parent === r.name ? { ...c, parent: r.parent } : c))); }}>Delete</button>
+            <li key={r.id} class={(r.under !== undefined ? 'sub' : '') + (on ? ' open' : '')} data-was={r.was || undefined}>
+              <button type="button" class="fx-catrow" aria-expanded={on} onClick={() => setOpen(on ? undefined : r.id)}>
+                <Mark kind={icon} type={icon} name={r.name || '?'} size="sm" hue={r.income ? undefined : categoryHue(parentOf(r) || r.name, hues)} />
+                <span class="fx-cut">{r.name.trim() || 'New category'}</span>
+                <span class="fx-catcaret" aria-hidden="true" />
+              </button>
+              {on && <div class="fx-catedit" ref={inView}>
+                <label><span>Name</span><input aria-label="Name" value={r.name} title="Renaming changes every transaction" autoFocus={!r.was} onInput={(ev) => set(r.id, { name: ev.currentTarget.value })} /></label>
+                {/* One with others under it stays a group. */}
+                {!rows.some((c) => c.under === r.id) && groups.some((g) => g !== r) && <label><span>Under</span>
+                  <select aria-label={`${r.name || 'Category'}'s group`} value={r.under ?? ''} onChange={(ev) => set(r.id, { under: ev.currentTarget.value === '' ? undefined : +ev.currentTarget.value })}>
+                    <option value="">No group</option>
+                    {groups.filter((g) => g !== r && g.name.trim()).map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+                  </select></label>}
+                <label><span>Icon</span>
+                  <select aria-label={`${r.name || 'Category'}'s icon`} value={r.icon} onChange={(ev) => set(r.id, { icon: ev.currentTarget.value })}>
+                    {categoryIcons.map(([k, label]) => <option key={k} value={k}>{k || r.under === undefined ? label : 'Its group\u2019s'}</option>)}
+                  </select></label>
+                <button type="button" class="small danger" aria-label={`Delete ${r.name || 'this category'}`} onClick={() => remove(r)}>Delete</button>
+              </div>}
             </li>
           );
         })}
       </ul>
-      <p><button type="button" class="small addded" onClick={add}>Add a category</button></p>
       <Actions busy={busy} exists={false} remove={() => {}} close={props.close} problem={problem} touched={touched} />
     </form>
   );
