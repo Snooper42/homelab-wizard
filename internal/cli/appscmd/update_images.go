@@ -45,6 +45,11 @@ func digestsPath(root string) string { return filepath.Join(root, "data", "diges
 // releases can't place. An app is left out when that can't be told: its
 // registry doesn't answer, or its image was built here from a moving tag.
 func (h *Cmd) imageStates(ctx context.Context, ids []string) map[string]string {
+	return h.imageStatesNow(ctx, ids, false)
+}
+
+// imageStatesNow is imageStates; fresh asks every registry anew, for someone who checks one app.
+func (h *Cmd) imageStatesNow(ctx context.Context, ids []string, fresh bool) map[string]string {
 	states := map[string]string{}
 	client, err := h.Docker(ctx)
 	if err != nil {
@@ -58,7 +63,7 @@ func (h *Cmd) imageStates(ctx context.Context, ids []string) map[string]string {
 	ctx, cancel := context.WithTimeout(ctx, imagesWait)
 	defer cancel()
 	kept := map[string]keptDigest{}
-	if data, err := os.ReadFile(digestsPath(h.Root)); err == nil {
+	if data, err := os.ReadFile(digestsPath(h.Root)); err == nil && !fresh {
 		_ = json.Unmarshal(data, &kept)
 	}
 	lookup := compose.MapLookup(h.EnvMap())

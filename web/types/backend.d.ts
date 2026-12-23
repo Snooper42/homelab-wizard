@@ -1956,6 +1956,7 @@ interface Backend {
     AppAction(arg1: string, arg2: string): Promise<void>;
     AppGuide(arg1: string): Promise<docs.Guide>;
     AppIcon(arg1: string): Promise<string>;
+    AppUpdatePlan(arg1: string): Promise<api.UpdatePlan>;
     Appearance(): Promise<tray.Appearance>;
     Background(): Promise<app.BackgroundJob[]>;
     BackupGaps(): Promise<duplicati.Gap[]>;

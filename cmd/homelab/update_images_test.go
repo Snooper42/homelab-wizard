@@ -40,9 +40,12 @@ func TestUpdatePlanAsksTheRegistries(t *testing.T) {
 	write("registry.json", registry)
 	root, _ := clitest.RepoCopy(t)
 
-	plan := func() map[string]api.UpdateApp {
+	plan := func(args ...string) map[string]api.UpdateApp {
 		t.Helper()
-		out, code := homelabCmd(t, root, "", "--json", "update", "--all")
+		if len(args) == 0 {
+			args = []string{"--all"}
+		}
+		out, code := homelabCmd(t, root, "", append([]string{"--json", "update"}, args...)...)
 		if code != 0 {
 			t.Fatalf("exit %d:\n%s", code, out)
 		}
@@ -84,6 +87,16 @@ func TestUpdatePlanAsksTheRegistries(t *testing.T) {
 	check(plan(), map[string]string{"tdarr": api.ImageCurrent, "gluetun": api.ImageCurrent})
 	if g, td := asked("qmcgaw/gluetun:latest"), asked("docker.io/haveagitgat/tdarr:latest"); g != 1 || td != 2 {
 		t.Errorf("asked Gluetun's registry %d times (want 1), Tdarr's %d (want 2)", g, td)
+	}
+	// One app's own (its page's Check for an update): that app alone, and in words without --json.
+	registry["docker.io/haveagitgat/tdarr:latest"] = "sha256:newest"
+	write("registry.json", registry)
+	if one := plan("tdarr", "--check"); len(one) != 1 || one["tdarr"].Image != api.ImageReady {
+		t.Errorf("update tdarr --check: %+v", one)
+	}
+	if out, code := homelabCmd(t, root, "", "update", "tdarr", "gluetun", "ntfy", "--check"); code != 0 ||
+		!strings.Contains(out, "Tdarr: an update is ready") || !strings.Contains(out, "Gluetun: up to date") || !strings.Contains(out, "ntfy: couldn't be checked") {
+		t.Errorf("--check in words, exit %d:\n%s", code, out)
 	}
 }
 

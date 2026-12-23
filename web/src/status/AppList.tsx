@@ -28,8 +28,6 @@ export interface AppListActions {
   install: (a: api.AppStatus) => void;
   adopt: (a: api.AppStatus) => void;
   open: (url: string) => void;
-  /** Its project's releases newer than what it runs (GitHub), for "updates held" on hover. */
-  releaseNotes: (id: string) => Promise<releases.Preview>;
   /** Opens the app's page. */
   page: (a: api.AppStatus) => void;
   /** Starts each app in turn; reports which is at hand. */
@@ -100,7 +98,7 @@ export function stateOf(a: api.AppStatus, batteryPaused: Set<string>, held: Reco
     if (a.health === 'starting') return ['warn', 'Starting'];
     if (a.notAnswering) return ['bad', `Not answering: ${a.notAnswering}`];
     if (a.settingsChanged) return ['warn', 'Its settings changed: Fix applies them'];
-    return ['ok', a.health === 'native' ? 'Running (native app)' : 'Running'];
+    return ['ok', 'Running'];
   }
   // The phone companion is homelab serve, which the scheduled jobs run.
   if (a.state === 'not running' && a.id === 'homelab-companion') return ['', 'Starts with the scheduled jobs (Setup)'];

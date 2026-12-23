@@ -109,3 +109,5 @@ html.companion #calcOpen, html.side-editing #calcOpen { display:none; }
 .calckeys button.eq { grid-column:span 2; background:var(--primary); color:var(--primary-text); font-weight:600; }
 .calc :is(.calcanswer, .calcclose, .calckeys button):focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
 @media (max-width: 700px) { html.companion .calc { right:12px; bottom:calc(76px + env(safe-area-inset-bottom)); width:248px; } html.companion .calckeys button { height:44px; } html.companion .calctop { height:32px; } html.companion .calctop .calcclose { width:32px; height:32px; top:0; } }
+/* A jump to a part of the screen stops below the shell's bar, not under it (the owner, Dec 22: an app's name cut in half). */
+main { scroll-padding-top:calc(var(--main-top, 26px) + var(--below-bar) + 12px); }

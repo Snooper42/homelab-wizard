@@ -2,6 +2,7 @@
 // on the right; once it has run, each says Fixed, or Didn't work with its app's Logs. The words come from what
 // homelab fix --json says it would do (app/fixplan.go), so the sheet and Fix it never disagree.
 import { AppMark } from '../parts/AppMark';
+import { updateWhy } from './UpdateRows';
 
 export interface FixRow {
   key: string;
@@ -11,6 +12,19 @@ export interface FixRow {
   what: string;
   /** After the run: fixed, or still needing it; while running, working. */
   state?: 'working' | 'fixed' | 'failed';
+  /** While working, in place of Fixing…: Downloading…, or Waiting. */
+  doing?: string;
+  /** What the command said of one that failed, in full: on hover. */
+  said?: string;
+}
+
+/** What homelab fix's log says went wrong with an app ("! recreate calibre-web: …"), "" when it says nothing of it. */
+export function fixSaid(log: string, id: string): string {
+  for (const l of log.split('\n')) {
+    const m = /^\s*!\s+(?:(?:recreate|restart) ([a-z0-9-]+(?:, [a-z0-9-]+)*): (.+)|(the dump before .+))$/.exec(l);
+    if (m && (m[3] || m[1].split(', ').includes(id))) return m[3] || m[2];
+  }
+  return '';
 }
 
 const kinds: Record<string, { why: string; what: string }> = {
@@ -31,6 +45,12 @@ export function fixRows(p: api.FixPlan): FixRow[] {
     else if (it.kind === 'jobs') rows.push({ key: 'jobs', name: 'Scheduled jobs', why: `${(it.jobs || []).length} missing`, what: 'Install' });
   }
   return rows;
+}
+
+/** The rows for the apps an amber button names, each with why and what it does (homelab start or restart, which
+ * applies new settings). */
+export function mendRows(apps: { id: string; name: string; state: string; settingsChanged?: boolean }[]): FixRow[] {
+  return apps.map((a) => ({ key: a.id, id: a.id, name: a.name, ...kinds[a.state === 'missing' ? 'down' : a.settingsChanged ? 'changed' : 'unwell'] }));
 }
 
 /** What the button and title say: Fix 2 apps, or Fix 3 things when one isn't an app. */
@@ -54,11 +74,11 @@ export function FixRows({ rows, logs }: { rows: FixRow[]; logs: (id: string) => 
       {rows.map((r) => (
         <li key={r.key} data-key={r.key}>
           {r.id ? <AppMark id={r.id} name={r.name} icon="" small /> : <span class="appmark mini" aria-hidden="true">{r.name.slice(0, 1)}</span>}
-          <span class="fixname"><strong>{r.name}</strong><span class="muted">{r.why}</span></span>
+          <span class="fixname"><strong>{r.name}</strong><span class="muted" title={r.said || undefined}>{r.said ? updateWhy(r.said) : r.why}</span></span>
           <span class="fixdo">
             {r.state === 'fixed' ? <span class="ok">Fixed ✓</span>
               : r.state === 'failed' ? <><span class="bad">{r.key === 'space' ? 'Still full' : 'Didn’t work'}</span>{r.id && <> · <button type="button" class="linkbtn" onClick={() => logs(r.id!)}>Logs</button></>}</>
-              : r.state === 'working' ? <span class="muted">Fixing…</span>
+              : r.state === 'working' ? <span class="muted">{r.doing || 'Fixing…'}</span>
               : <span class="muted">{r.what}</span>}
           </span>
         </li>

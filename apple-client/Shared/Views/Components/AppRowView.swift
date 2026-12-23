@@ -280,7 +280,7 @@ extension AppStatus {
     /// In the computer's words (`stateOf` in web/src/status/AppList.tsx).
     var stateLabel: String {
         switch state {
-        case "running": health == "native" ? "Running (native app)" : "Running"
+        case "running": "Running"
         case "stopped": "Stopped"
         case "elsewhere": "Runs elsewhere"
         case "missing", "not running": "Not running"

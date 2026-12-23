@@ -117,6 +117,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0107 | Jellyfin installing itself from the Welcome, and a new Mac set up from zero, not yet seen on a real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0106 | An app's Store page: the install over its header, and Install for an app that runs | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0111 | The iPhone app's Home cards and hidden amounts, level with the Mac's, not yet seen on the real iPhone | Low | MERGED |
+| ISSUE-0114 | Update apps' simple list, and Apply new settings' own sheet, not yet seen on the real Mac | Low | MERGED |
 | ISSUE-0112 | Update apps and Fix it while they run and once done, and Fix it's disk row, not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0110 | The sidebar customized in place, and on the right, not yet tried in the real Mac app | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0105 | Update apps comparing each image with its registry not yet seen with the real Mac's apps | Medium | READY FOR MAC VERIFICATION |
@@ -559,11 +560,17 @@ The iPhone and iPad app is part of 1.0 (the owner, Dec 21), after a hold from No
 
 **Verify on the iPhone (MERGED; the steps come once a release has it):** put the newest app on it (`./apple-client/scripts/update-phone.sh`). Status: each card is a title, a figure and one line. Finances with amounts hidden: every figure is `$•••`, with no + or − before it, on its home, Cash Flow, Reports and Transactions. Settings › Setup › Update All Apps: a row per app, and nothing changes until *Update Them*.
 
+## ISSUE-0114: Update apps' simple list, and Apply new settings' own sheet, not yet seen on the real Mac
+
+The owner (Dec 22): the updates screen must be clear to someone using it for the first time, and picked the simple list. Only the apps with an update have a row, each with its own *Update* (`web/src/status/UpdateRows.tsx`). The same day *Apply new settings* looked stuck for Calibre-Web Automated: its new image was downloading and Home showed nothing. Home's amber buttons now open a sheet that says how each app goes (`mendFlow` in `web/src/status/commandSheet.ts`). Proved against the mock-up backend only.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** Home › Update apps: a row only for an app with an update, and one quiet line for the rest. *What's new* opens under its row. *Update* on one: only that app restarts, and its row says *Updated*. With none left, it says *Everything is up to date*. When Home next offers *Apply new settings*, press it: a sheet says *Downloading…* or *Fixing…*, then *New settings applied*, and the amber goes. On an app's page, *Check for an update* opens the same sheet with that app alone.
+
 ## ISSUE-0112: Update apps and Fix it while they run and once done, and Fix it's disk row, not yet seen on the real Mac
 
 The owner (Dec 21, v0.68.0): Update apps said *Checking Ghostfolio · 7 of 9* over ten rows and more, each *Downloaded* one still turning; Fix it, run after it, ended with *Freeing space · 2 of 2* and its bar still there under *Fix 4 things*. The count was of groups of apps, not apps, and Fix it never started or ended the sheet's bar as the other jobs do (`web/src/jobs.ts`, `web/src/status/commandSheet.ts`). Fix it also offered to remove unused images for any low disk, and then said *Didn’t work*: a media drive gains nothing from it. Now only the disk the images are on counts (`internal/cli/carecmd/fix.go`, `imagesPath`). Update all also asked for every app's image again, and rebuilt Nginx Proxy Manager, when the list said 3 had an update; the apps whose registry names the image they run are now left alone (`onNewest` in `internal/cli/appscmd/apps_lifecycle.go`). Proved against the mock and a fake `docker` only.
 
-**Verify on the Mac (from v0.68.3):** Home › Update apps, note the apps marked *Update ready*, then Update all: it says *Getting updates*, only those apps have a row, and a *Downloaded* one has a still arrow. An app under *can’t check* joins them only if it did have an update. Then Fix it, when Home offers it: no row or bar of the update; once done, no bar, and the title says *Fixed 3 apps* or *Fixed 3 of 4*. With only a media drive low, `./homelab fix` doesn't offer to free space.
+**Verify on the Mac (from v0.68.3):** Home › Update apps, note the apps listed, then Update all (or the one Update): it says *Getting updates*, only those apps have a row, and a *Downloaded* one has a still arrow. An app that couldn’t be checked joins them only if it did have an update. Then Fix it, when Home offers it: no row or bar of the update; once done, no bar, and the title says *Fixed 3 apps* or *Fixed 3 of 4*. With only a media drive low, `./homelab fix` doesn't offer to free space.
 
 ## ISSUE-0110: The sidebar customized in place, and on the right, not yet tried in the real Mac app
 
@@ -575,7 +582,7 @@ The owner (Dec 22): customize and move the sidebar everywhere in the app. The sl
 
 The owner (Dec 21): 13 apps read *not known*. Their images are `:latest` with no version label, so their releases can't be placed. Now `homelab update --all --json` also asks each image's registry for the digest its tag has, without pulling, and compares it with the one the app runs (`internal/cli/appscmd/update_images.go`; the plan's new `image` field, `ready` or `current`). An answer is kept an hour while it says the same (`data/digests.json`), as Docker Hub counts questions. The sheet has a row per app with *Update ready*, *Up to date* or *Can't check*. Nginx Proxy Manager and LazyLibrarian now name where their releases are; Tdarr's GitHub page stopped at version 1, so it has no *What's new*. Proved against a fake `docker` only.
 
-**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.68.0):** Home › Update apps: at most a couple of apps say *Can't check*, and none *not known*. Press Update all: each *Update ready* row turns to *Updated ✓*. Open Update apps again: those apps are now under *up to date*.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.68.0):** Home › Update apps: the line under the list says at most a couple of apps couldn’t be checked. Press Update all: each row turns to *Updated ✓*. Open Update apps again: those apps are now among the ones up to date.
 
 
 ## ISSUE-0104: Home's cards, one line each, and back by themselves after the apps couldn't be read, not yet seen on the real Mac

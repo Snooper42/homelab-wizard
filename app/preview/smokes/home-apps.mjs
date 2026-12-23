@@ -36,7 +36,7 @@ export const homeAppsSmokes = [
     mock: { status: { ...status, apps: [...status.apps, { id: 'sonarr', name: 'Sonarr', state: 'running', health: 'healthy', url: 'http://localhost:8989' }] } }, run: async (page) => {
     await page.click('#updateAll');
     await page.waitForSelector('#cliApps .updrows', { timeout: 5000 });
-    await page.click('#cliActions button:has-text("Cancel")');
+    await page.click('#cliActions button:has-text("Close")');
     await page.waitForSelector('#cliPanel', { state: 'hidden', timeout: 2000 });
     await openAppPage(page, 'Sonarr');
     await page.click('#app.active .pagehead button.gear', { timeout: 5000 });
@@ -494,7 +494,7 @@ export const homeAppsSmokes = [
     await page.keyboard.type('update all');
     await page.keyboard.press('Enter');
     await page.waitForSelector('#status.active', { timeout: 5000 });
-    await page.waitForSelector('#cliPanel:not([hidden]) #cliTitle:text-is("Update apps")', { timeout: 5000 });
+    await page.waitForSelector('#cliPanel:not([hidden]) #cliTitle:text-is("2 updates ready")', { timeout: 5000 });
     await page.waitForSelector('#cliActions button:text-is("Update all")', { timeout: 5000 });
     // Its list, read once as data: nothing run until Update all.
     const ran = (await page.evaluate(() => window.__MOCK.homelabRan || [])).filter((r) => r !== 'backup');
@@ -551,7 +551,7 @@ export const homeAppsSmokes = [
     if (await row('Vaultwarden').locator('button:has-text("Open")').isDisabled()) throw new Error('the rows are held while the command runs');
     await row('Vaultwarden').click({ button: 'right' });
     await page.click('.rowmenu [role=menuitem]:has-text("Restart")', { timeout: 3000 });
-    await row('Vaultwarden').locator('text=Waiting for “Update all apps now” to finish').waitFor({ timeout: 3000 });
+    await row('Vaultwarden').locator('text=Waiting for “Updating apps” to finish').waitFor({ timeout: 3000 });
     if (await page.evaluate(() => window.__MOCK.calls.AppAction || 0)) throw new Error('the restart ran beside the command');
     // Then it runs, in its turn.
     await page.waitForFunction(() => (window.__MOCK.calls.AppAction || 0) > 0, null, { timeout: 15000 });
@@ -674,5 +674,26 @@ export const homeAppsSmokes = [
     await page.waitForSelector('#statusPart .cattile[data-app="jellyfin"] .catline', { timeout: 5000 });
     const line = await page.textContent('#statusPart .cattile[data-app="jellyfin"] .catline');
     if (line.trim() !== 'Up 4 days') throw new Error("Jellyfin's line: " + line);
+  } },
+  // Its name slid under the bar with Home on it, cut in half; and "Running (native app)" is only Running (the owner, Dec 22).
+  { name: "An app's page opens with its name clear of the bar, and Jellyfin only says Running", screen: 'status', run: async (page) => {
+    const clear = async (what) => {
+      await page.waitForTimeout(400);
+      const [bar, top] = await page.evaluate((q) => [document.querySelector('.shellnav').getBoundingClientRect().bottom, document.querySelector(q).getBoundingClientRect().top], what);
+      if (top < bar) throw new Error(`${what} is under the bar: ${Math.round(top)} above ${Math.round(bar)}`);
+    };
+    await page.setViewportSize({ width: 1024, height: 500 });
+    await page.click('#statusSide button[data-key="media"]', { timeout: 5000 });
+    await page.click('#statusPart .cattile[data-app="jellyfin"] .catname', { timeout: 5000 });
+    await page.waitForSelector('#appPage .pagehead h1:text-is("Jellyfin")', { timeout: 5000 });
+    await clear('#appPage .pagehead');
+    const moved = await page.evaluate(() => document.querySelector('main').scrollTop);
+    if (moved) throw new Error(`the page opened scrolled by ${moved}`);
+    const pill = (await page.textContent('#appPage .titlerow .pill')).trim();
+    if (pill !== 'Running · up 4 days') throw new Error('its state: ' + pill);
+    if ((await page.textContent('body')).includes('native app)')) throw new Error('"(native app)" is still said');
+    // Any jump inside a screen stops below the bar too.
+    await page.evaluate(() => { document.querySelector('#appPage .pagehead').id = 'jump'; document.getElementById('jump').scrollIntoView({ block: 'start' }); });
+    await clear('#jump');
   } },
 ];

@@ -35,7 +35,7 @@ export function Welcome({ presets, selected, toggle, host, phase, reason, start,
         <div class="header"><h1>Almost done</h1></div>
         <Card id="welcomeByHand">
           <ul>
-            {byHand.map((a) => <li key={a.name}><span>{a.name}</span><button class="small" onClick={() => open(a.url)}>Download</button></li>)}
+            {byHand.map((a) => <li key={a.name}><span>{a.name}<small class="muted">Download it, then open it once</small></span><button class="small" onClick={() => open(a.url)}>Download</button></li>)}
           </ul>
         </Card>
         <div class="actions"><button id="welcomeDone" class="primary" onClick={skip}>Go to Home</button></div>

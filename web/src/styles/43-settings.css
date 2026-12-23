@@ -53,14 +53,26 @@ html #settings #versionRows .alertlist > li > button + button, html #settings #v
 /* A device's icon in place of the dot: its name keeps the first line beside it. */
 html #settings #phonesCard .alertlist > li:has(> .deviceicon) > .grow { flex-basis:calc(100% - 48px); }
 /* Update apps' rows (status/UpdateRows.tsx): Fix it's rows, then the rest folded in a count, the held in a line. */
-.updrows .updrest { margin-top:10px; font-size:13px; }
+.updrows .updsay { margin:0 0 10px; font-size:13px; }
+.updrows .fixname { align-items:flex-start; }
+.updrows .fixname .linkbtn { padding:0; font-size:12px; }
+.updrows .fixname .bad { font-size:12px; }
+.updrows .updnews { grid-column:2 / -1; font-size:13px; }
+.updrows .updnews p { margin:0 0 8px; }
+.updrows .updnews section + section { margin-top:10px; }
+.updrows .updnews pre { max-height:180px; margin:4px 0 8px; font:inherit; white-space:pre-wrap; }
+.updrows .updnews .linkbtn { padding:0; font-size:12px; }
+.updrows .updclear { display:flex; align-items:center; gap:10px; padding:2px 0 4px; font-size:14px; }
+.updrows .updclear .fixtick { width:22px; height:22px; border-radius:50%; background:var(--ok-soft); color:var(--ok); display:grid; place-items:center; font-weight:700; font-size:12px; }
+.updrows .updrest { margin-top:12px; font-size:13px; }
 .updrows .updrest summary { cursor:pointer; color:var(--muted); }
 .updrows .updrest .fixrows { margin-top:8px; max-height:260px; overflow-y:auto; }
 .updrows .updrest .fixrows li { padding:7px 12px; }
-.updrows .updready { color:var(--text); font-weight:600; }
 .updrows .updheld { margin:8px 0 0; font-size:13px; }
-#cliPanel:has(.updrows) #cliActions { justify-content:flex-end; }
-#cliPanel:has(.updrows > .fixrows:not(.ran)) #cliDetails, #cliPanel:has(.updrows > .fixclear) #cliDetails { display:none; }
+#cliPanel:has(.updrows, .updlooking) #cliActions { justify-content:flex-end; }
+#cliPanel:has(.updrows:not(.ran), .updlooking) #cliDetails { display:none; }
+/* Update all sits beside the title, over the rows it updates (the owner's pick, Dec 22). */
+#cliPanel:has(.updrows) #cliActions button.primary:not(:only-child) { position:absolute; top:22px; right:18px; }
 /* Settings' forms in one column (the Settings handoff, PR 3): a name, then every field at the same place and width,
    then a slot for its buttons (Choose…, Copy, Test) that every row on the page keeps once one row has any, so a field
    with buttons starts and ends where one without them does, box after box. A number with its unit starts there too. */

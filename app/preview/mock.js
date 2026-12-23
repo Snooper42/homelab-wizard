@@ -546,12 +546,17 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     // What Fix it would do (homelab fix --json): fixPlan, else nothing.
     FixPlan: () => later(M.fixPlan || { runtime: true, items: [] }),
     // What Update apps would update (homelab update --all --json): updatePlan, else the three apps cliLog's update-all
-    // names, Navidrome with a newer release.
+    // names: Navidrome with a newer release, Mealie with a newer image.
     UpdatePlan: () => later(M.updatePlan || { apps: [
       { id: 'navidrome', name: 'Navidrome', news: 'new', running: '0.53.3', newest: '0.54.0', releases: 1, page: 'https://github.com/navidrome/navidrome/releases' },
       { id: 'vikunja', name: 'Vikunja', news: 'current', running: 'v0.24.6' },
-      { id: 'mealie', name: 'Mealie', news: 'current', running: 'v2.8.0' },
+      { id: 'mealie', name: 'Mealie', news: '', image: 'ready' },
     ], held: [] }, 150),
+    // One app's (homelab update <app> --check --json), from its page: appUpdatePlan by app, else its row above.
+    async AppUpdatePlan(id) {
+      const plan = await this.UpdatePlan();
+      return { apps: M.appUpdatePlan?.[id] ? [M.appUpdatePlan[id]] : plan.apps.filter((a) => a.id === id), held: [] };
+    },
     // What Remove old containers would remove (homelab cleanup --json): cleanupPlan, else Decypharr's old container. Once
     // run, cleanupAfter (none left by default); cleanupFails: the command fails and leaves them.
     CleanupPlan: () => later(M.cleanupPlan || { containers: [{ name: 'decypharr', image: 'cy01/blackhole:latest', app: 'decypharr', appName: 'Decypharr' }] }, 150),
