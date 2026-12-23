@@ -241,6 +241,9 @@ func encrypt(sub Subscription, text []byte) ([]byte, error) {
 	return encryptWith(sub, text, once, salt)
 }
 
+// keyLen is a P-256 public key's length, uncompressed: the header has room for it in one byte.
+const keyLen = 65
+
 // encryptWith is RFC 8291: a key made once for this message, agreed with the browser's, and the whole
 // message as RFC 8188's one record.
 func encryptWith(sub Subscription, text []byte, once *ecdh.PrivateKey, salt []byte) ([]byte, error) {
@@ -253,6 +256,9 @@ func encryptWith(sub Subscription, text []byte, once *ecdh.PrivateKey, salt []by
 		return nil, err
 	}
 	mine := once.PublicKey().Bytes()
+	if len(mine) != keyLen {
+		return nil, fmt.Errorf("the message's own key is %d bytes, not %d", len(mine), keyLen)
+	}
 	secret, err := hkdf.Key(sha256.New, shared, auth, "WebPush: info\x00"+string(browser.Bytes())+string(mine), 32)
 	if err != nil {
 		return nil, err
@@ -275,7 +281,7 @@ func encryptWith(sub Subscription, text []byte, once *ecdh.PrivateKey, salt []by
 	}
 	out := append([]byte{}, salt...)
 	out = binary.BigEndian.AppendUint32(out, 4096)
-	out = append(out, byte(len(mine)))
+	out = append(out, keyLen)
 	out = append(out, mine...)
 	return gcm.Seal(out, nonce, append(append([]byte{}, text...), 2), nil), nil // 2: the last record
 }
