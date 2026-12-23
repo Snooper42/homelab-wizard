@@ -31,6 +31,7 @@ import { mountTips } from './parts/Tips';
 import { mountTitleBar } from './parts/titlebar';
 import { mountSideEdit } from './parts/SideEdit';
 import { mountCalcButton, toggleCalculator } from './parts/Calculator';
+import './ask/Ask';
 import { sideChanged } from './parts/sideOrder';
 import { closeSheets } from './parts/Sheet';
 import { noFill } from './parts/noFill';

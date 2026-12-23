@@ -203,7 +203,7 @@ export const homeAnalyticsSmokes = [
     await handle.waitFor({ timeout: 5000 });
     await handle.focus();
     await page.keyboard.press('ArrowDown');
-    if (await page.isVisible('#calcOpen .calcopen')) throw new Error('the calculator shows while editing');
+    if (await page.isVisible('#calcOpen')) throw new Error('the calculator shows while editing');
     await page.click('#sideEditFoot button:text-is("Right")');
     const at = await page.$eval('nav[aria-label="Screens"]', (n) => Math.round(n.getBoundingClientRect().right));
     if (at !== width) throw new Error(`on the right it ends at ${at}, not ${width}`);
@@ -215,7 +215,7 @@ export const homeAnalyticsSmokes = [
     // A phone's width has its bar at the bottom, whatever side was picked.
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForFunction(() => !document.documentElement.classList.contains('side-right'));
-    if (await page.locator('#sideEditBtn button, #calcOpen .calcopen').filter({ visible: true }).count()) throw new Error('the sidebar’s buttons show on a phone');
+    if (await page.locator('#sideEditBtn button, #calcOpen button').filter({ visible: true }).count()) throw new Error('the sidebar’s buttons show on a phone');
   } })),
   { name: "The web page has the app's calculator, shortcuts, menus and commands", screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
     await page.setViewportSize({ width: 1180, height: 820 });

@@ -96,13 +96,16 @@ export function toggleCalculator() {
   for (const b of document.querySelectorAll('.calcopen')) b.setAttribute('aria-expanded', 'true');
 }
 
-/** Its button: quiet, beside Settings or in a heading. */
+/** Its button, with Ask's before it (ask/Ask.tsx): quiet, beside Settings or in a heading. */
 export function CalcButton({ cls = '' }: { cls?: string }) {
-  return (
+  return (<>
+    <button type="button" class={'askopen ' + cls} aria-label="Ask" title="Ask about your money" aria-haspopup="dialog" aria-expanded="false" onClick={() => dispatchEvent(new Event('homelab:ask'))}>
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4.5l1.7 4.8 4.8 1.7-4.8 1.7L11 17.5l-1.7-4.8L4.5 11l4.8-1.7zM18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" /></svg>
+    </button>
     <button type="button" class={'calcopen ' + cls} aria-label="Calculator" title="Calculator (=)" aria-haspopup="dialog" aria-expanded="false" onClick={toggleCalculator}>
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5" /><path d="M8.5 7h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01" /></svg>
     </button>
-  );
+  </>);
 }
 
 export function mountCalcButton(el: HTMLElement) {
