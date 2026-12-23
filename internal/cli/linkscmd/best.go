@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
-	"path"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -201,7 +201,7 @@ func (h *Cmd) tellJellyfin(ctx context.Context, w *wiring.Wirer, sent []wiring.S
 		told[folder] = true
 		for _, mt := range m.Container.Mounts {
 			if rest, ok := strings.CutPrefix(folder, mt.Target+"/"); ok && mt.Target == libraryFolder[l.App] {
-				updates = append(updates, update{path.Join(mt.Source, rest), "Created"}) // Jellyfin runs on this computer
+				updates = append(updates, update{filepath.Join(mt.Source, filepath.FromSlash(rest)), "Created"}) // Jellyfin runs on this computer
 			}
 		}
 	}

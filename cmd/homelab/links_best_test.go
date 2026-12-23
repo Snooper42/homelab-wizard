@@ -152,7 +152,7 @@ func TestLinksBest(t *testing.T) {
 	if err := json.Unmarshal([]byte(out), &line); err != nil || line.Data != (linkscmd.BestData{On: true, Wanted: 1, Looked: 1, Sent: 1}) {
 		t.Errorf("said %s (%v)", out, err)
 	}
-	wantPath, _ := json.Marshal(filepath.ToSlash(movies) + "/Film (2002)")
+	wantPath, _ := json.Marshal(filepath.Join(movies, "Film (2002)"))
 	if len(told) != 1 || !strings.HasPrefix(told[0], "/Library/Media/Updated ") || !strings.Contains(told[0], string(wantPath)) {
 		t.Errorf("Jellyfin was told %q", told)
 	}
