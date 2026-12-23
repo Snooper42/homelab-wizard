@@ -1,4 +1,5 @@
 // The Library screen: its header, tabs, the job cards, and Overview or a library's tab; its mounts for screens/tidy.ts.
+import { holdStill } from '../finances/ui/steady';
 import { hostOnlyJob } from '../mirror';
 import { render } from '../parts/guard';
 import { useEffect, useState } from 'preact/hooks';
@@ -172,6 +173,6 @@ function TidyMenu({ tab, pick, d, act, review }: MenuProps) {
 export function mountTidyMenu(el: Element, props: MenuProps) { render(<TidyMenu {...props} />, el); }
 
 /** Draws the screen into its box. */
-export function mountTidy(el: Element, props: TidyProps) { render(<TidyScreen {...props} />, el); }
+export function mountTidy(el: HTMLElement, props: TidyProps) { holdStill(el); render(<TidyScreen {...props} />, el); }
 /** Draws the question sheet and an item's page (each closed until asked). */
 export function mountTidySheet(el: Element, c: TidyConfirm | null, close: () => void, page: Parameters<typeof ItemPage>[0]) { render(<><ConfirmSheet c={c} close={close} /><ItemPage {...page} /></>, el); }

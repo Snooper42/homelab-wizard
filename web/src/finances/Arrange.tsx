@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
+import { PackedBoard } from './ui/Packed';
 
 export type Width = 'third' | 'half' | 'full';
 
@@ -51,7 +52,7 @@ export function ArrangedBoard({ slots, phone, kind }: { slots: Slot[]; phone?: b
       <button type="button" class="btn" onClick={() => { keepLayout(null); setLayout(null); }}>Reset to the usual</button>
       <button type="button" class="btn fx-primary" onClick={() => setEditing(false)}>Done</button></>
     : null}</div>;
-  if (!layout && !editing) return <div class={'fx-board' + (kind ? ' ' + kind : '')}>{present.map((s) => s.node)}</div>;
+  if (!layout && !editing) return <PackedBoard kind={kind}>{present.map((s) => s.node)}</PackedBoard>;
   const all = ordered(present, layout);
   const hidden = new Set(layout?.hidden || []);
   const shown = all.filter((s) => !hidden.has(s.id));

@@ -5,6 +5,37 @@ import { finances, ledger, moneyIn, movedIn, paidCards, ratedLoans, since } from
 import { acctForm, finAdd, finCardPage, finTab, flowTypical } from '../fixtures/steps-finances.mjs';
 
 export const financesBillsSmokes = [
+  // A shorter list never moves the choices you are clicking, nor leaves an empty half beside the page's cards.
+  ...[[1024, 720], [1280, 800], null].map((size) => ({ name: `Finances: picking a kind of payment holds the page still${size ? ` at ${size[0]}` : ', on a phone'}`, screen: 'finances', ...(!size && { phone: ['companion', 'finances', 'can-change'] }), run: async (page) => {
+    if (size) await page.setViewportSize({ width: size[0], height: size[1] });
+    await finTab(page, size ? 'Bills & paychecks' : 'Recurring', { timeout: 5000 });
+    const seg = page.locator('.fx-payments .seg');
+    await seg.waitFor({ timeout: 5000 });
+    if (size) {
+      const cards = await page.evaluate(() => { const b = document.querySelector('.fx-pagecards > .fx-board'); return { board: b.getBoundingClientRect().right, last: b.lastElementChild.getBoundingClientRect().right, two: getComputedStyle(b).gridTemplateColumns.split(' ').length === 2 }; });
+      if (cards.two && cards.board - cards.last > 2) throw new Error('an empty half beside the last card: ' + JSON.stringify(cards));
+    }
+    // As far down as the whole list goes, the choices still on the screen.
+    const top = () => page.evaluate(() => document.querySelector('.fx-payments .seg').getBoundingClientRect().top);
+    await page.evaluate(() => { const m = document.querySelector('main'); m.scrollTop += document.querySelector('.fx-payments .seg').getBoundingClientRect().top - m.getBoundingClientRect().top - 60; });
+    await page.waitForTimeout(100);
+    const at = await top();
+    // Every picture drawn on the way counts, not only where it comes to rest.
+    await page.evaluate(() => { window.__tops = []; const see = () => { window.__tops.push(document.querySelector('.fx-payments .seg').getBoundingClientRect().top); requestAnimationFrame(() => setTimeout(see)); }; see(); });
+    for (const kind of ['Cards', 'Bills', 'Subscriptions', 'Saving', 'Spending', 'All']) {
+      await page.evaluate((k) => [...document.querySelectorAll('.fx-payments .seg button')].find((b) => b.textContent.startsWith(k)).click(), kind);
+      await page.waitForTimeout(150);
+      if (Math.abs((await top()) - at) > 1) throw new Error(`${kind} moved the choices from ${at} to ${await top()}`);
+    }
+    const moved = await page.evaluate((y) => window.__tops.filter((t) => Math.abs(t - y) > 1).length, at);
+    if (moved) throw new Error(`the choices were drawn out of place ${moved} times`);
+    // Back at the top, a short list leaves no empty room under the page.
+    await page.evaluate(() => [...document.querySelectorAll('.fx-payments .seg button')].find((b) => b.textContent.startsWith('Cards')).click());
+    await page.waitForTimeout(900);
+    await page.evaluate(() => { document.querySelector('main').scrollTop = 0; });
+    await page.waitForTimeout(150);
+    if (await page.evaluate(() => document.getElementById('finRoot').style.minHeight)) throw new Error('the room it kept is still there');
+  } })),
   // This month's bills: what is paid and what is still to come, of the plan's payments; on a phone too.
   ...[false, true].map((phone) => ({ name: `Finances: this month's bills, paid and still to come${phone ? ', on a phone' : ''}`, screen: 'finances', ...(phone && { phone: ['companion', 'finances', 'can-change'] }), run: async (page) => {
     if (phone) {

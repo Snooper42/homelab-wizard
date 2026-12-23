@@ -4,6 +4,10 @@ import { ThisMonthWidget } from './widgets/ThisMonth';
 import type { ComponentChildren } from 'preact';
 import { CheckingWidget } from './widgets/Checking';
 import { MonthBillsWidget } from './widgets/MonthBills';
+import { WaitingHome } from './widgets/WaitingHome';
+import type { Bare, Held } from './waiting';
+import { PackedBoard } from './ui/Packed';
+import { holdStill } from './ui/steady';
 import { MoneyFlowWidget, SpendingWidget } from './widgets/Flow';
 import { PaycheckWidget } from './widgets/Paycheck';
 import { RenewingWidget } from './widgets/Subscriptions';
@@ -65,6 +69,10 @@ export interface FinancesProps {
   edit: (what: What, id?: string, kind?: string) => void;
   /** The calendar feed's link (Pay › Paydays and money); on the computer only. */
   calendar?: () => Promise<string>;
+  /** Transactions added on this phone, waiting for home to answer. */
+  waiting?: Held['items'];
+  /** Opened away from home: what this phone knows by name, to add one with. */
+  awayWith?: Bare | null;
   /** The apps running here, each with the paid services it stands in for (Recurring says which payments they do the job of). */
   running?: Running[];
   /** Wallos's subscriptions, read on a click (Recurring); on the computer, while Wallos runs. */
@@ -146,7 +154,7 @@ function ExportMenu({ exp }: { exp: ReturnType<typeof useExport> }) {
   );
 }
 
-function FinancesScreen({ v, ledger, error, retry, tab, setTab, sel, pick, setSince, saveSettings, keep, edit: open, exportFile, printMonth, readReceipt, readCardPicture, readCardPrices, updatePrices, saveLedger, running, calendar, fromWallos, phone, sync, bankAgain, compact, toggleHidden, group, setGroup, investments }: FinancesProps) {
+function FinancesScreen({ v, waiting, awayWith, ledger, error, retry, tab, setTab, sel, pick, setSince, saveSettings, keep, edit: open, exportFile, printMonth, readReceipt, readCardPicture, readCardPrices, updatePrices, saveLedger, running, calendar, fromWallos, phone, sync, bankAgain, compact, toggleHidden, group, setGroup, investments }: FinancesProps) {
   // A card's payoff with each paycheck is no payment of its own: it opens the card's form.
   const edit = (what: What, id?: string, kind?: string) => (cardOf(id) ? open('account', cardOf(id)) : open(what, id, kind));
   const L = v ? lookup(v.plan) : null;
@@ -245,7 +253,7 @@ function FinancesScreen({ v, ledger, error, retry, tab, setTab, sel, pick, setSi
           {ro && v?.plan.hideAmounts && <span class="pill">Amounts hidden</span>}
           <CalcButton cls="btn" />
           {!ro && eye}
-          {ro ? v && <ExportMenu exp={exp} /> : addSplit}
+          {ro ? v && <ExportMenu exp={exp} /> : !awayWith && addSplit}
           {!ro && exp.said && <span class="muted fx-exportsaid" role="status">{exp.said}</span>}
         </div>
       </div>
@@ -255,7 +263,7 @@ function FinancesScreen({ v, ledger, error, retry, tab, setTab, sel, pick, setSi
             <div id="finTopPeriod" class="fx-topperiod" />
             <div class="fx-topicons">
               {exp.said && <span class="muted fx-exportsaid" role="status">{exp.said}</span>}
-              {addSplit}
+              {!awayWith && addSplit}
               {/* On the computer it is in the sidebar. */}
               {onPhone() && <CalcButton cls="iconbtn" />}
               {eye}
@@ -269,7 +277,8 @@ function FinancesScreen({ v, ledger, error, retry, tab, setTab, sel, pick, setSi
       {/* On the computer and a wide browser, Finances' menu in the sidebar picks the page (FinMenu); a narrow phone has the same pages in one dropdown. */}
       {compact && <div class="fintabs"><SideDropdown label="Finances" items={phoneMenu} here={lineFor(tab)} pick={pickTab} /></div>}
       <div class="finbody">
-        {!v && error ? <Empty>The finances file could not be read: {error} <button class="small" onClick={retry}>Try again</button></Empty>
+        {waiting && (!v || pageFor(tab) === 'overview' || tab === 'transactions') && <WaitingHome items={waiting} accounts={(v ? v.plan.accounts : awayWith?.accounts) || []} categories={(v || awayWith)?.categories} open={(id) => open('transaction', id)} add={awayWith ? () => open('transaction') : undefined} />}
+        {!v && awayWith ? null : !v && error ? <Empty>The finances file could not be read: {error} <button class="small" onClick={retry}>Try again</button></Empty>
           : !v ? <Empty>Reading…</Empty>
           : <>{(tab === 'recurring' || tab === 'calendar') && <div class="fx-billview"><Segmented label="Bills as" value={tab} options={[['recurring', 'List'], ['calendar', 'Calendar']]} pick={pickTab} /></div>}{page(v, L!)}</>}
       </div>
@@ -278,7 +287,7 @@ function FinancesScreen({ v, ledger, error, retry, tab, setTab, sel, pick, setSi
 }
 
 function PageCards({ children }: { children: ComponentChildren }) {
-  return <div class="fin fx-pagecards"><div class="fx-board">{children}</div></div>;
+  return <div class="fin fx-pagecards"><PackedBoard>{children}</PackedBoard></div>;
 }
 
 /** Investments, a screen of its own: what Ghostfolio says each account holds; with nothing read from it, the investment
@@ -316,7 +325,7 @@ function GoalsPage({ v, L, edit, keep, tryChange }: { v: finance.View; L: Lookup
   );
 }
 
-export function mountFinances(el: Element, props: FinancesProps) { render(<FinancesScreen {...props} />, el); }
+export function mountFinances(el: HTMLElement, props: FinancesProps) { holdStill(el); render(<FinancesScreen {...props} />, el); }
 
 /** A menu line's icon, drawn in the sidebar's stroke. */
 const menuIcons: Record<string, string> = {

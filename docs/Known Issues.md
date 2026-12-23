@@ -147,6 +147,9 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0227 | Recurring transactions added or skipped with a tap, and saving after a payment lost its ID, not yet seen on the real plan | Low | MERGED |
 | ISSUE-0228 | Transactions file themselves | Low | MERGED |
 | ISSUE-0229 | A paycheck typed into Transactions was counted twice | Low | MERGED |
+| ISSUE-0230 | Adding a transaction on the phone took the long form for a card or a day | Low | MERGED |
+| ISSUE-0231 | Finances: pages slid when a kind was picked, and cards left empty space between them | Low | MERGED |
+| ISSUE-0232 | A transaction added away from home was lost | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -386,6 +389,47 @@ Receipt: `ISSUE-0228: Chipotle filed as ___, local place ___ filed as ___, name 
 2. Press **Undo**. The paycheck is back in Recurring, and *Checking now* has not moved.
 
 Receipt: `ISSUE-0229: Checking now before ___ after ___, paycheck in Transactions once: yes/no`
+
+## ISSUE-0230: Adding a transaction on the phone took the long form for a card or a day
+
+**What was wrong.** On the phone, buying on another card or adding yesterday's lunch meant opening the whole long form, and a transfer could not be saved without it: its other account was hidden there. A place gone to every week was typed each time.
+
+**What changed.** A new transaction shows its account and day under the amount, each picked with a tap, and a transfer shows both accounts. The places typed most are under *Paid to* with their logos: one tap fills in the name, its category and its account, and puts the cursor on the amount. A new place starts on the account most of the last ten purchases typed by hand were on.
+
+**Check on the phone.** In Finances, press **Add**:
+
+1. Tap one of the places under *Paid to*. The cursor is on the amount; type it and press **Save**. That is all it takes.
+2. Press **Add** again and tap **Today**. The phone's own calendar opens; pick yesterday, and it says so.
+3. Press **Transfer**. Both accounts show without *More details*.
+
+Receipt: `ISSUE-0230: saved with one tap and an amount: yes/no, day picked in place: yes/no, transfer shows both accounts: yes/no`
+
+## ISSUE-0231: Finances: pages slid when a kind was picked, and cards left empty space between them
+
+**What was wrong.** On an iPad and a computer, picking *Cards* or *Bills* over Payments made the page slide, the choices with it: a shorter list left the page too short to stay scrolled where it was. And cards were laid out in rows, so a tall one left an empty stretch beside each short one, on the Dashboard most of all.
+
+**What changed.** What you click stays where it is on the screen, in Finances and Library, and the page gives the spare room back as you scroll. The Dashboard, Bills & paychecks, Paychecks and Reports put each card under the one above it, and one with nothing to sit beside takes the whole row.
+
+**Check on the iPad, then on the Mac.** In Finances:
+
+1. Open **Bills & paychecks**, scroll to *Payments*, and press *Cards*, *Bills* and *All*. The choices don't move.
+2. Open the **Dashboard** and scroll to its end. No empty stretch between two cards.
+
+Receipt: `ISSUE-0231: choices stay still: yes/no, no empty space between cards: yes/no`
+
+## ISSUE-0232: A transaction added away from home was lost
+
+**What was wrong.** With the phone out of reach of home (Tailscale off, no signal), a transaction typed in was refused and lost, and Finances opened there said only that the file could not be read.
+
+**What changed.** On a phone or the web page, a transaction added while home doesn't answer waits on the phone, under *Waiting for home*, and is saved by itself once it does. Each has its own ID from the start, so one that got through with its answer lost is never saved twice. One home refuses says why and keeps none of the others back. Finances opened away from home offer *Add a transaction*. For that the phone keeps the accounts' names, the categories and the last places typed, with no amount or balance; both go when it is paired again as someone else's. Private Finances are as before: their changes wait sealed. Anything but adding, changing a balance or a bill, still needs home.
+
+**Check on the phone.** With Finances open:
+
+1. Turn Tailscale off, away from the home Wi-Fi, and add a transaction. It shows under *Waiting for home*.
+2. Close the page and open it again. *Away from home* still lists it.
+3. Turn Tailscale back on and wait half a minute. The card goes, and the transaction is in Transactions once.
+
+Receipt: `ISSUE-0232: waited on the phone: yes/no, still there after reopening: yes/no, saved once by itself: yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

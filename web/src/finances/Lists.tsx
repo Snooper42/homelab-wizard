@@ -5,6 +5,7 @@ import { Row, Rows } from '../parts/Row';
 import { Segmented } from '../parts/Segmented';
 import { Amount, Stat } from './ui/Amount';
 import { type Hue, Legend, type Part, SplitBar } from './ui/Legend';
+import { PackedBoard } from './ui/Packed';
 import { IconButton, Widget } from './ui/Widget';
 import { brandOf, kindForBrand, Mark, PayMark, Who } from './Mark';
 import { SetAsideWidget } from './widgets/SetAside';
@@ -244,7 +245,7 @@ export function Pay({ v, L, edit, saveSettings, keep, calendar, tryChange }: Lis
   const into = (id: string) => { const to = L.person[id]?.account; return to && to !== v.checking ? L.account[to]?.name || to : ''; };
   return (
     <div class="fin">
-      <div class="fx-board">
+      <PackedBoard>
         {people.map((typed) => {
           // As paid today; the changes still ahead are listed under it.
           const e = payOn(typed, v.today);
@@ -295,7 +296,7 @@ export function Pay({ v, L, edit, saveSettings, keep, calendar, tryChange }: Lis
         <FairWidget v={v} L={L} keep={keep} />
         <SetAsideWidget v={v} keep={keep} />
         {saveSettings && <Settings v={v} save={saveSettings} calendar={calendar} />}
-      </div>
+      </PackedBoard>
     </div>
   );
 }

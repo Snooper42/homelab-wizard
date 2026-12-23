@@ -4,7 +4,7 @@ import { Mark, ownKey, payeeBrand } from '../Mark';
 import { allPayments, currencySign, dayShort, money, signOf, todayISO } from '../money';
 import { taxTags } from '../reportData';
 import { siteFor } from '../sites';
-import { categoryFor, paysBill, usualCategories } from '../guessCategory';
+import { categoryFor, paysBill, usualAccount, usualCategories, usualPlaces } from '../guessCategory';
 import { CategoryPick } from '../CategoryPick';
 import { categoryHue } from '../hues';
 import { hue } from '../ui/Legend';
@@ -74,6 +74,15 @@ function Receipt({ name, set, receipts }: { name?: string; set: (name: string | 
 
 /** +$487.60, −$12.00. */
 
+/** An account on the quick line, picked in place: its name, and the phone's own list on a tap. */
+function QuickAccount({ label, value, set, accounts, none }: { label: string; value: string; set: (s: string) => void; accounts: finance.Account[]; none?: string }) {
+  return <label class="fx-quickpick" title={label}><span class="fx-quickname">{accounts.find((a) => a.id === value)?.name || none}</span><span class="fx-quickcaret" aria-hidden="true">▾</span>
+    <select aria-label={label} value={value} onChange={(e) => set(e.currentTarget.value)}>
+      {none !== undefined && <option value="">{none}</option>}
+      {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+    </select></label>;
+}
+
 export function TransactionForm(props: EditProps) {
   const { plan, checking, ledger } = props;
   const t = (ledger?.transactions || []).find((q) => q.id === props.id);
@@ -86,7 +95,7 @@ export function TransactionForm(props: EditProps) {
   const [payee, setPayee] = useState(from?.payee || '');
   const [amount, setAmount] = useState(from ? cents(Math.abs(from.amount)) : '');
   const [date, setDate] = useState(() => from?.date || takeDay() || todayISO());
-  const [account, setAccount] = useState(from?.account || checking || accounts[0]?.id || '');
+  const [account, setAccount] = useState(from?.account || usualAccount(ledger, accounts) || checking || accounts[0]?.id || '');
   // Quick add: a new one asks only who and how much, with what
   // it guessed on one line and the rest a click away (More details). Editing one shows it all.
   const [more, setMore] = useState(!!t);
@@ -133,7 +142,7 @@ export function TransactionForm(props: EditProps) {
   const typePayee = (who: string) => {
     setPayee(who);
     if (!logoPicked.current) setLogo(logoFor(who) || '');
-    if (!acctPicked.current) setAccount(acctFor(who) || checking || accounts[0]?.id || '');
+    if (!acctPicked.current) setAccount(acctFor(who) || (way === 'out' && usualAccount(ledger, accounts)) || checking || accounts[0]?.id || '');
   };
   // A payee renamed (Sunset Palms Eas Sunset Pal to HOA): every other transaction by the old name takes the new one too, unless unticked,
   // and an import of the same bank wording later comes in by it (importData's renameMemory).
@@ -176,6 +185,13 @@ export function TransactionForm(props: EditProps) {
   // A place it can't tell: the ones used most, one tap away, once its name is typed.
   const [named1, setNamed1] = useState(false);
   const quick = !more && named1 && !category && way !== 'move' && payee.trim() ? usualCategories(ledger, props.categories || [], way === 'in') : [];
+  // Before anything is typed, the places typed most: one tap, and the amount is all that's left.
+  const places = !more && !from && way === 'out' && !payee.trim() ? usualPlaces(ledger) : [];
+  const amountBox = useRef<HTMLDivElement>(null);
+  const goTo = (who: string) => { typePayee(who); amountBox.current?.querySelector<HTMLInputElement>('.moneyfield input')?.focus(); };
+  // Money in lands in checking, not on the card things are bought with, until an account is picked.
+  const turn = (w: string) => { setWay(w); if (!acctPicked.current) setAccount(acctFor(payee) || (w === 'out' && usualAccount(ledger, accounts)) || checking || accounts[0]?.id || ''); };
+  const pickAccount = (a: string) => { acctPicked.current = true; setAccount(a); };
   const choose = (id: string) => {
     setPaymentPicked(true);
     setPayment(id);
@@ -232,16 +248,22 @@ export function TransactionForm(props: EditProps) {
   return (
     <form class="finform" onSubmit={submit} {...watch}>
       <div class="formhead">{img && way !== 'move' ? <Mark brand={logo && logo !== 'none' ? logo : payeeBrand(undefined, payee)} name={payee || '?'} img={img} size="lg" /> : <TxMark t={{ id: '', date, account, amount: 0, payee, institution: logo || undefined, category, to: way === 'move' ? to || 'x' : undefined }} categories={props.categories} size="lg" />}<h2 id="finSheetTitle">{t ? (t.payee || 'Transfer') : 'Add a transaction'}</h2></div>
-      <div class="kindswap"><Segmented label="What it was" value={way} pick={setWay} options={[['out', 'Money out'], ['in', 'Money in'], ['move', 'Transfer']]} /></div>
-      <div class="formgrid">
+      <div class="kindswap"><Segmented label="What it was" value={way} pick={turn} options={[['out', 'Money out'], ['in', 'Money in'], ['move', 'Transfer']]} /></div>
+      <div class="formgrid" ref={amountBox}>
         <Field label={way === 'in' ? 'From' : way === 'move' ? 'What for (optional)' : 'Paid to'}><input value={payee} onInput={input(typePayee)} onBlur={() => setNamed1(true)} autoFocus={!from} list="finPayees" placeholder={way === 'in' ? 'Alex\'s paycheck' : way === 'move' ? 'Emergency fund' : 'Costco'} /></Field>
         <MoneyField label="Amount" value={amount} set={setAmount} focus={!!draft} sign={(() => { const c = accounts.find((q) => q.id === account)?.currency; return c ? signOf(c) : undefined; })()} />
         {!more && <p class="wide fx-quickline">
-          {way !== 'move' && <CategoryPick category={category.trim()} options={named.filter((n) => !!props.categories?.find((c) => c.name === n)?.income === (way === 'in'))} categories={props.categories} label="Category" pick={pickCategory} />}
-          <span>{[accounts.find((a) => a.id === account)?.name, date === todayISO() ? 'Today' : dayShort(date)].filter(Boolean).join(' · ')}</span>
+          {way !== 'move' && !!(payee.trim() || category.trim()) && <CategoryPick category={category.trim()} options={named.filter((n) => !!props.categories?.find((c) => c.name === n)?.income === (way === 'in'))} categories={props.categories} label="Category" pick={pickCategory} />}
+          <QuickAccount label={way === 'in' ? 'Into' : way === 'move' ? 'Out of' : 'Paid from'} value={account} set={pickAccount} accounts={accounts} />
+          {way === 'move' && <><span class="muted" aria-hidden="true">→</span><QuickAccount label="Into" value={to} set={setTo} accounts={accounts.filter((a) => a.id !== account)} none="Into…" /></>}
+          <label class="fx-quickpick" title="Change the day">{date === todayISO() ? 'Today' : dayShort(date)}<span class="fx-quickcaret" aria-hidden="true">▾</span>
+            <input type="date" aria-label="Day" value={date} onInput={(e) => { const d = e.currentTarget.value; if (d) setDate(d); }} onClick={(e) => { try { e.currentTarget.showPicker(); } catch { /* The browser opens its own. */ } }} /></label>
           {guessed && <span class="muted"> · pays {guessed.name}</span>}
           <button type="button" class="small" aria-expanded="false" onClick={() => setMore(true)}>More details</button>
         </p>}
+        {!!places.length && <div class="wide fx-quickcats fx-quickplaces" role="group" aria-label="Places you go">
+          {places.map((p) => <button key={p} type="button" class="fx-quickplace" onClick={() => goTo(p)}><Mark brand={logoFor(p) || payeeBrand(undefined, p)} name={p} size="sm" /><span>{p}</span></button>)}
+        </div>}
         {!!quick.length && <div class="wide fx-quickcats" role="group" aria-label="File it as">
           {quick.map((c) => <button key={c} type="button" class={'fx-cattag fx-cattagbtn ' + hue(categoryHue(c, props.categories))} onClick={() => pickCategory(c)}><span class="fx-cattagdot" aria-hidden="true" />{c}</button>)}
         </div>}

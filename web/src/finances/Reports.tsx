@@ -6,6 +6,7 @@ import { Segmented } from '../parts/Segmented';
 import { Amount, Delta, Stat } from './ui/Amount';
 import { StackedBars } from './ui/charts';
 import { Dot } from './ui/Legend';
+import { PackedBoard } from './ui/Packed';
 import { Widget } from './ui/Widget';
 import { Mark, payeeBrand } from './Mark';
 import { iconOf } from './Transactions';
@@ -79,7 +80,7 @@ export function Reports({ v, ledger, keep, exportFile, open, flow, lookBack }: {
   const opens = (f: { category?: string; q?: string }) => (open ? () => open({ ...f, month: inMonth }) : undefined);
   return (
     <div class="fin">
-      <div class="fx-board">
+      <PackedBoard>
         <Widget title={picked ? `Reports, tagged ${picked}` : 'Reports'} span="all" kind="fx-reportsum" actions={exportFile && !!txs.length && <button type="button" class="small" onClick={save}>Export CSV</button>}>
           <SavedReports v={v} keep={keep} now={{ stretch: r.key, from: dates ? a : undefined, to: dates ? b : undefined, account: only?.id, tag: picked || undefined }}
             suggest={[only?.name, picked, dates ? r.label : r.key === 'all' ? '' : r.label.toLowerCase()].filter(Boolean).join(', ')}
@@ -166,7 +167,7 @@ export function Reports({ v, ledger, keep, exportFile, open, flow, lookBack }: {
           </Widget>}
         </>}
         {lookBack}
-      </div>
+      </PackedBoard>
     </div>
   );
 }
