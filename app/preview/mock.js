@@ -238,6 +238,14 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     ClearStopped: () => { M.protection = { ...M.protection, todayGroups: [], cleared: new Date().toISOString() }; return later(M.protection); },
     // Decypharr's Links card: none (it can't be read) unless a case gives it; linksMs holds it back.
     Links: () => (M.links ? later(M.links, M.linksMs) : Promise.reject(new Error('Decypharr is not running'))),
+    // Best versions: none unless a case gives it (best); bestFails: why it can't be turned on.
+    BestVersions: () => (M.best ? later(M.best) : Promise.reject(new Error('Decypharr is not running'))),
+    SetBestVersions: (on) => {
+      if (M.bestFails) return Promise.reject(new Error(M.bestFails));
+      (M.bestSet ||= []).push(on);
+      M.best = { ...M.best, on };
+      return later(M.best, 100);
+    },
     // Syncthing's and CouchDB's Notes card: none (it can't be read) unless a case gives it; notesMs holds it back.
     Notes: () => (M.notes ? later(M.notes, M.notesMs) : Promise.reject(new Error('Syncthing is not running'))),
     AddNotesVault: (name, via) => {

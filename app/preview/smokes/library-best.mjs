@@ -1,0 +1,62 @@
+// Library's smokes for Best versions (homelab links best): its line on Movies and TV, and its sheet, in Connect apps' shape.
+import { best, bestMock } from '../fixtures/library-best.mjs';
+import { tidyTab } from '../fixtures/steps-library.mjs';
+
+const said = (page) => page.evaluate(() => window.__MOCK.bestSet || []);
+export const libraryBestSmokes = [
+  { name: 'Library: Best versions says what is on its way, and its sheet lists it', screen: 'tidy', mock: bestMock(best), run: async (page) => {
+    await tidyTab(page, 'Movies');
+    await page.waitForSelector('#tidyBest :text("1 on the way")', { timeout: 5000 });
+    await tidyTab(page, 'TV');
+    await page.waitForSelector('#tidyBest :text("Looking for 2")', { timeout: 5000 });
+    await page.click('#tidyBest button');
+    await page.waitForSelector('#bestSheet:not([hidden]) #bestComing', { timeout: 5000 });
+    const open = await page.$$eval('#bestSheet .bestrow', (rs) => rs.map((r) => r.textContent));
+    if (open.length !== 1 || !open[0].includes('Avatar')) throw new Error('what shows first: ' + JSON.stringify(open));
+    await page.click('#bestLooking button');
+    await page.click('#bestDone button');
+    const text = await page.textContent('#bestSheet .bestbody');
+    for (const w of ['Specials', 'Season 3', '4K Remux', '1080p Web']) if (!text.includes(w)) throw new Error(`no ${w}: ${text}`);
+    if (/2160p|Bluray|WEBDL/.test(text)) throw new Error('a quality in the apps’ own words: ' + text);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#bestSheet', { state: 'hidden', timeout: 5000 });
+    if ((await said(page)).length) throw new Error('looking changed something');
+  } },
+  { name: 'Library: Best versions turns on from its sheet, and off again', screen: 'tidy', mock: bestMock({ ...best, on: false }), run: async (page) => {
+    await tidyTab(page, 'Movies');
+    await page.click('#tidyBest button:text-is("Turn on…")', { timeout: 5000 });
+    if (await page.locator('#bestComing').count()) throw new Error('off, and it says something is on its way');
+    if ((await said(page)).length) throw new Error('on before the yes');
+    await page.click('#bestOn');
+    await page.waitForSelector('#bestOff:not([disabled])', { timeout: 5000 });
+    if (await page.locator('#bestOn').count()) throw new Error('Turn on is still there');
+    await page.click('#bestOff');
+    await page.waitForSelector('#bestOn:not([disabled])', { timeout: 5000 });
+    if (JSON.stringify(await said(page)) !== '[true,false]') throw new Error(JSON.stringify(await said(page)));
+  } },
+  { name: 'Library: Best versions says why it could not turn on, and what it needs', screen: 'tidy', mock: { ...bestMock({ ...best, on: false }), bestFails: "Decypharr isn't running in the homelab" }, run: async (page) => {
+    await tidyTab(page, 'TV');
+    await page.click('#tidyBest button', { timeout: 5000 });
+    await page.click('#bestOn');
+    await page.waitForSelector('#bestSheet .bad:has-text("Decypharr isn\'t running")', { timeout: 5000 });
+    await page.waitForSelector('#bestOn:not([disabled])', { timeout: 5000 });
+  } },
+  { name: 'Library: Best versions without a TorBox key opens Settings at it', screen: 'tidy', mock: bestMock({ on: false, status: { key: false, waiting: [], done: [] } }), run: async (page) => {
+    await tidyTab(page, 'Movies');
+    await page.click('#tidyBest button', { timeout: 5000 });
+    if (!await page.isDisabled('#bestOn')) throw new Error('it can be turned on without the key');
+    await page.click('#bestSheet .bestkey button');
+    await page.waitForSelector('#setting-TORBOX_API_KEY', { state: 'visible', timeout: 5000 });
+    if (await page.isVisible('#bestSheet')) throw new Error('the sheet stayed over Settings');
+  } },
+  { name: 'Library: no Best versions without Decypharr', screen: 'tidy', mock: { best }, run: async (page) => {
+    await tidyTab(page, 'Movies');
+    await page.waitForTimeout(400);
+    if (await page.locator('#tidyBest').count()) throw new Error('offered with no Decypharr running');
+  } },
+  { name: 'The mirror: no Best versions', screen: 'tidy', mock: { ...bestMock(best), mirror: { host: 'Mac mini', os: 'darwin' } }, run: async (page) => {
+    await tidyTab(page, 'Movies');
+    await page.waitForTimeout(400);
+    if (await page.locator('#tidyBest').count()) throw new Error('offered away from the Mac');
+  } },
+];
