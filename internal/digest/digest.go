@@ -317,14 +317,14 @@ func (s *summary) title() string {
 	return title
 }
 
-// Due says whether this week's summary should go now: on Sundays, once.
+// Due says whether this week's summary should go now: on Sundays, once, or
+// after a Sunday this machine was off. The first one waits for a Sunday.
 func Due(now, lastSent time.Time) bool {
-	if now.Weekday() != time.Sunday {
-		return false
+	if lastSent.IsZero() {
+		return now.Weekday() == time.Sunday
 	}
-	y1, w1 := now.ISOWeek()
-	y2, w2 := lastSent.ISOWeek()
-	return lastSent.IsZero() || y1 != y2 || w1 != w2
+	sunday := time.Date(now.Year(), now.Month(), now.Day()-int(now.Weekday()), 0, 0, 0, 0, now.Location())
+	return lastSent.Before(sunday)
 }
 
 // shortDuration is how long something took: "50 seconds", "4 minutes".

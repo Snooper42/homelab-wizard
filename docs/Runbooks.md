@@ -121,7 +121,7 @@ It shows the plan first, then:
 5. Sets `<APP>_DB_VERSION` in `.env`, starts the new version, waits for it, loads the dump, and checks that the databases are there.
 6. Starts the apps again.
 
-If any step after stopping fails, it goes back by itself: the old setting, the volume restored from its archive, the old version started. The dump and the archive stay in `recovery-staging` either way.
+If any step after stopping fails, it goes back by itself: the old setting, the volume restored from its archive, the old version started. The dump and the archive stay in `recovery-staging` either way. If the machine stops in the middle, the homelab puts the database back by itself within a few minutes of starting; if an app already ran on it, the watchdog says so, and the same command puts it back, keeping what is there now in `recovery-staging`.
 
 **Check:** sign in to the app and look at something you know is there. Immich's database is never upgraded this way; follow Immich's release notes.
 

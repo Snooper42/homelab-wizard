@@ -81,9 +81,8 @@ func (h *Cmd) AdguardSetup(ctx context.Context, auto bool) error {
 				return err
 			}
 		}
-		if err := ag.Install(ctx, setupURL); err != nil {
-			return err
-		}
+		// Kept before AdGuard has it: a login it took and .env then missed
+		// would be one nobody knows.
 		f, err := envfile.Load(h.EnvFile)
 		if err != nil {
 			return err
@@ -91,6 +90,9 @@ func (h *Cmd) AdguardSetup(ctx context.Context, auto bool) error {
 		f.Set("ADGUARD_USER", ag.User)
 		f.Set("ADGUARD_PASSWORD", ag.Password)
 		if err := f.Save(); err != nil {
+			return err
+		}
+		if err := ag.Install(ctx, setupURL); err != nil {
 			return err
 		}
 		// AdGuard moves its admin pages to port 80 and starts DNS.

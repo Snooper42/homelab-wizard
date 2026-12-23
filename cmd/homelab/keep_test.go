@@ -1,6 +1,8 @@
 package main
 
 import (
+	"bytes"
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
@@ -10,6 +12,8 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/backup"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
+	"github.com/Snooper42/homelab-wizard/internal/stopped"
+	"github.com/Snooper42/homelab-wizard/internal/ui"
 	"github.com/Snooper42/homelab-wizard/internal/updates"
 )
 
@@ -75,6 +79,75 @@ func TestUpdateKeepsACopyFirst(t *testing.T) {
 	}
 }
 
+// An app an update stops is noted before it stops, so that this machine going
+// down right then doesn't leave it off for good: Docker starts no container it
+// was told to stop. The awake job starts it; one updated to its end is no
+// longer noted.
+func TestAnUpdateNotesTheAppItStops(t *testing.T) {
+	root, _ := clitest.RepoCopy(t)
+	_ = os.MkdirAll(filepath.Join(root, "data", "appdata", "ntfy"), 0o755)
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{ntfyWith(root, "sha256:old")})
+	t.Setenv("FAKE_IMAGE_ID", "sha256:new")
+	seen := filepath.Join(t.TempDir(), "stopped.json")
+	t.Setenv("FAKE_ON_STOP", stopped.Path(root)+">"+seen)
+	if out, code := homelabCmd(t, root, "", "update", "ntfy"); code != 0 {
+		t.Fatalf("exit %d:\n%s", code, out)
+	}
+	at := stopped.Load(seen)
+	if at["ntfy"].Why != stopped.ForAJob {
+		t.Fatalf("not noted as it stopped: %+v", at)
+	}
+	if r := stopped.Load(stopped.Path(root)); len(r) != 0 {
+		t.Fatalf("still noted once updated: %+v", r)
+	}
+
+	// This machine went down there.
+	if err := at.Save(stopped.Path(root)); err != nil {
+		t.Fatal(err)
+	}
+	down := ntfyWith(root, "sha256:old")
+	down.Running = false
+	calls = clitest.FakeDocker(t, []docker.FakeContainer{down})
+	var out bytes.Buffer
+	h, err := newHomelab(&ui.UI{Out: &out}, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	client, err := h.Docker(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	containers, err := client.Containers(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.jobsCmd().StartWhenDue(context.Background(), client, containers, time.Now())
+	if log := clitest.ReadCalls(t, calls); !strings.Contains(log, "start ntfy") {
+		t.Fatalf("left off:\n%s", log)
+	}
+	if r := stopped.Load(stopped.Path(root)); len(r) != 0 || !strings.Contains(out.String(), "started ntfy again: the job that had stopped it for a moment ended first") {
+		t.Errorf("record %+v, said:\n%s", r, out.String())
+	}
+}
+
+// One a person stopped, updated by name, is still theirs if the job ends first.
+func TestAJobKeepsAPersonsStop(t *testing.T) {
+	path := stopped.Path(t.TempDir())
+	yours := stopped.Stop{Since: time.Now().Truncate(time.Second)}
+	if err := (stopped.Record{"ntfy": yours}).Save(path); err != nil {
+		t.Fatal(err)
+	}
+	if err := stopped.NoteForAJob(path, time.Now().Add(time.Hour), "ntfy"); err != nil {
+		t.Fatal(err)
+	}
+	if err := stopped.JobDone(path, "ntfy"); err != nil {
+		t.Fatal(err)
+	}
+	if got := stopped.Load(path)["ntfy"]; got.Why != "" || !got.Since.Equal(yours.Since) || !got.Until.IsZero() {
+		t.Errorf("a person's stop became %+v", got)
+	}
+}
+
 func TestRollbackPutsTheDataBack(t *testing.T) {
 	root, _ := clitest.RepoCopy(t)
 	_ = os.MkdirAll(filepath.Join(root, "data", "appdata", "ntfy"), 0o755)
@@ -104,6 +177,9 @@ func TestRollbackPutsTheDataBack(t *testing.T) {
 	aside, load, up := strings.LastIndex(log, "tar czf"), strings.Index(log, "tar xzf"), strings.LastIndex(log, "up --detach --no-deps --force-recreate ntfy")
 	if aside < 0 || load < aside || up < load {
 		t.Fatalf("set aside, put back, then started:\n%s", log)
+	}
+	if r := stopped.Load(stopped.Path(root)); len(r) != 0 {
+		t.Errorf("still noted as stopped once rolled back: %+v", r)
 	}
 	if dirs, _ := filepath.Glob(filepath.Join(root, "recovery-staging", "rolled-back", "ntfy", "*", "*.tar.gz")); len(dirs) != 2 {
 		t.Errorf("today's data set aside: %v", dirs)

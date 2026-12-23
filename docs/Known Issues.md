@@ -106,26 +106,27 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0095 | Library's one-line job cards and TV's counts not yet seen against the real Mac's TV library | Medium | MERGED |
 | ISSUE-0092 | Books' review line and table not yet seen with the real Mac's Calibre library | Medium | MERGED |
 | ISSUE-0094 | Update apps' shorter list not yet seen against the real Mac's apps; Calibre-Web, qBittorrent and Audiobookshelf staying behind not yet explained | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0113 | The app's own hover bubbles, in place of the system's that stayed on screen, not yet seen in the real Mac app | Low | MERGED |
+| ISSUE-0113 | The app's own hover bubbles, in place of the system's that stayed on screen, not yet seen in the real Mac app | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0096 | A long trackpad swipe back not yet tried on the real Mac's trackpad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0098 | Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0099 | The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0123 | An export without passwords, tokens and keys, not yet read over with the real apps' tables | Medium | MERGED |
+| ISSUE-0124 | OrbStack stopped or stuck: the alert and the night's jobs, not yet tried on the real Mac | Medium | MERGED |
+| ISSUE-0123 | An export without passwords, tokens and keys, not yet read over with the real apps' tables | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0122 | A new Pocket ID's first account, and its way in with no passkey, not yet seen on the Mac | Medium | MERGED |
-| ISSUE-0121 | Watching a container that isn't the homelab's, not yet tried on the real ones | Low | MERGED |
-| ISSUE-0120 | The web page's own lock (Face ID), and its sidebar, calculator and shortcuts, not yet tried on a real iPad | Medium | MERGED |
-| ISSUE-0119 | Alerts from the web page itself, on an iPad, an iPhone and a browser, not yet received on a real one | Medium | MERGED |
-| ISSUE-0116 | Putting back AdGuard Home's settings, which never worked, not yet tried on the real Mac | Medium | MERGED |
-| ISSUE-0117 | A double-click along the top of the window, and the web page's sidebar on an iPad, not yet tried on the real ones | Low | MERGED |
-| ISSUE-0118 | Library, Update Apps, installs and Connect apps on the iPhone and iPad, not yet seen on a real one | Medium | MERGED |
+| ISSUE-0121 | Watching a container that isn't the homelab's, not yet tried on the real ones | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0120 | The web page's own lock (Face ID), and its sidebar, calculator and shortcuts, not yet tried on a real iPad | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0119 | Alerts from the web page itself, on an iPad, an iPhone and a browser, not yet received on a real one | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0116 | Putting back AdGuard Home's settings, which never worked, not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0117 | A double-click along the top of the window, and the web page's sidebar on an iPad, not yet tried on the real ones | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0118 | Library, Update Apps, installs and Connect apps on the iPhone and iPad, not yet seen on a real one | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0100 | TV's missing episodes, one row a show, not yet seen with the real Mac's Sonarr | Low | MERGED |
 | ISSUE-0108 | Settings › Devices, Setup and Backups › Skipped: a line a row, not yet seen on a real Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0109 | Calibre-Web Automated in Calibre-Web's place: the move, the ingest folder and Send to Kindle not yet run on a real Mac | High | READY FOR MAC VERIFICATION |
 | ISSUE-0107 | Jellyfin installing itself from the Welcome, and a new Mac set up from zero, not yet seen on a real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0106 | An app's Store page: the install over its header, and Install for an app that runs | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0111 | The iPhone app's Home cards and hidden amounts, level with the Mac's, not yet seen on the real iPhone | Low | MERGED |
-| ISSUE-0115 | Lidarr's albums through TorBox, as real songs, not yet tried on the real Mac | Low | MERGED |
-| ISSUE-0114 | Update apps' simple list, and Apply new settings' own sheet, not yet seen on the real Mac | Low | MERGED |
+| ISSUE-0111 | The iPhone app's Home cards and hidden amounts, level with the Mac's, not yet seen on the real iPhone | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0115 | Lidarr's albums through TorBox, as real songs, not yet tried on the real Mac | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0114 | Update apps' simple list, and Apply new settings' own sheet, not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0112 | Update apps and Fix it while they run and once done, and Fix it's disk row, not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0110 | The sidebar customized in place, and on the right, not yet tried in the real Mac app | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0105 | Update apps comparing each image with its registry not yet seen with the real Mac's apps | Medium | READY FOR MAC VERIFICATION |
@@ -729,25 +730,25 @@ The inbox took each folder directly in downloads for one download, the apps' own
 
 With *Lock with Face ID or Touch ID* on (Settings › Devices, on the web page), the homelab answers that device nothing until the passkey its browser keeps signs for it (`internal/companion/lock.go`), and asks again before a change. Proven: only that passkey, at that address, with the person verified, for a challenge just asked, opens it, and a copied token gets nothing (`lock_test.go`); the page against a real `homelab serve` with a browser's stand-in Face ID. Not proven: Safari's own Face ID and Touch ID, and Android's.
 
-**Verify on the iPad (MERGED; the steps come once a release has it):** open the homelab at its `https://` address, Settings › Devices, and turn on *Lock with Face ID or Touch ID*: it asks twice, once to make the passkey and once to try it. Close the page and open it again: *Homelab is locked*, then your Home. Leave it for over a minute and come back: it asks again. Restart an app more than five minutes later: it asks first. Then, at the foot of the sidebar, press the button at the right, drag a row, and press **Done**: the order stays after the page is opened again.
+**Verify on the iPad (READY FOR MAC VERIFICATION, from v0.70.2):** open the homelab at its `https://` address, Settings › Devices, and turn on *Lock with Face ID or Touch ID*: it asks twice, once to make the passkey and once to try it. Close the page and open it again: *Homelab is locked*, then your Home. Leave it for over a minute and come back: it asks again. Restart an app more than five minutes later: it asks first. Then, at the foot of the sidebar, press the button at the right, drag a row, and press **Done**: the order stays after the page is opened again.
 
 ## ISSUE-0119: Alerts from the web page itself, on an iPad, an iPhone and a browser, not yet received on a real one
 
 The homelab sends each alert to the browsers that asked for it (`internal/webpush`, `internal/cli/push.go`), beside ntfy. Proven: the encryption gives the standard's own example byte for byte (RFC 8291), who is told what, what is sent late, and the page's part against a stand-in for the browser's. Not proven: that Apple's, Google's and Mozilla's servers take it, and that a locked iPad shows it.
 
-**Verify on the iPad (MERGED; the steps come once a release has it):** open the homelab at its `https://` address in Safari, Share › *Add to Home Screen*, and open it from there. Settings › Alerts › *Notifications* on: the iPad asks once, then *Alerts are on* comes. Lock it, and on the Mac run `./homelab notify test`: the test alert shows on the locked screen, and a tap opens the homelab.
+**Verify on the iPad (READY FOR MAC VERIFICATION, from v0.70.2):** open the homelab at its `https://` address in Safari, Share › *Add to Home Screen*, and open it from there. Settings › Alerts › *Notifications* on: the iPad asks once, then *Alerts are on* comes. Lock it, and on the Mac run `./homelab notify test`: the test alert shows on the locked screen, and a tap opens the homelab.
 
 ## ISSUE-0116: Putting back AdGuard Home's settings, which never worked, not yet tried on the real Mac
 
 Found Dec 22 by making each command that stops something fail midway. `homelab adguard restore --apply` ran `docker run … stop <container>` in place of `docker stop <container>`, so it always failed before changing anything; its test looked for *stop* anywhere in the call. It now goes through `WhileStopped` (`internal/docker/exec.go`), which starts AdGuard Home again whatever happens (`internal/cli/domaincmd/dnsguard.go`, `TestAdguardRestoreThatFailsStartsItAgain`).
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** `./homelab adguard restore`. If it lists a change, run `./homelab adguard restore --apply`: the house loses names for a few seconds, then *AdGuard Home has its settings from … again*. `./homelab adguard check` then answers.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.69.4):** `./homelab adguard restore`. If it lists a change, run `./homelab adguard restore --apply`: the house loses names for a few seconds, then *AdGuard Home has its settings from … again*. `./homelab adguard check` then answers.
 
 ## ISSUE-0118: Library, Update Apps, installs and Connect apps on the iPhone and iPad, not yet seen on a real one
 
 The iPhone and iPad app had none of Library (the owner, Dec 23: bring it up to date with the Mac's). It now has a tab (a sidebar row on the iPad) with the libraries, what came lately, the drive's bar, a search across every library, each library's list, and a page for each item with its files and missing episodes (`apple-client/Shared/Views/LibraryView.swift`). It reads five of Library's own calls, to look at only (`phoneLibrary` in `internal/cli/servecmd/serve_phone.go`, `TestLibraryOnAPhoneOnlyLooks`), over https and never on a household member's phone.
 
-**Verify on the iPhone and iPad (MERGED; the steps come once a release has it):** put the new app on the phone (`./apple-client/scripts/update-phone.sh`), open **Library**: every library the Mac has, with its size. Open Movies, scroll past the first 60, sort by Largest, pick a genre. Open a film: its cover and **Open Jellyfin**. Turn Tailscale off: Library says why it can't be read. In Settings › Setup, **Update Apps** lists only the apps with an update; press **Update** on one: it says *Updated*, and the others wait. In Subscriptions, tick a program under **Free software**: the total goes up, on the Mac too. Backups › More › **Excluded folders** lists what the Mac's does. In a category, tap an app under **Add to** and press **Install**: it says each step, then *is ready* with **Open**; lock the phone halfway and it still finishes. Setup › **Connect Apps**: each link gets a tick or a reason. Finances › Budgets ends with **Everything Else**. Before pairing (or after Unpair), **Look Around a Sample First** opens a sample; Stop on an app says it's a sample, and **Pair Yours** returns.
+**Verify on the iPhone and iPad (READY FOR MAC VERIFICATION, from v0.70.3):** put the new app on the phone (`./apple-client/scripts/update-phone.sh`), open **Library**: every library the Mac has, with its size. Open Movies, scroll past the first 60, sort by Largest, pick a genre. Open a film: its cover and **Open Jellyfin**. Turn Tailscale off: Library says why it can't be read. In Settings › Setup, **Update Apps** lists only the apps with an update; press **Update** on one: it says *Updated*, and the others wait. In Subscriptions, tick a program under **Free software**: the total goes up, on the Mac too. Backups › More › **Excluded folders** lists what the Mac's does. In a category, tap an app under **Add to** and press **Install**: it says each step, then *is ready* with **Open**; lock the phone halfway and it still finishes. Setup › **Connect Apps**: each link gets a tick or a reason. Finances › Budgets ends with **Everything Else**. Before pairing (or after Unpair), **Look Around a Sample First** opens a sample; Stop on an app says it's a sample, and **Pair Yours** returns.
 
 ## ISSUE-0122: A new Pocket ID's first account, and its way in with no passkey, not yet seen on the Mac
 
@@ -759,11 +760,19 @@ Pocket ID's red line, *your SQLite database is stored on a network-attached driv
 
 ---
 
+## ISSUE-0124: OrbStack stopped or stuck: the alert and the night's jobs, not yet tried on the real Mac
+
+With OrbStack stopped, no alert was sent at all: ntfy runs in it. With OrbStack open but not answering, the watchdog waited for it for good, and the background agent waited for the watchdog, so no check, backup or update ran again until a restart. Now the engine has a minute to answer, a watchdog run has an hour, and the alert shows on the Mac's screen and goes to the web page's devices.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** quit OrbStack from its menu, then run `homelab watchdog` twice. The second run shows *Homelab: something is down* on the Mac's screen, and on an iPad or phone with the web page's notifications on. Open OrbStack, wait a minute, and run it once more: *Homelab: recovered*.
+
+---
+
 ## ISSUE-0123: An export without passwords, tokens and keys, not yet read over with the real apps' tables
 
 `homelab export` wrote every table of every app's database as CSV: people's password hashes, sign-in tokens and the keys apps hold for each other, in a folder made to be taken elsewhere. They are left out now, by the names of tables, columns and settings (`internal/export/secrets.go`), and Paperless's own export loses its passwords. An export made before still has them.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** `ls -d ~/Homelab/export-*` lists earlier exports, if any: move those to the Trash. Then `homelab export --apply`, and `grep -rlE '\$2[aby]\$|pbkdf2|argon2' ~/Homelab/export-*/tables` prints nothing.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.70.4):** `ls -d ~/Homelab/export-*` lists earlier exports, if any: move those to the Trash. Then `homelab export --apply`, and `grep -rlE '\$2[aby]\$|pbkdf2|argon2' ~/Homelab/export-*/tables` prints nothing.
 
 ---
 
@@ -771,13 +780,13 @@ Pocket ID's red line, *your SQLite database is stored on a network-attached driv
 
 Home names the containers that aren't the homelab's, and **Watch** has the watchdog check one (`internal/outside/others.go`). Proven against a fake `docker` (`TestWatchAnotherContainer`), not on a Mac's own containers.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** on Home press *2 other containers ›*, then **Watch** on each: the link goes and Your own apps says *2 running*. `./homelab outside` lists both, passing. Stop one in OrbStack: within half an hour Home says *<name> stopped* and an alert comes. Start it again: the warning goes.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.70.1):** on Home press *2 other containers ›*, then **Watch** on each: the link goes and Your own apps says *2 running*. `./homelab outside` lists both, passing. Stop one in OrbStack: within half an hour Home says *<name> stopped* and an alert comes. Start it again: the warning goes.
 
 ## ISSUE-0117: A double-click along the top of the window, and the web page's sidebar on an iPad, not yet tried on the real ones
 
 The Mac's title bar is hidden behind the sidebar (`app/main.go`), so a double-click there did nothing (the owner, Dec 23). The page now answers it over the sidebar's top and the page's (`web/src/parts/titlebar.ts`), and the app does what macOS's own setting says (`app/titlebar.go`, `TestTitleDoubleClick`). Tests can't move a real window.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** double-click beside the red, yellow and green buttons: the window fills the screen; again, and it goes back to its size. The same over the page's top. Dragging there still moves the window.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.69.8):** double-click beside the red, yellow and green buttons: the window fills the screen; again, and it goes back to its size. The same over the page's top. Dragging there still moves the window.
 
 **And on the iPad:** open the homelab's page and scroll the sidebar: Home, Library and Finances stay at its top and Settings at its foot. Pinch in on an app's logo: it stays sharp. Pull the page down from its top: it stays where it is, and no scroll bar shows beside the sidebar. With a Magic Keyboard, swipe two fingers right: back one page; left: forward one page, one step a swipe. Tests send the swipe Chromium's way; only an iPad shows whether Safari answers it as well. The browser's tab shows the shield; one that still shows a letter kept it from before: close that tab and open the page again. Open an app you don't have (Security › Pocket ID), with the page zoomed as you keep it: *‹ Security* in full, and its logo.
 
@@ -819,19 +828,19 @@ An install under way kept its bar in Install's corner, against the category and 
 
 The iPhone and iPad app is part of 1.0 (the owner, Dec 21), after a hold from Nov 29. Its three Status cards now say one line each, as the Mac's do: *All good*, *2 skipped* (Backups names them), and what's used of the drive; no squares, no bar. A card that can't be read says so, with *Copy Details*. A hidden amount reads `$•••` with its own currency's sign, and never a plus, a minus or a colour that says which way it went: some pages still showed one. **Update Apps** and **Look for Problems** are a row per app, as the computer's sheets: *Update ready* then *Updated*, *Restart* then *Fixed*, and the command's own words under Details. Built and tested by CI's Mac only; there is no Swift compiler where it was written.
 
-**Verify on the iPhone (MERGED; the steps come once a release has it):** put the newest app on it (`./apple-client/scripts/update-phone.sh`). Status: each card is a title, a figure and one line. Finances with amounts hidden: every figure is `$•••`, with no + or − before it, on its home, Cash Flow, Reports and Transactions. Settings › Setup › Update Apps: a row per app, and nothing changes until *Update All*.
+**Verify on the iPhone (READY FOR MAC VERIFICATION, from v0.69.3):** put the newest app on it (`./apple-client/scripts/update-phone.sh`). Status: each card is a title, a figure and one line. Finances with amounts hidden: every figure is `$•••`, with no + or − before it, on its home, Cash Flow, Reports and Transactions. Settings › Setup › Update Apps: a row per app, and nothing changes until *Update All*.
 
 ## ISSUE-0115: Lidarr's albums through TorBox, as real songs, not yet tried on the real Mac
 
 The owner (Dec 22): connect the music and TorBox automation. Connect apps makes Decypharr Lidarr's first download client, qBittorrent second (`internal/wiring/decypharr.go`). Decypharr writes links by default, which Navidrome can't play; a grab sent with *Sequential Order* is downloaded instead (read in Decypharr v2.7's and v2.7.2's source, `pkg/server/qbit/http.go`), so only Lidarr's client has it on. The songs land in `downloads/music`, which Library files. Decypharr writes each song under its final name from the first byte, so the inbox asks it first which albums aren't finished (`internal/cli/mediacmd/media_inbox_decypharr.go`). Proved against fakes of both apps, never with a TorBox account.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** with Decypharr and Lidarr running, Home › More… › **Connect apps**: *Decypharr is the first download client for Lidarr*. In Lidarr, search one album you don't have and pick a release: Decypharr's page shows it, real songs (megabytes, not `.strm`) appear in `downloads/music`, and after a few minutes Library files the album into Music. Then grab one episode in Sonarr: it is still a small link.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.69.7):** with Decypharr and Lidarr running, Home › More… › **Connect apps**: *Decypharr is the first download client for Lidarr*. In Lidarr, search one album you don't have and pick a release: Decypharr's page shows it, real songs (megabytes, not `.strm`) appear in `downloads/music`, and after a few minutes Library files the album into Music. Then grab one episode in Sonarr: it is still a small link.
 
 ## ISSUE-0114: Update apps' simple list, and Apply new settings' own sheet, not yet seen on the real Mac
 
 The owner (Dec 22): the updates screen must be clear to someone using it for the first time, and picked the simple list. Only the apps with an update have a row, each with its own *Update* (`web/src/status/UpdateRows.tsx`). The same day *Apply new settings* looked stuck for Calibre-Web Automated: its new image was downloading and Home showed nothing. Home's amber buttons now open a sheet that says how each app goes (`mendFlow` in `web/src/status/commandSheet.ts`). Proved against the mock-up backend only.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** Home › Update apps: a row only for an app with an update, and one quiet line for the rest. *What's new* opens under its row. *Update* on one: only that app restarts, and its row says *Updated*. With none left, it says *Everything is up to date*. When Home next offers *Apply new settings*, press it: a sheet says *Downloading…* or *Fixing…*, then *New settings applied*, and the amber goes. On an app's page, *Check for an update* opens the same sheet with that app alone.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.69.5):** Home › Update apps: a row only for an app with an update, and one quiet line for the rest. *What's new* opens under its row. *Update* on one: only that app restarts, and its row says *Updated*. With none left, it says *Everything is up to date*. When Home next offers *Apply new settings*, press it: a sheet says *Downloading…* or *Fixing…*, then *New settings applied*, and the amber goes. On an app's page, *Check for an update* opens the same sheet with that app alone.
 
 ## ISSUE-0112: Update apps and Fix it while they run and once done, and Fix it's disk row, not yet seen on the real Mac
 
@@ -897,7 +906,7 @@ The owner (Dec 21): "If I swipe diagonally it'll go forward or back too." A swip
 
 The owner (Dec 22, v0.69.1): the bubble with Network's apps stayed over Home's heading, away from its row. The Mac's web view draws a `title`'s bubble itself and can leave it there when the page moves under it. The app draws it now (`web/src/parts/tips.ts`), and takes it away on a scroll, a click, a key, or once its row is no longer under the pointer. Proved in Chromium only.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** rest the pointer on *Network* on Home: one bubble, beside it. Scroll: it goes. Rest on it again, then move to *System*: only System's bubble shows. Switch to another app with it open: it goes.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.69.4):** rest the pointer on *Network* on Home: one bubble, beside it. Scroll: it goes. Rest on it again, then move to *System*: only System's bubble shows. Switch to another app with it open: it goes.
 
 ## ISSUE-0096: A long trackpad swipe back not yet tried on the real Mac's trackpad
 

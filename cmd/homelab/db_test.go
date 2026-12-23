@@ -1,7 +1,10 @@
 package main
 
 import (
+	"encoding/json"
+	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -109,5 +112,123 @@ func TestDBUpgradeThatCannotStopThemStartsThemAgain(t *testing.T) {
 	log := clitest.ReadCalls(t, calls)
 	if !strings.Contains(log, " start ghostfolio-db") || strings.Contains(log, "rm -rf /v") {
 		t.Errorf("left down, or its data touched:\n%s", log)
+	}
+}
+
+// halfUpgraded is a homelab whose machine stopped in the middle of Ghostfolio's database upgrade: 18 in .env, its apps
+// stopped, the volume as it was in recovery-staging. Whether the app was started on it since is the caller's to say.
+func halfUpgraded(t *testing.T, appRuns bool) (calls, root, note string) {
+	t.Helper()
+	quietDesktop(t)
+	db := ghostfolioDB()
+	db[0].Running = false
+	calls = clitest.FakeDocker(t, append(db, docker.FakeContainer{Name: "ghostfolio", Image: "docker.io/ghostfolio/ghostfolio:latest", Running: appRuns, Project: "homelab_ghostfolio", Service: "ghostfolio"}))
+	root, _ = clitest.RepoCopy(t, "GHOSTFOLIO_DB_VERSION=18")
+	archive := filepath.Join(root, "recovery-staging", "volumes", "ghostfolio-db-before-pg18", "ghostfolio-pgdata-20261223-010000.tar.gz")
+	note = filepath.Join(root, "data", "db-upgrade-unfinished.json")
+	data, _ := json.Marshal(map[string]any{"app": "ghostfolio-db", "from": 17, "to": 18, "archive": archive, "others": []string{"ghostfolio"}})
+	for path, body := range map[string][]byte{archive: []byte("the volume"), note: data} {
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, body, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return calls, root, note
+}
+
+func dbVersion(t *testing.T, root string) string {
+	t.Helper()
+	env, err := envfile.Load(filepath.Join(root, ".env"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	v, _ := env.Get("GHOSTFOLIO_DB_VERSION")
+	return v
+}
+
+// An upgrade the machine stopped in the middle of is undone by the watchdog: the old version, the volume as it was, and
+// the app started on it, in that order; once.
+func TestAHalfDoneDBUpgradeIsUndoneByItself(t *testing.T) {
+	calls, root, note := halfUpgraded(t, false)
+	homelabCmd(t, root, "", "watchdog")
+	if v := dbVersion(t, root); v != "17" {
+		t.Errorf("GHOSTFOLIO_DB_VERSION = %q", v)
+	}
+	log, from := clitest.ReadCalls(t, calls), 0
+	for _, want := range []string{"stop ghostfolio-db", `tar xzf - -C "$new"`, "up --detach --no-deps ghostfolio-db", "up --detach ghostfolio"} {
+		i := strings.Index(log[from:], want)
+		if i < 0 {
+			t.Fatalf("no %q, or out of order, in:\n%s", want, log)
+		}
+		from += i + len(want)
+	}
+	if _, err := os.Stat(note); !os.IsNotExist(err) {
+		t.Errorf("still noted: %v", err)
+	}
+	homelabCmd(t, root, "", "watchdog")
+	if again := clitest.ReadCalls(t, calls)[len(log):]; strings.Contains(again, "tar xzf") {
+		t.Errorf("put back twice:\n%s", again)
+	}
+}
+
+// With an app running on it, what was written since is nobody's to throw away: said, not touched. Asked for, it is
+// archived first. And what can't be put back leaves the volume alone.
+func TestAHalfDoneDBUpgradeInUseWaitsToBeAsked(t *testing.T) {
+	calls, root, note := halfUpgraded(t, true)
+	for range 2 { // confirmed on its second failing run
+		homelabCmd(t, root, "", "watchdog")
+	}
+	if got := failingNow(root); !slices.Contains(got, "ghostfolio-db upgrade") {
+		t.Errorf("failing: %v", got)
+	}
+	if log := clitest.ReadCalls(t, calls); strings.Contains(log, "tar xzf") || strings.Contains(log, "stop ghostfolio") || dbVersion(t, root) != "18" {
+		t.Fatalf("touched while the app runs on it:\n%s", log)
+	}
+	if out, code := homelabCmd(t, root, "", "db", "upgrade", "ghostfolio-db"); code == 0 && strings.Contains(clitest.ReadCalls(t, calls), "tar xzf") {
+		t.Fatalf("put back without --apply:\n%s", out)
+	}
+	out, code := homelabCmd(t, root, "", "db", "upgrade", "ghostfolio-db", "--apply")
+	log := clitest.ReadCalls(t, calls)
+	aside, back := strings.Index(log, "tar czf -"), strings.Index(log, "tar xzf -")
+	if aside < 0 || back < aside || !strings.Contains(out, "ghostfolio-db-half-upgraded") || !strings.Contains(out, "back on PostgreSQL 17") {
+		t.Errorf("exit %d, set aside at %d, put back at %d:\n%s", code, aside, back, out)
+	}
+	if _, err := os.Stat(note); !os.IsNotExist(err) || dbVersion(t, root) != "17" || strings.Contains(log, "pull --quiet") {
+		t.Errorf("not put back, or upgraded again unasked: %v, %s\n%s", err, dbVersion(t, root), log)
+	}
+}
+
+func TestAHalfDoneDBUpgradeWithoutItsCopyTouchesNothing(t *testing.T) {
+	calls, root, note := halfUpgraded(t, false)
+	if err := os.RemoveAll(filepath.Join(root, "recovery-staging")); err != nil {
+		t.Fatal(err)
+	}
+	homelabCmd(t, root, "", "watchdog")
+	log := clitest.ReadCalls(t, calls)
+	if _, err := os.Stat(note); err != nil || strings.Contains(log, "tar xzf") || dbVersion(t, root) != "18" {
+		t.Errorf("note %v; calls:\n%s", err, log)
+	}
+}
+
+// The note is there while the volume is being changed, and gone after, done or undone.
+func TestDBUpgradeIsNotedWhileUnderWay(t *testing.T) {
+	for _, databases := range []string{"1", "0"} { // done, and gone back
+		clitest.FakeDocker(t, ghostfolioDB())
+		t.Setenv("FAKE_PG_DATABASES", databases)
+		root, _ := clitest.RepoCopy(t, "GHOSTFOLIO_DB_VERSION=17")
+		homelabCmd(t, root, "", "db", "upgrade", "ghostfolio-db", "--apply")
+		if _, err := os.Stat(filepath.Join(root, "data", "db-upgrade-unfinished.json")); !os.IsNotExist(err) {
+			t.Errorf("%s databases: still noted: %v", databases, err)
+		}
+	}
+	calls := clitest.FakeDocker(t, ghostfolioDB())
+	t.Setenv("FAKE_PG_DATABASES", "0")
+	t.Setenv("FAKE_STOPS_FAIL_AFTER", "1") // going back fails too
+	root, _ := clitest.RepoCopy(t, "GHOSTFOLIO_DB_VERSION=17")
+	homelabCmd(t, root, "", "db", "upgrade", "ghostfolio-db", "--apply")
+	if _, err := os.Stat(filepath.Join(root, "data", "db-upgrade-unfinished.json")); err != nil {
+		t.Errorf("neither done nor undone, and not noted: %v\n%s", err, clitest.ReadCalls(t, calls))
 	}
 }

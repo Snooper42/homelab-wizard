@@ -5,6 +5,7 @@
 package host
 
 import (
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -184,6 +185,12 @@ func (p Profile) TrayMenu() string {
 func (p Profile) Unreachable(err error) string {
 	if docker.NoAccess(err) && p.RuntimeAccess != "" {
 		return "this account may not use " + p.Runtime + " yet: " + p.RuntimeAccess
+	}
+	if errors.Is(err, docker.ErrFrozen) {
+		if p.OS == "linux" {
+			return p.Runtime + " doesn't answer: sudo systemctl restart docker"
+		}
+		return p.Runtime + " doesn't answer: quit it and open it again"
 	}
 	return p.Runtime + " is not running: " + p.StartRuntime
 }

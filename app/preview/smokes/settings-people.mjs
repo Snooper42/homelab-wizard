@@ -161,6 +161,9 @@ export const settingsPeopleSmokes = [
     await p.waitForSelector('#lockBox .lockgo:not([disabled])', { timeout: 5000 });
     await p.keyboard.press('Escape');
     if (!(await covered())) throw new Error('the page shows while it is locked');
+    // An error or a pop-up that comes up behind the lock, in the browser's own top layer, would be drawn over it.
+    const over = await p.evaluate(() => { const e = document.createElement('div'); e.popover = 'manual'; e.textContent = 'Private'; document.querySelector('nav').append(e); e.showPopover(); const seen = getComputedStyle(e).visibility; e.remove(); return seen; });
+    if (over !== 'hidden') throw new Error('a pop-up shows over the lock');
     const small = await p.evaluate(() => [...document.querySelectorAll('#lockBox button')].map((b) => b.getBoundingClientRect().height)).then((hs) => hs.some((h) => h < 36));
     if (small) throw new Error('a button too small to tap');
     if (process.env.SMOKE_SHOTS) await p.screenshot({ path: `${process.env.SMOKE_SHOTS}/lock-${scheme}-locked.png` });

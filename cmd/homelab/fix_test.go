@@ -1,6 +1,9 @@
 package main
 
 import (
+	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -10,6 +13,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
+	"github.com/Snooper42/homelab-wizard/internal/host"
 )
 
 func TestFixRestartsThenRecreatesAnUnwellApp(t *testing.T) {
@@ -71,5 +75,66 @@ func TestFixOffersSpaceForTheImagesDiskOnly(t *testing.T) {
 		if code != 0 || strings.Contains(out, `"space"`) != c.offered {
 			t.Errorf("%s: offered %v, want %v (exit %d):\n%s", name, !c.offered, c.offered, code, out)
 		}
+	}
+}
+
+// With Docker off, Fix it starts it, then goes on to what is wrong inside; one that doesn't start is said, with
+// nothing tried on the apps.
+func TestFixStartsDockerFirst(t *testing.T) {
+	saved, wait := carecmd.StartRuntime, carecmd.FixWait
+	t.Cleanup(func() { carecmd.StartRuntime, carecmd.FixWait = saved, wait })
+	carecmd.FixWait = 50 * time.Millisecond
+	calls := clitest.FakeDocker(t, nil)
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	down := filepath.Join(os.Getenv(clitest.FakeBinDir), "down")
+	for _, c := range []struct {
+		name  string
+		start func(host.Profile) error
+		want  string
+	}{
+		{"it can't be started", func(host.Profile) error { return errors.New("no app of that name") }, "no app of that name"},
+		{"it never answers", func(host.Profile) error { return nil }, "did not start within"},
+	} {
+		if err := os.WriteFile(down, nil, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		carecmd.StartRuntime = c.start
+		out, code := homelabCmd(t, root, "", "fix", "--apply")
+		if code == 0 || !strings.Contains(out, c.want) {
+			t.Errorf("%s: exit %d:\n%s", c.name, code, out)
+		}
+		if log := clitest.ReadCalls(t, calls); strings.Contains(log, " up ") {
+			t.Errorf("%s: apps were started without Docker:\n%s", c.name, log)
+		}
+	}
+	carecmd.StartRuntime = func(host.Profile) error { return os.Remove(down) }
+	out, _ := homelabCmd(t, root, "", "fix", "--apply")
+	if !strings.Contains(out, "is running") || !strings.Contains(clitest.ReadCalls(t, calls), "up --detach --no-recreate") {
+		t.Errorf("with Docker started, the apps that are down should follow:\n%s", out)
+	}
+}
+
+// Freeing space removes unused images and build leftovers, never a volume (an app's data); one that fails is said,
+// and the other still runs.
+func TestFixFreesSpace(t *testing.T) {
+	saved, wait := cli.CheckDisks, carecmd.FixWait
+	t.Cleanup(func() { cli.CheckDisks, carecmd.FixWait = saved, wait })
+	carecmd.FixWait = 0
+	cli.CheckDisks = func(locs []diskspace.Location) (vols []diskspace.Volume) {
+		for _, l := range locs {
+			vols = append(vols, diskspace.Volume{Names: []string{l.Name}, Path: l.Path, Free: 6e9, Total: 994e9})
+		}
+		return vols
+	}
+	calls := clitest.FakeDocker(t, nil)
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	t.Setenv("FAKE_FAILS", "image prune")
+	out, code := homelabCmd(t, root, "", "fix", "--apply")
+	log := clitest.ReadCalls(t, calls)
+	if code == 0 || !strings.Contains(out, "docker image prune --force") || !strings.Contains(log, "builder prune --force") {
+		t.Errorf("exit %d:\n%s\n%s", code, out, log)
+	}
+	if strings.Contains(log, "volume prune") || strings.Contains(log, "--volumes") || strings.Contains(log, "prune --all") {
+		t.Errorf("more than unused images was removed:\n%s", log)
 	}
 }

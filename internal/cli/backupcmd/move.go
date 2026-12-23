@@ -20,6 +20,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
 	moving "github.com/Snooper42/homelab-wizard/internal/move"
 	"github.com/Snooper42/homelab-wizard/internal/procattr"
+	"github.com/Snooper42/homelab-wizard/internal/stopped"
 )
 
 // machinePaths are settings that name folders on this machine, which a
@@ -97,6 +98,15 @@ func (h *Cmd) moveOut(ctx context.Context, args []string) error {
 		return fmt.Errorf("the backup before moving failed, so nothing was stopped: %w", err)
 	}
 	ran := ranIn(containers)
+	// Noted first: this machine going down while it packs doesn't leave every
+	// app off, or the next try a file that knows of none.
+	var on []string
+	for _, services := range ran {
+		on = append(on, services...)
+	}
+	if err := stopped.NoteForAJob(stopped.Path(h.Root), time.Now(), on...); err != nil {
+		return err
+	}
 	if on := h.stopAll(ctx, client); len(on) > 0 {
 		h.startAgain(ctx, client, ran)
 		return fmt.Errorf("%s did not stop, so nothing was packed and what ran is started again; stop it, then move out again", strings.Join(on, ", "))
@@ -121,6 +131,7 @@ func (h *Cmd) moveOut(ctx context.Context, args []string) error {
 		h.startAgain(ctx, client, ran)
 		return fmt.Errorf("packing (the apps are started again): %w", err)
 	}
+	h.jobDone() // this machine stays stopped
 	u.OK("packed %d files (%s) into %s", r.Files, cli.Size(r.Size), out)
 	if len(r.Skipped) > 0 {
 		u.Warn("%d file(s) could not be read and were left out: %s", len(r.Skipped), strings.Join(first(r.Skipped, 5), ", "))
@@ -182,7 +193,9 @@ func (h *Cmd) startAgain(ctx context.Context, client *docker.Client, ran map[str
 		}
 		if err := client.Compose(ctx, p, []string{"optional"}, append([]string{"start"}, ran[p.Name]...)...); err != nil {
 			h.UI.Warn("%s did not start again: homelab start %s", strings.Join(ran[p.Name], ", "), strings.Join(ran[p.Name], " "))
+			continue
 		}
+		h.jobDone(ran[p.Name]...)
 	}
 }
 
@@ -260,6 +273,7 @@ func (h *Cmd) moveIn(ctx context.Context, args []string) error {
 		if err != nil {
 			return fmt.Errorf("unpacking: %w", err)
 		}
+		h.jobDone() // the old machine's: they start here once their data is in
 		u.OK("unpacked %d files", n)
 		changes, err := envfile.Rehome(h.EnvFile, domain.HostIdentity())
 		if err != nil {

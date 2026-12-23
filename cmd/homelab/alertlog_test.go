@@ -26,6 +26,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/finance"
 	"github.com/Snooper42/homelab-wizard/internal/health"
 	"github.com/Snooper42/homelab-wizard/internal/history"
+	"github.com/Snooper42/homelab-wizard/internal/host"
 	"github.com/Snooper42/homelab-wizard/internal/notify"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
@@ -131,6 +132,94 @@ func TestWatchdogAlertKeptAndCleared(t *testing.T) {
 	h.jobsCmd().ClearAlerts([]health.Result{{Name: "vaultwarden", Status: 200}}, time.Now())
 	if again, _ := history.AlertsIn(root, 0); again[i].ClearedAt == nil {
 		t.Fatalf("not cleared once none fails: %+v", again[i])
+	}
+}
+
+// The whole homelab stopped is the one thing that must be said, and ntfy stopped with it: the alert shows on this
+// machine once it is confirmed, once, and reaches ntfy when it is back, followed by the recovery. A Docker that is
+// open and never answers holds nothing up, and says so; one homelab quit stopped is no news.
+func TestDockerDownIsSaid(t *testing.T) {
+	savedDesktop, savedWait := cli.DesktopNotify, docker.AnswerWait
+	t.Cleanup(func() { cli.DesktopNotify, docker.AnswerWait = savedDesktop, savedWait })
+	var shown []string
+	cli.DesktopNotify = func(_ context.Context, title, body string) error {
+		shown = append(shown, title+"\n"+body)
+		return nil
+	}
+	var up bool
+	var heard []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !up {
+			w.WriteHeader(http.StatusBadGateway)
+		} else if r.Method == http.MethodPost {
+			heard = append(heard, r.Header.Get("Title"))
+		}
+	}))
+	defer srv.Close()
+	u, _ := url.Parse(srv.URL)
+	name := host.Current().Runtime
+	for _, c := range []struct{ file, body, want string }{
+		{"down", "", name + " is not running, so no app works"},
+		{"frozen", "info", name + " doesn't answer, so no app works"},
+		{"frozen", "ps", name + " doesn't answer, so no app works"},
+	} {
+		t.Run(c.file+c.body, func(t *testing.T) {
+			shown, heard, up = nil, nil, false
+			docker.AnswerWait = time.Second
+			clitest.FakeDocker(t, vaultwarden("healthy"))
+			flag := filepath.Join(os.Getenv(clitest.FakeBinDir), c.file)
+			if err := os.WriteFile(flag, []byte(c.body), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			root, _ := clitest.RepoCopy(t, "NTFY_PORT="+u.Port(), "NTFY_PUBLISH_TOKEN=tk_pub", "UPDATES_PAUSED=true", "TUNNEL_TOKEN=", "QUIET_HOURS=off")
+			quit := filepath.Join(root, "scripts", "logs", "stopped.json")
+			said := func() (n int) {
+				for _, s := range shown {
+					if strings.Contains(s, c.want) {
+						n++
+					}
+				}
+				return n
+			}
+			homelabCmd(t, root, "", "watchdog")
+			if said() != 0 {
+				t.Fatalf("said at the first miss: %q", shown)
+			}
+			for range 2 {
+				homelabCmd(t, root, "", "watchdog")
+			}
+			if said() != 1 {
+				t.Fatalf("said %d times, want once: %q", said(), shown)
+			}
+			if err := os.Remove(flag); err != nil {
+				t.Fatal(err)
+			}
+			up, docker.AnswerWait = true, time.Minute
+			homelabCmd(t, root, "", "watchdog")
+			if down, back := slices.Index(heard, core.DownTitle), slices.Index(heard, "Homelab: recovered"); down < 0 || back < down {
+				t.Errorf("the phone, once ntfy is back: %q", heard)
+			}
+			got, _ := history.AlertsIn(root, 0)
+			if i := slices.IndexFunc(got, func(a history.Alert) bool { return slices.Contains(a.Checks, "docker engine") }); i < 0 || got[i].Priority != notify.Serious {
+				t.Errorf("kept, as serious: %+v", got)
+			}
+			if c.file != "down" {
+				return
+			}
+			// Quit on purpose.
+			shown = nil
+			for _, f := range []string{flag, quit} {
+				if err := os.WriteFile(f, []byte(c.body), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			for range 2 {
+				homelabCmd(t, root, "", "watchdog")
+			}
+			if said() != 0 {
+				t.Errorf("said after homelab quit: %q", shown)
+			}
+		})
 	}
 }
 

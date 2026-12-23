@@ -25,7 +25,8 @@ import { Log } from './Log';
 import { AppPageActions, AppPageProps, Day } from './types';
 import { dayTone, doneSub, memory, onInternet, uptime, versionOf, weekShare, weekWords, weekdaysText, when } from './words';
 import { CopyButton, Switch } from './controls';
-import { openAt } from '../status/openAt';
+import { thisMachine } from '../core';
+import { onlyThere, openAt } from '../status/openAt';
 const doing: Record<string, string> = { start: 'Starting…', stop: 'Stopping…', restart: 'Restarting…', update: 'Updating…', rollback: 'Rolling back…' };
 
 /** A day's bar in words: up, or how many checks it missed and, for the day it was last down, why. */
@@ -120,7 +121,7 @@ function Header({ p }: { p: AppPageProps }) {
 
 function Facts({ p }: { p: AppPageProps }) {
   const { a, entry, usage, disk, days, backup: o, on } = p;
-  const url = openAt({ ...a, start: '' });
+  const url = openAt({ ...a, start: '' }), there = onlyThere(a);
   const seen = { watching: p.watching, stopped: a.state === 'stopped' };
   const [weekValue, weekWhy] = weekWords(days, p.outages, Date.now(), seen);
   // Its backup, one time in one place (the owner, Dec 18: the strip said 11:32 PM, Settings 11:26 PM): its own
@@ -132,8 +133,8 @@ function Facts({ p }: { p: AppPageProps }) {
   const late = !!o && !never(last) && Date.now() - new Date(last).getTime() > (o.staleAfterHours || 30) * 36e5;
   return (
     <div class="tiles facts">
-      <Tile label="Address" value={url ? <a href={url} onClick={(e) => { e.preventDefault(); on.open(url); }}><Address text={url.replace(/^https?:\/\//, '')} /></a> : <span class="muted">None</span>}
-        sub={<>{url ? onInternet(a, entry) && 'Also on the internet' : 'No web page'}{url && <CopyButton text={url} copy={on.copy} />}</>} />
+      <Tile label="Address" value={url ? <a href={url} onClick={(e) => { e.preventDefault(); on.open(url); }}><Address text={url.replace(/^https?:\/\//, '')} /></a> : <span class="muted">{there ? `Only on the ${thisMachine.replace('This ', '')}` : 'None'}</span>}
+        sub={<>{there ? '' : url ? onInternet(a, entry) && 'Also on the internet' : 'No web page'}{url && <CopyButton text={url} copy={on.copy} />}</>} />
       <Tile label="Memory" value={a.state !== 'running' ? <span class="muted">—</span> : usage ? memory(usage.mem) : <span class="muted">{usage === null ? 'Not measured' : '…'}</span>}
         sub={a.state !== 'running' ? 'Not running' : ''} />
       <Tile label="This week" value={weekValue} tone={weekShare(days) < 0.99 ? 'warn' : ''} title={weekWhy || undefined} sub={<Week days={days} outages={p.outages} />} />

@@ -145,6 +145,9 @@ func (f *fixRun) emitPlan(ctx context.Context) error {
 func (f *fixRun) warn(format string, args ...any) { f.failed++; f.u.Warn(format, args...) }
 func (f *fixRun) step(text string)                { f.n++; f.u.Step(f.n, len(f.plan), "%s", text) }
 
+// StartRuntime starts the runtime; tests replace it.
+var StartRuntime = host.StartRuntime
+
 // startRuntime starts the container runtime when it is not running.
 func (f *fixRun) startRuntime(ctx context.Context) error {
 	if _, err := f.h.Docker(ctx); err != nil {
@@ -155,7 +158,7 @@ func (f *fixRun) startRuntime(ctx context.Context) error {
 		if err := f.h.GoAhead(f.apply, "Start "+f.h.Host.Runtime+"?"); err != nil {
 			return err
 		}
-		if err := host.StartRuntime(f.h.Host); err != nil {
+		if err := StartRuntime(f.h.Host); err != nil {
 			return fmt.Errorf("start %s: %w (%s)", f.h.Host.Runtime, err, f.h.Host.StartRuntime)
 		}
 		if !f.h.waitRuntime(ctx) {

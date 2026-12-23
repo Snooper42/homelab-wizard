@@ -149,7 +149,15 @@ func TestDue(t *testing.T) {
 		t.Error("already sent today")
 	}
 	if Due(sunday.AddDate(0, 0, 1), time.Time{}) {
-		t.Error("a Monday is never due")
+		t.Error("the first one waits for a Sunday")
+	}
+	// Off on Sunday: sent the next night the backup runs, then on the Sunday after.
+	last := sunday.AddDate(0, 0, -7)
+	if tuesday := sunday.AddDate(0, 0, 2); !Due(tuesday, last) || Due(tuesday.AddDate(0, 0, 1), tuesday) || !Due(sunday.AddDate(0, 0, 7), tuesday) {
+		t.Error("a missed Sunday is made up for once")
+	}
+	if Due(sunday.AddDate(0, 0, -1), last) {
+		t.Error("a Saturday, sent last Sunday: not due")
 	}
 }
 

@@ -268,6 +268,14 @@ export const homeAppPageSmokes = [
     await page.mouse.move(5, 5);
     await note.waitFor({ state: 'detached', timeout: 11000 });
   } },
+  // An app that answers on the computer alone (http://localhost:…): that is another device's own localhost, so no Open there.
+  ...[true, false].map((phone) => ({ name: `An app only on the computer: ${phone ? 'the web page says so, with no Open' : 'the Mac opens it'}`, screen: 'app:vikunja', ...(phone && { phone: ['companion', 'can-change'] }), mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'vikunja' ? { ...a, address: undefined, url: 'http://localhost:3456' } : a)) } }, run: async (page) => {
+    await page.waitForSelector('#app.active .facts .tile', { timeout: 5000 });
+    const address = (await page.locator('#app .facts .tile').first().innerText()).replace(/\s+/g, ' ');
+    const open = await page.locator('#app .toolbar button:text-is("Open")').count();
+    if (phone && (open || !/Only on the Mac/.test(address) || /localhost|Copy/.test(address))) throw new Error(`${open} Open, and it reads ${address}`);
+    if (!phone && (!open || !/localhost:3456/.test(address))) throw new Error(`${open} Open, and it reads ${address}`);
+  } })),
   { name: 'A phone allowed to make changes can restart, from the page', screen: 'app:vikunja', phone: ['companion', 'can-change'], run: async (page) => {
     await page.click('#app button:text-is("Restart")', { timeout: 5000 });
     await page.waitForFunction(() => window.__MOCK.calls.AppAction >= 1, null, { timeout: 5000 });
