@@ -108,6 +108,39 @@ export const financesTransactionsSmokes = [
     await page.fill(amount, '99');
     if (await page.locator('.txform button:text-is("Add again")').count()) throw new Error('Add again shows over changes not saved');
   } },
+  // The list slow to come, or not readable: one added then goes in with the rest, or isn't saved and says so. Never over them.
+  { name: 'Finances: one added before the list is read joins it', screen: 'finances', mock: { ledgerMs: 4000, ledger: { rev: 'r1', transactions: [
+    { id: 't1', date: '2026-10-12', account: 'chk', amount: -84.12, payee: 'Kroger', category: 'Groceries' }, { id: 't2', date: '2026-10-13', account: 'chk', amount: -20, payee: 'Costco', category: 'Groceries' }] } }, run: async (page) => {
+    await page.waitForSelector('#finRoot .fx-card, #finRoot .card', { timeout: 5000 });
+    await page.keyboard.press('n');
+    await page.fill('.txform input[aria-label="Paid to"]', 'Target', { timeout: 3000 });
+    await page.fill('.txform label:has-text("Amount") input', '12');
+    await page.click('.txform button:text-is("Save")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 15000 });
+    const list = await page.evaluate(() => window.__MOCK.ledger.transactions.map((t) => t.payee).sort().join());
+    if (list !== 'Costco,Kroger,Target') throw new Error('kept: ' + list);
+  } },
+  { name: 'Finances: transactions that can’t be read say so, are tried again, and nothing is saved over them', screen: 'finances', mock: { ledgerError: 'the ledger has a comma out of place', ledger: { rev: 'r1', transactions: [
+    { id: 't1', date: '2026-10-12', account: 'chk', amount: -84.12, payee: 'Kroger', category: 'Groceries' }] } }, run: async (page) => {
+    const said = '#finRoot [role=alert]:has-text("Transactions can\'t be read")';
+    for (const tab of ['Transactions', 'Reports']) {
+      await finTab(page, tab, { timeout: 5000 });
+      await page.waitForSelector(said, { timeout: 5000 });
+      if (await page.locator('#finRoot :text-is("Reading…")').filter({ visible: true }).count()) throw new Error(`${tab} still says it is reading`);
+      await assertCleanLayout(page);
+    }
+    await page.keyboard.press('n');
+    await page.fill('.txform input[aria-label="Paid to"]', 'Target', { timeout: 3000 });
+    await page.fill('.txform label:has-text("Amount") input', '12');
+    await page.click('.txform button:text-is("Save")');
+    await page.waitForSelector(':text("so this wasn’t saved")', { timeout: 5000 });
+    if (!(await page.isVisible('.txform')) || (await page.evaluate(() => window.__MOCK.ledger.transactions.length)) !== 1) throw new Error('the form closed, or something was saved');
+    await page.evaluate(() => { window.__MOCK.ledgerError = ''; });
+    await page.click('.txform button:text-is("Save")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    if ((await page.evaluate(() => window.__MOCK.ledger.transactions.map((t) => t.payee).sort().join())) !== 'Kroger,Target') throw new Error('not both kept');
+    if (await page.locator(said).count()) throw new Error('it still says it can’t be read');
+  } },
   { name: 'Finances: quick add, two fields and Enter', screen: 'finances', run: async (page) => {
     await page.waitForSelector('#finRoot .fx-card, #finRoot .card', { timeout: 5000 });
     const costco = await page.evaluate(() => [...window.__MOCK.ledger.transactions].reverse().find((t) => t.payee === 'Costco'));

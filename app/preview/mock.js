@@ -371,7 +371,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     // The ledger: a week of what actually happened to the example household (ledger.json, from internal/finance's
     // TestPreview, with finance.json read forward from it); ledger: null for none yet; ledgerConflict: the first save is
     // refused as another device's would be.
-    FinancesLedger: () => later(M.ledger || { rev: 'new', transactions: [] }),
+    FinancesLedger: () => (M.ledgerError ? Promise.reject(new Error(M.ledgerError)) : later(M.ledger || { rev: 'new', transactions: [] }, M.ledgerMs)),
     // Receipts kept (receiptsSaved, each data URL sent) and read back by name (receipts, name → data URL).
     SaveFinancesReceipt: (url) => {
       (M.receiptsSaved ??= []).push(url);

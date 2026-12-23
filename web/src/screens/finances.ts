@@ -176,6 +176,7 @@ function draw() {
     v, ledger: (!away.on && ledgerData.value) || null, tab, tryPlan: tryOn, sel: sel ?? (v && !v.periods[0]?.now ? 0 : 1),
     error: financesData.error ? errorText(financesData.error) : undefined,
     retry: () => { financesData.load(); },
+    unread: !ledgerData.value && !away.on && ledgerData.error ? { why: errorText(ledgerData.error), again: () => ledgerData.load() } : undefined,
     setTab: (t) => { tab = t; group = ''; draw(); tabChanged(); },
     group,
     setGroup: (g) => { group = g; draw(); tabChanged(); },
@@ -345,6 +346,13 @@ async function saveLedger(l: finance.Ledger): Promise<boolean> {
     return true;
   };
   // Opened away from home: there is no ledger here to save, only what was added.
+  if (!away.on && !ledgerData.value) {
+    // Added before the ledger was read, or while it can't be: read now, and what was typed goes in with the rest, never over it.
+    await ledgerData.load();
+    const had = ledgerData.value as finance.Ledger | undefined;
+    if (!had) { showError(new Error(`Your transactions can’t be read, so this wasn’t saved. ${errorText(ledgerData.error)}`)); return false; }
+    l = { ...had, transactions: [...(had.transactions || []), ...(l.transactions || []).filter((t) => !t.id)] };
+  }
   if (away.on) { if (wait()) { void sendWaiting(); return true; } showError(new Error('This phone could not keep it: its storage is full or turned off.')); return false; }
   try {
     const kept = go().SaveFinancesLedger(sendable(l));

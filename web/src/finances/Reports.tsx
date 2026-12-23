@@ -22,7 +22,7 @@ import { categoryHue } from './hues';
 export const showReport = (key: string) => { opening = key; };
 let opening = '';
 
-export function Reports({ v, ledger, keep, exportFile, open, flow, lookBack, phone }: { v: finance.View; ledger: finance.Ledger | null;
+export function Reports({ unread, v, ledger, keep, exportFile, open, flow, lookBack, phone }: { /** Finances says over it that it can't be read. */ unread?: boolean; v: finance.View; ledger: finance.Ledger | null;
   /** Saves the plan, for a report kept by name; none where nothing can be changed. */
   keep?: (plan: finance.Plan) => Promise<boolean>;
   exportFile?: (name: string, text: string) => Promise<string>;
@@ -44,7 +44,7 @@ export function Reports({ v, ledger, keep, exportFile, open, flow, lookBack, pho
   const [trendOf, setTrendOf] = useState('');
   // Every payee, not the five largest (Show all); back to five with Show fewer.
   const [allPayees, setAllPayees] = useState(false);
-  if (!ledger) return <div class="fin"><Empty>Reading…</Empty></div>;
+  if (!ledger) return unread ? null : <div class="fin"><Empty>Reading…</Empty></div>;
   // From Track from on (the rest stay in Transactions), so no month shows spending with nothing in.
   const kept = counted(v, ledger.transactions);
   const tags = tagsOf(kept);

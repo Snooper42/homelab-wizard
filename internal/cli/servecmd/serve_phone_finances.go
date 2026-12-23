@@ -362,7 +362,14 @@ func (h *Cmd) phoneFinances() map[string]companion.Method {
 			if !ok || e.Rev != was {
 				return nil, nil, finance.ErrChanged
 			}
+			// The sealed one is the one kept: plain files here are only what a switch cut short left, and are written over.
 			p.Rev, l.Rev = "", ""
+			if now, err := finance.Load(finance.Path(froot)); err == nil {
+				p.Rev = now.Rev
+			}
+			if now, err := finance.LoadLedger(finance.LedgerPath(froot)); err == nil {
+				l.Rev = now.Rev
+			}
 			saved, err := finance.Save(finance.Path(froot), p)
 			if err != nil {
 				return nil, nil, err

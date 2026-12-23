@@ -95,14 +95,16 @@ func TestFinanceCalendar(t *testing.T) {
 	plan := finance.Plan{Accounts: []finance.Account{{Name: "Checking", Kind: finance.Checking, Balance: 5000}},
 		People:   []finance.Earner{{Name: "Alex", Net: 2000, Schedule: finance.Schedule{Every: finance.Biweekly, Start: "2026-01-02"}}},
 		Payments: []finance.Payment{{Name: "Mortgage", Amount: 1845, Schedule: finance.Schedule{Every: finance.Monthly, Start: "2026-01-01"}}}}
-	if _, err := finance.Save(finance.Path(root), plan); err != nil {
+	first, err := finance.Save(finance.Path(root), plan)
+	if err != nil {
 		t.Fatal(err)
 	}
 	if _, ok := h.financeCalendar(""); ok {
 		t.Error("a feed with no key in the plan")
 	}
-	plan.CalendarKey, plan.Rev = key, ""
-	if _, err := finance.Save(finance.Path(root), plan); err != nil {
+	plan.CalendarKey, plan.Rev = key, first.Rev
+	keyed, err := finance.Save(finance.Path(root), plan)
+	if err != nil {
 		t.Fatal(err)
 	}
 	for _, wrong := range []string{"", key[:len(key)-1], key + "x", strings.ToUpper(key)} {
@@ -114,7 +116,7 @@ func TestFinanceCalendar(t *testing.T) {
 	if !ok || !strings.Contains(string(ics), "SUMMARY:Mortgage\r\n") || strings.Contains(string(ics), "$") {
 		t.Fatalf("the feed: %v\n%s", ok, ics)
 	}
-	plan.CalendarAmounts = true
+	plan.CalendarAmounts, plan.Rev = true, keyed.Rev
 	if _, err := finance.Save(finance.Path(root), plan); err != nil {
 		t.Fatal(err)
 	}

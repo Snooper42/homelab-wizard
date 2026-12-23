@@ -25,6 +25,8 @@ import { type SyncBank, SyncButton } from './widgets/Sync';
 import { shownNote } from './payees';
 
 export interface TransactionsProps {
+  /** Finances says over it that it can't be read. */
+  unread?: boolean;
   phone?: boolean;
   v: finance.View;
   L: Lookup;
@@ -231,7 +233,7 @@ const columns: [TxSort['by'], string, boolean][] = [['date', 'Date', false], ['p
 let opening: { category?: string; month?: string; q?: string; account?: string } = {};
 export const showTransactions = (f: { category?: string; month?: string; q?: string; account?: string }) => { opening = f; };
 
-export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep, logos, bank, bankAgain, tap, sync, back, phone }: TransactionsProps) {
+export function Transactions({ unread, v, L, ledger, edit, readReceipt, saveLedger, keep, logos, bank, bankAgain, tap, sync, back, phone }: TransactionsProps) {
   // Taken once, as it opens: a later visit opens on everything.
   const [first] = useState(() => { const f = opening; opening = {}; return f; });
   // The receipt shown under its row, on a phone allowed only to look: read, still reading, or why not.
@@ -286,7 +288,7 @@ export function Transactions({ v, L, ledger, edit, readReceipt, saveLedger, keep
     document.addEventListener('keydown', keys);
     return () => document.removeEventListener('keydown', keys);
   }, [picking]);
-  if (!ledger) return <div class="fin"><Empty>Reading…</Empty></div>;
+  if (!ledger) return unread ? null : <div class="fin"><Empty>Reading…</Empty></div>;
   const all = ledger.transactions;
   // What each came to in the plan's currency, so the totals add up (an account may keep another).
   const home = new Map(inHome(v.plan, all).map((t) => [t.id, t]));
