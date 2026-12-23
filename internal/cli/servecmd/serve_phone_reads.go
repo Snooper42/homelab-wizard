@@ -19,6 +19,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/health"
 	"github.com/Snooper42/homelab-wizard/internal/history"
 	"github.com/Snooper42/homelab-wizard/internal/host"
+	"github.com/Snooper42/homelab-wizard/internal/people"
 	"github.com/Snooper42/homelab-wizard/internal/savings"
 	"github.com/Snooper42/homelab-wizard/internal/servicelogo"
 	"github.com/Snooper42/homelab-wizard/internal/setup"
@@ -34,7 +35,14 @@ func (h *Cmd) phoneReads() map[string]companion.Method {
 			_, _, err := core.Containers(ctx)
 			return PhoneHost{OS: p.Name, Machine: p.Machine, Runtime: p.Runtime, Scheduler: p.Scheduler, Supported: p.Supported, RootOK: true, RuntimeOK: err == nil, Version: cli.Version}, nil
 		}),
-		"Screen": member(read(func(context.Context, []json.RawMessage) (any, error) { return "status", nil })),
+		// The page theirs opens on, for a member who picked one.
+		"Screen": member(read(func(ctx context.Context, _ []json.RawMessage) (any, error) {
+			p, isMember, err := h.member(ctx)
+			if err != nil || !isMember {
+				return "status", err
+			}
+			return startScreen(people.LoadHome(root, p.Username).Start), nil
+		})),
 		// The agent's last reading, drawn at once while Status reads a fresh one.
 		"LastStatus": member(read(func(ctx context.Context, _ []json.RawMessage) (any, error) {
 			if r, ok := core.LastStatus(ctx, root); ok {

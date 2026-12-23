@@ -194,6 +194,17 @@ func (h *Cmd) phoneMine() map[string]companion.Method {
 	}
 }
 
+// startScreen is the page's own name for the one a member's opens on.
+func startScreen(start string) string {
+	switch start {
+	case "library":
+		return "tidy"
+	case "finances":
+		return "finances"
+	}
+	return "status"
+}
+
 var errNoKind = errors.New("that isn't in the Library")
 
 // mineLibrary is a read of the Library for a member: over https only, with

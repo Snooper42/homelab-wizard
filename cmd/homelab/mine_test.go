@@ -243,3 +243,21 @@ func TestSheBrowsesTheLibrary(t *testing.T) {
 		}
 	}
 }
+
+// Their Homelab opens on the page they picked; the owner's phone, on Home.
+func TestAMembersHomelabOpensWhereTheyPicked(t *testing.T) {
+	h := memberHomelab(t, []people.Person{anna})
+	screen := h.serveCmd().PhoneMethods()["Screen"]
+	owner := companion.WithCaller(context.Background(), companion.Device{ID: "o", CanChange: true})
+	for start, want := range map[string]string{"": "status", "library": "tidy", "finances": "finances"} {
+		if err := people.SaveHome(h.Root, "anna", people.Home{Start: start}); err != nil {
+			t.Fatal(err)
+		}
+		if got, _, err := screen.Call(phoneOf(anna), nil); err != nil || got != want {
+			t.Errorf("%q opens on %v (%v), want %s", start, got, err, want)
+		}
+		if got, _, err := screen.Call(owner, nil); err != nil || got != "status" {
+			t.Errorf("the owner's phone opens on %v (%v)", got, err)
+		}
+	}
+}

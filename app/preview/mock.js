@@ -968,6 +968,22 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
   }
   if (M.person) {
     window.phoneMe = Promise.resolve({ person: M.person, personName: 'Anna', finances: M.phoneFinances || 'edit', computer: { hostOnly: M.hostOnly || [], hostOnlyJobs: M.hostOnlyJobs || [] } });
+    // Her own Homelab (serve_phone_mine.go): M.mine is how she keeps it, M.stuck the apps she may restart, M.lockFirst while her
+    // Finances aren't locked yet; the Library's kinds are M.mineKinds.
+    document.documentElement ? document.documentElement.classList.add('member') : new MutationObserver((_, o) => { if (document.documentElement) { o.disconnect(); document.documentElement.classList.add('member'); } }).observe(document, { childList: true });
+    M.mine ??= {};
+    // Only their apps come to their phone (OnlyTheirs): M.mineApps.
+    if (M.mineApps && M.status) M.status = { ...M.status, apps: M.mineApps.map((id) => M.status.apps.find((x) => x.id === id) || { id, name: M.catalog?.apps?.find((x) => x.id === id)?.name || id, state: 'running', health: 'healthy', url: 'http://homelab.local:8080' }) };
+    const items = app.TidyItems, item = app.TidyItem, newest = app.TidyNewest;
+    app.MyHome = () => (M.mineError ? later(null).then(() => { throw new Error(M.mineError); }) : later({ name: 'Anna', home: { ...M.mine }, restart: M.stuck || [], ...(M.lockFirst && !M.sealed ? { lockFirst: true } : {}) }));
+    app.SaveMyHome = (home) => later(null).then(() => { if (M.saveMineError) throw new Error(M.saveMineError); (M.mineSaved ??= []).push(home); M.mine = home; return null; });
+    app.RestartMine = (id) => later(null, 300).then(() => { (M.restarted ??= []).push(id); if (M.restartError) throw new Error(M.restartError); M.stuck = (M.stuck || []).filter((x) => x !== id); return null; });
+    const lib = (fn) => (...args) => (M.libraryError ? later(null).then(() => { throw new Error(M.libraryError); }) : fn(...args));
+    app.MyLibrary = lib(() => later({ kinds: M.mineKinds || ['movies', 'tv', 'music', 'audiobooks', 'books'] }));
+    app.MyNewest = lib(() => newest());
+    app.MyItems = lib((kind, find, order, offset, limit) => items(kind, find, order, offset, limit, ''));
+    app.MyItem = lib((kind, id) => item(kind, id));
+    app.MyCovers = lib((kind, ids) => later(Object.fromEntries(ids.map((id) => [id, window.__tidyCover(kind, id)]))));
     // M.away: the computer doesn't answer (as companion.js says it: an Away error); M.meAway, nor does /api/me.
     // sessionStorage's mock.next is what a case sets for the page opened again (its reload), as the phone would be.
     try { const next = sessionStorage.getItem('mock.next'); if (next) { Object.assign(M, JSON.parse(next)); sessionStorage.removeItem('mock.next'); } } catch { /* none */ }
