@@ -232,3 +232,16 @@ html:not(.kiosk) #finRoot .card .menuwrap { display:inline-block; }
 .fx-besidekey { display:inline-block; width:18px; margin-right:8px; border-top:2px dotted var(--muted); vertical-align:middle; }
 .fx-trendhead .fx-against { max-width:11em; margin-left:auto; }
 @media (max-width:640px) { .fx-trendhead:has(.fx-against) { gap:8px; } .fx-trendhead .fx-against { max-width:7.5em; } }
+
+/* A search, category or tag by month: twelve small bars, each a button. */
+.fx-txmonths { display:flex; align-items:flex-end; gap:4px; margin:4px 0 12px; }
+.fx-txmonths button { flex:1 1 0; min-width:0; max-width:56px; padding:0; border:0; background:none; color:var(--muted); font:inherit; font-size:11px; cursor:pointer; display:grid; gap:3px; }
+.fx-txmonthbar { height:40px; display:flex; align-items:flex-end; border-bottom:1px solid var(--line); }
+.fx-txmonthbar i { width:100%; border-radius:3px 3px 0 0; background:var(--accent); opacity:.45; }
+.fx-txmonths button:hover i, .fx-txmonths button[aria-pressed="true"] i { opacity:1; }
+.fx-txmonths button[aria-pressed="true"] { color:var(--text); font-weight:600; }
+.fx-txusual { padding-left:12px; display:grid; text-align:right; white-space:nowrap; }
+
+/* Under a budget gone over: cover it from another. In line with its name. */
+.fx-rows > li.fx-cover { border-top:0; padding-top:0; margin-top:-4px; padding-left:44px; }
+.fx-cover .menu { left:0; right:auto; }

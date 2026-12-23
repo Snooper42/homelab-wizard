@@ -310,6 +310,7 @@ const layoutScreens = [
   ['Library, found in every library', 'tidy', async (page) => { await page.fill('#tidyLibraries input[aria-label="Find in every library"]', 'e', { timeout: 5000 }); await page.waitForSelector('#tidy .tidyfound[aria-busy="false"] section', { timeout: 5000 }); }],
   ['Finances › Reports, any days', 'finances', async (page) => { await finTab(page, 'Reports'); await page.click('.fx-reportsum [role=radio]:text-is("Dates")', { timeout: 5000 }); await page.waitForSelector('.fx-reportdates', { timeout: 5000 }); }],
   ['Finances › Reports, naming one to save', 'finances', async (page) => { await finTab(page, 'Reports'); await page.click('.fx-reportsum [role=radio]:text-is("This year")', { timeout: 5000 }); await page.click('.fx-savedreports button:text-is("Save report")', { timeout: 5000 }); await page.waitForSelector('.fx-savereport input', { timeout: 5000 }); }],
+  ['Finances › Budgets, covering one gone over', 'finances', async (page) => { await finTab(page, 'Budgets'); await page.click('.fx-cover button', { timeout: 5000 }); await page.waitForSelector('.fx-cover .menu', { timeout: 5000 }); }],
   ['Library, folded', 'tidy', async (page) => { await page.waitForSelector('#tidyNeeds .tidyfoldhead[aria-expanded="false"]', { timeout: 5000 }); }, { mock: { folded: true } }],
   ['Library › Movies, folded', 'tidy', async (page) => { await tidyTab(page, 'Movies'); await page.waitForSelector('#tidy .tidygenre', { timeout: 5000 }); }, { mock: { folded: true } }],
   ['Library › Movies, one genre', 'tidy', async (page) => { await tidyTab(page, 'Movies'); await page.selectOption('#tidy .tidygenre', 'genre:Drama', { timeout: 5000 }); await page.waitForTimeout(200); }],
@@ -500,7 +501,8 @@ const layoutSmokes = layoutScreens.flatMap(([label, screen, go, extra]) => [[128
     if (process.env.SMOKE_SHOTS) await page.setViewportSize({ width: w, height: Math.max(h, await page.evaluate(() => document.querySelector('main').scrollHeight + 60)) });
   } })));
 // Where a screen may break a rule on purpose, and why.
-const layoutAllow = {};
+// The menu floats over what is under it, past the card's end when its row is the last but one.
+const layoutAllow = { 'Finances › Budgets, covering one gone over': { allow: ['.fx-cover .menu'] } };
 const webLayoutScreens = [
   ['All apps, its stacks', 'status', toStacks, { mock: withOwnStack }],
   ['New stack', 'status', async (page) => { await newStack(page); await page.fill('#stackName', 'Cloud'); await page.check('#stackSheet input[data-app="nextcloud"]'); }],

@@ -24,6 +24,52 @@ type Budget struct {
 	Since string `json:"since,omitempty"`
 }
 
+// BudgetMove is money one budget gave another on a day: it counts in the
+// month, or the pay period, of each that the day is in.
+type BudgetMove struct {
+	Day    string  `json:"day"`
+	From   string  `json:"from"`
+	To     string  `json:"to"`
+	Amount float64 `json:"amount"`
+}
+
+// cleanMoves keeps the moves between two budgets there still are, each of
+// more than nothing on a day.
+func cleanMoves(in []BudgetMove, budgets []Budget) []BudgetMove {
+	named := map[string]string{}
+	for _, b := range budgets {
+		named[strings.ToLower(b.Category)] = b.Category
+	}
+	var out []BudgetMove
+	for _, m := range in {
+		m.From, m.To = named[strings.ToLower(strings.TrimSpace(m.From))], named[strings.ToLower(strings.TrimSpace(m.To))]
+		m.Amount = cents(m.Amount)
+		if _, err := day(m.Day, time.UTC); err != nil || m.From == "" || m.To == "" || m.From == m.To || m.Amount <= 0 {
+			continue
+		}
+		out = append(out, m)
+	}
+	return out
+}
+
+// movedInto is what a budget was given, less what it gave, from one day to
+// another, both kept.
+func (p Plan) movedInto(budget, from, to string) float64 {
+	sum := 0.0
+	for _, m := range p.BudgetMoves {
+		if m.Day < from || m.Day > to {
+			continue
+		}
+		if strings.EqualFold(m.To, budget) {
+			sum += m.Amount
+		}
+		if strings.EqualFold(m.From, budget) {
+			sum -= m.Amount
+		}
+	}
+	return cents(sum)
+}
+
 // BudgetRest is this month's spending in what no budget covers (Budgets'
 // Everything else): money out less refunds, splits by their parts,
 // transfers and money in never.
@@ -48,9 +94,11 @@ type BudgetNow struct {
 	Per      string `json:"per"`
 	Start    string `json:"start"` // its first day
 	Last     string `json:"last"`  // its last day
-	// Amount is what it may take this time: the budget, and what rolled over.
+	// Amount is what it may take this time: the budget, what rolled over, and
+	// what other budgets gave it (less what it gave them).
 	Amount float64 `json:"amount"`
 	Rolled float64 `json:"rolled,omitempty"`
+	Moved  float64 `json:"moved,omitempty"`
 	Spent  float64 `json:"spent"`
 	Left   float64 `json:"left"`
 	// Pace is what would be spent by today at an even pace through it.
@@ -204,6 +252,8 @@ func budgetIn(p Plan, b Budget, group map[string]string, spend func(from, to str
 		}
 		if n.Start != "" {
 			n.Spent = spentIn(b.Category, group, spend(n.Start, n.Last))
+			n.Moved = p.movedInto(b.Category, n.Start, n.Last)
+			n.Amount = cents(n.Amount + n.Moved)
 			n.Left, n.Pace = cents(n.Amount-n.Spent), n.Amount
 			return n
 		}
@@ -267,12 +317,14 @@ func budgetAt(p Plan, b Budget, group map[string]string, spend func(from, to str
 		}
 		for _, sp := range spans {
 			if !sp[0].IsZero() {
-				n.Rolled += b.Amount - spent(b.Category, sp[0], sp[1])
+				n.Rolled += b.Amount + p.movedInto(b.Category, dateOf(sp[0]), dateOf(sp[1])) - spent(b.Category, sp[0], sp[1])
 			}
 		}
 		n.Rolled = cents(n.Rolled)
 		n.Amount = cents(n.Amount + n.Rolled)
 	}
+	n.Moved = p.movedInto(b.Category, n.Start, n.Last)
+	n.Amount = cents(n.Amount + n.Moved)
 	n.Spent = spent(b.Category, start, last)
 	n.Left = cents(n.Amount - n.Spent)
 	days := last.Sub(start).Hours()/24 + 1

@@ -562,6 +562,38 @@ export const financesReportsSmokes = [
     // Ticked today, it rolls over from today's pay period on (F13): the day it was turned on is kept.
     if (JSON.stringify(b) !== JSON.stringify([{ category: 'Food', amount: 700 }, { category: 'Subscriptions', amount: 150 }, { category: 'Utilities', amount: 50, per: 'paycheck', rollover: true, since: '2026-10-30' }])) throw new Error(`saved ${JSON.stringify(b)}`);
   } },
+  // One gone over is covered from another with money left, for this month only; Undo puts it back, and what was moved can
+  // be given back later. A budget with money left offers nothing.
+  { name: 'Finances: a budget gone over is covered from another', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Budgets', { timeout: 5000 });
+    await page.waitForSelector('.fx-cover button', { timeout: 5000 });
+    if ((await page.$$('.fx-cover')).length !== 1) throw new Error('more than the one over offers to be covered');
+    const says = (await page.textContent('.fx-cover button')).trim();
+    if (!says.startsWith('Cover $50.00 from')) throw new Error('says ' + says);
+    await page.click('.fx-cover button');
+    const items = await page.$$eval('.fx-cover [role=menuitem]', (bs) => bs.map((b) => b.textContent));
+    if (JSON.stringify(items) !== JSON.stringify(['Food · $450.15 left', 'Car · $251.80 left'])) throw new Error(JSON.stringify(items));
+    if ((await page.textContent('.fx-cover .menufoot')) !== 'For this month only') throw new Error('does not say for how long');
+    await page.click('.fx-cover [role=menuitem]:has-text("Food")');
+    await page.waitForFunction(() => window.__MOCK.financesSaved?.length === 1, null, { timeout: 5000 });
+    const saved = await page.evaluate(() => { const p = window.__MOCK.financesSaved.at(-1); return [p.budgetMoves, p.budgets.map((b) => b.amount)]; });
+    if (JSON.stringify(saved) !== JSON.stringify([[{ day: '2026-10-30', from: 'Food', to: 'Subscriptions', amount: 50 }], finances.plan.budgets.map((b) => b.amount)])) throw new Error('saved ' + JSON.stringify(saved));
+    await page.click('button:text-is("Undo")', { timeout: 5000 });
+    await page.waitForFunction(() => window.__MOCK.financesSaved.length === 2 && !window.__MOCK.financesSaved[1].budgetMoves, null, { timeout: 5000 });
+  } },
+  { name: 'Finances: a budget covered says so, and can give it back', screen: 'finances', mock: { finances: { ...finances,
+    plan: { ...finances.plan, budgetMoves: [{ day: '2026-10-20', from: 'Food', to: 'Subscriptions', amount: 50 }, { day: '2026-09-20', from: 'Car', to: 'Subscriptions', amount: 9 }] },
+    budgets: finances.budgets.map((b) => (b.category === 'Subscriptions' ? { ...b, amount: b.amount + 50, moved: 50, left: 0 } : b.category === 'Food' ? { ...b, amount: b.amount - 50, moved: -50, left: b.left - 50 } : b)) } }, run: async (page) => {
+    await finTab(page, 'Budgets', { timeout: 5000 });
+    const sub = (cat) => page.textContent(`.fx-budgets li:has(.grow > strong:text-is("${cat}")) .grow > .muted`, { timeout: 5000 });
+    if (!(await sub('Subscriptions')).includes('($50.00 moved in)') || !(await sub('Food')).includes('($50.00 moved out)')) throw new Error((await sub('Subscriptions')) + ' / ' + (await sub('Food')));
+    if ((await page.$$('.fx-cover')).length !== 1) throw new Error('not one line of what was moved');
+    await page.click('.fx-cover button:has-text("Moved")');
+    await page.click('.fx-cover [role=menuitem]:text-is("Give back what was moved")');
+    await page.waitForFunction(() => window.__MOCK.financesSaved?.length === 1, null, { timeout: 5000 });
+    const left = await page.evaluate(() => window.__MOCK.financesSaved[0].budgetMoves);
+    if (JSON.stringify(left) !== JSON.stringify([{ day: '2026-09-20', from: 'Car', to: 'Subscriptions', amount: 9 }])) throw new Error('kept ' + JSON.stringify(left));
+  } },
   // F13, rollover adds up: a budget rolling over says what came with it, and one that rolled before the day it was
   // turned on was kept keeps last time's (the day before this month) when the form is saved; another stays as it was.
   { name: 'Finances: a budget rolling over says so, and keeps rolling from when it began', screen: 'finances', mock: { finances: { ...finances,

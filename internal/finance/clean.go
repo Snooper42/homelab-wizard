@@ -440,6 +440,7 @@ func (c *cleaner) cleanRest() error {
 	if p.Budgets, err = cleanBudgets(p.Budgets); err != nil {
 		return err
 	}
+	p.BudgetMoves = cleanMoves(p.BudgetMoves, p.Budgets)
 	if _, err := day(p.TrackFrom, time.UTC); p.TrackFrom != "" && err != nil {
 		return fmt.Errorf("track from: %q is not a day", p.TrackFrom)
 	}

@@ -753,6 +753,12 @@ declare namespace finance {
     amount: number;
     spent: number;
   }
+  interface BudgetMove {
+    day: string;
+    from: string;
+    to: string;
+    amount: number;
+  }
   interface BudgetNow {
     category: string;
     per: string;
@@ -760,6 +766,7 @@ declare namespace finance {
     last: string;
     amount: number;
     rolled?: number;
+    moved?: number;
     spent: number;
     left: number;
     pace: number;
@@ -1000,6 +1007,7 @@ declare namespace finance {
     collection?: finance.Collected[];
     categories?: finance.Category[];
     budgets?: finance.Budget[];
+    budgetMoves?: finance.BudgetMove[];
     goals?: finance.Goal[];
     reports?: finance.SavedReport[];
     withdraw?: number;

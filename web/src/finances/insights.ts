@@ -2,14 +2,14 @@ import { byCategory, type Range } from './reportData';
 import { isoDay, parseDay } from './money';
 import { cleanPayee } from './payees';
 
-/** One thing worth a look: a category past its usual month, a charge well over a payee's usual, or a regular charge whose price went up. */
+/** One thing worth a look: a charge that came twice, a category past its usual month, a charge well over a payee's usual, or a regular charge whose price went up. */
 export interface Insight {
-  kind: 'category' | 'charge' | 'rise';
+  kind: 'twice' | 'category' | 'charge' | 'rise';
   /** What it is about: the category, or the payee as it reads. */
   name: string;
   /** This month's so far, or the charge. */
   amount: number;
-  /** A usual month, the payee's usual charge, or the price before. */
+  /** A usual month, the payee's usual charge, or the price before (a charge that came twice: the same). */
   usual: number;
   /** The charge's day and category (a charge or a rise). */
   date?: string;
@@ -22,7 +22,9 @@ const months = 3;
 const earlier = 3, back = 365;
 /** How recent a charge is to be listed. */
 const recent = 30;
-/** At most this many are listed, price rises first. */
+/** A charge that came twice is listed this long, and is at least this much. */
+const twiceDays = 14, twiceLeast = 5;
+/** At most this many are listed, charged twice first, then price rises. */
 const most = 5;
 
 const day = (d: Date) => isoDay(d);
@@ -42,6 +44,26 @@ export function insights(txs: finance.Transaction[], cats: finance.Category[], t
   const names = new Map<string, string>();
   const nameOf = (raw?: string) => { const k = raw || ''; let n = names.get(k); if (n === undefined) names.set(k, (n = cleanPayee(k))); return n; };
   const seen = new Set<string>();
+
+  // The same payee, account and sum within a day of each other: perhaps charged twice. Not where that is usual (two
+  // fares a day), nor once one came back.
+  const pairs = (t: finance.Transaction) => spends.filter((u) => u.id !== t.id && u.account === t.account && Math.abs(u.amount - t.amount) < 0.005
+    && nameOf(u.payee).toLowerCase() === nameOf(t.payee).toLowerCase());
+  const apart = (a: string, b: string) => Math.round(Math.abs(parseDay(a).getTime() - parseDay(b).getTime()) / 864e5);
+  const twiceFrom = day(new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() - twiceDays));
+  const told = new Set<string>();
+  for (const t of spends) {
+    if (t.date < twiceFrom) break;
+    const name = nameOf(t.payee), key = name.toLowerCase();
+    if (!key || told.has(key) || -t.amount < twiceLeast) continue;
+    const same = pairs(t), near = same.filter((u) => apart(u.date, t.date) <= 1);
+    if (near.length !== 1) continue;
+    const old = same.filter((u) => u !== near[0]);
+    if (old.some((u) => old.some((w) => w !== u && apart(u.date, w.date) <= 1))) continue;
+    if (txs.some((u) => u.amount > 0 && u.date >= near[0].date && Math.abs(u.amount + t.amount) < 0.005 && nameOf(u.payee).toLowerCase() === key)) continue;
+    told.add(key);
+    out.push({ kind: 'twice', name, amount: round(-t.amount), usual: round(-t.amount), date: t.date, category: t.category });
+  }
   // The categories of the charges listed this month, with how much over they were: a category over by no more is explained.
   const over = new Map<string, number>();
   const flag = (t: finance.Transaction, by: number) => { if (t.date >= monthStart && t.category) over.set(t.category.toLowerCase(), (over.get(t.category.toLowerCase()) || 0) + by); };
@@ -78,7 +100,7 @@ export function insights(txs: finance.Transaction[], cats: finance.Category[], t
     }
   }
 
-  const order = { rise: 0, charge: 1, category: 2 };
+  const order = { twice: 0, rise: 1, charge: 2, category: 3 };
   return out.sort((a, b) => order[a.kind] - order[b.kind] || b.amount - b.usual - (a.amount - a.usual)).slice(0, most);
 }
 

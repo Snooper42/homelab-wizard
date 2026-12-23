@@ -68,6 +68,19 @@ same('a price that went up', m.insights([...base, tx('2026-12-08', -17.99, 'NETF
 // Twice the price is no price rise but one charge well over the usual.
 same('a regular charge at twice its price', m.insights([...base, tx('2026-12-08', -31.98, 'NETFLIX.COM', 'Subscriptions')], [], today).map((i) => i.kind), []);
 
+// The same payee, account and sum a day apart: perhaps charged twice, listed first. Not on another account, nor weeks
+// apart, nor where two a day is usual, nor once one came back, nor for small change.
+{
+  const two = (more = [], a = {}, b = {}) => m.insights([...base, tx('2026-12-09', -48.2, 'KROGER #412', 'Groceries', a), tx('2026-12-10', -48.2, 'KROGER #412', 'Groceries', b), ...more], [], today).filter((i) => i.kind === 'twice');
+  same('charged twice', two(), [{ kind: 'twice', name: two()[0]?.name, amount: 48.2, usual: 48.2, date: '2026-12-10', category: 'Groceries' }]);
+  same('on two accounts', two([], {}, { account: 'card' }), []);
+  same('weeks apart', two([], { date: '2026-12-02' }), []);
+  same('one came back', two([tx('2026-12-11', 48.2, 'KROGER #412', 'Groceries')]), []);
+  same('two a day is usual', two([tx('2026-11-03', -48.2, 'KROGER #412', 'Groceries'), tx('2026-11-03', -48.2, 'KROGER #412', 'Groceries')]), []);
+  same('small change', m.insights([tx('2026-12-10', -2.9, 'Metro', 'Transport'), tx('2026-12-10', -2.9, 'Metro', 'Transport')], [], today), []);
+  same('a while ago', m.insights([tx('2026-11-20', -48, 'Kroger', 'Groceries'), tx('2026-11-20', -48, 'Kroger', 'Groceries')], [], today), []);
+}
+
 // What a holding is: by its ticker, else its fund's name; a share of a company when neither says fund.
 for (const [sym, name, want] of [['VOO', '', 'US stocks'], ['VXUS', '', 'International stocks'], ['BND', '', 'Bonds'], ['BTC-USD', 'Bitcoin', 'Crypto'], ['BTCUSD', '', 'Crypto'], ['SPAXX', '', 'Cash'], ['AAPL', 'Apple Inc.', 'Company shares'],
   ['VTTSX', 'Vanguard Target Retirement 2060 Fund', 'Target date and mixed'], ['XYZAX', 'Acme Total Bond Index Fund', 'Bonds'], ['XYZIX', 'Acme International Index Fund', 'International stocks'], ['XYZUX', 'Acme 500 Index Fund', 'US stocks']]) same(`${sym} ${name}`, m.kindOfHolding(sym, name), want);

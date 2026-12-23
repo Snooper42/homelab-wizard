@@ -110,6 +110,9 @@ type Plan struct {
 	Categories []Category `json:"categories,omitempty"`
 	// Budgets are how much a category may take a month or a paycheck.
 	Budgets []Budget `json:"budgets,omitempty"`
+	// BudgetMoves are money one budget gave another, for one month or pay
+	// period only: the budgets themselves stay as set.
+	BudgetMoves []BudgetMove `json:"budgetMoves,omitempty"`
 	// Goals are money put by for something, from shares of the accounts.
 	Goals []Goal `json:"goals,omitempty"`
 	// Reports are the ones kept by name on Reports, to open again.

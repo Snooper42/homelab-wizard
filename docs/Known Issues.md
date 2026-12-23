@@ -140,6 +140,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0223 | Finances' saved reports, not yet seen on the real plan | Low | MERGED |
 | ISSUE-0224 | Investments set against the market, not yet seen with the real Ghostfolio | Low | MERGED |
 | ISSUE-0225 | Library's drive saying when it fills, not yet seen on the real drive | Low | MERGED |
+| ISSUE-0226 | One shop by month, a budget covered from another, and a charge that came twice, not yet seen on the real plan | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -333,6 +334,16 @@ Receipt: `ISSUE-0224: compared yes/no, what it said: ___`
 2. Click it: what grew most this week shows under it.
 
 Receipt: `ISSUE-0225: Full around ___, This week: ___`
+
+## ISSUE-0226: One shop by month, a budget covered from another, and a charge that came twice, not yet seen on the real plan
+
+**On the Mac**, once a release has it:
+
+1. Finances › Transactions: search a shop you use every month. Small bars show what it came to each month; click one, and only that month is listed.
+2. Finances › Budgets: one gone over has **Cover … from**. Pick another: the first is no longer over, the other has that much less left. **Undo** puts both back.
+3. Dashboard › *Worth a look*: anything that says *Charged twice?* is two of the same charge a day apart at most.
+
+Receipt: `ISSUE-0226: bars right yes/no, covered and undone yes/no, Charged twice said of: ___ (right yes/no)`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 
