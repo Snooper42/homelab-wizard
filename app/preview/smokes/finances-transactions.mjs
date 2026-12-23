@@ -3,6 +3,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { finances, ledger, ledgerMonths, reviewLedger, financesPending } from '../fixtures/finances.mjs';
+import { assertCleanLayout } from '../fixtures/layout.mjs';
 import { finAdd, finCardPage, finMore, finTab } from '../fixtures/steps-finances.mjs';
 import { tidyTab } from '../fixtures/steps-library.mjs';
 
@@ -626,6 +627,50 @@ export const financesTransactionsSmokes = [
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
     t = await page.evaluate(() => window.__MOCK.ledgerSaved.at(-1).transactions.find((q) => q.id === 't7'));
     if (t.receipt) throw new Error(`still ${t.receipt}`);
+  } },
+  // A new one from its receipt: the photo is read at home and fills in what is empty; what was typed stays; it splits by item.
+  { name: 'Finances: a receipt scanned fills in a new transaction, split by item', screen: 'finances', mock: { receiptSays: { read: true, top: ['CORNER MARKET', '100 Main Street'], day: '2026-10-28', total: 23.6, tax: 1.15, items: [{ name: 'GG MILK', amount: 4.19, section: 'grocery' }, { name: 'BANANAS', amount: 1.77, section: 'grocery' }, { name: 'TOWEL SET', amount: 12, section: 'home' }, { name: 'TOOTHPASTE', amount: 4.49 }] } }, run: async (page) => {
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+    const scan = () => page.setInputFiles('#finSheet input[aria-label="A receipt to read"]', { name: 'r.png', mimeType: 'image/png', buffer: png });
+    const box = (name) => page.locator(`#finSheet label:has-text("${name}") input`).first().inputValue();
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await finAdd(page, 'Add a transaction');
+    await scan();
+    await page.waitForSelector('#finSheet .fx-scan:has-text("Read from the receipt")', { timeout: 5000 });
+    if (await box('Paid to') !== 'Corner Market' || await box('Amount') !== '23.60' || !(await page.textContent('#finSheet .fx-quickline')).includes('Oct 28')) throw new Error(`filled in ${await box('Paid to')} ${await box('Amount')} ${await page.textContent('#finSheet .fx-quickline')}`);
+    if (await page.$('#finSheet button:text-is("Scan a receipt")')) throw new Error('still asks for a receipt it has');
+    await assertCleanLayout(page);
+    await page.click('#finSheet .fx-scan button:has-text("Split:")');
+    await page.waitForSelector('#finSheet .formsub:has-text("all of it placed")', { timeout: 5000 });
+    if (await page.$('#finSheet .fx-scan')) throw new Error('still offers the split it made');
+    await page.click('#finSheet button.primary');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const t = await page.evaluate(() => window.__MOCK.ledgerSaved.at(-1).transactions.at(-1));
+    if (t.payee !== 'Corner Market' || t.amount !== -23.6 || t.date !== '2026-10-28' || !t.receipt || t.splits?.length < 2 || Math.abs(t.splits.reduce((n, p) => n + p.amount, 0) + 23.6) > 0.005) throw new Error(`saved ${JSON.stringify(t)}`);
+    // What was typed first is kept.
+    await finAdd(page, 'Add a transaction');
+    await page.fill('#finSheet input[list="finPayees"]', 'Costco');
+    await page.locator('#finSheet label:has-text("Amount") input').fill('80');
+    await scan();
+    await page.waitForSelector('#finSheet .fx-scan:has-text("Read from the receipt")', { timeout: 5000 });
+    if (await box('Paid to') !== 'Costco' || await box('Amount') !== '80') throw new Error('a receipt wrote over what was typed');
+    if (await page.$('#finSheet .fx-scan button')) throw new Error('a split that does not add up is offered');
+  } },
+  { name: 'Finances: a receipt it can\'t read is kept, on a phone', screen: 'status', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.click('nav button[data-screen="finances"]');
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.click('#finRoot .fx-addsplit > .btn');
+    await page.setInputFiles('#finSheet input[aria-label="A receipt to read"]', { name: 'r.png', mimeType: 'image/png', buffer: png });
+    await page.waitForSelector('#finSheet .fx-scan:has-text("The receipt is kept")', { timeout: 5000 });
+    await assertCleanLayout(page);
+    await page.fill('#finSheet input[list="finPayees"]', 'Costco');
+    await page.locator('#finSheet label:has-text("Amount") input').fill('12');
+    await page.click('#finSheet button.primary');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const t = await page.evaluate(() => window.__MOCK.ledgerSaved.at(-1).transactions.at(-1));
+    if (!t.receipt || t.amount !== -12) throw new Error(`saved ${JSON.stringify(t)}`);
   } },
   // A PDF is kept as it is and shown in a frame; one over 2 MB, or a file that is no picture, is refused with why.
   { name: 'Finances: a PDF receipt, and one refused', screen: 'finances', run: async (page) => {

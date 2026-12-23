@@ -423,6 +423,8 @@ html.companion .finform input[type=date]::-webkit-date-and-time-value { text-ali
 /* Which card to use: what it gives, at the row's end, and the offer under a new transaction. */
 .fx-bestcards { container-type:inline-size; }
 .fx-bestpct { margin-left:auto; font-weight:600; font-variant-numeric:tabular-nums; }
-.finform .fx-better { margin:0; }
-@media (max-width: 700px) { html.companion .finform .fx-better button { min-height:44px; padding-inline:14px; } }
+.finform .fx-better, .finform .fx-scan { margin:0; }
+.finform .fx-scan { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; }
+.finform .fx-scan button { white-space:normal; text-align:left; }
+@media (max-width: 700px) { html.companion .finform :is(.fx-better, .fx-scan) button { min-height:44px; padding-inline:14px; } }
 .finform .fx-reward { grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto; }

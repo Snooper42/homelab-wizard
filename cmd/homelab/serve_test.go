@@ -225,7 +225,17 @@ func TestPhoneFinances(t *testing.T) {
 	if code != 200 || json.Unmarshal(out["result"], &back) != nil || back != "data:application/pdf;base64,"+base64.StdEncoding.EncodeToString([]byte("%PDF-1.4 a receipt")) {
 		t.Errorf("FinancesReceipt: %d %s %.40s", code, out["error"], back)
 	}
-	for _, m := range []string{"SaveFinancesReceipt", "FinancesReceipt"} {
+	// Its words are read for the phone that may change it; a PDF has none.
+	if code, _ := call(looker, "ReadFinancesReceipt", string(asked)); code != 403 {
+		t.Errorf("a receipt read for a phone allowed only to look: %d", code)
+	}
+	if code, out := call(editor, "ReadFinancesReceipt", string(asked)); code != 200 || !strings.Contains(string(out["result"]), `"read":false`) {
+		t.Errorf("ReadFinancesReceipt: %d %s %s", code, out["error"], out["result"])
+	}
+	if code, _ := call(editor, "ReadFinancesReceipt", `["../finance.json"]`); code != 500 {
+		t.Errorf("a file that is no receipt: %d", code)
+	}
+	for _, m := range []string{"SaveFinancesReceipt", "FinancesReceipt", "ReadFinancesReceipt"} {
 		if code, _ := call(editor, m, "[]"); code != 500 {
 			t.Errorf("%s with nothing: %d", m, code)
 		}

@@ -1758,6 +1758,22 @@ declare namespace progress {
   }
 }
 
+declare namespace receiptread {
+  interface Item {
+    name: string;
+    amount: number;
+    section?: string;
+  }
+  interface Receipt {
+    read: boolean;
+    top?: string[];
+    day?: string;
+    total?: number;
+    tax?: number;
+    items?: receiptread.Item[];
+  }
+}
+
 declare namespace releases {
   interface Preview {
     app: string;
@@ -2151,6 +2167,7 @@ interface Backend {
     Protection(): Promise<crowdsec.Protection>;
     QR(arg1: string): Promise<string>;
     ReadCompose(arg1: string, arg2: string): Promise<api.Pasted>;
+    ReadFinancesReceipt(arg1: string): Promise<receiptread.Receipt>;
     RecoveryKit(): Promise<void>;
     ReleaseNotes(arg1: string): Promise<releases.Preview>;
     RemovePhone(arg1: string): Promise<companion.Phone[]>;

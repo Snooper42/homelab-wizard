@@ -15,6 +15,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/finance"
 	"github.com/Snooper42/homelab-wizard/internal/history"
 	"github.com/Snooper42/homelab-wizard/internal/people"
+	"github.com/Snooper42/homelab-wizard/internal/receiptread"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
@@ -88,6 +89,16 @@ func (a *App) SaveFinancesLedger(l finance.Ledger) (finance.Ledger, error) {
 // or a PDF), sent as a data URL, and returns its name for a transaction.
 func (a *App) SaveFinancesReceipt(dataURL string) (string, error) {
 	return finance.SaveReceipt(finance.ReceiptsDir(a.root), dataURL)
+}
+
+// ReadFinancesReceipt reads the words of a kept receipt's photo, on this
+// computer: where it was, the day, the total, and the things bought.
+func (a *App) ReadFinancesReceipt(name string) (receiptread.Receipt, error) {
+	path, err := finance.ReceiptFile(finance.ReceiptsDir(a.root), name)
+	if err != nil {
+		return receiptread.Receipt{}, err
+	}
+	return receiptread.Read(context.Background(), path)
 }
 
 // FinancesReceipt reads a kept receipt back as a data URL.

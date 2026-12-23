@@ -304,7 +304,7 @@ async function save(plan: finance.Plan): Promise<boolean> {
 }
 
 /** Receipts, kept on the homelab as soon as one is picked; a transaction names its own. */
-const receipts = { save: (dataURL: string) => go().SaveFinancesReceipt(dataURL), read: (name: string) => go().FinancesReceipt(name) };
+const receipts = { save: (dataURL: string) => go().SaveFinancesReceipt(dataURL), read: (name: string) => go().FinancesReceipt(name), words: (name: string) => go().ReadFinancesReceipt(name) };
 const cardPictures = { save: (dataURL: string) => go().SaveFinancesCardPicture(dataURL), read: (name: string) => go().FinancesCardPicture(name) };
 // A company's real logo from its website, asked by the computer (the desktop app); a phone has none to ask with.
 const fetchLogo = (site: string) => go().FinancesFetchLogo(site);

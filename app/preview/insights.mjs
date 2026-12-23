@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const out = await build({ stdin: { contents: `export { highlights } from './web/src/finances/reportData'; export { understand, answer } from './web/src/finances/ask'; export { insights, largeCharges } from './web/src/finances/insights'; export { whyOff, slips, offBy } from './web/src/finances/check'; export { safeToSpend } from './web/src/finances/safe'; export { moveRows, moveAccounts, moveIn, accountNamed } from './web/src/finances/moveIn'; export { ruleFor, ruled, withRules, allRules } from './web/src/finances/importData'; export { changes, stretchBefore, worthOver, ranges } from './web/src/finances/reportData'; export { assetMix, kindOfHolding } from './web/src/finances/assetMix'; export { recurringDue, transactionOf, maybePaid, skipKey } from './web/src/finances/recurring';`, resolveDir: root, loader: 'ts' }, bundle: true, format: 'esm', write: false, logLevel: 'warning', platform: 'neutral', mainFields: ['module', 'main'] });
+const out = await build({ stdin: { contents: `export { highlights } from './web/src/finances/reportData'; export { understand, answer } from './web/src/finances/ask'; export { partsOf, shopOf } from './web/src/finances/receiptRead'; export { insights, largeCharges } from './web/src/finances/insights'; export { whyOff, slips, offBy } from './web/src/finances/check'; export { safeToSpend } from './web/src/finances/safe'; export { moveRows, moveAccounts, moveIn, accountNamed } from './web/src/finances/moveIn'; export { ruleFor, ruled, withRules, allRules } from './web/src/finances/importData'; export { changes, stretchBefore, worthOver, ranges } from './web/src/finances/reportData'; export { assetMix, kindOfHolding } from './web/src/finances/assetMix'; export { recurringDue, transactionOf, maybePaid, skipKey } from './web/src/finances/recurring';`, resolveDir: root, loader: 'ts' }, bundle: true, format: 'esm', write: false, logLevel: 'warning', platform: 'neutral', mainFields: ['module', 'main'] });
 const m = await import('data:text/javascript;base64,' + Buffer.from(out.outputFiles[0].text).toString('base64'));
 let failed = 0;
 const same = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) { console.error(`insights: ${what}: ${JSON.stringify(got)}, not ${JSON.stringify(want)}`); failed++; } };
@@ -19,6 +19,19 @@ const same = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(w
   const r = { from: '2026-01-01', to: '2026-12-31' };
   same('what stood out', m.highlights(list, r).map((h) => [h.what, h.name, h.sub || '', h.amount].join('|')), ['Most spent at|Store|2 times|500', 'Most visited|Cafe|9 times|45', 'Biggest purchase|Fridge Co|May 9|450', 'Most expensive month|April||1505']);
   same('too few to say', m.highlights(list.slice(0, 5), r), []);
+}
+
+// A receipt: its shop, and its parts, only when the things add up; the tax shared out, to the cent.
+{
+  const cats = ['Groceries', 'Home', 'Personal care', 'Shopping', 'Eating out', 'Other'].map((name) => ({ name }));
+  const items = [['GG MILK', 4.19, 'grocery'], ['BANANAS', 1.77], ['TOWEL SET', 12, 'home'], ['TOOTHPASTE', 4.49]].map(([name, amount, section]) => ({ name, amount, section }));
+  const parts = (r, total, shop) => m.partsOf(r, total, shop, cats).map((p) => [p.category, p.amount, p.note].join('|'));
+  same('split by item', parts({ items, tax: 1.15 }, 23.6, 'Shopping'), ['Home|12.61|TOWEL SET', 'Groceries|6.27|GG MILK, BANANAS', 'Personal care|4.72|TOOTHPASTE']);
+  same('the tax unread', parts({ items }, 23.6, 'Shopping').length, 3);
+  same('things that miss some', parts({ items: items.slice(1), tax: 1.15 }, 23.6, 'Shopping'), []);
+  same('all of a kind', parts({ items: items.slice(0, 2) }, 5.96, 'Groceries'), []);
+  same('a restaurant', parts({ items, tax: 1.15 }, 23.6, 'Eating out'), []);
+  same('the shop', [['123 456', 'SUPER TARGET', '100 Main Street'], ['WELCOME', '22 Oak Street', 'CORNER MARKET'], ["Luigi's Pizzeria"], ['12/20/2026']].map(m.shopOf), ['Target', 'Corner Market', "Luigi's Pizzeria", '']);
 }
 
 // Asked in plain words: the days, the category and what is wanted; plain words are left a plain search.

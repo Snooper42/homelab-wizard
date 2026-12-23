@@ -10,31 +10,12 @@ import { CategoryPick } from '../CategoryPick';
 import { categoryHue } from '../hues';
 import { hue } from '../ui/Legend';
 import { paidDays, plannedFor, allRules, ruleFor, withRules, withLearned } from '../importData';
+import { type Part, partsOf, receiptOf, shopOf } from '../receiptRead';
 import { ReceiptView, TxMark } from '../Transactions';
-import { AccountSelect, Actions, BrandPick, type EditProps, Field, MoneyField, OwnLogo, asDataURL, categories, cents, held, input, money2, named, num, takeDay, takeDraft, tick, useSaving, withLogo, hadLogo } from './shared';
-
-/** The most a receipt may hold (internal/finance's MaxReceipt). */
-const maxReceipt = 2 << 20;
+import { AccountSelect, Actions, BrandPick, type EditProps, Field, MoneyField, OwnLogo, categories, cents, held, input, money2, named, num, takeDay, takeDraft, tick, useSaving, withLogo, hadLogo } from './shared';
 
 /** A Paperless document's number, from its link (…/documents/123/details) or typed as it is; 0 for neither. */
 export const documentOf = (s: string) => +(s.trim().match(/^#?(\d{1,9})$/) || s.match(/\/documents\/(\d{1,9})(?:\/|$)/) || [])[1]! || 0;
-
-async function receiptOf(f: File): Promise<string> {
-  if (f.type === 'application/pdf') {
-    if (f.size > maxReceipt) throw new Error('That PDF is over 2 MB: keep the page with the receipt on it.');
-    return asDataURL(f);
-  }
-  let bmp: ImageBitmap;
-  try { bmp = await createImageBitmap(f); } catch { throw new Error('That file is not a picture this can read: try a photo, a PNG, or a PDF.'); }
-  const scale = Math.min(1600 / Math.max(bmp.width, bmp.height), 1);
-  const c = new OffscreenCanvas(Math.max(1, Math.round(bmp.width * scale)), Math.max(1, Math.round(bmp.height * scale)));
-  c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height);
-  for (const quality of [0.82, 0.6, 0.4]) {
-    const b = await c.convertToBlob({ type: 'image/jpeg', quality });
-    if (b.size <= maxReceipt) return asDataURL(b);
-  }
-  throw new Error('That picture is too large even made smaller.');
-}
 
 function Receipt({ name, set, receipts }: { name?: string; set: (name: string | undefined) => void; receipts: NonNullable<EditProps['receipts']> }) {
   const file = useRef<HTMLInputElement>(null);
@@ -75,6 +56,21 @@ function Receipt({ name, set, receipts }: { name?: string; set: (name: string | 
 
 /** +$487.60, −$12.00. */
 
+/** A new one from its receipt: a photo taken or picked, kept, and read at home. */
+function ScanReceipt({ save, kept, problem }: { save: (dataURL: string) => Promise<string>; kept: (name: string) => void; problem: (s: string) => void }) {
+  const file = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const pick = async (f?: File) => {
+    if (!f) return;
+    setBusy(true);
+    problem('');
+    try { kept(await save(await receiptOf(f))); } catch (e) { problem(String((e as Error)?.message || e)); }
+    setBusy(false);
+  };
+  return <><input ref={file} type="file" accept="image/*,application/pdf" hidden aria-label="A receipt to read" onChange={(e) => { pick(e.currentTarget.files?.[0]); e.currentTarget.value = ''; }} />
+    <button type="button" class="small" disabled={busy} title="A photo fills in the place, the amount and the day" onClick={() => file.current?.click()}>{busy ? 'Keeping it…' : 'Scan a receipt'}</button></>;
+}
+
 /** An account on the quick line, picked in place: its name, and the phone's own list on a tap. */
 function QuickAccount({ label, value, set, accounts, none }: { label: string; value: string; set: (s: string) => void; accounts: finance.Account[]; none?: string }) {
   return <label class="fx-quickpick" title={label}><span class="fx-quickname">{accounts.find((a) => a.id === value)?.name || none}</span><span class="fx-quickcaret" aria-hidden="true">▾</span>
@@ -95,7 +91,10 @@ export function TransactionForm(props: EditProps) {
   const [way, setWay] = useState(from?.to ? 'move' : from && from.amount > 0 ? 'in' : 'out');
   const [payee, setPayee] = useState(from?.payee || '');
   const [amount, setAmount] = useState(from ? cents(Math.abs(from.amount)) : '');
-  const [date, setDate] = useState(() => from?.date || takeDay() || todayISO());
+  const [givenDay] = useState(() => from?.date || takeDay());
+  const [date, setDateTo] = useState(givenDay || todayISO());
+  const dayPicked = useRef(!!givenDay);
+  const setDate = (d: string) => { dayPicked.current = true; setDateTo(d); };
   const [account, setAccount] = useState(from?.account || usualAccount(ledger, accounts) || checking || accounts[0]?.id || '');
   // Quick add: a new one asks only who and how much, with what
   // it guessed on one line and the rest a click away (More details). Editing one shows it all.
@@ -112,6 +111,8 @@ export function TransactionForm(props: EditProps) {
   const [tagText, setTagText] = useState((t?.tags || []).join(', '));
   const tagList = tagText.split(',').map((x) => x.trim().toLowerCase()).filter((x, i, all) => x && all.indexOf(x) === i);
   const [receipt, setReceipt] = useState(t?.receipt);
+  // What the receipt's photo said: being read, what it splits into, or that it said nothing.
+  const [scan, setScan] = useState<{ busy?: boolean; parts?: Part[]; note?: string; problem?: string }>({});
   const [doc, setDoc] = useState(t?.paperless ? String(t.paperless) : '');
   const docNo = documentOf(doc);
   // What few need, each a button until it is asked for or already has something in it.
@@ -213,6 +214,26 @@ export function TransactionForm(props: EditProps) {
     if (catTyped.current && !category.trim()) setCategory(categories.find(([k]) => k === x.kind)?.[1] || '');
     if (x.card && way !== 'move') setWay('out');
   };
+  // A receipt's photo fills in only what is still empty: what was typed is never written over, even while it was being read.
+  const now = useRef({ payee, amount, category: '', receipt });
+  now.current = { payee, amount, category: category.trim(), receipt };
+  const readIt = async (name: string) => {
+    setReceipt(name);
+    if (!props.receipts?.words || name.endsWith('.pdf')) { setScan({}); return; }
+    setScan({ busy: true });
+    const r = await props.receipts.words(name).catch(() => undefined);
+    if (now.current.receipt !== name) return;
+    const shop = shopOf(r?.top || []), total = r?.total || 0;
+    if (!r?.read || (!shop && !total)) { setScan({ note: 'Couldn’t read it. The receipt is kept.' }); return; }
+    if (shop && !now.current.payee.trim()) typePayee(shop);
+    if (total && !now.current.amount.trim()) setAmount(cents(total));
+    if (r.day && !dayPicked.current) setDateTo(r.day);
+    const whole = num(now.current.amount) || total;
+    const as = now.current.category || categoryFor({ payee: now.current.payee.trim() || shop, amount: -(whole || 1), account }, plan, props.categories || [], ledger);
+    setScan({ parts: whole ? partsOf(r, whole, as, props.categories || []) : [], note: total ? 'Read from the receipt' : 'No total found: type it.' });
+  };
+  // Offered while it still fits: the amount changed since, its parts no longer add up to it.
+  const offered = way === 'out' && !parts.length && scan.parts?.length && Math.abs(scan.parts.reduce((n, p) => n + p.amount, 0) - num(amount)) < 0.005 ? scan.parts : undefined;
   const keepLedger = async (list: finance.Transaction[], rules?: finance.Rule[]) => {
     setSaving(true);
     // An image picked or got for the payee, and a rule, go into the plan first; the transaction is kept only once it is.
@@ -270,7 +291,12 @@ export function TransactionForm(props: EditProps) {
           <label class="fx-quickpick" title="Change the day">{date === todayISO() ? 'Today' : dayShort(date)}<span class="fx-quickcaret" aria-hidden="true">▾</span>
             <input type="date" aria-label="Day" value={date} onInput={(e) => { const d = e.currentTarget.value; if (d) setDate(d); }} onClick={(e) => { try { e.currentTarget.showPicker(); } catch { /* The browser opens its own. */ } }} /></label>
           {guessed && <span class="muted"> · pays {guessed.name}</span>}
+          {props.receipts && way === 'out' && !receipt && <ScanReceipt save={props.receipts.save} kept={readIt} problem={(problem) => setScan({ problem })} />}
           <button type="button" class="small" aria-expanded="false" onClick={() => setMore(true)}>More details</button>
+        </p>}
+        {!!(scan.busy || scan.problem || offered || (scan.note && !more)) && <p class="wide fx-scan" role="status">
+          {scan.problem ? <span class="formerr bad">{scan.problem}</span> : <span class="muted">{scan.busy ? 'Reading the receipt…' : scan.note}</span>}
+          {offered && <button type="button" class="small" onClick={() => { setParts(offered.map((p) => ({ category: p.category, amount: money2(p.amount), note: p.note }))); setMore(true); }}>Split: {offered.map((p) => `${p.category} ${money(p.amount)}`).join(' · ')}</button>}
         </p>}
         {better && <p class="wide fx-better"><button type="button" class="small" title={`Pay with ${better.card.name}`} onClick={() => pickAccount(better.card.id)}>{better.card.name} gives {percentText(better.percent)} back</button></p>}
         {!!places.length && <div class="wide fx-quickcats fx-quickplaces" role="group" aria-label="Places you go">
@@ -304,7 +330,7 @@ export function TransactionForm(props: EditProps) {
       {renamesToo > 0 && !(always && canAlways) && <label class="fcheckbox renameall"><input type="checkbox" checked={renameAll} onClick={tick(setRenameAll)} /> Rename {renamesToo === 1 ? 'the other transaction' : `the ${renamesToo} other transactions`} from “{oldPayee}” too, and ones imported later</label>}
       {more && <div class="fx-extras" role="group" aria-label="More for this one">
         {way !== 'move' && !parts.length && <button type="button" class="small" onClick={split}>Split it</button>}
-        {props.receipts && !receipt && <Receipt name={receipt} set={setReceipt} receipts={props.receipts} />}
+        {props.receipts && !receipt && <Receipt name={receipt} set={(n) => { if (n) readIt(n); else { setReceipt(undefined); setScan({}); } }} receipts={props.receipts} />}
         {hasPaperless && !papers && <button type="button" class="small" title="Link its document in Paperless" onClick={() => setPapers(true)}>Paperless</button>}
         {way === 'out' && !backing && <button type="button" class="small" title="You're waiting to have money back: a return, a refund" onClick={() => { setBacking(true); setBack(back || amount); setBackBy(backBy || isoDay(new Date(Date.now() + 14 * 864e5))); }}>Money back</button>}
         {way !== 'move' && !taxing && <button type="button" class="small" title="Tag it for taxes: Reports adds the year up" onClick={() => setTaxing(true)}>Taxes</button>}
@@ -337,7 +363,7 @@ export function TransactionForm(props: EditProps) {
       </>}
       {more && props.receipts && !!receipt && <>
         <h3 class="formsub">Receipt</h3>
-        <Receipt name={receipt} set={setReceipt} receipts={props.receipts} />
+        <Receipt name={receipt} set={(n) => { if (n) readIt(n); else { setReceipt(undefined); setScan({}); } }} receipts={props.receipts} />
       </>}
       {more && hasPaperless && papers && <div class="formgrid"><Field label="In Paperless" wide><span class="fx-paperless"><input value={doc} onInput={input(setDoc)} placeholder="A document’s link or number" />
         {!!docNo && props.openPaperless && <button type="button" class="small" onClick={() => props.openPaperless!(docNo)}>Open</button>}</span></Field></div>}

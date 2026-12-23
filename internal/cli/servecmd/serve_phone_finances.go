@@ -15,6 +15,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/finance"
 	"github.com/Snooper42/homelab-wizard/internal/ghostfolio"
+	"github.com/Snooper42/homelab-wizard/internal/receiptread"
 )
 
 // phoneFinances are the phone methods for Finances, as far as each phone's finances level reaches.
@@ -279,6 +280,24 @@ func (h *Cmd) phoneFinances() map[string]companion.Method {
 			}
 			name, err := finance.SaveReceipt(finance.ReceiptsDir(froot), data)
 			return name, nil, err
+		}},
+		// The words on a receipt's photo, read here and sent nowhere, to fill
+		// in the transaction it is for.
+		"ReadFinancesReceipt": {Member: true, Finances: companion.FinancesEdit, Call: func(ctx context.Context, args []json.RawMessage) (any, []string, error) {
+			froot, err := h.plainFinanceRoot(ctx)
+			if err != nil {
+				return nil, nil, err
+			}
+			var name string
+			if len(args) < 1 || json.Unmarshal(args[0], &name) != nil {
+				return nil, nil, errors.New("ReadFinancesReceipt takes the receipt's name")
+			}
+			path, err := finance.ReceiptFile(finance.ReceiptsDir(froot), name)
+			if err != nil {
+				return nil, nil, err
+			}
+			r, err := receiptread.Read(ctx, path)
+			return r, nil, err
 		}},
 		// A member's private Finances (private-finances.md 3.3): sealed on her
 		// phone, kept here as one envelope the computer can't open, and only

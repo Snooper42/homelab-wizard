@@ -168,6 +168,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0246 | Ripped songs read now and then for silent damage, not yet run on the real music drive | Low | MERGED |
 | ISSUE-0247 | Transactions asked in plain words, and the year in review, not yet seen with the owner's own | Low | MERGED |
 | ISSUE-0248 | Keep or let go, not yet run on the real library, Radarr and Sonarr | Low | MERGED |
+| ISSUE-0249 | Scan a receipt, not yet run on a real receipt | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -703,6 +704,18 @@ To check on the Mac, with one film you don't want:
 4. *Undo* on its line: the film is back in its folder and plays.
 
 Receipt: `ISSUE-0248: marked on the phone: yes/no, in the Trash: yes/no, back after Undo and plays: yes/no`
+
+## ISSUE-0249: Scan a receipt, not yet run on a real receipt
+
+**Scan a receipt**, in *Add a transaction*, takes a photo (or a PDF, which is only kept) and fills in the place, the amount and the day, whichever are still empty. When the things on it add up to the total, *Split:* offers them by category, the tax shared out. The words are read on the homelab's own computer: by macOS's text recognition on a Mac, by Tesseract on Linux where it is installed. Nothing is sent anywhere. One it can't read is kept, and typed by hand. Private Finances on a phone are sealed before they reach the homelab, so their receipts are kept but not read.
+
+Tested here with drawn receipts, not photos of real ones. To check on the Mac:
+
+1. On the iPhone, Finances: *Add a transaction*, *Scan a receipt*, and photograph a grocery receipt. The place, the amount and the day are filled in.
+2. On a Target or Costco receipt with more than groceries on it, *Split:* shows the parts. Press it: the parts add up to the total.
+3. *Save*. The transaction has *Receipt* under it, and opens it.
+
+Receipt: `ISSUE-0249: place: right/wrong/empty, amount: right/wrong/empty, day: right/wrong/empty, split offered: yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

@@ -375,6 +375,8 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       (M.receipts ??= {})[name] = url;
       return later(name);
     },
+    // What a receipt's photo says: receiptSays, or nothing read.
+    ReadFinancesReceipt: (name) => { (M.receiptsRead ??= []).push(name); return M.receiptProblem ? later(null).then(() => { throw new Error(M.receiptProblem); }) : later(M.receiptSays || { read: false }); },
     FinancesReceipt: (name) => (M.receipts?.[name] ? later(M.receipts[name]) : later(null).then(() => { throw new Error(`the receipt ${name} is not kept here any more`); })),
     // The bank through SimpleFIN (opt-in) or Plaid (plaidBanks, plaidKeys; signedIn ends a sign-in, plaidOpened counts the pages opened): connected when bankOn; Connect takes a setup code (bankCodeProblem: why SimpleFIN
     // refused it; each code kept in bankCodes); a read gives bankRead, or the example's two accounts; Turn off forgets it.

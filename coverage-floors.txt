@@ -74,6 +74,7 @@ internal/plaid 88
 internal/ports 83
 internal/procattr 99
 internal/progress 89
+internal/receiptread 85
 internal/recovery 99  # target 80
 internal/releases 87
 internal/rootless 73
