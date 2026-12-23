@@ -957,6 +957,9 @@ Pocket ID's red line, *your SQLite database is stored on a network-attached driv
 Someone added in Settings › People gets a page of their own: their apps, the Library to browse, and Finances locked from the first day. It is tested in Chromium with a made-up household. Face ID, Tailscale on the other phone and the page on the Home Screen are Apple's, and only a real iPhone shows them.
 
 **Verify on the Mac (MERGED; the steps come once a release has it):** Settings › People › Add, pick two apps, and scan the code with the other iPhone, which is signed in to your Tailscale. It opens on *Good morning* (or afternoon) with their name and those two apps, with the tabs Home, Library and Finances alone. Finances asks for Face ID and shows 16 words before anything else. In Terminal, `./homelab phone list` names the phone as theirs.
+
+---
+
 ## ISSUE-0125: Home's cards as links and Backups' one list of what was skipped, not yet seen with the real Mac's apps
 
 A stopped app made Home's first card twice as tall as the others, and Backups listed what was skipped in a card of its own and again under *Each app*. Each card is one line now and opens its page (`web/src/status/Tiles.tsx`), and *Each app* leads with what was skipped (`web/src/backups/Backups.tsx`). Tests use made-up apps, and a database's app is found by its stack in the catalog.
