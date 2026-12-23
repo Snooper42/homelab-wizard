@@ -699,11 +699,15 @@ export const financesTransactionsSmokes = [
   // ones not listed too, and Undo puts them back.
   { name: 'Finances: the Dashboard reviews with a typed category, and All look right takes all five', screen: 'finances', mock: { ledger: reviewLedger }, run: async (page) => {
     await page.waitForSelector('.fx-dash .fx-review h2:text-is("5 to review")', { timeout: 5000 });
+    // The bakery files itself, and still waits to be looked over.
+    await page.waitForFunction(() => window.__MOCK.ledgerSaved?.length === 1, null, { timeout: 5000 });
+    const own = await page.evaluate(() => window.__MOCK.ledgerSaved[0].transactions.filter((t) => t.review).map((t) => t.category || ''));
+    if (own.join() !== 'Groceries,Eating out,Groceries,,') throw new Error('filed by themselves: ' + own);
     await page.click('.fx-dash .fx-review li:has-text("Venmo Sam") .fx-cattagbtn');
     await page.keyboard.type('refu');
     if (JSON.stringify(await page.locator('.fx-catmenu .fx-catopt').allTextContents()) !== '["Refunds"]') throw new Error('the search does not narrow the categories');
     await page.keyboard.press('Enter');
-    await page.waitForFunction(() => window.__MOCK.ledgerSaved?.length === 1, null, { timeout: 5000 });
+    await page.waitForFunction(() => window.__MOCK.ledgerSaved?.length === 2, null, { timeout: 5000 });
     let txs = await page.evaluate(() => window.__MOCK.ledgerSaved.at(-1).transactions);
     const venmo = txs.find((t) => t.payee === 'Venmo Sam');
     if (venmo.review || venmo.category !== 'Refunds') throw new Error(`the typed category saved ${JSON.stringify(venmo)}`);
