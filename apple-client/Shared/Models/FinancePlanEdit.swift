@@ -93,10 +93,10 @@ enum FinancePlanEdit {
     /// `plan` with a budget for `category` added, as the computer's Edit
     /// budgets keeps one: `amount` a month, or each pay period with
     /// `perPaycheck`, and with `rollover` what's left (or over) goes on to the
-    /// next one. Nil for a category left empty, one that has a budget already
+    /// next one, from the month or pay period `since` is in. Nil for a category left empty, one that has a budget already
     /// (whatever its case: the computer keeps one a category), or an amount
     /// that isn't more than nothing.
-    static func addingBudget(category: String, amount: Double, perPaycheck: Bool, rollover: Bool, in plan: JSONValue) -> JSONValue? {
+    static func addingBudget(category: String, amount: Double, perPaycheck: Bool, rollover: Bool, since: String? = nil, in plan: JSONValue) -> JSONValue? {
         let name = category.trimmingCharacters(in: .whitespaces)
         let cents = roundedToCents(amount)
         guard !name.isEmpty, amount.isFinite, cents > 0, cents <= maxBalance, case .object(var root) = plan else { return nil }
@@ -105,7 +105,10 @@ enum FinancePlanEdit {
         guard !budgets.contains(where: { budgetKey($0) == name.lowercased() }) else { return nil }
         var budget: [String: JSONValue] = ["category": .string(name), "amount": .number(cents)]
         if perPaycheck { budget["per"] = .string("paycheck") }
-        if rollover { budget["rollover"] = .bool(true) }
+        if rollover {
+            budget["rollover"] = .bool(true)
+            if let since, !since.isEmpty { budget["since"] = .string(since) }
+        }
         budgets.append(.object(budget))
         root["budgets"] = .array(budgets)
         return .object(root)

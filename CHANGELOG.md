@@ -9,6 +9,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 ### New
 
 <!-- The iPhone and iPad app (lane 4): add a line just below this one. -->
+- **From what was spent** on the iPhone and iPad: *Add a Budget* lists a typical month for each group without one; tap it and its category and amount are filled in.
 - **Look around before you pair:** the iPhone and iPad app opens a sample homelab from its first screen, every page filled with made-up data. Nothing is sent, and **Pair Yours** leaves it.
 - **Finances on the iPhone and iPad, level with the Mac's:** Budgets has *Everything Else*, this month's spending no budget covers. What a bank's file brought in waits in *Review* there too, and reviewed on one is reviewed on all, with Undo.
 - **Add an app from the iPhone and iPad:** tap one under *Add to* in a category: what it does, what comes with it, the settings it needs, then **Install**, step by step. It finishes on the computer even if you put the phone away.
@@ -265,6 +266,8 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 ### Fixed
 
 <!-- The iPhone and iPad app (lane 4): add a line just below this one. -->
+- **A budget added on the iPhone rolls over from now:** with *Rolls Over* on, it also carried last month's leftover, from before there was a budget.
+- **Only what's wrong on a category's row:** on the iPhone and iPad an app that runs but doesn't answer says *Navidrome not answering*, not *stopped*, as on the Mac.
 - **Only what's wrong on a category's row:** on the iPhone and iPad an app that runs but doesn't answer says *Navidrome not answering*, not *stopped*, as on the Mac.
 - **The background job's card holds still:** while an update runs with its sheet hidden, the card in the sidebar keeps one size and look, hovered or not, and once done; its tooltip is gone.
 - **Steady from screen to screen:** on the Mac, Settings no longer draws the sidebar's Home, Library and Finances and the page higher than the other screens do; Home › Backups' *Last backup* stays on one line.

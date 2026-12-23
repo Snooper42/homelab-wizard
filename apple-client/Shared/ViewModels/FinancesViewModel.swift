@@ -567,12 +567,14 @@ final class FinancesViewModel {
     /// budgets adds one. Away from home it waits, as other changes do.
     func addBudget(category: String, amount: Double, perPaycheck: Bool, rollover: Bool) async -> Bool {
         guard canEditPlan, !isSaving, let raw = rawPlan else { return false }
-        guard let edited = FinancePlanEdit.addingBudget(category: category, amount: amount, perPaycheck: perPaycheck, rollover: rollover, in: raw) else {
+        // Rolling over adds up from now, never from a time before there was a budget.
+        let since = rollover ? plan?.todayText : nil
+        guard let edited = FinancePlanEdit.addingBudget(category: category, amount: amount, perPaycheck: perPaycheck, rollover: rollover, since: since, in: raw) else {
             saveError = category.trimmingCharacters(in: .whitespaces).isEmpty ? "Pick its category."
                 : FinancePlanEdit.roundedToCents(amount) > 0 ? "\(category) has a budget already." : "A budget is an amount more than nothing."
             return false
         }
-        return await make(.addBudget(category: category, amount: FinancePlanEdit.roundedToCents(amount), perPaycheck: perPaycheck, rollover: rollover),
+        return await make(.addBudget(category: category, amount: FinancePlanEdit.roundedToCents(amount), perPaycheck: perPaycheck, rollover: rollover, since: since),
                           edited: edited, reason: "Add a \(category) budget.")
     }
 

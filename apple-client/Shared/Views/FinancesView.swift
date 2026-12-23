@@ -1693,6 +1693,23 @@ private struct AddBudgetView: View {
                 } footer: {
                     Text("A budget for a group counts its own categories too (Food counts Groceries and Eating out).")
                 }
+                if let ideas = finances.plan?.openIdeas, !ideas.isEmpty, category.isEmpty {
+                    Section("From what was spent") {
+                        ForEach(ideas) { idea in
+                            Button {
+                                category = idea.category
+                                text = String(format: "%.0f", idea.amount)
+                                perPaycheck = false
+                            } label: {
+                                LabeledContent {
+                                    Text(verbatim: "\(amountText(idea.amount, finances.plan?.plan.currency ?? "USD", finances)) a month").monospacedDigit()
+                                } label: {
+                                    Text(verbatim: idea.category).foregroundStyle(Theme.ink)
+                                }
+                            }
+                        }
+                    }
+                }
                 Section("Amount") {
                     TextField("Amount", text: $text)
                         #if os(iOS)

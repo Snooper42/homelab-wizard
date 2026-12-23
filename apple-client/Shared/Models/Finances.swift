@@ -123,6 +123,8 @@ struct FinancesPlanView: Decodable, Sendable, Equatable {
     let budgets: [FinanceBudget]
     /// This month's spending no budget covers, with budgets set.
     let unbudgeted: FinanceBudgetRest?
+    /// Budgets from what was spent: each spending group's typical month, for those without one yet.
+    let budgetIdeas: [FinanceBudgetIdea]
     let goals: [FinanceGoal]
     let loans: [FinancePayoff]
     /// The plan's categories, or the defaults while it has none.
@@ -152,7 +154,7 @@ struct FinancesPlanView: Decodable, Sendable, Equatable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case today, checking, start, periods, plan, readOnly, budgets, unbudgeted, goals, loans, categories, since, checkingNow, afterPay, worthEstimated, dues, days, before
+        case today, checking, start, periods, plan, readOnly, budgets, unbudgeted, budgetIdeas, goals, loans, categories, since, checkingNow, afterPay, worthEstimated, dues, days, before
     }
 
     init(from decoder: Decoder) throws {
@@ -167,6 +169,7 @@ struct FinancesPlanView: Decodable, Sendable, Equatable {
         // These are extras: one that doesn't read costs only itself.
         budgets = ((try? c.decodeIfPresent([FinanceBudget].self, forKey: .budgets)) ?? nil) ?? []
         unbudgeted = (try? c.decodeIfPresent(FinanceBudgetRest.self, forKey: .unbudgeted)) ?? nil
+        budgetIdeas = ((try? c.decodeIfPresent([FinanceBudgetIdea].self, forKey: .budgetIdeas)) ?? nil) ?? []
         goals = ((try? c.decodeIfPresent([FinanceGoal].self, forKey: .goals)) ?? nil) ?? []
         loans = ((try? c.decodeIfPresent([FinancePayoff].self, forKey: .loans)) ?? nil) ?? []
         categories = ((try? c.decodeIfPresent([FinanceCategory].self, forKey: .categories)) ?? nil) ?? []
@@ -178,6 +181,13 @@ struct FinancesPlanView: Decodable, Sendable, Equatable {
         let days = ((try? c.decodeIfPresent([DayBalance].self, forKey: .days)) ?? nil) ?? []
         dayBalances = Dictionary(days.map { ($0.date, $0.balance) }, uniquingKeysWith: { first, _ in first })
         before = ((try? c.decodeIfPresent([FinancePayday].self, forKey: .before)) ?? nil) ?? []
+    }
+
+    /// The ideas for a group with no budget of its own, nor for any category in it.
+    var openIdeas: [FinanceBudgetIdea] {
+        let parents = Dictionary(categories.map { ($0.name.lowercased(), ($0.parent ?? "").lowercased()) }, uniquingKeysWith: { a, _ in a })
+        let taken = Set(budgets.flatMap { [$0.category.lowercased(), parents[$0.category.lowercased()] ?? ""] })
+        return budgetIdeas.filter { !taken.contains($0.category.lowercased()) }
     }
 
     /// The keys waiting now: what `Plan.waiting` should hold, as the computer reads it.
@@ -847,6 +857,13 @@ struct FinanceTransaction: Decodable, Sendable, Equatable, Identifiable {
 }
 
 // MARK: - Budgets, goals and loans (parts of `finance.View`)
+
+/// A budget made from what was spent (`finance.budgetIdeas`): its group's average a month lately, rounded up to ten.
+struct FinanceBudgetIdea: Decodable, Sendable, Equatable, Identifiable {
+    let category: String
+    let amount: Double
+    var id: String { category }
+}
 
 /// This month's spending no budget covers (`finance.BudgetRest`): Budgets' Everything else.
 struct FinanceBudgetRest: Decodable, Sendable, Equatable {
