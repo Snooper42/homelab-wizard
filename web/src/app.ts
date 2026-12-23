@@ -30,7 +30,7 @@ import { mountSideEdit } from './parts/SideEdit';
 import { mountCalcButton, toggleCalculator } from './parts/Calculator';
 import { sideChanged } from './parts/sideOrder';
 import { closeSheets } from './parts/Sheet';
-import { Swipe } from './swipe';
+import { browserBack, browserForward, numberSteps, stepTaken, wireSteps, wireSwipe } from './webSteps';
 
 let placed = false; // a screen was shown: the one the page starts on has no place of its own to keep yet
 export function show(name) {
@@ -104,9 +104,13 @@ export function navigate(name) {
 
 const screens = ['choose', 'status', 'backups', 'setup', 'settings', 'finances', 'tidy', 'welcome'];
 const knownScreen = (s: string) => s === 'app' || screens.includes(s);
-const trail = (() => { try { return new Trail(JSON.parse(localStorage.getItem('homelab.history') || '{}'), knownScreen); } catch { return new Trail({}, knownScreen); } })();
+// The web page's list goes with its tab, as the browser's own entries do: of two tabs, neither walks the other's.
+const keptHistory = () => (onPhone() && sessionStorage.getItem('homelab.history')) || localStorage.getItem('homelab.history') || '{}';
+const trail = (() => { try { return new Trail(JSON.parse(keptHistory()), knownScreen); } catch { return new Trail({}, knownScreen); } })();
 nav.trail = trail;
-function keepHistory() { try { localStorage.setItem('homelab.history', JSON.stringify(trail)); } catch { /* this device keeps none */ } }
+function keepHistory() {
+  try { const kept = JSON.stringify(trail); if (onPhone()) sessionStorage.setItem('homelab.history', kept); localStorage.setItem('homelab.history', kept); } catch { /* this device keeps none */ }
+}
 let moving = false;
 onTabChange(() => remember());
 function remember() {
@@ -116,20 +120,13 @@ function remember() {
   if (moving) { settle(trail, next); keepHistory(); return; }
   const moved = trail.move(next);
   if (moved) keepHistory();
-  if (moved && onPhone()) history.pushState({ homelab: (newest = ++entry) }, '');
+  if (moved) stepTaken();
 }
 // The web page (the phone companion in a browser): the browser's Back and Forward, and Safari's edge swipe, walk the
 // same list (the owner, Nov 26: "why don't my back and forth buttons work on the web page?"). Each step the page takes
 // is a browser entry numbered from where it opened; going to one moves the page that many steps.
-let entry = 0, newest = 0;
-addEventListener('popstate', (e) => {
-  const n = e.state?.homelab;
-  if (typeof n !== 'number') return;
-  const steps = n - entry;
-  entry = n;
-  for (let i = 0; i < -steps && stepBack(); i++);
-  for (let i = 0; i < steps && stepForward(); i++);
-});
+numberSteps(); // before the page's first step (remember, below)
+wireSteps(stepBack, stepForward);
 function visit(p: Place) {
   moving = true;
   try {
@@ -153,8 +150,7 @@ export function goTo(p: Place) {
 /** Back to the screen before (false when there is none). On the web page, through the browser while it has the step. */
 export function goBack(): boolean {
   closeSheets();
-  if (onPhone() && entry > 0 && trail.back.length) { history.back(); return true; }
-  return stepBack();
+  return (trail.back.length > 0 && browserBack()) || stepBack();
 }
 function stepBack(): boolean {
   const p = trail.stepBack();
@@ -167,8 +163,7 @@ function stepBack(): boolean {
 /** Forward to the screen Back left (false when there is none). On the web page, through the browser while it has it. */
 export function goForward(): boolean {
   closeSheets();
-  if (onPhone() && entry < newest && trail.ahead.length) { history.forward(); return true; }
-  return stepForward();
+  return (trail.ahead.length > 0 && browserForward()) || stepForward();
 }
 function stepForward(): boolean {
   const p = trail.stepForward();
@@ -205,24 +200,7 @@ function swipeHint(way: 'back' | 'forward') {
   render(vnode('div', { key: Date.now(), class: 'swipehint ' + way }, way === 'back' ? '‹' : '›'), box);
   hintGone = window.setTimeout(() => render(null, box), 500);
 }
-const swipe = new Swipe();
-function scrollsSideways(t: EventTarget | null, dx: number): boolean {
-  for (let el = t instanceof Element ? t : null; el && el !== document.body; el = el.parentElement) {
-    if (!/(auto|scroll)/.test(getComputedStyle(el).overflowX) || el.scrollWidth <= el.clientWidth + 1) continue;
-    if (dx < 0 ? el.scrollLeft > 0 : el.scrollLeft + el.clientWidth < el.scrollWidth - 1) return true;
-  }
-  return false;
-}
-// A two-finger swipe on a trackpad (swipe.ts); pinch-zoom (ctrlKey) is not one.
-addEventListener('wheel', (e) => {
-  if (onPhone() || e.ctrlKey) return;
-  // When the fingers moved, not when a busy page got to it: a page slow to draw where Back went read the rest of the
-  // same stroke as a second swipe, and went back twice.
-  const now = e.timeStamp;
-  if (e.deltaX && Math.abs(e.deltaX) > Math.abs(e.deltaY) && scrollsSideways(e.target, e.deltaX)) { swipe.taken(e.deltaX, e.deltaY, now); return; }
-  const way = swipe.feed(e.deltaX, e.deltaY, now, (e as WheelEvent & { webkitDirectionInvertedFromDevice?: boolean }).webkitDirectionInvertedFromDevice);
-  if (way === 'back') goBack(); else if (way === 'forward') goForward();
-}, { passive: true });
+wireSwipe(goBack, goForward);
 // The mouse's own back and forward buttons.
 addEventListener('mouseup', (e) => { if (e.button === 3 && goBack()) e.preventDefault(); if (e.button === 4 && goForward()) e.preventDefault(); });
 // Cmd (Ctrl elsewhere) with a number picks a screen: the first five as they
@@ -351,7 +329,7 @@ window.addEventListener('load', async () => {
   window.runtime.EventsOn('cli:step', cliProgress);
   window.runtime.EventsOn('job:app', jobApp);
   window.runtime.EventsOn('refresh', reloadScreen);
-  if (onPhone()) history.replaceState({ homelab: 0 }, ''); // the entry the page opened on (Back and Forward above)
+  numberSteps();
   await loadAppearance(); // before the first paint of the screens
   // Asked beside the machine, so the last Status is drawn without waiting for Docker.
   // An older agent or phone companion has none (drawRemembered draws nothing).

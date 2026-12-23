@@ -444,7 +444,7 @@ The Mac's title bar is hidden behind the sidebar (`app/main.go`), so a double-cl
 
 **Verify on the Mac (MERGED; the steps come once a release has it):** double-click beside the red, yellow and green buttons: the window fills the screen; again, and it goes back to its size. The same over the page's top. Dragging there still moves the window.
 
-**And on the iPad:** open the homelab's page and scroll the sidebar: Home, Library and Finances stay at its top and Settings at its foot. Pinch in on an app's logo: it stays sharp.
+**And on the iPad:** open the homelab's page and scroll the sidebar: Home, Library and Finances stay at its top and Settings at its foot. Pinch in on an app's logo: it stays sharp. Pull the page down from its top: it stays where it is, and no scroll bar shows beside the sidebar. With a Magic Keyboard, swipe two fingers right: back one page; left: forward one page, one step a swipe. Tests send the swipe Chromium's way; only an iPad shows whether Safari answers it as well. The browser's tab shows the shield; one that still shows a letter kept it from before: close that tab and open the page again.
 
 ## ISSUE-0109: Calibre-Web Automated in Calibre-Web's place, not yet run on a real Mac
 

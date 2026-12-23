@@ -107,6 +107,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/events", s.events)
 	mux.HandleFunc("/manifest.webmanifest", manifest)
 	mux.HandleFunc("GET /finances.ics", s.calendar)
+	mux.HandleFunc("GET /favicon.ico", s.favicon)
 	mux.HandleFunc("/", s.files)
 	return s.guard(mux)
 }
@@ -613,6 +614,13 @@ func (s *Server) passOpen(r *http.Request, o *engine.Open) bool {
 	})
 }
 
+// favicon answers where a browser looks for a tab's icon by itself, before it
+// has read the page (Safari drew a letter, the owner, Dec 23): the same logo.
+func (s *Server) favicon(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-cache")
+	http.ServeFileFS(w, r, s.Files, "favicon.png")
+}
+
 // files serves the frontend. index.html gets the companion's script (in
 // place of the desktop app's bridge) and what makes it installable.
 func (s *Server) files(w http.ResponseWriter, r *http.Request) {
@@ -644,6 +652,7 @@ func Page(index []byte) []byte {
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="` + splashLight + `" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="` + splashDark + `" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/png" sizes="96x96" href="favicon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 </head>`
 	out := bytes.Replace(index, []byte("</head>"), []byte(head), 1)

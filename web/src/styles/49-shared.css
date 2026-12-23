@@ -117,8 +117,12 @@ main { scroll-padding-top:calc(var(--main-top, 26px) + var(--below-bar) + 12px);
  * No room above the name for a Mac window's buttons, which a browser has none of. */
 @container window (min-width: 701px) {
   html.companion nav[aria-label="Screens"] { position:relative; overflow:clip; padding-top:20px; grid-template-rows:auto auto minmax(0, 1fr) auto auto auto; }
-  html.companion nav[aria-label="Screens"] > .navbody { display:block; align-self:stretch; min-height:0; overflow:hidden auto; overscroll-behavior:contain; scrollbar-width:none; }
+  html.companion nav[aria-label="Screens"] > .navbody { display:block; align-self:stretch; min-height:0; overflow:hidden auto; overscroll-behavior:none; scrollbar-width:none; }
+  html.companion nav[aria-label="Screens"] > .navbody::-webkit-scrollbar { display:none; }
   html.companion body { overflow:clip; }
+  /* Its top and its end are where it stops, as in the Mac app: an iPad pulled the whole page down off its bar (the owner,
+   * Dec 23). Pinched larger, it moves sideways too. */
+  html.companion main { overscroll-behavior:none; touch-action:manipulation; }
 }
 /* The shell's bar with nothing in it was a flat strip that cut the cards as they scrolled: it goes, and they scroll to the
  * window's edge. It still drags the Mac's window; with the sidebar on the right it stays, under the Mac's own buttons. */
