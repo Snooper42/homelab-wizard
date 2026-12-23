@@ -151,6 +151,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0231 | Finances: pages slid when a kind was picked, and cards left empty space between them | Low | MERGED |
 | ISSUE-0232 | A transaction added away from home was lost | Low | MERGED |
 | ISSUE-0233 | Finances: arranging the Dashboard was fiddly | Low | MERGED |
+| ISSUE-0234 | In a browser, pop-ups ran past the window and Esc did nothing on an iPad | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -445,6 +446,18 @@ To check, on the Mac and then the iPad:
 5. **Undo** twice, then **Done**.
 
 Receipt: `ISSUE-0233: Mac drag and resize: yes/no, iPad drag and resize: yes/no, iPad swipe scrolls: yes/no`
+
+## ISSUE-0234: In a browser, pop-ups ran past the window and Esc did nothing on an iPad
+
+In a browser every pop-up was as wide as the window, whatever the window, and took no account of the text size: with larger text both its sides were cut off, on an iPad most of all. The size meant for phones is now for phones alone; a browser and an iPad have the app's, in the middle. Safari on an iPad calls a hardware keyboard's Escape by another name while a field has the focus, so it closed nothing; that name, and ⌘. on a keyboard without the key, now count as Escape in every menu and pop-up. A tap on the dimmed page closes one on an iPad too, and Finances' have a **✕**. What was typed is asked about before it is dropped, as with Cancel.
+
+To check, on the iPad with its keyboard, in Safari:
+
+1. Finances › Transactions, then a transaction. The pop-up is in the middle, with space on every side.
+2. Press **Esc**. It closes. Open it again and press **✕**, then again and tap outside it.
+3. Type a letter in it, then **Esc**: it asks first, and a second **Esc** closes it.
+
+Receipt: `ISSUE-0234: whole and centred: yes/no, Esc: yes/no, ✕: yes/no, tap outside: yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 
