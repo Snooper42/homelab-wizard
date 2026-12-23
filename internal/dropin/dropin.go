@@ -35,13 +35,14 @@ func exts(s string) map[string]bool {
 }
 
 var (
-	// What Paperless reads by itself, without its two helpers for Office files.
-	documentExt = exts("pdf txt csv eml tif tiff")
-	photoExt    = exts("jpg jpeg heic heif png webp gif avif jxl dng cr2 cr3 nef nrw arw raf orf rw2 pef srw insp")
+	// What Paperless reads by itself: Office files and saved emails want two
+	// more apps beside it. A kind it doesn't read would lie in its folder.
+	documentExt = exts("pdf txt csv tif tiff")
+	photoExt    = exts("jpg jpeg heic heif png webp gif bmp avif jxl dng cr2 cr3 nef nrw arw raf orf rw2 pef srw insp")
 	clipExt     = exts("mov mp4 m4v 3gp mts m2ts insv")
 	mediaExt    = exts("mp3 flac m4a aac ogg opus wav alac aiff wma m4b mkv mp4 m4v avi mov wmv webm ts epub mobi azw3 azw cbz cbr pdf")
 	// A picture Paperless reads too: a receipt or a letter photographed.
-	paperPhoto = exts("jpg jpeg png webp gif heic heif")
+	paperPhoto = exts("jpg jpeg png webp gif bmp heic")
 	// The names phones and cameras give a clip; any other video is a film or an episode.
 	clipName = regexp.MustCompile(`(?i)^(img|vid|pxl|mvi|dsc[nf]?|gopr|gh\d\d|dji|mov)[-_ ]?\d|^\d{8}[-_]\d{6}|^(whatsapp video|screen recording)`)
 )

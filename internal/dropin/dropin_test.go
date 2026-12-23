@@ -38,7 +38,9 @@ func TestWhereAFileGoes(t *testing.T) {
 		"Severance S01E02.mkv":  {Library},
 		"01 Dreams.flac":        {Library},
 		"Dune.epub":             {Library},
-		"notes.docx":            nil, // Paperless reads it only with two more apps
+		"notes.docx":            nil,      // Paperless reads it only with two more apps
+		"Re Invoice.eml":        nil,      // and so with an email
+		"IMG_2043.heif":         {Immich}, // which Paperless passes over
 		"setup.exe":             nil,
 		".hidden.pdf":           nil,
 		"Movie night plans.txt": {Paperless},
