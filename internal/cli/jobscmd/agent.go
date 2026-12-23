@@ -26,6 +26,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
 	"github.com/Snooper42/homelab-wizard/internal/procattr"
 	"github.com/Snooper42/homelab-wizard/internal/updates"
+	"github.com/Snooper42/homelab-wizard/internal/wiring"
 )
 
 // sleptAfter is how late a minute's tick may come before the machine is
@@ -381,9 +382,15 @@ func (a *agentRun) checkLinks(now time.Time) {
 const fileEvery = 5 * time.Minute
 
 // fileLinks runs homelab links file every fileEvery; with no Decypharr in
-// the homelab it does nothing.
+// the homelab it does nothing. With the best versions on (homelab links
+// best --on) it runs that every minute instead, which files too: the two
+// keep one record, so they never run at once.
 func (a *agentRun) fileLinks(now time.Time) {
-	if now.Sub(a.lastFile) < fileEvery || !a.filingLinks.CompareAndSwap(false, true) {
+	job, every := []string{"links", "file"}, fileEvery
+	if wiring.LoadBest(wiring.BestPath(a.h.Root)).On {
+		job, every = []string{"links", "best"}, 0
+	}
+	if now.Sub(a.lastFile) < every || !a.filingLinks.CompareAndSwap(false, true) {
 		return
 	}
 	a.lastFile = now
@@ -391,7 +398,7 @@ func (a *agentRun) fileLinks(now time.Time) {
 	go func() {
 		defer a.wg.Done()
 		defer a.filingLinks.Store(false)
-		_ = a.run("links-file", "links", "file")
+		_ = a.run("links-file", job...)
 	}()
 }
 

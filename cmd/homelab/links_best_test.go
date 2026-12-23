@@ -1,0 +1,121 @@
+package main
+
+import (
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
+	"github.com/Snooper42/homelab-wizard/internal/cli/linkscmd"
+	"github.com/Snooper42/homelab-wizard/internal/docker"
+	"github.com/Snooper42/homelab-wizard/internal/wiring"
+)
+
+// homelab links best, from off to a requested film filed and Jellyfin told.
+func TestLinksBest(t *testing.T) {
+	const hash = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+	var sent, told []string
+	serve := func(h http.HandlerFunc) string {
+		srv := httptest.NewServer(h)
+		t.Cleanup(srv.Close)
+		u, _ := url.Parse(srv.URL)
+		return u.Port()
+	}
+	radarr := serve(func(w http.ResponseWriter, r *http.Request) {
+		switch p := strings.TrimPrefix(r.URL.Path, "/api/v3/"); {
+		case p == "movie":
+			w.Write([]byte(`[{"id":7,"monitored":true,"isAvailable":true}]`))
+		case p == "movie/7":
+			w.Write([]byte(`{"id":7,"runtime":100,"path":"/movies/Film (2002)"}`))
+		case p == "downloadclient":
+			w.Write([]byte(`[{"id":5,"enable":true,"implementation":"QBittorrent","fields":[{"name":"host","value":"decypharr"}]}]`))
+		case p == "release" && r.Method == http.MethodGet:
+			w.Write([]byte(`[{"guid":"g","indexerId":2,"protocol":"torrent","title":"Film","infoHash":"` + hash + `","mappedMovieId":7,"quality":{"quality":{"name":"Remux-2160p","resolution":2160}}}]`))
+		case p == "release":
+			b, _ := io.ReadAll(r.Body)
+			sent = append(sent, string(b))
+			w.Write([]byte(`{}`))
+		case p == "history":
+			if len(sent) > 0 {
+				w.Write([]byte(`{"records":[{"eventType":"downloadFolderImported"}]}`))
+				return
+			}
+			w.Write([]byte(`{}`))
+		default:
+			w.Write([]byte(`{}`))
+		}
+	})
+	dx := serve(func(w http.ResponseWriter, _ *http.Request) {
+		if len(sent) == 0 {
+			w.Write([]byte(`{"total":0,"torrents":[]}`))
+			return
+		}
+		w.Write([]byte(`{"total":1,"torrents":[{"info_hash":"` + hash + `","category":"radarr","is_complete":true,"content_path":"/downloads/radarr/Film"}]}`))
+	})
+	jellyfin := serve(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		told = append(told, r.URL.Path+" "+string(b))
+		if r.Header.Get("Authorization") != `MediaBrowser Token="jkey"` {
+			t.Errorf("signed in with %q", r.Header.Get("Authorization"))
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
+	torbox := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Write([]byte(`{"success":true,"data":{"` + hash + `":{}}}`))
+	}))
+	defer torbox.Close()
+	api, wait, poll := linkscmd.TorBoxAPI, linkscmd.FileWait, linkscmd.FilePoll
+	linkscmd.TorBoxAPI, linkscmd.FileWait, linkscmd.FilePoll = torbox.URL, 5*time.Second, 10*time.Millisecond
+	t.Cleanup(func() { linkscmd.TorBoxAPI, linkscmd.FileWait, linkscmd.FilePoll = api, wait, poll })
+
+	movies := t.TempDir()
+	clitest.FakeDocker(t, []docker.FakeContainer{
+		{Name: "homelab_media_automation-decypharr-1", Image: "cy01/blackhole:latest", Running: true, Project: "homelab_media_automation", Service: "decypharr"},
+		{Name: "homelab_media_automation-radarr-1", Image: "lscr.io/linuxserver/radarr:latest", Running: true, Project: "homelab_media_automation", Service: "radarr",
+			Mounts: []docker.Mount{{Type: "bind", Source: movies, Target: "/movies"}}},
+	})
+	root, _ := clitest.RepoCopy(t, "DECYPHARR_PORT="+dx, "RADARR_PORT="+radarr, "JELLYFIN_PORT="+jellyfin, "DECYPHARR_API_TOKEN=dtok", "JELLYFIN_API_KEY=jkey", "TORBOX_API_KEY=tkey")
+	conf := filepath.Join(root, "data", "appdata", "radarr")
+	os.MkdirAll(conf, 0o755)
+	os.WriteFile(filepath.Join(conf, "config.xml"), []byte("<Config><ApiKey>rakey</ApiKey></Config>"), 0o600)
+
+	if out, code := homelabCmd(t, root, "", "links", "best"); code != 0 || !strings.Contains(out, "off") || len(sent) != 0 {
+		t.Fatalf("it doesn't start off (exit %d): %s", code, out)
+	}
+	if out, code := homelabCmd(t, root, "", "links", "best", "--on", "--off"); code == 0 {
+		t.Fatalf("took both: %s", out)
+	}
+	if out, code := homelabCmd(t, root, "", "links", "best", "--on"); code != 0 || !wiring.LoadBest(wiring.BestPath(root)).On || len(sent) != 0 {
+		t.Fatalf("on (exit %d): %s", code, out)
+	}
+	out, code := homelabCmd(t, root, "", "--json", "links", "best")
+	if code != 0 || len(sent) != 1 || !strings.Contains(sent[0], `"downloadClientId":5`) {
+		t.Fatalf("sent %q (exit %d): %s", sent, code, out)
+	}
+	var line struct {
+		Data linkscmd.BestData `json:"data"`
+	}
+	if err := json.Unmarshal([]byte(out), &line); err != nil || line.Data != (linkscmd.BestData{On: true, Wanted: 1, Looked: 1, Sent: 1}) {
+		t.Errorf("said %s (%v)", out, err)
+	}
+	wantPath, _ := json.Marshal(filepath.ToSlash(movies) + "/Film (2002)")
+	if len(told) != 1 || !strings.HasPrefix(told[0], "/Library/Media/Updated ") || !strings.Contains(told[0], string(wantPath)) {
+		t.Errorf("Jellyfin was told %q", told)
+	}
+	if _, ok := wiring.LoadFiled(wiring.FiledPath(root)).Done[strings.ToUpper(hash)]; !ok {
+		t.Error("the round ended before it was filed")
+	}
+	if strings.Contains(out, "key") {
+		t.Errorf("a key was shown: %s", out)
+	}
+	if out, code := homelabCmd(t, root, "", "links", "best", "--off"); code != 0 || wiring.LoadBest(wiring.BestPath(root)).On {
+		t.Fatalf("off (exit %d): %s", code, out)
+	}
+}

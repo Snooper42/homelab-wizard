@@ -1,0 +1,193 @@
+package linkscmd
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"path"
+	"strings"
+	"time"
+
+	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/detect"
+	"github.com/Snooper42/homelab-wizard/internal/links"
+	"github.com/Snooper42/homelab-wizard/internal/wiring"
+)
+
+// BestData is homelab links best --json's data (a versioned contract: add
+// fields only).
+type BestData struct {
+	On     bool `json:"on"`
+	Wanted int  `json:"wanted"`
+	Looked int  `json:"looked"`
+	Sent   int  `json:"sent"`
+	Later  int  `json:"later"`
+}
+
+// How long a round stays to file what it sent, and between two looks; a
+// test shortens them.
+var (
+	FileWait = 150 * time.Second
+	FilePoll = 10 * time.Second
+)
+
+// best is homelab links best: file what's finished, then look for the best
+// version of what's requested and missing (wiring.BestLinks), and stay a
+// little to file it and tell Jellyfin. The agent runs it every minute once
+// it's on; it starts off.
+func (h *Cmd) best(ctx context.Context, args []string) error {
+	fs := cli.NewFlags("links best")
+	on, off := fs.Bool("on", false, ""), fs.Bool("off", false, "")
+	if _, err := cli.ParseFlags(fs, args); err != nil {
+		return err
+	}
+	if *on && *off {
+		return errors.New("--on or --off, not both")
+	}
+	bestPath := wiring.BestPath(h.Root)
+	b := wiring.LoadBest(bestPath)
+	if !*on && !*off && !b.On {
+		if h.UI.JSON {
+			cli.Emit(h.UI, "links-best", BestData{})
+		} else {
+			h.UI.Println("Best versions: off. Turn on with homelab links best --on.")
+		}
+		return nil
+	}
+	env := h.EnvMap()
+	if *on && env["TORBOX_API_KEY"] == "" {
+		return errors.New("no TorBox key in Sign-in details")
+	}
+	w, err := h.wirer(ctx)
+	if err != nil {
+		return err
+	}
+	if _, ok := w.Apps["decypharr"]; !ok && *on {
+		return errors.New("Decypharr isn't running in the homelab")
+	}
+	w.HTTP = &http.Client{Timeout: 5 * time.Minute} // a search asks every site
+	w.Links = h.folder
+	if *on || *off {
+		b.On = *on // kept first, so a round running now stops steering Seerr
+		if err := errors.Join(wiring.SaveBest(bestPath, b), w.SeerrWaits(ctx, *on)); err != nil {
+			return err
+		}
+		if h.UI.JSON {
+			cli.Emit(h.UI, "links-best", BestData{On: b.On})
+		} else {
+			h.UI.OK("Best versions: %s", map[bool]string{true: "on", false: "off"}[b.On])
+		}
+		return nil
+	}
+	if err := w.SeerrWaits(ctx, true); err != nil {
+		h.UI.Warn("Seerr: %v", err) // the rest doesn't need it
+	}
+	filedPath := wiring.FiledPath(h.Root)
+	f := wiring.LoadFiled(filedPath)
+	file := func() error {
+		_, err := w.FileLinks(ctx, &f, time.Now())
+		return errors.Join(err, wiring.SaveFiled(filedPath, f))
+	}
+	if err := file(); err != nil {
+		return err
+	}
+	c := links.Checker{TorBox: TorBoxAPI, TorBoxKey: env["TORBOX_API_KEY"]}
+	top := 2160
+	if wiring.QualityFor(env).Key == "hd" {
+		top = 1080
+	}
+	r, err := w.BestLinks(ctx, &b, c.Cached, top, time.Now())
+	if now := wiring.LoadBest(bestPath); !now.On {
+		b.On = false // turned off meanwhile
+	}
+	if err := errors.Join(err, wiring.SaveBest(bestPath, b)); err != nil && len(r.Sent) == 0 {
+		return err
+	} else if err != nil {
+		h.UI.Warn("%v", err) // what was sent before it is still filed
+	}
+	for end := time.Now().Add(FileWait); len(r.Sent) > 0 && !f.Followed(r.Sent) && time.Now().Before(end); {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(FilePoll):
+		}
+		if err := file(); err != nil {
+			return err
+		}
+	}
+	if len(r.Sent) > 0 {
+		if err := h.tellJellyfin(ctx, w, r.Sent); err != nil {
+			h.UI.Warn("%v", err)
+		}
+	}
+	switch {
+	case h.UI.JSON:
+		cli.Emit(h.UI, "links-best", BestData{On: b.On, Wanted: r.Wanted, Looked: r.Looked, Sent: len(r.Sent), Later: r.Later})
+	case r.Looked > 0:
+		h.UI.Info("Best versions: %d missing, %d looked for, %d sent.", r.Wanted, r.Looked, len(r.Sent))
+	}
+	return nil
+}
+
+// tellJellyfin names the folders that changed, so what was requested shows
+// (in Infuse too) without a scan of everything. No key, nothing to tell.
+func (h *Cmd) tellJellyfin(ctx context.Context, w *wiring.Wirer, sent []wiring.SentLink) error {
+	env := h.EnvMap()
+	key := strings.TrimSpace(env["JELLYFIN_API_KEY"])
+	if key == "" {
+		return nil
+	}
+	client, err := h.Docker(ctx)
+	if err != nil {
+		return err
+	}
+	containers, err := client.Containers(ctx)
+	if err != nil {
+		return err
+	}
+	report := detect.Analyze(h.Catalog, containers)
+	type update struct{ Path, UpdateType string }
+	var updates []update
+	told := map[string]bool{}
+	for _, l := range sent {
+		folder, err := w.LibraryPath(ctx, l)
+		if err != nil {
+			return err
+		}
+		_, m := report.State(l.App)
+		if m == nil || folder == "" || told[folder] {
+			continue
+		}
+		told[folder] = true
+		for _, mt := range m.Container.Mounts {
+			if rest, ok := strings.CutPrefix(folder, mt.Target+"/"); ok && mt.Target == libraryFolder[l.App] {
+				updates = append(updates, update{path.Join(mt.Source, rest), "Created"}) // Jellyfin runs on this computer
+			}
+		}
+	}
+	if len(updates) == 0 {
+		return nil
+	}
+	port := env["JELLYFIN_PORT"]
+	if port == "" {
+		port = "8096"
+	}
+	body, _ := json.Marshal(map[string]any{"Updates": updates})
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "http://localhost:"+port+"/Library/Media/Updated", bytes.NewReader(body))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Authorization", `MediaBrowser Token="`+key+`"`)
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := (&http.Client{Timeout: time.Minute}).Do(req)
+	if err != nil {
+		return errors.New("Jellyfin isn't answering: it shows what's new after its next scan")
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode/100 != 2 {
+		return errors.New("Jellyfin answered " + resp.Status + ": it shows what's new after its next scan")
+	}
+	return nil
+}

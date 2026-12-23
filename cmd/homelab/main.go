@@ -145,6 +145,7 @@ Links (Decypharr, films and shows from TorBox):
   homelab links check [--apply] [--max N]
                                        ask TorBox which it still has; fetch up to N (5) dropped ones again
   homelab links file                   have Sonarr and Radarr file Decypharr's finished grabs (every 5 minutes)
+  homelab links best [--on | --off]    the best version TorBox has ready for what's requested (every minute, once on)
 
 Finances:
   homelab finances bank [--apply]      what your bank has that Finances doesn't; --apply brings it in

@@ -474,7 +474,7 @@ func (w *Wirer) call(ctx context.Context, id, key, method, path string, body, ou
 		return err
 	}
 	defer resp.Body.Close()
-	data, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	data, _ := io.ReadAll(io.LimitReader(resp.Body, 64<<20))
 	if resp.StatusCode/100 != 2 {
 		return &statusError{refusal(w.name(id), resp.Status, data), resp.StatusCode}
 	}
