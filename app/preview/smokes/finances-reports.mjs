@@ -600,12 +600,16 @@ export const financesReportsSmokes = [
     await page.click('#finSheet .budgetlist li:nth-child(2) .fx-catrow');
     await page.click('#finSheet button[aria-label="Remove budget 2"]');
     await page.click('#finSheet button:text-is("Add a budget")');
-    await page.selectOption('#finSheet select[aria-label="Budget 3 category"]', 'Food');
+    await page.click('#finSheet .budgetlist li:nth-child(3) .fx-cattagbtn');
+    await page.click('.fx-catmenu .fx-catopt:text-is("Food")');
     await page.fill('#finSheet input[aria-label="Budget 3 amount"]', '50');
     await page.click('#finSheet button:text-is("Save")');
     await page.waitForSelector('#finSheet .formerr:has-text("Food has two budgets")', { timeout: 5000 });
-    await page.selectOption('#finSheet select[aria-label="Budget 3 category"]', 'Utilities');
-    await page.selectOption('#finSheet select[aria-label="Budget 3 per"]', 'paycheck');
+    await page.click('#finSheet .budgetlist li:nth-child(3) .fx-cattagbtn');
+    await page.click('.fx-catmenu .fx-catopt:text-is("Utilities")');
+    // No list of the browser's own anywhere in it.
+    if (await page.locator('#finSheet .budgetlist select').count()) throw new Error('a budget opens the browser\'s own list');
+    await page.click('#finSheet .budgetlist li:nth-child(3) button:text-is("Paycheck")');
     await page.click('#finSheet .budgetlist li:nth-child(3) .fcheckbox input');
     await page.click('#finSheet button:text-is("Save")');
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });

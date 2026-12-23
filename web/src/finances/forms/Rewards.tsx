@@ -1,3 +1,4 @@
+import { CategoryPick } from '../CategoryPick';
 import { type EditProps, money2 } from './shared';
 
 /** A card's rewards as they are typed: a category ("" for everything else) and its percent. */
@@ -15,11 +16,7 @@ export function Rewards({ rows, set, categories }: { rows: RewardRow[]; set: (ro
       <h3 class="formsub">Rewards</h3>
       {rows.map((r, i) => (
         <div class="dedrow fx-reward" key={i}>
-          <select aria-label={`Reward ${i + 1}, on`} value={r.category} onChange={(e) => put(i, { category: e.currentTarget.value })}>
-            <option value="">Everything else</option>
-            {r.category && !spend.some((c) => c.name === r.category) && <option value={r.category}>{r.category}</option>}
-            {spend.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
-          </select>
+          <CategoryPick category={r.category} options={[...new Set([...spend.map((c) => c.name), r.category].filter(Boolean))]} categories={categories} label={`Reward ${i + 1}, on`} none="Everything else" pick={(k) => put(i, { category: k })} />
           <span class="moneyfield"><input aria-label={`Reward ${i + 1}, percent back`} inputmode="decimal" value={r.percent} placeholder="3" onInput={(e) => put(i, { percent: e.currentTarget.value })} /><span aria-hidden="true">%</span></span>
           <button type="button" class="small" aria-label={`Remove reward ${i + 1}`} onClick={() => set(rows.filter((_, j) => j !== i))}>Remove</button>
         </div>

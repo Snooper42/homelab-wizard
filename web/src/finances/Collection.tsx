@@ -149,6 +149,24 @@ export function CollectionPage({ v, open, edit, read, update }: CollectionProps)
   );
 }
 
+/** The cards an account holds, on its own page: pictures in a grid, best first; each opens its page. */
+export function AccountCards({ v, a, open, all, add, read }: { v: finance.View; a: finance.Account; open: (id: string) => void; all: () => void; add?: () => void; read?: (name: string) => Promise<string> }) {
+  const cards = sortCards((v.plan.collection || []).filter((c) => c.account === a.id), readCardSort());
+  if (!cards.length && !add) return null;
+  return (
+    <Widget title={<>Cards{!!cards.length && <span class="fx-sub"> {cards.length}</span>}</>} span="all" kind="fx-acctcards" open={cards.length ? all : undefined} openLabel="Open Collection"
+      actions={add ? <button type="button" class="small" onClick={add}>Add a card</button> : undefined}>
+      {cards.length ? <ul class="fx-cardgrid">
+        {cards.map((c) => <li key={c.id}><button type="button" onClick={() => open(c.id)}>
+          <CardPicture c={c} large read={read} />
+          <strong>{c.name}</strong>
+          <span class="fx-cardworth"><Amount value={cardWorth(c)} form="full" /><Gain worth={cardWorth(c)} paid={cardPaid(c)} /></span>
+        </button></li>)}
+      </ul> : <Empty>No cards yet.</Empty>}
+    </Widget>
+  );
+}
+
 export interface CardPageProps {
   v: finance.View;
   id: string;

@@ -1,4 +1,6 @@
 import { useState } from 'preact/hooks';
+import { Segmented } from '../../parts/Segmented';
+import { CategoryPick } from '../CategoryPick';
 import { Mark } from '../Mark';
 import { categoryHue } from '../hues';
 import { currencySign, money, todayISO } from '../money';
@@ -60,14 +62,8 @@ export function BudgetsForm(props: EditProps) {
                 <span class="moneyfield"><span aria-hidden="true">{currencySign()}</span><input aria-label={`Budget ${i + 1} amount`} inputmode="decimal" value={r.amount} onInput={(ev) => set(i, 'amount', (ev.target as HTMLInputElement).value)} /></span>
               </div>
               {on && <div class="fx-catedit">
-                <label><span>For</span><select aria-label={`Budget ${i + 1} category`} value={r.category} onChange={(ev) => set(i, 'category', (ev.target as HTMLSelectElement).value)}>
-                  <option value="">Pick a category</option>
-                  {[...new Set([...names, r.category].filter(Boolean))].map((n) => <option key={n} value={n}>{n}</option>)}
-                </select></label>
-                <label><span>Each</span><select aria-label={`Budget ${i + 1} per`} value={r.per} onChange={(ev) => set(i, 'per', (ev.target as HTMLSelectElement).value)}>
-                  <option value="month">Month</option>
-                  <option value="paycheck">Paycheck</option>
-                </select></label>
+                <div class="fx-budgetpick"><span>For</span><CategoryPick category={r.category} options={[...new Set([...names, r.category].filter(Boolean))]} categories={props.categories} label={`Budget ${i + 1} category`} none={false} pick={(k) => set(i, 'category', k)} /></div>
+                <div class="fx-budgetpick"><span>Each</span><Segmented label={`Budget ${i + 1} per`} value={r.per} pick={(k) => set(i, 'per', k)} options={[['month', 'Month'], ['paycheck', 'Paycheck']]} /></div>
                 <div class="fx-budgetlast">
                   <label class="fcheckbox"><input type="checkbox" checked={r.rollover} onClick={(ev) => set(i, 'rollover', (ev.currentTarget as HTMLInputElement).checked)} /> Rolls over</label>
                   <button type="button" class="small danger" aria-label={`Remove budget ${i + 1}`} onClick={() => { setRows(rows.filter((_, j) => j !== i)); setOpen(-1); }}>Remove</button>

@@ -13,7 +13,7 @@ import { hue } from '../ui/Legend';
 import { paidDays, plannedFor, allRules, ruleFor, withRules, withLearned } from '../importData';
 import { type Part, partsOf, receiptOf, shopOf } from '../receiptRead';
 import { ReceiptView, TxMark } from '../Transactions';
-import { AccountSelect, Actions, BrandPick, type EditProps, Field, MoneyField, OwnLogo, categories, cents, held, input, money2, named, num, takeDay, takeDraft, tick, useSaving, withLogo, hadLogo } from './shared';
+import { AccountSelect, Actions, BrandPick, type EditProps, Field, MoneyField, OwnLogo, categories, cents, held, input, money2, named, num, takeAccount, takeDay, takeDraft, tick, useSaving, withLogo, hadLogo } from './shared';
 
 /** A Paperless document's number, from its link (…/documents/123/details) or typed as it is; 0 for neither. */
 export const documentOf = (s: string) => +(s.trim().match(/^#?(\d{1,9})$/) || s.match(/\/documents\/(\d{1,9})(?:\/|$)/) || [])[1]! || 0;
@@ -96,7 +96,8 @@ export function TransactionForm(props: EditProps) {
   const [date, setDateTo] = useState(givenDay || todayISO());
   const dayPicked = useRef(!!givenDay);
   const setDate = (d: string) => { dayPicked.current = true; setDateTo(d); };
-  const [account, setAccount] = useState(from?.account || usualAccount(ledger, accounts) || checking || accounts[0]?.id || '');
+  const [asked] = useState(takeAccount);
+  const [account, setAccount] = useState(from?.account || asked || usualAccount(ledger, accounts) || checking || accounts[0]?.id || '');
   // Quick add: a new one asks only who and how much, with what
   // it guessed on one line and the rest a click away (More details). Editing one shows it all.
   const [more, setMore] = useState(!!t);

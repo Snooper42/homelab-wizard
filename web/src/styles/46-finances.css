@@ -604,3 +604,18 @@ html:has(.fx-movelist .held), html:has(.fx-movelist .held) * { cursor:grabbing !
 .amounts-hidden #finances .fx-goalring circle.on { stroke-dasharray: 0 999; stroke-linecap: butt; }
 /* What an amount's field holds is dots until it is the one being typed in. */
 .amounts-hidden :is(.finform, #finances) input[inputmode=decimal]:not(:focus) { -webkit-text-security: disc; }
+
+/* An account's own page: its holdings, its cards, and its transactions searched there. */
+.fx-holdsum { margin:0 0 14px; }
+@container invest (max-width: 420px) { .fx-acctholdings .fx-holdings .fx-holdwho .fx-holdunit { display:inline; } }
+.fx-budgetpick { display:grid; grid-template-columns:56px minmax(0, 1fr); align-items:center; justify-items:start; gap:10px; font-size:13px; color:var(--muted); }
+.fx-reward > .fx-catpick { min-width:0; }
+p.fx-sharecount { margin:0 0 10px; }
+.fx-acctsearch { width:100%; max-width:320px; margin:0 0 10px; box-sizing:border-box; }
+.fx-cardgrid { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill, minmax(130px, 1fr)); gap:16px 14px; }
+.fx-cardgrid button { display:flex; flex-direction:column; gap:6px; width:100%; height:100%; padding:8px; margin:0; border:0; border-radius:12px; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; box-sizing:border-box; }
+.fx-cardgrid button:hover { background:var(--shade-04); }
+.fx-cardgrid .fx-cardpic.lg { width:100%; border-radius:8px; }
+.fx-cardgrid .fx-cardworth { align-items:flex-start; margin-top:auto; font-size:14px; }
+.fx-cardgrid strong { font-size:14px; line-height:1.3; overflow-wrap:anywhere; }
+@media (max-width:640px) { .fx-acctsearch { max-width:none; } .fx-cardgrid { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px 8px; } }

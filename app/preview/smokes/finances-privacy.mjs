@@ -123,7 +123,7 @@ export const financesPrivacySmokes = [
     const shown = () => page.evaluate(() => {
       const els = [document.getElementById('finRoot'), document.getElementById('finNav')];
       const text = els.map((e) => [e.innerText, ...[...e.querySelectorAll('[aria-label], [title]')].map((x) => `${x.getAttribute('aria-label') || ''} ${x.getAttribute('title') || ''}`)].join('\n')).join('\n');
-      return (text.match(/[$€£]\s?\d[\d,.]*k?/g) || []).slice(0, 5);
+      return (text.match(/[$€£] ?\d[\d,.]*k?/g) || []).slice(0, 5);
     });
     await page.waitForSelector('#finances.active .fx-lead .card-figurevalue', { timeout: 5000 });
     if (!(await shown()).length) throw new Error('no amount shown to begin with');
@@ -244,6 +244,26 @@ export const financesPrivacySmokes = [
       if (await dots() !== 'disc') throw new Error(`an opened transaction shows its amount (${await dots()})`);
       await amount.click();
       if (await dots() !== 'none') throw new Error('an amount being changed cannot be read');
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 3000 });
+      // Every other form too: what it says, and each amount it holds.
+      const forms = [['Budgets', () => page.click('#finRoot button:text-is("Edit budgets")'), 'Budgets'],
+        ['Accounts', () => page.locator('#finRoot button:has-text("Update balance")').first().click(), 'Update balances'],
+        ['Goals', () => page.locator('#finRoot .fx-goals .rowopen, #finRoot .fx-goals button[aria-label*="dit"]').first().click(), 'a goal'],
+        ['Recurring', () => page.locator('#finRoot .rowopen').first().click(), 'a bill'],
+        ['Collection', async () => { await page.locator('#finRoot .fx-cards .rowopen').first().click(); await page.click('#finRoot button:text-is("Edit")'); }, 'a card']];
+      for (const [tab, open, name] of forms) {
+        await finTab(page, tab);
+        await open();
+        await page.waitForSelector('#finSheet:not([hidden]) .finform', { timeout: 3000 });
+        await page.waitForTimeout(150);
+        const shown = await page.evaluate(() => [...document.querySelectorAll('#finSheet input')].filter((i) => i !== document.activeElement && i.checkVisibility() && /\d/.test(i.value) && i.closest('.moneyfield') && getComputedStyle(i).webkitTextSecurity === 'none').map((i) => i.getAttribute('aria-label') || i.closest('label')?.textContent || i.value));
+        if (shown.length) found.set(shown.join(', '), `${name}'s form`);
+        const said = await page.evaluate(() => (document.querySelector('#finSheet').innerText.match(/[$€£] ?\d[\d,.]*/g) || []));
+        if (said.length) found.set(said.join(', '), `${name}'s form says`);
+        await page.keyboard.press('Escape');
+        await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 3000 });
+      }
       if (found.size) throw new Error([...found].map(([t, at]) => `${at}: “${t.slice(0, 90)}”`).join(' | '));
     } })),
 ];

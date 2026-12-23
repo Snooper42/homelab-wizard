@@ -9,7 +9,10 @@ import { Widget } from './ui/Widget';
 import { ago } from './Worth';
 import { latest } from './widgets/Latest';
 import { soon } from './widgets/ComingUp';
-import { TxMark, txTitle } from './Transactions';
+import { finds, TxMark, txTitle } from './Transactions';
+import { AccountCards } from './Collection';
+import { AccountHoldings, type InvestmentsProps } from './widgets/Investments';
+import { startIn } from './forms/shared';
 import { AcctMark, PayMark, Who } from './Mark';
 import { LoanSection } from './Loan';
 import { balanceAfter, balanceSeries, runsFrom, todayOf } from './model';
@@ -33,14 +36,24 @@ export interface AccountProps {
   /** Transactions, this account picked. */
   toTx: (f: { account: string }) => void;
   /** A transaction's form; none on a phone allowed only to look. */
-  editTx?: (what: 'transaction', id: string) => void;
+  editTx?: (what: 'transaction', id?: string) => void;
+  /** Ghostfolio's side of an investment account: add, change; none on a phone allowed only to look. */
+  invest?: Omit<InvestmentsProps, 'v' | 'keep'>;
+  /** Investments, every account together. */
+  toInvestments: () => void;
+  /** A card's own page, and the whole Collection. */
+  openCard: (id: string) => void;
+  toCollection: () => void;
+  /** Adds a card to this account; none on a phone allowed only to look. */
+  addCard?: () => void;
+  readCard?: (name: string) => Promise<string>;
   /** Saves the ledger (a loan's links); none on a phone allowed only to look. */
   saveLedger?: (l: finance.Ledger) => Promise<boolean>;
   /** Saves the plan (a loan: a payment that pays it); none on a phone allowed only to look. */
   keep?: (plan: finance.Plan) => Promise<boolean>;
 }
 
-export function AccountPage({ v, L, ledger, id, done, edit, update, toTx, editTx, saveLedger, keep }: AccountProps) {
+export function AccountPage({ v, L, ledger, id, done, edit, update, toTx, editTx, saveLedger, keep, invest, toInvestments, openCard, toCollection, addCard, readCard }: AccountProps) {
   const [span, setSpan] = useState('90');
   const [allAhead, setAllAhead] = useState(false);
   const a = (v.plan.accounts || []).find((x) => x.id === id);
@@ -82,6 +95,8 @@ export function AccountPage({ v, L, ledger, id, done, edit, update, toTx, editTx
             tip={(i) => <><strong>{dayShort(steps[i])}</strong><br />{money(values[i])}</>} />
           <p class="fx-sub">{runs ? `Lowest ${money(values[low])}, ${dayShort(steps[low])}. Worked from the balance typed in ${dayShort(a.updated!)} through its transactions.` : 'From the balances typed in over time.'}</p>
         </Widget>
+        {(a.kind === 'investment' || a.kind === 'retirement') && <AccountHoldings v={v} a={a} invest={invest} all={toInvestments} />}
+        {a.kind === 'collectible' && <AccountCards v={v} a={a} open={openCard} all={toCollection} add={addCard} read={readCard} />}
         {a.kind === 'loan' && <LoanSection v={v} L={L} ledger={ledger} a={a} saveLedger={saveLedger} keepPlan={keep} />}
         {!!ahead.length && <Widget title="Coming up" span="all" kind="fx-acctcoming">
           <Rows kind="fx-rows">{ahead.slice(0, allAhead ? ahead.length : aheadFirst).map((c, i) => <Row key={c.date + i}
@@ -90,16 +105,21 @@ export function AccountPage({ v, L, ledger, id, done, edit, update, toTx, editTx
             sub={`${soon(v.today, c.date)}, ${dayShort(c.date)}`} when={<Amount value={c.amount} sign tone={c.amount > 0 ? 'in' : ''} form="full" currency={a.currency} />} whenPlain />)}</Rows>
           {!allAhead && ahead.length > aheadFirst && <p class="fx-more"><button type="button" class="small" onClick={() => setAllAhead(true)}>Show all {ahead.length}</button></p>}
         </Widget>}
-        {(a.kind !== 'loan' || !!mine.length) && <Register v={v} L={L} a={a} all={all} mine={mine} toTx={toTx} editTx={editTx} />}
+        {(!quiet.includes(a.kind) || !!mine.length) && <Register v={v} L={L} a={a} all={all} mine={mine} toTx={toTx} editTx={editTx} />}
       </div>
     </div>
   );
 }
 
+/** Accounts mostly without transactions of their own: the list shows once one has some. */
+const quiet = ['loan', 'investment', 'retirement', 'collectible', 'home', 'car'];
+
 /** How many the register shows at first, and each Show more adds. */
 export const registerPage = 25;
 /** How many Coming up shows before Show all. */
 export const aheadFirst = 6;
+/** More transactions than this and they can be searched. */
+const searchFrom = 8;
 /** How far ahead Coming up reads: days. */
 export const aheadDays = 31;
 
@@ -145,8 +165,9 @@ export function comingFor(v: finance.View, L: Lookup, a: finance.Account): Comin
 
 /** Every transaction of the account, newest first, with what it held (or owed) after each; Show more for the older. */
 function Register({ v, L, a, all, mine, toTx, editTx }: { v: finance.View; L: Lookup; a: finance.Account; all: finance.Transaction[]; mine: finance.Transaction[];
-  toTx: (f: { account: string }) => void; editTx?: (what: 'transaction', id: string) => void }) {
+  toTx: (f: { account: string }) => void; editTx?: (what: 'transaction', id?: string) => void }) {
   const [shown, setShown] = useState(registerPage);
+  const [q, setQ] = useState('');
   // Worked from the balance typed in: after the newest, then back through each.
   const after: number[] = [];
   if (runsFrom(a) && mine.length) {
@@ -154,19 +175,24 @@ function Register({ v, L, a, all, mine, toTx, editTx }: { v: finance.View; L: Lo
     let at = balanceAfter(a, all, mine[0].date > a.updated! ? mine[0].date : a.updated!);
     for (const t of mine) { after.push(at); at -= effect(t); }
   }
+  // Each with its own balance after it, whatever is searched for.
+  const found = mine.map((t, i) => ({ t, after: after[i] })).filter(({ t }) => finds(t, L, q));
   const into = (t: finance.Transaction) => (t.to === a.id ? -t.amount : t.amount);
   return (
-    <Widget title="Transactions" span="all" kind="fx-acctlatest fx-register" open={mine.length ? () => toTx({ account: a.id }) : undefined} openLabel={`Open ${a.name}'s transactions`}>
+    <Widget title="Transactions" span="all" kind="fx-acctlatest fx-register" open={mine.length ? () => toTx({ account: a.id }) : undefined} openLabel={`Open ${a.name}'s transactions`}
+      actions={editTx ? <button type="button" class="small" onClick={() => { startIn(a.id); editTx('transaction'); }}>Add</button> : undefined}>
+      {mine.length > searchFrom && <input type="search" class="fx-txsearch fx-acctsearch" value={q} placeholder="Search" aria-label={`Search ${a.name}'s transactions`} onInput={(e) => { setQ((e.target as HTMLInputElement).value); setShown(registerPage); }} />}
       {mine.length ? <>
-        <Rows kind="fx-rows">{mine.slice(0, shown).map((t, i) => {
+        {!found.length && <Empty>Nothing found.</Empty>}
+        <Rows kind="fx-rows">{found.slice(0, shown).map(({ t, after }) => {
           const what = t.splits?.length ? t.splits.map((sp) => sp.category).join(', ') : t.category || (t.to ? 'Transfer' : '');
           return <Row key={t.id} lead={<TxMark t={t} categories={v.categories} />} title={t.to === a.id ? `From ${L.account[t.account]?.name || 'another account'}` : txTitle(t, L)}
             sub={[t.date === v.today ? 'Today' : dayShort(t.date), what].filter(Boolean).join(' · ')}
             when={<span class="fx-whenstack"><Amount value={into(t)} sign={into(t) > 0} tone={into(t) > 0 && !t.to ? 'in' : ''} form="full" currency={a.currency} />
-              {i < after.length && <span class="fx-sub fx-runbal" title={owed(a.kind) ? 'Owed after it' : 'Balance after it'}><Amount value={after[i]} form="full" currency={a.currency} /></span>}</span>} whenPlain
+              {after !== undefined && <span class="fx-sub fx-runbal" title={owed(a.kind) ? 'Owed after it' : 'Balance after it'}><Amount value={after} form="full" currency={a.currency} /></span>}</span>} whenPlain
             onOpen={editTx ? () => editTx('transaction', t.id) : undefined} openLabel={editTx ? 'edit' : undefined} />;
         })}</Rows>
-        {mine.length > shown && <p class="fx-more"><button type="button" class="small" onClick={() => setShown(shown + registerPage * 2)}>Show more</button></p>}
+        {found.length > shown && <p class="fx-more"><button type="button" class="small" onClick={() => setShown(shown + registerPage * 2)}>Show more</button></p>}
       </> : <Empty>No transactions yet.</Empty>}
     </Widget>
   );

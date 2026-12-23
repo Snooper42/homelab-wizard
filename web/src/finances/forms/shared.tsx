@@ -84,6 +84,11 @@ let firstDay = '';
 export const startOn = (day: string) => { firstDay = day; };
 export const takeDay = () => { const d = firstDay; firstDay = ''; return d; };
 
+/** The account the next new transaction starts on (one added from that account's page), taken once by its form. */
+let firstAccount = '';
+export const startIn = (account: string) => { firstAccount = account; };
+export const takeAccount = () => { const a = firstAccount; firstAccount = ''; return a; };
+
 /** What the next new transaction starts filled in with (a recurring one, its amount to change first), taken once by its form. */
 let firstDraft: finance.Transaction | undefined;
 export const startWith = (t: finance.Transaction) => { firstDraft = t; };

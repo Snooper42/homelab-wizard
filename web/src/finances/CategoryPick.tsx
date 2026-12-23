@@ -15,6 +15,8 @@ export interface CategoryPickProps {
   /** The payee Always is for; none, Always isn't offered. */
   always?: string;
   disabled?: boolean;
+  /** What none is called (Everything else); false: one has to be picked. */
+  none?: string | false;
   /** A category picked ('' for No category), and whether Always for the payee was ticked. */
   pick: (category: string, always: boolean) => void;
 }
@@ -22,7 +24,7 @@ export interface CategoryPickProps {
 /** A transaction's category as a tag: clicked, a search, the categories, and Always for its payee; one click on a category takes it. */
 let made = 0;
 
-export function CategoryPick({ category, options, categories, label, always, disabled, pick }: CategoryPickProps) {
+export function CategoryPick({ category, options, categories, label, always, disabled, none = 'No category', pick }: CategoryPickProps) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const [rule, setRule] = useState(false);
@@ -63,7 +65,7 @@ export function CategoryPick({ category, options, categories, label, always, dis
     (matchMedia('(pointer: coarse)').matches ? m : m.querySelector<HTMLInputElement>('input[type=search]'))?.focus({ preventScroll: true });
   }, [open]);
   const words = q.trim().toLowerCase();
-  const shown = [...options.filter((c) => !words || c.toLowerCase().includes(words)), ...(!words || 'no category'.includes(words) ? [''] : [])];
+  const shown = [...options.filter((c) => !words || c.toLowerCase().includes(words)), ...(none && (!words || none.toLowerCase().includes(words)) ? [''] : [])];
   const take = (c: string) => { close(true); pick(c, rule && !!c); };
   const n = categoryHue(category, categories);
   const opts = () => [...(box.current?.querySelectorAll<HTMLButtonElement>('.fx-catopt') || [])];
@@ -71,7 +73,7 @@ export function CategoryPick({ category, options, categories, label, always, dis
     <span class="fx-catpick">
       <button type="button" ref={btn} class={'fx-cattag fx-cattagbtn' + (category ? (n ? ' ' + hue(n) : ' plain') : ' fx-catnone')} disabled={disabled}
         aria-label={`${label}: ${category || 'no category'}`} aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => (open ? close() : setOpen(true))}>
-        {!!category && !!n && <span class="fx-cattagdot" aria-hidden="true" />}{category || 'Pick a category'}<span class="drop" aria-hidden="true">▾</span>
+        {!!category && !!n && <span class="fx-cattagdot" aria-hidden="true" />}{category || (none && none !== 'No category' ? none : 'Pick a category')}<span class="drop" aria-hidden="true">▾</span>
       </button>
       {open && (
         <div ref={box} id={id} class="menu fx-catmenu" tabIndex={-1} role="group" aria-label={label}
@@ -92,7 +94,7 @@ export function CategoryPick({ category, options, categories, label, always, dis
           <div class="fx-catopts">
             {shown.map((c) => (
               <button key={c || '-'} type="button" class={'fx-catopt' + (c === (category || '') ? ' on' : '')} aria-pressed={c === (category || '')} onClick={() => take(c)}>
-                {c || 'No category'}
+                {c || none}
               </button>
             ))}
             {!shown.length && <p class="menufoot muted">None match</p>}

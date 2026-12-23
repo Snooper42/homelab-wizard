@@ -1,4 +1,4 @@
-.fx-invest { container:invest / inline-size; }
+.fx-invest, .fx-acctholdings { container:invest / inline-size; }
 .fx-invest .fx-investsaid { margin:0 0 10px; font-size:13px; }
 .fx-invest .fx-investintro { margin:0 0 12px; max-width:62ch; }
 .fx-investfigs { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); border-top:1px solid var(--line); border-bottom:1px solid var(--line); margin:0 0 18px; }

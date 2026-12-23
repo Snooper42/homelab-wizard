@@ -132,6 +132,10 @@ const wordsOf = (t: finance.Transaction, L: Lookup): string => {
   return [own, L.account[t.account]?.name, t.to && L.account[t.to]?.name].filter(Boolean).join(' ').toLowerCase();
 };
 
+/** Whether a transaction has every word typed (">100" and "<20" ask of its amount). */
+export const finds = (t: finance.Transaction, L: Lookup, q: string): boolean =>
+  q.toLowerCase().split(/\s+/).filter(Boolean).every((w) => { const amount = amountAsked(w); return amount ? amount(t.amount) : wordsOf(t, L).includes(w); });
+
 function PairsWidget({ L, ledger, save }: { L: Lookup; ledger: finance.Ledger; save: (l: finance.Ledger) => Promise<boolean> }) {
   const [busy, setBusy] = useState(false);
   const list = pairs(ledger.transactions);

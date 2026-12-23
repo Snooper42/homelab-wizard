@@ -1,6 +1,6 @@
 // Finances' smokes: accounts, their pages, loans, cars, collectibles, currencies and net worth.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
-import { collected, finances, financesTwo, ledger, papersMock, ratedLoans } from '../fixtures/finances.mjs';
+import { collected, collection, finances, financesTwo, ledger, papersMock, pokemon, ratedLoans } from '../fixtures/finances.mjs';
 import { assertCleanLayout } from '../fixtures/layout.mjs';
 import { acctForm, finAdd, finAt, finCardPage, finTab } from '../fixtures/steps-finances.mjs';
 
@@ -16,7 +16,8 @@ export const financesAccountsSmokes = [
     await page.click('.finform button:text-is("Add its rewards")', { timeout: 5000 });
     await page.fill('.fx-reward input', '1.5');
     await page.click('.finform button:text-is("Add a category")');
-    await page.selectOption('.fx-reward:nth-of-type(n) >> nth=1 >> select', 'Groceries');
+    await page.locator('.fx-reward').nth(1).locator('.fx-cattagbtn').click();
+    await page.click('.fx-catmenu .fx-catopt:text-is("Groceries")');
     await page.fill('.fx-reward >> nth=1 >> input', '4');
     if (process.env.SMOKE_SHOTS) { await page.locator('.fx-reward').last().scrollIntoViewIfNeeded(); await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/rewards-form-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` }); }
     await page.click('.finform button[type=submit]');
@@ -325,6 +326,74 @@ export const financesAccountsSmokes = [
     // Link a payment…: the outgoing ones not linked to anything, each with Link.
     await page.click('#finRoot .fx-loanlinked button:text-is("Link a payment…")');
     await page.waitForSelector('#finRoot .fx-loanpick li:has-text("Trader Joe")', { timeout: 5000 });
+  } },
+  // An investment account's page is its holdings: a share count typed over is a buy, or its newest buy put right.
+  { name: 'Finances: an investment account’s page has its holdings, and their share counts change there', screen: 'finances', run: async (page) => {
+    const roth = await page.evaluate(() => window.__MOCK.finances.plan.accounts.filter((a) => a.holdings?.length).map((a) => ({ id: a.id, name: a.name, holdings: a.holdings }))[0]);
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    await page.click(`#finRoot .fx-acctgroup .rowopen:has(strong:text-is("${roth.name}"))`, { timeout: 5000 });
+    const held = page.locator('#finRoot .fx-account .fx-acctholdings');
+    await held.waitFor({ timeout: 5000 });
+    const names = await held.locator('.fx-holdwho strong').allTextContents();
+    for (const h of roth.holdings) if (!names.includes(h.symbol)) throw new Error(`no ${h.symbol} in ${names}`);
+    if (await page.locator('#finRoot .fx-register').count()) throw new Error('an empty list of transactions under the holdings');
+    const h = roth.holdings[0];
+    await held.locator(`.fx-holdbtn:has(strong:text-is("${h.symbol}"))`).click();
+    await held.locator('button:text-is("Change shares")').click();
+    const form = held.locator('form.fx-sharecount');
+    await form.locator('label:has-text("Shares you hold now") input').fill(String(h.shares + 2));
+    await form.locator('button:text-is("Bought 2")').waitFor({ timeout: 3000 });
+    await form.locator('label:has-text("What you paid in all") input').fill('500');
+    await assertCleanLayout(page);
+    await form.locator('button:text-is("Save")').click();
+    await page.waitForFunction(() => (window.__MOCK.investAdded || []).length === 1, null, { timeout: 5000 });
+    const added = await page.evaluate(() => window.__MOCK.investAdded[0]);
+    if (added.account !== roth.id || added.symbol !== h.symbol || added.shares !== 2 || added.total !== 500 || added.sold || !added.dataSource) throw new Error(`added ${JSON.stringify(added)}`);
+    // Counted wrong: no buy is added, the newest one is put right.
+    await held.locator('button:text-is("Change shares")').click();
+    const now = Number(await form.locator('label:has-text("Shares you hold now") input').inputValue());
+    await form.locator('label:has-text("Shares you hold now") input').fill(String(now - 1));
+    await form.locator('button:text-is("Wrong count")').click();
+    if (await form.locator('label:has-text("What you got in all")').count()) throw new Error('a wrong count asks what was paid');
+    const before = await page.evaluate((s) => window.__MOCK.investTrades.filter((t) => t.symbol === s).reduce((n, t) => n + t.shares, 0), h.symbol);
+    await form.locator('button:text-is("Save")').click();
+    await form.waitFor({ state: 'detached', timeout: 5000 });
+    const after = await page.evaluate((s) => window.__MOCK.investTrades.filter((t) => t.symbol === s).reduce((n, t) => n + t.shares, 0), h.symbol);
+    if (Math.abs(before - 1 - after) > 1e-6) throw new Error(`${before} shares bought, then ${after}`);
+    if (await page.evaluate(() => window.__MOCK.investAdded.length) !== 1) throw new Error('a wrong count added a sale');
+  } },
+  // A checking account's transactions are worked with on its page: searched, opened, and added to it.
+  { name: 'Finances: an account’s transactions are searched and added on its page', screen: 'finances', mock: { ledger: { ...ledger, transactions: [...ledger.transactions, ...Array.from({ length: 8 }, (_, i) => ({ id: `more${i}`, date: `2026-09-1${i}`, account: 'chk', amount: -5 - i, payee: 'Kroger', category: 'Groceries' }))] } }, run: async (page) => {
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    await page.click('#finRoot .finbody li:has(strong:text-is("Amex Gold")) .rowopen, #finRoot .finbody li:has(strong:text-is("BofA Savings")) .rowopen', { timeout: 5000 });
+    const name = await page.locator('#finRoot .fx-account h2').first().textContent();
+    await page.click('#finRoot .fx-register button:text-is("Add")');
+    await page.waitForSelector('#finSheet:not([hidden]) .finform', { timeout: 5000 });
+    const picked = await page.evaluate(() => [...document.querySelectorAll('#finSheet select')].map((s) => s.selectedOptions[0]?.textContent || '').join('|') + document.querySelector('#finSheet').textContent);
+    if (!picked.includes(name)) throw new Error(`the form is not on ${name}`);
+    await page.keyboard.press('Escape');
+    await page.click('#finNav .fx-balacct:has-text("Chase Checking")');
+    const reg = page.locator('#finRoot .fx-register');
+    const all = await reg.locator('li').count();
+    await reg.locator('input[type=search]').fill('trader');
+    await page.waitForFunction((n) => { const r = document.querySelectorAll('#finRoot .fx-register li'); return r.length > 0 && r.length < n && [...r].every((x) => /trader/i.test(x.textContent)); }, all, { timeout: 5000 });
+    await reg.locator('input[type=search]').fill('zzzz');
+    await reg.locator(':text-is("Nothing found.")').waitFor({ timeout: 3000 });
+  } },
+  // The account a collection is kept in shows its cards: each opens its page, and Add a card puts one there.
+  { name: 'Finances: a collection’s account shows its cards', screen: 'finances', mock: { finances: { ...finances, plan: { ...finances.plan, accounts: [...finances.plan.accounts, pokemon], collection } } }, run: async (page) => {
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    await page.click('#finRoot .rowopen:has(strong:text-is("Pokémon cards"))', { timeout: 5000 });
+    const cards = page.locator('#finRoot .fx-account .fx-acctcards');
+    await cards.waitFor({ timeout: 5000 });
+    if ((await cards.locator('li').count()) !== collection.length) throw new Error('not every card');
+    if (await page.locator('#finRoot .fx-register').count()) throw new Error('an empty list of transactions under the cards');
+    await assertCleanLayout(page);
+    await cards.locator('button:text-is("Add a card")').click();
+    await page.waitForSelector('#finSheet:not([hidden]) .finform', { timeout: 5000 });
+    await page.keyboard.press('Escape');
+    await cards.locator('li button:has-text("Ember Fox")').click();
+    await page.locator('#finRoot .fx-card h2:text-is("Ember Fox")').waitFor({ timeout: 5000 });
   } },
   { name: 'The phone, view only: an account’s page has nothing to change', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...finances, readOnly: true } }, run: async (page) => {
     await finTab(page, 'Accounts', { timeout: 5000 });
