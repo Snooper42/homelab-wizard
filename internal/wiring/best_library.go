@@ -85,8 +85,19 @@ func (w *Wirer) betterOne(ctx context.Context, b *Best, r *BestReport, ready fun
 	return err
 }
 
-// due is the first film or season to look at; nil with none.
+// due is the first film or season to look at; nil with none. One whose
+// link is gone, which nobody can play, comes before any that could be better.
 func (w *Wirer) due(ctx context.Context, b *Best, top int, now time.Time) (*wanted, error) {
+	if len(w.Gone) > 0 {
+		if t, err := w.dueOf(ctx, b, top, now, true); err != nil || t != nil {
+			return t, err
+		}
+	}
+	return w.dueOf(ctx, b, top, now, false)
+}
+
+// dueOf is due among the titles with a link gone (lost), or among all.
+func (w *Wirer) dueOf(ctx context.Context, b *Best, top int, now time.Time, lost bool) (*wanted, error) {
 	highest := 80
 	if top >= 2160 {
 		highest = 90
@@ -122,7 +133,7 @@ func (w *Wirer) due(ctx context.Context, b *Best, top int, now time.Time) (*want
 		}
 		for _, m := range movies {
 			k := "film-" + strconv.Itoa(m.ID)
-			if !isLink(m.File.Path) {
+			if !isLink(m.File.Path) || lost && !gone[m.File.Path] {
 				continue
 			}
 			if g, due := grade(k, m.File); due {
@@ -148,9 +159,14 @@ func (w *Wirer) due(ctx context.Context, b *Best, top int, now time.Time) (*want
 	read := 0
 	for _, s := range shows {
 		k := "show-" + strconv.Itoa(s.ID)
+		if lost {
+			if !slices.ContainsFunc(w.Gone, func(p string) bool { return strings.HasPrefix(p, strings.TrimRight(s.Path, "/")+"/") }) {
+				continue
+			}
+			k = "lost-" + k // read once a check, and again the next day
+		}
 		last := b.Looked[k].At
-		lost := last.Before(w.GoneAt) && slices.ContainsFunc(w.Gone, func(p string) bool { return strings.HasPrefix(p, strings.TrimRight(s.Path, "/")+"/") })
-		if now.Sub(last) < dayApart && !lost {
+		if now.Sub(last) < dayApart && (!lost || !last.Before(w.GoneAt)) {
 			continue
 		}
 		if read++; read > showsAtOnce {
@@ -163,7 +179,7 @@ func (w *Wirer) due(ctx context.Context, b *Best, top int, now time.Time) (*want
 		seasons := map[int]*wanted{}
 		for _, e := range episodes {
 			f, ok := files[e.FileID]
-			if !ok || !isLink(f.Path) {
+			if !ok || !isLink(f.Path) || lost && !gone[f.Path] {
 				continue
 			}
 			sk := fmt.Sprintf("season-%d-%d", s.ID, e.Season)
@@ -183,7 +199,7 @@ func (w *Wirer) due(ctx context.Context, b *Best, top int, now time.Time) (*want
 		if first >= 0 {
 			return seasons[first], nil
 		}
-		b.Looked[k] = Look{At: now} // nothing due in this show today
+		b.Looked[k] = Look{At: now} // nothing (more) due in this show today
 	}
 	return nil, nil
 }

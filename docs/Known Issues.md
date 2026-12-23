@@ -141,7 +141,8 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ID | Title | Severity | Status |
 |---|---|---|---|
 | ISSUE-0300 | Best versions: requests, the library's links and dropped links, not yet run on the real homelab | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0302 | Clean albums swapped for explicit ones, not yet run from the app on the real library | Medium | MERGED |
+| ISSUE-0303 | Links TorBox dropped, found every day and renewed first, not yet seen on the real library | Medium | MERGED |
+| ISSUE-0302 | Clean albums swapped for explicit ones, not yet run from the app on the real library | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0301 | A requested film came back as its trailer | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0215 | Free software in Home › Subscriptions, not yet seen with the owner's own programs | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0216 | A book from Downloads added by Calibre-Web, not yet seen with the real one | Medium | MERGED |
@@ -199,6 +200,18 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0203 | A bank read through Plaid not yet seen on the real Mac with real Plaid keys | Medium | READY FOR MAC VERIFICATION |
 
 ---
+
+## ISSUE-0303: Links TorBox dropped, found every day and renewed first, not yet seen on the real library
+
+With Best versions on, the links are checked every day at 05:00 instead of on Sundays, and a title TorBox dropped is fetched again before any that could only be better. Tried with fakes only. The links made around Dec 22, 2026 and not played since could all be dropped together around Jan 21, 2027: that is the real test.
+
+**On the Mac**, with Best versions on:
+
+1. The day after installing: `./homelab links`. The last check was this morning.
+2. After Jan 21, 2027, the same: fewer broken each day until none (a few titles are renewed an hour).
+3. Play one of them in Infuse.
+
+Receipt: `ISSUE-0303: checked this morning yes/no; after Jan 21: ___ broken, ___ a day later, plays yes/no`
 
 ## ISSUE-0302: Clean albums swapped for explicit ones, not yet run from the app on the real library
 

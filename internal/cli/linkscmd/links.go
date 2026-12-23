@@ -223,7 +223,7 @@ func (h *Cmd) gather(ctx context.Context) (Data, error) {
 	defer cancel()
 	token := decypharrconf.Token(a.ConfigDir, env["DECYPHARR_API_TOKEN"])
 	checkOn := token != "" && env["TORBOX_API_KEY"] != ""
-	st := links.Read(rctx, nil, a.URL, token, links.LoadReport(links.CheckPath(h.Root)), checkOn, links.NextCheck(time.Now()))
+	st := links.Read(rctx, nil, a.URL, token, links.LoadReport(links.CheckPath(h.Root)), checkOn, links.NextCheck(time.Now(), wiring.LoadBest(wiring.BestPath(h.Root)).On))
 	return Data{Installed: true, Links: &st}, nil
 }
 
