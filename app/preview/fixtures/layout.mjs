@@ -147,7 +147,13 @@ async function assertCleanLayout(page, opts = {}) {
 }
 
 const layoutScreens = [
-  ['Home, a bubble open', 'status', async (page) => { await page.hover('.ovrow[data-key="network"]', { timeout: 5000, position: { x: 90, y: 20 } }); await page.waitForSelector('.tip:not([hidden])', { timeout: 3000 }); }],
+  ['Home, a bubble open', 'status', async (page) => {
+    // Scrolled to first, in a short window: a scroll under the resting mouse sends the bubble away, as it should.
+    await page.locator('.ovrow[data-key="network"]').scrollIntoViewIfNeeded({ timeout: 5000 });
+    await page.waitForTimeout(150);
+    await page.hover('.ovrow[data-key="network"]', { timeout: 5000, position: { x: 90, y: 20 } });
+    await page.waitForSelector('.tip:not([hidden])', { timeout: 3000 });
+  }],
   // The sidebar dragged to its widest (the owner, Dec 18): each page reflows in what is left, nothing clipped.
   ...[['Home', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusApps', { timeout: 8000 }); }],
     ['Install slskd', 'status', async (page) => { await pick(page, 'slskd'); await page.click('#inputs button.info', { timeout: 5000 }); await page.waitForSelector('#inputs .walk', { timeout: 5000 }); }],
