@@ -418,3 +418,9 @@ html.companion .finform input[type=date]::-webkit-date-and-time-value { text-ali
 @media (prefers-reduced-motion: reduce) { .fx-slice, .fx-seg, .fx-donutrow li, .fx-split > span, .fx-monthbar { transition:none; } }
 /* Income, Spent and Saved stay side by side in the narrowest card: two and one below left a hole. */
 @container fxtiles (max-width: 291px) and (min-width: 200px) { #finRoot .fx-flow .fx-tiles { grid-template-columns:repeat(3, auto); } #finRoot .fx-flow .fx-tile { border-left:1px solid var(--line); padding-left:10px; } #finRoot .fx-flow .fx-tile:first-child { border-left:0; padding-left:0; } .fx-flow .fx-tilevalue { font-size:14px; } }
+/* Which card to use: what it gives, at the row's end, and the offer under a new transaction. */
+.fx-bestcards { container-type:inline-size; }
+.fx-bestpct { margin-left:auto; font-weight:600; font-variant-numeric:tabular-nums; }
+.finform .fx-better { margin:0; }
+@media (max-width: 700px) { html.companion .finform .fx-better button { min-height:44px; padding-inline:14px; } }
+.finform .fx-reward { grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto; }

@@ -730,6 +730,7 @@ declare namespace finance {
     history?: finance.Point[];
     paidEach?: boolean;
     spend?: number;
+    rewards?: finance.Reward[];
     currency?: string;
     bought?: number;
     boughtOn?: string;
@@ -1053,6 +1054,10 @@ declare namespace finance {
   interface Point {
     date: string;
     amount: number;
+  }
+  interface Reward {
+    category?: string;
+    percent: number;
   }
   interface Row {
     date: string;

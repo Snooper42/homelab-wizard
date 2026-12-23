@@ -3,6 +3,7 @@ import { Segmented } from '../../parts/Segmented';
 import { Mark, ownKey, payeeBrand } from '../Mark';
 import { allPayments, currencySign, dayShort, isoDay, money, signOf, todayISO } from '../money';
 import { taxTags } from '../reportData';
+import { betterCard, percentText } from '../rewards';
 import { siteFor } from '../sites';
 import { categoryFor, paysBill, usualAccount, usualCategories, usualPlaces } from '../guessCategory';
 import { CategoryPick } from '../CategoryPick';
@@ -190,6 +191,8 @@ export function TransactionForm(props: EditProps) {
   const auto = catTyped.current || way === 'move' || !(payee.trim() || pays) ? ''
     : categoryFor({ payee, amount: (way === 'in' ? 1 : -1) * (num(amount) || 1), account }, plan, props.categories || [], ledger, pays) || (pays && categories.find(([k]) => k === pays.kind)?.[1]) || '';
   const category = catTyped.current ? catPicked : auto;
+  // Another card that gives more here, offered while it is new.
+  const better = !t && way === 'out' ? betterCard(category.trim(), account, accounts, props.categories || []) : undefined;
   // A place it can't tell: the ones used most, one tap away, once its name is typed.
   const [named1, setNamed1] = useState(false);
   const quick = !more && named1 && !category && way !== 'move' && payee.trim() ? usualCategories(ledger, props.categories || [], way === 'in') : [];
@@ -269,6 +272,7 @@ export function TransactionForm(props: EditProps) {
           {guessed && <span class="muted"> · pays {guessed.name}</span>}
           <button type="button" class="small" aria-expanded="false" onClick={() => setMore(true)}>More details</button>
         </p>}
+        {better && <p class="wide fx-better"><button type="button" class="small" title={`Pay with ${better.card.name}`} onClick={() => pickAccount(better.card.id)}>{better.card.name} gives {percentText(better.percent)} back</button></p>}
         {!!places.length && <div class="wide fx-quickcats fx-quickplaces" role="group" aria-label="Places you go">
           {places.map((p) => <button key={p} type="button" class="fx-quickplace" onClick={() => goTo(p)}><Mark brand={logoFor(p) || payeeBrand(undefined, p)} name={p} size="sm" /><span>{p}</span></button>)}
         </div>}

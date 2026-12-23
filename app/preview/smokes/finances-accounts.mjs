@@ -1,11 +1,54 @@
 // Finances' smokes: accounts, their pages, loans, cars, collectibles, currencies and net worth.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { collected, finances, financesTwo, ledger, papersMock, ratedLoans } from '../fixtures/finances.mjs';
+import { assertCleanLayout } from '../fixtures/layout.mjs';
 import { acctForm, finAdd, finAt, finCardPage, finTab } from '../fixtures/steps-finances.mjs';
 
 const [first, second] = financesTwo.plan.people;
 
 export const financesAccountsSmokes = [
+  // A card's rewards typed in once: the best card for each thing on Accounts, and offered as a purchase is added.
+  { name: 'Finances: a card with rewards typed in, and one alone says nothing of which is best', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    if (await page.$('.fx-bestcards')) throw new Error('a best card with no rewards typed in');
+    await page.click('#finRoot button:has-text("Chase Freedom")', { timeout: 5000 });
+    await page.click('#finRoot button:text-is("Edit")', { timeout: 5000 });
+    await page.click('.finform button:text-is("Add its rewards")', { timeout: 5000 });
+    await page.fill('.fx-reward input', '1.5');
+    await page.click('.finform button:text-is("Add a category")');
+    await page.selectOption('.fx-reward:nth-of-type(n) >> nth=1 >> select', 'Groceries');
+    await page.fill('.fx-reward >> nth=1 >> input', '4');
+    if (process.env.SMOKE_SHOTS) { await page.locator('.fx-reward').last().scrollIntoViewIfNeeded(); await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/rewards-form-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` }); }
+    await page.click('.finform button[type=submit]');
+    await page.waitForFunction(() => JSON.stringify(window.__MOCK.finances.plan.accounts.find((a) => a.rewards)?.rewards) === '[{"percent":1.5},{"category":"Groceries","percent":4}]', null, { timeout: 5000 });
+  } },
+  ...[[1280, 800], [1024, 720], null].map((size) => ({ name: `Finances: Best card for${size ? `, at ${size[0]}` : ', on a phone'}`, screen: 'finances', ...(!size && { phone: ['companion', 'finances', 'can-change'] }),
+    mock: { ledger: { rev: 'r1', transactions: [] }, finances: { ...finances, plan: { ...finances.plan, accounts: [...finances.plan.accounts.filter((a) => a.kind !== 'card'),
+      { id: 'gold', name: 'Amex Gold', kind: 'card', institution: 'americanexpress', balance: 0, rewards: [{ category: 'Groceries', percent: 4 }, { category: 'Eating out', percent: 4 }, { percent: 1 }] },
+      { id: 'flat', name: 'Citi Double Cash', kind: 'card', institution: 'citi', balance: 0, rewards: [{ percent: 2 }] }] } } }, run: async (page) => {
+    if (size) await page.setViewportSize({ width: size[0], height: size[1] });
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    await page.waitForSelector('.fx-bestcards li', { timeout: 5000 });
+    const rows = await page.$$eval('.fx-bestcards li', (l) => l.map((e) => [...e.querySelectorAll('.fx-recname > *, .fx-bestpct')].map((x) => x.textContent).join('/')));
+    if (rows.join() !== 'Eating out/Amex Gold/4%,Groceries/Amex Gold/4%,Everything else/Citi Double Cash/2%') throw new Error('rows: ' + rows);
+    await page.locator('.fx-bestcards').scrollIntoViewIfNeeded();
+    if (process.env.SMOKE_SHOTS) await page.locator('.fx-bestcards').screenshot({ path: `${process.env.SMOKE_SHOTS}/bestcards-${size ? size[0] : 'phone'}-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
+    await assertCleanLayout(page);
+    // At the till: a grocer on the wrong card says which gives more, and one tap pays with it.
+    await page.evaluate(() => { document.querySelector('main').scrollTop = 0; });
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    if (size) await finAdd(page, 'Add a transaction', { timeout: 5000 }); else await page.click('#finRoot .fx-addsplit > .btn');
+    await page.fill('.txform input[list=finPayees]', 'Kroger');
+    await page.selectOption('.txform select[aria-label="Paid from"]', 'flat');
+    await page.waitForSelector('.fx-better button:text-is("Amex Gold gives 4% back")', { timeout: 5000 });
+    if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/better-${size ? size[0] : 'phone'}-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
+    await page.click('.fx-better button');
+    if (await page.inputValue('.txform select[aria-label="Paid from"]') !== 'gold') throw new Error('not switched');
+    if (await page.$('.fx-better')) throw new Error('still offered on the best card');
+    // Neither is better there: the flat one is, and it isn't offered on itself.
+    await page.fill('.txform input[list=finPayees]', 'Shell');
+    await page.waitForSelector('.fx-better button:text-is("Citi Double Cash gives 2% back")', { timeout: 5000 });
+  } })),
   { name: 'Finances: Accounts and Net worth show whose are picked, and keep the choice', screen: 'finances', mock: { finances: financesTwo }, run: async (page) => {
     await finTab(page, 'Accounts', { timeout: 5000 });
     const names = () => page.locator('#finRoot .fx-acctgroup li strong').allTextContents();

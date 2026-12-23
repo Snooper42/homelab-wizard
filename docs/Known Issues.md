@@ -163,6 +163,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0241 | A show's page in Library was a list of file names | Low | MERGED |
 | ISSUE-0242 | Tonight, something to watch by time and mood, not yet seen with the real Jellyfin | Low | MERGED |
 | ISSUE-0243 | Returns, refunds and free trials on the Dashboard, not yet used on the owner's own | Low | MERGED |
+| ISSUE-0244 | Which card to use, from the rewards typed in, not yet used at a till | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -622,6 +623,19 @@ To check, on the iPhone or the Mac:
 2. Press **Got it**: the money is in Transactions and the row is gone. **Undo** brings it back.
 
 Receipt: `ISSUE-0243: listed: yes/no, Got it added it and the row went: yes/no, Undo: yes/no`
+
+## ISSUE-0244: Which card to use, from the rewards typed in, not yet used at a till
+
+A card keeps what it gives back: Accounts, a card, **Edit**, **Add its rewards**, a percent on everything and more on some categories. With two cards filled in, Accounts lists the best card for each. Adding a purchase on another card offers the better one; one tap switches to it. It never switches by itself.
+
+Nothing is looked up: the percents are the ones typed in. A category with none of its own takes its group's.
+
+To check, on the iPhone:
+
+1. Type the rewards of two cards. Accounts shows **Best card for**.
+2. Add a grocery purchase on the card that gives less: the better one is offered under the category.
+
+Receipt: `ISSUE-0244: listed: yes/no, offered: yes/no, one tap switched it: yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

@@ -3,6 +3,7 @@ import { Empty } from '../parts/Empty';
 import { Row, Rows } from '../parts/Row';
 import { Spark } from '../Spark';
 import { Amount } from './ui/Amount';
+import { BestCardWidget } from './widgets/BestCard';
 import { Widget } from './ui/Widget';
 import { AcctMark, Mark } from './Mark';
 import { useWhose } from './whose';
@@ -50,6 +51,7 @@ export function AccountsPage({ v, ledger, open, add, ahead, update }: AccountsPr
             <Rows kind="fx-rows">{g.accounts.map((a) => <AccountRow key={a.id} v={v} a={a} all={all} open={open} update={update} />)}</Rows>
           </Widget>
         ))}
+        <BestCardWidget v={shown} open={open} />
         {ahead?.(shown)}
       </div>
     </div>

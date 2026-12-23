@@ -279,6 +279,8 @@ type Account struct {
 	// reads ahead (Plan.WithCards), never one saved in the plan.
 	PaidEach bool    `json:"paidEach,omitempty"`
 	Spend    float64 `json:"spend,omitempty"`
+	// Rewards are what a card gives back, for which to use where.
+	Rewards []Reward `json:"rewards,omitempty"`
 	// Currency is the one it is kept in, when not the plan's (EUR): its
 	// amounts, and its transactions', are in it (currency.go).
 	Currency string `json:"currency,omitempty"`

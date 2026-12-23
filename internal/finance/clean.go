@@ -123,6 +123,9 @@ func (c *cleaner) cleanAccounts() error {
 		if a.Kind != Card {
 			a.PaidEach, a.Spend = false, 0
 		}
+		if err := cleanRewards(a); err != nil {
+			return err
+		}
 		a.Spend = math.Max(0, a.Spend)
 		if err := cleanCar(a); err != nil {
 			return err
