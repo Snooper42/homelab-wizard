@@ -21,8 +21,8 @@
   html.companion .cattile .catname { white-space:normal; overflow-wrap:anywhere; text-wrap:balance; line-height:1.25; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
   html.companion .subrow .subsvcname strong, html.companion .subfree .subfreepaid strong { white-space:normal; }
   html.companion #subNow .subrowbtn { height:auto; min-height:44px; padding-block:6px; }
-  /* Nothing runs: that first, not under what is left to set up. */
-  html.companion #status:has(#statusNote .notice) #setupOnStatus { display:none; }
 }
 /* A row with both a dot and a count (Your own apps) keeps its whole name. */
 nav .sidemenulist .sidedot + .total { margin-left:-2px; }
+/* On the web page at any width: what stopped comes before what is left to set up. */
+html.companion #status:has(#statusNote .notice) #setupOnStatus { display:none; }

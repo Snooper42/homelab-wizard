@@ -287,7 +287,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **An app no longer stays off if the machine restarts during its update.** It was stopped for the copy of its data and nothing started it again. The same goes for undoing an update, packing a move, AdGuard Home's settings, qBittorrent's password and the Kindle mail account.
 - **A database upgrade cut off halfway is put back:** if the machine stopped in the middle of `homelab db upgrade`, the app opened on an empty database the next time it was started. The database goes back as it was by itself now.
 - **AdGuard Home's login is saved before AdGuard Home gets it.** A setup cut short at the wrong moment left it with a password nobody knew.
-- **You hear it when OrbStack stops or gets stuck:** an alert shows on the Mac and goes to the web page's devices, where there was none. A stuck OrbStack no longer holds up the checks and the nightly backup, and Home says to quit it and open it again.
+- **You hear it when OrbStack stops or gets stuck:** an alert shows on the Mac and goes to the web page's devices, where there was none. A stuck OrbStack no longer holds up the checks and the nightly backup, and Home says to quit it and open it again. The web page says it first, not under *Finish setting up*.
 - **An export holds no passwords:** `homelab export` wrote every table of every app's database, people's password hashes, sign-in tokens and apps' keys with them. They're left out now. An export you made before still has them: move it to the Trash.
 - Connect apps started from a phone or a browser runs to its end when the phone locks or the page closes. It stopped halfway.
 - **No empty page from ⌘1 or ⌘4 in a browser:** they went to screens the web page doesn't have.
