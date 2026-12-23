@@ -45,6 +45,9 @@ type Invested struct {
 	Value    float64   `json:"value"`
 	Currency string    `json:"currency,omitempty"`
 	Holdings []Holding `json:"holdings"`
+	// PaidIn is what has gone into it less what came out, by its buys and
+	// sales and its cash: nil when those could not all be read.
+	PaidIn *float64 `json:"paidIn,omitempty"`
 }
 
 // TooMuch is how many times what was paid a holding's worth on a day can
@@ -167,6 +170,10 @@ func TakeHoldings(p Plan, found []Invested, now time.Time) (Plan, []string) {
 			a.History = kept
 		}
 		a.Balance, a.Updated = cents(f.Value), today
+		// Not on a day a worth is in doubt: the cash left over would be too.
+		if trusted && f.PaidIn != nil {
+			a.PaidIn = putPoint(append([]Point(nil), a.PaidIn...), Point{today, cents(*f.PaidIn)})
+		}
 	}
 	for j := range p.Accounts {
 		if !taken[j] {
@@ -214,6 +221,12 @@ func cleanHoldings(a *Account) error {
 		}
 		sort.SliceStable(h.History, func(i, j int) bool { return h.History[i].Date < h.History[j].Date })
 	}
+	for _, pt := range a.PaidIn {
+		if math.IsNaN(pt.Amount) || math.IsInf(pt.Amount, 0) {
+			return fmt.Errorf("%s: no number for what was paid in on %s", a.Name, pt.Date)
+		}
+	}
+	sort.SliceStable(a.PaidIn, func(i, j int) bool { return a.PaidIn[i].Date < a.PaidIn[j].Date })
 	return nil
 }
 

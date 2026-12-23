@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -20,13 +21,15 @@ func TestPostersFromJellyfin(t *testing.T) {
 	CoverDir = func() string { return covers }
 	t.Cleanup(func() { CoverDir = was })
 	pic := tinyJPEG(t)
-	var asked []string
+	var asked atomic.Int32 // posters asked for; the lists are read in the background, in their own time
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("X-Emby-Token") != "secret-key" || strings.Contains(r.URL.RawQuery, "secret-key") {
 			http.Error(w, "no", http.StatusUnauthorized)
 			return
 		}
-		asked = append(asked, r.URL.Path)
+		if strings.HasSuffix(r.URL.Path, "/Images/Primary") {
+			asked.Add(1)
+		}
 		switch {
 		case r.URL.Path == "/Items":
 			_, _ = w.Write([]byte(`{"Items":[{"Id":"m1","Type":"Movie","Path":"/media/movies/Heat (1995)/Heat (1995).mkv"},{"Id":"s1","Type":"Series","Path":"/media/tv/Severance"}]}`))
@@ -77,9 +80,12 @@ func TestPostersFromJellyfin(t *testing.T) {
 		t.Error("no poster for a show")
 	}
 	// Made once: asked again, it comes from the cache.
-	n := len(asked)
+	n := asked.Load()
+	if n == 0 {
+		t.Fatal("no poster was ever asked for")
+	}
 	ItemCover(root, "movies", "Heat (1995)")
-	if len(asked) != n {
+	if asked.Load() != n {
 		t.Error("Jellyfin asked again for a poster already made")
 	}
 }

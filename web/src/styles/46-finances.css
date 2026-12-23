@@ -41,6 +41,7 @@
 .fx-trend { margin:0 0 22px; }
 .fx-trendhead, .fx-holdhead { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 10px; }
 .fx-trendhead .seg { width:auto; margin:0; flex:none; }
+.fx-trendput { margin:-4px 0 10px; }
 .fx-trendby { font-size:14px; font-variant-numeric:tabular-nums; }
 .fx-holdhead h3 { margin:0; font-size:15px; }
 .fx-holdhead select { width:auto; margin:0; padding:5px 8px; border:1px solid var(--line-strong); border-radius:7px; background:var(--panel); color:var(--text); font:inherit; font-size:13px; }

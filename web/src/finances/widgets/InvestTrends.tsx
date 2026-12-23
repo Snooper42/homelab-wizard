@@ -6,7 +6,7 @@ import { Segmented } from '../../parts/Segmented';
 import { Amount } from '../ui/Amount';
 import { AreaChart } from '../ui/charts';
 import { AcctMark } from '../Mark';
-import { worthOf, worthOn } from '../model';
+import { rateOf, worthOf, worthOn } from '../model';
 import { amountsHidden, compact, dayShort, isoDay, money } from '../money';
 
 const ranges: [string, string][] = [['1m', '1M'], ['3m', '3M'], ['ytd', 'YTD'], ['1y', '1Y'], ['all', 'All']];
@@ -24,6 +24,17 @@ export function trendDays(accounts: finance.Account[], today: string, back: numb
   const from = back ? Math.max(at(first), at(today) - back * DAY) : at(first);
   const days = Math.round((at(today) - from) / DAY), n = Math.min(days, 60);
   return n < 2 ? [] : Array.from({ length: n + 1 }, (_, i) => (i === n ? today : isoDay(new Date(from + Math.round((i * days) / n) * DAY))));
+}
+
+/** What had been paid into these accounts by a day, in the plan's currency: nothing unless it was kept for each of them by then. */
+export function paidInBy(v: finance.View, accounts: finance.Account[], day: string): number | undefined {
+  let t = 0;
+  for (const a of accounts) {
+    const pt = (a.paidIn || []).filter((p) => p.date <= day).at(-1);
+    if (!pt) return undefined;
+    t += pt.amount * rateOf(v.plan, a);
+  }
+  return t;
 }
 
 /** The accounts picked, none meaning all: from all, a tap shows that one alone; another adds to it; a tap again takes one off. */
@@ -51,13 +62,17 @@ export function InvestTrend({ v, accounts }: { v: finance.View; accounts: financ
   const values = days.map((d) => accounts.reduce((t, a) => t + (d === v.today ? worthOf(v, a) : worthOn(v, a, d)), 0));
   const by = values.length ? values[values.length - 1] - values[0] : 0;
   const share = values[0] ? Math.abs((by / values[0]) * 100).toFixed(1) + '%' : '';
+  // What of it was put in, and what was made: once both ends of the line have it.
+  const from = days.length ? paidInBy(v, accounts, days[0]) : undefined, to = paidInBy(v, accounts, v.today);
+  const put = from !== undefined && to !== undefined && Math.abs(to - from) >= 0.5 ? to - from : undefined;
   const names = accounts.map((a) => a.name).join(' and ');
   return (
     <section class="fx-trend" aria-label="Trend">
       <div class="fx-trendhead">
-        <span class="fx-trendby">{values.length ? <><Amount value={by} form="whole" sign tone="auto" />{!amountsHidden() && share && <span class={by < 0 ? 'fx-out' : 'fx-in'}> {by < 0 ? '−' : '+'}{share}</span>} <span class="fx-sub">since {dayShort(days[0])}</span></> : <span class="fx-sub">The line starts with the next balance</span>}</span>
+        <span class="fx-trendby">{values.length ? <><Amount value={by} form="whole" sign tone="auto" />{!amountsHidden() && share && put === undefined && <span class={by < 0 ? 'fx-out' : 'fx-in'}> {by < 0 ? '−' : '+'}{share}</span>} <span class="fx-sub">since {dayShort(days[0])}</span></> : <span class="fx-sub">The line starts with the next balance</span>}</span>
         <Segmented label="How far back" value={ranges.some(([k]) => k === range) ? range : '1y'} options={ranges} pick={(k) => { setRange(k); localStorage.setItem(saved, k); }} />
       </div>
+      {put !== undefined && <p class="fx-sub fx-trendput">{put < 0 ? 'Taken out' : 'Put in'} <Amount value={Math.abs(put)} form="whole" /> · Gain <Amount value={by - put} form="whole" sign tone="auto" /></p>}
       {values.length > 1 && <AreaChart values={values} zero={false} height={170} format={compact}
         xLabels={[{ i: 0, label: dayShort(days[0]) }, { i: values.length - 1, label: 'Today' }]}
         tip={(i) => <><div class="fx-caption">{i === values.length - 1 ? 'Today' : dayShort(days[i])}</div><Amount value={values[i]} form="full" />

@@ -189,6 +189,15 @@ func Investments(ctx context.Context, env map[string]string) ([]finance.Invested
 			worth += worthNow
 		}
 		inv.Value = cents(worth)
+		if !read && worth != 0 {
+			if got, all, err := g.activitiesWhole(ctx, x.ID); err == nil {
+				acts, whole = got, all
+			}
+		}
+		if put, ok := putInto(acts, x.ID, inv.Currency); whole && ok {
+			put = cents(put + float64(x.Balance))
+			inv.PaidIn = &put
+		}
 		sort.SliceStable(inv.Holdings, func(i, j int) bool { return inv.Holdings[i].Value > inv.Holdings[j].Value })
 		out = append(out, inv)
 	}

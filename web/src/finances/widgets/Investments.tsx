@@ -6,7 +6,7 @@ import { AreaChart } from '../ui/charts';
 import { Amount } from '../ui/Amount';
 import { type Hue } from '../ui/Legend';
 import { Spark } from '../../Spark';
-import { AccountPicks, InvestTrend } from './InvestTrends';
+import { AccountPicks, InvestTrend, paidInBy } from './InvestTrends';
 import { Widget } from '../ui/Widget';
 import { Mark } from '../Mark';
 import { Row, Rows } from '../../parts/Row';
@@ -132,6 +132,9 @@ export function InvestmentsWidget({ v, read, state = {}, keep, add, find, trades
   const first = v.today.slice(0, 8) + '01';
   const month = on.reduce((t, a) => t + own(a) - worthOn(v, a, first), 0);
   const before = total - month;
+  // How much of the month was put in, not made: said once it's kept from the month's first day for every account shown.
+  const was = paidInBy(v, on, first), now = paidInBy(v, on, v.today);
+  const put = was !== undefined && now !== undefined && Math.abs(now - was) >= 0.5 ? now - was : undefined;
   const holdings = lines.filter((l) => l.h).length;
   const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
   return (
@@ -148,7 +151,7 @@ export function InvestmentsWidget({ v, read, state = {}, keep, add, find, trades
         <div><div class="fx-caption">You paid</div><div class="fx-investfig"><Amount value={paid} form="full" /></div></div>
         <div><div class="fx-caption">Gain</div><div class="fx-investfig"><Amount value={gain} form="full" sign tone="auto" /></div><div class="fx-sub">{amountsHidden() ? '' : share(gain, paid)}</div></div>
         </>}
-        <div><div class="fx-caption">This month</div><div class="fx-investfig"><Amount value={month} form="full" sign tone="auto" /></div><div class="fx-sub">{amountsHidden() ? '' : share(month, before) + ' '}since {dayShort(first)}</div></div>
+        <div><div class="fx-caption">This month</div><div class="fx-investfig"><Amount value={month} form="full" sign tone="auto" /></div><div class="fx-sub">{put !== undefined ? <>{put < 0 ? 'Taken out' : 'Put in'} <Amount value={Math.abs(put)} form="whole" /></> : <>{amountsHidden() ? '' : share(month, before) + ' '}since {dayShort(first)}</>}</div></div>
       </div>
       <InvestTrend v={v} accounts={on} />
       </div><Mix plan={v.plan} accounts={on} /></div>
