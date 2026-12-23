@@ -1,9 +1,10 @@
-import { isPutAway } from './putAway';
+import { isPutAway, stillThere } from './putAway';
 
 export interface HealthTrouble {
   id: string;
   name: string;
   words: string; // as its row on Status says it: "Unhealthy", "Not answering: …"
+  mark: string; // the same trouble tomorrow, when its words may say "yesterday"
 }
 
 let apps: HealthTrouble[] = [];
@@ -11,9 +12,9 @@ let checks: string[] = [];
 let told: ((n: number) => void) | null = null;
 
 /** The apps in trouble, from each Status drawn. */
-export function setHealthApps(list: HealthTrouble[]) { apps = list; drawHealth(); }
-/** The watchdog's failing checks that are no app's (an app's is in its row). */
-export function setHealthChecks(list: string[]) { checks = list; drawHealth(); }
+export function setHealthApps(list: HealthTrouble[]) { apps = list; stillThere('status', keysNow(), 'app:'); drawHealth(); }
+/** The watchdog's failing checks that are no app's (an app's is in its row); `known` once it has been read. */
+export function setHealthChecks(list: string[], known: boolean) { checks = list; if (known) stillThere('status', keysNow(), 'check:'); drawHealth(); }
 /** Called with the count each time it changes (the Dock's badge says the same). */
 export function onHealthCount(fn: (n: number) => void) { told = fn; }
 
@@ -26,8 +27,9 @@ export function healthLines(): string[] {
 
 /** The same, for its number's one click (clearNumbers.tsx). */
 export const healthItems = (): { key: string; name: string; why: string; app?: string }[] => [
-  ...apps.map((a) => ({ key: `app:${a.id}:${a.words}`, name: a.name, why: a.words, app: a.id })),
+  ...apps.map((a) => ({ key: `app:${a.id}:${a.mark}`, name: a.name, why: a.words, app: a.id })),
   ...checks.map((c) => ({ key: `check:${c}`, name: c, why: 'Check failing' }))];
+const keysNow = () => healthItems().map((x) => x.key);
 
 /** Home's count in the sidebar (and the phone's tab bar) is the one place a problem shows off Home (the owner, Dec 10:
  * the line across every screen's top went). It counts the apps that need a look and the watchdog's failing checks
@@ -36,7 +38,7 @@ export const healthItems = (): { key: string; name: string; why: string; app?: s
 export function drawHealth() {
   const el = document.getElementById('statusCount');
   if (!el) return;
-  const all = apps.length + checks.length, n = isPutAway('status', healthItems().map((x) => x.key)) ? 0 : all;
+  const all = apps.length + checks.length, n = isPutAway('status', keysNow()) ? 0 : all;
   const mild = n > 0 && !checks.length && apps.every((a) => /^Stopped/.test(a.words));
   el.textContent = n ? String(n) : '';
   el.classList.toggle('mild', mild);

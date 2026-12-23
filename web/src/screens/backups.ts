@@ -9,7 +9,7 @@ import { catalog } from './choose';
 import { render } from '../parts/guard';
 import { cliProgress, endJob, startJob } from '../jobs';
 import { inTurn, waitWords } from '../job/queue';
-import { isPutAway } from '../status/putAway';
+import { isPutAway, stillThere } from '../status/putAway';
 import { $, go, osName, showError } from '../core';
 import { hostOnlyWords, mirrored } from '../mirror';
 
@@ -82,7 +82,9 @@ function drawBackups() {
   mountVault($('vaultCard'), { o });
   $('kopiaCard').hidden = !o.kopia;
   mountKopia($('kopiaCard'), o.kopia ? { k: o.kopia, test: () => backupTask('restore-test-kopia', "Testing Kopia's restore (a few minutes)…", "Kopia's restore test passed", "Kopia's restore test failed") } : null);
-  const wrong = backupTrouble(), problems = isPutAway('backups', wrong.map((x) => x.key)) ? 0 : wrong.length;
+  const wrong = backupTrouble(), keys = wrong.map((x) => x.key);
+  stillThere('backups', keys);
+  const problems = isPutAway('backups', keys) ? 0 : wrong.length;
   $('backupsCount').textContent = problems ? String(problems) : '';
   setBackupProblems(problems);
   const dup = statusById.duplicati;

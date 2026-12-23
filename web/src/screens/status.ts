@@ -138,7 +138,10 @@ export function renderTiles(st: api.Status) {
   drawTiles(st);
   const trouble = st.apps.filter((a) => troubled(a, st.stopped));
   // Home's count in the sidebar: these, in their rows' words, on hover (status/healthCount.ts).
-  setHealthApps(trouble.map((a) => ({ id: a.id, name: a.name, words: stateOf(a, state.batteryPaused, state.held)[1] })));
+  setHealthApps(trouble.map((a) => {
+    const words = stateOf(a, state.batteryPaused, state.held)[1];
+    return { id: a.id, name: a.name, words, mark: a.state === 'stopped' ? `stopped:${a.stoppedAt || ''}` : words };
+  }));
   // Fix it for what it can repair: baseline apps down, or unwell ones
   // (a stopped optional app was stopped on purpose).
   // It says how many, and names them on hover (the owner, Nov 28: a bare "Fix it" said nothing of what it fixes).
@@ -379,7 +382,7 @@ let dnsTrouble = '';
 export function showWatchdog(w: health.Summary | null) {
   state.lastWatch = w;
   const apps = new Set((catalog?.apps || []).map((a) => a.id));
-  setHealthChecks((w?.failing || []).map((f) => (f.name === homeDNSCheck ? "the devices' DNS" : f.name)).filter((name) => !apps.has(name)));
+  setHealthChecks((w?.failing || []).map((f) => (f.name === homeDNSCheck ? "the devices' DNS" : f.name)).filter((name) => !apps.has(name)), !!w);
   const dns = (w?.failing || []).find((f) => f.name === homeDNSCheck)?.problem || '';
   if (dns !== dnsTrouble) { dnsTrouble = dns; if (state.lastStatus) renderTiles(state.lastStatus); }
   if (!w) return;
