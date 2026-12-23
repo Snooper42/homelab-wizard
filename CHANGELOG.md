@@ -249,6 +249,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **The web page's sidebar stays put:** on an iPad or in a browser, Home, Library and Finances stay at its top and Settings at its foot while the list between them scrolls, as in the Mac app. The flat strip that cut the cards at the top of a page is gone.
 - **The web page on an iPad moves like the Mac app:** a two-finger swipe on a trackpad goes back and forward (it did nothing), also after the page was read again; and a page pulled down at its top stays where it is.
 - **Your logo in the browser's tab:** the web page showed the address's first letter there.
+- **An app's page on an iPad:** *‹ Security* is said in full (it was cut to *‹ S…*), the app's logo shows when the page is zoomed (it could stay blank), and the strip across the top is gone until you scroll.
 - **Logos stay sharp when you zoom in:** pinch the web page larger and each app's logo is drawn from its full picture; Subscriptions' logos are kept nearly twice as fine.
 - **Kiwix starts again:** its 4.0.0, out December 22, only restarts, so Kiwix stays on 3.8.2 until a newer one works. If last night's update left yours stopped, this one brings it back.
 - An app’s page opens with its name in full, not cut off under the bar at the top, and Jellyfin’s state reads *Running*, without *(native app)*.

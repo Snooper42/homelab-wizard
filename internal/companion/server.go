@@ -630,6 +630,9 @@ func (s *Server) files(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.URL.Path != "/" && r.URL.Path != "/index.html" {
 		w.Header().Set("Cache-Control", "no-cache")
+		if strings.HasPrefix(r.URL.Path, "/applogos/") { // kept a day: every one was asked for again on each visit
+			w.Header().Set("Cache-Control", "max-age=86400")
+		}
 		http.FileServerFS(s.Files).ServeHTTP(w, r)
 		return
 	}

@@ -126,4 +126,5 @@ main { scroll-padding-top:calc(var(--main-top, 26px) + var(--below-bar) + 12px);
 }
 /* The shell's bar with nothing in it was a flat strip that cut the cards as they scrolled: it goes, and they scroll to the
  * window's edge. It still drags the Mac's window; with the sidebar on the right it stays, under the Mac's own buttons. */
-html:not(.side-right.os-mac:not(.companion)) main > .shellnav:empty { background:none; }
+html:not(.side-right.os-mac:not(.companion)) main > .shellnav:is(:empty, :not([data-over])) { background:none; }
+main > .shellnav[data-over]:not(:empty) { box-shadow:0 1px 0 var(--line); }

@@ -50,7 +50,9 @@ export function AppMark({ name, icon: own, small, id, quiet }: { name: string; i
   return (
     // A shipped logo is a whole rounded tile already (as the iPhone's): it fills the mark.
     <span class={'appmark icon' + (size === 'fill' || (shipped && icon === shipped) ? ' fill' : '') + (small ? ' mini' : '')} aria-hidden="true">
-      <img src={icon} alt="" class={size === 'small' ? 'small' : ''} onError={() => setBroken(icon)}
+      {/* Drawn with the page, not after it: Safari decodes a large picture (the full logo, on a page zoomed or pinched larger)
+          by itself later, and an iPad left the tile blank (the owner, Dec 23). */}
+      <img src={icon} alt="" decoding="sync" class={size === 'small' ? 'small' : ''} onError={() => setBroken(icon)}
         // The largest a mark is drawn: 34 pt small (Overview's logos), 88 pt else (an app to add's head).
         {...(shipped && icon === shipped ? { srcset: shippedSizes(shipped), sizes: full ? '512px' : small ? '34px' : '88px' } : {})}
         onLoad={(e) => measure((e.currentTarget as HTMLImageElement).naturalWidth)} />

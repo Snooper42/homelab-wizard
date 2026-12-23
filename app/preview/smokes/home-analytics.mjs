@@ -202,8 +202,14 @@ export const homeAnalyticsSmokes = [
   } },
   // The bar (the owner, Dec 18): nothing on a page of the sidebar, Home and Settings, on an iPhone and an iPad alike; on
   // an app's page, one ‹ back to where it was opened from, with no › beside it.
-  ...[[390, 844], [820, 1180]].map(([w, h]) => ({ name: `The web page's bar at ${w}×${h}`, screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
-    await page.setViewportSize({ width: w, height: h });
+  // With a finger too, where buttons are taller: ‹ and its page's name in full (the owner's iPad, Dec 23, said "‹ C…").
+  ...[[390, 844], [820, 1180], [1100, 640, 'touch']].map(([w, h, touch]) => ({ name: `The web page's bar at ${w}×${h}${touch ? ', with a finger' : ''}`, screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    if (touch) {
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+      await cdp.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 2.5, mobile: true });
+      if (!await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) throw new Error('no finger here');
+    } else await page.setViewportSize({ width: w, height: h });
     await page.waitForSelector('#statusApps', { timeout: 8000 });
     const bar = () => page.evaluate(() => ({ back: !!document.querySelector('.shellcrumbs .back')?.checkVisibility(), fwd: !!document.querySelector('.shellcrumbs .fwd'), shown: document.getElementById('shellNav').childElementCount }));
     const home = await bar();
@@ -217,6 +223,8 @@ export const homeAnalyticsSmokes = [
     await page.waitForSelector('#shellNav button.back', { timeout: 5000 });
     const app = await bar();
     if (!app.back || app.fwd) throw new Error("on an app's page: " + JSON.stringify(app));
+    const link = await page.$eval('#shellNav button.back', (b) => { const l = b.querySelector('.backlabel'), r = b.getBoundingClientRect(), i = b.querySelector('svg').getBoundingClientRect(); return { cut: l.scrollWidth > l.clientWidth, tall: r.height, mark: i.width }; });
+    if (link.cut || link.mark < 15 || (touch && link.tall < 40)) throw new Error('‹ and where it goes: ' + JSON.stringify(link));
   } })),
   // A backup's contents: hover (or Tab to) an off-site job's time for its last run, how long it took, what it holds, the
   // versions kept, its folders, and its next run; a job Duplicati says little about says only that.

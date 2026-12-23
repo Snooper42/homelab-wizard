@@ -124,3 +124,22 @@ func TestTabIcon(t *testing.T) {
 		}
 	}
 }
+
+// An app's logo is kept a day by the phone, so a visit doesn't ask for every
+// one again; the page's own files are still asked for each time, so an update
+// shows at once.
+func TestLogosAreKept(t *testing.T) {
+	s := &Server{Files: web.Files()}
+	for path, want := range map[string]string{"/applogos/192/pocket-id.png": "max-age=86400", "/applogos/pocket-id.png": "max-age=86400", "/companion.js": "no-cache"} {
+		rec := httptest.NewRecorder()
+		s.files(rec, httptest.NewRequest("GET", path, nil))
+		if got := rec.Header().Get("Cache-Control"); rec.Code != http.StatusOK || got != want {
+			t.Errorf("%s: %d, Cache-Control %q, not %q", path, rec.Code, got, want)
+		}
+	}
+	rec := httptest.NewRecorder()
+	s.files(rec, httptest.NewRequest("GET", "/applogos/none.png", nil))
+	if rec.Code != http.StatusNotFound || strings.Contains(rec.Header().Get("Cache-Control"), "max-age") {
+		t.Errorf("a logo that isn't there: %d, kept %q", rec.Code, rec.Header().Get("Cache-Control"))
+	}
+}
