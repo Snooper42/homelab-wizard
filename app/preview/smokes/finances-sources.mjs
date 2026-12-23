@@ -277,9 +277,9 @@ export const financesSourcesSmokes = [
     if (saved?.accounts.find((a) => a.id === 'chk').balance !== 3000 || !saved.updated || saved.cushion !== 600) throw new Error(`saved ${JSON.stringify(saved?.accounts[0])}, cushion ${saved?.cushion}`);
     if (saved.accounts.some((a) => a.updated !== saved.updated)) throw new Error('an account was not kept as today\'s');
     if (saved.accounts.find((a) => a.id === 'sav').balance !== 6500) throw new Error('an account left as expected changed');
-    // Accounts' paycheck-by-paycheck grid opens the same panel.
+    // Accounts' top card opens the same panel.
     await finTab(page, 'Accounts');
-    await page.click('.finpost button:text-is("Update balances")');
+    await page.click('.fx-acctsum button:text-is("Update balances")');
     await page.waitForSelector('#finSheet:not([hidden]) h2:text-is("Update balances")', { timeout: 5000 });
   } },
   // Checked against the bank: a charge typed in twice is found from the difference alone, and one click with Save takes

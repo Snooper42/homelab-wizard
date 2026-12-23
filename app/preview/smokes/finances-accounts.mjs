@@ -56,8 +56,9 @@ export const financesAccountsSmokes = [
     const every = (await names()).length;
     await pick(first.name);
     if ((await names()).join() !== 'Fidelity 401(k)') throw new Error(`${first.name}'s: ${await names()}`);
-    const table = await page.locator('#finRoot .finpost tbody th strong').allTextContents();
-    if (table.join() !== 'Fidelity 401(k)') throw new Error(`${first.name}'s, paycheck by paycheck: ${table}`);
+    // The figures on top are of the accounts shown, not of them all.
+    const sum = (await page.textContent('#finRoot .fx-acctsum .fx-tiles')).replace(/\s+/g, '');
+    if (sum !== 'Youown$38,500Youowe$0Together$38,500') throw new Error(`${first.name}'s on top: ${sum}`);
     await pick('Shared');
     if ((await names()).length !== every - 2) throw new Error(`shared: ${await names()}`);
     await pick(second.name);
@@ -813,6 +814,9 @@ export const financesAccountsSmokes = [
   // Sentence case on Finances' buttons, as everywhere ("Track From Then").
   { name: 'Finances: Net worth\'s Track from then says it in sentence case', screen: 'finances', run: async (page) => {
     await finTab(page, 'Net worth');
+    // The day it starts is a line; the rest is behind it.
+    if (await page.isVisible('.fx-goesbackform')) throw new Error('Track from shows before it is asked for');
+    await page.click('.fx-startson summary:text-is("Starts Jul 31, 2026")', { timeout: 5000 });
     await page.waitForSelector('.fx-goesbackform button:text-is("Track from then")', { timeout: 5000 });
     if (await page.locator('button:text-matches("[a-z] [A-Z][a-z]+ [A-Z]")').count()) throw new Error('a button in Title Case');
   } },

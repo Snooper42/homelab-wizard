@@ -463,7 +463,7 @@ export const financesDashboardSmokes = [
         const right = document.querySelector('main').getBoundingClientRect().right;
         for (const e of document.querySelectorAll('#finances button, #finances .fx-amount, #finances .num')) {
           const r = e.getBoundingClientRect();
-          if (e.checkVisibility() && r.width && r.right > right + 1 && !e.closest('.seg, .finpostscroll, .fx-acctrow')) out.push(`${(e.textContent || '').trim().slice(0, 30)} ends at ${Math.round(r.right)}px`);
+          if (e.checkVisibility() && r.width && r.right > right + 1 && !e.closest('.seg, .fx-acctrow')) out.push(`${(e.textContent || '').trim().slice(0, 30)} ends at ${Math.round(r.right)}px`);
         }
         // A chart's card stays inside the chart's.
         for (const e of document.querySelectorAll('#finances .fx-tip')) {
@@ -595,10 +595,10 @@ export const financesDashboardSmokes = [
     await page.click('#finPeriod button:text-is("Today")');
     await page.waitForSelector('.fx-lead', { timeout: 5000 });
     await page.waitForSelector('.fx-latest', { timeout: 5000 });
-    // Accounts' paycheck-by-paycheck grid reads the plan's periods only: a pick before now leaves it on now.
+    // Paychecks' Forecast reads the plan's periods only: a pick before now leaves it on now.
     await page.click('#finPeriod button[aria-label="The pay period before"]');
-    await finTab(page, 'Accounts');
-    await page.waitForSelector('.finpost tbody tr', { timeout: 5000 });
+    await finTab(page, 'Pay');
+    await page.waitForSelector('.fx-foretable thead button[aria-pressed=true]:has-text("Now")', { timeout: 5000 });
   } },
   // Step 4, PR 3: By month on the period bar. The example's today is Oct 30: October is so far (from the ledger) and
   // still to come (the plan's Oct 31); November is the plan; September is what happened (nothing kept that month).

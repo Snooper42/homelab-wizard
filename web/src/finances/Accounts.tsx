@@ -1,8 +1,7 @@
-import type { ComponentChildren } from 'preact';
 import { Empty } from '../parts/Empty';
 import { Row, Rows } from '../parts/Row';
 import { Spark } from '../Spark';
-import { Amount } from './ui/Amount';
+import { Amount, Tiles } from './ui/Amount';
 import { BestCardWidget } from './widgets/BestCard';
 import { Widget } from './ui/Widget';
 import { AcctMark, Mark } from './Mark';
@@ -23,15 +22,15 @@ export interface AccountsProps {
   open: (id: string) => void;
   /** Add an account; none on a phone allowed only to look. */
   add?: () => void;
-  /** Under the list: the accounts shown, paycheck by paycheck. */
-  ahead?: (shown: finance.View) => ComponentChildren;
+  /** Update balances: every one to type again; none on a phone allowed only to look. */
+  updateAll?: () => void;
   /** Types one account's balance in again (its Update); none on a phone allowed only to look. */
   update?: (id: string) => void;
 }
 
 /** Every account, in the sidebar's groups: its balance, when it was updated (in yellow once over a month), and its last
  * 90 days as a line; a click opens its page. */
-export function AccountsPage({ v, ledger, open, add, ahead, update }: AccountsProps) {
+export function AccountsPage({ v, ledger, open, add, updateAll, update }: AccountsProps) {
   const { shown, picker } = useWhose(v);
   const list = grouped(shown);
   if (!v.plan.accounts?.length) {
@@ -41,21 +40,34 @@ export function AccountsPage({ v, ledger, open, add, ahead, update }: AccountsPr
     </Widget></div></div>;
   }
   const all = ledger?.transactions || [];
+  const worths = list.flatMap((g) => g.accounts.map((a) => worthOf(v, a)));
+  const own = worths.filter((n) => n > 0).reduce((t, n) => t + n, 0), owe = -worths.filter((n) => n < 0).reduce((t, n) => t + n, 0);
   return (
     <div class="fin fx-accounts">
       {picker}
       <div class="fx-board">
         {!list.length && <Widget title="Accounts" span="all"><Empty>None here.</Empty></Widget>}
-        {list.map((g) => (
-          <Widget key={g.key} title={<>{g.name} <span class="fx-sub"><Amount value={Math.abs(g.total)} form="whole" /></span></>} span="all" kind="fx-acctgroup">
+        {!!list.length && <Widget title="All accounts" span="all" kind="fx-acctsum" actions={updateAll && <button type="button" class="small" onClick={updateAll}>Update balances</button>}>
+          <Tiles items={[{ label: 'You own', value: <Amount value={own} form="whole" /> }, { label: 'You owe', value: <Amount value={owe} form="whole" /> }, { label: 'Together', value: <Amount value={own - owe} form="whole" /> }]} />
+        </Widget>}
+        {!!list.length && <div class="fx-acctcols">{sides(list).map((side, n) => <div key={n} class="fx-acctside">{side.map((g) => (
+          <Widget key={g.key} title={g.name} span="all" kind="fx-acctgroup" actions={<strong class="fx-acctsumof"><Amount value={Math.abs(g.total)} form="whole" /></strong>}>
             <Rows kind="fx-rows">{g.accounts.map((a) => <AccountRow key={a.id} v={v} a={a} all={all} open={open} update={update} />)}</Rows>
           </Widget>
-        ))}
+        ))}</div>)}</div>}
         <BestCardWidget v={shown} open={open} />
-        {ahead?.(shown)}
       </div>
     </div>
   );
+}
+
+/** The kinds in two columns, in their order, cut where the two come out nearest in height. */
+function sides<T extends { accounts: finance.Account[] }>(list: T[]): T[][] {
+  const tall = (part: T[]) => part.reduce((n, g) => n + g.accounts.length + 1.5, 0);
+  const uneven = (at: number) => Math.abs(tall(list.slice(0, at)) - tall(list.slice(at)));
+  let cut = 1;
+  for (let at = 2; at < list.length; at++) if (uneven(at) < uneven(cut)) cut = at;
+  return [list.slice(0, cut), list.slice(cut)].filter((side) => side.length);
 }
 
 export function AccountRow({ v, a, all, open, update }: { v: finance.View; a: finance.Account; all: finance.Transaction[]; open: (id: string) => void; update?: (id: string) => void }) {

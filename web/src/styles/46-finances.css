@@ -438,3 +438,16 @@ html.companion .finform input[type=date]::-webkit-date-and-time-value { text-ali
 .fx-taprow input { flex:1; min-width:0; font:inherit; font-size:12px; padding:6px 8px; border:1px solid var(--line-strong); border-radius:7px; background:var(--sunken); color:var(--text); }
 .fx-tap .finactions .grow { flex:1; }
 @media (max-width: 700px) { html.companion .fx-taprow input { font-size:16px; } }
+
+/* Recurring, by the paycheck that pays each: a heading with what it pays in all. */
+.fx-paycheckgroup + .fx-paycheckgroup { margin-top:10px; }
+.fx-paycheckgroup h3 { display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin:8px -6px 2px; padding:7px 10px; border-radius:8px; background:var(--sunken); font-size:13px; font-weight:600; font-variant-numeric:tabular-nums; }
+/* Accounts: the kinds beside each other where there is room, each as tall as its own list. */
+.fx-acctcols { grid-column:1 / -1; display:flex; flex-direction:column; gap:var(--fin-gap); }
+.fx-acctside { display:contents; }
+#finRoot .fx-acctcols .card { margin:0; }
+@container (min-width: 700px) { .fx-acctcols { flex-direction:row; align-items:flex-start; } .fx-acctside { flex:1; min-width:0; display:flex; flex-direction:column; gap:var(--fin-gap); } }
+.fx-acctsumof { font-size:14px; font-variant-numeric:tabular-nums; }
+.fx-goalsshort .fx-keep { margin-left:6px; }
+.fx-startson summary { cursor:pointer; color:var(--muted); font-size:13px; }
+.fx-startson[open] summary { margin-bottom:8px; }

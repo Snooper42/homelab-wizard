@@ -238,16 +238,14 @@ export const financesBillsSmokes = [
     const saved = await page.evaluate(() => window.__MOCK.financesSaved?.at(-1));
     if (saved?.cushion !== 750 || !saved.payments.some((x) => x.name === 'Gym')) throw new Error(`saved cushion ${saved?.cushion}, payments ${saved?.payments.map((x) => x.name)}`);
   } },
-  { name: 'Finances: every account post-pay, paycheck by paycheck, and a column picks its paycheck', screen: 'finances', run: async (page) => {
+  { name: 'Finances: every account after each paycheck, and a column picks its paycheck', screen: 'finances', run: async (page) => {
     // BofA Savings: $6,500 today; Alex's Nov 6 check moves $200 into it, and it earns its interest.
-    await finTab(page, 'Accounts', { timeout: 5000 });
-    const cell = async (row, col) => (await page.textContent(`.finpost tbody tr:has(th:has-text("${row}")) td:nth-of-type(${col})`)).replace(/\s+/g, ' ');
-    if (!(await cell('BofA Savings', 1)).includes('$6,500.00')) throw new Error(`savings today: ${await cell('BofA Savings', 1)}`);
-    const nov6 = await cell('BofA Savings', 3);
-    if (!nov6.includes('$6,712.22') || !nov6.includes('+$')) throw new Error(`savings after Nov 6: ${nov6}`);
-    if (!(await cell('Chase Checking', 3)).includes('$739.77')) throw new Error(`checking after Nov 6: ${await cell('Chase Checking', 3)}`);
-    await page.click('.finpost thead button:has-text("Nov 20")');
-    await page.waitForSelector('.finpost thead button[aria-pressed=true]:has-text("Nov 20")', { timeout: 5000 });
+    await finTab(page, 'Pay', { timeout: 5000 });
+    const cell = async (row, col) => (await page.getAttribute(`.fx-foretable tr:has(th:has-text("${row}")) td:nth-of-type(${col})`, 'title', { timeout: 5000 }));
+    if (!(await cell('BofA Savings', 2)).includes('$6,712.22')) throw new Error(`savings after Nov 6: ${await cell('BofA Savings', 2)}`);
+    if (!(await cell('Chase Checking', 2)).includes('$739.77')) throw new Error(`checking after Nov 6: ${await cell('Chase Checking', 2)}`);
+    await page.click('.fx-foretable thead button:has-text("Nov 20")');
+    await page.waitForSelector('.fx-foretable thead button[aria-pressed=true]:has-text("Nov 20")', { timeout: 5000 });
     await finTab(page, 'Dashboard');
     await page.waitForSelector('#finPeriod:has-text("Nov 20")', { timeout: 5000 });
   } },
@@ -350,27 +348,25 @@ export const financesBillsSmokes = [
   { name: 'Finances: the payments shown say what they come to a month', screen: 'finances', run: async (page) => {
     await finTab(page, 'Recurring', { timeout: 5000 });
     const said = () => page.textContent('.fx-payments .fx-paysum', { timeout: 5000 }).then((t) => t.replace(/\s+/g, ' ').trim());
-    if ((await said()) !== "18 payments: about $5,948.10 a month, $71,377 a year, with each card's balance as it is now.") throw new Error(`all: ${await said()}`);
+    if ((await said()) !== 'About $5,948.10 a month, $71,377 a year') throw new Error(`all: ${await said()}`);
     await page.click('.fx-payments .seg button:has-text("Bills")');
-    if (!/^8 payments: about \$[\d,]+\.\d\d a month, \$[\d,]+ a year\.$/.test(await said())) throw new Error(`bills: ${await said()}`);
+    if (!/^About \$[\d,]+\.\d\d a month, \$[\d,]+ a year$/.test(await said())) throw new Error(`bills: ${await said()}`);
     await page.click('.fx-payments .seg button:has-text("Subscriptions")');
     if (await page.$('.fx-payments .fx-paytotal')) throw new Error('Subscriptions has a second total');
   } },
-  // Net worth's paycheck-by-paycheck table, wider than its card: its right edge is shaded while more columns lie past it
-  // (a Mac hides its scroll bar), and the shade is gone once scrolled to the end.
-  { name: 'Finances: the paycheck-by-paycheck table shows there is more to its right', screen: 'finances', run: async (page) => {
-    // A window narrow enough that the table is wider than its card whatever the fonts (CI's are narrower than a Mac's).
-    await page.setViewportSize({ width: 900, height: 800 });
+  // Accounts: what is owned and owed on top, the kinds in two columns with no hole beside a long one, and no table under them.
+  ...[1280, 1024, 700].map((width) => ({ name: `Finances: Accounts is a sum and its cards, side by side where there is room, at ${width}`, screen: 'finances', run: async (page) => {
+    await page.setViewportSize({ width, height: 800 });
     await finTab(page, 'Accounts', { timeout: 5000 });
-    const edge = () => page.$eval('.finpostscroll', (e) => {
-      const bg = getComputedStyle(e).backgroundImage;
-      return { more: e.scrollWidth > e.clientWidth + 1, end: e.scrollLeft + e.clientWidth >= e.scrollWidth - 1, layers: (bg.match(/gradient/g) || []).length, local: getComputedStyle(e).backgroundAttachment };
-    });
-    const a = await edge();
-    if (!a.more || a.end || a.layers !== 2 || !/local/.test(a.local)) throw new Error(`at the start: ${JSON.stringify(a)}`);
-    await page.$eval('.finpostscroll', (e) => { e.scrollLeft = e.scrollWidth; });
-    if (!(await edge()).end) throw new Error('it does not scroll to its end');
-  } },
+    const sum = (await page.textContent('#finRoot .fx-acctsum .fx-tiles', { timeout: 5000 })).replace(/\s+/g, '');
+    if (sum !== 'Youown$498,812Youowe$300,351Together$198,462') throw new Error(`on top: ${sum}`);
+    if (await page.$('#finRoot .fx-accounts table')) throw new Error('the paycheck-by-paycheck table is still on Accounts');
+    const cards = await page.$$eval('#finRoot .fx-acctgroup', (cs) => cs.map((c) => { const r = c.getBoundingClientRect(); return { x: Math.round(r.left), top: r.top, bottom: r.bottom }; }));
+    const lanes = [...new Set(cards.map((c) => c.x))];
+    if (lanes.length !== (width > 700 ? 2 : 1)) throw new Error(`${lanes.length} columns at ${width}`);
+    for (const x of lanes) { const l = cards.filter((c) => c.x === x).sort((a, b) => a.top - b.top); l.slice(1).forEach((c, i) => { const gap = c.top - l[i].bottom; if (gap < 6 || gap > 30) throw new Error(`a gap of ${gap} between two cards`); }); }
+    await assertCleanLayout(page);
+  } })),
   // A payment's form lists its last few from the transactions linked to it, each with how far it was from the plan,
   // and their average when they differ; one with none has no such list.
   { name: 'Finances: a payment\'s form says what it was paid lately', screen: 'finances', mock: { ledger: { ...ledger, transactions: [...ledger.transactions,
@@ -593,6 +589,20 @@ export const financesBillsSmokes = [
     await page.waitForSelector('.fx-foretable', { timeout: 5000 });
     if (await page.$('.fx-forecast [role=radio]:text-is("By month")')) throw new Error('the year ahead shows with nothing in it');
   } },
+  // Soonest first: under the paycheck that pays them, each with its total; another order, or one kind's own list, has no headings.
+  { name: 'Finances: Recurring is grouped by the paycheck that pays each', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Recurring', { timeout: 5000 });
+    const heads = () => page.$$eval('.fx-payments .fx-paycheckgroup h3', (hs) => hs.map((h) => [...h.children].map((c) => c.textContent).join(' ')));
+    await page.waitForSelector('.fx-paycheckgroup', { timeout: 5000 });
+    const got = await heads();
+    if (got[0] !== 'Now, before the next paycheck $2,104.49' || got[1] !== "Alex's paycheck, Nov 6 $1,418.14") throw new Error(`headings: ${got.join(' | ')}`);
+    const first = await page.$$eval('.fx-paycheckgroup:first-of-type li .grow > strong', (s) => s.map((x) => x.textContent).join());
+    if (first !== 'Groceries and gas,Mortgage,Netflix,Peloton') throw new Error(`now: ${first}`);
+    if ((await page.locator('.fx-paycheckgroup li').count()) !== 18) throw new Error('a payment is missing, or twice');
+    await assertCleanLayout(page);
+    await page.selectOption('.fx-payments select[aria-label="Order"]', 'size');
+    if ((await heads()).length || (await page.locator('.fx-payments li').count()) !== 18) throw new Error('largest first is still grouped');
+  } },
   // Recurring's payments soonest first, or by what each costs a month, largest first (the mortgage, then the card paid in
   // full, then groceries every Saturday: $866.67 a month).
   { name: 'Finances: Recurring\'s payments largest first on asking', screen: 'finances', run: async (page) => {
@@ -625,7 +635,7 @@ export const financesBillsSmokes = [
   // the grid of every account by paycheck is Net worth's, not the dashboard's.
   { name: 'Finances: one pay period card steps through the paychecks, its accounts side by side', screen: 'finances', run: async (page) => {
     await page.waitForSelector('#finPeriod:has(h2:text-is("Alex\'s paycheck")):has(.fx-dates:text-matches("^Fri, Nov 6 "))', { timeout: 5000 });
-    if (await page.$('#finRoot .finpost, .fx-flow .fx-barcol')) throw new Error('the dashboard still has the grid or the paycheck bars');
+    if (await page.$('#finRoot .fx-foretable, .fx-flow .fx-barcol')) throw new Error('the dashboard still has the grid or the paycheck bars');
     // This paycheck, on Paychecks, follows the bar.
     await finCardPage(page, '.fx-paycheck');
     // The paycheck's row (a person) and its payments' rows (logos) start their titles at one place.
@@ -651,8 +661,6 @@ export const financesBillsSmokes = [
     await page.waitForSelector('#finPeriod:has(h2:text-is("Now")):has(.fx-dates:text-matches("Thu, Nov 5, from today$"))', { timeout: 5000 });
     // Before now are the paychecks that happened (View.before): ‹ steps back into them.
     if (await page.isDisabled('#finPeriod button[aria-label="The pay period before"]')) throw new Error('no period before now can be picked');
-    await finTab(page, 'Accounts');
-    await page.waitForSelector('.finpost tbody tr:has(th:has-text("Roth IRA"))', { timeout: 5000 });
   } },
   // Cards paid off in full with each paycheck: each payday into checking pays each card's whole balance (today's on Nov 6,
   // then what went on it since), post-pay checking counts it, and a month's spending counts the cards once.
@@ -698,12 +706,11 @@ export const financesBillsSmokes = [
     const saved = await page.evaluate(() => window.__MOCK.financesSaved?.[0]?.payments.at(-1));
     if (!saved?.estimate) throw new Error(`saved ${JSON.stringify(saved)}`);
   } },
-  // Saving with each paycheck, whoever is paid; savings and the Roth show today's balance and the one after the paycheck that pays them.
-  { name: 'Finances: saving with each paycheck, and the accounts it goes into today and after', screen: 'finances', run: async (page) => {
+  // Saving with each paycheck, whoever is paid. What an account comes to after it is Paychecks' Forecast, not a line on each row.
+  { name: 'Finances: saving with each paycheck', screen: 'finances', run: async (page) => {
     await finTab(page, 'Recurring', { timeout: 5000 });
-    await page.waitForSelector('.fx-payments li:has(.grow > strong:text-is("Savings")) .fx-kept:text-is("BofA Savings: $6,500.00 today, $6,712.22 after Nov 19")', { timeout: 5000 });
-    await page.waitForSelector('.fx-payments li:has(.grow > strong:text-is("Roth IRA")) .fx-kept:text-is("Roth IRA: $14,600.00 today, $14,850.00 after Dec 3")', { timeout: 5000 });
-    if (await page.$('.fx-payments li:has(.grow > strong:text-is("Netflix")) .fx-kept')) throw new Error('a bill shows an account it goes into');
+    await page.waitForSelector('.fx-payments li:has(.grow > strong:text-is("Savings"))', { timeout: 5000 });
+    if (/today, |from the current balance/.test(await page.textContent('.fx-payments'))) throw new Error('a row still says its account, or its paycheck, again');
     await finAdd(page, 'Add a payment');
     await page.fill('#finSheet label:has-text("Name") input', 'Emergency fund');
     await page.fill('#finSheet label:has-text("Amount") input', '500');

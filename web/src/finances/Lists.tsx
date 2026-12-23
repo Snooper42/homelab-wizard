@@ -187,12 +187,32 @@ export function Recurring({ v, L, edit, keep, running, fromWallos }: ListProps &
     const off = pd.amount - pd.planned;
     return <span class="fx-kept fx-paidline">Paid {dayShort(pd.date)}{pd.due !== pd.date ? `, for ${dayShort(pd.due)}` : ''}{Math.abs(off) >= 0.005 && <>: {money(pd.amount)}, <span class={off > 0 ? 'fx-out' : 'fx-in'}>{off > 0 ? `${money(off)} more` : `${money(-off)} less`}</span> than planned</>}</span>;
   };
-  // Money put by: the account it goes into, today and once the paycheck that pays it next is in.
-  const kept = (x: finance.Payment, n?: { date: string; period: finance.Period }) => {
-    const a = L.account[x.to || ''];
-    if (!a || !saving(a.kind)) return null;
-    const after = n?.period.accounts?.[a.id];
-    return <span class="fx-kept">{a.name}: {money(todayOf(v, a))} today{after !== undefined && <>, {money(after)} after {dayShort(n!.period.last)}</>}</span>;
+  // Soonest first is by the paycheck that pays them, each with what it pays in all.
+  const byCheck = order === 'next' && filter !== 'subscriptions';
+  const amountOf = (x: finance.Payment) => (x.card && next[x.id] ? (next[x.id].period.rows.find((r) => r.payment === x.id)?.amount ?? x.amount) : x.amount);
+  const checks: { key: string; name: string; out: number; list: finance.Payment[] }[] = [];
+  for (const x of byCheck ? list : []) {
+    const p = next[x.id]?.period, key = p ? p.last : 'later';
+    const name = !p ? 'Later' : p.now ? 'Now, before the next paycheck' : `${p.pay.people.map((id) => L.person[id]?.name).join(' and ')}'s paycheck, ${dayShort(p.pay.date)}`;
+    let c = checks.find((q) => q.key === key);
+    if (!c) checks.push((c = { key, name, out: 0, list: [] }));
+    c.list.push(x);
+    if (!x.payer) c.out += amountOf(x);
+  }
+  const rowOf = (x: finance.Payment) => {
+      const n = next[x.id];
+      // Past the paychecks read ahead (a yearly one that just came): its own next day.
+      const later = n ? '' : v.next?.[x.id] || '';
+      // The paycheck that covers it; money moved into checking needs none.
+      const from = n && (x.payer ? 'from ' + x.payer : x.to && x.to === v.checking ? 'into checking' : onCard(x) ? 'on ' + L.account[x.from].name : byCheck ? '' : n.period.now ? 'from the current balance' : `${n.period.pay.people.map((id) => L.person[id]?.name).join(' and ')}'s ${dayShort(n.period.pay.date)} check`);
+      const into = x.to ? ' → ' + (L.account[x.to]?.name || x.to) : x.payer ? ' → ' + (L.account[v.checking]?.name || 'checking') : '';
+      return <Row key={x.id} lead={<PayMark x={x} />}
+        title={x.name} sub={<>{scheduleText(x.schedule, L) + into + (x.card ? ' · the card\'s balance' : x.estimate ? ' · about' : '')
+          // Not monthly (weekly, every 3 months, yearly…): what it comes to a month, as Largest first orders by.
+          + (!x.card && Math.abs(perMonth(x.schedule, v.plan.people || [], v.checking) - 1) > 0.001 && monthly(x) > 0.005 ? ` · ${money(monthly(x))} a month` : '')}{paidLine(x)}</>}
+        end={<span class="fx-next">{n ? <><span>{dayLong(n.date)}</span>{from && <span class="fx-sub">{from}</span>}</> : later ? <><span>{dayLong(later)}{later.slice(0, 4) !== v.today.slice(0, 4) ? ', ' + later.slice(0, 4) : ''}</span><span class="fx-sub">{after(later, v.today)}</span></> : <span class="fx-sub">Nothing ahead</span>}</span>}
+        when={<Amount value={amountOf(x)} sign={!!x.payer} tone={x.payer ? 'in' : ''} form="full" />} whenPlain
+        onOpen={edit ? () => edit('payment', x.id) : undefined} openLabel="edit" />;
   };
   return (
     <div class="fin">
@@ -202,28 +222,18 @@ export function Recurring({ v, L, edit, keep, running, fromWallos }: ListProps &
         {keep && fromWallos && <WallosWidget v={v} read={fromWallos} keep={keep} />}
         <Widget title="Payments" span="all" kind="fx-payments"
           actions={<Segmented label="Show" value={filter} pick={setFilter} options={[['all', `All ${count('all')}`], ['bills', `Bills ${count('bills')}`], ['cards', `Cards ${count('cards')}`], ['subscriptions', `Subscriptions ${count('subscriptions')}`], ['spending', `Spending ${count('spending')}`], ['saving', `Saving ${count('saving')}`]]} />}>
-          {filter !== 'subscriptions' && !!list.length && <p class="fx-sub fx-paytotal"><span class="fx-paysum">{plural(list.length, 'payment')}: about <strong><Amount value={outMonth} form="full" /></strong> a month, <Amount value={outMonth * 12} form="whole" /> a year{inMonth > 0.005 && <>; <Amount value={inMonth} form="full" sign tone="in" /> a month comes in</>}{list.some((x) => x.card) && ', with each card\'s balance as it is now'}.</span>
+          {filter !== 'subscriptions' && !!list.length && <p class="fx-sub fx-paytotal"><span class="fx-paysum">About <strong><Amount value={outMonth} form="full" /></strong> a month, <Amount value={outMonth * 12} form="whole" /> a year{inMonth > 0.005 && <>; <Amount value={inMonth} form="full" sign tone="in" /> a month comes in</>}</span>
             <select class="fx-payorder" aria-label="Order" value={order} onChange={(e) => setOrder((e.target as HTMLSelectElement).value as 'next' | 'size')}>
               <option value="next">Soonest first</option><option value="size">Largest first</option>
             </select></p>}
-          {filter === 'subscriptions' ? <SubscriptionsSummary v={v} L={L} edit={edit ? (w, id) => edit(w, id) : undefined} /> : <Rows kind="fx-rows">
-            {list.map((x) => {
-              const n = next[x.id];
-              // Past the paychecks read ahead (a yearly one that just came): its own next day.
-              const later = n ? '' : v.next?.[x.id] || '';
-              // The paycheck that covers it; money moved into checking needs none.
-              const from = n && (x.payer ? 'from ' + x.payer : x.to && x.to === v.checking ? 'into checking' : onCard(x) ? 'on ' + L.account[x.from].name : n.period.now ? 'from the current balance' : `${n.period.pay.people.map((id) => L.person[id]?.name).join(' and ')}'s ${dayShort(n.period.pay.date)} check`);
-              const into = x.to ? ' → ' + (L.account[x.to]?.name || x.to) : x.payer ? ' → ' + (L.account[v.checking]?.name || 'checking') : '';
-              return <Row key={x.id} lead={<PayMark x={x} />}
-                title={x.name} sub={<>{scheduleText(x.schedule, L) + into + (x.card ? ' · the card\'s balance' : x.estimate ? ' · about' : '')
-                  // Not monthly (weekly, every 3 months, yearly…): what it comes to a month, as Largest first orders by.
-                  + (!x.card && Math.abs(perMonth(x.schedule, v.plan.people || [], v.checking) - 1) > 0.001 && monthly(x) > 0.005 ? ` · ${money(monthly(x))} a month` : '')}{kept(x, n)}{paidLine(x)}</>}
-                end={<span class="fx-next">{n ? <><span>{dayLong(n.date)}</span><span class="fx-sub">{from}</span></> : later ? <><span>{dayLong(later)}{later.slice(0, 4) !== v.today.slice(0, 4) ? ', ' + later.slice(0, 4) : ''}</span><span class="fx-sub">{after(later, v.today)}</span></> : <span class="fx-sub">Nothing ahead</span>}</span>}
-                when={<Amount value={x.card && n?.period ? (n.period.rows.find((r) => r.payment === x.id)?.amount ?? x.amount) : x.amount} sign={!!x.payer} tone={x.payer ? 'in' : ''} form="full" />} whenPlain
-                onOpen={edit ? () => edit('payment', x.id) : undefined} openLabel="edit" />;
-            })}
-            {!list.length && <li><Empty>{payments.length ? 'None of this kind.' : 'No payments yet: the mortgage, the car, subscriptions, a card\'s balance.'}</Empty></li>}
-          </Rows>}
+          {filter === 'subscriptions' ? <SubscriptionsSummary v={v} L={L} edit={edit ? (w, id) => edit(w, id) : undefined} />
+            : !list.length ? <Rows kind="fx-rows">{!list.length && <li><Empty>{payments.length ? 'None of this kind.' : 'No payments yet: the mortgage, the car, subscriptions, a card\'s balance.'}</Empty></li>}</Rows>
+            : byCheck ? checks.map((c) => (
+              <section key={c.key} class="fx-paycheckgroup" aria-label={c.name}>
+                <h3><span>{c.name}</span><Amount value={c.out} form="full" /></h3>
+                <Rows kind="fx-rows">{c.list.map(rowOf)}</Rows>
+              </section>))
+            : <Rows kind="fx-rows">{list.map(rowOf)}</Rows>}
         </Widget>
       </div>
     </div>
