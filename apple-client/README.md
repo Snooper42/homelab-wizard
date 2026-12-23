@@ -193,6 +193,20 @@ The app is built for a free Apple ID today (the owner's call, Nov 9, 2026): no p
 
 Keep this list current as features that need signing land.
 
+### On the App Store
+
+What App Store Connect asks for, ready to paste:
+
+- **Name:** Homelab Wizard. **Subtitle:** Your home server, in your hand. **Category:** Utilities.
+- **Description:** Homelab Wizard runs your own apps on a Mac at home: films, music, photos, notes, passwords and the household's money. This app is its remote control. See what runs and what needs a look, start and stop apps, add new ones, update them, check last night's backup, browse your library and keep an eye on your budget. Changes ask for Face ID. Everything stays between your phone and your computer: no account, no ads, no tracking. It needs Homelab Wizard on your own computer, free and open source. No computer yet? Look around the sample homelab first.
+- **Keywords:** homelab, self hosted, server, docker, nas, backup, media, budget
+- **Support address:** the repository. **Privacy policy:** `docs/Privacy.md` on GitHub.
+- **Privacy answers:** Data Not Collected. It matches `PrivacyInfo.xcprivacy`.
+- **For the reviewer:** *The app controls software on the user's own computer, so there is no account to sign in with. On the first screen tap **Look Around a Sample First**: every screen opens with made-up data and nothing goes over the network. The app is free and sells nothing.*
+- **Pictures:** the `iphone-screenshots` artifact of the *Apple client* workflow. The store wants the 6.9-inch iPhone and the 13-inch iPad.
+
+The Mac app isn't for the Mac App Store: an app there can't run Docker or start itself with the computer. It is a signed download (`docs/Releasing.md`).
+
 ## Pair an iPhone over the home network (no Tailscale)
 
 Tailscale is never needed. The phone needs an **https** address, and the homelab's domain gives it one at home: `https://homelab.<your domain>`, served by Nginx Proxy Manager with the domain's certificate. The Wi-Fi's DNS (AdGuard, or the router's custom DNS) sends that name to the homelab. The companion answers it only from the home network: anything that comes through the Cloudflare tunnel gets a 403, so it is never on the internet. Since the proxy says it reached it over https (`X-Forwarded-Proto`), the companion counts it as encrypted, and the phone may make changes and see Finances.

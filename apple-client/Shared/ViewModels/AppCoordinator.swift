@@ -119,6 +119,14 @@ final class AppCoordinator {
     }
 
 
+    /// Paired with the sample homelab (`SampleHomelab`): nothing goes over the network, and its choices are kept apart.
+    static func sample() -> AppCoordinator {
+        let name = "sample"
+        let apart = UserDefaults(suiteName: name) ?? .standard
+        apart.removePersistentDomain(forName: name)
+        return AppCoordinator(keychain: SampleCredentials(), biometrics: SampleOwner(), defaults: apart, protocolClasses: [SampleURLProtocol.self])
+    }
+
     // MARK: Launch
 
     func bootstrap() {
@@ -342,6 +350,10 @@ final class AppCoordinator {
         // The Finances kept for offline go with the pairing (and their key, with the credential).
         OfflineFinances.onThisDevice.forget()
         PrivateOffline.onThisDevice.forget()
+        AwayChanges.onThisDevice.forget()
+        // What was looked at there says nothing of the next one: paired again, only what comes in afterwards is new.
+        TransactionsSeen.forget()
+        ChangeMemory.forget()
         Task { await PrivateReminders.cancel() }
         do {
             try keychain.deleteCredential()

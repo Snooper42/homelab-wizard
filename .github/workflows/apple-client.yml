@@ -216,7 +216,7 @@ jobs:
   # The iPhone app in the simulator, each screen in light and dark, as
   # pictures to look at (the iphone-screenshots artifact): built with the
   # SCREENSHOTS flag, which pairs it with the sample homelab in
-  # apple-client/Screenshots/data.json (Shared/Screenshots); the app people
+  # apple-client/Shared/Resources/SampleHomelab.json; the app people
   # run is built without it. A build error fails the job; a picture that
   # doesn't come is only missing from the set.
   screenshots:
@@ -332,10 +332,6 @@ jobs:
           take() {
             local dev="$1" pre="$2" looks="$3" extras="$4"
             xcrun simctl install "$dev" "$APP"
-            local data
-            data="$(xcrun simctl get_app_container "$dev" "$BID" data)"
-            mkdir -p "$data/Documents"
-            cp Screenshots/data.json "$data/Documents/screenshot-data.json"
             xcrun simctl status_bar "$dev" override --time 9:41 --dataNetwork wifi --wifiBars 3 --cellularBars 4 --batteryState charged --batteryLevel 100 || true
             for look in $looks; do
               xcrun simctl ui "$dev" appearance "$look"

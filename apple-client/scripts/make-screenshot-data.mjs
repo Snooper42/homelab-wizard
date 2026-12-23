@@ -1,7 +1,7 @@
-// The sample homelab the iPhone app's screenshots show (Screenshots/data.json):
+// The sample homelab (Shared/Resources/SampleHomelab.json) to look around before pairing, and in the app's pictures:
 // the same example household and apps as the computer's own screenshots
 // (app/preview/shoot.mjs and mock.js), answered method by method as a phone
-// calls them. Only the screenshot build (SCREENSHOTS) reads it.
+// calls them (Shared/Services/SampleHomelab.swift reads it).
 //
 //   node apple-client/scripts/make-screenshot-data.mjs
 //
@@ -172,5 +172,5 @@ const data = relative({
   answers,
   cards,
 });
-writeFileSync(join(root, 'apple-client', 'Screenshots', 'data.json'), JSON.stringify(data, null, 1) + '\n');
-console.log(`Screenshots/data.json: ${methods.length} methods, ${Object.keys(cards).length} cards, ${answers.FinancesLedger.transactions.length} transactions`);
+writeFileSync(join(root, 'apple-client', 'Shared', 'Resources', 'SampleHomelab.json'), JSON.stringify(data, null, 1) + '\n');
+console.log(`SampleHomelab.json: ${methods.length} methods, ${Object.keys(cards).length} cards, ${answers.FinancesLedger.transactions.length} transactions`);

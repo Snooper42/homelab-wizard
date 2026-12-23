@@ -31,8 +31,8 @@ let package = Package(
             dependencies: hasFinance ? ["HomelabFinance"] : [],
             path: "Shared",
             exclude: ["App/HomelabClientApp.swift", "App/PrivacyInfo.xcprivacy", "Assets.xcassets"],
-            // The payee logos (scripts/make-payee-logos.mjs makes it).
-            resources: [.copy("Resources/PayeeLogos.json")]
+            // The payee logos and the sample homelab (scripts/make-payee-logos.mjs and make-screenshot-data.mjs make them).
+            resources: [.copy("Resources/PayeeLogos.json"), .copy("Resources/SampleHomelab.json")]
         ),
         .testTarget(
             name: "HomelabClientTests",

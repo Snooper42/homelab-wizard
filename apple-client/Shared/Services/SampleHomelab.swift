@@ -1,38 +1,15 @@
-#if SCREENSHOTS
 import Foundation
 
-// The app as its screenshots show it, built only with the SCREENSHOTS flag
-// (the "Apple client" workflow's screenshots job): paired with a sample
-// homelab that isn't there, unlocked without Face ID, every answer read
-// from Screenshots/data.json (scripts/make-screenshot-data.mjs), which the
-// job copies into the app's Documents. Nothing here is in the app people run.
-
-/// What to show: `-shot <name>` when the app is launched.
-enum ScreenshotMode {
-    /// A tab (status, backups, finances, setup, settings) or a page of
-    /// Finances (transactions, transaction, budgets, bills, accounts, investments, goals).
-    static let shot: String? = value(after: "-shot")
-    /// Whether the shot is a page of Finances: on the iPad, on the right beside its home.
-    static var isFinancePage: Bool {
-        ["transactions", "transaction", "budgets", "bills", "accounts", "investments", "goals", "recurring",
-         "spending", "inbox", "cashflow", "review", "calendar", "paychecks"].contains(shot ?? "")
-    }
-    /// Amounts kept hidden, as Finances opens.
-    static let hidesAmounts = ProcessInfo.processInfo.arguments.contains("-hidden")
-
-    private static func value(after flag: String) -> String? {
-        let args = ProcessInfo.processInfo.arguments
-        guard let i = args.firstIndex(of: flag), args.indices.contains(i + 1) else { return nil }
-        return args[i + 1]
-    }
-}
+// A made-up homelab that isn't there: for looking around before pairing (Look Around on the pairing screen, and
+// the App Store's reviewers), and for the app's pictures. Every answer is read from Resources/SampleHomelab.json
+// (scripts/make-screenshot-data.mjs makes it); nothing goes over the network, and nothing can be changed.
 
 /// Paired with the sample homelab.
-struct ScreenshotCredentials: CredentialStore {
+struct SampleCredentials: CredentialStore {
     func saveCredential(_ credential: DeviceCredential) throws {}
     func loadCredential() throws -> DeviceCredential? {
         guard let endpoint = try? ServerEndpoint.parse("https://homelab.example.com").endpoint else { return nil }
-        return DeviceCredential(endpoint: endpoint, token: "screenshots-sample-token", deviceID: "screenshots",
+        return DeviceCredential(endpoint: endpoint, token: "a-sample-not-a-token", deviceID: "sample",
                                 deviceName: "iPhone", pairedAt: Date(timeIntervalSinceNow: -30 * 86_400))
     }
     func deleteCredential() throws {}
@@ -42,16 +19,18 @@ struct ScreenshotCredentials: CredentialStore {
 }
 
 /// Unlocks without asking.
-struct ScreenshotOwner: OwnerAuthenticator {
+struct SampleOwner: OwnerAuthenticator {
     func availableMethod() -> BiometricAuthManager.Method { .faceID }
     func authenticate(reason: String) async throws {
+        #if SCREENSHOTS
         // The lock screen's picture: it stays locked.
         if ScreenshotMode.shot == "lock" { throw BiometricAuthManager.AuthError.cancelled }
+        #endif
     }
 }
 
 /// The sample homelab's answers, by method.
-enum ScreenshotData {
+enum SampleData {
     struct Loaded: Sendable {
         var me = Data("{}".utf8)
         var answers: [String: Data] = [:]
@@ -61,8 +40,8 @@ enum ScreenshotData {
     static let loaded: Loaded = load()
 
     private static func load() -> Loaded {
-        guard let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first,
-              var text = try? String(contentsOf: folder.appendingPathComponent("screenshot-data.json"), encoding: .utf8)
+        guard let file = PayeeLogos.resourceBundle.url(forResource: "SampleHomelab", withExtension: "json"),
+              var text = try? String(contentsOf: file, encoding: .utf8)
         else { return Loaded() }
         // "@ago:<seconds>" is that long before now.
         let formatter = ISO8601DateFormatter()
@@ -96,34 +75,45 @@ enum ScreenshotData {
 }
 
 /// Answers every request from the sample homelab, in place of the network.
-final class ScreenshotURLProtocol: URLProtocol, @unchecked Sendable {
+final class SampleURLProtocol: URLProtocol, @unchecked Sendable {
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
     override func startLoading() {
         guard let url = request.url else { return }
         let path = url.path
-        let data = ScreenshotData.loaded
+        let data = SampleData.loaded
         var type = "application/json"
-        var body = Data(#"{"error":"not in the screenshots"}"#.utf8)
+        var body = Data(#"{"error":"This is a sample, so it stops here. Pair your own homelab to do this."}"#.utf8)
+        // A page's picture is drawn without what it hasn't; a person looking around is told.
+        #if SCREENSHOTS
+        let missing = 200
+        #else
+        let missing = 400
+        #endif
+        var status = missing
         var finishes = true
         if path == "/api/me" {
             body = data.me
+            status = 200
         } else if path == "/api/events" {
             // Open, with nothing new: Status comes from the Status call.
             type = "text/event-stream"
-            body = Data(": screenshots\n\n".utf8)
+            body = Data(": sample\n\n".utf8)
             finishes = false
+            status = 200
         } else if path.hasPrefix("/api/call/") {
             let method = String(path.dropFirst("/api/call/".count))
             if method == "StatusBoard" {
                 type = "application/x-ndjson"
                 body = statusBoard(data)
+                status = 200
             } else if let answer = data.answers[method] {
                 body = answer
+                status = 200
             }
         }
-        guard let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": type]) else { return }
+        guard let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": type]) else { return }
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: body)
         if finishes { client?.urlProtocolDidFinishLoading(self) }
@@ -132,7 +122,7 @@ final class ScreenshotURLProtocol: URLProtocol, @unchecked Sendable {
     override func stopLoading() {}
 
     /// Status, then each card asked for, as `StatusBoard` answers in lines.
-    private func statusBoard(_ data: ScreenshotData.Loaded) -> Data {
+    private func statusBoard(_ data: SampleData.Loaded) -> Data {
         var board = 0
         var wanted: [String] = []
         if let args = (try? JSONSerialization.jsonObject(with: requestBody())) as? [Any] {
@@ -163,6 +153,30 @@ final class ScreenshotURLProtocol: URLProtocol, @unchecked Sendable {
             body.append(buffer, count: n)
         }
         return body
+    }
+}
+
+#if SCREENSHOTS
+// Only with the SCREENSHOTS flag (the "Apple client" workflow's screenshots job): the app opens on the sample, at
+// the page asked for. Nothing below is in the app people run.
+
+/// What to show: `-shot <name>` when the app is launched.
+enum ScreenshotMode {
+    /// A tab (status, backups, finances, setup, settings) or a page of
+    /// Finances (transactions, transaction, budgets, bills, accounts, investments, goals).
+    static let shot: String? = value(after: "-shot")
+    /// Whether the shot is a page of Finances: on the iPad, on the right beside its home.
+    static var isFinancePage: Bool {
+        ["transactions", "transaction", "budgets", "bills", "accounts", "investments", "goals", "recurring",
+         "spending", "inbox", "cashflow", "review", "calendar", "paychecks"].contains(shot ?? "")
+    }
+    /// Amounts kept hidden, as Finances opens.
+    static let hidesAmounts = ProcessInfo.processInfo.arguments.contains("-hidden")
+
+    private static func value(after flag: String) -> String? {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: flag), args.indices.contains(i + 1) else { return nil }
+        return args[i + 1]
     }
 }
 #endif

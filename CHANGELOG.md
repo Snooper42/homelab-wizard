@@ -9,6 +9,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 ### New
 
 <!-- The iPhone and iPad app (lane 4): add a line just below this one. -->
+- **Look around before you pair:** the iPhone and iPad app opens a sample homelab from its first screen, every page filled with made-up data. Nothing is sent, and **Pair Yours** leaves it.
 - **Finances on the iPhone and iPad, level with the Mac's:** Budgets has *Everything Else*, this month's spending no budget covers. What a bank's file brought in waits in *Review* there too, and reviewed on one is reviewed on all, with Undo.
 - **Add an app from the iPhone and iPad:** tap one under *Add to* in a category: what it does, what comes with it, the settings it needs, then **Install**, step by step. It finishes on the computer even if you put the phone away.
 - **Connect apps on the iPhone and iPad:** Setup › Connect Apps links your apps to each other, each with a tick as it's done.

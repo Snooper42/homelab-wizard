@@ -164,7 +164,7 @@ final class PayeeLogos: @unchecked Sendable {
         return logos
     }()
 
-    private static var resourceBundle: Bundle {
+    static var resourceBundle: Bundle {
         #if SWIFT_PACKAGE
         return Bundle.module
         #else
