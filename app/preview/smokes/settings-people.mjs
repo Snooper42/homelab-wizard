@@ -115,7 +115,7 @@ export const settingsPeopleSmokes = [
     const json = (r, status, v) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(v) });
     await p.route(at + '/**', async (r) => {
       const q = r.request(), path = new URL(q.url()).pathname, head = q.headers()['x-homelab-unlock'] || '';
-      if (path === '/') return r.fulfill({ contentType: 'text/html', body: '<!doctype html><html class="companion"><link rel="stylesheet" href="style.css"><body><nav>Private</nav><script src="companion.js"></script></body></html>' });
+      if (path === '/') return r.fulfill({ contentType: 'text/html', body: '<!doctype html><html class="companion"><meta charset="utf-8"><link rel="stylesheet" href="style.css"><body><nav>Private</nav><script src="companion.js"></script></body></html>' });
       if (path === '/api/me') return json(r, 200, { id: 'p1', name: 'iPad', canChange: true, lock: id || undefined });
       if (path === '/api/events') return json(r, 404, {});
       if (path === '/api/lock') {
@@ -164,6 +164,12 @@ export const settingsPeopleSmokes = [
     const small = await p.evaluate(() => [...document.querySelectorAll('#lockBox button')].map((b) => b.getBoundingClientRect().height)).then((hs) => hs.some((h) => h < 36));
     if (small) throw new Error('a button too small to tap');
     if (process.env.SMOKE_SHOTS) await p.screenshot({ path: `${process.env.SMOKE_SHOTS}/lock-${scheme}-locked.png` });
+    // Refused time after time, as with the passkey deleted: the way back in is said, and not before.
+    const note = () => p.textContent('#lockBox .locknote');
+    if (await note()) throw new Error('the first refusal already says more: ' + (await note()));
+    for (let i = 0; i < 2; i++) { await p.click('#lockBox .lockgo'); await p.waitForSelector('#lockBox .lockgo:not([disabled])', { timeout: 5000 }); }
+    if (!/remove this device in Settings › Devices/.test(await note())) throw new Error('locked for good, and no way back in: ' + (await note()));
+    if (process.env.SMOKE_SHOTS) await p.screenshot({ path: `${process.env.SMOKE_SHOTS}/lock-${scheme}-stuck.png` });
     const waits = call('Settings');
     await itIsYou(true);
     await p.click('#lockBox .lockgo');

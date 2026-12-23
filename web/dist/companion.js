@@ -120,6 +120,7 @@
       const note = box.querySelector('.locknote');
       const end = (then, v) => { document.removeEventListener('visibilitychange', seen); box.remove(); then(v); };
       let trying = false;
+      let refusals = 0;
       const attempt = async () => {
         if (trying || document.visibilityState === 'hidden') return;
         trying = true;
@@ -129,7 +130,10 @@
           end(ok, await act());
         } catch (e) {
           // Cancelled, or a tap is wanted first: the button says enough.
-          note.textContent = e && e.name === 'NotAllowedError' ? '' : String((e && e.message) || e);
+          // Refused again and again, the passkey may be gone from this device (deleted in its Passwords): the way back in.
+          const refused = e && e.name === 'NotAllowedError';
+          if (refused) refusals++;
+          note.textContent = !refused ? String((e && e.message) || e) : how === 'locked' && refusals > 2 ? 'Can’t unlock? On the computer, remove this device in Settings › Devices. Then pair it again here.' : '';
           go.disabled = false;
           open();
         }
