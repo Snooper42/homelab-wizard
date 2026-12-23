@@ -1,27 +1,42 @@
 // The web page's Back and Forward are the browser's: each step the page takes is one of its entries, numbered from where
 // the page opened. And the two-finger swipe on a trackpad, in the app and on the web page alike (swipe.ts).
 import { asApp, isMac, onPhone } from './core';
+import type { Place } from './history';
 import { Swipe } from './swipe';
 
 // The numbers go on after the page is read again, as an iPad does to a tab left a while: from 0 again, an older entry's
 // number said Forward for a step back, and a swipe did nothing.
 let entry = 0, newest = 0, numbered = false;
-function keepNewest() { try { sessionStorage.setItem('homelab.newest', String(newest)); } catch { /* none kept */ } }
+function keepNewest() { try { sessionStorage.setItem('homelab.newest', String(newest)); sessionStorage.setItem('homelab.entry', String(entry)); } catch { /* none kept */ } }
+// Each entry says which place it is of. An iPad drops a page it has no room for and reads it again on a step back: it opened
+// on Overview, whatever that entry had shown (the owner, Dec 23).
+let landing: { at: Place; by: number; from?: Place } | undefined;
+const keepAt = (at: Place) => { try { sessionStorage.setItem('homelab.at', JSON.stringify(at)); } catch { /* none kept */ } };
+/** The place the entry the page was read again on is of, and how many steps that is from the one it was last on; once. */
+export function landed() { const l = landing; landing = undefined; return l; }
 export function numberSteps() {
   if (numbered || !onPhone()) return;
   numbered = true;
   const n = history.state?.homelab;
   if (typeof n === 'number') {
     entry = newest = n;
-    try { newest = Math.max(n, Number(sessionStorage.getItem('homelab.newest')) || 0); } catch { /* none kept */ }
+    let last = n, from: Place | undefined;
+    try { newest = Math.max(n, Number(sessionStorage.getItem('homelab.newest')) || 0); last = Number(sessionStorage.getItem('homelab.entry') ?? n); from = JSON.parse(sessionStorage.getItem('homelab.at') || 'null') || undefined; } catch { /* none kept */ }
+    if (history.state.at) landing = { at: history.state.at, by: n - last, from };
   } else history.replaceState({ homelab: 0 }, '');
   keepNewest();
 }
 /** The page took a step: an entry of the browser's, on the web page. */
-export function stepTaken() {
+export function stepTaken(at: Place) {
   if (!onPhone()) return;
-  history.pushState({ homelab: (newest = ++entry) }, '');
-  keepNewest();
+  history.pushState({ homelab: (newest = ++entry), at }, '');
+  keepNewest(); keepAt(at);
+}
+/** The entry the page is on is of this place. */
+export function stepIsAt(at: Place) {
+  if (!onPhone() || !numbered) return;
+  history.replaceState({ homelab: entry, at }, '');
+  keepAt(at);
 }
 
 // Safari may answer a two-finger swipe itself: a step nobody here asked for, as one goes. From then on the swipe is its
@@ -40,7 +55,7 @@ export function browserForward(): boolean {
   history.forward();
   return true;
 }
-export function wireSteps(back: () => boolean, forward: () => boolean) {
+export function wireSteps(back: () => boolean, forward: () => boolean, be: (at: Place) => void) {
   addEventListener('popstate', (e) => {
     const n = e.state?.homelab;
     if (typeof n !== 'number') return;
@@ -50,9 +65,12 @@ export function wireSteps(back: () => boolean, forward: () => boolean) {
       browserSwipes = true;
       if (now - swiped.at < 1500 && Math.sign(steps) === swiped.by) { asked++; history.go(-steps); return; }
     }
+    const at: Place | undefined = e.state.at;
     entry = n;
+    keepNewest();
     for (let i = 0; i < -steps && back(); i++);
     for (let i = 0; i < steps && forward(); i++);
+    if (at) be(at); // where the list and the browser's entries differ, the entry's own place
   });
 }
 

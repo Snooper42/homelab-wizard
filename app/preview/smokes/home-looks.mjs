@@ -425,6 +425,32 @@ export const homeLooksSmokes = [
     await page.waitForTimeout(1100);
     await swipe(-1, 330); await at('settings', "a swipe the browser's own by now");
   } },
+  // The owner, Dec 23, on an iPad: a swipe back from an account's page loaded for a second and opened Home's Overview. Safari
+  // drops a page it has no room for and reads it again on the way back: each entry opens on its own place, with the steps
+  // round it as they were.
+  { name: 'The web page read again on a step back opens the page that step was, not Overview', screen: 'finances', phone: ['companion', 'can-change', 'finances'], run: async (page) => {
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await page.addInitScript(() => { const mark = () => document.documentElement?.classList.add('preview', 'companion', 'can-change', 'finances'); mark(); if (!document.documentElement) new MutationObserver((_, o) => { if (document.documentElement) { mark(); o.disconnect(); } }).observe(document, { childList: true }); window.__MOCK.screen = ''; });
+    const where = () => page.evaluate(() => [document.querySelector('.screen.active')?.id, document.querySelector('#finMenu .on')?.textContent.trim(), document.querySelector('#finRoot .fx-account h2')?.textContent]);
+    const is = async (what, want) => { for (let i = 0; i < 20 && JSON.stringify(await where()) !== JSON.stringify(want); i++) await page.waitForTimeout(100); const now = await where(); if (JSON.stringify(now) !== JSON.stringify(want)) throw new Error(`${what}: ${JSON.stringify(now)}, not ${JSON.stringify(want)}`); };
+    await page.click('nav button[data-screen="tidy"]');
+    await page.click('nav button[data-screen="finances"]');
+    await page.click('#finMenu button:has-text("Accounts")');
+    await page.click('#finRoot .fx-accounts li:has(strong:text-is("Chase Checking")) .rowopen');
+    const account = ['finances', 'Accounts', 'Chase Checking'], accounts = ['finances', 'Accounts', null];
+    await is('the account', account);
+    await page.reload();
+    await is('read again', account);
+    // Back, to a page Safari dropped: the browser is on that entry already as the page is read.
+    await page.goBack(); await is('back', accounts);
+    await page.evaluate(() => { sessionStorage.setItem('homelab.entry', String(history.state.homelab + 1)); sessionStorage.setItem('homelab.at', JSON.stringify({ screen: 'finances', tab: 'account:checking' })); const h = JSON.parse(sessionStorage.getItem('homelab.history')); h.back.push({ screen: 'finances', tab: 'accounts' }); h.ahead = []; sessionStorage.setItem('homelab.history', JSON.stringify(h)); });
+    await page.reload();
+    await is('back, read again', accounts);
+    await page.goForward(); await is('forward from there', account);
+    await page.goBack(); await is('and back', accounts);
+    await page.goBack(); await page.goBack();
+    if ((await where())[0] !== 'tidy') throw new Error(`further back: ${await where()}`);
+  } },
   // Pulled past its top or its end the page stays (the owner, Dec 23: "I can pull so far down here").
   { name: 'The web page on an iPad: nothing pulls it past its edges, and no bar beside the sidebar', screen: 'finances', phone: ['companion', 'can-change', 'finances'], run: async (page) => {
     await page.setViewportSize({ width: 1180, height: 820 });

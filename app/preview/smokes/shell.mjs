@@ -5,12 +5,42 @@ import { join } from 'node:path';
 import { byHand, firstSteps, noEngineSteps, host, longWeek, pageMock, setup, status } from '../fixtures/home.mjs';
 import { finances, ledger } from '../fixtures/finances.mjs';
 import { tidy, tidyAt, tidyRun, tidyYesterday } from '../fixtures/library.mjs';
-import { finPart, finTab, keptInPage, makePrivate } from '../fixtures/steps-finances.mjs';
+import { acctForm, finAdd, finPart, finTab, keptInPage, makePrivate } from '../fixtures/steps-finances.mjs';
 import { tidyTab } from '../fixtures/steps-library.mjs';
 import { assertCleanLayout, popupsWhole } from '../fixtures/layout.mjs';
 import { mirrorSmokes } from '../fixtures/mirror.mjs';
 
 export const shellSmokes = [
+  // The owner (Dec 23, an iPad): the browser's own list of names opened over a form. No text field asks for one unless it says
+  // which it wants (a sign-in, a code), and none has a list of its own of the browser's drawing.
+  { name: 'No text field opens the browser’s own suggestions over the page', screen: 'finances', run: async (page) => {
+    const bare = (where) => page.evaluate((w) => {
+      const typed = [...document.querySelectorAll('input, textarea')].filter((f) => f.localName === 'textarea' || ['text', 'search', 'number', 'email', 'tel', 'url', 'date', 'month'].includes(f.type));
+      const bad = typed.filter((f) => f.hasAttribute('list') || !f.getAttribute('autocomplete'));
+      if (!typed.length || bad.length || document.querySelector('datalist')) throw new Error(`${w}: ${typed.length} fields, ${bad.map((f) => f.id || f.outerHTML.slice(0, 90)).join('; ')}`);
+    }, where);
+    await bare('the page');
+    for (const what of ['Add a transaction', 'Add an account', 'Add a goal']) {
+      if (what === 'Add an account') await acctForm(page, '#finNav button:has-text("BofA Savings")'); else await finAdd(page, what);
+      await page.locator('#finSheet input').filter({ visible: true }).first().waitFor({ timeout: 5000 });
+      await bare(what);
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 3000 });
+    }
+    if (await page.evaluate(() => [...document.querySelectorAll('#finSheet input')].some((x) => x.checkVisibility()))) throw new Error('a form stayed open');
+  } },
+  // Its button sits in the middle of Settings' row, clear of its edge, however tall the row is (28px on a Mac, 40 on an iPad).
+  ...[['', undefined], ['The web page: ', ['companion', 'finances', 'can-change']]].map(([where, phone]) => ({ name: `${where}the calculator’s button is in the middle of Settings’ row`, screen: 'finances', phone, run: async (page) => {
+    await page.setViewportSize({ width: 1024, height: 720 });
+    for (const tall of ['', '28px', '40px']) {
+      await page.addStyleTag({ content: `html nav > button[data-screen="settings"] { ${tall && `height:${tall} !important; min-height:0 !important; padding-block:0 !important;`} }` });
+      await page.waitForTimeout(150);
+      const { row, calc } = await page.evaluate(() => { const r = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return { mid: b.top + b.height / 2, top: b.top, bottom: b.bottom, right: b.right }; }; return { row: r('nav > button[data-screen="settings"]'), calc: r('nav .calcopen') }; });
+      if (Math.abs(row.mid - calc.mid) > 1 || calc.top < row.top || calc.bottom > row.bottom || row.right - calc.right < 3) throw new Error(`${tall || 'as it is'}: the row ${JSON.stringify(row)}, the button ${JSON.stringify(calc)}`);
+    }
+    // In the sidebar already: not a second time in Finances' heading.
+    if (await page.locator('main .calcopen').filter({ visible: true }).count()) throw new Error('a second calculator button');
+  } })),
   // The owner (Dec 22): a small calculator, out of the way until asked for, on any page.
   { name: 'The calculator opens from the sidebar and with =, adds up by key and by mouse, keeps its sum, and closes', screen: 'status', run: async (page) => {
     if (await page.locator('.calc').count()) throw new Error('open before it was asked for');
