@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
@@ -154,6 +155,36 @@ func (h *Cmd) library(ctx context.Context) ([]links.LinkFile, error) {
 	return links.ParseLibrary(out), nil
 }
 
+// folder is a grab's links by their path, read as the library's are, in a
+// throwaway container with Radarr's downloads mounted read-only where
+// Radarr sees them.
+func (h *Cmd) folder(ctx context.Context, folder string) (map[string]string, error) {
+	client, err := h.Docker(ctx)
+	if err != nil {
+		return nil, err
+	}
+	containers, err := client.Containers(ctx)
+	if err != nil {
+		return nil, err
+	}
+	st, m := detect.Analyze(h.Catalog, containers).State("radarr")
+	if st != detect.Running || m == nil {
+		return nil, nil
+	}
+	for _, mt := range m.Container.Mounts {
+		if mt.Type != "bind" || !strings.HasPrefix(folder, mt.Target+"/") {
+			continue
+		}
+		out, err := client.Runner.Output(ctx, client.Bin, "run", "--rm", "--network", "none",
+			"--mount", "type=bind,src="+mt.Source+",dst="+mt.Target+",readonly", libraryImage, "sh", "-c", `[ -d "$1" ] || exit 0; `+links.ReadLibraryScript, "sh", folder)
+		if err != nil {
+			return nil, fmt.Errorf("couldn't read a download's link files: %w", err)
+		}
+		return links.ParseFolder(out, folder), nil
+	}
+	return nil, errors.New("Radarr doesn't see Decypharr's link folder")
+}
+
 func (h *Cmd) gather(ctx context.Context) (Data, error) {
 	a, ok, err := h.decypharr(ctx)
 	if err != nil || !ok {
@@ -260,6 +291,7 @@ func (h *Cmd) file(ctx context.Context, args []string) error {
 	home, _ := os.UserHomeDir()
 	w := wiring.New(h.Catalog, containers, h.EnvMap(), home)
 	w.Wait = 20 * time.Second
+	w.Links = h.folder
 	path := wiring.FiledPath(h.Root)
 	f := wiring.LoadFiled(path)
 	r, err := w.FileLinks(ctx, &f, time.Now())

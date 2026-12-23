@@ -80,6 +80,10 @@ type Wirer struct {
 	// the run forgets it.
 	JellyfinAdmin *JellyfinAdmin
 
+	// Links, when given, reads a grab's link folder, so a film is filed by
+	// its length (decypharr_film.go); without it Radarr scans the folder.
+	Links LinkFolder
+
 	// Docker, when given, stops an app for a step that writes its files.
 	Docker *docker.Client
 

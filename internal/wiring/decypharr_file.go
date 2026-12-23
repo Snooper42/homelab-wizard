@@ -9,7 +9,8 @@ package wiring
 // the grab's download ID, copying the link into the library. The apps
 // match it to the episode or film by that ID, and import .strm files
 // (both skip the sample check for them). It replaces the Mac's
-// strm-importer (the owner, Dec 17).
+// strm-importer (the owner, Dec 17). A film's folder isn't scanned but
+// looked through, so its trailer is never filed (decypharr_film.go).
 
 import (
 	"context"
@@ -151,9 +152,29 @@ func (w *Wirer) FileLinks(ctx context.Context, f *Filed, now time.Time) (FileRep
 		if name == "" || name == "." || name == "/" {
 			continue
 		}
+		folder := path.Join(decypharrconf.StrmDir, name)
+		if g.Category == "radarr" && w.Links != nil {
+			state, err := w.fileFilm(ctx, key, id, folder)
+			if err != nil {
+				return r, err
+			}
+			if state == filed {
+				f.Done[id] = now
+				delete(f.Tries, id)
+				r.Filed++
+				continue
+			}
+			f.Tries[id] = FileTry{Count: try.Count + 1, Last: now}
+			if state == asked {
+				r.Asked++
+			} else {
+				r.Waiting++
+			}
+			continue
+		}
 		body := map[string]any{
 			"name":             scanCommand[g.Category],
-			"path":             path.Join(decypharrconf.StrmDir, name),
+			"path":             folder,
 			"downloadClientId": id,
 			"importMode":       "Copy",
 		}
