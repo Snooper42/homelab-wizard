@@ -194,6 +194,9 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0263 | The forecast's card ran its date into the amount | Low | MERGED |
 | ISSUE-0264 | A new credit card offered banks only, not stores | Medium | MERGED |
 | ISSUE-0265 | Going back landed on Overview, and the browser's lists covered text fields | Medium | MERGED |
+| ISSUE-0266 | Only the Dashboard could be arranged, and accounts had no order of your own | Medium | MERGED |
+| ISSUE-0267 | Hidden amounts still told how things stood | High | MERGED |
+| ISSUE-0268 | An account's page showed little more than its balance | Medium | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -915,6 +918,44 @@ In Terminal, the look alone: `homelab media music cleanup`. It ends with what it
 2. *Add a transaction*, then tap *Paid to*. Expect no list from the browser over the form.
 
 **Receipt:** `ISSUE-0265: back opens the page before: yes/no; nothing pops up over a field: yes/no`
+
+## ISSUE-0266: Only the Dashboard could be arranged, and accounts had no order of your own
+
+**What happened:** accounts showed in the order they were typed in, and only the Dashboard's cards could be moved.
+
+**What changed:** *Arrange* on Accounts puts accounts and groups in your order; the sidebar follows it. The button at the top right also works on Reports, Net worth, Budgets, Goals, Paychecks, an account's page and Library's front page: drag a card, pull a side, or hide it. Library's cards go up and down only. Each page keeps its own layout on that device; a phone shows the usual order.
+
+**On the Mac:**
+
+1. *Finances › Accounts › Arrange*. Drag one account over another, then *Done*. Expect the new order there and in the sidebar.
+2. *Finances › Reports*, the button at the top right. Drag *Money flow* to the top, then *Done*. Open another page and come back: it is still first.
+3. *Library*, the same button. Move a card, then *Reset to the usual*.
+
+**Receipt:** `ISSUE-0266: accounts in my order: yes/no; Reports and Library arranged and kept: yes/no`
+
+## ISSUE-0267: Hidden amounts still told how things stood
+
+**What happened:** with amounts hidden, the words *over*, red and green, the length of bars and percentages still told how things stood, and *Edit budgets* showed its figures.
+
+**What changed:** none of those show while amounts are hidden, in Budgets, Transactions, Collection, Investments or any form. The app's own category list is used in *Edit budgets* and card rewards, not the browser's.
+
+**On the Mac:** hide amounts with the eye, then look at Budgets, an opened transaction, Collection, Investments and *Edit budgets*. Expect dots, and no percentage, red or green.
+
+**Receipt:** `ISSUE-0267: nothing told while hidden: yes/no; Edit budgets hidden too: yes/no`
+
+## ISSUE-0268: An account's page showed little more than its balance
+
+**What happened:** an investment account's page showed only its balance, a collection's page no cards, and a transaction couldn't be added from an account's page.
+
+**What changed:** an investment account lists its holdings, each with *Change shares* (you bought or sold, or the count was wrong). A collection's page shows its cards. *Add* on an account's page starts on that account, and a longer list can be searched there.
+
+**On the Mac:**
+
+1. Open an investment account. Expect its holdings. Only if a share count is really wrong: open the holding, *Change shares*, and check the new count here and in Ghostfolio.
+2. Open the account for your cards. Expect the cards, each opening its own page.
+3. Open checking and press *Add*. Expect checking already picked. Cancel.
+
+**Receipt:** `ISSUE-0268: holdings on the account's page: yes/no; cards too: yes/no; Add starts on the account: yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

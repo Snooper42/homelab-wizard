@@ -67,6 +67,9 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Warned weeks before a disk fills:** the watchdog keeps each disk's free space once a day, and when one is filling fast enough to be full within two weeks, an alert says which, how fast, and about when, before a full disk can stop the apps or damage their databases.
 - **Gold Tier apps:** `homelab apps` marks the household's core apps (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, Seerr, Sonarr, Radarr, Prowlarr, AdGuard Home, Tailscale, Duplicati) as *gold* and every other as *experimental*, and `homelab apps --gold` lists only the core; `--json` gives each app's `tier`. Nothing is removed.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- An account's page does more: holdings with share counts you can change, a collection's cards, and transactions found and added there.
+- With amounts hidden, nothing gives them away: no "over", colours, bar lengths or percentages, and *Edit budgets* is hidden too.
+- Accounts go in your own order. Reports, Net worth, Budgets, Goals, Paychecks, each account and Library can be arranged as the Dashboard is.
 - Going back opens the page you were on, not Overview. The browser no longer puts its own list over text fields, and the calculator sits level with Settings.
 - **Accounts:** a new credit card can be a store's (Best Buy, JCPenney, Target and more), found by its name.
 - **Paychecks:** the forecast's card reads clearly, and the paycheck picked has its date under it.
