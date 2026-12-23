@@ -16,7 +16,7 @@ var notID = regexp.MustCompile(`[^a-z0-9]+`)
 // wrong: a name left empty, an unknown kind or schedule, an account that
 // does not exist.
 func Clean(p Plan) (Plan, error) {
-	c := &cleaner{p: &p, used: map[string]bool{}}
+	c := &cleaner{p: &p, used: map[string]bool{}, taken: idsOf(p)}
 	// The order matters: accounts get their IDs before anything points at
 	// them, and people theirs before payments name who is paid.
 	for _, step := range []func() error{
@@ -41,11 +41,35 @@ func Clean(p Plan) (Plan, error) {
 	return p, nil
 }
 
-// cleaner is one Clean: the plan being cleaned, the IDs given so far, and
-// the accounts by ID once they are settled.
+// idsOf is every ID the plan has already. The ledger, the skipped days and
+// the goals name things by them, so a new account called as a payment is
+// never takes the payment's.
+func idsOf(p Plan) map[string]bool {
+	out := map[string]bool{}
+	for _, a := range p.Accounts {
+		out[a.ID] = true
+	}
+	for _, x := range p.Collection {
+		out[x.ID] = true
+	}
+	for _, g := range p.Goals {
+		out[g.ID] = true
+	}
+	for _, e := range p.People {
+		out[e.ID] = true
+	}
+	for _, x := range p.Payments {
+		out[x.ID] = true
+	}
+	return out
+}
+
+// cleaner is one Clean: the plan being cleaned, the IDs given so far, those
+// it came with, and the accounts by ID once they are settled.
 type cleaner struct {
 	p        *Plan
 	used     map[string]bool
+	taken    map[string]bool
 	accounts map[string]Account
 }
 
@@ -60,7 +84,7 @@ func (c *cleaner) id(have, name, prefix string) string {
 		base = prefix
 	}
 	out := base
-	for i := 2; c.used[out]; i++ {
+	for i := 2; c.used[out] || c.taken[out]; i++ {
 		out = fmt.Sprintf("%s-%d", base, i)
 	}
 	c.used[out] = true
@@ -145,21 +169,23 @@ func (c *cleaner) cleanSettings() error {
 	return nil
 }
 
-// cleanSkipped keeps each skipped day once, of a payment the plan has.
+// cleanSkipped keeps each skipped day once, of a payment or a person the plan has.
 func (c *cleaner) cleanSkipped() error {
 	p := c.p
 	have, seen := map[string]bool{}, map[string]bool{}
 	for _, x := range p.Payments {
-		have[x.ID] = true
+		have["payment:"+x.ID] = true
+	}
+	for _, e := range p.People {
+		have["pay:"+e.ID] = true
 	}
 	var kept []string
 	for _, k := range p.Skipped {
-		rest, ok := strings.CutPrefix(k, "payment:")
-		at := strings.LastIndex(rest, ":")
-		if !ok || at < 0 || !have[rest[:at]] || seen[k] {
+		at := strings.LastIndex(k, ":")
+		if at < 0 || !have[k[:at]] || seen[k] {
 			continue
 		}
-		if _, err := day(rest[at+1:], time.UTC); err != nil {
+		if _, err := day(k[at+1:], time.UTC); err != nil {
 			continue
 		}
 		seen[k] = true
@@ -431,6 +457,7 @@ func (c *cleaner) cleanRest() error {
 	p.LogosTried = keptAsked(p.LogosTried)
 	p.LogosPicked = keptAsked(p.LogosPicked)
 	p.Watch = cleanWatch(p.Watch)
+	p.Reports = cleanReports(p.Reports, p.Accounts)
 	cats, err := cleanCategories(p.Categories)
 	if err != nil {
 		return err
@@ -439,6 +466,7 @@ func (c *cleaner) cleanRest() error {
 	if p.Budgets, err = cleanBudgets(p.Budgets); err != nil {
 		return err
 	}
+	p.BudgetMoves = cleanMoves(p.BudgetMoves, p.Budgets)
 	if _, err := day(p.TrackFrom, time.UTC); p.TrackFrom != "" && err != nil {
 		return fmt.Errorf("track from: %q is not a day", p.TrackFrom)
 	}

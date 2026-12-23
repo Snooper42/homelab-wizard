@@ -250,3 +250,6 @@ export function counted<T extends { date: string }>(v: finance.View, txs: T[]): 
 
 /** A month (YYYY-MM) a chart draws: none before Track from's. */
 export const tracked = (v: finance.View, month: string) => !v.plan.trackFrom || month >= v.plan.trackFrom.slice(0, 7);
+
+/** A planned payment's kinds, and what each is called: a transaction that pays one is filed under it until it had a category. */
+export const kindNames: [string, string][] = [['home', 'Home'], ['utilities', 'Utilities'], ['car', 'Car'], ['subscriptions', 'Subscriptions'], ['loans', 'Loans'], ['cards', 'Cards'], ['spending', 'Spending'], ['savings', 'Saving'], ['other', 'Other']];

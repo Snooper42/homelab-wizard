@@ -6,6 +6,9 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
@@ -18,6 +21,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/cli/jobscmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/servecmd"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
+	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/finance"
 	"github.com/Snooper42/homelab-wizard/internal/health"
@@ -53,6 +57,45 @@ func TestAlertIsKept(t *testing.T) {
 				t.Errorf("%s holds %q", name, money)
 			}
 		}
+	}
+}
+
+// ntfy restarting as an app goes down: the watchdog says that once, so the
+// phone hears it from the next run, and before what came after it.
+func TestAnAlertNtfyMissedReachesThePhone(t *testing.T) {
+	quietDesktop(t)
+	clitest.FakeDocker(t, vaultwarden("unhealthy"))
+	down := true
+	var heard []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if down {
+			w.WriteHeader(http.StatusBadGateway)
+			return
+		}
+		if r.Method == http.MethodPost {
+			heard = append(heard, r.Header.Get("Title"))
+		}
+	}))
+	defer srv.Close()
+	u, _ := url.Parse(srv.URL)
+	root, _ := clitest.RepoCopy(t, "NTFY_PORT="+u.Port(), "NTFY_PUBLISH_TOKEN=tk_pub", "UPDATES_PAUSED=true", "TUNNEL_TOKEN=", "AUTO_HEAL=false", "QUIET_HOURS=off")
+	for range 2 { // confirmed on its second failing run
+		homelabCmd(t, root, "", "watchdog")
+	}
+	down = false
+	clitest.FakeDocker(t, vaultwarden("healthy"))
+	homelabCmd(t, root, "", "watchdog", "--now")
+	if slices.Contains(heard, core.DownTitle) {
+		t.Errorf("Check now sent it: %q", heard)
+	}
+	homelabCmd(t, root, "", "watchdog")
+	if i := slices.Index(heard, core.DownTitle); i < 0 {
+		t.Fatalf("the phone never heard it: %q", heard)
+	}
+	n := len(heard)
+	homelabCmd(t, root, "", "watchdog")
+	if slices.Contains(heard[n:], core.DownTitle) {
+		t.Errorf("heard twice: %q", heard)
 	}
 }
 

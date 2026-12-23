@@ -14,7 +14,7 @@ export function InsightsWidget({ v, ledger, show }: { v: finance.View; ledger?: 
   if (!list.length) return null;
   // Its parts break apart on a narrow card, never inside one ("Oct" from "15").
   const sub = (i: Insight) => {
-    const [a, b] = i.kind === 'rise' ? [`Up from ${money(i.usual)}`, dayShort(i.date!)] : i.kind === 'charge' ? [`Usually ${money(i.usual)}`, dayShort(i.date!)] : ['This month so far', `usually ${money(i.usual)}`];
+    const [a, b] = i.kind === 'twice' ? ['Charged twice?', dayShort(i.date!)] : i.kind === 'rise' ? [`Up from ${money(i.usual)}`, dayShort(i.date!)] : i.kind === 'charge' ? [`Usually ${money(i.usual)}`, dayShort(i.date!)] : ['This month so far', `usually ${money(i.usual)}`];
     return <><span class="fx-keep">{a}</span>{' · '}<span class="fx-keep">{b}</span></>;
   };
   return (

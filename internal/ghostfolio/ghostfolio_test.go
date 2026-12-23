@@ -463,6 +463,26 @@ func TestFollowATickerAndReadItsPrice(t *testing.T) {
 	if r, err = ghostfolio.ReadInto(ctx, root); err != nil || r.Plan.Watch[0].Price != 50.5 {
 		t.Errorf("no price on a read: %+v, %v", r.Plan.Watch, err)
 	}
+
+	// The days Ghostfolio has kept its price for come with it, and few of them has it asked for the rest.
+	if len(f.Gathered) == 0 || f.Gathered[0] != "YAHOO/GLBX" {
+		t.Errorf("not asked to gather its prices: %v", f.Gathered)
+	}
+	f.Gathered = nil
+	f.Quotes["GLBX"], f.Back = 51, map[string]map[string]float64{"GLBX": {today: 1, "2020-02-30": 9}}
+	for i := 1; i <= 200; i++ {
+		f.Back["GLBX"][time.Now().AddDate(0, 0, -i).Format("2006-01-02")] = float64(300 - i)
+	}
+	if r, err = ghostfolio.ReadInto(ctx, root); err != nil {
+		t.Fatal(err)
+	}
+	w = r.Plan.Watch[0]
+	if n := len(w.History); n != 201 || w.History[0].Amount != 100 || w.History[n-2].Amount != 299 || w.History[n-1] != (finance.Point{Date: today, Amount: 51}) || w.From != 48.12 || w.Since != today {
+		t.Errorf("looked back: %d days, %+v", n, w)
+	}
+	if len(f.Gathered) != 0 {
+		t.Errorf("asked again for prices it has: %v", f.Gathered)
+	}
 }
 
 // N57: a data source or symbol of "." or ".." would step out of

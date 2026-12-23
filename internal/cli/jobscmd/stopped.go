@@ -78,6 +78,21 @@ func (h *Cmd) StartWhenDue(ctx context.Context, client *docker.Client, container
 	}
 }
 
+// CloseSignupsWhenDue closes Vaultwarden's sign-ups when they are open past
+// their time: the command that opened them ended first (this machine
+// restarted, say), or could not close them. An error says they are open still.
+func (h *Cmd) CloseSignupsWhenDue(ctx context.Context, now time.Time) error {
+	// A job changing the apps (an update) has them: next time.
+	if !cli.SignupsOverdue(h.Root, now) || h.JobRunning() {
+		return nil
+	}
+	if err := h.CloseOverdueSignups(ctx); err != nil {
+		return err
+	}
+	h.UI.Info("closed Vaultwarden's sign-ups, which were open past their time")
+	return nil
+}
+
 // ResumeStopped runs StartWhenDue every PowerEvery, beside ResumeOnPower in
 // the awake job, so an app stopped until 9 PM starts within a minute of it.
 // It asks Docker only while the record holds something.
@@ -88,6 +103,8 @@ func (h *Cmd) ResumeStopped(ctx context.Context) {
 			return
 		case <-time.After(PowerEvery):
 		}
+		// A failure is said by the watchdog, not every minute.
+		_ = h.CloseSignupsWhenDue(ctx, time.Now())
 		if len(stopped.Load(stopped.Path(h.Root))) == 0 {
 			continue
 		}

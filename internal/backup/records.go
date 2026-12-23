@@ -22,6 +22,9 @@ const RecordsFolder = "data"
 // (members/<username>/data).
 var recordDirs = []string{"people", "sso", "finance-receipts", "finance-cards", "members"}
 
+// putInPlace is os.Rename, which a test makes fail.
+var putInPlace = os.Rename
+
 // CopyRecords copies the homelab's own records from dataDir (the homelab
 // folder's data/) into dst: every .json file directly in it, the people,
 // sso, finance-receipts, finance-cards, and members folders, and a snapshot of homelab.db (the
@@ -33,6 +36,12 @@ func CopyRecords(dataDir, dst string) (int, error) {
 	tmp := dst + ".new"
 	if err := os.RemoveAll(tmp); err != nil {
 		return 0, err
+	}
+	// Cut off between the two renames below, the last copy is still aside.
+	if _, err := os.Stat(dst); os.IsNotExist(err) {
+		if err := os.Rename(dst+".old", dst); err != nil && !os.IsNotExist(err) {
+			return 0, err
+		}
 	}
 	count := 0
 	copyFile := func(src, rel string) error {
@@ -96,11 +105,18 @@ func CopyRecords(dataDir, dst string) (int, error) {
 		_ = os.RemoveAll(tmp)
 		return 0, os.RemoveAll(dst)
 	}
-	if err := os.RemoveAll(dst); err != nil {
+	// The last copy steps aside until the new one is in its place, and comes
+	// back if that fails.
+	old := dst + ".old"
+	if err := os.RemoveAll(old); err != nil {
 		return 0, err
 	}
-	if err := os.Rename(tmp, dst); err != nil {
+	if err := os.Rename(dst, old); err != nil && !os.IsNotExist(err) {
 		return 0, fmt.Errorf("putting the records copy in place: %w", err)
 	}
-	return count, nil
+	if err := putInPlace(tmp, dst); err != nil {
+		_ = os.Rename(old, dst)
+		return 0, fmt.Errorf("putting the records copy in place: %w", err)
+	}
+	return count, os.RemoveAll(old)
 }

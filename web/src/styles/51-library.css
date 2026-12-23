@@ -243,3 +243,11 @@
 #bestSheet .bestkey { display:flex; align-items:center; justify-content:space-between; gap:10px; }
 #bestSheet .bestfoot { display:flex; align-items:center; gap:8px; padding:12px 20px; border-top:1px solid var(--line); }
 #bestSheet .bestfoot .grow { flex:1; }
+
+/* About when the drive fills, at the end of its line; what grew, a click away. */
+#tidy .tidydrivehead { flex-wrap:wrap; justify-content:flex-start; }
+#tidy .tidyfull { margin-left:auto; padding:0; border:0; background:none; font:inherit; font-size:12px; color:var(--muted); }
+#tidy button.tidyfull { cursor:pointer; text-decoration:underline dotted; text-underline-offset:3px; }
+#tidy button.tidyfull:not(.warn):hover { color:var(--text); }
+#tidy .tidyfull.warn { color:var(--warn); font-weight:600; }
+#tidy .tidygrew { margin:0 0 8px; font-size:12px; }

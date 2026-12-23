@@ -198,6 +198,23 @@
   "visa": 640.2
  },
  "since": [],
+ "payIn": [
+  {
+   "person": "alex",
+   "due": "2026-11-06",
+   "date": "2026-11-06",
+   "amount": 1850,
+   "planned": 1850,
+   "transaction": "t1"
+  }
+ ],
+ "payDue": [
+  {
+   "person": "sam",
+   "due": "2026-11-13",
+   "amount": 1400
+  }
+ ],
  "periods": [
   {
    "now": false,

@@ -9,7 +9,7 @@ import { InvestSummaryWidget } from './widgets/InvestSummary';
 import { LeadWidget } from './widgets/Now';
 import { PricesWidget } from './widgets/Prices';
 import { MonthReviewWidget } from './widgets/MonthReview';
-import { MissingWidget } from './widgets/Missing';
+import { RecurringWidget } from './widgets/Recurring';
 import { AveragesWidget } from './widgets/Averages';
 import { CashFlowWidget, MoneyFlowWidget, SpendingWidget } from './widgets/Flow';
 import { PaycheckWidget, paydayTitle, periodTitle } from './widgets/Paycheck';
@@ -42,7 +42,7 @@ export interface OverviewProps {
   /** The period picked: 0 is now, 1 the next paycheck. */
   sel: number;
   pick: (i: number) => void;
-  add?: (what: 'account' | 'person' | 'payment', kind?: string) => void;
+  add?: (what: 'account' | 'person' | 'payment' | 'transaction', kind?: string) => void;
   /** Opens a payment's form, a goal's (the phone's Goals), or a transaction's (from the money flow). */
   edit?: (what: 'payment' | 'goal' | 'transaction' | 'balances', id: string) => void;
   /** The ledger, for a real month's money flow; null until it is read. */
@@ -154,10 +154,11 @@ export function Overview({ v, L, sel, pick, add, edit, setSince, keep, saveLedge
       {bar && phone && <PeriodBar {...bar} />}
       {!phone && <TopPeriod bar={bar} />}
       {phone ? <ArrangedBoard phone slots={[
+        // First on a phone: what came round today is a tap each, before the ones typed in.
+        { id: 'missing', title: 'Recurring', width: 'full', node: <RecurringWidget v={v} L={L} ledger={ledger} saveLedger={saveLedger} keep={keep} edit={add && (() => add('transaction'))} /> },
         { id: 'now', title: "Left after this paycheck's bills", width: 'full', node: !phone && <LeadWidget v={v} L={L} sel={p ? picked : 0} open={openPay} /> },
         { id: 'monthreview', title: 'Last month in review', width: 'full', node: <MonthReviewWidget v={v} ledger={ledger} open={openLastMonth} /> },
         { id: 'since', title: 'Since the balances', width: 'full', node: !!v.since?.length && <SinceWidget v={v} L={L} set={setSince} /> },
-        { id: 'missing', title: 'Bills not seen', width: 'full', node: <MissingWidget v={v} L={L} open={openTransactions} ledger={ledger} saveLedger={saveLedger} keep={keep} /> },
         { id: 'prices', title: 'New prices', width: 'full', node: <PricesWidget v={v} L={L} keep={keep} /> },
         { id: 'averages', title: "Bills' averages", width: 'full', node: <AveragesWidget v={v} L={L} keep={keep} /> },
         { id: 'comingup', title: 'Coming up', width: 'full', node: phone && <ComingUpWidget v={v} L={L} calendar={openCalendar} /> },
@@ -186,7 +187,7 @@ export function Overview({ v, L, sel, pick, add, edit, setSince, keep, saveLedge
         { id: 'review', title: 'To review', width: 'full', node: ledger && saveLedger && <ReviewWidget v={v} L={L} ledger={ledger} save={saveLedger} keep={keep} few={3} all={openTransactions} /> },
         { id: 'monthreview', title: 'Last month in review', width: 'full', node: <MonthReviewWidget v={v} ledger={ledger} open={openLastMonth} /> },
         { id: 'since', title: 'Since the balances', width: 'full', node: !!v.since?.length && <SinceWidget v={v} L={L} set={setSince} /> },
-        { id: 'missing', title: 'Bills not seen', width: 'full', node: <MissingWidget v={v} L={L} open={openTransactions} ledger={ledger} saveLedger={saveLedger} keep={keep} /> },
+        { id: 'missing', title: 'Recurring', width: 'full', node: <RecurringWidget v={v} L={L} ledger={ledger} saveLedger={saveLedger} keep={keep} edit={add && (() => add('transaction'))} /> },
         { id: 'prices', title: 'New prices', width: 'full', node: <PricesWidget v={v} L={L} keep={keep} /> },
         { id: 'averages', title: "Bills' averages", width: 'full', node: <AveragesWidget v={v} L={L} keep={keep} /> },
         { id: 'now', title: "Left after this paycheck's bills", width: 'full', node: <LeadWidget v={v} L={L} sel={p ? picked : 0} open={openPay} /> },

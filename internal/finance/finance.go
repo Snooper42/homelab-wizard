@@ -79,6 +79,8 @@ type Plan struct {
 	// Skipped are days a payment won't be paid (a bill waived, or paid
 	// some other way), by key (Past.Key): nothing comes out for them, and
 	// they aren't asked about.
+	// A paycheck's ("pay:<person>:<date>") only says its transaction isn't
+	// to be asked for: the plan counts it as ever.
 	Skipped []string `json:"skipped,omitempty"`
 	// Logos are the household's own images for a brand, by its key ("chase"),
 	// or for a payment or account with none, by "name:" and its name in
@@ -110,8 +112,13 @@ type Plan struct {
 	Categories []Category `json:"categories,omitempty"`
 	// Budgets are how much a category may take a month or a paycheck.
 	Budgets []Budget `json:"budgets,omitempty"`
+	// BudgetMoves are money one budget gave another, for one month or pay
+	// period only: the budgets themselves stay as set.
+	BudgetMoves []BudgetMove `json:"budgetMoves,omitempty"`
 	// Goals are money put by for something, from shares of the accounts.
 	Goals []Goal `json:"goals,omitempty"`
+	// Reports are the ones kept by name on Reports, to open again.
+	Reports []SavedReport `json:"reports,omitempty"`
 	// Withdraw is the share (percent) of what is invested that could be
 	// spent each year (4 when empty), and Growth what it is taken to grow
 	// a year after rising prices (5 when empty): the FIRE estimate's two
