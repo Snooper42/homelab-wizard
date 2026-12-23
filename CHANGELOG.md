@@ -299,6 +299,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Finances' cards in a narrow window:** cards picked a third wide go two across, then one, as the window narrows, instead of staying three across with each name a letter a line.
 - **This Month on the Homelab app's Transactions reads the computer's month:** it took the phone's own date where the rest of Finances takes the computer's, said *-$0* when nothing had gone out, and showed three zeros on a month with nothing in it yet. Now it follows the computer's today, nothing out is $0, and an empty month says *Nothing yet this month.* At the largest text its heading no longer fills the screen.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **The shield in the browser's tab:** Safari on an iPad kept showing a letter there, because it remembers a site that once had no icon. The page now gives its icons a new address whenever their picture changes, so Safari asks again.
 - **A skipped database said its app was *Removed*,** when the app was only stopped. It says *Stopped* now, and every database's row opens its app.
 - On the web page, an app that answers on the Mac alone says *Only on the Mac*, with no Open that led nowhere on the iPad. **Open** after an install goes to the app's own address, as everywhere else.
 - **The weekly summary comes even when a backup step failed.** One database that failed every night kept it, and the warning about a readable password export, from ever being sent. A Mac that was off on Sunday sends it the next night.
