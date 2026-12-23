@@ -119,6 +119,7 @@ export const financesTransactionsSmokes = [
     const places = await page.$$eval('#finSheet .fx-quickplace', (l) => l.map((b) => b.textContent.trim().replace(/^[A-Z](?=[A-Z])/, '')));
     if (places.join() !== 'Chipotle,Shell') throw new Error('places: ' + places);
     if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/places-${phone ? 'phone' : 'mac'}-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
+    if (phone) await page.evaluate(() => Promise.all(document.getElementById('finSheet').getAnimations().map((x) => x.finished)));
     if (phone) for (const b of await page.$$('#finSheet .fx-quickplace, #finSheet .fx-quickpick')) { const r = await b.boundingBox(); if (r.height < 44) throw new Error(`${await b.textContent()} is ${r.height} tall`); }
     if (await page.locator('#finSheet .fx-cattagbtn').count()) throw new Error('asks for a category before a name');
     if (phone) { const [a, b] = [await page.locator('#finSheet .fx-quickplaces').boundingBox(), await page.locator('#finSheet .moneyfield').boundingBox()]; if (a.y > b.y) throw new Error('the places are under the amount'); }
@@ -170,6 +171,8 @@ export const financesTransactionsSmokes = [
     if (await chips.count()) throw new Error('categories offered for a place it knows');
     // Under 16px, an iPhone zooms the page in when a field is tapped.
     if (phone) {
+      // Come to rest first: it slides in at 98% of its size, and a 44px field measures 43 on the way.
+      await page.evaluate(() => Promise.all(document.getElementById('finSheet').getAnimations().map((x) => x.finished)));
       const small = await page.$$eval('#finSheet .finform label.field input', (xs) => xs.filter((x) => parseFloat(getComputedStyle(x).fontSize) < 16 || (x.closest('.moneyfield') || x).getBoundingClientRect().height < 44).length);
       if (small) throw new Error(`${small} fields too small to tap`);
     }
