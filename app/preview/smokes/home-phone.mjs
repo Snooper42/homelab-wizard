@@ -1,6 +1,7 @@
 // Home's smokes: Home on a phone and on a wall screen (kiosk): what each may do and see.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { phoneMethods } from '../fixtures/base.mjs';
+import { layoutScreens } from '../fixtures/layout.mjs';
 import { withOwnStack } from '../fixtures/home.mjs';
 import { findApp, homeCount, homeRows, openAppPage, stackPage, toStatusPart } from '../fixtures/steps.mjs';
 import { wiredLinks } from './home-add.mjs';
@@ -12,7 +13,44 @@ const phoneFits = (page, at) => page.$eval(at, (box) => {
     .map((e) => `${e.getAttribute('aria-label') || e.id || e.textContent.trim().slice(0, 30) || e.tagName} ends at ${Math.round(e.getBoundingClientRect().right)} of ${Math.round(right)}`);
 });
 
+/** What sits over the page and runs past the window, or slides sideways inside: each with its edges. */
+const popupsOut = (page) => page.evaluate(() => [...document.querySelectorAll('.panel.sheet, .palette, .tip, .hovercard, #undoNote')].filter((e) => e.checkVisibility() && e.getClientRects().length)
+  .map((e) => ({ e, r: e.getBoundingClientRect() })).filter(({ e, r }) => r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight || e.scrollWidth > e.clientWidth + 1)
+  .map(({ e, r }) => `${e.id || e.className} ${[r.left, r.top, r.right, r.bottom].map(Math.round)} in ${innerWidth}×${innerHeight}`));
+/** The web page's pop-ups at an iPad's sizes and a phone's, each with bigger text too (⌘+). */
+const popupsFit = async (page, id) => {
+  for (const [width, height] of [[1210, 690], [744, 1050], [390, 750]]) {
+    for (const zoom of [1, 1.2, 1.5]) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate((z) => document.documentElement.style.setProperty('--zoom', String(z)), zoom);
+      await page.waitForFunction((s) => document.querySelector(s).getAnimations().length === 0, id);
+      const out = await popupsOut(page);
+      if (out.length) throw new Error(`${width}×${height}, text at ${zoom * 100}%: ${out.join('; ')}`);
+      // As wide as on the computer, not the whole screen's width.
+      const wide = await page.$eval(id, (e) => e.offsetWidth);
+      if (wide > 720) throw new Error(`${width}×${height}, text at ${zoom * 100}%: ${wide} wide`);
+    }
+  }
+};
+
 export const homePhoneSmokes = [
+  // Every pop-up is the one sheet (parts/Sheet.tsx): one of each kind of content, opened as its layout check does.
+  ...[['Update all apps now, getting the updates', '#cliPanel'], ['Connect apps, two apps need attention', '#connectSheet'], ['New stack, a compose file read', '#stackSheet'],
+    ["The proxy's page, everything CrowdSec stopped", '#stoppedSheet'], ['Library › Games, what filing would do', '#tidySheet'], ['Library › a show with episodes missing, opened', '#tidyItem']].map(([name, id]) => {
+    const [, screen, before, { mock } = {}] = layoutScreens.find((x) => x[0] === name);
+    return { name: `The web page's pop-ups fit the window, with bigger text too: ${name}`, screen, mock, phone: ['companion', 'can-change'], run: async (page) => {
+      await page.setViewportSize({ width: 1210, height: 834 });
+      await before(page);
+      await page.waitForSelector(`${id}:not([hidden])`, { timeout: 5000 });
+      await popupsFit(page, id);
+    } };
+  }),
+  { name: 'The search fits the window, with bigger text too', screen: 'status', run: async (page) => {
+    await page.setViewportSize({ width: 1210, height: 834 });
+    await page.keyboard.press('Meta+k');
+    await page.waitForSelector('.palette', { state: 'visible', timeout: 5000 });
+    await popupsFit(page, '.palette');
+  } },
   // A wall screen (kiosk) shows Home's categories, each with its name.
   { name: 'Kiosk mode names each category of apps', screen: 'status', mock: { statusOpen: '' }, run: async (page) => {
     await page.evaluate(() => document.documentElement.classList.add('companion', 'kiosk'));

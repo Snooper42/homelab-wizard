@@ -13,7 +13,7 @@
 .stackpaste { margin-top:12px; }
 .stackpaste summary { padding:4px 0; font-size:13px; }
 .stackpaste textarea { display:block; box-sizing:border-box; width:100%; margin-top:8px; padding:8px 9px; border:1px solid var(--line-strong); border-radius:7px; background:var(--sunken); color:var(--text); font:12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; resize:vertical; }
-.stackread { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:8px; }
+.stackread { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-top:8px; }
 .stackread label.field.inline { display:flex; align-items:center; gap:8px; margin:0; }
 .stackread select { width:auto; padding:5px 8px; border:1px solid var(--line-strong); border-radius:7px; background:var(--sunken); color:var(--text); font:inherit; font-weight:400; }
 .stackadd { margin-top:8px; }
