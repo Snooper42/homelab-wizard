@@ -191,6 +191,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0258 | A transaction added too soon could replace the whole history | High | READY FOR MAC VERIFICATION |
 | ISSUE-0261 | The category list was cut off by the form on an iPad | Medium | MERGED |
 | ISSUE-0262 | A narrow window squeezed the calendar, holdings and money flow | Medium | MERGED |
+| ISSUE-0263 | The forecast's card ran its date into the amount | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -879,6 +880,16 @@ In Terminal, the look alone: `homelab media music cleanup`. It ends with what it
 **On the Mac:** Finances › Bills & paychecks › *Calendar*, then drag the window's edge slowly from wide to narrow. Every day stays wide enough for its amount. Do the same on **Investments** and **Reports**.
 
 **Receipt:** `ISSUE-0262: calendar whole at every width: yes/no; Investments and Reports too: yes/no`
+
+## ISSUE-0263: The forecast's card ran its date into the amount
+
+**What happened:** pointing at the paychecks forecast ran the date into its amount ("May 6$2,709.74") and said the date twice. The shaded paycheck had no date under it.
+
+**What changed:** the card has the paycheck and its amount side by side, with the account and the day it lasts until under them. The shaded paycheck's date is always shown, in bold.
+
+**On the Mac:** Finances › Paychecks, and point along the *Forecast* line. Pick another paycheck in the table: the shading and the bold date follow it.
+
+**Receipt:** `ISSUE-0263: forecast card reads clearly: yes/no; bold date under the shading: yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

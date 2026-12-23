@@ -419,6 +419,7 @@ button.fx-monthbar:focus-visible { outline:2px solid var(--fin-accent); outline-
 .fx-xlabels.bare { margin-left:0; }
 .fx-xlabels span { position:absolute; transform:translateX(-50%); white-space:nowrap; }
 .fx-xlabels span:first-child { transform:none; } .fx-xlabels span:last-child { transform:translateX(-100%); }
+.fx-xlabels span.on { color:var(--text); font-weight:600; } .fx-xlabels span.on.mid { transform:translateX(-50%); }
 .fx-barlabels { display:grid; gap:10px; margin-top:6px; font-size:11px; color:var(--muted); text-align:center; }
 .fx-barlabels small { display:block; font-size:10.5px; }
 .fx-stacked .fx-barlabels { margin-left:58px; }
