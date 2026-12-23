@@ -45,6 +45,9 @@ export const soon = (today: string, day: string): string => {
   return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : `In ${plural(n, 'day')}`;
 };
 
+/** The day itself, a line whatever the card's width: Today and Tomorrow by name, the rest by date. */
+const onDay = (today: string, day: string) => (daysBetween(today, day) <= 1 ? soon(today, day) : oneLine(dayLong(day)));
+
 export function ComingUpWidget({ v, L, calendar, few }: { v: finance.View; L: Lookup; calendar?: () => void; /** How many bills at first, the rest on asking (a phone). */ few?: number }) {
   const [all, setAll] = useState(false);
   const bills = billsAhead(v, L);
@@ -58,7 +61,7 @@ export function ComingUpWidget({ v, L, calendar, few }: { v: finance.View; L: Lo
   const first = pays[0];
   const before = first ? bills.filter((b) => !b.charge && b.date <= first.date).reduce((t, b) => t - b.e.amount, 0) : 0;
   const payLine = (p: finance.Payday) => <Row key={'pay' + p.date} lead={<span class="fwhos">{p.people.map((id) => <Who key={id} name={L.person[id]?.name} n={L.order[id] ?? 0} />)}</span>}
-    title={`${who(p)}'s paycheck`} sub={`${soon(v.today, p.date)}, ${oneLine(dayLong(p.date))}`}
+    title={`${who(p)}'s paycheck`} sub={onDay(v.today, p.date)}
     when={<Amount value={p.total} sign tone="in" form="full" />} whenPlain />;
   return (
     <Widget title="Coming up" kind="fx-comingup" actions={calendar && <button type="button" class="small" onClick={() => calendar()}>Calendar</button>}>
@@ -71,7 +74,7 @@ export function ComingUpWidget({ v, L, calendar, few }: { v: finance.View; L: Lo
             // Today and tomorrow in amber: the ones to have the money for now.
             const near = daysBetween(v.today, b.date) <= 1;
             return <Row key={b.date + i} lead={<PayMark x={x} />} title={x?.name || b.e.payment}
-              sub={`${soon(v.today, b.date)}, ${oneLine(dayLong(b.date))}` + (b.charge ? ` · ${onCard(b.e, L)}` : '')} subTone={near ? 'warn' : ''}
+              sub={onDay(v.today, b.date) + (b.charge ? ` · ${onCard(b.e, L)}` : '')} subTone={near ? 'warn' : ''}
               when={<Amount value={-b.e.amount} form="full" tone={b.charge ? 'muted' : ''} />} whenPlain />;
           })}
         </Rows>

@@ -277,12 +277,12 @@ export const financesCalendarSmokes = [
     // A day's spaces are non-breaking (F14: kept on one line); read as plain spaces.
     const all = await page.$$eval('.fx-comingup li', (ls) => ls.map((l) => ({ pay: !!l.querySelector('.fwhos'), text: l.textContent.replace(/\u00a0/g, ' ') })));
     const pay = all.find((r) => r.pay);
-    if (!pay || !pay.text.includes("Alex's paycheck") || !pay.text.includes('In 7 days, Fri, Nov 6') || !pay.text.includes('+$2,150.00')) throw new Error('no paycheck: ' + all.map((r) => r.text).join(' | '));
+    if (!pay || !pay.text.includes("Alex's paycheck") || !pay.text.includes('Fri, Nov 6') || !pay.text.includes('+$2,150.00')) throw new Error('no paycheck: ' + all.map((r) => r.text).join(' | '));
     if (await page.$('.fx-comingrows .fwhos') || !(await page.$('.fx-comingpays .fwhos'))) throw new Error('the paychecks are among the bills');
     if (!(await page.textContent('.fx-comingup .fx-beforepay')).includes("$2,104.49 of it by Alex's paycheck on Nov 6")) throw new Error('before payday reads ' + await page.textContent('.fx-comingup .fx-beforepay'));
     const rows = all.filter((r) => !r.pay).map((r) => r.text);
-    if (!rows.some((r) => r.includes('Mortgage') && r.includes('In 2 days, Sun, Nov 1') && r.includes('$1,845.00'))) throw new Error('no Mortgage in 2 days: ' + rows.join(' | '));
-    if (!rows[0].includes('Tomorrow, Sat, Oct 31')) throw new Error('the first is not tomorrow’s: ' + rows[0]);
+    if (!rows.some((r) => r.includes('Mortgage') && r.includes('Sun, Nov 1') && !r.includes('In 2 days') && r.includes('$1,845.00'))) throw new Error('no Mortgage in 2 days: ' + rows.join(' | '));
+    if (!rows[0].includes('Tomorrow')) throw new Error('the first is not tomorrow’s: ' + rows[0]);
     if (!rows.some((r) => r.includes('Spotify') && r.includes('on Chase Freedom, due Nov 21') && r.includes('$11.99'))) throw new Error('the card’s charge is not on its card: ' + rows.join(' | '));
     if (rows.some((r) => /Savings|paycheck/.test(r))) throw new Error('savings or a paycheck is listed as a bill');
     if (rows.some((r) => r.includes('Nov 13'))) throw new Error('a bill past the two weeks is listed');

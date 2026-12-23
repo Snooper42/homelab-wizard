@@ -23,7 +23,7 @@ export function SafeWidget({ v, L }: { v: finance.View; L: Lookup }) {
   const { on, card, show } = useHoverCard<HTMLButtonElement>(s ? <Working s={s} /> : null, { wide: true });
   if (!s) return null;
   return (
-    <section class="card fx-widget fx-safe">
+    <section class="card fx-widget spanall fx-safe">
       <button type="button" class="fx-safebtn" {...on} onClick={() => show(true)}>
         <span class="fx-safewords"><strong>Safe to spend</strong>
           <span class="fx-sub">{s.short ? <>{compact(s.low)} on {dayShort(s.day)} is under your cushion</> : s.days > 1 ? <>{money(s.free / s.days)} a day until {dayShort(s.until)}</> : s.until ? 'Payday is tomorrow' : 'For the next three months'}</span></span>
