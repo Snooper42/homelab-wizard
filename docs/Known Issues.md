@@ -134,8 +134,8 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 
 | ID | Title | Severity | Status |
 |---|---|---|---|
-| ISSUE-0300 | Best versions: requests, the library's links and dropped links, not yet run on the real homelab | Medium | MERGED |
-| ISSUE-0301 | A requested film came back as its trailer | Medium | MERGED |
+| ISSUE-0300 | Best versions: requests, the library's links and dropped links, not yet run on the real homelab | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0301 | A requested film came back as its trailer | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0215 | Free software in Home › Subscriptions, not yet seen with the owner's own programs | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0216 | A book from Downloads added by Calibre-Web, not yet seen with the real one | Medium | MERGED |
 | ISSUE-0217 | The calculator, not yet seen on the Mac | Low | MERGED |
@@ -176,7 +176,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 
 `homelab links best` (Library › Movies or TV › *Best versions*), off until turned on. Every minute it looks for what Seerr sent, and takes the best version TorBox has ready, sent through Decypharr only, so nothing big lands on the drive. After that it goes through the links the library has, and replaces any TorBox dropped. An episode a release numbers differently is filed by its title. Filing was tried with a real Sonarr; TorBox, Seerr, Decypharr and Infuse only as fakes.
 
-**On the Mac**, once a release has it. The standalone script must not run beside it: turn it off first (`python3 ~/Downloads/media-fix.py --background off`).
+**On the Mac**, on 0.70.0 or newer. The standalone script must not run beside it: turn it off first (`python3 ~/Downloads/media-fix.py --background off`).
 
 1. Library › Movies › *Best versions* › **Turn on…** › **Turn on**. The line says *On*, or how many it's looking for.
 2. Ask for a film in Seerr that has been out on disc for a while. Within a few minutes the sheet has it under *On the way*, then *Arrived* with its quality (*4K Remux*).
@@ -190,7 +190,7 @@ Receipt: `ISSUE-0300: film after ___ minutes as ___, plays whole yes/no, season 
 
 The owner asked for a film and Infuse played a clip. The release had the film's extras beside it, and Radarr was told to file the whole folder, so each video was filed as the film in turn and the last one stayed. `homelab links file` now reads how long each link is and gives Radarr only the one as long as the film (`internal/wiring/decypharr_film.go`, `TestLinksFileTakesTheFilm`), with Best versions on or off.
 
-**On the Mac**, once a release has it: ask for a film in Seerr and play it in Infuse.
+**On the Mac**, on 0.70.0 or newer: ask for a film in Seerr and play it in Infuse.
 
 Receipt: `ISSUE-0301: ___ (film) plays whole yes/no`
 
