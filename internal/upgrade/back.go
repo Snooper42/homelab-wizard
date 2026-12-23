@@ -45,6 +45,14 @@ func Mark(ctx context.Context, root string, c Check) (Point, error) {
 		return p, err
 	}
 	if m, ok := kit.Installed(root); ok {
+		// An update cut short left some of its files here and this version's
+		// manifest: the way back noted before it is the whole one. Noted
+		// again now, going back would bring a mix of the two versions.
+		if last, ok := LoadPoint(root); ok && Unfinished(root) && last.Kit != "" && last.Commit == m.Commit {
+			if _, err := os.Stat(last.Kit); err == nil {
+				return last, nil
+			}
+		}
 		p.Commit, p.Kit = m.Commit, filepath.Join(dir, "previous-"+kit.FileName)
 		files := make([]string, 0, len(m.Files))
 		for f := range m.Files {
@@ -77,6 +85,35 @@ func Mark(ctx context.Context, root string, c Check) (Point, error) {
 	}
 	data, _ := json.MarshalIndent(p, "", "  ")
 	return p, lockedfile.Write(PointPath(root), append(data, '\n'), 0o644)
+}
+
+// unfinishedPath is there from before an upgrade changes the folder until its
+// apps have started on the new files.
+func unfinishedPath(root string) string {
+	return filepath.Join(root, "data", "upgrade", "unfinished")
+}
+
+// Begin notes that an upgrade is under way, so one that got the files but
+// failed to start the apps on them can be carried on (Unfinished).
+func Begin(root string) error {
+	if err := os.MkdirAll(filepath.Dir(unfinishedPath(root)), 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(unfinishedPath(root), []byte(time.Now().Format(time.RFC3339)+"\n"), 0o644) // #nosec G306 -- a time, nothing private
+}
+
+// Finish ends what Begin noted.
+func Finish(root string) error {
+	if err := os.Remove(unfinishedPath(root)); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	return nil
+}
+
+// Unfinished says whether the last upgrade stopped before its apps started.
+func Unfinished(root string) bool {
+	_, err := os.Stat(unfinishedPath(root))
+	return err == nil
 }
 
 // Back returns the folder to the Point: a git checkout moves back to its

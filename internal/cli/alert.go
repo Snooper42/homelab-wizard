@@ -42,9 +42,15 @@ func (h *Homelab) Alert(ctx context.Context, topic string, m notify.Message) {
 	}
 	// Overnight (QUIET_HOURS, 22-7 by default) it reaches the phone without
 	// a sound, unless it is serious.
-	m = notify.Hush(m, env[notify.QuietHoursKey], AlertNow())
-	if err := h.Ntfy().Publish(ctx, topic, m); err != nil {
+	if err := h.Ntfy().Publish(ctx, topic, notify.Hush(m, env[notify.QuietHoursKey], AlertNow())); err != nil {
 		h.UI.Warn("could not send the alert: %v", err)
+		// Said once only (an app going down), it would never reach the
+		// phone: the watchdog sends it once ntfy answers.
+		if notify.CanGoLater(err) {
+			if err := notify.KeepUnsent(h.Root, topic, m, AlertNow()); err != nil {
+				h.UI.Warn("could not keep the alert to send later: %v", err)
+			}
+		}
 	}
 }
 

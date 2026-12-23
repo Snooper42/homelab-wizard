@@ -62,6 +62,9 @@ type Check struct {
 	// carries (no git): updates come with new app builds, from KitPath.
 	Kit     bool   `json:"kit,omitempty"`
 	KitPath string `json:"-"`
+	// Unfinished: the last upgrade got its files, but stopped before the
+	// apps started on them; homelab upgrade carries on from there.
+	Unfinished bool `json:"unfinished,omitempty"`
 }
 
 // MaxChanges is how many waiting commits a Check lists.
@@ -75,7 +78,7 @@ var appPaths = []string{"app", "web", "internal/core"}
 // first asks GitHub for the newest commits; a failed fetch is reported in
 // FetchError and the comparison uses what was fetched before.
 func Inspect(ctx context.Context, root string, fetch bool) (Check, error) {
-	c := Check{Checked: time.Now()}
+	c := Check{Checked: time.Now(), Unfinished: Unfinished(root)}
 	if installed, ok := kit.Installed(root); ok {
 		return inspectKit(c, root, installed, kit.Bundled())
 	}

@@ -254,21 +254,19 @@ func (e *exportRun) photos() {
 
 // passwords copies the encrypted vault exports.
 func (e *exportRun) passwords() {
-	if len(e.vaults) > 0 {
-		copied := 0
-		for _, v := range e.vaults {
-			if _, err := backup.CopyVerified(v, filepath.Join(e.out, "passwords", filepath.Base(v))); err != nil {
-				e.fail("the vault export %s: %v", filepath.Base(v), err)
-				continue
-			}
-			copied++
+	copied := 0
+	for _, v := range e.vaults {
+		if _, err := backup.CopyVerified(v, filepath.Join(e.out, "passwords", filepath.Base(v))); err != nil {
+			e.fail("the vault export %s: %v", filepath.Base(v), err)
+			continue
 		}
-		if copied > 0 {
-			e.u.OK("%d encrypted vault exports", copied)
-		}
+		copied++
+	}
+	if copied > 0 {
+		e.u.OK("%d encrypted vault exports", copied)
 	}
 	e.sum.Parts = append(e.sum.Parts, export.Part{Folder: "passwords/", Title: "Passwords (Vaultwarden)",
-		What:      fmt.Sprintf("%d encrypted vault exports from recovery-staging/secrets. Each opens with the password chosen when it was made. Each person exports their own vault: Bitwarden web vault › Tools › Export vault › .json (Encrypted) › Password protected.", len(e.vaults)),
+		What:      fmt.Sprintf("%d encrypted vault exports from recovery-staging/secrets. Each opens with the password chosen when it was made. Each person exports their own vault: Bitwarden web vault › Tools › Export vault › .json (Encrypted) › Password protected.", copied),
 		Elsewhere: "Bitwarden, 1Password, and Proton Pass import Bitwarden's encrypted .json."})
 }
 

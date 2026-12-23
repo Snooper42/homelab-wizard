@@ -31,6 +31,9 @@ func asHomelab() {
 	fmt.Fprintln(f, strings.Join(os.Args[1:], " "))
 	f.Close()
 	fmt.Println("said by", os.Args[1])
+	if os.Args[1] == os.Getenv(agentCalls+"_SLOW") {
+		time.Sleep(time.Minute)
+	}
 	if os.Args[1] == os.Getenv(agentCalls+"_FAIL") {
 		os.Exit(1)
 	}
@@ -40,6 +43,7 @@ func asHomelab() {
 // newAgent is an agent whose jobs are the stand-in's, and what they were asked since the last look.
 func newAgent(t *testing.T, env ...string) (*agentRun, func() []string) {
 	t.Helper()
+	clitest.FakeDocker(t, nil)
 	root, _ := clitest.RepoCopy(t, env...)
 	h, err := newCmd(&ui.UI{Out: io.Discard}, root)
 	if err != nil {
@@ -92,6 +96,68 @@ func TestAgentsNight(t *testing.T) {
 	if s := loadAgentState(a.state); !s.LastBackup.Equal(at(23, 9, 15)) || !s.LastUpdate.Equal(at(23, 9, 15)) {
 		t.Errorf("remembered %v and %v", s.LastBackup, s.LastUpdate)
 	}
+}
+
+// OrbStack closed at 03:30 and all night: that night's backup and updates
+// run once it answers again, not the next night.
+func TestAgentsNightWaitsForDocker(t *testing.T) {
+	a, ran := newAgent(t)
+	at := func(hour, minute int) time.Time { return time.Date(2026, 12, 22, hour, minute, 0, 0, time.Local) }
+	before := agentState{LastBackup: at(3, 30).AddDate(0, 0, -1), LastUpdate: at(4, 0).AddDate(0, 0, -1)}
+	if err := saveAgentState(a.state, before); err != nil {
+		t.Fatal(err)
+	}
+	var said strings.Builder
+	a.h.UI = &ui.UI{Out: &said}
+	t.Setenv("FAKE_FAILS", "info")
+	a.nightly(at(3, 30))
+	a.nightly(at(3, 31))
+	a.nightly(at(4, 0))
+	wantCalls(t, "Docker not answering", ran())
+	if s := loadAgentState(a.state); !s.LastBackup.Equal(before.LastBackup) || !s.LastUpdate.Equal(before.LastUpdate) {
+		t.Errorf("a night with nothing done was counted: %+v", s)
+	}
+	if n := strings.Count(said.String(), "waiting until"); n != 1 {
+		t.Errorf("said %d times, want once:\n%s", n, said.String())
+	}
+	t.Setenv("FAKE_FAILS", "")
+	a.nightly(at(9, 10))
+	wantCalls(t, "OrbStack opened in the morning", ran(), "backup_--apply", "update_--all_--nightly_--apply")
+	a.nightly(at(9, 11))
+	wantCalls(t, "a minute on", ran())
+}
+
+// This machine restarts in the middle of the backup: it runs again when the
+// agent is back, and the updates wait for it.
+func TestAgentsNightEndedHalfwayIsStillDue(t *testing.T) {
+	a, ran := newAgent(t)
+	now := time.Date(2026, 12, 22, 3, 30, 0, 0, time.Local)
+	before := agentState{LastBackup: now.AddDate(0, 0, -1), LastUpdate: now.AddDate(0, 0, -2)}
+	if err := saveAgentState(a.state, before); err != nil {
+		t.Fatal(err)
+	}
+	ctx, stop := context.WithCancel(context.Background())
+	a.ctx = ctx
+	t.Setenv(agentCalls+"_SLOW", "backup")
+	go func() {
+		deadline := time.Now().Add(20 * time.Second)
+		for time.Now().Before(deadline) {
+			if data, _ := os.ReadFile(os.Getenv(agentCalls)); len(data) > 0 {
+				break
+			}
+			time.Sleep(20 * time.Millisecond)
+		}
+		stop()
+	}()
+	a.nightly(now)
+	wantCalls(t, "ended halfway", ran(), "backup_--apply")
+	if s := loadAgentState(a.state); !s.LastBackup.Equal(before.LastBackup) || !s.LastUpdate.Equal(before.LastUpdate) {
+		t.Errorf("counted as done: %+v", s)
+	}
+	t.Setenv(agentCalls+"_SLOW", "")
+	a.ctx = context.Background()
+	a.nightly(now.Add(5 * time.Minute))
+	wantCalls(t, "back again", ran(), "backup_--apply", "update_--all_--nightly_--apply")
 }
 
 // Updates paused: the night passes without one, and unpausing next morning doesn't start last night's.
@@ -155,6 +221,10 @@ func TestAgentsLinks(t *testing.T) {
 	}
 	a.checkLinks(sunday.Add(-time.Minute))
 	wantCalls(t, "before Sunday 05:00", ran())
+	t.Setenv("FAKE_FAILS", "info")
+	a.checkLinks(sunday)
+	wantCalls(t, "Sunday 05:00, Docker not answering", ran())
+	t.Setenv("FAKE_FAILS", "")
 	a.checkLinks(sunday)
 	wantCalls(t, "Sunday 05:00", ran(), "links_check_--apply")
 	a.checkLinks(sunday.Add(time.Minute))

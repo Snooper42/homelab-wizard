@@ -79,13 +79,15 @@ func (c *Client) Publish(ctx context.Context, topic string, m Message) error {
 	}
 	resp, err := c.HTTP.Do(req)
 	if err != nil {
-		return fmt.Errorf("ntfy is not reachable at %s: %w", c.BaseURL, err)
+		return notNow{fmt.Errorf("ntfy is not reachable at %s: %w", c.BaseURL, err)}
 	}
 	defer resp.Body.Close()
 	body, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
 	switch {
 	case resp.StatusCode == http.StatusForbidden || resp.StatusCode == http.StatusUnauthorized:
 		return fmt.Errorf("ntfy refused to publish to %q (no write grant); run ./homelab notify setup", topic)
+	case resp.StatusCode >= 500:
+		return notNow{fmt.Errorf("ntfy %s: %d %s", topic, resp.StatusCode, strings.TrimSpace(string(body)))}
 	case resp.StatusCode >= 300:
 		return fmt.Errorf("ntfy %s: %d %s", topic, resp.StatusCode, strings.TrimSpace(string(body)))
 	}

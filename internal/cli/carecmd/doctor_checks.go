@@ -381,8 +381,8 @@ func (d *doctorRun) settingValues() {
 			u.OK("Jellyfin data: %s", jf)
 		}
 	}
-	if strings.EqualFold(m["VAULTWARDEN_SIGNUPS_ALLOWED"], "true") {
-		u.Warn("Vaultwarden sign-ups are open; set VAULTWARDEN_SIGNUPS_ALLOWED=false once your accounts exist")
+	if cli.SignupsOpen(h.Root, m) {
+		u.Warn("Vaultwarden sign-ups are open; run homelab signups close once your accounts exist")
 	}
 	// Without a domain (Home mode) there is no tunnel or AdGuard rewrite to set up.
 	domain := m["HOMELAB_DOMAIN"] != ""

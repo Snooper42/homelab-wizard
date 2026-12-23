@@ -263,7 +263,8 @@ func TestResumeOnPowerPausesOncePastTheGrace(t *testing.T) {
 	done := make(chan struct{})
 	start := time.Now()
 	go func() { h.jobsCmd().ResumeOnPower(ctx); close(done) }()
-	for len(battery.Load(battery.Path(root)).Paused) == 0 {
+	// In the record first, then stopped: both have to come.
+	for len(battery.Load(battery.Path(root)).Paused) == 0 || !strings.Contains(clitest.ReadCalls(t, calls), "stop sonarr") {
 		if ctx.Err() != nil {
 			t.Fatal("nothing paused after 20s on battery")
 		}

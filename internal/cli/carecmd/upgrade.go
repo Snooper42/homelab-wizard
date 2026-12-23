@@ -66,6 +66,13 @@ func (h *Cmd) UpgradeCmd(ctx context.Context, args []string) error {
 	if c.Channel == upgrade.Stable {
 		where += " (stable)"
 	}
+	if c.Behind == 0 && c.Unfinished {
+		u.Warn("the files are at %s, but the last upgrade stopped before the apps started on them", where)
+		if err := h.GoAhead(*apply, "Finish it, and restart what changed?"); err != nil {
+			return err
+		}
+		return h.finishUpgrade(ctx)
+	}
 	if c.Behind == 0 {
 		u.OK("up to date with %s (%s)", where, c.Version)
 		waiting()
@@ -107,6 +114,9 @@ func (h *Cmd) UpgradeCmd(ctx context.Context, args []string) error {
 	if _, err := upgrade.Mark(ctx, h.Root, c); err != nil {
 		return fmt.Errorf("noting the version to come back to: %w", err)
 	}
+	if err := upgrade.Begin(h.Root); err != nil {
+		return fmt.Errorf("noting that an upgrade is under way: %w", err)
+	}
 	if c.Kit {
 		m, changes, err := kit.Update(c.KitPath, h.Root)
 		if err != nil {
@@ -120,24 +130,33 @@ func (h *Cmd) UpgradeCmd(ctx context.Context, args []string) error {
 		u.OK("now at %s (%d files changed)", m.Short(), len(changes))
 	} else {
 		if _, err := upgrade.PullTo(ctx, h.Root, c); err != nil {
+			_ = upgrade.Finish(h.Root) // git moves whole or not at all
 			return err
 		}
 		u.OK("now at %s", where)
 	}
-	// Apps an update moved to another Compose project move first (with a
-	// backup); then the new version's up. Both through the launcher, so the
-	// CLI is rebuilt from the new sources first.
+	return h.finishUpgrade(ctx)
+}
+
+// finishUpgrade starts the apps on the files an upgrade brought. Apps an
+// update moved to another Compose project move first (with a backup); then
+// the new version's up. Both through the launcher, so the CLI is rebuilt
+// from the new sources first. What fails here is carried on by running
+// homelab upgrade again.
+func (h *Cmd) finishUpgrade(ctx context.Context) error {
+	u := h.UI
+	const again = "the files are updated; homelab upgrade carries on from here"
 	mig := h.launcher(ctx, "migrate", "--apply")
 	mig.Stdout, mig.Stderr = u.Out, u.Out
 	if err := mig.Run(); err != nil {
-		return fmt.Errorf("homelab migrate: %w", err)
+		return fmt.Errorf("homelab migrate: %w (%s)", err, again)
 	}
 	cmd := h.launcher(ctx, "up", "--apply")
 	cmd.Stdout, cmd.Stderr = u.Out, u.Out
 	if err := cmd.Run(); err != nil {
-		return fmt.Errorf("homelab up: %w", err)
+		return fmt.Errorf("homelab up: %w (%s)", err, again)
 	}
-	return nil
+	return upgrade.Finish(h.Root)
 }
 
 // upgradeBack returns the folder to where it was before the last upgrade,
@@ -159,6 +178,9 @@ func (h *Cmd) upgradeBack(ctx context.Context, apply bool) error {
 		return err
 	}
 	if err := upgrade.Back(ctx, h.Root, p); err != nil {
+		return err
+	}
+	if err := upgrade.Finish(h.Root); err != nil {
 		return err
 	}
 	u.OK("back at %s (%s)", p.Version, short)

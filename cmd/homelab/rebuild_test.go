@@ -163,6 +163,50 @@ func TestRebuild(t *testing.T) {
 	}
 }
 
+// A rebuild that fails with some of the files back is run again as it was:
+// what it restored is its own to replace, so it asks for no --force, and
+// it never takes the half it has for a whole one.
+func TestRebuildRunAgainAfterFailingHalfway(t *testing.T) {
+	clitest.FakeDocker(t, nil)
+	fakeSystemctl(t)
+	old, media := clitest.RepoCopy(t)
+	for _, d := range []string{"photos", "downloads"} {
+		_ = os.MkdirAll(filepath.Join(media, d), 0o755)
+	}
+	env, err := os.ReadFile(filepath.Join(old, ".env"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	folder := t.TempDir()
+	backupJob(t, folder, "secrets", "sesame", map[string]string{"homelab.env": string(env) + "\nDUPLICATI_PASSPHRASE=open-the-rest\nDUPLICATI_PORT=1\n"})
+	backupJob(t, folder, "appdata", "open-the-rest", map[string]string{"mealie/mealie.db": "recipes"})
+	// The last job does not open: the apps' data is back by then.
+	backupJob(t, folder, "infrastructure", "another", map[string]string{"custom/myapp/compose.yaml": "services: {}\n"})
+	fresh, _ := clitest.RepoCopy(t)
+	_ = os.Remove(filepath.Join(fresh, ".env"))
+	t.Setenv("DUPLICATI_SECRETS_PASSPHRASE", "sesame")
+	if out, code := homelabCmd(t, fresh, "", "rebuild", folder, "--apply"); code == 0 {
+		t.Fatalf("a job that does not open is no failure:\n%s", out)
+	}
+	if got, _ := os.ReadFile(filepath.Join(fresh, "data", "appdata", "mealie", "mealie.db")); string(got) != "recipes" {
+		t.Fatalf("the apps' data was not back before it failed: %q", got)
+	}
+	// Set up afresh after it failed, and used: what is here is newer than the backup.
+	clitest.FakeDocker(t, []docker.FakeContainer{{Name: "homelab_mealie-mealie-1", Image: "x", Project: "homelab_mealie", Service: "mealie"}})
+	if out, code := homelabCmd(t, fresh, "", "rebuild", folder, "--apply"); code == 0 || !strings.Contains(out, "apps have started here since") {
+		t.Fatalf("replaced a homelab in use (exit %d):\n%s", code, out)
+	}
+	clitest.FakeDocker(t, nil)
+	backupJob(t, folder, "infrastructure", "open-the-rest", nil)
+	out, code := homelabCmd(t, fresh, "", "rebuild", folder, "--apply")
+	if code != 0 || strings.Contains(out, "restored from it already") {
+		t.Fatalf("run again (exit %d):\n%s", code, out)
+	}
+	if got, _ := os.ReadFile(filepath.Join(fresh, "stacks", "custom", "myapp", "compose.yaml")); string(got) != "services: {}\n" {
+		t.Errorf("your own app: %q", got)
+	}
+}
+
 // A link in a restored backup is left out, not followed out of it.
 func TestCopyTreeLeavesLinks(t *testing.T) {
 	src, dst, outside := t.TempDir(), t.TempDir(), t.TempDir()
