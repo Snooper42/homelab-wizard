@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { allBrands, brandName, brandsFor, Mark, ownLogo, searchBrands } from '../Mark';
 import { currencySign, parseAmount } from '../money';
 
-export type What = 'account' | 'person' | 'payment' | 'balances' | 'transaction' | 'categories' | 'budgets' | 'import' | 'bank' | 'goal' | 'logos' | 'rules' | 'applepay' | 'card' | 'whatif';
+export type What = 'account' | 'person' | 'payment' | 'balances' | 'transaction' | 'categories' | 'budgets' | 'import' | 'bank' | 'goal' | 'logos' | 'rules' | 'applepay' | 'card' | 'score' | 'whatif';
 
 export interface EditProps {
   what: What;

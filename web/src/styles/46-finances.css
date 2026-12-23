@@ -619,3 +619,15 @@ p.fx-sharecount { margin:0 0 10px; }
 .fx-cardgrid .fx-cardworth { align-items:flex-start; margin-top:auto; font-size:14px; }
 .fx-cardgrid strong { font-size:14px; line-height:1.3; overflow-wrap:anywhere; }
 @media (max-width:640px) { .fx-acctsearch { max-width:none; } .fx-cardgrid { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px 8px; } }
+
+/* Credit scores: a tile a person, side by side where there is room. */
+#finances .fx-scoretiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 24px; }
+#finances .fx-score { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+#finances .fx-scorehead, #finances .fx-scorenow { display: flex; align-items: center; gap: 10px; }
+#finances .fx-scorehead .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#finances .fx-scorehead .fx-sub, #finances .fx-scorenow > span > span { display: block; }
+#finances .fx-scorefig { font-size: 34px; line-height: 1; font-variant-numeric: tabular-nums; }
+#finances .fx-scoreall { align-self: flex-start; }
+#finances .fx-score .fx-mark { background: var(--accent); }
+.finform .fx-goalstarts button[aria-pressed='true'] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.finform .fx-scorekind { margin: 12px 0 16px; }

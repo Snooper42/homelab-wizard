@@ -49,6 +49,8 @@ export interface AreaChartProps {
   label: string;
   /** Its scale starts at zero (the default); off, it fits the values, for a trend. */
   zero?: boolean;
+  /** Not from zero: the least its scale spans, so a small move doesn't fill the chart. */
+  least?: number;
   /** Its y axis and grid (the default); off, a bare trend. */
   axis?: boolean;
   /** It grows into the room its card leaves, height its least (a card stretched to its row's height). */
@@ -60,7 +62,7 @@ export interface AreaChartProps {
 }
 
 /** An area over steps, its line in the accent, with marks on it and a card for the step pointed at. */
-export function AreaChart({ values, beside, xLabels, marks = [], threshold, aheadFrom, behindTo, band, height = 200, format, tip, label, zero = true, axis: showAxis = true, fill, onPick, stepped }: AreaChartProps) {
+export function AreaChart({ values, beside, xLabels, marks = [], threshold, aheadFrom, behindTo, band, height = 200, format, tip, label, zero = true, least = 0, axis: showAxis = true, fill, onPick, stepped }: AreaChartProps) {
   const [at, setAt] = useState(-1);
   const n = values.length;
   // Filling, the plot is as tall as the room it is given, measured, so the line and the pin stay on its scale.
@@ -76,7 +78,7 @@ export function AreaChart({ values, beside, xLabels, marks = [], threshold, ahea
   const tall = fill ? Math.max(height, room) : height;
   // Fitted to the values (zero off), a dashed level stays in sight too: the cushion under a balance.
   const lo = zero ? Math.min(0, ...values, ...(beside || []), threshold ?? 0) : Math.min(...values, ...(beside || []), threshold ?? Infinity), hi = zero ? Math.max(...values, ...(beside || []), threshold ?? 0, 1) : Math.max(...values, ...(beside || []), threshold ?? -Infinity);
-  const axis = zero ? ticks(lo, hi * 1.08) : ticks(lo - (hi - lo) * 0.1, hi + (hi - lo) * 0.1);
+  const axis = zero ? ticks(lo, hi * 1.08) : ticks(lo - Math.max((hi - lo) * 0.1, (least - hi + lo) / 2), hi + Math.max((hi - lo) * 0.1, (least - hi + lo) / 2));
   const y = (v: number) => ((axis.top - v) / (axis.top - axis.bottom || 1)) * tall;
   const x = (i: number) => (i / (n - 1)) * 1000;
   const pct = (i: number) => (i / (n - 1)) * 100;

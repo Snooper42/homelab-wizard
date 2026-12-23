@@ -1040,6 +1040,7 @@ declare namespace finance {
     budgets?: finance.Budget[];
     budgetMoves?: finance.BudgetMove[];
     goals?: finance.Goal[];
+    scores?: finance.Score[];
     reports?: finance.SavedReport[];
     withdraw?: number;
     growth?: number;
@@ -1101,6 +1102,13 @@ declare namespace finance {
     day2?: number;
     person?: string;
     until?: string;
+  }
+  interface Score {
+    id: string;
+    who: string;
+    on: string;
+    score: number;
+    kind?: string;
   }
   interface Split {
     category: string;

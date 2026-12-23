@@ -127,7 +127,7 @@ const pageFor = (tab: string) => (tab.startsWith('account:') ? 'accounts' : tab.
 /** Which of Bills & paychecks' pages it was left on, so it opens there again. */
 let billsOn = 'recurring';
 /** Everything the ▾ beside the main action can add, in this order (the page's own main action left out). */
-const addAll: [What, string][] = [['transaction', 'Add a transaction'], ['payment', 'Add a payment'], ['person', 'Add a paycheck'], ['account', 'Add an account'], ['goal', 'Add a goal'], ['card', 'Add a card']];
+const addAll: [What, string][] = [['transaction', 'Add a transaction'], ['payment', 'Add a payment'], ['person', 'Add a paycheck'], ['account', 'Add an account'], ['goal', 'Add a goal'], ['card', 'Add a card'], ['score', 'Add a credit score']];
 const adds: Record<string, [What, string]> = Object.fromEntries(pageList.map(([k, , add]) => [k, add]));
 
 /** The export choices and what the last one said ("Saved to …"), for the phone's Export menu and the computer's ▾. */

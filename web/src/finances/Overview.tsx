@@ -1,3 +1,4 @@
+import { ScoresNow } from './widgets/Scores';
 import { Card } from '../parts/Card';
 import { Empty } from '../parts/Empty';
 import { Row, Rows } from '../parts/Row';
@@ -190,6 +191,7 @@ export function Overview({ v, L, sel, pick, add, edit, setSince, keep, saveLedge
         { id: 'cashflow', part: 'spending', title: 'Cash flow', width: 'half', node: <CashFlowWidget v={v} L={L} open={openRecurring && (() => openRecurring())} ledger={ledger} showIn={showIn} /> },
         { id: 'spending', part: 'spending', title: 'Where it goes', width: 'half', node: <SpendingWidget v={v} L={L} open={openRecurring && (() => openRecurring())} openKind={openRecurring} /> },
         { id: 'networth', part: 'worth', title: 'Net worth', width: 'full', node: <NetWorthWidget v={v} open={openWorth} /> },
+        { id: 'credit', part: 'worth', title: 'Credit scores', width: 'full', node: <ScoresNow v={v} L={L} open={openWorth} /> },
       ] as (Slot & { part: DashPart })[]).filter((c) => parts.shows(c.part))} />
         : <ArrangedBoard kind="fx-dash" slots={[
         { id: 'review', title: 'To review', width: 'full', node: ledger && saveLedger && <ReviewWidget v={v} L={L} ledger={ledger} save={saveLedger} keep={keep} few={3} all={openTransactions} /> },
@@ -214,6 +216,7 @@ export function Overview({ v, L, sel, pick, add, edit, setSince, keep, saveLedge
         { id: 'budgets', title: 'Budgets to watch', width: 'half', node: <BudgetsWidget v={v} only={toWatch} title={amountsHidden() ? 'Budgets' : 'Budgets to watch'} span={1} open={openBudgets || openTransactions} show={showIn && ((category, month) => showIn({ category, month }))} /> },
         { id: 'insights', title: 'Worth a look', width: 'half', node: <InsightsWidget v={v} ledger={ledger} show={showIn} /> },
         { id: 'investments', title: 'Investments', width: 'third', node: <InvestSummaryWidget v={v} open={openInvestments || openWorth} openAccount={openAccount} /> },
+        { id: 'credit', title: 'Credit scores', width: 'third', node: <ScoresNow v={v} L={L} open={openWorth} /> },
       ]} />}
     </div>
   );

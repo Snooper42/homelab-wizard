@@ -1,9 +1,53 @@
 // Finances' smokes: goals, set aside, financial independence and what the homelab does.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
+import { assertCleanLayout } from '../fixtures/layout.mjs';
 import { finances } from '../fixtures/finances.mjs';
 import { finAdd, finTab } from '../fixtures/steps-finances.mjs';
 
+const scorePlan = (scores, more) => ({ finances: { ...finances, plan: { ...finances.plan, scores, ...more } } });
+const alex = finances.plan.people[0].id;
+const twoScores = [{ id: 's1', who: alex, on: '2026-08-01', score: 731, kind: 'fico' }, { id: 's2', who: alex, on: '2026-10-12', score: 742, kind: 'fico' }];
+
 export const financesGoalsSmokes = [
+  // Credit scores: typed in by hand, a trend for each person and kind, the kinds never compared.
+  { name: 'Finances: a credit score is typed in, and a second makes a trend', screen: 'finances', mock: scorePlan(twoScores.slice(0, 1)), run: async (page) => {
+    await finTab(page, 'Net worth', { timeout: 5000 });
+    await page.waitForSelector('.fx-scores .fx-scorefig:text-is("731")');
+    if (await page.locator('.fx-scores .fx-area').count()) throw new Error('One score draws a trend');
+    await page.click('.fx-scores .fx-scorehead button');
+    await page.fill('#finSheet input[placeholder="742"]', '7420');
+    await page.click('#finSheet button[type=submit]');
+    await page.waitForSelector('#finSheet :text("A score is from 250 to 900.")');
+    await page.fill('#finSheet input[placeholder="742"]', '745');
+    await page.fill('#finSheet input[type=date]', '2026-10-20');
+    await page.click('#finSheet button[type=submit]');
+    await page.waitForFunction(() => window.__MOCK.financesSaved?.at(-1)?.scores?.length === 2);
+    const s = await page.evaluate(() => window.__MOCK.financesSaved.at(-1).scores[1]);
+    if (s.score !== 745 || s.kind !== 'fico' || s.on !== '2026-10-20' || !s.who) throw new Error(JSON.stringify(s));
+  } },
+  { name: 'Finances: credit scores say how they moved, and each can be opened to change', screen: 'finances', mock: scorePlan([...twoScores, { id: 's3', who: 'Sam', on: '2026-10-01', score: 690, kind: 'vantage' }]), run: async (page) => {
+    await page.waitForSelector('#finRoot .fx-scoresnow:has-text("742"):has-text("Sam")');
+    await finTab(page, 'Net worth', { timeout: 5000 });
+    await page.waitForSelector('.fx-score:has-text("FICO"):has-text("Very good"):has-text("Up 11")');
+    if (await page.locator('.fx-score .fx-area').count() !== 1) throw new Error('A trend for a single score, or for two kinds together');
+    await assertCleanLayout(page);
+    await page.click('.fx-score button:text-is("All 2")');
+    await page.click('.fx-score li:has-text("731") button');
+    await page.waitForSelector('#finSheet h2:text-is("Credit score")');
+    if (await page.inputValue('#finSheet input[placeholder="742"]') !== '731') throw new Error('Opened another');
+  } },
+  { name: 'Finances: hidden amounts hide credit scores too', screen: 'finances', mock: scorePlan(twoScores, { hideAmounts: true }), run: async (page) => {
+    await finTab(page, 'Net worth', { timeout: 5000 });
+    await page.waitForSelector('.fx-scores .fx-scorefig:text-is("•••")');
+    const html = await page.locator('.fx-scores').evaluate((e) => e.outerHTML);
+    for (const tell of ['742', '731', 'Very good', 'Good', 'fx-area', 'fx-in', 'Up ']) if (html.includes(tell)) throw new Error(`Hidden, it still says ${tell}`);
+  } },
+  { name: 'The phone, view only: credit scores shown, none added', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...finances, readOnly: true, plan: { ...finances.plan, scores: twoScores } } }, run: async (page) => {
+    await finTab(page, 'Net worth', { timeout: 5000 });
+    await page.click('#finRoot .fx-parts button:text-is("Credit")');
+    await page.waitForSelector('.fx-scores .fx-scorefig:text-is("742")');
+    if (await page.locator('.fx-scores button:has-text("Add")').count()) throw new Error('A score can be added');
+  } },
   // Financial independence: an estimate, said to be one; what is enough, how far there, and when, two growth points either way.
   // The two assumptions are kept as they change, within reason.
   { name: 'Finances: financial independence, an estimate and its two assumptions', screen: 'finances', run: async (page) => {

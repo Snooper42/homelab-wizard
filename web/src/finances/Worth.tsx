@@ -11,6 +11,7 @@ import { StackedBars } from './ui/charts';
 import { Dot, type Hue, Legend } from './ui/Legend';
 import { Widget } from './ui/Widget';
 import { AcctMark, Mark } from './Mark';
+import { ScoresWidget } from './widgets/Scores';
 import { LoansWidget } from './widgets/Loans';
 import { firstKept, grouped, groups, rateOf, todayOf, type WorthMonth, worthByMonth, worthOf, worthOn, worthStart } from './model';
 import { amountsHidden, compact, daysBetween, dayShort, type Lookup, money, moneyIn, monthName, owed, parseDay, tick, whole } from './money';
@@ -22,7 +23,7 @@ export interface NetWorthProps {
   v: finance.View;
   L: Lookup;
   /** Opens the form for one, or a new one; none on a phone allowed only to look. */
-  edit?: (what: 'account' | 'person' | 'payment' | 'goal', id?: string) => void;
+  edit?: (what: 'account' | 'person' | 'payment' | 'goal' | 'score', id?: string, kind?: string) => void;
   /** Opens an account's own page (its row's click; Edit is a button there). */
   open?: (id: string) => void;
   /** Keeps the plan as it is given (the FIRE estimate's assumptions); none on a phone allowed only to look. */
@@ -59,7 +60,7 @@ export function detailOf(v: finance.View, a: finance.Account): string {
 }
 
 export function NetWorth({ v: all, L, edit, open, keep, group, setGroup, phone }: NetWorthProps) {
-  const parts = useParts(phone && !group, 'Net worth', [['time', 'Over time'], ['loans', 'Loans']]);
+  const parts = useParts(phone && !group, 'Net worth', [['time', 'Over time'], ['loans', 'Loans'], ['credit', 'Credit']]);
   // Drawn from the accounts of whoever is picked; what is kept is kept in the whole plan.
   const { shown: v, picker } = useWhose(all);
   const [range, setRange] = useState('3');
@@ -154,6 +155,7 @@ export function NetWorth({ v: all, L, edit, open, keep, group, setGroup, phone }
         {!focus && parts.shows('time') && <Place id="heading" title="Where it’s heading"><Heading now={nowAt} then={thenAt} since={start.date} today={v.today} /></Place>}
         {focus && <Widget title={focus.accounts.every((a) => owed(a.kind)) ? 'What you owe' : 'What you own'} span="all" kind="fx-grouplist"><Rows kind="fx-rows">{sorted(focus.accounts).map(row)}</Rows></Widget>}
         {parts.shows('loans') && <Place id="loans" title="Loans"><LoansWidget v={v} L={L} edit={edit} /></Place>}
+        {!focus && parts.shows('credit') && <Place id="credit" title="Credit scores"><ScoresWidget v={all} L={L} edit={edit} /></Place>}
       </ArrangedBoard>
     </div>
   );

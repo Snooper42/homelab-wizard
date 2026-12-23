@@ -121,6 +121,8 @@ type Plan struct {
 	BudgetMoves []BudgetMove `json:"budgetMoves,omitempty"`
 	// Goals are money put by for something, from shares of the accounts.
 	Goals []Goal `json:"goals,omitempty"`
+	// Scores are credit scores typed in by hand (scores.go).
+	Scores []Score `json:"scores,omitempty"`
 	// Reports are the ones kept by name on Reports, to open again.
 	Reports []SavedReport `json:"reports,omitempty"`
 	// Withdraw is the share (percent) of what is invested that could be
