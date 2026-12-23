@@ -93,10 +93,10 @@ enum FinancePlanEdit {
     /// `plan` with a budget for `category` added, as the computer's Edit
     /// budgets keeps one: `amount` a month, or each pay period with
     /// `perPaycheck`, and with `rollover` what's left (or over) goes on to the
-    /// next one. Nil for a category left empty, one that has a budget already
+    /// next one, from the month or pay period `since` is in. Nil for a category left empty, one that has a budget already
     /// (whatever its case: the computer keeps one a category), or an amount
     /// that isn't more than nothing.
-    static func addingBudget(category: String, amount: Double, perPaycheck: Bool, rollover: Bool, in plan: JSONValue) -> JSONValue? {
+    static func addingBudget(category: String, amount: Double, perPaycheck: Bool, rollover: Bool, since: String? = nil, in plan: JSONValue) -> JSONValue? {
         let name = category.trimmingCharacters(in: .whitespaces)
         let cents = roundedToCents(amount)
         guard !name.isEmpty, amount.isFinite, cents > 0, cents <= maxBalance, case .object(var root) = plan else { return nil }
@@ -105,7 +105,10 @@ enum FinancePlanEdit {
         guard !budgets.contains(where: { budgetKey($0) == name.lowercased() }) else { return nil }
         var budget: [String: JSONValue] = ["category": .string(name), "amount": .number(cents)]
         if perPaycheck { budget["per"] = .string("paycheck") }
-        if rollover { budget["rollover"] = .bool(true) }
+        if rollover {
+            budget["rollover"] = .bool(true)
+            if let since, !since.isEmpty { budget["since"] = .string(since) }
+        }
         budgets.append(.object(budget))
         root["budgets"] = .array(budgets)
         return .object(root)
@@ -635,6 +638,21 @@ enum LedgerEdit {
         return .object(root)
     }
 
+    /// The rows `ids` looked over (To review), or waiting again (its Undo); nil when none is there.
+    static func settingReview(_ ids: [String], _ review: Bool, in ledger: JSONValue) -> JSONValue? {
+        guard !ids.isEmpty, case .object(var root) = ledger, case .array(var all)? = root["transactions"] else { return nil }
+        var changed = false
+        for (n, t) in all.enumerated() {
+            guard case .string(let id)? = t["id"], ids.contains(id), case .object(var entry) = t else { continue }
+            entry["review"] = review ? .bool(true) : nil
+            all[n] = .object(entry)
+            changed = true
+        }
+        guard changed else { return nil }
+        root["transactions"] = .array(all)
+        return .object(root)
+    }
+
     /// `ledger` without the transaction `id`, or nil when it has none by that id.
     static func removing(id: String, from ledger: JSONValue) -> JSONValue? {
         guard !id.isEmpty, case .object(var root) = ledger, case .array(let all)? = root["transactions"] else { return nil }
@@ -700,6 +718,7 @@ enum LedgerEdit {
         entry["category"] = category.isEmpty ? nil : .string(category)
         let note = t.note.trimmingCharacters(in: .whitespacesAndNewlines)
         entry["note"] = note.isEmpty ? nil : .string(note)
+        entry["review"] = nil
         all[index] = .object(entry)
         root["transactions"] = .array(all)
         return .object(root)
@@ -718,6 +737,8 @@ enum LedgerEdit {
         if case .string(let to)? = entry["to"], !to.isEmpty { return nil }
         if case .array(let splits)? = entry["splits"], !splits.isEmpty { return nil }
         entry["category"] = category.isEmpty ? nil : .string(category)
+        // A category picked is looked over, as on the computer.
+        entry["review"] = nil
         all[index] = .object(entry)
         root["transactions"] = .array(all)
         return .object(root)

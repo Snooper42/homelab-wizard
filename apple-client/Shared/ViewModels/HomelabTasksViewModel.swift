@@ -15,11 +15,11 @@ final class HomelabTasksViewModel {
     struct Output: Identifiable {
         let id = UUID()
         let task: HomelabTask
-        let title: String
-        let lines: [String]
+        var title: String
+        var lines: [String]
         let failed: Bool
         /// A plan (Fix, Update all) that hasn't been applied yet.
-        let isPreview: Bool
+        var isPreview: Bool
         /// Why a job didn't finish, first: the computer's own ! and ✗ lines.
         var outcome: TaskOutcome? = nil
         /// Its rows, one per app; nil from a computer that sends none, whose own lines are shown instead.
@@ -27,6 +27,8 @@ final class HomelabTasksViewModel {
     }
 
     private(set) var running: HomelabTask?
+    /// The app whose own Update button is at work.
+    private(set) var updating: String?
     private(set) var errors: [HomelabTask: String] = [:]
     var output: Output?
     private(set) var successCount = 0
@@ -68,7 +70,7 @@ final class HomelabTasksViewModel {
         do {
             let asks = Self.planned(task, device: device())
             if asks, !apply, let plan = try await api.plan(task) {
-                output = Output(task: task, title: task.title, lines: [], failed: false, isPreview: plan.canApply, plan: plan)
+                output = Output(task: task, title: task == .updateAll ? plan.updateTitle : task.title, lines: [], failed: false, isPreview: plan.canApply, plan: plan)
                 successCount += 1
                 await didFinish(task)
                 return
@@ -80,13 +82,13 @@ final class HomelabTasksViewModel {
                 after = switch task {
                 case .fix: planned.after(now, done: "Fixed", not: "Didn't work")
                 case .cleanup: planned.after(now, done: "Removed", not: "Not removed", each: true)
-                case .updateAll, .backup, .restoreTest: planned.after(now, done: "Updated", not: "Not updated")
+                case .updateAll, .backup, .restoreTest, .backupJobs: planned.after(now, done: "Updated", not: "Not updated")
                 }
             }
             let preview = task.previews && !apply
             output = Output(
                 task: task,
-                title: preview ? task.previewTitle : Self.doneTitle(task, apply: apply),
+                title: task == .updateAll && after != nil ? after?.updateTitle ?? "" : preview ? task.previewTitle : Self.doneTitle(task, apply: apply),
                 lines: lines.isEmpty ? ["Done. The computer printed nothing."] : lines,
                 failed: false,
                 isPreview: preview,
@@ -112,6 +114,36 @@ final class HomelabTasksViewModel {
         await didFinish(task)
     }
 
+    /// Updates one app, by its row's button in Update Apps; the rest wait as they are.
+    func update(_ row: TaskPlan.Row) async {
+        guard running == nil, canRun, let app = row.app, let shown = output, shown.task == .updateAll, let plan = shown.plan else { return }
+        running = .updateAll
+        updating = row.id
+        defer { running = nil; updating = nil }
+        guard await authorize("Update \(row.name).") else { return }
+        var lines: [String] = []
+        var worked = false
+        do {
+            lines = try await api.perform(.update, appID: app)
+            worked = true
+            successCount += 1
+        } catch {
+            let apiError = APIError.from(error)
+            Log.ui.error("Update from the list failed: \(apiError.logName, privacy: .public)")
+            failureCount += 1
+            if case .actionFailed(let message, let said) = apiError { lines = said.isEmpty ? [message] : said } else { lines = [apiError.errorDescription ?? ""] }
+        }
+        // Closed meanwhile, or another job's sheet: the app's own page and Home say how it went.
+        if let still = output, still.id == shown.id {
+            let next = plan.updated(row.id, worked: worked)
+            output?.plan = next
+            output?.title = next.updateTitle
+            output?.lines = shown.lines + lines
+            output?.isPreview = next.rows.contains { $0.button != nil }
+        }
+        await didFinish(.updateAll)
+    }
+
     /// Whether this computer gives the job's plan as rows.
     private static func planned(_ task: HomelabTask, device: DeviceInfo?) -> Bool {
         guard let method = APIClient.planMethod(task) else { return false }
@@ -125,6 +157,7 @@ final class HomelabTasksViewModel {
         case .fix: "Fixed"
         case .updateAll: "Updated"
         case .cleanup: "Removed"
+        case .backupJobs: "Backup Jobs Added"
         }
     }
 }

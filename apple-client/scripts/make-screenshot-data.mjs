@@ -1,7 +1,7 @@
-// The sample homelab the iPhone app's screenshots show (Screenshots/data.json):
+// The sample homelab (Shared/Resources/SampleHomelab.json) to look around before pairing, and in the app's pictures:
 // the same example household and apps as the computer's own screenshots
 // (app/preview/shoot.mjs and mock.js), answered method by method as a phone
-// calls them. Only the screenshot build (SCREENSHOTS) reads it.
+// calls them (Shared/Services/SampleHomelab.swift reads it).
 //
 //   node apple-client/scripts/make-screenshot-data.mjs
 //
@@ -11,6 +11,7 @@ import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import vm from 'node:vm';
+import { deflateSync } from 'node:zlib';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..');
@@ -58,7 +59,10 @@ const more = [
   ['m20', '2026-10-30', 'visa', -6.75, 'Blue Bottle Coffee', 'Eating out'],
 ].map(([id, date, account, amount, payee, category, extra = {}]) => ({ id, date, account, amount, payee, ...(category ? { category } : {}), ...extra }));
 const ledgerFull = { ...ledgerMonths, transactions: [...ledgerMonths.transactions, ...more].sort((x, y) => x.date.localeCompare(y.date)) };
-const M = structuredClone({ ...mock, ledger: ledgerFull, phone: ['companion', 'can-change'] });
+const M = structuredClone({ ...mock, ledger: ledgerFull, phone: ['companion', 'can-change'],
+  freeSoftware: mock.freeSoftware.map((f) => ({ ...f, used: /^(Photoshop|Illustrator|Microsoft 365)/.test(f.replaces), apps: f.apps.map((x) => ({ ...x, here: /^(GIMP|Inkscape|LibreOffice)$/.test(x.name) })) })),
+  backupGaps: [{ name: 'The synced Files (Syncthing)', path: '/Users/me/homelab/data/sync', job: 'Homelab Files', why: 'No backup job copies it' },
+    { name: 'Movies and TV', path: '/Volumes/Media', why: 'Too big for a nightly copy' }] });
 const window = { __MOCK: M };
 const store = new Map();
 const context = vm.createContext({
@@ -69,7 +73,7 @@ context.Navigator.prototype = {};
 vm.runInContext(readFileSync(join(preview, 'mock.js'), 'utf8'), context);
 const App = window.go.main.App;
 
-const methods = ['Status', 'LastStatus', 'Catalog', 'Backups', 'DuplicatiJobs', 'Host', 'Settings', 'Finances', 'FinancesLedger', 'FinancesWall', 'UpdatePlan'];
+const methods = ['Status', 'LastStatus', 'Catalog', 'Backups', 'DuplicatiJobs', 'Host', 'Settings', 'Finances', 'FinancesLedger', 'FinancesWall', 'UpdatePlan', 'SavingsRows', 'FreeSoftware', 'BackupGaps'];
 const answers = {};
 for (const m of methods) answers[m] = await App[m]();
 // A phone's Settings comes wrapped, with the keys only the computer may change (serve.go's phoneSettings).
@@ -118,7 +122,40 @@ answers.SignInDetails = [
   { app: 'vikunja', key: 'VIKUNJA_PASSWORD', label: 'Vikunja: password', section: 'sign-in', saved: true },
   { app: 'vikunja', key: 'app:vikunja', label: 'Vikunja: its API key', section: 'paste', saved: false },
 ];
+// Library: its front page as the phone reads it, the newest, the films' list and a show's page, every cover a made-up
+// picture (a plain blend of two colours). The app takes PNG and JPEG only, never the preview's SVG.
+const crcs = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+const chunk = (type, body) => {
+  const all = Buffer.concat([Buffer.from(type), body]), size = Buffer.alloc(4), sum = Buffer.alloc(4);
+  size.writeUInt32BE(body.length);
+  sum.writeUInt32BE((all.reduce((c, b) => crcs[(c ^ b) & 255] ^ (c >>> 8), 0xffffffff) ^ 0xffffffff) >>> 0);
+  return Buffer.concat([size, all, sum]);
+};
+const hsl = (h, s, l) => [0, 8, 4].map((n) => { const k = (n + h / 30) % 12; return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); });
+function cover(kind, id) {
+  const tall = !['music', 'audiobooks', 'podcasts'].includes(kind), w = tall ? 40 : 60, h = 60;
+  const hue = ([...id].reduce((t, ch) => t + ch.charCodeAt(0), 0) * 47) % 360, from = hsl(hue, 0.45, 0.58), to = hsl((hue + 40) % 360, 0.5, 0.28);
+  const rows = Buffer.alloc((w * 3 + 1) * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let c = 0; c < 3; c++) {
+    const t = (x / w + y / h * 2) / 3;
+    rows[y * (w * 3 + 1) + 1 + x * 3 + c] = Math.round(from[c] + (to[c] - from[c]) * t);
+  }
+  const head = Buffer.alloc(13);
+  head.writeUInt32BE(w, 0); head.writeUInt32BE(h, 4); head[8] = 8; head[9] = 2;
+  return 'data:image/png;base64,' + Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', deflateSync(rows, { level: 9 })), chunk('IEND', Buffer.alloc(0))]).toString('base64');
+}
+const lib = await App.TidyUp();
+const plain = ({ kind, folder, found, size, notSetUp, hidden, shrinking }) => ({ kind, folder, found, size, notSetUp, hidden,
+  ...(shrinking ? { shrinking: { left: shrinking.left, on: shrinking.on.map(({ name, percent }) => ({ name, percent })) } } : {}) });
+answers.TidyUp = { libraries: lib.libraries.map((l) => plain({ ...l, found: l.found || l.kind === 'audiobooks', size: l.size || (l.kind === 'audiobooks' ? 64e9 : 0) })), games: plain(lib.games), podcastsFolder: plain(lib.podcastsFolder),
+  checks: [{ id: 'drive', ok: true }], drive: lib.drive, today: [{ id: '1', kind: 'movies', title: 'Heat (1995)' }, { id: '2', kind: 'music', title: 'OK Computer' }], needs: [] };
+answers.TidyNewest = (await App.TidyNewest()).map((n) => ({ ...n, art: cover(n.kind, n.item.id) }));
+answers.TidyItems = await App.TidyItems('movies', '', 'added', 0, 24, '');
+answers.TidyItemCovers = Object.fromEntries(answers.TidyItems.items.map((it) => [it.id, cover('movies', it.id)]));
+answers.TidyItem = { ...(await App.TidyItem('tv', 'Severance')), folder: '', art: cover('tv', 'Severance') };
 // What the computer answers (the contract the iPhone's tests read): every call, Phones and Setup with them.
+// Adding an app: RomM's page, with what comes with it.
+answers.Plan = await App.Plan(['romm']);
 const contract = JSON.parse(readFileSync(join(root, 'apple-client', 'Tests', 'Resources', 'CompanionContract.json'), 'utf8'));
 
 // Times become "@ago:<seconds>".
@@ -135,5 +172,5 @@ const data = relative({
   answers,
   cards,
 });
-writeFileSync(join(root, 'apple-client', 'Screenshots', 'data.json'), JSON.stringify(data, null, 1) + '\n');
-console.log(`Screenshots/data.json: ${methods.length} methods, ${Object.keys(cards).length} cards, ${answers.FinancesLedger.transactions.length} transactions`);
+writeFileSync(join(root, 'apple-client', 'Shared', 'Resources', 'SampleHomelab.json'), JSON.stringify(data, null, 1) + '\n');
+console.log(`SampleHomelab.json: ${methods.length} methods, ${Object.keys(cards).length} cards, ${answers.FinancesLedger.transactions.length} transactions`);

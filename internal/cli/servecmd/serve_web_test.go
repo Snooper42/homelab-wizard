@@ -222,3 +222,23 @@ func TestWebMethodTablesDoNotOverlap(t *testing.T) {
 		t.Errorf("webMethods = %v (%d in the tables), want %v", got, len(seen), want)
 	}
 }
+
+// Once begun, connecting the apps outlives the phone that asked (its screen locked, the link lost), but not for ever,
+// and still knows who asked.
+func TestAChangeRunsToTheEndWithoutItsPhone(t *testing.T) {
+	type who struct{}
+	asked, gone := context.WithCancel(context.WithValue(context.Background(), who{}, "iPad"))
+	ctx, cancel := toTheEnd(asked, time.Minute)
+	defer cancel()
+	gone()
+	if ctx.Err() != nil || ctx.Value(who{}) != "iPad" {
+		t.Errorf("the phone going ended it: %v, asked by %v", ctx.Err(), ctx.Value(who{}))
+	}
+	short, stop := toTheEnd(asked, time.Nanosecond)
+	defer stop()
+	select {
+	case <-short.Done():
+	case <-time.After(5 * time.Second):
+		t.Error("it has no end")
+	}
+}

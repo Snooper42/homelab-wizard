@@ -40,7 +40,7 @@ func awayWords(_ change: FinanceChange, view: FinancesPlanView?, finances: Finan
     case .loanPapers(let account, _, _, _):
         let name = view?.plan.accounts.first { $0.id == account }?.name ?? "A loan"
         return "\(name)'s papers"
-    case .addBudget(let category, let amount, let perPaycheck, _):
+    case .addBudget(let category, let amount, let perPaycheck, _, _):
         return "Added the \(category) budget, \(money(amount)) \(perPaycheck ? "each pay period" : "a month")"
     case .removeBudget(let category):
         return "Removed the \(category) budget"
@@ -121,6 +121,9 @@ func awayWords(_ change: LedgerChange, finances: FinancesViewModel) -> String {
         if case .string(let id)? = out["id"] { return "\(payee(id)): two rows again" }
         return "Two rows again"
     case .apart(let ids, let on): return "\(payee(ids.first ?? "")): \(on ? "not one transfer" : "might be one transfer")"
+    case .review(let ids, let on):
+        if ids.count > 1 { return "\(ids.count) transactions \(on ? "to review" : "reviewed")" }
+        return "\(payee(ids.first ?? "")): \(on ? "to review" : "reviewed")"
     }
 }
 

@@ -294,7 +294,7 @@ extension AppStatus {
 
     /// One line explaining the state, the most urgent part first.
     var detailLine: String {
-        if let problem = notAnswering, !problem.isEmpty { return "Not answering: \(problem)" }
+        if !(notAnswering ?? "").isEmpty { return "Not answering" } // why is on its page, under Problem
         if state == "stopped", let stop = stoppedOnPurpose { return stop.words() }
         if state != "running", pausedOnBattery { return "Paused on battery" }
         if let drive = waitingFor, !drive.isEmpty { return "Waiting for the \(Self.driveName(drive)) drive" }

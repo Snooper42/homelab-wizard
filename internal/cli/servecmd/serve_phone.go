@@ -279,12 +279,23 @@ type phoneCrash struct {
 	When time.Time `json:"when"`
 }
 
+// phoneLibrary is Library on the iPhone and iPad, to look at only: the front page, what came lately, and each
+// library's items with their covers. Every one is Library's own (libraryMethods), so the https rule holds; what
+// files, shrinks, sends or undoes is never among them.
+func (h *Cmd) phoneLibrary() map[string]companion.Method {
+	all, out := h.libraryMethods(), map[string]companion.Method{}
+	for _, name := range []string{"TidyUp", "TidyNewest", "TidyItems", "TidyItem", "TidyItemCovers"} {
+		out[name] = all[name]
+	}
+	return out
+}
+
 // PhoneMethods are the desktop app's methods a phone may call: reading
 // for every paired phone; starting, stopping, restarting, and backing up
 // for one allowed to make changes.
 func (h *Cmd) PhoneMethods() map[string]companion.Method {
 	methods := map[string]companion.Method{}
-	for _, group := range []map[string]companion.Method{h.phoneReads(), h.phoneFinances(), h.phoneChanges(), h.phonePush()} {
+	for _, group := range []map[string]companion.Method{h.phoneReads(), h.phoneLibrary(), h.phoneFinances(), h.phoneChanges(), h.phonePush()} {
 		for name, m := range group {
 			if _, twice := methods[name]; twice {
 				panic("phone method " + name + " is in two groups")

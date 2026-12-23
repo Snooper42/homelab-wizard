@@ -15,6 +15,7 @@ struct DashboardView: View {
     @State private var actions: AppActionsViewModel
     @State private var tasks: HomelabTasksViewModel
     @State private var computer: ComputerViewModel
+    @State private var connect: ConnectAppsViewModel
     @State private var finances: FinancesViewModel
     private let api: APIClient
     /// Asks the computer again what this device may do (`/api/me`).
@@ -46,11 +47,12 @@ struct DashboardView: View {
             didFinish: { [weak dashboard] task in
                 // Read again what the job changed.
                 switch task {
-                case .backup, .restoreTest: await dashboard?.backups.load()
+                case .backup, .restoreTest, .backupJobs: await dashboard?.backups.load()
                 case .fix, .updateAll, .cleanup: await dashboard?.refresh()
                 }
             }
         ))
+        _connect = State(initialValue: ConnectAppsViewModel(api: coordinator.api, device: device, authorize: authorize))
         _finances = State(initialValue: FinancesViewModel(api: coordinator.api, device: device, authorize: authorize))
         _computer = State(initialValue: ComputerViewModel(
             api: coordinator.api,
@@ -64,12 +66,12 @@ struct DashboardView: View {
         Group {
             #if os(iOS)
             if sizeClass == .compact {
-                PhoneDashboard(model: model, computer: computer, finances: finances)
+                PhoneDashboard(model: model, computer: computer, finances: finances, api: api)
             } else {
-                SplitDashboard(model: model, computer: computer, finances: finances)
+                SplitDashboard(model: model, computer: computer, finances: finances, api: api)
             }
             #else
-            SplitDashboard(model: model, computer: computer, finances: finances)
+            SplitDashboard(model: model, computer: computer, finances: finances, api: api)
             #endif
         }
         // The household's own pictures for a logo, wherever one is drawn.
@@ -88,6 +90,7 @@ struct DashboardView: View {
         .sensoryFeedback(.error, trigger: tasks.failureCount)
         .environment(actions)
         .environment(tasks)
+        .environment(connect)
         .environment(model)
         .environment(model.icons)
         .task { await model.loadCatalog() }
@@ -142,21 +145,24 @@ struct DashboardView: View {
 // MARK: - iPhone
 
 /// The iPhone's tabs: the computer's screens, in its order (Status,
-/// Backups, Finances, Setup, Settings). Choose apps and Tidy Up are the
-/// computer's only.
+/// Library, Finances, Settings). Choose apps is the computer's only.
 private struct PhoneDashboard: View {
     typealias Screen = DashboardViewModel.SidebarItem
     @Bindable var model: DashboardViewModel
     let computer: ComputerViewModel
     let finances: FinancesViewModel
+    let api: APIClient
     /// The tab, kept between launches as the computer keeps its screen: a name only.
     /// Under the sidebar's name, so a Stage Manager window that widens keeps its screen.
     @SceneStorage(DashboardViewModel.placeKey) private var savedTab = "apps:all"
     @Environment(AppCoordinator.self) private var coordinator
+    @Environment(AppActionsViewModel.self) private var actions
 
     /// A household member's phone: their apps, their Finances, and this
     /// device. The homelab's backups and setup are the owner's.
     private var isMember: Bool { coordinator.device?.isMember == true }
+    /// Library is the owner's, on a computer that answers for it.
+    private var hasLibrary: Bool { !isMember && actions.computerAnswers("TidyUp") }
 
     private var tab: Binding<Screen> {
         Binding(
@@ -165,6 +171,7 @@ private struct PhoneDashboard: View {
                 // Backups is one of Status' pages on the iPhone, and Setup one of Settings', as on the computer.
                 if screen == .backups { return .status(.all) }
                 if screen == .setup { return isMember ? .status(.all) : .settings }
+                if screen == .library, !hasLibrary { return .status(.all) }
                 return IntentInbox.landing(screen, isMember: isMember, canSeeFinances: finances.canSeePlan)
             },
             set: { screen in
@@ -181,6 +188,11 @@ private struct PhoneDashboard: View {
                 .tabItem { Label("Status", systemImage: Screen.status(.all).systemImage) }
                 .badge(model.attentionCount + (isMember ? 0 : model.backups.needsAttention))
                 .tag(Screen.status(.all))
+            if hasLibrary {
+                LibraryView(api: api)
+                    .tabItem { Label("Library", systemImage: Screen.library.systemImage) }
+                    .tag(Screen.library)
+            }
             if finances.canSeePlan {
                 NavigationStack {
                     financesRoot
@@ -288,7 +300,7 @@ private struct PhoneDashboard: View {
 }
 
 #if SCREENSHOTS
-/// Update All Apps' rows, over Setup, which has its button.
+/// Update Apps' rows, over Setup, which has its button.
 private struct ScreenshotUpdates: View {
     @Environment(HomelabTasksViewModel.self) private var tasks
     let computer: ComputerViewModel
@@ -304,7 +316,8 @@ extension ScreenshotMode {
     @MainActor static var screen: DashboardViewModel.SidebarItem? {
         switch shot {
         case nil: nil
-        case "status", "app", "category": .status(.all)
+        case "status", "app", "category", "subscriptions": .status(.all)
+        case "library", "library-movies", "library-item": .library
         case "backups": .backups
         case "setup": .setup
         case "settings", "settings-all", "phones", "storage", "updates": .settings
@@ -431,6 +444,10 @@ private struct PhoneStatus: View {
                 case .app(let id):
                     AppDetailView(app: model.app(id: id))
                         .zoomTransition(id: id, in: zoom)
+                case .add(let id):
+                    if let entry = model.catalog?.entry(id) {
+                        AddAppView(entry: entry, model: model, install: actions.installer(of: id))
+                    }
                 case .category(let id):
                     CategoryPage(model: model, id: id, zoom: zoom)
                 case .every:
@@ -460,6 +477,8 @@ private struct PhoneStatus: View {
                 guard path.isEmpty, model.hasLoaded else { return }
                 // A category's page: Media, as the computer's picture.
                 if ScreenshotMode.shot == "category" { path.append(.category("media")) }
+                if ScreenshotMode.shot == "subscriptions" { path.append(.subscriptions) }
+                if ScreenshotMode.shot == "add" { path.append(contentsOf: [.category("media"), .add("romm")]) }
                 guard ScreenshotMode.shot == "app", let app = model.app(id: "vikunja") ?? model.latestApps.first else { return }
                 path.append(.app(app.id))
             }
@@ -638,6 +657,7 @@ private struct SplitDashboard: View {
     @Bindable var model: DashboardViewModel
     let computer: ComputerViewModel
     let finances: FinancesViewModel
+    let api: APIClient
     @State private var columns: NavigationSplitViewVisibility = .all
     /// The window's width, which Stage Manager and Split View change.
     @State private var width: CGFloat = 1194
@@ -648,13 +668,15 @@ private struct SplitDashboard: View {
     /// The computer's screens a phone can reach, in its sidebar's order.
     /// A household member's iPad: their apps, their Finances, and Settings.
     private var isMember: Bool { coordinator.device?.isMember == true }
+    /// Library is the owner's, on a computer that answers for it.
+    private var hasLibrary: Bool { !isMember && actions.computerAnswers("TidyUp") }
 
     private var screens: [Screen] {
         if isMember {
             return [.status(.all)] + (finances.canSeePlan ? [.finances] : []) + [.settings]
         }
         // Backups is one of Status' pages and Setup one of Settings', as on the computer.
-        return [.status(.all)] + (finances.canSeePlan ? [.finances] : []) + [.settings]
+        return [.status(.all)] + (hasLibrary ? [.library] : []) + (finances.canSeePlan ? [.finances] : []) + [.settings]
     }
 
     /// The highlighted row: Status for any of its filters. Picking Status
@@ -691,7 +713,7 @@ private struct SplitDashboard: View {
         // for while it was locked (after, so the place kept doesn't undo it).
         .onAppear {
             let saved = Screen(storageKey: savedSidebar) ?? .status(.all)
-            if (saved == .backups || saved == .setup) && !isMember {
+            if (saved == .backups || saved == .setup) && !isMember || saved == .library && !hasLibrary {
                 model.sidebar = .status(.all)
             } else {
                 model.sidebar = saved
@@ -736,9 +758,9 @@ private struct SplitDashboard: View {
         }
     }
 
-    /// Backups and Setup, beside the sidebar across the whole width: a household member's iPad has neither.
+    /// Library, Backups and Setup, beside the sidebar across the whole width: a household member's iPad has neither.
     /// (Setup opens nothing, so its right side would only ever be empty: landscape pictures)
-    private var wideScreen: Bool { statusWide || ((model.sidebar == .backups || model.sidebar == .setup) && !isMember) }
+    private var wideScreen: Bool { statusWide || model.sidebar == .library || ((model.sidebar == .backups || model.sidebar == .setup) && !isMember) }
 
     /// Status beside the sidebar across the whole width, as the iPhone's: the Overview, its pages opening over it.
     private var statusWide: Bool { model.sidebar == .status(.all) }
@@ -753,6 +775,9 @@ private struct SplitDashboard: View {
                 } detail: {
                     if statusWide {
                         PhoneStatus(model: model, computer: computer, isMember: isMember, showsConnection: columns == .detailOnly)
+                    } else if model.sidebar == .library {
+                        LibraryView(api: api)
+                            .modifier(HealthLineInset(model: model) { model.sidebar = .status(.attention) })
                     } else {
                     NavigationStack {
                         Group {
@@ -839,8 +864,8 @@ private struct SplitDashboard: View {
         .onChange(of: DashboardViewModel.startsWithSidebar(width: width, largeText: typeSize.isAccessibilitySize), initial: true) { _, shown in
             columns = shown ? .all : .doubleColumn
         }
-        // ⌘2 to ⌘6, as the computer's: the View menu (ScreenCommands).
-        .focusedSceneValue(\.screenChoice, ScreenChoice(canSeeFinances: finances.canSeePlan) { screen in
+        // ⌘2 to ⌘7, as the computer's: the View menu (ScreenCommands).
+        .focusedSceneValue(\.screenChoice, ScreenChoice(canSeeFinances: finances.canSeePlan, hasLibrary: hasLibrary) { screen in
             model.sidebar = screen
         })
         .focusedSceneValue(\.palette, PaletteFocus { transactions in
@@ -978,7 +1003,7 @@ private struct SplitDashboard: View {
             inbox.financePage = nil
             return
         }
-        model.sidebar = landing
+        model.sidebar = landing == .library && !hasLibrary ? .status(.all) : landing
         // No Finances here: no page of it waits either.
         if landing != .finances { inbox.financePage = nil }
     }
@@ -997,7 +1022,7 @@ private struct SplitDashboard: View {
     private var showsAppList: Bool {
         switch model.sidebar {
         case .backups?, .setup?: isMember
-        case .finances?, .settings?: false
+        case .library?, .finances?, .settings?: false
         default: true
         }
     }

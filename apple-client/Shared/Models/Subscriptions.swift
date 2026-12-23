@@ -124,6 +124,16 @@ struct SubscriptionsSummary: Equatable {
         return order.compactMap { out[$0] }
     }
 
+    /// The same with the free programs you use counted in (the computer's `freeSaved`): their year, a twelfth of it a
+    /// month, and a part of their own.
+    func adding(free: [FreeOffer]) -> SubscriptionsSummary {
+        let used = FreeOffer.groups(free).reduce(0) { $0 + $1.year }
+        guard used > 0 else { return self }
+        let parts = (parts + [Part(id: "on-computer", label: "Free software", amount: used)]).enumerated()
+            .sorted { $0.element.amount != $1.element.amount ? $0.element.amount > $1.element.amount : $0.offset < $1.offset }.map(\.element)
+        return SubscriptionsSummary(now: now, more: more, year: year + used, month: month + used / 12, counted: counted, could: could, parts: parts)
+    }
+
     /// The line under the title: "$1,457 a year · $150 a month".
     var lead: String { "\(Self.dollars(year)) a year · \(Self.money(month)) a month" }
 
@@ -135,5 +145,73 @@ struct SubscriptionsSummary: Equatable {
     /// A year's amount in whole dollars, as every sum is: "$60", "$1,457" (the computer's `dollars`).
     static func dollars(_ n: Double) -> String {
         "$" + Int(n.rounded()).formatted(.number.locale(Locale(identifier: "en_US")))
+    }
+}
+
+/// One paid program and the free ones that can stand in for it (`savings.Free`, the `FreeSoftware` call).
+struct FreeOffer: Decodable, Sendable, Equatable, Identifiable {
+    struct App: Decodable, Sendable, Equatable {
+        let name: String
+        let url: String
+        /// In the computer's Applications folder.
+        let here: Bool
+
+        /// Its public source, only over https.
+        var link: URL? { URL(string: url).flatMap { $0.scheme == "https" ? $0 : nil } }
+
+        enum CodingKeys: String, CodingKey { case name, url, here }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            name = try c.decodeIfPresent(String.self, forKey: .name) ?? ""
+            url = try c.decodeIfPresent(String.self, forKey: .url) ?? ""
+            here = try c.decodeIfPresent(Bool.self, forKey: .here) ?? false
+        }
+    }
+
+    let replaces: String
+    let group: String
+    let annual: Double
+    let apps: [App]
+    /// Whether you use a free one instead: ticked by you, or found on the computer.
+    var used: Bool
+
+    var id: String { replaces }
+
+    enum CodingKeys: String, CodingKey { case replaces, group, annual, apps, used }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        replaces = try c.decodeIfPresent(String.self, forKey: .replaces) ?? ""
+        group = try c.decodeIfPresent(String.self, forKey: .group) ?? ""
+        annual = try c.decodeIfPresent(Double.self, forKey: .annual) ?? 0
+        apps = try c.decodeIfPresent([App].self, forKey: .apps) ?? []
+        used = try c.decodeIfPresent(Bool.self, forKey: .used) ?? false
+    }
+
+    /// Creative Cloud Pro's year: several Adobe programs never cost more than all of them (`adobeAll`).
+    static let adobeAll = 779.88
+
+    struct Group: Equatable, Identifiable {
+        let label: String
+        let rows: [FreeOffer]
+        /// What those used save a year.
+        let year: Double
+        var id: String { label }
+    }
+
+    /// The programs by group, in the list's order (`freeGroups`).
+    static func groups(_ list: [FreeOffer]) -> [Group] {
+        var order: [String] = []
+        var out: [String: [FreeOffer]] = [:]
+        for f in list {
+            if out[f.group] == nil { order.append(f.group) }
+            out[f.group, default: []].append(f)
+        }
+        return order.map { label in
+            let rows = out[label] ?? []
+            let sum = rows.filter(\.used).reduce(0) { $0 + $1.annual }
+            return Group(label: label, rows: rows, year: label == "Adobe" ? min(sum, adobeAll) : sum)
+        }
     }
 }

@@ -38,11 +38,12 @@ final class DashboardViewModel {
     }
 
     /// The screens, as the computer's sidebar has them (web/dist/index.html),
-    /// in its order: Status, Backups, Finances, Setup, Settings. Choose apps
-    /// and Tidy Up are the computer's only; a phone can't reach them.
+    /// in its order: Status, Library, Backups, Finances, Setup, Settings. Choose
+    /// apps is the computer's only; a phone can't reach it.
     enum SidebarItem: Hashable {
         /// Status, showing every app or one filter of them.
         case status(Filter)
+        case library
         case backups
         case finances
         case setup
@@ -52,6 +53,7 @@ final class DashboardViewModel {
         var storageKey: String {
             switch self {
             case .status(let filter): "apps:" + filter.rawValue
+            case .library: "library"
             case .backups: "backups"
             case .finances: "finances"
             case .setup: "setup"
@@ -65,6 +67,7 @@ final class DashboardViewModel {
             // Overview (now under Status), and Computer is Setup and Settings.
             case "overview": self = .status(.all)
             case "computer": self = .settings
+            case "library": self = .library
             case "backups": self = .backups
             case "finances": self = .finances
             case "setup": self = .setup
@@ -82,7 +85,7 @@ final class DashboardViewModel {
         }
 
         /// The computer's shortcut for it, ⌘ and this number (web/src/app.ts:
-        /// Choose apps is 1 and Tidy Up 7, on the computer only).
+        /// Choose apps is 1, on the computer only).
         var shortcut: Character {
             switch self {
             case .status: "2"
@@ -90,12 +93,14 @@ final class DashboardViewModel {
             case .setup: "4"
             case .settings: "5"
             case .finances: "6"
+            case .library: "7"
             }
         }
 
         var title: String {
             switch self {
             case .status: "Status"
+            case .library: "Library"
             case .backups: "Backups"
             case .finances: "Finances"
             case .setup: "Setup"
@@ -107,6 +112,7 @@ final class DashboardViewModel {
         var systemImage: String {
             switch self {
             case .status: "waveform.path.ecg"
+            case .library: "books.vertical"
             case .backups: "archivebox"
             case .finances: "dollarsign"
             case .setup: "checkmark.circle"

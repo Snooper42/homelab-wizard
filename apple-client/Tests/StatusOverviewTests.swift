@@ -149,20 +149,25 @@ struct StatusOverviewTests {
         #expect(booted.trailing.isEmpty && booted.line.isEmpty && booted.used.hasSuffix(" used"))
     }
 
-    // A category's row on the Overview: its apps' names under its name, a stopped one first, and what VoiceOver says.
+    // A category's row on the Overview: its apps’ names under its name, or what is wrong and only that, and what VoiceOver says.
     @Test func aCategoryRowSaysItsAppsAndHowManyRun() throws {
         let s = try JSONDecoder.homelab().decode(HomelabStatus.self, from: Data(#"{"apps":[{"id":"a","name":"AdGuard Home","state":"running"},{"id":"b","name":"Cloudflare Tunnel","state":"running"},{"id":"c","name":"Speedtest Tracker","state":"stopped"}]}"#.utf8))
         let network = StatusCategory(id: "network", label: "Network", apps: s.apps)
-        #expect(network.line == "Speedtest Tracker stopped +2")
+        #expect(network.line == "Speedtest Tracker stopped")
         #expect(network.pill.words == "2 of 3 running" && !network.pill.fine)
         #expect(network.spoken == "Network, 2 of 3 running: AdGuard Home, Cloudflare Tunnel, Speedtest Tracker")
         let fine = StatusCategory(id: "network", label: "Network", apps: Array(s.apps.prefix(2)))
         #expect(fine.line == "AdGuard Home +1" && fine.pill.words == "2 running" && fine.pill.fine)
         #expect(fine.spoken == "Network, 2 running: AdGuard Home, Cloudflare Tunnel")
-        // Two short names both fit on the row; a stopped one still comes first, alone when the two would not fit.
+        // Two short names both fit on the row; a stopped one is named alone.
         let short = try JSONDecoder.homelab().decode(HomelabStatus.self, from: Data(#"{"apps":[{"id":"d","name":"Duplicati","state":"running"},{"id":"z","name":"Dozzle","state":"running"},{"id":"g","name":"Glances","state":"stopped"}]}"#.utf8))
         #expect(StatusCategory(id: "system", label: "System", apps: Array(short.apps.prefix(2))).line == "Duplicati, Dozzle")
-        #expect(StatusCategory(id: "system", label: "System", apps: short.apps).line == "Glances stopped +2")
+        #expect(StatusCategory(id: "system", label: "System", apps: short.apps).line == "Glances stopped")
+        // One that runs but doesn't answer never stopped, nor is it missing from the count.
+        let quiet = try JSONDecoder.homelab().decode(HomelabStatus.self, from: Data(#"{"apps":[{"id":"n","name":"Navidrome","state":"running","notAnswering":"HTTP 502"},{"id":"i","name":"Immich","state":"running"}]}"#.utf8))
+        let media = StatusCategory(id: "media", label: "Media", apps: quiet.apps)
+        #expect(media.line == "Navidrome not answering" && media.pill.words == "2 running" && !media.pill.fine)
+        #expect(OverviewApps(status: quiet, watchdog: nil).unit == "running" && OverviewApps(status: quiet, watchdog: nil).alert)
         // Media automation says what it does while none stopped.
         let automation = StatusCategory(id: StatusCategory.automation, label: "Media automation", apps: Array(s.apps.prefix(1)), summary: "Finds and downloads")
         #expect(automation.line == "Finds and downloads")
@@ -195,7 +200,7 @@ struct StatusOverviewTests {
         let up = TileLine.of(try app(#"{"id":"a","name":"A","state":"running","health":"healthy","since":"2026-11-22T12:00:00Z"}"#), now: now)
         #expect(up.tone == .ok && up.words == "Up 4 days")
         #expect(TileLine.of(try app(#"{"id":"a","name":"A","state":"running","health":"unhealthy"}"#), now: now) == TileLine(tone: .bad, words: "Unhealthy"))
-        #expect(TileLine.of(try app(#"{"id":"a","name":"A","state":"running","notAnswering":"no answer"}"#), now: now) == TileLine(tone: .bad, words: "Not answering: no answer"))
+        #expect(TileLine.of(try app(#"{"id":"a","name":"A","state":"running","notAnswering":"no answer"}"#), now: now) == TileLine(tone: .bad, words: "Not answering"))
         #expect(TileLine.of(try app(#"{"id":"a","name":"A","state":"missing"}"#), now: now) == TileLine(tone: .bad, words: "Not running"))
         let stopped = TileLine.of(try app(#"{"id":"a","name":"A","state":"stopped"}"#), now: now)
         #expect(stopped.tone == .warn && stopped.words.hasPrefix("Stopped"))

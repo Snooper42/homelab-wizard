@@ -30,7 +30,7 @@ enum FinanceChange: Codable, Sendable, Equatable {
     /// A loan's papers typed in: what it owes is read from them.
     case loanPapers(account: String, papers: LoanPapersTyped, planMonthly: Double, today: String)
     /// Add a Budget and its removal.
-    case addBudget(category: String, amount: Double, perPaycheck: Bool, rollover: Bool)
+    case addBudget(category: String, amount: Double, perPaycheck: Bool, rollover: Bool, since: String? = nil)
     case removeBudget(category: String)
     /// Edit a Payment and its Delete.
     case editPayment(id: String, NewPayment)
@@ -66,8 +66,8 @@ enum FinanceChange: Codable, Sendable, Equatable {
             FinancePlanEdit.addingGoal(name: name, target: target, date: date, shares: shares, in: plan)
         case .loanPapers(let account, let papers, let planMonthly, let today):
             FinancePlanEdit.settingPapers(of: account, papers, planMonthly: planMonthly, today: today, in: plan)
-        case .addBudget(let category, let amount, let perPaycheck, let rollover):
-            FinancePlanEdit.addingBudget(category: category, amount: amount, perPaycheck: perPaycheck, rollover: rollover, in: plan)
+        case .addBudget(let category, let amount, let perPaycheck, let rollover, let since):
+            FinancePlanEdit.addingBudget(category: category, amount: amount, perPaycheck: perPaycheck, rollover: rollover, since: since, in: plan)
         case .removeBudget(let category):
             FinancePlanEdit.removingBudget(category: category, in: plan)
         case .editPayment(let id, let p):

@@ -60,6 +60,8 @@ enum ChangeMemory {
         defaults.set(data, forKey: Self.key)
     }
 
+    static func forget(_ defaults: UserDefaults = .standard) { defaults.removeObject(forKey: key) }
+
     /// This device's key, from the Keychain, or nil when it can't be had
     /// (then nothing is kept or compared).
     static func deviceKey() -> SymmetricKey? {
