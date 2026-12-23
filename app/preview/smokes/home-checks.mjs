@@ -5,6 +5,16 @@ import { dnsUnreached, fillingDisks, host, watchdog } from '../fixtures/home.mjs
 import { toStatusPart } from '../fixtures/steps.mjs';
 
 export const homeChecksSmokes = [
+  // Two across (the app's smallest window), Power was stepped in behind a line, under Looks after the homelab at the edge.
+  { name: 'Setup’s facts start at the page’s edge, two across and four', screen: 'setup', run: async (page) => {
+    for (const [width, across] of [[860, 2], [1280, 4]]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.waitForFunction((n) => { const t = document.querySelector('#healthTiles'); return t && !t.hidden && t.children.length > n / 2 && getComputedStyle(t).gridTemplateColumns.split(' ').length === n; }, across, { timeout: 5000 });
+      const off = await page.$$eval('#healthTiles > .tile', (ts, n) => ts.map((t, i) => { const c = getComputedStyle(t); return [i % n === 0, parseFloat(c.borderLeftWidth) > 0, t.querySelector('.label').textContent]; })
+        .filter(([first, line]) => line === first).map((x) => x[2]), across);
+      if (off.length) throw new Error(`${width} wide, ${across} across: ${off.join(', ')}`);
+    }
+  } },
   // A disk down to 15% free: a few words in yellow in This Mac's card, the details on hover; no banner across the
   // top (the owner, Dec 2: "more subtle", as System Settings says it). The red stays for under 5%.
   { name: 'Home says a disk is getting full in yellow, in a few words', screen: 'status', mock: { host: { ...host, disks: fillingDisks } }, run: async (page) => {

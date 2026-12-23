@@ -96,7 +96,7 @@ export function stateOf(a: api.AppStatus, batteryPaused: Set<string>, held: Reco
     if (a.health === 'unhealthy') return ['bad', 'Unhealthy'];
     if (a.health === 'restarting') return ['bad', 'Restarting'];
     if (a.health === 'starting') return ['warn', 'Starting'];
-    if (a.notAnswering) return ['bad', `Not answering: ${a.notAnswering}`];
+    if (a.notAnswering) return ['bad', 'Not answering']; // why ("HTTP 502") is on hover: whyOf
     if (a.settingsChanged) return ['warn', 'Its settings changed: Fix applies them'];
     return ['ok', 'Running'];
   }

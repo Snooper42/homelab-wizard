@@ -23,3 +23,18 @@ aside.plan.installed > #installDetails { order:1; margin-top:12px; }
 .signinsheet .signinempty { margin:2px 0 0; }
 .signinsheet .signins { max-width:none; }
 .signinsheet .signin { grid-template-columns:110px minmax(0, 1fr) auto; }
+/* On a phone: a stack's apps inside their card, and an app's button in Connect apps under its name. */
+@media (max-width: 700px) {
+  html.companion .storeapps { grid-template-columns:minmax(0,1fr); }
+  html.companion .storeapp .muted { white-space:normal; }
+  html.companion #connectSheet .connectmain { flex-wrap:wrap; }
+  html.companion #connectSheet .connectacts { flex:1 0 100%; box-sizing:border-box; padding-left:34px; }
+  html.companion #connectSheet .connectmore { margin-left:auto; }
+  html.companion .storehead .titlerow { justify-content:flex-start; }
+  html.companion .titlerow #stackEdit { margin-left:0; }
+}
+/* An app's facts, and Setup's, two across or one: only a fact beside another has the line and the step in. */
+@container (max-width: 824px) { :is(.tiles.facts:not(.tidytiles), #healthTiles) > .tile:nth-child(odd) { border-left:0; padding-left:0; } }
+@container (max-width: 520px) { html:not(.companion) :is(.tiles.facts:not(.tidytiles), #healthTiles) > .tile { border-left:0; padding-left:0; } }
+/* An app's Store page on a narrow page: Works with keeps inside the page, which slid sideways by its rows' step out. */
+@container (max-width: 824px) { .storeworks .storeapps { margin:0; } .storeworks .storeapp { padding-left:0; padding-right:0; } }

@@ -273,6 +273,9 @@ export const shellSmokes = [
     await page.click('#checklist button:has-text("Set up backups")', { timeout: 5000 });
     await page.waitForSelector('#error:not([hidden])', { timeout: 5000 });
     if ((await page.textContent('#errorText')) !== 'the backup drive /Volumes/Backup is not plugged in') throw new Error(`its words: ${await page.textContent('#errorText')}`);
+    // Its bar stops with it: "Working…" went on moving beside Done.
+    await page.waitForSelector('#setupProgress.failed .step:text-is("Didn\'t finish")', { timeout: 3000 });
+    if (await page.locator('#setupProgress.busy').count()) throw new Error('its bar still moves');
     await page.hover('#errorText');
     await page.waitForTimeout(7000); // past the 6 seconds it shows for
     if (await page.isHidden('#error')) throw new Error('it went while pointed at');

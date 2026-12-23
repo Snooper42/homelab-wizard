@@ -51,6 +51,8 @@ var OnlyOnHost = []string{
 	"Notes", "AcceptNotesDevice", "AddNotesVault",
 	// Decypharr's Links card (homelab links): read from the host's Decypharr, beside its page.
 	"Links",
+	// Best versions (homelab links best): it steers Seerr, and what the libraries' links are swapped for.
+	"BestVersions", "SetBestVersions",
 	// Storage's Measure now (and Home's Check now): a walk of the host's own drives, which a phone
 	// sees as the bar the host last measured.
 	"MeasureStorage",

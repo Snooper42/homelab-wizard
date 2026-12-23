@@ -1,0 +1,474 @@
+package wiring
+
+// The best version for what's wanted: a film or episodes asked for in
+// Seerr and not there yet get the best release TorBox has ready, sent to
+// Decypharr by name, so nothing this picks (a 60 GB Remux, often) can reach
+// a download client that keeps files. FileLinks files it once it's there.
+// With none ready the app searches its own way, and it's looked for again,
+// less often each time. (The owner, Dec 22: "every movie requested to also
+// be the best possible version", in minutes; the same for TV.)
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"maps"
+	"net/http"
+	"net/url"
+	"os"
+	"path/filepath"
+	"slices"
+	"sort"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/Snooper42/homelab-wizard/internal/bestlinks"
+	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
+)
+
+const (
+	bestAtOnce = 5                  // titles looked for in one round
+	bestAnHour = 50                 // releases sent an hour: TorBox takes about 60 new ones
+	badFor     = 7 * 24 * time.Hour // a release that filled nothing is left alone this long
+)
+
+// bestWaits is how long until a title is looked for again, by the looks so
+// far: a release often turns up in the first hour; the last one repeats.
+var bestWaits = []time.Duration{time.Minute, 2 * time.Minute, 5 * time.Minute, 15 * time.Minute, 30 * time.Minute, 6 * time.Hour, 24 * time.Hour}
+
+// bestFiling is how long a title is left alone once something was sent for
+// it: being filed takes a few minutes, and a second release would be a waste.
+const bestFiling = 10 * time.Minute
+
+// ownSearch is after which looks the app searches its own way.
+var ownSearch = map[int]bool{2: true, 5: true, 9: true}
+
+// Best is what's kept between rounds (BestPath).
+type Best struct {
+	On     bool                 `json:"on"`
+	Seerr  bool                 `json:"seerr,omitempty"`  // Seerr was told to leave the search to the homelab (SeerrWaits)
+	Titles map[string]BestTry   `json:"titles,omitempty"` // by "film-7", "season-3-2"
+	Bad    map[string]time.Time `json:"bad,omitempty"`    // releases that filled nothing, by infohash
+	Sent   []time.Time          `json:"sent,omitempty"`   // this hour's
+	Swaps  map[string]Swap      `json:"swaps,omitempty"`  // what each release sent is for, by infohash, until it's filed
+	Looked map[string]Look      `json:"looked,omitempty"` // the library's titles looked at for something better
+	Done   []BestDone           `json:"done,omitempty"`   // the last ones filed, the newest first
+}
+
+// BestDone is a title that got its best version.
+type BestDone struct {
+	App     string    `json:"app"`
+	Name    string    `json:"name"`
+	Season  *int      `json:"season,omitempty"` // a show's; 0 is its specials
+	Quality string    `json:"quality,omitempty"`
+	Better  bool      `json:"better,omitempty"` // in place of a link the library had
+	At      time.Time `json:"at"`
+}
+
+// bestDone is how many of Done are kept.
+const bestDone = 20
+
+// Arrived notes which of the releases sent are filed now, and is whether
+// any was.
+func (b *Best) Arrived(f Filed) bool {
+	var got []BestDone
+	for h, s := range b.Swaps {
+		at, ok := f.Done[strings.ToUpper(h)]
+		if !ok || s.Said || s.Name == "" || at.Before(s.At) {
+			continue
+		}
+		s.Said = true
+		b.Swaps[h] = s
+		d := BestDone{App: s.App, Name: s.Name, Better: s.Better, At: at}
+		if s.App == "sonarr" {
+			d.Season = &s.Season
+		}
+		var q bestlinks.Quality
+		if json.Unmarshal(s.Quality, &q) == nil {
+			d.Quality = q.Name
+		}
+		got = append(got, d)
+	}
+	if len(got) == 0 {
+		return false
+	}
+	b.Done = append(got, b.Done...)
+	sort.SliceStable(b.Done, func(i, j int) bool { return b.Done[i].At.After(b.Done[j].At) })
+	b.Done = b.Done[:min(len(b.Done), bestDone)]
+	return true
+}
+
+// BestTry is one title's looks so far.
+type BestTry struct {
+	App    string    `json:"app,omitempty"`
+	Name   string    `json:"name,omitempty"`
+	Season int       `json:"season,omitempty"`
+	Looks  int       `json:"looks"`
+	Next   time.Time `json:"next"`
+	Sent   []string  `json:"sent,omitempty"` // the last look's releases
+}
+
+// BestPath is where it's kept.
+func BestPath(root string) string { return filepath.Join(root, "data", "links-best.json") }
+
+// LoadBest reads it; none yet is off.
+func LoadBest(p string) Best {
+	var b Best
+	if data, err := lockedfile.Read(p); err == nil {
+		_ = json.Unmarshal(data, &b)
+	}
+	if b.Titles == nil {
+		b.Titles = map[string]BestTry{}
+	}
+	if b.Bad == nil {
+		b.Bad = map[string]time.Time{}
+	}
+	if b.Swaps == nil {
+		b.Swaps = map[string]Swap{}
+	}
+	if b.Looked == nil {
+		b.Looked = map[string]Look{}
+	}
+	return b
+}
+
+// SaveBest keeps it, replaced whole.
+func SaveBest(p string, b Best) error {
+	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+		return err
+	}
+	data, _ := json.MarshalIndent(b, "", "  ")
+	return lockedfile.Write(p, data, 0o600)
+}
+
+// BestReport is one round, in counts.
+type BestReport struct {
+	Wanted   int        // titles missing now
+	Looked   int        // of them, looked for this round
+	Sent     []SentLink // releases sent
+	Bettered int        // of the library's titles, looked at for something better
+	Later    int        // left for another round: TorBox takes only so many an hour
+}
+
+// SentLink is a release sent, and the film (radarr) or show (sonarr) it is for.
+type SentLink struct {
+	App  string
+	ID   int
+	Hash string
+}
+
+// wanted is a film, or a season's missing episodes.
+type wanted struct {
+	app, key string
+	name     string // the film's or the show's
+	better   bool   // the library has it, as a link
+	id       int    // the film or the show
+	season   int
+	ids      map[int]int // what's to fill or better: the film's id, or the episodes', with the grade there now
+}
+
+// BestLinks looks for the best version of what's wanted and due, keeping
+// its looks in b (the caller saves it). ready says which releases TorBox
+// has; top is the highest resolution to take.
+func (w *Wirer) BestLinks(ctx context.Context, b *Best, ready func(context.Context, []string) (map[string]bool, error), top int, now time.Time) (BestReport, error) {
+	var r BestReport
+	if !b.On || !w.has("decypharr") {
+		return r, nil
+	}
+	want, err := w.wanted(ctx)
+	if err != nil {
+		return r, err
+	}
+	r.Wanted = len(want)
+	b.tidy(want, now)
+	sort.SliceStable(want, func(i, j int) bool { return b.Titles[want[i].key].Looks < b.Titles[want[j].key].Looks })
+	client := map[string]int{}
+	for _, t := range want {
+		try := b.Titles[t.key]
+		if now.Before(try.Next) {
+			continue
+		}
+		if r.Looked >= bestAtOnce || len(b.Sent) >= bestAnHour {
+			r.Later++
+			continue
+		}
+		if _, ok := client[t.app]; !ok {
+			if client[t.app], err = w.linkClient(ctx, t.app); err != nil {
+				return r, err
+			}
+		}
+		if client[t.app] == 0 {
+			continue // Connect apps hasn't given it Decypharr: nothing is sent elsewhere
+		}
+		for _, h := range try.Sent { // sent last time, and it's still missing
+			b.Bad[h] = now
+		}
+		r.Looked++
+		sent, err := w.sendBest(ctx, t, b, client[t.app], ready, top, now)
+		if err != nil && ctx.Err() != nil {
+			return r, err
+		}
+		try.Looks++
+		try.App, try.Name, try.Season = t.app, t.name, t.season
+		try.Next, try.Sent = now.Add(bestWaits[min(try.Looks, len(bestWaits))-1]), sent
+		if len(sent) > 0 {
+			try.Next = now.Add(bestFiling)
+		}
+		b.Titles[t.key] = try
+		for _, h := range sent {
+			r.Sent = append(r.Sent, SentLink{t.app, t.id, h})
+		}
+		if err != nil {
+			return r, err
+		}
+		if len(sent) == 0 && ownSearch[try.Looks] {
+			if err := w.searchOwnWay(ctx, t); err != nil {
+				return r, err
+			}
+		}
+	}
+	if r.Looked > 0 { // what's missing goes first
+		return r, nil
+	}
+	return r, w.betterOne(ctx, b, &r, ready, top, now)
+}
+
+// tidy forgets what's no longer wanted, and what has run out.
+func (b *Best) tidy(want []wanted, now time.Time) {
+	here := map[string]bool{}
+	for _, t := range want {
+		here[t.key] = true
+	}
+	for k := range b.Titles {
+		if !here[k] {
+			delete(b.Titles, k)
+		}
+	}
+	for h, at := range b.Bad {
+		if now.Sub(at) > badFor {
+			delete(b.Bad, h)
+		}
+	}
+	var hour []time.Time
+	for _, at := range b.Sent {
+		if now.Sub(at) < time.Hour {
+			hour = append(hour, at)
+		}
+	}
+	b.Sent = hour
+	for h, s := range b.Swaps {
+		if now.Sub(s.At) > 24*time.Hour {
+			delete(b.Swaps, h)
+		}
+	}
+}
+
+// wanted is the films and seasons monitored, out, and missing.
+func (w *Wirer) wanted(ctx context.Context) ([]wanted, error) {
+	var out []wanted
+	if w.has("radarr") {
+		key, err := w.ready(ctx, "radarr")
+		if err != nil {
+			return nil, err
+		}
+		var movies []struct {
+			ID          int    `json:"id"`
+			Title       string `json:"title"`
+			Monitored   bool   `json:"monitored"`
+			HasFile     bool   `json:"hasFile"`
+			IsAvailable bool   `json:"isAvailable"`
+		}
+		if err := w.call(ctx, "radarr", key, http.MethodGet, "movie", nil, &movies); err != nil {
+			return nil, err
+		}
+		for _, m := range movies {
+			if m.Monitored && !m.HasFile && m.IsAvailable {
+				out = append(out, wanted{app: "radarr", key: "film-" + strconv.Itoa(m.ID), name: m.Title, id: m.ID, ids: map[int]int{m.ID: 0}})
+			}
+		}
+	}
+	if w.has("sonarr") {
+		key, err := w.ready(ctx, "sonarr")
+		if err != nil {
+			return nil, err
+		}
+		seasons := map[string]int{} // where in out
+		for page, got := 1, 0; page <= 100; page++ {
+			var res struct {
+				Total   int `json:"totalRecords"`
+				Records []struct {
+					ID       int `json:"id"`
+					SeriesID int `json:"seriesId"`
+					Season   int `json:"seasonNumber"`
+					Series   struct {
+						Title string `json:"title"`
+					} `json:"series"`
+				} `json:"records"`
+			}
+			q := url.Values{"page": {strconv.Itoa(page)}, "pageSize": {"500"}, "monitored": {"true"}, "includeSeries": {"true"}}
+			if err := w.call(ctx, "sonarr", key, http.MethodGet, "wanted/missing?"+q.Encode(), nil, &res); err != nil {
+				return nil, err
+			}
+			for _, e := range res.Records {
+				k := fmt.Sprintf("season-%d-%d", e.SeriesID, e.Season)
+				i, ok := seasons[k]
+				if !ok {
+					i = len(out)
+					seasons[k] = i
+					out = append(out, wanted{app: "sonarr", key: k, name: e.Series.Title, id: e.SeriesID, season: e.Season, ids: map[int]int{}})
+				}
+				out[i].ids[e.ID] = 0
+			}
+			if got += len(res.Records); len(res.Records) == 0 || got >= res.Total {
+				break
+			}
+		}
+	}
+	return out, nil
+}
+
+// linkClient is the app's own number for Decypharr, its client that is on;
+// 0 with none.
+func (w *Wirer) linkClient(ctx context.Context, id string) (int, error) {
+	key, err := w.ready(ctx, id)
+	if err != nil {
+		return 0, err
+	}
+	var clients []resource
+	if err := w.call(ctx, id, key, http.MethodGet, "downloadclient", nil, &clients); err != nil {
+		return 0, err
+	}
+	for _, c := range clients {
+		if n, ok := c["id"].(float64); ok && isDecypharr(c) && c["enable"] == true {
+			return int(n), nil
+		}
+	}
+	return 0, nil
+}
+
+// sendBest searches for one title and sends the best TorBox has ready.
+func (w *Wirer) sendBest(ctx context.Context, t wanted, b *Best, client int, ready func(context.Context, []string) (map[string]bool, error), top int, now time.Time) ([]string, error) {
+	key, err := w.ready(ctx, t.app)
+	if err != nil {
+		return nil, err
+	}
+	search := "release?movieId=" + strconv.Itoa(t.id)
+	if t.app == "sonarr" {
+		search = fmt.Sprintf("release?seriesId=%d&seasonNumber=%d", t.id, t.season)
+	}
+	var rels []bestlinks.Release
+	if err := w.call(ctx, t.app, key, http.MethodGet, search, nil, &rels); err != nil {
+		return nil, err
+	}
+	hashes := bestlinks.Hashes(rels)
+	if len(hashes) == 0 {
+		return nil, nil
+	}
+	have, err := ready(ctx, hashes)
+	if err != nil {
+		return nil, err
+	}
+	for h := range b.Bad {
+		delete(have, h)
+	}
+	var sent []string
+	for _, p := range bestlinks.Choose(rels, have, t.ids, top) {
+		if len(b.Sent) >= bestAnHour {
+			break
+		}
+		b.Sent = append(b.Sent, now)
+		body := map[string]any{"guid": p.Release.GUID, "indexerId": p.Release.IndexerID, "downloadClientId": client}
+		if err := w.call(ctx, t.app, key, http.MethodPost, "release", body, nil); err != nil {
+			var se *statusError
+			if errors.As(err, &se) && se.code < http.StatusInternalServerError {
+				if se.code != http.StatusNotFound { // 404: the app started again since the search
+					b.Bad[p.Hash] = now
+				}
+				continue
+			}
+			return sent, err // Decypharr or TorBox takes none now: later
+		}
+		sent = append(sent, p.Hash)
+		b.Swaps[p.Hash] = Swap{App: t.app, Name: t.name, Better: t.better, ID: t.id, Season: t.season, IDs: p.Covers, Quality: p.Release.Quality.Raw, At: now}
+	}
+	return sent, nil
+}
+
+// searchOwnWay has the app search as its profile says: TorBox then
+// downloads a release it hasn't got.
+func (w *Wirer) searchOwnWay(ctx context.Context, t wanted) error {
+	key, err := w.ready(ctx, t.app)
+	if err != nil {
+		return err
+	}
+	body := map[string]any{"name": "MoviesSearch", "movieIds": []int{t.id}}
+	if t.app == "sonarr" {
+		body = map[string]any{"name": "EpisodeSearch", "episodeIds": slices.Sorted(maps.Keys(t.ids))}
+	}
+	return w.call(ctx, t.app, key, http.MethodPost, "command", body, nil)
+}
+
+// SeerrWaits sets whether Seerr leaves the search to the homelab
+// (preventSearch): with it on, the app's own quick pick never gets in
+// before the best one. Any other setting of Seerr's stays as it is. b.Seerr
+// says it was done here: only that is undone, and while Seerr can't be
+// reached it is kept, to undo later, or no request would be searched for.
+func (w *Wirer) SeerrWaits(ctx context.Context, b *Best, wait bool) error {
+	if !wait && !b.Seerr {
+		return nil
+	}
+	key, initialized := w.seerrKey()
+	if !w.has("seerr") || !initialized || key == "" {
+		return nil
+	}
+	header := map[string]string{"X-Api-Key": key, "Content-Type": "application/json"}
+	for _, arr := range linkApps {
+		path := "/api/v1/settings/" + arr
+		var servers []resource
+		if err := w.send(ctx, "seerr", http.MethodGet, path, header, nil, &servers); err != nil {
+			return err
+		}
+		for _, s := range servers {
+			if s["is4k"] == true || (s["preventSearch"] == true) == wait {
+				continue
+			}
+			id := s["id"]
+			delete(s, "id") // Seerr refuses it in the body
+			s["preventSearch"] = wait
+			body, _ := json.Marshal(s)
+			b.Seerr = b.Seerr || wait
+			if err := w.send(ctx, "seerr", http.MethodPut, fmt.Sprintf("%s/%v", path, id), header, body, nil); err != nil {
+				return err
+			}
+		}
+	}
+	b.Seerr = b.Seerr && wait
+	return nil
+}
+
+// LibraryPath is a film's or a show's folder, as its app sees it.
+func (w *Wirer) LibraryPath(ctx context.Context, l SentLink) (string, error) {
+	key, err := w.ready(ctx, l.App)
+	if err != nil {
+		return "", err
+	}
+	kind := map[string]string{"radarr": "movie", "sonarr": "series"}[l.App]
+	var res struct {
+		Path string `json:"path"`
+	}
+	err = w.call(ctx, l.App, key, http.MethodGet, kind+"/"+strconv.Itoa(l.ID), nil, &res)
+	return res.Path, err
+}
+
+// Followed is whether each of these releases was asked to be filed, or is.
+func (f Filed) Followed(sent []SentLink) bool {
+	for _, l := range sent {
+		id := strings.ToUpper(l.Hash)
+		if _, done := f.Done[id]; !done && f.Tries[id].Count == 0 {
+			return false
+		}
+	}
+	return true
+}

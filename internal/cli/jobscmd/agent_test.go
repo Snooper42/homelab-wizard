@@ -13,6 +13,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
+	"github.com/Snooper42/homelab-wizard/internal/wiring"
 )
 
 const agentCalls = "HOMELAB_AGENT_CALLS"
@@ -238,6 +239,11 @@ func TestAgentsLinks(t *testing.T) {
 	wantCalls(t, "4 minutes on", ran())
 	a.fileLinks(sunday.Add(5 * time.Minute))
 	wantCalls(t, "5 minutes on", ran(), "links_file")
+	if err := wiring.SaveBest(wiring.BestPath(a.h.Root), wiring.Best{On: true}); err != nil {
+		t.Fatal(err)
+	}
+	a.fileLinks(sunday.Add(6 * time.Minute))
+	wantCalls(t, "best versions on", ran(), "links_best")
 }
 
 // A job still running is not started again beside itself.

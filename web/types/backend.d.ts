@@ -1927,6 +1927,35 @@ declare namespace usage {
 }
 
 declare namespace wiring {
+  interface BestData {
+    on: boolean;
+    wanted: number;
+    looked: number;
+    sent: number;
+    later: number;
+    bettered: number;
+    status?: wiring.BestStatus | null;
+  }
+  interface BestDone {
+    app: string;
+    name: string;
+    season?: number | null;
+    quality?: string;
+    better?: boolean;
+    at: string;
+  }
+  interface BestStatus {
+    key: boolean;
+    waiting: wiring.BestWaiting[];
+    done: wiring.BestDone[];
+  }
+  interface BestWaiting {
+    app: string;
+    name: string;
+    season?: number | null;
+    coming?: boolean;
+    next: string;
+  }
   interface Link {
     text: string;
     state: string;
@@ -1962,6 +1991,7 @@ interface Backend {
     Background(): Promise<app.BackgroundJob[]>;
     BackupGaps(): Promise<duplicati.Gap[]>;
     Backups(): Promise<backup.Overview>;
+    BestVersions(): Promise<wiring.BestData>;
     Catalog(): Promise<api.Catalog>;
     CheckNow(): Promise<health.Summary>;
     ChooseFolder(arg1: string): Promise<string>;
@@ -2073,6 +2103,7 @@ interface Backend {
     SetAppSetting(arg1: string, arg2: string, arg3: boolean): Promise<void>;
     SetAppearance(arg1: tray.Appearance): Promise<tray.Appearance>;
     SetAttention(arg1: number): Promise<void>;
+    SetBestVersions(arg1: boolean): Promise<wiring.BestData>;
     SetFreeSoftware(arg1: string, arg2: boolean): Promise<void>;
     SetInstallOnQuit(arg1: boolean): Promise<void>;
     SetMenuEntry(arg1: boolean): Promise<void>;

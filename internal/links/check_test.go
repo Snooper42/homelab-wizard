@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -139,5 +140,30 @@ func TestParseLibrary(t *testing.T) {
 	got := ParseLibrary([]byte(out))
 	if len(got) != 3 || got[0] != (LinkFile{"/tv/Show/S01E01.strm", h1}) || got[1].Hash != h1 || got[2] != (LinkFile{"/movies/Film/Film.strm", strings.ToLower(h2)}) {
 		t.Fatalf("%+v", got)
+	}
+}
+
+// With homelab links best on, every link gone is named for it to renew, and
+// nothing is deleted, however many.
+func TestCheckLeavesTheGoneToRenew(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Get("offset") != "0" {
+			w.Write([]byte(`{"success":true,"data":[]}`))
+			return
+		}
+		w.Write([]byte(`{"success":true,"data":[{"hash":"aa","download_present":true}]}`))
+	}))
+	defer srv.Close()
+	library := []LinkFile{{Path: "/tv/kept.strm", Hash: "aa"}}
+	for _, n := range strings.Split("q w e r t y u i o p", " ") {
+		library = append(library, LinkFile{Path: "/tv/" + n + ".strm", Hash: n})
+	}
+	c := Checker{Library: library, TorBox: srv.URL, TorBoxKey: "k", Renew: true, Refetch: func(context.Context, []LinkFile) (int, error) {
+		t.Error("a link was deleted")
+		return 0, nil
+	}}
+	r, err := c.Check(context.Background(), true)
+	if err != nil || r.Held != "" || len(r.Gone) != 10 || r.Gone[0] != "/tv/e.strm" {
+		t.Fatalf("%+v, %v", r, err)
 	}
 }

@@ -367,6 +367,9 @@ export const homeUpdatesSmokes = [
   { name: 'Update apps with nothing newer known', screen: 'status', mock: { updatePlan: { apps: [{ id: 'vikunja', name: 'Vikunja', news: 'current' }, { id: 'tailscale', name: 'Tailscale', news: 'newer', newest: 'v1.106.7' }], held: [] } }, run: async (page) => {
     await openUpdates(page);
     if (await title(page) !== 'No updates found') throw new Error(`the title: ${await title(page)}`);
+    // Close is by Check again, as it is on every other sheet, not up in Update all's corner.
+    const tops = await page.$$eval('#cliActions button', (bs) => bs.map((b) => { const r = b.getBoundingClientRect(); return (r.top + r.bottom) / 2; }));
+    if (tops.length !== 2 || Math.abs(tops[0] - tops[1]) > 1) throw new Error(`Check again and Close aren't side by side: ${tops.join(' ')}`);
     if (await page.locator('#cliApps .updrows > .fixrows').count()) throw new Error('rows with nothing to show');
     if (await page.locator('#cliApps .fixtick').count()) throw new Error('a tick says every app is up to date');
     if ((await page.textContent('.updrest summary')).trim() !== '1 app is up to date · 1 couldn’t be checked') throw new Error(`the fold: ${await page.textContent('.updrest summary')}`);

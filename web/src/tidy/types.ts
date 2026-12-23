@@ -48,6 +48,8 @@ export interface TidyActions {
   /** Stop on a job this window didn't start: asks the computer to stop that one (its process, and when it took the lock). */
   stopElsewhere: (lock: { pid: number; start: string }) => void;
   ask: (c: TidyConfirm) => void;
+  /** Best versions, on this Mac with Decypharr running: how it stands, and its sheet (BestSheet). */
+  best?: { data: wiring.BestData; open: () => void };
   /** Shows a folder or report in the file manager; none on the mirror (the host's own window). */
   reveal?: (path: string) => void;
   /** The text on the clipboard (Tidy up now's Technical log). */

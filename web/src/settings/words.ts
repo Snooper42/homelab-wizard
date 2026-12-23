@@ -48,6 +48,8 @@ const settingLabels = {
   TIDY_LYRICS: 'Lyrics', TIDY_MUSIC_ENGINE: 'Where beets runs', PLEX_URL: 'Plex address', PLEX_TOKEN: 'Plex token', PLEX_PATH_MAP: 'Plex folder map',
   KINDLE_SMTP_HOST: 'Kindle mail server', KINDLE_SMTP_PORT: 'Kindle mail port', KINDLE_SMTP_USER: 'Kindle mail user name', KINDLE_SMTP_PASSWORD: 'Kindle mail password', KINDLE_SMTP_FROM: 'Kindle mail address',
   AUDIOBOOKSHELF_API_KEY: 'Audiobookshelf API key', TDARR_API_KEY: 'Tdarr API key', TDARR_USER: 'Tdarr user name', TDARR_PASSWORD: 'Tdarr password',
+  // Sonarr's, Radarr's and the rest's one login, and the logos Finances shows: no app of theirs names them.
+  ARR_USER: 'Download apps’ user name', ARR_PASSWORD: 'Download apps’ password', LOGO_DEV_TOKEN: 'Logo.dev key',
   NTFY_PUBLISH_AUTH: 'ntfy publish token', NTFY_READ_TOKEN: 'ntfy read-only token', MONEYMATTER_FRONTEND_IMAGE: 'MoneyMatter frontend image',
 };
 // The boxes a page's settings sit in, each with its small heading, as System Settings groups its rows (the owner's
@@ -94,7 +96,7 @@ const settingChoices: Record<string, [string, string][]> = {
 // The time zone: every one the system knows, as General's pop-up has them.
 export const settingChoice = (key: string): [string, string][] | undefined => (key === 'TZ' ? zones('').map((z) => [z, zoneName(z)]) : settingChoices[key]);
 const upper = new Set(['API', 'URL', 'DNS', 'IP', 'HTTP', 'HTTPS', 'ID', 'PDF', 'AI', 'IGDB', 'SSL', 'UI', 'OCR', 'JWT', 'SSO', 'VPN']);
-const wordLabels = { DB: 'database', NEXTAUTH: 'NextAuth', MEILI: 'Meilisearch', SCREENSCRAPER: 'ScreenScraper', NPM: 'Nginx Proxy Manager' };
+const wordLabels = { DB: 'database', SIMPLEFIN: 'SimpleFIN', NEXTAUTH: 'NextAuth', MEILI: 'Meilisearch', SCREENSCRAPER: 'ScreenScraper', NPM: 'Nginx Proxy Manager' };
 const envPrefix = (t) => t.toUpperCase().replace(/[^A-Z0-9]+/g, '_') + '_';
 /** The app a setting is for: its name, the rest of the key after its prefix, and its id. */
 export function keyApp(key): [string, string, string] | null {

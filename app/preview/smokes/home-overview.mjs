@@ -455,8 +455,25 @@ export const homeOverviewSmokes = [
   { name: 'A running app that does not answer needs a look', screen: 'status', mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'vikunja' ? { ...a, notAnswering: 'HTTP 502' } : a)) } }, run: async (page) => {
     await page.waitForSelector('#statusApps .antline:has-text("Vikunja"):has-text("not answering")', { timeout: 5000 });
     await page.waitForSelector('#fixIt:not([hidden])');
+    // Its category says the same of it: it runs, so it never "stopped" (Mealie, beside it, did).
+    const line = await page.textContent('.ovrow[data-key="household"] .ovname .muted');
+    if (!line.includes('Vikunja not answering') || /Vikunja stopped/.test(line)) throw new Error(`Household: ${line}`);
     await findApp(page, '');
-    await page.waitForSelector('#statusPart .cattile:has(.catname:text-is("Vikunja")) .catline:has-text("Not answering: HTTP 502")', { timeout: 5000 });
+    // The check's own word for it is on hover, not on the tile or the card (negative).
+    const tile = page.locator('#statusPart .cattile:has(.catname:text-is("Vikunja")) .catline:text-is("Not answering")');
+    await tile.waitFor({ timeout: 5000 });
+    if ((await tile.getAttribute('title')) !== 'Not answering: HTTP 502') throw new Error(`the tile's hover: ${await tile.evaluate((e) => e.outerHTML)}`);
+  } },
+  // Every app runs, one doesn't answer: no "6 of 6 running" (negative), and not said to have stopped.
+  { name: 'A category whose apps all run, one not answering', screen: 'status', mock: { status: { ...status, missing: 0, apps: status.apps.filter((a) => a.state === 'running').map((a) => (a.id === 'navidrome' ? { ...a, notAnswering: 'HTTP 502' } : a)) } }, run: async (page) => {
+    const row = page.locator('.ovrow[data-key="media"]');
+    await row.waitFor({ timeout: 5000 });
+    if (!/^Navidrome not answering$/.test((await row.locator('.ovname .muted').textContent()).trim())) throw new Error(`Media: ${await row.locator('.ovname .muted').textContent()}`);
+    const pill = (await row.locator('.pill.warn').textContent()).trim();
+    if (!/^\d+ running$/.test(pill)) throw new Error(`its pill: ${pill}`);
+    const big = (await page.textContent('#statusApps .antfig')).trim();
+    if (!/^\d+ running$/.test(big)) throw new Error(`the Apps card: ${big}`);
+    if ((await page.textContent('#statusApps .antname')).trim() !== 'Navidrome not answering' || /HTTP/.test(await page.innerText('main'))) throw new Error('Home shows the check’s own words, not only on hover');
   } },
   { name: 'Fix it is a button in the toolbar, not a bar across it', screen: 'status', mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'mealie' ? { ...a, health: 'unhealthy' } : a)) } }, run: async (page) => {
     for (const w of [1280, 1100]) {
