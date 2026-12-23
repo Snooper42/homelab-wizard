@@ -336,6 +336,8 @@ export const homeAddSmokes = [
     if (await page.locator('#storeNotes .storeapp:has(strong:text-is("Karakeep")) .storeappstate').count()) throw new Error('a partner not installed shows a state');
     await page.waitForSelector('#storeNotes .storetips dd:text-is("Open its address, and add it to the home screen; it works as an app.")', { timeout: 2000 });
     const warn = (await page.textContent('#storeFacts .storefact.warn dd')).trim();
+    const tone = await page.$eval('#storeFacts .storefact.warn', (f) => [f.querySelector('dt'), f.querySelector('dd'), document.querySelector('#storeNotes p')].map((e) => getComputedStyle(e).color));
+    if (tone[0] === tone[1] || tone[1] !== tone[2]) throw new Error('Before you install: its words are in the warning colour, not its name alone: ' + tone.join(' / '));
     if (!/^Needs Ollama/.test(warn) || /homelab doctor/.test(warn)) throw new Error('Before you install: ' + warn);
     // Each Works with row the same box: the same padding and no border or background at rest.
     const looks = await page.$$eval('#storeNotes .storeapp', (bs) => bs.map((b) => { const c = getComputedStyle(b); return [c.paddingLeft, c.borderTopWidth, c.backgroundColor].join(' '); }));
@@ -651,6 +653,12 @@ export const homeAddSmokes = [
   } },
   // DroppedNeedle asks nothing at install (Connect apps makes its login), says it goes with slskd and Navidrome,
   // and its install starts it alone.
+  { name: 'Store: without a guide, Install ends where the page does', screen: 'status', run: async (page) => {
+    await pick(page, 'droppedneedle');
+    await page.waitForSelector('#statusStore.inhead #installBtn', { timeout: 5000 });
+    const [b, s] = [await page.locator('#installBtn').boundingBox(), await page.locator('#statusStore').boundingBox()];
+    if (Math.abs(b.x + b.width - s.x - s.width) > 1) throw new Error(`Install stops ${Math.round(s.x + s.width - b.x - b.width)}px short of the page's edge`);
+  } },
   { name: 'DroppedNeedle installs without asking anything', screen: 'status', run: async (page) => {
     await pick(page, 'droppedneedle');
     // It alone, nothing to fill in: Install by its name, the Plan card's "Installs 1 app" not shown (Dec 19).

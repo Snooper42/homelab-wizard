@@ -1,11 +1,11 @@
 @media (prefers-contrast: no-preference) {
-  main:has(> :is(#status, #app, #backups, #settings, #setup).active) { background:radial-gradient(60% 40% at 25% 0, color-mix(in srgb, var(--violet) 10%, transparent), transparent 70%), radial-gradient(50% 40% at 100% 100%, color-mix(in srgb, var(--cyan) 8%, transparent), transparent 70%), var(--bg); background-attachment:local; }
-  :is(#status, #app, #backups, #settings, #setup) .card:not(.sheet, .tile) { border-radius:18px; background:color-mix(in srgb, var(--panel) 78%, transparent); border-color:var(--line); }
+  main:has(> :is(#status, #app, #backups, #settings, #setup, #welcome).active) { background:radial-gradient(60% 40% at 25% 0, color-mix(in srgb, var(--violet) 10%, transparent), transparent 70%), radial-gradient(50% 40% at 100% 100%, color-mix(in srgb, var(--cyan) 8%, transparent), transparent 70%), var(--bg); background-attachment:local; }
+  :is(#status, #app, #backups, #settings, #setup, #welcome) .card:not(.sheet, .tile) { border-radius:18px; background:color-mix(in srgb, var(--panel) 78%, transparent); border-color:var(--line); }
 }
 @media (prefers-color-scheme: dark) and (prefers-contrast: no-preference) {
-  main:has(> :is(#status, #app, #backups, #settings, #setup).active) { background:radial-gradient(60% 40% at 25% 0, color-mix(in srgb, var(--violet) 18%, transparent), transparent 70%), radial-gradient(50% 40% at 100% 100%, color-mix(in srgb, var(--cyan) 10%, transparent), transparent 70%), var(--fin-night); background-attachment:local; }
-  :is(#status, #app, #backups, #settings, #setup) { --panel:var(--fin-night-card); --sunken:var(--fin-night-sunken); --line:var(--fin-night-line); --line-strong:var(--fin-night-line-strong); }
-  :is(#status, #app, #backups, #settings, #setup) .card:not(.sheet, .tile) { background:var(--glow-04); border-color:var(--glow-1); box-shadow:none; }
+  main:has(> :is(#status, #app, #backups, #settings, #setup, #welcome).active) { background:radial-gradient(60% 40% at 25% 0, color-mix(in srgb, var(--violet) 18%, transparent), transparent 70%), radial-gradient(50% 40% at 100% 100%, color-mix(in srgb, var(--cyan) 10%, transparent), transparent 70%), var(--fin-night); background-attachment:local; }
+  :is(#status, #app, #backups, #settings, #setup, #welcome) { --panel:var(--fin-night-card); --sunken:var(--fin-night-sunken); --line:var(--fin-night-line); --line-strong:var(--fin-night-line-strong); }
+  :is(#status, #app, #backups, #settings, #setup, #welcome) .card:not(.sheet, .tile) { background:var(--glow-04); border-color:var(--glow-1); box-shadow:none; }
 }
 @media (prefers-contrast: no-preference) {
   #settings .savebar { background:color-mix(in srgb, var(--bg) 55%, transparent); -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px); }
