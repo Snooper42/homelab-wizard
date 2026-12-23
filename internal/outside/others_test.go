@@ -3,6 +3,7 @@ package outside
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -89,7 +90,7 @@ func TestWatch(t *testing.T) {
 	if got, err := applist.Watched.Read(root); err != nil || strings.Join(got, ",") != "bot" {
 		t.Errorf("watched: %v, %v", got, err)
 	}
-	if fi, err := os.Stat(applist.Watched.Path(root)); err != nil || fi.Mode().Perm() != 0o600 {
+	if fi, err := os.Stat(applist.Watched.Path(root)); err != nil || (runtime.GOOS != "windows" && fi.Mode().Perm() != 0o600) {
 		t.Errorf("the record: %v, %v", fi, err)
 	}
 	for _, name := range []string{"bot", "lost"} {
