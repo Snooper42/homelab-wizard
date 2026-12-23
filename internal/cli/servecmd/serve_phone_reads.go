@@ -261,6 +261,15 @@ func (h *Cmd) phoneReads() map[string]companion.Method {
 			}
 			return nil, nil, savings.SetFree(root, replaces, used)
 		}},
+		// Home › Your own apps: whether the watchdog checks a container that isn't the homelab's. It only looks at one.
+		"WatchContainer": {Private: true, Change: true, Call: func(ctx context.Context, args []json.RawMessage) (any, []string, error) {
+			var name string
+			var on bool
+			if len(args) < 2 || json.Unmarshal(args[0], &name) != nil || json.Unmarshal(args[1], &on) != nil || name == "" {
+				return nil, nil, errors.New("choose a container first")
+			}
+			return nil, nil, core.Watch(ctx, root, name, on)
+		}},
 		// Home › Subscriptions' logos on a phone, as the computer's SubscriptionLogos: images of public services, kept
 		// here. A round with Logo.dev runs on this computer, with its key, which never leaves it.
 		"SubscriptionLogos": read(func(context.Context, []json.RawMessage) (any, error) {

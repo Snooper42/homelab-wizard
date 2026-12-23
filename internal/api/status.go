@@ -15,6 +15,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/notify"
+	"github.com/Snooper42/homelab-wizard/internal/outside"
 	"github.com/Snooper42/homelab-wizard/internal/ports"
 	"github.com/Snooper42/homelab-wizard/internal/savings"
 	"github.com/Snooper42/homelab-wizard/internal/started"
@@ -188,6 +189,9 @@ func statusOf(ctx context.Context, c *catalog.Catalog, containers []docker.Conta
 		st.Checking = remembered(st.Apps, time.Now())
 	}
 	st.Unmatched = len(report.Unmatched)
+	if c.Root != "" {
+		st.Others = outside.Others(c.Root, report.Unmatched, containers)
+	}
 	running := map[string]bool{}
 	for _, s := range st.Apps {
 		running[s.ID] = s.State == "running"

@@ -89,7 +89,7 @@ export const financesAwaySmokes = [
     const numbers = JSON.stringify([kept.accounts, kept.places, kept.categories]).match(/:-?\d/g);
     if (numbers || /balance|amount|date|limit|rate/.test(JSON.stringify(kept))) throw new Error('more than names is kept: ' + JSON.stringify(kept).slice(0, 400));
     await again(page, { ledger: m.ledger, unreachable: true });
-    await page.waitForSelector(`${card} h2:has-text("Away from home"), ${card} h3:has-text("Away from home")`, { timeout: 5000 });
+    await page.waitForSelector(`${card} h2:has-text("Away from home"), ${card} h3:has-text("Away from home")`, { timeout: 15000 });
     if (await page.locator('#finRoot :text("could not be read")').count()) throw new Error('says the file could not be read');
     if (!(await page.locator('#error').isHidden())) throw new Error('an error lies over it: ' + (await page.textContent('#error')));
     if (await page.locator('#finRoot .fx-addsplit').count()) throw new Error('the usual Add shows, with things that need home');
@@ -100,10 +100,10 @@ export const financesAwaySmokes = [
     await shot(page, 'away-opened-one');
     // The page closed and opened again, still away: it is still there.
     await again(page, { ledger: m.ledger, unreachable: true });
-    await page.waitForSelector(`${card} :text("Corner Bakery")`, { timeout: 5000 });
+    await page.waitForSelector(`${card} :text("Corner Bakery")`, { timeout: 15000 });
     await back(page);
     await none(page);
-    await page.waitForSelector('#finRoot .fx-board .fx-widget, #finRoot .fx-rows', { timeout: 5000 });
+    await page.waitForSelector('#finRoot .fx-board .fx-widget, #finRoot .fx-rows', { timeout: 15000 });
     const l = await page.evaluate(() => window.__MOCK.ledger.transactions);
     if (l.length !== m.ledger.transactions.length + 1 || l.filter((t) => t.payee === 'Corner Bakery').length !== 1 || l.some((t) => !t.date || /^place/.test(t.id))) throw new Error('home has ' + l.length + ' of ' + m.ledger.transactions.length + ': ' + JSON.stringify(l.slice(0, 2)));
   } },

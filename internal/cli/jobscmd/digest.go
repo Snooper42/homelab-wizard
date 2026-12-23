@@ -44,10 +44,11 @@ func (h *Cmd) DigestCmd(ctx context.Context, args []string) error {
 		h.UI.Printf("\n  %s\n", h.UI.Dim("Sent to "+cli.DigestTopic+" on Sundays by the nightly backup; --send sends it now."))
 		return nil
 	}
-	if err := h.Ntfy().Publish(ctx, cli.DigestTopic, h.digestMessage(title, body)); err != nil {
+	to, err := h.SendNow(ctx, cli.DigestTopic, WeeklyAlert(h, title, body))
+	if err != nil {
 		return err
 	}
-	h.UI.OK("sent to %s", cli.DigestTopic)
+	h.UI.OK("sent to %s", to)
 	return nil
 }
 
@@ -61,7 +62,7 @@ func (h *Cmd) SendWeekly(ctx context.Context) {
 	if data, err := os.ReadFile(path); err == nil {
 		_ = json.Unmarshal(data, &state)
 	}
-	if !digest.Due(time.Now(), state.LastSent) || h.EnvMap()["NTFY_PUBLISH_TOKEN"] == "" {
+	if !digest.Due(time.Now(), state.LastSent) || h.EnvMap()["NTFY_PUBLISH_TOKEN"] == "" && !h.Pushes() {
 		return // not Sunday, sent already, or alerts not set up yet
 	}
 	title, body, _ := h.weekly(ctx)

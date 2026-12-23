@@ -492,6 +492,9 @@ func (w *watchRun) print(quiet bool) (failing int) {
 // check still failing alerts about it then.
 func (w *watchRun) alertChanges(ctx context.Context) {
 	h, now := w.h, w.now
+	if w.scheduled {
+		h.PushUnsent(ctx, cli.AlertNow())
+	}
 	// First what ntfy couldn't take before, so the phone hears it in order.
 	if w.scheduled && w.engineUp && w.env["NTFY_PUBLISH_TOKEN"] != "" {
 		if n := h.Ntfy().SendUnsent(ctx, h.Root, w.env[notify.QuietHoursKey], cli.AlertNow()); n > 0 {

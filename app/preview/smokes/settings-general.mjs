@@ -592,6 +592,15 @@ export const settingsGeneralSmokes = [
     });
     if (bad) throw new Error(bad);
   } })),
+  // An iPad's picture, Dec 23: Quiet hours' times ended past their box.
+  ...[[390, 844], [768, 1024], [1180, 820]].map(([width, height]) => ({ name: `The web page: Settings › Alerts, Quiet hours inside its box at ${width}`, screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width, height });
+    if (await page.isVisible('#settingsPick select')) await page.selectOption('#settingsPick select', 'Alerts');
+    else await settingsPage(page, 'Alerts');
+    await page.waitForSelector('#setting-QUIET_HOURS .quietpick select', { timeout: 5000 });
+    const past = await page.$eval('#setting-QUIET_HOURS', (r) => { const b = r.closest('.setbox').getBoundingClientRect(); return [...r.querySelectorAll('select, input')].filter((e) => { const x = e.getBoundingClientRect(); return x.right > b.right - 8 || x.left < b.left + 8; }).length; });
+    if (past) throw new Error(`${past} of its controls end past the box`);
+  } })),
   { name: "An app's own settings page names its settings without the app's name; the search still finds them by it", screen: 'settings', run: async (page) => {
     await settingsPage(page, 'Duplicati');
     await page.waitForSelector('#setting-DUPLICATI_PORT .label', { timeout: 5000 });

@@ -2,10 +2,12 @@ package notify
 
 import (
 	"context"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -100,5 +102,43 @@ func TestUnsentAlertsHoldNoMoney(t *testing.T) {
 	}
 	if fi, _ := os.Stat(unsentPath(root)); fi.Mode().Perm()&0o077 != 0 && os.PathSeparator == '/' {
 		t.Errorf("mode %v", fi.Mode())
+	}
+}
+
+// Notifications for paired devices wait and go the same way, each to the
+// device it was for. One whose way there still doesn't answer keeps its own,
+// in order, and holds no other device's up.
+func TestUnpushedGoToTheirOwnDevice(t *testing.T) {
+	root, now := t.TempDir(), time.Date(2026, 12, 22, 12, 0, 0, 0, time.Local)
+	for i, k := range [][2]string{{"ipad", "first"}, {"phone", "hello"}, {"ipad", "second"}} {
+		if err := KeepUnpushed(root, k[0], "watchtower", Message{Title: k[1]}, now.Add(time.Duration(i-10)*time.Minute)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	noWay := notNow{io.ErrUnexpectedEOF}
+	if !errors.Is(noWay, io.ErrUnexpectedEOF) {
+		t.Error("why it didn't go is lost")
+	}
+	away := "ipad"
+	var heard []string
+	send := func(device, topic string, m Message) error {
+		if device == away {
+			return noWay
+		}
+		heard = append(heard, device+" "+topic+" "+m.Title)
+		if !strings.Contains(m.Body, "the internet was out") {
+			t.Errorf("late, and doesn't say why: %q", m.Body)
+		}
+		return nil
+	}
+	if n := SendUnpushed(root, "off", now, send, CanGoLater); n != 1 || !slices.Equal(heard, []string{"phone watchtower hello"}) {
+		t.Fatalf("sent %d: %q", n, heard)
+	}
+	away = ""
+	if n := SendUnpushed(root, "off", now, send, CanGoLater); n != 2 || !slices.Equal(heard[1:], []string{"ipad watchtower first", "ipad watchtower second"}) {
+		t.Fatalf("sent %d: %q", n, heard)
+	}
+	if _, err := os.Stat(unpushedPath(root)); err == nil {
+		t.Error("nothing left to send, still a file")
 	}
 }

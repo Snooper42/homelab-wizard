@@ -1,6 +1,6 @@
 // Home's smokes: how every screen looks and moves: keyboard, contrast, motion, each system, Back and Forward, breadcrumbs.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
-import { host, pageMock, status, update } from '../fixtures/home.mjs';
+import { host, otherContainers, pageMock, status, update } from '../fixtures/home.mjs';
 import { movingNow } from '../fixtures/browser.mjs';
 import { findApp, homeRows, openAppPage, pickScreen, settingsPage, toBackups, toStatusPart } from '../fixtures/steps.mjs';
 import { finAt, finTab } from '../fixtures/steps-finances.mjs';
@@ -921,6 +921,52 @@ export const homeLooksSmokes = [
     await page.click('#statusOthers');
     await page.waitForSelector('#statusSide [aria-current="page"][data-key="own"]', { timeout: 5000 });
   } })),
+  // The containers that aren't the homelab's (the owner, Dec 23: "bring them in and monitor them"): named on Your own
+  // apps, each with Watch; watched, they are in its row on Home, and the link that counted them goes.
+  ...[['on the computer', undefined], ['on the web page', ['companion', 'can-change', 'finances']]].map(([where, phone]) => ({ name: `Other containers are brought in with Watch, ${where}`, screen: 'status', phone, mock: { status: { ...status, unmatched: 2, others: otherContainers } }, run: async (page) => {
+    if (phone) await page.setViewportSize({ width: 1180, height: 820 });
+    await page.waitForSelector('#statusOthers:not([hidden])', { timeout: 5000 });
+    if (await page.locator('#statusPanel [data-key="own"]').count()) throw new Error('Your own apps is on Home with none watched');
+    await page.click('#statusOthers');
+    const tiles = page.locator('#statusPart .cattile.other');
+    await tiles.first().waitFor({ timeout: 5000 });
+    const said = await tiles.evaluateAll((l) => l.map((t) => `${t.dataset.container}: ${t.querySelector('.catline').textContent}`));
+    if (said.length !== 2 || !/^garden-bot: Up 3 days$/.test(said[0]) || !/^portainer: Up/.test(said[1])) throw new Error(`the tiles say ${said.join(', ')}`);
+    // It only looks: nothing here starts, stops, updates or removes one.
+    const buttons = await tiles.locator('button').allTextContents();
+    if (buttons.join() !== 'Watch,Watch') throw new Error(`the buttons: ${buttons.join()}`);
+    for (const name of ['garden-bot', 'portainer']) { await page.click(`#statusPart [data-container="${name}"] button`); await page.waitForSelector(`#statusPart [data-container="${name}"] button:text-is("Stop watching")`, { timeout: 5000 }); }
+    const asked = await page.evaluate(() => JSON.stringify(window.__MOCK.watchSet));
+    if (asked !== '[["garden-bot",true],["portainer",true]]') throw new Error(`asked for ${asked}`);
+    await page.click('#statusSide [data-key="overview"]');
+    await page.waitForSelector('#statusPanel [data-key="own"]', { timeout: 5000 });
+    if (!/2 running/.test(await page.textContent('#statusPanel [data-key="own"]'))) throw new Error(`its row: ${await page.textContent('#statusPanel [data-key="own"]')}`);
+    if (await page.isVisible('#statusOthers')) throw new Error('the link still counts containers it watches');
+  } })),
+  { name: 'A watched container that stopped is said on Home, with no Fix, and can be let go', screen: 'status', mock: { status: { ...status, apps: status.apps.map((a) => ({ ...a, state: 'running', health: a.health || 'healthy' })), unmatched: 1, others: [{ ...otherContainers[0], state: 'stopped', since: undefined, wrong: 'stopped (exit code 1)', watched: true }, { ...otherContainers[1], state: 'unhealthy', wrong: 'running but unhealthy' }] } }, run: async (page) => {
+    await page.waitForSelector('#statusPanel [data-key="own"] .pill.warn', { timeout: 5000 });
+    const [row, card] = await page.evaluate(() => [document.querySelector('#statusPanel [data-key="own"]').innerText, document.getElementById('statusApps').innerText]);
+    if (!/garden-bot stopped/.test(row) || !/0 of 1/.test(row)) throw new Error(`the row: ${row}`);
+    if (!/garden-bot stopped/.test(card) || /All good/.test(card) || /portainer/.test(card)) throw new Error(`the Apps card: ${card}`);
+    if (await page.locator('#statusPanel .ovfix, #statusApps .pillgo, #statusApps button:text-is("Start")').count()) throw new Error('a Fix or Start for a container the homelab never touches');
+    // The one nobody watches is still the link's.
+    if ((await page.textContent('#statusOthers')).trim() !== '1 other container ›') throw new Error('the link');
+    await page.click('#statusApps button:text-is("See it")');
+    const tile = page.locator('#statusPart [data-container="garden-bot"]');
+    await tile.waitFor({ timeout: 5000 });
+    if ((await tile.locator('.catline').textContent()) !== 'Stopped' || (await tile.locator('.catline').getAttribute('title')) !== 'Stopped (exit code 1)') throw new Error('its tile');
+    // A refusal is said, and the button stays as it was.
+    await page.evaluate(() => { window.__MOCK.watchError = 'watched.json can’t be written'; });
+    await tile.locator('button').click();
+    await page.waitForFunction(() => document.body.innerText.includes('can’t be written'), null, { timeout: 5000 });
+    if ((await tile.locator('button').textContent()) !== 'Stop watching') throw new Error('it says it stopped watching');
+  } },
+  { name: "Other containers on a device that may not change anything: named, with no Watch", screen: 'status', phone: ['companion'], mock: { status: { ...status, unmatched: 2, others: otherContainers } }, run: async (page) => {
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await page.click('#statusOthers');
+    await page.waitForSelector('#statusPart .cattile.other', { timeout: 5000 });
+    if (await page.locator('#statusPart .cattile.other button').count()) throw new Error('a button it can’t use');
+  } },
   // Home's This Mac (the owner, Dec 18): the storage bar in the warning's colour when it is getting full; Find an app
   // says ⌘K; a hover card goes when the page scrolls under it.
   { name: 'Home: a disk getting full in the warning\'s colour, said in a word, ⌘K in Find an app', screen: 'status', mock: { host: { ...host, disks: host.disks.map((d, i) => (i ? d : { ...d, filling: true })) } }, run: async (page) => {

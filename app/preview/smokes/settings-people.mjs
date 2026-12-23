@@ -1,8 +1,33 @@
 // Settings' smokes: People and Devices: adding a person, pairing phones and wall screens, what each may do.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
+import { readFileSync } from 'node:fs';
 import { hoursAgo } from '../fixtures/base.mjs';
 import { status } from '../fixtures/home.mjs';
 import { findApp, settingsPage } from '../fixtures/steps.mjs';
+
+// Opens the page again in a browser with (or without) notifications of its own, on Settings › Alerts unless at says where:
+// file:// has no service worker, so the browser's part is a stand-in (window.__PUSH), the page's its own.
+async function withPush(page, o) {
+  await page.addInitScript((o) => {
+    const P = window.__PUSH = { asked: 0, sub: null, tell: () => {} };
+    const make = () => ({ endpoint: 'https://web.push.apple.com/one', toJSON: () => ({ keys: { p256dh: 'p', auth: 'a' } }), unsubscribe: async () => { P.sub = null; return true; } });
+    if (o.granted) P.sub = make();
+    const put = (at, name, value) => Object.defineProperty(at, name, { configurable: true, value });
+    if (o.ipad) { put(navigator, 'platform', 'MacIntel'); put(navigator, 'maxTouchPoints', 5); put(navigator, 'userAgent', 'Mozilla/5.0 (Macintosh) AppleWebKit Safari'); }
+    if (o.none) { delete window.PushManager; return; }
+    put(window, 'PushManager', class {});
+    put(window, 'Notification', { permission: o.denied ? 'denied' : o.granted ? 'granted' : 'default', requestPermission: async () => { P.asked++; window.Notification.permission = 'granted'; return 'granted'; } });
+    const reg = { pushManager: { getSubscription: async () => P.sub, subscribe: async (x) => { if (x.applicationServerKey.length !== 65) throw new Error('a key of ' + x.applicationServerKey.length); P.sub = make(); return P.sub; } } };
+    put(navigator, 'serviceWorker', { ready: Promise.resolve(reg), getRegistration: async () => reg, register: async () => reg, addEventListener: (n, f) => { P.tell = f; } });
+    if (o.was) localStorage.setItem('homelab.companion.push', o.was);
+    window.__MOCK.pushFails = o.fails;
+  }, o);
+  if (o.at) await page.evaluate((h) => history.replaceState(null, '', h), o.at);
+  await page.reload();
+  if (o.at) return;
+  await page.setViewportSize({ width: 1180, height: 820 });
+  await settingsPage(page, 'Alerts');
+}
 
 export const settingsPeopleSmokes = [
   // The owner, Dec 3: Settings › Phones lists a MacBook, an iPhone, a PC and a wall screen: it is Devices. Its words
@@ -24,6 +49,86 @@ export const settingsPeopleSmokes = [
     await page.locator('#genBasics').waitFor({ timeout: 5000 });
     if (await page.locator('#genPhones').count()) throw new Error('General repeats Devices');
   } })),
+  // The owner, Dec 23 ("Real notifications"): on the web page, Settings › Alerts turns the homelab's alerts on for this
+  // very device: asked once from the tap, off again, why not where a browser can't, and what went wrong.
+  { name: 'The web page: Settings › Alerts turns them on and off for this device', screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
+    await withPush(page, {});
+    const sw = page.locator('#pushCard .switch');
+    await sw.waitFor({ timeout: 5000 });
+    if ((await page.textContent('#pushCard .boxhead')) !== 'On this browser') throw new Error('it is named ' + await page.textContent('#pushCard .boxhead'));
+    // First on the page, and the computer's own notifications are said to be the computer's.
+    const heads = await page.$$eval('#settings .boxhead', (hs) => hs.filter((h) => h.checkVisibility()).map((h) => h.textContent));
+    if (heads[0] !== 'On this browser' || !/^On the \w+$/.test(heads[1]) || heads.includes('On this screen')) throw new Error('the headings: ' + heads.join(', '));
+    await page.waitForFunction(() => !document.querySelector('#pushCard .switch').disabled);
+    if (await sw.isChecked()) throw new Error('on before it was asked for');
+    if (await page.evaluate(() => window.__PUSH.asked)) throw new Error('the browser was asked before a tap');
+    await sw.click();
+    await page.waitForFunction(() => { const b = document.querySelector('#pushCard .switch'); return b.checked && !b.disabled; }, null, { timeout: 5000 });
+    const sent = await page.evaluate(() => window.__MOCK.pushed);
+    if (JSON.stringify(sent) !== '[{"endpoint":"https://web.push.apple.com/one","quiet":false}]') throw new Error('the homelab was sent ' + JSON.stringify(sent));
+    // The browser gave it another address since: sent on quietly as the page opens.
+    await page.evaluate(() => { localStorage.setItem('homelab.companion.push', 'https://web.push.apple.com/before'); });
+    await sw.click();
+    await page.waitForFunction(() => { const b = document.querySelector('#pushCard .switch'); return !b.checked && !b.disabled; }, null, { timeout: 5000 });
+    if (await page.evaluate(() => window.__PUSH.sub || localStorage.getItem('homelab.companion.push'))) throw new Error('turned off, the browser still takes them');
+    // Off the Alerts page, it's gone.
+    await settingsPage(page, 'General');
+    if (await page.locator('#pushCard .switch').count()) throw new Error('it shows on General too');
+  } },
+  { name: "The web page: a first alert that doesn't get through leaves the switch off and says why", screen: 'settings', phone: ['companion'], run: async (page) => {
+    await withPush(page, { fails: "the first one didn't get through: web.push.apple.com refused it (403)" });
+    await page.waitForFunction(() => { const b = document.querySelector('#pushCard .switch'); return b && !b.disabled; }, null, { timeout: 5000 });
+    await page.click('#pushCard .switch');
+    await page.locator('#pushCard .boxsub .bad:has-text("403")').waitFor({ timeout: 5000 });
+    if (await page.locator('#pushCard .switch').isChecked()) throw new Error('on, though it did not get through');
+  } },
+  ...[['none', 'Add to the Home Screen first'], ['denied', 'Turned off for this page']].map(([how, say]) => ({ name: `The web page on an iPad: alerts that can't be turned on say “${say}”`, screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
+    await withPush(page, { [how]: true, ipad: true });
+    await page.locator(`#pushCard .boxsub:text-is("${say}")`).waitFor({ timeout: 5000 });
+    if ((await page.textContent('#pushCard .boxhead')) !== 'On this iPad') throw new Error('it is named ' + await page.textContent('#pushCard .boxhead'));
+    if (await page.locator('#pushCard .switch:not([disabled])').count()) throw new Error('its switch can be turned');
+  } })),
+  { name: "The Mac app's Settings › Alerts has no switch for this device", screen: 'settings', run: async (page) => {
+    await settingsPage(page, 'Alerts');
+    await page.waitForSelector('#alertHistoryCard:not(.offpage)', { timeout: 5000 });
+    if (await page.locator('#pushCard > *').count()) throw new Error('the web page’s switch shows in the app');
+  } },
+  // A tap on one opens its page: in the window that's open (from the service worker), or the address a new one opens at.
+  { name: 'The web page: an alert tapped opens its page', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    // The rest of the page comes after it, as on a phone away from home: it stays on what was tapped, never on Home.
+    await page.addInitScript(() => { addEventListener('DOMContentLoaded', () => { const app = window.go.main.App, was = app.Screen; app.Screen = async () => { await new Promise((r) => { setTimeout(r, 700); }); setTimeout(() => { window.__OPENED = true; }, 100); return was(); }; }); });
+    await withPush(page, { granted: true, was: 'https://web.push.apple.com/before', at: '#open=' + encodeURIComponent('homelab://app/vikunja') });
+    await page.waitForSelector('#app.active h1:has-text("Vikunja")', { timeout: 8000 });
+    if (await page.evaluate(() => location.hash)) throw new Error('the address keeps the link');
+    await page.waitForFunction(() => window.__OPENED, null, { timeout: 8000 });
+    if (!(await page.isVisible('#app.active h1:has-text("Vikunja")'))) throw new Error('left what was tapped once the page was read: ' + await page.evaluate(() => document.querySelector('.screen.active').id));
+    // This browser changed its address on its own: sent on, with no first alert again.
+    await page.waitForFunction(() => window.__MOCK.pushed?.length, null, { timeout: 5000 });
+    const sent = await page.evaluate(() => window.__MOCK.pushed);
+    if (JSON.stringify(sent) !== '[{"endpoint":"https://web.push.apple.com/one","quiet":true}]') throw new Error('sent on: ' + JSON.stringify(sent));
+    await page.evaluate(() => { for (const open of ['homelab://nowhere', 'https://example.test/', 'homelab://backups']) window.__PUSH.tell({ data: { open } }); });
+    await page.waitForSelector('#backups.active', { timeout: 5000 });
+  } },
+  { name: 'The web page’s service worker shows an alert, counts it on the icon, and a tap opens it', screen: 'status', phone: ['companion'], run: async (page) => {
+    const got = await page.evaluate(async (code) => {
+      const on = {}, log = [], wait = [];
+      let windows = [];
+      const self = { addEventListener: (n, f) => { on[n] = f; }, skipWaiting() {}, location: { origin: 'https://example.test' }, navigator: { setAppBadge: async (n) => { log.push(`badge ${n}`); } },
+        clients: { claim() {}, matchAll: async () => windows, openWindow: async (u) => { log.push('open ' + u); } },
+        registration: { showNotification: async (t, o) => { log.push(`show ${t} | ${o.body} | ${o.silent} | ${o.data.link}`); }, getNotifications: async () => [1, 2] } };
+      new Function('self', code)(self);
+      const run = async (n, e) => { on[n]({ ...e, waitUntil: (p) => wait.push(p) }); await Promise.all(wait); };
+      await run('push', { data: { json: () => ({ title: 'Immich is down', body: 'Since 10:02', link: 'homelab://app/immich', silent: true }) } });
+      await run('push', { data: null });
+      const tapped = { notification: { close: () => log.push('closed'), data: { link: 'homelab://app/immich' } } };
+      await run('notificationclick', tapped);
+      windows = [{ postMessage: (m) => log.push('told ' + m.open), focus: async () => log.push('front') }];
+      await run('notificationclick', tapped);
+      return log;
+    }, readFileSync(new URL('../../../web/dist/sw.js', import.meta.url), 'utf8'));
+    const want = ['show Immich is down | Since 10:02 | true | homelab://app/immich', 'badge 2', 'show Homelab Wizard |  | false | ', 'badge 2', 'closed', 'open ./#open=homelab%3A%2F%2Fapp%2Fimmich', 'closed', 'told homelab://app/immich', 'front'];
+    if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(JSON.stringify(got));
+  } },
   { name: 'The web page has Settings › People and Phones, and pairs a phone', screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.click('#settingsNav .pagebtn[data-page="People"]', { timeout: 5000 });

@@ -52,6 +52,7 @@
         "OpenOnComputer",
         "Phones",
         "Protection",
+        "Push",
         "ReadFinancesReceipt",
         "ReleaseNotes",
         "Report",
@@ -68,6 +69,7 @@
         "Screen",
         "SetAppSetting",
         "SetFreeSoftware",
+        "SetPush",
         "SetStatusFolds",
         "SetUpdatesPaused",
         "Settings",
@@ -84,6 +86,7 @@
         "UpdatePlan",
         "Usage",
         "UsageHistory",
+        "WatchContainer",
         "Watchdog"
       ],
       "features": [

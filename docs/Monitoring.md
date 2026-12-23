@@ -91,6 +91,10 @@ The nightly backup also sends Finances' reminders to the same topic, each on its
 
 When OrbStack (or the whole Mac) is down, ntfy is down too, so it cannot say so. With `HEARTBEAT_URL` set, every watchdog run also pings an outside monitor: the URL when all checks pass, `<URL>/fail` with the failures otherwise. Create a free check at healthchecks.io with a 15-minute period and a 15-minute grace, give it your phone's or email alerts, and put its ping URL in `HEARTBEAT_URL` (the app's Settings screen, or `.env`). If the pings stop, because the Mac is off, asleep, or offline, or launchd stopped running the watchdog, healthchecks.io alerts you.
 
+### Containers run outside the homelab
+
+Home links to the containers that aren't the homelab's (*2 other containers ›*). **Your own apps** lists each one, and **Watch** has every watchdog run check it: it alerts when the container stops, keeps restarting, turns unhealthy or is gone. **Stop watching** ends that. The homelab only looks: it never starts, stops, updates, backs up or removes one. The same from a terminal: `./homelab outside watch <container>`.
+
 ### Stacks run outside the homelab
 
 A Compose stack started from its own folder on the same machine (a media stack, say) can be watched too, without the homelab running it. List it in `data/outside.json`, and every watchdog run checks it and alerts as for the homelab's own apps, naming it (*Rusty: radarr: running but unhealthy*). The homelab never starts, stops, restarts or updates any of its containers, and never takes them for its own apps.
@@ -117,6 +121,12 @@ A misspelt field is an error, said by `./homelab outside` (the same checks, now)
 ## On this machine's screen
 
 Every alert the homelab's own jobs send (the watchdog, backups, the weekly summary) also shows as a notification on the machine running the homelab: Notification Center on a Mac, the desktop's notifications on Linux, a toast on Windows. So alerts reach someone before the phone is set up, and while ntfy itself is down. `DESKTOP_ALERTS=false` in Settings sends them to the phone only. Until **Set up the alert token** has run, the screen is the only place they go.
+
+## On an iPad, a phone or a browser
+
+The web page can receive the alerts itself: open the homelab there, then Settings › Alerts › *Notifications*. They come with the page closed and the device locked, in the browser's own way, encrypted so only that device can read them, and `homelab notify test` reaches it. An iPhone or iPad takes them once the page is on its Home Screen (Share › *Add to Home Screen*). They need the `https` address.
+
+Each device turns them on for itself. A household member's device, a wall screen and one paired without encryption get none; an amount of money shows only where Finances may be seen. One that can't be reached gets the alert once it can. ntfy goes on beside them, or not at all if you never set it up.
 
 ## ntfy
 

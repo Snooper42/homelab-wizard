@@ -8,7 +8,7 @@ import { shippedLogo } from '../parts/AppMark';
 import { shellNavChanged } from '../parts/Crumbs';
 import { goToPart, mountSideDropdown, mountSideMenu, sideIcons } from '../parts/SideMenu';
 import { catalog, leaveStore, openCustom, openInstall, openStack, showStore } from '../screens/choose';
-import { drawPanel, pageOpener } from '../screens/status';
+import { drawPanel, loadStatus, pageOpener } from '../screens/status';
 import { totals } from './appUsage';
 import { keepsTabs, tabChanged } from '../tabs';
 import { mountAnalytics } from './Analytics';
@@ -129,6 +129,7 @@ export function drawStatusPart() {
     here: state.appList.companion ? 'On the server' : 'On ' + thisMachine.replace(/^This/, 'this'),
     install: (id) => openInstall([id]),
     addOwn: part.id === 'own' ? openCustom : undefined,
+    ...(part.id === 'own' ? { others: state.lastStatus?.others || [], watch: async (name: string, on: boolean) => { await go().WatchContainer(name, on); await loadStatus(); } } : {}),
   });
 }
 /** What was typed in the overview's Find an app, for the page it opens. */
