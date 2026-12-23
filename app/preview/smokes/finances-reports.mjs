@@ -815,9 +815,11 @@ export const financesReportsSmokes = [
       if (small) await page.setViewportSize({ width: 390, height: 844 });
       await finTab(page, 'Reports', { timeout: 5000 });
       const row = '.fx-savedreports', sum = '.fx-reportsum';
+      // A row of stretches on the computer, a pop-up on the phone.
+      const stretch = (label) => (small ? page.selectOption(`${sum} select[aria-label="Which stretch"]`, { label }) : page.click(`${sum} [role=radio]:text-is("${label}")`));
       await page.waitForSelector(`${sum} .fx-stat`, { timeout: 5000 });
       if (await page.$(row)) throw new Error('This month offers to be saved');
-      await page.click(`${sum} [role=radio]:text-is("3 months")`);
+      await stretch('3 months');
       await page.selectOption(`${sum} select[aria-label="Account"]`, { index: 1 });
       const account = await page.inputValue(`${sum} select[aria-label="Account"]`), figures = await page.textContent(`${sum} .fx-stats`);
       const box = `${row} input[aria-label="Report name"]`;
@@ -825,11 +827,11 @@ export const financesReportsSmokes = [
       await page.click(`${row} button:text-is("Save report")`);
       if ((await page.inputValue(box)) !== '3 months') throw new Error('suggested: ' + (await page.inputValue(box)));
       await page.click(`${row} button:text-is("Cancel")`);
-      await page.click(`${sum} [role=radio]:text-is("This year")`);
+      await stretch('This year');
       await page.click(`${row} button:text-is("Save report")`);
       if ((await page.inputValue(box)) !== 'This year') throw new Error('suggested: ' + (await page.inputValue(box)));
       await page.click(`${row} button:text-is("Cancel")`);
-      await page.click(`${sum} [role=radio]:text-is("3 months")`);
+      await stretch('3 months');
       await page.selectOption(`${sum} select[aria-label="Account"]`, account);
       await page.click(`${row} button:text-is("Save report")`);
       if (!/, 3 months$/.test(await page.inputValue(box))) throw new Error('suggested: ' + (await page.inputValue(box)));
