@@ -430,6 +430,12 @@ html:is(.os-mac, .os-windows, .os-linux) .header .toolbar:not(:has(input)) .btn.
 .panel.sheet .jobapps { max-height:min(calc(42vh / var(--zoom, 1)), 380px); overflow:auto; overscroll-behavior:contain; }
 html.sheet-open body::after { content:""; position:fixed; inset:0; z-index:39; background:var(--shade-28); animation:sheet-dim .18s ease-out; }
 @keyframes sheet-dim { from { opacity:0; } }
+/* In the top layer (parts/topLayer.ts) a browser gives a box edges, a margin and colours of its own: ours stay. */
+:is(.panel.sheet, .calc, .error):popover-open { margin:0; color:var(--text); }
+.calc:popover-open, .error:popover-open { inset:auto 20px 20px auto; }
+.calc:popover-open { inset:auto 18px 18px auto; }
+.panel.sheet:popover-open { right:auto; bottom:auto; height:auto; }
+.error:popover-open { border:0; }
 @media (prefers-color-scheme: dark) { .panel.sheet:not([hidden]) { box-shadow:0 18px 50px var(--shade-5); } html.sheet-open body::after { background:var(--shade-45); } }
 html.os-mac .panel.sheet:not([hidden]) { border-radius:14px; }
 html.os-windows .panel.sheet:not([hidden]) { border-radius:8px; }
@@ -437,6 +443,10 @@ html.os-linux .panel.sheet:not([hidden]) { border-radius:14px; }
 /* The web page's pop-ups are the Mac app's: the same width, centred. On a phone alone they take the width of the screen.
  * --zoom is the text size (app.ts): a width or height of the window is divided by it, or the pop-up runs off the page. */
 @media (max-width: 700px) { html.companion .panel.sheet:not([hidden]) { width:calc(100vw / var(--zoom, 1) - 24px); max-height:calc(85vh / var(--zoom, 1)); max-height:calc(85dvh / var(--zoom, 1)); } }
+.sheetx { position:sticky; top:0; z-index:2; float:right; width:30px; height:30px; margin:0 -6px 0 10px; padding:0; display:grid; place-items:center; border:0; border-radius:50%; background:var(--panel); color:var(--muted); cursor:pointer; }
+.sheetx:hover { color:var(--text); }
+.sheetx svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; }
+@media (pointer: coarse) { .sheetx { width:44px; height:44px; margin:-7px -13px -7px 6px; } }
 
 .progress { margin:2px 0 12px; }
 .progress .track { height:6px; border-radius:3px; background:var(--line); overflow:hidden; }

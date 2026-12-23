@@ -59,6 +59,9 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Warned weeks before a disk fills:** the watchdog keeps each disk's free space once a day, and when one is filling fast enough to be full within two weeks, an alert says which, how fast, and about when, before a full disk can stop the apps or damage their databases.
 - **Gold Tier apps:** `homelab apps` marks the household's core apps (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, Seerr, Sonarr, Radarr, Prowlarr, AdGuard Home, Tailscale, Duplicati) as *gold* and every other as *experimental*, and `homelab apps --gold` lists only the core; `--json` gives each app's `tier`. Nothing is removed.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **Replaced albums stay replaced:** Library no longer files what Lidarr, Sonarr and Radarr put in their recycling bin (`recycle` in downloads) back into your libraries.
+- On an iPad and in a browser, a pop-up closes with Esc or a tap outside it; Finances' have a ✕.
+- On an iPhone, a pop-up is bright and in front: it was drawn under its own dimmed page, and the tab bar covered its buttons.
 - **Best versions:** Library › Movies and TV have it: turned on, a film or show asked for in Seerr gets the best version TorBox has ready (4K Remux first), as a link, usually within minutes. The links you already have are bettered a few at a time, and a link TorBox dropped is replaced. Files on the drive stay as they are. Needs Decypharr and a TorBox key.
 - **Finances, on the phone: a transaction added away from home waits, and saves by itself.** With the homelab out of reach, what you add stays on the phone and goes in once, when home answers. (ISSUE-0232)
 Finances: picking a kind of payment no longer moves the page, and the Dashboard, Bills & paychecks, Paychecks and Reports leave no empty space between their cards.

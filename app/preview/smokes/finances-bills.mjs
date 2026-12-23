@@ -20,10 +20,11 @@ export const financesBillsSmokes = [
     await page.evaluate(() => { const m = document.querySelector('main'); m.scrollTop += document.querySelector('.fx-payments .seg').getBoundingClientRect().top - m.getBoundingClientRect().top - 60; });
     await page.waitForTimeout(100);
     const at = await top();
-    // Every picture drawn on the way counts, not only where it comes to rest.
-    await page.evaluate(() => { window.__tops = []; const see = () => { window.__tops.push(document.querySelector('.fx-payments .seg').getBoundingClientRect().top); requestAnimationFrame(() => setTimeout(see)); }; see(); });
+    // Every picture drawn on the way counts, not only where it comes to rest. The click comes right after a reading: between
+    // a frame and its reading, the next would be of a page not drawn yet (it failed now and then, on main too).
+    await page.evaluate(() => { window.__tops = []; const see = () => { window.__tops.push(document.querySelector('.fx-payments .seg').getBoundingClientRect().top); window.__pick?.(); window.__pick = null; requestAnimationFrame(() => setTimeout(see)); }; see(); });
     for (const kind of ['Cards', 'Bills', 'Subscriptions', 'Saving', 'Spending', 'All']) {
-      await page.evaluate((k) => [...document.querySelectorAll('.fx-payments .seg button')].find((b) => b.textContent.startsWith(k)).click(), kind);
+      await page.evaluate((k) => { window.__pick = () => [...document.querySelectorAll('.fx-payments .seg button')].find((b) => b.textContent.startsWith(k)).click(); }, kind);
       await page.waitForTimeout(150);
       if (Math.abs((await top()) - at) > 1) throw new Error(`${kind} moved the choices from ${at} to ${await top()}`);
     }
