@@ -21,6 +21,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/health"
 	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
 	"github.com/Snooper42/homelab-wizard/internal/notify"
+	"github.com/Snooper42/homelab-wizard/internal/stopped"
 	"github.com/Snooper42/homelab-wizard/internal/tailnet"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
@@ -446,7 +447,14 @@ func (h *Cmd) adguardRestore(ctx context.Context, apply bool) error {
 		// AdGuard Home writes its file as it stops: stopped first, the
 		// copy goes in after. It starts again whatever happens: the
 		// household's devices look every name up through it.
-		err = client.WhileStopped(ctx, c.Name, put)
+		// Noted, so that it does even if this machine stops meanwhile.
+		path := stopped.Path(h.Root)
+		if err := stopped.NoteForAJob(path, time.Now(), cli.AdguardID); err != nil {
+			return err
+		}
+		if err = client.WhileStopped(ctx, c.Name, put); err == nil {
+			_ = stopped.JobDone(path, cli.AdguardID) // it runs: the awake job forgets it too
+		}
 	} else {
 		err = put()
 	}

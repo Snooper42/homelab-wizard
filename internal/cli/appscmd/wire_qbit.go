@@ -6,10 +6,12 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli/mediacmd"
 	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
 	"github.com/Snooper42/homelab-wizard/internal/qbitconf"
+	"github.com/Snooper42/homelab-wizard/internal/stopped"
 	"github.com/Snooper42/homelab-wizard/internal/wiring"
 )
 
@@ -39,6 +41,11 @@ func (h *Cmd) qbitPassword(ctx context.Context) error {
 	if err := h.Lifecycle("stop")(ctx, []string{"qbittorrent"}); err != nil {
 		return err
 	}
+	// Stopped by this, not by you: if this ends first, the awake job starts it.
+	_ = stopped.Update(stopped.Path(h.Root), func(r stopped.Record) bool {
+		r["qbittorrent"] = stopped.Job(time.Now())
+		return true
+	})
 	// Read after it stopped: it saved its settings as it went.
 	err := func() error {
 		info, err := os.Stat(path)

@@ -14,7 +14,8 @@ import (
 )
 
 // StartWhenDue starts the apps stopped for a while (homelab stop --until)
-// whose time has come, and forgets any in the record that run again
+// whose time has come, and those a job stopped for a moment and never came
+// back to (stopped.ForAJob), and forgets any in the record that run again
 // (started from Docker Desktop, say): stopped on purpose means stopped. An
 // app that will not start stays in the record, to be tried again on the
 // next call. The awake job calls it every minute (ResumeStopped).
@@ -46,7 +47,7 @@ func (h *Cmd) StartWhenDue(ctx context.Context, client *docker.Client, container
 		}
 		apps = append(apps, a)
 	}
-	var started []*catalog.App
+	var started, left []*catalog.App // as asked; and left down by a job that ended first
 	for _, pa := range h.ByProject(apps) {
 		for _, id := range pa.IDs {
 			if err := h.StartApps(ctx, client, h.Project(pa.File), pa.Profiles, "start", []string{id}); err != nil {
@@ -54,13 +55,20 @@ func (h *Cmd) StartWhenDue(ctx context.Context, client *docker.Client, container
 				continue
 			}
 			a, _ := h.Catalog.Get(id)
-			started = append(started, a)
+			if r[id].Why == stopped.ForAJob {
+				left = append(left, a)
+			} else {
+				started = append(started, a)
+			}
 			h.NoteStarted(whyTimer, id)
 			forget[id] = r[id]
 		}
 	}
 	if len(started) > 0 {
 		h.UI.Info("started %s again, as asked when it was stopped", cli.Names(started))
+	}
+	if len(left) > 0 {
+		h.UI.Info("started %s again: the job that had stopped it for a moment ended first", cli.Names(left))
 	}
 	if len(forget) == 0 {
 		return

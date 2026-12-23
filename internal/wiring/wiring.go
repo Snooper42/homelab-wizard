@@ -96,6 +96,9 @@ type Wirer struct {
 
 	// Docker, when given, stops an app for a step that writes its files.
 	Docker *docker.Client
+	// Stopped, when given, is the record it notes that app in meanwhile, so one
+	// this never comes back to is started again (stopped.ForAJob).
+	Stopped string
 
 	// One Apply waits for each app once: its key, or why it never answered.
 	keys    map[string]string

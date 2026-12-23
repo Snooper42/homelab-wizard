@@ -106,6 +106,15 @@ struct StopChoiceTests {
         #expect(status.apps[1].stoppedOnPurpose?.words() == "Stopped by you")
     }
 
+    @Test func anAppAJobStoppedIsBackInAMoment() throws {
+        let status = try JSONDecoder.homelab().decode(HomelabStatus.self, from: Data(#"""
+        {"apps":[{"id":"ntfy","name":"ntfy","state":"stopped"}],
+         "stopped":{"ntfy":{"since":"2026-11-05T14:00:00Z","until":"2026-11-05T14:00:00Z","why":"job"}}}
+        """#.utf8))
+        #expect(status.apps[0].stoppedOnPurpose?.words() == "Back in a moment")
+        #expect(!status.apps[0].needsAttention)
+    }
+
     @Test func anAppTheWatchdogStoppedNeedsALook() throws {
         let status = try JSONDecoder.homelab().decode(HomelabStatus.self, from: Data(#"""
         {"apps":[{"id":"loop","name":"Loop","state":"stopped"},{"id":"plex","name":"Plex","state":"stopped"},

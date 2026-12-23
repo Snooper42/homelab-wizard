@@ -147,6 +147,7 @@ func (h *Cmd) doRollback(ctx context.Context, client *docker.Client, a *catalog.
 	if err := client.Compose(ctx, h.Project(a.File), a.Profiles, "up", "--detach", "--no-deps", "--force-recreate", a.ID); err != nil {
 		return aside, err
 	}
+	h.jobDone(a.ID)
 	_ = client.RemoveImage(ctx, updates.RollbackRef(a.ID))
 	r.Current, r.Previous, r.RolledBack = r.Previous, "", time.Now()
 	if err := h.HoldUpdates(a.ID, true); err != nil {
@@ -284,7 +285,11 @@ func (h *Cmd) restoreData(ctx context.Context, client *docker.Client, a *catalog
 	if errors.Is(err, errPartlyPutBack) {
 		return fmt.Errorf("%s is left stopped, so nothing changes its data further: %w. What it held today is in %s; docs/Disaster Recovery.md says how to put it back", a.Name(), err, h.Rel(aside))
 	}
-	if uerr := client.Compose(ctx, h.Project(a.File), a.Profiles, "up", "--detach", "--no-deps", a.ID); err == nil {
+	uerr := client.Compose(ctx, h.Project(a.File), a.Profiles, "up", "--detach", "--no-deps", a.ID)
+	if uerr == nil {
+		h.jobDone(a.ID)
+	}
+	if err == nil {
 		err = uerr
 	}
 	if err != nil {

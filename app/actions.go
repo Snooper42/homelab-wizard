@@ -22,6 +22,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/releases"
 	"github.com/Snooper42/homelab-wizard/internal/selector"
 	"github.com/Snooper42/homelab-wizard/internal/stacks"
+	"github.com/Snooper42/homelab-wizard/internal/stopped"
 	"github.com/Snooper42/homelab-wizard/internal/sysmem"
 	"github.com/Snooper42/homelab-wizard/internal/turn"
 	"github.com/Snooper42/homelab-wizard/internal/wiring"
@@ -492,7 +493,7 @@ func (a *App) Wire() ([]wiring.Link, error) {
 	}
 	home, _ := os.UserHomeDir()
 	w := wiring.New(c, containers, core.Env(a.root), home)
-	w.Docker = client
+	w.Docker, w.Stopped = client, stopped.Path(a.root)
 	return w.Apply(a.ctx, func(l wiring.Link) { emitEvent(a.ctx, "link", l) }), nil
 }
 
@@ -524,7 +525,7 @@ func (a *App) WireSeerr(user, password string) ([]wiring.Link, error) {
 	}
 	home, _ := os.UserHomeDir()
 	w := wiring.New(c, containers, core.Env(a.root), home)
-	w.Docker = client
+	w.Docker, w.Stopped = client, stopped.Path(a.root)
 	if user = strings.TrimSpace(user); user != "" {
 		w.JellyfinAdmin = &wiring.JellyfinAdmin{User: user, Password: password}
 	}

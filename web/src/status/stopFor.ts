@@ -28,11 +28,15 @@ export function stopChoices(now = new Date()): StopChoice[] {
  * one stopped by you, it needs a look (its log says why). */
 export const keptRestarting = (s?: stopped.Stop) => s?.why === 'restarting';
 
+/** Stopped by the homelab for a moment (the copy before its update). */
+const forAJob = (s: stopped.Stop) => s.why === 'job';
+
 /** What a row says of an app stopped on purpose: "Stopped by you", or
  * "Stopped until 9:00 PM", "until tomorrow, 8:00 AM", "until Fri, 8:00 AM";
  * one the watchdog stopped, "Stopped: it restarted 5 times in an hour". */
 export function stoppedWords(s: stopped.Stop, now = new Date()): string {
   if (keptRestarting(s)) return `Stopped: it restarted ${s.restarts || 'many'} times in an hour`;
+  if (forAJob(s)) return 'Back in a moment';
   if (!s.until) return 'Stopped by you';
   const t = new Date(s.until);
   const days = Math.round((at(t, 0, 0).getTime() - at(now, 0, 0).getTime()) / 864e5);
@@ -53,6 +57,7 @@ export function stoppedByItself(a: { stoppedAt?: string; stoppedWhy?: string }, 
 export function stoppedNext(a: { state: string; stoppedWhy?: string; waitingFor?: string }, held?: stopped.Stop, paused = false, now = new Date()): [why: string, todo: string] {
   if (a.state !== 'stopped') return ['', ''];
   if (held && keptRestarting(held)) return ['The watchdog stopped it after Docker restarted it again and again; its log below says why.', 'Once that is put right, Start tries again.'];
+  if (held && forAJob(held)) return ['The homelab is changing it: it starts again by itself.', ''];
   if (held?.until) return [`You stopped it until ${stoppedWords(held, now).replace(/^Stopped until /, '')}: it starts again by itself then.`, 'Or Start it now.'];
   if (held) return ['You stopped it, so nothing starts it by itself.', 'Start starts it again.'];
   if (paused) return ['Paused while this computer is on battery: it starts again by itself once it is plugged in.', ''];
