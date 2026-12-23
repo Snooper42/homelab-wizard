@@ -165,6 +165,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0243 | Returns, refunds and free trials on the Dashboard, not yet used on the owner's own | Low | MERGED |
 | ISSUE-0244 | Which card to use, from the rewards typed in, not yet used at a till | Low | MERGED |
 | ISSUE-0245 | Carry on, one shelf of what you're partway through, not yet seen with the real Jellyfin and Audiobookshelf | Low | MERGED |
+| ISSUE-0246 | Ripped songs read now and then for silent damage, not yet run on the real music drive | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -654,6 +655,25 @@ To check, on the iPhone or the Mac:
 2. Tap it: its app opens at that title.
 
 Receipt: `ISSUE-0245: shows what I started: yes/no, opened the right one: yes/no, anything of somebody else's: yes/no`
+
+## ISSUE-0246: Ripped songs read now and then for silent damage, not yet run on the real music drive
+
+A drive can lose a few bytes of a song with nobody touching it, and the next backup then keeps the damaged copy. Once a day, after 03:00, homelab reads songs for ten minutes and compares each with how it read before. One with the same size and date that reads differently is said in **Needs you**: *1 song may be damaged*, with which.
+
+- It only ever reads. It never changes, moves or replaces a song.
+- **They play fine** takes the songs as they are now. One brought back from a backup goes off the list by itself the next day.
+- Each song is read again about once a month. The first pass only learns how each one reads, so damage from before then can't be seen.
+- A tag editor that keeps a file's old date looks the same as damage: listen, then **They play fine**.
+- It stops when a Library job starts, and does nothing while the drive is away.
+
+Tried on made-up files, not a real drive.
+
+To check, on the Mac, a day or two after the update:
+
+1. `python3 -c 'import json; print(len(json.load(open("data/music-guard.json"))["songs"]))'` in the homelab folder prints how many songs it has read, more each day.
+2. Library, **Needs you**: no songs listed, unless one changed.
+
+Receipt: `ISSUE-0246: songs read: ___, damaged listed: ___`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

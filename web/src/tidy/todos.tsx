@@ -38,6 +38,16 @@ export function todosFor(l: library.TidyLibrary, d: library.TidyUp, act: TidyAct
   const k = l.kind, out: Todo[] = [];
   const scan = last(l, 'scan')?.result;
   if (k === 'music') {
+    // Songs that read differently from before with nobody having touched them (the guard, a few a day).
+    const hurt = l.damaged || [];
+    if (hurt.length) {
+      const song = (p: string) => (p.split(/[\\/]/).pop() || p).replace(/\.[^.]+$/, '');
+      out.push({ kind: k, look: true, title: `${count(hurt.length, 'song')} may be damaged`, sub: hurt.slice(0, 3).map(song).join(', ') + (hurt.length > 3 ? `, and ${hurt.length - 3} more` : ''),
+        hint: 'Changed on the drive by itself. A backup may still have the good one.',
+        go: { label: 'Look…', quiet: true, run: () => act.ask({ title: `${count(hurt.length, 'song')} may be damaged`, action: hurt.length > 1 ? 'They play fine' : 'It plays fine',
+          lead: 'Play each to the end. If one skips, bring it back from a backup: this goes away by itself.',
+          steps: [...hurt.slice(0, 6), ...(hurt.length > 6 ? [`And ${hurt.length - 6} more`] : [])], go: () => act.run('music', 'fine') }) } });
+    }
     const run = last(l, 'run')?.result, files = n(scan?.files), songs = n(run?.in_library);
     const swap = () => act.ask({
       title: 'Swap in your tidy library?', action: 'Swap in',

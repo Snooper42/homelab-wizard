@@ -114,6 +114,10 @@ func (h *Cmd) Media(ctx context.Context, args []string) error {
 	if len(args) < 2 {
 		return fmt.Errorf("homelab media %s <%s>", args[0], strings.Join(media.Actions(args[0]), "|"))
 	}
+	// Songs that read differently were listened to, and play: only the record of how they read changes.
+	if args[0] == "music" && args[1] == "fine" {
+		return media.SongsFine(h.Root)
+	}
 	if args[0] == "games" && args[1] == "connect" {
 		return h.connectRomm(ctx)
 	}

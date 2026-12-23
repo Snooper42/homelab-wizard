@@ -38,6 +38,9 @@ func Args(kind, action string, args []string, yes bool, staged func(ids []string
 		}
 		cli = []string{"media", "install", "ffmpeg"}
 	default:
+		if kind == "music" && action == "fine" {
+			return []string{"media", "music", "fine"}, nil
+		}
 		if _, err := media.Lookup(kind, action); err != nil {
 			return nil, err
 		}

@@ -129,7 +129,7 @@ type TidyGap struct {
 }
 
 var (
-	audioExts = []string{".mp3", ".m4a", ".m4b", ".flac", ".ogg", ".opus", ".wav", ".aac", ".alac", ".aiff", ".wma"}
+	audioExts = media.SongTypes
 	videoExts = []string{".mkv", ".mp4", ".m4v", ".avi", ".mov", ".wmv", ".ts", ".webm"}
 	yearRe    = regexp.MustCompile(`^(.*?)\s*[\(\[](\d{4})[\)\]]\s*$`)
 	calibreID = regexp.MustCompile(`^(.*?)\s*\(\d+\)$`)

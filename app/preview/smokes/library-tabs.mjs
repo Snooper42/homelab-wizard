@@ -1,11 +1,29 @@
 // Library's smokes for each library's tab: Music (lyrics, genres, its steps), Movies and TV (duplicates, Shrinking,
 // missing episodes), Books (the review), Audiobooks (Merge, the match through Audiobookshelf), Podcasts, and Comics.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
+import { assertCleanLayout } from '../fixtures/layout.mjs';
 import { absMatched, absTidy, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, gamesBiosTidy, gamesCut, gamesFiled, gamesNeat, gamesOld, gamesToFile, gamesUnseen, podsBehind, podsDown, podsUp, shrinking, tidy, tidyAway, tidyRun } from '../fixtures/library.mjs';
 import { mirrorMock } from '../fixtures/mirror.mjs';
 import { shrinkShot, tidyItem, tidyTab } from '../fixtures/steps-library.mjs';
 
 export const libraryTabsSmokes = [
+  // Songs that changed on the drive by themselves: one line, the songs behind its button, and saying they play.
+  ...[1280, 1024].map((w) => ({ name: `Music: damaged songs are said at ${w}`, screen: 'tidy', mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'music' ? { ...l, damaged: ['Radiohead/OK Computer/02 Paranoid Android.flac', 'Nas/Illmatic/05 Halftime.flac'] } : l)) } }, run: async (page) => {
+    await page.setViewportSize({ width: w, height: w === 1280 ? 800 : 720 });
+    const row = page.locator('#tidy *:has(> *):has(button:text-is("Look…"))').filter({ hasText: '2 songs may be damaged' }).last();
+    await row.waitFor({ timeout: 5000 });
+    if (!/02 Paranoid Android, 05 Halftime/.test(await row.textContent())) throw new Error('row: ' + await row.textContent());
+    const pic = async (n) => { if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/hurt-${n}-${w}-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` }); };
+    const under = await row.evaluate((r) => { let e = r; while (e && !/^(Blocked|Needs a look|Can be tidier)$/.test(e.previousElementSibling?.textContent || '')) e = e.previousElementSibling || e.parentElement; return e?.previousElementSibling?.textContent; });
+    if (under !== 'Needs a look') throw new Error('it sits under ' + under);
+    await assertCleanLayout(page); await pic('row');
+    await row.getByRole('button', { name: 'Look…' }).click();
+    await page.getByRole('button', { name: 'They play fine' }).waitFor({ timeout: 5000 });
+    await assertCleanLayout(page); await pic('sheet');
+    await page.evaluate(() => { const was = window.go.main.App.TidyRun; window.go.main.App.TidyRun = (...a) => { window.__MOCK.ran = a.slice(0, 2).join(' '); return was(...a); }; });
+    await page.getByRole('button', { name: 'They play fine' }).click();
+    await page.waitForFunction(() => window.__MOCK.ran === 'music fine', null, { timeout: 5000 });
+  } })),
   // Comics without Comic Vine's key: the one row asks for it, and opens Settings at it; nothing else is offered.
   { name: "Tidy Up: Comics asks for Comic Vine's key first, and opens Settings at it", screen: 'tidy', mock: { tidy: comicsNoKey }, run: async (page) => {
     await tidyTab(page, 'Comics');
