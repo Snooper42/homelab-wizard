@@ -31,6 +31,7 @@ import { mountSideEdit } from './parts/SideEdit';
 import { mountCalcButton, toggleCalculator } from './parts/Calculator';
 import { sideChanged } from './parts/sideOrder';
 import { closeSheets } from './parts/Sheet';
+import { noFill } from './parts/noFill';
 import { browserBack, browserForward, numberSteps, stepTaken, wireSteps, wireSwipe } from './webSteps';
 
 let placed = false; // a screen was shown: the one the page starts on has no place of its own to keep yet
@@ -182,6 +183,7 @@ nav.label = (p: Place) => {
   if (p.screen === 'app') return p.app || 'App';
   return document.querySelector(`nav button[data-screen="${p.screen}"] span`)?.textContent?.trim() || p.screen;
 };
+noFill();
 // One bar of < > and where you are, in the shell, the same on every screen (parts/Crumbs.tsx).
 { const box = document.getElementById('shellNav'); if (box) mountShellNav(box); }
 // Find an app's hint: ⌘K (Ctrl K) finds anything; a click on it opens that too.
