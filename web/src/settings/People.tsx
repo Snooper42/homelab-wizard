@@ -119,16 +119,15 @@ function AddPerson({ apps, open, on }: { apps: { id: string; name: string }[]; o
 
 export function People({ people, pocket, apps, log, on, privateFinances, justAdded }: PeopleProps) {
   const here = people.filter(active);
-  const head = <CardHead title="People"><span class="muted">{here.length ? `${here.length} in the household` : 'just you so far'}</span></CardHead>;
-  const why = null;
+  const head = <CardHead title="Household"><span class="muted">{here.length ? `${here.length} ${here.length === 1 ? 'person' : 'people'}` : 'Just you'}</span></CardHead>;
   if (!pocket) {
     return (
       <>
-        {head}{why}
+        {head}
         <CardBody>
         <div class="row">
-          <span class="muted">Needs the household’s sign-in</span>
-          <button class="small" id="installPocket" onClick={on.installPocket}>Set up the household’s sign-in</button>
+          <span>One sign-in for everyone<span class="boxsub">Needed first</span></span>
+          <button class="small primary" id="installPocket" title="Installs Pocket ID: each person signs in to every app with their face or fingerprint" onClick={on.installPocket}>Set up</button>
         </div>
         </CardBody>
       </>
@@ -136,7 +135,7 @@ export function People({ people, pocket, apps, log, on, privateFinances, justAdd
   }
   return (
     <>
-      {head}{why}
+      {head}
       <CardBody>
       {justAdded && <Added who={justAdded} on={on} />}
       {!!here.length && <Rows kind="people">{here.map((p) => <Person key={p.username} p={p} on={on} sealed={privateFinances?.[p.username]} />)}</Rows>}

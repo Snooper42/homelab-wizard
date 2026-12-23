@@ -82,7 +82,7 @@ export function Phones({ phones, on }: { phones: companion.Phone[]; on: PhonesAc
   };
   return (
     <>
-      <CardHead title={<>Devices<Hover label="i" cls="helptip" tip="Never on the internet. A device can only look unless you allow changes." /></>}><span class="muted">{phones.length ? `${phones.length} paired` : 'none paired yet'}</span></CardHead>
+      <CardHead title={<>Paired<Hover label="i" cls="helptip" tip="Never on the internet. A device can only look unless you allow changes." /></>}><span class="muted">{phones.length || 'None yet'}</span></CardHead>
       {!!phones.length && <CardBody>
         <Rows>
           {phones.map((p) => (
