@@ -150,6 +150,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0230 | Adding a transaction on the phone took the long form for a card or a day | Low | MERGED |
 | ISSUE-0231 | Finances: pages slid when a kind was picked, and cards left empty space between them | Low | MERGED |
 | ISSUE-0232 | A transaction added away from home was lost | Low | MERGED |
+| ISSUE-0233 | Finances: arranging the Dashboard was fiddly | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -430,6 +431,20 @@ Receipt: `ISSUE-0231: choices stay still: yes/no, no empty space between cards: 
 3. Turn Tailscale back on and wait half a minute. The card goes, and the transaction is in Transactions once.
 
 Receipt: `ISSUE-0232: waited on the phone: yes/no, still there after reopening: yes/no, saved once by itself: yes/no`
+
+## ISSUE-0233: Finances: arranging the Dashboard was fiddly
+
+On the Dashboard, *Arrange* moved a card only by a small handle, showed nothing until it was dropped, and sized one with three small buttons. Now a card is dragged from anywhere on it and the others make room as it goes; either side pulled resizes it, to a third, half, two thirds or the whole row; and arranging starts from the board as it stands. On a touch screen a card is held a moment first, so a swipe still scrolls. **•••** on a card has the same moves for a keyboard. The layout stays on each device; a phone's cards stack as before.
+
+To check, on the Mac and then the iPad:
+
+1. Finances › Dashboard, then the **Arrange** button at the top right. Nothing should move.
+2. Drag *Net worth* by its middle to another column. On the iPad, hold it for a moment first. The others slide out of its way, and it lands on the dashed outline.
+3. Pull a card's side. It follows your pointer or finger, and lands on the nearest width.
+4. On the iPad, swipe over a card: the page scrolls and no card moves.
+5. **Undo** twice, then **Done**.
+
+Receipt: `ISSUE-0233: Mac drag and resize: yes/no, iPad drag and resize: yes/no, iPad swipe scrolls: yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

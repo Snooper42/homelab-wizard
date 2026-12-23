@@ -362,6 +362,11 @@ const layoutScreens = [
     await page.reload();
     await page.waitForSelector('#finRoot .fx-board.arranged .fx-slot[data-card="cashflow"] .card', { timeout: 5000 });
   }],
+  ['Finances › Dashboard, being arranged', 'finances', async (page) => {
+    await page.click('#finRoot button[aria-label="Arrange the Dashboard"]', { timeout: 5000 });
+    await page.waitForSelector('#finRoot .fx-slotmenu', { timeout: 5000 });
+    await page.waitForTimeout(300); // the cards glide
+  }],
   ['Home, Remove old containers', 'status', async (page) => { await page.click('#statusMore', { timeout: 5000 }); await page.click('#cleanup'); await page.waitForSelector('#cliApps .cleanrows li', { timeout: 5000 }); }],
   ['Finances › Dashboard', 'finances', async (page) => { await page.waitForSelector('#finRoot .fx-card, #finRoot .card', { timeout: 5000 }); }],
   ...['Transactions', 'Budgets', 'Recurring', 'Pay', 'Calendar', 'Accounts', 'Net worth', 'Investments', 'Goals', 'Reports'].map((t) => [`Finances › ${t}`, 'finances', async (page) => { await finTab(page, t); await page.waitForTimeout(300); }]),
