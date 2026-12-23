@@ -53,45 +53,175 @@ export const settingsPeopleSmokes = [
   // very device: asked once from the tap, off again, why not where a browser can't, and what went wrong.
   { name: 'The web page: Settings › Alerts turns them on and off for this device', screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
     await withPush(page, {});
-    const sw = page.locator('#pushCard .switch');
+    const sw = page.locator('#ownCard .switch');
     await sw.waitFor({ timeout: 5000 });
-    if ((await page.textContent('#pushCard .boxhead')) !== 'On this browser') throw new Error('it is named ' + await page.textContent('#pushCard .boxhead'));
+    if ((await page.textContent('#ownCard .boxhead')) !== 'On this browser') throw new Error('it is named ' + await page.textContent('#ownCard .boxhead'));
     // First on the page, and the computer's own notifications are said to be the computer's.
     const heads = await page.$$eval('#settings .boxhead', (hs) => hs.filter((h) => h.checkVisibility()).map((h) => h.textContent));
     if (heads[0] !== 'On this browser' || !/^On the \w+$/.test(heads[1]) || heads.includes('On this screen')) throw new Error('the headings: ' + heads.join(', '));
-    await page.waitForFunction(() => !document.querySelector('#pushCard .switch').disabled);
+    await page.waitForFunction(() => !document.querySelector('#ownCard .switch').disabled);
     if (await sw.isChecked()) throw new Error('on before it was asked for');
     if (await page.evaluate(() => window.__PUSH.asked)) throw new Error('the browser was asked before a tap');
     await sw.click();
-    await page.waitForFunction(() => { const b = document.querySelector('#pushCard .switch'); return b.checked && !b.disabled; }, null, { timeout: 5000 });
+    await page.waitForFunction(() => { const b = document.querySelector('#ownCard .switch'); return b.checked && !b.disabled; }, null, { timeout: 5000 });
     const sent = await page.evaluate(() => window.__MOCK.pushed);
     if (JSON.stringify(sent) !== '[{"endpoint":"https://web.push.apple.com/one","quiet":false}]') throw new Error('the homelab was sent ' + JSON.stringify(sent));
     // The browser gave it another address since: sent on quietly as the page opens.
     await page.evaluate(() => { localStorage.setItem('homelab.companion.push', 'https://web.push.apple.com/before'); });
     await sw.click();
-    await page.waitForFunction(() => { const b = document.querySelector('#pushCard .switch'); return !b.checked && !b.disabled; }, null, { timeout: 5000 });
+    await page.waitForFunction(() => { const b = document.querySelector('#ownCard .switch'); return !b.checked && !b.disabled; }, null, { timeout: 5000 });
     if (await page.evaluate(() => window.__PUSH.sub || localStorage.getItem('homelab.companion.push'))) throw new Error('turned off, the browser still takes them');
     // Off the Alerts page, it's gone.
     await settingsPage(page, 'General');
-    if (await page.locator('#pushCard .switch').count()) throw new Error('it shows on General too');
+    if (await page.locator('#ownCard .switch').count()) throw new Error('it shows on General too');
+  } },
+  // The owner, Dec 23 ("Lock with Face ID"): on Settings › Devices, for this very device.
+  { name: 'The web page: Settings › Devices locks this device, off again, and why not', screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await page.evaluate(() => { let on = false; window.__say = ''; window.__fails = ''; window.phoneLock = { on: () => on, problem: async () => window.__say, turnOn: async () => { if (window.__fails) throw new Error(window.__fails); on = true; }, turnOff: async () => { on = false; } }; });
+    await settingsPage(page, 'Devices');
+    const sw = page.locator('#ownCard .switch'), settled = (want) => page.waitForFunction((w) => { const b = document.querySelector('#ownCard .switch'); return b && b.checked === w && !b.disabled; }, want, { timeout: 5000 });
+    await settled(false);
+    if (!(await page.textContent('#ownCard .boxname')).startsWith('Lock this page')) throw new Error('it is named ' + await page.textContent('#ownCard .boxname'));
+    const top = await page.evaluate(() => document.querySelector('#ownCard').getBoundingClientRect().top < document.querySelector('#phonesCard').getBoundingClientRect().top);
+    if (!top) throw new Error('it comes after the other devices');
+    await sw.click(); await settled(true);
+    await sw.click(); await settled(false);
+    await page.evaluate(() => { window.__fails = 'the homelab did not take it'; });
+    await sw.click();
+    await page.locator('#ownCard .boxsub .bad:has-text("did not take it")').waitFor({ timeout: 5000 });
+    await settled(false);
+    // A browser that can't: a few words, and a switch that waits.
+    await page.evaluate(() => { window.__say = 'Not in this browser'; });
+    await settingsPage(page, 'General');
+    if (await page.locator('#ownCard .switch').count()) throw new Error('it shows on General too');
+    await settingsPage(page, 'Devices');
+    await page.locator('#ownCard .boxsub:has-text("Not in this browser")').waitFor({ timeout: 5000 });
+    if (await sw.isEnabled()) throw new Error('a switch that can do nothing');
+  } },
+  { name: 'The computer has no lock of its own on Settings › Devices', screen: 'settings', run: async (page) => {
+    await settingsPage(page, 'Devices');
+    await page.locator('#phonesCard h2').first().waitFor({ timeout: 5000 });
+    if (await page.locator('#ownCard .switch').count()) throw new Error('the app offers the web page\'s lock');
+  } },
+  // The page's own script with a stand-in homelab, and the browser's stand-in Face ID (internal/companion/lock_test.go
+  // has the homelab's side): nothing shows while locked, a change asks again, and a minute away locks it.
+  { name: "The web page's lock: covered until Face ID, asked again before a change and after a minute away", screen: 'settings', run: async (page) => {
+    const scheme = await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+    const ctx = page.context(), p = await ctx.newPage(), at = 'https://homelab.example.test';
+    const dist = (f) => readFileSync(new URL('../../../web/dist/' + f, import.meta.url));
+    let id = '', unlock = '', again = false;
+    const calls = [];
+    const json = (r, status, v) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(v) });
+    await p.route(at + '/**', async (r) => {
+      const q = r.request(), path = new URL(q.url()).pathname, head = q.headers()['x-homelab-unlock'] || '';
+      if (path === '/') return r.fulfill({ contentType: 'text/html', body: '<!doctype html><html class="companion"><meta charset="utf-8"><link rel="stylesheet" href="style.css"><body><nav>Private</nav><script src="companion.js"></script></body></html>' });
+      if (path === '/api/me') return json(r, 200, { id: 'p1', name: 'iPad', canChange: true, lock: id || undefined });
+      if (path === '/api/events') return json(r, 404, {});
+      if (path === '/api/lock') {
+        const b = q.postDataJSON();
+        calls.push(b.do);
+        if (b.do === 'ask') return json(r, 200, { challenge: 'AAECAwQFBgcICQoLDA0ODw' });
+        if (b.do === 'close') { unlock = ''; return json(r, 200, {}); }
+        if (!b.signature || !b.authData || JSON.parse(Buffer.from(b.clientData, 'base64url')).challenge !== 'AAECAwQFBgcICQoLDA0ODw') return json(r, 403, { error: 'not signed' });
+        if (b.do === 'on') id = b.lock.credential;
+        if (b.do === 'off') { id = ''; return json(r, 200, {}); }
+        unlock = 'u' + calls.length;
+        again = false;
+        return json(r, 200, { unlock });
+      }
+      if (path.startsWith('/api/call/')) {
+        if (id && (!unlock || head !== unlock)) return json(r, 423, { error: 'locked', lock: 'locked' });
+        if (path.endsWith('/AppAction') && again) return json(r, 423, { error: 'locked', lock: 'again' });
+        return json(r, 200, { result: path.slice(10) });
+      }
+      try { return await r.fulfill({ contentType: path.endsWith('.css') ? 'text/css' : path.endsWith('.js') ? 'text/javascript' : 'image/svg+xml', body: dist(path.slice(1)) }); } catch { return r.fulfill({ status: 404 }); }
+    });
+    await p.addInitScript(() => { delete Navigator.prototype.serviceWorker; }); // its own requests would leave the stand-in
+    const cdp = await ctx.newCDPSession(p);
+    await cdp.send('WebAuthn.enable');
+    const { authenticatorId } = await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } });
+    const itIsYou = (v) => cdp.send('WebAuthn.setUserVerified', { authenticatorId, isUserVerified: v });
+    const covered = () => p.evaluate(() => getComputedStyle(document.querySelector('nav')).opacity === '0' && !!document.querySelector('#lockBox.locked[open]'));
+    const call = (m) => p.evaluate((n) => window.go.main.App[n]().then((v) => v, (e) => e.name), m).catch(() => 'gone'); // gone: the page closed on it
+    const ended = () => p.waitForSelector('#lockBox', { state: 'detached', timeout: 5000 });
+    await p.goto(at + '/');
+    await p.evaluate(() => localStorage.setItem('homelab.companion.token', 't'));
+    await p.reload();
+    if ((await p.evaluate(() => window.phoneLock.problem())) !== '') throw new Error('it says this browser has none');
+    await call('StatusBoard');
+    if (!(await p.evaluate(() => localStorage.getItem('homelab.companion.lastStatus')))) throw new Error('the last Status is not kept without a lock');
+    await p.evaluate(() => window.phoneLock.turnOn());
+    if (!id || !(await p.evaluate(() => window.phoneLock.on()))) throw new Error('it is not on');
+    if (await p.evaluate(() => localStorage.getItem('homelab.companion.lastStatus'))) throw new Error('a locked device keeps the last Status');
+    // Opened anew by someone else: covered, Escape does nothing, and nothing is answered. Then by its owner.
+    await itIsYou(false);
+    unlock = '';
+    await p.reload();
+    await p.waitForSelector('#lockBox .lockgo:not([disabled])', { timeout: 5000 });
+    await p.keyboard.press('Escape');
+    if (!(await covered())) throw new Error('the page shows while it is locked');
+    const small = await p.evaluate(() => [...document.querySelectorAll('#lockBox button')].map((b) => b.getBoundingClientRect().height)).then((hs) => hs.some((h) => h < 36));
+    if (small) throw new Error('a button too small to tap');
+    if (process.env.SMOKE_SHOTS) await p.screenshot({ path: `${process.env.SMOKE_SHOTS}/lock-${scheme}-locked.png` });
+    // Refused time after time, as with the passkey deleted: the way back in is said, and not before.
+    const note = () => p.textContent('#lockBox .locknote');
+    if (await note()) throw new Error('the first refusal already says more: ' + (await note()));
+    for (let i = 0; i < 2; i++) { await p.click('#lockBox .lockgo'); await p.waitForSelector('#lockBox .lockgo:not([disabled])', { timeout: 5000 }); }
+    if (!/remove this device in Settings › Devices/.test(await note())) throw new Error('locked for good, and no way back in: ' + (await note()));
+    if (process.env.SMOKE_SHOTS) await p.screenshot({ path: `${process.env.SMOKE_SHOTS}/lock-${scheme}-stuck.png` });
+    const waits = call('Settings');
+    await itIsYou(true);
+    await p.click('#lockBox .lockgo');
+    await ended();
+    if ((await waits) !== 'Settings') throw new Error('what waited was not sent again');
+    if (await p.evaluate(() => getComputedStyle(document.querySelector('nav')).opacity !== '1')) throw new Error('still covered');
+    // A change: refused by someone else and not made, made by its owner.
+    again = true;
+    await itIsYou(false);
+    const change = call('AppAction');
+    await p.waitForSelector('#lockBox.again .lockno', { timeout: 5000 });
+    await p.waitForSelector('#lockBox.again .lockgo:not([disabled])', { timeout: 5000 });
+    const row = await p.evaluate(() => [...document.querySelectorAll('#lockBox button')].map((b) => { const c = b.getBoundingClientRect(); const r = document.createRange(); r.selectNodeContents(b); const t = r.getBoundingClientRect(); if (Math.abs(t.left + t.right - c.left - c.right) > 2) throw new Error(b.textContent + ' is off its button\'s middle'); return [c.top, c.height, getComputedStyle(b).borderRadius].join(); }));
+    if (row[0] !== row[1]) throw new Error('its two buttons differ: ' + row.join(' | '));
+    if (process.env.SMOKE_SHOTS) await p.screenshot({ path: `${process.env.SMOKE_SHOTS}/lock-${scheme}-again.png` });
+    await p.click('#lockBox .lockno');
+    if ((await change) !== 'Away' || !again) throw new Error('cancelled, the change was made');
+    await itIsYou(true);
+    if ((await call('AppAction')) !== 'AppAction') throw new Error('the change was not made');
+    // Half a minute away keeps it open; a minute locks it, and tells the homelab.
+    const away = (ms) => p.evaluate((t) => { const now = Date.now(); Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => window.__seen || 'visible' }); window.__seen = 'hidden'; document.dispatchEvent(new Event('visibilitychange')); Date.now = () => now + t; window.__seen = 'visible'; document.dispatchEvent(new Event('visibilitychange')); }, ms);
+    await itIsYou(false);
+    await away(30000);
+    if (await p.locator('#lockBox').count()) throw new Error('locked after half a minute');
+    await away(61000);
+    await p.waitForSelector('#lockBox.locked[open]', { timeout: 5000 });
+    await p.waitForSelector('#lockBox .lockgo:not([disabled])', { timeout: 5000 });
+    if (!calls.includes('close') || !(await covered())) throw new Error('left for a minute, it is open: ' + calls);
+    await itIsYou(true);
+    await p.click('#lockBox .lockgo');
+    await ended();
+    await p.evaluate(() => window.phoneLock.turnOff());
+    if (id || (await p.evaluate(() => window.phoneLock.on() || localStorage.getItem('homelab.companion.lock')))) throw new Error('it is still on');
+    await p.close();
   } },
   { name: "The web page: a first alert that doesn't get through leaves the switch off and says why", screen: 'settings', phone: ['companion'], run: async (page) => {
     await withPush(page, { fails: "the first one didn't get through: web.push.apple.com refused it (403)" });
-    await page.waitForFunction(() => { const b = document.querySelector('#pushCard .switch'); return b && !b.disabled; }, null, { timeout: 5000 });
-    await page.click('#pushCard .switch');
-    await page.locator('#pushCard .boxsub .bad:has-text("403")').waitFor({ timeout: 5000 });
-    if (await page.locator('#pushCard .switch').isChecked()) throw new Error('on, though it did not get through');
+    await page.waitForFunction(() => { const b = document.querySelector('#ownCard .switch'); return b && !b.disabled; }, null, { timeout: 5000 });
+    await page.click('#ownCard .switch');
+    await page.locator('#ownCard .boxsub .bad:has-text("403")').waitFor({ timeout: 5000 });
+    if (await page.locator('#ownCard .switch').isChecked()) throw new Error('on, though it did not get through');
   } },
   ...[['none', 'Add to the Home Screen first'], ['denied', 'Turned off for this page']].map(([how, say]) => ({ name: `The web page on an iPad: alerts that can't be turned on say “${say}”`, screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
     await withPush(page, { [how]: true, ipad: true });
-    await page.locator(`#pushCard .boxsub:text-is("${say}")`).waitFor({ timeout: 5000 });
-    if ((await page.textContent('#pushCard .boxhead')) !== 'On this iPad') throw new Error('it is named ' + await page.textContent('#pushCard .boxhead'));
-    if (await page.locator('#pushCard .switch:not([disabled])').count()) throw new Error('its switch can be turned');
+    await page.locator(`#ownCard .boxsub:text-is("${say}")`).waitFor({ timeout: 5000 });
+    if ((await page.textContent('#ownCard .boxhead')) !== 'On this iPad') throw new Error('it is named ' + await page.textContent('#ownCard .boxhead'));
+    if (await page.locator('#ownCard .switch:not([disabled])').count()) throw new Error('its switch can be turned');
   } })),
   { name: "The Mac app's Settings › Alerts has no switch for this device", screen: 'settings', run: async (page) => {
     await settingsPage(page, 'Alerts');
     await page.waitForSelector('#alertHistoryCard:not(.offpage)', { timeout: 5000 });
-    if (await page.locator('#pushCard > *').count()) throw new Error('the web page’s switch shows in the app');
+    if (await page.locator('#ownCard > *').count()) throw new Error('the web page’s switch shows in the app');
   } },
   // A tap on one opens its page: in the window that's open (from the service worker), or the address a new one opens at.
   { name: 'The web page: an alert tapped opens its page', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {

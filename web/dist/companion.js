@@ -39,6 +39,7 @@
   const KEPT = ['StatusBoard', 'Host', 'Catalog', 'Appearance'];
   const keptAll = () => { try { return JSON.parse(localStorage.getItem(LAST) || 'null'); } catch (e) { return null; } };
   const keep = (method, result) => {
+    if (lockId) return; // a locked device keeps nothing to read
     const all = keptAll() || { answers: {} };
     all.answers[method] = result;
     if (method === 'StatusBoard') all.at = new Date().toISOString();
@@ -57,7 +58,7 @@
   }
   // What a call answers while the computer can't be reached.
   function whileAway(method, e) {
-    const all = keptAll();
+    const all = lockId ? null : keptAll();
     if (all?.at && method in all.answers) {
       if (method === 'StatusBoard') away(all.at);
       return all.answers[method];
@@ -70,13 +71,153 @@
   }
 
   const never = new Promise(() => {});
-  async function call(method, args) {
+  const headers = (more) => ({ ...more, Authorization: 'Bearer ' + token, ...(unlock && { 'X-Homelab-Unlock': unlock }) });
+
+  // This device's own lock (internal/companion/lock.go): with it on, the homelab answers nothing until the passkey this
+  // browser keeps signs for it (Face ID, Touch ID, a fingerprint or the device's code), and asks again before a change.
+  // The page is covered from its first moment, and again a minute after it was left.
+  const LOCK = 'homelab.companion.lock';
+  const AWAY = 60000;
+  let lockId = ''; // the passkey's id, '' with no lock
+  let unlock = ''; // what the last unlock gave this page, never kept
+  try { lockId = (!kiosk && token && localStorage.getItem(LOCK)) || ''; } catch (e) { /* asked for on the first refusal */ }
+  const root = document.documentElement.classList;
+  if (lockId) root.add('locked');
+  function lockIs(id) {
+    lockId = id;
+    try { if (id) { localStorage.setItem(LOCK, id); localStorage.removeItem(LAST); } else localStorage.removeItem(LOCK); } catch (e) { /* this visit only */ }
+    if (!id) { unlock = ''; root.remove('locked'); }
+  }
+  const text64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const bytes64 = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+  async function lockCall(what) {
+    let r;
+    try { r = await fetch('api/lock', { method: 'POST', headers: headers({ 'Content-Type': 'application/json' }), body: JSON.stringify(what) }); } catch (e) { throw new Error("The homelab can't be reached from here."); }
+    if (r.status === 401) { forget(); return never; }
+    const body = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(body.error || refused(r, ''));
+    return body;
+  }
+  async function signed(id) {
+    const { challenge } = await lockCall({ do: 'ask' });
+    const c = await navigator.credentials.get({ publicKey: { challenge: bytes64(challenge), allowCredentials: [{ type: 'public-key', id: bytes64(id) }], userVerification: 'required', timeout: 60000 } });
+    return { clientData: text64(c.response.clientDataJSON), authData: text64(c.response.authenticatorData), signature: text64(c.response.signature) };
+  }
+
+  // The box over the page: "locked" covers all of it, "again" is a small one before a change. The browser is asked at
+  // once; where it wants a tap first (Safari), or it was cancelled, the box has the button.
+  let asking = null;
+  function face(how, act) {
+    return new Promise((ok, no) => {
+      const box = document.createElement('dialog');
+      box.id = 'lockBox';
+      box.className = how;
+      box.setAttribute('aria-labelledby', 'lockHead');
+      box.innerHTML = '<div class="lockin"><img src="logo.svg" alt="" width="56" height="56"><h1 id="lockHead">' + (how === 'locked' ? 'Homelab is locked' : 'Is it you?') + '</h1>'
+        + '<p class="locknote" role="status"></p><div class="lockbtns">' + (how === 'locked' ? '' : '<button type="button" class="btn lockno">Cancel</button>')
+        + '<button type="button" class="primary small lockgo">' + (how === 'locked' ? 'Unlock' : 'Continue') + '</button></div></div>';
+      const go = box.querySelector('.lockgo');
+      const note = box.querySelector('.locknote');
+      const end = (then, v) => { document.removeEventListener('visibilitychange', seen); box.remove(); then(v); };
+      let trying = false;
+      let refusals = 0;
+      const attempt = async () => {
+        if (trying || document.visibilityState === 'hidden') return;
+        trying = true;
+        go.disabled = true;
+        note.textContent = '';
+        try {
+          end(ok, await act());
+        } catch (e) {
+          // Cancelled, or a tap is wanted first: the button says enough.
+          // Refused again and again, the passkey may be gone from this device (deleted in its Passwords): the way back in.
+          const refused = e && e.name === 'NotAllowedError';
+          if (refused) refusals++;
+          note.textContent = !refused ? String((e && e.message) || e) : how === 'locked' && refusals > 2 ? 'Can’t unlock? On the computer, remove this device in Settings › Devices. Then pair it again here.' : '';
+          go.disabled = false;
+          open();
+        }
+        trying = false;
+      };
+      const open = () => { if (!box.isConnected) document.body.append(box); if (!box.open) box.showModal(); };
+      const seen = () => { if (how === 'locked') attempt(); };
+      const cancelled = () => no(Object.assign(new Error('Not changed'), { name: 'Away' })); // said by the box itself
+      box.addEventListener('cancel', (e) => { e.preventDefault(); if (how !== 'locked') { document.removeEventListener('visibilitychange', seen); box.remove(); cancelled(); } });
+      go.onclick = attempt;
+      const away = box.querySelector('.lockno');
+      if (away) away.onclick = () => { document.removeEventListener('visibilitychange', seen); box.remove(); cancelled(); };
+      document.addEventListener('visibilitychange', seen);
+      if (how === 'locked') open();
+      attempt();
+    });
+  }
+  // Asks once for everything that waits: "locked", or "again" before a change.
+  function ask(how) {
+    return (asking ??= ready.then(async () => {
+      if (!lockId) await me();
+      if (!lockId) return; // turned off since
+      if (how === 'locked') root.add('locked');
+      const got = await face(how, async () => lockCall({ do: 'open', ...await signed(lockId) }));
+      unlock = got.unlock;
+      root.remove('locked');
+    }).finally(() => { asking = null; }));
+  }
+  const ready = new Promise((r) => { if (document.readyState && document.readyState !== 'loading') r(); else window.addEventListener('DOMContentLoaded', () => r()); });
+  function lockNow() {
+    if (!lockId || !unlock) return;
+    fetch('api/lock', { method: 'POST', keepalive: true, headers: headers({ 'Content-Type': 'application/json' }), body: '{"do":"close"}' }).catch(() => {});
+    unlock = '';
+    root.add('locked');
+    ask('locked').catch(() => {});
+  }
+  let left = 0;
+  let leaving;
+  document.addEventListener?.('visibilitychange', () => {
+    clearTimeout(leaving);
+    if (document.visibilityState === 'hidden') { left = Date.now(); leaving = setTimeout(lockNow, AWAY); return; }
+    if (left && Date.now() - left >= AWAY) lockNow();
+    left = 0;
+  });
+  // Settings › Devices turns it on and off (settings/Lock.tsx).
+  window.phoneLock = {
+    on: () => !!lockId,
+    // '' when this browser can hold one, else why not in a few words.
+    async problem() {
+      if (!window.isSecureContext) return 'Needs the https address';
+      if (!window.PublicKeyCredential || !(await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(() => false))) return 'Not in this browser';
+      return '';
+    },
+    async turnOn() {
+      let c;
+      try {
+        c = await navigator.credentials.create({ publicKey: {
+          rp: { name: 'Homelab' }, challenge: crypto.getRandomValues(new Uint8Array(32)),
+          user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'Homelab lock', displayName: 'Homelab lock' },
+          pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+          authenticatorSelection: { authenticatorAttachment: 'platform', residentKey: 'discouraged', userVerification: 'required' },
+        } });
+      } catch (e) { if (e && e.name === 'NotAllowedError') return; throw e; } // cancelled
+      const key = c.response.getPublicKey && c.response.getPublicKey();
+      if (!key) throw new Error("This browser's passkey can't lock the page.");
+      const lock = { credential: text64(c.rawId), key: text64(key), origin: location.origin };
+      // Tried before it's on, so a passkey that can't unlock never locks the device.
+      const got = await face('again', async () => lockCall({ do: 'on', lock, ...await signed(lock.credential) }));
+      lockIs(lock.credential);
+      unlock = got.unlock;
+    },
+    async turnOff() {
+      await face('again', async () => lockCall({ do: 'off', ...await signed(lockId) }));
+      lockIs('');
+    },
+  };
+
+  async function call(method, args, tries = 0) {
     if (!token) return never; // the pairing form is showing
     let r;
     try {
       r = await fetch('api/call/' + method, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        headers: headers({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(args),
         // A computer that can't be reached may not refuse at once: Status waits 20 seconds for it.
         signal: method === 'StatusBoard' && AbortSignal.timeout ? AbortSignal.timeout(20000) : undefined,
@@ -94,6 +235,11 @@
     try { body = JSON.parse(raw) || {}; } catch { /* not the homelab's own answer: refused says whose */ }
     (body.log || []).forEach((line) => emit('cli:log', line));
     if (r.status === 401) { forget(); return never; }
+    if (r.status === 423 && tries < 3) {
+      // Locked, or a change that waits for Face ID: asked for, then sent again.
+      try { await ask(body.lock); } catch (e) { if (body.lock === 'again') throw e; }
+      return call(method, args, tries + 1);
+    }
     if (!r.ok) {
       const err = new Error(body.error || refused(r, raw));
       // Not served to phones (or not by this computer's version): the page
@@ -192,6 +338,8 @@
   function forget() {
     token = '';
     try { localStorage.removeItem(KEY); localStorage.removeItem(LAST); } catch (e) { /* nothing kept */ }
+    lockIs('');
+    document.getElementById('lockBox')?.remove();
     // A member's private Finances kept for offline: sealed, but this phone's no more (finances/privacy.ts).
     try { indexedDB.deleteDatabase('homelab-private'); } catch (e) { /* none kept */ }
     // Nor its alerts: the homelab has dropped it, and the browser stops taking them.
@@ -250,9 +398,10 @@
   let told;
   window.phoneMe = new Promise((r) => { told = r; });
   async function me() {
-    const r = await fetch('api/me', { headers: { Authorization: 'Bearer ' + token } });
+    const r = await fetch('api/me', { headers: headers() });
     if (r.status === 401) return forget();
     const d = await r.json().catch(() => ({}));
+    if (r.ok && (d.lock || '') !== lockId) lockIs(d.lock || '');
     told(d);
     document.documentElement.classList.toggle('can-change', !!d.canChange);
     document.documentElement.classList.toggle('finances', !kiosk && (d.finances === 'view' || d.finances === 'edit'));
@@ -286,8 +435,9 @@
   async function follow() {
     for (;;) {
       try {
-        const r = await fetch('api/events', { headers: { Authorization: 'Bearer ' + token } });
+        const r = await fetch('api/events', { headers: headers() });
         if (r.status === 401) return forget();
+        if (r.status === 423) { await ask('locked').catch(() => {}); continue; }
         if (r.status === 404) return; // a computer from before the stream
         if (r.ok && r.body) {
           const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -334,6 +484,7 @@
 
   window.addEventListener('DOMContentLoaded', () => {
     if (!token) return pairForm(kiosk ? 'Pair this screen as you would a phone; it then shows Status only.' : '');
+    if (lockId) ask('locked').catch(() => {});
     me().catch(() => told({})); // away: not known, so Finances answer as the computer does
     follow();
     if (kiosk) {

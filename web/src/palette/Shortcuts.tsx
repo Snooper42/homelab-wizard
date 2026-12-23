@@ -1,6 +1,6 @@
 import { render } from '../parts/guard';
 import { Sheet } from '../parts/Sheet';
-import { isMac, mod, onPhone } from '../core';
+import { asApp, hasScreen, isMac, mod, onPhone } from '../core';
 
 /** One line: its keys (pressed together, or each alone where there are more), and what it does. */
 type Line = [keys: string[], what: string];
@@ -51,10 +51,11 @@ function everywhere(): Line[] {
   return lines;
 }
 
-const screens = (): Line[] => [
-  [[mod + '1'], 'Choose apps'], [[mod + '2'], 'Home'], [[mod + '3'], 'Backups'], [[mod + '4'], 'Setup'],
-  [[mod + ','], 'Settings'], [[mod + '6'], 'Finances'], [[mod + '7'], 'Library'],
-];
+/** The screens and their numbers; on the web page, those it has. */
+const screens = (): Line[] => ([
+  [[mod + '1'], 'Choose apps', 'choose'], [[mod + '2'], 'Home', 'status'], [[mod + '3'], 'Backups', 'backups'], [[mod + '4'], 'Setup', 'setup'],
+  [[mod + ','], 'Settings', 'settings'], [[mod + '6'], 'Finances', 'finances'], [[mod + '7'], 'Library', 'tidy'],
+] as [string[], string, string][]).filter(([, , id]) => !onPhone() || hasScreen(id)).map(([keys, what]) => [keys, what]);
 
 function Table({ lines }: { lines: Line[] }) {
   return (
@@ -89,10 +90,10 @@ function Shortcuts({ screen }: { screen: string }) {
 let el: HTMLElement | null = null;
 const sheet = () => el?.querySelector<HTMLElement>('#keysSheet') || null;
 
-/** Opens the sheet for the screen shown; false where it does not open (the phone, a wall screen, a sheet or the palette open). */
+/** Opens the sheet for the screen shown; false where it does not open (a phone's width, a wall screen, a sheet or the palette open). */
 export function openShortcuts(): boolean {
   const html = document.documentElement.classList;
-  if (onPhone() || html.contains('kiosk') || html.contains('sheet-open') || html.contains('palette-open')) return false;
+  if (!asApp() || html.contains('kiosk') || html.contains('sheet-open') || html.contains('palette-open')) return false;
   el ||= document.getElementById('keys');
   if (!el) return false;
   const screen = document.querySelector('.screen.active')?.id || '';
