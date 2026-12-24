@@ -4,9 +4,10 @@ import { libraryOverviewSmokes } from './library-overview.mjs';
 import { libraryInboxSmokes } from './library-inbox.mjs';
 import { libraryBestSmokes } from './library-best.mjs';
 import { libraryExplicitSmokes } from './library-explicit.mjs';
+import { libraryFixSmokes } from './library-fix.mjs';
 import { libraryCleanupSmokes } from './library-cleanup.mjs';
 import { libraryTabsSmokes } from './library-tabs.mjs';
 import { libraryJobsSmokes } from './library-jobs.mjs';
 import { libraryPlacesSmokes } from './library-places.mjs';
 
-export const librarySmokes = [...libraryOverviewSmokes, ...libraryInboxSmokes, ...libraryTabsSmokes, ...libraryBestSmokes, ...libraryExplicitSmokes, ...libraryCleanupSmokes, ...libraryJobsSmokes, ...libraryPlacesSmokes];
+export const librarySmokes = [...libraryOverviewSmokes, ...libraryInboxSmokes, ...libraryTabsSmokes, ...libraryBestSmokes, ...libraryFixSmokes, ...libraryExplicitSmokes, ...libraryCleanupSmokes, ...libraryJobsSmokes, ...libraryPlacesSmokes];

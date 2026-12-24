@@ -46,13 +46,13 @@ export const missingList = (rows: Cleanup['missing']): TidyConfirm => ({
 export function cleanupRows(l: library.TidyLibrary, d: library.TidyUp, act: TidyActions): Todo[] {
   const run = last(l, 'cleanup'), c = run?.result as unknown as Cleanup | undefined;
   const check = () => act.run('music', 'cleanup');
-  if (!c?.counts) return [{ kind: 'music', title: 'Music cleanup', sub: '', hint: 'Finds copies, artists under two names, untidy album names, missing songs and leftovers. Changes nothing.', go: { label: 'Check', run: check, quiet: true } }];
+  if (!c?.counts) return [{ kind: 'music', fixAll: true, title: 'Music cleanup', sub: '', hint: 'Finds copies, artists under two names, untidy album names, missing songs and leftovers. Changes nothing.', go: { label: 'Check', run: check, quiet: true } }];
   const out: Todo[] = [];
-  const row = (title: string, label: string, ask: TidyConfirm, hint?: string) => out.push({ kind: 'music', title, sub: '', hint, go: { label, run: () => act.ask(ask), quiet: true } });
-  if (c.twice?.length) row(`${count(c.twice.length, 'copy', 'copies')} of the same music`, 'Remove…', twiceAsk(c.twice, act, d.trash), 'Live, remix and deluxe versions are left alone');
+  const row = (title: string, label: string, ask: TidyConfirm, hint?: string, fixAll?: boolean) => out.push({ kind: 'music', fixAll, title, sub: '', hint, go: { label, run: () => act.ask(ask), quiet: true } });
+  if (c.twice?.length) row(`${count(c.twice.length, 'copy', 'copies')} of the same music`, 'Remove…', twiceAsk(c.twice, act, d.trash), 'Live, remix and deluxe versions are left alone', true);
   if (c.artists.length) row(`${count(c.artists.length, 'artist')} under several names`, 'Rename…', artistsAsk(c.artists, act));
-  if (c.albums?.length) row(`${count(c.albums.length, 'album name')} to tidy`, 'Rename…', albumsAsk(c.albums, act), 'Notes about the copy, like explicit or FLAC 24-96');
-  if (c.loose.length) row(`${count(c.loose.length, 'thing')} out of place`, 'Tidy…', looseAsk(c.loose, act, d.trash), 'Songs away from their album, empty folders, and what a rip left');
+  if (c.albums?.length) row(`${count(c.albums.length, 'album name')} to tidy`, 'Rename…', albumsAsk(c.albums, act), 'Notes about the copy, like explicit or FLAC 24-96', true);
+  if (c.loose.length) row(`${count(c.loose.length, 'thing')} out of place`, 'Tidy…', looseAsk(c.loose, act, d.trash), 'Songs away from their album, empty folders, and what a rip left', true);
   if (c.missing.length) row(`${count(c.missing.length, 'album')} missing songs`, 'Show', missingList(c.missing));
   if (c.twice === null) {
     const ff = d.checks.find((x) => x.id === 'ffmpeg' && !x.ok && x.install);

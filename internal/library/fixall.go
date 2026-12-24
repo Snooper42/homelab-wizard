@@ -48,6 +48,8 @@ type FixAll struct {
 	Unlooked bool `json:"unlooked,omitempty"`
 	// Last is the last Fix all; none before the first.
 	Last *FixRun `json:"last,omitempty"`
+	// Now is the part being set right (or put back) by any window or device; "" when none is.
+	Now string `json:"now,omitempty"`
 }
 
 // FixFound is how many of one part.
@@ -88,6 +90,23 @@ type FixState struct {
 	// else is new, and set right by itself.
 	Known  map[string][]string `json:"known,omitempty"`
 	Looked time.Time           `json:"looked,omitzero"`
+	// Now is the Fix all under way, for every other window and device to follow.
+	Now *FixNow `json:"now,omitempty"`
+}
+
+// FixNow is the process at it, since when, and the part it's on.
+type FixNow struct {
+	PID   int       `json:"pid"`
+	Start time.Time `json:"start"`
+	ID    string    `json:"id"`
+}
+
+// Running is the part a Fix all is on now; "" when none runs (one that ended without saying so isn't running).
+func (s FixState) Running() string {
+	if s.Now == nil || !media.Runs(s.Now.PID, s.Now.Start) {
+		return ""
+	}
+	return s.Now.ID
 }
 
 func fixPath(root string) string { return filepath.Join(root, "data", "media-fix.json") }
@@ -221,7 +240,9 @@ func ReadFix(root string, libs []TidyLibrary) *FixAll {
 			}
 		}
 	}
-	if st := LoadFix(root); st.Last != nil {
+	st := LoadFix(root)
+	out.Now = st.Running()
+	if st.Last != nil {
 		run := *st.Last
 		run.Parts = slices.Clone(run.Parts)
 		for i := range run.Parts {

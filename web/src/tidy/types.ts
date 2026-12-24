@@ -1,4 +1,5 @@
 // What the Library screen's parts share: the tabs, a job as its events said, what a click asks for, and the question sheet's shape.
+import type { FixProps } from './FixSheet';
 import { type Tone } from '../parts/Row';
 
 export type TidyTab = 'overview' | 'music' | 'movies' | 'tv' | 'books' | 'audiobooks' | 'comics' | 'games' | 'podcasts';
@@ -22,6 +23,8 @@ export interface TidyJob {
   result?: Record<string, any>;
   /** Set once it ended: ok, or why not. */
   ended?: { ok: boolean; why?: string };
+  /** Fix all's parts (kind "fix"): where each has got to, by its id. */
+  parts?: Record<string, { state: 'looking' | 'waiting' | 'running' | 'done' | 'failed'; done: number; of?: number; why?: string }>;
   /** Stop was pressed: it stops at its next safe point, which can take a while. */
   stopping?: boolean;
   /** It was Pause, not Stop: the card stays, with Resume. */
@@ -52,6 +55,8 @@ export interface TidyActions {
   ask: (c: TidyConfirm) => void;
   /** Best versions, on this Mac with Decypharr running: how it stands, and its sheet (BestSheet). */
   best?: { data: wiring.BestData; open: () => void };
+  /** Fix all, where the computer has it: its card (FixSheet's FixCard), and this window's own while it runs (every other job waits). */
+  fix?: { card: FixProps; job: TidyJob | null };
   /** Shows a folder or report in the file manager; none on the mirror (the host's own window). */
   reveal?: (path: string) => void;
   /** The text on the clipboard (Tidy up now's Technical log). */

@@ -1,0 +1,23 @@
+// Fix all (homelab media fix), for Library's smokes and the layout check.
+import { cleanupTidy, found as cleanup } from './library-cleanup.mjs';
+import { tidyAt } from './library.mjs';
+
+const parts = [['films-twice', 'movies', 3], ['films-names', 'movies', 12], ['episodes-names', 'tv', 41], ['music-twice', 'music', 6], ['albums', 'music', 26], ['books', 'books', 18]];
+const fixFound = { found: parts.map(([id, kind, n]) => ({ id, kind, n })), count: 106, needs: [] };
+const fixUnlooked = { found: [], count: 0, needs: [], unlooked: true };
+const fixTidyNow = { found: [], count: 0, needs: [] };
+const fixDone = { found: [], count: 0, needs: [{ id: 'artists', kind: 'music', n: 2 }, { id: 'books-held', kind: 'books', n: 1 }],
+  last: { at: tidyAt(0.05), parts: parts.map(([id, kind, n]) => (id === 'episodes-names'
+    ? { id, kind, done: n - 2, failed: 2, undo: true } : id === 'books' ? { id, kind, done: 0, why: 'Calibre is open: close it first' } : { id, kind, done: n, undo: true })) } };
+const fixTidy = (fix) => ({ ...cleanupTidy(cleanup), fix });
+/** Library with Fix all as it stands, and what pressing it says on the way. */
+const fixMock = (fix, after = fixDone) => ({ tidy: fixTidy(fix), tidyAfter: { 'fix all': { tidy: fixTidy(after) }, 'fix look': { tidy: fixTidy(fixFound) } }, tidyEvents: {
+  'fix look': [{ type: 'fix', id: 'films-names', kind: 'movies', state: 'looking' }],
+  'fix all': [
+    { type: 'fix', id: 'films-twice', kind: 'movies', state: 'running' }, { type: 'fix', id: 'films-twice', kind: 'movies', state: 'done', done: 3 },
+    { type: 'fix', id: 'films-names', kind: 'movies', state: 'running' }, { type: 'fix', id: 'films-names', kind: 'movies', state: 'done', done: 12 },
+    { type: 'fix', id: 'episodes-names', kind: 'tv', state: 'running', done: 19, of: 41 }] } });
+const openFix = async (page) => { await page.click('#tidyFix button', { timeout: 5000 }); await page.waitForSelector('#fixSheet:not([hidden]) .fixrow', { timeout: 5000 }); };
+const startFix = async (page) => { await openFix(page); await page.click('#fixAll', { timeout: 5000 }); await page.waitForSelector('#fixSheet :text("19 of 41")', { timeout: 5000 }); };
+
+export { fixDone, fixFound, fixMock, fixTidy, fixTidyNow, fixUnlooked, openFix, startFix };

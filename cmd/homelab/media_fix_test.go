@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/library"
@@ -142,6 +143,26 @@ func TestFixAllGoesOnPastAPartThatCant(t *testing.T) {
 	f := fixRead(root)
 	if len(f.Last.Parts) != 3 || f.Last.Parts[1].Why != "Radarr isn't running" || f.Last.Parts[1].Undo || f.Last.Parts[2].Done != 2 || f.Count != 1 {
 		t.Errorf("%+v %+v", f, f.Last)
+	}
+}
+
+func TestOneFixAllAtATime(t *testing.T) {
+	root, calls, _ := fixHomelab(t, nil)
+	st := library.FixState{Now: &library.FixNow{PID: os.Getppid(), Start: time.Now(), ID: "albums"}}
+	if err := st.Save(root); err != nil {
+		t.Fatal(err)
+	}
+	if out, code := homelabCmd(t, root, "", "media", "fix", "--apply"); code == 0 || !strings.Contains(out, "tidied already") || len(ran(t, calls)) != 0 {
+		t.Errorf("a second one: %d\n%s", code, out)
+	}
+	if fixRead(root).Now != "albums" {
+		t.Error("the one that was refused cleared the other's place")
+	}
+	// Its process is gone: the next one runs, and leaves nothing behind.
+	st.Now.PID = 1 << 30
+	_ = st.Save(root)
+	if out, code := homelabCmd(t, root, "", "media", "fix", "--apply"); code != 0 || fixRead(root).Now != "" {
+		t.Errorf("after a crash: %d %q\n%s", code, fixRead(root).Now, out)
 	}
 }
 

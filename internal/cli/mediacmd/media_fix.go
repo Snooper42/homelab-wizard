@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"slices"
 	"strings"
 	"time"
@@ -43,6 +44,10 @@ func (h *Cmd) mediaFix(ctx context.Context, args []string) error {
 	f := parseMediaFlags(args)
 	home := HomeDir()
 	x := &fixer{h: h, out: h.UI.Out, events: f.events, libs: library.Folders(h.Root, h.EnvMap(), home)}
+	if st := library.LoadFix(h.Root); st.Running() != "" {
+		return errors.New("Library is being tidied already")
+	}
+	defer x.now("")
 	switch {
 	case len(f.rest) > 0 && f.rest[0] == "undo":
 		return x.undo(ctx, f.rest[1:])
@@ -83,6 +88,19 @@ func (x *fixer) result(ok bool, more map[string]any) {
 	fmt.Fprintln(x.out, string(line))
 }
 
+// now keeps the part it's on, for other windows and devices; "" when it's over.
+func (x *fixer) now(id string) {
+	st := library.LoadFix(x.h.Root)
+	if id == "" && (st.Now == nil || st.Now.PID != os.Getpid()) {
+		return
+	}
+	st.Now = nil
+	if id != "" {
+		st.Now = &library.FixNow{PID: os.Getpid(), Start: time.Now().UTC(), ID: id}
+	}
+	_ = st.Save(x.h.Root) // only what others see of it
+}
+
 // last is a library's newest runs, read again: each engine adds its own.
 func (x *fixer) last(kind string) map[string]media.Run { return media.LoadRecord(x.h.Root).Last[kind] }
 
@@ -115,6 +133,7 @@ func (x *fixer) engine(ctx context.Context, p library.FixPart, state, kind strin
 	}}
 	x.h.UI = &quiet
 	defer func() { x.h.UI = said }()
+	x.now(p.ID)
 	x.say(fixEvent{ID: p.ID, Kind: p.Kind, State: state})
 	began := time.Now()
 	for {
@@ -281,14 +300,14 @@ func (x *fixer) folder(kind string) string {
 
 // undo puts back what the last Fix all did, newest part first; with a part, only that one.
 func (x *fixer) undo(ctx context.Context, only []string) error {
-	st := library.LoadFix(x.h.Root)
-	if st.Last == nil {
+	last := library.LoadFix(x.h.Root).Last
+	if last == nil {
 		return errors.New("there is nothing to undo")
 	}
 	x.arrs(ctx)
 	back, why := 0, ""
-	for i := len(st.Last.Parts) - 1; i >= 0; i-- {
-		d := st.Last.Parts[i]
+	for i := len(last.Parts) - 1; i >= 0; i-- {
+		d := last.Parts[i]
 		if len(only) > 0 && !slices.Contains(only, d.ID) || !d.CanUndo(x.libs, media.LoadRecord(x.h.Root)) {
 			continue
 		}
@@ -305,8 +324,10 @@ func (x *fixer) undo(ctx context.Context, only []string) error {
 			x.say(fixEvent{ID: d.ID, Kind: d.Kind, State: "failed", Why: why})
 			continue
 		}
-		st.Last.Parts[i].Undone = true
+		last.Parts[i].Undone = true
 		back++
+		st := library.LoadFix(x.h.Root)
+		st.Last = last
 		if err := st.Save(x.h.Root); err != nil {
 			return err
 		}

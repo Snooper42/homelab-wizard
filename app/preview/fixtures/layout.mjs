@@ -9,6 +9,7 @@ import { finAdd, finTab } from './steps-finances.mjs';
 import { tidyTab } from './steps-library.mjs';
 import { best, bestMock, bestNoKey, bestQuiet } from './library-best.mjs';
 import { clean, explicitTidy } from './library-explicit.mjs';
+import { fixDone, fixFound, fixMock, fixUnlooked, openFix, startFix } from './library-fix.mjs';
 import { cleanupTidy, found as cleanupFound } from './library-cleanup.mjs';
 import { mirrorMock, noHomelab } from './mirror.mjs';
 import { needsWatchdog, numbersWatchdog, proxied } from '../smokes/home-numbers.mjs';
@@ -354,6 +355,10 @@ const layoutScreens = [
   ['Finances › Reports, any days', 'finances', async (page) => { await finTab(page, 'Reports'); await page.click('.fx-reportsum [role=radio]:text-is("Dates")', { timeout: 5000 }); await page.waitForSelector('.fx-reportdates', { timeout: 5000 }); }],
   ['Finances › Reports, naming one to save', 'finances', async (page) => { await finTab(page, 'Reports'); await page.click('.fx-reportsum [role=radio]:text-is("This year")', { timeout: 5000 }); await page.click('.fx-savedreports button:text-is("Save report")', { timeout: 5000 }); await page.waitForSelector('.fx-savereport input', { timeout: 5000 }); }],
   ['Finances › Budgets, covering one gone over', 'finances', async (page) => { await finTab(page, 'Budgets'); await page.click('.fx-cover button', { timeout: 5000 }); await page.waitForSelector('.fx-cover .menu', { timeout: 5000 }); }],
+  // Fix all: its card on the front page, and its sheet as found, part-way, and done (with what needs a person first).
+  ...[['not looked yet', fixUnlooked], ['found', fixFound], ['done', fixDone]].map(([w, f]) => [`Library, Fix all’s card, ${w}`, 'tidy', async (page) => { await page.waitForSelector('#tidyFix', { timeout: 5000 }); }, { mock: fixMock(f) }]),
+  ...[['found', fixFound], ['done', fixDone]].map(([w, f]) => [`Library, Fix all’s sheet, ${w}`, 'tidy', openFix, { mock: fixMock(f) }]),
+  ['Library, Fix all’s sheet, running', 'tidy', startFix, { mock: { ...fixMock(fixFound), tidyHold: true } }],
   ['Library, folded', 'tidy', async (page) => { await page.waitForSelector('#tidyNeeds .tidyfoldhead[aria-expanded="false"]', { timeout: 5000 }); }, { mock: { folded: true } }],
   ['Library › Movies, folded', 'tidy', async (page) => { await tidyTab(page, 'Movies'); await page.waitForSelector('#tidy .tidygenre', { timeout: 5000 }); }, { mock: { folded: true } }],
   ['Library › Movies, one genre', 'tidy', async (page) => { await tidyTab(page, 'Movies'); await page.selectOption('#tidy .tidygenre', 'genre:Drama', { timeout: 5000 }); await page.waitForTimeout(200); }],
@@ -590,6 +595,8 @@ const webLayoutScreens = [
   ...['General', 'This Mac', 'Storage', 'Devices', 'Alerts'].map((name) => [`Settings › ${name}`, 'settings', async (page) => { await webSettingsPage(page, name); }]),
   ...['Overview', 'Music', 'Inbox'].map((t) => [`Library › ${t}`, 'tidy', async (page) => { if (t !== 'Overview') await tidyTab(page, t); await page.waitForSelector('#tidy.active :is(.card, .setgroup)', { timeout: 5000 }); await page.waitForTimeout(300); }]),
   ['Library › Needs a look, downloads Radarr or Sonarr read otherwise', 'tidy', async (page) => { await page.waitForSelector('#tidy .tidyneedslook li:has-text("Sonarr says")', { timeout: 5000 }); }, { mock: { tidy: arrNeeds } }],
+  ['Library, Fix all’s card', 'tidy', async (page) => { await page.waitForSelector('#tidyFix', { timeout: 5000 }); }, { mock: fixMock(fixFound) }],
+  ...[['found', fixFound, openFix], ['done', fixDone, openFix], ['running', fixFound, startFix]].map(([w, f, go]) => [`Library, Fix all’s sheet, ${w}`, 'tidy', go, { mock: { ...fixMock(f), tidyHold: w === 'running' } }]),
   // F12: Goals joined Plan, Investments Net worth; four in each row of the phone's tabs.
   // An iPad or a laptop draws Finances as the desktop app does (its menu in the sidebar); a phone keeps the tabs.
   ...['Dashboard', 'Transactions'].map((t) => [`Finances › ${t}`, 'finances', async (page) => { await finTab(page, t, { timeout: 5000 }); await page.waitForTimeout(300); }, { phone: ['companion', 'finances', 'can-change'] }]),

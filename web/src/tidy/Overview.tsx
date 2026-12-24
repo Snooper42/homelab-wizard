@@ -6,6 +6,7 @@ import { useState } from 'preact/hooks';
 import type { TidyActions, TidyJob, TidyTab } from './types';
 import { about, hiddenOf, lib, names, shown, standing } from './words';
 import { LibIcon } from './shared';
+import { FixCard } from './FixSheet';
 import { needsFor } from './todos';
 import { DoneWidget } from './widgets';
 import { FindBox, Found } from './Find';
@@ -19,13 +20,16 @@ import { diskBytes } from '../format';
 import { Card, CardHead } from '../parts/Card';
 import { segments, StorageLegend, StorageParts } from '../parts/storage';
 
-export function Overview({ d, job, act, review, pick, placing, folders, phone }: { phone?: boolean; d: library.TidyUp; job: TidyJob | null; act: TidyActions; review: library.TidyBook[] | null; pick: (t: TidyTab) => void; placing?: boolean; folders?: boolean }) {
+export function Overview({ d, job: at, act, review, pick, placing, folders, phone }: { phone?: boolean; d: library.TidyUp; job: TidyJob | null; act: TidyActions; review: library.TidyBook[] | null; pick: (t: TidyTab) => void; placing?: boolean; folders?: boolean }) {
+  // While Fix all runs, everything else here waits for it.
+  const job = act.fix?.job || at;
   // The first time (no library anywhere, and no drive Tidy Up waits for), or when asked: where the libraries live, first.
   const first = d.libraries.every((l) => !l.found) && !d.checks.some((c) => c.id === 'drive' && !c.ok);
   if (first || placing) return <div class="fx-board"><PlacesWidget d={d} job={job} act={act} first={first && !placing} /></div>;
   return (
     <>
       {folders && <div class="fx-board"><InboxWidget d={d} job={job} act={act} /></div>}
+    {act.fix && <FixCard {...act.fix.card} />}
     <ArrangedBoard page="library" rows="tidyfront" phone={phone}>
       <Place id="libraries" title="Your libraries"><Libraries d={d} act={act} pick={pick} /></Place>
       <Place id="carryon" title="Carry on"><CarryOn act={act} /></Place>

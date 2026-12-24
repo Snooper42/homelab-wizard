@@ -152,6 +152,9 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 
 | ID | Title | Severity | Status |
 |---|---|---|---|
+| ISSUE-0305 | Fix all in Library, not yet run on the real libraries | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0306 | A better film that never arrived is tried again from another copy, not yet seen on the real homelab | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0307 | Book names from the real title, not yet run on the real Calibre library | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0300 | Best versions: requests, the library's links and dropped links, not yet run on the real homelab | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0304 | Album names lose notes about the copy, not yet run on the real library | Low | MERGED |
 | ISSUE-0303 | Links TorBox dropped, found every day and renewed first, not yet seen on the real library | Medium | READY FOR MAC VERIFICATION |
@@ -248,6 +251,35 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0203 | A bank read through Plaid not yet seen on the real Mac with real Plaid keys | Medium | READY FOR MAC VERIFICATION |
 
 ---
+
+## ISSUE-0305: Fix all in Library, not yet run on the real libraries
+
+One press sets right film, episode and album names, extra copies, songs out of place and book details. Radarr and Sonarr keep what they know of a file (its quality) when it is renamed. Proved on made-up libraries: every file came back where it started after Undo.
+
+**On the Mac:**
+
+1. Library › **Check**, on the card at the top. It changes nothing and says how many things there are.
+2. **Fix all…** lists them by kind. Press **Fix all**. The bar moves, and **Hide** leaves it running.
+3. In Radarr, a film that was renamed still shows the same quality, and it plays in Infuse.
+4. **Show… › Undo** on *Film names*: the old names are back. Then the same on a phone allowed to make changes.
+
+Receipt: `ISSUE-0305: ___ found, ___ fixed, quality kept yes/no, plays yes/no, Undo on the Mac yes/no, on the phone yes/no`
+
+## ISSUE-0306: A better film that never arrived is tried again from another copy, not yet seen on the real homelab
+
+Best versions waited for good on a copy that was sent and never arrived. Now it notices after 2 hours and sends another; after three misses it tries again a week later. Proved with fakes.
+
+**On the Mac:** Library › Movies › *Best versions* › **Show…**, a day after updating. A film stuck below the best quality is under *On the way*, or *Done* with its new quality.
+
+Receipt: `ISSUE-0306: a stuck film moved on yes/no, its quality now ___`
+
+## ISSUE-0307: Book names from the real title, not yet run on the real Calibre library
+
+A book's title could be cut to its series' name, and the list of books to tidy failed to open. Proved with made-up books.
+
+**On the Mac:** Library › Books › **Look…**. The list opens, and no title in it loses its own name. Untick any that look wrong before pressing **Apply**.
+
+Receipt: `ISSUE-0307: list opened yes/no, ___ titles looked wrong`
 
 ## ISSUE-0304: Album names lose notes about the copy, not yet run on the real library
 

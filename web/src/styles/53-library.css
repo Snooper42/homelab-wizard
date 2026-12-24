@@ -1,0 +1,40 @@
+/* Fix all: its card at the top of Library, and its sheet, in Connect apps' shape. */
+#tidy #tidyFix { display:flex; align-items:center; gap:14px; padding:14px 20px; margin:0 0 16px; }
+#tidy .fixmark { width:34px; height:34px; border-radius:9px; display:grid; place-items:center; flex:none; font-size:17px; background:color-mix(in srgb, var(--accent) 14%, transparent); color:var(--accent); }
+#tidy .fixmark.ok { background:color-mix(in srgb, var(--ok) 16%, transparent); color:var(--ok); }
+#tidy .fixwords { display:flex; flex-direction:column; flex:1 1 auto; min-width:0; font-size:13px; }
+#tidy .fixwords strong { font-size:15px; }
+#tidy #tidyFix > button { flex:none; }
+#fixSheet:not([hidden]) { display:flex; flex-direction:column; overflow:hidden; padding:0; }
+#fixSheet .fixhead { display:flex; align-items:baseline; gap:12px; padding:16px 20px 10px; border-bottom:1px solid var(--line); }
+#fixSheet .fixhead h2 { margin:0; font-size:17px; }
+#fixSheet #fixSummary { margin-left:auto; font-size:13px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+#fixSheet .fixbar { margin:0; padding:14px 20px 4px; }
+#fixSheet .fixbody { flex:1 1 auto; min-height:0; overflow:auto; overscroll-behavior:contain; padding:10px 20px 14px; }
+#fixSheet .fixbody > p { margin:6px 0; font-size:13px; }
+#fixSheet h3 { font-size:12px; font-weight:600; color:var(--muted); margin:12px 0 6px; }
+#fixSheet section:first-child h3 { margin-top:2px; }
+#fixSheet .fixlist { list-style:none; margin:0; padding:0; border:1px solid var(--line); border-radius:10px; }
+#fixSheet .fixrow { display:flex; align-items:center; gap:10px; padding:8px 10px; min-width:0; min-height:40px; box-sizing:border-box; }
+#fixSheet .fixrow + .fixrow { border-top:1px solid var(--line); }
+#fixSheet .fixrow.faded > * { opacity:.6; }
+#fixSheet .fixrow .tidyicon { width:22px; height:22px; border-radius:6px; margin:0; flex:none; }
+#fixSheet .fixrow .tidyicon svg { width:13px; height:13px; }
+#fixSheet .fixname { display:flex; flex-direction:column; flex:1 1 auto; min-width:0; font-size:13px; }
+#fixSheet .fixname > span { font-size:12px; }
+#fixSheet .fixend { display:inline-flex; align-items:center; gap:8px; flex:none; font-size:12px; font-variant-numeric:tabular-nums; }
+#fixSheet .fixtick { color:var(--ok); font-weight:700; }
+#fixSheet .fixfoot { display:flex; align-items:center; gap:8px; padding:12px 20px; border-top:1px solid var(--line); }
+#fixSheet .fixfoot .grow { flex:1; }
+#fixSheet .fixnote { font-size:12px; }
+#fixSheet .fixnote:empty { display:none; }
+#fixSheet .spinner { width:12px; height:12px; flex:none; border-radius:50%; border:2px solid var(--line-strong); border-top-color:var(--accent); animation:tidyspin .8s linear infinite; }
+@media (prefers-reduced-motion: reduce) { #fixSheet .spinner { animation:none; } }
+/* A phone: the note has a line of its own, and the buttons fill theirs. */
+@media (max-width: 700px) {
+  #tidy #tidyFix { padding:12px 14px; gap:12px; }
+  #fixSheet .fixfoot { flex-wrap:wrap; }
+  #fixSheet .fixnote { flex:1 0 100%; text-align:center; }
+  #fixSheet .fixfoot .grow { display:none; }
+  #fixSheet .fixfoot button { flex:1; min-height:44px; justify-content:center; text-align:center; }
+}

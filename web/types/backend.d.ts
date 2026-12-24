@@ -1407,6 +1407,35 @@ declare namespace install {
 }
 
 declare namespace library {
+  interface FixAll {
+    found: library.FixFound[];
+    count: number;
+    needs: library.FixFound[];
+    unlooked?: boolean;
+    last?: library.FixRun | null;
+    now?: string;
+  }
+  interface FixDone {
+    id: string;
+    kind: string;
+    done: number;
+    failed?: number;
+    why?: string;
+    undo?: boolean;
+    undone?: boolean;
+    run?: string;
+    stamp?: number;
+  }
+  interface FixFound {
+    id: string;
+    kind: string;
+    n: number;
+  }
+  interface FixRun {
+    at: string;
+    stopped?: boolean;
+    parts: library.FixDone[];
+  }
   interface Reader {
     name: string;
     ready: boolean;
@@ -1686,6 +1715,7 @@ declare namespace library {
     drive?: library.TidyDrive | null;
     podcasts?: media.Run | null;
     games?: library.TidyGames | null;
+    fix?: library.FixAll | null;
     podcastsFolder?: library.TidyPodcasts | null;
   }
   interface TidyVideoOn {

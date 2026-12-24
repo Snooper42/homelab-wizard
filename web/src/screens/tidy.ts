@@ -2,10 +2,12 @@
 // the running job's events (media:event) for the job panel.
 import { openFold } from '../tidy/Fold';
 import { needsYou } from '../tidy/needsYou';
-import { hiddenOf, jobTitle, tabNow } from '../tidy/words';
+import { hiddenOf, jobTitle, last, lib, tabNow } from '../tidy/words';
 import { mountTidy, mountTidyMenu, mountTidySheet } from '../tidy/Tidy';
 import { mountBestSheet } from '../tidy/BestSheet';
-import type { TidyConfirm, TidyJob, TidyTab } from '../tidy/types';
+import { mountFixSheet, share, type FixProps } from '../tidy/FixSheet';
+import { artistsAsk } from '../tidy/cleanup';
+import type { TidyActions, TidyConfirm, TidyJob, TidyTab } from '../tidy/types';
 import { store } from '../store';
 import { navigate } from '../app';
 import { keepsTabs, tabChanged } from '../tabs';
@@ -62,11 +64,56 @@ function drawBest() {
     settings: () => { $('bestSheet').hidden = true; showSettings(['TORBOX_API_KEY']); },
     close: () => { const s = $('bestSheet'); if (!s.hidden) s.hidden = true; } });
 }
+// Fix all (homelab media fix): this window's own while it runs, apart from the job card: its card and sheet say how it goes.
+let fixJob: TidyJob | null = null, fixError = '';
+const fixing = () => !!fixJob || !!tidyData.value?.fix?.now;
+const fixOpen = () => { drawFix(); $('fixSheet').hidden = false; };
+const fixClose = () => { const s = $('fixSheet'); if (!s.hidden) s.hidden = true; };
+function fixProps(): FixProps | null {
+  const d = tidyData.value, fix = d?.fix;
+  if (!d || !fix) return null;
+  return { fix, job: fixJob, busy: fixing() || !!(job && !job.ended) || !!Object.keys(doing).length || !!(running ? running.lock : d.lock), error: fixError,
+    run: runFix, open: fixOpen, close: fixClose,
+    stop: () => { if (!fixJob) return; fixJob.stopping = true; drawFix(); draw(); go().TidyStop(); },
+    answer: (id) => {
+      fixClose();
+      const act = tidyActs!;
+      if (id !== 'artists') return act.review();
+      act.ask(artistsAsk((last(lib(d, 'music'), 'cleanup')?.result as any)?.artists || [], act));
+    } };
+}
+function drawFix() { mountFixSheet($('fixSheetBox'), fixProps()); }
+async function runFix(action: 'look' | 'all' | 'undo', part?: string) {
+  if (fixing() || (job && !job.ended)) return;
+  if (!listening) { listening = true; window.runtime.EventsOn('media:event', onEvent); }
+  const args = part ? [part] : [];
+  // An earlier job's card has been read: this one takes its place.
+  job = null; fixError = '';
+  const mine: TidyJob = fixJob = { kind: 'fix', action, args, yes: true, title: jobTitle('fix', action, args), started: Date.now(), lines: [], log: [], parts: {} };
+  draw(); drawFix();
+  try { await go().TidyRun('fix', action, args, true); } catch (e) { if (!mine.stopping) fixError = errorText(e); }
+  // What it did is read before it's said to be over, so nothing old shows between.
+  await Promise.resolve(tidyData.load()).catch(() => {});
+  // Books' review is of what the books were: read again when it's next opened.
+  if (action !== 'look') review = null;
+  fixJob = null;
+  if (tab === 'books' && !review) loadReview();
+  draw(); drawFix();
+}
+function onFix(ev: Record<string, any>) {
+  if (!fixJob || ev.type !== 'fix') return;
+  fixJob.parts![String(ev.id)] = { state: ev.state, done: Number(ev.done || 0), of: ev.of ? Number(ev.of) : undefined, why: ev.why ? String(ev.why) : undefined };
+  const p = fixProps();
+  // The line at the foot of the other sections.
+  if (p && fixJob.action !== 'look') fixJob.progress = { done: share(p), total: 100, label: '' };
+  drawFix(); draw();
+}
 // One download left where it is, kept, named, put in the Trash or put back: over in a moment, so its own row says it, with
 // no card. Several pressed in a row follow each other. Each by its path (or its filing), with what its row says meanwhile.
 const smallJobs: Record<string, string> = { leave: 'Leaving…', keep: 'Filing…', name: 'Filing…', discard: 'Moving…', undo: 'Putting back…' };
 let doing: Record<string, string> = {};
 let lastSmall: Promise<void> = Promise.resolve();
+let tidyActs: TidyActions | null = null;
 // A job this window didn't start (the agent's Collect, a terminal's run): followed every few seconds while it holds the lock.
 let running: library.TidyRunning | null = null;
 let following: number | undefined;
@@ -104,10 +151,13 @@ function draw() {
 }
 function drawAll() {
   hearStaged();
-  const d = tidyData.value || null;
+  let d = tidyData.value || null;
   const onHost = remote();
+  const front = tab === 'overview', fix = fixProps();
+  // On the front page Fix all's card says how it goes, so the lock it holds isn't a second card there.
+  if (d && front && fixing()) d = { ...d, lock: undefined };
   const props: Parameters<typeof mountTidy>[1] = {
-    d, error: tidyData.error ? errorText(tidyData.error) : undefined, tab, job, review, reviewError, skip, running, placing, stoppingElsewhere, staged, reviewing,
+    d, error: tidyData.error ? errorText(tidyData.error) : undefined, tab, job: job || (front ? null : fixJob), review, reviewError, skip, running: front && fixing() ? null : running, placing, stoppingElsewhere, staged, reviewing,
     reload: () => { tidyData.load(); },
     reloadReview: () => { loadReview(); },
     pick: (t) => pickTab(t),
@@ -116,7 +166,8 @@ function drawAll() {
     toggle: (id) => { if (skip.has(id)) skip.delete(id); else skip.add(id); draw(); },
     act: {
       // Pause stops at a safe point and keeps the card, with Resume; Stop stops there and puts the card away.
-      run, stop: (pause?: boolean) => { if (job && !job.ended) { job.stopping = true; job.pause = !!pause; draw(); } go().TidyStop(); },
+      fix: fix ? { card: fix, job: fixJob } : undefined,
+      run, stop: (pause?: boolean) => { if (fixJob) return fix?.stop(); if (job && !job.ended) { job.stopping = true; job.pause = !!pause; draw(); } go().TidyStop(); },
       // The host's own window: its file picker, what waits there, its file manager, its folder pickers (companion.OnlyOnHost).
       choose: onHost ? undefined : () => Promise.resolve(go().TidyChooseFiles()).then((s) => { staged = s || []; draw(); }, showError),
       addBios: onHost ? undefined : (zip: boolean) => { Promise.resolve(go().TidyChooseBios(zip)).then((picked) => { if (picked) run('games', 'bios', ['chosen', '--apply']); }, showError); },
@@ -206,6 +257,7 @@ function drawAll() {
       },
     },
   };
+  tidyActs = props.act;
   mountTidyMenu($('tidyMenu'), { tab, d, pick: (t) => pickTab(t), act: props.act, review });
   mountTidy($('tidyRoot'), props);
   // The button that started a job waits while it runs, which takes the keyboard's place with it: it goes to the job's own button.
@@ -224,13 +276,16 @@ function drawAll() {
 }
 // While a job this window didn't start holds the lock and Tidy Up shows, where it has got to; once it's done, the screen is read again.
 function follow() {
-  const held = (job && !job.ended) ? false : running ? !!running.lock : !!tidyData.value?.lock;
+  const other = !fixJob && !!tidyData.value?.fix?.now;
+  const held = fixJob || (job && !job.ended) ? false : other ? true : running ? !!running.lock : !!tidyData.value?.lock;
   if (held && following === undefined) {
     following = window.setTimeout(async () => {
       following = undefined;
-      if (job && !job.ended) { running = null; return; }
+      if (fixJob || (job && !job.ended)) { running = null; return; }
       // Another screen shows: nothing is asked, and it looks again once Tidy Up is back.
       if (!$('tidy').classList.contains('active')) { follow(); return; }
+      // Another device's Fix all: its card says which part it's on, read with the rest.
+      if (other) { running = null; await Promise.resolve(tidyData.load()).catch(() => {}); drawFix(); follow(); return; }
       // A read that fails (a busy disk) keeps what was known and asks again on the next tick.
       try { running = await go().TidyLock(); } catch { follow(); return; }
       if (!running.lock) { running = null; tidyData.load(); }
@@ -266,6 +321,7 @@ async function loadReview() {
 
 /** One event from the engine: the panel's step, bar, and lines. */
 function onEvent(ev: Record<string, any>) {
+  if (fixJob) return onFix(ev);
   if (!job || job.ended) return;
   const text = String(ev.text ?? '');
   switch (ev.type) {
@@ -306,6 +362,7 @@ function runSmall(action: string, args: string[], yes: boolean) {
 }
 async function run(kind: string, action: string, args: string[] = [], yes = false) {
   if (job && !job.ended) return;
+  if (fixing()) return fixOpen();
   if (kind === 'inbox' && smallJobs[action] && args[0]) return runSmall(action, args, yes);
   if (Object.keys(doing).length) { await lastSmall; if (job && !job.ended) return; }
   if (!listening) { listening = true; window.runtime.EventsOn('media:event', onEvent); }
@@ -335,3 +392,4 @@ async function run(kind: string, action: string, args: string[] = [], yes = fals
 
 drawSheet();
 drawBest();
+drawFix();
