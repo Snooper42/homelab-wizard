@@ -184,18 +184,18 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0250 | Finances: Apple Pay adds the transaction itself | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0251 | Finances: every screen as tidy as Paychecks, and shorter on a phone | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0252 | Complete a set: films missing from a series | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0253 | The phone's Transactions list takes too much scrolling | Low | MERGED |
-| ISSUE-0254 | An iPhone opens a list over Add a transaction | Low | MERGED |
-| ISSUE-0255 | Net worth without the repeats, and a card for each goal | Low | MERGED |
-| ISSUE-0256 | A month to swipe through on the phone, and tidier Budgets, Recurring and Library | Low | MERGED |
-| ISSUE-0257 | Transactions keeps up with years of history, and a clear first day | Low | MERGED |
-| ISSUE-0259 | An emblem for every brand that showed only its name | Low | MERGED |
-| ISSUE-0260 | Music cleanup: copies, artists under several names, missing songs, leftovers | Low | MERGED |
+| ISSUE-0253 | The phone's Transactions list takes too much scrolling | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0254 | An iPhone opens a list over Add a transaction | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0255 | Net worth without the repeats, and a card for each goal | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0256 | A month to swipe through on the phone, and tidier Budgets, Recurring and Library | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0257 | Transactions keeps up with years of history, and a clear first day | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0259 | An emblem for every brand that showed only its name | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0260 | Music cleanup: copies, artists under several names, missing songs, leftovers | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0258 | A transaction added too soon could replace the whole history | High | READY FOR MAC VERIFICATION |
-| ISSUE-0261 | The category list was cut off by the form on an iPad | Medium | MERGED |
-| ISSUE-0262 | A narrow window squeezed the calendar, holdings and money flow | Medium | MERGED |
-| ISSUE-0263 | The forecast's card ran its date into the amount | Low | MERGED |
-| ISSUE-0264 | A new credit card offered banks only, not stores | Medium | MERGED |
+| ISSUE-0261 | The category list was cut off by the form on an iPad | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0262 | A narrow window squeezed the calendar, holdings and money flow | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0263 | The forecast's card ran its date into the amount | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0264 | A new credit card offered banks only, not stores | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0265 | Going back landed on Overview, and the browser's lists covered text fields | Medium | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
