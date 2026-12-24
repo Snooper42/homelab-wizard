@@ -329,12 +329,13 @@ export const settingsPeopleSmokes = [
     // This Mac's page: what the Mac alone does is not on it.
     if (wide) await settingsPage(page, 'This Mac'); else await phoneSettings(page, 'This Mac');
     await page.waitForSelector('#thisMacCard:not(.offpage) #hostInfo', { timeout: 5000 });
-    for (const sel of ['#updatesSettings', '#versionRows', '#bgToggle', '#hostInfo :text-is("Change…")', '#uninstallGroup']) {
+    for (const sel of ['#updatesSettings', '#upgradeBack', '#bgToggle', '#hostInfo :text-is("Change…")', '#uninstallGroup']) {
       if (await page.locator(sel).filter({ visible: true }).count()) throw new Error(`${sel} shows on the web page's This Mac`);
     }
     const blank = await page.$$eval('#hostInfo > *', (l) => l.filter((r) => r.checkVisibility()).map((r) => r.textContent.trim()).filter((t) => /^(Machine|Container runtime|Homelab folder)$/.test(t)));
     if (blank.length) throw new Error('nothing beside ' + blank.join(', '));
-    if (await page.locator('#thisMacCard .boxhead:text-is("Updates")').filter({ visible: true }).count()) throw new Error('an empty Updates box on the web page');
+    // Its Updates box says the version, never an empty box (the Mac's app updates itself when the page asks).
+    if (!/\d+\.\d+/.test(await page.textContent('#thisMacCard .setgroup:has(.boxhead:text-is("Updates")) #versionRows #versionNumber', { timeout: 5000 }))) throw new Error('no version in Updates on the web page');
     const refused = await page.evaluate(() => window.__MOCK.refused);
     if (refused.length) throw new Error('refused as the computer\'s own: ' + [...new Set(refused)].join(', '));
   } })),

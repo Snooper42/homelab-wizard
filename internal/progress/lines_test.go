@@ -31,3 +31,20 @@ func TestLinesTakesTheSteps(t *testing.T) {
 		t.Errorf("shown: %q", lines)
 	}
 }
+
+// Why a command failed is its own last "✗" line, wherever it stands among the last ones; without one, its last line.
+func TestLinesSayWhy(t *testing.T) {
+	w := &Lines{Emit: func(string) {}}
+	if w.Why() != "" || w.Tail() != "" {
+		t.Errorf("before any line: %q %q", w.Why(), w.Tail())
+	}
+	_, _ = w.Write([]byte("one\ntwo\r\n   \nthree\nfour\nfive\nsix\nseven"))
+	w.Flush()
+	if w.Tail() != "two\nthree\nfour\nfive\nsix\nseven" || w.Why() != "seven" {
+		t.Errorf("%q, because %q", w.Tail(), w.Why())
+	}
+	_, _ = w.Write([]byte("  ✗ first\n  ✗ The folder does not exist \nexit status 1\n"))
+	if w.Why() != "The folder does not exist" {
+		t.Errorf("because %q", w.Why())
+	}
+}

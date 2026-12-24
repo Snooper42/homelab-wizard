@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
@@ -114,12 +115,17 @@ func TestPersonAddAndRemove(t *testing.T) {
 }
 
 // fakePocketID answers Pocket ID's admin API for one user, u-1.
+// usersMu guards the users a fake Pocket ID keeps: its server writes them on its own goroutine.
+var usersMu sync.Mutex
+
 func fakePocketID(t *testing.T, users map[string]map[string]any) *httptest.Server {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("X-API-Key") != "the-api-key-0123456789" {
 			w.WriteHeader(401)
 			return
 		}
+		usersMu.Lock()
+		defer usersMu.Unlock()
 		switch {
 		case r.Method == "POST" && r.URL.Path == "/api/users":
 			var u map[string]any
@@ -316,10 +322,17 @@ func TestPersonFromTheWebPage(t *testing.T) {
 		_, lines, err := h.serveCmd().ServedMethods()["PersonAction"].Call(context.Background(), []json.RawMessage{json.RawMessage(`"add"`), json.RawMessage(`"Anna"`), mail})
 		return lines, err
 	}
-	if lines, err := add(""); err == nil || err.Error() != "Pocket ID says: Email is required" || len(users) != 0 {
+	kept := func() (int, any) {
+		usersMu.Lock()
+		defer usersMu.Unlock()
+		return len(users), users["u-1"]["username"]
+	}
+	lines, err := add("")
+	if n, _ := kept(); err == nil || err.Error() != "Pocket ID says: Email is required" || n != 0 {
 		t.Fatalf("no email: %v\n%s", err, strings.Join(lines, "\n"))
 	}
-	if lines, err := add("anna@example.com"); err != nil || users["u-1"]["username"] != "anna" {
+	lines, err = add("anna@example.com")
+	if _, name := kept(); err != nil || name != "anna" {
 		t.Fatalf("with one: %v\n%s", err, strings.Join(lines, "\n"))
 	}
 }
