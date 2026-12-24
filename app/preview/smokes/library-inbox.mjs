@@ -126,7 +126,7 @@ export const libraryInboxSmokes = [
     // chores. All are counted.
     const firsts = await page.$$eval('#tidyNeeds li strong', (ss) => ss.slice(0, 5).map((x) => x.textContent));
     if (JSON.stringify(firsts) !== JSON.stringify(['track01.mp3', 'Audiobooks: folder not found', 'IMG_2041.mov', 'stuff', '2,402 songs could get lyrics'])) throw new Error('Needs you starts with ' + JSON.stringify(firsts));
-    if ((await page.textContent('#tidyNeeds .tidyfoldsub')).trim() !== '9 things') throw new Error('the count leaves out the downloads: ' + (await page.textContent('#tidyNeeds .tidyfoldsub')));
+    if ((await page.textContent('#tidyNeeds .tidyfoldsub')).trim() !== '3 waiting, 6 to tidy') throw new Error('the count leaves out the downloads: ' + (await page.textContent('#tidyNeeds .tidyfoldsub')));
     const groups = await page.$$eval('#tidyNeeds h3', (hs) => hs.map((h) => h.textContent));
     if (JSON.stringify(groups) !== JSON.stringify(['Blocked', 'Needs a look', 'Can be tidier'])) throw new Error('the groups: ' + JSON.stringify(groups));
     // One kind of media at a time: only its own rows, and a kind with nothing says so.
@@ -188,6 +188,7 @@ export const libraryInboxSmokes = [
     needs: Array.from({ length: 24 }, (_, i) => ({ path: `/Users/you/Downloads/clip${i}.mov`, name: `clip${i}.mov`, kind: '', why: "Couldn't tell what it is" })) } }, run: async (page) => {
     await page.setViewportSize({ width: 1210, height: 834 });
     const row = (i) => page.locator(`#tidyNeeds li:has(strong:text-is("clip${i}.mov"))`);
+    await page.click('#tidyNeeds li:has(strong:text-is("24 downloads")) button:text-is("Show")');
     await row(15).waitFor({ timeout: 5000 });
     await row(15).evaluate((e) => e.scrollIntoView({ block: 'center' }));
     const at = () => page.evaluate(() => Math.round(document.querySelector('main').scrollTop));
@@ -204,6 +205,33 @@ export const libraryInboxSmokes = [
     if (Math.abs((await row(14).boundingBox()).y - above) > 1 || Math.abs((await at()) - was) > 1) throw new Error(`it moved once done: ${was} to ${await at()}`);
     const runs = await page.evaluate(() => window.__MOCK.tidyRuns.map((r) => r[1] + ' ' + r[2][0]));
     if (JSON.stringify(runs) !== JSON.stringify(['leave /Users/you/Downloads/clip15.mov', 'leave /Users/you/Downloads/clip16.mov'])) throw new Error(JSON.stringify(runs));
+  } },
+  // Alike downloads are one line (the owner, Dec 23, of two dozen rows that said the same thing): the reason once, Leave
+  // all for them all after a word, Show for each by name; one that waits for a reason of its own keeps its row.
+  { name: 'Library: downloads waiting for one reason are one line, left all at once', screen: 'tidy', phone: ['companion', 'can-change'], mock: { tidy: { ...tidy, checks: [],
+    needs: [...Array.from({ length: 24 }, (_, i) => ({ path: `/Users/you/Downloads/clip${i}.mov`, name: `clip${i}.mov`, kind: '', why: "Couldn't tell what it is" })), { path: '/Users/you/Downloads/new stuff', name: 'new stuff', kind: 'music', why: "These songs don't say which artist or album they are." }] },
+    tidyAfter: { 'inbox leave': { tidy: { ...tidy, checks: [], needs: [] } } } }, run: async (page) => {
+    const group = page.locator('#tidyNeeds li:has(strong:text-is("24 downloads"))');
+    await group.waitFor({ timeout: 5000 });
+    const said = (await page.textContent('#tidyNeeds')).split("Couldn't tell what").length - 1;
+    if (said !== 1 || !(await group.textContent()).includes("Couldn't tell what they are")) throw new Error(`the reason is said ${said} times: ${await group.textContent()}`);
+    if (await page.locator('#tidyNeeds strong:text-is("clip3.mov")').count()) throw new Error('each is listed before it is asked for');
+    if (!await page.locator('#tidyNeeds li:has(strong:text-is("new stuff")) button:text-is("Name these songs…")').count()) throw new Error('one of its own is lost in the group');
+    // What only the Mac does is under one heading that says so, not on every row.
+    const mac = await page.locator('#tidyNeeds h3:text-is("Only on the Mac")').count(), each = await page.locator('#tidyNeeds .hostonly').count();
+    if (mac !== 1 || each) throw new Error(`Only on the Mac: ${mac} headings, ${each} rows`);
+    for (const [width, height] of [[1210, 834], [390, 844]]) {
+      await page.setViewportSize({ width, height });
+      if (!await page.locator('#tidyNeeds li:has(strong:text-is("clip3.mov"))').count()) await page.click('#tidyNeeds li:has(strong:text-is("24 downloads")) button:text-is("Show")');
+      await page.waitForSelector('#tidyNeeds .tidyalike >> nth=23', { timeout: 3000 });
+      await assertCleanLayout(page);
+    }
+    await group.locator('button:text-is("Leave all")').click();
+    if (await page.evaluate(() => (window.__MOCK.tidyRuns || []).length)) throw new Error('it left them before a word');
+    await page.click('#tidySheet button:text-is("Leave all")', { timeout: 3000 });
+    await group.waitFor({ state: 'detached', timeout: 8000 });
+    const runs = await page.evaluate(() => window.__MOCK.tidyRuns.map((r) => [r[1], r[2].length]));
+    if (JSON.stringify(runs) !== '[["leave",24]]') throw new Error(JSON.stringify(runs));
   } },
   // A longer job started from down the page: nothing moves, and a line at the foot says how it goes, with Show to its card.
   { name: 'Library: a job started from down the page moves nothing, and is followed at the foot', screen: 'tidy', phone: ['companion', 'can-change'], mock: { tidyHold: true, tidy: { ...tidy, checks: [],

@@ -287,18 +287,18 @@ function onEvent(ev: Record<string, any>) {
 
 let listening = false;
 function runSmall(action: string, args: string[], yes: boolean) {
-  const key = args[0];
-  if (doing[key]) return lastSmall;
+  // Leave all leaves several; every other is about its first.
+  const keys = action === 'leave' ? args : args.slice(0, 1);
+  if (keys.some((k) => doing[k])) return lastSmall;
   // Its row goes, and the keyboard's place with it: to the row that takes its place.
   const rows = () => [...document.querySelectorAll<HTMLElement>('#tidyNeeds .tidyneedsgo')];
   const at = rows().findIndex((r) => r.contains(document.activeElement));
-  doing = { ...doing, [key]: smallJobs[action] };
+  doing = { ...doing, ...Object.fromEntries(keys.map((k) => [k, smallJobs[action]])) };
   draw();
   lastSmall = lastSmall.then(async () => {
     try { await go().TidyRun('inbox', action, args, yes); } catch (e) { showError(e); }
     await Promise.resolve(tidyData.load()).catch(() => {});
-    const { [key]: _, ...rest } = doing;
-    doing = rest;
+    doing = Object.fromEntries(Object.entries(doing).filter(([k]) => !keys.includes(k)));
     draw();
     if (at >= 0 && document.activeElement === document.body) { const left = rows(); left[Math.min(at, left.length - 1)]?.querySelector<HTMLElement>('button:not([disabled])')?.focus({ preventScroll: true }); }
   });

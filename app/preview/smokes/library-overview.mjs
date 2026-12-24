@@ -526,7 +526,9 @@ export const libraryOverviewSmokes = [
     await page.click('nav button[data-screen="tidy"]', { timeout: 8000 });
     await page.waitForSelector('#tidy.active .tidyneeds li', { timeout: 5000 });
     const free = page.locator('#tidy .tidyneeds li:has-text("Free the old music library")');
-    if ((await free.locator('.hostonly').textContent())?.trim() !== 'Only on the Mac') throw new Error('Free the old music library doesn\'t say Only on the Mac');
+    // Said once, over them all: the heading right before their rows, and no button.
+    const under = (what) => page.evaluate((t) => { let e = [...document.querySelectorAll('#tidy .tidyneeds li')].find((l) => l.textContent.includes(t)); while (e && !e.matches('.tidygroup')) e = e.previousElementSibling; return e?.textContent.trim(); }, what);
+    if (await under('Free the old music library') !== 'Only on the Mac') throw new Error("Free the old music library isn't under Only on the Mac");
     if (await free.locator('button:has-text("Free it")').count()) throw new Error('Free it… is offered on the web page');
     // A title's ⓘ stays on the line of its last word, however narrow the row.
     const alone = await page.$$eval('#tidy .tidyneeds strong .tidyhint', (hs) => hs.filter((h) => h.checkVisibility()).filter((h) => {
@@ -539,9 +541,9 @@ export const libraryOverviewSmokes = [
     if (alone.length) throw new Error('an ⓘ on a line of its own: ' + alone.join(', '));
     const shown = await page.$$eval('#tidy button', (bs) => bs.filter((b) => b.checkVisibility()).map((b) => b.textContent.trim()));
     for (const gone of ['Choose files…', 'Undo']) if (shown.includes(gone)) throw new Error(`${gone} is on the web page`);
-    // What changes many files at once is the Mac's too: said in the row, with no button for it anywhere.
+    // What changes many files at once is the Mac's too: said over it, with no button for it anywhere.
     const shrink = page.locator('#tidy .tidyneeds li:has-text("Shrink 42 films")');
-    if ((await shrink.locator('.hostonly').textContent())?.trim() !== 'Only on the Mac') throw new Error("Shrink 42 films doesn't say Only on the Mac");
+    if (await under('Shrink 42 films') !== 'Only on the Mac' || await shrink.locator('button:not(.tidyhint, .helptip)').count()) throw new Error("Shrink 42 films isn't under Only on the Mac, with no button");
     for (const gone of ['Shrink', 'Tidy up now']) if (shown.includes(gone)) throw new Error(`${gone} is on the web page`);
     if (await page.evaluate(() => window.__MOCK.refused.length)) throw new Error('refused: ' + await page.evaluate(() => window.__MOCK.refused.join(', ')));
   } })),

@@ -2,7 +2,7 @@
 import type { ComponentChildren } from 'preact';
 import { useContext, useState } from 'preact/hooks';
 import { osName } from '../core';
-import { hostOnlyJob } from '../mirror';
+import { hostOnlyJob, hostOnlyWords } from '../mirror';
 import { Empty } from '../parts/Empty';
 import { Hover } from '../parts/Hover';
 import { Row, Rows } from '../parts/Row';
@@ -14,6 +14,7 @@ import { busy, count, names, SECTIONS, shown, size } from './words';
 import { Elsewhere, Go, LibIcon, OnHost } from './shared';
 import { Fold, FoldGroup, FoldRow } from './Fold';
 import type { Todo } from './todos';
+import { needsYou } from './needsYou';
 
 /** When Tidy Up files what's in the watched folders (TIDY_INBOX_WHEN). */
 const WHENS: [string, string][] = [['arrive', 'As things arrive'], ['daily', 'Once a day, 3 AM'], ['manual', 'Only when I press it']];
@@ -144,7 +145,25 @@ export function NeedsLookWidget({ d, job, act, wide, todos, pick }: { d: library
 }
 
 /** What Needs you's rows are, in the order to see to them: nothing goes on until the first are, the second only you can say. */
-const RANKS = ['Blocked', 'Needs a look', 'Can be tidier', 'Waiting'];
+const RANKS = ['Blocked', 'Needs a look', 'Can be tidier', hostOnlyWords, 'Waiting'];
+/** This many downloads waiting for one reason are one line. */
+const ALIKE = 3;
+
+/** A reason said of one, said of many. */
+const ofMany = (why: string) => why.replace('what it is', 'what they are').replace('which film it is from its name', 'which films they are from their names').replace("Couldn't file it", "Couldn't file them").replace('or leave it', 'or leave them').replace('You put it back. Say what it is', 'You put them back. Say what they are').replace(/^You put it back/, 'You put them back');
+
+/** Downloads waiting for the same reason: how many and why, Leave all, and Show for each by name. */
+function Alike({ xs, job, act, end }: { xs: media.Need[]; job: TidyJob | null; act: TidyActions; end: (x: media.Need) => ComponentChildren }) {
+  const [open, setOpen] = useState(false);
+  const many = count(xs.length, 'download'), going = xs.every((x) => act.doing?.[x.path]);
+  const leaveAll = () => act.ask({ title: `Leave ${many}?`, lead: 'They stay where they are, and Library stops asking.', action: 'Leave all', go: () => act.run('inbox', 'leave', xs.map((x) => x.path)) });
+  return <>
+    <FoldRow lead={<LibIcon kind="inbox" />} name={many} sub={<span class={xs[0].waiting ? undefined : 'warn'}>{ofMany(xs[0].why)}</span>}
+      end={<span class="tidyneedsgo">{going ? <span class="muted" role="status">Leaving…</span> : <Go label="Leave all" job={job} title="They stay where they are, and Library stops asking" onClick={leaveAll} />}
+        <button type="button" class="small" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Hide' : 'Show'}</button></span>} />
+    {open && xs.map((x) => <li key={x.path} class="tidyalike"><strong title={x.name}>{x.name}</strong>{end(x)}</li>)}
+  </>;
+}
 
 /** Library's front page: everything waiting on you in one fold, by what's most pressing, for every kind of media or one. */
 function NeedsYou({ d, job, act, todos, pick, blocked, buttons }: { d: library.TidyUp; job: TidyJob | null; act: TidyActions; todos: Todo[]; pick?: (t: TidyTab) => void;
@@ -155,20 +174,31 @@ function NeedsYou({ d, job, act, todos, pick, blocked, buttons }: { d: library.T
   // What throws things away comes after the rest; the first chore to do then has the main button.
   const chores = [...todos.filter((t) => !t.go?.risky), ...todos.filter((t) => t.go?.risky)].map((t, i) => ({ t, i, rank: t.warn ? 0 : t.look ? 1 : 2 })).sort((x, y) => x.rank - y.rank || x.i - y.i);
   const main = chores.find(({ t }) => t.go && !t.go.quiet && !t.go.risky && !t.go.onHost)?.t;
+  const leave = (x: media.Need) => <Go label="Leave it" job={job} title={`Leave ${x.name} where it is: it won't be filed`} onClick={() => act.run('inbox', 'leave', [x.path])} />;
+  const end = (x: media.Need) => act.doing?.[x.path] ? <span class="muted tidyneedsgo" role="status">{act.doing[x.path]}</span>
+    : <span class="tidyneedsgo">{buttons(x)}{act.reveal && <button class="small" onClick={() => act.reveal!(x.path)}>{showIn}</button>}{leave(x)}</span>;
+  // Downloads waiting for the same reason are one line, with one button for them all: the reason isn't said on each.
+  const alike = new Map<string, media.Need[]>();
+  for (const x of needs) { const k = [x.waiting ? 1 : 0, x.kind || '', x.why].join('|'); alike.set(k, [...(alike.get(k) || []), x]); }
+  const place = (x: media.Need) => (x.waiting ? 4 : blocked(x) ? 0 : 1);
   const all = [
-    ...needs.map((x) => ({ rank: x.waiting ? 3 : blocked(x) ? 0 : 1, kind: x.kind, row: <FoldRow key={x.path} lead={<LibIcon kind="inbox" />} name={x.name} sub={<span class={x.waiting ? undefined : 'warn'}>{x.why}</span>}
-      end={act.doing?.[x.path] ? <span class="muted tidyneedsgo" role="status">{act.doing[x.path]}</span> : <span class="tidyneedsgo">{buttons(x)}{act.reveal && <button class="small" onClick={() => act.reveal!(x.path)}>{showIn}</button>}<Go label="Leave it" job={job} title={`Leave ${x.name} where it is: it won't be filed`} onClick={() => act.run('inbox', 'leave', [x.path])} /></span>} /> })),
-    ...chores.map(({ t, i, rank }) => ({ rank, kind: t.kind === 'lyrics' ? 'music' : t.kind, row: <FoldRow key={t.kind + t.title + i} lead={<LibIcon kind={t.kind} />} open={pick && (SECTIONS as readonly string[]).includes(t.kind) ? { label: `Open ${names[t.kind]}`, go: () => pick(t.kind as TidyTab) } : undefined}
+    ...[...alike].flatMap(([k, xs]) => xs.length >= ALIKE
+      ? [{ rank: place(xs[0]), kind: xs[0].kind, row: <Alike key={'alike' + k} xs={xs} job={job} act={act} end={end} /> }]
+      : xs.map((x) => ({ rank: place(x), kind: x.kind, row: <FoldRow key={x.path} lead={<LibIcon kind="inbox" />} name={x.name} sub={<span class={x.waiting ? undefined : 'warn'}>{x.why}</span>} end={end(x)} /> }))),
+    // What only the Mac can do is under a heading that says so once, not on each row.
+    ...chores.map(({ t, i, rank }) => ({ rank: rank === 2 && t.go?.onHost ? 3 : rank, kind: t.kind === 'lyrics' ? 'music' : t.kind, row: <FoldRow key={t.kind + t.title + i} lead={<LibIcon kind={t.kind} />} open={pick && (SECTIONS as readonly string[]).includes(t.kind) ? { label: `Open ${names[t.kind]}`, go: () => pick(t.kind as TidyTab) } : undefined}
       name={t.hint ? <>{t.title}<Hover label="" cls="helptip tidyhint" lazy tip={t.hint} /></> : t.title}
       sub={t.sub ? <span class={t.warn ? 'warn' : undefined}>{t.sub}</span> : undefined}
-      end={<>{!!t.gain && <span class="tidygain">{size(t.gain)}</span>}{t.go && (t.go.onHost ? <OnHost /> : <Go label={t.go.label} primary={t === main} job={job} onClick={t.go.run} />)}</>} /> })),
+      end={<>{!!t.gain && <span class="tidygain">{size(t.gain)}</span>}{t.go && (t.go.onHost ? rank !== 2 && <OnHost /> : <Go label={t.go.label} primary={t === main} job={job} onClick={t.go.run} />)}</>} /> })),
   ];
   // The computer's own (its drive away, a tool missing) holds up every kind, so it shows with each.
   const list = all.filter((x) => only === 'all' || x.kind === only || x.kind === 'machine');
   const waiting = needs.filter((x) => !x.waiting).length + todos.filter((t) => t.go && !t.away).length;
+  // What the sidebar's number counts, then the rest: the two say the same number.
+  const mine = needsYou(d).length;
   // Opened, the whole list: the fold is the one step (a second Show all inside it was one too many).
   return (
-    <Fold id="tidyNeeds" kind="tidyneeds tidyneedslook" head="Needs you" sub={waiting ? count(waiting, 'thing') : todos[0]?.title}
+    <Fold id="tidyNeeds" kind="tidyneeds tidyneedslook" head="Needs you" sub={mine && mine < waiting ? `${mine} waiting, ${waiting - mine} to tidy` : waiting ? count(waiting, 'thing') : todos[0]?.title}
       tools={<Segmented label="Kind of media" value={only} pick={setType} options={[['all', 'All'], ...types.map((k): [string, string] => [k, names[k]])]} />}>
       {RANKS.flatMap((name, r) => { const rows = list.filter((x) => x.rank === r).map((x) => x.row); return rows.length ? [<FoldGroup key={name} name={name} />, ...rows] : []; })}
       {!list.length && <li class="tidynone muted">Nothing for {names[only]}</li>}

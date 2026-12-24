@@ -213,6 +213,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0278 | The numbers in the sidebar didn't say what to do | Low | MERGED |
 | ISSUE-0279 | A transaction's rule was hard to click and to read | Low | MERGED |
 | ISSUE-0280 | Library jumped to the top after Leave it | Low | MERGED |
+| ISSUE-0281 | Needs you was a wall of the same row | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -1133,6 +1134,19 @@ In Terminal, the look alone: `homelab media music cleanup`. It ends with what it
 1. Library › Overview › Needs you: scroll down and press **Leave it** on a few in a row. Expect each to go, and the page to stay put.
 
 **Receipt:** `ISSUE-0280: Leave it keeps the page where it is: yes/no`
+
+## ISSUE-0281: Needs you was a wall of the same row
+
+**What happened:** two dozen downloads waiting for one reason were two dozen rows saying it, each with its button, and *Only on the Mac* stood on every row.
+
+**What changed:** downloads waiting for the same reason are one line, with **Leave all** and **Show**. *Only on the Mac* is a heading over its rows. A job followed from down the page is a small bar.
+
+**On the Mac or an iPad**, once a release has it:
+
+1. Library › Overview › Needs you: expect one line for downloads that wait for the same reason. **Show** lists them by name.
+2. **Leave all**, if you mean to: it asks first, then the line goes. The files stay in Downloads.
+
+**Receipt:** `ISSUE-0281: alike downloads are one line, and Leave all leaves them in Downloads: yes/no/none alike`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

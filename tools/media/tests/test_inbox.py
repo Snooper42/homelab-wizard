@@ -450,6 +450,20 @@ class InboxNeeds(Base):
         self.sweep()
         self.assertEqual(self.calls, [])
 
+    def test_leave_all_leaves_each_and_touches_no_file(self):
+        more = [self.d / n for n in ("clip1.mkv", "clip2.mkv")]
+        for p in more:
+            self.touch(p, size=20, age=600)
+        self.sweep()
+        every = [n["path"] for n in self.listed()]
+        self.assertGreaterEqual(len(every), 3)
+        inbox.leave(*every, str(self.d / "gone.mkv"))  # one gone meanwhile stops none of the rest
+        self.assertEqual(self.listed(), [])
+        self.assertTrue(all(Path(p).exists() for p in every))
+        self.calls.clear()
+        self.sweep()
+        self.assertEqual(self.calls, [])
+
     def test_what_undo_put_back_shows_there(self):
         self.sweep()
         inbox.name_as(str(self.d / "vid_0042.mkv"), "movie", ["Heat", "1995"])

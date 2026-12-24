@@ -289,18 +289,20 @@ def discard(path):
     ui.result(action="discard", ok=True, path=str(item))
 
 
-def leave(path):
-    """Leave it: the sweep never files it, and Needs a look stops asking."""
-    item = Path(path)
-    if not item.exists():
-        mc.die("%s isn't there any more" % item.name)
+def leave(*paths):
+    """Leave it, or Leave all: the sweep never files them, and Needs a look stops asking. No file is touched."""
+    items = [p for p in map(Path, paths) if p.exists()]
+    if not items:
+        mc.die("%s isn't there any more" % Path(paths[0]).name)
     tried = mc.load_state("inbox", {"failed": {}})
-    forget(tried, item)
-    tried.setdefault("kept", {})[str(item)] = item.stat().st_mtime
-    tried.setdefault("left", {})[str(item)] = True
+    for item in items:
+        forget(tried, item)
+        tried.setdefault("kept", {})[str(item)] = item.stat().st_mtime
+        tried.setdefault("left", {})[str(item)] = True
     save(tried)
-    ui.ok("Left %s where it is" % item.name)
-    ui.result(action="leave", ok=True, path=str(item))
+    for item in items:
+        ui.ok("Left %s where it is" % item.name)
+    ui.result(action="leave", ok=True, path=str(items[0]))
 
 
 def episode_name(show, season, ep):
