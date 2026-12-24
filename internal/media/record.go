@@ -174,9 +174,16 @@ func (r *Record) Note(kind string, run Run) {
 			}
 		}
 	}
+	// The books are as they were: a review of how the last apply left them isn't so any more.
+	if kind == "books" && run.Action == "undo" && run.OK && r.Last[kind]["review"].At.After(r.Last[kind]["apply"].At) {
+		delete(r.Last[kind], "review")
+	}
 	// Audiobookshelf is as it was: what the last look left isn't so any more.
 	if kind == "audiobooks" && run.Action == "shelf-undo" {
 		delete(r.Last[kind], "shelf")
+	}
+	if kind == "movies" && run.Action == "series-undo" {
+		delete(r.Last[kind], "series")
 	}
 	if text, sub := Describe(kind, run); text != "" {
 		a := Activity{At: run.At, Kind: kind, Text: text, Sub: sub}
@@ -300,6 +307,16 @@ func Describe(kind string, run Run) (text, sub string) {
 			return "", "" // a look
 		}
 		return map[string]string{"movies": "Films named", "tv": "Episodes named"}[kind], plural(num(res["done"]), "file")
+	case "movies series":
+		if num(res["done"]) == 0 {
+			return "", "" // a look
+		}
+		return "Film series collected", plural(num(res["done"]), "collection") + " in Jellyfin"
+	case "movies series-undo":
+		if num(res["restored"]) == 0 {
+			return "", ""
+		}
+		return "Film series put back", plural(num(res["restored"]), "collection")
 	case "movies leftovers", "tv leftovers":
 		if num(res["removed"]) == 0 {
 			return "", ""

@@ -69,12 +69,12 @@ class VideoNames:
         import trash_restore
         src, to = row["_from"], row["_to"]
         if (self.state["files"].get(str(src)) or {}).get("status") == "queued":
-            return False  # Tdarr has it by this name: next time
+            raise OSError("Tdarr is working on it")
         pairs = [(src, to)] + [(s, s.with_name(to.stem + s.name[len(src.stem):])) for s in beside(src)]
         for a, b in pairs:
             if b.exists() and not mc._same_file(a, b):
                 if a is src:
-                    return False
+                    raise OSError("another file has that name")
                 continue  # another file has that name: this one keeps its own
             trash_restore.note_moved(a, b)
             os.rename(str(a), str(b))
@@ -88,7 +88,7 @@ class VideoNames:
         self.load()
         ui.title("%s names" % self.kind.title(), "tidying" if apply else "looking")
         rows, unsure = self.untidy()
-        done, failed, folders, stopped = 0, 0, set(), False
+        done, failed, folders, stopped, stuck = 0, 0, set(), False, []
         arr, why = video_arr.ArrFiles(self.kind, self.lib), ""
         if apply:
             by_title = {}
@@ -108,6 +108,7 @@ class VideoNames:
                                 ok = self.rename_one(r)
                             except OSError as e:
                                 ok = False
+                                stuck.append({"id": r["id"], "name": r["name"], "why": e.strerror or str(e)})
                                 ui.to_log("NOTE   %s: %s" % (r["name"], e))
                             done, failed = done + ok, failed + (not ok)
                             if ok:
@@ -128,6 +129,6 @@ class VideoNames:
         if failed:
             ui.warn("%s couldn't be renamed" % mc.fmt_n(failed))
         ui.ok("%s to rename" % mc.fmt_n(len(rows)) if not apply else "%s renamed" % mc.fmt_n(done))
-        ui.result(action="names", ok=True, media=self.kind, applied=apply, done=done, failed=failed, stopped=stopped, held=why, waiting=waiting, count=len(rows), unsure=unsure,
+        ui.result(action="names", ok=True, media=self.kind, applied=apply, done=done, failed=failed, stuck=stuck[:SHOWN], stopped=stopped, held=why, waiting=waiting, count=len(rows), unsure=unsure,
                   rows=[{k: v for k, v in r.items() if k[0] != "_"} for r in rows[:SHOWN]])
         return True

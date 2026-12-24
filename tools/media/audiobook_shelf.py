@@ -294,7 +294,7 @@ def shelf(args, apply=False):
     s = begin("shelf")
     if not s:
         return
-    done, failed, stopped = 0, 0, False
+    done, stuck, stopped = 0, [], False
     if part and apply:
         rows = [r for r in getattr(s, part)() if not only or r["id"] in only]
         with ui.progress(len(rows), part.capitalize()) as bar:
@@ -307,20 +307,20 @@ def shelf(args, apply=False):
                         s.undo_with({part: [back]})
                     done += 1
                 except RuntimeError as e:
-                    failed += 1
+                    stuck.append({"id": r["id"], "name": r["name"], "why": str(e)})
                     ui.warn("%s: %s" % (r["name"], e))
                 except KeyboardInterrupt:
                     stopped = True   # what's done is told, and its Undo stays
                 bar.update(note=r["name"])
         s.save()
-        if failed and not done:
+        if stuck and not done and all("answered 403" in x["why"] for x in stuck):
             raise mc.Expected("Audiobookshelf didn't take it: its API key may belong to someone who can't make changes there.")
     # What's left, as every look says it.
     left = {p: getattr(s, p)() for p in PARTS}
     s.save()
     for p in PARTS:
         ui.kv(p.capitalize(), mc.fmt_n(len(left[p])))
-    ui.result(action="shelf", ok=True, media="audiobooks", applied=bool(part and apply), part=part or "", done=done, failed=failed, stopped=stopped,
+    ui.result(action="shelf", ok=True, media="audiobooks", applied=bool(part and apply), part=part or "", done=done, failed=len(stuck), stuck=stuck, stopped=stopped,
               counts={p: len(left[p]) for p in PARTS}, rows={p: [{"id": r["id"], "name": r["name"]} for r in left[p]] for p in PARTS})
 
 

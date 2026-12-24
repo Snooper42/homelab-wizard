@@ -67,7 +67,7 @@ var OnlyOnHost = []string{
 // download at a time, Stop, and Fix all with its Undo ("fix all", "fix undo"; the owner, Dec 24): it
 // only names, tags and moves extra copies to the Trash, and its Undo reaches nothing but the last one.
 var OnlyOnHostJobs = []string{
-	"music free-space", "music delete-backup", "movies dedupe", "tv dedupe", "movies leftovers", "tv leftovers", "movies letgo", "tv letgo", "movies names", "tv names", "inbox discard",
+	"music free-space", "music delete-backup", "movies dedupe", "tv dedupe", "movies leftovers", "tv leftovers", "movies letgo", "tv letgo", "movies names", "tv names", "movies series", "movies series-undo", "inbox discard",
 	"music undo", "books undo", "audiobooks undo", "inbox undo", "trash restore",
 	"inbox organize", "comics file", "comics undo", "games file", "games undo", "games bios",
 	"music run", "music finalize", "music lyrics", "music genres", "music playlists", "music file", "music explicit", "music cleanup",
@@ -78,7 +78,7 @@ var OnlyOnHostJobs = []string{
 
 // looks are the arguments that make one of OnlyOnHostJobs only look, changing nothing: exactly
 // these, so none can be added beside them.
-var looks = map[string]string{"music lyrics": "--check", "music genres": "", "music explicit": "", "music cleanup": "", "movies names": "", "tv names": "", "audiobooks shelf": "", "inbox scan": ""}
+var looks = map[string]string{"music lyrics": "--check", "music genres": "", "music explicit": "", "music cleanup": "", "movies names": "", "movies series": "", "tv names": "", "audiobooks shelf": "", "inbox scan": ""}
 
 // IsHostOnlyJob is whether Library's job kind and action, with these arguments, needs someone at the host.
 func IsHostOnlyJob(kind, action string, args ...string) bool {

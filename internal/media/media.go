@@ -79,6 +79,9 @@ var actions = map[string]map[string]Action{
 		"posters":      {Script: "movies_organizer.py"},
 		// Files given the library's names: a look, and with --apply done, with Undo.
 		"names": {Script: "movies_organizer.py", Lock: true},
+		// Jellyfin's collections of a film series, never a file: a look unless told --apply.
+		"series":      {Script: "movies_organizer.py"},
+		"series-undo": {Script: "movies_organizer.py"},
 	},
 	"tv": {
 		"status":       {Script: "tv_organizer.py"},

@@ -10,6 +10,7 @@ Movies organizer: shrinks the film library through Tdarr and files new films.
   python3 movies_organizer.py genre-counts     how many films are in each genre (Jellyfin's, or the .nfo files'); changes nothing
   python3 movies_organizer.py dedupe           put the extra copies of a film the scan found in the Trash (it asks)
   python3 movies_organizer.py leftovers        keep the originals: the copies a shrink cut short left beside them go to the Trash (it asks)
+  python3 movies_organizer.py series           a collection in Jellyfin for each film series: a look; --apply makes them, series-undo <run> puts back
   python3 movies_organizer.py letgo <names>    the films nobody wants to keep go to the Trash, by folder name (it asks)
 
 A film wastes space when its video is H.264 or older (HEVC or AV1 is about half the size), its
@@ -145,7 +146,7 @@ class Movies(ve.VideoEngine):
 
 
 def main():
-    ap = mc.base_parser("movies_organizer.py", __doc__, ["status", "scan", "run", "collect", "file", "genre-counts", "dedupe", "leftovers", "letgo", "posters", "names"])
+    ap = mc.base_parser("movies_organizer.py", __doc__, ["status", "scan", "run", "collect", "file", "genre-counts", "dedupe", "leftovers", "letgo", "posters", "names", "series", "series-undo"])
     args = ap.parse_args()
     eng = Movies()
     if args.action == "status":
@@ -172,6 +173,12 @@ def main():
         return eng.posters()
     if args.action == "names":
         return eng.names(args.paths, apply=args.apply)
+    if args.action == "series":
+        import film_series
+        return film_series.series(eng, args.paths, args.apply)
+    if args.action == "series-undo":
+        import film_series
+        return film_series.undo(eng, args.paths)
     if not args.paths:
         mc.die("Which files?", "movies_organizer.py file <file or folder>...")
     if not eng.file(args.paths, apply=args.apply or args.yes):

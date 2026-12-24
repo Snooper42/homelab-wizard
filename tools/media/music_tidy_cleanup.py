@@ -526,7 +526,7 @@ def cleanup(args):
                             done, size = done + 1, size + r.get("size", 0)
                     except (RuntimeError, OSError, ValueError) as e:
                         ui.to_log("NOTE   %s: %s" % (r["id"], e))
-                        failed.append(str(e))
+                        failed.append({"id": r["id"], "name": r.get("name") or r.get("album") or r.get("artist") or "", "why": getattr(e, "strerror", None) or str(e)})
                     bar.update()
             except KeyboardInterrupt:
                 stopped = True  # what's done is told, and its Undo stays
@@ -541,5 +541,5 @@ def cleanup(args):
     res = {p: None if rows is None else [{k: v for k, v in r.items() if k[0] != "_"} for r in rows[:SHOWN]] for p, rows in found.items()}
     counts = {p: len(rows or []) for p, rows in found.items()}
     ui.ok("%s twice, %s with several names, %s album names to tidy, %s missing songs, %s out of place" % tuple(mc.fmt_n(counts[p]) for p in PARTS))
-    ui.result(action="cleanup", ok=True, part=part if args.apply else "", done=done, size=size, counts=counts, stopped=stopped, failed=len(failed),
+    ui.result(action="cleanup", ok=True, part=part if args.apply else "", done=done, size=size, counts=counts, stopped=stopped, failed=len(failed), stuck=failed[:SHOWN],
               told=told, **res)

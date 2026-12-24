@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
+	"github.com/Snooper42/homelab-wizard/internal/cli/mediacmd"
 	"github.com/Snooper42/homelab-wizard/internal/library"
 	"github.com/Snooper42/homelab-wizard/internal/media"
 )
@@ -17,13 +18,16 @@ import (
 func fixHomelab(t *testing.T, by map[string][]string) (root, calls, lib string) {
 	t.Helper()
 	clitest.FakeDocker(t, nil)
+	was := mediacmd.FixAgain
+	mediacmd.FixAgain = time.Millisecond
+	t.Cleanup(func() { mediacmd.FixAgain = was })
 	lib = t.TempDir()
 	for _, d := range []string{"movies", "tv", "music", "Books"} {
 		_ = os.MkdirAll(filepath.Join(lib, d), 0o755)
 	}
 	_ = os.WriteFile(filepath.Join(lib, "Books", "metadata.db"), []byte("db"), 0o644)
 	said := map[string][]string{
-		"movies_organizer.py scan":   {`{"type":"result","action":"scan","ok":true,"duplicates":2}`},
+		"movies_organizer.py scan":   {`{"type":"result","action":"scan","ok":true,"duplicates":2}`, `{"type":"result","action":"scan","ok":true,"duplicates":0}`},
 		"movies_organizer.py dedupe": {`{"type":"result","action":"dedupe","ok":true,"removed":2}`},
 		"movies_organizer.py names": {`{"type":"result","action":"names","ok":true,"count":1,"rows":[{"id":"aaaaaaaaaaaa"}]}`,
 			`{"type":"result","action":"names","ok":true,"done":1,"count":0,"rows":[]}`},
@@ -31,8 +35,9 @@ func fixHomelab(t *testing.T, by map[string][]string) (root, calls, lib string) 
 		"tv_organizer.py names": {`{"type":"result","action":"names","ok":true,"count":0,"rows":[]}`},
 		"music_tidy.py cleanup": {`{"type":"result","action":"cleanup","ok":true,"counts":{"twice":0,"artists":3,"albums":2,"missing":1,"loose":0},"twice":[],"loose":[],"albums":[{"id":"b1b1b1b1b1b1"},{"id":"b2b2b2b2b2b2"}]}`,
 			`{"type":"result","action":"cleanup","ok":true,"part":"albums","done":2,"counts":{"twice":0,"artists":3,"albums":0,"missing":1,"loose":0},"twice":[],"loose":[],"albums":[]}`},
-		"books_run.py review":      {`{"type":"result","action":"review","ok":true,"changes":0,"held":[]}`},
-		"trash_restore.py restore": {`{"type":"result","action":"restore","ok":true,"restored":1}`},
+		"books_run.py review":        {`{"type":"result","action":"review","ok":true,"changes":0,"held":[]}`},
+		"movies_organizer.py series": {`{"type":"result","action":"series","ok":true,"count":0,"rows":[]}`},
+		"trash_restore.py restore":   {`{"type":"result","action":"restore","ok":true,"restored":1}`},
 	}
 	for k, v := range by {
 		said[k] = v
@@ -98,7 +103,7 @@ func TestFixAllLooksThenSetsRightWhatItFoundAndUndoesIt(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("fix: %d\n%s", code, out)
 	}
-	want := []string{"movies_organizer dedupe", "movies_organizer names --apply", "music_tidy cleanup albums --apply"}
+	want := []string{"movies_organizer dedupe", "movies_organizer names --apply", "music_tidy cleanup albums --apply", "movies_organizer scan"}
 	if got := ran(t, calls)[before:]; strings.Join(got, "; ") != strings.Join(want, "; ") {
 		t.Errorf("ran %q, want only what was found, copies before names: %q", got, want)
 	}
@@ -182,8 +187,12 @@ func TestBooksUndoOnlyWhileNothingWasAddedSince(t *testing.T) {
 		t.Errorf("the misfiled one wasn't left alone: %s", got)
 	}
 	last := func() library.FixDone { p := fixRead(root).Last.Parts; return p[len(p)-1] }
+	// Applied once, as its Undo goes back to before the last apply; what its review still lists is stuck, not to fix.
 	if d := last(); d.ID != "books" || d.Done != 2 || !d.Undo {
 		t.Fatalf("%+v", d)
+	}
+	if f := fixRead(root); f.Count != 0 || len(f.Stuck) != 2 || f.Stuck[0].Name != "A" {
+		t.Errorf("%+v", f)
 	}
 	_ = os.WriteFile(filepath.Join(lib, "Books", "metadata.db"), []byte("db and a new book"), 0o644)
 	if last().Undo {
@@ -276,5 +285,70 @@ func TestFixAllFillsInAudiobookshelf(t *testing.T) {
 	all := strings.Join(ran(t, calls), "; ")
 	if !strings.Contains(all, "audiobook_organizer shelf collections --apply L1/genre:horror") || strings.Contains(all, "--apply L1/author") {
 		t.Errorf("ran %s", all)
+	}
+}
+
+// Left to run overnight: what got in the way for a moment is tried again, what can't be set right is kept apart with
+// why, and the next look lists only what's new.
+func TestFixAllTriesAgainAndKeepsWhatIsStuckApart(t *testing.T) {
+	names := func(done int, stuck string, ids ...string) string {
+		var rows []string
+		for _, id := range ids {
+			rows = append(rows, `{"id":"`+id+`","name":"`+id+`.mkv"}`)
+		}
+		return fmt.Sprintf(`{"type":"result","action":"names","ok":true,"done":%d,"failed":%d,"stuck":[%s],"count":%d,"rows":[%s]}`, done, strings.Count(stuck, `"id"`), stuck, len(ids), strings.Join(rows, ","))
+	}
+	taken, busy := `{"id":"b","name":"b.mkv","why":"another file has that name"}`, `{"id":"c","name":"c.mkv","why":"Tdarr is working on it"}`
+	root, calls, _ := fixHomelab(t, map[string][]string{
+		"movies_organizer.py scan": {`{"type":"result","action":"scan","ok":true,"duplicates":0}`},
+		"movies_organizer.py names": {names(0, "", "a", "b", "c", "d"), names(1, taken+","+busy, "b", "c", "d"), names(1, taken, "b", "d"), names(0, taken, "b", "d"),
+			names(0, "", "b", "d", "new")},
+		"music_tidy.py cleanup": {`{"type":"result","action":"cleanup","ok":true,"counts":{"albums":0},"albums":[]}`},
+	})
+	if out, code := homelabCmd(t, root, "", "media", "fix", "--apply", "--events", "json"); code != 0 || !strings.Contains(out, `"stuck":2`) {
+		t.Fatalf("%d\n%s", code, out)
+	}
+	f := fixRead(root)
+	if f.Count != 0 || len(f.Found) != 0 || len(f.Stuck) != 2 || f.Stuck[0].Name != "b.mkv" || f.Stuck[0].Why != "another file has that name" ||
+		f.Stuck[1].ID != "d" || f.Stuck[1].Why != "Fixed, but it came back" {
+		t.Fatalf("%+v", f)
+	}
+	if d := f.Last.Parts[0]; d.Done != 2 || len(d.Runs) != 2 || !d.Undo {
+		t.Errorf("both runs are one part with one Undo: %+v", d)
+	}
+	// The next morning's look: only what's new is to fix.
+	if out, code := homelabCmd(t, root, "", "media", "fix", "--events", "json"); code != 0 {
+		t.Fatalf("%d\n%s", code, out)
+	}
+	if f := fixRead(root); f.Count != 1 || len(f.Stuck) != 2 {
+		t.Errorf("%+v", f)
+	}
+	before := len(ran(t, calls))
+	if out, code := homelabCmd(t, root, "", "media", "fix", "undo", "films-names"); code != 0 {
+		t.Fatalf("%d\n%s", code, out)
+	}
+	if got := ran(t, calls)[before:]; len(got) != 2 || got[0] <= got[1] {
+		t.Errorf("each run is put back, the newest first: %q", got)
+	}
+}
+
+func TestAFixAllCutOffCarriesOnByItself(t *testing.T) {
+	root, calls, _ := fixHomelab(t, nil)
+	st := library.FixState{Open: true, Last: &library.FixRun{At: time.Now().Add(-30 * time.Hour), Parts: []library.FixDone{{ID: "music-twice", Kind: "music", Done: 4, Runs: []string{"music-cleanup-5"}}}}}
+	if err := st.Save(root); err != nil {
+		t.Fatal(err)
+	}
+	if !fixRead(root).Cut {
+		t.Error("it doesn't say it was cut off")
+	}
+	if out, code := homelabCmd(t, root, "", "media", "fix", "--new"); code != 0 {
+		t.Fatalf("%d\n%s", code, out)
+	}
+	f := fixRead(root)
+	if f.Cut || f.Last.Parts[0].ID != "music-twice" || len(f.Last.Parts) != 4 {
+		t.Errorf("it went on from where it was: %+v", f.Last)
+	}
+	if !strings.Contains(strings.Join(ran(t, calls), "; "), "movies_organizer dedupe") {
+		t.Error("the rest wasn't done")
 	}
 }

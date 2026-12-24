@@ -1410,6 +1410,8 @@ declare namespace library {
   interface FixAll {
     found: library.FixFound[];
     count: number;
+    stuck?: library.FixStuck[];
+    cut?: boolean;
     needs: library.FixFound[];
     unlooked?: boolean;
     last?: library.FixRun | null;
@@ -1423,7 +1425,7 @@ declare namespace library {
     why?: string;
     undo?: boolean;
     undone?: boolean;
-    run?: string;
+    runs?: string[];
     stamp?: number;
   }
   interface FixFound {
@@ -1435,6 +1437,13 @@ declare namespace library {
     at: string;
     stopped?: boolean;
     parts: library.FixDone[];
+  }
+  interface FixStuck {
+    part: string;
+    kind: string;
+    id: string;
+    name: string;
+    why: string;
   }
   interface Reader {
     name: string;

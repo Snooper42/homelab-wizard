@@ -156,6 +156,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0306 | A better film that never arrived is tried again from another copy, not yet seen on the real homelab | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0307 | Book names from the real title, not yet run on the real Calibre library | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0308 | Author pictures, narrator names and collections in Audiobookshelf, not yet run on the real one | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0309 | Film series collections in Jellyfin, not yet run on the real one or seen in Infuse | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0300 | Best versions: requests, the library's links and dropped links, not yet run on the real homelab | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0304 | Album names lose notes about the copy, not yet run on the real library | Low | MERGED |
 | ISSUE-0303 | Links TorBox dropped, found every day and renewed first, not yet seen on the real library | Medium | READY FOR MAC VERIFICATION |
@@ -263,8 +264,9 @@ One press sets right film, episode and album names, extra copies, songs out of p
 2. **Fix all…** lists them by kind. Press **Fix all**. The bar moves, and **Hide** leaves it running.
 3. In Radarr, a film that was renamed still shows the same quality, and it plays in Infuse.
 4. **Show… › Undo** on *Film names*: the old names are back. Then the same on a phone allowed to make changes.
+5. Press **Fix all** on the phone at night, with the Mac plugged in and its lid open. In the morning **Check** again: only what is new is found, and *Not fixed* says why for each left.
 
-Receipt: `ISSUE-0305: ___ found, ___ fixed, quality kept yes/no, plays yes/no, Undo on the Mac yes/no, on the phone yes/no`
+Receipt: `ISSUE-0305: ___ found, ___ fixed, quality kept yes/no, plays yes/no, Undo on the Mac yes/no, on the phone yes/no, overnight ___ left`
 
 ## ISSUE-0306: A better film that never arrived is tried again from another copy, not yet seen on the real homelab
 
@@ -293,6 +295,18 @@ Fix all fills in Audiobookshelf: a picture for each author its finder knows by t
 3. **Show… › Undo** on *Audiobook collections*: they're gone, and one you made yourself is still there.
 
 Receipt: `ISSUE-0308: ___ pictures, wrong ones ___, ___ collections, Undo yes/no, own collection kept yes/no`
+
+## ISSUE-0309: Film series collections in Jellyfin, not yet run on the real one or seen in Infuse
+
+Fix all makes a Jellyfin collection for each film series Radarr knows with two or more films here. Proved against stand-ins for Jellyfin and Radarr, written from Jellyfin's code.
+
+**On the Mac**, with Radarr and Jellyfin running:
+
+1. Library › **Check**, then **Fix all…**: *Film series* has a number. Press **Fix all**.
+2. In Jellyfin, Collections has the series, each with its films. In Infuse, refresh the library and look for them.
+3. **Show… › Undo** on *Film series*: they're gone, every film is still there, and a collection of yours is too.
+
+Receipt: `ISSUE-0309: ___ series, seen in Infuse yes/no, Undo yes/no, films kept yes/no`
 
 ## ISSUE-0304: Album names lose notes about the copy, not yet run on the real library
 

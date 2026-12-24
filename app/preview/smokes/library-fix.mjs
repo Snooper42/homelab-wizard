@@ -1,5 +1,5 @@
 // Library's smokes for Fix all (homelab media fix): one card, one press, how far it is, and Undo, on every device.
-import { fixDone, fixFound, fixMock, fixTidy, fixTidyNow, fixUnlooked, openFix, startFix } from '../fixtures/library-fix.mjs';
+import { fixDone, fixFound, fixMock, fixTidy, fixTidyNow, fixUnlooked, keepCopy, openFix, startFix } from '../fixtures/library-fix.mjs';
 import { tidyTab } from '../fixtures/steps-library.mjs';
 
 const runs = (page) => page.evaluate(() => (window.__MOCK.tidyRuns || []).map((r) => [r[0], r[1], ...r[2]].join(' ')).join('; '));
@@ -13,7 +13,7 @@ const gone = async (page, sel, why) => { if (await page.locator(sel).count()) th
 export const libraryFixSmokes = [
   { name: 'Library: Fix all looks first, and only looks', screen: 'tidy', mock: fixMock(fixUnlooked), run: async (page) => {
     await page.click('#tidyFix button:text-is("Check")', { timeout: 5000 });
-    await card(page, '167 things to tidy');
+    await card(page, '176 things to tidy');
     await ran(page, 'fix look');
     await gone(page, '#tidyFix button:text-is("Check")', 'Check is still there');
   } },
@@ -21,19 +21,20 @@ export const libraryFixSmokes = [
     // What it covers isn't asked for again under Needs you.
     await gone(page, '#tidyNeeds li:has-text("album names to tidy")', 'album names are asked for twice');
     await openFix(page);
-    if (await page.locator('#fixSheet .fixrow').count() !== 8) throw new Error('not every part is listed');
+    if (await page.locator('#fixSheet .fixrow').count() !== 9) throw new Error('not every part is listed');
     if (await runs(page)) throw new Error('it ran before the press');
     await page.click('#fixAll');
     await page.waitForSelector('#fixSheet #fixNeeds', { timeout: 5000 });
     await ran(page, 'fix all');
     await gone(page, '#fixAll', 'Fix all is still there with nothing left to fix');
     await page.click('#fixSheet button:text-is("Done")');
-    await card(page, 'Library is tidy');
+    await card(page, '2 couldn’t be fixed');
+    await gone(page, '#tidyFix:has-text("Library is tidy")', 'it reads as tidy with two left');
   } },
   { name: 'Library: Fix all shows how far it is, carries on when hidden, and stops', screen: 'tidy', mock: { ...fixMock(fixFound), tidyHold: true, tidyStopThrows: true }, run: async (page) => {
     await startFix(page);
     const at = Number(await page.getAttribute('#fixSheet [role=progressbar]', 'aria-valuenow'));
-    if (at !== 20) throw new Error(`the bar is at ${at}`); // 3 + 12 + 19 of 167
+    if (at !== 19) throw new Error(`the bar is at ${at}`); // 3 + 12 + 19 of 176
     await page.click('#fixSheet button:text-is("Hide")');
     await card(page, 'Tidying up');
     await gone(page, '#tidyJob', 'a second card says the same');
@@ -58,6 +59,21 @@ export const libraryFixSmokes = [
     await page.waitForSelector('#fixUndoAll:not([disabled])', { timeout: 5000 });
     await page.click('#fixUndoAll');
     await ran(page, 'fix undo albums; fix undo');
+  } },
+  { name: 'Library: what Fix all could not fix is apart, with why, and is copied or tried again', screen: 'tidy', mock: fixMock(fixDone, fixTidyNow), run: async (page) => {
+    await openFix(page);
+    await gone(page, '#fixFound', 'what is stuck is listed as found again');
+    await page.waitForSelector('#fixSheet li:has-text("the.bear.s01e03.720p.mkv") :text-is("Another file has that name")', { timeout: 5000 });
+    await keepCopy(page);
+    await page.click('#fixSheet button:text-is("Copy for help")');
+    await page.waitForSelector('#fixSheet button:text-is("Copied")', { timeout: 5000 });
+    const text = await page.evaluate(() => window.__copied);
+    if (!text.includes('Episode names: south.park.s26e05.mkv: Fixed, but it came back')) throw new Error(`copied ${text}`);
+    await page.click('#fixAgain');
+    await ran(page, 'fix all');
+    await gone(page, '#fixNot', 'what was fixed since is still listed');
+    await page.click('#fixSheet button:text-is("Done")');
+    await card(page, 'Library is tidy');
   } },
   { name: 'Library: Fix all hands over what only you can say', screen: 'tidy', mock: fixMock(fixDone), run: async (page) => {
     await openFix(page);

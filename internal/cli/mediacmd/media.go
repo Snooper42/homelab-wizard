@@ -31,6 +31,7 @@ const mediaUsage = `homelab media: Library, your music, books, films, TV, and au
       books       review [--skip 12,34], apply, undo, genre-counts, status,
                   build [--yes] (a Calibre library from a folder of books with none)
       movies, tv  scan, run (into Tdarr's queue), collect, dedupe, leftovers, posters, file <paths>, genre-counts, status,
+                  series [--apply] (movies: a collection in Jellyfin for each film series), series-undo <run>,
                   letgo <names> (to %[1]s: Library's Keep or let go)
       audiobooks  scan, run (one .m4b a book), file <paths>, match (through Audiobookshelf), undo,
                   shelf (author pictures, narrators' names and collections there:

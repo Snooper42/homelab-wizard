@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
@@ -38,6 +39,8 @@ var FixParts = []FixPart{
 	{ID: "pictures", Kind: "audiobooks", Look: []string{"shelf"}, Apply: []string{"shelf", "pictures", "--apply"}, New: true},
 	{ID: "collections", Kind: "audiobooks", Look: []string{"shelf"}, Apply: []string{"shelf", "collections", "--apply"}, New: true},
 	{ID: "books", Kind: "books", Look: []string{"review"}, Apply: []string{"apply"}, New: true},
+	// Last: a film just renamed is a new one to Jellyfin, which needs a moment to see it.
+	{ID: "film-series", Kind: "movies", Look: []string{"series"}, Apply: []string{"series", "--apply"}, New: true},
 }
 
 // FixAll is Fix all as the screen shows it.
@@ -45,6 +48,11 @@ type FixAll struct {
 	// Found is what it would set right now, only those with something.
 	Found []FixFound `json:"found"`
 	Count int        `json:"count"`
+	// Stuck are those it tried and couldn't set right, each with why. They aren't in Found: only what's new or was
+	// never tried is.
+	Stuck []FixStuck `json:"stuck,omitempty"`
+	// Cut: the last one was cut off (a restart, the power), and carries on by itself or with the next press.
+	Cut bool `json:"cut,omitempty"`
 	// Needs waits for the person: which name an artist keeps, a book that looks misfiled.
 	Needs []FixFound `json:"needs"`
 	// Unlooked: a library here was never looked at.
@@ -62,11 +70,42 @@ type FixFound struct {
 	N    int    `json:"n"`
 }
 
+// FixStuck is one thing Fix all couldn't set right.
+type FixStuck struct {
+	Part string `json:"part"`
+	Kind string `json:"kind"`
+	// ID is the engine's own for it; a copy's is its path.
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	Why  string `json:"why"`
+}
+
 // FixRun is one Fix all.
 type FixRun struct {
 	At      time.Time `json:"at"`
 	Stopped bool      `json:"stopped,omitempty"`
 	Parts   []FixDone `json:"parts"`
+}
+
+// Add takes in what a part came to: with the same part's earlier runs, so one Undo puts them all back.
+func (r *FixRun) Add(d FixDone) {
+	i := slices.IndexFunc(r.Parts, func(x FixDone) bool { return x.ID == d.ID })
+	if i < 0 {
+		r.Parts = append(r.Parts, d)
+		return
+	}
+	was := &r.Parts[i]
+	// The books' Undo puts back only what their last apply changed.
+	if d.ID == "books" && d.Done > 0 {
+		*was = d
+		return
+	}
+	was.Done += d.Done
+	was.Failed, was.Why = d.Failed, d.Why
+	was.Runs = append(was.Runs, d.Runs...)
+	if d.Stamp != 0 {
+		was.Stamp = d.Stamp
+	}
 }
 
 // FixDone is what a part came to.
@@ -80,10 +119,10 @@ type FixDone struct {
 	// Undo: it can be put back now.
 	Undo   bool `json:"undo,omitempty"`
 	Undone bool `json:"undone,omitempty"`
-	// Run is its run in the trash log. Stamp is Calibre's database as Fix all left it: Undo puts the whole database
+	// Runs are its runs not put back yet, in the trash log or Audiobookshelf's own record. Stamp is Calibre's database as Fix all left it: Undo puts the whole database
 	// back, so it's offered only while nothing has been added or edited since.
-	Run   string `json:"run,omitempty"`
-	Stamp int64  `json:"stamp,omitempty"`
+	Runs  []string `json:"runs,omitempty"`
+	Stamp int64    `json:"stamp,omitempty"`
 }
 
 // FixState is data/media-fix.json.
@@ -93,6 +132,10 @@ type FixState struct {
 	// else is new, and set right by itself.
 	Known  map[string][]string `json:"known,omitempty"`
 	Looked time.Time           `json:"looked,omitzero"`
+	// Stuck are what was tried and stayed as it was; Open, from a Fix all's start to its end: still there with none
+	// running, it was cut off.
+	Stuck []FixStuck `json:"stuck,omitempty"`
+	Open  bool       `json:"open,omitempty"`
 	// Now is the Fix all under way, for every other window and device to follow.
 	Now *FixNow `json:"now,omitempty"`
 }
@@ -167,7 +210,7 @@ func FixIDs(root string, p FixPart, last map[string]media.Run) (ids []string, lo
 	case "narrators", "pictures", "collections":
 		parts, _ := run.Result["rows"].(map[string]any)
 		return list(parts[p.ID]), true
-	case "films-names", "episodes-names":
+	case "films-names", "episodes-names", "film-series":
 		return rows("rows"), true
 	case "music-twice":
 		return rows("twice"), true
@@ -207,13 +250,38 @@ func FixCount(root string, p FixPart, last map[string]media.Run) (n int, looked 
 			return 0, true
 		}
 		return whole(res["duplicates"]), true
-	case "films-names", "episodes-names":
+	case "films-names", "episodes-names", "film-series":
 		return whole(res["count"]), true
 	case "music-twice", "music-loose", "albums":
 		counts, _ := res["counts"].(map[string]any)
 		return whole(counts[map[string]string{"music-twice": "twice", "music-loose": "loose", "albums": "albums"}[p.ID]]), true
 	}
 	return len(ids), true
+}
+
+// FixNames are what the things a part's last look found are called, by id.
+func FixNames(root string, p FixPart, last map[string]media.Run) map[string]string {
+	out := map[string]string{}
+	res := last[p.Look[0]].Result
+	parts, _ := res["rows"].(map[string]any)
+	for _, rows := range []any{res["rows"], parts[p.ID], res[strings.TrimPrefix(p.ID, "music-")]} {
+		for _, r := range anySlice(rows) {
+			m, _ := r.(map[string]any)
+			id, _ := m["id"].(string)
+			for _, k := range []string{"name", "album", "artist"} {
+				if name, _ := m[k].(string); id != "" && name != "" && out[id] == "" {
+					out[id] = name
+				}
+			}
+		}
+	}
+	if p.ID == "books" {
+		books, _ := Review(root)
+		for _, b := range books {
+			out[strconv.Itoa(b.ID)] = b.Title
+		}
+	}
+	return out
 }
 
 func whole(v any) int {
@@ -228,10 +296,14 @@ func ReadFix(root string, libs []TidyLibrary) *FixAll {
 		return nil
 	}
 	out := &FixAll{Found: []FixFound{}, Needs: []FixFound{}}
+	st := LoadFix(root)
 	for _, p := range parts {
 		last := libs[slices.IndexFunc(libs, func(l TidyLibrary) bool { return l.Kind == p.Kind })].Last
 		n, looked := FixCount(root, p, last)
 		out.Unlooked = out.Unlooked || !looked
+		stuck := st.StuckHere(root, p, last)
+		out.Stuck = append(out.Stuck, stuck...)
+		n -= len(stuck)
 		if n > 0 {
 			out.Found = append(out.Found, FixFound{p.ID, p.Kind, n})
 			out.Count += n
@@ -247,8 +319,8 @@ func ReadFix(root string, libs []TidyLibrary) *FixAll {
 			}
 		}
 	}
-	st := LoadFix(root)
 	out.Now = st.Running()
+	out.Cut = st.Open && out.Now == ""
 	if st.Last != nil {
 		run := *st.Last
 		run.Parts = slices.Clone(run.Parts)
@@ -265,8 +337,8 @@ func (d FixDone) CanUndo(libs []TidyLibrary, rec media.Record) bool {
 	if d.Undone || d.Done == 0 {
 		return false
 	}
-	if d.Kind == "audiobooks" {
-		return d.Run != "" // put back in Audiobookshelf itself, by its run
+	if d.Kind == "audiobooks" || d.ID == "film-series" {
+		return len(d.Runs) > 0 // put back in the app itself, by its run
 	}
 	if d.ID == "books" {
 		for _, l := range libs {
@@ -276,23 +348,40 @@ func (d FixDone) CanUndo(libs []TidyLibrary, rec media.Record) bool {
 		}
 		return false
 	}
-	// Put back from its own line in Recently done: that line has no Undo any more.
-	for _, a := range rec.Activity {
-		if a.At.Equal(d.at()) && a.Kind == d.Kind && a.Undo == "" {
-			return false
-		}
-	}
-	return d.Run != ""
+	return slices.ContainsFunc(d.Runs, func(run string) bool { return !PutBack(rec, d.Kind, run) })
 }
 
-// at is when its run started, from the run's own id (media.Execute).
-func (d FixDone) at() time.Time {
-	i := len(d.Run) - 1
-	for i >= 0 && d.Run[i] >= '0' && d.Run[i] <= '9' {
+// PutBack is whether a run was put back from its own line in Recently done: that line has no Undo any more.
+func PutBack(rec media.Record, kind, run string) bool {
+	at := RunAt(run)
+	return slices.ContainsFunc(rec.Activity, func(a media.Activity) bool { return a.At.Equal(at) && a.Kind == kind && a.Undo == "" })
+}
+
+// RunAt is when a run started, from its own id (media.Execute).
+func RunAt(run string) time.Time {
+	i := len(run) - 1
+	for i >= 0 && run[i] >= '0' && run[i] <= '9' {
 		i--
 	}
-	n, _ := strconv.ParseInt(d.Run[i+1:], 10, 64)
+	n, _ := strconv.ParseInt(run[i+1:], 10, 64)
 	return time.Unix(0, n)
+}
+
+// StuckHere are a part's stuck things its last look still found: one set right since, by hand or by another way, isn't.
+func (s FixState) StuckHere(root string, p FixPart, last map[string]media.Run) []FixStuck {
+	ids, looked := FixIDs(root, p, last)
+	n, _ := FixCount(root, p, last)
+	var out []FixStuck
+	for _, x := range s.Stuck {
+		if x.Part != p.ID || !looked || len(out) == n {
+			continue
+		}
+		// A scan only counts the copies: which are left, it doesn't say.
+		if p.Apply[0] == "dedupe" || slices.Contains(ids, x.ID) {
+			out = append(out, x)
+		}
+	}
+	return out
 }
 
 // CalibreStamp says whether Calibre's database is the one seen before; 0 when it can't be read.

@@ -211,7 +211,7 @@ def books_cmd(args):
                     except SystemExit:
                         raise
                     except Exception as e:
-                        failed.append((by_id[bid]["title"], (str(e).strip().splitlines() or [""])[-1]))
+                        failed.append((bid, by_id[bid]["title"], (str(e).strip().splitlines() or [""])[-1]))
                 bar.note = ""
                 bar.summary = "Updated the details of %s books" % fmt_n(len(changed))
         cover_ids = set_covers(new_covers, calibredb, lib, covers) if new_covers else []
@@ -219,9 +219,9 @@ def books_cmd(args):
         (covers / "last_apply.json").write_text(json.dumps({
             "time": time.strftime("%d %b %Y at %H:%M"), "backup": str(backup),
             "changed": changed, "covers": [int(i) for i in cover_ids]}))
-    for title, err in failed[:5]:
+    for _, title, err in failed[:5]:
         ui.warn("Couldn't update \"%s\": %s" % (title, err))
-    for title, err in failed[5:]:
+    for _, title, err in failed[5:]:
         ui.to_log("NOTE   couldn't update %s: %s" % (title, err))
     if len(failed) > 5:
         ui.warn("...and %d more (all listed in the log)" % (len(failed) - 5))
@@ -237,7 +237,7 @@ def books_cmd(args):
     ui.say("Changed your mind? This puts everything back:")
     ui.cmd(me("undo"))
     ui.result(action="apply", ok=not failed, changed=len(changed), covers=len(cover_ids), held=sorted(hold),
-              failed=[{"title": t, "error": e} for t, e in failed], backup=str(backup))
+              failed=[{"id": i, "title": t, "error": e} for i, t, e in failed], backup=str(backup))
 
 
 # ============================================================== init & status
