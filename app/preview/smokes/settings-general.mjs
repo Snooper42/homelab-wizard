@@ -237,7 +237,8 @@ export const settingsGeneralSmokes = [
     await page.waitForSelector('#settings .savebar #settingsSearch:visible', { timeout: 5000 });
   } },
   // Usability task 7, item 15, since the line atop every screen went (the owner, Dec 10): with an app stopped, Home's
-  // count shows whole and uncovered in the sidebar, and a click on it opens Home, at full width and at 320px with big text.
+  // count shows whole and uncovered in the sidebar, and a click on it starts the app and takes the count away (the owner,
+  // Dec 23), at full width and at 320px with big text.
   ...[[1280, 800, '1'], [320, 640, '1.25']].map(([w, h, zoom]) => ({ name: `Settings with an app stopped: Home's count shows whole, ${w}px`, screen: 'settings', run: async (page) => {
     await page.setViewportSize({ width: w, height: h });
     await page.evaluate((z) => document.documentElement.style.setProperty('--zoom', z), zoom);
@@ -256,7 +257,26 @@ export const settingsGeneralSmokes = [
     });
     if (!c.shown || covered.length) throw new Error(covered.join('; ') || 'the count is hidden');
     await page.click('#statusCount');
-    await page.waitForSelector('#status.screen.active', { timeout: 5000 });
+    await page.waitForFunction(() => document.getElementById('statusCount').textContent.trim() === '', null, { timeout: 8000 });
+    if (!(await page.isVisible('#settings.screen.active'))) throw new Error('the count left Settings');
+    if (await page.isVisible('#numbersSheet')) throw new Error('a list with nothing left on it');
+  } })),
+  // The owner, Dec 23 (an iPad): Search settings' blue ring was cut off at the top and both sides. It's drawn inside the field.
+  ...[[1280, 800, []], [1210, 834, ['companion', 'can-change']]].map(([width, height, phone]) => ({ name: `Settings: Search settings' ring shows whole, ${width}px`, screen: 'settings', phone, run: async (page) => {
+    await page.setViewportSize({ width, height });
+    await page.focus('#settingsSearch');
+    const cut = await page.$eval('#settingsSearch', (el) => {
+      const s = getComputedStyle(el), out = s.outlineStyle === 'none' ? 0 : parseFloat(s.outlineOffset) + parseFloat(s.outlineWidth), r = el.getBoundingClientRect(), box = { l: r.left - out, r: r.right + out, t: r.top - out, b: r.bottom + out };
+      if (s.outlineStyle === 'none' || parseFloat(s.outlineWidth) < 2) return ['no ring'];
+      const by = [];
+      for (let p = el.parentElement; p; p = p.parentElement) {
+        const o = getComputedStyle(p), q = p.getBoundingClientRect();
+        if (o.overflowX !== 'visible' && (box.l < q.left - 0.5 || box.r > q.right + 0.5)) by.push(`${p.id || p.className || p.tagName}'s sides`);
+        if (o.overflowY !== 'visible' && (box.t < q.top - 0.5 || box.b > q.bottom + 0.5)) by.push(`${p.id || p.className || p.tagName}'s top or bottom`);
+      }
+      return by;
+    });
+    if (cut.length) throw new Error('the ring is cut off by ' + cut.join(', '));
   } })),
   // The bar that said which page this is went on Dec 18: each page says its own name again, once; an app's page has its
   // logo and name instead, and the drop-down of a narrow window says it there.
@@ -548,6 +568,27 @@ export const settingsGeneralSmokes = [
     await page.waitForSelector('#settingsNav .pagebtn[data-page="Apps"] .n:not(:empty)');
     if (await page.isVisible('#appsListCard')) throw new Error('the Apps list shows while searching');
   } },
+  // The owner, Dec 23 (an iPad): "Only two apps show up". The page left out every app whose settings are all the computer's.
+  ...[[1210, 834], [390, 844]].map(([width, height]) => ({ name: `Settings › Apps on the web page lists every installed app, the computer's settings only shown, ${width} wide`, screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width, height });
+    if (width > 700) await page.click('#settingsNav .pagebtn[data-page="Apps"]');
+    else await page.selectOption('#settingsPick select', 'Apps');
+    await page.waitForSelector('#appsListCard:not(.offpage) .boxrow.open', { timeout: 5000 });
+    const names = await page.$$eval('#appsListCard .boxrow .boxname', (n) => n.map((x) => x.textContent));
+    for (const app of ['Immich', 'Jellyfin', 'Paperless-ngx', 'Vaultwarden']) if (!names.includes(app)) throw new Error(`Apps leaves out ${app}: ${names.join(', ')}`);
+    // What this device may change keeps its field.
+    await page.click('#appsListCard .boxrow:has(.boxname:text-is("Paperless-ngx"))');
+    await page.waitForSelector('#setting-PAPERLESS_OCR_LANGUAGE input', { state: 'visible' });
+    await page.waitForSelector('#setting-PAPERLESS_PORT .fixedvalue', { state: 'visible' });
+    await page.click(width > 700 ? '#shellNav .back:has-text("Apps")' : '#shellNav .back:has-text("Apps"), .appspagehead button:has-text("Apps")');
+    await page.click('#appsListCard .boxrow:has(.boxname:text-is("Immich"))');
+    const port = page.locator('#setting-IMMICH_PORT');
+    await port.waitFor({ state: 'visible' });
+    if (await port.locator('input, select, button:not(.helptip)').count()) throw new Error('the port can be typed over from the web page');
+    if (!/^\d+$/.test((await port.locator('.fixedvalue').textContent()) || '')) throw new Error('the port shows no number');
+    if (!/^Set on the /.test((await page.locator('.setgroup:visible .boxhead').first().textContent()) || '')) throw new Error('nothing says where it is set');
+    if (await page.locator('#setting-IMMICH_DB_PASSWORD').count()) throw new Error('a password is listed on the web page');
+  } })),
   // Appearance (the Settings handoff): every control at its row's end as on every other page, System for following the
   // system, US spelling and Monochrome / Accent / Color for the tray icon, no "on this computer", and the chosen choice
   // in the accent, plain to see in light and dark.

@@ -110,6 +110,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0096 | A long trackpad swipe back not yet tried on the real Mac's trackpad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0098 | Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0099 | The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0131 | Send a report from an iPad, and a click on Home's number, not yet tried against the real Mac's apps | Medium | MERGED |
 | ISSUE-0126 | A person's own Homelab on their phone, from the code to Finances locked with Face ID, not yet tried on a real iPhone | Medium | MERGED |
 | ISSUE-0125 | Home's cards as links and Backups' one list of what was skipped, not yet seen with the real Mac's apps | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0124 | OrbStack stopped or stuck: the alert and the night's jobs, not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
@@ -183,18 +184,18 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0250 | Finances: Apple Pay adds the transaction itself | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0251 | Finances: every screen as tidy as Paychecks, and shorter on a phone | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0252 | Complete a set: films missing from a series | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0253 | The phone's Transactions list takes too much scrolling | Low | MERGED |
-| ISSUE-0254 | An iPhone opens a list over Add a transaction | Low | MERGED |
-| ISSUE-0255 | Net worth without the repeats, and a card for each goal | Low | MERGED |
-| ISSUE-0256 | A month to swipe through on the phone, and tidier Budgets, Recurring and Library | Low | MERGED |
-| ISSUE-0257 | Transactions keeps up with years of history, and a clear first day | Low | MERGED |
-| ISSUE-0259 | An emblem for every brand that showed only its name | Low | MERGED |
-| ISSUE-0260 | Music cleanup: copies, artists under several names, missing songs, leftovers | Low | MERGED |
+| ISSUE-0253 | The phone's Transactions list takes too much scrolling | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0254 | An iPhone opens a list over Add a transaction | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0255 | Net worth without the repeats, and a card for each goal | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0256 | A month to swipe through on the phone, and tidier Budgets, Recurring and Library | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0257 | Transactions keeps up with years of history, and a clear first day | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0259 | An emblem for every brand that showed only its name | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0260 | Music cleanup: copies, artists under several names, missing songs, leftovers | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0258 | A transaction added too soon could replace the whole history | High | READY FOR MAC VERIFICATION |
-| ISSUE-0261 | The category list was cut off by the form on an iPad | Medium | MERGED |
-| ISSUE-0262 | A narrow window squeezed the calendar, holdings and money flow | Medium | MERGED |
-| ISSUE-0263 | The forecast's card ran its date into the amount | Low | MERGED |
-| ISSUE-0264 | A new credit card offered banks only, not stores | Medium | MERGED |
+| ISSUE-0261 | The category list was cut off by the form on an iPad | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0262 | A narrow window squeezed the calendar, holdings and money flow | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0263 | The forecast's card ran its date into the amount | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0264 | A new credit card offered banks only, not stores | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0265 | Going back landed on Overview, and the browser's lists covered text fields | Medium | MERGED |
 | ISSUE-0266 | Only the Dashboard could be arranged, and accounts had no order of your own | Medium | MERGED |
 | ISSUE-0267 | Hidden amounts still told how things stood | High | MERGED |
@@ -1206,6 +1207,14 @@ The inbox took each folder directly in downloads for one download, the apps' own
 ---
 
 <!-- Lane A (the system side): add an issue just below this one. -->
+
+## ISSUE-0131: Send a report from an iPad, and a click on Home's number, not yet tried against the real Mac's apps
+
+The report takes a minute or more on a Mac with many apps, and Safari's share sheet is Apple's: both are only tested in Chromium with a made-up homelab. So is the number that a click puts right.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** on the iPad's page, Home › Send a report counts up, then says *Share the report*; a tap opens the share sheet with *homelab-report.txt*. In Terminal, `time ./homelab report --stdout | tail -3` ends in under 4 minutes, and `./homelab report --stdout | grep -c "cut short"` says how many checks were too slow (0 is best). With an app stopped, a click on Home's number starts it and the number goes.
+
+---
 
 ## ISSUE-0120: The web page's own lock (Face ID), and its sidebar, calculator and shortcuts, not yet tried on a real iPad
 

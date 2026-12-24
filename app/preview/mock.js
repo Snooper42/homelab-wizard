@@ -698,6 +698,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     SetPhoneUntil(id, hours) { M.phones = M.phones.map((p) => (p.id === id ? { ...p, until: hours ? new Date(Date.now() + hours * 36e5).toISOString() : undefined } : p)); return later(M.phones); },
     RemovePhone(id) { M.phones = M.phones.filter((p) => p.id !== id); return later(M.phones); },
     Report: () => later({ text: 'Homelab report\n', helper: '' }, 300),
+    ReportLive: () => (M.reportError ? Promise.reject(new Error(M.reportError)) : later({ text: 'Homelab report\n', helper: '' }, 1500)),
     // Tidy Up (M.tidy): what the screen reads, and its jobs: each run is kept
     // in M.tidyRuns and plays M.tidyEvents["kind action"] as media:event.
     TidyUp: () => later(M.tidy),
@@ -927,8 +928,15 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
   if (M.phoneMethods) {
     // The form as a phone gets it (serve_phone.go's listPhoneSettings): every setting, and the ones it may not change.
     const desk = app.Settings, deskSave = app.SaveSettings;
-    const phoneForm = (list) => ({ settings: list, computerOnly: (list || []).filter((x) => x.secret || ['PHONE_COMPANION', 'BIND_IP'].includes(x.key) || x.key.startsWith('TAILSCALE_')).map((x) => x.key) });
+    // PhoneEveryday, as TestThePreviewsPhoneSettings keeps it: all but these stay the computer's.
+    const everyday = ['TZ', 'KEEP_AWAKE', 'BATTERY_SAVER', 'DESKTOP_ALERTS', 'QUIET_HOURS', 'WATCHTOWER_SCHEDULE', 'UPDATE_COPY_LIMIT', 'AUTO_ROLLBACK', 'AUTO_HEAL',
+      'UPDATES_HELD', 'OLLAMA_MODEL', 'SPEEDTEST_SCHEDULE', 'TIDY_UP', 'TIDY_INBOX', 'TIDY_INBOX_WHEN', 'TIDY_SCRUB', 'TIDY_TDARR_REST', 'TIDY_ARR_REST',
+      'TIDY_KEEP_LANGUAGES', 'TIDY_VIDEO_CODEC', 'TIDY_SHRINK_LOSSLESS', 'TIDY_LYRICS', 'TIDY_MUSIC_ENGINE', 'PAPERLESS_OCR_LANGUAGE', 'PROTONVPN_SERVER_COUNTRIES'];
+    const phoneForm = (list) => ({ settings: list, computerOnly: (list || []).filter((x) => x.secret || !everyday.includes(x.key)).map((x) => x.key) });
     app.Settings = () => desk().then(phoneForm);
+    // Host as PhoneHost has it: the machine alone, its disks asked for by themselves.
+    app.Host = () => later(Object.fromEntries(['os', 'machine', 'runtime', 'scheduler', 'supported', 'rootOK', 'runtimeOK', 'version'].map((k) => [k, M.host[k]])));
+    app.Disks = () => later(M.host.disks);
     app.SaveSettings = (values) => deskSave(values).then(phoneForm);
     const mark = () => document.documentElement.classList.add(...M.phone);
     if (document.documentElement) mark();

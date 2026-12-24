@@ -374,7 +374,7 @@ export const homeAnalyticsSmokes = [
     if (!off.out.length) throw new Error('no row is out of the total');
     if (await page.locator('#subNow .subrow[data-kind="Library"]:not(.outoftotal)').count()) throw new Error('a media row counted while left out');
     if (!/Not in total/.test(await page.getAttribute('#subNow .subrow.outoftotal .subprice >> nth=0', 'title'))) throw new Error('the row does not say why on hover');
-    if (await page.locator('#subWhere .subown').count()) throw new Error('Include media is still on By category');
+    if (await page.locator('#subWhere .subown').count()) throw new Error('Include media is still among the categories');
     await page.click('#subHero .subown input');
     await page.waitForFunction(() => !document.querySelector('#subNow .subrow.outoftotal'), null, { timeout: 3000 });
     const on = await read();
@@ -388,6 +388,39 @@ export const homeAnalyticsSmokes = [
     if (new Set(tones).size !== tones.length) throw new Error('two shares in one colour: ' + tones.join(', '));
     const labels = await page.$$eval('#subWhere .sublegendbtn', (bs) => bs.map((b) => b.childNodes[1]?.textContent || ''));
     if (labels.some((l) => /\s[A-Z]/.test(l.replace(/&|Files/g, '')))) throw new Error('not in sentence case: ' + labels.join(', '));
+  } },
+  // The owner, Dec 23 (their iPad): "This page jumps around when navigating. And there's a bit of empty space in the Saved
+  // amount box." A shorter list leaves what was clicked where it was; the height kept for it goes as it's scrolled up.
+  ...[[1280, 800], [1000, 620]].map(([width, height]) => ({ name: `Subscriptions: picking a shorter list moves nothing, at ${width}`, screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width, height });
+    await toStatusPart(page, 'subscriptions');
+    await page.waitForSelector('#subNow .subrow', { timeout: 5000 });
+    await page.click('#subHero .subown input');
+    await page.evaluate(() => { const m = document.querySelector('main'); m.scrollTop = m.scrollHeight; });
+    await page.evaluate(() => { const m = document.querySelector('main'); m.scrollTop += document.querySelector('#subNow').getBoundingClientRect().top - m.getBoundingClientRect().top - 20; });
+    const at = () => page.evaluate(() => ({ tabs: Math.round(document.querySelector('.subtabs').getBoundingClientRect().top), top: document.querySelector('main').scrollTop }));
+    const was = await at();
+    if (was.top < 50) throw new Error('nothing to scroll: ' + was.top);
+    for (const pick of ['#subNow .subfilter:has-text("Equivalent")', '#subNow .subfilter:has-text("Direct")', '#subNow .subfilter:has-text("Your own media")', '#subNow .subfilter:has-text("All")', '#subTabCould', '#subTabFree', '#subTabNow']) {
+      await page.locator(pick).evaluate((b) => b.click());
+      await page.waitForTimeout(60);
+      const now = await at();
+      if (Math.abs(now.tabs - was.tabs) > 1) throw new Error(`${pick}: the tabs moved ${now.tabs - was.tabs}px`);
+    }
+    await page.locator('#subNow .subfilter:has-text("Equivalent")').evaluate((b) => b.click());
+    await page.evaluate(() => { document.querySelector('main').scrollTop = 0; });
+    await page.waitForFunction(() => !document.querySelector('.subpage').style.minHeight, null, { timeout: 3000 });
+  } })),
+  { name: 'Subscriptions: Saved has its categories in it, no box half empty', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    for (const width of [1440, 1280, 1000]) {
+      await page.setViewportSize({ width, height: 800 });
+      await toStatusPart(page, 'subscriptions');
+      await page.waitForSelector('#subHero #subWhere .sublegendbtn', { timeout: 5000 });
+      if (await page.locator('#statusPart h2:has-text("By category")').count()) throw new Error('By category still has a box of its own');
+      const spare = await page.$$eval('.subtop > .card', (cs) => cs.map((c) => [c.id, Math.round(c.getBoundingClientRect().bottom - c.lastElementChild.getBoundingClientRect().bottom)]));
+      const bad = spare.filter(([, n]) => n > 70);
+      if (bad.length) throw new Error(`at ${width}, empty under: ${bad.map((b) => b.join(' ')).join(', ')}px`);
+    }
   } },
   // Where it comes from picks Replaced now's cards: a share (the bar's or the legend's) shows that kind of app only, with
   // a chip to undo it; the kind filters (All, Direct, Equivalent, Your own media) show one kind.

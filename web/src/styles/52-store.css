@@ -38,3 +38,22 @@ aside.plan.installed > #installDetails { order:1; margin-top:12px; }
 @container (max-width: 520px) { html:not(.companion) :is(.tiles.facts:not(.tidytiles), #healthTiles) > .tile { border-left:0; padding-left:0; } }
 /* An app's Store page on a narrow page: Works with keeps inside the page, which slid sideways by its rows' step out. */
 @container (max-width: 824px) { .storeworks .storeapps { margin:0; } .storeworks .storeapp { padding-left:0; padding-right:0; } }
+
+/* Connect apps' list (the owner, Dec 23: "Almost perfect. Let's improve this drop down UI a bit"): one arrow that turns,
+ * and an app's own list as settings rows, what it is on the left and what it's set to, or a tick, on the right. */
+#connectSheet .connectchev { width:16px; height:16px; flex:none; fill:none; stroke:var(--muted); stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; transition:transform .15s ease; }
+#connectSheet [aria-expanded="true"] > .connectchev { transform:rotate(90deg); }
+#connectSheet .connectmore { display:grid; place-items:center; }
+#connectSheet .connectn { color:var(--muted); font-size:13px; font-weight:400; font-variant-numeric:tabular-nums; }
+#connectSheet .connectfold { display:inline-flex; align-items:center; gap:6px; }
+#connectSheet .connectfold .connectn { font-size:12px; }
+#connectSheet .connectlist { overflow:hidden; }
+#connectSheet .connectbody { padding-block:14px; }
+#connectSheet .connectbody > section:first-child > h3:first-child { margin-top:0; }
+#connectSheet .connectset { list-style:none; margin:0 10px 10px 44px; padding:0 12px; border-radius:8px; background:var(--sunken); font-size:13px; }
+#connectSheet .connectset li { display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:34px; }
+#connectSheet .connectset li + li { border-top:1px solid var(--line); }
+#connectSheet .connectset .ruleval { color:var(--muted); text-align:right; overflow-wrap:anywhere; }
+#connectSheet .connecttick { width:15px; height:15px; flex:none; fill:none; stroke:var(--ok); stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round; }
+@media (max-width: 480px) { #connectSheet .connectset { margin-left:10px; } }
+@media (prefers-reduced-motion: reduce) { #connectSheet .connectchev { transition:none; } }

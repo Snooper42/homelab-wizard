@@ -428,25 +428,3 @@ setInterval(refreshStatus, 60000);
 // The disks again every 5 minutes while Home shows (status/checkNow.ts).
 watchDisks();
 
-// On the phone: a diagnostics report to share (Mail, Messages) with a helper.
-$('phoneReport').onclick = async (e) => {
-  const btn = e.target;
-  btn.disabled = true;
-  btn.textContent = 'Making the report…';
-  try {
-    const r = await go().Report();
-    const file = new File([r.text], 'homelab-report.txt', { type: 'text/plain' });
-    const text = 'My homelab needs a look. The report has every password and token removed.';
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: 'Homelab report', text });
-    } else {
-      const a = $('reportDownload');
-      a.href = URL.createObjectURL(file);
-      a.download = file.name;
-      a.click();
-      if (r.helper) location.href = 'mailto:' + encodeURIComponent(r.helper) + '?subject=' + encodeURIComponent('Homelab report') + '&body=' + encodeURIComponent(text + ' The file is attached.');
-    }
-  } catch (err) { if (err && err.name !== 'AbortError') showError(err); }
-  btn.disabled = false;
-  btn.textContent = 'Send a report';
-};

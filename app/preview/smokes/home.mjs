@@ -11,6 +11,7 @@ import { homeDnsSmokes } from './home-dns.mjs';
 import { homeNotesSmokes } from './home-notes.mjs';
 import { homeBackupsSmokes } from './home-backups.mjs';
 import { homeAnalyticsSmokes } from './home-analytics.mjs';
+import { homeNumbersSmokes } from './home-numbers.mjs';
 import { homeUpdatesSmokes } from './home-updates.mjs';
 import { homeLooksSmokes } from './home-looks.mjs';
 import { homeMineSmokes } from './home-mine.mjs';
@@ -27,6 +28,7 @@ export const homeSmokes = [
   ...homeNotesSmokes,
   ...homeBackupsSmokes,
   ...homeAnalyticsSmokes,
+  ...homeNumbersSmokes,
   ...homeUpdatesSmokes,
   ...homeLooksSmokes,
   ...homeMineSmokes,

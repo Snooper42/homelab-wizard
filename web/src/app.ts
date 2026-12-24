@@ -17,6 +17,8 @@ import { openShortcuts } from './palette/Shortcuts';
 import { undoShown } from './status/UndoNote';
 import { arrivePlace, leavePlace } from './place';
 import { wireNavMenus } from './palette/navMenu';
+import { wireNumbers } from './status/clearNumbers';
+import { wireReport } from './status/sendReport';
 import { $, $$, $1, go, hasScreen, isMac, minute, mod, onPhone, remote, showError } from './core';
 import { h as vnode } from 'preact';
 import { render } from './parts/guard';
@@ -240,6 +242,8 @@ $$('nav button[data-screen]').forEach((b) => {
 });
 // A right-click on a screen in the sidebar: its own menu (palette/navMenu.tsx).
 wireNavMenus();
+wireNumbers();
+wireReport();
 mountTips();
 mountTitleBar();
 

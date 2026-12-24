@@ -948,9 +948,10 @@ export const homeAddSmokes = [
     if (await sheet.locator('.connectrow[data-app="sonarr"]').count()) throw new Error('Connected is open while something needs you');
     await sheet.locator('button.connectfold').click();
     const sonarr = sheet.locator('.connectrow[data-app="sonarr"]');
-    if ((await sonarr.locator('.pill').textContent()).trim() !== '3') throw new Error('Sonarr\'s count');
+    if ((await sonarr.locator('.connectn').textContent()).trim() !== '3') throw new Error('Sonarr\'s count');
     await sonarr.locator('button.connectmain').click();
-    if ((await sonarr.locator('.connectrules li').allTextContents()).join('|') !== 'Library: /tv|Min free space: 50 GB|Foreign dubs: skipped') throw new Error(`Sonarr's rules: ${(await sonarr.locator('.connectrules li').allTextContents()).join('|')}`);
+    const set = (await sonarr.locator('.connectset li').evaluateAll((ls) => ls.map((l) => [...l.children].map((c) => c.textContent).join(': ')))).join('|');
+    if (set !== 'Library: /tv|Min free space: 50 GB|Foreign dubs: Skipped') throw new Error(`Sonarr's rules: ${set}`);
     // LazyLibrarian's step is done in it: its page opens.
     await sheet.locator('.trouble[data-app="lazylibrarian"] button:text-is("Open LazyLibrarian")').click();
     if ((await page.evaluate(() => window.__MOCK.opened)) !== 'http://localhost:5299') throw new Error('LazyLibrarian did not open');
@@ -1004,11 +1005,26 @@ export const homeAddSmokes = [
     await page.waitForSelector('#connectSummary:text-is("2 connected")', { timeout: 3000 });
     await page.waitForSelector('#connectAgain:not([disabled])', { timeout: 3000 });
     await page.locator('#connectSheet .connectrow[data-app="seerr"] button.connectmain').click();
-    await page.waitForSelector('#connectSheet .connectrules .rule:text-is("Requests to Sonarr")', { timeout: 3000 });
+    await page.waitForSelector('#connectSheet .connectset .rule:text-is("Requests to Sonarr")', { timeout: 3000 });
     const m = await page.evaluate(() => ({ user: window.__MOCK.seerrUser, given: window.__MOCK.seerrPasswordGiven }));
     if (m.user !== 'alex' || !m.given) throw new Error(`sent ${JSON.stringify(m)}`);
     if (await page.locator('#connectSheet input[type=password]').count()) throw new Error('the password field stays after the sign-in');
     if (/s3cret/.test(await page.textContent('#connectSheet'))) throw new Error('the password shows');
+  } },
+  // The owner, Dec 23 ("Let's improve this drop down UI a bit"): an app's own list is settings rows, what's set on the
+  // left and what it's set to, or a tick, on the right, all ending on one line; one arrow that turns, no ▸ or ▾.
+  { name: 'Connect apps: an app opens to rows, each with its value or a tick at the right', screen: 'status', mock: { wireLinks: [{ state: 'already', text: 'Sonarr quality', app: 'sonarr', label: 'Quality: 1080p, 4K when there is one' }, { state: 'already', text: 'Sonarr to Prowlarr', app: 'sonarr', label: 'Indexers from Prowlarr' }] }, run: async (page) => {
+    await page.click('#statusMore');
+    await page.click('#connect');
+    const row = page.locator('#connectSheet .connectrow[data-app="sonarr"]');
+    await row.locator('button.connectmain').click({ timeout: 5000 });
+    const got = await row.locator('.connectset li').evaluateAll((ls) => ls.map((l) => { const end = l.lastElementChild; return { rule: l.querySelector('.rule').textContent, value: l.querySelector('.ruleval')?.textContent || '', tick: end.matches('.connecttick'), right: Math.round(end.getBoundingClientRect().right) }; }));
+    if (got.length !== 2 || got[0].rule !== 'Quality' || got[0].value !== '1080p, 4K when there is one' || got[0].tick || got[1].rule !== 'Indexers from Prowlarr' || !got[1].tick) throw new Error(JSON.stringify(got));
+    if (Math.abs(got[0].right - got[1].right) > 1) throw new Error(`the right side is ragged: ${got.map((g) => g.right)}`);
+    if (/[▸▾]/.test(await page.textContent('#connectSheet'))) throw new Error('the old triangles are back');
+    if (await page.isVisible('#connectSheet .connectfold')) throw new Error('Connected says itself over the only list');
+    await row.locator('button.connectmain').click();
+    if (await row.locator('.connectset').count()) throw new Error('it stays open');
   } },
   // Nothing needing you: Connected is open at once; Done (and Escape) put the sheet away.
   { name: 'Connect apps with all connected opens Connected, and Done closes it', screen: 'status', mock: { wireLinks: wiredLinks.filter((l) => l.state === 'done' || l.state === 'already') }, run: async (page) => {

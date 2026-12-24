@@ -56,6 +56,8 @@ export const renderAppearance = () => mountAppearance($('appearanceCard'), { loo
 // The machine as last read (store.ts), with the two switches beside it.
 export const hostData = store(async () => {
   const i = await go().Host();
+  // The web page asks for the disks by themselves (Settings › Storage): its Host is the machine alone.
+  if (onPhone()) i.disks = (await go().Disks?.().catch(() => null)) || [];
   // The switches are the computer's own; a phone is not asked them.
   const [atLogin, menu] = remote() ? [null, null] : await Promise.all([go().TrayAtLogin().catch(() => null), go().MenuEntry().catch(() => null)]);
   return { i, atLogin, menu };
