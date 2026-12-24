@@ -1,5 +1,5 @@
-// Send a report, on the web page: a diagnostics report to share (Mail, Messages) with a helper. It takes a minute or
-// more, and Safari opens its share sheet only straight from a tap: made, the button is Share the report, for the next
+// Send a report (Home's More… menu, on the web page): a diagnostics report to share (Mail, Messages) with a helper. It
+// takes a minute or more, so a button beside the menu says how long it has taken; and Safari opens its share sheet only straight from a tap: made, the button is Share the report, for the next
 // tap (the owner, Dec 23: it stayed on Making the report…).
 import { $, go, showError } from '../core';
 
@@ -9,8 +9,11 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2,
 interface Made { file: File; helper: string }
 let made: Made | null = null;
 
+/** The button beside the menu: there while one is made or waits to be shared, gone when text is ''. */
 function shows(text: string, ready = false, busy = false) {
   const btn = $('phoneReport');
+  btn.hidden = !text;
+  $('sendReport').disabled = !!text;
   btn.textContent = text;
   btn.disabled = busy;
   btn.classList.toggle('tint', ready);
@@ -34,10 +37,10 @@ async function share(m: Made) {
     save(m);
   }
   made = null;
-  shows('Send a report');
+  shows('');
 }
 
-async function make() {
+export async function makeReport() {
   const since = Date.now();
   const tick = () => shows(`Making the report… ${clock(Math.floor((Date.now() - since) / 1000))}`, false, true);
   tick();
@@ -47,7 +50,10 @@ async function make() {
     made = { file: new File([r.text], 'homelab-report.txt', { type: 'text/plain' }), helper: r.helper };
   } catch (e) { showError(e); }
   clearInterval(timer);
-  shows(made ? 'Share the report' : 'Send a report', !!made);
+  shows(made ? 'Share the report' : '', !!made);
 }
 
-export function wireReport() { $('phoneReport').onclick = () => { void (made ? share(made) : make()); }; }
+export function wireReport() {
+  $('sendReport').onclick = () => { void makeReport(); };
+  $('phoneReport').onclick = () => { if (made) void share(made); };
+}

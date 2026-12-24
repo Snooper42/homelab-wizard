@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/history"
 	"github.com/Snooper42/homelab-wizard/internal/notify"
 )
@@ -17,6 +18,7 @@ func (h *Homelab) Ntfy() *notify.Client {
 	}
 	c := notify.New("http://127.0.0.1:" + port)
 	c.Token = h.EnvMap()["NTFY_PUBLISH_TOKEN"]
+	c.WebPage = companion.SecureBase(h.EnvMap())
 	return c
 }
 

@@ -29,8 +29,8 @@ html.companion #choose, html.companion:not(.finances) #finances, html.companion:
 html.companion.can-change:not(.kiosk) nav button[data-screen="tidy"] { display:flex; }
 html.companion.can-change:not(.kiosk) #tidy.active { display:block; }
 html.companion #settings :is(.reportrow, #reportLog, #reportActions, #appearanceCard) { display:none !important; }
-/* This Mac's Updates (the app updating itself) and its Help box (the diagnostics report) are the computer window's own. */
-html.companion #thisMacCard .setgroup:is(:has(#updatesSettings), :has(.reportrow)) { display:none; }
+/* This Mac's Help box and its update switches are the computer window's own; the version, and an update waiting, show. */
+html.companion #thisMacCard .setgroup:has(.reportrow), html.companion #updatesSettings { display:none; }
 html.companion:is(:not(.can-change), .kiosk) #settings :is(#uninstallCard, #peopleCard, #phonesCard) { display:none !important; }
 html.companion:not(.can-change) #saveSettings { display:none !important; }
 html.companion:not(.can-change) .menuwrap, html.companion.kiosk .menuwrap, html.companion #moveCard, html.companion:not(.can-change) .rowActions button.small:not(.rowmain) { display:none; }

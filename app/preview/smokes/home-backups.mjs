@@ -391,6 +391,30 @@ export const homeBackupsSmokes = [
     await page.click('#backupDone');
     await page.waitForSelector('#backupPanel', { state: 'hidden', timeout: 2000 });
   } },
+  // ISSUE-0137 (the owner, Dec 24, on an iPad): the bar only slid, and a line lost on the way read as a failed backup.
+  { name: 'Back up now on the web page: which app and how many, and out of touch is not a failure', screen: 'backups', mock: { cliSteps: { backup: ["Copying immich's database", "Copying vikunja's files"] }, homelabLost: 700, homelabDelay: 500 }, run: async (page) => {
+    await page.click('#backupNow');
+    const step = '#backupProgress:not([hidden]):not(.busy) .step';
+    await page.waitForSelector(`${step}:text-is("Copying Vikunja's files · 2 of 2"), ${step}:text-is("Reconnecting…")`, { timeout: 5000 });
+    await page.waitForSelector(`${step}:text-is("Reconnecting…")`, { timeout: 5000 });
+    if (!(await page.textContent('#backupTitle')).startsWith('Backing up')) throw new Error('out of touch, the title says ' + await page.textContent('#backupTitle'));
+    if (await page.isVisible('#error')) throw new Error('out of touch is told as an error: ' + await page.textContent('#error'));
+    await page.waitForSelector(`${step}:text-is("Copying Vikunja's files · 2 of 2")`, { timeout: 5000 });
+    await page.waitForSelector('#backupTitle:text-is("Backup done")', { timeout: 5000 });
+    if (/fail|finish/i.test(await page.textContent('#backupPanel .row, #backupPanel .step'))) throw new Error('it still says it failed');
+  } },
+  // Safari loads a page anew that was away for a while: the backup it had begun is still there, never begun twice.
+  { name: 'A backup goes on in a page loaded anew', screen: 'backups', phone: ['companion', 'can-change'], mock: { jobLeft: 'backup', cliSteps: { backup: ["Copying immich's database", "Copying vikunja's files"] }, homelabDelay: 700 }, run: async (page) => {
+    await page.waitForSelector('#backupProgress:not([hidden]) .step:text-is("Copying Vikunja\'s files · 2 of 2")', { timeout: 5000 });
+    if (!(await page.isDisabled('#backupNow'))) throw new Error('Back up now can be pressed while one runs');
+    await page.waitForSelector('#backupTitle:text-is("Backup done")', { timeout: 5000 });
+    if ((await page.evaluate(() => window.__MOCK.homelabRan || [])).length) throw new Error('the page began a second one');
+  } },
+  { name: 'A backup that ended long ago leaves nothing on a page loaded anew', screen: 'backups', phone: ['companion', 'can-change'], mock: { jobLeft: 'backup', jobGone: true }, run: async (page) => {
+    await page.waitForFunction(() => !document.querySelector('#backupNow').disabled && (window.__MOCK.calls.Backups || 0) > 0, null, { timeout: 5000 });
+    await page.waitForTimeout(400);
+    if (await page.isVisible('#backupPanel') || await page.isVisible('#error')) throw new Error('it says something of a backup that is over');
+  } },
   { name: 'Backups before the first night: no 0 of 0, and no restore test said to be proven', screen: 'backups', mock: { backups: { ...backups, lastRun: undefined, envCopied: undefined, stale: 0, paused: 0, copies: [], restoreTest: { history: [] } } }, run: async (page) => {
     await page.waitForSelector('#copiesTile .value:text-is("None yet")', { timeout: 5000 });
     await page.waitForSelector('#restoreTile .value:text-is("Never")');

@@ -200,7 +200,7 @@ func TestMirrorMethodsFlags(t *testing.T) {
 			t.Errorf("%s changes something: only a device allowed to change things", name)
 		}
 	}
-	for _, name := range []string{"HomeDNS", "Weekly"} {
+	for _, name := range []string{"HomeDNS", "Notes", "Weekly"} {
 		if !m[name].Private {
 			t.Errorf("%s names the household's devices or money: over https only", name)
 		}

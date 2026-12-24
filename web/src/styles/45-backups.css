@@ -46,11 +46,21 @@ table.copies tr.copy td { vertical-align:middle; }
 #copiesCard table.copies tr.colhead th.name { padding-left:32px; }
 #copiesCard table.copies tr.colhead th.go { padding:0; }
 /* "7" under Kept; the word only where the columns have no headings (a phone's two lines). */
-.keptword { display:none; }
-@media (max-width: 700px) { html.companion .keptword { display:inline; } }
+.keptword, .whyword { display:none; }
+@media (max-width: 700px) { html.companion :is(.keptword, .whyword) { display:inline; } html.companion #copiesCard table.copies tr.copy td.name .note.why { display:none; } }
 /* A finished job's card, rounded as the cards around it, its name level with its buttons. */
 #backupPanel { border-radius:18px; padding:14px 20px; }
 #backupPanel > .row { align-items:center; }
 #backupPanel > .row h2 { margin:0; }
 /* Zoomed far in: the chip goes under the figure, which kept so little room that "copied" broke in two. */
 @media (max-width: 300px) { html.companion #copiesTile .card-figure { flex-wrap:wrap; } html.companion #copiesTile .card-figuremain { flex:1 0 100%; } }
+/* On a phone: Home's page menu names the page, as on Home's others, so its title is only read out; a copy's arrow sits
+ * midway down its row, and why it was skipped on the line of when it was last copied. */
+#backupChips { display:none; }
+@media (max-width: 700px) {
+  html.companion #backupChips { display:block; margin:0 0 14px; }
+  html.companion #backups > .row.header > div:first-child { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  html.companion #copiesCard table.copies tr.copy { position:relative; }
+  html.companion #copiesCard table.copies tr.copy td.go { position:absolute; right:8px; top:50%; transform:translateY(-50%); }
+  html.companion #copiesCard table.copies tr.copy.opens .copywho { padding-right:18px; }
+}

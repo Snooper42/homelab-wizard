@@ -11,7 +11,7 @@ import { best, bestMock, bestNoKey, bestQuiet } from './library-best.mjs';
 import { clean, explicitTidy } from './library-explicit.mjs';
 import { cleanupTidy, found as cleanupFound } from './library-cleanup.mjs';
 import { mirrorMock, noHomelab } from './mirror.mjs';
-import { numbersWatchdog } from '../smokes/home-numbers.mjs';
+import { needsWatchdog, numbersWatchdog, proxied } from '../smokes/home-numbers.mjs';
 // Update apps' layout plan: Immich with a known newer release (on its v3 line), Tailscale whose version isn't labelled
 // (folded, no row), the rest up to date or not told, one held.
 const layoutUpdatePlan = { apps: [
@@ -234,11 +234,14 @@ const layoutScreens = [
   // Home's number clicked with something no job puts right (status/clearNumbers.tsx).
   ['What a number is about, still to do', 'status', async (page) => { await page.click('#statusCount', { timeout: 8000 }); await page.waitForSelector('#numbersSheet:not([hidden]) li', { timeout: 8000 }); },
     { mock: { watchdog: numbersWatchdog } }],
+  ['What a number is about, a new Cloudflare token asked for', 'status', async (page) => { await page.click('#statusCount', { timeout: 8000 }); await page.click('#numbersSheet button:text-is("Renew")', { timeout: 8000 }); await page.waitForSelector('#numbersSheet .needstoken', { timeout: 8000 }); },
+    { mock: { status: proxied, watchdog: needsWatchdog, homelabFails: { 'domain-renew': 'the Cloudflare API token doesn’t work (code 9109)' } } }],
   ['Install slskd, asking for a Soulseek login', 'status', async (page) => { await pick(page, 'slskd'); await page.click('#inputs button.info', { timeout: 5000 }); await page.waitForSelector('#inputs .walk', { timeout: 5000 }); }],
   // A finished install (the owner, Dec 21): the card is the app ready, Open it and Done; several, a row each.
   ['Installed qBittorrent, ready to open', 'status', async (page) => { await pick(page, 'qbittorrent'); await page.fill('#inputs input', 'wg-key-test'); await page.waitForSelector('#installBtn:not([disabled])', { timeout: 5000 }); await page.click('#installBtn'); await page.waitForSelector('#started .readyhead', { timeout: 10000 }); }],
   ['Installed a set, several ready', 'status', async (page) => { await findApp(page, ''); await page.click('#statusPart .cattile.set[data-set="files"] .catname'); await page.waitForSelector('#installBtn:not([disabled])', { timeout: 5000 }); await page.click('#installBtn'); await page.waitForSelector('#started .readyapps li', { timeout: 10000 }); }],
   ['Install DroppedNeedle', 'status', async (page) => { await pick(page, 'droppedneedle'); await page.waitForSelector('#installBtn', { timeout: 5000 }); }],
+  ['Install ReadMeABook', 'status', async (page) => { await pick(page, 'readmeabook'); await page.waitForSelector('#installBtn', { timeout: 5000 }); }],
   ['All apps, its stacks', 'status', toStacks, { mock: withOwnStack }],
   ['New stack', 'status', async (page) => { await newStack(page); await page.fill('#stackName', 'Cloud'); for (const id of ['nextcloud', 'vaultwarden']) await page.check(`#stackSheet input[data-app="${id}"]`); }],
   ['New stack, a compose file read', 'status', async (page) => {
@@ -565,10 +568,25 @@ const webLayoutScreens = [
     { mock: { guides: { ...guides, tailscale: guides.kopia } } }],
   ["The proxy's page, what CrowdSec stopped", 'app:nginx-proxy-manager', async (page) => { await page.locator('#appStopped li').first().waitFor({ timeout: 5000 }); await page.locator('#appStopped').scrollIntoViewIfNeeded(); }],
   ['Home', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusApps', { timeout: 8000 }); }],
+  ['Backups', 'backups', async (page) => { await page.waitForSelector('#backupRows tr.copy.stale', { timeout: 5000 }); }],
+  ['Subscriptions', 'status', async (page) => { await toStatusPart(page, 'subscriptions'); await page.waitForSelector('#subNow .subtab', { timeout: 5000 }); }],
+  ['Setup', 'setup', async (page) => { await page.waitForSelector('#checklist li.grouphead[data-stage]', { timeout: 5000 }); }],
+  ['Settings › This Mac, an update waiting', 'settings', async (page) => { await webSettingsPage(page, 'This Mac'); await page.waitForSelector('#updateWizard', { timeout: 5000 }); }, { mock: { wizard: { ready: true, version: '0.72.0' } } }],
+  ['Add files, a photo and a paper waiting', 'status', async (page) => {
+    await page.evaluate(() => dispatchEvent(new Event('homelab:drop')));
+    await page.setInputFiles('.dropbox input[type=file]', [{ name: 'IMG_20271224_a_long_name_from_a_camera.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('x') }, { name: 'Lease.pdf', mimeType: 'application/pdf', buffer: Buffer.from('x') }], { timeout: 5000 });
+    await page.waitForSelector('.droplist li:nth-child(2)', { timeout: 5000 });
+  }, { mock: { addPlaces: { 'IMG_20271224_a_long_name_from_a_camera.jpg': { to: ['immich-server', 'paperless'], wants: '' }, 'Lease.pdf': { to: [], wants: 'Paperless-ngx' } } } }],
+  ["Syncthing's page, the Obsidian vaults", 'app:syncthing', async (page) => { await page.click('#appNotes .notesid button:text-is("Show")', { timeout: 5000 }); await page.waitForSelector('#appNotes .notesqr', { timeout: 5000 }); },
+    { mock: { status: runningToo('syncthing', 'couchdb'), notes: notesAsked } }],
+  ["AdGuard Home's page", 'app:adguard-home', async (page) => { await page.locator('#appDNS .dnsip').scrollIntoViewIfNeeded({ timeout: 5000 }); }, { mock: { homeDNS: dnsReached } }],
+  ['Home, after a crash', 'status', async (page) => { await page.waitForSelector('#crashNote:not([hidden])', { timeout: 8000 }); }, { mock: { crash: { who: 'the app', when: hoursAgo(20) } } }],
   ['Home, the DNS warning', 'status', async (page) => { await page.waitForSelector('#statusDNS', { timeout: 8000 }); },
     { mock: { homeDNS: dnsUnreached, watchdog: { ...watchdog, failing: [{ name: 'home dns', since: hoursAgo(0.3), problem: dnsUnreached.problem + '.' }] } } }],
   ...['analytics', 'subscriptions', 'backups', 'network'].map((part) => [`Home › ${part}`, 'status', async (page) => { await toStatusPart(page, part); await page.waitForTimeout(500); }]),
   ["An app's page", 'app:vikunja', async (page) => { await page.waitForSelector('.pagehead', { timeout: 5000 }); }],
+  ["An app's log", 'app:vikunja', async (page) => { await page.click('#appLog a:text-is("Show log")', { timeout: 5000 }); await page.waitForSelector('#logSheet .applog .line', { timeout: 5000 }); }],
+  ["Settings › People, a person's sheet", 'settings', async (page) => { await webSettingsPage(page, 'People'); await page.click('#household .boxrow:has-text("Anna")', { timeout: 5000 }); await page.waitForSelector('#personSheet'); }, { mock: household }],
   ...['General', 'This Mac', 'Storage', 'Devices', 'Alerts'].map((name) => [`Settings › ${name}`, 'settings', async (page) => { await webSettingsPage(page, name); }]),
   ...['Overview', 'Music', 'Inbox'].map((t) => [`Library › ${t}`, 'tidy', async (page) => { if (t !== 'Overview') await tidyTab(page, t); await page.waitForSelector('#tidy.active :is(.card, .setgroup)', { timeout: 5000 }); await page.waitForTimeout(300); }]),
   ['Library › Needs a look, downloads Radarr or Sonarr read otherwise', 'tidy', async (page) => { await page.waitForSelector('#tidy .tidyneedslook li:has-text("Sonarr says")', { timeout: 5000 }); }, { mock: { tidy: arrNeeds } }],
@@ -587,6 +605,10 @@ const webLayoutSmokes = webLayoutScreens.flatMap(([label, screen, go, extra]) =>
     await go(page);
     await page.waitForTimeout(250);
     await assertCleanLayout(page, {});
+    // On a phone a pop-up is as wide as the screen and stands on its bottom edge.
+    const off = w > 700 ? [] : await page.evaluate(() => [...document.querySelectorAll('.panel.sheet:not([hidden])')].filter((s) => s.checkVisibility()).map((s) => [s.id, s.getBoundingClientRect()])
+      .filter(([, r]) => r.left > 0.5 || r.right < innerWidth - 0.5 || r.bottom < innerHeight - 0.5).map(([id, r]) => `${id}: ${Math.round(r.left)}–${Math.round(r.right)} of ${innerWidth}, ends at ${Math.round(r.bottom)} of ${innerHeight}`));
+    if (off.length) throw new Error('a pop-up short of an edge: ' + off.join('; '));
     if (process.env.SMOKE_SHOTS) await page.setViewportSize({ width: w, height: Math.max(h, await page.evaluate(() => document.querySelector('main').scrollHeight + 60)) });
   } })));
 

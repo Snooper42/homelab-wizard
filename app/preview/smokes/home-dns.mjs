@@ -18,6 +18,18 @@ export const homeDnsSmokes = [
     if (!(await page.evaluate(() => window.__MOCK.homelabRan || [])).includes('dns-relay-on')) throw new Error('relay on never ran');
     await dnsShot(page, 'relay-answering');
   } },
+  // The web page (the owner, Dec 24): the address, and how to set each device up, where it matters most: on the device.
+  { name: "AdGuard Home's page on the web page: the address and Set up your devices, no switch", screen: 'app:adguard-home', phone: ['companion', 'can-change'], mock: { homeDNS: dnsReached }, run: async (page) => {
+    await page.waitForSelector('#appDNS .dnsip', { timeout: 5000 });
+    await page.click('#appDNS button:text-is("Set up your devices…")');
+    await page.waitForSelector('#appDNS .dnssteps li.now', { timeout: 3000 });
+    if (await page.locator('#appDNS input.switch').count()) throw new Error('the relay is switched at the computer only');
+  } },
+  { name: "AdGuard Home's page on the web page: what the server won't say there is left out, not guessed", screen: 'app:adguard-home', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.waitForSelector('#app .pagehead', { timeout: 5000 });
+    await page.waitForTimeout(500);
+    if (await page.locator('#appDNS').count()) throw new Error(await page.textContent('#appDNS'));
+  } },
   // macOS refusing the port: why, in its words, Try again, and still no address to copy.
   { name: "AdGuard Home's page: a port the relay can't take is said, with Try again", screen: 'app:adguard-home', mock: { homeDNS: dnsUnreached, relayRefuses: "the relay couldn't take port 53 at 10.0.0.30: listen udp 10.0.0.30:53: bind: permission denied" }, run: async (page) => {
     await page.click('#appDNS input.switch[aria-label="Answer the house from this Mac"]', { timeout: 5000 });
@@ -159,10 +171,12 @@ export const homeDnsSmokes = [
     await page.waitForTimeout(300);
     if (await page.locator('#appDNS').count()) throw new Error("on Vikunja's page");
   } },
-  { name: "Your devices' DNS is not on the phone", screen: 'app:adguard-home', phone: ['companion'], mock: { homeDNS: dnsReached }, run: async (page) => {
+  // A phone that may only look has the address since Dec 24 (docs/Parity.md), and nothing that changes the computer.
+  { name: "Your devices' DNS on a phone that may only look: the address, nothing to switch", screen: 'app:adguard-home', phone: ['companion'], mock: { homeDNS: dnsReached }, run: async (page) => {
     await page.waitForSelector('#app h1:has-text("AdGuard Home")', { timeout: 5000 });
     await page.waitForTimeout(300);
-    if (await page.locator('#appDNS').count()) throw new Error('on the phone');
+    await page.waitForSelector('#appDNS .dnsip', { timeout: 5000 });
+    if (await page.locator('#appDNS input').count()) throw new Error('a switch on a phone');
   } },
   // The owner's Mac, Nov 29: every device's DNS went dead when the router gave the Mac a new address, while every check
   // passed. The watchdog's words lead Home: what changed, strong, then how to fix it for good; the line elsewhere names it.

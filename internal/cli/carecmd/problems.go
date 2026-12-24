@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -128,9 +129,17 @@ func (h *Cmd) logReport(ctx context.Context, a *catalog.App) (api.LogReport, err
 	}
 	log = h.withoutSecrets(log)
 	now := time.Now()
-	report.Problems = logwatch.Read(log)
+	report.Problems = logwatch.Load(h.Root).Still(a.ID, logwatch.Read(log))
 	for i := range report.Problems {
-		report.Problems[i].Repeating = report.Problems[i].Repeats(now)
+		p := &report.Problems[i]
+		p.Repeating = p.Repeats(now)
+		// The proxy's token is the certificate's: a new one goes in with the renewal, so one button does both.
+		if a.ID == cli.NpmID && p.Known == "cloudflare-token" {
+			p.Fix = nil
+			if !slices.ContainsFunc(report.Problems, func(p logwatch.Problem) bool { return p.Known == "certificate-renewal" }) {
+				p.Fix = &logwatch.Fix{Label: "Renew", Go: "renew"}
+			}
+		}
 	}
 
 	var b strings.Builder

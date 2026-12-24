@@ -48,8 +48,10 @@ export function drawStatusSide() {
   // one list, as a row of chips atop Status (the tab bar has no room).
   mountSideMenu($('statusSide'), { label: 'Home', section: 'home', here, pick: pickStatusPart, items,
     fold: { label: 'Categories', items: state.statusSide, open: !categoriesShut, toggle: toggleCategories } });
-  mountSideDropdown($('statusChips'), onPhone() ? { label: 'Home’s pages', here: state.statusHere.startsWith('add:') ? '' : state.statusHere, pick: pickStatusPart,
-    items: [...items, ...state.statusSide] } : null);
+  // Backups, a screen of its own, has the same one: it had no way to the others but the tab bar.
+  const chips = (at: string) => (onPhone() ? { label: 'Home’s pages', here: at, pick: pickStatusPart, items: [...items, ...state.statusSide] } : null);
+  mountSideDropdown($('statusChips'), chips(state.statusHere.startsWith('add:') ? '' : state.statusHere));
+  mountSideDropdown($('backupChips'), chips('backups'));
 }
 /** Shows the overview, or the category picked, with the apps as last read. */
 /** The Status page an app's page to add was opened from (a category, All apps), for its breadcrumbs and Back. */

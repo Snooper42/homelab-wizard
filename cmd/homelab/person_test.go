@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
@@ -31,7 +32,12 @@ func TestPersonAddAndRemove(t *testing.T) {
 	u, _ := url.Parse(fakePocketID(t, users).URL)
 	root, _ := clitest.RepoCopy(t, "HOMELAB_DOMAIN=example.com", "POCKET_ID_PORT="+u.Port(), "POCKET_ID_API_KEY=the-api-key-0123456789")
 
-	out, code := homelabCmd(t, root, "", "person", "add", "Anna Smith", "--email", "anna@example.com", "--apply")
+	// Without an email, Pocket ID's own reason is what is said, and nobody is added.
+	out, code := homelabCmd(t, root, "", "person", "add", "Anna Smith", "--apply")
+	if code == 0 || !strings.Contains(out, "✗ Pocket ID says: Email is required") || len(users) != 0 {
+		t.Fatalf("no email (exit %d):\n%s", code, out)
+	}
+	out, code = homelabCmd(t, root, "", "person", "add", "Anna Smith", "--email", "anna@example.com", "--apply")
 	if code != 0 {
 		t.Fatalf("add (exit %d):\n%s", code, out)
 	}
@@ -109,16 +115,26 @@ func TestPersonAddAndRemove(t *testing.T) {
 }
 
 // fakePocketID answers Pocket ID's admin API for one user, u-1.
+// usersMu guards the users a fake Pocket ID keeps: its server writes them on its own goroutine.
+var usersMu sync.Mutex
+
 func fakePocketID(t *testing.T, users map[string]map[string]any) *httptest.Server {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("X-API-Key") != "the-api-key-0123456789" {
 			w.WriteHeader(401)
 			return
 		}
+		usersMu.Lock()
+		defer usersMu.Unlock()
 		switch {
 		case r.Method == "POST" && r.URL.Path == "/api/users":
 			var u map[string]any
 			_ = json.NewDecoder(r.Body).Decode(&u)
+			if u["email"] == nil { // as Pocket ID 2.19 answers, out of the box
+				w.WriteHeader(400)
+				_, _ = w.Write([]byte(`{"error":"Email is required","code":"validation_failed"}`))
+				return
+			}
 			u["id"] = "u-1"
 			users["u-1"] = u
 			w.WriteHeader(201)
@@ -210,7 +226,7 @@ func TestPersonAppAccounts(t *testing.T) {
 		"JELLYFIN_API_KEY=jf-key", "NAVIDROME_ADMIN_USER=homelab", "NAVIDROME_ADMIN_PASSWORD=nd-admin", "NAVIDROME_PORT="+ndURL.Port())
 	page := func() string { b, _ := os.ReadFile(people.WelcomePath(root, "anna")); return string(b) }
 
-	out, code := homelabCmd(t, root, "", "person", "add", "Anna Smith", "--apply")
+	out, code := homelabCmd(t, root, "", "person", "add", "Anna Smith", "--email", "anna@example.com", "--apply")
 	if code != 0 || !strings.Contains(out, `Jellyfin: made the account "anna"`) || !strings.Contains(out, `Navidrome: made the account "anna"`) {
 		t.Fatalf("add (exit %d):\n%s", code, out)
 	}
@@ -284,5 +300,39 @@ func TestPersonAppAccountsOnSteamOS(t *testing.T) {
 	a, _ := c.Get("jellyfin")
 	if acct := h.appsCmd().Account("jellyfin", a, env, "anna", "pw"); !strings.Contains(acct.Steps, "In Infuse") || acct.For == "" {
 		t.Errorf("Jellyfin's login on SteamOS lacks what it is for and Infuse's steps: %+v", acct)
+	}
+}
+
+// Settings › People on the web page: what Pocket ID refuses is said in its own words, never "exit status 1", and with
+// an email the person is added.
+func TestPersonFromTheWebPage(t *testing.T) {
+	clitest.FakeDocker(t, []docker.FakeContainer{
+		{Name: "pocket-id", Image: "ghcr.io/pocket-id/pocket-id:v2", Running: true, Project: "homelab_security", Service: "pocket-id"},
+	})
+	t.Setenv(asCLI, "1")
+	users := map[string]map[string]any{}
+	u, _ := url.Parse(fakePocketID(t, users).URL)
+	root, _ := clitest.RepoCopy(t, "HOMELAB_DOMAIN=example.com", "POCKET_ID_PORT="+u.Port(), "POCKET_ID_API_KEY=the-api-key-0123456789")
+	h, err := newHomelab(&ui.UI{Out: &strings.Builder{}}, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	add := func(email string) ([]string, error) {
+		mail, _ := json.Marshal(email)
+		_, lines, err := h.serveCmd().ServedMethods()["PersonAction"].Call(context.Background(), []json.RawMessage{json.RawMessage(`"add"`), json.RawMessage(`"Anna"`), mail})
+		return lines, err
+	}
+	kept := func() (int, any) {
+		usersMu.Lock()
+		defer usersMu.Unlock()
+		return len(users), users["u-1"]["username"]
+	}
+	lines, err := add("")
+	if n, _ := kept(); err == nil || err.Error() != "Pocket ID says: Email is required" || n != 0 {
+		t.Fatalf("no email: %v\n%s", err, strings.Join(lines, "\n"))
+	}
+	lines, err = add("anna@example.com")
+	if _, name := kept(); err != nil || name != "anna" {
+		t.Fatalf("with one: %v\n%s", err, strings.Join(lines, "\n"))
 	}
 }

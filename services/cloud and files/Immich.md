@@ -125,6 +125,7 @@ curl -s http://localhost:8013/api/server/version
 ## API
 
 - Key: your profile picture › Account Settings › API Keys › New API Key. Send it as the `x-api-key` header.
+- Photos dropped on the Homelab Wizard window are added with such a key, pasted there once and kept in `.env` as `IMMICH_API_KEY` (permission `asset.upload`).
 - Base URL: `https://photos.example.com/api`, or `http://localhost:8013/api` on this Mac.
 - Example, your own account:
 

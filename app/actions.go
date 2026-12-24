@@ -19,6 +19,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/host"
 	"github.com/Snooper42/homelab-wizard/internal/install"
 	"github.com/Snooper42/homelab-wizard/internal/ports"
+	"github.com/Snooper42/homelab-wizard/internal/progress"
 	"github.com/Snooper42/homelab-wizard/internal/releases"
 	"github.com/Snooper42/homelab-wizard/internal/selector"
 	"github.com/Snooper42/homelab-wizard/internal/stacks"
@@ -74,16 +75,16 @@ func (a *App) Install(tokens []string, settings map[string]string) ([]api.Starte
 	if len(p.Installs()) == 0 {
 		return []api.Started{}, p.Env.Save()
 	}
-	progress := func(ev install.Event) { emitEvent(a.ctx, "progress", ev) }
+	sent := func(ev install.Event) { emitEvent(a.ctx, "progress", ev) }
 	// Compose's own output (image pulls, container starts) goes to the
 	// screen too; from Finder the app has no terminal to show it.
-	w := &lineWriter{emit: func(line string) { emitEvent(a.ctx, "install:log", line) }}
+	w := &progress.Lines{Emit: func(line string) { emitEvent(a.ctx, "install:log", line) }}
 	a.trackApps(w)
 	client.Runner = docker.ExecRunner{Stdout: w, Stderr: w}
 	if client.JSONProgress(a.ctx) {
 		client.Progress = "json"
 	}
-	err = install.ApplyWithProgress(a.ctx, p, client, c, filepath.Join(a.root, ".env"), progress)
+	err = install.ApplyWithProgress(a.ctx, p, client, c, filepath.Join(a.root, ".env"), sent)
 	w.Flush()
 	if err != nil {
 		if tail := w.Tail(); tail != "" {
@@ -168,6 +169,13 @@ func (a *App) Homelab(action, target string, apply bool) error {
 		// AdGuard Home's page on a Mac, where the relay can't answer the
 		// house: the apps' names lead to the Mac's own Tailscale (ISSUE-0030).
 		args, apply = []string{"adguard", "names", "tailnet"}, false
+	case "domain-renew":
+		// The domain's certificate, renewed (Home's Needs you).
+		args, apply = []string{"domain", "renew"}, true
+	case "duplicati-run":
+		// One off-site backup job, now. It may take hours, so nothing waits
+		// for it: Duplicati does the copying.
+		args, apply = []string{"duplicati", "run", target}, false
 	case "duplicati-setup":
 		// Create the Duplicati backup jobs (Backups › Off-site jobs).
 		args, apply = []string{"duplicati", "setup"}, true

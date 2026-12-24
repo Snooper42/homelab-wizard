@@ -74,6 +74,7 @@ Apps:
 
 Domain:
   homelab domain setup [domain]        proxy hosts, LAN DNS, certificate, public hostnames
+  homelab domain renew                 a new certificate, once the one there is due
   homelab domain status
   homelab away on|off <app>            a public app reached away from home through the tunnel, or
                                        home only (off: nothing of it on the internet)
@@ -106,7 +107,7 @@ Jobs (launchd on macOS, systemd user units on Linux, Task Scheduler on Windows):
                                        have the watchdog alert when it stops, or no longer
   homelab restore-test --auto [--engine duplicati|kopia] | <restored> <original>
   homelab backup-check                 Duplicati's own check of each backup (weekly, on Sundays)
-  homelab duplicati setup|jobs         create the backup jobs (passphrases in .env) / list them
+  homelab duplicati setup|jobs|run     create the backup jobs (passphrases in .env) / list / run one
   homelab kopia repository <folder>    where Kopia keeps its second copy (KOPIA_REPOSITORY)
   homelab notify setup|test|on|off     ntfy write grants for alert topics / test message / an app's alerts
   homelab notify snooze <check> 1h|1d  no alerts about one check for a while (off: alerts again)

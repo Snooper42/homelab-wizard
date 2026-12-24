@@ -196,15 +196,13 @@
       return '';
     },
     async turnOn() {
-      let c;
-      try {
-        c = await navigator.credentials.create({ publicKey: {
-          rp: { name: 'Homelab' }, challenge: crypto.getRandomValues(new Uint8Array(32)),
-          user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'Homelab lock', displayName: 'Homelab lock' },
-          pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
-          authenticatorSelection: { authenticatorAttachment: 'platform', residentKey: 'discouraged', userVerification: 'required' },
-        } });
-      } catch (e) { if (e && e.name === 'NotAllowedError') return; throw e; } // cancelled
+      // Refused is "NotAllowedError", whether it was cancelled or the password app couldn't save it: Lock.tsx says so.
+      const c = await navigator.credentials.create({ publicKey: {
+        rp: { name: 'Homelab' }, challenge: crypto.getRandomValues(new Uint8Array(32)),
+        user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'Homelab lock', displayName: 'Homelab lock' },
+        pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+        authenticatorSelection: { authenticatorAttachment: 'platform', residentKey: 'discouraged', userVerification: 'required' },
+      } });
       const key = c.response.getPublicKey && c.response.getPublicKey();
       if (!key) throw new Error("This browser's passkey can't lock the page.");
       const lock = { credential: text64(c.rawId), key: text64(key), origin: location.origin };
@@ -219,13 +217,17 @@
     },
   };
 
+  const pause = (ms) => new Promise((go) => setTimeout(go, ms));
+  const newJob = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+
   async function call(method, args, tries = 0) {
     if (!token) return never; // the pairing form is showing
     let r;
+    const id = newJob();
     try {
       r = await fetch('api/call/' + method, {
         method: 'POST',
-        headers: headers({ 'Content-Type': 'application/json' }),
+        headers: headers({ 'Content-Type': 'application/json', 'X-Homelab-Job': id }),
         body: JSON.stringify(args),
         // A computer that can't be reached may not refuse at once: Status waits 20 seconds for it.
         signal: method === 'StatusBoard' && AbortSignal.timeout ? AbortSignal.timeout(20000) : undefined,
@@ -234,8 +236,10 @@
       return whileAway(method, e);
     }
     if (r.ok && (r.headers.get('Content-Type') || '').startsWith('application/x-ndjson')) {
-      const result = lines(r);
-      if (method === 'StatusBoard') result.then((st) => { keep(method, st); away(''); }, () => {});
+      // A change the homelab runs to its end whoever is listening (internal/companion/job.go): a line lost on the way is
+      // picked up where it was, never told as a failure.
+      const result = r.headers.get('X-Homelab-Job') ? carried(id, r, method, args) : lines(r);
+      if (KEPT.includes(method)) result.then((st) => { keep(method, st); if (method === 'StatusBoard') away(''); }, () => {});
       return result;
     }
     const raw = await r.text().catch(() => '');
@@ -276,10 +280,44 @@
     return `the homelab turned it down (${r.status})`;
   }
 
-  // An answer in lines (StatusBoard): the result, and events before or
+  // A change's answer, asked for again from the line it had come to for as long as it takes: the iPad slept, the Wi-Fi
+  // changed, the proxy started again. Meanwhile the job's own bar says so (jobs.ts's jobAway).
+  // The page itself may go meanwhile (Safari loads one anew that was away for a while): the job is noted for this tab
+  // until its end, and the page that comes back follows it from its start (screens/backups.ts's resumeBackup).
+  const JOB = 'homelab.companion.job';
+  const noted = (job) => { try { if (job) sessionStorage.setItem(JOB, JSON.stringify(job)); else sessionStorage.removeItem(JOB); } catch (e) { /* this page only */ } };
+  const leftJob = () => { try { return JSON.parse(sessionStorage.getItem(JOB) || 'null'); } catch (e) { return null; } };
+  window.homelabJob = { left: leftJob, again: () => carried(leftJob()?.id, null, '', []) };
+  async function carried(id, r, method, args) {
+    if (method === 'Homelab') noted({ id, action: args[0], at: Date.now() });
+    try { return await carry(id, r); } finally { if (leftJob()?.id === id) noted(null); }
+  }
+  async function carry(id, r) {
+    const anew = !r;
+    const at = { n: 0 };
+    let lost = false;
+    const found = (yes) => { if (lost === yes) { lost = !yes; emit('job:away', lost); } };
+    for (let wait = 500; ; wait = Math.min(wait * 2, 5000)) {
+      if (r) {
+        found(true);
+        try { return await lines(r, at); } catch (e) { if (e.name !== 'Cut') throw e; }
+      }
+      if (!anew || at.n || lost) await pause(wait);
+      r = null;
+      let again;
+      try { again = await fetch(`api/job/${id}?from=${at.n}`, { headers: headers() }); } catch (e) { found(false); continue; }
+      if (again.ok) { r = again; wait = 500; } else if (again.status === 401) { forget(); return never; } else if (again.status === 423) await ask('locked').catch(() => {});
+      else if (again.status === 404) {
+        found(true);
+        throw Object.assign(new Error('The homelab restarted before this was done'), { name: 'Gone' });
+      } else found(false);
+    }
+  }
+
+  // An answer in lines (StatusBoard, a longer job): the result, and events before or
   // after it, each emitted as it comes; the call is answered with the
-  // result while the events still come.
-  function lines(r) {
+  // result while the events still come. at counts the lines read, for carried.
+  function lines(r, at = { n: 0 }) {
     return new Promise((resolve, reject) => {
       const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
       let buf = '';
@@ -288,6 +326,7 @@
         if (!l.trim()) return;
         let m;
         try { m = JSON.parse(l); } catch (e) { return; }
+        at.n++;
         if ('event' in m) emit(m.event, m.data);
         else if (!answered) {
           answered = true;
@@ -305,8 +344,8 @@
           }
         }
         line(buf);
-        if (!answered) reject(new Error('the answer ended early'));
-      })().catch((e) => { if (!answered) reject(e); });
+        throw new Error('the answer ended early');
+      })().catch((e) => { if (!answered) reject(Object.assign(new Error('the answer ended early', { cause: e }), { name: 'Cut' })); });
     });
   }
 

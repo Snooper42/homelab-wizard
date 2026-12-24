@@ -41,6 +41,9 @@ function AddPerson({ apps, on }: { apps: { id: string; name: string }[]; on: Peo
   const add = async () => {
     const who = name.trim();
     if (!who) { document.getElementById('personName')?.focus(); return; }
+    // Pocket ID takes nobody without an address, and the apps know them by it.
+    const mail = document.getElementById('personEmail') as HTMLInputElement;
+    if (!mail.reportValidity()) return;
     setBusy(true);
     const ok = await on.act('add', who, email.trim(), picked);
     setBusy(false);
@@ -51,7 +54,7 @@ function AddPerson({ apps, on }: { apps: { id: string; name: string }[]; on: Peo
   return (
     <Box head="Add a person" id="addPersonBox" foot={<button class="small primary" id="addPerson" disabled={busy} onClick={add}>{busy ? 'Adding…' : 'Add them'}</button>}>
       <BoxRow name={<label for="personName">Name</label>} end={<input id="personName" placeholder="Anna Smith" autocomplete="off" spellcheck={false} value={name} onInput={(e) => setName(e.currentTarget.value)} />} />
-      <BoxRow name={<label for="personEmail">Email</label>} end={<input id="personEmail" type="email" placeholder="Optional" autocomplete="off" spellcheck={false} value={email} onInput={(e) => setEmail(e.currentTarget.value)} />} />
+      <BoxRow name={<label for="personEmail">Email</label>} end={<input id="personEmail" type="email" required placeholder="anna@example.com" autocomplete="off" spellcheck={false} value={email} onInput={(e) => setEmail(e.currentTarget.value)} />} />
       {!!apps.length && <AppsPick key={times} id="personApps" apps={apps} value={picked} set={setPicked} />}
     </Box>
   );

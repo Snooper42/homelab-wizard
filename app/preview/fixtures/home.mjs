@@ -343,7 +343,7 @@ export { alertLogRich, byHand, firstSteps, freeSoftware, noEngineSteps, linksBro
 /** What homelab problems says of a proxy whose certificate stopped renewing. */
 export const logTrouble = { app: 'vikunja', name: 'Vikunja', help: 'Vikunja: running, healthy\n\nWrong in the last day:\n- Cloudflare refused the token\n', problems: [
   { known: 'cloudflare-token', title: 'Cloudflare refused the token', text: 'Unknown X-Auth-Key or X-Auth-Email, Invalid access token (code 9109)', count: 24, first: hoursAgo(23), last: hoursAgo(0.4), repeating: true, fix: { label: 'Open Settings', go: 'setting:CLOUDFLARE_API_TOKEN' } },
-  { known: 'certificate-renewal', title: 'Certificate not renewed', text: 'Command failed: certbot renew --force-renewal --cert-name "npm-1" --preferred-challenges "dns,http" --no-random-sleep-on-renew --disable-hook-validation --non-interactive --quiet, and then some more words that never end', count: 24, first: hoursAgo(23), last: hoursAgo(0.4), repeating: true, fix: { label: 'Open Setup', go: 'setup' } },
+  { known: 'certificate-renewal', title: 'Certificate not renewed', text: 'Command failed: certbot renew --force-renewal --cert-name "npm-1" --preferred-challenges "dns,http" --no-random-sleep-on-renew --disable-hook-validation --non-interactive --quiet, and then some more words that never end', count: 24, first: hoursAgo(23), last: hoursAgo(0.4), repeating: true, fix: { label: 'Renew', go: 'renew' } },
   { text: 'could not read the calendar of project 12', count: 11, first: hoursAgo(20), last: hoursAgo(1), repeating: true },
   { text: 'could not read the picture of project 12', count: 1, first: hoursAgo(5), last: hoursAgo(5) },
 ] };

@@ -249,6 +249,23 @@ declare namespace app {
     total: number;
     percent: number;
   }
+  interface DropBox {
+    files: app.DropFile[];
+    needsKey: boolean;
+    immichUrl: string;
+  }
+  interface DropFile {
+    id: string;
+    name: string;
+    size: number;
+    files: number;
+    to: string[];
+    wants: string;
+  }
+  interface DropStep {
+    id: string;
+    done: number;
+  }
   interface FoundLogos {
     on: boolean;
     view?: finance.View | null;
@@ -335,10 +352,6 @@ declare namespace app {
     onTheMirror: string[];
     hostOnly: string[];
     hostOnlyJobs: string[];
-  }
-  interface NotesView {
-    status: notes.Status;
-    deviceQR: string;
   }
   interface PendingUpdate {
     commit: string;
@@ -559,6 +572,10 @@ declare namespace companion {
     from?: string;
     at: string;
   }
+  interface NotesView {
+    status: notes.Status;
+    deviceQR: string;
+  }
   interface Phone {
     id: string;
     name: string;
@@ -704,6 +721,14 @@ declare namespace downloads {
     words: string;
     percent: number;
     request?: boolean;
+  }
+}
+
+declare namespace dropin {
+  interface Sent {
+    added: number;
+    had: number;
+    skipped: number;
   }
 }
 
@@ -2187,6 +2212,12 @@ interface Backend {
     CreateHomelab(): Promise<app.HostInfo>;
     Downloads(): Promise<downloads.Card>;
     DownloadsPrivate(): Promise<wiring.Privacy>;
+    DropBox(): Promise<app.DropBox>;
+    DropChoose(): Promise<app.DropBox>;
+    DropKey(arg1: string): Promise<app.DropBox>;
+    DropOff(arg1: string): Promise<app.DropBox>;
+    DropSend(arg1: string, arg2: string): Promise<dropin.Sent>;
+    DropStop(): Promise<void>;
     DuplicatiJobs(): Promise<duplicati.Job[]>;
     EmailReport(): Promise<void>;
     ExplainLogs(arg1: string): Promise<string>;
@@ -2250,7 +2281,7 @@ interface Backend {
     MirrorPair(arg1: string, arg2: string, arg3: string): Promise<app.MirrorInfo>;
     MirrorState(): Promise<app.MirrorInfo>;
     Move(arg1: string): Promise<string>;
-    Notes(): Promise<app.NotesView>;
+    Notes(): Promise<companion.NotesView>;
     Open(arg1: string): Promise<void>;
     OpenNativeApp(arg1: string): Promise<void>;
     OpenSheet(arg1: string): Promise<void>;
@@ -2291,6 +2322,7 @@ interface Backend {
     SetAsk(arg1: ask.Set): Promise<ask.State>;
     SetAttention(arg1: number): Promise<void>;
     SetBestVersions(arg1: boolean): Promise<wiring.BestData>;
+    SetCloudflareToken(arg1: string): Promise<void>;
     SetFreeSoftware(arg1: string, arg2: boolean): Promise<void>;
     SetInstallOnQuit(arg1: boolean): Promise<void>;
     SetMenuEntry(arg1: boolean): Promise<void>;
@@ -2394,6 +2426,8 @@ interface BackendEvents {
     "update:step": app.UpdateStep;
     "media:event": Record<string, unknown>;
     "tidy:staged": app.TidyStaged[];
+    "drop:files": app.DropBox;
+    "drop:step": app.DropStep;
     "phone:open": engine.Open;
     "mirror:state": app.MirrorInfo;
     "open:link": companion.Asked;

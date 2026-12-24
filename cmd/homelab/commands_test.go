@@ -26,6 +26,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/cli/carecmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/cli/servecmd"
+	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/kit"
 	"github.com/Snooper42/homelab-wizard/internal/savings"
@@ -476,6 +477,10 @@ func TestPhoneMethods(t *testing.T) {
 	if _, log, err := methods["Homelab"].Call(gone, raw); errors.Is(err, context.Canceled) || len(log) < 2 || log[0] != "$ homelab update --all --apply" {
 		t.Fatalf("update all, applied after the phone went: %v %q", err, log)
 	}
+	// Asked for by a page that follows (ISSUE-0137): the same command, each step and each line as it comes, then the end.
+	if steps, lines, last := followed(t, methods, `["backup","",true]`); steps == 0 || lines[0] != "$ homelab backup --apply" || strings.Contains(strings.Join(lines, "\n"), `"type":"step"`) || !strings.HasPrefix(last, `{"result":`) && !strings.HasPrefix(last, `{"error":`) {
+		t.Fatalf("a backup followed: %d steps, %q, ending %s", steps, lines, last)
+	}
 	if _, log, _ := call("SetAppSetting", "ntfy", "alerts", false); len(log) == 0 || log[0] != "$ homelab notify off ntfy" {
 		t.Fatalf("alerts off: %q", log)
 	}
@@ -727,4 +732,49 @@ func TestWireOffersSeerrSignIn(t *testing.T) {
 	if ok, admin, _ := h.appsCmd().OfferWireFix(wiring.FixSeerrSignIn); ok || admin != nil || !strings.Contains(out.String(), "--jellyfin-user") {
 		t.Fatalf("no terminal: %v %+v\n%s", ok, admin, out.String())
 	}
+}
+
+// followed asks for Homelab as an iPad's page does, and reads the answer as it comes: how many steps, the lines the
+// command printed, and the last line.
+func followed(t *testing.T, methods map[string]companion.Method, args string) (steps int, lines []string, last string) {
+	t.Helper()
+	store := companion.NewStore(filepath.Join(t.TempDir(), "phones.json"))
+	code, _ := store.NewPairing("", true, "")
+	_, token, err := store.Pair(code, "iPad")
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer((&companion.Server{Store: store, Methods: methods}).Handler())
+	defer srv.Close()
+	req, _ := http.NewRequest(http.MethodPost, srv.URL+"/api/call/Homelab", strings.NewReader(args))
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("X-Forwarded-Proto", "https")
+	req.Header.Set(companion.JobHeader, "0123456789abcdef0123456789abcdef")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	sc := bufio.NewScanner(resp.Body)
+	sc.Buffer(nil, 4<<20)
+	for sc.Scan() {
+		if sc.Text() == "" {
+			continue
+		}
+		last = sc.Text()
+		var l struct {
+			Event string
+			Data  json.RawMessage
+		}
+		_ = json.Unmarshal(sc.Bytes(), &l)
+		switch l.Event {
+		case "cli:step":
+			steps++
+		case "cli:log":
+			var text string
+			_ = json.Unmarshal(l.Data, &text)
+			lines = append(lines, text)
+		}
+	}
+	return steps, append(lines, ""), last
 }

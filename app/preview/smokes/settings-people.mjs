@@ -97,6 +97,20 @@ export const settingsPeopleSmokes = [
     await sw.click();
     await page.locator('#ownCard .boxsub .bad:has-text("did not take it")').waitFor({ timeout: 5000 });
     await settled(false);
+    // Its passkey wasn't saved (a password app that couldn't, or cancelled): said, where the switch just went back before.
+    await page.evaluate(() => { window.phoneLock.turnOn = async () => { throw new DOMException('not allowed', 'NotAllowedError'); }; });
+    await sw.click();
+    await page.locator('#ownCard .boxsub .bad:text-is("Not saved")').waitFor({ timeout: 5000 });
+    await settled(false);
+    // On an iPad the pop-up offers other apps: which one to pick is said, in one line of the row.
+    await page.evaluate(() => Object.defineProperty(navigator, 'userAgent', { get: () => 'iPhone', configurable: true }));
+    await sw.click();
+    const say = page.locator('#ownCard .boxsub .bad:text-is("Not saved. Pick Passwords in the pop-up.")');
+    await say.waitFor({ timeout: 5000 });
+    if ((await say.boundingBox()).height > 24) throw new Error('it wraps');
+    if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/lock-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}-not-saved.png` });
+    await settled(false);
+    await page.evaluate(() => { delete navigator.userAgent; });
     // A browser that can't: a few words, and a switch that waits.
     await page.evaluate(() => { window.__say = 'Not in this browser'; });
     await settingsPage(page, 'General');
@@ -315,12 +329,13 @@ export const settingsPeopleSmokes = [
     // This Mac's page: what the Mac alone does is not on it.
     if (wide) await settingsPage(page, 'This Mac'); else await phoneSettings(page, 'This Mac');
     await page.waitForSelector('#thisMacCard:not(.offpage) #hostInfo', { timeout: 5000 });
-    for (const sel of ['#updatesSettings', '#versionRows', '#bgToggle', '#hostInfo :text-is("Change…")', '#uninstallGroup']) {
+    for (const sel of ['#updatesSettings', '#upgradeBack', '#bgToggle', '#hostInfo :text-is("Change…")', '#uninstallGroup']) {
       if (await page.locator(sel).filter({ visible: true }).count()) throw new Error(`${sel} shows on the web page's This Mac`);
     }
     const blank = await page.$$eval('#hostInfo > *', (l) => l.filter((r) => r.checkVisibility()).map((r) => r.textContent.trim()).filter((t) => /^(Machine|Container runtime|Homelab folder)$/.test(t)));
     if (blank.length) throw new Error('nothing beside ' + blank.join(', '));
-    if (await page.locator('#thisMacCard .boxhead:text-is("Updates")').filter({ visible: true }).count()) throw new Error('an empty Updates box on the web page');
+    // Its Updates box says the version, never an empty box (the Mac's app updates itself when the page asks).
+    if (!/\d+\.\d+/.test(await page.textContent('#thisMacCard .setgroup:has(.boxhead:text-is("Updates")) #versionRows #versionNumber', { timeout: 5000 }))) throw new Error('no version in Updates on the web page');
     const refused = await page.evaluate(() => window.__MOCK.refused);
     if (refused.length) throw new Error('refused as the computer\'s own: ' + [...new Set(refused)].join(', '));
   } })),
@@ -368,6 +383,14 @@ export const settingsPeopleSmokes = [
   { name: 'Add a person', screen: 'settings', mock: { status: withPocket }, run: async (page) => {
     await page.click('#settingsNav .pagebtn[data-page="People"]', { timeout: 5000 });
     await page.fill('#personName', 'Anna Smith', { timeout: 5000 });
+    // Pocket ID takes nobody without an email: the field is asked for, and nothing is sent without one.
+    if ((await page.getAttribute('#personEmail', 'placeholder')) === 'Optional') throw new Error('the email still says Optional');
+    for (const typed of ['', 'anna']) {
+      await page.fill('#personEmail', typed);
+      await page.click('#addPerson');
+      await page.waitForFunction(() => document.activeElement?.id === 'personEmail', null, { timeout: 3000 });
+      if (await page.evaluate(() => window.__MOCK.personActions?.length)) throw new Error(`asked to add with the email "${typed}"`);
+    }
     await page.fill('#personEmail', 'anna@example.com');
     if ((await page.inputValue('#personApps')) !== 'all') throw new Error('All the apps is not the first choice');
     await page.selectOption('#personApps', 'some');

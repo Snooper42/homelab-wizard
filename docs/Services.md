@@ -119,6 +119,7 @@ Databases and caches are not listed separately: they appear as Helpers in the no
 | [slskd](<../services/media automation/slskd.md>) | https://slskd.example.com | Optional |
 | [Decypharr](<../services/media automation/Decypharr.md>) | https://decypharr.example.com | Optional |
 | [Gluetun](<../services/media automation/Gluetun.md>) |  | Optional |
+| [ReadMeABook](<../services/media automation/ReadMeABook.md>) | https://readmeabook.example.com | Optional |
 
 ### Household
 

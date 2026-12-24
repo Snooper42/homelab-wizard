@@ -17,6 +17,14 @@ const shooter = (page) => async (name) => {
   await page.screenshot({ path: join(process.env.SMOKE_SHOTS, `${name}-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png`) });
 };
 
+/** What a phone's picker gives: a photo of 6 MB, a paper, and a film. */
+const picked = () => [
+  { name: 'IMG_1.jpg', mimeType: 'image/jpeg', buffer: Buffer.alloc(6_000_000, 7) },
+  { name: 'Lease 2027.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.7 a lease') },
+  { name: 'Heat (1995).mkv', mimeType: 'video/x-matroska', buffer: Buffer.from('a film') },
+];
+const addPlaces = { 'IMG_1.jpg': { to: ['immich-server', 'paperless'], wants: '' }, 'Lease 2027.pdf': { to: ['paperless'], wants: '' }, 'Heat (1995).mkv': { to: [], wants: 'Library' } };
+
 export const shellSmokes = [
   // The owner (Dec 23, an iPad): the browser's own list of names opened over a form. No text field asks for one unless it says
   // which it wants (a sign-in, a code), and none has a list of its own of the browser's drawing.
@@ -92,6 +100,153 @@ export const shellSmokes = [
     if (box.x < 0 || box.x + box.width > page.viewportSize().width || box.y + box.height > tabs.y) throw new Error(`the calculator ${JSON.stringify(box)}, the tabs ${JSON.stringify(tabs)}`);
     if (key.height < 44) throw new Error('a key ' + key.height + ' high');
     if (process.env.SMOKE_SHOTS) { mkdirSync(process.env.SMOKE_SHOTS, { recursive: true }); await page.screenshot({ path: join(process.env.SMOKE_SHOTS, `calc-phone-${await page.evaluate(() => document.documentElement.dataset.theme || 'light')}.png`) }); }
+  } },
+  // The owner (Dec 23): drop anything, "drag a file onto the shelf and it goes to the right app".
+  { name: 'Drop anything: a file dropped shows the app it goes to, one press adds it, and Library’s go to Library', screen: 'status',
+    mock: { drop: { files: [], needsKey: true, immichUrl: 'http://localhost:8013' }, dropSays: { 'Lease 2027.pdf': { added: 0, had: 1 }, 'Broken.pdf': 'paperless-ngx has no folder to take files from: start it once' } }, run: async (page) => {
+      const shot = shooter(page);
+      const drop = (files, more = {}) => page.evaluate(([f, m]) => { const M = window.__MOCK; M.drop = { ...M.drop, ...m, files: [...M.drop.files, ...f] }; window.__emit('drop:files', M.drop); }, [files, more]);
+      const file = (id, name, to, more = {}) => ({ id, name, size: 2_400_000, files: 0, to, wants: '', ...more });
+      if (await page.locator('.dropbox').count()) throw new Error('open before anything was dropped');
+      const [d, a] = await page.evaluate(() => ['.dropopen', '.askopen'].map((s) => document.querySelector('nav ' + s).getBoundingClientRect().toJSON()));
+      const words = await page.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector('nav button[data-screen="settings"] > span')); return r.getBoundingClientRect().right; });
+      if (d.right > a.left || Math.abs(a.y - d.y) > 1 || d.left < words + 4) throw new Error(`its button ${JSON.stringify([d, a, words])}`);
+      // The narrowest sidebar: it leaves room for Settings' name.
+      const clear = () => page.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector('nav button[data-screen="settings"] > span')); return [...document.querySelectorAll('nav #calcOpen button')].filter((b) => b.offsetWidth).map((b) => Math.round(b.getBoundingClientRect().left - r.getBoundingClientRect().right)); });
+      await page.evaluate(() => { document.documentElement.style.setProperty('--side-w', '180px'); document.documentElement.classList.add('side-sized'); });
+      const narrow = await clear();
+      if (narrow.length !== 2 || narrow[0] < 4) throw new Error('in a narrow sidebar: ' + narrow);
+      await page.evaluate(() => { document.documentElement.style.removeProperty('--side-w'); document.documentElement.classList.remove('side-sized'); });
+      if ((await clear()).length !== 3) throw new Error('not back in the usual one');
+      await page.click('nav .dropopen');
+      await page.waitForSelector('.dropbox button:text-is("Choose files…")', { timeout: 5000 });
+      await page.mouse.move(600, 200);
+      await shot('drop-empty');
+      const at = await page.locator('.dropbox').boundingBox(), view = page.viewportSize();
+      if (Math.abs(view.width - at.x - at.width - 18) > 1 || Math.abs(view.height - at.y - at.height - 18) > 1) throw new Error('not in the corner: ' + JSON.stringify(at));
+      await page.locator('.dropbox').press('Escape');
+      if (await page.locator('.dropbox').count()) throw new Error('Escape left it open');
+      // Dropped: the box comes by itself, each file with the app it goes to.
+      await drop([file('d1', 'Lease 2027.pdf', ['paperless', 'library']), file('d2', 'Lake trip with a long name that goes on and on', ['immich-server', 'paperless'], { files: 214, size: 1_900_000_000 }),
+        file('d3', 'Dune.epub', ['library']), file('d4', 'setup.exe', []), file('d5', 'Podcast.opml', [], { wants: 'Immich' }), file('d6', 'Broken.pdf', ['paperless', 'library'])]);
+      await page.waitForSelector('.droplist li:nth-child(6)', { timeout: 5000 });
+      const says = () => page.locator('.droplist li').evaluateAll((l) => l.map((x) => { const at = x.querySelector('.dropto'); return at.selectedOptions ? at.selectedOptions[0].textContent : at.textContent; }));
+      if ((await says()).join() !== 'Paperless-ngx,Immich,Library,No app for it,Needs Immich,Paperless-ngx') throw new Error('where they go: ' + await says());
+      if (await page.evaluate(() => window.dropSent)) throw new Error('sent before Add');
+      // Immich's key first, once; one it doesn't know is said, and nothing goes.
+      if (await page.locator('.dropbox button:has-text("Add ")').count()) throw new Error('Add with no key');
+      await page.mouse.move(600, 200);
+      await shot('drop-key');
+      await page.evaluate(() => { window.__MOCK.clipboard = 'bad'; });
+      await page.click('.dropbox button:text-is("Paste key")');
+      await page.waitForSelector('.dropbox .askstart .bad:has-text("Immich doesn’t know that key")', { timeout: 5000 });
+      if (await page.evaluate(() => window.dropSent)) throw new Error('sent with no key');
+      // Another place for one, and one taken off.
+      const where = page.locator('.droplist li:nth-child(6) select');
+      if ((await where.locator('option').allInnerTexts()).join() !== 'Paperless-ngx,Library') throw new Error('where the last one can go');
+      await where.selectOption('library');
+      if ((await says()).at(-1) !== 'Library') throw new Error('it wasn’t moved');
+      await where.selectOption('paperless');
+      await shot('drop-badkey');
+      await page.click('.droplist button[aria-label="Take setup.exe off"]');
+      await page.waitForFunction(() => document.querySelectorAll('.droplist li').length === 5, null, { timeout: 5000 });
+      await page.evaluate(() => { window.__MOCK.clipboard = ' the-key-from-immich '; window.__MOCK.dropWait = 400; });
+      await page.click('.dropbox button:text-is("Paste key")');
+      await page.waitForSelector('.droplist li:nth-child(2) .dropto:text-is("71 of 214")', { timeout: 5000 });
+      await shot('drop-going');
+      await page.waitForSelector('.dropbox button:has-text("Add 1 file")', { timeout: 8000 });
+      if ((await says()).join() !== 'Already there,214 added,Waiting in Library,Needs Immich,Paperless-ngx') throw new Error('what became of them: ' + await says());
+      if (!(await page.locator('.droplist li:nth-child(5) .bad:has-text("Paperless-ngx has no folder")').count())) throw new Error('not why the last one failed');
+      if ((await page.locator('.dropbox').innerHTML()).includes('the-key-from')) throw new Error('the key is on the page');
+      if (JSON.stringify(await page.evaluate(() => window.dropSent)) !== JSON.stringify([['Lease 2027.pdf', 'paperless'], ['Lake trip with a long name that goes on and on', 'immich-server'], ['Dune.epub', 'library'], ['Broken.pdf', 'paperless']])) throw new Error('sent ' + JSON.stringify(await page.evaluate(() => window.dropSent)));
+      await page.mouse.move(600, 200);
+      await shot('drop-done');
+      await page.click('.droplist button[aria-label="Take Broken.pdf off"]');
+      await page.click('.dropbox button:text-is("Open Library")', { timeout: 5000 });
+      await page.waitForSelector('#tidy.active', { timeout: 5000 });
+      if (await page.locator('.dropbox').count()) throw new Error('Open Library left the box open');
+      // On Library's own page: straight to its list, with no box; a photo still asks.
+      await drop([file('d7', 'Heat (1995).mkv', ['library'])]);
+      await page.waitForFunction(() => window.dropSent.at(-1).join() === 'Heat (1995).mkv,library', null, { timeout: 5000 });
+      await page.waitForTimeout(150);
+      if (await page.locator('.dropbox').count()) throw new Error('the box opened over Library’s own list');
+      await drop([file('d8', 'IMG_2.jpg', ['immich-server', 'paperless'])]);
+      await page.waitForSelector('.dropbox .dropname:text-is("IMG_2.jpg")', { timeout: 5000 });
+      if (await page.locator('.droplist li').count() !== 1) throw new Error('what was closed came back');
+      await page.locator('.dropbox').press('Escape');
+      if (await page.evaluate(() => window.__MOCK.drop.files.length)) throw new Error('closed, and it still waits');
+      await page.keyboard.press('Meta+k'); await page.keyboard.type('add files');
+      await page.waitForSelector('#palette [role=option]:has-text("Add files"), .palette [role=option]:has-text("Add files")', { timeout: 5000 });
+    } },
+  // The web page on an iPhone (the owner, Dec 24: "full feature parity across every platform"): the same box, from Home's menu.
+  { name: 'On a phone, Add files: a photo and a paper picked there go to their apps, in parts; a film stays the Mac’s', screen: 'status', phone: ['companion', 'can-change'],
+    mock: { addPlaces, addNeedsKey: true, addSays: { 'Lease 2027.pdf': { added: 0, had: 1 } } }, run: async (page) => {
+      const shot = shooter(page);
+      if (await page.locator('nav .dropopen').isVisible()) throw new Error('it’s in the bar at the bottom');
+      await page.click('#statusMore');
+      await page.click('#addFiles');
+      await page.waitForSelector('.dropbox button:text-is("Choose files…")', { timeout: 5000 });
+      if (await page.locator('.dropbox:has-text("this window")').count()) throw new Error('it speaks of the Mac’s window');
+      const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('.dropbox button:text-is("Choose files…")')]);
+      if (!chooser.isMultiple()) throw new Error('one file at a time');
+      await chooser.setFiles(picked());
+      await page.waitForSelector('.droplist li:nth-child(3)', { timeout: 5000 });
+      await page.waitForSelector('.droplist li:has-text("Heat (1995).mkv") .dropto:text-is("Only on the Mac")', { timeout: 3000 });
+      await shot('phone-add');
+      // Immich's key, pasted once; then the photo in parts of the whole, in order, and nothing of the film.
+      const paste = (text) => page.evaluate((t) => { const d = new DataTransfer(); d.setData('text/plain', t); document.querySelector('.dropbox .askstart').dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: d })); }, text);
+      await paste('badbadbad');
+      await page.waitForSelector('.dropbox .askline.bad:has-text("doesn’t know that key")', { timeout: 5000 });
+      await paste('GOODgoodGOODgoodGOODgoodGOODgood1234');
+      await page.waitForSelector('.droplist li:has-text("IMG_1.jpg") .dropto.ok:text-is("Added")', { timeout: 15000 });
+      await page.waitForSelector('.droplist li:has-text("Lease 2027.pdf") .dropto.ok:text-is("Already there")', { timeout: 8000 });
+      await shot('phone-added');
+      const [parts, sent, dropped] = await page.evaluate(() => [window.addParts, window.addSent, window.dropSent]);
+      const photo = parts.filter((p) => p.name === 'IMG_1.jpg');
+      if (photo.length !== 3 || photo.reduce((at, p) => (p.at === at ? at + p.bytes : NaN), 0) !== 6_000_000) throw new Error('its parts: ' + JSON.stringify(photo));
+      if (photo[0].id || photo[1].id !== 'up-IMG_1.jpg' || photo.some((p) => p.size !== 6_000_000)) throw new Error('not one file: ' + JSON.stringify(photo));
+      if (JSON.stringify(sent) !== '[["up-IMG_1.jpg","immich-server"],["up-Lease 2027.pdf","paperless"]]') throw new Error('sent: ' + JSON.stringify(sent));
+      if (dropped || parts.some((p) => p.name.includes('Heat'))) throw new Error('the film left the phone, or the Mac’s own box was asked');
+    } },
+  { name: 'On a phone, Add files: the link lost half-way goes on from there with the next press', screen: 'status', phone: ['companion', 'can-change'],
+    mock: { addPlaces, addLost: 1 }, run: async (page) => {
+      await page.click('#statusMore');
+      await page.click('#addFiles');
+      await page.setInputFiles('.dropbox input[type=file]', picked().slice(0, 1));
+      await page.click('.dropbox button:text-is("Add 1 file")', { timeout: 5000 });
+      await page.waitForSelector('.dropbad:has-text("can\'t be reached")', { timeout: 8000 });
+      await page.click('.dropbox button:text-is("Add 1 file")');
+      await page.waitForSelector('.droplist .dropto.ok:text-is("Added")', { timeout: 8000 });
+      const parts = await page.evaluate(() => window.addParts);
+      if (parts.length !== 3 || parts[1].at !== parts[0].bytes) throw new Error('it began again: ' + JSON.stringify(parts));
+    } },
+  { name: 'On an iPad, Add files: beside the calculator, and a file dropped on the page opens it', screen: 'status', phone: ['companion', 'can-change'],
+    mock: { addPlaces }, run: async (page) => {
+      await page.setViewportSize({ width: 820, height: 1180 });
+      await page.waitForSelector('nav .dropopen', { state: 'visible', timeout: 5000 });
+      const drop = () => page.evaluate(() => {
+        const dt = new DataTransfer();
+        dt.items.add(new File(['%PDF'], 'Lease 2027.pdf', { type: 'application/pdf' }));
+        const over = new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt });
+        document.querySelector('#tiles').dispatchEvent(over);
+        document.querySelector('#tiles').dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
+        return over.defaultPrevented;
+      });
+      if (!(await drop())) throw new Error('the page doesn’t take a file');
+      await page.waitForSelector('.dropbox .droplist li:has-text("Lease 2027.pdf")', { timeout: 5000 });
+      // Taken off, the homelab is told nothing: none of it was sent.
+      await page.click('.dropbox .dropoff');
+      await page.waitForSelector('.droplist li', { state: 'detached', timeout: 3000 });
+      if (await page.evaluate(() => window.addParts || window.addOff)) throw new Error('something was sent');
+      await page.locator('.dropbox').press('Escape');
+      // A device that only looks: no button, and a file dropped is left to the browser.
+      await page.evaluate(() => document.documentElement.classList.remove('can-change'));
+      if (await page.locator('nav .dropopen').isVisible()) throw new Error('a device that only looks has the button');
+      if (await drop()) throw new Error('a device that only looks takes a file');
+    } },
+  { name: 'The phone: no Add files in Finances’ heading, which has room for one icon', screen: 'finances', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
+    await page.waitForSelector('#finances .calcopen', { timeout: 5000 });
+    if (await page.locator('#finances .dropopen').count() || await page.locator('nav .dropopen').isVisible()) throw new Error('its button is on the phone');
   } },
   // The owner (Dec 23): a small AI helper beside the calculator, its key added "with no friction": one paste.
   { name: 'Ask: one paste adds a key, a question comes back added up here, and only its words are sent', screen: 'status',

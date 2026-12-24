@@ -11,6 +11,14 @@ interface WailsRuntime {
 interface Window {
   go: { main: { App: Backend } };
   runtime: WailsRuntime;
+  /** The web page's (companion.js): a longer job this tab began before it was loaded anew, and following it to its end
+   *  (an error named Gone when the homelab knows of it no more). */
+  homelabJob?: { left(): { action: string; at: number } | null; again(): Promise<unknown> };
+}
+
+/** An event of companion.js's own: the page lost touch with a job that runs on at the homelab (true), or has it again. */
+interface BackendEvents {
+  'job:away': boolean;
 }
 
 /** What only a phone can call: homelab serve answers it (PhoneMethods in internal/cli/servecmd). */
@@ -18,6 +26,17 @@ interface Backend {
   /** A diagnostics report with every secret removed, and who to send it to. */
   Report?(): Promise<{ text: string; helper: string }>;
   Disks?(): Promise<app.Disk[] | null>;
+  /** Whether Homelab Wizard itself has an update, as the app last found it; asks: only at the computer. */
+  WizardUpdate?(): Promise<{ ready: boolean; version?: string; asks?: boolean }>;
+  /** Asks the app on the computer to put it in place. */
+  UpdateWizard?(): Promise<void>;
+  /** Add files on the web page (phone/addFiles.ts): where each can go, its parts, then the app it goes to. */
+  AddPlaces?(names: string[]): Promise<{ files: { to: string[]; wants: string }[]; needsKey: boolean }>;
+  AddPart?(p: { id: string; name: string; size: number; at: number; data: string; modified: number }): Promise<string>;
+  AddSend?(id: string, to: string): Promise<dropin.Sent>;
+  AddOff?(id: string): Promise<void>;
+  /** Keeps the key pasted for Immich, once Immich has taken it. */
+  AddKey?(key: string): Promise<void>;
   ReportLive?(): Promise<{ text: string; helper: string }>;
   /** A member's private Finances, as the computer keeps them (null: not private). Her own phone only. */
   FinancesSealed?(): Promise<import('../src/finances/seal').Envelope | null>;

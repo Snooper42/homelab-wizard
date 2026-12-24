@@ -45,6 +45,12 @@ func (h *Cmd) mirrorMethods() map[string]companion.Method {
 			v, err := core.HomeDNS(ctx, root)
 			return v, nil, err
 		}},
+		// The Obsidian vaults on Syncthing's and CouchDB's pages, as App.Notes: to read only.
+		// They name the household's devices and notes, so over https only.
+		"Notes": {Private: true, Call: func(ctx context.Context, _ []json.RawMessage) (any, []string, error) {
+			v, err := companion.ReadNotes(ctx, root)
+			return v, nil, err
+		}},
 		// This week's summary, as App.Weekly; its money only to a device that may see Finances,
 		// over https (as Finances themselves).
 		"Weekly": {Private: true, Call: func(ctx context.Context, _ []json.RawMessage) (any, []string, error) {

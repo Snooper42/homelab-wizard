@@ -126,7 +126,7 @@ func (h *Cmd) phoneMine() map[string]companion.Method {
 				return nil, nil, err
 			}
 			// The lines are the homelab's, not theirs to read: only whether it worked.
-			if _, err := h.phoneRun(ctx, cmd...); err != nil {
+			if _, err := h.runSelf(ctx, cmd...); err != nil {
 				return nil, nil, errors.New("it didn't restart: ask whoever runs the homelab")
 			}
 			return nil, nil, nil

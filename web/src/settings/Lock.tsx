@@ -14,6 +14,10 @@ declare global {
 const tip = 'Asked as the page opens, a minute after you leave it, and before a change. Can’t unlock? Remove this device on the computer and pair it again.';
 const name = { 'this iPhone': 'Lock with Face ID', 'this iPad': 'Lock with Face ID or Touch ID' } as Record<string, string>;
 
+// The passkey wasn't saved: cancelled, or by a password app that couldn't (Proton Pass, signed out: the owner's iPad,
+// Dec 24). The browser doesn't say which, and only the pop-up can pick another app.
+const refused = () => (name[thisDevice()] ? 'Not saved. Pick Passwords in the pop-up.' : 'Not saved');
+
 /** Settings › Devices on the web page: this device's own lock. */
 export function Lock() {
   const lock = window.phoneLock!;
@@ -21,7 +25,7 @@ export function Lock() {
   useEffect(() => { void lock.problem().then(setProblem); }, []);
   const flip = async (want: boolean) => {
     setBusy(true); setBad('');
-    try { await (want ? lock.turnOn() : lock.turnOff()); } catch (e) { if ((e as Error)?.name !== 'Away') setBad(errorText(e)); }
+    try { await (want ? lock.turnOn() : lock.turnOff()); } catch (e) { const n = (e as Error)?.name; if (n !== 'Away') setBad(n === 'NotAllowedError' ? refused() : errorText(e)); }
     setOn(lock.on());
     setBusy(false);
   };

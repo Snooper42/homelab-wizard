@@ -23,7 +23,7 @@ func TestWebMethods(t *testing.T) {
 		t.Fatal(err)
 	}
 	web := h.webMethods()
-	for _, name := range []string{"CrashSeen", "MarkKept", "CopySetting", "CopyAppKey", "SendToPhone", "RecoveryKit"} {
+	for _, name := range []string{"CrashSeen", "MarkKept", "CopySetting", "CopyAppKey", "SendToPhone", "RecoveryKit", "MeasureStorage", "UpdateWizard"} {
 		if !web[name].Change {
 			t.Errorf("%s changes something or hands out a secret: only a device allowed to change things may call it", name)
 		}
@@ -217,7 +217,7 @@ func TestWebMethodTablesDoNotOverlap(t *testing.T) {
 	}
 	slices.Sort(got)
 	want := []string{"Answers", "BackupGaps", "ClearStopped", "CopyAppKey", "CopySetting", "CrashSeen", "DownloadsPrivate", "Explainer",
-		"Kept", "MarkKept", "People", "QR", "RecoveryKit", "SendTargets", "SendToPhone", "Storage", "Unkept", "Usage"}
+		"Kept", "MarkKept", "MeasureStorage", "People", "QR", "RecoveryKit", "SendTargets", "SendToPhone", "Storage", "Unkept", "UpdateWizard", "Usage", "WizardUpdate"}
 	if !slices.Equal(got, want) || len(seen) != len(want) {
 		t.Errorf("webMethods = %v (%d in the tables), want %v", got, len(seen), want)
 	}

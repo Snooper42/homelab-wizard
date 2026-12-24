@@ -83,3 +83,7 @@ function underPage(el: HTMLElement) {
 }
 
 export const mountShellNav = (el: HTMLElement) => { render(<ShellNav />, el); underPage(el); };
+
+/** A whole screen's way back where only a phone needs one (Setup: its row in the sidebar's list is there on wider pages):
+ * its element, drawn at a phone's width alone, holds the marker. */
+export const mountWayBack = (el: Element, label: string, go: () => void) => render(<Crumbs trail={[{ label, go }]} here="" />, el);

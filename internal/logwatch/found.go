@@ -3,8 +3,10 @@ package logwatch
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"time"
 )
 
@@ -15,6 +17,36 @@ type Found struct {
 	Apps map[string][]Problem `json:"apps,omitempty"`
 	// Keys are the saved keys turned away, by setting, and by what.
 	Keys map[string]string `json:"keys,omitempty"`
+	// Right is when a known problem was put right, by "app/known": what its log said before then is over, though it
+	// stands there for hours yet.
+	Right map[string]time.Time `json:"right,omitempty"`
+}
+
+// Still are the problems in app's log that weren't put right since they were last said.
+func (f Found) Still(app string, list []Problem) []Problem {
+	return slices.DeleteFunc(list, func(p Problem) bool {
+		at, ok := f.Right[app+"/"+p.Known]
+		return ok && p.Known != "" && !p.Last.After(at)
+	})
+}
+
+// PutRight notes that app's known problems were just put right, so that they go at once rather than hours later. One
+// said again after now is back.
+func PutRight(root, app string, now time.Time, known ...string) error {
+	f := Load(root)
+	if f.Right == nil {
+		f.Right = map[string]time.Time{}
+	}
+	maps.DeleteFunc(f.Right, func(_ string, at time.Time) bool { return now.Sub(at) > 48*time.Hour })
+	for _, k := range known {
+		f.Right[app+"/"+k] = now
+	}
+	if left := f.Still(app, f.Apps[app]); len(left) > 0 {
+		f.Apps[app] = left
+	} else {
+		delete(f.Apps, app)
+	}
+	return f.Save(root)
 }
 
 func path(root string) string { return filepath.Join(root, "data", "problems.json") }

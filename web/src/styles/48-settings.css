@@ -145,3 +145,11 @@ html.companion #settings.listed.front > .savebar { order:1; position:static; mar
 #settings.listed .frontlist .sq { width:29px; height:29px; border-radius:7px; }
 html #settings.listed #settingsPick .frontlist .sq > .icon { width:18px; height:18px; stroke-width:2; }
 #settings.listed .frontlist .boxrow + .boxrow { border-top:0; box-shadow:inset 0 .5px 0 var(--line); }
+/* On a phone: Quiet hours' switch at the end of its row as the others' are, its hours on the line under. */
+@media (max-width: 700px) {
+  html.companion #settings .setbox > .setting:has(> .quietpick) { flex-wrap:wrap; align-items:center; gap:8px 10px; }
+  html.companion #settings .setbox > .setting:has(> .quietpick) > .key { flex:1 0 calc(100% - 70px); }
+  html.companion #settings .setbox > .setting > .quietpick { display:contents; }
+  html.companion #settings .setbox > .setting > .quietpick > .switch { margin:0; }
+  html.companion #settings .setbox > .setting > .quietpick > select { flex:1 1 40%; min-height:36px; }
+}

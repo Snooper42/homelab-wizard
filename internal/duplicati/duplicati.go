@@ -218,6 +218,9 @@ func (c *Client) Verify(ctx context.Context, id string, wait time.Duration) (pro
 	return c.waitTask(ctx, started.ID, "check", wait)
 }
 
+// errStillGoing is a task that hasn't ended yet.
+var errStillGoing = errors.New("still going")
+
 // waitTask waits for one of Duplicati's tasks to end: failed is its error
 // when it failed, empty when it completed.
 func (c *Client) waitTask(ctx context.Context, task int64, what string, wait time.Duration) (failed string, err error) {
@@ -240,7 +243,7 @@ func (c *Client) waitTask(ctx context.Context, task int64, what string, wait tim
 			return st.ErrorMessage, nil
 		}
 		if time.Now().After(deadline) {
-			return "", fmt.Errorf("the %s was still %s after %s; see Duplicati's log", what, strings.ToLower(st.Status), wait)
+			return "", fmt.Errorf("the %s was %w after %s; see Duplicati's log", what, errStillGoing, wait)
 		}
 		select {
 		case <-ctx.Done():

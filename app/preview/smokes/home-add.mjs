@@ -265,7 +265,11 @@ export const homeAddSmokes = [
     await page.click('#statusSide button[data-key="media"]', { timeout: 5000 });
     await page.waitForSelector('#statusPart .cattile.toadd', { timeout: 5000 });
     if (await page.locator('#statusPart .cattile.toadd button:has-text("Install")').count()) throw new Error('Install on a device that only looks');
-    if (await page.isVisible('#statusMore')) throw new Error('More… on a device that only looks');
+    // Its More… has only Send a report: nothing that changes anything.
+    await page.click('#statusSide button[data-key="overview"]');
+    await page.click('#statusMore', { timeout: 5000 });
+    const items = await page.$$eval('#statusMenu [role=menuitem]', (n) => n.filter((x) => x.checkVisibility()).map((x) => x.textContent));
+    if (items.join() !== 'Send a report') throw new Error('More… on a device that only looks: ' + items.join(', '));
   } },
   { name: 'A starter set installs its apps together', screen: 'status', run: async (page) => {
     await findApp(page, '');
@@ -666,6 +670,14 @@ export const homeAddSmokes = [
     await page.waitForSelector('#statusStore.inhead #installBtn', { timeout: 5000 });
     const [b, s] = [await page.locator('#installBtn').boundingBox(), await page.locator('#statusStore').boundingBox()];
     if (Math.abs(b.x + b.width - s.x - s.width) > 1) throw new Error(`Install stops ${Math.round(s.x + s.width - b.x - b.width)}px short of the page's edge`);
+  } },
+  { name: 'ReadMeABook installs without asking anything, and brings its database', screen: 'status', run: async (page) => {
+    await pick(page, 'readmeabook');
+    await page.waitForSelector('#installBtn:not([disabled])', { timeout: 5000 });
+    if (await page.locator('#inputs .fieldName').count()) throw new Error(`asks for: ${(await page.locator('#inputs .fieldName').allTextContents()).join(' | ')}`);
+    const said = await page.textContent('main');
+    if (!/Audiobookshelf/.test(said)) throw new Error("doesn't say it goes with Audiobookshelf");
+    if (/READMEABOOK_|readmeabook-db/.test(said)) throw new Error('a setting or its database named by its code');
   } },
   { name: 'DroppedNeedle installs without asking anything', screen: 'status', run: async (page) => {
     await pick(page, 'droppedneedle');

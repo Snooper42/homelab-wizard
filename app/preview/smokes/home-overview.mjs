@@ -47,6 +47,13 @@ export const homeOverviewSmokes = [
     const [ran, seen] = await page.evaluate(() => [window.__MOCK.homelabRan || [], window.__MOCK.crashSeen]);
     if (!ran.includes('report') || !seen) throw new Error(`report run: ${ran}, seen: ${seen}`);
   } },
+  { name: 'The web page after a crash: the note, and its report is made there', screen: 'status', phone: ['companion', 'can-change'], mock: { crash: { who: crashed.who, when: crashed.when } }, run: async (page) => {
+    await page.waitForSelector('#crashNote:not([hidden]) strong:has-text("stopped unexpectedly")', { timeout: 5000 });
+    if (/undefined|\(\)/.test(await page.textContent('#crashNote'))) throw new Error(await page.textContent('#crashNote'));
+    await page.click('#crashNote button:has-text("Send the report")');
+    await page.waitForSelector('#phoneReport:text-is("Share the report"):not([disabled])', { timeout: 6000 });
+    if (!(await page.evaluate(() => window.__MOCK.crashSeen)) || !(await page.isVisible('#status.active'))) throw new Error('left Home, or the note stays');
+  } },
   { name: 'A crash note hidden stays hidden', screen: 'status', mock: { crash: crashed }, run: async (page) => {
     await page.click('#crashNote button:has-text("Hide")', { timeout: 5000 });
     await page.waitForSelector('#crashNote[hidden]', { state: 'attached', timeout: 5000 });

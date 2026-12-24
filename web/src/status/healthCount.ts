@@ -8,14 +8,20 @@ export interface HealthTrouble {
   mark: string; // the same trouble tomorrow, when its words may say "yesterday"
 }
 
+/** One of the watchdog's checks that fails, in its own words. */
+export interface Failing { name: string; problem?: string }
+/** What a row's button does: a new certificate, a backup job run again, a new backup, the sign-ups closed, a new token. */
+export interface Fix { label: string; does: 'renew' | 'job' | 'backup' | 'signups' | 'token'; job?: string }
+interface Named { name: string; why: string; tip?: string; app?: string; setting?: string; page?: 'backups' | 'storage'; fix?: Fix }
+
 let apps: HealthTrouble[] = [];
-let checks: string[] = [];
+let checks: Failing[] = [];
 let told: ((n: number) => void) | null = null;
 
 /** The apps in trouble, from each Status drawn. */
 export function setHealthApps(list: HealthTrouble[]) { apps = list; stillThere('status', keysNow(), 'app:'); drawHealth(); }
 /** The watchdog's failing checks that are no app's (an app's is in its row); `known` once it has been read. */
-export function setHealthChecks(list: string[], known: boolean) { checks = list; if (known) stillThere('status', keysNow(), 'check:'); drawHealth(); }
+export function setHealthChecks(list: Failing[], known: boolean) { checks = list; if (known) stillThere('status', keysNow(), 'check:'); drawHealth(); }
 /** Called with the count each time it changes (the Dock's badge says the same). */
 export function onHealthCount(fn: (n: number) => void) { told = fn; }
 
@@ -23,25 +29,63 @@ const listed = (names: string[]) => (names.length <= 3 ? names.slice(0, -1).join
 
 /** One line per thing that needs a look, in its row's words. */
 export function healthLines(): string[] {
-  return [...apps.map((a) => `${a.name}: ${a.words}`), ...checks.map((c) => { const n = named(c); return n.name === c ? `Watchdog: ${c} failing` : `${n.name}: ${n.why}`; })];
+  return [...apps.map((a) => `${a.name}: ${a.words}`), ...troubles().map((n) => `${n.name}: ${n.why}`)];
 }
 
 /** The same, for its number's one click (clearNumbers.tsx). */
-export const healthItems = (): { key: string; name: string; why: string; app?: string; setting?: string }[] => [
+export const healthItems = (): (Named & { key: string })[] => [
   ...apps.map((a) => ({ key: `app:${a.id}:${a.mark}`, name: a.name, why: a.words, app: a.id })),
-  ...checks.map((c) => ({ key: `check:${c}`, ...named(c) }))];
+  ...troubles()];
+
+const proxy = 'nginx-proxy-manager';
+const renew: Fix = { label: 'Renew', does: 'renew' };
+/** The certificate, its proxy's log about it, and the token it is renewed with are one trouble, with one way to put it
+ * right (the owner, Dec 24: three rows, each to a different place). */
+const certificate = (c: Failing) => c.name === 'website certificate' || c.name === 'saved key (Cloudflare API token)'
+  || (/^log \(/.test(c.name) && named(c).app === proxy && /^(Certificate not renewed|Cloudflare refused the token)/.test(c.problem || ''));
+function troubles(): (Named & { key: string })[] {
+  const cert = checks.filter(certificate);
+  // A token alone, with the certificate well: only the token.
+  const first = cert.find((c) => c.name === 'website certificate') || cert.find((c) => c.name.startsWith('log (')) || cert[0];
+  return checks.filter((c) => c === first || !cert.includes(c)).map((c) => ({ key: `check:${c.name}`, ...named(c),
+    ...(c === first && !c.name.startsWith('saved key') && { name: 'Website certificate', fix: renew }) }));
+}
 
 /** The settings whose keys the watchdog tests, by the name it gives them (internal/setup, SavedKeys). */
 const savedKeys: Record<string, string> = {
   'Cloudflare API token': 'CLOUDFLARE_API_TOKEN', 'Cloudflare Tunnel token': 'TUNNEL_TOKEN', 'Nginx Proxy Manager login': 'NPM_API_PASSWORD',
   'AdGuard Home login': 'ADGUARD_PASSWORD', 'Jellyfin API key': 'JELLYFIN_API_KEY', 'Navidrome login': 'NAVIDROME_ADMIN_PASSWORD', 'Duplicati password': 'DUPLICATI_PASSWORD',
 };
-/** A check that is no app's own, in people's words, and where its Open goes. */
-function named(check: string): { name: string; why: string; app?: string; setting?: string } {
-  const [, kind, of] = /^(log|saved key) \((.+)\)$/.exec(check) || [];
-  if (kind === 'log') { const a = Object.values(statusById).find((x) => x.name === of); return { name: of, why: a?.repeating || 'A repeating error', app: a?.id }; }
-  if (kind) return { name: of, why: 'No longer works', setting: savedKeys[of] };
-  return check === 'website certificate' ? { name: 'Website certificate', why: 'Runs out soon' } : { name: check, why: 'Check failing' };
+const appNamed = (name: string) => Object.values(statusById).find((x) => x.name === name)?.id;
+/** The rest of the watchdog's checks (internal/cli/jobscmd/watchdog.go), each with where it is put right. */
+const others: Record<string, Named> = {
+  'website certificate': { name: 'Website certificate', why: 'Runs out soon', fix: renew },
+  "the devices' DNS": { name: "Your devices' DNS", why: 'Goes around AdGuard Home', app: 'adguard-home' },
+  'crowdsec bouncer': { name: 'CrowdSec', why: 'Not blocking', app: 'crowdsec' },
+  'vaultwarden sign-ups': { name: 'Vaultwarden', why: 'Still takes new accounts', app: 'vaultwarden', fix: { label: 'Close sign-ups', does: 'signups' } },
+  'docker engine': { name: 'Docker', why: 'Not answering' },
+  'duplicati jobs': { name: 'Duplicati', why: 'Not answering', app: 'duplicati' },
+};
+/** A check that is no app's own, in people's words, where its Open goes, and what its button does. */
+function named(c: Failing): Named {
+  const tip = c.problem;
+  const [, kind, of] = /^(log|saved key|home only|drive health|disk space|disk runway) \((.+)\)$/.exec(c.name) || [];
+  switch (kind) {
+    case 'log': return { name: of, why: statusById[appNamed(of) || '']?.repeating || 'A repeating error', app: appNamed(of) };
+    case 'saved key': return { name: of, why: 'No longer works', setting: savedKeys[of], ...(savedKeys[of] === 'CLOUDFLARE_API_TOKEN' && { fix: { label: 'New token', does: 'token' } }) };
+    case 'home only': return { name: of, why: 'Reachable from the internet', tip, app: appNamed(of) };
+    case 'drive health': return { name: of, why: 'Drive failing', tip, page: 'storage' };
+    case 'disk space': return { name: of, why: 'Getting full', tip, page: 'storage' };
+    case 'disk runway': return { name: of, why: 'Full soon', tip, page: 'storage' };
+  }
+  const job = /^duplicati (?!jobs$)(.+)$/.exec(c.name)?.[1];
+  if (job) {
+    const why = /^the check of/.test(tip || '') ? 'Its files failed a check' : /^no successful/.test(tip || '') ? 'Overdue' : 'Last run failed';
+    return { name: `${job.replace(/^Homelab /, '')} backup`, why, tip, page: 'backups', fix: { label: 'Back up now', does: 'job', job } };
+  }
+  const dump = statusById[/^(.+) backup$/.exec(c.name)?.[1] || ''];
+  if (dump) return { name: `${dump.name} backup`, why: 'Overdue', tip, page: 'backups', fix: { label: 'Back up now', does: 'backup' } };
+  return { ...(others[c.name] || { name: c.name, why: 'Needs a look' }), tip };
 }
 
 const keysNow = () => healthItems().map((x) => x.key);
@@ -53,7 +97,7 @@ const keysNow = () => healthItems().map((x) => x.key);
 export function drawHealth() {
   const el = document.getElementById('statusCount');
   if (!el) return;
-  const all = apps.length + checks.length, n = isPutAway('status', keysNow()) ? 0 : all;
+  const all = healthItems().length, n = isPutAway('status', keysNow()) ? 0 : all;
   const mild = n > 0 && !checks.length && apps.every((a) => /^Stopped/.test(a.words));
   el.textContent = n ? String(n) : '';
   el.classList.toggle('mild', mild);
@@ -63,7 +107,7 @@ export function drawHealth() {
   const btn = el.closest('button');
   if (n) {
     el.title = healthLines().join('\n');
-    if (why) why.textContent = `${n} ${n === 1 ? 'needs' : 'need'} a look: ${listed([...apps.map((a) => a.name), ...checks.map((c) => { const n = named(c); return n.name === c ? `watchdog: ${c}` : n.name; })])}`;
+    if (why) why.textContent = `${n} ${n === 1 ? 'needs' : 'need'} a look: ${listed([...apps.map((a) => a.name), ...troubles().map((c) => c.name)])}`;
     btn?.setAttribute('aria-describedby', 'statusCountWhy');
   } else {
     el.removeAttribute('title');

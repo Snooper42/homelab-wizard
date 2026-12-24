@@ -1,0 +1,91 @@
+# homelab_readmeabook: audiobook requests. The app (its job queue inside it)
+# and a PostgreSQL of its own: the one built into the image can't be dumped,
+# as its user may not read the accounts `./homelab backup` copies too.
+
+name: homelab_readmeabook
+
+x-service: &service
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "3" }
+
+networks:
+  default:
+  homelab:
+    name: homelab
+    external: true
+
+volumes:
+  readmeabook-pgdata:
+  readmeabook-redis:
+  readmeabook-cache:
+
+services:
+  readmeabook:
+    <<: *service
+    image: ghcr.io/kikootwo/readmeabook:latest
+    profiles: [optional]
+    # Its queue and its downloads' last writes end before Docker stops it.
+    stop_grace_period: 90s
+    environment:
+      PUID: ${PUID:-501}
+      PGID: ${PGID:-20}
+      TZ: ${TZ:-UTC}
+      UMASK: "022"
+      DATABASE_URL: postgresql://readmeabook:${READMEABOOK_DB_PASSWORD}@readmeabook-db:5432/readmeabook
+    ports:
+      - ${BIND_IP:-127.0.0.1}:${READMEABOOK_PORT:-3035}:3030
+    volumes:
+      # Its settings' encryption key: without it, the passwords it keeps are lost.
+      - ../../appdata/readmeabook/config:/app/config
+      - readmeabook-cache:/app/cache
+      - readmeabook-redis:/var/lib/redis
+      # Downloads, whole, where qBittorrent sees them too: it copies a
+      # finished book from its download folder into its own
+      # (DOWNLOADS_ROOT/readmeabook-audiobooks), and Library files that one
+      # into Audiobooks. It has no way to write to Audiobooks.
+      - type: bind
+        source: ${DOWNLOADS_ROOT:-/Volumes/Media/downloads}
+        target: /downloads
+        bind:
+          create_host_path: false
+    depends_on: [readmeabook-db]
+    networks: [default, homelab]
+    x-homelab:
+      goes_with:
+        audiobookshelf: "Requests for the audiobooks Audiobookshelf plays."
+        prowlarr: "Searches the sites you added in Prowlarr."
+        qbittorrent: "Downloads what you ask for."
+      memory: 400
+      name: ReadMeABook
+      login: [READMEABOOK_USER, READMEABOOK_PASSWORD]
+      category: media-automation
+      description: Audiobook requests
+      subdomain: readmeabook
+      web: 3030
+      # Covers it can fetch again, and its queue of jobs, made anew at each start.
+      rebuilds: [readmeabook-cache, readmeabook-redis]
+      releases: kikootwo/ReadMeABook
+
+  readmeabook-db:
+    <<: *service
+    image: docker.io/library/postgres:${READMEABOOK_DB_VERSION:-18}
+    profiles: [optional]
+    environment:
+      POSTGRES_USER: readmeabook
+      # Where every major version keeps its data (18 and later default to
+      # /var/lib/postgresql/<major>/docker), so homelab db upgrade can move on.
+      PGDATA: /var/lib/postgresql/data
+      POSTGRES_PASSWORD: ${READMEABOOK_DB_PASSWORD}
+      POSTGRES_DB: readmeabook
+    volumes:
+      - readmeabook-pgdata:/var/lib/postgresql/data
+    x-homelab:
+      name: ReadMeABook database
+      category: system
+      description: PostgreSQL for ReadMeABook
+      internal: true
+      dump: postgres
+      version: READMEABOOK_DB_VERSION

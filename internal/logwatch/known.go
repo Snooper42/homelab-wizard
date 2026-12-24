@@ -19,7 +19,7 @@ type known struct {
 // list is looked through in order: the cause comes before what it led to.
 var list = []known{
 	{"cloudflare-token", regexp.MustCompile(`(?i)\b9109\b.*invalid access token|cloudflare.*(?:\b10000\b|authentication error|invalid api token|invalid access token)`), "Cloudflare refused the token", &Fix{"Open Settings", "setting:CLOUDFLARE_API_TOKEN"}, true},
-	{"certificate-renewal", regexp.MustCompile(`(?i)certbot renew|failed to renew certificate|renewing .*certificate.*failed`), "Certificate not renewed", &Fix{"Open Setup", "setup"}, true},
+	{"certificate-renewal", regexp.MustCompile(`(?i)certbot renew|failed to renew certificate|renewing .*certificate.*failed`), "Certificate not renewed", &Fix{"Renew", "renew"}, true},
 	{"vpn-login", regexp.MustCompile(`AUTH_FAILED|(?i)wireguard private key is not valid|private key is not set`), "The VPN refused the key", &Fix{"Open Settings", "setting:PROTONVPN_WIREGUARD_PRIVATE_KEY"}, true},
 	{"disk-full", regexp.MustCompile(`(?i)no space left on device|\bENOSPC\b|database or disk is full`), "The disk is full", &Fix{"Open Storage", "page:Storage"}, true},
 	{"database-password", regexp.MustCompile(`(?i)password authentication failed for user|access denied for user '`), "Its database refused the password", nil, true},
@@ -30,6 +30,10 @@ var list = []known{
 	{"permission", regexp.MustCompile(`\bEACCES\b|(?i)permission denied|UnauthorizedAccessException`), "Not allowed to open a file", nil, false},
 	{"names", regexp.MustCompile(`\bEAI_AGAIN\b|\bENOTFOUND\b|(?i)temporary failure in name resolution|name or service not known|no such host`), "Can't look up an address", &Fix{"Open AdGuard Home", "app:adguard-home"}, false},
 	{"app-key", regexp.MustCompile(`(?i)invalid api ?key|api ?key (?:is )?(?:invalid|incorrect|wrong)|HTTP request failed: \[?401`), "Another app refused its key", &Fix{"Connect apps", "connect"}, true},
+	// Immich tries these again every night, so each comes back until its file is put right (the owner's Mac, Dec 24, 2026).
+	{"photo-missing", regexp.MustCompile(`Input file is missing: `), "A photo or video is missing", nil, false},
+	{"photo-damaged", regexp.MustCompile(`(?i)VipsJpeg: |premature end of JPEG`), "A photo is damaged", nil, false},
+	{"video-thumbnail", regexp.MustCompile(`\(AssetGenerateThumbnails\): .*\bffmpeg exited`), "A video has no thumbnail", nil, false},
 	{"too-many", regexp.MustCompile(`(?i)too ?many ?requests|\bstatus(?: code)?:? 429\b|\bHTTP/?[\d.]* 429\b|rate limit (?:exceeded|reached)`), "A site asked it to slow down", nil, false},
 }
 
@@ -45,6 +49,8 @@ func find(line string) *known {
 // harmless are errors that mean nothing is wrong and that nothing here can stop: no problem is made of them. Each says why,
 // and names as little as it can, so the same words about something real still count.
 var harmless = []*regexp.Regexp{
+	// The first line ffmpeg writes whatever comes next, which Immich logs as an error. What went wrong has a line of its own.
+	regexp.MustCompile(`\bffmpeg version \S+ Copyright\b`),
 	// Decypharr looks through every app's queue for stuck downloads as Sonarr's and Radarr's (/api/v3); Lidarr's is /api/v1,
 	// so it answers 404 every 10 seconds, and Decypharr has no setting to leave it out. The albums still arrive.
 	regexp.MustCompile(`Failed to clean up arr queue.*\b404\b.*\barr="?(?i:music|lidarr)\b`),

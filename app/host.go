@@ -8,9 +8,7 @@ import (
 	"path/filepath"
 	goruntime "runtime"
 	"strings"
-	"time"
 
-	"github.com/Snooper42/homelab-wizard/internal/appdata"
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
 	"github.com/Snooper42/homelab-wizard/internal/host"
@@ -97,21 +95,7 @@ func disks(root string) []Disk {
 // measures them too), the apps' folders as the last backup measured them,
 // and gives the disks with their new parts. It only reads.
 func (a *App) MeasureStorage() ([]Disk, error) {
-	if !core.IsRoot(a.root) {
-		return nil, errors.New("no homelab folder")
-	}
-	home, _ := os.UserHomeDir()
-	path := diskspace.GrowthPath(a.root)
-	var ms []diskspace.Measure
-	if rs := diskspace.LoadGrowth(path); len(rs) > 0 {
-		for _, m := range rs[len(rs)-1].Measures {
-			if m.Kind == "app" || (m.Kind == "" && strings.HasPrefix(m.Path, appdata.Dir(a.root)+string(filepath.Separator))) {
-				ms = append(ms, m)
-			}
-		}
-	}
-	ms = append(ms, diskspace.Folders(core.Env(a.root), a.root, home, time.Now(), true)...)
-	if err := diskspace.RecordGrowth(path, time.Now(), ms); err != nil {
+	if err := core.MeasureStorage(a.root); err != nil {
 		return nil, err
 	}
 	return disks(a.root), nil
