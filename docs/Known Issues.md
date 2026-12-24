@@ -111,11 +111,11 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0098 | Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0099 | The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0138 | Renewing the certificate and rerunning a backup from Home's number, not yet tried against the real Mac | High | READY FOR MAC VERIFICATION |
-| ISSUE-0139 | A failed off-site job showed Duplicati's own error, six lines of it | Medium | MERGED |
-| ISSUE-0140 | Safari's tab showed a grey letter, not the shield | Low | MERGED |
-| ISSUE-0141 | Home's Needs you says why a backup failed, and what to do | Low | MERGED |
-| ISSUE-0142 | Library and Finances turned on or off, from the Welcome and in Settings | Low | MERGED |
-| ISSUE-0143 | Home kept every app under Your own apps after a lost answer | Medium | MERGED |
+| ISSUE-0139 | A failed off-site job showed Duplicati's own error, six lines of it | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0140 | Safari's tab showed a grey letter, not the shield | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0141 | Home's Needs you says why a backup failed, and what to do | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0142 | Library and Finances turned on or off, from the Welcome and in Settings | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0143 | Home kept every app under Your own apps after a lost answer | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -236,12 +236,12 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0286 | Transactions added on two devices at once were refused | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0287 | Library and Accounts moved as their parts came in | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0288 | A list's headings were hard to tap on a phone | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0289 | A phone turned on its side closed a list opened in Library | Low | MERGED |
-| ISSUE-0290 | Still to come stood in a narrow strip on the Dashboard | Low | MERGED |
-| ISSUE-0291 | On an iPad, a pop-up ran below the screen, its Save cut in two | Medium | MERGED |
-| ISSUE-0292 | Comics: a refused Comic Vine key is said, and the list shows series, not publishers | Low | MERGED |
-| ISSUE-0293 | A streamed film says its picture and sound; Send to Kindle on a book's page | Low | MERGED |
-| ISSUE-0294 | The web page on a folding phone (iPhone Duo): closed, turned, open | Low | MERGED |
+| ISSUE-0289 | A phone turned on its side closed a list opened in Library | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0290 | Still to come stood in a narrow strip on the Dashboard | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0291 | On an iPad, a pop-up ran below the screen, its Save cut in two | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0292 | Comics: a refused Comic Vine key is said, and the list shows series, not publishers | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0293 | A streamed film says its picture and sound; Send to Kindle on a book's page | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0294 | The web page on a folding phone (iPhone Duo): closed, turned, open | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0295 | Genres of streamed films and shows, not yet counted on the real library | Low | MERGED |
 | ISSUE-0296 | A job from the Mac as one line, not yet seen on the owner's iPad | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
