@@ -84,6 +84,7 @@ func (h *Cmd) Report(ctx context.Context, args []string) error {
 	run("doctor", h.Doctor)
 	run("status", h.Status, "--all")
 	run("setup checklist", h.SetupChecklist)
+	run("problems that keep coming back", h.Problems)
 	run("scheduled jobs", h.Jobs().Schedule, "status")
 	run("duplicati jobs", h.Backup().DuplicatiCmd, "jobs")
 	run("weekly summary", h.Jobs().DigestCmd, "--no-money")

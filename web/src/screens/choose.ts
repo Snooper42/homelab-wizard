@@ -461,7 +461,7 @@ function drawConnect() {
     },
   });
 }
-async function connectApps(run: () => Promise<WireLink[]> = () => go().Wire()) {
+export async function connectApps(run: () => Promise<WireLink[]> = () => go().Wire()) {
   if (connectRunning) return;
   if ($('connectSheet')?.hidden !== false) connectOpened++;
   connecting = [];

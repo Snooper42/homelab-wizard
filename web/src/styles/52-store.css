@@ -63,3 +63,18 @@ aside.plan.installed > #installDetails { order:1; margin-top:12px; }
 #appMore .actions button { max-width:100%; white-space:normal; text-align:left; }
 /* An empty guide still took a place no area names: two more columns and their gaps, 80px between Install and the edge. */
 #storeNotes:empty { display:none; }
+/* What goes wrong with an app (the owner, Dec 24: "The UI needs to be nice too. No log UI"): a row each, a mark in a colour,
+ * a name, how often, and the way to the fix. Its log is a sheet of its own. */
+.problems { list-style:none; margin:8px 0 0; padding:0; }
+.problems li { display:flex; align-items:center; gap:12px; min-height:52px; padding:8px 0; }
+.problems li + li { border-top:1px solid var(--line); }
+.problems .problemwords { flex:1; min-width:0; display:grid; gap:1px; }
+.problems .problemwords strong { font-size:14px; font-weight:600; }
+.problems .problemwords .muted { font-size:12px; font-variant-numeric:tabular-nums; }
+.problems li > :is(button, .hostonly) { flex:none; font-size:12px; }
+.problemmark { --mark:#8e8e93; display:grid; place-items:center; flex:none; width:32px; height:32px; border-radius:9px; background:linear-gradient(160deg, color-mix(in srgb, var(--mark) 82%, var(--white)), var(--mark)); }
+.problemmark.orange { --mark:var(--tint-orange); } .problemmark.green { --mark:var(--tint-green); } .problemmark.blue { --mark:var(--tint-blue); } .problemmark.red { --mark:var(--tint-red); } .problemmark.purple { --mark:#5856d6; }
+.problemmark .icon { width:17px; height:17px; margin:0; fill:none; stroke:var(--white); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+#logSheet { width:min(860px, calc(100vw - 32px)); max-width:none; }
+#logSheet .applog { max-height:min(56vh, 560px); }
+#logSheet .logfoot { display:flex; justify-content:flex-end; margin-top:14px; }

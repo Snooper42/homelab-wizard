@@ -19,6 +19,7 @@ import { catalog } from './choose';
 import { keepsTabs, tabChanged } from '../tabs';
 import { appActions, pageOpener, statusById } from './status';
 import { show } from '../app';
+import { logAsked } from '../page/Log';
 import { $, $1, compact, errorText, go, narrowScreen, onPhone, remote, showError, thisMachine } from '../core';
 import { mirrorHost, mirrored } from '../mirror';
 
@@ -49,10 +50,9 @@ export function renderGeneral() {
 let alertsRead = 0;
 // An alert's app, at its log: its page, scrolled to the log once it's drawn.
 function openAppLog(id: string) {
+  logAsked.id = id;
   pageOpener.open(id);
-  const at = Date.now();
-  const look = () => { const log = document.getElementById('appLog'); if (log) log.scrollIntoView({ block: 'start' }); else if (Date.now() - at < 3000) setTimeout(look, 100); };
-  setTimeout(look, 50);
+  logAsked.open();
 }
 
 async function loadAlertHistory(force = false) {

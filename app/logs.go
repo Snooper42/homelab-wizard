@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/api"
 	"github.com/Snooper42/homelab-wizard/internal/appicon"
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/explain"
@@ -31,6 +32,21 @@ func (a *App) Logs(id string, lines int) (string, error) {
 		return "", err
 	}
 	return string(out), nil
+}
+
+// LogProblems is what went wrong in an app's log over the last day (homelab problems --json), and the text to copy for
+// help. It only reads.
+func (a *App) LogProblems(id string) (api.LogReport, error) {
+	if err := a.container(id); err != nil {
+		return api.LogReport{}, err
+	}
+	ctx, cancel := a.timed()
+	defer cancel()
+	out, err := core.CLIContext(ctx, a.root, "--json", "problems", id).Output()
+	if err != nil {
+		return api.LogReport{}, fmt.Errorf("what went wrong in its log: %w", err)
+	}
+	return core.LogReport(strings.Split(string(out), "\n"))
 }
 
 // Explainer is the Ollama model on this machine that can explain a log,

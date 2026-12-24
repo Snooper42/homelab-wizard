@@ -388,7 +388,7 @@ export const settingsGeneralSmokes = [
     await card.locator('button.more').click();
     if ((await card.locator('li').count()) <= before) throw new Error('Show more shows no more');
     await card.locator('li .applink:text-is("Vikunja")').first().click();
-    await page.waitForSelector('#appLog', { timeout: 5000 });
+    await page.waitForSelector('#logSheet .applog .line', { timeout: 5000 });
   } },
   // The Settings handoff, PR 3: Library showed one row and hid 23 behind Show all. Its everyday settings now sit in boxes,
   // named for people, their values as .env has them; where it watches, where beets runs, Plex and the keys stay under Show all.

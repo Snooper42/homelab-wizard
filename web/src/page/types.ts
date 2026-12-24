@@ -40,6 +40,10 @@ export interface AppPageActions {
   copy: (text: string) => Promise<string>;
   /** The end of its log: its last lines. */
   logs: (lines: number) => Promise<string>;
+  /** What went wrong in it over the last day, and the text to copy for help. */
+  problems: () => Promise<api.LogReport>;
+  /** What the button of a known problem does (logwatch.Fix); none on a device that only looks, and 'host' where it takes the homelab's own computer. */
+  fix: (go: string) => (() => void) | 'host' | undefined;
   /** What was done to it (internal/history), newest first. */
   done: () => Promise<history.Entry[]>;
   /** What was done to any app, or anything else, matching search. */

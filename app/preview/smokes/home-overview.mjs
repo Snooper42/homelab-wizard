@@ -108,7 +108,7 @@ export const homeOverviewSmokes = [
     if ((await page.$$eval('#cliActions button', (bs) => bs.map((b) => b.textContent.trim()))).join('|') !== 'Try again|Done') throw new Error('no Try again');
     await page.click('#cliPanel .fixrows li[data-key="unwell:navidrome"] button:has-text("Logs")');
     await page.waitForSelector('#cliPanel', { state: 'hidden', timeout: 3000 });
-    await page.waitForSelector('#appLog', { timeout: 5000 });
+    await page.waitForSelector('#logSheet .applog .line', { timeout: 5000 });
   } },
   // The owner (Dec 22, 0.69.1): Apply new settings, pressed for Calibre-Web Automated, showed nothing: its new image was
   // coming down, and a failure would have said nothing either. It opens a sheet that says how it goes, then why it

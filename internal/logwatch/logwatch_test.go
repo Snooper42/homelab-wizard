@@ -1,0 +1,100 @@
+package logwatch
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+	"time"
+)
+
+// Each known error, as its app really writes it.
+func TestKnown(t *testing.T) {
+	for id, lines := range map[string][]string{
+		"cloudflare-token": {
+			"Error determining zone_id: 9109 Invalid access token. Please confirm that you have supplied valid Cloudflare API credentials.",
+			"cloudflare: Authentication error (10000)",
+		},
+		"certificate-renewal": {
+			`[12/24/2026] [1:46:01 AM] [SSL      ] › ✖  error     Error: Command failed: certbot renew --force-renewal --cert-name "npm-5"`,
+			"Failed to renew certificate npm-5 with error: something",
+		},
+		"vpn-login":         {"2026-12-24T01:00:00Z INFO [openvpn] AUTH: Received control message: AUTH_FAILED", "ERROR Wireguard settings: private key is not set"},
+		"disk-full":         {"write /data/x: no space left on device", "Error: ENOSPC: no space left on device, write"},
+		"database-password": {`FATAL:  password authentication failed for user "immich"`},
+		"database-away":     {"Error: connect ECONNREFUSED 172.18.0.4:5432", "redis: dial tcp: connection refused"},
+		"database-broken":   {"sqlite3.DatabaseError: database disk image is malformed"},
+		"database-busy":     {"SQLite error (5): database is locked"},
+		"memory":            {"FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory"},
+		"permission":        {"Error: EACCES: permission denied, open '/config/x'"},
+		"names":             {"getaddrinfo EAI_AGAIN api.example.com", "dial tcp: lookup api.example.com: no such host"},
+		"app-key":           {"[Error] Invalid API Key provided"},
+		"too-many":          {"Got status code: 429 from the metadata server"},
+	} {
+		for _, l := range lines {
+			got := Read(l)
+			if len(got) != 1 || got[0].Known != id || got[0].Title == "" {
+				t.Errorf("%s: %q read as %+v", id, l, got)
+			}
+		}
+	}
+	for _, l := range []string{
+		"INFO started on port 5432", "GET /api/v1/tasks 200 9ms", "0 errors", "error_log /data/logs/x.log warn;", "",
+		"[1:46:01 AM] [Global   ] › ℹ  info      Renewing SSL certs expiring within 30 days ...", "level=info msg=\"no error\"",
+	} {
+		if got := Read(l); len(got) != 0 {
+			t.Errorf("%q read as a problem: %+v", l, got)
+		}
+	}
+	seen := map[string]bool{}
+	for _, k := range list {
+		if seen[k.id] {
+			t.Errorf("%s is there twice", k.id)
+		}
+		seen[k.id] = true
+	}
+	if !Tell("cloudflare-token") || Tell("too-many") || Tell("nothing") {
+		t.Error("which ones are told")
+	}
+}
+
+// The owner's log (Dec 24): the same failure every hour is one line, counted.
+func TestReadGroups(t *testing.T) {
+	start := time.Date(2026, 12, 23, 3, 46, 1, 0, time.UTC)
+	var b strings.Builder
+	for i := range 24 {
+		at := start.Add(time.Duration(i) * time.Hour)
+		s := at.Format(time.RFC3339Nano)
+		fmt.Fprintf(&b, "%s \x1b[34m[%s]\x1b[0m [SSL      ] › ℹ  info      Renewing SSL certs\n", s, at.Format("1/2/2006"))
+		fmt.Fprintf(&b, "%s Error determining zone_id: 9109 Invalid access token.\n", s)
+		fmt.Fprintf(&b, "%s [%s] [SSL      ] › ✖  error     Host npm-%d took %dms\n", s, at.Format("1/2/2006"), i, 100+i)
+	}
+	fmt.Fprintf(&b, "%s [Error] once only\n", start.Add(30*time.Minute).Format(time.RFC3339Nano))
+	got := Read(b.String())
+	if len(got) != 3 || got[0].Known != "cloudflare-token" || got[0].Count != 24 || !got[0].First.Equal(start) || !got[0].Last.Equal(start.Add(23*time.Hour)) {
+		t.Fatalf("%+v", got)
+	}
+	if got[1].Text != "Host npm-0 took 100ms" || got[1].Count != 24 || got[2].Text != "once only" {
+		t.Errorf("%+v", got[1:])
+	}
+	now := start.Add(24 * time.Hour)
+	if !got[0].Repeats(now) || got[2].Repeats(now) {
+		t.Error("the hourly one keeps coming back, the single one doesn't")
+	}
+	if got[0].Repeats(now.Add(5 * time.Hour)) {
+		t.Error("put right five hours ago, it still counts")
+	}
+	if (Problem{Count: 50, First: start, Last: start.Add(time.Minute)}).Repeats(start.Add(time.Hour)) {
+		t.Error("one bad minute counts as coming back")
+	}
+}
+
+func TestReadKeepsFew(t *testing.T) {
+	var b strings.Builder
+	for i := range 20 {
+		fmt.Fprintf(&b, "ERROR problem %s\n", strings.Repeat(string(rune('a'+i)), 300))
+	}
+	got := Read(b.String())
+	if len(got) != Most || len([]rune(got[0].Text)) != maxText || !strings.HasSuffix(got[0].Text, "…") {
+		t.Errorf("%d kept, the first %d long", len(got), len([]rune(got[0].Text)))
+	}
+}

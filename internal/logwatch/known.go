@@ -1,0 +1,50 @@
+package logwatch
+
+import "regexp"
+
+// known is an error the homelab can name. Each one solved for someone is added here, with a line of the real log in
+// logwatch_test.go: that is how the next one is quicker.
+type known struct {
+	id    string
+	re    *regexp.Regexp
+	title string // a few words: what happened, not what the log called it
+	fix   *Fix
+	// tell: an alert, and a number on Home, when it keeps coming back. The rest show on the app's page only.
+	tell bool
+}
+
+// list is looked through in order: the cause comes before what it led to.
+var list = []known{
+	{"cloudflare-token", regexp.MustCompile(`(?i)\b9109\b.*invalid access token|cloudflare.*(?:\b10000\b|authentication error|invalid api token|invalid access token)`), "Cloudflare refused the token", &Fix{"Open Settings", "setting:CLOUDFLARE_API_TOKEN"}, true},
+	{"certificate-renewal", regexp.MustCompile(`(?i)certbot renew|failed to renew certificate|renewing .*certificate.*failed`), "Certificate not renewed", &Fix{"Open Setup", "setup"}, true},
+	{"vpn-login", regexp.MustCompile(`AUTH_FAILED|(?i)wireguard private key is not valid|private key is not set`), "The VPN refused the key", &Fix{"Open Settings", "setting:PROTONVPN_WIREGUARD_PRIVATE_KEY"}, true},
+	{"disk-full", regexp.MustCompile(`(?i)no space left on device|\bENOSPC\b|database or disk is full`), "The disk is full", &Fix{"Open Storage", "page:Storage"}, true},
+	{"database-password", regexp.MustCompile(`(?i)password authentication failed for user|access denied for user '`), "Its database refused the password", nil, true},
+	{"database-away", regexp.MustCompile(`(?i)(?:ECONNREFUSED|connection refused|could not connect).*(?:5432|3306|6379|postgres|mariadb|mysql|redis|valkey)|(?:5432|3306|6379|postgres|mariadb|mysql|redis|valkey).*(?:ECONNREFUSED|connection refused)`), "Can't reach its database", &Fix{"Restart", "restart"}, true},
+	{"database-broken", regexp.MustCompile(`(?i)database disk image is malformed|SQLITE_CORRUPT|file is not a database`), "Its database is damaged", &Fix{"Open Backups", "backups"}, true},
+	{"database-busy", regexp.MustCompile(`(?i)database (?:table )?is locked|SQLITE_BUSY`), "Its database is busy", &Fix{"Restart", "restart"}, false},
+	{"memory", regexp.MustCompile(`(?i)heap out of memory|out of memory|cannot allocate memory|\bOOMKilled\b`), "Ran out of memory", &Fix{"Restart", "restart"}, true},
+	{"permission", regexp.MustCompile(`\bEACCES\b|(?i)permission denied|UnauthorizedAccessException`), "Not allowed to open a file", nil, false},
+	{"names", regexp.MustCompile(`\bEAI_AGAIN\b|\bENOTFOUND\b|(?i)temporary failure in name resolution|name or service not known|no such host`), "Can't look up an address", &Fix{"Open AdGuard Home", "app:adguard-home"}, false},
+	{"app-key", regexp.MustCompile(`(?i)invalid api ?key|api ?key (?:is )?(?:invalid|incorrect|wrong)|HTTP request failed: \[?401`), "Another app refused its key", &Fix{"Connect apps", "connect"}, true},
+	{"too-many", regexp.MustCompile(`(?i)too ?many ?requests|\bstatus(?: code)?:? 429\b|\bHTTP/?[\d.]* 429\b|rate limit (?:exceeded|reached)`), "A site asked it to slow down", nil, false},
+}
+
+func find(line string) *known {
+	for i := range list {
+		if list[i].re.MatchString(line) {
+			return &list[i]
+		}
+	}
+	return nil
+}
+
+// Tell reports whether a known problem that keeps coming back is worth an alert.
+func Tell(id string) bool {
+	for _, k := range list {
+		if k.id == id {
+			return k.tell
+		}
+	}
+	return false
+}
