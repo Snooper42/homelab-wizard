@@ -356,7 +356,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     SaveFinances: (plan) => {
       if (M.financesConflict) {
         M.financesConflict = false;
-        M.finances = { ...M.finances, plan: { ...M.finances.plan, cushion: 750 } };
+        M.finances = { ...M.finances, plan: { ...M.finances.plan, ...(M.financesElsewhere || { cushion: 750 }) } };
         return later(null).then(() => { throw new Error('Finances were changed on another device after this was read. The latest is shown now: check your change and save it again'); });
       }
       (M.financesSaved ??= []).push(plan); M.finances = { ...(M.finances || { today: '2026-10-30', checking: '', periods: [], days: [] }), plan }; return later(M.finances); },

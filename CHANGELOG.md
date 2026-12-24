@@ -73,6 +73,8 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Warned weeks before a disk fills:** the watchdog keeps each disk's free space once a day, and when one is filling fast enough to be full within two weeks, an alert says which, how fast, and about when, before a full disk can stop the apps or damage their databases.
 - **Gold Tier apps:** `homelab apps` marks the household's core apps (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, Seerr, Sonarr, Radarr, Prowlarr, AdGuard Home, Tailscale, Duplicati) as *gold* and every other as *experimental*, and `homelab apps --gold` lists only the core; `--json` gives each app's `tier`. Nothing is removed.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **Finances holds still from page to page**: one header row everywhere, with *List*, *Calendar* and *Paychecks* in it. Library's shelves no longer push the page down as they come in.
+- **Budgets saved from a phone stick**, even when the Mac or another device changed something else meanwhile. A save that can't be kept says why beside *Save*.
 - **Needs you, tidier:** downloads waiting for the same reason are one line, with **Leave all** and **Show**.
 - **Library stays put:** leaving, filing or undoing a download no longer jumps to the top.
 - **Do this every time:** a transaction's rule is a few clear lines, and its boxes take the first click.

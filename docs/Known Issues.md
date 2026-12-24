@@ -217,6 +217,8 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0279 | A transaction's rule was hard to click and to read | Low | MERGED |
 | ISSUE-0280 | Library jumped to the top after Leave it | Low | MERGED |
 | ISSUE-0281 | Needs you was a wall of the same row | Low | MERGED |
+| ISSUE-0284 | Budgets edited on a phone weren't saved | High | MERGED |
+| ISSUE-0285 | Finances moved from page to page | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -1150,6 +1152,30 @@ In Terminal, the look alone: `homelab media music cleanup`. It ends with what it
 2. **Leave all**, if you mean to: it asks first, then the line goes. The files stay in Downloads.
 
 **Receipt:** `ISSUE-0281: alike downloads are one line, and Leave all leaves them in Downloads: yes/no/none alike`
+
+## ISSUE-0284: Budgets edited on a phone weren't saved
+
+**What happened.** Budgets edited on a phone weren't saved, and the form stayed open. Every save of the plan was refused when anything else had saved it since it was read: another device, or a logo being fetched. The reason showed for six seconds at the top of the screen, where an iPhone's keyboard can push it out of sight.
+
+**Now.** A change goes in beside the other one when they are to different parts of the plan. When both changed the same part, nothing is overwritten: the form stays, and says why beside **Save**.
+
+**On the Mac.** With Finances open on the Mac and an iPhone, change something on the Mac (**Settings** in Finances, the quiet hours), then a budget on the iPhone, without reloading it. **Save** closes the form, and both changes are there.
+
+Checked against a made-up plan in Chromium, not on an iPhone.
+
+**Receipt:** `ISSUE-0284: a budget on the iPhone and a change on the Mac, both kept: yes/no`
+
+## ISSUE-0285: Finances moved from page to page
+
+**What happened.** Going from one Finances page to another moved the page: the Dashboard's header took two rows where the others took one, *Add* and the eye shifted, and *Bills & paychecks* opened two more lines in the sidebar, pushing the rest down.
+
+**Now.** Every page has the same one-row header in a Mac or iPad window, and the sidebar keeps one line for each part. **List**, **Calendar** and **Paychecks** are in the header of *Bills & paychecks*. Library's shelves (*New*, *Carry on*) coming in late no longer move what you scrolled to.
+
+**On the Mac.** Click down Finances' sidebar, then in and out of **Bills & paychecks**: the title, **Add** and the sidebar stay where they are.
+
+Measured on all 12 pages at four window sizes in Chromium, not in Safari on an iPad.
+
+**Receipt:** `ISSUE-0285: title, Add and sidebar hold still from page to page: yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

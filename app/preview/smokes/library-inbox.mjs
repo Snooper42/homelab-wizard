@@ -237,6 +237,10 @@ export const libraryInboxSmokes = [
   { name: 'Library: a job started from down the page moves nothing, and is followed at the foot', screen: 'tidy', phone: ['companion', 'can-change'], mock: { tidyHold: true, tidy: { ...tidy, checks: [],
     needs: Array.from({ length: 24 }, (_, i) => ({ path: `/Users/you/Downloads/clip${i}.mov`, name: `clip${i}.mov`, kind: '', why: "Couldn't tell what it is" })) } }, run: async (page) => {
     await page.setViewportSize({ width: 1210, height: 834 });
+    // Its shelves in first: one coming in late is the next case.
+    await page.waitForSelector('#tidyNew', { timeout: 5000 });
+    await page.waitForSelector('#tidyCarry', { timeout: 5000 });
+    await page.waitForTimeout(100);
     const go = page.locator('#tidyNeeds li button:text-is("Scan"):not([disabled])').last();
     await go.waitFor({ timeout: 5000 });
     await go.evaluate((e) => e.scrollIntoView({ block: 'center' }));
@@ -252,6 +256,29 @@ export const libraryInboxSmokes = [
     await page.waitForSelector('.jobbar', { state: 'detached', timeout: 5000 });
     await page.waitForSelector('#tidyJob', { timeout: 3000 });
     await page.evaluate(() => { window.__MOCK.tidyStopped = true; });
+  } },
+  // The shelves are read a moment after the page: scrolled down, one coming in above moves nothing under your finger, and the
+  // press lands. (CI, Dec 24: New came in between finding a button and pressing it, and the press missed.)
+  { name: 'Library: a shelf that comes in late moves nothing you scrolled to', screen: 'tidy', phone: ['companion', 'can-change'], mock: { tidyHold: true, tidy: { ...tidy, checks: [] } }, run: async (page) => {
+    await page.setViewportSize({ width: 1210, height: 834 });
+    await page.waitForSelector('#tidyNew', { timeout: 5000 });
+    await page.evaluate(() => {
+      const app = window.go.main.App; window.__late = [];
+      for (const n of ['TidyNewest', 'TidyCarryOn']) { const was = app[n]; app[n] = (...a) => new Promise((r) => { window.__late.push(() => r(was.apply(app, a))); }); }
+    });
+    await tidyTab(page, 'Music');
+    await tidyTab(page, 'Overview');
+    await page.waitForFunction(() => window.__late.length >= 2 && !document.querySelector('#tidyNew'), null, { timeout: 5000 });
+    const go = page.locator('#tidyNeeds li button:text-is("Scan"):not([disabled])').last();
+    await go.waitFor({ timeout: 5000 });
+    await go.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+    if (!(await page.evaluate(() => document.querySelector('main').scrollTop))) throw new Error('nothing to scroll: the case proves nothing');
+    const was = (await go.boundingBox()).y;
+    await page.evaluate(() => window.__late.forEach((f) => f()));
+    await page.waitForSelector('#tidyNew', { state: 'attached', timeout: 5000 });
+    await page.waitForTimeout(150);
+    const now = (await go.boundingBox()).y;
+    if (Math.abs(now - was) > 1) throw new Error(`the button moved ${Math.round(now - was)}`);
   } },
   // Songs with no names. Name these songs asks the album (and the artist, if
   // known), looks it up on MusicBrainz, and files the songs as the one picked: File them waits for a pick, typing again

@@ -19,7 +19,7 @@ import { EventForm } from './forms/Event';
 import { RulesForm } from './forms/Rules';
 import { TransactionForm } from './forms/Transaction';
 import { WhatIfForm } from './forms/WhatIf';
-import { type BankOps, type EditProps, type What, startOn, startWith } from './forms/shared';
+import { type BankOps, type EditProps, type What, Refused, startOn, startWith } from './forms/shared';
 
 export { startOn };
 export type { What, EditProps, BankOps };
@@ -30,9 +30,11 @@ function Transact(edit: EditProps) {
   return <TransactionForm key={copy ? 'copy' : 'kept'} {...edit} id={copy ? undefined : edit.id} again={(t) => { startWith(t); setCopy(true); }} />;
 }
 
+const none = { n: 0, say: '' };
 function FinanceSheet({ edit }: { edit: EditProps | null }) {
   return (
     <Sheet id="finSheet" titleId="finSheetTitle" x>
+     <Refused.Provider value={edit?.refused || none}>
       {edit?.what === 'payment' && <PaymentForm key={'p' + edit.n} {...edit} />}
       {edit?.what === 'account' && <AccountForm key={'a' + edit.n} {...edit} />}
       {edit?.what === 'person' && <PersonForm key={'e' + edit.n} {...edit} />}
@@ -51,6 +53,7 @@ function FinanceSheet({ edit }: { edit: EditProps | null }) {
       {edit?.what === 'event' && <EventForm key={'v' + edit.n} {...edit} />}
       {edit?.what === 'whatif' && <WhatIfForm key={'w' + edit.n} {...edit} />}
       {!edit && <h2 id="finSheetTitle">Finances</h2>}
+     </Refused.Provider>
     </Sheet>
   );
 }

@@ -115,20 +115,24 @@ html .fx-month td { padding:0; vertical-align:top; height:92px; border-radius:va
 #finRoot .fx-periodbar .fx-dates { margin:2px 0 0; }
 #finRoot .fx-periodbar > button.small { margin-left:auto; }
 #finRoot .fx-periodbar > .seg { margin-right:6px; }
-.fx-topbar { display:flex; align-items:center; gap:12px 16px; flex-wrap:wrap; margin:0 0 var(--fin-gap); }
+/* One row of one height on every page, so the title, Add and the first card stand still from page to page. */
+.fx-topbar { display:flex; align-items:center; gap:12px 16px; flex-wrap:wrap; min-height:44px; margin:0 0 var(--fin-gap); }
+.fx-topbar > h1 { margin:0; white-space:nowrap; }
 .fx-topbar > .toolbar { flex:none; }
 .fx-topperiod { flex:1 1 320px; display:flex; justify-content:center; min-width:0; }
 .fx-topperiod:empty { display:none; }
-.fx-topicons { display:flex; align-items:center; gap:8px; margin-left:auto; }
-/* Finances narrower than the three side by side (a browser on an iPad held upright): Add and the icons on one row, the
-   period under them, centred. */
-@container (max-width: 800px) { #finRoot .fx-topbar .fx-topperiod { order:3; flex-basis:100%; } }
-#finRoot .fx-topperiod .fx-periodbar { display:flex; align-items:center; justify-content:center; gap:8px 12px; flex-wrap:wrap; min-width:0; }
-#finRoot .fx-topperiod .fx-periodbar .fx-periodstep { display:flex; align-items:center; gap:8px; }
-#finRoot .fx-topperiod .fx-periodbar .fx-periodname { text-align:center; padding:0 6px; }
+.fx-topicons { min-height:44px; display:flex; align-items:center; gap:8px; margin-left:auto; }
+/* No room for the words after the days (an iPad on its side): the days alone, the words on hover. Narrower than the three
+   side by side (held upright): Add and the icons on one row, the period under them, centred. */
+@container (max-width: 1100px) { #finRoot .fx-topperiod .fx-datesay { display:none; } #finRoot .fx-topbar { column-gap:10px; } }
+@container (max-width: 860px) { #finRoot .fx-topbar .fx-topperiod { order:3; flex-basis:100%; } }
+#finRoot .fx-topperiod .fx-periodbar { display:flex; align-items:center; justify-content:center; gap:8px; min-width:0; }
+#finRoot .fx-topperiod .fx-periodbar .fx-periodstep { display:flex; align-items:center; gap:4px; }
+#finRoot .fx-topperiod .fx-periodbar .fx-periodname { text-align:center; padding:0 4px; white-space:nowrap; line-height:1.25; }
 #finRoot .fx-topperiod .fx-periodbar h2 { margin:0; font-size:16px; font-weight:600; letter-spacing:-.01em; }
-#finRoot .fx-topperiod .fx-periodbar .fx-dates { margin:2px 0 0; }
-#finRoot .fx-topperiod .fx-periodbar > .seg { order:2; margin:0 0 0 6px; }
+#finRoot .fx-topperiod .fx-periodbar .fx-dates { margin:0; }
+#finRoot .fx-topperiod.fx-billview { margin:0; justify-content:flex-start; }
+#finRoot .fx-topperiod .fx-periodbar > .seg { order:2; margin:0; }
 #finRoot .fx-topperiod .fx-periodbar > button.small { order:3; margin-left:0; }
 #finRoot .fx-topperiod .fx-periodbar :is(h2, .seg button) { white-space:nowrap; }
 #finRoot .fx-topperiod .fx-periodbar > button.small:disabled { display:none; }

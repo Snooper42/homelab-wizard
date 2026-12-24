@@ -5,6 +5,7 @@ import { diskBytes } from '../format';
 import { Card } from '../parts/Card';
 import { Sheet } from '../parts/Sheet';
 import type { TidyActions } from './types';
+import { arrive } from '../finances/ui/steady';
 import { LibIcon } from './shared';
 import { lasts } from './Tonight';
 
@@ -21,7 +22,7 @@ export function LetGo({ act }: { act: TidyActions }) {
     if (!live.current || !r) return;
     // Jellyfin is read behind the page the first time: asked again a few times, then left for the next visit.
     if (r.reading) { if (tries < 5) setTimeout(() => { if (live.current) load(tries + 1); }, 2000); return; }
-    setGot(r);
+    arrive(document.getElementById('tidyRoot'), () => setGot(r));
   };
   useEffect(() => { live.current = true; load(); return () => { live.current = false; }; }, []);
   useEffect(() => { if (open) document.getElementById('tidyLetGo')!.hidden = false; }, [open]);

@@ -541,12 +541,13 @@ export const financesDashboardSmokes = [
     await page.waitForSelector('#finRoot .fx-transactions', { timeout: 5000 });
     if ((await current()) !== 'Transactions') throw new Error(`Transactions picked, the menu marks ${await current()}`);
     await page.click('#finMenu button:has-text("Bills & paychecks")');
-    await page.waitForSelector('#finMenu .finsubmenu button:has-text("Paychecks")', { timeout: 5000 });
-    await page.click('#finMenu .finsubmenu button:has-text("Paychecks")');
-    if ((await current()) !== 'Paychecks') throw new Error(`Paychecks picked, the menu marks ${await current()}`);
+    const view = '#finRoot .fx-topbar .fx-billview [role=radio]';
+    await page.click(`${view}:text-is("Paychecks")`, { timeout: 5000 });
+    await page.waitForSelector(`${view}[aria-checked="true"]:text-is("Paychecks")`, { timeout: 5000 });
+    if ((await current()) !== 'Bills & paychecks') throw new Error(`Paychecks picked, the menu marks ${await current()}`);
     // Back goes to the page before, and the menu follows.
     await page.keyboard.press((await page.evaluate(() => /Mac/.test(navigator.platform))) ? 'Meta+BracketLeft' : 'Alt+ArrowLeft');
-    await page.waitForFunction(() => document.querySelector('#finMenu [aria-current="page"]')?.textContent.trim() === 'Recurring', null, { timeout: 5000 });
+    await page.waitForFunction(() => document.querySelector('#finRoot .fx-topbar .fx-billview [aria-checked="true"]')?.textContent.trim() === 'List', null, { timeout: 5000 });
     // Another screen: the homelab's sidebar, without the bank balances or Finances' menu.
     await page.click('nav > button[data-screen="status"]');
     await page.waitForSelector('#status.active', { timeout: 5000 });
@@ -674,36 +675,58 @@ export const financesDashboardSmokes = [
   // Imported rows take what they are plainly for: a known company's category, a planned payment's, a payroll deposit a
   // Paycheck; paying the household's own card, and money in from its own savings account, are moves, not spending; a Zelle
   // payment to someone is left for the household to pick. The preview says each before it comes in.
-  // Finances' menu in the sidebar (it was four tabs with a second row): Dashboard,
-  // Transactions, Bills & paychecks (Recurring and Paychecks under it while it's open), Accounts, Net worth, Collection,
-  // Reports. A part with pages opens again on the page it was left on; a way into a page (a Dashboard card) marks it.
-  { name: "Finances: its menu in the sidebar, Bills & paychecks with its pages under it", screen: 'finances', run: async (page) => {
-    const top = await page.$$eval('#finMenu .finmenu > li > button', (bs) => bs.map((b) => b.textContent.trim()));
-    if (top.join('|') !== 'Dashboard|Transactions|Budgets|Bills & paychecks|Goals|Accounts|Net worth|Investments|Collection|Reports') throw new Error(`the menu: ${top.join('|')}`);
-    if (await page.isVisible('#finMenu .finsubmenu')) throw new Error("Bills & paychecks' pages show on the Dashboard");
-    const sub = () => page.$$eval('#finMenu .finsubmenu button', (bs) => bs.map((b) => `${b.textContent.trim()}${b.getAttribute('aria-current') === 'page' ? '*' : ''}`).join('|'));
+  // Finances' menu in the sidebar: one line each, and none opens more lines under it, so nothing slides as you go through it
+  // (the owner, Dec 24). Bills & paychecks' three pages are in its top bar, List | Calendar | Paychecks; it opens again on
+  // the one it was left on, and a way into one (a Dashboard card) picks it.
+  { name: "Finances: its menu in the sidebar, Bills & paychecks' pages in its top bar", screen: 'finances', run: async (page) => {
+    const top = () => page.$$eval('#finMenu button', (bs) => bs.map((b) => b.textContent.trim() + (b.getAttribute('aria-current') === 'page' ? '*' : '')).join('|'));
+    const all = 'Dashboard|Transactions|Budgets|Bills & paychecks|Goals|Accounts|Net worth|Investments|Collection|Reports';
+    if ((await top()) !== all.replace('Dashboard', 'Dashboard*')) throw new Error(`the menu: ${await top()}`);
+    if (await page.locator('#finRoot .fx-billview').count()) throw new Error("Bills & paychecks' pages show on the Dashboard");
+    const views = () => page.$$eval('#finRoot .fx-billview [role=radio]', (bs) => bs.map((b) => `${b.textContent.trim()}${b.getAttribute('aria-checked') === 'true' ? '*' : ''}`).join('|'));
+    const on = async (want, where) => {
+      if ((await views()) !== want) throw new Error(`${where}: ${await views()}`);
+      if ((await top()) !== all.replace('Bills & paychecks', 'Bills & paychecks*')) throw new Error(`${where}, the menu: ${await top()}`);
+    };
     await finTab(page, 'Paychecks');
-    if ((await sub()) !== 'Recurring|Paychecks*') throw new Error(`Bills & paychecks' pages ${await sub()}`);
-    await finTab(page, 'Reports');
-    if (await page.isVisible('#finMenu .finsubmenu')) throw new Error("Bills & paychecks' pages stay open on Reports");
-    // The calendar is the bills' other view: over Recurring and marked under it, not over Paychecks.
+    await on('List|Calendar|Paychecks*', 'on Paychecks');
     await finTab(page, 'Calendar');
     await page.waitForSelector('#finRoot .fx-calendar, #finRoot .fx-days, #finRoot .fx-dayone', { timeout: 5000 });
-    if ((await sub()) !== 'Recurring*|Paychecks') throw new Error(`on the calendar ${await sub()}`);
+    await on('List|Calendar*|Paychecks', 'on the calendar');
     await page.click('#finRoot .fx-billview [role=radio]:text-is("List")');
     await page.waitForSelector('#finRoot .fx-payments', { timeout: 5000 });
     await finTab(page, 'Paychecks');
-    if (await page.locator('#finRoot .fx-billview').count()) throw new Error('List | Calendar shows over Paychecks');
     await finTab(page, 'Reports');
+    if (await page.locator('#finRoot .fx-billview').count()) throw new Error("Bills & paychecks' pages show on Reports");
     // It opens again on the page it was left on.
     await page.click('#finMenu .finmenu > li > button:has(span:text-is("Bills & paychecks"))');
-    if ((await sub()) !== 'Recurring|Paychecks*') throw new Error(`Bills & paychecks again ${await sub()}`);
-    // From the Dashboard, a card that opens Recurring marks it.
+    await on('List|Calendar|Paychecks*', 'opened again');
+    // From the Dashboard, a card that opens Recurring picks List.
     await finTab(page, 'Dashboard');
     await page.click('.fx-flow button[aria-label^="Open Recurring"]', { timeout: 5000 });
-    await page.waitForSelector('#finMenu [aria-current="page"]:has-text("Recurring")', { timeout: 5000 });
-    if ((await sub()) !== 'Recurring*|Paychecks') throw new Error(`from the Dashboard ${await sub()}`);
+    await page.waitForSelector('#finRoot .fx-billview [aria-checked="true"]:text-is("List")', { timeout: 5000 });
+    await on('List*|Calendar|Paychecks', 'from the Dashboard');
   } },
+  // From page to page the title, Add, the eye, the menu's lines and the first card stand still (the owner, Dec 24). Too
+  // narrow for one row, the period and the views go under the title, which still doesn't move.
+  ...[['a Mac window', undefined, 1280, 800, true], ['a small window', undefined, 1024, 720, false], ['an iPad', ['companion', 'finances', 'can-change'], 1194, 834, true], ['an iPad held upright', ['companion', 'finances', 'can-change'], 834, 1194, false]].map(([where, phone, w, h, body]) => ({
+    name: `Finances: nothing moves from page to page, on ${where}`, screen: 'finances', ...(phone ? { phone } : {}), run: async (page) => {
+      await page.setViewportSize({ width: w, height: h });
+      await page.waitForSelector('#finPeriod', { timeout: 5000 });
+      const at = () => page.evaluate((body) => {
+        const y = (e) => Math.round(e.getBoundingClientRect().top), q = (s) => document.querySelector(s);
+        const over = q('#finRoot .fx-topbar'), eye = q('#finances button[aria-label="Hide amounts"]').getBoundingClientRect();
+        return JSON.stringify({ title: y(q('#finRoot .fx-topbar h1')), add: y(q('#finRoot .fx-addsplit')), eye: Math.round(eye.left), menu: [...document.querySelectorAll('#finMenu button')].map(y), ...(body ? { body: y(q('#finRoot .finbody')) } : {}), wide: over.scrollWidth > over.clientWidth + 1 });
+      }, body);
+      const first = await at();
+      if (JSON.parse(first).wide) throw new Error('the top bar is wider than the page');
+      const same = async (page2) => { await page.waitForTimeout(60); const now = await at(); if (now !== first) throw new Error(`${page2}: ${now}, the Dashboard ${first}`); };
+      await page.click('#finPeriod .seg button:text-is("Month")'); await same('the Dashboard by month');
+      await page.click('#finPeriod button[aria-label="The month after"]'); await same('the month after');
+      await page.click('#finPeriod .seg button:text-is("Paycheck")');
+      for (const name of ['Transactions', 'Budgets', 'Recurring', 'Calendar', 'Paychecks', 'Goals', 'Accounts', 'Net worth', 'Investments', 'Collection', 'Reports', 'Dashboard']) { await finTab(page, name); await same(name); }
+      await assertCleanLayout(page);
+    } })),
   // A balance a week old says so where it is, with Update beside it, and nothing over the page: each cash account and card on
   // Accounts, and checking beside the paycheck. Never an investment or a home. Update asks for that one and moves only its day.
   ...[['on the computer', undefined], ['on a phone', ['companion', 'finances']]].map(([where, phone]) => ({ name: `Finances: a balance a week old has its own Update, and no banner, ${where}`, screen: 'finances', ...(phone ? { phone } : {}),

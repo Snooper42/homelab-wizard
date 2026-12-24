@@ -1,5 +1,6 @@
 import { bankAgain } from '../finances/forms/Connect';
 import { mountFinanceSheet, type What } from '../finances/Edit';
+import { changedElsewhere, mergePlan } from '../finances/merge';
 import { mountFinMenu, mountFinances } from '../finances/Finances';
 import { dayShort, isoDay, setHidden, todayISO } from '../finances/money';
 import { mountBalances } from '../finances/widgets/Worth';
@@ -137,6 +138,8 @@ keepsTabs('finances', () => tab + (group ? '|' + group : ''), (t) => { const [pa
 let sel: number | null = null;
 let opened = 0;
 // The form open in the sheet, drawn again over each plan read while it is.
+// Why the open form's last save was refused, counted so the same words show again.
+let refused = { n: 0, say: '' };
 let editing: { what: What; id?: string; kind?: string; n: number } | null = null;
 const phone = document.documentElement.classList.contains('companion');
 /** Connecting a bank, wherever Finances may be changed: Plaid's own page opens beside this one, and only its address passes
@@ -311,14 +314,31 @@ const syncBank = (read: boolean) => go().FinancesSync(read).then(async (q) => { 
 const tryOn = (plan: finance.Plan) => go().TryFinances(plan);
 
 async function save(plan: finance.Plan): Promise<boolean> {
+  const base = financesData.value?.plan;
   try {
-    financesData.set(await go().SaveFinances(plan));
+    let kept: finance.View;
+    try { kept = await go().SaveFinances(plan); } catch (e) {
+      // Changed meanwhile somewhere else: this change goes in with that one, unless both are to the same thing.
+      const both = base && changedElsewhere(e) ? mergePlan(base, plan, (await go().Finances()).plan) : null;
+      if (!both) throw e;
+      kept = await go().SaveFinances(both);
+    }
+    financesData.set(kept);
     return true;
   } catch (e) {
-    showError(isAway(e) ? new Error('Your homelab can’t be reached from here, so this wasn’t saved.') : e);
+    notKept(isAway(e) ? new Error('Your homelab can’t be reached from here, so this wasn’t saved.') : e);
     financesData.load();
     return false;
   }
+}
+
+/** Why a save was refused: at the top, and beside an open form's Save, where a phone's keyboard can't have pushed it off the screen. */
+function notKept(e: unknown) {
+  showError(e);
+  if (!editing) return;
+  refused = { n: refused.n + 1, say: errorText(e) };
+  const v = formView();
+  if (v) mountFinanceSheet($('finSheetBox'), sheetFor(v));
 }
 
 /** Receipts, kept on the homelab as soon as one is picked; a transaction names its own. */
@@ -378,7 +398,7 @@ async function saveLedger(l: finance.Ledger): Promise<boolean> {
     return true;
   } catch (e) {
     if (isAway(e) && wait()) return true;
-    showError(isAway(e) ? new Error('Your homelab can’t be reached from here, so this wasn’t saved.') : e);
+    notKept(isAway(e) ? new Error('Your homelab can’t be reached from here, so this wasn’t saved.') : e);
     ledgerData.load();
     return false;
   }
@@ -464,7 +484,7 @@ function formView(): finance.View | undefined {
   const b = away.on ? readBare() : null;
   return b ? { plan: { accounts: b.accounts }, checking: b.checking, categories: b.categories, today: todayISO() } as unknown as finance.View : undefined;
 }
-const sheetFor = (v: finance.View) => ({ ...editing!, plan: v.plan, checking: v.checking, start: v.start, dues: v.dues, since: v.since, cardSpend: v.cardSpend, today: v.today, budgetsNow: v.budgets, budgetIdeas: v.budgetIdeas, months: v.months, tryPlan: tryOn, loans: v.loans, categories: v.categories, ledger: ledgerData.value, save, saveLedger, putBack, receipts: away.on ? undefined : receipts, openPaperless: openPaperless(), cardPictures, fetchLogo, fromApps: fromApps(), bank, link: away.on ? undefined : link, sync: syncBank, tap: tapPay, close });
+const sheetFor = (v: finance.View) => ({ ...editing!, refused, plan: v.plan, checking: v.checking, start: v.start, dues: v.dues, since: v.since, cardSpend: v.cardSpend, today: v.today, budgetsNow: v.budgets, budgetIdeas: v.budgetIdeas, months: v.months, tryPlan: tryOn, loans: v.loans, categories: v.categories, ledger: ledgerData.value, save, saveLedger, putBack, receipts: away.on ? undefined : receipts, openPaperless: openPaperless(), cardPictures, fetchLogo, fromApps: fromApps(), bank, link: away.on ? undefined : link, sync: syncBank, tap: tapPay, close });
 
 /** Whether Settings lists what Finances reads from: to the household's own devices that may change Finances. */
 const mayConnect = () => !!financesData.value && !financesData.value.readOnly && privateState() === 'none';
@@ -504,6 +524,7 @@ function open(what: What, id?: string, kind?: string) {
   const v = formView();
   if (!v || (away.on && what !== 'transaction')) return;
   editing = { what, id, kind, n: ++opened };
+  refused = { n: 0, say: '' };
   mountFinanceSheet($('finSheetBox'), sheetFor(v));
   $('finSheet').hidden = false;
 }
