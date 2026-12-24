@@ -72,7 +72,7 @@ export function RecurringWidget({ v, L, ledger, saveLedger, keep, edit }: Recurr
   const skip = (w: Waiting) => run([w], `${nameOf(w)} skipped this time`,
     () => keep!({ ...now.current.plan, skipped: [...(now.current.plan.skipped || []), skipKey(w)] }),
     () => { const p = now.current.plan; return keep!({ ...p, skipped: (p.skipped || []).filter((k) => k !== skipKey(w)) }); });
-  const dayOf = (d: string) => { const n = daysBetween(d, v.today); return n === 0 ? 'Today' : n === 1 ? 'Yesterday' : dayLong(d); };
+  const dayOf = (d: string) => { const n = daysBetween(d, v.today); return n === 0 ? 'Today' : n === 1 ? 'Yesterday' : <><span class="fx-recday">{dayLong(d)}</span><span class="fx-recshort">{dayShort(d)}</span></>; };
   const canAdd = !!saveLedger && !!ledger;
   // One that looks typed in already (its Match) is for a person to say: Add all leaves it.
   const could = new Map(list.map((w) => [skipKey(w), canAdd ? maybePaid(v, ledger, w) : []]));

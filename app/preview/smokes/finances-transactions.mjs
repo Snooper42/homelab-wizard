@@ -1419,4 +1419,28 @@ export const financesTransactionsSmokes = [
     if (!(await touch(0))) throw new Error('the tap goes on to what is under it'); await gone('a tap outside');
     if (await page.evaluate(() => window.__MOCK.ledgerSaved?.length)) throw new Error('closing it saved something');
   } },
+  { name: 'A folding phone: opened, turned and closed mid-form, a new transaction keeps what was typed', screen: 'finances', mock: { ledger: ledgerMonths }, phone: ['companion', 'finances', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: 382, height: 580 });
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    // The day whole beside its buttons, on the narrowest of them.
+    const cut = await page.$$eval('.fx-reclist .fx-recname .muted', (l) => l.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
+    if (cut.length) throw new Error('a day cut short: ' + cut.join('; '));
+    await page.locator('#finances button:has-text("Add")').filter({ visible: true }).first().click();
+    await page.fill('.finform .formgrid label:first-child input', 'Corner cafe');
+    await page.fill('.finform .moneyfield input', '12.50');
+    for (const [width, height] of [[669, 867], [951, 585], [594, 368], [382, 580]]) {
+      await page.setViewportSize({ width, height }); await page.waitForTimeout(350);
+      const m = await page.evaluate(() => {
+        const form = document.querySelector('.finform'), money = form?.querySelector('.moneyfield input'), save = form?.querySelector('.finactions .primary')?.getBoundingClientRect();
+        const r = money?.getBoundingClientRect(), hit = r && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return { typed: [form?.querySelector('.formgrid label:first-child input')?.value, money?.value].join(' '), save: !!save && save.bottom <= innerHeight && save.right <= innerWidth, amount: hit === money };
+      });
+      if (m.typed !== 'Corner cafe 12.50' || !m.save || !m.amount) throw new Error(`${width}×${height}: ${JSON.stringify(m)}`);
+    }
+    // Its keyboard up (Safari 27.3 shrinks the page): Save above it, the box being typed in in view.
+    await page.focus('.finform .moneyfield input');
+    await page.setViewportSize({ width: 382, height: 300 }); await page.waitForTimeout(200);
+    const up = await page.evaluate(() => { document.activeElement.scrollIntoView({ block: 'nearest' }); const box = document.activeElement.getBoundingClientRect(), save = document.querySelector('.finform .finactions .primary').getBoundingClientRect(); return { box: [box.top, box.bottom].map(Math.round), save: [save.top, save.bottom].map(Math.round), room: innerHeight }; });
+    if (up.save[1] > up.room || up.box[0] < 0 || up.box[1] > up.save[0]) throw new Error('with the keyboard up: ' + JSON.stringify(up));
+  } },
 ];

@@ -61,10 +61,12 @@ export function RowMenu({ a, x, y, up, native, busy, companion, on, close, said 
   useLayoutEffect(() => {
     const outside = (e: Event) => { if (!box.current?.contains(e.target as Node)) close(); };
     const gone = () => close();
+    // A phone's keyboard going away as this opens changes only the height: moved inside, not closed.
+    const wide = innerWidth, resized = () => { if (innerWidth !== wide) close(); else if (box.current) putInside(box.current, x, y, up); };
     document.addEventListener('mousedown', outside, true);
     window.addEventListener('blur', gone);
-    window.addEventListener('resize', gone);
-    return () => { document.removeEventListener('mousedown', outside, true); window.removeEventListener('blur', gone); window.removeEventListener('resize', gone); };
+    window.addEventListener('resize', resized);
+    return () => { document.removeEventListener('mousedown', outside, true); window.removeEventListener('blur', gone); window.removeEventListener('resize', resized); };
   }, []);
   const showLater = (to: boolean) => { setLater(to); setSure(false); requestAnimationFrame(() => (to ? items()[0] : box.current?.querySelector<HTMLButtonElement>('.stoplater'))?.focus()); };
   const showSend = (to: boolean) => { setSending(to); setSure(false); requestAnimationFrame(() => (to ? items()[0] : box.current?.querySelector<HTMLButtonElement>('.sendphone'))?.focus()); };

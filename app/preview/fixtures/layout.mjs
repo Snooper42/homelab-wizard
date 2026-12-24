@@ -608,7 +608,10 @@ const webLayoutScreens = [
   ["A member's Edit", 'status', async (page) => { await page.click('#mineHome button:has-text("Edit")', { timeout: 5000 }); await page.waitForSelector('#mineEditSheet .minerow'); }, { phone: ['companion', 'finances'], mock: { person: 'anna', mineApps: ['immich-server', 'jellyfin', 'mealie'] } }],
   ["A member's Library", 'tidy', async (page) => { await page.waitForSelector('#mineLibrary .minecovers li', { timeout: 5000 }); }, { phone: ['companion', 'finances'], mock: { person: 'anna', mineApps: ['jellyfin'] } }],
 ];
-const webLayoutSmokes = webLayoutScreens.flatMap(([label, screen, go, extra]) => [[390, 844], [768, 1024], [820, 1180], [1180, 820]].map(([w, h]) => ({
+// Safari's page on an iPhone Duo with its controls showing (WebKit, Safari 27.1): closed, closed and turned, open,
+// open and turned. A half of the open screen (385×571) is the closed one within 9 px.
+const duo = [[382, 580], [594, 368], [669, 867], [951, 585]];
+const webLayoutSmokes = webLayoutScreens.flatMap(([label, screen, go, extra]) => [[390, 844], [768, 1024], [820, 1180], [1180, 820], ...duo].map(([w, h]) => ({
   name: `Layout: the web page's ${label} at ${w}×${h}`, screen, phone: ['companion', 'can-change'], ...(extra || {}), run: async (page) => {
     await page.setViewportSize({ width: w, height: h });
     await go(page);

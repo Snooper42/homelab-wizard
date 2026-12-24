@@ -241,6 +241,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0291 | On an iPad, a pop-up ran below the screen, its Save cut in two | Medium | MERGED |
 | ISSUE-0292 | Comics: a refused Comic Vine key is said, and the list shows series, not publishers | Low | MERGED |
 | ISSUE-0293 | A streamed film says its picture and sound; Send to Kindle on a book's page | Low | MERGED |
+| ISSUE-0294 | The web page on a folding phone (iPhone Duo): closed, turned, open | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -1309,6 +1310,20 @@ Paste back: `ISSUE-0292: the check runs, or says the key is refused: yes/no; the
 **On the iPad:** Library › Movies, open a film that plays from TorBox. Then Library › Books, open a book and press Send to Kindle.
 
 **Receipt:** `ISSUE-0293: the film reads well: yes/no; the right book opened in Calibre-Web: yes/no`
+
+## ISSUE-0294: The web page on a folding phone (iPhone Duo): closed, turned, open
+
+The web page had nothing made for a folding phone (iPhone Duo). Turned on its side while closed, the bar and the heading took most of the height; open, it was one phone's column stretched wide; open and turned, the filters of Transactions cut their own words.
+
+**Now:** closed and turned, the bar stands at the side. Open, Home's cards, your apps and Finances' cards are in two columns. Open and turned, it is the iPad's page, its filters whole. Folding it mid-form keeps what was typed. With iOS 27.3, the page makes room for the keyboard on any iPhone: a pop-up's Save stays above it, and the bar goes under it. It goes by the page's size, never the phone's name. Checked in Chromium at the sizes published for Safari on it, not on the phone itself.
+
+**On an iPhone Duo, in Safari:**
+1. Open the homelab's page with the phone closed, then turn it: Home, Library, Finances and Settings are down the right side.
+2. Open the phone: Home shows Backups and This machine side by side.
+3. Finances › Transactions › Add: type a place and an amount, then fold or open the phone. Both are still there.
+4. On any iPhone with iOS 27.3: in the same form, tap Amount. Save is right above the keyboard.
+
+**Receipt:** `ISSUE-0294: bar at the side when turned: yes/no; two columns open: yes/no; typed words kept: yes/no; Save above the keyboard: yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

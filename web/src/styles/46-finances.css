@@ -722,3 +722,10 @@ html.companion #connectionsCard .alertlist li .grow { flex-basis:0; min-width:0;
 .fx-demo { display:flex; align-items:center; gap:8px; width:fit-content; margin:0 0 14px; padding:5px 6px 5px 12px; border-radius:999px; background:var(--accent-soft); font-size:13px; }
 .fx-demo span { color:var(--muted); }
 .fx-trydemo { margin:10px 0 0; text-align:center; }
+/* A row of Recurring with its buttons leaves about 125 px for the amount and the day on a phone: the date without its weekday, whole. */
+.fx-recshort { display:none; }
+@container (max-width: 420px) { .fx-recday { display:none; } .fx-recshort { display:inline; } }
+/* An open folding phone (54-shared.css): two columns of cards. */
+@media (min-width: 600px) and (max-width: 700px) { html.companion .fx-board:not(.fx-dash, .arranged) { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+/* On an open phone turned (951 px), five filters in a row cut their own words: three, then two. */
+@container (min-width: 561px) and (max-width: 720px) { .fx-txselects { grid-auto-flow:row; grid-template-columns:repeat(6, minmax(0, 1fr)); } .fx-txselects > select { grid-column:span 2; } .fx-txselects > select:nth-child(n+4):nth-last-child(-n+2) { grid-column:span 3; } }
