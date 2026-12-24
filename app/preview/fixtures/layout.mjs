@@ -580,6 +580,8 @@ const webLayoutScreens = [
     { mock: { homeDNS: dnsUnreached, watchdog: { ...watchdog, failing: [{ name: 'home dns', since: hoursAgo(0.3), problem: dnsUnreached.problem + '.' }] } } }],
   ...['analytics', 'subscriptions', 'backups', 'network'].map((part) => [`Home › ${part}`, 'status', async (page) => { await toStatusPart(page, part); await page.waitForTimeout(500); }]),
   ["An app's page", 'app:vikunja', async (page) => { await page.waitForSelector('.pagehead', { timeout: 5000 }); }],
+  ["An app's log", 'app:vikunja', async (page) => { await page.click('#appLog a:text-is("Show log")', { timeout: 5000 }); await page.waitForSelector('#logSheet .applog .line', { timeout: 5000 }); }],
+  ["Settings › People, a person's sheet", 'settings', async (page) => { await webSettingsPage(page, 'People'); await page.click('#household .boxrow:has-text("Anna")', { timeout: 5000 }); await page.waitForSelector('#personSheet'); }, { mock: household }],
   ...['General', 'This Mac', 'Storage', 'Devices', 'Alerts'].map((name) => [`Settings › ${name}`, 'settings', async (page) => { await webSettingsPage(page, name); }]),
   ...['Overview', 'Music', 'Inbox'].map((t) => [`Library › ${t}`, 'tidy', async (page) => { if (t !== 'Overview') await tidyTab(page, t); await page.waitForSelector('#tidy.active :is(.card, .setgroup)', { timeout: 5000 }); await page.waitForTimeout(300); }]),
   ['Library › Needs a look, downloads Radarr or Sonarr read otherwise', 'tidy', async (page) => { await page.waitForSelector('#tidy .tidyneedslook li:has-text("Sonarr says")', { timeout: 5000 }); }, { mock: { tidy: arrNeeds } }],
@@ -598,6 +600,10 @@ const webLayoutSmokes = webLayoutScreens.flatMap(([label, screen, go, extra]) =>
     await go(page);
     await page.waitForTimeout(250);
     await assertCleanLayout(page, {});
+    // On a phone a pop-up is as wide as the screen and stands on its bottom edge.
+    const off = w > 700 ? [] : await page.evaluate(() => [...document.querySelectorAll('.panel.sheet:not([hidden])')].filter((s) => s.checkVisibility()).map((s) => [s.id, s.getBoundingClientRect()])
+      .filter(([, r]) => r.left > 0.5 || r.right < innerWidth - 0.5 || r.bottom < innerHeight - 0.5).map(([id, r]) => `${id}: ${Math.round(r.left)}–${Math.round(r.right)} of ${innerWidth}, ends at ${Math.round(r.bottom)} of ${innerHeight}`));
+    if (off.length) throw new Error('a pop-up short of an edge: ' + off.join('; '));
     if (process.env.SMOKE_SHOTS) await page.setViewportSize({ width: w, height: Math.max(h, await page.evaluate(() => document.querySelector('main').scrollHeight + 60)) });
   } })));
 

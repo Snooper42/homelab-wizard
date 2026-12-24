@@ -238,9 +238,10 @@ nav .count.working::after { content:""; position:absolute; inset:0; margin:auto;
 #numbersSheet .needstoken input:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
 @media (max-width: 700px) { html.companion #numbersSheet .needstoken input { height:44px; font-size:16px; } }
 #numbersSheet .needsbtns { display:flex; gap:8px; }
-/* On a phone a pop-up comes up from the bottom, as wide as the screen, its buttons by the thumb. */
+/* On a phone a pop-up comes up from the bottom, as wide as the screen, its buttons by the thumb. :not(#_) outranks a
+ * pop-up's own width (#logSheet, #personSheet, #finSheet), which left a strip beside it. */
 @media (max-width: 700px) {
-  html.companion .panel.sheet:not([hidden]) { inset:auto 0 0 0; width:100%; max-width:none; max-height:calc(88vh / var(--zoom, 1)); max-height:calc(88dvh / var(--zoom, 1)); transform:none; border-width:0; border-radius:20px 20px 0 0; padding-bottom:calc(16px + env(safe-area-inset-bottom)); animation-name:sheet-up; }
+  html.companion .panel.sheet:not([hidden], #_) { inset:auto 0 0 0; width:100%; max-width:none; max-height:calc(88vh / var(--zoom, 1)); max-height:calc(88dvh / var(--zoom, 1)); transform:none; border-width:0; border-radius:20px 20px 0 0; padding-bottom:calc(16px + env(safe-area-inset-bottom)); animation-name:sheet-up; }
 }
 @keyframes sheet-up { from { translate:0 40%; opacity:0; } to { translate:0 0; opacity:1; } }
 @media (prefers-reduced-motion: reduce) { html.companion .panel.sheet:not([hidden]) { animation:none; } }
