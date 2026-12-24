@@ -63,6 +63,7 @@ What a phone may do also depends on how it was paired, on every phone (the phone
 | The watchdog card, with what's failing; memory nearly full with **Stop** on the biggest | yes | yes; **Stop** only with allowed changes | yes; the same | yes | `Watchdog` |
 | **Snooze…** a failing check | yes | yes (allowed changes) | yes, Face ID (allowed changes) | yes | `SnoozeCheck` |
 | **Check now** (the small reload icon beside Find an app on Home): the watchdog's checks at once, a fixed warning gone | yes | yes (allowed changes) | yes (allowed changes): **Check Now** on Status's Watchdog card | yes, as the iPhone | `CheckNow` |
+| **Needs you**, from Home's number: renew the certificate (with a new Cloudflare token when the saved one is refused), run a failed backup again, close sign-ups | yes | yes (allowed changes; the token over https or the tailnet) | not yet | not yet | `Homelab`, `SetCloudflareToken` |
 | Protection (what CrowdSec stopped today) | yes | yes | yes | yes | `Protection` |
 | Savings, and what the apps have saved month by month | yes | yes | yes | yes | `SavingsHistory` |
 | Home › Your own apps › Other containers: what runs here that isn't the homelab's, and an *Alerts* switch for when one stops | yes | yes (allowed changes) | no: it alerts as the others do | no, as the iPhone | `Status`, `WatchContainer` |

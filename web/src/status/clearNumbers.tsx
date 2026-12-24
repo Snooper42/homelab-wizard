@@ -4,19 +4,29 @@
 import { useState } from 'preact/hooks';
 import { render } from '../parts/guard';
 import { Sheet } from '../parts/Sheet';
-import { $, $$, go, mayChange, showError } from '../core';
+import { openPage, pasted } from '../parts/paste';
+import { $, $$, errorText, go, mayChange, showError } from '../core';
 import { navigate } from '../app';
 import { hostOnlyJob } from '../mirror';
 import { backUpNow, backupTrouble, redrawBackups } from '../screens/backups';
 import { financesData } from '../screens/finances';
-import { showSettings } from '../screens/settings';
+import { showSettings, showSettingsPage } from '../screens/settings';
 import { tidyData } from '../screens/tidy';
 import { pageOpener, statusById, statusData } from '../screens/status';
+import { checkNow } from './checkNow';
 import { fixFlow, startStopped } from './commandSheet';
-import { drawHealth, healthItems } from './healthCount';
+import { drawHealth, healthItems, type Fix } from './healthCount';
 import { isPutAway, putAway, stillThere } from './putAway';
 
-interface Needs { key: string; name: string; why: string; tip?: string; open: () => void }
+interface Needs { key: string; name: string; why: string; tip?: string; open: () => void; fix?: Fix }
+/** Where a row's Open goes: the place that has the fix. */
+function place(x: ReturnType<typeof healthItems>[number]) {
+  if (x.app) pageOpener.open(x.app);
+  else if (x.setting) showSettings([x.setting]);
+  else if (x.page === 'storage') { navigate('settings'); showSettingsPage('Storage'); }
+  else navigate(x.page || 'status');
+}
+
 interface Counted { id: string; name: string; now: () => Needs[]; fix?: () => Promise<unknown>; redraw: () => void }
 
 const swapped = () => (tidyData.value?.libraries || []).filter((l) => l.stage === 'swapped');
@@ -31,7 +41,7 @@ const shade = (which: string) => {
 const numbers: Record<string, Counted> = {
   status: {
     id: 'statusCount', name: 'Home', redraw: drawHealth,
-    now: () => healthItems().map((x) => ({ key: x.key, name: x.name, why: x.why, open: () => (x.app ? pageOpener.open(x.app) : x.setting ? showSettings([x.setting]) : navigate('status')) })),
+    now: () => healthItems().map((x) => ({ key: x.key, name: x.name, why: x.why, tip: x.tip, fix: x.fix, open: () => place(x) })),
     fix: async () => {
       await fixFlow(true);
       const down = healthItems().map((x) => statusById[x.app || '']).filter((a) => a?.state === 'stopped');
@@ -87,11 +97,94 @@ export async function clearNumbers(which: string[]) {
   if (left.length && $('cliPanel').hidden) list(left);
 }
 
+/** How a row's own fix is getting on. It goes on with the sheet closed, and shows again when it opens. */
+interface Doing { row: Needs; busy?: string; done?: string; bad?: string; token?: 'press' | 'field' }
+const doing = new Map<string, Doing>();
+let redraw: () => void = () => {};
+const say = (row: Needs, d: Omit<Doing, 'row'>) => { doing.set(row.key, { row, ...d }); redraw(); };
+
+/** Each fix: its words while it runs, once done, and what it runs. */
+const fixes: Record<Fix['does'], { busy: string; done: string; run: (f: Fix) => Promise<unknown> }> = {
+  renew: { busy: 'Renewing…', done: 'Renewed', run: () => go().Homelab('domain-renew', '', true) },
+  token: { busy: 'Checking…', done: 'Saved', run: async () => {} },
+  job: { busy: 'Backing up…', done: 'Backed up', run: (f) => go().Homelab('duplicati-run', f.job!, true) },
+  backup: { busy: 'Backing up…', done: 'Backed up', run: () => backUpNow() },
+  signups: { busy: 'Closing…', done: 'Closed', run: () => go().Homelab('signups-close', '', true) },
+};
+/** Puts one row right, from the row. A certificate is renewed with the Cloudflare token saved here; only one that
+ * Cloudflare refuses asks for another, and it goes on by itself once that is in. */
+async function putRight(row: Needs, token?: string) {
+  const fix = row.fix!, { busy, done, run } = fixes[fix.does];
+  if (doing.get(row.key)?.busy) return;
+  if (fix.does === 'token' && !token) return say(row, { token: 'press' });
+  try {
+    if (token) {
+      say(row, { busy: 'Checking…' });
+      try { await go().SetCloudflareToken(token); } catch (e) { return say(row, { bad: errorText(e), token: 'press' }); }
+    }
+    say(row, { busy });
+    await run(fix);
+  } catch (e) {
+    // The row says which backup already.
+    const bad = errorText(e).replace(`${fix.job}: `, '');
+    return say(row, fix.does === 'renew' && /Cloudflare API token/.test(bad) ? { token: 'press' } : { bad });
+  }
+  say(row, { done });
+  // Every check again, so that the number goes with it.
+  await checkNow();
+  redraw();
+}
+const sentence = (s: string) => s && s[0].toUpperCase() + s.slice(1);
+
+/** A new Cloudflare token: one press pastes it, or a field where the clipboard may not be read. */
+function NewToken({ row, d }: { row: Needs; d: Doing }) {
+  const give = (text: string) => { if (text.trim()) void putRight(row, text.trim()); };
+  const paste = async () => { const text = await pasted(); if (text) give(text); else say(row, { token: 'field' }); };
+  return (
+    <div class="needstoken" onPaste={(e) => { const text = e.clipboardData?.getData('text') || ''; if (text.trim()) { e.preventDefault(); give(text); } }}>
+      <span class={d.bad ? 'bad' : 'muted'} role={d.bad ? 'alert' : undefined}>{d.bad ? sentence(d.bad) : 'Cloudflare needs a new token'}</span>
+      {d.token === 'field' && <input type="password" aria-label="Cloudflare token" placeholder="Paste it here" autocomplete="off" autoFocus onKeyDown={(e) => { if (e.key === 'Enter') give(e.currentTarget.value); }} />}
+      <span class="needsbtns">
+        {d.token === 'press' && <button type="button" class="primary small" onClick={paste}>Paste token</button>}
+        <button type="button" class="btn small" title="Zone: Read, DNS: Edit, and Cloudflare Tunnel: Edit" onClick={() => openPage('https://dash.cloudflare.com/profile/api-tokens')}>Get one</button>
+      </span>
+    </div>
+  );
+}
+
+function Row({ x, from, close }: { x: Needs; from: string; close: () => void }) {
+  const d = doing.get(x.key);
+  const open = <button type="button" class="linkbtn" aria-label={`Open ${x.name}`} onClick={() => { close(); x.open(); }}>Open</button>;
+  return (
+    <li>
+      <span class="fixname"><strong>{x.name}</strong><span class={d?.bad && !d.token ? 'bad' : 'muted'} title={x.tip || undefined}>{from}{d?.bad && !d.token ? sentence(d.bad) : x.why}</span></span>
+      <span class="fixdo" role="status">{d?.busy ? <span class="muted">{d.busy}</span> : d?.done ? <span class="ok">{d.done}</span>
+        : !x.fix ? open : d?.token ? null : <>{d?.bad && open}<button type="button" class="btn small" aria-label={`${d?.bad ? 'Try again' : x.fix.label}: ${x.name}`} onClick={() => putRight(x)}>{d?.bad ? 'Try again' : x.fix.label}</button></>}</span>
+      {d?.token && !d.busy && <NewToken row={x} d={d} />}
+    </li>
+  );
+}
+
+/** Nginx Proxy Manager's page has the same Renew, for the same certificate. */
+export function renewCertificate() {
+  const row = numbers.status.now().find((x) => x.fix?.does === 'renew')
+    || { key: 'check:website certificate', name: 'Website certificate', why: 'Not renewed', open: () => {}, fix: { label: 'Renew', does: 'renew' as const } };
+  doing.set(row.key, { row });
+  list([]);
+  void putRight(row);
+}
+
 function NumbersSheet() {
   const [which, setWhich] = useState<string[]>([]);
-  const close = () => { $('numbersSheet').hidden = true; };
+  const [, again] = useState(0);
+  redraw = () => again((n) => n + 1);
+  // What was put right is said once: it is gone the next time the list opens.
+  const close = () => { $('numbersSheet').hidden = true; for (const [k, d] of doing) if (!d.busy) doing.delete(k); };
   list = (w) => { setWhich(w); $('numbersSheet').hidden = false; };
-  const rows = which.flatMap((w) => numbers[w].now().map((x) => ({ w, x })));
+  const live = which.flatMap((w) => numbers[w].now().map((x) => ({ w, x })));
+  const rows = [...[...doing.values()].filter((d) => !live.some((r) => r.x.key === d.row.key)).map((d) => ({ w: 'status', x: d.row })), ...live];
+  const asking = rows.some((r) => doing.get(r.x.key)?.token);
+  const left = live.some((r) => !doing.get(r.x.key)?.done);
   const hide = () => {
     for (const w of which) { putAway(w, numbers[w].now().map((x) => x.key)); numbers[w].redraw(); }
     close();
@@ -99,13 +192,9 @@ function NumbersSheet() {
   return (
     <Sheet id="numbersSheet" titleId="numbersTitle" onClose={() => setWhich([])}>
       <h2 id="numbersTitle">Needs you</h2>
-      <ul class="fixrows">{rows.map(({ w, x }) => (
-        <li key={w + x.key}>
-          <span class="fixname"><strong>{x.name}</strong><span class="muted" title={x.tip || undefined}>{which.length > 1 ? `${numbers[w].name} · ${x.why}` : x.why}</span></span>
-          <span class="fixdo"><button type="button" class="linkbtn" aria-label={`Open ${x.name}`} onClick={() => { close(); x.open(); }}>Open</button></span>
-        </li>))}</ul>
-      <div class="numbersfoot"><button type="button" class="btn" title="Until something new needs a look" onClick={hide}>Hide the number</button>
-        <button type="button" class="primary small" data-closes onClick={close}>Done</button></div>
+      <ul class="fixrows">{rows.map(({ w, x }) => <Row key={w + x.key} x={x} from={which.length > 1 ? `${numbers[w].name} · ` : ''} close={close} />)}</ul>
+      <div class="numbersfoot">{left && <button type="button" class="btn" title="Until something new needs a look" onClick={hide}>Hide the number</button>}
+        <button type="button" class={asking ? 'btn' : 'primary small'} data-closes onClick={close}>Done</button></div>
     </Sheet>
   );
 }

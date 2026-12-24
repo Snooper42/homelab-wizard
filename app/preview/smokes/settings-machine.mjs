@@ -238,7 +238,7 @@ export const settingsMachineSmokes = [
   { name: "Home's count: a failing check that is no app's counts, red, and is named", screen: 'settings', mock: { status: { ...status, apps: status.apps.filter((a) => a.state === 'running' && !['unhealthy', 'restarting'].includes(a.health) && !a.notAnswering) }, watchdog: { ...watchdog, failing: [{ name: 'crowdsec bouncer', problem: 'no pull for 9 minutes', since: hoursAgo(0.3) }] } }, run: async (page) => {
     await page.waitForFunction(() => document.getElementById('statusCount').textContent.trim() === '1', null, { timeout: 5000 });
     const c = await homeCount(page);
-    if (!c.shown || c.tone !== 'bad' || c.title !== 'Watchdog: crowdsec bouncer failing' || c.label !== '1 needs a look: watchdog: crowdsec bouncer') throw new Error(JSON.stringify(c));
+    if (!c.shown || c.tone !== 'bad' || c.title !== 'CrowdSec: Not blocking' || c.label !== '1 needs a look: CrowdSec') throw new Error(JSON.stringify(c));
   } },
   { name: 'What runs in the background', screen: 'settings', run: async (page) => {
     await thisMachinePage(page);

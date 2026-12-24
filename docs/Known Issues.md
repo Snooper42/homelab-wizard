@@ -111,9 +111,10 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0098 | Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0099 | The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0132 | The web page on an iPhone: a tab goes to its first page, Settings as a list, and Home's cards on an iPad, not yet seen on real ones | Low | MERGED |
+| ISSUE-0138 | Renewing the certificate and rerunning a backup from Home's number, not yet tried against the real Mac | High | MERGED |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | MERGED |
 | ISSUE-0134 | Problems on an app's page, and the look through every log, not yet tried against the real Mac's apps | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0133 | The domain's certificate renewed with a new Cloudflare token, not yet tried against the real Cloudflare and Let's Encrypt | High | MERGED |
+| ISSUE-0133 | The domain's certificate renewed with a new Cloudflare token, not yet tried against the real Cloudflare and Let's Encrypt | High | READY FOR MAC VERIFICATION |
 | ISSUE-0131 | Send a report from an iPad, and a click on Home's number, not yet tried against the real Mac's apps | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0128 | The Ask box, with a real key from Claude, OpenAI or Google, not yet tried on the Mac | Low | MERGED |
 | ISSUE-0126 | A person's own Homelab on their phone, from the code to Finances locked with Face ID, not yet tried on a real iPhone | Medium | READY FOR MAC VERIFICATION |
@@ -1079,6 +1080,16 @@ The inbox took each folder directly in downloads for one download, the apps' own
 
 <!-- Lane A (the system side): add an issue just below this one. -->
 
+## ISSUE-0138: Renewing the certificate and rerunning a backup from Home's number, not yet tried against the real Mac
+
+- **What happened (Dec 24, an iPad):** *Needs you* listed the certificate, Nginx Proxy Manager's log about the same certificate, and a failed Duplicati job. Each had only *Open*, and none led to a place where it could be put right from the iPad.
+- **Fixed:** the first two are one row with **Renew** (`homelab domain renew`, the certificate alone); a new Cloudflare token is asked for there, only when the saved one is refused, and saved once Cloudflare takes it. The job has **Back up now** (`homelab duplicati run "<job>"`), which checks its files again if they had failed a check. A Duplicati job is never repaired by itself: a repair can delete files at the destination.
+- **Proven so far:** against a stand-in proxy, Cloudflare and Duplicati only.
+
+**Verify on the Mac or the iPad (MERGED; the steps come once a release has it):** Home's number › **Renew** says *Renewed* within two minutes, and the number goes. **Back up now** beside *Photos backup* says *Backed up*, or why it couldn't.
+
+---
+
 ## ISSUE-0137: A backup started on the web page, followed to its end, not yet seen on a real iPad
 
 - **What happened (Dec 24, an iPad in Safari):** *Back up now* showed a bar that only slid, then *The backup failed* and *The homelab can't be reached from here*, though most of the apps had been copied.
@@ -1107,7 +1118,7 @@ What the homelab knows of an app's errors comes from a list (`internal/logwatch/
 
 Nginx Proxy Manager renews with its own copy of the token it was given when the certificate was made. Tested with a stand-in proxy and Cloudflare: a refused token and a refused certificate keep the one in use.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** Settings › Cloudflare API token, **Test**: it passes. With under 29 days left, Settings › Setup has *Addresses and certificate* again, with how many days: press **Set up the domain**, and it says *certificate renewed*; Nginx Proxy Manager's SSL Certificates lists one for the domain, 90 days out, and its log has no more *Command failed: certbot renew*. `./homelab domain status` has no line about the certificate.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.71.3):** Settings › Cloudflare API token, **Test**: it passes. With under 29 days left, Settings › Setup has *Addresses and certificate* again, with how many days: press **Set up the domain**, and it says *certificate renewed*; Nginx Proxy Manager's SSL Certificates lists one for the domain, 90 days out, and its log has no more *Command failed: certbot renew*. `./homelab domain status` has no line about the certificate.
 
 ---
 

@@ -51,7 +51,7 @@ func (h *Cmd) look(ctx context.Context, client *docker.Client, report *detect.Re
 	}
 	ctx, cancel := context.WithTimeout(ctx, lookFor)
 	defer cancel()
-	found := logwatch.Found{At: now, Apps: map[string][]logwatch.Problem{}, Keys: map[string]string{}}
+	found := logwatch.Found{At: now, Apps: map[string][]logwatch.Problem{}, Keys: map[string]string{}, Right: was.Right}
 	secrets := h.SecretValues()
 	var mu sync.Mutex
 	var wg sync.WaitGroup
@@ -75,6 +75,7 @@ func (h *Cmd) look(ctx context.Context, client *docker.Client, report *detect.Re
 				return
 			}
 			back := slices.DeleteFunc(logwatch.Read(explain.Redact(cli.Redact(log, secrets))), func(p logwatch.Problem) bool { return !p.Repeats(now) })
+			back = was.Still(a.ID, back)
 			for i := range back {
 				back[i].Repeating = true
 			}

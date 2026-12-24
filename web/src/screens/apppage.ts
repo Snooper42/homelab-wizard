@@ -6,6 +6,7 @@ import { icons, readIcon } from '../status/appIcons';
 import { stoppedNext } from '../status/stopFor';
 import { appActions, appsBusyNow, cliFlow, dnsRelayer, pageOpener, pendingOf, pickStatusPart, statusById, statusCrumb, statusData, unkept, unkeptChanged, watchRows } from './status';
 import { backupsData } from './backups';
+import { renewCertificate } from '../status/clearNumbers';
 import { showWayIn } from '../status/commandSheet';
 import { catalog, connectApps } from './choose';
 import { usedByPeople } from '../settings/household';
@@ -175,6 +176,7 @@ function fixes(a: api.AppStatus, to: string): ReturnType<AppPageActions['fix']> 
     case 'page': return () => { navigate('settings'); showSettingsPage(of); };
     case 'app': return statusById[of] && of !== a.id ? () => pageOpener.open(of) : undefined;
     case 'connect': return remote() ? 'host' : () => { void connectApps(); };
+    case 'renew': return mayChange() ? () => renewCertificate() : undefined;
     case 'setup': return remote() ? 'host' : () => navigate('setup');
     case 'backups': return () => navigate('backups');
     case 'restart': return () => appActions.act(a, 'restart');

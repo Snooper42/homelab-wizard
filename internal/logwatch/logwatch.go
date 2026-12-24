@@ -27,7 +27,7 @@ type Problem struct {
 }
 
 // Fix is the way to put a known problem right: the button's words, and where it goes ("setting:KEY", "page:Storage",
-// "app:id", "connect", "setup", "backups", "restart").
+// "app:id", "connect", "backups", "restart", "renew": the domain's certificate).
 type Fix struct {
 	Label string `json:"label"`
 	Go    string `json:"go"`

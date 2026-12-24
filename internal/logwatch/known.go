@@ -19,7 +19,7 @@ type known struct {
 // list is looked through in order: the cause comes before what it led to.
 var list = []known{
 	{"cloudflare-token", regexp.MustCompile(`(?i)\b9109\b.*invalid access token|cloudflare.*(?:\b10000\b|authentication error|invalid api token|invalid access token)`), "Cloudflare refused the token", &Fix{"Open Settings", "setting:CLOUDFLARE_API_TOKEN"}, true},
-	{"certificate-renewal", regexp.MustCompile(`(?i)certbot renew|failed to renew certificate|renewing .*certificate.*failed`), "Certificate not renewed", &Fix{"Open Setup", "setup"}, true},
+	{"certificate-renewal", regexp.MustCompile(`(?i)certbot renew|failed to renew certificate|renewing .*certificate.*failed`), "Certificate not renewed", &Fix{"Renew", "renew"}, true},
 	{"vpn-login", regexp.MustCompile(`AUTH_FAILED|(?i)wireguard private key is not valid|private key is not set`), "The VPN refused the key", &Fix{"Open Settings", "setting:PROTONVPN_WIREGUARD_PRIVATE_KEY"}, true},
 	{"disk-full", regexp.MustCompile(`(?i)no space left on device|\bENOSPC\b|database or disk is full`), "The disk is full", &Fix{"Open Storage", "page:Storage"}, true},
 	{"database-password", regexp.MustCompile(`(?i)password authentication failed for user|access denied for user '`), "Its database refused the password", nil, true},

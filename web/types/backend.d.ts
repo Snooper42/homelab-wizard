@@ -2291,6 +2291,7 @@ interface Backend {
     SetAsk(arg1: ask.Set): Promise<ask.State>;
     SetAttention(arg1: number): Promise<void>;
     SetBestVersions(arg1: boolean): Promise<wiring.BestData>;
+    SetCloudflareToken(arg1: string): Promise<void>;
     SetFreeSoftware(arg1: string, arg2: boolean): Promise<void>;
     SetInstallOnQuit(arg1: boolean): Promise<void>;
     SetMenuEntry(arg1: boolean): Promise<void>;

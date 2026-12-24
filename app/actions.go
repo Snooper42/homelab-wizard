@@ -169,6 +169,13 @@ func (a *App) Homelab(action, target string, apply bool) error {
 		// AdGuard Home's page on a Mac, where the relay can't answer the
 		// house: the apps' names lead to the Mac's own Tailscale (ISSUE-0030).
 		args, apply = []string{"adguard", "names", "tailnet"}, false
+	case "domain-renew":
+		// The domain's certificate, renewed (Home's Needs you).
+		args, apply = []string{"domain", "renew"}, true
+	case "duplicati-run":
+		// One off-site backup job, now. It may take hours, so nothing waits
+		// for it: Duplicati does the copying.
+		args, apply = []string{"duplicati", "run", target}, false
 	case "duplicati-setup":
 		// Create the Duplicati backup jobs (Backups › Off-site jobs).
 		args, apply = []string{"duplicati", "setup"}, true

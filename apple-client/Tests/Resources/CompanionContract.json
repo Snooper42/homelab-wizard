@@ -121,6 +121,7 @@
         "SendToPhone",
         "SetAppSetting",
         "SetAsk",
+        "SetCloudflareToken",
         "SetFreeSoftware",
         "SetPhoneCanChange",
         "SetPhoneFinances",

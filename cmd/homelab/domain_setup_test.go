@@ -21,6 +21,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/compose"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/domain"
+	"github.com/Snooper42/homelab-wizard/internal/logwatch"
 	"github.com/Snooper42/homelab-wizard/internal/npm"
 	"github.com/Snooper42/homelab-wizard/internal/npm/npmtest"
 )
@@ -270,7 +271,37 @@ func TestDomainSetupEndToEnd(t *testing.T) {
 	if out, code := homelabCmd(t, root, "", "domain", "setup", "example.com", "--ip", "192.168.1.10", "--apply"); code == 0 || !strings.Contains(out, "the Cloudflare API token doesn't work") || strings.Contains(out, "cf-token") || len(npmSrv.Certs) != 1 {
 		t.Errorf("a refused token (exit %d): %+v\n%s", code, npmSrv.Certs, out)
 	}
+	// Home's Renew: the certificate alone, and a failure is one, with why and nothing of the token.
+	if out, code := homelabCmd(t, root, "", "domain", "renew", "--apply"); code == 0 || !strings.Contains(out, "the Cloudflare API token doesn't work") || strings.Contains(out, "cf-token") || len(npmSrv.Certs) != 1 {
+		t.Errorf("renew with a refused token (exit %d): %+v\n%s", code, npmSrv.Certs, out)
+	}
 	badToken = false
+	if out, code := homelabCmd(t, root, "", "domain", "renew"); code != 0 || !strings.Contains(out, "Preview only") || npmSrv.Certs[0].ID != old {
+		t.Errorf("renew's preview (exit %d): %+v\n%s", code, npmSrv.Certs, out)
+	}
+	said := logwatch.Problem{Known: "certificate-renewal", Title: "Certificate not renewed", Last: time.Now().Add(-time.Minute)}
+	if err := (logwatch.Found{Apps: map[string][]logwatch.Problem{cli.NpmID: {said}}}).Save(root); err != nil {
+		t.Fatal(err)
+	}
+	if out, code := homelabCmd(t, root, "", "domain", "renew", "--apply"); code != 0 || !strings.Contains(out, "certificate renewed for *.example.com") || len(npmSrv.Certs) != 1 || npmSrv.Certs[0].ID == old {
+		t.Errorf("renew (exit %d): %+v\n%s", code, npmSrv.Certs, out)
+	}
+	for _, host := range npmSrv.Hosts {
+		if host.CertificateID == old {
+			t.Errorf("%v is still on the old certificate after renew", host.DomainNames)
+		}
+	}
+	// What the proxy's log said before is over at once, and one said after is back.
+	if f := logwatch.Load(root); len(f.Apps[cli.NpmID]) != 0 || len(f.Still(cli.NpmID, []logwatch.Problem{said})) != 0 {
+		t.Errorf("the old failure still stands: %+v", f)
+	} else if said.Last = time.Now().Add(time.Minute); len(f.Still(cli.NpmID, []logwatch.Problem{said})) != 1 {
+		t.Error("a new failure is taken as put right")
+	}
+	made := npmSrv.Certs[0].ID
+	if out, code := homelabCmd(t, root, "", "domain", "renew", "--apply"); code != 0 || !strings.Contains(out, "isn't due yet") || npmSrv.Certs[0].ID != made {
+		t.Errorf("renew again (exit %d): %+v\n%s", code, npmSrv.Certs, out)
+	}
+	old = expiring()
 	if out := setup(); !strings.Contains(out, "certificate renewed for *.example.com") || len(npmSrv.Certs) != 1 || npmSrv.Certs[0].ID == old {
 		t.Errorf("the renewal: %+v\n%s", npmSrv.Certs, out)
 	}

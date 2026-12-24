@@ -123,6 +123,7 @@ The first argument is an app, a category (`network`, `media`, `media-automation`
 ./homelab domain setup --dry-run   # preview
 ./homelab domain setup             # proxy hosts, AdGuard rewrite, tunnel hostnames; removes the addresses it made for apps no longer installed
 ./homelab domain setup --ssl       # also the wildcard certificate (first time)
+./homelab domain renew             # the certificate alone, once it is due; not due, it says so
 ./homelab domain status            # also names addresses left from apps no longer installed
 ./homelab away on|off <app>        # a public app reached away from home through the tunnel, or (off) home only, nothing of it on the internet
 ./homelab domain resolver          # this machine finds every app by name, also with a VPN on (asks for the administrator's password once)
@@ -233,6 +234,7 @@ The companion also serves Finances' calendar feed, `/finances.ics?key=…`: the 
 ./homelab resume                   # start what quit stopped; opening the app or the next login does it too
 ./homelab duplicati destination    # BACKUP_DESTINATION: "Homelab Backups" in Proton Drive, or a folder you name
 ./homelab duplicati setup          # create the Duplicati backup jobs (preview, then confirm)
+./homelab duplicati run "Homelab Photos"   # one backup job, now; its files are checked again if they had failed a check
 ./homelab duplicati jobs           # each job's last and next run
 ./homelab kopia repository <folder>  # KOPIA_REPOSITORY: Kopia's second copy, never in Duplicati's folder; Kopia starts again there
 ./homelab backup-check             # Duplicati's own check of each backup (the agent runs it weekly, on Sundays)

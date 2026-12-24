@@ -11,7 +11,7 @@ import { best, bestMock, bestNoKey, bestQuiet } from './library-best.mjs';
 import { clean, explicitTidy } from './library-explicit.mjs';
 import { cleanupTidy, found as cleanupFound } from './library-cleanup.mjs';
 import { mirrorMock, noHomelab } from './mirror.mjs';
-import { numbersWatchdog } from '../smokes/home-numbers.mjs';
+import { needsWatchdog, numbersWatchdog, proxied } from '../smokes/home-numbers.mjs';
 // Update apps' layout plan: Immich with a known newer release (on its v3 line), Tailscale whose version isn't labelled
 // (folded, no row), the rest up to date or not told, one held.
 const layoutUpdatePlan = { apps: [
@@ -234,6 +234,8 @@ const layoutScreens = [
   // Home's number clicked with something no job puts right (status/clearNumbers.tsx).
   ['What a number is about, still to do', 'status', async (page) => { await page.click('#statusCount', { timeout: 8000 }); await page.waitForSelector('#numbersSheet:not([hidden]) li', { timeout: 8000 }); },
     { mock: { watchdog: numbersWatchdog } }],
+  ['What a number is about, a new Cloudflare token asked for', 'status', async (page) => { await page.click('#statusCount', { timeout: 8000 }); await page.click('#numbersSheet button:text-is("Renew")', { timeout: 8000 }); await page.waitForSelector('#numbersSheet .needstoken', { timeout: 8000 }); },
+    { mock: { status: proxied, watchdog: needsWatchdog, homelabFails: { 'domain-renew': 'the Cloudflare API token doesn’t work (code 9109)' } } }],
   ['Install slskd, asking for a Soulseek login', 'status', async (page) => { await pick(page, 'slskd'); await page.click('#inputs button.info', { timeout: 5000 }); await page.waitForSelector('#inputs .walk', { timeout: 5000 }); }],
   // A finished install (the owner, Dec 21): the card is the app ready, Open it and Done; several, a row each.
   ['Installed qBittorrent, ready to open', 'status', async (page) => { await pick(page, 'qbittorrent'); await page.fill('#inputs input', 'wg-key-test'); await page.waitForSelector('#installBtn:not([disabled])', { timeout: 5000 }); await page.click('#installBtn'); await page.waitForSelector('#started .readyhead', { timeout: 10000 }); }],

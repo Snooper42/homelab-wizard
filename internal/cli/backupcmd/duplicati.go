@@ -18,16 +18,18 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
-// DuplicatiCmd is homelab duplicati setup|jobs.
+// DuplicatiCmd is homelab duplicati setup|jobs|run.
 func (h *Cmd) DuplicatiCmd(ctx context.Context, args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("usage: homelab duplicati destination [folder] | setup [--apply] [--no-run] | jobs")
+		return fmt.Errorf("usage: homelab duplicati destination [folder] | setup [--apply] [--no-run] | jobs | run <job>")
 	}
 	switch args[0] {
 	case "destination":
 		return h.duplicatiDestination(args[1:])
 	case "setup":
 		return h.DuplicatiSetup(ctx, args[1:])
+	case "run":
+		return h.duplicatiRun(ctx, strings.Join(args[1:], " "))
 	case "jobs":
 		c, err := h.DuplicatiLogin(ctx)
 		if err != nil {
@@ -56,7 +58,62 @@ func (h *Cmd) DuplicatiCmd(ctx context.Context, args []string) error {
 		h.UI.Table([]string{"JOB", "STATE", "LAST RUN", "NEXT RUN", "SIZE", "ERROR"}, rows)
 		return nil
 	}
-	return fmt.Errorf("unknown duplicati command %q (destination, setup, or jobs)", args[0])
+	return fmt.Errorf("unknown duplicati command %q (destination, setup, jobs, or run)", args[0])
+}
+
+// runWait is how long a run is waited for: a first copy of many photos takes hours, and goes on without this.
+var runWait = 3 * time.Hour
+
+// duplicatiRun runs one backup job now (homelab duplicati run "Homelab Photos"): Home's Back up now, beside one that
+// failed. A backup whose files failed their check has them checked again after it: that is what the failure was.
+func (h *Cmd) duplicatiRun(ctx context.Context, name string) error {
+	c, err := h.DuplicatiLogin(ctx)
+	if err != nil {
+		return err
+	}
+	jobs, err := c.Jobs(ctx, time.Now())
+	if err != nil {
+		return err
+	}
+	checks := duplicati.LoadChecks(duplicati.CheckPath(h.Root))
+	jobs = duplicati.WithChecks(jobs, checks)
+	i := slices.IndexFunc(jobs, func(j duplicati.Job) bool { return strings.EqualFold(j.Name, name) })
+	if i < 0 {
+		return fmt.Errorf("Duplicati has no backup job called %q (homelab duplicati jobs lists them)", name)
+	}
+	j := jobs[i]
+	h.UI.Info("%s: backing up…", j.Name)
+	failed, ended, err := c.RunNow(ctx, j.ID, runWait)
+	switch {
+	case err != nil:
+		return err
+	case failed != "":
+		return fmt.Errorf("%s: %s", j.Name, duplicati.ShortProblem(failed))
+	case !ended:
+		h.UI.Info("%s is still being backed up: Duplicati goes on by itself", j.Name)
+		return nil
+	}
+	if j.CheckProblem != "" {
+		h.UI.Info("%s: checking its files…", j.Name)
+		problem, err := c.Verify(ctx, j.ID, verifyWait)
+		if err != nil {
+			return err
+		}
+		problem = duplicati.ShortProblem(problem)
+		k := duplicati.Check{When: time.Now(), Problem: problem}
+		if problem == "" {
+			k.Cleared = checks.Jobs[j.Name].Problem
+		}
+		checks.Jobs[j.Name] = k
+		if err := checks.Save(duplicati.CheckPath(h.Root)); err != nil {
+			return err
+		}
+		if problem != "" {
+			return fmt.Errorf("%s was backed up, but its files failed their check again: %s", j.Name, problem)
+		}
+	}
+	h.UI.OK("%s backed up", j.Name)
+	return nil
 }
 
 // duplicatiDestination sets BACKUP_DESTINATION: the folder given, or a

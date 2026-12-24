@@ -292,8 +292,8 @@ func (h *Cmd) ServedMethods() map[string]companion.Method {
 }
 
 // webHomelab is the phone's Homelab with the computer's other actions the
-// web page offers: adopt an app's old container, remove an app (backed up first), create the off-site backup jobs, test a
-// restore from Kopia, and close sign-ups. Every other action is the phone's.
+// web page offers: adopt an app's old container, remove an app (backed up first), renew the domain's certificate, create or
+// run the off-site backup jobs, test a restore from Kopia, and close sign-ups. Every other action is the phone's.
 func (h *Cmd) webHomelab(phone companion.Method) companion.Method {
 	return companion.Method{Change: true, Call: func(ctx context.Context, args []json.RawMessage) (any, []string, error) {
 		var action, target string
@@ -324,6 +324,16 @@ func (h *Cmd) webHomelab(phone companion.Method) companion.Method {
 			cmd = []string{"adopt", target}
 		case "signups-close":
 			cmd, apply = []string{"signups", "close"}, false
+		case "domain-renew":
+			log, err := h.phoneRun(ctx, "domain", "renew", "--apply")
+			return nil, log, err
+		case "duplicati-run":
+			// Only a name: Duplicati's own list says which job, and one it doesn't have is refused.
+			if target == "" || strings.HasPrefix(target, "-") {
+				return nil, nil, errors.New("duplicati-run takes a backup job")
+			}
+			log, err := h.phoneRunFor(ctx, 4*time.Hour, "duplicati", "run", target)
+			return nil, log, err
 		case "duplicati-setup":
 			cmd, apply = []string{"duplicati", "setup"}, true
 		case "restore-test-kopia":

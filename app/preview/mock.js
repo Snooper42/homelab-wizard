@@ -601,8 +601,16 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     // What Remove old containers would remove (homelab cleanup --json): cleanupPlan, else Decypharr's old container. Once
     // run, cleanupAfter (none left by default); cleanupFails: the command fails and leaves them.
     CleanupPlan: () => later(M.cleanupPlan || { containers: [{ name: 'decypharr', image: 'cy01/blackhole:latest', app: 'decypharr', appName: 'Decypharr' }] }, 150),
+    // A token with "bad" in it is one Cloudflare refuses; any other is saved, and a renewal then goes through.
+    SetCloudflareToken: async (token) => {
+      (window.tokenSet ||= []).push(token);
+      await later(null, 150);
+      if (token.includes('bad')) throw 'Cloudflare didn’t take that token for your domain';
+      if (M.homelabFails) delete M.homelabFails['domain-renew'];
+    },
     async Homelab(action, target, apply) {
       (M.homelabRan ||= []).push(action);
+      (M.homelabFor ||= []).push([action, target]);
       emit('cli:log', `$ homelab ${action}`);
       const steps = apply ? M.cliSteps?.[action] || [] : [];
       for (const [i, text] of steps.entries()) { await later(null, 80); emit('cli:step', { n: i + 1, total: steps.length, text }); }

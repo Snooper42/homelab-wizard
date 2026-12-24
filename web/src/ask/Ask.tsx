@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { render } from '../parts/guard';
 import { MenuButton } from '../parts/MenuButton';
 import { Corner } from '../parts/Corner';
+import { openPage, pasted } from '../parts/paste';
 import { errorText, go, mayChange, onPhone } from '../core';
 import { dayShort, money, whole } from '../finances/money';
 import { isLocked, privateState } from '../finances/privacy';
@@ -21,14 +22,6 @@ const pages: [name: string, link: string][] = [
 const limits = [1, 5, 20];
 
 const sees = (st: ask.State) => (st.with === 'ollama' ? 'Stays on the homelab' : `${st.name} sees your question and your categories’ names, never an amount`);
-
-/** What the clipboard holds: '' when it may not be read here, and the box then shows a field to paste in. */
-async function pasted(): Promise<string> {
-  const rt = window.runtime as { ClipboardGetText?: () => Promise<string> } | undefined;
-  try { return (await (rt?.ClipboardGetText ? rt.ClipboardGetText() : navigator.clipboard.readText())).trim(); } catch { return ''; }
-}
-
-const openPage = (link: string) => { if (onPhone()) window.open(link, '_blank', 'noopener'); else go().Open(link); };
 
 function Start({ st, use }: { st: ask.State; use: (s: ask.Set) => Promise<void> }) {
   const [busy, setBusy] = useState(false);
