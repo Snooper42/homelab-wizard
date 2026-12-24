@@ -384,5 +384,5 @@ html:is(.os-mac, .os-windows, .os-linux) :is(.tidynavdrives, .fx-baltotal) { bor
 #tidy .tidyrunning .tidybarfar { flex:none; }
 #tidy .tidyrunning .jobtrack { height:4px; margin:8px 0 0; }
 #tidy .tidyrunning .tidyrunline { display:block; }
-@media (max-width: 700px) { #tidy .tidyrunning .tidybarnow { display:none; } }
+@media (max-width: 700px) { #tidy .tidyrunning :is(.tidybarnow, .spinner) { display:none; } #tidy .tidyrunning .tidybarline { gap:8px; } #tidy .tidyrunning h2 { font-size:14px; } }
 @media (max-width: 700px) { #tidy .jobbar .barwide { display:none; } }

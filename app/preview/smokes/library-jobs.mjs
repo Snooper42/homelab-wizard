@@ -296,6 +296,7 @@ export const libraryJobsSmokes = [
     await to('Music');
     await page.waitForSelector('#tidyRunning .tidybarfar:text-is("9 of 19")', { timeout: 8000 });
     const card = await page.$eval('#tidyRunning', (c) => ({ h: c.getBoundingClientRect().height, said: c.innerText }));
+    if (await page.$eval('#tidyRunning h2', (n) => n.scrollWidth > n.clientWidth + 1)) throw new Error("the line cuts the job's name short");
     if (card.h > 72) throw new Error(`a line ${card.h}px tall`);
     if (/outside this window|buttons below|Started|Now:/.test(card.said)) throw new Error('it says too much: ' + card.said);
     await page.locator('#tidyRunning .helptip').click();
