@@ -126,10 +126,17 @@ async function stackPage(page, id) {
 }
 // The web page's screens (the owner, Dec 3: "i meant ipad, web browser, iphone. it's all pretty rough all around"), at an
 // iPhone's, an iPad's upright (a mini's and an Air's) and an iPad's on its side, from a device that may make changes.
-/** Opens a page of Settings on the web page: from the list on the left, or on an iPhone from its pop-up of pages. */
+/** On an iPhone: Settings' list, back from a page (or an app's own, two steps), then a page of it. */
+async function phoneSettings(page, name) {
+  await page.waitForSelector('#settings.active.listed', { timeout: 5000 });
+  for (let i = 0; i < 2 && !(await page.isVisible('#settingsPick .frontlist')); i++) await page.click('#shellNav .back');
+  await page.click(`#settingsPick [data-page="${name}"]`, { timeout: 5000 });
+  await page.waitForSelector('#shellNav .back', { timeout: 5000 });
+}
+/** Opens a page of Settings on the web page: from the list on the left, or on an iPhone from the list Settings opens on. */
 async function webSettingsPage(page, name) {
-  await page.waitForSelector('#settings.active #generalCard .genboard', { timeout: 5000 });
-  if (await page.isVisible('#settingsPick select')) await page.selectOption('#settingsPick select', name);
+  await page.waitForSelector('#settings.active :is(#generalCard .genboard, .frontlist)', { timeout: 5000 });
+  if (await page.locator('#settings.listed').count()) await phoneSettings(page, name);
   else await settingsPage(page, name);
   await page.waitForTimeout(200);
 }
@@ -143,4 +150,15 @@ const homeCount = (page) => page.evaluate(() => {
     title: el.title, label: el.closest('button').getAttribute('aria-describedby') === 'statusCountWhy' ? document.getElementById('statusCountWhy').textContent : '', name: el.closest('button').getAttribute('aria-label'), line: !!document.getElementById('oneLine'), openHome: [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Open Home') };
 });
 
-export { appTile, closeSheet, dnsShot, findApp, homeCount, homeRows, installSheet, newStack, openAppPage, pick, pickScreen, settingsPage, stackPage, thisMachinePage, tileWords, toBackups, toSetup, toStacks, toStatusPart, underBar, webSettingsPage };
+export { appTile, closeSheet, dnsShot, findApp, homeCount, homeRows, installSheet, newStack, openAppPage, pick, phoneSettings, pickScreen, settingsPage, stackPage, thisMachinePage, tileWords, toBackups, toSetup, toStacks, toStatusPart, underBar, webSettingsPage };
+
+/** Home's three cards as they are drawn: where each one, its name and its figure are, and its mark's colour. */
+export async function homeCards(page) {
+  await page.waitForFunction(() => document.querySelectorAll('#tiles > .ovcard .antfig').length === 3, null, { timeout: 5000 });
+  return page.$$eval('#tiles > .ovcard', (cards) => cards.map((c) => {
+    const words = (el) => { const g = document.createRange(); g.selectNodeContents(el); const r = g.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), mid: Math.round((r.top + r.bottom) / 2) }; };
+    const b = c.getBoundingClientRect();
+    return { id: c.id, box: { top: Math.round(b.top), left: Math.round(b.left), width: Math.round(b.width), height: Math.round(b.height) },
+      name: words(c.querySelector('h2')), figure: words(c.querySelector('.antfig')), mark: getComputedStyle(c.querySelector('.homemark')).backgroundImage };
+  }));
+}

@@ -9,6 +9,7 @@ import { backupsData } from './backups';
 import { showWayIn } from '../status/commandSheet';
 import { catalog } from './choose';
 import { usedByPeople } from '../settings/household';
+import { showSettingsPage } from './settings';
 import { navigate, show } from '../app';
 import { $, $1, go, minute, showError, thisMachine } from '../core';
 import { dayText } from '../format';
@@ -248,7 +249,7 @@ function draw() {
         try { await inTurn('Connect apps', () => go().Wire()); } catch (e) { showError(e); }
         readRest();
       },
-      openPeople: () => { navigate('settings'); $('peopleCard')?.scrollIntoView({ block: 'start' }); },
+      openPeople: () => { navigate('settings'); showSettingsPage('People'); $('peopleCard')?.scrollIntoView({ block: 'start' }); },
     },
   });
 }

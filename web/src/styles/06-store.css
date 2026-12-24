@@ -4,8 +4,6 @@ table.grouped tbody tr .rowActions > .topage { color:var(--muted); }
 .pagecard input.switch { margin-top:0; }
 .pagecard .switchstate { display:none; }
 html.companion:not(.can-change) .pagecard .switchstate { display:inline; }
-.pagecard .remove { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:12px; padding-top:12px; border-top:1px solid var(--line); font-size:12px; }
-.pagecard .remove button { white-space:normal; text-align:left; max-width:100%; }
 /* AdGuard Home's page: the one address to give the devices, large enough to read across a room and copy (the owner, Nov 30). */
 #appDNS .dnsstate { font-size:12px; font-weight:600; }
 #appDNS .dnsstate.ok { color:var(--ok); }

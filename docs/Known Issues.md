@@ -110,8 +110,9 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0096 | A long trackpad swipe back not yet tried on the real Mac's trackpad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0098 | Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0099 | The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0132 | The web page on an iPhone: a tab goes to its first page, Settings as a list, and Home's cards on an iPad, not yet seen on real ones | Low | MERGED |
 | ISSUE-0131 | Send a report from an iPad, and a click on Home's number, not yet tried against the real Mac's apps | Medium | MERGED |
-| ISSUE-0126 | A person's own Homelab on their phone, from the code to Finances locked with Face ID, not yet tried on a real iPhone | Medium | MERGED |
+| ISSUE-0126 | A person's own Homelab on their phone, from the code to Finances locked with Face ID, not yet tried on a real iPhone | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0125 | Home's cards as links and Backups' one list of what was skipped, not yet seen with the real Mac's apps | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0124 | OrbStack stopped or stuck: the alert and the night's jobs, not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0123 | An export without passwords, tokens and keys, not yet read over with the real apps' tables | Medium | READY FOR MAC VERIFICATION |
@@ -1074,6 +1075,14 @@ The inbox took each folder directly in downloads for one download, the apps' own
 
 <!-- Lane A (the system side): add an issue just below this one. -->
 
+## ISSUE-0132: The web page on an iPhone: a tab goes to its first page, Settings as a list, and Home's cards on an iPad, not yet seen on real ones
+
+Tested in Chromium at an iPhone's and an iPad's sizes, not in Safari on either.
+
+**Verify on the iPhone and iPad (MERGED; the steps come once a release has it):** on the iPhone, Home › Overview's menu › *Media*, then tap **Home** at the bottom: Home's first page shows, from its top. Tap **Settings**: a list of pages, each with its color; open one, and *‹ Settings* goes back. On the iPad, Home's three cards sit side by side with the sidebar open; scrolled down, an app's page has a slim bar with ‹ and the app's name, nothing gray above it. On an app's Log, **Copy** turns into a tick, and its last 250 lines paste into Notes.
+
+---
+
 ## ISSUE-0131: Send a report from an iPad, and a click on Home's number, not yet tried against the real Mac's apps
 
 The report takes a minute or more on a Mac with many apps, and Safari's share sheet is Apple's: both are only tested in Chromium with a made-up homelab. So is the number that a click puts right.
@@ -1120,7 +1129,7 @@ Pocket ID's red line, *your SQLite database is stored on a network-attached driv
 
 Someone added in Settings › People gets a page of their own: their apps, the Library to browse, and Finances locked from the first day. It is tested in Chromium with a made-up household. Face ID, Tailscale on the other phone and the page on the Home Screen are Apple's, and only a real iPhone shows them.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** Settings › People › Add, pick two apps, and scan the code with the other iPhone, which is signed in to your Tailscale. It opens on *Good morning* (or afternoon) with their name and those two apps, with the tabs Home, Library and Finances alone. Finances asks for Face ID and shows 16 words before anything else. In Terminal, `./homelab phone list` names the phone as theirs.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.70.10):** Settings › People › Add, pick two apps, and scan the code with the other iPhone, which is signed in to your Tailscale. It opens on *Good morning* (or afternoon) with their name and those two apps, with the tabs Home, Library and Finances alone. Finances asks for Face ID and shows 16 words before anything else. In Terminal, `./homelab phone list` names the phone as theirs.
 
 ---
 
@@ -1150,9 +1159,9 @@ With OrbStack stopped, no alert was sent at all: ntfy runs in it. With OrbStack 
 
 ## ISSUE-0121: Watching a container that isn't the homelab's, not yet tried on the real ones
 
-Home names the containers that aren't the homelab's, and **Watch** has the watchdog check one (`internal/outside/others.go`). Proven against a fake `docker` (`TestWatchAnotherContainer`), not on a Mac's own containers.
+Home names the containers that aren't the homelab's, and the *Alerts* switch has the watchdog check one (`internal/outside/others.go`). Proven against a fake `docker` (`TestWatchAnotherContainer`), not on a Mac's own containers.
 
-**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.70.1):** on Home press *2 other containers ›*, then **Watch** on each: the link goes and Your own apps says *2 running*. `./homelab outside` lists both, passing. Stop one in OrbStack: within half an hour Home says *<name> stopped* and an alert comes. Start it again: the warning goes.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.70.1):** on Home press *2 other containers ›*, then turn on *Alerts* for each: the link goes and Your own apps says *2 running*. `./homelab outside` lists both, passing. Stop one in OrbStack: within half an hour Home says *<name> stopped* and an alert comes. Start it again: the warning goes.
 
 ## ISSUE-0117: A double-click along the top of the window, and the web page's sidebar on an iPad, not yet tried on the real ones
 

@@ -1,8 +1,9 @@
 // An app's log on its page: its lines, read again or more of it, Dozzle, and Explain with the AI on this machine.
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { ActionLink } from '../ActionLink';
 import { Icon } from '../Icon';
 import { Card, CardHead } from '../parts/Card';
+import { redact } from '../parts/redact';
 import { AppPageActions } from './types';
 
 /** A log's lines, a warning or an error tinted. */
@@ -18,19 +19,43 @@ export function LogLines({ text }: { text: string }) {
   );
 }
 
-/** The log card: the end of its log, more of it, and Explain this. */
+/** How many of the last lines the card reads, and Copy takes: enough to show someone what went wrong. */
+const shown = 250;
+
+/** Copies the end of the log as it is on the page: asking for it again first would lose the tap, and with it an iPad's
+ * leave to copy. Passwords, tokens and keys are left out. A tick for a moment once it has. */
+function CopyLog({ text }: { text: string }) {
+  const [done, setDone] = useState<'' | 'yes' | 'no'>('');
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const all = text.replace(/\s+$/, '').split('\n'), end = all.slice(-shown);
+  const copy = async () => {
+    const t = redact(end.join('\n')) + '\n';
+    try {
+      if (window.runtime?.ClipboardSetText) await window.runtime.ClipboardSetText(t); else await navigator.clipboard.writeText(t);
+      setDone('yes');
+    } catch { setDone('no'); }
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setDone(''), 1800);
+  };
+  const label = done === 'yes' ? 'Copied' : done === 'no' ? "Couldn't copy" : end.length > 1 ? `Copy the last ${end.length} lines` : 'Copy the last line';
+  return <button class={'iconbtn' + (done === 'yes' ? ' copied' : '')} id="logCopy" title={label} aria-label={label} onClick={copy}><Icon name={done === 'yes' ? 'check' : 'copy'} /></button>;
+}
+
+/** The log card: the end of its log, more of it, Copy, and Explain this. */
 export function Log({ explainer, machine, dozzle, on }: { explainer: string; machine: string; dozzle: string; on: AppPageActions }) {
-  const [lines, setLines] = useState(200);
+  const [lines, setLines] = useState(shown);
   const [text, setText] = useState<string | null>(null);
+  const [has, setHas] = useState(false); // lines of its own, not that it is empty or why it can't be read
   const [answer, setAnswer] = useState('');
   const [asking, setAsking] = useState(false);
   const [problem, setProblem] = useState('');
   const read = (n: number) => {
     setLines(n);
-    on.logs(n).then((t) => setText(t.trim() ? t : '(the log is empty)'), (e) => setText(String(e?.message || e)));
+    on.logs(n).then((t) => { setText(t.trim() ? t : '(the log is empty)'); setHas(!!t.trim()); }, (e) => { setText(String(e?.message || e)); setHas(false); });
   };
   // The page is drawn afresh for each app (see mountAppPage), so this runs once per app.
-  useEffect(() => { read(200); }, []);
+  useEffect(() => { read(shown); }, []);
   const ask = async () => {
     setAsking(true);
     setProblem('');
@@ -42,6 +67,7 @@ export function Log({ explainer, machine, dozzle, on }: { explainer: string; mac
         <span class="actions">
           {lines < 2000 && <ActionLink onClick={() => read(2000)}>Expand</ActionLink>}
           {dozzle && <ActionLink title="Follow every log live in Dozzle" onClick={() => on.open(dozzle)}>Dozzle</ActionLink>}
+          {has && text !== null && <CopyLog text={text} />}
           <button class="iconbtn" title="Read it again" aria-label="Read it again" onClick={() => read(lines)}><Icon name="restart" /></button>
           {explainer && <button class="small tint" disabled={asking} onClick={ask}>{asking ? 'Reading the log…' : 'Explain this'}</button>}
         </span>

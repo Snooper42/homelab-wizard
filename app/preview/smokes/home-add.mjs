@@ -212,6 +212,14 @@ export const homeAddSmokes = [
       const rest = await at(0), solid = await at(300), again = await at(0);
       if (isSolid(rest) || isSolid(again)) throw new Error(`a strip across the top at rest: ${rest}, ${again}`);
       if (!isSolid(solid)) throw new Error('the bar is see-through over the page: ' + solid);
+      // Held, it is slim, in the page's own colour and names the page; at the top the page's heading does (the owner's
+      // iPad, Dec 23: a tall grey slab with ‹ low in it).
+      const held = async (y) => { await at(y); await page.waitForTimeout(260); return page.$eval('#shellNav', (b) => { const main = document.querySelector('main'), m = main.getBoundingClientRect(), r = b.getBoundingClientRect(), k = b.querySelector('.back').getBoundingClientRect(), t = getComputedStyle(b.querySelector('.shellcrumbs'), '::after'); return { tall: r.bottom - m.top, above: k.top - m.top, below: r.bottom - k.bottom, bar: getComputedStyle(b).backgroundColor, page: getComputedStyle(main).backgroundColor, name: t.content, shown: Number(t.opacity) }; }); };
+      const top = await held(0), gone = await held(400);
+      if (top.shown !== 0) throw new Error("the bar names the page beside its heading: " + JSON.stringify(top));
+      if (gone.shown !== 1 || gone.name !== '"Vikunja"') throw new Error('the bar held does not name the page: ' + JSON.stringify(gone));
+      if (gone.tall > 52 || gone.above < 2 || Math.abs(gone.above - gone.below) > 6) throw new Error('the bar held is tall, or ‹ is off its middle: ' + JSON.stringify(gone));
+      if (gone.bar !== gone.page) throw new Error("the bar is not the page's colour: " + JSON.stringify(gone));
     } })),
   // The owner, Dec 3: Cloudflare Tunnel, never set up (Tailscale instead), showed red as Not running on Home and in
   // Settings. Status leaves an app not set up out, as an optional one (internal/api's NotSetUp): its tile is one to
@@ -336,6 +344,8 @@ export const homeAddSmokes = [
     if (await page.locator('#storeNotes .storeapp:has(strong:text-is("Karakeep")) .storeappstate').count()) throw new Error('a partner not installed shows a state');
     await page.waitForSelector('#storeNotes .storetips dd:text-is("Open its address, and add it to the home screen; it works as an app.")', { timeout: 2000 });
     const warn = (await page.textContent('#storeFacts .storefact.warn dd')).trim();
+    const tone = await page.$eval('#storeFacts .storefact.warn', (f) => [f.querySelector('dt'), f.querySelector('dd'), document.querySelector('#storeNotes p')].map((e) => getComputedStyle(e).color));
+    if (tone[0] === tone[1] || tone[1] !== tone[2]) throw new Error('Before you install: its words are in the warning colour, not its name alone: ' + tone.join(' / '));
     if (!/^Needs Ollama/.test(warn) || /homelab doctor/.test(warn)) throw new Error('Before you install: ' + warn);
     // Each Works with row the same box: the same padding and no border or background at rest.
     const looks = await page.$$eval('#storeNotes .storeapp', (bs) => bs.map((b) => { const c = getComputedStyle(b); return [c.paddingLeft, c.borderTopWidth, c.backgroundColor].join(' '); }));
@@ -651,6 +661,12 @@ export const homeAddSmokes = [
   } },
   // DroppedNeedle asks nothing at install (Connect apps makes its login), says it goes with slskd and Navidrome,
   // and its install starts it alone.
+  { name: 'Store: without a guide, Install ends where the page does', screen: 'status', run: async (page) => {
+    await pick(page, 'droppedneedle');
+    await page.waitForSelector('#statusStore.inhead #installBtn', { timeout: 5000 });
+    const [b, s] = [await page.locator('#installBtn').boundingBox(), await page.locator('#statusStore').boundingBox()];
+    if (Math.abs(b.x + b.width - s.x - s.width) > 1) throw new Error(`Install stops ${Math.round(s.x + s.width - b.x - b.width)}px short of the page's edge`);
+  } },
   { name: 'DroppedNeedle installs without asking anything', screen: 'status', run: async (page) => {
     await pick(page, 'droppedneedle');
     // It alone, nothing to fill in: Install by its name, the Plan card's "Installs 1 app" not shown (Dec 19).
@@ -760,7 +776,7 @@ export const homeAddSmokes = [
         const address = [...document.querySelectorAll('#app .tile .value')].find((v) => v.textContent.includes('household-projects'));
         if (!address) out.push('no address shown');
         else if (address.scrollWidth > address.clientWidth + 1 || getComputedStyle(address).textOverflow === 'ellipsis') out.push('the address is cut short');
-        for (const e of document.querySelectorAll('#app h1, #app .remove button')) if (e.getBoundingClientRect().right > screen.right + 1) out.push(`${e.textContent.trim().slice(0, 30)} sticks out`);
+        for (const e of document.querySelectorAll('#app h1, #appMore button.danger')) if (e.getBoundingClientRect().right > screen.right + 1) out.push(`${e.textContent.trim().slice(0, 30)} sticks out`);
         return out;
       });
       if (bad.length) throw new Error(bad.join('; '));
@@ -1047,7 +1063,7 @@ export const homeAddSmokes = [
   } },
   { name: 'Add your own app offers every category, Documents first picked', screen: 'status', run: async (page) => {
     await page.click('#statusSide button[data-key="own"]', { timeout: 5000 });
-    await page.click('#statusPart .cattile.addown');
+    await page.click('#statusPart [data-page="addown"]');
     await page.waitForSelector('#customSheet:not([hidden]) #cCategory', { timeout: 5000 });
     const [n, value] = await page.evaluate(() => [document.querySelectorAll('#cCategory option').length, document.getElementById('cCategory').value]);
     const want = await page.evaluate(() => window.__MOCK.catalog.categories.length);
@@ -1058,7 +1074,7 @@ export const homeAddSmokes = [
   { name: 'Add your own app closes every way, and stays closed', screen: 'status', run: async (page) => {
     await page.click('#statusSide button[data-key="own"]', { timeout: 5000 });
     const open = async (how) => {
-      await page.click('#statusPart .cattile.addown');
+      await page.click('#statusPart [data-page="addown"]');
       await page.waitForSelector('#customSheet:not([hidden])', { timeout: 3000 });
       await how();
       await page.waitForSelector('#customSheet', { state: 'hidden', timeout: 3000 }).catch(() => { throw new Error('still open after ' + how.name); });
@@ -1136,6 +1152,12 @@ export const homeAddSmokes = [
     await page.click('#statusSide button[data-key="own"]');
     await page.waitForSelector('#statusPart .catpage h1:text-is("Your own apps")', { timeout: 5000 });
     if (await page.$('#statusPart .cattile.toadd:not(.addown)')) throw new Error('your own apps have a shelf');
-    if (!(await page.$('#statusPart .cattile.addown'))) throw new Error('no Add your own app on your own apps');
+    if (!(await page.$('#statusPart [data-page="addown"]'))) throw new Error('no Add your own app on your own apps');
+    // None yet: no "0 on this Mac", twice, nor a box to search nothing (Dec 23); an app's category has both.
+    const none = () => page.$$eval('#statusPart .catpage :is(.lead, .cathead, .catfind)', (l) => l.filter((e) => e.checkVisibility()).map((e) => e.className + ': ' + e.textContent.trim()));
+    if ((await none()).length) throw new Error('an empty page counts or searches nothing: ' + (await none()).join(', '));
+    await page.click('#statusSide button[data-key="media"]');
+    await page.waitForSelector('#statusPart .catpage h1:text-is("Media")', { timeout: 5000 });
+    if ((await none()).length < 3) throw new Error('Media lost its counts or its search: ' + (await none()).join(', '));
   } },
 ];

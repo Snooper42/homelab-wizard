@@ -64,6 +64,13 @@ export const homeNotesSmokes = [
     await page.waitForTimeout(400);
     if (await page.locator('#appNotes').count()) throw new Error('the Notes card shows on the web page');
     if (await page.locator('button:text-is("Accept")').count()) throw new Error('Accept shows on the web page');
-    if (await page.locator('button:text-is("Add…")').count()) throw new Error('Add a vault shows on the web page');
+    if (await page.locator('button:text-is("Add…"):not(#appPeople *)').count() || await page.locator('text="New vault"').count()) throw new Error('Add a vault shows on the web page');
+  } },
+  { name: 'The web page: adding someone from an app’s page only where changes are allowed', screen: 'app:syncthing', phone: ['companion'], mock: { status, notes: notesAsked }, run: async (page) => {
+    await page.waitForSelector('#appPeople', { timeout: 5000 });
+    const add = page.locator('#appPeople button:text-is("Add…")');
+    if (await add.isVisible()) throw new Error('a device that only looks is offered Add…');
+    await page.evaluate(() => document.documentElement.classList.add('can-change'));
+    if (!(await add.isVisible())) throw new Error('no Add… on a device that may make changes');
   } },
 ];
