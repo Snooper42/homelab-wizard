@@ -171,10 +171,12 @@ export const homeDnsSmokes = [
     await page.waitForTimeout(300);
     if (await page.locator('#appDNS').count()) throw new Error("on Vikunja's page");
   } },
-  { name: "Your devices' DNS is not on the phone", screen: 'app:adguard-home', phone: ['companion'], mock: { homeDNS: dnsReached }, run: async (page) => {
+  // A phone that may only look has the address since Dec 24 (docs/Parity.md), and nothing that changes the computer.
+  { name: "Your devices' DNS on a phone that may only look: the address, nothing to switch", screen: 'app:adguard-home', phone: ['companion'], mock: { homeDNS: dnsReached }, run: async (page) => {
     await page.waitForSelector('#app h1:has-text("AdGuard Home")', { timeout: 5000 });
     await page.waitForTimeout(300);
-    if (await page.locator('#appDNS').count()) throw new Error('on the phone');
+    await page.waitForSelector('#appDNS .dnsip', { timeout: 5000 });
+    if (await page.locator('#appDNS input').count()) throw new Error('a switch on a phone');
   } },
   // The owner's Mac, Nov 29: every device's DNS went dead when the router gave the Mac a new address, while every check
   // passed. The watchdog's words lead Home: what changed, strong, then how to fix it for good; the line elsewhere names it.
