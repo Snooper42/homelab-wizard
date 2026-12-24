@@ -54,6 +54,12 @@ export const homeNumbersSmokes = [
     await page.evaluate((w) => window.__emit('status:changed', { status: { ...w, apps: w.apps.map((a, i) => (i ? a : { ...a, health: 'unhealthy' })) } }), well);
     await number(page, 'statusCount', '2');
   } },
+  { name: 'The numbers: a certificate about to run out is listed by name', screen: 'status', mock: { status: well, watchdog: { ...watchdog, failing: [{ name: 'website certificate', problem: 'the certificate runs out in 12 days', since: hoursAgo(3) }] } }, run: async (page) => {
+    await number(page, 'statusCount', '1');
+    await page.click('#statusCount');
+    await page.waitForSelector('#numbersSheet li:has-text("Website certificate"):has-text("Runs out soon") button:text-is("Open")', { timeout: 8000 });
+    if (await page.isVisible('#numbersSheet :text("Check failing")')) throw new Error('still only a failing check');
+  } },
   { name: 'The numbers: one put away stays away overnight, and comes back when it breaks again days later', screen: 'status', mock: { status: { ...well, apps: well.apps.map((a, i) => (i ? a : { ...a, state: 'stopped', stoppedAt: new Date(Date.now() - 60000).toISOString() })) } }, run: async (page) => {
     await number(page, 'statusCount', '1');
     const say = (first) => page.evaluate(([w, f]) => window.__emit('status:changed', { status: { ...w, apps: w.apps.map((a, i) => (i ? a : { ...a, ...f })) } }), [well, first]);

@@ -1074,7 +1074,7 @@ Tested in Chromium at an iPhone's and an iPad's sizes, not in Safari on either.
 
 Nginx Proxy Manager renews with its own copy of the token it was given when the certificate was made. Tested with a stand-in proxy and Cloudflare: a refused token and a refused certificate keep the one in use.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** Settings › Cloudflare API token, **Test**: it passes. Then Set up › Set up the domain. With under 29 days left it says *certificate renewed*; Nginx Proxy Manager's SSL Certificates lists one for the domain, 90 days out, and its log has no more *Command failed: certbot renew*. `./homelab domain status` has no line about the certificate.
+**Verify on the Mac (MERGED; the steps come once a release has it):** Settings › Cloudflare API token, **Test**: it passes. With under 29 days left, Settings › Setup has *Addresses and certificate* again, with how many days: press **Set up the domain**, and it says *certificate renewed*; Nginx Proxy Manager's SSL Certificates lists one for the domain, 90 days out, and its log has no more *Command failed: certbot renew*. `./homelab domain status` has no line about the certificate.
 
 ---
 

@@ -509,9 +509,17 @@ func (b *stepList) domain(ctx context.Context, ip, dom string) {
 			}
 		}
 	}
-	certErr := errString(ip != "" && dom != "", func() error { return in.Probe.Certificate(ctx, ip, probeHost) })
+	certDetail := "https://" + probeHost + " is not served with a valid certificate yet."
+	certErr := errString(ip != "" && dom != "", func() error {
+		err := in.Probe.Certificate(ctx, ip, probeHost)
+		var ends RunsOut
+		if errors.As(err, &ends) {
+			certDetail = "The certificate " + ends.Error() + ". The button gets a new one."
+		}
+		return err
+	})
 	b.add(Step{ID: "domain", Title: "Addresses and certificate", Why: "Gives every app an https://…" + dom + " address with a trusted certificate.",
-		Detail: "https://" + probeHost + " is not served with a valid certificate yet.", Run: [][]string{{"domain", "setup", "--ssl", "--apply"}}, RunLabel: "Set up the domain"},
+		Detail: certDetail, Run: [][]string{{"domain", "setup", "--ssl", "--apply"}}, RunLabel: "Set up the domain"},
 		certErr == "", "adguard", "cloudflare")
 	if in.ThisMac != nil && ip != "" {
 		machine := in.machine()
