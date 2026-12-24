@@ -50,7 +50,7 @@ function details(v: notes.Vault) {
 
 export interface NotesProps {
   app: string;
-  notes: app.NotesView | null | 'reading';
+  notes: companion.NotesView | null | 'reading';
   on: AppPageActions;
 }
 
@@ -78,7 +78,7 @@ export function Notes({ app: id, notes: n, on }: NotesProps) {
     <Card kind="alerts pagecard" id="appNotes">
       <CardHead title="Notes">
         <Hover label="i" cls="helptip" tip={via === 'syncthing'
-          ? "Obsidian vaults this computer keeps in sync with Syncthing. A device joins with this computer's ID."
+          ? "Obsidian vaults kept in sync with Syncthing. A device joins with the ID below."
           : 'Obsidian vaults the LiveSync plugin keeps in sync here. A device joins with the Setup URI that homelab notes setup-uri prints in Terminal, and only there.'} />
       </CardHead>
       {reading && <Empty>Reading…</Empty>}
@@ -96,7 +96,7 @@ export function Notes({ app: id, notes: n, on }: NotesProps) {
         <Rows kind="notespending">
           {pending.map((p) => (
             <Row key={p.id} dot="warn" title={`${unnamed(p.name)} wants to join`} sub={<Hover label={p.id.slice(0, 7)} tip={p.id} />}
-              end={on.acceptNotes && (
+              end={!on.acceptNotes ? <span class="muted">Accept on the Mac</span> : (
                 <button class="small" disabled={!!accepting} onClick={() => { setAccepting(p.id); void on.acceptNotes!(p.id).finally(() => setAccepting('')); }}>
                   {accepting === p.id ? 'Accepting…' : 'Accept'}
                 </button>
@@ -106,10 +106,10 @@ export function Notes({ app: id, notes: n, on }: NotesProps) {
       )}
       {st && via === 'syncthing' && st.device_id && (
         <Rows kind="notesid">
-          <Row title="This computer's ID" end={<button class="small" aria-expanded={showID} onClick={() => setShowID(!showID)}>{showID ? 'Hide' : 'Show'}</button>} />
+          <Row title={on.acceptNotes ? "This computer's ID" : "The Mac's ID"} end={<button class="small" aria-expanded={showID} onClick={() => setShowID(!showID)}>{showID ? 'Hide' : 'Show'}</button>} />
           {showID && (
             <div class="notesqr">
-              {n && n !== 'reading' && n.deviceQR && <img src={n.deviceQR} alt="QR code of this computer's Syncthing ID" width={160} height={160} />}
+              {n && n !== 'reading' && n.deviceQR && <img src={n.deviceQR} alt="QR code of the Syncthing ID" width={160} height={160} />}
               <code class="notesdevice">{st.device_id}</code>
               <CopyButton text={st.device_id} copy={on.copy} />
             </div>

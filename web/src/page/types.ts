@@ -122,7 +122,7 @@ export interface AppPageProps {
   /** AdGuard Home's page, on this computer: the address to give the phones and computers, and whether the house reaches it ('reading' until it answers, null when it could not be read). Left out elsewhere. */
   dns?: dnsguard.Devices | null | 'reading';
   /** Syncthing's and CouchDB's pages, in this window: the Obsidian vaults that sync through it ('reading' until it answers, null when it could not be read). Left out elsewhere, and on the phone and the web page. */
-  notes?: app.NotesView | null | 'reading';
+  notes?: companion.NotesView | null | 'reading';
   /** Decypharr's page, in this window only: how its links stand (homelab links). */
   links?: app.LinksView | null | 'reading';
   /** The relay being switched on AdGuard Home's page, until the house's DNS settles: 'on' or 'off'; '' when not. */

@@ -1,4 +1,4 @@
-// Home's smokes: Syncthing's and CouchDB's Notes card (homelab notes status), Accept, and none of it on the web page.
+// Home's smokes: Syncthing's and CouchDB's Notes card (homelab notes status), Accept, and what of it the web page has.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { notesAsked, notesView, runningToo } from '../fixtures/home.mjs';
 
@@ -58,13 +58,19 @@ export const homeNotesSmokes = [
     await page.waitForSelector('#appNotes .notesadd button:text-is("Add…")', { timeout: 3000 });
     if (await page.evaluate(() => (window.__MOCK.added || []).length)) throw new Error('a vault was added');
   } },
-  // The web page (and a phone) have no Notes call: no card, so no vault, ID or Accept there.
-  { name: "The web page: Syncthing's page has no Notes card", screen: 'app:syncthing', phone: ['companion', 'can-change'], mock: { status, notes: notesAsked }, run: async (page) => {
+  // The web page reads the vaults (Safari on an iPad says how they sync), and changes nothing: devices join, and vaults are made, at the Mac.
+  { name: "The web page: Syncthing's page says how the vaults sync, with no Accept or Add", screen: 'app:syncthing', phone: ['companion', 'can-change'], mock: { status, notes: notesAsked }, run: async (page) => {
+    await page.waitForSelector('#appNotes .notesvaults li', { timeout: 5000 });
+    await page.waitForSelector('#appNotes .notespending li:has-text("Accept on the Mac")', { timeout: 3000 });
+    if (await page.locator('#appNotes button:text-is("Accept")').count()) throw new Error('Accept shows on the web page');
+    if (await page.locator('#appNotes button:text-is("Add…")').count() || await page.locator('text="New vault"').count()) throw new Error('Add a vault shows on the web page');
+    if (/this computer/i.test(await page.locator('#appNotes').innerText())) throw new Error('the web page calls the Mac this computer');
+  } },
+  // Over plain http, or with Syncthing stopped, nothing is read: no card with an error in its place.
+  { name: "The web page: no Notes card when the vaults can't be read", screen: 'app:syncthing', phone: ['companion', 'can-change'], mock: { status }, run: async (page) => {
     await page.waitForSelector('#appPage .pagehead', { timeout: 5000 });
     await page.waitForTimeout(400);
-    if (await page.locator('#appNotes').count()) throw new Error('the Notes card shows on the web page');
-    if (await page.locator('button:text-is("Accept")').count()) throw new Error('Accept shows on the web page');
-    if (await page.locator('button:text-is("Add…"):not(#appPeople *)').count() || await page.locator('text="New vault"').count()) throw new Error('Add a vault shows on the web page');
+    if (await page.locator('#appNotes').count()) throw new Error('the Notes card shows with nothing in it');
   } },
   { name: 'The web page: adding someone from an app’s page only where changes are allowed', screen: 'app:syncthing', phone: ['companion'], mock: { status, notes: notesAsked }, run: async (page) => {
     await page.waitForSelector('#appPeople', { timeout: 5000 });

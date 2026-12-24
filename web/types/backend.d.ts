@@ -353,10 +353,6 @@ declare namespace app {
     hostOnly: string[];
     hostOnlyJobs: string[];
   }
-  interface NotesView {
-    status: notes.Status;
-    deviceQR: string;
-  }
   interface PendingUpdate {
     commit: string;
     version?: string;
@@ -575,6 +571,10 @@ declare namespace companion {
     link: string;
     from?: string;
     at: string;
+  }
+  interface NotesView {
+    status: notes.Status;
+    deviceQR: string;
   }
   interface Phone {
     id: string;
@@ -2281,7 +2281,7 @@ interface Backend {
     MirrorPair(arg1: string, arg2: string, arg3: string): Promise<app.MirrorInfo>;
     MirrorState(): Promise<app.MirrorInfo>;
     Move(arg1: string): Promise<string>;
-    Notes(): Promise<app.NotesView>;
+    Notes(): Promise<companion.NotesView>;
     Open(arg1: string): Promise<void>;
     OpenNativeApp(arg1: string): Promise<void>;
     OpenSheet(arg1: string): Promise<void>;

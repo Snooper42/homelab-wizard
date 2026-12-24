@@ -34,9 +34,9 @@ const privateApp = 'qbittorrent';
 // (the owner, Nov 30: "make it easy for me to locate the DNS"). On this computer: the phone has no such call.
 let homeDNS: dnsguard.Devices | null | 'reading' = 'reading';
 const dnsApp = 'adguard-home';
-// Syncthing's and CouchDB's pages list the Obsidian vaults that sync through each (homelab notes status). On this
-// computer: the phone and the web page have no such call.
-let notesView: app.NotesView | null | 'reading' = 'reading';
+// Syncthing's and CouchDB's pages list the Obsidian vaults that sync through each (homelab notes status). The
+// web page reads them too; the phone has no such call.
+let notesView: companion.NotesView | null | 'reading' = 'reading';
 const notesApps = new Set(['syncthing', 'couchdb']);
 const notesNow = async () => {
   try { notesView = await go().Notes(); } catch { notesView = null; }
@@ -149,7 +149,7 @@ async function readRest() {
   const at = id;
   const [w, st, ppl, ex, pr, pv, dn, nt, lk] = await Promise.allSettled([go().Watchdog(), go().Storage(), go().People(), go().Explainer(), guards.has(at) ? go().Protection() : Promise.resolve(null),
     at === privateApp ? go().DownloadsPrivate() : Promise.resolve(null), at === dnsApp ? go().HomeDNS() : Promise.resolve(null),
-    notesApps.has(at) && !onCompanion() && !mirrored() ? go().Notes() : Promise.resolve(null),
+    notesApps.has(at) ? go().Notes() : Promise.resolve(null),
     at === linksApp && !onCompanion() && !mirrored() ? go().Links() : Promise.resolve(null)]);
   if (at !== id) return;
   stopped = pr.status === 'fulfilled' ? pr.value : null;
@@ -208,8 +208,8 @@ function draw() {
     privacy: id === privateApp ? privacy : undefined,
     // On the web page once it's read: over plain http, or on a wall screen, the server doesn't say who is in the house.
     dns: id === dnsApp && (!companion || homeDNS) && !(companion && homeDNS === 'reading') ? homeDNS : undefined,
-    // This window only: not the phone, the web page, or the mirror on another computer (companion.OnlyOnHost).
-    notes: notesApps.has(id) && !companion && !mirrored() ? notesView : undefined,
+    // As the DNS: on the web page once it's read. Accept and Add stay in this window (companion.OnlyOnHost), as the links do.
+    notes: notesApps.has(id) && (!companion || notesView) && !(companion && notesView === 'reading') ? notesView : undefined,
     links: id === linksApp && !companion && !mirrored() ? linksView : undefined,
     relaySwitching,
     on: {
@@ -229,12 +229,12 @@ function draw() {
         await homeDNSNow();
       },
       checkDNS: () => { void homeDNSNow(); },
-      // Accept only in this window: the phone and the web page have no such call (rule 6's spirit: a device joins at the computer).
-      acceptNotes: companion ? undefined : async (device: string) => {
+      // Accept only in this window: on the web page a device that asked is shown, and joins at the computer (rule 6's spirit).
+      acceptNotes: companion || mirrored() ? undefined : async (device: string) => {
         try { await inTurn('Accepting a device', () => go().AcceptNotesDevice(device)); } catch (e) { showError(e); }
         await notesNow();
       },
-      addNotes: companion ? undefined : async (name: string, via: string) => {
+      addNotes: companion || mirrored() ? undefined : async (name: string, via: string) => {
         let made = false;
         try { await inTurn('Adding a vault', () => go().AddNotesVault(name, via)); made = true; } catch (e) { showError(e); }
         await notesNow();
