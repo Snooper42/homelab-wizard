@@ -343,6 +343,22 @@ func (h *Cmd) phoneReads() map[string]companion.Method {
 			out, err := h.runSelf(ctx, "logs", id, "--tail", strconv.Itoa(lines))
 			return h.PhoneLog(strings.Join(out, "\n")), err
 		}),
+		// What went wrong in an app's log over the last day, and the text to copy for help: secrets, addresses and whose
+		// homelab it is are out of both already (homelab problems). As Logs, not a member's phone.
+		"LogProblems": read(func(ctx context.Context, args []json.RawMessage) (any, error) {
+			var id string
+			if len(args) > 0 {
+				_ = json.Unmarshal(args[0], &id)
+			}
+			if err := h.containerApp(id); err != nil {
+				return nil, err
+			}
+			out, err := h.runSelf(ctx, "--json", "problems", id)
+			if err != nil {
+				return nil, err
+			}
+			return core.LogReport(out)
+		}),
 		// What an app's last lines of log say, in plain words, from the Ollama the computer uses (Explain these
 		// logs, as on the computer, app.go's ExplainLogs): the log goes through PhoneLog's redaction (every .env
 		// secret, then anything shaped like a password or token) and stays on the homelab. Not on a wall screen,

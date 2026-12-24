@@ -223,6 +223,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     },
     AppIcon: (id) => later(M.icons?.[id] || ''),
     Explainer: () => later(M.explainer || ''),
+    LogProblems: (id) => later(M.logProblems?.[id] || { app: id, name: id, problems: [], help: '' }),
     ExplainLogs: (id) => later(M.explained?.[id] || 'The log looks normal.', 300),
     // backupsError: Backups fails with it (a database that can't be read, a computer that can't be reached).
     Backups: () => (M.backupsError ? Promise.reject(new Error(M.backupsError)) : later(M.backups)),

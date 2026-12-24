@@ -1,4 +1,5 @@
 import { isPutAway, stillThere } from './putAway';
+import { statusById } from './state';
 
 export interface HealthTrouble {
   id: string;
@@ -22,13 +23,27 @@ const listed = (names: string[]) => (names.length <= 3 ? names.slice(0, -1).join
 
 /** One line per thing that needs a look, in its row's words. */
 export function healthLines(): string[] {
-  return [...apps.map((a) => `${a.name}: ${a.words}`), ...checks.map((c) => `Watchdog: ${c} failing`)];
+  return [...apps.map((a) => `${a.name}: ${a.words}`), ...checks.map((c) => { const n = named(c); return n.name === c ? `Watchdog: ${c} failing` : `${n.name}: ${n.why}`; })];
 }
 
 /** The same, for its number's one click (clearNumbers.tsx). */
-export const healthItems = (): { key: string; name: string; why: string; app?: string }[] => [
+export const healthItems = (): { key: string; name: string; why: string; app?: string; setting?: string }[] => [
   ...apps.map((a) => ({ key: `app:${a.id}:${a.mark}`, name: a.name, why: a.words, app: a.id })),
-  ...checks.map((c) => (c === 'website certificate' ? { key: `check:${c}`, name: 'Website certificate', why: 'Runs out soon' } : { key: `check:${c}`, name: c, why: 'Check failing' }))];
+  ...checks.map((c) => ({ key: `check:${c}`, ...named(c) }))];
+
+/** The settings whose keys the watchdog tests, by the name it gives them (internal/setup, SavedKeys). */
+const savedKeys: Record<string, string> = {
+  'Cloudflare API token': 'CLOUDFLARE_API_TOKEN', 'Cloudflare Tunnel token': 'TUNNEL_TOKEN', 'Nginx Proxy Manager login': 'NPM_API_PASSWORD',
+  'AdGuard Home login': 'ADGUARD_PASSWORD', 'Jellyfin API key': 'JELLYFIN_API_KEY', 'Navidrome login': 'NAVIDROME_ADMIN_PASSWORD', 'Duplicati password': 'DUPLICATI_PASSWORD',
+};
+/** A check that is no app's own, in people's words, and where its Open goes. */
+function named(check: string): { name: string; why: string; app?: string; setting?: string } {
+  const [, kind, of] = /^(log|saved key) \((.+)\)$/.exec(check) || [];
+  if (kind === 'log') { const a = Object.values(statusById).find((x) => x.name === of); return { name: of, why: a?.repeating || 'A repeating error', app: a?.id }; }
+  if (kind) return { name: of, why: 'No longer works', setting: savedKeys[of] };
+  return check === 'website certificate' ? { name: 'Website certificate', why: 'Runs out soon' } : { name: check, why: 'Check failing' };
+}
+
 const keysNow = () => healthItems().map((x) => x.key);
 
 /** Home's count in the sidebar (and the phone's tab bar) is the one place a problem shows off Home (the owner, Dec 10:
@@ -48,7 +63,7 @@ export function drawHealth() {
   const btn = el.closest('button');
   if (n) {
     el.title = healthLines().join('\n');
-    if (why) why.textContent = `${n} ${n === 1 ? 'needs' : 'need'} a look: ${listed([...apps.map((a) => a.name), ...checks.map((c) => `watchdog: ${c}`)])}`;
+    if (why) why.textContent = `${n} ${n === 1 ? 'needs' : 'need'} a look: ${listed([...apps.map((a) => a.name), ...checks.map((c) => { const n = named(c); return n.name === c ? `watchdog: ${c}` : n.name; })])}`;
     btn?.setAttribute('aria-describedby', 'statusCountWhy');
   } else {
     el.removeAttribute('title');

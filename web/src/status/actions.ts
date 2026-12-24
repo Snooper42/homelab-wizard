@@ -1,6 +1,7 @@
 // What Home's app rows do: their buttons and menus (appListActions, also the command palette's), a group's start,
 // stop or restart one app at a time (groupAct), the Undo note after a stop, and each row's pending action, which
 // the row shows until Status confirms it.
+import { logAsked } from '../page/Log';
 import { $, errorText, go, showError } from '../core';
 import { navigate } from '../app';
 import { inTurn, waitWords } from '../job/queue';
@@ -34,8 +35,8 @@ export const appListActions: AppListActions = {
     copy: async (text) => { if (window.runtime.ClipboardSetText) await window.runtime.ClipboardSetText(text); else await navigator.clipboard.writeText(text); },
     act: (a, action) => runAppAction(a, action),
     stopFor: (a, until) => runAppAction(a, 'stop', until),
-    // Its page, scrolled to its log once it is drawn.
-    logs: (a) => { pageOpener.open(a.id); requestAnimationFrame(() => document.getElementById('appLog')?.scrollIntoView({ block: 'start' })); },
+    // Its page, with its log open over it.
+    logs: (a) => { logAsked.id = a.id; pageOpener.open(a.id); logAsked.open(); },
     // Backups runs it, in its own panel with its progress.
     backupNow: () => { navigate('backups'); $('backupNow').click(); },
     alerts: async (a, on) => {

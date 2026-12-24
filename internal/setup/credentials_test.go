@@ -172,3 +172,36 @@ func TestTesterAccounts(t *testing.T) {
 		}
 	}
 }
+
+// Refused tells a key turned away from a service that is stopped, slow or away: only the first is worth an alert.
+func TestRefusedIsOnlyAKeyTurnedAway(t *testing.T) {
+	status := http.StatusForbidden
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(status)
+		if status == http.StatusForbidden {
+			_, _ = w.Write([]byte(`{"success":false,"errors":[{"code":9109,"message":"Invalid access token"}]}`))
+		}
+	}))
+	tr := Tester{Env: map[string]string{"HOMELAB_DOMAIN": "example.test", "CLOUDFLARE_API_TOKEN": "made-up"}, CloudflareURL: srv.URL}
+	if why, refused := tr.Refused(context.Background(), "CLOUDFLARE_API_TOKEN"); !refused || why == "" {
+		t.Errorf("turned away: %q, %v", why, refused)
+	}
+	status = http.StatusBadGateway
+	if why, refused := tr.Refused(context.Background(), "CLOUDFLARE_API_TOKEN"); refused {
+		t.Errorf("Cloudflare is having trouble: %q", why)
+	}
+	srv.Close()
+	if why, refused := tr.Refused(context.Background(), "CLOUDFLARE_API_TOKEN"); refused {
+		t.Errorf("no way to Cloudflare: %q", why)
+	}
+	for _, key := range []string{"NAVIDROME_ADMIN_PASSWORD", "TZ"} { // no value; no test
+		if _, refused := tr.Refused(context.Background(), key); refused {
+			t.Errorf("%s is refused", key)
+		}
+	}
+	for _, k := range SavedKeys {
+		if tests[k.Key] == nil {
+			t.Errorf("%s has no test", k.Key)
+		}
+	}
+}

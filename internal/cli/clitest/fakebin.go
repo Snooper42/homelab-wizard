@@ -496,6 +496,10 @@ func FakeDockerMain(d string, args []string) int {
 			}
 		}
 	case "logs":
+		if log := os.Getenv("FAKE_LOG"); log != "" { // a log of a test's own
+			fmt.Print(log)
+			return 0
+		}
 		// An app's crash, on its stderr as most say it, and a secret it printed.
 		fmt.Println("Starting server")
 		fmt.Fprintln(os.Stderr, "Error: could not open the database at postgres://immich:"+os.Getenv("FAKE_LOG_SECRET")+"@db/immich")

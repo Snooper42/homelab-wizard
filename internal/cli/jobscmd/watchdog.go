@@ -305,6 +305,8 @@ func (w *watchRun) engineChecks(ctx context.Context) error {
 	w.followHome(ctx, report)
 	// Where the devices find AdGuard Home's DNS, and its settings.
 	w.results = append(w.results, h.Domain().DNSGuard(ctx, client, report, env, time.Now())...)
+	// What every app's log keeps saying, and the saved keys.
+	w.results = append(w.results, h.problemChecks(h.look(ctx, client, report, env, !w.scheduled, time.Now()), health.LoadState(health.StatePath(h.Root)))...)
 	// The certificate the addresses are served with, in its last weeks.
 	w.results = append(w.results, h.Domain().CertificateCheck(ctx, report, env, time.Now())...)
 	w.publicNames(ctx, containers)

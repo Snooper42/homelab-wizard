@@ -1,6 +1,7 @@
 // The command sheet (#cliPanel) for an app or the whole homelab: sign-in details, the phone's QR code, Details, an
 // update's notes, an app's start/stop/restart (runAppAction), and a CLI command shown first and run on confirm (cliFlow).
 // Status (screens/status.ts) owns the rows it marks as pending and reads Status again after.
+import { logAsked } from '../page/Log';
 import { h as vnode } from 'preact';
 import { $, errorText, go, showError } from '../core';
 import { state } from './state';
@@ -295,7 +296,7 @@ export async function fixFlow(now = false) {
   $('cliTitle').textContent = 'Fix it';
   let open = true;
   const close = () => { open = false; panel.hidden = true; };
-  const logs = (id: string) => { close(); pageOpener.open(id); requestAnimationFrame(() => document.getElementById('appLog')?.scrollIntoView({ block: 'start' })); };
+  const logs = (id: string) => { close(); logAsked.id = id; pageOpener.open(id); logAsked.open(); };
   const draw = (rows: FixRow[]) => mountSheet($('cliApps'), vnode(FixRows, { rows, logs }));
   plan.textContent = 'Looking…';
   plan.hidden = false;
@@ -361,7 +362,7 @@ export async function mendFlow(apps: api.AppStatus[]) {
   log.textContent = '';
   panel.hidden = false;
   const close = () => { panel.hidden = true; };
-  const logs = (id: string) => { close(); pageOpener.open(id); requestAnimationFrame(() => document.getElementById('appLog')?.scrollIntoView({ block: 'start' })); };
+  const logs = (id: string) => { close(); logAsked.id = id; pageOpener.open(id); logAsked.open(); };
   const settings = apps.every((a) => a.settingsChanged && a.state !== 'missing');
   const title = settings ? 'Applying new settings' : `Fixing ${apps.length === 1 ? apps[0].name : `${apps.length} apps`}`;
   let rows = mendRows(apps).map((r): FixRow => ({ ...r, state: 'working', doing: 'Waiting' }));
