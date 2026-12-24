@@ -97,6 +97,16 @@ export const homeNumbersSmokes = [
     await page.waitForSelector('#numbersSheet li:has-text("Website certificate"):has-text("Runs out soon") button:text-is("Open")', { timeout: 8000 });
     if (await page.isVisible('#numbersSheet :text("Check failing")')) throw new Error('still only a failing check');
   } },
+  { name: "The numbers: a problem in an app's log opens the app, a key turned away its setting", screen: 'status', mock: { status: { ...well, apps: well.apps.map((a, i) => (i ? a : { ...a, repeating: 'Certificate not renewed' })) }, watchdog: { ...watchdog, failing: [{ name: `log (${well.apps[0].name})`, problem: 'Certificate not renewed, 24 times', since: hoursAgo(3) }, { name: 'saved key (Cloudflare API token)', problem: 'it no longer works', since: hoursAgo(3) }] } }, run: async (page) => {
+    await number(page, 'statusCount', '2');
+    await page.click('#statusCount');
+    await page.waitForSelector(`#numbersSheet li:has-text("${well.apps[0].name}"):has-text("Certificate not renewed")`, { timeout: 8000 });
+    const key = '#numbersSheet li:has-text("Cloudflare API token"):has-text("No longer works") button:text-is("Open")';
+    await page.waitForSelector(key, { timeout: 8000 });
+    if (await page.isVisible('#numbersSheet :text("Check failing")') || await page.isVisible('#numbersSheet :text("saved key (")')) throw new Error("the check's own name shows");
+    await page.click(key);
+    await page.waitForSelector('#settings:visible :text("Cloudflare API token")', { timeout: 8000 });
+  } },
   { name: 'The numbers: one put away stays away overnight, and comes back when it breaks again days later', screen: 'status', mock: { status: { ...well, apps: well.apps.map((a, i) => (i ? a : { ...a, state: 'stopped', stoppedAt: new Date(Date.now() - 60000).toISOString() })) } }, run: async (page) => {
     await number(page, 'statusCount', '1');
     const say = (first) => page.evaluate(([w, f]) => window.__emit('status:changed', { status: { ...w, apps: w.apps.map((a, i) => (i ? a : { ...a, ...f })) } }), [well, first]);

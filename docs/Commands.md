@@ -59,6 +59,8 @@ Every command that takes apps (`install`, `plan`, `start`, `stop`, `restart`, `u
 ./homelab rollback <app> --data  # after a rollback that kept today's data: put back the copy from before the update
 ./homelab remove <app>           # remove the container; data stays
 ./homelab logs <app> -f
+./homelab problems               # errors that keep coming back, in every app's log, and saved keys that no longer work
+./homelab problems <app>         # what went wrong in its log today (--copy: the text for whoever helps, without passwords or your domain)
 ./homelab logs <app> --explain   # what its log says, from the Ollama on this machine
 ./homelab apps                   # the catalog (--category ID)
 ./homelab bundles                # the bundles, such as @arr and @adblock (the @ is optional: install adblock, as PowerShell needs)

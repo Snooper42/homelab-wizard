@@ -58,6 +58,10 @@ Apps:
   homelab logs <app> [-f]
   homelab logs <app> --explain         what its log says, in plain words, from the Ollama on
                                        this machine (the log stays here)
+  homelab problems [app]               what keeps going wrong in the apps' logs, and the saved
+                                       keys that no longer work; with an app, its last day
+  homelab problems <app> --copy        that and its last 250 lines, with passwords, tokens and
+                                       your addresses taken out, to paste where you ask for help
   homelab compose <app|stack> <args>   docker compose for that app's project
   homelab updates [pause|resume]       the nightly updates the agent runs
   homelab updates hold|release <app>   leave one app out of them, or put it back
@@ -384,6 +388,7 @@ func run(ctx context.Context, u *ui.UI, args []string) int {
 		"update":       h.appsCmd().Lifecycle("update"),
 		"remove":       h.appsCmd().Lifecycle("remove"),
 		"logs":         h.appsCmd().Logs,
+		"problems":     h.careCmd().Problems,
 		"compose":      h.appsCmd().Compose,
 		"wire":         h.appsCmd().Wire,
 		"updates":      h.careCmd().Updates,

@@ -70,7 +70,7 @@ func TestNoCommandShowsASecret(t *testing.T) {
 	for _, args := range [][]string{
 		{"validate"}, {"status", "--all"}, {"--json", "status"}, {"doctor"}, {"setup"}, {"plan", "vikunja"}, {"--json", "plan", "vikunja"},
 		{"install", "vikunja", "--apply"}, {"schedule", "status"}, {"notify"}, {"digest"}, {"backup"}, {"backup", "--apply"}, {"history"},
-		{"report", "--stdout"}, {"report"}, {"logs", "ntfy"}, {"phone", "list"}, {"person", "list"}, {"updates"}, {"update", "--all"}, {"links"},
+		{"report", "--stdout"}, {"report"}, {"logs", "ntfy"}, {"problems"}, {"problems", "ntfy"}, {"problems", "ntfy", "--copy"}, {"--json", "problems", "ntfy"}, {"phone", "list"}, {"person", "list"}, {"updates"}, {"update", "--all"}, {"links"},
 		{"wire"}, {"domain", "setup"}, {"watchdog"}, {"frobnicate"}, {"install", "no-such-app"},
 	} {
 		out, code := homelabCmd(t, root, "", args...)
@@ -263,7 +263,7 @@ func TestEveryChangeIsMarkedAsOne(t *testing.T) {
 }
 
 // SetPush keeps where the calling device's own browser takes its alerts, and nothing of the homelab's.
-const servedReads = `AlertLog Alerts Answers AppGuide AppIcon AppPeople AppUpdatePlan BackupGaps Backups Catalog CleanupPlan Disks Downloads DownloadsPrivate DuplicatiJobs ExplainLogs Explainer Finances FinancesCalendar FinancesCardPicture FinancesCardPrices FinancesLedger FinancesReceipt FinancesSealed FinancesSealedReceipt FinancesShared FinancesWall FixPlan FreeSoftware History HomeDNS Host Kept LastCrash LastStatus Logs MyCovers MyHome MyItem MyItems MyLibrary MyNewest OpenSheet People PrivateFinances Protection Push QR ReleaseNotes Report ReportLive SavingsHistory SavingsRows Screen SendTargets SetPush SettingTests Settings Setup SignInDetails Status StatusBoard StatusFolds Storage SubscriptionLogos TailnetDevices TestSetting TidyArtwork TidyBookState TidyCarryOn TidyCover TidyDrives TidyFindAlbums TidyFindTitles TidyItem TidyItemCovers TidyItems TidyLetGo TidyLock TidyNewest TidyPlace TidyReaders TidyReview TidySets TidyTonight TidyUp TryFinances Unkept UpdatePlan Usage UsageHistory Watchdog Weekly`
+const servedReads = `AlertLog Alerts Answers AppGuide AppIcon AppPeople AppUpdatePlan BackupGaps Backups Catalog CleanupPlan Disks Downloads DownloadsPrivate DuplicatiJobs ExplainLogs Explainer Finances FinancesCalendar FinancesCardPicture FinancesCardPrices FinancesLedger FinancesReceipt FinancesSealed FinancesSealedReceipt FinancesShared FinancesWall FixPlan FreeSoftware History HomeDNS Host Kept LastCrash LastStatus LogProblems Logs MyCovers MyHome MyItem MyItems MyLibrary MyNewest OpenSheet People PrivateFinances Protection Push QR ReleaseNotes Report ReportLive SavingsHistory SavingsRows Screen SendTargets SetPush SettingTests Settings Setup SignInDetails Status StatusBoard StatusFolds Storage SubscriptionLogos TailnetDevices TestSetting TidyArtwork TidyBookState TidyCarryOn TidyCover TidyDrives TidyFindAlbums TidyFindTitles TidyItem TidyItemCovers TidyItems TidyLetGo TidyLock TidyNewest TidyPlace TidyReaders TidyReview TidySets TidyTonight TidyUp TryFinances Unkept UpdatePlan Usage UsageHistory Watchdog Weekly`
 
 // The headers on every answer, the page's and a refusal's: no script but the
 // page's own, no other site's frame around it, no address passed on.

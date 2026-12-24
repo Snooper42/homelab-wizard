@@ -14,6 +14,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
+	"github.com/Snooper42/homelab-wizard/internal/logwatch"
 	"github.com/Snooper42/homelab-wizard/internal/notify"
 	"github.com/Snooper42/homelab-wizard/internal/outside"
 	"github.com/Snooper42/homelab-wizard/internal/ports"
@@ -83,10 +84,12 @@ func statusOf(ctx context.Context, c *catalog.Catalog, containers []docker.Conta
 	hist := updates.History{}
 	why := started.Record{}             // why the homelab last started each app
 	days := map[string][]time.Weekday{} // each app's update days, when not every night
+	var found logwatch.Found            // what the logs keep saying
 	if c.Root != "" {
 		hist = updates.LoadHistory(updates.HistoryPath(c.Root))
 		why = started.Load(started.Path(c.Root))
 		days = updates.LoadDays(updates.DaysPath(c.Root))
+		found = logwatch.Load(c.Root)
 	}
 	held := map[string]bool{}
 	for _, id := range updates.Held(env) {
@@ -142,6 +145,7 @@ func statusOf(ctx context.Context, c *catalog.Catalog, containers []docker.Conta
 				s.Restarts = m.Container.Restarts
 				s.Image, s.ImageID = m.Container.Image, shortImageID(m.Container.ImageID)
 				s.StartedBy = startedBy(why, hist, a.ID, m.Container)
+				s.Repeating = found.Words(a.ID)
 			case detect.Stopped:
 				s.State = "stopped"
 				s.Image, s.ImageID = m.Container.Image, shortImageID(m.Container.ImageID)

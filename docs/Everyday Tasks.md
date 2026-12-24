@@ -13,7 +13,8 @@ What you do with the homelab once it runs: each in the app, then the same from a
 | Add an app | Choose apps › tick it › **Install** | `./homelab install <app>` | [Services](<Services.md>) |
 | Open an app on a phone | Home › the app's page › **Open on a phone** (a QR code) | `./homelab status` lists the addresses | [Inventory](<Inventory.md>) |
 | Put right what is down | Home › **Fix it** (the plan first) | `./homelab fix` | [Troubleshooting](<Troubleshooting.md>) |
-| Read an app's log, in plain words | Home › the app's page › its log › **Explain this** | `./homelab logs <app> --explain` | [Monitoring](<Monitoring.md>) |
+| See what went wrong in an app | Home › the app's page › **Problems** | `./homelab problems <app>` (`--copy`: the text to paste to whoever helps) | [Monitoring](<Monitoring.md#problems-in-the-logs>) |
+| Read an app's log, in plain words | Home › the app's page › **Problems** › **Explain this** | `./homelab logs <app> --explain` | [Monitoring](<Monitoring.md>) |
 | Update an app now, or undo an update | The app's page › **Check for an update**, or **Roll back** | `./homelab update <app>`, `./homelab rollback <app>` | [Automation](<Automation.md#nightly-updates-the-background-agent>) |
 | Pause the nightly updates | Home › More… › **Pause updates** | `./homelab updates pause` (and `resume`) | [Automation](<Automation.md>) |
 | See what's left after each paycheck | **Finances** in the sidebar (on a phone too, once allowed in Settings › Devices) | — | [Phone companion](<../services/system/Phone companion.md>) |
