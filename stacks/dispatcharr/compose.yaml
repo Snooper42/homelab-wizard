@@ -25,6 +25,10 @@ x-app: &app
   POSTGRES_PASSWORD: ${DISPATCHARR_DB_PASSWORD}
   REDIS_HOST: dispatcharr-redis
   REDIS_PORT: "6379"
+  # On its first start it remembers its settings from before the database is
+  # filled, for five minutes, and refuses every channel list meanwhile. This
+  # reads them from the database each time.
+  DISPATCHARR_SKIP_REDIS_CACHE: "1"
 
 networks:
   default:
@@ -52,7 +56,7 @@ services:
       goes_with:
         jellyfin: "Live TV with a guide, in Jellyfin."
         jellyfin-container: "Live TV with a guide, in Jellyfin."
-      memory: 600
+      memory: 1300
       name: Dispatcharr
       category: media
       description: Live TV channels and their guide, for Jellyfin
