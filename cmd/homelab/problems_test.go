@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -143,7 +144,7 @@ func TestWatchdogLooksThroughTheLogsAndAtTheKeys(t *testing.T) {
 		t.Fatalf("the watchdog has %v", is)
 	}
 	info, err := os.Stat(filepath.Join(root, "data", "problems.json"))
-	if err != nil || info.Mode().Perm() != 0o600 {
+	if err != nil || (runtime.GOOS != "windows" && info.Mode().Perm() != 0o600) {
 		t.Errorf("what it found: %v, %v", info, err)
 	}
 	if out, _ := homelabCmd(t, root, "", "--json", "status"); !strings.Contains(out, `"repeating":"Cloudflare refused the token"`) {

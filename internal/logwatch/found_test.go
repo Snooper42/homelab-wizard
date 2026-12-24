@@ -3,6 +3,7 @@ package logwatch
 import (
 	"os"
 	"reflect"
+	"runtime"
 	"testing"
 	"time"
 )
@@ -18,7 +19,7 @@ func TestFoundIsKeptForThisAccountOnly(t *testing.T) {
 	if err := want.Save(root); err != nil {
 		t.Fatal(err)
 	}
-	if info, err := os.Stat(path(root)); err != nil || info.Mode().Perm() != 0o600 {
+	if info, err := os.Stat(path(root)); err != nil || (runtime.GOOS != "windows" && info.Mode().Perm() != 0o600) {
 		t.Errorf("%v, %v", info, err)
 	}
 	got := Load(root)
