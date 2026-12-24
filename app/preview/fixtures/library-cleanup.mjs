@@ -8,6 +8,9 @@ const found = {
   artists: [
     { id: 'b00000000001', names: [{ name: 'Jay-Z', songs: 212 }, { name: 'JAY Z', songs: 31 }] },
     { id: 'b00000000002', names: [{ name: 'Beyoncé', songs: 140 }, { name: 'Beyonce', songs: 12 }] }],
+  albums: [
+    { id: 'e00000000001', artist: 'Drake', name: 'Views (explicit)', to: 'Views', songs: 20 },
+    { id: 'e00000000002', artist: 'Green Day', name: '39/Smooth (PBTHAL 24/96)', to: '39/Smooth', songs: 10 }],
   missing: [
     { id: 'c00000000001', artist: 'Radiohead', name: 'OK Computer', have: 11, of: 12, songs: ['7. Fitter Happier'] },
     { id: 'c00000000002', artist: 'The Smashing Pumpkins', name: 'Mellon Collie and the Infinite Sadness', have: 26, of: 28, songs: ['1-4', '2-9'] }],
@@ -15,7 +18,7 @@ const found = {
     { id: 'd00000000001', kind: 'song', name: 'Go Your Own Way', sub: 'Rumours' }, { id: 'd00000000002', kind: 'empty', name: 'New folder', sub: '' },
     { id: 'd00000000003', kind: 'stray', name: 'rip.log', sub: 'OK Computer' }],
 };
-const none = { twice: [], artists: [], missing: [], loose: [] };
+const none = { twice: [], artists: [], albums: [], missing: [], loose: [] };
 /** Library with Music cleanup's last look: found, none, or (without one) not looked yet. */
 const cleanupTidy = (r, more = {}) => ({ ...tidy, ...more, libraries: tidy.libraries.map((l) => (l.kind !== 'music' ? l
   : { ...l, last: { ...l.last, ...(r ? { cleanup: tidyRun('cleanup', 0.1, { part: '', done: 0, ...r, counts: Object.fromEntries(Object.entries(r).map(([k, v]) => [k, (v || []).length])) }) } : {}) } })) });

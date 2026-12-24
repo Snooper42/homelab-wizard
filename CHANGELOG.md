@@ -84,7 +84,9 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - An account's page does more: holdings with share counts you can change, a collection's cards, and transactions found and added there.
 - With amounts hidden, nothing gives them away: no "over", colours, bar lengths or percentages, and *Edit budgets* is hidden too.
 - Accounts go in your own order. Reports, Net worth, Budgets, Goals, Paychecks, each account and Library can be arranged as the Dashboard is.
+- **Library on an iPad:** the page fits the screen; its buttons no longer run off the right.
 - Going back opens the page you were on, not Overview. The browser no longer puts its own list over text fields, and the calculator sits level with Settings.
+- **Album names tidied:** Music cleanup finds names with notes about the copy, like *Views (explicit)* or *[FLAC 24-96]*, and takes the notes out. Deluxe and Live stay. You tick which, and Undo puts them back.
 - **Accounts:** a new credit card can be a store's (Best Buy, JCPenney, Target and more), found by its name.
 - **Paychecks:** the forecast's card reads clearly, and the paycheck picked has its date under it.
 - **Finances:** the calendar, Investments and Reports stay readable in a narrow window.

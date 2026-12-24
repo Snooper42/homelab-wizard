@@ -14,9 +14,9 @@ this is the entry the app runs.
   python3 music_tidy.py genre-counts        how many songs are in each of your genres (changes nothing)
   python3 music_tidy.py explicit [--apply]  the albums that are the clean version; --apply swaps each for the
                                             explicit one from Soulseek
-  python3 music_tidy.py cleanup             what's there twice, one artist under several names, albums missing a
+  python3 music_tidy.py cleanup             what's there twice, one artist under several names, album names to tidy, albums missing a
                                             song, and songs and files out of place (changes nothing)
-  python3 music_tidy.py cleanup twice|artists|loose --apply [id...]
+  python3 music_tidy.py cleanup twice|artists|albums|loose --apply [id...]
                                             that part set right; an artist's id may say the name kept, id=Name
   python3 music_tidy.py file <paths>        file new music: shrink, compare, match with beets, genre, lyrics
   python3 music_tidy.py file <path> --album <MusicBrainz release id>

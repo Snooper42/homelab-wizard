@@ -7,10 +7,12 @@ import type { TidyActions, TidyConfirm } from './types';
 import { count, last } from './words';
 
 export interface Cleanup {
-  counts: Record<'twice' | 'artists' | 'missing' | 'loose', number>;
+  counts: Record<'twice' | 'artists' | 'albums' | 'missing' | 'loose', number>;
   /** null: no ffmpeg to compare two copies by. */
   twice: { id: string; artist: string; name: string; songs: number; keep: string; drop: string; at: string }[] | null;
   artists: { id: string; names: { name: string; songs: number }[] }[];
+  /** Names with a note about the copy in them; none in a look from before it was looked for. */
+  albums?: { id: string; artist: string; name: string; to: string; songs: number }[];
   missing: { id: string; artist: string; name: string; have: number; of: number; songs: string[] }[];
   loose: { id: string; kind: 'song' | 'empty' | 'stray'; name: string; sub: string }[];
 }
@@ -28,6 +30,10 @@ export const artistsAsk = (rows: Cleanup['artists'], act: TidyActions): TidyConf
   picks: [{ name: 'Artists', rows: rows.map((r) => ({ id: r.id, name: r.names.map((n) => n.name).join(', '), sub: r.names[0].name,
     choices: r.names.map((n) => ({ value: n.name, label: `${n.name} (${n.songs.toLocaleString()})` })) })) }] });
 
+export const albumsAsk = (rows: NonNullable<Cleanup['albums']>, act: TidyActions): TidyConfirm => ({
+  title: `Rename ${count(rows.length, 'album')}?`, lead: 'Deluxe, live and remastered stay in the name.', onHost: onHost(), action: 'Rename', go: fix(act, 'albums'),
+  picks: [{ name: 'Albums', rows: rows.map((r) => ({ id: r.id, name: `${r.to} · ${r.artist}`, sub: `Now ${r.name}` })) }] });
+
 export const looseAsk = (rows: Cleanup['loose'], act: TidyActions, trash: string): TidyConfirm => ({
   title: `Tidy ${count(rows.length, 'thing')}?`, lead: `Songs move to their album. The rest goes to ${trash}.`, onHost: onHost(), action: 'Tidy', go: fix(act, 'loose'),
   picks: ([['song', 'Songs away from their album'], ['empty', 'Empty folders'], ['stray', 'Leftover files']] as const).map(([k, name]) => ({ name, rows: rows.filter((r) => r.kind === k) })).filter((g) => g.rows.length) });
@@ -40,18 +46,20 @@ export const missingList = (rows: Cleanup['missing']): TidyConfirm => ({
 export function cleanupRows(l: library.TidyLibrary, d: library.TidyUp, act: TidyActions): Todo[] {
   const run = last(l, 'cleanup'), c = run?.result as unknown as Cleanup | undefined;
   const check = () => act.run('music', 'cleanup');
-  if (!c?.counts) return [{ kind: 'music', title: 'Music cleanup', sub: '', hint: 'Finds copies, artists under two names, missing songs and leftovers. Changes nothing.', go: { label: 'Check', run: check, quiet: true } }];
+  if (!c?.counts) return [{ kind: 'music', title: 'Music cleanup', sub: '', hint: 'Finds copies, artists under two names, untidy album names, missing songs and leftovers. Changes nothing.', go: { label: 'Check', run: check, quiet: true } }];
   const out: Todo[] = [];
   const row = (title: string, label: string, ask: TidyConfirm, hint?: string) => out.push({ kind: 'music', title, sub: '', hint, go: { label, run: () => act.ask(ask), quiet: true } });
   if (c.twice?.length) row(`${count(c.twice.length, 'copy', 'copies')} of the same music`, 'Remove…', twiceAsk(c.twice, act, d.trash), 'Live, remix and deluxe versions are left alone');
   if (c.artists.length) row(`${count(c.artists.length, 'artist')} under several names`, 'Rename…', artistsAsk(c.artists, act));
+  if (c.albums?.length) row(`${count(c.albums.length, 'album name')} to tidy`, 'Rename…', albumsAsk(c.albums, act), 'Notes about the copy, like explicit or FLAC 24-96');
   if (c.loose.length) row(`${count(c.loose.length, 'thing')} out of place`, 'Tidy…', looseAsk(c.loose, act, d.trash), 'Songs away from their album, empty folders, and what a rip left');
   if (c.missing.length) row(`${count(c.missing.length, 'album')} missing songs`, 'Show', missingList(c.missing));
   if (c.twice === null) {
     const ff = d.checks.find((x) => x.id === 'ffmpeg' && !x.ok && x.install);
     out.push({ kind: 'music', title: 'Copies not compared', sub: '', hint: 'ffmpeg hears whether two are the same recording', go: ff && { label: 'Install ffmpeg', run: () => act.install({ kind: 'music', action: 'cleanup' }), quiet: true } });
   }
+  if (!c.albums) out.push({ kind: 'music', title: 'Album names', sub: '', hint: 'Finds notes about the copy, like explicit or FLAC 24-96. Changes nothing.', go: { label: 'Check', run: check, quiet: true } });
   if (!out.length) return [{ kind: 'music', title: 'Nothing to clean up', sub: `Checked ${ago(run!.at)}`, go: { label: 'Check again', run: check, quiet: true } }];
-  out[0].also = { label: 'Check again', run: check };
+  if (c.albums) out[0].also = { label: 'Check again', run: check };
   return out;
 }
