@@ -14,7 +14,7 @@ import { causeSetting, stateOf } from './jobWords';
 import type { TidyActions, TidyConfirm, TidyJob, TidyProps, TidyTab } from './types';
 import { busy, count, jobTitle, lib, mediaTypeOf, names, ORGANIZED, shown, size, standing, tabNow, things } from './words';
 import { Demoted, Elsewhere, Go, looks } from './shared';
-import { carryOn, InboxBar, installFix, JobBar, JobPanel, RunningCard, staleFlags } from './JobCards';
+import { carryOn, InboxBar, installFix, JobBar, JobPanel, RunningBar, RunningCard, staleFlags } from './JobCards';
 import { ConfirmSheet } from './ConfirmSheet';
 import { ItemPage } from './ItemPage';
 import { needsFor, todosFor } from './todos';
@@ -91,10 +91,11 @@ export function TidyScreen(p: TidyProps) {
   // Tidy up now, the screen's standing action, is a secondary button beside Folders and when….
   const organizing = staged.length > 0;
   const jobHere = !!job && (tab === 'overview' || tab === mediaTypeOf(job));
+  const otherHere = !!other && (tab === 'overview' || tab === mediaTypeOf(other));
   // Its card scrolled out of sight (its button was further down): the line at the foot says it instead.
   const [cardOff, setCardOff] = useState(false);
   useEffect(() => {
-    const card = jobHere ? document.getElementById('tidyJob') : null;
+    const card = jobHere ? document.getElementById('tidyJob') : otherHere ? document.getElementById('tidyRunning') : null;
     if (!card) { setCardOff(false); return; }
     const see = new IntersectionObserver((es) => {
       // A sliver of it at the top is out of sight too.
@@ -103,7 +104,7 @@ export function TidyScreen(p: TidyProps) {
     }, { root: card.closest('main'), threshold: [0, .1, .25, .5, .75, 1] });
     see.observe(card);
     return () => see.disconnect();
-  }, [jobHere, job?.started]);
+  }, [jobHere, job?.started, otherHere, other?.start]);
   return (
     <>
       <div class="row header">
@@ -124,7 +125,7 @@ export function TidyScreen(p: TidyProps) {
       <div class="tidytabs"><SideDropdown label="Library's sections" here={tab} pick={(k) => { p.pick(k as TidyTab); if (k === 'overview' && needsCount(d)) openFold('tidyNeeds'); }}
         items={[{ key: 'overview', label: 'Overview', icon: sideIcons.overview, count: needsCount(d) },
           ...shown(d).map((k) => ({ key: k as string, label: names[k], icon: looks[k].icon, total: d ? waitingIn(d, k, act, p.review, p.pick) : 0 }))]} /></div>
-      {other && <RunningCard lock={other} now={p.running?.lock ? p.running.now : undefined} stop={() => p.act.stopElsewhere(other)} stopping={p.stoppingElsewhere === other.start} />}
+      {other && otherHere && <RunningCard lock={other} now={p.running?.lock ? p.running.now : undefined} stop={() => p.act.stopElsewhere(other)} stopping={p.stoppingElsewhere === other.start} />}
       {d?.stale && !other && !job && (() => {
         const c = carryOn(d.stale, d, act, p.pick);
         return <Card kind="notice" id="tidyStale"><strong>{jobTitle(d.stale.kind, d.stale.action, staleFlags(d.stale))}: stopped part-way</strong><span class="muted">{!never(d.stale.start) && <>Started {startedText(d.stale.start)}. </>}{'say' in c ? c.say : <>It can pick up where it left off. <button class="small" onClick={c.run}>{c.label}</button></>}</span></Card>;
@@ -145,6 +146,9 @@ export function TidyScreen(p: TidyProps) {
         </Elsewhere.Provider>
       )}
       {job && jobHere && cardOff && <JobBar job={job} stop={act.stop} done={p.closeJob} open={() => document.getElementById('tidyJob')?.scrollIntoView({ block: 'center', behavior: 'smooth' })} />}
+      {/* One started elsewhere (in Terminal, by the homelab) has the same line at the foot, by the same rule. */}
+      {other && (!otherHere || cardOff) && <RunningBar lock={other} now={p.running?.lock ? p.running.now : undefined} stop={() => p.act.stopElsewhere(other)} stopping={p.stoppingElsewhere === other.start}
+        here={otherHere} open={() => (otherHere ? document.getElementById('tidyRunning')?.scrollIntoView({ block: 'center', behavior: 'smooth' }) : p.pick(mediaTypeOf(other) === 'inbox' ? 'overview' : mediaTypeOf(other) as TidyTab))} />}
       {job && !job.ended && !jobHere && <JobBar job={job} stop={act.stop} open={() => p.pick(mediaTypeOf(job) === 'inbox' ? 'overview' : mediaTypeOf(job) as TidyTab)} />}
     </>
   );

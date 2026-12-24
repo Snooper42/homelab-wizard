@@ -167,7 +167,9 @@ export const libraryJobsSmokes = [
         await page.waitForSelector('#tidy .jobbar:has-text("Adding lyrics")', { timeout: 3000 });
         await assertCleanLayout(page); await cardShot(page, 'bar-on-another-tab', '#tidy .jobbar');
         if ((await page.locator('#tidy .jobbar').count()) !== 1) throw new Error('more than one bar');
-        await page.click('#tidy .jobbar .linkbtn:text-is("Open Music →")');
+        const back = (await page.textContent('#tidy .jobbar .linkbtn')).trim();
+        if (back !== 'Open Music →') throw new Error('the way back says ' + back);
+        await page.click('#tidy .jobbar .linkbtn');
         await page.waitForSelector('#tidyJob .jobfar', { timeout: 3000 });
         await page.evaluate(() => { window.__MOCK.tidyStopped = true; });
       } },
@@ -270,13 +272,60 @@ export const libraryJobsSmokes = [
     const why = await page.getAttribute(shrink, 'title');
     if (why !== "Waits for collecting Tdarr's work to finish") throw new Error(`Shrink's hover: ${why}`);
     // The first ask, a few seconds in: where the job has got to.
-    await page.waitForSelector('#tidyRunning .tidystep:text-is("Step 2 of 2 · Swapping in the smaller copies")', { timeout: 8000 });
-    await page.waitForSelector('#tidyRunning [role=progressbar][aria-valuenow="25"]', { timeout: 5000 });
-    await page.waitForSelector('#tidyRunning .tidynow:text-is("Now: Heat (1995)")', { timeout: 5000 });
+    await page.waitForSelector('#tidyRunning [role=progressbar][aria-valuenow="25"]', { timeout: 8000 });
+    await page.waitForSelector('#tidyRunning .tidybarfar:text-is("1 of 4")', { timeout: 5000 });
+    await page.waitForSelector('#tidyRunning .tidybarnow:text-is("Heat (1995)")', { timeout: 5000 });
     // The next: it's done, the card goes, and the buttons are back, with no click.
     await page.waitForSelector('#tidyRunning', { state: 'detached', timeout: 8000 });
     await page.waitForSelector(`${shrink}:enabled`, { timeout: 5000 });
   } },
+  // One line, on a phone too: its step and since when behind the ⓘ, no sentence under it; on its own library's page and
+  // Overview alone.
+  ...[[1280, 800, []], [1024, 720, []], [390, 844, ['companion', 'can-change']]].map(([width, height, phone]) => ({ name: `Tidy Up: a job started elsewhere is one line at ${width}×${height}`, screen: phone.length ? 'status' : 'tidy', phone, mock: (() => {
+    const lock = { pid: 4242, kind: 'music', action: 'explicit', start: tidyAt(0.1), flags: ['--apply'] };
+    const now = { step: { type: 'step', n: 2, total: 3, text: 'Finding explicit albums' }, progress: { type: 'progress', label: 'Finding explicit albums', done: 9, total: 19, note: 'A Long Album Name (Deluxe Edition): 17 of 18 songs' } };
+    return { tidy: { ...tidy, lock }, tidyLocks: Array.from({ length: 30 }, () => ({ lock, now })) };
+  })(), run: async (page) => {
+    await page.setViewportSize({ width, height });
+    if (phone.length) await page.click('nav button[data-screen="tidy"]');
+    const to = async (name) => {
+      if (!phone.length) return tidyTab(page, name);
+      await page.click('#tidy .tidytabs .sidedropbtn');
+      await page.click(`#tidy .tidytabs [data-key="${name.toLowerCase()}"]`, { timeout: 3000 });
+    };
+    await to('Music');
+    await page.waitForSelector('#tidyRunning .tidybarfar:text-is("9 of 19")', { timeout: 8000 });
+    const card = await page.$eval('#tidyRunning', (c) => ({ h: c.getBoundingClientRect().height, said: c.innerText }));
+    if (card.h > 72) throw new Error(`a line ${card.h}px tall`);
+    if (/outside this window|buttons below|Started|Now:/.test(card.said)) throw new Error('it says too much: ' + card.said);
+    await page.locator('#tidyRunning .helptip').click();
+    await page.waitForSelector('#tidyRunning .tidyrunline:has-text("Step 2 of 3: Finding explicit albums")', { timeout: 3000 });
+    await page.waitForSelector('#tidyRunning .tidyrunline:has-text("Started")', { timeout: 3000 });
+    await assertCleanLayout(page);
+    await page.keyboard.press('Escape');
+    if (width > 700) await page.waitForSelector('#tidyRunning .tidybarnow:has-text("Deluxe Edition")', { timeout: 5000 });
+    if (await page.locator('.jobbar').count()) throw new Error('said twice on its own page');
+    // Music's job is Music's and Overview's: another library's page has only the slim bar at its foot, with the way back.
+    for (const other of ['TV', 'Comics', 'Games']) {
+      await to(other);
+      if (await page.locator('#tidyRunning').count()) throw new Error(`a music job's card on ${other}'s page`);
+      await page.waitForFunction(() => document.querySelector('#tidy .jobbar .jobfar')?.textContent === '9 of 19 · 47%', null, { timeout: 3000 });
+    }
+    if ((await page.locator('.jobbar').count()) !== 1) throw new Error('more than one bar');
+    const bar = await page.locator('#tidy .jobbar').boundingBox();
+    if (bar.y + bar.height > height || bar.x < 0 || bar.x + bar.width > width) throw new Error('the bar is off the screen: ' + JSON.stringify(bar));
+    await assertCleanLayout(page);
+    const name = await page.$eval('#tidy .jobbar .jobbarname', (n) => ({ cut: n.scrollWidth > n.clientWidth + 1 }));
+    if (name.cut) throw new Error("the job's name is cut short");
+    await page.click('#tidy .jobbar .linkbtn:has-text("Open Music")');
+    await page.waitForSelector('#tidyRunning', { timeout: 3000 });
+    // Scrolled out of sight on its own page, the bar takes over; Show goes back to it.
+    await page.evaluate(() => { const m = document.querySelector('main'); const pad = document.createElement('div'); pad.style.height = '2000px'; document.querySelector('#tidy').append(pad); m.scrollTop = 900; });
+    await page.click('#tidy .jobbar .linkbtn:text-is("Show")', { timeout: 3000 });
+    await page.waitForSelector('#tidy .jobbar', { state: 'detached', timeout: 4000 });
+    await to('TV');
+    await page.waitForSelector('#tidy .jobbar', { timeout: 3000 });
+  } })),
   // A swap that stopped part-way asked for an OK when it started: Carry on asks again, then runs with it (never without, which fails).
   { name: 'Tidy Up: a swap that stopped part-way asks again, then carries on with its OK', screen: 'tidy', mock: { tidy: { ...tidy, stale: { pid: 4242, kind: 'music', action: 'finalize', start: tidyAt(3) } } }, run: async (page) => {
     await page.waitForSelector('#tidyStale strong:text-is("Swapping in your cleaned library: stopped part-way")', { timeout: 5000 });

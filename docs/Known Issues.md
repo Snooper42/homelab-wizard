@@ -243,6 +243,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0293 | A streamed film says its picture and sound; Send to Kindle on a book's page | Low | MERGED |
 | ISSUE-0294 | The web page on a folding phone (iPhone Duo): closed, turned, open | Low | MERGED |
 | ISSUE-0295 | Genres of streamed films and shows, not yet counted on the real library | Low | MERGED |
+| ISSUE-0296 | A job from the Mac as one line, not yet seen on the owner's iPad | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -1333,6 +1334,14 @@ The web page had nothing made for a folding phone (iPhone Duo). Turned on its si
 **On the iPad:** Library › Movies, *Count again*. It says how many genres there are, and the menu over the list has them. The same in TV.
 
 **Receipt:** `ISSUE-0295: Movies has genres: yes/no; TV has genres: yes/no`
+
+## ISSUE-0296: A job from the Mac as one line, not yet seen on the owner's iPad
+
+**What changed:** a Library job started on the Mac (in Terminal, or by the homelab) shows as one slim line on its own library's page and Overview. On the other libraries' pages it's the small bar at the foot, the same one a job started from the page has.
+
+**On the iPad or iPhone,** with a job running on the Mac: open Library › Music, then Library › TV.
+
+**Receipt:** `ISSUE-0296: one line on its own page: yes/no; the small bar on the others: yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 
