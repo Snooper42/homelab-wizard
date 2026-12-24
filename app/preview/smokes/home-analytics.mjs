@@ -280,7 +280,8 @@ export const homeAnalyticsSmokes = [
     const home = await bar();
     if (home.shown || home.back || home.fwd) throw new Error('at Home: ' + JSON.stringify(home));
     await page.click('nav button[data-screen="settings"]');
-    await page.waitForSelector('#settings.active #generalCard .genboard', { timeout: 5000 });
+    // An iPhone's Settings opens on the list of its pages.
+    await page.waitForSelector(w <= 700 ? '#settings.active #settingsPick .frontlist' : '#settings.active #generalCard .genboard', { timeout: 5000 });
     const set = await bar();
     if (set.shown || set.back || set.fwd) throw new Error('on Settings: ' + JSON.stringify(set));
     await page.click('nav button[data-screen="status"]');

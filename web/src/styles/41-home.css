@@ -199,3 +199,11 @@ html .updrows .updrest .fixrows { max-height:none; }
   html.companion #tiles .antline:empty { display:none; }
   #setupOnStatus #setupOnStatusCard { padding:14px 16px; }
 }
+/* Zoomed far in (or a very narrow window): the figure under its name, and the line from the card's edge. */
+@media (max-width: 300px) {
+  html.companion #tiles .ovcard { grid-template-columns:minmax(0, 1fr); }
+  html.companion #tiles .antfig { grid-area:auto; text-align:left; white-space:normal; margin-top:6px; }
+  html.companion #tiles .antline { grid-area:auto; margin-left:0; }
+  html.companion #tiles .antwho { flex-wrap:wrap; }
+  #setupOnStatusCard .setupnext { padding-left:0; }
+}
