@@ -24,7 +24,7 @@ html.os-mac .starter.on:hover { box-shadow:0 0 0 2px var(--accent); }
 #welcomeReason { padding:12px 18px; margin:16px 0; }
 #welcomeReason p { margin:0; color:var(--bad); overflow-wrap:anywhere; white-space:pre-line; }
 /* The first run stands in the middle of its window, whatever its size: the app's icon, a title, then what to pick. */
-#welcome.active { display:grid; align-content:safe center; justify-items:center; min-height:calc(100vh / var(--zoom, 1) - 110px); }
+#welcome.active { display:grid; align-content:safe center; justify-items:center; min-height:calc(100vh / var(--zoom, 1) - 110px); min-height:calc(100dvh / var(--zoom, 1) - 110px); }
 #welcome > .welcome { width:100%; }
 .welcome .header { display:block; text-align:center; margin-bottom:22px; }
 .welcomemark { display:block; margin:0 auto 14px; }

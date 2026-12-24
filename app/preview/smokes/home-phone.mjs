@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { phoneMethods } from '../fixtures/base.mjs';
-import { layoutScreens } from '../fixtures/layout.mjs';
+import { layoutScreens, safariBars } from '../fixtures/layout.mjs';
 import { usageSeries, withOwnStack } from '../fixtures/home.mjs';
 import { findApp, homeCards, homeCount, homeRows, openAppPage, phoneSettings, stackPage, toStatusPart } from '../fixtures/steps.mjs';
 import { wiredLinks } from './home-add.mjs';
@@ -22,6 +22,7 @@ const popupsOut = (page) => page.evaluate(() => [...document.querySelectorAll('.
   .map(({ e, r }) => `${e.id || e.className} ${[r.left, r.top, r.right, r.bottom].map(Math.round)} in ${innerWidth}×${innerHeight}`));
 /** The web page's pop-ups at an iPad's sizes and a phone's, each with bigger text too (⌘+). */
 const popupsFit = async (page, id) => {
+  await safariBars(page);
   for (const [width, height] of [[1210, 690], [744, 1050], [390, 750]]) {
     for (const zoom of [1, 1.2, 1.5]) {
       await page.setViewportSize({ width, height });

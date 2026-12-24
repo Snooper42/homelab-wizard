@@ -3,7 +3,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { finances, ledger, ledgerMonths, reviewLedger, financesPending } from '../fixtures/finances.mjs';
-import { assertCleanLayout } from '../fixtures/layout.mjs';
+import { assertCleanLayout, safariBars } from '../fixtures/layout.mjs';
 import { finAdd, finCardPage, finMore, finTab } from '../fixtures/steps-finances.mjs';
 import { tidyTab } from '../fixtures/steps-library.mjs';
 
@@ -86,6 +86,29 @@ export const financesTransactionsSmokes = [
   // Quick add: N from anywhere in
   // Finances, who and how much, what it guessed on one line (the payee's last category and account, today), Enter saves.
   // The same place again: a new one from an old, today, the old one left as it was, and nothing of its day's copied.
+  // On an iPad with Safari's bars showing, the window ended below the screen with nothing left to scroll: Save, Cancel and
+  // Delete cut in two (the owner, Dec 24). They stand whole in it from the start, and nothing is under them at the end.
+  { name: "Finances: a transaction's window ends above the screen's edge, under Safari's bars too", screen: 'finances', phone: ['companion', 'finances', 'can-change'], mock: { ledger: { rev: 'r1', transactions: [
+    { id: 't1', date: '2026-10-12', account: 'chk', amount: -84.12, payee: 'Kroger', category: 'Groceries' }] } }, run: async (page) => {
+    await safariBars(page);
+    await page.setViewportSize({ width: 1000, height: 581 });
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.click('#finRoot .rowopen:has-text("Kroger")', { timeout: 5000 });
+    await page.waitForSelector('.txform button:text-is("Delete")', { timeout: 5000 });
+    for (const [w, h] of [[1000, 581], [1210, 690], [820, 1050], [390, 750]]) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.waitForFunction(() => document.querySelector('#finSheet').getAnimations().length === 0);
+      const at = await page.evaluate(() => {
+        const sheet = document.querySelector('#finSheet'), foot = () => [...sheet.querySelectorAll('.finactions button')].filter((b) => b.checkVisibility()).map((b) => Math.round(b.getBoundingClientRect().bottom));
+        const first = foot(); sheet.scrollTop = 1e6;
+        const change = [...sheet.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Change logo').getBoundingClientRect().bottom;
+        const end = foot(), bar = sheet.querySelector('.finactions').getBoundingClientRect().top; sheet.scrollTop = 0;
+        return { sheet: Math.round(sheet.getBoundingClientRect().bottom), first, end, clear: change <= bar + 1 };
+      });
+      if (at.sheet > h || at.first.length < 3 || [...at.first, ...at.end].some((b) => b > h) || !at.clear) throw new Error(`${w}×${h}: ${JSON.stringify(at)}`);
+      if (w === 1000 && process.env.SMOKE_SHOTS) await page.screenshot({ path: join(process.env.SMOKE_SHOTS, `tx-ipad-${page.context()._options?.colorScheme || 'x'}.png`) });
+    }
+  } },
   { name: 'Finances: Add again makes a new one like it, today', screen: 'finances', mock: { ledger: { rev: 'r1', transactions: [
     { id: 't1', date: '2026-10-12', account: 'chk', amount: -84.12, payee: 'Kroger', category: 'Groceries', note: 'party food', tags: ['party'] }] } }, run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });

@@ -234,6 +234,8 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0287 | Library and Accounts moved as their parts came in | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0288 | A list's headings were hard to tap on a phone | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0289 | A phone turned on its side closed a list opened in Library | Low | MERGED |
+| ISSUE-0290 | Still to come stood in a narrow strip on the Dashboard | Low | MERGED |
+| ISSUE-0291 | On an iPad, a pop-up ran below the screen, its Save cut in two | Medium | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -1265,6 +1267,24 @@ Measured in Chromium with slow, made-up answers, not in Safari on an iPad.
 **To check, on the iPhone:** Library › *Needs you* › **Show** on a line of several downloads, then turn the phone on its side and back. The list is still open.
 
 **Receipt:** `ISSUE-0289: the list stays open when I turn the phone: yes/no`
+
+## ISSUE-0290: Still to come stood in a narrow strip on the Dashboard
+
+On the Dashboard, by month, *Still to come* stood in a narrow strip down the middle of its card, its three amounts one under the other. The amount fields added to Budgets had been given the same style name as the card, so the card was laid out as one of them. *Waiting for home*, the card for transactions not saved yet, had taken the look of the bank sign-in's spinner line the same way. Each has a name of its own now, and a check fails if a card's name is used again.
+
+**To check on the iPad:** open Finances › Dashboard, choose **Month**, and scroll to *Still to come*. Its three amounts stand side by side, and its list goes from one edge of the card to the other.
+
+**Paste back:** `ISSUE-0290: Still to come fills its card: yes/no`
+
+## ISSUE-0291: On an iPad, a pop-up ran below the screen, its Save cut in two
+
+On the iPad, a transaction opened in Safari ran past the bottom of the screen: **Delete**, **Cancel** and **Save** were cut in two, and there was nothing left to scroll. Its height was worked out from the page's height with Safari's own bars gone, about a tenth more than what shows. Every pop-up, menu and list sized that way now follows what shows, and a check fails for one that doesn't.
+
+The tests make Chromium count heights as Safari does; only an iPad shows Safari itself.
+
+**To check on the iPad:** in Finances › Transactions, open a transaction. **Delete**, **Cancel** and **Save** are whole at the bottom of the window, and the window ends above the screen's edge.
+
+**Paste back:** `ISSUE-0291: Save, Cancel and Delete are whole: yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

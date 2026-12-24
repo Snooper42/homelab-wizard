@@ -138,7 +138,7 @@
 .tidyitemhead:is(.music, .audiobooks, .podcasts) > :is(img, .tidyitemnone) { aspect-ratio:1; }
 .tidyitemnone { display:grid; place-items:center; }
 .tidyitemnone.waiting { opacity:.5; }
-.tidyitemfiles { list-style:none; margin:0; padding:4px 12px; border:1px solid var(--line); border-radius:10px; max-height:calc(38vh / var(--zoom, 1)); overflow:auto; }
+.tidyitemfiles { list-style:none; margin:0; padding:4px 12px; border:1px solid var(--line); border-radius:10px; max-height:calc(38vh / var(--zoom, 1)); max-height:calc(38dvh / var(--zoom, 1)); overflow:auto; }
 .tidyitemfiles li { display:flex; justify-content:space-between; gap:12px; padding:7px 0; font-size:13px; }
 .tidyitemfiles li + li { border-top:1px solid var(--line); }
 .tidyitemfiles li > span:first-child { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -150,8 +150,8 @@
 .tidyitemgaps li + li { border-top:1px solid var(--line); }
 .tidyitemgaps .warn { text-align:right; }
 /* Room for the buttons under both lists. */
-.tidyitemgaps { max-height:calc(16vh / var(--zoom, 1)); overflow:auto; }
-.tidyitemgaps ~ .tidyitemfiles { max-height:calc(24vh / var(--zoom, 1)); }
+.tidyitemgaps { max-height:calc(16vh / var(--zoom, 1)); max-height:calc(16dvh / var(--zoom, 1)); overflow:auto; }
+.tidyitemgaps ~ .tidyitemfiles { max-height:calc(24vh / var(--zoom, 1)); max-height:calc(24dvh / var(--zoom, 1)); }
 #tidyItem .actions { margin:16px 0 0; }
 .tidyitemall { margin:10px 0 0; }
 /* A show's seasons: one open at a time, its episodes under it. */
@@ -202,7 +202,7 @@
 #tidyGamesFiling .boxrow { min-height:44px; }
 
 /* What filing the games would do, by console: it scrolls, the question and its buttons stay. */
-.tidyplangroups { max-height:calc(46vh / var(--zoom, 1)); overflow:auto; margin:12px 0 14px; padding:2px 14px 8px; border:1px solid var(--line); border-radius:10px; }
+.tidyplangroups { max-height:calc(46vh / var(--zoom, 1)); max-height:calc(46dvh / var(--zoom, 1)); overflow:auto; margin:12px 0 14px; padding:2px 14px 8px; border:1px solid var(--line); border-radius:10px; }
 .tidyplangroups h3 { display:flex; justify-content:space-between; margin:0; padding:10px 0 4px; font-size:13px; font-weight:600; }
 .tidyplangroups ul { list-style:none; margin:0; padding:0; }
 .tidyplangroups li { display:flex; justify-content:space-between; gap:12px; padding:4px 0; font-size:13px; }
