@@ -436,6 +436,31 @@ declare namespace app {
   }
 }
 
+declare namespace ask {
+  interface Question {
+    what: string;
+    categories: string[];
+    payee: string;
+    from: string;
+    to: string;
+    compare: boolean;
+  }
+  interface Set {
+    paste?: string;
+    ollama?: boolean;
+    forget?: boolean;
+    limit?: number | null;
+  }
+  interface State {
+    with: string;
+    name: string;
+    ollama: boolean;
+    asked: number;
+    dollars: number;
+    limit: number;
+  }
+}
+
 declare namespace backup {
   interface Copy {
     id: string;
@@ -2143,6 +2168,8 @@ interface Backend {
     AppIcon(arg1: string): Promise<string>;
     AppUpdatePlan(arg1: string): Promise<api.UpdatePlan>;
     Appearance(): Promise<tray.Appearance>;
+    Ask(arg1: string, arg2: string[]): Promise<ask.Question>;
+    AskState(): Promise<ask.State>;
     Background(): Promise<app.BackgroundJob[]>;
     BackupGaps(): Promise<duplicati.Gap[]>;
     Backups(): Promise<backup.Overview>;
@@ -2261,6 +2288,7 @@ interface Backend {
     SendToPhone(arg1: string, arg2: string, arg3: string): Promise<void>;
     SetAppSetting(arg1: string, arg2: string, arg3: boolean): Promise<void>;
     SetAppearance(arg1: tray.Appearance): Promise<tray.Appearance>;
+    SetAsk(arg1: ask.Set): Promise<ask.State>;
     SetAttention(arg1: number): Promise<void>;
     SetBestVersions(arg1: boolean): Promise<wiring.BestData>;
     SetFreeSoftware(arg1: string, arg2: boolean): Promise<void>;

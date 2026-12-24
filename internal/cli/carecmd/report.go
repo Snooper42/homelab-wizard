@@ -20,6 +20,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/crash"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/health"
+	"github.com/Snooper42/homelab-wizard/internal/logwatch"
 	"github.com/Snooper42/homelab-wizard/internal/procattr"
 	"github.com/Snooper42/homelab-wizard/internal/settings"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
@@ -190,7 +191,7 @@ func (h *Cmd) Report(ctx context.Context, args []string) error {
 				name := m.Container.Name
 				section(fmt.Sprintf("container log: %s (%s %s, last 40 lines)", name, s.State, s.Health))
 				out, _ := procattr.Hide(exec.CommandContext(ctx, client.Bin, "logs", "--tail", "40", name)).CombinedOutput()
-				b.Write(out)
+				b.WriteString(h.withoutSecrets(logwatch.Tidy(string(out))))
 			}
 		}
 	}

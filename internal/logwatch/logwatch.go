@@ -65,6 +65,9 @@ func Read(log string) []Problem {
 			at, _ = time.Parse(time.RFC3339Nano, m[1])
 			line = line[len(m[0]):]
 		}
+		if isHarmless(line) {
+			continue
+		}
 		k := find(line)
 		isBad := bad.MatchString(line)
 		if k == nil && !isBad {

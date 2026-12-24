@@ -10,6 +10,13 @@ import { tidyTab } from '../fixtures/steps-library.mjs';
 import { assertCleanLayout, popupsWhole } from '../fixtures/layout.mjs';
 import { mirrorSmokes } from '../fixtures/mirror.mjs';
 
+/** Pictures of a smoke's states, when they're asked for (SMOKE_SHOTS). */
+const shooter = (page) => async (name) => {
+  if (!process.env.SMOKE_SHOTS) return;
+  mkdirSync(process.env.SMOKE_SHOTS, { recursive: true });
+  await page.screenshot({ path: join(process.env.SMOKE_SHOTS, `${name}-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png`) });
+};
+
 export const shellSmokes = [
   // The owner (Dec 23, an iPad): the browser's own list of names opened over a form. No text field asks for one unless it says
   // which it wants (a sign-in, a code), and none has a list of its own of the browser's drawing.
@@ -86,6 +93,134 @@ export const shellSmokes = [
     if (key.height < 44) throw new Error('a key ' + key.height + ' high');
     if (process.env.SMOKE_SHOTS) { mkdirSync(process.env.SMOKE_SHOTS, { recursive: true }); await page.screenshot({ path: join(process.env.SMOKE_SHOTS, `calc-phone-${await page.evaluate(() => document.documentElement.dataset.theme || 'light')}.png`) }); }
   } },
+  // The owner (Dec 23): a small AI helper beside the calculator, its key added "with no friction": one paste.
+  { name: 'Ask: one paste adds a key, a question comes back added up here, and only its words are sent', screen: 'status',
+    mock: { finances, ledger, askSays: { what: 'spent', from: '2000-01-01', to: '2099-12-31' } }, run: async (page) => {
+      const shot = shooter(page);
+      if (await page.locator('.askbox').count()) throw new Error('open before it was asked for');
+      const [a, c] = await page.evaluate(() => ['.askopen', '.calcopen'].map((s) => document.querySelector('nav ' + s).getBoundingClientRect().toJSON()));
+      if (a.right > c.left || Math.abs(a.y - c.y) > 1) throw new Error(`its button isn't beside the calculator's: ${JSON.stringify([a, c])}`);
+      await page.click('nav .askopen');
+      await page.waitForSelector('.askbox button:text-is("Paste key")', { timeout: 5000 });
+      const at = await page.locator('.askbox').boundingBox(), view = page.viewportSize();
+      if (Math.abs(view.width - at.x - at.width - 18) > 1 || Math.abs(view.height - at.y - at.height - 18) > 1) throw new Error('not in the corner: ' + JSON.stringify(at));
+      // No Ollama here: it isn't offered.
+      if (await page.locator('.askbox:has-text("Ollama")').count()) throw new Error('offers an Ollama that isn’t there');
+      await shot('ask-start');
+      await page.click('.askbox button:has-text("Get a key")');
+      if ((await page.locator('.askbox [role=menuitem]').allInnerTexts()).join() !== 'Claude,OpenAI,Google') throw new Error('where to get a key');
+      const menu = await page.locator('.askbox [role=menu]').boundingBox();
+      if (menu.x < at.x - 1 || menu.x + menu.width > at.x + at.width + 1) throw new Error('the menu leaves the box: ' + JSON.stringify(menu));
+      await shot('ask-get');
+      await page.keyboard.press('Escape');
+      if (!(await page.locator('.askbox').count())) throw new Error('Escape on the menu closed the box');
+      // A key that doesn't work is said, and nothing else changes.
+      await page.evaluate(() => { window.__MOCK.clipboard = 'sk-ant-bad'; });
+      await page.click('.askbox button:text-is("Paste key")');
+      await page.waitForSelector('.askbox .bad:text-is("That key doesn’t work")', { timeout: 5000 });
+      await shot('ask-bad');
+      await page.evaluate(() => { window.__MOCK.clipboard = ' sk-ant-example '; });
+      await page.click('.askbox button:text-is("Paste key")');
+      await page.waitForSelector('.askbox input[aria-label="Ask about your money"]', { timeout: 5000 });
+      await page.waitForSelector('.askbox .askwho:has-text("Claude")', { timeout: 5000 });
+      if (await page.locator('.askbox button:text-is("Paste key")').count()) throw new Error('still asks for a key');
+      if ((await page.locator('.askbox').innerHTML()).includes('sk-ant')) throw new Error('the key is on the page');
+      await page.waitForSelector('.askbox .asktries button', { timeout: 5000 });
+      await page.waitForFunction(() => document.activeElement?.matches('.askbox .askfield'), null, { timeout: 5000 });
+      await page.mouse.move(600, 200);
+      await shot('ask-empty');
+      await page.fill('.askbox .askfield', 'How much have I spent?');
+      await page.keyboard.press('Enter');
+      await page.waitForSelector('.askbox .askfig', { timeout: 5000 });
+      if (!/^\$[\d,]+\.\d\d$/.test(await page.innerText('.askbox .askfig'))) throw new Error('the figure: ' + await page.innerText('.askbox .askfig'));
+      await shot('ask-answer');
+      const sent = await page.evaluate(() => window.asked);
+      if (sent.length !== 1 || sent[0].length !== 2 || sent[0][0] !== 'How much have I spent?' || !sent[0][1].length || sent[0][1].some((x) => typeof x !== 'string' || /\d{2}/.test(x))) throw new Error('sent ' + JSON.stringify(sent));
+      // A list, then one it can't answer.
+      await page.evaluate(() => { window.__MOCK.askSays = { what: 'largest', from: '2000-01-01', to: '2099-12-31' }; });
+      await page.fill('.askbox .askfield', 'Biggest?'); await page.keyboard.press('Enter');
+      await page.waitForSelector('.askbox .asklist li', { timeout: 5000 });
+      if (await page.locator('.askbox .askfig').count()) throw new Error('the last figure stays over a list');
+      await shot('ask-list');
+      // Against the time before it: this month, with last month's same days.
+      const month = await page.evaluate(() => { const d = new Date(), iso = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; return { from: iso(new Date(d.getFullYear(), d.getMonth(), 1)), to: iso(d) }; });
+      await page.evaluate((m) => { window.__MOCK.askSays = { what: 'spent', categories: ['Eating out'], compare: true, ...m }; }, month);
+      await page.fill('.askbox .askfield', 'More on eating out than last month?'); await page.keyboard.press('Enter');
+      await page.waitForSelector('.askbox:has-text("Eating out · ")', { timeout: 5000 });
+      await shot('ask-compare');
+      await page.evaluate(() => { window.__MOCK.askSays = { what: 'other' }; });
+      await page.fill('.askbox .askfield', 'Should I buy a boat?'); await page.keyboard.press('Enter');
+      await page.waitForSelector('.askbox:has-text("Only what you spent or earned")', { timeout: 5000 });
+      if (await page.locator('.askbox .asklist').count()) throw new Error('the last list stays');
+      await page.evaluate(() => { window.__MOCK.askFails = 'this month’s limit is reached'; });
+      await page.fill('.askbox .askfield', 'And now?'); await page.keyboard.press('Enter');
+      await page.waitForSelector('.askbox .bad:text-is("This month’s limit is reached")', { timeout: 5000 });
+      // Who answers: the month, its limit, and the key's way out.
+      await page.click('.askbox .askwho');
+      await page.waitForSelector('.askbox .menufoot:has-text("asked this month, about $0.01")', { timeout: 5000 });
+      await shot('ask-who');
+      await page.click('.askbox [role=menuitem]:has-text("Stop at $1 a month")');
+      await page.click('.askbox .askwho');
+      await page.click('.askbox [role=menuitem]:has-text("✓ Stop at $1 a month")', { timeout: 5000 });
+      await page.click('.askbox .askwho');
+      await page.click('.askbox [role=menuitem]:text-is("Remove the key")');
+      await page.waitForSelector('.askbox button:text-is("Paste key")', { timeout: 5000 });
+      await page.locator('.askbox').press('Escape');
+      if (await page.locator('.askbox').count()) throw new Error('Escape left it open');
+      await page.keyboard.press('Meta+k'); await page.keyboard.type('ask about');
+      await page.locator('[role=option]:has-text("Ask about your money")').first().click({ timeout: 5000 });
+      await page.waitForSelector('.askbox', { timeout: 5000 });
+    } },
+  { name: 'Ask: this machine’s Ollama needs no key and shows no cost, and a clipboard that can’t be read gets a field', screen: 'status',
+    mock: { finances, ledger, ask: { ollama: true } }, run: async (page) => {
+      const shot = shooter(page);
+      await page.click('nav .askopen');
+      await page.click('.askbox button:text-is("Paste key")', { timeout: 5000 });
+      await page.waitForSelector('.askbox input[type=password]', { timeout: 5000 });
+      await shot('ask-field');
+      await page.click('.askbox button:has-text("Or use Ollama here")');
+      await page.click('.askbox .askwho:has-text("Ollama")', { timeout: 5000 });
+      const menu = await page.innerText('.askbox [role=menu]');
+      if (/\$/.test(menu) || !menu.includes('Use a key instead')) throw new Error('Ollama’s menu: ' + menu);
+    } },
+  { name: 'Ask about private Finances: locked with them, the answer gone too', screen: 'finances', phone: ['companion', 'finances'],
+    mock: { finances, ledger, person: 'anna', passkey: true, ask: { with: 'claude', name: 'Claude' }, askSays: { what: 'spent', from: '2000-01-01', to: '2099-12-31' } }, run: async (page) => {
+      const shot = shooter(page);
+      await makePrivate(page);
+      await page.click('#finances .calcopen', { timeout: 5000 });
+      await page.click('.calc .calcask');
+      await page.locator('.askbox .asktries button').first().click({ timeout: 5000 });
+      await page.waitForSelector('.askbox .askfig', { timeout: 5000 });
+      // Who answers, and nothing of what it costs: that's whoever pays for the key.
+      if (await page.locator('.askbox button.askwho').count()) throw new Error('a member may change who answers');
+      await page.click('nav button[data-screen="status"]');
+      await page.waitForSelector('.askbox:has-text("Finances are locked") button:text-is("Unlock")', { timeout: 5000 });
+      if (/\$\d/.test(await page.innerText('.askbox'))) throw new Error('the answer outlived the lock');
+      await shot('ask-locked');
+      await page.click('.askbox button:text-is("Unlock")');
+      await page.waitForSelector('#finances.active', { timeout: 5000 });
+    } },
+  { name: 'Ask on the phone: opens from the calculator in Finances, above the tabs, with room for a thumb; not on a device without Finances', screen: 'finances', phone: ['companion', 'finances', 'can-change'],
+    mock: { finances, ledger, ask: { with: 'claude', name: 'Claude' }, askSays: { what: 'categories', from: '2000-01-01', to: '2099-12-31' } }, run: async (page) => {
+      const shot = shooter(page);
+      if (await page.locator('nav :is(.askopen, .calcopen)').filter({ visible: true }).count()) throw new Error('the sidebar’s buttons are in the tab bar');
+      await page.click('#finances .calcopen', { timeout: 5000 });
+      await page.click('.calc .calcask');
+      await page.waitForSelector('.askbox .asktries button', { timeout: 5000 });
+      if (await page.locator('.calc, #finances .askopen').count()) throw new Error('the calculator stays open under it, or its icon is in the heading too');
+      const box = await page.locator('.askbox').boundingBox(), tabs = await page.locator('nav[aria-label="Screens"]').boundingBox(), field = await page.locator('.askbox .askfield').boundingBox();
+      if (box.x < 0 || box.x + box.width > page.viewportSize().width || box.y + box.height > tabs.y) throw new Error(`the box ${JSON.stringify(box)}, the tabs ${JSON.stringify(tabs)}`);
+      if (field.height < 44) throw new Error('the field is ' + field.height + ' high');
+      await page.locator('.askbox .asktries button').first().click();
+      await page.waitForSelector('.askbox .asklist li', { timeout: 5000 });
+      await shot('ask-phone');
+      await page.keyboard.press('Escape');
+      await page.click('#finances .calcopen');
+      await page.waitForSelector('.calc .calcask');
+      await shot('ask-phone-calc');
+      await page.evaluate(() => document.documentElement.classList.remove('finances'));
+      if (await page.locator('.askopen').filter({ visible: true }).count()) throw new Error('its button shows where Finances doesn’t');
+    } },
   // The owner (Dec 19): the background job's card flipped between a big white card and a small grey one while Update all
   // ran, hidden. One look and size now, hovered or not, ticking or done; a hover only tints it; no "Show it" tooltip.
   { name: "The background job's card keeps one size and look while it runs, hovered or not, and once done", screen: 'status',

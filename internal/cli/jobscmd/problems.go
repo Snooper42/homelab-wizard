@@ -29,10 +29,11 @@ const (
 	lookMany  = 4                // logs read at a time
 )
 
-// ContainerLog is the last lines of a container's log over the last day, each with Docker's time before it.
+// ContainerLog is the last lines of a container's log over the last day, each with Docker's time before it and no
+// colors, which would hide a password's name from what takes passwords out.
 func ContainerLog(ctx context.Context, client *docker.Client, container string, lines int) (string, error) {
 	out, err := procattr.Hide(exec.CommandContext(ctx, client.Bin, "logs", "--timestamps", "--since", "24h", "--tail", fmt.Sprint(lines), container)).CombinedOutput()
-	return string(out), err
+	return logwatch.Plain(string(out)), err
 }
 
 // look reads every running app's log and tests the saved keys, when it is time to, and keeps what it found.

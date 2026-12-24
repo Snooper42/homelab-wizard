@@ -98,3 +98,19 @@ func TestReadKeepsFew(t *testing.T) {
 		t.Errorf("%d kept, the first %d long", len(got), len([]rune(got[0].Text)))
 	}
 }
+
+// Decypharr's look at Lidarr's queue fails every 10 seconds and means nothing (the owner's Mac, Dec 24, 2026): it is no
+// problem. The same words about Sonarr are one, and so is another answer of Lidarr's.
+func TestHarmlessErrorsAreNoProblem(t *testing.T) {
+	line := func(arr, said string) string {
+		return "2026-12-24T04:21:06.1Z \x1b[90m2026-12-23 23:21:06\x1b[0m \x1b[31m| ERROR |\x1b[0m [arr] Failed to clean up arr queue \x1b[36merror=\x1b[0m\x1b[31m\x1b[1m\"" + said + "\"\x1b[0m\x1b[0m \x1b[36marr=\x1b[0m" + arr + "\n"
+	}
+	if got := Read(strings.Repeat(line("music", "arr returned 404 Not Found"), 50)); len(got) != 0 {
+		t.Errorf("a harmless error is a problem: %+v", got)
+	}
+	for _, real := range []string{line("sonarr", "arr returned 404 Not Found"), line("music", "arr returned 401 Unauthorized")} {
+		if got := Read(line("music", "arr returned 404 Not Found") + real); len(got) != 1 || got[0].Count != 1 {
+			t.Errorf("%q gave %+v", real, got)
+		}
+	}
+}

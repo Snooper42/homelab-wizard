@@ -11,7 +11,7 @@ const root = join(here, '..', '..');
 // serve_phone_finances.go, serve_phone_changes.go, serve_phone_push.go), as homelab serve answers them; anything else is refused ("not on
 // the phone"). A phone shot's mock (phoneMock) refuses the rest the same way.
 const phoneMethods = (() => {
-  const names = ['reads', 'finances', 'changes', 'push', 'mine'].flatMap((g) => [...readFileSync(join(root, 'internal', 'cli', 'servecmd', `serve_phone_${g}.go`), 'utf8').matchAll(/^\t\t"([A-Z][A-Za-z]+)":/gm)].map((m) => m[1]));
+  const names = ['reads', 'finances', 'changes', 'push', 'mine', 'ask'].flatMap((g) => [...readFileSync(join(root, 'internal', 'cli', 'servecmd', `serve_phone_${g}.go`), 'utf8').matchAll(/^\t\t"([A-Z][A-Za-z]+)":/gm)].map((m) => m[1]));
   if (!names.includes('StatusBoard') || !names.includes('Host')) throw new Error('could not read the phone\'s methods from serve_phone_*.go: ' + names);
   // The web page's, beside them (serve_web.go, the owner's parity, Nov 26), Library's among them (serve_library.go).
   const web = ['serve_web.go', 'serve_web_install.go', 'serve_web_settings.go', 'serve_web_finances.go', 'serve_mirror.go', 'serve_library.go'].map((f) => readFileSync(join(root, 'internal', 'cli', 'servecmd', f), 'utf8')).join('\n');

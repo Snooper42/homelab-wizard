@@ -7,6 +7,7 @@ import { sendTo, targetsFor } from '../phone/send';
 import { $, asApp, hasScreen, isMac, mayChange, mod, onPhone } from '../core';
 import { openShortcuts } from './Shortcuts';
 import { toggleCalculator } from '../parts/Calculator';
+import { toggleAsk } from '../ask/Ask';
 import { openAt } from '../status/openAt';
 
 export interface Command {
@@ -77,6 +78,7 @@ export function commands(): Command[] {
   // The commands used now and then.
   add({ id: 'reload', label: 'Check again', hint: mod + 'R', also: 'reload refresh', run: () => reloadScreen() });
   add({ id: 'calculator', label: 'Calculator', hint: '=', also: 'calc sum add up maths', run: () => { setTimeout(toggleCalculator); } });
+  if (!phone || document.documentElement.classList.contains('finances')) add({ id: 'ask', label: 'Ask about your money', also: 'ai question how much spent spending', run: () => { setTimeout(toggleAsk); } });
   if (change) {
     add({ id: 'checknow', label: 'Check now', also: 'run every check refresh sync watchdog', run: onStatus(() => $('checkNow').click()) });
     add({ id: 'updateall', label: 'Update all apps', also: 'upgrade everything', run: onStatus(() => $('updateAll').click()) });
