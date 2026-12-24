@@ -2,7 +2,7 @@
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { phoneMethods } from '../fixtures/base.mjs';
 import { layoutScreens } from '../fixtures/layout.mjs';
-import { withOwnStack } from '../fixtures/home.mjs';
+import { usageSeries, withOwnStack } from '../fixtures/home.mjs';
 import { findApp, homeCards, homeCount, homeRows, openAppPage, phoneSettings, stackPage, toStatusPart } from '../fixtures/steps.mjs';
 import { wiredLinks } from './home-add.mjs';
 
@@ -436,7 +436,7 @@ export const homePhoneSmokes = [
     const [label, copy, value] = await page.$eval('#app .tiles.facts > .tile', (t) => [t.querySelector('.label'), t.querySelector('.sub button'), t.querySelector('.value')].map((e) => e.getBoundingClientRect().toJSON()));
     if (copy.top > label.bottom || copy.bottom > value.bottom) throw new Error('Copy is on a line of its own');
   } },
-  { name: 'On a phone, Analytics’ apps are a table with their memory and CPU in columns', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+  { name: 'On a phone, Analytics’ apps are a table with their memory and CPU in columns', screen: 'status', phone: ['companion', 'can-change'], mock: { usageSeries }, run: async (page) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.clock.install();
     await page.evaluate(() => sessionStorage.clear());

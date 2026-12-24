@@ -98,19 +98,21 @@ export interface VersionProps {
   i: app.HostInfo;
   upgrade: UpgradeLine | null;
   goBack: () => Promise<void>;
+  /** The web page's: an update waiting, and Update (none on a device that only looks, or when it asks for a password there). */
+  update?: { version: string; busy: boolean; go?: () => void };
 }
 
 /** Settings › This Mac › Updates, its first rows: the version, whether it is up to date, and Roll back (the Settings
  * handoff: one Updates card in place of Version and Updates apart; the build on hover). */
-export function Version({ i, upgrade: u, goBack }: VersionProps) {
-  const state = !u ? null : u.error ? <span class="muted" title={u.error}>Couldn’t check</span>
+export function Version({ i, upgrade: u, goBack, update: w }: VersionProps) {
+  const state = w ? <span class="warn">{w.busy ? 'Updating…' : w.version ? `${w.version} is ready` : 'Update ready'}</span> : !u ? null : u.error ? <span class="muted" title={u.error}>Couldn’t check</span>
     : u.behind ? <span class="warn">{`${u.behind} new change${u.behind === 1 ? '' : 's'}`}</span>
       : u.unfinished ? <span class="warn">Not finished</span> : <span class="ok">Up to date</span>;
   const p = u?.previous;
   return (
     <Rows>
       <Row title={<>Version{u?.appCommit && <Hover label="i" cls="helptip" tip={`Build ${u.appCommit.slice(0, 7)}`} />}</>}
-        end={<span id="versionInfo"><span id="versionNumber">{i.version}</span>{state && <span id="upgradeState"> · {state}</span>}</span>} />
+        end={<><span id="versionInfo"><span id="versionNumber">{i.version}</span>{state && <span id="upgradeState"> · {state}</span>}</span>{w?.go && <button type="button" class="small tint" id="updateWizard" disabled={w.busy} onClick={w.go}>Update</button>}</>} />
       {p && <Row title={<>Roll back<Hover label="i" cls="helptip" tip={`To ${p.version} (${p.commit.slice(0, 7)}): the homelab files as they were before the update of ${dateTimeText(new Date(p.when))}. Settings and data stay.`} /></>}
         end={<RollBack p={p} go={goBack} />} />}
     </Rows>

@@ -2,7 +2,7 @@ import { mountAppearance } from '../settings/Appearance';
 import { jobFinished, jobStarted } from '../job/done';
 import { noAccentNote, systemOf } from '../differs';
 import { applyAppearance, applyMotion } from '../appearance';
-import { type HostActions, type HostProps, mountHost, mountNewHomelab, mountRuntime, mountVersion } from '../setup/Host';
+import { type HostActions, type HostProps, type VersionProps, mountHost, mountNewHomelab, mountRuntime, mountVersion } from '../setup/Host';
 import { mountDisks } from '../settings/Disks';
 import { type ChecklistActions, mountChecklist, progress, waits } from '../setup/Checklist';
 import { mountSetupOnStatus, mountWorthDoing } from '../setup/OnStatus';
@@ -20,7 +20,7 @@ import { inTurn, waitWords } from '../job/queue';
 import { mountJobApps } from '../job/Apps';
 import { navigate, show } from '../app';
 import { lookForUpdates } from './updates';
-import { $, $1, errorText, go, notOnPhone, onPhone, osName, remote, showError, thisMachine } from '../core';
+import { $, $1, errorText, go, mayChange, notOnPhone, onPhone, osName, remote, showError, thisMachine } from '../core';
 import { mirrorHost, mirrored } from '../mirror';
 import { offerHomelab, openHomelab, type OpenActions } from '../mirror/Open';
 import { goToPart, mountSideMenu, sideIcons } from '../parts/SideMenu';
@@ -106,7 +106,8 @@ function drawHost() {
   renderHost();
   if (lastSteps.length) renderSetup(lastSteps); // the checklist waits for the homelab's folder
   drawFoot({ system: i.osVersion || i.os, version: i.version });
-  if (i.rootOK && !remote()) loadUpgrade(false); // the phone has no Settings › This Mac, nor does a mirror ask the host's own updates
+  if (i.rootOK && !remote()) loadUpgrade(false); // a mirror doesn't ask the host's own updates
+  if (onPhone()) void loadWizard();
   renderNewHomelab(i);
   renderRuntime(i);
 }
@@ -138,8 +139,8 @@ let host: HostProps | null = null;
 const renderHost = () => {
   if (!host) return;
   mountHost($('hostInfo'), { ...host, remote: remote() });
-  mountVersion($('versionRows'), { i: host.i, upgrade: host.upgrade, goBack: hostActions.goBack });
-  mountDisks($('storageDisks'), host.i.disks || [], remote() || onPhone() ? undefined : async () => {
+  mountVersion($('versionRows'), { i: host.i, upgrade: host.upgrade, goBack: hostActions.goBack, update: wizard });
+  mountDisks($('storageDisks'), host.i.disks || [], onPhone() && !mayChange() ? undefined : async () => {
     try { return await measureStorage(); } catch (e) { showError(e); throw e; }
   });
   renderGeneral(); // Start at login is General's
@@ -217,6 +218,29 @@ function renderNewHomelab(i: app.HostInfo) {
   });
 }
 
+// The web page's Version row: an update waiting for Homelab Wizard itself, and Update, which the app on the computer
+// puts in place (it closes and opens again there); this page asks until it has gone in.
+let wizard: VersionProps['update'];
+async function loadWizard() {
+  const f = await go().WizardUpdate?.().catch(() => null);
+  if (!f) return;
+  if (wizard?.busy && f.ready) return;
+  const done = wizard?.busy && !f.ready;
+  wizard = f.ready ? { version: f.version || '', busy: false, go: mayChange() && !f.asks ? updateWizard : undefined } : undefined;
+  if (done) return void loadHost(); // the version it is now
+  renderHost();
+}
+async function updateWizard() {
+  if (!wizard || wizard.busy) return;
+  wizard = { ...wizard, busy: true };
+  renderHost();
+  try { await go().UpdateWizard!(); } catch (e) { wizard = { ...wizard, busy: false }; renderHost(); showError(e); return; }
+  for (let i = 0; i < 60 && wizard?.busy; i++) {
+    await new Promise((r) => { setTimeout(r, 5000); });
+    await loadWizard();
+  }
+  if (wizard?.busy) { wizard = { ...wizard, busy: false }; renderHost(); showError('The update hasn’t finished: look at Homelab Wizard on the computer.'); }
+}
 async function loadUpgrade(force: boolean) {
   let c: app.UpgradeInfo;
   try { c = await go().UpgradeCheck(force); } catch (e) {

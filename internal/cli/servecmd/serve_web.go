@@ -22,9 +22,11 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/core"
+	"github.com/Snooper42/homelab-wizard/internal/diskspace"
 	"github.com/Snooper42/homelab-wizard/internal/explain"
 	"github.com/Snooper42/homelab-wizard/internal/kept"
 	"github.com/Snooper42/homelab-wizard/internal/people"
+	"github.com/Snooper42/homelab-wizard/internal/selfupdate"
 	"github.com/Snooper42/homelab-wizard/internal/settings"
 	"github.com/Snooper42/homelab-wizard/internal/storage"
 	"github.com/Snooper42/homelab-wizard/internal/wiring"
@@ -85,6 +87,31 @@ func (h *Cmd) webStatusMethods() map[string]companion.Method {
 			defer cancel()
 			p, err := core.ClearStopped(ctx, root)
 			return p, nil, err
+		}},
+		// Settings › Storage's Measure now, as the computer's: it reads the drives and keeps what each folder takes, one
+		// walk at a time however many ask, then the disks as Disks gives them.
+		"MeasureStorage": {Change: true, Private: true, Call: func(context.Context, []json.RawMessage) (any, []string, error) {
+			if err := core.MeasureStorage(root); err != nil {
+				return nil, nil, err
+			}
+			home, _ := os.UserHomeDir()
+			return diskspace.Disks(root, home, core.Env(root), nil), nil, nil
+		}},
+		// Whether Homelab Wizard itself has an update, as the app last found it, and putting it in place: the app does
+		// it, on the computer, as its own Update does; a device only says go (companion.AskUpdate).
+		"WizardUpdate": webRead(func(context.Context, []json.RawMessage) (any, error) { return selfupdate.LoadFound(), nil }),
+		"UpdateWizard": {Change: true, Call: func(ctx context.Context, _ []json.RawMessage) (any, []string, error) {
+			switch f := selfupdate.LoadFound(); {
+			case !f.Ready:
+				return nil, nil, errors.New("no update is waiting")
+			case f.Asks:
+				return nil, nil, errors.New("this update asks for a password on the computer: update it there")
+			}
+			if err := companion.AskUpdate(ctx, root, cli.WhoAsked(ctx), 6*time.Second); err != nil {
+				return nil, nil, err
+			}
+			h.Record("update", "", cli.WhoAsked(ctx), "Updated Homelab Wizard")
+			return nil, nil, nil
 		}},
 		// Status: why each running app's page doesn't answer ("" when it does).
 		"Answers": webRead(func(ctx context.Context, _ []json.RawMessage) (any, error) {

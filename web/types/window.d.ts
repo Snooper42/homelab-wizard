@@ -26,6 +26,10 @@ interface Backend {
   /** A diagnostics report with every secret removed, and who to send it to. */
   Report?(): Promise<{ text: string; helper: string }>;
   Disks?(): Promise<app.Disk[] | null>;
+  /** Whether Homelab Wizard itself has an update, as the app last found it; asks: only at the computer. */
+  WizardUpdate?(): Promise<{ ready: boolean; version?: string; asks?: boolean }>;
+  /** Asks the app on the computer to put it in place. */
+  UpdateWizard?(): Promise<void>;
   ReportLive?(): Promise<{ text: string; helper: string }>;
   /** A member's private Finances, as the computer keeps them (null: not private). Her own phone only. */
   FinancesSealed?(): Promise<import('../src/finances/seal').Envelope | null>;

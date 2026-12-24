@@ -148,7 +148,7 @@ async function readIconOf(of: string) {
 async function readRest() {
   const at = id;
   const [w, st, ppl, ex, pr, pv, dn, nt, lk] = await Promise.allSettled([go().Watchdog(), go().Storage(), go().People(), go().Explainer(), guards.has(at) ? go().Protection() : Promise.resolve(null),
-    at === privateApp ? go().DownloadsPrivate() : Promise.resolve(null), at === dnsApp && !onCompanion() ? go().HomeDNS() : Promise.resolve(null),
+    at === privateApp ? go().DownloadsPrivate() : Promise.resolve(null), at === dnsApp ? go().HomeDNS() : Promise.resolve(null),
     notesApps.has(at) && !onCompanion() && !mirrored() ? go().Notes() : Promise.resolve(null),
     at === linksApp && !onCompanion() && !mirrored() ? go().Links() : Promise.resolve(null)]);
   if (at !== id) return;
@@ -206,7 +206,8 @@ function draw() {
     machine: thisMachine.replace(/^This/, 'this'), companion,
     stopped: guards.has(id) ? stopped : undefined,
     privacy: id === privateApp ? privacy : undefined,
-    dns: id === dnsApp && !companion ? homeDNS : undefined,
+    // On the web page once it's read: over plain http, or on a wall screen, the server doesn't say who is in the house.
+    dns: id === dnsApp && (!companion || homeDNS) && !(companion && homeDNS === 'reading') ? homeDNS : undefined,
     // This window only: not the phone, the web page, or the mirror on another computer (companion.OnlyOnHost).
     notes: notesApps.has(id) && !companion && !mirrored() ? notesView : undefined,
     links: id === linksApp && !companion && !mirrored() ? linksView : undefined,
@@ -227,7 +228,7 @@ function draw() {
         try { await inTurn('Names on Tailscale', () => go().Homelab('dns-names-tailnet', '', false)); } catch (e) { showError(e); }
         await homeDNSNow();
       },
-      checkDNS: companion ? undefined : () => { void homeDNSNow(); },
+      checkDNS: () => { void homeDNSNow(); },
       // Accept only in this window: the phone and the web page have no such call (rule 6's spirit: a device joins at the computer).
       acceptNotes: companion ? undefined : async (device: string) => {
         try { await inTurn('Accepting a device', () => go().AcceptNotesDevice(device)); } catch (e) { showError(e); }

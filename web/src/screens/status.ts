@@ -27,6 +27,7 @@ import { cleanupFlow, cliFlow, fixFlow, mendFlow, updateFlow } from '../status/c
 // cliFlow is the command sheet's (status/commandSheet.ts); the other screens take it from here, as before.
 export { cliFlow };
 import { $, go, onPhone, osName, remote, showError, thisMachine } from '../core';
+import { makeReport } from '../status/sendReport';
 import { setStatusById, state, statusById } from '../status/state';
 // The latest status is Home's state's (status/state.ts); the other screens take it from here, as before.
 export { statusById };
@@ -280,7 +281,7 @@ export function showCrash(c: crash.Crash | null) {
   const seen = () => go().CrashSeen().catch(() => {}).then(loadCrash);
   mountCrashNote($('crashNote'), {
     crash: c,
-    send: () => { seen(); navigate('settings'); showSettingsPage(thisMachine); $('report').click(); },
+    send: onPhone() ? () => { seen(); makeReport(); } : () => { seen(); navigate('settings'); showSettingsPage(thisMachine); $('report').click(); },
     hide: seen,
   });
 }

@@ -81,7 +81,9 @@ aside.plan.installed > #installDetails { order:1; margin-top:12px; }
 /* On a phone: Copy beside the address's label, not on a line of its own; a backup on time needs no tick (a late one is orange). */
 @media (max-width: 700px) {
   html.companion #app .tiles.facts > .tile:first-child { position:relative; }
-  html.companion #app .tiles.facts > .tile:first-child .sub > button.small { position:absolute; top:-8px; right:6px; min-height:36px; padding:0 8px; border:0; background:none; box-shadow:none; color:var(--link); }
+  html.companion #app .tiles.facts > .tile:first-child .sub > button.small { position:absolute; top:1px; right:6px; height:22px; min-height:0; padding:0 8px; border:0; background:none; box-shadow:none; color:var(--link); }
+  /* A finger's width of it, though it draws small. */
+  html.companion #app .tiles.facts > .tile:first-child .sub > button.small::after { content:''; position:absolute; inset:-1px 0 -20px -20px; }
   html.companion #app #appBackup .value .ok { display:none; }
 }
 #app .alertlist li:has(> .switch) { align-items:center; }

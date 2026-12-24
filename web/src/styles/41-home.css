@@ -260,3 +260,5 @@ html.companion #phoneReport { order:0; }
   html.companion #tiles .antline:empty { display:none; }
 } }
 @container (min-width: 480px) and (max-width: 619px) { html.companion .anttiles { grid-template-columns:repeat(2, minmax(0, 1fr)); } html.companion .anttiles > :nth-child(3) { grid-column:1 / -1; } }
+/* Home's crash note keeps the cards' distance from the first card. */
+#crashNote:not([hidden]) { margin-bottom:12px; }

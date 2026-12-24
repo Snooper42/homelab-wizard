@@ -110,6 +110,13 @@ func (a *App) startup(ctx context.Context) {
 		runtime.Show(a.ctx)
 		emitEvent(a.ctx, "open:link", x)
 	})
+	// Update, pressed on the web page: the update this app finds itself, as its own Update puts it in place.
+	go companion.FollowUpdateAsk(ctx, a.root, time.Second, func(companion.UpdateAsked) {
+		if a.UpdateState().State != "ready" {
+			a.LookForUpdates(true)
+		}
+		_ = a.UpdateNow()
+	})
 	a.windowTheme(tray.LoadAppearance())
 	// What Quit and Stop stopped starts again when the app opens (not when
 	// it opens from the tray's Quit, which asks to stop it).

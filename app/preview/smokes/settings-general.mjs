@@ -853,20 +853,21 @@ export const settingsGeneralSmokes = [
     if (near > 8) throw new Error(`a colour ${near}px from its name, as far as from the one before`);
     if (looks.some((l) => l.hues !== l.kinds)) throw new Error('a bar in fewer colours than its legend: ' + JSON.stringify(looks));
   } },
-  // Measure now (the owner, Dec 20): the bar redrawn from a measure made now; none on a phone.
-  { name: 'Settings › Storage, Measure now redraws the bar', screen: 'settings', run: async (page) => {
-    await settingsPage(page, 'Storage');
+  // Measure now (the owner, Dec 20): the bar redrawn from a measure made now; on the web page too (the owner, Dec 24:
+  // "full feature parity"), from a device that may make changes.
+  ...[[], ['companion', 'can-change']].map((phone) => ({ name: `Settings › Storage${phone.length ? ' on the web page' : ''}, Measure now redraws the bar`, screen: 'settings', ...(phone.length ? { phone } : {}), run: async (page) => {
+    await (phone.length ? webSettingsPage : settingsPage)(page, 'Storage');
     await page.evaluate(() => { const M = window.__MOCK; M.measured = M.host.disks.map((d) => (d.name ? { ...d, parts: [...d.parts, { kind: 'backups', name: 'Backups', bytes: 60e9 }] } : d)); });
     await page.click('#measureNow', { timeout: 5000 });
     await page.waitForSelector('#storageDisks .disk:has-text("Hobbies") .dlegend li:has-text("Backups")', { timeout: 5000 });
     await page.waitForSelector('#measureNow:not([disabled]):text-is("Measure now")', { timeout: 5000 });
     if ((await page.evaluate(() => window.__MOCK.measuredCount)) !== 1) throw new Error('not measured once');
-  } },
-  { name: 'Settings › Storage on a phone: the bar, no Measure now', screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
+  } })),
+  { name: 'Settings › Storage on a phone that only looks: the bar, no Measure now', screen: 'settings', phone: ['companion'], run: async (page) => {
     await page.click('nav button[data-screen="settings"]', { timeout: 5000 });
     await phoneSettings(page, 'Storage');
     await page.waitForSelector('#storageDisks .dlegend', { timeout: 5000 });
-    if (await page.locator('#measureNow').count()) throw new Error('Measure now on a phone');
+    if (await page.locator('#measureNow').count()) throw new Error('Measure now on a device that only looks');
   } },
   // The owner (Dec 20, a narrow window): fields with Choose… and Test ended short of those with Choose… alone.
   { name: 'Settings › Storage in a narrow window: every field ends at the same place', screen: 'settings', run: async (page) => {

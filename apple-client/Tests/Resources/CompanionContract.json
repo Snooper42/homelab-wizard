@@ -76,6 +76,7 @@
         "MarkKept",
         "MarkSetupDone",
         "MarkSignInSaved",
+        "MeasureStorage",
         "MyCovers",
         "MyHome",
         "MyItem",
@@ -178,13 +179,15 @@
         "Unkept",
         "UnsealFinances",
         "UpdatePlan",
+        "UpdateWizard",
         "Usage",
         "UsageHistory",
         "WatchContainer",
         "Watchdog",
         "Weekly",
         "Wire",
-        "WireSeerr"
+        "WireSeerr",
+        "WizardUpdate"
       ],
       "features": [
         "tunnel",
@@ -228,7 +231,6 @@
         "Links",
         "BestVersions",
         "SetBestVersions",
-        "MeasureStorage",
         "WayIntoPocketID",
         "DropBox",
         "DropChoose",

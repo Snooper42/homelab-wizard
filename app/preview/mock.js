@@ -340,6 +340,9 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       return null;
     },
     EmailReport: () => later(null),
+    // Homelab Wizard's own update, from the web page: M.wizard, gone in a moment after UpdateWizard (M.wizardError: refused).
+    WizardUpdate: () => later(M.wizard || { ready: false }),
+    UpdateWizard: () => (M.wizardError ? Promise.reject(new Error(M.wizardError)) : (setTimeout(() => { M.host = { ...M.host, version: M.wizard.version }; M.wizard = { ready: false }; }, 1000), later(null))),
     LastCrash: () => later(M.crashSeen ? null : M.crash || null),
     CrashSeen() { M.crashSeen = true; return later(null); },
     PendingAppUpdate: () => later(M.pendingUpdate || null),

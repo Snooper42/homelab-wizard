@@ -40,7 +40,7 @@ async function share(m: Made) {
   shows('');
 }
 
-async function make() {
+export async function makeReport() {
   const since = Date.now();
   const tick = () => shows(`Making the report… ${clock(Math.floor((Date.now() - since) / 1000))}`, false, true);
   tick();
@@ -54,6 +54,6 @@ async function make() {
 }
 
 export function wireReport() {
-  $('sendReport').onclick = () => { void make(); };
+  $('sendReport').onclick = () => { void makeReport(); };
   $('phoneReport').onclick = () => { if (made) void share(made); };
 }
