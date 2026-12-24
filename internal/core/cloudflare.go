@@ -10,8 +10,6 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/settings"
 )
 
-const tokenKey = "CLOUDFLARE_API_TOKEN"
-
 // cloudflareAPI is Cloudflare's own ("") or, in a test, a stand-in for it.
 var cloudflareAPI = ""
 
@@ -35,5 +33,5 @@ func SetCloudflareToken(ctx context.Context, root, token string) error {
 	if _, err := cf.ZoneID(ctx, dom); err != nil {
 		return errors.New("Cloudflare didn't take that token for your domain")
 	}
-	return settings.Save(root, map[string]string{tokenKey: token})
+	return settings.Save(root, map[string]string{"CLOUDFLARE_API_TOKEN": token})
 }
