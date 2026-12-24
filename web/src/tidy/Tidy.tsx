@@ -114,7 +114,7 @@ export function TidyScreen(p: TidyProps) {
           {d && tab === 'games' && d.games?.found && <MoreMenu l={{ kind: 'games', folder: d.games.folder }} romm={d.games.romm === 'off' || d.games.romm === 'again'} job={job} act={act} />}
           {d && tab === 'podcasts' && d.podcastsFolder?.found && <MoreMenu l={{ kind: 'podcasts', folder: d.podcastsFolder.folder }} check={!!d.podcasts} job={job} act={act} />}
           {act.choose && !organizing && <button type="button" class="btn" title="Or drop files on Library" onClick={act.choose}>Choose files…</button>}
-          <button type="button" class={'btn tidyfoldersbtn' + (folders ? ' on' : '')} aria-expanded={folders} title="The folders watched, and when they're tidied" onClick={() => setFolders(!folders)}>Folders<span class="tidyandwhen"> and when…</span></button>
+          <button type="button" class={'btn tidyfoldersbtn' + (folders ? ' on' : '')} aria-expanded={folders} title="The folders watched, and when they're tidied" onClick={() => setFolders(!folders)}><span>Folders<span class="tidyandwhen"> and when…</span></span></button>
           {d && !hostOnlyJob('inbox', 'scan') && <Elsewhere.Provider value={other ? jobTitle(other.kind, other.action, other.flags || []) : ''}><Go label="Tidy up now" job={job} onClick={() => act.run('inbox', 'scan', ['--apply'])} /></Elsewhere.Provider>}
           {d && tab === 'overview' && !compact() && <button type="button" class="iconbtn fx-arrangebtn" aria-label="Arrange Library" title="Move or hide its cards" onClick={() => startArranging('library')}>
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4" /></svg></button>}

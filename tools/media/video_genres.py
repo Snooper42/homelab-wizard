@@ -13,6 +13,12 @@ class VideoGenres:
     # ------------------------------------------------------------------ genres
     noun = ("item", "items")
 
+    @staticmethod
+    def shown_files(folder):
+        """The folder's videos, and its links to ones that play from the internet (.strm): both are films or
+        shows to Library's table and to Jellyfin, so both are counted. Read by name alone, never opened."""
+        return mc.walk_files(folder, mc.VIDEO_EXT | {".strm"})
+
     def items(self):
         """What the library holds, one entry per film or show (its folder, or a film's loose file)."""
         raise NotImplementedError

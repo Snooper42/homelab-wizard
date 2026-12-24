@@ -242,6 +242,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0292 | Comics: a refused Comic Vine key is said, and the list shows series, not publishers | Low | MERGED |
 | ISSUE-0293 | A streamed film says its picture and sound; Send to Kindle on a book's page | Low | MERGED |
 | ISSUE-0294 | The web page on a folding phone (iPhone Duo): closed, turned, open | Low | MERGED |
+| ISSUE-0295 | Genres of streamed films and shows, not yet counted on the real library | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -1324,6 +1325,14 @@ The web page had nothing made for a folding phone (iPhone Duo). Turned on its si
 4. On any iPhone with iOS 27.3: in the same form, tap Amount. Save is right above the keyboard.
 
 **Receipt:** `ISSUE-0294: bar at the side when turned: yes/no; two columns open: yes/no; typed words kept: yes/no; Save above the keyboard: yes/no`
+
+## ISSUE-0295: Genres of streamed films and shows, not yet counted on the real library
+
+**What changed:** Library counts the genres of films and shows that play from TorBox. It skipped them before, so a library of links alone said *No films in the library yet to count*. The genres come from Jellyfin.
+
+**On the iPad:** Library › Movies, *Count again*. It says how many genres there are, and the menu over the list has them. The same in TV.
+
+**Receipt:** `ISSUE-0295: Movies has genres: yes/no; TV has genres: yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 
