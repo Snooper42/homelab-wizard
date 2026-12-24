@@ -212,6 +212,19 @@ const ruleHolds = (r: finance.Rule, t: { amount: number; account: string }): boo
   return size >= (r.min || 0) && (!r.max || size <= r.max) && (!r.account || r.account === t.account);
 };
 
+/** The words of a bank's name for a payee that are the name given it, read without case or marks: "Macys" of "Macys
+ * Springfield Mall 12" for Macy's. Nothing when it doesn't start so, or is all of it. */
+export function startOf(name: string, bank: string): string {
+  const bare = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  const want = bare(name), words = bank.trim().split(/\s+/);
+  if (!want) return '';
+  for (let i = 1, had = ''; i < words.length; i++) {
+    had += bare(words[i - 1]);
+    if (had === want) return words.slice(0, i).join(' ');
+  }
+  return '';
+}
+
 /** The rule for a payee as it comes in: one for its name first, else the longest start; of two alike, the narrower. finance.RuleFor is the same. */
 export function ruleFor(rules: finance.Rule[] | undefined, t: { payee?: string; amount: number; account: string }): finance.Rule | undefined {
   if (!(t.payee || '').trim()) return undefined;

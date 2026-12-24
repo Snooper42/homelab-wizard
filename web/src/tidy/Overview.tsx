@@ -1,6 +1,7 @@
 // Library's front page, as Home's overview is drawn (the owner's pick, Dec 20): the libraries as Home's two-column list,
 // each with its icon, opening its own page; the drive as one bar split by library; then
 // what needs you, today's filing, Undo and what was done, each folded to one line until opened. A running shrink is the line under the title.
+import { ArrangedBoard, Place } from '../finances/Arrange';
 import { useState } from 'preact/hooks';
 import type { TidyActions, TidyJob, TidyTab } from './types';
 import { about, hiddenOf, lib, names, shown, standing } from './words';
@@ -18,25 +19,27 @@ import { diskBytes } from '../format';
 import { Card, CardHead } from '../parts/Card';
 import { segments, StorageLegend, StorageParts } from '../parts/storage';
 
-export function Overview({ d, job, act, review, pick, placing, folders }: { d: library.TidyUp; job: TidyJob | null; act: TidyActions; review: library.TidyBook[] | null; pick: (t: TidyTab) => void; placing?: boolean; folders?: boolean }) {
+export function Overview({ d, job, act, review, pick, placing, folders, phone }: { phone?: boolean; d: library.TidyUp; job: TidyJob | null; act: TidyActions; review: library.TidyBook[] | null; pick: (t: TidyTab) => void; placing?: boolean; folders?: boolean }) {
   // The first time (no library anywhere, and no drive Tidy Up waits for), or when asked: where the libraries live, first.
   const first = d.libraries.every((l) => !l.found) && !d.checks.some((c) => c.id === 'drive' && !c.ok);
   if (first || placing) return <div class="fx-board"><PlacesWidget d={d} job={job} act={act} first={first && !placing} /></div>;
   return (
-    <div class="tidyfront">
+    <>
       {folders && <div class="fx-board"><InboxWidget d={d} job={job} act={act} /></div>}
-      <Libraries d={d} act={act} pick={pick} />
-      <CarryOn act={act} />
-      <Newest act={act} at={job?.ended ? job.started : 1} />
-      <Tonight act={act} />
-      <LetGo act={act} />
-      <Drive d={d} />
-      <NeedsLookWidget d={d} job={job} act={act} todos={needsFor(d, act, review, pick)} pick={pick} />
-      <TodayWidget d={d} job={job} act={act} boxed />
-      <DoneWidget d={d} job={job} act={act} only="undo" boxed />
+    <ArrangedBoard page="library" rows="tidyfront" phone={phone}>
+      <Place id="libraries" title="Your libraries"><Libraries d={d} act={act} pick={pick} /></Place>
+      <Place id="carryon" title="Carry on"><CarryOn act={act} /></Place>
+      <Place id="newest" title="New"><Newest act={act} at={job?.ended ? job.started : 1} /></Place>
+      <Place id="tonight" title="Tonight"><Tonight act={act} /></Place>
+      <Place id="letgo" title="Keep or let go"><LetGo act={act} /></Place>
+      <Place id="drive" title="Drive"><Drive d={d} /></Place>
+      <Place id="needs" title="Needs you"><NeedsLookWidget d={d} job={job} act={act} todos={needsFor(d, act, review, pick)} pick={pick} /></Place>
+      <Place id="today" title="Today"><TodayWidget d={d} job={job} act={act} boxed /></Place>
+      <Place id="undo" title="Undo"><DoneWidget d={d} job={job} act={act} only="undo" boxed /></Place>
       {/* What was done that can't be put back (the download apps' lines among them): one quiet line, last. */}
-      <DoneWidget d={d} job={job} act={act} only="rest" boxed />
-    </div>
+      <Place id="done" title="Recently done"><DoneWidget d={d} job={job} act={act} only="rest" boxed /></Place>
+    </ArrangedBoard>
+    </>
   );
 }
 
@@ -112,5 +115,5 @@ export function frontLead(d: library.TidyUp) {
   if (!l?.shrinking) return null;
   const on = l.shrinking.on[0], now = Date.now() / 1000;
   const after = l.shrinking.left - 1;
-  return <span class="tidyshrinkline" role="status"><i class="dot" aria-hidden="true" /><strong>Shrinking {on.name}</strong> · {on.percent}%{on.doneAt ? ` · ${about(on.doneAt - now)}` : ''}{after > 0 ? ` · ${after} after it` : ''}</span>;
+  return <span class="tidyshrinkline" role="status"><i class="dot" aria-hidden="true" /><strong>Shrinking {on.name}</strong>{`\u00a0· ${on.percent}%${on.doneAt ? `\u00a0· ${about(on.doneAt - now)}` : ''}${after > 0 ? `\u00a0· ${after} after it` : ''}`}</span>;
 }

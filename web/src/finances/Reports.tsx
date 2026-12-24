@@ -1,4 +1,5 @@
 import type { ComponentChildren } from 'preact';
+import { Blank } from './ui/Blank';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Empty } from '../parts/Empty';
 import { Row, Rows } from '../parts/Row';
@@ -6,14 +7,14 @@ import { Segmented } from '../parts/Segmented';
 import { Amount, Delta, Stat } from './ui/Amount';
 import { StackedBars } from './ui/charts';
 import { Dot } from './ui/Legend';
-import { PackedBoard } from './ui/Packed';
+import { ArrangedBoard, Place } from './Arrange';
 import { useParts } from './ui/Parts';
 import { Widget } from './ui/Widget';
 import { Mark, payeeBrand } from './Mark';
 import { HighlightRows } from './widgets/MonthReview';
 import { iconOf } from './Transactions';
 import type { showTransactions } from './Transactions';
-import { counted, inHome, tracked } from './model';
+import { asSpent, counted, inHome, tracked } from './model';
 import { amountsHidden, currencyCode, dayShort, money, monthName, parseDay, plural, tick, times } from './money';
 import { byCategory, byMonth, byTag, changes, highlights, stretchBefore, worthOver, categoryTrend, csvName, ranges, tagsOf, isTaxed, taxYear, taxYears, toCsv, topPayees, totals, twelveMonths, yearOnYear } from './reportData';
 import { categoryHue } from './hues';
@@ -54,7 +55,7 @@ export function Reports({ unread, v, ledger, keep, exportFile, open, flow, lookB
   const only = accounts.find((a) => a.id === acct);
   const typed = kept.filter((t) => (!picked || t.tags?.includes(picked)) && (!only || t.account === only.id));
   // Read in the plan's currency, so an account kept in another adds up; the export keeps each as typed.
-  const txs = inHome(v.plan, typed);
+  const txs = asSpent(v, typed);
   const all = ranges(v.today, txs[0]?.date || v.today);
   // Typed the wrong way round, the two days still name the stretch between them.
   const [a, b] = [days.from || v.today.slice(0, 8) + '01', days.to || v.today].sort();
@@ -87,11 +88,11 @@ export function Reports({ unread, v, ledger, keep, exportFile, open, flow, lookB
   const stretches: [string, string][] = [...all.map((x): [string, string] => [x.key, x.label]), ['dates', 'Dates']];
   const stretch = (k: string) => { if (k === 'dates' && !days.from) setDays({ from: r.from, to: r.to > v.today ? v.today : r.to }); setKey(k); };
   // Nothing kept at all: no row of zeros over it.
-  if (!ledger.transactions.length) return <div class="fin"><div class="fx-board"><Widget title="Reports" span="all"><Empty>No transactions yet.</Empty></Widget></div></div>;
+  if (!ledger.transactions.length) return <div class="fin"><div class="fx-board"><Widget title="Reports" span="all"><Blank icon="reports">Reports start with your first transaction</Blank></Widget></div></div>;
   return (
     <div class="fin">
       {parts.bar}
-      <PackedBoard>
+      <ArrangedBoard page="finances.reports" phone={phone}>
         {!parts.shows('flow') || !phone ? <Widget title={picked ? `Reports, tagged ${picked}` : 'Reports'} span="all" kind="fx-reportsum" actions={exportFile && !!txs.length && <button type="button" class="small" onClick={save}>Export CSV</button>}>
           <SavedReports v={v} keep={keep} now={{ stretch: r.key, from: dates ? a : undefined, to: dates ? b : undefined, account: only?.id, tag: picked || undefined }}
             suggest={[only?.name, picked, dates ? r.label : r.key === 'all' ? '' : r.label.toLowerCase()].filter(Boolean).join(', ')}
@@ -117,19 +118,19 @@ export function Reports({ unread, v, ledger, keep, exportFile, open, flow, lookB
           <div class="fx-stats">
             <Stat value={<Amount value={sum.in} form="whole" tone="in" />} caption="Money in" />
             <Stat value={<Amount value={sum.out} form="whole" tone="out" />} caption="Money out" />
-            <Stat value={<Amount value={sum.in - sum.out} form="whole" sign tone="auto" />} caption={sum.in < sum.out ? 'More out than in' : sum.in > 0.005 && !amountsHidden() ? `Kept, ${Math.round(((sum.in - sum.out) / sum.in) * 100)}%${phone ? '' : ' of what came in'}` : 'Kept'} />
+            <Stat value={<Amount value={sum.in - sum.out} form="whole" sign tone="auto" />} caption={sum.in < sum.out && !amountsHidden() ? 'More out than in' : sum.in > 0.005 && !amountsHidden() ? `Kept, ${Math.round(((sum.in - sum.out) / sum.in) * 100)}%${phone ? '' : ' of what came in'}` : 'Kept'} />
             {worth && <Stat value={<Amount value={worth.to - worth.from} form="whole" sign tone="auto" />} caption="Net worth" />}
           </div>
           <p class="fx-sub fx-exported" role="status">{saved}</p>
         </Widget> : null}
-        {parts.shows('flow') && flow}
+        {parts.shows('flow') && flow && <Place id="flow" title="Money flow">{flow}</Place>}
         {!txs.length ? (!parts.shows('flow') || !phone) && <Widget title="Nothing yet" span="all"><Empty>No transactions yet.</Empty></Widget> : <>
           {parts.shows('where') && <Widget title="Spending by category" kind="fx-bycat">
             {groups.length ? <Rows kind="fx-rows">
               {groups.map((g) => {
                 const icon = iconOf(v.categories, g.name), hue = categoryHue(g.name, v.categories);
                 return <Row key={g.name} lead={<Mark kind={icon} type={icon} name={g.name} hue={hue} />} title={g.name}
-                  sub={[`${Math.round((g.amount / (spent || 1)) * 100)}% of the spending`, ...g.children.map((c) => `${c.name} ${money(c.amount)}`)].join(' · ')}
+                  sub={[...(amountsHidden() ? [] : [`${Math.round((g.amount / (spent || 1)) * 100)}% of the spending`]), ...g.children.map((c) => `${c.name} ${money(c.amount)}`)].join(' · ')}
                   when={<Amount value={g.amount} form="full" />} whenPlain
                   onOpen={g.name === 'No category' ? undefined : opens({ category: g.name })} openLabel="see its transactions">
                   <span class={'fx-budgetbar fx-catbar' + (hue ? ' fx-h' + hue : '')} aria-hidden="true"><span style={{ width: `${Math.max(1, (g.amount / most) * 100)}%` }} /></span>
@@ -161,8 +162,8 @@ export function Reports({ unread, v, ledger, keep, exportFile, open, flow, lookB
                 when={<Amount value={x.amount} form="full" />} whenPlain onOpen={() => setTag(x.tag)} openLabel="see only these" />)}
             </Rows>
           </Widget>}
-          {parts.shows('sum') && <Taxes txs={inHome(v.plan, ledger.transactions)} save={exportFile && ((year) => exportFile(`taxes-${year}.csv`, toCsv(ledger.transactions.filter((t) => isTaxed(t) && !t.to), { key: year, label: year, from: `${year}-01-01`, to: `${year}-12-31` }, account, v.plan.rates && Object.keys(v.plan.rates).length ? (id) => v.plan.accounts?.find((a) => a.id === id)?.currency || currencyCode() : undefined)))} />}
-          {parts.shows('sum') && !!yearGroups.length && <Trend v={v} txs={txs} groups={yearGroups} group={trendOf} pick={setTrendOf} open={open} />}
+          {parts.shows('sum') && <Place id="taxes" title="For taxes" width="half"><Taxes txs={inHome(v.plan, ledger.transactions)} save={exportFile && ((year) => exportFile(`taxes-${year}.csv`, toCsv(ledger.transactions.filter((t) => isTaxed(t) && !t.to), { key: year, label: year, from: `${year}-01-01`, to: `${year}-12-31` }, account, v.plan.rates && Object.keys(v.plan.rates).length ? (id) => v.plan.accounts?.find((a) => a.id === id)?.currency || currencyCode() : undefined)))} /></Place>}
+          {parts.shows('sum') && !!yearGroups.length && <Place id="trend" title="Month by month"><Trend v={v} txs={txs} groups={yearGroups} group={trendOf} pick={setTrendOf} open={open} /></Place>}
           {parts.shows('sum') && months.length > 1 && <Widget title="In and out, month by month" span="all" kind="fx-inout">
             <StackedBars format={tick} height={220}
               label={`Money in above the line and out below it, each month ${r.label.toLowerCase()}; the line is what was kept. The table under it has every number.`}
@@ -180,8 +181,8 @@ export function Reports({ unread, v, ledger, keep, exportFile, open, flow, lookB
             </table>
           </Widget>}
         </>}
-        {parts.shows('flow') && lookBack}
-      </PackedBoard>
+        {parts.shows('flow') && lookBack && <Place id="lookback" title="One account, looked back at">{lookBack}</Place>}
+      </ArrangedBoard>
     </div>
   );
 }
@@ -248,7 +249,9 @@ function Taxes({ txs, save }: { txs: finance.Transaction[]; save?: (year: string
 /** A category's last twelve months, bar by bar, with a table for a screen reader; over them, this month so far against the same days a year before. */
 function Trend({ v, txs, groups, group, pick, open }: { v: finance.View; txs: finance.Transaction[]; groups: { name: string }[]; group: string; pick: (name: string) => void; open?: (f: Parameters<typeof showTransactions>[0]) => void }) {
   const cats = v.categories || [];
-  const g = groups.find((x) => x.name === group) || groups[0];
+  // Opens on the largest that changes: a mortgage is the same bar twelve times over.
+  const varies = (name: string) => { const ms = categoryTrend(txs, cats, name, v.today).map((m) => m.amount).filter((n) => n > 0.005); return ms.length > 1 && Math.max(...ms) > Math.min(...ms) * 1.02; };
+  const g = groups.find((x) => x.name === group) || groups.find((x) => varies(x.name)) || groups[0];
   const all = categoryTrend(txs, cats, g.name, v.today).filter((m) => tracked(v, m.month));
   const yoy = yearOnYear(txs, cats, g.name, v.today);
   // From the first month anything was spent on it, at least three: not months of nothing before. With something spent a
@@ -266,7 +269,7 @@ function Trend({ v, txs, groups, group, pick, open }: { v: finance.View; txs: fi
       <p class="fx-sub fx-yoy">
         This month to {dayShort(v.today)}: <Amount value={yoy.now} form="full" />
         {yoy.then === null ? ''
-          : <>; the same days of {lastYear}: <Amount value={yoy.then} form="full" />{Math.abs(diff) < 0.005 ? ', the same.' : yoy.then > 0
+          : <>; the same days of {lastYear}: <Amount value={yoy.then} form="full" />{amountsHidden() ? '.' : Math.abs(diff) < 0.005 ? ', the same.' : yoy.then > 0
             ? `, ${money(Math.abs(diff))} ${diff > 0 ? 'more' : 'less'} (${Math.round((Math.abs(diff) / yoy.then) * 100)}%).` : '.'}</>}
       </p>
       <StackedBars lineless format={tick} height={180}

@@ -9,9 +9,10 @@ import { $, $$, errorText, go, mayChange, showError } from '../core';
 import { navigate } from '../app';
 import { hostOnlyJob } from '../mirror';
 import { backUpNow, backupTrouble, redrawBackups } from '../screens/backups';
-import { financesData } from '../screens/finances';
+import { financesData, showPaychecks } from '../screens/finances';
 import { showSettings, showSettingsPage } from '../screens/settings';
-import { tidyData } from '../screens/tidy';
+import { redrawTidy, showNeeds, tidyData } from '../screens/tidy';
+import { needsYou, songsShort, swapped } from '../tidy/needsYou';
 import { pageOpener, statusById, statusData } from '../screens/status';
 import { checkNow } from './checkNow';
 import { fixFlow, startStopped } from './commandSheet';
@@ -29,7 +30,6 @@ function place(x: ReturnType<typeof healthItems>[number]) {
 
 interface Counted { id: string; name: string; now: () => Needs[]; fix?: () => Promise<unknown>; redraw: () => void }
 
-const swapped = () => (tidyData.value?.libraries || []).filter((l) => l.stage === 'swapped');
 const payday = (start: string) => new Date(start.slice(0, 10) + 'T12:00').toLocaleDateString(undefined, { month: 'long', day: 'numeric' });
 /** Library's and Finances' numbers are drawn by their own screens: put away, one is only not shown. */
 const shade = (which: string) => {
@@ -55,22 +55,26 @@ const numbers: Record<string, Counted> = {
     fix: backUpNow,
   },
   tidy: {
-    id: 'tidyCount', name: 'Library', redraw: () => shade('tidy'),
-    // As screens/tidy.ts counts them.
-    now: () => [
-      ...(tidyData.value?.checks || []).filter((c) => !c.ok && c.needs === 'all').map((c) => ({ key: c.id, name: c.name, why: c.id === 'drive' ? 'Not plugged in' : c.note || 'Not ready', tip: c.fix, open: () => navigate('tidy') })),
-      ...swapped().map((l) => ({ key: `swapped:${l.kind}`, name: 'Your new music library', why: 'Not checked yet', open: () => navigate('tidy') })),
-    ],
-    // Looks in the new library for every song of the old one: nothing in either changes.
+    id: 'tidyCount', name: 'Library', redraw: () => { shade('tidy'); redrawTidy(); },
+    // Open leads to Needs you, where each has its own buttons.
+    now: () => needsYou(tidyData.value).map((x) => ({ ...x, open: () => { navigate('tidy'); showNeeds(); } })),
+    // Looks in the new library for every song of the old one: nothing in either changes. One that came up short already
+    // isn't run again for a tap: the same answer would come back.
     fix: async () => {
-      if (swapped().length && !hostOnlyJob('music', 'verify')) await go().TidyRun('music', 'verify', [], false);
+      const lib = swapped(tidyData.value)[0];
+      if (!lib || songsShort(lib) || hostOnlyJob('music', 'verify')) return;
+      try { await go().TidyRun('music', 'verify', [], false); } catch (e) {
+        // With the old library gone already there was nothing to compare: the clean-up is over, and that is no fault.
+        await tidyData.load();
+        if (swapped(tidyData.value).some((l) => !songsShort(l))) throw e;
+      }
       await tidyData.load();
     },
   },
   finances: {
     id: 'financesCount', name: 'Finances', redraw: () => shade('finances'),
     now: () => (financesData.value?.periods || []).filter((p) => p.left < (financesData.value!.plan.cushion || 0))
-      .map((p) => ({ key: p.start, name: `Paycheck of ${payday(p.start)}`, why: 'Under your cushion', open: () => navigate('finances') })),
+      .map((p) => ({ key: p.start, name: `Paycheck of ${payday(p.start)}`, why: 'Under your cushion', open: showPaychecks })),
   },
 };
 

@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -18,7 +17,7 @@ import (
 )
 
 // From the bank connects a bank through Plaid: the keys go to .env and
-// never come back, the page opens in the browser, the bank is kept once the
+// never come back, the page is given to the screen, the bank is kept once the
 // sign-in is over, a bank is signed in to again as the same connection, and
 // one ends only when Plaid says so.
 func TestFinancesPlaidConnectsReconnectsAndDisconnects(t *testing.T) {
@@ -65,11 +64,19 @@ func TestFinancesPlaidConnectsReconnectsAndDisconnects(t *testing.T) {
 			fmt.Fprint(w, `{"accounts":[],"transactions":[]}`)
 		}
 	}))
-	wasBase, wasOpen := plaid.Base, openURL
-	plaid.Base, openURL = s.URL, func(_ context.Context, u string) { opened = append(opened, u) }
-	t.Cleanup(func() { s.Close(); plaid.Base, openURL = wasBase, wasOpen })
+	was := plaid.Base
+	plaid.Base = s.URL
+	t.Cleanup(func() { s.Close(); plaid.Base = was })
+	// The page is given to the screen, which opens it beside itself.
+	signInTo := func(a *App, bank string) error {
+		u, err := a.FinancesPlaidSignIn(bank)
+		if u != "" {
+			opened = append(opened, u)
+		}
+		return err
+	}
 
-	if err := a.FinancesPlaidSignIn(""); err == nil || len(opened) != 0 {
+	if err := signInTo(a, ""); err == nil || len(opened) != 0 {
 		t.Fatalf("a sign-in without keys: %v", err)
 	}
 	if _, err := a.FinancesPlaidKeys("client-1", " "); err == nil {
@@ -92,7 +99,7 @@ func TestFinancesPlaidConnectsReconnectsAndDisconnects(t *testing.T) {
 		t.Error("checked with no sign-in under way")
 	}
 
-	if err := a.FinancesPlaidSignIn(""); err != nil || len(opened) != 1 {
+	if err := signInTo(a, ""); err != nil || len(opened) != 1 {
 		t.Fatalf("sign-in: %v %v", err, opened)
 	}
 	if r, err := a.FinancesPlaidCheck(); err != nil || r.Over {
@@ -101,7 +108,7 @@ func TestFinancesPlaidConnectsReconnectsAndDisconnects(t *testing.T) {
 	// The app closed meanwhile: the next Connect keeps that sign-in, and opens no second page.
 	over = true
 	a = &App{root: root}
-	if err := a.FinancesPlaidSignIn(""); err != nil || len(opened) != 1 {
+	if err := signInTo(a, ""); err != nil || len(opened) != 1 {
 		t.Fatalf("picked up: %v %v", err, opened)
 	}
 	r, err := a.FinancesPlaidCheck()
@@ -120,14 +127,14 @@ func TestFinancesPlaidConnectsReconnectsAndDisconnects(t *testing.T) {
 	if st := a.FinancesBank(); !st.Banks[0].Again {
 		t.Fatalf("not asked to sign in again: %+v", st)
 	}
-	if err := a.FinancesPlaidSignIn("ins_3"); err != nil || len(updated) != 1 || updated[0] != "access-1" {
+	if err := signInTo(a, "ins_3"); err != nil || len(updated) != 1 || updated[0] != "access-1" {
 		t.Fatalf("reconnect: %v %v", err, updated)
 	}
 	if _, err := a.FinancesPlaidCheck(); err == nil || !a.FinancesBank().Banks[0].Again {
 		t.Errorf("reconnected while the bank still refuses: %v", err)
 	}
 	signIn = false
-	if err := a.FinancesPlaidSignIn("ins_3"); err != nil {
+	if err := signInTo(a, "ins_3"); err != nil {
 		t.Fatal(err)
 	}
 	if r, err := a.FinancesPlaidCheck(); err != nil || !r.Over || r.State.Banks[0].Again || len(r.State.Banks) != 1 || exchanged != 1 {
@@ -136,7 +143,7 @@ func TestFinancesPlaidConnectsReconnectsAndDisconnects(t *testing.T) {
 
 	// Closed without a bank: said, nothing kept.
 	added = false
-	if err := a.FinancesPlaidSignIn(""); err != nil {
+	if err := signInTo(a, ""); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := a.FinancesPlaidCheck(); err == nil || !strings.Contains(err.Error(), "closed") {
@@ -150,7 +157,7 @@ func TestFinancesPlaidConnectsReconnectsAndDisconnects(t *testing.T) {
 	if st, err := a.FinancesPlaidDisconnect("ins_3"); err != nil || st.On || st.Left != plaid.MaxBanks-1 {
 		t.Errorf("disconnect: %+v %v", st, err)
 	}
-	if err := a.FinancesPlaidSignIn("ins_3"); err == nil {
+	if err := signInTo(a, "ins_3"); err == nil {
 		t.Error("signed in to a bank not connected")
 	}
 }

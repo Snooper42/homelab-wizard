@@ -131,4 +131,16 @@ const financesTwo = (() => {
   f.plan.accounts = f.plan.accounts.map((x) => (mark[x.id] ? { ...x, whose: mark[x.id] } : x));
   return f;
 })();
-export { financesTwo, collected, financesFirst, finances, financesPending, householdShared, insightLedger, ledger, ledgerMonths, LOGO_FX, logoKeys, logoSheet, moneyIn, movedIn, paidCards, papersMock, ratedLoans, reviewLedger, since, wallosSubs };
+// The made-up household the demo starts as (demo.json, from the same test).
+const demo = JSON.parse(readFileSync(join(root, 'app', 'preview', 'demo.json'), 'utf8'));
+export { demo, financesTwo, collected, financesFirst, finances, financesPending, householdShared, insightLedger, ledger, ledgerMonths, LOGO_FX, logoKeys, logoSheet, moneyIn, movedIn, paidCards, papersMock, ratedLoans, reviewLedger, since, wallosSubs };
+
+// A collection: made-up cards, in a collectible account worth what they are.
+export const pokemon = { id: 'pokemon-cards', name: 'Pokémon cards', kind: 'collectible', balance: 417.55, updated: '2026-10-29', history: [{ date: '2026-06-01', amount: 260 }, { date: '2026-10-29', amount: 417.55 }] };
+export const collection = [
+  { id: 'ember-fox', account: 'pokemon-cards', name: 'Ember Fox', set: 'Set A', number: '4/102', grade: 'Near mint', paid: 45, paidOn: '2025-11-03', price: 182.4, priceOn: '2026-10-29' },
+  { id: 'moon-moth', account: 'pokemon-cards', name: 'Moon Moth', grade: 'Graded 9', paid: 120, price: 150, priceOn: '2026-10-02', typed: true },
+  { id: 'tide-turtle', account: 'pokemon-cards', name: 'Tide Turtle', set: 'Set A', number: '2/102', paid: 30, price: 64.1, priceOn: '2026-10-29' },
+  { id: 'leaf-lizard', account: 'pokemon-cards', name: 'Leaf Lizard', set: 'Set B', number: '44/64', paid: 8.5, price: 11.25, priceOn: '2026-10-29' },
+  { id: 'volt-mouse', account: 'pokemon-cards', name: 'Volt Mouse', set: 'Promo', number: '25', paid: 12, price: 9.8, priceOn: '2026-10-29' },
+];

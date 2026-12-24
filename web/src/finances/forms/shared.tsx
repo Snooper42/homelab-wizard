@@ -1,12 +1,17 @@
 // What Finances' forms share: the props each is given, the fields and buttons they're made of, and saving.
 import { isSum, workOut } from '../../parts/sum';
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { createContext } from 'preact';
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { allBrands, brandName, brandsFor, Mark, ownLogo, searchBrands } from '../Mark';
 import { currencySign, parseAmount } from '../money';
 
-export type What = 'account' | 'person' | 'payment' | 'balances' | 'transaction' | 'categories' | 'budgets' | 'import' | 'bank' | 'goal' | 'logos' | 'rules' | 'applepay' | 'card' | 'whatif';
+export type What = 'account' | 'person' | 'payment' | 'balances' | 'transaction' | 'categories' | 'budgets' | 'import' | 'bank' | 'connect' | 'goal' | 'logos' | 'rules' | 'applepay' | 'card' | 'score' | 'event' | 'whatif';
+
+/** Why the open form's last save was refused, for Actions to say beside Save. */
+export const Refused = createContext({ n: 0, say: '' });
 
 export interface EditProps {
+  refused?: { n: number; say: string };
   what: What;
   /** Starts a new transaction from one kept (Add again). */
   again?: (t: finance.Transaction) => void;
@@ -61,19 +66,28 @@ export interface EditProps {
   /** The bank through SimpleFIN Bridge (opt-in), on the computer only: whether it's connected, connecting with
    *  a setup code, reading it, and turning it off (app/financebank.go). */
   bank?: BankOps;
+  /** Connecting a bank, anywhere Finances may be changed (Connect.tsx), and reading the banks now. */
+  link?: LinkOps;
+  sync?: (read: boolean) => Promise<banksync.Quick>;
   close: () => void;
 }
 
-/** The bank's connections, on the computer: their state, a setup code, Plaid's keys and sign-in (signedIn: over yet?), a read. */
-export interface BankOps {
-  state: () => Promise<app.BankState>;
-  connect: (code: string) => Promise<app.BankState>;
+/** Connecting a bank anywhere Finances may be changed: how the banks stand, Plaid's page to sign in on ('' when one signed in to before is
+ *  picked up), over yet?, what they have, and a window for that page (null where a browser gives none back). */
+export interface LinkOps {
+  state: () => Promise<banksync.BankState>;
+  signIn: (bank: string) => Promise<string>;
+  signedIn: () => Promise<banksync.BankSignIn>;
   read: () => Promise<simplefin.Read>;
-  turnOff: () => Promise<app.BankState>;
-  plaidKeys: (client: string, secret: string) => Promise<app.BankState>;
-  signIn: (bank: string) => Promise<void>;
-  signedIn: () => Promise<app.BankSignIn>;
-  disconnect: (bank: string) => Promise<app.BankState>;
+  open: (url: string) => Window | null;
+}
+
+/** What only the homelab's own computer does: SimpleFIN's setup code, Plaid's keys, a bank's end. */
+export interface BankOps {
+  connect: (code: string) => Promise<banksync.BankState>;
+  turnOff: () => Promise<banksync.BankState>;
+  plaidKeys: (client: string, secret: string) => Promise<banksync.BankState>;
+  disconnect: (bank: string) => Promise<banksync.BankState>;
 }
 
 /** What an error says, for the form. */
@@ -83,6 +97,11 @@ export const errorOf = (e: unknown) => String((e as Error)?.message || e);
 let firstDay = '';
 export const startOn = (day: string) => { firstDay = day; };
 export const takeDay = () => { const d = firstDay; firstDay = ''; return d; };
+
+/** The account the next new transaction starts on (one added from that account's page), taken once by its form. */
+let firstAccount = '';
+export const startIn = (account: string) => { firstAccount = account; };
+export const takeAccount = () => { const a = firstAccount; firstAccount = ''; return a; };
 
 /** What the next new transaction starts filled in with (a recurring one, its amount to change first), taken once by its form. */
 let firstDraft: finance.Transaction | undefined;
@@ -109,10 +128,12 @@ export const held = (kind: string) => kind === 'home' || kind === 'car' || kind 
 export function Actions({ busy, exists, remove, close, problem, touched, uses, removeAll }: { busy: boolean; exists: boolean; remove: () => void; close: () => void; problem?: string; touched: boolean; uses?: string; removeAll?: () => void }) {
   const [sure, setSure] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const refused = useContext(Refused), [seen, setSeen] = useState(refused.n);
+  const no = refused.n > seen ? refused.say : '';
   const cancel = () => { if (touched && !leaving) setLeaving(true); else close(); };
   const asking = sure && !!uses && !!removeAll;
   const said = leaving && touched ? 'Nothing here is saved yet. Cancel again to drop it, or Save.'
-    : asking ? `${uses} it. Delete them with it, or keep them: one out of it then comes out of checking, one into it goes nowhere, and a paycheck lands in checking.` : problem;
+    : asking ? `${uses} it. Delete them with it, or keep them: one out of it then comes out of checking, one into it goes nowhere, and a paycheck lands in checking.` : problem || no;
   return (
     <>
     {said && <p class={'formerr ' + (leaving || asking ? 'warn' : 'bad')} role="alert">{said}</p>}
@@ -124,7 +145,7 @@ export function Actions({ busy, exists, remove, close, problem, touched, uses, r
       <span class="grow" />
       <button type="button" class="small" onClick={cancel} disabled={busy}>Cancel</button>
       {/* Save (a click, or Enter in a box) ends a Cancel or Delete asked about, so what stops the save is what shows. */}
-      <button type="submit" class="primary small" disabled={busy} onClick={() => { setLeaving(false); setSure(false); }}>Save</button>
+      <button type="submit" class="primary small" disabled={busy} onClick={() => { setLeaving(false); setSure(false); setSeen(refused.n); }}>Save</button>
     </div>
     </>
   );

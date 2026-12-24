@@ -521,8 +521,8 @@ export const settingsGeneralSmokes = [
   { name: 'Settings: the list as the redesign, with Automatic care and Alerts as pages', screen: 'settings', run: async (page) => {
     await page.waitForSelector('#settingsNav .pagebtn[data-page="General"]', { timeout: 5000 });
     // Setup first, a page of Settings (the owner, Nov 28).
-    const order = await page.$$eval('#settingsNav > .pagebtn', (b) => b.map((x) => x.dataset.page).slice(0, 7));
-    if (order.join() !== 'Setup,General,People,Devices,Automatic care,Alerts,Access') throw new Error(`the list: ${order}`);
+    const order = await page.$$eval('#settingsNav > .pagebtn', (b) => b.map((x) => x.dataset.page).slice(0, 8));
+    if (order.join() !== 'Setup,General,People,Devices,Connections,Automatic care,Alerts,Access') throw new Error(`the list: ${order}`);
     await page.click('#settingsNav .pagebtn[data-page="Automatic care"]');
     await page.waitForSelector('#setting-AUTO_HEAL', { timeout: 5000 });
     await page.waitForSelector('#setting-AUTO_ROLLBACK');

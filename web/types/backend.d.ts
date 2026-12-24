@@ -213,24 +213,6 @@ declare namespace app {
     label: string;
     installed: boolean;
   }
-  interface BankLink {
-    id: string;
-    name: string;
-    again?: boolean;
-  }
-  interface BankSignIn {
-    over: boolean;
-    names: string[];
-    state: app.BankState;
-  }
-  interface BankState {
-    on: boolean;
-    simplefin: boolean;
-    refused?: boolean;
-    plaid: boolean;
-    left: number;
-    banks: app.BankLink[];
-  }
   interface Disk {
     label: string;
     space: string;
@@ -538,12 +520,31 @@ declare namespace backup {
 }
 
 declare namespace banksync {
+  interface BankLink {
+    id: string;
+    name: string;
+    again?: boolean;
+  }
+  interface BankSignIn {
+    over: boolean;
+    names: string[];
+    state: banksync.BankState;
+  }
+  interface BankState {
+    on: boolean;
+    simplefin: boolean;
+    refused?: boolean;
+    plaid: boolean;
+    left: number;
+    banks: banksync.BankLink[];
+  }
   interface Quick {
     on: boolean;
     last?: string;
     added: number;
     pending: number;
     again: boolean;
+    unmatched?: boolean;
   }
 }
 
@@ -885,6 +886,10 @@ declare namespace finance {
     amount: number;
     account?: string;
   }
+  interface Demo {
+    view: finance.View;
+    ledger: finance.Ledger;
+  }
   interface Earner {
     id: string;
     name: string;
@@ -962,6 +967,18 @@ declare namespace finance {
   interface Ledger {
     transactions: finance.Transaction[];
     rev?: string;
+  }
+  interface LifeEvent {
+    id: string;
+    kind: string;
+    name: string;
+    on: string;
+    amount?: number;
+    monthly?: number;
+    years?: number;
+    down?: number;
+    rate?: number;
+    sell?: boolean;
   }
   interface MonthAhead {
     month: string;
@@ -1075,6 +1092,7 @@ declare namespace finance {
   interface Plan {
     people: finance.Earner[];
     accounts: finance.Account[];
+    accountOrder?: string[];
     payments: finance.Payment[];
     cushion: number;
     trackFrom?: string;
@@ -1096,6 +1114,8 @@ declare namespace finance {
     budgets?: finance.Budget[];
     budgetMoves?: finance.BudgetMove[];
     goals?: finance.Goal[];
+    scores?: finance.Score[];
+    events?: finance.LifeEvent[];
     reports?: finance.SavedReport[];
     withdraw?: number;
     growth?: number;
@@ -1157,6 +1177,13 @@ declare namespace finance {
     day2?: number;
     person?: string;
     until?: string;
+  }
+  interface Score {
+    id: string;
+    who: string;
+    on: string;
+    score: number;
+    kind?: string;
   }
   interface Split {
     category: string;
@@ -1987,6 +2014,7 @@ declare namespace simplefin {
     id: string;
     name: string;
     bank?: string;
+    kind?: string;
     currency?: string;
     balance: number;
     balanceDate?: string;
@@ -2225,13 +2253,14 @@ interface Backend {
     ExportFinances(arg1: string, arg2: string): Promise<string>;
     Finances(): Promise<finance.View>;
     FinancesAddInvestment(arg1: app.InvestmentAdd): Promise<app.InvestmentsRead>;
-    FinancesBank(): Promise<app.BankState>;
+    FinancesBank(): Promise<banksync.BankState>;
     FinancesCalendar(): Promise<string>;
     FinancesCardPicture(arg1: string): Promise<string>;
     FinancesCardPrices(): Promise<Record<string, finance.Point[]>>;
     FinancesChangeInvestment(arg1: app.InvestmentTrade): Promise<app.InvestmentsRead>;
-    FinancesConnectBank(arg1: string): Promise<app.BankState>;
+    FinancesConnectBank(arg1: string): Promise<banksync.BankState>;
     FinancesDeleteInvestment(arg1: string, arg2: string): Promise<app.InvestmentsRead>;
+    FinancesDemo(arg1: finance.Plan, arg2: finance.Ledger): Promise<finance.Demo>;
     FinancesFetchLogo(arg1: string): Promise<app.AppLogo>;
     FinancesFindLogos(arg1: sitelogo.Ask[]): Promise<app.FoundLogos>;
     FinancesFindSymbol(arg1: string): Promise<app.AppSymbol[]>;
@@ -2241,16 +2270,16 @@ interface Backend {
     FinancesFromWallos(): Promise<financeapps.Subscription[]>;
     FinancesInvestmentTrades(arg1: string, arg2: string): Promise<app.InvestmentTrade[]>;
     FinancesLedger(): Promise<finance.Ledger>;
-    FinancesPlaidCheck(): Promise<app.BankSignIn>;
-    FinancesPlaidDisconnect(arg1: string): Promise<app.BankState>;
-    FinancesPlaidKeys(arg1: string, arg2: string): Promise<app.BankState>;
-    FinancesPlaidSignIn(arg1: string): Promise<void>;
+    FinancesPlaidCheck(): Promise<banksync.BankSignIn>;
+    FinancesPlaidDisconnect(arg1: string): Promise<banksync.BankState>;
+    FinancesPlaidKeys(arg1: string, arg2: string): Promise<banksync.BankState>;
+    FinancesPlaidSignIn(arg1: string): Promise<string>;
     FinancesReadBank(): Promise<simplefin.Read>;
     FinancesReadInvestments(): Promise<app.InvestmentsRead>;
     FinancesReceipt(arg1: string): Promise<string>;
     FinancesSync(arg1: boolean): Promise<banksync.Quick>;
     FinancesTap(arg1: string): Promise<tapadd.Link>;
-    FinancesTurnOffBank(): Promise<app.BankState>;
+    FinancesTurnOffBank(): Promise<banksync.BankState>;
     FinancesUpdatePrices(): Promise<cardprice.Result>;
     FinancesWall(): Promise<finance.Wall>;
     FixPlan(): Promise<api.FixPlan>;

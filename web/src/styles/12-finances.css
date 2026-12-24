@@ -449,12 +449,10 @@ button.fx-monthbar:focus-visible { outline:2px solid var(--fin-accent); outline-
 @media (max-width: 700px) { html.companion .fx-navbalances { display:none !important; } }
 nav:not(:has(> button[data-screen="finances"].active)) :is(#finMenu, #finNav) { display:none !important; }
 @media (max-width: 700px) { html.companion #finMenu { display:none !important; } }
-.finmenu, .finsubmenu { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:2px; }
+.finmenu { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:2px; }
 .finmenu { margin-bottom:14px; }
-.finsubmenu { margin:2px 0 4px 28px; }
 nav .finmenuitem { width:100%; }
 html nav button.finmenuitem .icon { background:none; box-shadow:none; color:inherit; padding:0; width:18px; height:18px; stroke-width:1.8; }
-nav .finmenuitem.sub { padding-top:6px; padding-bottom:6px; font-size:13px; }
 @container window (max-width: 700px) { html:not(.companion) .fx-navbalances { display:none !important; } }
 .fx-balances { display:flex; flex-direction:column; gap:1px; margin:6px 0 10px; padding:10px 0 8px; border-top:1px solid var(--nav-line); border-bottom:1px solid var(--nav-line); }
 .fx-balances > .fx-balheadrow { color:var(--nav-muted); padding:0 10px 6px; margin:0; display:flex; align-items:center; justify-content:space-between; }

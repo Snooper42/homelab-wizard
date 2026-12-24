@@ -1,4 +1,5 @@
 import { Crumbs } from '../parts/Crumbs';
+import { Blank } from './ui/Blank';
 import { useEffect, useState } from 'preact/hooks';
 import { Empty } from '../parts/Empty';
 import { Row, Rows } from '../parts/Row';
@@ -6,7 +7,7 @@ import { Amount, Stat } from './ui/Amount';
 import { AreaChart } from './ui/charts';
 import { Widget } from './ui/Widget';
 import { worthOn } from './model';
-import { compact, dayShort, money, tick } from './money';
+import { amountsHidden, compact, dayShort, money, tick } from './money';
 
 /** One card's worth now: its price, as many times as it is kept. */
 export const cardWorth = (c: finance.Collected) => (c.price || 0) * Math.max(1, c.count || 1);
@@ -67,6 +68,7 @@ export function CardPicture({ c, large, read }: { c: finance.Collected; large?: 
 /** The gain on what was paid, when anything was: "+$137.40 (+305%)". */
 function Gain({ worth, paid }: { worth: number; paid: number }) {
   if (!(paid > 0.005)) return null;
+  if (amountsHidden()) return <span class="fx-cardgain"><Amount value={0} /></span>;
   const pct = Math.round(((worth - paid) / paid) * 100);
   return <span class="fx-cardgain"><Amount value={worth - paid} sign tone="auto" form="full" /> <span class={pct < 0 ? 'fx-out' : pct > 0 ? 'fx-in' : ''}>({pct > 0 ? '+' : ''}{pct}%)</span></span>;
 }
@@ -127,7 +129,7 @@ export function CollectionPage({ v, open, edit, read, update }: CollectionProps)
             {values.length > 1 && <AreaChart values={values} xLabels={[0, values.length - 1].map((i) => ({ i, label: i === values.length - 1 ? 'Today' : dayShort(days[i]) }))} zero={false} height={160} format={compact}
               label={`The collection's worth on each day a price was set, from ${dayShort(days[0])}: ${money(values[values.length - 1])} now`}
               tip={(i) => <><strong>{dayShort(days[i])}</strong><br />{money(values[i])}</>} />}
-          </> : <Empty>{edit ? 'No cards yet. They count in your net worth.' : 'No cards yet.'}</Empty>}
+          </> : <Blank icon="collection">No cards yet</Blank>}
         </Widget>
         {!!cards.length && <Widget title="Cards" span="all" kind="fx-cards"
           actions={cards.length > 1 ? <select class="fx-cardsort" aria-label="Sort cards" value={order} onChange={(e) => { const k = (e.target as HTMLSelectElement).value as CardSort; keepCardSort(k); setOrder(k); }}>
@@ -145,6 +147,24 @@ export function CollectionPage({ v, open, edit, read, update }: CollectionProps)
         </Widget>}
       </div>
     </div>
+  );
+}
+
+/** The cards an account holds, on its own page: pictures in a grid, best first; each opens its page. */
+export function AccountCards({ v, a, open, all, add, read }: { v: finance.View; a: finance.Account; open: (id: string) => void; all: () => void; add?: () => void; read?: (name: string) => Promise<string> }) {
+  const cards = sortCards((v.plan.collection || []).filter((c) => c.account === a.id), readCardSort());
+  if (!cards.length && !add) return null;
+  return (
+    <Widget title={<>Cards{!!cards.length && <span class="fx-sub"> {cards.length}</span>}</>} span="all" kind="fx-acctcards" open={cards.length ? all : undefined} openLabel="Open Collection"
+      actions={add ? <button type="button" class="small" onClick={add}>Add a card</button> : undefined}>
+      {cards.length ? <ul class="fx-cardgrid">
+        {cards.map((c) => <li key={c.id}><button type="button" onClick={() => open(c.id)}>
+          <CardPicture c={c} large read={read} />
+          <strong>{c.name}</strong>
+          <span class="fx-cardworth"><Amount value={cardWorth(c)} form="full" /><Gain worth={cardWorth(c)} paid={cardPaid(c)} /></span>
+        </button></li>)}
+      </ul> : <Empty>No cards yet.</Empty>}
+    </Widget>
   );
 }
 

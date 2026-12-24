@@ -2,6 +2,7 @@
 // row slides when there are more than fit. Nothing new, no row.
 import { useEffect, useState } from 'preact/hooks';
 import type { TidyActions } from './types';
+import { arrive } from '../finances/ui/steady';
 import { names } from './words';
 import { dayText } from '../format';
 import { Card, CardHead } from '../parts/Card';
@@ -11,7 +12,7 @@ export function Newest({ act, at }: { act: TidyActions; /** Changes when it's wo
   useEffect(() => {
     if (!act.newest || !at) return;
     let on = true;
-    act.newest().then((r) => { if (on) setGot(r); });
+    act.newest().then((r) => { if (on) arrive(document.getElementById('tidyRoot'), () => setGot(r)); });
     return () => { on = false; };
   }, [at]);
   if (!got.length) return null;

@@ -2,7 +2,7 @@
 // than it was scrolled to, and the browser scrolls it back up: the choices slid out from under the finger. The page
 // keeps the room it needs instead, and gives it up as you scroll away.
 
-const held = '.seg, select, .fx-spentrows';
+const held = '.seg, select, .fx-spentrows, .tidyfoldhead';
 /** How long after a click what it drew may still move things. */
 const settles = 700;
 
@@ -47,4 +47,32 @@ export function holdStill(root: HTMLElement) {
     root.style.minHeight = `${Math.max(0, tall)}px`;
     if (root.offsetHeight > tall + 1) { tall = 0; root.style.minHeight = ''; }
   }, { passive: true });
+}
+
+/** How many more pictures the page is being held through: two shelves in at once are one hold, not two that both scroll. */
+let holding = 0;
+/** What was read a moment later (Library's Carry on and New shelves) is drawn with the page where it is: scrolled down, what
+ *  is under your finger doesn't slide away as a shelf comes in over it. At the top of the page it comes in as it is. */
+export function arrive(root: HTMLElement | null, set: () => void) {
+  if (holding) { set(); holding = 3; return; }
+  const main = root?.closest('main'), at = main?.getBoundingClientRect();
+  const mark = main && at && main.scrollTop > 0 ? document.elementFromPoint(at.left + at.width / 2, at.top + at.height / 2)?.closest<HTMLElement>('li, .card') : null;
+  const top = mark?.getBoundingClientRect().top ?? 0;
+  // Chrome holds a page of its own accord too, sometimes: both at once scrolled it twice as far.
+  if (main && mark) main.style.overflowAnchor = 'none';
+  const done = () => { holding = 0; main!.style.overflowAnchor = ''; };
+  set();
+  if (!main || !mark || !root!.contains(mark)) { if (main) done(); return; }
+  let scrolled = main.scrollTop;
+  holding = 3;
+  // Before the next picture, and the two after it: the cards may be packed again once their heights are known.
+  const keep = () => {
+    if (!mark.isConnected || !mark.offsetHeight) { done(); return; }
+    const scale = mark.getBoundingClientRect().height / mark.offsetHeight || 1;
+    // What you scrolled meanwhile is yours.
+    const off = (mark.getBoundingClientRect().top - top) / scale + main.scrollTop - scrolled;
+    if (Math.abs(off) >= 1) { const was = main.scrollTop; main.scrollTop += off; scrolled += main.scrollTop - was; }
+    if (--holding) requestAnimationFrame(keep); else done();
+  };
+  requestAnimationFrame(keep);
 }

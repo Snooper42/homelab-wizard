@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { todayISO } from '../money';
-import { Actions, type EditProps, Field, MoneyField, asDataURL, input, money2, num, tick, useSaving } from './shared';
+import { Actions, type EditProps, Field, MoneyField, asDataURL, input, money2, num, takeAccount, tick, useSaving } from './shared';
 
 async function shrinkPhoto(f: File): Promise<string> {
   const bmp = await createImageBitmap(f);
@@ -22,7 +22,8 @@ const cardsAccount = (plan: finance.Plan): finance.Account => {
 export function CardForm(props: EditProps) {
   const { plan, id } = props;
   const c = (plan.collection || []).find((x) => x.id === id);
-  const holding = (plan.accounts || []).filter((a) => a.kind === 'collectible' && (plan.collection || []).some((x) => x.account === a.id));
+  const [asked] = useState(takeAccount);
+  const holding = (plan.accounts || []).filter((a) => a.kind === 'collectible' && (a.id === asked || (plan.collection || []).some((x) => x.account === a.id)));
   const [name, setName] = useState(c?.name || '');
   const [set, setSet] = useState(c?.set || '');
   const [number, setNumber] = useState(c?.number || '');
@@ -32,7 +33,7 @@ export function CardForm(props: EditProps) {
   const [paidOn, setPaidOn] = useState(c?.paidOn || (c ? '' : todayISO()));
   const [price, setPrice] = useState(money2(c?.price));
   const [typed, setTyped] = useState(!!c?.typed);
-  const [account, setAccount] = useState(c?.account || holding[0]?.id || '');
+  const [account, setAccount] = useState(c?.account || holding.find((a) => a.id === asked)?.id || holding[0]?.id || '');
   const [picture, setPicture] = useState(c?.picture || '');
   const [shown, setShown] = useState('');
   const [reading, setReading] = useState('');

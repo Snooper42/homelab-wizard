@@ -2,11 +2,83 @@
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { financesFirst, finances, insightLedger, ledgerMonths } from '../fixtures/finances.mjs';
+import { demo, financesFirst, finances, insightLedger, ledgerMonths } from '../fixtures/finances.mjs';
 import { assertCleanLayout } from '../fixtures/layout.mjs';
 import { finCardPage, finPart, finTab } from '../fixtures/steps-finances.mjs';
 
+const empty = { finances: { ...financesFirst, checking: '', accounts: undefined, periods: [], days: [], plan: { rev: 'new' } }, ledger: { rev: 'new', transactions: [] }, demo };
+const demoSmoke = async (page) => {
+  // Offered where there is nothing yet; then every page is the made-up household's, and says so.
+  await page.click('.fx-trydemo button');
+  await page.waitForSelector('.fx-demo', { timeout: 5000 });
+  if (!/^Demo/.test(await page.textContent('.fx-demo'))) throw new Error('the demo does not say so');
+  if (await page.locator('.fx-trydemo').count()) throw new Error('the demo is still offered while it is on');
+  await finTab(page, 'Accounts', { timeout: 5000 });
+  const name = demo.view.plan.accounts[0].name;
+  await page.waitForFunction((n) => document.querySelector('#finRoot').textContent.includes(n), name, { timeout: 5000 });
+  if (!await page.locator('.fx-demo').count()) throw new Error('Accounts does not say it is the demo');
+  await assertCleanLayout(page);
+  // A change made in it is kept in it, and nothing reaches the homelab.
+  const change = await page.evaluate(() => { const c = window.__MOCK; return { plan: (c.financesSaved || []).length, ledger: (c.ledgerSaved || []).length }; });
+  if (change.plan || change.ledger) throw new Error(`the demo was saved to the homelab: ${JSON.stringify(change)}`);
+  // Off: the real Finances again, with nothing of the demo left.
+  await page.click('.fx-demo button');
+  await page.waitForSelector('.fx-trydemo', { timeout: 5000 });
+  const left = await page.evaluate((n) => ({ demo: !!document.querySelector('.fx-demo'), named: document.querySelector('#finRoot').textContent.includes(n) }), name);
+  if (left.demo || left.named) throw new Error(`the demo is still there: ${JSON.stringify(left)}`);
+};
+
 export const financesDashboardSmokes = [
+  ...[1280, 1024].map((width) => ({ name: `Finances: the demo, on and off, at ${width}`, screen: 'finances', mock: empty, run: async (page) => {
+    await page.setViewportSize({ width, height: width === 1280 ? 800 : 720 });
+    await demoSmoke(page);
+  } })),
+  { name: 'The phone: Finances’ demo, on and off', screen: 'finances', phone: ['companion', 'finances', 'can-change'], mock: empty, run: demoSmoke },
+  { name: 'The phone: no demo where it may only look', screen: 'finances', phone: ['companion', 'finances'], mock: { ...empty, finances: { ...empty.finances, readOnly: true } }, run: async (page) => {
+    await page.waitForSelector('#finRoot .finstart', { timeout: 5000 });
+    if (await page.locator('.fx-trydemo').count()) throw new Error('the demo is offered to one who may only look');
+  } },
+  { name: 'Finances: a mortgage payment is spent, in every total', screen: 'finances', mock: { finances: demo.view, ledger: demo.ledger }, run: async (page) => {
+    // The demo's October: a mortgage of $1,845 and a car payment of $412, into its loans.
+    const cents = (s) => Math.round(Number(s.replace(/[^0-9.]/g, '')) * 100);
+    await finTab(page, 'Reports', { timeout: 5000 });
+    await page.waitForSelector('#finRoot .fx-sankey, #finRoot svg', { timeout: 5000 });
+    const reports = await page.textContent('#finRoot');
+    if (!/Mortgage or rent/.test(reports)) throw new Error('Reports does not say what the mortgage took');
+    // Month by month opens on what changes, not on twelve bars of the mortgage.
+    if (!await page.locator('.fx-trend h2:text-is("Food, month by month")').count()) throw new Error('month by month opens on ' + await page.textContent('.fx-trend h2'));
+    const out = cents(reports.match(/\$([\d,]+)\s*Money out/)?.[1] || '0') / 100;
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.waitForSelector('#finRoot .fx-txcat', { timeout: 5000 });
+    const row = await page.evaluate(() => [...document.querySelectorAll('#finRoot li')].find((li) => /^Car payment/.test(li.innerText))?.querySelector('.fx-txcat').innerText.trim());
+    if (row !== 'Car') throw new Error(`the car payment is under ${row}`);
+    const saved = await page.evaluate(() => [...document.querySelectorAll('#finRoot li')].find((li) => /^Savings/.test(li.innerText))?.querySelector('.fx-txcat').innerText.trim());
+    if (saved !== 'Transfer') throw new Error(`money into savings is under ${saved}`);
+    await finTab(page, 'Budgets', { timeout: 5000 });
+    await page.waitForSelector('.fx-txsum', { timeout: 5000 });
+    const sum = await page.textContent('.fx-txsum');
+    const here = cents(sum.match(/\$([\d,]+)\s*Money out/)?.[1] || '0') / 100;
+    if (out < 1845 + 412 || here !== out) throw new Error(`Reports says ${out} went out, Budgets ${here}`);
+  } },
+  { name: 'Finances: a change in the demo stays in the demo', screen: 'finances', mock: { demo }, run: async (page) => {
+    // Over a real household: hide the amounts in the demo, and the real plan is as it was.
+    const real = finances.plan.accounts[0].name;
+    await page.waitForSelector('#finRoot .fx-board', { timeout: 5000 });
+    await page.evaluate(() => { window.__MOCK.financesSaved = []; window.__MOCK.ledgerSaved = []; });
+    await page.click('.fx-addmore');
+    await page.click('text=Try it with made-up numbers');
+    await page.waitForSelector('.fx-demo', { timeout: 5000 });
+    await page.click('#finances button[aria-label="Hide amounts"]');
+    await page.waitForFunction(() => window.__MOCK.demoAsked.length > 1, null, { timeout: 5000 });
+    await page.waitForTimeout(200);
+    const c = await page.evaluate(() => ({ plan: window.__MOCK.financesSaved.length, ledger: window.__MOCK.ledgerSaved.length, hidden: window.__MOCK.demoAsked.at(-1)[0].hideAmounts }));
+    if (c.plan || c.ledger || !c.hidden) throw new Error(`where the demo's change went: ${JSON.stringify(c)}`);
+    await page.click('.fx-demo button');
+    await page.waitForFunction(() => !document.querySelector('.fx-demo') && document.querySelector('#finRoot .fx-board'), null, { timeout: 5000 });
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    await page.waitForFunction((n) => document.querySelector('#finRoot').textContent.includes(n), real, { timeout: 5000 });
+    if (await page.evaluate(() => document.documentElement.innerHTML.includes('$•••'))) throw new Error("the demo hid the real amounts");
+  } },
   // The cards packed: no hole left beside a short one, none over another, on each page whose cards are of all heights.
   ...[1000, 1366].map((width) => ({ name: `Finances: cards leave no empty space between them at ${width}`, screen: 'finances', mock: { ledger: insightLedger }, run: async (page) => {
     await page.setViewportSize({ width, height: 800 });
@@ -125,7 +197,7 @@ export const financesDashboardSmokes = [
     await page.waitForSelector('#finRoot button:text-is("Add a paycheck")', { timeout: 5000 });
     await gone('a countdown to a paycheck nobody typed in', '#finRoot :text("Until the next paycheck")');
     await finTab(page, 'Reports');
-    await page.waitForSelector('#finRoot :text("No transactions yet.")', { timeout: 5000 });
+    await page.waitForSelector('#finRoot .fx-blank:has-text("Reports start with your first transaction")', { timeout: 5000 });
     await gone('a row of zeros', '#finRoot .fx-stats');
     await finTab(page, 'Net worth');
     await page.waitForSelector('#finRoot .fx-worthchart .fx-seg', { timeout: 5000 });
@@ -255,6 +327,21 @@ export const financesDashboardSmokes = [
     await page.waitForSelector('#finRoot .fx-board:not(.arranged) .fx-widget', { timeout: 3000 });
     if (await page.evaluate(() => localStorage.getItem('homelab.finances.layout'))) throw new Error('Reset kept the layout');
   } },
+  // Spending so far: this month's line over last month's, and how they stand on the same day; hidden, neither tells.
+  ...[['on the computer', {}], ['on a phone', { phone: ['companion', 'finances'] }], ['with amounts hidden', { hide: true }]].map(([where, { phone, hide }]) => ({ name: `Finances: spending so far against last month, ${where}`, screen: 'finances', ...(phone ? { phone } : {}),
+    mock: { ledger: ledgerMonths, ...(hide ? { finances: { ...finances, plan: { ...finances.plan, hideAmounts: true } } } : {}) }, run: async (page) => {
+    if (phone) { await page.setViewportSize({ width: 390, height: 844 }); await page.click('#finRoot .fx-parts button:text-is("Spending")', { timeout: 5000 }); }
+    const card = page.locator('#finRoot .fx-pace');
+    await card.waitFor({ timeout: 5000 });
+    const text = (await card.innerText()).replace(/\s+/g, ' ');
+    if (hide) {
+      if (/less|more|same|\$\d/.test(text) || await card.locator('.beside').count()) throw new Error(`Hidden, it says ${text}`);
+      return;
+    }
+    if (!/\$[\d,]+ (less|more) than by Sep 30/.test(text) || await card.locator('.fx-line.beside').count() !== 1) throw new Error(text);
+    if (await card.locator('.fx-line.ahead').count()) throw new Error('A line drawn past today');
+    await assertCleanLayout(page);
+  } })),
   // The owner, Dec 23: "being able to drag around each window. Easier and more natural feeling resizing."
   { name: 'Finances: arranging, a card is dragged from anywhere on it and a side pulled resizes it, the others making room as it goes', screen: 'finances', mock: { ledger: ledgerMonths }, run: async (page) => {
     const shot = async (name) => { if (process.env.SMOKE_SHOTS) { mkdirSync(process.env.SMOKE_SHOTS, { recursive: true }); await page.screenshot({ path: join(process.env.SMOKE_SHOTS, `${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}-${name}.png`) }); } };
@@ -361,17 +448,19 @@ export const financesDashboardSmokes = [
     await page.evaluate(() => new Promise((done) => { const at = () => document.querySelector('#finRoot .fx-slot[data-card="spent"]').getBoundingClientRect().top; let y = at(), still = 0; const t = setInterval(() => { const n = at(); still = n === y ? still + 1 : 0; y = n; if (still >= 6) { clearInterval(t); done(); } }, 50); }));
     await card.evaluate((e) => e.scrollIntoView({ block: 'center' }));
     const b = await card.boundingBox(), y1 = await top();
+    // To the other column, whichever it is not in: past the page's side a card does not go.
+    const way = b.x > 400 ? -1 : 1;
     await touch('touchStart', b.x + 100, b.y + 200);
     await page.waitForSelector('#finRoot .fx-slot[data-card="spent"].lifted', { timeout: 2000 });
-    for (let i = 1; i <= 10; i++) await touch('touchMove', b.x + 100 - i * 38, b.y + 200);
+    for (let i = 1; i <= 10; i++) await touch('touchMove', b.x + 100 + way * i * 38, b.y + 200);
     // The last touch is drawn on the next frame: waited for, then measured.
-    await page.waitForFunction((x) => Math.abs(document.querySelector('#finRoot .fx-slot[data-card="spent"]').getBoundingClientRect().left - x) <= 4, b.x - 380, { timeout: 2000 }).catch(() => {});
+    await page.waitForFunction((x) => Math.abs(document.querySelector('#finRoot .fx-slot[data-card="spent"]').getBoundingClientRect().left - x) <= 4, b.x + way * 380, { timeout: 2000 }).catch(() => {});
     const now = await card.boundingBox();
-    if (Math.abs(now.x - (b.x - 380)) > 4 || Math.abs((await top()) - y1) > 4) throw new Error(`held and moved 380px left, it went ${b.x - now.x}, and the page scrolled ${(await top()) - y1}`);
+    if (Math.abs(now.x - (b.x + way * 380)) > 4 || Math.abs((await top()) - y1) > 4) throw new Error(`held and moved 380px across, it went ${now.x - b.x}, and the page scrolled ${(await top()) - y1}`);
     await touch('touchEnd');
     await page.waitForFunction(() => localStorage.getItem('homelab.finances.layout'), null, { timeout: 3000 });
     await page.waitForTimeout(300);
-    if (Math.abs((await card.boundingBox()).x - (b.x - 384)) > 4) throw new Error('it did not land in the column it was moved to');
+    if (Math.abs((await card.boundingBox()).x - (b.x + way * 384)) > 4) throw new Error('it did not land in the column it was moved to');
   } },
   // The owner's split window (Dec 19): three cards picked a third wide stayed three across at ~570px of page, each name a
   // letter a line. Now a third takes half the row in a middling window and the whole row in a narrow one.
@@ -524,12 +613,13 @@ export const financesDashboardSmokes = [
     await page.waitForSelector('#finRoot .fx-transactions', { timeout: 5000 });
     if ((await current()) !== 'Transactions') throw new Error(`Transactions picked, the menu marks ${await current()}`);
     await page.click('#finMenu button:has-text("Bills & paychecks")');
-    await page.waitForSelector('#finMenu .finsubmenu button:has-text("Paychecks")', { timeout: 5000 });
-    await page.click('#finMenu .finsubmenu button:has-text("Paychecks")');
-    if ((await current()) !== 'Paychecks') throw new Error(`Paychecks picked, the menu marks ${await current()}`);
+    const view = '#finRoot .fx-topbar .fx-billview [role=radio]';
+    await page.click(`${view}:text-is("Paychecks")`, { timeout: 5000 });
+    await page.waitForSelector(`${view}[aria-checked="true"]:text-is("Paychecks")`, { timeout: 5000 });
+    if ((await current()) !== 'Bills & paychecks') throw new Error(`Paychecks picked, the menu marks ${await current()}`);
     // Back goes to the page before, and the menu follows.
     await page.keyboard.press((await page.evaluate(() => /Mac/.test(navigator.platform))) ? 'Meta+BracketLeft' : 'Alt+ArrowLeft');
-    await page.waitForFunction(() => document.querySelector('#finMenu [aria-current="page"]')?.textContent.trim() === 'Recurring', null, { timeout: 5000 });
+    await page.waitForFunction(() => document.querySelector('#finRoot .fx-topbar .fx-billview [aria-checked="true"]')?.textContent.trim() === 'List', null, { timeout: 5000 });
     // Another screen: the homelab's sidebar, without the bank balances or Finances' menu.
     await page.click('nav > button[data-screen="status"]');
     await page.waitForSelector('#status.active', { timeout: 5000 });
@@ -657,36 +747,58 @@ export const financesDashboardSmokes = [
   // Imported rows take what they are plainly for: a known company's category, a planned payment's, a payroll deposit a
   // Paycheck; paying the household's own card, and money in from its own savings account, are moves, not spending; a Zelle
   // payment to someone is left for the household to pick. The preview says each before it comes in.
-  // Finances' menu in the sidebar (it was four tabs with a second row): Dashboard,
-  // Transactions, Bills & paychecks (Recurring and Paychecks under it while it's open), Accounts, Net worth, Collection,
-  // Reports. A part with pages opens again on the page it was left on; a way into a page (a Dashboard card) marks it.
-  { name: "Finances: its menu in the sidebar, Bills & paychecks with its pages under it", screen: 'finances', run: async (page) => {
-    const top = await page.$$eval('#finMenu .finmenu > li > button', (bs) => bs.map((b) => b.textContent.trim()));
-    if (top.join('|') !== 'Dashboard|Transactions|Budgets|Bills & paychecks|Goals|Accounts|Net worth|Investments|Collection|Reports') throw new Error(`the menu: ${top.join('|')}`);
-    if (await page.isVisible('#finMenu .finsubmenu')) throw new Error("Bills & paychecks' pages show on the Dashboard");
-    const sub = () => page.$$eval('#finMenu .finsubmenu button', (bs) => bs.map((b) => `${b.textContent.trim()}${b.getAttribute('aria-current') === 'page' ? '*' : ''}`).join('|'));
+  // Finances' menu in the sidebar: one line each, and none opens more lines under it, so nothing slides as you go through it
+  // (the owner, Dec 24). Bills & paychecks' three pages are in its top bar, List | Calendar | Paychecks; it opens again on
+  // the one it was left on, and a way into one (a Dashboard card) picks it.
+  { name: "Finances: its menu in the sidebar, Bills & paychecks' pages in its top bar", screen: 'finances', run: async (page) => {
+    const top = () => page.$$eval('#finMenu button', (bs) => bs.map((b) => b.textContent.trim() + (b.getAttribute('aria-current') === 'page' ? '*' : '')).join('|'));
+    const all = 'Dashboard|Transactions|Budgets|Bills & paychecks|Goals|Accounts|Net worth|Investments|Collection|Reports';
+    if ((await top()) !== all.replace('Dashboard', 'Dashboard*')) throw new Error(`the menu: ${await top()}`);
+    if (await page.locator('#finRoot .fx-billview').count()) throw new Error("Bills & paychecks' pages show on the Dashboard");
+    const views = () => page.$$eval('#finRoot .fx-billview [role=radio]', (bs) => bs.map((b) => `${b.textContent.trim()}${b.getAttribute('aria-checked') === 'true' ? '*' : ''}`).join('|'));
+    const on = async (want, where) => {
+      if ((await views()) !== want) throw new Error(`${where}: ${await views()}`);
+      if ((await top()) !== all.replace('Bills & paychecks', 'Bills & paychecks*')) throw new Error(`${where}, the menu: ${await top()}`);
+    };
     await finTab(page, 'Paychecks');
-    if ((await sub()) !== 'Recurring|Paychecks*') throw new Error(`Bills & paychecks' pages ${await sub()}`);
-    await finTab(page, 'Reports');
-    if (await page.isVisible('#finMenu .finsubmenu')) throw new Error("Bills & paychecks' pages stay open on Reports");
-    // The calendar is the bills' other view: over Recurring and marked under it, not over Paychecks.
+    await on('List|Calendar|Paychecks*', 'on Paychecks');
     await finTab(page, 'Calendar');
     await page.waitForSelector('#finRoot .fx-calendar, #finRoot .fx-days, #finRoot .fx-dayone', { timeout: 5000 });
-    if ((await sub()) !== 'Recurring*|Paychecks') throw new Error(`on the calendar ${await sub()}`);
+    await on('List|Calendar*|Paychecks', 'on the calendar');
     await page.click('#finRoot .fx-billview [role=radio]:text-is("List")');
     await page.waitForSelector('#finRoot .fx-payments', { timeout: 5000 });
     await finTab(page, 'Paychecks');
-    if (await page.locator('#finRoot .fx-billview').count()) throw new Error('List | Calendar shows over Paychecks');
     await finTab(page, 'Reports');
+    if (await page.locator('#finRoot .fx-billview').count()) throw new Error("Bills & paychecks' pages show on Reports");
     // It opens again on the page it was left on.
     await page.click('#finMenu .finmenu > li > button:has(span:text-is("Bills & paychecks"))');
-    if ((await sub()) !== 'Recurring|Paychecks*') throw new Error(`Bills & paychecks again ${await sub()}`);
-    // From the Dashboard, a card that opens Recurring marks it.
+    await on('List|Calendar|Paychecks*', 'opened again');
+    // From the Dashboard, a card that opens Recurring picks List.
     await finTab(page, 'Dashboard');
     await page.click('.fx-flow button[aria-label^="Open Recurring"]', { timeout: 5000 });
-    await page.waitForSelector('#finMenu [aria-current="page"]:has-text("Recurring")', { timeout: 5000 });
-    if ((await sub()) !== 'Recurring*|Paychecks') throw new Error(`from the Dashboard ${await sub()}`);
+    await page.waitForSelector('#finRoot .fx-billview [aria-checked="true"]:text-is("List")', { timeout: 5000 });
+    await on('List*|Calendar|Paychecks', 'from the Dashboard');
   } },
+  // From page to page the title, Add, the eye, the menu's lines and the first card stand still (the owner, Dec 24). Too
+  // narrow for one row, the period and the views go under the title, which still doesn't move.
+  ...[['a Mac window', undefined, 1280, 800, true], ['a small window', undefined, 1024, 720, false], ['an iPad', ['companion', 'finances', 'can-change'], 1194, 834, true], ['an iPad held upright', ['companion', 'finances', 'can-change'], 834, 1194, false]].map(([where, phone, w, h, body]) => ({
+    name: `Finances: nothing moves from page to page, on ${where}`, screen: 'finances', ...(phone ? { phone } : {}), run: async (page) => {
+      await page.setViewportSize({ width: w, height: h });
+      await page.waitForSelector('#finPeriod', { timeout: 5000 });
+      const at = () => page.evaluate((body) => {
+        const y = (e) => Math.round(e.getBoundingClientRect().top), q = (s) => document.querySelector(s);
+        const over = q('#finRoot .fx-topbar'), eye = q('#finances button[aria-label="Hide amounts"]').getBoundingClientRect();
+        return JSON.stringify({ title: y(q('#finRoot .fx-topbar h1')), add: y(q('#finRoot .fx-addsplit')), eye: Math.round(eye.left), menu: [...document.querySelectorAll('#finMenu button')].map(y), ...(body ? { body: y(q('#finRoot .finbody')) } : {}), wide: over.scrollWidth > over.clientWidth + 1 });
+      }, body);
+      const first = await at();
+      if (JSON.parse(first).wide) throw new Error('the top bar is wider than the page');
+      const same = async (page2) => { await page.waitForTimeout(60); const now = await at(); if (now !== first) throw new Error(`${page2}: ${now}, the Dashboard ${first}`); };
+      await page.click('#finPeriod .seg button:text-is("Month")'); await same('the Dashboard by month');
+      await page.click('#finPeriod button[aria-label="The month after"]'); await same('the month after');
+      await page.click('#finPeriod .seg button:text-is("Paycheck")');
+      for (const name of ['Transactions', 'Budgets', 'Recurring', 'Calendar', 'Paychecks', 'Goals', 'Accounts', 'Net worth', 'Investments', 'Collection', 'Reports', 'Dashboard']) { await finTab(page, name); await same(name); }
+      await assertCleanLayout(page);
+    } })),
   // A balance a week old says so where it is, with Update beside it, and nothing over the page: each cash account and card on
   // Accounts, and checking beside the paycheck. Never an investment or a home. Update asks for that one and moves only its day.
   ...[['on the computer', undefined], ['on a phone', ['companion', 'finances']]].map(([where, phone]) => ({ name: `Finances: a balance a week old has its own Update, and no banner, ${where}`, screen: 'finances', ...(phone ? { phone } : {}),
@@ -735,8 +847,7 @@ export const financesDashboardSmokes = [
     const low = await page.$eval('.fx-lead', (e) => Math.round(e.getBoundingClientRect().bottom));
     if (worth.y < low || worth.y - low > 60) throw new Error(`lead ${JSON.stringify(lead)}, net worth ${JSON.stringify(worth)}`);
     await finTab(page, 'Net worth', { timeout: 5000 });
-    const own = await box('.fx-moved'), owe = await box('.fx-heading');
-    if (own.y !== owe.y || owe.x <= own.x) throw new Error(`own ${JSON.stringify(own)}, owe ${JSON.stringify(owe)}`);
+    if ((await row('.fx-moved')) < 0.99) throw new Error('What moved it leaves a hole beside it');
     await finTab(page, 'Reports');
     await page.waitForSelector('.fx-bytag', { timeout: 5000 });
     if ((await row('.fx-bytag')) < 0.99) throw new Error('By tag takes half its row');
@@ -842,4 +953,33 @@ export const financesDashboardSmokes = [
     await page.click('#finSheet button:text-is("Cancel")');
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
   } },
+  // The owner, Dec 23: "Most screens should have this customizability if possible and feasible."
+  ...[['Reports', 'finances.reports', 'flow', 'fx-reportsum'], ['Net worth', 'finances.worth', 'moved', 'fx-worthchart'], ['Budgets', 'finances.budgets', 'budgets', 'month'], ['Goals', 'finances.goals', 'fire', 'goals'], ['Paychecks', 'finances.pay.forecast', 'check', 'forecast']].map(([name, key, second, first]) => (
+  { name: `Finances: ${name} is arranged as the Dashboard is, and only that page`, screen: 'finances', mock: { ledger: ledgerMonths }, run: async (page) => {
+    await finTab(page, name);
+    const ids = () => page.$$eval('#finRoot .fx-board.arranged > .fx-slot', (l) => l.filter((x) => x.querySelector('.card')).map((x) => x.dataset.card));
+    await page.click('#finRoot button[aria-label="Arrange this page"]', { timeout: 5000 });
+    await page.waitForSelector(`#finRoot .fx-slot[data-card="${second}"] .fx-slotmenu`, { timeout: 5000 });
+    const was = await ids();
+    if (was[0] !== first || was[1] !== second) throw new Error(`it didn't start as it stood: ${was.join(' ')}`);
+    await assertCleanLayout(page);
+    // Dragged by its top to over the first; a window tall enough for both.
+    await page.setViewportSize({ width: 1280, height: 2000 }); await page.waitForTimeout(200);
+    const from = await page.locator(`#finRoot .fx-slot[data-card="${second}"]`).boundingBox(), to = await page.locator(`#finRoot .fx-slot[data-card="${first}"]`).boundingBox();
+    await page.mouse.move(from.x + 200, from.y + 30); await page.mouse.down();
+    await page.mouse.move(from.x + 200, from.y - 10, { steps: 4 }); await page.mouse.move(to.x + 200, to.y + 4, { steps: 10 }); await page.waitForTimeout(200); await page.mouse.up();
+    await page.waitForFunction(([k, id]) => JSON.parse(localStorage.getItem(`homelab.${k}.layout`) || '{}').order?.[0] === id, [key, second], { timeout: 3000 }).catch(async () => { throw new Error('dragged up, it stayed: ' + (await page.evaluate((k) => localStorage.getItem(`homelab.${k}.layout`), key))); });
+    const kept = await page.evaluate((k) => [JSON.parse(localStorage.getItem(`homelab.${k}.layout`))?.order?.[0], Object.keys(localStorage).filter((x) => /^homelab\..*layout$/.test(x)).length], key);
+    if (kept[0] !== second || kept[1] !== 1) throw new Error(`kept: ${kept.join(', ')}`);
+    await page.click('#finRoot button:text-is("Done")');
+    if (await page.locator('#finRoot .fx-slotmenu, #finRoot .fx-edge, #finRoot .fx-arrange').count()) throw new Error('the arranging controls stayed after Done');
+    await finTab(page, 'Dashboard');
+    if (await page.locator('#finRoot .fx-board.arranged').count()) throw new Error("the Dashboard took this page's layout");
+    await finTab(page, name);
+    await page.waitForSelector('#finRoot .fx-board.arranged', { timeout: 5000 });
+    await page.click('#finRoot button[aria-label="Arrange this page"]');
+    await page.click('#finRoot button:text-is("Reset to the usual")');
+    await page.click('#finRoot button:text-is("Done")');
+    await page.waitForSelector('#finRoot .fx-board:not(.arranged) .fx-widget', { timeout: 3000 });
+  } })),
 ];

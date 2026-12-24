@@ -346,6 +346,12 @@ export const libraryOverviewSmokes = [
     await page.waitForSelector('#tidy .tidytabs .sidedropbtn', { state: 'visible', timeout: 5000 });
     await tidyTab(page, 'Movies');
     await page.waitForSelector('#tidy .tidytable img.tidythumb', { timeout: 5000 });
+    // One with no cover says what it is, not a blank square.
+    await page.waitForSelector('#tidy .tidytable .tidythumb.none svg path', { timeout: 5000 });
+    if (await page.locator('#tidy .tidytable .tidythumb.none:not(:has(svg))').count()) throw new Error('a blank square where a cover is missing');
+    // The page's buttons stay beside its title.
+    const [h, f] = await page.$$eval('#tidy .header h1, #tidy .header .tidyfoldersbtn', (es) => es.map((e) => e.getBoundingClientRect().top));
+    if (Math.abs(h - f) > 20) throw new Error(`Folders fell under the title: ${f - h}px`);
     const calls = await page.evaluate(() => window.__MOCK.tidyCoverCalls);
     if (calls.length > 3 || calls.some(([k, ids]) => k !== 'movies' || ids.length > 40)) throw new Error('covers asked for one by one: ' + calls.length);
     // The whole row answers, not only its name.
@@ -526,7 +532,9 @@ export const libraryOverviewSmokes = [
     await page.click('nav button[data-screen="tidy"]', { timeout: 8000 });
     await page.waitForSelector('#tidy.active .tidyneeds li', { timeout: 5000 });
     const free = page.locator('#tidy .tidyneeds li:has-text("Free the old music library")');
-    if ((await free.locator('.hostonly').textContent())?.trim() !== 'Only on the Mac') throw new Error('Free the old music library doesn\'t say Only on the Mac');
+    // Said once, over them all: the heading right before their rows, and no button.
+    const under = (what) => page.evaluate((t) => { let e = [...document.querySelectorAll('#tidy .tidyneeds li')].find((l) => l.textContent.includes(t)); while (e && !e.matches('.tidygroup')) e = e.previousElementSibling; return e?.textContent.trim(); }, what);
+    if (await under('Free the old music library') !== 'Only on the Mac') throw new Error("Free the old music library isn't under Only on the Mac");
     if (await free.locator('button:has-text("Free it")').count()) throw new Error('Free it… is offered on the web page');
     // A title's ⓘ stays on the line of its last word, however narrow the row.
     const alone = await page.$$eval('#tidy .tidyneeds strong .tidyhint', (hs) => hs.filter((h) => h.checkVisibility()).filter((h) => {
@@ -539,9 +547,9 @@ export const libraryOverviewSmokes = [
     if (alone.length) throw new Error('an ⓘ on a line of its own: ' + alone.join(', '));
     const shown = await page.$$eval('#tidy button', (bs) => bs.filter((b) => b.checkVisibility()).map((b) => b.textContent.trim()));
     for (const gone of ['Choose files…', 'Undo']) if (shown.includes(gone)) throw new Error(`${gone} is on the web page`);
-    // What changes many files at once is the Mac's too: said in the row, with no button for it anywhere.
+    // What changes many files at once is the Mac's too: said over it, with no button for it anywhere.
     const shrink = page.locator('#tidy .tidyneeds li:has-text("Shrink 42 films")');
-    if ((await shrink.locator('.hostonly').textContent())?.trim() !== 'Only on the Mac') throw new Error("Shrink 42 films doesn't say Only on the Mac");
+    if (await under('Shrink 42 films') !== 'Only on the Mac' || await shrink.locator('button:not(.tidyhint, .helptip)').count()) throw new Error("Shrink 42 films isn't under Only on the Mac, with no button");
     for (const gone of ['Shrink', 'Tidy up now']) if (shown.includes(gone)) throw new Error(`${gone} is on the web page`);
     if (await page.evaluate(() => window.__MOCK.refused.length)) throw new Error('refused: ' + await page.evaluate(() => window.__MOCK.refused.join(', ')));
   } })),
@@ -806,5 +814,36 @@ export const libraryOverviewSmokes = [
     // The albums start right under the folded lines.
     const [todo, albums] = await page.$$eval('#tidyTodo, #tidy .tidyalbums', (es) => es.map((e) => e.getBoundingClientRect()));
     if (albums.top - todo.bottom > 90) throw new Error(`the albums start ${Math.round(albums.top - todo.bottom)}px under To do`);
+  } },
+  { name: 'Library: its front page is arranged up and down, a card hidden and put back, and Reset', screen: 'tidy', run: async (page) => {
+    await page.waitForSelector('#tidyRoot .tidyfront .tidylibs', { timeout: 5000 });
+    const ids = () => page.$$eval('#tidyRoot .fx-board.arranged > .fx-slot', (l) => l.filter((x) => x.offsetHeight).map((x) => x.dataset.card));
+    await page.click('#tidyRoot button[aria-label="Arrange Library"]', { timeout: 5000 });
+    await page.waitForSelector('#tidyRoot .fx-slot[data-card="drive"] .fx-slotmenu', { timeout: 5000 });
+    await page.waitForFunction(() => document.querySelector('#tidyRoot .fx-slot[data-card="newest"]')?.offsetHeight, null, { timeout: 5000 });
+    const was = await ids();
+    if (was[0] !== 'libraries' || was.indexOf('newest') > was.indexOf('drive')) throw new Error(`it didn't start as it stood: ${was.join(' ')}`);
+    // One card a row: nothing to pull wider.
+    if (await page.locator('#tidyRoot .fx-edge').count()) throw new Error('a card has sides to pull');
+    await assertCleanLayout(page);
+    const pick = async (id, what) => { await page.click(`#tidyRoot .fx-slot[data-card="${id}"] .fx-slotmenu button[aria-haspopup]`); await page.click(`#tidyRoot .fx-slot[data-card="${id}"] [role=menuitem]:text-is("${what}")`); };
+    await pick('drive', 'Move earlier');
+    if ((await ids()).indexOf('drive') !== was.indexOf('drive') - 1) throw new Error(`Drive didn't move up: ${(await ids()).join(' ')}`);
+    await pick('newest', 'Hide');
+    await page.waitForSelector('#tidyRoot .fx-hiddencards button:text-is("+ New")', { timeout: 3000 });
+    await page.click('#tidyRoot button:text-is("Done")');
+    if (await page.locator('#tidyRoot .fx-slotmenu, #tidyRoot .fx-arrange, #tidyRoot .fx-hiddencards').count()) throw new Error('the arranging controls stayed after Done');
+    if ((await ids()).includes('newest')) throw new Error('New still shows');
+    await assertCleanLayout(page);
+    await page.click('#tidyRoot button[aria-label="Arrange Library"]');
+    await page.click('#tidyRoot .fx-hiddencards button:text-is("+ New")');
+    await page.click('#tidyRoot button:text-is("Reset to the usual")');
+    await page.click('#tidyRoot button:text-is("Done")');
+    await page.waitForSelector('#tidyRoot .tidyfront > .card', { timeout: 3000 });
+    if (await page.evaluate(() => localStorage.getItem('homelab.library.layout'))) throw new Error('Reset kept the layout');
+  } },
+  { name: 'Library: no arranging button on a phone', screen: 'tidy', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
+    await page.waitForSelector('#tidyRoot .tidylibs', { timeout: 5000 });
+    if (await page.locator('.fx-arrangebtn').isVisible().catch(() => false)) throw new Error('a phone has the arranging button');
   } },
 ];

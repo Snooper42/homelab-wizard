@@ -1,6 +1,6 @@
 // Finances' smokes: accounts, their pages, loans, cars, collectibles, currencies and net worth.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
-import { collected, finances, financesTwo, ledger, papersMock, ratedLoans } from '../fixtures/finances.mjs';
+import { collected, collection, finances, financesTwo, ledger, papersMock, pokemon, ratedLoans } from '../fixtures/finances.mjs';
 import { assertCleanLayout } from '../fixtures/layout.mjs';
 import { acctForm, finAdd, finAt, finCardPage, finTab } from '../fixtures/steps-finances.mjs';
 
@@ -16,7 +16,8 @@ export const financesAccountsSmokes = [
     await page.click('.finform button:text-is("Add its rewards")', { timeout: 5000 });
     await page.fill('.fx-reward input', '1.5');
     await page.click('.finform button:text-is("Add a category")');
-    await page.selectOption('.fx-reward:nth-of-type(n) >> nth=1 >> select', 'Groceries');
+    await page.locator('.fx-reward').nth(1).locator('.fx-cattagbtn').click();
+    await page.click('.fx-catmenu .fx-catopt:text-is("Groceries")');
     await page.fill('.fx-reward >> nth=1 >> input', '4');
     if (process.env.SMOKE_SHOTS) { await page.locator('.fx-reward').last().scrollIntoViewIfNeeded(); await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/rewards-form-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` }); }
     await page.click('.finform button[type=submit]');
@@ -133,6 +134,81 @@ export const financesAccountsSmokes = [
     if ((await finAt(page)) !== 'Accounts') throw new Error(`the menu marks ${await finAt(page)}`);
     await page.click('#shellNav button.back');
     await list.waitFor({ timeout: 5000 });
+  } },
+  // The owner (Dec 23): the accounts in their own order. A kind or an account is dragged by its handle or moved a place by an
+  // arrow; the sidebar follows, the plan's own list stays as it was, and Undo and Reset put it back.
+  { name: 'Finances: accounts and their kinds are put in your own order, and the sidebar follows', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    const names = (sel) => page.locator(sel).evaluateAll((all) => all.map((e) => e.textContent.trim()));
+    const saved = () => page.evaluate(() => (window.__MOCK.financesSaved || []).at(-1));
+    const is = async (what, got, want) => { if (JSON.stringify(await got()) !== JSON.stringify(want)) await page.waitForTimeout(300); const now = await got(); if (JSON.stringify(now) !== JSON.stringify(want)) throw new Error(`${what}: ${JSON.stringify(now)}, not ${JSON.stringify(want)}`); };
+    const rows = () => names('#finRoot .fx-moveacct'), kinds = () => names('#finRoot .fx-movename');
+    await page.click('#finRoot .fx-acctsum button:text-is("Arrange")');
+    await page.waitForSelector('#finRoot .fx-movegroups');
+    if (await page.locator('#finRoot .fx-acctsum, #finRoot .fx-acctgroup').count()) throw new Error('the page’s own cards are still there');
+    await assertCleanLayout(page);
+    const usual = await kinds(), first = await rows();
+    if (await page.isEnabled('#finRoot .fx-arrange button:text-is("Reset to the usual")')) throw new Error('Reset is offered with nothing moved');
+    await page.click('#finRoot button[aria-label="Move BofA Savings up"]');
+    await is('the accounts', rows, ['BofA Savings', 'Chase Checking', ...first.slice(2)]);
+    // At the top, its Up is off and the keyboard stays on the row.
+    const on = await page.evaluate(() => document.activeElement?.getAttribute('aria-label'));
+    if (on !== 'Move BofA Savings') throw new Error(`the keyboard is on ${on}`);
+    await page.keyboard.press('ArrowUp');
+    await is('past the top', rows, ['BofA Savings', 'Chase Checking', ...first.slice(2)]);
+    const at = await saved();
+    if (at.accounts.map((a) => a.id).join() !== (await page.evaluate(() => window.__MOCK.finances.plan.accounts.map((a) => a.id).join()))) throw new Error('the plan’s own list moved');
+    if (at.accounts.find((a) => a.kind === 'checking' || a.kind === 'savings').name !== 'Chase Checking') throw new Error('the plan reads another checking');
+    // A kind, dragged over the one above it.
+    const grip = await page.locator('#finRoot button[aria-label="Move Credit cards"]').boundingBox(), top = await page.locator('#finRoot button[aria-label="Move Cash"]').boundingBox();
+    await page.mouse.move(grip.x + 8, grip.y + 8); await page.mouse.down();
+    await page.mouse.move(grip.x + 8, grip.y - 20, { steps: 4 }); await page.mouse.move(top.x + 8, top.y - 4, { steps: 6 });
+    if (await page.locator('#finRoot .fx-movegroup.held').count() !== 1) throw new Error('the kind held isn’t raised');
+    await page.mouse.up();
+    await is('the kinds', kinds, ['Credit cards', 'Cash', ...usual.slice(2)]);
+    await is('the sidebar', () => names('#finNav .fx-balance:not(.total) .fx-legendlabel'), ['Credit cards', 'Cash', ...usual.slice(2)]);
+    await is('the sidebar’s accounts', async () => (await names('#finNav .fx-balname')).slice(0, 4), ['Chase Freedom', 'Amex Gold', 'BofA Savings', 'Chase Checking']);
+    await page.click('#finRoot .fx-arrange button:text-is("Undo")');
+    await is('Undo', kinds, usual);
+    await page.click('#finRoot button[aria-label="Move Loans up"]');
+    await page.click('#finRoot .fx-arrange button:text-is("Done")');
+    await is('the page', async () => (await names('#finRoot .fx-acctgroup h2')).map((t) => t.replace(/\$.*/, '')), ['Cash', 'Credit cards', 'Investments', 'Loans', 'Home & car']);
+    await page.click('#finRoot .fx-acctsum button:text-is("Arrange")');
+    await page.click('#finRoot .fx-arrange button:text-is("Reset to the usual")');
+    await is('Reset', kinds, usual); await is('Reset’s accounts', rows, first);
+    if ((await saved()).accountOrder.length) throw new Error('Reset kept an order');
+  } },
+  { name: 'The phone: an account is dragged to its place', screen: 'finances', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    await page.click('#finRoot .fx-acctsum button:text-is("Arrange")');
+    await assertCleanLayout(page);
+    const grip = page.locator('#finRoot button[aria-label="Move Roth IRA"]'), over = page.locator('#finRoot button[aria-label="Move Robinhood"]');
+    await grip.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+    const a = await grip.boundingBox(), b = await over.boundingBox();
+    if (a.height < 38) throw new Error(`the handle is ${a.height}px tall`);
+    await page.mouse.move(a.x + 10, a.y + 20); await page.mouse.down(); await page.mouse.move(b.x + 10, b.y + 6, { steps: 6 }); await page.mouse.up();
+    const list = await page.locator('#finRoot ul[aria-label="Investments"] .fx-moveacct').allTextContents();
+    if (list.join() !== 'Roth IRA,Robinhood,Fidelity 401(k)') throw new Error(`Investments: ${list.join()}`);
+    // From anywhere on the row, by a finger held a moment; one that moves at once scrolls, and moves nothing.
+    const names = () => page.locator('#finRoot ul[aria-label="Investments"] .fx-moveacct').allTextContents();
+    const finger = (hold) => page.evaluate(async (ms) => {
+      const row = (n) => [...document.querySelectorAll('#finRoot .fx-moverow')].find((r) => r.textContent.includes(n)).getBoundingClientRect();
+      const from = row('Fidelity 401(k)'), to = row('Roth IRA'), x = from.left + from.width / 2, y = from.top + from.height / 2;
+      const send = (type, at, on = window) => on.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', button: 0, clientX: x, clientY: at }));
+      send('pointerdown', y, document.elementFromPoint(x, y));
+      await new Promise((r) => setTimeout(r, ms));
+      for (let i = 1; i <= 5; i++) { send('pointermove', y + ((to.top + 4 - y) * i) / 5); await new Promise((r) => requestAnimationFrame(r)); }
+      send('pointerup', to.top + 4);
+    }, hold);
+    await finger(0);
+    if ((await names()).join() !== 'Roth IRA,Robinhood,Fidelity 401(k)') throw new Error(`a scroll moved an account: ${(await names()).join()}`);
+    await finger(350);
+    if ((await names()).join() !== 'Fidelity 401(k),Roth IRA,Robinhood') throw new Error(`held and dragged: ${(await names()).join()}`);
+  } },
+  { name: 'The phone: one allowed only to look has no Arrange on Accounts', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...finances, readOnly: true } }, run: async (page) => {
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    await page.waitForSelector('#finRoot .fx-acctsum');
+    if (await page.locator('#finRoot button:text-is("Arrange")').count()) throw new Error('Arrange shows');
   } },
   // An account's page: every transaction with the balance after it (newest first, Show more for the rest), what's coming
   // up from it in the next month, and a card's next payment beside its balance. Its old Latest transactions is gone.
@@ -251,6 +327,74 @@ export const financesAccountsSmokes = [
     await page.click('#finRoot .fx-loanlinked button:text-is("Link a payment…")');
     await page.waitForSelector('#finRoot .fx-loanpick li:has-text("Trader Joe")', { timeout: 5000 });
   } },
+  // An investment account's page is its holdings: a share count typed over is a buy, or its newest buy put right.
+  { name: 'Finances: an investment account’s page has its holdings, and their share counts change there', screen: 'finances', run: async (page) => {
+    const roth = await page.evaluate(() => window.__MOCK.finances.plan.accounts.filter((a) => a.holdings?.length).map((a) => ({ id: a.id, name: a.name, holdings: a.holdings }))[0]);
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    await page.click(`#finRoot .fx-acctgroup .rowopen:has(strong:text-is("${roth.name}"))`, { timeout: 5000 });
+    const held = page.locator('#finRoot .fx-account .fx-acctholdings');
+    await held.waitFor({ timeout: 5000 });
+    const names = await held.locator('.fx-holdwho strong').allTextContents();
+    for (const h of roth.holdings) if (!names.includes(h.symbol)) throw new Error(`no ${h.symbol} in ${names}`);
+    if (await page.locator('#finRoot .fx-register').count()) throw new Error('an empty list of transactions under the holdings');
+    const h = roth.holdings[0];
+    await held.locator(`.fx-holdbtn:has(strong:text-is("${h.symbol}"))`).click();
+    await held.locator('button:text-is("Change shares")').click();
+    const form = held.locator('form.fx-sharecount');
+    await form.locator('label:has-text("Shares you hold now") input').fill(String(h.shares + 2));
+    await form.locator('button:text-is("Bought 2")').waitFor({ timeout: 3000 });
+    await form.locator('label:has-text("What you paid in all") input').fill('500');
+    await assertCleanLayout(page);
+    await form.locator('button:text-is("Save")').click();
+    await page.waitForFunction(() => (window.__MOCK.investAdded || []).length === 1, null, { timeout: 5000 });
+    const added = await page.evaluate(() => window.__MOCK.investAdded[0]);
+    if (added.account !== roth.id || added.symbol !== h.symbol || added.shares !== 2 || added.total !== 500 || added.sold || !added.dataSource) throw new Error(`added ${JSON.stringify(added)}`);
+    // Counted wrong: no buy is added, the newest one is put right.
+    await held.locator('button:text-is("Change shares")').click();
+    const now = Number(await form.locator('label:has-text("Shares you hold now") input').inputValue());
+    await form.locator('label:has-text("Shares you hold now") input').fill(String(now - 1));
+    await form.locator('button:text-is("Wrong count")').click();
+    if (await form.locator('label:has-text("What you got in all")').count()) throw new Error('a wrong count asks what was paid');
+    const before = await page.evaluate((s) => window.__MOCK.investTrades.filter((t) => t.symbol === s).reduce((n, t) => n + t.shares, 0), h.symbol);
+    await form.locator('button:text-is("Save")').click();
+    await form.waitFor({ state: 'detached', timeout: 5000 });
+    const after = await page.evaluate((s) => window.__MOCK.investTrades.filter((t) => t.symbol === s).reduce((n, t) => n + t.shares, 0), h.symbol);
+    if (Math.abs(before - 1 - after) > 1e-6) throw new Error(`${before} shares bought, then ${after}`);
+    if (await page.evaluate(() => window.__MOCK.investAdded.length) !== 1) throw new Error('a wrong count added a sale');
+  } },
+  // A checking account's transactions are worked with on its page: searched, opened, and added to it.
+  { name: 'Finances: an account’s transactions are searched and added on its page', screen: 'finances', mock: { ledger: { ...ledger, transactions: [...ledger.transactions, ...Array.from({ length: 8 }, (_, i) => ({ id: `more${i}`, date: `2026-09-1${i}`, account: 'chk', amount: -5 - i, payee: 'Kroger', category: 'Groceries' }))] } }, run: async (page) => {
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    await page.click('#finRoot .finbody li:has(strong:text-is("Amex Gold")) .rowopen, #finRoot .finbody li:has(strong:text-is("BofA Savings")) .rowopen', { timeout: 5000 });
+    const name = await page.locator('#finRoot .fx-account h2').first().textContent();
+    await page.click('#finRoot .fx-register button:text-is("Add")');
+    await page.waitForSelector('#finSheet:not([hidden]) .finform', { timeout: 5000 });
+    const picked = await page.evaluate(() => [...document.querySelectorAll('#finSheet select')].map((s) => s.selectedOptions[0]?.textContent || '').join('|') + document.querySelector('#finSheet').textContent);
+    if (!picked.includes(name)) throw new Error(`the form is not on ${name}`);
+    await page.keyboard.press('Escape');
+    await page.click('#finNav .fx-balacct:has-text("Chase Checking")');
+    const reg = page.locator('#finRoot .fx-register');
+    const all = await reg.locator('li').count();
+    await reg.locator('input[type=search]').fill('trader');
+    await page.waitForFunction((n) => { const r = document.querySelectorAll('#finRoot .fx-register li'); return r.length > 0 && r.length < n && [...r].every((x) => /trader/i.test(x.textContent)); }, all, { timeout: 5000 });
+    await reg.locator('input[type=search]').fill('zzzz');
+    await reg.locator(':text-is("Nothing found.")').waitFor({ timeout: 3000 });
+  } },
+  // The account a collection is kept in shows its cards: each opens its page, and Add a card puts one there.
+  { name: 'Finances: a collection’s account shows its cards', screen: 'finances', mock: { finances: { ...finances, plan: { ...finances.plan, accounts: [...finances.plan.accounts, pokemon], collection } } }, run: async (page) => {
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    await page.click('#finRoot .rowopen:has(strong:text-is("Pokémon cards"))', { timeout: 5000 });
+    const cards = page.locator('#finRoot .fx-account .fx-acctcards');
+    await cards.waitFor({ timeout: 5000 });
+    if ((await cards.locator('li').count()) !== collection.length) throw new Error('not every card');
+    if (await page.locator('#finRoot .fx-register').count()) throw new Error('an empty list of transactions under the cards');
+    await assertCleanLayout(page);
+    await cards.locator('button:text-is("Add a card")').click();
+    await page.waitForSelector('#finSheet:not([hidden]) .finform', { timeout: 5000 });
+    await page.keyboard.press('Escape');
+    await cards.locator('li button:has-text("Ember Fox")').click();
+    await page.locator('#finRoot .fx-card h2:text-is("Ember Fox")').waitFor({ timeout: 5000 });
+  } },
   { name: 'The phone, view only: an account’s page has nothing to change', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...finances, readOnly: true } }, run: async (page) => {
     await finTab(page, 'Accounts', { timeout: 5000 });
     await page.click('#finRoot .finbody li:has(strong:text-is("Chase Checking")) .rowopen', { timeout: 5000 });
@@ -365,7 +509,7 @@ export const financesAccountsSmokes = [
     await page.waitForSelector('.fx-loans li:has-text("Mortgage")', { timeout: 5000 });
     if (await page.$('.fx-paymore, .fx-loans li button')) throw new Error('a phone allowed only to look can type into or open a loan');
   } },
-  { name: 'Finances: net worth by month, what moved it, and where it is heading', screen: 'finances', run: async (page) => {
+  { name: 'Finances: net worth by month, what moved it, and the years ahead', screen: 'finances', run: async (page) => {
     await finTab(page, 'Net worth', { timeout: 5000 });
     // Kept months, then the months ahead faded, and net worth's line through both.
     await page.waitForSelector('.fx-worthchart .fx-stackcol:not(.ahead)', { timeout: 5000 });
@@ -386,9 +530,9 @@ export const financesAccountsSmokes = [
     await page.waitForSelector('.fx-movedin li:has-text("Toyota Financial"):has-text("53% of $24,000 paid") .fx-change:has-text("less owed")', { timeout: 5000 });
     await page.click('.fx-moved .rowopen:has(strong:text-is("Loans"))');
     await page.waitForSelector('.fx-movedin', { state: 'detached', timeout: 5000 });
-    // Where it's heading: the next round figures, at the pace it has gone.
-    const heading = (await page.textContent('.fx-heading')).replace(/\s+/g, ' ');
-    if (!/\$200,000\s*Nov 2026.*\$250,000\s*Jun 2027.*\$300,000\s*Jan 2028.*\+\$6,\d{3} a month since Jul 31/.test(heading)) throw new Error(`where it's heading: ${heading}`);
+    // The years ahead took the place of Where it's heading, which read a few months on for good.
+    if (await page.locator('.fx-heading').count() || (await page.textContent('#finRoot')).includes('Where it’s heading')) throw new Error('two readings of where it is going');
+    await page.waitForSelector('.fx-years .fx-stat:has-text("in today’s money")', { timeout: 5000 });
     // Without the home and car, their loans go too, and the pace is what is left's.
     await page.click('.fx-worthchart [role=radio]:text-is("Without Home & car")');
     await page.waitForFunction(() => !/Home & car|Loans/.test(document.querySelector('.fx-moved').textContent), null, { timeout: 5000 });

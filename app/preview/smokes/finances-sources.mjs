@@ -4,6 +4,7 @@ import { assertCleanLayout } from '../fixtures/layout.mjs';
 import { runningToo, withWallos } from '../fixtures/home.mjs';
 import { wallosSubs, finances, ledger } from '../fixtures/finances.mjs';
 import { finAdd, finTab } from '../fixtures/steps-finances.mjs';
+import { phoneSettings, settingsPage } from '../fixtures/steps.mjs';
 
 export const financesSourcesSmokes = [
   // From Firefly III: each account found by its name fills its box (the difference shown), one not matched said; then saved.
@@ -118,28 +119,25 @@ export const financesSourcesSmokes = [
   } },
   // From the bank (SimpleFIN, opt-in): off, the sheet asks for a setup code; connected, each bank account
   // comes in as a bank's file does, into the account named alike, and the account takes the bank's balance and is matched.
-  { name: 'Finances: From the bank connects with a setup code and brings each account in', screen: 'finances', run: async (page) => {
+  { name: 'Finances: From the bank connects with a setup code and brings each account in', screen: 'finances', mock: { bankNew: [{ id: 'n1', date: '2026-10-28', account: 'chk', amount: -61.4, payee: 'Trader Joe’s', bank: 'SF-2', review: true }] }, run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });
     await page.click('.fx-transactions #fromBank');
     await page.waitForSelector('#finSheet h2:text-is("Connect your bank")', { timeout: 5000 });
     if (await page.evaluate(() => window.__MOCK.bankReads)) throw new Error('read before it was connected');
+    await page.click('#finSheet button:text-is("Use SimpleFIN")');
     await page.fill('#bankCode', 'aHR0cHM6Ly9iZXRhLWJyaWRnZS5zaW1wbGVmaW4ub3JnL2NsYWltL2RlbW8=');
     await page.click('#finSheet button:text-is("Connect")');
-    await page.waitForSelector('#finSheet h2:text-is("From the bank")', { timeout: 5000 });
-    await page.waitForSelector('#finSheet .formsub:has-text("2 to bring in")', { timeout: 5000 });
-    if (await page.inputValue('#finSheet label:has-text("Into") select') !== 'chk') throw new Error('TOTAL CHECKING not into Chase Checking');
-    if (!(await page.textContent('#finSheet .importnote:has-text("Balance")')).includes('$2,600.10')) throw new Error('balance not shown');
-    await page.click('#finSheet button:text-is("Bring in 2")');
-    // Then the card, still in the sheet, into the card named alike.
-    await page.waitForSelector('#finSheet .formsub:has-text("1 to bring in")', { timeout: 5000 });
-    if (await page.inputValue('#bankFrom') !== 'ACT-2') throw new Error('not on to the card');
-    if (await page.inputValue('#finSheet label:has-text("Into") select') !== 'visa') throw new Error('FREEDOM not into Chase Freedom');
-    await page.click('#finSheet button:text-is("Bring in 1")');
+    // Every account at once, each into the one alike.
+    await page.waitForSelector('#finSheet .fx-matches li:nth-child(2)', { timeout: 5000 });
+    if (await page.inputValue('#finSheet select[aria-label="TOTAL CHECKING is"]') !== 'chk') throw new Error('TOTAL CHECKING not into Chase Checking');
+    if (await page.inputValue('#finSheet select[aria-label="FREEDOM is"]') !== 'visa') throw new Error('FREEDOM not into Chase Freedom');
+    await assertCleanLayout(page);
+    await page.click('#finSheet button:text-is("Bring them in")');
+    await page.waitForSelector('#finSheet p:text-is("2 accounts · 1 transaction to review")', { timeout: 5000 });
+    await page.click('#finSheet button:text-is("Done")');
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
     const M = await page.evaluate(() => window.__MOCK);
-    const txs = M.ledgerSaved.at(-1).transactions;
-    const bank = txs.filter((t) => String(t.bank || '').startsWith('SF-')).map((t) => `${t.account} ${t.amount} ${t.bank} ${t.review}`).join('|');
-    if (bank !== 'chk -14.25 SF-1 true|chk -61.4 SF-2 true|visa -23.99 SF-3 true') throw new Error(`brought in ${bank}`);
+    if (M.bankSyncs !== 1) throw new Error(`read ${M.bankSyncs} times once matched`);
     const acc = Object.fromEntries(M.financesSaved.at(-1).accounts.map((a) => [a.id, a]));
     if (acc.chk.simplefin !== 'ACT-1' || acc.chk.balance !== 2600.1 || acc.chk.updated !== '2026-10-29') throw new Error(`checking ${JSON.stringify(acc.chk)}`);
     if (acc.visa.simplefin !== 'ACT-2' || acc.visa.balance !== 512.3) throw new Error(`card ${JSON.stringify(acc.visa)}`);
@@ -161,6 +159,7 @@ export const financesSourcesSmokes = [
     // Off again: a code SimpleFIN refuses is said, and nothing is read.
     await page.evaluate(() => { window.__MOCK.bankCodeProblem = 'SimpleFIN says that setup code was used already: make a new one at simplefin.org'; window.__MOCK.bankReads = 0; });
     await page.click('.fx-transactions #fromBank');
+    await page.click('#finSheet button:text-is("Use SimpleFIN")');
     await page.fill('#bankCode', 'used');
     await page.click('#finSheet button:text-is("Connect")');
     await page.waitForSelector('#finSheet .formerr:has-text("used already")', { timeout: 5000 });
@@ -176,31 +175,121 @@ export const financesSourcesSmokes = [
     if (await page.locator('#finSheet button[aria-label="Reconnect Ally"]').count()) throw new Error('Reconnect on a bank that is well');
     await assertCleanLayout(page);
     await page.click('#finSheet button[aria-label="Reconnect Chase"]');
+    await page.waitForSelector('#finSheet h2:text-is("Sign in to Chase")', { timeout: 5000 });
+    await page.click('#finSheet button:text-is("Open Plaid"):not([disabled])');
     await page.waitForSelector('#finSheet :text("Waiting for your sign-in…")', { timeout: 5000 });
     await page.evaluate(() => { window.__MOCK.signedIn = true; });
-    await page.waitForSelector('#finSheet button[aria-label="Reconnect Chase"]', { state: 'detached', timeout: 8000 });
+    await page.waitForSelector('#finSheet h2:text-is("Your banks")', { timeout: 8000 });
+    if (await page.locator('#finSheet button[aria-label="Reconnect Chase"]').count()) throw new Error('still to reconnect');
     if (await page.evaluate(() => window.__MOCK.plaidBanks.length) !== 2) throw new Error('connected a second time');
     await page.click('#finSheet button[aria-label="Reconnect SimpleFIN"]');
     await page.fill('#bankCode', 'a-new-code');
     await page.click('#finSheet button:text-is("Connect")');
-    await page.waitForSelector('#finSheet button[aria-label="Reconnect SimpleFIN"]', { state: 'detached', timeout: 5000 });
-    await page.click('#finSheet button:text-is("Done")');
+    // No account was matched to it yet, so it asks which is which.
+    await page.waitForSelector('#finSheet h2:text-is("Your accounts")', { timeout: 5000 });
+    await page.click('#finSheet button:text-is("Cancel")');
     await page.waitForSelector('#fromBank:not(.warn):text-is("From the bank")', { timeout: 5000 });
   } },
-  { name: 'Finances: Plaid connects from the screen, with the household’s own keys', screen: 'finances', run: async (page) => {
-    await finTab(page, 'Transactions', { timeout: 5000 });
-    await page.click('#fromBank');
-    await page.click('#finSheet button:text-is("Plaid")');
+  { name: 'Finances: Plaid connects from the screen, with the household’s own keys', screen: 'finances', mock: { bankRead: { accounts: [{ id: 'p1', name: 'TOTAL CHECKING', kind: 'checking', bank: 'Chase', currency: 'USD', balance: 2600.1, balanceDate: '2026-10-29', transactions: [] }, { id: 'p2', name: 'Chase Savings', kind: 'savings', bank: 'Chase', currency: 'USD', balance: 9100, balanceDate: '2026-10-29', transactions: [] }, { id: 'p3', name: 'FREEDOM UNLIMITED', kind: 'card', bank: 'Chase', currency: 'USD', balance: -512.3, balanceDate: '2026-10-29', transactions: [] }] } }, run: async (page) => {
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    await page.click('.fx-banksync button:text-is("Connect a bank")', { timeout: 5000 });
+    await page.waitForSelector('#finSheet strong:text-is("Read-only")', { timeout: 5000 });
+    await assertCleanLayout(page);
+    await page.click('#finSheet button:text-is("Continue")');
     await page.fill('#plaidClient', 'client-id'); await page.fill('#plaidSecret', 'made-up');
     if (await page.getAttribute('#plaidSecret', 'type') !== 'password') throw new Error('the secret shows as it is typed');
     await page.click('#finSheet button:text-is("Save keys")');
     await page.waitForSelector('#plaidSecret', { state: 'detached', timeout: 5000 });
-    await page.click('#finSheet button:text-is("Connect a bank")');
+    await page.click('#finSheet button:text-is("Open Plaid"):not([disabled])');
     await page.waitForSelector('#finSheet [role="status"]:has-text("Waiting")', { timeout: 5000 });
+    if (await page.evaluate(() => window.__MOCK.opened) !== 'https://secure.example.test/hl/1') throw new Error('Plaid’s page was not opened in the browser');
     if (await page.evaluate(() => window.__MOCK.bankReads)) throw new Error('read before the sign-in was over');
     await page.evaluate(() => { window.__MOCK.signedIn = true; });
-    await page.waitForSelector('#finSheet h2:text-is("From the bank")', { timeout: 8000 });
-    await page.waitForSelector('#finSheet .formsub:has-text("2 to bring in")', { timeout: 5000 });
+    await page.waitForSelector('#finSheet h2:text-is("American Express is connected")', { timeout: 8000 });
+    await page.waitForSelector('#finSheet .fx-matches li:nth-child(3)', { timeout: 5000 });
+    // The savings here are another bank's, so Chase's are added as new, never put into them.
+    if (await page.inputValue('#finSheet select[aria-label="Chase Savings is"]') !== 'new:savings') throw new Error('Chase’s savings into another bank’s account');
+    await assertCleanLayout(page);
+    await page.click('#finSheet button:text-is("Bring them in")');
+    await page.waitForSelector('#finSheet button:text-is("Done")', { timeout: 5000 });
+    const accounts = (await page.evaluate(() => window.__MOCK.financesSaved.at(-1))).accounts, added = accounts.find((a) => a.simplefin === 'p2');
+    if (!added || added.id || added.name !== 'Chase Savings' || added.kind !== 'savings' || added.balance !== 9100 || added.institution !== 'chase') throw new Error(`added ${JSON.stringify(added)}`);
+    if (accounts.find((a) => a.id === 'visa').simplefin !== 'p3') throw new Error('the card was not matched');
+  } },
+  // From an iPad or a phone: the page opens beside this one, and no key is asked for there.
+  { name: 'The phone: a bank is connected on Plaid’s own page, and its window closed after', screen: 'finances', phone: ['companion', 'finances', 'can-change'], mock: { finances, ledger, plaidKeys: true, bankRead: { accounts: [{ id: 'p1', name: 'TOTAL CHECKING', kind: 'checking', bank: 'Chase', currency: 'USD', balance: 2600.1, balanceDate: '2026-10-29', transactions: [] }, { id: 'p2', name: 'Chase Savings', kind: 'savings', bank: 'Chase', currency: 'USD', balance: 9100, balanceDate: '2026-10-29', transactions: [] }, { id: 'p3', name: 'FREEDOM UNLIMITED', kind: 'card', bank: 'Chase', currency: 'USD', balance: -512.3, balanceDate: '2026-10-29', transactions: [] }] } }, run: async (page) => {
+    await page.evaluate(() => { window.open = () => (window.__win = { opener: 1, location: {}, close() { this.closed = true; } }); });
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    await page.click('.fx-banksync button:text-is("Connect a bank")', { timeout: 5000 });
+    await page.waitForSelector('#finSheet h2:text-is("Connect your bank")', { timeout: 5000 });
+    if (await page.locator('#finSheet button:text-is("Use SimpleFIN")').count()) throw new Error('a setup code is offered on a phone');
+    await assertCleanLayout(page);
+    await page.click('#finSheet button:text-is("Continue")');
+    await page.click('#finSheet button:text-is("Open Plaid"):not([disabled])');
+    const win = await page.evaluate(() => ({ to: window.__win.location.href, opener: window.__win.opener }));
+    if (win.to !== 'https://secure.example.test/hl/1' || win.opener !== null) throw new Error(`the window ${JSON.stringify(win)}`);
+    await page.evaluate(() => { window.__MOCK.signedIn = true; });
+    await page.waitForSelector('#finSheet .fx-matches li:nth-child(3)', { timeout: 8000 });
+    if (!await page.evaluate(() => window.__win.closed)) throw new Error('Plaid’s window was left open');
+    await assertCleanLayout(page);
+  } },
+  { name: 'The phone: with no Plaid keys, a bank says where they go', screen: 'finances', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    await page.click('.fx-banksync button:text-is("Connect a bank")', { timeout: 5000 });
+    await page.waitForSelector('#finSheet :text("First add your Plaid keys in the Mac app")', { timeout: 5000 });
+    if (await page.isEnabled('#finSheet button:text-is("Continue")')) throw new Error('Continue leads nowhere');
+    if (await page.locator('#plaidSecret').count()) throw new Error('a key is asked for on a phone');
+  } },
+  // Bank Sync on Accounts: set up on the homelab's own computer, and anywhere else where that is, or Sync now.
+  // Settings › Connections: each service Finances reads from, how it stands, and what to press about it.
+  { name: 'Settings: Connections lists the banks and apps, and reconnects one', screen: 'settings', mock: { plaidKeys: true, plaidBanks: [{ id: 'ins_chase', name: 'Chase', again: true }, { id: 'ins_amex', name: 'American Express' }], bankQuick: { on: true, last: '2026-10-30T07:10:00Z', again: true } }, run: async (page) => {
+    await settingsPage(page, 'Connections');
+    await page.waitForSelector('#connectionsCard li:has-text("Chase") .warn:text-is("Sign in again")', { timeout: 5000 });
+    await page.waitForSelector('#connectionsCard li:has-text("American Express"):has-text("Read ") button:text-is("Manage")', { timeout: 5000 });
+    await page.waitForSelector('#connectionsCard li:has-text("Apple Pay") button', { timeout: 5000 });
+    await assertCleanLayout(page);
+    // Its sheet opens in Finances, and closing it comes back here.
+    await page.click('#connectionsCard button[aria-label="Reconnect Chase"]');
+    await page.waitForSelector('#finSheet:not([hidden]) button[aria-label="Reconnect Chase"]', { timeout: 5000 });
+    await assertCleanLayout(page);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#settings.active #connectionsCard li', { timeout: 5000 });
+    if (await page.isVisible('#finSheet')) throw new Error('the sheet is still up');
+    await settingsPage(page, 'Alerts');
+    if (await page.locator('#connectionsCard li').count()) throw new Error('still there on Alerts');
+  } },
+  { name: 'Settings: Connections with no bank offers to connect one', screen: 'settings', run: async (page) => {
+    await settingsPage(page, 'Connections');
+    await page.click('#connectionsCard li:has-text("Your banks"):has-text("Off") button:text-is("Connect a bank")', { timeout: 5000 });
+    await page.waitForSelector('#finSheet h2:text-is("Connect your bank")', { timeout: 5000 });
+    if (await page.locator('#connectionsCard button:text-is("Sync now")').count()) throw new Error('Sync now with no bank');
+  } },
+  { name: 'The phone: Connections is in Settings for one that may change Finances', screen: 'status', phone: ['companion', 'finances', 'can-change'], mock: { finances, ledger }, run: async (page) => {
+    await page.click('nav button[data-screen="settings"]', { timeout: 5000 });
+    await phoneSettings(page, 'Connections');
+    await page.waitForSelector('#connectionsCard button:text-is("Connect a bank")', { timeout: 5000 });
+    await assertCleanLayout(page);
+  } },
+  { name: 'The phone: Connections is not in Settings for one that may only look', screen: 'settings', phone: ['companion', 'finances'], mock: { finances: { ...finances, readOnly: true }, ledger }, run: async (page) => {
+    await page.waitForSelector('#settingsPick .frontlist [data-page="General"]', { timeout: 5000 });
+    if (await page.locator('#settingsPick [data-page="Connections"]').count()) throw new Error('Connections for one that may only look');
+  } },
+  { name: 'Finances: Bank Sync is on Accounts, and connects a bank', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    await page.waitForSelector('.fx-banksync:has-text("Off")', { timeout: 5000 });
+    await assertCleanLayout(page);
+    await page.click('.fx-banksync button:text-is("Connect a bank")');
+    await page.waitForSelector('#finSheet:not([hidden]) h2:text-is("Connect your bank")', { timeout: 5000 });
+  } },
+  { name: 'Finances: Bank Sync connected with no account matched asks for them, never Set up', screen: 'finances', mock: { bankOn: true, bankQuick: { on: false, unmatched: true } }, run: async (page) => {
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    await page.waitForSelector('.fx-banksync:has-text("Pick the accounts to bring in") button:text-is("Finish")', { timeout: 5000 });
+    if (await page.locator('.fx-banksync button:text-is("Connect a bank")').count()) throw new Error('a connected bank is still to connect');
+  } },
+  { name: 'The phone: Bank Sync reads a connected bank from Accounts', screen: 'finances', phone: ['companion', 'finances', 'can-change'], mock: { finances, ledger, bankQuick: { on: true, last: '2026-10-30T06:00:00Z' } }, run: async (page) => {
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    await page.click('.fx-banksync button:text-is("Sync now")', { timeout: 5000 });
+    await page.waitForSelector('.fx-banksync [role=status]:text-is("Nothing new")', { timeout: 5000 });
   } },
   { name: 'The phone: no From the bank (SimpleFIN is read on the computer only)', screen: 'finances', phone: ['companion', 'finances'], run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });

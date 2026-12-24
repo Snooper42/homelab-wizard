@@ -5,6 +5,7 @@ import type { TidyActions } from './types';
 import { Card, CardHead } from '../parts/Card';
 import { LibIcon } from './shared';
 import { keep, kept } from './tonightKept';
+import { arrive } from '../finances/ui/steady';
 
 const TIMES: [number, string][] = [[0, 'Any length'], [45, 'Under 45 min'], [90, 'Under 90 min'], [120, 'Under 2 hours']];
 export const lasts = (m: number) => (m < 60 ? `${m} min` : m % 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m / 60} h`);
@@ -26,7 +27,7 @@ export function Tonight({ act }: { act: TidyActions }) {
     setBusy(false);
     // Jellyfin is read behind the page the first time: asked again a few times, then left for the next visit.
     if (r?.reading) { if (tries < 5) setTimeout(() => { if (mine === asked.current) ask(next, tries + 1); }, 2000); return; }
-    if (r) { shown.current = [...shown.current, ...r.picks.map(idOf)]; setGot(r); }
+    if (r) { shown.current = [...shown.current, ...r.picks.map(idOf)]; if (got) setGot(r); else arrive(document.getElementById('tidyRoot'), () => setGot(r)); }
   };
   useEffect(() => { ask(want); return () => { asked.current++; }; }, []);
   const pick = (part: Partial<typeof want>) => { const next = { ...want, ...part }; setWant(next); keep(next); shown.current = []; ask(next); };

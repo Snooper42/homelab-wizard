@@ -1,4 +1,4 @@
-import { Empty } from '../../parts/Empty';
+import { Blank } from '../ui/Blank';
 import { Row, Rows } from '../../parts/Row';
 import { Amount, Stat } from '../ui/Amount';
 import { Legend, SplitBar } from '../ui/Legend';
@@ -33,7 +33,7 @@ export function SubscriptionsSummary({ v, L, edit }: SubscriptionsProps) {
     const month = x.amount * perMonth(x.schedule, people, v.checking);
     return { x, month, year: month * 12, due: dueOf(v, x.id) };
   }).sort((a, b) => b.year - a.year || a.x.name.localeCompare(b.x.name));
-  if (!subs.length) return <Empty>{edit ? 'No subscriptions yet: add one with Add a payment, its category Subscriptions.' : 'No subscriptions yet.'}</Empty>;
+  if (!subs.length) return <Blank icon="bills">No subscriptions yet</Blank>;
   const sum = (list: typeof subs) => list.reduce((t, s) => t + s.year, 0);
   const total = sum(subs);
   const soon = (n: number) => subs.filter((s) => s.due.days >= 0 && s.due.days <= n);

@@ -5,7 +5,8 @@ import { cleanPayee, withoutTown } from '../payees';
 import { guessFor, paysBill } from '../guessCategory';
 import { alike, allRules, alreadyIn, chargesPlus, type Columns, csvTable, fromCsv, fromOfx, guessColumns, isOfx, paidDays, plannedFor, type Planned, renameFixes, ruleFor, wayOnly, wayOnlyFixes, renameMemory, withLearned } from '../importData';
 import { type MoveRow, moveRows } from '../moveIn';
-import { bankAgain, Banks } from './Banks';
+import { withBankBalance } from '../bankMatch';
+import { bankAgain, ConnectForm } from './Connect';
 import { MoveIn } from './MoveIn';
 import { AccountSelect, type EditProps, errorOf, Field, held, input, named, text, tick } from './shared';
 
@@ -17,16 +18,6 @@ export function bankInto(b: simplefin.Account, accounts: finance.Account[]): str
   const theirs = new Set(words(b.name));
   const named = accounts.filter((a) => !a.simplefin && words(a.name).some((w) => theirs.has(w)));
   return named.length === 1 ? named[0].id : '';
-}
-
-/** An account as the bank says it is today: a card's or loan's balance is what it owes (SimpleFIN says that below zero). */
-export function withBankBalance(a: finance.Account, b: simplefin.Account): finance.Account {
-  // What it still shows as pending: kept apart from the transactions, which each joins once posted; a card's are owed too.
-  const unposted = (b.pending || []).filter((t) => t.date && t.amount).slice(0, 100).map((t) => ({ date: t.date, amount: Math.round(t.amount * 100) / 100, payee: cleanPayee(t.payee).slice(0, 60) })).sort((x, y) => y.date.localeCompare(x.date));
-  const next = { ...a, simplefin: b.id, unposted: unposted.length ? unposted : undefined };
-  if (!b.balanceDate) return next;
-  if (a.kind === 'card') next.pending = Math.max(0, Math.round(-unposted.reduce((s, t) => s + t.amount, 0) * 100) / 100) || undefined;
-  return { ...next, balance: owed(a.kind) ? Math.round(-b.balance * 100) / 100 : b.balance, updated: b.balanceDate };
 }
 
 export function ImportForm(props: EditProps) {
@@ -44,9 +35,9 @@ export function ImportForm(props: EditProps) {
   // A card's file with its charges as plus amounts (American Express): read the other way round, guessed from the file, changeable.
   const [flip, setFlip] = useState<boolean | null>(null);
   // From the bank (SimpleFIN): its connections (null while asked), whether they're shown, what it read, the bank account shown, those brought in.
-  const fromBank = props.what === 'bank' && !!props.bank;
-  const [bank, setBank] = useState<app.BankState | null>(null);
+  const fromBank = props.what === 'bank' && !!props.link;
   const [banksShown, setBanksShown] = useState(false);
+  const [looked, setLooked] = useState(false), [asked, setAsked] = useState(false);
   const [bankRead, setBankRead] = useState<simplefin.Read | null>(null);
   const [src, setSrc] = useState('');
   const [done, setDone] = useState<string[]>([]);
@@ -58,7 +49,7 @@ export function ImportForm(props: EditProps) {
   const readBank = async () => {
     setBusy(true); setProblem('');
     try {
-      const r = await props.bank!.read();
+      const r = await props.link!.read();
       setBankRead(r);
       const first = r.accounts.find((b) => !done.includes(b.id)) || r.accounts[0];
       if (first) pickSrc(first.id, r);
@@ -67,7 +58,7 @@ export function ImportForm(props: EditProps) {
   };
   useEffect(() => {
     if (!fromBank) return;
-    props.bank!.state().then((st) => { setBank(st); if (!st.on || bankAgain(st)) setBanksShown(true); else readBank(); }, (e) => setProblem(errorOf(e)));
+    props.link!.state().then((st) => { setLooked(true); if (!st.on || bankAgain(st)) setBanksShown(true); else readBank(); }, (e) => setProblem(errorOf(e)));
   }, []);
   const bankAcc = bankRead?.accounts.find((b) => b.id === src);
   const ofx = !!text && isOfx(text);
@@ -178,8 +169,7 @@ export function ImportForm(props: EditProps) {
     if (ok) props.close();
   };
   if (moving) return <MoveIn {...props} rows={moving} back={() => setMoving(null)} />;
-  if (fromBank && bank && banksShown) return <Banks st={bank} ops={props.bank!} close={props.close} read={() => { setBanksShown(false); readBank(); }}
-    changed={(st) => { const first = !bank.on && st.on; setBank(st); if (first) { setBanksShown(false); readBank(); } }} />;
+  if (fromBank && banksShown) return <ConnectForm plan={plan} link={props.link!} host={props.bank} save={props.save} sync={props.sync!} close={props.close} list={asked} />;
   const colPick = (label: string, k: keyof Columns) => (
     <Field label={label}><select value={cols?.[k] ?? -1} onChange={(e) => setCols({ ...cols!, [k]: Number((e.target as HTMLSelectElement).value) })}>
       <option value={-1}>None</option>
@@ -190,7 +180,7 @@ export function ImportForm(props: EditProps) {
     <form class="finform finimport" onSubmit={bring}>
       <div class="formhead"><h2 id="finSheetTitle">{fromBank ? 'From the bank' : 'Import a file'}</h2></div>
       {!fromBank && <p class="formsub muted">A CSV or OFX/QFX file from your bank, or Monarch, Mint or YNAB’s export. Read on this device only.</p>}
-      {fromBank && !bankRead && <p class="formsub muted" role="status">{busy || (!bank && !problem) ? 'Reading…' : ''}</p>}
+      {fromBank && !bankRead && <p class="formsub muted" role="status">{busy || (!looked && !problem) ? 'Reading…' : ''}</p>}
       {fromBank && bankRead && !bankRead.accounts.length && <p class="formsub muted">No accounts to read yet.</p>}
       {fromBank && !!bankRead?.problems?.length && <p class="formsub muted importnote" title={bankRead.problems.join('\n')}>{bankRead.problems.length === 1 ? 'A bank needs a look' : `${bankRead.problems.length} banks need a look`}</p>}
       {fromBank && bankRead && !!bankRead.accounts.length && <div class="formgrid">
@@ -251,7 +241,7 @@ export function ImportForm(props: EditProps) {
         {found.length > 60 && <p class="muted">And {found.length - 60} more.</p>}
       </>}
       {problem && <p class="formerr bad" role="alert">{problem}</p>}
-      <div class="actions finactions">{fromBank && bank && <button type="button" id="bankLinks" class="small" onClick={() => { setProblem(''); setBanksShown(true); }} disabled={busy}>Your banks</button>}<span class="grow" />
+      <div class="actions finactions">{fromBank && looked && <button type="button" id="bankLinks" class="small" onClick={() => { setProblem(''); setAsked(true); setBanksShown(true); }} disabled={busy}>Your banks</button>}<span class="grow" />
         <button type="button" class="small" onClick={props.close} disabled={busy}>{fromBank && done.length ? 'Done' : 'Cancel'}</button>
         <button type="submit" class="primary small" disabled={busy || (fromBank && !account) || (!fresh.length && !fixes.size && !renames.size && !recat.size)}>{[fresh.length ? `Bring in ${fresh.length}` : '', fixes.size + new Set([...renames.values(), ...recat.keys()]).size ? `${fresh.length ? 'fix' : 'Fix'} ${fixes.size + new Set([...renames.values(), ...recat.keys()]).size}` : ''].filter(Boolean).join(', ') || 'Bring in'}</button>
       </div>

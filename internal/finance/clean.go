@@ -12,6 +12,9 @@ import (
 
 var notID = regexp.MustCompile(`[^a-z0-9]+`)
 
+// accountGroup is a kind of account in Plan.AccountOrder, by the screens' key.
+var accountGroup = regexp.MustCompile(`^group:(cash|cards|investments|property|collectibles|other|loans)$`)
+
 // Clean trims names, gives anything without an ID one, and says what is
 // wrong: a name left empty, an unknown kind or schedule, an account that
 // does not exist.
@@ -21,6 +24,7 @@ func Clean(p Plan) (Plan, error) {
 	// them, and people theirs before payments name who is paid.
 	for _, step := range []func() error{
 		c.cleanAccounts,
+		c.cleanOrder,
 		func() error { return cleanCurrencies(c.p) },
 		func() error { return cleanGoals(c.p, c.id) },
 		c.cleanSettings,
@@ -30,6 +34,8 @@ func Clean(p Plan) (Plan, error) {
 		c.cleanLoans,
 		c.cleanPeople,
 		c.cleanWhose,
+		c.cleanScores,
+		c.cleanEvents,
 		c.cleanPayments,
 		c.cleanSkipped,
 		c.cleanRest,
@@ -54,6 +60,12 @@ func idsOf(p Plan) map[string]bool {
 	}
 	for _, g := range p.Goals {
 		out[g.ID] = true
+	}
+	for _, e := range p.Events {
+		out[e.ID] = true
+	}
+	for _, s := range p.Scores {
+		out[s.ID] = true
 	}
 	for _, e := range p.People {
 		out[e.ID] = true
@@ -169,6 +181,26 @@ func (c *cleaner) cleanSettings() error {
 	if p.CalendarKey == "" {
 		p.CalendarAmounts = false
 	}
+	return nil
+}
+
+// cleanOrder keeps each name in the accounts' order once: an account the plan
+// has, or a group.
+func (c *cleaner) cleanOrder() error {
+	p := c.p
+	have, seen := map[string]bool{}, map[string]bool{}
+	for _, a := range p.Accounts {
+		have[a.ID] = true
+	}
+	var kept []string
+	for _, k := range p.AccountOrder {
+		if seen[k] || !have[k] && !accountGroup.MatchString(k) {
+			continue
+		}
+		seen[k] = true
+		kept = append(kept, k)
+	}
+	p.AccountOrder = kept
 	return nil
 }
 

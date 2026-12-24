@@ -92,7 +92,9 @@ const mirrorSmokes = [
     await page.waitForSelector('#tidyRoot .tidyneeds li', { timeout: 5000 });
     // Free the old music library removes the old one: Only on the Mac where Free it… was.
     const free = page.locator('#tidyRoot .tidyneeds li', { hasText: 'Free the old music library' });
-    if ((await free.locator('.hostonly').textContent()) !== 'Only on the Mac') throw new Error('Free the old music library on the mirror: ' + await free.textContent());
+    // Under the heading that says it for them all.
+    const over = await free.evaluate((e) => { while (e && !e.matches('.tidygroup')) e = e.previousElementSibling; return e?.textContent.trim(); });
+    if (over !== 'Only on the Mac') throw new Error('Free the old music library on the mirror is under ' + over);
     if (await page.locator('#tidyRoot button:text-is("Free it…")').count()) throw new Error('Free it… is on the mirror');
     // Recently done keeps its lines, without Undo.
     await page.waitForSelector('#tidyRoot .tidydone li', { timeout: 3000 });

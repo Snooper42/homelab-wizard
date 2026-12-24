@@ -1,4 +1,5 @@
 import { assetMix, mixKinds } from '../assetMix';
+import { Blank } from '../ui/Blank';
 import { Legend, SplitBar } from '../ui/Legend';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Segmented } from '../../parts/Segmented';
@@ -125,6 +126,8 @@ export function InvestmentsWidget({ v, read, state = {}, keep, add, find, trades
   const gained = (l: Line) => (l.h && l.h.paid ? l.h.value / l.h.paid : 1);
   const sorted = [...lines].sort((a, b) => (order === 'name' ? (a.h?.symbol || '~').localeCompare(b.h?.symbol || '~') : order === 'gain' ? gained(b) - gained(a) : 0) || worth(b) - worth(a));
   const shown = all || sorted.length <= few + 1 ? sorted : sorted.slice(0, few);
+  // The most any of them made or lost: the longest bar.
+  const most = mostGained(v, lines);
   const total = on.reduce((t, a) => t + own(a), 0);
   const paid = lines.reduce((t, l) => t + inHome(l, l.h ? l.h.paid : l.cash!), 0);
   // What was paid is known only where the holdings are.
@@ -160,7 +163,7 @@ export function InvestmentsWidget({ v, read, state = {}, keep, add, find, trades
           <select class="fx-payorder" aria-label="Order" value={order} onChange={(e) => setOrder((e.target as HTMLSelectElement).value as typeof order)}><option value="worth">Largest first</option><option value="gain">Best gain first</option><option value="name">By name</option></select></div>
         <table class="fx-holdings">
           <thead><tr><th scope="col">Holding</th><th scope="col" class="n">Shares</th><th scope="col" class="n">Price</th><th scope="col" class="n">You paid</th><th scope="col" class="n">Worth now</th><th scope="col" class="n">Gain</th><th scope="col" class="n">Year</th></tr></thead>
-          {shown.map((l) => <HoldingRow key={l.key} v={v} l={l} open={open === l.key} toggle={() => setOpen(open === l.key ? '' : l.key)} trades={trades} part={total ? worth(l) / total : 0} />)}
+          {shown.map((l) => <HoldingRow key={l.key} v={v} l={l} open={open === l.key} toggle={() => setOpen(open === l.key ? '' : l.key)} trades={trades} add={add} part={total ? worth(l) / total : 0} most={most} />)}
         </table>
         {sorted.length > shown.length ? <button type="button" class="small fx-showall" onClick={() => setAll(true)}>Show all {sorted.length}</button>
           : all && sorted.length > few + 1 && <button type="button" class="small fx-showall" onClick={() => setAll(false)}>Show fewer</button>}
@@ -228,8 +231,8 @@ function Watchlist({ v, keep, follow, find }: { v: finance.View; keep?: Investme
         const ch = w.from ? (w.price || 0) / w.from - 1 : 0;
         return <Row key={w.symbol} lead={<Mark brand={tickerBrand(w.symbol)} name={w.symbol} auto size="sm" />} title={w.symbol}
           sub={`${w.name ? w.name + ' · ' : ''}followed since ${w.since ? dayShort(w.since) : 'today'}`}
-          end={<>{pts.length > 1 && <span class={'fx-holdtrend' + (ch < 0 ? ' down' : '')}><Spark values={pts} w={72} h={20} title={`${w.symbol} since it was followed: ${ch < 0 ? 'down' : 'up'}`} /></span>}
-            {!!w.from && <span class={'fx-change ' + (ch >= 0 ? 'fx-in' : 'fx-out')}>{ch >= 0 ? '+' : '−'}{Math.abs(ch * 100).toFixed(1)}% since {w.since ? dayShort(w.since) : 'today'}</span>}
+          end={<>{pts.length > 1 && <span class={'fx-holdtrend' + (ch < 0 ? ' down' : '')}><Spark values={pts} w={72} h={20} title={`${w.symbol} since it was followed${amountsHidden() ? '' : ch < 0 ? ': down' : ': up'}`} /></span>}
+            {!!w.from && !amountsHidden() && <span class={'fx-change ' + (ch >= 0 ? 'fx-in' : 'fx-out')}>{ch >= 0 ? '+' : '−'}{Math.abs(ch * 100).toFixed(1)}% since {w.since ? dayShort(w.since) : 'today'}</span>}
             {keep && can && <button type="button" class="small" onClick={() => unfollow(w.symbol)}>Unfollow</button>}</>}
           when={moneyIn(w.price || 0, w.currency)} whenPlain />;
       })}</Rows> : <p class="fx-say">Follow a ticker to see its price here without owning it.</p>}
@@ -241,7 +244,10 @@ function Watchlist({ v, keep, follow, find }: { v: finance.View; keep?: Investme
 const yearAgo = (day: string) => `${+day.slice(0, 4) - 1}${day.slice(4)}`;
 
 /** A holding's row (or an account's cash), and under it, when open, its worth at each read. */
-function HoldingRow({ v, l, open, toggle, trades, part }: { v: finance.View; l: Line; /** Its share of what the accounts shown come to. */ part: number; open: boolean; toggle: () => void; trades?: TradeOps }) {
+/** The most any holding made or lost, in the plan's currency. */
+const mostGained = (v: finance.View, lines: Line[]) => Math.max(0, ...lines.map((l) => (l.h ? Math.abs(l.h.value - l.h.paid) * rateOf(v.plan, l.account) : 0)));
+
+function HoldingRow({ v, l, open, toggle, trades, add, part, own, most = 0 }: { /** What the longest gain bar stands for. */ most?: number; /** On its account's own page: named by what it is, not by the account. */ own?: boolean; v: finance.View; l: Line; /** Its share of what the accounts shown come to. */ part: number; open: boolean; toggle: () => void; trades?: TradeOps; add?: InvestmentsProps['add'] }) {
   const a = l.account, cur = a.currency;
   const symbol = l.h ? l.h.symbol : 'Cash';
   const name = l.h ? l.h.name || l.h.symbol : 'Not in a holding';
@@ -251,7 +257,7 @@ function HoldingRow({ v, l, open, toggle, trades, part }: { v: finance.View; l: 
   const trend = l.h ? (l.h.history || []).filter((p) => p.date >= yearAgo(v.today)).map((p) => p.amount) : [];
   const id = 'hold-' + l.key.replace(/[^A-Za-z0-9]+/g, '-');
   const mark = l.h ? <Mark brand={tickerBrand(l.h.symbol)} name={l.h.symbol} auto size="sm" /> : <Mark name="Cash" auto size="sm" />;
-  const who = <span class="fx-holdwho"><strong>{symbol}</strong><small title={l.h ? `${name} · ${a.name}` : a.name}>{a.name}{l.h && <span class="fx-holdunit"> · {shares(l.h.shares)} shares</span>}</small></span>;
+  const who = <span class="fx-holdwho"><strong>{symbol}</strong><small title={l.h ? `${name} · ${a.name}` : a.name}>{own ? (name === symbol ? '' : name) : a.name}{l.h && <span class="fx-holdunit">{own && name === symbol ? '' : ' · '}{shares(l.h.shares)} shares</span>}</small></span>;
   return (
     <tbody class={'fx-hold' + (open ? ' open' : '')}>
       <tr onClick={l.h ? toggle : undefined}>
@@ -262,12 +268,114 @@ function HoldingRow({ v, l, open, toggle, trades, part }: { v: finance.View; l: 
         <td class="n fx-holdshares">{l.h ? shares(l.h.shares) : ''}</td>
         <td class="n fx-holdprice">{l.h && l.h.shares > 0 ? <Amount value={l.h.value / l.h.shares} form="full" currency={cur} /> : ''}</td>
         <td class="n fx-holdpaid"><Amount value={paid} form="full" currency={cur} /></td>
-        <td class="n fx-holdworth"><Amount value={worth} form="full" currency={cur} /><small class="fx-holdpart" title="Of the accounts shown">{(part * 100).toFixed(part < 0.1 ? 1 : 0)}%</small></td>
-        <td class="n fx-holdgain">{l.h && <><Amount value={gain} form="full" sign tone="auto" currency={cur} />{!amountsHidden() && <span class="fx-sub"> {share(gain, paid)}</span>}</>}</td>
-        <td class={'n fx-holdtrend' + (trend.length > 1 && trend[trend.length - 1] < trend[0] ? ' down' : '')}>{trend.length > 1 && <Spark values={trend} w={72} h={20} title={`${l.h!.symbol} over the year: ${trend[trend.length - 1] < trend[0] ? 'down' : 'up'}`} />}</td>
+        <td class="n fx-holdworth"><Amount value={worth} form="full" currency={cur} />{!amountsHidden() && <small class="fx-holdpart" title="Of the accounts shown">{(part * 100).toFixed(part < 0.1 ? 1 : 0)}%</small>}</td>
+        <td class="n fx-holdgain">{l.h && <><Amount value={gain} form="full" sign tone="auto" currency={cur} />{!amountsHidden() && <span class="fx-sub"> {share(gain, paid)}</span>}{!amountsHidden() && most > 0 && <span class={'fx-gainbar' + (gain < 0 ? ' down' : '')} aria-hidden="true"><i style={{ width: `${(Math.abs(gain) * rateOf(v.plan, a) / most) * 50}%` }} /></span>}</>}</td>
+        <td class={'n fx-holdtrend' + (trend.length > 1 && trend[trend.length - 1] < trend[0] ? ' down' : '')}>{trend.length > 1 && <Spark values={trend} w={72} h={20} title={`${l.h!.symbol} over the year${amountsHidden() ? '' : trend[trend.length - 1] < trend[0] ? ': down' : ': up'}`} />}</td>
       </tr>
-      {l.h && open && <tr class="fx-holddetail" id={id}><td colSpan={7}><HoldingHistory v={v} h={l.h} cur={cur} />{trades && <Trades account={a} h={l.h} ops={trades} />}</td></tr>}
+      {l.h && open && <tr class="fx-holddetail" id={id}><td colSpan={7}><HoldingDetail v={v} account={a} h={l.h} trades={trades} add={add} /></td></tr>}
     </tbody>
+  );
+}
+
+/** Under a holding: its share count to change, its worth at each read, and its buys and sales. */
+function HoldingDetail({ v, account, h, trades, add }: { v: finance.View; account: finance.Account; h: finance.Holding; trades?: TradeOps; add?: InvestmentsProps['add'] }) {
+  // A count changed: the buys and sales are read again.
+  const [changed, setChanged] = useState(0);
+  return <>
+    {trades && add && <ShareCount account={account} h={h} ops={trades} add={add} done={() => setChanged(changed + 1)} />}
+    <HoldingHistory v={v} h={h} cur={account.currency} />
+    {trades && <Trades key={changed} account={account} h={h} ops={trades} />}
+  </>;
+}
+
+const evenShares = (n: number) => Math.round(n * 1e8) / 1e8;
+
+/** How many shares are held, typed over: what's different was bought (or sold), or the count was wrong and its newest buy is put right. */
+function ShareCount({ account, h, ops, add, done }: { account: finance.Account; h: finance.Holding; ops: TradeOps; add: NonNullable<InvestmentsProps['add']>; done: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [count, setCount] = useState('');
+  const [why, setWhy] = useState('traded');
+  const [total, setTotal] = useState('');
+  const [day, setDay] = useState(todayISO());
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState('');
+  const each = h.shares > 0 ? h.value / h.shares : 0;
+  const now = parseCount(count);
+  const diff = count.trim() && now >= 0 ? evenShares(now - h.shares) : 0;
+  const sold = diff < 0, n = Math.abs(diff);
+  const start = () => { setCount(shares(h.shares).replace(/,/g, '')); setWhy('traded'); setTotal(''); setDay(todayISO()); setProblem(''); setOpen(true); };
+  if (!open) return <p class="fx-sharecount"><button type="button" class="small" aria-label={`Change how many ${h.symbol} shares`} onClick={start}>Change shares</button></p>;
+  const submit = async (e: Event) => {
+    e.preventDefault();
+    const t = total.trim() ? parseAmount(total) : Math.round(n * each * 100) / 100;
+    const wrong = !(now >= 0) ? 'How many shares you hold now.'
+      : !diff ? 'That is how many it has already.'
+      : why === 'traded' && (isNaN(t) || t < 0) ? `What you ${sold ? 'got' : 'paid'} in all: type it without a minus.`
+      : why === 'traded' && (!day || day > todayISO()) ? 'Pick the day it happened, today or before.' : '';
+    setProblem(wrong);
+    if (wrong) return;
+    setBusy(true);
+    try {
+      const list = await ops.list(account.id, h.symbol);
+      const buy = [...list].sort((a, b) => (a.date < b.date ? 1 : -1)).find((x) => !x.sold);
+      if (!buy) throw new Error(`Ghostfolio has no buy of ${h.symbol} here to work from. Use Add a holding.`);
+      if (why === 'traded') await add({ account: account.id, symbol: h.symbol, dataSource: buy.dataSource, currency: buy.currency, shares: n, total: t, date: day, sold: sold || undefined });
+      else if (evenShares(buy.shares + diff) > 0) await ops.change({ ...buy, shares: evenShares(buy.shares + diff) });
+      else throw new Error(`Its newest buy is only ${shares(buy.shares)} shares. Change or delete the buys below instead.`);
+      setOpen(false);
+      done();
+    } catch (err) {
+      setProblem(String((err as Error)?.message || err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <form class="finform fx-investadd fx-sharecount" onSubmit={submit} aria-label={`How many ${h.symbol} shares`}>
+      <div class="fx-investaddgrid">
+        <label class="field">Shares you hold now<input inputmode="decimal" value={count} onInput={(e) => setCount((e.target as HTMLInputElement).value)} /></label>
+        {!!diff && why === 'traded' && <>
+          <label class="field">{sold ? 'What you got in all' : 'What you paid in all'}<span class="moneyfield"><span aria-hidden="true">{signOf(account.currency)}</span><input inputmode="decimal" value={total} placeholder={amountsHidden() ? '' : (n * each).toFixed(2)} onInput={(e) => setTotal((e.target as HTMLInputElement).value)} /></span></label>
+          <label class="field">Day<input type="date" value={day} max={todayISO()} onInput={(e) => setDay((e.target as HTMLInputElement).value)} /></label>
+        </>}
+      </div>
+      {!!diff && <Segmented label="Why it changes" value={why} pick={setWhy} options={[['traded', `${sold ? 'Sold' : 'Bought'} ${shares(n)}`], ['wrong', 'Wrong count']]} />}
+      {problem && <p class="formerr bad" role="alert">{problem}</p>}
+      <div class="fx-investaddactions">
+        <button type="button" class="small" disabled={busy} onClick={() => setOpen(false)}>Cancel</button>
+        <button type="submit" class="small primary" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
+      </div>
+    </form>
+  );
+}
+
+/** One account's holdings, on its own page: each opens to its share count, its history and its buys and sales. */
+export function AccountHoldings({ v, a, invest = {}, all }: { v: finance.View; a: finance.Account; invest?: Omit<InvestmentsProps, 'v' | 'keep'>; /** Investments, every account. */ all: () => void }) {
+  const [open, setOpen] = useState('');
+  const [adding, setAdding] = useState(false);
+  const { add, find, trades, state = {} } = invest;
+  const holdings = a.holdings || [];
+  if (!holdings.length && !(add && find)) return null;
+  const inThem = holdings.reduce((t, h) => t + h.value, 0), paid = holdings.reduce((t, h) => t + h.paid, 0);
+  const cash = Math.round((a.balance - inThem) * 100) / 100;
+  const lines: Line[] = [...[...holdings].sort((x, y) => y.value - x.value).map((h) => ({ key: a.id + ':' + h.symbol, account: a, h })), ...(holdings.length && cash >= 0.01 ? [{ key: a.id + ':cash', account: a, cash }] : [])];
+  const total = inThem + Math.max(0, cash);
+  return (
+    <Widget title="Holdings" span="all" kind="fx-acctholdings" open={holdings.length ? all : undefined} openLabel="Open Investments"
+      actions={add && find && !adding ? <button type="button" class="small" disabled={state.busy} onClick={() => setAdding(true)}>Add a holding</button> : undefined}>
+      {adding && add && find && <AddForm v={v} add={add} find={find} into={a.id} close={() => setAdding(false)} />}
+      {state.problem && <p class="formerr bad fx-investsaid" role="alert">{state.problem}</p>}
+      {holdings.length ? <>
+        <dl class="fx-acctmonth fx-holdsum">
+          <div><dt>You paid</dt><dd><Amount value={paid} form="full" currency={a.currency} /></dd></div>
+          <div><dt>Gain</dt><dd><Amount value={inThem - paid} form="full" sign tone="auto" currency={a.currency} />{!amountsHidden() && paid > 0 && <span class="fx-sub"> {share(inThem - paid, paid)}</span>}</dd></div>
+        </dl>
+        <table class="fx-holdings">
+          <thead><tr><th scope="col">Holding</th><th scope="col" class="n">Shares</th><th scope="col" class="n">Price</th><th scope="col" class="n">You paid</th><th scope="col" class="n">Worth now</th><th scope="col" class="n">Gain</th><th scope="col" class="n">Year</th></tr></thead>
+          {lines.map((l) => <HoldingRow key={l.key} v={v} l={l} open={open === l.key} toggle={() => setOpen(open === l.key ? '' : l.key)} trades={trades} add={add} own most={mostGained(v, lines)} part={total ? (l.h ? l.h.value : l.cash!) / total : 0} />)}
+        </table>
+      </> : !adding && <Blank icon="investments">No holdings yet</Blank>}
+    </Widget>
   );
 }
 
@@ -360,7 +468,7 @@ function Trades({ account, h, ops }: { account: finance.Account; h: finance.Hold
 /** What the shares and the total typed come to a share, so a count read wrong shows before it is saved. */
 function EachShare({ shares, total, currency, sold }: { shares: string; total: string; currency?: string; sold: boolean }) {
   const n = parseCount(shares), t = parseAmount(total);
-  if (!(n > 0) || !(t > 0)) return null;
+  if (!(n > 0) || !(t > 0) || amountsHidden()) return null;
   const count = n.toLocaleString('en-US', { maximumFractionDigits: 8 });
   return <p class="fx-sub fx-eachshare" role="status">{count} {n === 1 ? 'share' : 'shares'} at {moneyIn(t / n, currency)} each{sold ? ' sold' : ''}.</p>;
 }
@@ -446,10 +554,10 @@ function Unmatched({ v, state, keep, read }: { v: finance.View; state: InvestSta
   );
 }
 
-function AddForm({ v, add, find, close }: { v: finance.View; add: NonNullable<InvestmentsProps['add']>; find: NonNullable<InvestmentsProps['find']>; close: () => void }) {
+function AddForm({ v, add, find, close, into }: { /** The account it starts on (its own page). */ into?: string; v: finance.View; add: NonNullable<InvestmentsProps['add']>; find: NonNullable<InvestmentsProps['find']>; close: () => void }) {
   const invest = (v.plan.accounts || []).filter((a) => a.kind === 'investment' || a.kind === 'retirement');
   const [way, setWay] = useState('bought');
-  const [account, setAccount] = useState(invest[0]?.id || 'new');
+  const [account, setAccount] = useState(into || invest[0]?.id || 'new');
   const [newName, setNewName] = useState('');
   const [query, setQuery] = useState('');
   const [found, setFound] = useState<app.AppSymbol[]>([]);

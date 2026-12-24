@@ -4,7 +4,7 @@ version: 0.68.0
 
 # Bank sync: the choices
 
-Researched Dec 4, 2026. SimpleFIN Bridge was chosen first, with Plaid's free Trial beside it for a bank SimpleFIN can't read (*Plaid*, below). **Built:** Finances › Transactions › **From the bank**, on the computer only, off until a setup code is pasted there (`Decisions.md`), then read by itself once a day (*The daily read*, below).
+Researched Dec 4, 2026. SimpleFIN Bridge was chosen first, with Plaid's free Trial beside it for a bank SimpleFIN can't read (*Plaid*, below). **Built:** Finances › Accounts › **Bank Sync** (or Transactions › **From the bank**), off until a bank is connected; a setup code and Plaid's keys are typed in on the computer only (`Decisions.md`), then read by itself once a day (*The daily read*, below).
 
 Every choice below means an outside service reads the bank. None of them can be self-hosted for US banks: the banks only hand data to registered aggregators, so the homelab can at most hold the read-only key and do the rest at home.
 
@@ -52,7 +52,7 @@ By hand: `homelab finances bank` says how many would come in, and `--apply` brin
 
 ## Plaid
 
-For a bank SimpleFIN can't read (`internal/plaid`). In the app, on the computer: Finances › Transactions › **From the bank** › **Your banks** › *Plaid* takes the keys, connects a bank in the browser, and has **Reconnect** on one that wants a sign-in. Or from Terminal:
+Through `internal/plaid`. In the app: Finances › Accounts › **Connect a bank**. The keys are typed in once, on the computer; after that a bank is connected, or signed in to again, from there or from any device allowed to change Finances. Plaid's page opens in its own window, never inside the app, and the app is given only its address, good for one sign-in and half an hour. Then each of the bank's accounts is matched to one here, or added. Or from Terminal:
 
 1. Make a Trial plan at dashboard.plaid.com and put its **production** keys in `.env`: `PLAID_CLIENT_ID` and `PLAID_SECRET`.
 2. `./homelab finances plaid connect` prints the address of Plaid's sign-in page: open it and sign in to the bank there. The command waits up to 30 minutes; if it was stopped, run it again and it picks the sign-in up.

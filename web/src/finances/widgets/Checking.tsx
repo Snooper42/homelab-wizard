@@ -6,7 +6,7 @@ import { Dot } from '../ui/Legend';
 import { Widget } from '../ui/Widget';
 import { PayMark, Who } from '../Mark';
 import { checkingDays, todayOf } from '../model';
-import { compact, dayLong, dayShort, type Lookup, money, signed, tick } from '../money';
+import { amountsHidden, compact, dayLong, dayShort, type Lookup, money, signed, tick } from '../money';
 
 /** A bill this big or bigger gets its mark on the line. */
 const bigBill = 300;
@@ -38,7 +38,7 @@ export function CheckingWidget({ v, L, sel, openDay }: { v: finance.View; L: Loo
       open={openDay && (() => openDay(v.today))} openLabel="Open the calendar"
       actions={<Segmented label="How far ahead" value={span} pick={setSpan} options={[['31', '30 days'], ['93', '3 months']]} />}>
       <Stat value={<Amount value={now} />} caption="Today"
-        aside={<div class="fx-right"><Amount value={values[low]} form="full" tone={values[low] < cushion ? 'out' : ''} /><div class="fx-sub">lowest, {dayLong(days[low].date)}{values[low] < cushion ? `, under your ${compact(cushion)} cushion` : ''}</div></div>} />
+        aside={<div class="fx-right"><Amount value={values[low]} form="full" tone={values[low] < cushion ? 'out' : ''} /><div class="fx-sub">lowest, {dayLong(days[low].date)}{values[low] < cushion && !amountsHidden() ? `, under your ${compact(cushion)} cushion` : ''}</div></div>} />
       <AreaChart values={values} xLabels={xLabels} marks={marks} height={300} threshold={cushion || undefined} format={tick} onPick={openDay && ((i) => openDay(days[i].date))}
         band={from >= 0 && to > from ? { from, to } : undefined}
         label={`Checking each day from ${dayShort(days[0].date)} to ${dayShort(days[days.length - 1].date)}: ${money(now)} today, lowest ${money(values[low])} on ${dayShort(days[low].date)}. The paycheck's payments list every number.${openDay ? ' A day clicked opens it on the calendar.' : ''}`}

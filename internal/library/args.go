@@ -147,7 +147,7 @@ func screenArgs(kind, action string, args []string, staged func([]string) ([]str
 	return out, nil
 }
 
-// tidyNameArgs are Needs a look's: leave <path>, or name <path> movie
+// tidyNameArgs are Needs a look's: leave <path>..., or name <path> movie
 // <title> [<year>] / episode <show> <season> [<episode>] / album <MusicBrainz
 // release id>. A word that looks
 // like a flag is refused, so a title can't turn into --library.
@@ -161,6 +161,15 @@ func tidyNameArgs(action string, args []string) ([]string, error) {
 	bad := errors.New("Library doesn't run that: say what it is")
 	if len(args) == 0 || !filepath.IsAbs(args[0]) {
 		return nil, bad
+	}
+	if action == "leave" {
+		// Leave all: several at once, for no file is touched.
+		for _, a := range args {
+			if !filepath.IsAbs(a) {
+				return nil, bad
+			}
+		}
+		return args, nil
 	}
 	if action != "name" {
 		if len(args) != 1 {

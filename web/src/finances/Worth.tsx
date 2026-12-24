@@ -1,3 +1,4 @@
+import { ArrangedBoard, Place } from './Arrange';
 import { type JSX } from 'preact';
 import { useState } from 'preact/hooks';
 import { Card } from '../parts/Card';
@@ -10,9 +11,11 @@ import { StackedBars } from './ui/charts';
 import { Dot, type Hue, Legend } from './ui/Legend';
 import { Widget } from './ui/Widget';
 import { AcctMark, Mark } from './Mark';
+import { YearsWidget } from './widgets/Years';
+import { ScoresWidget } from './widgets/Scores';
 import { LoansWidget } from './widgets/Loans';
 import { firstKept, grouped, groups, rateOf, todayOf, type WorthMonth, worthByMonth, worthOf, worthOn, worthStart } from './model';
-import { compact, daysBetween, dayShort, type Lookup, money, moneyIn, monthName, owed, parseDay, tick, whole } from './money';
+import { amountsHidden, compact, daysBetween, dayShort, type Lookup, money, moneyIn, monthName, owed, parseDay, tick, whole } from './money';
 import { useWhose } from './whose';
 
 export interface NetWorthProps {
@@ -21,7 +24,7 @@ export interface NetWorthProps {
   v: finance.View;
   L: Lookup;
   /** Opens the form for one, or a new one; none on a phone allowed only to look. */
-  edit?: (what: 'account' | 'person' | 'payment' | 'goal', id?: string) => void;
+  edit?: (what: 'account' | 'person' | 'payment' | 'goal' | 'score' | 'event', id?: string, kind?: string) => void;
   /** Opens an account's own page (its row's click; Edit is a button there). */
   open?: (id: string) => void;
   /** Keeps the plan as it is given (the FIRE estimate's assumptions); none on a phone allowed only to look. */
@@ -50,7 +53,7 @@ export function detailOf(v: finance.View, a: finance.Account): string {
     // Kept in another currency: its own figure first, as the bank shows it.
     a.currency && moneyIn(Math.abs(todayOf(v, a)) / rate, a.currency),
     loan ? `${money(todayOf(v, a) - todayOf(v, loan))} equity`
-      : a.original ? `${Math.round(Math.max(0, Math.min(1, (a.original - todayOf(v, a) / rate) / a.original)) * 100)}% of ${a.currency ? moneyIn(a.original, a.currency).replace(/\.\d\d$/, '') : whole(a.original)} paid`
+      : a.original && amountsHidden() ? '' : a.original ? `${Math.round(Math.max(0, Math.min(1, (a.original - todayOf(v, a) / rate) / a.original)) * 100)}% of ${a.currency ? moneyIn(a.original, a.currency).replace(/\.\d\d$/, '') : whole(a.original)} paid`
       : a.kind === 'card' && a.pending ? `${moneyIn(a.pending, a.currency)} pending` : '',
     // A car read from its purchase says so: what it cost, and when.
     a.kind === 'car' && a.bought && a.boughtOn && `bought for ${a.currency ? moneyIn(a.bought, a.currency) : whole(a.bought)}, ${monthName(a.boughtOn).slice(0, 3)} ${a.boughtOn.slice(0, 4)}`,
@@ -58,7 +61,7 @@ export function detailOf(v: finance.View, a: finance.Account): string {
 }
 
 export function NetWorth({ v: all, L, edit, open, keep, group, setGroup, phone }: NetWorthProps) {
-  const parts = useParts(phone && !group, 'Net worth', [['time', 'Over time'], ['loans', 'Loans']]);
+  const parts = useParts(phone && !group, 'Net worth', [['time', 'Over time'], ['ahead', 'Ahead'], ['loans', 'Loans'], ['credit', 'Credit']]);
   // Drawn from the accounts of whoever is picked; what is kept is kept in the whole plan.
   const { shown: v, picker } = useWhose(all);
   const [range, setRange] = useState('3');
@@ -102,7 +105,7 @@ export function NetWorth({ v: all, L, edit, open, keep, group, setGroup, phone }
   const row = (a: finance.Account) => {
     const w = worthOf(v, a), d = w - worthOn(v, a, start.date);
     return <Row key={a.id} lead={<AcctMark a={a} />} title={a.name} sub={detailOf(v, a) || ago(a.updated, v.today)}
-      end={Math.abs(d) >= 0.5 ? <span class={'fx-change ' + (d > 0 ? 'fx-in' : 'fx-out')} title={`Since ${dayShort(start.date)}`}><span aria-hidden="true">{(d > 0) === (w >= 0) ? '↑ ' : '↓ '}</span>{compact(Math.abs(d))}<span class="fx-hidden"> {w >= 0 ? (d > 0 ? 'more' : 'less') : d > 0 ? 'less owed' : 'more owed'} since {dayShort(start.date)}</span></span> : undefined}
+      end={Math.abs(d) >= 0.5 && !amountsHidden() ? <span class={'fx-change ' + (d > 0 ? 'fx-in' : 'fx-out')} title={`Since ${dayShort(start.date)}`}><span aria-hidden="true">{(d > 0) === (w >= 0) ? '↑ ' : '↓ '}</span>{compact(Math.abs(d))}<span class="fx-hidden"> {w >= 0 ? (d > 0 ? 'more' : 'less') : d > 0 ? 'less owed' : 'more owed'} since {dayShort(start.date)}</span></span> : undefined}
       when={<Amount value={Math.abs(w)} form="full" />} whenPlain
       onOpen={open ? () => open(a.id) : edit ? () => edit('account', a.id) : undefined} openLabel={open ? 'open' : 'edit'} />;
   };
@@ -110,8 +113,8 @@ export function NetWorth({ v: all, L, edit, open, keep, group, setGroup, phone }
     <div class="fin">
       {picker}
       {parts.bar}
-      <div class="fx-board">
-        {focus && <GroupCard v={v} focus={focus} months={months} range={range} setRange={setRange} clear={() => setGroup?.('')} />}
+      <ArrangedBoard page={focus ? 'finances.worth.group' : 'finances.worth'} phone={phone}>
+        {focus && <Place id="group" title={focus.name}><GroupCard v={v} focus={focus} months={months} range={range} setRange={setRange} clear={() => setGroup?.('')} /></Place>}
         {parts.shows('time') && <Widget title={netName} span="all" kind="fx-worthchart"
           actions={<>
             {hasHome && <Segmented label="What it counts" value={counted} pick={setCounted} options={[['all', 'Everything'], ['liquid', 'Without Home & car']]} />}
@@ -149,11 +152,12 @@ export function NetWorth({ v: all, L, edit, open, keep, group, setGroup, phone }
           {!focus && <TrackFrom v={all} L={L} keep={keep} />}
         </Widget>}
 
-        {!focus && parts.shows('time') && <Moved v={v} start={start.date} without={homeToo ? undefined : 'property'} row={row} />}
-        {!focus && parts.shows('time') && <Heading now={nowAt} then={thenAt} since={start.date} today={v.today} />}
+        {!focus && parts.shows('time') && <Place id="moved" title="What moved it"><Moved v={v} start={start.date} without={homeToo ? undefined : 'property'} row={row} /></Place>}
+        {!focus && parts.shows('ahead') && <Place id="years" title="The years ahead"><YearsWidget v={v} L={L} edit={edit} keep={all === v ? keep : undefined} /></Place>}
         {focus && <Widget title={focus.accounts.every((a) => owed(a.kind)) ? 'What you owe' : 'What you own'} span="all" kind="fx-grouplist"><Rows kind="fx-rows">{sorted(focus.accounts).map(row)}</Rows></Widget>}
-        {parts.shows('loans') && <LoansWidget v={v} L={L} edit={edit} />}
-      </div>
+        {parts.shows('loans') && <Place id="loans" title="Loans"><LoansWidget v={v} L={L} edit={edit} /></Place>}
+        {!focus && parts.shows('credit') && <Place id="credit" title="Credit scores"><ScoresWidget v={all} L={L} edit={edit} /></Place>}
+      </ArrangedBoard>
     </div>
   );
 }
@@ -251,7 +255,7 @@ function Moved({ v, start, without, row }: { v: finance.View; start: string; /**
   }).filter((g) => g.accounts.length).sort((a, b) => Math.abs(b.change) - Math.abs(a.change));
   const most = Math.max(...list.map((g) => Math.abs(g.change)), 1);
   return (
-    <Widget title={<>What moved it <span class="fx-sub">since {dayShort(start)}</span></>} span={2} kind="fx-moved">
+    <Widget title={<>What moved it <span class="fx-sub">since {dayShort(start)}</span></>} span="all" kind="fx-moved">
       <Rows kind="fx-rows">
         {list.flatMap((g) => {
           const on = open === g.key, debt = g.total < 0 || ['cards', 'loans'].includes(g.key), still = Math.abs(g.change) < 0.5;
@@ -275,23 +279,4 @@ export function milestones(now: number, count = 3): number[] {
   const out: number[] = now < 0 ? [0] : [];
   for (let size = 1000; out.length < count && size <= 1e9; size *= 10) for (const k of [1, 1.5, 2, 2.5, 3, 4, 5, 7.5]) if (k * size > now && out.length < count) out.push(k * size);
   return out;
-}
-
-/** When it reaches the next round figures, at the pace it has gone. */
-function Heading({ now, then, since, today }: { now: number; then: number; since: string; today: string }) {
-  const months = daysBetween(since, today) / 30.44;
-  const pace = months > 0.5 ? (now - then) / months : 0;
-  const at = (to: number) => { const d = parseDay(today); return new Date(d.getFullYear(), d.getMonth() + Math.ceil((to - now) / pace), 1); };
-  // Past fifty years says nothing.
-  const list = pace > 0.5 ? milestones(now).filter((to) => (to - now) / pace < 600) : [];
-  if (months <= 0.5) return null;
-  return (
-    <Widget title="Where it's heading" kind="fx-heading">
-      {list.length ? <>
-        <Rows kind="fx-rows">{list.map((to) => { const d = at(to); return <Row key={to} title={to ? <Amount value={to} form="whole" /> : 'Out of debt'}
-          when={d.toLocaleDateString(undefined, { month: 'short', year: 'numeric' })} whenPlain />; })}</Rows>
-        <p class="fx-sub"><Amount value={pace} sign form="whole" /> a month since {dayShort(since)}</p>
-      </> : <Empty>Not growing since {dayShort(since)}.</Empty>}
-    </Widget>
-  );
 }

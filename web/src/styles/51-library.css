@@ -1,7 +1,9 @@
 /* Library's front page as Home's overview (Dec 20): the libraries as Home's two-column list, the drive as one bar split
    by library, and the rest folded to one line each. */
-#tidy .tidyfront > .card { padding:10px 20px 6px; margin:0 0 16px; }
-#tidy .tidyfront > .card h2 { font-size:15px; font-weight:600; margin:4px 0 0; }
+/* Under the card's own menu while arranging. */
+#tidyRoot .fx-board.editing :is(.catfind, .card-end, select) { visibility:hidden; }
+#tidy .tidyfront > .card, #tidy .tidyfront .fx-slot > .card { padding:10px 20px 6px; margin:0 0 16px; }
+#tidy .tidyfront > .card h2, #tidy .tidyfront .fx-slot > .card h2 { font-size:15px; font-weight:600; margin:4px 0 0; }
 #tidy .tidylibs .ovrows li:last-child, #tidy .tidylibs .ovrows li:nth-last-child(2):nth-child(odd) { border-bottom:0; }
 #tidy .tidylibs .ovrow { padding:12px 0; }
 #tidy .tidylibs .ovlogos { width:34px; align-items:center; }
@@ -32,8 +34,8 @@
 #tidy .tidyfoldshow { color:var(--link); font-size:13px; }
 #tidy .tidyfold.open .tidyfoldhead { border-bottom:1px solid var(--line); }
 #tidy .tidyfolds { display:flex; flex-direction:column; }
-#tidy .tidyshrinkline { display:inline-flex; align-items:center; gap:4px; flex-wrap:wrap; }
-#tidy .tidyshrinkline .dot { width:7px; height:7px; border-radius:50%; background:var(--cat-7); margin-right:6px; }
+#tidy .tidyshrinkline { display:block; }
+#tidy .tidyshrinkline .dot { display:inline-block; vertical-align:middle; width:7px; height:7px; border-radius:50%; background:var(--cat-7); margin-right:6px; }
 #tidy .tidyshrinkline strong { color:var(--text); }
 @media (prefers-reduced-motion: reduce) { #tidy .tidyfoldarrow { transition:none; } }
 @media (max-width: 480px) { #tidy .tidyfoldersbtn .tidyandwhen { display:none; } }
@@ -334,3 +336,29 @@ html.companion #tidyLetGo :is(.tidyletgopick, .actions) button { min-height:44px
 .tidypicks input[type=checkbox] { flex:none; margin:0; }
 .tidypicks li select { flex:none; max-width:48%; font:inherit; font-size:13px; padding:4px 8px; border:1px solid var(--line-strong); border-radius:8px; background:var(--panel); color:var(--text); }
 @media (max-width: 700px) { .tidypicks li select { font-size:16px; } }
+/* The sidebar's own lines on each system: as quiet as the rest of it, never the dark rail's. */
+html:is(.os-mac, .os-windows, .os-linux) :is(.tidynavdrives, .fx-baltotal) { border-color:var(--line-strong); }
+/* Needs you, downloads alike: one line for them all, and each by name under it, a slim row with quiet buttons. */
+#tidy .tidyfoldrows > .tidyalike { display:flex; flex-wrap:wrap; align-items:center; gap:2px 10px; min-height:34px; padding:2px 16px 2px 50px; border-top:0; font-size:13px; }
+#tidy .tidyfoldrows > .tidyalike:hover { background:var(--sunken); }
+#tidy .tidyfoldrows > .tidyalike + li:not(.tidyalike) { margin-top:4px; }
+#tidy .tidyalike strong { flex:1 1 160px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:400; }
+#tidy .tidyalike button.small { border-color:transparent; background:none; box-shadow:none; color:var(--link); }
+#tidy .tidyalike button.small:not(:disabled):hover { background:var(--accent-soft); }
+/* A job followed at the foot: a small bar in the middle, not a second card across the page. */
+#tidy .jobbar { width:fit-content; max-width:min(100%, 520px); margin-inline:auto; border-radius:999px; padding:6px 14px 6px 18px; }
+#tidy .tidyneedslook .tidyfoldrows .tidyneedsgo { flex:0 1 auto; padding-left:0; align-items:center; }
+#tidy .tidyalike .tidyneedsgo { flex-wrap:nowrap; margin-left:auto; gap:2px; }
+@media (max-width: 760px) {
+  /* A phone: a group's two buttons stay side by side; a name has its own line, its buttons under it. */
+  #tidy .tidyneeds .tidyneedsgo:has(> [aria-expanded]) { flex-wrap:nowrap; }
+  #tidy .tidyfoldrows > .tidyalike { padding:6px 10px 6px 50px; gap:0; }
+  #tidy .tidyalike:has(button + button) strong { flex-basis:100%; }
+  #tidy .tidyalike:has(button + button) .tidyneedsgo { margin-left:-9px; }
+  #tidy .tidyalike button.small { padding-inline:9px; font-size:13px; }
+}
+/* No cover: the kind's own icon, quietly. */
+#tidy .tidythumb.none { display:grid; place-items:center; }
+.tidythumb.none svg { width:60%; height:auto; aspect-ratio:1; fill:none; stroke:var(--muted); stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+/* On a phone the title gives way, not the button beside it. */
+@media (max-width: 700px) { #tidy .row.header { flex-wrap:nowrap; align-items:flex-start; } #tidy .row.header > div:first-child { min-width:0; } #tidy .row.header > .tidytools { flex:none; } }

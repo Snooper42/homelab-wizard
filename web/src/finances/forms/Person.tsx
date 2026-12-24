@@ -37,7 +37,9 @@ export function PersonForm(props: EditProps) {
     if (at >= 0) list[at] = p; else list.push(p);
     keep({ ...plan, people: list });
   };
-  const remove = () => keep({ ...plan, people: (plan.people || []).filter((q) => q.id !== e?.id) });
+  const remove = () => keep({ ...plan, people: (plan.people || []).filter((q) => q.id !== e?.id),
+    // Their credit scores stay, under the name they had.
+    scores: plan.scores?.map((s) => (s.who === e?.id ? { ...s, who: e!.name } : s)) });
   const taken = deds.reduce((t, d) => t + num(d.amount), 0);
   return (
     <form class="finform" onSubmit={submit} {...watch}>

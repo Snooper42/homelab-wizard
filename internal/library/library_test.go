@@ -27,6 +27,11 @@ func TestTidyStage(t *testing.T) {
 		{map[string]media.Run{"run": ok(2), "finalize": ok(3), "verify": ok(4)}, "verified"},
 		{map[string]media.Run{"run": ok(2), "finalize": ok(3), "verify": ok(4), "free-space": ok(5)}, "freed"},
 		{map[string]media.Run{"run": ok(2), "finalize": ok(3), "verify": {OK: false, At: at(4)}}, "swapped"},
+		// Owner, Dec 23: the old library was gone already, so the check could never run and its number never went.
+		{map[string]media.Run{"run": ok(2), "finalize": ok(3), "verify": {OK: false, At: at(4), Why: "There's no backup of your originals to compare with."}}, "freed"},
+		{map[string]media.Run{"run": ok(2), "finalize": ok(5), "verify": {OK: false, At: at(4), Why: "There's no backup of your originals to compare with."}}, "swapped"},
+		{map[string]media.Run{"run": ok(2), "finalize": ok(3), "undo": ok(5), "verify": {OK: false, At: at(4), Why: "There's no backup of your originals to compare with."}}, "built"},
+		{map[string]media.Run{"run": ok(2), "finalize": ok(3), "verify": {OK: false, At: at(4), Exit: 2, Result: map[string]any{"missing": 3.0}}}, "swapped"},
 		// Owner, Nov 29: "finalize stopped: It's already swapped in" kept Swap in on screen.
 		{map[string]media.Run{"run": ok(2), "finalize": {OK: false, At: at(3), Why: "It's already swapped in."}}, "swapped"},
 		{map[string]media.Run{"run": ok(2), "finalize": {OK: false, At: at(3), Why: "The cleaned library isn't built yet."}}, "built"},

@@ -50,7 +50,7 @@ export function FireWidget({ v, L, keep, tryChange }: { v: finance.View; L: Look
       {tryChange && <button type="button" class="small" onClick={tryChange}>Try a change</button>}
       {keep && <button type="button" class="small" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Done' : 'What it counts'}</button>}
     </>}>
-      <Stat value={<>{Math.round(share)}%</>} caption="Of the way there" aside={<div class="fx-right fx-firewhen" role="status" title={range}>
+      <Stat value={amountsHidden() ? <Amount value={0} /> : <>{Math.round(share)}%</>} caption="Of the way there" aside={<div class="fx-right fx-firewhen" role="status" title={range}>
         <strong>{f.months === 0 ? 'There already' : f.months === null ? 'Not within 100 years' : `About ${when(v.today, f.months)}`}</strong>
         <div class="fx-sub">An estimate, not advice</div></div>} />
       <span class="fx-budgetbar" role="img" aria-label={`${compact(have)} of ${compact(f.target)}`}><span style={{ width: `${Math.max(share, have > 0 ? 1 : 0)}%` }} /></span>

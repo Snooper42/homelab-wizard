@@ -45,7 +45,7 @@ const mediaUsage = `homelab media: Library, your music, books, films, TV, and au
   homelab media inbox name <path> episode "<show>" <season> [<episode>]
   homelab media inbox name <path> album <MusicBrainz release id>
                                            file a download Tidy Up couldn't place, as you name it
-  homelab media inbox leave <path>         leave a download be: Tidy Up never files it
+  homelab media inbox leave <path>...      leave downloads be: Tidy Up never files them
   homelab media inbox keep <path>          songs already in the library: file them all the same
   homelab media inbox discard <path>       songs already in the library: the download to %[1]s
   homelab media inbox organize <library> <path>... [--apply]

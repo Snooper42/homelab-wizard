@@ -5,7 +5,7 @@ import { Segmented } from '../../parts/Segmented';
 import { Widget } from '../ui/Widget';
 import { AcctMark, Mark, PayMark, Who } from '../Mark';
 import { todayOf } from '../model';
-import { dayLong, dayShort, type Lookup, money, owed, signed } from '../money';
+import { amountsHidden, dayLong, dayShort, type Lookup, money, owed, signed } from '../money';
 
 /** What became of one taken as done: counted, waiting (it comes today), or a bill the balance has already. */
 export type SinceState = 'counted' | 'waiting' | 'inBalance';
@@ -41,7 +41,7 @@ export function SinceWidget({ v, L, set }: { v: finance.View; L: Lookup; set?: (
             end={set && (typedBill(s)
               ? <Segmented label={`${name(s)}, ${dayLong(s.date)}`} value={s.inBalance ? 'held' : 'in'} pick={(c) => pick(s, c)} options={[['in', 'Comes out'], ['held', 'Already in']]} />
               : <Segmented label={`${name(s)}, ${dayLong(s.date)}`} value={s.waiting ? 'not' : 'in'} pick={(c) => pick(s, c)} options={[['in', 'In'], ['not', 'Not yet']]} />)}
-            when={<span class={s.in ? "fx-amount fx-in" : "fx-amount"}>{s.in ? "+" : s.outside ? "" : "−"}{money(s.amount)}</span>} whenPlain />;
+            when={<span class={s.in ? "fx-amount fx-in" : "fx-amount"}>{amountsHidden() ? "" : s.in ? "+" : s.outside ? "" : "−"}{money(s.amount)}</span>} whenPlain />;
         })}
       </Rows>
       {list.length > 5 && <p class="actions"><button class="small" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${list.length}`}</button></p>}

@@ -75,6 +75,13 @@ func TestDescribeSaysWhy(t *testing.T) {
 	if _, sub := Describe("books", Run{Action: "review", Exit: 1}); sub != "The log says why" {
 		t.Errorf("without: %q", sub)
 	}
+	// Music's check says songs are missing only when it found some short: one that couldn't look says why instead.
+	if text, sub := Describe("music", Run{Action: "verify", Exit: 2, Why: "There is no backup of your originals", Result: map[string]any{"missing": 0.0}}); text != "Music: verify stopped" || sub != "There is no backup of your originals" {
+		t.Errorf("a check with nothing to compare: %q · %q", text, sub)
+	}
+	if text, _ := Describe("music", Run{Action: "verify", Exit: 1, Result: map[string]any{"missing": 3.0}}); text != "Some songs are missing" {
+		t.Errorf("three short: %q", text)
+	}
 	for _, kind := range []string{"movies", "tv"} {
 		if text, _ := Describe(kind, Run{Action: "collect", Exit: 1, Why: "Tdarr isn't answering"}); text != "" {
 			t.Errorf("%s collect stopped: %q", kind, text)

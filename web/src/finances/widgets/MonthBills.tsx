@@ -1,6 +1,6 @@
 import { Amount, Stat } from '../ui/Amount';
 import { Widget } from '../ui/Widget';
-import { monthName, plural } from '../money';
+import { amountsHidden, monthName, plural } from '../money';
 
 /** This month's payments: what is paid, by the day each was due, and what the plan still has to pay by its last day. */
 export function monthBills(v: finance.View): { paid: number; paidCount: number; left: number; leftCount: number } {
@@ -22,7 +22,7 @@ export function MonthBillsWidget({ v }: { v: finance.View }) {
         <Stat size="sm" value={<Amount value={m.left} form="full" />} caption={m.leftCount ? `Still to come, ${plural(m.leftCount, 'payment')}` : 'All paid'} />
         <Stat size="sm" value={<Amount value={m.paid} form="full" />} caption={`Paid, ${plural(m.paidCount, 'payment')}`} />
       </div>
-      <div class="fx-budgetbar" role="img" aria-label={`${share}% paid`}><span style={{ width: `${share}%` }} /></div>
+      <div class="fx-budgetbar" role="img" aria-label={amountsHidden() ? 'Paid so far' : `${share}% paid`}><span style={{ width: `${share}%` }} /></div>
     </Widget>
   );
 }

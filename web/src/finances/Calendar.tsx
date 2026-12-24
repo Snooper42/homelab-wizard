@@ -4,8 +4,8 @@ import { Row, Rows } from '../parts/Row';
 import { Amount, Stat } from './ui/Amount';
 import { IconButton, Widget } from './ui/Widget';
 import { PayMark, Who } from './Mark';
-import { inHome, kindName } from './model';
-import { compact, dayLong, dayShort, isoDay, type Lookup, money, parseDay, signed } from './money';
+import { asSpent, kindName } from './model';
+import { amountsHidden, compact, dayLong, dayShort, isoDay, type Lookup, money, parseDay, signed } from './money';
 import { TxMark, txTitle } from './Transactions';
 import { startOn } from './Edit';
 
@@ -34,6 +34,8 @@ interface DayInfo {
   past?: boolean;
   /** The transactions recorded on the day (before today, and today's own). */
   spent: finance.Transaction[];
+  /** Those of them that came in or were spent, in the plan's currency: not moves between the household's own accounts. */
+  counts: finance.Transaction[];
   /** What they came to in the plan's currency, transfers left out: they are neither in nor out. */
   net: number;
 }
@@ -47,7 +49,7 @@ const addDays = (day: string, n: number) => { const d = parseDay(day); return is
 const monthTitle = (month: string) => parseDay(month + '-01').toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
 /** A phone's day: a dot for money in, one for money out, and a ring for what goes on a card. */
 function Dots({ d }: { d: DayInfo }) {
-  const moves = [...d.events.map((e) => e.amount), ...d.spent.filter((t) => !t.to).map((t) => t.amount)];
+  const moves = [...d.events.map((e) => e.amount), ...d.counts.map((t) => t.amount)];
   return <span class="fx-daydots" aria-hidden="true">{moves.some((n) => n > 0) && <i class="fx-doti" />}{moves.some((n) => n < 0) && <i class="fx-doto" />}{!!d.charges.length && <i class="fx-dotc" />}</span>;
 }
 const weekday = (day: string, form: 'short' | 'long') => parseDay(day).toLocaleDateString(undefined, { weekday: form });
@@ -62,12 +64,13 @@ function daysOf(v: finance.View, ledger?: finance.Ledger | null): Record<string,
   for (const p of v.paydays || []) if (p.moved?.length) moved[p.date] = p.moved;
   // The ledger by day, each day's total in the plan's currency (an account may keep another).
   const txs = ledger?.transactions || [];
-  const home = new Map(inHome(v.plan, txs).map((t) => [t.id, t.amount]));
+  const home = new Map(asSpent(v, txs).map((t) => [t.id, t]));
   const byDay: Record<string, finance.Transaction[]> = {};
   for (const t of txs) (byDay[t.date] ||= []).push(t);
   const recorded = (date: string) => {
     const spent = byDay[date] || [];
-    return { spent, net: spent.filter((t) => !t.to).reduce((n, t) => n + (home.get(t.id) ?? t.amount), 0) };
+    const counts = spent.map((t) => home.get(t.id) || t).filter((t) => !t.to);
+    return { spent, counts, net: counts.reduce((n, t) => n + t.amount, 0) };
   };
   const out: Record<string, DayInfo> = {};
   const firstRead = (v.days || [])[0]?.date;
@@ -80,7 +83,7 @@ function daysOf(v: finance.View, ledger?: finance.Ledger | null): Record<string,
       out[d] = { date: d, balance: 0, events: [], charges: [], holiday: v.holidays?.[d], moved: [], low: false, past: true, ...recorded(d) };
     }
   }
-  for (const d of v.days || []) out[d.date] = { date: d.date, balance: d.balance, events: d.events || [], charges: d.charges || [], holiday: v.holidays?.[d.date], moved: moved[d.date] || [], low: !!cushion && d.balance < cushion, ...(d.date <= v.today ? recorded(d.date) : { spent: [], net: 0 }) };
+  for (const d of v.days || []) out[d.date] = { date: d.date, balance: d.balance, events: d.events || [], charges: d.charges || [], holiday: v.holidays?.[d.date], moved: moved[d.date] || [], low: !amountsHidden() && !!cushion && d.balance < cushion, ...(d.date <= v.today ? recorded(d.date) : { spent: [], counts: [], net: 0 }) };
   // Further ahead, every day to a year from today: what falls on it, or nothing.
   const later = v.later || [];
   const ahead = Object.fromEntries(later.map((d) => [d.date, d]));
@@ -88,7 +91,7 @@ function daysOf(v: finance.View, ledger?: finance.Ledger | null): Record<string,
   if (lastDay) {
     const end = isoDay(new Date(parseDay(v.today).getFullYear() + 1, parseDay(v.today).getMonth(), parseDay(v.today).getDate() - 1));
     for (let d = addDays(lastDay, 1); d <= end; d = addDays(d, 1)) {
-      out[d] = { date: d, balance: 0, events: ahead[d]?.events || [], charges: ahead[d]?.charges || [], holiday: v.holidays?.[d], moved: [], low: false, later: true, spent: [], net: 0 };
+      out[d] = { date: d, balance: 0, events: ahead[d]?.events || [], charges: ahead[d]?.charges || [], holiday: v.holidays?.[d], moved: [], low: false, later: true, spent: [], counts: [], net: 0 };
     }
   }
   return out;
@@ -225,7 +228,7 @@ export function Calendar({ v, L, ledger, edit }: CalendarProps) {
                         {info.spent.length > shownMarks && <span class="fx-moremarks">+{info.spent.length - shownMarks}</span>}
                       </span>
                       <Dots d={info} />
-                      {info.spent.some((t) => !t.to) && <span class={'fx-daybal' + (info.net > 0 ? ' fx-in' : '')} aria-hidden="true">{info.net > 0 ? '+' : ''}{compact(info.net)}</span>}
+                      {info.counts.length > 0 && <span class={'fx-daybal' + (info.net > 0 ? ' fx-in' : '')} aria-hidden="true">{info.net > 0 ? '+' : ''}{compact(info.net)}</span>}
                     </button>
                   </td>
                 );
@@ -276,7 +279,7 @@ function MonthCard({ L, month, ds, cushion, today }: { L: Lookup; month: string;
   // The lowest of the days checking is read for, from today on: the past has no balance read.
   const read = ds.filter((d) => !d.past && !d.later && d.date >= today);
   const low = read.reduce<DayInfo | undefined>((m, d) => (!m || d.balance < m.balance ? d : m), undefined);
-  const spent = ds.flatMap((d) => d.spent).filter((t) => !t.to && (ds.find((d) => d.date === t.date)?.past || t.date === today));
+  const spent = ds.flatMap((d) => d.counts).filter((t) => (ds.find((d) => d.date === t.date)?.past || t.date === today));
   const recIn = spent.filter((t) => t.amount > 0).length, recOut = spent.filter((t) => t.amount < 0).length;
   const recNet = ds.filter((d) => d.past || d.date === today).reduce((n, d) => n + d.net, 0);
   const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
@@ -299,9 +302,9 @@ function MonthCard({ L, month, ds, cushion, today }: { L: Lookup; month: string;
 
 /** A month before today in words: what its transactions came to. */
 function pastLead(ds: DayInfo[]): string {
-  const all = ds.flatMap((d) => d.spent).filter((t) => !t.to);
+  const all = ds.flatMap((d) => d.counts);
   if (!all.length) return 'Nothing recorded';
-  const out = ds.reduce((n, d) => n + d.spent.filter((t) => !t.to && t.amount < 0).length, 0);
+  const out = ds.reduce((n, d) => n + d.counts.filter((t) => t.amount < 0).length, 0);
   const net = ds.reduce((n, d) => n + d.net, 0);
   return `${out === 1 ? '1 payment' : `${out} payments`} out, ${signed(net)} in all`;
 }

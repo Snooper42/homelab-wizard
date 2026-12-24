@@ -42,9 +42,9 @@ var OnlyOnHost = []string{
 	"StartRuntime", "InstallRuntime", "OpenNativeApp", "RevealReport", "EmailReport", "Background", "Health",
 	"UpgradeCheck",
 	"RunSetup", "RunSetupChoice",
-	"PrintFinances", "FinancesBank", "FinancesConnectBank", "FinancesReadBank", "FinancesTurnOffBank",
-	// Plaid's banks: its keys, its page in the host's browser, and a bank's end.
-	"FinancesPlaidKeys", "FinancesPlaidSignIn", "FinancesPlaidCheck", "FinancesPlaidDisconnect",
+	"PrintFinances", "FinancesConnectBank", "FinancesTurnOffBank",
+	// A bank's secrets typed in, and its end; signing in to one, on Plaid's own page, is for a phone too.
+	"FinancesPlaidKeys", "FinancesPlaidDisconnect",
 	"TidyChooseFiles", "TidyChooseBios", "TidyConnectRomm", "TidyPickFolder", "TidyPickMediaFolder", "TidyReveal", "TidyStaged", "TidyUnstage",
 	// The Obsidian vaults: a device joins them, and one is made, at the host (rule 6's
 	// spirit). How each syncs (Notes) is to read anywhere.

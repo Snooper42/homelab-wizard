@@ -2,6 +2,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
+import { assertCleanLayout } from '../fixtures/layout.mjs';
 import { ledger, moneyIn } from '../fixtures/finances.mjs';
 import { finTab } from '../fixtures/steps-finances.mjs';
 
@@ -215,8 +216,8 @@ export const financesReviewSmokes = [
     await page.click('.fx-txday li:has-text("Pine Pest Control 80") button >> nth=0');
     await page.locator('#finSheet label.field').filter({ hasText: /^Paid to/ }).locator('input').fill('Pine Pest Control');
     await page.locator('#finSheet label.field').filter({ hasText: /^Category/ }).locator('input').fill('Repairs');
-    await page.click('#finSheet label:has-text("Always do this for “Pine Pest Control 80”") input');
-    if (!(await page.isChecked('#finSheet label:has-text("Any name starting with") input[type=radio]'))) throw new Error('not starts-with by default');
+    await page.click('#finSheet label:has-text("Do this every time") input');
+    if ((await page.getAttribute('#finSheet .ruleopts [role=radio]:text-is("Starting with")', 'aria-checked')) !== 'true') throw new Error('not starts-with by default');
     if ((await page.inputValue('#finSheet input[aria-label="Names starting with"]')) !== 'Pine Pest Control') throw new Error('the start');
     if (!(await page.isChecked('#finSheet label:has-text("Also change the 2 already in") input'))) throw new Error('not applied to those already in');
     await page.click('#finSheet button:text-is("Save")');
@@ -279,8 +280,8 @@ export const financesReviewSmokes = [
     if ((await said()) !== 'g1 Groceries , g2 Groceries trip, g3 Groceries , g4 Groceries ') throw new Error('put back: ' + await said());
     await page.click('.fx-txday li:has-text("180.00") button >> nth=0');
     await page.locator('#finSheet label.field').filter({ hasText: /^Category/ }).locator('input').fill('Electronics');
-    await page.click('#finSheet label:has-text("Always do this for “Costco”") input');
-    await page.click('#finSheet .rulesize label:has-text("Only from") input');
+    await page.click('#finSheet label:has-text("Do this every time") input');
+    await page.click('#finSheet .ruleopts [role=radio]:text-is("A range")');
     await page.fill('#finSheet input[aria-label="The least it is for"]', '150');
     await page.click('#finSheet button:text-is("Save")');
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
@@ -291,6 +292,37 @@ export const financesReviewSmokes = [
     if (process.env.SMOKE_SHOTS) await page.locator('#finSheet').screenshot({ path: join(process.env.SMOKE_SHOTS, `rules-${await page.evaluate(() => document.documentElement.dataset.theme || 'light')}.png`) });
     if (!(await page.locator('#finSheet .rulerow:has-text("$30.00 to $60.00")').count())) throw new Error('the list does not say when a rule is for');
   } },
+  // The rule's boxes are the form's own: the brand's short name filled in from the bank's long one, nothing to switch on
+  // before a box takes a click, every one big enough to land on, and none under the ✕.
+  { name: 'Finances: a rule made in a transaction starts with the short name, its boxes there to click', screen: 'finances', phone: ['companion', 'finances', 'can-change'], mock: { ledger: { rev: 'r1', transactions: [
+    { id: 'm1', date: '2026-10-20', account: 'chk', amount: -64.25, payee: 'Macys Springfield Mall 12' },
+    { id: 'm2', date: '2026-09-20', account: 'chk', amount: -20, payee: 'Macys Riverside 4' },
+  ] } }, run: async (page) => {
+    await page.setViewportSize({ width: 1210, height: 834 });
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.click('.fx-txday li:has-text("64.25") button >> nth=0');
+    await page.locator('#finSheet label.field').filter({ hasText: /^Paid to/ }).locator('input').fill('Macy\'s');
+    await page.click('#finSheet label:has-text("Do this every time") input');
+    if ((await page.inputValue('#finSheet input[aria-label="Names starting with"]')) !== 'Macys') throw new Error('not the short name');
+    if (await page.locator('#finSheet .ruleopts input:disabled').count()) throw new Error('a box that takes no click');
+    if (await page.locator('#finSheet .ruleopts input[type=radio], #finSheet .rulesize').count()) throw new Error('the old choices are still there');
+    if (await page.locator('#finSheet input[aria-label="The least it is for"]').count()) throw new Error('amounts before a range is picked');
+    await page.click('#finSheet .ruleopts [role=radio]:text-is("A range")');
+    for (const l of ['Names starting with', 'The least it is for', 'The most it is for']) {
+      const box = page.locator(`#finSheet input[aria-label="${l}"]`), at = await box.boundingBox();
+      if (at.height < 34) throw new Error(`${l} is ${at.height} tall`);
+      // By its edge, as a pointer lands: it takes the typing.
+      await page.mouse.click(at.x + 4, at.y + at.height - 3);
+      if (!(await box.evaluate((e) => e === document.activeElement))) throw new Error(`${l} missed a click by its edge`);
+    }
+    await assertCleanLayout(page);
+    if (process.env.SMOKE_SHOTS) { mkdirSync(process.env.SMOKE_SHOTS, { recursive: true }); await page.screenshot({ path: join(process.env.SMOKE_SHOTS, `rule-form-${await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')}.png`) }); }
+    await page.click('#finSheet .ruleopts [role=radio]:text-is("Any")');
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const rules = await page.evaluate(() => window.__MOCK.financesSaved?.at(-1)?.rules);
+    if (rules?.length !== 1 || rules[0].match !== 'Macys' || !rules[0].prefix || rules[0].min) throw new Error(`rules ${JSON.stringify(rules)}`);
+  } },
   // Only that name: a category given with Always, the name kept, is a rule for that name alone; a name that only starts
   // the same (Corner Cafe Downtown) is left as it was.
   { name: 'Finances: Always do this for only that name leaves a name starting the same alone', screen: 'finances', mock: { ledger: { rev: 'r1', transactions: [
@@ -300,8 +332,8 @@ export const financesReviewSmokes = [
     await finTab(page, 'Transactions', { timeout: 5000 });
     await page.click('.fx-txday li:has(strong:text-is("Corner Cafe")) button >> nth=0');
     await page.locator('#finSheet label.field').filter({ hasText: /^Category/ }).locator('input').fill('Eating out');
-    await page.click('#finSheet label:has-text("Always do this for “Corner Cafe”") input');
-    if (!(await page.isChecked('#finSheet label:has-text("Only “Corner Cafe”") input[type=radio]'))) throw new Error('not only by default');
+    await page.click('#finSheet label:has-text("Do this every time") input');
+    if ((await page.getAttribute('#finSheet .ruleopts [role=radio]:text-is("Only this one")', 'aria-checked')) !== 'true') throw new Error('not only by default');
     await page.click('#finSheet button:text-is("Save")');
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
     const rules = await page.evaluate(() => window.__MOCK.financesSaved?.at(-1)?.rules);

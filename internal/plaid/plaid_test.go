@@ -161,3 +161,17 @@ func TestErrors(t *testing.T) {
 		t.Errorf("no answer: %v", err)
 	}
 }
+
+// An account comes in as its own kind: an IRA is never a plain brokerage account, nor savings checking.
+func TestKindOf(t *testing.T) {
+	for in, want := range map[[2]string]string{
+		{"depository", "checking"}: "checking", {"depository", "money market"}: "savings", {"depository", "hsa"}: "savings",
+		{"credit", "credit card"}: "card", {"loan", "mortgage"}: "loan",
+		{"investment", "roth ira"}: "retirement", {"investment", "401k"}: "retirement", {"brokerage", "brokerage"}: "investment",
+		{"other", ""}: "",
+	} {
+		if got := kindOf(in[0], in[1]); got != want {
+			t.Errorf("%v is %q, want %q", in, got, want)
+		}
+	}
+}

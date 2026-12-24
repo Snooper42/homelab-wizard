@@ -4,7 +4,7 @@ import { AreaChart } from '../ui/charts';
 import { Widget } from '../ui/Widget';
 import { useHoverCard } from '../../parts/Hover';
 import { rateOf } from '../model';
-import { compact, dayLong, dayShort, type Lookup, money, signed, tick } from '../money';
+import { amountsHidden, compact, dayLong, dayShort, type Lookup, money, signed, tick } from '../money';
 
 const names = (ids: string[], L: Lookup) => ids.map((id) => L.person[id]?.name || id).join(' and ');
 
@@ -119,7 +119,7 @@ export function LeadWidget({ v, L, sel, open }: LeadProps) {
     <Widget title="Left after this paycheck's bills" span="all" kind="fx-clear fx-lead" open={open} openLabel="Open Paychecks"
       figure={<Amount value={p.left} tone={p.left < 0 ? 'out' : p.left < cushion ? 'warn' : ''} />}
       label={<>In checking on {dayShort(p.last)}, after {bills.length === 1 ? 'one bill' : `${bills.length} bills`}
-        {p.left < 0 ? <span class="fx-out">, short {money(-p.left)}</span> : p.left < cushion ? <span>, under your {compact(cushion)} cushion</span> : ''}</>}
+        {amountsHidden() ? '' : p.left < 0 ? <span class="fx-out">, short {money(-p.left)}</span> : p.left < cushion ? <span>, under your {compact(cushion)} cushion</span> : ''}</>}
       chip={before && <MoneyChip value={p.left - before.left} words="vs last paycheck" />}>
       {days.length >= 2 && <AreaChart values={values} xLabels={xLabels} marks={marks} height={120} axis={false} zero={false} stepped threshold={cushion || undefined} format={tick}
         label={`Checking each day from ${dayShort(days[0].date)} to ${dayShort(days[days.length - 1].date)}, ${money(values[0])} at the start and ${money(p.left)} at the end${cushion ? `, against your ${compact(cushion)} cushion` : ''}. The figures under it say how they add up.`}

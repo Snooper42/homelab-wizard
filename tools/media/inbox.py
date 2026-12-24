@@ -315,7 +315,7 @@ def main():
     if args.action == "leave":
         if not args.paths:
             mc.die("Which one? inbox.py leave <path>")
-        leave(args.paths[0])
+        leave(*args.paths)
         return
     if args.action in ("keep", "discard"):
         if not args.paths:

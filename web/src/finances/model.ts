@@ -1,3 +1,5 @@
+import { ordered } from '../parts/ordered';
+import { rateOf, todayOf } from './today';
 import { allPayments, isoDay, type Lookup, owed, parseDay, payOn, perMonth, saving } from './money';
 
 /** A month of pay, and what it pays: spent, kept (savings, an investment, retirement), and left. */
@@ -12,6 +14,8 @@ export interface Month {
   byKind: { kind: string; amount: number }[];
   /** Money from someone outside the household (a share of the mortgage), each a month: in In too. */
   others: { name: string; payer: string; amount: number }[];
+  /** Each payment that is spent, and what it comes to a month. */
+  list: { payment: finance.Payment; amount: number }[];
 }
 
 export function month(v: finance.View, L: Lookup): Month {
@@ -33,17 +37,11 @@ export function month(v: finance.View, L: Lookup): Month {
   for (const x of spentList) kinds[x.kind || 'other'] = (kinds[x.kind || 'other'] || 0) + each(x);
   const byKind = Object.entries(kinds).map(([kind, amount]) => ({ kind, amount })).filter((k) => k.amount > 0.005).sort((a, b) => b.amount - a.amount);
   const all = income + others.reduce((t, o) => t + o.amount, 0);
-  return { in: all, spent, saved, left: all - spent - saved, viaPay, byKind, others };
+  return { in: all, spent, saved, left: all - spent - saved, viaPay, byKind, others, list: spentList.map((payment) => ({ payment, amount: each(payment) })) };
 }
 
 /** A payment kind as people say it. */
 export const kindName = (kind: string): string => ({ home: 'Home', utilities: 'Utilities', car: 'Car', subscriptions: 'Subscriptions', loans: 'Loans', cards: 'Cards', spending: 'Spending', savings: 'Saving', other: 'Other' })[kind] || kind;
-
-/** How much of the plan's currency one of an account's is (its rate); 1 for the plan's own. */
-export function rateOf(plan: finance.Plan, a?: finance.Account): number {
-  const c = a?.currency?.toUpperCase();
-  return (c && plan.rates?.[c]) || 1;
-}
 
 export function inHome(plan: finance.Plan, txs: finance.Transaction[]): finance.Transaction[] {
   if (!plan.rates || !Object.keys(plan.rates).length) return txs;
@@ -55,8 +53,21 @@ export function inHome(plan: finance.Plan, txs: finance.Transaction[]): finance.
   });
 }
 
-/** Each account today (as typed in, with what has happened since), in the plan's currency: what is there, or for a card or loan what is owed. */
-export const todayOf = (v: finance.View, a: finance.Account): number => v.start?.[a.id] ?? (a.kind === 'card' ? a.balance + (a.pending || 0) : a.balance) * rateOf(v.plan, a);
+/** The category a payment into a loan is spent under: the mortgage's, the car's, or Loans. */
+function loanCategory(v: finance.View, t: finance.Transaction): string {
+  if (t.category) return t.category;
+  const kinds = [(v.plan.payments || []).find((x) => x.id === t.payment)?.kind, (v.plan.accounts || []).find((a) => a.loan === t.to)?.kind, (v.plan.payments || []).find((x) => x.to === t.to)?.kind];
+  const kind = kinds.find((k) => k === 'home' || k === 'car');
+  const named = (name: string) => (v.categories || []).find((c) => c.name.toLowerCase() === name)?.name;
+  return (kind === 'home' ? named('mortgage or rent') || named('home') : kind === 'car' ? named('car') : undefined) || named('loans') || 'Loans';
+}
+
+/** The transactions as what was spent: in the plan's currency, and a payment into a loan (the mortgage, the car) spent rather than moved,
+ *  as the plan counts it. A card paid off stays moved: what was bought on it is the spending. */
+export function asSpent(v: finance.View, txs: finance.Transaction[]): finance.Transaction[] {
+  const loans = new Set((v.plan.accounts || []).filter((a) => a.kind === 'loan').map((a) => a.id));
+  return inHome(v.plan, txs).map((t) => (t.to && loans.has(t.to) && !loans.has(t.account) ? { ...t, to: undefined, category: loanCategory(v, t) } : t));
+}
 
 /** Its worth today: what is there as a plus, what is owed as a minus. */
 export const worthOf = (v: finance.View, a: finance.Account): number => (owed(a.kind) ? -todayOf(v, a) : todayOf(v, a));
@@ -73,11 +84,15 @@ export const groups: { key: string; name: string; kinds: string[]; color: number
   { key: 'loans', name: 'Loans', kinds: ['loan'], color: 7 },
 ];
 
-/** Each group with accounts in it: its accounts and their worth together. */
+/** A kind's own name in the plan's accountOrder, beside the accounts' IDs. */
+export const groupKey = (key: string) => 'group:' + key;
+
+/** Each group with accounts in it, in the household's order (Arrange, on Accounts): its accounts and their worth together. */
 export function grouped(v: finance.View): { key: string; name: string; color: number; accounts: finance.Account[]; total: number }[] {
   const accounts = v.plan.accounts || [];
-  return groups.map((g) => {
-    const list = accounts.filter((a) => g.kinds.includes(a.kind));
+  const order = v.plan.accountOrder || [];
+  return ordered(groups, (g) => groupKey(g.key), order).map((g) => {
+    const list = ordered(accounts.filter((a) => g.kinds.includes(a.kind)), (a) => a.id, order);
     return { key: g.key, name: g.name, color: g.color, accounts: list, total: list.reduce((t, a) => t + worthOf(v, a), 0) };
   }).filter((g) => g.accounts.length);
 }
@@ -253,3 +268,5 @@ export const tracked = (v: finance.View, month: string) => !v.plan.trackFrom || 
 
 /** A planned payment's kinds, and what each is called: a transaction that pays one is filed under it until it had a category. */
 export const kindNames: [string, string][] = [['home', 'Home'], ['utilities', 'Utilities'], ['car', 'Car'], ['subscriptions', 'Subscriptions'], ['loans', 'Loans'], ['cards', 'Cards'], ['spending', 'Spending'], ['savings', 'Saving'], ['other', 'Other']];
+
+export { rateOf, todayOf };

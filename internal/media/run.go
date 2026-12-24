@@ -244,7 +244,12 @@ func Execute(ctx context.Context, j Job) (Run, error) {
 		case 130:
 			err = errors.New("stopped: run it again to carry on where it left off")
 		default:
-			err = fmt.Errorf("%s %s stopped with an error: the log says why", j.Kind, j.Action)
+			// What the job said itself, when it did.
+			if run.Why != "" {
+				err = errors.New(run.Why)
+			} else {
+				err = fmt.Errorf("%s %s stopped with an error: the log says why", j.Kind, j.Action)
+			}
 		}
 	}
 	return run, err

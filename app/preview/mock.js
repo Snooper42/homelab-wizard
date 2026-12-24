@@ -406,7 +406,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     SaveFinances: (plan) => {
       if (M.financesConflict) {
         M.financesConflict = false;
-        M.finances = { ...M.finances, plan: { ...M.finances.plan, cushion: 750 } };
+        M.finances = { ...M.finances, plan: { ...M.finances.plan, ...(M.financesElsewhere || { cushion: 750 }) } };
         return later(null).then(() => { throw new Error('Finances were changed on another device after this was read. The latest is shown now: check your change and save it again'); });
       }
       (M.financesSaved ??= []).push(plan); M.finances = { ...(M.finances || { today: '2026-10-30', checking: '', periods: [], days: [] }), plan }; return later(M.finances); },
@@ -418,6 +418,13 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       const more = (plan.payments || []).length - (base.plan?.payments || []).length;
       const off = (accounts, by) => (accounts ? { ...accounts, [base.checking]: accounts[base.checking] - by } : accounts);
       return later({ ...base, plan, periods: (base.periods || []).map((p, i) => ({ ...p, left: p.left - 100 * more * i, accounts: off(p.accounts, 100 * more * i) })), months: (base.months || []).map((m, i) => ({ ...m, end: m.end - 100 * more * (i + 1), low: m.low - 100 * more * (i + 1), accounts: off(m.accounts, 100 * more * (i + 1)) })) });
+    },
+    // The demo's household (demo.json, from TestPreview): each call it was asked with, and a change to it as sent.
+    FinancesDemo: async (plan, ledger) => {
+      (M.demoAsked ??= []).push([plan, ledger]);
+      const d = M.demo;
+      if (!plan.accounts?.length) return structuredClone(d);
+      return later({ view: { ...d.view, plan: { ...plan, rev: 'demo' } }, ledger: { ...ledger, rev: 'demo', transactions: (ledger.transactions || []).map((t, i) => ({ ...t, id: t.id || 'new' + i })) } });
     },
     // The ledger: a week of what actually happened to the example household (ledger.json, from internal/finance's
     // TestPreview, with finance.json read forward from it); ledger: null for none yet; ledgerConflict: the first save is
@@ -466,7 +473,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     },
     FinancesTurnOffBank: () => { M.bankOn = false; return later(bankState()); },
     FinancesPlaidKeys: (client, secret) => { M.plaidKeys = !!client && !!secret; return later(bankState()); },
-    FinancesPlaidSignIn: (id) => { (M.plaidOpened ??= []).push(id); M.signedIn = false; return later(null); },
+    FinancesPlaidSignIn: (id) => { (M.plaidOpened ??= []).push(id); M.signedIn = false; return later('https://secure.example.test/hl/1'); },
     FinancesPlaidCheck: () => {
       if (!M.signedIn) return later({ over: false, names: [], state: bankState() });
       const id = M.plaidOpened.at(-1);
@@ -589,8 +596,10 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     PrintFinances: (name, html) => { (M.printed ??= []).push({ name, html }); return later(`/Users/alex/Homelab/reports/finances/${name}`); },
     SaveFinancesLedger: (l) => {
       if (M.ledgerConflict) {
+        const why = M.ledgerConflict;
         M.ledgerConflict = false;
-        return later(null).then(() => { throw new Error('Finances were changed on another device after this was read. The latest is shown now: check your change and save it again'); });
+        if (M.ledgerElsewhere) M.ledger = { ...M.ledger, transactions: [...M.ledger.transactions.filter((t) => t.id !== M.ledgerElsewhere.id), M.ledgerElsewhere] };
+        return later(null).then(() => { throw new Error(typeof why === 'string' ? why : 'Finances were changed on another device after this was read. The latest is shown now: check your change and save it again'); });
       }
       // A new one's ID is its own (the engine's ledgerID), never one another has.
       const ids = new Set(l.transactions.map((t) => t.id));

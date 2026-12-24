@@ -12,8 +12,11 @@ const receiptPicture = async (page) => Buffer.from(await page.evaluate(async () 
 }), 'base64');
 // Finances' tabs are four: Spending holds Transactions and Reports, Plan holds Calendar, Recurring and Paychecks (Pay),
 // each in a second row under it. A page by its name, its tab first.
-/** The Finances page open, as the sidebar's menu marks it on the computer ("Recurring", "Net worth"). */
-const finAt = (page) => page.evaluate(() => document.querySelector('#finMenu [aria-current="page"]')?.textContent.trim() || '');
+/** The Finances page open, as the sidebar's menu marks it on the computer ("Net worth"), or the header does ("Recurring"). */
+const finAt = (page) => page.evaluate(() => {
+  const bill = document.querySelector('#finRoot .fx-topbar .fx-billview [aria-checked="true"]')?.textContent.trim();
+  return bill === 'List' ? 'Recurring' : bill || document.querySelector('#finMenu [aria-current="page"]')?.textContent.trim() || '';
+});
 // What the phone's page keeps: localStorage, the IndexedDB databases, and private Finances' one record (privacy.ts).
 async function keptInPage(page) {
   return page.evaluate(async () => {
@@ -117,8 +120,8 @@ async function finTab(page, name, opts = {}) {
   if (await page.locator('#finMenu .finmenu').isVisible()) {
     const to = name === 'Pay' ? 'Paychecks' : name;
     if (to === 'Recurring' || to === 'Paychecks') {
-      if (!(await page.locator(`#finMenu .finsubmenu button:text-is("${to}")`).isVisible())) await page.click('#finMenu .finmenu > li > button:has(span:text-is("Bills & paychecks"))', opts);
-      return page.click(`#finMenu .finsubmenu button:text-is("${to}")`, opts);
+      await page.click('#finMenu .finmenu > li > button:has(span:text-is("Bills & paychecks"))', opts);
+      return page.click(`#finRoot .fx-billview [role=radio]:text-is("${to === 'Recurring' ? 'List' : to}")`, { timeout: 5000, ...opts });
     }
     return page.click(`#finMenu .finmenu > li > button:has(span:text-is("${to}"))`, opts);
   }

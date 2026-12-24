@@ -225,12 +225,24 @@ export const financesBillsSmokes = [
   // Another device saved after this one read: the save is refused, the
   // latest is read, and the form stays open with what was typed, so Save
   // again keeps both changes.
-  { name: 'Finances: a save after another device’s reads the latest and keeps the form', screen: 'finances', mock: { financesConflict: true }, run: async (page) => {
+  // Budgets on a phone, with the Mac having kept something else meanwhile: one Save keeps both.
+  { name: 'Finances: budgets saved on a phone go in beside another device’s change', screen: 'finances', phone: ['companion', 'finances', 'can-change'], mock: { financesConflict: true, finances: { ...finances, plan: { ...finances.plan, budgets: [{ category: 'Groceries', amount: 600 }] } } }, run: async (page) => {
+    await finTab(page, 'Budgets');
+    await page.click('#finRoot .finbody button:text-matches("^(Edit|Set budgets)")', { timeout: 5000 });
+    await page.fill('#finSheet input[aria-label="Budget 1 amount"]', '777');
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const saved = await page.evaluate(() => window.__MOCK.financesSaved?.at(-1));
+    if (saved?.cushion !== 750 || saved.budgets[0].amount !== 777) throw new Error(`saved cushion ${saved?.cushion}, budget ${saved?.budgets?.[0]?.amount}`);
+    if (await page.isVisible('#error')) throw new Error('it still says it was changed elsewhere');
+  } },
+  { name: 'Finances: a save after another device’s, to the same thing, says so by Save and keeps the form', screen: 'finances', mock: { financesConflict: true, financesElsewhere: { cushion: 750, payments: [] } }, run: async (page) => {
     await finAdd(page, 'Add a payment', { timeout: 5000 });
     await page.fill('#finSheet label:has-text("Name") input', 'Gym');
     await page.fill('#finSheet label:has-text("Amount") input', '40');
     await page.click('#finSheet button:text-is("Save")');
     await page.waitForSelector('#error:not([hidden]):has-text("changed on another device")', { timeout: 5000 });
+    await page.waitForSelector('#finSheet .formerr:has-text("changed on another device")', { timeout: 5000 });
     await page.waitForFunction(() => window.__MOCK.financesReads >= 2, null, { timeout: 5000 });
     if (!(await page.isVisible('#finSheet')) || (await page.inputValue('#finSheet label:has-text("Name") input')) !== 'Gym') throw new Error('the form closed or lost what was typed');
     await page.click('#finSheet button:text-is("Save")');
@@ -941,9 +953,9 @@ export const financesBillsSmokes = [
     await page.waitForSelector('#finSheet form', { timeout: 5000 });
     if (await page.inputValue('#finSheet .moneyfield input')) throw new Error('the next new one is filled in too');
   } },
-  { name: 'Finances: Recurring, one that isn’t kept comes back', screen: 'finances', mock: { ledgerConflict: true }, run: async (page) => {
+  { name: 'Finances: Recurring, one that isn’t kept comes back', screen: 'finances', mock: { ledgerConflict: 'the disk is full' }, run: async (page) => {
     await page.click('.fx-recurring li:has-text("Electric") button:text-is("Add")', { timeout: 5000 });
-    await page.waitForSelector('text=/changed on another device/', { timeout: 5000 });
+    await page.waitForSelector('text=/the disk is full/', { timeout: 5000 });
     await page.waitForSelector('.fx-recurring li:has-text("Electric") button:text-is("Add")', { timeout: 5000 });
   } },
   { name: 'The phone, view only: Recurring has nothing to press', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...finances, readOnly: true } }, run: async (page) => {

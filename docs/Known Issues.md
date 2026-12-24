@@ -208,6 +208,27 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0263 | The forecast's card ran its date into the amount | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0264 | A new credit card offered banks only, not stores | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0265 | Going back landed on Overview, and the browser's lists covered text fields | Medium | MERGED |
+| ISSUE-0266 | Only the Dashboard could be arranged, and accounts had no order of your own | Medium | MERGED |
+| ISSUE-0267 | Hidden amounts still told how things stood | High | MERGED |
+| ISSUE-0268 | An account's page showed little more than its balance | Medium | MERGED |
+| ISSUE-0269 | Nowhere to keep a credit score | Low | MERGED |
+| ISSUE-0270 | Net worth read a few months ahead, not years | Low | MERGED |
+| ISSUE-0271 | Investments compared with one ticker at a time | Low | MERGED |
+| ISSUE-0272 | Nothing said whether this month's spending runs ahead | Low | MERGED |
+| ISSUE-0273 | Budgets took a form to change, and never said what was left to budget | Low | MERGED |
+| ISSUE-0274 | Bank Sync was hard to find, and missing on iPad and phone | Medium | MERGED |
+| ISSUE-0275 | Connecting a bank was a plain form, on the Mac only | Low | MERGED |
+| ISSUE-0276 | Nothing listed what the app is connected to | Low | MERGED |
+| ISSUE-0277 | An empty Finances page was a line of grey text | Low | MERGED |
+| ISSUE-0278 | The numbers in the sidebar didn't say what to do | Low | MERGED |
+| ISSUE-0279 | A transaction's rule was hard to click and to read | Low | MERGED |
+| ISSUE-0280 | Library jumped to the top after Leave it | Low | MERGED |
+| ISSUE-0281 | Needs you was a wall of the same row | Low | MERGED |
+| ISSUE-0282 | Finances with made-up numbers | Low | MERGED |
+| ISSUE-0283 | A mortgage payment counts as spent | Medium | MERGED |
+| ISSUE-0284 | Budgets edited on a phone weren't saved | High | MERGED |
+| ISSUE-0285 | Finances moved from page to page | Low | MERGED |
+| ISSUE-0286 | Transactions added on two devices at once were refused | Medium | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -954,6 +975,253 @@ In Terminal, the look alone: `homelab media music cleanup`. It ends with what it
 2. *Add a transaction*, then tap *Paid to*. Expect no list from the browser over the form.
 
 **Receipt:** `ISSUE-0265: back opens the page before: yes/no; nothing pops up over a field: yes/no`
+
+## ISSUE-0266: Only the Dashboard could be arranged, and accounts had no order of your own
+
+**What happened:** accounts showed in the order they were typed in, and only the Dashboard's cards could be moved.
+
+**What changed:** *Arrange* on Accounts puts accounts and groups in your order; the sidebar follows it. The button at the top right also works on Reports, Net worth, Budgets, Goals, Paychecks, an account's page and Library's front page: drag a card, pull a side, or hide it. Library's cards go up and down only. Each page keeps its own layout on that device; a phone shows the usual order.
+
+**On the Mac:**
+
+1. *Finances › Accounts › Arrange*. Drag one account over another, then *Done*. Expect the new order there and in the sidebar.
+2. *Finances › Reports*, the button at the top right. Drag *Money flow* to the top, then *Done*. Open another page and come back: it is still first.
+3. *Library*, the same button. Move a card, then *Reset to the usual*.
+
+**Receipt:** `ISSUE-0266: accounts in my order: yes/no; Reports and Library arranged and kept: yes/no`
+
+## ISSUE-0267: Hidden amounts still told how things stood
+
+**What happened:** with amounts hidden, the words *over*, red and green, the length of bars and percentages still told how things stood, and *Edit budgets* showed its figures.
+
+**What changed:** none of those show while amounts are hidden, in Budgets, Transactions, Collection, Investments or any form. The app's own category list is used in *Edit budgets* and card rewards, not the browser's.
+
+**On the Mac:** hide amounts with the eye, then look at Budgets, an opened transaction, Collection, Investments and *Edit budgets*. Expect dots, and no percentage, red or green.
+
+**Receipt:** `ISSUE-0267: nothing told while hidden: yes/no; Edit budgets hidden too: yes/no`
+
+## ISSUE-0268: An account's page showed little more than its balance
+
+**What happened:** an investment account's page showed only its balance, a collection's page no cards, and a transaction couldn't be added from an account's page.
+
+**What changed:** an investment account lists its holdings, each with *Change shares* (you bought or sold, or the count was wrong). A collection's page shows its cards. *Add* on an account's page starts on that account, and a longer list can be searched there.
+
+**On the Mac:**
+
+1. Open an investment account. Expect its holdings. Only if a share count is really wrong: open the holding, *Change shares*, and check the new count here and in Ghostfolio.
+2. Open the account for your cards. Expect the cards, each opening its own page.
+3. Open checking and press *Add*. Expect checking already picked. Cancel.
+
+**Receipt:** `ISSUE-0268: holdings on the account's page: yes/no; cards too: yes/no; Add starts on the account: yes/no`
+
+## ISSUE-0269: Nowhere to keep a credit score
+
+**What happened:** Finances had nowhere to keep a credit score.
+
+**What changed:** *Net worth › Credit scores* keeps the scores typed in, for each person, and draws how each has gone. No service is asked for one. FICO and VantageScore weigh things differently, so each has its own trend. Hidden amounts hide them.
+
+**On the Mac:** *Finances › Net worth › Credit scores › Add a score*. Type one for an earlier day, then today's.
+
+**Receipt:** `ISSUE-0269: both scores kept yes/no, the trend drawn yes/no, on the Dashboard yes/no`
+
+## ISSUE-0270: Net worth read a few months ahead, not years
+
+**What happened:** *Net worth* carried the last few months on for good, and said nothing of a home, a child or retiring.
+
+**What changed:** *Net worth › The years ahead* reads net worth 10 to 40 years out, in today's money, from what is put by, growth, and each loan as it is paid. Life events (a home, a child, a cost, money in, retiring) sit on the line: drag one to another month, or press it to change it. It says when money would run out. Nothing else in Finances reads the events. It took the place of *Where it's heading*.
+
+**On the Mac:** *Finances › Net worth › The years ahead › Add an event*. Add *Retire*, then drag it ten years earlier.
+
+**Receipt:** `ISSUE-0270: the event dragged yes/no, the figure changed with it yes/no, still there after reopening yes/no`
+
+## ISSUE-0271: Investments compared with one ticker at a time
+
+**What happened:** *Investments* could be set against one ticker at a time, from a list, and nothing showed which holding made or lost the most.
+
+**What changed:** Cards under the line (S&P 500, US stocks, Overseas, Bonds, and any ticker followed) are ticked to draw each in its own colour, two or more at once. Each says how it did over the same days, and how far ahead or behind you are. *Positions* has a bar for what each holding made or lost. *Net worth › What moved it* fills its row.
+
+**On the Mac:** *Finances › Investments*: tick *S&P 500* and *Bonds*. The first tick follows the ticker, so its line starts once its prices are read.
+
+**Receipt:** `ISSUE-0271: two cards ticked yes/no, a gain bar on each holding yes/no`
+
+## ISSUE-0272: Nothing said whether this month's spending runs ahead
+
+**What happened:** The Dashboard said what was spent this month, not whether that is more or less than usual for the day.
+
+**What changed:** *Spending so far* draws this month's spending day by day over last month's, and says how much more or less it is than by the same day. It shows once Transactions holds the whole of last month. *Where the money went* no longer says the same total twice.
+
+**On the Mac:** *Finances › Dashboard*: *Spending so far*, on a day after the first of a month.
+
+**Receipt:** `ISSUE-0272: two lines yes/no, the figure is right yes/no`
+
+## ISSUE-0273: Budgets took a form to change, and never said what was left to budget
+
+**What happened:** Budgets showed what was left, but changing one meant opening a form, and nothing said how much of the pay was still unbudgeted.
+
+**What changed:** On a Mac or iPad, Budgets is in columns: planned, spent, and left. Type over a planned amount to change it; Undo puts it back. *Left to budget* says what a typical month has left once bills, saving, and budgets are taken out.
+
+**On the Mac:** *Finances › Budgets*: change a planned amount and press Return, then Undo.
+
+**Receipt:** `ISSUE-0273: changed in place yes/no, Undo yes/no, left to budget right yes/no`
+
+## ISSUE-0274: Bank Sync was hard to find, and missing on iPad and phone
+
+**What happened:** Bank Sync could only be found as *From the bank* on Transactions, in the Mac app. An iPad or phone said nothing about it.
+
+**What changed:** *Accounts* has a *Bank Sync* line: **Set up** or **Manage** in the Mac app, and on a phone or iPad where to set it up, or **Sync now** once a bank is connected. Keys and setup codes are still typed on the Mac only.
+
+**On the Mac:** *Finances › Accounts*: *Bank Sync* opens *Connect your bank*. On the iPad, the same line says where to set it up, or has **Sync now**.
+
+**Receipt:** `ISSUE-0274: Mac opens it yes/no, iPad says so yes/no`
+
+## ISSUE-0275: Connecting a bank was a plain form, on the Mac only
+
+**What happened:** connecting a bank was a plain form on the Mac app's Transactions, and nowhere on an iPad or phone.
+
+**What changed:** *Connect a bank* on Accounts, on the Mac, an iPad and a phone allowed to change Finances. You sign in on Plaid's own page in its own window, the app sees it come in and asks which account is which, and an account you don't have yet can be added there. Plaid's keys, a SimpleFIN setup code and *Disconnect* stay on the Mac. A bank's account is never offered into another bank's.
+
+**On the Mac:** (needs Plaid's free Trial keys from dashboard.plaid.com; each bank uses 1 of its 10 for good)
+
+1. Finances › Accounts › **Connect a bank** › **Continue**. Paste the keys, then **Open Plaid**. Expect Plaid's page in your browser.
+2. Sign in to one bank. Expect the app to say it is connected within a few seconds, and list its accounts.
+3. Check each account's pick, then **Bring them in**. Expect how many came in, waiting under *To review*.
+4. On the iPad, Accounts › **Manage** › **Add a bank** › **Continue** › **Open Plaid**. Expect Plaid's page in a new tab. Close it and cancel unless you want a second bank.
+
+**Receipt:** `ISSUE-0275: bank connected from the app: yes/no; accounts matched right: yes/no; Plaid's page opens on the iPad: yes/no`
+
+## ISSUE-0276: Nothing listed what the app is connected to
+
+**What happened:** nothing said in one place what the app reads from, or whether a bank wanted a sign-in.
+
+**What changed:** Settings › *Connections* lists each bank, SimpleFIN, and the apps here that Finances reads from (Ghostfolio, Firefly III, Wallos, Paperless, Apple Pay), when each was last read, and the button to connect or fix it. On a phone or iPad too, for one allowed to change Finances.
+
+**On the Mac:**
+
+1. Settings › **Connections**. Expect your banks (or *Off*) and the apps you run.
+2. Press the button beside a bank. Expect its window, and Settings again once it closes.
+
+**Receipt:** `ISSUE-0276: Connections lists what I use: yes/no; closing a window comes back to Settings: yes/no`
+
+## ISSUE-0277: An empty Finances page was a line of grey text
+
+**What happened:** a page with nothing in it was a line of grey text.
+
+**What changed:** Transactions, Budgets, Bills, Goals, Collection, Investments and Reports show their icon and a few words. Budgets has its one button there; the others are started by the *Add* at the top, not said twice.
+
+**On the Mac:** nothing to do unless one of yours is empty: expect its icon, and one button that starts it, there or at the top.
+
+**Receipt:** `ISSUE-0277: an empty page shows its icon and button: yes/no/none empty`
+
+## ISSUE-0278: The numbers in the sidebar didn't say what to do
+
+**What happened:** a number in the sidebar didn't say what it counted, or how to clear it. Clicking Library's or Overview's number could leave *Needs you* closed. A check of the new music library with nothing left to compare stopped with an error, and stayed counted for good.
+
+**What changed:** a number opens the list of what it counts, each with its button. Library's and Overview's are the same count. A check with nothing left to compare is over and goes. Finances' number opens Paychecks.
+
+**On the Mac**, once a release has it:
+
+1. Click the number beside Library, then the one beside Overview: expect the same number, and what's waiting listed.
+2. Use a row's button, or **Hide**: expect the number to go down.
+
+**Receipt:** `ISSUE-0278: the numbers say what they count, and go down: yes/no`
+
+## ISSUE-0279: A transaction's rule was hard to click and to read
+
+**What happened:** *Always do this…* in a transaction was a crowded line of small boxes, some of them off until a circle was picked, so a click on one did nothing.
+
+**What changed:** it's **Do this every time**. Under it, one line each: which names, which amounts, and whether to change those already in. Every box is full size and takes the first click.
+
+**On the Mac or an iPad**, once a release has it:
+
+1. Finances › Transactions: open one, change its category, tick **Do this every time**.
+2. Click in the *Names* box with the trackpad: expect to type at once.
+
+**Receipt:** `ISSUE-0279: the rule's boxes take the first click: yes/no`
+
+## ISSUE-0280: Library jumped to the top after Leave it
+
+**What happened:** *Leave it* on a download put a card at the top of the page and jumped there.
+
+**What changed:** *Leave it*, *Keep both*, *File*, *Undo* and *Trash it* work on their own row, and the page stays where it is. A longer job started from down the page is followed at the foot of the window.
+
+**On the Mac or an iPad**, once a release has it:
+
+1. Library › Overview › Needs you: scroll down and press **Leave it** on a few in a row. Expect each to go, and the page to stay put.
+
+**Receipt:** `ISSUE-0280: Leave it keeps the page where it is: yes/no`
+
+## ISSUE-0281: Needs you was a wall of the same row
+
+**What happened:** two dozen downloads waiting for one reason were two dozen rows saying it, each with its button, and *Only on the Mac* stood on every row.
+
+**What changed:** downloads waiting for the same reason are one line, with **Leave all** and **Show**. *Only on the Mac* is a heading over its rows. A job followed from down the page is a small bar.
+
+**On the Mac or an iPad**, once a release has it:
+
+1. Library › Overview › Needs you: expect one line for downloads that wait for the same reason. **Show** lists them by name.
+2. **Leave all**, if you mean to: it asks first, then the line goes. The files stay in Downloads.
+
+**Receipt:** `ISSUE-0281: alike downloads are one line, and Leave all leaves them in Downloads: yes/no/none alike`
+
+## ISSUE-0282: Finances with made-up numbers
+
+**What was missing:** Finances could only be tried, or shown to someone, with your own numbers.
+
+**What changed:** *Try it with made-up numbers* shows a made-up household in place of yours, a year of it, on every page. It says **Demo** on each. What you change in it stays in it, and it goes when you turn it off or open the app again. It is kept in that window only: no file is read or written, and nothing goes to a bank or another service. Private Finances don't offer it.
+
+**On the Mac**, once a release has it:
+
+1. Finances › the arrow beside Add › **Try it with made-up numbers**: expect *Demo* above every page, with Alex and Jordan's accounts.
+2. Add a transaction in it, then **Turn off**: expect your own numbers back, without that transaction.
+
+**Receipt:** `ISSUE-0282: the demo shows made-up numbers, and mine come back untouched: yes/no`
+
+## ISSUE-0283: A mortgage payment counts as spent
+
+**What happened:** a payment into a loan's account (the mortgage, the car) was read as money moved between your own accounts. Reports, Budgets and the Dashboard left it out of what was spent, and the money flow showed it as *Kept as cash*, so a month looked better than it was.
+
+**What changed:** it is spent, under *Mortgage or rent* or *Car*, in every total, as the plan already counted it. Money into savings and a card paid off are still only moved.
+
+**On the Mac**, once a release has it:
+
+1. Finances › Reports › Last month: expect the mortgage under *Home*, and *Money out* to have it.
+2. Finances › Budgets, on the same month: expect its *Everything else* to have it too, unless *Home* has a budget.
+
+**Receipt:** `ISSUE-0283: the mortgage counts as spent in Reports and Budgets: yes/no`
+
+## ISSUE-0284: Budgets edited on a phone weren't saved
+
+**What happened.** Budgets edited on a phone weren't saved, and the form stayed open. Every save of the plan was refused when anything else had saved it since it was read: another device, or a logo being fetched. The reason showed for six seconds at the top of the screen, where an iPhone's keyboard can push it out of sight.
+
+**Now.** A change goes in beside the other one when they are to different parts of the plan. When both changed the same part, nothing is overwritten: the form stays, and says why beside **Save**.
+
+**On the Mac.** With Finances open on the Mac and an iPhone, change something on the Mac (**Settings** in Finances, the quiet hours), then a budget on the iPhone, without reloading it. **Save** closes the form, and both changes are there.
+
+Checked against a made-up plan in Chromium, not on an iPhone.
+
+**Receipt:** `ISSUE-0284: a budget on the iPhone and a change on the Mac, both kept: yes/no`
+
+## ISSUE-0285: Finances moved from page to page
+
+**What happened.** Going from one Finances page to another moved the page: the Dashboard's header took two rows where the others took one, *Add* and the eye shifted, and *Bills & paychecks* opened two more lines in the sidebar, pushing the rest down.
+
+**Now.** Every page has the same one-row header in a Mac or iPad window, and the sidebar keeps one line for each part. **List**, **Calendar** and **Paychecks** are in the header of *Bills & paychecks*. Library's shelves (*New*, *Carry on*) coming in late no longer move what you scrolled to.
+
+**On the Mac.** Click down Finances' sidebar, then in and out of **Bills & paychecks**: the title, **Add** and the sidebar stay where they are.
+
+Measured on all 12 pages at four window sizes in Chromium, not in Safari on an iPad.
+
+**Receipt:** `ISSUE-0285: title, Add and sidebar hold still from page to page: yes/no`
+
+## ISSUE-0286: Transactions added on two devices at once were refused
+
+**What happened.** A transaction added or changed on one device was refused when another device, or the bank's daily read, had saved one since.
+
+**Now.** It goes in beside the other. When both changed the same transaction, or both added what looks like the same one (same day, account and amount), nothing is saved over or counted twice: the form stays, and says why beside **Save**.
+
+**On the Mac.** With Finances open on the Mac and an iPhone, add a transaction on the Mac, then another on the iPhone without reloading it: both are there.
+
+**Receipt:** `ISSUE-0286: a transaction added on each of two devices, both kept: yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

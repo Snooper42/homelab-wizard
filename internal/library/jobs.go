@@ -180,8 +180,16 @@ func Prepare(root, kind, action string, args []string, yes bool, staged func([]s
 		return nil, err
 	}
 	// Needs a look's answers move only what Needs a look listed.
-	if kind == "inbox" && NeedsAnswer(action) && !NeedsListed(root, args[0]) {
-		return nil, errors.New("that download isn't waiting in Needs a look any more")
+	if kind == "inbox" && NeedsAnswer(action) {
+		asked := args[:1]
+		if action == "leave" {
+			asked = args
+		}
+		for _, p := range asked {
+			if !NeedsListed(root, p) {
+				return nil, errors.New("that download isn't waiting in Needs a look any more")
+			}
+		}
 	}
 	// Let go moves only what was marked, and is still unwatched.
 	if action == "letgo" {

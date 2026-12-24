@@ -1,3 +1,4 @@
+import { ScoresNow } from './widgets/Scores';
 import { Card } from '../parts/Card';
 import { Empty } from '../parts/Empty';
 import { Row, Rows } from '../parts/Row';
@@ -18,7 +19,7 @@ import { keepBy, PeriodBar, type PeriodBarProps, type PeriodBy, pickedOf, readBy
 import { PastWidget } from './widgets/Past';
 import { PlannedWidget } from './widgets/Planned';
 import { monthPeriods, pastPeriods } from './model';
-import { dayLong, dayShort, isoDay, parseDay } from './money';
+import { amountsHidden, dayLong, dayShort, isoDay, parseDay } from './money';
 import { dayText } from '../format';
 import { useEffect, useState } from 'preact/hooks';
 import { render } from '../parts/guard';
@@ -32,6 +33,7 @@ import { LatestWidget } from './widgets/Latest';
 import { useParts } from './ui/Parts';
 import { SafeWidget } from './widgets/Safe';
 import { ReviewWidget } from './widgets/Review';
+import { PaceWidget } from './widgets/Pace';
 import { SpentWidget } from './widgets/Spent';
 import { InsightsWidget } from './widgets/Insights';
 import { TrendWidget } from './widgets/Trend';
@@ -81,12 +83,14 @@ export interface OverviewProps {
   openAccount?: (id: string) => void;
   /** Drawn on a phone (the companion): what is coming up first, and the goals. */
   phone?: boolean;
+  /** Shows a made-up household instead; none where it isn't offered. */
+  tryDemo?: () => void;
 }
 
 /** The phone's Dashboard, a part at a time: what today asks for first, then the paycheck, the spending, and what it is all worth. */
 type DashPart = 'today' | 'paycheck' | 'spending' | 'worth';
 
-function StartThree({ v, add }: { v: finance.View; add: NonNullable<OverviewProps['add']> }) {
+function StartThree({ v, add, tryDemo }: { v: finance.View; add: NonNullable<OverviewProps['add']>; tryDemo?: () => void }) {
   const acct = (v.plan.accounts || []).find((a) => a.kind === 'checking');
   const person = (v.plan.people || [])[0];
   const bill = (v.plan.payments || [])[0];
@@ -100,6 +104,7 @@ function StartThree({ v, add }: { v: finance.View; add: NonNullable<OverviewProp
         {row(person ? `${person.name}'s paycheck` : '', <Mark kind="savings" name="Pay" />, 'Who gets paid, and when', 'Every other Friday, the 26th, twice a month', 'Add a paycheck', () => add('person'))}
         {row(bill?.name || '', <Mark kind="home" name="Bills" />, 'What comes out each month', 'The mortgage, the car, subscriptions, a card\u2019s balance', 'Add a payment', () => add('payment'))}
       </Rows>
+      {tryDemo && !acct && !person && <p class="fx-trydemo"><button type="button" class="small" onClick={tryDemo}>Try it with made-up numbers</button></p>}
     </Widget>
   );
 }
@@ -118,7 +123,7 @@ function TopPeriod({ bar }: { bar: PeriodBarProps | null }) {
   return null;
 }
 
-export function Overview({ v, L, sel, pick, add, edit, setSince, keep, saveLedger, ledger, openWorth, openInvestments, openGoals, openLastMonth, openLastYear, openSubscriptions, openRecurring, openTransactions, openBudgets, openCalendar, openPay, openAccount, showIn, phone }: OverviewProps) {
+export function Overview({ v, tryDemo, L, sel, pick, add, edit, setSince, keep, saveLedger, ledger, openWorth, openInvestments, openGoals, openLastMonth, openLastYear, openSubscriptions, openRecurring, openTransactions, openBudgets, openCalendar, openPay, openAccount, showIn, phone }: OverviewProps) {
   // The period bar: by paycheck (now and the paychecks ahead, the plan's; before now, what happened, from the ledger)
   // or by month (before this one from the ledger, this one so far and then the plan, after it the plan).
   const [by, setByState] = useState<PeriodBy>(readBy);
@@ -133,12 +138,14 @@ export function Overview({ v, L, sel, pick, add, edit, setSince, keep, saveLedge
   const p = by === 'pay' && picked >= 0 ? v.periods[picked] : undefined;
   const bar: PeriodBarProps | null = month
     ? { by, setBy, title: dayText(parseDay(month.start), { month: 'long', year: 'numeric' }),
-      dates: `${dayShort(month.start)} – ${dayShort(month.last)}, ${month.when === 'past' ? 'what happened' : month.when === 'now' ? 'so far, then the plan' : 'the plan'}`,
+      dates: `${dayShort(month.start)} – ${dayShort(month.last)}`,
+      say: month.when === 'past' ? 'what happened' : month.when === 'now' ? 'so far, then the plan' : 'the plan',
       step: (d) => setMonthAt(Math.max(0, Math.min(months.length - 1, monthAt + d))), canBack: monthAt > 0, canOn: monthAt < months.length - 1,
       today: () => setMonthAt(thisMonth), atToday: monthAt === thisMonth }
     : p || was ? { by, setBy, title: phone ? (p ? periodTitle(p, L) : paydayTitle(was!.pay, L)) : p?.now ? 'Now' : `${paidWhom((p ? p.pay! : was!.pay).people, L)}'s paycheck`,
       dates: phone ? (p ? `${dayShort(p.start)} – ${dayShort(p.last)}${p.now ? ', from today' : ''}` : `${dayShort(was!.start)} – ${dayShort(was!.last)}, what happened`)
-        : `${dayLong(p ? p.start : was!.start)} – ${dayLong(p ? p.last : was!.last)}${p?.now ? ', from today' : was ? ', what happened' : ''}`,
+        : `${dayLong(p ? p.start : was!.start)} – ${dayLong(p ? p.last : was!.last)}`,
+      say: p?.now ? 'from today' : was ? 'what happened' : '',
       step: (d) => pick(picked + d), canBack: picked > -past.length, canOn: picked < v.periods.length - 1, today: () => pick(0), atToday: picked === 0 }
     : null;
   // The cards the period picked puts in the paycheck card's place, and the days the spending ring reads.
@@ -146,7 +153,7 @@ export function Overview({ v, L, sel, pick, add, edit, setSince, keep, saveLedge
   const spentDays = month ? (month.when === 'past' ? { from: month.start, to: month.last } : undefined) : was && { from: was.start, to: was.last };
   if (!v.plan.accounts?.length && !v.plan.people?.length && !add) return <div class="fin"><Card kind="finstart"><Empty>Nothing typed in yet.</Empty></Card></div>;
   if (!v.plan.accounts?.length && !v.plan.people?.length) {
-    return <div class="fin"><div class="fx-board"><StartThree v={v} add={add} /></div></div>;
+    return <div class="fin"><div class="fx-board"><StartThree v={v} add={add} tryDemo={tryDemo} /></div></div>;
   }
   return (
     <div class="fin">
@@ -183,13 +190,15 @@ export function Overview({ v, L, sel, pick, add, edit, setSince, keep, saveLedge
         { id: 'paycheck', part: 'paycheck', title: 'This paycheck', width: 'full', node: p && <PaycheckWidget brief v={v} L={L} sel={picked} edit={edit} open={openPay} update={edit && ((id) => edit('balances', id))} /> },
         { id: 'checking', part: 'paycheck', title: 'Checking ahead', width: 'half', node: <CheckingWidget v={v} L={L} sel={p ? picked : -1} openDay={openCalendar} /> },
         { id: 'trend', part: 'worth', title: 'Looking back', width: 'full', node: <TrendWidget v={v} ledger={ledger} openDay={openCalendar} openAccount={openAccount} /> },
-        { id: 'budgets', part: 'today', title: 'Budgets to watch', width: 'half', node: <BudgetsWidget v={v} only={toWatch} title="Budgets to watch" span={1} open={openTransactions} show={showIn && ((category, month) => showIn({ category, month }))} /> },
+        { id: 'budgets', part: 'today', title: 'Budgets to watch', width: 'half', node: <BudgetsWidget v={v} only={toWatch} title={amountsHidden() ? 'Budgets' : 'Budgets to watch'} span={1} open={openTransactions} show={showIn && ((category, month) => showIn({ category, month }))} /> },
         { id: 'insights', part: 'today', title: 'Worth a look', width: 'half', node: <InsightsWidget v={v} ledger={ledger} show={showIn} /> },
+        { id: 'pace', part: 'spending', title: 'Spending so far', width: 'half', node: <PaceWidget v={v} ledger={ledger} open={showIn} /> },
         { id: 'spent', part: 'spending', title: 'Spent this month', width: 'half', node: <SpentWidget v={v} ledger={ledger} open={showIn} /> },
         { id: 'latest', part: 'spending', title: 'Latest transactions', width: 'half', node: <LatestWidget v={v} L={L} ledger={ledger} edit={edit} all={openTransactions} count={4} /> },
         { id: 'cashflow', part: 'spending', title: 'Cash flow', width: 'half', node: <CashFlowWidget v={v} L={L} open={openRecurring && (() => openRecurring())} ledger={ledger} showIn={showIn} /> },
         { id: 'spending', part: 'spending', title: 'Where it goes', width: 'half', node: <SpendingWidget v={v} L={L} open={openRecurring && (() => openRecurring())} openKind={openRecurring} /> },
         { id: 'networth', part: 'worth', title: 'Net worth', width: 'full', node: <NetWorthWidget v={v} open={openWorth} /> },
+        { id: 'credit', part: 'worth', title: 'Credit scores', width: 'full', node: <ScoresNow v={v} L={L} open={openWorth} /> },
       ] as (Slot & { part: DashPart })[]).filter((c) => parts.shows(c.part))} />
         : <ArrangedBoard kind="fx-dash" slots={[
         { id: 'review', title: 'To review', width: 'full', node: ledger && saveLedger && <ReviewWidget v={v} L={L} ledger={ledger} save={saveLedger} keep={keep} few={3} all={openTransactions} /> },
@@ -209,11 +218,13 @@ export function Overview({ v, L, sel, pick, add, edit, setSince, keep, saveLedge
         })() },
         { id: 'networth', title: 'Net worth', width: 'third', node: <NetWorthWidget v={v} open={openWorth} /> },
         { id: 'cashflow', title: 'Cash flow', width: 'third', node: <CashFlowWidget v={v} L={L} open={openRecurring && (() => openRecurring())} ledger={ledger} showIn={showIn} /> },
+        { id: 'pace', title: 'Spending so far', width: 'third', node: !was && (!month || month.when === 'now') && <PaceWidget v={v} ledger={ledger} open={showIn} /> },
         { id: 'spent', title: 'Where the money went', width: 'third', node: !(month?.when === 'ahead') && <SpentWidget v={v} ledger={ledger} open={showIn} days={spentDays} title={spentDays ? undefined : 'Where the money went'} /> },
         { id: 'comingup', title: 'Coming up', width: 'third', node: <ComingUpWidget v={v} L={L} calendar={openCalendar} /> },
-        { id: 'budgets', title: 'Budgets to watch', width: 'half', node: <BudgetsWidget v={v} only={toWatch} title="Budgets to watch" span={1} open={openBudgets || openTransactions} show={showIn && ((category, month) => showIn({ category, month }))} /> },
+        { id: 'budgets', title: 'Budgets to watch', width: 'half', node: <BudgetsWidget v={v} only={toWatch} title={amountsHidden() ? 'Budgets' : 'Budgets to watch'} span={1} open={openBudgets || openTransactions} show={showIn && ((category, month) => showIn({ category, month }))} /> },
         { id: 'insights', title: 'Worth a look', width: 'half', node: <InsightsWidget v={v} ledger={ledger} show={showIn} /> },
         { id: 'investments', title: 'Investments', width: 'third', node: <InvestSummaryWidget v={v} open={openInvestments || openWorth} openAccount={openAccount} /> },
+        { id: 'credit', title: 'Credit scores', width: 'third', node: <ScoresNow v={v} L={L} open={openWorth} /> },
       ]} />}
     </div>
   );

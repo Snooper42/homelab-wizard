@@ -2,13 +2,14 @@
 // was left, in its app. Read only. Nothing started, or no app to ask: no card.
 import { useEffect, useState } from 'preact/hooks';
 import type { TidyActions } from './types';
+import { arrive } from '../finances/ui/steady';
 import { Card, CardHead } from '../parts/Card';
 import { LibIcon } from './shared';
 import { lasts } from './Tonight';
 
 export function CarryOn({ act }: { act: TidyActions }) {
   const [got, setGot] = useState<library.TidyCarry[]>([]);
-  useEffect(() => { let on = true; act.carryOn?.list().then((l) => { if (on) setGot(l); }); return () => { on = false; }; }, []);
+  useEffect(() => { let on = true; act.carryOn?.list().then((l) => { if (on) arrive(document.getElementById('tidyRoot'), () => setGot(l)); }); return () => { on = false; }; }, []);
   if (!got.length) return null;
   return (
     <Card kind="tidycarry" id="tidyCarry">

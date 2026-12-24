@@ -1,6 +1,6 @@
 // Finances' smokes: private Finances, the household’s share, and hidden amounts.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
-import { financesPending, financesTwo, finances, householdShared, insightLedger } from '../fixtures/finances.mjs';
+import { collection, financesPending, financesTwo, finances, householdShared, insightLedger, pokemon } from '../fixtures/finances.mjs';
 import { finTab, keptInPage, makePrivate } from '../fixtures/steps-finances.mjs';
 
 export const financesPrivacySmokes = [
@@ -123,7 +123,7 @@ export const financesPrivacySmokes = [
     const shown = () => page.evaluate(() => {
       const els = [document.getElementById('finRoot'), document.getElementById('finNav')];
       const text = els.map((e) => [e.innerText, ...[...e.querySelectorAll('[aria-label], [title]')].map((x) => `${x.getAttribute('aria-label') || ''} ${x.getAttribute('title') || ''}`)].join('\n')).join('\n');
-      return (text.match(/[$€£]\s?\d[\d,.]*k?/g) || []).slice(0, 5);
+      return (text.match(/[$€£] ?\d[\d,.]*k?/g) || []).slice(0, 5);
     });
     await page.waitForSelector('#finances.active .fx-lead .card-figurevalue', { timeout: 5000 });
     if (!(await shown()).length) throw new Error('no amount shown to begin with');
@@ -176,8 +176,8 @@ export const financesPrivacySmokes = [
   // hovers, a chart's axis and its tooltip under the pointer, what a field holds): no amount, with its sign or without.
   ...[['the computer', undefined], ['a phone', ['companion', 'finances', 'can-change']]].map(([where, phone]) => ({
     name: `Finances: with amounts hidden, no page shows one, on ${where}`, screen: 'finances', phone,
-    mock: { ledger: insightLedger, finances: { ...financesPending, plan: { ...financesPending.plan, people: financesTwo.plan.people, hideAmounts: true,
-      accounts: financesPending.plan.accounts.map((a) => ({ ...a, whose: financesTwo.plan.accounts.find((x) => x.id === a.id)?.whose })) } } }, run: async (page) => {
+    mock: { ledger: insightLedger, finances: { ...financesPending, plan: { ...financesPending.plan, people: financesTwo.plan.people, hideAmounts: true, collection,
+      accounts: [...financesPending.plan.accounts.map((a) => ({ ...a, whose: financesTwo.plan.accounts.find((x) => x.id === a.id)?.whose })), pokemon] } } }, run: async (page) => {
       if (phone) await page.setViewportSize({ width: 390, height: 844 });
       const found = new Map();
       const look = async (at) => {
@@ -193,7 +193,26 @@ export const financesPrivacySmokes = [
             if (own) said.push(own);
           }
           const amount = /[$€£]\s?[−-]?\d|\d{1,3}(,\d{3})+|(?<![\d.])\d+\.\d\d(?![\d%])|(?<![\w.])\d+(\.\d+)?[kKM]\b/;
-          return [...new Set(said.filter((t) => amount.test(t) && !/^(macOS|Windows|Linux) [\d.]+ · [\d.]+$/.test(t)))].slice(0, 8);
+          const left = said.filter((t) => amount.test(t) && !/^(macOS|Windows|Linux) [\d.]+ · [\d.]+$/.test(t));
+          // Nor which way it went, or how far (the owner, Dec 23): no share of one, no "over" beside it, no red or green, no
+          // bar filled to where it is.
+          for (const el of document.querySelectorAll('#finRoot *, #finNav *')) {
+            if (!el.checkVisibility()) continue;
+            const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join('').trim();
+            const said = `${own} ${el.getAttribute('aria-label') || ''} ${el.getAttribute('title') || ''}`;
+            if (/\d\s?%/.test(said) && !/\d% growth/.test(said)) // (A "what if" on Financial independence's date is no share of anything held.)
+              left.push(`a share: ${said.trim()}`);
+            const [r, g, b] = getComputedStyle(el).color.match(/[\d.]+/g).map(Number);
+            const line = /[$€£]•••/.test(own) ? el.textContent : /[$€£]•••/.test(el.parentElement.textContent) && el.parentElement.textContent.length < 60 && own ? el.parentElement.textContent : '';
+            if (line && /••• ?(over|short|more|less|under|above|below)\b/.test(line)) left.push(`which way: ${line}`);
+            if (line && !el.closest('button, a, [role=tooltip]') && Math.max(r, g, b) - Math.min(r, g, b) > 60) left.push(`in colour: ${line} (${el.tagName} ${el.className} in ${el.parentElement.className})`);
+          }
+          for (const s of document.querySelectorAll('.fx-holdtrend .spark')) {
+            const [r, g, b] = getComputedStyle(s).color.match(/[\d.]+/g).map(Number);
+            if (Math.max(r, g, b) - Math.min(r, g, b) > 60) left.push(`a holding's line in colour, in ${s.closest('li, tr')?.textContent}`);
+          }
+          for (const f of document.querySelectorAll('.fx-budgetbar > span')) if (f.getBoundingClientRect().width > 1) left.push(`a bar filled: ${f.parentElement.getAttribute('aria-label')}`);
+          return [...new Set(left)].slice(0, 40);
         });
         for (const t of left) if (!found.has(t)) found.set(t, at);
       };
@@ -212,10 +231,43 @@ export const financesPrivacySmokes = [
           await look(`${tab}, a chart's hover`);
         }
       }
-      await finTab(page, 'Accounts');
-      await page.click('#finRoot .fx-acctgroup .rowopen');
-      await page.waitForTimeout(120);
-      await look('an account');
+      for (const name of ['Chase Checking', 'Roth IRA', 'Mortgage', 'Pokémon cards']) {
+        await finTab(page, 'Accounts');
+        await page.locator('#finRoot .fx-acctgroup li', { hasText: name }).first().locator('.rowopen').click();
+        await page.waitForTimeout(120);
+        await look(`${name}'s page`);
+      }
+      // A transaction opened: its amount is dots until its field is the one tapped.
+      await finTab(page, 'Transactions');
+      await page.locator('#finRoot .fx-txrow .rowopen, #finRoot .fx-rows .rowopen').first().click();
+      const amount = page.locator('.finform .moneyfield input').first();
+      await amount.waitFor({ state: 'visible', timeout: 3000 });
+      const dots = () => amount.evaluate((e) => getComputedStyle(e).webkitTextSecurity);
+      await page.waitForTimeout(150);
+      if (!(await amount.inputValue())) throw new Error('the opened transaction holds no amount to hide');
+      if (await dots() !== 'disc') throw new Error(`an opened transaction shows its amount (${await dots()})`);
+      await amount.click();
+      if (await dots() !== 'none') throw new Error('an amount being changed cannot be read');
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 3000 });
+      // Every other form too: what it says, and each amount it holds.
+      const forms = [['Budgets', () => page.click('#finRoot button:text-is("Edit budgets")'), 'Budgets'],
+        ['Accounts', () => page.locator('#finRoot button:has-text("Update balance")').first().click(), 'Update balances'],
+        ['Goals', () => page.locator('#finRoot .fx-goals .rowopen, #finRoot .fx-goals button[aria-label*="dit"]').first().click(), 'a goal'],
+        ['Recurring', () => page.locator('#finRoot .rowopen').first().click(), 'a bill'],
+        ['Collection', async () => { await page.locator('#finRoot .fx-cards .rowopen').first().click(); await page.click('#finRoot button:text-is("Edit")'); }, 'a card']];
+      for (const [tab, open, name] of forms) {
+        await finTab(page, tab);
+        await open();
+        await page.waitForSelector('#finSheet:not([hidden]) .finform', { timeout: 3000 });
+        await page.waitForTimeout(150);
+        const shown = await page.evaluate(() => [...document.querySelectorAll('#finSheet input')].filter((i) => i !== document.activeElement && i.checkVisibility() && /\d/.test(i.value) && i.closest('.moneyfield') && getComputedStyle(i).webkitTextSecurity === 'none').map((i) => i.getAttribute('aria-label') || i.closest('label')?.textContent || i.value));
+        if (shown.length) found.set(shown.join(', '), `${name}'s form`);
+        const said = await page.evaluate(() => (document.querySelector('#finSheet').innerText.match(/[$€£] ?\d[\d,.]*/g) || []));
+        if (said.length) found.set(said.join(', '), `${name}'s form says`);
+        await page.keyboard.press('Escape');
+        await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 3000 });
+      }
       if (found.size) throw new Error([...found].map(([t, at]) => `${at}: “${t.slice(0, 90)}”`).join(' | '));
     } })),
 ];

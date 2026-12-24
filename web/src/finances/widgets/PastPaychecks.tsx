@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { Row, Rows } from '../../parts/Row';
 import { Who } from '../Mark';
-import { inHome, pastPeriods } from '../model';
+import { asSpent, pastPeriods } from '../model';
 import { dayLong, type Lookup, money } from '../money';
 import { totals } from '../reportData';
 import { Amount } from '../ui/Amount';
@@ -12,7 +12,7 @@ const shown = 3;
 /** The paychecks before now, newest first: what really came in and went out until the next one, from Transactions. */
 export function PastPaychecks({ v, L, ledger }: { v: finance.View; L: Lookup; ledger?: finance.Ledger | null }) {
   const [all, setAll] = useState(false);
-  const txs = inHome(v.plan, ledger?.transactions || []);
+  const txs = asSpent(v, ledger?.transactions || []);
   // Only the stretches Transactions reaches back over whole: half of one would say too little was spent.
   const since = txs.reduce((d, t) => (t.date < d ? t.date : d), v.today);
   const past = pastPeriods(v).filter((p) => p.start >= since).map((p) => ({ p, sum: totals(txs, { key: 'period', label: '', from: p.start, to: p.last }) })).filter(({ sum }) => sum.in || sum.out);

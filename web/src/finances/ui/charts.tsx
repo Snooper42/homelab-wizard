@@ -40,6 +40,8 @@ export interface AreaChartProps {
   band?: { from: number; to: number };
   /** Another line to set it against, a step for each of its own: dashed, no area under it. */
   beside?: number[];
+  /** Other lines set against it, each in its own colour. */
+  against?: { values: number[]; color: Hue }[];
   height?: number;
   /** An axis label: "$2k". */
   format: (n: number) => string;
@@ -47,8 +49,14 @@ export interface AreaChartProps {
   tip?: (i: number) => ComponentChildren;
   /** What the chart shows, in one sentence. */
   label: string;
+  /** Where its own line ends, short of the plot (today, within a month): nothing of it is drawn after. */
+  upTo?: number;
   /** Its scale starts at zero (the default); off, it fits the values, for a trend. */
   zero?: boolean;
+  /** Not from zero: the least its scale spans, so a small move doesn't fill the chart. */
+  least?: number;
+  /** Laid over the plot, placed by percent across it: events to drag. */
+  over?: ComponentChildren;
   /** Its y axis and grid (the default); off, a bare trend. */
   axis?: boolean;
   /** It grows into the room its card leaves, height its least (a card stretched to its row's height). */
@@ -60,7 +68,7 @@ export interface AreaChartProps {
 }
 
 /** An area over steps, its line in the accent, with marks on it and a card for the step pointed at. */
-export function AreaChart({ values, beside, xLabels, marks = [], threshold, aheadFrom, behindTo, band, height = 200, format, tip, label, zero = true, axis: showAxis = true, fill, onPick, stepped }: AreaChartProps) {
+export function AreaChart({ values, beside, against = [], xLabels, marks = [], threshold, upTo, aheadFrom, behindTo, band, height = 200, format, tip, label, zero = true, least = 0, over, axis: showAxis = true, fill, onPick, stepped }: AreaChartProps) {
   const [at, setAt] = useState(-1);
   const n = values.length;
   // Filling, the plot is as tall as the room it is given, measured, so the line and the pin stay on its scale.
@@ -75,12 +83,13 @@ export function AreaChart({ values, beside, xLabels, marks = [], threshold, ahea
   if (n < 2) return null;
   const tall = fill ? Math.max(height, room) : height;
   // Fitted to the values (zero off), a dashed level stays in sight too: the cushion under a balance.
-  const lo = zero ? Math.min(0, ...values, ...(beside || []), threshold ?? 0) : Math.min(...values, ...(beside || []), threshold ?? Infinity), hi = zero ? Math.max(...values, ...(beside || []), threshold ?? 0, 1) : Math.max(...values, ...(beside || []), threshold ?? -Infinity);
-  const axis = zero ? ticks(lo, hi * 1.08) : ticks(lo - (hi - lo) * 0.1, hi + (hi - lo) * 0.1);
+  const others = [...(beside || []), ...against.flatMap((l) => l.values)];
+  const lo = zero ? Math.min(0, ...values, ...others, threshold ?? 0) : Math.min(...values, ...others, threshold ?? Infinity), hi = zero ? Math.max(...values, ...others, threshold ?? 0, 1) : Math.max(...values, ...others, threshold ?? -Infinity);
+  const axis = zero ? ticks(lo, hi * 1.08) : ticks(lo - Math.max((hi - lo) * 0.1, (least - hi + lo) / 2), hi + Math.max((hi - lo) * 0.1, (least - hi + lo) / 2));
   const y = (v: number) => ((axis.top - v) / (axis.top - axis.bottom || 1)) * tall;
   const x = (i: number) => (i / (n - 1)) * 1000;
   const pct = (i: number) => (i / (n - 1)) * 100;
-  const cut = aheadFrom === undefined ? n - 1 : Math.min(n - 1, aheadFrom);
+  const cut = Math.min(n - 1, upTo ?? aheadFrom ?? n - 1);
   const path = (from: number, to: number) => values.slice(from, to + 1).map((v, k) => (k
     ? stepped ? `H${x(from + k).toFixed(1)} V${y(v).toFixed(1)}` : `L${x(from + k).toFixed(1)} ${y(v).toFixed(1)}`
     : `M${x(from).toFixed(1)} ${y(v).toFixed(1)}`)).join(' ');
@@ -104,12 +113,14 @@ export function AreaChart({ values, beside, xLabels, marks = [], threshold, ahea
             {behind > 0 && <path class="fx-line ahead behind" d={path(0, behind)} vector-effect="non-scaling-stroke" />}
             <path class="fx-line" d={solid} vector-effect="non-scaling-stroke" />
             {beside && <path class="fx-line beside" d={beside.map((b, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(b).toFixed(1)}`).join(' ')} vector-effect="non-scaling-stroke" />}
-            {cut < n - 1 && <path class="fx-line ahead" d={path(cut, n - 1)} vector-effect="non-scaling-stroke" />}
+            {against.map((l, k) => <path key={k} class={'fx-line against ' + hue(l.color)} d={l.values.map((b, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(b).toFixed(1)}`).join(' ')} vector-effect="non-scaling-stroke" />)}
+            {upTo === undefined && cut < n - 1 && <path class="fx-line ahead" d={path(cut, n - 1)} vector-effect="non-scaling-stroke" />}
           </svg>
           {marks.map((m, k) => <span key={k} class={'fx-mark fx-h-' + m.tone} style={{ left: `${pct(m.i)}%`, top: `${y(values[m.i])}px` }} />)}
+          {over}
           {at >= 0 && <>
             <span class="fx-cross" style={{ left: `${pct(at)}%` }} />
-            <span class="fx-pin" style={{ left: `${pct(at)}%`, top: `${y(values[at])}px` }} />
+            {at <= (upTo ?? n) && <span class="fx-pin" style={{ left: `${pct(at)}%`, top: `${y(values[at])}px` }} />}
             {tip && <div class="fx-tip" style={tipSide(pct(at))}>{tip(at)}</div>}
           </>}
         </div>
@@ -211,7 +222,7 @@ export function RingWithRows({ slices, center, size = 150, label, children }: { 
     <div ref={box} class={'fx-donutrow' + (on ? ' lighting' : '')} onPointerOver={(e) => { if (e.pointerType === 'mouse') point(e); }} onPointerLeave={(e) => { if (e.pointerType === 'mouse') setAt(-1); }}
       onFocusIn={(e: FocusEvent) => { if ((e.target as Element).matches(':focus-visible')) point(e); }} onFocusOut={() => setAt(-1)}>
       <div class="fx-donut" style={{ width: `${size}px`, height: `${size}px` }}>
-        <svg viewBox="0 0 150 150" role="img" aria-label={`${label}: ${said}`} onClick={(e: MouseEvent) => { const k = which(e); setAt((had) => ((e as PointerEvent).pointerType !== 'mouse' && had === k ? -1 : k)); }}>
+        <svg viewBox="0 0 150 150" role="img" aria-label={amountsHidden() ? label : `${label}: ${said}`} onClick={(e: MouseEvent) => { const k = which(e); setAt((had) => ((e as PointerEvent).pointerType !== 'mouse' && had === k ? -1 : k)); }}>
           {slices.map((s, i) => {
             const len = (Math.max(0, s.value) / total) * c;
             const el = <circle key={s.label} data-slice={i} class={'fx-slice ' + hue(s.color) + (i === at ? ' on' : '')} cx="75" cy="75" r={r} stroke-dasharray={`${Math.max(len - gap, 0.5).toFixed(2)} ${c.toFixed(2)}`} stroke-dashoffset={(-run).toFixed(2)} />;

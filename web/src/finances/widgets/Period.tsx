@@ -17,6 +17,8 @@ export interface PeriodBarProps {
   setBy: (by: PeriodBy) => void;
   title: string;
   dates: string;
+  /** What those days are (so far, then the plan): after them where there's room, on hover where there isn't. */
+  say?: string;
   step: (d: -1 | 1) => void;
   canBack: boolean;
   canOn: boolean;
@@ -31,7 +33,7 @@ function Box({ bare, children }: { bare?: boolean; children: preact.ComponentChi
   return bare ? <div class="fx-periodbar" id="finPeriod">{children}</div> : <Card kind="fx-periodbar" id="finPeriod">{children}</Card>;
 }
 
-export function PeriodBar({ by, setBy, title, dates, step, canBack, canOn, today, atToday, bare }: PeriodBarProps) {
+export function PeriodBar({ by, setBy, title, dates, say, step, canBack, canOn, today, atToday, bare }: PeriodBarProps) {
   const unit = by === 'month' ? 'month' : 'pay period';
   return (
     <Box bare={bare}>
@@ -41,7 +43,7 @@ export function PeriodBar({ by, setBy, title, dates, step, canBack, canOn, today
         <IconButton icon="prev" label={`The ${unit} before`} disabled={!canBack} onClick={() => step(-1)} />
         <div class="fx-periodname" aria-live="polite">
           <h2>{title}</h2>
-          <p class="fx-sub fx-dates">{dates}</p>
+          <p class="fx-sub fx-dates" title={say || undefined}>{dates}{say && <span class="fx-datesay">, {say}</span>}</p>
         </div>
         <IconButton icon="next" label={`The ${unit} after`} disabled={!canOn} onClick={() => step(1)} />
       </div>

@@ -148,6 +148,8 @@ func TestTidyArgsTakesOnlyWhatTheScreenSends(t *testing.T) {
 		{"inbox", "name", []string{show, "episode", "Show", "3", "4"}, "media inbox name " + show + " episode Show 3 4 --events json"},
 		{"inbox", "name", []string{show, "album", rumours}, "media inbox name " + show + " album " + rumours + " --events json"},
 		{"inbox", "leave", []string{vid}, "media inbox leave " + vid + " --events json"},
+		// Leave all: several at once, for no file is touched.
+		{"inbox", "leave", []string{vid, show}, "media inbox leave " + vid + " " + show + " --events json"},
 		{"inbox", "keep", []string{vid}, "media inbox keep " + vid + " --events json"},
 		{"inbox", "discard", []string{vid}, "media inbox discard " + vid + " --events json"},
 	} {
@@ -189,7 +191,8 @@ func TestTidyArgsTakesOnlyWhatTheScreenSends(t *testing.T) {
 		{"inbox", "name", []string{show, "album", "--library=/x"}},
 		{"inbox", "name", []string{show, "album", rumours, "--config"}},
 		{"inbox", "name", []string{show, "album", strings.ToUpper(rumours)}},
-		{"inbox", "leave", []string{"/d/a", "/d/b"}},
+		{"inbox", "leave", []string{"/d/a", "b.mov"}},
+		{"inbox", "leave", []string{"/d/a", "--library"}},
 		{"inbox", "leave", nil},
 		{"inbox", "keep", []string{"/d/a", "/d/b"}},
 		{"inbox", "discard", nil},

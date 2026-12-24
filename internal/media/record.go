@@ -189,7 +189,8 @@ func Describe(kind string, run Run) (text, sub string) {
 			return "", ""
 		}
 		switch {
-		case kind == "music" && run.Action == "verify":
+		// A check that couldn't run found nothing missing: it never says songs are.
+		case kind == "music" && run.Action == "verify" && num(res["missing"]) > 0:
 			return "Some songs are missing", plural(num(res["missing"]), "song") + " not in the new library or set aside"
 		case kind == "music" && run.Action == "free-space":
 			return "The old library was kept", "Not every song is accounted for"

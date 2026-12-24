@@ -2,9 +2,11 @@ package banksync
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/finance"
+	"github.com/Snooper42/homelab-wizard/internal/simplefin"
 )
 
 // Quick is Sync now's answer, for a page or a phone too: whether a bank is
@@ -17,6 +19,9 @@ type Quick struct {
 	Pending int    `json:"pending"`
 	// Again: a bank wants the household, at the computer.
 	Again bool `json:"again"`
+	// Unmatched: a bank is connected, and none of its accounts is one of
+	// the plan's yet, so nothing is read.
+	Unmatched bool `json:"unmatched,omitempty"`
 }
 
 // SyncNow is the daily read, now (read), or only how it stands. A bank that
@@ -26,7 +31,8 @@ func SyncNow(ctx context.Context, root string, banks Banks, now time.Time, read 
 	if err != nil {
 		return Quick{}, err
 	}
-	q := Quick{On: banks.On() && matched(p) && !finance.HasSealed(root)}
+	open := banks.On() && !finance.HasSealed(root)
+	q := Quick{On: open && matched(p), Unmatched: open && !matched(p)}
 	if !q.On {
 		if read {
 			return q, ErrNotSet
@@ -50,4 +56,21 @@ func SyncNow(ctx context.Context, root string, banks Banks, now time.Time, read 
 		}
 	}
 	return q, err
+}
+
+// ReadForScreen is every account the banks have, to be matched on a screen.
+// What some answered is shown, and why another didn't among its problems.
+func ReadForScreen(ctx context.Context, root string, banks Banks, now time.Time) (simplefin.Read, error) {
+	if !banks.On() {
+		return simplefin.Read{}, errors.New("no bank connected: connect one, with a SimpleFIN setup code or through Plaid")
+	}
+	read, simple, others := ReadAll(ctx, root, banks, now)
+	bad := errors.Join(simple, others)
+	if len(read.Accounts) == 0 && bad != nil {
+		return simplefin.Read{}, bad
+	}
+	if bad != nil {
+		read.Problems = append(read.Problems, bad.Error())
+	}
+	return read, nil
 }
