@@ -44,8 +44,8 @@ func TestDropAnything(t *testing.T) {
 		writeFile(t, p, 5)
 	}
 
-	// No app here for a paper: Library takes a PDF as a book; a photo has nowhere to go, and says what would keep it.
-	a.shown = []api.AppStatus{{ID: "jellyfin", URL: "http://localhost:8096"}}
+	// No app here for a paper (one in the Store isn't here): Library takes a PDF as a book; a photo has nowhere to go, and says what would keep it.
+	a.shown = []api.AppStatus{{ID: "jellyfin", URL: "http://localhost:8096"}, {ID: dropin.Immich, State: "missing"}, {ID: dropin.Paperless, State: "missing"}}
 	a.droppedAnywhere([]string{paper, photo, film, odd, paper, filepath.Join(dir, "gone.pdf")})
 	box := a.DropBox()
 	if len(box.Files) != 4 || !slices.Equal(box.Files[0].To, []string{dropin.Library}) || len(box.Files[1].To) != 0 || box.Files[1].Wants != "Immich" || box.Files[3].Wants != "" || box.NeedsKey {

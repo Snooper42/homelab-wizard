@@ -112,7 +112,7 @@ func (a *App) dropApps() map[string]string {
 	}
 	out := map[string]string{dropin.Library: ""}
 	for _, s := range apps {
-		if s.ID == dropin.Paperless || s.ID == dropin.Immich {
+		if s.State != "missing" && (s.ID == dropin.Paperless || s.ID == dropin.Immich) {
 			out[s.ID] = s.URL
 		}
 	}
