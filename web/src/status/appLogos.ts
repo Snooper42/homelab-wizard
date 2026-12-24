@@ -58,6 +58,7 @@ export const appLogos = new Set([
   'pairdrop',
   'paperless',
   'paperless-ai',
+  'pinchflat',
   'pocket-id',
   'prowlarr',
   'psitransfer',

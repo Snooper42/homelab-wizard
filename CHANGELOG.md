@@ -20,6 +20,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 <!-- Lane A (the system side): add a line just below this one. -->
 - **Apps can sleep.** Stirling-PDF, Komga, Kavita, RomM and MoneyMatter can give their memory back while nobody uses them, and wake when you open them. You turn it on for each: Home › Analytics › Memory.
 - **The download apps rest again.** One request nothing was found for kept all of them running, about 1.9 GB. Now they rest, look again every 6 hours, and wake at once for a new request.
+- **Pinchflat** in the Store: the YouTube channels you follow, saved for Jellyfin.
 - Library: when a job ends, every program its tools opened closes with it, so the Mac's own list of what runs stays short.
 - Analytics: everything the homelab runs is one memory figure, *Your whole homelab*, with what it's made of on the Memory screen.
 - **Analytics:** Processor, Memory and Drives have a screen each, a tap on the card or the arrow beside *Analytics*. On an iPad and iPhone the processor is a share of the whole machine (it could say *225.5% of a core*), and Memory has its bar.

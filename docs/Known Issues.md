@@ -111,6 +111,12 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0098 | Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0099 | The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0138 | Renewing the certificate and rerunning a backup from Home's number, not yet tried against the real Mac | High | READY FOR MAC VERIFICATION |
+| ISSUE-0139 | A failed off-site job showed Duplicati's own error, six lines of it | Medium | MERGED |
+| ISSUE-0140 | Safari's tab showed a grey letter, not the shield | Low | MERGED |
+| ISSUE-0141 | Home's Needs you says why a backup failed, and what to do | Low | MERGED |
+| ISSUE-0142 | Library and Finances turned on or off, from the Welcome and in Settings | Low | MERGED |
+| ISSUE-0143 | Home kept every app under Your own apps after a lost answer | Medium | MERGED |
+| ISSUE-0144 | Pinchflat: YouTube channels saved for Jellyfin | Low | MERGED |
 | ISSUE-0139 | A failed off-site job showed Duplicati's own error, six lines of it | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0140 | Safari's tab showed a grey letter, not the shield | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0141 | Home's Needs you says why a backup failed, and what to do | Low | READY FOR MAC VERIFICATION |
@@ -1572,6 +1578,13 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 
 **Receipt:** `ISSUE-0143: the categories always there: yes/no`
 
+## ISSUE-0144: Pinchflat: YouTube channels saved for Jellyfin
+
+**What changed:** Pinchflat is in the Store. It saves new videos from the YouTube channels and playlists you add into a folder of their own on the media drive, for a Jellyfin library. It can't reach any other folder.
+
+**On the Mac:** install Pinchflat, add one channel with a cutoff date of last week (its note has the steps), and add the `youtube` folder to Jellyfin as Shows.
+
+**Receipt:** `ISSUE-0144: a video saved by itself: yes/no; it plays in Jellyfin with its picture: yes/no`
 ## ISSUE-0146: An off-site backup that failed could only be tried again, with nothing to say how far it was
 
 **What was wrong:** *Back up now* on a failed off-site backup only ran it again, so one that couldn't read a file the cloud drive keeps online failed again. The backups ran one by one from the page, so closing it stopped the rest. Nothing said how far one was. One that took longer than 15 minutes was called failed, because Duplicati's sign-in had run out. On an iPhone, any command that was hidden went out of sight altogether.
