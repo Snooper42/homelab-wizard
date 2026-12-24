@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { render } from './guard';
 import { isMac } from '../core';
+import { mirrored } from '../mirror';
 import { workOut } from './sum';
 import { toFront } from './topLayer';
 
@@ -99,10 +100,13 @@ export function toggleCalculator() {
 const ask = () => dispatchEvent(new Event('homelab:ask'));
 const Spark = () => <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4.5l1.7 4.8 4.8 1.7-4.8 1.7L11 17.5l-1.7-4.8L4.5 11l4.8-1.7zM18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" /></svg>;
 
-/** Its button: quiet, beside Settings with Ask's before it (ask/Ask.tsx), or alone in a heading (a phone's has room for
+/** Its button: quiet, beside Settings with Drop's (drop/Drop.tsx) and Ask's (ask/Ask.tsx) before it, or alone in a heading (a phone's has room for
     one: Ask is a tap away, in the calculator's corner). */
 export function CalcButton({ cls }: { cls?: string }) {
   return (<>
+    {cls === undefined && !mirrored() && <button type="button" class="dropopen" aria-label="Add files" title="Add files to your apps" aria-haspopup="dialog" aria-expanded="false" onClick={() => dispatchEvent(new Event('homelab:drop'))}>
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M8 10.5l4 4 4-4M4.5 15v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3" /></svg>
+    </button>}
     {cls === undefined && <button type="button" class="askopen" aria-label="Ask" title="Ask about your money" aria-haspopup="dialog" aria-expanded="false" onClick={ask}><Spark /></button>}
     <button type="button" class={'calcopen ' + (cls || '')} aria-label="Calculator" title="Calculator (=)" aria-haspopup="dialog" aria-expanded="false" onClick={toggleCalculator}>
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5" /><path d="M8.5 7h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01" /></svg>

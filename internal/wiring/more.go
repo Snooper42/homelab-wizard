@@ -156,6 +156,9 @@ func refusal(name, status string, data []byte) string {
 		msg = needleRefusal(data)
 	}
 	if msg == "" {
+		msg = bookRefusal(data)
+	}
+	if msg == "" {
 		msg = strings.TrimSpace(string(data))
 		if len(msg) > 200 {
 			msg = msg[:200] + "…"

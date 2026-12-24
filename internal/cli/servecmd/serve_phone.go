@@ -13,6 +13,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
+	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/downloads"
 	"github.com/Snooper42/homelab-wizard/internal/explain"
 	"github.com/Snooper42/homelab-wizard/internal/finance"
@@ -21,9 +22,11 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/logwatch"
 	"github.com/Snooper42/homelab-wizard/internal/notify"
 	"github.com/Snooper42/homelab-wizard/internal/procattr"
+	"github.com/Snooper42/homelab-wizard/internal/progress"
 	"github.com/Snooper42/homelab-wizard/internal/settings"
 	"github.com/Snooper42/homelab-wizard/internal/setup"
 	"github.com/Snooper42/homelab-wizard/internal/storage"
+	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
 // PhoneHost is what the phone's Setup code reads about this machine.
@@ -326,8 +329,53 @@ func phoneMember(m companion.Method) companion.Method {
 // phoneRun runs a command for a phone, with the command first in its lines. A change from a phone waits its turn
 // (turn.go) behind any other, from a phone, the app, or the nightly jobs, as the command it runs.
 func (h *Cmd) phoneRun(ctx context.Context, args ...string) ([]string, error) {
-	lines, err := h.runSelf(ctx, args...)
-	return append([]string{"$ homelab " + strings.Join(args, " ")}, lines...), err
+	return h.phoneRunFor(ctx, 30*time.Minute, args...)
+}
+
+// phoneRunFor is phoneRun, stopped after limit. A page that follows (companion.Live) hears each step and each line as it
+// comes, as the desktop app's window does, and gets none at the end.
+func (h *Cmd) phoneRunFor(ctx context.Context, limit time.Duration, args ...string) ([]string, error) {
+	said := "$ homelab " + strings.Join(args, " ")
+	if event := companion.Live(ctx); event != nil {
+		event("cli:log", said)
+		return nil, h.runSelfLive(ctx, limit, event, args...)
+	}
+	lines, err := h.runSelfFor(ctx, limit, args...)
+	return append([]string{said}, lines...), err
+}
+
+// runSelfLive runs a homelab command as runSelfFor does, sending what it prints as the desktop app's own events: its
+// steps (cli:step), a row per app (job:app), and its lines (cli:log). A failure is in the command's own words.
+func (h *Cmd) runSelfLive(ctx context.Context, limit time.Duration, event func(string, any), args ...string) error {
+	exe, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(ctx, limit)
+	defer cancel()
+	w := &progress.Lines{Emit: func(line string) { event("cli:log", h.withoutSecrets(line)) },
+		Step: func(s ui.StepEvent) { s.Text = h.withoutSecrets(s.Text); event("cli:step", s) }}
+	if c, err := core.Catalog(h.Root); err == nil {
+		w.Apps = progress.New(c, core.Env(h.Root))
+		w.AppRow = func(u progress.Update) { u.Words = h.withoutSecrets(u.Words); event("job:app", u) }
+	}
+	c := procattr.Hide(exec.CommandContext(ctx, exe, append([]string{"--root", h.Root, "--no-color"}, args...)...))
+	c.Dir = h.Root
+	c.Env = append(os.Environ(), cli.ActorEnv+"="+cli.WhoAsked(ctx), "HOMELAB_PROGRESS=json")
+	c.WaitDelay = selfWaitDelay
+	c.Stdout, c.Stderr = w, w
+	err = c.Run()
+	w.Flush()
+	if ctx.Err() == context.DeadlineExceeded {
+		return fmt.Errorf("it took longer than %s, so it was stopped", limit)
+	}
+	var exit *exec.ExitError
+	if errors.As(err, &exit) {
+		if why := w.Why(); why != "" {
+			return errors.New(h.withoutSecrets(why))
+		}
+	}
+	return err
 }
 
 // updateAllFor is how long Update all from a phone may take: every app,
@@ -386,8 +434,23 @@ func (h *Cmd) runSelfFor(ctx context.Context, limit time.Duration, args ...strin
 	if text == "" {
 		return nil, err
 	}
-	return strings.Split(text, "\n"), err
+	lines := strings.Split(text, "\n")
+	if exit := new(exec.ExitError); errors.As(err, &exit) {
+		if why := progress.Why(lines); why != "" {
+			err = &refused{why, exit}
+		}
+	}
+	return lines, err
 }
+
+// refused is a command that ended with a reason: said in its own words, never "exit status 1".
+type refused struct {
+	why  string
+	exit *exec.ExitError
+}
+
+func (r *refused) Error() string { return r.why }
+func (r *refused) Unwrap() error { return r.exit }
 
 // PhoneInvestments is what Read now (or a buy or a sale) answers a phone,
 // as the desktop app's InvestmentsRead does: the plan read forward, the

@@ -110,11 +110,17 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0096 | A long trackpad swipe back not yet tried on the real Mac's trackpad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0098 | Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0099 | The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0132 | The web page on an iPhone: a tab goes to its first page, Settings as a list, and Home's cards on an iPad, not yet seen on real ones | Low | MERGED |
+| ISSUE-0138 | Renewing the certificate and rerunning a backup from Home's number, not yet tried against the real Mac | High | MERGED |
+| ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | MERGED |
+| ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | MERGED |
+| ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | MERGED |
+| ISSUE-0132 | The web page on an iPhone: a tab goes to its first page, Settings as a list, and Home's cards on an iPad, not yet seen on real ones | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0134 | Problems on an app's page, and the look through every log, not yet tried against the real Mac's apps | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0133 | The domain's certificate renewed with a new Cloudflare token, not yet tried against the real Cloudflare and Let's Encrypt | High | MERGED |
+| ISSUE-0133 | The domain's certificate renewed with a new Cloudflare token, not yet tried against the real Cloudflare and Let's Encrypt | High | READY FOR MAC VERIFICATION |
 | ISSUE-0131 | Send a report from an iPad, and a click on Home's number, not yet tried against the real Mac's apps | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0130 | Files dropped on the window and added to Paperless-ngx, Immich and Library, not yet tried on the Mac | Low | MERGED |
 | ISSUE-0128 | The Ask box, with a real key from Claude, OpenAI or Google, not yet tried on the Mac | Low | MERGED |
+| ISSUE-0129 | ReadMeABook, one request for an audiobook from its page to Audiobookshelf, not yet tried on the Mac | Low | MERGED |
 | ISSUE-0126 | A person's own Homelab on their phone, from the code to Finances locked with Face ID, not yet tried on a real iPhone | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0125 | Home's cards as links and Backups' one list of what was skipped, not yet seen with the real Mac's apps | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0124 | OrbStack stopped or stuck: the alert and the night's jobs, not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
@@ -1307,11 +1313,42 @@ The inbox took each folder directly in downloads for one download, the apps' own
 
 <!-- Lane A (the system side): add an issue just below this one. -->
 
+## ISSUE-0138: Renewing the certificate and rerunning a backup from Home's number, not yet tried against the real Mac
+
+- **What happened (Dec 24, an iPad):** *Needs you* listed the certificate, Nginx Proxy Manager's log about the same certificate, and a failed Duplicati job. Each had only *Open*, and none led to a place where it could be put right from the iPad.
+- **Fixed:** the first two are one row with **Renew** (`homelab domain renew`, the certificate alone); a new Cloudflare token is asked for there, only when the saved one is refused, and saved once Cloudflare takes it. The job has **Back up now** (`homelab duplicati run "<job>"`), which checks its files again if they had failed a check. A Duplicati job is never repaired by itself: a repair can delete files at the destination.
+- **Proven so far:** against a stand-in proxy, Cloudflare and Duplicati only.
+
+**Verify on the Mac or the iPad (MERGED; the steps come once a release has it):** Home's number › **Renew** says *Renewed* within two minutes, and the number goes. **Back up now** beside *Photos backup* says *Backed up*, or why it couldn't.
+## ISSUE-0136: A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones
+
+Safari's own picker, a photo's HEIC and a long video over the tailnet were only tested in Chromium, with a stand-in for Immich.
+
+**Verify on the iPhone (MERGED; the steps come once a release has it):** Home, **⋯**, **Add files…**, pick a photo and a PDF, then **Add 2 files**. Each says *Added*. The photo is in Immich with the day it was taken, and the PDF in Paperless-ngx within a minute or two. The same photo again says *Already there*. On the iPad, drag a photo from Photos beside Safari onto the page: the same box opens.
+
+---
+
+## ISSUE-0137: A backup started on the web page, followed to its end, not yet seen on a real iPad
+
+- **What happened (Dec 24, an iPad in Safari):** *Back up now* showed a bar that only slid, then *The backup failed* and *The homelab can't be reached from here*, though most of the apps had been copied.
+- **Why:** the page's request got no answer until the backup ended. A browser gives a silent request up after about a minute, and a proxy in front does too; the backup was a child of that request, so it was stopped with it, whichever app it had come to. What it had copied by then is whole: a copy takes its place only once it's done.
+- **Fixed:** a job that takes a while answers a line at a time and is never silent for more than 15 seconds; a change runs to its end on the computer whoever is listening; and a page that loses the line, or that Safari loads anew, picks it up again (`internal/companion/job.go`, `web/dist/companion.js`). The bar says which app and how many, as on the Mac.
+- **Proven so far:** against a stand-in companion and a stand-in Docker only.
+- **To check on the real Mac and iPad:** start *Back up now* on the iPad, lock the iPad for two minutes while it runs, and open it again. The bar goes on from where it is, and ends with *Backup done*.
+
 ## ISSUE-0132: The web page on an iPhone: a tab goes to its first page, Settings as a list, and Home's cards on an iPad, not yet seen on real ones
 
 Tested in Chromium at an iPhone's and an iPad's sizes, not in Safari on either.
 
-**Verify on the iPhone and iPad (MERGED; the steps come once a release has it):** on the iPhone, Home › Overview's menu › *Media*, then tap **Home** at the bottom: Home's first page shows, from its top. Tap **Settings**: a list of pages, each with its color; open one, and *‹ Settings* goes back. On the iPad, Home's three cards sit side by side with the sidebar open; scrolled down, an app's page has a slim bar with ‹ and the app's name, nothing gray above it. On an app's Log, **Copy** turns into a tick, and its last 250 lines paste into Notes.
+**Verify on the iPhone and iPad (READY FOR MAC VERIFICATION, from v0.71.2):** on the iPhone, Home › Overview's menu › *Media*, then tap **Home** at the bottom: Home's first page shows, from its top. Tap **Settings**: a list of pages, each with its color; open one, and *‹ Settings* goes back. On the iPad, Home's three cards sit side by side with the sidebar open; scrolled down, an app's page has a slim bar with ‹ and the app's name, nothing gray above it. On an app's Log, **Copy** turns into a tick, and its last 250 lines paste into Notes.
+
+---
+
+## ISSUE-0135: The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad
+
+The app on the Mac puts the update in place when the web page asks; the two only met in tests. ntfy's buttons open an address in Safari, which was tested as an address in Chromium.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** on the iPhone, Settings › This Mac: with a newer version out, *is ready* and **Update**; it says *Updating…*, the app on the Mac restarts, and the new version shows. Settings › Storage › **Measure now**: the bar redraws. Stop an app that alerts you; in the alert, **Show Logs** opens its log in Safari, and **Restart** its page with *Restart* at the bottom, waiting for a tap. On the iPad, scroll a page until Safari's toolbar shrinks: no white band shows under the address.
 
 ---
 
@@ -1327,7 +1364,7 @@ What the homelab knows of an app's errors comes from a list (`internal/logwatch/
 
 Nginx Proxy Manager renews with its own copy of the token it was given when the certificate was made. Tested with a stand-in proxy and Cloudflare: a refused token and a refused certificate keep the one in use.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** Settings › Cloudflare API token, **Test**: it passes. With under 29 days left, Settings › Setup has *Addresses and certificate* again, with how many days: press **Set up the domain**, and it says *certificate renewed*; Nginx Proxy Manager's SSL Certificates lists one for the domain, 90 days out, and its log has no more *Command failed: certbot renew*. `./homelab domain status` has no line about the certificate.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.71.3):** Settings › Cloudflare API token, **Test**: it passes. With under 29 days left, Settings › Setup has *Addresses and certificate* again, with how many days: press **Set up the domain**, and it says *certificate renewed*; Nginx Proxy Manager's SSL Certificates lists one for the domain, 90 days out, and its log has no more *Command failed: certbot renew*. `./homelab domain status` has no line about the certificate.
 
 ---
 
@@ -1342,6 +1379,8 @@ The report takes a minute or more on a Mac with many apps, and Safari's share sh
 ## ISSUE-0120: The web page's own lock (Face ID), and its sidebar, calculator and shortcuts, not yet tried on a real iPad
 
 With *Lock with Face ID or Touch ID* on (Settings › Devices, on the web page), the homelab answers that device nothing until the passkey its browser keeps signs for it (`internal/companion/lock.go`), and asks again before a change. Proven: only that passkey, at that address, with the person verified, for a challenge just asked, opens it, and a copied token gets nothing (`lock_test.go`); the page against a real `homelab serve` with a browser's stand-in Face ID. Not proven: Safari's own Face ID and Touch ID, and Android's.
+
+On the owner's iPad (Dec 24) the pop-up offered Proton Pass, which failed with an error of its own, and the switch went back off without a word. It says *Not saved. Pick Passwords in the pop-up.* now; that part is MERGED, until a release has it.
 
 **Verify on the iPad (READY FOR MAC VERIFICATION, from v0.70.2):** open the homelab at its `https://` address, Settings › Devices, and turn on *Lock with Face ID or Touch ID*: it asks twice, once to make the passkey and once to try it. Close the page and open it again: *Homelab is locked*, then your Home. Leave it for over a minute and come back: it asks again. Restart an app more than five minutes later: it asks first. Then, at the foot of the sidebar, press the button at the right, drag a row, and press **Done**: the order stays after the page is opened again.
 
@@ -1380,6 +1419,22 @@ A question typed in the small box beside the calculator is read by the company w
 **Verify on the Mac (MERGED; the steps come once a release has it):** copy a key, click the small star beside *Settings*, then **Paste key**. It should say who answers at the bottom right within a few seconds. Ask *How much did I spend this month?*: the figure should be the one Finances › Reports shows for *This month*.
 
 ---
+
+## ISSUE-0130: Files dropped on the window and added to Paperless-ngx, Immich and Library, not yet tried on the Mac
+
+**Status:** MERGED. Tested with a stand-in for Immich and a temporary folder for Paperless-ngx. Not yet: a drop from the Finder on a page other than Library, the real Immich taking a photo, and Paperless-ngx noticing the copy through the container.
+
+**To check:** on Home, drop a PDF and a photo on the window together. Paste an Immich key when asked (**Get a key** opens where one is made), then press **Add 2 files**.
+
+**Shows:** each file with the app it goes to, then *Added*. The document is in Paperless-ngx within a minute or two and the photo in Immich, and both files are still where they were on the Mac. The same photo dropped again says *Already there*.
+
+## ISSUE-0129: ReadMeABook, one request for an audiobook from its page to Audiobookshelf, not yet tried on the Mac
+
+**Status:** MERGED. ReadMeABook 1.4, qBittorrent and a PostgreSQL ran for real in the build's container, with a stand-in for Prowlarr and Audiobookshelf: one request was found, downloaded, copied into its own folder in downloads, and its download cleared away once the book was listed. Not yet: a real site, a real book, and Library filing it on the Mac.
+
+**To check:** install ReadMeABook from the Store, press **Connect apps**, open it, search for a book and press **Request**.
+
+**Shows:** Connect apps lists five links for ReadMeABook, each ticked. The book is in Audiobookshelf within about ten minutes of its download ending, and in ReadMeABook it says *Available*.
 
 ## ISSUE-0126: A person's own Homelab on their phone, from the code to Finances locked with Face ID, not yet tried on a real iPhone
 

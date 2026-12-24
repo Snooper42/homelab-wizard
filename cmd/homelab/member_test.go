@@ -149,7 +149,7 @@ func TestAMembersFinancesAreTheirOwn(t *testing.T) {
 			t.Errorf("%s isn't for a member's phone", name)
 		}
 	}
-	for _, name := range []string{"Backups", "Logs", "LogProblems", "ExplainLogs", "Settings", "SaveSettings", "Disks", "Report", "ReportLive", "FinancesReadInvestments", "FinancesSync", "FinancesBank", "FinancesPlaidSignIn", "FinancesPlaidCheck", "FinancesReadBank", "Watchdog", "Alerts", "SetAsk"} {
+	for _, name := range []string{"Backups", "Logs", "LogProblems", "ExplainLogs", "Settings", "SaveSettings", "Disks", "Report", "ReportLive", "FinancesReadInvestments", "FinancesSync", "FinancesBank", "FinancesPlaidSignIn", "FinancesPlaidCheck", "FinancesReadBank", "Watchdog", "Alerts", "SetAsk", "SetCloudflareToken", "MeasureStorage", "WizardUpdate", "UpdateWizard", "HomeDNS", "Notes", "AddPlaces", "AddPart", "AddSend", "AddOff", "AddKey"} {
 		if mm, ok := m[name]; ok && mm.Member {
 			t.Errorf("%s answers a member's phone", name)
 		}

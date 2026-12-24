@@ -367,6 +367,7 @@ Over 70 apps in nine categories: the baseline ones start with the homelab, the r
 | [slskd](<services/media automation/slskd.md>) | Music from Soulseek; it has no network except the ProtonVPN tunnel | Optional: `./homelab install slskd` | https://slskd.example.com |  |
 | [Decypharr](<services/media automation/Decypharr.md>) | Films, shows, and music from TorBox | Optional: `./homelab install decypharr` | https://decypharr.example.com |  |
 | [Gluetun](<services/media automation/Gluetun.md>) | ProtonVPN tunnel that qBittorrent's, SABnzbd's and slskd's traffic is forced through | Optional: `./homelab install gluetun` |  |  |
+| [ReadMeABook](<services/media automation/ReadMeABook.md>) | Audiobook requests | Optional: `./homelab install readmeabook` | https://readmeabook.example.com |  |
 
 ### Household
 
@@ -379,7 +380,7 @@ Over 70 apps in nine categories: the baseline ones start with the homelab, the r
 | [Homebox](<services/household/Homebox.md>) | What you own, where it is, and its receipts, serial numbers, and warranties | Optional: `./homelab install homebox` | https://inventory.example.com |  |
 | [Tandoor](<services/household/Tandoor.md>) | Recipes with meal planning, shopping lists, and nutrition | Optional: `./homelab install tandoor` | https://recipes.example.com | Plan to Eat |
 
-77 apps: 16 baseline (started by `./homelab up`), 59 optional, 2 native. Databases and caches that apps need start with them and are not listed.
+78 apps: 16 baseline (started by `./homelab up`), 60 optional, 2 native. Databases and caches that apps need start with them and are not listed.
 <!-- END homelab:generated -->
 
 </details>

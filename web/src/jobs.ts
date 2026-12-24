@@ -86,6 +86,17 @@ export function stepWords(text: string): { words: string; names: string } {
   return { words: `${m[1]} ${names.length} apps`, names: names.join(', ') };
 }
 
+// The page lost touch with a job that runs on at the homelab (companion.js picks it up again): its bar says so, and the
+// next step, or the words it had, take it back.
+let heldStep = '';
+function jobAway(away: boolean) {
+  const box = $(jobBox + 'Progress');
+  if (!box || box.hidden) return;
+  const step = box.querySelector('.step');
+  if (away) { heldStep = step.textContent || ''; step.textContent = 'Reconnecting…'; } else if (step.textContent === 'Reconnecting…') step.textContent = heldStep;
+  mirror();
+}
+
 export function cliProgress(s) {
   const box = $(jobBox + 'Progress');
   if (!s) { box.hidden = true; return; }
@@ -123,6 +134,13 @@ export function cliProgress(s) {
   step.textContent = fetching ? 'Getting updates' : `${words}${s.percent ? ` · ${s.percent}%` : ''}${count}`;
   step.title = fetching ? '' : names;
   mirror();
+}
+
+/** The bar of the job that runs follows it: its steps, its apps, and the page's touch with it. */
+export function followJobs() {
+  window.runtime.EventsOn('cli:step', cliProgress);
+  window.runtime.EventsOn('job:app', jobApp);
+  window.runtime.EventsOn('job:away', jobAway);
 }
 
 // The command sheet's bar and step, for its chip while it is hidden.

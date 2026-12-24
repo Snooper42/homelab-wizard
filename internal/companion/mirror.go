@@ -46,18 +46,17 @@ var OnlyOnHost = []string{
 	// A bank's secrets typed in, and its end; signing in to one, on Plaid's own page, is for a phone too.
 	"FinancesPlaidKeys", "FinancesPlaidDisconnect",
 	"TidyChooseFiles", "TidyChooseBios", "TidyConnectRomm", "TidyPickFolder", "TidyPickMediaFolder", "TidyReveal", "TidyStaged", "TidyUnstage",
-	// The Obsidian vaults' card on Syncthing's and CouchDB's pages, and its Accept: a
-	// device joins the vaults at the host (rule 6's spirit).
-	"Notes", "AcceptNotesDevice", "AddNotesVault",
+	// The Obsidian vaults: a device joins them, and one is made, at the host (rule 6's
+	// spirit). How each syncs (Notes) is to read anywhere.
+	"AcceptNotesDevice", "AddNotesVault",
 	// Decypharr's Links card (homelab links): read from the host's Decypharr, beside its page.
 	"Links",
 	// Best versions (homelab links best): it steers Seerr, and what the libraries' links are swapped for.
 	"BestVersions", "SetBestVersions",
-	// Storage's Measure now (and Home's Check now): a walk of the host's own drives, which a phone
-	// sees as the bar the host last measured.
-	"MeasureStorage",
 	// Pocket ID's No passkey?: a link that signs its admin in, so only at the host.
 	"WayIntoPocketID",
+	// Drop anything (app/drop.go): files on the host, dropped on its own window, and the key it adds photos with.
+	"DropBox", "DropChoose", "DropOff", "DropSend", "DropStop", "DropKey",
 }
 
 // OnlyOnHostJobs are Library's jobs (TidyRun's kind and action) that need someone at the host

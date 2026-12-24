@@ -77,6 +77,13 @@ func TestPublishButtons(t *testing.T) {
 	if err := c.Publish(context.Background(), "tunnel-watchdog", m); err != nil || strings.Count(got, "action=view,") != 3 {
 		t.Fatalf("Actions header %q (%v)", got, err)
 	}
+	// Where the web page has an address, they open it, at the same page.
+	c.WebPage = "https://homelab.example.test"
+	m.Actions = DownButtons([]string{"radarr"}, func(string) bool { return true })
+	if err := c.Publish(context.Background(), "tunnel-watchdog", m); err != nil ||
+		got != "action=view, label=Restart, url=https://homelab.example.test/#open=homelab%3A%2F%2Fapp%2Fradarr%3Fdo%3Drestart; action=view, label=Show Logs, url=https://homelab.example.test/#open=homelab%3A%2F%2Fapp%2Fradarr%3Fdo%3Dlogs" {
+		t.Fatalf("Actions header %q (%v)", got, err)
+	}
 	m.Actions = nil
 	if err := c.Publish(context.Background(), "tunnel-watchdog", m); err != nil || got != "" {
 		t.Fatalf("no buttons, no header: %q (%v)", got, err)

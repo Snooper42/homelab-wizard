@@ -27,6 +27,7 @@ import { cleanupFlow, cliFlow, fixFlow, mendFlow, updateFlow } from '../status/c
 // cliFlow is the command sheet's (status/commandSheet.ts); the other screens take it from here, as before.
 export { cliFlow };
 import { $, go, onPhone, osName, remote, showError, thisMachine } from '../core';
+import { makeReport } from '../status/sendReport';
 import { setStatusById, state, statusById } from '../status/state';
 // The latest status is Home's state's (status/state.ts); the other screens take it from here, as before.
 export { statusById };
@@ -280,7 +281,7 @@ export function showCrash(c: crash.Crash | null) {
   const seen = () => go().CrashSeen().catch(() => {}).then(loadCrash);
   mountCrashNote($('crashNote'), {
     crash: c,
-    send: () => { seen(); navigate('settings'); showSettingsPage(thisMachine); $('report').click(); },
+    send: onPhone() ? () => { seen(); makeReport(); } : () => { seen(); navigate('settings'); showSettingsPage(thisMachine); $('report').click(); },
     hide: seen,
   });
 }
@@ -382,7 +383,7 @@ let dnsTrouble = '';
 export function showWatchdog(w: health.Summary | null) {
   state.lastWatch = w;
   const apps = new Set((catalog?.apps || []).map((a) => a.id));
-  setHealthChecks((w?.failing || []).map((f) => (f.name === homeDNSCheck ? "the devices' DNS" : f.name)).filter((name) => !apps.has(name)), !!w);
+  setHealthChecks((w?.failing || []).filter((f) => !apps.has(f.name)).map((f) => ({ name: f.name === homeDNSCheck ? "the devices' DNS" : f.name, problem: f.problem })), !!w);
   const dns = (w?.failing || []).find((f) => f.name === homeDNSCheck)?.problem || '';
   if (dns !== dnsTrouble) { dnsTrouble = dns; if (state.lastStatus) renderTiles(state.lastStatus); }
   if (!w) return;
@@ -406,7 +407,7 @@ export function leftStatus() {
 mountSheets($('sheets'), () => { if (missed) refreshStatus(); });
 $('cleanup').onclick = () => { closeMenu(); cleanupFlow(); };
 $('fixIt').onclick = () => fixFlow();
-$('updateAll').onclick = () => updateFlow();
+$('updateAll').onclick = $('updateAllMenu').onclick = () => updateFlow();
 // Check now (status/checkNow.ts).
 wireCheckNow();
 // Pause updates, beside Update apps (in More…): it says what it will do, as the nightly updates stand now.

@@ -1,17 +1,17 @@
-import { placeOf, readTargets, showSent } from './phone/send';
+import { followLink, hearSent } from './phone/send';
 import { keepPush, onPushOpened } from './phone/push';
 import { progress } from './setup/Checklist';
-import { drawRemembered, leftStatus, loadStatus, pickStatusPart, refreshStatus, statusData, statusSideChanged, undoNow } from './screens/status';
+import { appActions, drawRemembered, leftStatus, loadStatus, pickStatusPart, refreshStatus, statusData, statusSideChanged, undoNow } from './screens/status';
 import { healthData, hostData, loadAppearance, loadHost, loadSetup, setupNav, stepsData } from './screens/setup';
 import { changed, loadSettings, settingsData, settingsFront } from './screens/settings';
 import { loadCatalog } from './screens/choose';
 import { showWelcome } from './screens/welcome';
-import { backupsData, gapsData, jobsData, loadBackups } from './screens/backups';
+import { backupsData, gapsData, jobsData, loadBackups, resumeBackup } from './screens/backups';
 import { openApp, openedApp, refreshApp } from './screens/apppage';
 import { updateFromMenu } from './screens/updates';
 import { financesData, ledgerData, loadFinances, sharedData, toggleHideAmounts } from './screens/finances';
 import { loadTidy, tidyData } from './screens/tidy';
-import { cliProgress, jobApp } from './jobs';
+import { followJobs } from './jobs';
 import { openPalette } from './palette/Palette';
 import { openShortcuts } from './palette/Shortcuts';
 import { undoShown } from './status/UndoNote';
@@ -24,13 +24,14 @@ import { h as vnode } from 'preact';
 import { render } from './parts/guard';
 import { onTabChange, tabbed } from './tabs';
 import { nav, same as samePlace, settle, Trail, type Place } from './history';
-import { mountShellNav, shellNavChanged } from './parts/Crumbs';
+import { mountShellNav, mountWayBack, shellNavChanged } from './parts/Crumbs';
 import { mountSideGrip } from './parts/SideGrip';
 import { fadeMore } from './parts/sideFade';
 import { mountTips } from './parts/Tips';
 import { mountTitleBar } from './parts/titlebar';
 import { mountSideEdit } from './parts/SideEdit';
 import { mountCalcButton, toggleCalculator } from './parts/Calculator';
+import { hearDrops, toggleDrop } from './drop/Drop';
 import { sideChanged } from './parts/sideOrder';
 import { closeSheets } from './parts/Sheet';
 import { noFill } from './parts/noFill';
@@ -197,6 +198,7 @@ nav.label = (p: Place) => {
 noFill();
 // One bar of < > and where you are, in the shell, the same on every screen (parts/Crumbs.tsx).
 { const box = document.getElementById('shellNav'); if (box) mountShellNav(box); }
+if (onPhone()) mountWayBack($('setupBack'), 'Settings', () => navigate('settings'));
 // Find an app's hint: ⌘K (Ctrl K) finds anything; a click on it opens that too.
 { const k = document.getElementById('statusFindKey'); if (k) { k.textContent = isMac ? '⌘K' : 'Ctrl K'; k.onclick = () => openPalette(); } }
 // The sidebar's edge, to drag it wider or narrower (parts/SideGrip.ts).
@@ -249,7 +251,7 @@ $$('nav button[data-screen]').forEach((b) => {
 // A right-click on a screen in the sidebar: its own menu (palette/navMenu.tsx).
 wireNavMenus();
 wireNumbers();
-wireReport();
+wireReport(); $('addFiles').onclick = toggleDrop;
 mountTips();
 mountTitleBar();
 
@@ -348,17 +350,14 @@ window.addEventListener('load', async () => {
   window.runtime.EventsOn('hideAmounts', () => toggleHideAmounts());
   window.runtime.EventsOn('palette', () => openPalette());
   window.runtime.EventsOn('status:changed', refreshStatus);
-  // A page the computer sent this phone (Send to my phone): at the bottom, with Open.
-  window.runtime.EventsOn('phone:open', (o) => showSent(o, goTo));
   if (onPhone()) {
-    onPushOpened((link) => { const p = placeOf(link); if (p) goTo(p); }); // a notification tapped
+    onPushOpened((link) => followLink(link, goTo, appActions.act)); // a notification or an alert's button tapped
     keepPush().catch(() => {});
   }
-  void readTargets(); // the phones Send to my phone lists, read before a menu first asks
-  // Open on the computer: a page a phone asked this window to show (the window has come forward already).
-  window.runtime.EventsOn('open:link', (o) => { const p = placeOf(o.link); if (p) goTo(p); });
-  window.runtime.EventsOn('cli:step', cliProgress);
-  window.runtime.EventsOn('job:app', jobApp);
+  hearSent(goTo);
+  hearDrops();
+  followJobs();
+  resumeBackup();
   window.runtime.EventsOn('refresh', reloadScreen);
   numberSteps();
   const later = land(false);

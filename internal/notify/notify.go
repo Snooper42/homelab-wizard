@@ -26,7 +26,7 @@ type Message struct {
 	Body     string
 	Priority int // 1 (min) to 5 (max); 0 leaves ntfy's default
 	Tags     []string
-	// Actions are its buttons (at most three): the iPhone app's own links.
+	// Actions are its buttons (at most three): the homelab's own links.
 	Actions []Action
 	// Checks are the watchdog's checks it is about, for the computer's
 	// record of alerts (internal/history), which marks it cleared once none
@@ -42,6 +42,7 @@ type Message struct {
 type Client struct {
 	BaseURL string
 	Token   string // an access token (tk_...) with write access to the topics
+	WebPage string // the web page's https address, which its buttons open; "" for the iPhone app's links
 	HTTP    *http.Client
 }
 
@@ -74,7 +75,7 @@ func (c *Client) Publish(ctx context.Context, topic string, m Message) error {
 	if len(m.Tags) > 0 {
 		req.Header.Set("Tags", strings.Join(m.Tags, ","))
 	}
-	if h := actionsHeader(m.Actions); h != "" {
+	if h := actionsHeader(m.Actions, c.WebPage); h != "" {
 		req.Header.Set("Actions", h)
 	}
 	resp, err := c.HTTP.Do(req)

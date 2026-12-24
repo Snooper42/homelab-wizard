@@ -1,14 +1,16 @@
 package notify
 
 import (
+	"net/url"
 	"strings"
 )
 
 // Action is a button on an alert: ntfy's "view" action, which opens a link
-// (https://docs.ntfy.sh/publish/#action-buttons). Only the iPhone app's own
-// links (homelab://, apple-client/Shared/Models/DeepLink.swift) are sent,
-// and they change nothing by themselves: the app opens the app's page and
-// asks for a tap, then Face ID, first. A link never carries a secret.
+// (https://docs.ntfy.sh/publish/#action-buttons). Only the homelab's own
+// links (homelab://) are sent, as the web page opens them where it has an
+// https address (Client.WebPage), else as the iPhone app does. They change
+// nothing by themselves: either opens the app's page and asks for a tap
+// first. A link never carries a secret.
 type Action struct {
 	Label string
 	URL   string
@@ -89,8 +91,9 @@ func StoppedButtons(stopped []string, isApp func(string) bool) []Action {
 // "=" is never read as another key), at most three. A button whose label or
 // link the header can't carry plainly (a comma, a semicolon, a quote, a
 // space in the link), or whose link isn't the app's own, is left off rather
-// than sent half-read.
-func actionsHeader(actions []Action) string {
+// than sent half-read. page is the web page's address, which opens each link
+// (web/src/phone/push.ts reads what follows #open=); "" for the iPhone app's.
+func actionsHeader(actions []Action, page string) string {
 	var parts []string
 	for _, a := range actions {
 		if len(parts) == maxActions {
@@ -100,7 +103,11 @@ func actionsHeader(actions []Action) string {
 			!plain(a.URL, 200) || !strings.HasPrefix(a.URL, "homelab://") || strings.ContainsAny(a.URL, " ") {
 			continue
 		}
-		parts = append(parts, "action=view, label="+a.Label+", url="+a.URL)
+		link := a.URL
+		if web := page + "/#open=" + url.QueryEscape(a.URL); page != "" && plain(web, 400) {
+			link = web
+		}
+		parts = append(parts, "action=view, label="+a.Label+", url="+link)
 	}
 	return strings.Join(parts, "; ")
 }

@@ -77,11 +77,14 @@ func TestProblemsNamesWhatALogKeepsSaying(t *testing.T) {
 	for _, p := range got.Problems {
 		byID[p.Known] = p
 	}
-	for id, goes := range map[string]string{"cloudflare-token": "setting:CLOUDFLARE_API_TOKEN", "certificate-renewal": "setup"} {
-		p := byID[id]
-		if p.Title == "" || p.Count != 24 || !p.Repeating || p.Fix == nil || p.Fix.Go != goes {
+	for _, id := range []string{"cloudflare-token", "certificate-renewal"} {
+		if p := byID[id]; p.Title == "" || p.Count != 24 || !p.Repeating {
 			t.Errorf("%s: %+v", id, p)
 		}
+	}
+	// One button for the two: Renew, which asks for the new token itself.
+	if fix := byID["certificate-renewal"].Fix; fix == nil || fix.Go != "renew" || byID["cloudflare-token"].Fix != nil {
+		t.Errorf("their buttons: %+v, %+v", fix, byID["cloudflare-token"].Fix)
 	}
 	for _, want := range []string{"Nginx Proxy Manager: running", "Image: jc21/nginx-proxy-manager:latest", "Cloudflare refused the token", "24 times", "Last 96 lines"} {
 		if !strings.Contains(got.Help, want) {

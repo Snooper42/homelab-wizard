@@ -114,10 +114,18 @@ func needleHolds(env map[string]string, root, home string) []torrentHold {
 	}
 }
 
+// bookHold is qBittorrent's folder for ReadMeABook's downloads, held for it
+// once it is installed: it copies each finished book, tagged, into its own
+// folder in downloads, which the inbox files, and clears the download away
+// once Audiobookshelf has the book. Swept too, a book would be filed twice.
+func bookHold(env map[string]string, root, home string) torrentHold {
+	return torrentHold{Path: filepath.Join(downloadsRoot(env, root, home), wiring.BookRaw), Why: "waiting: ReadMeABook takes its downloads"}
+}
+
 // writeTorrentHolds writes what the inbox waits for where it reads it: what
 // qBittorrent (running, qbit) still has in hand, and slskd's and SABnzbd's
 // folders for DroppedNeedle while it is installed, and more (Decypharr's
-// albums). With none of them, nothing is held, and the file goes.
+// albums, ReadMeABook's downloads). With none of them, nothing is held, and the file goes.
 func writeTorrentHolds(ctx context.Context, root string, env map[string]string, home string, qbit *wiring.App, needle bool, more ...torrentHold) error {
 	p := media.TorrentsPath(root)
 	if qbit == nil && !needle && len(more) == 0 {
@@ -175,6 +183,9 @@ func (h *Cmd) inboxTorrents(ctx context.Context, env map[string]string) error {
 				more = decypharrHolds(ctx, dx, env, h.Root, HomeDir())
 			}
 			needle = installed("droppedneedle")
+			if installed("readmeabook") {
+				more = append(more, bookHold(env, h.Root, HomeDir()))
+			}
 		}
 	}
 	if !read && h.decypharrHadMusic() {

@@ -63,6 +63,8 @@ var apps = []realApp{
 	{id: "kiwix", page: "/", seed: seedKiwix, check: checkKiwix},
 	{id: "tandoor", page: "/", seed: seedTandoor, check: checkTandoor},
 	{id: "linkwarden", page: "/", seed: seedLinkwarden, check: checkLinkwarden},
+	// Its first setup needs Prowlarr with a site in it: here it only starts, on a database of its own.
+	{id: "readmeabook", page: "/api/health"},
 	{id: "tdarr", page: "/", seed: seedTdarr, check: checkTdarr},
 	// beets: its web API is read-only (readonly in config/beets), so only
 	// its page; /stats answers once it has read the seeded settings.

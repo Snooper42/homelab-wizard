@@ -102,15 +102,18 @@
     <div id="statusStore"><div id="storeHead"></div><div id="storeFacts"></div><div id="storeNotes"></div><div id="storePlan" class="card"></div></div>
     <div class="row header">
       <div><h1>Home</h1><p class="lead statuslead"><span id="statusAge" hidden></span></p></div>
-      <div class="toolbar"><label class="catfind statusfind"><svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input id="statusFind" type="search" placeholder="Find an app" aria-label="Find an app" autocomplete="off" spellcheck="false"><kbd id="statusFindKey" class="findkey" title="Find anything" aria-hidden="true"></kbd></label><button id="phoneReport" class="btn companion-only">Send a report</button>
+      <div class="toolbar"><label class="catfind statusfind"><svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input id="statusFind" type="search" placeholder="Find an app" aria-label="Find an app" autocomplete="off" spellcheck="false"><kbd id="statusFindKey" class="findkey" title="Find anything" aria-hidden="true"></kbd></label><button id="phoneReport" class="btn companion-only" hidden></button>
         <button id="fixIt" class="btn primary" hidden>Fix it</button>
         <button id="checkNow" class="iconbtn" title="Check now" aria-label="Check now"><svg class="icon" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></button>
         <button id="updateAll" class="btn">Update apps</button>
-        <div class="menuwrap"><button id="statusMore" class="btn" aria-haspopup="menu" aria-expanded="false">More…</button>
+        <div class="menuwrap"><button id="statusMore" class="btn" aria-haspopup="menu" aria-expanded="false" aria-label="More"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>More…</span></button>
           <div id="statusMenu" class="menu" role="menu" hidden>
+            <button id="updateAllMenu" class="companion-only" role="menuitem">Update apps</button>
             <button id="connect" role="menuitem">Connect apps</button>
             <button id="cleanup" role="menuitem">Clean up old containers</button>
             <button id="pauseUpdates" role="menuitem">Pause updates</button>
+            <button id="addFiles" class="companion-only" role="menuitem">Add files…</button>
+            <button id="sendReport" class="companion-only" role="menuitem">Send a report</button>
           </div></div></div>
     </div>
     <div id="crashNote" hidden></div>
@@ -132,6 +135,7 @@
   <div id="palette"></div>
   <div id="keys"></div>
   <section id="backups" class="screen">
+    <div id="backupChips" class="companion-only"></div>
     <div class="row header">
       <div><h1>Backups</h1></div>
       <div class="toolbar"><button id="recoveryKit" class="btn">Recovery kit</button> <button id="openDuplicati" class="btn" hidden title="Browse the backups in Duplicati">Browse</button> <button id="backupNow" class="primary small">Back up now</button></div>
@@ -157,6 +161,7 @@
   <section id="tidy" class="screen"><div id="tidyRoot"></div><div id="tidySheetBox"></div><div id="bestSheetBox"></div><div id="mineLibrary"></div></section>
   <section id="finances" class="screen"><div id="finPrivate"></div><div id="finRoot"></div><div id="finShared"></div><div id="finSheetBox"></div></section>
   <section id="setup" class="screen">
+    <div id="setupBack" class="companion-only"></div>
     <div class="row header">
       <div><h1>Setup</h1></div>
       <div class="toolbar"><button id="recheck" class="btn">Check again</button></div>
@@ -215,6 +220,7 @@
   <div id="mirrorOpen"></div>
   <div id="calcBox"></div>
   <div id="askBox"></div>
+  <div id="dropBox"></div>
 </main>
 <div id="tips"></div>
 <script src="app.js"></script>

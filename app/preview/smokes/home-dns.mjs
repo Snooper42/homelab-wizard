@@ -18,6 +18,18 @@ export const homeDnsSmokes = [
     if (!(await page.evaluate(() => window.__MOCK.homelabRan || [])).includes('dns-relay-on')) throw new Error('relay on never ran');
     await dnsShot(page, 'relay-answering');
   } },
+  // The web page (the owner, Dec 24): the address, and how to set each device up, where it matters most: on the device.
+  { name: "AdGuard Home's page on the web page: the address and Set up your devices, no switch", screen: 'app:adguard-home', phone: ['companion', 'can-change'], mock: { homeDNS: dnsReached }, run: async (page) => {
+    await page.waitForSelector('#appDNS .dnsip', { timeout: 5000 });
+    await page.click('#appDNS button:text-is("Set up your devices…")');
+    await page.waitForSelector('#appDNS .dnssteps li.now', { timeout: 3000 });
+    if (await page.locator('#appDNS input.switch').count()) throw new Error('the relay is switched at the computer only');
+  } },
+  { name: "AdGuard Home's page on the web page: what the server won't say there is left out, not guessed", screen: 'app:adguard-home', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.waitForSelector('#app .pagehead', { timeout: 5000 });
+    await page.waitForTimeout(500);
+    if (await page.locator('#appDNS').count()) throw new Error(await page.textContent('#appDNS'));
+  } },
   // macOS refusing the port: why, in its words, Try again, and still no address to copy.
   { name: "AdGuard Home's page: a port the relay can't take is said, with Try again", screen: 'app:adguard-home', mock: { homeDNS: dnsUnreached, relayRefuses: "the relay couldn't take port 53 at 10.0.0.30: listen udp 10.0.0.30:53: bind: permission denied" }, run: async (page) => {
     await page.click('#appDNS input.switch[aria-label="Answer the house from this Mac"]', { timeout: 5000 });

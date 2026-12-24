@@ -22,9 +22,11 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/core"
+	"github.com/Snooper42/homelab-wizard/internal/diskspace"
 	"github.com/Snooper42/homelab-wizard/internal/explain"
 	"github.com/Snooper42/homelab-wizard/internal/kept"
 	"github.com/Snooper42/homelab-wizard/internal/people"
+	"github.com/Snooper42/homelab-wizard/internal/selfupdate"
 	"github.com/Snooper42/homelab-wizard/internal/settings"
 	"github.com/Snooper42/homelab-wizard/internal/storage"
 	"github.com/Snooper42/homelab-wizard/internal/wiring"
@@ -85,6 +87,31 @@ func (h *Cmd) webStatusMethods() map[string]companion.Method {
 			defer cancel()
 			p, err := core.ClearStopped(ctx, root)
 			return p, nil, err
+		}},
+		// Settings › Storage's Measure now, as the computer's: it reads the drives and keeps what each folder takes, one
+		// walk at a time however many ask, then the disks as Disks gives them.
+		"MeasureStorage": {Change: true, Private: true, Call: func(context.Context, []json.RawMessage) (any, []string, error) {
+			if err := core.MeasureStorage(root); err != nil {
+				return nil, nil, err
+			}
+			home, _ := os.UserHomeDir()
+			return diskspace.Disks(root, home, core.Env(root), nil), nil, nil
+		}},
+		// Whether Homelab Wizard itself has an update, as the app last found it, and putting it in place: the app does
+		// it, on the computer, as its own Update does; a device only says go (companion.AskUpdate).
+		"WizardUpdate": webRead(func(context.Context, []json.RawMessage) (any, error) { return selfupdate.LoadFound(), nil }),
+		"UpdateWizard": {Change: true, Call: func(ctx context.Context, _ []json.RawMessage) (any, []string, error) {
+			switch f := selfupdate.LoadFound(); {
+			case !f.Ready:
+				return nil, nil, errors.New("no update is waiting")
+			case f.Asks:
+				return nil, nil, errors.New("this update asks for a password on the computer: update it there")
+			}
+			if err := companion.AskUpdate(ctx, root, cli.WhoAsked(ctx), 6*time.Second); err != nil {
+				return nil, nil, err
+			}
+			h.Record("update", "", cli.WhoAsked(ctx), "Updated Homelab Wizard")
+			return nil, nil, nil
 		}},
 		// Status: why each running app's page doesn't answer ("" when it does).
 		"Answers": webRead(func(ctx context.Context, _ []json.RawMessage) (any, error) {
@@ -279,7 +306,7 @@ func (h *Cmd) webSendMethods() map[string]companion.Method {
 // own answer kept where both have one.
 func (h *Cmd) ServedMethods() map[string]companion.Method {
 	all := h.webMethods()
-	for _, more := range []map[string]companion.Method{h.webInstallMethods(), h.webSettingsMethods(), h.webPhoneMethods(), h.webFinanceMethods(), h.mirrorMethods(), h.libraryMethods()} {
+	for _, more := range []map[string]companion.Method{h.webInstallMethods(), h.webAddMethods(), h.webSettingsMethods(), h.webPhoneMethods(), h.webFinanceMethods(), h.mirrorMethods(), h.libraryMethods()} {
 		for k, m := range more {
 			all[k] = m
 		}
@@ -292,8 +319,8 @@ func (h *Cmd) ServedMethods() map[string]companion.Method {
 }
 
 // webHomelab is the phone's Homelab with the computer's other actions the
-// web page offers: adopt an app's old container, remove an app (backed up first), create the off-site backup jobs, test a
-// restore from Kopia, and close sign-ups. Every other action is the phone's.
+// web page offers: adopt an app's old container, remove an app (backed up first), renew the domain's certificate, create or
+// run the off-site backup jobs, test a restore from Kopia, and close sign-ups. Every other action is the phone's.
 func (h *Cmd) webHomelab(phone companion.Method) companion.Method {
 	return companion.Method{Change: true, Call: func(ctx context.Context, args []json.RawMessage) (any, []string, error) {
 		var action, target string
@@ -324,6 +351,16 @@ func (h *Cmd) webHomelab(phone companion.Method) companion.Method {
 			cmd = []string{"adopt", target}
 		case "signups-close":
 			cmd, apply = []string{"signups", "close"}, false
+		case "domain-renew":
+			log, err := h.phoneRun(ctx, "domain", "renew", "--apply")
+			return nil, log, err
+		case "duplicati-run":
+			// Only a name: Duplicati's own list says which job, and one it doesn't have is refused.
+			if target == "" || strings.HasPrefix(target, "-") {
+				return nil, nil, errors.New("duplicati-run takes a backup job")
+			}
+			log, err := h.phoneRunFor(ctx, 4*time.Hour, "duplicati", "run", target)
+			return nil, log, err
 		case "duplicati-setup":
 			cmd, apply = []string{"duplicati", "setup"}, true
 		case "restore-test-kopia":

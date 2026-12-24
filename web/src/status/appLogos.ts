@@ -63,6 +63,7 @@ export const appLogos = new Set([
   'psitransfer',
   'qbittorrent',
   'radarr',
+  'readmeabook',
   'romm',
   'sabnzbd',
   'seerr',

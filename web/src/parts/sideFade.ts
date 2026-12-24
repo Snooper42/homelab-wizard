@@ -12,4 +12,15 @@ export function fadeMore(box: HTMLElement) {
   sizes.observe(box);
   for (const part of box.children) sizes.observe(part);
   mark();
+  // The row of the page you're on is never the one in the fade: in a short window, or an iPhone held sideways, Alerts was
+  // open with its row half gone. Only when the page changes: a list scrolled by hand stays where it is.
+  let at = '';
+  const follow = () => {
+    const row = [...box.querySelectorAll<HTMLElement>('[aria-current="page"], .pagebtn.active')].find((r) => r.offsetParent), key = row?.dataset.key || row?.dataset.page || '';
+    if (!row || key === at) return;
+    at = key;
+    if (box.scrollHeight - box.clientHeight > 2) row.scrollIntoView({ block: 'nearest' });
+  };
+  new MutationObserver(follow).observe(box, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-current', 'class', 'hidden'] });
+  follow();
 }

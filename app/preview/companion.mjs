@@ -13,6 +13,8 @@ const src = readFileSync(join(here, '..', '..', 'web', 'dist', 'companion.js'), 
 globalThis.window = globalThis;
 globalThis.location = { hash: '', pathname: '/' };
 const stored = new Map([['homelab.companion.token', 'paired']]);
+const tab = new Map();
+globalThis.sessionStorage = { getItem: (k) => tab.get(k) ?? null, setItem: (k, v) => tab.set(k, String(v)), removeItem: (k) => tab.delete(k) };
 globalThis.localStorage = { getItem: (k) => stored.get(k) ?? null, setItem: (k, v) => stored.set(k, String(v)), removeItem: (k) => stored.delete(k) };
 const note = { hidden: true, textContent: '' };
 const classes = new Set();
@@ -28,7 +30,7 @@ globalThis.fetch = async () => {
 const keep = setInterval(() => {}, 100); // the stand-in stream holds no I/O open
 const tick = () => new Promise((r) => setTimeout(r, 10));
 const fail = (why) => { console.error('companion.js: ' + why); process.exit(1); };
-setTimeout(() => fail('an answer never came'), 5000);
+setTimeout(() => fail('an answer never came'), 15000);
 
 const got = [];
 window.runtime.EventsOn('status:card', (c) => got.push(c.name));
@@ -93,6 +95,44 @@ await window.go.main.App.StatusBoard(4, []);
 await tick();
 if (!note.hidden || classes.has('away')) fail('the line stayed once Status came through');
 if (JSON.parse(stored.get('homelab.companion.lastStatus')).answers.StatusBoard.apps[0]?.id !== 'navidrome') fail('the newer Status was not kept');
+// A backup the iPad lost touch with (ISSUE-0137): it runs on at the homelab, so the page asks for the rest from the line
+// it had come to, says so meanwhile, and is told how it ended; a step is never told twice, and nothing says it failed.
+const steps = [], touch = [], asked = [];
+window.runtime.EventsOn('cli:step', (s) => steps.push(s.n));
+window.runtime.EventsOn('job:away', (on) => touch.push(on));
+const inLines = (text, kept = true) => new Response(text, { status: 200, headers: { 'Content-Type': 'application/x-ndjson', ...(kept && { 'X-Homelab-Job': 'kept' }) } });
+let sent = '';
+globalThis.fetch = async (url, o) => {
+  asked.push(url);
+  if (o.method === 'POST') { sent = o.headers['X-Homelab-Job']; return inLines('{"event":"cli:step","data":{"n":1}}\n\n{"event":"cli:st'); }
+  if (asked.length === 2) throw new TypeError('Load failed');
+  return inLines('{"event":"cli:step","data":{"n":2}}\n{"result":null}\n');
+};
+await window.go.main.App.Homelab('backup', '', true).catch((e) => fail('a backup that ran on failed: ' + e.message));
+if (!/^[0-9a-f]{32}$/.test(sent) || asked.join() !== `api/call/Homelab,api/job/${sent}?from=1,api/job/${sent}?from=1`) fail('picked up with ' + asked);
+if (steps.join() !== '1,2' || touch.join() !== 'true,false') fail('steps ' + steps + ', out of touch ' + touch);
+// Loaded anew meanwhile, the page knows what it had begun and hears it from its start; ended, there is nothing left.
+if (window.homelabJob.left()) fail('a backup that ended is still noted');
+let whole = '';
+globalThis.fetch = async (url, o) => (o.method === 'POST' ? inLines('{"event":"cli:st') : (whole = url, never));
+const never = new Promise(() => {});
+window.go.main.App.Homelab('backup', '', true);
+await new Promise((r) => setTimeout(r, 700));
+const left = window.homelabJob.left();
+if (left?.action !== 'backup' || !whole.endsWith('?from=0')) fail('not noted for the page that comes back: ' + JSON.stringify([left, whole]));
+globalThis.fetch = async (url) => { whole = url; return inLines('{"result":null}\n'); };
+await window.homelabJob.again();
+if (whole !== `api/job/${left.id}?from=0` || window.homelabJob.left()) fail('the page that came back asked ' + whole);
+// Its own failure is told as it is, without asking again; a homelab that started again meanwhile knows nothing of it.
+asked.length = 0;
+globalThis.fetch = async (url) => { asked.push(url); return inLines('{"error":"the backup drive is full"}\n'); };
+await window.go.main.App.Homelab('backup', '', true).then(() => fail('a failed backup passed'), (e) => { if (e.message !== 'the backup drive is full' || asked.length !== 1) fail(e.message + ' after ' + asked); });
+globalThis.fetch = async (url, o) => (o.method === 'POST' ? inLines('\n') : new Response('{"error":"no such job"}', { status: 404, headers: { 'Content-Type': 'application/json' } }));
+await window.go.main.App.Homelab('backup', '', true).then(() => fail('a lost backup passed'), (e) => { if (!/^The homelab restarted/.test(e.message)) fail(e.message); });
+// A read cut short is not a job: it fails at once, as it did.
+asked.length = 0;
+globalThis.fetch = async (url) => { asked.push(url); return inLines('\n', false); };
+await window.go.main.App.Backups().then(() => fail('half an answer passed'), () => { if (asked.length !== 1) fail('a read asked again: ' + asked); });
 // Unpaired (401): the kept Status goes with the token.
 globalThis.fetch = async () => new Response('{}', { status: 401, headers: { 'Content-Type': 'application/json' } });
 // (the pairing form it then draws needs a page this stand-in hasn't, so its failure is let pass)
@@ -100,5 +140,5 @@ await window.go.main.App.Status().catch(() => {});
 await tick();
 if (stored.has('homelab.companion.lastStatus')) fail('the kept Status stayed after the phone was unpaired');
 clearInterval(keep);
-console.log('companion.js: an answer in lines is read as it comes, a method not served is named, a refusal is said plainly, and the last Status is kept for when the computer is away');
+console.log('companion.js: an answer in lines is read as it comes, a method not served is named, a refusal is said plainly, a job out of touch is picked up again, and the last Status is kept for when the computer is away');
 process.exit(0);

@@ -26,10 +26,11 @@ export function CrashNote({ crash, send, hide }: CrashNoteProps) {
     <Card kind="notice crashnote" role="status">
       <strong>{who} stopped unexpectedly {day(crash.when)}</strong>
       <div class="muted">
-        The diagnostics report carries what happened ({crash.file}), with passwords and tokens taken out, for whoever helps you.
+        {/* A phone isn't told the log's name. */}
+        The report says what happened{crash.file ? ` (${crash.file})` : ''}, with passwords and tokens taken out.
       </div>
       <div class="actions">
-        <button class="primary small" onClick={send}>Send the report</button>
+        <button class="small tint" onClick={send}>Send the report</button>
         <button class="small" onClick={hide}>Hide</button>
       </div>
     </Card>

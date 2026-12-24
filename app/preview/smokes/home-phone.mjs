@@ -1,8 +1,11 @@
 // Home's smokes: Home on a phone and on a wall screen (kiosk): what each may do and see.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { phoneMethods } from '../fixtures/base.mjs';
 import { layoutScreens } from '../fixtures/layout.mjs';
-import { withOwnStack } from '../fixtures/home.mjs';
+import { usageSeries, withOwnStack } from '../fixtures/home.mjs';
 import { findApp, homeCards, homeCount, homeRows, openAppPage, phoneSettings, stackPage, toStatusPart } from '../fixtures/steps.mjs';
 import { wiredLinks } from './home-add.mjs';
 
@@ -33,6 +36,7 @@ const popupsFit = async (page, id) => {
   }
 };
 
+const here = dirname(fileURLToPath(import.meta.url));
 export const homePhoneSmokes = [
   // Every pop-up is the one sheet (parts/Sheet.tsx): one of each kind of content, opened as its layout check does.
   ...[['Update all apps now, getting the updates', '#cliPanel'], ['Connect apps, two apps need attention', '#connectSheet'], ['New stack, a compose file read', '#stackSheet'],
@@ -338,20 +342,24 @@ export const homePhoneSmokes = [
     await page.click('nav button[data-screen="finances"]', { timeout: 2000 });
     await page.waitForSelector('#finances.active .fx-safe .fx-figure', { timeout: 5000 });
   } },
-  { name: 'Send a report shows only on the phone', screen: 'status', run: async (page) => {
-    if (await page.isVisible('#phoneReport')) throw new Error('Send a report shows on the Mac');
+  { name: 'Send a report is in More… on the web page only', screen: 'status', run: async (page) => {
+    await page.click('#statusMore', { timeout: 5000 });
+    if (await page.isVisible('#sendReport')) throw new Error('Send a report shows on the Mac');
+    if (await page.isVisible('#updateAllMenu')) throw new Error('Update apps is in the menu too on the Mac');
     await page.evaluate(() => document.documentElement.classList.add('companion'));
-    await page.waitForSelector('#phoneReport', { state: 'visible', timeout: 2000 });
+    await page.waitForSelector('#sendReport', { state: 'visible', timeout: 2000 });
+    if (await page.isVisible('#phoneReport')) throw new Error('the report has a button of its own before one is made');
   } },
-  // The owner, Dec 23: it stayed on Making the report…. Made, the button is Share the report, for a tap of its own (Safari
-  // opens its share sheet only from one); closed without sharing it's still there; shared, it's Send a report again.
+  // The owner, Dec 23: it stayed on Making the report…. Made, the button beside the menu is Share the report, for a tap of
+  // its own (Safari opens its share sheet only from one); closed without sharing it's still there; shared, it goes.
   { name: 'Send a report counts while it works, then shares from its own tap', screen: 'status', phone: ['companion'], run: async (page) => {
     await page.evaluate(() => {
       window.__shared = [];
       navigator.canShare = () => true;
       navigator.share = async (d) => { window.__shared.push(d.files[0].name); if (window.__shared.length === 1) throw new DOMException('closed', 'AbortError'); };
     });
-    await page.click('#phoneReport');
+    await page.click('#statusMore');
+    await page.click('#sendReport');
     await page.waitForSelector('#phoneReport[disabled]:has-text("0:01")', { timeout: 4000 });
     await page.waitForSelector('#phoneReport:text-is("Share the report"):not([disabled])', { timeout: 5000 });
     if (await page.evaluate(() => window.__shared.length)) throw new Error('shared with no tap');
@@ -359,13 +367,90 @@ export const homePhoneSmokes = [
     await page.waitForFunction(() => window.__shared.length === 1);
     if ((await page.textContent('#phoneReport')) !== 'Share the report') throw new Error('gone though it was not shared');
     await page.click('#phoneReport');
-    await page.waitForSelector('#phoneReport:text-is("Send a report"):not([disabled])', { timeout: 2000 });
+    await page.waitForSelector('#phoneReport', { state: 'hidden', timeout: 2000 });
     if ((await page.evaluate(() => window.__MOCK.calls.ReportLive)) !== 1) throw new Error('made more than once');
   } },
-  { name: 'Send a report that fails says why and can be pressed again', screen: 'status', phone: ['companion'], mock: { reportError: 'the report took too long: try again in a few minutes' }, run: async (page) => {
-    await page.click('#phoneReport');
-    await page.waitForSelector('#phoneReport:text-is("Send a report"):not([disabled])', { timeout: 4000 });
-    await page.waitForSelector(':text("the report took too long")', { timeout: 2000 });
+  { name: 'Send a report that fails says why and can be asked for again', screen: 'status', phone: ['companion'], mock: { reportError: 'the report took too long: try again in a few minutes' }, run: async (page) => {
+    await page.click('#statusMore');
+    await page.click('#sendReport');
+    await page.waitForSelector(':text("the report took too long")', { timeout: 6000 });
+    await page.waitForSelector('#phoneReport', { state: 'hidden', timeout: 4000 });
+    await page.click('#statusMore');
+    await page.waitForSelector('#sendReport:not([disabled])', { timeout: 2000 });
+  } },
+  // The owner, Dec 24: "perfect the Web UI". Home's top on a phone is one row (its name, Fix, Check now, ⋯), then the search.
+  { name: 'On a phone, Home’s top is one row, with Update apps in ⋯', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForSelector('#tiles .ovcard', { timeout: 5000 });
+    await page.evaluate(() => { document.getElementById('fixIt').hidden = false; });
+    const mid = (s) => page.locator(s).boundingBox().then((b) => b.y + b.height / 2);
+    const [name, fix, check, more, find] = await Promise.all(['#status > .row.header h1', '#fixIt', '#checkNow', '#statusMore', '.statusfind'].map(mid));
+    for (const y of [fix, check, more]) if (Math.abs(y - name) > 6) throw new Error(`not one row: ${[name, fix, check, more]}`);
+    if (find < more + 20) throw new Error('the search is beside them');
+    if (await page.isVisible('#updateAll')) throw new Error('Update apps still has a button of its own');
+    await page.click('#statusMore');
+    await page.click('#updateAllMenu');
+    await page.waitForSelector('#cliPanel:not([hidden])', { timeout: 5000 });
+  } },
+  { name: 'On a phone a pop-up comes up from the bottom, as wide as the screen; on an iPad it stays in the middle', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    const box = async (w, h) => { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(400); return page.locator('#connectSheet, #cliPanel').filter({ visible: true }).first().boundingBox(); };
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.click('#statusMore', { timeout: 5000 });
+    await page.click('#connect');
+    await page.waitForSelector('#connectAgain:not([disabled])', { timeout: 8000 });
+    const phone = await box(390, 844);
+    if (Math.abs(phone.x) > 1 || Math.abs(phone.width - 390) > 1 || Math.abs(phone.y + phone.height - 844) > 1) throw new Error('on a phone: ' + JSON.stringify(phone));
+    const ipad = await box(820, 1180);
+    if (ipad.x < 40 || ipad.y + ipad.height > 1100) throw new Error('on an iPad: ' + JSON.stringify(ipad));
+  } },
+  { name: 'On an iPad held upright, Home’s cards are one short row each, with its controls on the name’s row', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await page.waitForSelector('#statusMachine .antfig, #statusMac .antfig', { timeout: 5000 });
+    for (const c of await page.$$eval('#tiles .ovcard', (n) => n.map((x) => ({ id: x.id, h: x.offsetHeight, side: x.querySelector('.antfig').getBoundingClientRect().left - x.querySelector('.anthead').getBoundingClientRect().right }))))
+      if (c.h > 110 || c.side < 0) throw new Error(`${c.id}: ${c.h} tall, its figure ${c.side} beside its name`);
+    const [name, more] = await Promise.all(['#status > .row.header h1', '#statusMore'].map((s) => page.locator(s).boundingBox()));
+    if (Math.abs(name.y + name.height / 2 - more.y - more.height / 2) > 6) throw new Error('More… is on a row of its own');
+  } },
+  // An alert's button (internal/notify/actions.go) opens this page: Show Logs shows the log, Restart waits for a tap.
+  { name: 'The web page: an alert’s Show Logs opens the app’s log, and its Restart asks first', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    const open = (link) => page.goto(page.url().split('#')[0] + '#open=' + encodeURIComponent(link)).then(() => page.reload());
+    await open('homelab://app/vikunja?do=logs');
+    await page.waitForSelector('#app.active h1:has-text("Vikunja")', { timeout: 8000 });
+    await page.waitForSelector('#logSheet:not([hidden])', { timeout: 5000 });
+    await open('homelab://app/vikunja?do=restart');
+    await page.waitForSelector('.undonote:has-text("Restart Vikunja?")', { timeout: 8000 });
+    const acted = () => page.evaluate(() => window.__MOCK.calls.AppAction || 0);
+    if (await acted()) throw new Error('restarted without a tap');
+    await page.click('.undonote .undobtn:text-is("Restart")');
+    await page.waitForFunction(() => window.__MOCK.calls.AppAction === 1, null, { timeout: 5000 });
+  } },
+  { name: 'The web page on a device that only looks: an alert’s Restart opens the app’s page and offers nothing', screen: 'status', phone: ['companion'], run: async (page) => {
+    await page.goto(page.url().split('#')[0] + '#open=' + encodeURIComponent('homelab://app/vikunja?do=restart'));
+    await page.reload();
+    await page.waitForSelector('#app.active h1:has-text("Vikunja")', { timeout: 8000 });
+    await page.waitForTimeout(700);
+    if (await page.locator('.undonote').count()) throw new Error('Restart is offered on a device that only looks');
+  } },
+  { name: 'On a phone, an app’s page keeps each switch and button at the end of its row, and Copy beside Address', screen: 'app:vikunja', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForSelector('#appUpdates li .updwhen', { timeout: 5000 });
+    const rows = await page.$$eval('#appUpdates li, #appSettings li', (n) => n.filter((li) => [...li.querySelectorAll('.switch, button')].some((e) => e.checkVisibility() && !e.closest('.grow'))).map((li) => { const a = li.querySelector('.grow').getBoundingClientRect(), b = [...li.querySelectorAll('.switch, button, .muted')].filter((e) => e.checkVisibility() && !e.closest('.grow')).pop().getBoundingClientRect(); return { t: li.textContent.slice(0, 30), under: b.top >= a.bottom, gap: li.getBoundingClientRect().right - b.right }; }));
+    if (rows.length < 3) throw new Error('rows: ' + JSON.stringify(rows));
+    for (const r of rows) if (r.under || r.gap > 12) throw new Error(JSON.stringify(r));
+    const [label, copy, value] = await page.$eval('#app .tiles.facts > .tile', (t) => [t.querySelector('.label'), t.querySelector('.sub button'), t.querySelector('.value')].map((e) => e.getBoundingClientRect().toJSON()));
+    if (copy.top > label.bottom || copy.bottom > value.bottom) throw new Error('Copy is on a line of its own');
+  } },
+  { name: 'On a phone, Analytics’ apps are a table with their memory and CPU in columns', screen: 'status', phone: ['companion', 'can-change'], mock: { usageSeries }, run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.clock.install();
+    await page.evaluate(() => sessionStorage.clear());
+    await page.waitForSelector('#tiles .ovcard', { timeout: 5000 });
+    await toStatusPart(page, 'analytics');
+    await page.clock.runFor(25000);
+    await page.waitForSelector('.anttable tbody tr', { timeout: 15000 });
+    const cols = await page.$$eval('.anttable tr', (rows) => rows.map((r) => [...r.children].filter((c) => c.checkVisibility()).map((c) => Math.round(c.getBoundingClientRect().right)).join()));
+    if (new Set(cols).size !== 1 || cols[0].split(',').length !== 4) throw new Error('its columns: ' + [...new Set(cols)].join(' | '));
+    if (await page.locator('#statusPart h1').evaluate((h) => h.getBoundingClientRect().width > 2)) throw new Error('Analytics is named twice: in the menu and under it');
   } },
   { name: "With the runtime down, the phone's page says so, with no Start", screen: 'status', phone: ['companion', 'can-change'], mock: { statusError: 'OrbStack is not running: open -a OrbStack' }, run: async (page) => {
     await page.waitForSelector('#statusNote .notice strong:has-text("OrbStack isn’t running")', { timeout: 5000 });
@@ -426,4 +511,43 @@ export const homePhoneSmokes = [
     c = await homeCount(page);
     if (c.tone !== 'bad') throw new Error('an unwell app left the count ' + c.tone);
   } })),
+  // The owner (Dec 24): "perfect the Web UI". Backups had a title and no way to Home's other pages but the tab bar.
+  { name: "On a phone, Backups has Home's page menu, and says once why a copy was skipped", screen: 'backups', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForSelector('#backupChips .sidedropbtn:has-text("Backups")', { timeout: 5000 });
+    const title = await page.locator('#backups h1').evaluate((e) => e.parentElement.getBoundingClientRect().width);
+    if (title > 1) throw new Error('the title is still drawn beside the menu');
+    const row = page.locator('#backupRows tr.copy.stale').first();
+    if (((await row.innerText()).match(/Stopped/g) || []).length !== 1) throw new Error('Stopped: ' + await row.innerText());
+    const off = await row.evaluate((tr) => { const a = tr.querySelector('td.go').getBoundingClientRect(), r = tr.getBoundingClientRect(); return Math.abs((a.top + a.bottom) / 2 - (r.top + r.bottom) / 2); });
+    if (off > 3) throw new Error(`the arrow is ${off}px off the row's middle`);
+    await page.click('#backupChips .sidedropbtn');
+    await page.click('#backupChips .sidemenulist button[data-key="analytics"]');
+    await page.waitForSelector('#statusChips .sidedropbtn:has-text("Analytics")', { timeout: 5000 });
+    if (await page.locator('#backupChips').isVisible()) throw new Error('two menus');
+  } },
+  // Safari's toolbar shrinks as it likes: a page of 100% kept the height it had with the toolbar in full, and left a white band.
+  ...[[1180, 820, 'On an iPad'], [390, 844, 'On a phone']].map(([w, h, who]) => ({ name: `${who} the page is as tall as what Safari shows, and never slides itself`, screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForSelector('#settings.active', { timeout: 5000 });
+    // Chromium has no toolbar to tell the two apart, so the rule itself is read: the last height of the page's body.
+    const css = readFileSync(join(here, '../../../web/dist/style.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const last = [...css.matchAll(/^[^\n{]*\bbody *\{[^}]*?\bheight:([^;}]+)[^}]*\}/gm)].at(-1)?.[0] || '';
+    if (!/^html\.companion, html\.companion body \{.*height:calc\(100dvh [^;}]*\}$/.test(last.replace(/; \}$/, '}'))) throw new Error('its height: ' + last);
+    const got = await page.evaluate(() => { scrollTo(0, 500); return { slid: scrollY, over: document.documentElement.scrollHeight - innerHeight, short: innerHeight - document.body.getBoundingClientRect().height }; });
+    if (got.slid || got.over > 0 || Math.abs(got.short) > 1) throw new Error(JSON.stringify(got));
+  } })),
+  { name: 'On an iPad, Backups keeps its title, with no page menu over it', screen: 'backups', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await page.waitForSelector('#backupRows tr.copy', { timeout: 5000 });
+    if (await page.locator('#backupChips').isVisible() || !(await page.locator('#backups h1').isVisible())) throw new Error('the phone\'s menu on an iPad');
+    if (((await page.locator('#backupRows tr.copy.stale').first().innerText()).match(/Stopped/g) || []).length !== 1) throw new Error('Stopped, not once');
+  } },
+  { name: 'On a phone, Setup goes back to Settings', screen: 'setup', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.click('#shellNav button.back:has-text("Settings")', { timeout: 5000 });
+    await page.waitForSelector('#settings.active .frontlist', { timeout: 5000 });
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await page.click('#settingsNav .pagebtn, #settings .pagebtn', { timeout: 5000 });
+  } },
 ];

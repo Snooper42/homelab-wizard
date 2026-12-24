@@ -377,11 +377,14 @@ export const homeAppPageSmokes = [
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     if (wide > 0) throw new Error(`the page is ${wide}px too wide`);
   } },
-  { name: "An app's problems on an iPad allowed to change things: Settings opens there, Setup is the Mac's", screen: 'app:vikunja', phone: ['companion', 'can-change'], mock: { ...pageMock, logProblems: { vikunja: logTrouble } }, run: async (page) => {
+  { name: "An app's problems on an iPad allowed to change things: Settings opens there, and Renew renews the certificate", screen: 'app:vikunja', phone: ['companion', 'can-change'], mock: { ...pageMock, logProblems: { vikunja: logTrouble } }, run: async (page) => {
     await page.setViewportSize({ width: 1000, height: 690 });
     await page.waitForSelector('#appLog .problems li:nth-child(1) button:text-is("Open Settings")', { timeout: 5000 });
-    await page.waitForSelector('#appLog .problems li:nth-child(2) .hostonly:text-is("Only on the Mac")', { timeout: 5000 });
-    if (await page.locator('#appLog .problems li:nth-child(2) button').count()) throw new Error('a button that can only fail');
+    if (await page.locator('#appLog .hostonly, #appLog button:text-is("Open Setup")').count()) throw new Error('it still sends you to the Mac');
+    await page.click('#appLog .problems li:nth-child(2) button:text-is("Renew")');
+    await page.waitForSelector('#numbersSheet li:has-text("Website certificate") .ok:text-is("Renewed")', { timeout: 8000 });
+    const ran = await page.evaluate(() => window.__MOCK.homelabRan);
+    if (JSON.stringify(ran) !== '["domain-renew"]') throw new Error(JSON.stringify(ran));
   } },
   { name: "Logs in an app's menu opens its log over its page", screen: 'status', run: async (page) => {
     await toStatusPart(page, 'find');

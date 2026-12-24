@@ -327,7 +327,7 @@ func loadUpdated(now time.Time) (Updated, bool) {
 // saveFound leaves what the look found for the menu bar item, which runs
 // apart from the window.
 func saveFound(s UpdateState) {
-	_ = tray.SaveFound(tray.Found{Looked: s.Looked, Ready: s.State == "ready", Version: s.Version})
+	_ = tray.SaveFound(tray.Found{Looked: s.Looked, Ready: s.State == "ready", Version: s.Version, Asks: s.App && selfupdate.Current().AsksPermission()})
 }
 
 func writeJSON(path string, v any) {

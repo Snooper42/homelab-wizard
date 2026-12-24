@@ -27,7 +27,7 @@ type Problem struct {
 }
 
 // Fix is the way to put a known problem right: the button's words, and where it goes ("setting:KEY", "page:Storage",
-// "app:id", "connect", "setup", "backups", "restart").
+// "app:id", "connect", "backups", "restart", "renew": the domain's certificate).
 type Fix struct {
 	Label string `json:"label"`
 	Go    string `json:"go"`
@@ -43,8 +43,9 @@ var (
 	ansi = regexp.MustCompile(`\x1b\[[0-9;]*[A-Za-z]`)
 	// stamp is the time Docker puts before each line (--timestamps).
 	stamp = regexp.MustCompile(`^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d))\s*`)
-	// lead is what an app puts before its words: times, levels, its own name in brackets.
-	lead = regexp.MustCompile(`^(?:\s|[›»|✖✘❯•-]|\[[^\]]{1,40}\]|\d{4}[-/]\d\d[-/]\d\d(?:[T ]\d\d:\d\d(?::\d\d)?(?:[.,]\d+)?(?:Z|[+-]\d\d:?\d\d)?)?|\d\d:\d\d:\d\d(?:[.,]\d+)?|(?i:error|fatal|panic|crit(?:ical)?|err|warn(?:ing)?|info)\b:?)+`)
+	// lead is what an app puts before its words: times, levels, its own name in brackets ("[Nest] 6  - 12/24/2026,
+	// 12:00:01 AM   ERROR [Microservices:{"id":…}]" is Immich's).
+	lead = regexp.MustCompile(`^(?:\s|[›»|✖✘❯•-]|\[Nest\]\s+\d+\s+-\s+\d\d?/\d\d?/\d{4}, \d\d?:\d\d:\d\d(?: [AP]M)?|\[[^\]]{1,80}\]|\d{4}[-/]\d\d[-/]\d\d(?:[T ]\d\d:\d\d(?::\d\d)?(?:[.,]\d+)?(?:Z|[+-]\d\d:?\d\d)?)?|\d\d:\d\d:\d\d(?:[.,]\d+)?|(?i:error|fatal|panic|crit(?:ical)?|err|warn(?:ing)?|info)\b:?)+`)
 	bad  = regexp.MustCompile(`\b(?:ERROR|FATAL|PANIC|CRIT(?:ICAL)?|ERR)\b|(?i:level"?[=:]\s*"?(?:error|fatal|panic|crit))|✖|\[(?i:error|fatal|crit)\]|^\s*(?:Error|error|FATAL|fatal|panic)\b`)
 	// vary is what differs between two sayings of the same thing: numbers, and long hex or random names.
 	vary = regexp.MustCompile(`\b[0-9a-fA-F]{8,}(?:-[0-9a-fA-F]{4,})*\b|\d+`)
@@ -58,6 +59,7 @@ type group struct {
 // Read finds the problems in a log, each line with Docker's time before it (or without, when it has none).
 func Read(log string) []Problem {
 	groups := map[string]*group{}
+	before := "" // the last problem's words
 	for line := range strings.Lines(log) {
 		line = strings.TrimSpace(ansi.ReplaceAllString(line, ""))
 		var at time.Time
@@ -77,6 +79,12 @@ func Read(log string) []Problem {
 		if len(text) < 4 {
 			continue
 		}
+		// An error and then its trace, which starts with the same words again, is one.
+		if len(text) < len(before) && strings.HasSuffix(before, text) {
+			before = ""
+			continue
+		}
+		before = text
 		key := vary.ReplaceAllString(text, "#")
 		if k != nil {
 			key = "known:" + k.id

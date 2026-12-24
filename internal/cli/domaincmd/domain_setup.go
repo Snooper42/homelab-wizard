@@ -21,6 +21,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/domain"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
+	"github.com/Snooper42/homelab-wizard/internal/logwatch"
 	"github.com/Snooper42/homelab-wizard/internal/npm"
 	"github.com/Snooper42/homelab-wizard/internal/selector"
 	"github.com/Snooper42/homelab-wizard/internal/tailnet"
@@ -443,32 +444,82 @@ func (p *domainPlan) certificate(ctx context.Context, api *npm.Client) (domain.S
 	return settings, nil
 }
 
-// renew gets a new certificate in place of one NPM should have renewed by now: it renews with its own copy of the
-// Cloudflare token it was made with, so one replaced or taken back since fails every hour, in its log alone (the owner's
-// Mac, Dec 24, 2026). Whatever goes wrong, the one there is stays in use. The old one goes once the hosts have moved
-// (retireCertificate).
+// renew is renewal, with whatever goes wrong said and the certificate there is kept in use.
 func (p *domainPlan) renew(ctx context.Context, api *npm.Client, old npm.Certificate, days int) npm.Certificate {
-	u := p.h.UI
-	keep := func(why string) npm.Certificate {
-		u.Warn("the certificate for *.%s %s and could not be renewed: %s", p.dom, daysLeft(days), why)
+	cert, err := p.renewal(ctx, api, old)
+	if err != nil {
+		p.h.UI.Warn("the certificate for *.%s %s and could not be renewed: %v", p.dom, daysLeft(days), err)
 		return old
 	}
+	return cert
+}
+
+// renewal gets a new certificate in place of one NPM should have renewed by now: it renews with its own copy of the
+// Cloudflare token it was made with, so one replaced or taken back since fails every hour, in its log alone (the owner's
+// Mac, Dec 24, 2026). The old one goes once the hosts have moved (retireCertificate).
+func (p *domainPlan) renewal(ctx context.Context, api *npm.Client, old npm.Certificate) (npm.Certificate, error) {
+	u := p.h.UI
 	if p.o.cfToken == "" {
-		return keep("save a Cloudflare API token in Settings first (" + cli.CloudflarePermissions + ")")
+		return old, fmt.Errorf("save a Cloudflare API token in Settings first (%s)", cli.CloudflarePermissions)
 	}
 	cf := domain.NewCloudflare(p.o.cfToken)
 	cf.BaseURL = cli.CloudflareAPI
 	if _, err := cf.ZoneID(ctx, p.dom); err != nil {
-		return keep(fmt.Sprintf("the Cloudflare API token doesn't work (%v). Make a new one at Cloudflare, save it in Settings, then set up the domain again", err))
+		return old, fmt.Errorf("the Cloudflare API token doesn't work (%w). Make a new one at Cloudflare, save it in Settings, then set up the domain again", err)
 	}
 	u.Printf("  Renewing the certificate (this can take a few minutes)...\n")
 	cert, err := domain.RequestWildcard(ctx, api, p.dom, p.o.cfToken)
 	if err != nil {
-		return keep(err.Error())
+		return old, err
 	}
 	u.OK("certificate renewed for *.%s", p.dom)
 	p.oldCert = old.ID
-	return cert
+	// Its log goes on about the old one for hours: that is over.
+	if err := logwatch.PutRight(p.h.Root, cli.NpmID, time.Now(), "certificate-renewal", "cloudflare-token"); err != nil {
+		u.Warn("could not note the renewal: %v", err)
+	}
+	return cert, nil
+}
+
+// DomainRenew renews the domain's certificate and nothing else (homelab domain renew): Home's Renew, from the web page
+// too, where setting up the whole domain stays at the computer. With one that isn't due it says so.
+func (h *Cmd) DomainRenew(ctx context.Context, args []string) error {
+	fs := cli.NewFlags("domain renew")
+	apply := cli.ApplyFlag(fs)
+	if _, err := cli.ParseFlags(fs, args); err != nil {
+		return err
+	}
+	env := h.EnvMap()
+	dom := env["HOMELAB_DOMAIN"]
+	if dom == "" {
+		return errors.New("no domain is set up yet, so there is no certificate to renew")
+	}
+	p := &domainPlan{h: h, o: &domainOptions{apply: apply, cfToken: env["CLOUDFLARE_API_TOKEN"]}, dom: dom, envMap: env}
+	api, err := p.signIn(ctx)
+	if err != nil {
+		return err
+	}
+	cert, found, err := domain.FindWildcard(ctx, api, dom)
+	if err != nil {
+		return err
+	}
+	if !found {
+		return fmt.Errorf("there is no certificate for *.%s yet: homelab domain setup makes one", dom)
+	}
+	days, overdue := domain.Overdue(cert, time.Now())
+	if !overdue {
+		h.UI.OK("the certificate for *.%s isn't due yet", dom)
+		return nil
+	}
+	h.UI.Printf("  The certificate for *.%s %s.\n", dom, daysLeft(days))
+	if err := h.GoAhead(*apply, "\nGet a new one?"); err != nil {
+		return err
+	}
+	if cert, err = p.renewal(ctx, api, cert); err != nil {
+		return err
+	}
+	p.retireCertificate(ctx, api, cert.ID)
+	return nil
 }
 
 // daysLeft says how long a certificate has: "runs out in 12 days", "runs out today", in the words of an alert.

@@ -225,6 +225,37 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     AppIcon: (id) => later(M.icons?.[id] || ''),
     Explainer: () => later(M.explainer || ''),
     LogProblems: (id) => later(M.logProblems?.[id] || { app: id, name: id, problems: [], help: '' }),
+    // Drop anything: M.drop is the box as it stands; Choose files… adds M.dropChosen; M.dropSays is what became of each,
+    // by name (a word that isn't one is why it failed); a key with "bad" in it is refused.
+    DropBox: () => later(M.drop || { files: [], needsKey: false, immichUrl: '' }),
+    DropChoose: () => { M.drop = { needsKey: false, immichUrl: 'http://localhost:8013', ...M.drop, files: [...(M.drop?.files || []), ...(M.dropChosen || [])] }; return later(M.drop); },
+    DropOff: (id) => { M.drop = { ...M.drop, files: (M.drop?.files || []).filter((f) => id && f.id !== id) }; return later(M.drop); },
+    DropSend: (id, to) => {
+      const f = M.drop.files.find((x) => x.id === id), said = M.dropSays?.[f.name];
+      (window.dropSent ||= []).push([f.name, to]);
+      if (f.files) setTimeout(() => emit('drop:step', { id, done: Math.round(f.files / 3) }), 40);
+      if (typeof said === 'string') return new Promise((_, no) => setTimeout(() => no(said), 60));
+      M.drop = { ...M.drop, files: M.drop.files.filter((x) => x.id !== id) };
+      return later({ added: f.files || 1, had: 0, skipped: 0, ...said }, M.dropWait ?? 60);
+    },
+    DropStop: () => { window.dropStopped = true; return later(null); },
+    DropKey: (key) => {
+      if (key.includes('bad')) return Promise.reject('Immich doesn’t know that key: copy a new one from its Account settings');
+      M.drop = { ...M.drop, needsKey: false };
+      return later(M.drop, 100);
+    },
+    // Add files on the web page: M.addPlaces is where each goes, by name; M.addLost how many parts get through before the
+    // link is lost once; M.addSays as dropSays.
+    AddPlaces: (names) => later({ files: names.map((n) => M.addPlaces?.[n] || { to: [], wants: '' }), needsKey: !!M.addNeedsKey }),
+    AddPart: (p) => {
+      const got = (window.addParts ||= []);
+      if (M.addLost === got.length && !window.addLost) { window.addLost = true; return Promise.reject("The homelab can't be reached from here: at home, or with Tailscale on, it can."); }
+      got.push({ id: p.id, name: p.name, at: p.at, size: p.size, bytes: atob(p.data).length });
+      return later(p.id || 'up-' + p.name, 30);
+    },
+    AddSend: (id, to) => { (window.addSent ||= []).push([id, to]); return later({ added: 1, had: 0, skipped: 0, ...M.addSays?.[id.slice(3)] }, 60); },
+    AddOff: (id) => { (window.addOff ||= []).push(id); return later(null); },
+    AddKey: (key) => { if (key.includes('bad')) return Promise.reject('Immich doesn’t know that key: copy a new one from its Account settings'); M.addNeedsKey = false; return later(null, 60); },
     // Ask: M.ask is the box as it stands, M.askSays what a question comes to; a key with "bad" in it is refused.
     AskState: () => later({ with: '', name: '', ollama: false, asked: 0, dollars: 0, limit: 5, ...M.ask }),
     SetAsk: (set) => {
@@ -321,6 +352,9 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       return null;
     },
     EmailReport: () => later(null),
+    // Homelab Wizard's own update, from the web page: M.wizard, gone in a moment after UpdateWizard (M.wizardError: refused).
+    WizardUpdate: () => later(M.wizard || { ready: false }),
+    UpdateWizard: () => (M.wizardError ? Promise.reject(new Error(M.wizardError)) : (setTimeout(() => { M.host = { ...M.host, version: M.wizard.version }; M.wizard = { ready: false }; }, 1000), later(null))),
     LastCrash: () => later(M.crashSeen ? null : M.crash || null),
     CrashSeen() { M.crashSeen = true; return later(null); },
     PendingAppUpdate: () => later(M.pendingUpdate || null),
@@ -601,11 +635,21 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     // What Remove old containers would remove (homelab cleanup --json): cleanupPlan, else Decypharr's old container. Once
     // run, cleanupAfter (none left by default); cleanupFails: the command fails and leaves them.
     CleanupPlan: () => later(M.cleanupPlan || { containers: [{ name: 'decypharr', image: 'cy01/blackhole:latest', app: 'decypharr', appName: 'Decypharr' }] }, 150),
+    // A token with "bad" in it is one Cloudflare refuses; any other is saved, and a renewal then goes through.
+    SetCloudflareToken: async (token) => {
+      (window.tokenSet ||= []).push(token);
+      await later(null, 150);
+      if (token.includes('bad')) throw 'Cloudflare didn’t take that token for your domain';
+      if (M.homelabFails) delete M.homelabFails['domain-renew'];
+    },
     async Homelab(action, target, apply) {
       (M.homelabRan ||= []).push(action);
+      (M.homelabFor ||= []).push([action, target]);
       emit('cli:log', `$ homelab ${action}`);
       const steps = apply ? M.cliSteps?.[action] || [] : [];
       for (const [i, text] of steps.entries()) { await later(null, 80); emit('cli:step', { n: i + 1, total: steps.length, text }); }
+      // homelabLost: the page out of touch with the job for that long (ms), as companion.js says it.
+      if (apply && M.homelabLost) { emit('job:away', true); await later(null, M.homelabLost); emit('job:away', false); }
       // A preview says what the command would do (cliPreview, as the computer words it), the run what it did.
       for (const line of (!apply && M.cliPreview?.[action]) || M.cliLog[action] || ['Nothing to do.']) { await later(null, 80); emit('cli:log', line.replace('%s', target)); }
       if (apply && M.jobApps?.[action]) await this.playApps(M.jobApps[action]);
@@ -1089,5 +1133,18 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
   M.calls = {};
   for (const [name, fn] of Object.entries(app)) {
     if (typeof fn === 'function' && /^[A-Z]/.test(name)) app[name] = function (...args) { M.calls[name] = (M.calls[name] || 0) + 1; return fn.apply(this, args); };
+  }
+  // jobLeft: a job this tab began before it was loaded anew (companion.js), its action; jobGone: ended long ago.
+  if (M.jobLeft) {
+    window.homelabJob = {
+      left: () => ({ action: M.jobLeft, at: Date.now() - 60000 }),
+      async again() {
+        await later(null, 100);
+        if (M.jobGone) throw Object.assign(new Error('The homelab restarted before this was done'), { name: 'Gone' });
+        const steps = M.cliSteps?.[M.jobLeft] || [];
+        for (const [i, text] of steps.entries()) { await later(null, 80); emit('cli:step', { n: i + 1, total: steps.length, text }); }
+        await later(null, M.homelabDelay || 0);
+      },
+    };
   }
 })();

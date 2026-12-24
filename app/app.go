@@ -84,8 +84,8 @@ func (a *App) startup(ctx context.Context) {
 	}
 	followAppImage()
 	startTray()
-	// Files dropped on Library wait to be organized (tidydrop.go).
-	onFileDrop(ctx, func(_, _ int, paths []string) { a.dropped(paths) })
+	// Files dropped wait to be added to an app (drop.go), or to be organized by Library (tidydrop.go).
+	onFileDrop(ctx, func(_, _ int, paths []string) { a.droppedAnywhere(paths) })
 	go a.watchUpdates()
 	go a.moveToAgent()
 	// Status follows the engine (the agent's, or the runtime here when the
@@ -107,6 +107,13 @@ func (a *App) startup(ctx context.Context) {
 		runtime.WindowUnminimise(a.ctx)
 		runtime.Show(a.ctx)
 		emitEvent(a.ctx, "open:link", x)
+	})
+	// Update, pressed on the web page: the update this app finds itself, as its own Update puts it in place.
+	go companion.FollowUpdateAsk(ctx, a.root, time.Second, func(companion.UpdateAsked) {
+		if a.UpdateState().State != "ready" {
+			a.LookForUpdates(true)
+		}
+		_ = a.UpdateNow()
 	})
 	a.windowTheme(tray.LoadAppearance())
 	// What Quit and Stop stopped starts again when the app opens (not when

@@ -231,6 +231,13 @@ func (p *PocketID) call(ctx context.Context, method, path string, body, out any)
 	case resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden:
 		return errors.New("Pocket ID refused POCKET_ID_API_KEY (it is its STATIC_API_KEY: restart Pocket ID after setting it)")
 	case resp.StatusCode >= 300:
+		// What it says of itself ({"error":"Email is required"}), where it does.
+		var said struct {
+			Error string `json:"error"`
+		}
+		if json.Unmarshal(data, &said) == nil && said.Error != "" {
+			return fmt.Errorf("Pocket ID says: %s", said.Error)
+		}
 		return fmt.Errorf("Pocket ID %s %s: %d %s", method, path, resp.StatusCode, strings.TrimSpace(string(data)))
 	}
 	if out != nil && len(data) > 0 {

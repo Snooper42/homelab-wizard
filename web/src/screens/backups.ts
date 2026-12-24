@@ -58,7 +58,7 @@ export function backupTrouble(): { key: string; name: string; why: string }[] {
 /** Its number's one click: a new copy of everything. */
 export async function backUpNow() {
   const o = backupsData.value;
-  if (backupTrouble().length > (o?.plainExports || []).length) await backupTask('backup', 'Backing up…', 'Backup done', 'The backup failed');
+  if (backupTrouble().length > (o?.plainExports || []).length) await backUp();
   await loadBackups();
 }
 
@@ -72,7 +72,7 @@ function drawBackups() {
   const o = backupsData.value!;
   // The restore test needs the Homelab AppData job to have run once.
   const testable = (jobsData.value || []).some((j) => j.name.toLowerCase() === 'homelab appdata' && j.state !== 'never');
-  const test = () => backupTask('restore-test', 'Testing a restore (a few minutes)…', 'Restore test passed', 'Restore test failed', true);
+  const test = () => testRestore();
   const gaps = gapsData.error ? [] : gapsData.value || [];
   const addGap = () => backupTask('duplicati-setup', 'Adding the backup job…', 'Backup job added', 'Adding the job stopped');
   const apps = appsByCopy();
@@ -110,8 +110,10 @@ function drawJobs() {
 // Runs a backup-screen command, streaming its output into the panel. quiet (the restore test): the outcome in a few
 // words, its log folded away with Copy log on a failure, no red bar, and Not ready yet when there was nothing to test
 // yet, never Passed or Failed for it (the owner, Dec 20).
-async function backupTask(action, busy, done, failed, quiet = false) {
-  const started = Date.now();
+// again follows one this tab began before the browser loaded it anew, in place of starting one.
+async function backupTask(action, busy, done, failed, quiet = false, again?: { at: number; run: () => Promise<unknown> }) {
+  const started = again?.at ?? Date.now();
+  let gone = false;
   $('backupCopy').hidden = true;
   // Test a restore is in its tile, drawn again while this runs: look it up each time.
   const panel = $('backupPanel'), log = $('backupLog');
@@ -127,7 +129,7 @@ async function backupTask(action, busy, done, failed, quiet = false) {
     $('backupTitle').textContent = busy;
     startJob('backup');
     const off = window.runtime.EventsOn('cli:log', (line) => { log.textContent += line + '\n'; log.scrollTop = log.scrollHeight; });
-    try { await go().Homelab(action, '', action === 'backup'); } catch (e) { ok = false; if (!quiet) showError(e); } finally {
+    try { await (again ? again.run() : go().Homelab(action, '', action === 'backup')); } catch (e) { ok = false; gone = !!again && e?.name === 'Gone'; if (!quiet && !gone) showError(e); } finally {
       cliProgress(ok ? 'done' : 'failed');
       endJob();
       if (typeof off === 'function') off();
@@ -136,7 +138,8 @@ async function backupTask(action, busy, done, failed, quiet = false) {
   $('backupTitle').textContent = ok ? done : failed;
   jobFinished($('backupDetails') as HTMLDetailsElement, $('backupDone'), ok || quiet);
   btns().forEach((b) => { b.disabled = false; });
-  if (!quiet) { loadBackups(); return; }
+  if (gone) $('backupPanel').hidden = true; // it ended long ago: the tiles say how
+  if (!quiet || gone) { loadBackups(); return; }
   $('backupProgress').hidden = true;
   const copy = $('backupCopy');
   copy.hidden = ok;
@@ -145,6 +148,14 @@ async function backupTask(action, busy, done, failed, quiet = false) {
   await loadBackups().catch(() => {});
   const t = backupsData.value?.restoreTest;
   if (ok && t?.lastSkipped && new Date(t.lastSkipped).getTime() >= started - 1000) $('backupTitle').textContent = 'Not ready yet';
+}
+const backUp = (again?) => backupTask('backup', 'Backing up…', 'Backup done', 'The backup failed', false, again);
+const testRestore = (again?) => backupTask('restore-test', 'Testing a restore (a few minutes)…', 'Restore test passed', 'Restore test failed', true, again);
+/** The backup or restore test this tab began before Safari loaded it anew: followed again, from its start to its end. */
+export function resumeBackup() {
+  const left = window.homelabJob?.left();
+  const run = left && { backup: backUp, 'restore-test': testRestore }[left.action];
+  if (run) void run({ at: left.at, run: window.homelabJob!.again });
 }
 // Moving: out packs this homelab into one file and stops it; in unpacks one here.
 async function moveTask(direction, button) {
@@ -179,7 +190,7 @@ $('backupDone').onclick = () => { $('backupPanel').hidden = true; };
 if (mirrored()) { const actions = $('moveOut').parentElement; actions.replaceChildren(); render(h('span', { id: 'moveHostOnly', class: 'muted' }, hostOnlyWords), actions); }
 else $('moveOut').onclick = (e) => moveTask('out', e.target);
 if (!mirrored()) $('moveIn').onclick = (e) => moveTask('in', e.target);
-$('backupNow').onclick = () => backupTask('backup', 'Backing up…', 'Backup done', 'The backup failed');
+$('backupNow').onclick = () => backUp();
 $('recoveryKit').onclick = async () => {
   const btn = $('recoveryKit');
   btn.disabled = true;

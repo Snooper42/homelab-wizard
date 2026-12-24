@@ -584,8 +584,8 @@ func (w *watchRun) alertChanges(ctx context.Context) {
 		for _, r := range failed {
 			names = append(names, r.Name)
 		}
-		// Buttons into the iPhone app (homelab://): Restart and Show Logs
-		// for one app, Open Status for more; they change nothing by themselves.
+		// Buttons into the web page (or the iPhone app): Restart and Show Logs
+		// for one app, Open Home for more; they change nothing by themselves.
 		h.Alert(ctx, "tunnel-watchdog", notify.Message{Title: core.DownTitle, Body: strings.Join(lines, "\n"), Priority: DownPriority(failed), Tags: []string{"warning"},
 			Actions: notify.DownButtons(names, h.isApp), Checks: names})
 	}

@@ -76,6 +76,70 @@ func TestDuplicatiChecks(t *testing.T) {
 	}
 }
 
+// TestDuplicatiRun: Home's Back up now runs one job by its name and says how it ended; one whose files failed their
+// check has them checked again.
+func TestDuplicatiRun(t *testing.T) {
+	end := `"Status":"Completed"`
+	verify := `"Status":"Completed"`
+	var ran []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method + " " + r.URL.Path {
+		case "POST /api/v1/auth/login":
+			w.Write([]byte(`{"AccessToken":"tok"}`))
+		case "GET /api/v1/backups":
+			w.Write([]byte(`[{"Backup":{"ID":"2","Name":"Homelab Photos","Metadata":{"LastBackupFinished":"20261009T050212Z"}}}]`))
+		case "POST /api/v1/backup/2/run", "POST /api/v1/backup/2/verify":
+			ran = append(ran, filepath.Base(r.URL.Path))
+			w.Write([]byte(map[string]string{"run": `{"Status":"OK","ID":12}`, "verify": `{"Status":"OK","ID":13}`}[filepath.Base(r.URL.Path)]))
+		case "GET /api/v1/task/12":
+			w.Write([]byte(`{"ID":12,` + end + `}`))
+		case "GET /api/v1/task/13":
+			w.Write([]byte(`{"ID":13,` + verify + `}`))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer srv.Close()
+	_, port, _ := net.SplitHostPort(strings.TrimPrefix(srv.URL, "http://"))
+	root, _ := clitest.RepoCopy(t)
+	env, err := envfile.Load(filepath.Join(root, ".env"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	env.Set("DUPLICATI_PORT", port)
+	env.Set("DUPLICATI_PASSWORD", "duplicati-pw")
+	if err := env.Save(); err != nil {
+		t.Fatal(err)
+	}
+	run := func(job string) (string, int) {
+		ran = nil
+		return homelabCmd(t, root, "", "duplicati", "run", job)
+	}
+	if out, code := run("Homelab Photos"); code != 0 || !strings.Contains(out, "Homelab Photos backed up") || strings.Join(ran, " ") != "run" {
+		t.Errorf("a run (exit %d, %v):\n%s", code, ran, out)
+	}
+	if out, code := run("Somebody else"); code == 0 || len(ran) > 0 || !strings.Contains(out, "no backup job called") {
+		t.Errorf("a job it doesn't have (exit %d, %v):\n%s", code, ran, out)
+	}
+	path := duplicati.CheckPath(root)
+	damaged := duplicati.Checks{Jobs: map[string]duplicati.Check{"Homelab Photos": {When: time.Now(), Problem: "Hash mismatch"}}}
+	if err := damaged.Save(path); err != nil {
+		t.Fatal(err)
+	}
+	verify = `"Status":"Failed","ErrorMessage":"Hash mismatch on file"`
+	if out, code := run("Homelab Photos"); code == 0 || strings.Join(ran, " ") != "run verify" || !strings.Contains(out, "failed their check again") {
+		t.Errorf("files still damaged (exit %d, %v):\n%s", code, ran, out)
+	}
+	verify = `"Status":"Completed"`
+	if out, code := run("homelab photos"); code != 0 || duplicati.LoadChecks(path).Jobs["Homelab Photos"].Problem != "" {
+		t.Errorf("files well again (exit %d):\n%s", code, out)
+	}
+	end = `"Status":"Failed","ErrorMessage":"The folder does not exist"`
+	if out, code := run("Homelab Photos"); code == 0 || !strings.Contains(out, "The folder does not exist") || strings.Contains(out, "duplicati-pw") {
+		t.Errorf("a failed run (exit %d):\n%s", code, out)
+	}
+}
+
 // TestAutoRestoreTest runs restore-test --auto against a fake Duplicati
 // that restores like the real one: the requested files, under the restore
 // folder, below the paths' common prefix.

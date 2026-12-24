@@ -48,3 +48,36 @@ func TestFoundThatCannotBeKeptSaysSo(t *testing.T) {
 		t.Error("no error")
 	}
 }
+
+// What was put right goes at once, from the last look and from the log it still stands in, and is back once it's said again.
+func TestPutRight(t *testing.T) {
+	root, now := t.TempDir(), time.Date(2026, 12, 24, 12, 0, 0, 0, time.UTC)
+	renewal := Problem{Known: "certificate-renewal", Title: "Certificate not renewed", Last: now.Add(-time.Hour)}
+	token := Problem{Known: "cloudflare-token", Title: "Cloudflare refused the token", Last: now.Add(-time.Hour)}
+	other := Problem{Text: "no idea", Count: 11, Last: now.Add(-time.Hour)}
+	f := Found{At: now, Apps: map[string][]Problem{"proxy": {renewal, token, other}, "ntfy": {renewal}}, Right: map[string]time.Time{"old/one": now.Add(-49 * time.Hour)}}
+	if err := f.Save(root); err != nil {
+		t.Fatal(err)
+	}
+	if err := PutRight(root, "proxy", now, "certificate-renewal", "cloudflare-token"); err != nil {
+		t.Fatal(err)
+	}
+	got := Load(root)
+	if got.Words("proxy") != "Same error, 11 times" || got.Words("ntfy") != "Certificate not renewed" {
+		t.Errorf("left: %+v", got.Apps)
+	}
+	if _, ok := got.Right["old/one"]; ok || len(got.Right) != 2 {
+		t.Errorf("kept as put right: %v", got.Right)
+	}
+	again := renewal
+	again.Last = now.Add(time.Minute)
+	if left := got.Still("proxy", []Problem{renewal, again, other}); !reflect.DeepEqual(left, []Problem{again, other}) {
+		t.Errorf("still there: %+v", left)
+	}
+	if err := PutRight(root, "ntfy", now, "certificate-renewal"); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := Load(root).Apps["ntfy"]; ok {
+		t.Error("an app with nothing left is still in the list")
+	}
+}

@@ -188,7 +188,9 @@
     html.os-mac.companion .foot { border-top-color:var(--glow-1); }
   }
 }
-html.companion, html.companion body { overscroll-behavior:none; overflow:hidden; width:100%; height:100%; }
+/* As tall as what Safari shows right now: 100% is the window with its toolbar in full, so on an iPad whose toolbar had
+ * shrunk the page stayed short, with a white band under the address. */
+html.companion, html.companion body { overscroll-behavior:none; overflow:hidden; width:100%; height:100%; height:calc(100dvh / var(--zoom, 1)); }
 html.companion main { overscroll-behavior:contain; overflow-x:hidden; overflow-x:clip; touch-action:pan-y pinch-zoom; -webkit-overflow-scrolling:touch; }
 html.companion main > .screen { max-width:100%; overflow-x:clip; }
 

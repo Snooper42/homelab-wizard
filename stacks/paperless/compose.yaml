@@ -41,6 +41,9 @@ services:
       # the dashboards) and 127.0.0.1 (its port on this machine). Never "*".
       PAPERLESS_ALLOWED_HOSTS: paperless,127.0.0.1
       PAPERLESS_TIME_ZONE: ${TZ:-UTC}
+      # A file put in consume from outside the container isn't always announced
+      # to it, so the folder is also looked at.
+      PAPERLESS_CONSUMER_POLLING_INTERVAL: "10"
       PAPERLESS_OCR_LANGUAGE: ${PAPERLESS_OCR_LANGUAGE:-eng}
       USERMAP_UID: ${PUID:-501}
       USERMAP_GID: ${PGID:-20}

@@ -106,6 +106,14 @@ func (h *Cmd) webSettingsMethods() map[string]companion.Method {
 			defer cancel()
 			return setup.Tester{Env: core.Env(root), Root: root}.Test(ctx, a[0]), nil, nil
 		}},
+		// A new Cloudflare token, from Home's Renew: written once Cloudflare takes it, never read back.
+		"SetCloudflareToken": {Change: true, Private: true, Call: func(ctx context.Context, args []json.RawMessage) (any, []string, error) {
+			a, err := strArgs(args, 1)
+			if err != nil {
+				return nil, nil, errors.New("SetCloudflareToken takes a token")
+			}
+			return nil, nil, core.SetCloudflareToken(ctx, root, a[0])
+		}},
 		"TailnetDevices": {Private: true, Call: func(ctx context.Context, _ []json.RawMessage) (any, []string, error) {
 			ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 			defer cancel()

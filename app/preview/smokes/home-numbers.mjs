@@ -9,6 +9,13 @@ import { tidy } from '../fixtures/library.mjs';
 const well = { ...status, apps: status.apps.filter((a) => a.state === 'running' && !['unhealthy', 'restarting'].includes(a.health) && !a.notAnswering) };
 /** A failing check no job puts right. */
 export const numbersWatchdog = { ...watchdog, failing: [{ name: 'crowdsec bouncer', problem: 'no pull for 9 minutes', since: hoursAgo(0.3) }] };
+export const proxied = { ...well, apps: [...well.apps.filter((a) => a.id !== 'nginx-proxy-manager'), { id: 'nginx-proxy-manager', name: 'Nginx Proxy Manager', state: 'running', health: 'healthy', repeating: 'Certificate not renewed' }] };
+export const needsWatchdog = { ...watchdog, failing: [
+  { name: 'log (Nginx Proxy Manager)', problem: 'Certificate not renewed, 24 times since Thu 1:46 AM', since: hoursAgo(3) },
+  { name: 'website certificate', problem: 'the certificate runs out in 12 days', since: hoursAgo(3) },
+  { name: 'duplicati Homelab Photos', problem: 'the last run failed: the folder does not exist', since: hoursAgo(3) }] };
+const picture = async (page, name) => { if (!process.env.SMOKE_SHOTS) return; await page.waitForTimeout(400); await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/${name}-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` }); };
+const needsList = async (page, n) => { await number(page, 'statusCount', n); await page.click('#statusCount'); await page.waitForSelector('#numbersSheet li', { timeout: 8000 }); };
 const number = (page, id, want) => page.waitForFunction(([i, w]) => document.getElementById(i).textContent.trim() === w, [id, want], { timeout: 8000 });
 const oldCopy = { ...backups, stale: 1, plainExports: [], copies: backups.copies.map((c) => (c.id === 'mealie' ? { ...c, app: '', state: 'stale' } : { ...c, state: c.state === 'stale' ? 'fresh' : c.state })) };
 // The new music library swapped in, its check not passed, with one download only you can place and one still coming in.
@@ -84,28 +91,75 @@ export const homeNumbersSmokes = [
   { name: 'The numbers: what no job puts right is listed, and Hide keeps it away until something new', screen: 'status', mock: { status: well, watchdog: numbersWatchdog }, run: async (page) => {
     await number(page, 'statusCount', '1');
     await page.click('#statusCount');
-    await page.waitForSelector('#numbersSheet li:has-text("crowdsec bouncer") button:text-is("Open")', { timeout: 8000 });
+    await page.waitForSelector('#numbersSheet li:has-text("CrowdSec"):has-text("Not blocking") button:text-is("Open")', { timeout: 8000 });
     await page.click('#numbersSheet button:text-is("Hide the number")');
     await page.waitForSelector('#numbersSheet', { state: 'hidden', timeout: 2000 });
     await number(page, 'statusCount', '');
     await page.evaluate((w) => window.__emit('status:changed', { status: { ...w, apps: w.apps.map((a, i) => (i ? a : { ...a, health: 'unhealthy' })) } }), well);
     await number(page, 'statusCount', '2');
   } },
-  { name: 'The numbers: a certificate about to run out is listed by name', screen: 'status', mock: { status: well, watchdog: { ...watchdog, failing: [{ name: 'website certificate', problem: 'the certificate runs out in 12 days', since: hoursAgo(3) }] } }, run: async (page) => {
+  // The owner, Dec 24, on the iPad: "None of these lead to where they should and I can't fix it in one step". The
+  // certificate, its proxy's log and its token are one row with one button; a backup that failed runs again from its own.
+  { name: 'The numbers: a certificate and a backup are put right from their own rows', screen: 'status', phone: ['companion', 'can-change'], mock: { status: proxied, watchdog: needsWatchdog, checkNow: { ...needsWatchdog, failing: [] }, homelabDelay: 700 }, run: async (page) => {
+    await page.setViewportSize({ width: 1210, height: 834 }); // an iPad
+    await needsList(page, '2');
+    const rows = await page.$$eval('#numbersSheet li', (l) => l.map((x) => x.innerText.replace(/\s+/g, ' ').trim()));
+    if (JSON.stringify(rows) !== '["Website certificate Runs out soon Renew","Photos backup Last run failed Back up now"]') throw new Error(JSON.stringify(rows));
+    if (await page.isVisible('#numbersSheet button:text-is("Open")') || await page.isVisible('#numbersSheet :text("Check failing")')) throw new Error('a row still only opens something');
+    if (await page.getAttribute('#numbersSheet li:has-text("Photos backup") .muted', 'title') !== needsWatchdog.failing[2].problem) throw new Error('why it failed is not on hover');
+    await picture(page, 'needs');
+    await page.click('#numbersSheet button:text-is("Renew")');
+    await page.waitForSelector('#numbersSheet li:has-text("Website certificate") .fixdo:has-text("Renewing…")', { timeout: 5000 });
+    await page.evaluate((w) => { window.__MOCK.checkNow = { ...w, failing: w.failing.slice(2) }; }, needsWatchdog);
+    await page.waitForSelector('#numbersSheet li:has-text("Website certificate") .ok:text-is("Renewed")', { timeout: 8000 });
     await number(page, 'statusCount', '1');
-    await page.click('#statusCount');
-    await page.waitForSelector('#numbersSheet li:has-text("Website certificate"):has-text("Runs out soon") button:text-is("Open")', { timeout: 8000 });
-    if (await page.isVisible('#numbersSheet :text("Check failing")')) throw new Error('still only a failing check');
+    await page.evaluate((w) => { window.__MOCK.checkNow = { ...w, failing: [] }; }, needsWatchdog);
+    await page.click('#numbersSheet button:text-is("Back up now")');
+    await page.waitForSelector('#numbersSheet li:has-text("Photos backup") .ok:text-is("Backed up")', { timeout: 8000 });
+    await number(page, 'statusCount', '');
+    if (await page.isVisible('#numbersSheet button:text-is("Hide the number")')) throw new Error('a number to hide, with none left');
+    const ran = await page.evaluate(() => window.__MOCK.homelabFor);
+    if (JSON.stringify(ran) !== '[["domain-renew",""],["duplicati-run","Homelab Photos"]]') throw new Error(JSON.stringify(ran));
+    await page.click('#numbersSheet button:text-is("Done")');
+    await page.waitForSelector('#numbersSheet', { state: 'hidden', timeout: 2000 });
   } },
-  { name: "The numbers: a problem in an app's log opens the app, a key turned away its setting", screen: 'status', mock: { status: { ...well, apps: well.apps.map((a, i) => (i ? a : { ...a, repeating: 'Certificate not renewed' })) }, watchdog: { ...watchdog, failing: [{ name: `log (${well.apps[0].name})`, problem: 'Certificate not renewed, 24 times', since: hoursAgo(3) }, { name: 'saved key (Cloudflare API token)', problem: 'it no longer works', since: hoursAgo(3) }] } }, run: async (page) => {
-    await number(page, 'statusCount', '2');
+  { name: 'The numbers: a refused Cloudflare token is asked for there, and the renewal goes on by itself', screen: 'status', phone: ['companion', 'can-change'], mock: { status: proxied, watchdog: { ...needsWatchdog, failing: needsWatchdog.failing.slice(0, 2) }, checkNow: { ...needsWatchdog, failing: [] }, homelabFails: { 'domain-renew': 'the Cloudflare API token doesn’t work (code 9109)' } }, run: async (page) => {
+    await page.evaluate(() => { window.__MOCK.clipboard = 'fake-bad-token'; });
+    await needsList(page, '1');
+    await page.click('#numbersSheet button:text-is("Renew")');
+    await page.waitForSelector('#numbersSheet .needstoken:has-text("Cloudflare needs a new token") button:text-is("Paste token")', { timeout: 5000 });
+    if (await page.isVisible('#numbersSheet button:text-is("Renew")')) throw new Error('Renew beside the token it waits for');
+    await picture(page, 'needs-token');
+    await page.click('#numbersSheet button:text-is("Paste token")');
+    await page.waitForSelector('#numbersSheet .needstoken .bad:has-text("Cloudflare didn’t take that token")', { timeout: 5000 });
+    // Where the clipboard may not be read, a field; what is pasted there is enough.
+    await page.evaluate(() => { window.__MOCK.clipboard = ''; });
+    await page.click('#numbersSheet button:text-is("Paste token")');
+    await page.waitForSelector('#numbersSheet input[aria-label="Cloudflare token"]', { timeout: 5000 });
+    await picture(page, 'needs-field');
+    await page.evaluate(() => { const d = new DataTransfer(); d.setData('text', 'fake-good-token'); document.querySelector('#numbersSheet input').dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); });
+    await page.waitForSelector('#numbersSheet .ok:text-is("Renewed")', { timeout: 8000 });
+    await number(page, 'statusCount', '');
+    const [set, ran, left] = await page.evaluate(() => [window.tokenSet, window.__MOCK.homelabRan, document.body.innerHTML.includes('fake-good-token')]);
+    if (JSON.stringify(set) !== '["fake-bad-token","fake-good-token"]' || ran.length !== 2 || left) throw new Error(JSON.stringify([set, ran, left]));
+  } },
+  { name: 'The numbers: a backup that fails again says why, with the way there', screen: 'status', mock: { status: well, watchdog: { ...needsWatchdog, failing: needsWatchdog.failing.slice(2) }, homelabFails: { 'duplicati-run': 'Homelab Photos: the folder does not exist' } }, run: async (page) => {
+    await needsList(page, '1');
+    await page.click('#numbersSheet button:text-is("Back up now")');
+    await page.waitForSelector('#numbersSheet .bad:text-is("The folder does not exist")', { timeout: 8000 });
+    await page.waitForSelector('#numbersSheet button:text-is("Try again")', { timeout: 2000 });
+    await picture(page, 'needs-failed');
+    await page.click('#numbersSheet button:text-is("Open")');
+    await page.waitForSelector('#backups.screen.active', { timeout: 5000 });
+  } },
+  { name: "The numbers: a problem in an app's log opens the app, a drive its Storage", screen: 'status', mock: { status: { ...well, apps: well.apps.map((a, i) => (i ? a : { ...a, repeating: 'The disk is full' })) }, watchdog: { ...watchdog, failing: [{ name: `log (${well.apps[0].name})`, problem: 'The disk is full, 24 times', since: hoursAgo(3) }, { name: 'disk space (media)', problem: '/Volumes/Media holds media, 12 GB free', since: hoursAgo(3) }] } }, run: async (page) => {
+    await needsList(page, '2');
+    if (await page.isVisible('#numbersSheet :text("Check failing")') || await page.isVisible('#numbersSheet :text("disk space (")')) throw new Error("the check's own name shows");
+    await page.click('#numbersSheet li:has-text("Getting full") button:text-is("Open")');
+    await page.waitForSelector('#settingsSide .pagebtn.active[data-page="Storage"]', { timeout: 8000 });
     await page.click('#statusCount');
-    await page.waitForSelector(`#numbersSheet li:has-text("${well.apps[0].name}"):has-text("Certificate not renewed")`, { timeout: 8000 });
-    const key = '#numbersSheet li:has-text("Cloudflare API token"):has-text("No longer works") button:text-is("Open")';
-    await page.waitForSelector(key, { timeout: 8000 });
-    if (await page.isVisible('#numbersSheet :text("Check failing")') || await page.isVisible('#numbersSheet :text("saved key (")')) throw new Error("the check's own name shows");
-    await page.click(key);
-    await page.waitForSelector('#settings:visible :text("Cloudflare API token")', { timeout: 8000 });
+    await page.click(`#numbersSheet li:has-text("${well.apps[0].name}"):has-text("The disk is full") button:text-is("Open")`);
+    await page.waitForSelector('#app.screen.active', { timeout: 8000 });
   } },
   { name: 'The numbers: one put away stays away overnight, and comes back when it breaks again days later', screen: 'status', mock: { status: { ...well, apps: well.apps.map((a, i) => (i ? a : { ...a, state: 'stopped', stoppedAt: new Date(Date.now() - 60000).toISOString() })) } }, run: async (page) => {
     await number(page, 'statusCount', '1');

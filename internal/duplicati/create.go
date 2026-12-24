@@ -86,6 +86,20 @@ func (c *Client) Run(ctx context.Context, id string) error {
 	return c.call(ctx, http.MethodPost, "/api/v1/backup/"+id+"/run", nil, nil)
 }
 
+// RunNow runs a job's backup and waits for its end, up to wait: failed is Duplicati's own error when it failed. ended is
+// false while it goes on by itself.
+func (c *Client) RunNow(ctx context.Context, id string, wait time.Duration) (failed string, ended bool, err error) {
+	var started struct{ ID int64 }
+	if err := c.call(ctx, http.MethodPost, "/api/v1/backup/"+id+"/run", nil, &started); err != nil {
+		return "", false, err
+	}
+	failed, err = c.waitTask(ctx, started.ID, "backup", wait)
+	if errors.Is(err, errStillGoing) {
+		return "", false, nil
+	}
+	return failed, err == nil, err
+}
+
 // Repair queues a rebuild of a job's local database from the backup at its
 // destination: what a job made on a new machine needs before it can back
 // up into a folder that already holds that job's backup.
