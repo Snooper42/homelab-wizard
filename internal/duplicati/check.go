@@ -73,7 +73,7 @@ func WithChecks(jobs []Job, c Checks) []Job {
 			continue // a run failed after the check: that is what to say
 		}
 		if msg := ShortProblem(j.ErrorMessage); msg != "" && (msg == k.Problem || msg == k.Cleared) {
-			jobs[i].State, jobs[i].ErrorMessage = "ok", ""
+			jobs[i].State, jobs[i].ErrorMessage, jobs[i].Why, jobs[i].Fix = "ok", "", "", ""
 		}
 	}
 	return jobs

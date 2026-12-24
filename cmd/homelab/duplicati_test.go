@@ -61,7 +61,7 @@ func TestDuplicatiChecks(t *testing.T) {
 		got[r.Name] = msg
 	}
 	if len(results) != 3 || got["duplicati Homelab Secrets"] != "" ||
-		!strings.Contains(got["duplicati Homelab Databases"], "The folder does not exist") ||
+		got["duplicati Homelab Databases"] != "the last run failed: The backup folder isn't there" ||
 		!strings.Contains(got["duplicati Homelab Calibre"], "no successful run since") {
 		t.Fatalf("results: %v", got)
 	}

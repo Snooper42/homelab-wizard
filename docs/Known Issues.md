@@ -111,6 +111,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0098 | Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0099 | The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0138 | Renewing the certificate and rerunning a backup from Home's number, not yet tried against the real Mac | High | READY FOR MAC VERIFICATION |
+| ISSUE-0139 | A failed off-site job showed Duplicati's own error, six lines of it | Medium | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -230,7 +231,8 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0285 | Finances moved from page to page | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0286 | Transactions added on two devices at once were refused | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0287 | Library and Accounts moved as their parts came in | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0288 | A list's headings were hard to tap on a phone | Low | MERGED |
+| ISSUE-0288 | A list's headings were hard to tap on a phone | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0289 | A phone turned on its side closed a list opened in Library | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -1253,6 +1255,16 @@ Measured in Chromium with slow, made-up answers, not in Safari on an iPad.
 
 **Receipt:** `ISSUE-0288: Size sorts on the first tap: yes/no; the list stays put: yes/no`
 
+## ISSUE-0289: A phone turned on its side closed a list opened in Library
+
+**What happened:** on an iPhone, with a list opened on Library's front page (*24 downloads*, **Show**), turning the phone on its side closed it. The page was built anew each time its width crossed the phone's.
+
+**What changed:** the front page is built alike at every width, so what was opened stays open.
+
+**To check, on the iPhone:** Library › *Needs you* › **Show** on a line of several downloads, then turn the phone on its side and back. The list is still open.
+
+**Receipt:** `ISSUE-0289: the list stays open when I turn the phone: yes/no`
+
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 
 **On the Mac**, once a release has it:
@@ -1389,6 +1401,19 @@ The inbox took each folder directly in downloads for one download, the apps' own
 - **Proven so far:** against a stand-in proxy, Cloudflare and Duplicati only.
 
 **Verify on the Mac or the iPad:** Home's number › **Renew** says *Renewed* within two minutes, and the number goes. **Back up now** beside *Photos backup* says *Backed up*, or why it couldn't.
+
+## ISSUE-0139: A failed off-site job showed Duplicati's own error, six lines of it
+
+**What happened (Dec 24, an iPhone):** three off-site jobs had failed, and Backups showed Duplicati's own error for each, a backup file's long name in it, over six lines. The job's size and next run were pushed to the side.
+
+**What changed:** the reason in a few words (`internal/duplicati/why.go`), what to do about it a tap or a hover away, and size and next run on a line of their own under the name. The watchdog's alert says the same words. An error the homelab has no words for is kept on one line, without the file's name.
+
+**Not known yet:** why the files couldn't be read. *Input/output error* on a file in the cloud drive's folder fits one the drive keeps online only ([ISSUE-0003](<#issue-0003-duplicati-writing-into-the-proton-drive-folder>)), but it hasn't been looked at on the Mac.
+
+**To check, on the iPhone:** Home › Backups. Each job is a name, then its size and when it runs next. One that failed also has a few red words; tap them for what to do.
+
+**Receipt:** `ISSUE-0139: a failed job is a few words: yes/no; a tap says what to do: yes/no`
+
 ## ISSUE-0136: A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones
 
 Safari's own picker, a photo's HEIC and a long video over the tailnet were only tested in Chromium, with a stand-in for Immich.

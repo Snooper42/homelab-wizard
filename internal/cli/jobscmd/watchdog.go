@@ -731,7 +731,10 @@ func (h *Cmd) DuplicatiChecks(ctx context.Context, report *detect.Report, env ma
 		r := health.Result{Name: "duplicati " + j.Name, Status: 200}
 		switch j.State {
 		case "failed":
-			r.Err = fmt.Errorf("the last run failed: %s", duplicati.ShortProblem(j.ErrorMessage))
+			r.Err = errors.New("the last run failed")
+			if j.Why != "" {
+				r.Err = fmt.Errorf("the last run failed: %s", j.Why)
+			}
 		case "stale":
 			r.Err = fmt.Errorf("no successful run since %s", j.LastFinished.Local().Format("2 January"))
 		case "never":

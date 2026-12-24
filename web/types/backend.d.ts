@@ -746,6 +746,8 @@ declare namespace duplicati {
     lastFinished: string;
     lastError?: string;
     errorMessage?: string;
+    why?: string;
+    fix?: string;
     size?: string;
     state: string;
     nextRun: string;

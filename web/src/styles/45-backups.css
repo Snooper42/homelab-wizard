@@ -13,14 +13,21 @@ table.copies tr.colhead th .sortarrow { font-size:10px; margin-left:3px; }
 @media (max-width: 700px) {
   html.companion #copiesCard table.copies tr.colhead { display:none; }
   html.companion #copiesCard table.copies tr.copygroup { padding:0; }
+  /* A group's name in the middle of its row, in Safari too, and no taller than Excluded folders under it asks. */
+  html.companion #copiesCard table.copies tr.copygroup > th { display:flex; flex-wrap:wrap; align-items:center; padding-top:2px; padding-bottom:2px; }
+  html.companion #copiesCard table.copies tr.copygroup .names { flex:1 1 100%; margin-top:-6px; padding-bottom:8px; }
   html.companion #copiesCard table.copies tr.copy td.when { padding-left:52px; padding-right:0; }
   html.companion #copiesCard table.copies tr.copy :is(td.size, td.kept) { padding-left:0; padding-right:0; margin-left:0; }
   html.companion #copiesCard table.copies tr.copy:not(#x) td.when { padding-right:0; }
   html.companion #copiesCard table.copies tr.copy td.go { margin-left:auto; }
   /* The off-site jobs' second line, read from the left as the copies' is. */
+  html.companion #dupCard .alertlist.jobs li { flex-wrap:wrap; row-gap:2px; }
+  html.companion #dupCard .alertlist.jobs li > .dot { align-self:flex-start; margin-top:7px; }
+  html.companion #dupCard .alertlist.jobs li > .grow { flex:1 1 calc(100% - 40px); }
+  html.companion #dupCard .alertlist.jobs li > .grow + * { margin-left:24px; }
   html.companion #dupCard .alertlist.jobs :is(.size, .when) { min-width:0; text-align:left; }
   html.companion #dupCard .alertlist.jobs .size + .when { margin-left:0; }
-  html.companion #dupCard .alertlist.jobs .size + .when::before { content:"·"; margin:0 6px; }
+  html.companion #dupCard .alertlist.jobs .size + .when::before { content:"·"; margin:0 6px 0 -4px; }
 }
 /* When a copy was made is one line in any window (3 / days / ago at 860 px, with room beside it); it wraps only for big
  * text, where the page is as narrow as a phone's. */

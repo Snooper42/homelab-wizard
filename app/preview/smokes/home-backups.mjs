@@ -1,5 +1,6 @@
 // Home's smokes: Backups: the copies, the nights, restore tests, Kopia and Duplicati.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
+import { assertCleanLayout } from '../fixtures/layout.mjs';
 import { dayAt, hoursAgo } from '../fixtures/base.mjs';
 import { backups, duplicatiJobs, pageMock, status, watchdog } from '../fixtures/home.mjs';
 import { findApp } from '../fixtures/steps.mjs';
@@ -110,6 +111,22 @@ export const homeBackupsSmokes = [
     await page.focus(secrets);
     const small = (await (await page.waitForSelector(`${secrets} [role=tooltip]`, { state: 'visible', timeout: 2000 })).innerText()).replace(/\s+/g, ' ');
     if (!/^Last ran /.test(small) || /, in |Holds|versions|Copies/.test(small)) throw new Error('Secrets says: ' + small);
+  } },
+  // The owner (Dec 24, an iPhone): Duplicati's own error, a backup file's 32-letter name in it, ran over six lines a job. A
+  // few words now, what to do a tap away, and the size and next run on a line of their own under the name.
+  { name: 'Backups on a phone: a failed off-site job says why in a few words, and what to do on a tap', screen: 'backups', phone: ['companion', 'can-change'], mock: { duplicatiJobs: duplicatiJobs.map((j) => (/AppData|Databases/.test(j.name)
+    ? { ...j, state: 'failed', why: "Couldn't read a backup file", fix: "On the Mac, open the backup folder's app and let it finish syncing, then run the job again.", errorMessage: "Input/output error : '/destination/appdata/duplicati-i10fe33db93f543b3b342b55d8a07b3bd.dindex.zip.aes'" } : j)) }, run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const row = page.locator('#dupCard li:has-text("Homelab AppData")');
+    await row.waitFor({ timeout: 5000 });
+    const said = await page.locator('#dupCard').innerText();
+    if (/Input\/output|destination|dindex/.test(said)) throw new Error('Duplicati’s own error is on the page: ' + said);
+    const [name, why, size, when] = await row.evaluate((li) => ['.grow > strong', '.grow .bad', '.size', '.when'].map((q) => { const r = li.querySelector(q).getBoundingClientRect(); return { top: r.top, left: r.left, height: r.height }; }));
+    if (why.height > 24 || why.top < name.top + 10 || size.top < why.top + 10 || Math.abs(size.top - when.top) > 4 || Math.abs(size.left - name.left) > 3) throw new Error(JSON.stringify({ name, why, size, when }));
+    await row.locator('.bad .hovers').click();
+    const tip = await page.waitForSelector('#dupCard .bad [role=tooltip]', { state: 'visible', timeout: 2000 });
+    if (!/finish syncing, then run the job again/.test(await tip.innerText())) throw new Error('what to do: ' + await tip.innerText());
+    await assertCleanLayout(page);
   } },
   // The weekly integrity check (homelab backup-check): a job whose check found a damaged file says so in red and
   // counts as needing a look; one that passed says when on its hover.

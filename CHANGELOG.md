@@ -18,6 +18,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Library on the iPhone and iPad:** a tab of its own with your music, films, shows, books and games: what came lately, how the drive is filled, a search across all of them, and a page for each with its cover, files and missing episodes. **Open** starts it in Jellyfin, Navidrome or its own app. It only looks; nothing there changes a file.
 - **Storage with logos and fewer words:** on the iPhone and iPad, Settings › Storage shows each app's logo beside its folder's size, and says when it was measured (*5 hours ago*) instead of *Each app's folder, as the nightly backup measured it… Photos and films on their own drive aren't counted.* An app whose logo ships under its part's name (Immich, MoneyMatter) shows it everywhere, as on the computer.
 <!-- Lane A (the system side): add a line just below this one. -->
+- A failed off-site backup says why in a few words, with what to do on a tap, and your iPhone lists each one's size and next run on a line under its name.
 - **Add files from an iPhone or iPad:** on the web page, Home's **⋯ › Add files…** takes a photo from Photos or a paper from Files and adds it to Immich or Paperless-ngx, as a drop on the Mac's window does. On an iPad you can drag it onto the page too.
 - **Problems, in plain words:** an app's page says what went wrong in its log over the last day: each problem once, with a name, how often it came back, and a button to what puts it right. The log itself is a click away.
 - **Homelab reads the logs for you:** a few times a day it looks through every app's log for an error that keeps coming back, and tries the passwords and tokens you saved. One that matters is an alert and a number on Home; any other shows on its app.
@@ -77,6 +78,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Warned weeks before a disk fills:** the watchdog keeps each disk's free space once a day, and when one is filling fast enough to be full within two weeks, an alert says which, how fast, and about when, before a full disk can stop the apps or damage their databases.
 - **Gold Tier apps:** `homelab apps` marks the household's core apps (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, Seerr, Sonarr, Radarr, Prowlarr, AdGuard Home, Tailscale, Duplicati) as *gold* and every other as *experimental*, and `homelab apps --gold` lists only the core; `--json` gives each app's `tier`. Nothing is removed.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- Turning your phone on its side no longer closes a list you opened in Library.
 - Library's list headings are easy to tap on a phone, and Books no longer moves as *Send a book* comes in.
 - Library's front page, Books and Accounts no longer slide down as their last parts come in.
 - **Transactions added on two devices** both go in, and the same one is never counted twice.
