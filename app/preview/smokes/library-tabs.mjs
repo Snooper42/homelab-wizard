@@ -325,6 +325,18 @@ export const libraryTabsSmokes = [
       await box.locator(':text-is("In Calibre-Web")').waitFor({ timeout: 12000 });
       if ((await page.evaluate(() => window.__MOCK.sentPieces.at(-1).to)) !== '') throw new Error('Library only went to someone');
     } })),
+  // A list's headings sort, and on a phone take a finger.
+  { name: 'Library on a phone: a list’s headings are big enough to tap', screen: 'tidy', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await tidyTab(page, 'Books');
+    await page.waitForSelector('#tidy .tidybooktable .tidyopen', { timeout: 5000 });
+    const heads = page.locator('#tidy .tidybooktable .tidyth button:visible');
+    if ((await heads.count()) < 2) throw new Error('no headings to sort by');
+    for (const q of await heads.evaluateAll((l) => l.map((e) => { const r = e.getBoundingClientRect(); return [e.textContent, r.width, r.height]; }))) if (q[2] < 32 || q[1] < 32) throw new Error('too small to tap: ' + q);
+    const q = await heads.last().boundingBox();
+    await page.mouse.click(q.x + q.width / 2, q.y + 3);
+    await page.waitForSelector('#tidy .tidybooktable .tidyth.on:has-text("Size")', { timeout: 3000 });
+  } },
   // What can't be sent is said before anything goes; what fails keeps the book, to try again.
   { name: 'Library › Books: Send a book says why not, and keeps the book', screen: 'tidy', mock: { sendFails: ["The disk is full"] }, run: async (page) => {
     await tidyTab(page, 'Books');
