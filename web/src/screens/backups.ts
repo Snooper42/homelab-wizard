@@ -9,6 +9,7 @@ import { catalog } from './choose';
 import { render } from '../parts/guard';
 import { cliProgress, endJob, startJob } from '../jobs';
 import { inTurn, waitWords } from '../job/queue';
+import { isPutAway } from '../status/putAway';
 import { $, go, osName, showError } from '../core';
 import { hostOnlyWords, mirrored } from '../mirror';
 
@@ -44,6 +45,23 @@ function appsByCopy(): Record<string, api.AppStatus> | undefined {
   return by;
 }
 
+/** What Backups' number counts: copies gone stale for a reason of their own (an app that's stopped is Home's to say),
+ * exports kept in plain text, and Kopia's last run. */
+export function backupTrouble(): { key: string; name: string; why: string }[] {
+  const o = backupsData.value;
+  if (!o) return [];
+  const down = (c: backup.Copy) => !!c.app && !!statusById[c.app] && statusById[c.app].state !== 'running';
+  return [...(o.copies || []).filter((c) => c.state === 'stale' && !down(c)).map((c) => ({ key: `stale:${c.name}`, name: c.name, why: 'No new copy' })),
+    ...(o.plainExports || []).map((f) => ({ key: `plain:${f}`, name: f, why: 'Not encrypted' })),
+    ...(o.kopia?.failed ? [{ key: `kopia:${o.kopia.failed}`, name: 'Kopia', why: 'Last backup failed' }] : [])];
+}
+/** Its number's one click: a new copy of everything. */
+export async function backUpNow() {
+  const o = backupsData.value;
+  if (backupTrouble().length > (o?.plainExports || []).length) await backupTask('backup', 'Backing up…', 'Backup done', 'The backup failed');
+  await loadBackups();
+}
+
 function drawBackups() {
   if (backupsData.error) {
     mountCopyRows($('backupRows'), null);
@@ -64,8 +82,7 @@ function drawBackups() {
   mountVault($('vaultCard'), { o });
   $('kopiaCard').hidden = !o.kopia;
   mountKopia($('kopiaCard'), o.kopia ? { k: o.kopia, test: () => backupTask('restore-test-kopia', "Testing Kopia's restore (a few minutes)…", "Kopia's restore test passed", "Kopia's restore test failed") } : null);
-  const appDown = (c: backup.Copy) => !!c.app && !!statusById[c.app] && statusById[c.app].state !== 'running';
-  const problems = (o.copies || []).filter((c) => c.state === 'stale' && !appDown(c)).length + (o.plainExports || []).length + (o.kopia?.failed ? 1 : 0);
+  const wrong = backupTrouble(), problems = isPutAway('backups', wrong.map((x) => x.key)) ? 0 : wrong.length;
   $('backupsCount').textContent = problems ? String(problems) : '';
   setBackupProblems(problems);
   const dup = statusById.duplicati;

@@ -363,6 +363,10 @@ func (h *Cmd) runSelf(ctx context.Context, args ...string) ([]string, error) {
 	return h.runSelfFor(ctx, 30*time.Minute, args...)
 }
 
+// selfWaitDelay is how long a stopped command's own children may keep its output open: without it, one that hangs (a
+// docker command) held the answer long past its limit.
+const selfWaitDelay = 5 * time.Second
+
 // runSelfFor is runSelf, stopped after limit.
 func (h *Cmd) runSelfFor(ctx context.Context, limit time.Duration, args ...string) ([]string, error) {
 	exe, err := os.Executable()
@@ -375,6 +379,7 @@ func (h *Cmd) runSelfFor(ctx context.Context, limit time.Duration, args ...strin
 	c.Dir = h.Root
 	// The record of what was done says which phone asked (internal/history).
 	c.Env = append(os.Environ(), cli.ActorEnv+"="+cli.WhoAsked(ctx))
+	c.WaitDelay = selfWaitDelay
 	out, err := c.CombinedOutput()
 	text := h.withoutSecrets(strings.TrimRight(string(out), "\n"))
 	if text == "" {

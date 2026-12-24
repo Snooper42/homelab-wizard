@@ -116,11 +116,18 @@ settingsData.watch(() => {
   if (settingsData.error) { form = null; formProblem($('settingsForm'), String(settingsData.error)); return; }
   drawSettings(true, true);
 });
-/** What a phone's page lists: not a secret, and not one the computer keeps to itself. */
+// An app's own settings (.env.example's last two parts): on its page under Settings › Apps.
+const appSection = /^App (ports|settings)/;
+/** The ones the web page only shows: changed at the computer. */
+let atComputer = new Set<string>();
+/** What a phone's page lists: no secret, and none the computer keeps to itself but an app's own, shown as they are,
+ * so that Apps lists every installed app as the computer does (the owner, Dec 23: "Only two apps show up"). */
 export function phoneSettings(r: { settings?: settings.Setting[]; computerOnly?: string[] } | settings.Setting[]): settings.Setting[] {
   const list = Array.isArray(r) ? r : r.settings || [];
   const keep = new Set(Array.isArray(r) ? [] : r.computerOnly || []);
-  return list.filter((s) => !s.secret && !keep.has(s.key));
+  const out = list.filter((s) => !s.secret && (!keep.has(s.key) || appSection.test(s.section)));
+  atComputer = new Set(out.filter((s) => keep.has(s.key)).map((s) => s.key));
+  return out;
 }
 
 export function loadSettings(focus: string[] = []) {
@@ -145,7 +152,7 @@ export function drawSettings(afresh: boolean, scroll: boolean) {
   if (focus.length) settingsPage = pages.find((pg) => pg.items.some((s) => s.key === focus[0]))?.name || settingsPage;
   if (!settingsPage) settingsPage = 'General';
   if (!pages.some((pg) => pg.name === settingsPage) && !extraPages.includes(settingsPage) && settingsPage !== appsPage) settingsPage = pages[0]?.name || '';
-  form = { pages, wanted, focus, checks, testable: testable!, label: settingLabel, unit: settingUnit, choices: settingChoice, box: settingBox, view: settingsView(), on: formActions,
+  form = { pages, wanted, focus, checks, testable: testable!, label: settingLabel, unit: settingUnit, choices: settingChoice, box: (key) => (atComputer.has(key) ? `Set on the ${thisMachine.replace('This ', '')}` : settingBox(key)), fixed: atComputer, view: settingsView(), on: formActions,
     phone: remote(), readOnly: onPhone() && !document.documentElement.classList.contains('can-change') };
   renderSettingsNav(pages);
   filterSettings();
@@ -204,7 +211,7 @@ const formActions: FormActions = {
 
 // The page Settings shows; People and Phones are pages of their own.
 let settingsPage = '';
-const extraPages = ['General', 'Appearance', 'People', 'Devices'];
+const extraPages = ['General', 'Appearance', 'People', 'Devices', ...(onPhone() ? ['Storage'] : [])];
 
 const pageGroups: [string, string[]][] = [
   ['', ['Setup', 'General', 'People', 'Devices', 'Automatic care', 'Alerts', 'Access']],
@@ -217,7 +224,7 @@ let navGroups: NavGroup[] = [];
 function renderSettingsNav(pages) {
   const installed = (name) => Object.values(statusById || {}).some((a) => a.name === name && a.state !== 'missing');
   // Appearance is the computer's own window: on the web page, People and Phones.
-  const general = [...pages.filter((p) => p.kind === 'general').map((p) => p.name), ...(onPhone() ? ['General', 'People', 'Devices'] : [...(setupListed || onSetup() ? [setupPage] : []), ...extraPages])];
+  const general = [...pages.filter((p) => p.kind === 'general').map((p) => p.name), ...(onPhone() ? ['General', 'People', 'Devices', 'Storage'] : [...(setupListed || onSetup() ? [setupPage] : []), ...extraPages])];
   const apps = pages.filter((p) => p.kind === 'app');
   const known = Object.keys(statusById || {}).length > 0;
   const mine = known ? apps.filter((p) => installed(p.name) || p.name === 'Other apps') : apps;

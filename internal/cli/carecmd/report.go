@@ -26,6 +26,12 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/upgrade"
 )
 
+// ReportPart is how long each command in the report may take, reportLimit all of it (the tests cut it short).
+var (
+	reportLimit = 4 * time.Minute
+	ReportPart  = 45 * time.Second
+)
+
 // Report writes a diagnostics file to share when something goes wrong:
 // versions, doctor, status, the setup checklist, the jobs, Duplicati's
 // jobs, the weekly summary, the watchdog's last run, updates waiting, which settings are set, the
@@ -37,15 +43,23 @@ func (h *Cmd) Report(ctx context.Context, args []string) error {
 	if _, err := cli.ParseFlags(fs, args); err != nil {
 		return err
 	}
+	// It ends whatever hangs: a part that takes too long is cut short and said so, and the rest still comes.
+	ctx, cancel := context.WithTimeout(ctx, reportLimit)
+	defer cancel()
 	var b bytes.Buffer
 	section := func(title string) { fmt.Fprintf(&b, "\n===== %s =====\n", title) }
 	run := func(title string, fn func(context.Context, []string) error, args ...string) {
 		section(title)
 		saved := h.UI
 		h.UI = &ui.UI{Out: &b, In: bufio.NewReader(strings.NewReader(""))}
-		if err := fn(ctx, args); err != nil {
+		part, stop := context.WithTimeout(ctx, ReportPart)
+		err := fn(part, args)
+		if part.Err() != nil {
+			b.WriteString("cut short: it took too long\n")
+		} else if err != nil {
 			fmt.Fprintf(&b, "error: %v\n", err)
 		}
+		stop()
 		h.UI = saved
 	}
 

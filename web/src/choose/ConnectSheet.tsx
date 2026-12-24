@@ -108,7 +108,7 @@ function TroubleRow({ t, p }: { t: Trouble; p: ConnectSheetProps }) {
           {!!t.cause.settings?.length && <button type="button" class="small" onClick={() => p.settings(t.cause.settings!)}>Open Settings</button>}
           {t.cause.open && t.app && <button type="button" class="small" onClick={() => p.open(t.cause.open!)}>Open {name}</button>}
           {t.cause.fix && fixes[t.cause.fix] && <button type="button" class="small tint" onClick={() => p.fix(t.cause.fix!)}>{fixes[t.cause.fix]}</button>}
-          <button type="button" class="iconbtn connectmore" aria-expanded={more} aria-label={(more ? 'Less about ' : 'More about ') + name} onClick={() => setMore(!more)}>{more ? '▾' : '▸'}</button>
+          <button type="button" class="iconbtn connectmore" aria-expanded={more} aria-label={(more ? 'Less about ' : 'More about ') + name} onClick={() => setMore(!more)}><Chevron /></button>
         </span>
       </div>
       {t.cause.fix === 'seerr-signin' && <SeerrSignIn send={(u, pw) => p.fix('seerr-signin', u, pw)} />}
@@ -122,6 +122,15 @@ function TroubleRow({ t, p }: { t: Trouble; p: ConnectSheetProps }) {
   );
 }
 
+const Chevron = () => <svg class="connectchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>;
+const Tick = () => <svg class="connecttick" viewBox="0 0 24 24" role="img" aria-label="Connected"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>;
+
+/** One thing connected, as a settings row: "Quality: 1080p" is its name and its value, anything else a tick. */
+function Rule({ text }: { text: string }) {
+  const at = text.indexOf(': ');
+  return <li><span class="rule">{at < 0 ? text : text.slice(0, at)}</span>{at < 0 ? <Tick /> : <span class="ruleval">{sentence(text.slice(at + 2))}</span>}</li>;
+}
+
 function ConnectedRow({ g, p }: { g: AppGroup; p: ConnectSheetProps }) {
   const [open, setOpen] = useState(false);
   const name = g.app ? p.name(g.app) : g.links[0].text;
@@ -130,10 +139,9 @@ function ConnectedRow({ g, p }: { g: AppGroup; p: ConnectSheetProps }) {
       <button type="button" class="connectmain connectopen" aria-expanded={open} onClick={() => setOpen(!open)}>
         {g.app ? <AppMark id={g.app} name={name} icon={p.icons?.[g.app] || ''} small /> : <span class="connectdot ok" />}
         <span class="connectname"><strong>{name}</strong></span>
-        <span class="pill">{g.links.length}</span>
-        <span class="chev" aria-hidden="true">{open ? '▾' : '▸'}</span>
+        <span class="connectn">{g.links.length}</span><Chevron />
       </button>
-      {open && <ul class="connectrules">{g.links.map((l) => <li key={l.text}><span class="rule">{l.label || l.text}</span></li>)}</ul>}
+      {open && <ul class="connectset">{g.links.map((l) => <Rule key={l.text} text={l.label || l.text} />)}</ul>}
     </li>
   );
 }
@@ -162,8 +170,9 @@ function Body(p: ConnectSheetProps) {
           </section>
         )}
         {!!done.length && (
-          <section aria-labelledby="connectDone">
-            <h3 id="connectDone"><button type="button" class="linkbtn connectfold" aria-expanded={doneOpen} onClick={() => setShowDone(!doneOpen)}>{doneOpen ? '▾' : '▸'} Connected</button><span class="muted"> {nDone}</span></h3>
+          <section aria-label="Connected">
+            {/* Only under what needs you: alone, the list is the sheet, and its title says how many. */}
+            {!!trouble.length && <h3 id="connectDone"><button type="button" class="linkbtn connectfold" aria-expanded={doneOpen} onClick={() => setShowDone(!doneOpen)}><Chevron />Connected<span class="connectn">{nDone}</span></button></h3>}
             {doneOpen && <ul class="connectlist">{done.map((g) => <ConnectedRow key={g.app + g.links[0].text} g={g} p={p} />)}</ul>}
           </section>
         )}

@@ -1,3 +1,4 @@
+import { clearNumbers, numbersShown } from '../status/clearNumbers';
 import { appsBusyNow, batteryPausedNow, heldNow, pageOpener, rowActions, statusById } from '../screens/status';
 import { catalog } from '../screens/choose';
 import { financesData, toggleHideAmounts } from '../screens/finances';
@@ -82,6 +83,7 @@ export function commands(): Command[] {
     add({ id: 'backupnow', label: 'Back up now', also: 'backup', run: () => { navigate('backups'); $('backupNow').click(); } });
   }
   if (!$('fixIt').hidden) add({ id: 'fixit', label: 'Fix it', also: 'repair what is wrong', run: onStatus(() => $('fixIt').click()) });
+  if (change && numbersShown().length) add({ id: 'numbers', label: 'Clear the numbers', also: 'badges fix everything red dots', run: () => { void clearNumbers(numbersShown()); } });
   const fin = financesData.value;
   if (fin && !fin.readOnly) add({ id: 'hide', label: fin.plan.hideAmounts ? 'Show amounts' : 'Hide amounts', hint: isMac ? '⌘⇧H' : 'Ctrl+Shift+H', also: 'money privacy blur', run: toggleHideAmounts });
   // Opened once the palette has closed and put the focus back, where the sheet returns it.

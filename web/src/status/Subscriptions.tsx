@@ -7,6 +7,7 @@ import { Segmented } from '../parts/Segmented';
 import { brandOf, Mark } from '../finances/Mark';
 import { brands, settledMark } from '../finances/logos';
 import { catLabel } from '../choose/InstallSheet';
+import { useStill } from './still';
 import { freeGroups, type FreeOffer, isLibrary, markName, type Offer, ownMedia, shortName, summarize } from './subsMath';
 
 export type { FreeOffer, Offer } from './subsMath';
@@ -74,7 +75,7 @@ function Row({ o, p, rate, could, outOfTotal }: { o: Offer; p: SubscriptionsProp
         <Mark brand={brand} name={markName(o.replaces)} size="sm" auto img={brand && settledMark(brands[brand]) ? undefined : p.logos?.[o.replaces]} />
         <span class="subsvcname"><strong title={o.replaces}>{service}</strong></span>
         <span class="subpills" onClick={(e) => e.stopPropagation()}><Hover cls={kindClass(o.kind)} label={kindWords(o.kind)} tip={kindWhy(o.kind)} /></span>
-        <span class="subapps">{o.apps.map((id) => <span key={id} class="subappname"><AppMark id={id} name={name(id)} icon={p.icons?.[id] || ''} small />{name(id)}</span>)}</span>
+        <span class="subapps">{o.apps.map((id) => <span key={id} class="subappname" title={name(id)}><AppMark id={id} name={name(id)} icon={p.icons?.[id] || ''} small /><span class="subappword">{name(id)}</span></span>)}</span>
         <span class={'subprice' + (outOfTotal ? ' out' : '')} title={outOfTotal ? `Not in total: only with Include media · ${plans}` : plans}>{rate(o)}</span>
         <svg class="subgo" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
       </button>
@@ -105,6 +106,7 @@ export function Subscriptions(p: SubscriptionsProps) {
   const [tab, setTab] = useState<'now' | 'could' | 'free'>('now');
   const [kind, setKind] = useState('');
   const [cat, setCat] = useState('');
+  const page = useStill(`${tab} ${kind} ${cat}`);
   const s = summarize(p.offers, p.running, p.catalog, countOwn);
   const free = p.free || [], groups = freeGroups(free), used = free.filter((f) => f.used).length;
   const freeSaved = groups.reduce((t, g) => t + g.year, 0);
@@ -131,29 +133,29 @@ export function Subscriptions(p: SubscriptionsProps) {
   };
   const top = s.couldList.slice(0, 3);
   return (
-    <div class="subpage">
+    <div class="subpage" ref={page}>
       <div class="row header"><div><h1>Subscriptions</h1></div>
         <span id="subPeriod"><Segmented label="Show each price" value={period} pick={(v) => setPeriod(v as Period)} options={[['year', 'Yearly'], ['month', 'Monthly']]} /></span></div>
       <div class="subtop">
+        {/* One card, the figure over its shares: the two side by side left Saved half empty (the owner, Dec 23). */}
         <Card kind="subcard subhero" id="subHero">
           {p.offers ? <>
             <div class="anthead"><h2>Saved</h2><span class="muted">{saving} replaced</span></div>
-            <div class="subherofig"><span class="subheroyear">{amount(s.year)}</span><span class="subherounit"> {unit}</span></div>
-            {own.length > 0 && <label class="subown"><input type="checkbox" checked={countOwn} onChange={toggleOwn} />Include media</label>}
+            <div class="subheroline">
+              <div class="subherofig"><span class="subheroyear">{amount(s.year)}</span><span class="subherounit"> {unit}</span></div>
+              {own.length > 0 && <label class="subown"><input type="checkbox" checked={countOwn} onChange={toggleOwn} />Include media</label>}
+            </div>
+            {s.year > 0 && <div id="subWhere">
+              <div class="subbar" role="group" aria-label="Each category's share">{s.parts.map((x) => (
+                <button type="button" key={x.id} class={'subseg' + (cat === x.id ? ' on' : '')} aria-pressed={cat === x.id} style={{ width: `${(100 * x.n) / s.year}%`, background: tone.get(x.id) }}
+                  aria-label={`${label(x)}: ${amount(x.n)} ${unit}`} title={`${label(x)}: ${amount(x.n)} ${unit}`} onClick={() => pickCat(x.id)} />
+              ))}</div>
+              <ul class="sublegend">{s.parts.map((x) => (
+                <li key={x.id}><button type="button" class={'sublegendbtn' + (cat === x.id ? ' on' : '')} aria-pressed={cat === x.id} onClick={() => pickCat(x.id)}>
+                  <i style={{ background: tone.get(x.id) }} />{label(x)}<strong>{amount(x.n)}</strong></button></li>
+              ))}</ul>
+            </div>}
           </> : <p class="muted">Reading the prices…</p>}
-        </Card>
-        <Card kind="subcard" id="subWhere">
-          <div class="anthead"><h2>By category</h2></div>
-          {s.year > 0 ? <>
-            <div class="subbar" role="group" aria-label="Each category's share">{s.parts.map((x) => (
-              <button type="button" key={x.id} class={'subseg' + (cat === x.id ? ' on' : '')} aria-pressed={cat === x.id} style={{ width: `${(100 * x.n) / s.year}%`, background: tone.get(x.id) }}
-                aria-label={`${label(x)}: ${amount(x.n)} ${unit}`} title={`${label(x)}: ${amount(x.n)} ${unit}`} onClick={() => pickCat(x.id)} />
-            ))}</div>
-            <ul class="sublegend">{s.parts.map((x) => (
-              <li key={x.id}><button type="button" class={'sublegendbtn' + (cat === x.id ? ' on' : '')} aria-pressed={cat === x.id} onClick={() => pickCat(x.id)}>
-                <i style={{ background: tone.get(x.id) }} />{label(x)}<strong>{amount(x.n)}</strong></button></li>
-            ))}</ul>
-          </> : <p class="muted">None yet</p>}
         </Card>
         {s.couldList.length > 0 && <Card kind="subcard" id="subCould">
           <div class="anthead"><h2>Could save</h2><span class="muted">{amount(s.could)} {unit}</span></div>
