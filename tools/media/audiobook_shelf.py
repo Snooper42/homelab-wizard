@@ -48,6 +48,8 @@ MADE_BY = "Kept up by Homelab"
 NOBODY = {"", "unknown", "unknown author", "unknown narrator", "various", "various authors", "various narrators"}
 # Said of every audiobook, so not a genre of any.
 NOT_GENRES = {"audiobook", "audiobooks", "audio book", "audio books", "unabridged", "abridged", "book", "books", "unknown", "other", "general"}
+# Audible names those who helped as authors, with what they did: "David French - Translator" didn't write it.
+HELPED = re.compile(r"(?i)\s[-\u2013\u2014]\s*(translat|narrat|introduc|foreword|afterword|preface|prologue|edit(or|ed)|illustrat|contribut|adapt|cover|notes)")
 
 
 class Shelf:
@@ -89,7 +91,7 @@ class Shelf:
                         m = dict(m, authors=[{"name": m.get("authorName")}], narrators=[m.get("narratorName")])
                 year = re.search(r"\d{4}", str(m.get("publishedYear") or ""))
                 out.append({"id": it["id"], "title": m.get("title") or "", "year": int(year.group()) if year else 9999,
-                            "author": [a["name"] for a in m.get("authors") or [] if am.plain(a.get("name")) not in NOBODY],
+                            "author": [a["name"] for a in m.get("authors") or [] if am.plain(a.get("name")) not in NOBODY and not HELPED.search(a["name"])],
                             "narrator": [n for n in m.get("narrators") or [] if n],
                             "genre": [g for g in m.get("genres") or [] if isinstance(g, str) and am.plain(g) not in NOT_GENRES]})
             if len(got) < am.PAGE:

@@ -194,8 +194,10 @@ class Fill(Base):
         self.assertEqual(self.abs.books["n3"]["narrators"], ["Somebody Else"])
 
     def test_collections_by_author_and_genre(self):
+        for i in range(3):
+            self.abs.add("t%d" % i, "Witcher %d" % i, ["David French - Translator"])
         res = self.apply("collections")
-        self.assertEqual(self.names(), ["Horror", "Stephen King"], "not Audiobook, nor those with fewer than three")
+        self.assertEqual(self.names(), ["Horror", "Stephen King"], "not a translator, not Audiobook, nor those with fewer than three")
         self.assertEqual(res["counts"]["collections"], 0)
         king = next(c for c in self.abs.cols.values() if c["name"] == "Stephen King")
         self.assertEqual(king["books"], ["k2", "k1", "k0"], "in the order they came out")
