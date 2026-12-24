@@ -3,7 +3,7 @@ import { Empty } from '../../parts/Empty';
 import { Rows } from '../../parts/Row';
 import { Amount, Delta, Stat } from '../ui/Amount';
 import { Widget } from '../ui/Widget';
-import { inHome } from '../model';
+import { asSpent } from '../model';
 import { totals } from '../reportData';
 import { dayShort, type Lookup } from '../money';
 import { latest, TxRow } from './Latest';
@@ -15,8 +15,8 @@ const shown = 6;
 export function PastWidget({ v, L, past, title = 'What happened', ledger, edit }: { v: finance.View; L: Lookup; past: { start: string; last: string }; title?: string; ledger?: finance.Ledger | null; edit?: (what: 'transaction', id: string) => void }) {
   const [all, setAll] = useState(false);
   const range = { key: 'period', label: '', from: past.start, to: past.last };
-  const txs = inHome(v.plan, ledger?.transactions || []).filter((t) => t.date >= past.start && t.date <= past.last);
-  const sum = totals(txs, range);
+  const txs = (ledger?.transactions || []).filter((t) => t.date >= past.start && t.date <= past.last);
+  const sum = totals(asSpent(v, txs), range);
   const list = latest(txs, all ? txs.length : shown);
   return (
     <Widget title={title} kind="fx-past" span="all">

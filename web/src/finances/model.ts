@@ -53,6 +53,22 @@ export function inHome(plan: finance.Plan, txs: finance.Transaction[]): finance.
   });
 }
 
+/** The category a payment into a loan is spent under: the mortgage's, the car's, or Loans. */
+function loanCategory(v: finance.View, t: finance.Transaction): string {
+  if (t.category) return t.category;
+  const kinds = [(v.plan.payments || []).find((x) => x.id === t.payment)?.kind, (v.plan.accounts || []).find((a) => a.loan === t.to)?.kind, (v.plan.payments || []).find((x) => x.to === t.to)?.kind];
+  const kind = kinds.find((k) => k === 'home' || k === 'car');
+  const named = (name: string) => (v.categories || []).find((c) => c.name.toLowerCase() === name)?.name;
+  return (kind === 'home' ? named('mortgage or rent') || named('home') : kind === 'car' ? named('car') : undefined) || named('loans') || 'Loans';
+}
+
+/** The transactions as what was spent: in the plan's currency, and a payment into a loan (the mortgage, the car) spent rather than moved,
+ *  as the plan counts it. A card paid off stays moved: what was bought on it is the spending. */
+export function asSpent(v: finance.View, txs: finance.Transaction[]): finance.Transaction[] {
+  const loans = new Set((v.plan.accounts || []).filter((a) => a.kind === 'loan').map((a) => a.id));
+  return inHome(v.plan, txs).map((t) => (t.to && loans.has(t.to) && !loans.has(t.account) ? { ...t, to: undefined, category: loanCategory(v, t) } : t));
+}
+
 /** Its worth today: what is there as a plus, what is owed as a minus. */
 export const worthOf = (v: finance.View, a: finance.Account): number => (owed(a.kind) ? -todayOf(v, a) : todayOf(v, a));
 

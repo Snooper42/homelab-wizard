@@ -38,6 +38,26 @@ export const financesDashboardSmokes = [
     await page.waitForSelector('#finRoot .finstart', { timeout: 5000 });
     if (await page.locator('.fx-trydemo').count()) throw new Error('the demo is offered to one who may only look');
   } },
+  { name: 'Finances: a mortgage payment is spent, in every total', screen: 'finances', mock: { finances: demo.view, ledger: demo.ledger }, run: async (page) => {
+    // The demo's October: a mortgage of $1,845 and a car payment of $412, into its loans.
+    const cents = (s) => Math.round(Number(s.replace(/[^0-9.]/g, '')) * 100);
+    await finTab(page, 'Reports', { timeout: 5000 });
+    await page.waitForSelector('#finRoot .fx-sankey, #finRoot svg', { timeout: 5000 });
+    const reports = await page.textContent('#finRoot');
+    if (!/Mortgage or rent/.test(reports)) throw new Error('Reports does not say what the mortgage took');
+    const out = cents(reports.match(/\$([\d,]+)\s*Money out/)?.[1] || '0') / 100;
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.waitForSelector('#finRoot .fx-txcat', { timeout: 5000 });
+    const row = await page.evaluate(() => [...document.querySelectorAll('#finRoot li')].find((li) => /^Car payment/.test(li.innerText))?.querySelector('.fx-txcat').innerText.trim());
+    if (row !== 'Car') throw new Error(`the car payment is under ${row}`);
+    const saved = await page.evaluate(() => [...document.querySelectorAll('#finRoot li')].find((li) => /^Savings/.test(li.innerText))?.querySelector('.fx-txcat').innerText.trim());
+    if (saved !== 'Transfer') throw new Error(`money into savings is under ${saved}`);
+    await finTab(page, 'Budgets', { timeout: 5000 });
+    await page.waitForSelector('.fx-txsum', { timeout: 5000 });
+    const sum = await page.textContent('.fx-txsum');
+    const here = cents(sum.match(/\$([\d,]+)\s*Money out/)?.[1] || '0') / 100;
+    if (out < 1845 + 412 || here !== out) throw new Error(`Reports says ${out} went out, Budgets ${here}`);
+  } },
   { name: 'Finances: a change in the demo stays in the demo', screen: 'finances', mock: { demo }, run: async (page) => {
     // Over a real household: hide the amounts in the demo, and the real plan is as it was.
     const real = finances.plan.accounts[0].name;

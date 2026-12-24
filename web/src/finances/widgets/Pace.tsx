@@ -1,7 +1,7 @@
 import { Amount, Stat } from '../ui/Amount';
 import { AreaChart } from '../ui/charts';
 import { Widget } from '../ui/Widget';
-import { counted, inHome, tracked } from '../model';
+import { counted, asSpent, tracked } from '../model';
 import { spendingPace } from '../reportData';
 import { amountsHidden, dayShort, monthName, tick } from '../money';
 import type { showTransactions } from '../Transactions';
@@ -9,7 +9,7 @@ import type { showTransactions } from '../Transactions';
 /** This month's spending, day by day, over last month's: whether it runs ahead, while there is time to slow down. None without a whole month before it. */
 export function PaceWidget({ v, ledger, open }: { v: finance.View; ledger?: finance.Ledger | null; open?: (f: Parameters<typeof showTransactions>[0]) => void }) {
   if (!ledger?.transactions.length) return null;
-  const p = spendingPace(inHome(v.plan, counted(v, ledger.transactions)), v.categories || [], v.today);
+  const p = spendingPace(asSpent(v, counted(v, ledger.transactions)), v.categories || [], v.today);
   if (!p || !tracked(v, p.before.slice(0, 7)) || (v.plan.trackFrom || '') > p.before) return null;
   const on = p.now.length - 1, n = p.then.length, last = p.now[on], was = p.then[on], by = last - was, hidden = amountsHidden();
   const day = (first: string, i: number) => first.slice(0, 8) + String(i + 1).padStart(2, '0');

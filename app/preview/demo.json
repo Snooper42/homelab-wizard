@@ -10118,15 +10118,19 @@
   "unbudgeted": {
    "start": "2026-10-01",
    "last": "2026-10-31",
-   "spent": 547.97,
+   "spent": 2804.97,
    "categories": [
     {
-     "category": "Utilities",
-     "spent": 296
+     "category": "Mortgage or rent",
+     "spent": 1845
     },
     {
      "category": "Car",
-     "spent": 142
+     "spent": 554
+    },
+    {
+     "category": "Utilities",
+     "spent": 296
     },
     {
      "category": "Other",
@@ -10190,15 +10194,19 @@
     "unbudgeted": {
      "start": "2026-10-01",
      "last": "2026-10-31",
-     "spent": 547.97,
+     "spent": 2804.97,
      "categories": [
       {
-       "category": "Utilities",
-       "spent": 296
+       "category": "Mortgage or rent",
+       "spent": 1845
       },
       {
        "category": "Car",
-       "spent": 142
+       "spent": 554
+      },
+      {
+       "category": "Utilities",
+       "spent": 296
       },
       {
        "category": "Other",
@@ -10264,15 +10272,19 @@
     "unbudgeted": {
      "start": "2026-09-01",
      "last": "2026-09-30",
-     "spent": 515.83,
+     "spent": 2772.83,
      "categories": [
       {
-       "category": "Utilities",
-       "spent": 279
+       "category": "Mortgage or rent",
+       "spent": 1845
       },
       {
        "category": "Car",
-       "spent": 142
+       "spent": 554
+      },
+      {
+       "category": "Utilities",
+       "spent": 279
       },
       {
        "category": "Other",
@@ -10338,15 +10350,19 @@
     "unbudgeted": {
      "start": "2026-08-01",
      "last": "2026-08-31",
-     "spent": 551.96,
+     "spent": 2808.96,
      "categories": [
       {
-       "category": "Utilities",
-       "spent": 303
+       "category": "Mortgage or rent",
+       "spent": 1845
       },
       {
        "category": "Car",
-       "spent": 142
+       "spent": 554
+      },
+      {
+       "category": "Utilities",
+       "spent": 303
       },
       {
        "category": "Other",
@@ -10412,15 +10428,19 @@
     "unbudgeted": {
      "start": "2026-07-01",
      "last": "2026-07-31",
-     "spent": 457.98,
+     "spent": 2714.98,
      "categories": [
       {
-       "category": "Utilities",
-       "spent": 286
+       "category": "Mortgage or rent",
+       "spent": 1845
       },
       {
        "category": "Car",
-       "spent": 142
+       "spent": 554
+      },
+      {
+       "category": "Utilities",
+       "spent": 286
       },
       {
        "category": "Subscriptions",
@@ -10478,15 +10498,19 @@
     "unbudgeted": {
      "start": "2026-06-01",
      "last": "2026-06-30",
-     "spent": 517.36,
+     "spent": 2774.36,
      "categories": [
       {
-       "category": "Utilities",
-       "spent": 310
+       "category": "Mortgage or rent",
+       "spent": 1845
       },
       {
        "category": "Car",
-       "spent": 142
+       "spent": 554
+      },
+      {
+       "category": "Utilities",
+       "spent": 310
       },
       {
        "category": "Health",
@@ -10548,15 +10572,19 @@
     "unbudgeted": {
      "start": "2026-05-01",
      "last": "2026-05-31",
-     "spent": 464.98,
+     "spent": 2721.98,
      "categories": [
       {
-       "category": "Utilities",
-       "spent": 293
+       "category": "Mortgage or rent",
+       "spent": 1845
       },
       {
        "category": "Car",
-       "spent": 142
+       "spent": 554
+      },
+      {
+       "category": "Utilities",
+       "spent": 293
       },
       {
        "category": "Subscriptions",
@@ -10614,15 +10642,19 @@
     "unbudgeted": {
      "start": "2026-04-01",
      "last": "2026-04-30",
-     "spent": 534.82,
+     "spent": 2791.82,
      "categories": [
       {
-       "category": "Utilities",
-       "spent": 276
+       "category": "Mortgage or rent",
+       "spent": 1845
       },
       {
        "category": "Car",
-       "spent": 142
+       "spent": 554
+      },
+      {
+       "category": "Utilities",
+       "spent": 276
       },
       {
        "category": "Other",
@@ -10688,15 +10720,19 @@
     "unbudgeted": {
      "start": "2026-03-01",
      "last": "2026-03-31",
-     "spent": 501.42,
+     "spent": 2758.42,
      "categories": [
       {
-       "category": "Utilities",
-       "spent": 300
+       "category": "Mortgage or rent",
+       "spent": 1845
       },
       {
        "category": "Car",
-       "spent": 142
+       "spent": 554
+      },
+      {
+       "category": "Utilities",
+       "spent": 300
       },
       {
        "category": "Subscriptions",
@@ -10758,15 +10794,19 @@
     "unbudgeted": {
      "start": "2026-02-01",
      "last": "2026-02-28",
-     "spent": 518.04,
+     "spent": 2775.04,
      "categories": [
       {
-       "category": "Utilities",
-       "spent": 283
+       "category": "Mortgage or rent",
+       "spent": 1845
       },
       {
        "category": "Car",
-       "spent": 142
+       "spent": 554
+      },
+      {
+       "category": "Utilities",
+       "spent": 283
       },
       {
        "category": "Health",
@@ -10828,15 +10868,19 @@
     "unbudgeted": {
      "start": "2026-01-01",
      "last": "2026-01-31",
-     "spent": 498.57,
+     "spent": 2755.57,
      "categories": [
       {
-       "category": "Utilities",
-       "spent": 307
+       "category": "Mortgage or rent",
+       "spent": 1845
       },
       {
        "category": "Car",
-       "spent": 142
+       "spent": 554
+      },
+      {
+       "category": "Utilities",
+       "spent": 307
       },
       {
        "category": "Subscriptions",
@@ -10898,15 +10942,19 @@
     "unbudgeted": {
      "start": "2025-12-01",
      "last": "2025-12-31",
-     "spent": 470.13,
+     "spent": 2727.13,
      "categories": [
       {
-       "category": "Utilities",
-       "spent": 290
+       "category": "Mortgage or rent",
+       "spent": 1845
       },
       {
        "category": "Car",
-       "spent": 142
+       "spent": 554
+      },
+      {
+       "category": "Utilities",
+       "spent": 290
       },
       {
        "category": "Subscriptions",
@@ -10968,15 +11016,19 @@
     "unbudgeted": {
      "start": "2025-11-01",
      "last": "2025-11-30",
-     "spent": 465.23,
+     "spent": 2722.23,
      "categories": [
       {
-       "category": "Utilities",
-       "spent": 273
+       "category": "Mortgage or rent",
+       "spent": 1845
       },
       {
        "category": "Car",
-       "spent": 142
+       "spent": 554
+      },
+      {
+       "category": "Utilities",
+       "spent": 273
       },
       {
        "category": "Subscriptions",

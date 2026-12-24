@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { Amount, Delta, Stat } from '../ui/Amount';
 import { Widget } from '../ui/Widget';
 import { amountsHidden, monthName } from '../money';
-import { counted, inHome, tracked } from '../model';
+import { counted, asSpent, tracked } from '../model';
 import { changes, type Highlight, highlights, ranges, stretchBefore, totals, worthOver } from '../reportData';
 import { Row, Rows } from '../../parts/Row';
 import { Mark, payeeBrand } from '../Mark';
@@ -21,7 +21,7 @@ export function MonthReviewWidget({ v, ledger, open, openYear, see }: { v: finan
   // January looks back on the whole year, in December's place.
   if (v.today.slice(5, 7) === '01') return <YearReview v={v} ledger={ledger} open={openYear} see={see} redraw={() => redraw((n) => n + 1)} />;
   if (Number(v.today.slice(8)) > days) return null;
-  const all = inHome(v.plan, counted(v, ledger.transactions));
+  const all = asSpent(v, counted(v, ledger.transactions));
   const first = all.reduce((m, t) => (t.date < m ? t.date : m), v.today);
   const r = ranges(v.today, first).find((x) => x.key === 'last')!, month = r.from.slice(0, 7);
   if (hid(month) || !tracked(v, month) || all.filter((t) => t.date >= r.from && t.date <= r.to).length < least) return null;
@@ -58,7 +58,7 @@ export function HighlightRows({ list, see }: { list: Highlight[]; see?: (f: { q?
 
 /** The year just ended, all January: gone after it, or once hidden. */
 function YearReview({ v, ledger, open, see, redraw }: { v: finance.View; ledger: finance.Ledger; open?: () => void; see?: (f: { q?: string; month?: string }) => void; redraw: () => void }) {
-  const all = inHome(v.plan, counted(v, ledger.transactions));
+  const all = asSpent(v, counted(v, ledger.transactions));
   const r = ranges(v.today, v.today).find((x) => x.key === 'before')!, year = r.from.slice(0, 4);
   const list = highlights(all, r);
   if (hid(year) || !list.length) return null;

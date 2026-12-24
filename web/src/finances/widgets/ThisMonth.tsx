@@ -1,23 +1,20 @@
 import { CardFigure, Chip } from '../../parts/Card';
 import { Amount } from '../ui/Amount';
 import { Widget } from '../ui/Widget';
-import { inHome } from '../model';
+import { asSpent } from '../model';
 import { amountsHidden, dayShort, money, plural } from '../money';
 
 export function ThisMonthWidget({ v, ledger }: { v: finance.View; ledger: finance.Ledger | null }) {
   if (!ledger) return null;
-  const all = ledger.transactions;
-  // What each came to in the plan's currency, so the totals add up (an account may keep another).
-  const home = new Map(inHome(v.plan, all).map((t) => [t.id, t.amount]));
-  const amt = (t: finance.Transaction) => home.get(t.id) ?? t.amount;
+  const all = asSpent(v, ledger.transactions);
   const now = v.today.slice(0, 7);
   const thisMonth = all.filter((t) => t.date.startsWith(now) && !t.to);
-  const sum = (f: (t: finance.Transaction) => boolean) => thisMonth.filter(f).reduce((s, t) => s + amt(t), 0);
+  const sum = (f: (t: finance.Transaction) => boolean) => thisMonth.filter(f).reduce((s, t) => s + t.amount, 0);
   // Last month to the same day (its last, in a shorter month): what had gone out by then, to set this month's against.
   const lastMonthDay = (() => { const d = new Date(+v.today.slice(0, 4), +v.today.slice(5, 7) - 2, 1); const end = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(Math.min(end, +v.today.slice(8, 10))).padStart(2, '0')}`; })();
   const before = all.filter((t) => !t.to && t.date.startsWith(lastMonthDay.slice(0, 7)) && t.date <= lastMonthDay);
-  const outBefore = -before.filter((t) => t.amount < 0).reduce((s, t) => s + amt(t), 0);
+  const outBefore = -before.filter((t) => t.amount < 0).reduce((s, t) => s + t.amount, 0);
   const outNow = -sum((t) => t.amount < 0);
   const same = Math.abs(outNow - outBefore) < 0.005;
   return (

@@ -14,7 +14,7 @@ import { Mark, payeeBrand } from './Mark';
 import { HighlightRows } from './widgets/MonthReview';
 import { iconOf } from './Transactions';
 import type { showTransactions } from './Transactions';
-import { counted, inHome, tracked } from './model';
+import { asSpent, counted, inHome, tracked } from './model';
 import { amountsHidden, currencyCode, dayShort, money, monthName, parseDay, plural, tick, times } from './money';
 import { byCategory, byMonth, byTag, changes, highlights, stretchBefore, worthOver, categoryTrend, csvName, ranges, tagsOf, isTaxed, taxYear, taxYears, toCsv, topPayees, totals, twelveMonths, yearOnYear } from './reportData';
 import { categoryHue } from './hues';
@@ -55,7 +55,7 @@ export function Reports({ unread, v, ledger, keep, exportFile, open, flow, lookB
   const only = accounts.find((a) => a.id === acct);
   const typed = kept.filter((t) => (!picked || t.tags?.includes(picked)) && (!only || t.account === only.id));
   // Read in the plan's currency, so an account kept in another adds up; the export keeps each as typed.
-  const txs = inHome(v.plan, typed);
+  const txs = asSpent(v, typed);
   const all = ranges(v.today, txs[0]?.date || v.today);
   // Typed the wrong way round, the two days still name the stretch between them.
   const [a, b] = [days.from || v.today.slice(0, 8) + '01', days.to || v.today].sort();
