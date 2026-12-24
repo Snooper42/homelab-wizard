@@ -116,6 +116,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0141 | Home's Needs you says why a backup failed, and what to do | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0142 | Library and Finances turned on or off, from the Welcome and in Settings | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0143 | Home kept every app under Your own apps after a lost answer | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0146 | An off-site backup that failed could only be tried again, with nothing to say how far it was | High | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -1530,6 +1531,18 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 **On the iPad:** use Home as usual for a day, refreshing it now and then.
 
 **Receipt:** `ISSUE-0143: the categories always there: yes/no`
+
+## ISSUE-0146: An off-site backup that failed could only be tried again, with nothing to say how far it was
+
+**What was wrong:** *Back up now* on a failed off-site backup only ran it again, so one that couldn't read a file the cloud drive keeps online failed again. The backups ran one by one from the page, so closing it stopped the rest. Nothing said how far one was. One that took longer than 15 minutes was called failed, because Duplicati's sign-in had run out. On an iPhone, any command that was hidden went out of sight altogether.
+
+**What changed:** *Back up now* first fetches the backup's own small files, and the one Duplicati named, from the cloud drive, then backs up; one command runs them all on the homelab, page or no page. The row says *Backing up 1 of 3 · 45%*, or *Waiting for the backup folder* when nothing has moved for five minutes. **Minimize** puts it in a small bar that follows you, and a tap brings the window back.
+
+**Not known yet:** whether files kept online are why the owner's backups fail, and whether macOS lets the homelab fetch them.
+
+**On the iPad:** tap the number on Home, **Back up now**, then **Minimize**. The bar goes on over other pages; the same on the iPhone.
+
+**Receipt:** `ISSUE-0146: percent seen: yes/no; minimized and went on: yes/no; ended with: Backed up / the words shown`
 
 ## ISSUE-0136: A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones
 

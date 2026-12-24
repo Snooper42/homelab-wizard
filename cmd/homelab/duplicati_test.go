@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io/fs"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -15,6 +16,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/backup"
+	"github.com/Snooper42/homelab-wizard/internal/cli/backupcmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
@@ -137,6 +139,129 @@ func TestDuplicatiRun(t *testing.T) {
 	end = `"Status":"Failed","ErrorMessage":"The folder does not exist"`
 	if out, code := run("Homelab Photos"); code == 0 || !strings.Contains(out, "The backup folder isn't there") || strings.Contains(out, "duplicati-pw") {
 		t.Errorf("a failed run (exit %d):\n%s", code, out)
+	}
+}
+
+// TestDuplicatiRunSeveral: one command runs several backups in turn, so a page that is closed stops none of them; one
+// that fails keeps no other from running, and is the error.
+func TestDuplicatiRunSeveral(t *testing.T) {
+	var ran []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		id := filepath.Base(filepath.Dir(r.URL.Path))
+		switch {
+		case r.URL.Path == "/api/v1/auth/login":
+			w.Write([]byte(`{"AccessToken":"tok"}`))
+		case r.URL.Path == "/api/v1/backups":
+			w.Write([]byte(`[{"Backup":{"ID":"1","Name":"Homelab AppData","Metadata":{}}},{"Backup":{"ID":"2","Name":"Homelab Photos","Metadata":{}}},{"Backup":{"ID":"3","Name":"Mine, and yours","Metadata":{}}}]`))
+		case strings.HasSuffix(r.URL.Path, "/run"):
+			ran = append(ran, id)
+			fmt.Fprintf(w, `{"ID":1%s}`, id)
+		case r.URL.Path == "/api/v1/task/11":
+			w.Write([]byte(`{"Status":"Failed","ErrorMessage":"No space left on device"}`))
+		case strings.HasPrefix(r.URL.Path, "/api/v1/task/"):
+			w.Write([]byte(`{"Status":"Completed"}`))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer srv.Close()
+	_, port, _ := net.SplitHostPort(strings.TrimPrefix(srv.URL, "http://"))
+	root, _ := clitest.RepoCopy(t)
+	env, err := envfile.Load(filepath.Join(root, ".env"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	env.Set("DUPLICATI_PORT", port)
+	env.Set("DUPLICATI_PASSWORD", "duplicati-pw")
+	if err := env.Save(); err != nil {
+		t.Fatal(err)
+	}
+	out, code := homelabCmd(t, root, "", "duplicati", "run", "Homelab AppData, Homelab Photos")
+	if code == 0 || strings.Join(ran, " ") != "1 2" || !strings.Contains(out, "Homelab AppData: The backup folder is full") || !strings.Contains(out, "Homelab Photos backed up") {
+		t.Errorf("exit %d, ran %v:\n%s", code, ran, out)
+	}
+	// One it doesn't have stops it before any starts.
+	ran = nil
+	if out, code := homelabCmd(t, root, "", "duplicati", "run", "Homelab Photos, Nobody's"); code == 0 || len(ran) > 0 || !strings.Contains(out, `"Nobody's"`) {
+		t.Errorf("exit %d, ran %v:\n%s", code, ran, out)
+	}
+	// A job's own name may have a comma.
+	if out, code := homelabCmd(t, root, "", "duplicati", "run", "Mine, and yours"); code != 0 || strings.Join(ran, " ") != "3" {
+		t.Errorf("exit %d, ran %v:\n%s", code, ran, out)
+	}
+}
+
+// TestDuplicatiRunFetchesWhatTheCloudDriveKeeps: a backup whose files the cloud drive keeps online only has its indexes
+// and lists read here first, never its volumes, and a volume the run names is read before one more try.
+func TestDuplicatiRunFetchesWhatTheCloudDriveKeeps(t *testing.T) {
+	const volume = "duplicati-b1.dblock.zip.aes"
+	runs, fails := 0, 1
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method + " " + r.URL.Path {
+		case "POST /api/v1/auth/login":
+			w.Write([]byte(`{"AccessToken":"tok"}`))
+		case "GET /api/v1/backups":
+			w.Write([]byte(`[{"Backup":{"ID":"2","Name":"Homelab Photos","Metadata":{"LastBackupFinished":"20261009T050212Z"}}}]`))
+		case "POST /api/v1/backup/2/run":
+			runs++
+			w.Write([]byte(`{"Status":"OK","ID":12}`))
+		case "GET /api/v1/task/12":
+			if runs <= fails {
+				w.Write([]byte(`{"ID":12,"Status":"Failed","ErrorMessage":"Input/output error : '/destination/photos/` + volume + `'"}`))
+				return
+			}
+			w.Write([]byte(`{"ID":12,"Status":"Completed"}`))
+		}
+	}))
+	defer srv.Close()
+	_, port, _ := net.SplitHostPort(strings.TrimPrefix(srv.URL, "http://"))
+	root, _ := clitest.RepoCopy(t)
+	dest := t.TempDir()
+	env, err := envfile.Load(filepath.Join(root, ".env"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	env.Set("DUPLICATI_PORT", port)
+	env.Set("DUPLICATI_PASSWORD", "duplicati-pw")
+	env.Set("BACKUP_DESTINATION", dest)
+	if err := env.Save(); err != nil {
+		t.Fatal(err)
+	}
+	folder := filepath.Join(dest, "photos")
+	if err := os.MkdirAll(folder, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range []string{"duplicati-i1.dindex.zip.aes", "duplicati-1.dlist.zip.aes", volume, "duplicati-b2.dblock.zip.aes"} {
+		if err := os.WriteFile(filepath.Join(folder, f), []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	asked := map[string]bool{}
+	was := backupcmd.DatalessFile
+	t.Cleanup(func() { backupcmd.DatalessFile = was })
+	backupcmd.DatalessFile = func(f fs.FileInfo) bool { asked[f.Name()] = true; return true }
+
+	out, code := homelabCmd(t, root, "", "duplicati", "run", "Homelab Photos")
+	if code != 0 || runs != 2 || !strings.Contains(out, "backed up") {
+		t.Errorf("a file it couldn't read is fetched, and the backup run again (exit %d, %d runs):\n%s", code, runs, out)
+	}
+	if !asked["duplicati-i1.dindex.zip.aes"] || !asked["duplicati-1.dlist.zip.aes"] || !asked[volume] {
+		t.Errorf("not fetched: %v", asked)
+	}
+	if asked["duplicati-b2.dblock.zip.aes"] {
+		t.Error("a volume nothing asked for was fetched: all of them would fill the disk")
+	}
+
+	// It keeps failing: one more try, no more, and in a few words.
+	runs, fails = 0, 99
+	if out, code := homelabCmd(t, root, "", "duplicati", "run", "Homelab Photos"); code == 0 || runs != 2 || !strings.Contains(out, "Couldn't read a backup file") {
+		t.Errorf("still failing (exit %d, %d runs):\n%s", code, runs, out)
+	}
+	// Everything is here already: nothing to fetch, so no second try.
+	runs = 0
+	backupcmd.DatalessFile = func(fs.FileInfo) bool { return false }
+	if _, code := homelabCmd(t, root, "", "duplicati", "run", "Homelab Photos"); code == 0 || runs != 1 {
+		t.Errorf("nothing to fetch (exit %d, %d runs)", code, runs)
 	}
 }
 

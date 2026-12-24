@@ -14,6 +14,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -54,9 +55,13 @@ type Job struct {
 
 // Client is a signed-in session with one Duplicati.
 type Client struct {
-	base  string
-	token string
-	http  *http.Client
+	base string
+	http *http.Client
+	// password signs in again when the token runs out, which it does after
+	// 15 minutes: a long backup is watched for hours.
+	password string
+	mu       sync.Mutex
+	token    string
 }
 
 // Login signs in at baseURL (http://127.0.0.1:8200) with the web UI password.
@@ -65,16 +70,33 @@ func Login(ctx context.Context, baseURL, password string) (*Client, error) {
 		return nil, ErrNoPassword
 	}
 	c := &Client{base: strings.TrimRight(baseURL, "/"), http: &http.Client{Timeout: 15 * time.Second}}
-	body, _ := json.Marshal(map[string]any{"Password": password, "RememberMe": false})
-	var login struct{ AccessToken string }
-	if err := c.call(ctx, http.MethodPost, "/api/v1/auth/login", body, &login); err != nil {
+	c.password = password
+	if _, err := c.signIn(ctx, ""); err != nil {
 		return nil, err
 	}
+	return c, nil
+}
+
+// errRefused is an answer to a token, or a password, Duplicati doesn't take.
+var errRefused = errors.New("Duplicati refused DUPLICATI_PASSWORD")
+
+// signIn gets a token in place of old, unless another call already has.
+func (c *Client) signIn(ctx context.Context, old string) (string, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.token != old {
+		return c.token, nil
+	}
+	body, _ := json.Marshal(map[string]any{"Password": c.password, "RememberMe": false})
+	var login struct{ AccessToken string }
+	if err := c.send(ctx, http.MethodPost, "/api/v1/auth/login", "", body, &login); err != nil {
+		return "", err
+	}
 	if login.AccessToken == "" {
-		return nil, errors.New("Duplicati did not return an access token")
+		return "", errors.New("Duplicati did not return an access token")
 	}
 	c.token = login.AccessToken
-	return c, nil
+	return c.token, nil
 }
 
 // Jobs signs in at baseURL and lists the jobs by name, judging each
@@ -260,7 +282,22 @@ func (c *Client) waitTask(ctx context.Context, task int64, what string, wait tim
 // pollEvery is how often Restore and Verify ask whether the task finished.
 var pollEvery = 2 * time.Second
 
+// call asks Duplicati, signing in again once when the token has run out.
 func (c *Client) call(ctx context.Context, method, path string, body []byte, out any) error {
+	c.mu.Lock()
+	token := c.token
+	c.mu.Unlock()
+	err := c.send(ctx, method, path, token, body, out)
+	if !errors.Is(err, errRefused) {
+		return err
+	}
+	if token, err = c.signIn(ctx, token); err != nil {
+		return err
+	}
+	return c.send(ctx, method, path, token, body, out)
+}
+
+func (c *Client) send(ctx context.Context, method, path, token string, body []byte, out any) error {
 	var rd io.Reader
 	if body != nil {
 		rd = bytes.NewReader(body)
@@ -270,8 +307,8 @@ func (c *Client) call(ctx context.Context, method, path string, body []byte, out
 		return err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	if c.token != "" {
-		req.Header.Set("Authorization", "Bearer "+c.token)
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
 	}
 	resp, err := c.http.Do(req)
 	if err != nil {
@@ -281,7 +318,7 @@ func (c *Client) call(ctx context.Context, method, path string, body []byte, out
 	data, _ := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
 	switch {
 	case resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden:
-		return errors.New("Duplicati refused DUPLICATI_PASSWORD")
+		return errRefused
 	case resp.StatusCode == http.StatusNotFound:
 		return errors.New("this Duplicati has no /api/v1 (it needs version 2.1 or later)")
 	case resp.StatusCode >= 300:

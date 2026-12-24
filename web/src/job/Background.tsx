@@ -52,6 +52,11 @@ export function waitForBg() {
   return !!running;
 }
 
+/** Something of its own that goes on beside the command (a backup from Needs you): a chip under the command's, which
+ * keeps no other job waiting. null takes it away. */
+let aside: { b: Bg; open: () => void; drop: () => void } | null = null;
+export function bgAside(a: typeof aside) { aside = a; draw(); }
+
 function open() {
   hidden = false;
   if (bg && bg.state !== 'running') bg = null;
@@ -61,9 +66,8 @@ function open() {
 
 function dismiss() { bg = null; hidden = false; draw(); }
 
-function Chip({ b }: { b: Bg }) {
-  const next = jobsWaiting();
-  const words = b.state === 'done' ? 'Done' : b.state === 'failed' ? 'Stopped with a problem' : b.step || 'Working…';
+function Chip({ b, open, dismiss, next = [] }: { b: Bg; open: () => void; dismiss: () => void; next?: string[] }) {
+  const words = b.state === 'running' ? b.step || 'Working…' : b.step && b === aside?.b ? b.step : b.state === 'done' ? 'Done' : 'Stopped with a problem';
   return (
     <div class={'bgjob ' + b.state}>
       <button class="bgopen" onClick={open} aria-label={`Show ${b.title}`}>
@@ -84,5 +88,8 @@ watchJobs(() => { if (hidden && bg) draw(); });
 
 function draw() {
   const el = $('bgJob');
-  if (el) render(hidden && bg ? <Chip b={bg} /> : null, el);
+  if (el) render(<>
+    {hidden && bg && <Chip b={bg} open={open} dismiss={dismiss} next={jobsWaiting()} />}
+    {aside && <Chip b={aside.b} open={aside.open} dismiss={aside.drop} />}
+  </>, el);
 }
