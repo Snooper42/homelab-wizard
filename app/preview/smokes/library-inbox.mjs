@@ -304,6 +304,7 @@ export const libraryInboxSmokes = [
     await tidyTab(page, 'Overview');
     await waits('TidyTonight');
     for (const id of ['#tidyNew', '#tidyTonight']) if (!(await page.$(id))) throw new Error(`${id} waited for its answer`);
+    if (await page.$('#tidyTonight ul[aria-busy="true"]')) throw new Error('Tonight is dimmed with nothing pressed');
     await tidyTab(page, 'Books');
     await waits('TidyReaders');
     if (!(await page.$('#tidySendBook'))) throw new Error('Send a book waited for its answer');

@@ -20,7 +20,8 @@ export function Tonight({ act }: { act: TidyActions }) {
   const ask = async (next: typeof want, tries = 0) => {
     if (!act.tonight) return;
     const mine = ++asked.current;
-    setBusy(true);
+    // Dimmed for what was pressed, not for a look at what's new as the page opens.
+    if (drawn.current) setBusy(true);
     let r = await act.tonight(next.minutes, next.mood, shown.current);
     // All of them seen: round again from the start.
     if (!r?.picks.length && shown.current.length && !r?.reading) { shown.current = []; r = await act.tonight(next.minutes, next.mood, []); }
