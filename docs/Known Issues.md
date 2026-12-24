@@ -112,6 +112,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0099 | The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0138 | Renewing the certificate and rerunning a backup from Home's number, not yet tried against the real Mac | High | READY FOR MAC VERIFICATION |
 | ISSUE-0139 | A failed off-site job showed Duplicati's own error, six lines of it | Medium | MERGED |
+| ISSUE-0140 | Safari's tab showed a grey letter, not the shield | Low | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -1413,6 +1414,16 @@ The inbox took each folder directly in downloads for one download, the apps' own
 **To check, on the iPhone:** Home › Backups. Each job is a name, then its size and when it runs next. One that failed also has a few red words; tap them for what to do.
 
 **Receipt:** `ISSUE-0139: a failed job is a few words: yes/no; a tap says what to do: yes/no`
+
+## ISSUE-0140: Safari's tab showed a grey letter, not the shield
+
+The homelab's tab in Safari on the iPad showed a grey letter, not the shield, even after an update gave its icons new addresses. The page gave Safari a PNG, also under the name `favicon.ico`. Safari is reported to take a real `.ico` before any PNG (WebKit bug 315573), so there is one now, with the shield at 16, 32 and 48 pixels. The larger icon also answers at the two addresses Safari tries by itself (`/apple-touch-icon.png` and `/apple-touch-icon-precomposed.png`).
+
+Tests check what is sent, not what Safari draws with it.
+
+**To check on the iPad:** update the Mac, close every tab of the homelab, then open its page in a new tab. The tab shows the blue shield. If it still shows a letter: Settings › Apps › Safari › Advanced › Website Data, delete the homelab's entry, and open the page again. First make sure no transaction is still waiting to save: deleting the entry drops it, and the iPad has to be paired again.
+
+**Paste back:** `ISSUE-0140: the shield shows in Safari's tab: yes/no; after deleting Website Data: yes/no/not needed`
 
 ## ISSUE-0136: A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones
 
