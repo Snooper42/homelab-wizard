@@ -126,7 +126,7 @@ export function Host({ i, menu, on, remote }: HostProps) {
         {(i.model || i.machine) && <span class="muted">{' · ' + (i.model || i.machine)}</span>}
       </Fact>
       <Fact k="Container runtime">
-        {i.runtimeOK ? <><span class="dot ok" />{i.runtimeFound}</> : <span class="bad">{`${i.runtime} is not ready: ${i.runtimeHint}`}</span>}
+        {i.runtimeOK ? <><span class="dot ok" />{i.runtimeFound || i.runtime}</> : <span class="bad">{`${i.runtime} is not ready: ${i.runtimeHint}`}</span>}
       </Fact>
       {!remote && <Fact k="Background jobs"><Background on={on} /></Fact>}
       {menu?.available && (
@@ -134,10 +134,11 @@ export function Host({ i, menu, on, remote }: HostProps) {
           <Flip id="menuEntry" on={menu.added} yes="✓ in the app menu" no="opened from its file" turnOn="Add to the app menu" turnOff="Remove" set={on.setMenuEntry} />
         </Fact>
       )}
-      <Fact k="Homelab folder">
+      {/* A phone or browser isn't told the folder: no row, not an empty one. */}
+      {!(remote && i.rootOK && !i.root) && <Fact k="Homelab folder">
         {i.rootOK ? i.root : <span class="bad">{i.kit ? 'not set up yet' : 'not found'}</span>}{' '}
         {!remote && <ActionLink cls="small" title="Choose the folder with compose.yaml" onClick={on.chooseRoot}>{i.rootOK ? 'Change…' : 'Choose…'}</ActionLink>}
-      </Fact>
+      </Fact>}
     </>
   );
 }

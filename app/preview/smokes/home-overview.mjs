@@ -1,7 +1,7 @@
 // Home's smokes: the overview: its cards, the yellow and Fix it, crash notes, Setup's steps, media automation's place.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { crashed, setup, status, stoppedByItself, watchdog } from '../fixtures/home.mjs';
-import { findApp, homeCount, homeRows, tileWords, toSetup, toStatusPart } from '../fixtures/steps.mjs';
+import { findApp, homeCards, homeCount, homeRows, tileWords, toSetup, toStatusPart } from '../fixtures/steps.mjs';
 import { finAdd } from '../fixtures/steps-finances.mjs';
 import { assertCleanLayout } from '../fixtures/layout.mjs';
 
@@ -60,10 +60,10 @@ export const homeOverviewSmokes = [
   // Fix N apps runs it and each row says Fixed. No raw log on show (it's under Show details, closed), no "Fix these".
   // The owner (Dec 20, a picture of Fix 1 app): the sheet's buttons sat 2px under its rows. Fix it, Update apps and
   // Remove old containers leave the same clear gap between their rows and their buttons as at the sheet's sides.
-  { name: 'Fix it, Update apps and Remove old containers keep a clear gap above their buttons', screen: 'status', mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'navidrome' ? { ...a, health: 'restarting', restarts: 7 } : a)) },
+  { name: 'Fix it, Update apps and Remove old containers keep a clear gap, then a line, above their buttons', screen: 'status', mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'navidrome' ? { ...a, health: 'restarting', restarts: 7 } : a)) },
     fixPlan: { runtime: true, items: [{ kind: 'changed', apps: [{ id: 'prowlarr', name: 'Prowlarr' }] }] },
     updatePlan: { apps: [{ id: 'navidrome', name: 'Navidrome', news: 'new', running: '0.53.3', newest: '0.54.0', releases: 1, page: 'https://github.com/navidrome/navidrome/releases' }, { id: 'mealie', name: 'Mealie', news: 'current' }], held: [] } }, run: async (page) => {
-    const gap = (rows) => page.evaluate((sel) => { const l = document.querySelector(sel).getBoundingClientRect(), b = document.querySelector('#cliActions button').getBoundingClientRect(); return Math.round(b.top - l.bottom); }, rows);
+    const gap = (rows) => page.evaluate((sel) => { const l = document.querySelector(sel).getBoundingClientRect(), f = document.querySelector('#cliActions').getBoundingClientRect(), b = document.querySelector('#cliActions button:not(.primary)').getBoundingClientRect(); return [Math.round(f.top - l.bottom), Math.round(b.top - f.top)]; }, rows);
     const sheets = [
       ['Fix it', async () => page.click('#fixIt'), '#cliPanel .fixrows'],
       ['Update apps', async () => page.click('#updateAll'), '#cliApps .updrows'],
@@ -74,7 +74,7 @@ export const homeOverviewSmokes = [
       await page.waitForSelector(rows + ' li', { timeout: 5000 });
       await page.waitForTimeout(250);
       const g = await gap(rows);
-      if (g < 12 || g > 24) throw new Error(`${what}: ${g}px between its rows and its buttons`);
+      if (g.some((px) => px < 12 || px > 18)) throw new Error(`${what}: ${g[0]}px from its rows to the line, ${g[1]}px from the line to its buttons`);
       await page.click(`#cliActions button:text-is("${what === 'Update apps' ? 'Close' : 'Cancel'}")`);
       await page.waitForSelector('#cliPanel', { state: 'hidden', timeout: 5000 });
     }
@@ -431,6 +431,19 @@ export const homeOverviewSmokes = [
     await toStatusPart(page, 'overview');
     await page.click('#statusApps button:has-text("Start all")');
     await page.waitForFunction(() => window.__MOCK.calls.AppAction >= 1, null, { timeout: 5000 });
+  } },
+  { name: "On an iPad with its sidebar, Home's three cards are side by side, each in its own colour, and the categories in two columns", screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    for (const [width, height] of [[1000, 690], [1133, 744], [1180, 820]]) {
+      await page.setViewportSize({ width, height });
+      const cards = await homeCards(page);
+      if (new Set(cards.map((c) => c.box.top)).size !== 1 || new Set(cards.map((c) => c.box.left)).size !== 3) throw new Error(`${width}px: the cards are stacked: ${JSON.stringify(cards.map((c) => c.box))}`);
+      if (new Set(cards.map((c) => c.mark)).size !== 3) throw new Error('the marks: ' + cards.map((c) => c.mark));
+      const rows = await page.$$eval('#statusPanel .ovli', (l) => new Set(l.map((r) => Math.round(r.getBoundingClientRect().left))).size);
+      if (rows !== 2) throw new Error(`${width}px: the categories are in ${rows} columns`);
+      const cut = await page.$$eval('#tiles .antfig, #tiles .antname, #statusPanel .ovname strong', (l) => l.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
+      if (cut.length) throw new Error(`${width}px: cut: ${cut.join(', ')}`);
+    }
+    await assertCleanLayout(page, { root: '#status' });
   } },
   { name: 'Status: the Apps card when all is well says so, the week on hover', screen: 'status', mock: { statusOpen: '', status: { ...status, apps: status.apps.map((a) => ({ ...a, state: 'running', health: a.health === 'unhealthy' ? 'healthy' : a.health })) } }, run: async (page) => {
     await page.waitForSelector('#statusApps .antfig', { timeout: 5000 });

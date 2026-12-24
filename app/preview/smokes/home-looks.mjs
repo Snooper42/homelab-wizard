@@ -289,7 +289,7 @@ export const homeLooksSmokes = [
   { name: 'The web page has the computer\'s: an app\'s page, Update apps, the recovery kit', screen: 'app:vikunja', phone: ['companion', 'can-change'], run: async (page) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.waitForSelector('#app.active', { timeout: 5000 });
-    for (const [what, sel] of [['Open on a phone', '#app button.openphone'], ['the sign-in ⚙', '#app button.gear'], ['Remove', '#app .remove button']]) {
+    for (const [what, sel] of [['Open on a phone', '#app button.openphone'], ['the sign-in ⚙', '#app button.gear'], ['Remove', '#appMore button.danger']]) {
       if (!(await page.isVisible(sel))) throw new Error(`no ${what} on an app's page`);
     }
     await page.click('#app button.openphone');
@@ -308,7 +308,7 @@ export const homeLooksSmokes = [
   { name: 'The web page on a device that only looks: no Update apps, no Remove', screen: 'app:vikunja', phone: ['companion'], run: async (page) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.waitForSelector('#app.active', { timeout: 5000 });
-    if (await page.isVisible('#app .remove button')) throw new Error('Remove shows on a device that only looks');
+    if (await page.isVisible('#appMore button.danger')) throw new Error('Remove shows on a device that only looks');
     await page.click('nav button[data-screen=status]');
     await page.waitForSelector('#status.active', { timeout: 5000 });
     if (await page.isVisible('#updateAll')) throw new Error('Update apps shows on a device that only looks');
@@ -924,19 +924,21 @@ export const homeLooksSmokes = [
   } })),
   // The containers that aren't the homelab's (the owner, Dec 23: "bring them in and monitor them"): named on Your own
   // apps, each with Watch; watched, they are in its row on Home, and the link that counted them goes.
-  ...[['on the computer', undefined], ['on the web page', ['companion', 'can-change', 'finances']]].map(([where, phone]) => ({ name: `Other containers are brought in with Watch, ${where}`, screen: 'status', phone, mock: { status: { ...status, unmatched: 2, others: otherContainers } }, run: async (page) => {
+  ...[['on the computer', undefined], ['on the web page', ['companion', 'can-change', 'finances']]].map(([where, phone]) => ({ name: `Other containers are rows with a switch for alerts, ${where}`, screen: 'status', phone, mock: { status: { ...status, unmatched: 2, others: otherContainers } }, run: async (page) => {
     if (phone) await page.setViewportSize({ width: 1180, height: 820 });
     await page.waitForSelector('#statusOthers:not([hidden])', { timeout: 5000 });
     if (await page.locator('#statusPanel [data-key="own"]').count()) throw new Error('Your own apps is on Home with none watched');
     await page.click('#statusOthers');
-    const tiles = page.locator('#statusPart .cattile.other');
-    await tiles.first().waitFor({ timeout: 5000 });
-    const said = await tiles.evaluateAll((l) => l.map((t) => `${t.dataset.container}: ${t.querySelector('.catline').textContent}`));
-    if (said.length !== 2 || !/^garden-bot: Up 3 days$/.test(said[0]) || !/^portainer: Up/.test(said[1])) throw new Error(`the tiles say ${said.join(', ')}`);
-    // It only looks: nothing here starts, stops, updates or removes one.
-    const buttons = await tiles.locator('button').allTextContents();
-    if (buttons.join() !== 'Watch,Watch') throw new Error(`the buttons: ${buttons.join()}`);
-    for (const name of ['garden-bot', 'portainer']) { await page.click(`#statusPart [data-container="${name}"] button`); await page.waitForSelector(`#statusPart [data-container="${name}"] button:text-is("Stop watching")`, { timeout: 5000 }); }
+    // Rows in a box, as Settings has (the owner, Dec 23: "look more native"): no tiles, no letters, no name said twice.
+    const rows = page.locator('#otherContainers .boxrow');
+    await rows.first().waitFor({ timeout: 5000 });
+    const said = await rows.evaluateAll((l) => l.map((t) => `${t.querySelector('.boxname > span').textContent}: ${t.querySelector('.boxsub').textContent}`));
+    if (said.length !== 2 || !/^Garden bot: Up 3 days$/.test(said[0]) || !/^Portainer: Up/.test(said[1])) throw new Error(`the rows say ${said.join(', ')}`);
+    if (await page.locator('#statusPart :is(.cattile, .catfind)').filter({ visible: true }).count()) throw new Error('tiles or a search over two rows');
+    if (/other containers on the|Add your own$/m.test(await page.innerText('#statusPart'))) throw new Error('its headings repeat themselves');
+    // It only looks: nothing here starts, stops, updates or removes one. The switch is for alerts, and says so.
+    if (await rows.locator('button').count() || (await rows.locator('label:has-text("Alerts") input[role=switch]').count()) !== 2) throw new Error('not one switch each, named Alerts');
+    for (const name of ['garden-bot', 'portainer']) { await page.click(`#otherContainers [data-page="${name}"] input`); await page.waitForSelector(`#otherContainers [data-page="${name}"] input:checked:not([disabled])`, { timeout: 5000 }); }
     const asked = await page.evaluate(() => JSON.stringify(window.__MOCK.watchSet));
     if (asked !== '[["garden-bot",true],["portainer",true]]') throw new Error(`asked for ${asked}`);
     await page.click('#statusSide [data-key="overview"]');
@@ -946,27 +948,27 @@ export const homeLooksSmokes = [
   } })),
   { name: 'A watched container that stopped is said on Home, with no Fix, and can be let go', screen: 'status', mock: { status: { ...status, apps: status.apps.map((a) => ({ ...a, state: 'running', health: a.health || 'healthy' })), unmatched: 1, others: [{ ...otherContainers[0], state: 'stopped', since: undefined, wrong: 'stopped (exit code 1)', watched: true }, { ...otherContainers[1], state: 'unhealthy', wrong: 'running but unhealthy' }] } }, run: async (page) => {
     await page.waitForSelector('#statusPanel [data-key="own"] .pill.warn', { timeout: 5000 });
-    const [row, card] = await page.evaluate(() => [document.querySelector('#statusPanel [data-key="own"]').innerText, document.getElementById('statusApps').innerText]);
-    if (!/garden-bot stopped/.test(row) || !/0 of 1/.test(row)) throw new Error(`the row: ${row}`);
-    if (!/garden-bot stopped/.test(card) || /All good/.test(card) || /portainer/.test(card)) throw new Error(`the Apps card: ${card}`);
+    const [line, card] = await page.evaluate(() => [document.querySelector('#statusPanel [data-key="own"]').innerText, document.getElementById('statusApps').innerText]);
+    if (!/Garden bot stopped/.test(line) || !/0 of 1/.test(line)) throw new Error(`the row: ${line}`);
+    if (!/Garden bot stopped/.test(card) || /All good/.test(card) || /portainer/i.test(card)) throw new Error(`the Apps card: ${card}`);
     if (await page.locator('#statusPanel .ovfix, #statusApps .pillgo, #statusApps button:text-is("Start")').count()) throw new Error('a Fix or Start for a container the homelab never touches');
     // The one nobody watches is still the link's.
     if ((await page.textContent('#statusOthers')).trim() !== '1 other container ›') throw new Error('the link');
     await page.click('#othersWrong button');
-    const tile = page.locator('#statusPart [data-container="garden-bot"]');
-    await tile.waitFor({ timeout: 5000 });
-    if ((await tile.locator('.catline').textContent()) !== 'Stopped' || (await tile.locator('.catline').getAttribute('title')) !== 'Stopped (exit code 1)') throw new Error('its tile');
-    // A refusal is said, and the button stays as it was.
+    const row = page.locator('#otherContainers [data-page="garden-bot"]');
+    await row.waitFor({ timeout: 5000 });
+    if ((await row.locator('.boxsub .bad').textContent()) !== 'Stopped' || (await row.locator('.boxsub .bad').getAttribute('title')) !== 'Stopped (exit code 1)') throw new Error('its row');
+    // A refusal is said, and the switch stays as it was.
     await page.evaluate(() => { window.__MOCK.watchError = 'watched.json can’t be written'; });
-    await tile.locator('button').click();
+    await row.locator('input').click();
     await page.waitForFunction(() => document.body.innerText.includes('can’t be written'), null, { timeout: 5000 });
-    if ((await tile.locator('button').textContent()) !== 'Stop watching') throw new Error('it says it stopped watching');
+    if (!(await row.locator('input').isChecked())) throw new Error('it says it stopped watching');
   } },
-  { name: "Other containers on a device that may not change anything: named, with no Watch", screen: 'status', phone: ['companion'], mock: { status: { ...status, unmatched: 2, others: otherContainers } }, run: async (page) => {
+  { name: "Other containers on a device that may not change anything: named, with no switch", screen: 'status', phone: ['companion'], mock: { status: { ...status, unmatched: 2, others: otherContainers } }, run: async (page) => {
     await page.setViewportSize({ width: 1180, height: 820 });
     await page.click('#statusOthers');
-    await page.waitForSelector('#statusPart .cattile.other', { timeout: 5000 });
-    if (await page.locator('#statusPart .cattile.other button').count()) throw new Error('a button it can’t use');
+    await page.waitForSelector('#otherContainers .boxrow', { timeout: 5000 });
+    if (await page.locator('#otherContainers :is(button, input)').count()) throw new Error('a button it can’t use');
   } },
   // Home's This Mac (the owner, Dec 18): the storage bar in the warning's colour when it is getting full; Find an app
   // says ⌘K; a hover card goes when the page scrolls under it.

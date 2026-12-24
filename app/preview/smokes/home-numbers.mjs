@@ -54,6 +54,27 @@ export const homeNumbersSmokes = [
     await page.evaluate((w) => window.__emit('status:changed', { status: { ...w, apps: w.apps.map((a, i) => (i ? a : { ...a, health: 'unhealthy' })) } }), well);
     await number(page, 'statusCount', '2');
   } },
+  { name: 'The numbers: one put away stays away overnight, and comes back when it breaks again days later', screen: 'status', mock: { status: { ...well, apps: well.apps.map((a, i) => (i ? a : { ...a, state: 'stopped', stoppedAt: new Date(Date.now() - 60000).toISOString() })) } }, run: async (page) => {
+    await number(page, 'statusCount', '1');
+    const say = (first) => page.evaluate(([w, f]) => window.__emit('status:changed', { status: { ...w, apps: w.apps.map((a, i) => (i ? a : { ...a, ...f })) } }), [well, first]);
+    const later = (hours) => page.evaluate((h) => { const now = Date.now(); Date.now = () => now + h * 3600e3; }, hours);
+    const sick = { health: 'unhealthy' };
+    await say(sick);
+    await page.evaluate((id) => { localStorage.setItem('homelab.numbersPutAway', JSON.stringify({ status: [`app:${id}:Unhealthy`, `app:${id}:stopped:2026-01-02T03:04:05Z`] })); }, well.apps[0].id); // as the first version kept it
+    await say({ state: 'stopped', health: '', stoppedAt: '2026-01-02T03:04:05Z' }); // its words say another day by now
+    await number(page, 'statusCount', '');
+    await say(sick);
+    await number(page, 'statusCount', '');
+    await say({});
+    await later(2);
+    await say(sick); // it fell over again within the day
+    await number(page, 'statusCount', '');
+    await say({});
+    await later(30);
+    await say({});
+    await say(sick);
+    await number(page, 'statusCount', '1');
+  } },
   // The number's own room never reaches the button it sits on: a press on Home's icon or name opens Home and fixes nothing.
   { name: "The numbers: the button under one still opens its screen", screen: 'settings', mock: { status: well, watchdog: numbersWatchdog }, run: async (page) => {
     await number(page, 'statusCount', '1');

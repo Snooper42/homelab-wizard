@@ -2,6 +2,7 @@ import { render } from '../parts/guard';
 import { useState } from 'preact/hooks';
 import { Icon } from '../Icon';
 import { Card, CardHead } from '../parts/Card';
+import { HomeMark } from '../status/HomeMark';
 import { progress, waits } from './Checklist';
 
 export function SetupOnStatus({ steps, open }: { steps: setup.Step[]; open: () => void }) {
@@ -10,8 +11,7 @@ export function SetupOnStatus({ steps, open }: { steps: setup.Step[]; open: () =
   const next = steps.filter((s) => s.state !== 'done' && !waits(s)).slice(0, 3);
   return (
     <Card kind="setuponstatus" id="setupOnStatusCard">
-      <CardHead title="Finish setting up">{/* Plain: Home's one main button is the Apps card's, for an app that is down. */}<button type="button" class="small" onClick={open}>Continue</button></CardHead>
-      <p class="muted">{p.left} left</p>
+      <CardHead title={<><HomeMark of="setup" />Finish setting up <span class="n">{p.left} left</span></>}>{/* Plain: Home's one main button is the Apps card's, for an app that is down. */}<button type="button" class="small" onClick={open}>Continue</button></CardHead>
       <ul class="setupnext">{next.map((s) => <li key={s.id}>{s.title}</li>)}</ul>
     </Card>
   );

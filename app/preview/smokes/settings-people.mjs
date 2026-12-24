@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { hoursAgo } from '../fixtures/base.mjs';
 import { status } from '../fixtures/home.mjs';
-import { findApp, settingsPage } from '../fixtures/steps.mjs';
+import { findApp, phoneSettings, settingsPage } from '../fixtures/steps.mjs';
 
 // Opens the page again in a browser with (or without) notifications of its own, on Settings › Alerts unless at says where:
 // file:// has no service worker, so the browser's part is a stand-in (window.__PUSH), the page's its own.
@@ -41,17 +41,16 @@ export const settingsPeopleSmokes = [
   // with it; Pair a phone and Pair a wall screen stay. No Phones page is left.
   ...[undefined, ['companion', 'can-change']].map((phone) => ({ name: `Settings › Devices, not Phones${phone ? ', on the web page' : ''}`, screen: 'settings', phone, run: async (page) => {
     await page.waitForSelector('#settings.active', { timeout: 8000 });
-    if (await page.isVisible('#settingsPick select')) await page.selectOption('#settingsPick select', 'Devices');
-    else await page.click('#settingsNav .pagebtn[data-page="Devices"]', { timeout: 5000 });
+    await page.click('#settingsNav .pagebtn[data-page="Devices"]:visible, #settingsPick .boxrow[data-page="Devices"]', { timeout: 5000 });
     await page.locator('#phonesCard h2:has-text("Paired")').first().waitFor({ timeout: 5000 });
     for (const b of ['#pairPhone:text-is("Pair a phone")', '#pairWall:text-is("Pair a wall screen")']) if (!(await page.locator(b).count())) throw new Error('missing ' + b);
-    if (await page.locator('#settingsNav .pagebtn[data-page="Phones"], #settingsPick option[value="Phones"]').count()) throw new Error('a Phones page is still listed');
+    if (await page.locator('#settingsNav .pagebtn[data-page="Phones"], #settingsPick [data-page="Phones"]').count()) throw new Error('a Phones page is still listed');
     if (/\bPhones\b/.test(await page.textContent('#settingsNav').catch(() => '') || '')) throw new Error('the list still says Phones');
     if (/\bPhones\b/.test(await page.textContent('#phonesCard'))) throw new Error('the card still says Phones: ' + await page.textContent('#phonesCard'));
     await page.click('nav button[data-screen="status"]');
     await page.click('nav button[data-screen="settings"]');
     // General repeats no other page (the owner, Dec 19): Devices are on their own page only.
-    if (await page.isVisible('#settingsPick select')) await page.selectOption('#settingsPick select', 'General');
+    if (phone) await phoneSettings(page, 'General');
     else await page.click('#settingsNav .pagebtn[data-page="General"]', { timeout: 5000 });
     await page.locator('#genBasics').waitFor({ timeout: 5000 });
     if (await page.locator('#genPhones').count()) throw new Error('General repeats Devices');
@@ -293,29 +292,34 @@ export const settingsPeopleSmokes = [
       squares: [...document.querySelectorAll('#settingsNav .sq')].filter((e) => e.checkVisibility()).length,
       searchInSide: !!document.querySelector('#settingsSide > #settingsSearch'),
       picker: !!document.querySelector('#settingsPick select')?.checkVisibility(),
-      picked: document.querySelector('#settingsPick select')?.value || '',
+      list: [...document.querySelectorAll('#settingsPick .boxrow .sq')].filter((e) => e.checkVisibility()).length,
+      title: document.querySelector('#settingsTitle').textContent,
       marked: document.querySelector('#settingsNav .pagebtn.active')?.dataset.page || '',
       bar: document.getElementById('shellNav')?.childElementCount || 0,
       general: !!document.querySelector('#generalCard .genboard')?.checkVisibility(),
     }));
-    const want = wide ? { inSide: true, searchInSide: true, picker: false } : { inSide: false, searchInSide: false, picker: true };
+    const want = wide ? { inSide: true, searchInSide: true, picker: false } : { inSide: false, searchInSide: false, picker: false };
     for (const [k, v] of Object.entries(want)) if (seen[k] !== v) throw new Error(`${k} is ${seen[k]}, not ${v}: ${JSON.stringify(seen)}`);
     if (wide && seen.squares < 5) throw new Error(`the list's coloured squares: ${seen.squares} shown`);
-    if (!seen.general) throw new Error('Settings does not open on General: ' + JSON.stringify(seen));
-    // The page's name: marked in the sidebar's list on an iPad or a browser, in the pop-up of pages on an iPhone; no bar
+    if (!wide && (seen.list < 8 || seen.title !== 'Settings' || seen.general)) throw new Error('an iPhone does not open on the list of pages: ' + JSON.stringify(seen));
+    if (wide && !seen.general) throw new Error('Settings does not open on General: ' + JSON.stringify(seen));
+    // The page's name: marked in the sidebar's list on an iPad or a browser, an iPhone's own list; no bar
     // over it either way (the owner, Dec 18: a page of the sidebar has none).
-    if (wide ? seen.marked !== 'General' : seen.picked !== 'General') throw new Error(`the page's name is not General: ${JSON.stringify(seen)}`);
+    if (wide && seen.marked !== 'General') throw new Error(`the page's name is not General: ${JSON.stringify(seen)}`);
     if (seen.bar) throw new Error('a bar over Settings: ' + JSON.stringify(seen));
+    if (!wide) await phoneSettings(page, 'General');
     // General: the time zone, and none of the computer's own (Start at login, Appearance) nor another page's.
     if (!(await page.locator('#genBasics #genTimeZone').count())) throw new Error('General lacks the time zone');
     if (await page.locator('#genPeople, #genPhones, #genCare').count()) throw new Error('General repeats People, Devices or Automatic care');
     if (await page.locator('#generalCard :text-is("Appearance"), #generalCard #trayAtLogin').count()) throw new Error('General lists Appearance or Start at login, which are the computer window’s own');
     // This Mac's page: what the Mac alone does is not on it.
-    if (wide) await settingsPage(page, 'This Mac'); else await page.selectOption('#settingsPick select', 'This Mac');
+    if (wide) await settingsPage(page, 'This Mac'); else await phoneSettings(page, 'This Mac');
     await page.waitForSelector('#thisMacCard:not(.offpage) #hostInfo', { timeout: 5000 });
     for (const sel of ['#updatesSettings', '#versionRows', '#bgToggle', '#hostInfo :text-is("Change…")', '#uninstallGroup']) {
       if (await page.locator(sel).filter({ visible: true }).count()) throw new Error(`${sel} shows on the web page's This Mac`);
     }
+    const blank = await page.$$eval('#hostInfo > *', (l) => l.filter((r) => r.checkVisibility()).map((r) => r.textContent.trim()).filter((t) => /^(Machine|Container runtime|Homelab folder)$/.test(t)));
+    if (blank.length) throw new Error('nothing beside ' + blank.join(', '));
     if (await page.locator('#thisMacCard .boxhead:text-is("Updates")').filter({ visible: true }).count()) throw new Error('an empty Updates box on the web page');
     const refused = await page.evaluate(() => window.__MOCK.refused);
     if (refused.length) throw new Error('refused as the computer\'s own: ' + [...new Set(refused)].join(', '));

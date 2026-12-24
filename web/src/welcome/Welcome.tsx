@@ -27,12 +27,15 @@ export interface WelcomeProps {
   byHand?: { name: string; url: string }[];
 }
 
+// The app's own icon over each stage's title.
+const mark = <img class="welcomemark" src="icon-192.png" alt="" width="72" height="72" />;
+
 export function Welcome({ presets, selected, toggle, host, phase, reason, start, skip, setup, startRuntime, installRuntime, open, byHand = [] }: WelcomeProps) {
   const engine = !!host && !host.runtimeOK;
   if (phase === 'byhand') {
     return (
       <>
-        <div class="header"><h1>Almost done</h1></div>
+        <div class="header">{mark}<h1>Almost done</h1></div>
         <Card id="welcomeByHand">
           <ul>
             {byHand.map((a) => <li key={a.name}><span>{a.name}<small class="muted">Download it, then open it once</small></span><button class="small" onClick={() => open(a.url)}>Download</button></li>)}
@@ -45,7 +48,7 @@ export function Welcome({ presets, selected, toggle, host, phase, reason, start,
   if (phase !== 'pick') {
     return (
       <>
-        <div class="header"><h1>{phase === 'failed' ? 'Something stopped' : 'Getting ready'}</h1></div>
+        <div class="header">{mark}<h1>{phase === 'failed' ? 'Something stopped' : 'Getting ready'}</h1></div>
         {phase === 'failed' && <>
           {reason && <Card id="welcomeReason"><p role="alert">{reason}</p></Card>}
           <div class="actions">
@@ -59,6 +62,7 @@ export function Welcome({ presets, selected, toggle, host, phase, reason, start,
   return (
     <>
       <div class="header">
+        {mark}
         <h1>Welcome</h1>
         <p class="muted">Pick what to start with.</p>
       </div>

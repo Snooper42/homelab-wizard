@@ -3,7 +3,7 @@ import { keepPush, onPushOpened } from './phone/push';
 import { progress } from './setup/Checklist';
 import { drawRemembered, leftStatus, loadStatus, pickStatusPart, refreshStatus, statusData, statusSideChanged, undoNow } from './screens/status';
 import { healthData, hostData, loadAppearance, loadHost, loadSetup, setupNav, stepsData } from './screens/setup';
-import { changed, loadSettings, settingsData } from './screens/settings';
+import { changed, loadSettings, settingsData, settingsFront } from './screens/settings';
 import { loadCatalog } from './screens/choose';
 import { showWelcome } from './screens/welcome';
 import { backupsData, gapsData, jobsData, loadBackups } from './screens/backups';
@@ -19,7 +19,7 @@ import { arrivePlace, leavePlace } from './place';
 import { wireNavMenus } from './palette/navMenu';
 import { wireNumbers } from './status/clearNumbers';
 import { wireReport } from './status/sendReport';
-import { $, $$, $1, go, hasScreen, isMac, minute, mod, onPhone, remote, showError } from './core';
+import { $, $$, $1, go, hasScreen, isMac, minute, mod, onPhone, remote, showError, compact } from './core';
 import { h as vnode } from 'preact';
 import { render } from './parts/guard';
 import { onTabChange, tabbed } from './tabs';
@@ -216,9 +216,19 @@ addEventListener('pagehide', () => leavePlace(document.querySelector('.screen.ac
 remember();
 // Closing the app on Status: what it showed is what was seen.
 addEventListener('pagehide', () => { const on = document.querySelector('.screen.active')?.id; if (on === 'status' || on === 'app') leftStatus(); });
+/** Each tab's first page. */
+const firstPage: Record<string, string> = { status: 'overview', tidy: 'overview', finances: 'overview', settings: settingsFront };
+function toFirstPage(to: string) {
+  closeSheets();
+  if (to === 'status') pickStatusPart('overview');
+  else goTo({ screen: to, tab: firstPage[to] });
+  document.querySelector('main')!.scrollTo({ top: 0 });
+}
 $$('nav button[data-screen]').forEach((b) => {
   b.onclick = () => {
     const to = b.dataset.screen, tab = trail.last[to];
+    // On a phone, the tab you are on goes to its first page, as an iPhone app's does (the owner, Dec 23).
+    if (compact() && b.classList.contains('active')) { toFirstPage(to); return; }
     // Each screen opens on the page it was last on (Library › TV stays Library › TV), after a restart too.
     if (tab !== undefined && tabbed[to] && tabbed[to].now() !== tab && document.querySelector('.screen.active')?.id !== to) tabbed[to].put(tab);
     navigate(to); focusScreen(to);

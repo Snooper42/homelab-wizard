@@ -3,6 +3,7 @@
 import { Component, type ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { Card } from '../parts/Card';
+import { HomeMark } from './HomeMark';
 
 /** The card whose figure can't be read: its name, two words, and the reason to copy (never logged or sent). */
 export function Unread({ id, name, why, plain }: { id: string; name: string; why: string; plain?: boolean }) {
@@ -15,7 +16,7 @@ export function Unread({ id, name, why, plain }: { id: string; name: string; why
   };
   return (
     <Card kind="tile ovcard unread" id={id}>
-      <div class="anthead"><h2>{name}</h2></div>
+      <div class="anthead"><HomeMark of={/Apps$/.test(id) ? 'apps' : /Backups$/.test(id) ? 'backups' : 'machine'} /><h2>{name}</h2></div>
       <div class={'antfig ' + (plain ? 'muted' : 'warn')} title={why}>Can’t read</div>
       <div class="antline"><button type="button" class="linkbtn" onClick={copy}>{copied ? 'Copied' : 'Copy details'}</button></div>
     </Card>

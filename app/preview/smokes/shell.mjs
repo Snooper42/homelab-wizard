@@ -409,6 +409,17 @@ export const shellSmokes = [
     if (await page.isVisible('#setup.active')) throw new Error('the first run opened Setup');
     const cards = await page.locator('#welcomeStarters .starter strong').allTextContents();
     if (cards.join('|') !== 'Photos|Passwords|Movies and TV|Music|Files') throw new Error('the starter cards read ' + cards.join(', '));
+    // In the middle of a big window, not in its corner; in the smallest one, whole, its icon at the top.
+    for (const [w, h] of [[1920, 1080], [1280, 800]]) {
+      await page.setViewportSize({ width: w, height: h });
+      const off = await page.evaluate(() => {
+        const m = document.querySelector('main').getBoundingClientRect(), a = document.querySelector('.welcomemark').getBoundingClientRect(), z = document.querySelector('#welcomeStart').getBoundingClientRect(), t = document.querySelector('#welcomeStarters').getBoundingClientRect();
+        return [Math.round((t.left + t.right) / 2 - (m.left + m.right) / 2), Math.round((a.top + z.bottom) / 2 - (m.top + m.bottom) / 2)];
+      });
+      if (Math.abs(off[0]) > 8 || Math.abs(off[1]) > 40) throw new Error(`at ${w}×${h} the Welcome is ${off} from the middle`);
+    }
+    await page.setViewportSize({ width: 860, height: 560 });
+    if ((await page.locator('.welcomemark').boundingBox()).y < 0) throw new Error('the icon is above the smallest window');
   } },
   { name: 'The Welcome: picks start with the homelab under one bar, then Home', screen: '', mock: { status: { ...status, apps: [] }, setup: firstSteps, runSteps: { started: [{ n: 1, total: 2, text: 'Starting duplicati, ntfy, uptime-kuma' }] } }, run: async (page) => {
     await page.click('#welcomeStarters .starter:has(strong:text-is("Photos"))', { timeout: 5000 });
