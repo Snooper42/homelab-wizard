@@ -66,7 +66,7 @@ export function todosFor(l: library.TidyLibrary, d: library.TidyUp, act: TidyAct
       new: { step: true, kind: k, title: 'Look at your music first', sub: '', hint: 'A scan reads every song and changes nothing', go: { label: 'Scan', run: () => act.run('music', 'scan') } },
       scanned: { step: true, kind: k, title: `Build a tidy copy of ${files ? count(files, 'song') : 'your music'}`, sub: '', hint: 'Your originals stay as they are, and Navidrome keeps playing', go: { label: 'Build', onHost: hostOnlyJob('music', 'run'), run: () => act.run('music', 'run') } },
       built: { step: true, kind: k, title: 'Swap in your tidy library', sub: songs ? count(songs, 'song') + ' ready' : '', hint: 'Navidrome is paused and backed up first', go: { label: 'Swap in…', onHost: hostOnlyJob('music', 'finalize'), run: swap } },
-      swapped: { step: true, kind: k, title: 'Check nothing went missing', sub: '', hint: 'Every song in the old library is looked for in the new one', go: { label: 'Check', run: () => act.run('music', 'verify') } },
+      swapped: { step: true, look: true, kind: k, title: 'Check nothing went missing', sub: '', hint: 'Every song in the old library is looked for in the new one', go: { label: 'Check', run: () => act.run('music', 'verify') } },
       verified: { step: true, kind: k, title: 'Free the old music library', sub: 'Every song made it', hint: n(run?.set_aside) ? `${lead(count(n(run?.set_aside), 'copy', 'copies'))} set aside go with it, to ${d.trash}` : undefined, go: { label: 'Free it…', run: free, risky: true, onHost: hostOnlyJob('music', 'free-space') } },
     };
     // A check that found songs missing: said, with what's short, and both ways on (the old library is still kept).

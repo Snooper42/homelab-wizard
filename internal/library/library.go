@@ -346,6 +346,12 @@ func offSetting(v string) bool {
 	return v == "false" || v == "0" || v == "no" || v == "off"
 }
 
+// nothingToCompare is a music check that couldn't run for want of the old library. The engine is vendored; its words are
+// matched here. The old library is kept inside the music folder, so an unplugged drive never reads as this.
+func nothingToCompare(verify media.Run) bool {
+	return !verify.OK && strings.Contains(strings.ToLower(verify.Why), "no backup of your originals")
+}
+
 // stage is where a library's cleanup stands, from its last runs.
 func stage(kind string, last map[string]media.Run) string {
 	// A finalize that stopped because the library was swapped in already (by an earlier run whose end the
@@ -363,6 +369,10 @@ func stage(kind string, last map[string]media.Run) string {
 	switch kind {
 	case "music":
 		switch {
+		// The old library is gone already (freed another way): a check has nothing to compare with, and never will,
+		// so the clean-up is over rather than asked about for good.
+		case nothingToCompare(last["verify"]) && last["verify"].At.After(last["finalize"].At) && after("finalize", "undo") && after("finalize", "run"):
+			return "freed"
 		case after("free-space", "run") && after("free-space", "finalize"):
 			return "freed"
 		case after("verify", "finalize") && after("finalize", "undo"):

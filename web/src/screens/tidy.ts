@@ -1,5 +1,7 @@
 // Tidy Up: reads TidyUp, runs the screen's jobs through TidyRun, and keeps
 // the running job's events (media:event) for the job panel.
+import { openFold } from '../tidy/Fold';
+import { needsYou } from '../tidy/needsYou';
 import { hiddenOf, jobTitle, tabNow } from '../tidy/words';
 import { mountTidy, mountTidyMenu, mountTidySheet } from '../tidy/Tidy';
 import { mountBestSheet } from '../tidy/BestSheet';
@@ -79,6 +81,9 @@ function hearStaged() {
 const FOLLOW_MS = 3000;
 
 function pickTab(t: TidyTab) { if (t !== 'books') reviewing = false; tab = t; try { localStorage.setItem('homelab.tidyTab', t); } catch { /* none */ } if (t === 'books' && !review) loadReview(); draw(); tabChanged(); }
+/** Library's front page with its Needs you open: where a tapped number leads. */
+export function showNeeds() { pickTab('overview'); openFold('tidyNeeds'); }
+export const redrawTidy = () => draw();
 function draw() {
   hearStaged();
   const d = tidyData.value || null;
@@ -194,8 +199,8 @@ function draw() {
     box?.scrollIntoView({ block: 'start' });
     ((box?.querySelector('input') || box?.querySelector('button')) as HTMLElement | null)?.focus({ preventScroll: true }); // its first switch, else its button
   }
-  // The sidebar's count: what needs a look (a check that blocks, or a library swapped and not checked).
-  const looks = (d?.checks || []).filter((c) => !c.ok && c.needs === 'all').length + (d?.libraries || []).filter((l) => l.stage === 'swapped').length;
+  // The sidebar's count: what needs you, as Overview's number has it (tidy/needsYou.ts).
+  const looks = needsYou(d).length;
   $('tidyCount').textContent = looks ? String(looks) : '';
   follow();
 }

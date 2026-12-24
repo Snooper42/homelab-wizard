@@ -18,6 +18,9 @@ import { carryOn, InboxBar, installFix, JobBar, JobPanel, RunningCard, staleFlag
 import { ConfirmSheet } from './ConfirmSheet';
 import { ItemPage } from './ItemPage';
 import { needsFor, todosFor } from './todos';
+import { openFold } from './Fold';
+import { needsYou } from './needsYou';
+import { isPutAway } from '../status/putAway';
 import { frontLead, Overview } from './Overview';
 import { LibraryTab } from './LibraryTab';
 import { MoreMenu } from './Music';
@@ -105,8 +108,8 @@ export function TidyScreen(p: TidyProps) {
         </div>
       </div>
       {/* On a phone the sidebar's menu is one dropdown, as Home's is: each section with its icon and what waits there. */}
-      <div class="tidytabs"><SideDropdown label="Library's sections" here={tab} pick={(k) => p.pick(k as TidyTab)}
-        items={[{ key: 'overview', label: 'Overview', icon: sideIcons.overview, count: d?.needs?.length || 0 },
+      <div class="tidytabs"><SideDropdown label="Library's sections" here={tab} pick={(k) => { p.pick(k as TidyTab); if (k === 'overview' && needsCount(d)) openFold('tidyNeeds'); }}
+        items={[{ key: 'overview', label: 'Overview', icon: sideIcons.overview, count: needsCount(d) },
           ...shown(d).map((k) => ({ key: k as string, label: names[k], icon: looks[k].icon, total: d ? waitingIn(d, k, act, p.review, p.pick) : 0 }))]} /></div>
       {other && <RunningCard lock={other} now={p.running?.lock ? p.running.now : undefined} stop={() => p.act.stopElsewhere(other)} stopping={p.stoppingElsewhere === other.start} />}
       {d?.stale && !other && !job && (() => {
@@ -144,15 +147,22 @@ const waitingIn = (d: library.TidyUp, k: string, act: TidyActions, review: libra
 
 const overviewIcon = 'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z';
 
+/** Overview's number: the same as Library's own, and put away with it. */
+const needsCount = (d: library.TidyUp | null) => { const all = needsYou(d); return isPutAway('tidy', all.map((x) => x.key)) ? 0 : all.length; };
+
 function TidyMenu({ tab, pick, d, act, review }: MenuProps) {
   useSideKept();
   const here = tabNow(tab);
   const dr = d?.drive;
   const item = (key: TidyTab, label: string, icon: string, n?: number, away?: string) => (
     <li key={key}>
-      <button type="button" class={'finmenuitem tidymenuitem' + (here === key ? ' on' : '') + (away ? ' away' : '')} data-tab={key} aria-current={here === key ? 'page' : undefined} title={away || undefined} onClick={() => pick(key)}>
+      <button type="button" class={'finmenuitem tidymenuitem' + (here === key ? ' on' : '') + (away ? ' away' : '')} data-tab={key} aria-current={here === key ? 'page' : undefined} title={away || undefined} onClick={(e) => {
+        pick(key);
+        // What the number counts is folded to a line: it opens. Overview's row does it anywhere, a library's on its number.
+        if (key === 'overview' ? n : (e.target as Element).closest('.total')) openFold(key === 'overview' ? 'tidyNeeds' : 'tidyTodo');
+      }}>
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg><span>{label}</span>
-        {!!n && <span class={key === 'overview' ? 'count' : 'total'} aria-label={`${count(n, 'thing')} waiting`}>{n}</span>}
+        {!!n && <span class={key === 'overview' ? 'count' : 'total'} aria-label={`${count(n, 'thing')} waiting`} title="See what">{n}</span>}
         {away && <span class="sr">, {away.toLowerCase()}</span>}
       </button>
     </li>
@@ -160,7 +170,7 @@ function TidyMenu({ tab, pick, d, act, review }: MenuProps) {
   return (
     <>
       <ul class="finmenu tidymenu" aria-label="Library">
-        {arrange('library', '', ['overview', ...shown(d)] as TidyTab[], (k) => (k === 'overview' ? { key: k, label: 'Overview', icon: overviewIcon, keep: true } : { key: k, label: names[k], icon: looks[k].icon })).map((k) => k === 'overview' ? item(k, 'Overview', overviewIcon, (d?.needs || []).length || undefined) : item(k, names[k], looks[k].icon, d && act ? waitingIn(d, k, act, review || null, pick) || undefined : undefined, d ? standing(d, k) || undefined : undefined))}
+        {arrange('library', '', ['overview', ...shown(d)] as TidyTab[], (k) => (k === 'overview' ? { key: k, label: 'Overview', icon: overviewIcon, keep: true } : { key: k, label: names[k], icon: looks[k].icon })).map((k) => k === 'overview' ? item(k, 'Overview', overviewIcon, needsCount(d) || undefined) : item(k, names[k], looks[k].icon, d && act ? waitingIn(d, k, act, review || null, pick) || undefined : undefined, d ? standing(d, k) || undefined : undefined))}
       </ul>
       {dr && <div class="tidynavdrives">
         <p class="fx-caption">Drives</p>

@@ -144,7 +144,7 @@ export function NeedsLookWidget({ d, job, act, wide, todos, pick }: { d: library
 }
 
 /** What Needs you's rows are, in the order to see to them: nothing goes on until the first are, the second only you can say. */
-const RANKS = ['Blocked', 'Needs a look', 'Can be tidier'];
+const RANKS = ['Blocked', 'Needs a look', 'Can be tidier', 'Waiting'];
 
 /** Library's front page: everything waiting on you in one fold, by what's most pressing, for every kind of media or one. */
 function NeedsYou({ d, job, act, todos, pick, blocked, buttons }: { d: library.TidyUp; job: TidyJob | null; act: TidyActions; todos: Todo[]; pick?: (t: TidyTab) => void;
@@ -156,7 +156,7 @@ function NeedsYou({ d, job, act, todos, pick, blocked, buttons }: { d: library.T
   const chores = [...todos.filter((t) => !t.go?.risky), ...todos.filter((t) => t.go?.risky)].map((t, i) => ({ t, i, rank: t.warn ? 0 : t.look ? 1 : 2 })).sort((x, y) => x.rank - y.rank || x.i - y.i);
   const main = chores.find(({ t }) => t.go && !t.go.quiet && !t.go.risky && !t.go.onHost)?.t;
   const all = [
-    ...needs.map((x) => ({ rank: blocked(x) ? 0 : 1, kind: x.kind, row: <FoldRow key={x.path} lead={<LibIcon kind="inbox" />} name={x.name} sub={<span class="warn">{x.why}</span>}
+    ...needs.map((x) => ({ rank: x.waiting ? 3 : blocked(x) ? 0 : 1, kind: x.kind, row: <FoldRow key={x.path} lead={<LibIcon kind="inbox" />} name={x.name} sub={<span class={x.waiting ? undefined : 'warn'}>{x.why}</span>}
       end={<span class="tidyneedsgo">{buttons(x)}{act.reveal && <button class="small" onClick={() => act.reveal!(x.path)}>{showIn}</button>}<Go label="Leave it" job={job} title={`Leave ${x.name} where it is: it won't be filed`} onClick={() => act.run('inbox', 'leave', [x.path])} /></span>} /> })),
     ...chores.map(({ t, i, rank }) => ({ rank, kind: t.kind === 'lyrics' ? 'music' : t.kind, row: <FoldRow key={t.kind + t.title + i} lead={<LibIcon kind={t.kind} />} open={pick && (SECTIONS as readonly string[]).includes(t.kind) ? { label: `Open ${names[t.kind]}`, go: () => pick(t.kind as TidyTab) } : undefined}
       name={t.hint ? <>{t.title}<Hover label="" cls="helptip tidyhint" lazy tip={t.hint} /></> : t.title}
@@ -165,7 +165,7 @@ function NeedsYou({ d, job, act, todos, pick, blocked, buttons }: { d: library.T
   ];
   // The computer's own (its drive away, a tool missing) holds up every kind, so it shows with each.
   const list = all.filter((x) => only === 'all' || x.kind === only || x.kind === 'machine');
-  const waiting = needs.length + todos.filter((t) => t.go && !t.away).length;
+  const waiting = needs.filter((x) => !x.waiting).length + todos.filter((t) => t.go && !t.away).length;
   // Opened, the whole list: the fold is the one step (a second Show all inside it was one too many).
   return (
     <Fold id="tidyNeeds" kind="tidyneeds tidyneedslook" head="Needs you" sub={waiting ? count(waiting, 'thing') : todos[0]?.title}
