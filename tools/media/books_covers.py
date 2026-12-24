@@ -10,7 +10,7 @@ from pathlib import Path
 
 from books_ui import fmt_n, ui
 from books_words import nk, strip_junk
-from books_calibre import find_bin
+from books_calibre import ONE_BROWSER, find_bin
 
 
 # ---------------------------------------------------------------- covers & misfiled books
@@ -213,8 +213,8 @@ def propose_covers(args, books, covers, hold, new_titles):
             if os.path.exists(dest):
                 os.remove(dest)
             try:
-                subprocess.run([fetch_bin] + extra + ["--cover", dest, "--timeout", "30"],
-                               capture_output=True, timeout=180)
+                with ONE_BROWSER:
+                    subprocess.run([fetch_bin] + extra + ["--cover", dest, "--timeout", "30"], capture_output=True, timeout=300)
             except Exception:
                 continue
             if not (os.path.exists(dest) and os.path.getsize(dest) > 0) or cover_problems(dest):
