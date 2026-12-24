@@ -1,6 +1,9 @@
 package logwatch
 
-import "regexp"
+import (
+	"regexp"
+	"slices"
+)
 
 // known is an error the homelab can name. Each one solved for someone is added here, with a line of the real log in
 // logwatch_test.go: that is how the next one is quicker.
@@ -37,6 +40,18 @@ func find(line string) *known {
 		}
 	}
 	return nil
+}
+
+// harmless are errors that mean nothing is wrong and that nothing here can stop: no problem is made of them. Each says why,
+// and names as little as it can, so the same words about something real still count.
+var harmless = []*regexp.Regexp{
+	// Decypharr looks through every app's queue for stuck downloads as Sonarr's and Radarr's (/api/v3); Lidarr's is /api/v1,
+	// so it answers 404 every 10 seconds, and Decypharr has no setting to leave it out. The albums still arrive.
+	regexp.MustCompile(`Failed to clean up arr queue.*\b404\b.*\barr="?(?i:music|lidarr)\b`),
+}
+
+func isHarmless(line string) bool {
+	return slices.ContainsFunc(harmless, func(re *regexp.Regexp) bool { return re.MatchString(line) })
 }
 
 // Tell reports whether a known problem that keeps coming back is worth an alert.
