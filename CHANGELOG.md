@@ -331,6 +331,8 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Finances' cards in a narrow window:** cards picked a third wide go two across, then one, as the window narrows, instead of staying three across with each name a letter a line.
 - **This Month on the Homelab app's Transactions reads the computer's month:** it took the phone's own date where the rest of Finances takes the computer's, said *-$0* when nothing had gone out, and showed three zeros on a month with nothing in it yet. Now it follows the computer's today, nothing out is $0, and an empty month says *Nothing yet this month.* At the largest text its heading no longer fills the screen.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **A password an app writes in color is left out of what you copy:** *Copy for help*, `./homelab report` and the alert about an app that keeps restarting missed one when the log colored the word before it. It is gone from all three now.
+- **Logs without `[36m`:** an app's log shows and copies as words, without a terminal's color codes, and a line said forty times in a row is there once, with *(40 times)*.
 - **Decypharr's error about music isn't a problem any more:** every 10 seconds its log says it failed to clean up `music`, because it asks Lidarr a question only Sonarr and Radarr understand. Nothing is wrong and albums still arrive, so Problems leaves it out.
 - **The bar at the top of an app's page, on an iPad:** scrolled down it was a tall gray slab with ‹ low in it. It is slim now, the page's own color, and has the app's name in the middle.
 - **A number you hid** stays hidden overnight, and shows again if the same thing breaks another day.

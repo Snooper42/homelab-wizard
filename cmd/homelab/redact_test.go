@@ -65,8 +65,8 @@ func TestPhoneLogRedacts(t *testing.T) {
 	env := filepath.Join(root, ".env")
 	_ = os.WriteFile(env, []byte("NPM_API_PASSWORD=hunter2-long\n"), 0o600)
 	h := &homelab{Homelab: &cli.Homelab{Root: root, EnvFile: env, UI: &ui.UI{Out: io.Discard}}}
-	out := h.serveCmd().PhoneLog("login with hunter2-long\nDB_PASSWORD=abc123xyz\nAuthorization: Bearer abcdefghijklmnop\nplain words stay")
-	for _, leak := range []string{"hunter2-long", "abc123xyz", "abcdefghijklmnop"} {
+	out := h.serveCmd().PhoneLog("login with hunter2-long\n\x1b[36mtoken\x1b[0m=colored-token-1\nDB_PASSWORD=abc123xyz\nAuthorization: Bearer abcdefghijklmnop\nplain words stay")
+	for _, leak := range []string{"hunter2-long", "abc123xyz", "abcdefghijklmnop", "colored-token-1"} {
 		if strings.Contains(out, leak) {
 			t.Errorf("%q leaked:\n%s", leak, out)
 		}

@@ -18,6 +18,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/finance"
 	"github.com/Snooper42/homelab-wizard/internal/ghostfolio"
 	"github.com/Snooper42/homelab-wizard/internal/health"
+	"github.com/Snooper42/homelab-wizard/internal/logwatch"
 	"github.com/Snooper42/homelab-wizard/internal/notify"
 	"github.com/Snooper42/homelab-wizard/internal/procattr"
 	"github.com/Snooper42/homelab-wizard/internal/settings"
@@ -337,7 +338,7 @@ const updateAllFor = 3 * time.Hour
 // anything shaped like a password or token, since every paired device may
 // read logs, a read-only one and a kiosk TV included.
 func (h *Cmd) PhoneLog(log string) string {
-	return explain.Redact(cli.Redact(log, h.SecretValues()))
+	return explain.Redact(cli.Redact(logwatch.Plain(log), h.SecretValues()))
 }
 
 // withoutSecrets is what a command printed without .env's secrets, for a

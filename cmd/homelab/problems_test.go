@@ -65,7 +65,8 @@ func TestProblemsNamesWhatALogKeepsSaying(t *testing.T) {
 	t.Setenv("FAKE_LOG", hourly(10*time.Minute,
 		"[SSL] › ✖  error     Error: Command failed: certbot renew --cert-name \"npm-1\" for *.casa.example.test",
 		"Unknown X-Auth-Key or X-Auth-Email, 9109 Invalid access token",
-		"GET https://mac.tail0000.ts.net/ from 100.101.2.3 as someone@mail.example.test in "+home+"/x password=made-up-password"))
+		"GET https://mac.tail0000.ts.net/ from 100.101.2.3 as someone@mail.example.test in "+home+"/x password=made-up-password",
+		"signed in with \x1b[36mpassword\x1b[0m=colored-password"))
 	root, _ := clitest.RepoCopy(t, "HOMELAB_DOMAIN=casa.example.test")
 
 	got := problemsOf(t, root, "nginx-proxy-manager")
@@ -82,19 +83,19 @@ func TestProblemsNamesWhatALogKeepsSaying(t *testing.T) {
 			t.Errorf("%s: %+v", id, p)
 		}
 	}
-	for _, want := range []string{"Nginx Proxy Manager: running", "Image: jc21/nginx-proxy-manager:latest", "Cloudflare refused the token", "24 times", "Last 72 lines"} {
+	for _, want := range []string{"Nginx Proxy Manager: running", "Image: jc21/nginx-proxy-manager:latest", "Cloudflare refused the token", "24 times", "Last 96 lines"} {
 		if !strings.Contains(got.Help, want) {
 			t.Errorf("the text to copy has no %q", want)
 		}
 	}
-	for _, private := range []string{"casa.example.test", "tail0000", "100.101.2.3", "someone@", home + "/", "made-up-password"} {
+	for _, private := range []string{"casa.example.test", "tail0000", "100.101.2.3", "someone@", home + "/", "made-up-password", "colored-password", "\x1b"} {
 		if strings.Contains(got.Help, private) {
 			t.Errorf("the text to copy has %q", private)
 		}
 	}
 
 	out, _ := homelabCmd(t, root, "", "problems", "nginx-proxy-manager")
-	if !strings.Contains(out, "Cloudflare refused the token") || strings.Contains(out, "Last 72 lines") {
+	if !strings.Contains(out, "Cloudflare refused the token") || strings.Contains(out, "Last 96 lines") {
 		t.Errorf("in a terminal:\n%s", out)
 	}
 	out, _ = homelabCmd(t, root, "", "problems", "nginx-proxy-manager", "--copy")
@@ -172,4 +173,26 @@ func names[V any](m map[string]V) map[string]bool {
 		out[k] = true
 	}
 	return out
+}
+
+// A password an app logs, not one of .env's, its name in a terminal's color: the color must not hide it from what takes
+// passwords out, in anything that leaves this machine (Copy for help, the report, an alert about an app that keeps
+// restarting).
+func TestAColoredPasswordIsTakenOutOfEveryLog(t *testing.T) {
+	const password = "colored-password-7"
+	t.Setenv("FAKE_LOG", strings.Repeat("ERROR signed in with \x1b[36mpassword\x1b[0m="+password+" and failed\n", 5))
+	root, calls, watchdog := restartLoop(t, 5, "restarting")
+	alerts, _ := os.ReadFile(calls)
+	said := map[string]string{"the watchdog": watchdog, "what it sent": string(alerts)}
+	for name, args := range map[string][]string{"Copy for help": {"problems", "ntfy", "--copy"}, "the report": {"report", "--stdout"}} {
+		said[name], _ = homelabCmd(t, root, "", args...)
+	}
+	for name, text := range said {
+		if strings.Contains(text, password) {
+			t.Errorf("%s has the password:\n%s", name, text)
+		}
+		if name != "what it sent" && !strings.Contains(text, "signed in with password=") {
+			t.Errorf("%s has nothing of the log:\n%s", name, text)
+		}
+	}
 }

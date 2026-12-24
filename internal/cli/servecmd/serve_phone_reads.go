@@ -21,6 +21,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/health"
 	"github.com/Snooper42/homelab-wizard/internal/history"
 	"github.com/Snooper42/homelab-wizard/internal/host"
+	"github.com/Snooper42/homelab-wizard/internal/logwatch"
 	"github.com/Snooper42/homelab-wizard/internal/people"
 	"github.com/Snooper42/homelab-wizard/internal/savings"
 	"github.com/Snooper42/homelab-wizard/internal/servicelogo"
@@ -341,7 +342,7 @@ func (h *Cmd) phoneReads() map[string]companion.Method {
 				lines = 200
 			}
 			out, err := h.runSelf(ctx, "logs", id, "--tail", strconv.Itoa(lines))
-			return h.PhoneLog(strings.Join(out, "\n")), err
+			return logwatch.Tidy(h.PhoneLog(strings.Join(out, "\n"))), err
 		}),
 		// What went wrong in an app's log over the last day, and the text to copy for help: secrets, addresses and whose
 		// homelab it is are out of both already (homelab problems). As Logs, not a member's phone.

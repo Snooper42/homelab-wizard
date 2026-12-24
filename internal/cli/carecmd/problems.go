@@ -149,7 +149,7 @@ func (h *Cmd) logReport(ctx context.Context, a *catalog.App) (api.LogReport, err
 			b.WriteString("- " + problemLine(p) + "\n")
 		}
 	}
-	lines := strings.Split(strings.TrimRight(log, "\n"), "\n")
+	lines := strings.Split(strings.TrimRight(logwatch.Tidy(log), "\n"), "\n")
 	lines = lines[max(0, len(lines)-helpLines):]
 	fmt.Fprintf(&b, "\nLast %d lines of its log:\n%s\n", len(lines), strings.Join(lines, "\n"))
 	report.Help = h.anyones(b.String())
