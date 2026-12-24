@@ -2,7 +2,7 @@
 // than it was scrolled to, and the browser scrolls it back up: the choices slid out from under the finger. The page
 // keeps the room it needs instead, and gives it up as you scroll away.
 
-const held = '.seg, select, .fx-spentrows';
+const held = '.seg, select, .fx-spentrows, .tidyfoldhead';
 /** How long after a click what it drew may still move things. */
 const settles = 700;
 

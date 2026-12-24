@@ -125,7 +125,7 @@ export function NeedsLookWidget({ d, job, act, wide, todos, pick }: { d: library
       <Rows kind="fx-rows tidytodo">
         {needs.map((x) => (
           <Row key={x.path} lead={<LibIcon kind={x.kind || 'inbox'} />} title={x.name} sub={x.why} subTone="warn"
-            end={<span class="tidyneedsgo">
+            end={act.doing?.[x.path] ? <span class="muted tidyneedsgo" role="status">{act.doing[x.path]}</span> : <span class="tidyneedsgo">
               {x.kind === 'music' && (dupe(x) ? <>
                 <Go label="Keep both" job={job} title={`File ${x.name} beside the copy you have`} onClick={() => act.run('inbox', 'keep', [x.path])} />
                 {!hostOnlyJob('inbox', 'discard') && <Go label="Trash it" job={job} title={`${x.name} goes to the Trash: the copy in your library stays`} onClick={() => act.run('inbox', 'discard', [x.path])} />}
@@ -157,7 +157,7 @@ function NeedsYou({ d, job, act, todos, pick, blocked, buttons }: { d: library.T
   const main = chores.find(({ t }) => t.go && !t.go.quiet && !t.go.risky && !t.go.onHost)?.t;
   const all = [
     ...needs.map((x) => ({ rank: x.waiting ? 3 : blocked(x) ? 0 : 1, kind: x.kind, row: <FoldRow key={x.path} lead={<LibIcon kind="inbox" />} name={x.name} sub={<span class={x.waiting ? undefined : 'warn'}>{x.why}</span>}
-      end={<span class="tidyneedsgo">{buttons(x)}{act.reveal && <button class="small" onClick={() => act.reveal!(x.path)}>{showIn}</button>}<Go label="Leave it" job={job} title={`Leave ${x.name} where it is: it won't be filed`} onClick={() => act.run('inbox', 'leave', [x.path])} /></span>} /> })),
+      end={act.doing?.[x.path] ? <span class="muted tidyneedsgo" role="status">{act.doing[x.path]}</span> : <span class="tidyneedsgo">{buttons(x)}{act.reveal && <button class="small" onClick={() => act.reveal!(x.path)}>{showIn}</button>}<Go label="Leave it" job={job} title={`Leave ${x.name} where it is: it won't be filed`} onClick={() => act.run('inbox', 'leave', [x.path])} /></span>} /> })),
     ...chores.map(({ t, i, rank }) => ({ rank, kind: t.kind === 'lyrics' ? 'music' : t.kind, row: <FoldRow key={t.kind + t.title + i} lead={<LibIcon kind={t.kind} />} open={pick && (SECTIONS as readonly string[]).includes(t.kind) ? { label: `Open ${names[t.kind]}`, go: () => pick(t.kind as TidyTab) } : undefined}
       name={t.hint ? <>{t.title}<Hover label="" cls="helptip tidyhint" lazy tip={t.hint} /></> : t.title}
       sub={t.sub ? <span class={t.warn ? 'warn' : undefined}>{t.sub}</span> : undefined}
@@ -192,7 +192,7 @@ export function TodayWidget({ d, job, act, wide, boxed }: { d: library.TidyUp; j
     return (
       <Fold id="tidyToday" kind="tidytoday" head="Today" sub={todaySaid(today)}>
         {today.map((f) => <FoldRow key={f.id} lead={<LibIcon kind={f.kind} />} name={f.title} sub={f.undone ? 'Put back where it came from' : f.where}
-          end={<>{clock(f.at)}{f.undo && !f.undone && !hostOnlyJob('inbox', 'undo') && <Go label="Undo" job={job} title={`Put ${f.title} back where it came from`} onClick={() => act.run('inbox', 'undo', [f.id])} />}</>} />)}
+          end={act.doing?.[f.id] ? <span class="muted" role="status">{act.doing[f.id]}</span> : <>{clock(f.at)}{f.undo && !f.undone && !hostOnlyJob('inbox', 'undo') && <Go label="Undo" job={job} title={`Put ${f.title} back where it came from`} onClick={() => act.run('inbox', 'undo', [f.id])} />}</>} />)}
       </Fold>
     );
   }
@@ -204,7 +204,7 @@ export function TodayWidget({ d, job, act, wide, boxed }: { d: library.TidyUp; j
           {today.map((f) => (
             <Row key={f.id} lead={<LibIcon kind={f.kind} />} title={f.title}
               sub={f.undone ? 'Put back where it came from' : `${f.where} · ${(f.did || []).join(' · ')}`}
-              end={<>{f.undo && !f.undone && !hostOnlyJob('inbox', 'undo') && <Go label="Undo" job={job} title={`Put ${f.title} back where it came from`} onClick={() => act.run('inbox', 'undo', [f.id])} />}<span class="muted tidywhen">{clock(f.at)}</span></>} />
+              end={act.doing?.[f.id] ? <span class="muted" role="status">{act.doing[f.id]}</span> : <>{f.undo && !f.undone && !hostOnlyJob('inbox', 'undo') && <Go label="Undo" job={job} title={`Put ${f.title} back where it came from`} onClick={() => act.run('inbox', 'undo', [f.id])} />}<span class="muted tidywhen">{clock(f.at)}</span></>} />
           ))}
         </Rows>
       ) : <Empty>Nothing yet today.</Empty>}

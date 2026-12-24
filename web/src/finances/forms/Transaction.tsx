@@ -10,7 +10,7 @@ import { categoryFor, paysBill, usualAccount, usualCategories, knownPlaces, usua
 import { CategoryPick } from '../CategoryPick';
 import { categoryHue } from '../hues';
 import { hue } from '../ui/Legend';
-import { paidDays, plannedFor, allRules, ruleFor, withRules, withLearned } from '../importData';
+import { paidDays, plannedFor, allRules, ruleFor, withRules, withLearned, startOf } from '../importData';
 import { type Part, partsOf, receiptOf, shopOf } from '../receiptRead';
 import { ReceiptView, TxMark } from '../Transactions';
 import { AccountSelect, Actions, BrandPick, type EditProps, Field, MoneyField, OwnLogo, categories, cents, held, input, money2, named, num, takeAccount, takeDay, takeDraft, tick, useSaving, withLogo, hadLogo } from './shared';
@@ -47,7 +47,7 @@ function Receipt({ name, set, receipts }: { name?: string; set: (name: string | 
       <input ref={file} type="file" accept="image/*,application/pdf" hidden aria-label="A receipt: a photo or a PDF" onChange={(e) => { pick(e.currentTarget.files?.[0]); e.currentTarget.value = ''; }} />
       {name && url && <ReceiptView url={url} />}
       <div class="receiptbuttons">
-        <button type="button" class="small" disabled={busy} onClick={() => file.current?.click()}>{busy ? 'Keeping the receipt…' : name ? 'Use another receipt' : 'Add a receipt'}</button>
+        <button type="button" class="small" title={name ? undefined : 'Add a receipt'} disabled={busy} onClick={() => file.current?.click()}>{busy ? 'Keeping the receipt…' : name ? 'Use another receipt' : 'Receipt'}</button>
         {name && <button type="button" class="small" disabled={busy} onClick={() => { set(undefined); setProblem(''); }}>Remove the receipt</button>}
       </div>
       {problem && <span class="formerr bad" role="alert">{problem}</span>}
@@ -162,17 +162,18 @@ export function TransactionForm(props: EditProps) {
   const byOld = (q: finance.Transaction) => !q.to && q.id !== t?.id && !!q.payee && q.payee.trim().toLowerCase() === oldPayee.toLowerCase();
   const renamesToo = oldPayee && payee.trim() && payee.trim().toLowerCase() !== oldPayee.toLowerCase() ? (ledger?.transactions || []).filter(byOld).length : 0;
   const [renameAll, setRenameAll] = useState(true);
-  // Always do this for its name as it came in: a rule (Plan.Rules) its next imports follow, and its other transactions
+  // Do this every time, for its name as it came in: a rule (Plan.Rules) its next imports follow, and its other transactions
   // take the name, and the category where they had none. Offered once it is renamed or given a category.
   const [always, setAlways] = useState(false);
   const canAlways = !!t && !!oldPayee && way !== 'move' && !parts.length && (payee.trim().toLowerCase() !== oldPayee.toLowerCase() || !!catPicked.trim());
   // For that name only, or every name starting with some words: starting with the new name when it starts the old one
   // (Pine Pest Control 80 renamed Pine Pest Control), until picked.
-  const startsOld = (n: string) => !!n && oldPayee.toLowerCase().startsWith(n.toLowerCase() + ' ');
+  // The bank's words for the new name (Macy's: "Macys" of "Macys Springfield Mall 12"), or nothing.
+  const shopStart = startOf(payee, oldPayee);
   const [scope, setScope] = useState<'' | 'only' | 'start'>('');
   const [start, setStart] = useState<string | null>(null);
-  const scopeNow = scope || (startsOld(payee.trim()) ? 'start' : 'only');
-  const startNow = start ?? (startsOld(payee.trim()) ? payee.trim() : oldPayee);
+  const scopeNow = scope || (shopStart ? 'start' : 'only');
+  const startNow = start ?? (shopStart || oldPayee);
   // Only for some amounts (Costco's gas, not its groceries): this one's, until typed.
   const [sized, setSized] = useState(false);
   const [least, setLeast] = useState(t ? cents(Math.abs(t.amount)) : '');
@@ -331,13 +332,19 @@ export function TransactionForm(props: EditProps) {
         <Field label="Tags"><input value={tagText} onInput={input(setTagText)} placeholder="vacation, tax" /></Field>
         </>}
       </div>
-      {canAlways && <label class="fcheckbox always"><input type="checkbox" checked={always} onClick={tick(setAlways)} /> Always do this for “{oldPayee}”, and for every import from now on</label>}
-      {canAlways && always && <div class="ruleopts wide">
-        <label class="fcheckbox"><input type="radio" name="rulescope" checked={scopeNow === 'only'} onClick={() => setScope('only')} /> Only “{oldPayee}”</label>
-        <label class="fcheckbox"><input type="radio" name="rulescope" checked={scopeNow === 'start'} onClick={() => setScope('start')} /> Any name starting with</label>
-        <input aria-label="Names starting with" value={startNow} disabled={scopeNow !== 'start'} onInput={(e) => { setStart((e.target as HTMLInputElement).value); setScope('start'); }} />
-        <span class="rulesize"><label class="fcheckbox"><input type="checkbox" checked={sized} onClick={tick(setSized)} /> Only from</label>
-          <input class="amt" aria-label="The least it is for" inputmode="decimal" value={least} disabled={!sized} onInput={input(setLeast)} /> to <input class="amt" aria-label="The most it is for" inputmode="decimal" value={most} disabled={!sized} onInput={input(setMost)} /></span>
+      {canAlways && <label class="fcheckbox always" title={`For “${oldPayee}”, now and in every import`}><input type="checkbox" checked={always} onClick={tick(setAlways)} /> Do this every time</label>}
+      {canAlways && always && <div class="ruleopts">
+        <div class="rulerow2"><span class="muted">Names</span>
+          <Segmented label="Names it is for" value={scopeNow} pick={(v) => setScope(v as 'only' | 'start')} options={[['start', 'Starting with'], ['only', 'Only this one']]} /></div>
+        <div class="rulerow2">{scopeNow === 'start'
+          ? <input aria-label="Names starting with" value={startNow} autocomplete="off" onInput={input(setStart)} />
+          : <span class="ruleonly">{oldPayee}</span>}</div>
+        <div class="rulerow2"><span class="muted">Amounts</span>
+          <Segmented label="Amounts it is for" value={sized ? 'some' : 'any'} pick={(v) => setSized(v === 'some')} options={[['any', 'Any'], ['some', 'A range']]} /></div>
+        {sized && <div class="rulerow2"><span class="rulerange">
+          <span class="moneyfield"><span aria-hidden="true">{currencySign()}</span><input aria-label="The least it is for" inputmode="decimal" value={least} onInput={input(setLeast)} /></span>
+          <span class="muted">to</span>
+          <span class="moneyfield"><span aria-hidden="true">{currencySign()}</span><input aria-label="The most it is for" inputmode="decimal" value={most} onInput={input(setMost)} /></span></span></div>}
         {inCount > 0 && <label class="fcheckbox"><input type="checkbox" checked={applyIn} onClick={tick(setApplyIn)} /> Also change the {inCount === 1 ? 'one' : inCount} already in</label>}
       </div>}
       {renamesToo > 0 && !(always && canAlways) && <label class="fcheckbox renameall"><input type="checkbox" checked={renameAll} onClick={tick(setRenameAll)} /> Rename {renamesToo === 1 ? 'the other transaction' : `the ${renamesToo} other transactions`} from “{oldPayee}” too, and ones imported later</label>}

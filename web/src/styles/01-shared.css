@@ -75,7 +75,8 @@ html:not(.companion) nav > button[data-screen="settings"] { margin-top:auto; }
 html:not(.companion) nav:has(> button[data-screen="settings"]) .foot { margin-top:6px; }
 html:not(.companion) nav:has(> button:is([data-screen="finances"], [data-screen="tidy"]).active) .foot { margin-top:auto; }
 
-main { flex:1; overflow:auto; padding:26px 30px 40px; position:relative; }
+/* As wide as the window leaves it: a shelf that scrolls sideways (Library's What's new) never makes the page wider. */
+main { flex:1; min-width:0; overflow:auto; padding:26px 30px 40px; position:relative; }
 /* How far the shell's bar (.shellnav) reaches below main's top padding: a screen's own sticky header holds under it. */
 main { --below-bar:26px; }
 .screen { display:none; max-width:1280px; } .screen.active { display:block; }

@@ -7,6 +7,7 @@ import { tidy, tidyAt } from '../fixtures/library.mjs';
 import { tidyTab } from '../fixtures/steps-library.mjs';
 import { assertCleanLayout } from '../fixtures/layout.mjs';
 
+const press = async (page, button) => { const b = await button.boundingBox(); await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); };
 export const libraryInboxSmokes = [
   // Drop a bunch of files, and Library picks them up, once a day or by hand. Drop anything here, behind Folders and when… in the header: the folders
   // watched (one gone with its drive said), Add… from the folder picker, Remove while another is left, when it tidies (kept
@@ -111,7 +112,7 @@ export const libraryInboxSmokes = [
     await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).length === 1, null, { timeout: 5000 });
     const run = await page.evaluate(() => window.__MOCK.tidyRuns[0].slice(0, 3));
     if (JSON.stringify(run) !== JSON.stringify(['inbox', 'discard', ['/Users/you/Downloads/01. Mustard - Intro.mp3']])) throw new Error('ran ' + JSON.stringify(run));
-    if (!(await page.isVisible(`${row} button:text-is("Keep both")`))) throw new Error('no Keep both');
+    await page.waitForSelector(`${row} button:text-is("Keep both"):not([disabled])`, { timeout: 5000 });
   } },
   { name: 'Tidy Up: Needs a look names a film or an episode, shows one, and leaves one be', screen: 'tidy', mock: { tidy: { ...tidy, needs: [
     { path: '/Users/you/Downloads/IMG_2041.mov', name: 'IMG_2041.mov', kind: 'movies', why: "Couldn't tell which film it is from its name." },
@@ -179,6 +180,50 @@ export const libraryInboxSmokes = [
     await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).length === 3, null, { timeout: 5000 });
     runs = await page.evaluate(() => window.__MOCK.tidyRuns);
     if (JSON.stringify(runs[2].slice(0, 3)) !== JSON.stringify(['inbox', 'leave', ['/Users/you/Downloads/track01.mp3']])) throw new Error(JSON.stringify(runs));
+  } },
+  // Pressed where it is on the screen: Playwright's own click may scroll the page first, which these two are about.
+  // The owner, Dec 23: "if you click to leave a file it jumps all the way to the top. It's a mess". A download left says so
+  // on its own row and goes; the page stays where it was scrolled, with no card over it, and the next can be pressed at once.
+  { name: 'Library: Leave it takes the row away and moves nothing else, several in a row', screen: 'tidy', phone: ['companion', 'can-change'], mock: { tidy: { ...tidy, checks: [],
+    needs: Array.from({ length: 24 }, (_, i) => ({ path: `/Users/you/Downloads/clip${i}.mov`, name: `clip${i}.mov`, kind: '', why: "Couldn't tell what it is" })) } }, run: async (page) => {
+    await page.setViewportSize({ width: 1210, height: 834 });
+    const row = (i) => page.locator(`#tidyNeeds li:has(strong:text-is("clip${i}.mov"))`);
+    await row(15).waitFor({ timeout: 5000 });
+    await row(15).evaluate((e) => e.scrollIntoView({ block: 'center' }));
+    const at = () => page.evaluate(() => Math.round(document.querySelector('main').scrollTop));
+    const was = await at(), above = (await row(14).boundingBox()).y;
+    if (was < 100) throw new Error(`not scrolled: ${was}`);
+    await page.evaluate(() => { const M = window.__MOCK; M.tidyHold = true; M.tidyStopped = false; });
+    for (const i of [15, 16]) await press(page, row(i).locator('button:text-is("Leave it")'));
+    for (const i of [15, 16]) await row(i).locator('[role=status]:text-is("Leaving…")').waitFor({ timeout: 3000 });
+    if (await page.locator('#tidyJob, .jobbar').count()) throw new Error('a card for a moment’s work');
+    if (Math.abs((await row(14).boundingBox()).y - above) > 1 || Math.abs((await at()) - was) > 1) throw new Error(`it moved as it was pressed: ${was} to ${await at()}, ${above} to ${(await row(14).boundingBox()).y}`);
+    await assertCleanLayout(page);
+    await page.evaluate(() => { const M = window.__MOCK; M.tidyHold = false; M.tidyStopped = true; M.tidy = { ...M.tidy, needs: M.tidy.needs.filter((x) => !/clip1[56]/.test(x.path)) }; });
+    for (const i of [15, 16]) await row(i).waitFor({ state: 'detached', timeout: 8000 });
+    if (Math.abs((await row(14).boundingBox()).y - above) > 1 || Math.abs((await at()) - was) > 1) throw new Error(`it moved once done: ${was} to ${await at()}`);
+    const runs = await page.evaluate(() => window.__MOCK.tidyRuns.map((r) => r[1] + ' ' + r[2][0]));
+    if (JSON.stringify(runs) !== JSON.stringify(['leave /Users/you/Downloads/clip15.mov', 'leave /Users/you/Downloads/clip16.mov'])) throw new Error(JSON.stringify(runs));
+  } },
+  // A longer job started from down the page: nothing moves, and a line at the foot says how it goes, with Show to its card.
+  { name: 'Library: a job started from down the page moves nothing, and is followed at the foot', screen: 'tidy', phone: ['companion', 'can-change'], mock: { tidyHold: true, tidy: { ...tidy, checks: [],
+    needs: Array.from({ length: 24 }, (_, i) => ({ path: `/Users/you/Downloads/clip${i}.mov`, name: `clip${i}.mov`, kind: '', why: "Couldn't tell what it is" })) } }, run: async (page) => {
+    await page.setViewportSize({ width: 1210, height: 834 });
+    const go = page.locator('#tidyNeeds li button:text-is("Scan"):not([disabled])').last();
+    await go.waitFor({ timeout: 5000 });
+    await go.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+    const li = page.locator('#tidyNeeds li').last(), above = (await li.boundingBox()).y;
+    await press(page, go);
+    const ok = page.locator('#tidySheet button.primary:visible, #tidySheet button.danger:visible');
+    if (await ok.count()) await ok.first().click();
+    await page.waitForSelector('.jobbar button:text-is("Show")', { timeout: 5000 });
+    const now = (await li.boundingBox()).y;
+    if (Math.abs(now - above) > 1) throw new Error(`the page moved ${now - above}`);
+    await assertCleanLayout(page);
+    await page.click('.jobbar button:text-is("Show")');
+    await page.waitForSelector('.jobbar', { state: 'detached', timeout: 5000 });
+    await page.waitForSelector('#tidyJob', { timeout: 3000 });
+    await page.evaluate(() => { window.__MOCK.tidyStopped = true; });
   } },
   // Songs with no names. Name these songs asks the album (and the artist, if
   // known), looks it up on MusicBrainz, and files the songs as the one picked: File them waits for a pick, typing again

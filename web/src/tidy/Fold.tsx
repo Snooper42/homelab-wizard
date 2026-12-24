@@ -1,7 +1,7 @@
 // A box of rows folded to one line (the owner, Dec 20: To do "would just always hang around"): its name, a few grey words,
 // and Show; opened, its rows sit under that line in the same box. Each fold remembers how it was left on this Mac.
 import type { ComponentChildren } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { BoxRow, type BoxRowProps } from '../settings/Box';
 
 const key = (id: string) => 'tidy.fold.' + id;
@@ -27,9 +27,11 @@ export function Fold({ id, kind, head, sub, peek, tools, foot, children }: { id:
   /** Over the rows once open: what picks which are listed. */
   tools?: ComponentChildren; foot?: ComponentChildren; children: ComponentChildren }) {
   const [open, setOpen] = useState(() => read(id));
+  const box = useRef<HTMLElement>(null);
   useEffect(() => {
     const show = () => {
-      if (!asked.delete(id)) return;
+      // One already gone from the page leaves it to the one that takes its place.
+      if (!box.current?.isConnected || !asked.delete(id)) return;
       setOpen(true);
       requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
     };
@@ -39,7 +41,7 @@ export function Fold({ id, kind, head, sub, peek, tools, foot, children }: { id:
   }, [id]);
   const flip = () => { keep(id, !open); setOpen(!open); };
   return (
-    <section class={'setgroup tidyfold' + (kind ? ' ' + kind : '') + (open ? ' open' : '')} id={id}>
+    <section class={'setgroup tidyfold' + (kind ? ' ' + kind : '') + (open ? ' open' : '')} id={id} ref={box}>
       <div class="setbox">
         <button type="button" class="boxrow tidyfoldhead" aria-expanded={open} aria-controls={id + 'Rows'} onClick={flip}>
           <svg class="tidyfoldarrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>

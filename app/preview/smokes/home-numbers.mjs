@@ -2,6 +2,8 @@
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { hoursAgo } from '../fixtures/base.mjs';
 import { backups, status, watchdog } from '../fixtures/home.mjs';
+import { finances } from '../fixtures/finances.mjs';
+import { assertCleanLayout } from '../fixtures/layout.mjs';
 import { tidy } from '../fixtures/library.mjs';
 
 const well = { ...status, apps: status.apps.filter((a) => a.state === 'running' && !['unhealthy', 'restarting'].includes(a.health) && !a.notAnswering) };
@@ -9,6 +11,10 @@ const well = { ...status, apps: status.apps.filter((a) => a.state === 'running' 
 export const numbersWatchdog = { ...watchdog, failing: [{ name: 'crowdsec bouncer', problem: 'no pull for 9 minutes', since: hoursAgo(0.3) }] };
 const number = (page, id, want) => page.waitForFunction(([i, w]) => document.getElementById(i).textContent.trim() === w, [id, want], { timeout: 8000 });
 const oldCopy = { ...backups, stale: 1, plainExports: [], copies: backups.copies.map((c) => (c.id === 'mealie' ? { ...c, app: '', state: 'stale' } : { ...c, state: c.state === 'stale' ? 'fresh' : c.state })) };
+// The new music library swapped in, its check not passed, with one download only you can place and one still coming in.
+const swappedIn = (more) => ({ ...tidy, checks: [], libraries: tidy.libraries.map((l) => (l.kind === 'music' ? { ...l, stage: 'swapped', ...more } : l)),
+  needs: [{ path: '/Users/you/Downloads/stuff', name: 'stuff', kind: '', why: "Couldn't tell what it is" }, { path: '/Users/you/Downloads/Dune.Part.Two.2024', name: 'Dune.Part.Two.2024', kind: 'movies', why: 'still downloading', waiting: true }] });
+const iPad = (page) => page.setViewportSize({ width: 1210, height: 834 });
 const backupsNumber = '#statusSide button[data-key="backups"] .count';
 
 export const homeNumbersSmokes = [
@@ -44,6 +50,37 @@ export const homeNumbersSmokes = [
     if (JSON.stringify(runs) !== '[["music","verify",[],false]]') throw new Error(JSON.stringify(runs));
     if (!(await page.isVisible('#status.screen.active'))) throw new Error('it left Home');
   } },
+  // The owner, Dec 23: "It's not immediately clear to me how to fix these 4 badge icons". The number is the same in both
+  // places, counts nothing that sorts itself, and opens the list its buttons are on.
+  { name: "The numbers: Library's and Overview's agree, and Overview's opens what it counts", screen: 'tidy', phone: ['companion', 'can-change'], mock: { status: well, folded: true, tidy: swappedIn() }, run: async (page) => {
+    await iPad(page);
+    await number(page, 'tidyCount', '2');
+    const over = page.locator('#tidyMenu button[data-tab="overview"]');
+    if ((await over.locator('.count, .total').first().textContent()).trim() !== '2') throw new Error('Overview counts otherwise');
+    if (await page.isVisible('#tidyNeeds li')) throw new Error('open before it was asked');
+    await over.click();
+    await page.waitForSelector('#tidyNeeds li:has-text("stuff")', { timeout: 5000 });
+    await page.waitForSelector('#tidyNeeds li.tidygroup:has-text("Waiting")', { timeout: 5000 });
+    await assertCleanLayout(page);
+  } },
+  { name: "The numbers: a check with nothing left to compare is over, and says no error", screen: 'tidy', phone: ['companion', 'can-change'], mock: { status: well, tidy: { ...swappedIn(), needs: [] } }, run: async (page) => {
+    await iPad(page);
+    await number(page, 'tidyCount', '1');
+    await page.evaluate(() => { const M = window.__MOCK; M.tidyFails = { 'music verify': 'There is no backup of your originals' }; M.tidy = { ...M.tidy, libraries: M.tidy.libraries.map((l) => (l.kind === 'music' ? { ...l, stage: 'freed' } : l)) }; });
+    await page.click('#tidyCount');
+    await number(page, 'tidyCount', '');
+    if (await page.locator('.toast:visible, #error:visible, [role=alert]:visible').count()) throw new Error('it says something is wrong');
+    if (await page.isVisible('#numbersSheet')) throw new Error('a list with nothing on it');
+  } },
+  { name: "The numbers: songs found short are said, and not looked for again", screen: 'tidy', phone: ['companion', 'can-change'], mock: { status: well, tidy: { ...swappedIn({ last: { verify: { action: 'verify', ok: false, exit: 1, at: hoursAgo(1), result: { missing: 3 } } } }), needs: [] } }, run: async (page) => {
+    await iPad(page);
+    await number(page, 'tidyCount', '1');
+    await page.click('#tidyCount');
+    await page.waitForSelector('#numbersSheet li:has-text("3 songs short")', { timeout: 5000 });
+    if ((await page.evaluate(() => (window.__MOCK.tidyRuns || []).length)) !== 0) throw new Error('it ran the same check again');
+    await page.click('#numbersSheet button:text-is("Open")');
+    await page.waitForSelector('#tidyNeeds.open', { timeout: 5000 });
+  } },
   { name: 'The numbers: what no job puts right is listed, and Hide keeps it away until something new', screen: 'status', mock: { status: well, watchdog: numbersWatchdog }, run: async (page) => {
     await number(page, 'statusCount', '1');
     await page.click('#statusCount');
@@ -60,6 +97,16 @@ export const homeNumbersSmokes = [
     await page.click('nav button[data-screen="status"]');
     await page.waitForSelector('#status.screen.active', { timeout: 5000 });
     if (await page.evaluate(() => window.__MOCK.calls.FixPlan) || await page.isVisible('#numbersSheet')) throw new Error('it started a fix');
+  } },
+  { name: "The numbers: Finances' opens Paychecks", screen: 'status', phone: ['companion', 'finances', 'can-change'], mock: { status: well, finances: { ...finances, plan: { ...finances.plan, cushion: 1e6 } } }, run: async (page) => {
+    await iPad(page);
+    // Read once Finances has been opened.
+    await page.click('nav button[data-screen="finances"]');
+    await page.waitForFunction(() => +document.getElementById('financesCount').textContent > 0, null, { timeout: 8000 });
+    await page.click('#financesCount');
+    await page.click('#numbersSheet button:text-is("Open") >> nth=0', { timeout: 5000 });
+    // Its page is Paychecks, on the forecast.
+    await page.waitForSelector('#finRoot :text-is("After each paycheck")', { timeout: 5000 });
   } },
   // A device that only looks: the number is its screen's button, as before.
   { name: 'The numbers: a device that only looks opens the screen', screen: 'settings', phone: ['companion'], mock: { status: well, watchdog: numbersWatchdog }, run: async (page) => {

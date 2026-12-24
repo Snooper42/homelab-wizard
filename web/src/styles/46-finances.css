@@ -217,8 +217,17 @@ html:not(.kiosk) #finRoot .card .menuwrap { display:inline-block; }
 .ruleedit { padding:6px 8px 12px; }
 .ruleedit .rulestart { align-self:end; min-height:34px; }
 .ruleend { display:flex; align-items:center; gap:10px; min-height:32px; }
-.finform .ruleopts .rulesize { display:inline-flex; flex-wrap:wrap; align-items:center; gap:6px; font-size:13px; }
-.finform .ruleopts .rulesize input.amt { width:6em; }
+/* Do this every time: its rule, in the form's own lines and boxes, a step in. */
+.finform .ruleopts { display:block; margin:4px 0 8px; padding:8px 12px; border-radius:10px; background:var(--sunken); }
+.rulerow2 { display:flex; align-items:center; gap:12px; min-height:34px; padding:3px 0; font-size:13px; }
+.rulerow2 > .muted:first-child { flex:1; }
+.rulerow2 > input, .rulerow2 > .rulerange, .rulerow2 > .ruleonly { flex:1; min-width:0; }
+.finform .rulerow2 input { box-sizing:border-box; min-height:34px; }
+.finform .rulerow2 > input { width:100%; margin:0; padding:5px 10px; border:1px solid var(--line-strong); border-radius:7px; background:var(--panel); color:var(--text); font:inherit; font-size:14px; }
+.rulerow2 .ruleonly { overflow-wrap:anywhere; }
+.rulerange { display:flex; align-items:center; gap:8px; }
+.rulerange .moneyfield { flex:1; min-width:0; margin:0; }
+@media (max-width:640px), (pointer:coarse) { .finform .rulerow2 input, .finform .rulerow2 .seg button { min-height:40px; } .finform .rulerow2 input { font-size:16px !important; } }
 /* Budgets: a month at a time, and all of them together above the rows. */
 .fx-budgetmonth { display:inline-flex; align-items:center; gap:2px; margin-right:6px; font-size:13px; font-weight:600; }
 .fx-budgetmonth > span { min-width:5.5em; text-align:center; }
@@ -325,7 +334,7 @@ html:not(.kiosk) #finRoot .card .menuwrap { display:inline-block; }
 #finSheet .formgrid > label.field > :is(input, select, .moneyfield, .fx-paperless, .fx-suggest) { grid-column:2; width:100%; min-width:0; margin-top:0; }
 #finSheet .formgrid > label.field > small { grid-column:2; margin:3px 0 0; }
 .txform .fx-extras { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:10px 0 0; }
-.txform .fx-extras button.small { padding-inline:8px; }
+.txform .fx-extras button.small { padding-inline:7px; }
 .txform .fx-extras .receipt { margin:0; }
 .finform .fx-taxtags { margin:10px 0 2px; }
 /* The boxes of a row one height, a list and a day like the rest. */
@@ -483,9 +492,9 @@ html.companion .finform input[type=date]::-webkit-date-and-time-value { text-ali
 /* Categories: a line each, and the one pressed opens under it. */
 .fx-cats { margin:4px 0 12px; }
 .fx-cats li.open { scroll-margin:16px 0 84px; }
-.fincats .formhead { position:sticky; top:0; z-index:1; padding:8px 0; }
+.fincats .formhead, .txform .formhead { position:sticky; top:0; z-index:1; padding:8px 0; }
 /* Over the rows gone under it, as far as the sheet's edges and behind the ✕. */
-.fincats .formhead::before { content:''; position:absolute; z-index:-1; inset:-24px -50px 0 -8px; background:var(--panel); }
+.fincats .formhead::before, .txform .formhead::before { content:''; position:absolute; z-index:-1; inset:-24px -50px 0 -8px; background:var(--panel); }
 .finform > .fx-catadd { margin:2px 0 8px; }
 .fx-cats li, .fx-cats li.sub { display:block; padding:0; border-top:1px solid var(--line); }
 .fx-cats li:first-child { border-top:0; }

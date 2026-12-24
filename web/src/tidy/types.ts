@@ -41,6 +41,8 @@ export interface TidyActions {
   connectRomm?: () => void;
   /** RomM's page is open, waiting for the yes. */
   rommWaits?: boolean;
+  /** Downloads being left, filed or put back this moment, by path (or filing), with the words their row shows. */
+  doing?: Record<string, string>;
   /** Takes one staged file off (its ×). */
   unstage?: (id: string) => void;
   /** Organize N files: files the staged IDs into a library (inbox.py organize). */

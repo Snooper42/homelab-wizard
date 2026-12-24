@@ -336,3 +336,5 @@ html.companion #tidyLetGo :is(.tidyletgopick, .actions) button { min-height:44px
 .tidypicks input[type=checkbox] { flex:none; margin:0; }
 .tidypicks li select { flex:none; max-width:48%; font:inherit; font-size:13px; padding:4px 8px; border:1px solid var(--line-strong); border-radius:8px; background:var(--panel); color:var(--text); }
 @media (max-width: 700px) { .tidypicks li select { font-size:16px; } }
+/* The sidebar's own lines on each system: as quiet as the rest of it, never the dark rail's. */
+html:is(.os-mac, .os-windows, .os-linux) :is(.tidynavdrives, .fx-baltotal) { border-color:var(--line-strong); }

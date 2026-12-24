@@ -511,6 +511,8 @@ function open(what: What, id?: string, kind?: string) {
 function close() { const was = editing?.what, back = fromSettings; fromSettings = false; editing = null; $('finSheet').hidden = true; if (was === 'bank' || was === 'connect') { bankSeen++; lookAtBank(); draw(); } if (back) navigate('settings'); }
 // The sheet is Finances' own: opened from Settings it shows over the page it belongs to, and closing it goes back there.
 let fromSettings = false;
+/** Opens Paychecks, where a paycheck under its cushion shows what comes out of it. */
+export function showPaychecks() { tab = 'pay'; group = ''; navigate('finances'); draw(); tabChanged(); }
 function openFromSettings(what: What, page: string) { tab = page; group = ''; navigate('finances'); draw(); open(what); fromSettings = true; }
 
 // The sheet is drawn, closed, once at start.

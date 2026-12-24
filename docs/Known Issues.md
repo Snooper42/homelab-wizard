@@ -209,6 +209,9 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0275 | Connecting a bank was a plain form, on the Mac only | Low | MERGED |
 | ISSUE-0276 | Nothing listed what the app is connected to | Low | MERGED |
 | ISSUE-0277 | An empty Finances page was a line of grey text | Low | MERGED |
+| ISSUE-0278 | The numbers in the sidebar didn't say what to do | Low | MERGED |
+| ISSUE-0279 | A transaction's rule was hard to click and to read | Low | MERGED |
+| ISSUE-0280 | Library jumped to the top after Leave it | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -1078,6 +1081,44 @@ In Terminal, the look alone: `homelab media music cleanup`. It ends with what it
 **On the Mac:** nothing to do unless one of yours is empty: expect its icon and one button.
 
 **Receipt:** `ISSUE-0277: an empty page shows its icon and button: yes/no/none empty`
+
+## ISSUE-0278: The numbers in the sidebar didn't say what to do
+
+**What happened:** a number in the sidebar didn't say what it counted, or how to clear it. Clicking Library's or Overview's number could leave *Needs you* closed. A check of the new music library with nothing left to compare stopped with an error, and stayed counted for good.
+
+**What changed:** a number opens the list of what it counts, each with its button. Library's and Overview's are the same count. A check with nothing left to compare is over and goes. Finances' number opens Paychecks.
+
+**On the Mac**, once a release has it:
+
+1. Click the number beside Library, then the one beside Overview: expect the same number, and what's waiting listed.
+2. Use a row's button, or **Hide**: expect the number to go down.
+
+**Receipt:** `ISSUE-0278: the numbers say what they count, and go down: yes/no`
+
+## ISSUE-0279: A transaction's rule was hard to click and to read
+
+**What happened:** *Always do this…* in a transaction was a crowded line of small boxes, some of them off until a circle was picked, so a click on one did nothing.
+
+**What changed:** it's **Do this every time**. Under it, one line each: which names, which amounts, and whether to change those already in. Every box is full size and takes the first click.
+
+**On the Mac or an iPad**, once a release has it:
+
+1. Finances › Transactions: open one, change its category, tick **Do this every time**.
+2. Click in the *Names* box with the trackpad: expect to type at once.
+
+**Receipt:** `ISSUE-0279: the rule's boxes take the first click: yes/no`
+
+## ISSUE-0280: Library jumped to the top after Leave it
+
+**What happened:** *Leave it* on a download put a card at the top of the page and jumped there.
+
+**What changed:** *Leave it*, *Keep both*, *File*, *Undo* and *Trash it* work on their own row, and the page stays where it is. A longer job started from down the page is followed at the foot of the window.
+
+**On the Mac or an iPad**, once a release has it:
+
+1. Library › Overview › Needs you: scroll down and press **Leave it** on a few in a row. Expect each to go, and the page to stay put.
+
+**Receipt:** `ISSUE-0280: Leave it keeps the page where it is: yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

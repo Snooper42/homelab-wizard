@@ -91,6 +91,15 @@ export function TidyScreen(p: TidyProps) {
   // Tidy up now, the screen's standing action, is a secondary button beside Folders and when….
   const organizing = staged.length > 0;
   const jobHere = !!job && (tab === 'overview' || tab === mediaTypeOf(job));
+  // Its card scrolled out of sight (its button was further down): the line at the foot says it instead.
+  const [cardOff, setCardOff] = useState(false);
+  useEffect(() => {
+    const card = jobHere ? document.getElementById('tidyJob') : null;
+    if (!card) { setCardOff(false); return; }
+    const see = new IntersectionObserver((es) => setCardOff(!es[es.length - 1].isIntersecting), { root: card.closest('main') });
+    see.observe(card);
+    return () => see.disconnect();
+  }, [jobHere, job?.started]);
   return (
     <>
       <div class="row header">
@@ -131,6 +140,7 @@ export function TidyScreen(p: TidyProps) {
           </div></Demoted.Provider>
         </Elsewhere.Provider>
       )}
+      {job && jobHere && cardOff && <JobBar job={job} stop={act.stop} done={p.closeJob} open={() => document.getElementById('tidyJob')?.scrollIntoView({ block: 'center', behavior: 'smooth' })} />}
       {job && !job.ended && !jobHere && <JobBar job={job} stop={act.stop} open={() => p.pick(mediaTypeOf(job) === 'inbox' ? 'overview' : mediaTypeOf(job) as TidyTab)} />}
     </>
   );

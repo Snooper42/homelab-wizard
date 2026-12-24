@@ -140,7 +140,9 @@ export const financesReportsSmokes = [
   // Spent this month, from the ledger, beside the latest transactions: its total and each category, largest first; a
   // category opens this month's transactions of it.
   { name: 'Finances: the Dashboard says what was spent this month, a category opening its transactions', screen: 'finances', run: async (page) => {
-    await page.waitForSelector('.fx-spentmonth .fx-stat:has-text("$493.05")', { timeout: 5000 });
+    // The month's total is the ring's middle, said once.
+    await page.waitForSelector('.fx-spentmonth strong:text-is("$493")', { timeout: 5000 });
+    if (await page.locator('.fx-spentmonth .fx-stat').count()) throw new Error('the total is there twice');
     const rows = await page.$$eval('.fx-spentmonth li .grow', (l) => l.map((x) => x.textContent.trim()));
     if (JSON.stringify(rows) !== JSON.stringify(['Subscriptions', 'Food', 'Utilities', 'Car'])) throw new Error(`rows: ${rows}`);
     // On the computer's Dashboard it's the picture's Where the money went.

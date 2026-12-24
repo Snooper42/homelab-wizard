@@ -8,7 +8,7 @@ import { $, $$, go, mayChange, showError } from '../core';
 import { navigate } from '../app';
 import { hostOnlyJob } from '../mirror';
 import { backUpNow, backupTrouble, redrawBackups } from '../screens/backups';
-import { financesData } from '../screens/finances';
+import { financesData, showPaychecks } from '../screens/finances';
 import { redrawTidy, showNeeds, tidyData } from '../screens/tidy';
 import { needsYou, songsShort, swapped } from '../tidy/needsYou';
 import { pageOpener, statusById, statusData } from '../screens/status';
@@ -59,7 +59,7 @@ const numbers: Record<string, Counted> = {
   finances: {
     id: 'financesCount', name: 'Finances', redraw: () => shade('finances'),
     now: () => (financesData.value?.periods || []).filter((p) => p.left < (financesData.value!.plan.cushion || 0))
-      .map((p) => ({ key: p.start, name: `Paycheck of ${payday(p.start)}`, why: 'Under your cushion', open: () => navigate('finances') })),
+      .map((p) => ({ key: p.start, name: `Paycheck of ${payday(p.start)}`, why: 'Under your cushion', open: showPaychecks })),
   },
 };
 

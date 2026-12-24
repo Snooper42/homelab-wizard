@@ -12,7 +12,8 @@ import { keepsTabs, tabChanged } from '../tabs';
 import { showSettings } from './settings';
 import type { OpenedItem } from '../tidy/ItemPage';
 import { cliFlow, statusData } from './status';
-import { $, errorText, go, remote, showError } from '../core';
+import { holdStill } from '../finances/ui/steady';
+import { $, errorText, go, narrowScreen, onPhone, remote, showError } from '../core';
 
 export const tidyData = store(() => go().TidyUp());
 let tab: TidyTab = 'overview';
@@ -61,6 +62,11 @@ function drawBest() {
     settings: () => { $('bestSheet').hidden = true; showSettings(['TORBOX_API_KEY']); },
     close: () => { const s = $('bestSheet'); if (!s.hidden) s.hidden = true; } });
 }
+// One download left where it is, kept, named, put in the Trash or put back: over in a moment, so its own row says it, with
+// no card. Several pressed in a row follow each other. Each by its path (or its filing), with what its row says meanwhile.
+const smallJobs: Record<string, string> = { leave: 'Leaving…', keep: 'Filing…', name: 'Filing…', discard: 'Moving…', undo: 'Putting back…' };
+let doing: Record<string, string> = {};
+let lastSmall: Promise<void> = Promise.resolve();
 // A job this window didn't start (the agent's Collect, a terminal's run): followed every few seconds while it holds the lock.
 let running: library.TidyRunning | null = null;
 let following: number | undefined;
@@ -84,7 +90,19 @@ function pickTab(t: TidyTab) { if (t !== 'books') reviewing = false; tab = t; tr
 /** Library's front page with its Needs you open: where a tapped number leads. */
 export function showNeeds() { pickTab('overview'); openFold('tidyNeeds'); }
 export const redrawTidy = () => draw();
+/** Draws, and keeps what is being read where it is: a job's card coming or going at the top moves nothing under your finger. */
 function draw() {
+  const main = $('tidy').closest('main'), body = () => document.querySelector('#tidyRoot .tidybody');
+  const from = body(), top = main && main.scrollTop > 0 && from ? from.getBoundingClientRect().top : null;
+  drawAll();
+  holdStill($('tidyRoot'));
+  const now = body();
+  if (top === null || !now || now !== from) return;
+  const box = $('tidyRoot'), scale = (box.offsetHeight && box.getBoundingClientRect().height / box.offsetHeight) || 1;
+  const off = (now.getBoundingClientRect().top - top) / scale;
+  if (Math.abs(off) >= 1) main!.scrollTop += off;
+}
+function drawAll() {
   hearStaged();
   const d = tidyData.value || null;
   const onHost = remote();
@@ -102,7 +120,7 @@ function draw() {
       // The host's own window: its file picker, what waits there, its file manager, its folder pickers (companion.OnlyOnHost).
       choose: onHost ? undefined : () => Promise.resolve(go().TidyChooseFiles()).then((s) => { staged = s || []; draw(); }, showError),
       addBios: onHost ? undefined : (zip: boolean) => { Promise.resolve(go().TidyChooseBios(zip)).then((picked) => { if (picked) run('games', 'bios', ['chosen', '--apply']); }, showError); },
-      rommWaits,
+      rommWaits, doing,
       connectRomm: onHost ? undefined : () => {
         const mine = ++rommAsk;
         rommWaits = true; draw();
@@ -191,7 +209,7 @@ function draw() {
   mountTidyMenu($('tidyMenu'), { tab, d, pick: (t) => pickTab(t), act: props.act, review });
   mountTidy($('tidyRoot'), props);
   // The button that started a job waits while it runs, which takes the keyboard's place with it: it goes to the job's own button.
-  if (job && (!document.activeElement || document.activeElement === document.body) && $('tidy').classList.contains('active')) (document.querySelector('#tidyJob button:not([disabled])') as HTMLElement | null)?.focus();
+  if (job && (!document.activeElement || document.activeElement === document.body) && $('tidy').classList.contains('active')) (document.querySelector('#tidyJob button:not([disabled])') as HTMLElement | null)?.focus({ preventScroll: true });
   // Look…: once the review is there, it's scrolled to and its first switch (or its Apply) takes the keyboard.
   if (showReview && tab === 'books' && (review || reviewError)) {
     showReview = false;
@@ -229,6 +247,8 @@ function drawSheet() { mountTidySheet($('tidySheetBox'), confirm, () => { const 
 }); }
 
 tidyData.watch(draw);
+// An iPad turned, or its window made a phone's width: the page is laid out for it at once, as Finances is.
+narrowScreen.addEventListener('change', () => { if (onPhone()) draw(); });
 // Best versions is read again each time Library is.
 let bestAt = 0;
 tidyData.watch(() => { if (tidyData.at && tidyData.at !== bestAt) { bestAt = tidyData.at; loadBest(); } });
@@ -266,8 +286,28 @@ function onEvent(ev: Record<string, any>) {
 }
 
 let listening = false;
+function runSmall(action: string, args: string[], yes: boolean) {
+  const key = args[0];
+  if (doing[key]) return lastSmall;
+  // Its row goes, and the keyboard's place with it: to the row that takes its place.
+  const rows = () => [...document.querySelectorAll<HTMLElement>('#tidyNeeds .tidyneedsgo')];
+  const at = rows().findIndex((r) => r.contains(document.activeElement));
+  doing = { ...doing, [key]: smallJobs[action] };
+  draw();
+  lastSmall = lastSmall.then(async () => {
+    try { await go().TidyRun('inbox', action, args, yes); } catch (e) { showError(e); }
+    await Promise.resolve(tidyData.load()).catch(() => {});
+    const { [key]: _, ...rest } = doing;
+    doing = rest;
+    draw();
+    if (at >= 0 && document.activeElement === document.body) { const left = rows(); left[Math.min(at, left.length - 1)]?.querySelector<HTMLElement>('button:not([disabled])')?.focus({ preventScroll: true }); }
+  });
+  return lastSmall;
+}
 async function run(kind: string, action: string, args: string[] = [], yes = false) {
   if (job && !job.ended) return;
+  if (kind === 'inbox' && smallJobs[action] && args[0]) return runSmall(action, args, yes);
+  if (Object.keys(doing).length) { await lastSmall; if (job && !job.ended) return; }
   if (!listening) { listening = true; window.runtime.EventsOn('media:event', onEvent); }
   const title = jobTitle(kind, action, args);
   job = { kind, action, args, yes, title, started: Date.now(), lines: [], log: [`$ homelab media ${kind} ${action} ${args.join(' ')}`.trim()] };

@@ -200,17 +200,19 @@ export function installFix(job: TidyJob, d: library.TidyUp | null | undefined, a
 }
 
 /** A job running while another tab shows: one slim bar at the bottom, with Pause, Stop and the way to its tab. */
-export function JobBar({ job, stop, open }: { job: TidyJob; stop: (pause?: boolean) => void; open: () => void }) {
+export function JobBar({ job, stop, open, done }: { job: TidyJob; stop: (pause?: boolean) => void; open: () => void;
+  /** Its card is on this page, scrolled out of sight: Show goes to it, and Done puts both away. */
+  done?: () => void }) {
   const far = howFar(job.progress);
   return (
     <div class="jobbar" role="status" aria-label={`${job.title}${far ? ': ' + far : ''}`}>
-      <span class="jobbarname">{job.title}</span>
-      {far && <span class="jobfar">{far}</span>}
+      <span class="jobbarname">{job.title}{job.ended && (job.ended.ok ? ': done' : <span class="warn">: didn't finish</span>)}</span>
+      {far && !job.ended && <span class="jobfar">{far}</span>}
       <span class="jobacts">
-        {job.stopping ? <button type="button" class="small" disabled>Stopping…</button> : <>
+        {job.ended ? <button type="button" class="small" onClick={done}>Done</button> : job.stopping ? <button type="button" class="small" disabled>Stopping…</button> : <>
           <button type="button" class="small" onClick={() => stop(true)}>Pause</button>
           <button type="button" class="small" onClick={() => stop(false)}>Stop</button></>}
-        <button type="button" class="linkbtn" onClick={open}>Open {names[mediaTypeOf(job)] === 'Downloads' ? 'Inbox' : names[mediaTypeOf(job)]} →</button>
+        <button type="button" class="linkbtn" onClick={open}>{done ? 'Show' : <>Open {names[mediaTypeOf(job)] === 'Downloads' ? 'Inbox' : names[mediaTypeOf(job)]} →</>}</button>
       </span>
     </div>
   );

@@ -69,6 +69,9 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Warned weeks before a disk fills:** the watchdog keeps each disk's free space once a day, and when one is filling fast enough to be full within two weeks, an alert says which, how fast, and about when, before a full disk can stop the apps or damage their databases.
 - **Gold Tier apps:** `homelab apps` marks the household's core apps (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, Seerr, Sonarr, Radarr, Prowlarr, AdGuard Home, Tailscale, Duplicati) as *gold* and every other as *experimental*, and `homelab apps --gold` lists only the core; `--json` gives each app's `tier`. Nothing is removed.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **Library stays put:** leaving, filing or undoing a download no longer jumps to the top.
+- **Do this every time:** a transaction's rule is a few clear lines, and its boxes take the first click.
+- **Numbers in the sidebar:** click one for the list of what it counts, each with its button. A music check with nothing left to compare clears itself.
 - **Empty Finances pages** show their icon and the one button that starts them.
 - **Settings › Connections**: every bank and app Finances reads from, when it last did, and Connect or Reconnect beside it.
 - **Connect a bank as banking apps do**, from Accounts on the Mac, an iPad or a phone: sign in on Plaid’s own page, watch it come in, and say which account is which.
