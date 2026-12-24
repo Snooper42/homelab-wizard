@@ -30,6 +30,13 @@ interface Backend {
   WizardUpdate?(): Promise<{ ready: boolean; version?: string; asks?: boolean }>;
   /** Asks the app on the computer to put it in place. */
   UpdateWizard?(): Promise<void>;
+  /** Add files on the web page (phone/addFiles.ts): where each can go, its parts, then the app it goes to. */
+  AddPlaces?(names: string[]): Promise<{ files: { to: string[]; wants: string }[]; needsKey: boolean }>;
+  AddPart?(p: { id: string; name: string; size: number; at: number; data: string; modified: number }): Promise<string>;
+  AddSend?(id: string, to: string): Promise<dropin.Sent>;
+  AddOff?(id: string): Promise<void>;
+  /** Keeps the key pasted for Immich, once Immich has taken it. */
+  AddKey?(key: string): Promise<void>;
   ReportLive?(): Promise<{ text: string; helper: string }>;
   /** A member's private Finances, as the computer keeps them (null: not private). Her own phone only. */
   FinancesSealed?(): Promise<import('../src/finances/seal').Envelope | null>;

@@ -17,6 +17,14 @@ const shooter = (page) => async (name) => {
   await page.screenshot({ path: join(process.env.SMOKE_SHOTS, `${name}-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png`) });
 };
 
+/** What a phone's picker gives: a photo of 6 MB, a paper, and a film. */
+const picked = () => [
+  { name: 'IMG_1.jpg', mimeType: 'image/jpeg', buffer: Buffer.alloc(6_000_000, 7) },
+  { name: 'Lease 2027.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.7 a lease') },
+  { name: 'Heat (1995).mkv', mimeType: 'video/x-matroska', buffer: Buffer.from('a film') },
+];
+const addPlaces = { 'IMG_1.jpg': { to: ['immich-server', 'paperless'], wants: '' }, 'Lease 2027.pdf': { to: ['paperless'], wants: '' }, 'Heat (1995).mkv': { to: [], wants: 'Library' } };
+
 export const shellSmokes = [
   // The owner (Dec 23, an iPad): the browser's own list of names opened over a form. No text field asks for one unless it says
   // which it wants (a sign-in, a code), and none has a list of its own of the browser's drawing.
@@ -170,9 +178,75 @@ export const shellSmokes = [
       await page.keyboard.press('Meta+k'); await page.keyboard.type('add files');
       await page.waitForSelector('#palette [role=option]:has-text("Add files"), .palette [role=option]:has-text("Add files")', { timeout: 5000 });
     } },
-  { name: 'The phone: no Add files, whose files aren’t on the homelab', screen: 'finances', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
+  // The web page on an iPhone (the owner, Dec 24: "full feature parity across every platform"): the same box, from Home's menu.
+  { name: 'On a phone, Add files: a photo and a paper picked there go to their apps, in parts; a film stays the Mac’s', screen: 'status', phone: ['companion', 'can-change'],
+    mock: { addPlaces, addNeedsKey: true, addSays: { 'Lease 2027.pdf': { added: 0, had: 1 } } }, run: async (page) => {
+      const shot = shooter(page);
+      if (await page.locator('nav .dropopen').isVisible()) throw new Error('it’s in the bar at the bottom');
+      await page.click('#statusMore');
+      await page.click('#addFiles');
+      await page.waitForSelector('.dropbox button:text-is("Choose files…")', { timeout: 5000 });
+      if (await page.locator('.dropbox:has-text("this window")').count()) throw new Error('it speaks of the Mac’s window');
+      const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('.dropbox button:text-is("Choose files…")')]);
+      if (!chooser.isMultiple()) throw new Error('one file at a time');
+      await chooser.setFiles(picked());
+      await page.waitForSelector('.droplist li:nth-child(3)', { timeout: 5000 });
+      await page.waitForSelector('.droplist li:has-text("Heat (1995).mkv") .dropto:text-is("Only on the Mac")', { timeout: 3000 });
+      await shot('phone-add');
+      // Immich's key, pasted once; then the photo in parts of the whole, in order, and nothing of the film.
+      const paste = (text) => page.evaluate((t) => { const d = new DataTransfer(); d.setData('text/plain', t); document.querySelector('.dropbox .askstart').dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: d })); }, text);
+      await paste('badbadbad');
+      await page.waitForSelector('.dropbox .askline.bad:has-text("doesn’t know that key")', { timeout: 5000 });
+      await paste('GOODgoodGOODgoodGOODgoodGOODgood1234');
+      await page.waitForSelector('.droplist li:has-text("IMG_1.jpg") .dropto.ok:text-is("Added")', { timeout: 15000 });
+      await page.waitForSelector('.droplist li:has-text("Lease 2027.pdf") .dropto.ok:text-is("Already there")', { timeout: 8000 });
+      await shot('phone-added');
+      const [parts, sent, dropped] = await page.evaluate(() => [window.addParts, window.addSent, window.dropSent]);
+      const photo = parts.filter((p) => p.name === 'IMG_1.jpg');
+      if (photo.length !== 3 || photo.reduce((at, p) => (p.at === at ? at + p.bytes : NaN), 0) !== 6_000_000) throw new Error('its parts: ' + JSON.stringify(photo));
+      if (photo[0].id || photo[1].id !== 'up-IMG_1.jpg' || photo.some((p) => p.size !== 6_000_000)) throw new Error('not one file: ' + JSON.stringify(photo));
+      if (JSON.stringify(sent) !== '[["up-IMG_1.jpg","immich-server"],["up-Lease 2027.pdf","paperless"]]') throw new Error('sent: ' + JSON.stringify(sent));
+      if (dropped || parts.some((p) => p.name.includes('Heat'))) throw new Error('the film left the phone, or the Mac’s own box was asked');
+    } },
+  { name: 'On a phone, Add files: the link lost half-way goes on from there with the next press', screen: 'status', phone: ['companion', 'can-change'],
+    mock: { addPlaces, addLost: 1 }, run: async (page) => {
+      await page.click('#statusMore');
+      await page.click('#addFiles');
+      await page.setInputFiles('.dropbox input[type=file]', picked().slice(0, 1));
+      await page.click('.dropbox button:text-is("Add 1 file")', { timeout: 5000 });
+      await page.waitForSelector('.dropbad:has-text("can\'t be reached")', { timeout: 8000 });
+      await page.click('.dropbox button:text-is("Add 1 file")');
+      await page.waitForSelector('.droplist .dropto.ok:text-is("Added")', { timeout: 8000 });
+      const parts = await page.evaluate(() => window.addParts);
+      if (parts.length !== 3 || parts[1].at !== parts[0].bytes) throw new Error('it began again: ' + JSON.stringify(parts));
+    } },
+  { name: 'On an iPad, Add files: beside the calculator, and a file dropped on the page opens it', screen: 'status', phone: ['companion', 'can-change'],
+    mock: { addPlaces }, run: async (page) => {
+      await page.setViewportSize({ width: 820, height: 1180 });
+      await page.waitForSelector('nav .dropopen', { state: 'visible', timeout: 5000 });
+      const drop = () => page.evaluate(() => {
+        const dt = new DataTransfer();
+        dt.items.add(new File(['%PDF'], 'Lease 2027.pdf', { type: 'application/pdf' }));
+        const over = new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt });
+        document.querySelector('#tiles').dispatchEvent(over);
+        document.querySelector('#tiles').dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
+        return over.defaultPrevented;
+      });
+      if (!(await drop())) throw new Error('the page doesn’t take a file');
+      await page.waitForSelector('.dropbox .droplist li:has-text("Lease 2027.pdf")', { timeout: 5000 });
+      // Taken off, the homelab is told nothing: none of it was sent.
+      await page.click('.dropbox .dropoff');
+      await page.waitForSelector('.droplist li', { state: 'detached', timeout: 3000 });
+      if (await page.evaluate(() => window.addParts || window.addOff)) throw new Error('something was sent');
+      await page.locator('.dropbox').press('Escape');
+      // A device that only looks: no button, and a file dropped is left to the browser.
+      await page.evaluate(() => document.documentElement.classList.remove('can-change'));
+      if (await page.locator('nav .dropopen').isVisible()) throw new Error('a device that only looks has the button');
+      if (await drop()) throw new Error('a device that only looks takes a file');
+    } },
+  { name: 'The phone: no Add files in Finances’ heading, which has room for one icon', screen: 'finances', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
     await page.waitForSelector('#finances .calcopen', { timeout: 5000 });
-    if (await page.locator('.dropopen').count()) throw new Error('its button is on the phone');
+    if (await page.locator('#finances .dropopen').count() || await page.locator('nav .dropopen').isVisible()) throw new Error('its button is on the phone');
   } },
   // The owner (Dec 23): a small AI helper beside the calculator, its key added "with no friction": one paste.
   { name: 'Ask: one paste adds a key, a question comes back added up here, and only its words are sent', screen: 'status',

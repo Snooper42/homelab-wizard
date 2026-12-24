@@ -31,7 +31,7 @@ import { mountTips } from './parts/Tips';
 import { mountTitleBar } from './parts/titlebar';
 import { mountSideEdit } from './parts/SideEdit';
 import { mountCalcButton, toggleCalculator } from './parts/Calculator';
-import { hearDrops } from './drop/Drop';
+import { hearDrops, toggleDrop } from './drop/Drop';
 import { sideChanged } from './parts/sideOrder';
 import { closeSheets } from './parts/Sheet';
 import { noFill } from './parts/noFill';
@@ -251,7 +251,7 @@ $$('nav button[data-screen]').forEach((b) => {
 // A right-click on a screen in the sidebar: its own menu (palette/navMenu.tsx).
 wireNavMenus();
 wireNumbers();
-wireReport();
+wireReport(); $('addFiles').onclick = toggleDrop;
 mountTips();
 mountTitleBar();
 

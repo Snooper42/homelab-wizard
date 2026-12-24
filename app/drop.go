@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"errors"
-	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -11,10 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Snooper42/homelab-wizard/internal/compose"
-	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/dropin"
-	"github.com/Snooper42/homelab-wizard/internal/envfile"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
@@ -22,9 +18,6 @@ import (
 // until Add sends a copy to the app that keeps their kind (internal/dropin).
 // As in tidydrop.go, each is kept by an ID: the page can only add what
 // somebody dropped or chose.
-
-// immichKeyName is where the key pasted for Immich is kept, in .env.
-const immichKeyName = "IMMICH_API_KEY"
 
 // DropFile is one file or folder waiting to be added.
 type DropFile struct {
@@ -66,8 +59,6 @@ var drops struct {
 	next  int
 	stop  context.CancelFunc
 }
-
-var dropNames = map[string]string{dropin.Paperless: "Paperless-ngx", dropin.Immich: "Immich", dropin.Library: "Library"}
 
 // droppedAnywhere is a drop on the window: it waits here, and the page says
 // where it can go (on Library's own page: straight to Library's list). Not on
@@ -124,7 +115,7 @@ func (a *App) DropBox() DropBox {
 	apps := a.dropApps()
 	box := DropBox{Files: []DropFile{}, ImmichURL: apps[dropin.Immich]}
 	if _, ok := apps[dropin.Immich]; ok {
-		box.NeedsKey = core.Env(a.root)[immichKeyName] == ""
+		box.NeedsKey = dropin.NeedsKey(a.root)
 	}
 	drops.mu.Lock()
 	defer drops.mu.Unlock()
@@ -137,7 +128,7 @@ func (a *App) DropBox() DropBox {
 			}
 		}
 		if len(f.To) == 0 && len(d.to) > 0 {
-			f.Wants = dropNames[d.to[0]]
+			f.Wants = dropin.Names[d.to[0]]
 		}
 		box.Files = append(box.Files, f)
 	}
@@ -191,7 +182,7 @@ func (a *App) DropSend(id, to string) (dropin.Sent, error) {
 	drops.mu.Lock()
 	drops.stop = cancel
 	drops.mu.Unlock()
-	s, err := a.sender(apps)
+	s, err := dropin.ForHomelab(a.root, apps[dropin.Immich])
 	if err != nil {
 		return dropin.Sent{}, err
 	}
@@ -219,41 +210,8 @@ func (a *App) DropStop() {
 func (a *App) DropKey(pasted string) (DropBox, error) {
 	ctx, cancel := context.WithTimeout(a.ctx, 30*time.Second)
 	defer cancel()
-	s := dropin.Sender{ImmichURL: a.dropApps()[dropin.Immich]}
-	if s.ImmichURL == "" {
-		return DropBox{}, errors.New("Immich isn't running")
-	}
-	key, err := s.CheckKey(ctx, pasted)
-	if err != nil {
-		return DropBox{}, err
-	}
-	env, err := envfile.Load(filepath.Join(a.root, ".env"))
-	if err != nil {
-		return DropBox{}, err
-	}
-	env.Set(immichKeyName, key)
-	if err := env.Save(); err != nil {
+	if err := dropin.KeepKey(ctx, a.root, a.dropApps()[dropin.Immich], pasted); err != nil {
 		return DropBox{}, err
 	}
 	return a.DropBox(), nil
-}
-
-// sender is where each app takes files: Paperless's consume folder as its
-// compose file has it, Immich's address and key.
-func (a *App) sender(apps map[string]string) (dropin.Sender, error) {
-	env := core.Env(a.root)
-	s := dropin.Sender{ImmichURL: apps[dropin.Immich], ImmichKey: env[immichKeyName]}
-	c, err := core.Catalog(a.root)
-	if err != nil {
-		return s, err
-	}
-	if p, ok := c.Get(dropin.Paperless); ok {
-		home, _ := os.UserHomeDir()
-		for _, v := range p.Volumes {
-			if r, err := v.Resolve(compose.MapLookup(maps.Clone(env)), p.File.Dir, home); err == nil && r.Bind && filepath.Base(v.Target) == "consume" {
-				s.Consume = r.Source
-			}
-		}
-	}
-	return s, nil
 }

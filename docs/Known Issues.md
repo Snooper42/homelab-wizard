@@ -111,6 +111,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0098 | Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0099 | The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0138 | Renewing the certificate and rerunning a backup from Home's number, not yet tried against the real Mac | High | MERGED |
+| ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | MERGED |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | MERGED |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | MERGED |
 | ISSUE-0132 | The web page on an iPhone: a tab goes to its first page, Settings as a list, and Home's cards on an iPad, not yet seen on real ones | Low | READY FOR MAC VERIFICATION |
@@ -1090,6 +1091,11 @@ The inbox took each folder directly in downloads for one download, the apps' own
 - **Proven so far:** against a stand-in proxy, Cloudflare and Duplicati only.
 
 **Verify on the Mac or the iPad (MERGED; the steps come once a release has it):** Home's number › **Renew** says *Renewed* within two minutes, and the number goes. **Back up now** beside *Photos backup* says *Backed up*, or why it couldn't.
+## ISSUE-0136: A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones
+
+Safari's own picker, a photo's HEIC and a long video over the tailnet were only tested in Chromium, with a stand-in for Immich.
+
+**Verify on the iPhone (MERGED; the steps come once a release has it):** Home, **⋯**, **Add files…**, pick a photo and a PDF, then **Add 2 files**. Each says *Added*. The photo is in Immich with the day it was taken, and the PDF in Paperless-ngx within a minute or two. The same photo again says *Already there*. On the iPad, drag a photo from Photos beside Safari onto the page: the same box opens.
 
 ---
 

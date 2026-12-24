@@ -572,6 +572,11 @@ const webLayoutScreens = [
   ['Subscriptions', 'status', async (page) => { await toStatusPart(page, 'subscriptions'); await page.waitForSelector('#subNow .subtab', { timeout: 5000 }); }],
   ['Setup', 'setup', async (page) => { await page.waitForSelector('#checklist li.grouphead[data-stage]', { timeout: 5000 }); }],
   ['Settings › This Mac, an update waiting', 'settings', async (page) => { await webSettingsPage(page, 'This Mac'); await page.waitForSelector('#updateWizard', { timeout: 5000 }); }, { mock: { wizard: { ready: true, version: '0.72.0' } } }],
+  ['Add files, a photo and a paper waiting', 'status', async (page) => {
+    await page.evaluate(() => dispatchEvent(new Event('homelab:drop')));
+    await page.setInputFiles('.dropbox input[type=file]', [{ name: 'IMG_20271224_a_long_name_from_a_camera.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('x') }, { name: 'Lease.pdf', mimeType: 'application/pdf', buffer: Buffer.from('x') }], { timeout: 5000 });
+    await page.waitForSelector('.droplist li:nth-child(2)', { timeout: 5000 });
+  }, { mock: { addPlaces: { 'IMG_20271224_a_long_name_from_a_camera.jpg': { to: ['immich-server', 'paperless'], wants: '' }, 'Lease.pdf': { to: [], wants: 'Paperless-ngx' } } } }],
   ["Syncthing's page, the Obsidian vaults", 'app:syncthing', async (page) => { await page.click('#appNotes .notesid button:text-is("Show")', { timeout: 5000 }); await page.waitForSelector('#appNotes .notesqr', { timeout: 5000 }); },
     { mock: { status: runningToo('syncthing', 'couchdb'), notes: notesAsked } }],
   ["AdGuard Home's page", 'app:adguard-home', async (page) => { await page.locator('#appDNS .dnsip').scrollIntoViewIfNeeded({ timeout: 5000 }); }, { mock: { homeDNS: dnsReached } }],

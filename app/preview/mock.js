@@ -244,6 +244,18 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       M.drop = { ...M.drop, needsKey: false };
       return later(M.drop, 100);
     },
+    // Add files on the web page: M.addPlaces is where each goes, by name; M.addLost how many parts get through before the
+    // link is lost once; M.addSays as dropSays.
+    AddPlaces: (names) => later({ files: names.map((n) => M.addPlaces?.[n] || { to: [], wants: '' }), needsKey: !!M.addNeedsKey }),
+    AddPart: (p) => {
+      const got = (window.addParts ||= []);
+      if (M.addLost === got.length && !window.addLost) { window.addLost = true; return Promise.reject("The homelab can't be reached from here: at home, or with Tailscale on, it can."); }
+      got.push({ id: p.id, name: p.name, at: p.at, size: p.size, bytes: atob(p.data).length });
+      return later(p.id || 'up-' + p.name, 30);
+    },
+    AddSend: (id, to) => { (window.addSent ||= []).push([id, to]); return later({ added: 1, had: 0, skipped: 0, ...M.addSays?.[id.slice(3)] }, 60); },
+    AddOff: (id) => { (window.addOff ||= []).push(id); return later(null); },
+    AddKey: (key) => { if (key.includes('bad')) return Promise.reject('Immich doesn’t know that key: copy a new one from its Account settings'); M.addNeedsKey = false; return later(null, 60); },
     // Ask: M.ask is the box as it stands, M.askSays what a question comes to; a key with "bad" in it is refused.
     AskState: () => later({ with: '', name: '', ollama: false, asked: 0, dollars: 0, limit: 5, ...M.ask }),
     SetAsk: (set) => {

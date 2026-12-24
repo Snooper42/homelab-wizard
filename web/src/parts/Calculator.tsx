@@ -3,7 +3,8 @@
 // window is open, moves by its top edge, and its answer is copied with a click.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { render } from './guard';
-import { isMac, remote } from '../core';
+import { isMac } from '../core';
+import { mirrored } from '../mirror';
 import { workOut } from './sum';
 import { toFront } from './topLayer';
 
@@ -103,7 +104,7 @@ const Spark = () => <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><pa
     one: Ask is a tap away, in the calculator's corner). */
 export function CalcButton({ cls }: { cls?: string }) {
   return (<>
-    {cls === undefined && !remote() && <button type="button" class="dropopen" aria-label="Add files" title="Add files to your apps" aria-haspopup="dialog" aria-expanded="false" onClick={() => dispatchEvent(new Event('homelab:drop'))}>
+    {cls === undefined && !mirrored() && <button type="button" class="dropopen" aria-label="Add files" title="Add files to your apps" aria-haspopup="dialog" aria-expanded="false" onClick={() => dispatchEvent(new Event('homelab:drop'))}>
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M8 10.5l4 4 4-4M4.5 15v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3" /></svg>
     </button>}
     {cls === undefined && <button type="button" class="askopen" aria-label="Ask" title="Ask about your money" aria-haspopup="dialog" aria-expanded="false" onClick={ask}><Spark /></button>}

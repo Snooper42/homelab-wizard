@@ -306,7 +306,7 @@ func (h *Cmd) webSendMethods() map[string]companion.Method {
 // own answer kept where both have one.
 func (h *Cmd) ServedMethods() map[string]companion.Method {
 	all := h.webMethods()
-	for _, more := range []map[string]companion.Method{h.webInstallMethods(), h.webSettingsMethods(), h.webPhoneMethods(), h.webFinanceMethods(), h.mirrorMethods(), h.libraryMethods()} {
+	for _, more := range []map[string]companion.Method{h.webInstallMethods(), h.webAddMethods(), h.webSettingsMethods(), h.webPhoneMethods(), h.webFinanceMethods(), h.mirrorMethods(), h.libraryMethods()} {
 		for k, m := range more {
 			all[k] = m
 		}
