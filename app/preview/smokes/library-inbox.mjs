@@ -263,18 +263,18 @@ export const libraryInboxSmokes = [
     await page.waitForSelector('#tidyNew', { timeout: 5000 });
     await page.evaluate(() => {
       const app = window.go.main.App; window.__late = [];
-      for (const n of ['TidyNewest', 'TidyCarryOn']) { const was = app[n]; app[n] = (...a) => new Promise((r) => { window.__late.push(() => r(was.apply(app, a))); }); }
+      for (const n of ['TidyNewest', 'TidyCarryOn', 'TidyTonight']) { const was = app[n]; app[n] = (...a) => new Promise((r) => { window.__late.push(() => r(was.apply(app, a))); }); }
     });
     await tidyTab(page, 'Music');
     await tidyTab(page, 'Overview');
-    await page.waitForFunction(() => window.__late.length >= 2 && !document.querySelector('#tidyNew'), null, { timeout: 5000 });
+    await page.waitForFunction(() => window.__late.length >= 3 && !document.querySelector('#tidyNew, #tidyTonight'), null, { timeout: 5000 });
     const go = page.locator('#tidyNeeds li button:text-is("Scan"):not([disabled])').last();
     await go.waitFor({ timeout: 5000 });
     await go.evaluate((e) => e.scrollIntoView({ block: 'center' }));
     if (!(await page.evaluate(() => document.querySelector('main').scrollTop))) throw new Error('nothing to scroll: the case proves nothing');
     const was = (await go.boundingBox()).y;
     await page.evaluate(() => window.__late.forEach((f) => f()));
-    await page.waitForSelector('#tidyNew', { state: 'attached', timeout: 5000 });
+    for (const id of ['#tidyNew', '#tidyTonight']) await page.waitForSelector(id, { state: 'attached', timeout: 5000 });
     await page.waitForTimeout(150);
     // As it's drawn: a busy machine may not have drawn it yet, and the page is held as each picture is.
     await page.evaluate(() => new Promise((r) => { let n = 4; const next = () => (--n ? requestAnimationFrame(next) : r()); requestAnimationFrame(next); }));
