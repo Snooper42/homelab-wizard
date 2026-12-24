@@ -1009,7 +1009,9 @@ export const shellSmokes = [
   // Renewing soon the subscriptions, Budgets to watch and Latest transactions Transactions, Checking ahead the calendar,
   // This paycheck Paychecks, Net worth its tab. On the phone's page too, a phone allowed only to look included.
   ...[['the computer', undefined, {}], ['a phone allowed only to look', ['companion', 'finances'], { finances: { ...finances, readOnly: true } }]].map(([where, phone, mock]) => ({ name: `Finances: a Dashboard card's title opens what it sums up, ${where}`, screen: 'finances', phone, mock, run: async (page) => {
-    const page2 = (name) => `#finMenu [aria-current="page"]:has-text("${name}"), #finRoot .fintabs .sidedropbtn:has-text("${name}")`;
+    // Bills & paychecks' own pages are picked in the page's header on the computer.
+    const bills = { Recurring: 'List', Paychecks: 'Paychecks' };
+    const page2 = (name) => `${bills[name] ? `#finRoot .fx-topbar .fx-billview [aria-checked="true"]:text-is("${bills[name]}")` : `#finMenu [aria-current="page"]:has-text("${name}")`}, #finRoot .fintabs .sidedropbtn:has-text("${name}")`;
     // The computer's Dashboard has the picture's cards (redesign-loop R3); the phone's keeps the rest until R10.
     const cards = phone ? [
       ['.fx-spentmonth', page2('Transactions'), async () => { if ((await page.inputValue('.fx-txfilters select[aria-label="Month"]')) !== '2026-10') throw new Error('Spent this month: not October'); }],

@@ -239,7 +239,6 @@ export const libraryInboxSmokes = [
     await page.setViewportSize({ width: 1210, height: 834 });
     // Its shelves in first: one coming in late is the next case.
     await page.waitForSelector('#tidyNew', { timeout: 5000 });
-    await page.waitForSelector('#tidyCarry', { timeout: 5000 });
     await page.waitForTimeout(100);
     const go = page.locator('#tidyNeeds li button:text-is("Scan"):not([disabled])').last();
     await go.waitFor({ timeout: 5000 });
