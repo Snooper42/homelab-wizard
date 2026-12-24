@@ -1,3 +1,5 @@
+import { isPutAway } from './putAway';
+
 export interface HealthTrouble {
   id: string;
   name: string;
@@ -22,6 +24,11 @@ export function healthLines(): string[] {
   return [...apps.map((a) => `${a.name}: ${a.words}`), ...checks.map((c) => `Watchdog: ${c} failing`)];
 }
 
+/** The same, for its number's one click (clearNumbers.tsx). */
+export const healthItems = (): { key: string; name: string; why: string; app?: string }[] => [
+  ...apps.map((a) => ({ key: `app:${a.id}:${a.words}`, name: a.name, why: a.words, app: a.id })),
+  ...checks.map((c) => ({ key: `check:${c}`, name: c, why: 'Check failing' }))];
+
 /** Home's count in the sidebar (and the phone's tab bar) is the one place a problem shows off Home (the owner, Dec 10:
  * the line across every screen's top went). It counts the apps that need a look and the watchdog's failing checks
  * that are no app's; amber when every one is an app only stopped, as their dots are, red otherwise. The names are on
@@ -29,7 +36,7 @@ export function healthLines(): string[] {
 export function drawHealth() {
   const el = document.getElementById('statusCount');
   if (!el) return;
-  const n = apps.length + checks.length;
+  const all = apps.length + checks.length, n = isPutAway('status', healthItems().map((x) => x.key)) ? 0 : all;
   const mild = n > 0 && !checks.length && apps.every((a) => /^Stopped/.test(a.words));
   el.textContent = n ? String(n) : '';
   el.classList.toggle('mild', mild);

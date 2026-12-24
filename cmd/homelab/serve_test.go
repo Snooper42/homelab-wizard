@@ -4,11 +4,13 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -487,5 +489,25 @@ func TestThePhonesEverydaySettingsAreReal(t *testing.T) {
 		if s.Secret || !servecmd.PhoneMayChange(s) {
 			t.Errorf("%s: a secret, or one a phone connects through", k)
 		}
+	}
+}
+
+// The preview stands in for the computer in the page's own tests: with a longer list of what a phone may change than
+// PhoneEveryday, Settings › Apps showed every app there and two on the owner's iPad (Dec 23).
+func TestThePreviewsPhoneSettings(t *testing.T) {
+	mock, err := os.ReadFile(filepath.Join("..", "..", "app", "preview", "mock.js"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := regexp.MustCompile(`(?s)const everyday = \[(.*?)\];`).FindSubmatch(mock)
+	if m == nil {
+		t.Fatal("app/preview/mock.js names no everyday settings")
+	}
+	got := map[string]bool{}
+	for _, k := range regexp.MustCompile(`'([A-Z_]+)'`).FindAllSubmatch(m[1], -1) {
+		got[string(k[1])] = true
+	}
+	if !maps.Equal(got, servecmd.PhoneEveryday) {
+		t.Errorf("app/preview/mock.js says a phone may change %v; PhoneEveryday is %v", slices.Sorted(maps.Keys(got)), slices.Sorted(maps.Keys(servecmd.PhoneEveryday)))
 	}
 }

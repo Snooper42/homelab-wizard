@@ -146,3 +146,16 @@ html.locked :popover-open { visibility:hidden; }
 .lockbtns button { justify-content:center; text-align:center; min-width:104px; min-height:36px; margin:0; border-radius:8px; }
 html:not(.side-right.os-mac:not(.companion)) main > .shellnav:is(:empty, :not([data-over])) { background:none; }
 main > .shellnav[data-over]:not(:empty) { box-shadow:0 1px 0 var(--line); }
+
+/* The numbers on the screens are buttons of their own (the owner, Dec 23: one click to put right what they count, and
+ * they go): a finger's
+ * room above and beside each, never over the screen's own icon and name; a ring while it works. status/clearNumbers.tsx */
+nav .count[data-away] { display:none !important; }
+nav .finmenuitem .count { position:relative; }
+html:is(.can-change, :not(.companion)) nav .count { cursor:pointer; }
+html:is(.can-change, :not(.companion)) nav .count::before { content:""; position:absolute; inset:-8px -8px -2px -1px; }
+html:is(.can-change, :not(.companion)) nav .count:hover { filter:brightness(.94) saturate(1.3); }
+nav .count.working { color:transparent !important; pointer-events:none; }
+nav .count.working::after { content:""; position:absolute; inset:0; margin:auto; width:8px; height:8px; border:2px solid color-mix(in srgb, var(--warn) 30%, transparent); border-top-color:var(--warn); border-radius:50%; animation:jobspin .9s linear infinite; }
+#numbersSheet .numbersfoot { display:flex; justify-content:flex-end; gap:8px; margin-top:16px; }
+#numbersSheet h2 { margin:8px 2px 12px; font-size:17px; }

@@ -44,18 +44,21 @@
 @media (max-width: 700px) { .anttable th:nth-child(2) { width:28%; } .anttable th:nth-child(3) { width:22%; } .antmem .antbar { display:none; } }
 .anttable td.go .iconbtn { width:20px; height:20px; padding:0; color:var(--muted); }
 @media (max-width: 700px) { .antfilters input { width:100px; } .anttable th:nth-child(4), .anttable td:nth-child(4) { display:none; } .anttable th:nth-child(5), .anttable td:nth-child(5) { display:table-cell; } }
-/* Subscriptions (UI PR 6): the saving, its categories and what could save more in one row of three cards; below, one
+/* Subscriptions (UI PR 6): the saving with its categories, and what could save more, in a row; below, one
  * card with Replaced and Could replace as tabs, each service a row of one height; one period for every price. */
 .subpage .row.header { align-items:center; }
 .subpage .row.header > #subPeriod { margin-left:auto; }
-.subtop { grid-template-columns:minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1.2fr); align-items:stretch; }
+.subtop { grid-template-columns:minmax(0, 1.5fr) minmax(0, 1fr); align-items:stretch; }
+.subtop:not(:has(#subCould)) { grid-template-columns:1fr; }
 .subtop .card { display:flex; flex-direction:column; }
 .subheroyear { font-size:34px; }
 .subherounit { font-size:15px; }
-.subhero .subown { margin-top:10px; }
+.subheroline { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px 16px; }
+#subWhere { margin-top:4px; }
 .subcard .anthead { display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
 .subcard .anthead .muted { font-size:12px; font-variant-numeric:tabular-nums; }
 #subNow .anthead { align-items:center; flex-wrap:wrap; margin-bottom:6px; }
+#subNow .subtabs { min-height:42px; align-items:center; }
 .subtabs { display:flex; gap:4px; }
 .subtab { all:unset; cursor:default; font-size:15px; font-weight:600; color:var(--muted); padding:4px 10px; border-radius:7px; }
 .subtab.on { color:var(--text); background:var(--sunken); }
@@ -71,11 +74,13 @@
 .subrow .subpills { display:flex; gap:4px; }
 .subrow .subapps { display:flex; flex-wrap:nowrap; gap:10px; min-width:0; overflow:hidden; white-space:nowrap; color:var(--muted); font-size:13px; }
 .subrow .subappname { display:inline-flex; align-items:center; gap:6px; min-width:0; font-size:13px; font-weight:500; }
+.subrow .subappword { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .subrow .subappname .appmark.mini { width:20px; height:20px; border-radius:5px; }
 .subrow .subprice { text-align:right; font-variant-numeric:tabular-nums; font-weight:600; color:var(--ok); white-space:nowrap; }
 .subrow.could .subprice, .subrow .subprice.out { color:var(--muted); }
 .subrow .subgo { width:14px; height:14px; fill:none; stroke:var(--muted); stroke-width:2; }
-@container (max-width: 960px) { .subtop { grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); } .subtop #subCould { grid-column:1 / -1; } }
+@container (max-width: 960px) { .subtop { grid-template-columns:1fr; } }
+@container (min-width: 640px) and (max-width: 960px) { #subWhere > .sublegend { grid-template-columns:repeat(3, minmax(0, 1fr)); } }
 @container (max-width: 640px) { .subtop { grid-template-columns:1fr; } #subNow .subrowbtn { grid-template-columns:28px minmax(0, 1fr) 6em 14px; } .subrow .subpills, .subrow .subapps { display:none; } }
 /* A phone zoomed in (a page near 213 px): the Schedule switch goes under its label, its choices wrapping, never past the card. */
 @container (max-width: 360px) {

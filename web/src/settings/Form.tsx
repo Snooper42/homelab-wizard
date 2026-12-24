@@ -56,6 +56,8 @@ export interface FormProps {
   box?: (key: string) => string;
   /** The phone's page: no folder picker (the folders are the computer's). */
   phone?: boolean;
+  /** The web page: settings changed at the computer, their values only shown. */
+  fixed?: Set<string>;
   /** A phone that only looks: every field shown, none to type in. */
   readOnly?: boolean;
 }
@@ -181,7 +183,7 @@ function Row({ s, page, p, value, hidden, edit }: RowProps) {
       : textField(s.secret, { autocomplete: 'off', spellcheck: false, 'aria-label': label, disabled: p.readOnly,
         value: value ?? kept ?? (s.secret ? '' : s.value || ''), placeholder: s.secret ? (s.set ? '••••••••••' : 'Not set') : '', title: s.secret && s.set ? 'Saved. Type to replace it' : undefined,
         onInput: (e: TargetedInputEvent<HTMLInputElement>) => edit(s.key, e.currentTarget.value) });
-  const input = unit ? <span class="unitfield">{field}<span class="unit">{unit}</span></span> : field;
+  const input = p.fixed?.has(s.key) ? <span class="fixedvalue">{toggle ? (/^true$/i.test(s.value) ? 'On' : 'Off') : (choices && choices.find(([v]) => v === s.value)?.[1]) || s.value || 'Not set'}{s.value && unit ? ` ${unit}` : ''}</span> : unit ? <span class="unitfield">{field}<span class="unit">{unit}</span></span> : field;
   const test = async () => {
     setTesting(true);
     setResult({ tone: 'muted', text: 'Testing…' });
@@ -196,7 +198,7 @@ function Row({ s, page, p, value, hidden, edit }: RowProps) {
   const buttons = [
     !s.secret && !p.phone && folderKey.test(s.key) && <button class="small" title="Pick the folder" onClick={async () => { const dir = await p.on.choose(s.key); if (dir) edit(s.key, dir); }}>Choose…</button>,
     s.secret && s.set && <button class="small" title="Copy the saved value, to keep it in the password manager; the clipboard clears after 90 seconds" onClick={async () => { const r = await p.on.copy(s.key); setResult(r); if (r.tone === 'ok') setTimeout(() => setResult((now) => (now === r ? null : now)), copiedFor); }}>Copy</button>,
-    p.testable.has(s.key) && <button class="small" title="Check the saved value with the service it is for" disabled={testing} onClick={test}>Test</button>,
+    p.testable.has(s.key) && !p.fixed?.has(s.key) && <button class="small" title="Check the saved value with the service it is for" disabled={testing} onClick={test}>Test</button>,
   ].filter(Boolean);
   return (
     // Its .env name never on hover (WebKit left a native tooltip of it stuck over the bar once the row redrew); under the

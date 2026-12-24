@@ -81,29 +81,13 @@ type Disk struct {
 	Parts []diskspace.Part `json:"parts,omitempty"`
 }
 
-// disks reads the disks under the homelab folder and its folder settings.
+// disks reads the disks under the homelab folder and its folder settings,
+// with what macOS could free on each, which only this window can ask it.
 func disks(root string) []Disk {
 	home, _ := os.UserHomeDir()
 	var out []Disk
-	env := core.Env(root)
-	warnAt := diskspace.WarnPercent(env)
-	readings := diskspace.LoadGrowth(diskspace.GrowthPath(root))
-	grew := diskspace.Grown(readings)
-	for _, v := range diskspace.Check(diskspace.Locations(root, home, env)) {
-		d := Disk{Label: v.Label(), Space: v.Describe(), Low: v.Low(), Free: v.Free, Total: v.Total, Filling: v.Filling(warnAt), Purgeable: purgeable(v.Path, v.Free), Parts: diskspace.Parts(readings, v)}
-		if d.Filling {
-			d.Grew = diskspace.GrowthWords(diskspace.OnDisk(grew, v), 3)
-		}
-		if drive := diskspace.ExternalDrive(v.Path); drive != "" {
-			d.Name = filepath.Base(drive)
-			if len(drive) == 3 && drive[1] == ':' {
-				d.Name = "Drive " + drive[:2] // a Windows drive letter
-			}
-		}
-		if d.Low {
-			d.Hint = "Under " + diskspace.Size(diskspace.Threshold(v.Total)) + ": " + diskspace.Advice
-		}
-		out = append(out, d)
+	for _, d := range diskspace.Disks(root, home, core.Env(root), purgeable) {
+		out = append(out, Disk(d))
 	}
 	return out
 }
