@@ -34,6 +34,18 @@ export const libraryCleanupSmokes = [
     await page.click('#tidySheet button:text-is("Rename 2")');
     await is(page, ['music', 'cleanup', ['artists', 'b00000000001=JAY Z', 'b00000000002=Beyoncé', '--apply'], true]);
   } },
+  { name: 'Library: album names lose what is about the copy, only the ticked ones', screen: 'tidy', mock: { tidy: cleanupTidy(found) }, run: async (page) => {
+    await open(page, '2 album names to tidy', 'Rename…');
+    await page.waitForSelector('#tidySheet:not([hidden]) li:has-text("Views · Drake"):has-text("Now Views (explicit)")', { timeout: 5000 });
+    await page.uncheck('#tidySheet li:has-text("39/Smooth") input');
+    await page.click('#tidySheet button:text-is("Rename 1")', { timeout: 5000 });
+    await is(page, ['music', 'cleanup', ['albums', 'e00000000001', '--apply'], true]);
+  } },
+  { name: 'Library: a look from before album names were looked for offers to check them', screen: 'tidy', mock: { tidy: cleanupTidy({ ...none, albums: undefined }) }, run: async (page) => {
+    await open(page, 'Album names', 'Check');
+    await is(page, ['music', 'cleanup', [], false]);
+    if (await page.locator('#tidyTodo li:has-text("Nothing to clean up"), #tidyTodo li:has-text("names to tidy")').count()) throw new Error('it said there was nothing, or something, without looking');
+  } },
   { name: 'Library: albums missing songs are only shown', screen: 'tidy', mock: { tidy: cleanupTidy(found) }, run: async (page) => {
     await open(page, '2 albums missing songs', 'Show');
     const text = await page.textContent('#tidySheet .tidyplangroups', { timeout: 5000 });
@@ -48,7 +60,7 @@ export const libraryCleanupSmokes = [
   { name: 'Library: nothing to clean up says so', screen: 'tidy', mock: { tidy: cleanupTidy(none) }, run: async (page) => {
     await open(page, 'Nothing to clean up', 'Check again');
     await is(page, ['music', 'cleanup', [], false]);
-    if (await page.locator('#tidyTodo li:has-text("missing songs"), #tidyTodo li:has-text("out of place")').count()) throw new Error('a row with nothing in it');
+    if (await page.locator('#tidyTodo li:has-text("missing songs"), #tidyTodo li:has-text("out of place"), #tidyTodo li:has-text("lbum names")').count()) throw new Error('a row with nothing in it');
   } },
   { name: 'The mirror: Music cleanup lists what it found, and changes it only on the Mac', screen: 'tidy', mock: { tidy: cleanupTidy(found), hostOnlyJobs: ['music cleanup'], mirror: { host: 'Mac mini', os: 'darwin' } }, run: async (page) => {
     await open(page, '2 copies of the same music', 'Remove…');

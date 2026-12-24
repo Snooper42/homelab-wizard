@@ -14,6 +14,7 @@ STATE = "music_songs"
 NAMES = {"ARTIST", "ALBUMARTIST", "ALBUM ARTIST", "ALBUM_ARTIST", "ARTISTS", "ALBUMARTISTS"}
 OF_THE_FILE = {"TPE1", "TPE2", "\xa9ART", "aART"}
 VERSION = {"ALBUMVERSION", "MUSICBRAINZ_ALBUMCOMMENT", "MUSICBRAINZ ALBUM COMMENT"}
+ALBUM_AT = {"TALB", "\xa9alb"}
 ADVICE = {"ITUNESADVISORY", "RTNG"}
 
 
@@ -45,11 +46,35 @@ def names_in(tags):
     return {str(k): _texts(tags[k]) for k in list((tags or {}).keys()) if str(k) in OF_THE_FILE or bare(k) in NAMES}
 
 
+def album_in(tags):
+    """{where: [names]} of the album a file's tags say it's from, and of which version of it."""
+    return {str(k): _texts(tags[k]) for k in list((tags or {}).keys()) if str(k) in ALBUM_AT or bare(k) == "ALBUM" or bare(k) in VERSION}
+
+
+def _new_tag(tags, key, names):
+    """A tag the file hasn't: one of an album's version, put back by Undo."""
+    if key.startswith("TXXX:"):
+        from mutagen.id3 import TXXX
+        tags.add(TXXX(encoding=3, desc=key[5:], text=list(names)))
+    elif key.startswith("----"):
+        from mutagen.mp4 import MP4FreeForm
+        tags[key] = [MP4FreeForm(n.encode("utf-8")) for n in names]
+    else:
+        tags[key] = list(names)
+
+
 def set_names(path, values):
-    """Writes {where: [names]} into the file, and reads it back."""
+    """Writes {where: [names]} into the file, and reads it back; no names takes the tag out."""
     import mutagen
     f = mutagen.File(str(path))
     for k, names in values.items():
+        if k not in f.tags:
+            if names:
+                _new_tag(f.tags, k, names)
+            continue
+        if not names:
+            del f.tags[k]
+            continue
         old = f.tags[k]
         if hasattr(old, "text"):
             old.text = list(names)
@@ -58,8 +83,9 @@ def set_names(path, values):
         else:
             f.tags[k] = list(names)
     f.save()
-    now = names_in(mutagen.File(str(path)).tags)
-    if any(now.get(k) != list(v) for k, v in values.items()):
+    tags = mutagen.File(str(path)).tags
+    now = dict(names_in(tags), **album_in(tags))
+    if any(now.get(k, []) != list(v) for k, v in values.items()):
         raise RuntimeError("the names didn't take")
 
 
@@ -95,7 +121,7 @@ def read(path):
             "title": _first(t, "title"), "track": track, "of": of, "disc": disc, "len": round(info.length, 2),
             "rate": int(getattr(info, "bitrate", 0) or 0), "alac": getattr(info, "codec", "") == "alac",
             "names": sorted({n for v in names_in(raw).values() for n in v if n.strip()}),
-            "release": _first(t, "musicbrainz_albumid"), "artist_id": _first(t, "musicbrainz_albumartistid"),
+            "album_at": album_in(raw), "release": _first(t, "musicbrainz_albumid"), "artist_id": _first(t, "musicbrainz_albumartistid"),
             "version": " ".join(said[k] for k in sorted(said) if k in VERSION),
             "advice": next((said[k] for k in sorted(said) if k in ADVICE), "")}
 
@@ -116,7 +142,8 @@ def library(lib):
                     continue
                 rel, mark = f.relative_to(lib).as_posix(), [st.st_size, st.st_mtime_ns]
                 old = known.get(rel)
-                if old and old.get("mark") == mark:
+                # Read before the album's own tags were kept: read again, once.
+                if old and old.get("mark") == mark and (not old["says"] or "album_at" in old["says"]):
                     says = old["says"]
                 else:
                     try:

@@ -8,7 +8,7 @@ Only what is still in the Trash, with nothing in its old place now, goes back; t
 itself put in its place (an explicit song for a clean one) goes to the Trash first.
 A line naming something that isn't directly in the Trash of its old place's drive is never moved,
 nor one whose old place isn't inside a library, an inbox folder, a scrubber root or the reports folder.
-A song Music cleanup moved goes back to its place, and an artist it renamed gets the name back.
+A song Music cleanup moved goes back to its place, and an artist or album it renamed gets the name back.
 Things in Windows' Recycle Bin are said by name: restore them from there (Restore).
 
 For apps: --events json prints one JSON object per line; exit codes 0 ok, 1 error.
@@ -91,10 +91,10 @@ def names_back(renamed):
         r = subprocess.run([str(venv_python()), TIDY, "names", tmp, "--events", "json"] + conf, capture_output=True, text=True,
                            encoding="utf-8", errors="replace", env=dict(os.environ, MUSIC_TIDY_CHILD="1"))
         said = [json.loads(l) for l in r.stdout.splitlines() if l.startswith("{") and '"result"' in l]
-        return said[-1].get("stayed", []) if said else ["The artists' names couldn't be put back"]
+        return said[-1].get("stayed", []) if said else ["The names couldn't be put back"]
     except (OSError, ValueError) as e:
         ui.to_log("NOTE   names: %s" % e)
-        return ["The artists' names couldn't be put back"]
+        return ["The names couldn't be put back"]
     finally:
         os.unlink(tmp)
 
