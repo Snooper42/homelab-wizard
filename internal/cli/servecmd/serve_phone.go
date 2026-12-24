@@ -434,8 +434,23 @@ func (h *Cmd) runSelfFor(ctx context.Context, limit time.Duration, args ...strin
 	if text == "" {
 		return nil, err
 	}
-	return strings.Split(text, "\n"), err
+	lines := strings.Split(text, "\n")
+	if exit := new(exec.ExitError); errors.As(err, &exit) {
+		if why := progress.Why(lines); why != "" {
+			err = &refused{why, exit}
+		}
+	}
+	return lines, err
 }
+
+// refused is a command that ended with a reason: said in its own words, never "exit status 1".
+type refused struct {
+	why  string
+	exit *exec.ExitError
+}
+
+func (r *refused) Error() string { return r.why }
+func (r *refused) Unwrap() error { return r.exit }
 
 // PhoneInvestments is what Read now (or a buy or a sale) answers a phone,
 // as the desktop app's InvestmentsRead does: the plan read forward, the

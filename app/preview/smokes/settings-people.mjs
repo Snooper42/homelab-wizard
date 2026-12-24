@@ -368,6 +368,14 @@ export const settingsPeopleSmokes = [
   { name: 'Add a person', screen: 'settings', mock: { status: withPocket }, run: async (page) => {
     await page.click('#settingsNav .pagebtn[data-page="People"]', { timeout: 5000 });
     await page.fill('#personName', 'Anna Smith', { timeout: 5000 });
+    // Pocket ID takes nobody without an email: the field is asked for, and nothing is sent without one.
+    if ((await page.getAttribute('#personEmail', 'placeholder')) === 'Optional') throw new Error('the email still says Optional');
+    for (const typed of ['', 'anna']) {
+      await page.fill('#personEmail', typed);
+      await page.click('#addPerson');
+      await page.waitForFunction(() => document.activeElement?.id === 'personEmail', null, { timeout: 3000 });
+      if (await page.evaluate(() => window.__MOCK.personActions?.length)) throw new Error(`asked to add with the email "${typed}"`);
+    }
     await page.fill('#personEmail', 'anna@example.com');
     if ((await page.inputValue('#personApps')) !== 'all') throw new Error('All the apps is not the first choice');
     await page.selectOption('#personApps', 'some');

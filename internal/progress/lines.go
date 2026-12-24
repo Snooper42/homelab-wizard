@@ -80,10 +80,8 @@ const stepPrefix = `{"schema":1,"type":"step"`
 func (w *Lines) Why() string {
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	for i := len(w.tail) - 1; i >= 0; i-- {
-		if why, ok := strings.CutPrefix(w.tail[i], "✗ "); ok {
-			return strings.TrimSpace(why)
-		}
+	if why := Why(w.tail); why != "" {
+		return why
 	}
 	if len(w.tail) > 0 {
 		return w.tail[len(w.tail)-1]
@@ -96,4 +94,14 @@ func (w *Lines) Tail() string {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	return strings.Join(w.tail, "\n")
+}
+
+// Why is the reason a homelab command gave for stopping: its last "✗" line, or "" for none.
+func Why(lines []string) string {
+	for i := len(lines) - 1; i >= 0; i-- {
+		if why, ok := strings.CutPrefix(strings.TrimSpace(lines[i]), "✗ "); ok {
+			return strings.TrimSpace(why)
+		}
+	}
+	return ""
 }

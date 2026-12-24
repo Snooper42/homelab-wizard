@@ -270,6 +270,7 @@ func (j *job) stream(w http.ResponseWriter, r *http.Request, from int, paired fu
 	// nginx (Nginx Proxy Manager) would keep the lines until there are enough of them.
 	w.Header().Set("X-Accel-Buffering", "no")
 	w.WriteHeader(http.StatusOK)
+	out := json.NewEncoder(w) // each line on its own, whatever an app said in it escaped
 	flusher, _ := w.(http.Flusher)
 	flush := func() {
 		if flusher != nil {
@@ -287,7 +288,7 @@ func (j *job) stream(w http.ResponseWriter, r *http.Request, from int, paired fu
 		done, news := j.done, j.news
 		j.mu.Unlock()
 		for _, l := range send {
-			if _, err := w.Write(l); err != nil {
+			if out.Encode(json.RawMessage(l)) != nil {
 				return
 			}
 		}
