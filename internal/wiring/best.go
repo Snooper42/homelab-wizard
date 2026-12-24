@@ -164,6 +164,7 @@ type wanted struct {
 	app, key string
 	name     string // the film's or the show's
 	better   bool   // the library has it, as a link
+	missed   bool   // what was sent for it last time never arrived
 	id       int    // the film or the show
 	season   int
 	ids      map[int]int // what's to fill or better: the film's id, or the episodes', with the grade there now
