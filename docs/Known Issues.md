@@ -111,7 +111,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0098 | Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0099 | The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0132 | The web page on an iPhone: a tab goes to its first page, Settings as a list, and Home's cards on an iPad, not yet seen on real ones | Low | MERGED |
-| ISSUE-0134 | Problems on an app's page, and the look through every log, not yet tried against the real Mac's apps | Medium | MERGED |
+| ISSUE-0134 | Problems on an app's page, and the look through every log, not yet tried against the real Mac's apps | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0133 | The domain's certificate renewed with a new Cloudflare token, not yet tried against the real Cloudflare and Let's Encrypt | High | MERGED |
 | ISSUE-0131 | Send a report from an iPad, and a click on Home's number, not yet tried against the real Mac's apps | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0128 | The Ask box, with a real key from Claude, OpenAI or Google, not yet tried on the Mac | Low | MERGED |
@@ -1090,7 +1090,7 @@ Tested in Chromium at an iPhone's and an iPad's sizes, not in Safari on either.
 
 What the homelab knows of an app's errors comes from a list (`internal/logwatch/known.go`), each entry tested with a line from a real log. Which errors the Mac's own apps repeat, and whether one that does no harm reads as a problem, shows only there. An error that turns out to matter becomes one more entry, with its line as the test.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** Home › an app › **Problems**: rows in plain words, or *No problems today*; **Show log** opens the log. The copy button beside it, pasted into Notes, has no password, no email address, and *example.com* in place of your domain. In Terminal, `./homelab watchdog --now`, then `./homelab problems`: *Problems that keep coming back* with today's time, and *none* or a list.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.71.5):** Home › an app › **Problems**: rows in plain words, or *No problems today*; **Show log** opens the log. The copy button beside it, pasted into Notes, has no password, no email address, and *example.com* in place of your domain. In Terminal, `./homelab watchdog --now`, then `./homelab problems`: *Problems that keep coming back* with today's time, and *none* or a list.
 
 ---
 
