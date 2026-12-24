@@ -14,7 +14,7 @@ import { count } from './words';
 
 const words: Record<string, string> = {
   'films-twice': 'Extra film copies', 'films-names': 'Film names', 'episodes-twice': 'Extra episode copies', 'episodes-names': 'Episode names',
-  'music-twice': 'Music copies', 'music-loose': 'Songs out of place', albums: 'Album names', books: 'Book details',
+  'music-names': 'Song names', 'music-twice': 'Music copies', 'music-loose': 'Songs out of place', albums: 'Album names', books: 'Book details',
   'film-series': 'Film series', narrators: 'Narrator names', pictures: 'Author pictures', collections: 'Audiobook collections',
   artists: 'Artists with two names', 'books-held': 'Books that look misfiled',
 };

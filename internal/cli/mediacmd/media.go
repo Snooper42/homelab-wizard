@@ -25,7 +25,7 @@ const mediaUsage = `homelab media: Library, your music, books, films, TV, and au
       music       scan, run, finalize, verify, free-space, navidrome-cleanup, playlists,
                   lyrics [--check], genres [--apply], genre-counts, explicit [--apply]
                   (clean albums swapped for explicit ones from Soulseek), cleanup (copies, artists
-                  under several names, missing songs, leftovers) and cleanup twice|artists|albums|loose --apply
+                  under several names, missing songs, leftovers) and cleanup names|twice|artists|albums|loose --apply
                   to set that part right, undo, delete-backup,
                   file <paths>, status
       books       review [--skip 12,34], apply, undo, genre-counts, status,

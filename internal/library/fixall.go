@@ -32,6 +32,8 @@ var FixParts = []FixPart{
 	{ID: "films-names", Kind: "movies", Look: []string{"names"}, Apply: []string{"names", "--apply"}, New: true},
 	{ID: "episodes-twice", Kind: "tv", Look: []string{"scan"}, Apply: []string{"dedupe"}},
 	{ID: "episodes-names", Kind: "tv", Look: []string{"names"}, Apply: []string{"names", "--apply"}, New: true},
+	// Before the copies: a song with no name isn't known to be one.
+	{ID: "music-names", Kind: "music", Look: []string{"cleanup"}, Apply: []string{"cleanup", "names", "--apply"}, New: true},
 	{ID: "music-twice", Kind: "music", Look: []string{"cleanup"}, Apply: []string{"cleanup", "twice", "--apply"}},
 	{ID: "music-loose", Kind: "music", Look: []string{"cleanup"}, Apply: []string{"cleanup", "loose", "--apply"}},
 	{ID: "albums", Kind: "music", Look: []string{"cleanup"}, Apply: []string{"cleanup", "albums", "--apply"}, New: true},
@@ -214,6 +216,11 @@ func FixIDs(root string, p FixPart, last map[string]media.Run) (ids []string, lo
 		return list(parts[p.ID]), true
 	case "films-names", "episodes-names", "film-series":
 		return rows("rows"), true
+	case "music-names":
+		if _, asked := run.Result["names"]; !asked {
+			return nil, false // a look from before songs without a name were looked for
+		}
+		return rows("names"), true
 	case "music-twice":
 		return rows("twice"), true
 	case "music-loose":
@@ -254,9 +261,9 @@ func FixCount(root string, p FixPart, last map[string]media.Run) (n int, looked 
 		return whole(res["duplicates"]), true
 	case "films-names", "episodes-names", "film-series":
 		return whole(res["count"]), true
-	case "music-twice", "music-loose", "albums":
+	case "music-names", "music-twice", "music-loose", "albums":
 		counts, _ := res["counts"].(map[string]any)
-		return whole(counts[map[string]string{"music-twice": "twice", "music-loose": "loose", "albums": "albums"}[p.ID]]), true
+		return whole(counts[map[string]string{"music-names": "names", "music-twice": "twice", "music-loose": "loose", "albums": "albums"}[p.ID]]), true
 	}
 	return len(ids), true
 }

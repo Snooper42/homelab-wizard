@@ -269,6 +269,8 @@ func Describe(kind string, run Run) (text, sub string) {
 			return "Copies removed", plural(n, "copy") + " in the Trash, the better one kept"
 		case "artists":
 			return "One name per artist", plural(n, "artist")
+		case "names":
+			return "Songs named", plural(n, "song")
 		case "albums":
 			return "Album names tidied", plural(n, "album")
 		}

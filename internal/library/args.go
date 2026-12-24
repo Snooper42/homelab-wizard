@@ -94,7 +94,7 @@ func screenArgs(kind, action string, args []string, staged func([]string) ([]str
 		case action == "letgo" && a != "" && !strings.ContainsAny(a, `/\`) && !strings.HasPrefix(a, "-") && !strings.HasPrefix(a, "."):
 			// A film's or show's own folder, by name: Prepare holds each to what was marked.
 			out = append(out, a)
-		case kind == "music" && action == "cleanup" && (i == 0 && (a == "twice" || a == "artists" || a == "albums" || a == "loose") || i > 0 && cleanupRow.MatchString(a)):
+		case kind == "music" && action == "cleanup" && (i == 0 && (a == "names" || a == "twice" || a == "artists" || a == "albums" || a == "loose") || i > 0 && cleanupRow.MatchString(a)):
 			// The part set right, and the lines ticked: the engine holds each to what it finds itself.
 			out = append(out, a)
 		case kind == "trash" && tidyRunID.MatchString(a):

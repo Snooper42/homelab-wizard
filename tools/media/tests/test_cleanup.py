@@ -142,7 +142,8 @@ class Cleanup(Base):
 
     def test_only_what_is_about_the_copy_leaves_a_name(self):
         for was, now in (("Views (explicit)", "Views"), ("39/Smooth [FLAC 24-96]", "39/Smooth"), ("X (PBTHAL 24/96)", "X"),
-                         ("1989 [Explicit] (Deluxe)", "1989 (Deluxe)"), ("Sweetener (Deluxe, Explicit)", "Sweetener (Deluxe)"), ("Y (Hi-Res)", "Y")):
+                         ("1989 [Explicit] (Deluxe)", "1989 (Deluxe)"), ("Sweetener (Deluxe, Explicit)", "Sweetener (Deluxe)"), ("Y (Hi-Res)", "Y"),
+                         ("SOUR (Clean)", "SOUR"), ("evermore (deluxe, clean)", "evermore (deluxe)"), ("X [Clean Version]", "X")):
             self.assertEqual(an.name(was), now)
         for stays in ("25", "19", "Gold: Greatest Hits", "Rumours (Live)", "Rumours (2004 Remaster)", "Red (Taylor\u2019s Version)", "Two  spaces", "[Explicit]",
                       "Album (24)", "Mixtape (Version)", "In the Zone (CD 1)", "Rap (Web of Lies)", ""):
@@ -167,9 +168,9 @@ class Cleanup(Base):
         self.assertEqual(self.results()[-1]["stayed"], [])
         self.assertEqual(self.tags[str(songs[0])]["album_at"], {"TALB": ["Views"], "TXXX:ALBUMVERSION": ["explicit"]})
 
-    def test_a_clean_album_keeps_its_label_and_two_copies_stay_apart(self):
-        self.named("Drake/Scorpion", "Scorpion (clean)")
-        self.named("Drake/More Life", "More Life", "clean")
+    def test_two_copies_that_would_become_one_album_stay_apart(self):
+        self.named("Mac/D", "Tango (clean)")
+        self.named("Mac/E", "Tango")
         self.named("Mac/A", "Rumours")
         self.named("Mac/B", "Rumours [FLAC]")
         self.assertEqual(self.run_it()["albums"], [])

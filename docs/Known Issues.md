@@ -161,6 +161,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0306 | A better film that never arrived is tried again from another copy, not yet seen on the real homelab | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0307 | Book names from the real title, not yet run on the real Calibre library | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0308 | Author pictures, narrator names and collections in Audiobookshelf, not yet run on the real one | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0310 | Songs named, and *(clean)* off album names, not yet run on the real library | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0309 | Film series collections in Jellyfin, not yet run on the real one or seen in Infuse | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0300 | Best versions: requests, the library's links and dropped links, not yet run on the real homelab | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0304 | Album names lose notes about the copy, not yet run on the real library | Low | MERGED |
@@ -306,6 +307,19 @@ Fix all fills in Audiobookshelf: a picture for each author its finder knows by t
 3. **Show… › Undo** on *Audiobook collections*: they're gone, and one you made yourself is still there.
 
 Receipt: `ISSUE-0308: ___ pictures, wrong ones ___, ___ collections, Undo yes/no, own collection kept yes/no`
+
+## ISSUE-0310: Songs named, and *(clean)* off album names, not yet run on the real library
+
+Music cleanup finds songs a download site signed (*[mp3xa.fm]*) and songs with no artist, title or album. The names come from the album's other songs, or from MusicBrainz where the length matches. A song nobody knows is listed and left. *(clean)* goes from album names; the songs keep a hidden note, so the album is still offered for swapping. Proved with real MP3, M4A, FLAC and Ogg files, with MusicBrainz's answers made up.
+
+On the Mac:
+
+1. Library › Music › *Music cleanup* › **Check**. Nothing changes.
+2. *Songs to name* › **Name…**. Read the list, then **Name**.
+3. *Album names to tidy* › **Rename…**. An album ending in *(clean)* loses it in Navidrome, and is still under *clean albums*.
+4. **Undo** each, and look again.
+
+Receipt: `ISSUE-0310: ___ songs named, wrong ones ___, clean gone yes/no, still offered yes/no, Undo yes/no`
 
 ## ISSUE-0309: Film series collections in Jellyfin, not yet run on the real one or seen in Infuse
 

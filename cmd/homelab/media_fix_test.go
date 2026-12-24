@@ -33,8 +33,8 @@ func fixHomelab(t *testing.T, by map[string][]string) (root, calls, lib string) 
 			`{"type":"result","action":"names","ok":true,"done":1,"count":0,"rows":[]}`},
 		"tv_organizer.py scan":  {`{"type":"result","action":"scan","ok":true,"duplicates":0}`},
 		"tv_organizer.py names": {`{"type":"result","action":"names","ok":true,"count":0,"rows":[]}`},
-		"music_tidy.py cleanup": {`{"type":"result","action":"cleanup","ok":true,"counts":{"twice":0,"artists":3,"albums":2,"missing":1,"loose":0},"twice":[],"loose":[],"albums":[{"id":"b1b1b1b1b1b1"},{"id":"b2b2b2b2b2b2"}]}`,
-			`{"type":"result","action":"cleanup","ok":true,"part":"albums","done":2,"counts":{"twice":0,"artists":3,"albums":0,"missing":1,"loose":0},"twice":[],"loose":[],"albums":[]}`},
+		"music_tidy.py cleanup": {`{"type":"result","action":"cleanup","ok":true,"counts":{"twice":0,"artists":3,"albums":2,"missing":1,"loose":0},"twice":[],"loose":[],"names":[],"albums":[{"id":"b1b1b1b1b1b1"},{"id":"b2b2b2b2b2b2"}]}`,
+			`{"type":"result","action":"cleanup","ok":true,"part":"albums","done":2,"counts":{"twice":0,"artists":3,"albums":0,"missing":1,"loose":0},"twice":[],"loose":[],"names":[],"albums":[]}`},
 		"books_run.py review":        {`{"type":"result","action":"review","ok":true,"changes":0,"held":[]}`},
 		"movies_organizer.py series": {`{"type":"result","action":"series","ok":true,"count":0,"rows":[]}`},
 		"trash_restore.py restore":   {`{"type":"result","action":"restore","ok":true,"restored":1}`},
@@ -213,7 +213,7 @@ func TestWhatArrivesIsSetRightAndWhatWasThereWaits(t *testing.T) {
 	}
 	root, calls, _ := fixHomelab(t, map[string][]string{"movies_organizer.py names": {
 		names("aaaaaaaaaaaa"), names("aaaaaaaaaaaa", "cccccccccccc"), names("aaaaaaaaaaaa")},
-		"music_tidy.py cleanup": {`{"type":"result","action":"cleanup","ok":true,"counts":{"twice":4,"albums":1},"twice":[],"albums":[{"id":"b1b1b1b1b1b1"}]}`}})
+		"music_tidy.py cleanup": {`{"type":"result","action":"cleanup","ok":true,"counts":{"twice":4,"albums":1},"twice":[],"names":[],"albums":[{"id":"b1b1b1b1b1b1"}]}`}})
 	changed := func() (out []string) {
 		for _, c := range ran(t, calls) {
 			if strings.Contains(c, "--apply") || strings.Contains(c, "dedupe") {
@@ -303,7 +303,7 @@ func TestFixAllTriesAgainAndKeepsWhatIsStuckApart(t *testing.T) {
 		"movies_organizer.py scan": {`{"type":"result","action":"scan","ok":true,"duplicates":0}`},
 		"movies_organizer.py names": {names(0, "", "a", "b", "c", "d"), names(1, taken+","+busy, "b", "c", "d"), names(1, taken, "b", "d"), names(0, taken, "b", "d"),
 			names(0, "", "b", "d", "new")},
-		"music_tidy.py cleanup": {`{"type":"result","action":"cleanup","ok":true,"counts":{"albums":0},"albums":[]}`},
+		"music_tidy.py cleanup": {`{"type":"result","action":"cleanup","ok":true,"counts":{"albums":0},"names":[],"albums":[]}`},
 	})
 	if out, code := homelabCmd(t, root, "", "media", "fix", "--apply", "--events", "json"); code != 0 || !strings.Contains(out, `"stuck":2`) {
 		t.Fatalf("%d\n%s", code, out)
