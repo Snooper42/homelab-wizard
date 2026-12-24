@@ -48,3 +48,28 @@ export function holdStill(root: HTMLElement) {
     if (root.offsetHeight > tall + 1) { tall = 0; root.style.minHeight = ''; }
   }, { passive: true });
 }
+
+/** How many more pictures the page is being held through: two shelves in at once are one hold, not two that both scroll. */
+let holding = 0;
+/** What was read a moment later (Library's Carry on and New shelves) is drawn with the page where it is: scrolled down, what
+ *  is under your finger doesn't slide away as a shelf comes in over it. At the top of the page it comes in as it is. */
+export function arrive(root: HTMLElement | null, set: () => void) {
+  if (holding) { set(); holding = 3; return; }
+  const main = root?.closest('main'), at = main?.getBoundingClientRect();
+  const mark = main && at && main.scrollTop > 0 ? document.elementFromPoint(at.left + at.width / 2, at.top + at.height / 2)?.closest<HTMLElement>('li, .card') : null;
+  set();
+  if (!main || !mark || !root!.contains(mark)) return;
+  const top = mark.getBoundingClientRect().top;
+  let scrolled = main.scrollTop;
+  holding = 3;
+  // Before the next picture, and the two after it: the cards may be packed again once their heights are known.
+  const keep = () => {
+    if (!mark.isConnected || !mark.offsetHeight) { holding = 0; return; }
+    const scale = mark.getBoundingClientRect().height / mark.offsetHeight || 1;
+    // What you scrolled meanwhile is yours.
+    const off = (mark.getBoundingClientRect().top - top) / scale + main.scrollTop - scrolled;
+    if (Math.abs(off) >= 1) { const was = main.scrollTop; main.scrollTop += off; scrolled += main.scrollTop - was; }
+    if (--holding) requestAnimationFrame(keep);
+  };
+  requestAnimationFrame(keep);
+}

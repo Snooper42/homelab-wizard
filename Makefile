@@ -188,6 +188,7 @@ frontend-check: $(PAGE)
 	node app/preview/companion.mjs
 	node app/preview/seal.mjs
 	node app/preview/history.mjs
+	node app/preview/merge.mjs
 	node app/preview/swipe.mjs
 	node app/preview/subs.mjs
 	node app/preview/logos.mjs

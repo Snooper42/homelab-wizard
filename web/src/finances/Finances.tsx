@@ -202,7 +202,8 @@ function FinancesScreen({ v, demo, setDemo, waiting, awayWith, ledger, error, un
     addEventListener('keydown', key);
     return () => removeEventListener('keydown', key);
   }, [v]);
-  if (tab === 'recurring' || tab === 'calendar' || tab === 'pay') billsOn = tab;
+  const bills = tab === 'recurring' || tab === 'calendar' || tab === 'pay';
+  if (bills) billsOn = tab;
   const back = from && from !== 'transactions' ? { label: tabs.find(([k]) => k === from)?.[1] || from, go: () => pickTab(from) } : undefined;
   const ro = !!v?.readOnly;
   // Every number reads from the balances typed in (the oldest of checking's and the cards'), with what has happened since.
@@ -274,14 +275,15 @@ function FinancesScreen({ v, demo, setDemo, waiting, awayWith, ledger, error, un
           <div class="fx-topbar">
             <h1>{titleOf(tab)}</h1>
             <div id="finTopPeriod" class="fx-topperiod" />
+            {bills && v && <div class="fx-topperiod fx-billview"><Segmented label="Bills & paychecks" value={tab} options={[['recurring', 'List'], ['calendar', 'Calendar'], ['pay', 'Paychecks']]} pick={pickTab} /></div>}
             <div class="fx-topicons">
               {exp.said && <span class="muted fx-exportsaid" role="status">{exp.said}</span>}
-              {!awayWith && addSplit}
-              {eye}
               {v && (['overview', 'reports', 'pay', 'worth', 'budgets', 'goals'].includes(tab) || tab.startsWith('account:')) && <button type="button" class="iconbtn fx-arrangebtn" aria-label={tab === 'overview' ? 'Arrange the Dashboard' : 'Arrange this page'} title="Move, resize or hide its cards"
                 onClick={() => startArranging('finances')}>
                 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4" /></svg>
               </button>}
+              {!awayWith && addSplit}
+              {eye}
             </div>
           </div>
         </>}
@@ -293,7 +295,7 @@ function FinancesScreen({ v, demo, setDemo, waiting, awayWith, ledger, error, un
         {!v && awayWith ? null : !v && error ? <Empty>The finances file could not be read: {error} <button class="small" onClick={retry}>Try again</button></Empty>
           : !v ? <Empty>Reading…</Empty>
           : <>{unread && !ledger && <div class="fin fx-unread"><Card kind="finnote" role="alert"><span class="grow"><strong>Transactions can't be read.</strong> {unread.why}</span><button type="button" class="small" onClick={unread.again}>Try again</button></Card></div>}
-            {(tab === 'recurring' || tab === 'calendar') && <div class="fx-billview"><Segmented label="Bills as" value={tab} options={[['recurring', 'List'], ['calendar', 'Calendar']]} pick={pickTab} /></div>}{page(v, L!)}</>}
+            {compact && bills && tab !== 'pay' && <div class="fx-billview"><Segmented label="Bills as" value={tab} options={[['recurring', 'List'], ['calendar', 'Calendar']]} pick={pickTab} /></div>}{page(v, L!)}</>}
       </div>
     </>
   );
@@ -346,7 +348,8 @@ const menu: { key: string; label: string; pages: string[]; sub?: [string, string
   { key: 'overview', label: 'Dashboard', pages: ['overview'] },
   { key: 'transactions', label: 'Transactions', pages: ['transactions'] },
   { key: 'budgets', label: 'Budgets', pages: ['budgets'] },
-  // The calendar is the bills' other view (List | Calendar over them), not a page of its own in the menu.
+  // One line, whichever of its pages shows: List | Calendar | Paychecks are in the page's top bar, so the lines under it
+  // never move (the owner, Dec 24). A phone's dropdown lists its two pages.
   { key: 'bills', label: 'Bills & paychecks', pages: ['recurring', 'calendar', 'pay'], sub: [['recurring', 'Recurring'], ['pay', 'Paychecks']] },
   { key: 'goals', label: 'Goals', pages: ['goals'] },
   { key: 'accounts', label: 'Accounts', pages: ['accounts'] },
@@ -376,13 +379,10 @@ function FinMenu({ tab, setTab }: { tab: string; setTab: (t: string) => void }) 
         const open = m.pages.includes(here);
         return (
           <li key={m.key}>
-            <button type="button" class={'finmenuitem' + (open ? ' on' : '')} aria-current={open && !m.sub ? 'page' : undefined}
+            <button type="button" class={'finmenuitem' + (open ? ' on' : '')} aria-current={open ? 'page' : undefined}
               onClick={() => setTab(m.sub ? billsOn : m.pages[0])}>
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={pageIcons[m.key]} /></svg><span>{m.label}</span>
             </button>
-            {open && m.sub && <ul class="finsubmenu">{m.sub.map(([t, label]) => (
-              <li key={t}><button type="button" class={'finmenuitem sub' + (here === t ? ' on' : '')} aria-current={here === t ? 'page' : undefined} onClick={() => setTab(t)}>{label}</button></li>
-            ))}</ul>}
           </li>
         );
       })}

@@ -96,7 +96,11 @@ export function TidyScreen(p: TidyProps) {
   useEffect(() => {
     const card = jobHere ? document.getElementById('tidyJob') : null;
     if (!card) { setCardOff(false); return; }
-    const see = new IntersectionObserver((es) => setCardOff(!es[es.length - 1].isIntersecting), { root: card.closest('main') });
+    const see = new IntersectionObserver((es) => {
+      // A sliver of it at the top is out of sight too.
+      const e = es[es.length - 1];
+      setCardOff(e.intersectionRect.height < Math.min(48, e.boundingClientRect.height));
+    }, { root: card.closest('main'), threshold: [0, .1, .25, .5, .75, 1] });
     see.observe(card);
     return () => see.disconnect();
   }, [jobHere, job?.started]);

@@ -19,6 +19,8 @@ The Homelab app for iPhone and iPad shows and controls a homelab that runs on yo
 
 What the homelab on your computer asks the internet for, what each request carries and what starts it is listed in [Security](<Security.md#what-leaves-this-computer-and-on-whose-click-november-2026>). No amount, account or password is in any of it, apart from a key you gave for a service, sent to that service.
 
+**Ask**, the small box beside the calculator, sends your question and your categories' names to the company whose key you pasted (Claude, OpenAI or Google), never an amount, a payee or an account. What the company keeps of them is in its own terms; Google may use what is asked with a free key to improve its products. With Ollama, nothing leaves the computer.
+
 ## Questions
 
 Open an issue on [GitHub](https://github.com/Snooper42/homelab-wizard/issues). Leave your own addresses and names out: it's public.

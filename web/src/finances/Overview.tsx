@@ -138,12 +138,14 @@ export function Overview({ v, tryDemo, L, sel, pick, add, edit, setSince, keep, 
   const p = by === 'pay' && picked >= 0 ? v.periods[picked] : undefined;
   const bar: PeriodBarProps | null = month
     ? { by, setBy, title: dayText(parseDay(month.start), { month: 'long', year: 'numeric' }),
-      dates: `${dayShort(month.start)} – ${dayShort(month.last)}, ${month.when === 'past' ? 'what happened' : month.when === 'now' ? 'so far, then the plan' : 'the plan'}`,
+      dates: `${dayShort(month.start)} – ${dayShort(month.last)}`,
+      say: month.when === 'past' ? 'what happened' : month.when === 'now' ? 'so far, then the plan' : 'the plan',
       step: (d) => setMonthAt(Math.max(0, Math.min(months.length - 1, monthAt + d))), canBack: monthAt > 0, canOn: monthAt < months.length - 1,
       today: () => setMonthAt(thisMonth), atToday: monthAt === thisMonth }
     : p || was ? { by, setBy, title: phone ? (p ? periodTitle(p, L) : paydayTitle(was!.pay, L)) : p?.now ? 'Now' : `${paidWhom((p ? p.pay! : was!.pay).people, L)}'s paycheck`,
       dates: phone ? (p ? `${dayShort(p.start)} – ${dayShort(p.last)}${p.now ? ', from today' : ''}` : `${dayShort(was!.start)} – ${dayShort(was!.last)}, what happened`)
-        : `${dayLong(p ? p.start : was!.start)} – ${dayLong(p ? p.last : was!.last)}${p?.now ? ', from today' : was ? ', what happened' : ''}`,
+        : `${dayLong(p ? p.start : was!.start)} – ${dayLong(p ? p.last : was!.last)}`,
+      say: p?.now ? 'from today' : was ? 'what happened' : '',
       step: (d) => pick(picked + d), canBack: picked > -past.length, canOn: picked < v.periods.length - 1, today: () => pick(0), atToday: picked === 0 }
     : null;
   // The cards the period picked puts in the paycheck card's place, and the days the spending ring reads.

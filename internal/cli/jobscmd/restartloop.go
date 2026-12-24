@@ -14,8 +14,10 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
+	"github.com/Snooper42/homelab-wizard/internal/explain"
 	"github.com/Snooper42/homelab-wizard/internal/history"
 	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
+	"github.com/Snooper42/homelab-wizard/internal/logwatch"
 	"github.com/Snooper42/homelab-wizard/internal/procattr"
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
 	"github.com/Snooper42/homelab-wizard/internal/updates"
@@ -163,7 +165,7 @@ func (h *Cmd) lastLogLines(ctx context.Context, client *docker.Client, name stri
 		return ""
 	}
 	var lines []string
-	for _, l := range strings.Split(strings.TrimRight(cli.Redact(string(out), h.SecretValues()), "\n"), "\n") {
+	for _, l := range strings.Split(strings.TrimRight(explain.Redact(cli.Redact(logwatch.Tidy(string(out)), h.SecretValues())), "\n"), "\n") {
 		if l = strings.TrimSpace(l); l == "" {
 			continue
 		}

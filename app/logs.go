@@ -11,10 +11,11 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/appicon"
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/explain"
+	"github.com/Snooper42/homelab-wizard/internal/logwatch"
 	"github.com/Snooper42/homelab-wizard/internal/settings"
 )
 
-// Logs is the end of an app's log: its last lines (200 when lines is 0).
+// Logs is the end of an app's log: its last lines (200 when lines is 0), a line said again and again once (logwatch.Tidy).
 func (a *App) Logs(id string, lines int) (string, error) {
 	if err := a.container(id); err != nil {
 		return "", err
@@ -31,7 +32,7 @@ func (a *App) Logs(id string, lines int) (string, error) {
 		}
 		return "", err
 	}
-	return string(out), nil
+	return logwatch.Tidy(string(out)), nil
 }
 
 // LogProblems is what went wrong in an app's log over the last day (homelab problems --json), and the text to copy for

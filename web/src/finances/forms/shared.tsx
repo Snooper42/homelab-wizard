@@ -1,12 +1,17 @@
 // What Finances' forms share: the props each is given, the fields and buttons they're made of, and saving.
 import { isSum, workOut } from '../../parts/sum';
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { createContext } from 'preact';
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { allBrands, brandName, brandsFor, Mark, ownLogo, searchBrands } from '../Mark';
 import { currencySign, parseAmount } from '../money';
 
 export type What = 'account' | 'person' | 'payment' | 'balances' | 'transaction' | 'categories' | 'budgets' | 'import' | 'bank' | 'connect' | 'goal' | 'logos' | 'rules' | 'applepay' | 'card' | 'score' | 'event' | 'whatif';
 
+/** Why the open form's last save was refused, for Actions to say beside Save. */
+export const Refused = createContext({ n: 0, say: '' });
+
 export interface EditProps {
+  refused?: { n: number; say: string };
   what: What;
   /** Starts a new transaction from one kept (Add again). */
   again?: (t: finance.Transaction) => void;
@@ -123,10 +128,12 @@ export const held = (kind: string) => kind === 'home' || kind === 'car' || kind 
 export function Actions({ busy, exists, remove, close, problem, touched, uses, removeAll }: { busy: boolean; exists: boolean; remove: () => void; close: () => void; problem?: string; touched: boolean; uses?: string; removeAll?: () => void }) {
   const [sure, setSure] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const refused = useContext(Refused), [seen, setSeen] = useState(refused.n);
+  const no = refused.n > seen ? refused.say : '';
   const cancel = () => { if (touched && !leaving) setLeaving(true); else close(); };
   const asking = sure && !!uses && !!removeAll;
   const said = leaving && touched ? 'Nothing here is saved yet. Cancel again to drop it, or Save.'
-    : asking ? `${uses} it. Delete them with it, or keep them: one out of it then comes out of checking, one into it goes nowhere, and a paycheck lands in checking.` : problem;
+    : asking ? `${uses} it. Delete them with it, or keep them: one out of it then comes out of checking, one into it goes nowhere, and a paycheck lands in checking.` : problem || no;
   return (
     <>
     {said && <p class={'formerr ' + (leaving || asking ? 'warn' : 'bad')} role="alert">{said}</p>}
@@ -138,7 +145,7 @@ export function Actions({ busy, exists, remove, close, problem, touched, uses, r
       <span class="grow" />
       <button type="button" class="small" onClick={cancel} disabled={busy}>Cancel</button>
       {/* Save (a click, or Enter in a box) ends a Cancel or Delete asked about, so what stops the save is what shows. */}
-      <button type="submit" class="primary small" disabled={busy} onClick={() => { setLeaving(false); setSure(false); }}>Save</button>
+      <button type="submit" class="primary small" disabled={busy} onClick={() => { setLeaving(false); setSure(false); setSeen(refused.n); }}>Save</button>
     </div>
     </>
   );

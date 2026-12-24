@@ -117,8 +117,8 @@ async function finTab(page, name, opts = {}) {
   if (await page.locator('#finMenu .finmenu').isVisible()) {
     const to = name === 'Pay' ? 'Paychecks' : name;
     if (to === 'Recurring' || to === 'Paychecks') {
-      if (!(await page.locator(`#finMenu .finsubmenu button:text-is("${to}")`).isVisible())) await page.click('#finMenu .finmenu > li > button:has(span:text-is("Bills & paychecks"))', opts);
-      return page.click(`#finMenu .finsubmenu button:text-is("${to}")`, opts);
+      await page.click('#finMenu .finmenu > li > button:has(span:text-is("Bills & paychecks"))', opts);
+      return page.click(`#finRoot .fx-billview [role=radio]:text-is("${to === 'Recurring' ? 'List' : to}")`, { timeout: 5000, ...opts });
     }
     return page.click(`#finMenu .finmenu > li > button:has(span:text-is("${to}"))`, opts);
   }

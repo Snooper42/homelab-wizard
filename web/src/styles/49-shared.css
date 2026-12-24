@@ -85,16 +85,16 @@ html.side-right.islands.os-mac:not(.companion) main { padding-top:44px; --main-t
 .tip[hidden] { display:none; }
 /* The calculator: its button at the end of Settings' row in the sidebar (shown on hover, as the sidebar's Edit is), and its
    small panel in the corner, over any page and under any sheet. */
-html nav > #calcOpen { grid-column:1 / -1; justify-self:end; align-self:end; width:28px; height:0; z-index:3; }
-nav #calcOpen .calcopen { position:relative; top:calc(-12px - var(--up, 16px)); right:4px; display:grid; place-items:center; width:26px; height:24px; margin:0; padding:0; border-radius:7px; color:var(--muted); }
-nav #calcOpen .calcopen:hover { background:color-mix(in srgb, var(--muted) 18%, transparent); color:var(--text); }
-nav #calcOpen .calcopen .icon { width:16px; height:16px; margin:0; padding:0; background:none; box-shadow:none; color:inherit; stroke-width:1.8; }
-nav #calcOpen .calcopen:focus-visible { outline:2px solid var(--accent); outline-offset:-1px; }
+html nav > #calcOpen { grid-column:1 / -1; justify-self:end; align-self:end; display:flex; gap:2px; height:0; z-index:3; }
+nav #calcOpen :is(.calcopen, .askopen) { position:relative; top:calc(-12px - var(--up, 16px)); right:4px; display:grid; place-items:center; width:26px; height:24px; margin:0; padding:0; border-radius:7px; color:var(--muted); }
+nav #calcOpen :is(.calcopen, .askopen):hover { background:color-mix(in srgb, var(--muted) 18%, transparent); color:var(--text); }
+nav #calcOpen :is(.calcopen, .askopen) .icon { width:16px; height:16px; margin:0; padding:0; background:none; box-shadow:none; color:inherit; stroke-width:1.8; }
+nav #calcOpen :is(.calcopen, .askopen):focus-visible { outline:2px solid var(--accent); outline-offset:-1px; }
 html.kiosk #calcOpen, html.side-editing #calcOpen { display:none; }
 /* No pointer to hover with: an iPad shows both all the time. */
-@media (hover: none) { #sideEditBtn button.sideeditbtn, nav #calcOpen .calcopen { opacity:1; } }
-@container window (max-width: 700px) { #calcOpen { display:none; } }
-.calcopen.btn .icon { margin:0; }
+@media (hover: none) { #sideEditBtn button.sideeditbtn, nav #calcOpen :is(.calcopen, .askopen) { opacity:1; } }
+@container window (max-width: 700px) { html nav > #calcOpen { display:none; } }
+:is(.calcopen, .askopen).btn .icon { margin:0; }
 .calc { position:fixed; right:18px; bottom:18px; z-index:40; box-sizing:border-box; width:216px; padding:0 10px 10px; border:1px solid var(--line-strong); border-radius:14px; background:var(--panel); color:var(--text); box-shadow:0 12px 32px var(--shade-18); outline:none; }
 .calctop { display:flex; align-items:center; justify-content:center; position:relative; height:24px; cursor:grab; touch-action:none; }
 .calctop:active { cursor:grabbing; }
@@ -110,8 +110,44 @@ html.kiosk #calcOpen, html.side-editing #calcOpen { display:none; }
 .calckeys button:hover { background:color-mix(in srgb, var(--text) 12%, var(--sunken)); }
 .calckeys button.op { color:var(--link); font-weight:600; }
 .calckeys button.eq { grid-column:span 2; background:var(--primary); color:var(--primary-text); font-weight:600; }
-.calc :is(.calcanswer, .calcclose, .calckeys button):focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+.calc :is(.calcanswer, .calcclose, .calcask, .calckeys button):focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
 @media (max-width: 700px) { html.companion .calc { right:12px; bottom:calc(76px + env(safe-area-inset-bottom)); width:248px; } html.companion .calckeys button { height:44px; } html.companion .calctop { height:32px; } html.companion .calctop .calcclose { width:32px; height:32px; top:0; } }
+/* Ask (ask/Ask.tsx): the calculator's button's neighbour (on a phone: in the calculator's own corner), and a small box
+   like its own. Not where Finances isn't. */
+.calctop .calcask { display:none; }
+@media (max-width: 700px) { html.companion .calctop .calcask { position:absolute; left:-4px; top:0; display:grid; place-items:center; width:36px; height:32px; margin:0; padding:0; border:0; border-radius:8px; background:none; color:var(--link); cursor:pointer; } }
+.calcask .icon { width:18px; height:18px; margin:0; stroke-width:1.8; }
+html.companion:not(.finances) .askopen { display:none !important; }
+.askbox { position:fixed; right:18px; bottom:18px; z-index:40; box-sizing:border-box; width:300px; padding:0 14px 12px; border:1px solid var(--line-strong); border-radius:14px; background:var(--panel); color:var(--text); font-size:13px; box-shadow:0 12px 32px var(--shade-18); outline:none; }
+.askbox:popover-open { inset:auto 18px 18px auto; margin:0; overflow:visible; }
+.cornertop { display:flex; align-items:center; justify-content:space-between; height:38px; }
+.cornertop .calcclose { width:24px; height:24px; margin-right:-6px; padding:0; border:0; border-radius:6px; background:none; color:var(--muted); font-size:16px; line-height:1; cursor:pointer; }
+.cornertop .calcclose:hover { background:var(--sunken); color:var(--text); }
+.askbox p { margin:0; }
+.askline { line-height:1.4; overflow-wrap:anywhere; }
+.askstart { display:grid; gap:10px; justify-items:start; padding-bottom:4px; }
+.askrow { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.askrow .btn { flex:none; width:auto; margin:0; }
+html .askbox .askrow .menu { left:0; right:auto; min-width:0; }
+.askform { margin:0; }
+.askbox .askfield { box-sizing:border-box; width:100%; height:34px; margin:0; padding:0 10px; border:1px solid var(--line); border-radius:9px; background:var(--sunken); color:var(--text); font:inherit; }
+.askbox .askfield::placeholder { color:var(--muted); }
+.askout { padding-top:10px; }
+.asktries { display:flex; flex-wrap:wrap; gap:6px; }
+.asktries button { margin:0; padding:5px 10px; border:0; border-radius:999px; background:color-mix(in srgb, var(--text) 8%, var(--panel)); color:var(--text); font-size:12px; cursor:pointer; }
+.asktries button:hover { background:color-mix(in srgb, var(--text) 14%, var(--panel)); }
+.asksaid { display:grid; gap:3px; }
+.askfig { font-size:26px; font-weight:650; line-height:1.2; letter-spacing:-.01em; font-variant-numeric:tabular-nums; }
+.asklist { display:grid; gap:6px; margin:6px 0 0; padding:0; list-style:none; }
+.asklist li { display:flex; justify-content:space-between; gap:12px; }
+.asklist span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.asklist b { flex:none; font-weight:600; font-variant-numeric:tabular-nums; }
+.askfoot { display:flex; justify-content:flex-end; margin:8px -4px -4px 0; }
+.askfoot .askwho { margin:0; padding:3px 6px; border:0; border-radius:6px; background:none; box-shadow:none; color:var(--muted); font-size:12px; cursor:pointer; }
+.askfoot span.askwho { cursor:default; }
+.askfoot button.askwho:hover { background:var(--sunken); color:var(--text); }
+.askbox :is(.askfield, .calcclose, .askwho, .asktries button):focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+@media (max-width: 700px) { html.companion .askbox { left:12px; right:12px; bottom:calc(76px + env(safe-area-inset-bottom)); width:auto; } html.companion .askbox .askfield { height:44px; font-size:16px; } html.companion .asktries button { min-height:36px; } html.companion .cornertop .calcclose { width:36px; height:36px; } }
 /* A jump to a part of the screen stops below the shell's bar, not under it (the owner, Dec 22: an app's name cut in half). */
 main { scroll-padding-top:calc(var(--main-top, 26px) + var(--below-bar) + 12px); }
 
