@@ -22,7 +22,7 @@
 
 /* The sidebar's list: closer rows in a short window, so more of it shows, and a soft edge where more waits past it (the
  * owner, Dec 21: "Media automation" was sliced in half above Settings). parts/sideFade.ts says which edges. */
-html nav > .navbody { --fade-top:0px; --fade-end:0px; }
+html nav > .navbody { --fade-top:0px; --fade-end:0px; scroll-padding:44px 0; }
 html nav > .navbody[data-more~="above"] { --fade-top:44px; }
 html nav > .navbody[data-more~="below"] { --fade-end:44px; }
 /* Off while a balance's hover card shows: it opens past the list's edge, and a mask would cut it off. */

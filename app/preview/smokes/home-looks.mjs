@@ -95,6 +95,25 @@ export const homeLooksSmokes = [
     await page.click('#statusSide .sidefoldhead');
     await is('', 'Categories folded');
   } },
+  // An iPhone held sideways has room for a few rows: the open page's own is never one of those half gone in the fade.
+  { name: 'The web page on an iPhone held sideways: the open page’s row is clear of the fade, and a list scrolled by hand stays', screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    const rows = '#settingsSide .pagebtn';
+    await page.waitForSelector(rows, { timeout: 8000 });
+    const clear = () => page.evaluate(() => {
+      const box = document.querySelector('nav > .navbody'), b = box.getBoundingClientRect(), r = box.querySelector('.pagebtn.active').getBoundingClientRect(), more = box.dataset.more || '';
+      return r.top >= b.top + (more.includes('above') ? 43 : -1) && r.bottom <= b.bottom - (more.includes('below') ? 43 : -1);
+    });
+    for (const k of await page.$$eval(rows, (l) => l.map((e) => e.dataset.page))) {
+      await page.evaluate(([q, key]) => [...document.querySelectorAll(q)].find((e) => e.dataset.page === key).click(), [rows, k]);
+      await page.waitForSelector(`#settingsSide .pagebtn.active[data-page="${k}"]`, { timeout: 3000 });
+      await page.waitForTimeout(60);
+      if (!await clear()) throw new Error(k + ' is open, its row in the fade');
+    }
+    await page.evaluate(() => { document.querySelector('nav > .navbody').scrollTop = 0; });
+    await page.waitForTimeout(150);
+    if (await page.evaluate(() => document.querySelector('nav > .navbody').scrollTop)) throw new Error('the list scrolled by hand went back');
+  } },
   // The owner, Dec 22: customize the sidebar and move it, everywhere in the app.
   { name: 'The sidebar, customized in place: rows dragged, hidden and kept, by hand and by keys, Reset puts them back', screen: 'status', run: async (page) => {
     await page.setViewportSize({ width: 1280, height: 800 });
