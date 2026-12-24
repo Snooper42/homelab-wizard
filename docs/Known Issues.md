@@ -110,17 +110,17 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0096 | A long trackpad swipe back not yet tried on the real Mac's trackpad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0098 | Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0099 | The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0138 | Renewing the certificate and rerunning a backup from Home's number, not yet tried against the real Mac | High | MERGED |
-| ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | MERGED |
-| ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | MERGED |
-| ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | MERGED |
+| ISSUE-0138 | Renewing the certificate and rerunning a backup from Home's number, not yet tried against the real Mac | High | READY FOR MAC VERIFICATION |
+| ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
+| ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0132 | The web page on an iPhone: a tab goes to its first page, Settings as a list, and Home's cards on an iPad, not yet seen on real ones | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0134 | Problems on an app's page, and the look through every log, not yet tried against the real Mac's apps | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0133 | The domain's certificate renewed with a new Cloudflare token, not yet tried against the real Cloudflare and Let's Encrypt | High | READY FOR MAC VERIFICATION |
 | ISSUE-0131 | Send a report from an iPad, and a click on Home's number, not yet tried against the real Mac's apps | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0130 | Files dropped on the window and added to Paperless-ngx, Immich and Library, not yet tried on the Mac | Low | MERGED |
-| ISSUE-0128 | The Ask box, with a real key from Claude, OpenAI or Google, not yet tried on the Mac | Low | MERGED |
-| ISSUE-0129 | ReadMeABook, one request for an audiobook from its page to Audiobookshelf, not yet tried on the Mac | Low | MERGED |
+| ISSUE-0130 | Files dropped on the window and added to Paperless-ngx, Immich and Library, not yet tried on the Mac | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0128 | The Ask box, with a real key from Claude, OpenAI or Google, not yet tried on the Mac | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0129 | ReadMeABook, one request for an audiobook from its page to Audiobookshelf, not yet tried on the Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0126 | A person's own Homelab on their phone, from the code to Finances locked with Face ID, not yet tried on a real iPhone | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0125 | Home's cards as links and Backups' one list of what was skipped, not yet seen with the real Mac's apps | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0124 | OrbStack stopped or stuck: the alert and the night's jobs, not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
@@ -207,28 +207,29 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0262 | A narrow window squeezed the calendar, holdings and money flow | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0263 | The forecast's card ran its date into the amount | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0264 | A new credit card offered banks only, not stores | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0265 | Going back landed on Overview, and the browser's lists covered text fields | Medium | MERGED |
-| ISSUE-0266 | Only the Dashboard could be arranged, and accounts had no order of your own | Medium | MERGED |
-| ISSUE-0267 | Hidden amounts still told how things stood | High | MERGED |
-| ISSUE-0268 | An account's page showed little more than its balance | Medium | MERGED |
-| ISSUE-0269 | Nowhere to keep a credit score | Low | MERGED |
-| ISSUE-0270 | Net worth read a few months ahead, not years | Low | MERGED |
-| ISSUE-0271 | Investments compared with one ticker at a time | Low | MERGED |
-| ISSUE-0272 | Nothing said whether this month's spending runs ahead | Low | MERGED |
-| ISSUE-0273 | Budgets took a form to change, and never said what was left to budget | Low | MERGED |
-| ISSUE-0274 | Bank Sync was hard to find, and missing on iPad and phone | Medium | MERGED |
-| ISSUE-0275 | Connecting a bank was a plain form, on the Mac only | Low | MERGED |
-| ISSUE-0276 | Nothing listed what the app is connected to | Low | MERGED |
-| ISSUE-0277 | An empty Finances page was a line of grey text | Low | MERGED |
-| ISSUE-0278 | The numbers in the sidebar didn't say what to do | Low | MERGED |
-| ISSUE-0279 | A transaction's rule was hard to click and to read | Low | MERGED |
-| ISSUE-0280 | Library jumped to the top after Leave it | Low | MERGED |
-| ISSUE-0281 | Needs you was a wall of the same row | Low | MERGED |
-| ISSUE-0282 | Finances with made-up numbers | Low | MERGED |
-| ISSUE-0283 | A mortgage payment counts as spent | Medium | MERGED |
-| ISSUE-0284 | Budgets edited on a phone weren't saved | High | MERGED |
-| ISSUE-0285 | Finances moved from page to page | Low | MERGED |
-| ISSUE-0286 | Transactions added on two devices at once were refused | Medium | MERGED |
+| ISSUE-0265 | Going back landed on Overview, and the browser's lists covered text fields | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0266 | Only the Dashboard could be arranged, and accounts had no order of your own | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0267 | Hidden amounts still told how things stood | High | READY FOR MAC VERIFICATION |
+| ISSUE-0268 | An account's page showed little more than its balance | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0269 | Nowhere to keep a credit score | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0270 | Net worth read a few months ahead, not years | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0271 | Investments compared with one ticker at a time | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0272 | Nothing said whether this month's spending runs ahead | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0273 | Budgets took a form to change, and never said what was left to budget | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0274 | Bank Sync was hard to find, and missing on iPad and phone | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0275 | Connecting a bank was a plain form, on the Mac only | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0276 | Nothing listed what the app is connected to | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0277 | An empty Finances page was a line of grey text | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0278 | The numbers in the sidebar didn't say what to do | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0279 | A transaction's rule was hard to click and to read | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0280 | Library jumped to the top after Leave it | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0281 | Needs you was a wall of the same row | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0282 | Finances with made-up numbers | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0283 | A mortgage payment counts as spent | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0284 | Budgets edited on a phone weren't saved | High | READY FOR MAC VERIFICATION |
+| ISSUE-0285 | Finances moved from page to page | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0286 | Transactions added on two devices at once were refused | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0287 | Library and Accounts moved as their parts came in | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -1118,7 +1119,7 @@ In Terminal, the look alone: `homelab media music cleanup`. It ends with what it
 
 **What changed:** a number opens the list of what it counts, each with its button. Library's and Overview's are the same count. A check with nothing left to compare is over and goes. Finances' number opens Paychecks.
 
-**On the Mac**, once a release has it:
+**On the Mac**:
 
 1. Click the number beside Library, then the one beside Overview: expect the same number, and what's waiting listed.
 2. Use a row's button, or **Hide**: expect the number to go down.
@@ -1131,7 +1132,7 @@ In Terminal, the look alone: `homelab media music cleanup`. It ends with what it
 
 **What changed:** it's **Do this every time**. Under it, one line each: which names, which amounts, and whether to change those already in. Every box is full size and takes the first click.
 
-**On the Mac or an iPad**, once a release has it:
+**On the Mac or an iPad**:
 
 1. Finances › Transactions: open one, change its category, tick **Do this every time**.
 2. Click in the *Names* box with the trackpad: expect to type at once.
@@ -1144,7 +1145,7 @@ In Terminal, the look alone: `homelab media music cleanup`. It ends with what it
 
 **What changed:** *Leave it*, *Keep both*, *File*, *Undo* and *Trash it* work on their own row, and the page stays where it is. A longer job started from down the page is followed at the foot of the window.
 
-**On the Mac or an iPad**, once a release has it:
+**On the Mac or an iPad**:
 
 1. Library › Overview › Needs you: scroll down and press **Leave it** on a few in a row. Expect each to go, and the page to stay put.
 
@@ -1156,7 +1157,7 @@ In Terminal, the look alone: `homelab media music cleanup`. It ends with what it
 
 **What changed:** downloads waiting for the same reason are one line, with **Leave all** and **Show**. *Only on the Mac* is a heading over its rows. A job followed from down the page is a small bar.
 
-**On the Mac or an iPad**, once a release has it:
+**On the Mac or an iPad**:
 
 1. Library › Overview › Needs you: expect one line for downloads that wait for the same reason. **Show** lists them by name.
 2. **Leave all**, if you mean to: it asks first, then the line goes. The files stay in Downloads.
@@ -1169,7 +1170,7 @@ In Terminal, the look alone: `homelab media music cleanup`. It ends with what it
 
 **What changed:** *Try it with made-up numbers* shows a made-up household in place of yours, a year of it, on every page. It says **Demo** on each. What you change in it stays in it, and it goes when you turn it off or open the app again. It is kept in that window only: no file is read or written, and nothing goes to a bank or another service. Private Finances don't offer it.
 
-**On the Mac**, once a release has it:
+**On the Mac**:
 
 1. Finances › the arrow beside Add › **Try it with made-up numbers**: expect *Demo* above every page, with Alex and Jordan's accounts.
 2. Add a transaction in it, then **Turn off**: expect your own numbers back, without that transaction.
@@ -1182,7 +1183,7 @@ In Terminal, the look alone: `homelab media music cleanup`. It ends with what it
 
 **What changed:** it is spent, under *Mortgage or rent* or *Car*, in every total, as the plan already counted it. Money into savings and a card paid off are still only moved.
 
-**On the Mac**, once a release has it:
+**On the Mac**:
 
 1. Finances › Reports › Last month: expect the mortgage under *Home*, and *Money out* to have it.
 2. Finances › Budgets, on the same month: expect its *Everything else* to have it too, unless *Home* has a budget.
@@ -1222,6 +1223,21 @@ Measured on all 12 pages at four window sizes in Chromium, not in Safari on an i
 **On the Mac.** With Finances open on the Mac and an iPhone, add a transaction on the Mac, then another on the iPhone without reloading it: both are there.
 
 **Receipt:** `ISSUE-0286: a transaction added on each of two devices, both kept: yes/no`
+
+## ISSUE-0287: Library and Accounts moved as their parts came in
+
+**What happened:** Library's front page, Books and Accounts were drawn without the parts read a moment later (*Carry on*, *New*, *Tonight*, *Send a book*, *Bank Sync*), and each pushed the page down as it came in, every time the page was opened.
+
+**What changed:** coming back to a page, those parts are there at once as they were last seen, and the fresh answer takes their place. *Bank Sync* keeps its line from the start. Each library's list comes back the same way, and on a phone its menus keep their line. The first time a page is opened after the app starts, Library's shelves can still come in a moment later.
+
+**On the Mac or an iPad:**
+
+1. Library, then Movies, then Library again: expect the shelves there at once, and nothing sliding down.
+2. Finances › Accounts: expect the accounts to stay where they are as *Bank Sync* says how it stands.
+
+Measured in Chromium with slow, made-up answers, not in Safari on an iPad.
+
+**Receipt:** `ISSUE-0287: Library and Accounts hold still when I come back: yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 
@@ -1358,12 +1374,12 @@ The inbox took each folder directly in downloads for one download, the apps' own
 - **Fixed:** the first two are one row with **Renew** (`homelab domain renew`, the certificate alone); a new Cloudflare token is asked for there, only when the saved one is refused, and saved once Cloudflare takes it. The job has **Back up now** (`homelab duplicati run "<job>"`), which checks its files again if they had failed a check. A Duplicati job is never repaired by itself: a repair can delete files at the destination.
 - **Proven so far:** against a stand-in proxy, Cloudflare and Duplicati only.
 
-**Verify on the Mac or the iPad (MERGED; the steps come once a release has it):** Home's number › **Renew** says *Renewed* within two minutes, and the number goes. **Back up now** beside *Photos backup* says *Backed up*, or why it couldn't.
+**Verify on the Mac or the iPad:** Home's number › **Renew** says *Renewed* within two minutes, and the number goes. **Back up now** beside *Photos backup* says *Backed up*, or why it couldn't.
 ## ISSUE-0136: A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones
 
 Safari's own picker, a photo's HEIC and a long video over the tailnet were only tested in Chromium, with a stand-in for Immich.
 
-**Verify on the iPhone (MERGED; the steps come once a release has it):** Home, **⋯**, **Add files…**, pick a photo and a PDF, then **Add 2 files**. Each says *Added*. The photo is in Immich with the day it was taken, and the PDF in Paperless-ngx within a minute or two. The same photo again says *Already there*. On the iPad, drag a photo from Photos beside Safari onto the page: the same box opens.
+**Verify on the iPhone:** Home, **⋯**, **Add files…**, pick a photo and a PDF, then **Add 2 files**. Each says *Added*. The photo is in Immich with the day it was taken, and the PDF in Paperless-ngx within a minute or two. The same photo again says *Already there*. On the iPad, drag a photo from Photos beside Safari onto the page: the same box opens.
 
 ---
 
@@ -1387,7 +1403,7 @@ Tested in Chromium at an iPhone's and an iPad's sizes, not in Safari on either.
 
 The app on the Mac puts the update in place when the web page asks; the two only met in tests. ntfy's buttons open an address in Safari, which was tested as an address in Chromium.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** on the iPhone, Settings › This Mac: with a newer version out, *is ready* and **Update**; it says *Updating…*, the app on the Mac restarts, and the new version shows. Settings › Storage › **Measure now**: the bar redraws. Stop an app that alerts you; in the alert, **Show Logs** opens its log in Safari, and **Restart** its page with *Restart* at the bottom, waiting for a tap. On the iPad, scroll a page until Safari's toolbar shrinks: no white band shows under the address.
+**Verify on the Mac:** on the iPhone, Settings › This Mac: with a newer version out, *is ready* and **Update**; it says *Updating…*, the app on the Mac restarts, and the new version shows. Settings › Storage › **Measure now**: the bar redraws. Stop an app that alerts you; in the alert, **Show Logs** opens its log in Safari, and **Restart** its page with *Restart* at the bottom, waiting for a tap. On the iPad, scroll a page until Safari's toolbar shrinks: no white band shows under the address.
 
 ---
 
@@ -1455,13 +1471,13 @@ Pocket ID's red line, *your SQLite database is stored on a network-attached driv
 
 A question typed in the small box beside the calculator is read by the company whose key was pasted, and the page adds up the answer. Its requests were written from each company's own published types and tested against stand-ins that answer the same way; no real key has been used.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** copy a key, click the small star beside *Settings*, then **Paste key**. It should say who answers at the bottom right within a few seconds. Ask *How much did I spend this month?*: the figure should be the one Finances › Reports shows for *This month*.
+**Verify on the Mac:** copy a key, click the small star beside *Settings*, then **Paste key**. It should say who answers at the bottom right within a few seconds. Ask *How much did I spend this month?*: the figure should be the one Finances › Reports shows for *This month*.
 
 ---
 
 ## ISSUE-0130: Files dropped on the window and added to Paperless-ngx, Immich and Library, not yet tried on the Mac
 
-**Status:** MERGED. Tested with a stand-in for Immich and a temporary folder for Paperless-ngx. Not yet: a drop from the Finder on a page other than Library, the real Immich taking a photo, and Paperless-ngx noticing the copy through the container.
+**Status:** READY FOR MAC VERIFICATION. Tested with a stand-in for Immich and a temporary folder for Paperless-ngx. Not yet: a drop from the Finder on a page other than Library, the real Immich taking a photo, and Paperless-ngx noticing the copy through the container.
 
 **To check:** on Home, drop a PDF and a photo on the window together. Paste an Immich key when asked (**Get a key** opens where one is made), then press **Add 2 files**.
 
@@ -1469,7 +1485,7 @@ A question typed in the small box beside the calculator is read by the company w
 
 ## ISSUE-0129: ReadMeABook, one request for an audiobook from its page to Audiobookshelf, not yet tried on the Mac
 
-**Status:** MERGED. ReadMeABook 1.4, qBittorrent and a PostgreSQL ran for real in the build's container, with a stand-in for Prowlarr and Audiobookshelf: one request was found, downloaded, copied into its own folder in downloads, and its download cleared away once the book was listed. Not yet: a real site, a real book, and Library filing it on the Mac.
+**Status:** READY FOR MAC VERIFICATION. ReadMeABook 1.4, qBittorrent and a PostgreSQL ran for real in the build's container, with a stand-in for Prowlarr and Audiobookshelf: one request was found, downloaded, copied into its own folder in downloads, and its download cleared away once the book was listed. Not yet: a real site, a real book, and Library filing it on the Mac.
 
 **To check:** install ReadMeABook from the Store, press **Connect apps**, open it, search for a book and press **Request**.
 

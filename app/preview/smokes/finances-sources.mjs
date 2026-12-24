@@ -286,6 +286,20 @@ export const financesSourcesSmokes = [
     await page.waitForSelector('.fx-banksync:has-text("Pick the accounts to bring in") button:text-is("Finish")', { timeout: 5000 });
     if (await page.locator('.fx-banksync button:text-is("Connect a bank")').count()) throw new Error('a connected bank is still to connect');
   } },
+  // Its answer moves nothing: the line is there before it, and goes if the homelab can't be asked.
+  { name: 'Finances: Bank Sync keeps its line until it answers', screen: 'finances', run: async (page) => {
+    await page.evaluate(() => { window.go.main.App.FinancesSync = () => new Promise((yes, no) => { window.__yes = yes; window.__no = no; }); });
+    await finTab(page, 'Accounts');
+    const line = page.locator('#finRoot .fx-banksync'), under = page.locator('#finRoot .fx-acctcols');
+    await line.waitFor({ timeout: 5000 });
+    if (/Off|Read/.test(await line.innerText())) throw new Error('says how it stands before it knows: ' + await line.innerText());
+    const was = (await under.boundingBox()).y;
+    await page.waitForFunction(() => window.__yes, null, { timeout: 3000 });
+    await page.evaluate(() => window.__yes({ on: false }));
+    await line.locator(':text("Off")').waitFor({ timeout: 3000 });
+    const now = (await under.boundingBox()).y;
+    if (Math.abs(now - was) > 1) throw new Error(`the accounts moved ${Math.round(now - was)}`);
+  } },
   { name: 'The phone: Bank Sync reads a connected bank from Accounts', screen: 'finances', phone: ['companion', 'finances', 'can-change'], mock: { finances, ledger, bankQuick: { on: true, last: '2026-10-30T06:00:00Z' } }, run: async (page) => {
     await finTab(page, 'Accounts', { timeout: 5000 });
     await page.click('.fx-banksync button:text-is("Sync now")', { timeout: 5000 });

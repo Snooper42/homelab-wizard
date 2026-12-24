@@ -6,6 +6,7 @@ import { Card, CardHead } from '../parts/Card';
 import { LibIcon } from './shared';
 import { keep, kept } from './tonightKept';
 import { arrive } from '../finances/ui/steady';
+import { lastSeen, seen } from '../parts/lastSeen';
 
 const TIMES: [number, string][] = [[0, 'Any length'], [45, 'Under 45 min'], [90, 'Under 90 min'], [120, 'Under 2 hours']];
 export const lasts = (m: number) => (m < 60 ? `${m} min` : m % 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m / 60} h`);
@@ -13,13 +14,14 @@ const idOf = (p: library.TidyPick) => `${p.kind}/${p.item.id}`;
 
 export function Tonight({ act }: { act: TidyActions }) {
   const [want, setWant] = useState(kept);
-  const [got, setGot] = useState<library.TidyTonight | null>(null);
+  const [got, setGot] = useState(() => lastSeen<library.TidyTonight | null>('tonight', null));
   const [busy, setBusy] = useState(false);
-  const shown = useRef<string[]>([]), asked = useRef(0);
+  const shown = useRef<string[]>([]), asked = useRef(0), drawn = useRef(false);
   const ask = async (next: typeof want, tries = 0) => {
     if (!act.tonight) return;
     const mine = ++asked.current;
-    setBusy(true);
+    // Dimmed for what was pressed, not for a look at what's new as the page opens.
+    if (drawn.current) setBusy(true);
     let r = await act.tonight(next.minutes, next.mood, shown.current);
     // All of them seen: round again from the start.
     if (!r?.picks.length && shown.current.length && !r?.reading) { shown.current = []; r = await act.tonight(next.minutes, next.mood, []); }
@@ -27,7 +29,7 @@ export function Tonight({ act }: { act: TidyActions }) {
     setBusy(false);
     // Jellyfin is read behind the page the first time: asked again a few times, then left for the next visit.
     if (r?.reading) { if (tries < 5) setTimeout(() => { if (mine === asked.current) ask(next, tries + 1); }, 2000); return; }
-    if (r) { shown.current = [...shown.current, ...r.picks.map(idOf)]; if (got) setGot(r); else arrive(document.getElementById('tidyRoot'), () => setGot(r)); }
+    if (r) { seen('tonight', r); shown.current = [...shown.current, ...r.picks.map(idOf)]; if (drawn.current) setGot(r); else arrive(document.getElementById('tidyRoot'), () => setGot(r)); drawn.current = true; }
   };
   useEffect(() => { ask(want); return () => { asked.current++; }; }, []);
   const pick = (part: Partial<typeof want>) => { const next = { ...want, ...part }; setWant(next); keep(next); shown.current = []; ask(next); };
