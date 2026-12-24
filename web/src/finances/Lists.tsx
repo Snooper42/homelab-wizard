@@ -232,7 +232,7 @@ export function Recurring({ v, L, edit, keep, running, fromWallos, phone }: List
               <option value="next">Soonest first</option><option value="size">Largest first</option>
             </select></p>}
           {filter === 'subscriptions' ? <SubscriptionsSummary v={v} L={L} edit={edit ? (w, id) => edit(w, id) : undefined} />
-            : !list.length ? (payments.length ? <Empty>None of this kind.</Empty> : <Blank icon="bills" label="Add a payment" go={edit && (() => edit('payment'))}>No payments yet</Blank>)
+            : !list.length ? (payments.length ? <Empty>None of this kind.</Empty> : <Blank icon="bills">No payments yet</Blank>)
             : byCheck ? <>{checks.slice(0, soon).map((c) => (
               <section key={c.key} class="fx-paycheckgroup" aria-label={c.name}>
                 <h3><span>{c.name}</span><Amount value={c.out} form="full" /></h3>

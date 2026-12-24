@@ -376,17 +376,19 @@ export const financesDashboardSmokes = [
     await page.evaluate(() => new Promise((done) => { const at = () => document.querySelector('#finRoot .fx-slot[data-card="spent"]').getBoundingClientRect().top; let y = at(), still = 0; const t = setInterval(() => { const n = at(); still = n === y ? still + 1 : 0; y = n; if (still >= 6) { clearInterval(t); done(); } }, 50); }));
     await card.evaluate((e) => e.scrollIntoView({ block: 'center' }));
     const b = await card.boundingBox(), y1 = await top();
+    // To the other column, whichever it is not in: past the page's side a card does not go.
+    const way = b.x > 400 ? -1 : 1;
     await touch('touchStart', b.x + 100, b.y + 200);
     await page.waitForSelector('#finRoot .fx-slot[data-card="spent"].lifted', { timeout: 2000 });
-    for (let i = 1; i <= 10; i++) await touch('touchMove', b.x + 100 - i * 38, b.y + 200);
+    for (let i = 1; i <= 10; i++) await touch('touchMove', b.x + 100 + way * i * 38, b.y + 200);
     // The last touch is drawn on the next frame: waited for, then measured.
-    await page.waitForFunction((x) => Math.abs(document.querySelector('#finRoot .fx-slot[data-card="spent"]').getBoundingClientRect().left - x) <= 4, b.x - 380, { timeout: 2000 }).catch(() => {});
+    await page.waitForFunction((x) => Math.abs(document.querySelector('#finRoot .fx-slot[data-card="spent"]').getBoundingClientRect().left - x) <= 4, b.x + way * 380, { timeout: 2000 }).catch(() => {});
     const now = await card.boundingBox();
-    if (Math.abs(now.x - (b.x - 380)) > 4 || Math.abs((await top()) - y1) > 4) throw new Error(`held and moved 380px left, it went ${b.x - now.x}, and the page scrolled ${(await top()) - y1}`);
+    if (Math.abs(now.x - (b.x + way * 380)) > 4 || Math.abs((await top()) - y1) > 4) throw new Error(`held and moved 380px across, it went ${now.x - b.x}, and the page scrolled ${(await top()) - y1}`);
     await touch('touchEnd');
     await page.waitForFunction(() => localStorage.getItem('homelab.finances.layout'), null, { timeout: 3000 });
     await page.waitForTimeout(300);
-    if (Math.abs((await card.boundingBox()).x - (b.x - 384)) > 4) throw new Error('it did not land in the column it was moved to');
+    if (Math.abs((await card.boundingBox()).x - (b.x + way * 384)) > 4) throw new Error('it did not land in the column it was moved to');
   } },
   // The owner's split window (Dec 19): three cards picked a third wide stayed three across at ~570px of page, each name a
   // letter a line. Now a third takes half the row in a middling window and the whole row in a narrow one.
