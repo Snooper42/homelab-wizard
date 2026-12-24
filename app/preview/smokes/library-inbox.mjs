@@ -276,6 +276,8 @@ export const libraryInboxSmokes = [
     await page.evaluate(() => window.__late.forEach((f) => f()));
     await page.waitForSelector('#tidyNew', { state: 'attached', timeout: 5000 });
     await page.waitForTimeout(150);
+    // As it's drawn: a busy machine may not have drawn it yet, and the page is held as each picture is.
+    await page.evaluate(() => new Promise((r) => { let n = 4; const next = () => (--n ? requestAnimationFrame(next) : r()); requestAnimationFrame(next); }));
     const now = (await go.boundingBox()).y;
     if (Math.abs(now - was) > 1) throw new Error(`the button moved ${Math.round(now - was)}`);
   } },
