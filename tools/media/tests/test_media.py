@@ -55,6 +55,16 @@ VENDORED = {
 }
 
 
+class Arguments(unittest.TestCase):
+    def test_ids_after_an_option_are_read(self):
+        """As Fix all asks for only the new ones."""
+        ap = mc.base_parser("x", "", ["shelf", "names"])
+        for argv, paths in ((["shelf", "pictures", "--apply", "a-1", "a-2", "--config", "c.json", "--events", "json", "--yes"], ["pictures", "a-1", "a-2"]),
+                            (["names", "--apply", "f1", "--config", "c.json"], ["f1"]), (["names", "--config", "c.json"], [])):
+            args = ap.parse_args(argv)
+            self.assertEqual((args.action, args.paths, args.apply, args.config), (argv[0], paths, "--apply" in argv, "c.json"))
+
+
 class Vendored(unittest.TestCase):
     def test_vendored_engines_are_unchanged(self):
         for name, want in VENDORED.items():

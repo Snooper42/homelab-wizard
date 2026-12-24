@@ -481,6 +481,8 @@ def base_parser(prog, doc, actions):
     ap.add_argument("--apply", action="store_true", help="make the changes (without it: a preview)")
     ap.add_argument("--events", choices=["text", "json"], help="json: one JSON object per line, for apps")
     ap.add_argument("--json", action="store_true", help="status: print it as JSON")
+    # "shelf pictures --apply <id>": what comes after an option belongs to paths too. argparse's own way refuses it.
+    ap.parse_args = ap.parse_intermixed_args
     return ap
 
 

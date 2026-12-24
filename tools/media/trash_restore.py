@@ -17,6 +17,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -112,7 +113,9 @@ def names_back(renamed):
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump(renamed, f)
-        r = subprocess.run([str(venv_python()), TIDY, "names", tmp, "--events", "json"] + conf, capture_output=True, text=True,
+        py = venv_python()
+        # No venv: this Python had what it takes to write them (music_tidy_common.need).
+        r = subprocess.run([str(py if py.exists() else sys.executable), TIDY, "names", tmp, "--events", "json"] + conf, capture_output=True, text=True,
                            encoding="utf-8", errors="replace", env=dict(os.environ, MUSIC_TIDY_CHILD="1"))
         said = [json.loads(l) for l in r.stdout.splitlines() if l.startswith("{") and '"result"' in l]
         return said[-1].get("stayed", []) if said else ["The names couldn't be put back"]
