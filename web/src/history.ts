@@ -68,6 +68,15 @@ export class Trail {
     return p;
   }
 
+  /** The page was read again `by` steps from the entry it was last on (from): each step moves a place across, and the one
+   * landed on is in neither list. */
+  land(by: number, last?: Place) {
+    this.current = undefined;
+    const [from, to] = by < 0 ? [this.back, this.ahead] : [this.ahead, this.back];
+    if (by && last) to.push(last);
+    for (let i = Math.abs(by); i > 0 && from.length; i--) { const p = from.pop()!; if (i > 1) to.push(p); }
+  }
+
   /** Where a step's own visit landed: no new step. */
   settle(next: Place) { if (next.tab !== undefined) this.last[next.screen] = next.tab; this.current = next; this.changed(); }
 

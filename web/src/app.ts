@@ -23,7 +23,7 @@ import { $, $$, $1, go, hasScreen, isMac, minute, mod, onPhone, remote, showErro
 import { h as vnode } from 'preact';
 import { render } from './parts/guard';
 import { onTabChange, tabbed } from './tabs';
-import { nav, settle, Trail, type Place } from './history';
+import { nav, same as samePlace, settle, Trail, type Place } from './history';
 import { mountShellNav, shellNavChanged } from './parts/Crumbs';
 import { mountSideGrip } from './parts/SideGrip';
 import { fadeMore } from './parts/sideFade';
@@ -33,7 +33,8 @@ import { mountSideEdit } from './parts/SideEdit';
 import { mountCalcButton, toggleCalculator } from './parts/Calculator';
 import { sideChanged } from './parts/sideOrder';
 import { closeSheets } from './parts/Sheet';
-import { browserBack, browserForward, numberSteps, stepTaken, wireSteps, wireSwipe } from './webSteps';
+import { noFill } from './parts/noFill';
+import { browserBack, browserForward, landed, numberSteps, stepIsAt, stepTaken, wireSteps, wireSwipe } from './webSteps';
 
 let placed = false; // a screen was shown: the one the page starts on has no place of its own to keep yet
 export function show(name) {
@@ -120,16 +121,16 @@ function remember() {
   const screen = document.querySelector('.screen.active')?.id;
   if (!screen) return;
   const next: Place = { screen, app: screen === 'app' ? openedApp() : undefined, tab: tabbed[screen]?.now() };
-  if (moving) { settle(trail, next); keepHistory(); return; }
+  if (moving) { settle(trail, next); keepHistory(); stepIsAt(next); return; }
   const moved = trail.move(next);
   if (moved) keepHistory();
-  if (moved) stepTaken();
+  if (moved) stepTaken(next); else stepIsAt(next);
 }
 // The web page (the phone companion in a browser): the browser's Back and Forward, and Safari's edge swipe, walk the
 // same list (the owner, Nov 26: "why don't my back and forth buttons work on the web page?"). Each step the page takes
 // is a browser entry numbered from where it opened; going to one moves the page that many steps.
 numberSteps(); // before the page's first step (remember, below)
-wireSteps(stepBack, stepForward);
+wireSteps(stepBack, stepForward, (at) => { if (!samePlace(at, trail.current) && knownScreen(at.screen)) visit(at); });
 function visit(p: Place) {
   moving = true;
   try {
@@ -140,6 +141,15 @@ function visit(p: Place) {
       focusScreen(p.screen);
     }
   } finally { moving = false; }
+}
+/** The page was read again on one of the browser's entries: its own place, not the first screen, with Back and Forward as they were
+ * from it. An app's page waits for the apps (true: still to open). */
+function land(ready: boolean, at = landed()): (() => void) | undefined {
+  if (!at || !knownScreen(at.at.screen) || document.documentElement.classList.contains('kiosk')) return;
+  if (at.at.screen === 'app' && !ready) return () => { if (!navigated) land(true, at); };
+  trail.land(at.by, at.from);
+  visit(at.at);
+  keepHistory();
 }
 /** Where the window is now: the screen, an app's page with its app, a screen's tab. */
 export const here = (): Place | undefined => trail.current;
@@ -184,6 +194,7 @@ nav.label = (p: Place) => {
   if (p.screen === 'app') return p.app || 'App';
   return document.querySelector(`nav button[data-screen="${p.screen}"] span`)?.textContent?.trim() || p.screen;
 };
+noFill();
 // One bar of < > and where you are, in the shell, the same on every screen (parts/Crumbs.tsx).
 { const box = document.getElementById('shellNav'); if (box) mountShellNav(box); }
 // Find an app's hint: ⌘K (Ctrl K) finds anything; a click on it opens that too.
@@ -350,6 +361,7 @@ window.addEventListener('load', async () => {
   window.runtime.EventsOn('job:app', jobApp);
   window.runtime.EventsOn('refresh', reloadScreen);
   numberSteps();
+  const later = land(false);
   await loadAppearance(); // before the first paint of the screens
   // Asked beside the machine, so the last Status is drawn without waiting for Docker.
   // An older agent or phone companion has none (drawRemembered draws nothing).
@@ -359,6 +371,7 @@ window.addEventListener('load', async () => {
     if (!info.rootOK) return show('setup');
     await loadCatalog();
     await drawRemembered(last);
+    later?.();
     // The steps are read whatever screen opens: Setup's place in the sidebar
     // follows them. The phone has no Setup, and its computer does not serve one.
     const steps = onPhone() ? null : stepsData.load();

@@ -179,6 +179,16 @@ export const libraryOverviewSmokes = [
     await page.click(`${row} button:text-is("Check lyrics")`);
     await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).some((r) => r[0] === 'music' && r[1] === 'lyrics' && (r[2] || []).includes('--check')), null, { timeout: 5000 });
   } },
+  // A shelf that scrolls sideways (What's new) never makes the page wider than an iPad's window, its buttons past the edge.
+  { name: "Library: the page is as wide as an iPad's window, whatever its shelves hold", screen: 'tidy', phone: ['companion', 'can-change'], run: async (page) => {
+    for (const [width, height] of [[1210, 834], [834, 1210]]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForSelector('#tidyNew li', { timeout: 5000 });
+      const right = await page.evaluate(() => Math.round(document.querySelector('main').getBoundingClientRect().right));
+      if (right > width) throw new Error(`the page is ${right - width}px past the window at ${width}`);
+      await assertCleanLayout(page);
+    }
+  } },
   // With nothing waiting, Overview asks nothing: no Needs you line, and no count in the sidebar.
   { name: 'Tidy Up: with nothing to do, Overview asks nothing', screen: 'tidy', mock: { tidy: { ...tidy, libraries: [
     { ...tidy.libraries[0], stage: 'freed', last: { ...tidy.libraries[0].last, lyrics: tidyRun('lyrics', 5, { check: true, synced: 13932, none: 0, to_clean: 0 }) } },

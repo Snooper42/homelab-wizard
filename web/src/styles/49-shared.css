@@ -86,7 +86,7 @@ html.side-right.islands.os-mac:not(.companion) main { padding-top:44px; --main-t
 /* The calculator: its button at the end of Settings' row in the sidebar (shown on hover, as the sidebar's Edit is), and its
    small panel in the corner, over any page and under any sheet. */
 html nav > #calcOpen { grid-column:1 / -1; justify-self:end; align-self:end; width:28px; height:0; z-index:3; }
-nav #calcOpen .calcopen { position:relative; top:-33px; display:grid; place-items:center; width:28px; height:28px; margin:0; padding:0; border-radius:7px; color:var(--muted); }
+nav #calcOpen .calcopen { position:relative; top:calc(-12px - var(--up, 16px)); right:4px; display:grid; place-items:center; width:26px; height:24px; margin:0; padding:0; border-radius:7px; color:var(--muted); }
 nav #calcOpen .calcopen:hover { background:color-mix(in srgb, var(--muted) 18%, transparent); color:var(--text); }
 nav #calcOpen .calcopen .icon { width:16px; height:16px; margin:0; padding:0; background:none; box-shadow:none; color:inherit; stroke-width:1.8; }
 nav #calcOpen .calcopen:focus-visible { outline:2px solid var(--accent); outline-offset:-1px; }

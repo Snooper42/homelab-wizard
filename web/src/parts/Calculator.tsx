@@ -105,4 +105,12 @@ export function CalcButton({ cls = '' }: { cls?: string }) {
   );
 }
 
-export function mountCalcButton(el: Element) { render(<CalcButton />, el); }
+export function mountCalcButton(el: HTMLElement) {
+  render(<CalcButton />, el);
+  // Settings' row is 28px tall in the Mac app and up to 40px on an iPad: its middle, measured, is the button's.
+  const row = el.parentElement?.querySelector<HTMLElement>(':scope > button[data-screen="settings"]');
+  if (!row) return;
+  const place = () => { if (el.offsetParent && row.offsetHeight) el.style.setProperty('--up', `${el.offsetTop - row.offsetTop - row.offsetHeight / 2}px`); };
+  const seen = new ResizeObserver(place);
+  seen.observe(row); seen.observe(el);
+}
