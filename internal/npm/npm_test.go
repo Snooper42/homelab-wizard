@@ -58,3 +58,81 @@ func TestRequestsMatchTheSchema(t *testing.T) {
 		t.Fatalf("certificate: %+v %v", cert, err)
 	}
 }
+
+// Before a certificate is replaced, everything that uses it is known: a host of another kind left on a deleted one stops
+// answering.
+func TestWhoUsesACertificateAndTakingItAway(t *testing.T) {
+	srv := npmtest.NewFakeServer("a@b.c", "pw")
+	defer srv.Close()
+	ctx := context.Background()
+	c := npm.New(srv.URL)
+	if _, err := c.CertificateUsers(ctx, 1); !errors.Is(err, npm.ErrUnauthorized) {
+		t.Errorf("not signed in, it must not read as unused: %v", err)
+	}
+	if err := c.Login(ctx, "a@b.c", "pw"); err != nil {
+		t.Fatal(err)
+	}
+	old, err := c.CloudflareCertificate(ctx, []string{"*.example.test"}, "token")
+	if err != nil {
+		t.Fatal(err)
+	}
+	other, err := c.CloudflareCertificate(ctx, []string{"*.example.test"}, "token")
+	if err != nil || other.ID == old.ID {
+		t.Fatalf("%+v, %v", other, err)
+	}
+	for name, cert := range map[string]int{"photos.example.test": old.ID, "films.example.test": other.ID} {
+		if _, err := c.CreateProxyHost(ctx, npm.ProxyHost{DomainNames: []string{name}, ForwardScheme: "http", ForwardHost: "x", ForwardPort: 80, CertificateID: cert}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	srv.Others = map[string][]map[string]any{
+		"redirection-hosts": {{"certificate_id": old.ID, "domain_names": []string{"www.example.test"}}},
+		"dead-hosts":        {{"certificate_id": other.ID, "domain_names": []string{"gone.example.test"}}},
+		"streams":           {{"certificate_id": old.ID, "incoming_port": 5000}},
+	}
+	users, err := c.CertificateUsers(ctx, old.ID)
+	if err != nil || strings.Join(users, ", ") != "photos.example.test, www.example.test, the stream on port 5000" {
+		t.Errorf("%q, %v", users, err)
+	}
+
+	if err := c.DeleteCertificate(ctx, old.ID); err != nil {
+		t.Fatal(err)
+	}
+	left, err := c.Certificates(ctx)
+	if err != nil || len(left) != 1 || left[0].ID != other.ID {
+		t.Errorf("left: %+v, %v", left, err)
+	}
+}
+
+func TestWhenACertificateRunsOut(t *testing.T) {
+	want := time.Date(2026, 3, 1, 12, 0, 0, 0, time.UTC)
+	for _, on := range []string{"2026-03-01 12:00:00", "2026-03-01T12:00:00.000Z"} {
+		if at, ok := (npm.Certificate{ExpiresOn: on}).Expires(); !ok || !at.Equal(want) {
+			t.Errorf("%s: %v, %v", on, at, ok)
+		}
+	}
+	for _, on := range []string{"", "soon"} {
+		if _, ok := (npm.Certificate{ExpiresOn: on}).Expires(); ok {
+			t.Errorf("%q has a date", on)
+		}
+	}
+}
+
+// NPM's own words for a refusal come back, and never the token that was sent.
+func TestARefusedCertificateSaysSoWithoutTheToken(t *testing.T) {
+	srv := npmtest.NewFakeServer("a@b.c", "pw")
+	defer srv.Close()
+	ctx := context.Background()
+	c := npm.New(srv.URL)
+	if err := c.Login(ctx, "a@b.c", "pw"); err != nil {
+		t.Fatal(err)
+	}
+	srv.RefuseCerts = true
+	_, err := c.CloudflareCertificate(ctx, []string{"*.example.test"}, "made-up-token")
+	if err == nil || !strings.Contains(err.Error(), "500 Internal Error") || strings.Contains(err.Error(), "made-up-token") {
+		t.Errorf("%v", err)
+	}
+	if err := c.DeleteProxyHost(ctx, 99); err == nil || !strings.Contains(err.Error(), "404 Not Found") {
+		t.Errorf("a host that isn't there: %v", err)
+	}
+}

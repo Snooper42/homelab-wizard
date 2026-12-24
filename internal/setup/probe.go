@@ -3,7 +3,10 @@ package setup
 import (
 	"context"
 	"crypto/tls"
+	"crypto/x509"
+	"fmt"
 	"net"
+	"slices"
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/domain"
@@ -41,7 +44,21 @@ func (NetProbe) Cloudflare(ctx context.Context, token, zone string) error {
 	return err
 }
 
-// Certificate connects to the proxy as hostname and verifies its certificate.
+// RunsOut is a certificate that still works but should have been renewed by now: NPM's own renewal keeps failing.
+type RunsOut struct{ Days int }
+
+func (r RunsOut) Error() string {
+	switch r.Days {
+	case 0:
+		return "runs out today and isn't being renewed"
+	case 1:
+		return "runs out tomorrow and isn't being renewed"
+	}
+	return fmt.Sprintf("runs out in %d days and isn't being renewed", r.Days)
+}
+
+// Certificate connects to the proxy as hostname and verifies its certificate, and that it isn't one Let's Encrypt made
+// whose renewal is overdue (RunsOut). One of the household's own is its own to renew.
 func (NetProbe) Certificate(ctx context.Context, ip, hostname string) error {
 	d := &tls.Dialer{NetDialer: &net.Dialer{Timeout: 5 * time.Second}, Config: &tls.Config{ServerName: hostname}}
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
@@ -50,5 +67,17 @@ func (NetProbe) Certificate(ctx context.Context, ip, hostname string) error {
 	if err != nil {
 		return err
 	}
-	return c.Close()
+	defer c.Close()
+	if tc, ok := c.(*tls.Conn); ok && len(tc.ConnectionState().PeerCertificates) > 0 {
+		return overdue(tc.ConnectionState().PeerCertificates[0], time.Now())
+	}
+	return nil
+}
+
+func overdue(cert *x509.Certificate, now time.Time) error {
+	left := cert.NotAfter.Sub(now)
+	if left >= domain.RenewOverdue || !slices.Contains(cert.Issuer.Organization, "Let's Encrypt") {
+		return nil
+	}
+	return RunsOut{max(0, int(left/(24*time.Hour)))}
 }

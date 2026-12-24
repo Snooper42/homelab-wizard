@@ -152,6 +152,11 @@ func (d *doctorRun) apps(ctx context.Context) {
 	if ms := cli.Moves(h.Catalog, containers); len(ms) > 0 {
 		u.Warn("%d app(s) still run in an old Compose project (%s): homelab migrate moves them into their category's, with a backup first", len(ms), ms[0].Container.Project())
 	}
+	for _, r := range h.Domain().CertificateCheck(ctx, report, h.EnvMap(), time.Now()) {
+		if r.Err != nil {
+			d.fail("%v", r.Err)
+		}
+	}
 	d.tailscale(ctx, report)
 	if checked, ok, msg := cli.CrowdsecBouncer(ctx, client, report, time.Now()); checked && ok {
 		u.OK("%s", msg)
