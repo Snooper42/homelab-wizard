@@ -136,6 +136,8 @@ type FixState struct {
 	// running, it was cut off.
 	Stuck []FixStuck `json:"stuck,omitempty"`
 	Open  bool       `json:"open,omitempty"`
+	// Began is when what arrived was last set right by itself.
+	Began time.Time `json:"began,omitzero"`
 	// Now is the Fix all under way, for every other window and device to follow.
 	Now *FixNow `json:"now,omitempty"`
 }

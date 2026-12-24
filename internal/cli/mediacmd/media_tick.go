@@ -11,6 +11,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
+	"github.com/Snooper42/homelab-wizard/internal/library"
 	"github.com/Snooper42/homelab-wizard/internal/media"
 	"github.com/Snooper42/homelab-wizard/internal/romm"
 )
@@ -92,7 +93,28 @@ func (h *Cmd) mediaTick(ctx context.Context) error {
 			errs = append(errs, err)
 		}
 	}
+	if st := library.LoadFix(h.Root); fixDue(st, now) && !media.Held(h.Root) {
+		st.Began = now.UTC()
+		if err := st.Save(h.Root); err != nil {
+			errs = append(errs, err)
+		} else if err := FixByItself(h); err != nil {
+			errs = append(errs, err)
+		}
+	}
 	return errors.Join(errs...)
+}
+
+// FixByItself starts homelab media fix --new as a process of its own, as it can take longer than the agent's minute;
+// tests replace it.
+var FixByItself = func(h *Cmd) error { return h.mediaBackground("fix", "--new", nil) }
+
+// fixDue: what arrived is set right once a day after 03:00, and a Fix all that was cut off carries on, tried again
+// hourly while it can't. Nothing by itself before Library was first checked.
+func fixDue(st library.FixState, now time.Time) bool {
+	if st.Looked.IsZero() || st.Running() != "" {
+		return false
+	}
+	return st.Open && now.Sub(st.Began) >= time.Hour || scrubDue(now, st.Began)
 }
 
 // mediaRoom is the watchdog's levels for the media drive, for Library's

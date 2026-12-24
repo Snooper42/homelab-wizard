@@ -352,3 +352,44 @@ func TestAFixAllCutOffCarriesOnByItself(t *testing.T) {
 		t.Error("the rest wasn't done")
 	}
 }
+
+// The agent's minute: once a day for what arrived, at once for a Fix all cut off, and never before the first check,
+// while Library is off, or beside one that runs.
+func TestTheAgentSetsWhatArrivedRight(t *testing.T) {
+	root, _, _ := fixHomelab(t, nil)
+	n := 0
+	was := mediacmd.FixByItself
+	mediacmd.FixByItself = func(*mediacmd.Cmd) error { n++; return nil }
+	t.Cleanup(func() { mediacmd.FixByItself = was })
+	tick := func(why string, want int, change func(*library.FixState)) {
+		t.Helper()
+		st := library.LoadFix(root)
+		change(&st)
+		if err := st.Save(root); err != nil {
+			t.Fatal(err)
+		}
+		n = 0
+		if out, code := homelabCmd(t, root, "", "media", "tick"); code != 0 {
+			t.Fatalf("%s: %d\n%s", why, code, out)
+		}
+		if n != want {
+			t.Errorf("%s: started %d times, want %d", why, n, want)
+		}
+	}
+	tick("never checked", 0, func(*library.FixState) {})
+	tick("checked", 1, func(s *library.FixState) { s.Looked = time.Now(); s.Began = time.Now().Add(-49 * time.Hour) })
+	tick("done today", 0, func(*library.FixState) {})
+	tick("cut off, tried a moment ago", 0, func(s *library.FixState) { s.Open = true })
+	tick("cut off", 1, func(s *library.FixState) { s.Began = time.Now().Add(-61 * time.Minute) })
+	tick("one runs", 0, func(s *library.FixState) {
+		s.Began = time.Now().Add(-49 * time.Hour)
+		s.Now = &library.FixNow{PID: os.Getpid(), Start: time.Now(), ID: "albums"}
+	})
+	f, err := os.OpenFile(filepath.Join(root, ".env"), os.O_APPEND|os.O_WRONLY, 0o600)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fmt.Fprintln(f, "\nSHOW_LIBRARY=false")
+	f.Close()
+	tick("Library is off", 0, func(s *library.FixState) { s.Now = nil })
+}
