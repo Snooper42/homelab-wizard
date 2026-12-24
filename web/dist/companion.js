@@ -196,15 +196,13 @@
       return '';
     },
     async turnOn() {
-      let c;
-      try {
-        c = await navigator.credentials.create({ publicKey: {
-          rp: { name: 'Homelab' }, challenge: crypto.getRandomValues(new Uint8Array(32)),
-          user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'Homelab lock', displayName: 'Homelab lock' },
-          pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
-          authenticatorSelection: { authenticatorAttachment: 'platform', residentKey: 'discouraged', userVerification: 'required' },
-        } });
-      } catch (e) { if (e && e.name === 'NotAllowedError') return; throw e; } // cancelled
+      // Refused is "NotAllowedError", whether it was cancelled or the password app couldn't save it: Lock.tsx says so.
+      const c = await navigator.credentials.create({ publicKey: {
+        rp: { name: 'Homelab' }, challenge: crypto.getRandomValues(new Uint8Array(32)),
+        user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'Homelab lock', displayName: 'Homelab lock' },
+        pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+        authenticatorSelection: { authenticatorAttachment: 'platform', residentKey: 'discouraged', userVerification: 'required' },
+      } });
       const key = c.response.getPublicKey && c.response.getPublicKey();
       if (!key) throw new Error("This browser's passkey can't lock the page.");
       const lock = { credential: text64(c.rawId), key: text64(key), origin: location.origin };

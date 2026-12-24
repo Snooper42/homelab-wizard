@@ -1123,6 +1123,8 @@ The report takes a minute or more on a Mac with many apps, and Safari's share sh
 
 With *Lock with Face ID or Touch ID* on (Settings › Devices, on the web page), the homelab answers that device nothing until the passkey its browser keeps signs for it (`internal/companion/lock.go`), and asks again before a change. Proven: only that passkey, at that address, with the person verified, for a challenge just asked, opens it, and a copied token gets nothing (`lock_test.go`); the page against a real `homelab serve` with a browser's stand-in Face ID. Not proven: Safari's own Face ID and Touch ID, and Android's.
 
+On the owner's iPad (Dec 24) the pop-up offered Proton Pass, which failed with an error of its own, and the switch went back off without a word. It says *Not saved. Pick Passwords in the pop-up.* now; that part is MERGED, until a release has it.
+
 **Verify on the iPad (READY FOR MAC VERIFICATION, from v0.70.2):** open the homelab at its `https://` address, Settings › Devices, and turn on *Lock with Face ID or Touch ID*: it asks twice, once to make the passkey and once to try it. Close the page and open it again: *Homelab is locked*, then your Home. Leave it for over a minute and come back: it asks again. Restart an app more than five minutes later: it asks first. Then, at the foot of the sidebar, press the button at the right, drag a row, and press **Done**: the order stays after the page is opened again.
 
 ## ISSUE-0119: Alerts from the web page itself, on an iPad, an iPhone and a browser, not yet received on a real one

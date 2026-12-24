@@ -7,6 +7,9 @@ import (
 	"time"
 )
 
+// nest is what Immich puts before its words.
+const nest = `[Nest] 6  - 12/24/2026, 12:00:01 AM   ERROR [Microservices:{"id":"00000000-0000-4000-8000-000000000001"}] `
+
 // Each known error, as its app really writes it.
 func TestKnown(t *testing.T) {
 	for id, lines := range map[string][]string{
@@ -29,6 +32,9 @@ func TestKnown(t *testing.T) {
 		"names":             {"getaddrinfo EAI_AGAIN api.example.com", "dial tcp: lookup api.example.com: no such host"},
 		"app-key":           {"[Error] Invalid API Key provided"},
 		"too-many":          {"Got status code: 429 from the metadata server"},
+		"photo-missing":     {nest + "Unable to run job handler (AssetGenerateThumbnails): Error: Input file is missing: /data/upload/a/01/b.HEIC"},
+		"photo-damaged":     {nest + "Unable to run job handler (AssetGenerateThumbnails): Error: VipsJpeg: premature end of JPEG image"},
+		"video-thumbnail":   {nest + "Unable to run job handler (AssetGenerateThumbnails): Error: ffmpeg exited with code 234: Conversion failed!"},
 	} {
 		for _, l := range lines {
 			got := Read(l)
@@ -112,5 +118,28 @@ func TestHarmlessErrorsAreNoProblem(t *testing.T) {
 		if got := Read(line("music", "arr returned 404 Not Found") + real); len(got) != 1 || got[0].Count != 1 {
 			t.Errorf("%q gave %+v", real, got)
 		}
+	}
+}
+
+// Immich's midnight, as the owner's Mac logged it (Dec 24, 2026): each error, then its trace with the same words, and
+// ffmpeg's banner as an error too. Three things are wrong, not seven.
+func TestReadImmichsNight(t *testing.T) {
+	said := func(at, words string) string {
+		return at + " " + nest + "Unable to run job handler (AssetGenerateThumbnails): Error: " + words + "\n" + at + " Error: " + words + "\n" + at + "     at Object.<anonymous> (/usr/src/app/server/x.js:1:2)\n"
+	}
+	video := "2026-12-24T05:00:03.1Z [Nest] 6  - 12/24/2026, 12:00:03 AM   ERROR [Microservices:MediaRepository] ffmpeg version 7.1.4-Jellyfin Copyright (c) 2000-2026 the FFmpeg developers\n" +
+		said("2026-12-24T05:00:03.2Z", "ffmpeg exited with code 234: Conversion failed!")
+	got := Read(said("2026-12-24T05:00:01.1Z", "Input file is missing: /data/upload/a/01/b.HEIC") + said("2026-12-24T05:00:01.2Z", "VipsJpeg: premature end of JPEG image") + video + video)
+	if len(got) != 3 || got[0].Known != "video-thumbnail" || got[0].Count != 2 || got[1].Known != "photo-missing" || got[1].Count != 1 || got[2].Known != "photo-damaged" || got[2].Count != 1 {
+		t.Fatalf("%+v", got)
+	}
+	// One it doesn't know is without what Immich puts before it, and said once.
+	got = Read(nest + "Unable to run job handler (Sidecar): Error: no such thing\nError: no such thing\n")
+	if len(got) != 1 || got[0].Count != 1 || got[0].Text != "Unable to run job handler (Sidecar): Error: no such thing" {
+		t.Errorf("%+v", got)
+	}
+	// The same words later, with no error before them, count.
+	if got = Read("ERROR a: no such thing\nError: no such thing\nError: no such thing\n"); len(got) != 2 {
+		t.Errorf("%+v", got)
 	}
 }

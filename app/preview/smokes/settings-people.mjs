@@ -97,6 +97,20 @@ export const settingsPeopleSmokes = [
     await sw.click();
     await page.locator('#ownCard .boxsub .bad:has-text("did not take it")').waitFor({ timeout: 5000 });
     await settled(false);
+    // Its passkey wasn't saved (a password app that couldn't, or cancelled): said, where the switch just went back before.
+    await page.evaluate(() => { window.phoneLock.turnOn = async () => { throw new DOMException('not allowed', 'NotAllowedError'); }; });
+    await sw.click();
+    await page.locator('#ownCard .boxsub .bad:text-is("Not saved")').waitFor({ timeout: 5000 });
+    await settled(false);
+    // On an iPad the pop-up offers other apps: which one to pick is said, in one line of the row.
+    await page.evaluate(() => Object.defineProperty(navigator, 'userAgent', { get: () => 'iPhone', configurable: true }));
+    await sw.click();
+    const say = page.locator('#ownCard .boxsub .bad:text-is("Not saved. Pick Passwords in the pop-up.")');
+    await say.waitFor({ timeout: 5000 });
+    if ((await say.boundingBox()).height > 24) throw new Error('it wraps');
+    if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/lock-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}-not-saved.png` });
+    await settled(false);
+    await page.evaluate(() => { delete navigator.userAgent; });
     // A browser that can't: a few words, and a switch that waits.
     await page.evaluate(() => { window.__say = 'Not in this browser'; });
     await settingsPage(page, 'General');
