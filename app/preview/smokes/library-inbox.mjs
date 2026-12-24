@@ -233,6 +233,19 @@ export const libraryInboxSmokes = [
     const runs = await page.evaluate(() => window.__MOCK.tidyRuns.map((r) => [r[1], r[2].length]));
     if (JSON.stringify(runs) !== '[["leave",24]]') throw new Error(JSON.stringify(runs));
   } },
+  // Turned on its side, a phone crosses to the wide page: what was opened stays open.
+  { name: 'Library: a phone turned on its side and back keeps the list you opened', screen: 'tidy', phone: ['companion', 'can-change'], mock: { tidy: { ...tidy, checks: [],
+    needs: Array.from({ length: 24 }, (_, i) => ({ path: `/Users/you/Downloads/clip${i}.mov`, name: `clip${i}.mov`, kind: '', why: "Couldn't tell what it is" })) } }, run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.click('#tidyNeeds li:has(strong:text-is("24 downloads")) button:text-is("Show")', { timeout: 5000 });
+    await page.waitForSelector('#tidyNeeds .tidyalike >> nth=23', { timeout: 3000 });
+    for (const [width, height] of [[844, 390], [390, 844]]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(300);
+      const n = await page.locator('#tidyNeeds .tidyalike').count();
+      if (n !== 24) throw new Error(`${n} of 24 still open at ${width}`);
+    }
+  } },
   // A longer job started from down the page: nothing moves, and a line at the foot says how it goes, with Show to its card.
   { name: 'Library: a job started from down the page moves nothing, and is followed at the foot', screen: 'tidy', phone: ['companion', 'can-change'], mock: { tidyHold: true, tidy: { ...tidy, checks: [],
     needs: Array.from({ length: 24 }, (_, i) => ({ path: `/Users/you/Downloads/clip${i}.mov`, name: `clip${i}.mov`, kind: '', why: "Couldn't tell what it is" })) } }, run: async (page) => {

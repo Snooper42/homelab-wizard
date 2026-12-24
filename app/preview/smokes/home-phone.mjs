@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { phoneMethods } from '../fixtures/base.mjs';
-import { layoutScreens } from '../fixtures/layout.mjs';
+import { assertCleanLayout, layoutScreens, safariBars } from '../fixtures/layout.mjs';
 import { usageSeries, withOwnStack } from '../fixtures/home.mjs';
 import { findApp, homeCards, homeCount, homeRows, openAppPage, phoneSettings, stackPage, toStatusPart } from '../fixtures/steps.mjs';
 import { wiredLinks } from './home-add.mjs';
@@ -22,6 +22,7 @@ const popupsOut = (page) => page.evaluate(() => [...document.querySelectorAll('.
   .map(({ e, r }) => `${e.id || e.className} ${[r.left, r.top, r.right, r.bottom].map(Math.round)} in ${innerWidth}×${innerHeight}`));
 /** The web page's pop-ups at an iPad's sizes and a phone's, each with bigger text too (⌘+). */
 const popupsFit = async (page, id) => {
+  await safariBars(page);
   for (const [width, height] of [[1210, 690], [744, 1050], [390, 750]]) {
     for (const zoom of [1, 1.2, 1.5]) {
       await page.setViewportSize({ width, height });
@@ -549,5 +550,42 @@ export const homePhoneSmokes = [
     await page.waitForSelector('#settings.active .frontlist', { timeout: 5000 });
     await page.setViewportSize({ width: 820, height: 1180 });
     await page.click('#settingsNav .pagebtn, #settings .pagebtn', { timeout: 5000 });
+  } },
+  // A folding phone (iPhone Duo, in Safari's sizes): one phone's page closed, its bar at the side when turned, two columns open.
+  ...['companion', 'finances'].map((who) => ({ name: `A folding phone: the bar at the side when it is turned, two columns when it is open${who === 'finances' ? ', in Finances' : ''}`, screen: who === 'finances' ? 'finances' : 'status', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
+    const at = async (width, height) => {
+      await page.setViewportSize({ width, height }); await page.waitForTimeout(350);
+      return page.evaluate(() => {
+        const nav = [...document.querySelectorAll('nav')].find((n) => n.checkVisibility()).getBoundingClientRect(), main = document.querySelector('main').getBoundingClientRect();
+        const cols = (sel) => new Set([...document.querySelectorAll(sel)].filter((e) => e.checkVisibility()).map((e) => Math.round(e.getBoundingClientRect().left))).size;
+        return { left: nav.right <= main.left + 1 && nav.height > innerHeight - 2, side: nav.left >= main.right - 1 && nav.height > innerHeight - 2, foot: nav.top >= main.bottom - 1 && nav.width > innerWidth - 2, room: Math.round(main.height), over: document.documentElement.scrollWidth - innerWidth, tiles: cols('#tiles > *'), rows: cols('#statusPanelCard .ovrows > li'), cards: cols('#finances .fx-board > .fx-widget') };
+      });
+    };
+    const said = (m, what) => { throw new Error(`${what}: ${JSON.stringify(m)}`); };
+    const home = who !== 'finances';
+    let m = await at(382, 580);
+    if (!m.foot || m.side || (home ? m.tiles !== 1 || m.rows !== 1 : m.cards !== 1)) said(m, 'closed');
+    m = await at(594, 368);
+    if (!m.side || m.foot || m.room < 366 || m.over > 0) said(m, 'turned');
+    m = await at(669, 867);
+    if (!m.foot || m.side || m.over > 0 || (home ? m.tiles !== 2 || m.rows !== 2 : m.cards !== 2)) said(m, 'open');
+    // A wider phone turned, or an iPad, has the sidebar: no bar at its foot.
+    m = await at(951, 585);
+    if (m.foot || m.side || !m.left || m.over > 0) said(m, 'open and turned');
+    // Safari's Vertical Tabs take their width from the page, half of the open screen is a closed phone's: whole at each.
+    for (const [w, h] of [[540, 368], [617, 867], [899, 585], [701, 585], [385, 571]]) { m = await at(w, h); await assertCleanLayout(page, {}); if (m.over > 0 || [m.foot, m.side, m.left].filter(Boolean).length !== 1) said(m, `${w}×${h}`); }
+  } })),
+  // Safari 27.3 shrinks the page to what the keyboard leaves (index.html, interactive-widget): the bar isn't lifted over the keys.
+  { name: 'On a phone, the bar is under the keyboard while something is typed, and back after', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    if (!(await page.getAttribute('meta[name=viewport]', 'content')).includes('interactive-widget=resizes-content')) throw new Error('the page does not make room for the keyboard');
+    await page.setViewportSize({ width: 382, height: 580 });
+    const bar = () => page.locator('nav').first().isVisible();
+    if (!(await bar())) throw new Error('no bar to start with');
+    await page.locator('main input[type=search]:visible, main input[placeholder*="Find"]:visible').first().click();
+    await page.setViewportSize({ width: 382, height: 300 });
+    if (await bar()) throw new Error('the bar stands on the keyboard');
+    await page.evaluate(() => document.activeElement.blur());
+    await page.setViewportSize({ width: 382, height: 580 });
+    if (!(await bar())) throw new Error('the bar did not come back');
   } },
 ];

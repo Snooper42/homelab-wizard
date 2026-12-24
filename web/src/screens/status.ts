@@ -18,7 +18,7 @@ import { watchDisks, wireCheckNow } from '../status/checkNow';
 import { closeMenu, wireMoreMenu } from '../status/moreMenu';
 import { parseMem } from '../status/memory';
 import { showSettingsPage } from './settings';
-import { catalog, renderApps } from './choose';
+import { catalog, catalogRead, renderApps } from './choose';
 import { navigate } from '../app';
 import { onHealthCount, setHealthApps, setHealthChecks } from '../status/healthCount';
 import { backupsData, redrawBackups } from './backups';
@@ -26,7 +26,7 @@ import { loadSeen, saveSeen } from '../status/changed';
 import { cleanupFlow, cliFlow, fixFlow, mendFlow, updateFlow } from '../status/commandSheet';
 // cliFlow is the command sheet's (status/commandSheet.ts); the other screens take it from here, as before.
 export { cliFlow };
-import { $, go, onPhone, osName, remote, showError, thisMachine } from '../core';
+import { $, go, onPhone, osName, remote, showError, thisMachine, sectionOn } from '../core';
 import { makeReport } from '../status/sendReport';
 import { setStatusById, state, statusById } from '../status/state';
 // The latest status is Home's state's (status/state.ts); the other screens take it from here, as before.
@@ -178,6 +178,7 @@ const summaries: Record<string, string> = {
   [automation]: automationSummary,
 };
 function renderAppList(st: api.Status) {
+  if (!catalog) return; // no category is known yet: every app would be one of Your own
   const trouble = (a) => a.health === 'unhealthy' || a.health === 'restarting' || a.state === 'missing';
   const catOf = Object.fromEntries((catalog?.apps || []).map((x) => [x.id, x.category]));
   if (catOf.seerr === automation) catOf.seerr = 'media';
@@ -300,6 +301,7 @@ export async function drawRemembered(last: Promise<api.Reading | null>) {
   statusData.stale(); // read when Status shows
 }
 statusData.watch(drawStatus);
+catalogRead.add(() => { if (statusData.value) drawStatus(); });
 // An app's update ending, or its settling time over: its tile says how it is now, read afresh.
 onBusyChange(() => { if (statusData.value) void statusData.load(); });
 // Backups says why a stale copy is stale from its app's state: drawn again as it changes.
@@ -364,7 +366,7 @@ function drawStatus() {
 let wallAt = 0;
 async function showWall() {
   const el = $('wallCard');
-  if (!document.documentElement.classList.contains('wallcard')) { el.hidden = true; return; }
+  if (!document.documentElement.classList.contains('wallcard') || !sectionOn('finances')) { el.hidden = true; return; }
   if (!el.hidden && Date.now() - wallAt < 5 * 60000) return;
   wallAt = Date.now();
   try {

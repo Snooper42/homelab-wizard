@@ -111,6 +111,11 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0098 | Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0099 | The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0138 | Renewing the certificate and rerunning a backup from Home's number, not yet tried against the real Mac | High | READY FOR MAC VERIFICATION |
+| ISSUE-0139 | A failed off-site job showed Duplicati's own error, six lines of it | Medium | MERGED |
+| ISSUE-0140 | Safari's tab showed a grey letter, not the shield | Low | MERGED |
+| ISSUE-0141 | Home's Needs you says why a backup failed, and what to do | Low | MERGED |
+| ISSUE-0142 | Library and Finances turned on or off, from the Welcome and in Settings | Low | MERGED |
+| ISSUE-0143 | Home kept every app under Your own apps after a lost answer | Medium | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -230,7 +235,13 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0285 | Finances moved from page to page | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0286 | Transactions added on two devices at once were refused | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0287 | Library and Accounts moved as their parts came in | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0288 | A list's headings were hard to tap on a phone | Low | MERGED |
+| ISSUE-0288 | A list's headings were hard to tap on a phone | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0289 | A phone turned on its side closed a list opened in Library | Low | MERGED |
+| ISSUE-0290 | Still to come stood in a narrow strip on the Dashboard | Low | MERGED |
+| ISSUE-0291 | On an iPad, a pop-up ran below the screen, its Save cut in two | Medium | MERGED |
+| ISSUE-0292 | Comics: a refused Comic Vine key is said, and the list shows series, not publishers | Low | MERGED |
+| ISSUE-0293 | A streamed film says its picture and sound; Send to Kindle on a book's page | Low | MERGED |
+| ISSUE-0294 | The web page on a folding phone (iPhone Duo): closed, turned, open | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -1253,6 +1264,67 @@ Measured in Chromium with slow, made-up answers, not in Safari on an iPad.
 
 **Receipt:** `ISSUE-0288: Size sorts on the first tap: yes/no; the list stays put: yes/no`
 
+## ISSUE-0289: A phone turned on its side closed a list opened in Library
+
+**What happened:** on an iPhone, with a list opened on Library's front page (*24 downloads*, **Show**), turning the phone on its side closed it. The page was built anew each time its width crossed the phone's.
+
+**What changed:** the front page is built alike at every width, so what was opened stays open.
+
+**To check, on the iPhone:** Library › *Needs you* › **Show** on a line of several downloads, then turn the phone on its side and back. The list is still open.
+
+**Receipt:** `ISSUE-0289: the list stays open when I turn the phone: yes/no`
+
+## ISSUE-0290: Still to come stood in a narrow strip on the Dashboard
+
+On the Dashboard, by month, *Still to come* stood in a narrow strip down the middle of its card, its three amounts one under the other. The amount fields added to Budgets had been given the same style name as the card, so the card was laid out as one of them. *Waiting for home*, the card for transactions not saved yet, had taken the look of the bank sign-in's spinner line the same way. Each has a name of its own now, and a check fails if a card's name is used again.
+
+**To check on the iPad:** open Finances › Dashboard, choose **Month**, and scroll to *Still to come*. Its three amounts stand side by side, and its list goes from one edge of the card to the other.
+
+**Paste back:** `ISSUE-0290: Still to come fills its card: yes/no`
+
+## ISSUE-0291: On an iPad, a pop-up ran below the screen, its Save cut in two
+
+On the iPad, a transaction opened in Safari ran past the bottom of the screen: **Delete**, **Cancel** and **Save** were cut in two, and there was nothing left to scroll. Its height was worked out from the page's height with Safari's own bars gone, about a tenth more than what shows. Every pop-up, menu and list sized that way now follows what shows, and a check fails for one that doesn't.
+
+The tests make Chromium count heights as Safari does; only an iPad shows Safari itself.
+
+**To check on the iPad:** in Finances › Transactions, open a transaction. **Delete**, **Cancel** and **Save** are whole at the bottom of the window, and the window ends above the screen's edge.
+
+**Paste back:** `ISSUE-0291: Save, Cancel and Delete are whole: yes/no`
+
+## ISSUE-0292: Comics: a refused Comic Vine key is said, and the list shows series, not publishers
+
+With a key Comic Vine refused, Library › Comics said Comic Vine wasn't answering (*answered 401*), with only *Try again*. It now says the key wasn't accepted, with *Change key…* beside it. The key is taken out of whatever was copied with it, has a *Test* in Settings, and is tested with the other saved keys. Comics sorted by publisher (*DC/Batman*) were listed as the publishers, with no issues and no size: each series is listed now, with its publisher under its name.
+
+**On the iPad**, in Library › Comics:
+
+1. Press *Check*. With a good key it checks your comics; with a bad one it says so, and *Change key…* opens the setting. *Test* there says whether Comic Vine accepts it.
+2. The list shows your series, each with its issues and size, not DC, Marvel and the rest.
+
+Paste back: `ISSUE-0292: the check runs, or says the key is refused: yes/no; the list shows series: yes/no`
+
+## ISSUE-0293: A streamed film says its picture and sound; Send to Kindle on a book's page
+
+**What changed:** a streamed film's page says its picture and sound (*4K · Blu-ray · TrueHD · Streamed*) in place of cut-off file names and the size of a link; the links themselves are untouched. A book that is in Calibre-Web has **Send to Kindle** on its page, which opens that book there, where its send button is: handing Calibre-Web the file again would add a second copy.
+
+**On the iPad:** Library › Movies, open a film that plays from TorBox. Then Library › Books, open a book and press Send to Kindle.
+
+**Receipt:** `ISSUE-0293: the film reads well: yes/no; the right book opened in Calibre-Web: yes/no`
+
+## ISSUE-0294: The web page on a folding phone (iPhone Duo): closed, turned, open
+
+The web page had nothing made for a folding phone (iPhone Duo). Turned on its side while closed, the bar and the heading took most of the height; open, it was one phone's column stretched wide; open and turned, the filters of Transactions cut their own words.
+
+**Now:** closed and turned, the bar stands at the side. Open, Home's cards, your apps and Finances' cards are in two columns. Open and turned, it is the iPad's page, its filters whole. Folding it mid-form keeps what was typed. With iOS 27.3, the page makes room for the keyboard on any iPhone: a pop-up's Save stays above it, and the bar goes under it. It goes by the page's size, never the phone's name. Checked in Chromium at the sizes published for Safari on it, not on the phone itself.
+
+**On an iPhone Duo, in Safari:**
+1. Open the homelab's page with the phone closed, then turn it: Home, Library, Finances and Settings are down the right side.
+2. Open the phone: Home shows Backups and This machine side by side.
+3. Finances › Transactions › Add: type a place and an amount, then fold or open the phone. Both are still there.
+4. On any iPhone with iOS 27.3: in the same form, tap Amount. Save is right above the keyboard.
+
+**Receipt:** `ISSUE-0294: bar at the side when turned: yes/no; two columns open: yes/no; typed words kept: yes/no; Save above the keyboard: yes/no`
+
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 
 **On the Mac**, once a release has it:
@@ -1389,6 +1461,58 @@ The inbox took each folder directly in downloads for one download, the apps' own
 - **Proven so far:** against a stand-in proxy, Cloudflare and Duplicati only.
 
 **Verify on the Mac or the iPad:** Home's number › **Renew** says *Renewed* within two minutes, and the number goes. **Back up now** beside *Photos backup* says *Backed up*, or why it couldn't.
+
+## ISSUE-0139: A failed off-site job showed Duplicati's own error, six lines of it
+
+**What happened (Dec 24, an iPhone):** three off-site jobs had failed, and Backups showed Duplicati's own error for each, a backup file's long name in it, over six lines. The job's size and next run were pushed to the side.
+
+**What changed:** the reason in a few words (`internal/duplicati/why.go`), what to do about it a tap or a hover away, and size and next run on a line of their own under the name. The watchdog's alert says the same words. An error the homelab has no words for is kept on one line, without the file's name.
+
+**Not known yet:** why the files couldn't be read. *Input/output error* on a file in the cloud drive's folder fits one the drive keeps online only ([ISSUE-0003](<#issue-0003-duplicati-writing-into-the-proton-drive-folder>)), but it hasn't been looked at on the Mac.
+
+**To check, on the iPhone:** Home › Backups. Each job is a name, then its size and when it runs next. One that failed also has a few red words; tap them for what to do.
+
+**Receipt:** `ISSUE-0139: a failed job is a few words: yes/no; a tap says what to do: yes/no`
+
+## ISSUE-0140: Safari's tab showed a grey letter, not the shield
+
+The homelab's tab in Safari on the iPad showed a grey letter, not the shield, even after an update gave its icons new addresses. The page gave Safari a PNG, also under the name `favicon.ico`. Safari is reported to take a real `.ico` before any PNG (WebKit bug 315573), so there is one now, with the shield at 16, 32 and 48 pixels. The larger icon also answers at the two addresses Safari tries by itself (`/apple-touch-icon.png` and `/apple-touch-icon-precomposed.png`).
+
+Tests check what is sent, not what Safari draws with it.
+
+**To check on the iPad:** update the Mac, close every tab of the homelab, then open its page in a new tab. The tab shows the blue shield. If it still shows a letter: Settings › Apps › Safari › Advanced › Website Data, delete the homelab's entry, and open the page again. First make sure no transaction is still waiting to save: deleting the entry drops it, and the iPad has to be paired again.
+
+**Paste back:** `ISSUE-0140: the shield shows in Safari's tab: yes/no; after deleting Website Data: yes/no/not needed`
+
+## ISSUE-0141: Home's Needs you says why a backup failed, and what to do
+
+Home's *Needs you* listed each failed off-site backup on its own row, all saying *Last run failed*: nothing about why, or what to do. Backups that failed for the same reason are now one row, counted once, with the reason and what to do first. It names the app that keeps the backup folder in sync, such as Proton Drive. *Back up now* runs each in turn.
+
+**On the iPad**, with an off-site backup that failed:
+
+1. Tap the number on Home. One row names the backups, says why they failed, and what to do.
+2. Do that on the Mac, then tap *Back up now*. The row says *Backed up* and the number goes.
+
+Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a good backup: yes/no`
+
+## ISSUE-0142: Library and Finances turned on or off, from the Welcome and in Settings
+
+**What changed:** Library and Finances can each be turned off, for every device at once (`SHOW_LIBRARY`, `SHOW_FINANCES`; Settings › General). Off hides the section and rests its own work: filing downloads, bank reads, money alerts. Nothing in it is deleted, and a household member's own Finances are not affected. A new homelab starts with both off, and the Welcome asks. Its sidebar lists what was picked and ticks each off as it starts.
+
+**On the Mac:** open Settings › General and turn Finances off. It goes from the sidebar here and, once looked at again, from the iPad. Turn it on: everything is as it was.
+
+**Receipt:** `ISSUE-0142: Finances off everywhere: yes/no; back with everything in it: yes/no`
+
+## ISSUE-0143: Home kept every app under Your own apps after a lost answer
+
+**What was wrong:** the page asked for the catalog once as it opened. When that one answer was lost (an iPad waking up, a change of network), Home knew no app's category and drew all of them under Your own apps until the next refresh.
+
+**What changed:** it keeps asking until the catalog comes, and draws no drawer meanwhile rather than a wrong one.
+
+**On the iPad:** use Home as usual for a day, refreshing it now and then.
+
+**Receipt:** `ISSUE-0143: the categories always there: yes/no`
+
 ## ISSUE-0136: A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones
 
 Safari's own picker, a photo's HEIC and a long video over the tailnet were only tested in Chromium, with a stand-in for Immich.

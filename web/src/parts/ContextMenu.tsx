@@ -26,10 +26,12 @@ export function ContextMenu({ label, x, y, items, close }: { label: string; x: n
   useLayoutEffect(() => {
     const outside = (e: Event) => { if (!box.current?.contains(e.target as Node)) close(); };
     const gone = () => close();
+    // A phone's keyboard going away as this opens changes only the height: moved inside, not closed.
+    const wide = innerWidth, resized = () => { if (innerWidth !== wide) close(); else if (box.current) putInside(box.current, x, y); };
     document.addEventListener('mousedown', outside, true);
     window.addEventListener('blur', gone);
-    window.addEventListener('resize', gone);
-    return () => { document.removeEventListener('mousedown', outside, true); window.removeEventListener('blur', gone); window.removeEventListener('resize', gone); };
+    window.addEventListener('resize', resized);
+    return () => { document.removeEventListener('mousedown', outside, true); window.removeEventListener('blur', gone); window.removeEventListener('resize', resized); };
   }, []);
   return (
     <div ref={box} class="menu rowmenu" role="menu" aria-label={label}

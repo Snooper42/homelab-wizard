@@ -3,6 +3,7 @@ package setup
 import (
 	"context"
 	"encoding/base64"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -203,5 +204,47 @@ func TestRefusedIsOnlyAKeyTurnedAway(t *testing.T) {
 		if tests[k.Key] == nil {
 			t.Errorf("%s has no test", k.Key)
 		}
+	}
+}
+
+// Comic Vine's key goes in the address: tested, a copy with words around it taken, and never in what is said.
+func TestComicVinesKeyIsTestedAndNeverSaid(t *testing.T) {
+	key := strings.Repeat("0a1b", 10)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Query().Get("api_key") {
+		case key:
+			fmt.Fprint(w, `{"status_code":1,"results":[]}`)
+		case "busy":
+			w.WriteHeader(http.StatusBadGateway)
+		default:
+			w.WriteHeader(http.StatusUnauthorized)
+			fmt.Fprint(w, `{"error":"Invalid API Key","status_code":100}`)
+		}
+	}))
+	defer srv.Close()
+	try := func(url, saved string) (Result, bool) {
+		te := Tester{Env: map[string]string{"COMICVINE_API_KEY": saved}, ComicVineURL: url}
+		_, refused := te.Refused(context.Background(), "COMICVINE_API_KEY")
+		return te.Test(context.Background(), "COMICVINE_API_KEY"), refused
+	}
+	for _, saved := range []string{key, " " + key + "\n", "Your API key: " + key} {
+		if r, refused := try(srv.URL, saved); !r.OK || refused {
+			t.Errorf("%q: %+v", saved, r)
+		}
+	}
+	if r, refused := try(srv.URL, "wrong-key-77aa"); r.OK || !refused || !strings.Contains(r.Message, "didn't accept this key") || strings.Contains(r.Message, "77aa") {
+		t.Errorf("a wrong key: %+v (refused %v)", r, refused)
+	}
+	// Busy, or no way there: nothing said about the key, which isn't shown either.
+	if r, refused := try(srv.URL, "busy"); r.OK || refused {
+		t.Errorf("busy: %+v (refused %v)", r, refused)
+	}
+	gone := httptest.NewServer(http.NotFoundHandler())
+	gone.Close()
+	if r, refused := try(gone.URL, key); r.OK || refused || strings.Contains(r.Message, key) {
+		t.Errorf("no answer: %+v (refused %v)", r, refused)
+	}
+	if r, _ := try(srv.URL, ""); r.OK {
+		t.Errorf("no key: %+v", r)
 	}
 }

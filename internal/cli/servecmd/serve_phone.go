@@ -72,7 +72,7 @@ var phoneConnects = map[string]bool{
 // ports, and every secret. A list of what may change, not of what may not,
 // so a setting added later is the computer's until it is put here.
 var PhoneEveryday = map[string]bool{
-	"TZ": true, "KEEP_AWAKE": true, "BATTERY_SAVER": true,
+	"TZ": true, "SHOW_LIBRARY": true, "SHOW_FINANCES": true, "KEEP_AWAKE": true, "BATTERY_SAVER": true,
 	"DESKTOP_ALERTS": true, "QUIET_HOURS": true, "WATCHTOWER_SCHEDULE": true, "UPDATE_COPY_LIMIT": true,
 	"AUTO_ROLLBACK": true, "AUTO_HEAL": true, "UPDATES_HELD": true, "OLLAMA_MODEL": true, "SPEEDTEST_SCHEDULE": true,
 	"TIDY_UP": true, "TIDY_INBOX": true, "TIDY_INBOX_WHEN": true, "TIDY_SCRUB": true, "TIDY_TDARR_REST": true,

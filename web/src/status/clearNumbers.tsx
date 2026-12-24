@@ -5,7 +5,7 @@ import { useState } from 'preact/hooks';
 import { render } from '../parts/guard';
 import { Sheet } from '../parts/Sheet';
 import { openPage, pasted } from '../parts/paste';
-import { $, $$, errorText, go, mayChange, showError } from '../core';
+import { $, $$, errorText, go, mayChange, showError, sectionOn } from '../core';
 import { navigate } from '../app';
 import { hostOnlyJob } from '../mirror';
 import { backUpNow, backupTrouble, redrawBackups } from '../screens/backups';
@@ -16,10 +16,10 @@ import { needsYou, songsShort, swapped } from '../tidy/needsYou';
 import { pageOpener, statusById, statusData } from '../screens/status';
 import { checkNow } from './checkNow';
 import { fixFlow, startStopped } from './commandSheet';
-import { drawHealth, healthItems, type Fix } from './healthCount';
+import { drawHealth, healthItems, reason, type Fix } from './healthCount';
 import { isPutAway, putAway, stillThere } from './putAway';
 
-interface Needs { key: string; name: string; why: string; tip?: string; open: () => void; fix?: Fix }
+interface Needs { key: string; name: string; why: string; tip?: string; how?: string; open: () => void; fix?: Fix }
 /** Where a row's Open goes: the place that has the fix. */
 function place(x: ReturnType<typeof healthItems>[number]) {
   if (x.app) pageOpener.open(x.app);
@@ -41,7 +41,7 @@ const shade = (which: string) => {
 const numbers: Record<string, Counted> = {
   status: {
     id: 'statusCount', name: 'Home', redraw: drawHealth,
-    now: () => healthItems().map((x) => ({ key: x.key, name: x.name, why: x.why, tip: x.tip, fix: x.fix, open: () => place(x) })),
+    now: () => healthItems().map((x) => ({ key: x.key, name: x.name, why: x.why, tip: x.tip, how: x.how, fix: x.fix, open: () => place(x) })),
     fix: async () => {
       await fixFlow(true);
       const down = healthItems().map((x) => statusById[x.app || '']).filter((a) => a?.state === 'stopped');
@@ -83,7 +83,7 @@ const working = new Set<string>();
 const mark = (which: string) => elements(which).forEach((e) => { e.classList.toggle('working', working.has(which)); });
 
 /** The numbers that show now, by screen. */
-export const numbersShown = () => Object.keys(numbers).filter((w) => { const keys = numbers[w].now().map((x) => x.key); return keys.length > 0 && !isPutAway(w, keys); });
+export const numbersShown = () => Object.keys(numbers).filter((w) => sectionOn(w)).filter((w) => { const keys = numbers[w].now().map((x) => x.key); return keys.length > 0 && !isPutAway(w, keys); });
 
 let list: (which: string[]) => void = () => {};
 /** Puts right what these numbers count, then lists what is left, if anything. */
@@ -107,11 +107,20 @@ const doing = new Map<string, Doing>();
 let redraw: () => void = () => {};
 const say = (row: Needs, d: Omit<Doing, 'row'>) => { doing.set(row.key, { row, ...d }); redraw(); };
 
+/** Each job in turn. One that fails doesn't keep the next from running; the first that did is said. */
+async function backUpJobs({ jobs = [] }: Fix, at: (words: string) => void) {
+  let bad: unknown;
+  for (const [i, job] of jobs.entries()) {
+    if (jobs.length > 1) at(`Backing up ${i + 1} of ${jobs.length}…`);
+    try { await go().Homelab('duplicati-run', job, true); } catch (e) { bad ??= new Error(errorText(e).replace(`${job}: `, '')); }
+  }
+  if (bad) throw bad;
+}
 /** Each fix: its words while it runs, once done, and what it runs. */
-const fixes: Record<Fix['does'], { busy: string; done: string; run: (f: Fix) => Promise<unknown> }> = {
+const fixes: Record<Fix['does'], { busy: string; done: string; run: (f: Fix, at: (words: string) => void) => Promise<unknown> }> = {
   renew: { busy: 'Renewing…', done: 'Renewed', run: () => go().Homelab('domain-renew', '', true) },
   token: { busy: 'Checking…', done: 'Saved', run: async () => {} },
-  job: { busy: 'Backing up…', done: 'Backed up', run: (f) => go().Homelab('duplicati-run', f.job!, true) },
+  job: { busy: 'Backing up…', done: 'Backed up', run: backUpJobs },
   backup: { busy: 'Backing up…', done: 'Backed up', run: () => backUpNow() },
   signups: { busy: 'Closing…', done: 'Closed', run: () => go().Homelab('signups-close', '', true) },
 };
@@ -127,10 +136,9 @@ async function putRight(row: Needs, token?: string) {
       try { await go().SetCloudflareToken(token); } catch (e) { return say(row, { bad: errorText(e), token: 'press' }); }
     }
     say(row, { busy });
-    await run(fix);
+    await run(fix, (words) => say(row, { busy: words }));
   } catch (e) {
-    // The row says which backup already.
-    const bad = errorText(e).replace(`${fix.job}: `, '');
+    const bad = fix.does === 'job' ? reason(errorText(e)).why : errorText(e);
     return say(row, fix.does === 'renew' && /Cloudflare API token/.test(bad) ? { token: 'press' } : { bad });
   }
   say(row, { done });
@@ -164,6 +172,7 @@ function Row({ x, from, close }: { x: Needs; from: string; close: () => void }) 
       <span class="fixname"><strong>{x.name}</strong><span class={d?.bad && !d.token ? 'bad' : 'muted'} title={x.tip || undefined}>{from}{d?.bad && !d.token ? sentence(d.bad) : x.why}</span></span>
       <span class="fixdo" role="status">{d?.busy ? <span class="muted">{d.busy}</span> : d?.done ? <span class="ok">{d.done}</span>
         : !x.fix ? open : d?.token ? null : <>{d?.bad && open}<button type="button" class="btn small" aria-label={`${d?.bad ? 'Try again' : x.fix.label}: ${x.name}`} onClick={() => putRight(x)}>{d?.bad ? 'Try again' : x.fix.label}</button></>}</span>
+      {x.how && !d?.busy && !d?.done && <span class="needshow">{x.how}</span>}
       {d?.token && !d.busy && <NewToken row={x} d={d} />}
     </li>
   );

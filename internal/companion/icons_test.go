@@ -2,6 +2,7 @@ package companion
 
 import (
 	"bytes"
+	"encoding/binary"
 	"encoding/json"
 	"fmt"
 	"image"
@@ -96,33 +97,61 @@ func TestHomeScreenIcons(t *testing.T) {
 // yet too. See-through at its corners, so it sits on a light tab and a dark one.
 func TestTabIcon(t *testing.T) {
 	page := string(Page([]byte(`<html lang="en"><head></head></html>`)))
-	if n := strings.Count(page, `rel="icon"`); n != 1 || !strings.Contains(page, `<link rel="icon" type="image/png" sizes="96x96" href="favicon.png">`) {
+	if n := strings.Count(page, `rel="icon"`); n != 2 || !strings.Contains(page, `<link rel="icon" type="image/x-icon" sizes="16x16 32x32 48x48" href="favicon.ico">`) || !strings.Contains(page, `<link rel="icon" type="image/png" sizes="96x96" href="favicon.png">`) {
 		t.Errorf("the page names %d tab icons:\n%s", n, page)
 	}
 	srv := httptest.NewServer((&Server{Files: web.Files()}).Handler())
 	defer srv.Close()
-	for _, path := range []string{"/favicon.ico", "/favicon.png"} {
+	get := func(path, kind string) []byte {
+		t.Helper()
 		res, err := srv.Client().Get(srv.URL + path)
 		if err != nil {
 			t.Fatal(err)
 		}
 		body, err := io.ReadAll(res.Body)
 		_ = res.Body.Close()
-		if err != nil || res.StatusCode != http.StatusOK || res.Header.Get("Content-Type") != "image/png" {
+		if err != nil || res.StatusCode != http.StatusOK || res.Header.Get("Content-Type") != kind {
 			t.Fatalf("%s: %s, %s (%v)", path, res.Status, res.Header.Get("Content-Type"), err)
 		}
+		return body
+	}
+	shield := func(what string, body []byte, size int) {
+		t.Helper()
 		img, err := png.Decode(bytes.NewReader(body))
 		if err != nil {
-			t.Fatalf("%s: %v", path, err)
+			t.Fatalf("%s: %v", what, err)
 		}
-		if b := img.Bounds(); b.Dx() != 96 || b.Dy() != 96 {
-			t.Errorf("%s is %v, not 96x96", path, b)
+		if b := img.Bounds(); b.Dx() != size || b.Dy() != size {
+			t.Errorf("%s is %v, not %dx%d", what, b, size, size)
 		}
 		if _, _, _, a := img.At(0, 0).RGBA(); a != 0 {
-			t.Errorf("%s: its corner is not see-through", path)
+			t.Errorf("%s: its corner is not see-through", what)
 		}
-		if _, _, _, a := img.At(48, 20).RGBA(); a != 0xffff {
-			t.Errorf("%s: no shield in it", path)
+		if _, _, _, a := img.At(size/2, size*20/96).RGBA(); a != 0xffff {
+			t.Errorf("%s: no shield in it", what)
+		}
+	}
+	shield("/favicon.png", get("/favicon.png", "image/png"), 96)
+	// A real .ico, not a PNG by that name: Safari takes one first, and kept
+	// drawing a letter (the owner's iPad, Dec 24).
+	ico := get("/favicon.ico", "image/x-icon")
+	le := binary.LittleEndian
+	if len(ico) < 6+3*16 || le.Uint16(ico) != 0 || le.Uint16(ico[2:]) != 1 || le.Uint16(ico[4:]) != 3 {
+		t.Fatalf("/favicon.ico is no .ico of three pictures: % x", ico[:min(len(ico), 6)])
+	}
+	for i, size := range []int{16, 32, 48} {
+		e := ico[6+16*i:]
+		from, n := int(le.Uint32(e[12:])), int(le.Uint32(e[8:]))
+		if int(e[0]) != size || int(e[1]) != size || from+n > len(ico) {
+			t.Fatalf("/favicon.ico: picture %d says %dx%d, %d bytes at %d of %d", i, e[0], e[1], n, from, len(ico))
+		}
+		shield(fmt.Sprintf("/favicon.ico at %d", size), ico[from:from+n], size)
+	}
+	// Where Safari looks for the larger one by itself.
+	touch := get("/icon-180.png", "image/png")
+	for _, path := range []string{"/apple-touch-icon.png", "/apple-touch-icon-precomposed.png"} {
+		if !bytes.Equal(get(path, "image/png"), touch) {
+			t.Errorf("%s is not the Home Screen's icon", path)
 		}
 	}
 }
@@ -131,7 +160,7 @@ func TestTabIcon(t *testing.T) {
 // have an address of their picture's own, which answers, and which a new
 // picture changes.
 func TestIconsHaveTheirPicturesAddress(t *testing.T) {
-	icons := regexp.MustCompile(`href="((?:favicon|icon-180)\.png\?v=[0-9a-f]{8})"`)
+	icons := regexp.MustCompile(`href="((?:favicon\.ico|favicon\.png|icon-180\.png)\?v=[0-9a-f]{8})"`)
 	named := func(s *Server) []string {
 		rec := httptest.NewRecorder()
 		s.files(rec, httptest.NewRequest("GET", "/", nil))
@@ -143,13 +172,15 @@ func TestIconsHaveTheirPicturesAddress(t *testing.T) {
 	}
 	s := &Server{Files: web.Files()}
 	now := named(s)
-	if len(now) != 2 {
-		t.Fatalf("the page's icons are %q, not the tab's and the Home Screen's", now)
+	if len(now) != 3 {
+		t.Fatalf("the page's icons are %q, not the tab's two and the Home Screen's", now)
 	}
 	for _, path := range now {
 		rec := httptest.NewRecorder()
-		s.files(rec, httptest.NewRequest("GET", "/"+path, nil))
-		if rec.Code != http.StatusOK || rec.Header().Get("Content-Type") != "image/png" {
+		req := httptest.NewRequest("GET", "/"+path, nil)
+		req.RemoteAddr = "127.0.0.1:5000"
+		s.Handler().ServeHTTP(rec, req)
+		if want := map[bool]string{true: "image/x-icon", false: "image/png"}[strings.HasPrefix(path, "favicon.ico")]; rec.Code != http.StatusOK || rec.Header().Get("Content-Type") != want {
 			t.Errorf("%s: %d, %s", path, rec.Code, rec.Header().Get("Content-Type"))
 		}
 	}
@@ -157,8 +188,8 @@ func TestIconsHaveTheirPicturesAddress(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	other := named(&Server{Files: fstest.MapFS{"index.html": {Data: index}, "favicon.png": {Data: []byte("another")}, "icon-180.png": {Data: []byte("picture")}}})
-	if len(other) != 2 || other[0] == now[0] || other[1] == now[1] {
+	other := named(&Server{Files: fstest.MapFS{"index.html": {Data: index}, "favicon.ico": {Data: []byte("a third")}, "favicon.png": {Data: []byte("another")}, "icon-180.png": {Data: []byte("picture")}}})
+	if len(other) != 3 || other[0] == now[0] || other[1] == now[1] || other[2] == now[2] {
 		t.Errorf("another picture has the same address: %q and %q", now, other)
 	}
 }

@@ -498,7 +498,8 @@ func (a *agentRun) fileLinks(now time.Time) {
 }
 
 // readBank reads the household's bank into Finances once a day, when one is
-// connected (homelab finances bank; internal/banksync picks the time).
+// connected (homelab finances bank; internal/banksync picks the time) and
+// Finances is on.
 func (a *agentRun) readBank(now time.Time) {
 	if !a.readingBank.CompareAndSwap(false, true) {
 		return
@@ -507,7 +508,7 @@ func (a *agentRun) readBank(now time.Time) {
 	go func() {
 		defer a.wg.Done()
 		defer a.readingBank.Store(false)
-		if banksync.Due(a.h.Root, banksync.BanksOf(a.h.EnvMap()), now) {
+		if core.SectionOn(a.h.EnvMap(), core.ShowFinancesKey) && banksync.Due(a.h.Root, banksync.BanksOf(a.h.EnvMap()), now) {
 			_ = a.run("finances-bank", "finances", "bank", "--apply")
 		}
 	}()

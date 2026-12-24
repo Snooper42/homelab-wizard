@@ -11,8 +11,9 @@ export interface HealthTrouble {
 /** One of the watchdog's checks that fails, in its own words. */
 export interface Failing { name: string; problem?: string }
 /** What a row's button does: a new certificate, a backup job run again, a new backup, the sign-ups closed, a new token. */
-export interface Fix { label: string; does: 'renew' | 'job' | 'backup' | 'signups' | 'token'; job?: string }
-interface Named { name: string; why: string; tip?: string; app?: string; setting?: string; page?: 'backups' | 'storage'; fix?: Fix }
+export interface Fix { label: string; does: 'renew' | 'job' | 'backup' | 'signups' | 'token'; jobs?: string[] }
+interface Named { name: string; why: string; tip?: string; how?: string; // what to do first, said under why
+  app?: string; setting?: string; page?: 'backups' | 'storage'; fix?: Fix }
 
 let apps: HealthTrouble[] = [];
 let checks: Failing[] = [];
@@ -47,14 +48,14 @@ function troubles(): (Named & { key: string })[] {
   const cert = checks.filter(certificate);
   // A token alone, with the certificate well: only the token.
   const first = cert.find((c) => c.name === 'website certificate') || cert.find((c) => c.name.startsWith('log (')) || cert[0];
-  return checks.filter((c) => c === first || !cert.includes(c)).map((c) => ({ key: `check:${c.name}`, ...named(c),
-    ...(c === first && !c.name.startsWith('saved key') && { name: 'Website certificate', fix: renew }) }));
+  return together(checks.filter((c) => c === first || !cert.includes(c)).map((c) => ({ key: `check:${c.name}`, ...named(c),
+    ...(c === first && !c.name.startsWith('saved key') && { name: 'Website certificate', fix: renew }) })));
 }
 
 /** The settings whose keys the watchdog tests, by the name it gives them (internal/setup, SavedKeys). */
 const savedKeys: Record<string, string> = {
   'Cloudflare API token': 'CLOUDFLARE_API_TOKEN', 'Cloudflare Tunnel token': 'TUNNEL_TOKEN', 'Nginx Proxy Manager login': 'NPM_API_PASSWORD',
-  'AdGuard Home login': 'ADGUARD_PASSWORD', 'Jellyfin API key': 'JELLYFIN_API_KEY', 'Navidrome login': 'NAVIDROME_ADMIN_PASSWORD', 'Duplicati password': 'DUPLICATI_PASSWORD',
+  'AdGuard Home login': 'ADGUARD_PASSWORD', 'Jellyfin API key': 'JELLYFIN_API_KEY', 'Navidrome login': 'NAVIDROME_ADMIN_PASSWORD', 'Duplicati password': 'DUPLICATI_PASSWORD', 'Comic Vine key': 'COMICVINE_API_KEY',
 };
 const appNamed = (name: string) => Object.values(statusById).find((x) => x.name === name)?.id;
 /** The rest of the watchdog's checks (internal/cli/jobscmd/watchdog.go), each with where it is put right. */
@@ -66,6 +67,24 @@ const others: Record<string, Named> = {
   'docker engine': { name: 'Docker', why: 'Not answering' },
   'duplicati jobs': { name: 'Duplicati', why: 'Not answering', app: 'duplicati' },
 };
+/** Why a backup failed, and what to do about it (internal/duplicati, Reason): "Couldn't read a backup file. On the Mac, …". */
+export function reason(said: string): { why: string; how?: string } {
+  const [, why, how] = /^(.+?)\. (.+)$/s.exec(said) || [, said];
+  return { why: why![0].toUpperCase() + why!.slice(1), how };
+}
+/** Backup jobs by name, in one row: "AppData, Databases and Photos backups". */
+export const backupsNamed = (jobs: string[]) => `${listed(jobs.map((j) => j.replace(/^Homelab /, '')).sort())} backup${jobs.length > 1 ? 's' : ''}`;
+/** Backups that failed for one reason are one trouble, put right once (the owner, Dec 24: three rows, none saying what to do). */
+function together(rows: (Named & { key: string })[]) {
+  const out: typeof rows = [];
+  for (const r of rows) {
+    const same = r.fix?.does === 'job' && out.find((o) => o.fix?.does === 'job' && o.why === r.why && o.how === r.how);
+    if (!same) { out.push(r.fix?.does === 'job' ? { ...r, key: `check:backups: ${r.why}` } : r); continue; }
+    const jobs = [...same.fix!.jobs!, ...r.fix!.jobs!];
+    Object.assign(same, { name: backupsNamed(jobs), fix: { ...same.fix!, jobs } });
+  }
+  return out;
+}
 /** A check that is no app's own, in people's words, where its Open goes, and what its button does. */
 function named(c: Failing): Named {
   const tip = c.problem;
@@ -80,8 +99,9 @@ function named(c: Failing): Named {
   }
   const job = /^duplicati (?!jobs$)(.+)$/.exec(c.name)?.[1];
   if (job) {
-    const why = /^the check of/.test(tip || '') ? 'Its files failed a check' : /^no successful/.test(tip || '') ? 'Overdue' : 'Last run failed';
-    return { name: `${job.replace(/^Homelab /, '')} backup`, why, tip, page: 'backups', fix: { label: 'Back up now', does: 'job', job } };
+    const said = /^the last run failed: (.+)$/s.exec(tip || '')?.[1];
+    const { why, how } = said ? reason(said) : { why: /^the check of/.test(tip || '') ? 'Its files failed a check' : /^no successful/.test(tip || '') ? 'Overdue' : 'Last run failed', how: undefined };
+    return { name: backupsNamed([job]), why, how, tip, page: 'backups', fix: { label: 'Back up now', does: 'job', jobs: [job] } };
   }
   const dump = statusById[/^(.+) backup$/.exec(c.name)?.[1] || ''];
   if (dump) return { name: `${dump.name} backup`, why: 'Overdue', tip, page: 'backups', fix: { label: 'Back up now', does: 'backup' } };

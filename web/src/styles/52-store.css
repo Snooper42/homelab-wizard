@@ -76,7 +76,7 @@ aside.plan.installed > #installDetails { order:1; margin-top:12px; }
 .problemmark.orange { --mark:var(--tint-orange); } .problemmark.green { --mark:var(--tint-green); } .problemmark.blue { --mark:var(--tint-blue); } .problemmark.red { --mark:var(--tint-red); } .problemmark.purple { --mark:#5856d6; }
 .problemmark .icon { width:17px; height:17px; margin:0; fill:none; stroke:var(--white); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 #logSheet { width:min(860px, calc(100vw - 32px)); max-width:none; }
-#logSheet .applog { max-height:min(56vh, 560px); }
+#logSheet .applog { max-height:min(56vh, 560px); max-height:min(56dvh, 560px); }
 #logSheet .logfoot { display:flex; justify-content:flex-end; margin-top:14px; }
 /* On a phone: Copy beside the address's label, not on a line of its own; a backup on time needs no tick (a late one is orange). */
 @media (max-width: 700px) {

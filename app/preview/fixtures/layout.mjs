@@ -1,4 +1,7 @@
 // The shared layout check (CLAUDE.md, the geometry check), and the screens it runs on.
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { guides, hoursAgo } from './base.mjs';
 import { logTrouble, alertLogRich, byHand, firstSteps, setup, noEngineSteps, dnsOnMac, dnsReached, dnsUnreached, fillingDisks, host, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, notesAsked, notesNone, notesView, otherContainers, pastedRead, runningToo, status, upgrade, usageSeries, watchdog, withOwnStack } from './home.mjs';
 import { finances, insightLedger, ledger as ledgerData, reviewLedger, financesPending, financesTwo } from './finances.mjs';
@@ -22,6 +25,12 @@ const layoutUpdatePlan = { apps: [
   { id: 'tdarr', name: 'Tdarr', news: '', image: 'ready' },
 ], held: [{ id: 'sonarr', name: 'Sonarr' }] };
 // Opens every pop-up it finds on the screen and says which is cut off, out of the window, covered, or far from what opened it.
+// Safari's 100vh is the page's height with its own bars gone, about a tenth more than what shows; Chromium's is what
+// shows. This gives Chromium's page Safari's: whatever is sized by vh alone ends below the window (the owner's iPad, Dec 24).
+const safariBars = async (page) => {
+  const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'web', 'dist', 'style.css'), 'utf8');
+  await page.addStyleTag({ content: css.replace(/(\d+(?:\.\d+)?)vh\b/g, 'calc($1 * 1.1vh)') });
+};
 const popupsWhole = async () => {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const vis = (e) => e && e.checkVisibility() && e.getBoundingClientRect().width > 0;
@@ -599,7 +608,10 @@ const webLayoutScreens = [
   ["A member's Edit", 'status', async (page) => { await page.click('#mineHome button:has-text("Edit")', { timeout: 5000 }); await page.waitForSelector('#mineEditSheet .minerow'); }, { phone: ['companion', 'finances'], mock: { person: 'anna', mineApps: ['immich-server', 'jellyfin', 'mealie'] } }],
   ["A member's Library", 'tidy', async (page) => { await page.waitForSelector('#mineLibrary .minecovers li', { timeout: 5000 }); }, { phone: ['companion', 'finances'], mock: { person: 'anna', mineApps: ['jellyfin'] } }],
 ];
-const webLayoutSmokes = webLayoutScreens.flatMap(([label, screen, go, extra]) => [[390, 844], [768, 1024], [820, 1180], [1180, 820]].map(([w, h]) => ({
+// Safari's page on an iPhone Duo with its controls showing (WebKit, Safari 27.1): closed, closed and turned, open,
+// open and turned. A half of the open screen (385×571) is the closed one within 9 px.
+const duo = [[382, 580], [594, 368], [669, 867], [951, 585]];
+const webLayoutSmokes = webLayoutScreens.flatMap(([label, screen, go, extra]) => [[390, 844], [768, 1024], [820, 1180], [1180, 820], ...duo].map(([w, h]) => ({
   name: `Layout: the web page's ${label} at ${w}×${h}`, screen, phone: ['companion', 'can-change'], ...(extra || {}), run: async (page) => {
     await page.setViewportSize({ width: w, height: h });
     await go(page);
@@ -612,4 +624,4 @@ const webLayoutSmokes = webLayoutScreens.flatMap(([label, screen, go, extra]) =>
     if (process.env.SMOKE_SHOTS) await page.setViewportSize({ width: w, height: Math.max(h, await page.evaluate(() => document.querySelector('main').scrollHeight + 60)) });
   } })));
 
-export { assertCleanLayout, layoutAllow, layoutScreens, layoutSmokes, popupsWhole, webLayoutScreens, webLayoutSmokes };
+export { assertCleanLayout, layoutAllow, layoutScreens, layoutSmokes, popupsWhole, safariBars, webLayoutScreens, webLayoutSmokes };

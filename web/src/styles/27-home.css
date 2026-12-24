@@ -163,7 +163,7 @@ nav .sidemenulist .sidedot + .total { margin-left:8px; }
   .sidedropbtn .chev { color:var(--muted); transition:none; }
   .sidedrop.open .sidedropbtn .chev { transform:rotate(180deg); }
   .sidedrop .sidedot { width:8px; height:8px; border-radius:50%; background:var(--amber); }
-  .sidedrop .sidemenulist { position:absolute; z-index:20; left:0; right:0; top:calc(100% + 6px); max-height:calc(60vh / var(--zoom, 1)); overflow:auto; margin:0; padding:6px; list-style:none; display:flex; flex-direction:column; gap:1px; border:1px solid var(--line); border-radius:14px; background:var(--panel); box-shadow:0 12px 30px var(--shade-2); }
+  .sidedrop .sidemenulist { position:absolute; z-index:20; left:0; right:0; top:calc(100% + 6px); max-height:calc(60vh / var(--zoom, 1)); max-height:calc(60dvh / var(--zoom, 1)); overflow:auto; margin:0; padding:6px; list-style:none; display:flex; flex-direction:column; gap:1px; border:1px solid var(--line); border-radius:14px; background:var(--panel); box-shadow:0 12px 30px var(--shade-2); }
   .sidedrop .finmenuitem { display:flex; align-items:center; gap:12px; width:100%; min-height:44px; padding:8px 10px; border:0; border-radius:9px; background:none; color:var(--text); font:inherit; font-size:15px; text-align:left; }
   .sidedrop .finmenuitem.on { background:var(--sunken); font-weight:600; }
   .sidedrop .finmenuitem .icon { width:18px; height:18px; color:var(--muted); }

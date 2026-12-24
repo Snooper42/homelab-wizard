@@ -302,8 +302,8 @@ export function TransactionForm(props: EditProps) {
           <label class="fx-quickpick" title="Change the day">{date === todayISO() ? 'Today' : dayShort(date)}<span class="fx-quickcaret" aria-hidden="true">▾</span>
             <input type="date" aria-label="Day" value={date} onInput={(e) => { const d = e.currentTarget.value; if (d) setDate(d); }} onClick={(e) => { try { e.currentTarget.showPicker(); } catch { /* The browser opens its own. */ } }} /></label>
           {guessed && <span class="muted"> · pays {guessed.name}</span>}
-          {props.receipts && way === 'out' && !receipt && <ScanReceipt save={props.receipts.save} kept={readIt} problem={(problem) => setScan({ problem })} />}
-          <button type="button" class="small" aria-expanded="false" onClick={() => setMore(true)}>More details</button>
+          <span class="fx-quickacts">{props.receipts && way === 'out' && !receipt && <ScanReceipt save={props.receipts.save} kept={readIt} problem={(problem) => setScan({ problem })} />}
+          <button type="button" class="small" aria-expanded="false" onClick={() => setMore(true)}>More details</button></span>
         </p>}
         {!!(scan.busy || scan.problem || offered || (scan.note && !more)) && <p class="wide fx-scan" role="status">
           {scan.problem ? <span class="formerr bad">{scan.problem}</span> : <span class="muted">{scan.busy ? 'Reading the receipt…' : scan.note}</span>}

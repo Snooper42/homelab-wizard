@@ -7,6 +7,7 @@ import { mountAlertHistory } from '../settings/AlertHistory';
 import { mountOwn } from '../settings/Own';
 import { mountUninstall, type UninstallActions } from '../settings/Uninstall';
 import { store } from '../store';
+import { setSections } from '../sections';
 import { appsPage, mountFront, mountNav, mountPagePicker, type NavGroup } from '../settings/Nav';
 import { type AppsListPage, mountAppsList } from '../settings/AppsList';
 import { hostData, lastSteps, renderAppearance, setTrayAtLogin, stepsData } from './setup';
@@ -43,6 +44,7 @@ export function renderGeneral() {
     open: (page) => pickSettingsPage(page),
     set: async (key, value) => { try { await go().SaveSettings({ [key]: value }); } catch (e) { showError(e); } settingsData.load(); },
     setAtLogin: (on) => setTrayAtLogin(on),
+    section: async (which, on) => { try { await setSections({ [which]: on }); } catch (e) { showError(e); } settingsData.load(); },
   } : null);
 }
 

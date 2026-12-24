@@ -44,7 +44,7 @@
 }
 * { box-sizing: border-box; }
 html { zoom:var(--zoom, 1); }
-body { margin:0; display:flex; height:calc(100vh / var(--zoom, 1)); font:14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Ubuntu, sans-serif; background:var(--bg); color:var(--text); -webkit-font-smoothing:antialiased; }
+body { margin:0; display:flex; height:calc(100vh / var(--zoom, 1)); height:calc(100dvh / var(--zoom, 1)); font:14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Ubuntu, sans-serif; background:var(--bg); color:var(--text); -webkit-font-smoothing:antialiased; }
 /* Every figure lines up (the owner, Nov 29): amounts, GB and TB, percentages and counts in columns, on every screen. */
 body { font-variant-numeric:tabular-nums; }
 /* A headline figure stands alone, not in a column: its own proportional digits, which also keep it whole at 213px. */

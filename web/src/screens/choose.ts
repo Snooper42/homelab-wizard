@@ -174,13 +174,37 @@ export const selected = new Set<string>();
 const settings: Record<string, string> = {}; // form values, sent with every plan and install
 const appName = (id) => (catalog.apps.find((a) => a.id === id) || { name: id }).name;
 
+/** Asks again, twice, a moment apart: on an iPad waking up or changing networks the first answer is often lost. */
+export async function again<T>(ask: () => Promise<T>): Promise<T> {
+  for (const wait of [400, 1500]) {
+    try { return await ask(); } catch { await new Promise((r) => setTimeout(r, wait)); }
+  }
+  return ask();
+}
+/** Called once the catalog is in: Home's categories are drawn from it. */
+export const catalogRead = new Set<() => void>();
+let asking = 0, soon: ReturnType<typeof setTimeout> | undefined;
+// Still without it as the page is looked at again, or back on a network: asked at once, not at the next turn.
+const askNow = () => { if (soon && !document.hidden) void loadCatalog(); };
+document.addEventListener('visibilitychange', askNow);
+addEventListener('online', askNow);
+
+/** Reads the catalog, and keeps asking until it comes: without it Home doesn't know an app's category (the owner,
+ * Dec 24: a refresh on the iPad put all 40 under Your own apps, until the next one). */
 export async function loadCatalog() {
+  clearTimeout(soon);
+  soon = undefined;
   try {
     catalog = await go().Catalog();
+    asking = 0;
   } catch (e) {
-    catalogProblem($('groups'), String(e));
+    if (!catalog) {
+      catalogProblem($('groups'), String(e));
+      soon = setTimeout(loadCatalog, Math.min(15000, 500 * 2 ** asking++));
+    }
     return;
   }
+  catalogRead.forEach((f) => f());
   statusData.fresh(minute); // which apps run, for the ticks (drawStatus)
   fillCategories();
   // The starter picks come first; the full list waits behind Add more.
