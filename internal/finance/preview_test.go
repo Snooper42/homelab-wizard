@@ -171,6 +171,11 @@ func TestPreview(t *testing.T) {
 		}
 		write(name, ProjectWith(p, l, date("2026-10-30"), 12))
 	}
+	demo, err := Demonstrate(Plan{}, Ledger{}, date("2026-10-30"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	write("demo.json", demo)
 	// The first day: a checking account typed in, and nothing else.
 	first, err := Clean(Plan{Accounts: []Account{{ID: "chk", Name: "Chase Checking", Kind: Checking, Balance: 2512.40}}})
 	if err != nil {

@@ -188,7 +188,8 @@ func WeekLines(v View, today time.Time, money func(float64) string) []string {
 // in the seven days to today, today included: how much, in how many
 // transactions, and the payee most of it went to ("Spent this week:
 // $412.30 in 9 transactions, the most at Costco, $198.00"). A transfer
-// between the household's own accounts is not spending, and money in is
+// between the household's own accounts is not spending (a loan's payment
+// is), and money in is
 // not counted against it. "" when nothing went out.
 func SpentLine(p Plan, l Ledger, today time.Time, money func(float64) string) string {
 	from := dateOf(time.Date(today.Year(), today.Month(), today.Day()-6, 0, 0, 0, 0, today.Location()))
@@ -196,7 +197,7 @@ func SpentLine(p Plan, l Ledger, today time.Time, money func(float64) string) st
 	total, n := 0.0, 0
 	by := map[string]float64{}
 	names := map[string]string{}
-	for _, t := range l.inHome(p).Transactions {
+	for _, t := range l.inHome(p).asSpent(p, nil).Transactions {
 		if t.To != "" || t.Amount >= 0 || t.Date < from || t.Date > to {
 			continue
 		}

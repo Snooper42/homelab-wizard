@@ -164,6 +164,65 @@ func spending(l Ledger, from, to string) map[string]float64 {
 	return out
 }
 
+// loanCategory is what a payment into a loan is spent under: the mortgage's
+// category, the car's, or Loans (the page's own rule, model.ts).
+func (p Plan) loanCategory(cats []Category, t Transaction) string {
+	if t.Category != "" {
+		return t.Category
+	}
+	var kinds [3]string
+	for _, x := range p.Payments {
+		if x.ID == t.Payment {
+			kinds[0] = x.Kind
+		}
+		if x.To == t.To && kinds[2] == "" {
+			kinds[2] = x.Kind
+		}
+	}
+	for _, a := range p.Accounts {
+		if a.Loan == t.To {
+			kinds[1] = a.Kind
+		}
+	}
+	names := []string{"loans"}
+	for _, k := range kinds {
+		if k == "home" {
+			names = []string{"mortgage or rent", "home", "loans"}
+			break
+		} else if k == "car" {
+			names = []string{"car", "loans"}
+			break
+		}
+	}
+	for _, n := range names {
+		for _, c := range cats {
+			if strings.EqualFold(c.Name, n) {
+				return c.Name
+			}
+		}
+	}
+	return "Loans"
+}
+
+// asSpent is the ledger with a payment into a loan spent rather than moved,
+// as the plan counts it. A card paid off stays moved: what was bought on it
+// is the spending.
+func (l Ledger) asSpent(p Plan, cats []Category) Ledger {
+	loan := map[string]bool{}
+	for _, a := range p.Accounts {
+		loan[a.ID] = a.Kind == Loan
+	}
+	out := make([]Transaction, len(l.Transactions))
+	for i, t := range l.Transactions {
+		if loan[t.To] && !loan[t.Account] {
+			t.Category, t.To = p.loanCategory(cats, t), ""
+		}
+		out[i] = t
+	}
+	l.Transactions = out
+	return l
+}
+
 // spender is spending with each whole month added up once: the budgets of
 // a year's months, and what rolls between them, ask for the same few.
 func spender(l Ledger) func(from, to string) map[string]float64 {
@@ -207,7 +266,7 @@ func budgetMonths(p Plan, cats []Category, l Ledger, today time.Time) []BudgetMo
 			first = t.Date
 		}
 	}
-	spend, group, has := spender(l), groupsOf(cats), map[string]bool{}
+	spend, group, has := spender(l.asSpent(p, cats)), groupsOf(cats), map[string]bool{}
 	for _, b := range p.Budgets {
 		has[strings.ToLower(b.Category)] = true
 	}
@@ -291,7 +350,7 @@ func budgetsNow(p Plan, cats []Category, l Ledger, today time.Time) []BudgetNow 
 		return nil
 	}
 	group := groupsOf(cats)
-	spend := spender(l)
+	spend := spender(l.asSpent(p, cats))
 	var out []BudgetNow
 	for _, b := range p.Budgets {
 		out = append(out, budgetAt(p, b, group, spend, today))

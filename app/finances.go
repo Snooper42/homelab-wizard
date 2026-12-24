@@ -66,6 +66,13 @@ func (a *App) TryFinances(p finance.Plan) (finance.View, error) {
 	return finance.ProjectWith(tried, a.ledger(), time.Now(), finance.Ahead), nil
 }
 
+// FinancesDemo reads a made-up household forward (finance.Demonstrate), to
+// try Finances with or show it by; with no accounts, the one it starts as.
+// The page holds it, and no file is read or written.
+func (a *App) FinancesDemo(p finance.Plan, l finance.Ledger) (finance.Demo, error) {
+	return finance.Demonstrate(p, l, time.Now())
+}
+
 // FinancesLedger is what actually happened to the household's money, a
 // transaction at a time (data/finance-ledger.json, beside the plan).
 func (a *App) FinancesLedger() (finance.Ledger, error) {

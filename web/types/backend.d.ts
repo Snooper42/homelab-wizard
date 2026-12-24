@@ -886,6 +886,10 @@ declare namespace finance {
     amount: number;
     account?: string;
   }
+  interface Demo {
+    view: finance.View;
+    ledger: finance.Ledger;
+  }
   interface Earner {
     id: string;
     name: string;
@@ -2256,6 +2260,7 @@ interface Backend {
     FinancesChangeInvestment(arg1: app.InvestmentTrade): Promise<app.InvestmentsRead>;
     FinancesConnectBank(arg1: string): Promise<banksync.BankState>;
     FinancesDeleteInvestment(arg1: string, arg2: string): Promise<app.InvestmentsRead>;
+    FinancesDemo(arg1: finance.Plan, arg2: finance.Ledger): Promise<finance.Demo>;
     FinancesFetchLogo(arg1: string): Promise<app.AppLogo>;
     FinancesFindLogos(arg1: sitelogo.Ask[]): Promise<app.FoundLogos>;
     FinancesFindSymbol(arg1: string): Promise<app.AppSymbol[]>;

@@ -14,7 +14,7 @@ import { hue } from './ui/Legend';
 import { paysBill, sortable } from './guessCategory';
 import { joined, type Pair, pairs, suggestLinks, withLearned } from './importData';
 import { categoryHue } from './hues';
-import { balanceAfter, inHome, pastPeriods, rateOf, runsFrom } from './model';
+import { balanceAfter, asSpent, pastPeriods, rateOf, runsFrom } from './model';
 import { allPayments, dayLong, dayShort, type Lookup, money, moneyIn, monthName, owed, plural } from './money';
 import { tagsOf } from './reportData';
 import { understand } from './ask';
@@ -296,13 +296,16 @@ export function Transactions({ unread, v, L, ledger, edit, readReceipt, saveLedg
   if (!ledger) return unread ? null : <div class="fin"><Empty>Reading…</Empty></div>;
   const all = ledger.transactions;
   // What each came to in the plan's currency, so the totals add up (an account may keep another).
-  const home = new Map(inHome(v.plan, all).map((t) => [t.id, t]));
+  const home = new Map(asSpent(v, all).map((t) => [t.id, t]));
   const amt = (t: finance.Transaction) => home.get(t.id)?.amount ?? t.amount;
+  // Between the household's own accounts; a payment into a loan is spent, under the category it is given.
+  const moved = (t: finance.Transaction) => !!(home.get(t.id) || t).to;
+  const catsHere = (t: finance.Transaction) => catsOf(home.get(t.id) || t);
   // Each category in the ledger, and the group of any that has one (Food, for Groceries and Eating out): a group finds all of its own.
   const groupOf = new Map((v.categories || []).filter((c) => c.parent).map((c) => [c.name.toLowerCase(), c.parent!]));
-  const used = [...new Set(all.flatMap(catsOf))];
+  const used = [...new Set(all.flatMap(catsHere))];
   const cats = [...new Set([...used, ...used.map((c) => groupOf.get(c.toLowerCase())).filter((g): g is string => !!g)])].sort();
-  const inCategory = (t: finance.Transaction, c: string) => catsOf(t).some((x) => x === c || groupOf.get(x.toLowerCase())?.toLowerCase() === c.toLowerCase());
+  const inCategory = (t: finance.Transaction, c: string) => catsHere(t).some((x) => x === c || groupOf.get(x.toLowerCase())?.toLowerCase() === c.toLowerCase());
   const tags = tagsOf(all);
   const months = [...new Set(all.map((t) => t.date.slice(0, 7)))].sort().reverse();
   const accounts = (v.plan.accounts || []).filter((a) => all.some((t) => t.account === a.id || t.to === a.id));
@@ -336,8 +339,8 @@ export function Transactions({ unread, v, L, ledger, edit, readReceipt, saveLedg
     && (!category || inCategory(t, category))
     && (!bare || isBare(t))
     && (!tag || !!t.tags?.includes(tag))
-    && (!way || (way === 'move' ? !!t.to : !t.to && (way === 'in' ? t.amount > 0 : t.amount < 0)))
-    && (!said || ((!said.from || t.date >= said.from) && (!said.to || t.date <= said.to) && (!said.category || inCategory(t, said.category)) && (!said.way || (!t.to && (said.way === 'in' ? t.amount > 0 : t.amount < 0)))))
+    && (!way || (way === 'move' ? moved(t) : !moved(t) && (way === 'in' ? t.amount > 0 : t.amount < 0)))
+    && (!said || ((!said.from || t.date >= said.from) && (!said.to || t.date <= said.to) && (!said.category || inCategory(t, said.category)) && (!said.way || (!moved(t) && (said.way === 'in' ? t.amount > 0 : t.amount < 0)))))
     && asked.every(({ w, amount }) => (amount ? amount(t.amount) : wordsOf(t, L).includes(w))));
   const shown = !month ? anyMonth : anyMonth.filter((t) => (span ? t.date >= span.start && t.date <= span.last : t.date.startsWith(month)));
   // What of it the category picked takes: a split one's own parts, so the totals are the category's.
@@ -357,7 +360,7 @@ export function Transactions({ unread, v, L, ledger, edit, readReceipt, saveLedg
     way && { what: 'in or out', label: ways[way] || way, off: () => setWay('') },
   ].filter((f): f is { what: string; label: string; off: () => void } => !!f);
   // What each row says in its columns, for the sort as for the row.
-  const catOf = (t: finance.Transaction) => (t.splits?.length ? t.splits.map((x) => x.category).join(', ') : t.category || (t.to ? 'Transfer' : 'No category'));
+  const catOf = (t: finance.Transaction) => (t.splits?.length ? t.splits.map((x) => x.category).join(', ') : catsHere(t)[0] || (t.to ? 'Transfer' : 'No category'));
   const acctOf = (t: finance.Transaction) => (t.to ? `${L.account[t.account]?.name || t.account} → ${L.account[t.to]?.name || t.to}` : L.account[t.account]?.name || t.account);
   // Newest first (the ledger is oldest first), or by the column picked, newest first among the same; Show more and a
   // Shift+click range follow the order shown.
@@ -445,12 +448,12 @@ export function Transactions({ unread, v, L, ledger, edit, readReceipt, saveLedg
     const where = acctOf(t);
     const what = catOf(t);
     // Its category's colour; 0 is none (income, no category): then no dot, and no room kept for one.
-    const catHue = t.category || t.splits?.length ? categoryHue(t.splits?.length ? t.splits[0].category : t.category, v.categories) : 0;
+    const catHue = catsHere(t).length ? categoryHue(catsHere(t)[0], v.categories) : 0;
     const on = picking && picked.has(t.id);
     const opens = picking ? (e: MouseEvent) => toggle(t.id, e.shiftKey) : edit ? () => edit('transaction', t.id) : t.receipt && readReceipt ? () => look(t) : undefined;
     const open = !picking && seen?.id === t.id ? seen : null;
     return <Fragment key={t.id}><Row lead={<span class="fx-txlead">{picking && <span class={'fx-check' + (on ? ' on' : '')} aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" /></svg></span>}<TxMark t={t} categories={v.categories} /></span>} title={txTitle(t, L)}
-      sub={<>{dated && <span class="fx-txdate">{dayShort(t.date)}<span class="fx-txsep"> · </span></span>}<span class={'fx-txcat' + (t.to && what === 'Transfer' ? ' fx-txmoved' : '')} title={what}><span class={'fx-cattag' + (t.to || !catHue ? ' plain' : ' ' + hue(catHue))}>{!t.to && !!catHue && <span class="fx-cattagdot" aria-hidden="true" />}<span class="fx-cut">{what}</span></span></span><span class="fx-txsep"> · </span><span class="fx-txacct" title={where}>{a && <AcctMark a={a} size="sm" />}<span class="fx-txacctname">{where}</span></span><span class="fx-txlinked">{t.payment && L.payment[t.payment] ? <><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1" /></svg><span class="fx-cut">{L.payment[t.payment].name}</span></> : <span class="fx-hidden">Not linked</span>}</span><span class="fx-txextra">{t.payment && L.payment[t.payment] && L.payment[t.payment].name !== t.payee && <span class="fx-txpays"><span class="fx-txsep"> · </span>pays {L.payment[t.payment].name}</span>}{t.receipt && <span class="fx-txreceipt"><span class="fx-txsep"> · </span>Receipt</span>}{shownNote(t.note, t.payee) && <span class="fx-txnote"><span class="fx-txsep"> · </span>{shownNote(t.note, t.payee)}</span>}{!!t.tags?.length && <span class="fx-txtags">{t.tags.map((x) => <span key={x} class="fx-tag">{x}</span>)}</span>}</span></>}
+      sub={<>{dated && <span class="fx-txdate">{dayShort(t.date)}<span class="fx-txsep"> · </span></span>}<span class={'fx-txcat' + (t.to && what === 'Transfer' ? ' fx-txmoved' : '')} title={what}><span class={'fx-cattag' + (moved(t) || !catHue ? ' plain' : ' ' + hue(catHue))}>{!moved(t) && !!catHue && <span class="fx-cattagdot" aria-hidden="true" />}<span class="fx-cut">{what}</span></span></span><span class="fx-txsep"> · </span><span class="fx-txacct" title={where}>{a && <AcctMark a={a} size="sm" />}<span class="fx-txacctname">{where}</span></span><span class="fx-txlinked">{t.payment && L.payment[t.payment] ? <><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1" /></svg><span class="fx-cut">{L.payment[t.payment].name}</span></> : <span class="fx-hidden">Not linked</span>}</span><span class="fx-txextra">{t.payment && L.payment[t.payment] && L.payment[t.payment].name !== t.payee && <span class="fx-txpays"><span class="fx-txsep"> · </span>pays {L.payment[t.payment].name}</span>}{t.receipt && <span class="fx-txreceipt"><span class="fx-txsep"> · </span>Receipt</span>}{shownNote(t.note, t.payee) && <span class="fx-txnote"><span class="fx-txsep"> · </span>{shownNote(t.note, t.payee)}</span>}{!!t.tags?.length && <span class="fx-txtags">{t.tags.map((x) => <span key={x} class="fx-tag">{x}</span>)}</span>}</span></>}
       when={<Amount value={t.amount} sign={t.amount > 0} tone={t.amount > 0 && !t.to ? 'in' : ''} form="full" currency={a?.currency} />} whenPlain
       onOpen={opens} pressed={picking ? on : undefined} openLabel={picking ? undefined : edit ? 'edit' : opens ? (open ? 'hide the receipt' : 'see the receipt') : undefined} />
       {open && <li class="fx-receiptshown">{open.url ? <ReceiptView url={open.url} /> : open.problem ? <span class="formerr bad" role="alert">{open.problem}</span> : <span class="muted" role="status">Reading the receipt…</span>}</li>}
@@ -550,14 +553,14 @@ export function Transactions({ unread, v, L, ledger, edit, readReceipt, saveLedg
           </div>}
           {runs && !!shown.length && <p class="fx-sub fx-txrunning">After each day, what {acct!.name} {owed(acct!.kind) ? 'owed' : 'held'}: worked from the {moneyIn(acct!.balance, acct!.currency)} typed in on {dayShort(acct!.updated!)} through these transactions.</p>}
           {!!shown.length && <p class="fx-sub fx-txsummary"><span><strong>{shown.length.toLocaleString('en-US')}</strong> {shown.length === 1 ? 'transaction' : 'transactions'}</span>
-            <span>In <Amount value={shown.filter((t) => !t.to && partOf(t) > 0).reduce((s, t) => s + partOf(t), 0)} form="full" tone="in" /></span>
-            <span>Out <Amount value={shown.filter((t) => !t.to && partOf(t) < 0).reduce((s, t) => s + partOf(t), 0)} form="full" /></span>
-            {filtered && <span class="fx-txtotal">Together <Amount value={shown.filter((t) => !t.to || account).reduce((s, t) => s + (account && t.to === account ? -partOf(t) : partOf(t)), 0)} form="full" sign /></span>}
+            <span>In <Amount value={shown.filter((t) => !moved(t) && partOf(t) > 0).reduce((s, t) => s + partOf(t), 0)} form="full" tone="in" /></span>
+            <span>Out <Amount value={shown.filter((t) => !moved(t) && partOf(t) < 0).reduce((s, t) => s + partOf(t), 0)} form="full" /></span>
+            {filtered && <span class="fx-txtotal">Together <Amount value={shown.filter((t) => !moved(t) || account).reduce((s, t) => s + (account && t.to === account ? -partOf(t) : partOf(t)), 0)} form="full" sign /></span>}
             {/* Shown only where the column names that sort are not (a narrower page): the same sort, as a pop-up. */}
             <select class={'fx-txsortpick' + (sort.by === 'date' && !sort.up ? ' plain' : '')} aria-label="Sort" value={sortValue(sort)} onChange={(e) => setSort(sortOf((e.target as HTMLSelectElement).value))}>
               {sortChoices.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
             </select></p>}
-          {!picking && !!(q.trim() || category || tag) && <TxMonths txs={anyMonth} amt={partOf} today={v.today} bare={!!said} picked={months.includes(month) ? month : ''} pick={setMonthPick} />}
+          {!picking && !!(q.trim() || category || tag) && <TxMonths txs={anyMonth} amt={partOf} moved={moved} today={v.today} bare={!!said} picked={months.includes(month) ? month : ''} pick={setMonthPick} />}
           {!!shown.length && <div class="fx-txhead" role="group" aria-label="Sort the transactions by">
             {columns.map(([by, label, up]) => {
               const on = sort.by === by;
@@ -576,7 +579,7 @@ export function Transactions({ unread, v, L, ledger, edit, readReceipt, saveLedg
             <section key={d.date} class="fx-txday" aria-label={dayLong(d.date)}>
               <h3><span>{dayLong(d.date)}{d.date === v.today ? ', today' : ''}</span>
                 {runs ? <span class="fx-txbal">{moneyIn(after(d.date), acct!.currency)}<span class="fx-hidden"> {owed(acct!.kind) ? 'owed' : 'in ' + acct!.name} after the day</span></span>
-                  : d.list.some((t) => !t.to) && <span class="fx-txdaysum"><Amount value={d.list.filter((t) => !t.to).reduce((n, t) => n + amt(t), 0)} sign form="full" /><span class="fx-hidden"> in all that day</span></span>}</h3>
+                  : d.list.some((t) => !moved(t)) && <span class="fx-txdaysum"><Amount value={d.list.filter((t) => !moved(t)).reduce((n, t) => n + amt(t), 0)} sign form="full" /><span class="fx-hidden"> in all that day</span></span>}</h3>
               <Rows kind="fx-rows">
                 {d.list.map((t) => rowOf(t, false))}
               </Rows>
@@ -594,10 +597,10 @@ export function Transactions({ unread, v, L, ledger, edit, readReceipt, saveLedg
 
 /** What a search, a category or a tag came to in each of the last twelve months, as bars: a click picks that month, or
  *  lets it go. From its first month on; none until two of them have any. */
-function TxMonths({ txs, amt, today, bare, picked, pick }: { bare?: boolean; txs: finance.Transaction[]; amt: (t: finance.Transaction) => number; today: string; picked: string; pick: (month: string) => void }) {
+function TxMonths({ txs, amt, moved, today, bare, picked, pick }: { bare?: boolean; txs: finance.Transaction[]; amt: (t: finance.Transaction) => number; moved: (t: finance.Transaction) => boolean; today: string; picked: string; pick: (month: string) => void }) {
   const now = today.slice(0, 7), y = +now.slice(0, 4), m = +now.slice(5);
   const sums = new Map<string, number>();
-  for (const t of txs) if (!t.to && t.date <= today) sums.set(t.date.slice(0, 7), (sums.get(t.date.slice(0, 7)) || 0) + amt(t));
+  for (const t of txs) if (!moved(t) && t.date <= today) sums.set(t.date.slice(0, 7), (sums.get(t.date.slice(0, 7)) || 0) + amt(t));
   const last = Array.from({ length: 12 }, (_, i) => { const d = new Date(y, m - 12 + i, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; });
   const first = last.findIndex((k) => sums.has(k));
   if (first < 0) return null;

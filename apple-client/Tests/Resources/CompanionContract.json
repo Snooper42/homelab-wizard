@@ -47,6 +47,7 @@
         "FinancesCardPrices",
         "FinancesChangeInvestment",
         "FinancesDeleteInvestment",
+        "FinancesDemo",
         "FinancesFetchLogo",
         "FinancesFindLogos",
         "FinancesFindSymbol",

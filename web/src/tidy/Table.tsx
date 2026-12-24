@@ -2,9 +2,10 @@
 // turns it round), typing finds, 100 to a page, and a genre narrows it once its genres are counted; the table takes the window's height left
 // below it, so the page itself fits one screen. Covers are small copies the Mac caches, loaded as rows come into view
 // (asked for a few dozen at a time from a phone or another computer). A row opens the item's own page.
-import type { ComponentChildren } from 'preact';
+import type { ComponentChildren, RefObject } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { remote } from '../core';
+import { looks } from './shared';
 import type { TidyActions } from './types';
 
 const PAGE = 100;
@@ -42,6 +43,11 @@ function askCover(act: TidyActions, kind: string, id: string, got: (u: string) =
   }, 60);
 }
 
+/** Where a cover isn't: what kind of thing it is, in a quiet square, not a blank one. */
+function NoCover({ kind, at }: { kind: string; at?: RefObject<HTMLSpanElement> }) {
+  return <span ref={at} class="tidythumb none" aria-hidden="true">{looks[kind] && <svg viewBox="0 0 24 24"><path d={looks[kind].icon} /></svg>}</span>;
+}
+
 function FarCover({ kind, it, act }: { kind: string; it: library.TidyItem; act: TidyActions }) {
   const [src, setSrc] = useState(kept.get(kind + '/' + it.id) || '');
   const at = useRef<HTMLSpanElement>(null);
@@ -56,13 +62,13 @@ function FarCover({ kind, it, act }: { kind: string; it: library.TidyItem; act: 
     seen.observe(at.current);
     return () => { on = false; seen.disconnect(); };
   }, [kind, it.id]);
-  return src ? <img class="tidythumb" src={src} alt="" /> : <span ref={at} class="tidythumb none" aria-hidden="true" />;
+  return src ? <img class="tidythumb" src={src} alt="" /> : <NoCover kind={kind} at={at} />;
 }
 
 export function Cover({ kind, it, act }: { kind: string; it: library.TidyItem; act: TidyActions }) {
   const [broken, setBroken] = useState(false);
   if (it.cover && remote()) return <FarCover kind={kind} it={it} act={act} />;
-  if (!it.cover || broken) return <span class="tidythumb none" aria-hidden="true" />;
+  if (!it.cover || broken) return <NoCover kind={kind} />;
   return <img class="tidythumb" src={coverURL(kind, it.id)} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} />;
 }
 

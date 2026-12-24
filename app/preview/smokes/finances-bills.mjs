@@ -953,9 +953,9 @@ export const financesBillsSmokes = [
     await page.waitForSelector('#finSheet form', { timeout: 5000 });
     if (await page.inputValue('#finSheet .moneyfield input')) throw new Error('the next new one is filled in too');
   } },
-  { name: 'Finances: Recurring, one that isn’t kept comes back', screen: 'finances', mock: { ledgerConflict: true }, run: async (page) => {
+  { name: 'Finances: Recurring, one that isn’t kept comes back', screen: 'finances', mock: { ledgerConflict: 'the disk is full' }, run: async (page) => {
     await page.click('.fx-recurring li:has-text("Electric") button:text-is("Add")', { timeout: 5000 });
-    await page.waitForSelector('text=/changed on another device/', { timeout: 5000 });
+    await page.waitForSelector('text=/the disk is full/', { timeout: 5000 });
     await page.waitForSelector('.fx-recurring li:has-text("Electric") button:text-is("Add")', { timeout: 5000 });
   } },
   { name: 'The phone, view only: Recurring has nothing to press', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...finances, readOnly: true } }, run: async (page) => {

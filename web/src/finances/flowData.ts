@@ -1,6 +1,6 @@
 import type { Hue } from './ui/Legend';
 import { categoryHue, kindHueOf } from './hues';
-import { inHome, kindName } from './model';
+import { asSpent, kindName } from './model';
 import { allPayments, type Lookup, payOn, perMonth, saving } from './money';
 
 /** What is behind a piece of the flow: a transaction, a planned payment, or a paycheck. */
@@ -82,7 +82,7 @@ export function monthFlow(v: finance.View, L: Lookup, ledger: finance.Ledger, mo
   const byName = new Map(cats.map((c) => [c.name.toLowerCase(), c]));
   const groupOf = (name: string) => { const c = byName.get(name.toLowerCase()); return c?.parent || c?.name || name || 'No category'; };
   const incomeCat = (name: string) => { const c = byName.get(name.toLowerCase()); return !!c?.income || (!!c?.parent && !!byName.get(c.parent.toLowerCase())?.income); };
-  const txs = inHome(v.plan, ledger.transactions).filter((t) => t.date.startsWith(month));
+  const txs = asSpent(v, ledger.transactions).filter((t) => t.date.startsWith(month));
   const src = new Map<string, FlowNode>(), spend = new Map<string, FlowNode>(), into = new Map<string, FlowNode>();
   let tax: FlowNode | null = null;
   const item = (t: finance.Transaction, amount: number): FlowItem => ({ label: t.payee || (t.to ? `To ${L.account[t.to]?.name || 'another account'}` : 'No payee'), amount, date: t.date, tx: t.id, note: L.account[t.account]?.name });

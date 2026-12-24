@@ -83,12 +83,14 @@ export interface OverviewProps {
   openAccount?: (id: string) => void;
   /** Drawn on a phone (the companion): what is coming up first, and the goals. */
   phone?: boolean;
+  /** Shows a made-up household instead; none where it isn't offered. */
+  tryDemo?: () => void;
 }
 
 /** The phone's Dashboard, a part at a time: what today asks for first, then the paycheck, the spending, and what it is all worth. */
 type DashPart = 'today' | 'paycheck' | 'spending' | 'worth';
 
-function StartThree({ v, add }: { v: finance.View; add: NonNullable<OverviewProps['add']> }) {
+function StartThree({ v, add, tryDemo }: { v: finance.View; add: NonNullable<OverviewProps['add']>; tryDemo?: () => void }) {
   const acct = (v.plan.accounts || []).find((a) => a.kind === 'checking');
   const person = (v.plan.people || [])[0];
   const bill = (v.plan.payments || [])[0];
@@ -102,6 +104,7 @@ function StartThree({ v, add }: { v: finance.View; add: NonNullable<OverviewProp
         {row(person ? `${person.name}'s paycheck` : '', <Mark kind="savings" name="Pay" />, 'Who gets paid, and when', 'Every other Friday, the 26th, twice a month', 'Add a paycheck', () => add('person'))}
         {row(bill?.name || '', <Mark kind="home" name="Bills" />, 'What comes out each month', 'The mortgage, the car, subscriptions, a card\u2019s balance', 'Add a payment', () => add('payment'))}
       </Rows>
+      {tryDemo && !acct && !person && <p class="fx-trydemo"><button type="button" class="small" onClick={tryDemo}>Try it with made-up numbers</button></p>}
     </Widget>
   );
 }
@@ -120,7 +123,7 @@ function TopPeriod({ bar }: { bar: PeriodBarProps | null }) {
   return null;
 }
 
-export function Overview({ v, L, sel, pick, add, edit, setSince, keep, saveLedger, ledger, openWorth, openInvestments, openGoals, openLastMonth, openLastYear, openSubscriptions, openRecurring, openTransactions, openBudgets, openCalendar, openPay, openAccount, showIn, phone }: OverviewProps) {
+export function Overview({ v, tryDemo, L, sel, pick, add, edit, setSince, keep, saveLedger, ledger, openWorth, openInvestments, openGoals, openLastMonth, openLastYear, openSubscriptions, openRecurring, openTransactions, openBudgets, openCalendar, openPay, openAccount, showIn, phone }: OverviewProps) {
   // The period bar: by paycheck (now and the paychecks ahead, the plan's; before now, what happened, from the ledger)
   // or by month (before this one from the ledger, this one so far and then the plan, after it the plan).
   const [by, setByState] = useState<PeriodBy>(readBy);
@@ -150,7 +153,7 @@ export function Overview({ v, L, sel, pick, add, edit, setSince, keep, saveLedge
   const spentDays = month ? (month.when === 'past' ? { from: month.start, to: month.last } : undefined) : was && { from: was.start, to: was.last };
   if (!v.plan.accounts?.length && !v.plan.people?.length && !add) return <div class="fin"><Card kind="finstart"><Empty>Nothing typed in yet.</Empty></Card></div>;
   if (!v.plan.accounts?.length && !v.plan.people?.length) {
-    return <div class="fin"><div class="fx-board"><StartThree v={v} add={add} /></div></div>;
+    return <div class="fin"><div class="fx-board"><StartThree v={v} add={add} tryDemo={tryDemo} /></div></div>;
   }
   return (
     <div class="fin">

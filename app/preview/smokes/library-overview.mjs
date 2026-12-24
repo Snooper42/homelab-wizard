@@ -346,6 +346,12 @@ export const libraryOverviewSmokes = [
     await page.waitForSelector('#tidy .tidytabs .sidedropbtn', { state: 'visible', timeout: 5000 });
     await tidyTab(page, 'Movies');
     await page.waitForSelector('#tidy .tidytable img.tidythumb', { timeout: 5000 });
+    // One with no cover says what it is, not a blank square.
+    await page.waitForSelector('#tidy .tidytable .tidythumb.none svg path', { timeout: 5000 });
+    if (await page.locator('#tidy .tidytable .tidythumb.none:not(:has(svg))').count()) throw new Error('a blank square where a cover is missing');
+    // The page's buttons stay beside its title.
+    const [h, f] = await page.$$eval('#tidy .header h1, #tidy .header .tidyfoldersbtn', (es) => es.map((e) => e.getBoundingClientRect().top));
+    if (Math.abs(h - f) > 20) throw new Error(`Folders fell under the title: ${f - h}px`);
     const calls = await page.evaluate(() => window.__MOCK.tidyCoverCalls);
     if (calls.length > 3 || calls.some(([k, ids]) => k !== 'movies' || ids.length > 40)) throw new Error('covers asked for one by one: ' + calls.length);
     // The whole row answers, not only its name.

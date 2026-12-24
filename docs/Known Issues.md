@@ -224,8 +224,11 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0279 | A transaction's rule was hard to click and to read | Low | MERGED |
 | ISSUE-0280 | Library jumped to the top after Leave it | Low | MERGED |
 | ISSUE-0281 | Needs you was a wall of the same row | Low | MERGED |
+| ISSUE-0282 | Finances with made-up numbers | Low | MERGED |
+| ISSUE-0283 | A mortgage payment counts as spent | Medium | MERGED |
 | ISSUE-0284 | Budgets edited on a phone weren't saved | High | MERGED |
 | ISSUE-0285 | Finances moved from page to page | Low | MERGED |
+| ISSUE-0286 | Transactions added on two devices at once were refused | Medium | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -1160,6 +1163,32 @@ In Terminal, the look alone: `homelab media music cleanup`. It ends with what it
 
 **Receipt:** `ISSUE-0281: alike downloads are one line, and Leave all leaves them in Downloads: yes/no/none alike`
 
+## ISSUE-0282: Finances with made-up numbers
+
+**What was missing:** Finances could only be tried, or shown to someone, with your own numbers.
+
+**What changed:** *Try it with made-up numbers* shows a made-up household in place of yours, a year of it, on every page. It says **Demo** on each. What you change in it stays in it, and it goes when you turn it off or open the app again. It is kept in that window only: no file is read or written, and nothing goes to a bank or another service. Private Finances don't offer it.
+
+**On the Mac**, once a release has it:
+
+1. Finances › the arrow beside Add › **Try it with made-up numbers**: expect *Demo* above every page, with Alex and Jordan's accounts.
+2. Add a transaction in it, then **Turn off**: expect your own numbers back, without that transaction.
+
+**Receipt:** `ISSUE-0282: the demo shows made-up numbers, and mine come back untouched: yes/no`
+
+## ISSUE-0283: A mortgage payment counts as spent
+
+**What happened:** a payment into a loan's account (the mortgage, the car) was read as money moved between your own accounts. Reports, Budgets and the Dashboard left it out of what was spent, and the money flow showed it as *Kept as cash*, so a month looked better than it was.
+
+**What changed:** it is spent, under *Mortgage or rent* or *Car*, in every total, as the plan already counted it. Money into savings and a card paid off are still only moved.
+
+**On the Mac**, once a release has it:
+
+1. Finances › Reports › Last month: expect the mortgage under *Home*, and *Money out* to have it.
+2. Finances › Budgets, on the same month: expect its *Everything else* to have it too, unless *Home* has a budget.
+
+**Receipt:** `ISSUE-0283: the mortgage counts as spent in Reports and Budgets: yes/no`
+
 ## ISSUE-0284: Budgets edited on a phone weren't saved
 
 **What happened.** Budgets edited on a phone weren't saved, and the form stayed open. Every save of the plan was refused when anything else had saved it since it was read: another device, or a logo being fetched. The reason showed for six seconds at the top of the screen, where an iPhone's keyboard can push it out of sight.
@@ -1183,6 +1212,16 @@ Checked against a made-up plan in Chromium, not on an iPhone.
 Measured on all 12 pages at four window sizes in Chromium, not in Safari on an iPad.
 
 **Receipt:** `ISSUE-0285: title, Add and sidebar hold still from page to page: yes/no`
+
+## ISSUE-0286: Transactions added on two devices at once were refused
+
+**What happened.** A transaction added or changed on one device was refused when another device, or the bank's daily read, had saved one since.
+
+**Now.** It goes in beside the other. When both changed the same transaction, or both added what looks like the same one (same day, account and amount), nothing is saved over or counted twice: the form stays, and says why beside **Save**.
+
+**On the Mac.** With Finances open on the Mac and an iPhone, add a transaction on the Mac, then another on the iPhone without reloading it: both are there.
+
+**Receipt:** `ISSUE-0286: a transaction added on each of two devices, both kept: yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

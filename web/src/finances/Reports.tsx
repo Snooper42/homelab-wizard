@@ -14,7 +14,7 @@ import { Mark, payeeBrand } from './Mark';
 import { HighlightRows } from './widgets/MonthReview';
 import { iconOf } from './Transactions';
 import type { showTransactions } from './Transactions';
-import { counted, inHome, tracked } from './model';
+import { asSpent, counted, inHome, tracked } from './model';
 import { amountsHidden, currencyCode, dayShort, money, monthName, parseDay, plural, tick, times } from './money';
 import { byCategory, byMonth, byTag, changes, highlights, stretchBefore, worthOver, categoryTrend, csvName, ranges, tagsOf, isTaxed, taxYear, taxYears, toCsv, topPayees, totals, twelveMonths, yearOnYear } from './reportData';
 import { categoryHue } from './hues';
@@ -55,7 +55,7 @@ export function Reports({ unread, v, ledger, keep, exportFile, open, flow, lookB
   const only = accounts.find((a) => a.id === acct);
   const typed = kept.filter((t) => (!picked || t.tags?.includes(picked)) && (!only || t.account === only.id));
   // Read in the plan's currency, so an account kept in another adds up; the export keeps each as typed.
-  const txs = inHome(v.plan, typed);
+  const txs = asSpent(v, typed);
   const all = ranges(v.today, txs[0]?.date || v.today);
   // Typed the wrong way round, the two days still name the stretch between them.
   const [a, b] = [days.from || v.today.slice(0, 8) + '01', days.to || v.today].sort();
@@ -249,7 +249,9 @@ function Taxes({ txs, save }: { txs: finance.Transaction[]; save?: (year: string
 /** A category's last twelve months, bar by bar, with a table for a screen reader; over them, this month so far against the same days a year before. */
 function Trend({ v, txs, groups, group, pick, open }: { v: finance.View; txs: finance.Transaction[]; groups: { name: string }[]; group: string; pick: (name: string) => void; open?: (f: Parameters<typeof showTransactions>[0]) => void }) {
   const cats = v.categories || [];
-  const g = groups.find((x) => x.name === group) || groups[0];
+  // Opens on the largest that changes: a mortgage is the same bar twelve times over.
+  const varies = (name: string) => { const ms = categoryTrend(txs, cats, name, v.today).map((m) => m.amount).filter((n) => n > 0.005); return ms.length > 1 && Math.max(...ms) > Math.min(...ms) * 1.02; };
+  const g = groups.find((x) => x.name === group) || groups.find((x) => varies(x.name)) || groups[0];
   const all = categoryTrend(txs, cats, g.name, v.today).filter((m) => tracked(v, m.month));
   const yoy = yearOnYear(txs, cats, g.name, v.today);
   // From the first month anything was spent on it, at least three: not months of nothing before. With something spent a
