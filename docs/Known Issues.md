@@ -113,7 +113,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0132 | The web page on an iPhone: a tab goes to its first page, Settings as a list, and Home's cards on an iPad, not yet seen on real ones | Low | MERGED |
 | ISSUE-0134 | Problems on an app's page, and the look through every log, not yet tried against the real Mac's apps | Medium | MERGED |
 | ISSUE-0133 | The domain's certificate renewed with a new Cloudflare token, not yet tried against the real Cloudflare and Let's Encrypt | High | MERGED |
-| ISSUE-0131 | Send a report from an iPad, and a click on Home's number, not yet tried against the real Mac's apps | Medium | MERGED |
+| ISSUE-0131 | Send a report from an iPad, and a click on Home's number, not yet tried against the real Mac's apps | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0126 | A person's own Homelab on their phone, from the code to Finances locked with Face ID, not yet tried on a real iPhone | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0125 | Home's cards as links and Backups' one list of what was skipped, not yet seen with the real Mac's apps | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0124 | OrbStack stopped or stuck: the alert and the night's jobs, not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
@@ -1105,7 +1105,7 @@ Nginx Proxy Manager renews with its own copy of the token it was given when the 
 
 The report takes a minute or more on a Mac with many apps, and Safari's share sheet is Apple's: both are only tested in Chromium with a made-up homelab. So is the number that a click puts right.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** on the iPad's page, Home › Send a report counts up, then says *Share the report*; a tap opens the share sheet with *homelab-report.txt*. In Terminal, `time ./homelab report --stdout | tail -3` ends in under 4 minutes, and `./homelab report --stdout | grep -c "cut short"` says how many checks were too slow (0 is best). With an app stopped, a click on Home's number starts it and the number goes.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.71.0):** on the iPad's page, Home › Send a report counts up, then says *Share the report*; a tap opens the share sheet with *homelab-report.txt*. In Terminal, `time ./homelab report --stdout | tail -3` ends in under 4 minutes, and `./homelab report --stdout | grep -c "cut short"` says how many checks were too slow (0 is best). With an app stopped, a click on Home's number starts it and the number goes.
 
 ---
 
