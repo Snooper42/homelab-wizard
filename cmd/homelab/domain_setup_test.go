@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/applist"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
@@ -56,6 +57,7 @@ func TestDomainSetupEndToEnd(t *testing.T) {
 	}))
 	defer agSrv.Close()
 
+	badToken := false // Cloudflare turns the token away
 	var ingress []map[string]any
 	dns := map[string]string{}
 	comments := map[string]string{}     // a CNAME's name -> its comment
@@ -75,6 +77,9 @@ func TestDomainSetupEndToEnd(t *testing.T) {
 			_ = json.Unmarshal(body, &in)
 			ingress = in.Config.Ingress
 			ok(nil)
+		case r.URL.Path == "/zones" && badToken:
+			w.WriteHeader(403)
+			_ = json.NewEncoder(w).Encode(map[string]any{"success": false, "errors": []map[string]any{{"code": 9109, "message": "Invalid access token"}}})
 		case r.URL.Path == "/zones":
 			ok([]map[string]string{{"id": "z1"}})
 		case r.URL.Path == "/zones/z1/dns_records" && r.Method == http.MethodGet:
@@ -235,6 +240,56 @@ func TestDomainSetupEndToEnd(t *testing.T) {
 	if code != 0 || strings.Contains(out, "created") || !strings.Contains(out, "unchanged") || !strings.Contains(out, "ingress unchanged") {
 		t.Fatalf("second run exit %d:\n%s", code, out)
 	}
+
+	// The certificate NPM fails to renew (the owner's Mac, Dec 24): a new one takes its place on every host, one the
+	// household made too, and the old one goes.
+	expiring := func() int {
+		t.Helper()
+		c := &npmSrv.Certs[len(npmSrv.Certs)-1]
+		c.ExpiresOn = time.Now().UTC().AddDate(0, 0, 12).Format(time.DateTime)
+		return c.ID
+	}
+	setup := func() string {
+		t.Helper()
+		out, code := homelabCmd(t, root, "", "domain", "setup", "example.com", "--ip", "192.168.1.10", "--apply")
+		if code != 0 || strings.Contains(out, "cf-token") {
+			t.Fatalf("exit %d:\n%s", code, out)
+		}
+		return out
+	}
+	old := expiring()
+	npmSrv.Hosts[900] = npm.ProxyHost{DomainNames: []string{"mine.example.com"}, ForwardHost: "10.0.0.30", ForwardPort: 8000, CertificateID: old}
+	// Refused: the one there is stays, on every host.
+	npmSrv.RefuseCerts = true
+	if out := setup(); !strings.Contains(out, "runs out in 11 days and could not be renewed") || len(npmSrv.Certs) != 1 || npmSrv.Certs[0].ID != old {
+		t.Errorf("a refused renewal: %+v\n%s", npmSrv.Certs, out)
+	}
+	npmSrv.RefuseCerts = false
+	// A token Cloudflare turns away never gets as far as the proxy.
+	badToken = true
+	if out, code := homelabCmd(t, root, "", "domain", "setup", "example.com", "--ip", "192.168.1.10", "--apply"); code == 0 || !strings.Contains(out, "the Cloudflare API token doesn't work") || strings.Contains(out, "cf-token") || len(npmSrv.Certs) != 1 {
+		t.Errorf("a refused token (exit %d): %+v\n%s", code, npmSrv.Certs, out)
+	}
+	badToken = false
+	if out := setup(); !strings.Contains(out, "certificate renewed for *.example.com") || len(npmSrv.Certs) != 1 || npmSrv.Certs[0].ID == old {
+		t.Errorf("the renewal: %+v\n%s", npmSrv.Certs, out)
+	}
+	for _, host := range npmSrv.Hosts {
+		if host.CertificateID == old {
+			t.Errorf("%v is still on the old certificate", host.DomainNames)
+		}
+	}
+	// One a redirection still uses stays, and is said.
+	old = expiring()
+	npmSrv.Others = map[string][]map[string]any{"redirection-hosts": {{"certificate_id": old, "domain_names": []string{"old.example.com"}}}}
+	if out := setup(); !strings.Contains(out, "the old certificate stays: old.example.com still uses it") || len(npmSrv.Certs) != 2 {
+		t.Errorf("one in use: %+v\n%s", npmSrv.Certs, out)
+	}
+	// And the new one, which lasts longer, is the one kept to from then on.
+	if out := setup(); strings.Contains(out, "enewing") || len(npmSrv.Certs) != 2 {
+		t.Errorf("after a renewal: %+v\n%s", npmSrv.Certs, out)
+	}
+	delete(npmSrv.Hosts, 900)
 
 	// A record the household has since made itself for an app's name is left,
 	// and said.

@@ -129,7 +129,7 @@ export function CollectionPage({ v, open, edit, read, update }: CollectionProps)
             {values.length > 1 && <AreaChart values={values} xLabels={[0, values.length - 1].map((i) => ({ i, label: i === values.length - 1 ? 'Today' : dayShort(days[i]) }))} zero={false} height={160} format={compact}
               label={`The collection's worth on each day a price was set, from ${dayShort(days[0])}: ${money(values[values.length - 1])} now`}
               tip={(i) => <><strong>{dayShort(days[i])}</strong><br />{money(values[i])}</>} />}
-          </> : <Blank icon="collection" label="Add a card" go={edit && (() => edit('card'))}>No cards yet</Blank>}
+          </> : <Blank icon="collection">No cards yet</Blank>}
         </Widget>
         {!!cards.length && <Widget title="Cards" span="all" kind="fx-cards"
           actions={cards.length > 1 ? <select class="fx-cardsort" aria-label="Sort cards" value={order} onChange={(e) => { const k = (e.target as HTMLSelectElement).value as CardSort; keepCardSort(k); setOrder(k); }}>

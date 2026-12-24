@@ -202,6 +202,47 @@ type Certificate struct {
 	ExpiresOn   string   `json:"expires_on"`
 }
 
+// Expires is when the certificate runs out; ok is false when NPM gave no time it can be read from. NPM keeps it as
+// "2026-03-01 12:00:00" (UTC) or, on some databases, as an ISO time.
+func (c Certificate) Expires() (at time.Time, ok bool) {
+	for _, layout := range []string{time.DateTime, time.RFC3339} {
+		if t, err := time.Parse(layout, c.ExpiresOn); err == nil {
+			return t, true
+		}
+	}
+	return time.Time{}, false
+}
+
+// CertificateUsers are the hosts of any kind (proxy, redirection, 404, stream) that use a certificate, by name.
+func (c *Client) CertificateUsers(ctx context.Context, id int) ([]string, error) {
+	var names []string
+	for _, kind := range []string{"proxy-hosts", "redirection-hosts", "dead-hosts", "streams"} {
+		var hosts []struct {
+			CertificateID int      `json:"certificate_id"`
+			DomainNames   []string `json:"domain_names"`
+			IncomingPort  int      `json:"incoming_port"`
+		}
+		if err := c.do(ctx, http.MethodGet, "/nginx/"+kind, nil, &hosts); err != nil {
+			return nil, err
+		}
+		for _, h := range hosts {
+			switch {
+			case h.CertificateID != id:
+			case len(h.DomainNames) > 0:
+				names = append(names, h.DomainNames[0])
+			default:
+				names = append(names, fmt.Sprintf("the stream on port %d", h.IncomingPort))
+			}
+		}
+	}
+	return names, nil
+}
+
+// DeleteCertificate removes a certificate; NPM stops renewing it.
+func (c *Client) DeleteCertificate(ctx context.Context, id int) error {
+	return c.do(ctx, http.MethodDelete, fmt.Sprintf("/nginx/certificates/%d", id), nil, nil)
+}
+
 // Certificates lists certificates.
 func (c *Client) Certificates(ctx context.Context) ([]Certificate, error) {
 	var out []Certificate

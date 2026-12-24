@@ -184,7 +184,7 @@ export function GoalsWidget({ v, L, edit, all, own, keep }: { v: finance.View; L
             <span class="fx-sub fx-goalsaved">{money(g.saved)} of {money(g.target)}{g.debt ? ' paid off' : ''}</span>
           </Row>;
         })}
-      </Rows> : <Blank icon="goals" label="Add a goal" go={edit && (() => edit('goal'))}>No goals yet</Blank>}
+      </Rows> : <Blank icon="goals">No goals yet</Blank>}
     </Widget>
   );
 }

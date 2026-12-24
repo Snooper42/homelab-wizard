@@ -13,5 +13,5 @@ export const swapped = (d?: library.TidyUp | null) => (d?.libraries || []).filte
 export const needsYou = (d?: library.TidyUp | null): NeedsRow[] => [
   ...(d?.checks || []).filter((c) => !c.ok && c.needs === 'all').map((c) => ({ key: c.id, name: c.name, why: c.id === 'drive' ? 'Not plugged in' : c.note || 'Not ready', tip: c.fix })),
   ...swapped(d).map((l) => ({ key: `swapped:${l.kind}`, name: 'Your new music library', why: songsShort(l) ? `${count(songsShort(l), 'song')} short` : 'Not checked yet' })),
-  ...(d?.needs || []).filter((x) => !x.waiting).map((x) => ({ key: x.path, name: x.name, why: x.why })),
+  ...(d?.needs || []).filter((x) => x && !x.waiting).map((x) => ({ key: x.path, name: x.name, why: x.why })),
 ];

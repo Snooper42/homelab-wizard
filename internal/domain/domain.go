@@ -11,7 +11,9 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
+	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/compose"
@@ -256,20 +258,39 @@ func mergeNames(a, b []string) []string {
 	return out
 }
 
-// FindWildcard returns the certificate covering *.domain, if NPM has one.
+// RenewOverdue is how close to its end a Let's Encrypt certificate is when NPM's own renewal has been failing: NPM renews
+// 30 days before, trying every hour, so one with a day less than that left has failed a day long.
+const RenewOverdue = 29 * 24 * time.Hour
+
+// Overdue reports whether a certificate should have been renewed by now, and how many whole days it has left (0 once it
+// has run out). One the household brought itself is never overdue: NPM doesn't renew it, nor does the homelab.
+func Overdue(cert npm.Certificate, now time.Time) (days int, overdue bool) {
+	at, ok := cert.Expires()
+	if !ok || cert.Provider != "letsencrypt" {
+		return 0, false
+	}
+	left := at.Sub(now)
+	return max(0, int(left/(24*time.Hour))), left < RenewOverdue
+}
+
+// FindWildcard returns the certificate covering *.domain, if NPM has one: of several, the one that lasts longest.
 func FindWildcard(ctx context.Context, c *npm.Client, domainName string) (npm.Certificate, bool, error) {
 	certs, err := c.Certificates(ctx)
 	if err != nil {
 		return npm.Certificate{}, false, err
 	}
+	var best npm.Certificate
+	found := false
 	for _, cert := range certs {
-		for _, d := range cert.DomainNames {
-			if strings.EqualFold(d, "*."+domainName) {
-				return cert, true, nil
-			}
+		if !slices.ContainsFunc(cert.DomainNames, func(d string) bool { return strings.EqualFold(d, "*."+domainName) }) {
+			continue
+		}
+		at, _ := cert.Expires()
+		if was, _ := best.Expires(); !found || at.After(was) {
+			best, found = cert, true
 		}
 	}
-	return npm.Certificate{}, false, nil
+	return best, found, nil
 }
 
 // WildcardCertificate returns an existing certificate covering *.domain or
@@ -278,12 +299,16 @@ func WildcardCertificate(ctx context.Context, c *npm.Client, domainName, cfToken
 	if cert, found, err := FindWildcard(ctx, c, domainName); err != nil || found {
 		return cert, false, err
 	}
-	wild := "*." + domainName
+	cert, err := RequestWildcard(ctx, c, domainName, cfToken)
+	return cert, err == nil, err
+}
+
+// RequestWildcard asks for a new certificate for *.domain, whether or not NPM has one.
+func RequestWildcard(ctx context.Context, c *npm.Client, domainName, cfToken string) (npm.Certificate, error) {
 	if cfToken == "" {
-		return npm.Certificate{}, false, fmt.Errorf("a Let's Encrypt certificate needs a Cloudflare API token (CLOUDFLARE_API_TOKEN with Zone.DNS:Edit)")
+		return npm.Certificate{}, fmt.Errorf("a Let's Encrypt certificate needs a Cloudflare API token (CLOUDFLARE_API_TOKEN with Zone.DNS:Edit)")
 	}
-	cert, err := c.CloudflareCertificate(ctx, []string{wild, domainName}, cfToken)
-	return cert, true, err
+	return c.CloudflareCertificate(ctx, []string{"*." + domainName, domainName}, cfToken)
 }
 
 // LANAddress returns this machine's address on the home network: the

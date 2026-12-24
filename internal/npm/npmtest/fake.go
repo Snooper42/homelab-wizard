@@ -4,12 +4,15 @@ package npmtest
 
 import (
 	"encoding/json"
+	"maps"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/npm"
 )
@@ -41,8 +44,11 @@ type FakeServer struct {
 	TwoFactor bool
 	Hosts     map[int]npm.ProxyHost
 	Certs     []npm.Certificate
-	nextID    int
-	Requests  []string
+	// RefuseCerts fails every request for a new certificate; Others are the hosts of the other kinds, by path.
+	RefuseCerts bool
+	Others      map[string][]map[string]any
+	nextID      int
+	Requests    []string
 }
 
 // NewFakeServer starts a fake NPM whose only account is email/password.
@@ -93,11 +99,10 @@ func (f *FakeServer) handle(w http.ResponseWriter, r *http.Request) {
 		fail(401, "Unauthorized")
 	case path == "/nginx/proxy-hosts" && r.Method == http.MethodGet:
 		var out []npm.ProxyHost
-		for id := 1; id < f.nextID; id++ {
-			if h, ok := f.Hosts[id]; ok {
-				h.ID = id
-				out = append(out, h)
-			}
+		for _, id := range slices.Sorted(maps.Keys(f.Hosts)) {
+			h := f.Hosts[id]
+			h.ID = id
+			out = append(out, h)
 		}
 		reply(200, out)
 	case (path == "/nginx/proxy-hosts" && r.Method == http.MethodPost) || (strings.HasPrefix(path, "/nginx/proxy-hosts/") && r.Method == http.MethodPut):
@@ -141,9 +146,23 @@ func (f *FakeServer) handle(w http.ResponseWriter, r *http.Request) {
 			DomainNames []string `json:"domain_names"`
 		}
 		decode(&in)
-		c := npm.Certificate{ID: len(f.Certs) + 1, Provider: "letsencrypt", DomainNames: in.DomainNames}
+		if f.RefuseCerts {
+			fail(500, "Internal Error")
+			return
+		}
+		id := 1
+		for _, c := range f.Certs {
+			id = max(id, c.ID+1)
+		}
+		c := npm.Certificate{ID: id, Provider: "letsencrypt", DomainNames: in.DomainNames, ExpiresOn: time.Now().UTC().AddDate(0, 0, 90).Format(time.DateTime)}
 		f.Certs = append(f.Certs, c)
 		reply(201, c)
+	case strings.HasPrefix(path, "/nginx/certificates/") && r.Method == http.MethodDelete:
+		id, _ := strconv.Atoi(strings.TrimPrefix(path, "/nginx/certificates/"))
+		f.Certs = slices.DeleteFunc(f.Certs, func(c npm.Certificate) bool { return c.ID == id })
+		reply(200, true)
+	case r.Method == http.MethodGet && (path == "/nginx/redirection-hosts" || path == "/nginx/dead-hosts" || path == "/nginx/streams"):
+		reply(200, slices.Concat([]map[string]any{}, f.Others[strings.TrimPrefix(path, "/nginx/")]))
 	default:
 		fail(404, "Not Found")
 	}

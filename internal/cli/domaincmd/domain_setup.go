@@ -121,6 +121,8 @@ type domainPlan struct {
 	tunnel       domain.Tunnel
 	tunnelNote   string
 	scheme       string
+	// oldCert is the certificate renew replaced, 0 for none.
+	oldCert int
 }
 
 func (p *domainPlan) running(id string) bool {
@@ -353,6 +355,7 @@ func (p *domainPlan) apply(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	p.retireCertificate(ctx, api, settings.CertificateID)
 	if err := p.lanDNS(ctx); err != nil {
 		return err
 	}
@@ -430,12 +433,87 @@ func (p *domainPlan) certificate(ctx context.Context, api *npm.Client) (domain.S
 		}
 		u.OK("certificate issued for *.%s", dom)
 		found = true
+	} else if days, overdue := domain.Overdue(cert, time.Now()); found && overdue && !p.o.auto {
+		cert = p.renew(ctx, api, cert, days)
 	}
 	if found {
 		settings = domain.Settings{CertificateID: cert.ID, ForceSSL: true}
 		p.scheme = "https"
 	}
 	return settings, nil
+}
+
+// renew gets a new certificate in place of one NPM should have renewed by now: it renews with its own copy of the
+// Cloudflare token it was made with, so one replaced or taken back since fails every hour, in its log alone (the owner's
+// Mac, Dec 24, 2026). Whatever goes wrong, the one there is stays in use. The old one goes once the hosts have moved
+// (retireCertificate).
+func (p *domainPlan) renew(ctx context.Context, api *npm.Client, old npm.Certificate, days int) npm.Certificate {
+	u := p.h.UI
+	keep := func(why string) npm.Certificate {
+		u.Warn("the certificate for *.%s %s and could not be renewed: %s", p.dom, daysLeft(days), why)
+		return old
+	}
+	if p.o.cfToken == "" {
+		return keep("save a Cloudflare API token in Settings first (" + cli.CloudflarePermissions + ")")
+	}
+	cf := domain.NewCloudflare(p.o.cfToken)
+	cf.BaseURL = cli.CloudflareAPI
+	if _, err := cf.ZoneID(ctx, p.dom); err != nil {
+		return keep(fmt.Sprintf("the Cloudflare API token doesn't work (%v). Make a new one at Cloudflare, save it in Settings, then set up the domain again", err))
+	}
+	u.Printf("  Renewing the certificate (this can take a few minutes)...\n")
+	cert, err := domain.RequestWildcard(ctx, api, p.dom, p.o.cfToken)
+	if err != nil {
+		return keep(err.Error())
+	}
+	u.OK("certificate renewed for *.%s", p.dom)
+	p.oldCert = old.ID
+	return cert
+}
+
+// daysLeft says how long a certificate has: "runs out in 12 days", "runs out today", in the words of an alert.
+func daysLeft(days int) string {
+	switch days {
+	case 0:
+		return "runs out today or already has"
+	case 1:
+		return "runs out tomorrow"
+	}
+	return fmt.Sprintf("runs out in %d days", days)
+}
+
+// retireCertificate puts the hosts still on the certificate renew replaced (a stopped app's, one the household made) on
+// the new one, as NPM's own renewal would have, and removes the old one, which NPM would go on failing to renew. A
+// redirection or a stream on it is the household's own: it stays, and is said.
+func (p *domainPlan) retireCertificate(ctx context.Context, api *npm.Client, cert int) {
+	if p.oldCert == 0 {
+		return
+	}
+	hosts, err := api.ProxyHosts(ctx)
+	if err != nil {
+		p.h.UI.Warn("the old certificate stays: %v", err)
+		return
+	}
+	for _, host := range hosts {
+		if host.CertificateID != p.oldCert {
+			continue
+		}
+		host.CertificateID = cert
+		if err := api.UpdateProxyHost(ctx, host.ID, host); err != nil {
+			p.h.UI.Warn("%s stays on the old certificate: %v", strings.Join(host.DomainNames, ", "), err)
+		}
+	}
+	users, err := api.CertificateUsers(ctx, p.oldCert)
+	if err == nil && len(users) > 0 {
+		p.h.UI.Warn("the old certificate stays: %s still uses it. Pick the new one there in Nginx Proxy Manager", strings.Join(users, ", "))
+		return
+	}
+	if err == nil {
+		err = api.DeleteCertificate(ctx, p.oldCert)
+	}
+	if err != nil {
+		p.h.UI.Warn("the old certificate could not be removed from Nginx Proxy Manager: %v", err)
+	}
 }
 
 // proxyHosts, step 4: the proxy hosts. The phone companion's host carries its
