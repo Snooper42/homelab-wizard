@@ -27,6 +27,8 @@ import media_common as mc
 import video_engine as ve
 
 YEAR_RE = re.compile(r"(?<![\d])((?:19|20)\d{2})(?![\d])")
+# A film's folder as Library names it, with or without the id some apps add ({tmdb-949}).
+FOLDER_RE = re.compile(r"^(.+ \((?:19|20)\d{2}\))(?:\s*[\[{][^\]}]*[\]}])*$")
 GENERIC_STEMS = re.compile(r"(?i)^(movie|film|video|main|feature|[a-z]{2,6}-[\w.]+)$")
 
 
@@ -113,6 +115,24 @@ class Movies(ve.VideoEngine):
                 return g[0]
         return None
 
+    def proper_name(self, video, others):
+        """Its folder's name, "Heat (1995)", where the file's own agrees (or says nothing) and it's the only film there."""
+        folder = video.parent
+        said = FOLDER_RE.match(mc.nfc(folder.name))
+        if folder == self.lib or not said:
+            return None
+        want = mc.safe_name(said.group(1))
+        stem = mc.nfc(video.stem)
+        if stem == want or stem.startswith(want + " - "):  # right, or a version kept on purpose
+            return ""
+        if len(others) != 1:
+            return None
+        title, year = parse_movie(video.stem)
+        mine, mine_year = parse_movie(want)
+        if GENERIC_STEMS.match(video.stem) or title and mc.name_key(title) == mc.name_key(mine) and year in (None, mine_year):
+            return want
+        return None
+
     def same_item(self, dest):
         folder = dest.parent
         if not folder.is_dir():
@@ -125,7 +145,7 @@ class Movies(ve.VideoEngine):
 
 
 def main():
-    ap = mc.base_parser("movies_organizer.py", __doc__, ["status", "scan", "run", "collect", "file", "genre-counts", "dedupe", "leftovers", "letgo", "posters"])
+    ap = mc.base_parser("movies_organizer.py", __doc__, ["status", "scan", "run", "collect", "file", "genre-counts", "dedupe", "leftovers", "letgo", "posters", "names"])
     args = ap.parse_args()
     eng = Movies()
     if args.action == "status":
@@ -150,6 +170,8 @@ def main():
         return eng.let_go(args.paths)
     if args.action == "posters":
         return eng.posters()
+    if args.action == "names":
+        return eng.names(args.paths, apply=args.apply)
     if not args.paths:
         mc.die("Which files?", "movies_organizer.py file <file or folder>...")
     if not eng.file(args.paths, apply=args.apply or args.yes):

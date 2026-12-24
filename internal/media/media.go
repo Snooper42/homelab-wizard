@@ -77,6 +77,8 @@ var actions = map[string]map[string]Action{
 		"leftovers":    {Script: "movies_organizer.py", Lock: true, Confirm: true},
 		"letgo":        {Script: "movies_organizer.py", Lock: true, Confirm: true},
 		"posters":      {Script: "movies_organizer.py"},
+		// Files given the library's names: a look, and with --apply done, with Undo.
+		"names": {Script: "movies_organizer.py", Lock: true},
 	},
 	"tv": {
 		"status":       {Script: "tv_organizer.py"},
@@ -89,6 +91,7 @@ var actions = map[string]map[string]Action{
 		"leftovers":    {Script: "tv_organizer.py", Lock: true, Confirm: true},
 		"letgo":        {Script: "tv_organizer.py", Lock: true, Confirm: true},
 		"posters":      {Script: "tv_organizer.py"},
+		"names":        {Script: "tv_organizer.py", Lock: true},
 	},
 	"audiobooks": {
 		"status": {Script: "audiobook_organizer.py"},

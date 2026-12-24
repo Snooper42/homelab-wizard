@@ -131,6 +131,29 @@ def show_title(show):
     return "%s (%s)" % (m.group(1).strip(), m.group(2)) if m and m.group(1).strip() else show
 
 
+def bare_show(name):
+    """A show's name to compare by, without its year or country: The Office (US), the.office.us."""
+    return mc.name_key(re.sub(r"(?i)[\s(]+(?:(?:19|20)\d{2}|US|UK|AU)\)?$", "", show_title(name)))
+
+
+RESOLUTION_RE = re.compile(r"(?i)[\s._\-\[(]+(?:\d{3,4}[pi]|4k)\b.*$")
+RELEASE_RE = re.compile(r"(?i)[\s._\-\[(]+(?:hdtv|dvdrip|bdrip|brrip|web-?dl|web-?rip|blu-?ray|x26[45]|h\.?26[45]|xvid|hevc)\b.*$")
+
+
+def episode_title(rest):
+    """What an episode is called, from what follows its number: ".Hands.1080p.WEB-GRP" says Hands. "" when nothing does.
+    Only what is surely the release's goes, so no word of a title is lost (The.Web.1080p is The Web)."""
+    cut = RESOLUTION_RE.sub("", rest)
+    cut = RELEASE_RE.sub("", cut) if cut == rest else re.sub(r"(?i)[\s._-]+(?:repack|proper|internal)$", "", cut)
+    if cut == rest and re.match(r"-\S+$", rest):
+        return ""  # the group alone: S01E02-LOL
+    t = cut if " " in cut.strip() else re.sub(r"[._]+", " ", cut)
+    t = re.sub(r"\s+", " ", t).strip(" -_.")
+    if t.casefold() in ("web", "repack", "proper", "internal"):
+        return ""
+    return ve.tidy_title(t) if t.islower() and "(" not in t else t
+
+
 def episode_tag(ep):
     if ep["absolute"]:
         nums = ["%03d" % n for n in ep["episodes"]]
@@ -230,6 +253,27 @@ class TV(ve.VideoEngine):
         g = ve.nfo_genres(item / "tvshow.nfo")
         return g[0] if g else None
 
+    def proper_name(self, video, others):
+        """"The Bear - S01E02 - Hands", the show as its folder has it, where the file's show and season agree with where it is."""
+        parts = video.relative_to(self.lib).parts
+        ep = parse_episode(video.name, video.parent)
+        if len(parts) not in (2, 3) or not ep or ep["absolute"] or not ep["episodes"]:
+            return None
+        if len(parts) == 3:
+            m = SEASON_DIR_RE.match(parts[1])
+            if ep["season"] != (int(m.group(1) or m.group(2)) if m else 0 if parts[1].casefold() == "specials" else -1):
+                return None
+        show = mc.nfc(parts[0])
+        if ep["show"] and bare_show(ep["show"]) != bare_show(show):
+            return None
+        start = "%s - %s" % (show, episode_tag(ep))
+        stem = mc.nfc(video.stem)
+        if stem == start or stem.startswith(start + " "):
+            return ""
+        rx = SXE_RE if SXE_RE.search(stem) else NX_RE
+        title = episode_title(stem[rx.search(stem).end():])
+        return mc.safe_name("%s - %s" % (start, title) if title else start)
+
     def same_item(self, dest):
         want = parse_episode(dest.name, dest.parent)
         if not want or not dest.parent.is_dir():
@@ -245,7 +289,7 @@ class TV(ve.VideoEngine):
 
 
 def main():
-    ap = mc.base_parser("tv_organizer.py", __doc__, ["status", "scan", "run", "collect", "file", "genre-counts", "dedupe", "leftovers", "letgo", "posters"])
+    ap = mc.base_parser("tv_organizer.py", __doc__, ["status", "scan", "run", "collect", "file", "genre-counts", "dedupe", "leftovers", "letgo", "posters", "names"])
     args = ap.parse_args()
     eng = TV()
     if args.action == "status":
@@ -270,6 +314,8 @@ def main():
         return eng.let_go(args.paths)
     if args.action == "posters":
         return eng.posters()
+    if args.action == "names":
+        return eng.names(args.paths, apply=args.apply)
     if not args.paths:
         mc.die("Which files?", "tv_organizer.py file <file or folder>...")
     if not eng.file(args.paths, apply=args.apply or args.yes):

@@ -31,6 +31,8 @@ func Args(kind, action string, args []string, yes bool, staged func(ids []string
 		return []string{"media", "arr", "--apply"}, nil
 	case "trash":
 		cli = []string{"media", "restore"}
+	case "fix":
+		return fixArgs(action, args)
 	case "install":
 		// The Install button beside a missing tool: ffmpeg is the one it fetches.
 		if action != "ffmpeg" {

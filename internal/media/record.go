@@ -163,6 +163,15 @@ func (r *Record) Note(kind string, run Run) {
 			if strings.HasPrefix(id, "music-cleanup-") {
 				delete(r.Last["music"], "cleanup")
 			}
+			// The files have their old names again: what the last look counted isn't so any more.
+			for _, k := range []string{"movies", "tv"} {
+				if strings.HasPrefix(id, k+"-names-") {
+					delete(r.Last[k], "names")
+				}
+				if strings.HasPrefix(id, k+"-dedupe-") {
+					delete(r.Last[k], "dedupe")
+				}
+			}
 		}
 	}
 	if text, sub := Describe(kind, run); text != "" {
@@ -282,6 +291,11 @@ func Describe(kind string, run Run) (text, sub string) {
 			return "", ""
 		}
 		return "Extra copies in the Trash", plural(num(res["removed"]), "copy")
+	case "movies names", "tv names":
+		if num(res["done"]) == 0 {
+			return "", "" // a look
+		}
+		return map[string]string{"movies": "Films named", "tv": "Episodes named"}[kind], plural(num(res["done"]), "file")
 	case "movies leftovers", "tv leftovers":
 		if num(res["removed"]) == 0 {
 			return "", ""

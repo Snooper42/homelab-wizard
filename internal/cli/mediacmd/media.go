@@ -54,6 +54,8 @@ const mediaUsage = `homelab media: Library, your music, books, films, TV, and au
   homelab media scrub [--apply]            sweep leftovers whose film, song or book is gone
   homelab media podcasts status|tend       Audiobookshelf's podcasts: what each is missing, asked for (tend)
   homelab media tdarr setup [--apply]      Tdarr's space-saving libraries for films and TV
+  homelab media fix [--apply]              names, tags and extra copies set right in every library
+  homelab media fix undo [<part>]          put back what the last fix did
   homelab media restore <run> [--yes]      put back what one run put in %[1]s (Undo on Tidy Up)
   homelab media arr [--apply]              Sonarr, Radarr and Lidarr stop renaming and importing:
                                            Tidy Up files their downloads instead
@@ -103,6 +105,8 @@ func (h *Cmd) Media(ctx context.Context, args []string) error {
 		return h.mediaEngine(ctx, "trash", "restore", args[1:])
 	case "tick":
 		return h.mediaTick(ctx)
+	case "fix":
+		return h.mediaFix(ctx, args[1:])
 	case "podcasts":
 		// Audiobookshelf's podcasts: status says what tend would ask for and
 		// put back; tend does it (the agent, every half hour).
