@@ -1482,7 +1482,7 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 
 ## ISSUE-0142: Library and Finances turned on or off, from the Welcome and in Settings
 
-**What changed:** Library and Finances can each be turned off, for every device at once (`SHOW_LIBRARY`, `SHOW_FINANCES`; Settings › General › Show). Off hides the section and rests its own work: filing downloads, bank reads, money alerts. Nothing in it is deleted, and a household member's own Finances are not affected. A new homelab starts with both off, and the Welcome asks. Its sidebar lists what was picked and ticks each off as it starts.
+**What changed:** Library and Finances can each be turned off, for every device at once (`SHOW_LIBRARY`, `SHOW_FINANCES`; Settings › General). Off hides the section and rests its own work: filing downloads, bank reads, money alerts. Nothing in it is deleted, and a household member's own Finances are not affected. A new homelab starts with both off, and the Welcome asks. Its sidebar lists what was picked and ticks each off as it starts.
 
 **On the Mac:** open Settings › General and turn Finances off. It goes from the sidebar here and, once looked at again, from the iPad. Turn it on: everything is as it was.
 

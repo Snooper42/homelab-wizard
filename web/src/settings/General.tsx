@@ -59,7 +59,7 @@ export function General(p: GeneralProps) {
           end={<input id="trayAtLogin" type="checkbox" class="switch" role="switch" aria-label={loginWord} checked={p.atLogin} disabled={p.readOnly} onChange={(e) => p.setAtLogin(e.currentTarget.checked)} />} />}
         {p.appearance !== false && <BoxRow name="Appearance" onOpen={() => p.open('Appearance')} />}
       </Box>
-      <Box head="Show" id="genSections">
+      <Box id="genSections">
         {([['library', 'Library', 'SHOW_LIBRARY', 'Your music, films, shows, books and games, sorted and tidied.'], ['finances', 'Finances', 'SHOW_FINANCES', 'Your bills, budgets and paychecks.']] as const).map(([id, name, key, what]) => (
           <BoxRow key={id} name={<span id={`setting-${key}`}><Named name={name} tip={`${what} Off hides it on every device and rests its work. Nothing in it is deleted.`} /></span>}
             end={<input id={`show-${id}`} type="checkbox" class="switch" role="switch" aria-label={name} checked={sectionOn(id === 'library' ? 'tidy' : id)} disabled={p.readOnly} onChange={(e) => p.section(id, e.currentTarget.checked)} />} />
