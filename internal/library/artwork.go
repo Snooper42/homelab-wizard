@@ -8,6 +8,7 @@ import (
 	"bytes"
 	"encoding/base64"
 	"image"
+	"image/color"
 	"image/jpeg"
 	_ "image/png" // covers saved as PNG
 	"io"
@@ -77,6 +78,10 @@ func Artwork(root, kind string) []string {
 		if u := thumbnail(p, artEdge); u != "" {
 			got = append(got, u)
 		}
+	}
+	// Comics keep no cover files: the series newest on the drive, by their first pages.
+	if kind == "comics" && len(got) == 0 {
+		got = append(got, comicArt(folder)...)
 	}
 	artCache.Lock()
 	artCache.at[folder], artCache.got[folder] = time.Now(), got
@@ -156,7 +161,10 @@ func coverIn(dir string, entries []os.DirEntry, names []string) string {
 // thumbnail opens an image read only and gives it back at most edge pixels on its long side, as
 // a JPEG data: URL; "" for a file too big or not an image.
 func thumbnail(path string, edge int) string {
-	dst := shrink(path, edge)
+	return asData(shrink(path, edge))
+}
+
+func asData(dst image.Image) string {
 	if dst == nil {
 		return ""
 	}
@@ -198,9 +206,14 @@ func shrinkFrom(r io.Reader, edge int) image.Image {
 	tw, th := max(1, int(float64(w)*scale)), max(1, int(float64(h)*scale))
 	dst := image.NewRGBA(image.Rect(0, 0, tw, th))
 	for y := range th {
-		sy := b.Min.Y + y*h/th
 		for x := range tw {
-			dst.Set(x, y, src.At(b.Min.X+x*w/tw, sy))
+			// The middle of what it covers, from up to sixteen points of it: one point alone leaves a page's lines ragged.
+			var sum [4]uint32
+			for i := range uint32(16) {
+				r, g, bl, a := src.At(b.Min.X+(x*4+int(i%4))*w/(tw*4), b.Min.Y+(y*4+int(i/4))*h/(th*4)).RGBA()
+				sum[0], sum[1], sum[2], sum[3] = sum[0]+r, sum[1]+g, sum[2]+bl, sum[3]+a
+			}
+			dst.SetRGBA64(x, y, color.RGBA64{R: uint16(sum[0] / 16), G: uint16(sum[1] / 16), B: uint16(sum[2] / 16), A: uint16(sum[3] / 16)}) // #nosec G115 -- the middle of sixteen 16-bit values fits 16 bits
 		}
 	}
 	return dst

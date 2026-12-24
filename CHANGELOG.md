@@ -83,6 +83,8 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Warned weeks before a disk fills:** the watchdog keeps each disk's free space once a day, and when one is filling fast enough to be full within two weeks, an alert says which, how fast, and about when, before a full disk can stop the apps or damage their databases.
 - **Gold Tier apps:** `homelab apps` marks the household's core apps (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, Seerr, Sonarr, Radarr, Prowlarr, AdGuard Home, Tailscale, Duplicati) as *gold* and every other as *experimental*, and `homelab apps --gold` lists only the core; `--json` gives each app's `tier`. Nothing is removed.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **Comics:** add the Comic Vine key right on the page, on the Mac, iPad and iPhone; it is tried before it is kept. Covers come from each series' own first page.
+- **Requests get through:** a film or show asked for while Radarr or Sonarr rested, or while a Library job ran, was lost. Now it is handed over again by itself, looked for again every few hours, and *Complete a set* says *On the way*, *Trying again* or *Not found yet*.
 - **A Library job started elsewhere** (in Terminal, by the homelab) is one slim line on its own library's page, not a tall card on every one; on the others it's the same small bar at the foot that a job started here has.
 - **Genres in Movies and TV** count what plays from TorBox too; a library of links alone said it had no films.
 - The web page fits a folding phone (iPhone Duo): the bar at the side when it is turned, two columns when it is open, and a form keeps what you typed as you fold it. With iOS 27.3, Save stays above the keyboard.

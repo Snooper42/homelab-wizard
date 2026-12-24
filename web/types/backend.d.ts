@@ -1663,6 +1663,7 @@ declare namespace library {
     title: string;
     year?: number;
     asked?: boolean;
+    state?: string;
   }
   interface TidySets {
     sets: library.TidySet[];
@@ -2396,6 +2397,7 @@ interface Backend {
     TidyCarryOn(): Promise<library.TidyCarry[]>;
     TidyChooseBios(arg1: boolean): Promise<boolean>;
     TidyChooseFiles(): Promise<app.TidyStaged[]>;
+    TidyComicKey(arg1: string): Promise<library.TidyUp>;
     TidyConnectRomm(): Promise<library.TidyUp>;
     TidyCover(arg1: number, arg2: string): Promise<string>;
     TidyDecide(arg1: string, arg2: string, arg3: string): Promise<void>;

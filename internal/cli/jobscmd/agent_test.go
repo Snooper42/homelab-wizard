@@ -268,6 +268,7 @@ func TestAgentsLinks(t *testing.T) {
 func TestAgentRunsEachJobOnce(t *testing.T) {
 	a, ran := newAgent(t)
 	a.tidying.Store(true)
+	a.handing.Store(true)
 	a.tidy()
 	a.filingLinks.Store(true)
 	a.fileLinks(time.Now())
@@ -275,6 +276,11 @@ func TestAgentRunsEachJobOnce(t *testing.T) {
 	a.tidying.Store(false)
 	a.tidy()
 	wantCalls(t, "tidying done", ran(), "media_tick")
+	// What's asked for in Seerr is handed over while Library's own minute is busy with a job.
+	a.tidying.Store(true)
+	a.handing.Store(false)
+	a.tidy()
+	wantCalls(t, "requests beside a long job", ran(), "media_requests")
 }
 
 // Each job's own words go to its own log, and a job that fails says so without stopping the rest of the night.

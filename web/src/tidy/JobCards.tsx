@@ -70,13 +70,16 @@ function waitWords(why?: string): string {
  * in hand. Done: a headline of what changed, its figures behind ⓘ, and a panel only for a real problem, with the
  * button it asks for. Didn't finish: the cause, once. Stopped: a calm pause, with Resume. No raw log, no Copy log (the
  * owner, Dec 21: "Hide technical log", "$ homelab media tv scan" on the TV page): the command's output is the CLI's. */
-export function JobPanel({ job, stop, done, fix, again, settings }: { job: TidyJob; stop: (pause?: boolean) => void; done: () => void; fix?: { label: string; run: () => void }; again?: () => void; settings?: (keys?: string[]) => void }) {
+export function JobPanel({ job, stop, done, fix, again, settings, comicKey }: { job: TidyJob; stop: (pause?: boolean) => void; done: () => void; fix?: { label: string; run: () => void }; again?: () => void; settings?: (keys?: string[]) => void; comicKey?: () => void }) {
   const st = stateOf(job);
   // Files waiting to be organized: Organize N files is the page's one main button, so Resume steps back.
   const demoted = useContext(Demoted);
   const p = job.progress;
   const cause = st === 'failed' ? causeOf(job) : '';
   const set = st === 'failed' ? causeSetting(job) : undefined;
+  // Comic Vine's key is added right here, on a phone too; any other is the computer's to change.
+  const keyed = (keys?: string[]) => (keys?.[0] === 'COMICVINE_API_KEY' ? comicKey : settings && !onPhone() ? () => settings(keys) : undefined);
+  const change = set && keyed(set.keys);
   // A step it needs first isn't a failure: said calmly, with nothing to try again.
   const calm = !!cause && needsFirst(cause);
   const sum = st === 'done' ? summary(job) : null;
@@ -99,7 +102,7 @@ export function JobPanel({ job, stop, done, fix, again, settings }: { job: TidyJ
             <button type="button" class="small" onClick={() => stop(false)} title="It stops at a safe point, and picks up from there next time">Stop</button></>}
           {st === 'stopping' && <button type="button" class="small" disabled title="It stops at its next safe point, so nothing is left half done">Stopping…</button>}
           {st === 'paused' && again && <button type="button" class={'small' + (demoted ? '' : ' primary')} onClick={again}>Resume</button>}
-          {st === 'failed' && set && settings && !onPhone() && <button type="button" class="small primary" onClick={() => settings(set.keys)}>Change key…</button>}
+          {st === 'failed' && change && <button type="button" class="small primary" onClick={change}>Change key…</button>}
           {st === 'failed' && !calm && again && !fix && <button type="button" class="small" onClick={again}>Try again</button>}
           {(st === 'done' || st === 'failed' || st === 'paused') && close}
         </span>
@@ -114,12 +117,12 @@ export function JobPanel({ job, stop, done, fix, again, settings }: { job: TidyJ
           p?.eta ? (p.eta > 3600 ? `~${Math.floor(p.eta / 3600)}h ${Math.round((p.eta % 3600) / 60)}m left` : `~${Math.max(1, Math.round(p.eta / 60))}m left`) : '',
         ].filter(Boolean).join(' · ') || 'Starting…'}</p>
       </>}
-      {st === 'failed' && <p class={'jobcause' + (calm ? ' muted' : '')}>{cause}{set && onPhone() ? ' Keys are changed on the homelab\'s computer.' : ''}{calm ? ' It checks the new library against the backup the swap makes, so it runs after Swap in and before the old library is freed.' : ''}</p>}
+      {st === 'failed' && <p class={'jobcause' + (calm ? ' muted' : '')}>{cause}{set && !change && onPhone() ? ' Keys are changed on the homelab\'s computer.' : ''}{calm ? ' It checks the new library against the backup the swap makes, so it runs after Swap in and before the old library is freed.' : ''}</p>}
       {(trouble.length > 0 || (fix && st !== 'paused')) && <div class={'jobproblems ' + (trouble.some((t) => t.tone === 'bad') || st === 'failed' ? 'bad' : 'warn')}>
         {trouble.map((t) => (
           <p key={t.text}><span>{t.text}</span>
             {t.retry && again && <button type="button" class="small" onClick={again}>Retry {t.retry.toLocaleString('en-US')}</button>}
-            {t.settings && settings && <button type="button" class="linkbtn" onClick={() => settings(t.settings!.keys)}>Open {t.settings.name} settings →</button>}</p>
+            {t.settings && keyed(t.settings.keys) && <button type="button" class="linkbtn" onClick={keyed(t.settings.keys)}>Open {t.settings.name} settings →</button>}</p>
         ))}
         {fix && st !== 'paused' && <p><span>Then it carries on by itself.</span><button type="button" class="small primary" onClick={fix.run}>{fix.label}</button></p>}
       </div>}

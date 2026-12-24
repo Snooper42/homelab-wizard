@@ -865,6 +865,13 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       M.tidy = { ...M.tidy, settings: { ...M.tidy.settings, TIDY_TDARR_PACE: pace } };
       return later(M.tidy);
     },
+    // A Comic Vine key pasted on the Comics page: one with "bad" in it is refused (M.comicKeys, each call).
+    TidyComicKey: (pasted) => {
+      (M.comicKeys ??= []).push(pasted);
+      if (pasted.includes('bad')) return Promise.reject("Comic Vine didn't accept this key: copy it again from comicvine.gamespot.com/api, signed in");
+      M.tidy = { ...M.tidy, libraries: M.tidy.libraries.map((l) => (l.kind === 'comics' ? { ...l, comicVineKey: true } : l)) };
+      return later(M.tidy);
+    },
     // Hide and Show: what it keeps (M.tidyHidden, each call), each section's hidden flag set from it.
     TidySetHidden: (sections) => {
       (M.tidyHidden ??= []).push(sections);

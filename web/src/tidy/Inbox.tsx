@@ -189,7 +189,7 @@ function NeedsYou({ d, job, act, todos, pick, blocked, buttons }: { d: library.T
     ...chores.map(({ t, i, rank }) => ({ rank: rank === 2 && t.go?.onHost ? 3 : rank, kind: t.kind === 'lyrics' ? 'music' : t.kind, row: <FoldRow key={t.kind + t.title + i} lead={<LibIcon kind={t.kind} />} open={pick && (SECTIONS as readonly string[]).includes(t.kind) ? { label: `Open ${names[t.kind]}`, go: () => pick(t.kind as TidyTab) } : undefined}
       name={t.hint ? <>{t.title}<Hover label="" cls="helptip tidyhint" lazy tip={t.hint} /></> : t.title}
       sub={t.sub ? <span class={t.warn ? 'warn' : undefined}>{t.sub}</span> : undefined}
-      end={<>{!!t.gain && <span class="tidygain">{size(t.gain)}</span>}{t.go && (t.go.onHost ? rank !== 2 && <OnHost /> : <Go label={t.go.label} primary={t === main} job={job} onClick={t.go.run} />)}</>} /> })),
+      end={<>{!!t.gain && <span class="tidygain">{size(t.gain)}</span>}{t.go && (t.go.onHost ? rank !== 2 && <OnHost /> : <Go label={t.go.label} free={t.go.free} primary={t === main} job={job} onClick={t.go.run} />)}</>} /> })),
   ];
   // The computer's own (its drive away, a tool missing) holds up every kind, so it shows with each.
   const list = all.filter((x) => only === 'all' || x.kind === only || x.kind === 'machine');

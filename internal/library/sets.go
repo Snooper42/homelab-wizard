@@ -46,6 +46,9 @@ type TidySetFilm struct {
 	Year  int    `json:"year,omitempty"`
 	// Asked: it was requested, or Radarr is looking for it.
 	Asked bool `json:"asked,omitempty"`
+	// State is where one asked for stands: "again" (Seerr couldn't hand it over; it is tried again by itself), "coming"
+	// (being downloaded), "none" (looked for, not found yet). Empty: asked for just now, or Radarr rests.
+	State string `json:"state,omitempty"`
 }
 
 // setsMost is the most Radarr's or Seerr's answer may weigh: a big library's list of films is several MB.
@@ -117,9 +120,11 @@ type keptSeries struct {
 }
 
 type radarrFilm struct {
-	ID        int  `json:"tmdbId"`
-	HasFile   bool `json:"hasFile"`
-	Monitored bool `json:"monitored"`
+	ID        int       `json:"tmdbId"`
+	Number    int       `json:"id"` // Radarr's own
+	HasFile   bool      `json:"hasFile"`
+	Monitored bool      `json:"monitored"`
+	Added     time.Time `json:"added"`
 }
 
 type filmSeries struct {
@@ -131,6 +136,28 @@ type filmSeries struct {
 		Status   string `json:"status"`
 		Excluded bool   `json:"isExcluded"`
 	} `json:"movies"`
+}
+
+// notFoundAfter is how long a film asked for is simply "Requested": a look takes minutes.
+const notFoundAfter = time.Hour
+
+// comingFilms are the films in Radarr's queue, by its own numbers; none while it rests or can't say.
+func comingFilms(ctx context.Context, radarr setApp) map[int]bool {
+	out := map[int]bool{}
+	if !radarr.ready() {
+		return out
+	}
+	var page struct {
+		Records []struct {
+			Movie int `json:"movieId"`
+		} `json:"records"`
+	}
+	if _, err := radarr.ask(ctx, http.MethodGet, "/api/v3/queue?pageSize=200", nil, &page); err == nil {
+		for _, r := range page.Records {
+			out[r.Movie] = true
+		}
+	}
+	return out
 }
 
 func setsPath(root string) string { return filepath.Join(root, "data", "film-sets.json") }
@@ -195,27 +222,40 @@ func setsFrom(ctx context.Context, root string, radarr, seerr setApp) (TidySets,
 	} else {
 		k, _ = loadSeries(root)
 	}
-	here, asked := map[int]bool{}, map[int]bool{}
+	here, asked, state, since := map[int]bool{}, map[int]bool{}, map[int]string{}, map[int]time.Time{}
+	coming := comingFilms(ctx, radarr)
 	for _, f := range k.Films {
 		here[f.ID] = f.HasFile
 		asked[f.ID] = f.Monitored
+		since[f.ID] = f.Added
+		if coming[f.Number] {
+			state[f.ID] = "coming"
+		}
 	}
 	if len(k.Series) > 0 && seerr.ready() {
 		// Asked for in Seerr and not in Radarr yet. Unread: Radarr still says most of them.
 		var page struct {
 			Results []struct {
-				Type   string `json:"type"`
-				Status int    `json:"status"`
-				Media  struct {
+				Type    string    `json:"type"`
+				Status  int       `json:"status"`
+				Created time.Time `json:"createdAt"`
+				Media   struct {
 					ID int `json:"tmdbId"`
 				} `json:"media"`
 			} `json:"results"`
 		}
 		if _, err := seerr.ask(ctx, http.MethodGet, "/api/v1/request?take=100&sort=added", nil, &page); err == nil {
-			const pending, approved = 1, 2
+			const pending, approved, failed = 1, 2, 4
 			for _, r := range page.Results {
-				if r.Type == "movie" && (r.Status == pending || r.Status == approved) {
-					asked[r.Media.ID] = true
+				if r.Type != "movie" || r.Status != pending && r.Status != approved && r.Status != failed {
+					continue
+				}
+				asked[r.Media.ID] = true
+				if r.Created.After(since[r.Media.ID]) {
+					since[r.Media.ID] = r.Created
+				}
+				if r.Status == failed && state[r.Media.ID] == "" {
+					state[r.Media.ID] = "again"
 				}
 			}
 		}
@@ -230,7 +270,11 @@ func setsFrom(ctx context.Context, root string, radarr, seerr setApp) (TidySets,
 			case m.Status != "released" || m.Excluded || m.ID == 0:
 				continue
 			default:
-				set.Missing = append(set.Missing, TidySetFilm{ID: m.ID, Title: m.Title, Year: m.Year, Asked: asked[m.ID]})
+				f := TidySetFilm{ID: m.ID, Title: m.Title, Year: m.Year, Asked: asked[m.ID], State: state[m.ID]}
+				if at := since[m.ID]; f.Asked && f.State == "" && radarr.ready() && !at.IsZero() && time.Since(at) > notFoundAfter {
+					f.State = "none"
+				}
+				set.Missing = append(set.Missing, f)
 			}
 			set.Of++
 		}

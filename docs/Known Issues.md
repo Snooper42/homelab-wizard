@@ -245,6 +245,8 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0294 | The web page on a folding phone (iPhone Duo): closed, turned, open | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0295 | Genres of streamed films and shows, not yet counted on the real library | Low | MERGED |
 | ISSUE-0296 | A job from the Mac as one line, not yet seen on the owner's iPad | Low | MERGED |
+| ISSUE-0297 | A film or show asked for never came, and only said Requested | High | MERGED |
+| ISSUE-0298 | Comics: nowhere to add the Comic Vine key on an iPad, and no covers | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -1343,6 +1345,28 @@ The web page had nothing made for a folding phone (iPhone Duo). Turned on its si
 **On the iPad or iPhone,** with a job running on the Mac: open Library › Music, then Library › TV.
 
 **Receipt:** `ISSUE-0296: one line on its own page: yes/no; the small bar on the others: yes/no`
+
+## ISSUE-0297: A film or show asked for never came, and only said Requested
+
+**What was wrong:** three ways a film or show asked for never came, each saying *Requested* the whole time. Seerr hands a request to Radarr or Sonarr once: while they rested it was marked failed, which nothing read, so nobody woke them or asked again. A running Library job kept them resting until it ended. And one not found on the first look was not looked for again while they stayed up for it.
+
+**What changed:** a check of its own each minute, beside Library's jobs, wakes them for a failed request too and has Seerr hand it over again: at once, then after 10 minutes, an hour, 6 hours, then daily, for 30 days. What was asked for and isn't here is searched for every 6 hours (*Best versions* does its own looking when it is on). **Complete a set** says where each one stands: *Requested*, *Trying again*, *On the way* or *Not found yet*.
+
+Read from Seerr 3.4's source and tested with a stand-in for it and Radarr, not the real ones. Whether this is what held up the owner's own requests isn't known yet.
+
+**On the Mac or iPad:** a few minutes after updating, open Library › Movies › *Complete a set*. The films asked for earlier say *On the way* or *Not found yet*. Then ask for one more.
+
+**Receipt:** `ISSUE-0297: what the earlier ones say: …; a new request arrived: yes/no, after … minutes`
+
+## ISSUE-0298: Comics: nowhere to add the Comic Vine key on an iPad, and no covers
+
+**What was wrong:** a Comic Vine key could only be added in the Mac app's Settings › Connected apps, and Comics didn't say so; on an iPad there was nowhere. A series without a cover picture beside its files showed a plain icon.
+
+**What changed:** **Add key…** on Library › Comics opens a small box, on the Mac, iPad and iPhone. The key is tried with Comic Vine as it's pasted, kept only if it works, and the comics are checked with it straight away. *More › Change Comic Vine key…* changes it later. Covers now come from the first page inside the first issue (`.cbz` and `.cbr`), with no key needed.
+
+**On the iPad:** Library › Comics: covers show. **Add key…**, **Paste key**.
+
+**Receipt:** `ISSUE-0298: covers show: yes/no; the key was taken on the iPad: yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

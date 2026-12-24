@@ -24,12 +24,29 @@ export const libraryTabsSmokes = [
     await page.getByRole('button', { name: 'They play fine' }).click();
     await page.waitForFunction(() => window.__MOCK.ran === 'music fine', null, { timeout: 5000 });
   } })),
-  // Comics without Comic Vine's key: the one row asks for it, and opens Settings at it; nothing else is offered.
-  { name: "Tidy Up: Comics asks for Comic Vine's key first, and opens Settings at it", screen: 'tidy', mock: { tidy: comicsNoKey }, run: async (page) => {
-    await tidyTab(page, 'Comics');
-    await page.click('#tidy li:has-text("Add a Comic Vine key") button:text-is("Add key…")', { timeout: 5000 });
-    await page.waitForSelector('#setting-COMICVINE_API_KEY', { state: 'visible', timeout: 5000 });
-  } },
+  // Comics without Comic Vine's key (the owner, Dec 24: "There's also just no where to add in my ComicVine key"): the one
+  // row takes it, on the Mac and on an iPad, says a wrong one, and checks the comics once it's right. Nothing else is
+  // offered, and nobody is sent to Settings.
+  ...[['the Mac', undefined, [[1280, 800], [1024, 720]]], ['an iPad', ['companion', 'can-change'], [[1210, 834], [834, 1210]]], ['an iPhone', ['companion', 'can-change'], [[390, 844]]]].map(([where, phone, sizes]) => (
+    { name: `Tidy Up: Comic Vine's key is added on the Comics page, on ${where}`, screen: 'tidy', phone, mock: { tidy: comicsNoKey }, run: async (page) => {
+      const small = sizes[0][0] < 700;
+      if (small) await page.waitForSelector('#tidy .tidytabs .sidedropbtn');
+      await page.setViewportSize({ width: sizes[0][0], height: sizes[0][1] });
+      if (small) { await page.click('#tidy .tidytabs .sidedropbtn'); await page.click('#tidy .tidytabs [data-key="comics"]'); } else await tidyTab(page, 'Comics');
+      await page.click('#tidy li:has-text("Add a Comic Vine key") button:text-is("Add key…")', { timeout: 5000 });
+      const sheet = page.locator('#comicKeySheet');
+      await sheet.waitFor({ timeout: 5000 });
+      if (await page.locator('#settings.active').count()) throw new Error('sent to Settings');
+      const paste = (text) => page.evaluate((t) => { const d = new DataTransfer(); d.setData('text', t); document.querySelector('#comicKeySheet .askstart').dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); }, text);
+      await paste('a bad key');
+      await page.waitForSelector('#comicKeySheet [role="alert"]:has-text("didn\'t accept this key")', { timeout: 5000 });
+      for (const [w, h] of sizes) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(400); await assertCleanLayout(page); if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/addkey-${w}-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` }); }
+      await paste('0123456789abcdef0123456789abcdef01234567');
+      await sheet.waitFor({ state: 'hidden', timeout: 5000 });
+      if (await page.locator('#tidy li:has-text("Add a Comic Vine key")').count()) throw new Error('still asks for the key');
+      const { ran, keys } = await page.evaluate(() => ({ ran: (window.__MOCK.tidyRuns || []).map((r) => r.join ? r.join(' ') : JSON.stringify(r)), keys: window.__MOCK.comicKeys.length }));
+      if (keys !== 2 || !ran.some((r) => /comics.*scan/.test(r))) throw new Error(`pasted ${keys} times, ran ${ran}`);
+    } })),
   // The owner, Dec 24: "I added in my key and it's not syncing". A key Comic Vine refuses is said, with the way to it.
   { name: "Tidy Up: a key Comic Vine refuses is said, and where it is changed", screen: 'tidy', phone: ['companion', 'can-change'], mock: { tidy: comicsUnchecked, tidyFails: { 'comics scan': "Comic Vine didn't accept your key. Copy it again into Settings › Comic Vine. Nothing was changed." },
     tidyItems: { comics: [{ id: 'DC/Batman (2016)', title: 'Batman (2016)', sub: 'DC · 12 issues', issues: 12, size: 9e8, added: 1 }] } }, run: async (page) => {
@@ -40,11 +57,12 @@ export const libraryTabsSmokes = [
     if (await page.isVisible('#tidyJob:has-text("answered 401")') || await page.isVisible('#tidyJob :text("isn\'t answering")')) throw new Error(await page.innerText('#tidyJob'));
     await page.waitForSelector('#tidy .tidytr:has-text("Batman (2016)"):has-text("DC"):has-text("12 issues")', { timeout: 5000 });
     for (const [w, h] of [[1210, 834], [1280, 800], [1024, 720], [390, 844]]) { await page.setViewportSize({ width: w, height: h }); await assertCleanLayout(page); if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/comickey-${w}-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` }); }
-    // A key is the computer's to change: the web page says so, and offers no button that leads nowhere.
-    if (await page.isVisible('#tidyJob button:text-is("Change key…")')) throw new Error('Change key on the web page');
-    await page.waitForSelector('#tidyJob:has-text("Keys are changed on the homelab\'s computer")', { timeout: 2000 });
+    // Put right from here too: nobody is sent to the computer for it.
+    if (await page.isVisible('#tidyJob:has-text("Keys are changed on the homelab\'s computer")')) throw new Error('sent to the computer');
+    await page.click('#tidyJob button:text-is("Change key…")');
+    await page.waitForSelector('#comicKeySheet', { state: 'visible', timeout: 5000 });
   } },
-  { name: "Tidy Up: a key Comic Vine refuses, on the Mac: Change key opens Settings at it", screen: 'tidy', mock: { tidy: comicsUnchecked, tidyFails: { 'comics scan': "Comic Vine didn't accept your key. Copy it again into Settings › Comic Vine. Nothing was changed." } }, run: async (page) => {
+  { name: "Tidy Up: a key Comic Vine refuses, on the Mac: Change key takes a new one", screen: 'tidy', mock: { tidy: comicsUnchecked, tidyFails: { 'comics scan': "Comic Vine didn't accept your key. Copy it again into Settings › Comic Vine. Nothing was changed." } }, run: async (page) => {
     await tidyTab(page, 'Comics');
     await page.click('#tidy li:has-text("Check your comics against Comic Vine") button:text-is("Check")', { timeout: 5000 });
     await page.waitForSelector('#tidyJob button:text-is("Change key…")', { timeout: 5000 });
@@ -52,7 +70,7 @@ export const libraryTabsSmokes = [
     const [mark, head] = await page.$$eval('#tidyJob .jobicon, #tidyJob .jobhead', (es) => es.map((e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; }));
     if (Math.abs(mark - head) > 2) throw new Error(`the title is ${head - mark}px off its mark`);
     await page.click('#tidyJob button:text-is("Change key…")');
-    await page.waitForSelector('#setting-COMICVINE_API_KEY', { state: 'visible', timeout: 5000 });
+    await page.waitForSelector('#comicKeySheet', { state: 'visible', timeout: 5000 });
   } },
   // Checked: File N comics asks first, then runs comics file --apply; what needs a look says why; Comic Vine's link back.
   { name: 'Tidy Up: Comics files what the check matched, after a yes, and says what needs a look', screen: 'tidy', mock: { tidy: comicsChecked }, run: async (page) => {
@@ -475,17 +493,23 @@ export const libraryTabsSmokes = [
     mock: { folded: true, tidySets: { requests: true, sets: [
       { name: 'The Lord of the Rings', have: 2, of: 3, missing: [{ id: 122, title: 'The Return of the King', year: 2003 }] },
       { name: 'Mad Max', have: 2, of: 4, missing: [{ id: 9355, title: 'Mad Max Beyond Thunderdome', year: 1985, asked: true }, { id: 786892, title: 'Furiosa: A Mad Max Saga', year: 2024 }] },
-      ...Array.from({ length: 8 }, (_, i) => ({ name: `Series ${i + 1}`, have: 1, of: 2, missing: [{ id: 1000 + i, title: `Part ${i + 1}`, year: 2000 + i }] }))] } }, async run(page) {
+      // Where one asked for stands (the owner, Dec 24: "I hit request here like over an hour ago").
+      { name: 'Alien', have: 1, of: 4, missing: [{ id: 679, title: 'Aliens', year: 1986, asked: true, state: 'coming' }, { id: 8077, title: 'Alien³', year: 1992, asked: true, state: 'again' }, { id: 8078, title: 'Alien Resurrection', year: 1997, asked: true, state: 'none' }] },
+      ...Array.from({ length: 7 }, (_, i) => ({ name: `Series ${i + 1}`, have: 1, of: 2, missing: [{ id: 1000 + i, title: `Part ${i + 1}`, year: 2000 + i }] }))] } }, async run(page) {
     await page.setViewportSize(size ? { width: size[0], height: size[1] } : { width: 390, height: 844 });
     if (!size) { await page.click('nav button[data-screen="tidy"]'); await page.waitForSelector('#tidy .tidytabs .sidedropbtn', { state: 'visible', timeout: 5000 }); }
     await tidyTab(page, 'Movies');
     await page.waitForSelector('#tidySets .tidyfoldhead', { timeout: 5000 });
-    if ((await page.textContent('#tidySets .tidyfoldsub')).trim() !== '11 films, in 10 series') throw new Error('the folded line: ' + await page.textContent('#tidySets .tidyfoldsub'));
+    if ((await page.textContent('#tidySets .tidyfoldsub')).trim() !== '13 films, in 10 series') throw new Error('the folded line: ' + await page.textContent('#tidySets .tidyfoldsub'));
     if (await page.locator('#tidySets li').count()) throw new Error('its rows show while folded');
     await page.click('#tidySets .tidyfoldhead');
     const rows = await page.$$eval('#tidySets li', (ls) => ls.slice(0, 5).map((l) => l.innerText.replace(/\s+/g, ' ').trim()));
     const want = ['The Lord of the Rings · 2 of 3', 'The Return of the King 2003 Request', 'Mad Max · 2 of 4', 'Mad Max Beyond Thunderdome 1985 Requested', 'Furiosa: A Mad Max Saga 2024 Request'];
     if (JSON.stringify(rows) !== JSON.stringify(want)) throw new Error('rows: ' + JSON.stringify(rows));
+    for (const [film, word] of [['Aliens', 'On the way'], ['Alien³', 'Trying again'], ['Alien Resurrection', 'Not found yet']]) {
+      const row = page.locator('#tidySets li', { hasText: film }).last();
+      if (!(await row.innerText()).includes(word) || await row.locator('button').count()) throw new Error(`${film}: ${await row.innerText()}`);
+    }
     await page.locator('#tidySets').scrollIntoViewIfNeeded();
     await assertCleanLayout(page);
     await page.click('#tidySets button[aria-label="Request The Return of the King"]');
@@ -498,9 +522,9 @@ export const libraryTabsSmokes = [
     if (!(await page.locator('#tidySets button[aria-label^="Request Furiosa"]').isEnabled())) throw new Error('a refused one is gone');
     const asked = await page.evaluate(() => window.__MOCK.tidyRequested);
     if (JSON.stringify(asked) !== '[122]') throw new Error('asked for ' + JSON.stringify(asked));
-    if (await page.locator('#tidySets :text-is("Part 8")').count()) throw new Error('every series at once');
+    if (await page.locator('#tidySets :text-is("Part 7")').count()) throw new Error('every series at once');
     await page.click('#tidySets button:text-is("Show all 10")');
-    await page.waitForSelector('#tidySets :text-is("Part 8")', { timeout: 5000 });
+    await page.waitForSelector('#tidySets :text-is("Part 7")', { timeout: 5000 });
   } })),
   { name: 'Library: Complete a set without Seerr has no button, and with nothing missing no line', screen: 'tidy', mock: { folded: true, tidySets: { sets: [{ name: 'Alien', have: 1, of: 2, missing: [{ id: 679, title: 'Aliens', year: 1986 }] }] } }, async run(page) {
     await tidyTab(page, 'Movies');
