@@ -66,6 +66,7 @@ var apps = []realApp{
 	// Its first setup needs Prowlarr with a site in it: here it only starts, on a database of its own.
 	{id: "readmeabook", page: "/api/health"},
 	{id: "pinchflat", page: "/healthcheck"},
+	{id: "dispatcharr", page: "/api/core/version/"},
 	{id: "tdarr", page: "/", seed: seedTdarr, check: checkTdarr},
 	// beets: its web API is read-only (readonly in config/beets), so only
 	// its page; /stats answers once it has read the seeded settings.

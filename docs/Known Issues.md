@@ -117,6 +117,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0142 | Library and Finances turned on or off, from the Welcome and in Settings | Low | MERGED |
 | ISSUE-0143 | Home kept every app under Your own apps after a lost answer | Medium | MERGED |
 | ISSUE-0144 | Pinchflat: YouTube channels saved for Jellyfin | Low | MERGED |
+| ISSUE-0145 | Dispatcharr: live TV in Jellyfin | Low | MERGED |
 | ISSUE-0139 | A failed off-site job showed Duplicati's own error, six lines of it | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0140 | Safari's tab showed a grey letter, not the shield | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0141 | Home's Needs you says why a backup failed, and what to do | Low | READY FOR MAC VERIFICATION |
@@ -1646,6 +1647,13 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 **On the Mac:** turn on Stirling-PDF, leave it alone for three hours, then `./homelab status | grep -i stirling` says it is stopped and Home says *Asleep*. Press Open: a small sheet says *Waking Stirling-PDF…*, then its page opens.
 
 **Receipt:** ISSUE-0151: asleep after … hours: yes/no; Open woke it in about … seconds; memory before … GB, after … GB
+## ISSUE-0145: Dispatcharr: live TV in Jellyfin
+
+**What changed:** Dispatcharr is in the Store, for a home with a TV service or a tuner: its channels and guide in one list, played in Jellyfin. The homelab brings no channels.
+
+**On the Mac:** only with a channel list of your own. Install Dispatcharr, make its first account straight away, add the list, then add it to Jellyfin (its note has both addresses).
+
+**Receipt:** `ISSUE-0145: a channel plays in Jellyfin: yes/no; the guide shows: yes/no; or: no TV service`
 
 ## ISSUE-0136: A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones
 

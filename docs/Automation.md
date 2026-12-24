@@ -41,7 +41,7 @@ Check the agent with `./homelab schedule status` (installed, last exit code). Ea
 Every container falls into one of three groups, generated from the compose files: rebuilt (a locally built image), by hand (an `x-homelab` `pin` saying why, or a database or cache), or nightly (every other app). Each service note's table says the same for its app.
 
 <!-- BEGIN homelab:generated (./homelab docs rewrites this block) -->
-### Nightly (75)
+### Nightly (77)
 
 The background agent runs `./homelab update --all` at 4 AM (`WATCHTOWER_SCHEDULE`): for each app with a newer image it dumps its databases, copies its data, then pulls the image and recreates the container. Vaultwarden, Pocket ID, and CrowdSec (`hold: 3`) take a new image only once it has been out 3 days, counted from when the homelab first saw it, or once they have waited 14 days; `./homelab update <app>` takes it at once.
 
@@ -104,6 +104,8 @@ The background agent runs `./homelab update --all` at 4 AM (`WATCHTOWER_SCHEDULE
 | [Homebox](<../services/household/Homebox.md>) | `ghcr.io/sysadminsmedia/homebox:latest` |
 | [Beszel](<../services/system/Beszel.md>) | `docker.io/henrygd/beszel:latest` |
 | [Cloudflare Tunnel](<../services/network/Cloudflare Tunnel.md>) | `cloudflare/cloudflared:latest` |
+| [Dispatcharr](<../services/media/Dispatcharr.md>) | `ghcr.io/dispatcharr/dispatcharr:latest` |
+| `dispatcharr-worker` | `ghcr.io/dispatcharr/dispatcharr:latest` |
 | [Docmost](<../services/documents/Docmost.md>) | `docker.io/docmost/docmost:latest` |
 | [Firefly III](<../services/finance/Firefly III.md>) | `docker.io/fireflyiii/core:latest` |
 | [Firefly III importer](<../services/finance/Firefly III importer.md>) | `docker.io/fireflyiii/data-importer:latest` |
@@ -131,7 +133,7 @@ Built from a Dockerfile in this repository; `./homelab update <app>` rebuilds it
 |---|---|---|
 | [Nginx Proxy Manager](<../services/network/Nginx Proxy Manager.md>) | `dockerfiles/npm-crowdsec` | Carries the CrowdSec bouncer; pulling the upstream image would silently drop it |
 
-### By hand (31)
+### By hand (33)
 
 Left out of the nightly update, each for the reason given. Update with a backup first: `./homelab backup --apply`, then `./homelab update <app>` (or the steps in its note).
 
@@ -150,6 +152,8 @@ Left out of the nightly update, each for the reason given. Update with a backup 
 | `dawarich-sidekiq` | `docker.io/freikin/dawarich:latest` | Updated together with Dawarich (./homelab update dawarich dawarich-sidekiq) |
 | `dawarich-db` | `docker.io/postgis/postgis:17-3.5-alpine` | A database or cache: a new major version needs a dump and restore (homelab db upgrade for PostgreSQL, else Runbooks) |
 | `dawarich-redis` | `docker.io/valkey/valkey:9-alpine` | A database or cache: a new major version needs a dump and restore (homelab db upgrade for PostgreSQL, else Runbooks) |
+| `dispatcharr-db` | `docker.io/library/postgres:17` | A database or cache: a new major version needs a dump and restore (homelab db upgrade for PostgreSQL, else Runbooks) |
+| `dispatcharr-redis` | `docker.io/valkey/valkey:9-alpine` | A database or cache: a new major version needs a dump and restore (homelab db upgrade for PostgreSQL, else Runbooks) |
 | `docmost-db` | `docker.io/library/postgres:17` | A database or cache: a new major version needs a dump and restore (homelab db upgrade for PostgreSQL, else Runbooks) |
 | `docmost-redis` | `docker.io/valkey/valkey:9-alpine` | A database or cache: a new major version needs a dump and restore (homelab db upgrade for PostgreSQL, else Runbooks) |
 | `firefly-iii-db` | `docker.io/library/postgres:18` | A database or cache: a new major version needs a dump and restore (homelab db upgrade for PostgreSQL, else Runbooks) |

@@ -84,6 +84,7 @@ Every app, where it lives, and how to reach it. The tables are generated from th
 | [Beszel](<../services/system/Beszel.md>) | https://monitor.example.com | http://localhost:8090 | `./homelab install beszel` |
 | [Beszel agent](<../services/system/Beszel agent.md>) |  |  | `./homelab install beszel-agent` |
 | [Dawarich](<../services/cloud and files/Dawarich.md>) | https://location.example.com | http://localhost:3050 | `./homelab install dawarich` |
+| [Dispatcharr](<../services/media/Dispatcharr.md>) | https://livetv.example.com | http://localhost:9191 | `./homelab install dispatcharr` |
 | [Docmost](<../services/documents/Docmost.md>) | https://wiki.example.com | http://localhost:3040 | `./homelab install docmost` |
 | [Firefly III](<../services/finance/Firefly III.md>) | https://firefly.example.com | http://localhost:8094 | `./homelab install firefly-iii` |
 | [Firefly III importer](<../services/finance/Firefly III importer.md>) | https://firefly-import.example.com | http://localhost:8097 | `./homelab install firefly-iii-importer` |
@@ -116,6 +117,9 @@ Every app, where it lives, and how to reach it. The tables are generated from th
 | `dawarich-sidekiq` | `homelab_dawarich` | `docker.io/freikin/dawarich:latest` |  |
 | `dawarich-db` | `homelab_dawarich` | `docker.io/postgis/postgis:17-3.5-alpine` | Daily dump |
 | `dawarich-redis` | `homelab_dawarich` | `docker.io/valkey/valkey:9-alpine` |  |
+| `dispatcharr-worker` | `homelab_dispatcharr` | `ghcr.io/dispatcharr/dispatcharr:latest` |  |
+| `dispatcharr-db` | `homelab_dispatcharr` | `docker.io/library/postgres:17` | Daily dump |
+| `dispatcharr-redis` | `homelab_dispatcharr` | `docker.io/valkey/valkey:9-alpine` |  |
 | `docmost-db` | `homelab_docmost` | `docker.io/library/postgres:17` | Daily dump |
 | `docmost-redis` | `homelab_docmost` | `docker.io/valkey/valkey:9-alpine` |  |
 | `firefly-iii-cron` | `homelab_firefly_iii` | `docker.io/library/alpine:3` |  |

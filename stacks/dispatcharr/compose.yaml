@@ -1,0 +1,115 @@
+# homelab_dispatcharr: live TV from the channel lists you already have, made
+# ready for Jellyfin. Follows Dispatcharr's own modular compose file: the
+# page, its background worker, PostgreSQL (dumped daily by `./homelab
+# backup`) and a queue. All it keeps itself is in ./appdata/dispatcharr.
+
+name: homelab_dispatcharr
+
+x-service: &service
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "3" }
+
+# The page and the worker are one image and must agree on all of this.
+x-app: &app
+  DISPATCHARR_ENV: modular
+  TZ: ${TZ:-UTC}
+  PUID: ${PUID:-501}
+  PGID: ${PGID:-20}
+  POSTGRES_HOST: dispatcharr-db
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: dispatcharr
+  POSTGRES_USER: dispatcharr
+  POSTGRES_PASSWORD: ${DISPATCHARR_DB_PASSWORD}
+  REDIS_HOST: dispatcharr-redis
+  REDIS_PORT: "6379"
+
+networks:
+  default:
+  homelab:
+    name: homelab
+    external: true
+
+volumes:
+  dispatcharr-pgdata:
+
+services:
+  dispatcharr:
+    <<: *service
+    image: ghcr.io/dispatcharr/dispatcharr:latest
+    profiles: [optional]
+    environment:
+      <<: *app
+    ports:
+      - ${BIND_IP:-127.0.0.1}:${DISPATCHARR_PORT:-9191}:9191
+    volumes:
+      - ../../appdata/dispatcharr:/data
+    depends_on: [dispatcharr-db, dispatcharr-redis]
+    networks: [default, homelab]
+    x-homelab:
+      goes_with:
+        jellyfin: "Live TV with a guide, in Jellyfin."
+        jellyfin-container: "Live TV with a guide, in Jellyfin."
+      memory: 600
+      name: Dispatcharr
+      category: media
+      description: Live TV channels and their guide, for Jellyfin
+      subdomain: livetv
+      web: 9191
+      releases: Dispatcharr/Dispatcharr
+
+  dispatcharr-worker:
+    <<: *service
+    image: ghcr.io/dispatcharr/dispatcharr:latest
+    profiles: [optional]
+    # Reading channel lists and guides yields the CPU to what's being watched.
+    cpu_shares: 256
+    entrypoint: ["/app/docker/entrypoint.celery.sh"]
+    environment:
+      <<: *app
+      DJANGO_SETTINGS_MODULE: dispatcharr.settings
+      PYTHONUNBUFFERED: "1"
+      # Where it asks for a channel it records.
+      DISPATCHARR_WEB_HOST: dispatcharr
+      DISPATCHARR_PORT: "9191"
+    volumes:
+      - ../../appdata/dispatcharr:/data
+    depends_on: [dispatcharr, dispatcharr-db, dispatcharr-redis]
+    x-homelab:
+      name: Dispatcharr worker
+      category: system
+      description: Reads the channel lists and guides, and records
+      internal: true
+
+  dispatcharr-db:
+    <<: *service
+    image: docker.io/library/postgres:${DISPATCHARR_DB_VERSION:-17}
+    profiles: [optional]
+    environment:
+      POSTGRES_USER: dispatcharr
+      # Where every major version keeps its data (18 and later default to
+      # /var/lib/postgresql/<major>/docker), so homelab db upgrade can move on.
+      PGDATA: /var/lib/postgresql/data
+      POSTGRES_PASSWORD: ${DISPATCHARR_DB_PASSWORD}
+      POSTGRES_DB: dispatcharr
+    volumes:
+      - dispatcharr-pgdata:/var/lib/postgresql/data
+    x-homelab:
+      name: Dispatcharr database
+      category: system
+      description: PostgreSQL for Dispatcharr
+      internal: true
+      dump: postgres
+      version: DISPATCHARR_DB_VERSION
+
+  dispatcharr-redis:
+    <<: *service
+    image: docker.io/valkey/valkey:9-alpine
+    profiles: [optional]
+    x-homelab:
+      name: Dispatcharr queue
+      category: system
+      description: Redis for Dispatcharr's background jobs (rebuilt on its own)
+      internal: true

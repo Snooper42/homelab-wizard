@@ -40,6 +40,7 @@ var newApps = []struct {
 	{id: "linkwarden", project: "homelab_linkwarden", folders: []string{"appdata/linkwarden"}, dumps: []string{"databases/linkwarden-db/linkwarden-db-*.sql.gz"}, running: []string{"linkwarden", "linkwarden-db"}},
 	{id: "readmeabook", project: "homelab_readmeabook", folders: []string{"appdata/readmeabook/config"}, dumps: []string{"databases/readmeabook-db/readmeabook-db-*.sql.gz"}, running: []string{"readmeabook", "readmeabook-db"}},
 	{id: "pinchflat", project: "homelab_media_automation", folders: []string{"data/appdata/pinchflat"}, dumps: []string{"databases/pinchflat/pinchflat-*.sqlite.gz"}},
+	{id: "dispatcharr", project: "homelab_dispatcharr", folders: []string{"appdata/dispatcharr"}, dumps: []string{"databases/dispatcharr-db/dispatcharr-db-*.sql.gz"}, running: []string{"dispatcharr", "dispatcharr-db"}},
 	// Kopia is a backup: its repository is the copy, kept outside what it
 	// backs up, so the nightly backup has nothing of its own to dump.
 	{id: "kopia", project: "homelab_system", folders: []string{"data/appdata/kopia/config", "backups-kopia"}},

@@ -74,7 +74,7 @@ Every question for the owner goes through the pop-up question tool (`AskUserQues
 Frozen until the owner lifts it here. Fix only a critical security or data-loss bug in them:
 
 - Ollama log explanations (`internal/explain`).
-- New catalog apps (`compose/`, `stacks/`, `services/`), except CouchDB for Obsidian LiveSync, Decypharr for TorBox streaming, slskd and DroppedNeedle for music requests, ReadMeABook for audiobook requests, Pinchflat for YouTube channels, and Calibre-Web Automated in place of Calibre-Web.
+- New catalog apps (`compose/`, `stacks/`, `services/`), except CouchDB for Obsidian LiveSync, Decypharr for TorBox streaming, slskd and DroppedNeedle for music requests, ReadMeABook for audiobook requests, Pinchflat for YouTube channels, Dispatcharr for live TV, and Calibre-Web Automated in place of Calibre-Web.
 
 ## Decided
 

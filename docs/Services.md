@@ -97,6 +97,7 @@ Databases and caches are not listed separately: they appear as Helpers in the no
 | [Komga](<../services/media/Komga.md>) | https://comics.example.com | Yes |
 | [Kavita](<../services/media/Kavita.md>) | https://kavita.example.com | Optional |
 | [Jellyfin in a container](<../services/media/Jellyfin in a container.md>) | https://jellyfin.example.com | Optional |
+| [Dispatcharr](<../services/media/Dispatcharr.md>) | https://livetv.example.com | Optional |
 | [RomM](<../services/media/RomM.md>) | https://games.example.com | Optional |
 | [Jellyfin](<../services/media/Jellyfin.md>) | https://jellyfin.example.com | Native app |
 
