@@ -172,6 +172,9 @@
 @media (max-width: 700px) {
   html.companion #tidy .tidytable .tidytr.opens { height:52px; }
   #tidy .tidytr > .wide { display:none; }
+  /* A heading sorts: a finger's worth of room around its word. */
+  #tidy .tidyth button { position:relative; }
+  #tidy .tidyth button::after { content:''; position:absolute; inset:-9px -10px; }
   /* Its menus side by side, the search under them. */
   #tidy .tidyalbumsbar:has(.tidygenre, .tidyshow) { flex-wrap:wrap; }
   #tidy .tidyalbumsbar :is(.tidygenre, .tidyshow) { flex:1 1 40%; max-width:none; min-height:40px; }
