@@ -261,8 +261,17 @@ export const libraryInboxSmokes = [
   { name: 'Library: a shelf that comes in late moves nothing you scrolled to', screen: 'tidy', phone: ['companion', 'can-change'], mock: { tidyHold: true, tidy: { ...tidy, checks: [] } }, run: async (page) => {
     await page.setViewportSize({ width: 1210, height: 834 });
     await page.waitForSelector('#tidyNew', { timeout: 5000 });
+    // A visit with nothing on the shelves: what was last seen isn't drawn at once, so they do come in late.
+    await page.evaluate(() => {
+      const app = window.go.main.App; window.__were = {};
+      for (const [n, none] of [['TidyNewest', []], ['TidyCarryOn', []], ['TidyTonight', { picks: [], moods: [] }]]) { window.__were[n] = app[n]; app[n] = () => Promise.resolve(none); }
+    });
+    await tidyTab(page, 'Music');
+    await tidyTab(page, 'Overview');
+    await page.waitForFunction(() => !document.querySelector('#tidyNew, #tidyTonight'), null, { timeout: 5000 });
     await page.evaluate(() => {
       const app = window.go.main.App; window.__late = [];
+      Object.assign(app, window.__were);
       for (const n of ['TidyNewest', 'TidyCarryOn', 'TidyTonight']) { const was = app[n]; app[n] = (...a) => new Promise((r) => { window.__late.push(() => r(was.apply(app, a))); }); }
     });
     await tidyTab(page, 'Music');
@@ -280,6 +289,28 @@ export const libraryInboxSmokes = [
     await page.evaluate(() => new Promise((r) => { let n = 4; const next = () => (--n ? requestAnimationFrame(next) : r()); requestAnimationFrame(next); }));
     const now = (await go.boundingBox()).y;
     if (Math.abs(now - was) > 1) throw new Error(`the button moved ${Math.round(now - was)}`);
+  } },
+  // Coming back, each shelf is there at once as it was last seen, however slow its answer; and an emptied one goes.
+  { name: 'Library: coming back, the shelves are there before their answers are', screen: 'tidy', phone: ['companion', 'can-change'], mock: { tidyHold: true, tidy: { ...tidy, checks: [] } }, run: async (page) => {
+    await page.setViewportSize({ width: 1210, height: 834 });
+    for (const id of ['#tidyNew', '#tidyTonight']) await page.waitForSelector(id, { timeout: 5000 });
+    await tidyTab(page, 'Books');
+    await page.waitForSelector('#tidySendBook', { timeout: 5000 });
+    await page.evaluate(() => {
+      const app = window.go.main.App; window.__late = [];
+      for (const n of ['TidyNewest', 'TidyCarryOn', 'TidyTonight', 'TidyReaders']) app[n] = () => new Promise((r) => { window.__late.push([n, r]); });
+    });
+    const waits = (n) => page.waitForFunction((k) => window.__late.some(([x]) => x === k), n, { timeout: 5000 });
+    await tidyTab(page, 'Overview');
+    await waits('TidyTonight');
+    for (const id of ['#tidyNew', '#tidyTonight']) if (!(await page.$(id))) throw new Error(`${id} waited for its answer`);
+    await tidyTab(page, 'Books');
+    await waits('TidyReaders');
+    if (!(await page.$('#tidySendBook'))) throw new Error('Send a book waited for its answer');
+    await tidyTab(page, 'Overview');
+    await page.waitForFunction(() => window.__late.filter(([x]) => x === 'TidyNewest').length >= 2, null, { timeout: 5000 });
+    await page.evaluate(() => window.__late.forEach(([n, r]) => { if (n === 'TidyNewest') r([]); }));
+    await page.waitForSelector('#tidyNew', { state: 'detached', timeout: 5000 });
   } },
   // Songs with no names. Name these songs asks the album (and the artist, if
   // known), looks it up on MusicBrainz, and files the songs as the one picked: File them waits for a pick, typing again

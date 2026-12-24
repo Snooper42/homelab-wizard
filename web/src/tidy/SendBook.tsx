@@ -2,6 +2,7 @@
 // only. It goes in pieces, and the row says where it is until Calibre-Web has it. Not there until Calibre-Web can take one.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { errorText } from '../core';
+import { lastSeen, seen } from '../parts/lastSeen';
 import { BoxRow } from '../settings/Box';
 import type { TidyActions } from './types';
 import { LibIcon } from './shared';
@@ -20,11 +21,18 @@ const base64 = (f: Blob) => new Promise<string>((ok, no) => {
   r.onerror = () => no(new Error("That file couldn't be read"));
   r.readAsDataURL(f);
 });
+/** Who a book goes to first: whoever the last one did, if they can still take one. */
+const firstFor = (r: library.Reader[]) => {
+  const ready = r.filter((p) => p.ready);
+  let was: string | null = null;
+  try { was = localStorage.getItem(lastTo); } catch { /* none */ }
+  return was === nobody || ready.some((p) => p.name === was) ? was! : ready[0]?.name || nobody;
+};
 const newId = () => [...crypto.getRandomValues(new Uint8Array(12))].map((b) => b.toString(16).padStart(2, '0')).join('');
 
 export function SendBook({ send }: { send: NonNullable<TidyActions['sendBook']> }) {
-  const [people, setPeople] = useState<library.Reader[] | null>(null);
-  const [to, setTo] = useState(nobody);
+  const [people, setPeople] = useState(() => lastSeen<library.Reader[] | null>('readers', null));
+  const [to, setTo] = useState(() => (people ? firstFor(people) : nobody));
   const [file, setFile] = useState<File | null>(null);
   const [far, setFar] = useState<number | null>(null);
   const [sent, setSent] = useState<library.SentBook | null>(null);
@@ -35,13 +43,12 @@ export function SendBook({ send }: { send: NonNullable<TidyActions['sendBook']> 
   useEffect(() => {
     // An error is Calibre-Web not set up for this: no row, rather than one that can't work.
     send.readers().then((r) => {
+      seen('readers', r);
       if (!here.current) return;
-      const ready = r.filter((p) => p.ready);
-      let was: string | null = null;
-      try { was = localStorage.getItem(lastTo); } catch { /* none */ }
-      setTo(was === nobody || ready.some((p) => p.name === was) ? was! : ready[0]?.name || nobody);
+      // Someone picked meanwhile stays picked, unless they can't take one any more.
+      setTo((now) => (people && (now === nobody || r.some((p) => p.ready && p.name === now)) ? now : firstFor(r)));
       setPeople(r);
-    }, () => {});
+    }, () => { seen('readers', null); if (here.current) setPeople(null); });
   }, []);
   // Until Calibre-Web has taken it, asked every few seconds while this page shows.
   useEffect(() => {

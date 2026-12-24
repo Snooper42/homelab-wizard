@@ -3,16 +3,17 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { TidyActions } from './types';
 import { arrive } from '../finances/ui/steady';
+import { lastSeen, seen } from '../parts/lastSeen';
 import { names } from './words';
 import { dayText } from '../format';
 import { Card, CardHead } from '../parts/Card';
 
 export function Newest({ act, at }: { act: TidyActions; /** Changes when it's worth asking again (a job over). */ at: number }) {
-  const [got, setGot] = useState<library.TidyNew[]>([]);
+  const [got, setGot] = useState(() => lastSeen<library.TidyNew[]>('newest', []));
   useEffect(() => {
     if (!act.newest || !at) return;
     let on = true;
-    act.newest().then((r) => { if (on) arrive(document.getElementById('tidyRoot'), () => setGot(r)); });
+    act.newest().then((r) => { seen('newest', r); if (on) arrive(document.getElementById('tidyRoot'), () => setGot(r)); });
     return () => { on = false; };
   }, [at]);
   if (!got.length) return null;

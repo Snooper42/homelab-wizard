@@ -6,6 +6,7 @@ import { Card } from '../parts/Card';
 import { Sheet } from '../parts/Sheet';
 import type { TidyActions } from './types';
 import { arrive } from '../finances/ui/steady';
+import { lastSeen, seen } from '../parts/lastSeen';
 import { LibIcon } from './shared';
 import { lasts } from './Tonight';
 
@@ -13,7 +14,7 @@ const FAR = 90; // how far a swipe goes before it is an answer
 const keyOf = (p: library.TidyPick) => `${p.kind}/${p.item.id}`;
 
 export function LetGo({ act }: { act: TidyActions }) {
-  const [got, setGot] = useState<library.TidyLetGo | null>(null);
+  const [got, setGot] = useState(() => lastSeen<library.TidyLetGo | null>('letGo', null));
   const [done, setDone] = useState<{ pick: library.TidyPick; go: boolean }[]>([]);
   const [open, setOpen] = useState(false);
   const live = useRef(true), past = useRef<library.TidyPick[]>([]);
@@ -22,6 +23,7 @@ export function LetGo({ act }: { act: TidyActions }) {
     if (!live.current || !r) return;
     // Jellyfin is read behind the page the first time: asked again a few times, then left for the next visit.
     if (r.reading) { if (tries < 5) setTimeout(() => { if (live.current) load(tries + 1); }, 2000); return; }
+    seen('letGo', r);
     arrive(document.getElementById('tidyRoot'), () => setGot(r));
   };
   useEffect(() => { live.current = true; load(); return () => { live.current = false; }; }, []);
