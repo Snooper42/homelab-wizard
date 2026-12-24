@@ -323,6 +323,26 @@ export const homeAppPageSmokes = [
     await page.click('#appLog a:text-is("Expand")');
     await page.waitForSelector('#appLog a:text-is("Expand")', { state: 'detached', timeout: 2000 });
   } },
+  // The owner (Dec 24), over a proxy's log pasted here by hand: a button that copies its last lines, looking as its neighbours do.
+  { name: "An app's log: Copy takes the last 250 lines, and says so", screen: 'app:vikunja', mock: { logs: { vikunja: Array.from({ length: 400 }, (_, i) => (i === 300 ? 'login with api_key=made-up-key and Bearer made.up.token' : `line ${i + 1}`)).join('\n') + '\n' } }, run: async (page) => {
+    await page.waitForSelector('#appLog .applog .line', { timeout: 5000 });
+    if (await page.locator('#logCopy').getAttribute('title') !== 'Copy the last 250 lines') throw new Error('it says ' + await page.locator('#logCopy').getAttribute('title'));
+    const reads = await page.evaluate(() => window.__MOCK.calls.Logs);
+    await page.click('#logCopy');
+    await page.waitForSelector('#logCopy.copied[aria-label="Copied"]', { timeout: 2000 });
+    const got = (await page.evaluate(() => window.__MOCK.clipboard)).trimEnd().split('\n');
+    if (got.length !== 250 || got[0] !== 'line 151' || got[249] !== 'line 400') throw new Error(`${got.length} lines, ${got[0]} to ${got.at(-1)}`);
+    if (got[150] !== 'login with api_key=… and Bearer …') throw new Error('a key was copied: ' + got[150]);
+    if ((await page.evaluate(() => window.__MOCK.calls.Logs)) !== reads) throw new Error('it read the log again: an iPad lets nothing be copied after that');
+    // The same size and line as Read it again beside it, and itself again after a moment.
+    const at = await page.evaluate(() => ['#logCopy', '#appLog button[title="Read it again"]'].map((q) => { const b = document.querySelector(q).getBoundingClientRect(); return [Math.round(b.top), Math.round(b.width), Math.round(b.height)].join(); }));
+    if (at[0] !== at[1]) throw new Error('Copy and Read it again differ: ' + at.join(' and '));
+    await page.waitForSelector('#logCopy[aria-label="Copy the last 250 lines"]', { timeout: 4000 });
+  } },
+  { name: "An app's log with nothing in it has nothing to copy", screen: 'app:vikunja', mock: { logs: { vikunja: '' , default: '' } }, run: async (page) => {
+    await page.waitForSelector('#appLog .applog:has-text("the log is empty")', { timeout: 5000 });
+    if (await page.locator('#logCopy').count()) throw new Error('an empty log offers Copy');
+  } },
   { name: "An app's log offers Dozzle while it runs", screen: 'app:vikunja', mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'dozzle' ? { ...a, state: 'running', health: 'healthy', url: 'http://localhost:9999' } : a)) } }, run: async (page) => {
     await page.click('#appLog a:has-text("Dozzle")', { timeout: 5000 });
     if ((await page.evaluate(() => window.__MOCK.opened)) !== 'http://localhost:9999') throw new Error('Dozzle did not open');

@@ -212,6 +212,14 @@ export const homeAddSmokes = [
       const rest = await at(0), solid = await at(300), again = await at(0);
       if (isSolid(rest) || isSolid(again)) throw new Error(`a strip across the top at rest: ${rest}, ${again}`);
       if (!isSolid(solid)) throw new Error('the bar is see-through over the page: ' + solid);
+      // Held, it is slim, in the page's own colour and names the page; at the top the page's heading does (the owner's
+      // iPad, Dec 23: a tall grey slab with ‹ low in it).
+      const held = async (y) => { await at(y); await page.waitForTimeout(260); return page.$eval('#shellNav', (b) => { const main = document.querySelector('main'), m = main.getBoundingClientRect(), r = b.getBoundingClientRect(), k = b.querySelector('.back').getBoundingClientRect(), t = getComputedStyle(b.querySelector('.shellcrumbs'), '::after'); return { tall: r.bottom - m.top, above: k.top - m.top, below: r.bottom - k.bottom, bar: getComputedStyle(b).backgroundColor, page: getComputedStyle(main).backgroundColor, name: t.content, shown: Number(t.opacity) }; }); };
+      const top = await held(0), gone = await held(400);
+      if (top.shown !== 0) throw new Error("the bar names the page beside its heading: " + JSON.stringify(top));
+      if (gone.shown !== 1 || gone.name !== '"Vikunja"') throw new Error('the bar held does not name the page: ' + JSON.stringify(gone));
+      if (gone.tall > 52 || gone.above < 2 || Math.abs(gone.above - gone.below) > 6) throw new Error('the bar held is tall, or ‹ is off its middle: ' + JSON.stringify(gone));
+      if (gone.bar !== gone.page) throw new Error("the bar is not the page's colour: " + JSON.stringify(gone));
     } })),
   // The owner, Dec 3: Cloudflare Tunnel, never set up (Tailscale instead), showed red as Not running on Home and in
   // Settings. Status leaves an app not set up out, as an optional one (internal/api's NotSetUp): its tile is one to

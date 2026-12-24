@@ -1065,7 +1065,7 @@ The inbox took each folder directly in downloads for one download, the apps' own
 
 Tested in Chromium at an iPhone's and an iPad's sizes, not in Safari on either.
 
-**Verify on the iPhone and iPad (MERGED; the steps come once a release has it):** on the iPhone, Home › Overview's menu › *Media*, then tap **Home** at the bottom: Home's first page shows, from its top. Tap **Settings**: a list of pages, each with its color; open one, and *‹ Settings* goes back. On the iPad, Home's three cards sit side by side with the sidebar open.
+**Verify on the iPhone and iPad (MERGED; the steps come once a release has it):** on the iPhone, Home › Overview's menu › *Media*, then tap **Home** at the bottom: Home's first page shows, from its top. Tap **Settings**: a list of pages, each with its color; open one, and *‹ Settings* goes back. On the iPad, Home's three cards sit side by side with the sidebar open; scrolled down, an app's page has a slim bar with ‹ and the app's name, nothing gray above it. On an app's Log, **Copy** turns into a tick, and its last 250 lines paste into Notes.
 
 ---
 

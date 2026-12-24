@@ -145,7 +145,18 @@ html.locked :popover-open { visibility:hidden; }
 .lockbtns { display:flex; gap:8px; margin-top:4px; }
 .lockbtns button { justify-content:center; text-align:center; min-width:104px; min-height:36px; margin:0; border-radius:8px; }
 html:not(.side-right.os-mac:not(.companion)) main > .shellnav:is(:empty, :not([data-over])) { background:none; }
-main > .shellnav[data-over]:not(:empty) { box-shadow:0 1px 0 var(--line); }
+main > .shellnav[data-over]:not(:empty) { box-shadow:0 1px 0 var(--line); background:var(--page-bg); }
+/* The colour the page itself is painted in: the bar in --bg was a grey slab over a page that is nearly black (the owner's
+ * iPad, Dec 23). */
+main { --page-bg:var(--bg); }
+@media (prefers-color-scheme: dark) { main:has(> :is(#status, #app, #backups, #settings, #setup, #welcome, #finances, #tidy).active) { --page-bg:var(--fin-night); } }
+/* A slim bar once it holds: it goes up with the page until as much is above ‹ as below. Under the window's own buttons
+ * (sidebar on the right, a Mac) it keeps its height, and a phone's is slim already. */
+@media (min-width: 701px) { html:not(.side-right.os-mac:not(.companion)) main > .shellnav:not(:empty) { top:calc(-1 * var(--main-top, 26px) - 14px); padding-bottom:4px; margin-bottom:16px; } }
+.shellnav .shellcrumbs { position:relative; }
+.shellcrumbs::after { content:attr(data-title); position:absolute; inset-inline:max(30%, 90px); top:50%; transform:translateY(calc(-50% + 4px)); text-align:center; font-size:15px; font-weight:600; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; opacity:0; pointer-events:none; transition:opacity .18s, transform .18s; }
+.shellnav[data-named] .shellcrumbs::after { opacity:1; transform:translateY(-50%); }
+@media (prefers-reduced-motion: reduce) { .shellcrumbs::after { transition:none; } }
 
 /* The numbers on the screens are buttons of their own (the owner, Dec 23: one click to put right what they count, and
  * they go): a finger's
