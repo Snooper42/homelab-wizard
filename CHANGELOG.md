@@ -70,6 +70,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Gold Tier apps:** `homelab apps` marks the household's core apps (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, Seerr, Sonarr, Radarr, Prowlarr, AdGuard Home, Tailscale, Duplicati) as *gold* and every other as *experimental*, and `homelab apps --gold` lists only the core; `--json` gives each app's `tier`. Nothing is removed.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
 - Going back opens the page you were on, not Overview. The browser no longer puts its own list over text fields, and the calculator sits level with Settings.
+- **Album names tidied:** Music cleanup finds names with notes about the copy, like *Views (explicit)* or *[FLAC 24-96]*, and takes the notes out. Deluxe and Live stay. You tick which, and Undo puts them back.
 - **Accounts:** a new credit card can be a store's (Best Buy, JCPenney, Target and more), found by its name.
 - **Paychecks:** the forecast's card reads clearly, and the paycheck picked has its date under it.
 - **Finances:** the calendar, Investments and Reports stay readable in a narrow window.
