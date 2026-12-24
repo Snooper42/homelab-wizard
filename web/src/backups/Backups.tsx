@@ -292,9 +292,9 @@ export function CopyRows({ o, apps, openApp, start }: CopyRowsProps) {
               <td class="name"><span class="copywho">{c.shrank && <span class="dot bad" title="Under half the night before's" />}<AppMark id={c.app} name={c.name} icon="" small /><span class="copyname">{c.name}</span>
                 {c.state === 'stale' && startable(c) && <button type="button" class="small change" aria-label={`Start ${c.name}`} onClick={(e) => { e.stopPropagation(); start!(apps![c.app!]); }}>Start</button>}</span>
                 {c.shrank && <span class="note bad">Under half the night before's {bytes(c.before || 0)}</span>}
-                {c.state === 'stale' && staleWhy(c, apps) && <span class="note muted">{staleWhy(c, apps)}</span>}
+                {c.state === 'stale' && staleWhy(c, apps) && <span class="note muted why">{staleWhy(c, apps)}</span>}
               </td>
-              <td class="when muted">{never(c.newest) ? '—' : ago(c.newest)}</td>
+              <td class="when muted">{c.state === 'stale' && staleWhy(c, apps) && <span class="whyword">{staleWhy(c, apps)} · </span>}{never(c.newest) ? '—' : ago(c.newest)}</td>
               <td class="size muted" title={c.before ? `The night before: ${bytes(c.before)}` : undefined}>
                 {bytes(c.size)}{!c.shrank && changed(c) && <span class="was"> (was {bytes(c.before || 0)})</span>}
               </td>

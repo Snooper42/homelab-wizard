@@ -41,3 +41,6 @@ html.os-mac .starter.on:hover { box-shadow:0 0 0 2px var(--accent); }
 /* The picks in the middle too, so that in a small window the last row isn't one card at the left. */
 .welcome .starters { display:flex; flex-wrap:wrap; justify-content:center; }
 .welcome .starter { flex:0 0 clamp(136px, (100% - 40px) / 5, 164px); box-sizing:border-box; }
+/* On a phone Setup is reached from Settings, its way back in the bar above (parts/Crumbs.tsx mountWayBack). */
+#setupBack { display:none; }
+@media (max-width: 700px) { html.companion #setupBack { display:block; } }

@@ -189,7 +189,7 @@ export function Runtime({ i, start, open, install }: RuntimeProps) {
         </div>
       </> : <>
         <ol><li>{`Download ${i.runtime}, the engine every app runs in.`}</li><li>{(i.os || '').startsWith('macOS') ? 'Open the downloaded file and drag it to Applications.' : 'Run the downloaded installer.'}</li><li>Open it once and accept what it asks.</li></ol>
-        <div class="actions">{i.runtimeDownload && <button id="getRuntime" class="primary" onClick={() => open(i.runtimeDownload!)}>{`Download ${i.runtime}`}</button>}<span class="muted">{`Or in Terminal: ${i.runtimeHint}. ${moves}`}</span></div>
+        <div class="actions">{i.runtimeDownload && <button id="getRuntime" class="primary" onClick={() => open(i.runtimeDownload!)}>{`Download ${i.runtime}`}</button>}<span class="muted">{/* The web page isn't told the command (app/host.go). */}{i.runtimeHint ? `Or in Terminal: ${i.runtimeHint}. ${moves}` : moves}</span></div>
       </>}
     </>
   );

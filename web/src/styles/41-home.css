@@ -237,7 +237,7 @@ html.companion #phoneReport { order:0; }
   html.companion .antfilters { flex-wrap:wrap; width:100%; } html.companion .antfilters > select { flex:1 1 40%; min-width:0; height:36px; font-size:16px; } html.companion .antfilters > input { flex:1 0 100%; order:-1; height:36px; font-size:16px; }
   html.companion .anttable td.go .iconbtn { width:20px; height:40px; }
   /* Subscriptions' tabs share one line, as do its kinds, which slide sideways. */
-  html.companion #subNow .subtabs { width:100%; gap:0; justify-content:space-between; }
+  html.companion #subNow .subtabs { flex-wrap:nowrap; width:100%; gap:0; justify-content:space-between; }
   html.companion #subNow .subtab { padding:6px; font-size:13px; white-space:nowrap; }
   html.companion #subNow .subtab .n { margin-left:2px; }
   html.companion #subNow .subfilters { flex-wrap:nowrap; width:100%; overflow-x:auto; scrollbar-width:none; }

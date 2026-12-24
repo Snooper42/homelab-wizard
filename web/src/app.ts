@@ -24,7 +24,7 @@ import { h as vnode } from 'preact';
 import { render } from './parts/guard';
 import { onTabChange, tabbed } from './tabs';
 import { nav, same as samePlace, settle, Trail, type Place } from './history';
-import { mountShellNav, shellNavChanged } from './parts/Crumbs';
+import { mountShellNav, mountWayBack, shellNavChanged } from './parts/Crumbs';
 import { mountSideGrip } from './parts/SideGrip';
 import { fadeMore } from './parts/sideFade';
 import { mountTips } from './parts/Tips';
@@ -198,6 +198,7 @@ nav.label = (p: Place) => {
 noFill();
 // One bar of < > and where you are, in the shell, the same on every screen (parts/Crumbs.tsx).
 { const box = document.getElementById('shellNav'); if (box) mountShellNav(box); }
+if (onPhone()) mountWayBack($('setupBack'), 'Settings', () => navigate('settings'));
 // Find an app's hint: ⌘K (Ctrl K) finds anything; a click on it opens that too.
 { const k = document.getElementById('statusFindKey'); if (k) { k.textContent = isMac ? '⌘K' : 'Ctrl K'; k.onclick = () => openPalette(); } }
 // The sidebar's edge, to drag it wider or narrower (parts/SideGrip.ts).

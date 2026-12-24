@@ -507,4 +507,32 @@ export const homePhoneSmokes = [
     c = await homeCount(page);
     if (c.tone !== 'bad') throw new Error('an unwell app left the count ' + c.tone);
   } })),
+  // The owner (Dec 24): "perfect the Web UI". Backups had a title and no way to Home's other pages but the tab bar.
+  { name: "On a phone, Backups has Home's page menu, and says once why a copy was skipped", screen: 'backups', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForSelector('#backupChips .sidedropbtn:has-text("Backups")', { timeout: 5000 });
+    const title = await page.locator('#backups h1').evaluate((e) => e.parentElement.getBoundingClientRect().width);
+    if (title > 1) throw new Error('the title is still drawn beside the menu');
+    const row = page.locator('#backupRows tr.copy.stale').first();
+    if (((await row.innerText()).match(/Stopped/g) || []).length !== 1) throw new Error('Stopped: ' + await row.innerText());
+    const off = await row.evaluate((tr) => { const a = tr.querySelector('td.go').getBoundingClientRect(), r = tr.getBoundingClientRect(); return Math.abs((a.top + a.bottom) / 2 - (r.top + r.bottom) / 2); });
+    if (off > 3) throw new Error(`the arrow is ${off}px off the row's middle`);
+    await page.click('#backupChips .sidedropbtn');
+    await page.click('#backupChips .sidemenulist button[data-key="analytics"]');
+    await page.waitForSelector('#statusChips .sidedropbtn:has-text("Analytics")', { timeout: 5000 });
+    if (await page.locator('#backupChips').isVisible()) throw new Error('two menus');
+  } },
+  { name: 'On an iPad, Backups keeps its title, with no page menu over it', screen: 'backups', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await page.waitForSelector('#backupRows tr.copy', { timeout: 5000 });
+    if (await page.locator('#backupChips').isVisible() || !(await page.locator('#backups h1').isVisible())) throw new Error('the phone\'s menu on an iPad');
+    if (((await page.locator('#backupRows tr.copy.stale').first().innerText()).match(/Stopped/g) || []).length !== 1) throw new Error('Stopped, not once');
+  } },
+  { name: 'On a phone, Setup goes back to Settings', screen: 'setup', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.click('#shellNav button.back:has-text("Settings")', { timeout: 5000 });
+    await page.waitForSelector('#settings.active .frontlist', { timeout: 5000 });
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await page.click('#settingsNav .pagebtn, #settings .pagebtn', { timeout: 5000 });
+  } },
 ];

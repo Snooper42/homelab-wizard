@@ -47,7 +47,7 @@ What a phone may do also depends on how it was paired, on every phone (the phone
 | What changed since you looked (the dots), why an app restarted, its week up | yes | yes | yes, on the app's page | yes | |
 | Start, Stop (with Undo), Restart, Stop for a while, Roll back | yes | yes, held on a row (allowed changes) | yes, Face ID (allowed changes) | yes, plus a right-click menu and shortcuts | `AppAction`, `StopUntil` |
 | A stopped app's **Start** on its row | yes | yes; a look-only phone says *Start it from the computer* | yes; the same | yes | |
-| Open an app; Alt-click to copy its address; Shift-click for its address on this computer | yes | partly: Open only | yes: Open and Copy Address in its row's menu (`AppActionControls`); its address on the computer itself is the computer's, on purpose | yes, as the iPhone | |
+| Open an app; Alt-click to copy its address; Shift-click for its address on this computer | yes | yes: Open, and **Copy** beside its address on its page; its address on the computer itself is the computer's, on purpose | yes: Open and Copy Address in its row's menu (`AppActionControls`); its address on the computer itself is the computer's, on purpose | yes, as the iPhone | |
 | Open on a phone (a QR code) | yes | on purpose: it's already on the phone | on purpose: the same | on purpose | |
 | Send to my phone: an app's page (its row's menu) or the page you're on (⌘K), to a paired phone picked each time; never a wall screen, Finances only to a phone that sees them, a member's phone only Status and their own apps | yes, sends | yes, shows it at the bottom with Open | yes, a banner with Open | yes, as the iPhone | |
 | Open on the Computer: the computer's window goes to the page the phone is on (an app's page, Status, Backups, Finances) | yes, follows it | on purpose: the computer's own page is a click away there | yes, a phone allowed to change things (no Face ID: it changes no data) | yes, as the iPhone | `OpenOnComputer` |
@@ -76,10 +76,10 @@ What a phone may do also depends on how it was paired, on every phone (the phone
 | Storage card (the disk and each app's share) | yes | on purpose for now: not a phone card | yes: Settings' **What the apps keep** row (the total) opens it: the six largest folders, the rest counted, when the nightly backup measured them (`StorageCard`, `StoragePage`; Status on the iPhone stays as trimmed on Nov 9, with no cards under the apps); whose photos take what stays on the computer, on purpose (`phoneStorage`) | yes: **Storage** under Status's list, between Protection and Recent Alerts, and Settings' row | `StatusBoard` |
 | Downloads card (what the media apps have on the way, and the media drive's room) | no: Home has no such card any more | no | no | no | `Downloads`, `StatusBoard` still answer it for older apps; the drive's 85% and 95% warnings come through ntfy |
 | Memory and processor per app | yes | yes: Status' Analytics and its lines, read every 10 seconds (`Usage`, the `usage` card's reading; the owner's phones and wall screens, not a member's) | yes: on an app's page while it runs, Memory and Processor (`AppResources`, the `usage` card) | yes, as the iPhone | `StatusBoard`, `Usage` |
-| An app that keeps crashing; and when Homelab Wizard itself stopped unexpectedly (its crash note) | yes | partly: the row says so, no crash card | yes: the row says so, and a note at the top of Status when Homelab Wizard stopped unexpectedly (which part, when), with Share the Report and Hide, once per crash (`CrashNote`; Hide kept on this device; not on a wall screen) | yes, as the iPhone | `LastCrash` |
+| An app that keeps crashing; and when Homelab Wizard itself stopped unexpectedly (its crash note) | yes | yes: the row says so, and Home's note with *Send the report*, which makes it there to share, from a device that may make changes | yes: the row says so, and a note at the top of Status when Homelab Wizard stopped unexpectedly (which part, when), with Share the Report and Hide, once per crash (`CrashNote`; Hide kept on this device; not on a wall screen) | yes, as the iPhone | `LastCrash` |
 | The last Status while the computer can't be reached | on purpose: it's the computer | yes, over HTTPS | on purpose: the app keeps nothing on the device | on purpose | |
 | Away mode (the apps on the internet, when nothing answers) | on purpose | on purpose | yes | yes | |
-| Settings › Storage: each disk, what is free and what takes it | yes, with Measure now | yes, without Measure now | the largest folders, in Storage | as the iPhone | `Disks` |
+| Settings › Storage: each disk, what is free and what takes it | yes, with Measure now | yes, with Measure now from a device that may make changes | the largest folders, in Storage | as the iPhone | `Disks`, `MeasureStorage` |
 | A diagnostics report to share with a helper | yes | yes | yes, in Settings | yes | `Report`, `ReportLive` |
 | How many need a look, on the icon | yes (Dock, taskbar) | yes, where the page was added to the Home Screen or the Dock | yes, the tab's badge | yes, the sidebar's | |
 | The menu bar item (Open an app, Needs a look) | yes (menu bar or tray) | on purpose | on purpose: a phone has none | on purpose | |
@@ -98,6 +98,7 @@ What a phone may do also depends on how it was paired, on every phone (the phone
 | **Add files:** a file dropped on the window goes to the app that keeps its kind (Paperless-ngx, Immich, Library) | yes | on purpose: the files are on the computer; a phone has Immich's and Paperless's own apps | on purpose | on purpose | |
 | Memory and disk it uses; who in the household uses it | yes | yes (adding someone, from a device that may make changes) | yes: Memory and Disk on its page (the `usage` and `storage` cards; a phone's storage card carries each app's folder, never whose photos take what: `phoneStorage`), and Who Uses It, by name only (never an email or a sign-in; the owner's phones over https, never a member's or a wall screen) | yes, as the iPhone | `StatusBoard`, `AppPeople` |
 | Dozzle's live logs | yes | on purpose: kept to the computer (docs/Security.md, L1) | on purpose | on purpose | |
+| AdGuard Home's **Your devices' DNS**: its address, whether it answers, and how to set up each device | yes, with the relay's switch | yes; *Answer the house from this Mac* and Tailscale's names are switched on the computer | no | no | `HomeDNS` |
 | **Notes** on Syncthing's and CouchDB's pages: each Obsidian vault's word (*Up to date*, *iPad offline*, *2 conflicts*), this computer's Syncthing ID as a QR code, **Add…** a vault (Syncthing's page a folder, CouchDB's a LiveSync database), **Accept** for a device that asked | yes | on purpose: vaults are made and devices join at the computer (`companion.OnlyOnHost`; the mirror says *Only on the Mac*) | on purpose (frozen; `homelab notes status --json` holds what it would need) | on purpose, as the iPhone | |
 | **Links** on Decypharr's page: how many play, how many TorBox dropped, what's on its way, and when Decypharr last checked | yes | on purpose: read from the computer's own Decypharr, beside its page (`companion.OnlyOnHost`) | on purpose (frozen; `homelab links --json` holds what it would need) | on purpose, as the iPhone | |
 | Its settings: nightly updates (and Only on Sundays), alerts, pin | yes | yes (allowed changes) | yes, Face ID | yes | `SetAppSetting` |
@@ -197,7 +198,7 @@ Each phone sees Finances at the level it was paired with: none, the money card, 
 | Feature | Computer | Phone's page | iPhone | iPad | Phone calls |
 |---|---|---|---|---|---|
 | What the machine runs (system, runtime, version) | yes | yes, on Settings' This machine card | yes | yes | `Host` |
-| The checklist, **Do the N I can do for you** | yes ([Host](<Host.md#setting-up>)) | on purpose: setup is the computer's | partly: Look for problems → Fix these, and the checklist (the owner's yes, Nov 19): how many are done, what's left and what can wait, each step's why, and **Do the N I Can Do for You** for the steps the homelab does by itself (starting it, the scheduled jobs, Duplicati's jobs, AdGuard), after Face ID; a step that needs typing, a sign-in, a drive, a password or opens something to the outside says *On the computer* | partly, as the iPhone | `Homelab`, `Setup`, `RunSetupStep` |
+| The checklist, **Do the N I can do for you** | yes ([Host](<Host.md#setting-up>)) | yes, from a device that may make changes: Settings › Setup, for the steps the homelab does by itself; what needs a password, a drive or the computer's screen says so | partly: Look for problems → Fix these, and the checklist (the owner's yes, Nov 19): how many are done, what's left and what can wait, each step's why, and **Do the N I Can Do for You** for the steps the homelab does by itself (starting it, the scheduled jobs, Duplicati's jobs, AdGuard), after Face ID; a step that needs typing, a sign-in, a drive, a password or opens something to the outside says *On the computer* | partly, as the iPhone | `Homelab`, `Setup`, `RunSetupStep` |
 | The runtime, Ollama, Kopia's drive | yes | on purpose: the computer's | on purpose | on purpose | |
 
 ## Settings
@@ -216,7 +217,7 @@ Each phone sees Finances at the level it was paired with: none, the money card, 
 | The lock (Face ID), the widget's switch, **Alerts From** | — | — | yes | yes | |
 | **Lock After**: how long the app may be away before Face ID again (Right Away, 1, 5 or 15 minutes) | — | — | yes, 5 minutes unless changed (a change still asks; the screen locking locks it) | yes | |
 | Appearance, start at login, the menu bar or tray | yes ([Host](<Host.md>)) | on purpose: the phone's own | on purpose | on purpose | |
-| Update Homelab Wizard | yes | on purpose: no release notes for a phone yet | on purpose | on purpose | |
+| Update Homelab Wizard | yes | yes, from a device that may make changes, while the app is open on the computer: Settings › This Mac; one that asks for the computer's password is put in place there | on purpose | on purpose | `WizardUpdate`, `UpdateWizard` |
 | Uninstall | yes | on purpose | on purpose | on purpose | |
 
 ## Choose apps
@@ -233,7 +234,7 @@ Each phone sees Finances at the level it was paired with: none, the money card, 
 |---|---|---|---|---|---|
 | Alerts on the phone (ntfy) | — | the ntfy app, on any phone | the ntfy app, or this app while it's open (**Alerts From**) | the same | `AlertLog` |
 | Alerts on the computer's screen | yes (`DESKTOP_ALERTS`) | — | — | — | |
-| Buttons on alerts (Restart, Show Logs, Start) | — | on purpose: they open the iPhone app | yes: the app's page with the action waiting for a tap and Face ID | yes: the same, in the split view | |
+| Buttons on alerts (Restart, Show Logs, Start) | — | yes, with a domain or Tailscale's addresses: they open its page over https, Show Logs the app's log, Restart and Start their button at the bottom, for a tap; without either they open the iPhone app | yes: the app's page with the action waiting for a tap and Face ID | yes: the same, in the split view | |
 | Quiet hours, the memory alert, the weekly integrity check | yes, set on the computer, for every phone | yes | yes | yes | |
 | Alerts while the phone is locked | — | yes, on each device that turns them on in Settings › Alerts (an iPhone or iPad from its Home Screen icon); the ntfy app too | the ntfy app (push from this app needs the paid Apple program) | the same | `Push`, `SetPush` |
 
@@ -241,7 +242,7 @@ Each phone sees Finances at the level it was paired with: none, the money card, 
 
 | Feature | Computer | Phone's page | iPhone | iPad | Phone calls |
 |---|---|---|---|---|---|
-| Links into the app (`homelab://app/<id>`, `homelab://finances/<page>`, `?do=restart`) | — | on purpose: a web page has its own address | yes; a link never changes anything by itself | yes: the split view follows them as the iPhone's tabs do (`IntentInbox.outcome`, `landing`) | |
+| Links into the app (`homelab://app/<id>`, `homelab://finances/<page>`, `?do=restart`) | — | yes, after its own address (`/#open=homelab://app/<id>`); a link never changes anything by itself | yes; a link never changes anything by itself | yes: the split view follows them as the iPhone's tabs do (`IntentInbox.outcome`, `landing`) | |
 | A widget | the menu bar or tray | on purpose: add it to the Home Screen as a web app | yes, the Home Screen and the Lock Screen (with `HOMELAB_WIDGET`): health, and a money widget in words only (*On track until Nov 19*, *Next bill tomorrow*, never an amount: `MoneyLine`), each off until turned on, and the two side by side in a medium one | yes | |
 | Siri and Shortcuts (is everything running, am I on track, start, stop, restart, open an app) | — | on purpose | yes (*Am I on track?* says the money widget's words, never an amount, `CheckMoneyIntent`) | yes | |
 
