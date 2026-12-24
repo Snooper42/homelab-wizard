@@ -1,6 +1,8 @@
 // Home's smokes: an app's page: its cards, actions, log, settings, reach and sign-in details.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
-import { pageMock, protection, qbit, sampleIcon, status, stoppedByItself, tinyIcon, watchdog } from '../fixtures/home.mjs';
+import { toStatusPart } from '../fixtures/steps.mjs';
+import { hoursAgo } from '../fixtures/base.mjs';
+import { logTrouble, pageMock, protection, qbit, sampleIcon, status, stoppedByItself, tinyIcon, watchdog } from '../fixtures/home.mjs';
 import { homeRows, openAppPage } from '../fixtures/steps.mjs';
 import { assertCleanLayout } from '../fixtures/layout.mjs';
 
@@ -206,7 +208,8 @@ export const homeAppPageSmokes = [
   // Finding 5: on the phone, an app's log wraps its lines: none runs out of its box.
   { name: "An app's log on the phone wraps its lines, 390px wide", screen: 'app:vikunja', phone: ['companion'], mock: pageMock, run: async (page) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    const log = page.locator('#appLog .applog');
+    await page.click('#appLog a:text-is("Show log")', { timeout: 5000 });
+    const log = page.locator('#logSheet .applog');
     await log.waitFor({ timeout: 5000 });
     const wide = await log.evaluate((e) => e.scrollWidth > e.clientWidth + 1);
     if (wide) throw new Error('a log line runs out of its box');
@@ -316,16 +319,18 @@ export const homeAppPageSmokes = [
     if (await page.isVisible('#appLog .explained') || await page.evaluate(() => window.__leaked)) throw new Error("Vikunja's answer shows under Navidrome's log");
   } },
   { name: "An app's log: Read it again reads it again, Expand reads more", screen: 'app:vikunja', run: async (page) => {
-    await page.waitForSelector('#appLog .applog .line', { timeout: 5000 });
+    await page.click('#appLog a:text-is("Show log")', { timeout: 5000 });
+    await page.waitForSelector('#logSheet .applog .line', { timeout: 5000 });
     const reads = await page.evaluate(() => window.__MOCK.calls.Logs);
-    await page.click('#appLog button[title="Read it again"]');
+    await page.click('#logSheet button[title="Read it again"]');
     await page.waitForFunction((n) => window.__MOCK.calls.Logs > n, reads, { timeout: 2000 });
-    await page.click('#appLog a:text-is("Expand")');
-    await page.waitForSelector('#appLog a:text-is("Expand")', { state: 'detached', timeout: 2000 });
+    await page.click('#logSheet a:text-is("Expand")');
+    await page.waitForSelector('#logSheet a:text-is("Expand")', { state: 'detached', timeout: 2000 });
   } },
   // The owner (Dec 24), over a proxy's log pasted here by hand: a button that copies its last lines, looking as its neighbours do.
   { name: "An app's log: Copy takes the last 250 lines, and says so", screen: 'app:vikunja', mock: { logs: { vikunja: Array.from({ length: 400 }, (_, i) => (i === 300 ? 'login with api_key=made-up-key and Bearer made.up.token' : `line ${i + 1}`)).join('\n') + '\n' } }, run: async (page) => {
-    await page.waitForSelector('#appLog .applog .line', { timeout: 5000 });
+    await page.click('#appLog a:text-is("Show log")', { timeout: 5000 });
+    await page.waitForSelector('#logSheet .applog .line', { timeout: 5000 });
     if (await page.locator('#logCopy').getAttribute('title') !== 'Copy the last 250 lines') throw new Error('it says ' + await page.locator('#logCopy').getAttribute('title'));
     const reads = await page.evaluate(() => window.__MOCK.calls.Logs);
     await page.click('#logCopy');
@@ -335,16 +340,71 @@ export const homeAppPageSmokes = [
     if (got[150] !== 'login with api_key=… and Bearer …') throw new Error('a key was copied: ' + got[150]);
     if ((await page.evaluate(() => window.__MOCK.calls.Logs)) !== reads) throw new Error('it read the log again: an iPad lets nothing be copied after that');
     // The same size and line as Read it again beside it, and itself again after a moment.
-    const at = await page.evaluate(() => ['#logCopy', '#appLog button[title="Read it again"]'].map((q) => { const b = document.querySelector(q).getBoundingClientRect(); return [Math.round(b.top), Math.round(b.width), Math.round(b.height)].join(); }));
+    const at = await page.evaluate(() => ['#logCopy', '#logSheet button[title="Read it again"]'].map((q) => { const b = document.querySelector(q).getBoundingClientRect(); return [Math.round(b.top), Math.round(b.width), Math.round(b.height)].join(); }));
     if (at[0] !== at[1]) throw new Error('Copy and Read it again differ: ' + at.join(' and '));
     await page.waitForSelector('#logCopy[aria-label="Copy the last 250 lines"]', { timeout: 4000 });
   } },
+  // The owner (Dec 24): "make debugging in general a lot more simple", and "The UI needs to be nice too. No log UI."
+  { name: "An app's problems are rows in plain words, each with the way to its fix, and no line of the log", screen: 'app:vikunja', mock: { logProblems: { vikunja: logTrouble }, logs: { vikunja: 'one\ntwo\n' } }, run: async (page) => {
+    await page.waitForSelector('#appLog .problems li', { timeout: 5000 });
+    const rows = await page.locator('#appLog .problems li').allInnerTexts();
+    if (rows.length !== 4 || !/^Cloudflare refused the token\s+24 times, last .+\s+Open Settings$/.test(rows[0]) || !/^A repeating error/.test(rows[2]) || !/^One other error/.test(rows[3])) throw new Error(JSON.stringify(rows));
+    const card = await page.locator('#appLog').innerText();
+    if (/certbot|9109|project 12/.test(card) || await page.locator('#appLog .applog').count()) throw new Error('the log shows on the page: ' + card);
+    // Copy takes the homelab's own text, with nothing private in it, as it stands.
+    await page.click('#helpCopy[aria-label="Copy for help"]');
+    await page.waitForSelector('#helpCopy.copied', { timeout: 2000 });
+    if ((await page.evaluate(() => window.__MOCK.clipboard)) !== logTrouble.help) throw new Error('it copied something else');
+    await page.click('#appLog .problems li:nth-child(3) button:text-is("Show")');
+    await page.waitForSelector('#logSheet .applog .line:has-text("two")', { timeout: 2000 });
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#logSheet', { state: 'hidden', timeout: 2000 });
+    await page.click('#appLog .problems li:first-child button:text-is("Open Settings")');
+    await page.waitForSelector('#settings.screen.active :text("Cloudflare API token")', { timeout: 5000 });
+  } },
+  { name: "An app with no problems says so on one line, its log a click away, at its end", screen: 'app:vikunja', mock: { logs: { vikunja: Array.from({ length: 200 }, (_, i) => `line ${i + 1}`).join('\n') } }, run: async (page) => {
+    await page.waitForSelector('#appLog .problems li:has-text("No problems today")', { timeout: 5000 });
+    if (await page.locator('#helpCopy').count()) throw new Error('Copy for help with nothing wrong');
+    await page.click('#appLog a:text-is("Show log")');
+    await page.waitForSelector('#logSheet .applog .line', { timeout: 5000 });
+    const left = await page.evaluate(() => { const l = document.querySelector('#logSheet .applog'); return l.scrollHeight - l.clientHeight - l.scrollTop; });
+    if (left > 2) throw new Error(`the log opens ${left}px above its end`);
+  } },
+  { name: "An app's problems on a device that only looks change nothing", screen: 'app:vikunja', phone: ['companion'], mock: { ...pageMock, logProblems: { vikunja: logTrouble } }, run: async (page) => {
+    await page.waitForSelector('#appLog .problems li', { timeout: 5000 });
+    const said = await page.locator('#appLog .problems button').allInnerTexts();
+    if (said.some((t) => t !== 'Show')) throw new Error('a button to change something: ' + said);
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    if (wide > 0) throw new Error(`the page is ${wide}px too wide`);
+  } },
+  { name: "An app's problems on an iPad allowed to change things: Settings opens there, Setup is the Mac's", screen: 'app:vikunja', phone: ['companion', 'can-change'], mock: { ...pageMock, logProblems: { vikunja: logTrouble } }, run: async (page) => {
+    await page.setViewportSize({ width: 1000, height: 690 });
+    await page.waitForSelector('#appLog .problems li:nth-child(1) button:text-is("Open Settings")', { timeout: 5000 });
+    await page.waitForSelector('#appLog .problems li:nth-child(2) .hostonly:text-is("Only on the Mac")', { timeout: 5000 });
+    if (await page.locator('#appLog .problems li:nth-child(2) button').count()) throw new Error('a button that can only fail');
+  } },
+  { name: "Logs in an app's menu opens its log over its page", screen: 'status', run: async (page) => {
+    await toStatusPart(page, 'find');
+    await page.locator('#statusPart .cattile:has-text("Vikunja")').first().click({ button: 'right' });
+    await page.click('.rowmenu button:has-text("Logs"), [role=menuitem]:has-text("Logs")', { timeout: 5000 });
+    await page.waitForSelector('#logSheet .applog .line', { timeout: 5000 });
+    if (await page.locator('#app h1').innerText() !== 'Vikunja') throw new Error('not on its page');
+  } },
+  { name: "An app's tile says what its log keeps saying, and one the homelab doesn't know stays off Home's number", screen: 'status', mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'vikunja' ? { ...a, state: 'running', health: 'healthy', notAnswering: '', repeating: 'Same error, 24 times' } : a.id === 'navidrome' ? { ...a, state: 'running', health: 'healthy', notAnswering: '', repeating: 'Another app refused its key' } : a)) } }, run: async (page) => {
+    await toStatusPart(page, 'find');
+    await page.waitForSelector('#statusPart .cattile:has-text("Vikunja"):has-text("Same error, 24 times")', { timeout: 5000 });
+    await page.waitForSelector('#statusPart .cattile:has-text("Navidrome"):has-text("Another app refused its key")', { timeout: 5000 });
+    const said = await page.evaluate(() => document.querySelector('#statusCount')?.title || '');
+    if (/Vikunja/.test(said)) throw new Error('it raised Home’s number: ' + said);
+  } },
   { name: "An app's log with nothing in it has nothing to copy", screen: 'app:vikunja', mock: { logs: { vikunja: '' , default: '' } }, run: async (page) => {
-    await page.waitForSelector('#appLog .applog:has-text("the log is empty")', { timeout: 5000 });
+    await page.click('#appLog a:text-is("Show log")', { timeout: 5000 });
+    await page.waitForSelector('#logSheet .applog:has-text("the log is empty")', { timeout: 5000 });
     if (await page.locator('#logCopy').count()) throw new Error('an empty log offers Copy');
   } },
   { name: "An app's log offers Dozzle while it runs", screen: 'app:vikunja', mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'dozzle' ? { ...a, state: 'running', health: 'healthy', url: 'http://localhost:9999' } : a)) } }, run: async (page) => {
-    await page.click('#appLog a:has-text("Dozzle")', { timeout: 5000 });
+    await page.click('#appLog a:text-is("Show log")', { timeout: 5000 });
+    await page.click('#logSheet a:has-text("Dozzle")', { timeout: 5000 });
     if ((await page.evaluate(() => window.__MOCK.opened)) !== 'http://localhost:9999') throw new Error('Dozzle did not open');
   } },
   // The owner (Dec 23) had just installed Pocket ID: with no account yet its sign-in page only went round. Open goes where
@@ -387,7 +447,7 @@ export const homeAppPageSmokes = [
     if ((await page.evaluate(() => window.__MOCK.opened)) !== 'https://id.example.test/setup') throw new Error('Open went somewhere else');
   } },
   { name: 'No Explain without a local model', screen: 'app:vikunja', run: async (page) => {
-    await page.waitForSelector('#appLog .applog .line', { timeout: 5000 });
+    await page.waitForSelector('#appLog .problems li', { timeout: 5000 });
     if (await page.isVisible('#appLog button:has-text("Explain this")')) throw new Error('Explain shows without Ollama');
   } },
   { name: "A click on an app's page answers at once, there and on its row", screen: 'app:vikunja', mock: { actionDelay: 2000 }, run: async (page) => {

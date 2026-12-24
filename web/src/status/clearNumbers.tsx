@@ -9,6 +9,7 @@ import { navigate } from '../app';
 import { hostOnlyJob } from '../mirror';
 import { backUpNow, backupTrouble, redrawBackups } from '../screens/backups';
 import { financesData, showPaychecks } from '../screens/finances';
+import { showSettings } from '../screens/settings';
 import { redrawTidy, showNeeds, tidyData } from '../screens/tidy';
 import { needsYou, songsShort, swapped } from '../tidy/needsYou';
 import { pageOpener, statusById, statusData } from '../screens/status';
@@ -30,7 +31,7 @@ const shade = (which: string) => {
 const numbers: Record<string, Counted> = {
   status: {
     id: 'statusCount', name: 'Home', redraw: drawHealth,
-    now: () => healthItems().map((x) => ({ key: x.key, name: x.name, why: x.why, open: () => (x.app ? pageOpener.open(x.app) : navigate('status')) })),
+    now: () => healthItems().map((x) => ({ key: x.key, name: x.name, why: x.why, open: () => (x.app ? pageOpener.open(x.app) : x.setting ? showSettings([x.setting]) : navigate('status')) })),
     fix: async () => {
       await fixFlow(true);
       const down = healthItems().map((x) => statusById[x.app || '']).filter((a) => a?.state === 'stopped');

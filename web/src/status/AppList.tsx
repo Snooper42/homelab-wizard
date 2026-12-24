@@ -116,8 +116,12 @@ const rowWords = (a: api.AppStatus, p: AppListProps): [string, string] => {
   if (pend && !pend.failed) return ['warn', pend.note || doing[pend.action] || 'Working…'];
   const [cls, words] = stateOf(a, p.batteryPaused, p.held);
   const heavy = cls === 'ok' ? heavyWords(a, p.memory, p.catalog) : '';
-  return heavy ? ['warn', heavy] : [cls, words];
+  return heavy ? ['warn', heavy] : cls === 'ok' ? repeatWords(a) || [cls, words] : [cls, words];
 };
+
+/** What a running app's log keeps saying (homelab problems): amber for one the homelab knows to matter, and only words for
+ * an error it doesn't, which plenty of healthy apps repeat. Its page says the rest. */
+export const repeatWords = (a: api.AppStatus): [string, string] | null => (a.repeating ? [/^Same error/.test(a.repeating) ? 'ok' : 'warn', a.repeating] : null);
 
 /** The Shift key's name as each system says it: ⇧ on a Mac, Shift elsewhere. */
 const shift = (os: string) => (os === 'mac' ? '⇧' : 'Shift-');

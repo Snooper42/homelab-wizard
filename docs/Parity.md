@@ -91,6 +91,7 @@ What a phone may do also depends on how it was paired, on every phone (the phone
 | Its week (uptime and outages) | yes | yes | yes | yes | |
 | Its backup (last run, the copy, restore test, Back up now) | yes | yes; Back up now with allowed changes | yes | yes | |
 | Its logs (filter, errors in colour, Follow) | yes | yes | yes | yes, with ⌥⌘L | `Logs` |
+| What goes wrong in an app's log, by name, with the way to the fix, and Copy for help | yes | yes | gap: the log screen has neither yet | gap: as the iPhone | `LogProblems` |
 | Explain these logs (the local AI) | yes | gap: the page has no button for it yet | yes: the log's **⋯ › Explain This Log**, the last 200 lines redacted on the computer and read by its own Ollama; not on a wall screen or a member's phone | yes, as the iPhone | `ExplainLogs` |
 | Memory and disk it uses; who in the household uses it | yes | gap: `People` isn't a phone call | yes: Memory and Disk on its page (the `usage` and `storage` cards; a phone's storage card carries each app's folder, never whose photos take what: `phoneStorage`), and Who Uses It, by name only (never an email or a sign-in; the owner's phones over https, never a member's or a wall screen) | yes, as the iPhone | `StatusBoard`, `AppPeople` |
 | Dozzle's live logs | yes | on purpose: kept to the computer (docs/Security.md, L1) | on purpose | on purpose | |

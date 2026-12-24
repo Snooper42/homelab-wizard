@@ -1,17 +1,17 @@
 import { inTurn } from '../job/queue';
 import { mountAppPage } from '../page/AppPage';
-import type { Day } from '../page/types';
+import type { AppPageActions, Day } from '../page/types';
 import { stateOf } from '../status/AppList';
 import { icons, readIcon } from '../status/appIcons';
 import { stoppedNext } from '../status/stopFor';
 import { appActions, appsBusyNow, cliFlow, dnsRelayer, pageOpener, pendingOf, pickStatusPart, statusById, statusCrumb, statusData, unkept, unkeptChanged, watchRows } from './status';
 import { backupsData } from './backups';
 import { showWayIn } from '../status/commandSheet';
-import { catalog } from './choose';
+import { catalog, connectApps } from './choose';
 import { usedByPeople } from '../settings/household';
-import { showSettingsPage } from './settings';
+import { showSettings, showSettingsPage } from './settings';
 import { navigate, show } from '../app';
-import { $, $1, go, minute, showError, thisMachine } from '../core';
+import { $, $1, go, mayChange, minute, remote, showError, thisMachine } from '../core';
 import { dayText } from '../format';
 import { mirrored } from '../mirror';
 
@@ -167,6 +167,21 @@ const onCompanion = () => document.documentElement.classList.contains('companion
 // The dot on its ⚙ follows a Saved tick in its sign-in details.
 unkeptChanged.add(() => draw());
 
+/** Where a known problem's button goes (internal/logwatch, Fix). */
+function fixes(a: api.AppStatus, to: string): ReturnType<AppPageActions['fix']> {
+  const [what, of] = to.split(':');
+  switch (what) {
+    case 'setting': return () => showSettings([of]);
+    case 'page': return () => { navigate('settings'); showSettingsPage(of); };
+    case 'app': return statusById[of] && of !== a.id ? () => pageOpener.open(of) : undefined;
+    case 'connect': return remote() ? 'host' : () => { void connectApps(); };
+    case 'setup': return remote() ? 'host' : () => navigate('setup');
+    case 'backups': return () => navigate('backups');
+    case 'restart': return () => appActions.act(a, 'restart');
+  }
+  return undefined;
+}
+
 function draw() {
   if (!id) return;
   const a = statusById[id];
@@ -236,6 +251,8 @@ function draw() {
         return 'Copied';
       },
       logs: (lines) => go().Logs(id, lines),
+      problems: () => go().LogProblems(id),
+      fix: (to) => (mayChange() ? fixes(a, to) : undefined),
       done: () => go().History(id, '', 0),
       allDone: (search) => go().History('', search, 0),
       explain: () => go().ExplainLogs(id),

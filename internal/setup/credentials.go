@@ -5,9 +5,11 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -90,6 +92,42 @@ func (t Tester) Test(ctx context.Context, key string) Result {
 		return Result{Key: key, Message: err.Error()}
 	}
 	return Result{Key: key, OK: true, Message: msg}
+}
+
+// SavedKey is a setting tested by itself a few times a day (homelab watchdog): a login or a token that stopped working is
+// otherwise found when what needs it next fails.
+type SavedKey struct{ Key, Label string }
+
+// SavedKeys are they. Not the ping address and the topics' tokens, whose tests send something, nor the folders, which the
+// watchdog looks at itself.
+var SavedKeys = []SavedKey{
+	{"CLOUDFLARE_API_TOKEN", "Cloudflare API token"},
+	{"TUNNEL_TOKEN", "Cloudflare Tunnel token"},
+	{"NPM_API_PASSWORD", "Nginx Proxy Manager login"},
+	{"ADGUARD_PASSWORD", "AdGuard Home login"},
+	{"JELLYFIN_API_KEY", "Jellyfin API key"},
+	{"NAVIDROME_ADMIN_PASSWORD", "Navidrome login"},
+	{"DUPLICATI_PASSWORD", "Duplicati password"},
+}
+
+// noAnswer is a failure of the way there, in words, where the error itself no longer says so.
+var noAnswer = regexp.MustCompile(`(?i)connection refused|no such host|network is unreachable|timeout|timed out|deadline exceeded|(?:HTTP|status|:) (?:5\d\d|429)\b|too many requests|\bEOF\b`)
+
+// Refused tests key and reports what turned it away. A service that is stopped, slow or away says nothing about the key,
+// so refused is false for those, as for a key with no value or no test.
+func (t Tester) Refused(ctx context.Context, key string) (why string, refused bool) {
+	fn, ok := tests[key]
+	if !ok || t.Env[key] == "" {
+		return "", false
+	}
+	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+	_, err := fn(t, ctx)
+	var way net.Error
+	if err == nil || ctx.Err() != nil || errors.As(err, &way) || noAnswer.MatchString(err.Error()) {
+		return "", false
+	}
+	return err.Error(), true
 }
 
 func (t Tester) local(port string) string {

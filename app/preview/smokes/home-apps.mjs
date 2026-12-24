@@ -616,7 +616,8 @@ export const homeAppsSmokes = [
     await page.waitForSelector('#app .tile:has-text("This week") .value:has-text("Up 99")', { timeout: 5000 });
     if ((await page.$$('#app .weekbars .bar.warn')).length !== 1) throw new Error('the day with missed checks is not marked');
     await page.waitForSelector('#app .tile:has-text("Last backup") .value:has-text("Today"), #app .tile:has-text("Last backup") .value:has-text("Yesterday")', { timeout: 5000 });
-    await page.waitForSelector('#appLog .applog .line:has-text("Starting server")', { timeout: 5000 });
+    await page.waitForSelector('#appLog .problems li:has-text("No problems today")', { timeout: 5000 });
+    if (await page.locator('#app .applog').count()) throw new Error('its log is on the page');
     await page.waitForSelector('#appPeople li:has-text("Anna Smith")', { timeout: 5000 });
     if (await page.isVisible('#appPeople li:has-text("Cleo Smith")')) throw new Error('someone who does not use Vikunja is listed');
     await page.click('#shellNav button.back');

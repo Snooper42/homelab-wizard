@@ -363,6 +363,9 @@ type AppStatus struct {
 	// container was made, so it runs the old settings until `up` (or Fix
 	// it) recreates it.
 	SettingsChanged bool `json:"settingsChanged,omitempty"`
+	// Repeating is what a running app's log keeps saying, in a few words ("Cloudflare refused the token", "Same error,
+	// 24 times"), as the watchdog last found it (internal/logwatch).
+	Repeating string `json:"repeating,omitempty"`
 }
 
 func nonNil(s []string) []string {

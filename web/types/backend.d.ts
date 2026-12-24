@@ -54,6 +54,7 @@ declare namespace api {
     stoppedWhy?: string;
     notAnswering?: string;
     settingsChanged?: boolean;
+    repeating?: string;
   }
   interface Catalog {
     categories: api.Category[];
@@ -92,6 +93,12 @@ declare namespace api {
   interface FixPlan {
     runtime: boolean;
     items: api.FixItem[];
+  }
+  interface LogReport {
+    app: string;
+    name: string;
+    problems: logwatch.Problem[];
+    help: string;
   }
   interface Pasted {
     apps: custom.Spec[];
@@ -1656,6 +1663,23 @@ declare namespace links {
   }
 }
 
+declare namespace logwatch {
+  interface Fix {
+    label: string;
+    go: string;
+  }
+  interface Problem {
+    text: string;
+    title?: string;
+    known?: string;
+    fix?: logwatch.Fix | null;
+    count: number;
+    first?: string;
+    last?: string;
+    repeating?: boolean;
+  }
+}
+
 declare namespace media {
   interface Activity {
     at: string;
@@ -2215,6 +2239,7 @@ interface Backend {
     LastCrash(): Promise<crash.Crash | null>;
     LastStatus(): Promise<api.Reading | null>;
     Links(): Promise<app.LinksView>;
+    LogProblems(arg1: string): Promise<api.LogReport>;
     Logs(arg1: string, arg2: number): Promise<string>;
     LookForUpdates(arg1: boolean): Promise<app.UpdateState>;
     MarkKept(arg1: string, arg2: boolean): Promise<void>;

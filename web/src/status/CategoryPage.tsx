@@ -2,7 +2,7 @@ import { render } from '../parts/guard';
 import { useState } from 'preact/hooks';
 import { AppMark } from '../parts/AppMark';
 import { Icon } from '../Icon';
-import { type AppListProps, Actions, matches, stateOf } from './AppList';
+import { type AppListProps, Actions, matches, repeatWords, stateOf } from './AppList';
 import { whyOf } from './Tiles';
 import { RowMenu } from './RowMenu';
 import { heavyWords } from './memory';
@@ -56,6 +56,8 @@ export function tileLine(a: api.AppStatus, p: Pick<AppListProps, 'pending' | 'ba
   // Holding well over its usual memory: said in amber where its state is, Restart and Stop in its ⋯ menu.
   const heavy = cls === 'ok' ? heavyWords(a, p.memory, p.catalog || null) : '';
   if (heavy) return ['warn', heavy];
+  const again = cls === 'ok' ? repeatWords(a) : null;
+  if (again) return again;
   if (cls === 'ok' && a.health === 'native' && !a.since) return [cls, 'Running']; // its start isn't known (Windows)
   return [cls, cls === 'ok' && a.since ? upFor(a.since, now) : words];
 }
