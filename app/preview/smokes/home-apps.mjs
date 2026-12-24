@@ -269,7 +269,7 @@ export const homeAppsSmokes = [
   { name: 'Open on the computer: the window goes to the page a phone asked for', screen: 'status', run: async (page) => {
     await page.evaluate(() => window.__emit('open:link', { link: 'homelab://finances/recurring', from: "Sam's iPhone" }));
     await page.waitForSelector('#finances.active', { timeout: 5000 });
-    await page.waitForSelector('#finMenu [aria-current="page"]:has-text("Recurring")', { timeout: 5000 });
+    await page.waitForSelector('#finRoot .fx-topbar .fx-billview [aria-checked="true"]:text-is("List")', { timeout: 5000 });
     await page.evaluate(() => window.__emit('open:link', { link: 'homelab://app/vikunja', from: "Sam's iPhone" }));
     await page.waitForSelector('#app.active h1:has-text("Vikunja")', { timeout: 5000 });
     await page.evaluate(() => window.__emit('open:link', { link: 'https://example.com', from: "Sam's iPhone" }));

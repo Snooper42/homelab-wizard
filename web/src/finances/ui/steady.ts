@@ -57,19 +57,22 @@ export function arrive(root: HTMLElement | null, set: () => void) {
   if (holding) { set(); holding = 3; return; }
   const main = root?.closest('main'), at = main?.getBoundingClientRect();
   const mark = main && at && main.scrollTop > 0 ? document.elementFromPoint(at.left + at.width / 2, at.top + at.height / 2)?.closest<HTMLElement>('li, .card') : null;
+  const top = mark?.getBoundingClientRect().top ?? 0;
+  // Chrome holds a page of its own accord too, sometimes: both at once scrolled it twice as far.
+  if (main && mark) main.style.overflowAnchor = 'none';
+  const done = () => { holding = 0; main!.style.overflowAnchor = ''; };
   set();
-  if (!main || !mark || !root!.contains(mark)) return;
-  const top = mark.getBoundingClientRect().top;
+  if (!main || !mark || !root!.contains(mark)) { if (main) done(); return; }
   let scrolled = main.scrollTop;
   holding = 3;
   // Before the next picture, and the two after it: the cards may be packed again once their heights are known.
   const keep = () => {
-    if (!mark.isConnected || !mark.offsetHeight) { holding = 0; return; }
+    if (!mark.isConnected || !mark.offsetHeight) { done(); return; }
     const scale = mark.getBoundingClientRect().height / mark.offsetHeight || 1;
     // What you scrolled meanwhile is yours.
     const off = (mark.getBoundingClientRect().top - top) / scale + main.scrollTop - scrolled;
     if (Math.abs(off) >= 1) { const was = main.scrollTop; main.scrollTop += off; scrolled += main.scrollTop - was; }
-    if (--holding) requestAnimationFrame(keep);
+    if (--holding) requestAnimationFrame(keep); else done();
   };
   requestAnimationFrame(keep);
 }

@@ -114,7 +114,7 @@ export const financesReportsSmokes = [
     for (const card of ['.fx-flow']) {
       await finTab(page, 'Dashboard', { timeout: 5000 });
       await page.click(`${card} button[aria-label^="Open Recurring"]`, { timeout: 5000 });
-      await page.waitForSelector('#finMenu [aria-current="page"]:has-text("Recurring")', { timeout: 5000 });
+      await page.waitForSelector('#finRoot .fx-topbar .fx-billview [aria-checked="true"]:text-is("List")', { timeout: 5000 });
       // A typical month is Where it goes there now (F12: said once, not in a card of its own too).
       await page.waitForSelector('#finRoot .fx-spend .fx-caption:text-is("Spent in a typical month")', { timeout: 5000 });
     }
