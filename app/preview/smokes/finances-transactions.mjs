@@ -1232,7 +1232,7 @@ export const financesTransactionsSmokes = [
   // Something else went in on the Mac meanwhile: one Save keeps both.
   { name: 'Finances: a transaction added on a phone goes in beside another device’s', screen: 'finances', phone: ['companion', 'finances', 'can-change'], mock: { ledgerConflict: true, ledgerElsewhere: { id: 'mac1', date: '2026-10-30', account: 'chk', amount: -12, payee: 'Hardware shop' } }, run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });
-    await finAdd(page, 'Add a transaction');
+    await page.click('#finRoot .fx-addsplit > button >> nth=0');
     await page.fill('#finSheet label:has-text("Paid to") input', 'Bakery');
     await page.fill('#finSheet label:has-text("Amount") input', '7');
     await page.click('#finSheet button:text-is("Save")');
@@ -1241,7 +1241,7 @@ export const financesTransactionsSmokes = [
     if (!names.includes('Bakery') || !names.includes('Hardware shop')) throw new Error(`kept ${names}`);
     if (await page.isVisible('#error')) throw new Error('it still says it was changed elsewhere');
   } },
-  { name: 'Finances: a transaction added on two devices is asked about, not counted twice', screen: 'finances', mock: { ledgerConflict: true, ledgerElsewhere: { id: 'mac1', date: '2026-10-30', account: 'chk', amount: -7, payee: 'Bakery' } }, run: async (page) => {
+  { name: 'Finances: a transaction added on two devices is asked about, not counted twice', screen: 'finances', mock: { ledgerConflict: true, ledgerElsewhere: { id: 'mac1', date: new Date().toLocaleDateString('en-CA'), account: 'chk', amount: -7, payee: 'Bakery' } }, run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });
     await finAdd(page, 'Add a transaction');
     await page.fill('#finSheet label:has-text("Paid to") input', 'Bakery');

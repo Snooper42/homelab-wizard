@@ -222,6 +222,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0283 | A mortgage payment counts as spent | Medium | MERGED |
 | ISSUE-0284 | Budgets edited on a phone weren't saved | High | MERGED |
 | ISSUE-0285 | Finances moved from page to page | Low | MERGED |
+| ISSUE-0286 | Transactions added on two devices at once were refused | Medium | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -1205,6 +1206,16 @@ Checked against a made-up plan in Chromium, not on an iPhone.
 Measured on all 12 pages at four window sizes in Chromium, not in Safari on an iPad.
 
 **Receipt:** `ISSUE-0285: title, Add and sidebar hold still from page to page: yes/no`
+
+## ISSUE-0286: Transactions added on two devices at once were refused
+
+**What happened.** A transaction added or changed on one device was refused when another device, or the bank's daily read, had saved one since.
+
+**Now.** It goes in beside the other. When both changed the same transaction, or both added what looks like the same one (same day, account and amount), nothing is saved over or counted twice: the form stays, and says why beside **Save**.
+
+**On the Mac.** With Finances open on the Mac and an iPhone, add a transaction on the Mac, then another on the iPhone without reloading it: both are there.
+
+**Receipt:** `ISSUE-0286: a transaction added on each of two devices, both kept: yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 
