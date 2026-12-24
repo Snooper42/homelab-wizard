@@ -17,14 +17,12 @@ function ComicKeySheet({ opened, give, close }: { opened: number; give: (pasted:
   );
 }
 
-let box: HTMLElement | null = null;
 let opened = 0;
 
 /** Opens it; give keeps the key, or fails with why not (the sheet stays, saying so). */
 export function askComicKey(give: (pasted: string) => Promise<unknown>) {
-  if (!box) { box = document.createElement('div'); document.body.append(box); }
   const show = (on: boolean) => { const s = document.getElementById('comicKeySheet')!; if (s.hidden === on) s.hidden = !on; };
   opened++;
-  render(<ComicKeySheet opened={opened} close={() => show(false)} give={async (k) => { await give(k); show(false); }} />, box);
+  render(<ComicKeySheet opened={opened} close={() => show(false)} give={async (k) => { await give(k); show(false); }} />, document.getElementById('comicKeyBox')!);
   show(true);
 }
