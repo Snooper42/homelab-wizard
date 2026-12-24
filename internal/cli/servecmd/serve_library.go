@@ -203,6 +203,17 @@ func (h *Cmd) libraryMethods() map[string]companion.Method {
 			}
 			return library.Read(ctx, root)
 		}),
+		// A Comic Vine key pasted on the Comics page: kept once Comic Vine has taken it, and never sent back.
+		"TidyComicKey": change(func(ctx context.Context, args []json.RawMessage) (any, error) {
+			var pasted string
+			if err := arg(args, 0, &pasted); err != nil {
+				return nil, err
+			}
+			if err := library.KeepComicKey(ctx, pasted, save(ctx)); err != nil {
+				return nil, err
+			}
+			return library.Read(ctx, root)
+		}),
 		// Hide and Show only change what Library lists, never a file in a library.
 		"TidySetHidden": change(func(ctx context.Context, args []json.RawMessage) (any, error) {
 			var sections []string

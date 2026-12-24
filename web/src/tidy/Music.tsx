@@ -99,7 +99,7 @@ export function MoreMenu({ l, job, act, check, romm }: { l: Pick<library.TidyLib
           {l.kind === 'games' && romm && act.connectRomm && item('Connect RomM', act.connectRomm)}
           {l.kind === 'games' ? item('Check again', () => act.run('games', 'scan'), running) : l.kind === 'podcasts' ? (check && item('Check again', () => act.run('podcasts', 'tend'), running)) : l.kind === 'books' ? item('Review again', () => act.run('books', 'review'), running)
             // Comics' check needs Comic Vine's key: until it's added, To do asks for it and there's nothing to check again.
-            : l.kind === 'comics' ? (l.comicVineKey && item('Check again', () => act.run('comics', 'scan'), running))
+            : l.kind === 'comics' ? (l.comicVineKey && <>{item('Check again', () => act.run('comics', 'scan'), running)}{act.comicKey && item('Change Comic Vine key…', act.comicKey)}</>)
               : item('Scan again', () => act.run(l.kind, 'scan'), running)}
           {!l.inUse && item('Hide', () => act.hide(l.kind, true))}
         </ul>

@@ -9,8 +9,9 @@
   html.companion nav button { min-width:64px; min-height:44px; padding:7px 6px; }
   html.companion main { padding-top:calc(10px + env(safe-area-inset-top)); --main-top:calc(10px + env(safe-area-inset-top)); }
   html.companion .header { margin-bottom:8px; }
-  html.companion :is(.calc, .askbox, .dropbox, #bgJob) { left:auto; right:88px; bottom:calc(12px + env(safe-area-inset-bottom)); }
-  html.companion :is(.askbox, .dropbox, #bgJob) { left:12px; }
+  html.companion :is(.calc, .askbox, .dropbox) { left:auto; right:88px; bottom:calc(12px + env(safe-area-inset-bottom)); }
+  html.companion :is(.askbox, .dropbox) { left:12px; }
+  html.companion #bgJob { left:auto; right:calc(100% + 12px); bottom:12px; width:260px; }
   /* A pop-up has the whole height: its fields and its buttons both in view. */
   html.companion .panel.sheet:not([hidden], #_) { max-height:calc(100vh / var(--zoom, 1)); max-height:calc(100dvh / var(--zoom, 1)); padding-top:10px; border-radius:14px 14px 0 0; }
 }

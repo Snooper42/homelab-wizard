@@ -20,7 +20,7 @@ export interface Todo {
   gain?: number;
   /** risky: it throws things away (to the Trash), so it is never the screen's one main button. */
   /** onHost: on the mirror, a job only someone at the host runs (companion.OnlyOnHostJobs): said in its place. */
-  go?: { label: string; run: () => void; quiet?: boolean; risky?: boolean; onHost?: boolean };
+  go?: { label: string; run: () => void; quiet?: boolean; risky?: boolean; onHost?: boolean; free?: boolean };
   /** Something wrong (a drive away, a tool missing): said, in amber. */
   warn?: boolean;
   /** A drive or a folder away: fixed (plugged in, or chosen), not OK'd, so not in the count of things that need your OK. */
@@ -190,7 +190,7 @@ export function todosFor(l: library.TidyLibrary, d: library.TidyUp, act: TidyAct
     const filed = last(l, 'file');
     const sinceFiled = !!(scan && filed?.ok && n(filed.result?.filed) > 0 && Date.parse(filed.at) > Date.parse(last(l, 'scan')!.at));
     if (!l.comicVineKey) {
-      out.push({ kind: k, title: 'Add a Comic Vine key', sub: '', hint: "Free from Comic Vine's API page, signed in. Each comic is matched against Comic Vine with it.", go: { label: 'Add key…', run: () => act.settings(['COMICVINE_API_KEY']) } });
+      out.push({ kind: k, title: 'Add a Comic Vine key', sub: '', hint: "Free from Comic Vine's API page, signed in. Each comic is matched against Comic Vine with it.", go: act.comicKey && { label: 'Add key…', free: true, run: act.comicKey } });
       return out;
     }
     if (!scan || scan.skipped) {

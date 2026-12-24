@@ -34,7 +34,7 @@ func TestWhySaysAFailedRunInAFewWords(t *testing.T) {
 func TestAFixNamesTheFoldersAppAndTheComputer(t *testing.T) {
 	why, fix := Why("Input/output error")
 	job := func() []Job { return []Job{{Why: why, Fix: fix}} }
-	if got := At(job(), "Proton Drive", "darwin")[0].Reason(); got != "Couldn't read a backup file. On the Mac, open Proton Drive and let it finish syncing, then back up again." {
+	if got := At(job(), "Proton Drive", "darwin")[0].Reason(); got != "Couldn't read a backup file. Back up now fetches it again first. If it fails again, open Proton Drive on the Mac and let it finish syncing." {
 		t.Errorf("on a Mac: %q", got)
 	}
 	if got := At(job(), "", "linux")[0].Fix; strings.Contains(got, "the Mac") || !strings.Contains(got, folderApp) {

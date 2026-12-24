@@ -320,21 +320,21 @@ func bookFiles(dir string) (string, int64) {
 // comicExts are a comic's own files (a series' cover, ComicInfo.xml and the like aren't issues).
 var comicExts = []string{".cbz", ".cbr", ".cb7", ".cbt", ".pdf", ".epub"}
 
-// comicFiles is how many issues a series folder keeps, and their size.
-func comicFiles(dir string) (int, int64) {
+// comicFiles is how many issues a series folder keeps, their size,
+// and whether one of them can show its first page.
+func comicFiles(dir string) (n int, size int64, paged bool) {
 	_, files := dirs(dir)
-	var n int
-	var size int64
 	for _, f := range files {
 		if !slices.Contains(comicExts, strings.ToLower(filepath.Ext(f.Name()))) {
 			continue
 		}
 		n++
+		paged = paged || slices.Contains(pagedExts, strings.ToLower(filepath.Ext(f.Name())))
 		if info, err := f.Info(); err == nil {
 			size += info.Size()
 		}
 	}
-	return n, size
+	return n, size, paged
 }
 
 // series is a folder of comics: where it is under the library ("DC/Batman"),
@@ -344,6 +344,8 @@ type series struct {
 	issues int
 	size   int64
 	added  int64
+	// paged: one of its comics can show its first page (pages.go).
+	paged bool
 }
 
 // aVolume is a folder that divides a series, and is no series of its own.
@@ -355,7 +357,7 @@ var aVolume = regexp.MustCompile(`(?i)^(v|vol\.?|volume|book|part|season|annuals
 func comicSeries(folder, id string, added int64, depth int) (out []series) {
 	dir := filepath.Join(folder, filepath.FromSlash(id))
 	own := series{id: id, added: added}
-	own.issues, own.size = comicFiles(dir)
+	own.issues, own.size, own.paged = comicFiles(dir)
 	subs, _ := dirs(dir)
 	for _, d := range subs {
 		if depth <= 1 {
@@ -364,6 +366,7 @@ func comicSeries(folder, id string, added int64, depth int) (out []series) {
 		for _, s := range comicSeries(folder, id+"/"+d.Name(), modOf(d), depth-1) {
 			if s.id == id+"/"+d.Name() && aVolume.MatchString(d.Name()) {
 				own.issues, own.size, own.added = own.issues+s.issues, own.size+s.size, max(own.added, s.added)
+				own.paged = own.paged || s.paged
 				continue
 			}
 			out = append(out, s)
@@ -572,6 +575,7 @@ func readCollection(folder, kind string) []TidyItem {
 				add(s.id, path.Base(s.id), sub, s.added, filepath.Join(folder, filepath.FromSlash(s.id)))
 				it := &items[len(items)-1]
 				it.Issues, it.Size = s.issues, s.size
+				it.Cover = it.Cover || s.paged
 			}
 		}
 	case Podcasts:

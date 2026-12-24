@@ -153,3 +153,32 @@ func TestSetsAreKeptWhileRadarrRests(t *testing.T) {
 		t.Errorf("a failed read dropped what was kept: %+v", k)
 	}
 }
+
+// Where a film asked for stands: "Requested" for hours told the owner nothing (Dec 24).
+func TestSetsSayWhereARequestStands(t *testing.T) {
+	old := time.Now().Add(-3 * time.Hour).UTC().Format(time.RFC3339)
+	fresh := time.Now().Add(-5 * time.Minute).UTC().Format(time.RFC3339)
+	mux := http.NewServeMux()
+	say := func(body string) http.HandlerFunc {
+		return func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(body)) }
+	}
+	mux.HandleFunc("GET /api/v3/movie", say(`[{"id":1,"tmdbId":1,"hasFile":true},{"id":2,"tmdbId":2,"monitored":true,"added":"`+old+`"},{"id":3,"tmdbId":3,"monitored":true,"added":"`+old+`"},{"id":4,"tmdbId":4,"monitored":true,"added":"`+old+`"}]`))
+	mux.HandleFunc("GET /api/v3/collection", say(`[{"title":"S","movies":[{"tmdbId":1,"status":"released"},{"tmdbId":2,"year":2,"status":"released"},{"tmdbId":3,"year":3,"status":"released"},{"tmdbId":4,"year":4,"status":"released"},{"tmdbId":5,"year":5,"status":"released"},{"tmdbId":6,"year":6,"status":"released"}]}]`))
+	mux.HandleFunc("GET /api/v3/queue", say(`{"records":[{"movieId":2}]}`))
+	mux.HandleFunc("GET /api/v1/request", say(`{"results":[{"type":"movie","status":4,"createdAt":"`+old+`","media":{"tmdbId":5}},{"type":"movie","status":2,"createdAt":"`+fresh+`","media":{"tmdbId":4}}]}`))
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	withSetApps(t, setApp{srv.URL, "k"}, setApp{srv.URL, "k"})
+	got, err := Sets(t.Context(), t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var stands []string
+	for _, f := range got.Sets[0].Missing {
+		stands = append(stands, map[bool]string{true: "asked"}[f.Asked]+":"+f.State)
+	}
+	// Downloading; looked for since hours ago; asked for again minutes ago; refused by Seerr's hand-over; not asked for.
+	if want := []string{"asked:coming", "asked:none", "asked:", "asked:again", ":"}; !reflect.DeepEqual(stands, want) {
+		t.Errorf("stands %q, want %q", stands, want)
+	}
+}

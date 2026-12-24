@@ -38,7 +38,10 @@ html nav .bgjob button.bgdismiss:hover { background:var(--shade-06); }
 @media (prefers-reduced-motion: reduce) { .bgjob .bgtrack.working .bgfill { animation:none; width:100% !important; opacity:.5; } }
 @media (forced-colors: active) { .bgjob .bgfill { forced-color-adjust:none; background:Highlight; } }
 @media (max-width: 700px) {
-  html.companion #bgJob { position:fixed; left:12px; right:12px; bottom:calc(64px + env(safe-area-inset-bottom)); z-index:30; }
+  /* Over the tab bar, held by it: the bar's own blur and scrolling would clip a fixed one out of sight. */
+  html.companion nav:has(> #bgJob > *) { position:relative; overflow:visible; z-index:30; }
+  html.companion #bgJob .bgjob { background:var(--bg); border-radius:10px; }
+  html.companion #bgJob { position:absolute; left:12px; right:12px; bottom:calc(100% + 8px); }
   html.companion .bgjob { margin:0; }
   html.companion nav .bgjob button.bgopen { box-shadow:0 8px 24px var(--shade-18); font-size:13px; }
 }

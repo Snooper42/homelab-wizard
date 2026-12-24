@@ -116,6 +116,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0141 | Home's Needs you says why a backup failed, and what to do | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0142 | Library and Finances turned on or off, from the Welcome and in Settings | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0143 | Home kept every app under Your own apps after a lost answer | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0146 | An off-site backup that failed could only be tried again, with nothing to say how far it was | High | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -244,6 +245,8 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0294 | The web page on a folding phone (iPhone Duo): closed, turned, open | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0295 | Genres of streamed films and shows, not yet counted on the real library | Low | MERGED |
 | ISSUE-0296 | A job from the Mac as one line, not yet seen on the owner's iPad | Low | MERGED |
+| ISSUE-0297 | A film or show asked for never came, and only said Requested | High | MERGED |
+| ISSUE-0298 | Comics: nowhere to add the Comic Vine key on an iPad, and no covers | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -1343,6 +1346,28 @@ The web page had nothing made for a folding phone (iPhone Duo). Turned on its si
 
 **Receipt:** `ISSUE-0296: one line on its own page: yes/no; the small bar on the others: yes/no`
 
+## ISSUE-0297: A film or show asked for never came, and only said Requested
+
+**What was wrong:** three ways a film or show asked for never came, each saying *Requested* the whole time. Seerr hands a request to Radarr or Sonarr once: while they rested it was marked failed, which nothing read, so nobody woke them or asked again. A running Library job kept them resting until it ended. And one not found on the first look was not looked for again while they stayed up for it.
+
+**What changed:** a check of its own each minute, beside Library's jobs, wakes them for a failed request too and has Seerr hand it over again: at once, then after 10 minutes, an hour, 6 hours, then daily, for 30 days. What was asked for and isn't here is searched for every 6 hours (*Best versions* does its own looking when it is on). **Complete a set** says where each one stands: *Requested*, *Trying again*, *On the way* or *Not found yet*.
+
+Read from Seerr 3.4's source and tested with a stand-in for it and Radarr, not the real ones. Whether this is what held up the owner's own requests isn't known yet.
+
+**On the Mac or iPad:** a few minutes after updating, open Library › Movies › *Complete a set*. The films asked for earlier say *On the way* or *Not found yet*. Then ask for one more.
+
+**Receipt:** `ISSUE-0297: what the earlier ones say: …; a new request arrived: yes/no, after … minutes`
+
+## ISSUE-0298: Comics: nowhere to add the Comic Vine key on an iPad, and no covers
+
+**What was wrong:** a Comic Vine key could only be added in the Mac app's Settings › Connected apps, and Comics didn't say so; on an iPad there was nowhere. A series without a cover picture beside its files showed a plain icon.
+
+**What changed:** **Add key…** on Library › Comics opens a small box, on the Mac, iPad and iPhone. The key is tried with Comic Vine as it's pasted, kept only if it works, and the comics are checked with it straight away. *More › Change Comic Vine key…* changes it later. Covers now come from the first page inside the first issue (`.cbz` and `.cbr`), with no key needed.
+
+**On the iPad:** Library › Comics: covers show. **Add key…**, **Paste key**.
+
+**Receipt:** `ISSUE-0298: covers show: yes/no; the key was taken on the iPad: yes/no`
+
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 
 **On the Mac**, once a release has it:
@@ -1530,6 +1555,18 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 **On the iPad:** use Home as usual for a day, refreshing it now and then.
 
 **Receipt:** `ISSUE-0143: the categories always there: yes/no`
+
+## ISSUE-0146: An off-site backup that failed could only be tried again, with nothing to say how far it was
+
+**What was wrong:** *Back up now* on a failed off-site backup only ran it again, so one that couldn't read a file the cloud drive keeps online failed again. The backups ran one by one from the page, so closing it stopped the rest. Nothing said how far one was. One that took longer than 15 minutes was called failed, because Duplicati's sign-in had run out. On an iPhone, any command that was hidden went out of sight altogether.
+
+**What changed:** *Back up now* first fetches the backup's own small files, and the one Duplicati named, from the cloud drive, then backs up; one command runs them all on the homelab, page or no page. The row says *Backing up 1 of 3 · 45%*, or *Waiting for the backup folder* when nothing has moved for five minutes. **Minimize** puts it in a small bar that follows you, and a tap brings the window back.
+
+**Not known yet:** whether files kept online are why the owner's backups fail, and whether macOS lets the homelab fetch them.
+
+**On the iPad:** tap the number on Home, **Back up now**, then **Minimize**. The bar goes on over other pages; the same on the iPhone.
+
+**Receipt:** `ISSUE-0146: percent seen: yes/no; minimized and went on: yes/no; ended with: Backed up / the words shown`
 
 ## ISSUE-0136: A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones
 

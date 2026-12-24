@@ -3,6 +3,7 @@
 import { openFold } from '../tidy/Fold';
 import { needsYou } from '../tidy/needsYou';
 import { hiddenOf, jobTitle, tabNow } from '../tidy/words';
+import { askComicKey } from '../tidy/ComicKey';
 import { mountTidy, mountTidyMenu, mountTidySheet } from '../tidy/Tidy';
 import { mountBestSheet } from '../tidy/BestSheet';
 import type { TidyConfirm, TidyJob, TidyTab } from '../tidy/types';
@@ -13,7 +14,7 @@ import { showSettings } from './settings';
 import type { OpenedItem } from '../tidy/ItemPage';
 import { cliFlow, statusData } from './status';
 import { holdStill } from '../finances/ui/steady';
-import { $, errorText, go, narrowScreen, onPhone, remote, showError } from '../core';
+import { $, errorText, go, mayChange, narrowScreen, onPhone, remote, showError } from '../core';
 
 export const tidyData = store(() => go().TidyUp());
 let tab: TidyTab = 'overview';
@@ -147,6 +148,13 @@ function drawAll() {
       reveal: onHost ? undefined : (path) => { Promise.resolve(go().TidyReveal(path)).catch(showError); },
       copy: (text) => { Promise.resolve(window.runtime.ClipboardSetText ? window.runtime.ClipboardSetText(text) : navigator.clipboard.writeText(text)).catch(showError); },
       settings: (keys) => (keys?.length ? showSettings(keys) : navigate('settings')),
+      // Kept, then the comics are checked with it: one paste is all it takes. Not while something else runs: To do has Check.
+      comicKey: mayChange() ? () => askComicKey(async (pasted) => {
+        tidyData.set(await go().TidyComicKey(pasted));
+        if (job?.ended && !job.ended.ok && job.kind === 'comics') job = null;
+        draw();
+        if (!tidyData.value?.lock && !(job && !job.ended)) run('comics', 'scan');
+      }) : undefined,
       review: () => { reviewing = true; tab = 'books'; try { localStorage.setItem('homelab.tidyTab', tab); } catch { /* none */ } showReview = true; draw(); if (!review) loadReview(); tabChanged(); },
       cover: (id, which) => go().TidyCover(id, which),
       sendBook: {

@@ -101,6 +101,8 @@ func (h *Cmd) Media(ctx context.Context, args []string) error {
 			return errors.New("homelab media restore <run> [--yes]: the run is in Library's record (data/media.json)")
 		}
 		return h.mediaEngine(ctx, "trash", "restore", args[1:])
+	case "requests":
+		return h.tendRequests(ctx, time.Now())
 	case "tick":
 		return h.mediaTick(ctx)
 	case "podcasts":

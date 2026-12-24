@@ -6,6 +6,12 @@ import { count } from './words';
 import { LibIcon } from './shared';
 import { Fold, FoldGroup, FoldRow } from './Fold';
 
+// Where one asked for stands, in two or three words.
+const standing: Record<string, [string, string]> = {
+  again: ['Trying again', 'Radarr couldn’t take it yet. It’s handed over again by itself'],
+  coming: ['On the way', 'Downloading now'],
+  none: ['Not found yet', 'Looked for again every few hours, by itself'],
+};
 const FIRST = 8; // series listed before Show all
 
 export function Sets({ sets }: { sets: NonNullable<TidyActions['sets']> }) {
@@ -30,7 +36,7 @@ export function Sets({ sets }: { sets: NonNullable<TidyActions['sets']> }) {
       {got.sets.slice(0, all ? undefined : FIRST).flatMap((s) => [
         <FoldGroup key={s.name} name={`${s.name} · ${s.have} of ${s.of}`} />,
         ...s.missing.map((f) => <FoldRow key={f.id} lead={<LibIcon kind="movies" />} name={f.title} sub={f.year ? String(f.year) : undefined}
-          end={f.asked || asked.has(f.id) ? <span class="muted" title="It comes to the library once it's found">Requested</span>
+          end={f.asked || asked.has(f.id) ? <span class="muted" title={standing[f.state ?? '']?.[1] ?? "It comes to the library once it's found"}>{standing[f.state ?? '']?.[0] ?? 'Requested'}</span>
             : got.requests ? <button type="button" class="small" disabled={!!busy} aria-label={`Request ${f.title}`} onClick={() => request(f.id)}>Request</button> : undefined} />),
       ])}
     </Fold>

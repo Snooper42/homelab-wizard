@@ -133,13 +133,13 @@ export function TidyScreen(p: TidyProps) {
       {job && job.kind === 'inbox' && job.action === 'scan' && tab === 'overview' && <InboxBar job={job} stop={act.stop} done={p.closeJob}
         review={() => document.querySelector('#tidy .tidyneedslook')?.scrollIntoView({ block: 'start', behavior: 'smooth' })} />}
       {organizing && <StagingCard staged={staged} tab={tab} act={act} job={job} />}
-      {job && !(job.kind === 'inbox' && job.action === 'scan') && jobHere && <Demoted.Provider value={organizing}><JobPanel job={job} stop={act.stop} done={p.closeJob} fix={installFix(job, p.d, act)} settings={act.settings}
+      {job && !(job.kind === 'inbox' && job.action === 'scan') && jobHere && <Demoted.Provider value={organizing}><JobPanel job={job} stop={act.stop} done={p.closeJob} fix={installFix(job, p.d, act)} settings={act.settings} comicKey={act.comicKey}
         // A job that asked first (a swap, an apply) is tried again from its own button, which asks again.
         again={job.yes ? undefined : () => act.run(job.kind, job.action, job.args || [])} /></Demoted.Provider>}
       {p.error && !d && <Card kind="notice" id="tidyError" role="alert"><strong>Library's record couldn't be read</strong><span class="muted">{p.error}. Nothing in your libraries changed. <button class="small" onClick={p.reload}>Try again</button></span></Card>}
       {!d ? (!p.error && <Empty>Reading…</Empty>) : (
         <Elsewhere.Provider value={other ? jobTitle(other.kind, other.action, other.flags || []) : ''}>
-          <Demoted.Provider value={organizing || (!!job && (stateOf(job) === 'paused' || (stateOf(job) === 'failed' && jobHere && !onPhone() && !!causeSetting(job))))}><div class="finbody tidybody tidydrop">
+          <Demoted.Provider value={organizing || (!!job && (stateOf(job) === 'paused' || (stateOf(job) === 'failed' && jobHere && !!causeSetting(job) && (!onPhone() || (!!act.comicKey && causeSetting(job)!.name === 'Comic Vine')))))}><div class="finbody tidybody tidydrop">
             {tab === 'games' ? <GamesTab d={d} job={job} act={act} /> : tab === 'podcasts' ? <PodcastsTab d={d} job={job} act={act} /> : tab === 'overview' || !lib(d, tab) ? <Overview d={d} job={job} act={act} review={p.review} pick={p.pick} placing={p.placing} folders={folders} phone={compact()} />
               : <LibraryTab kind={tab} d={d} job={job} act={act} review={p.review} reviewError={p.reviewError} reloadReview={p.reloadReview} skip={p.skip} toggle={p.toggle} pick={p.pick} reviewing={p.reviewing} />}
           </div></Demoted.Provider>

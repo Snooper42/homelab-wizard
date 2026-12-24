@@ -664,6 +664,8 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       // A preview says what the command would do (cliPreview, as the computer words it), the run what it did.
       for (const line of (!apply && M.cliPreview?.[action]) || M.cliLog[action] || ['Nothing to do.']) { await later(null, 80); emit('cli:log', line.replace('%s', target)); }
       if (apply && M.jobApps?.[action]) await this.playApps(M.jobApps[action]);
+      // homelabSays: lines it prints one by one, homelabPace ms apart (a backup's progress).
+      for (const line of (apply && M.homelabSays?.[action]) || []) { await later(null, M.homelabPace || 300); emit('cli:log', line); }
       // homelabDelay: a long command (ms more once applied), to hide it while it runs.
       if (apply && M.homelabDelay) await later(null, M.homelabDelay);
       // AdGuard Home's switch (homelab adguard relay on|off): the house answered from this computer, or, with
@@ -861,6 +863,13 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     TidySetPace: (pace) => {
       (M.tidyPace ??= []).push(pace);
       M.tidy = { ...M.tidy, settings: { ...M.tidy.settings, TIDY_TDARR_PACE: pace } };
+      return later(M.tidy);
+    },
+    // A Comic Vine key pasted on the Comics page: one with "bad" in it is refused (M.comicKeys, each call).
+    TidyComicKey: (pasted) => {
+      (M.comicKeys ??= []).push(pasted);
+      if (pasted.includes('bad')) return Promise.reject("Comic Vine didn't accept this key: copy it again from comicvine.gamespot.com/api, signed in");
+      M.tidy = { ...M.tidy, libraries: M.tidy.libraries.map((l) => (l.kind === 'comics' ? { ...l, comicVineKey: true } : l)) };
       return later(M.tidy);
     },
     // Hide and Show: what it keeps (M.tidyHidden, each call), each section's hidden flag set from it.

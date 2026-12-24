@@ -14,6 +14,7 @@ import { showSettings, showSettingsPage } from '../screens/settings';
 import { redrawTidy, showNeeds, tidyData } from '../screens/tidy';
 import { needsYou, songsShort, swapped } from '../tidy/needsYou';
 import { pageOpener, statusById, statusData } from '../screens/status';
+import { bgAside } from '../job/Background';
 import { checkNow } from './checkNow';
 import { fixFlow, startStopped } from './commandSheet';
 import { drawHealth, healthItems, reason, type Fix } from './healthCount';
@@ -105,16 +106,37 @@ export async function clearNumbers(which: string[]) {
 interface Doing { row: Needs; busy?: string; done?: string; bad?: string; token?: 'press' | 'field' }
 const doing = new Map<string, Doing>();
 let redraw: () => void = () => {};
-const say = (row: Needs, d: Omit<Doing, 'row'>) => { doing.set(row.key, { row, ...d }); redraw(); };
+const say = (row: Needs, d: Omit<Doing, 'row'>) => { doing.set(row.key, { row, ...d }); redraw(); chip(); };
+/** Minimize: with the list closed, a fix that runs is a chip where a hidden command's is, and how it ended stays there
+ * until it is tapped or put away. */
+let minimized = false;
+function chip() {
+  const all = [...doing.values()], d = all.find((x) => x.busy) || all.find((x) => x.bad) || all.find((x) => x.done);
+  if (!minimized || !d) return bgAside(null);
+  const [, at = 1, of = 1] = /(\d+) of (\d+)/.exec(d.busy || '') || [], [, pct = 0] = /(\d+)%/.exec(d.busy || '') || [], jobs = d.row.fix?.jobs?.length || 0;
+  bgAside({
+    b: { title: jobs > 1 ? 'Backups' : d.row.name, state: d.busy ? 'running' : d.bad ? 'failed' : 'done', pct: (100 * (+at - 1) + +pct) / +of, step: d.busy || (d.bad ? sentence(d.bad) : d.done!) },
+    open: () => list([]), drop: () => { for (const [k, x] of doing) if (!x.busy) doing.delete(k); chip(); },
+  });
+}
 
-/** Each job in turn. One that fails doesn't keep the next from running; the first that did is said. */
+/** All the jobs in one command, each in turn on the homelab's computer: it goes on with the page closed. Which one it is at
+ * comes from what it prints ("Homelab Photos: backing up…"). */
 async function backUpJobs({ jobs = [] }: Fix, at: (words: string) => void) {
-  let bad: unknown;
-  for (const [i, job] of jobs.entries()) {
-    if (jobs.length > 1) at(`Backing up ${i + 1} of ${jobs.length}…`);
-    try { await go().Homelab('duplicati-run', job, true); } catch (e) { bad ??= new Error(errorText(e).replace(`${job}: `, '')); }
-  }
-  if (bad) throw bad;
+  if (jobs.length > 1) at(`Backing up 1 of ${jobs.length}…`);
+  const off = window.runtime.EventsOn('cli:log', (line: string) => {
+    const i = jobs.findIndex((j) => line.includes(`${j}: `));
+    if (i < 0) return;
+    const now = line.slice(line.indexOf(`${jobs[i]}: `) + jobs[i].length + 2), of = jobs.length > 1 ? ` ${i + 1} of ${jobs.length}` : '';
+    if (/^\d+%$/.test(now)) at(`Backing up${of} · ${now}`);
+    else if (/^backing up/.test(now)) at(`Backing up${of}…`);
+    else if (now === 'checking' || now === 'finishing') at(`${sentence(now)}${of}…`);
+    // Nothing has moved for a while (internal/duplicati, Waiting): said, or it looks stuck.
+    else if (/^waiting/.test(now)) at(`Waiting for the backup folder${of && ` ·${of}`}`);
+  });
+  try { await go().Homelab('duplicati-run', jobs.join(', '), true); } catch (e) {
+    throw new Error(jobs.reduce((s, j) => s.replace(`${j}: `, ''), errorText(e)));
+  } finally { off(); }
 }
 /** Each fix: its words while it runs, once done, and what it runs. */
 const fixes: Record<Fix['does'], { busy: string; done: string; run: (f: Fix, at: (words: string) => void) => Promise<unknown> }> = {
@@ -138,6 +160,8 @@ async function putRight(row: Needs, token?: string) {
     say(row, { busy });
     await run(fix, (words) => say(row, { busy: words }));
   } catch (e) {
+    // Of several backups some may have gone through: the row then names only those that didn't.
+    if (fix.jobs && fix.jobs.length > 1) await checkNow();
     const bad = fix.does === 'job' ? reason(errorText(e)).why : errorText(e);
     return say(row, fix.does === 'renew' && /Cloudflare API token/.test(bad) ? { token: 'press' } : { bad });
   }
@@ -192,12 +216,13 @@ function NumbersSheet() {
   const [, again] = useState(0);
   redraw = () => again((n) => n + 1);
   // What was put right is said once: it is gone the next time the list opens.
-  const close = () => { $('numbersSheet').hidden = true; for (const [k, d] of doing) if (!d.busy) doing.delete(k); };
-  list = (w) => { setWhich(w); $('numbersSheet').hidden = false; };
+  const close = () => { $('numbersSheet').hidden = true; for (const [k, d] of doing) if (!d.busy) doing.delete(k); minimized = true; chip(); };
+  list = (w) => { setWhich(w.length ? w : ['status']); $('numbersSheet').hidden = false; minimized = false; chip(); };
   const live = which.flatMap((w) => numbers[w].now().map((x) => ({ w, x })));
   const rows = [...[...doing.values()].filter((d) => !live.some((r) => r.x.key === d.row.key)).map((d) => ({ w: 'status', x: d.row })), ...live];
   const asking = rows.some((r) => doing.get(r.x.key)?.token);
-  const left = live.some((r) => !doing.get(r.x.key)?.done);
+  const busy = [...doing.values()].some((d) => d.busy);
+  const left = !busy && live.some((r) => !doing.get(r.x.key)?.done);
   const hide = () => {
     for (const w of which) { putAway(w, numbers[w].now().map((x) => x.key)); numbers[w].redraw(); }
     close();
@@ -207,7 +232,7 @@ function NumbersSheet() {
       <h2 id="numbersTitle">Needs you</h2>
       <ul class="fixrows">{rows.map(({ w, x }) => <Row key={w + x.key} x={x} from={which.length > 1 ? `${numbers[w].name} · ` : ''} close={close} />)}</ul>
       <div class="numbersfoot">{left && <button type="button" class="btn" title="Until something new needs a look" onClick={hide}>Hide the number</button>}
-        <button type="button" class={asking ? 'btn' : 'primary small'} data-closes onClick={close}>Done</button></div>
+        <button type="button" class={asking ? 'btn' : 'primary small'} data-closes title={busy ? 'It goes on with this closed' : undefined} onClick={close}>{busy ? 'Minimize' : 'Done'}</button></div>
     </Sheet>
   );
 }

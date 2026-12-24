@@ -58,6 +58,8 @@ export interface TidyActions {
   copy?: (text: string) => void;
   /** Settings; with keys, opened at those settings (Jellyfin's API key). */
   settings: (keys?: string[]) => void;
+  /** Comic Vine's key pasted in, where a change may be made from. */
+  comicKey?: () => void;
   review: () => void;
   cover: (id: number, which: 'current' | 'new') => Promise<string>;
   /** A page of a library's items matching query, sorted by sortBy (read, never written). */

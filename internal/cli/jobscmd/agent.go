@@ -110,6 +110,8 @@ type agentRun struct {
 	// Tidy Up's minute (homelab media tick): the inbox, Tdarr's finished
 	// work, and the 03:00 scrubber, beside the timetable, never holding it up.
 	tidying atomic.Bool
+	// What's asked for in Seerr is handed over beside Library's minute, which waits for its jobs.
+	handing atomic.Bool
 	// Sunday's check of the backups runs on its own too: it can take
 	// minutes, and the watchdog's next run should not wait for it.
 	verifying   atomic.Bool
@@ -336,6 +338,14 @@ func (a *agentRun) probeDNS() {
 }
 
 func (a *agentRun) tidy() {
+	if a.handing.CompareAndSwap(false, true) {
+		a.wg.Add(1)
+		go func() {
+			defer a.wg.Done()
+			defer a.handing.Store(false)
+			_ = a.run("requests", "media", "requests")
+		}()
+	}
 	if a.tidying.CompareAndSwap(false, true) {
 		a.wg.Add(1)
 		go func() {

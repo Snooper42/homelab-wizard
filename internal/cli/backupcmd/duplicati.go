@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -64,8 +65,9 @@ func (h *Cmd) DuplicatiCmd(ctx context.Context, args []string) error {
 // runWait is how long a run is waited for: a first copy of many photos takes hours, and goes on without this.
 var runWait = 3 * time.Hour
 
-// duplicatiRun runs one backup job now (homelab duplicati run "Homelab Photos"): Home's Back up now, beside one that
-// failed. A backup whose files failed their check has them checked again after it: that is what the failure was.
+// duplicatiRun runs a backup job now, or several one after another (homelab duplicati run "Homelab Photos, Homelab
+// Databases"): Home's Back up now, beside those that failed. One that fails keeps no other from running, and the first
+// that did is the error. All of them wait here, not on the page that asked: it may be closed.
 func (h *Cmd) duplicatiRun(ctx context.Context, name string) error {
 	c, err := h.DuplicatiLogin(ctx)
 	if err != nil {
@@ -77,13 +79,47 @@ func (h *Cmd) duplicatiRun(ctx context.Context, name string) error {
 	}
 	checks := duplicati.LoadChecks(duplicati.CheckPath(h.Root))
 	jobs = duplicati.WithChecks(jobs, checks)
-	i := slices.IndexFunc(jobs, func(j duplicati.Job) bool { return strings.EqualFold(j.Name, name) })
-	if i < 0 {
-		return fmt.Errorf("Duplicati has no backup job called %q (homelab duplicati jobs lists them)", name)
+	find := func(name string) int {
+		return slices.IndexFunc(jobs, func(j duplicati.Job) bool { return strings.EqualFold(j.Name, strings.TrimSpace(name)) })
 	}
-	j := jobs[i]
+	names := []string{name}
+	if find(name) < 0 {
+		names = strings.Split(name, ",")
+	}
+	var chosen []duplicati.Job
+	for _, n := range names {
+		i := find(n)
+		if i < 0 {
+			return fmt.Errorf("Duplicati has no backup job called %q (homelab duplicati jobs lists them)", strings.TrimSpace(n))
+		}
+		chosen = append(chosen, jobs[i])
+	}
+	var first error
+	// The wait is for all of them: past it, the rest are still handed to Duplicati, which goes on by itself.
+	until := time.Now().Add(runWait)
+	for _, j := range chosen {
+		err := h.duplicatiRunJob(ctx, c, j, checks, max(time.Until(until), time.Second))
+		if err != nil && first == nil {
+			first = err
+		} else if err != nil {
+			h.UI.Warn("%v", err)
+		}
+	}
+	return first
+}
+
+// duplicatiRunJob runs one job. A backup whose files failed their check has them checked again after it: that is what the
+// failure was.
+func (h *Cmd) duplicatiRunJob(ctx context.Context, c *duplicati.Client, j duplicati.Job, checks duplicati.Checks, wait time.Duration) error {
+	h.fetchIndex(ctx, j.Name, duplicati.Unread(j.ErrorMessage))
 	h.UI.Info("%s: backing up…", j.Name)
-	failed, ended, err := c.RunNow(ctx, j.ID, runWait)
+	far := func(words string) { h.UI.Info("%s: %s", j.Name, words) }
+	failed, ended, err := c.RunNow(ctx, j.ID, wait, far)
+	// One more try for a file it found it couldn't read, once that file is here.
+	if err == nil && failed != "" && h.fetchIndex(ctx, j.Name, duplicati.Unread(failed)) > 0 {
+		h.UI.Info("%s: backing up again…", j.Name)
+		failed, ended, err = c.RunNow(ctx, j.ID, wait, far)
+	}
 	switch {
 	case err != nil:
 		return err
@@ -116,6 +152,34 @@ func (h *Cmd) duplicatiRun(ctx context.Context, name string) error {
 	}
 	h.UI.OK("%s backed up", j.Name)
 	return nil
+}
+
+// fetchWait is how long the cloud drive is given to hand its files over before the backup goes on without.
+var fetchWait = 15 * time.Minute
+
+// fetchIndex brings back the files of a job's backup that the cloud drive keeps online only, which Duplicati can't read
+// from inside Docker (ISSUE-0003), and says how many: its lists and indexes, which each run reads, and the ones named.
+// Not the backup's volumes: all of them would fill the disk. It only reads, and what goes wrong is said by the backup
+// itself, which runs either way.
+func (h *Cmd) fetchIndex(ctx context.Context, job string, named []string) int {
+	i := slices.IndexFunc(duplicati.HomelabJobs, func(j duplicati.HomelabJob) bool { return j.Name == job })
+	file, err := envfile.Load(filepath.Join(h.Root, ".env"))
+	if i < 0 || err != nil {
+		return 0
+	}
+	dest := file.Map()["BACKUP_DESTINATION"]
+	if dest == "" {
+		return 0
+	}
+	ctx, stop := context.WithTimeout(ctx, fetchWait)
+	defer stop()
+	n, _ := backup.Hydrate(ctx, filepath.Join(h.hostPath(dest), duplicati.HomelabJobs[i].Folder), func(f fs.FileInfo) bool {
+		return (strings.Contains(f.Name(), ".dindex.") || strings.Contains(f.Name(), ".dlist.") || slices.Contains(named, f.Name())) && DatalessFile(f)
+	}, backup.HydrateEach)
+	if n > 0 {
+		h.UI.OK("%s: %d file(s) fetched from the cloud drive", job, n)
+	}
+	return n
 }
 
 // duplicatiDestination sets BACKUP_DESTINATION: the folder given, or a

@@ -19,8 +19,10 @@ export const Demoted = createContext(false);
 export const OnHost = ({ what }: { what?: string }) => <span class="muted hostonly">{what ? `${what} · ${hostOnlyWords}` : hostOnlyWords}</span>;
 
 /** A button that runs a job; every one waits while a job runs, this window's or another's. */
-export function Go({ label, primary: asked, job, title, onClick }: { label: string; primary?: boolean; job: TidyJob | null; title?: string; onClick: () => void }) {
+/** free: it runs nothing, so it waits for no job and no drive (a key to paste). */
+export function Go({ label, primary: asked, job, title, free, onClick }: { label: string; primary?: boolean; free?: boolean; job: TidyJob | null; title?: string; onClick: () => void }) {
   const gone = useContext(FolderGone), other = useContext(Elsewhere), primary = asked && !useContext(Demoted);
+  if (free) return <button class={primary ? 'primary small' : 'small'} title={title} onClick={onClick}>{label}</button>;
   const why = gone ? "Its folder isn't there: plug in its drive" : other ? `Waits for ${other.charAt(0).toLowerCase() + other.slice(1)} to finish` : busy(job) ? 'Waits for the job above to finish' : title;
   return <button class={primary ? 'primary small' : 'small'} disabled={busy(job) || gone || !!other} title={why} onClick={onClick}>{label}</button>;
 }
