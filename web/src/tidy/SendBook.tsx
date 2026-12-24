@@ -12,6 +12,9 @@ const PIECE = 2 << 20;
 const MOST = 200 << 20;
 const kinds = ['.epub', '.azw3', '.mobi', '.pdf'];
 const lastTo = 'homelab.sendBookTo';
+/** Books could be sent the last time this device asked: its row keeps its place until the answer is in. */
+const couldSend = 'homelab.sendBook';
+const could = (now?: boolean) => { try { if (now !== undefined) localStorage.setItem(couldSend, now ? '1' : ''); return localStorage.getItem(couldSend) === '1'; } catch { return false; } };
 /** The library only: no person's name, which can't be empty. */
 const nobody = '';
 
@@ -37,18 +40,19 @@ export function SendBook({ send }: { send: NonNullable<TidyActions['sendBook']> 
   const [far, setFar] = useState<number | null>(null);
   const [sent, setSent] = useState<library.SentBook | null>(null);
   const [why, setWhy] = useState('');
+  const [not, setNot] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const here = useRef(true);
   useEffect(() => () => { here.current = false; }, []);
   useEffect(() => {
     // An error is Calibre-Web not set up for this: no row, rather than one that can't work.
     send.readers().then((r) => {
-      seen('readers', r);
+      seen('readers', r); could(true);
       if (!here.current) return;
       // Someone picked meanwhile stays picked, unless they can't take one any more.
       setTo((now) => (people && (now === nobody || r.some((p) => p.ready && p.name === now)) ? now : firstFor(r)));
       setPeople(r);
-    }, () => { seen('readers', null); if (here.current) setPeople(null); });
+    }, () => { seen('readers', null); could(false); if (here.current) { setPeople(null); setNot(true); } });
   }, []);
   // Until Calibre-Web has taken it, asked every few seconds while this page shows.
   useEffect(() => {
@@ -56,7 +60,11 @@ export function SendBook({ send }: { send: NonNullable<TidyActions['sendBook']> 
     const t = window.setTimeout(() => { send.state(sent.file, sent.at).then((s) => { if (here.current) setSent(s); }, () => { if (here.current) setSent({ ...sent } as library.SentBook); }); }, 4000);
     return () => window.clearTimeout(t);
   }, [sent]);
-  if (!people) return null;
+  if (!people) return not || !could() ? null : (
+    <section class="setgroup" id="tidySendBook" aria-label="Send a book" aria-busy="true"><div class="setbox">
+      <BoxRow lead={<LibIcon kind="books" />} name={<strong>Send a book</strong>} end={<button type="button" class="small" disabled>Choose…</button>} />
+    </div></section>
+  );
   const pick = () => input.current?.click();
   const chosen = (f?: File) => {
     if (!f) return;
