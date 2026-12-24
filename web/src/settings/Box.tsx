@@ -23,19 +23,21 @@ export interface BoxRowProps {
   sub?: ComponentChildren;
   /** At the right: a switch, a button, a value in grey. */
   end?: ComponentChildren;
+  /** What it opens, for a list of pages. */
+  id?: string;
   /** The row opens a page: the whole row is the button, with › at its end. */
   onOpen?: () => void;
 }
 
 const chevron = <svg class="boxchev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>;
 
-export function BoxRow({ lead, name, sub, end, onOpen }: BoxRowProps) {
+export function BoxRow({ lead, name, sub, end, id, onOpen }: BoxRowProps) {
   const body = <>
     {lead}
     <span class="boxname">{name}{sub && <span class="boxsub">{sub}</span>}</span>
     {(end || onOpen) && <span class="boxend">{end}{onOpen && chevron}</span>}
   </>;
-  return onOpen ? <button type="button" class="boxrow open" onClick={onOpen}>{body}</button> : <div class="boxrow">{body}</div>;
+  return onOpen ? <button type="button" class="boxrow open" data-page={id} onClick={onOpen}>{body}</button> : <div class="boxrow" data-page={id}>{body}</div>;
 }
 
 /** The rest of a page's own card (People, Phones, Appearance, Alerts sent), boxed under its title as the other pages' rows are. */

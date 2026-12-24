@@ -2,6 +2,8 @@ import { render } from '../parts/guard';
 import { useState } from 'preact/hooks';
 import { Icon } from '../Icon';
 import { arrange, useSideKept } from '../parts/sideOrder';
+import { Crumbs } from '../parts/Crumbs';
+import { Box, BoxRow } from './Box';
 
 /** A folded set of pages: a category of apps, or the apps not installed. */
 export interface NavFold { label: string; pages: string[] }
@@ -67,10 +69,13 @@ function PageButton({ name, active, counts, pick, inFold, apps }: { name: string
  * (big text in a small window): each group and fold its own heading. */
 function PagePicker({ groups, active, counts, pick, apps }: NavProps) {
   const option = (name: string) => { const n = matchesOf(name, counts, apps); return <option key={name} value={name}>{n ? `${name} (${n})` : name}</option>; };
+  // Its page's square before it, and a box as Home's drop-down has: the system's own pop-up still opens.
+  const here = apps?.includes(active) ? appsPage : active;
   return (
     <label class="pagepick">
-      <span>Page</span>
-      <select value={counts ? '' : apps?.includes(active) ? appsPage : active} onChange={(e) => pick(e.currentTarget.value)}>
+      <span class="sr">Page</span>
+      {!counts && iconOf(here) && <span class={'sq ' + (pageTints[here] || 'dark')} aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d={iconOf(here)} /></svg></span>}
+      <select value={counts ? '' : here} onChange={(e) => pick(e.currentTarget.value)}>
         {counts && <option value="" disabled>Matches on…</option>}
         {groups.filter((g) => g.items.length).flatMap((g) => {
           const pages = g.items.filter((i): i is string => typeof i === 'string');
@@ -81,6 +86,7 @@ function PagePicker({ groups, active, counts, pick, apps }: NavProps) {
           ];
         })}
       </select>
+      <svg class="icon chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
     </label>
   );
 }
@@ -114,6 +120,22 @@ export function Nav({ groups: all, active, counts, pick, apps }: NavProps) {
     </>
   );
 }
+
+/** A phone's Settings: its front, every page as a row in boxes, as the iPhone's Settings has; a page, only its way back
+ * (an app's own has ‹ Apps already: AppsList.tsx). */
+interface FrontProps extends NavProps { front: boolean; searching: boolean; app: boolean; home: string; open: (page: string) => void }
+function Front({ groups, front, searching, app, home, open, counts, apps }: FrontProps) {
+  if (!front) return app ? null : <Crumbs trail={[{ label: home, go: () => open(home) }]} here="" />;
+  // While searching, only the pages with matches: the settings found are under them.
+  const rows = (g: NavGroup) => g.items.filter((n): n is string => typeof n === 'string' && (!searching || matchesOf(n, counts, apps) > 0));
+  return <div class="frontlist">{groups.filter((g) => rows(g).length).map((g, i) => (
+    <Box key={g.head || i} head={g.head || undefined}>{rows(g).map((name) => (
+      <BoxRow key={name} id={name} name={name} onOpen={() => open(name)} end={searching ? matchesOf(name, counts, apps) : undefined}
+        lead={<span class={'sq ' + (pageTints[name] || 'dark')} aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d={iconOf(name)} /></svg></span>} />
+    ))}</Box>
+  ))}</div>;
+}
+export function mountFront(el: Element, props: FrontProps) { render(<Front {...props} />, el); }
 
 export function mountNav(el: Element, props: NavProps) { render(<Nav {...props} />, el); }
 /** The drop-down alone, over the page, for the computer whose list is in the sidebar: a small window's rail has no room for it. */

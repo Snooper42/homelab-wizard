@@ -52,3 +52,5 @@ table.copies tr.copy td { vertical-align:middle; }
 #backupPanel { border-radius:18px; padding:14px 20px; }
 #backupPanel > .row { align-items:center; }
 #backupPanel > .row h2 { margin:0; }
+/* Zoomed far in: the chip goes under the figure, which kept so little room that "copied" broke in two. */
+@media (max-width: 300px) { html.companion #copiesTile .card-figure { flex-wrap:wrap; } html.companion #copiesTile .card-figuremain { flex:1 0 100%; } }

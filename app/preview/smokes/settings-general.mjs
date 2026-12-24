@@ -2,7 +2,7 @@
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { hoursAgo } from '../fixtures/base.mjs';
 import { alertLog, alertLogRich, host, watchdog } from '../fixtures/home.mjs';
-import { homeCount, pickScreen, settingsPage, thisMachinePage } from '../fixtures/steps.mjs';
+import { homeCount, phoneSettings, pickScreen, settingsPage, thisMachinePage, webSettingsPage } from '../fixtures/steps.mjs';
 
 export const settingsGeneralSmokes = [
   // Each protection has its own switch, on by default, on Settings › Storage, in words, not keys.
@@ -572,7 +572,7 @@ export const settingsGeneralSmokes = [
   ...[[1210, 834], [390, 844]].map(([width, height]) => ({ name: `Settings › Apps on the web page lists every installed app, the computer's settings only shown, ${width} wide`, screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
     await page.setViewportSize({ width, height });
     if (width > 700) await page.click('#settingsNav .pagebtn[data-page="Apps"]');
-    else await page.selectOption('#settingsPick select', 'Apps');
+    else await phoneSettings(page, 'Apps');
     await page.waitForSelector('#appsListCard:not(.offpage) .boxrow.open', { timeout: 5000 });
     const names = await page.$$eval('#appsListCard .boxrow .boxname', (n) => n.map((x) => x.textContent));
     for (const app of ['Immich', 'Jellyfin', 'Paperless-ngx', 'Vaultwarden']) if (!names.includes(app)) throw new Error(`Apps leaves out ${app}: ${names.join(', ')}`);
@@ -676,8 +676,7 @@ export const settingsGeneralSmokes = [
   // An iPad's picture, Dec 23: Quiet hours' times ended past their box.
   ...[[390, 844], [768, 1024], [1180, 820]].map(([width, height]) => ({ name: `The web page: Settings › Alerts, Quiet hours inside its box at ${width}`, screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
     await page.setViewportSize({ width, height });
-    if (await page.isVisible('#settingsPick select')) await page.selectOption('#settingsPick select', 'Alerts');
-    else await settingsPage(page, 'Alerts');
+    await webSettingsPage(page, 'Alerts');
     await page.waitForSelector('#setting-QUIET_HOURS .quietpick select', { timeout: 5000 });
     const past = await page.$eval('#setting-QUIET_HOURS', (r) => { const b = r.closest('.setbox').getBoundingClientRect(); return [...r.querySelectorAll('select, input')].filter((e) => { const x = e.getBoundingClientRect(); return x.right > b.right - 8 || x.left < b.left + 8; }).length; });
     if (past) throw new Error(`${past} of its controls end past the box`);
@@ -865,7 +864,7 @@ export const settingsGeneralSmokes = [
   } },
   { name: 'Settings › Storage on a phone: the bar, no Measure now', screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
     await page.click('nav button[data-screen="settings"]', { timeout: 5000 });
-    await page.selectOption('#settingsPick select', 'Storage', { timeout: 5000 });
+    await phoneSettings(page, 'Storage');
     await page.waitForSelector('#storageDisks .dlegend', { timeout: 5000 });
     if (await page.locator('#measureNow').count()) throw new Error('Measure now on a phone');
   } },

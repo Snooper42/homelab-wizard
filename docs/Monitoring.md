@@ -93,7 +93,7 @@ When OrbStack is down, ntfy is down too: the alert shows on this Mac's screen an
 
 ### Containers run outside the homelab
 
-Home links to the containers that aren't the homelab's (*2 other containers ›*). **Your own apps** lists each one, and **Watch** has every watchdog run check it: it alerts when the container stops, keeps restarting, turns unhealthy or is gone. **Stop watching** ends that. The homelab only looks: it never starts, stops, updates, backs up or removes one. The same from a terminal: `./homelab outside watch <container>`.
+Home links to the containers that aren't the homelab's (*2 other containers ›*). **Your own apps** lists each one, and its *Alerts* switch has every watchdog run check it: it alerts when the container stops, keeps restarting, turns unhealthy or is gone. Off ends that. The homelab only looks: it never starts, stops, updates, backs up or removes one. The same from a terminal: `./homelab outside watch <container>`.
 
 ### Stacks run outside the homelab
 

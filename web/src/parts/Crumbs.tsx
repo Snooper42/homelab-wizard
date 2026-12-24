@@ -53,20 +53,30 @@ export function ShellNav() {
     const off = nav.trail.subscribe(again);
     return () => { listeners.delete(again); off(); };
   }, []);
-  const parent = parentOf(showing()?.trail || []);
+  const page = showing(), parent = parentOf(page?.trail || []);
   if (!parent) return null;
   return (
     // A div, not a <nav>: style.css draws every nav as the sidebar.
-    <div class="crumbs shellcrumbs" role="navigation" aria-label="Back">
+    // data-title is the page's own name, which style.css draws in the bar's middle once its heading is out of sight.
+    <div class="crumbs shellcrumbs" role="navigation" aria-label="Back" data-title={typeof page?.here === 'string' ? page.here : undefined}>
       <button type="button" class="back up" title={`Back to ${parent.label}`} onClick={parent.go}>{chevron('M15 18l-6-6 6-6')}<span class="backlabel">{parent.label}</span></button>
     </div>
   );
 }
 
-/** Solid only while the page is scrolled under it: at rest it was a flat strip with a hard edge across the top. */
+/** Solid only while the page is scrolled under it: at rest it was a flat strip with a hard edge across the top. And it
+ * names the page (data-named) once the page's own heading has gone up under it, as an iPad's bars do. */
 function underPage(el: HTMLElement) {
   const main = el.closest('main');
-  const mark = () => el.toggleAttribute('data-over', (main?.scrollTop || 0) > 2);
+  const headingGone = () => {
+    const h = [...(showing()?.at?.closest('.screen')?.querySelectorAll('h1, h2') || [])].find((x) => x.getClientRects().length);
+    return !!h && h.getBoundingClientRect().bottom <= el.getBoundingClientRect().bottom;
+  };
+  const mark = () => {
+    const over = (main?.scrollTop || 0) > 2;
+    el.toggleAttribute('data-over', over);
+    el.toggleAttribute('data-named', over && headingGone());
+  };
   main?.addEventListener('scroll', mark, { passive: true });
   listeners.add(() => requestAnimationFrame(mark)); // another page keeps or loses its place without a scroll
   mark();

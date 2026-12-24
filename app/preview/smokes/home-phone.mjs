@@ -3,7 +3,7 @@
 import { phoneMethods } from '../fixtures/base.mjs';
 import { layoutScreens } from '../fixtures/layout.mjs';
 import { withOwnStack } from '../fixtures/home.mjs';
-import { findApp, homeCount, homeRows, openAppPage, stackPage, toStatusPart } from '../fixtures/steps.mjs';
+import { findApp, homeCards, homeCount, homeRows, openAppPage, phoneSettings, stackPage, toStatusPart } from '../fixtures/steps.mjs';
 import { wiredLinks } from './home-add.mjs';
 
 /** What on a phone's page runs past its right edge: each control and line of words, with where it ends. */
@@ -83,7 +83,7 @@ export const homePhoneSmokes = [
   { name: "The owner's phone: Status shows Setup's unfinished steps, and Continue opens Setup", screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
     const card = '#setupOnStatus .setuponstatus';
     await page.waitForSelector(`${card}:has-text("Finish setting up")`, { timeout: 5000 });
-    const said = await page.textContent(`${card} p`);
+    const said = await page.textContent(`${card} h2 .n`);
     if (!/^\d+ left$/.test(said.trim())) throw new Error(said);
     if (!(await page.locator(`${card} .setupnext li`).count())) throw new Error('no step named');
     await page.click(`${card} button:text-is("Continue")`);
@@ -93,13 +93,13 @@ export const homePhoneSmokes = [
   // of its secrets nor what it connects through, Save on a phone allowed changes; nothing on a wall screen.
   { name: 'Settings on a phone that may change things: the everyday ones, saved', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
     await page.click('nav button[data-screen="settings"]', { timeout: 5000 });
-    // At a phone's width the pages are a pop-up to pick from, where the computer's narrow window has it.
-    await page.selectOption('#settingsPick select', 'Alerts', { timeout: 5000 });
     // General, People and Phones as on the computer (the owner, Nov 26: parity; Dec 3: the web page as the app's);
     // Appearance is the computer's own window.
-    const pages = await page.$$eval('#settingsPick option', (o) => o.map((x) => x.value));
+    await page.waitForSelector('#settingsPick .frontlist', { timeout: 5000 });
+    const pages = await page.$$eval('#settingsPick .boxrow', (o) => o.map((x) => x.dataset.page));
     if (pages.includes('Appearance')) throw new Error("the computer's own Appearance on the phone: " + pages.join(', '));
     for (const want of ['General', 'People', 'Devices']) if (!pages.includes(want)) throw new Error(`no ${want} on a phone that may change things: ${pages.join(', ')}`);
+    await phoneSettings(page, 'Alerts');
     await page.selectOption('#setting-QUIET_HOURS select[aria-label="Quiet from"]', '23');
     await page.selectOption('#setting-QUIET_HOURS select[aria-label="Quiet until"]', '6');
     await page.click('#saveSettings:text-is("Save 1 change")', { timeout: 3000 });
@@ -130,19 +130,93 @@ export const homePhoneSmokes = [
   } },
   // Dec 22, 2026: Settings' pop-up of pages sat half under its search, and Quiet hours, the time zone and Show uninstalled
   // ran off the right edge, out of reach.
-  { name: "Settings on a phone: every page's controls are on the screen, its pop-up of pages clear of the search", screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
-    await page.waitForSelector('#settingsPick select', { state: 'visible', timeout: 5000 });
-    const bad = [], pages = await page.$$eval('#settingsPick option', (o) => o.map((x) => x.value));
+  { name: "Settings on a phone: every page's controls are on the screen, its title clear of the way back", screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.waitForSelector('#settingsPick .frontlist', { state: 'visible', timeout: 5000 });
+    const bad = [], pages = await page.$$eval('#settingsPick .boxrow', (o) => o.map((x) => x.dataset.page));
     if (pages.length < 8) throw new Error('only these pages: ' + pages.join(', '));
     for (const name of pages) {
-      await page.selectOption('#settingsPick select', name);
+      await phoneSettings(page, name);
       if (await page.isVisible('#settingsAll')) await page.click('#settingsAll');
       await page.waitForTimeout(60);
       bad.push(...(await phoneFits(page, '#settings')).map((x) => `${name}: ${x}`));
-      const [bar, pick] = await page.evaluate(() => { document.querySelector('main').scrollTop = 0; return [document.querySelector('#settings > .savebar').getBoundingClientRect().bottom, document.querySelector('#settingsPick select').getBoundingClientRect().top]; });
-      if (pick < bar) bad.push(`${name}: the pop-up of pages starts at ${Math.round(pick)}, under the search down to ${Math.round(bar)}`);
+      const [bar, title] = await page.evaluate(() => { document.querySelector('main').scrollTop = 0; return [document.querySelector('#shellNav .back').getBoundingClientRect().bottom, document.querySelector('#settingsTitle').textContent]; });
+      if (title !== name) bad.push(`${name}: the page is headed ${title}`);
+      if ((await page.$eval('#settingsTitle', (e) => e.getBoundingClientRect().top)) < bar) bad.push(`${name}: its title is under the way back`);
+      // The drop-down and the search of every page are gone from it: both are the list's.
+      if (await page.isVisible('#settingsPick select') || await page.isVisible('#settingsSearch')) bad.push(`${name}: the drop-down or the search is still over the page`);
     }
     if (bad.length) throw new Error(bad.slice(0, 12).join('; '));
+  } },
+  // The owner, Dec 23 (an iPhone): Settings much worse than on the iPad: a drop-down over nameless pages. It opens on the
+  // list of its pages, as the iPhone's own Settings does.
+  { name: "Settings on a phone is a list of its pages, each with a way back, and an alert's kind and a device's controls line up", screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.waitForSelector('#settingsPick .frontlist', { state: 'visible', timeout: 5000 });
+    const front = await page.evaluate(() => { const box = (e) => e.getBoundingClientRect(), rows = [...document.querySelectorAll('#settingsPick .boxrow')]; return {
+      title: document.querySelector('#settingsTitle').textContent, under: box(document.querySelector('#settingsTitle')).bottom, search: box(document.querySelector('#settingsSearch')), list: box(rows[0]).top,
+      low: Math.min(...rows.map((r) => box(r).height)), marks: rows.filter((r) => r.querySelector('.sq svg') && r.querySelector('.boxchev')).length, rows: rows.length, page: document.querySelector('#generalCard').checkVisibility() }; });
+    if (front.title !== 'Settings' || front.search.top < front.under || front.list < front.search.bottom || front.low < 44 || front.marks !== front.rows || front.page) throw new Error('not the title, the search, then rows to press: ' + JSON.stringify(front));
+    if (await page.locator('#settingsPick select').count()) throw new Error('the drop-down of pages is still there');
+    // Search: the settings found under the pages they are on, then the list again.
+    await page.fill('#settingsSearch', 'quiet');
+    await page.waitForSelector('#setting-QUIET_HOURS', { state: 'visible', timeout: 5000 });
+    if ((await page.$$eval('#settingsPick .boxrow', (l) => l.map((r) => r.dataset.page))).join() !== 'Alerts') throw new Error('a search leaves pages with no match');
+    await page.fill('#settingsSearch', '');
+    await phoneSettings(page, 'Alerts');
+    await page.waitForSelector('#alertHistoryCard .alertlist li', { timeout: 5000 });
+    const kind = await page.$eval('#alertHistoryCard .alertlist li', (row) => row.querySelector('.badge').getBoundingClientRect().left - row.querySelector('.grow').getBoundingClientRect().left);
+    if (Math.abs(kind) > 2) throw new Error(`an alert's kind starts ${Math.round(kind)}px off its words`);
+    await phoneSettings(page, 'Devices');
+    await page.waitForSelector('#phonesCard .alertlist > li > select', { state: 'visible', timeout: 5000 });
+    const four = await page.$eval('#phonesCard .alertlist > li', (li) => [...li.querySelectorAll(':scope > :is(select, button)')].map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.right, r.height].map(Math.round); }));
+    if (four.length !== 4 || new Set(four.map((f) => f[2])).size !== 1 || Math.abs(four[0][0] - four[2][0]) > 1 || Math.abs(four[1][1] - four[3][1]) > 1) throw new Error("a device's controls are not two by two: " + JSON.stringify(four));
+    // An app's own page goes back to Apps, then to the list; so does the browser's Back.
+    await phoneSettings(page, 'Apps');
+    await page.click('#appsListCard .boxrow:has(.boxname:text-is("Paperless-ngx"))');
+    await page.waitForSelector('#shellNav .back:has-text("Apps")', { timeout: 5000 });
+    await page.click('#shellNav .back');
+    await page.waitForSelector('#settingsTitle:text-is("Apps")', { timeout: 5000 });
+    await page.click('#shellNav .back:has-text("Settings")');
+    await page.waitForSelector('#settingsPick .frontlist', { timeout: 5000 });
+    await page.goBack();
+    await page.waitForSelector('#settingsTitle:text-is("Apps")', { timeout: 5000 });
+  } },
+  // The owner, Dec 23 (an iPhone, on Your own apps): "when i click home im thinking it'll take me back to the home page".
+  { name: 'On a phone, the tab you are on goes to its first page; from another tab it is where you left it', screen: 'status', phone: ['companion', 'can-change', 'finances'], run: async (page) => {
+    const tab = (id) => page.click(`nav button[data-screen="${id}"]`);
+    const home = async (from) => { await page.waitForFunction(() => document.querySelector('#status.active') && document.querySelector('#statusPanel')?.checkVisibility() && document.querySelector('main').scrollTop === 0, null, { timeout: 5000 }).catch(() => { throw new Error(`Home from ${from} is not Home's own page`); }); };
+    await toStatusPart(page, 'media');
+    await tab('finances'); await page.waitForSelector('#finances.active', { timeout: 5000 });
+    await tab('status');
+    await page.waitForSelector('#statusPart .catpage h1:text-is("Media")', { timeout: 5000 });
+    await tab('status'); await home('Media');
+    if (await page.isVisible('#statusPart .catpage')) throw new Error('Media still shows');
+    await openAppPage(page, 'Vikunja'); await page.waitForSelector('#app.screen.active', { timeout: 5000 });
+    await tab('status'); await home("an app's page");
+    await toStatusPart(page, 'backups'); await page.waitForSelector('#backups.active', { timeout: 5000 });
+    await tab('status'); await home('Backups');
+    await page.evaluate(() => { document.querySelector('main').scrollTop = 300; });
+    await tab('status'); await home('further down');
+    await tab('settings'); await phoneSettings(page, 'Storage');
+    await tab('status'); await tab('settings');
+    await page.waitForSelector('#settingsTitle:text-is("Storage")', { timeout: 5000 });
+    await tab('settings'); await page.waitForSelector('#settingsPick .frontlist', { timeout: 5000 });
+    // Finances and Library too.
+    for (const id of ['finances', 'tidy']) {
+      await tab(id); await page.waitForSelector(`#${id}.active`, { timeout: 5000 });
+      await tab(id);
+      const first = await page.evaluate((id) => JSON.parse(sessionStorage.getItem('homelab.history')).last[id], id);
+      if (first !== 'overview') throw new Error(`${id} starts on ${first}`);
+    }
+  } },
+  { name: 'On a phone, each of Home\'s cards is one short row in its own colour: its name at the left, its figure at the right', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    const cards = await homeCards(page);
+    for (const c of cards) {
+      if (c.figure.left < c.name.right) throw new Error(`${c.id}: its figure starts at ${c.figure.left}, its name ends at ${c.name.right}`);
+      if (Math.abs(c.name.mid - c.figure.mid) > 6) throw new Error(`${c.id}: its name and figure are on two lines`);
+      if (c.name.left > 90) throw new Error(`${c.id}: its name starts at ${c.name.left}`);
+      if (c.box.height > 115) throw new Error(`${c.id} is ${c.box.height}px high`);
+    }
+    if (new Set(cards.map((c) => c.mark)).size !== 3) throw new Error('the marks: ' + cards.map((c) => c.mark));
   } },
   { name: "On a phone, a stack's apps stay in their card, their words whole", screen: 'status', phone: ['companion', 'can-change'], mock: withOwnStack, run: async (page) => {
     await stackPage(page, 'cloud');
@@ -177,7 +251,7 @@ export const homePhoneSmokes = [
   } },
   { name: 'Settings on a phone that only looks: read, no Save', screen: 'status', phone: ['companion'], run: async (page) => {
     await page.click('nav button[data-screen="settings"]', { timeout: 5000 });
-    await page.selectOption('#settingsPick select', 'Alerts', { timeout: 5000 });
+    await phoneSettings(page, 'Alerts');
     await page.waitForSelector('#setting-QUIET_HOURS', { timeout: 3000 });
     if (await page.isEnabled('#setting-QUIET_HOURS input')) throw new Error('a switch to flip, on a phone that only looks');
     if (await page.isEnabled('#setting-QUIET_HOURS select >> nth=0')) throw new Error('an hour to pick, on a phone that only looks');
@@ -238,11 +312,12 @@ export const homePhoneSmokes = [
     if (await page.isVisible('#statusPart .cattile:has(.catname:text-is("Mealie")) .catbtn button:has-text("Start")')) throw new Error('Start shows on a read-only phone');
     // Settings only to read (#596's gap 6): every field locked, no Save.
     await page.click('nav button[data-screen="settings"]');
-    // General, where Settings opens (Dec 3): its time zone locked, no button, no People or Phones.
+    // General: its time zone locked, no button, no People or Phones.
+    await phoneSettings(page, 'General');
     await page.waitForSelector('#generalCard .genboard', { timeout: 5000 });
     if (await page.$$eval('#generalCard :is(input, select)', (l) => !l.length || l.some((i) => !i.disabled))) throw new Error("a control to change in General on a read-only phone");
     if (await page.locator('#generalCard button.small, #genPeople, #genPhones').filter({ visible: true }).count()) throw new Error('a button, People or Phones in General on a read-only phone');
-    await page.selectOption('#settingsPick select', 'Alerts', { timeout: 5000 });
+    await phoneSettings(page, 'Alerts');
     await page.waitForSelector('#setting-QUIET_HOURS', { timeout: 5000 });
     if (await page.$$eval('#settingsForm input', (l) => l.some((i) => !i.disabled))) throw new Error('a setting to change on a read-only phone');
     if (await page.isVisible('#saveSettings')) throw new Error('Save on a read-only phone');

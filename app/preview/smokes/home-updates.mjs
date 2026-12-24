@@ -288,6 +288,15 @@ export const homeUpdatesSmokes = [
     if (await sheetButtons(page) !== 'Close,Update all*') throw new Error(`buttons: ${await sheetButtons(page)}`);
     const [t, b] = [await page.locator('#cliTitle').boundingBox(), await page.locator('#cliActions button.primary').boundingBox()];
     if (b.y > t.y + t.height || b.x < t.x) throw new Error('Update all is not beside the title');
+    // Connect apps' frame: a line under the title and over the buttons, which stay put while the rows alone scroll.
+    if (Math.abs(b.y + b.height / 2 - (t.y + t.height / 2)) > 4) throw new Error('Update all is not level with the title');
+    await page.click('#cliApps .updrest summary');
+    const frame = await page.evaluate(() => {
+      const css = (id) => getComputedStyle(document.getElementById(id));
+      return { over: css('cliTitle').borderBottomWidth, under: css('cliActions').borderTopWidth, sheet: css('cliPanel').overflowY, rows: css('cliApps').overflowY,
+        inner: getComputedStyle(document.querySelector('#cliApps .updrest .fixrows')).maxHeight };
+    });
+    if (JSON.stringify(frame) !== JSON.stringify({ over: '1px', under: '1px', sheet: 'hidden', rows: 'auto', inner: 'none' })) throw new Error('the frame: ' + JSON.stringify(frame));
   } },
   // Once run: the job's rows while it runs, then each row says what happened, by the log's Updated line.
   { name: 'Update apps, once done, says Updated on each row it moved', screen: 'status', mock: { jobApps: { 'update-all': ['navidrome', 'mealie'] }, updatePlan: twoUpdates, cliLog: { 'update-all': ['Updated: Navidrome 0.53.3 → 0.54.0, Mealie (a newer build).'] } }, run: async (page) => {

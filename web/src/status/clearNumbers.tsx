@@ -14,14 +14,18 @@ import { needsYou, songsShort, swapped } from '../tidy/needsYou';
 import { pageOpener, statusById, statusData } from '../screens/status';
 import { fixFlow, startStopped } from './commandSheet';
 import { drawHealth, healthItems } from './healthCount';
-import { isPutAway, putAway } from './putAway';
+import { isPutAway, putAway, stillThere } from './putAway';
 
 interface Needs { key: string; name: string; why: string; tip?: string; open: () => void }
 interface Counted { id: string; name: string; now: () => Needs[]; fix?: () => Promise<unknown>; redraw: () => void }
 
 const payday = (start: string) => new Date(start.slice(0, 10) + 'T12:00').toLocaleDateString(undefined, { month: 'long', day: 'numeric' });
 /** Library's and Finances' numbers are drawn by their own screens: put away, one is only not shown. */
-const shade = (which: string) => { $(numbers[which].id).toggleAttribute('data-away', isPutAway(which, numbers[which].now().map((x) => x.key))); };
+const shade = (which: string) => {
+  const keys = numbers[which].now().map((x) => x.key);
+  if (which === 'tidy' ? tidyData.value : financesData.value) stillThere(which, keys);
+  $(numbers[which].id).toggleAttribute('data-away', isPutAway(which, keys));
+};
 
 const numbers: Record<string, Counted> = {
   status: {

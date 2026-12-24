@@ -23,3 +23,21 @@ html.os-mac .starter.on:hover { box-shadow:0 0 0 2px var(--accent); }
 /* Why the start stopped, in the page. */
 #welcomeReason { padding:12px 18px; margin:16px 0; }
 #welcomeReason p { margin:0; color:var(--bad); overflow-wrap:anywhere; white-space:pre-line; }
+/* The first run stands in the middle of its window, whatever its size: the app's icon, a title, then what to pick. */
+#welcome.active { display:grid; align-content:safe center; justify-items:center; min-height:calc(100vh / var(--zoom, 1) - 110px); }
+#welcome > .welcome { width:100%; }
+.welcome .header { display:block; text-align:center; margin-bottom:22px; }
+.welcomemark { display:block; margin:0 auto 14px; }
+.welcome .header h1 { font-size:30px; }
+.welcome .header p { font-size:15px; }
+#welcome .welcome .actions { justify-content:center; margin-top:22px; }
+#welcome .welcome > #welcomePick > .actions .primary { min-width:132px; }
+#welcomeProgress { max-width:460px; margin-inline:auto; text-align:center; }
+#welcomeReason { text-align:center; }
+#welcomeDetails { text-align:center; }
+#welcomeDetails pre { text-align:left; }
+.welcomemark { border-radius:17px; }
+#welcome #welcomeRuntime .actions { justify-content:flex-start; margin-top:0; }
+/* The picks in the middle too, so that in a small window the last row isn't one card at the left. */
+.welcome .starters { display:flex; flex-wrap:wrap; justify-content:center; }
+.welcome .starter { flex:0 0 clamp(136px, (100% - 40px) / 5, 164px); box-sizing:border-box; }

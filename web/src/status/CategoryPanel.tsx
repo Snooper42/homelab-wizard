@@ -4,7 +4,7 @@ import { Card } from '../parts/Card';
 import { Icon } from '../Icon';
 import { attention, fixAction, troubleLine } from './Tiles';
 import { dismiss } from './dismissed';
-import { capital, imageApp, othersLine, othersWrong } from './Others';
+import { OtherMark, othersLine, othersWrong } from './Others';
 
 export interface PanelRow { id: string; label: string; apps: api.AppStatus[]; stopped: string[];
   /** What its line says in place of its apps' names while none stopped (Media automation's, arr item 8). */
@@ -34,7 +34,7 @@ export function CategoryPanel({ rows, icons, open, fix, still }: PanelProps) {
           const fix = r.apps.filter(attention);
           const inside = <>
             <span class="ovlogos" aria-hidden="true">{r.apps.slice(0, 3).map((a) => <AppMark key={a.id} id={a.id} name={a.name} icon={icons?.[a.id] || ''} small />)}
-              {others.slice(0, Math.max(0, 3 - r.apps.length)).map((o) => <AppMark key={'other:' + o.name} id={imageApp(o.image)} name={capital(o.name)} icon="" small />)}</span>
+              {others.slice(0, Math.max(0, 3 - r.apps.length)).map((o) => <OtherMark key={'other:' + o.name} o={o} />)}</span>
             <span class="ovname"><strong>{r.label}</strong>{line && <span class="muted">{line}</span>}</span>
             {/* Quiet while all is well (eight green pills said nothing): a small dot and the count; amber only for trouble. */}
             <span class={warn ? 'pill warn' : 'ovrun'}>{!warn && <i class="dot ok" aria-hidden="true" />}<span>{running < total && warn ? `${running} of ${total}` : running}<span class="pillword"> running</span></span></span>
