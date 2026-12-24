@@ -1113,7 +1113,7 @@ Tested in Chromium at an iPhone's and an iPad's sizes, not in Safari on either.
 
 The app on the Mac puts the update in place when the web page asks; the two only met in tests. ntfy's buttons open an address in Safari, which was tested as an address in Chromium.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** on the iPhone, Settings › This Mac: with a newer version out, *is ready* and **Update**; it says *Updating…*, the app on the Mac restarts, and the new version shows. Settings › Storage › **Measure now**: the bar redraws. Stop an app that alerts you; in the alert, **Show Logs** opens its log in Safari, and **Restart** its page with *Restart* at the bottom, waiting for a tap.
+**Verify on the Mac (MERGED; the steps come once a release has it):** on the iPhone, Settings › This Mac: with a newer version out, *is ready* and **Update**; it says *Updating…*, the app on the Mac restarts, and the new version shows. Settings › Storage › **Measure now**: the bar redraws. Stop an app that alerts you; in the alert, **Show Logs** opens its log in Safari, and **Restart** its page with *Restart* at the bottom, waiting for a tap. On the iPad, scroll a page until Safari's toolbar shrinks: no white band shows under the address.
 
 ---
 

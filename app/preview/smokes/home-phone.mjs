@@ -1,5 +1,8 @@
 // Home's smokes: Home on a phone and on a wall screen (kiosk): what each may do and see.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { phoneMethods } from '../fixtures/base.mjs';
 import { layoutScreens } from '../fixtures/layout.mjs';
 import { usageSeries, withOwnStack } from '../fixtures/home.mjs';
@@ -33,6 +36,7 @@ const popupsFit = async (page, id) => {
   }
 };
 
+const here = dirname(fileURLToPath(import.meta.url));
 export const homePhoneSmokes = [
   // Every pop-up is the one sheet (parts/Sheet.tsx): one of each kind of content, opened as its layout check does.
   ...[['Update all apps now, getting the updates', '#cliPanel'], ['Connect apps, two apps need attention', '#connectSheet'], ['New stack, a compose file read', '#stackSheet'],
@@ -522,6 +526,17 @@ export const homePhoneSmokes = [
     await page.waitForSelector('#statusChips .sidedropbtn:has-text("Analytics")', { timeout: 5000 });
     if (await page.locator('#backupChips').isVisible()) throw new Error('two menus');
   } },
+  // Safari's toolbar shrinks as it likes: a page of 100% kept the height it had with the toolbar in full, and left a white band.
+  ...[[1180, 820, 'On an iPad'], [390, 844, 'On a phone']].map(([w, h, who]) => ({ name: `${who} the page is as tall as what Safari shows, and never slides itself`, screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForSelector('#settings.active', { timeout: 5000 });
+    // Chromium has no toolbar to tell the two apart, so the rule itself is read: the last height of the page's body.
+    const css = readFileSync(join(here, '../../../web/dist/style.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const last = [...css.matchAll(/^[^\n{]*\bbody *\{[^}]*?\bheight:([^;}]+)[^}]*\}/gm)].at(-1)?.[0] || '';
+    if (!/^html\.companion, html\.companion body \{.*height:calc\(100dvh [^;}]*\}$/.test(last.replace(/; \}$/, '}'))) throw new Error('its height: ' + last);
+    const got = await page.evaluate(() => { scrollTo(0, 500); return { slid: scrollY, over: document.documentElement.scrollHeight - innerHeight, short: innerHeight - document.body.getBoundingClientRect().height }; });
+    if (got.slid || got.over > 0 || Math.abs(got.short) > 1) throw new Error(JSON.stringify(got));
+  } })),
   { name: 'On an iPad, Backups keeps its title, with no page menu over it', screen: 'backups', phone: ['companion', 'can-change'], run: async (page) => {
     await page.setViewportSize({ width: 820, height: 1180 });
     await page.waitForSelector('#backupRows tr.copy', { timeout: 5000 });
