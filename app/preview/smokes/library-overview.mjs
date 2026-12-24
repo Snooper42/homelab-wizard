@@ -240,6 +240,11 @@ export const libraryOverviewSmokes = [
       }
     }
     if (wraps.length) throw new Error(wraps.join('; '));
+    // Who does what in the row, by name; and the header's Folders and when… reads as one line, no gap in its middle.
+    const said = await page.locator('#tidy .tidyneeds li:has-text("Auto-file new TV downloads")').innerText();
+    if (!/Sonarr downloads, Library names and files/.test(said) || /They find/.test(said)) throw new Error('who files the downloads: ' + said);
+    const gap = await page.$eval('#tidy .tidyfoldersbtn .tidyandwhen', (w) => { const r = document.createRange(); r.selectNodeContents(w.previousSibling); return w.getBoundingClientRect().left - r.getBoundingClientRect().right; });
+    if (Math.abs(gap) > 1) throw new Error(`Folders and when… has ${gap}px in its middle`);
   } },
   // L7: Tidy Up in the dark is Finances' night (a near-black ground, cards a step lighter with a thin line and no
   // shadow), not the rest of the app's grey; in the light, and with more contrast, both keep the app's own colours.

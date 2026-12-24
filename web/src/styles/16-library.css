@@ -58,8 +58,6 @@
   #tidy .seg { display:grid; grid-template-columns:repeat(3, 1fr); width:100%; box-sizing:border-box; }
   #tidy .seg button { padding:6px 4px; }
 }
-.tidystep { margin:2px 0 8px; font-size:12px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); }
-.tidynow { margin:0 0 8px; overflow-wrap:anywhere; }
 .tidyplan, .tidykeep { margin:6px 0 14px; padding-left:22px; }
 .tidyplan li, .tidykeep li { margin:4px 0; }
 .tidycovers { display:inline-flex; align-items:center; gap:6px; margin-right:10px; color:var(--muted); }

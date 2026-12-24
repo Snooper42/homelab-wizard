@@ -64,6 +64,31 @@ class VideoGenres(Base):
             movies_organizer.Movies().genre_counts()
         self.assertEqual(self.results()[-1]["genres"], {"Crime": 1})
 
+    def test_streamed_films_and_shows_count_too(self):
+        # A library of links alone (Decypharr's .strm files) said "No films in the library yet to count".
+        m, t = self.lib["movies"], self.lib["tv"]
+        self.touch(m / "Heat (1995)" / "Heat.1995.2160p.strm")
+        self.touch(m / "Up (2009)" / "Up (2009).strm")
+        self.nfo(m / "Up (2009)" / "Up (2009).nfo", "movie", "Animation")  # named after the link
+        self.touch(m / "Alien (1979).strm")  # loose in the library
+        self.touch(m / "Dune (2021)" / "Dune (2021).mkv")  # one on the drive, beside them
+        self.touch(m / "Empty folder" / "poster.jpg")
+        self.touch(t / "Severance" / "Season 01" / "Severance - S01E01.strm")
+        with mock.patch.dict(os.environ, {"JELLYFIN_API_KEY": "k"}):
+            self.http_mock.return_value = {"Items": [
+                {"Path": "/media/movies/Heat (1995)/Heat.1995.2160p.strm", "Genres": ["Crime"]},
+                {"Path": "/media/movies/Alien (1979).strm", "Genres": ["Horror"]}]}
+            movies_organizer.Movies().genre_counts()
+            self.assertEqual(mc.load_state("genres-movies"), {"Heat (1995)": "Crime", "Up (2009)": "Animation", "Alien (1979).strm": "Horror", "Dune (2021)": ""})
+            self.http_mock.return_value = {"Items": [{"Path": "/media/tv/Severance", "Genres": ["Drama"]}]}
+            tv_organizer.TV().genre_counts()
+        self.assertEqual(mc.load_state("genres-tv"), {"Severance": "Drama"})
+        self.assertNotIn("yet to count", self.out.getvalue())
+        # Counted, never taken for a video on the drive: nothing that shrinks or files reads a link.
+        films = movies_organizer.Movies()
+        films.load()
+        self.assertEqual([p.name for p in films.videos()], ["Dune (2021).mkv"])
+
     def test_nothing_to_read_a_genre_from_says_why(self):
         m = self.lib["movies"]
         self.touch(m / "Heat (1995)" / "Heat (1995).mkv")

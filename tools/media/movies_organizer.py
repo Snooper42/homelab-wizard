@@ -96,9 +96,9 @@ class Movies(ve.VideoEngine):
         for p in sorted(self.lib.iterdir()):
             if mc.is_hidden(p):
                 continue
-            if p.is_dir() and mc.walk_files(p, mc.VIDEO_EXT):
+            if p.is_dir() and self.shown_files(p):
                 out.append(p)
-            elif p.is_file() and p.suffix.lower() in mc.VIDEO_EXT and not ve.SAMPLE_RE.search(p.stem):
+            elif p.is_file() and p.suffix.lower() in mc.VIDEO_EXT | {".strm"} and not ve.SAMPLE_RE.search(p.stem):
                 out.append(p)
         return out
 
@@ -106,7 +106,7 @@ class Movies(ve.VideoEngine):
         if item.is_file():
             nfos = [item.with_suffix(".nfo")]
         else:
-            nfos = [item / "movie.nfo"] + [v.with_suffix(".nfo") for v in mc.walk_files(item, mc.VIDEO_EXT)]
+            nfos = [item / "movie.nfo"] + [v.with_suffix(".nfo") for v in self.shown_files(item)]
         for n in nfos:
             g = ve.nfo_genres(n)
             if g:
