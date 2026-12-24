@@ -55,7 +55,7 @@ function troubles(): (Named & { key: string })[] {
 /** The settings whose keys the watchdog tests, by the name it gives them (internal/setup, SavedKeys). */
 const savedKeys: Record<string, string> = {
   'Cloudflare API token': 'CLOUDFLARE_API_TOKEN', 'Cloudflare Tunnel token': 'TUNNEL_TOKEN', 'Nginx Proxy Manager login': 'NPM_API_PASSWORD',
-  'AdGuard Home login': 'ADGUARD_PASSWORD', 'Jellyfin API key': 'JELLYFIN_API_KEY', 'Navidrome login': 'NAVIDROME_ADMIN_PASSWORD', 'Duplicati password': 'DUPLICATI_PASSWORD',
+  'AdGuard Home login': 'ADGUARD_PASSWORD', 'Jellyfin API key': 'JELLYFIN_API_KEY', 'Navidrome login': 'NAVIDROME_ADMIN_PASSWORD', 'Duplicati password': 'DUPLICATI_PASSWORD', 'Comic Vine key': 'COMICVINE_API_KEY',
 };
 const appNamed = (name: string) => Object.values(statusById).find((x) => x.name === name)?.id;
 /** The rest of the watchdog's checks (internal/cli/jobscmd/watchdog.go), each with where it is put right. */

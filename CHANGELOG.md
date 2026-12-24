@@ -80,6 +80,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Warned weeks before a disk fills:** the watchdog keeps each disk's free space once a day, and when one is filling fast enough to be full within two weeks, an alert says which, how fast, and about when, before a full disk can stop the apps or damage their databases.
 - **Gold Tier apps:** `homelab apps` marks the household's core apps (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, Seerr, Sonarr, Radarr, Prowlarr, AdGuard Home, Tailscale, Duplicati) as *gold* and every other as *experimental*, and `homelab apps --gold` lists only the core; `--json` gives each app's `tier`. Nothing is removed.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- Library › Comics says when Comic Vine refuses your key, with *Change key…* beside it; Settings can test the key; and comics sorted by publisher are listed by series, with their issues and size.
 - **Pop-ups end above the edge of an iPad's screen:** a transaction's window ran below it in Safari, with Save and Cancel cut in two.
 - **Still to come fills its card:** on the Dashboard by month, it stood in a narrow strip down the middle. *Waiting for home* had a smaller case of the same.
 - Turning your phone on its side no longer closes a list you opened in Library.

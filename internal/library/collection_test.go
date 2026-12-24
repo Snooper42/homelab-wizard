@@ -581,6 +581,33 @@ func TestItemsComicIssuesAndSize(t *testing.T) {
 	}
 }
 
+// Comics sorted by publisher list their series, not the publishers; a series' volumes and annuals are part of it, and
+// its page opens by where it is.
+func TestItemsComicsUnderTheirPublishers(t *testing.T) {
+	root, media := collectionHome(t)
+	comics := filepath.Join(media, "comics")
+	for _, f := range []string{"DC/Batman (2016)/Batman 001.cbz", "DC/Batman (2016)/Batman 002.cbz", "DC/Superman/Volume 1/Superman 001.cbz",
+		"DC/Superman/Annuals/Superman Annual 001.cbz", "Marvel/Modern/Daredevil/Daredevil 001.cbr", "Saga/Saga 001.cbz", "Saga/Lost Issues/Lost 001.cbz"} {
+		touch(t, filepath.Join(comics, filepath.FromSlash(f)), time.Hour)
+	}
+	got, err := Items(root, "comics", "", "title", "", 0, 20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rows []string
+	for _, it := range got.Items {
+		rows = append(rows, fmt.Sprintf("%s | %s | %d | %d", it.ID, it.Sub, it.Issues, it.Size))
+	}
+	want := []string{"DC/Batman (2016) | DC · 2 issues | 2 | 2", "Marvel/Modern/Daredevil | Marvel · 1 issue | 1 | 1", "Saga/Lost Issues | Saga · 1 issue | 1 | 1",
+		"Saga | 1 issue | 1 | 1", "DC/Superman | DC · 2 issues | 2 | 2"}
+	if !slices.Equal(rows, want) {
+		t.Errorf("got  %q\nwant %q", rows, want)
+	}
+	if d, err := Item(root, "comics", "DC/Superman"); err != nil || len(d.Files) != 2 {
+		t.Errorf("a series' own page: %+v %v", d, err)
+	}
+}
+
 // Podcasts: a row each podcast, its episodes (audio files, a level down too; a link, its cover and
 // notes aren't episodes), their size, and when the newest came; never anything outside the folder.
 func TestItemsPodcastEpisodesSizeAndNewest(t *testing.T) {

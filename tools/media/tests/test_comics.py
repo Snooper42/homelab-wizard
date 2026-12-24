@@ -173,6 +173,8 @@ class Scan(ComicsBase):
             comics_match.scan()
         self.assertIn("Nothing was changed", str(e.exception))
         self.assertNotIn("wrong-key-77aa", str(e.exception))
+        self.assertIn("didn't accept your key", str(e.exception))
+        self.assertNotIn("answering", str(e.exception))
         self.assertNotIn("wrong-key-77aa", self.out.getvalue())
         self.assertEqual(before, self.files())
 

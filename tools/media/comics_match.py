@@ -225,6 +225,11 @@ def pick(read, found):
 
 
 # ============================================================== the scan
+def refused(e):
+    """Whether Comic Vine turned the key away (401, or its own status 100) and not the lookup."""
+    return "answered 401" in str(e) or "invalid api key" in str(e).lower()
+
+
 def setup():
     key = mc.secret("COMICVINE_API_KEY")
     url = mc.cfg("comics", "comicvine") or DEFAULT_API
@@ -296,6 +301,8 @@ def scan():
             continue
         except RuntimeError as e:
             mc.save_state(STATE, st)  # what was found so far is kept: the next run asks less
+            if refused(e):
+                raise mc.Expected("Comic Vine didn't accept your key. Copy it again into Settings › Comic Vine. Nothing was changed.")
             raise mc.Expected("Comic Vine isn't answering (%s). Nothing was changed." % e)
         if why:
             needs[rel] = {"file": rel, "series": read["series"], "issue": read["issue"], "why": why, "found": found}

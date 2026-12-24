@@ -369,3 +369,12 @@ html:is(.os-mac, .os-windows, .os-linux) :is(.tidynavdrives, .fx-baltotal) { bor
 .tidythumb.none svg { width:60%; height:auto; aspect-ratio:1; fill:none; stroke:var(--muted); stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 /* On a phone the title gives way, not the button beside it. */
 @media (max-width: 700px) { #tidy .row.header { flex-wrap:nowrap; align-items:flex-start; } #tidy .row.header > div:first-child { min-width:0; } #tidy .row.header > .tidytools { flex:none; } }
+/* A comics series' publisher, under its name. */
+#tidy .tidyunder { display:block; font-size:12px; font-weight:400; }
+/* A job's title is level with its mark, and on a phone its buttons go under it. */
+#tidy .jobtop .jobhead { margin:0; }
+@media (max-width: 700px) {
+  #tidy .jobcard.failed .jobtop { flex-wrap:wrap; }
+  #tidy .jobcard.failed .jobhead { flex:1 1 calc(100% - 40px); }
+  #tidy .jobcard.failed .jobacts { margin-left:auto; }
+}

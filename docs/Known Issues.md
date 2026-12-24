@@ -237,6 +237,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0289 | A phone turned on its side closed a list opened in Library | Low | MERGED |
 | ISSUE-0290 | Still to come stood in a narrow strip on the Dashboard | Low | MERGED |
 | ISSUE-0291 | On an iPad, a pop-up ran below the screen, its Save cut in two | Medium | MERGED |
+| ISSUE-0292 | Comics: a refused Comic Vine key is said, and the list shows series, not publishers | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -1286,6 +1287,17 @@ The tests make Chromium count heights as Safari does; only an iPad shows Safari 
 **To check on the iPad:** in Finances › Transactions, open a transaction. **Delete**, **Cancel** and **Save** are whole at the bottom of the window, and the window ends above the screen's edge.
 
 **Paste back:** `ISSUE-0291: Save, Cancel and Delete are whole: yes/no`
+
+## ISSUE-0292: Comics: a refused Comic Vine key is said, and the list shows series, not publishers
+
+With a key Comic Vine refused, Library › Comics said Comic Vine wasn't answering (*answered 401*), with only *Try again*. It now says the key wasn't accepted, with *Change key…* beside it. The key is taken out of whatever was copied with it, has a *Test* in Settings, and is tested with the other saved keys. Comics sorted by publisher (*DC/Batman*) were listed as the publishers, with no issues and no size: each series is listed now, with its publisher under its name.
+
+**On the iPad**, in Library › Comics:
+
+1. Press *Check*. With a good key it checks your comics; with a bad one it says so, and *Change key…* opens the setting. *Test* there says whether Comic Vine accepts it.
+2. The list shows your series, each with its issues and size, not DC, Marvel and the rest.
+
+Paste back: `ISSUE-0292: the check runs, or says the key is refused: yes/no; the list shows series: yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

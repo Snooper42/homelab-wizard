@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -17,6 +18,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/accounts"
 	"github.com/Snooper42/homelab-wizard/internal/domain"
 	"github.com/Snooper42/homelab-wizard/internal/duplicati"
+	"github.com/Snooper42/homelab-wizard/internal/media"
 	"github.com/Snooper42/homelab-wizard/internal/notify"
 	"github.com/Snooper42/homelab-wizard/internal/npm"
 )
@@ -31,6 +33,7 @@ type Tester struct {
 	// endpoints in tests.
 	CloudflareURL string
 	JellyfinURL   string
+	ComicVineURL  string
 	LocalHost     string
 }
 
@@ -51,6 +54,7 @@ var tests = map[string]func(t Tester, ctx context.Context) (string, error){
 	"HEARTBEAT_URL":            Tester.heartbeat,
 	"DUPLICATI_PASSWORD":       Tester.duplicati,
 	"JELLYFIN_API_KEY":         Tester.jellyfin,
+	"COMICVINE_API_KEY":        Tester.comicVine,
 	"NAVIDROME_ADMIN_USER":     Tester.navidrome,
 	"NAVIDROME_ADMIN_PASSWORD": Tester.navidrome,
 	"NTFY_PUBLISH_TOKEN": func(t Tester, ctx context.Context) (string, error) {
@@ -107,6 +111,7 @@ var SavedKeys = []SavedKey{
 	{"ADGUARD_PASSWORD", "AdGuard Home login"},
 	{"JELLYFIN_API_KEY", "Jellyfin API key"},
 	{"NAVIDROME_ADMIN_PASSWORD", "Navidrome login"},
+	{"COMICVINE_API_KEY", "Comic Vine key"},
 	{"DUPLICATI_PASSWORD", "Duplicati password"},
 }
 
@@ -201,6 +206,37 @@ func (t Tester) npm(ctx context.Context) (string, error) {
 		return "", err
 	}
 	return "Nginx Proxy Manager accepted this login.", nil
+}
+
+// comicVine asks Comic Vine for one series. The key goes in the address, so
+// no error may carry the address.
+func (t Tester) comicVine(ctx context.Context) (string, error) {
+	key := media.KeyIn("COMICVINE_API_KEY", t.Env["COMICVINE_API_KEY"])
+	if key == "" {
+		return "", errors.New("COMICVINE_API_KEY is empty: copy the key from comicvine.gamespot.com/api, signed in")
+	}
+	q := url.Values{"api_key": {key}, "format": {"json"}, "resources": {"volume"}, "query": {"Saga"}, "limit": {"1"}, "field_list": {"id"}}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, or(t.ComicVineURL, "https://comicvine.gamespot.com/api")+"/search/?"+q.Encode(), nil)
+	if err != nil {
+		return "", errors.New("Comic Vine's address can't be read")
+	}
+	req.Header.Set("User-Agent", "homelab-wizard")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		var ue *url.Error
+		if errors.As(err, &ue) {
+			err = ue.Err
+		}
+		return "", fmt.Errorf("Comic Vine didn't answer: %w", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusUnauthorized {
+		return "", errors.New("Comic Vine didn't accept this key: copy it again from comicvine.gamespot.com/api, signed in")
+	}
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("Comic Vine answered HTTP %d: try again later", resp.StatusCode)
+	}
+	return "Comic Vine accepted this key.", nil
 }
 
 func (t Tester) duplicati(ctx context.Context) (string, error) {
