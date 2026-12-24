@@ -230,6 +230,7 @@ nav .count.working::after { content:""; position:absolute; inset:0; margin:auto;
 /* A row that puts itself right: its button, how it goes, and a new Cloudflare token when that is what's missing. */
 #numbersSheet .fixrows li { grid-template-columns:minmax(0,1fr) auto; }
 #numbersSheet .fixname :is(.muted, .bad) { font-size:12px; overflow-wrap:anywhere; }
+#numbersSheet .needshow { grid-column:1 / -1; margin-top:4px; font-size:13px; line-height:1.35; text-wrap:pretty; }
 #numbersSheet .fixdo { display:flex; align-items:center; gap:12px; }
 #numbersSheet .needstoken { grid-column:1 / -1; display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; font-size:12px; }
 #numbersSheet .needstoken > :first-child { flex:1 1 160px; }

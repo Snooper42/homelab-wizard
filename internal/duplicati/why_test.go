@@ -31,6 +31,20 @@ func TestWhySaysAFailedRunInAFewWords(t *testing.T) {
 	}
 }
 
+func TestAFixNamesTheFoldersAppAndTheComputer(t *testing.T) {
+	why, fix := Why("Input/output error")
+	job := func() []Job { return []Job{{Why: why, Fix: fix}} }
+	if got := At(job(), "Proton Drive", "darwin")[0].Reason(); got != "Couldn't read a backup file. On the Mac, open Proton Drive and let it finish syncing, then back up again." {
+		t.Errorf("on a Mac: %q", got)
+	}
+	if got := At(job(), "", "linux")[0].Fix; strings.Contains(got, "the Mac") || !strings.Contains(got, folderApp) {
+		t.Errorf("on Linux, with no app known: %q", got)
+	}
+	if got := (Job{Why: "Failed to decrypt a backup file"}).Reason(); got != "Failed to decrypt a backup file" {
+		t.Errorf("with nothing to do: %q", got)
+	}
+}
+
 func TestAJobACheckClearedHasNoReasonLeft(t *testing.T) {
 	msg := "Hash mismatch on file \"duplicati-b9.dblock.zip.aes\""
 	jobs := WithChecks([]Job{{Name: "Homelab Photos", State: "failed", ErrorMessage: msg, Why: "A backup file is damaged", Fix: "x"}}, Checks{Jobs: map[string]Check{"Homelab Photos": {Problem: msg}}})

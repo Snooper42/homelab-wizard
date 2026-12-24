@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"time"
@@ -724,6 +725,8 @@ func (h *Cmd) DuplicatiChecks(ctx context.Context, report *detect.Report, env ma
 	if err != nil {
 		return []health.Result{{Name: "duplicati jobs", Err: err}}
 	}
+	home, _ := os.UserHomeDir()
+	jobs = duplicati.At(jobs, backup.CloudApp(runtime.GOOS, home, env["BACKUP_DESTINATION"]), runtime.GOOS)
 	// With Sunday's checks (WithChecks sorts out which failure is a check's).
 	jobs = duplicati.WithChecks(jobs, duplicati.LoadChecks(duplicati.CheckPath(h.Root)))
 	var out []health.Result
@@ -733,7 +736,7 @@ func (h *Cmd) DuplicatiChecks(ctx context.Context, report *detect.Report, env ma
 		case "failed":
 			r.Err = errors.New("the last run failed")
 			if j.Why != "" {
-				r.Err = fmt.Errorf("the last run failed: %s", j.Why)
+				r.Err = fmt.Errorf("the last run failed: %s", j.Reason())
 			}
 		case "stale":
 			r.Err = fmt.Errorf("no successful run since %s", j.LastFinished.Local().Format("2 January"))

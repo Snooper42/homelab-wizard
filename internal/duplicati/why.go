@@ -14,15 +14,40 @@ var (
 		why string
 		fix string
 	}{
-		{regexp.MustCompile(`(?i)input/output error|timed? ?out|timeout`), "Couldn't read a backup file", "On the Mac, open the backup folder's app and let it finish syncing, then run the job again."},
-		{regexp.MustCompile(`(?i)no space left|disk (is )?full|not enough (disk )?space`), "The backup folder is full", "Make room where the backups go, then run the job again."},
-		{regexp.MustCompile(`(?i)access to the path .* is denied|permission denied|unauthorizedaccess`), "Not allowed into the backup folder", "Check the backup folder on the Mac, then run the job again."},
-		{regexp.MustCompile(`(?i)(folder|directory|path).*(does not exist|not find|missing)|could not find a part of the path`), "The backup folder isn't there", "Open the backup folder's app, or plug its drive in, then run the job again."},
+		{regexp.MustCompile(`(?i)input/output error|timed? ?out|timeout`), "Couldn't read a backup file", "On the Mac, open the backup folder's app and let it finish syncing, then back up again."},
+		{regexp.MustCompile(`(?i)no space left|disk (is )?full|not enough (disk )?space`), "The backup folder is full", "Make room where the backups go, then back up again."},
+		{regexp.MustCompile(`(?i)access to the path .* is denied|permission denied|unauthorizedaccess`), "Not allowed into the backup folder", "Check the backup folder on the Mac, then back up again."},
+		{regexp.MustCompile(`(?i)(folder|directory|path).*(does not exist|not find|missing)|could not find a part of the path`), "The backup folder isn't there", "Open the backup folder's app, or plug its drive in, then back up again."},
 		{regexp.MustCompile(`(?i)files? (that )?(are|is) missing from the remote|missing files|unexpected difference in fileset|extra files|please run repair`), "Its list of files is out of step", "In Duplicati, open the job and press Repair."},
 		{regexp.MustCompile(`(?i)hash mismatch`), "A backup file is damaged", "A version may not restore: open the job in Duplicati."},
-		{regexp.MustCompile(`(?i)database is locked`), "Another job was using it", "Run the job again."},
+		{regexp.MustCompile(`(?i)database is locked`), "Another job was using it", "Back up again."},
 	}
 )
+
+// folderApp and theMac are how a fix names what At knows better.
+const folderApp, theMac = "the backup folder's app", "the Mac"
+
+// At names, in each job's fix, the app that keeps the backup folder in sync
+// ("Proton Drive"; "" when it isn't known) and the computer it is on.
+func At(jobs []Job, app, goos string) []Job {
+	for i := range jobs {
+		if app != "" {
+			jobs[i].Fix = strings.ReplaceAll(jobs[i].Fix, folderApp, app)
+		}
+		if goos != "darwin" {
+			jobs[i].Fix = strings.ReplaceAll(jobs[i].Fix, theMac, "the homelab's computer")
+		}
+	}
+	return jobs
+}
+
+// Reason is a failed job's why and what to do as one line, for an alert.
+func (j Job) Reason() string {
+	if j.Why == "" || j.Fix == "" {
+		return j.Why
+	}
+	return j.Why + ". " + j.Fix
+}
 
 // Why is a failed run in a few words and what to do about it. What Duplicati
 // said that has no words of its own is kept, on one line and without the

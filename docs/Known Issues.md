@@ -113,6 +113,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0138 | Renewing the certificate and rerunning a backup from Home's number, not yet tried against the real Mac | High | READY FOR MAC VERIFICATION |
 | ISSUE-0139 | A failed off-site job showed Duplicati's own error, six lines of it | Medium | MERGED |
 | ISSUE-0140 | Safari's tab showed a grey letter, not the shield | Low | MERGED |
+| ISSUE-0141 | Home's Needs you says why a backup failed, and what to do | Low | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -1444,6 +1445,17 @@ Tests check what is sent, not what Safari draws with it.
 **To check on the iPad:** update the Mac, close every tab of the homelab, then open its page in a new tab. The tab shows the blue shield. If it still shows a letter: Settings › Apps › Safari › Advanced › Website Data, delete the homelab's entry, and open the page again. First make sure no transaction is still waiting to save: deleting the entry drops it, and the iPad has to be paired again.
 
 **Paste back:** `ISSUE-0140: the shield shows in Safari's tab: yes/no; after deleting Website Data: yes/no/not needed`
+
+## ISSUE-0141: Home's Needs you says why a backup failed, and what to do
+
+Home's *Needs you* listed each failed off-site backup on its own row, all saying *Last run failed*: nothing about why, or what to do. Backups that failed for the same reason are now one row, counted once, with the reason and what to do first. It names the app that keeps the backup folder in sync, such as Proton Drive. *Back up now* runs each in turn.
+
+**On the iPad**, with an off-site backup that failed:
+
+1. Tap the number on Home. One row names the backups, says why they failed, and what to do.
+2. Do that on the Mac, then tap *Back up now*. The row says *Backed up* and the number goes.
+
+Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a good backup: yes/no`
 
 ## ISSUE-0136: A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones
 

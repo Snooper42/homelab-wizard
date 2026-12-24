@@ -88,7 +88,9 @@ func (h *Cmd) duplicatiRun(ctx context.Context, name string) error {
 	case err != nil:
 		return err
 	case failed != "":
-		return fmt.Errorf("%s: %s", j.Name, duplicati.ShortProblem(failed))
+		// In the words Backups and Home use, not Duplicati's own.
+		j.Why, _ = duplicati.Why(failed)
+		return fmt.Errorf("%s: %s", j.Name, j.Why)
 	case !ended:
 		h.UI.Info("%s is still being backed up: Duplicati goes on by itself", j.Name)
 		return nil

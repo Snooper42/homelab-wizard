@@ -61,7 +61,7 @@ func TestDuplicatiChecks(t *testing.T) {
 		got[r.Name] = msg
 	}
 	if len(results) != 3 || got["duplicati Homelab Secrets"] != "" ||
-		got["duplicati Homelab Databases"] != "the last run failed: The backup folder isn't there" ||
+		got["duplicati Homelab Databases"] != "the last run failed: The backup folder isn't there. Open the backup folder's app, or plug its drive in, then back up again." ||
 		!strings.Contains(got["duplicati Homelab Calibre"], "no successful run since") {
 		t.Fatalf("results: %v", got)
 	}
@@ -135,7 +135,7 @@ func TestDuplicatiRun(t *testing.T) {
 		t.Errorf("files well again (exit %d):\n%s", code, out)
 	}
 	end = `"Status":"Failed","ErrorMessage":"The folder does not exist"`
-	if out, code := run("Homelab Photos"); code == 0 || !strings.Contains(out, "The folder does not exist") || strings.Contains(out, "duplicati-pw") {
+	if out, code := run("Homelab Photos"); code == 0 || !strings.Contains(out, "The backup folder isn't there") || strings.Contains(out, "duplicati-pw") {
 		t.Errorf("a failed run (exit %d):\n%s", code, out)
 	}
 }
