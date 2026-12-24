@@ -105,6 +105,9 @@ async function assertCleanLayout(page, opts = {}) {
     // Pop-ups, menus and the screen-reader text sit outside their card on purpose.
     const floats = (e) => { for (let x = e; x && x !== document.body; x = x.parentElement) { const p = getComputedStyle(x).position; if (p === 'fixed' || (p === 'absolute' && x !== e && /tip|pop|menu|hover/i.test(x.className))) return true; } return false; };
     const scrolls = (e, card) => { for (let x = e.parentElement; x && x !== card; x = x.parentElement) { const cs = getComputedStyle(x); if (/(auto|scroll)/.test(cs.overflowX + cs.overflowY)) return true; } return false; };
+    // 0. The page itself past the window's edge: everything on it is cut off, and nothing on it says so.
+    const page = root.closest('main');
+    if (page && shown(page) && page.getBoundingClientRect().right > innerWidth + slack) out.push(`the page is wider than the window: ${box(page.getBoundingClientRect())} in ${innerWidth}`);
     // 1. A child out of its card.
     for (const card of root.querySelectorAll('.card, .tile, .subtile, .fx-card')) {
       if (!shown(card) || allowed(card)) continue;
