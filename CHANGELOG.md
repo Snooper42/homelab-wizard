@@ -208,6 +208,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Remove old containers, as a list:** Home's *More… › Clean up old containers* shows a row per old container (its app's logo, name and old image) with *Remove N*, then *Removed ✓* on each; the command's words wait under *Show details*.
 - **Bills on the Homelab app shows a pay period as the computer does:** on the iPhone and iPad, each pay period starts with whose paycheck it is, says what checking holds on payday once its own payments are out and what the period itself comes to, lists every account after it with what changed, and says under each bill how it's paid: its kind, on a card, from another account, or from someone else.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **Analytics and the categories fill an iPad:** with the sidebar open, Analytics' three cards and a category's apps are three across, where the cards each took the whole width and the apps stood two by two.
 - **Home in colour:** *Apps*, *Backups* and *This Mac* each have a mark and a color of their own. They stay side by side on an iPad with its sidebar, where each took the whole width, and on an iPhone each is one short row.
 - **Settings on an iPhone's web page is a list of its pages,** each with its color, as the iPhone's own Settings is. A page has *‹ Settings* at its top.
 - **Tap the tab you're on to go home:** in an iPhone's browser, *Home* goes back to Home's first page from a category or an app, and *Library*, *Finances* and *Settings* to theirs.

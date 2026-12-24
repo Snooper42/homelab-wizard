@@ -633,6 +633,20 @@ export const homeAnalyticsSmokes = [
   } },
   // Analytics (the owner, Nov 25): second in Status' menu; Processor, Memory and Drives drawn in every state (a dash before
   // the first read), the timeline once samples come, and each app's use heaviest first, 8 then Show all.
+  { name: "On an iPad with its sidebar, Analytics' cards and a category's apps are three across, nothing cut", screen: 'status', phone: ['companion', 'can-change'], mock: { usageSeries }, run: async (page) => {
+    for (const [width, height] of [[1000, 690], [1180, 820]]) {
+      await page.setViewportSize({ width, height });
+      for (const [part, sel] of [['analytics', '.anttiles > .card'], ['media', '.cattiles:first-of-type > li']]) {
+        await toStatusPart(page, part);
+        await page.waitForSelector('#statusPart ' + sel, { timeout: 5000 });
+        const lefts = await page.$$eval('#statusPart ' + sel, (l) => l.map((e) => Math.round(e.getBoundingClientRect().left)));
+        if (new Set(lefts).size !== 3) throw new Error(`${part} at ${width}px: ${new Set(lefts).size} across`);
+        const cut = await page.$$eval(`#statusPart ${sel} :is(.antfig, .catname, .antline)`, (l) => l.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
+        if (cut.length) throw new Error(`${part} at ${width}px, cut: ${cut.join(' | ')}`);
+        await assertCleanLayout(page, { root: '#status' });
+      }
+    }
+  } },
   { name: 'Status: Analytics has its three cards before and after a read, and each app heaviest first', screen: 'status', mock: { usageSeries }, run: async (page) => {
     // The page's clock, from a fresh load: Status samples every 10 seconds.
     await page.clock.install();
