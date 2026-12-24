@@ -9,7 +9,7 @@ require (
 	github.com/Snooper42/homelab-wizard v0.0.0
 	github.com/godbus/dbus/v5 v5.2.4
 	github.com/hashicorp/mdns v1.0.7
-	github.com/wailsapp/wails/v2 v2.17.2
+	github.com/wailsapp/wails/v2 v2.17.4
 	golang.org/x/sys v0.51.0
 )
 
