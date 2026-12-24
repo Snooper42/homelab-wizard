@@ -45,6 +45,8 @@ export const financesDashboardSmokes = [
     await page.waitForSelector('#finRoot .fx-sankey, #finRoot svg', { timeout: 5000 });
     const reports = await page.textContent('#finRoot');
     if (!/Mortgage or rent/.test(reports)) throw new Error('Reports does not say what the mortgage took');
+    // Month by month opens on what changes, not on twelve bars of the mortgage.
+    if (!await page.locator('.fx-trend h2:text-is("Food, month by month")').count()) throw new Error('month by month opens on ' + await page.textContent('.fx-trend h2'));
     const out = cents(reports.match(/\$([\d,]+)\s*Money out/)?.[1] || '0') / 100;
     await finTab(page, 'Transactions', { timeout: 5000 });
     await page.waitForSelector('#finRoot .fx-txcat', { timeout: 5000 });

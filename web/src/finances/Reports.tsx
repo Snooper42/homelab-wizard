@@ -249,7 +249,9 @@ function Taxes({ txs, save }: { txs: finance.Transaction[]; save?: (year: string
 /** A category's last twelve months, bar by bar, with a table for a screen reader; over them, this month so far against the same days a year before. */
 function Trend({ v, txs, groups, group, pick, open }: { v: finance.View; txs: finance.Transaction[]; groups: { name: string }[]; group: string; pick: (name: string) => void; open?: (f: Parameters<typeof showTransactions>[0]) => void }) {
   const cats = v.categories || [];
-  const g = groups.find((x) => x.name === group) || groups[0];
+  // Opens on the largest that changes: a mortgage is the same bar twelve times over.
+  const varies = (name: string) => { const ms = categoryTrend(txs, cats, name, v.today).map((m) => m.amount).filter((n) => n > 0.005); return ms.length > 1 && Math.max(...ms) > Math.min(...ms) * 1.02; };
+  const g = groups.find((x) => x.name === group) || groups.find((x) => varies(x.name)) || groups[0];
   const all = categoryTrend(txs, cats, g.name, v.today).filter((m) => tracked(v, m.month));
   const yoy = yearOnYear(txs, cats, g.name, v.today);
   // From the first month anything was spent on it, at least three: not months of nothing before. With something spent a
