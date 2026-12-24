@@ -38,6 +38,16 @@ t.move({ screen: 'status' }); t.move({ screen: 'tidy' }); t.move({ screen: 'stat
 t.back.push({ screen: 'status' }); // a list kept by an older build, with the place it is on at its top
 eq(t.stepBack(), { screen: 'tidy' }, 'a step to where the window is is skipped');
 
+// The page read again on an older entry of the browser's: two steps back, then one forward.
+t = new h.Trail({ back: [{ screen: 'status' }, { screen: 'tidy' }] }, known);
+t.land(-2, { screen: 'finances' }); t.settle({ screen: 'status' });
+eq(t.back, [], 'nothing before the first entry');
+eq(t.ahead, [{ screen: 'finances' }, { screen: 'tidy' }], 'both steps are ahead, the nearest last');
+t.land(1, { screen: 'status' }); t.settle({ screen: 'tidy' });
+eq([t.back, t.ahead], [[{ screen: 'status' }], [{ screen: 'finances' }]], 'one step forward again');
+t.land(0, { screen: 'tidy' }); t.settle({ screen: 'tidy' });
+eq([t.back.length, t.ahead.length], [1, 1], 'read again where it was: no step');
+
 // What came from localStorage: damaged, stale, or from a screen there is no more.
 t = new h.Trail({ back: [{ screen: 'status' }, { screen: 'status' }, { screen: 'gone' }, null, 7, { screen: 'app' }, { screen: 'app', app: 'jellyfin' }, { screen: 'tidy', tab: 3 }], ahead: 'nope', last: { tidy: 'tv', gone: 'x', finances: 5 } }, known);
 eq(t.back, [{ screen: 'status' }, { screen: 'app', app: 'jellyfin' }, { screen: 'tidy' }], 'sanitized back');
