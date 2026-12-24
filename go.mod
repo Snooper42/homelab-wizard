@@ -2,9 +2,6 @@ module github.com/Snooper42/homelab-wizard
 
 go 1.26.0
 
-// Superseded: use the latest version.
-retract [v0.0.0-0, v0.65.7]
-
 toolchain go1.27.5
 
 require (
