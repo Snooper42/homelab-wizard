@@ -5,7 +5,7 @@ import { useState } from 'preact/hooks';
 import { render } from '../parts/guard';
 import { Sheet } from '../parts/Sheet';
 import { openPage, pasted } from '../parts/paste';
-import { $, $$, errorText, go, mayChange, showError } from '../core';
+import { $, $$, errorText, go, mayChange, showError, sectionOn } from '../core';
 import { navigate } from '../app';
 import { hostOnlyJob } from '../mirror';
 import { backUpNow, backupTrouble, redrawBackups } from '../screens/backups';
@@ -83,7 +83,7 @@ const working = new Set<string>();
 const mark = (which: string) => elements(which).forEach((e) => { e.classList.toggle('working', working.has(which)); });
 
 /** The numbers that show now, by screen. */
-export const numbersShown = () => Object.keys(numbers).filter((w) => { const keys = numbers[w].now().map((x) => x.key); return keys.length > 0 && !isPutAway(w, keys); });
+export const numbersShown = () => Object.keys(numbers).filter((w) => sectionOn(w)).filter((w) => { const keys = numbers[w].now().map((x) => x.key); return keys.length > 0 && !isPutAway(w, keys); });
 
 let list: (which: string[]) => void = () => {};
 /** Puts right what these numbers count, then lists what is left, if anything. */

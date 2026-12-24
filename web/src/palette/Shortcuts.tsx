@@ -1,6 +1,6 @@
 import { render } from '../parts/guard';
 import { Sheet } from '../parts/Sheet';
-import { asApp, hasScreen, isMac, mod, onPhone } from '../core';
+import { asApp, hasScreen, isMac, mod, onPhone, sectionOn } from '../core';
 
 /** One line: its keys (pressed together, or each alone where there are more), and what it does. */
 type Line = [keys: string[], what: string];
@@ -55,7 +55,7 @@ function everywhere(): Line[] {
 const screens = (): Line[] => ([
   [[mod + '1'], 'Choose apps', 'choose'], [[mod + '2'], 'Home', 'status'], [[mod + '3'], 'Backups', 'backups'], [[mod + '4'], 'Setup', 'setup'],
   [[mod + ','], 'Settings', 'settings'], [[mod + '6'], 'Finances', 'finances'], [[mod + '7'], 'Library', 'tidy'],
-] as [string[], string, string][]).filter(([, , id]) => !onPhone() || hasScreen(id)).map(([keys, what]) => [keys, what]);
+] as [string[], string, string][]).filter(([, , id]) => sectionOn(id)).filter(([, , id]) => !onPhone() || hasScreen(id)).map(([keys, what]) => [keys, what]);
 
 function Table({ lines }: { lines: Line[] }) {
   return (

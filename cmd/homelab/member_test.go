@@ -144,7 +144,7 @@ func TestAMembersFinancesAreTheirOwn(t *testing.T) {
 	if _, err := os.Stat(finance.Path(h.Root)); !os.IsNotExist(err) {
 		t.Errorf("the household's plan was written by Sam's phone: %v", err)
 	}
-	for _, name := range []string{"Status", "StatusBoard", "LastStatus", "Catalog", "Screen", "AppIcon", "Finances", "FinancesWall", "SaveFinances", "TryFinances", "FinancesLedger", "SaveFinancesLedger", "FinancesReceipt", "SaveFinancesReceipt", "ReadFinancesReceipt", "FinancesShared"} {
+	for _, name := range []string{"Status", "StatusBoard", "LastStatus", "Catalog", "Screen", "Sections", "AppIcon", "Finances", "FinancesWall", "SaveFinances", "TryFinances", "FinancesLedger", "SaveFinancesLedger", "FinancesReceipt", "SaveFinancesReceipt", "ReadFinancesReceipt", "FinancesShared"} {
 		if !m[name].Member {
 			t.Errorf("%s isn't for a member's phone", name)
 		}

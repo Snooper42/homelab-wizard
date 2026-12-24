@@ -591,6 +591,15 @@ declare namespace companion {
   }
 }
 
+declare namespace core {
+  interface Sections {
+    library: boolean;
+    finances: boolean;
+    libraryUsed: boolean;
+    financesUsed: boolean;
+  }
+}
+
 declare namespace crash {
   interface Crash {
     who: string;
@@ -1554,10 +1563,12 @@ declare namespace library {
     minutes?: number;
     missing?: library.TidyGap[];
     guide?: library.TidySeason[];
+    calibre?: number;
   }
   interface TidyItemFile {
     name: string;
     size: number;
+    stream?: boolean;
   }
   interface TidyItems {
     kind: string;
@@ -2346,6 +2357,7 @@ interface Backend {
     SavingsHistory(): Promise<savings.Point[]>;
     SavingsRows(): Promise<savings.Offer[]>;
     Screen(): Promise<string>;
+    Sections(): Promise<core.Sections>;
     SendTargets(): Promise<app.SendTarget[]>;
     SendToPhone(arg1: string, arg2: string, arg3: string): Promise<void>;
     SetAppSetting(arg1: string, arg2: string, arg3: boolean): Promise<void>;

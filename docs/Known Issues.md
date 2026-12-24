@@ -114,6 +114,8 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0139 | A failed off-site job showed Duplicati's own error, six lines of it | Medium | MERGED |
 | ISSUE-0140 | Safari's tab showed a grey letter, not the shield | Low | MERGED |
 | ISSUE-0141 | Home's Needs you says why a backup failed, and what to do | Low | MERGED |
+| ISSUE-0142 | Library and Finances turned on or off, from the Welcome and in Settings | Low | MERGED |
+| ISSUE-0143 | Home kept every app under Your own apps after a lost answer | Medium | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -238,6 +240,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0290 | Still to come stood in a narrow strip on the Dashboard | Low | MERGED |
 | ISSUE-0291 | On an iPad, a pop-up ran below the screen, its Save cut in two | Medium | MERGED |
 | ISSUE-0292 | Comics: a refused Comic Vine key is said, and the list shows series, not publishers | Low | MERGED |
+| ISSUE-0293 | A streamed film says its picture and sound; Send to Kindle on a book's page | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -1299,6 +1302,14 @@ With a key Comic Vine refused, Library › Comics said Comic Vine wasn't answeri
 
 Paste back: `ISSUE-0292: the check runs, or says the key is refused: yes/no; the list shows series: yes/no`
 
+## ISSUE-0293: A streamed film says its picture and sound; Send to Kindle on a book's page
+
+**What changed:** a streamed film's page says its picture and sound (*4K · Blu-ray · TrueHD · Streamed*) in place of cut-off file names and the size of a link; the links themselves are untouched. A book that is in Calibre-Web has **Send to Kindle** on its page, which opens that book there, where its send button is: handing Calibre-Web the file again would add a second copy.
+
+**On the iPad:** Library › Movies, open a film that plays from TorBox. Then Library › Books, open a book and press Send to Kindle.
+
+**Receipt:** `ISSUE-0293: the film reads well: yes/no; the right book opened in Calibre-Web: yes/no`
+
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 
 **On the Mac**, once a release has it:
@@ -1468,6 +1479,24 @@ Home's *Needs you* listed each failed off-site backup on its own row, all saying
 2. Do that on the Mac, then tap *Back up now*. The row says *Backed up* and the number goes.
 
 Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a good backup: yes/no`
+
+## ISSUE-0142: Library and Finances turned on or off, from the Welcome and in Settings
+
+**What changed:** Library and Finances can each be turned off, for every device at once (`SHOW_LIBRARY`, `SHOW_FINANCES`; Settings › General › Show). Off hides the section and rests its own work: filing downloads, bank reads, money alerts. Nothing in it is deleted, and a household member's own Finances are not affected. A new homelab starts with both off, and the Welcome asks. Its sidebar lists what was picked and ticks each off as it starts.
+
+**On the Mac:** open Settings › General and turn Finances off. It goes from the sidebar here and, once looked at again, from the iPad. Turn it on: everything is as it was.
+
+**Receipt:** `ISSUE-0142: Finances off everywhere: yes/no; back with everything in it: yes/no`
+
+## ISSUE-0143: Home kept every app under Your own apps after a lost answer
+
+**What was wrong:** the page asked for the catalog once as it opened. When that one answer was lost (an iPad waking up, a change of network), Home knew no app's category and drew all of them under Your own apps until the next refresh.
+
+**What changed:** it keeps asking until the catalog comes, and draws no drawer meanwhile rather than a wrong one.
+
+**On the iPad:** use Home as usual for a day, refreshing it now and then.
+
+**Receipt:** `ISSUE-0143: the categories always there: yes/no`
 
 ## ISSUE-0136: A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones
 

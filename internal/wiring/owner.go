@@ -178,7 +178,7 @@ func (w *Wirer) tidyNotFiling() (string, string) {
 	}
 	dl := strings.TrimSpace(w.Env["DOWNLOADS_ROOT"])
 	switch {
-	case off("TIDY_UP"):
+	case off("TIDY_UP"), off("SHOW_LIBRARY"):
 		return "Library is turned off" + then, ""
 	case off("TIDY_INBOX"):
 		return "Library's watched folders are turned off" + then, ""

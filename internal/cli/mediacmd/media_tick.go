@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
 	"github.com/Snooper42/homelab-wizard/internal/media"
 	"github.com/Snooper42/homelab-wizard/internal/romm"
@@ -34,7 +35,7 @@ const (
 // job holds the lock.
 func (h *Cmd) mediaTick(ctx context.Context) error {
 	env := h.EnvMap()
-	if off(env["TIDY_UP"]) {
+	if off(env["TIDY_UP"]) || !core.SectionOn(env, core.ShowLibraryKey) {
 		return nil
 	}
 	if media.Held(h.Root) {

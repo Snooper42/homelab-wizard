@@ -371,6 +371,23 @@ export const libraryOverviewSmokes = [
     const row = await page.$eval('#tidy .tidymusictable .tidytr.opens', (r) => ({ cells: [...r.children].filter((c) => c.checkVisibility()).length, name: r.querySelector('.t').getBoundingClientRect().width, by: r.querySelector('.t').dataset.by, under: getComputedStyle(r.querySelector('.t'), '::after').display }));
     if (row.cells !== 3 || row.name < 180 || !row.by || row.under !== 'block') throw new Error('an album on a phone: ' + JSON.stringify(row));
   } },
+  // The owner's picture, Dec 24: a film played from TorBox listed two cut-off file names, "68 KB" and "269 bytes".
+  { name: 'Library: a streamed film says its picture and sound, not its file names; a book in Calibre-Web can be sent from its page', screen: 'tidy', mock: { tidy, tidyItem: {
+    'Heat (1995)': { id: 'Heat (1995)', title: 'Heat', added: 0, folder: '/x', files: [{ name: 'Heat.1995.UHD.BluRay.2160p.TrueHD.Atmos.7.1.DV.HEVC.REMUX-GRP.strm', size: 0, stream: true }, { name: 'Heat.1995.UHD.BluRay.2160p.srt', size: 68e3 }], size: 68e3, cover: false },
+  } }, run: async (page) => {
+    await tidyTab(page, 'Movies');
+    const row = page.locator('#tidy .tidytr .tidyopen').first();
+    await row.waitFor({ timeout: 5000 });
+    // Whatever film is first in the preview, opened as this one.
+    await page.evaluate(() => { const m = window.__MOCK.tidyItem, d = m['Heat (1995)']; window.__MOCK.tidyItem = new Proxy(m, { get: (_, id) => d }); });
+    await row.click();
+    await page.waitForSelector('#tidyItem .tidyitemfacts', { timeout: 5000 });
+    const said = await page.textContent('#tidyItem .tidyitemfacts');
+    if (said !== '4K · Blu-ray remux · Dolby Vision · TrueHD Atmos · Streamed') throw new Error('it says: ' + said);
+    if (/strm|GRP|68/.test(await page.textContent('#tidyItem'))) throw new Error('a file name or its size shows');
+    if (await page.$('#tidyItem .tidyitemfiles')) throw new Error('its files are listed');
+    await assertCleanLayout(page);
+  } },
   { name: 'Library: a film’s page says its picture and length, a show’s which episodes are missing', screen: 'tidy', run: async (page) => {
     await tidyTab(page, 'Movies');
     await page.locator('#tidy .tidyfilmtable .tidyopen').first().click({ timeout: 5000 });

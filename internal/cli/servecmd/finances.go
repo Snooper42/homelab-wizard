@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/finance"
 	"github.com/Snooper42/homelab-wizard/internal/notify"
 	"github.com/Snooper42/homelab-wizard/internal/people"
@@ -38,6 +39,9 @@ func (h *Cmd) financeView(now time.Time) (finance.View, func(float64) string, bo
 // topic, which the household's phones follow already, once a day.
 func (h *Cmd) SendFinanceReminders(ctx context.Context, now time.Time) {
 	h.memberReminders(ctx, now)
+	if !core.SectionOn(h.EnvMap(), core.ShowFinancesKey) {
+		return // a member's own above still go: they are theirs, not the household's
+	}
 	state := filepath.Join(h.LogsDir(), "finance-reminders.json")
 	today := now.Format("2006-01-02")
 	if sentOn(state) == today {
@@ -125,6 +129,9 @@ func (h *Cmd) memberReminders(ctx context.Context, now time.Time) {
 // FinanceLines are Finances' lines for the weekly summary; none with no
 // plan. After the plan's, what the transactions say went out this week.
 func (h *Cmd) FinanceLines(now time.Time) []string {
+	if !core.SectionOn(h.EnvMap(), core.ShowFinancesKey) {
+		return nil
+	}
 	v, money, ok := h.financeView(now)
 	if !ok {
 		return nil

@@ -9,7 +9,7 @@ import { questions } from './questions';
 import { openAt } from '../status/openAt';
 
 /** A starter's symbol and tint, as an app's icon in System Settings, and what it is in a few words (its whole description on hover). */
-const starterLooks: Record<string, [string, string, string]> = {
+export const starterLooks: Record<string, [string, string, string]> = {
   photos: ['photos', 'var(--tint-orange)', 'Phone backup'], passwords: ['lock', 'var(--tint-green)', 'Shared vault'], movies: ['film', 'var(--tint-red)', 'Stream your films'],
   music: ['music', 'var(--tint-pink)', 'Stream your music'], files: ['folder', 'var(--tint-blue)', 'Synced folders'],
 };

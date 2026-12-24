@@ -325,6 +325,11 @@ func TestItemsVideoFiguresStatesAndFilters(t *testing.T) {
 	write(filepath.Join(home, ".homelab-media", "tv.json"), record(map[string]string{ep("Bluey", "Season 01", "S01E01"): "bloated"}))
 	before, _ := os.ReadFile(filepath.Join(home, ".homelab-media", "movies.json"))
 
+	// A streamed film: both ways it is kept, by name alone and with no size.
+	if d, err := Item(root, "movies", "Arrival (2016)"); err != nil || len(d.Files) != 2 || !d.Files[0].Stream || !d.Files[1].Stream || d.Files[0].Size != 0 || d.Size != 0 {
+		t.Fatalf("%+v %v", d, err)
+	}
+
 	got, err := Items(root, "movies", "", "", "", 0, 10)
 	if err != nil || got.Total != 3 {
 		t.Fatalf("%+v %v", got, err)

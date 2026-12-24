@@ -2,9 +2,10 @@ import { clearNumbers, numbersShown } from '../status/clearNumbers';
 import { appsBusyNow, batteryPausedNow, heldNow, pageOpener, rowActions, statusById } from '../screens/status';
 import { catalog } from '../screens/choose';
 import { financesData, toggleHideAmounts } from '../screens/finances';
+import { showSettings } from '../screens/settings';
 import { here, navigate, reloadScreen } from '../app';
 import { sendTo, targetsFor } from '../phone/send';
-import { remote, $, asApp, hasScreen, isMac, mayChange, mod, onPhone } from '../core';
+import { remote, sectionOn, $, asApp, hasScreen, isMac, mayChange, mod, onPhone } from '../core';
 import { openShortcuts } from './Shortcuts';
 import { toggleCalculator } from '../parts/Calculator';
 import { toggleDrop } from '../drop/Drop';
@@ -80,7 +81,7 @@ export function commands(): Command[] {
   // The commands used now and then.
   add({ id: 'reload', label: 'Check again', hint: mod + 'R', also: 'reload refresh', run: () => reloadScreen() });
   add({ id: 'calculator', label: 'Calculator', hint: '=', also: 'calc sum add up maths', run: () => { setTimeout(toggleCalculator); } });
-  if (!phone || document.documentElement.classList.contains('finances')) add({ id: 'ask', label: 'Ask about your money', also: 'ai question how much spent spending', run: () => { setTimeout(toggleAsk); } });
+  if (sectionOn('finances') && (!phone || document.documentElement.classList.contains('finances'))) add({ id: 'ask', label: 'Ask about your money', also: 'ai question how much spent spending', run: () => { setTimeout(toggleAsk); } });
   if (phone ? mayAdd() : !remote()) add({ id: 'drop', label: 'Add files', also: 'drop upload photo document scan paperless immich import', run: () => { setTimeout(toggleDrop); } });
   if (change) {
     add({ id: 'checknow', label: 'Check now', also: 'run every check refresh sync watchdog', run: onStatus(() => $('checkNow').click()) });
@@ -89,13 +90,18 @@ export function commands(): Command[] {
   }
   if (!$('fixIt').hidden) add({ id: 'fixit', label: 'Fix it', also: 'repair what is wrong', run: onStatus(() => $('fixIt').click()) });
   if (change && numbersShown().length) add({ id: 'numbers', label: 'Clear the numbers', also: 'badges fix everything red dots', run: () => { void clearNumbers(numbersShown()); } });
-  const fin = financesData.value;
+  const fin = sectionOn('finances') ? financesData.value : null;
   if (fin && !fin.readOnly) add({ id: 'hide', label: fin.plan.hideAmounts ? 'Show amounts' : 'Hide amounts', hint: isMac ? '⌘⇧H' : 'Ctrl+Shift+H', also: 'money privacy blur', run: toggleHideAmounts });
   // Opened once the palette has closed and put the focus back, where the sheet returns it.
   if (asApp()) add({ id: 'shortcuts', label: 'Keyboard shortcuts', hint: '?', also: 'keys help', run: () => { requestAnimationFrame(() => requestAnimationFrame(() => openShortcuts())); } });
   const page = sendable();
   if (page && !phone) for (const t of targetsFor(page.link)) add({ id: `send:${t.id}`, label: `Send ${page.title} to ${t.name}`, also: 'send to my phone open on', run: () => sendTo(t, page.link, page.title) });
   for (const [id, label, key, also] of screenList) {
+    if (!sectionOn(id)) {
+      // Off: found by its name still, and that leads to its switch.
+      if (change) add({ id: 'on:' + id, label: `Turn on ${label}`, hint: 'Settings', also, run: () => showSettings(['SHOW_' + label.toUpperCase()]) });
+      continue;
+    }
     if (phone && !hasScreen(id)) continue;
     add({ id: 'screen:' + id, label, hint: mod + key, also: 'screen go ' + also, run: () => navigate(id) });
   }
