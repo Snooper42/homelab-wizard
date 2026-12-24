@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -48,7 +49,7 @@ func TestSetCloudflareToken(t *testing.T) {
 	if got := Env(root); got["CLOUDFLARE_API_TOKEN"] != "fake-good" || got["HOMELAB_DOMAIN"] != "example.test" {
 		t.Errorf("not kept: %v", got)
 	}
-	if fi, err := os.Stat(env); err != nil || fi.Mode().Perm() != 0o600 {
+	if fi, err := os.Stat(env); err != nil || (runtime.GOOS != "windows" && fi.Mode().Perm() != 0o600) {
 		t.Errorf(".env: %v %v", fi.Mode(), err)
 	}
 }
