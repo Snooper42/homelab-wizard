@@ -6,7 +6,7 @@ import { guides, hoursAgo } from './base.mjs';
 import { logTrouble, alertLogRich, byHand, firstSteps, setup, noEngineSteps, dnsOnMac, dnsReached, dnsUnreached, fillingDisks, host, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, notesAsked, notesNone, notesView, otherContainers, pastedRead, runningToo, status, upgrade, usageSeries, watchdog, withOwnStack } from './home.mjs';
 import { finances, insightLedger, ledger as ledgerData, reviewLedger, financesPending, financesTwo } from './finances.mjs';
 import { openUpdateAllRunning, storeGuide, updateAllRunning, wiredLinks, openUpdateAllGetting, updateFour } from '../smokes/home-add.mjs';
-import { tidy, absMatched, absTidy, gamesBiosTidy, gamesFiled, gamesToFile, gamesUnseen, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, comicsNoTagger, comicsUnchecked, arrNeeds, mirrorTidyBusy, podsBehind, podsDown, podsUp, tidyAway } from './library.mjs';
+import { tidy, absMatched, absTidy, gamesBiosTidy, gamesFiled, gamesToFile, gamesUnseen, comicsBooks, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, comicsNoTagger, comicsUnchecked, arrNeeds, mirrorTidyBusy, podsBehind, podsDown, podsUp, tidyAway } from './library.mjs';
 import { findApp, installSheet, newStack, pick, settingsPage, stackPage, toStacks, toStatusPart, webSettingsPage } from './steps.mjs';
 import { finAdd, finTab } from './steps-finances.mjs';
 import { tidyTab } from './steps-library.mjs';
@@ -388,7 +388,7 @@ const layoutScreens = [
   // Comics (L4): each step, its one row in place; Comic Vine's link back once a check matched something.
   ...[['no Comic Vine key', comicsNoKey, 'Add a Comic Vine key'], ['not checked yet', comicsUnchecked, 'Check your comics against Comic Vine'],
     ['checked', comicsChecked, 'File 196 comics'], ['some left for the next hour', comicsLeft, '60 comics left to check'],
-    ['ComicTagger missing', comicsNoTagger, 'Install ComicTagger'], ['filed', comicsFiled, 'Comics filed']].map(([state, t, row]) => [`Library › Comics, ${state}`, 'tidy',
+    ['ComicTagger missing', comicsNoTagger, 'File 196 comics'], ['collected editions wait', comicsBooks, '48 comics need a look'], ['filed', comicsFiled, 'Comics filed']].map(([state, t, row]) => [`Library › Comics, ${state}`, 'tidy',
     async (page) => { await tidyTab(page, 'Comics'); await page.waitForSelector(`#tidy li:has-text("${row}")`, { timeout: 5000 }); }, { mock: { tidy: t } }]),
   ['The mirror › Library › Comics, checked', 'tidy', async (page) => { await tidyTab(page, 'Comics'); await page.waitForSelector('#tidy li:has-text("File 196 comics") .hostonly', { timeout: 5000 }); },
     { mock: { ...mirrorMock, tidy: comicsChecked } }],

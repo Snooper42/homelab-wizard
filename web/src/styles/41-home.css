@@ -262,3 +262,51 @@ html.companion #phoneReport { order:0; }
 @container (min-width: 480px) and (max-width: 619px) { html.companion .anttiles { grid-template-columns:repeat(2, minmax(0, 1fr)); } html.companion .anttiles > :nth-child(3) { grid-column:1 / -1; } }
 /* Home's crash note keeps the cards' distance from the first card. */
 #crashNote:not([hidden]) { margin-bottom:12px; }
+/* Analytics' own screens (the owner, Dec 24): Processor, Memory and Drives, folded under Analytics in the sidebar, or a
+   tap anywhere on its card. */
+.anttile.opens { position:relative; }
+.anttile.opens:hover { border-color:color-mix(in srgb, var(--violet) 45%, var(--cat-edge)); }
+.antopen { padding:0; border:0; background:none; color:inherit; font:inherit; cursor:default; }
+.antopen::after { content:""; position:absolute; inset:0; border-radius:20px; }
+.antopen:hover { background:none; }
+.antopen:focus-visible { outline:none; }
+.antopen:focus-visible::after { outline:2px solid var(--accent); outline-offset:2px; }
+.anttile.opens .antfoot { position:relative; z-index:1; pointer-events:none; }
+.sidehasunder { position:relative; }
+html nav button.sideunder, .sidedrop button.sideunder { position:absolute; top:0; right:0; display:flex; align-items:center; justify-content:center; width:32px; height:32px; min-height:0; padding:0; border:0; border-radius:8px; background:none; box-shadow:none; color:var(--muted); }
+html nav button.sideunder:hover { color:var(--text); }
+.sideunder .chev { width:12px; height:12px; }
+.sideunder[aria-expanded="true"] .chev { transform:rotate(90deg); }
+.sidehasunder > .finmenuitem { padding-right:34px; }
+.sideunderlist { list-style:none; margin:2px 0 0; padding:0 0 0 14px; display:flex; flex-direction:column; gap:2px; }
+@media (max-width: 700px) {
+  .sidedrop button.sideunder { width:44px; height:44px; }
+  .sidedrop .sidemenulist .sideunderlist { position:static; max-height:none; padding:0 0 0 14px; border:0; border-radius:0; background:none; box-shadow:none; }
+}
+@media (hover: none) and (min-width: 701px) { html.companion nav button.sideunder { width:44px; height:40px; } html.companion .sidehasunder > .finmenuitem { padding-right:46px; } }
+.antpart .anthero .antfig { font-size:40px; }
+.antpart .anthero .antfig small { font-size:24px; }
+.antsplit { height:12px; margin:14px 0 12px; }
+.antmeter > .cpu, .antkeys i.cpu { background:var(--violet); }
+.antkeys { list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:6px 22px; font-size:13px; color:var(--muted); }
+.antkeys li { display:flex; align-items:center; gap:7px; white-space:nowrap; }
+.antkeys strong { color:var(--text); font-weight:600; font-variant-numeric:tabular-nums; }
+.antkeys i { flex:none; width:8px; height:8px; border-radius:50%; background:var(--sunken); }
+.antkeys i.free { box-shadow:inset 0 0 0 1px var(--line); }
+.antkeys i.mem { background:var(--cyan); }
+.antkeys i.other { background:var(--slate); }
+.antlist { list-style:none; margin:0 -8px; padding:0; }
+.antrow { box-sizing:border-box; display:grid; grid-template-columns:28px minmax(0, 1fr) minmax(60px, 34%) 84px; align-items:center; gap:12px; width:100%; min-height:44px; padding:6px 8px; border:0; border-radius:10px; background:none; box-shadow:none; color:var(--text); font:inherit; font-size:14px; text-align:left; cursor:default; }
+button.antrow:hover { background:var(--sunken); }
+.antrow .antappname { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:500; }
+.antrow .antbar { height:6px; }
+.antpart.mem .antrow .antbar > span { background:var(--cyan); }
+.antpart.disk .antrow .antbar > span { background:var(--sky); }
+.antuse { text-align:right; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.antdrives { margin-bottom:14px; }
+.antdrives.two { display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:14px; }
+.antpage .antdrives .card { margin:0; }
+.antdrive .storagebar { margin:14px 0 12px; }
+.antdrive .antline { min-height:0; }
+.antdrive .antline .bad { color:var(--bad); } .antdrive .antline .warn { color:var(--warn); }
+@media (max-width: 700px) { .antdrives.two { grid-template-columns:minmax(0, 1fr); } .antrow { grid-template-columns:28px minmax(0, 1fr) 24% 72px; gap:10px; } }

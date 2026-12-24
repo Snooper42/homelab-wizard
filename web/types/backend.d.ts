@@ -225,6 +225,7 @@ declare namespace app {
     grew?: string;
     purgeable?: number;
     parts?: diskspace.Part[];
+    fullIn?: number;
   }
   interface Download {
     done: number;

@@ -31,7 +31,7 @@ import { makeReport } from '../status/sendReport';
 import { setStatusById, state, statusById } from '../status/state';
 // The latest status is Home's state's (status/state.ts); the other screens take it from here, as before.
 export { statusById };
-import { drawStatusPart, drawStatusSide, pickStatusPart, redrawApps, wireStatusSide } from '../status/side';
+import { drawStatusPart, drawStatusSide, pickStatusPart, redrawAnalytics, redrawApps, wireStatusSide } from '../status/side';
 // Home's menu (status/side.ts): the other screens take these from here, as before.
 export { pickStatusPart, redrawStatusPart, setBackupProblems, statusCrumb, statusSideChanged } from '../status/side';
 import { readStatus, wireBoard } from '../status/board';
@@ -392,7 +392,7 @@ export function showWatchdog(w: health.Summary | null) {
   weekUp = w.week || {};
   outages = w.outages || {};
   if (state.appList && state.lastStatus) renderAppList(state.lastStatus); // the week on the rows
-  if (state.statusHere === 'analytics') drawStatusPart(); // Memory nearly full
+  redrawAnalytics(); // Memory nearly full
 }
 
 // The apps' processor and memory (status/appUsage.ts).

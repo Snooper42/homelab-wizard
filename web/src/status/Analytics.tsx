@@ -8,6 +8,7 @@ import { Row, Rows } from '../parts/Row';
 import { ago, bytes, diskBytes } from '../format';
 import { formatMem, helperOwners, memoryByApp } from './memory';
 import { segments, StorageLegend, StorageParts } from '../parts/storage';
+import { AnalyticsPart, type PartKey } from './AnalyticsPart';
 
 /** The whole machine's samples, oldest first: the apps' processor (percent of one core) and memory (bytes). */
 export interface Totals { at: number[]; cpu: number[]; mem: number[] }
@@ -26,11 +27,11 @@ export function recordTotals(t: Totals, stats: docker.Stat[], catalog: api.Catal
 export interface AnalyticsProps {
   stats: docker.Stat[];
   totals: Totals;
-  /** This computer's processor cores; none on a phone (the phone's own would mislead). */
+  /** This computer's processor cores; none from an older homelab (a phone's own would mislead). */
   cores?: number;
   /** The drive the apps keep their data on: free and total bytes. */
   disk: { free: number; total: number; low?: boolean; filling?: boolean; name?: string; parts?: { kind: string; name: string; bytes: number }[] } | null;
-  /** This computer's memory in bytes; none on a phone. */
+  /** This computer's memory in bytes. */
   ram?: number;
   /** Each app's folder, as the nightly backup measured it. */
   storage: storage.Record | null;
@@ -46,13 +47,17 @@ export interface AnalyticsProps {
   cpuUsed?: number;
   /** Stops an app by its id: Stop beside each of the biggest. */
   stop?: (id: string) => void;
+  /** Every drive the homelab uses, for Drives' own screen; none in a browser until it asks. */
+  disks?: app.Disk[];
+  /** Opens one of the three screens of its own: a card's click. */
+  open?: (part: PartKey) => void;
 }
 
 /** Memory as Docker sets it, in binary units: 2.1 GB, 900 MB. */
 const memText = (n: number) => (n >= 2 ** 30 ? `${(n / 2 ** 30).toFixed(1)} GB` : `${Math.round(n / 2 ** 20)} MB`);
 
 /** Memory nearly full: how much of what Docker has, since when, and the biggest apps, each with Stop. */
-function Pressure({ m, stop }: { m: health.Memory; stop?: (id: string) => void }) {
+export function Pressure({ m, stop }: { m: health.Memory; stop?: (id: string) => void }) {
   const share = m.total ? Math.round((m.used / m.total) * 100) : 0;
   return (
     <Card kind="antpressure" id="memoryPressure" role="status">
@@ -74,18 +79,18 @@ function Pressure({ m, stop }: { m: health.Memory; stop?: (id: string) => void }
 export const formatDisk = (b: number): string => diskBytes(Math.max(0, b));
 
 /** The machine's memory as its spec says it, in 1024s: 16 GB, 8 GB. */
-const ramText = (n: number) => { const g = n / 2 ** 30; return `${g >= 10 ? Math.round(g) : g.toFixed(1).replace(/\.0$/, '')} GB`; };
+export const ramText = (n: number) => { const g = n / 2 ** 30; return `${g >= 10 ? Math.round(g) : g.toFixed(1).replace(/\.0$/, '')} GB`; };
 /** The machine's memory in use as Activity Monitor says it, in the same binary units as what it has: 12.5 GB of 16 GB. */
-const usedText = (n: number) => { const g = n / 2 ** 30; return `${g >= 100 ? Math.round(g) : g.toFixed(1)} GB`; };
+export const usedText = (n: number) => { const g = n / 2 ** 30; return `${g >= 100 ? Math.round(g) : g.toFixed(1)} GB`; };
 
 /** A share of the processor, to a tenth: 0.0%, 1.5%, 12.3%. */
-const cpuText = (n: number) => `${(Math.round(n * 10) / 10).toFixed(1)}%`;
+export const cpuText = (n: number) => `${(Math.round(n * 10) / 10).toFixed(1)}%`;
 const minutesOf = (t: Totals) => (t.at.length > 1 ? Math.max(1, Math.round((t.at[t.at.length - 1] - t.at[0]) / 60000)) : 0);
 const clock = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
 /** A line over time with its area under it, scaled from 0 to its peak: three marks on the right, its start, middle and
  * end below it, and the reading under the pointer on hover. */
-function Chart({ values, at, kind, label, mark }: { values: number[]; at: number[]; kind: 'cpu' | 'mem'; label: string; mark: (v: number) => string }) {
+export function Chart({ values, at, kind, label, mark }: { values: number[]; at: number[]; kind: 'cpu' | 'mem'; label: string; mark: (v: number) => string }) {
   const [hover, setHover] = useState(-1);
   const w = 600, h = 110;
   const top = Math.max(...values, kind === 'cpu' ? 10 : 1) * 1.15;
@@ -162,26 +167,8 @@ export function diskByApp(storage: storage.Record | null, catalog: api.Catalog |
   return out;
 }
 
-export function Analytics({ stats, totals, cores, ram, disk, storage, apps, catalog, icons, page, pressure, stop, memUsed, cpuUsed }: AnalyticsProps) {
-  const [all, setAll] = useState(false);
-  const [sort, setSortNow] = useState(keptSort);
-  // The header picked stays where it was on the screen as the rows reorder: WebKit has no scroll anchoring, and the
-  // page jumped to the middle on a sort (the owner, Dec 19).
-  const held = useRef<{ el: Element; top: number } | null>(null);
-  useLayoutEffect(() => {
-    const h = held.current;
-    held.current = null;
-    const m = h?.el.closest('main');
-    if (!h || !m) return;
-    const keep = () => { if (h.el.isConnected) m.scrollTop += h.el.getBoundingClientRect().top - h.top; };
-    keep();
-    // And once more on the next frame, for a scroll the engine makes after the rows are moved.
-    const f = requestAnimationFrame(keep);
-    return () => cancelAnimationFrame(f);
-  }, [sort]);
-  const [cat, setCat] = useState('');
-  const [stack, setStack] = useState('');
-  const [find, setFind] = useState('');
+/** What the samples add up to, the same on Analytics and on each of its own screens. */
+export function readings({ stats, cores, storage, apps, catalog, memUsed, cpuUsed }: Pick<AnalyticsProps, 'stats' | 'cores' | 'storage' | 'apps' | 'catalog' | 'memUsed' | 'cpuUsed'>) {
   const byId = Object.fromEntries(apps.map((a) => [a.id, a]));
   const info = (id: string) => catalog?.apps.find((a) => a.id === id);
   const nameOf = (id: string) => byId[id]?.name || info(id)?.name || id;
@@ -201,16 +188,41 @@ export function Analytics({ stats, totals, cores, ram, disk, storage, apps, cata
   const inUseText = inUse === memUsed ? usedText(inUse) : formatMem(inUse);
   // An app's processor as a share of the whole machine, as the card's figure and the chart are.
   const share = (v: number) => (cores ? v / cores : v);
-  const busiest = [...ids].sort((a, b) => (cpu[b] || 0) - (cpu[a] || 0))[0];
   // The machine's processor, as Activity Monitor says it, the apps' part of it in the bar, as Memory: the apps' alone read
   // 3.6% on a Mac at 61% (the owner, Dec 20). The apps' sum where the machine's can't be told.
   const appsCpu = share(totalCpu);
   const cpuNow = cores && cpuUsed && cpuUsed >= appsCpu ? cpuUsed : appsCpu;
+  return { byId, info, nameOf, mem, cpu, disked, ids, totalMem, inUse, inUseText, share, appsCpu, cpuNow, read: stats.length > 0 };
+}
+
+/** What the lines cover: totals keep an hour, so a full hour is the last hour, less is everything since this window opened. */
+export const spanOf = (t: Totals) => (minutesOf(t) >= 59 ? 'Last hour' : 'Since launch');
+
+export function Analytics({ open, stats, totals, cores, ram, disk, storage, apps, catalog, icons, page, pressure, stop, memUsed, cpuUsed }: AnalyticsProps) {
+  const [all, setAll] = useState(false);
+  const [sort, setSortNow] = useState(keptSort);
+  // The header picked stays where it was on the screen as the rows reorder: WebKit has no scroll anchoring, and the
+  // page jumped to the middle on a sort (the owner, Dec 19).
+  const held = useRef<{ el: Element; top: number } | null>(null);
+  useLayoutEffect(() => {
+    const h = held.current;
+    held.current = null;
+    const m = h?.el.closest('main');
+    if (!h || !m) return;
+    const keep = () => { if (h.el.isConnected) m.scrollTop += h.el.getBoundingClientRect().top - h.top; };
+    keep();
+    // And once more on the next frame, for a scroll the engine makes after the rows are moved.
+    const f = requestAnimationFrame(keep);
+    return () => cancelAnimationFrame(f);
+  }, [sort]);
+  const [cat, setCat] = useState('');
+  const [stack, setStack] = useState('');
+  const [find, setFind] = useState('');
+  const { byId, info, nameOf, mem, cpu, disked, ids, totalMem, inUse, inUseText, share, appsCpu, cpuNow } = readings({ stats, cores, storage, apps, catalog, memUsed, cpuUsed });
+  const busiest = [...ids].sort((a, b) => (cpu[b] || 0) - (cpu[a] || 0))[0];
   const heaviest = [...ids].sort((a, b) => (mem[b] || 0) - (mem[a] || 0))[0];
   const read = stats.length > 0;
-  const mins = minutesOf(totals);
-  // Totals keep an hour: a full hour is the last hour, less is everything since this window opened.
-  const span = mins >= 59 ? 'Last hour' : 'Since launch';
+  const span = spanOf(totals);
   const top = (id: string | undefined, words: string) => id
     ? <span class="antwho">Top app: <span class="antname">{nameOf(id)}</span><span class="antfigs"> · {words}</span></span>
     : <span class="antwho">Not read yet</span>;
@@ -249,16 +261,16 @@ export function Analytics({ stats, totals, cores, ram, disk, storage, apps, cata
     <div class="antpage">
       <div class="row header"><div><h1>Analytics</h1></div></div>
       <div class="anttiles">
-        <Card kind="anttile" id="antCpu">
-          <div class="anthead"><h2>Processor</h2><span class="muted">{cores ? `${cores} cores` : ''}</span></div>
+        <Card kind={'anttile' + (open ? ' opens' : '')} id="antCpu">
+          <div class="anthead"><h2>{open ? <button type="button" class="antopen" onClick={() => open('cpu')}>Processor</button> : 'Processor'}</h2><span class="muted">{cores ? `${cores} cores` : ''}</span></div>
           <div class="antfig">{read ? <>{cpuText(cpuNow).replace('%', '')}<small>%</small> <span class="muted">{cores ? 'in use' : 'of a core'}</span></> : '—'}</div>
           <div class="antline muted">{read && busiest && cpu[busiest] >= 0.05 ? top(busiest, cpuText(share(cpu[busiest]))) : read ? <span class="antwho">Every app idle</span> : top(undefined, '')}</div>
           <div class="antfoot">{read ? <Meter label={`${cpuText(cpuNow)} in use`} parts={[
             { share: appsCpu, kind: 'cpu', title: `Apps · ${cpuText(appsCpu)}` },
             { share: cpuNow - appsCpu, kind: 'other', title: `Everything else · ${cpuText(cpuNow - appsCpu)}` }]} /> : <span class="antempty" />}</div>
         </Card>
-        <Card kind="anttile" id="antMem">
-          <div class="anthead"><h2>Memory</h2><span class="muted">{ram ? ramText(ram) : ''}</span></div>
+        <Card kind={'anttile' + (open ? ' opens' : '')} id="antMem">
+          <div class="anthead"><h2>{open ? <button type="button" class="antopen" onClick={() => open('mem')}>Memory</button> : 'Memory'}</h2><span class="muted">{ram ? ramText(ram) : ''}</span></div>
           {/* The machine's memory in use, as Activity Monitor says it, the apps' part of it in the bar: the apps' sum alone
               read 1.6 GB of 16 GB on a Mac using 12.5 GB (the owner, Dec 19). */}
           <div class="antfig">{read ? <>{inUseText.replace(/ (\w+)$/, '')}<small>{inUseText.replace(/^[^ ]+/, '')}</small> <span class="muted">in use</span></> : '—'}</div>
@@ -267,8 +279,8 @@ export function Analytics({ stats, totals, cores, ram, disk, storage, apps, cata
             { share: (totalMem / ram) * 100, kind: 'mem', title: `Apps · ${formatMem(totalMem)}` },
             { share: ((inUse - totalMem) / ram) * 100, kind: 'other', title: `Everything else · ${formatMem(inUse - totalMem)}` }]} /> : <span class="antempty" />}</div>
         </Card>
-        <Card kind="anttile" id="antDisk">
-          <div class="anthead"><h2>Drives</h2><span class="muted">{disk?.total ? formatDisk(disk.total) : ''}</span></div>
+        <Card kind={'anttile' + (open ? ' opens' : '')} id="antDisk">
+          <div class="anthead"><h2>{open ? <button type="button" class="antopen" onClick={() => open('disk')}>Drives</button> : 'Drives'}</h2><span class="muted">{disk?.total ? formatDisk(disk.total) : ''}</span></div>
           <div class={'antfig' + (diskTone ? ' ' + diskTone : '')}>{disk ? <>{formatDisk(disk.free).replace(/ (\w+)$/, '')}<small>{formatDisk(disk.free).replace(/^[^ ]+/, '')}</small> <span class="muted">free</span></> : '—'}</div>
           <div class="antline muted"><span class="antwho">{diskTone ? <span class={diskTone + ' diskfull'}>{diskWord(disk)}</span> : null}
             {disk && segs.length ? <StorageLegend segs={segs} /> : disk ? <span class={'antlegend' + (diskTone ? ' ' + diskTone : '')}>{[['apps', 'Apps', folders], ['photos', 'Photos', photos], ['other', 'Other', other]].filter(([, , n]) => (n as number) > 0).map(([k, l, n]) => <span key={k as string} class={'key ' + k} title={formatDisk(n as number)}>{l}</span>)}</span> : 'Not read yet'}</span></div>
@@ -316,4 +328,4 @@ export function Analytics({ stats, totals, cores, ram, disk, storage, apps, cata
   );
 }
 
-export const mountAnalytics = (el: Element, props: AnalyticsProps | null) => render(props && <Analytics {...props} />, el);
+export const mountAnalytics = (el: Element, props: (AnalyticsProps & { part?: PartKey }) | null) => render(props && (props.part ? <AnalyticsPart key={props.part} {...props} part={props.part} /> : <Analytics {...props} />), el);

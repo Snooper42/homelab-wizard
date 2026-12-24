@@ -2,7 +2,7 @@
 // missing episodes), Books (the review), Audiobooks (Merge, the match through Audiobookshelf), Podcasts, and Comics.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { assertCleanLayout } from '../fixtures/layout.mjs';
-import { absMatched, absTidy, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, comicsUnchecked, gamesBiosTidy, gamesCut, gamesFiled, gamesNeat, gamesOld, gamesToFile, gamesUnseen, podsBehind, podsDown, podsUp, shrinking, tidy, tidyAway, tidyRun } from '../fixtures/library.mjs';
+import { absMatched, absTidy, comicsBooks, comicsChecked, comicsNoTagger, comicsFiled, comicsLeft, comicsNoKey, comicsUnchecked, gamesBiosTidy, gamesCut, gamesFiled, gamesNeat, gamesOld, gamesToFile, gamesUnseen, podsBehind, podsDown, podsUp, shrinking, tidy, tidyAway, tidyRun } from '../fixtures/library.mjs';
 import { mirrorMock } from '../fixtures/mirror.mjs';
 import { shrinkShot, tidyItem, tidyTab } from '../fixtures/steps-library.mjs';
 
@@ -86,6 +86,19 @@ export const libraryTabsSmokes = [
     await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).length === 1, null, { timeout: 5000 });
     const runs = await page.evaluate(() => window.__MOCK.tidyRuns);
     if (JSON.stringify(runs[0]) !== JSON.stringify(['comics', 'file', ['--apply'], true])) throw new Error(JSON.stringify(runs));
+  } },
+  // Without ComicTagger: nothing to install, and the filing is offered all the same.
+  { name: 'Tidy Up: Comics are filed without ComicTagger, and nothing says to install it', screen: 'tidy', mock: { tidy: comicsNoTagger }, run: async (page) => {
+    await tidyTab(page, 'Comics');
+    await page.waitForSelector('#tidy li:has-text("File 196 comics") button:text-is("File…")', { timeout: 5000 });
+    const text = await page.textContent('#tidy');
+    if (/ComicTagger|pipx|Terminal/.test(text)) throw new Error('the page still asks for ComicTagger');
+  } },
+  // Forty of one series are one thing to look at.
+  { name: 'Tidy Up: Comics that need a look are said once a series', screen: 'tidy', mock: { tidy: comicsBooks }, run: async (page) => {
+    await tidyTab(page, 'Comics');
+    const looks = await page.textContent('#tidy li:has-text("48 comics need a look")', { timeout: 5000 });
+    if (!looks.includes('Batman (41): collected edition · Saga #99: no such issue · Untitled scan (4): no issue number · and\u00a01\u00a0more')) throw new Error('the row says ' + looks);
   } },
   // Some left for the next hour: Carry on checks again; File is offered for what's matched so far.
   { name: 'Tidy Up: Comics carries on checking what Comic Vine had no time for', screen: 'tidy', mock: { tidy: comicsLeft }, run: async (page) => {

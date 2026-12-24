@@ -5,13 +5,15 @@ import { catalog } from '../screens/choose';
 import { renderTiles } from '../screens/status';
 import { recordTotals, type Totals } from './Analytics';
 import { memoryByApp } from './memory';
-import { drawStatusPart, redrawApps } from './side';
+import { redrawAnalytics, redrawApps } from './side';
 import { state } from './state';
 import { type History as UsageHistory, record as recordUsage } from './Usage';
 
 async function loadUsage() {
   if (Date.now() - state.usageAt < 9000) return;
   state.usageAt = Date.now();
+  // Analytics shows the machine's own figures too: read with the apps', so the two are of the same moment.
+  if (state.statusHere.startsWith('analytics')) void Promise.resolve(go().Machine?.()).then((m) => { if (m) state.phoneMachine = m; }).catch(() => { /* the last ones stay */ });
   let stats: docker.Stat[];
   // A read that fails (the runtime busy, or a phone's computer from before it served Usage) keeps the last reading
   // for a minute rather than blanking Analytics' figures between them.
@@ -23,7 +25,7 @@ export function showUsage(stats: docker.Stat[]) {
   recordTotals(totals, stats, catalog);
   if (stats.length) statsAt = Date.now();
   state.lastStats = stats;
-  if (state.statusHere === 'analytics') drawStatusPart();
+  redrawAnalytics();
   // Each group's memory on its heading and in its menu.
   state.memory = memoryByApp(stats, catalog);
   if (state.appList) { state.appList = { ...state.appList, memory: state.memory }; redrawApps(); }

@@ -124,7 +124,7 @@ export interface TilesProps {
   appsMemory?: () => number;
 }
 
-export interface MachineFacts { free: number; total: number; low: boolean; power?: string; keptAwake: boolean; memory?: number; memoryUsed?: number; cpuUsed?: number; booted?: string }
+export interface MachineFacts { free: number; total: number; low: boolean; power?: string; keptAwake: boolean; memory?: number; memoryUsed?: number; cpuUsed?: number; cores?: number; booted?: string }
 
 /** Memory in GB as the machine's own spec says it (powers of 1024: 32 GB, not 34.4): whole from 10 up, else to a tenth. */
 function gb(n: number): string {
