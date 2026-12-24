@@ -4,7 +4,7 @@ import { assertCleanLayout } from '../fixtures/layout.mjs';
 import { runningToo, withWallos } from '../fixtures/home.mjs';
 import { wallosSubs, finances, ledger } from '../fixtures/finances.mjs';
 import { finAdd, finTab } from '../fixtures/steps-finances.mjs';
-import { settingsPage } from '../fixtures/steps.mjs';
+import { phoneSettings, settingsPage } from '../fixtures/steps.mjs';
 
 export const financesSourcesSmokes = [
   // From Firefly III: each account found by its name fills its box (the difference shown), one not matched said; then saved.
@@ -266,13 +266,13 @@ export const financesSourcesSmokes = [
   } },
   { name: 'The phone: Connections is in Settings for one that may change Finances', screen: 'status', phone: ['companion', 'finances', 'can-change'], mock: { finances, ledger }, run: async (page) => {
     await page.click('nav button[data-screen="settings"]', { timeout: 5000 });
-    await page.selectOption('#settingsPick select', 'Connections', { timeout: 5000 });
+    await phoneSettings(page, 'Connections');
     await page.waitForSelector('#connectionsCard button:text-is("Connect a bank")', { timeout: 5000 });
     await assertCleanLayout(page);
   } },
   { name: 'The phone: Connections is not in Settings for one that may only look', screen: 'settings', phone: ['companion', 'finances'], mock: { finances: { ...finances, readOnly: true }, ledger }, run: async (page) => {
-    await page.waitForSelector('#settingsPick select', { timeout: 5000 });
-    if (await page.locator('#settingsPick option[value="Connections"]').count()) throw new Error('Connections for one that may only look');
+    await page.waitForSelector('#settingsPick .frontlist [data-page="General"]', { timeout: 5000 });
+    if (await page.locator('#settingsPick [data-page="Connections"]').count()) throw new Error('Connections for one that may only look');
   } },
   { name: 'Finances: Bank Sync is on Accounts, and connects a bank', screen: 'finances', run: async (page) => {
     await finTab(page, 'Accounts', { timeout: 5000 });
