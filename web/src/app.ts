@@ -6,12 +6,12 @@ import { healthData, hostData, loadAppearance, loadHost, loadSetup, setupNav, st
 import { changed, loadSettings, settingsData, settingsFront } from './screens/settings';
 import { loadCatalog } from './screens/choose';
 import { showWelcome } from './screens/welcome';
-import { backupsData, gapsData, jobsData, loadBackups } from './screens/backups';
+import { backupsData, gapsData, jobsData, loadBackups, resumeBackup } from './screens/backups';
 import { openApp, openedApp, refreshApp } from './screens/apppage';
 import { updateFromMenu } from './screens/updates';
 import { financesData, ledgerData, loadFinances, sharedData, toggleHideAmounts } from './screens/finances';
 import { loadTidy, tidyData } from './screens/tidy';
-import { cliProgress, jobApp } from './jobs';
+import { followJobs } from './jobs';
 import { openPalette } from './palette/Palette';
 import { openShortcuts } from './palette/Shortcuts';
 import { undoShown } from './status/UndoNote';
@@ -357,8 +357,8 @@ window.addEventListener('load', async () => {
   void readTargets(); // the phones Send to my phone lists, read before a menu first asks
   // Open on the computer: a page a phone asked this window to show (the window has come forward already).
   window.runtime.EventsOn('open:link', (o) => { const p = placeOf(o.link); if (p) goTo(p); });
-  window.runtime.EventsOn('cli:step', cliProgress);
-  window.runtime.EventsOn('job:app', jobApp);
+  followJobs();
+  resumeBackup();
   window.runtime.EventsOn('refresh', reloadScreen);
   numberSteps();
   const later = land(false);

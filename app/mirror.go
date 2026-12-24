@@ -441,6 +441,7 @@ func (a *App) MirrorCall(method string, args []json.RawMessage) (json.RawMessage
 		return nil, err
 	}
 	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept", "application/x-ndjson") // a longer job's steps as they come (internal/companion/job.go)
 	req.Header.Set("Authorization", "Bearer "+c.Token)
 	res, err := hostMirror.http.Do(req)
 	if err != nil {

@@ -1,4 +1,4 @@
-package main
+package progress
 
 import (
 	"bytes"
@@ -8,10 +8,10 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
-func TestLineWriterTakesTheSteps(t *testing.T) {
+func TestLinesTakesTheSteps(t *testing.T) {
 	var lines []string
 	var steps []ui.StepEvent
-	w := &lineWriter{emit: func(s string) { lines = append(lines, s) }, step: func(s ui.StepEvent) { steps = append(steps, s) }}
+	w := &Lines{Emit: func(s string) { lines = append(lines, s) }, Step: func(s ui.StepEvent) { steps = append(steps, s) }}
 	var out bytes.Buffer
 	u := &ui.UI{Out: &out, Progress: true}
 	u.Step(2, 5, "Updating %s", "vikunja")
@@ -25,7 +25,7 @@ func TestLineWriterTakesTheSteps(t *testing.T) {
 	}
 	// Without a step handler, a step line is left out, not shown as JSON.
 	lines = nil
-	w = &lineWriter{emit: func(s string) { lines = append(lines, s) }}
+	w = &Lines{Emit: func(s string) { lines = append(lines, s) }}
 	_, _ = w.Write(out.Bytes())
 	if len(lines) != 0 {
 		t.Errorf("shown: %q", lines)

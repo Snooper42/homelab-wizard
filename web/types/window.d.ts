@@ -11,6 +11,14 @@ interface WailsRuntime {
 interface Window {
   go: { main: { App: Backend } };
   runtime: WailsRuntime;
+  /** The web page's (companion.js): a longer job this tab began before it was loaded anew, and following it to its end
+   *  (an error named Gone when the homelab knows of it no more). */
+  homelabJob?: { left(): { action: string; at: number } | null; again(): Promise<unknown> };
+}
+
+/** An event of companion.js's own: the page lost touch with a job that runs on at the homelab (true), or has it again. */
+interface BackendEvents {
+  'job:away': boolean;
 }
 
 /** What only a phone can call: homelab serve answers it (PhoneMethods in internal/cli/servecmd). */

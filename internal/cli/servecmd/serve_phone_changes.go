@@ -228,8 +228,8 @@ func (h *Cmd) phoneChanges() map[string]companion.Method {
 					cmd = []string{"update", "--all"}
 					break
 				}
-				lines, err := h.runSelfFor(context.WithoutCancel(ctx), updateAllFor, "update", "--all", "--apply")
-				return nil, append([]string{"$ homelab update --all --apply"}, lines...), err
+				log, err := h.phoneRunFor(context.WithoutCancel(ctx), updateAllFor, "update", "--all", "--apply")
+				return nil, log, err
 			default:
 				return nil, nil, fmt.Errorf("%s is not on the phone: use Homelab Wizard on the computer", action)
 			}

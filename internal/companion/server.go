@@ -47,13 +47,13 @@ type Method struct {
 	// "" for a method that is not about money.
 	Finances string
 	// Call gets the method's arguments as the page sent them, and returns
-	// its result and, for commands, the lines they printed.
+	// its result and, for commands, the lines they printed. A Change's ctx
+	// is not the request's: it runs to its end when the device goes (job.go).
 	Call func(ctx context.Context, args []json.RawMessage) (result any, log []string, err error)
 	// Stream, in place of Call, answers in lines of JSON as they come
 	// (application/x-ndjson): {"result": ...} or {"error": "..."} once, as
 	// soon as it is known, and {"event": name, "data": ...} for each event,
-	// before or after it; the answer ends when Stream returns. Only for a
-	// read: a change answers with Call.
+	// before or after it; the answer ends when Stream returns.
 	Stream func(ctx context.Context, args []json.RawMessage, result func(any, error), event func(name string, data any))
 	// HostOnlyFor, when set, says which calls of it need someone at this computer (Library's
 	// jobs that remove media, and every Undo: IsHostOnlyJob): refused as Only on the Mac, as a
@@ -99,6 +99,8 @@ type Server struct {
 	// challenges their passkeys are to sign, by device (lock.go). Kept in memory: a restart locks them.
 	open  map[string]unlocked
 	asked map[string]challenge
+	// jobs are the changes begun, by device and the page's ID, to pick up again after a lost line (job.go).
+	jobs map[string]*job
 }
 
 func (s *Server) now() time.Time {
@@ -120,6 +122,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/lock", s.lock)
 	mux.HandleFunc("GET /api/hello", s.hello)
 	mux.HandleFunc("/api/call/", s.call)
+	mux.HandleFunc("GET /api/job/{id}", s.job)
 	mux.HandleFunc("GET /api/events", s.events)
 	mux.HandleFunc("/manifest.webmanifest", manifest)
 	mux.HandleFunc("GET /finances.ics", s.calendar)
@@ -528,16 +531,8 @@ func (s *Server) call(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	r = r.WithContext(WithCaller(r.Context(), d))
-	if m.Stream != nil {
-		stream(w, r, m, args)
-		return
-	}
-	result, log, err := m.Call(r.Context(), args)
-	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]any{"error": err.Error(), "log": log})
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]any{"result": result, "log": log})
+	j, kept := s.begin(r, d, name, m, args)
+	s.reply(j, w, r, kept)
 }
 
 // allowed is whether device d may call m, and why not (an HTTP status and
@@ -580,31 +575,6 @@ func allowed(d Device, m Method, encrypted bool) (int, string) {
 		}
 	}
 	return 0, ""
-}
-
-// stream answers a Stream method, a line at a time.
-func stream(w http.ResponseWriter, r *http.Request, m Method, args []json.RawMessage) {
-	w.Header().Set("Content-Type", "application/x-ndjson")
-	w.Header().Set("Cache-Control", "no-store")
-	w.WriteHeader(http.StatusOK)
-	var mu sync.Mutex
-	enc := json.NewEncoder(w)
-	flusher, _ := w.(http.Flusher)
-	line := func(v any) {
-		mu.Lock()
-		defer mu.Unlock()
-		_ = enc.Encode(v)
-		if flusher != nil {
-			flusher.Flush()
-		}
-	}
-	m.Stream(r.Context(), args, func(v any, err error) {
-		if err != nil {
-			line(map[string]any{"error": err.Error()})
-			return
-		}
-		line(map[string]any{"result": v})
-	}, func(name string, data any) { line(map[string]any{"event": name, "data": data}) })
 }
 
 // streamRecheck is how often a phone following Status changes is looked

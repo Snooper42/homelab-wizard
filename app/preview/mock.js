@@ -606,6 +606,8 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       emit('cli:log', `$ homelab ${action}`);
       const steps = apply ? M.cliSteps?.[action] || [] : [];
       for (const [i, text] of steps.entries()) { await later(null, 80); emit('cli:step', { n: i + 1, total: steps.length, text }); }
+      // homelabLost: the page out of touch with the job for that long (ms), as companion.js says it.
+      if (apply && M.homelabLost) { emit('job:away', true); await later(null, M.homelabLost); emit('job:away', false); }
       // A preview says what the command would do (cliPreview, as the computer words it), the run what it did.
       for (const line of (!apply && M.cliPreview?.[action]) || M.cliLog[action] || ['Nothing to do.']) { await later(null, 80); emit('cli:log', line.replace('%s', target)); }
       if (apply && M.jobApps?.[action]) await this.playApps(M.jobApps[action]);
@@ -1089,5 +1091,18 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
   M.calls = {};
   for (const [name, fn] of Object.entries(app)) {
     if (typeof fn === 'function' && /^[A-Z]/.test(name)) app[name] = function (...args) { M.calls[name] = (M.calls[name] || 0) + 1; return fn.apply(this, args); };
+  }
+  // jobLeft: a job this tab began before it was loaded anew (companion.js), its action; jobGone: ended long ago.
+  if (M.jobLeft) {
+    window.homelabJob = {
+      left: () => ({ action: M.jobLeft, at: Date.now() - 60000 }),
+      async again() {
+        await later(null, 100);
+        if (M.jobGone) throw Object.assign(new Error('The homelab restarted before this was done'), { name: 'Gone' });
+        const steps = M.cliSteps?.[M.jobLeft] || [];
+        for (const [i, text] of steps.entries()) { await later(null, 80); emit('cli:step', { n: i + 1, total: steps.length, text }); }
+        await later(null, M.homelabDelay || 0);
+      },
+    };
   }
 })();

@@ -111,6 +111,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0098 | Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0099 | The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0132 | The web page on an iPhone: a tab goes to its first page, Settings as a list, and Home's cards on an iPad, not yet seen on real ones | Low | MERGED |
+| ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | MERGED |
 | ISSUE-0134 | Problems on an app's page, and the look through every log, not yet tried against the real Mac's apps | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0133 | The domain's certificate renewed with a new Cloudflare token, not yet tried against the real Cloudflare and Let's Encrypt | High | MERGED |
 | ISSUE-0131 | Send a report from an iPad, and a click on Home's number, not yet tried against the real Mac's apps | Medium | READY FOR MAC VERIFICATION |
@@ -1077,6 +1078,14 @@ The inbox took each folder directly in downloads for one download, the apps' own
 ---
 
 <!-- Lane A (the system side): add an issue just below this one. -->
+
+## ISSUE-0137: A backup started on the web page, followed to its end, not yet seen on a real iPad
+
+- **What happened (Dec 24, an iPad in Safari):** *Back up now* showed a bar that only slid, then *The backup failed* and *The homelab can't be reached from here*, though most of the apps had been copied.
+- **Why:** the page's request got no answer until the backup ended. A browser gives a silent request up after about a minute, and a proxy in front does too; the backup was a child of that request, so it was stopped with it, whichever app it had come to. What it had copied by then is whole: a copy takes its place only once it's done.
+- **Fixed:** a job that takes a while answers a line at a time and is never silent for more than 15 seconds; a change runs to its end on the computer whoever is listening; and a page that loses the line, or that Safari loads anew, picks it up again (`internal/companion/job.go`, `web/dist/companion.js`). The bar says which app and how many, as on the Mac.
+- **Proven so far:** against a stand-in companion and a stand-in Docker only.
+- **To check on the real Mac and iPad:** start *Back up now* on the iPad, lock the iPad for two minutes while it runs, and open it again. The bar goes on from where it is, and ends with *Backup done*.
 
 ## ISSUE-0132: The web page on an iPhone: a tab goes to its first page, Settings as a list, and Home's cards on an iPad, not yet seen on real ones
 
