@@ -554,9 +554,9 @@ func TestPreflight(t *testing.T) {
 	if c := Blocking(checks, "movies", false); c != nil {
 		t.Errorf("a look at the films needs nothing more: %+v", c)
 	}
-	// ComicTagger: missing says how to get it, yet never stops a comics scan (only filing needs it);
+	// ComicTagger: is optional, and never stops a comics scan or a filing (Library does without it);
 	// its Mac app counts as installed.
-	if c := by["comictagger"]; c.OK || !strings.Contains(c.Fix, "pipx install") {
+	if c := by["comictagger"]; c.OK || !strings.Contains(c.Fix, "Optional") {
 		t.Errorf("ComicTagger missing: %+v", c)
 	}
 	if c := Blocking(checks, "comics", false); c != nil && c.ID == "comictagger" {

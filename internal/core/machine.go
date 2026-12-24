@@ -2,6 +2,7 @@ package core
 
 import (
 	"os"
+	"runtime"
 	"strings"
 	"time"
 
@@ -34,6 +35,9 @@ type MachineFacts struct {
 	// own monitor says (every process, not the apps' alone), 0 where it
 	// can't be told.
 	CPUUsed float64 `json:"cpuUsed,omitempty"`
+	// Cores is how many processor cores it has, what an app's use is a
+	// share of: Docker counts in one core, so 225% there is two and a bit.
+	Cores int `json:"cores,omitempty"`
 	// Booted is when the machine last started, absent where it can't be
 	// told ("Up 23 days").
 	Booted time.Time `json:"booted,omitzero"`
@@ -42,7 +46,7 @@ type MachineFacts struct {
 // Machine reads the facts for the homelab at root.
 func Machine(root string) MachineFacts {
 	env := Env(root)
-	m := MachineFacts{KeptAwake: !strings.EqualFold(strings.TrimSpace(env["KEEP_AWAKE"]), "false"), Memory: host.Memory(), MemoryUsed: host.MemoryUsed(), CPUUsed: host.CPUUsed(), Booted: host.Booted()}
+	m := MachineFacts{KeptAwake: !strings.EqualFold(strings.TrimSpace(env["KEEP_AWAKE"]), "false"), Memory: host.Memory(), MemoryUsed: host.MemoryUsed(), CPUUsed: host.CPUUsed(), Cores: runtime.NumCPU(), Booted: host.Booted()}
 	home, _ := os.UserHomeDir()
 	if vols := diskspace.Check(diskspace.Locations(root, home, env)); len(vols) > 0 {
 		m.Free, m.Total, m.Low = vols[0].Free, vols[0].Total, vols[0].Low()

@@ -117,6 +117,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0142 | Library and Finances turned on or off, from the Welcome and in Settings | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0143 | Home kept every app under Your own apps after a lost answer | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0146 | An off-site backup that failed could only be tried again, with nothing to say how far it was | High | MERGED |
+| ISSUE-0147 | Analytics on an iPad counted the processor in single cores | Low | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -247,6 +248,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0296 | A job from the Mac as one line, not yet seen on the owner's iPad | Low | MERGED |
 | ISSUE-0297 | A film or show asked for never came, and only said Requested | High | MERGED |
 | ISSUE-0298 | Comics: nowhere to add the Comic Vine key on an iPad, and no covers | Low | MERGED |
+| ISSUE-0299 | Collected comics said "no issue number", and filing needed ComicTagger | Medium | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -1368,6 +1370,16 @@ Read from Seerr 3.4's source and tested with a stand-in for it and Radarr, not t
 
 **Receipt:** `ISSUE-0298: covers show: yes/no; the key was taken on the iPad: yes/no`
 
+## ISSUE-0299: Collected comics said "no issue number", and filing needed ComicTagger
+
+**What was wrong:** the Comic Vine check read every comic as a single issue. A collected edition (*Amazing Spider-Man Masterworks Vol. 3*) has a volume number, so it said *No issue number*: 130 of one library's 136. Filing then asked for ComicTagger, installed in Terminal, and one damaged comic stopped the whole filing.
+
+**What changed:** a collected edition goes by its volume, in a series that is itself a collection, whichever way round Comic Vine writes its name. *Batman Vol. 2* is still never taken for issue 2 of Batman: it says *Collected edition*. A comic with no number is matched only to a series of one issue. Library files comics by itself (the details written in, a `.cbr` opened with the Mac's own `bsdtar`): nothing to install. One that can't be opened stays, and the rest are filed. What needs a look is said once a series.
+
+**On the Mac:** Library › Comics › **Check**. Expected: far more matched than before, and no line about ComicTagger. Then **File…**, look at a few in Komga or Kavita, and press **Undo** in Recently done if anything looks wrong.
+
+**Receipt:** `ISSUE-0299: comics matched: N of N; no ComicTagger line: yes/no; filed ones open: yes/no`
+
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 
 **On the Mac**, once a release has it:
@@ -1567,6 +1579,16 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 **On the iPad:** tap the number on Home, **Back up now**, then **Minimize**. The bar goes on over other pages; the same on the iPhone.
 
 **Receipt:** `ISSUE-0146: percent seen: yes/no; minimized and went on: yes/no; ended with: Backed up / the words shown`
+
+## ISSUE-0147: Analytics on an iPad counted the processor in single cores
+
+**What was wrong:** on an iPad or iPhone, Analytics counted the processor in single cores: *225.5% of a core*, its bar full, and Memory had no bar.
+
+**What changed:** every figure is of the homelab's whole machine, on every device. **Processor**, **Memory** and **Drives** have a screen each: what is used now and by what, the last hour, and every app by its use; Drives shows each drive, what is on it, and when it is full at the rate it fills. A tap on a card opens it, or the arrow beside *Analytics* in the sidebar, folded until pressed. Live figures only: no history is kept.
+
+**On the iPad:** Home › Analytics: Processor says *in use*, Memory has a bar. Tap **Processor**.
+
+**Receipt:** `ISSUE-0147: Processor is under 100% and says in use: yes/no; each card opens its screen: yes/no`
 
 ## ISSUE-0136: A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones
 

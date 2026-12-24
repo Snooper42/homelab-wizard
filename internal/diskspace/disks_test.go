@@ -38,6 +38,33 @@ func TestDisks(t *testing.T) {
 	if asked := Disks(root, root, env, func(string, uint64) uint64 { return 7 })[0]; asked.Purgeable != 7 {
 		t.Errorf("purgeable %d, asked for 7", asked.Purgeable)
 	}
+	if d.FullIn != 0 {
+		t.Errorf("full in %d days with no history", d.FullIn)
+	}
+}
+
+// A disk that fills says in how many days it is full; one that doesn't, or won't be for years, says nothing.
+func TestDisksSayWhenTheyAreFull(t *testing.T) {
+	root := t.TempDir()
+	first := Check(Locations(root, root, nil))[0]
+	for name, c := range map[string]struct {
+		aDay uint64
+		want int
+	}{"filling": {first.Free / 20, 20}, "steady": {0, 0}, "years away": {first.Free / 5000, 0}} {
+		path := HistoryPath(root)
+		_ = os.Remove(path)
+		for i := range uint64(10) {
+			v := first
+			v.Free += (9 - i) * c.aDay
+			v.Total += 9 * c.aDay
+			if err := Record(path, []Volume{v}, time.Now().AddDate(0, 0, int(i)-9)); err != nil { // #nosec G115 -- under ten
+				t.Fatal(err)
+			}
+		}
+		if got := Disks(root, root, nil, nil)[0].FullIn; got < c.want-1 || got > c.want+1 {
+			t.Errorf("%s: full in %d days, want about %d", name, got, c.want)
+		}
+	}
 }
 
 // What a disk warns of goes by its own space, never by the machine the test runs on.

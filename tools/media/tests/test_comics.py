@@ -30,10 +30,22 @@ VOLUMES = {
     "watchman": [{"id": 3480, "name": "Watchmen", "start_year": "1986", "publisher": {"name": "DC Comics"}}],
     "one piece": [{"id": 21397, "name": "One Piece", "start_year": "2003", "publisher": {"name": "Viz"}}],
     "unknown thing": [],
+    "amazing spider man masterworks": [
+        {"id": 7001, "name": "Marvel Masterworks: The Amazing Spider-Man", "start_year": "2003", "publisher": {"name": "Marvel"}, "count_of_issues": 2},
+        {"id": 7002, "name": "The Amazing Spider-Man", "start_year": "1963", "publisher": {"name": "Marvel"}, "count_of_issues": 441}],
+    "killing joke": [{"id": 7003, "name": "The Killing Joke", "start_year": "1988", "publisher": {"name": "DC Comics"}, "count_of_issues": 1},
+                         {"id": 7004, "name": "The Killing Joke", "start_year": "2008", "publisher": {"name": "DC Comics"}, "count_of_issues": 1}],
+    "blankets": [{"id": 7005, "name": "Blankets", "start_year": "2003", "publisher": {"name": "Top Shelf"}, "count_of_issues": 1}],
+    "invincible": [{"id": 7006, "name": "Invincible", "start_year": "2003", "publisher": {"name": "Image"}, "count_of_issues": 2}],
 }
 ISSUES = {
     "49901": [{"id": 300000 + n, "issue_number": str(n), "name": "Chapter %d" % n, "cover_date": "2012-03-01"} for n in range(1, 4)],
     "91273": [{"id": 500012, "issue_number": "12", "name": "I Am Suicide, Part Four", "cover_date": "2017-01-01"}],
+    "7001": [{"id": 710000 + n, "issue_number": str(n), "name": "", "cover_date": "2003-01-01"} for n in (1, 2)],
+    "7003": [{"id": 730001, "issue_number": "1", "name": "", "cover_date": "1988-03-01"}],
+    "7005": [{"id": 750001, "issue_number": "1", "name": "", "cover_date": "2003-07-01"}],
+    "7006": [{"id": 760000 + n, "issue_number": str(n), "name": "Volume %d" % n, "cover_date": "2003-07-01"} for n in (1, 2)],
+    "42721": [{"id": 420002, "issue_number": "2", "name": "Trust Fall", "cover_date": "2011-12-01"}],
     "21397": [{"id": 600001, "issue_number": "1", "name": "Romance Dawn", "cover_date": "2003-06-01"}],
 }
 
@@ -143,6 +155,27 @@ class Scan(ComicsBase):
         searches = [p for p, _ in self.cv.seen if p.startswith("/api/search/")]
         self.assertEqual(len(searches), 5)
         self.assertTrue(all(ua == comics_match.AGENT for _, ua in self.cv.seen))
+
+    def test_a_collected_edition_goes_by_its_volume_and_a_story_on_its_own_by_its_name(self):
+        """130 of the owner's 136 comics said "no issue number" (Dec 24): Masterworks Vol. 1 is a book, not an issue."""
+        for p in list(self.root.rglob("*.cb?")):
+            p.unlink()
+        for name in ("Amazing Spider-Man Masterworks Vol. 01 (2018) (Digital).cbz", "Amazing Spider-Man Masterworks v02.cbz",
+                     "Amazing Spider-Man Masterworks Vol. 09.cbz", "The Killing Joke (1988).cbz", "The Killing Joke.cbz",
+                     "Blankets.cbz", "Invincible Vol. 2 (2004).cbz", "Batman Vol. 2 (2013).cbz", "Saga.cbz"):
+            cbz(self.root / name)
+        comics_match.scan()
+        plan = {k: v["to"] for k, v in mc.load_state(comics_match.STATE)["plan"].items()}
+        asm = "Marvel Masterworks The Amazing Spider-Man (2003)/Marvel Masterworks The Amazing Spider-Man #00%d.cbz"
+        self.assertEqual(plan, {"Amazing Spider-Man Masterworks Vol. 01 (2018) (Digital).cbz": asm % 1,
+                                "Amazing Spider-Man Masterworks v02.cbz": asm % 2,
+                                "The Killing Joke (1988).cbz": "The Killing Joke (1988)/The Killing Joke #001.cbz",
+                                "Blankets.cbz": "Blankets (2003)/Blankets #001.cbz",
+                                "Invincible Vol. 2 (2004).cbz": "Invincible (2003)/Invincible #002.cbz"})
+        why = {n["file"]: n["why"] for n in self.results()[-1]["needs"]}
+        # Batman Vol. 2 is a book of several issues, never the second issue of Batman (2011); a name two share is asked about.
+        self.assertEqual(why, {"Batman Vol. 2 (2013).cbz": "Collected edition", "The Killing Joke.cbz": "No issue number",
+                               "Saga.cbz": "No issue number", "Amazing Spider-Man Masterworks Vol. 09.cbz": "No such issue"})
 
     def test_a_run_stops_at_its_share_and_the_next_carries_on(self):
         with mock.patch.object(comics_match, "MAX_CALLS", 3):
@@ -373,13 +406,56 @@ class File(ComicsBase):
         self.assertEqual((self.root / "Saga (2012)" / "Saga #001.cbz").read_bytes(), before)
         self.assertIn("Saga 001 (2012) (Digital).cbz", mc.load_state(comics_match.STATE)["plan"])
 
-    def test_without_comictagger_nothing_changes(self):
-        mc.mo.config.CFG["comics"]["comictagger"] = str(self.tmp / "nowhere")
-        with mock.patch.object(mc, "which", return_value=None), mock.patch.object(self.cf, "APP_PATHS", []):
-            with self.assertRaises(mc.Expected) as e:
-                self.cf.file(apply=True)
-        self.assertIn("pipx install", str(e.exception))
+    def without_comictagger(self):
+        mc.mo.config.CFG["comics"]["comictagger"] = ""
+        mock.patch.object(self.cf, "comictagger", return_value=None).start()
+
+    def opens_cbr(self, code=0):
+        """A stand-in for bsdtar: -xf <file> -C <folder>, two pages out."""
+        script = self.tmp / "bin" / "opener.py"
+        script.write_text("import os,sys\nd=sys.argv[4]\nos.makedirs(os.path.join(d,'in'))\n"
+                          "open(os.path.join(d,'in','p1.jpg'),'wb').write(b'one')\nopen(os.path.join(d,'in','p2.jpg'),'wb').write(b'two')\n"
+                          "sys.exit(%d)\n" % code)
+        mock.patch.object(self.cf, "opener", return_value=(sys.executable, lambda f, d: [str(script), "-xf", f, "-C", d])).start()
+
+    def test_without_comictagger_the_app_files_them_itself(self):
+        """The page once said "In Terminal: pipx install" (the owner, Dec 24): nothing is asked of anyone now."""
+        self.without_comictagger()
+        self.opens_cbr()
+        with zipfile.ZipFile(self.root / "Saga 001 (2012) (Digital).cbz", "a") as z:
+            z.writestr("ComicInfo.xml", "<ComicInfo><Writer>A. Writer</Writer><Number>old</Number></ComicInfo>")
+        self.cf.file(apply=True)
+        res = self.results()[-1]
+        self.assertEqual((res["filed"], res["skipped"], res["failed"]), (4, [], []))
+        self.assertFalse(self.ct_log.exists())
+        info = self.comicinfo("Saga (2012)/Saga #001.cbz")
+        self.assertEqual((info["Series"], info["Number"], info["Volume"], info["Year"], info["Writer"]), ("Saga", "1", "2012", "2012", "A. Writer"))
+        self.assertEqual(comics_match.cv_issue_id(info), 300001)
+        with zipfile.ZipFile(self.root / "Saga (2012)/Saga #001.cbz") as z:
+            self.assertEqual(sorted(z.namelist()), ["ComicInfo.xml", "page001.jpg"], "one ComicInfo.xml, and every page")
+            self.assertEqual(z.read("page001.jpg"), b"jpg")
+        with zipfile.ZipFile(self.root / "Manga/One Piece/One Piece v01.cbz") as z:
+            self.assertEqual(sorted(z.namelist()), ["ComicInfo.xml", "in/p1.jpg", "in/p2.jpg"])
+        self.cf.undo(apply=True)
+        self.assertTrue((self.root / "Manga" / "One Piece v01.cbr").is_file())
+
+    def test_one_comic_that_cannot_be_opened_stays_and_the_rest_are_filed(self):
+        self.without_comictagger()
+        self.opens_cbr(code=1)
+        self.cf.file(apply=True)
+        res = self.results()[-1]
+        self.assertEqual((res["filed"], len(res["failed"])), (3, 1))
+        self.assertIn("One Piece v01.cbr", res["failed"][0])
+        self.assertEqual((self.root / "Manga" / "One Piece v01.cbr").read_bytes(), b"Rar!")
+        self.assertFalse(any((self.root / ".homelab-comics" / "building").glob("*")))
+
+    def test_when_none_can_be_opened_nothing_changes(self):
+        self.without_comictagger()
+        mock.patch.object(self.cf, "build_one", side_effect=mc.Expected("damaged")).start()
+        with self.assertRaises(mc.Expected):
+            self.cf.file(apply=True)
         self.assertEqual(self.scanned, self.files())
+        self.assertEqual(self.docker, [])
 
     def test_not_enough_room_changes_nothing(self):
         with mock.patch.object(self.cf.shutil, "disk_usage", return_value=mock.Mock(free=10)):

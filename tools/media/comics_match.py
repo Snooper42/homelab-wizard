@@ -12,7 +12,9 @@ Vine is for non-commercial use, and asks for a link back wherever its data shows
 
 A comic is matched only when the series' name agrees, one series fits its year, and the issue is in
 that series; anything else waits under Needs a look with why. Manga is matched the same way, its
-volume number as the issue (Comic Vine lists a manga's volumes as its issues). A .cbz whose
+volume number as the issue (Comic Vine lists a manga's volumes as its issues). So is a collected edition,
+"Masterworks Vol. 3", but only in a series that is itself a collection: Batman Vol. 2 is never issue 2 of
+Batman. A comic with no number at all is matched only to a series of one issue from the same year. A .cbz whose
 ComicInfo.xml already names its Comic Vine issue was matched before and is not looked up again.
 
 Where each would go: Series (Year)/Series #001.cbz, or for manga Manga/Series/Series v01.cbz (a .cbr becomes
@@ -155,7 +157,12 @@ def reading(path, manga):
     series = re.sub(r"\s+", " ", series.strip(" -#,"))
     if not series:
         series = Path(path).parent.name
-    return {"series": series, "issue": number_key(issue) if issue else None, "volume": volume, "year": year}
+    out = {"series": series, "issue": number_key(issue) if issue else None, "volume": volume, "year": year}
+    if not out["issue"]:
+        # A book, not an issue: a collected edition by its volume, or a story on its own.
+        out["book"] = "volume" if volume is not None else "alone"
+        out["issue"] = number_key(volume) if volume is not None else None
+    return out
 
 
 def comicinfo(path):
@@ -202,11 +209,34 @@ def target(series, start_year, number, manga):
     return "%s/%s #%s.cbz" % (folder, name, pad(number))
 
 
+COLLECTS = re.compile(r"\b(masterworks?|omnibus|epic collection|collections?|collected|compendium|library|archives?|"
+                      r"complete|absolute|deluxe|treasury|anthology|digest|tpb|trade paperback|hardcover)\b")
+
+
+def collects(series):
+    """Whether a series is one of books, by its name."""
+    return bool(COLLECTS.search(plain(series)))
+
+
+def words(name, publisher=""):
+    """A name's words in no order, less its publisher's: Marvel Masterworks: The Amazing Spider-Man is Amazing Spider-Man Masterworks."""
+    leave = {"the", "comics"} | set(plain(publisher).split())
+    return sorted(w for w in plain(name).split() if w not in leave)
+
+
 def pick(read, found):
     """(the series, None) when one series is sure, else (None, why)."""
     if not found:
         return None, "No match"
     same = [v for v in found if plain(v["name"]) == plain(read["series"])]
+    if read.get("book") == "alone":
+        # Nothing but a name to go by: only a series of one issue, of the year the file says.
+        alone = [v for v in same if v.get("count") == 1 and (not read["year"] or v["start_year"] == read["year"])]
+        return (alone[0], None) if len(alone) == 1 else (None, "No issue number")
+    if read.get("book") == "volume" and not same:
+        mine = words(read["series"])
+        same = [v for v in found if len(mine) > 1 and collects(v["name"]) and
+                words(v["name"], v["publisher"]) == words(read["series"], v["publisher"])]
     if not same:
         return None, "Series differs"
     if read["year"]:
@@ -260,9 +290,6 @@ def scan():
                          "cv_issue": cv_issue_id(info), "known": True}
             continue
         read = reading(f, manga)
-        if not read["issue"]:
-            needs[rel] = {"file": rel, "series": read["series"], "issue": "", "why": "No issue number", "found": ""}
-            continue
         if out_of_calls:
             # Kept from an earlier run, or left for the next one.
             if rel in st["plan"]:
@@ -282,9 +309,15 @@ def scan():
                 vid = str(vol["id"])
                 if vid not in st["issues"]:
                     st["issues"][vid] = cv.issues(vol["id"])
-                issue = next((i for i in st["issues"][vid] if i["number"] == read["issue"]), None)
+                if read.get("book") == "alone":
+                    issue = st["issues"][vid][0] if len(st["issues"][vid]) == 1 else None
+                else:
+                    issue = next((i for i in st["issues"][vid] if i["number"] == read["issue"]), None)
                 found = "%s (%s)" % (vol["name"], vol["start_year"] or "?")
-                if not issue:
+                if read.get("book") == "volume" and not manga and not collects(vol["name"]) and not (
+                        issue and re.match(r"(vol(ume)?|book|tpb)\b", plain(issue["title"]))):
+                    why = "Collected edition"  # its volume is no issue of that series
+                elif not issue:
                     why = "No such issue" if not manga else "No such volume"
             else:
                 cands = st["series"][skey]
@@ -305,7 +338,7 @@ def scan():
                 raise mc.Expected("Comic Vine didn't accept your key. Copy it again into Settings › Comic Vine. Nothing was changed.")
             raise mc.Expected("Comic Vine isn't answering (%s). Nothing was changed." % e)
         if why:
-            needs[rel] = {"file": rel, "series": read["series"], "issue": read["issue"], "why": why, "found": found}
+            needs[rel] = {"file": rel, "series": read["series"], "issue": read["issue"] or "", "why": why, "found": found}
             continue
         plan[rel] = {"to": target(vol["name"], vol["start_year"], issue["number"], manga), "series": vol["name"],
                      "issue": issue["number"], "manga": manga, "cv_volume": vol["id"], "cv_issue": issue["id"],
@@ -329,9 +362,14 @@ def scan():
     # What filing would do: every match but those already tagged where they belong (comics_file.to_file).
     to_file = sum(1 for rel, p in plan.items() if not (p.get("known") and Path(rel).as_posix() == p["to"]))
     out = sorted(needs.values(), key=lambda n: (plain(n["series"]), n["file"]))
+    groups = {}
+    for x in out:
+        g = groups.setdefault((plain(x["series"]), x["why"]), {"series": x["series"], "issue": x["issue"], "why": x["why"], "n": 0})
+        g["n"] += 1
+    groups = sorted(groups.values(), key=lambda g: -g["n"])
     if left:
         ui.say("%s left for the next run (Comic Vine allows %d lookups an hour)." % (mc.fmt_n(left), MAX_CALLS))
     elif not out and not moves:
         ui.say("Every comic is where it belongs.")
     ui.result(action="scan", ok=True, media="comics", files=len(files), matched=len(plan), to_move=moves, to_file=to_file,
-              known=known, needs=out[:50], waiting=len(out), left=left, calls=cv.calls)
+              known=known, needs=out[:50], groups=groups, waiting=len(out), left=left, calls=cv.calls)

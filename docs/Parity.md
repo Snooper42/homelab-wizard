@@ -70,7 +70,7 @@ What a phone may do also depends on how it was paired, on every phone (the phone
 | Home › Your own apps › Other containers: what runs here that isn't the homelab's, and an *Alerts* switch for when one stops | yes | yes (allowed changes) | no: it alerts as the others do | no, as the iPhone | `Status`, `WatchContainer` |
 | Home › Subscriptions › Free software: paid programs a free one replaces, ticked when used, each with its source | yes | yes | yes | as the iPhone | `FreeSoftware`, `SetFreeSoftware` |
 | Home › Subscriptions: each paid service once, its price a month and a year, the apps that replace it | yes | yes | yes | as the iPhone | `SavingsRows`, `SubscriptionLogos` |
-| Home › Analytics: the processor, memory and drives, the apps' use over a day, a week or a month | yes | yes | yes: **Analytics** on Status | yes, as the iPhone | `StatusBoard`, `UsageHistory` |
+| Home › Analytics: the processor, memory and drives, a screen each, and each app's use now | yes | yes | yes: **Analytics** on Status | yes, as the iPhone | `StatusBoard`, `UsageHistory` |
 | Recent alerts | yes | yes | yes | yes | `Alerts` |
 | **Every alert…**: the 90 days the computer kept | yes | yes | yes | yes: **Every Alert** on Recent Alerts opens beside the list, in the app's place | `AlertLog` |
 | **Snooze…** on an open alert of Every alert (its watchdog check still fails) | yes | yes (allowed changes) | yes, Face ID | yes | `SnoozeCheck` |

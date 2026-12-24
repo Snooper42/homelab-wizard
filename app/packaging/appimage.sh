@@ -24,7 +24,8 @@ PLUGIN_GTK=7a3fbc31a9e5075073ff8790f26effbac5f84453
 
 mkdir -p "$tools"
 fetch() {
-	[ -s "$tools/$1" ] || curl -fsSL -o "$tools/$1" "$2"
+	# A dropped connection is tried again (it stopped a release once), and half a file is never taken for a whole one.
+	[ -s "$tools/$1" ] || { curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors -o "$tools/$1.part" "$2" && mv "$tools/$1.part" "$tools/$1"; }
 	chmod +x "$tools/$1"
 }
 fetch linuxdeploy-x86_64.AppImage "https://github.com/linuxdeploy/linuxdeploy/releases/download/$LINUXDEPLOY/linuxdeploy-x86_64.AppImage"

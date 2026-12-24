@@ -6,7 +6,7 @@ import { diskBytes } from '../format';
 import { drawFoot } from '../screens/setup';
 import { applyAnswers, renderTiles, showCrash, showWatchdog } from '../screens/status';
 import { showUsage } from './appUsage';
-import { drawStatusPart } from './side';
+import { redrawAnalytics } from './side';
 import { state } from './state';
 
 let boardNo = 0; // the latest board asked for
@@ -60,7 +60,7 @@ function showCard(c) {
       state.savingsHistory = (!err && data) || [];
       if (state.lastStatus) renderTiles(state.lastStatus);
       break;
-    case 'storage': state.lastStorage = err ? null : data; if (state.statusHere === 'analytics') drawStatusPart(); break;
+    case 'storage': state.lastStorage = err ? null : data; redrawAnalytics(); break;
     case 'machine':
       state.phoneMachine = err ? null : data;
       // The web page's foot says what the computer's does: its free space and power, with how it is.
@@ -69,6 +69,7 @@ function showCard(c) {
         drawFoot({ machine: { words: `${diskBytes(m.free)} free${m.power === 'battery' ? ' · on battery' : m.power === 'plugged' ? ' · plugged in' : ''}`, tone: m.low ? 'bad' : m.power === 'battery' ? 'warn' : 'ok' } });
       }
       if (state.lastStatus) renderTiles(state.lastStatus);
+      redrawAnalytics();
       break;
     case 'usage': showUsage((!err && data) || []); break;
     case 'answers':

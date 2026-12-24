@@ -4,6 +4,9 @@ import { assertCleanLayout } from '../fixtures/layout.mjs';
 import { fillingDisks, host, memoryHigh, redDot, usageSeries, watchdog } from '../fixtures/home.mjs';
 import { homeRows, openAppPage, toStatusPart } from '../fixtures/steps.mjs';
 
+const fullMachine = { free: 412e9, total: 994e9, low: false, power: 'plugged', keptAwake: true, memory: 16 * 2 ** 30, memoryUsed: 12.5 * 2 ** 30, cpuUsed: 61, cores: 10 };
+const twoDrives = [host.disks[0], { label: 'TV', space: '', low: false, name: 'Media', free: 1.9e12, total: 4e12, fullIn: 24, parts: [{ kind: 'movies', name: 'Movies', bytes: 1.1e12 }, { kind: 'tv', name: 'TV', bytes: 0.7e12 }] }];
+
 export const homeAnalyticsSmokes = [
   // The owner (Dec 19): more services drawn by their own marks, bundled with the app (simple-icons, CC0), never fetched by
   // name, and in colour since Dec 22; UptimeRobot and Raindrop.io by their names as drawn in the app; a monogram names the service, not its plan ("Homey Premium" is H).
@@ -195,7 +198,7 @@ export const homeAnalyticsSmokes = [
   ...[[1180, 820], [820, 1180]].map(([width, height]) => ({ name: `The web page's sidebar is customized in place, at ${width}×${height}`, screen: 'status', phone: ['companion', 'can-change', 'finances'], run: async (page) => {
     await page.setViewportSize({ width, height });
     await page.waitForSelector('#statusSide button', { timeout: 8000 });
-    const names = () => page.$$eval('#statusSide .sidemenulist button:not(.sidefoldhead)', (bs) => bs.map((b) => b.textContent.trim()));
+    const names = () => page.$$eval('#statusSide .sidemenulist button:not(.sidefoldhead, .sideunder)', (bs) => bs.map((b) => b.textContent.trim()));
     const before = await names();
     await page.hover('nav[aria-label="Screens"]');
     await page.click('#sideEditBtn button');
@@ -741,5 +744,58 @@ export const homeAnalyticsSmokes = [
     await toStatusPart(page, 'analytics');
     await page.waitForSelector('#antCpu .antmeter > .cpu', { timeout: 8000 });
     if (await page.locator('#antCpu .antmeter > .other').count()) throw new Error('an Everything else part with no machine figure');
+  } },
+  // A screen each for Processor, Memory and Drives (the owner, Dec 24): folded under Analytics until its arrow is pressed,
+  // or a tap on the card. Every figure is of the homelab's own machine, on an iPad too: it said "225.5% of a core" there.
+  { name: "Analytics' own screens: folded in the sidebar, opened by the arrow or the card", screen: 'status', mock: { usageSeries, machine: fullMachine, host: { ...host, disks: twoDrives } }, run: async (page) => {
+    await page.waitForSelector('#statusSide .sideunder', { timeout: 5000 });
+    if (await page.locator('#statusSide [data-key^="analytics-"]').count()) throw new Error('open before it was asked for');
+    if ((await page.getAttribute('#statusSide .sideunder', 'aria-expanded')) !== 'false') throw new Error('its arrow says open');
+    await page.click('#statusSide .sideunder');
+    const names = await page.$$eval('#statusSide [data-key^="analytics-"]', (b) => b.map((x) => x.textContent.trim()));
+    if (names.join() !== 'Processor,Memory,Drives') throw new Error('under it: ' + names);
+    if (await page.locator('#statusPart .antpage').isVisible()) throw new Error('the arrow alone changed the page');
+    await page.click('#statusSide .sideunder');
+    if (await page.locator('#statusSide [data-key^="analytics-"]').count()) throw new Error('the arrow no longer folds it');
+    for (const [card, title] of [['#antCpu', 'Processor'], ['#antMem', 'Memory'], ['#antDisk', 'Drives']]) {
+      await page.click('#statusSide button[data-key="analytics"]');
+      await page.waitForSelector(card + ' .antopen', { timeout: 8000 });
+      await page.locator(card).click({ position: { x: 90, y: 130 } });
+      await page.waitForSelector(`#statusPart .antpart h1:text-is("${title}")`, { timeout: 5000 });
+      if ((await page.textContent('#statusSide .finmenuitem.on')).trim() !== title) throw new Error('the sidebar marks ' + await page.textContent('#statusSide .finmenuitem.on'));
+      await page.waitForSelector('#antHeaviest .antrow', { timeout: 8000 });
+      for (const [w, h] of [[1280, 800], [1024, 720]]) { await page.setViewportSize({ width: w, height: h }); await assertCleanLayout(page); }
+      await page.setViewportSize({ width: 1280, height: 800 });
+    }
+    const cards = await page.$$eval('.antdrive h2', (h) => h.map((x) => x.textContent));
+    if (cards.join() !== 'Internal disk,Media') throw new Error('the drives: ' + cards);
+    if (!/Full in about 3 weeks/.test(await page.textContent('.antdrive:last-child .antline'))) throw new Error("a filling drive doesn't say when it is full");
+  } },
+  { name: "Analytics on an iPad and iPhone: of the whole processor, never of a core; Memory adds up", screen: 'status', phone: ['companion', 'can-change'], mock: { usageSeries: usageSeries.map((l) => l.map((x) => ({ ...x, cpu: x.cpu * 1.2 }))), machine: { ...fullMachine, cores: 10 }, host: { ...host, disks: twoDrives } }, run: async (page) => {
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await toStatusPart(page, 'analytics');
+    await page.waitForSelector('#antCpu .antfig:has-text("in use")', { timeout: 8000 });
+    if (/of a core/.test(await page.textContent('#statusPart'))) throw new Error('still of a core');
+    if (!(await page.locator('#antMem .antmeter > .mem').count())) throw new Error('Memory has no bar in a browser');
+    await page.click('#antMem .antopen');
+    await page.waitForSelector('.antpart.mem .antkeys', { timeout: 5000 });
+    const parts = await page.$$eval('.antpart.mem .antkeys strong', (l) => l.map((x) => parseFloat(x.textContent)));
+    const sum = parts.reduce((a, b) => a + b, 0);
+    if (parts.length !== 3 || Math.abs(sum - 16) > 0.2) throw new Error(`Memory's parts are ${parts.join(' + ')}, not 16 GB`);
+    await assertCleanLayout(page);
+    for (const [w, h] of [[390, 844], [320, 568], [669, 867], [951, 585]]) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.waitForTimeout(150);
+      await assertCleanLayout(page);
+    }
+  } },
+  { name: "Analytics' own screens on a phone, from the menu, and before anything is read", screen: 'status', phone: ['companion', 'can-change'], mock: { usageSeries: [[]] }, run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.click('#statusChips .sidedropbtn');
+    await page.click('#statusChips .sideunder');
+    await page.click('#statusChips [data-key="analytics-cpu"]');
+    await page.waitForSelector('.antpart.cpu .antwait:text-is("Not read yet")', { timeout: 5000 });
+    if ((await page.textContent('#statusChips .sidedropbtn')).trim() !== 'Processor') throw new Error('the menu names ' + await page.textContent('#statusChips .sidedropbtn'));
+    await assertCleanLayout(page);
   } },
 ];

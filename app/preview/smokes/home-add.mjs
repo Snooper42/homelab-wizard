@@ -772,6 +772,11 @@ export const homeAddSmokes = [
         if (rail.others) throw new Error(`at text size ${zoom} another screen has a badge in the sidebar`);
         if (rail.cut) throw new Error(`at text size ${zoom} the sidebar is cut off at the bottom`);
         if (await page.getByRole('button', { name: /^Home/ }).count() !== 1) throw new Error('the Home button lost its name');
+        // Analytics' arrow lay over its icon in the rail (Dec 24), and Analytics couldn't be opened: each icon takes its own press.
+        const covered = await page.evaluate(() => [...document.querySelectorAll('#statusSide .finmenuitem')].filter((x) => { x.scrollIntoView({ block: 'nearest' }); const r = x.getBoundingClientRect(); if (!r.width) return false; const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return at && !x.contains(at); }).map((x) => x.dataset.key));
+        if (covered.length) throw new Error(`at text size ${zoom} something lies over the icons of ${covered}`);
+        const right = await page.evaluate(() => { const n = document.querySelector('nav').getBoundingClientRect(); return [...document.querySelectorAll('#statusSide .finmenuitem svg')].filter((x) => { const r = x.getBoundingClientRect(); return r.width && Math.abs((r.left + r.right) / 2 - (n.left + n.right) / 2) > 6; }).length; });
+        if (right) throw new Error(`at text size ${zoom} ${right} icons are off the rail's middle`);
       }
       await toBackups(page);
     } })),

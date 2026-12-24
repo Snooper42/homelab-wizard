@@ -12,6 +12,7 @@ import { drawPanel, loadStatus, pageOpener } from '../screens/status';
 import { totals } from './appUsage';
 import { keepsTabs, tabChanged } from '../tabs';
 import { mountAnalytics } from './Analytics';
+import { partNames, type PartKey } from './AnalyticsPart';
 import { icons, wantIcons } from './appIcons';
 import { mountCategoryPage } from './CategoryPage';
 import { runAppAction } from './commandSheet';
@@ -39,9 +40,21 @@ function toggleCategories() {
   try { if (categoriesShut) localStorage.setItem(foldKey, '1'); else localStorage.removeItem(foldKey); } catch { /* this visit only */ }
   drawStatusSide();
 }
+/** Analytics' own screens by their place in Home's menu: under Analytics, folded shut until asked for (the owner, Dec 24). */
+const antParts: Record<string, PartKey> = { 'analytics-cpu': 'cpu', 'analytics-mem': 'mem', 'analytics-disk': 'disk' };
+const onAnalytics = () => state.statusHere === 'analytics' || state.statusHere in antParts;
+const antKey = 'homelab.sideAnalyticsOpen';
+let antOpen = (() => { try { return localStorage.getItem(antKey) === '1'; } catch { return false; } })();
+function toggleAnalytics() {
+  antOpen = !antOpen;
+  try { if (antOpen) localStorage.setItem(antKey, '1'); else localStorage.removeItem(antKey); } catch { /* this visit only */ }
+  drawStatusSide();
+}
+/** Analytics, or the screen of its own that shows, drawn again with the latest figures. */
+export function redrawAnalytics() { if (onAnalytics()) drawStatusPart(); }
 export function drawStatusSide() {
   const onBackups = $('backups').classList.contains('active');
-  const items = [{ key: 'overview', label: 'Overview', icon: sideIcons.overview }, { key: 'find', label: 'All apps', icon: sideIcons.apps }, { key: 'analytics', label: 'Analytics', icon: sideIcons.analytics }, { key: 'subscriptions', label: 'Subscriptions', icon: sideIcons.finance },
+  const items = [{ key: 'overview', label: 'Overview', icon: sideIcons.overview }, { key: 'find', label: 'All apps', icon: sideIcons.apps }, { key: 'analytics', label: 'Analytics', icon: sideIcons.analytics, under: { items: Object.entries(antParts).map(([key, p]) => ({ key, label: partNames[p], icon: sideIcons[p] })), open: antOpen, toggle: toggleAnalytics } }, { key: 'subscriptions', label: 'Subscriptions', icon: sideIcons.finance },
     { key: 'backups', label: 'Backups', icon: sideIcons.backups, count: backupProblems || undefined }];
   const here = onBackups ? 'backups' : state.statusHere;
   // The sidebar's: the categories under a Categories heading that folds. On a phone's narrow page the same items, in
@@ -78,14 +91,16 @@ export function drawStatusPart() {
     return;
   }
   leaveStore();
-  if (state.statusHere === 'analytics') {
+  if (onAnalytics()) {
     section.dataset.part = 'analytics';
     usePart('analytics');
     const disk = remote() ? state.phoneMachine : machineNow()?.i.disks?.[0] || null;
     mountAnalytics($('statusPart'), {
-      stats: state.lastStats, totals, cores: remote() ? undefined : navigator.hardwareConcurrency || undefined, ram: remote() ? undefined : state.phoneMachine?.memory || undefined,
-      memUsed: remote() ? undefined : state.phoneMachine?.memoryUsed || undefined,
-      cpuUsed: remote() ? undefined : state.phoneMachine?.cpuUsed || undefined,
+      part: antParts[state.statusHere], open: (part) => pickStatusPart('analytics-' + part), disks: remote() ? undefined : machineNow()?.i.disks,
+      stats: state.lastStats, totals, // The homelab's own machine, on a browser too: never the phone's or iPad's cores.
+      cores: state.phoneMachine?.cores || (remote() ? undefined : navigator.hardwareConcurrency) || undefined, ram: state.phoneMachine?.memory || undefined,
+      memUsed: state.phoneMachine?.memoryUsed || undefined,
+      cpuUsed: state.phoneMachine?.cpuUsed || undefined,
       disk: disk && disk.total ? { free: disk.free, total: disk.total, low: disk.low, filling: 'filling' in disk ? !!disk.filling : false, ...('parts' in disk ? { name: disk.name, parts: disk.parts } : {}) } : null, storage: state.lastStorage,
       apps: state.lastStatus?.apps || [], catalog, icons, page: (a) => pageOpener.open(a.id),
       // Memory nearly full (the watchdog's): Stop on one of the biggest, as its row's Stop.
@@ -155,7 +170,7 @@ export function pickStatusPart(key: string, find = '') {
 /** The Status page an app's page was opened from, for its breadcrumbs: its name and how to go back to it. */
 export function statusCrumb(): { label: string; go: () => void } | null {
   if (state.statusHere === 'overview') return null;
-  const label = state.statusHere === 'analytics' ? 'Analytics' : state.statusHere === 'find' ? 'All apps' : state.statusParts.find((p) => p.id === state.statusHere)?.label;
+  const label = state.statusHere === 'analytics' ? 'Analytics' : state.statusHere in antParts ? partNames[antParts[state.statusHere]] : state.statusHere === 'find' ? 'All apps' : state.statusParts.find((p) => p.id === state.statusHere)?.label;
   return label ? { label, go: () => { navigate('status'); } } : null;
 }
 
