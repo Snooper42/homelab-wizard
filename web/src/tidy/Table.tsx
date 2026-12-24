@@ -6,6 +6,7 @@ import type { ComponentChildren, RefObject } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { remote } from '../core';
 import { looks } from './shared';
+import { lastSeen, seen } from '../parts/lastSeen';
 import type { TidyActions } from './types';
 
 const PAGE = 100;
@@ -112,7 +113,7 @@ export function ItemTable({ act, kind, cols, find, empty, one, label, cls, lead,
   // Not watched is asked to see what could go: the biggest first.
   const pickShow = (what: string) => { setShow(what); if (what === 'unwatched') { setSort('size'); setDesc(true); } };
   const only = [genre, show].filter(Boolean).join('|');
-  const [got, setGot] = useState<library.TidyItems | null>(null);
+  const [got, setGot] = useState(() => (query ? null : lastSeen<library.TidyItems | null>(`items ${kind}`, null)));
   const [why, setWhy] = useState('');
   const [tries, setTries] = useState(0);
   const box = useRef<HTMLDivElement>(null);
@@ -135,7 +136,7 @@ export function ItemTable({ act, kind, cols, find, empty, one, label, cls, lead,
   useEffect(() => {
     let on = true;
     const t = window.setTimeout(() => {
-      act.items?.(kind, query, (desc ? '-' : '') + sort, page * PAGE, PAGE, only).then((r) => { if (on) { setGot(r); setWhy(''); } }, (e) => { if (on) setWhy(String(e?.message || e)); });
+      act.items?.(kind, query, (desc ? '-' : '') + sort, page * PAGE, PAGE, only).then((r) => { if (!query && !only && !page && !desc && sort === 'added') seen(`items ${kind}`, r); if (on) { setGot(r); setWhy(''); } }, (e) => { if (on) setWhy(String(e?.message || e)); });
     }, query ? 200 : 0);
     return () => { on = false; window.clearTimeout(t); };
   }, [kind, query, sort, desc, page, only, tries]);
@@ -156,6 +157,8 @@ export function ItemTable({ act, kind, cols, find, empty, one, label, cls, lead,
   return (
     <section class={'tidyalbums ' + cls} aria-label={label}>
       <div class="tidyalbumsbar">
+        {/* Its menus' place, kept until they're read: on a phone they have a line of their own. */}
+        {!got && !why && <select class="tidyshow" style={{ visibility: 'hidden' }} aria-hidden="true" tabIndex={-1} disabled />}
         {!!got?.genres?.some((g) => g.name) && (
           <select class="tidygenre" aria-label="Genre" value={genre} onChange={(e) => setGenre(e.currentTarget.value)}>
             <option value="">All genres</option>

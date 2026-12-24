@@ -1228,7 +1228,7 @@ Measured on all 12 pages at four window sizes in Chromium, not in Safari on an i
 
 **What happened:** Library's front page, Books and Accounts were drawn without the parts read a moment later (*Carry on*, *New*, *Tonight*, *Send a book*, *Bank Sync*), and each pushed the page down as it came in, every time the page was opened.
 
-**What changed:** coming back to a page, those parts are there at once as they were last seen, and the fresh answer takes their place. *Bank Sync* keeps its line from the start. The first time a page is opened after the app starts, Library's shelves can still come in a moment later.
+**What changed:** coming back to a page, those parts are there at once as they were last seen, and the fresh answer takes their place. *Bank Sync* keeps its line from the start. Each library's list comes back the same way, and on a phone its menus keep their line. The first time a page is opened after the app starts, Library's shelves can still come in a moment later.
 
 **On the Mac or an iPad:**
 
