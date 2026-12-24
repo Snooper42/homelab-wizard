@@ -371,8 +371,26 @@ export const libraryOverviewSmokes = [
     const row = await page.$eval('#tidy .tidymusictable .tidytr.opens', (r) => ({ cells: [...r.children].filter((c) => c.checkVisibility()).length, name: r.querySelector('.t').getBoundingClientRect().width, by: r.querySelector('.t').dataset.by, under: getComputedStyle(r.querySelector('.t'), '::after').display }));
     if (row.cells !== 3 || row.name < 180 || !row.by || row.under !== 'block') throw new Error('an album on a phone: ' + JSON.stringify(row));
   } },
+  { name: 'Library: a book in Calibre-Web has Send to Kindle on its page, which opens that book there; one that is not has none', screen: 'tidy', mock: { tidy, tidyItem: {
+    in: { id: 'x', title: 'Dune', added: 0, folder: '/x', files: [{ name: 'Dune.epub', size: 2e6 }], size: 2e6, format: 'EPUB', cover: false, calibre: 7 },
+  } }, run: async (page) => {
+    await tidyTab(page, 'Books');
+    const row = page.locator('#tidy .tidytr .tidyopen').first();
+    await row.waitFor({ timeout: 5000 });
+    await page.evaluate(() => { const d = window.__MOCK.tidyItem.in; window.__MOCK.tidyItem = new Proxy({}, { get: () => d }); window.__opened = []; const app = window.go.main.App, was = app.Open; app.Open = (u) => { window.__opened.push(u); return was ? was(u) : Promise.resolve(); }; });
+    await row.click();
+    await page.click('#tidyItem button:text-is("Send to Kindle")', { timeout: 5000 });
+    const opened = await page.evaluate(() => window.__opened);
+    if (opened.length !== 1 || !/[^/]\/book\/7$/.test(opened[0])) throw new Error('opened ' + opened);
+    await assertCleanLayout(page);
+    await page.click('#tidyItem button:text-is("Close")');
+    await page.evaluate(() => { window.__MOCK.tidyItem = null; });
+    await row.click();
+    await page.waitForSelector('#tidyItem .tidyitemfacts', { timeout: 5000 });
+    if (await page.locator('#tidyItem button:text-is("Send to Kindle")').count()) throw new Error('a book Calibre-Web does not have offers to be sent');
+  } },
   // The owner's picture, Dec 24: a film played from TorBox listed two cut-off file names, "68 KB" and "269 bytes".
-  { name: 'Library: a streamed film says its picture and sound, not its file names; a book in Calibre-Web can be sent from its page', screen: 'tidy', mock: { tidy, tidyItem: {
+  { name: 'Library: a streamed film says its picture and sound, not its file names', screen: 'tidy', mock: { tidy, tidyItem: {
     'Heat (1995)': { id: 'Heat (1995)', title: 'Heat', added: 0, folder: '/x', files: [{ name: 'Heat.1995.UHD.BluRay.2160p.TrueHD.Atmos.7.1.DV.HEVC.REMUX-GRP.strm', size: 0, stream: true }, { name: 'Heat.1995.UHD.BluRay.2160p.srt', size: 68e3 }], size: 68e3, cover: false },
   } }, run: async (page) => {
     await tidyTab(page, 'Movies');
