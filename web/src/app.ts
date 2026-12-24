@@ -147,11 +147,7 @@ function visit(p: Place) {
 function land(ready: boolean, at = landed()): (() => void) | undefined {
   if (!at || !knownScreen(at.at.screen) || document.documentElement.classList.contains('kiosk')) return;
   if (at.at.screen === 'app' && !ready) return () => { if (!navigated) land(true, at); };
-  trail.current = undefined;
-  // Each step to the entry from the one it was last on moves a place across; the one landed on is the current.
-  const [from, to] = at.by < 0 ? [trail.back, trail.ahead] : [trail.ahead, trail.back];
-  if (at.by && at.from) to.push(at.from);
-  for (let i = Math.abs(at.by); i > 0 && from.length; i--) { const p = from.pop()!; if (i > 1) to.push(p); }
+  trail.land(at.by, at.from);
   visit(at.at);
   keepHistory();
 }
