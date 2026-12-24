@@ -104,6 +104,10 @@ Every new homelab starts in Home mode: `HOMELAB_DOMAIN` is empty, and a domain i
 | `NTFY_PUBLISH_TOKEN`, `NTFY_PUBLISH_AUTH` | empty | Secrets, filled in by `homelab notify setup`: the publishers' access token, and the same as an `?auth=` parameter for publishers that only take a URL |
 | `NTFY_READ_TOKEN` | empty | Secret, made by `notify setup`: read-only access for the app's list of recent alerts |
 | `WEB_PUSH_KEY` | empty | Secret, made when the first device turns on notifications on the web page (Settings › Alerts there): what the homelab signs them with |
+| `ASK_KEY` | empty | Secret, kept when a key is pasted into the Ask box (beside the calculator): a Claude, OpenAI or Google key |
+| `ASK_WITH` | empty | Who answers in the Ask box, set with its key: `claude`, `openai`, `google`, or `ollama` for the one here, which needs no key |
+| `ASK_MODEL` | empty | The model picked from that company's own list when the key was tested; picked again when the company retires it |
+| `ASK_LIMIT` | `5` | The most the Ask box may cost in a month, in dollars, by its own count |
 | `DESKTOP_ALERTS` | `true` | Alerts also show on this machine's screen (Notification Center on a Mac). `false`: the phone only |
 | `QUIET_HOURS` | `22-7` | The night: alerts between these hours (22:00 to 07:00) reach the phone at ntfy's low priority, without a sound, unless serious (the vault unreachable, backups failing for two days). `13-15` for other hours; `off` sounds every alert |
 | `HELPER_EMAIL` | empty | Who helps you with the homelab: **Email it to my helper** writes to them with the diagnostics report |

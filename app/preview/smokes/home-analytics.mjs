@@ -203,7 +203,7 @@ export const homeAnalyticsSmokes = [
     await handle.waitFor({ timeout: 5000 });
     await handle.focus();
     await page.keyboard.press('ArrowDown');
-    if (await page.isVisible('#calcOpen .calcopen')) throw new Error('the calculator shows while editing');
+    if (await page.isVisible('#calcOpen')) throw new Error('the calculator shows while editing');
     await page.click('#sideEditFoot button:text-is("Right")');
     const at = await page.$eval('nav[aria-label="Screens"]', (n) => Math.round(n.getBoundingClientRect().right));
     if (at !== width) throw new Error(`on the right it ends at ${at}, not ${width}`);
@@ -215,7 +215,7 @@ export const homeAnalyticsSmokes = [
     // A phone's width has its bar at the bottom, whatever side was picked.
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForFunction(() => !document.documentElement.classList.contains('side-right'));
-    if (await page.locator('#sideEditBtn button, #calcOpen .calcopen').filter({ visible: true }).count()) throw new Error('the sidebar’s buttons show on a phone');
+    if (await page.locator('#sideEditBtn button, #calcOpen button').filter({ visible: true }).count()) throw new Error('the sidebar’s buttons show on a phone');
   } })),
   { name: "The web page has the app's calculator, shortcuts, menus and commands", screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
     await page.setViewportSize({ width: 1180, height: 820 });
@@ -633,6 +633,20 @@ export const homeAnalyticsSmokes = [
   } },
   // Analytics (the owner, Nov 25): second in Status' menu; Processor, Memory and Drives drawn in every state (a dash before
   // the first read), the timeline once samples come, and each app's use heaviest first, 8 then Show all.
+  { name: "On an iPad with its sidebar, Analytics' cards and a category's apps are three across, nothing cut", screen: 'status', phone: ['companion', 'can-change'], mock: { usageSeries }, run: async (page) => {
+    for (const [width, height] of [[1000, 690], [1180, 820]]) {
+      await page.setViewportSize({ width, height });
+      for (const [part, sel] of [['analytics', '.anttiles > .card'], ['media', '.cattiles:first-of-type > li']]) {
+        await toStatusPart(page, part);
+        await page.waitForSelector('#statusPart ' + sel, { timeout: 5000 });
+        const lefts = await page.$$eval('#statusPart ' + sel, (l) => l.map((e) => Math.round(e.getBoundingClientRect().left)));
+        if (new Set(lefts).size !== 3) throw new Error(`${part} at ${width}px: ${new Set(lefts).size} across`);
+        const cut = await page.$$eval(`#statusPart ${sel} :is(.antfig, .catname, .antline)`, (l) => l.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
+        if (cut.length) throw new Error(`${part} at ${width}px, cut: ${cut.join(' | ')}`);
+        await assertCleanLayout(page, { root: '#status' });
+      }
+    }
+  } },
   { name: 'Status: Analytics has its three cards before and after a read, and each app heaviest first', screen: 'status', mock: { usageSeries }, run: async (page) => {
     // The page's clock, from a fresh load: Status samples every 10 seconds.
     await page.clock.install();

@@ -97,6 +97,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     },
     EventsEmit: emit,
     ClipboardSetText: (v) => { M.clipboard = v; return Promise.resolve(true); },
+    ClipboardGetText: () => Promise.resolve(M.clipboard || ''),
   };
 
   // A stand-in for the QR code the Go side draws: a checkerboard of the same size.
@@ -224,6 +225,21 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     AppIcon: (id) => later(M.icons?.[id] || ''),
     Explainer: () => later(M.explainer || ''),
     LogProblems: (id) => later(M.logProblems?.[id] || { app: id, name: id, problems: [], help: '' }),
+    // Ask: M.ask is the box as it stands, M.askSays what a question comes to; a key with "bad" in it is refused.
+    AskState: () => later({ with: '', name: '', ollama: false, asked: 0, dollars: 0, limit: 5, ...M.ask }),
+    SetAsk: (set) => {
+      (window.askSet ||= []).push(set);
+      const key = set.paste || '';
+      if (set.paste !== undefined && (key.includes('bad') || !/^(sk-|AIza)/.test(key))) return Promise.reject(key.includes('bad') ? 'that key doesn’t work' : 'that isn’t a Claude, OpenAI or Google key');
+      const who = set.ollama ? ['ollama', 'Ollama'] : key.startsWith('sk-ant-') ? ['claude', 'Claude'] : key.startsWith('AIza') ? ['google', 'Google'] : ['openai', 'OpenAI'];
+      M.ask = { ...M.ask, ...(set.forget ? { with: '', name: '' } : set.limit != null ? { limit: set.limit } : { with: who[0], name: who[1], asked: 1, dollars: 0.01 }) };
+      return later({ ollama: false, asked: 0, dollars: 0, limit: 5, ...M.ask }, 200);
+    },
+    Ask: (question, categories) => {
+      (window.asked ||= []).push([question, categories]);
+      if (M.askFails) return Promise.reject(M.askFails);
+      return later({ what: 'spent', categories: [], payee: '', from: '', to: '', compare: false, ...M.askSays }, 200);
+    },
     ExplainLogs: (id) => later(M.explained?.[id] || 'The log looks normal.', 300),
     // backupsError: Backups fails with it (a database that can't be read, a computer that can't be reached).
     Backups: () => (M.backupsError ? Promise.reject(new Error(M.backupsError)) : later(M.backups)),

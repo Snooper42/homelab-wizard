@@ -111,9 +111,10 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0098 | Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0099 | The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0132 | The web page on an iPhone: a tab goes to its first page, Settings as a list, and Home's cards on an iPad, not yet seen on real ones | Low | MERGED |
-| ISSUE-0134 | Problems on an app's page, and the look through every log, not yet tried against the real Mac's apps | Medium | MERGED |
+| ISSUE-0134 | Problems on an app's page, and the look through every log, not yet tried against the real Mac's apps | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0133 | The domain's certificate renewed with a new Cloudflare token, not yet tried against the real Cloudflare and Let's Encrypt | High | MERGED |
-| ISSUE-0131 | Send a report from an iPad, and a click on Home's number, not yet tried against the real Mac's apps | Medium | MERGED |
+| ISSUE-0131 | Send a report from an iPad, and a click on Home's number, not yet tried against the real Mac's apps | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0128 | The Ask box, with a real key from Claude, OpenAI or Google, not yet tried on the Mac | Low | MERGED |
 | ISSUE-0126 | A person's own Homelab on their phone, from the code to Finances locked with Face ID, not yet tried on a real iPhone | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0125 | Home's cards as links and Backups' one list of what was skipped, not yet seen with the real Mac's apps | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0124 | OrbStack stopped or stuck: the alert and the night's jobs, not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
@@ -1318,7 +1319,7 @@ Tested in Chromium at an iPhone's and an iPad's sizes, not in Safari on either.
 
 What the homelab knows of an app's errors comes from a list (`internal/logwatch/known.go`), each entry tested with a line from a real log. Which errors the Mac's own apps repeat, and whether one that does no harm reads as a problem, shows only there. An error that turns out to matter becomes one more entry, with its line as the test.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** Home › an app › **Problems**: rows in plain words, or *No problems today*; **Show log** opens the log. The copy button beside it, pasted into Notes, has no password, no email address, and *example.com* in place of your domain. In Terminal, `./homelab watchdog --now`, then `./homelab problems`: *Problems that keep coming back* with today's time, and *none* or a list.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.71.5):** Home › an app › **Problems**: rows in plain words, or *No problems today*; **Show log** opens the log. The copy button beside it, pasted into Notes, has no password, no email address, and *example.com* in place of your domain. In Terminal, `./homelab watchdog --now`, then `./homelab problems`: *Problems that keep coming back* with today's time, and *none* or a list.
 
 ---
 
@@ -1334,7 +1335,7 @@ Nginx Proxy Manager renews with its own copy of the token it was given when the 
 
 The report takes a minute or more on a Mac with many apps, and Safari's share sheet is Apple's: both are only tested in Chromium with a made-up homelab. So is the number that a click puts right.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** on the iPad's page, Home › Send a report counts up, then says *Share the report*; a tap opens the share sheet with *homelab-report.txt*. In Terminal, `time ./homelab report --stdout | tail -3` ends in under 4 minutes, and `./homelab report --stdout | grep -c "cut short"` says how many checks were too slow (0 is best). With an app stopped, a click on Home's number starts it and the number goes.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.71.0):** on the iPad's page, Home › Send a report counts up, then says *Share the report*; a tap opens the share sheet with *homelab-report.txt*. In Terminal, `time ./homelab report --stdout | tail -3` ends in under 4 minutes, and `./homelab report --stdout | grep -c "cut short"` says how many checks were too slow (0 is best). With an app stopped, a click on Home's number starts it and the number goes.
 
 ---
 
@@ -1369,6 +1370,14 @@ The owner (Dec 23), minutes after installing Pocket ID: "I'm stuck in this loop 
 Pocket ID's red line, *your SQLite database is stored on a network-attached drive*, is how it takes the folder OrbStack shares with it. Its database had no copy of its own in the nightly backup, only its folder's; now it has one, checked.
 
 **Verify on the Mac (READY FOR MAC VERIFICATION, from v0.70.5):** `homelab sso signin` prints a link with `/lc/` in it; opened in a private window, it shows your Pocket ID account without a passkey. The morning after, `ls ~/Homelab/recovery-staging/databases/pocket-id` lists a `.sqlite.gz` file of that night.
+
+---
+
+## ISSUE-0128: The Ask box, with a real key from Claude, OpenAI or Google, not yet tried on the Mac
+
+A question typed in the small box beside the calculator is read by the company whose key was pasted, and the page adds up the answer. Its requests were written from each company's own published types and tested against stand-ins that answer the same way; no real key has been used.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** copy a key, click the small star beside *Settings*, then **Paste key**. It should say who answers at the bottom right within a few seconds. Ask *How much did I spend this month?*: the figure should be the one Finances › Reports shows for *This month*.
 
 ---
 
