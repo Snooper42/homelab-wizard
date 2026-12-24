@@ -8,7 +8,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from books_ui import fmt_n, ui
-from books_words import ALL_GENRES, classify, clean_title, JUNK_PUBLISHERS, nk, norm, norm_key, OVERRIDES, same_book
+from books_words import ALL_GENRES, classify, clean_title, JUNK_PUBLISHERS, nk, norm, norm_key, OVERRIDES, part, same_book
 from books_calibre import fetch_online, find_bin
 
 
@@ -18,7 +18,7 @@ def junk_series(series, title):
     return bool(re.search(r"\bseries$", series.strip(), re.I)) and \
         norm_key(re.sub(r"\s+series$", "", series.strip(), flags=re.I)) == norm_key(title)
 
-def plan_book(b, online, keep_subtitles):
+def plan_book(b, online, keep_subtitles, shared=()):
     changes = {}
     notes = []
     authors = norm(b.get("authors", ""))
@@ -26,7 +26,7 @@ def plan_book(b, online, keep_subtitles):
         notes.append(f"online match '{online['title']}' rejected (different book)")
         online = None
 
-    new_title = clean_title(b["title"], online and online.get("title"), keep_subtitles)
+    new_title = clean_title(b["title"], online and online.get("title"), keep_subtitles, shared)
     if new_title and new_title != b["title"]:
         changes["title"] = (b["title"], new_title, "cleaned title")
 
@@ -122,11 +122,13 @@ def plan_details(books, cache, args, hold):
     """Detail changes for every book except the ones on hold (suspected misfiles, --skip)."""
     plan, edits, rows = {}, [], []
     fields, rejected = Counter(), 0
+    heads = Counter(part(b["title"]) for b in books)
+    shared = {h for h, n in heads.items() if h and n > 1}
     for b in books:
         if b["id"] in hold:
             continue
         online = None if args.no_online else cache.get(str(b["id"]))
-        changes, notes = plan_book(b, online, args.keep_subtitles)
+        changes, notes = plan_book(b, online, args.keep_subtitles, shared)
         if changes:
             plan[b["id"]] = changes
             edits.append((b, [(f, old, new, why) for f, (old, new, why) in changes.items()]))

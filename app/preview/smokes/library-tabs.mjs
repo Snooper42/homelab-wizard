@@ -608,6 +608,13 @@ export const libraryTabsSmokes = [
     if (!(await page.textContent('#tidyTodo')).includes('H.264')) throw new Error('the reason is not given');
     if (await page.$('#tidy li:has-text("H264")')) throw new Error('H264 is written without its dot');
   } },
+  // A computer on 0.71.10 or older sends null for "no changes": the page said Couldn't show this (the owner, Dec 24).
+  { name: 'Tidy Up: a book in the review that only gets a new cover has its row', screen: 'tidy', mock: { tidyReview: [{ id: 81, title: 'Thrawn', changes: null, cover: true, held: false }] }, run: async (page) => {
+    await tidyTab(page, 'Books');
+    await page.click('#tidy .tidyreviewline button:text-is("Look…")');
+    await page.waitForSelector('#tidyReview li:has-text("Thrawn"):has-text("A sharper cover")', { timeout: 5000 });
+    if (await page.isVisible('text="Couldn’t show this"')) throw new Error("the page couldn't show the review");
+  } },
   { name: 'Tidy Up: a book left alone in the review goes to apply as --skip', screen: 'tidy', run: async (page) => {
     await tidyTab(page, 'Books');
     await page.click('#tidy .tidyreviewline button:text-is("Look…")');

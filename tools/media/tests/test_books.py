@@ -429,3 +429,32 @@ class Podcasts(Base):
         del mc.mo.config.CFG["servers"]["audiobookshelf"]
         self.p.tend(apply=True)
         self.assertTrue(self.results()[-1]["skipped"])
+
+
+class TitlesKeepWhatTellsThemApart(Base):
+    """The owner's books, Dec 24: "Star Wars_ The Thrawn Trilogy III_ The Last Command" gets its colons back, and is
+    never cut to "Star Wars", as two of them would have been."""
+
+    def plan(self, titles, online=None):
+        import argparse
+        import books_plan
+        books = [{"id": i, "title": t, "authors": "Someone", "tags": [], "formats": []} for i, t in enumerate(titles)]
+        args = argparse.Namespace(no_online=not online, keep_subtitles=False)
+        plan = books_plan.plan_details(books, online or {}, args, set())[0]
+        return [plan.get(b["id"], {}).get("title", ("", b["title"]))[1] for b in books]
+
+    def test_colons_come_back(self):
+        self.assertEqual(self.plan(["Star Wars_ The Thrawn Trilogy III_ The Last Command", "Thrawn_ Alliances (Star Wars)",
+                                    "Thrawn_ Treason", "Snake_Case and _This_ Too"]),
+                         ["Star Wars: The Thrawn Trilogy III: The Last Command", "Thrawn: Alliances (Star Wars)",
+                          "Thrawn: Treason", "Snake_Case and _This_ Too"])
+
+    def test_a_name_is_never_cut(self):
+        for t in ("Star Wars: The Thrawn Trilogy II: Dark Force Rising", "The Lord of the Rings: The Return of the King",
+                  "Dune: The Battle of Corrin", "Star Wars: A New Hope"):
+            self.assertEqual(self.plan([t]), [t])
+
+    def test_only_a_description_goes_and_not_from_a_series(self):
+        self.assertEqual(self.plan(["Sapiens: A Brief History of Humankind"]), ["Sapiens"])
+        both = ["Rome: A History of the City", "Rome: A History of the Empire"]
+        self.assertEqual(self.plan(both), both)

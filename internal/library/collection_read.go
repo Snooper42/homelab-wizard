@@ -435,6 +435,9 @@ func readCollection(folder, kind string) []TidyItem {
 	// shows (ItemCover); a row with none keeps its blank square.
 	inside := kind == "music" || kind == "audiobooks"
 	add := func(id, title, sub string, added int64, dir string) {
+		if kind != Games { // a game's name is its file's, exactly
+			title = withColons(title)
+		}
 		items = append(items, TidyItem{ID: id, Title: title, Sub: sub, Added: added, Cover: dir != "" && (inside || hasCover(dir))})
 	}
 	top, loose := dirs(folder)
@@ -503,6 +506,7 @@ func readCollection(folder, kind string) []TidyItem {
 		}
 	case "books":
 		// Calibre's own layout: Author/Title (id)/.
+		names := calibreNames(folder)
 		for _, a := range top {
 			adir := filepath.Join(folder, a.Name())
 			books, _ := dirs(adir)
@@ -515,6 +519,9 @@ func readCollection(folder, kind string) []TidyItem {
 				add(a.Name()+"/"+b.Name(), t, a.Name(), madeOf(b), bdir)
 				it := &items[len(items)-1]
 				it.Artist = a.Name()
+				if n, ok := names[it.ID]; ok {
+					it.Title, it.Sub, it.Artist = n.title, n.authors, n.authors
+				}
 				it.Formats, it.Size = bookFiles(bdir)
 			}
 		}

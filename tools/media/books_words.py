@@ -104,8 +104,18 @@ def norm_key(s):
     return re.sub(r"[^a-z0-9' ]", "", norm(s).lower()).strip()
 
 
+def with_colons(title):
+    """"Thrawn_ Alliances" is "Thrawn: Alliances": a colon a file name couldn't keep. A word set between two
+    (_this_) stays. (internal/library/booknames.go, for what the page shows.)"""
+    words = title.split(" ")
+    for i, w in enumerate(words[:-1]):
+        if len(w) > 1 and w.endswith("_") and not w.startswith("_") and not w.endswith("__"):
+            words[i] = w[:-1] + ":"
+    return " ".join(words)
+
+
 def strip_junk(title):
-    t = norm(title)
+    t = with_colons(norm(title))
     # trailing "(Barnes & Noble Classics Series)", "[Kindle Edition]", etc.
     t = re.sub(r"\s*[\(\[][^)\]]*\b(series|edition|classics?|novel|memoir|unabridged|"
                r"illustrated|annotated|ebook|kindle|epub|retail|azw3?)\b[^)\]]*[\)\]]\s*$",
@@ -178,18 +188,33 @@ def same_book(online_title, local_title):
     return False
 
 
-def clean_title(local, online_title, keep_subtitles):
+# how a subtitle that only describes a book starts ("A Brief History of…"), never one that names it
+DESCRIBES = re.compile(r"(an?|how|why|what|when|inside|lessons|notes|from)\b|"
+                       r"the\b.*\b(story|history|guide|science|art|secrets?|power|rise|fall|life|making)\b", re.I)
+
+
+def part(title):
+    """What comes before a title's first colon, to compare; "" with none."""
+    head, colon, _ = strip_junk(title).partition(":")
+    return nk(head) if colon else ""
+
+
+def clean_title(local, online_title, keep_subtitles, shared=()):
+    """A tidier title. shared is the parts before a colon more than one book has: a series', so nothing is
+    dropped after one ("Star Wars: …" would leave each of them "Star Wars")."""
     t = strip_junk(local)
     if not keep_subtitles:
         head, _, sub = t.partition(":")
         # drop long descriptive subtitles only ("Sapiens: A Brief History of Humankind"),
         # never short ones that tell books apart ("Thrawn: Alliances" / "Thrawn: Treason")
-        if sub and len(head.strip()) >= 3 and len(sub.split()) >= 3:
+        if sub and (nk(head) in shared or ":" in sub or "(" in sub):
+            pass
+        elif sub and len(head.strip()) >= 3 and len(sub.split()) >= 4 and DESCRIBES.match(sub.strip()):
             t = head.strip()
         elif online_title and ":" in online_title and len(t) > 45:
             # "Dopamine Detox A Short Guide to ..." -> online says "Dopamine Detox: A Short..."
             head = norm(online_title.split(":")[0])
-            if norm_key(t).startswith(norm_key(head)) and len(head) >= 3:
+            if ":" not in t and nk(head) not in shared and norm_key(t).startswith(norm_key(head)) and len(head) >= 3:
                 t = t[:len(head)].strip()
     return fix_case(t)
 
