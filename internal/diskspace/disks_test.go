@@ -35,12 +35,31 @@ func TestDisks(t *testing.T) {
 	if len(d.Parts) == 0 {
 		t.Error("a measured folder takes no part of its disk")
 	}
-	env["DISK_WARN_PERCENT"] = "100"
-	full := Disks(root, root, env, func(string, uint64) uint64 { return 7 })[0]
-	if full.Purgeable != 7 || !(full.Filling || full.Low) {
-		t.Errorf("asked, and under what it warns at: %+v", full)
+	if asked := Disks(root, root, env, func(string, uint64) uint64 { return 7 })[0]; asked.Purgeable != 7 {
+		t.Errorf("purgeable %d, asked for 7", asked.Purgeable)
 	}
-	if full.Low && !strings.HasPrefix(full.Hint, "Under ") {
-		t.Errorf("a full disk says nothing to do: %+v", full)
+}
+
+// What a disk warns of goes by its own space, never by the machine the test runs on.
+func TestDiskWarnings(t *testing.T) {
+	const gb = 1 << 30
+	for _, c := range []struct {
+		name         string
+		free         uint64
+		warnAt       int
+		filling, low bool
+	}{
+		{"half free", 500 * gb, 15, false, false},
+		{"14% free", 140 * gb, 15, true, false},
+		{"14% free, no heads-up", 140 * gb, 0, false, false},
+		{"almost none", 1 * gb, 15, false, true},
+	} {
+		d := disk(Volume{Names: []string{"homelab folder"}, Path: t.TempDir(), Free: c.free, Total: 1000 * gb}, nil, nil, c.warnAt, nil)
+		if d.Filling != c.filling || d.Low != c.low {
+			t.Errorf("%s: filling %v, low %v", c.name, d.Filling, d.Low)
+		}
+		if strings.HasPrefix(d.Hint, "Under ") != c.low {
+			t.Errorf("%s: the hint is %q", c.name, d.Hint)
+		}
 	}
 }

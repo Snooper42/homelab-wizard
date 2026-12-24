@@ -23,27 +23,31 @@ type Disk struct {
 // nothing can ask it.
 func Disks(root, home string, env map[string]string, purgeable func(path string, free uint64) uint64) []Disk {
 	var out []Disk
-	warnAt := WarnPercent(env)
 	readings := LoadGrowth(GrowthPath(root))
 	grew := Grown(readings)
 	for _, v := range Check(Locations(root, home, env)) {
-		d := Disk{Label: v.Label(), Space: v.Describe(), Low: v.Low(), Free: v.Free, Total: v.Total, Filling: v.Filling(warnAt), Parts: Parts(readings, v)}
-		if purgeable != nil {
-			d.Purgeable = purgeable(v.Path, v.Free)
-		}
-		if d.Filling {
-			d.Grew = GrowthWords(OnDisk(grew, v), 3)
-		}
-		if drive := ExternalDrive(v.Path); drive != "" {
-			d.Name = filepath.Base(drive)
-			if len(drive) == 3 && drive[1] == ':' {
-				d.Name = "Drive " + drive[:2] // a Windows drive letter
-			}
-		}
-		if d.Low {
-			d.Hint = "Under " + Size(Threshold(v.Total)) + ": " + Advice
-		}
-		out = append(out, d)
+		out = append(out, disk(v, readings, grew, WarnPercent(env), purgeable))
 	}
 	return out
+}
+
+// disk is one volume as the page draws it, warned about from warnAt percent free.
+func disk(v Volume, readings []Reading, grew []Measure, warnAt int, purgeable func(path string, free uint64) uint64) Disk {
+	d := Disk{Label: v.Label(), Space: v.Describe(), Low: v.Low(), Free: v.Free, Total: v.Total, Filling: v.Filling(warnAt), Parts: Parts(readings, v)}
+	if purgeable != nil {
+		d.Purgeable = purgeable(v.Path, v.Free)
+	}
+	if d.Filling {
+		d.Grew = GrowthWords(OnDisk(grew, v), 3)
+	}
+	if drive := ExternalDrive(v.Path); drive != "" {
+		d.Name = filepath.Base(drive)
+		if len(drive) == 3 && drive[1] == ':' {
+			d.Name = "Drive " + drive[:2] // a Windows drive letter
+		}
+	}
+	if d.Low {
+		d.Hint = "Under " + Size(Threshold(v.Total)) + ": " + Advice
+	}
+	return d
 }
