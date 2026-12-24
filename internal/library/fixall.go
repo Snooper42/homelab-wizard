@@ -34,6 +34,9 @@ var FixParts = []FixPart{
 	{ID: "music-twice", Kind: "music", Look: []string{"cleanup"}, Apply: []string{"cleanup", "twice", "--apply"}},
 	{ID: "music-loose", Kind: "music", Look: []string{"cleanup"}, Apply: []string{"cleanup", "loose", "--apply"}},
 	{ID: "albums", Kind: "music", Look: []string{"cleanup"}, Apply: []string{"cleanup", "albums", "--apply"}, New: true},
+	{ID: "narrators", Kind: "audiobooks", Look: []string{"shelf"}, Apply: []string{"shelf", "narrators", "--apply"}, New: true},
+	{ID: "pictures", Kind: "audiobooks", Look: []string{"shelf"}, Apply: []string{"shelf", "pictures", "--apply"}, New: true},
+	{ID: "collections", Kind: "audiobooks", Look: []string{"shelf"}, Apply: []string{"shelf", "collections", "--apply"}, New: true},
 	{ID: "books", Kind: "books", Look: []string{"review"}, Apply: []string{"apply"}, New: true},
 }
 
@@ -149,9 +152,9 @@ func FixIDs(root string, p FixPart, last map[string]media.Run) (ids []string, lo
 	if !ok || !run.OK {
 		return nil, false
 	}
-	rows := func(key string) []string {
+	list := func(rows any) []string {
 		out := []string{}
-		for _, r := range anySlice(run.Result[key]) {
+		for _, r := range anySlice(rows) {
 			if m, ok := r.(map[string]any); ok {
 				id, _ := m["id"].(string)
 				out = append(out, id)
@@ -159,7 +162,11 @@ func FixIDs(root string, p FixPart, last map[string]media.Run) (ids []string, lo
 		}
 		return out
 	}
+	rows := func(key string) []string { return list(run.Result[key]) }
 	switch p.ID {
+	case "narrators", "pictures", "collections":
+		parts, _ := run.Result["rows"].(map[string]any)
+		return list(parts[p.ID]), true
 	case "films-names", "episodes-names":
 		return rows("rows"), true
 	case "music-twice":
@@ -257,6 +264,9 @@ func ReadFix(root string, libs []TidyLibrary) *FixAll {
 func (d FixDone) CanUndo(libs []TidyLibrary, rec media.Record) bool {
 	if d.Undone || d.Done == 0 {
 		return false
+	}
+	if d.Kind == "audiobooks" {
+		return d.Run != "" // put back in Audiobookshelf itself, by its run
 	}
 	if d.ID == "books" {
 		for _, l := range libs {

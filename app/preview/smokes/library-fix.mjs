@@ -13,7 +13,7 @@ const gone = async (page, sel, why) => { if (await page.locator(sel).count()) th
 export const libraryFixSmokes = [
   { name: 'Library: Fix all looks first, and only looks', screen: 'tidy', mock: fixMock(fixUnlooked), run: async (page) => {
     await page.click('#tidyFix button:text-is("Check")', { timeout: 5000 });
-    await card(page, '106 things to tidy');
+    await card(page, '167 things to tidy');
     await ran(page, 'fix look');
     await gone(page, '#tidyFix button:text-is("Check")', 'Check is still there');
   } },
@@ -21,7 +21,7 @@ export const libraryFixSmokes = [
     // What it covers isn't asked for again under Needs you.
     await gone(page, '#tidyNeeds li:has-text("album names to tidy")', 'album names are asked for twice');
     await openFix(page);
-    if (await page.locator('#fixSheet .fixrow').count() !== 6) throw new Error('not every part is listed');
+    if (await page.locator('#fixSheet .fixrow').count() !== 8) throw new Error('not every part is listed');
     if (await runs(page)) throw new Error('it ran before the press');
     await page.click('#fixAll');
     await page.waitForSelector('#fixSheet #fixNeeds', { timeout: 5000 });
@@ -33,7 +33,7 @@ export const libraryFixSmokes = [
   { name: 'Library: Fix all shows how far it is, carries on when hidden, and stops', screen: 'tidy', mock: { ...fixMock(fixFound), tidyHold: true, tidyStopThrows: true }, run: async (page) => {
     await startFix(page);
     const at = Number(await page.getAttribute('#fixSheet [role=progressbar]', 'aria-valuenow'));
-    if (at !== 32) throw new Error(`the bar is at ${at}`); // 3 + 12 + 19 of 106
+    if (at !== 20) throw new Error(`the bar is at ${at}`); // 3 + 12 + 19 of 167
     await page.click('#fixSheet button:text-is("Hide")');
     await card(page, 'Tidying up');
     await gone(page, '#tidyJob', 'a second card says the same');

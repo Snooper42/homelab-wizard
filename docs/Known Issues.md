@@ -155,6 +155,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0305 | Fix all in Library, not yet run on the real libraries | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0306 | A better film that never arrived is tried again from another copy, not yet seen on the real homelab | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0307 | Book names from the real title, not yet run on the real Calibre library | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0308 | Author pictures, narrator names and collections in Audiobookshelf, not yet run on the real one | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0300 | Best versions: requests, the library's links and dropped links, not yet run on the real homelab | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0304 | Album names lose notes about the copy, not yet run on the real library | Low | MERGED |
 | ISSUE-0303 | Links TorBox dropped, found every day and renewed first, not yet seen on the real library | Medium | READY FOR MAC VERIFICATION |
@@ -280,6 +281,18 @@ A book's title could be cut to its series' name, and the list of books to tidy f
 **On the Mac:** Library › Books › **Look…**. The list opens, and no title in it loses its own name. Untick any that look wrong before pressing **Apply**.
 
 Receipt: `ISSUE-0307: list opened yes/no, ___ titles looked wrong`
+
+## ISSUE-0308: Author pictures, narrator names and collections in Audiobookshelf, not yet run on the real one
+
+Fix all fills in Audiobookshelf: a picture for each author its finder knows by that very name, one spelling for a narrator where Audible has the book under the other, and a collection for each author and genre with three or more books. Proved against a stand-in for Audiobookshelf, written from its code.
+
+**On the Mac**, with Audiobookshelf running:
+
+1. Library › **Check**, then **Fix all…**. *Author pictures*, *Narrator names* and *Audiobook collections* each have a number.
+2. Press **Fix all**. In the audiobooks app, pull to refresh: Authors have their pictures, and each is the right person. Collections has the authors and genres.
+3. **Show… › Undo** on *Audiobook collections*: they're gone, and one you made yourself is still there.
+
+Receipt: `ISSUE-0308: ___ pictures, wrong ones ___, ___ collections, Undo yes/no, own collection kept yes/no`
 
 ## ISSUE-0304: Album names lose notes about the copy, not yet run on the real library
 

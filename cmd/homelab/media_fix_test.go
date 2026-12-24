@@ -226,3 +226,55 @@ func TestWhatArrivesIsSetRightAndWhatWasThereWaits(t *testing.T) {
 		t.Error("what it did by itself isn't a Fix all")
 	}
 }
+
+// Audiobookshelf's pictures, names and collections are three parts of one look; Undo is Audiobookshelf's own, by the run.
+func TestFixAllFillsInAudiobookshelf(t *testing.T) {
+	shelf := func(more string, pictures, collections string) string {
+		n := func(rows string) int { return strings.Count(rows, `"id"`) }
+		return fmt.Sprintf(`{"type":"result","action":"shelf","ok":true%s,"counts":{"pictures":%d,"narrators":0,"collections":%d},"rows":{"pictures":[%s],"narrators":[],"collections":[%s]}}`,
+			more, n(pictures), n(collections), pictures, collections)
+	}
+	king, horror := `{"id":"L1/author:stephen king"}`, `{"id":"L1/genre:horror"}`
+	by := map[string][]string{
+		"audiobook_organizer.py shelf":      {shelf("", `{"id":"a1"}`, king), shelf(`,"part":"pictures","done":1`, "", king), shelf(`,"part":"collections","done":1`, "", "")},
+		"audiobook_organizer.py shelf-undo": {`{"type":"result","action":"shelf-undo","ok":true,"restored":1}`},
+	}
+	root, calls, lib := fixHomelab(t, by)
+	_ = os.MkdirAll(filepath.Join(lib, "audiobooks"), 0o755)
+	if out, code := homelabCmd(t, root, "", "media", "fix", "--apply"); code != 0 {
+		t.Fatalf("%d\n%s", code, out)
+	}
+	var got []string
+	for _, c := range ran(t, calls) {
+		if strings.HasPrefix(c, "audiobook") {
+			got = append(got, c)
+		}
+	}
+	if want := "audiobook_organizer shelf; audiobook_organizer shelf pictures --apply; audiobook_organizer shelf collections --apply"; strings.Join(got, "; ") != want {
+		t.Errorf("ran %q", got)
+	}
+	before := len(ran(t, calls))
+	if out, code := homelabCmd(t, root, "", "media", "fix", "undo", "collections"); code != 0 {
+		t.Fatalf("undo: %d\n%s", code, out)
+	}
+	if got := ran(t, calls)[before:]; len(got) != 1 || !strings.HasPrefix(got[0], "audiobook_organizer shelf-undo audiobooks-shelf-") {
+		t.Errorf("undo ran %q", got)
+	}
+	if f := fixRead(root); !f.Unlooked {
+		t.Error("what was put back isn't looked for again")
+	}
+
+	// By itself, only what arrived: its id, spaces and all, is the engine's one argument.
+	by["audiobook_organizer.py shelf"] = []string{shelf("", "", king), shelf("", "", king+","+horror), shelf(`,"part":"collections","done":1`, "", king)}
+	root, calls, lib = fixHomelab(t, by)
+	_ = os.MkdirAll(filepath.Join(lib, "audiobooks"), 0o755)
+	for range 2 {
+		if out, code := homelabCmd(t, root, "", "media", "fix", "--new"); code != 0 {
+			t.Fatalf("%d\n%s", code, out)
+		}
+	}
+	all := strings.Join(ran(t, calls), "; ")
+	if !strings.Contains(all, "audiobook_organizer shelf collections --apply L1/genre:horror") || strings.Contains(all, "--apply L1/author") {
+		t.Errorf("ran %s", all)
+	}
+}

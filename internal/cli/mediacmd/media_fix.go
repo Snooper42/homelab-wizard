@@ -313,8 +313,11 @@ func (x *fixer) undo(ctx context.Context, only []string) error {
 		}
 		p := library.FixPart{ID: d.ID, Kind: d.Kind}
 		kind, args := "trash", []string{"restore", d.Run}
-		if d.ID == "books" {
+		switch d.Kind {
+		case "books":
 			kind, args = "books", []string{"undo"}
+		case "audiobooks":
+			kind, args = "audiobooks", []string{"shelf-undo", d.Run}
 		}
 		if _, err := x.engine(ctx, p, "running", kind, args...); err != nil {
 			if ctx.Err() != nil {

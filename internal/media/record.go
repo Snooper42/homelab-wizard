@@ -174,6 +174,10 @@ func (r *Record) Note(kind string, run Run) {
 			}
 		}
 	}
+	// Audiobookshelf is as it was: what the last look left isn't so any more.
+	if kind == "audiobooks" && run.Action == "shelf-undo" {
+		delete(r.Last[kind], "shelf")
+	}
 	if text, sub := Describe(kind, run); text != "" {
 		a := Activity{At: run.At, Kind: kind, Text: text, Sub: sub}
 		if run.OK {
@@ -352,6 +356,23 @@ func Describe(kind string, run Run) (text, sub string) {
 			return "", ""
 		}
 		return "Games put back", plural(num(res["restored"]), "game") + " where they were"
+	case "audiobooks shelf":
+		n := num(res["done"])
+		if n == 0 {
+			return "", "" // a look
+		}
+		switch part, _ := res["part"].(string); part {
+		case "pictures":
+			return "Author pictures added", plural(n, "author")
+		case "narrators":
+			return "Narrators' names set right", plural(n, "narrator")
+		}
+		return "Audiobook collections updated", plural(n, "collection")
+	case "audiobooks shelf-undo":
+		if num(res["restored"]) == 0 {
+			return "", ""
+		}
+		return "Audiobookshelf put back", plural(num(res["restored"]), "thing")
 	case "games bios":
 		if num(res["added"]) == 0 {
 			return "", ""

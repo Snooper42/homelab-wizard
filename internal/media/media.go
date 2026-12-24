@@ -102,6 +102,10 @@ var actions = map[string]map[string]Action{
 		// files, so no lock. Undo puts back what the last match changed.
 		"match": {Script: "audiobook_organizer.py"},
 		"undo":  {Script: "audiobook_organizer.py", Confirm: true},
+		// Author pictures, narrators' names and collections in Audiobookshelf:
+		// a look unless told --apply, and what one run did put back. Never a file.
+		"shelf":      {Script: "audiobook_organizer.py"},
+		"shelf-undo": {Script: "audiobook_organizer.py"},
 	},
 	// Comics and manga, matched against Comic Vine (L4). The scan writes only
 	// its own record, never a comic, so no lock; filing and its Undo move

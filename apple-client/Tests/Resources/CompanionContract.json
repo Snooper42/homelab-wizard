@@ -284,6 +284,8 @@
         "tv file",
         "audiobooks run",
         "audiobooks file",
+        "audiobooks shelf",
+        "audiobooks shelf-undo",
         "books apply",
         "books build",
         "inbox scan",

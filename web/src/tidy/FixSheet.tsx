@@ -14,6 +14,7 @@ import { count } from './words';
 const words: Record<string, string> = {
   'films-twice': 'Extra film copies', 'films-names': 'Film names', 'episodes-twice': 'Extra episode copies', 'episodes-names': 'Episode names',
   'music-twice': 'Music copies', 'music-loose': 'Songs out of place', albums: 'Album names', books: 'Book details',
+  narrators: 'Narrator names', pictures: 'Author pictures', collections: 'Audiobook collections',
   artists: 'Artists with two names', 'books-held': 'Books that look misfiled',
 };
 
@@ -44,8 +45,8 @@ function standing(p: FixProps): { mark: string; tone: string; title: string; sub
   const f = p.fix, done = fixed(f.last), left = needs(f);
   const show = { label: 'Show…', run: p.open };
   if (running(p)) return { mark: '✦', tone: '', title: doing(p), sub: words[at(p)] || 'Starting', go: show };
-  if (f.count) return { mark: '✦', tone: '', title: `${count(f.count, 'thing')} to tidy`, sub: 'Names, tags and doubles', go: mayChange() ? { label: 'Fix all…', run: p.open, main: true } : show };
-  if (f.unlooked) return { mark: '✦', tone: '', title: 'Names, tags and doubles', sub: 'Not checked yet', go: mayChange() ? { label: 'Check', run: () => p.run('look') } : null };
+  if (f.count) return { mark: '✦', tone: '', title: `${count(f.count, 'thing')} to tidy`, sub: 'Names, pictures and doubles', go: mayChange() ? { label: 'Fix all…', run: p.open, main: true } : show };
+  if (f.unlooked) return { mark: '✦', tone: '', title: 'Names, pictures and doubles', sub: 'Not checked yet', go: mayChange() ? { label: 'Check', run: () => p.run('look') } : null };
   const sub = [done ? `${done.toLocaleString()} fixed` : '', left ? `${left.toLocaleString()} ${left === 1 ? 'needs' : 'need'} you` : ''].filter(Boolean).join(' · ');
   return { mark: '✓', tone: ' ok', title: 'Library is tidy', sub: sub || 'Nothing to fix', go: f.last || left ? show : null };
 }
@@ -89,7 +90,7 @@ function Going(p: FixProps) {
   })}</ul>;
 }
 
-const kindOf = (id: string) => (id.startsWith('films') ? 'movies' : id.startsWith('episodes') ? 'tv' : id === 'books' ? 'books' : 'music');
+const kindOf = (id: string) => (id.startsWith('films') ? 'movies' : id.startsWith('episodes') ? 'tv' : id === 'books' ? 'books' : ['narrators', 'pictures', 'collections'].includes(id) ? 'audiobooks' : 'music');
 
 /** How much of it is done, 0 to 100: each part by how many it has, the one at hand by how far it is. */
 export function share(p: FixProps): number {
