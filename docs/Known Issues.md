@@ -215,6 +215,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0279 | A transaction's rule was hard to click and to read | Low | MERGED |
 | ISSUE-0280 | Library jumped to the top after Leave it | Low | MERGED |
 | ISSUE-0281 | Needs you was a wall of the same row | Low | MERGED |
+| ISSUE-0282 | Finances with made-up numbers | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -1148,6 +1149,19 @@ In Terminal, the look alone: `homelab media music cleanup`. It ends with what it
 2. **Leave all**, if you mean to: it asks first, then the line goes. The files stay in Downloads.
 
 **Receipt:** `ISSUE-0281: alike downloads are one line, and Leave all leaves them in Downloads: yes/no/none alike`
+
+## ISSUE-0282: Finances with made-up numbers
+
+**What was missing:** Finances could only be tried, or shown to someone, with your own numbers.
+
+**What changed:** *Try it with made-up numbers* shows a made-up household in place of yours, a year of it, on every page. It says **Demo** on each. What you change in it stays in it, and it goes when you turn it off or open the app again. It is kept in that window only: no file is read or written, and nothing goes to a bank or another service. Private Finances don't offer it.
+
+**On the Mac**, once a release has it:
+
+1. Finances › the arrow beside Add › **Try it with made-up numbers**: expect *Demo* above every page, with Alex and Jordan's accounts.
+2. Add a transaction in it, then **Turn off**: expect your own numbers back, without that transaction.
+
+**Receipt:** `ISSUE-0282: the demo shows made-up numbers, and mine come back untouched: yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

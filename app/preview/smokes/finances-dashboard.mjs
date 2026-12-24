@@ -2,11 +2,61 @@
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { financesFirst, finances, insightLedger, ledgerMonths } from '../fixtures/finances.mjs';
+import { demo, financesFirst, finances, insightLedger, ledgerMonths } from '../fixtures/finances.mjs';
 import { assertCleanLayout } from '../fixtures/layout.mjs';
 import { finCardPage, finPart, finTab } from '../fixtures/steps-finances.mjs';
 
+const empty = { finances: { ...financesFirst, checking: '', accounts: undefined, periods: [], days: [], plan: { rev: 'new' } }, ledger: { rev: 'new', transactions: [] }, demo };
+const demoSmoke = async (page) => {
+  // Offered where there is nothing yet; then every page is the made-up household's, and says so.
+  await page.click('.fx-trydemo button');
+  await page.waitForSelector('.fx-demo', { timeout: 5000 });
+  if (!/^Demo/.test(await page.textContent('.fx-demo'))) throw new Error('the demo does not say so');
+  if (await page.locator('.fx-trydemo').count()) throw new Error('the demo is still offered while it is on');
+  await finTab(page, 'Accounts', { timeout: 5000 });
+  const name = demo.view.plan.accounts[0].name;
+  await page.waitForFunction((n) => document.querySelector('#finRoot').textContent.includes(n), name, { timeout: 5000 });
+  if (!await page.locator('.fx-demo').count()) throw new Error('Accounts does not say it is the demo');
+  await assertCleanLayout(page);
+  // A change made in it is kept in it, and nothing reaches the homelab.
+  const change = await page.evaluate(() => { const c = window.__MOCK; return { plan: (c.financesSaved || []).length, ledger: (c.ledgerSaved || []).length }; });
+  if (change.plan || change.ledger) throw new Error(`the demo was saved to the homelab: ${JSON.stringify(change)}`);
+  // Off: the real Finances again, with nothing of the demo left.
+  await page.click('.fx-demo button');
+  await page.waitForSelector('.fx-trydemo', { timeout: 5000 });
+  const left = await page.evaluate((n) => ({ demo: !!document.querySelector('.fx-demo'), named: document.querySelector('#finRoot').textContent.includes(n) }), name);
+  if (left.demo || left.named) throw new Error(`the demo is still there: ${JSON.stringify(left)}`);
+};
+
 export const financesDashboardSmokes = [
+  ...[1280, 1024].map((width) => ({ name: `Finances: the demo, on and off, at ${width}`, screen: 'finances', mock: empty, run: async (page) => {
+    await page.setViewportSize({ width, height: width === 1280 ? 800 : 720 });
+    await demoSmoke(page);
+  } })),
+  { name: 'The phone: Finances’ demo, on and off', screen: 'finances', phone: ['companion', 'finances', 'can-change'], mock: empty, run: demoSmoke },
+  { name: 'The phone: no demo where it may only look', screen: 'finances', phone: ['companion', 'finances'], mock: { ...empty, finances: { ...empty.finances, readOnly: true } }, run: async (page) => {
+    await page.waitForSelector('#finRoot .finstart', { timeout: 5000 });
+    if (await page.locator('.fx-trydemo').count()) throw new Error('the demo is offered to one who may only look');
+  } },
+  { name: 'Finances: a change in the demo stays in the demo', screen: 'finances', mock: { demo }, run: async (page) => {
+    // Over a real household: hide the amounts in the demo, and the real plan is as it was.
+    const real = finances.plan.accounts[0].name;
+    await page.waitForSelector('#finRoot .fx-board', { timeout: 5000 });
+    await page.evaluate(() => { window.__MOCK.financesSaved = []; window.__MOCK.ledgerSaved = []; });
+    await page.click('.fx-addmore');
+    await page.click('text=Try it with made-up numbers');
+    await page.waitForSelector('.fx-demo', { timeout: 5000 });
+    await page.click('#finances button[aria-label="Hide amounts"]');
+    await page.waitForFunction(() => window.__MOCK.demoAsked.length > 1, null, { timeout: 5000 });
+    await page.waitForTimeout(200);
+    const c = await page.evaluate(() => ({ plan: window.__MOCK.financesSaved.length, ledger: window.__MOCK.ledgerSaved.length, hidden: window.__MOCK.demoAsked.at(-1)[0].hideAmounts }));
+    if (c.plan || c.ledger || !c.hidden) throw new Error(`where the demo's change went: ${JSON.stringify(c)}`);
+    await page.click('.fx-demo button');
+    await page.waitForFunction(() => !document.querySelector('.fx-demo') && document.querySelector('#finRoot .fx-board'), null, { timeout: 5000 });
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    await page.waitForFunction((n) => document.querySelector('#finRoot').textContent.includes(n), real, { timeout: 5000 });
+    if (await page.evaluate(() => document.documentElement.innerHTML.includes('$•••'))) throw new Error("the demo hid the real amounts");
+  } },
   // The cards packed: no hole left beside a short one, none over another, on each page whose cards are of all heights.
   ...[1000, 1366].map((width) => ({ name: `Finances: cards leave no empty space between them at ${width}`, screen: 'finances', mock: { ledger: insightLedger }, run: async (page) => {
     await page.setViewportSize({ width, height: 800 });

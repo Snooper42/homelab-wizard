@@ -718,3 +718,7 @@ html.companion #connectionsCard .alertlist li .grow { flex-basis:0; min-width:0;
 .fx-blank p { margin:0; color:var(--muted); }
 .fx-blankicon { display:grid; place-items:center; width:44px; height:44px; border-radius:50%; background:var(--accent-soft); color:var(--accent); }
 .fx-blankicon .icon { width:22px; height:22px; }
+/* The demo: said over every page while it's on. */
+.fx-demo { display:flex; align-items:center; gap:8px; width:fit-content; margin:0 0 14px; padding:5px 6px 5px 12px; border-radius:999px; background:var(--accent-soft); font-size:13px; }
+.fx-demo span { color:var(--muted); }
+.fx-trydemo { margin:10px 0 0; text-align:center; }

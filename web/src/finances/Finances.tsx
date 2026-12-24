@@ -76,6 +76,9 @@ export interface FinancesProps {
   applePay?: boolean;
   /** Transactions added on this phone, waiting for home to answer. */
   waiting?: Held['items'];
+  /** The made-up household is shown in place of the real one, and turning it on or off (none where it isn't offered). */
+  demo?: boolean;
+  setDemo?: (on: boolean) => void;
   /** Opened away from home: what this phone knows by name, to add one with. */
   awayWith?: Bare | null;
   /** The apps running here, each with the paid services it stands in for (Recurring says which payments they do the job of). */
@@ -164,7 +167,7 @@ function ExportMenu({ exp }: { exp: ReturnType<typeof useExport> }) {
   );
 }
 
-function FinancesScreen({ v, waiting, awayWith, ledger, error, unread, retry, tab, setTab, sel, pick, setSince, saveSettings, keep, edit: open, exportFile, printMonth, readReceipt, readCardPicture, tryPlan, readCardPrices, updatePrices, saveLedger, running, calendar, applePay, fromWallos, phone, sync, bankAgain, compact, toggleHidden, group, setGroup, investments, bankStands, bankSeen }: FinancesProps) {
+function FinancesScreen({ v, demo, setDemo, waiting, awayWith, ledger, error, unread, retry, tab, setTab, sel, pick, setSince, saveSettings, keep, edit: open, exportFile, printMonth, readReceipt, readCardPicture, tryPlan, readCardPrices, updatePrices, saveLedger, running, calendar, applePay, fromWallos, phone, sync, bankAgain, compact, toggleHidden, group, setGroup, investments, bankStands, bankSeen }: FinancesProps) {
   // A card's payoff with each paycheck is no payment of its own: it opens the card's form.
   const edit = (what: What, id?: string, kind?: string) => (cardOf(id) ? open('account', cardOf(id)) : open(what, id, kind));
   const L = v ? lookup(v.plan) : null;
@@ -236,7 +239,7 @@ function FinancesScreen({ v, waiting, awayWith, ledger, error, unread, retry, ta
       goals: { page: <GoalsPage phone={compact} v={v} L={L} edit={may(editAs)} keep={may(keep)} tryChange={may(() => edit('whatif'))} /> },
       collection: { page: <CollectionPage v={v} open={(id) => setTab('card:' + id)} edit={may((id: string) => edit('card', id))} read={readCardPicture} update={may(updatePrices)} /> },
       card: { page: <CardPage v={v} id={id} done={() => setTab('collection')} edit={may(() => edit('card', id))} read={readCardPicture} prices={readCardPrices} /> },
-      overview: { page: <Overview v={v} L={L} ledger={ledger} sel={sel} pick={pick} setSince={may(setSince)} keep={may(keep)} saveLedger={may(saveLedger)} add={may((w: What, k?: string) => edit(w, undefined, k))} edit={may(editAs)}
+      overview: { page: <Overview v={v} tryDemo={demo ? undefined : setDemo && (() => setDemo(true))} L={L} ledger={ledger} sel={sel} pick={pick} setSince={may(setSince)} keep={may(keep)} saveLedger={may(saveLedger)} add={may((w: What, k?: string) => edit(w, undefined, k))} edit={may(editAs)}
         openWorth={() => setTab('worth')} openInvestments={() => setTab('investments')} openGoals={() => setTab('goals')} openLastMonth={() => { showReport('last'); setTab('reports'); }} openLastYear={() => { showReport('before'); setTab('reports'); }} openSubscriptions={() => { openOn('subscriptions'); setTab('recurring'); }} openRecurring={openRecurring}
         openTransactions={() => toTx({})} openBudgets={may(compact ? undefined : () => setTab('budgets'))} showIn={toTx} openCalendar={openCalendar} openPay={() => setTab('pay')} openAccount={openAccount} phone={compact} /> },
     };
@@ -251,7 +254,8 @@ function FinancesScreen({ v, waiting, awayWith, ledger, error, unread, retry, ta
               label={null}
               items={[...addAll.filter(([w]) => w !== what).map(([w, l]) => ({ label: l, onClick: () => edit(w) })),
                 ...(v?.plan.accounts?.length ? [{ label: 'Update balances', onClick: () => edit('balances') }] : []),
-                ...exp.items.map((x) => ({ ...x, label: x.label.startsWith('The ') ? `Export the${x.label.slice(3)}` : `Print ${x.label.replace(', to print', '')}` }))]} /></div>;
+                ...(demo ? [] : exp.items.map((x) => ({ ...x, label: x.label.startsWith('The ') ? `Export the${x.label.slice(3)}` : `Print ${x.label.replace(', to print', '')}` }))),
+                ...(setDemo ? [{ label: demo ? 'Turn off the demo' : 'Try it with made-up numbers', onClick: () => setDemo(!demo) }] : [])]} /></div>;
   const eye = toggleHidden && v && <HideAmounts hidden={!!v.plan.hideAmounts} toggle={toggleHidden} small={!compact} />;
   return (
     <>
@@ -283,6 +287,7 @@ function FinancesScreen({ v, waiting, awayWith, ledger, error, unread, retry, ta
         </>}
       {/* On the computer and a wide browser, Finances' menu in the sidebar picks the page (FinMenu); a narrow phone has the same pages in one dropdown. */}
       {compact && <div class="fintabs"><SideDropdown label="Finances" items={phoneMenu} here={lineFor(tab)} pick={pickTab} /></div>}
+      {demo && <div class="fx-demo" role="status"><strong>Demo</strong><span>Made-up numbers</span>{setDemo && <button type="button" class="small" onClick={() => setDemo(false)}>Turn off</button>}</div>}
       <div class="finbody">
         {waiting && (!v || pageFor(tab) === 'overview' || tab === 'transactions') && <WaitingHome items={waiting} accounts={(v ? v.plan.accounts : awayWith?.accounts) || []} categories={(v || awayWith)?.categories} open={(id) => open('transaction', id)} add={awayWith ? () => open('transaction') : undefined} />}
         {!v && awayWith ? null : !v && error ? <Empty>The finances file could not be read: {error} <button class="small" onClick={retry}>Try again</button></Empty>

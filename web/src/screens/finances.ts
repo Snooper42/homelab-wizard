@@ -9,7 +9,7 @@ import { store } from '../store';
 import { type Running } from '../finances/homelab';
 import { catalog } from './choose';
 import { statusData } from './status';
-import { $, compact, errorText, go, narrowScreen, onPhone, showError } from '../core';
+import { $, compact, errorText, go as homelab, narrowScreen, onPhone, showError } from '../core';
 import { navigate } from '../app';
 import { mirrored } from '../mirror';
 import { keepsTabs, tabChanged } from '../tabs';
@@ -19,10 +19,14 @@ import { type ConnectionsProps, mountConnections, type Service } from '../financ
 import { mountPrivate } from '../finances/Private';
 import { mountShared } from '../finances/Shared';
 import { logoAsks } from '../finances/logoService';
+import { demoApp, demoOn, startDemo, stopDemo } from '../finances/demo';
 import { sortable } from '../finances/guessCategory';
 import { added, bareOf, hold, keepBare, left, named, placesLedger, readBare, sendable, setWaiting, waiting, withHeld } from '../finances/waiting';
 
 installPrivate();
+
+/** The homelab's calls; while the demo is on, the made-up household's (demo.ts). */
+const go = () => (demoOn() ? demoApp(homelab()) : homelab());
 
 export const financesData = store(() => go().Finances());
 // Finances not read and home not answering: what this phone knows by name is enough to add a transaction with.
@@ -121,7 +125,7 @@ const tradeOps = {
 };
 function readEachMorning(v: finance.View) {
   const at = new Date(v.plan.holdingsRead || '');
-  if (phone || v.readOnly || v.plan.readByHand || isNaN(at.getTime()) || autoTried === v.today || invest.busy) return;
+  if (demoOn() || phone || v.readOnly || v.plan.readByHand || isNaN(at.getTime()) || autoTried === v.today || invest.busy) return;
   if (!$('finances').classList.contains('active') || !runs('ghostfolio')) return;
   if (isoDay(at) >= v.today && Date.now() - at.getTime() < 12 * 3600000) return;
   autoTried = v.today;
@@ -206,30 +210,32 @@ function draw() {
     readCardPicture: cardPictures.read,
     readCardPrices: () => go().FinancesCardPrices(),
     // Update prices (TCGdex, on this click): wherever Finances may be changed; the plan comes back with the prices in.
-    updatePrices: !v || v.readOnly ? undefined : async () => { const r = await go().FinancesUpdatePrices(); financesData.set(await go().Finances()); return r; },
+    updatePrices: !v || v.readOnly || demoOn() ? undefined : async () => { const r = await go().FinancesUpdatePrices(); financesData.set(await go().Finances()); return r; },
     saveLedger,
     running: runningApps(),
-    calendar: () => go().FinancesCalendar(),
-    applePay: privateState() === 'none',
+    calendar: demoOn() ? undefined : () => go().FinancesCalendar(),
+    applePay: privateState() === 'none' && !demoOn(),
     // Wallos's subscriptions while Wallos runs, on the computer and the web page alike.
-    fromWallos: !wallosRunning() ? undefined : () => go().FinancesFromWallos(),
+    fromWallos: demoOn() || !wallosRunning() ? undefined : () => go().FinancesFromWallos(),
     phone,
-    waiting: waiting().items,
+    waiting: demoOn() ? [] : waiting().items,
+    demo: demoOn(),
+    setDemo: v && !v.readOnly && !away.on && (privateState() === 'none' || privateState() === 'plain') ? setDemo : undefined,
     awayWith: !v && away.on ? readBare() : null,
     bankAgain: bankStopped,
-    sync: bank ? undefined : syncBank,
-    bankStands: syncBank,
+    sync: bank || demoOn() ? undefined : syncBank,
+    bankStands: demoOn() ? undefined : syncBank,
     bankSeen,
     compact: compact(),
     // Read now and Add a holding wherever Finances may be changed (the computer, a phone allowed to change it): never hidden
     // behind Status, which may not see the Ghostfolio that answers; when it does not answer, the card says so.
-    investments: !v || v.readOnly ? undefined : { read: readInvestments, state: invest, add: addInvestment, find: (q: string) => go().FinancesFindSymbol(q), trades: tradeOps, follow: async (sym: app.AppSymbol) => { financesData.set(await go().FinancesFollow(sym)); } },
+    investments: !v || v.readOnly || demoOn() ? undefined : { read: readInvestments, state: invest, add: addInvestment, find: (q: string) => go().FinancesFindSymbol(q), trades: tradeOps, follow: async (sym: app.AppSymbol) => { financesData.set(await go().FinancesFollow(sym)); } },
   });
   // Kept for adding one away from home; a phone that may only look, or whose Finances are private, keeps none.
-  if (phone && v && ledgerData.value && !away.on) keepBare(holds() && !v.readOnly ? bareOf(v, ledgerData.value) : null);
+  if (phone && v && ledgerData.value && !away.on && !demoOn()) keepBare(holds() && !v.readOnly ? bareOf(v, ledgerData.value) : null);
   if (v) readEachMorning(v);
   if (v && !away.on) { findLogos(); sortArrivals(); }
-  if (v && $('finances').classList.contains('active') && !bankLooked) lookAtBank();
+  if (v && !demoOn() && $('finances').classList.contains('active') && !bankLooked) lookAtBank();
   // A form left open keeps what is typed in; its Save then builds on this plan.
   if (editing && formView()) mountFinanceSheet($('finSheetBox'), sheetFor(formView()!));
   drawConnections();
@@ -256,7 +262,7 @@ let logosBusy = false;
 let logosIdle = 0;
 async function findLogos() {
   const v = financesData.value;
-  if (logosBusy || logoService === 'off' || logoService === 'stopped' || !v || v.readOnly || !ledgerData.value || privateState() !== 'none' || editing || Date.now() - logosIdle < 60000) return;
+  if (demoOn() || logosBusy || logoService === 'off' || logoService === 'stopped' || !v || v.readOnly || !ledgerData.value || privateState() !== 'none' || editing || Date.now() - logosIdle < 60000) return;
   const asks = logoAsks(v.plan, ledgerData.value);
   if (!asks.length) return;
   logosBusy = true;
@@ -310,6 +316,21 @@ const syncBank = (read: boolean) => go().FinancesSync(read).then(async (q) => { 
 // Try a change: a plan read forward on the computer (a private one, on its own phone), kept nowhere.
 const tryOn = (plan: finance.Plan) => go().TryFinances(plan);
 
+/** The made-up household on or off. What waits on this phone is never sent into it, and what was typed in it goes with it. */
+async function setDemo(on: boolean) {
+  close();
+  try {
+    while (sending) await new Promise((r) => { setTimeout(r, 100); });
+    if (on) await startDemo(); else stopDemo();
+  } catch (e) { showError(e); return; }
+  // Nothing of the one is left on the screen, or in a form, beside the other.
+  financesData.forget();
+  ledgerData.forget();
+  tab = 'overview'; group = ''; sel = null;
+  draw(); tabChanged();
+  await loadFinances();
+}
+
 async function save(plan: finance.Plan): Promise<boolean> {
   try {
     financesData.set(await go().SaveFinances(plan));
@@ -333,11 +354,12 @@ const fetchLogo = (site: string) => go().FinancesFetchLogo(site);
 let home: finance.Ledger | null = null;
 const away = { on: false };
 /** Finances a phone may keep an addition for: not private ones, which hold their own changes sealed (privacy.ts). */
-const holds = () => phone && (privateState() === 'none' || privateState() === 'plain');
+const holds = () => phone && !demoOn() && (privateState() === 'none' || privateState() === 'plain');
 const isAway = (e: unknown) => (e as Error | null)?.name === 'Away' || e instanceof TypeError;
 
 /** Home's ledger, just read or saved, with what still waits on this phone shown in it. */
 function shown(l: finance.Ledger): finance.Ledger {
+  if (demoOn()) return l;
   home = l;
   away.on = false;
   if (!phone) return l;
@@ -388,7 +410,7 @@ async function saveLedger(l: finance.Ledger): Promise<boolean> {
 // gone) is said on it and left for its own form; the others go.
 let sending = false;
 async function sendWaiting() {
-  if (sending || editing || !phone || privateState() === 'locked') return;
+  if (demoOn() || sending || editing || !phone || privateState() === 'locked') return;
   if (!waiting().gone.length && !waiting().items.some((i) => !i.why)) {
     // Nothing to send: Finances opened away from home are read once it answers.
     if (away.on && document.visibilityState === 'visible') { sending = true; await loadFinances(); sending = false; }
@@ -467,7 +489,7 @@ function formView(): finance.View | undefined {
 const sheetFor = (v: finance.View) => ({ ...editing!, plan: v.plan, checking: v.checking, start: v.start, dues: v.dues, since: v.since, cardSpend: v.cardSpend, today: v.today, budgetsNow: v.budgets, budgetIdeas: v.budgetIdeas, months: v.months, tryPlan: tryOn, loans: v.loans, categories: v.categories, ledger: ledgerData.value, save, saveLedger, putBack, receipts: away.on ? undefined : receipts, openPaperless: openPaperless(), cardPictures, fetchLogo, fromApps: fromApps(), bank, link: away.on ? undefined : link, sync: syncBank, tap: tapPay, close });
 
 /** Whether Settings lists what Finances reads from: to the household's own devices that may change Finances. */
-const mayConnect = () => !!financesData.value && !financesData.value.readOnly && privateState() === 'none';
+const mayConnect = () => !demoOn() && !!financesData.value && !financesData.value.readOnly && privateState() === 'none';
 let connectionsShown = false, couldConnect = false;
 // Settings › Connections, drawn while it shows, and again as anything in it changes.
 let planAsked = false;

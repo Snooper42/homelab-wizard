@@ -141,6 +141,17 @@ func (h *Cmd) phoneFinances() map[string]companion.Method {
 			}
 			return finance.ProjectWith(p, finance.LedgerOrNone(froot), time.Now(), finance.Ahead), nil, nil
 		}},
+		// A made-up household, sent by the page that holds it and read
+		// forward: nothing kept here is read or written.
+		"FinancesDemo": {Member: true, Finances: companion.FinancesView, Call: func(_ context.Context, args []json.RawMessage) (any, []string, error) {
+			var p finance.Plan
+			var l finance.Ledger
+			if len(args) < 2 || json.Unmarshal(args[0], &p) != nil || json.Unmarshal(args[1], &l) != nil {
+				return nil, nil, errors.New("FinancesDemo takes the plan and what happened")
+			}
+			d, err := finance.Demonstrate(p, l, time.Now())
+			return d, nil, err
+		}},
 		// The household's money a member's phone may see, to look at: only
 		// what the owner shares (homelab person share), names, amounts and
 		// days, never an account or the ledger (member.go).

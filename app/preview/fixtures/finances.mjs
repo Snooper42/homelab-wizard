@@ -131,7 +131,9 @@ const financesTwo = (() => {
   f.plan.accounts = f.plan.accounts.map((x) => (mark[x.id] ? { ...x, whose: mark[x.id] } : x));
   return f;
 })();
-export { financesTwo, collected, financesFirst, finances, financesPending, householdShared, insightLedger, ledger, ledgerMonths, LOGO_FX, logoKeys, logoSheet, moneyIn, movedIn, paidCards, papersMock, ratedLoans, reviewLedger, since, wallosSubs };
+// The made-up household the demo starts as (demo.json, from the same test).
+const demo = JSON.parse(readFileSync(join(root, 'app', 'preview', 'demo.json'), 'utf8'));
+export { demo, financesTwo, collected, financesFirst, finances, financesPending, householdShared, insightLedger, ledger, ledgerMonths, LOGO_FX, logoKeys, logoSheet, moneyIn, movedIn, paidCards, papersMock, ratedLoans, reviewLedger, since, wallosSubs };
 
 // A collection: made-up cards, in a collectible account worth what they are.
 export const pokemon = { id: 'pokemon-cards', name: 'Pokémon cards', kind: 'collectible', balance: 417.55, updated: '2026-10-29', history: [{ date: '2026-06-01', amount: 260 }, { date: '2026-10-29', amount: 417.55 }] };
