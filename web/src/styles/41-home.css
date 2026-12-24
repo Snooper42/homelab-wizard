@@ -278,6 +278,12 @@ html nav button.sideunder:hover { color:var(--text); }
 .sideunder .chev { width:12px; height:12px; }
 .sideunder[aria-expanded="true"] .chev { transform:rotate(90deg); }
 .sidehasunder > .finmenuitem { padding-right:34px; }
+/* The rail of icons has no room for the arrow: it lay over Analytics' own icon, which then couldn't be pressed. Its cards open the same screens. */
+@container window (max-width: 700px) {
+  html:not(.companion) nav button.sideunder { display:none; }
+  html:not(.companion) nav .sidehasunder > .finmenuitem { padding-right:0; }
+  html:not(.companion) nav .sideunderlist { padding:0; }
+}
 .sideunderlist { list-style:none; margin:2px 0 0; padding:0 0 0 14px; display:flex; flex-direction:column; gap:2px; }
 @media (max-width: 700px) {
   .sidedrop button.sideunder { width:44px; height:44px; }
