@@ -2,6 +2,8 @@ package setup
 
 import (
 	"context"
+	"crypto/x509"
+	"crypto/x509/pkix"
 	"errors"
 	"os"
 	"path/filepath"
@@ -746,4 +748,45 @@ func TestHomeModeOnTheMacsOwnTailscale(t *testing.T) {
 	if s, all := tailnetSteps(env, []api.AppStatus{{ID: "tailscale", State: "running"}}, true); s.State != "done" || all["tailnet-here"] != "todo" {
 		t.Errorf("the container chosen: %+v %v", s, all)
 	}
+}
+
+// A certificate that still works and isn't being renewed brings the step back, with its button: done, the step had none,
+// and Set up the domain could not be run again from the app.
+func TestCertificateRunningOutBringsTheStepBack(t *testing.T) {
+	now := time.Date(2026, 12, 24, 0, 0, 0, 0, time.UTC)
+	made := func(org string, days int) *x509.Certificate {
+		return &x509.Certificate{NotAfter: now.Add(time.Duration(days)*24*time.Hour + time.Hour), Issuer: pkix.Name{Organization: []string{org}}}
+	}
+	for _, c := range []struct {
+		org  string
+		days int
+		want string
+	}{
+		{"Let's Encrypt", 60, ""}, {"Let's Encrypt", 29, ""},
+		{"Let's Encrypt", 20, "runs out in 20 days and isn't being renewed"},
+		{"Let's Encrypt", 1, "runs out tomorrow and isn't being renewed"},
+		{"Let's Encrypt", 0, "runs out today and isn't being renewed"},
+		{"Home CA", 5, ""}, // the household's own
+	} {
+		got := ""
+		if err := overdue(made(c.org, c.days), now); err != nil {
+			got = err.Error()
+		}
+		if got != c.want {
+			t.Errorf("%s, %d days left: %q, want %q", c.org, c.days, got, c.want)
+		}
+	}
+
+	env := map[string]string{"HOMELAB_DOMAIN": "example.com", "ADGUARD_PASSWORD": "pw", "CLOUDFLARE_API_TOKEN": "token"}
+	st := &api.Status{Apps: []api.AppStatus{{ID: "immich-server", State: "running", Address: "photos.example.com"}}}
+	for _, s := range Steps(context.Background(), Inputs{Env: env, Host: host.For("darwin"), Status: st, Probe: fakeProbe{cert: RunsOut{20}}, Done: map[string]bool{"address": true}}) {
+		if s.ID != "domain" {
+			continue
+		}
+		if s.State != "todo" || s.RunLabel != "Set up the domain" || s.Detail != "The certificate runs out in 20 days and isn't being renewed. The button gets a new one." {
+			t.Errorf("the step: %+v", s)
+		}
+		return
+	}
+	t.Error("no domain step")
 }

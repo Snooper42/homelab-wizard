@@ -344,6 +344,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 <!-- Lane A (the system side): add a line just below this one. -->
 - **The bar at the top of an app's page, on an iPad:** scrolled down it was a tall gray slab with ‹ low in it. It is slim now, the page's own color, and has the app's name in the middle.
 - **A number you hid** stays hidden overnight, and shows again if the same thing breaks another day.
+- **A certificate that stopped renewing:** with the Cloudflare token it was made with gone, Nginx Proxy Manager failed to renew it every hour, in its own log alone. **Set up the domain** now gets a new one with the token in Settings and moves every address to it, and Home, an alert and the checkup say so three weeks before it runs out. Its step, done until now, comes back in Setup with its button.
 - **Every app in Settings › Apps on the iPad and in a browser:** the page listed only the few with a setting it may change. Now it lists every installed app, with what is set at the computer shown as it is. **Storage** is there too, with each disk's bar.
 - **Send a report on an iPad or phone** stayed on *Making the report…*. It counts while it works, no slow check can hold it up, and when it's ready the button is **Share the report**.
 - **Search settings' blue ring** was cut off at the top and sides.

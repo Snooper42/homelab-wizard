@@ -223,6 +223,11 @@ func (h *Cmd) domainStatus(ctx context.Context) error {
 		u.Warn("cannot read proxy hosts: %v", err)
 		return nil
 	}
+	for _, r := range h.CertificateCheck(ctx, report, env, time.Now()) {
+		if r.Err != nil {
+			u.Warn("%v", r.Err)
+		}
+	}
 	hosts, err := api.ProxyHosts(ctx)
 	if err != nil {
 		return err

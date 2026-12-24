@@ -111,6 +111,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0098 | Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0099 | The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0132 | The web page on an iPhone: a tab goes to its first page, Settings as a list, and Home's cards on an iPad, not yet seen on real ones | Low | MERGED |
+| ISSUE-0133 | The domain's certificate renewed with a new Cloudflare token, not yet tried against the real Cloudflare and Let's Encrypt | High | MERGED |
 | ISSUE-0131 | Send a report from an iPad, and a click on Home's number, not yet tried against the real Mac's apps | Medium | MERGED |
 | ISSUE-0126 | A person's own Homelab on their phone, from the code to Finances locked with Face ID, not yet tried on a real iPhone | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0125 | Home's cards as links and Backups' one list of what was skipped, not yet seen with the real Mac's apps | Low | READY FOR MAC VERIFICATION |
@@ -1283,6 +1284,14 @@ The inbox took each folder directly in downloads for one download, the apps' own
 Tested in Chromium at an iPhone's and an iPad's sizes, not in Safari on either.
 
 **Verify on the iPhone and iPad (MERGED; the steps come once a release has it):** on the iPhone, Home › Overview's menu › *Media*, then tap **Home** at the bottom: Home's first page shows, from its top. Tap **Settings**: a list of pages, each with its color; open one, and *‹ Settings* goes back. On the iPad, Home's three cards sit side by side with the sidebar open; scrolled down, an app's page has a slim bar with ‹ and the app's name, nothing gray above it. On an app's Log, **Copy** turns into a tick, and its last 250 lines paste into Notes.
+
+---
+
+## ISSUE-0133: The domain's certificate renewed with a new Cloudflare token, not yet tried against the real Cloudflare and Let's Encrypt
+
+Nginx Proxy Manager renews with its own copy of the token it was given when the certificate was made. Tested with a stand-in proxy and Cloudflare: a refused token and a refused certificate keep the one in use.
+
+**Verify on the Mac (MERGED; the steps come once a release has it):** Settings › Cloudflare API token, **Test**: it passes. With under 29 days left, Settings › Setup has *Addresses and certificate* again, with how many days: press **Set up the domain**, and it says *certificate renewed*; Nginx Proxy Manager's SSL Certificates lists one for the domain, 90 days out, and its log has no more *Command failed: certbot renew*. `./homelab domain status` has no line about the certificate.
 
 ---
 
