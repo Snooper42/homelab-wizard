@@ -36,8 +36,16 @@ export function placeOf(link: string): { screen: string; app?: string; tab?: str
 }
 
 /** On the phone's page: a page the computer sent, at the bottom, with Open. */
-export function showSent(o: { link: string; title?: string }, open: (p: NonNullable<ReturnType<typeof placeOf>>) => void) {
+function showSent(o: { link: string; title?: string }, open: (p: NonNullable<ReturnType<typeof placeOf>>) => void) {
   const p = placeOf(o.link);
   if (!p) return;
   showNote(`From the computer: ${o.title || 'a page'}`, 'Open', () => open(p));
+}
+
+/** Listens for a page sent from one to the other: on a phone, one the computer sent; on the computer, one a phone asked its window
+ * to show (it has come forward already). Reads the phones there are, too, before a menu first asks. */
+export function hearSent(open: (p: NonNullable<ReturnType<typeof placeOf>>) => void) {
+  window.runtime.EventsOn('phone:open', (o) => showSent(o, open));
+  window.runtime.EventsOn('open:link', (o) => { const p = placeOf(o.link); if (p) open(p); });
+  void readTargets();
 }
