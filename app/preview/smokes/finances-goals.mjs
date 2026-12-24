@@ -86,18 +86,24 @@ export const financesGoalsSmokes = [
   // Goals on Net worth: each with what is left, what it needs a month and a paycheck by its day, and its pace (amber when that is late).
   { name: 'Finances: goals say what is left, what they need, and their pace', screen: 'finances', run: async (page) => {
     await finTab(page, 'Goals', { timeout: 5000 });
-    // What it needs (a paycheck first) under its name; under its bar, what is saved and the pace lately.
+    // A card each: a ring round its icon, what is left large, what it needs, and its pace.
     await page.waitForSelector('.fx-goals li:has-text("Emergency fund"):has-text("$5,500.00 left"):has-text("$90.16 a paycheck, by Jun 30, 2028")', { timeout: 5000 });
     const saved = (await page.textContent('.fx-goals li:has-text("Emergency fund") .fx-goalsaved', { timeout: 5000 })).replace(/\s+/g, ' ').trim();
-    if (saved !== '$6,500.00 of $12,000.00 · There by May 2027 at this pace') throw new Error(`under the bar: ${saved}`);
+    if (saved !== '$6,500.00 of $12,000.00') throw new Error(`what is saved: ${saved}`);
+    await page.waitForSelector('.fx-goals li:has-text("Emergency fund"):has-text("54%"):has-text("There by May 2027 at this pace")', { timeout: 5000 });
+    if (await page.locator('.fx-goals .fx-budgetbar').count()) throw new Error('a goal has a bar as well as its ring');
+    const on = await page.$eval('.fx-goals li:has-text("Emergency fund") .fx-goalring circle.on', (c) => { const [a, b] = c.getAttribute('stroke-dasharray').split(' ').map(Number); return a / b; });
+    if (Math.abs(on - 6500 / 12000) > 0.01) throw new Error(`the ring is ${on} round`);
     await page.waitForSelector('.fx-goals li:has-text("Japan trip") .fx-warn:has-text("There by Oct 2031")', { timeout: 5000 });
-    await page.waitForSelector('.fx-goals li:has-text("Japan trip") .fx-budgetbar.warn', { timeout: 5000 });
+    await page.waitForSelector('.fx-goals li:has-text("Japan trip") .fx-goalring.warn', { timeout: 5000 });
     if (await page.$('.fx-goals li:has-text("Emergency fund") .fx-warn')) throw new Error('a goal on pace is marked behind');
   } },
   // The goals together need more a month than the plan puts by: said over them. What if: another amount a paycheck, or another day.
   { name: 'Finances: goals that need more than is put by, and what if', screen: 'finances', run: async (page) => {
     await finTab(page, 'Goals', { timeout: 5000 });
     await page.waitForSelector('.fx-goals .fx-goalsshort:has-text("$377.45 a month short"):has-text("$1,060.78 needed, $683.33 put by")', { timeout: 5000 });
+    if (await page.$('.fx-goals .fx-whatif')) throw new Error('What if is open before it is asked for');
+    await page.click('.fx-goals button:text-is("What if")');
     await page.selectOption('.fx-whatif select[aria-label="Which goal"]', 'japan');
     await page.waitForSelector('.fx-whatif [role=status]:has-text("Nothing is saved")', { timeout: 5000 });
     await page.fill('.fx-whatif input[aria-label="Put by a paycheck"]', '300');
@@ -146,12 +152,12 @@ export const financesGoalsSmokes = [
     await finTab(page, 'Goals', { timeout: 5000 });
     await page.waitForSelector('.fx-goals li:has-text("Japan trip") .pill:text-is("Behind")', { timeout: 5000 });
     await page.waitForSelector('.fx-goals li:has-text("Emergency fund") .pill:text-is("On track")', { timeout: 5000 });
-    await page.click('.fx-goals button:has-text("Reserve each paycheck")');
-    await page.click('.fx-goals [role=menuitem]:has-text("Emergency fund")');
+    if (await page.$('.fx-goals [aria-haspopup]')) throw new Error('reserving is still in a menu');
+    await page.click('.fx-goals li:has-text("Emergency fund") button:text-is("Reserve $90.16")');
     await page.waitForSelector('#undoNote:has-text("reserved for Emergency fund")', { timeout: 5000 });
     const x = (await page.evaluate(() => window.__MOCK.financesSaved.at(-1))).payments.at(-1);
     if (x.name !== 'For Emergency fund' || x.amount !== 90.16 || x.schedule.every !== 'paycheck' || !x.to || x.to === finances.checking) throw new Error('reserved ' + JSON.stringify(x));
-    await page.waitForSelector('.fx-goals li:has-text("Emergency fund"):has-text("$90.16 reserved each paycheck")', { timeout: 5000 });
+    await page.waitForSelector('.fx-goals li:has-text("Emergency fund"):has-text("$90.16 reserved each paycheck") button:text-is("Stop reserving")', { timeout: 5000 });
     await page.click('#undoNote button:text-is("Undo")');
     await page.waitForFunction(() => !document.querySelector('.fx-goals').textContent.includes('reserved each paycheck'), null, { timeout: 5000 });
     await finAdd(page, 'Add a goal', { timeout: 5000 });
@@ -164,10 +170,9 @@ export const financesGoalsSmokes = [
     const g = (await page.evaluate(() => window.__MOCK.financesSaved.at(-1))).goals.at(-1);
     if (!g.debt || g.shares || !g.name.startsWith('Pay off ') || !(g.target > 0)) throw new Error('kept ' + JSON.stringify(g));
   } },
-  { name: 'The phone: Finances keeps its menus, Reserve each paycheck and Manage', screen: 'finances', phone: ['companion', 'finances'], run: async (page) => {
+  { name: 'The phone: Finances reserves for a goal on its card, and keeps Manage', screen: 'finances', phone: ['companion', 'finances'], run: async (page) => {
     await finTab(page, 'Goals', { timeout: 5000 });
-    await page.click('.fx-goals button:has-text("Reserve each paycheck")', { timeout: 5000 });
-    await page.waitForSelector('.fx-goals [role=menuitem]:has-text("Emergency fund")', { timeout: 5000 });
+    await page.waitForSelector('.fx-goals li:has-text("Emergency fund") button:text-is("Reserve $90.16")', { timeout: 5000 });
     await page.keyboard.press('Escape');
     await finTab(page, 'Transactions', { timeout: 5000 });
     await page.click('.fx-transactions button:has-text("Manage")', { timeout: 5000 });

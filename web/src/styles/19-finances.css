@@ -52,6 +52,9 @@ button.fx-holdbtn { cursor:pointer; }
   .fx-investfigs { grid-template-columns:repeat(2, minmax(0, 1fr)); }
   .fx-investfigs > div:nth-child(3) { border-left:0; }
   .fx-investfigs > div:nth-child(n+3) { border-top:1px solid var(--line); }
+}
+/* The positions as a table need room for their names beside six columns of figures: under it, a line each. */
+@container invest (max-width: 880px) {
   .fx-holdings, .fx-holdings tbody, .fx-holdings tr, .fx-holdings td, .fx-holdings th { display:block; }
   .fx-holdings thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
   .fx-holdings tbody tr:first-child { display:grid; grid-template-columns:minmax(0, 1fr) auto; grid-template-areas:"who worth" "paid gain"; column-gap:12px; row-gap:2px; padding:10px 14px; }

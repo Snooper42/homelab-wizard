@@ -64,6 +64,8 @@ const ratedLoans = [
   { account: 'carloan', balance: 11240, rate: 4.9, monthly: 412, months: 29, date: '2029-03', interest: 701.16, path: Array.from({ length: 29 }, (_, i) => Math.max(0, 11240 - (i + 1) * 388)) },
   { account: 'visa', balance: 1324.65, rate: 24.99, monthly: 60, months: 27, date: '2029-01', interest: 300, path: Array.from({ length: 27 }, (_, i) => Math.max(0, 1324.65 - (i + 1) * 49.1)) },
 ];
+// The first day: one checking account, nothing else (finance-first.json).
+const financesFirst = JSON.parse(readFileSync(join(root, 'app', 'preview', 'finance-first.json'), 'utf8'));
 // The same household with both cards paid off in full with each paycheck (finance-cards.json).
 const paidCards = JSON.parse(readFileSync(join(root, 'app', 'preview', 'finance-cards.json'), 'utf8'));
 // The same household with a share of the mortgage, $900, sent by Sam (outside it) on the 3rd (finance-moneyin.json).
@@ -129,4 +131,4 @@ const financesTwo = (() => {
   f.plan.accounts = f.plan.accounts.map((x) => (mark[x.id] ? { ...x, whose: mark[x.id] } : x));
   return f;
 })();
-export { financesTwo, collected, finances, financesPending, householdShared, insightLedger, ledger, ledgerMonths, LOGO_FX, logoKeys, logoSheet, moneyIn, movedIn, paidCards, papersMock, ratedLoans, reviewLedger, since, wallosSubs };
+export { financesTwo, collected, financesFirst, finances, financesPending, householdShared, insightLedger, ledger, ledgerMonths, LOGO_FX, logoKeys, logoSheet, moneyIn, movedIn, paidCards, papersMock, ratedLoans, reviewLedger, since, wallosSubs };

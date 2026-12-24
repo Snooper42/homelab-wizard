@@ -109,7 +109,17 @@ export const parseDay = (s: string): Date => new Date(s + 'T00:00:00');
 
 export const dayLong = (s: string): string => dayText(parseDay(s), { weekday: 'short', day: 'numeric', month: 'short' });
 
-export const dayShort = (s: string): string => dayText(parseDay(s), { day: 'numeric', month: 'short' });
+export const dayShort = (s: string): string => {
+  let said = daysSaid.get(s);
+  if (said === undefined) {
+    said = dayText(parseDay(s), { day: 'numeric', month: 'short' });
+    if (daysSaid.size >= 4000) daysSaid.clear();
+    daysSaid.set(s, said);
+  }
+  return said;
+};
+/** The days said so far: a date's words cost the system far more than the rest of a transaction's row. */
+const daysSaid = new Map<string, string>();
 
 /** A month's name: "December". */
 export const monthName = (s: string): string => dayText(parseDay(s), { month: 'long' });
@@ -201,3 +211,6 @@ export const saving = (kind?: string): boolean => kind === 'savings' || kind ===
 
 /** Whether an account kind is a debt (what it holds is owed). */
 export const owed = (kind: string): boolean => kind === 'card' || kind === 'loan';
+
+/** How often, in words: Once, 3 times. */
+export const times = (n: number) => (n === 1 ? 'Once' : `${n} times`);

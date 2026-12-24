@@ -120,7 +120,7 @@ func (h *Cmd) mediaReady(ctx context.Context, kind, action string, act media.Act
 func mediaLocks(kind, action string, act media.Action, f mediaFlags) bool {
 	preview := kind == "inbox" && action == "scan" || kind == "scrubber" || kind == "tdarr" || kind == "games"
 	lock := act.Lock && (f.apply || !preview)
-	if kind == "music" && (action == "genres" || action == "explicit") && !f.apply || kind == "music" && action == "lyrics" && slices.Contains(f.rest, "--check") {
+	if kind == "music" && (action == "genres" || action == "explicit" || action == "cleanup") && !f.apply || kind == "music" && action == "lyrics" && slices.Contains(f.rest, "--check") {
 		lock = false
 	}
 	return lock

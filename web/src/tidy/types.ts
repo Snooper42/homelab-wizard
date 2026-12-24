@@ -118,6 +118,11 @@ export interface TidyConfirm {
   keep?: string[];
   /** What it does, listed under headings (the games to file, by console), in a box that scrolls. */
   groups?: { name: string; n: string; rows: { name: string; sub: string }[] }[];
+  /** Rows each with a tick, all ticked to start with, some with a name to choose (Music cleanup): go gets the ticked
+   * ones' ids, as id=name where there's a choice; the button counts them and waits for one. */
+  picks?: { name: string; rows: { id: string; name: string; sub: string; choices?: { value: string; label: string }[] }[] }[];
+  /** Only to read: Close, and no other button. */
+  read?: boolean;
   /** Only the Mac itself can do it: the list to read, and no button. */
   onHost?: boolean;
   action: string;
@@ -128,7 +133,7 @@ export interface TidyConfirm {
   /** Looks what's typed up (Name these songs: the albums by that name), for the person to pick one; the button waits
    * for a pick, and go gets its id as picked. */
   find?: TidyFind;
-  go: (typed: Record<string, string>) => void;
+  go: (typed: Record<string, string>, picked: string[]) => void;
 }
 
 /** A question's Look it up: what it's called, what it finds, and what it says when it finds nothing. */

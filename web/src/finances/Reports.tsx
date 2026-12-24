@@ -14,7 +14,7 @@ import { HighlightRows } from './widgets/MonthReview';
 import { iconOf } from './Transactions';
 import type { showTransactions } from './Transactions';
 import { counted, inHome, tracked } from './model';
-import { amountsHidden, currencyCode, dayShort, money, monthName, parseDay, plural, tick } from './money';
+import { amountsHidden, currencyCode, dayShort, money, monthName, parseDay, plural, tick, times } from './money';
 import { byCategory, byMonth, byTag, changes, highlights, stretchBefore, worthOver, categoryTrend, csvName, ranges, tagsOf, isTaxed, taxYear, taxYears, toCsv, topPayees, totals, twelveMonths, yearOnYear } from './reportData';
 import { categoryHue } from './hues';
 
@@ -84,6 +84,10 @@ export function Reports({ unread, v, ledger, keep, exportFile, open, flow, lookB
   // A row opens what is behind it on Transactions: in the same month or year, else every month.
   const inMonth = key === 'month' || key === 'last' ? r.from.slice(0, 7) : key === 'year' || key === 'before' ? 'year:' + r.from.slice(0, 4) : undefined;
   const opens = (f: { category?: string; q?: string; month?: string }) => (open ? () => open({ ...f, month: f.month || inMonth }) : undefined);
+  const stretches: [string, string][] = [...all.map((x): [string, string] => [x.key, x.label]), ['dates', 'Dates']];
+  const stretch = (k: string) => { if (k === 'dates' && !days.from) setDays({ from: r.from, to: r.to > v.today ? v.today : r.to }); setKey(k); };
+  // Nothing kept at all: no row of zeros over it.
+  if (!ledger.transactions.length) return <div class="fin"><div class="fx-board"><Widget title="Reports" span="all"><Empty>No transactions yet.</Empty></Widget></div></div>;
   return (
     <div class="fin">
       {parts.bar}
@@ -93,7 +97,9 @@ export function Reports({ unread, v, ledger, keep, exportFile, open, flow, lookB
             suggest={[only?.name, picked, dates ? r.label : r.key === 'all' ? '' : r.label.toLowerCase()].filter(Boolean).join(', ')}
             show={(x) => { setKey(x.stretch); setDays({ from: x.from || '', to: x.to || '' }); setAcct(x.account || ''); setTag(x.tag || ''); setSaved(''); }} />
           <div class="fx-reportfilters">
-          <Segmented label="Which stretch" value={r.key} pick={(k) => { if (k === 'dates' && !days.from) setDays({ from: r.from, to: r.to > v.today ? v.today : r.to }); setKey(k); }} options={[...all.map((x): [string, string] => [x.key, x.label]), ['dates', 'Dates']]} />
+          {/* A phone hasn't the width for every stretch side by side: the last was cut off. */}
+          {phone ? <select class="fx-reporttag" aria-label="Which stretch" value={r.key} onChange={(e) => stretch((e.target as HTMLSelectElement).value)}>{stretches.map(([k, label]) => <option key={k} value={k}>{label}</option>)}</select>
+            : <Segmented label="Which stretch" value={r.key} pick={stretch} options={stretches} />}
           {dates && <span class="fx-reportdates">
             <input type="date" aria-label="From" value={days.from} onChange={(e) => setDays({ ...days, from: (e.target as HTMLInputElement).value })} />
             <span aria-hidden="true">to</span>
@@ -111,7 +117,7 @@ export function Reports({ unread, v, ledger, keep, exportFile, open, flow, lookB
           <div class="fx-stats">
             <Stat value={<Amount value={sum.in} form="whole" tone="in" />} caption="Money in" />
             <Stat value={<Amount value={sum.out} form="whole" tone="out" />} caption="Money out" />
-            <Stat value={<Amount value={sum.in - sum.out} form="whole" sign tone="auto" />} caption={sum.in < sum.out ? 'More out than in' : sum.in > 0.005 && !amountsHidden() ? `Kept, ${Math.round(((sum.in - sum.out) / sum.in) * 100)}% of what came in` : 'Kept'} />
+            <Stat value={<Amount value={sum.in - sum.out} form="whole" sign tone="auto" />} caption={sum.in < sum.out ? 'More out than in' : sum.in > 0.005 && !amountsHidden() ? `Kept, ${Math.round(((sum.in - sum.out) / sum.in) * 100)}%${phone ? '' : ' of what came in'}` : 'Kept'} />
             {worth && <Stat value={<Amount value={worth.to - worth.from} form="whole" sign tone="auto" />} caption="Net worth" />}
           </div>
           <p class="fx-sub fx-exported" role="status">{saved}</p>
@@ -133,7 +139,7 @@ export function Reports({ unread, v, ledger, keep, exportFile, open, flow, lookB
           </Widget>}
           {parts.shows('where') && <Widget title="Where it went" kind="fx-payees" actions={everyPayee.length > 5 && <button type="button" class="small" aria-expanded={allPayees} onClick={() => setAllPayees(!allPayees)}>{allPayees ? 'Show fewer' : `Show all ${everyPayee.length}`}</button>}>
             {payees.length ? <Rows kind="fx-rows">
-              {payees.map((p) => <Row key={p.payee} lead={<Mark brand={payeeBrand(undefined, p.payee)} name={p.payee} auto />} title={p.payee} sub={plural(p.count, 'time')}
+              {payees.map((p) => <Row key={p.payee} lead={<Mark brand={payeeBrand(undefined, p.payee)} name={p.payee} auto />} title={p.payee} sub={times(p.count)}
                 when={<Amount value={p.amount} form="full" />} whenPlain onOpen={opens({ q: p.payee })} openLabel="see its transactions" />)}
             </Rows> : <Empty>Nothing paid out in this stretch.</Empty>}
           </Widget>}
@@ -243,8 +249,12 @@ function Taxes({ txs, save }: { txs: finance.Transaction[]; save?: (year: string
 function Trend({ v, txs, groups, group, pick, open }: { v: finance.View; txs: finance.Transaction[]; groups: { name: string }[]; group: string; pick: (name: string) => void; open?: (f: Parameters<typeof showTransactions>[0]) => void }) {
   const cats = v.categories || [];
   const g = groups.find((x) => x.name === group) || groups[0];
-  const trend = categoryTrend(txs, cats, g.name, v.today).filter((m) => tracked(v, m.month));
+  const all = categoryTrend(txs, cats, g.name, v.today).filter((m) => tracked(v, m.month));
   const yoy = yearOnYear(txs, cats, g.name, v.today);
+  // From the first month anything was spent on it, at least three: not months of nothing before. With something spent a
+  // year ago, all twelve: a month of nothing since is part of the trend.
+  const began = yoy.then ? 0 : all.findIndex((m) => Math.abs(m.amount) > 0.005);
+  const trend = all.slice(Math.min(began < 0 ? all.length : began, Math.max(0, all.length - 3)));
   const d = parseDay(v.today);
   const lastYear = `${monthName(v.today)} ${d.getFullYear() - 1}`;
   const diff = yoy.then === null ? 0 : yoy.now - yoy.then;
@@ -255,12 +265,12 @@ function Trend({ v, txs, groups, group, pick, open }: { v: finance.View; txs: fi
       </select>}>
       <p class="fx-sub fx-yoy">
         This month to {dayShort(v.today)}: <Amount value={yoy.now} form="full" />
-        {yoy.then === null ? '. A year before is not in the transactions yet.'
+        {yoy.then === null ? ''
           : <>; the same days of {lastYear}: <Amount value={yoy.then} form="full" />{Math.abs(diff) < 0.005 ? ', the same.' : yoy.then > 0
             ? `, ${money(Math.abs(diff))} ${diff > 0 ? 'more' : 'less'} (${Math.round((Math.abs(diff) / yoy.then) * 100)}%).` : '.'}</>}
       </p>
       <StackedBars lineless format={tick} height={180}
-        label={`${g.name}: what was spent each of the last 12 months. The table under it has every number.`}
+        label={`${g.name}: what was spent each month, from ${trend[0]?.label || 'now'}. The table under it has every number.`}
         // In the category's own colour, as it is drawn everywhere else (hues.ts).
         columns={trend.map((t) => ({ label: t.label, up: [{ value: Math.max(0, t.amount), color: categoryHue(g.name, cats) || 'out' }], down: [], line: 0 }))}
         onPick={open && g.name !== 'No category' ? (i) => open({ category: g.name, month: trend[i].month }) : undefined}

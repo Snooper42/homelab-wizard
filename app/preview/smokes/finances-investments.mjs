@@ -8,19 +8,14 @@ import { finAdd, finAt, finTab } from '../fixtures/steps-finances.mjs';
 
 export const financesInvestmentsSmokes = [
   // F12, Tidy the structure: Investments and Goals are screens of their own; Net worth is about net
-  // worth (its figures, its chart, what's owned and owed, the loans); the accounts paycheck by paycheck are Paychecks' Forecast.
+  // worth (its figure and chart, what moved it, where it's heading, the loans); the accounts paycheck by paycheck are Paychecks' Forecast.
   { name: 'Finances: Investments and Goals are screens of their own, and Net worth is about net worth', screen: 'finances', run: async (page) => {
     await finTab(page, 'Net worth', { timeout: 5000 });
     await page.locator('#finRoot .fx-worthchart').waitFor({ timeout: 5000 });
     for (const [sel, what] of [['.fx-invest', 'Investments'], ['.fx-goals', 'Goals'], ['.fx-fire', 'Financial independence'], ['.finpost', 'the accounts paycheck by paycheck']]) {
       if (await page.locator(`#finRoot ${sel}`).count()) throw new Error(`${what} still on Net worth`);
     }
-    for (const sel of ['.fx-ownlist', '.fx-owelist', '.fx-loans']) if (!(await page.locator(`#finRoot ${sel}`).count())) throw new Error(`${sel} gone from Net worth`);
-    // What's owed is a figure, as its neighbours are; how the loans moved is on hover, not a sentence.
-    const owed = page.locator('#finRoot .fx-figurecard:has(h2:text-is("What\'s owed"))');
-    if (await owed.locator('.fx-say').count()) throw new Error(`What's owed is a sentence: ${await owed.textContent()}`);
-    if (!(await owed.textContent()).includes('$300,350')) throw new Error(`What's owed: ${await owed.textContent()}`);
-    if (!/^Most of it on loans, \$11,070 smaller than on Jul 31$/.test(await owed.locator('.fx-owedmove').getAttribute('title'))) throw new Error(`its hover: ${await owed.locator('.fx-owedmove').getAttribute('title')}`);
+    for (const sel of ['.fx-moved', '.fx-heading', '.fx-loans']) if (!(await page.locator(`#finRoot ${sel}`).count())) throw new Error(`${sel} gone from Net worth`);
     await finTab(page, 'Investments', { timeout: 5000 });
     await page.locator('#finRoot .fx-invest').waitFor({ timeout: 5000 });
     if ((await finAt(page)) !== 'Investments') throw new Error(`the menu marks ${await finAt(page)}`);

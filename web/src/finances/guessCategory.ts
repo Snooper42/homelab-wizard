@@ -173,6 +173,18 @@ export function usualPlaces(ledger: finance.Ledger | null | undefined): string[]
   return [...n.values()].filter((x) => x.times > 1).sort((a, b) => b.times - a.times).slice(0, 4).map((x) => x.name);
 }
 
+/** Every payee so far, the most used first, then the latest: what a name being typed could be. */
+export function knownPlaces(ledger: finance.Ledger | null | undefined): string[] {
+  const n = new Map<string, { name: string; times: number; last: string }>();
+  for (const t of ledger?.transactions || []) {
+    const name = t.payee?.trim();
+    if (!name) continue;
+    const had = n.get(name.toLowerCase());
+    n.set(name.toLowerCase(), { name, times: (had?.times || 0) + 1, last: had && had.last > t.date ? had.last : t.date });
+  }
+  return [...n.values()].sort((a, b) => b.times - a.times || b.last.localeCompare(a.last) || a.name.localeCompare(b.name)).map((x) => x.name);
+}
+
 /** The account most of the last few purchases typed by hand were on (the card in the wallet), once there are three of them. */
 export function usualAccount(ledger: finance.Ledger | null | undefined, accounts: finance.Account[]): string | undefined {
   const last = (ledger?.transactions || []).filter((t) => byHand(t) && accounts.some((a) => a.id === t.account)).slice(-10);

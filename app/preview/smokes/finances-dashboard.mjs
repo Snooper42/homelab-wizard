@@ -2,7 +2,7 @@
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { finances, insightLedger, ledgerMonths } from '../fixtures/finances.mjs';
+import { financesFirst, finances, insightLedger, ledgerMonths } from '../fixtures/finances.mjs';
 import { assertCleanLayout } from '../fixtures/layout.mjs';
 import { finCardPage, finPart, finTab } from '../fixtures/steps-finances.mjs';
 
@@ -98,7 +98,7 @@ export const financesDashboardSmokes = [
     await card.waitFor({ state: 'detached', timeout: 5000 });
   } })),
   // The Dashboard was nine screens of scrolling on a phone, Net worth and Reports over three: each part is three at most.
-  ...Object.entries({ Dashboard: ['Today', 'Paycheck', 'Spending', 'Worth'], 'Net worth': ['Over time', 'Accounts', 'Loans'], Reports: ['Summary', 'Where it went', 'Flow'] }).map(([where, parts]) => ({ name: `The phone: ${where} is a part at a time, none of it long`, screen: 'finances', phone: ['companion', 'finances', 'can-change'], mock: { ledger: ledgerMonths }, run: async (page) => {
+  ...Object.entries({ Dashboard: ['Today', 'Paycheck', 'Spending', 'Worth'], 'Net worth': ['Over time', 'Loans'], Reports: ['Summary', 'Where it went', 'Flow'] }).map(([where, parts]) => ({ name: `The phone: ${where} is a part at a time, none of it long`, screen: 'finances', phone: ['companion', 'finances', 'can-change'], mock: { ledger: ledgerMonths }, run: async (page) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const seen = new Set();
     for (const part of parts) {
@@ -112,6 +112,25 @@ export const financesDashboardSmokes = [
     }
   } })),
   // The owner's picture (Dec 23): pointing at a part of the ring lights it and its row, and the rest fades; and back.
+  // The first day, with one account typed in: each page says the one next thing, never figures nothing stands behind.
+  { name: 'Finances: with one account and nothing else, no zeros or promises', screen: 'finances', mock: { finances: financesFirst, ledger: { transactions: [] } }, run: async (page) => {
+    await page.waitForSelector('#finRoot h2:has-text("Start with three things")', { timeout: 5000 });
+    const gone = async (what, sel) => { if (await page.locator(sel).filter({ visible: true }).count()) throw new Error(what); };
+    await gone('Safe to spend before a bill is known', '#finRoot .fx-safe');
+    await gone('a paycheck picked with none', '#finRoot .fx-legendlabel:text-is("The paycheck picked")');
+    await finTab(page, 'Recurring');
+    await page.waitForSelector('#finRoot :text("No payments yet")', { timeout: 5000 });
+    await gone('filters over no payments', '#finRoot .fx-payments .seg');
+    await finTab(page, 'Pay');
+    await page.waitForSelector('#finRoot button:text-is("Add a paycheck")', { timeout: 5000 });
+    await gone('a countdown to a paycheck nobody typed in', '#finRoot :text("Until the next paycheck")');
+    await finTab(page, 'Reports');
+    await page.waitForSelector('#finRoot :text("No transactions yet.")', { timeout: 5000 });
+    await gone('a row of zeros', '#finRoot .fx-stats');
+    await finTab(page, 'Net worth');
+    await page.waitForSelector('#finRoot .fx-worthchart .fx-seg', { timeout: 5000 });
+    await gone('a debt drawn with nothing owed', '#finRoot .fx-worthchart .fx-seg.foot, #finRoot .fx-worthchart .fx-legendlabel:text-is("Owed")');
+  } },
   { name: 'Finances: a part of the ring pointed at is lit with its row, the rest faded', screen: 'finances', mock: { ledger: insightLedger }, run: async (page) => {
     await page.waitForSelector('.fx-spentmonth .fx-slice', { timeout: 5000 });
     await page.locator('.fx-spentmonth').scrollIntoViewIfNeeded();
@@ -432,22 +451,22 @@ export const financesDashboardSmokes = [
   { name: 'The phone, view only: Finances with nothing to edit, add, or save, in every view', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...finances, readOnly: true, payToday: finances.periods[1].pay } }, run: async (page) => {
     await page.waitForSelector('#finances.active .fx-safe .fx-figure', { timeout: 5000 });
     if (!(await page.textContent('#finances .lead')).includes('view only')) throw new Error('the heading does not say view only');
-    for (const view of ['Dashboard', 'Dashboard › Paycheck', 'Dashboard › Spending', 'Dashboard › Worth', 'Budgets', 'Recurring', 'Pay', 'Net worth', 'Net worth › Accounts', 'Net worth › Loans', 'Reports', 'Reports › Flow']) {
+    for (const view of ['Dashboard', 'Dashboard › Paycheck', 'Dashboard › Spending', 'Dashboard › Worth', 'Budgets', 'Recurring', 'Pay', 'Net worth', 'Net worth › Loans', 'Reports', 'Reports › Flow']) {
       await finTab(page, view);
       await page.waitForTimeout(150);
       // What only looks may stay: an account's row on Net worth (it opens the account's page, which only looks: its own case),
       // the views and ranges, the pay period's ‹ › and Today, Renewing soon's, Budgets to watch's, and Goals' See all, Coming up's Calendar, a paycheck's column, the forecast's (each draws an account or opens a paycheck to read), Show all, Open Net worth, the calculator (it saves nothing), Export (which saves a copy and changes nothing), checking's two figures (each shows how it adds up), a holding on Investments (it opens its worth at each read), and what opens Transactions on what is behind it (Latest transactions' See all, a category of Spent this month, a month of Cash flow's six, a budget), a card's title that opens what it sums up, the look back's account and how far back, and the order Recurring's payments are listed in.
-      const found = await page.evaluate(() => [...document.querySelectorAll('#finances button, #finances select, #finances input')].filter((e) => e.checkVisibility() && !e.closest('.calcopen, .seg, .fintabs, .fx-reportsum select, .fx-safe, .fx-showrest, .fx-forecast table, .fx-forecast [aria-label$=" paychecks"], .finpost thead, .fx-clearfig, .fx-moneyflow, .fx-paycheck .fx-actions, #finPeriod, .fx-renewing .fx-actions, .fx-budgets .fx-actions, .fx-comingup .fx-actions, .fx-goals .fx-actions, .fx-more, .fx-export, .fx-holdings, .fx-latest .fx-actions, .fx-spentrows, .fx-monthbars, .fx-budgets .fx-rows, .fx-paytotal, .fx-ownlist .rowopen, .fx-owelist .rowopen, .fx-titleopen, .fx-trend .fx-actions') && !e.matches('button[aria-label^="Open "]') && e.textContent !== 'Export CSV').map((e) => e.textContent.trim() || e.getAttribute('aria-label') || e.tagName));
+      const found = await page.evaluate(() => [...document.querySelectorAll('#finances button, #finances select, #finances input')].filter((e) => e.checkVisibility() && !e.closest('.calcopen, .seg, .fintabs, .fx-reportsum select, .fx-safe, .fx-showrest, .fx-forecast table, .fx-forecast [aria-label$=" paychecks"], .finpost thead, .fx-clearfig, .fx-moneyflow, .fx-paycheck .fx-actions, #finPeriod, .fx-renewing .fx-actions, .fx-budgets .fx-actions, .fx-comingup .fx-actions, .fx-goals .fx-actions, .fx-more, .fx-export, .fx-holdings, .fx-latest .fx-actions, .fx-spentrows, .fx-monthbars, .fx-budgets .fx-rows, .fx-paytotal, .fx-ownlist .rowopen, .fx-owelist .rowopen, .fx-titleopen, .fx-trend .fx-actions') && !/, (show|hide) its accounts$/.test(e.getAttribute('aria-label') || e.textContent) && !e.matches('button[aria-label^="Open "]') && e.textContent !== 'Export CSV').map((e) => e.textContent.trim() || e.getAttribute('aria-label') || e.tagName));
       if (found.length) throw new Error(`${view}: ${found.join(', ')}`);
     }
     await finTab(page, 'Net worth');
     // Net worth's change shows on a phone that may not make changes (.change once hid it).
-    if (!(await page.isVisible('.fx-figurecard:has(h2:has-text("Since")) .fx-badge'))) throw new Error('the net worth change is hidden');
+    if (!(await page.isVisible('.fx-worthchart .fx-stat .fx-badge'))) throw new Error('the net worth change is hidden');
   } },
   ...[[390, 844], [320, 568]].map(([w, h]) => ({ name: `The phone, ${w}px: every Finances view fits, nothing slides sideways`, screen: 'finances', phone: ['companion', 'finances'], run: async (page) => {
     await page.setViewportSize({ width: w, height: h });
     await page.waitForSelector('#finances.active .fx-safe .fx-figure', { timeout: 5000 });
-    for (const view of ['Dashboard', 'Dashboard › Paycheck', 'Dashboard › Spending', 'Dashboard › Worth', 'Budgets', 'Recurring', 'Pay', 'Net worth', 'Net worth › Accounts', 'Net worth › Loans', 'Reports', 'Reports › Flow']) {
+    for (const view of ['Dashboard', 'Dashboard › Paycheck', 'Dashboard › Spending', 'Dashboard › Worth', 'Budgets', 'Recurring', 'Pay', 'Net worth', 'Net worth › Loans', 'Reports', 'Reports › Flow']) {
       await finTab(page, view);
       await page.waitForTimeout(200);
       // Point at a chart, if the view has one, so its card shows.
@@ -716,7 +735,7 @@ export const financesDashboardSmokes = [
     const low = await page.$eval('.fx-lead', (e) => Math.round(e.getBoundingClientRect().bottom));
     if (worth.y < low || worth.y - low > 60) throw new Error(`lead ${JSON.stringify(lead)}, net worth ${JSON.stringify(worth)}`);
     await finTab(page, 'Net worth', { timeout: 5000 });
-    const own = await box('.fx-ownlist'), owe = await box('.fx-owelist');
+    const own = await box('.fx-moved'), owe = await box('.fx-heading');
     if (own.y !== owe.y || owe.x <= own.x) throw new Error(`own ${JSON.stringify(own)}, owe ${JSON.stringify(owe)}`);
     await finTab(page, 'Reports');
     await page.waitForSelector('.fx-bytag', { timeout: 5000 });
@@ -788,7 +807,9 @@ export const financesDashboardSmokes = [
   // and the calendar's key for checking not drawn as under a cushion.
   { name: 'Finances: a new plan, only checking, says so plainly', screen: 'finances', mock: { finances: { ...finances, plan: { accounts: [{ id: 'chk', name: 'Checking', kind: 'checking', balance: 1200, updated: '2026-10-30' }] }, checking: 'chk', periods: finances.periods.slice(0, 1).map((p) => ({ ...p, rows: [], in: 0, out: 0, saved: 0 })), paydays: [], loans: [], goals: [], budgets: [], found: [], investments: undefined } }, run: async (page) => {
     await finTab(page, 'Net worth', { timeout: 5000 });
-    await page.waitForSelector('.fx-say:text-is("Nothing owed: no card balance, no loan.")', { timeout: 5000 });
+    await page.waitForSelector('#finRoot .fx-worthchart', { timeout: 5000 });
+    // Nothing owed: no card about loans, and nothing said of it.
+    if (await page.locator('#finRoot :text("Nothing owed"), #finRoot .fx-loans').count()) throw new Error('Net worth talks of loans there are none of');
     // A typical month with no paychecks: Recurring and the Dashboard's Cash flow leave no caption hanging on a "·" (F12: the
     // typical month's own card, which said "In · no paychecks yet", went from Recurring).
     await finTab(page, 'Recurring');

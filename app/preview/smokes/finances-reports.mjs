@@ -309,7 +309,8 @@ export const financesReportsSmokes = [
       } },
       { name: 'Finances: Add a card keeps it in a new Pokémon cards account', screen: 'finances', run: async (page) => {
         await finTab(page, 'Collection', { timeout: 5000 });
-        await page.click('#finRoot .fx-collection button:text-is("Add a card")');
+        if (await page.$('#finRoot .fx-collection button:text-is("Add a card")')) throw new Error('Add a card twice on one page');
+        await page.click('#finRoot .fx-addsplit > button >> nth=0');
         await page.waitForSelector('#finSheet:not([hidden]) h2:text-is("Add a card")', { timeout: 5000 });
         await page.fill('#finSheet label:has-text("Name") input', 'Ember Fox');
         await page.fill('#finSheet label:has-text("Number") input', '4/102');
@@ -353,7 +354,7 @@ export const financesReportsSmokes = [
       { name: 'The phone, view only: the Collection shows, with nothing to add or change', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...withCards.finances, readOnly: true } }, run: async (page) => {
         await finTab(page, 'Collection', { timeout: 5000 });
         await page.waitForSelector('#finRoot .fx-cards li', { timeout: 5000 });
-        if (await page.$('#finRoot .fx-collection button:text-is("Add a card")')) throw new Error('a look-only phone can add a card');
+        if (await page.$('#finRoot .fx-addsplit, #finRoot button:text-is("Add a card")')) throw new Error('a look-only phone can add a card');
         if (await page.$('#finRoot .fx-collection button:text-is("Update prices")')) throw new Error('a look-only phone can update the prices');
         await page.click('#finRoot .fx-cards li:has-text("Ember Fox") button.rowopen');
         await page.waitForSelector('#finRoot .fx-card h2:text-is("Ember Fox")', { timeout: 5000 });
@@ -524,8 +525,12 @@ export const financesReportsSmokes = [
     await finTab(page, 'Transactions', { timeout: 5000 });
     await page.click('.fx-transactions button:has-text("Manage")'); await page.click('.fx-transactions [role=menuitem]:text-is("Categories")');
     const row = (name) => `#finSheet .catlist li[data-was="${name}"]`;
+    const opened = (name) => page.click(`${row(name)} .fx-catrow`, { timeout: 5000 });
+    await opened('Groceries');
     await page.fill(`${row('Groceries')} input[aria-label="Name"]`, 'Food shopping', { timeout: 5000 });
+    await opened('Gas');
     await page.click(`${row('Gas')} button:text-is("Delete")`);
+    await opened('Eating out');
     await page.click(`${row('Eating out')} button:text-is("Delete")`);
     await page.click('#finSheet button:text-is("Save")');
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
@@ -541,7 +546,10 @@ export const financesReportsSmokes = [
     await page.click('.fx-transactions button:has-text("Manage")'); await page.click('.fx-transactions [role=menuitem]:text-is("Categories")');
     await page.waitForSelector('#finSheet:not([hidden]) h2:text-is("Categories")', { timeout: 5000 });
     const row = (name) => `#finSheet .catlist li[data-was="${name}"]`;
+    const opened = (name) => page.click(`${row(name)} .fx-catrow`, { timeout: 5000 });
+    await opened('Groceries');
     await page.fill(`${row('Groceries')} input[aria-label="Name"]`, 'Food shopping');
+    await opened('Gas');
     await page.click(`${row('Gas')} button:text-is("Delete")`);
     // Two of a name are refused, then put right.
     await page.click('#finSheet button:text-is("Add a category")');
@@ -558,6 +566,29 @@ export const financesReportsSmokes = [
     const cat = (payee) => txs?.find((t) => t.payee === payee)?.category;
     if (cat("Trader Joe's") !== 'Food shopping' || cat('Costco') !== 'Food shopping' || cat('Shell') !== 'Car' || cat('Verizon') !== 'Utilities') throw new Error(`the ledger: ${JSON.stringify(txs?.map((t) => [t.payee, t.category]))}`);
   } },
+  // A line each, one open at a time; a group renamed keeps its own, and what opens is whole on the screen.
+  { name: 'The phone: Categories is a line each, one opened to change', screen: 'finances', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.click('.fx-transactions button:has-text("Manage")'); await page.click('.fx-transactions [role=menuitem]:text-is("Categories")');
+    const row = (name) => `#finSheet .catlist li[data-was="${name}"]`;
+    await page.waitForSelector(row('Food'), { timeout: 5000 });
+    if (await page.$('#finSheet .catlist :is(input, select), #finSheet .catlist button:text-is("Delete")')) throw new Error('fields or Delete show before one is opened');
+    const tall = await page.$eval(row('Food'), (e) => e.offsetHeight);
+    if (tall > 52) throw new Error(`a category is ${tall}px tall`);
+    await page.click(`${row('Food')} .fx-catrow`);
+    await page.fill(`${row('Food')} input[aria-label="Name"]`, '');
+    await page.fill(`${row('Food')} input[aria-label="Name"]`, 'Eats');
+    await page.click(`${row('Groceries')} .fx-catrow`);
+    if ((await page.$$('#finSheet .fx-catedit')).length !== 1) throw new Error('two are open at once');
+    const del = page.locator(`${row('Groceries')} button:text-is("Delete")`);
+    const [b, foot] = [await del.boundingBox(), await page.locator('#finSheet button:text-is("Save")').boundingBox()];
+    if (b.y + b.height > foot.y) throw new Error('Delete is under the form’s own buttons');
+    if (await del.evaluate((e) => e.scrollWidth > e.clientWidth + 1)) throw new Error('Delete does not fit its button');
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const cats = await page.evaluate(() => window.__MOCK.financesSaved.at(-1).categories);
+    if (cats.find((c) => c.name === 'Groceries')?.parent !== 'Eats' || cats.some((c) => c.parent === 'Food')) throw new Error('a group renamed lost what was under it: ' + JSON.stringify(cats.filter((c) => /Groc|Eat|Food/.test(c.name))));
+  } },
   // Budgets: each category's this month from the ledger, what is left or how far over; Edit budgets changes them.
   { name: 'Finances: budgets say what is left, and over in red', screen: 'finances', run: async (page) => {
     await finTab(page, 'Budgets', { timeout: 5000 });
@@ -572,6 +603,9 @@ export const financesReportsSmokes = [
     await page.click('.fx-budgets button:text-is("Edit budgets")');
     await page.waitForSelector('#finSheet:not([hidden]) h2:text-is("Budgets")', { timeout: 5000 });
     await page.fill('#finSheet input[aria-label="Budget 1 amount"]', '700');
+    // A line each: only the category and its amount until one is pressed.
+    if (await page.$('#finSheet .budgetlist select, #finSheet .budgetlist .fcheckbox')) throw new Error('every budget is open at once');
+    await page.click('#finSheet .budgetlist li:nth-child(2) .fx-catrow');
     await page.click('#finSheet button[aria-label="Remove budget 2"]');
     await page.click('#finSheet button:text-is("Add a budget")');
     await page.selectOption('#finSheet select[aria-label="Budget 3 category"]', 'Food');
@@ -696,7 +730,7 @@ export const financesReportsSmokes = [
     // An empty row left from Add a budget goes; Food (Groceries is one of its own) and Car (budgeted) aren't offered.
     await page.click('#finSheet button:text-is("Add a budget")');
     await page.click('#finSheet button:text-is("From what was spent")');
-    const rows = await page.$$eval('#finSheet .budgetlist li', (ls) => ls.map((l) => [l.querySelector('select').value, l.querySelector('input[inputmode]').value, l.querySelectorAll('select')[1].value]));
+    const rows = await page.$$eval('#finSheet .budgetlist li', (ls) => ls.map((l) => [l.querySelector('.fx-catrow .fx-cut').firstChild.textContent, l.querySelector('input[inputmode]').value, l.querySelector('.fx-catrow .fx-sub') ? 'other' : 'month']));
     if (JSON.stringify(rows) !== JSON.stringify([['Groceries', '400', 'month'], ['Car', '300', 'month'], ['Shopping', '120', 'month'], ['Utilities', '100', 'month']])) throw new Error(`the form: ${JSON.stringify(rows)}`);
     if (await page.locator('#finSheet button:text-is("From what was spent")').count()) throw new Error('From what was spent offered with every idea taken');
     await page.click('#finSheet button:text-is("Save")');
@@ -764,9 +798,12 @@ export const financesReportsSmokes = [
     await page.waitForSelector('.fx-trend h2:text-is("Car, month by month")', { timeout: 5000 });
     if ((await yoy()) !== 'This month to Oct 30: $48.20; the same days of October 2025: $0.00.') throw new Error(`Car a year before: ${await yoy()}`);
   } },
-  { name: "Finances: a category's trend says when a year before is not in yet", screen: 'finances', mock: { ledger: ledgerMonths }, run: async (page) => {
+  { name: "Finances: a category's trend with no year before says only this month, and starts where the spending does", screen: 'finances', mock: { ledger: ledgerMonths }, run: async (page) => {
     await finTab(page, 'Reports', { timeout: 5000 });
-    await page.waitForSelector('.fx-trend .fx-yoy:has-text("A year before is not in the transactions yet.")', { timeout: 5000 });
+    const said = (await page.textContent('.fx-trend .fx-yoy', { timeout: 5000 })).replace(/\s+/g, ' ').trim();
+    if (said !== 'This month to Oct 30: $149.85') throw new Error(`a year before that is not in: ${said}`);
+    const rows = await page.$$eval('.fx-trend table.sr tbody tr', (rs) => rs.map((r) => r.textContent));
+    if (rows.length !== 3 || rows[0] !== 'August 2026$120.00') throw new Error(`trend: ${rows.join(' | ')}`);
   } },
   // Any days, one account, and what changed against the stretch before: the filters under the title, not in it.
   { name: 'Finances: Reports for one account, over any days, with what changed', screen: 'finances', mock: { ledger: { ...ledgerMonths, transactions: [{ id: 'h0', date: '2026-08-02', account: 'chk', amount: -10, payee: 'Shell', category: 'Gas' }, ...ledgerMonths.transactions] } }, run: async (page) => {
@@ -796,15 +833,30 @@ export const financesReportsSmokes = [
     await page.selectOption('.fx-reportsum select[aria-label="Account"]', { label: other.find((x) => x !== 'Every account' && x !== 'Chase Checking') });
     await page.waitForFunction((was) => ![...document.querySelectorAll('.fx-reportsum .fx-stat')].some((x) => x.textContent.replace(/\s+/g, '') === was), all, { timeout: 5000 });
   } },
+  // On a phone the stretches are a pop-up, each in full (the last was cut off), and what was kept is one line.
+  { name: 'The phone: Reports picks its stretch from a pop-up, nothing cut off', screen: 'finances', phone: ['companion', 'finances'], run: async (page) => {
+    await finTab(page, 'Reports', { timeout: 5000 });
+    await page.waitForSelector('.fx-reportfilters select[aria-label="Which stretch"]', { timeout: 5000 });
+    if (await page.$('.fx-reportfilters [role=radiogroup], .fx-reportfilters .segmented')) throw new Error('the row of stretches is still there');
+    await page.waitForFunction(() => [...document.querySelectorAll('.fx-reportsum .fx-caption')].some((e) => /^Kept, \d+%$/.test(e.textContent)), null, { timeout: 5000 });
+    await page.selectOption('.fx-reportfilters select[aria-label="Which stretch"]', { label: 'Dates' });
+    await page.waitForSelector('.fx-reportdates input[aria-label="From"]', { timeout: 5000 });
+    // On the smallest iPhone too, both days stay inside the card.
+    await page.setViewportSize({ width: 320, height: 640 });
+    const over = await page.$eval('.fx-reportdates', (e) => Math.round(Math.max(...[...e.children].map((c) => c.getBoundingClientRect().right)) - e.closest('.card').getBoundingClientRect().right));
+    if (over > 0) throw new Error(`the days run ${over}px past the card`);
+  } },
   // A report narrowed is kept by name, opened with a click, and taken away with an Undo; This month has nothing to save.
   ...[['on the computer', {}], ['on a phone', { phone: ['companion', 'finances', 'can-change'], small: true }]].map(([where, { small, ...o }]) => ({
     name: `Finances: a report is saved by name, opened again and removed ${where}`, screen: 'finances', mock: { ledger: ledgerMonths }, ...o, run: async (page) => {
       if (small) await page.setViewportSize({ width: 390, height: 844 });
       await finTab(page, 'Reports', { timeout: 5000 });
       const row = '.fx-savedreports', sum = '.fx-reportsum';
+      // A row of stretches on the computer, a pop-up on the phone.
+      const stretch = (label) => (small ? page.selectOption(`${sum} select[aria-label="Which stretch"]`, { label }) : page.click(`${sum} [role=radio]:text-is("${label}")`));
       await page.waitForSelector(`${sum} .fx-stat`, { timeout: 5000 });
       if (await page.$(row)) throw new Error('This month offers to be saved');
-      await page.click(`${sum} [role=radio]:text-is("3 months")`);
+      await stretch('3 months');
       await page.selectOption(`${sum} select[aria-label="Account"]`, { index: 1 });
       const account = await page.inputValue(`${sum} select[aria-label="Account"]`), figures = await page.textContent(`${sum} .fx-stats`);
       const box = `${row} input[aria-label="Report name"]`;
@@ -812,11 +864,11 @@ export const financesReportsSmokes = [
       await page.click(`${row} button:text-is("Save report")`);
       if ((await page.inputValue(box)) !== '3 months') throw new Error('suggested: ' + (await page.inputValue(box)));
       await page.click(`${row} button:text-is("Cancel")`);
-      await page.click(`${sum} [role=radio]:text-is("This year")`);
+      await stretch('This year');
       await page.click(`${row} button:text-is("Save report")`);
       if ((await page.inputValue(box)) !== 'This year') throw new Error('suggested: ' + (await page.inputValue(box)));
       await page.click(`${row} button:text-is("Cancel")`);
-      await page.click(`${sum} [role=radio]:text-is("3 months")`);
+      await stretch('3 months');
       await page.selectOption(`${sum} select[aria-label="Account"]`, account);
       await page.click(`${row} button:text-is("Save report")`);
       if (!/, 3 months$/.test(await page.inputValue(box))) throw new Error('suggested: ' + (await page.inputValue(box)));
@@ -846,9 +898,9 @@ export const financesReportsSmokes = [
   { name: 'The phone, view only: a saved report opens, with no Save or Remove', screen: 'finances', phone: ['companion', 'finances'], mock: { ledger: ledgerMonths, finances: { ...finances, readOnly: true, plan: { ...finances.plan, reports: [{ name: 'Three months', stretch: 'three' }] } } }, run: async (page) => {
     await finTab(page, 'Reports', { timeout: 5000 });
     await page.click('.fx-savedreports .fx-pick:text-is("Three months")', { timeout: 5000 });
-    await page.waitForSelector('.fx-reportsum [role=radio][aria-checked=true]:text-is("3 months")', { timeout: 3000 });
+    await page.waitForFunction(() => document.querySelector('.fx-reportsum select[aria-label="Which stretch"]')?.selectedOptions[0].textContent === '3 months', null, { timeout: 3000 });
     if (await page.$('.fx-savedreports button:text-is("Remove")')) throw new Error('Remove is offered');
-    await page.click('.fx-reportsum [role=radio]:text-is("Last month")');
+    await page.selectOption('.fx-reportsum select[aria-label="Which stretch"]', { label: 'Last month' });
     if (await page.$('.fx-savedreports button:text-is("Save report")')) throw new Error('Save is offered');
   } },
   { name: 'Finances: reports with no transactions say so', screen: 'finances', mock: { ledger: null }, run: async (page) => {

@@ -280,7 +280,11 @@ export function pairs(txs: finance.Transaction[]): Pair[] {
   const free = (t: finance.Transaction) => !t.to && !t.payment && !t.apart && !t.splits?.length;
   const outs = txs.filter((t) => free(t) && t.amount < 0), ins = txs.filter((t) => free(t) && t.amount > 0);
   const all: (Pair & { gap: number })[] = [];
-  for (const o of outs) for (const i of ins) {
+  // By amount, to the cent: years of purchases against years of deposits is too many to try each with each.
+  const cents = (n: number) => Math.round(Math.abs(n) * 100);
+  const byAmount = new Map<number, finance.Transaction[]>();
+  for (const i of ins) { const k = cents(i.amount), had = byAmount.get(k); if (had) had.push(i); else byAmount.set(k, [i]); }
+  for (const o of outs) for (const i of byAmount.get(cents(o.amount)) || []) {
     const gap = dayNo(i.date) - dayNo(o.date);
     if (i.account !== o.account && Math.abs(i.amount + o.amount) < 0.005 && Math.abs(gap) <= pairDays) all.push({ out: o, in: i, gap: Math.abs(gap) });
   }

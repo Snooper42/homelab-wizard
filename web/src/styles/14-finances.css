@@ -35,7 +35,7 @@ html .fx-month td { padding:0; vertical-align:top; height:92px; border-radius:va
 .fx-daymarks .fwho.sm + .fwho.sm { margin-left:-6px; }
 .fx-moremarks { font-size:11px; font-weight:600; color:var(--muted); }
 .fx-daybal { font-size:12px; font-variant-numeric:tabular-nums; color:var(--muted); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.fx-month .fx-daybal.fx-out, .fx-weekday .fx-daybal.fx-out { color:var(--fin-out); font-weight:600; }
+.fx-month .fx-daybal.fx-out { color:var(--fin-out); font-weight:600; }
 .fx-month .fx-daybal.fx-in { color:var(--fin-in); font-weight:600; }
 .fx-callegend { margin-top:12px; }
 .fx-key { width:14px; height:14px; border-radius:4px; flex:none; box-shadow:inset 0 0 0 1px var(--line); background:var(--sunken); }
@@ -45,15 +45,22 @@ html .fx-month td { padding:0; vertical-align:top; height:92px; border-radius:va
 .fx-daynote { margin:6px 0 0; font-size:13px; }
 .fx-dayone .fx-rows { margin-top:10px; }
 .fx-daysub { margin:16px 0 0; font-size:13px; font-weight:600; color:var(--muted); }
-.fx-weeks { display:none; }
-.fx-week + .fx-week { margin-top:14px; padding-top:14px; border-top:1px solid var(--line); }
-.fx-weekday + .fx-weekday { margin-top:12px; }
-.fx-weekday h3 { display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin:0; font-size:14px; }
-.fx-weekday.fx-low h3 > span:first-child::after { content:''; display:inline-block; width:8px; height:8px; margin-left:6px; border-radius:50%; background:var(--fin-out); vertical-align:middle; }
+.fx-daydots, .fx-callegend > .fx-dotkey { display:none; }
+:is(.fx-doti, .fx-doto, .fx-dotc) { flex:none; width:6px; height:6px; box-sizing:border-box; border-radius:50%; background:var(--muted); }
+.fx-doti { background:var(--fin-in); }
+.fx-dotc { background:none; border:1.5px solid var(--muted); }
 @container (max-width: 600px) {
-  #finRoot .fx-calboard .fx-month, #finRoot .fx-calboard .fx-callegend, #finRoot .fx-calboard > .fx-dayone { display:none; }
-  .fx-weeks { display:block; margin-top:8px; }
-  #finRoot .fx-calboard > .fx-monthone { order:-1; }
+  /* A month to look at, a finger's width a day: dots for what moves, and the day pressed under it. */
+  .fx-month { border-spacing:3px; margin:4px -3px 0; width:calc(100% + 6px); }
+  html .fx-month th { padding:0 0 2px; text-align:center; font-size:11px; }
+  html .fx-month td { height:44px; }
+  .fx-month .fx-day { min-height:44px; padding:6px 0 4px; align-items:center; gap:5px; }
+  .fx-month td.fx-off { padding:6px 0 4px; text-align:center; }
+  .fx-month .fx-daynum { justify-content:center; font-weight:600; }
+  .fx-month :is(.fx-hol, .fx-daymarks, .fx-daybal, .fx-movedtag) { display:none; }
+  .fx-daydots { display:flex; gap:3px; height:6px; }
+  .fx-callegend > li:not(.fx-dotkey):not(:has(.fx-keylow)) { display:none; }
+  .fx-callegend > li.fx-dotkey { display:inline-flex; align-items:center; gap:6px; }
 }
 @media (forced-colors: active) { .fx-month td.fx-low { outline:2px solid Mark; } .fx-day[aria-pressed=true] { outline:2px solid Highlight; } }
 .fx-badge.fx-warn { background:var(--warn-soft); }
@@ -323,11 +330,8 @@ img.fx-cardpic { object-fit:cover; padding:0; }
 .fx-budgetday { display:block; font-size:12px; font-weight:400; color:var(--muted); }
 .fx-budgets .fx-keep, .fx-insights .fx-keep { white-space:nowrap; }
 @container (max-width: 560px) { .fx-budgetleft { min-width:7.5em; } }
-.budgetlist li { grid-template-columns:minmax(0, 1fr) 8em 9em auto auto; }
 .budgetlist .moneyfield { display:flex; align-items:center; gap:4px; padding:0 8px; border:1px solid var(--line-strong); border-radius:7px; background:var(--panel); }
 .budgetlist .moneyfield input { border:0 !important; padding:4px 0 !important; background:none !important; min-height:0; }
-.budgetlist .fcheckbox { margin:0; white-space:nowrap; font-size:13px; }
-@media (max-width: 560px) { .budgetlist li { grid-template-columns:minmax(0, 1fr) 7em; } }
 @media (forced-colors: active) { .fx-budgetbar > span, .fx-budgetbar > i { forced-color-adjust:none; } }
 .fx-catbar > span { background:var(--fin-accent); }
 .fx-catbar:is(.fx-h1, .fx-h2, .fx-h3, .fx-h4, .fx-h5, .fx-h6, .fx-h7, .fx-h8) > span { background:var(--fx-hue); }

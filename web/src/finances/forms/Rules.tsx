@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'preact/hooks';
+import { Suggest } from './Suggest';
 import { showUndo } from '../../status/UndoNote';
 import { allRules, ruled, ruleFor, withRules } from '../importData';
 import { Mark, payeeBrand } from '../Mark';
@@ -68,7 +69,6 @@ export function RulesForm(props: EditProps) {
   return (
     <form class="finform finrules" onSubmit={submit} {...watch}>
       <div class="formhead"><h2 id="finSheetTitle">Rules</h2></div>
-      <datalist id="finRuleCategories">{names.map((n) => <option key={n} value={n} />)}</datalist>
       <ul class="rulelist">
         {rules.map((r) => {
           const q = ruleOf(r), what = q.match || 'New rule', shown = open === r.id, when = ruleWhen(q, account), n = changes.get(r.id)?.length || 0;
@@ -87,7 +87,7 @@ export function RulesForm(props: EditProps) {
                 <MoneyField label="Amount from" value={r.min} set={(s) => set(r.id, { min: s })} hint="Any" />
                 <MoneyField label="Amount to" value={r.max} set={(s) => set(r.id, { max: s })} hint="Any" />
                 <AccountSelect label="Account" value={r.account} set={(s) => set(r.id, { account: s })} accounts={accounts} none="Any account" />
-                <Field label="Category"><input aria-label={`Category for ${what}`} value={r.category} placeholder="No change" list="finRuleCategories" onInput={input((s) => set(r.id, { category: s }))} /></Field>
+                <Field label="Category"><Suggest aria-label={`Category for ${what}`} value={r.category} placeholder="No change" known={names} set={(s) => set(r.id, { category: s })} /></Field>
                 <Field label="Rename to"><input aria-label={`Name to give for ${what}`} value={r.payee} placeholder="No change" onInput={input((s) => set(r.id, { payee: s }))} /></Field>
                 <Field label="Add a tag"><input aria-label={`Tag for ${what}`} value={r.tag} placeholder="None" onInput={input((s) => set(r.id, { tag: s }))} /></Field>
               </div>

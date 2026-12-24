@@ -15,6 +15,8 @@ interface Stretch {
   sub: string;
   /** Its days, or its month, in full: on hover, and to a screen reader. */
   title: string;
+  /** Its last day, for a paycheck's. */
+  last?: string;
   starts: number;
   in: number;
   out: number;
@@ -33,7 +35,7 @@ export function byPaycheck(v: finance.View, L: Lookup): Stretch[] {
     // Checking's lowest between this paycheck and the next: after one of its payments, or at the end.
     let low = p.left, lowDate = p.last;
     for (const r of p.rows) if (!r.outside && r.after < low) { low = r.after; lowDate = r.date; }
-    return { key: p.start, head: p.now ? 'Now' : dayShort(p.pay!.date), sub: p.now ? `to ${dayShort(p.last)}` : names(p.pay!.people, L), title: `${dayShort(p.start)} – ${dayShort(p.last)}`,
+    return { key: p.start, head: p.now ? 'Now' : dayShort(p.pay!.date), sub: p.now ? `to ${dayShort(p.last)}` : names(p.pay!.people, L), title: `${dayShort(p.start)} – ${dayShort(p.last)}`, last: p.last,
       starts: p.carried, in: p.in, out: p.out, saved: p.saved, end: p.left, low, lowDate, accounts: p.accounts || {} };
   });
 }
@@ -102,6 +104,8 @@ export function ForecastWidget({ v, L, sel, pick, open, tryChange, tryPlan, keep
   const cushion = v.plan.cushion || 0;
   const low = now.reduce((l, s) => (s.low < l.low ? s : l), now[0]);
   const tone = (x: number) => (x < 0 ? 'out' : x < cushion ? 'warn' : '') as 'out' | 'warn' | '';
+  // The paycheck picked is shaded, so its day is always named under it, and the days too close to it give way.
+  const every = Math.ceil(n / (narrow ? 4 : 7)), marked = by === 'paycheck' && sel < n ? sel : -1;
   const span = (s: Stretch) => (by === 'month' ? s.title : `${s.head === 'Now' ? 'Now' : `The ${s.head} paycheck`}, ${s.title}`);
 
   // A figure, and under it how far the changes tried move it from the plan.
@@ -138,8 +142,9 @@ export function ForecastWidget({ v, L, sel, pick, open, tryChange, tryPlan, keep
       {problem && <p class="formerr bad" role="alert">{problem}</p>}
       <AreaChart values={now.map((s) => of(drawn, s))} beside={tried && tries.length ? planned.map((s) => of(drawn, s)) : undefined} threshold={isChecking && cushion ? cushion : undefined} zero={isChecking} height={narrow ? 120 : 150}
         band={by === 'paycheck' && sel < n ? { from: Math.max(0, sel - 0.4), to: Math.min(n - 1, sel + 0.4) } : undefined} onPick={by === 'paycheck' ? pick : undefined} format={tick}
-        xLabels={now.map((s, i) => ({ i, label: s.head })).filter((_, i) => i % Math.ceil(n / (narrow ? 4 : 7)) === 0 && i < n - (narrow ? 1 : 0))}
-        tip={(i) => <><strong>{span(now[i])}</strong><Amount value={of(drawn, now[i])} form="full" /></>}
+        xLabels={now.map((s, i) => ({ i, label: s.head, on: i === marked })).filter(({ i, on }) => on || (i % every === 0 && i < n - (narrow ? 1 : 0) && !(marked >= 0 && Math.abs(i - marked) < every)))}
+        tip={(i) => <><div class="fx-tiphead"><span>{by === 'month' ? monthName(now[i].key, v.today) : i ? `${now[i].head} paycheck` : 'Now'}</span><Amount value={of(drawn, now[i])} form="full" /></div>
+          <div class="fx-caption">{drawn?.name || 'Checking'}, {by === 'month' ? "at the month's end" : `by ${dayShort(now[i].last!)}`}</div></>}
         label={`${drawn?.name || 'Checking'} after each ${by}: from ${money(of(drawn, now[0]))} to ${money(of(drawn, now[n - 1]))}`} />
       <div class="fx-forenav">
         <span class="fx-sub">{tried && tries.length ? 'Dashed: as planned' : `After each ${by}`}</span>

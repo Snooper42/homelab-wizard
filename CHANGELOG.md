@@ -69,9 +69,20 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Warned weeks before a disk fills:** the watchdog keeps each disk's free space once a day, and when one is filling fast enough to be full within two weeks, an alert says which, how fast, and about when, before a full disk can stop the apps or damage their databases.
 - **Gold Tier apps:** `homelab apps` marks the household's core apps (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, Seerr, Sonarr, Radarr, Prowlarr, AdGuard Home, Tailscale, Duplicati) as *gold* and every other as *experimental*, and `homelab apps --gold` lists only the core; `--json` gives each app's `tier`. Nothing is removed.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **Accounts:** a new credit card can be a store's (Best Buy, JCPenney, Target and more), found by its name.
+- **Paychecks:** the forecast's card reads clearly, and the paycheck picked has its date under it.
+- **Finances:** the calendar, Investments and Reports stay readable in a narrow window.
+- **Music cleanup** in Library › Music: finds copies of the same album or song, artists under several names, albums missing songs, and songs or leftovers out of place. You tick what to change, and Undo puts it back.
+- **Finances:** 463 more brands show an emblem in place of their name squeezed into a circle.
+- **Finances:** the category list in *Add a transaction* shows whole on an iPad and a phone.
 - **Links that last:** TorBox drops what nobody plays for 30 days. With *Best versions* on, the homelab now looks every morning, not every Sunday, and gets dropped titles again before it improves anything else.
 - **Finances:** a transaction added before the list has been read joins it. It could replace the whole list.
-**Library › Movies has *Complete a set*:** the films missing from a series you've started, each with a **Request** button that asks Seerr.
+- **Finances:** Transactions opens and searches at once with years of history, and a new setup says one next thing on each page instead of rows of zeros.
+- **On the phone:** the Finances calendar is a month you swipe through, and Library's front page shows every library at once.
+- **Finances:** Net worth is one chart, what moved it, and when it reaches the next round figures, without repeating every account. Each goal is a card with a ring, and Reserve on it.
+- **On the iPhone, *Add a transaction* opens with nothing over it.** The places you've used show under the field as you type, with their logos. **Categories** is a tidy list: tap one to change it. ISSUE-0254.
+- On a phone, **Transactions** fits nearly twice as many purchases on a screen, and **Reports** shows every stretch you can pick.
+- **Library › Movies has *Complete a set*:** the films missing from a series you've started, each with a **Request** button that asks Seerr.
 - **Finances: tidier screens.** Recurring lists each bill under the paycheck that pays it, with a total for each. Accounts starts with what you own and owe, its cards side by side. Goals, Budgets, Net worth and Transactions take less room, and a phone scrolls far less.
 - **Finances: Apple Pay adds the transaction itself.** *Transactions › Manage › Apple Pay* gives your iPhone a Shortcut's address and key; each tap to pay is then added and filed by itself. The key can only add a purchase.
 - **Scan a receipt, in Finances:** a photo fills in the place, the amount and the day of a new transaction, and can split it by what each thing is. It's read on your own computer (ISSUE-0249).

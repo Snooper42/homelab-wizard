@@ -85,6 +85,29 @@ export const financesTransactionsSmokes = [
   } },
   // Quick add: N from anywhere in
   // Finances, who and how much, what it guessed on one line (the payee's last category and account, today), Enter saves.
+  // The same place again: a new one from an old, today, the old one left as it was, and nothing of its day's copied.
+  { name: 'Finances: Add again makes a new one like it, today', screen: 'finances', mock: { ledger: { rev: 'r1', transactions: [
+    { id: 't1', date: '2026-10-12', account: 'chk', amount: -84.12, payee: 'Kroger', category: 'Groceries', note: 'party food', tags: ['party'] }] } }, run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.click('#finRoot .rowopen:has-text("Kroger")', { timeout: 5000 });
+    await page.click('.txform button:text-is("Add again")', { timeout: 5000 });
+    await page.waitForSelector('#finSheet h2:text-is("Add a transaction")', { timeout: 3000 });
+    if (await page.locator('.txform button:text-is("Add again"), .txform button:text-is("Delete")').count()) throw new Error('the new one still offers what only a kept one has');
+    const amount = '.txform label:has-text("Amount") input';
+    if ((await page.inputValue('.txform input[aria-label="Paid to"]')) !== 'Kroger' || (await page.inputValue(amount)) !== '84.12') throw new Error('the place or the amount did not come along');
+    await page.fill(amount, '31.50');
+    await page.click('.txform button:text-is("Save")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const list = await page.evaluate(() => window.__MOCK.ledger.transactions);
+    const was = list.find((t) => t.id === 't1'), now = list.find((t) => t.id !== 't1');
+    if (list.length !== 2 || was.amount !== -84.12 || was.date !== '2026-10-12' || was.note !== 'party food') throw new Error('the old one changed: ' + JSON.stringify(list));
+    const today = await page.evaluate(() => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`; });
+    if (now.amount !== -31.5 || now.date !== today || now.category !== 'Groceries' || now.account !== 'chk' || now.note || now.tags) throw new Error('the new one: ' + JSON.stringify(now));
+    // Something typed and not saved: no way to lose it by a copy.
+    await page.click('#finRoot .rowopen:has-text("Kroger")', { timeout: 5000 });
+    await page.fill(amount, '99');
+    if (await page.locator('.txform button:text-is("Add again")').count()) throw new Error('Add again shows over changes not saved');
+  } },
   // The list slow to come, or not readable: one added then goes in with the rest, or isn't saved and says so. Never over them.
   { name: 'Finances: one added before the list is read joins it', screen: 'finances', mock: { ledgerMs: 4000, ledger: { rev: 'r1', transactions: [
     { id: 't1', date: '2026-10-12', account: 'chk', amount: -84.12, payee: 'Kroger', category: 'Groceries' }, { id: 't2', date: '2026-10-13', account: 'chk', amount: -20, payee: 'Costco', category: 'Groceries' }] } }, run: async (page) => {
@@ -269,6 +292,47 @@ export const financesTransactionsSmokes = [
     if (await page.locator('#finSheet').isHidden()) throw new Error('picking a category closed the form');
     await page.fill('#finSheet label:has-text("Paid to") input', 'Chipotle');
     if ((await kept()) !== 'Travel') throw new Error('the one picked was argued with');
+  } })),
+  // The category's list is whole wherever its tag is: a form cuts off what hangs over its edge (the owner's iPad, Dec 23).
+  ...[['an iPad', 1180, 820], ['a small window', 1024, 720], ['a phone', 390, 844]].map(([w, width, height]) => ({ name: `Finances: a new transaction's category list is whole, on ${w}`, screen: 'finances', ...(width < 400 ? { phone: ['companion', 'finances'] } : {}), run: async (page) => {
+    await page.setViewportSize({ width, height });
+    await finTab(page, 'Transactions');
+    await page.click('#finances button:text-is("Add a transaction"):visible, #finances button[aria-label="Add a transaction"]:visible', { timeout: 5000 });
+    await page.fill('#finSheet label:has-text("Paid to") input', 'Holy Smokes');
+    await page.click('#finSheet .fx-cattagbtn', { timeout: 5000 });
+    await page.waitForSelector('.fx-catmenu .fx-catsearch:focus', { timeout: 5000 });
+    const bad = await page.evaluate(() => {
+      const m = document.querySelector('.fx-catmenu'), r = m.getBoundingClientRect(), t = document.querySelector('#finSheet .fx-cattagbtn').getBoundingClientRect();
+      const seen = (x, y) => m.contains(document.elementFromPoint(x, y));
+      const out = [[r.left + 6, r.top + 6], [r.right - 6, r.top + 6], [r.left + 6, r.bottom - 6], [r.right - 6, r.bottom - 6]].filter(([x, y]) => !seen(x, y)).map((p) => `cut off at ${p.map(Math.round)}`);
+      if (m.querySelector('.fx-catopts').scrollTop) out.push('with none picked, it does not start at its top');
+      if (Math.abs(r.left - t.left) > 2) out.push(`it starts at ${Math.round(r.left)}, its tag at ${Math.round(t.left)}`);
+      return out;
+    });
+    if (bad.length) throw new Error(bad.join('; '));
+    // The focus on the list itself, as touch leaves it: a key typed goes to its search.
+    await page.evaluate(() => document.querySelector('.fx-catmenu').focus());
+    await page.keyboard.type('gas');
+    if (await page.inputValue('.fx-catsearch') !== 'gas' || await page.locator('.fx-catopt').first().textContent() !== 'Gas') throw new Error('typing did not search the list');
+    await page.keyboard.press('Escape');
+    if (await page.locator('.fx-catmenu').count() || await page.locator('#finSheet').isHidden()) throw new Error('Esc closes the list, and only the list');
+    // A split's: the same, styled as the fields beside it, and by touch no keyboard opens over the list.
+    await page.click('#finSheet button:text-is("More details")');
+    await page.click('#finSheet button:has-text("Split")');
+    const last = page.locator('#finSheet .dedrow [role=combobox]').last();
+    await last.pressSequentially('g');
+    const part = await last.evaluate((f) => {
+      const l = f.parentElement.querySelector('.fx-suggestions'), r = l.getBoundingClientRect(), out = [];
+      for (const [x, y] of [[r.left + 6, r.top + 8], [r.right - 6, r.bottom - 8]]) if (!l.contains(document.elementFromPoint(x, y))) out.push(`a part's list is cut off at ${Math.round(x)},${Math.round(y)}`);
+      const b = f.getBoundingClientRect();
+      if (r.top < b.bottom && r.bottom > b.top) out.push('it covers what is typed');
+      const note = f.closest('.dedrow').querySelector('input[aria-label$="note"]');
+      for (const k of ['borderTopWidth', 'borderRadius', 'backgroundColor']) if (getComputedStyle(f)[k] !== getComputedStyle(note)[k]) out.push(`a part's category has another ${k} than its note`);
+      return out;
+    });
+    if (part.length) throw new Error(part.join('; '));
+    await page.click('#finSheet .fx-suggestions li:text-is("Gas")');
+    if (await last.inputValue() !== 'Gas' || await page.locator('.fx-suggestions').count()) throw new Error('the one picked is not in, or the list stayed');
   } })),
   // The ones in already: Sort takes those that say what they are, and Undo puts them back; a bank's, just in, sort themselves.
   { name: 'Finances: Sort files the uncategorized ones, with Undo, and a bank’s file themselves', screen: 'finances', mock: { ledger: { rev: 'r1', transactions: [
@@ -497,6 +561,87 @@ export const financesTransactionsSmokes = [
     const names2 = await left('.fx-transactions li .grow > strong');
     if (xs.length === 1 && xs[0] > names2[0] + 200) throw new Error('at 800px, still in columns');
   } },
+  // An iPhone opens the whole of a browser's own list over the form the moment its field is tapped. The places typed
+  // before show under the field instead, a few, and only once something is typed.
+  // Years of transactions: each letter searched read every date and matched every shop's name again (two seconds a letter with
+  // 8,000). Counted, not timed: a letter typed after the first says almost no dates of its own.
+  { name: 'Finances: years of transactions, and a letter searched does its work once', screen: 'finances', mock: { ledger: { ...ledger, transactions: [...ledger.transactions,
+    ...Array.from({ length: 6000 }, (_, i) => ({ id: `y${i}`, date: new Date(Date.UTC(2026, 9, 20) - Math.floor(i / 5) * 864e5).toISOString().slice(0, 10), account: 'chk', amount: -(5 + (i * 37) % 180), payee: ['Kroger', 'Costco', 'Shell', 'Target'][i % 4], category: 'Groceries' }))] } }, run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 15000 });
+    await page.waitForSelector('.fx-txsearch', { timeout: 15000 });
+    await page.fill('.fx-txsearch', 'k');
+    await page.waitForSelector('.fx-transactions h2:has-text("of 6,"), .fx-transactions :text("transactions of 6")', { timeout: 15000 });
+    await page.evaluate(() => { window.__days = 0; const say = Date.prototype.toLocaleDateString; Date.prototype.toLocaleDateString = function (...a) { window.__days++; return say.apply(this, a); }; });
+    await page.fill('.fx-txsearch', 'kro');
+    await page.waitForFunction(() => { const l = [...document.querySelectorAll('.fx-transactions .fx-rows li')]; return l.length > 20 && l.every((r) => /kroger/i.test(r.textContent)); }, null, { timeout: 15000 });
+    const days = await page.evaluate(() => window.__days);
+    if (days > 1000) throw new Error(`a letter searched said ${days} dates`);
+    if (await page.locator('.fx-transactions .fx-rows li').count() > 200) throw new Error('every row drawn at once');
+    // What is searched for still finds a day, an amount and an account.
+    for (const [q, hit] of [['oct 3', /Oct/], ['117.00', /117\.00/]]) {
+      await page.fill('.fx-txsearch', q);
+      await page.waitForFunction(() => document.querySelectorAll('.fx-transactions .fx-rows li').length > 0, null, { timeout: 15000 });
+      if (!hit.test(await page.locator('.fx-transactions').textContent())) throw new Error(q + ' found nothing of it');
+    }
+  } },
+  { name: 'The phone: a new transaction opens with nothing over it, and offers a few places as one is typed', screen: 'finances', phone: ['companion', 'finances', 'can-change'],
+    mock: { ledger: { ...ledger, transactions: [...ledger.transactions, ...['Cosmo Pizza', 'Coffee Corner', 'Taco Company', 'Copper Pot', 'Ace Hardware', 'Costco', 'Costco'].map((payee, i) => ({ id: `p${i}`, date: '2026-10-20', account: 'chk', amount: -9, payee, category: 'Eating out' }))] } }, run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.click('#finRoot .fx-addsplit > button >> nth=0');
+    const who = '.txform input[aria-label="Paid to"]', alike = '.txform [aria-label="Typed before"] button';
+    await page.waitForSelector(who, { timeout: 5000 });
+    if (await page.$('.txform datalist, .txform input[list]')) throw new Error('the browser’s own list is still there');
+    if (await page.$(`${alike}, .txform [role=listbox]`)) throw new Error('a list shows before anything is typed');
+    await page.locator(who).pressSequentially('co');
+    await page.waitForSelector(alike, { timeout: 5000 });
+    const names = await page.$$eval(alike + ' > span:last-child', (l) => l.map((b) => b.textContent.trim()));
+    if (names.length !== 4 || names[0] !== 'Costco' || names.includes('Ace Hardware')) throw new Error('offered ' + names.join(', '));
+    // More details, pressed while they show, is still under the finger.
+    const more = await page.locator('.txform button:text-is("More details")').boundingBox();
+    await page.mouse.move(more.x + more.width / 2, more.y + more.height / 2); await page.mouse.down(); await page.waitForTimeout(80); await page.mouse.up();
+    await page.waitForSelector('.txform label:has-text("Category") input', { timeout: 3000 });
+    // One picked fills in its name and category, and the amount is next.
+    await page.fill(who, 'cosm');
+    await page.click(`${alike}:has-text("Cosmo Pizza")`);
+    if ((await page.inputValue(who)) !== 'Cosmo Pizza' || (await page.inputValue('.txform label:has-text("Category") input')) !== 'Eating out') throw new Error('the place picked did not fill the form');
+    if (!(await page.evaluate(() => !!document.activeElement.closest('.moneyfield')))) throw new Error('the amount is not next');
+    if (await page.$(alike)) throw new Error('the places stay once one is picked');
+    // The category's own few, by the keys too; Escape lets go of them and not of the form.
+    const cat = '.txform label:has-text("Category") input';
+    await page.fill(cat, 'gr');
+    await page.waitForSelector('.txform [role=option]:text-is("Groceries")', { timeout: 3000 });
+    await page.press(cat, 'Escape');
+    if (await page.$('.txform [role=option]') || !(await page.isVisible('.txform'))) throw new Error('Escape did not let go of the list alone');
+    await page.fill(cat, 'gro');
+    await page.press(cat, 'ArrowDown'); await page.press(cat, 'Enter');
+    if ((await page.inputValue(cat)) !== 'Groceries') throw new Error('the keys did not pick it: ' + (await page.inputValue(cat)));
+  } },
+  // A phone's list starts sooner and goes further: no month over it, two buttons not five, and a purchase in two lines.
+  { name: 'The phone: Transactions fits twice as many, with Select and Import a file in Manage', screen: 'finances', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.waitForSelector('.fx-txday li:has-text("Costco")', { timeout: 5000 });
+    const bar = '.fx-transactions .fx-actions';
+    for (const gone of ['.fx-txsum', `${bar} > button:text-is("Select")`, `${bar} > button:text-is("Import a file")`]) if (await page.$(gone)) throw new Error(`still over the list: ${gone}`);
+    if (await page.isVisible('.fx-txsortpick')) throw new Error('the sort shows before Filters is asked for');
+    // Costco: the account beside its category, not under it; a transfer says from where to where, whole.
+    const [cat, acct] = await page.$eval('.fx-txday li:has-text("Costco")', (li) => ['.fx-txcat', '.fx-txacct'].map((q) => { const r = li.querySelector(q).getBoundingClientRect(); return r.top + r.height / 2; }));
+    if (Math.abs(cat - acct) > 4) throw new Error(`the account is ${Math.round(acct - cat)}px off its category's line`);
+    const moved = await page.$eval('.fx-txday li:has-text("\u2192")', (li) => { const e = li.querySelector('.fx-txacctname'); return { pill: !!li.querySelector('.fx-txcat').getClientRects().length, cut: e.scrollWidth > e.clientWidth + 1 }; });
+    if (moved.pill || moved.cut) throw new Error('a transfer: ' + JSON.stringify(moved));
+    // The sort is with the filters; one other than newest first stays in sight once they fold.
+    await page.click('.fx-txfilterbtn');
+    await page.selectOption('.fx-txsortpick', { label: 'Amount, most out first' });
+    await page.click('.fx-txfilterbtn');
+    if (!(await page.isVisible('.fx-txsortpick'))) throw new Error('sorted another way, with nothing to say so');
+    await page.click(`${bar} button:has-text("Manage")`);
+    await page.click('[role=menuitem]:text-is("Select")');
+    await page.waitForSelector('.fx-txpick', { timeout: 5000 });
+    await page.click(`${bar} > button:text-is("Done")`);
+    await page.waitForSelector('.fx-txpick', { state: 'detached', timeout: 5000 });
+    await page.click(`${bar} button:has-text("Manage")`);
+    await page.click('[role=menuitem]:text-is("Import a file")');
+    await page.waitForSelector('#finSheet:not([hidden]) h2:text-is("Import a file")', { timeout: 5000 });
+  } },
   { name: 'The phone: Transactions is the list, no columns to sort', screen: 'finances', phone: ['companion', 'finances'], run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });
     // The list starts near the top: no budgets before it, and the pop-ups wait behind Filters.
@@ -722,7 +867,7 @@ export const financesTransactionsSmokes = [
     if (t.payee !== 'Corner Market' || t.amount !== -23.6 || t.date !== '2026-10-28' || !t.receipt || t.splits?.length < 2 || Math.abs(t.splits.reduce((n, p) => n + p.amount, 0) + 23.6) > 0.005) throw new Error(`saved ${JSON.stringify(t)}`);
     // What was typed first is kept.
     await finAdd(page, 'Add a transaction');
-    await page.fill('#finSheet input[list="finPayees"]', 'Costco');
+    await page.fill('#finSheet input[aria-label="Paid to"]', 'Costco');
     await page.locator('#finSheet label:has-text("Amount") input').fill('80');
     await scan();
     await page.waitForSelector('#finSheet .fx-scan:has-text("Read from the receipt")', { timeout: 5000 });
@@ -738,7 +883,7 @@ export const financesTransactionsSmokes = [
     await page.setInputFiles('#finSheet input[aria-label="A receipt to read"]', { name: 'r.png', mimeType: 'image/png', buffer: png });
     await page.waitForSelector('#finSheet .fx-scan:has-text("The receipt is kept")', { timeout: 5000 });
     await assertCleanLayout(page);
-    await page.fill('#finSheet input[list="finPayees"]', 'Costco');
+    await page.fill('#finSheet input[aria-label="Paid to"]', 'Costco');
     await page.locator('#finSheet label:has-text("Amount") input').fill('12');
     await page.click('#finSheet button.primary');
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
@@ -774,7 +919,8 @@ export const financesTransactionsSmokes = [
     await page.fill('#finSheet label:has-text("Paid to") input', 'Corner Market');
     if ((await page.inputValue('#finSheet label:has-text("Category") input')) !== 'Groceries') throw new Error('the payee did not bring its category');
     await page.waitForSelector('#finSheet .formhead .fmark.icon[data-icon="spending"]', { timeout: 5000 });
-    await page.waitForSelector('#finCategories option[value="Eating out"]', { state: 'attached', timeout: 5000 });
+    await page.fill('#finSheet label:has-text("Category") input', 'eat');
+    await page.waitForSelector('#finSheet [role=option]:text-is("Eating out")', { timeout: 5000 });
     // Typed by hand, the category stays when the payee changes.
     await page.fill('#finSheet label:has-text("Category") input', 'Gifts and giving');
     await page.fill('#finSheet label:has-text("Paid to") input', 'Shell');

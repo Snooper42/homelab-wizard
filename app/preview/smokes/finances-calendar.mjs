@@ -1,5 +1,6 @@
 // Finances' smokes: the calendar, its link, reminders and subscriptions.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
+import { assertCleanLayout } from '../fixtures/layout.mjs';
 import { finances, ledger, ledgerMonths } from '../fixtures/finances.mjs';
 import { finAdd, finCardPage, finMore, finTab } from '../fixtures/steps-finances.mjs';
 
@@ -106,13 +107,38 @@ export const financesCalendarSmokes = [
   } },
   // Further ahead: past the chart's days, a year of what is planned, with no balance; Lumora Pro, yearly on Oct 23, shows
   // in October 2027, and the calendar goes no further.
+  // A window made narrow (the owner's, Dec 23): the month kept half the width beside its day, and each day was a sliver.
+  { name: 'Finances: a squished window keeps the calendar, holdings and money flow readable', screen: 'finances', mock: { ledger: ledgerMonths }, run: async (page) => {
+    const at = async (tab, widths, more) => {
+      await page.setViewportSize({ width: 1280, height: 860 });
+      await finTab(page, tab);
+      for (const width of widths) {
+        await page.setViewportSize({ width, height: 860 });
+        await page.waitForTimeout(150);
+        await assertCleanLayout(page);
+        const bad = more && await page.evaluate(more);
+        if (bad) throw new Error(`${tab} at ${width}: ${bad}`);
+      }
+    };
+    await at('Calendar', [900, 980, 1000, 1020, 1040, 1180, 1340], () => {
+      const day = document.querySelector('.fx-month td').getBoundingClientRect().width;
+      const cut = [...document.querySelectorAll('.fx-daybal')].filter((e) => e.scrollWidth > e.clientWidth + 1).length;
+      return day < 72 ? `a day is ${Math.round(day)}px wide` : cut ? `${cut} amounts are cut` : '';
+    });
+    await at('Investments', [1040, 1100, 1180], () => {
+      const who = Math.min(...[...document.querySelectorAll('.fx-holdings .fx-holdwho')].map((e) => e.getBoundingClientRect().height));
+      const tall = Math.max(...[...document.querySelectorAll('.fx-holdings .fx-holdwho')].map((e) => e.getBoundingClientRect().height));
+      return !who || tall > 64 ? `a holding's name is ${Math.round(tall)}px tall` : '';
+    });
+    await at('Reports', [1040, 1100, 1180]);
+  } },
   { name: 'Finances: the calendar reads a year ahead, a yearly renewal in its month', screen: 'finances', run: async (page) => {
     await finTab(page, 'Calendar', { timeout: 5000 });
     await page.waitForSelector('.fx-calendar h2:has-text("October 2026")', { timeout: 5000 });
     for (let i = 0; i < 12; i++) await page.click('.fx-calendar button[aria-label="The month after"]');
     await page.waitForSelector('.fx-calendar h2:has-text("October 2027")', { timeout: 5000 });
     if (!(await page.isDisabled('.fx-calendar button[aria-label="The month after"]'))) throw new Error('the calendar goes past a year');
-    await page.waitForSelector('.fx-calendar .fx-lead:has-text("What is planned this month")');
+    await page.waitForSelector('.fx-calendar .fx-lead:has-text("What is planned; balances are read to")');
     if (await page.$('.fx-month .fx-daybal')) throw new Error('a balance shows past where checking is read');
     await page.click('.fx-month button[data-day="2027-10-23"]');
     await page.waitForSelector('.fx-dayone li:has-text("Lumora Pro"):has-text("$200.00")', { timeout: 5000 });
@@ -127,7 +153,7 @@ export const financesCalendarSmokes = [
     await page.waitForSelector('.fx-month button[data-day="2027-07-05"] .fx-hol', { timeout: 5000 });
     // January 2027 holds both: checking each day to Jan 30, then what is planned.
     for (let i = 0; i < 6; i++) await page.click('.fx-calendar button[aria-label="The month before"]');
-    await page.waitForSelector('.fx-calendar .fx-lead:has-text("after it, what is planned")', { timeout: 5000 });
+    await page.waitForSelector('.fx-calendar .fx-lead:has-text("then what is planned")', { timeout: 5000 });
   } },
   // Before today: what the ledger recorded on each day, its payees' marks and the day's total, back to its first month;
   // a day picked lists them, each opening its form; a month before reads what it came to; a transfer is in no total.
@@ -151,7 +177,7 @@ export const financesCalendarSmokes = [
     // The month before: September, read from the ledger, and no further back than its first month (August).
     await page.click('.fx-calendar button[aria-label="The month before"]');
     await page.waitForSelector('.fx-calendar h2:has-text("September 2026")', { timeout: 5000 });
-    await page.waitForSelector('.fx-calendar .fx-lead:text-is("What your transactions recorded: 2 payments out, +$2,225.00 in all.")', { timeout: 5000 });
+    await page.waitForSelector('.fx-calendar .fx-lead:text-is("2 payments out, +$2,225.00 in all")', { timeout: 5000 });
     // A month past is what was recorded, not "so far".
     await page.waitForSelector('.fx-monthone li:has(.grow > strong:text-is("Recorded")):has-text("+$2,225.00")', { timeout: 5000 });
     await page.click('.fx-calendar button[aria-label="The month before"]');
@@ -173,10 +199,11 @@ export const financesCalendarSmokes = [
     await page.waitForSelector(`${card} li:has-text("Paychecks"):has-text("3 paychecks · Alex, Jordan"):has-text("+$6,700.00")`, { timeout: 5000 });
     await page.waitForSelector(`${card} li:has-text("Lowest in checking"):has-text("Thu, Nov 5, under your $500 cushion"):has-text("$407.91")`, { timeout: 5000 });
     if (await page.$(`${card} li:has-text("Recorded so far")`)) throw new Error('a month ahead says what was recorded');
+    // Narrow, the month is still a month, and the day pressed comes right under it.
     await page.setViewportSize({ width: 860, height: 900 });
-    await page.waitForSelector('.fx-weeks', { state: 'visible', timeout: 5000 });
-    const above = await page.evaluate(() => document.querySelector('.fx-monthone').getBoundingClientRect().top < document.querySelector('.fx-calendar').getBoundingClientRect().top);
-    if (!above) throw new Error('narrow, the month in all comes after the week list');
+    await page.waitForSelector('.fx-month', { state: 'visible', timeout: 5000 });
+    const order = await page.evaluate(() => ['.fx-calendar', '.fx-dayone', '.fx-monthone'].map((q) => document.querySelector(q).getBoundingClientRect().top));
+    if (!(order[0] < order[1] && order[1] < order[2])) throw new Error(`narrow: ${order}`);
   } },
   // A day clicked on the checking chart opens it on the calendar (Alex's Nov 6 paycheck, its green mark); the Calendar
   // tab picked after opens on today again.
@@ -233,12 +260,14 @@ export const financesCalendarSmokes = [
   } },
   // A bill charged to a card moves no checking money, yet shows on its day, on its card and with the card's due day, apart
   // from checking: its mark in the cell, a row in the day's card, and read out; on the phone, in the day's list.
-  ...[[false, 'Finances: a card’s charge shows on its day, on its card'], [true, 'The phone: a card’s charge shows in the day’s list']].map(([phone, name]) => ({ name, screen: 'finances', ...(phone ? { phone: ['companion', 'finances'] } : {}),
+  ...[[false, 'Finances: a card’s charge shows on its day, on its card'], [true, 'The phone: a card’s charge is a ring on its day, and in the day’s card']].map(([phone, name]) => ({ name, screen: 'finances', ...(phone ? { phone: ['companion', 'finances'] } : {}),
     mock: { finances: { ...finances, ...(phone ? { readOnly: true } : {}), days: finances.days.map((d) => (d.date === '2026-11-12' ? { ...d, charges: [{ payment: 'spotify', amount: -11.99, card: 'visa', due: '2026-11-21' }] } : d)) } }, run: async (page) => {
     await finTab(page, 'Calendar', { timeout: 5000 });
     await page.click('.fx-calendar button[aria-label="The month after"]');
     if (phone) {
-      await page.waitForSelector('.fx-weeks .fx-weekday:has(h3:has-text("Nov 12")) li:has-text("Spotify"):has-text("On Chase Freedom, due Nov 21")', { timeout: 5000 });
+      await page.waitForSelector('.fx-month button[data-day="2026-11-12"] .fx-dotc', { state: 'visible', timeout: 5000 });
+      await page.click('.fx-month button[data-day="2026-11-12"]');
+      await page.waitForSelector('.fx-dayone li:has-text("Spotify"):has-text("On Chase Freedom, due Nov 21")', { timeout: 5000 });
       return;
     }
     await page.waitForSelector('.fx-month button[data-day="2026-11-12"] .fx-daymarks > *:nth-child(2)', { timeout: 5000 });
@@ -248,14 +277,33 @@ export const financesCalendarSmokes = [
     await page.waitForSelector('.fx-dayone li:has-text("Spotify"):has-text("On Chase Freedom, due Nov 21"):has-text("$11.99")', { timeout: 5000 });
     if (await page.$('.fx-dayone li:has-text("Spotify") .fx-out, .fx-dayone li:has-text("Spotify") .fx-in')) throw new Error('a charge reads as checking money');
   } })),
-  { name: 'The phone, the calendar is a list of the days something happens', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...finances, readOnly: true } }, run: async (page) => {
+  // A phone's calendar is a month, as every calendar is: seven columns that fit, dots for what moves, the day pressed under
+  // it, a swipe turns the month; no long list of days.
+  { name: 'The phone, the calendar is a month, and a day pressed opens under it', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...finances, readOnly: true } }, run: async (page) => {
     await finTab(page, 'Calendar', { timeout: 5000 });
     await page.click('.fx-calendar button[aria-label="The month after"]');
-    await page.waitForSelector('.fx-weeks .fx-weekday.fx-low h3:has-text("Nov 1")', { timeout: 5000 });
-    await page.waitForSelector('.fx-weeks .fx-weekday:has-text("Veterans Day")', { timeout: 5000 });
-    await page.waitForSelector('.fx-weeks .fx-weekday:has(h3:has-text("Nov 6")) li:has-text("Alex\'s paycheck")', { timeout: 5000 });
-    if (await page.isVisible('.fx-month')) throw new Error('the month grid shows on a phone');
-    if (await page.$('.fx-weeks li button')) throw new Error('a phone allowed only to look can open a payment');
+    await page.waitForSelector('.fx-month td.fx-low button[data-day="2026-11-01"]', { state: 'visible', timeout: 5000 });
+    const seen = await page.evaluate(() => {
+      const row = [...document.querySelectorAll('.fx-month tbody tr')][1], cells = [...row.cells].map((c) => c.getBoundingClientRect());
+      return { cols: new Set(cells.map((r) => Math.round(r.left))).size, rows: new Set(cells.map((r) => Math.round(r.top))).size, right: Math.max(...cells.map((r) => r.right)), wide: innerWidth, small: Math.min(...[...document.querySelectorAll('.fx-day')].map((b) => Math.min(b.clientWidth, b.clientHeight))), cut: [...document.querySelectorAll('.fx-daynum')].some((n) => n.scrollWidth > n.parentElement.clientWidth), heads: [...document.querySelectorAll('.fx-month th')].filter((h) => h.offsetWidth).length };
+    });
+    if (seen.cols !== 7 || seen.rows !== 1 || seen.right > seen.wide || seen.small < 34 || seen.cut || seen.heads !== 7) throw new Error(`the month: ${JSON.stringify(seen)}`);
+    if (await page.$('.fx-weeks, .fx-weekday')) throw new Error('the long list of days is still there');
+    await page.waitForSelector('.fx-month button[data-day="2026-11-06"] .fx-doti', { state: 'visible', timeout: 5000 });
+    if (await page.isVisible('.fx-month .fx-daymarks')) throw new Error('logos are squeezed in a phone\'s day');
+    await page.click('.fx-month button[data-day="2026-11-06"]');
+    await page.waitForSelector('.fx-dayone li:has-text("Alex\'s paycheck")', { state: 'visible', timeout: 5000 });
+    await page.click('.fx-month button[data-day="2026-11-11"]');
+    await page.waitForSelector('.fx-dayone:has-text("Veterans Day")', { timeout: 5000 });
+    if (await page.$('.fx-dayone li button')) throw new Error('a phone allowed only to look can open a payment');
+    const swipe = (dx, dy) => page.evaluate(([x, y]) => { const t = document.querySelector('.fx-month'), at = (cx, cy) => new Touch({ identifier: 1, target: t, clientX: cx, clientY: cy });
+      t.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [at(200, 300)], changedTouches: [at(200, 300)] }));
+      t.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [at(200 + x, 300 + y)] })); }, [dx, dy]);
+    await swipe(-30, 200); // a scroll turns nothing
+    await page.waitForTimeout(100);
+    if (!(await page.textContent('.fx-calendar h2')).includes('November')) throw new Error('scrolling turned the month');
+    await swipe(120, 5);
+    await page.waitForSelector('.fx-calendar h2:has-text("October 2026")', { timeout: 5000 });
   } },
   // The phone's Dashboard opens with the next two weeks of bills (a card's charge on its card, not counted as checking
   // money; savings and paychecks left out), then the goals, short, with See all; the computer's Dashboard is as it was.
@@ -295,7 +343,7 @@ export const financesCalendarSmokes = [
     if (await page.$('.fx-board > .fx-goals .fx-whatif, .fx-board > .fx-goals .fx-goalsshort, .fx-board > .fx-goals button:text-is("Add a goal")')) throw new Error('the Dashboard’s goals ask What if, or add');
     if (!(await page.textContent('.fx-goals li:has-text("Emergency fund")')).includes('$90.16 a paycheck, by Jun 30, 2028')) throw new Error('the goal does not say what it needs a paycheck');
     await page.click('.fx-goals button.fx-icon[aria-label="Open Goals"]');
-    await page.waitForSelector('.fx-whatif', { timeout: 3000 });
+    await page.waitForSelector('.fx-goals button:text-is("What if")', { timeout: 3000 });
     await finTab(page, 'Dashboard');
     await page.click('.fx-comingup button:text-is("Calendar")');
     await page.waitForSelector('.fx-calendar', { timeout: 3000 });

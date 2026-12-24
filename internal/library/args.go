@@ -67,6 +67,8 @@ var (
 	tidyIDs   = regexp.MustCompile(`^[0-9]+(,[0-9]+)*$`)
 	// tidyFiledID is one line of What I did today (inbox.py's describe).
 	tidyFiledID = regexp.MustCompile(`^[0-9a-f]{12}$`)
+	// cleanupRow is one line of Music cleanup's look (music_tidy_cleanup.py), an artist's with the name to keep.
+	cleanupRow = regexp.MustCompile(`^[0-9a-f]{12}(=[^\x00-\x1f]{1,300})?$`)
 )
 
 // ChosenBios stands for what TidyChooseBios last picked, wherever the page names it.
@@ -89,6 +91,9 @@ func screenArgs(kind, action string, args []string, staged func([]string) ([]str
 			i++
 		case action == "letgo" && a != "" && !strings.ContainsAny(a, `/\`) && !strings.HasPrefix(a, "-") && !strings.HasPrefix(a, "."):
 			// A film's or show's own folder, by name: Prepare holds each to what was marked.
+			out = append(out, a)
+		case kind == "music" && action == "cleanup" && (i == 0 && (a == "twice" || a == "artists" || a == "loose") || i > 0 && cleanupRow.MatchString(a)):
+			// The part set right, and the lines ticked: the engine holds each to what it finds itself.
 			out = append(out, a)
 		case kind == "trash" && tidyRunID.MatchString(a):
 			out = append(out, a)

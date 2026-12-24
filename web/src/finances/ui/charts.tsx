@@ -27,7 +27,7 @@ export interface AreaChartProps {
   /** One value a step (a day). */
   values: number[];
   /** Labels under the plot, at their step. */
-  xLabels: { i: number; label: string }[];
+  xLabels: { i: number; label: string; /** The step picked: stands out. */ on?: boolean }[];
   /** Marks on the line: money in (green) or out (red) that step. */
   marks?: { i: number; tone: 'in' | 'out' }[];
   /** A dashed level across, named in the legend: the cushion. */
@@ -114,7 +114,7 @@ export function AreaChart({ values, beside, xLabels, marks = [], threshold, ahea
           </>}
         </div>
       </div>
-      <div class={'fx-xlabels' + (showAxis ? '' : ' bare')} aria-hidden="true">{xLabels.map((l) => <span key={l.i} style={{ left: `${pct(l.i)}%` }}>{l.label}</span>)}</div>
+      <div class={'fx-xlabels' + (showAxis ? '' : ' bare')} aria-hidden="true">{xLabels.map((l) => <span key={l.i} class={l.on ? 'on' + (l.i > 0 && l.i < n - 1 ? ' mid' : '') : undefined} style={{ left: `${pct(l.i)}%` }}>{l.label}</span>)}</div>
     </figure>
   );
 }

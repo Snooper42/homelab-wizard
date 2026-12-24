@@ -14,7 +14,8 @@ const bigBill = 300;
 export function CheckingWidget({ v, L, sel, openDay }: { v: finance.View; L: Lookup; sel: number; openDay?: (day: string) => void }) {
   const [span, setSpan] = useState('31');
   const days = checkingDays(v, Number(span));
-  if (days.length < 2) return null;
+  // No checking account: a line at $0 says nothing.
+  if (days.length < 2 || !v.checking) return null;
   const cushion = v.plan.cushion || 0;
   const values = days.map((d) => d.balance);
   const low = values.indexOf(Math.min(...values));
@@ -51,7 +52,7 @@ export function CheckingWidget({ v, L, sel, openDay }: { v: finance.View; L: Loo
         {marks.some((m) => m.tone === 'in') && <li><Dot color="in" /><span class="fx-legendlabel">Paycheck</span></li>}
         {marks.some((m) => m.tone === 'out') && <li><Dot color="out" /><span class="fx-legendlabel">Bill of {compact(bigBill)} or more</span></li>}
         {!!cushion && <li><Dot color="out" shape="dash" /><span class="fx-legendlabel">{compact(cushion)} cushion</span></li>}
-        {from >= 0 && <li><Dot color="accent" shape="square" /><span class="fx-legendlabel">The paycheck picked</span></li>}
+        {from >= 0 && v.periods.some((x) => x.pay) && <li><Dot color="accent" shape="square" /><span class="fx-legendlabel">The paycheck picked</span></li>}
       </ul>
     </Widget>
   );

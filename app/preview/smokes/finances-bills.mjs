@@ -123,7 +123,7 @@ export const financesBillsSmokes = [
     await page.click('#finPeriod button[aria-label="The pay period after"]');
     await page.waitForSelector('#finPeriod h2:has-text("Jordan")', { timeout: 5000 });
     if ((await page.textContent('.fx-lead .card-figurevalue')) === first) throw new Error('picking another paycheck changed nothing');
-    for (const [tab, sel] of [['Recurring', '.fx-payments li:has-text("Netflix")'], ['Pay › Income', '.fx-person h2:has-text("Alex")'], ['Net worth', '.fx-ownlist li:has-text("RAV4")'], ['Dashboard', '.fx-lead']]) {
+    for (const [tab, sel] of [['Recurring', '.fx-payments li:has-text("Netflix")'], ['Pay › Income', '.fx-person h2:has-text("Alex")'], ['Accounts', '.fx-acctgroup li:has-text("RAV4")'], ['Dashboard', '.fx-lead']]) {
       await finTab(page, tab);
       await page.waitForSelector(sel, { timeout: 5000 });
     }
@@ -452,6 +452,35 @@ export const financesBillsSmokes = [
     if (await page.$('.fx-yeartable, .fx-yearahead')) throw new Error('the old year ahead table is still there');
     if (await page.$('.fx-foretable thead button')) throw new Error('a month can be picked as a paycheck');
   } },
+  // The card over the forecast (the owner, Dec 23): the day ran into its amount, "May 6$2,709.74", and was said twice; the shaded paycheck had no day.
+  { name: 'Finances: the forecast\'s card keeps the day, the amount and the account apart', screen: 'finances', run: async (page) => {
+    await finTab(page, 'Pay');
+    const plot = page.locator('.fx-forecast .fx-plot');
+    const card = async (share) => {
+      await plot.scrollIntoViewIfNeeded();
+      const r = await plot.boundingBox();
+      await page.mouse.move(r.x + r.width * share, r.y + 60);
+      await page.waitForSelector('.fx-forecast .fx-tip', { timeout: 5000 });
+      return page.evaluate(() => {
+        const tip = document.querySelector('.fx-forecast .fx-tip'), [day, amount] = [...tip.querySelector('.fx-tiphead').children].map((e) => e.getBoundingClientRect());
+        return { day: tip.querySelector('.fx-tiphead span').textContent, under: tip.querySelector('.fx-caption').textContent, gap: amount.left - day.right, lines: day.height };
+      });
+    };
+    for (const share of [0.3, 0.9]) {
+      const c = await card(share);
+      if (!/^[A-Z][a-z]{2} \d+ paycheck$/.test(c.day) || !/, by [A-Z][a-z]{2} \d+$/.test(c.under)) throw new Error(`the card says ${JSON.stringify(c)}`);
+      if (c.gap < 8 || c.lines > 24) throw new Error(`the day runs into its amount: ${JSON.stringify(c)}`);
+    }
+    const shaded = await page.evaluate(() => {
+      const mid = (e) => { const r = e.getBoundingClientRect(); return r.left + r.width / 2; };
+      const on = document.querySelectorAll('.fx-forecast .fx-xlabels .on');
+      return on.length === 1 ? Math.abs(mid(on[0]) - mid(document.querySelector('.fx-forecast .fx-band'))) : -1;
+    });
+    if (shaded < 0 || shaded > 3) throw new Error(`the shaded paycheck's day is not under it: ${shaded}`);
+    await page.click('.fx-forecast [role=radio]:text-is("By month")');
+    const m = await card(0.5);
+    if (!m.under.endsWith("at the month's end") || await page.$('.fx-forecast .fx-xlabels .on')) throw new Error(`by month: ${JSON.stringify(m)}`);
+  } },
   // Changes tried together stay on the forecast, each figure with how far it is from the plan; nothing is saved until Keep them.
   ...[['', undefined], ['The phone: ', ['companion', 'finances', 'can-change']]].map(([who, phone]) => ({ name: `${who}Finances: changes tried together show on the forecast, and Keep them saves them`, screen: 'finances', phone, run: async (page) => {
     if (phone) await page.setViewportSize({ width: 390, height: 844 });
@@ -686,8 +715,8 @@ export const financesBillsSmokes = [
     if ((await page.inputValue('#finSheet label:has-text("Spending on it between paychecks") input')) !== '450') throw new Error('its spending is not 450');
   } },
   { name: 'Finances: a card paid off by a payment cannot be paid off with each paycheck too', screen: 'finances', run: async (page) => {
-    await finTab(page, 'Net worth', { timeout: 5000 });
-    await acctForm(page, '.fx-owelist li:has-text("Chase Freedom") button');
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    await acctForm(page, '.fx-acctgroup li:has-text("Chase Freedom") button');
     await page.check('#finSheet label:has-text("I pay it off in full with each paycheck") input');
     await page.fill('#finSheet label:has-text("Spending on it between paychecks") input', '450');
     await page.click('#finSheet button:text-is("Save")');

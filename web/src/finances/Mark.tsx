@@ -41,6 +41,7 @@ const kindIcons: Record<string, string> = {
   trash: 'M3 6h18M8 6V3h8v3M6 6l1 15h10l1-15',
   health: 'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z',
   school: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5',
+  trip: 'M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z',
   minus: 'M5 12h14',
 };
 
@@ -181,7 +182,7 @@ const aliases: Record<string, string> = {
   // Subscriptions and shops, as people and statements write them.
   'yt music': 'youtubemusic', 'espn': 'espnplus', 'discovery plus': 'discoveryplus', 'mgm plus': 'mgmplus', 'amc plus': 'amcplus', 'apple fitness': 'applefitness', 'apple news': 'applenews', 'iheartradio': 'iheart', 'scribd': 'everand',
   'wsj': 'wallstreetjournal', 'economist': 'economist', 'washington post': 'thewashingtonpost', 'monarch': 'monarch', 'real debrid': 'realdebrid', 'nvidia': 'geforcenow', 'nest aware': 'googlehome', 'orange theory': 'orangetheory', 'ww': 'weightwatchers', 'weight watchers': 'weightwatchers', 'kindle unlimited': 'kindle',
-  'heb': 'heb', 'winn dixie': 'winndixie', 'stop shop': 'stopandshop', 'dollar shave': 'dollarshaveclub', 'dennys': 'dennys', 'popeye': 'popeyes', 'tj maxx': 'tjmaxx', 'tjmaxx': 'tjmaxx', 'ulta': 'ulta', 'dicks': 'dickssportinggoods', 'vs pink': 'victoriassecret', 'jc penney': 'jcpenney',
+  'heb': 'heb', 'winn dixie': 'winndixie', 'stop shop': 'stopandshop', 'dollar shave': 'dollarshaveclub', 'dennys': 'dennys', 'popeye': 'popeyes', 'tj maxx': 'tjmaxx', 'ann taylor': 'anntaylor', 'loft outlet': 'anntaylor', 'comenity': 'comenity', 'jared the': 'jared', 'coach com': 'coach', 'saks': 'saks', 'raymour': 'raymour', 'harley': 'harleydavidson', 'tjmaxx': 'tjmaxx', 'ulta': 'ulta', 'dicks': 'dickssportinggoods', 'vs pink': 'victoriassecret', 'jc penney': 'jcpenney',
   'rcl': 'royalcaribbean', 'rccl': 'royalcaribbean', 'royal carib': 'royalcaribbean', 'ncl': 'norwegiancruise', 'coke': 'cocacola', 'us postal service': 'usps', 'crunch gym': 'crunch', 'home depot': 'thehomedepot', 'sams': 'samsclub',
   // A bank as its card or statement names it.
   'tsp': 'thriftsavingsplan', 'jpmorgan': 'jpmorgan', 'jpmorgan chase': 'chase', 'health equity': 'healthequity', 'capital group': 'americanfunds', 'tasty trade': 'tastytrade', 'm1': 'm1finance',
@@ -236,8 +237,19 @@ const models: Record<string, string> = Object.fromEntries(Object.entries({
   audi: 'a3|a4|a6|q3|q5|q7|e tron',
 }).flatMap(([make, list]) => list.split('|').map((m) => [m, make])));
 
+/** The brands found so far, by name and kind: the same few shops are asked about once for every transaction. */
+const brandsFound = new Map<string, string | undefined>();
 export function brandOf(institution: string | undefined, name: string | undefined, kind?: string): string | undefined {
   if (institution) return institution;
+  const key = (kind || '') + '|' + (name || '');
+  if (brandsFound.has(key)) return brandsFound.get(key);
+  if (brandsFound.size >= 2000) brandsFound.clear();
+  const b = findBrand(name, kind);
+  brandsFound.set(key, b);
+  return b;
+}
+
+function findBrand(name: string | undefined, kind?: string): string | undefined {
   // Something else and collectibles pick no brand (a ring is no doorbell).
   if (kind === 'other' || kind === 'collectible') return undefined;
   const w = words(name || '');
@@ -275,17 +287,49 @@ export function Who({ name, n, size }: { name: string; n: number; size?: 'sm' | 
   return <span class={`fwho p${n}` + (size ? ' ' + size : '')} aria-hidden="true">{(name || '?').charAt(0).toUpperCase()}</span>;
 }
 
+/** Stores and others whose own card is one people carry: listed for a card, after the banks (the owner, Dec 23). */
+const storeCards = `amazon americaneagle apple athleta autozone bananarepublic bathandbodyworks bestbuy belk bloomingdales brooksbrothers cabelas costco delta dickssportinggoods dillards
+  disney gap guitarcenter harleydavidson hilton homegoods ikea jcpenney jcrew kohls lowes macys marriott marshalls menards neimanmarcus nordstrom oldnavy paypal petco petsmart
+  samsclub sears sephora shell target sweetwater thehomedepot tjmaxx tractorsupply ulta unitedairlines venmo victoriassecret walmart wayfair williamssonoma`.split(/\s+/);
+
+/** What a logo's picker offers for this kind; search looks past it, at every brand (a store's card, a carmaker's loan). */
 export function brandsFor(kind: string): string[] {
   const want = { checking: ['bank'], savings: ['bank'], card: ['card', 'bank'], investment: ['investment'], retirement: ['investment'], loan: ['bank'], car: ['car'], home: ['home'] }[kind];
   const byName = (list: string[]) => list.sort((a, b) => brands[a].name.localeCompare(brands[b].name));
   const fits = byName(Object.keys(brands).filter((k) => (want ? want.includes(brands[k].kind) : !brands[k].kind || brands[k].kind === 'card')));
   if (!want || kind === 'car' || kind === 'home') return fits;
   const makes = kind === 'loan' ? byName(Object.keys(brands).filter((k) => brands[k].kind === 'car')) : [];
-  return [...fits, ...makes, ...byName(Object.keys(brands).filter((k) => ['bank', 'investment', 'card'].includes(brands[k].kind) && !fits.includes(k)))];
+  const stores = kind === 'card' ? byName(storeCards.filter((k) => brands[k] && !fits.includes(k))) : [];
+  return [...fits, ...stores, ...makes, ...byName(Object.keys(brands).filter((k) => ['bank', 'investment', 'card'].includes(brands[k].kind) && !fits.includes(k)))];
 }
 
 /** Every brand, for a payment's picker: bills first, then the rest. */
 export const allBrands = (): string[] => Object.keys(brands).sort((a, b) => (brands[a].kind ? 1 : 0) - (brands[b].kind ? 1 : 0) || brands[a].name.localeCompare(brands[b].name));
+
+const bare = (s: string) => s.normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+/** One letter wrong, missing or too many between them, at most. */
+function near(a: string, b: string): boolean {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0, j = a.length, k = b.length;
+  while (i < j && i < k && a[i] === b[i]) i++;
+  while (j > i && k > i && a[j - 1] === b[k - 1]) { j--; k--; }
+  return j - i <= 1 && k - i <= 1;
+}
+
+/** The brands a search finds: those listed first, then every other. Spaces and marks don't count ("BestBuy", "jcpenney"), another name
+ *  for it does ("BofA"), and with none found, one letter may be off ("JC Penny"). */
+export function searchBrands(q: string, listed: string[]): string[] {
+  const want = bare(q);
+  if (!want) return listed;
+  const have = new Set(listed), all = [...listed, ...allBrands().filter((k) => !have.has(k))];
+  const known = findBrand(q);
+  const found = all.filter((k) => k === known || bare(brandName(k)).includes(want));
+  // What starts with it goes first: "gap" is Gap before Singapore Airlines.
+  const starts = (k: string) => (k === known || bare(brandName(k)).startsWith(want) ? 0 : 1);
+  if (found.length || want.length < 5) return found.sort((a, b) => starts(a) - starts(b));
+  return all.filter((k) => { const n = bare(brandName(k)); return [-1, 0, 1].some((d) => near(want, n.slice(0, want.length + d))); });
+}
 
 export const brandName = (k: string): string => brands[k]?.name || k;
 

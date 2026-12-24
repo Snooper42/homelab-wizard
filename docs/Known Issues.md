@@ -147,51 +147,62 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0302 | Clean albums swapped for explicit ones, not yet run from the app on the real library | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0301 | A requested film came back as its trailer | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0215 | Free software in Home › Subscriptions, not yet seen with the owner's own programs | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0216 | A book from Downloads added by Calibre-Web, not yet seen with the real one | Medium | MERGED |
-| ISSUE-0217 | The calculator, not yet seen on the Mac | Low | MERGED |
-| ISSUE-0218 | Reports for any dates, rules, past budgets and the month's bills, not yet seen on the real plan | Low | MERGED |
-| ISSUE-0219 | Moving in from Monarch, Mint or YNAB with one file, not yet run on a real export | Low | MERGED |
-| ISSUE-0220 | Library's New row, search, picture sizes and videos that won't open, not yet seen on the real drive | Low | MERGED |
-| ISSUE-0221 | Investments: money put in told from gain, not yet seen on the real accounts | Low | MERGED |
-| ISSUE-0222 | Library's Not watched, not yet seen with the real Jellyfin | Low | MERGED |
-| ISSUE-0223 | Finances' saved reports, not yet seen on the real plan | Low | MERGED |
-| ISSUE-0224 | Investments set against the market, not yet seen with the real Ghostfolio | Low | MERGED |
-| ISSUE-0225 | Library's drive saying when it fills, not yet seen on the real drive | Low | MERGED |
-| ISSUE-0226 | One shop by month, a budget covered from another, and a charge that came twice, not yet seen on the real plan | Low | MERGED |
-| ISSUE-0227 | Recurring transactions added or skipped with a tap, and saving after a payment lost its ID, not yet seen on the real plan | Low | MERGED |
-| ISSUE-0228 | Transactions file themselves | Low | MERGED |
-| ISSUE-0229 | A paycheck typed into Transactions was counted twice | Low | MERGED |
-| ISSUE-0230 | Adding a transaction on the phone took the long form for a card or a day | Low | MERGED |
-| ISSUE-0231 | Finances: pages slid when a kind was picked, and cards left empty space between them | Low | MERGED |
-| ISSUE-0232 | A transaction added away from home was lost | Low | MERGED |
-| ISSUE-0233 | Finances: arranging the Dashboard was fiddly | Low | MERGED |
-| ISSUE-0234 | In a browser, pop-ups ran past the window and Esc did nothing on an iPad | Low | MERGED |
-| ISSUE-0235 | Finances' forms were wide and long | Low | MERGED |
-| ISSUE-0236 | Paychecks didn't say what each account comes to | Low | MERGED |
-| ISSUE-0237 | A balance that is off didn't say why | Low | MERGED |
-| ISSUE-0238 | The inbox filed replaced albums back into Music | Low | MERGED |
-| ISSUE-0239 | Finances didn't say what can be spent today | Low | MERGED |
-| ISSUE-0240 | Finances on an iPhone was screens of scrolling, and its charts didn't answer a touch | Low | MERGED |
-| ISSUE-0241 | A show's page in Library was a list of file names | Low | MERGED |
-| ISSUE-0242 | Tonight, something to watch by time and mood, not yet seen with the real Jellyfin | Low | MERGED |
-| ISSUE-0243 | Returns, refunds and free trials on the Dashboard, not yet used on the owner's own | Low | MERGED |
-| ISSUE-0244 | Which card to use, from the rewards typed in, not yet used at a till | Low | MERGED |
-| ISSUE-0245 | Carry on, one shelf of what you're partway through, not yet seen with the real Jellyfin and Audiobookshelf | Low | MERGED |
-| ISSUE-0246 | Ripped songs read now and then for silent damage, not yet run on the real music drive | Low | MERGED |
-| ISSUE-0247 | Transactions asked in plain words, and the year in review, not yet seen with the owner's own | Low | MERGED |
-| ISSUE-0248 | Keep or let go, not yet run on the real library, Radarr and Sonarr | Low | MERGED |
-| ISSUE-0249 | Scan a receipt, not yet run on a real receipt | Low | MERGED |
-| ISSUE-0250 | Finances: Apple Pay adds the transaction itself | Low | MERGED |
-| ISSUE-0251 | Finances: every screen as tidy as Paychecks, and shorter on a phone | Low | MERGED |
-| ISSUE-0252 | Complete a set: films missing from a series | Low | MERGED |
-| ISSUE-0258 | A transaction added too soon could replace the whole history | High | MERGED |
+| ISSUE-0216 | A book from Downloads added by Calibre-Web, not yet seen with the real one | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0217 | The calculator, not yet seen on the Mac | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0218 | Reports for any dates, rules, past budgets and the month's bills, not yet seen on the real plan | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0219 | Moving in from Monarch, Mint or YNAB with one file, not yet run on a real export | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0220 | Library's New row, search, picture sizes and videos that won't open, not yet seen on the real drive | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0221 | Investments: money put in told from gain, not yet seen on the real accounts | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0222 | Library's Not watched, not yet seen with the real Jellyfin | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0223 | Finances' saved reports, not yet seen on the real plan | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0224 | Investments set against the market, not yet seen with the real Ghostfolio | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0225 | Library's drive saying when it fills, not yet seen on the real drive | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0226 | One shop by month, a budget covered from another, and a charge that came twice, not yet seen on the real plan | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0227 | Recurring transactions added or skipped with a tap, and saving after a payment lost its ID, not yet seen on the real plan | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0228 | Transactions file themselves | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0229 | A paycheck typed into Transactions was counted twice | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0230 | Adding a transaction on the phone took the long form for a card or a day | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0231 | Finances: pages slid when a kind was picked, and cards left empty space between them | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0232 | A transaction added away from home was lost | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0233 | Finances: arranging the Dashboard was fiddly | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0234 | In a browser, pop-ups ran past the window and Esc did nothing on an iPad | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0235 | Finances' forms were wide and long | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0236 | Paychecks didn't say what each account comes to | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0237 | A balance that is off didn't say why | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0238 | The inbox filed replaced albums back into Music | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0239 | Finances didn't say what can be spent today | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0240 | Finances on an iPhone was screens of scrolling, and its charts didn't answer a touch | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0241 | A show's page in Library was a list of file names | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0242 | Tonight, something to watch by time and mood, not yet seen with the real Jellyfin | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0243 | Returns, refunds and free trials on the Dashboard, not yet used on the owner's own | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0244 | Which card to use, from the rewards typed in, not yet used at a till | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0245 | Carry on, one shelf of what you're partway through, not yet seen with the real Jellyfin and Audiobookshelf | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0246 | Ripped songs read now and then for silent damage, not yet run on the real music drive | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0247 | Transactions asked in plain words, and the year in review, not yet seen with the owner's own | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0248 | Keep or let go, not yet run on the real library, Radarr and Sonarr | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0249 | Scan a receipt, not yet run on a real receipt | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0250 | Finances: Apple Pay adds the transaction itself | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0251 | Finances: every screen as tidy as Paychecks, and shorter on a phone | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0252 | Complete a set: films missing from a series | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0253 | The phone's Transactions list takes too much scrolling | Low | MERGED |
+| ISSUE-0254 | An iPhone opens a list over Add a transaction | Low | MERGED |
+| ISSUE-0255 | Net worth without the repeats, and a card for each goal | Low | MERGED |
+| ISSUE-0256 | A month to swipe through on the phone, and tidier Budgets, Recurring and Library | Low | MERGED |
+| ISSUE-0257 | Transactions keeps up with years of history, and a clear first day | Low | MERGED |
+| ISSUE-0259 | An emblem for every brand that showed only its name | Low | MERGED |
+| ISSUE-0260 | Music cleanup: copies, artists under several names, missing songs, leftovers | Low | MERGED |
+| ISSUE-0258 | A transaction added too soon could replace the whole history | High | READY FOR MAC VERIFICATION |
+| ISSUE-0261 | The category list was cut off by the form on an iPad | Medium | MERGED |
+| ISSUE-0262 | A narrow window squeezed the calendar, holdings and money flow | Medium | MERGED |
+| ISSUE-0263 | The forecast's card ran its date into the amount | Low | MERGED |
+| ISSUE-0264 | A new credit card offered banks only, not stores | Medium | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0200 | slskd's folder in Needs you, and each album in the apps' folders filed by itself, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0201 | The bank read by itself each day not yet seen on the real Mac with a real SimpleFIN link | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0202 | Games from Downloads filed into RomM's folders, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0213 | A book sent from the phone to one person's Kindle, not yet seen with the real Calibre-Web and a real Kindle | Medium | MERGED |
+| ISSUE-0213 | A book sent from the phone to one person's Kindle, not yet seen with the real Calibre-Web and a real Kindle | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0211 | Library's big jobs only at the Mac, not yet seen on the real phone | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0210 | Whose each account is, shared bills, and each member's own reminders, not yet seen with the real household | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0209 | Pending charges from the bank, and what's on the cards already, not yet seen with the real banks | Low | READY FOR MAC VERIFICATION |
@@ -793,6 +804,45 @@ Tested here with a stand-in for Radarr and Seerr, not the real ones. The list co
 
 Receipt: `ISSUE-0252: Complete a set lists films really missing: yes/no, the request is in Seerr: yes/no`
 
+## ISSUE-0253: The phone's Transactions list takes too much scrolling
+
+On a phone, Finances › Transactions showed about five purchases to a screen: the month's figures, a row of buttons and a two-line summary came first, and each purchase took three lines. Now Select and Import a file are in **Manage**, the sort is with the filters (and stays in sight when it isn't newest first), the month's figures are on Budgets, and a purchase is two lines, its account beside its category. A transfer says from where to where. In Reports, the stretch is a pop-up: *This year* was cut off. **Verify on the Mac:** none of it runs there; on the iPhone, open Finances › Transactions and see each purchase in two lines, its account beside its category; open **Manage** and find *Select* and *Import a file*; open Reports and pick *Dates* from the first pop-up. Receipt: `ISSUE-0253: purchases on one screen ___, Select in Manage: yes/no, Reports' dates fit: yes/no`
+
+## ISSUE-0254: An iPhone opens a list over Add a transaction
+
+On an iPhone, tapping *Add a transaction* opened a list of every place ever typed, over the form: Safari shows the whole of a browser's own list as soon as its field is active. Now nothing opens by itself. As a place is typed, up to four it could be show under it with their logos, the ones used most first, and one tapped fills in its name, category and account. Category, tag and currency fields offer a few the same way. **Manage › Categories** is a line for each category, and the one tapped opens to change its name, group and icon, or delete it. A group renamed keeps the categories under it. **Verify on the Mac:** none of it runs there; on the iPhone, open Finances and tap **Add**: no list covers the form. Type two letters of a place you use, and tap it under the field. Then open Transactions › Manage › Categories and tap one. Receipt: `ISSUE-0254: a list over the form yes/no, places offered as typed yes/no, Categories is one line each yes/no`
+
+## ISSUE-0255: Net worth without the repeats, and a card for each goal
+
+Net worth said again what the Dashboard and Accounts say (every account and its balance, and the figure three times), and Goals was two thin rows. Net worth is now one chart under its figure, then *What moved it* (each kind of account by what it added or took, its accounts a press away), *Where it's heading* (when it reaches the next round figures at the pace it has gone) and the loans. Each goal is a card: a ring round its icon, what is left, what it needs a paycheck, and **Reserve** on it. An account's equity, share paid off, pending charges and own currency are on Accounts.
+
+**On the Mac**
+1. Finances › Net worth. The figure is over the chart, and no list repeats every account. In *What moved it*, press **Loans**: your loans open under it, and the amounts add up to the change over the chart.
+2. *Where it's heading* has up to three round figures with a month each.
+3. Finances › Goals. Each goal is a card. **Reserve** on one puts its share by with each paycheck; **Undo** takes it back.
+4. Finances › Accounts. A home says its equity and a loan how much of it is paid.
+
+**Receipt:** `ISSUE-0255: net worth moved by ___, goals ___ cards, Reserve and Undo worked: yes/no`
+
+## ISSUE-0256: A month to swipe through on the phone, and tidier Budgets, Recurring and Library
+
+The Finances calendar on a phone was a list of weeks. It is a month now: a dot for money in, out, or on a card, a swipe to turn the month, and the pressed day opens under it. Budgets opens a line at a time, Recurring's lines are short, and Transactions on the Mac fits more on a screen. Library's front page shows its libraries two across on a phone, a library with no genres counted says so once, and a phone keeps the last 400 covers in memory, not 1,000.
+
+**On your iPhone** (the web page)
+1. Finances › Recurring › Calendar. A month shows. Swipe left: the next month. Press a day with a dot: what happens that day opens under the month.
+2. Library. The eight libraries are two across, all on one screen.
+
+**Receipt:** `ISSUE-0256: month and swipe worked: yes/no, libraries two across: yes/no`
+
+## ISSUE-0257: Transactions keeps up with years of history, and a clear first day
+
+With a few years of transactions, Transactions took over a second to open and about two seconds for each letter searched: every letter looked for unlinked bills, wrote out every date and matched every shop's name again. Each is done once now. And with only an account typed in, pages no longer show rows of zeros, *Safe to spend* before a bill is known, or a countdown to a paycheck nobody typed in.
+
+**On the Mac**
+1. Finances › Transactions, with all your history. Type a shop's name in the search: the list follows as you type.
+
+**Receipt:** `ISSUE-0257: search kept up as I typed: yes/no, about ___ transactions`
+
 ## ISSUE-0258: A transaction added too soon could replace the whole history
 
 A transaction added before the list had been read, or while it couldn't be read, was saved as the whole list: every one before it was gone. The computer now refuses any save of the transactions or the plan from a page that never read them. One added before the list is in joins it, and Transactions says when it can't be read, with **Try again**.
@@ -802,6 +852,70 @@ A transaction added before the list had been read, or while it couldn't be read,
 2. Open the app and press **N** straight away on Finances, add a small transaction, then look at Transactions: it is there, with all the others.
 
 **Receipt:** `ISSUE-0258: history whole: yes/no; one added at once joined the others: yes/no`
+
+## ISSUE-0259: An emblem for every brand that showed only its name
+
+Finances shows an emblem for each of the brands that had only their name until now, 463 of them: a plain shape in the
+brand's colours for what it's known for, or its initials in a badge. They're drawn for the app, not the companies' own
+artwork. A company whose logo is its short name (Gap, UBS, IHG) keeps it.
+
+On the Mac: **Finances › Transactions**, and **Finances › Bills & paychecks**. No row shows a long name squeezed into its circle.
+
+## ISSUE-0260: Music cleanup: copies, artists under several names, missing songs, leftovers
+
+Library › Music › *To do* has **Music cleanup**. **Check** reads the library and changes nothing. Then a row for each thing found: copies of the same music (**Remove…**), artists under several names (**Rename…**, with the name to keep), things out of place (**Tidy…**), and albums missing songs (**Show**, a list only). Each opens a list with a tick for every line. What goes, goes to the Trash; *Recently done* has **Undo**, which also puts names and moved songs back. A phone or another computer sees the lists and can't change anything.
+
+Two copies count as the same only when ffmpeg hears the same recording. Live, remix, deluxe and clean versions are left alone.
+
+Merged against made-up songs, never a real library. On the Mac:
+
+1. Library › Music › *To do* › **Music cleanup** › **Check**. The first look at a large library can take a while; a second is quick.
+2. Open each list and read it. Nothing in it should be a live, remix or deluxe version.
+3. In **Remove…**, untick all but one, press **Remove 1**, and check the better copy still plays.
+4. *Recently done* › **Undo**. The copy is back.
+5. Do the same with one artist in **Rename…**, then **Undo**. The old name is back in its songs.
+
+In Terminal, the look alone: `homelab media music cleanup`. It ends with what it found and changes nothing.
+
+## ISSUE-0261: The category list was cut off by the form on an iPad
+
+**What happened:** the *Pick a category* list in *Add a transaction* was cut off by the form's edges, so part of it couldn't be read or tapped. The list of names that opens as you type a split's category was cut off the same way on a phone.
+
+**What changed:** both open in front of the form, whole, inside the window. The category list starts at its first category, lines up with its button, and by touch no keyboard opens over it.
+
+**Check on an iPad:** Finances › Transactions › *Add a transaction*, type a place it doesn't know, and tap *Pick a category*. The whole list shows, and scrolls. With a keyboard attached, type `gas`: only matching ones are left.
+
+**Receipt:** `ISSUE-0261: whole list on the iPad: yes/no; typing searches it: yes/no`
+
+## ISSUE-0262: A narrow window squeezed the calendar, holdings and money flow
+
+**What happened:** in a window about half a laptop's screen wide, the calendar shared its row with the day beside it. Each day was a sliver, its logos in a pile and its amount cut off. At nearby widths, Investments cut its holdings' names and Reports' money flow wrote one label over another.
+
+**What changed:** the calendar has the whole row until there's room for both. Investments' positions are a line each in a narrow window, and the money flow's first names stop before the next label.
+
+**On the Mac:** Finances › Bills & paychecks › *Calendar*, then drag the window's edge slowly from wide to narrow. Every day stays wide enough for its amount. Do the same on **Investments** and **Reports**.
+
+**Receipt:** `ISSUE-0262: calendar whole at every width: yes/no; Investments and Reports too: yes/no`
+
+## ISSUE-0263: The forecast's card ran its date into the amount
+
+**What happened:** pointing at the paychecks forecast ran the date into its amount ("May 6$2,709.74") and said the date twice. The shaded paycheck had no date under it.
+
+**What changed:** the card has the paycheck and its amount side by side, with the account and the day it lasts until under them. The shaded paycheck's date is always shown, in bold.
+
+**On the Mac:** Finances › Paychecks, and point along the *Forecast* line. Pick another paycheck in the table: the shading and the bold date follow it.
+
+**Receipt:** `ISSUE-0263: forecast card reads clearly: yes/no; bold date under the shading: yes/no`
+
+## ISSUE-0264: A new credit card offered banks only, not stores
+
+**What happened:** adding a credit card offered only banks. Searching for a store with its own card, such as Best Buy or JCPenney, found nothing.
+
+**What changed:** store cards are listed after the banks, and the search looks at every brand the app draws. Spaces don't matter and one letter may be off ("BestBuy", "JC Penny"). 24 stores without a logo have one.
+
+**On the Mac:** Finances › Net worth › Add an account › *Credit card*. Search *BestBuy*, then *JC Penny*, and pick one: its logo and name fill in. Cancel when done.
+
+**Receipt:** `ISSUE-0264: Best Buy found: yes/no; JCPenney found: yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 
@@ -869,7 +983,7 @@ The genre count now keeps each film's, show's and book's genre (`~/.homelab-medi
 
 **Verify on the Mac:**
 
-1. Library › Movies › *To do* › **Count genres**. When it ends, a genre menu stands over the films; **Drama** lists only dramas.
+1. Library › Movies › *To do* › *Genres not counted yet* › **Count**. When it ends, a genre menu stands over the films; **Drama** lists only dramas.
 2. On the phone, open Library: one dropdown says *Overview*; tapped, it lists every section, and **Movies** opens Movies.
 
 ---

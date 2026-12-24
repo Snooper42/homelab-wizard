@@ -48,7 +48,10 @@ var actions = map[string]map[string]Action{
 		"genre-counts":      {Script: "music_tidy.py"},
 		// The clean albums; with --apply, swapped for explicit ones from Soulseek.
 		"explicit": {Script: "music_tidy.py", Lock: true},
-		"file":     {Script: "music_tidy.py", Lock: true},
+		// What's there twice, artists under several names, albums missing a song, what's out of place; with
+		// a part and --apply, that part set right.
+		"cleanup": {Script: "music_tidy.py", Lock: true},
+		"file":    {Script: "music_tidy.py", Lock: true},
 	},
 	"books": {
 		// books_run.py starts books_organizer.py (from outside, changed only on purpose)

@@ -1,5 +1,5 @@
 import { answer, type Asked } from '../ask';
-import { dayShort, plural } from '../money';
+import { dayShort, plural, times } from '../money';
 import { Amount } from '../ui/Amount';
 
 /** The answer to what was asked in the search, over the transactions it found: one figure, and what it is of. */
@@ -16,7 +16,7 @@ export function AnswerLine({ a, txs, amount, today, name, open }: { a: Asked; tx
     const what = `${name(top)}, ${dayShort(top.date)}`;
     sub = open ? <button type="button" class="linkbtn" onClick={() => open(top.id)}>{what}</button> : what;
   } else if (a.want === 'often') {
-    main = <strong>{plural(got.n, 'time')}</strong>;
+    main = <strong>{times(got.n)}</strong>;
     sub = <>{got.every && got.every > 1 ? `about every ${got.every} days · ` : ''}{figure(got.total / got.n)} each</>;
   } else if (a.want === 'average' && monthly) { main = <strong>{monthly}</strong>; sub = <>{figure(got.total)} in all</>; } else {
     main = <strong>{figure(got.total)}{got.total > 0 ? ' in' : ''}</strong>;

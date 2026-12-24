@@ -9,6 +9,7 @@ import { finAdd, finTab } from './steps-finances.mjs';
 import { tidyTab } from './steps-library.mjs';
 import { best, bestMock, bestNoKey, bestQuiet } from './library-best.mjs';
 import { clean, explicitTidy } from './library-explicit.mjs';
+import { cleanupTidy, found as cleanupFound } from './library-cleanup.mjs';
 import { mirrorMock, noHomelab } from './mirror.mjs';
 import { numbersWatchdog } from '../smokes/home-numbers.mjs';
 // Update apps' layout plan: Immich with a known newer release (on its v3 line), Tailscale whose version isn't labelled
@@ -336,6 +337,7 @@ const layoutScreens = [
       for (const id of ['#bestLooking', '#bestDone']) if (await page.locator(id + ' [aria-expanded="false"]').count()) await page.click(id + ' button'); }, { mock: bestMock(b) }]),
   ['Library › TV, Best versions’ line', 'tidy', async (page) => { await tidyTab(page, 'TV'); await page.waitForSelector('#tidyBest', { timeout: 5000 }); }, { mock: bestMock(best) }],
   ...[['not looked for', undefined], ['none', []], ['some', clean]].map(([w, c]) => [`Library › Music, clean albums, ${w}`, 'tidy', async (page) => { await tidyTab(page, 'Music'); await page.waitForSelector('#tidyTodo li:has-text("lean albums")', { timeout: 5000 }); }, { mock: { folded: false, tidy: explicitTidy(c) } }]),
+  ...[['copies', 'Remove…'], ['artists', 'Rename…'], ['out of place', 'Tidy…'], ['missing songs', 'Show']].map(([w, b]) => [`Library › Music cleanup, ${w}`, 'tidy', async (page) => { await tidyTab(page, 'Music'); await page.click(`#tidyTodo button:text-is("${b}")`, { timeout: 5000 }); await page.waitForSelector('#tidySheet:not([hidden]) .tidyplangroups', { timeout: 5000 }); }, { mock: { tidy: cleanupTidy(cleanupFound) } }]),
   ['Library › Music, swapping clean albums', 'tidy', async (page) => { await tidyTab(page, 'Music'); await page.click('#tidyTodo button:text-is("Swap…")', { timeout: 5000 }); await page.waitForSelector('#tidySheet:not([hidden]) .tidyplangroups', { timeout: 5000 }); }, { mock: { folded: false, tidy: explicitTidy(clean) } }],
   ['Library › Books, a book to send', 'tidy', async (page) => { await tidyTab(page, 'Books'); await page.locator('#tidySendBook input[type=file]').setInputFiles({ name: 'The Left Hand of Darkness - Ursula K. Le Guin.epub', mimeType: 'application/epub+zip', buffer: Buffer.alloc(3 << 20, 'b') }); await page.waitForSelector('#tidySendBook select', { timeout: 5000 }); }],
   // A library hidden: Show under the shelf; and Games with its drive away (Drive not plugged in, never Not set up).
@@ -566,7 +568,7 @@ const webLayoutScreens = [
   // F12: Goals joined Plan, Investments Net worth; four in each row of the phone's tabs.
   // An iPad or a laptop draws Finances as the desktop app does (its menu in the sidebar); a phone keeps the tabs.
   ...['Dashboard', 'Transactions'].map((t) => [`Finances › ${t}`, 'finances', async (page) => { await finTab(page, t, { timeout: 5000 }); await page.waitForTimeout(300); }, { phone: ['companion', 'finances', 'can-change'] }]),
-  ...['Goals', 'Investments'].map((t) => [`Finances › ${t}`, 'finances', async (page) => { await finTab(page, t, { timeout: 5000 }); await page.waitForTimeout(300); }, { phone: ['companion', 'finances'] }]),
+  ...['Goals', 'Investments', 'Calendar'].map((t) => [`Finances › ${t}`, 'finances', async (page) => { await finTab(page, t, { timeout: 5000 }); await page.waitForTimeout(300); }, { phone: ['companion', 'finances'] }]),
   // A household member's own Homelab (web/src/phone/mine).
   ["A member's Home, an app not working", 'status', async (page) => { await page.waitForSelector('#mineHome .mineapp.stuck', { timeout: 5000 }); }, { phone: ['companion', 'finances'], mock: { person: 'anna', mineApps: ['immich-server', 'jellyfin', 'mealie', 'vaultwarden', 'seerr'], stuck: ['mealie'] } }],
   ["A member's Edit", 'status', async (page) => { await page.click('#mineHome button:has-text("Edit")', { timeout: 5000 }); await page.waitForSelector('#mineEditSheet .minerow'); }, { phone: ['companion', 'finances'], mock: { person: 'anna', mineApps: ['immich-server', 'jellyfin', 'mealie'] } }],

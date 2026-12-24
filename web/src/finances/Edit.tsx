@@ -1,4 +1,5 @@
 // The sheet Finances' forms open in: one form per file in ./forms, and what they share in ./forms/shared.tsx.
+import { useState } from 'preact/hooks';
 import { render } from '../parts/guard';
 import { Sheet } from '../parts/Sheet';
 import { AccountForm } from './forms/Account';
@@ -15,10 +16,16 @@ import { ApplePayForm } from './forms/ApplePay';
 import { RulesForm } from './forms/Rules';
 import { TransactionForm } from './forms/Transaction';
 import { WhatIfForm } from './forms/WhatIf';
-import { type BankOps, type EditProps, type What, startOn } from './forms/shared';
+import { type BankOps, type EditProps, type What, startOn, startWith } from './forms/shared';
 
 export { startOn };
 export type { What, EditProps, BankOps };
+
+/** A transaction's form; Add again turns one kept into a new one like it, in place. */
+function Transact(edit: EditProps) {
+  const [copy, setCopy] = useState(false);
+  return <TransactionForm key={copy ? 'copy' : 'kept'} {...edit} id={copy ? undefined : edit.id} again={(t) => { startWith(t); setCopy(true); }} />;
+}
 
 function FinanceSheet({ edit }: { edit: EditProps | null }) {
   return (
@@ -27,7 +34,7 @@ function FinanceSheet({ edit }: { edit: EditProps | null }) {
       {edit?.what === 'account' && <AccountForm key={'a' + edit.n} {...edit} />}
       {edit?.what === 'person' && <PersonForm key={'e' + edit.n} {...edit} />}
       {edit?.what === 'balances' && <BalancesForm key={'b' + edit.n} {...edit} />}
-      {edit?.what === 'transaction' && <TransactionForm key={'t' + edit.n} {...edit} />}
+      {edit?.what === 'transaction' && <Transact key={'t' + edit.n} {...edit} />}
       {edit?.what === 'categories' && <CategoriesForm key={'c' + edit.n} {...edit} />}
       {edit?.what === 'budgets' && <BudgetsForm key={'g' + edit.n} {...edit} />}
       {(edit?.what === 'import' || edit?.what === 'bank') && <ImportForm key={'i' + edit.n} {...edit} />}

@@ -1,13 +1,15 @@
 // What Finances' forms share: the props each is given, the fields and buttons they're made of, and saving.
 import { isSum, workOut } from '../../parts/sum';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { allBrands, brandName, brandsFor, Mark, ownLogo } from '../Mark';
+import { allBrands, brandName, brandsFor, Mark, ownLogo, searchBrands } from '../Mark';
 import { currencySign, parseAmount } from '../money';
 
 export type What = 'account' | 'person' | 'payment' | 'balances' | 'transaction' | 'categories' | 'budgets' | 'import' | 'bank' | 'goal' | 'logos' | 'rules' | 'applepay' | 'card' | 'whatif';
 
 export interface EditProps {
   what: What;
+  /** Starts a new transaction from one kept (Add again). */
+  again?: (t: finance.Transaction) => void;
   /** What is changed; none adds one. */
   id?: string;
   /** A new account of this kind, past the choice of kind ("Add your checking account"). */
@@ -300,12 +302,11 @@ export function BrandPick({ kind, value, set, payment }: { kind: string; value: 
     return () => cancelAnimationFrame(id);
   }, [value]);
   const all = payment ? allBrands() : brandsFor(kind);
-  const want = q.trim().toLowerCase();
-  const shown = want ? all.filter((k) => brandName(k).toLowerCase().includes(want)) : all;
+  const shown = kind === 'car' && !payment ? searchBrands(q, all).filter((k) => all.includes(k)) : searchBrands(q, all);
   const broker = kind === 'investment' || kind === 'retirement';
-  const label = payment || kind === 'home' ? 'Logo' : kind === 'car' ? 'Make' : broker ? 'Broker' : 'Bank';
-  const none = payment || kind === 'home' ? 'None' : kind === 'car' ? 'Another make' : broker ? 'Another broker' : 'Another bank';
-  const what = payment ? 'logos' : kind === 'car' ? 'makes' : 'banks and brokers';
+  const label = payment || kind === 'home' ? 'Logo' : kind === 'car' ? 'Make' : broker ? 'Broker' : kind === 'card' ? 'Bank or store' : 'Bank';
+  const none = payment || kind === 'home' ? 'None' : kind === 'car' ? 'Another make' : broker ? 'Another broker' : kind === 'card' ? 'Another card' : 'Another bank';
+  const what = payment ? 'logos' : kind === 'car' ? 'makes' : kind === 'card' ? 'banks and stores' : 'banks and brokers';
   // One Tab stop for the whole grid (337 logos were 337 stops): the picked tile, and the arrow keys
   // move between tiles (up and down by a row as it is laid out), Home and End to the ends.
   const keys = (e: KeyboardEvent) => {

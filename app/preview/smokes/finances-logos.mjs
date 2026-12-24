@@ -21,8 +21,8 @@ export const financesLogosSmokes = [
     for (const name of ['Fidelity Rollover', 'Amex Blue', 'Platinum Card', 'Blue Cash Preferred']) if (!/\bart\b/.test(await mark(name).getAttribute('class'))) throw new Error(name + ' has no logo');
   } },
   { name: 'Finances: a form opens with its logo picked in view', screen: 'finances', run: async (page) => {
-    await finTab(page, 'Net worth', { timeout: 5000 });
-    await acctForm(page, '#finRoot .fx-owelist .rowopen:has(strong:text-is("Mortgage"))');
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    await acctForm(page, '#finRoot .fx-acctgroup .rowopen:has(strong:text-is("Mortgage"))');
     await page.waitForTimeout(300);
     const seen = await page.$eval('#finSheet .brandgrid', (g) => { const on = g.querySelector('.on').getBoundingClientRect(), r = g.getBoundingClientRect(); return on.top >= r.top - 1 && on.bottom <= r.bottom + 1; });
     if (!seen) throw new Error('Wells Fargo, picked, is scrolled out of sight');
@@ -35,10 +35,10 @@ export const financesLogosSmokes = [
   } },
   // Fidelity (no simple-icons mark) stands as its initial on its green, as a bank in no library does.
   { name: 'Finances: Fidelity and Ally show their own logos, not an initial', screen: 'finances', run: async (page) => {
-    await finTab(page, 'Net worth', { timeout: 5000 });
-    const fid = await page.$eval('.fx-ownlist li:has-text("Fidelity 401(k)") .fmark.logo.whole img', (e) => [decodeURIComponent(e.src).includes('#368727'), e.complete && e.naturalWidth > 0, e.getBoundingClientRect().width === e.parentElement.getBoundingClientRect().width]);
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    const fid = await page.$eval('.fx-acctgroup li:has-text("Fidelity 401(k)") .fmark.logo.whole img', (e) => [decodeURIComponent(e.src).includes('#368727'), e.complete && e.naturalWidth > 0, e.getBoundingClientRect().width === e.parentElement.getBoundingClientRect().width]);
     if (fid.includes(false)) throw new Error(`Fidelity's green pyramid: in its green, drawn, filling its circle: ${fid}`);
-    if (await page.locator('.fx-ownlist .fmark.mono:not(.auto)').count()) throw new Error('an account still shows letters');
+    if (await page.locator('.fx-acctgroup .fmark.mono:not(.auto)').count()) throw new Error('an account still shows letters');
     await finAdd(page, 'Add an account');
     await page.click('#finSheet button.kindrow:has(strong:text-is("Checking"))');
     await page.fill('#finSheet .brandsearch', 'ally');
@@ -79,9 +79,9 @@ export const financesLogosSmokes = [
   } },
   // An account's logo comes from its name as it is typed, a car's from its model, until one is picked; None picked by hand stays.
   { name: 'Finances: an account picks its logo from its name, a car from its model', screen: 'finances', mock: { finances: { ...finances, plan: { ...finances.plan, accounts: [...finances.plan.accounts, { id: 'cx5', name: '2021 CX-5', kind: 'car', balance: 21000 }, { id: 'fund', name: 'Model 3 fund', kind: 'savings', balance: 900 }] } } }, run: async (page) => {
-    await finTab(page, 'Net worth', { timeout: 5000 });
-    await page.waitForSelector('.fx-ownlist li:has-text("2021 CX-5") .fmark.logo', { timeout: 5000 });
-    if (await page.$('.fx-ownlist li:has-text("Model 3 fund") .fmark.logo:not(.stock)')) throw new Error('a savings account took a car make from a model name');
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    await page.waitForSelector('.fx-acctgroup li:has-text("2021 CX-5") .fmark.logo', { timeout: 5000 });
+    if (await page.$('.fx-acctgroup li:has-text("Model 3 fund") .fmark.logo:not(.stock)')) throw new Error('a savings account took a car make from a model name');
     const picked = () => page.textContent('#finSheet .brandgrid button[aria-checked=true] > span:not(.fmark)');
     for (const [kind, name, want] of [['Checking', 'Chase Checking', 'Chase'], ['Credit card', 'Amex Platinum', 'American Express'], ['Retirement', 'Fidelity 401(k)', 'Fidelity'], ['Savings', 'BofA Savings', 'Bank of America'], ['Car', 'Ford F-150', 'Ford'], ['Car', 'My CX-5', 'Mazda']]) {
       await finAdd(page, 'Add an account');
@@ -124,8 +124,8 @@ export const financesLogosSmokes = [
   // everywhere the brand is; one for a payment with no brand goes by its name; Remove takes it out.
   { name: 'Finances: your own image for a logo, kept and shown wherever the brand is', screen: 'finances', run: async (page) => {
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAEklEQVR4nGM4IafxHx9mGBkKAJwVg0EdiZhbAAAAAElFTkSuQmCC', 'base64');
-    await finTab(page, 'Net worth', { timeout: 5000 });
-    await acctForm(page, '.fx-ownlist li:has-text("Chase Checking") button');
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    await acctForm(page, '.fx-acctgroup li:has-text("Chase Checking") button');
     await page.click('#finSheet .ownlogo button:text-is("Use your own image for Chase")');
     await page.setInputFiles('#finSheet .ownlogo input[type=file]', { name: 'chase.png', mimeType: 'image/png', buffer: png });
     await page.waitForSelector('#finSheet .formhead .fmark.own img', { timeout: 5000 });
@@ -153,8 +153,8 @@ export const financesLogosSmokes = [
     // The Chase Freedom card's payment is Chase's too.
     await finTab(page, 'Recurring');
     await page.waitForSelector('.fx-payments li:has(.grow > strong:text-is("Chase Freedom")) .fmark.own img', { timeout: 5000 });
-    await finTab(page, 'Net worth');
-    await acctForm(page, '.fx-owelist li:has-text("Chase Freedom") button');
+    await finTab(page, 'Accounts');
+    await acctForm(page, '.fx-acctgroup li:has-text("Chase Freedom") button');
     await page.click('#finSheet .ownlogo button:text-is("Remove your image")');
     await page.click('#finSheet button:text-is("Save")');
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
@@ -245,12 +245,12 @@ export const financesLogosSmokes = [
   { name: 'Finances: Fidelity and American Express have their own logos, unless you picked another', screen: 'finances', mock: { finances: { ...finances, plan: { ...finances.plan,
     logos: { americanexpress: LOGO_FX.tiny, chase: LOGO_FX.tiny, fidelity: LOGO_FX.tile }, logosPicked: ['fidelity'],
     accounts: finances.plan.accounts.map((a) => (a.id === 'chk' ? { ...a, name: 'Amex Gold', institution: 'americanexpress' } : a.id === 'sav' ? { ...a, name: 'Fidelity', institution: 'fidelity' } : a)) } } }, run: async (page) => {
-    await finTab(page, 'Net worth', { timeout: 5000 });
-    const src = (name) => page.locator(`.fx-ownlist li:has-text("${name}") .fmark img`).first().getAttribute('src');
-    await page.waitForSelector('.fx-ownlist li:has-text("Amex Gold") .fmark.whole img', { timeout: 5000 });
+    await finTab(page, 'Accounts', { timeout: 5000 });
+    const src = (name) => page.locator(`.fx-acctgroup li:has-text("${name}") .fmark img`).first().getAttribute('src');
+    await page.waitForSelector('.fx-acctgroup li:has-text("Amex Gold") .fmark.whole img', { timeout: 5000 });
     if (!(await src('Amex Gold')).startsWith('data:image/svg+xml')) throw new Error('the picture kept from before is drawn, not the app’s own Amex');
     if ((await src('Fidelity')).startsWith('data:image/svg+xml')) throw new Error('the logo picked by hand for Fidelity is not used');
-    const w = await page.locator('.fx-ownlist li:has-text("Amex Gold") .fmark').first().evaluate((m) => m.querySelector('img').getBoundingClientRect().width / m.getBoundingClientRect().width);
+    const w = await page.locator('.fx-acctgroup li:has-text("Amex Gold") .fmark').first().evaluate((m) => m.querySelector('img').getBoundingClientRect().width / m.getBoundingClientRect().width);
     if (w < 0.99) throw new Error(`Amex fills ${Math.round(w * 100)}% of its circle`);
   } },
   { name: "Finances: a site's tiny icon is refused, not blown up", screen: 'finances', mock: { logoImage: LOGO_FX.tiny }, run: async (page) => {
@@ -282,9 +282,9 @@ export const financesLogosSmokes = [
     await finTab(page, 'Recurring', { timeout: 5000 });
     await page.waitForSelector('.fx-payments li:has-text("Netflix") .fmark.logo', { timeout: 5000 });
     if (!(await round('.fx-payments li:has-text("Netflix") .fmark'))) throw new Error('a payment\'s logo is not round');
-    await finTab(page, 'Net worth');
-    await page.waitForSelector('.fx-ownlist li:has-text("RAV4") .fmark', { timeout: 5000 });
-    if (!(await round('.fx-ownlist li:has-text("RAV4") .fmark'))) throw new Error('an account\'s logo is not round');
+    await finTab(page, 'Accounts');
+    await page.waitForSelector('.fx-acctgroup li:has-text("RAV4") .fmark', { timeout: 5000 });
+    if (!(await round('.fx-acctgroup li:has-text("RAV4") .fmark'))) throw new Error('an account\'s logo is not round');
     await finTab(page, 'Transactions');
     await page.waitForSelector('.fx-txday .fmark', { timeout: 5000 });
     if (!(await page.$$eval('.fx-txday .fmark', (ms) => ms.every((e) => getComputedStyle(e).borderRadius === '50%')))) throw new Error('a transaction\'s mark is not round');

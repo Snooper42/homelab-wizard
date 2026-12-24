@@ -20,7 +20,8 @@ const cents = (n: number) => Math.round(n * 100) / 100;
 
 export function safeToSpend(v: finance.View, L: Lookup): Safe | undefined {
   const ahead = (v.days || []).filter((d) => d.date >= v.today);
-  if (!v.checking || !ahead.length) return undefined;
+  // Before a paycheck or a bill is known, all of checking would look free.
+  if (!v.checking || !ahead.length || !(v.plan.people?.length || v.plan.payments?.length)) return undefined;
   // Spending today lowers every day after it, so the lowest one ahead is the limit, not the next payday's.
   const low = ahead.reduce((m, d) => (d.balance < m.balance - 0.005 ? d : m));
   const cushion = v.plan.cushion || 0;

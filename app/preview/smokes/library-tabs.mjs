@@ -241,7 +241,7 @@ export const libraryTabsSmokes = [
     await tidyTab(page, 'Movies');
     await page.waitForSelector('#tidy .tidygenre option:text-matches("^Drama")', { state: 'attached', timeout: 3000 });
     await tidyTab(page, 'TV');
-    await page.click('#tidyTodo li:has(strong:has-text("Count genres")) button:text-is("Count genres")', { timeout: 5000 });
+    await page.click('#tidyTodo li:has(strong:has-text("Genres not counted yet")) button:text-is("Count")', { timeout: 5000 });
     await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).length === 1, null, { timeout: 5000 });
     const runs = await page.evaluate(() => window.__MOCK.tidyRuns);
     if (JSON.stringify(runs[0]) !== JSON.stringify(['tv', 'genre-counts', [], false])) throw new Error(JSON.stringify(runs));
@@ -253,7 +253,7 @@ export const libraryTabsSmokes = [
   // Genres counted before each one's was kept: the filter can't work yet, so To do offers the count once more.
   { name: 'Tidy Up: genres counted the old way are counted once more for the filter', screen: 'tidy', mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'movies' ? { ...l, last: { ...l.last, 'genre-counts': tidyRun('genre-counts', 3, { items: 352, unplaced: 0, source: 'Jellyfin', genres: { Drama: 352 } }) } } : l)) } }, run: async (page) => {
     await tidyTab(page, 'Movies');
-    await page.waitForSelector('#tidyTodo li:has(strong:has-text("Count genres")) button:text-is("Count genres")', { timeout: 5000 });
+    await page.waitForSelector('#tidyTodo li:has(strong:has-text("Genres not counted yet")) button:text-is("Count")', { timeout: 5000 });
     if (await page.locator('#tidy .tidygenre').count()) throw new Error('a genre filter with nothing to narrow by');
   } },
   // Two cards in a row line up as Finances' do (L4): the same height, the same padding, the figure on the same line.
@@ -282,10 +282,10 @@ export const libraryTabsSmokes = [
   // A library not counted yet offers it on its own tab, and runs its own count.
   { name: 'Tidy Up: TV’s genres are counted from its tab', screen: 'tidy', run: async (page) => {
     await tidyTab(page, 'TV');
-    const row = '#tidyTodo li:has(strong:has-text("Count genres"))';
+    const row = '#tidyTodo li:has(strong:has-text("Genres not counted yet"))';
     await page.waitForSelector(row, { timeout: 3000 });
     if (await page.locator('#tidyGenres, #tidy .tidygenre').count()) throw new Error('a genre filter with nothing counted');
-    await page.click(`${row} button:text-is("Count genres")`);
+    await page.click(`${row} button:text-is("Count")`);
     await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).length === 1, null, { timeout: 5000 });
     const runs = await page.evaluate(() => window.__MOCK.tidyRuns);
     if (JSON.stringify(runs[0]) !== JSON.stringify(['tv', 'genre-counts', [], false])) throw new Error(JSON.stringify(runs));
@@ -353,7 +353,7 @@ export const libraryTabsSmokes = [
   { name: 'Books says little: genres not counted yet, and no empty Recently done', screen: 'tidy', run: async (page) => {
     await tidyTab(page, 'Books');
     // Not counted yet: a To do row with Count genres, how it works behind ⓘ; no empty Genres box.
-    const row = '#tidyTodo li:has(strong:has-text("Count genres"))';
+    const row = '#tidyTodo li:has(strong:has-text("Genres not counted yet"))';
     await page.waitForSelector(row, { timeout: 5000 });
     if (await page.locator('#tidyGenres, #tidy .tidygenre').count()) throw new Error('an empty genre filter on Books');
     if (await page.locator('#tidy :text("See how your books split")').count()) throw new Error('the sentence is still on the page');
@@ -408,6 +408,17 @@ export const libraryTabsSmokes = [
     if (await page.locator('#tidy .tidyneeds li:has-text("unfinished shrink")').count()) throw new Error('the row stayed after the copies went');
   } },
   // Films missing from a series some of which are here: folded to a line, each a button away from Seerr.
+  // A drive pulled out, then back: said over the table, and read again without leaving the page.
+  { name: 'Library: a library that can’t be read is tried again', screen: 'tidy', mock: { tidyItemsError: 'the drive Media is not connected' }, run: async (page) => {
+    await tidyTab(page, 'Music');
+    const said = '#tidy [role=alert]:has-text("This library couldn\'t be read")';
+    await page.waitForSelector(`${said}:has-text("Media is not connected")`, { timeout: 5000 });
+    if (await page.locator('#tidy .tidytable :text("No albums here yet")').count()) throw new Error('it says the library is empty');
+    await page.evaluate(() => { window.__MOCK.tidyItemsError = ''; });
+    await page.click(`${said} button:text-is("Try again")`);
+    await page.waitForSelector('#tidy .tidytable .tidytr.opens', { timeout: 5000 });
+    if (await page.locator(said).count()) throw new Error('it still says it can’t be read');
+  } },
   ...[[1280, 800], [1024, 720], null].map((size) => ({ name: `Library: Complete a set${size ? ` at ${size[0]}` : ', on a phone'}`, screen: size ? 'tidy' : 'status', ...(size ? {} : { phone: ['companion', 'can-change'] }),
     mock: { folded: true, tidySets: { requests: true, sets: [
       { name: 'The Lord of the Rings', have: 2, of: 3, missing: [{ id: 122, title: 'The Return of the King', year: 2003 }] },
@@ -626,7 +637,7 @@ export const libraryTabsSmokes = [
     await page.waitForSelector(row, { timeout: 5000 });
     if (await page.$('#tidy .tidyneeds li:has-text("Look over your books")')) throw new Error('a review is offered with no library to read');
     // Nor the review's list or a genre count, which read Calibre's database.
-    if (await page.$('#tidyReview') || await page.$('#tidy .fx-board button:text-is("Count genres")')) throw new Error('the review or genres shown with no library');
+    if (await page.$('#tidyReview') || await page.$('#tidy .fx-board button:text-is("Count")')) throw new Error('the review or genres shown with no library');
     await page.click(`${row} button:text-is("Make it…")`);
     await page.waitForSelector('#tidySheet:not([hidden]) h2:text-is("Make a Calibre library from 301 books?")', { timeout: 5000 });
     await page.waitForSelector('#tidySheet:has-text("Books (before Calibre)")', { timeout: 2000 });

@@ -10,6 +10,7 @@ import { type Todo, todosFor, toolFor, toolsRow } from './todos';
 import { hostOnlyJob } from '../mirror';
 import { genreAsk, genresOf } from './widgets';
 import { explicitRow } from './explicit';
+import { cleanupRows } from './cleanup';
 import { VideoPage } from './Video';
 import { BooksPage } from './Books';
 import { ShelfPage } from './Shelf';
@@ -26,6 +27,7 @@ export function LibraryTab({ kind, d, job, act, review, reviewError, reloadRevie
     if ((l.stage === 'swapped' || l.stage === 'verified' || l.stage === 'freed') && !last(l, 'navidrome-cleanup')?.ok) extra.push({ kind: 'music', title: 'Tidy Navidrome after the swap', sub: '', hint: 'A full scan, and the old paths it still lists removed', go: { label: 'Tidy Navidrome', run: () => act.run('music', 'navidrome-cleanup'), quiet: true } });
     if (!last(l, 'playlists')?.ok) extra.push({ kind: 'music', title: 'A smart playlist for each genre', sub: '', hint: 'Navidrome fills them by itself as music is added', go: { label: 'Make playlists', onHost: hostOnlyJob('music', 'playlists'), run: () => act.run('music', 'playlists'), quiet: true } });
     if (l.soulseek) extra.push(explicitRow(l, act, d.trash));
+    extra.push(...cleanupRows(l, d, act));
     // Lyrics always have a row here once checked: when, and Check again; what the check counted is behind ⓘ (the rows
     // above already say what to add or tidy). Before, a check that found nothing to tidy or add left no lyrics option anywhere.
     const lr = last(l, 'lyrics'), ly = lr?.result;
@@ -66,9 +68,9 @@ export function LibraryTab({ kind, d, job, act, review, reviewError, reloadRevie
     // Counted, and nothing had a genre: how many were read, why behind ⓘ, and the key's own field a click away.
     const why = counted && counted.result?.why ? String(counted.result.why) : '';
     const read = counted ? n(counted.result?.items) : 0;
-    const genreRow: Todo[] = !l.found || (genresOf(d)[kind] && counted?.result?.each) ? [] : [{ kind, title: counted && !genresOf(d)[kind] ? (read ? `No genres in ${kind === 'tv' ? count(read, 'show') : things(kind, read)}` : 'No genres found yet') : 'Count genres',
+    const genreRow: Todo[] = !l.found || (genresOf(d)[kind] && counted?.result?.each) ? [] : [{ kind, title: counted && !genresOf(d)[kind] ? (read ? `No genres in ${kind === 'tv' ? count(read, 'show') : things(kind, read)}` : 'No genres found yet') : 'Genres not counted yet',
       hint: why ? why.charAt(0).toUpperCase() + why.slice(1) : genreAsk[kind], sub: '',
-      go: { label: counted && !genresOf(d)[kind] ? 'Count again' : 'Count genres', run: () => act.run(kind, 'genre-counts'), quiet: true },
+      go: { label: counted && !genresOf(d)[kind] ? 'Count again' : 'Count', run: () => act.run(kind, 'genre-counts'), quiet: true },
       also: /API key isn't set/.test(why) ? { label: 'Add Jellyfin’s API key', run: () => act.settings(['JELLYFIN_API_KEY']) } : undefined }];
     if (kind === 'books') {
       // The review's own line takes "N books could look tidier · Look…"; the rest are To do. With no Calibre library,

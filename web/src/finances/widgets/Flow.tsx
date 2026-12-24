@@ -116,7 +116,8 @@ export function MoneyFlowWidget({ v, L, ledger, edit, title = 'Money flow' }: { 
           { label: 'Taxes', hue: 7, value: f.taxes, sub: `${share(f.taxes)} of income` },
           { label: 'Expenses', hue: 'out' as const, value: f.expenses, sub: `${share(f.expenses)} of income` },
           { label: f.saved < 0 ? 'Short' : 'Saved', hue: savedHue, value: Math.abs(f.saved), sub: f.saved < 0 ? 'more out than in' : `${share(f.saved)} savings rate` },
-        ].map((t) => (
+        // No taxes in the plan or that month: no tile of $0.00.
+        ].filter((t) => t.label !== 'Taxes' || t.value).map((t) => (
           <div key={t.label} class="fx-flowtile">
             <span class="fx-caption"><Dot color={t.hue} shape="square" /> {t.label}</span>
             <span class="fx-flowfig"><Amount value={t.value} form="full" /></span>

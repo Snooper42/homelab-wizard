@@ -113,3 +113,9 @@ Material Design Icons (pictogrammers.com)
 -----------------------------------------
 Plain shapes (a duck, a crown, a bee) used by accountlogos.py. Apache License 2.0,
 http://www.apache.org/licenses/LICENSE-2.0
+
+Plain shapes in emblems.json
+----------------------------
+Material Design Icons (pictogrammers.com), Apache License 2.0
+Phosphor Icons, Copyright (c) 2023 Phosphor Icons, MIT License (as above)
+Fluent Emoji, Copyright (c) Microsoft Corporation, MIT License (as above)

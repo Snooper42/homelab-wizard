@@ -1,3 +1,4 @@
+import { type JSX } from 'preact';
 import { useState } from 'preact/hooks';
 import { Card } from '../parts/Card';
 import { Empty } from '../parts/Empty';
@@ -10,7 +11,7 @@ import { Dot, type Hue, Legend } from './ui/Legend';
 import { Widget } from './ui/Widget';
 import { AcctMark, Mark } from './Mark';
 import { LoansWidget } from './widgets/Loans';
-import { firstKept, grouped, groups, netWorth, rateOf, todayOf, type WorthMonth, worthByMonth, worthOf, worthOn, worthStart } from './model';
+import { firstKept, grouped, groups, rateOf, todayOf, type WorthMonth, worthByMonth, worthOf, worthOn, worthStart } from './model';
 import { compact, daysBetween, dayShort, type Lookup, money, moneyIn, monthName, owed, parseDay, tick, whole } from './money';
 import { useWhose } from './whose';
 
@@ -41,8 +42,23 @@ export function ago(day: string | undefined, today: string): string {
 
 const month = (day: string) => monthName(day).slice(0, 3);
 
+/** What an account says of itself past its balance: its own currency's figure, its equity, how much of it is paid off,
+ * what is pending, what a car cost. Nothing for most. */
+export function detailOf(v: finance.View, a: finance.Account): string {
+  const rate = rateOf(v.plan, a), loan = a.loan ? v.plan.accounts?.find((x) => x.id === a.loan) : undefined;
+  return [
+    // Kept in another currency: its own figure first, as the bank shows it.
+    a.currency && moneyIn(Math.abs(todayOf(v, a)) / rate, a.currency),
+    loan ? `${money(todayOf(v, a) - todayOf(v, loan))} equity`
+      : a.original ? `${Math.round(Math.max(0, Math.min(1, (a.original - todayOf(v, a) / rate) / a.original)) * 100)}% of ${a.currency ? moneyIn(a.original, a.currency).replace(/\.\d\d$/, '') : whole(a.original)} paid`
+      : a.kind === 'card' && a.pending ? `${moneyIn(a.pending, a.currency)} pending` : '',
+    // A car read from its purchase says so: what it cost, and when.
+    a.kind === 'car' && a.bought && a.boughtOn && `bought for ${a.currency ? moneyIn(a.bought, a.currency) : whole(a.bought)}, ${monthName(a.boughtOn).slice(0, 3)} ${a.boughtOn.slice(0, 4)}`,
+  ].filter(Boolean).join(' · ');
+}
+
 export function NetWorth({ v: all, L, edit, open, keep, group, setGroup, phone }: NetWorthProps) {
-  const parts = useParts(phone && !group, 'Net worth', [['time', 'Over time'], ['accounts', 'Accounts'], ['loans', 'Loans']]);
+  const parts = useParts(phone && !group, 'Net worth', [['time', 'Over time'], ['loans', 'Loans']]);
   // Drawn from the accounts of whoever is picked; what is kept is kept in the whole plan.
   const { shown: v, picker } = useWhose(all);
   const [range, setRange] = useState('3');
@@ -65,17 +81,8 @@ export function NetWorth({ v: all, L, edit, open, keep, group, setGroup, phone }
   const back = Math.max(1, Math.min(ranges.find(([k]) => k === range)?.[2] ?? 3, (today.getFullYear() - kept.getFullYear()) * 12 + today.getMonth() - kept.getMonth()));
   const months = worthByMonth(v, back, 3);
   const start = months[0];
-  const now = netWorth(v);
-  // A card or loan paid off is still owed, at $0, as the chart counts it.
   // A group opened from the sidebar: only its accounts are listed.
   const focus = group ? grouped(v).find((g) => g.key === group) : undefined;
-  const inFocus = (a: finance.Account) => !focus || focus.accounts.includes(a);
-  const owned = accounts.filter((a) => !owed(a.kind));
-  const debts = accounts.filter((a) => owed(a.kind));
-  const owes = debts.reduce((t, a) => t - worthOf(v, a), 0);
-  const loans = debts.filter((a) => a.kind === 'loan');
-  const onLoans = loans.reduce((t, a) => t - worthOf(v, a), 0);
-  const loanDrop = loans.reduce((t, a) => t + (worthOf(v, a) - worthOn(v, a, start.date)), 0);
   const ownedKeys = groups.filter((g) => g.key !== 'cards' && g.key !== 'loans' && months.some((m) => (m.owned[g.key] || 0) > 0));
   const netted = months.some((m) => m.secured > 0);
   const hasHome = ownedKeys.some((g) => g.key === 'property');
@@ -87,19 +94,14 @@ export function NetWorth({ v: all, L, edit, open, keep, group, setGroup, phone }
     const up = keys.map((g) => ({ key: g.key, value: g.key === 'property' ? Math.max(equity, 0) : m.owned[g.key] || 0, color: g.color }));
     return { up, down: m.owes - m.secured + (homeToo ? Math.max(-equity, 0) : 0), net: homeToo ? m.net : m.net - equity };
   };
+  const nowAt = bars(months.find((m) => m.date === v.today)!).net, thenAt = bars(start).net;
+  const anyOwed = months.some((m) => bars(m).down > 0.005);
   const owedName = netted ? 'Other debts' : 'Owed';
   const netName = homeToo ? 'Net worth' : 'Net worth without Home & car';
   const sorted = (list: finance.Account[]) => [...list].sort((a, b) => Math.abs(worthOf(v, b)) - Math.abs(worthOf(v, a)));
   const row = (a: finance.Account) => {
     const w = worthOf(v, a), d = w - worthOn(v, a, start.date);
-    const loan = a.loan ? accounts.find((x) => x.id === a.loan) : undefined;
-    const paid = a.original ? Math.max(0, Math.min(1, (a.original - todayOf(v, a) / rateOf(v.plan, a)) / a.original)) : -1;
-    // Kept in another currency: its own figure first, as the bank shows it.
-    const own = a.currency ? `${moneyIn(Math.abs(todayOf(v, a)) / rateOf(v.plan, a), a.currency)} · ` : '';
-    const sub = own + (loan ? `${money(todayOf(v, a) - todayOf(v, loan))} equity` : paid >= 0 ? `${Math.round(paid * 100)}% of ${a.currency ? moneyIn(a.original!, a.currency).replace(/\.\d\d$/, '') : whole(a.original)} paid` : a.kind === 'card' && a.pending ? `${moneyIn(a.pending, a.currency)} pending` : ago(a.updated, v.today));
-    // A car read from its purchase says so: what it cost, and when.
-    const car = a.kind === 'car' && a.bought && a.boughtOn ? ` · bought for ${a.currency ? moneyIn(a.bought, a.currency) : whole(a.bought)}, ${monthName(a.boughtOn).slice(0, 3)} ${a.boughtOn.slice(0, 4)}` : '';
-    return <Row key={a.id} lead={<AcctMark a={a} />} title={a.name} sub={sub + car}
+    return <Row key={a.id} lead={<AcctMark a={a} />} title={a.name} sub={detailOf(v, a) || ago(a.updated, v.today)}
       end={Math.abs(d) >= 0.5 ? <span class={'fx-change ' + (d > 0 ? 'fx-in' : 'fx-out')} title={`Since ${dayShort(start.date)}`}><span aria-hidden="true">{(d > 0) === (w >= 0) ? '↑ ' : '↓ '}</span>{compact(Math.abs(d))}<span class="fx-hidden"> {w >= 0 ? (d > 0 ? 'more' : 'less') : d > 0 ? 'less owed' : 'more owed'} since {dayShort(start.date)}</span></span> : undefined}
       when={<Amount value={Math.abs(w)} form="full" />} whenPlain
       onOpen={open ? () => open(a.id) : edit ? () => edit('account', a.id) : undefined} openLabel={open ? 'open' : 'edit'} />;
@@ -109,34 +111,20 @@ export function NetWorth({ v: all, L, edit, open, keep, group, setGroup, phone }
       {picker}
       {parts.bar}
       <div class="fx-board">
-        <div class="fx-figurerow">
-        <Widget title="Net worth" kind="fx-figurecard">
-          <Stat size="lg" value={<Amount value={now} />} />
-        </Widget>
-        <Widget title={`Since ${dayShort(start.date)}`} kind="fx-figurecard">
-          <Stat size="lg" value={<Amount value={now - start.net} sign tone="auto" />} aside={<Delta value={now - start.net} base={start.net} shareOnly />} />
-        </Widget>
-        <Widget title="What's owed" kind="fx-figurecard">
-          {/* A figure, as its neighbours are; how the loans moved is on hover (Say little). */}
-          {owes < 0.005 && !loans.length ? <p class="fx-say">Nothing owed: no card balance, no loan.</p>
-            : <Stat size="lg" value={<Amount value={owes} />}
-              aside={<span class="fx-owedmove" title={loans.length ? `${onLoans > owes / 2 ? 'Most of it on loans, ' : 'Loans '}${whole(Math.abs(loanDrop))} ${loanDrop >= 0 ? 'smaller' : 'larger'} than on ${dayShort(start.date)}` : undefined}>
-                <Delta value={owes - start.owes} base={start.owes} downIsGood shareOnly /></span>} />}
-        </Widget>
-        </div>
-
         {focus && <GroupCard v={v} focus={focus} months={months} range={range} setRange={setRange} clear={() => setGroup?.('')} />}
-        {parts.shows('time') && <Widget title="Net worth by month" span="all" kind="fx-worthchart"
+        {parts.shows('time') && <Widget title={netName} span="all" kind="fx-worthchart"
           actions={<>
             {hasHome && <Segmented label="What it counts" value={counted} pick={setCounted} options={[['all', 'Everything'], ['liquid', 'Without Home & car']]} />}
             <Segmented label="How far back" value={range} pick={setRange} options={ranges.map(([k, t]) => [k, t])} />
           </>}>
+          <Stat size="lg" value={<Amount value={nowAt} />} caption="Today"
+            aside={<div class="fx-right"><Amount value={nowAt - thenAt} sign tone="auto" form="full" /><div class="fx-sub">since {dayShort(start.date)}{thenAt > 0 && <> <Delta value={nowAt - thenAt} base={thenAt} shareOnly /></>}</div></div>} />
           <StackedBars format={tick} height={280}
             label={`${netName} at each month's end, what is owned stacked above zero${homeToo && netted ? ' (a home and car less their loans)' : ''} and what is owed below: ${months.map((m) => `${month(m.date)} ${money(bars(m).net)}${m.ahead ? ' ahead' : ''}`).join(', ')}.`}
             columns={months.map((m) => ({
               label: m.date === v.today ? 'Now' : month(m.date),
               up: bars(m).up.map(({ value, color }) => ({ value, color })),
-              down: [{ value: bars(m).down, color: 8 }],
+              down: anyOwed ? [{ value: bars(m).down, color: 8 }] : [],
               line: bars(m).net,
               ahead: m.ahead,
               estimated: m.estimated,
@@ -153,24 +141,17 @@ export function NetWorth({ v: all, L, edit, open, keep, group, setGroup, phone }
             }} />
           <Legend layout="inline" items={[
             ...keys.map((g) => ({ label: named(g), color: g.color })),
-            { label: owedName, color: 8 },
+            ...(anyOwed ? [{ label: owedName, color: 8 }] : []),
             { label: netName, color: 'muted', shape: 'line' },
-            ...(months.some((m) => m.ahead) ? [{ label: 'Ahead, from your paychecks and bills', color: 'muted' as const, shape: 'dash' as const }] : []),
-            ...(months.some((m) => m.estimated) ? [{ label: 'Before your first balance, worked back from your transactions', color: 'muted' as const, shape: 'dash' as const }] : []),
+            ...(months.some((m) => m.ahead) ? [{ label: 'Ahead', color: 'muted' as const, shape: 'dash' as const }] : []),
+            ...(months.some((m) => m.estimated) ? [{ label: 'Worked back', color: 'muted' as const, shape: 'dash' as const }] : []),
           ]} />
           {!focus && <TrackFrom v={all} L={L} keep={keep} />}
         </Widget>}
 
-        {parts.shows('accounts') && (!focus || focus.accounts.some((a) => !owed(a.kind))) && (
-          <Widget title={<>What you own <span class="fx-sub"><Amount value={owned.filter(inFocus).reduce((t, a) => t + worthOf(v, a), 0)} form="whole" /></span></>} kind="fx-ownlist" span={focus && !focus.accounts.some((a) => owed(a.kind)) ? 'all' : 2}>
-            <Rows kind="fx-rows">{sorted(owned.filter(inFocus)).map(row)}</Rows>
-          </Widget>
-        )}
-        {parts.shows('accounts') && (!focus || focus.accounts.some((a) => owed(a.kind))) && (
-          <Widget title={<>What you owe <span class="fx-sub"><Amount value={focus ? debts.filter(inFocus).reduce((t, a) => t - worthOf(v, a), 0) : owes} form="whole" /></span></>} kind="fx-owelist" span={focus ? 'all' : undefined}>
-            {debts.filter(inFocus).length ? <Rows kind="fx-rows">{sorted(debts.filter(inFocus)).map(row)}</Rows> : <Empty>Nothing owed.</Empty>}
-          </Widget>
-        )}
+        {!focus && parts.shows('time') && <Moved v={v} start={start.date} without={homeToo ? undefined : 'property'} row={row} />}
+        {!focus && parts.shows('time') && <Heading now={nowAt} then={thenAt} since={start.date} today={v.today} />}
+        {focus && <Widget title={focus.accounts.every((a) => owed(a.kind)) ? 'What you owe' : 'What you own'} span="all" kind="fx-grouplist"><Rows kind="fx-rows">{sorted(focus.accounts).map(row)}</Rows></Widget>}
         {parts.shows('loans') && <LoansWidget v={v} L={L} edit={edit} />}
       </div>
     </div>
@@ -259,3 +240,58 @@ function TrackFrom({ v, L, keep }: { v: finance.View; L: Lookup; keep?: (plan: f
   );
 }
 
+/** What moved net worth since a day: each kind of account by how much it added or took, its accounts a press away. */
+function Moved({ v, start, without, row }: { v: finance.View; start: string; /** A kind left out, with the loans against it. */ without?: string; row: (a: finance.Account) => JSX.Element }) {
+  const [open, setOpen] = useState('');
+  const all = v.plan.accounts || [];
+  const against = new Set(without ? all.filter((a) => groups.find((g) => g.key === without)!.kinds.includes(a.kind)).map((a) => a.loan) : []);
+  const list = grouped(v).filter((g) => g.key !== without).map((g) => {
+    const accounts = g.accounts.filter((a) => !against.has(a.id));
+    return { ...g, accounts, total: accounts.reduce((t, a) => t + worthOf(v, a), 0), change: accounts.reduce((t, a) => t + worthOf(v, a) - worthOn(v, a, start), 0) };
+  }).filter((g) => g.accounts.length).sort((a, b) => Math.abs(b.change) - Math.abs(a.change));
+  const most = Math.max(...list.map((g) => Math.abs(g.change)), 1);
+  return (
+    <Widget title={<>What moved it <span class="fx-sub">since {dayShort(start)}</span></>} span={2} kind="fx-moved">
+      <Rows kind="fx-rows">
+        {list.flatMap((g) => {
+          const on = open === g.key, debt = g.total < 0 || ['cards', 'loans'].includes(g.key), still = Math.abs(g.change) < 0.5;
+          return [
+            <Row key={g.key} lead={<Mark kind={g.key === 'investments' ? 'investment' : g.key === 'property' ? 'home' : g.key === 'cash' ? 'checking' : g.key === 'collectibles' ? 'collectible' : g.key === 'cards' ? 'card' : 'loan'} name={g.name} hue={g.color} />} title={g.name}
+              sub={`${whole(Math.abs(g.total))}${debt ? ' owed' : ''}`}
+              when={still ? <span class="fx-sub">No change</span> : <Amount value={g.change} sign tone="auto" form="whole" />} whenPlain
+              onOpen={() => setOpen(on ? '' : g.key)} openLabel={on ? 'hide its accounts' : 'show its accounts'}>
+              {!still && <span class={'fx-budgetbar' + (g.change < 0 ? ' out' : '')} aria-hidden="true"><span style={{ width: `${Math.max(1, (Math.abs(g.change) / most) * 100)}%` }} /></span>}
+            </Row>,
+            ...(on ? [<li key={g.key + ':in'} class="fx-movedin"><Rows kind="fx-rows">{[...g.accounts].sort((a, b) => Math.abs(worthOf(v, b)) - Math.abs(worthOf(v, a))).map(row)}</Rows></li>] : []),
+          ];
+        })}
+      </Rows>
+    </Widget>
+  );
+}
+
+/** The next round figures past an amount: $200k, $250k, $300k; from below zero, zero first. */
+export function milestones(now: number, count = 3): number[] {
+  const out: number[] = now < 0 ? [0] : [];
+  for (let size = 1000; out.length < count && size <= 1e9; size *= 10) for (const k of [1, 1.5, 2, 2.5, 3, 4, 5, 7.5]) if (k * size > now && out.length < count) out.push(k * size);
+  return out;
+}
+
+/** When it reaches the next round figures, at the pace it has gone. */
+function Heading({ now, then, since, today }: { now: number; then: number; since: string; today: string }) {
+  const months = daysBetween(since, today) / 30.44;
+  const pace = months > 0.5 ? (now - then) / months : 0;
+  const at = (to: number) => { const d = parseDay(today); return new Date(d.getFullYear(), d.getMonth() + Math.ceil((to - now) / pace), 1); };
+  // Past fifty years says nothing.
+  const list = pace > 0.5 ? milestones(now).filter((to) => (to - now) / pace < 600) : [];
+  if (months <= 0.5) return null;
+  return (
+    <Widget title="Where it's heading" kind="fx-heading">
+      {list.length ? <>
+        <Rows kind="fx-rows">{list.map((to) => { const d = at(to); return <Row key={to} title={to ? <Amount value={to} form="whole" /> : 'Out of debt'}
+          when={d.toLocaleDateString(undefined, { month: 'short', year: 'numeric' })} whenPlain />; })}</Rows>
+        <p class="fx-sub"><Amount value={pace} sign form="whole" /> a month since {dayShort(since)}</p>
+      </> : <Empty>Not growing since {dayShort(since)}.</Empty>}
+    </Widget>
+  );
+}
