@@ -325,6 +325,11 @@ func TestItemsVideoFiguresStatesAndFilters(t *testing.T) {
 	write(filepath.Join(home, ".homelab-media", "tv.json"), record(map[string]string{ep("Bluey", "Season 01", "S01E01"): "bloated"}))
 	before, _ := os.ReadFile(filepath.Join(home, ".homelab-media", "movies.json"))
 
+	// A streamed film: both ways it is kept, by name alone and with no size.
+	if d, err := Item(root, "movies", "Arrival (2016)"); err != nil || len(d.Files) != 2 || !d.Files[0].Stream || !d.Files[1].Stream || d.Files[0].Size != 0 || d.Size != 0 {
+		t.Fatalf("%+v %v", d, err)
+	}
+
 	got, err := Items(root, "movies", "", "", "", 0, 10)
 	if err != nil || got.Total != 3 {
 		t.Fatalf("%+v %v", got, err)
@@ -578,6 +583,33 @@ func TestItemsComicIssuesAndSize(t *testing.T) {
 	}
 	if e.Title != "Empty" || e.Issues != 0 || e.Size != 0 || e.Sub != "0 issues" {
 		t.Errorf("Empty: %+v", e)
+	}
+}
+
+// Comics sorted by publisher list their series, not the publishers; a series' volumes and annuals are part of it, and
+// its page opens by where it is.
+func TestItemsComicsUnderTheirPublishers(t *testing.T) {
+	root, media := collectionHome(t)
+	comics := filepath.Join(media, "comics")
+	for _, f := range []string{"DC/Batman (2016)/Batman 001.cbz", "DC/Batman (2016)/Batman 002.cbz", "DC/Superman/Volume 1/Superman 001.cbz",
+		"DC/Superman/Annuals/Superman Annual 001.cbz", "Marvel/Modern/Daredevil/Daredevil 001.cbr", "Saga/Saga 001.cbz", "Saga/Lost Issues/Lost 001.cbz"} {
+		touch(t, filepath.Join(comics, filepath.FromSlash(f)), time.Hour)
+	}
+	got, err := Items(root, "comics", "", "title", "", 0, 20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rows []string
+	for _, it := range got.Items {
+		rows = append(rows, fmt.Sprintf("%s | %s | %d | %d", it.ID, it.Sub, it.Issues, it.Size))
+	}
+	want := []string{"DC/Batman (2016) | DC · 2 issues | 2 | 2", "Marvel/Modern/Daredevil | Marvel · 1 issue | 1 | 1", "Saga/Lost Issues | Saga · 1 issue | 1 | 1",
+		"Saga | 1 issue | 1 | 1", "DC/Superman | DC · 2 issues | 2 | 2"}
+	if !slices.Equal(rows, want) {
+		t.Errorf("got  %q\nwant %q", rows, want)
+	}
+	if d, err := Item(root, "comics", "DC/Superman"); err != nil || len(d.Files) != 2 {
+		t.Errorf("a series' own page: %+v %v", d, err)
 	}
 }
 

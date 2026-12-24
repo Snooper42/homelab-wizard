@@ -7,7 +7,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -335,6 +337,44 @@ func comicFiles(dir string) (int, int64) {
 	return n, size
 }
 
+// series is a folder of comics: where it is under the library ("DC/Batman"),
+// its issues, their size, and when it last changed.
+type series struct {
+	id     string
+	issues int
+	size   int64
+	added  int64
+}
+
+// aVolume is a folder that divides a series, and is no series of its own.
+var aVolume = regexp.MustCompile(`(?i)^(v|vol\.?|volume|book|part|season|annuals?|specials?|tpbs?)?\s*\d*$`)
+
+// comicSeries is the series under folder/id, depth folders deep at most: a
+// folder that holds comics is one, whatever it is sorted under (a publisher,
+// then an era), and its Volume 1 and Annuals are part of it.
+func comicSeries(folder, id string, added int64, depth int) (out []series) {
+	dir := filepath.Join(folder, filepath.FromSlash(id))
+	own := series{id: id, added: added}
+	own.issues, own.size = comicFiles(dir)
+	subs, _ := dirs(dir)
+	for _, d := range subs {
+		if depth <= 1 {
+			break
+		}
+		for _, s := range comicSeries(folder, id+"/"+d.Name(), modOf(d), depth-1) {
+			if s.id == id+"/"+d.Name() && aVolume.MatchString(d.Name()) {
+				own.issues, own.size, own.added = own.issues+s.issues, own.size+s.size, max(own.added, s.added)
+				continue
+			}
+			out = append(out, s)
+		}
+	}
+	if own.issues > 0 {
+		out = append([]series{own}, out...)
+	}
+	return out
+}
+
 // episodeFiles is a podcast's episodes (its audio files, depth folders deep; a link is never one),
 // their size, and when the newest of them was written (Unix seconds).
 func episodeFiles(dir string, depth int) (n int, size, newest int64) {
@@ -527,11 +567,19 @@ func readCollection(folder, kind string) []TidyItem {
 		}
 	case "comics":
 		for _, d := range top {
-			dir := filepath.Join(folder, d.Name())
-			issues, size := comicFiles(dir)
-			add(d.Name(), d.Name(), plural(issues, "issue"), modOf(d), dir)
-			it := &items[len(items)-1]
-			it.Issues, it.Size = issues, size
+			under := comicSeries(folder, d.Name(), modOf(d), 4)
+			if len(under) == 0 {
+				under = []series{{id: d.Name(), added: modOf(d)}}
+			}
+			for _, s := range under {
+				sub := plural(s.issues, "issue")
+				if from, _, deeper := strings.Cut(s.id, "/"); deeper {
+					sub = join(from, sub)
+				}
+				add(s.id, path.Base(s.id), sub, s.added, filepath.Join(folder, filepath.FromSlash(s.id)))
+				it := &items[len(items)-1]
+				it.Issues, it.Size = s.issues, s.size
+			}
 		}
 	case Podcasts:
 		// A folder each podcast, its episodes in it (or a level down): how many, their size, and when the newest came.

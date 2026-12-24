@@ -100,3 +100,21 @@ func TestKopiaDestinations(t *testing.T) {
 		t.Error("Within")
 	}
 }
+
+func TestCloudAppIsTheOneTheBackupFolderIsIn(t *testing.T) {
+	home := t.TempDir()
+	drive := filepath.Join(home, "Library", "CloudStorage", "ProtonDrive-you@example.test-folder")
+	if err := os.MkdirAll(drive, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for dest, want := range map[string]string{
+		filepath.Join(drive, "Homelab Backups"):        "Proton Drive",
+		filepath.Join(home, "Backups"):                 "",
+		filepath.Join(home, "Library", "CloudStorage"): "",
+		"": "",
+	} {
+		if got := CloudApp("darwin", home, dest); got != want {
+			t.Errorf("CloudApp(%q) = %q, want %q", dest, got, want)
+		}
+	}
+}

@@ -4,7 +4,7 @@ import { progress } from './setup/Checklist';
 import { appActions, drawRemembered, leftStatus, loadStatus, pickStatusPart, refreshStatus, statusData, statusSideChanged, undoNow } from './screens/status';
 import { healthData, hostData, loadAppearance, loadHost, loadSetup, setupNav, stepsData } from './screens/setup';
 import { changed, loadSettings, settingsData, settingsFront } from './screens/settings';
-import { loadCatalog } from './screens/choose';
+import { again, loadCatalog } from './screens/choose';
 import { showWelcome } from './screens/welcome';
 import { backupsData, gapsData, jobsData, loadBackups, resumeBackup } from './screens/backups';
 import { openApp, openedApp, refreshApp } from './screens/apppage';
@@ -19,7 +19,7 @@ import { arrivePlace, leavePlace } from './place';
 import { wireNavMenus } from './palette/navMenu';
 import { wireNumbers } from './status/clearNumbers';
 import { wireReport } from './status/sendReport';
-import { $, $$, $1, go, hasScreen, isMac, minute, mod, onPhone, remote, showError, compact } from './core';
+import { $, $$, $1, go, hasScreen, isMac, minute, mod, onPhone, remote, showError, compact, sectionOn } from './core';
 import { h as vnode } from 'preact';
 import { render } from './parts/guard';
 import { onTabChange, tabbed } from './tabs';
@@ -39,6 +39,7 @@ import { browserBack, browserForward, landed, numberSteps, stepIsAt, stepTaken, 
 
 let placed = false; // a screen was shown: the one the page starts on has no place of its own to keep yet
 export function show(name) {
+  if (!sectionOn(name)) name = 'status'; // Library or Finances, turned off
   if (name === 'choose') { show('status'); pickStatusPart('find'); return; }
   // An app's page and Backups are part of Home (status); Setup is a page of Settings.
   const picked = name === 'app' || name === 'backups' ? 'status' : name === 'setup' ? 'settings' : name;
@@ -74,7 +75,7 @@ function freshen(name) {
   if (name === 'finances') { financesData.fresh(minute); ledgerData.fresh(minute); if (onPhone()) sharedData.fresh(5 * minute); }
   // The sidebar's Finances count shows on every screen (not on a phone): the
   // plan is read for it too, at most every five minutes off Finances.
-  else if (!onPhone()) financesData.fresh(5 * minute);
+  else if (!onPhone() && sectionOn('finances')) financesData.fresh(5 * minute);
   // The sidebar's foot says how the computer is on every screen: the machine read for it too, at most every five minutes.
   if (!remote()) healthData.fresh(5 * minute);
 }
@@ -330,7 +331,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === ',') {
     e.preventDefault();
     navigate('settings');
-  } else if (n >= 1 && n <= screens.length && screens[n - 1] !== 'welcome' && (!onPhone() || hasScreen(screens[n - 1]))) {
+  } else if (n >= 1 && n <= screens.length && screens[n - 1] !== 'welcome' && sectionOn(screens[n - 1]) && (!onPhone() || hasScreen(screens[n - 1]))) {
     e.preventDefault();
     navigate(screens[n - 1]);
   } else if (e.key.toLowerCase() === 'r') {
@@ -366,7 +367,7 @@ window.addEventListener('load', async () => {
   // An older agent or phone companion has none (drawRemembered draws nothing).
   const last = Promise.resolve().then(() => go().LastStatus()).catch(() => null);
   try {
-    const info = await loadHost();
+    const info = await again(loadHost);
     if (!info.rootOK) return show('setup');
     await loadCatalog();
     await drawRemembered(last);

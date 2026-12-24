@@ -91,6 +91,8 @@ type TidyGenre struct {
 type TidyItemFile struct {
 	Name string `json:"name"`
 	Size int64  `json:"size"`
+	// Stream is a film that plays from the internet: a .strm file, or a link. Read by its name alone.
+	Stream bool `json:"stream,omitempty"`
 }
 
 // TidyItemDetail is an item's page: its files (the first 500), their size, and what they are.
@@ -113,6 +115,8 @@ type TidyItemDetail struct {
 	Missing []TidyGap `json:"missing,omitempty"`
 	// Guide is a show's seasons and episodes, read from its files' names: what its page lists in place of the files.
 	Guide []TidySeason `json:"guide,omitempty"`
+	// Calibre is a book's number in Calibre's library, which is its page in Calibre-Web; 0 when it isn't in it.
+	Calibre int `json:"calibre,omitempty"`
 }
 
 // TidyGap is a season's missing episodes: Season 0 is the specials, -1 a show numbered without seasons.
@@ -461,6 +465,13 @@ func Item(root, kind, id string) (TidyItemDetail, error) {
 			}
 			return nil
 		}
+		x := strings.ToLower(filepath.Ext(e.Name()))
+		if link := e.Type()&os.ModeSymlink != 0; kind == "movies" && (x == ".strm" || link && slices.Contains(videoExts, x)) {
+			if rel, _ := filepath.Rel(p, path); len(d.Files) < 500 {
+				d.Files = append(d.Files, TidyItemFile{Name: filepath.ToSlash(rel), Stream: true})
+			}
+			return nil
+		}
 		if !e.Type().IsRegular() {
 			return nil
 		}
@@ -468,7 +479,6 @@ func Item(root, kind, id string) (TidyItemDetail, error) {
 		if err != nil {
 			return nil
 		}
-		x := strings.ToLower(filepath.Ext(e.Name()))
 		// The cover is the page's own picture, not one of its files.
 		if slices.Contains(artExts, x) && slices.Contains(artNames, strings.ToLower(strings.TrimSuffix(e.Name(), filepath.Ext(e.Name())))) {
 			return nil
@@ -504,6 +514,11 @@ func Item(root, kind, id string) (TidyItemDetail, error) {
 		d.Lyrics, d.LyricsKnown = lyricsOf(tracks, lyricWords(home))
 	}
 	d.pictured(home, kind, videos)
+	if kind == "books" {
+		if books, err := collectionFolder(root, kind); err == nil {
+			d.Calibre = calibreNumber(books, id)
+		}
+	}
 	if kind == "tv" {
 		d.Missing = missingFrom(media.LoadRecord(root).Last[kind]["scan"].Result, id, d.Title)
 		d.Guide = guide(p)

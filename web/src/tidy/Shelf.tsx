@@ -43,7 +43,8 @@ export function ShelfPage({ l, d, job, act, rows }: { l: library.TidyLibrary; d:
       ) : (
         <ItemTable act={act} kind="comics" one="series" label="Series" cls="tidycomictable" find="Find a series" empty="No comics here yet."
           cols={[
-            { sort: 'title', label: 'Series', cell: (it) => it.title },
+            // Sorted by publisher on the drive, a series says whose it is: two may share a name.
+            { sort: 'title', label: 'Series', cell: (it) => (it.id.includes('/') ? <>{it.title}<span class="muted tidyunder">{it.id.split('/')[0]}</span></> : it.title) },
             { label: 'Issues', r: true, cell: (it) => (it.issues ? count(it.issues, 'issue') : '') },
             { sort: 'size', label: 'Size', r: true, cell: (it) => (it.size ? size(it.size) : '') },
           ]} />

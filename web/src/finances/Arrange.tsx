@@ -367,8 +367,9 @@ function Arranged({ slots: given, children, page = 'finances', phone, kind, rows
   }, [editing]);
   const present = slots.filter((s) => !!s.node);
   // On a phone, or never arranged: the usual board, exactly as it was drawn before.
-  if (phone) return <div class={rows || 'fx-board'}>{present.map((s) => s.node)}</div>;
-  if (!layout && !editing) {
+  // Rows are built alike on both, so a phone turned on its side keeps what was opened in them.
+  if (phone && !rows) return <div class="fx-board">{present.map((s) => s.node)}</div>;
+  if (phone || (!layout && !editing)) {
     return <div ref={whole}>{rows ? <div class={rows}>{present.map((s) => s.node)}</div> : <PackedBoard kind={kind}>{present.map((s) => s.node)}</PackedBoard>}</div>;
   }
   const now: Layout = layout || start || { order: present.map((s) => s.id), hidden: [], widths: {} };

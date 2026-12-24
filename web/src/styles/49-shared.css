@@ -152,7 +152,7 @@ html :is(.askbox, .dropbox) .askrow .menu { left:0; right:auto; min-width:0; }
 @media (max-width: 700px) { html.companion .askbox { left:12px; right:12px; bottom:calc(76px + env(safe-area-inset-bottom)); width:auto; } html.companion .askbox .askfield { height:44px; font-size:16px; } html.companion .asktries button { min-height:36px; } html.companion .cornertop .calcclose { width:36px; height:36px; } }
 /* Drop anything (drop/Drop.tsx): what waits, the app each goes to, and one Add. */
 html .dropbox { width:340px; }
-.droplist { display:grid; gap:2px; max-height:min(300px, 45vh); margin:0 -6px; padding:0 6px; overflow:auto; list-style:none; }
+.droplist { display:grid; gap:2px; max-height:min(300px, 45vh); max-height:min(300px, 45dvh); margin:0 -6px; padding:0 6px; overflow:auto; list-style:none; }
 .droplist li { display:grid; grid-template-columns:minmax(0, 1fr) auto auto; align-items:center; column-gap:10px; min-height:44px; padding:4px 24px 4px 0; position:relative; }
 .droplist li + li { border-top:1px solid var(--line); }
 .dropname { grid-column:1; align-self:end; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; line-height:1.35; }
@@ -230,6 +230,7 @@ nav .count.working::after { content:""; position:absolute; inset:0; margin:auto;
 /* A row that puts itself right: its button, how it goes, and a new Cloudflare token when that is what's missing. */
 #numbersSheet .fixrows li { grid-template-columns:minmax(0,1fr) auto; }
 #numbersSheet .fixname :is(.muted, .bad) { font-size:12px; overflow-wrap:anywhere; }
+#numbersSheet .needshow { grid-column:1 / -1; margin-top:4px; font-size:13px; line-height:1.35; text-wrap:pretty; }
 #numbersSheet .fixdo { display:flex; align-items:center; gap:12px; }
 #numbersSheet .needstoken { grid-column:1 / -1; display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; font-size:12px; }
 #numbersSheet .needstoken > :first-child { flex:1 1 160px; }

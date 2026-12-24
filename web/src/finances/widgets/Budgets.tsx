@@ -26,7 +26,7 @@ function Planned({ name, amount, save }: { name: string; amount: number; save: (
     setText(null);
     if (text !== null && n > 0 && Math.abs(n - amount) > 0.004) save(n);
   };
-  return <span class="moneyfield fx-planned"><span aria-hidden="true">{currencySign()}</span><input aria-label={`${name} budget`} inputmode="decimal" autocomplete="off" value={text ?? money2(amount)}
+  return <span class="moneyfield fx-planamount"><span aria-hidden="true">{currencySign()}</span><input aria-label={`${name} budget`} inputmode="decimal" autocomplete="off" value={text ?? money2(amount)}
     onInput={(e) => setText(e.currentTarget.value)} onFocus={(e) => e.currentTarget.select()} onBlur={done}
     onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { e.stopPropagation(); e.currentTarget.value = money2(amount); setText(null); } }} /></span>;
 }

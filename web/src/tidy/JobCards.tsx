@@ -1,11 +1,12 @@
 // The job cards: the one at hand (JobPanel), Tidy up now's bar, a job another window started, and the slim bar on other tabs.
+import { onPhone } from '../core';
 import { useContext, useState } from 'preact/hooks';
 import { startedText } from '../format';
 import { Card, CardHead } from '../parts/Card';
 import { Empty } from '../parts/Empty';
 import { Hover } from '../parts/Hover';
 import { Row, Rows } from '../parts/Row';
-import { causeOf, howFar, needsFirst, pausedLine, problems, stateOf, summary } from './jobWords';
+import { causeOf, causeSetting, howFar, needsFirst, pausedLine, problems, stateOf, summary } from './jobWords';
 import type { TidyActions, TidyJob, TidyTab } from './types';
 import { count, jobTitle, mediaTypeOf, names } from './words';
 import { Demoted } from './shared';
@@ -87,6 +88,7 @@ export function JobPanel({ job, stop, done, fix, again, settings }: { job: TidyJ
   const demoted = useContext(Demoted);
   const p = job.progress;
   const cause = st === 'failed' ? causeOf(job) : '';
+  const set = st === 'failed' ? causeSetting(job) : undefined;
   // A step it needs first isn't a failure: said calmly, with nothing to try again.
   const calm = !!cause && needsFirst(cause);
   const sum = st === 'done' ? summary(job) : null;
@@ -109,6 +111,7 @@ export function JobPanel({ job, stop, done, fix, again, settings }: { job: TidyJ
             <button type="button" class="small" onClick={() => stop(false)} title="It stops at a safe point, and picks up from there next time">Stop</button></>}
           {st === 'stopping' && <button type="button" class="small" disabled title="It stops at its next safe point, so nothing is left half done">Stopping…</button>}
           {st === 'paused' && again && <button type="button" class={'small' + (demoted ? '' : ' primary')} onClick={again}>Resume</button>}
+          {st === 'failed' && set && settings && !onPhone() && <button type="button" class="small primary" onClick={() => settings(set.keys)}>Change key…</button>}
           {st === 'failed' && !calm && again && !fix && <button type="button" class="small" onClick={again}>Try again</button>}
           {(st === 'done' || st === 'failed' || st === 'paused') && close}
         </span>
@@ -123,7 +126,7 @@ export function JobPanel({ job, stop, done, fix, again, settings }: { job: TidyJ
           p?.eta ? (p.eta > 3600 ? `~${Math.floor(p.eta / 3600)}h ${Math.round((p.eta % 3600) / 60)}m left` : `~${Math.max(1, Math.round(p.eta / 60))}m left`) : '',
         ].filter(Boolean).join(' · ') || 'Starting…'}</p>
       </>}
-      {st === 'failed' && <p class={'jobcause' + (calm ? ' muted' : '')}>{cause}{calm ? ' It checks the new library against the backup the swap makes, so it runs after Swap in and before the old library is freed.' : ''}</p>}
+      {st === 'failed' && <p class={'jobcause' + (calm ? ' muted' : '')}>{cause}{set && onPhone() ? ' Keys are changed on the homelab\'s computer.' : ''}{calm ? ' It checks the new library against the backup the swap makes, so it runs after Swap in and before the old library is freed.' : ''}</p>}
       {(trouble.length > 0 || (fix && st !== 'paused')) && <div class={'jobproblems ' + (trouble.some((t) => t.tone === 'bad') || st === 'failed' ? 'bad' : 'warn')}>
         {trouble.map((t) => (
           <p key={t.text}><span>{t.text}</span>

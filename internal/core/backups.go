@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 
@@ -63,6 +64,8 @@ func DuplicatiJobs(ctx context.Context, root string) ([]duplicati.Job, error) {
 	if err != nil {
 		return nil, err
 	}
+	home, _ := os.UserHomeDir()
+	jobs = duplicati.At(jobs, backup.CloudApp(runtime.GOOS, home, env["BACKUP_DESTINATION"]), runtime.GOOS)
 	return duplicati.WithChecks(jobs, duplicati.LoadChecks(duplicati.CheckPath(root))), nil
 }
 

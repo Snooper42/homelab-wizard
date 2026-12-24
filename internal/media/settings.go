@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -260,11 +261,26 @@ var SecretKeys = []string{"JELLYFIN_API_KEY", "NAVIDROME_ADMIN_USER", "NAVIDROME
 	"AUDIOBOOKSHELF_API_KEY", "TDARR_API_KEY", "TDARR_USER", "TDARR_PASSWORD", "SONARR_API_KEY", "RADARR_API_KEY",
 	"COMICVINE_API_KEY", "KOMGA_API_KEY", "KAVITA_API_KEY", "SLSKD_API_KEY"}
 
+// aComicVineKey is what every Comic Vine key looks like.
+var aComicVineKey = regexp.MustCompile(`(?i)\b[0-9a-f]{40}\b`)
+
+// KeyIn is the key itself in what was pasted for it: Comic Vine's own page
+// shows it in a sentence, and a copy often takes a space or a word along.
+func KeyIn(name, pasted string) string {
+	if name == "COMICVINE_API_KEY" {
+		if k := aComicVineKey.FindString(pasted); k != "" {
+			return k
+		}
+		return strings.TrimSpace(pasted)
+	}
+	return pasted
+}
+
 // Environ is the engines' environment: this one, with their keys from .env.
 func Environ(env map[string]string) []string {
 	out := os.Environ()
 	for _, k := range SecretKeys {
-		if v := env[k]; v != "" && !strings.HasPrefix(v, "__") {
+		if v := KeyIn(k, env[k]); v != "" && !strings.HasPrefix(v, "__") {
 			out = append(out, k+"="+v)
 		}
 	}

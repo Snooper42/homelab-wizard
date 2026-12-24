@@ -298,3 +298,22 @@ func BookState(root, file string, since int64) (SentBook, error) {
 	}
 	return out, nil
 }
+
+// calibreNumber is the number Calibre's library gives the book in this folder of it, 0 when it has none: read
+// only, from its own database beside the books.
+func calibreNumber(books, id string) int {
+	p := filepath.Join(books, "metadata.db")
+	if fi, err := os.Stat(p); err != nil || !fi.Mode().IsRegular() {
+		return 0
+	}
+	db, err := sql.Open("sqlite", (&url.URL{Scheme: "file", Path: "/" + strings.TrimLeft(filepath.ToSlash(p), "/"), RawQuery: "mode=ro&_pragma=busy_timeout(1000)"}).String())
+	if err != nil {
+		return 0
+	}
+	defer db.Close()
+	var n int
+	if db.QueryRow(`SELECT id FROM books WHERE path = ?`, filepath.ToSlash(id)).Scan(&n) != nil {
+		return 0
+	}
+	return n
+}

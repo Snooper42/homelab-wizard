@@ -59,6 +59,23 @@ var cloudFolders = map[string][]struct{ glob, label string }{
 	},
 }
 
+// CloudApp is the cloud drive app that keeps dest in sync ("Proton Drive");
+// "" when dest is in none of their folders.
+func CloudApp(goos, home, dest string) string {
+	if dest == "" {
+		return ""
+	}
+	for _, c := range cloudFolders[goos] {
+		matches, _ := filepath.Glob(filepath.Join(home, filepath.FromSlash(c.glob)))
+		for _, m := range matches {
+			if within(dest, m) {
+				return c.label
+			}
+		}
+	}
+	return ""
+}
+
 // Destinations lists where the backups could go on this machine: the
 // cloud drives that sync here, and the external drives (from Drives),
 // except the one holding the media (mediaRoot), since a backup on the disk

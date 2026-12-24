@@ -344,7 +344,6 @@ export interface JobsProps {
 
 const jobMark: Record<string, [Tone, string]> = { ok: ['ok', 'Ran'], failed: ['bad', 'Failed'], stale: ['warn', 'Not run for over a week'], never: ['warn', 'Never run'] };
 
-/** The encrypted off-site jobs: each Duplicati job's last run. */
 /** Why the jobs could not be read, in words: not Go's "dial tcp … connection refused". */
 export function jobsProblem(problem: string, waitingFor?: string): string {
   if (/DUPLICATI_PASSWORD is empty/.test(problem)) return 'Shown here once DUPLICATI_PASSWORD is in Settings.';
@@ -353,6 +352,7 @@ export function jobsProblem(problem: string, waitingFor?: string): string {
   return problem;
 }
 
+/** The encrypted off-site jobs: each Duplicati job's last run. */
 export function Jobs({ jobs, place, problem, waitingFor, create }: JobsProps) {
   const title = place ? `Encrypted to ${place}` : 'Encrypted off-site';
   if (!jobs) {
@@ -378,7 +378,7 @@ export function Jobs({ jobs, place, problem, waitingFor, create }: JobsProps) {
           const damaged = j.checkProblem && j.state === 'ok' ? `Failed its check ${dateTimeText(new Date(j.checked!))}: ${j.checkProblem}. A version may not restore: open the job in Duplicati.` : '';
           const tone = damaged ? 'bad' : mark;
           return (
-            <Row key={j.id} dot={tone} title={j.name} sub={j.errorMessage || damaged || (j.state !== 'ok' && word)} subTone={j.errorMessage || damaged ? 'bad' : undefined}
+            <Row key={j.id} dot={tone} title={j.name} sub={j.why ? (j.fix ? <Hover label={j.why} tip={j.fix} /> : j.why) : (j.state === 'failed' ? word : '') || damaged || (j.state !== 'ok' && word)} subTone={j.state === 'failed' || damaged ? 'bad' : undefined}
               end={j.size && <span class="size muted">{sizeText(j.size)}</span>}
               when={<Hover label={never(j.nextRun) ? (never(j.lastFinished) ? 'never ran' : 'ran ' + ago(j.lastFinished)) : <span class="next">next {untilText(j.nextRun)}</span>} tip={<JobRun j={j} />} />} />
           );

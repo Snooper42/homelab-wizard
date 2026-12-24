@@ -113,7 +113,10 @@ export function summary(j: JobLike): { headline: string; chips: Chip[] } {
 export interface Problem { text: string; tone: 'warn' | 'bad'; retry?: number; settings?: { name: string; keys?: string[] } }
 
 /** Settings a line points at ("… in Settings › Navidrome"), with the keys to open it at. */
-const settingsKeys: Record<string, string[]> = { Navidrome: ['NAVIDROME_ADMIN_USER', 'NAVIDROME_ADMIN_PASSWORD'], Jellyfin: ['JELLYFIN_API_KEY'] };
+const settingsKeys: Record<string, string[]> = { Navidrome: ['NAVIDROME_ADMIN_USER', 'NAVIDROME_ADMIN_PASSWORD'], Jellyfin: ['JELLYFIN_API_KEY'], 'Comic Vine': ['COMICVINE_API_KEY'] };
+const settingsIn = (text: string): Problem['settings'] => { const s = text.match(/Settings › ([A-Z][\w-]*(?: [A-Z][\w-]*)?)/); return s ? { name: s[1], keys: settingsKeys[s[1]] } : undefined; };
+/** The setting that puts a failed job right, when its own last line names one it can open at. */
+export const causeSetting = (j: JobLike) => { const s = settingsIn(causeOf(j)); return s?.keys ? s : undefined; };
 
 /** The real problems of a finished job (warnings and failures), each once, with Retry N or Open X settings →. */
 export function problems(j: JobLike): Problem[] {
@@ -129,8 +132,8 @@ export function problems(j: JobLike): Problem[] {
     const p: Problem = { text, tone: l.tone };
     const again = l.text.match(/\bfor ([\d,]+) (songs?|files?|books?|albums?)\b[^]*\b(again|later)\b/i);
     if (again) p.retry = Number(again[1].replace(/,/g, ''));
-    const s = l.text.match(/Settings › ([A-Z][\w-]*(?: [A-Z][\w-]*)?)/);
-    if (s) p.settings = { name: s[1], keys: settingsKeys[s[1]] };
+    const s = settingsIn(l.text);
+    if (s) p.settings = s;
     out.push(p);
   }
   return out;

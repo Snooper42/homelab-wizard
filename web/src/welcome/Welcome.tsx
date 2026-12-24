@@ -3,6 +3,8 @@ import { render } from '../parts/guard';
 import { Card } from '../parts/Card';
 import { Starters } from '../choose/Choose';
 import { Runtime } from '../setup/Host';
+import { Icon } from '../Icon';
+import { Box, BoxRow } from '../settings/Box';
 import { ActionLink } from '../ActionLink';
 
 export type WelcomePhase = 'pick' | 'running' | 'failed' | 'byhand';
@@ -16,6 +18,9 @@ export interface WelcomeProps {
   phase: WelcomePhase;
   /** Why the last start stopped, as the engine said it. */
   reason?: string;
+  /** Library and Finances, picked or not: both can be turned on later. */
+  uses: { library: boolean; finances: boolean };
+  use: (which: 'library' | 'finances') => void;
   start: () => void;
   skip: () => void;
   setup: () => void;
@@ -30,7 +35,7 @@ export interface WelcomeProps {
 // The app's own icon over each stage's title.
 const mark = <img class="welcomemark" src="icon-192.png" alt="" width="72" height="72" />;
 
-export function Welcome({ presets, selected, toggle, host, phase, reason, start, skip, setup, startRuntime, installRuntime, open, byHand = [] }: WelcomeProps) {
+export function Welcome({ presets, selected, toggle, host, phase, reason, uses, use, start, skip, setup, startRuntime, installRuntime, open, byHand = [] }: WelcomeProps) {
   const engine = !!host && !host.runtimeOK;
   if (phase === 'byhand') {
     return (
@@ -68,6 +73,13 @@ export function Welcome({ presets, selected, toggle, host, phase, reason, start,
       </div>
       {engine && <Card id="welcomeRuntime"><Runtime i={host!} start={startRuntime} open={open} install={installRuntime} /></Card>}
       <div id="welcomeStarters" class="starters"><Starters presets={presets} selected={selected} status={{}} toggle={toggle} /></div>
+      {/* Switches, not cards: these come with the app and are only shown or not (the owner, Dec 24: "a toggle, blue, as iOS"). */}
+      <div id="welcomeSections" class="boxes" title="Change either later in Settings › General">
+        {([['library', 'Library', 'Your media, sorted', 'var(--tint-blue)'], ['finances', 'Finances', 'Bills and budgets', 'var(--tint-green)']] as const).map(([id, name, what, tint]) => (
+          <Box key={id}><BoxRow lead={<span class="glyph" style={`--tint:${tint}`}><Icon name={id} /></span>} name={<strong>{name}</strong>} sub={what}
+            end={<input id={`use-${id}`} type="checkbox" class="switch" role="switch" aria-label={name} checked={uses[id]} onChange={() => use(id)} />} /></Box>
+        ))}
+      </div>
       <div class="actions">
         <button id="welcomeStart" class="primary" disabled={engine} title={engine ? `After ${host!.runtime} is running` : ''} onClick={start}>
           Start

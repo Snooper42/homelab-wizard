@@ -47,6 +47,9 @@ func (a *App) Status() (api.Status, error) {
 	return st, err
 }
 
+// Sections says whether Library and Finances are on (Settings › General).
+func (a *App) Sections() core.Sections { return core.SectionsOf(a.root) }
+
 // LastStatus is the last Status the agent read, and when: the window draws
 // it at once, marked with its age, while Status reads a fresh one. nil when
 // there is none (no agent, or it has read none yet).

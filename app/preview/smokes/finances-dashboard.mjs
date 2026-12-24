@@ -726,6 +726,18 @@ export const financesDashboardSmokes = [
     await page.waitForSelector('.fx-past li:has-text("Verizon")', { timeout: 5000 });
     await page.waitForSelector('.fx-planned h2:text-is("Still to come")', { timeout: 5000 });
     await page.waitForSelector('.fx-planned li:has-text("Groceries and gas")', { timeout: 5000 });
+    // Across its card, not in a strip down its middle: its three amounts side by side, its list from edge to edge.
+    const across = async () => page.$eval('.fx-planned', (card) => {
+      const box = (e) => e.getBoundingClientRect(), c = box(card), rows = box(card.querySelector('.fx-rows')), sums = [...card.querySelectorAll('.fx-pastsums > *')].map(box);
+      return { list: rows.width / c.width, lines: new Set(sums.map((r) => Math.round(r.top))).size, sums: sums.length, title: box(card.querySelector('h2')).left - c.left };
+    });
+    for (const [w, h] of [[1280, 800], [1210, 834], [1024, 720]]) {
+      await page.setViewportSize({ width: w, height: h });
+      const a = await across();
+      if (a.list < 0.9 || a.lines !== 1 || a.sums !== 3 || a.title > 40) throw new Error(`Still to come at ${w}: ${JSON.stringify(a)}`);
+      await assertCleanLayout(page);
+    }
+    await page.setViewportSize({ width: 1280, height: 800 });
     // November: the plan, its paychecks and payments; nothing spent yet, so no spending ring.
     await page.click('#finPeriod button[aria-label="The month after"]');
     await page.waitForSelector('#finPeriod h2:text-is("November 2026")', { timeout: 5000 });

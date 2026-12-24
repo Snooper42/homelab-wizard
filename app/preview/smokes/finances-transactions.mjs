@@ -3,7 +3,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { finances, ledger, ledgerMonths, reviewLedger, financesPending } from '../fixtures/finances.mjs';
-import { assertCleanLayout } from '../fixtures/layout.mjs';
+import { assertCleanLayout, safariBars } from '../fixtures/layout.mjs';
 import { finAdd, finCardPage, finMore, finTab } from '../fixtures/steps-finances.mjs';
 import { tidyTab } from '../fixtures/steps-library.mjs';
 
@@ -86,6 +86,29 @@ export const financesTransactionsSmokes = [
   // Quick add: N from anywhere in
   // Finances, who and how much, what it guessed on one line (the payee's last category and account, today), Enter saves.
   // The same place again: a new one from an old, today, the old one left as it was, and nothing of its day's copied.
+  // On an iPad with Safari's bars showing, the window ended below the screen with nothing left to scroll: Save, Cancel and
+  // Delete cut in two (the owner, Dec 24). They stand whole in it from the start, and nothing is under them at the end.
+  { name: "Finances: a transaction's window ends above the screen's edge, under Safari's bars too", screen: 'finances', phone: ['companion', 'finances', 'can-change'], mock: { ledger: { rev: 'r1', transactions: [
+    { id: 't1', date: '2026-10-12', account: 'chk', amount: -84.12, payee: 'Kroger', category: 'Groceries' }] } }, run: async (page) => {
+    await safariBars(page);
+    await page.setViewportSize({ width: 1000, height: 581 });
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.click('#finRoot .rowopen:has-text("Kroger")', { timeout: 5000 });
+    await page.waitForSelector('.txform button:text-is("Delete")', { timeout: 5000 });
+    for (const [w, h] of [[1000, 581], [1210, 690], [820, 1050], [390, 750]]) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.waitForFunction(() => document.querySelector('#finSheet').getAnimations().length === 0);
+      const at = await page.evaluate(() => {
+        const sheet = document.querySelector('#finSheet'), foot = () => [...sheet.querySelectorAll('.finactions button')].filter((b) => b.checkVisibility()).map((b) => Math.round(b.getBoundingClientRect().bottom));
+        const first = foot(); sheet.scrollTop = 1e6;
+        const change = [...sheet.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Change logo').getBoundingClientRect().bottom;
+        const end = foot(), bar = sheet.querySelector('.finactions').getBoundingClientRect().top; sheet.scrollTop = 0;
+        return { sheet: Math.round(sheet.getBoundingClientRect().bottom), first, end, clear: change <= bar + 1 };
+      });
+      if (at.sheet > h || at.first.length < 3 || [...at.first, ...at.end].some((b) => b > h) || !at.clear) throw new Error(`${w}×${h}: ${JSON.stringify(at)}`);
+      if (w === 1000 && process.env.SMOKE_SHOTS) await page.screenshot({ path: join(process.env.SMOKE_SHOTS, `tx-ipad-${page.context()._options?.colorScheme || 'x'}.png`) });
+    }
+  } },
   { name: 'Finances: Add again makes a new one like it, today', screen: 'finances', mock: { ledger: { rev: 'r1', transactions: [
     { id: 't1', date: '2026-10-12', account: 'chk', amount: -84.12, payee: 'Kroger', category: 'Groceries', note: 'party food', tags: ['party'] }] } }, run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });
@@ -1395,5 +1418,29 @@ export const financesTransactionsSmokes = [
     await open(); await touch(60); if (await page.isHidden('#finSheet')) throw new Error('a swipe outside closed it');
     if (!(await touch(0))) throw new Error('the tap goes on to what is under it'); await gone('a tap outside');
     if (await page.evaluate(() => window.__MOCK.ledgerSaved?.length)) throw new Error('closing it saved something');
+  } },
+  { name: 'A folding phone: opened, turned and closed mid-form, a new transaction keeps what was typed', screen: 'finances', mock: { ledger: ledgerMonths }, phone: ['companion', 'finances', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: 382, height: 580 });
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    // The day whole beside its buttons, on the narrowest of them.
+    const cut = await page.$$eval('.fx-reclist .fx-recname .muted', (l) => l.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
+    if (cut.length) throw new Error('a day cut short: ' + cut.join('; '));
+    await page.locator('#finances button:has-text("Add")').filter({ visible: true }).first().click();
+    await page.fill('.finform .formgrid label:first-child input', 'Corner cafe');
+    await page.fill('.finform .moneyfield input', '12.50');
+    for (const [width, height] of [[669, 867], [951, 585], [594, 368], [382, 580]]) {
+      await page.setViewportSize({ width, height }); await page.waitForTimeout(350);
+      const m = await page.evaluate(() => {
+        const form = document.querySelector('.finform'), money = form?.querySelector('.moneyfield input'), save = form?.querySelector('.finactions .primary')?.getBoundingClientRect();
+        const r = money?.getBoundingClientRect(), hit = r && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return { typed: [form?.querySelector('.formgrid label:first-child input')?.value, money?.value].join(' '), save: !!save && save.bottom <= innerHeight && save.right <= innerWidth, amount: hit === money };
+      });
+      if (m.typed !== 'Corner cafe 12.50' || !m.save || !m.amount) throw new Error(`${width}×${height}: ${JSON.stringify(m)}`);
+    }
+    // Its keyboard up (Safari 27.3 shrinks the page): Save above it, the box being typed in in view.
+    await page.focus('.finform .moneyfield input');
+    await page.setViewportSize({ width: 382, height: 300 }); await page.waitForTimeout(200);
+    const up = await page.evaluate(() => { document.activeElement.scrollIntoView({ block: 'nearest' }); const box = document.activeElement.getBoundingClientRect(), save = document.querySelector('.finform .finactions .primary').getBoundingClientRect(); return { box: [box.top, box.bottom].map(Math.round), save: [save.top, save.bottom].map(Math.round), room: innerHeight }; });
+    if (up.save[1] > up.room || up.box[0] < 0 || up.box[1] > up.save[0]) throw new Error('with the keyboard up: ' + JSON.stringify(up));
   } },
 ];

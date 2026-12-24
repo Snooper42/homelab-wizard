@@ -625,7 +625,7 @@ export const financesReportsSmokes = [
     const saved = () => page.evaluate(() => window.__MOCK.financesSaved?.at(-1)?.budgets?.[0].amount);
     if ((await page.textContent('.fx-tobudget')).replace(/\s+/g, ' ').trim() !== 'Left to budget $2,781$7,058 in · $2,544 bills · $683 saved · $1,050 budgets') throw new Error(await page.textContent('.fx-tobudget'));
     if (/ of \$/.test(await page.textContent('.fx-budgets'))) throw new Error('what was spent is said twice');
-    const food = page.locator('.fx-planned input[aria-label="Food budget"]');
+    const food = page.locator('.fx-planamount input[aria-label="Food budget"]');
     await food.fill('900'); await food.press('Escape');
     if (await food.inputValue() !== '600') throw new Error('Esc left ' + await food.inputValue());
     await food.fill('0'); await food.press('Enter');
@@ -638,14 +638,14 @@ export const financesReportsSmokes = [
     await assertCleanLayout(page);
     // Hidden, nothing is left to read or change.
     await page.click('#finRoot .fx-eye');
-    await page.waitForFunction(() => !document.querySelector('.fx-planned'), null, { timeout: 5000 });
+    await page.waitForFunction(() => !document.querySelector('.fx-planamount'), null, { timeout: 5000 });
     const text = await page.textContent('.fx-budgets');
     if (/\d/.test(text)) throw new Error('hidden, still: ' + text);
   } },
   { name: 'The phone: Budgets keeps its rows, with what is left to budget', screen: 'finances', phone: ['companion', 'finances'], run: async (page) => {
     await finTab(page, 'Budgets', { timeout: 5000 });
     await page.waitForSelector('.fx-tobudgetsum:text-is("$2,781")', { timeout: 5000 });
-    if (await page.locator('.fx-budgethead, .fx-planned').count()) throw new Error('columns on a phone');
+    if (await page.locator('.fx-budgethead, .fx-planamount').count()) throw new Error('columns on a phone');
     await assertCleanLayout(page);
   } },
   // One gone over is covered from another with money left, for this month only; Undo puts it back, and what was moved can
@@ -690,7 +690,7 @@ export const financesReportsSmokes = [
     if (!(await sub('Food')).includes('+$40.00 rolled over')) throw new Error(`Food: ${await sub('Food')}`);
     if (!(await sub('Car')).includes('−$30.00 rolled over')) throw new Error(`Car: ${await sub('Car')}`);
     // Planned is the budget as it was set; what rolled over is said beside it.
-    if (await page.inputValue('.fx-planned input[aria-label="Food budget"]') !== '600') throw new Error('planned counts what rolled over');
+    if (await page.inputValue('.fx-planamount input[aria-label="Food budget"]') !== '600') throw new Error('planned counts what rolled over');
     if (await page.locator('.fx-budgets li:has(.grow > strong:text-is("Subscriptions")) :text("rolled")').count()) throw new Error('Subscriptions rolled over');
     if (await page.locator('.fx-budgets :text("from last time")').count()) throw new Error('a budget still says "from last time"');
     await page.click('.fx-budgets button:text-is("Edit budgets")');

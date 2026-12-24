@@ -5,7 +5,7 @@ import { errorText } from '../core';
 import { Sheet } from '../parts/Sheet';
 import { showIn } from './Inbox';
 import { LibIcon } from './shared';
-import { size } from './words';
+import { filmWords, size } from './words';
 import { ranges } from './Video';
 import { lasts } from './Tonight';
 
@@ -33,6 +33,10 @@ export function ItemPage({ o, read, open, reveal, close }: { o: OpenedItem | nul
   }, [o]);
   const now = got && got.o === o ? got : null, d = now?.d, it = o?.it;
   const files = d?.files || [], shown = all ? files : files.slice(0, FEW);
+  // A film streamed: one line of what its name says, never the name itself nor the size of a few letters (the owner's picture,
+  // Dec 24). Its files are listed only when it has more than one version.
+  const streamed = o?.kind === 'movies' ? files.filter((f) => f.stream) : [];
+  const onlyStream = streamed.length === 1 && !files.some((f) => !f.stream && f.size > 50e6);
   let folder = '';
   // A show: its seasons, each folded with what it has and what it lacks. One missing whole is a line of its own.
   const guide = o?.kind === 'tv' ? d?.guide || [] : [];
@@ -40,8 +44,10 @@ export function ItemPage({ o, read, open, reveal, close }: { o: OpenedItem | nul
   const seasons = guide.length ? [...guide.map((s) => ({ ...s, gone: gaps.get(s.number) || [] })), ...(d?.missing || []).filter((g) => !guide.some((s) => s.number === g.season)).map((g) => ({ number: g.season, episodes: [], size: 0, gone: g.episodes }))]
     .sort((a, b) => (a.number === 0 ? 1 : 0) - (b.number === 0 ? 1 : 0) || a.number - b.number) : [];
   const eps = guide.reduce((t, s) => t + s.episodes.length, 0), streams = guide.reduce((t, s) => t + s.episodes.filter((e) => e.stream).length, 0);
-  const facts = d && o ? [guide.length ? many(eps, 'episode') : '', d.quality || '', d.minutes ? lasts(d.minutes) : '', d.genre || '', o.kind === 'music' && it?.tracks ? many(it.tracks, 'track') : '', guide.length ? '' : d.format || '', guide.length ? (streams === eps ? 'Streamed' : size(guide.reduce((t, s) => t + (s.size || 0), 0))) : size(d.size),
+  const facts = d && o && onlyStream ? [filmWords(streamed[0].name), d.genre || '', 'Streamed'].filter(Boolean) : d && o ? [guide.length ? many(eps, 'episode') : '', d.quality || '', d.minutes ? lasts(d.minutes) : '', d.genre || '', o.kind === 'music' && it?.tracks ? many(it.tracks, 'track') : '', guide.length ? '' : d.format || '', guide.length ? (streams === eps ? 'Streamed' : size(guide.reduce((t, s) => t + (s.size || 0), 0))) : size(d.size),
     d.lyrics ? `${d.lyrics.toLocaleString()} with lyrics` : ''].filter(Boolean) : [];
+  // A book Calibre-Web has: its own page there has the send button and who it goes to. Handing it the file again would add a second copy.
+  const calibre = o?.kind === 'books' && d?.calibre ? o.apps.find((a) => a.id === 'calibre-web') : undefined;
   return (
     <Sheet id="tidyItem" titleId="tidyItemTitle" onClose={close}>
       {o && it && <>
@@ -78,12 +84,12 @@ export function ItemPage({ o, read, open, reveal, close }: { o: OpenedItem | nul
             {d.missing.map((g) => <li key={g.season}><span>{seasonOf(g.season)}</span><span class="warn">Missing {ranges(g.episodes)}</span></li>)}
           </ul>
         )}
-        {!seasons.length && files.length > 1 && (
+        {!seasons.length && !onlyStream && files.length > 1 && (
           <ul class="tidyitemfiles" aria-label="Files">
             {shown.map((f) => {
               const cut = f.name.lastIndexOf('/'), dir = cut < 0 ? '' : f.name.slice(0, cut), head = dir !== folder && dir;
               folder = dir;
-              return <>{head && <li class="tidyitemdir" key={'d' + f.name}>{dir}</li>}<li key={f.name}><span title={f.name}>{f.name.slice(cut + 1)}</span><span class="muted">{size(f.size)}</span></li></>;
+              return <>{head && <li class="tidyitemdir" key={'d' + f.name}>{dir}</li>}<li key={f.name}><span title={f.name}>{f.name.slice(cut + 1)}</span><span class="muted">{f.stream ? 'Stream' : size(f.size)}</span></li></>;
             })}
           </ul>
         )}
@@ -92,7 +98,8 @@ export function ItemPage({ o, read, open, reveal, close }: { o: OpenedItem | nul
         <div class="actions">
           <button type="button" class="small" onClick={close}>Close</button>
           {d && reveal && <button type="button" class="small" onClick={() => reveal(d.folder)}>{showIn}</button>}
-          {o.apps.map((a, i) => <button key={a.id} type="button" class={i ? 'small' : 'primary small'} onClick={() => open(a.url)}>Open {a.name}</button>)}
+          {calibre && <button type="button" class="primary small" title="In Calibre-Web" onClick={() => open(`${calibre.url.replace(/\/+$/, '')}/book/${d!.calibre}`)}>Send to Kindle</button>}
+          {o.apps.map((a, i) => <button key={a.id} type="button" class={i || calibre ? 'small' : 'primary small'} onClick={() => open(a.url)}>Open {a.name}</button>)}
         </div>
       </>}
     </Sheet>

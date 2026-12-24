@@ -80,6 +80,25 @@ if (offBlock.length) {
   console.error(`a shared block's markup written by hand:\n  ${offBlock.join('\n  ')}`);
   process.exit(1);
 }
+// A card's kind is its own: a small thing that takes the same class gives the
+// whole card its box (the Dashboard's Still to come stood in a narrow strip,
+// laid out as Budgets' amount field; the owner's iPad, Dec 24).
+const styled = styleParts().map(({ text }) => text.replace(/\/\*[\s\S]*?\*\//g, '')).join('\n');
+const drawnAs = (f) => [...readFileSync(f, 'utf8').matchAll(/<(?:Widget|Card)\b[^>]*?\bkind="([^"]+)"/g)].flatMap((m) => m[1].split(' '));
+const cardKinds = new Set(sources.filter((f) => f.endsWith('.tsx')).flatMap(drawnAs));
+const onOthers = new Set([...js.matchAll(/\bclass="([^"]+)"/g)].flatMap((m) => m[1].split(' ')));
+const shared = [...cardKinds].filter((k) => onOthers.has(k) && new RegExp(`(?:^|\\})\\s*\\.${k}\\s*\\{[^}]*\\b(?:display|width|padding|border|grid[\\w-]*)\\s*:`, 'm').test(styled));
+if (cardKinds.size < 20 || shared.length) {
+  console.error(shared.length ? `a card's kind that something else is styled by: ${shared.join(', ')}; give the other a class of its own` : `read only ${cardKinds.size} card kinds from web/src`);
+  process.exit(1);
+}
+// A height in vh has the same in dvh after it: Safari's vh counts what is under its own bars, so a pop-up sized by it
+// ended below the screen, its Save cut in two (the owner's iPad, Dec 24).
+const tall = [...styled.matchAll(/(?<![\w-])([a-z][a-z-]*:[^;{}]*?\dvh\b[^;{}]*)(?:;\s*([^;{}]*))?/g)].filter(([, a, b]) => (b || '').trim() !== a.trim().replace(/(\d)vh\b/g, '$1dvh')).map(([, a]) => a.trim());
+if (tall.length) {
+  console.error(`heights in vh without the same in dvh after them:\n  ${tall.join('\n  ')}`);
+  process.exit(1);
+}
 // Colours are tokens only: a rule in style.css uses var(--…), and only a
 // custom property (--name: value) holds a colour itself. In web/src a
 // colour is written only where it is data, listed here with why.

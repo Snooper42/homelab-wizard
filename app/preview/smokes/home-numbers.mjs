@@ -104,7 +104,7 @@ export const homeNumbersSmokes = [
     await page.setViewportSize({ width: 1210, height: 834 }); // an iPad
     await needsList(page, '2');
     const rows = await page.$$eval('#numbersSheet li', (l) => l.map((x) => x.innerText.replace(/\s+/g, ' ').trim()));
-    if (JSON.stringify(rows) !== '["Website certificate Runs out soon Renew","Photos backup Last run failed Back up now"]') throw new Error(JSON.stringify(rows));
+    if (JSON.stringify(rows) !== '["Website certificate Runs out soon Renew","Photos backup The folder does not exist Back up now"]') throw new Error(JSON.stringify(rows));
     if (await page.isVisible('#numbersSheet button:text-is("Open")') || await page.isVisible('#numbersSheet :text("Check failing")')) throw new Error('a row still only opens something');
     if (await page.getAttribute('#numbersSheet li:has-text("Photos backup") .muted', 'title') !== needsWatchdog.failing[2].problem) throw new Error('why it failed is not on hover');
     await picture(page, 'needs');
@@ -142,6 +142,28 @@ export const homeNumbersSmokes = [
     await number(page, 'statusCount', '');
     const [set, ran, left] = await page.evaluate(() => [window.tokenSet, window.__MOCK.homelabRan, document.body.innerHTML.includes('fake-good-token')]);
     if (JSON.stringify(set) !== '["fake-bad-token","fake-good-token"]' || ran.length !== 2 || left) throw new Error(JSON.stringify([set, ran, left]));
+  } },
+  // The owner, Dec 24: "I clicked the yellow 3 badge icon and it's not immediately clear what and how I need to fix this".
+  { name: 'The numbers: backups that failed for one reason are one row, which says why and what to do', screen: 'status', phone: ['companion', 'can-change'], mock: { status: well, homelabDelay: 500, homelabFails: { 'duplicati-run': "Couldn't read a backup file" },
+    watchdog: { ...needsWatchdog, failing: ['Photos', 'Databases', 'AppData'].map((n) => ({ name: `duplicati Homelab ${n}`, since: hoursAgo(9),
+      problem: "the last run failed: Couldn't read a backup file. On the Mac, open Proton Drive and let it finish syncing, then back up again." })) } }, run: async (page) => {
+    await iPad(page);
+    await needsList(page, '1');
+    const row = '#numbersSheet .fixrows li', how = 'On the Mac, open Proton Drive and let it finish syncing, then back up again.';
+    const want = `AppData, Databases and Photos backups Couldn't read a backup file Back up now ${how}`;
+    const rows = await page.$$eval(row, (l) => l.map((x) => x.innerText.replace(/\s+/g, ' ').trim()));
+    if (JSON.stringify(rows) !== JSON.stringify([want])) throw new Error(JSON.stringify(rows));
+    if (await page.isVisible('#numbersSheet :text("Last run failed")')) throw new Error('it still says only that it failed');
+    for (const [w, h] of [[1210, 834], [1280, 800], [1024, 720], [390, 844], [320, 640]]) { await page.setViewportSize({ width: w, height: h }); await assertCleanLayout(page); await picture(page, `needs-why-${w}`); }
+    await iPad(page);
+    await page.click(`${row} button:text-is("Back up now")`);
+    for (const n of [1, 2, 3]) await page.waitForSelector(`${row} .fixdo:has-text("Backing up ${n} of 3…")`, { timeout: 5000 });
+    // It failed again: why, once, and what to do is still there.
+    await page.waitForSelector(`${row} button:text-is("Try again")`, { timeout: 5000 });
+    if (await page.locator(`${row} .bad:text-is("Couldn't read a backup file")`).count() !== 1 || !(await page.isVisible(`${row} .needshow`))) throw new Error(await page.innerText(row));
+    const ran = await page.evaluate(() => window.__MOCK.homelabFor);
+    if (JSON.stringify(ran.map((r) => r[1])) !== '["Homelab Photos","Homelab Databases","Homelab AppData"]') throw new Error(JSON.stringify(ran));
+    await picture(page, 'needs-why-again');
   } },
   { name: 'The numbers: a backup that fails again says why, with the way there', screen: 'status', mock: { status: well, watchdog: { ...needsWatchdog, failing: needsWatchdog.failing.slice(2) }, homelabFails: { 'duplicati-run': 'Homelab Photos: the folder does not exist' } }, run: async (page) => {
     await needsList(page, '1');

@@ -250,3 +250,28 @@ func TestNoCalibreWebNoBook(t *testing.T) {
 		t.Errorf("got %v", err)
 	}
 }
+
+// A book in Calibre's library is found by its folder, whatever is in its name; one that isn't has no number.
+func TestCalibreNumber(t *testing.T) {
+	books := t.TempDir()
+	if n := calibreNumber(books, "A/B (1)"); n != 0 {
+		t.Fatal("a number without a library:", n)
+	}
+	db, err := sql.Open("sqlite", filepath.Join(books, "metadata.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, q := range []string{`CREATE TABLE books (id INTEGER PRIMARY KEY, path TEXT)`, `INSERT INTO books VALUES (7,'Frank Herbert/Dune (7)'),(9,'X/It''s % here (9)')`} {
+		if _, err := db.Exec(q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	for id, want := range map[string]int{"Frank Herbert/Dune (7)": 7, "X/It's % here (9)": 9, "Frank Herbert/Dune (8)": 0, "": 0} {
+		if n := calibreNumber(books, id); n != want {
+			t.Fatalf("%q: %d, want %d", id, n, want)
+		}
+	}
+}

@@ -31,9 +31,12 @@ type Job struct {
 	LastFinished time.Time `json:"lastFinished"` // the last run that completed
 	LastError    time.Time `json:"lastError,omitempty"`
 	ErrorMessage string    `json:"errorMessage,omitempty"`
-	Size         string    `json:"size,omitempty"` // what it holds at the destination, e.g. "12.3 GB"
-	State        string    `json:"state"`          // ok, failed, stale, or never
-	NextRun      time.Time `json:"nextRun"`        // when Duplicati will run it next; zero when not scheduled
+	// Why it failed in a few words, and what to do (why.go); ErrorMessage is Duplicati's own.
+	Why     string    `json:"why,omitempty"`
+	Fix     string    `json:"fix,omitempty"`
+	Size    string    `json:"size,omitempty"` // what it holds at the destination, e.g. "12.3 GB"
+	State   string    `json:"state"`          // ok, failed, stale, or never
+	NextRun time.Time `json:"nextRun"`        // when Duplicati will run it next; zero when not scheduled
 	// What its last run was, for a hover on Backups: how long it took
 	// (seconds; 0 when Duplicati did not say), what it holds of yours (its
 	// sources' size, e.g. "48.2 GB", and how many files), how many
@@ -108,6 +111,7 @@ func (c *Client) Jobs(ctx context.Context, now time.Time) ([]Job, error) {
 		switch {
 		case !j.LastError.IsZero() && j.LastError.After(j.LastFinished):
 			j.State, j.ErrorMessage = "failed", m["LastErrorMessage"]
+			j.Why, j.Fix = Why(j.ErrorMessage)
 		case j.LastFinished.IsZero():
 			j.State = "never"
 		case now.Sub(j.LastFinished) > StaleAfter:

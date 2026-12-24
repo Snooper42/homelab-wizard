@@ -2,7 +2,7 @@
 // missing episodes), Books (the review), Audiobooks (Merge, the match through Audiobookshelf), Podcasts, and Comics.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { assertCleanLayout } from '../fixtures/layout.mjs';
-import { absMatched, absTidy, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, gamesBiosTidy, gamesCut, gamesFiled, gamesNeat, gamesOld, gamesToFile, gamesUnseen, podsBehind, podsDown, podsUp, shrinking, tidy, tidyAway, tidyRun } from '../fixtures/library.mjs';
+import { absMatched, absTidy, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, comicsUnchecked, gamesBiosTidy, gamesCut, gamesFiled, gamesNeat, gamesOld, gamesToFile, gamesUnseen, podsBehind, podsDown, podsUp, shrinking, tidy, tidyAway, tidyRun } from '../fixtures/library.mjs';
 import { mirrorMock } from '../fixtures/mirror.mjs';
 import { shrinkShot, tidyItem, tidyTab } from '../fixtures/steps-library.mjs';
 
@@ -28,6 +28,30 @@ export const libraryTabsSmokes = [
   { name: "Tidy Up: Comics asks for Comic Vine's key first, and opens Settings at it", screen: 'tidy', mock: { tidy: comicsNoKey }, run: async (page) => {
     await tidyTab(page, 'Comics');
     await page.click('#tidy li:has-text("Add a Comic Vine key") button:text-is("Add key…")', { timeout: 5000 });
+    await page.waitForSelector('#setting-COMICVINE_API_KEY', { state: 'visible', timeout: 5000 });
+  } },
+  // The owner, Dec 24: "I added in my key and it's not syncing". A key Comic Vine refuses is said, with the way to it.
+  { name: "Tidy Up: a key Comic Vine refuses is said, and where it is changed", screen: 'tidy', phone: ['companion', 'can-change'], mock: { tidy: comicsUnchecked, tidyFails: { 'comics scan': "Comic Vine didn't accept your key. Copy it again into Settings › Comic Vine. Nothing was changed." },
+    tidyItems: { comics: [{ id: 'DC/Batman (2016)', title: 'Batman (2016)', sub: 'DC · 12 issues', issues: 12, size: 9e8, added: 1 }] } }, run: async (page) => {
+    await page.setViewportSize({ width: 1210, height: 834 }); // an iPad
+    await tidyTab(page, 'Comics');
+    await page.click('#tidy li:has-text("Check your comics against Comic Vine") button:text-is("Check")', { timeout: 5000 });
+    await page.waitForSelector('#tidyJob:has-text("Comic Vine didn\'t accept your key")', { timeout: 5000 });
+    if (await page.isVisible('#tidyJob:has-text("answered 401")') || await page.isVisible('#tidyJob :text("isn\'t answering")')) throw new Error(await page.innerText('#tidyJob'));
+    await page.waitForSelector('#tidy .tidytr:has-text("Batman (2016)"):has-text("DC"):has-text("12 issues")', { timeout: 5000 });
+    for (const [w, h] of [[1210, 834], [1280, 800], [1024, 720], [390, 844]]) { await page.setViewportSize({ width: w, height: h }); await assertCleanLayout(page); if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/comickey-${w}-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` }); }
+    // A key is the computer's to change: the web page says so, and offers no button that leads nowhere.
+    if (await page.isVisible('#tidyJob button:text-is("Change key…")')) throw new Error('Change key on the web page');
+    await page.waitForSelector('#tidyJob:has-text("Keys are changed on the homelab\'s computer")', { timeout: 2000 });
+  } },
+  { name: "Tidy Up: a key Comic Vine refuses, on the Mac: Change key opens Settings at it", screen: 'tidy', mock: { tidy: comicsUnchecked, tidyFails: { 'comics scan': "Comic Vine didn't accept your key. Copy it again into Settings › Comic Vine. Nothing was changed." } }, run: async (page) => {
+    await tidyTab(page, 'Comics');
+    await page.click('#tidy li:has-text("Check your comics against Comic Vine") button:text-is("Check")', { timeout: 5000 });
+    await page.waitForSelector('#tidyJob button:text-is("Change key…")', { timeout: 5000 });
+    for (const [w, h] of [[1280, 800], [1024, 720]]) { await page.setViewportSize({ width: w, height: h }); await assertCleanLayout(page); }
+    const [mark, head] = await page.$$eval('#tidyJob .jobicon, #tidyJob .jobhead', (es) => es.map((e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; }));
+    if (Math.abs(mark - head) > 2) throw new Error(`the title is ${head - mark}px off its mark`);
+    await page.click('#tidyJob button:text-is("Change key…")');
     await page.waitForSelector('#setting-COMICVINE_API_KEY', { state: 'visible', timeout: 5000 });
   } },
   // Checked: File N comics asks first, then runs comics file --apply; what needs a look says why; Comic Vine's link back.

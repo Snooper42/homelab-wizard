@@ -137,7 +137,7 @@ export function ConnectForm({ plan, link, host, save, sync, close, list }: Conne
   };
 
   const oops = problem && <p class="formerr bad" role="alert">{problem}</p>;
-  const waiting = (what: string) => <p class="fx-waiting" role="status"><span class="spin" aria-hidden="true" />{what}</p>;
+  const waiting = (what: string) => <p class="fx-signingin" role="status"><span class="spin" aria-hidden="true" />{what}</p>;
   const whose = forBank ? st?.banks.find((b) => b.id === forBank)?.name || '' : joined;
   const head = (title: string, sub?: string) => <>
     <div class="fx-linkhead"><span class="fx-linkpair" aria-hidden="true"><span class="fx-linkhome"><svg viewBox="0 0 24 24"><path d="M4 11.2 12 4.5l8 6.7V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z" /></svg></span><i /><i /><i />{whose ? bankMark(whose) : <span class="fx-linkmany">{['Chase', 'Bank of America', 'American Express'].map(bankMark)}</span>}</span>

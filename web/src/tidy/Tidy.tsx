@@ -1,6 +1,6 @@
 // The Library screen: its header, tabs, the job cards, and Overview or a library's tab; its mounts for screens/tidy.ts.
 import { arrange as startArranging } from '../finances/Arrange';
-import { compact } from '../core';
+import { compact, onPhone } from '../core';
 import { holdStill } from '../finances/ui/steady';
 import { hostOnlyJob } from '../mirror';
 import { render } from '../parts/guard';
@@ -10,7 +10,7 @@ import { never, startedText } from '../format';
 import { Card } from '../parts/Card';
 import { Empty } from '../parts/Empty';
 import { SideDropdown, sideIcons } from '../parts/SideMenu';
-import { stateOf } from './jobWords';
+import { causeSetting, stateOf } from './jobWords';
 import type { TidyActions, TidyConfirm, TidyJob, TidyProps, TidyTab } from './types';
 import { busy, count, jobTitle, lib, mediaTypeOf, names, ORGANIZED, shown, size, standing, tabNow, things } from './words';
 import { Demoted, Elsewhere, Go, looks } from './shared';
@@ -138,7 +138,7 @@ export function TidyScreen(p: TidyProps) {
       {p.error && !d && <Card kind="notice" id="tidyError" role="alert"><strong>Library's record couldn't be read</strong><span class="muted">{p.error}. Nothing in your libraries changed. <button class="small" onClick={p.reload}>Try again</button></span></Card>}
       {!d ? (!p.error && <Empty>Reading…</Empty>) : (
         <Elsewhere.Provider value={other ? jobTitle(other.kind, other.action, other.flags || []) : ''}>
-          <Demoted.Provider value={organizing || (!!job && stateOf(job) === 'paused')}><div class="finbody tidybody tidydrop">
+          <Demoted.Provider value={organizing || (!!job && (stateOf(job) === 'paused' || (stateOf(job) === 'failed' && jobHere && !onPhone() && !!causeSetting(job))))}><div class="finbody tidybody tidydrop">
             {tab === 'games' ? <GamesTab d={d} job={job} act={act} /> : tab === 'podcasts' ? <PodcastsTab d={d} job={job} act={act} /> : tab === 'overview' || !lib(d, tab) ? <Overview d={d} job={job} act={act} review={p.review} pick={p.pick} placing={p.placing} folders={folders} phone={compact()} />
               : <LibraryTab kind={tab} d={d} job={job} act={act} review={p.review} reviewError={p.reviewError} reloadReview={p.reloadReview} skip={p.skip} toggle={p.toggle} pick={p.pick} reviewing={p.reviewing} />}
           </div></Demoted.Provider>

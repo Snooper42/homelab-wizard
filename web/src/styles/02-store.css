@@ -5,7 +5,7 @@ td.state .rowerr { display:block; white-space:normal; font-size:12px; color:var(
 .rowActions .iconbtn, .rowActions button.small { margin-left:2px; }
 
 .cols { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:24px; align-items:start; }
-.plan { position:sticky; top:var(--below-bar); padding:4px 18px 18px; max-height:calc(100vh / var(--zoom, 1) - 104px - var(--below-bar)); overflow-y:auto; overscroll-behavior:contain; }
+.plan { position:sticky; top:var(--below-bar); padding:4px 18px 18px; max-height:calc(100vh / var(--zoom, 1) - 104px - var(--below-bar)); max-height:calc(100dvh / var(--zoom, 1) - 104px - var(--below-bar)); overflow-y:auto; overscroll-behavior:contain; }
 .plan ul { margin:4px 0 10px; padding-left:18px; } .plan li { margin:3px 0; }
 .planLead { margin:6px 0 4px; font-weight:600; color:var(--text); }
 .planApps { display:grid; grid-template-columns:1fr 1fr; column-gap:18px; } .planApps li { margin:3px 0; }

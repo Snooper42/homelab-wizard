@@ -1,3 +1,4 @@
+import { sectionOn } from '../core';
 import { render } from '../parts/guard';
 import { Hover } from '../parts/Hover';
 import { Box, BoxRow } from './Box';
@@ -24,6 +25,8 @@ export interface GeneralProps {
   /** Saves one setting at once. */
   set: (key: string, value: string) => void;
   setAtLogin: (on: boolean) => void;
+  /** Library and Finances on or off, for every device (sections.ts). */
+  section: (which: 'library' | 'finances', on: boolean) => void;
 }
 
 /** Every time zone the system knows, the one set first if it doesn't know it ("America/New_York" shown "America/New York"). */
@@ -55,6 +58,12 @@ export function General(p: GeneralProps) {
         {p.atLogin !== null && <BoxRow name={<Named name={loginWord} tip={`Opens the ${p.tray} at ${p.signIn}, with alerts and the homelab's state, before the window is.${p.trayNote ? ' ' + p.trayNote : ''}`} />}
           end={<input id="trayAtLogin" type="checkbox" class="switch" role="switch" aria-label={loginWord} checked={p.atLogin} disabled={p.readOnly} onChange={(e) => p.setAtLogin(e.currentTarget.checked)} />} />}
         {p.appearance !== false && <BoxRow name="Appearance" onOpen={() => p.open('Appearance')} />}
+      </Box>
+      <Box id="genSections">
+        {([['library', 'Library', 'SHOW_LIBRARY', 'Your music, films, shows, books and games, sorted and tidied.'], ['finances', 'Finances', 'SHOW_FINANCES', 'Your bills, budgets and paychecks.']] as const).map(([id, name, key, what]) => (
+          <BoxRow key={id} name={<span id={`setting-${key}`}><Named name={name} tip={`${what} Off hides it on every device and rests its work. Nothing in it is deleted.`} /></span>}
+            end={<input id={`show-${id}`} type="checkbox" class="switch" role="switch" aria-label={name} checked={sectionOn(id === 'library' ? 'tidy' : id)} disabled={p.readOnly} onChange={(e) => p.section(id, e.currentTarget.checked)} />} />
+        ))}
       </Box>
     </div>
   );

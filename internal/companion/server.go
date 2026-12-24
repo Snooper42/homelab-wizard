@@ -127,7 +127,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/manifest.webmanifest", manifest)
 	mux.HandleFunc("GET /finances.ics", s.calendar)
 	mux.HandleFunc("POST /finances/add", s.addSpend)
-	mux.HandleFunc("GET /favicon.ico", s.favicon)
+	mux.HandleFunc("GET /favicon.ico", s.icon("favicon.ico", "image/x-icon"))
+	mux.HandleFunc("GET /apple-touch-icon.png", s.icon("icon-180.png", "image/png"))
+	mux.HandleFunc("GET /apple-touch-icon-precomposed.png", s.icon("icon-180.png", "image/png"))
 	mux.HandleFunc("/", s.files)
 	return s.guard(mux)
 }
@@ -657,11 +659,16 @@ func (s *Server) passOpen(r *http.Request, o *engine.Open) bool {
 	})
 }
 
-// favicon answers where a browser looks for a tab's icon by itself, before it
-// has read the page (Safari drew a letter, the owner, Dec 23): the same logo.
-func (s *Server) favicon(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Cache-Control", "no-cache")
-	http.ServeFileFS(w, r, s.Files, "favicon.png")
+// icon answers where a browser looks for an icon by itself, before it has read
+// the page (Safari drew a letter, the owner, Dec 23). favicon.ico is a real
+// .ico: Safari is reported to take one before any PNG (WebKit bug 315573), and a
+// PNG under that name still left the letter (the owner's iPad, Dec 24).
+func (s *Server) icon(name, kind string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-cache")
+		w.Header().Set("Content-Type", kind)
+		http.ServeFileFS(w, r, s.Files, name)
+	}
 }
 
 // files serves the frontend. index.html gets the companion's script (in
@@ -694,7 +701,7 @@ func (s *Server) files(w http.ResponseWriter, r *http.Request) {
 // address again, so its tab kept a letter after the logo was there (the
 // owner's iPad, Dec 23).
 func (s *Server) freshIcons(page []byte) []byte {
-	for _, name := range []string{"favicon.png", "icon-180.png"} {
+	for _, name := range []string{"favicon.ico", "favicon.png", "icon-180.png"} {
 		icon, err := fs.ReadFile(s.Files, name)
 		if err != nil {
 			continue
@@ -714,6 +721,7 @@ func Page(index []byte) []byte {
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="` + splashLight + `" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="` + splashDark + `" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/x-icon" sizes="16x16 32x32 48x48" href="favicon.ico">
 <link rel="icon" type="image/png" sizes="96x96" href="favicon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 </head>`

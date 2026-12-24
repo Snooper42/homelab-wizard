@@ -163,3 +163,15 @@ export function doneRows(items: { a: media.Activity; i: number }[]): DoneRow[] {
   }
   return out;
 }
+
+/** What a film's file name says of its picture and sound: "4K · Blu-ray · TrueHD Atmos"; "" when it says nothing. */
+export function filmWords(name: string): string {
+  const has = (r: string) => new RegExp(`(^|[^a-z0-9])(${r})(?![a-z0-9])`, 'i').test(name);
+  const sound = has('true-?hd([ ._]?\\d[ ._]\\d)?') ? 'TrueHD' : has('dts-?(hd|x)') ? 'DTS-HD' : has('dts') ? 'DTS' : has('(ddp|dd\\+|e-?ac-?3)a?([ ._]?\\d[ ._]\\d)?') ? 'Dolby Digital Plus' : '';
+  return [
+    has('2160p|4k') ? '4K' : has('1080p') ? '1080p' : has('720p') ? '720p' : has('480p|576p') ? 'SD' : '',
+    has('remux') ? 'Blu-ray remux' : has('blu-?ray|bd-?rip|br-?rip') ? 'Blu-ray' : has('web-?(dl|rip)') ? 'Web' : '',
+    has('dv|dovi|dolby[ ._-]?vision') ? 'Dolby Vision' : has('hdr(10(\\+|plus)?)?') ? 'HDR' : '',
+    [sound, has('atmos') ? 'Atmos' : ''].filter(Boolean).join(' '),
+  ].filter(Boolean).join(' · ');
+}

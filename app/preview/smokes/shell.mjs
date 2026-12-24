@@ -8,6 +8,7 @@ import { tidy, tidyAt, tidyRun, tidyYesterday } from '../fixtures/library.mjs';
 import { acctForm, finAdd, finPart, finTab, keptInPage, makePrivate } from '../fixtures/steps-finances.mjs';
 import { tidyTab } from '../fixtures/steps-library.mjs';
 import { assertCleanLayout, popupsWhole } from '../fixtures/layout.mjs';
+import { phoneSettings } from '../fixtures/steps.mjs';
 import { mirrorSmokes } from '../fixtures/mirror.mjs';
 
 /** Pictures of a smoke's states, when they're asked for (SMOKE_SHOTS). */
@@ -740,6 +741,90 @@ export const shellSmokes = [
     }
     await page.setViewportSize({ width: 860, height: 560 });
     if ((await page.locator('.welcomemark').boundingBox()).y < 0) throw new Error('the icon is above the smallest window');
+  } },
+  { name: 'The Welcome: Library and Finances start off, and a new homelab opens without them until one is picked', screen: '', mock: { status: { ...status, apps: [] }, setup: firstSteps, runSteps: { started: [{ n: 1, total: 1, text: 'Starting ntfy' }] } }, run: async (page) => {
+    await page.waitForSelector('#welcomeSections .switch', { timeout: 5000 });
+    if (await page.locator('#welcomeSections .switch:checked').count()) throw new Error('one is picked before anyone picked it');
+    for (const s of ['tidy', 'finances']) if (await page.isVisible(`nav button[data-screen="${s}"]`)) throw new Error(`${s} shows before it is picked`);
+    await assertCleanLayout(page);
+    const side = () => page.$$eval('#welcomeSide li', (l) => l.map((e) => e.textContent + ':' + e.className));
+    if ((await side()).join() !== 'Backups:pick,Updates:pick,Alerts:pick') throw new Error('the sidebar starts with ' + await side());
+    await page.click('#welcomeStarters .starter:has(strong:text-is("Photos"))');
+    if ((await side()).at(-1) !== 'Photos:pick') throw new Error('a pick is not in the sidebar: ' + await side());
+    await page.click('#use-finances');
+    if ((await side()).at(-1) !== 'Finances:pick') throw new Error('Finances is not in the sidebar: ' + await side());
+    await page.waitForTimeout(250); // the switch, slid over
+    await assertCleanLayout(page);
+    await shooter(page)('welcome-sections');
+    // Ticked off as it starts: the homelab's own first, while the pick waits.
+    await page.evaluate(() => { window.__sides = []; new MutationObserver(() => window.__sides.push([...document.querySelectorAll('#welcomeSide li')].map((e) => e.className).join())).observe(document.getElementById('welcomeSide'), { subtree: true, childList: true, attributes: true }); });
+    await page.click('#welcomeStart');
+    await page.waitForSelector('#status.active', { timeout: 15000 });
+    await page.waitForSelector('nav button[data-screen="tidy"]', { state: 'hidden', timeout: 3000 });
+    if (!(await page.isVisible('nav button[data-screen="finances"]'))) throw new Error('Finances was picked, and is not there');
+    if (await page.isVisible('#welcomeSide') || !(await page.isVisible('nav button[data-screen="status"]'))) throw new Error('the Welcome left its list on Home');
+    const sides = await page.evaluate(() => window.__sides);
+    for (const s of ['now,now,now,waiting,waiting', 'done,done,done,done,done']) if (!sides.includes(s)) throw new Error(`never ${s}: ${sides.join(' / ')}`);
+    const saved = await page.evaluate(() => window.__MOCK.saved);
+    if (saved.SHOW_LIBRARY !== 'false' || saved.SHOW_FINANCES !== 'true') throw new Error('kept ' + JSON.stringify(saved));
+  } },
+  { name: 'Settings › General: Library and Finances turned off go from the sidebar, the palette and the keys, and come back', screen: 'settings', mock: { finances, ledger, tidy }, run: async (page) => {
+    const shot = shooter(page), there = (s) => page.isVisible(`nav button[data-screen="${s}"]`);
+    await page.waitForSelector('#genSections #show-finances:checked', { timeout: 5000 });
+    for (const [w, h] of [[1280, 800], [1024, 720]]) { await page.setViewportSize({ width: w, height: h }); await assertCleanLayout(page); }
+    await page.click('#show-finances');
+    await page.waitForSelector('nav button[data-screen="finances"]', { state: 'hidden', timeout: 3000 });
+    if (!(await there('tidy'))) throw new Error('Library went with Finances');
+    // The two left share the row: no empty place where Finances was.
+    const row = await page.$$eval('nav button:is([data-screen="status"], [data-screen="tidy"])', (bs) => bs.map((b) => b.getBoundingClientRect().width));
+    const nav = await page.$eval('nav', (n) => n.clientWidth);
+    if (Math.abs(row[0] - row[1]) > 1 || row[0] + row[1] < nav * 0.8) throw new Error(`the sidebar keeps a hole: ${row} of ${nav}`);
+    await shot('sections-one');
+    await page.click('#show-library');
+    await page.waitForSelector('nav button[data-screen="tidy"]', { state: 'hidden', timeout: 3000 });
+    await assertCleanLayout(page);
+    await shot('sections-none');
+    if (await page.isVisible('.askopen')) throw new Error('Ask about your money shows with Finances off');
+    // Their keys lead nowhere; their names, in the palette, to the switch.
+    await page.evaluate(() => document.activeElement?.blur?.());
+    await page.keyboard.press('Control+7');
+    await page.keyboard.press('Meta+7');
+    await page.waitForTimeout(200);
+    if (await page.isVisible('#tidy.active')) throw new Error('its key still opens Library');
+    await page.click('nav button[data-screen="status"]');
+    await page.waitForSelector('#status.active');
+    await page.keyboard.press('Meta+k');
+    await page.waitForSelector('#palette .palfield', { timeout: 5000 });
+    await page.keyboard.type('finances');
+    await page.waitForSelector('#palette :text-is("Turn on Finances")', { timeout: 3000 });
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#settings.active #show-finances', { timeout: 3000 });
+    await page.click('#show-finances');
+    await page.click('#show-library');
+    for (const s of ['tidy', 'finances']) await page.waitForSelector(`nav button[data-screen="${s}"]`, { state: 'visible', timeout: 3000 });
+    await page.click('nav button[data-screen="finances"]');
+    await page.waitForSelector('#finances.active', { timeout: 3000 });
+  } },
+  { name: 'The web page: Finances turned off is gone there too, and a device that only looks can’t turn it on', screen: 'finances', phone: ['companion', 'finances'], mock: { finances, ledger, sections: { SHOW_FINANCES: 'false' } }, run: async (page) => {
+    await page.waitForSelector('#status.active', { timeout: 5000 });
+    if (await page.isVisible('nav button[data-screen="finances"]')) throw new Error('the tab is still there');
+    await assertCleanLayout(page);
+    await page.click('nav button[data-screen="settings"]');
+    await phoneSettings(page, 'General');
+    await page.waitForSelector('#show-finances', { timeout: 5000 });
+    if (!(await page.isDisabled('#show-finances'))) throw new Error('a device that only looks can turn it on');
+    await shooter(page)('sections-phone');
+  } },
+  // The owner's iPad, Dec 24: a refresh put all 40 apps in one drawer, Your own apps, until the next one.
+  { name: 'Home, the catalog lost on its way: no app is one of Your own meanwhile, and the categories come by themselves', screen: '', phone: ['companion', 'can-change'], mock: { catalogFails: 3 }, run: async (page) => {
+    let wrong = false;
+    for (let i = 0; i < 40 && !(await page.locator('#statusPanel button:has-text("Media")').count()); i++) {
+      wrong ||= !!(await page.locator('#statusPanel:has-text("Your own apps")').count());
+      await page.waitForTimeout(150);
+    }
+    if (wrong) throw new Error('every app was one of Your own while the catalog was missing');
+    if (!(await page.locator('#statusPanel button:has-text("Media")').count())) throw new Error('the categories never came');
+    if ((await page.evaluate(() => window.__MOCK.catalogFails)) !== 0) throw new Error('the catalog was not lost: nothing was tried');
   } },
   { name: 'The Welcome: picks start with the homelab under one bar, then Home', screen: '', mock: { status: { ...status, apps: [] }, setup: firstSteps, runSteps: { started: [{ n: 1, total: 2, text: 'Starting duplicati, ntfy, uptime-kuma' }] } }, run: async (page) => {
     await page.click('#welcomeStarters .starter:has(strong:text-is("Photos"))', { timeout: 5000 });

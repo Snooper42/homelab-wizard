@@ -278,7 +278,7 @@ html:is(.os-mac, .os-windows, .os-linux) .setting .inputrow { gap:6px; }
 html:is(.os-mac, .os-windows, .os-linux) .setting .key { grid-row:1 / span 2; }
 html:is(.os-mac, .os-windows, .os-linux) .setting { row-gap:2px; }
 .settingscols { display:grid; grid-template-columns:200px minmax(0,1fr); gap:22px; align-items:start; }
-.settingsnav { position:sticky; top:calc(96px + var(--below-bar)); display:flex; flex-direction:column; gap:1px; max-height:calc(100vh / var(--zoom, 1) - 130px - var(--below-bar)); overflow:auto; padding-bottom:12px; }
+.settingsnav { position:sticky; top:calc(96px + var(--below-bar)); display:flex; flex-direction:column; gap:1px; max-height:calc(100vh / var(--zoom, 1) - 130px - var(--below-bar)); max-height:calc(100dvh / var(--zoom, 1) - 130px - var(--below-bar)); overflow:auto; padding-bottom:12px; }
 .settingsnav .navhead { font-size:11px; font-weight:600; color:var(--muted); margin:12px 8px 4px; }
 .settingsnav .navhead:first-child { margin-top:2px; }
 .settingsnav .pagebtn { display:flex; justify-content:space-between; gap:8px; text-align:left; background:none; border:0; border-radius:6px; padding:4px 8px; color:var(--text); font-size:13px; }
@@ -365,8 +365,8 @@ html:is(.os-mac, .os-windows, .os-linux) .whatsnew > summary { list-style:none; 
 html:is(.os-mac, .os-windows, .os-linux) .whatsnew > summary::-webkit-details-marker { display:none; }
 html:is(.os-mac, .os-windows, .os-linux) .whatsnew > summary::before { content:""; display:inline-block; width:6px; height:6px; border:solid currentColor; border-width:0 1.6px 1.6px 0; transform:rotate(-45deg); margin:0 10px 2px 2px; transition:transform .15s; }
 html:is(.os-mac, .os-windows, .os-linux) .whatsnew[open] > summary::before { transform:rotate(45deg); }
-.starter .glyph { display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; border-radius:8px; background:var(--tint); color:var(--white); margin-bottom:6px; box-shadow:inset 0 0 0 .5px var(--shade-08); }
-.starter .glyph .icon { width:17px; height:17px; stroke-width:2.2; }
+:is(.starter, #welcomeSections) .glyph { display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; border-radius:8px; background:var(--tint); color:var(--white); margin-bottom:6px; box-shadow:inset 0 0 0 .5px var(--shade-08); }
+:is(.starter, #welcomeSections) .glyph .icon { width:17px; height:17px; stroke-width:2.2; }
 /* In the right of the shell bar (.shellnav), which is otherwise empty there: never over a screen's own buttons below it. */
 html:is(.os-mac, .os-windows, .os-linux) .error { top:8px; bottom:auto; right:18px; max-width:380px; padding:11px 36px 11px 40px; border-radius:14px; background:color-mix(in srgb, var(--panel) 82%, transparent); -webkit-backdrop-filter:saturate(180%) blur(24px); backdrop-filter:saturate(180%) blur(24px); color:var(--text); font-size:13px; line-height:1.4; box-shadow:0 0 0 .5px var(--shade-12), 0 10px 30px var(--shade-18); animation:slidein .25s ease-out; z-index:50; }
 html:is(.os-mac, .os-windows, .os-linux) .error::before { content:"!"; position:absolute; left:12px; top:11px; width:18px; height:18px; border-radius:50%; background:var(--bad); color:var(--white); font-weight:700; font-size:12px; line-height:18px; text-align:center; }
@@ -415,8 +415,8 @@ html:is(.os-mac, .os-windows, .os-linux) .header .toolbar:not(:has(input)) .btn.
 
 #choose.searching #starterBox, #choose.searching #more > h2, #choose.searching #presets { display:none; }
 
-.panel.sheet:not([hidden]) { position:fixed; z-index:40; left:50%; top:max(24px, calc(9vh / var(--zoom, 1))); transform:translateX(-50%); width:min(720px, calc(100vw / var(--zoom, 1) - 48px)); overscroll-behavior:none; max-height:min(calc(78vh / var(--zoom, 1)), 720px); margin:0; overflow:auto; box-shadow:0 18px 50px var(--shade-28); animation:sheet-in .18s ease-out; }
-.panel.sheet pre { max-height:calc(46vh / var(--zoom, 1)); overflow:auto; }
+.panel.sheet:not([hidden]) { position:fixed; z-index:40; left:50%; top:max(24px, calc(9vh / var(--zoom, 1))); top:max(24px, calc(9dvh / var(--zoom, 1))); transform:translateX(-50%); width:min(720px, calc(100vw / var(--zoom, 1) - 48px)); overscroll-behavior:none; max-height:min(calc(78vh / var(--zoom, 1)), 720px); max-height:min(calc(78dvh / var(--zoom, 1)), 720px); margin:0; overflow:auto; box-shadow:0 18px 50px var(--shade-28); animation:sheet-in .18s ease-out; }
+.panel.sheet pre { max-height:calc(46vh / var(--zoom, 1)); max-height:calc(46dvh / var(--zoom, 1)); overflow:auto; }
 .panel.sheet:focus { outline:none; }
 #keysSheet h3 { margin:18px 0 6px; font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); }
 #keysSheet h2 + h3 { margin-top:6px; }
@@ -427,7 +427,7 @@ html:is(.os-mac, .os-windows, .os-linux) .header .toolbar:not(:has(input)) .btn.
 #keysSheet table.keys tr + tr > :is(th, td) { border-top:1px solid var(--line); }
 #keysSheet kbd { display:inline-block; min-width:1.6em; padding:1px 6px; border:1px solid var(--line); border-bottom-width:2px; border-radius:5px; background:var(--sunken); font:inherit; font-size:12px; text-align:center; }
 @keyframes sheet-in { from { opacity:0; transform:translate(-50%, 8px) scale(.98); } }
-.panel.sheet .jobapps { max-height:min(calc(42vh / var(--zoom, 1)), 380px); overflow:auto; overscroll-behavior:contain; }
+.panel.sheet .jobapps { max-height:min(calc(42vh / var(--zoom, 1)), 380px); max-height:min(calc(42dvh / var(--zoom, 1)), 380px); overflow:auto; overscroll-behavior:contain; }
 html.sheet-open body::after { content:""; position:fixed; inset:0; z-index:39; background:var(--shade-28); animation:sheet-dim .18s ease-out; }
 @keyframes sheet-dim { from { opacity:0; } }
 /* In the top layer (parts/topLayer.ts) a browser gives a box edges, a margin and colours of its own: ours stay. */
@@ -476,3 +476,11 @@ html.os-linux .panel.sheet:not([hidden]) { border-radius:14px; }
 .jobdetails > summary { cursor:pointer; color:var(--muted); font-size:13px; padding:2px 0; }
 .jobdetails > summary:hover { color:var(--link); }
 .jobdetails:has(> pre[hidden]) { display:none; }
+/* Library or Finances turned off (sections.ts): gone from the sidebar and the phone's bar, their places closed up. */
+html.no-tidy :is(nav button[data-screen="tidy"], #tidy, #tidyMenu), html.no-finances :is(nav button[data-screen="finances"], #finances, #finMenu, #finNav, .askopen, #wallCard) { display:none !important; }
+@container window (min-width: 701px) {
+  html:is(.no-tidy, .no-finances) nav { grid-template-columns:repeat(2, minmax(0, 1fr)) !important; }
+  html:is(.no-tidy.no-finances, .companion.no-tidy:not(.finances), .companion.no-finances:is(:not(.can-change), .kiosk)) nav { grid-template-columns:minmax(0, 1fr) !important; }
+  html.no-tidy nav[aria-label="Screens"] > button[data-screen="finances"] { grid-column:2 !important; }
+}
+#welcomeSections .glyph { margin-bottom:0; flex:none; }

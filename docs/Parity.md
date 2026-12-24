@@ -41,6 +41,7 @@ What a phone may do also depends on how it was paired, on every phone (the phone
 | The categories as one card, a row each: the first apps' logos, the name over its apps' names, the pill, a tap to open | yes | yes | yes | yes | `Status` |
 | Backups and This Machine beside the headline: last night's copies ("11 of 12", what was skipped), the free space, the power and the nightly updates | yes | yes | yes | yes | `StatusBoard` (`machine`) |
 | The list of apps, live, grouped as Needs a look, Pinned, then each category | yes | yes | yes | yes | `Status`, `StatusBoard`, `LastStatus`, `Catalog`, `Screen` |
+| Library and Finances on or off, in Settings › General | yes | yes, a device that may make changes | no | yes | `Sections`, `SaveSettings` |
 | Each app's logo | yes | yes | yes | yes | `AppIcon` |
 | Type to find an app | yes | yes | yes (search) | yes | |
 | Folds kept by the computer, the same everywhere | yes | yes; a look-only phone keeps its own | yes; a look-only phone keeps its own | yes | `StatusFolds`, `SetStatusFolds` |

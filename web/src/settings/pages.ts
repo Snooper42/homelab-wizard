@@ -1,9 +1,9 @@
 // Which page of Settings each setting is on: the general pages by section, each app's own by its name.
 import { catalog } from '../screens/choose';
-import { thisMachine } from '../core';
+import { sectionOn, thisMachine } from '../core';
 
 const keyPage: Record<string, string> = { ...Object.fromEntries(['UPDATES_PAUSED', 'WATCHTOWER_SCHEDULE', 'AUTO_ROLLBACK', 'AUTO_HEAL', 'UPDATE_CHANNEL', 'UPDATE_COPY_LIMIT', 'UPDATES_HELD']
-  .map((k) => [k, 'Automatic care'])), TZ: 'General' }; // the time zone is General's (the owner, Dec 19)
+  .map((k) => [k, 'Automatic care'])), TZ: 'General', SHOW_LIBRARY: 'General', SHOW_FINANCES: 'General' }; // the time zone is General's (the owner, Dec 19)
 // Tidy Up's section is Library's page: the sidebar's name for it (the owner, Nov 28).
 const renamedSections: Record<string, string> = { Notifications: 'Alerts', Domain: 'Access', 'Tidy Up': 'Library' };
 
@@ -48,5 +48,6 @@ export function settingsPages(list) {
     page(a ? a.name : 'Other apps', 'app').items.push(s);
   }
   const appPages = [...byApp.values()].sort((a, b) => Number(a.name === 'Other apps') - Number(b.name === 'Other apps') || a.name.localeCompare(b.name));
-  return [...general, ...appPages];
+  // Library off: its own settings have nothing to set.
+  return [...general.filter((g) => g.name !== 'Library' || sectionOn('tidy')), ...appPages];
 }
