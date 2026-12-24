@@ -1094,9 +1094,9 @@ In Terminal, the look alone: `homelab media music cleanup`. It ends with what it
 
 **What happened:** a page with nothing in it was a line of grey text.
 
-**What changed:** Transactions, Budgets, Bills, Goals, Collection, Investments and Reports show their icon, a few words and the one button that starts them.
+**What changed:** Transactions, Budgets, Bills, Goals, Collection, Investments and Reports show their icon and a few words. Budgets has its one button there; the others are started by the *Add* at the top, not said twice.
 
-**On the Mac:** nothing to do unless one of yours is empty: expect its icon and one button.
+**On the Mac:** nothing to do unless one of yours is empty: expect its icon, and one button that starts it, there or at the top.
 
 **Receipt:** `ISSUE-0277: an empty page shows its icon and button: yes/no/none empty`
 
