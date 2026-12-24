@@ -19,7 +19,7 @@ const titles: Record<string, string> = {
 export function jobTitle(kind: string, action: string, args: string[] = []): string {
   if (kind === 'music' && action === 'lyrics' && args.includes('--tidy')) return 'Tidying lyrics';
   if (kind === 'music' && action === 'explicit' && args.includes('--apply')) return 'Swapping clean albums';
-  if (kind === 'music' && action === 'cleanup' && args.includes('--apply')) return ({ twice: 'Removing copies', artists: 'Renaming artists' } as Record<string, string>)[args[0]] || 'Putting music in its place';
+  if (kind === 'music' && action === 'cleanup' && args.includes('--apply')) return ({ twice: 'Removing copies', artists: 'Renaming artists', albums: 'Renaming albums' } as Record<string, string>)[args[0]] || 'Putting music in its place';
   return titles[`${kind} ${action}`] || `${names[kind] || kind}: ${action.replace(/-/g, ' ')}`;
 }
 /** A size as the engines write it (internal/media's Bytes, video_engine's human): 1000 to a KB, as the Finder and

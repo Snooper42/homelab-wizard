@@ -143,7 +143,8 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ID | Title | Severity | Status |
 |---|---|---|---|
 | ISSUE-0300 | Best versions: requests, the library's links and dropped links, not yet run on the real homelab | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0303 | Links TorBox dropped, found every day and renewed first, not yet seen on the real library | Medium | MERGED |
+| ISSUE-0304 | Album names lose notes about the copy, not yet run on the real library | Low | MERGED |
+| ISSUE-0303 | Links TorBox dropped, found every day and renewed first, not yet seen on the real library | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0302 | Clean albums swapped for explicit ones, not yet run from the app on the real library | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0301 | A requested film came back as its trailer | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0215 | Free software in Home › Subscriptions, not yet seen with the owner's own programs | Low | READY FOR MAC VERIFICATION |
@@ -213,6 +214,19 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0203 | A bank read through Plaid not yet seen on the real Mac with real Plaid keys | Medium | READY FOR MAC VERIFICATION |
 
 ---
+
+## ISSUE-0304: Album names lose notes about the copy, not yet run on the real library
+
+Music cleanup also lists album names with a note about the copy in them, like *Views (explicit)*, and takes the note out of the songs' tags. Deluxe, live and remastered stay. Proved with real MP3, M4A, FLAC, Ogg and Opus files, not yet with the real library.
+
+**On the Mac:**
+
+1. Library › Music › *To do* › *Album names* › **Check** (or *Music cleanup* › **Check**). Nothing changes.
+2. *Album names to tidy* › **Rename…**. Read the list: nothing in it should lose *Deluxe*, *Live* or a year.
+3. Untick all but one and press **Rename 1**. After Navidrome's next scan it shows the new name.
+4. *Recently done* › **Undo**. The old name is back. Then rename them all.
+
+Receipt: `ISSUE-0304: ___ names listed, all right yes/no, new name in Navidrome yes/no, Undo put it back yes/no`
 
 ## ISSUE-0303: Links TorBox dropped, found every day and renewed first, not yet seen on the real library
 

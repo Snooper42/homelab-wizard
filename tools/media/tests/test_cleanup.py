@@ -12,6 +12,7 @@ HERE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(HERE))
 
 import media_common as mc  # noqa: E402
+import music_album_names as an  # noqa: E402
 import music_songs as ms  # noqa: E402
 import music_tidy_cleanup as cu  # noqa: E402
 import trash_restore  # noqa: E402
@@ -63,9 +64,13 @@ class Cleanup(Base):
         return out
 
     def names(self, p):
-        return {"TPE1": list(self.tags[str(p)]["names"])}
+        return dict({"TPE1": list(self.tags[str(p)]["names"])}, **self.tags[str(p)].get("album_at", {}))
 
     def set_names(self, p, values):
+        if "TPE1" not in values:
+            at = dict(self.tags[str(p)]["album_at"], **values)
+            self.tags[str(p)].update(album_at={k: v for k, v in at.items() if v}, album=at["TALB"][0])
+            return
         self.tags[str(p)].update(names=values["TPE1"], by=values["TPE1"][0], artist=values["TPE1"][0])
 
     def run_it(self, *paths, apply=True):
@@ -129,6 +134,55 @@ class Cleanup(Base):
         self.assertEqual(len(self.run_it()["twice"]), 1)
         with mock.patch.object(cu.mc, "which", return_value=None):
             self.assertIsNone(self.run_it()["twice"], "without ffmpeg it says it can't tell")
+
+    # ------------------------------------------------ album names
+    def named(self, folder, name, version="", titles=SONGS, **more):
+        at = dict({"TALB": [name]}, **({"TXXX:ALBUMVERSION": [version]} if version else {}))
+        return self.album(folder, titles=titles, album=name, album_at=at, **more)
+
+    def test_only_what_is_about_the_copy_leaves_a_name(self):
+        for was, now in (("Views (explicit)", "Views"), ("39/Smooth [FLAC 24-96]", "39/Smooth"), ("X (PBTHAL 24/96)", "X"),
+                         ("1989 [Explicit] (Deluxe)", "1989 (Deluxe)"), ("Sweetener (Deluxe, Explicit)", "Sweetener (Deluxe)"), ("Y (Hi-Res)", "Y")):
+            self.assertEqual(an.name(was), now)
+        for stays in ("25", "19", "Gold: Greatest Hits", "Rumours (Live)", "Rumours (2004 Remaster)", "Red (Taylor\u2019s Version)", "Two  spaces", "[Explicit]",
+                      "Album (24)", "Mixtape (Version)", "In the Zone (CD 1)", "Rap (Web of Lies)", ""):
+            self.assertEqual(an.name(stays), stays)
+        self.assertEqual([an.version(v) for v in ("explicit", "video album, explicit", "deluxe", "")], ["", "video album", "deluxe", ""])
+
+    def test_an_album_loses_its_label_and_undo_puts_it_back(self):
+        songs = self.named("Drake/Views", "Views", "explicit")
+        self.named("Adele/25", "25", by="Adele")
+        self.named("Mac/Rumours", "Rumours (Deluxe)", "2004 remaster")
+        look = self.run_it()
+        self.assertEqual([(r["name"], r["to"], r["songs"]) for r in look["albums"]], [("Views (explicit)", "Views", 4)], "a name with nothing to lose isn't listed")
+        self.assertEqual(self.tags[str(songs[0])]["album_at"]["TXXX:ALBUMVERSION"], ["explicit"], "a look changes nothing")
+        did = self.run_it("albums", look["albums"][0]["id"])
+        self.assertEqual((did["done"], did["albums"], did["counts"]["albums"]), (1, [], 0))
+        self.assertEqual([self.tags[str(p)]["album_at"] for p in songs], [{"TALB": ["Views"]}] * 4)
+        self.assertEqual([(e["was"], e["now"]) for e in trash_restore.thrown(self.log, "music-cleanup-1")],
+                         [({"TXXX:ALBUMVERSION": ["explicit"]}, {"TXXX:ALBUMVERSION": []})] * 4)
+        lst = self.tmp / "l.json"
+        lst.write_text(json.dumps([{"path": e["from"], "was": e["was"], "now": e["now"]} for e in trash_restore.thrown(self.log, "music-cleanup-1")]))
+        cu.names_back(SimpleNamespace(paths=[str(lst)]))
+        self.assertEqual(self.results()[-1]["stayed"], [])
+        self.assertEqual(self.tags[str(songs[0])]["album_at"], {"TALB": ["Views"], "TXXX:ALBUMVERSION": ["explicit"]})
+
+    def test_a_clean_album_keeps_its_label_and_two_copies_stay_apart(self):
+        self.named("Drake/Scorpion", "Scorpion (clean)")
+        self.named("Drake/More Life", "More Life", "clean")
+        self.named("Mac/A", "Rumours")
+        self.named("Mac/B", "Rumours [FLAC]")
+        self.assertEqual(self.run_it()["albums"], [])
+        self.named("Mac/C", "Tusk", titles=SONGS[:2])
+        self.song("Mac/C/09 Sara.mp3", "Sara", 9, album="Tusk [FLAC]", album_at={"TALB": ["Tusk [FLAC]"]})
+        self.assertEqual([(r["name"], r["songs"]) for r in self.run_it()["albums"]], [("Tusk [FLAC]", 1)], "one album under two names becomes one")
+
+    def test_an_album_renamed_since_the_look_is_left(self):
+        song = self.named("Drake/Views", "Views (explicit)", titles=SONGS[:1])[0]
+        row = cu.album_names(self.library(self.music), self.music, {})[0]
+        self.tags[str(song)]["album_at"] = {"TALB": ["Views (explicit, live)"]}
+        self.assertFalse(cu.rename_album(row, self.music, ""))
+        self.assertEqual(trash_restore.thrown(self.log, "music-cleanup-1"), [])
 
     # ------------------------------------------------ artists
     def two_names(self):
@@ -252,12 +306,21 @@ class Reading(Base):
     def test_a_read_stopped_part_way_goes_on_from_there(self):
         for i in range(4):
             self.touch(self.lib["music"] / ("%d.mp3" % i))
-        read = mock.Mock(side_effect=[{"n": 0}, {"n": 1}, KeyboardInterrupt])
+        read = mock.Mock(side_effect=[{"n": 0, "album_at": {}}, {"n": 1, "album_at": {}}, KeyboardInterrupt])
         with mock.patch.object(ms, "read", read), self.assertRaises(KeyboardInterrupt):
             ms.library(self.lib["music"])
         with mock.patch.object(ms, "read", return_value={"n": 2}) as again:
             self.assertEqual(len(ms.library(self.lib["music"])), 4)
         self.assertEqual(again.call_count, 2)
+
+    def test_a_song_read_before_its_albums_tags_were_kept_is_read_once_more(self):
+        self.touch(self.lib["music"] / "a.mp3")
+        with mock.patch.object(ms, "read", return_value={"n": 1}):
+            ms.library(self.lib["music"])
+        with mock.patch.object(ms, "read", return_value={"n": 1, "album_at": {}}) as again:
+            ms.library(self.lib["music"])
+            ms.library(self.lib["music"])
+        self.assertEqual(again.call_count, 1)
 
 
 class Undo(Base):
