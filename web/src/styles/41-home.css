@@ -168,7 +168,7 @@ html .updrows .updrest .fixrows { max-height:none; }
 .otheralerts .switch { margin:0; }
 .boxes .boxsub .bad { color:var(--bad); }
 /* On a phone, the drop-down over the page says its name already. */
-@media (max-width: 700px) { html.companion .catpage .row.header h1 { position:absolute; width:1px; height:1px; margin:0; overflow:hidden; clip-path:inset(50%); } }
+@media (max-width: 700px) { html.companion #statusPart .row.header h1 { position:absolute; width:1px; height:1px; margin:0; overflow:hidden; clip-path:inset(50%); } }
 /* Home in colour (the owner, Dec 23: "a lot of empty space... more lively"): each card a mark and a wash of its own colour,
    three side by side on an iPad with its sidebar, and on a phone one short row each, its figure at the right. */
 .homemark { --mark:var(--tint-blue); display:inline-grid; place-items:center; flex:none; width:30px; height:30px; border-radius:8px; color:var(--white); background:linear-gradient(160deg, color-mix(in srgb, var(--mark) 82%, var(--white)), var(--mark)); box-shadow:0 2px 6px color-mix(in srgb, var(--mark) 30%, transparent); }
@@ -207,3 +207,56 @@ html .updrows .updrest .fixrows { max-height:none; }
   html.companion #tiles .antwho { flex-wrap:wrap; }
   #setupOnStatusCard .setupnext { padding-left:0; }
 }
+/* Home's More… on the web page has Update apps (on a phone, whose top is one row: the name, Fix, Check now, ⋯) and Send a
+   report; a device that only looks has the report alone. */
+#statusMore > .icon { display:none; }
+#updateAllMenu { display:none !important; }
+html.companion:not(.can-change, .kiosk) #status > .row.header .menuwrap { display:flex; }
+html.companion:not(.can-change) #statusMenu > :not(#sendReport) { display:none; }
+html.companion #phoneReport { order:0; }
+@media (max-width: 700px) {
+  html.companion #status > .row.header { display:flex; flex-wrap:wrap; align-items:center; gap:10px 6px; }
+  html.companion #status > .row.header > div:first-child { flex:1 1 auto; }
+  html.companion #status > .row.header .toolbar { display:contents; }
+  html.companion #status > .row.header .statusfind { order:1; flex:1 0 100%; }
+  html.companion #updateAll { display:none; }
+  html.companion.can-change #updateAllMenu { display:block !important; }
+  html.companion #statusMore { justify-content:center; width:40px; min-width:40px; height:40px; padding:0 !important; border:0; background:none; box-shadow:none; color:var(--muted); }
+  html.companion #statusMore > .icon { display:block; width:22px; height:22px; margin:0; fill:currentColor; stroke:none; }
+  html.companion #statusMore > span { display:none; }
+  /* Analytics' apps stay a table: every other table on a phone is a list. */
+  html.companion .anttable { display:table; }
+  html.companion .anttable thead { display:table-header-group; }
+  html.companion .anttable tbody { display:table-row-group; }
+  html.companion .anttable :is(thead, tbody) tr { display:table-row; padding:0; border:0; }
+  html.companion .anttable tbody td { display:table-cell; height:44px; padding:4px 0; border-top:1px solid var(--line) !important; }
+  html.companion .anttable th { padding:6px 0; }
+  html.companion .anttable :is(th, td):nth-child(4) { display:none; }
+  html.companion .anttable th:nth-child(2) { width:74px; } html.companion .anttable th:nth-child(3) { width:58px; } html.companion .anttable th.go { width:20px; }
+  html.companion.os-mac .anttable, html.companion .anttable { border:0; border-radius:0; background:none; box-shadow:none; }
+  html.companion .antfilters { flex-wrap:wrap; width:100%; } html.companion .antfilters > select { flex:1 1 40%; min-width:0; height:36px; font-size:16px; } html.companion .antfilters > input { flex:1 0 100%; order:-1; height:36px; font-size:16px; }
+  html.companion .anttable td.go .iconbtn { width:20px; height:40px; }
+  /* Subscriptions' tabs share one line, as do its kinds, which slide sideways. */
+  html.companion #subNow .subtabs { width:100%; gap:0; justify-content:space-between; }
+  html.companion #subNow .subtab { padding:6px; font-size:13px; white-space:nowrap; }
+  html.companion #subNow .subtab .n { margin-left:2px; }
+  html.companion #subNow .subfilters { flex-wrap:nowrap; width:100%; overflow-x:auto; scrollbar-width:none; }
+  html.companion #subNow .subfilters > * { flex:none; }
+}
+/* An iPad held upright, its sidebar beside: Home's controls on the name's row, its cards one short row each as a phone's;
+   Analytics' first cards two across. */
+@media (min-width: 701px) { @container (max-width: 640px) {
+  html.companion #status > .row.header { display:flex; flex-wrap:wrap; align-items:center; gap:10px 8px; }
+  html.companion #status > .row.header > div:first-child { flex:1 1 auto; }
+  html.companion #status > .row.header .toolbar { display:contents; }
+  html.companion #status > .row.header .statusfind { order:1; flex:1 0 100%; }
+  html.companion #tiles.tiles { grid-template-columns:minmax(0, 1fr); gap:10px; }
+  html.companion #tiles .ovcard { display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:center; padding:14px 18px; }
+  html.companion #tiles .ovcard .anthead { grid-area:1 / 1; justify-content:flex-start; min-width:0; }
+  html.companion #tiles .ovcard .anthead > .icon { display:none; }
+  html.companion #tiles .antfig { grid-area:1 / 2; margin:0; font-size:26px; text-align:right; }
+  html.companion #tiles .antfig .muted { font-size:14px; }
+  html.companion #tiles .antline { grid-area:2 / 1 / auto / -1; min-height:0; margin:2px 0 0 40px; }
+  html.companion #tiles .antline:empty { display:none; }
+} }
+@container (min-width: 480px) and (max-width: 619px) { html.companion .anttiles { grid-template-columns:repeat(2, minmax(0, 1fr)); } html.companion .anttiles > :nth-child(3) { grid-column:1 / -1; } }

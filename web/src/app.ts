@@ -1,7 +1,7 @@
-import { hearSent, placeOf } from './phone/send';
+import { followLink, hearSent } from './phone/send';
 import { keepPush, onPushOpened } from './phone/push';
 import { progress } from './setup/Checklist';
-import { drawRemembered, leftStatus, loadStatus, pickStatusPart, refreshStatus, statusData, statusSideChanged, undoNow } from './screens/status';
+import { appActions, drawRemembered, leftStatus, loadStatus, pickStatusPart, refreshStatus, statusData, statusSideChanged, undoNow } from './screens/status';
 import { healthData, hostData, loadAppearance, loadHost, loadSetup, setupNav, stepsData } from './screens/setup';
 import { changed, loadSettings, settingsData, settingsFront } from './screens/settings';
 import { loadCatalog } from './screens/choose';
@@ -350,7 +350,7 @@ window.addEventListener('load', async () => {
   window.runtime.EventsOn('palette', () => openPalette());
   window.runtime.EventsOn('status:changed', refreshStatus);
   if (onPhone()) {
-    onPushOpened((link) => { const p = placeOf(link); if (p) goTo(p); }); // a notification tapped
+    onPushOpened((link) => followLink(link, goTo, appActions.act)); // a notification or an alert's button tapped
     keepPush().catch(() => {});
   }
   hearSent(goTo);

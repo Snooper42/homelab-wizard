@@ -1,4 +1,6 @@
 import { go } from '../core';
+import { statusById } from '../status/state';
+import { logAsked } from '../page/Log';
 import { showNote } from '../status/UndoNote';
 
 let targets: app.SendTarget[] = [];
@@ -33,6 +35,28 @@ export function placeOf(link: string): { screen: string; app?: string; tab?: str
   if (page.startsWith('finances/')) return { screen: 'finances', tab: page.slice(9) };
   if (/^app\/[a-z0-9][a-z0-9_-]*$/.test(page)) return { screen: 'app', app: page.slice(4) };
   return null;
+}
+
+/** A link opened on this page (an alert's button, a notification tapped): its page, then what the button said. Show Logs
+ *  opens the log; Restart and Start wait for a tap here, since a link never changes anything by itself. */
+export function followLink(link: string, open: (p: NonNullable<ReturnType<typeof placeOf>>) => void, act: (a: api.AppStatus, verb: 'start' | 'restart') => void) {
+  const [page, asked = ''] = link.split('?do=');
+  const p = placeOf(page);
+  if (!p) return;
+  if (p.app && asked === 'logs') logAsked.id = p.app;
+  open(p);
+  if (!p.app) return;
+  if (asked === 'logs') logAsked.open();
+  else if ((asked === 'restart' || asked === 'start') && document.documentElement.classList.contains('can-change')) {
+    const id = p.app, verb = asked === 'start' ? 'Start' : 'Restart';
+    // A page just opened hasn't read its apps yet: asked once it has, if that page is still the one shown.
+    const ask = (left: number) => {
+      const a = statusById[id];
+      if (a) { if (document.querySelector('#app.active')) showNote(`${verb} ${a.name}?`, verb, () => act(a, asked)); }
+      else if (left) setTimeout(ask, 300, left - 1);
+    };
+    ask(50);
+  }
 }
 
 /** On the phone's page: a page the computer sent, at the bottom, with Open. */

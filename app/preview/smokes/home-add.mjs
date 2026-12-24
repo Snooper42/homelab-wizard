@@ -265,7 +265,11 @@ export const homeAddSmokes = [
     await page.click('#statusSide button[data-key="media"]', { timeout: 5000 });
     await page.waitForSelector('#statusPart .cattile.toadd', { timeout: 5000 });
     if (await page.locator('#statusPart .cattile.toadd button:has-text("Install")').count()) throw new Error('Install on a device that only looks');
-    if (await page.isVisible('#statusMore')) throw new Error('More… on a device that only looks');
+    // Its More… has only Send a report: nothing that changes anything.
+    await page.click('#statusSide button[data-key="overview"]');
+    await page.click('#statusMore', { timeout: 5000 });
+    const items = await page.$$eval('#statusMenu [role=menuitem]', (n) => n.filter((x) => x.checkVisibility()).map((x) => x.textContent));
+    if (items.join() !== 'Send a report') throw new Error('More… on a device that only looks: ' + items.join(', '));
   } },
   { name: 'A starter set installs its apps together', screen: 'status', run: async (page) => {
     await findApp(page, '');

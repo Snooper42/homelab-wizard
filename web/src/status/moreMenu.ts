@@ -3,7 +3,7 @@
 import { $ } from '../core';
 import { fitMenu } from '../parts/place';
 
-const menuItems = () => ([...$('statusMenu').querySelectorAll('[role=menuitem]')] as HTMLButtonElement[]).filter((b) => !b.hidden && !b.disabled);
+const menuItems = () => ([...$('statusMenu').querySelectorAll('[role=menuitem]')] as HTMLButtonElement[]).filter((b) => !b.hidden && !b.disabled && b.getClientRects().length > 0);
 export function closeMenu() { $('statusMenu').hidden = true; $('statusMore').setAttribute('aria-expanded', 'false'); }
 function openMenu(at?: 'first' | 'last') {
   $('statusMenu').hidden = false;

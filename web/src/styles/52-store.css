@@ -78,3 +78,12 @@ aside.plan.installed > #installDetails { order:1; margin-top:12px; }
 #logSheet { width:min(860px, calc(100vw - 32px)); max-width:none; }
 #logSheet .applog { max-height:min(56vh, 560px); }
 #logSheet .logfoot { display:flex; justify-content:flex-end; margin-top:14px; }
+/* On a phone: Copy beside the address's label, not on a line of its own; a backup on time needs no tick (a late one is orange). */
+@media (max-width: 700px) {
+  html.companion #app .tiles.facts > .tile:first-child { position:relative; }
+  html.companion #app .tiles.facts > .tile:first-child .sub > button.small { position:absolute; top:-8px; right:6px; min-height:36px; padding:0 8px; border:0; background:none; box-shadow:none; color:var(--link); }
+  html.companion #app #appBackup .value .ok { display:none; }
+}
+#app .alertlist li:has(> .switch) { align-items:center; }
+/* A Store page has its way back: no page menu over it. */
+@media (max-width: 700px) { html.companion #status[data-part="add"] > #statusChips { display:none; } }

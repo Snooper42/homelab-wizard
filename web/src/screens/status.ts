@@ -406,7 +406,7 @@ export function leftStatus() {
 mountSheets($('sheets'), () => { if (missed) refreshStatus(); });
 $('cleanup').onclick = () => { closeMenu(); cleanupFlow(); };
 $('fixIt').onclick = () => fixFlow();
-$('updateAll').onclick = () => updateFlow();
+$('updateAll').onclick = $('updateAllMenu').onclick = () => updateFlow();
 // Check now (status/checkNow.ts).
 wireCheckNow();
 // Pause updates, beside Update apps (in More…): it says what it will do, as the nightly updates stand now.
